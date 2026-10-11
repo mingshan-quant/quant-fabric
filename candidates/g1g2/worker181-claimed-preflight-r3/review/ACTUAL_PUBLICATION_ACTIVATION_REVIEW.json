@@ -1,0 +1,142 @@
+{
+  "schema": "independent181_r3_actual_publication_heartbeat_readback_v1",
+  "checked_utc": "2026-10-11T14:05:20.208414+00:00",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "verdict": "LIMITED_ACTUAL_PUBLICATION_AND_HEARTBEAT_IDENTITY_ACCEPT",
+  "checks": [
+    {
+      "name": "original_independent_receipt_unchanged",
+      "pass": true
+    },
+    {
+      "name": "original_subset_manifest_unchanged",
+      "pass": true
+    },
+    {
+      "name": "Main_stage_exact15_plus_actual_independent_receipt",
+      "pass": true
+    },
+    {
+      "name": "Main_once_original_publisher_intent",
+      "pass": true
+    },
+    {
+      "name": "actual_unit_returned_success_exit0",
+      "pass": true
+    },
+    {
+      "name": "Main_actual_read_command_succeeded",
+      "pass": true
+    },
+    {
+      "name": "publication_exact_serialization_reproduces_Main_read_hash",
+      "pass": true
+    },
+    {
+      "name": "publication_matches_independent_fixed_identity",
+      "pass": true
+    },
+    {
+      "name": "original180_preimage_and_baseline",
+      "pass": true
+    },
+    {
+      "name": "publication_no_scope_expansion",
+      "pass": true
+    },
+    {
+      "name": "actual_canonical_pair_matches",
+      "pass": true
+    },
+    {
+      "name": "actual181_heartbeat_identity_and_unoccupied_projection",
+      "pass": true,
+      "detail": {
+        "heartbeat_age_at_Main_sample_seconds": 32.879814,
+        "not_current_time_freshness": true
+      }
+    },
+    {
+      "name": "observed_time_order",
+      "pass": true
+    },
+    {
+      "name": "versioned_zip_present",
+      "pass": true
+    }
+  ],
+  "evidence": [
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight181-r3/PUBLICATION_REVIEW.json",
+      "bytes": 7800,
+      "sha256": "243399bbd278a5d9a9bedae32f18a96f40cd6b55813405357458b3ff400829af"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/PUBLICATION_SUBSET_MANIFEST.json",
+      "bytes": 5158,
+      "sha256": "be671e2e4a8aee739d1af9ef50e8cb16583be2a8d5ad52782e85d10e8049b0e7"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/MAIN_HUB_STAGE_RECEIPT.json",
+      "bytes": 3280,
+      "sha256": "e4e39c9896022c4b7a329af7d248addca964dca256180fa5691cf2bd6bc8b658"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/MAIN_PUBLICATION_INTENT.json",
+      "bytes": 916,
+      "sha256": "50bbfcbf68fa009b9a48b4c154f60ec02106ebe3051e06297d664ba19e97448f"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/MAIN_PUBLICATION_LAUNCH.json",
+      "bytes": 345,
+      "sha256": "ab8508f6f3081ad3627f5b6a4bb0fecaecbaf88610e163e25db75d0dac338c48"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/MAIN_PUBLICATION_ACTUAL_READBACK.json",
+      "bytes": 3587,
+      "sha256": "f81f61f84d7325e4eb9541943d75e20b44d577095e05391e03615befa111d86b"
+    }
+  ],
+  "facts": {
+    "publication_sha256": "1c5fe9ba7c3bde1f98ac75245fe01a4556a3945da8ddeebbb804e04c0dc1ff21",
+    "publication_finished_utc": "2026-10-11T13:58:50.482671+00:00",
+    "publication_phase_retained": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+    "observed_utc": "2026-10-11T14:03:07.891762+00:00",
+    "heartbeat": {
+      "timestamp": "2026-10-11T14:02:35.011948+00:00",
+      "worker_version": "1.1.23.181",
+      "runtime_source_hash": "ea7ef0f21e065c41fc1c29f6f3f1be8b546b3d7197df78ef3f36e67d7ca848f7",
+      "package_hash": "b4a4af459252a17a7e77f0631370e9f4324ec431d4968e818b8d3d810b4d9b82",
+      "manifest_identity_hash": "b62ba1d5b2c2d7b9d01cb6dd82cd7ccd1747204f38546b6a0eb1d8971db691fb",
+      "runtime_instance_id": "a7a8bc970939433883f6b39a81654ad9",
+      "worker_generation": "a7a8bc970939433883f6b39a81654ad9",
+      "startup_owner": "task_scheduler_worker_host",
+      "current_task": "",
+      "current_claim_id": ""
+    },
+    "native_Windows_qualification": false,
+    "durable_autonomy_proven": false,
+    "caller_or_INPUT_qualified": false,
+    "collector_qualified": false,
+    "Hermes_signature": false,
+    "grant": false
+  },
+  "scope_notes": [
+    "Main readback is local evidence of the actual Hub observation, not a new live connection by reviewer.",
+    "Publisher exact json.dumps(indent=2)+newline serialization reproduces the reported raw journal SHA/bytes. This is reconstruction from the parsed full record, not an independent remote journal reread.",
+    "Version181 manifest absent in packages is expected: original169 transaction lines142-150/223-252 retains a named ZIP and replaces canonical manifest. Staging manifest is separately present in exact16 stage receipt. Do not fabricate a named manifest requirement.",
+    "Original180 preimage hashes are journal-bound; this review did not freshly read physical preimage files.",
+    "Empty task/claim proves this sampled projection only, not a reservation, fresh future idle, durable autonomy or completed preflight.",
+    "Future caller/collector need exact frozen bytes and actual activation/INPUT binding review; no task or nonce generated here.",
+    "Previous R1 failures, reviewer comparator failure, source/package/publication receipts remain unchanged."
+  ],
+  "effects": {
+    "Hub_calls": 0,
+    "Windows_calls": 0,
+    "Provider_calls": 0,
+    "production_writes": 0,
+    "application_imports": 0,
+    "candidate_edits": 0,
+    "source_or_package_test_reruns": 0
+  }
+}

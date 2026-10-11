@@ -1,0 +1,18 @@
+{
+  "schema": "claimed_all11_shared180_preserving_adoption_v2",
+  "old_release": "Main actual180, healthy; unpublished minimal181R1 has no deployment qualification",
+  "source_delta": ["new qf_d_ft2026_8_unadopted_preflight_v3.py", "new qf_d_current_job_unavailable_v1.py", "new selector import in actual Main180 execute_task only"],
+  "exact_preserve": {
+    "qf_freqtrade_candidate_health.py": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+    "qf_process_scope.py": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+    "all_existing_cost_core_consumers": "actual Main180 originals byte-for-byte; no pin substitution or guard removal"
+  },
+  "superseded_install_directives": "R1 must not replace shared health/process_scope or install its qf_d_current_relevant_compute as a dependency of this selector. R1 source and failures retained.",
+  "method_merge": "Insert EXECUTE_TASK_INSERT_BRANCH.py after actual180 task normalization before original readonly dispatch. Preserve every actual180 other method, Host/E/lifecycle and original cost/core bytes. Context Worker artifact never replaces the whole Worker.",
+  "source_reuse": "All other applicable INSTALL_CLOSURE members remain exact R1 identities; original four missing local asset bytes must physically match indexed hashes or refuse.",
+  "current_jobs": "Original180 has no live Job registry API. Report UNKNOWN/None, never native/global compute0. Directory pages and physical memory/D still use existing actual native source readers.",
+  "test_boundary": "14 local author source tests; actual original177 cost/core functions and real hashes with synthetic outer qualification. Main actual180 CE is separately reported evidence, not newly executed by Cloud. Native page child invocation is an explicit bounded_process boundary double; no Windows child or engine executed.",
+  "remaining_real_conditions": ["Main actual180 shared bytes and unchanged consumer identities verified at final assembly", "final method-preserving Worker/package/manifest identities from Main, never old180 identity as new selector", "applicable nonauthor source/deployment review", "original actual CLAIMED maintenance task and lease/instance custody", "real existing D temp and plain installed readonly assets", "actual Windows all11 page/resource observation; PARTIAL/UNKNOWN retained"],
+  "not_granted": ["D first adoption", "daily budget baseline0", "external pending0", "research reservation", "engine execution", "Host or FT2026.9 qualification", "cleanup"],
+  "codex_review_model_activity": "NOT_ZERO; inference usage UNKNOWN; local test program provider/network0 only"
+}

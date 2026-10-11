@@ -1,0 +1,24 @@
+--- actual180/local_worker_client.py
++++ prospective181/local_worker_client.py
+@@ -46,7 +46,7 @@
+ from urllib.parse import urlparse
+ 
+ # ── Constants ────────────────────────────────────────────
+-VERSION = "1.1.23.180"
++VERSION = "1.1.23.181"
+ BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
+ RETRY_BASE_DELAY = 2
+ RETRY_MAX_DELAY = 120
+@@ -2990,6 +2990,12 @@
+         self.logger.info(f"Executing {task_type} task: {task_id} (mode={self.load_valve.current_mode.value})")
+         try:
+             normalized_type = str(task_type).lower().replace("-", "_")
++            if normalized_type in {'worker_system_observability', 'system_observability'} and 'D_source_preflight' in params:
++                from qf_d_ft2026_8_unadopted_preflight_v3 import run as run_D_source_preflight
++                try:
++                    return run_D_source_preflight(self, task)
++                except Exception as error:
++                    return {'status': 'failed', 'summary': 'D_claimed_source_preflight_held', 'details': {'exception_class': type(error).__name__, 'error_text_exported': False, 'engine_started': False, 'admission_issued': False, 'automatic_retry': False}, 'evidence_count': 0}
+             if (normalized_type in {"worker_system_observability", "system_observability"}
+                     and "D_first_adopt" in params):
+                 from qf_d_first_adopt import run as run_D_first, held_result as D_first_held

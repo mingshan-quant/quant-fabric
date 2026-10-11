@@ -1,0 +1,115 @@
+{
+  "Hermes_signature": false,
+  "Provider_authorized": false,
+  "Registry_signature": false,
+  "adoption_intent_absent": true,
+  "binding_delta_manifest_sha256": "e1e8d83d8e2170fbc6c5ce3476291c819406f2e0f44f99c01d27c5e55d024502",
+  "blocking_findings": [],
+  "claimed_preflight_only_package_qualified": true,
+  "engine_authorized": false,
+  "first_adopt_mutation_qualified": false,
+  "formal_research_activation_authorized": false,
+  "freqtrade_switch_authorized": false,
+  "full_forward_research_qualified": false,
+  "manifest_identity_hash": "b62ba1d5b2c2d7b9d01cb6dd82cd7ccd1747204f38546b6a0eb1d8971db691fb",
+  "manifest_sha256": "0c5e46a96f8879e93c0a35a3c0b7d7708b9fab5bb1fb3db0eaea362ee800666b",
+  "model_execution_authorized": false,
+  "native_Windows_already_passed": false,
+  "new_budget_authorized": false,
+  "package_binding_qualified": true,
+  "package_review_sha256": "7a6a2ad7b6fdcc5b9ee194b157bc178b1d55070cc17a2e8a0b95d683bc590167",
+  "package_sha256": "b4a4af459252a17a7e77f0631370e9f4324ec431d4968e818b8d3d810b4d9b82",
+  "publisher_scope_qualified": true,
+  "publisher_sha256": "94b4c5ec6487d16bba5579975277f2100016e6c8d41c33618a0158547f94498d",
+  "readonly_diagnostic_only": true,
+  "requires_full_D_or_first_adopt": false,
+  "research_grant": false,
+  "resource_grant": false,
+  "scope": "worker181_shared180_preserving_claimed_source_preflight_readonly_r3",
+  "shared180_consumers_preserved_qualified": true,
+  "source_candidate_manifest_sha256": "b626ccc1eafa7e10d09dd5ca3e259d06052b1cf651e186f80d3d0bf5d4ab85d7",
+  "source_hash": "ea7ef0f21e065c41fc1c29f6f3f1be8b546b3d7197df78ef3f36e67d7ca848f7",
+  "source_preflight_only": true,
+  "source_review_sha256": "d2f690390236386064736cc82bf731e802759dd066dbb3868f1aa9151ec8b523",
+  "source_scope_qualified": true,
+  "verdict": "QUALIFIED_WORKER181_SHARED180_PRESERVING_PREFLIGHT_R3",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "schema": "independent_worker181_r3_publication_subset_review_v1",
+  "publication_stage_verdict": "LIMITED_PUBLICATION_GO_FOR_MAIN_ORIGINAL_TRANSACTION",
+  "reviewer_identity_basis": "Actual CODEX_THREAD_ID read in reviewer environment; not author-provided identity alone.",
+  "publication_subset_manifest_sha256": "be671e2e4a8aee739d1af9ef50e8cb16583be2a8d5ad52782e85d10e8049b0e7",
+  "publication_review_contract_sha256": "dbdb72c039353ec6a64dd310278cfaa6e9f9a6ba8ccd90d6b8f18b811d42400f",
+  "fixed_members_verified": {
+    "files": 15,
+    "bytes": 2260360,
+    "size_sha256_gitblob": true,
+    "after_checks_unchanged": true
+  },
+  "source_receipt": {
+    "path": "SOURCE_REVIEW.json",
+    "sha256": "d2f690390236386064736cc82bf731e802759dd066dbb3868f1aa9151ec8b523"
+  },
+  "package_receipt": {
+    "path": "PACKAGE_REVIEW.json",
+    "sha256": "7a6a2ad7b6fdcc5b9ee194b157bc178b1d55070cc17a2e8a0b95d683bc590167"
+  },
+  "original_dependencies": {
+    "reuse/publish_worker169.py": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6",
+    "reuse/publish_worker170.py": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab"
+  },
+  "assessment": [
+    "Actual package is R3 b4a4/0c5e/b62b/ea7e, source manifest b626. Exact old180 shared health/process/cost/core retained; no R1 reactivation or helper whitelist expansion.",
+    "Original169 transaction main is retained with only seven fixed path/name literals. File copy/save/fsync implementations unchanged; original170 fresh/canonical/occupancy wrapper preserved.",
+    "Actual two nonblocking flock calls retain original production lock paths. Synthetic real lock contention at either lock stops before receipt/named/canonical mutation.",
+    "Original fresh180 source/package/semantic identity, authoritative/no-conflict state, nonempty consistent generation, idle and heartbeat age [0,120) remain. CAS rejects changed canonical pair and version181 foreign occupancy before journal.",
+    "Publisher review binding consumes exact independent source/package receipts and fixed candidate/dependency bytes. Wrong author/reviewer, grant/Provider/engine expansion, package receipt mutation and wrong source manifest refuse.",
+    "Synthetic original transaction completes only named/canonical publication and preserved old180 preimages. It does not dispatch a task or claim native activation.",
+    "Injected post-link, post-ZIP-swap and post-manifest-swap interruptions preserve original intents. Exact same transaction can reconcile; partial ZIP recovery rejects changed generation. Already committed exact pair can finalize receipt without requiring old generation to remain.",
+    "Foreign receipt identity and reversed/foreign canonical pair refuse. Final same-transaction replay is read-only for an already final receipt; no automatic retry is authorized."
+  ],
+  "checks": {
+    "original_run": {
+      "tests": 9,
+      "pass": 8,
+      "failures": 1,
+      "errors": 0,
+      "results_sha256": "5e2754a24158d3f401e4400d37d7a51e0e651fea67029d23589abcef8f058af2"
+    },
+    "affected_comparator_recheck": {
+      "tests": 1,
+      "pass": 1,
+      "failures": 0,
+      "errors": 0,
+      "results_sha256": "064d52291d540f642c354ee835b8e424a4a867812f46c2f4f9113334a9a3e708"
+    },
+    "initial_failure_preserved": "Only test01 reviewer comparator failed: a standalone function compilation differs under Python3.13 global-attribute optimization from original full-module compilation. Correct same-module comparator verifies unchanged transaction plus seven literals. Tests02-09 not repeated; no candidate repair was required.",
+    "scope": "All transaction files, locks, node projections and test reviews were synthetic under own macOS sandbox scratch. Real file/fsync/flock/link/replace operations occurred only there. These fixtures are not authority and must never be staged.",
+    "author36tests": "Read as author evidence, not repeated or substituted for independent checks.",
+    "Hub": 0,
+    "Windows": 0,
+    "Provider": 0,
+    "actual_child": 0,
+    "production_writes": 0
+  },
+  "Main_conditions": [
+    "Stage the exact15-member subset at the fixed hub_root and this exact receipt as review/results.json, with original create-only/non-alias custody; verify full hashes. Do not stage any publisher-scratch file.",
+    "Use fixed publisher with the receipt SHA. Preserve both original locks; an occupied lock is a bounded refusal, not permission to bypass or kill the holder.",
+    "At execution the original fresh180/current pair CAS and no foreign181-name gates must actually pass. No current live-state claim is made by this source review.",
+    "On any failed/unknown exit, retain original publication.json and exact canonical/named/preimage facts. Main reconciles the same transaction first; no blind rerun, second transaction, overwrite or weakened guard.",
+    "Real activation/durable/idle and exact new caller/INPUT require later scoped review. Do not reuse old tasks/nonces or treat final publication receipt as native all11 stock, D adoption or engine qualification."
+  ],
+  "adoption_intent_field_scope": "No new adoption intent is introduced by this package/publication scope. Not a claim that every live ledger has been scanned; actual unadopted runtime remains original diagnostic guard.",
+  "stage_only": {
+    "main_is_sole_operator": true,
+    "actual_publication_performed": false,
+    "activation_observed": false,
+    "caller_INPUT_qualified": false,
+    "collector_qualified": false,
+    "Windows_qualification": false,
+    "full_D": false,
+    "economic_result": false,
+    "old_R1_STOP_preserved": true
+  },
+  "supersedes": "Prior package/publisher pending status only for this exact frozen subset; prior receipts/failures remain unmodified.",
+  "engineering_inference_cost": "Subscription review usage/fee UNKNOWN; Provider0 refers only to program-side effects."
+}

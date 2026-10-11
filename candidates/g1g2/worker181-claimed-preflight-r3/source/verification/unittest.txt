@@ -1,0 +1,19 @@
+test_original_cost_prepare_keeps_original_helpers (__main__.Consumers.test_original_cost_prepare_keeps_original_helpers) ... ok
+test_original_core_recheck_keeps_original_helpers (__main__.Consumers.test_original_core_recheck_keeps_original_helpers) ... ok
+test_rejected_minimal_health_still_refused_by_cost (__main__.Consumers.test_rejected_minimal_health_still_refused_by_cost) ... ok
+test_rejected_minimal_process_still_refused_by_core (__main__.Consumers.test_rejected_minimal_process_still_refused_by_core) ... ok
+test_actual_process_class_replacement_rejects (__main__.Shared.test_actual_process_class_replacement_rejects) ... ok
+test_actual_process_method_replacement_rejects (__main__.Shared.test_actual_process_method_replacement_rejects) ... ok
+test_native_page_uses_original_bounded_interface (__main__.Shared.test_native_page_uses_original_bounded_interface) ... ok
+test_native_unknown_tree_exit_still_refused (__main__.Shared.test_native_unknown_tree_exit_still_refused) ... ok
+test_original_no_registry_is_unknown_not_zero (__main__.Shared.test_original_no_registry_is_unknown_not_zero) ... ok
+test_real_shared_sources_and_no_replacement (__main__.Shared.test_real_shared_sources_and_no_replacement) ... ok
+test_source_module_alias_rejects (__main__.Shared.test_source_module_alias_rejects) ... ok
+test_wrong_shared_manifest_pin_rejects (__main__.Shared.test_wrong_shared_manifest_pin_rejects) ... ok
+test_real_preflight_v3_completes_pages_with_unknown_registry (__main__.Full.test_real_preflight_v3_completes_pages_with_unknown_registry) ... ok
+test_actual_final_custody_drift_does_not_commit_cache (__main__.Full.test_actual_final_custody_drift_does_not_commit_cache) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.906s
+
+OK

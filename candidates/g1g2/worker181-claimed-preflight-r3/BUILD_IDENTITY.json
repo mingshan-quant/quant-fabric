@@ -1,0 +1,30 @@
+{
+  "activation": "NOT_OBSERVED_FOR_181",
+  "base_identity": {
+    "manifest_identity_hash": "97cfb8166d688a8e6f9a9360214262d91866b723f5e099d4e5268f6291265963",
+    "manifest_sha256": "6c7c0ee9afbe178b478845c4f3d33ece007aaf6f76a462cd2a39a06279521085",
+    "package_sha256": "606be67dec33f214b39a6f0fd7a4b7f58a340ecb5b814b7f150321381f956ad2",
+    "source_hash": "25b1f7594e73b5cbb9636f7188a2bde861f1458ba0342a1f36630e43ae6ee41a",
+    "worker_version": "1.1.23.180"
+  },
+  "dispatch": false,
+  "engine": false,
+  "first_adopt": false,
+  "grant": false,
+  "manifest_bytes": 116904,
+  "manifest_identity_hash": "b62ba1d5b2c2d7b9d01cb6dd82cd7ccd1747204f38546b6a0eb1d8971db691fb",
+  "manifest_sha256": "0c5e46a96f8879e93c0a35a3c0b7d7708b9fab5bb1fb3db0eaea362ee800666b",
+  "member_count": 123,
+  "native_Windows_executed": false,
+  "package_bytes": 1955990,
+  "package_sha256": "b4a4af459252a17a7e77f0631370e9f4324ec431d4968e818b8d3d810b4d9b82",
+  "publication": false,
+  "revision": "shared180-preserving-r3",
+  "scope": "worker181_claimed_unadopted_all11_shared180_preserving_r3",
+  "source_hash": "ea7ef0f21e065c41fc1c29f6f3f1be8b546b3d7197df78ef3f36e67d7ca848f7",
+  "source_manifest_sha256": "b626ccc1eafa7e10d09dd5ca3e259d06052b1cf651e186f80d3d0bf5d4ab85d7",
+  "source_review_sha256": "0afe6e249370ec6d0589d6b8b92934141871143ff802c37a10341eebf937a9ab",
+  "state": "OFFLINE_CANDIDATE_COMPOSITION_REVIEW_PENDING",
+  "superseded_R1_package_NO_GO": "98280b54122b577e318d063ea8673423be16cb3603a34aaf7e370bed26f91136",
+  "worker_version": "1.1.23.181"
+}

@@ -1,0 +1,162 @@
+{
+  "Cloud_source14_and_selected15": "REUSED_WITH_EXACT_SCOPE_NOT_RERUN_NOT_NATIVE",
+  "Hub": false,
+  "R1_NO_GO_retained": true,
+  "actual180_core_guard": {
+    "actual180_function": "_recheck",
+    "arbitrary_changed_bytes": "tree_provider_changed",
+    "execution": "Unmodified selected TREE_PROVIDER_PINS guard with actual ZIP bytes",
+    "new_R3": "PASS",
+    "old180": "PASS",
+    "old_R1_both_helpers": "tree_provider_changed",
+    "outer_custody_runtime_recheck_not_executed": true,
+    "source_lines": [
+      799,
+      800
+    ],
+    "source_sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98"
+  },
+  "actual180_cost_guard": {
+    "actual180_function": "prepare_producer",
+    "execution": "Unmodified required assignment and complete required-member pin/read loop; actual ZIP bytes",
+    "mutated_matching_manifest": "producer_provider_pin",
+    "new_R3": "PASS",
+    "old180": "PASS",
+    "old_R1": "producer_provider_pin",
+    "outer_Windows_READY_custody_not_executed": true,
+    "source_lines": [
+      460,
+      471
+    ],
+    "source_sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d"
+  },
+  "app_imports": false,
+  "builder_sha256": "bfd645a2fa78771b795d53e894e25fdde3460b5bb34fac76109ea782c448a19f",
+  "errors": 0,
+  "failures": 0,
+  "files": [
+    {
+      "bytes": 1546,
+      "path": "BUILD_IDENTITY.json",
+      "sha256": "7e812c8409d187691a17aab4abff69bc2158fc7fdb9926d6eefccef2bba9b664"
+    },
+    {
+      "bytes": 57,
+      "path": "BUILD_STAMP.json",
+      "sha256": "23223ff0dd2f8a78d5c430e23899a48fbb46a577f7e13150e13b0f85e012497d"
+    },
+    {
+      "bytes": 2837,
+      "path": "FIXED_CONFIG_RELEASE_BOUND.json",
+      "sha256": "6e17301392336581f36d32a8093f1a510f20e8a3d01f4c1f0742180736318756"
+    },
+    {
+      "bytes": 1545,
+      "path": "FROM_180.patch",
+      "sha256": "c4942af859ce7429d6978a23ae7a4c7197db2aaa11782faaf734ba8566535c3e"
+    },
+    {
+      "bytes": 21476,
+      "path": "INSTALL_MAP.json",
+      "sha256": "b9ec998594006b2429958e253ba8e41cf00c7497cf9cc4964589cbfe950f99a2"
+    },
+    {
+      "bytes": 1362,
+      "path": "PREIMAGE_INDEX.json",
+      "sha256": "52c7cd36401489514b31e2feb78f348f959d76d519eeb0713484e3051d63c7ae"
+    },
+    {
+      "bytes": 34566,
+      "path": "PRESERVATION.json",
+      "sha256": "3ae9a001f7f16696e3dbb9f455efb5fb91f22f245726109af9a197170450db1a"
+    },
+    {
+      "bytes": 103691,
+      "path": "SEMANTIC_MANIFEST.json",
+      "sha256": "b62ba1d5b2c2d7b9d01cb6dd82cd7ccd1747204f38546b6a0eb1d8971db691fb"
+    },
+    {
+      "bytes": 686012,
+      "path": "delta/local_worker_client.py",
+      "sha256": "ea7ef0f21e065c41fc1c29f6f3f1be8b546b3d7197df78ef3f36e67d7ca848f7"
+    },
+    {
+      "bytes": 1639,
+      "path": "delta/qf_d_current_job_unavailable_v1.py",
+      "sha256": "ab9a565da53aee34a19eaf9d387f3f67e6dd1351071ea4e3d48e7a926dbe3248"
+    },
+    {
+      "bytes": 22339,
+      "path": "delta/qf_d_day_charge.py",
+      "sha256": "fa6b04a2cd8942a34e0cd860bd324a189165431cb645b98e01ec519000bc42b8"
+    },
+    {
+      "bytes": 13876,
+      "path": "delta/qf_d_ft2026_8_unadopted_preflight_v3.py",
+      "sha256": "14a855bcdf2172e48a81cbb8e3807d48d8cbfcbf43cbb6af011f322d866fe971"
+    },
+    {
+      "bytes": 12722,
+      "path": "delta/qf_d_owned_file_producer.py",
+      "sha256": "2f93558f662028f2eabe23bbe9b025bad98b71bea639a6b266f778a6dc26ffa1"
+    },
+    {
+      "bytes": 22987,
+      "path": "delta/qf_d_project_allocation.py",
+      "sha256": "cee8209ba98c1d096e8d70cf45a5233ee11f19ea11aecac2f2d11e33bc207ac1"
+    },
+    {
+      "bytes": 6045,
+      "path": "delta/qf_d_project_native_pages_absence.py",
+      "sha256": "c63c3f4f9653775bbdf47550d3fa062785e755c866ca71dc6a6dbdef9145c7cb"
+    },
+    {
+      "bytes": 8830,
+      "path": "delta/qf_d_project_observer.py",
+      "sha256": "b7b5f325de417dea9f0ebd4bff715f92ea365783a9e626612866f45c007da19d"
+    },
+    {
+      "bytes": 23119,
+      "path": "delta/qf_d_project_readonly_absence.py",
+      "sha256": "28950ec72e594a4670c847ea1521603eea7ad1bd97e0b2ebe3412404224338d3"
+    },
+    {
+      "bytes": 11300,
+      "path": "delta/qf_d_resource_producer.py",
+      "sha256": "a6c5cfb3555c18e803af663303d8f352a49d4f6f1b1a89c3b6a003bdedf1101c"
+    },
+    {
+      "bytes": 10611,
+      "path": "delta/qf_deterministic_preengine.py",
+      "sha256": "5cd3b517e87d36e9d2fc7b6d5b7f2a9b44b26062bb38defbe057a363079a3429"
+    },
+    {
+      "bytes": 1955990,
+      "path": "local-worker-client_windows_v1.1.23.181.zip",
+      "sha256": "b4a4af459252a17a7e77f0631370e9f4324ec431d4968e818b8d3d810b4d9b82"
+    },
+    {
+      "bytes": 116904,
+      "path": "local-worker-client_windows_v1.1.23.181_manifest.json",
+      "sha256": "0c5e46a96f8879e93c0a35a3c0b7d7708b9fab5bb1fb3db0eaea362ee800666b"
+    },
+    {
+      "bytes": 685388,
+      "path": "preimage/local_worker_client.py",
+      "sha256": "25b1f7594e73b5cbb9636f7188a2bde861f1458ba0342a1f36630e43ae6ee41a"
+    },
+    {
+      "bytes": 113197,
+      "path": "preimage/worker180-manifest.json",
+      "sha256": "6c7c0ee9afbe178b478845c4f3d33ece007aaf6f76a462cd2a39a06279521085"
+    }
+  ],
+  "legacy_literal_routes_each_with_D_required_false_true": 75,
+  "native_Windows": false,
+  "network": false,
+  "production_write": false,
+  "qualification": "AUTHOR_COMPOSITION_SELF_CHECK_NOT_INDEPENDENT_REVIEW_OR_NATIVE",
+  "success": true,
+  "test_source_sha256": "973ac836e7b1c57d5c26ce27996bf589cfd32c37aba268d361e07fe68d626250",
+  "tests_run": 14
+}

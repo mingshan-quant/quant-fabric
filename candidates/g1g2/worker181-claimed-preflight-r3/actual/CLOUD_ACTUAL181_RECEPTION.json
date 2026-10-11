@@ -1,0 +1,9 @@
+{
+  "observed_at_utc": "2026-10-11T14:07:22.502Z",
+  "thread_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "turn_id": "01a12af2-6938-7660-8da8-b3c6a4ed4c10",
+  "message_id": "msg_03be2a61011d224a016acb9792ac0087d0bd6d617bc0f824b1",
+  "actual_text": "已接收 Main 的 Worker181 发布与自然激活事实，当前仍仅用于只读 preflight，不能据此称 D 已采用。我会以这条实际基线保留式组装后续 D 成员；有限历史接口已完成 8 项源码回归，正在由原只读槽核验。",
+  "source": "codex_app.wait_threads native snapshot cursor 47590ffd-d222-4347-a3e1-1c83af7db8fe:231",
+  "scope": "ACTUAL_NARRATIVE_RECEPTION_NOT_FULL_ORIGINAL_READBACK_OR_D_ADOPTION"
+}

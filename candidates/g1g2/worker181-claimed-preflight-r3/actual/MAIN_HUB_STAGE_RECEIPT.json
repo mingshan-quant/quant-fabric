@@ -1,0 +1,103 @@
+{
+  "observed_utc": "2026-10-11T13:58:14.990935+00:00",
+  "root": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release181-r3/main-transport",
+  "members": [
+    {
+      "path": "BUILD_IDENTITY_ORIGINAL.json",
+      "bytes": 1546,
+      "sha256": "7e812c8409d187691a17aab4abff69bc2158fc7fdb9926d6eefccef2bba9b664",
+      "state": "CREATED"
+    },
+    {
+      "path": "PUBLICATION_REVIEW_CONTRACT.json",
+      "bytes": 2174,
+      "sha256": "dbdb72c039353ec6a64dd310278cfaa6e9f9a6ba8ccd90d6b8f18b811d42400f",
+      "state": "CREATED"
+    },
+    {
+      "path": "RELEASE_IDENTITY.json",
+      "bytes": 1157,
+      "sha256": "ac12112bf1266782b83c7a3dcfb0b07e4d6b02ba00fb31a78a1377bfe52615ce",
+      "state": "CREATED"
+    },
+    {
+      "path": "binding-delta-MANIFEST.json",
+      "bytes": 2174,
+      "sha256": "e1e8d83d8e2170fbc6c5ce3476291c819406f2e0f44f99c01d27c5e55d024502",
+      "state": "CREATED"
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.181.zip",
+      "bytes": 1955990,
+      "sha256": "b4a4af459252a17a7e77f0631370e9f4324ec431d4968e818b8d3d810b4d9b82",
+      "state": "CREATED"
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.181_manifest.json",
+      "bytes": 116904,
+      "sha256": "0c5e46a96f8879e93c0a35a3c0b7d7708b9fab5bb1fb3db0eaea362ee800666b",
+      "state": "CREATED"
+    },
+    {
+      "path": "publish_worker181.py",
+      "bytes": 9682,
+      "sha256": "94b4c5ec6487d16bba5579975277f2100016e6c8d41c33618a0158547f94498d",
+      "state": "CREATED"
+    },
+    {
+      "path": "reuse/publish_worker169.py",
+      "bytes": 13084,
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6",
+      "state": "CREATED"
+    },
+    {
+      "path": "reuse/publish_worker170.py",
+      "bytes": 6389,
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab",
+      "state": "CREATED"
+    },
+    {
+      "path": "review/cloud-source-results.json",
+      "bytes": 13419,
+      "sha256": "0afe6e249370ec6d0589d6b8b92934141871143ff802c37a10341eebf937a9ab",
+      "state": "CREATED"
+    },
+    {
+      "path": "review/package-results.json",
+      "bytes": 4188,
+      "sha256": "7a6a2ad7b6fdcc5b9ee194b157bc178b1d55070cc17a2e8a0b95d683bc590167",
+      "state": "CREATED"
+    },
+    {
+      "path": "review/source-results.json",
+      "bytes": 4947,
+      "sha256": "d2f690390236386064736cc82bf731e802759dd066dbb3868f1aa9151ec8b523",
+      "state": "CREATED"
+    },
+    {
+      "path": "source/BASE180_MANIFEST.json",
+      "bytes": 113197,
+      "sha256": "6c7c0ee9afbe178b478845c4f3d33ece007aaf6f76a462cd2a39a06279521085",
+      "state": "CREATED"
+    },
+    {
+      "path": "source/FIXED_CONFIG.json",
+      "bytes": 2516,
+      "sha256": "e1afcc9292a4e53c51a4f5e8dfd37174a5247bf18b8c7f21879cff4fdf7c0ac9",
+      "state": "CREATED"
+    },
+    {
+      "path": "source/INSTALL_CLOSURE.json",
+      "bytes": 12993,
+      "sha256": "52f3c21cb9ac842ec88cea4c58f9e14a4833916ba8ca17a38fe400dc65fe2c41",
+      "state": "CREATED"
+    },
+    {
+      "path": "review/results.json",
+      "bytes": 7800,
+      "sha256": "243399bbd278a5d9a9bedae32f18a96f40cd6b55813405357458b3ff400829af",
+      "state": "CREATED"
+    }
+  ],
+  "published": false
+}

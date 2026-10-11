@@ -1,0 +1,257 @@
+{
+  "schema": "claimed_all11_shared180_preserving_install_v2",
+  "members": [
+    {
+      "origin": "candidate/worker/qf_d_project_readonly_absence.py",
+      "source": "candidate/worker/qf_d_project_readonly_absence.py",
+      "sha256": "28950ec72e594a4670c847ea1521603eea7ad1bd97e0b2ebe3412404224338d3",
+      "size_bytes": 23119,
+      "install_path": "qf_d_project_readonly_absence.py"
+    },
+    {
+      "origin": "candidate/worker/qf_d_project_native_pages_absence.py",
+      "source": "candidate/worker/qf_d_project_native_pages_absence.py",
+      "sha256": "c63c3f4f9653775bbdf47550d3fa062785e755c866ca71dc6a6dbdef9145c7cb",
+      "size_bytes": 6045,
+      "install_path": "qf_d_project_native_pages_absence.py"
+    },
+    {
+      "origin": "candidate/runtime/d_claimed_shared_preserving_r2/qf_d_ft2026_8_unadopted_preflight_v3.py",
+      "source": "candidate/runtime/d_claimed_shared_preserving_r2/qf_d_ft2026_8_unadopted_preflight_v3.py",
+      "sha256": "14a855bcdf2172e48a81cbb8e3807d48d8cbfcbf43cbb6af011f322d866fe971",
+      "size_bytes": 13876,
+      "install_path": "qf_d_ft2026_8_unadopted_preflight_v3.py"
+    },
+    {
+      "origin": "metadata/worker176-helper-sources/qf_freqtrade_candidate_health.py",
+      "source": "metadata/worker176-helper-sources/qf_freqtrade_candidate_health.py",
+      "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+      "size_bytes": 12601,
+      "install_path": "qf_freqtrade_candidate_health.py",
+      "action": "PRESERVE_EXACT_MAIN180_SHARED_MEMBER"
+    },
+    {
+      "origin": "inputs/worker174-d/runtime/qf_d_storage/__init__.py",
+      "source": "verification/d-ft2026-8-source-window-source-snapshot-r1/inputs/worker174-d/runtime/qf_d_storage/__init__.py",
+      "sha256": "761c302e3f3daf2754008199178e71a23ee0110bbd232c2e87150285728849f8",
+      "size_bytes": 66,
+      "install_path": "qf_d_storage/__init__.py"
+    },
+    {
+      "origin": "inputs/worker174-d/runtime/qf_d_storage/storage_v2.py",
+      "source": "verification/d-ft2026-8-source-window-source-snapshot-r1/inputs/worker174-d/runtime/qf_d_storage/storage_v2.py",
+      "sha256": "c36e0c33a1f9c4f5aae2517a8210ad04089773e83ff5151fff18da355ae5d789",
+      "size_bytes": 18177,
+      "install_path": "qf_d_storage/storage_v2.py"
+    },
+    {
+      "origin": "inputs/worker174-d/runtime/qf_d_storage/shanghai_zone.py",
+      "source": "verification/d-ft2026-8-source-window-source-snapshot-r1/inputs/worker174-d/runtime/qf_d_storage/shanghai_zone.py",
+      "sha256": "fc4c3ef3947661676a88342ff3a0c87a60f6fd9b3a14b414c58b96f444584866",
+      "size_bytes": 2700,
+      "install_path": "qf_d_storage/shanghai_zone.py"
+    },
+    {
+      "origin": "inputs/worker174-d/runtime/qf_d_storage/sampler.py",
+      "source": "verification/d-ft2026-8-source-window-source-snapshot-r1/inputs/worker174-d/runtime/qf_d_storage/sampler.py",
+      "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865",
+      "size_bytes": 21963,
+      "install_path": "qf_d_storage/sampler.py"
+    },
+    {
+      "origin": "inputs/worker174-d/runtime/qf_d_storage/checkpoint.py",
+      "source": "verification/d-ft2026-8-source-window-source-snapshot-r1/inputs/worker174-d/runtime/qf_d_storage/checkpoint.py",
+      "sha256": "7b41abdef3b4a6681b06dcc5199a691e4654074fdd6963233f59fa3f86696000",
+      "size_bytes": 18939,
+      "install_path": "qf_d_storage/checkpoint.py"
+    },
+    {
+      "origin": "candidate/worker/qf_deterministic_preengine.py",
+      "source": "verification/d-ft2026-8-source-window-source-snapshot-r1/candidate/worker/qf_deterministic_preengine.py",
+      "sha256": "5cd3b517e87d36e9d2fc7b6d5b7f2a9b44b26062bb38defbe057a363079a3429",
+      "size_bytes": 10611,
+      "install_path": "qf_deterministic_preengine.py"
+    },
+    {
+      "origin": "metadata/d-day-charge-lifecycle-original-source/qf_worker_lifecycle.py",
+      "source": "metadata/d-day-charge-lifecycle-original-source/qf_worker_lifecycle.py",
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "size_bytes": 18832,
+      "install_path": "qf_worker_lifecycle.py"
+    },
+    {
+      "origin": "inputs/worker174-d/runtime/qf_d_process_observation.py",
+      "source": "verification/d-ft2026-8-source-window-source-snapshot-r1/inputs/worker174-d/runtime/qf_d_process_observation.py",
+      "sha256": "945d6798ca07fe670917bd37332420e8f3418a0697ba66ce0512d6354d88d1c0",
+      "size_bytes": 5514,
+      "install_path": "qf_d_process_observation.py"
+    },
+    {
+      "origin": "inputs/worker174-d/runtime/qf_d_storage/consumer.py",
+      "source": "verification/d-ft2026-8-source-window-source-snapshot-r1/inputs/worker174-d/runtime/qf_d_storage/consumer.py",
+      "sha256": "877769f2349dee4520ab1b78a20a2f798466aa13e656fabaebd3357bcabed1a9",
+      "size_bytes": 12931,
+      "install_path": "qf_d_storage/consumer.py"
+    },
+    {
+      "origin": "inputs/worker174-d/runtime/qf_d_readonly_bootstrap.py",
+      "source": "verification/d-ft2026-8-source-window-source-snapshot-r1/inputs/worker174-d/runtime/qf_d_readonly_bootstrap.py",
+      "sha256": "aa018c2793799263bc8eb2b2fcbc747ecb23e9fd9602a917f00d6293cce18658",
+      "size_bytes": 27979,
+      "install_path": "qf_d_readonly_bootstrap.py"
+    },
+    {
+      "origin": "inputs/worker174-d/runtime/qf_d_paged_sampling.py",
+      "source": "verification/d-ft2026-8-source-window-source-snapshot-r1/inputs/worker174-d/runtime/qf_d_paged_sampling.py",
+      "sha256": "2c5d4fc1e311d41006a1cd70420c361d54d9e6a5937e1540be01bba9e4d01a30",
+      "size_bytes": 14884,
+      "install_path": "qf_d_paged_sampling.py"
+    },
+    {
+      "origin": "inputs/worker174-d/runtime/qf_d_native_pages.py",
+      "source": "verification/d-ft2026-8-source-window-source-snapshot-r1/inputs/worker174-d/runtime/qf_d_native_pages.py",
+      "sha256": "f3d80b1f028eeaf7f38ba91452012c549da4f91919a7a6a37d0ad2ff5c3ae09c",
+      "size_bytes": 10095,
+      "install_path": "qf_d_native_pages.py"
+    },
+    {
+      "origin": "inputs/worker174-d/runtime/qf_d_scope_extension.py",
+      "source": "verification/d-ft2026-8-source-window-source-snapshot-r1/inputs/worker174-d/runtime/qf_d_scope_extension.py",
+      "sha256": "d51237229e89180dd7b25132e799393fb84f46bfa6d55bd2e94df80ae949ed69",
+      "size_bytes": 5852,
+      "install_path": "qf_d_scope_extension.py"
+    },
+    {
+      "origin": "candidate/worker/qf_d_project_observer.py",
+      "source": "verification/d-ft2026-8-source-window-source-snapshot-r1/candidate/worker/qf_d_project_observer.py",
+      "sha256": "b7b5f325de417dea9f0ebd4bff715f92ea365783a9e626612866f45c007da19d",
+      "size_bytes": 8830,
+      "install_path": "qf_d_project_observer.py"
+    },
+    {
+      "origin": "candidate/worker/qf_d_resource_producer.py",
+      "source": "verification/d-ft2026-8-source-window-source-snapshot-r1/candidate/worker/qf_d_resource_producer.py",
+      "sha256": "a6c5cfb3555c18e803af663303d8f352a49d4f6f1b1a89c3b6a003bdedf1101c",
+      "size_bytes": 11300,
+      "install_path": "qf_d_resource_producer.py"
+    },
+    {
+      "origin": "candidate/worker/qf_d_day_charge.py",
+      "source": "verification/d-ft2026-8-source-window-source-snapshot-r1/candidate/worker/qf_d_day_charge.py",
+      "sha256": "fa6b04a2cd8942a34e0cd860bd324a189165431cb645b98e01ec519000bc42b8",
+      "size_bytes": 22339,
+      "install_path": "qf_d_day_charge.py"
+    },
+    {
+      "origin": "candidate/worker/qf_d_project_allocation.py",
+      "source": "verification/d-ft2026-8-source-window-source-snapshot-r1/candidate/worker/qf_d_project_allocation.py",
+      "sha256": "cee8209ba98c1d096e8d70cf45a5233ee11f19ea11aecac2f2d11e33bc207ac1",
+      "size_bytes": 22987,
+      "install_path": "qf_d_project_allocation.py"
+    },
+    {
+      "origin": "metadata/worker176-helper-sources/qf_freqtrade_candidate_observation.py",
+      "source": "metadata/worker176-helper-sources/qf_freqtrade_candidate_observation.py",
+      "sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+      "size_bytes": 22088,
+      "install_path": "qf_freqtrade_candidate_observation.py"
+    },
+    {
+      "origin": "metadata/worker176-helper-sources/qf_freqtrade_runtime_binding.py",
+      "source": "metadata/worker176-helper-sources/qf_freqtrade_runtime_binding.py",
+      "sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+      "size_bytes": 17830,
+      "install_path": "qf_freqtrade_runtime_binding.py"
+    },
+    {
+      "origin": "metadata/worker176-helper-sources/qf_freqtrade_staged_upgrade.py",
+      "source": "metadata/worker176-helper-sources/qf_freqtrade_staged_upgrade.py",
+      "sha256": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+      "size_bytes": 55603,
+      "install_path": "qf_freqtrade_staged_upgrade.py"
+    },
+    {
+      "origin": "inputs/worker174-d/runtime/qf_process_scope.py",
+      "source": "inputs/worker174-d/runtime/qf_process_scope.py",
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "size_bytes": 12097,
+      "install_path": "qf_process_scope.py",
+      "action": "PRESERVE_EXACT_MAIN180_SHARED_MEMBER"
+    },
+    {
+      "origin": "candidate/worker/qf_d_owned_file_producer.py",
+      "source": "verification/d-ft2026-8-source-window-source-snapshot-r1/candidate/worker/qf_d_owned_file_producer.py",
+      "sha256": "2f93558f662028f2eabe23bbe9b025bad98b71bea639a6b266f778a6dc26ffa1",
+      "size_bytes": 12722,
+      "install_path": "qf_d_owned_file_producer.py"
+    },
+    {
+      "origin": "metadata/worker176-original/published_manifest.json",
+      "install_path": "qf_d_storage/tzdata-2026.4-py2.py3-none-any.whl",
+      "sha256": "c2169a8b0a7a5e9674da5a135ccdfb2b3e671b333ed9fed17b41f73c34476e81",
+      "size_bytes": 347494,
+      "action": "REUSE_VERIFIED_INSTALLED_ASSET",
+      "bytes_held_locally": false,
+      "source": null
+    },
+    {
+      "origin": "metadata/worker176-original/published_manifest.json",
+      "install_path": "D_readonly_binding.local-01.json",
+      "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589",
+      "size_bytes": 752,
+      "action": "REUSE_VERIFIED_INSTALLED_ASSET",
+      "bytes_held_locally": true,
+      "source": "metadata/worker176-original/D_readonly_binding.local-01.json"
+    },
+    {
+      "origin": "metadata/worker176-original/published_manifest.json",
+      "install_path": "d_drive_storage_policy.readonly.json",
+      "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c",
+      "size_bytes": 2552,
+      "action": "REUSE_VERIFIED_INSTALLED_ASSET",
+      "bytes_held_locally": true,
+      "source": "metadata/worker176-original/d_drive_storage_policy.readonly.json"
+    },
+    {
+      "origin": "metadata/worker176-original/published_manifest.json",
+      "install_path": "D-scope-r10/scope-extension.json",
+      "sha256": "7f2f60b7ee1037f1ddcb431c9f3e4f2efd3fedbdbe2770c8a813a9d80da6b16c",
+      "size_bytes": 1348,
+      "action": "REUSE_VERIFIED_INSTALLED_ASSET",
+      "bytes_held_locally": false,
+      "source": null
+    },
+    {
+      "origin": "metadata/worker176-original/published_manifest.json",
+      "install_path": "D-scope-r10/OWNER_SOURCE.raw.md",
+      "sha256": "a9ec162f2b8205b54d3f4d11df7c5b34dc5fd6aa99559ac1d1b6f2434f30e743",
+      "size_bytes": 26098,
+      "action": "REUSE_VERIFIED_INSTALLED_ASSET",
+      "bytes_held_locally": false,
+      "source": null
+    },
+    {
+      "origin": "metadata/worker176-original/published_manifest.json",
+      "install_path": "D-scope-r10/SOP-2.19.raw.md",
+      "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+      "size_bytes": 52295,
+      "action": "REUSE_VERIFIED_INSTALLED_ASSET",
+      "bytes_held_locally": false,
+      "source": null
+    },
+    {
+      "origin": "candidate/runtime/d_claimed_shared_preserving_r2/qf_d_current_job_unavailable_v1.py",
+      "source": "candidate/runtime/d_claimed_shared_preserving_r2/qf_d_current_job_unavailable_v1.py",
+      "install_path": "qf_d_current_job_unavailable_v1.py",
+      "size_bytes": 1639,
+      "sha256": "ab9a565da53aee34a19eaf9d387f3f67e6dd1351071ea4e3d48e7a926dbe3248"
+    }
+  ],
+  "current_worker_source": "Main actual180 method-preserving merge; final physical local_worker_client.py/manifest/package identities are Main outputs, not fabricated here",
+  "manifest_member_limit": 256,
+  "no_limit_increase": true,
+  "shared_consumer_guards": "Unchanged exact Main180 cost/core members. No added allowed hash; original shared pins and bytes preserved.",
+  "old_minimal_r1_not_qualified": "Main real 181 unpublished shared-provider pin rejection retained",
+  "current_jobs": "UNKNOWN: no registry in exact original180; no isolated empty Job registry is reported as original complete",
+  "assets": "Missing local raw scope/wheel assets indexed by original published manifest, must reuse physically installed exact bytes or refuse; no new synthetic configs"
+}

@@ -1,0 +1,15 @@
+{
+  "run": 15,
+  "pass": 15,
+  "failures": 0,
+  "errors": 0,
+  "author_selected_shared_cases": 8,
+  "new_independent_cases": 7,
+  "blocked_effect_attempts": [],
+  "network": 0,
+  "Provider": 0,
+  "DB": 0,
+  "actual_child": 0,
+  "Windows": false,
+  "fixture_boundary": "Actual fixed shared_sources/module_source/Job unavailable collect and actual NativePages.call; only native bounded_process return is explicit boundary fixture, no process created. Original cost/core pin literal AST compared directly, full prepare/_recheck not independently executed."
+}

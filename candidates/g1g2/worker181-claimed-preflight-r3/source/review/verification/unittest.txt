@@ -1,0 +1,20 @@
+test_real_shared_sources_and_no_replacement (__main__.Shared.test_real_shared_sources_and_no_replacement) ... ok
+test_original_no_registry_is_unknown_not_zero (__main__.Shared.test_original_no_registry_is_unknown_not_zero) ... ok
+test_source_module_alias_rejects (__main__.Shared.test_source_module_alias_rejects) ... ok
+test_actual_process_class_replacement_rejects (__main__.Shared.test_actual_process_class_replacement_rejects) ... ok
+test_actual_process_method_replacement_rejects (__main__.Shared.test_actual_process_method_replacement_rejects) ... ok
+test_wrong_shared_manifest_pin_rejects (__main__.Shared.test_wrong_shared_manifest_pin_rejects) ... ok
+test_native_page_uses_original_bounded_interface (__main__.Shared.test_native_page_uses_original_bounded_interface) ... ok
+test_native_unknown_tree_exit_still_refused (__main__.Shared.test_native_unknown_tree_exit_still_refused) ... ok
+test_shared_module_path_mixture_refuses (__main__.Independent.test_shared_module_path_mixture_refuses) ... ok
+test_original_registry_api_added_never_known_zero (__main__.Independent.test_original_registry_api_added_never_known_zero) ... ok
+test_wire_write_selector_rejected_before_package (__main__.Independent.test_wire_write_selector_rejected_before_package) ... ok
+test_original_cost_core_tree_literals_equal_exact_shared_rows (__main__.Independent.test_original_cost_core_tree_literals_equal_exact_shared_rows) ... ok
+test_actual_jobs_source_oversize_refuses_before_whole_read (__main__.Independent.test_actual_jobs_source_oversize_refuses_before_whole_read) ... ok
+test_actual_self_source_oversize_refuses_before_whole_read (__main__.Independent.test_actual_self_source_oversize_refuses_before_whole_read) ... ok
+test_actual_original_read_deadline_refuses (__main__.Independent.test_actual_original_read_deadline_refuses) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.075s
+
+OK

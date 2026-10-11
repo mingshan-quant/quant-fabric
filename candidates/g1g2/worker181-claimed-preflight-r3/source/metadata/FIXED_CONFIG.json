@@ -1,0 +1,53 @@
+{
+  "task_type": "system_observability",
+  "params_template": {
+    "D_source_preflight": "original_ft2026_8_claimed_source_preflight_v3_shared180",
+    "D_storage_readonly": "worker_D_local_facts_r2",
+    "D_project_observer": "original_all11_readonly_observer_v1",
+    "D_project_observer_action": "restart_pages",
+    "read_only": true,
+    "no_model_call": true,
+    "live_forbidden": true,
+    "deploy_forbidden": true,
+    "D_readonly_bundle_ref": {
+      "schema": "original_Worker_D_readonly_package_binding_v1",
+      "package_hash": "RESOLVE_FROM_FINAL_MAIN_RELEASE",
+      "source_hash": "RESOLVE_FROM_FINAL_MAIN_RELEASE",
+      "manifest_identity_hash": "RESOLVE_FROM_FINAL_MAIN_RELEASE",
+      "worker_version": "RESOLVE_FROM_FINAL_MAIN_RELEASE",
+      "descriptor": {
+        "member": "D_readonly_binding.local-01.json",
+        "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+      },
+      "policy": {
+        "member": "d_drive_storage_policy.readonly.json",
+        "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+      },
+      "scope_extension": {
+        "member": "D-scope-r10/scope-extension.json",
+        "sha256": "7f2f60b7ee1037f1ddcb431c9f3e4f2efd3fedbdbe2770c8a813a9d80da6b16c"
+      }
+    }
+  },
+  "template_is_not_a_claim_or_grant": true,
+  "resolve_fields": "Main original materializer supplies actual final release identities and original actual task_id/claim_id/worker_generation/lease_token/lease_expires_at; no copied old180/new future lease or grant.",
+  "required_worker_state": "unadopted _research_d_io is None, original instance lock held, active task CLAIMED/RUNNING, actual active-state exact params/custody",
+  "no_new_config_keys": true,
+  "existing_temp_required": "original policy D temp must already be a plain directory; no mkdir or C fallback",
+  "existing_assets": "Exact shared180 helper bytes and original readonly assets from INSTALL_CLOSURE; no shared provider replacement",
+  "execution_semantics": {
+    "single_task_invocation": true,
+    "page_round_max": 8,
+    "each_round_pages_max": 8,
+    "shared_page_deadline_seconds": 75,
+    "total_invocation_max_seconds": 90,
+    "max_directory_pages": 4096,
+    "max_objects": 131072,
+    "outcome_if_not_completed": "PARTIAL with allocation upper/lower null; native deadline/source/custody failure is failed without new CP/cache commit"
+  },
+  "adopt": false,
+  "grant": false,
+  "engine": false,
+  "cleanup": false,
+  "research_required_set": false
+}

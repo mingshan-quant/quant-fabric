@@ -1,0 +1,250 @@
+{
+  "schema": "independent_shared180_preserving_source_review_r3",
+  "verdict": "LIMITED_SOURCE_GO",
+  "must_fix": [],
+  "reviewer": "/root/deterministic_contract_review; same sole read-only reviewer",
+  "model_visibility": {
+    "engineering_model_activity": "NOT_ZERO",
+    "usage_and_fee": "UNKNOWN",
+    "backend_authenticated": "UNAVAILABLE"
+  },
+  "scope": "Only new claimed unadopted v3 selector and unavailable Job producer, preserving exact shared180 health/ProcessScope providers and original cost/core pin contract. No research/native/fullD qualification",
+  "manifest": {
+    "path": "/workspace/deterministic-grant-intake-r1-20261011/verification/d-claimed-shared-preserving-source-snapshot-r3/MANIFEST.json",
+    "size_bytes": 11533,
+    "sha256": "13aba91e8f013ebcca4f3aa8acb6dabaf917c250c1afc1839f42b1337e29ee88",
+    "rows": 42,
+    "total_bytes": 583371,
+    "all_rows_size_sha_verified_before_and_after": true
+  },
+  "source_hashes": [
+    {
+      "path": "install/qf_d_current_job_unavailable_v1.py",
+      "size_bytes": 1639,
+      "sha256": "ab9a565da53aee34a19eaf9d387f3f67e6dd1351071ea4e3d48e7a926dbe3248",
+      "git_blob_sha1": "fd13141794d93a4a5c812e389078957bfc2a7295",
+      "role": "INSTALL_SOURCE_OR_EXACT_ASSET"
+    },
+    {
+      "path": "install/qf_d_ft2026_8_unadopted_preflight_v3.py",
+      "size_bytes": 13876,
+      "sha256": "14a855bcdf2172e48a81cbb8e3807d48d8cbfcbf43cbb6af011f322d866fe971",
+      "git_blob_sha1": "3bab9c9cb1ec36468f3c37ee3410e123bf12ec7f",
+      "role": "INSTALL_SOURCE_OR_EXACT_ASSET"
+    },
+    {
+      "path": "install/qf_d_project_native_pages_absence.py",
+      "size_bytes": 6045,
+      "sha256": "c63c3f4f9653775bbdf47550d3fa062785e755c866ca71dc6a6dbdef9145c7cb",
+      "git_blob_sha1": "6ba19c92bc5e87ec6b5add5cc0c9b4843eb80bb0",
+      "role": "INSTALL_SOURCE_OR_EXACT_ASSET"
+    },
+    {
+      "path": "install/qf_freqtrade_candidate_health.py",
+      "size_bytes": 12601,
+      "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+      "git_blob_sha1": "453fab84899f1d166089f4def66b82a83bb5bd4d",
+      "role": "ORIGINAL180_PRESERVED"
+    },
+    {
+      "path": "install/qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "git_blob_sha1": "752fc26355bfac22d248c0084780040fee662a5f",
+      "role": "ORIGINAL180_PRESERVED"
+    },
+    {
+      "path": "metadata/ADOPTION_AND_REMAINING.json",
+      "size_bytes": 2653,
+      "sha256": "8f995936252fa12b51637a61e40ca17943d0299163f05e4a6f563a7723f9ecec",
+      "git_blob_sha1": "e80b66b816104de9684f1abdd7a9d20bad848b6c",
+      "role": "ADOPTION_DEFINITION"
+    },
+    {
+      "path": "metadata/EXECUTE_TASK_INSERT_BRANCH.py",
+      "size_bytes": 552,
+      "sha256": "922dd133a1b5c010762315eb0de80c04ee45c447b8f12e645ca3d22b83a69979",
+      "git_blob_sha1": "f33cf0cfd9c604642bd876fb8ed7cd049e9c1596",
+      "role": "ADOPTION_DEFINITION"
+    },
+    {
+      "path": "metadata/FIXED_CONFIG.json",
+      "size_bytes": 2516,
+      "sha256": "e1afcc9292a4e53c51a4f5e8dfd37174a5247bf18b8c7f21879cff4fdf7c0ac9",
+      "git_blob_sha1": "11aa40274b9e51a0faabc32c5f072bbc95bbed93",
+      "role": "ADOPTION_DEFINITION"
+    },
+    {
+      "path": "metadata/INSTALL_CLOSURE.json",
+      "size_bytes": 12993,
+      "sha256": "52f3c21cb9ac842ec88cea4c58f9e14a4833916ba8ca17a38fe400dc65fe2c41",
+      "git_blob_sha1": "7fd8c8b555850881adf7c153aab3c65033c9e399",
+      "role": "ADOPTION_DEFINITION"
+    }
+  ],
+  "source_delta_from_r2": [
+    {
+      "path": "install/qf_d_current_job_unavailable_v1.py",
+      "size_bytes": 1639,
+      "sha256": "ab9a565da53aee34a19eaf9d387f3f67e6dd1351071ea4e3d48e7a926dbe3248",
+      "git_blob_sha1": "fd13141794d93a4a5c812e389078957bfc2a7295",
+      "role": "INSTALL_SOURCE_OR_EXACT_ASSET"
+    },
+    {
+      "path": "install/qf_d_ft2026_8_unadopted_preflight_v3.py",
+      "size_bytes": 13876,
+      "sha256": "14a855bcdf2172e48a81cbb8e3807d48d8cbfcbf43cbb6af011f322d866fe971",
+      "git_blob_sha1": "3bab9c9cb1ec36468f3c37ee3410e123bf12ec7f",
+      "role": "INSTALL_SOURCE_OR_EXACT_ASSET"
+    },
+    {
+      "path": "metadata/INSTALL_CLOSURE.json",
+      "size_bytes": 12993,
+      "sha256": "52f3c21cb9ac842ec88cea4c58f9e14a4833916ba8ca17a38fe400dc65fe2c41",
+      "git_blob_sha1": "7fd8c8b555850881adf7c153aab3c65033c9e399",
+      "role": "ADOPTION_DEFINITION"
+    },
+    {
+      "path": "verification/unittest.txt",
+      "size_bytes": 1789,
+      "sha256": "8314f8bd3dce217d5651c6a68f130f2a27cd6db647231284b19a28bfd0cc35eb",
+      "git_blob_sha1": "2d190c9cc43b649615098fc14b1892fd52237487",
+      "role": "AUTHOR_TEST"
+    }
+  ],
+  "assessment": [
+    {
+      "entry": "v3 shared_sources / pin_members",
+      "result": "Actual module cache identity, exact loaded module path and fixed3d3d/2582 hash/pins checked. Original health ProcessScope alias must be exact original_process.ProcessScope; every originally compiled ProcessScope method code/globals/no closure matches actual class functions. Original top-level shared functions checked by source compilation without executing source. No old cost/core pin replacement or guard removal."
+    },
+    {
+      "entry": "original NativePages.call + shared bounded_process",
+      "result": "Actual caller uses only original cwd/env/timeout8/capture_full/require_tree_exit interface, not new callbacks. Unknown tree exit refuses. Actual original health stdout/stderr cap256KiB remains; nativepage512KiB outer cap cannot increase it. Large native pages can still reject/UNKNOWN rather than fabricated complete stock; no new output cap or native proof."
+    },
+    {
+      "entry": "Job unavailable collect",
+      "result": "Original180 read_live_job_snapshot absent is honestly UNKNOWN with active/prepared countsNone, interval_completeFalse; successful call wrapped OBSERVED only means call completed, inner fact remainsUNKNOWN. R3 replaces all three whole reads with original boot.read: jobs cap12097, self cap16384 and shared monotonic+2s deadline. Actual regular/alias/link/identity/read-shape checks inherited unchanged. Old R2 capacity observation fixed; no actual memory-exhaustion test claimed."
+    },
+    {
+      "entry": "v3 run + dispatch branch",
+      "result": "Original selector exact readonly task/forbidden flags, unadopted-only state, original active task params/claim/token/generation custody remain. Original75s paging deadline shared across max8 rounds, total invocation90s last pureclock. Result serialization then exact CP reread, actual custody, source/loaded shared validation precede final clock and cache. No CP/config/adoption/new engine write or fabricated current Job0. Only proposed execute_task insert branch, no complete actual Main Worker reconstructed/executed in this snapshot."
+    }
+  ],
+  "installation": {
+    "closure_rows": 33,
+    "fixed_present_member_size_sha_match": [
+      "qf_d_project_readonly_absence.py",
+      "qf_d_project_native_pages_absence.py",
+      "qf_d_ft2026_8_unadopted_preflight_v3.py",
+      "qf_freqtrade_candidate_health.py",
+      "qf_d_storage/__init__.py",
+      "qf_d_storage/storage_v2.py",
+      "qf_d_storage/shanghai_zone.py",
+      "qf_d_storage/sampler.py",
+      "qf_d_storage/checkpoint.py",
+      "qf_deterministic_preengine.py",
+      "qf_worker_lifecycle.py",
+      "qf_d_process_observation.py",
+      "qf_d_storage/consumer.py",
+      "qf_d_readonly_bootstrap.py",
+      "qf_d_paged_sampling.py",
+      "qf_d_native_pages.py",
+      "qf_d_scope_extension.py",
+      "qf_d_project_observer.py",
+      "qf_d_resource_producer.py",
+      "qf_d_day_charge.py",
+      "qf_d_project_allocation.py",
+      "qf_freqtrade_candidate_observation.py",
+      "qf_freqtrade_runtime_binding.py",
+      "qf_freqtrade_staged_upgrade.py",
+      "qf_process_scope.py",
+      "qf_d_owned_file_producer.py",
+      "D_readonly_binding.local-01.json",
+      "d_drive_storage_policy.readonly.json",
+      "qf_d_current_job_unavailable_v1.py"
+    ],
+    "external_assets_not_materialized_in_snapshot": [
+      {
+        "origin": "metadata/worker176-original/published_manifest.json",
+        "install_path": "qf_d_storage/tzdata-2026.4-py2.py3-none-any.whl",
+        "sha256": "c2169a8b0a7a5e9674da5a135ccdfb2b3e671b333ed9fed17b41f73c34476e81",
+        "size_bytes": 347494,
+        "action": "REUSE_VERIFIED_INSTALLED_ASSET",
+        "bytes_held_locally": false,
+        "source": null
+      },
+      {
+        "origin": "metadata/worker176-original/published_manifest.json",
+        "install_path": "D-scope-r10/scope-extension.json",
+        "sha256": "7f2f60b7ee1037f1ddcb431c9f3e4f2efd3fedbdbe2770c8a813a9d80da6b16c",
+        "size_bytes": 1348,
+        "action": "REUSE_VERIFIED_INSTALLED_ASSET",
+        "bytes_held_locally": false,
+        "source": null
+      },
+      {
+        "origin": "metadata/worker176-original/published_manifest.json",
+        "install_path": "D-scope-r10/OWNER_SOURCE.raw.md",
+        "sha256": "a9ec162f2b8205b54d3f4d11df7c5b34dc5fd6aa99559ac1d1b6f2434f30e743",
+        "size_bytes": 26098,
+        "action": "REUSE_VERIFIED_INSTALLED_ASSET",
+        "bytes_held_locally": false,
+        "source": null
+      },
+      {
+        "origin": "metadata/worker176-original/published_manifest.json",
+        "install_path": "D-scope-r10/SOP-2.19.raw.md",
+        "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+        "size_bytes": 52295,
+        "action": "REUSE_VERIFIED_INSTALLED_ASSET",
+        "bytes_held_locally": false,
+        "source": null
+      }
+    ],
+    "requirements": "Main physical ADD/REUSE must use actual final package/source/manifest/version IDs, exact missing assets, task claim and held instance lock. FIXED_CONFIG placeholders are not adoption or original claim; inherited180/new181 source identity cannot be guessed. Four absent retained assets must be read back by Main, not synthesized."
+  },
+  "tests": {
+    "path": "verification/D-claimed-shared-preserving-readonly-r3/r1/RESULTS.json",
+    "run": 15,
+    "pass": 15,
+    "failures": 0,
+    "errors": 0,
+    "author_selected_shared_cases_replayed": 8,
+    "independent_cases": 7,
+    "new_r3_bound_controls": 3,
+    "controls": "Shared module-path mismatch, addition of registry API refuses rather than pretending known0, forbidden write selector refuses before package, original old cost/core AST pin literals exact, source jobs/self oversize stat rejects, actual original reader deadline check refuses. Author shared module/cache/class/function and Native bounded-call tests use actual fixed modules.",
+    "full_author14_not_replayed": true,
+    "actual_original_cost_prepare_core_recheck_not_independently_executed": true,
+    "author14_fixture_closure_limitation": "Full/e2e tests reference retained old project/v2/Test_D_project_readonly/provider fixtures not embedded in42. This review selected fixed Shared class only; never used live candidate fallback or claimed author14 independent closure replay. No fixture missing-import failure generated here.",
+    "fixture_boundary": "Actual fixed module_source/shared_sources/unavailable collect/NativePages.call bodies. Native bounded_process outputs explicit synthetic boundary double; no child created. Original cost/core old body source AST literal comparison, not actual prepare/_recheck execution.",
+    "blocked_effect_attempts": [],
+    "script_network": 0,
+    "script_Provider": 0,
+    "script_DB": 0,
+    "actual_child": 0,
+    "Windows": false
+  },
+  "history": {
+    "R2_source_read_RETURN": "metadata/D-claimed-shared-preserving-readonly-r2/r1/SOURCE_REVIEW_SHARED_PRESERVING_R2.json",
+    "size_bytes": 3416,
+    "sha256": "ec6492f14cc67524bf3723a16ef783832cf2c336af43ae9b7f335ae8d170edb3",
+    "R2_12PASS_observation_not_false_testfailure": "Preserved exact source body and own12 cases. Mustfix was code-read capacity observation, not failed compatibility tests.",
+    "Main_R1_unpublished_sharedpin_CE": "Parent-reported retained; not independently rerun or reclassified as deployment success."
+  },
+  "remaining_cuts": [
+    "No actual Windows child/NTFS paging/resource measurement or Main installed-new-Worker evidence. Native stdout cap can cause UNKNOWN for too-large flat pages; budget does not guarantee every large stock fits.",
+    "Original source reader deadline is cooperative: checks before synchronous reads; it cannot interrupt kernel IO. Only outer v3 pure terminal90s denies late observation; no strict uninterrupted 2s kernel-time qualification.",
+    "No native Job registry or current relevant PID qualification from original180 helper. Counts remainNone; original native RAM/D query is separate and can beUNKNOWN.",
+    "Not D adoption/history baseline0/external pending0/controlled input-replay complete/parent write mediation/research required/engine permission. All these conditions explicitly remain false/UNKNOWN.",
+    "Source class identity only declared used-call surface, not OS sandbox or arbitrary trusted-interpreter memory attack protection.",
+    "Actual Main publisher alone validates protected deployment, exact final Worker method insertion, all applicable retained source/assets and actual maintenance custody."
+  ],
+  "not_qualified": {
+    "native_Windows": false,
+    "full_D": false,
+    "full_P": false,
+    "research_execution": false,
+    "first_adopt": false,
+    "Main_deployment": false
+  }
+}

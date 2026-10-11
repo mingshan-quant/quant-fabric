@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-11T13:58:47.979Z",
+  "unit": "qf-worker181-r3-publish-20261011-001",
+  "command": "'systemd-run' '--unit=qf-worker181-r3-publish-20261011-001' '--property=Type=oneshot' '--property=TimeoutStartSec=150' '--property=RemainAfterExit=yes' '--property=Restart=no' '--no-block' '/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/bin/python3.11' '-I' '-S' '-B' '/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release181-r3/main-transport/publish_worker181.py' '--review-sha256' '243399bbd278a5d9a9bedae32f18a96f40cd6b55813405357458b3ff400829af'",
+  "attempt": 1,
+  "automatic_retry": false,
+  "review_sha256": "243399bbd278a5d9a9bedae32f18a96f40cd6b55813405357458b3ff400829af",
+  "subset_sha256": "be671e2e4a8aee739d1af9ef50e8cb16583be2a8d5ad52782e85d10e8049b0e7",
+  "scope": "PUBLISH_ONLY_NOT_TASK_DISPATCH_OR_D_ADOPTION"
+}

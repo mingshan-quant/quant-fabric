@@ -1,0 +1,82 @@
+{
+  "schema": "claimed_preflight181_shared180_r3_independent_source_receipt_v1",
+  "verdict": "LIMITED_SOURCE_GO",
+  "must_fix": [],
+  "scope": "R1 shared-pin regression repair and affected v3 diagnostic selector. Separate from package/publisher/caller and actual Windows.",
+  "source_manifest": {
+    "path": "deterministic-grant-intake-20261011/cloud-d-claimed-shared180-preserving-r3/MANIFEST.json",
+    "sha256": "b626ccc1eafa7e10d09dd5ca3e259d06052b1cf651e186f80d3d0bf5d4ab85d7",
+    "files": 49,
+    "bytes": 629464,
+    "size_sha_gitblob_verified": true
+  },
+  "new_sources": [
+    {
+      "path": "install/qf_d_ft2026_8_unadopted_preflight_v3.py",
+      "size_bytes": 13876,
+      "sha256": "14a855bcdf2172e48a81cbb8e3807d48d8cbfcbf43cbb6af011f322d866fe971"
+    },
+    {
+      "path": "install/qf_d_current_job_unavailable_v1.py",
+      "size_bytes": 1639,
+      "sha256": "ab9a565da53aee34a19eaf9d387f3f67e6dd1351071ea4e3d48e7a926dbe3248"
+    }
+  ],
+  "actual180_basis": {
+    "zip_sha256": "606be67dec33f214b39a6f0fd7a4b7f58a340ecb5b814b7f150321381f956ad2",
+    "health_sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+    "process_sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+    "cost_sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+    "core_sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98"
+  },
+  "repair": [
+    "33 closure rows:23 exact actual180 identities,10 additions. Four uncarried assets matched actual180 ZIP, not guessed.",
+    "Original actual180 cost prepare loop465-471 and core _recheck799-800: old180 PASS, R3 preserved helpers PASS, frozenR1 still rejects. No whitelist or guard change.",
+    "v3 lines80-98 bind loaded path, module identity, top-level functions, ProcessScope alias and method bodies to exact180 source; terminal188 repeats before cache194.",
+    "Job unavailable collect uses one2s deadline and limits12097/16384/12097; UNKNOWN/null counts are not global zero, engine/admission/refund stay false.",
+    "Actual v3 run/custody source under synthetic outer package/page/checkpoint/submission/native facts: no source checkpoint/adoption write; final class-body drift rejects before memory cache, releases original lock.",
+    "Actual absence NativePages -> actual original health/ProcessScope with inert Win32/child facts: ordinary0x2108/8/1GiB-per-process, no engine RAM authority; accounting UNKNOWN still rejects."
+  ],
+  "reference_caveat": "Cloud evidence cost-before4e1061/42458B is not actual180 cost1f0d19/42088B. It is review reference only, not INSTALL_CLOSURE. Independent CE uses actual180 ZIP; do not install the reference consumer.",
+  "checks": {
+    "initial": {
+      "run": 8,
+      "pass": 7,
+      "errors": 1,
+      "failures": 0,
+      "results": "SOURCE_CHECKS.json",
+      "sha256": "02baa6ff89a003ce6df9a7a5406cc1b85ad67f6d372d5c23ea13e2ca5e5268ac"
+    },
+    "affected_fixture_correction": {
+      "run": 2,
+      "pass": 2,
+      "errors": 0,
+      "results": "JOB_FIXTURE_CHECKS.json",
+      "sha256": "506064694385a720c87358ace14ea2146dab53468adee63fedf68aae6ad56016"
+    },
+    "initial_error": "Reviewer reused newer-helper fixture expecting module-global _JobExtendedLimitInfo. Original180 defines Extended inside __init__. Only local inert fixture changed; candidate unchanged, initial error preserved.",
+    "qualified_cases": "Original7 plus corrected original Job case plus UNKNOWN-accounting negative control; not a repeated full suite.",
+    "isolation": "macOS sandbox: no network, writes only reviewer directory; audit blocks actual child/native dylib/DB/network. Windows structures/kernel/output synthetic, not native ABI qualification.",
+    "source_hashes_after_unchanged": true
+  },
+  "non_authority": {
+    "package": "PENDING_FIXED_OHM_RETURN at receipt creation",
+    "publisher_caller": "NOT_REVIEWED",
+    "native_Windows": false,
+    "production_writes": 0,
+    "provider_calls": 0,
+    "engine": false,
+    "D_adoption": false,
+    "Hermes_signature": false,
+    "grant": false,
+    "whole_project": false
+  },
+  "remaining_real_conditions": [
+    "Final package preserves every old180 member except exact WorkerVERSION/selector insertion; actual33closure and preimages/reproducibility separately reviewed.",
+    "Original publication dual locks/freshCAS, actual activation and exact claimed maintenance request remain separate Main operations.",
+    "Installed sources must satisfy original regular/no-reparse/no-hardlink and existing D temp checks. Do not relax original refused paths.",
+    "Actual directory pages may be PARTIAL/UNKNOWN; original shared health256KiB output cap remains. No all11 stock result currently asserted.",
+    "Old180 sampler CE/Host86/qualification failures and R1 NO_GO remain preserved; no old nonce replay."
+  ],
+  "engineering_inference_fee": "UNKNOWN subscription usage, not zero engineering cost"
+}

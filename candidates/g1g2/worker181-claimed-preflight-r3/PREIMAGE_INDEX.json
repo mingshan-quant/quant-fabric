@@ -1,0 +1,25 @@
+{
+  "base_identity": {
+    "manifest_identity_hash": "97cfb8166d688a8e6f9a9360214262d91866b723f5e099d4e5268f6291265963",
+    "manifest_sha256": "6c7c0ee9afbe178b478845c4f3d33ece007aaf6f76a462cd2a39a06279521085",
+    "package_sha256": "606be67dec33f214b39a6f0fd7a4b7f58a340ecb5b814b7f150321381f956ad2",
+    "source_hash": "25b1f7594e73b5cbb9636f7188a2bde861f1458ba0342a1f36630e43ae6ee41a",
+    "worker_version": "1.1.23.180"
+  },
+  "base_zip": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release180-preparation/local-worker-client_windows_v1.1.23.180.zip",
+    "reference_only_no_duplicate_zip": true,
+    "sha256": "606be67dec33f214b39a6f0fd7a4b7f58a340ecb5b814b7f150321381f956ad2"
+  },
+  "changed_members": [
+    {
+      "path": "local_worker_client.py",
+      "preimage": "preimage/local_worker_client.py",
+      "sha256": "25b1f7594e73b5cbb9636f7188a2bde861f1458ba0342a1f36630e43ae6ee41a",
+      "size_bytes": 685388
+    }
+  ],
+  "no_native_state_migration": true,
+  "raw_manifest": "preimage/worker180-manifest.json",
+  "recovery": "Main original dual-lock/CAS publisher restore desired180 pair only against exact181 postimage; no Windows reverse activation claim or automatic retry"
+}
