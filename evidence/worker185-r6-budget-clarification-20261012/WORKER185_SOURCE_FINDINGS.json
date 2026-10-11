@@ -1,0 +1,196 @@
+{
+  "schema": "fixed185_native_terminal_failure_consumption_v1",
+  "status": "SOURCE_DEFECT_REPRODUCED_NATIVE_RESULT_REMAINS_FAILED",
+  "severity": "P2",
+  "finding_id": "CE185_TERMINAL_01",
+  "source_authority": "Cloud owns runtime implementation; reviewer/assembler proposes bounded correction only. Frozen185 and Cloud originals unchanged.",
+  "actual": {
+    "task_id": "qf-r10r2-claimed-preflight185-v7-20261012-001",
+    "generation": "a6cf12455c2547ca9fb3e850ae122f63",
+    "claim_id": "2769aaa0696445beb455475e6f0ae1e0",
+    "ingest_commit": 7561,
+    "claim_commit": 7563,
+    "result_commit": 7565,
+    "terminal_update_commit": 7567,
+    "status": "failed",
+    "producer": "VERIFIED",
+    "producer_identity_comparisons": 5,
+    "producer_identity_status": "MATCH",
+    "lease_fence": "lease_fence_match",
+    "canonical": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/dryrun-failure-diagnosis-r1/dryrun-recovery-candidate-r1/CANONICAL_CAPTURE_2.json",
+      "bytes": 18110,
+      "sha256": "55b5ff1838987a335f8b6ee354995b3466b94f85623beba465a534f66df1e2af"
+    },
+    "failure": {
+      "stage": "TERMINAL",
+      "predicate": "UNMAPPED",
+      "exception_class": "AttributeError",
+      "native_child": null,
+      "first_failure_preserved": true,
+      "admission_issued": false,
+      "engine_started": false
+    }
+  },
+  "defect": {
+    "source_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-readonly-alias-stock-v7-r1/runtime/qf_d_ft2026_8_unadopted_preflight_v7.py",
+    "source_sha256": "227c268e85573b446ed14603100cec9db3811b09c17e9a949ae684465945221e",
+    "deployed_member": "qf_d_ft2026_8_unadopted_preflight_v7.py",
+    "package_sha256": "0c0ffdef3c148130f96c43ebeb41e438fb1384c931017e5e1cef8c7080c584cc",
+    "source_and_package_member_equal": true,
+    "entry_line": 111,
+    "entry_expression": "getattr(worker,'_research_d_io',None) is None",
+    "terminal_stage_line": 195,
+    "fault_line": 204,
+    "fault_expression": "worker._research_d_io is None",
+    "explanation": "The read-only unadopted entry accepts an absent attribute, but its terminal guard requires the attribute to exist. The real cold LocalWorker constructor does not create it. This legal input inevitably raises AttributeError at line204 if earlier terminal checks complete and identity stays equal.",
+    "worker_constructor": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release185-readonly-stock-v7-r1/delta/local_worker_client.py",
+      "sha256": "95415a31ca46eab0a808bb8df609546109a780dd6a6a9ffc832e0e0946a7ba1b",
+      "line": 676,
+      "end_line": 743,
+      "attribute_not_initialized": true,
+      "custom_attribute_lookup": false
+    },
+    "adoption_writer": {
+      "zip_member": "qf_research_d_io.py",
+      "sha256": "2bc3798c0b12d4fb7dbddb646efcd8acf6d7302333c98ec2ccb753f14e06c49e",
+      "line": 408,
+      "expression": "worker._research_d_io = io",
+      "not_authorized_to_invoke": true
+    },
+    "coverage_gap": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-readonly-alias-stock-v7-r1/review/native-v7/terminal-r3-forward/run.py",
+      "line": 34,
+      "fixture": "SimpleNamespace(...,_research_d_io=None)",
+      "effect": "Explicit None masks the absent-attribute path. Existing helper source-drift tests remain useful, but do not cover cold unadopted Worker."
+    },
+    "local_CE": {
+      "script": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/native-terminal-diagnosis-r1/reproduce_terminal185.py",
+      "test": "test_CE185_TERMINAL_01_missing_attribute_exact_original_body",
+      "original_run_modified": false,
+      "original_worker_constructor_executed_with_inert_dependencies": true,
+      "exception_attribute_name": "_research_d_io",
+      "exception_message_exported": false,
+      "frames": [
+        {
+          "function": "run",
+          "line": 288
+        },
+        {
+          "function": "_run",
+          "line": 204
+        }
+      ],
+      "cache_not_committed": true,
+      "state_lock_released": true,
+      "same_task_retry_rejected_without_second_page_call": true
+    }
+  },
+  "projection": {
+    "full_details_reconstruction": {
+      "bytes": 1095,
+      "sha256": "bd0a8b531cd65b5f6f14d7870a12d767ddb5ab9eaa441fc06d35f88d208b02ba",
+      "exact_match_actual": true,
+      "method": "Original185 failure wrapper plus original _ensure_autonomy_result_fields/_autonomy_fields/_five_dimension_score; public code literals and public failure envelope only, no guessed error text."
+    },
+    "collector_exact_output_matches_actual": true,
+    "collector_source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/bound-r1/caller-static/actual-bound-r1/collect_preflight185.py",
+    "collector_sha256": "3edb16e35bde897f84fcb1aa411a42905ad29dd84ee3b45ca5922c6156a3e284",
+    "collector_omitted_top_level": [
+      "can_continue_without_human",
+      "failure_reason",
+      "five_dimension_score",
+      "lesson_learned",
+      "needs_codex",
+      "needs_master_resource",
+      "next_action",
+      "resource_request",
+      "self_improvement"
+    ],
+    "native_failure_details_absent_fields": [
+      "source_predicates",
+      "all11_page_observation",
+      "physical_native_resources",
+      "current_relevant_compute",
+      "original_checkpoint",
+      "source_pins",
+      "actual_parent_lifecycle_paths"
+    ],
+    "why_missing": "_run builds success facts at lines172-190 but does not return them until terminal checks pass. The original exception wrapper replaces the failed result with the finite diagnostic-only body. These facts were absent before collection, not truncated or converted to empty.",
+    "raw_failure_reason": "EMPTY_STRING_FROM_ORIGINAL_AUTONOMY_DEFAULT_NOT_EXCEPTION_MESSAGE",
+    "generic_retry_text_is_not_authority": true,
+    "raw_private": {
+      "bytes": 3733,
+      "sha256": "50ab42bc3ccd019d4ac59d071214dd619117b41c9c85e4bff7adc12a2c17025b",
+      "read_by_this_diagnosis": false,
+      "local_copy": false
+    },
+    "full_streams_proven_in_Main_readback": true,
+    "transport_truncation_evidence": false,
+    "bounded_parent_envelope": {
+      "bytes": 275,
+      "sha256": "32b9632c6ed3f71e84ea5b705e771402f1753d38a24d2db406410170a52d5555",
+      "all_9_fields_retained": true
+    }
+  },
+  "actual_attribution_boundary": {
+    "proven": [
+      "This is a new Worker failure after a successful lawful caller/ingest, not the historical pre-intent Hub durable guard.",
+      "The fixed185 runtime contains a deterministic absent-attribute defect at terminal, reproduced using the unchanged full function and actual cold constructor with external effects substituted.",
+      "The synthetic defect reproduces the native envelope AND the complete normalized actual details identity, proving which fields were and were not in the original result details.",
+      "TERMINAL means control passed the page/observation/result-size preparation phase. It does not mean those observations were COMPLETE or OBSERVED, and the discarded facts are not qualified.",
+      "native_child=null means no attached failing native-child receipt for this error. It does not prove zero child executions.",
+      "Caller, transport, five producer pins and lease fence remain accepted in their existing scope. Native source preflight/fullD/engine/grant qualification remains unachieved."
+    ],
+    "not_proven": [
+      "No precise native traceback, AttributeError.name or failing instruction is in the fixed wire schema. A different AttributeError in an earlier terminal call could share the same envelope.",
+      "The source defect is a sufficient, concrete explanation and must be repaired. It is not a proof that native line204 was the only actual error.",
+      "No directory/RAM/checkpoint values may be reconstructed from the diagnostic. No zero-cost, no-effect, fullD or resource-admission inference."
+    ],
+    "extra_evidence_needed_for_source_repair": "NONE; existing source defect and exact result-identity reproduction suffice.",
+    "extra_evidence_for_exclusive_native_instruction": "Only an already-retained bounded traceback location or exception.name/type receipt could establish it. Do not rerun185 or request arbitrary exception text. Whole private result fetch is unnecessary; its details have already been reconstructed exactly."
+  },
+  "minimal_repair_contract": {
+    "owner": "Original Cloud runtime owner, routed by Main",
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-readonly-alias-stock-v7-r1/runtime/qf_d_ft2026_8_unadopted_preflight_v7.py",
+    "line": 204,
+    "proposed_expression": "getattr(worker,'_research_d_io',None) is None",
+    "not_applied": true,
+    "rationale": "Align terminal semantics with the existing unadopted entry. Do not initialize or install D admission to make the read-only diagnostic work.",
+    "preserve": [
+      "same lock/final custody/lease/clock/deadline/source checks",
+      "original shared180 health/process/cost/core bytes",
+      "non-None adoption rejection at entry and terminal",
+      "failure receipt/no same-task retry",
+      "absence versus None versus empty projection",
+      "all old task/nonce/failure/cost evidence"
+    ],
+    "required_targeted_tests": [
+      "Cold original constructor with attribute absent reaches non-admission success under otherwise valid synthetic boundaries.",
+      "Explicit None also succeeds; object/False/0 admission values reject.",
+      "Adoption or identity/source/custody/clock changes before terminal still reject and do not commit cache.",
+      "Same-task failure remains occupied and cannot repeat native calls.",
+      "Original failure envelope and missing/empty semantics remain bounded; no arbitrary exception text exported."
+    ],
+    "optional_diagnostic_delta": "Only if Cloud chooses to improve attribution: a fixed source-owned finite terminal substage/code, with contract+collector forward binding. Do not insert arbitrary AttributeError text or stack locals. Not required to establish this defect.",
+    "immediate_reexecution_authorized": false,
+    "new_version_built": false,
+    "Main_next_step": "Forward this fixed CE/source location to the original owner. Wait for exact minimal fixed delivery; no unchanged185 redispatch, no new package generated here."
+  },
+  "verification": {
+    "results": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/native-terminal-diagnosis-r1/verification-r2/RESULTS.json",
+    "sha256": "7b592eef29edb3160facdd8fc1bf8ff9e753a07a5ac21fd5717a3c374186259b",
+    "tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "previous_fixture_failure_retained": "LOCAL_FIXTURE_FAILURE_01.json",
+    "scope": "Exact original source functions with explicit synthetic native/custody/source-I/O boundaries, Darwin arm64 Python3.13.3; not Windows native execution.",
+    "SSH": 0,
+    "production_writes": 0,
+    "Provider_calls": 0,
+    "model_calls_from_test_program": 0,
+    "Windows_calls": 0,
+    "tasks_dispatched": 0
+  }
+}

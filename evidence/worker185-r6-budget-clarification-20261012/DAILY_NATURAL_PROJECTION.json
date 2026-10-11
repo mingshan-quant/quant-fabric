@@ -1,0 +1,177 @@
+{
+  "D_business_day": "NOT_ESTABLISHED_BY_REPORT_WINDOW_OR_CAPACITY_SAMPLES",
+  "checks": {
+    "current": "MATCH",
+    "delivery": "MATCH",
+    "seal": "MATCH",
+    "whole_read_set_stable": true
+  },
+  "code_check_scope": "REPORT_EMBEDDED_FIVE_PINS_VS_PRIOR_NATIVE_DEPLOYMENT_NOT_LIVE_CODE_EXECUTION",
+  "current": {
+    "as_of": "2026-10-11T22:00:00+00:00",
+    "five_code_pins_match": true,
+    "generated_at": "2026-10-11T22:00:16.131989+00:00",
+    "json_sha256": "869d538524eb469e41240b99d079cd2a92610dccfdb6d16e212cdeb691fddf8d",
+    "md_sha256": "f1896229c30cb959f4831e23fe19ef2c86787d5df64bb967c1a049d58d90a6dc",
+    "revision": 1,
+    "source_identity": "d31db1cbf68a6d8f43bc8b791f75b74d08394f9053640597ca4f83d21250c0cd",
+    "source_observed_at": "2026-10-11T22:00:16.128526+00:00"
+  },
+  "delivered_revision": {
+    "as_of": "2026-10-11T22:00:00+00:00",
+    "five_code_pins_match": true,
+    "generated_at": "2026-10-11T22:00:16.131989+00:00",
+    "json_sha256": "869d538524eb469e41240b99d079cd2a92610dccfdb6d16e212cdeb691fddf8d",
+    "md_sha256": "f1896229c30cb959f4831e23fe19ef2c86787d5df64bb967c1a049d58d90a6dc",
+    "revision": 1,
+    "source_identity": "d31db1cbf68a6d8f43bc8b791f75b74d08394f9053640597ca4f83d21250c0cd",
+    "source_observed_at": "2026-10-11T22:00:16.128526+00:00"
+  },
+  "delivery": {
+    "artifact_bound": true,
+    "attempted_at": "2026-10-11T22:05:24.151162+00:00",
+    "kind": "MAIN",
+    "message_sha256": "f1896229c30cb959f4831e23fe19ef2c86787d5df64bb967c1a049d58d90a6dc",
+    "recorded_status": "SENT",
+    "revision": 1,
+    "sent_at": "2026-10-11T22:05:36.064067+00:00",
+    "source_identity": "d31db1cbf68a6d8f43bc8b791f75b74d08394f9053640597ca4f83d21250c0cd",
+    "transport_confirmed": true
+  },
+  "elapsed_seconds": 0.03198,
+  "files": {
+    "current.json": {
+      "content_read": true,
+      "identity": [
+        64771,
+        1068975,
+        397,
+        1791756016390206200,
+        1791756016392206000,
+        33188
+      ],
+      "limit_bytes": 16384,
+      "sha256": "8e871b3f50f1307c7af80ddfb758445a01203a8ce5411f9b9797e3cc782190bb",
+      "size_bytes": 397,
+      "stable": true,
+      "status": "READ"
+    },
+    "delivery.json": {
+      "content_read": true,
+      "identity": [
+        64771,
+        1068981,
+        1646,
+        1791756336063188000,
+        1791756336066188000,
+        33188
+      ],
+      "limit_bytes": 65536,
+      "sha256": "4b6c2a5441a697ae82d30512b30886a80dd5d3b5b6dc0aaab475cb742b188426",
+      "size_bytes": 1646,
+      "stable": true,
+      "status": "READ"
+    },
+    "delivery_message.md": {
+      "content_read": true,
+      "identity": [
+        64771,
+        1068978,
+        3610,
+        1791756324138742500,
+        1791756324148743000,
+        33188
+      ],
+      "limit_bytes": 65536,
+      "sha256": "f1896229c30cb959f4831e23fe19ef2c86787d5df64bb967c1a049d58d90a6dc",
+      "size_bytes": 3610,
+      "stable": true,
+      "status": "READ"
+    },
+    "delivery_preflight.json": {
+      "code": "FIXED_FILE_OR_ANCESTOR_ABSENT",
+      "content_read": false,
+      "limit_bytes": 16384,
+      "status": "MISSING"
+    },
+    "revisions/0001.json": {
+      "content_read": true,
+      "identity": [
+        64771,
+        1068972,
+        410725,
+        1791756016375205600,
+        1791756016381205800,
+        33188
+      ],
+      "limit_bytes": 1048576,
+      "sha256": "869d538524eb469e41240b99d079cd2a92610dccfdb6d16e212cdeb691fddf8d",
+      "size_bytes": 410725,
+      "stable": true,
+      "status": "READ"
+    },
+    "revisions/0001.md": {
+      "content_read": true,
+      "identity": [
+        64771,
+        1068974,
+        3610,
+        1791756016384205800,
+        1791756016387206000,
+        33188
+      ],
+      "limit_bytes": 65536,
+      "sha256": "f1896229c30cb959f4831e23fe19ef2c86787d5df64bb967c1a049d58d90a6dc",
+      "size_bytes": 3610,
+      "stable": true,
+      "status": "READ"
+    },
+    "seal.json": {
+      "content_read": true,
+      "identity": [
+        64771,
+        1068970,
+        415,
+        1791756002906698800,
+        1791756002938700000,
+        33188
+      ],
+      "limit_bytes": 16384,
+      "sha256": "68d0e589dbbf7eeef0e65c1d9916fb3a2590d1168f086959bb8c898016f27f61",
+      "size_bytes": 415,
+      "stable": true,
+      "status": "READ"
+    }
+  },
+  "held": [],
+  "no_retry_send_or_D_authority": true,
+  "qualification": "BOUND_MAIN_SENT_RECEIPT_ONLY",
+  "read_at_utc": "2026-10-11T22:15:14.123272+00:00",
+  "read_scope": "FIXED_REPORT_FILES_AND_AT_MOST_TWO_BOUND_REVISION_PAIRS",
+  "report_id": "qf-daily-20261012-bj0600",
+  "schema": "daily-natural-readonly-projection/1",
+  "seal": {
+    "immutable": true,
+    "scheduled_at": "2026-10-11T22:00:00+00:00",
+    "sealed_at": "2026-10-11T22:00:02.889852+00:00",
+    "window": {
+      "end": "2026-10-11T22:00:00+00:00",
+      "interval": "[start,end)",
+      "start": "2026-10-10T22:00:00+00:00",
+      "timezone": "Asia/Shanghai"
+    }
+  },
+  "transport": {
+    "delivered": null,
+    "message_id_present": true,
+    "message_id_sha256": "5dd07a3bddb3586c8a1cc00bfdae581f8c24f585a2e1cbab3a2564f27e7b0bcb",
+    "receipt_sha256": "cab1ee4ed31d7fb5b84ce0365fca73f296428395e33806783286b25e496dd26d",
+    "skipped": null,
+    "status_not_unverified": true,
+    "success": true,
+    "unverified": null,
+    "verification_status_not_unverified": true,
+    "verified": null
+  },
+  "transport_meaning": "BOUND_LOCAL_PRODUCER_RECORD_NOT_INDEPENDENT_PLATFORM_RECEIVER_READBACK"
+}

@@ -1,5 +1,16 @@
 # 当前状态与精确接棒
 
+## 2026-10-12 06:40 增量：185 终态缺陷已复现，预算保护来源已纠正
+
+- [本次固定原件](../evidence/worker185-r6-budget-clarification-20261012/README.md)：185 唯一任务已真实领取并失败消费，`TERMINAL/AttributeError`；原冷构造器缺属性已由源码复现，原失败/消耗不重置、不重跑。Cloud 单点 R8 修复已实收；186 组包/调用组合独核在途，尚未发布或取得新原生资格。
+- Hub R6 实际只读返回 `COMMITMENT_PROJECT/TASK_PARAMS_OR_TYPE`，不是完整承诺覆盖。原 Cloud 正在原写面修补阶段兼容，生产 API28 保持；不将旧证据记录补造成完整任务命令，不把未知预留填零。
+- 非作者按原 Owner/SOP 复核：D 业务日净增长 2GB 的保护目标不要求任意 NTFS 操作的精确物理上界。前向有限操作/数值预留/计量恢复合同可以审查，但现有 gate 未解除、初始化也要占用预算，不要求尚不存在的对象池先成功。
+- 自然日报 `qf-daily-20261012-bj0600` 已取得 06:00:02 封口及 06:05:36 MAIN/SENT 绑定回执，同内容及五项代码身份核同；未手工触发，仅证明本地生产者运输回执，不冒认最终收件、全部子源新鲜或新日零费用。
+- [Google01 新增量](https://drive.google.com/file/d/1otMlXjuzmUFM4mFyGMS1e7ACNjtYPCLB/view) 35904B/`4a013062...` 已 Google/Hub 全文读回；Obsidian 摘要/索引已核，非全库备份。Dots 新消费未证，受拒 02 未重试，03 未晋升。
+- 新经济结果 0、研究 grant 未成立；Windows 正式 Freqtrade2026.8，2026.9 候选。Main 唯一现场集成，原 Cloud 保留源码，原独核者复核受影响范围；无新增 Owner 材料动作，尚不能声称 Mac 离线后的研究链成立。
+
+以下保留历史时点，后来的事实只覆盖其实际范围。
+
 ## 2026-10-12 03:30增量：184首拒绝已细分，Hub坏行另案保全
 
 - [184实际发布](../candidates/g1g2/worker184-native-clause-v6/publication184/README.md)03:04:55完成，03:08:17原Host自然激活及两投影同代；没有重装Freqtrade或新增研究grant。精确caller获非作者限定票`9afeb4e9...`后，只执行一次原dryrun/ingest及采集。

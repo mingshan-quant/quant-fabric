@@ -1,0 +1,107 @@
+{
+  "schema": "D_budget_requirement_provenance_independent_review_v1",
+  "reviewer": {
+    "name": "Popper",
+    "thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+    "implementation_contribution": false
+  },
+  "checked_utc": "2026-10-11T21:57:30.224847+00:00",
+  "verdict": "LIMITED_PROVENANCE_FINDING_NOT_RUN_OR_GRANT_GO",
+  "source_identity": {
+    "owner": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/source-reception-20261011/OWNER_SOURCE.txt",
+      "bytes": 14122,
+      "sha256": "4acbb2e7b3787e9f4af4e0cd7fd5083316d3925fb9e969c57b66a8a9ac9d9b99"
+    },
+    "sop": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/source-reception-20261011/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m.raw",
+      "bytes": 52295,
+      "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+    },
+    "r5_manifest": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-api-lifecycle-r5-20261012/MANIFEST.json",
+      "bytes": 53240,
+      "sha256": "475ddf523b9148e39d96d9c6b761ccab89b154981cd4b2ea190965e6d7a5f2a6"
+    },
+    "r5_route": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-api-lifecycle-r5-20261012/remaining/ROUTE_DECISION.json",
+      "bytes": 3779,
+      "sha256": "1be95d51d2d0ed31a5efc2385c27f9c6c5c9d5b3f4f3eb90f3fa5d4818a4ea98"
+    },
+    "r5_contract_cut": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-api-lifecycle-r5-20261012/remaining/EXACT_APPLICABLE_CONTRACT_CUT.json",
+      "bytes": 4667,
+      "sha256": "8641db2a0fd9ed2e85b901fc38327ff5f6f5e7bb5148cb9d0bdedd9e2266e4b8"
+    }
+  },
+  "classification": {
+    "Owner_SOP_hard": [
+      "D project business-day net growth <=2000000000B",
+      "Separate temporary peak, cleanup, information value and retained failure evidence",
+      "D free >=max(20GiB,2*temporary peak), RAM headroom >=25 percent",
+      "Existing valid grant/data/engine/D budget/result consumer; no future success prerequisite",
+      "Preserve old charge/failure/replay/recovery; no C-drive evasion"
+    ],
+    "inherited_engineering_contract": [
+      "Actual allocated-byte request growth/peak and current project/shared-D pending",
+      "Authenticated affected-writer window, original claim/lease/CAS",
+      "No unknown-to-zero or cleanup-based charge refund",
+      "Original immutable checkpoint and replay semantics"
+    ],
+    "implementation_choices_not_unique_Owner_mandate": [
+      "all11 current-stock upper-bound fallback when baseline unknown",
+      "five DATA records plus finite directory namespace plan",
+      "content-addressed immutable state/intent filenames",
+      "v4 unconditional pre-effect rejection until source capability exists"
+    ],
+    "not_required_by_current_R5": [
+      "Per-syscall independent directory quota",
+      "Whole-volume shared MFT/USN budget added to scope",
+      "Perpetual all-machine future-writer proof",
+      "Full future native/research result before source review"
+    ]
+  },
+  "current_route": {
+    "R5_live_deployed": false,
+    "v4_present_in_frozen185_package": false,
+    "v4_candidate_success_path": false,
+    "new_research_route_proven_executable_by_this_review": false,
+    "whole_project_unable_to_run": false,
+    "blanket_research_stop_authorized": false,
+    "smaller_task_alone_closes_first_effect_gap": false,
+    "existing_non_growing_action": "May remain valid only under existing real authority and complete finite-effect/resource coverage; advisory flag is not new permission.",
+    "current_stock_over_cap": "Sufficient fallback unavailable, not proof daily net exceeded."
+  },
+  "minimum_forward_boundary": [
+    "Either close finite existing namespace aggregate G/peak with applicable source/enforcer, or version the original writer/checkpoint to a real bounded existing-capacity plan.",
+    "Do not merely fill a receipt/zero field, skip v4, reduce counted roots, move work to C, or assume free space funds unlimited allocation.",
+    "Preserve scope, lineage, pending/retained charge, old immutable failure evidence, original claim/lease/CAS, UNKNOWN reconciliation and result consumption.",
+    "Reuse unchanged review; independently check the changed finite writer, allow/refuse/crash/recovery cases. Real authority adopts and grants only through existing routes."
+  ],
+  "not_claimed": [
+    "Full NTFS specification audit",
+    "Installed/config/loaded state freshly observed",
+    "Windows native qualification",
+    "Economic acceptance",
+    "Hermes signature",
+    "New grant",
+    "Production or task execution"
+  ],
+  "verification": {
+    "passed": 9,
+    "failed": 0,
+    "kind": "read hashes, selected AST and pure arithmetic; no candidate imports",
+    "source_details": "CHECKS.json",
+    "reasoning": "REVIEW.md",
+    "reproducer": "verify_reads.py"
+  },
+  "side_effects": {
+    "SSH": 0,
+    "Windows": 0,
+    "Provider": 0,
+    "DB": 0,
+    "production_writes": 0,
+    "original_source_edits": 0,
+    "dispatch": 0
+  }
+}

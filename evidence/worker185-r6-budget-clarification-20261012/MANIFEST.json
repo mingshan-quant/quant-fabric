@@ -1,0 +1,53 @@
+{
+  "schema": "qf_selected_actual_evidence_manifest_v1",
+  "created_utc": "2026-10-11T22:38:29.185Z",
+  "qualification": "SOURCE_CORRECTION_ACTUAL_FAILURE_AND_DAILY_PRODUCER_RECEIPT_ONLY",
+  "files": [
+    {
+      "path": "WORKER185_SOURCE_FINDINGS.json",
+      "bytes": 12640,
+      "sha256": "f6a6555f36a84f32802a160e0a35b6a5a1effa53baafd016b9ed3a2991e00c37",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/native-terminal-diagnosis-r1/FINDINGS.json"
+    },
+    {
+      "path": "D_BUDGET_PROVENANCE_REVIEW.json",
+      "bytes": 5587,
+      "sha256": "5ab0c036bd32c4088fcc36ac5c60b42b4e492b5f57e26079b1aa508ea45b6fcf",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/d-budget-contract-provenance-r1/REVIEW.json"
+    },
+    {
+      "path": "D_PROOF_STRENGTH_CLARIFICATION.json",
+      "bytes": 3796,
+      "sha256": "62d1295d144bdfef99f668687fea928436c4dc752b8b4d3c20fb2a29e92293d3",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/d-budget-contract-provenance-r1/PROOF_STRENGTH_CLARIFICATION.json"
+    },
+    {
+      "path": "HUB_R6_ACTUAL_STDOUT.json",
+      "bytes": 1205,
+      "sha256": "87fc343c8c5a455b6b02ee22dac13e8b2ca4764123fe41062728fa511c11f4e2",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-lifecycle-scan-r6-terminal-r8-20261012/MAIN_HUB_R6_ACTUAL_STDOUT.json"
+    },
+    {
+      "path": "DAILY_NATURAL_PROJECTION.json",
+      "bytes": 5473,
+      "sha256": "55e0e0bded22c1b97160501acf09d240ac9527d8b620408f059a220ccc2400eb",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/hub-quarantine-r3-execution-review-r1/phase-git-custody-r1/daily-natural-reception-r1/ACTUAL_PROJECTION.json"
+    },
+    {
+      "path": "GOOGLE01_READBACK.json",
+      "bytes": 377,
+      "sha256": "fa79dc1db1c94899bae87c652e7eb2aae4961124e9035910d70e60d4e46f124c",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/source-reception-20261011/GOOGLE_DAILY_R6_CONTRACT_READBACK.json"
+    },
+    {
+      "path": "OBSIDIAN_SUMMARY_READBACK.json",
+      "bytes": 423,
+      "sha256": "3a2095ec8418d9f49244000ae4ec534afc5fc73750ad752d5247c12b459c4063",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/source-reception-20261011/OBSIDIAN_DAILY_R6_READBACK.json"
+    }
+  ],
+  "production_API_deployed": false,
+  "new_grant": false,
+  "new_economic_results": 0,
+  "Dots_consumption": false
+}
