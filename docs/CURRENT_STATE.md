@@ -1,5 +1,13 @@
 # 当前状态与精确接棒
 
+## 2026-10-11 09:32：178已实际领取并失败；返修与研究绑定继续
+
+- Worker178包 `30cae8fd17a6d140c9de6cd3c048ccb8e04436909990a324f6473b687a601b55` 已经原发布、自然接管。唯一任务 `qf-host-nq-80630992d35ea41611ea07140c8b294a-execute` 经7305登记、7307领取、7308于09:16:19返回 `failed/hardlink_refused`；attestation VERIFIED、fence匹配。09:22同一generation健康空闲。独核保留caller/运输/发布限定接受，Windows原生资格为NO_GO，不重派过期nonce、不推定具体被拒对象。
+- [Main现场01原件](https://drive.google.com/file/d/1H3KtDbM5Ak9u8_xK8eWa43gQHttL8lA1/view)25106B/SHA256 `37959d933ee2b0f4fdb3ec1aab871f4ce8c98bebc4ce02281197c238ee3c3d3c` 已Main、Hub及Dots同内容读回；本机Obsidian仅本增量摘要及索引。Popper已接native helper定向返修，Nietzsche受影响独核，Main唯一现场写者；Cloud继续D与engine两个非重叠源码写面。
+- 原builder已组装并校验39件、3个真实研究请求，三个有源机制不能用粗分类常量当作独立经济证据。实际完整请求的 `strategy_file_name` 与D校验器冲突已无损交Cloud。治理R9十件源与READY脚本暂存并读回，但尚无新签署/grant；最终包固定后沿原builder重生身份引用，不给即将变化的178先签后改。
+- 正式Freqtrade仍2026.8，新经济结果0。Host原生资格只影响2026.9切换，不作为旧版研究额外前置。Main本增量外部Provider调用0，订阅工程推理及全任务实际费用未知项不计零；旧消耗和HELD保留。
+- 日报实际部署已独立接受，原job下一自然周期为10月12日06:05，尚未发生；不补发或回填今晨。Dots已实际全文读回并接原责任，两原任务正文服务错误和受拒02/Cloud载荷保持原处置；没有新的必要Owner动作，研究自动后继尚未部署，不宣称Mac离线自转。
+
 ## 2026-10-11 08:45：日报闭包已原位采用；治理与研究材料仍分域接续
 
 - G2.2/O1.3：日报R3经非作者Laplace限定独核后，Main按原发布协议完成真实prepare、五件闭包发布、实际 `09_configs/hermes/scripts/daily_report_deliver_existing.sh` 配对及全文读回。新spec `0f61d9b073b39a2ba29039189255a5be994fec4a20a4dea8f4216ef307945bca`，shell950B/SHA256 `841fbe513404eeca743d769ceca2e19e3c55026c1b73b2865cfc64911e9ff5af`。部署消费独核 `2b162ec4f3a9b370176e56a521659310e3ffe4e512b8cb9ba75d615be6811a19` 只接受实际部署，不签自然投递。R2错误目录失败及原恢复集保留，不创建错误位置同名脚本。

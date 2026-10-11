@@ -1,0 +1,72 @@
+{
+  "schema": "independent_178_native_result_closeout_v1",
+  "verdict": "NO_GO_NATIVE_WINDOWS_QUALIFICATION",
+  "attempt_status": "FAILED_CLOSED_NO_RETRY_OR_NONCE_EXTENSION",
+  "reviewed_utc": "2026-10-11T01:24:45.477309+00:00",
+  "reviewer_thread_id": "01a1249e-d757-70c0-be6b-397eb15fa0ac",
+  "implementation_participation": false,
+  "task_id": "qf-host-nq-80630992d35ea41611ea07140c8b294a-execute",
+  "nonce": "80630992d35ea41611ea07140c8b294a",
+  "worker_generation": "6aae7368246b442b9602607f4f7b31ba",
+  "claim_id": "e19bb262318c4a29a00fd585f32170f3",
+  "result_id": "result:a6a2f091986db2afff5d9c61cc0ee110cfaacc57b9eaed753a8573351dd25e15",
+  "canonical_envelope_sha256": "2feef58ad19da3fe2c2da233bcec778de58445ac3edf37556bfbbb4911503827",
+  "caller_review_sha256": "10e8912df9c7ede4f33683952a575a3ab8fc89ba7c013f785a51d9867907df57",
+  "publication_review_sha256": "84cf88f42ea70bc655eb50ff7a4233ad73939dd20c41f20ff6f35dbfb38d2597",
+  "source_review_sha256": "8c5c8ae3e5b4665d28ae52edc8b29cba97599178be0d6085faf15d0d80d6a385",
+  "binding_checks": {
+    "passed": 13,
+    "failed": 0,
+    "meaning": "Evidence consistency only; not 13 native qualification passes."
+  },
+  "actual_result": {
+    "status": "failed",
+    "summary": "hardlink_refused",
+    "commit_seq": 7308,
+    "has_evidence": false,
+    "producer_attestation_status": "VERIFIED",
+    "result_fence_status": "lease_fence_match"
+  },
+  "accepted_scope": [
+    "Previously frozen source/composition/publication/transport reviews remain their original limited scopes; not rerun or promoted to Windows qualification.",
+    "Supplied readback binds the exact independent caller review to both RETURNED_CONFIRMED dryrun and ingest; ingest reports commit 7305.",
+    "Supplied canonical window contains pending7305, one claimed/running7307 and failed result/terminal7308 for the exact original task, generation, input, UNKNOWN risk and claim.",
+    "The recorded attestation and lease fence match the reviewed 178 source/package identity and failed result; they authenticate attribution, not successful qualification.",
+    "Original caller/control-chain delivery and failed-result return are evidenced for this attempt; no global future-admission or ongoing-health claim."
+  ],
+  "not_qualified": [
+    "Exact refused file/object or exact native execution phase",
+    "Actual native parser, NTFS ABI, Scheduler registration/start, child survival, cleanup, or absence of residual state",
+    "Formal Host9-hook installation, real Host handoff/recovery, D/FT/research/grant/Hermes or economic qualification"
+  ],
+  "hardlink_analysis": {
+    "static_origin": "Reviewed carrier qf_host_native_qualification.py:57-65 plain() rejects regular-file st_nlink != 1 with hardlink_refused; read() applies it to closure/package sources, and system_ps():153 applies it to the resolved system executable.",
+    "prelaunch_reachability": "run_qualification():171-184 checks closure/release and evaluates environment(ROOT) before Popen; environment():160 calls system_ps(). This bounds possible source paths, not the actual failed object.",
+    "publication_distinction": "Original publisher:213-230 permits exactly owned staged/named samefile with nlink2, matching SHA and NAMED_LINK_INTENT for recovery, then unlinks its owned stage. It does not authorize arbitrary persistent hardlinks or same-SHA/different-fileID equality.",
+    "runtime_distinction": "Published Worker update path:12395-12430 extracts ZIP into an installation directory, checks bytes and writes its release manifest; a Hub package's temporary hardlink is not inherited as proof of Windows object identity.",
+    "protection_required": "Preserve package/source and writable marker/state protections, reparse rejection, object ownership/CAS and image/argv0 mapping. Do not globally disable nlink checks, accept same hash as same object, or add version allowlists.",
+    "potential_narrow_fix": "Only if evidence identifies a legitimate immutable system executable may its read/execute policy receive a role-specific trust and stable object-identity treatment. This is not an approved implementation or a claim that the present refused object is PowerShell."
+  },
+  "evidence_limits": [
+    "Local original envelope verified by SHA; no fresh SSH/Hub verification by reviewer.",
+    "Collector declares six metadata rows but provides five lifecycle/result records. Do not invent the unexported ingestion-manifest body or claim global uniqueness outside 7305..7308.",
+    "Canonical source has no stack, refused object identity, driver PID or structured native stage receipt; no native stage or zero-side-effect conclusion is manufactured.",
+    "Generic result next_action=retry_or_escalate_by_rule is not permission to repeat this fixed execute task or extend its nonce."
+  ],
+  "next_minimum_action": "Keep this attempt failed and frozen. Popper supplies a fixed, bounded source delta plus affected negative cases identifying the protected object role. Independently recheck only that delta before Main decides any new qualified attempt or original-claim cleanup; do not replay this task.",
+  "reviewer_actions": {
+    "Provider": 0,
+    "SDK": 0,
+    "SSH": 0,
+    "Windows": 0,
+    "caller_invocation": 0,
+    "candidate_imports": 0,
+    "network": 0,
+    "production_writes": 0
+  },
+  "ordinary_worker_health": "No general Worker-health regression finding or stop authorization. This evidence proves claim/result return for this task only.",
+  "native_Windows_pass": false,
+  "formal_Host_GO": false,
+  "new_dispatch_authorized": false,
+  "production_writes_authorized": false
+}

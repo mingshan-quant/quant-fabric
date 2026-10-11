@@ -1,0 +1,35 @@
+{
+  "schema": "bounded_native_qualification_evidence_index_v1",
+  "observed_utc": "2026-10-11T01:33:33.113Z",
+  "scope": "Actual Worker178 failed native qualification; not Host/D/FT/research acceptance",
+  "files": [
+    {
+      "path": "MAIN_ACTUAL.json",
+      "bytes": 25106,
+      "sha256": "37959d933ee2b0f4fdb3ec1aab871f4ce8c98bebc4ce02281197c238ee3c3d3c",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/source-reception-20261011/MAIN_WORKER178_ACTUAL_FAILURE_20261011.json"
+    },
+    {
+      "path": "INDEPENDENT_REVIEW.json",
+      "bytes": 5604,
+      "sha256": "55cd74848ed4457c004c2c21dc2cd81a14af60cf07b313013853604c36ad5a7b",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/host177-handoff-executor-r1/release178-native-result/REVIEW.json"
+    }
+  ],
+  "google01": {
+    "file_id": "1H3KtDbM5Ak9u8_xK8eWa43gQHttL8lA1",
+    "bytes": 25106,
+    "sha256": "37959d933ee2b0f4fdb3ec1aab871f4ce8c98bebc4ce02281197c238ee3c3d3c",
+    "Main_full_readback": true,
+    "Hub_full_readback": true,
+    "Dots_full_readback": true
+  },
+  "Dots_evidence_local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/source-reception-20261011/DOTS_WORKER178_CONSUMED_0932.json",
+  "old_nonce_replayed": false,
+  "new_economic_results": 0,
+  "source_repair_receiver": "Popper",
+  "independent_receiver": "Nietzsche",
+  "production_integrator": "Main",
+  "Cloud_source_scope": "D roots and process-tree RAM; nonoverlap with native helper",
+  "Owner_action": false
+}
