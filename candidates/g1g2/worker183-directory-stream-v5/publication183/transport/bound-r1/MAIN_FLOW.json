@@ -1,0 +1,88 @@
+{
+  "Hub": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport",
+  "all_unknown_values_are_non_executable_placeholders": true,
+  "bounds": {
+    "Main_only_execution": true,
+    "automatic_retry": false,
+    "main_deadline_seconds": 180,
+    "normal_wait_seconds": 2,
+    "owned_reap_grace_seconds": 5,
+    "publication_subset_manifest_sha256": "3b656d4a2c2139251cec8baebbc75125c31f1b38fc79b893333237988bf6004e",
+    "publisher_sha256": "094a10b8eacd6180ee43faf80ffae01a0e31310160f87ffe4750433fa5bddeac",
+    "schema": "worker183_original_bounded_publication_supervisor_v1",
+    "script_sha256": "7c514d62b1ba3dc00fbf9d3d93084bec0e076f9234062f5bc9dee3aef0436d56",
+    "stderr_raw_exported": false,
+    "stream_limit_bytes": 2097152
+  },
+  "caller_request_fields": [
+    "static_directory",
+    "task_id",
+    "source",
+    "activation",
+    "publication_review",
+    "publication_receipt"
+  ],
+  "local_exact_bind": [
+    "<LOCAL_PHYSICAL_PYTHON>",
+    "-I",
+    "-S",
+    "-B",
+    "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/prepare_transport183.py",
+    "caller",
+    "--request",
+    "<ACTUAL_BIND_REQUEST.json>",
+    "--output",
+    "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/caller-static/actual-bound-r1"
+  ],
+  "no_automatic_retry": true,
+  "no_future_activation_or_native_PASS_required_for_publication": true,
+  "not_a_shell_script": true,
+  "order": "Main stages fixed core+supervisor; Popper real composite receipt; Main one original publication; natural Host activation; actual bind and Popper exact caller review; Main dryrun once then ingest once; capture/reconcile only.",
+  "publication": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-I",
+    "-S",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/orchestration/run_publication183.py",
+    "--review-sha256",
+    "<ACTUAL_POPPER_COMPOSITE_PUBLICATION_REVIEW_SHA>"
+  ],
+  "runtime": {
+    "capture": [
+      "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+      "-B",
+      "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/run_bounded183.py",
+      "capture",
+      "--attempt",
+      "<1..20>",
+      "--review-sha256",
+      "<ACTUAL_CALLER_REVIEW_SHA>",
+      "--intent-sha256",
+      "<ACTUAL_INGEST_INTENT_SHA>",
+      "--floor-exclusive",
+      "<ACTUAL_INGEST_FLOOR>"
+    ],
+    "dryrun": [
+      "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+      "-B",
+      "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/run_bounded183.py",
+      "dryrun",
+      "--attempt",
+      "1",
+      "--review-sha256",
+      "<ACTUAL_CALLER_REVIEW_SHA>"
+    ],
+    "ingest": [
+      "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+      "-B",
+      "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/run_bounded183.py",
+      "ingest",
+      "--attempt",
+      "1",
+      "--review-sha256",
+      "<SAME_ACTUAL_CALLER_REVIEW_SHA>"
+    ]
+  },
+  "schema": "worker183_Main_original_once_flow_v1",
+  "source_or_package_review_is_not_dispatch_review": true
+}

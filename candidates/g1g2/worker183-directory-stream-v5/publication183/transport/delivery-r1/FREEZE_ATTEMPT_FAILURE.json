@@ -1,0 +1,13 @@
+{
+  "state": "AUTHOR_FREEZE_HELPER_FAILED_BEFORE_OUTPUT",
+  "exit_code": 1,
+  "exception_class": "KeyError",
+  "key": "file_count",
+  "at": "freeze_delivery183.py:95 static[file_count]",
+  "cause": "CALLER_STATIC_MANIFEST uses files without a file_count field",
+  "bound_runtime_changed": false,
+  "tests_failed": false,
+  "Hub": 0,
+  "dispatch": 0,
+  "repair": "Use len(static[files]); preserve this empty first output directory and freeze to delivery-r2"
+}

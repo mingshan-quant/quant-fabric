@@ -1,0 +1,28 @@
+{
+  "Hub": 0,
+  "Provider": 0,
+  "Windows": 0,
+  "dispatch": 0,
+  "errors": 0,
+  "executable": "/opt/homebrew/Cellar/python@3.13/3.13.3_1/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python",
+  "failures": 0,
+  "machine": [
+    "Darwin",
+    "dengmingshandebijibendiannao-3.local",
+    "27.0.0",
+    "Darwin Kernel Version 27.0.0: Tue Aug 11 21:05:41 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T8122",
+    "arm64"
+  ],
+  "new_forward_cases": 15,
+  "old182_task_rerun": false,
+  "passed": 33,
+  "python": "3.13.3 (main, Apr  8 2025, 13:54:08) [Clang 17.0.0 (clang-1700.0.13.3)]",
+  "real_children": 0,
+  "receipts": "SYNTHETIC_SCRATCH_ONLY_NEVER_AUTHORITY",
+  "reused_bounded_fake_child_cases": 8,
+  "reused_original_transaction_cases": 10,
+  "schema": "author183_transport_affected_results_v1",
+  "source_suite_rerun": false,
+  "tests_run": 33,
+  "unittest_sha256": "a413a61c67c953d0f510fdbdca5d2e28cb003e110eee84bfdc84999e1d4d7888"
+}

@@ -1,0 +1,28 @@
+{
+  "directly_reused_functions": [
+    "need",
+    "sha",
+    "encode",
+    "semantic",
+    "relative",
+    "ancestors",
+    "read",
+    "methods"
+  ],
+  "necessary_delta": [
+    "actual182 preimage",
+    "three INSTALL_DELTA sources only",
+    "two-node docstring+v5 selector insertion",
+    "received FINAL conflict explicit; INSTALL v5 assembly params only",
+    "183 metadata"
+  ],
+  "not_invoked": "original182 main/compose; no old source overlay or old builder output writes",
+  "retained_algorithms": [
+    "create-only/no-follow ancestry guards",
+    "exact ZIP info preservation",
+    "canonical manifest",
+    "deterministic double composition"
+  ],
+  "sha256": "9ed103911cc9306164d6dd0ef4acf2dab6047fcf613b45d70ffcd44a58579c2e",
+  "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/build_release182.py"
+}

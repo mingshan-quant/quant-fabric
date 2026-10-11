@@ -1,0 +1,81 @@
+{
+  "schema": "independent183_publication_review_manifest_v1",
+  "verdict": "QUALIFIED_WORKER183_CLAIMED_DIAGNOSTIC_V5_PUBLICATION",
+  "file_count": 14,
+  "total_bytes": 113751,
+  "files": [
+    {
+      "path": "probe_publication183.py",
+      "bytes": 18983,
+      "sha256": "8929177de7bee5e650de58b7801d6b1c06541914113d4ebc9d9f6423c71844ed"
+    },
+    {
+      "path": "probe_supervisor183.py",
+      "bytes": 14599,
+      "sha256": "c244d7b76ccb78ff134b3d501f986c9af27350ebaf38397770997259278559c0"
+    },
+    {
+      "path": "probe_supervisor_entry_recheck.py",
+      "bytes": 1286,
+      "sha256": "2eec8a72340d512050268ac7fe87b6270aa02780d5f21197afbdffae8564b92b"
+    },
+    {
+      "path": "verify_final_ticket.py",
+      "bytes": 3886,
+      "sha256": "c6278d3e79a39007140e88727c65d4e8b79180fb94d0cd7c486f2dbec1396370"
+    },
+    {
+      "path": "isolation.sb",
+      "bytes": 451,
+      "sha256": "b072d8c15941c3c6dc32a519bb1ef5a437a9ab8255f989f56238154b81059888"
+    },
+    {
+      "path": "PUBLICATION_CHECKS.json",
+      "bytes": 15286,
+      "sha256": "582c1d4c691cc242f7468a097c2141d4e59b848c259af2ec1bbfed097d80c5fd"
+    },
+    {
+      "path": "SUPERVISOR_CHECKS.json",
+      "bytes": 13733,
+      "sha256": "7bd8873ebcc930f7fc80fd8a43e3cad59eddfde1d1309a35c2995ca9e4874981"
+    },
+    {
+      "path": "SUPERVISOR_ENTRY_RECHECK.json",
+      "bytes": 13629,
+      "sha256": "39bad96b1d15243e5fe0dc864713ea0703833d62e1e327d09258ba827279cf14"
+    },
+    {
+      "path": "PUBLICATION_REVIEW.json",
+      "bytes": 14822,
+      "sha256": "4b3a7f03bc848116f36e6659c921b009fd14142bd67037c5611ad5cdeb70e043"
+    },
+    {
+      "path": "CLOSURE_CHECKS.json",
+      "bytes": 12716,
+      "sha256": "53bd8d8a70150b2fd4ff774b68dfa9569d4c193bea4b2a5d31566891f71fdb8e"
+    },
+    {
+      "path": "ACTUAL_COMPOSITE_GATE.json",
+      "bytes": 625,
+      "sha256": "ce7b11238923f3cef15d78adb9fdc3f1a3f2a2437dcaaccafcded4a9f677daf4"
+    },
+    {
+      "path": "PUBLICATION_ATTEMPT1.log",
+      "bytes": 908,
+      "sha256": "bc16e05971b9182da6b05c7e21535492d84686b9c4a0ea17f6dd3212d43110eb"
+    },
+    {
+      "path": "SUPERVISOR_ATTEMPT1.log",
+      "bytes": 2373,
+      "sha256": "2ef36b8eb4863316d4017e48cd225fd97d6946800e08febbef6f90c6b72bb43f"
+    },
+    {
+      "path": "SUPERVISOR_ENTRY_RECHECK.log",
+      "bytes": 454,
+      "sha256": "3c2d913d978176124340dd77e0b779c80f15a79badb9bcae9a47a41fa422948f"
+    }
+  ],
+  "final_fixed_input_drift": false,
+  "scope": "ENGINEERING_PUBLICATION_AND_SUPERVISOR_ONLY_NOT_CALLER_NATIVE_FULLD_GRANT"
+}
+

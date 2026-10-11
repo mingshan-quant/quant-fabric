@@ -1,0 +1,83 @@
+{
+  "observed_utc": "2026-10-11T17:54:22.165747+00:00",
+  "readonly": true,
+  "SDK_calls": 0,
+  "Provider_calls": 0,
+  "task_calls": 0,
+  "latest": {
+    "source": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+    "source_sha256": "a23ec0e2dc48e8b3ffb96fe2e8aac20c55974be2a1a2cc01df6f1ed6ad296768",
+    "generated_at": "2026-10-11T17:53:08.438894+00:00",
+    "worker": {
+      "worker_version": "1.1.23.183",
+      "package_hash": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+      "runtime_source_hash": "3e37383b63e934937039e557608698e48ca0fd51f6290059cdd7469df13e026b",
+      "manifest_identity_hash": "e4d6f5d16ec4defe01f5075f9bb518101a41db3f3143b9ea75b4c5e7416a4740",
+      "runtime_instance_id": "0c15271dce8f4956b667ffbe1c45e46c",
+      "worker_generation": "0c15271dce8f4956b667ffbe1c45e46c",
+      "startup_owner": "task_scheduler_worker_host",
+      "current_task": "worker-auth-canary-local-01-be297905c7b3",
+      "current_claim_id": "7d02543f98cd478b90fa704f0017ff1c",
+      "timestamp": "2026-10-11T17:53:08.407676+00:00",
+      "canonical_authoritative": true,
+      "identity_conflict": false,
+      "status": "medium"
+    }
+  },
+  "durable": {
+    "source": "/opt/quant-fabric/14_ledgers/durable_worker_autonomy_state.json",
+    "source_sha256": "8d0157bdf3e6f528c4cfe863bb9d5c2935d09fd6507cd0e6267f7ae779cf49ca",
+    "generated_at": "2026-10-11T17:54:02.135806+00:00",
+    "worker": {
+      "worker_version": "1.1.23.183",
+      "package_hash": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+      "runtime_source_hash": "3e37383b63e934937039e557608698e48ca0fd51f6290059cdd7469df13e026b",
+      "manifest_identity_hash": "e4d6f5d16ec4defe01f5075f9bb518101a41db3f3143b9ea75b4c5e7416a4740",
+      "runtime_instance_id": "0c15271dce8f4956b667ffbe1c45e46c",
+      "startup_owner": "task_scheduler_worker_host",
+      "current_task": "worker-auth-canary-local-01-be297905c7b3",
+      "current_claim_id": "7d02543f98cd478b90fa704f0017ff1c",
+      "canonical_authoritative": true,
+      "blockers": []
+    }
+  },
+  "root_fs": {
+    "total": 105285210112,
+    "available": 55492030464,
+    "free": 60001439744
+  },
+  "manifest_sha256": "0f47197c1a20b4bbc89f1a6d33955ecbc90fff48f576b80d2bd6d66fb8fd8088",
+  "manifest_source": {
+    "path": "/opt/quant-fabric/11_packages/local-worker-client_windows_v1_manifest.json",
+    "bytes": 122571,
+    "sha256": "0f47197c1a20b4bbc89f1a6d33955ecbc90fff48f576b80d2bd6d66fb8fd8088"
+  },
+  "worker": {
+    "worker_version": "1.1.23.183",
+    "package_hash": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+    "runtime_source_hash": "3e37383b63e934937039e557608698e48ca0fd51f6290059cdd7469df13e026b",
+    "manifest_identity_hash": "e4d6f5d16ec4defe01f5075f9bb518101a41db3f3143b9ea75b4c5e7416a4740",
+    "runtime_instance_id": "0c15271dce8f4956b667ffbe1c45e46c",
+    "worker_generation": "0c15271dce8f4956b667ffbe1c45e46c",
+    "startup_owner": "task_scheduler_worker_host",
+    "current_task": "worker-auth-canary-local-01-be297905c7b3",
+    "current_claim_id": "7d02543f98cd478b90fa704f0017ff1c",
+    "timestamp": "2026-10-11T17:53:08.407676+00:00",
+    "canonical_authoritative": true,
+    "identity_conflict": false,
+    "status": "medium"
+  },
+  "durable_worker": {
+    "worker_version": "1.1.23.183",
+    "package_hash": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+    "runtime_source_hash": "3e37383b63e934937039e557608698e48ca0fd51f6290059cdd7469df13e026b",
+    "manifest_identity_hash": "e4d6f5d16ec4defe01f5075f9bb518101a41db3f3143b9ea75b4c5e7416a4740",
+    "runtime_instance_id": "0c15271dce8f4956b667ffbe1c45e46c",
+    "startup_owner": "task_scheduler_worker_host",
+    "current_task": "worker-auth-canary-local-01-be297905c7b3",
+    "current_claim_id": "7d02543f98cd478b90fa704f0017ff1c",
+    "canonical_authoritative": true,
+    "blockers": []
+  },
+  "schema": "main_actual183_activation_readback_v1"
+}

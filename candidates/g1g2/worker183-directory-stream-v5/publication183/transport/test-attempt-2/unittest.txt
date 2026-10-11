@@ -1,0 +1,38 @@
+test_07_original_transaction_controlflow_and_locks (__main__.OriginalTransactionCases.test_07_original_transaction_controlflow_and_locks) ... ok
+test_08_publication_and_same_receipt_resume (__main__.OriginalTransactionCases.test_08_publication_and_same_receipt_resume) ... ok
+test_09_both_locks_refuse_before_receipt (__main__.OriginalTransactionCases.test_09_both_locks_refuse_before_receipt) ... ok
+test_10_same_name_same_bytes_and_qf182_refuse_no_takeover (__main__.OriginalTransactionCases.test_10_same_name_same_bytes_and_qf182_refuse_no_takeover) ... ok
+test_11_pair_cas_stale_busy_generation_and_foreign_identity (__main__.OriginalTransactionCases.test_11_pair_cas_stale_busy_generation_and_foreign_identity) ... ok
+test_12_original_link_crash_reconciles_exact_receipt (__main__.OriginalTransactionCases.test_12_original_link_crash_reconciles_exact_receipt) ... ok
+test_13_zip_swap_crash_reconciles_exact_pair (__main__.OriginalTransactionCases.test_13_zip_swap_crash_reconciles_exact_pair) ... ok
+test_14_manifest_swap_crash_and_final_receipt_recovery (__main__.OriginalTransactionCases.test_14_manifest_swap_crash_and_final_receipt_recovery) ... ok
+test_15_unknown_receipt_preserved_no_reset (__main__.OriginalTransactionCases.test_15_unknown_receipt_preserved_no_reset) ... ok
+test_16_same_receipt_wrong_review_not_rebound (__main__.OriginalTransactionCases.test_16_same_receipt_wrong_review_not_rebound) ... ok
+test_01_actual183_package_source_and_shared182_preserved (__main__.ForwardCases.test_01_actual183_package_source_and_shared182_preserved) ... ok
+test_02_missing_actual_qualifications_create_nothing (__main__.ForwardCases.test_02_missing_actual_qualifications_create_nothing) ... ok
+test_03_only_three_corrected_fields_allowed (__main__.ForwardCases.test_03_only_three_corrected_fields_allowed) ... ok
+test_04_source_and_review_wrong_pins_refused (__main__.ForwardCases.test_04_source_and_review_wrong_pins_refused) ... ok
+test_05_unreceived_183_caller_templates_cannot_load_as_runtime (__main__.ForwardCases.test_05_unreceived_183_caller_templates_cannot_load_as_runtime) ... ok
+test_06_supervisor_same_review_support_and_source_binding (__main__.ForwardCases.test_06_supervisor_same_review_support_and_source_binding) ... ok
+test_07_bounding_AST_identical_and_API_command (__main__.ForwardCases.test_07_bounding_AST_identical_and_API_command) ... ok
+test_08_late_binder_old182_generation_no_input (__main__.ForwardCases.test_08_late_binder_old182_generation_no_input) ... ok
+test_09_end_to_end_local_binder_exact_fullpayload_no_claim (__main__.ForwardCases.test_09_end_to_end_local_binder_exact_fullpayload_no_claim) ... ok
+test_10_wrong_actual_publication_or_self_review_no_input (__main__.ForwardCases.test_10_wrong_actual_publication_or_self_review_no_input) ... ok
+test_11_claim_injection_rejected_before_creation (__main__.ForwardCases.test_11_claim_injection_rejected_before_creation) ... ok
+test_12_original_once_unknown_and_ingest_guards_unchanged (__main__.ForwardCases.test_12_original_once_unknown_and_ingest_guards_unchanged) ... ok
+test_13_legacy_modules_are_byte_identical (__main__.ForwardCases.test_13_legacy_modules_are_byte_identical) ... ok
+test_14_source_config_review_material_tamper_refused (__main__.ForwardCases.test_14_source_config_review_material_tamper_refused) ... ok
+test_15_materializer_createonly_and_escape_refusal (__main__.ForwardCases.test_15_materializer_createonly_and_escape_refusal) ... ok
+test_03_success_exact_stdout_stderr_hash_only (__main__.ReusedBoundedRunnerCases.test_03_success_exact_stdout_stderr_hash_only) ... ok
+test_04_nonzero_never_promoted (__main__.ReusedBoundedRunnerCases.test_04_nonzero_never_promoted) ... ok
+test_05_createonly_refuses_second_launch (__main__.ReusedBoundedRunnerCases.test_05_createonly_refuses_second_launch) ... ok
+test_06_launch_failure_private_message_not_exported (__main__.ReusedBoundedRunnerCases.test_06_launch_failure_private_message_not_exported) ... ok
+test_07_stdout_overflow_detected_not_false_complete (__main__.ReusedBoundedRunnerCases.test_07_stdout_overflow_detected_not_false_complete) ... ok
+test_08_stderr_overflow_no_raw_file (__main__.ReusedBoundedRunnerCases.test_08_stderr_overflow_no_raw_file) ... ok
+test_09_deadline_has_single_owned_reap_no_retry (__main__.ReusedBoundedRunnerCases.test_09_deadline_has_single_owned_reap_no_retry) ... ok
+test_10_unknown_exit_retained (__main__.ReusedBoundedRunnerCases.test_10_unknown_exit_retained) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 2.784s
+
+OK

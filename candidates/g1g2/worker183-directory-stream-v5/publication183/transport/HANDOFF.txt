@@ -1,0 +1,83 @@
+183 TRANSPORT FROZEN HANDOFF
+Status: AUTHOR_DELIVERY_READY_FOR_POPPER; NOT PUBLICATION AUTHORITY.
+
+Fixed material:
+- bound-r1/PUBLICATION_SUBSET_MANIFEST.json: 18 files, 2356292 bytes.
+  SHA256 3b656d4a2c2139251cec8baebbc75125c31f1b38fc79b893333237988bf6004e
+- bound-r1/MANIFEST.json: 51 files, 4839130 bytes (publication + static caller).
+  SHA256 7de9042e7f136d4abc418094f243f7985899018c7433275d6789b2695d169e48
+- bound-r1/publication/orchestration/run_publication183.py:
+  SHA256 7c514d62b1ba3dc00fbf9d3d93084bec0e076f9234062f5bc9dee3aef0436d56
+- Actual corrected contract 17722e0d14bbcfb4d796e47ff70a4fa281a65cf7f9aa9d58f26934cd5d7bb8d6,
+  correction independent receipt 5679a0121f59188a4eef2d22cf960be37f251c0420c2864988c85840b51669a2,
+  Popper package review 9731224de211ff0fdb79e4ff57ace2cd1c8110f3b4de10d50320bd66d22cc3f7.
+- Ohm FIXED_CONFIG original is unchanged. Its historical metadata points to
+  the original 4cc0 contract. The publisher separately enforces the actual
+  three-field corrected contract and full params. That historical metadata
+  is not silently edited or treated as a new runtime authorization.
+
+Review order:
+1. Popper may review the 18-file publication subset plus supervisor now.
+   The real single composite review must satisfy publication/
+   PUBLICATION_REVIEW_CONTRACT.json AND REVIEW_EXTENSION_CONTRACT.json.
+   These are requirements, not author-created review results.
+2. Main stages exact files from STAGE_PLAN.json; no overwrite or guessed
+   occupied-path recovery. The sole future review/results.json is Popper's
+   original composite review. Main must fresh-read actual182 preimage,
+   idle/claim and 183/qf183 occupancy. The original engine repeats fresh
+   gates, two locks, pair-CAS and receipt recovery at execution.
+3. bound-r1/MAIN_FLOW.json contains the exact argv, using the API venv Python,
+   not system python3. Main invokes run_publication183.py once with the real
+   composite review SHA. No actual generation or Windows PASS is a
+   prerequisite for this publication review.
+4. Nonzero/timeout/overflow or unknown child exit means reconcile original
+   runlogs/publication-1, publication.json, canonical pair, named files and
+   preimage before any further decision. No automatic retry, deletion of
+   launch intent, fresh transaction to evade refusal, or Host/Worker kill.
+   Original same-transaction receipt recovery is preserved, not authorized
+   by an ambiguous return. The supervisor cannot repeat publication-1.
+5. After natural activation Main provides actual activation, publication
+   receipt/review and a new task/source. The local prepare_transport183.py
+   caller command validates static pins and runs the original exact binder.
+   It creates INPUT and requirement-only contract, never a caller review.
+   Popper then reviews the exact caller binding; Main alone dryruns once
+   and ingests once under the same review. No caller-supplied claim.
+6. Once ingest has an actual intent/floor, the bounded read-only collector
+   can capture it. On UNKNOWN, read/reconcile only; never re-dispatch.
+   Caller limits are inherited: 180 seconds per dryrun/ingest plus exit
+   waits, capture 30 seconds with inner 20-second alarm, at most 20 explicit
+   capture attempts. There is no automatic polling or scheduler.
+   Private canonical raw remains private; public projection distinguishes
+   missing/null/empty, fixed diagnostics only, no arbitrary native text.
+
+Local verification:
+- test-attempt-2/RESULTS.json: 33/33 author affected checks PASS, with actual
+  received source correction and Popper package review. 10 original transaction
+  cases + 15 forward binding cases + 8 bounded fake-child cases.
+- Publication reviews and activations used by those tests were synthetic
+  temporary fixtures, not authority. No child process, Hub, Windows,
+  Provider, model, DB or dispatch was invoked.
+- Frozen v5 collector component's prior 18/18 wire tests are reused; final
+  collector changes only the corrected metadata hash. No full source suite
+  rerun. test-attempt-1 and prior failures/metadata discrepancies remain.
+- FINAL_BINDING_CHECKS.json records actual-file identity checks, not new
+  independent review or native qualification.
+
+Preserved boundary:
+Old181/182 failures and consumed tasks stay closed. No actual183 generation,
+claim, INPUT, activation, publication receipt or review has been fabricated.
+No D adoption, grant, model, engine, budget or FT switch is authorized.
+Future runtime changes require a new named closure and corresponding review;
+do not edit bound-r1, earlier182 or Cloud/Ohm frozen artifacts.
+
+Reconstruction:
+prepare_transport183.py publication --request PUBLICATION_REQUEST.json
+  --output <new descendant of this transport directory>
+prepare_transport183.py caller --request <actual binder request>
+  --output bound-r1/caller-static/actual-bound-r1
+Use -I -S -B with the physical local Python; these commands are LOCAL ONLY.
+Requests are structured JSON, never manually shell-escaped runtime payloads.
+No remaining publication-material dependency; actual nonauthor publication
+review and Main fresh-CAS are the only execution gates. Actual activation and
+exact caller review remain later, separate gates.
+

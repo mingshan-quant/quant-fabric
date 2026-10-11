@@ -1,0 +1,1035 @@
+{
+  "schema": "qf_worker183_exact_publication_and_caller_reconstruction_v1",
+  "entries": [
+    {
+      "path": "assembly/BUILD_IDENTITY.json",
+      "bytes": 2290,
+      "sha256": "d11a3ee1fd7f7940624882f159d054deac78b45d7882a60812029a08b382dfb1",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/BUILD_IDENTITY.json",
+      "reused": false
+    },
+    {
+      "path": "assembly/BUILD_STAMP.json",
+      "bytes": 57,
+      "sha256": "e9b3077b76031d1fddaeee09b460a25a9aa3717282c3fae3342a006ac66f8847",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/BUILD_STAMP.json",
+      "reused": false
+    },
+    {
+      "path": "assembly/FREEZE.json",
+      "bytes": 4091,
+      "sha256": "2e60e5dbe924a2da95b0460a6fc82840cf7fbfae9a8e7703a3a5b4e1fd7edcf4",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/FREEZE.json",
+      "reused": false
+    },
+    {
+      "path": "assembly/INSTALL_MAP.json",
+      "bytes": 79073,
+      "sha256": "10675d9fd7fd6d12ba163c04850d265cc6b627b228dd6a124e6b45ffa564108f",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/INSTALL_MAP.json",
+      "reused": false
+    },
+    {
+      "path": "assembly/PRESERVATION.json",
+      "bytes": 1311,
+      "sha256": "3032529f8ea4eaf9fbfb252744121ad5c675c02f191831c727de21ed30f3a100",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/PRESERVATION.json",
+      "reused": false
+    },
+    {
+      "path": "assembly/PREIMAGE_INDEX.json",
+      "bytes": 1297,
+      "sha256": "5126cad4233027b8e0375ef7716153385f50016b4483c2eaa67bcd838553d216",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/PREIMAGE_INDEX.json",
+      "reused": false
+    },
+    {
+      "path": "assembly/FROM_182.patch",
+      "bytes": 8281,
+      "sha256": "bfe80c9ed95afccfc643b9f94d6595e0d799e854c15a46634d4c3c52516d7340",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/FROM_182.patch",
+      "reused": false
+    },
+    {
+      "path": "assembly/BUILDER_DELTA.patch",
+      "bytes": 22253,
+      "sha256": "91a23b327ccb3f1877a4248829426b80abf7d02630db5fe24ddbc2608c9c8afc",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/BUILDER_DELTA.patch",
+      "reused": false
+    },
+    {
+      "path": "assembly/BUILDER_ORIGIN.json",
+      "bytes": 1015,
+      "sha256": "e876c5d43bb714b44abae130cc0fa9f352842dd20d535e229b5a9692dafd69ea",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/BUILDER_ORIGIN.json",
+      "reused": false
+    },
+    {
+      "path": "assembly/FIXED_CONFIG_RELEASE_BOUND.json",
+      "bytes": 3685,
+      "sha256": "069861a8640c71e0688d81558eb9c674cf0ae148b0f8c435d435721e35fdb7fa",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/FIXED_CONFIG_RELEASE_BOUND.json",
+      "reused": false
+    },
+    {
+      "path": "assembly/build_release183.py",
+      "bytes": 20498,
+      "sha256": "d42362773dff9ef0c0e24d9b902b2e3a648f63302c35796d77fe771b027a01d0",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/build_release183.py",
+      "reused": false
+    },
+    {
+      "path": "assembly/test_release183.py",
+      "bytes": 26122,
+      "sha256": "19844009da66575687f029fbc2536f8bfee6f54f07e7f642d176da56f657a951",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/test_release183.py",
+      "reused": false
+    },
+    {
+      "path": "assembly/SELFTEST.json",
+      "bytes": 3753,
+      "sha256": "464892dcf1d25b0ff4f36b302d467032e15cfb450d86fe59eef261b822032788",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/SELFTEST.json",
+      "reused": false
+    },
+    {
+      "path": "assembly/SELFTEST.log",
+      "bytes": 2053,
+      "sha256": "6e227bfd04538abac68089c86579f2cec0fa9123d7fcb935af003d0f2d1714c1",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/SELFTEST.log",
+      "reused": false
+    },
+    {
+      "path": "transport/ASSEMBLY_REQUEST.json",
+      "bytes": 1586,
+      "sha256": "ad8c3d0114b79c11f23958fa842b917d8a5108607c2a553cdec18e02188607ce",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/ASSEMBLY_REQUEST.json",
+      "reused": false
+    },
+    {
+      "path": "transport/HANDOFF.txt",
+      "bytes": 5206,
+      "sha256": "36391d6aee3733d2aac395cec5724d71217036d02a305928aafd74ca46804873",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/HANDOFF.txt",
+      "reused": false
+    },
+    {
+      "path": "transport/PUBLICATION_REQUEST.json",
+      "bytes": 2975,
+      "sha256": "c729e09832d4c64bd09ab5043c352669ae91bbca60f71577efdedcebb1763abb",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/PUBLICATION_REQUEST.json",
+      "reused": false
+    },
+    {
+      "path": "transport/assembly-inspection-r1/ASSEMBLY_INSPECTION.json",
+      "bytes": 643,
+      "sha256": "62b1bd06c26c96da37445ad2b3393fb5ad3d42defd7d9d3ae28967e7bfa366cd",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/assembly-inspection-r1/ASSEMBLY_INSPECTION.json",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/CALLER_STATIC_MANIFEST.json",
+      "bytes": 6532,
+      "sha256": "1e4d34ba4c356a874e4068f0d10bbc5e19f610e067ad0352eb3aab307718fb8e",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/CALLER_STATIC_MANIFEST.json",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/MAIN_FLOW.json",
+      "bytes": 3917,
+      "sha256": "9674299b8d8b7e2b81a8afa2d7d2765a050f3451d85f7cce65fad22baa095083",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/MAIN_FLOW.json",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/MANIFEST.json",
+      "bytes": 12624,
+      "sha256": "7de9042e7f136d4abc418094f243f7985899018c7433275d6789b2695d169e48",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/MANIFEST.json",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/PUBLICATION_SUBSET_MANIFEST.json",
+      "bytes": 4389,
+      "sha256": "3b656d4a2c2139251cec8baebbc75125c31f1b38fc79b893333237988bf6004e",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/PUBLICATION_SUBSET_MANIFEST.json",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/REVIEW_EXTENSION_CONTRACT.json",
+      "bytes": 785,
+      "sha256": "44873a1520222ef4794f39cb1858e4fab7c441cd23fa0fa99d9c9629760dda9c",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/REVIEW_EXTENSION_CONTRACT.json",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/BUILD_IDENTITY_ORIGINAL.json",
+      "bytes": 2290,
+      "sha256": "d11a3ee1fd7f7940624882f159d054deac78b45d7882a60812029a08b382dfb1",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/BUILD_IDENTITY.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/caller-static/PUBLICATION_REVIEW_CONTRACT.json",
+      "bytes": 2487,
+      "sha256": "5ea4648a3119fea5db84882d4c4bbe45db67fa07e6996c467d88c4b34cd05175",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/PUBLICATION_REVIEW_CONTRACT.json",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/RELEASE_IDENTITY.json",
+      "bytes": 1151,
+      "sha256": "04806b74b28ffeaa910fc8bb11bfc66367cb7fead9345bcf917cf1efd2d10b7c",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/RELEASE_IDENTITY.json",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/api28_binding.py",
+      "bytes": 3034,
+      "sha256": "ad44aa277fce1d53eb6cb595886adfdf7df64598fec101fd02c8b28bc76af5ae",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/api28_binding.py",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/bind_actual_input183.py",
+      "bytes": 5278,
+      "sha256": "57b9a999f6888f674307489af74febf1d7fe0e8fea031af5c579fac2c5d4fcdd",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/bind_actual_input183.py",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/binding-delta-MANIFEST.json",
+      "bytes": 3701,
+      "sha256": "10ae9710644efb3bd918fdd74c3edb20bee734b8a7e36ac8c3ec104e7506eb12",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/binding-delta-MANIFEST.json",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/collect_preflight183.py",
+      "bytes": 21573,
+      "sha256": "54b0ca04a62e061ef4d32792263e807578fd28c54f347119e813a454d1de2281",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/collect_preflight183.py",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/consumer_owner_scope.json",
+      "bytes": 2775,
+      "sha256": "b3668cd229e05d06c5d14fbf5c49ef573a4b48c768dbd0a477eaaf88153e1021",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/consumer_owner_scope.json",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/local-worker-client_windows_v1.1.23.183.zip",
+      "bytes": 1992976,
+      "sha256": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+      "storage": "RETAINED_HUB_PACKAGE_NOT_GIT",
+      "Hub": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/local-worker-client_windows_v1.1.23.183.zip"
+    },
+    {
+      "path": "transport/bound-r1/caller-static/local-worker-client_windows_v1.1.23.183_manifest.json",
+      "bytes": 122571,
+      "sha256": "0f47197c1a20b4bbc89f1a6d33955ecbc90fff48f576b80d2bd6d66fb8fd8088",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/local-worker-client_windows_v1.1.23.183_manifest.json",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/preflight183_once.py",
+      "bytes": 9075,
+      "sha256": "13b5175153014b559a66f985036d8aa62dbff3e1706cd12bb9b56e2524ae8694",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/preflight183_once.py",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/publish_worker183.py",
+      "bytes": 14860,
+      "sha256": "094a10b8eacd6180ee43faf80ffae01a0e31310160f87ffe4750433fa5bddeac",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/publish_worker183.py",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/reuse/collect_maintenance010_r2.py",
+      "bytes": 8818,
+      "sha256": "1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/collect_maintenance010_r2.py",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/reuse/collect_metadata180.py",
+      "bytes": 19149,
+      "sha256": "aad40044be7eb0796961e63805f37707d8bc7822f456533194f40a49c4472691",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/collect_metadata180.py",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/reuse/d_once.py",
+      "bytes": 16539,
+      "sha256": "dcc1e81f6500a32ad2b326bc702b2e9f7193639383590693bd233dc3d3482997",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/d_once.py",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/reuse/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/original_profile_once.py",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/reuse/publish_worker169.py",
+      "bytes": 13084,
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker169.py",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/reuse/publish_worker170.py",
+      "bytes": 6389,
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker170.py",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/review/package-results.json",
+      "bytes": 18239,
+      "sha256": "9731224de211ff0fdb79e4ff57ace2cd1c8110f3b4de10d50320bd66d22cc3f7",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/review/package-results.json",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/review/source-results.json",
+      "bytes": 12085,
+      "sha256": "4c8d8393d9789e3b8eb9ada019f1aeade203617c2ef55f930ae8bb77968e41d4",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/review-v5/SOURCE_REVIEW_NATIVE_DIRECTORY_EOF_V5_R1.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/caller-static/run_bounded183.py",
+      "bytes": 7553,
+      "sha256": "f4472f5485fab349605d87fab8e143583c2562c69378da79ba0b2b496683ea1a",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/run_bounded183.py",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/caller-static/source/BASE182_MANIFEST.json",
+      "bytes": 119352,
+      "sha256": "950dd8fde3466f2bcaff860eb6ff9dbaa57a7bde33097bec0b5036f53a669c69",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/bundle/local-worker-client_windows_v1.1.23.182_manifest.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/caller-static/source/CONTRACT_CORRECTION_RECEIPT.json",
+      "bytes": 4281,
+      "sha256": "5679a0121f59188a4eef2d22cf960be37f251c0420c2864988c85840b51669a2",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/caller-contract-r2/metadata/D-native-v5-caller-contract-readonly-r2/SOURCE_REVIEW_V5_CALLER_CONTRACT_R2.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/caller-static/source/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "bytes": 16549,
+      "sha256": "17722e0d14bbcfb4d796e47ff70a4fa281a65cf7f9aa9d58f26934cd5d7bb8d6",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/caller-contract-r2/metadata/d-native-directory-eof-v5-caller-contract-r2/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/caller-static/source/DIAGNOSTIC_CONTRACT_ORIGINAL.json",
+      "bytes": 16549,
+      "sha256": "4cc0b9294e58b3a82fa470d9b0592ba972254456892176fddfbacd6d361a7a5a",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/metadata/diagnostic-v5/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/caller-static/source/FIXED_CONFIG.json",
+      "bytes": 3685,
+      "sha256": "069861a8640c71e0688d81558eb9c674cf0ae148b0f8c435d435721e35fdb7fa",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/FIXED_CONFIG_RELEASE_BOUND.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/caller-static/source/INSTALL_DELTA.json",
+      "bytes": 3027,
+      "sha256": "7bb44a859236e7a59b31d4914889306387156cf0ac7eceb7aa29d7ac4723c7af",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/metadata/diagnostic-v5/INSTALL_DELTA.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/caller-static/source/SOURCE_QUALIFICATION_FINAL.json",
+      "bytes": 3016,
+      "sha256": "f2353cec26236a50ecae15cf52e285db52a2553d6d4fae75309d2ea606b03771",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/metadata/diagnostic-v5/SOURCE_QUALIFICATION_FINAL.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/publication/BUILD_IDENTITY_ORIGINAL.json",
+      "bytes": 2290,
+      "sha256": "d11a3ee1fd7f7940624882f159d054deac78b45d7882a60812029a08b382dfb1",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/BUILD_IDENTITY.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/publication/PUBLICATION_REVIEW_CONTRACT.json",
+      "bytes": 2487,
+      "sha256": "5ea4648a3119fea5db84882d4c4bbe45db67fa07e6996c467d88c4b34cd05175",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/PUBLICATION_REVIEW_CONTRACT.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/publication/RELEASE_IDENTITY.json",
+      "bytes": 1151,
+      "sha256": "04806b74b28ffeaa910fc8bb11bfc66367cb7fead9345bcf917cf1efd2d10b7c",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/RELEASE_IDENTITY.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/publication/binding-delta-MANIFEST.json",
+      "bytes": 3701,
+      "sha256": "10ae9710644efb3bd918fdd74c3edb20bee734b8a7e36ac8c3ec104e7506eb12",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/binding-delta-MANIFEST.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/publication/local-worker-client_windows_v1.1.23.183.zip",
+      "bytes": 1992976,
+      "sha256": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+      "storage": "RETAINED_HUB_PACKAGE_NOT_GIT",
+      "Hub": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/local-worker-client_windows_v1.1.23.183.zip"
+    },
+    {
+      "path": "transport/bound-r1/publication/local-worker-client_windows_v1.1.23.183_manifest.json",
+      "bytes": 122571,
+      "sha256": "0f47197c1a20b4bbc89f1a6d33955ecbc90fff48f576b80d2bd6d66fb8fd8088",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/local-worker-client_windows_v1.1.23.183_manifest.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/publication/orchestration/run_publication183.py",
+      "bytes": 7547,
+      "sha256": "7c514d62b1ba3dc00fbf9d3d93084bec0e076f9234062f5bc9dee3aef0436d56",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/publication/orchestration/run_publication183.py",
+      "reused": false
+    },
+    {
+      "path": "transport/bound-r1/publication/publish_worker183.py",
+      "bytes": 14860,
+      "sha256": "094a10b8eacd6180ee43faf80ffae01a0e31310160f87ffe4750433fa5bddeac",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/publish_worker183.py",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/publication/reuse/publish_worker169.py",
+      "bytes": 13084,
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker169.py",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/publication/reuse/publish_worker170.py",
+      "bytes": 6389,
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker170.py",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/publication/review/package-results.json",
+      "bytes": 18239,
+      "sha256": "9731224de211ff0fdb79e4ff57ace2cd1c8110f3b4de10d50320bd66d22cc3f7",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/review/package-results.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/publication/review/source-results.json",
+      "bytes": 12085,
+      "sha256": "4c8d8393d9789e3b8eb9ada019f1aeade203617c2ef55f930ae8bb77968e41d4",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/review-v5/SOURCE_REVIEW_NATIVE_DIRECTORY_EOF_V5_R1.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/publication/source/BASE182_MANIFEST.json",
+      "bytes": 119352,
+      "sha256": "950dd8fde3466f2bcaff860eb6ff9dbaa57a7bde33097bec0b5036f53a669c69",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/bundle/local-worker-client_windows_v1.1.23.182_manifest.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/publication/source/CONTRACT_CORRECTION_RECEIPT.json",
+      "bytes": 4281,
+      "sha256": "5679a0121f59188a4eef2d22cf960be37f251c0420c2864988c85840b51669a2",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/caller-contract-r2/metadata/D-native-v5-caller-contract-readonly-r2/SOURCE_REVIEW_V5_CALLER_CONTRACT_R2.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/publication/source/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "bytes": 16549,
+      "sha256": "17722e0d14bbcfb4d796e47ff70a4fa281a65cf7f9aa9d58f26934cd5d7bb8d6",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/caller-contract-r2/metadata/d-native-directory-eof-v5-caller-contract-r2/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/publication/source/DIAGNOSTIC_CONTRACT_ORIGINAL.json",
+      "bytes": 16549,
+      "sha256": "4cc0b9294e58b3a82fa470d9b0592ba972254456892176fddfbacd6d361a7a5a",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/metadata/diagnostic-v5/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/publication/source/FIXED_CONFIG.json",
+      "bytes": 3685,
+      "sha256": "069861a8640c71e0688d81558eb9c674cf0ae148b0f8c435d435721e35fdb7fa",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/FIXED_CONFIG_RELEASE_BOUND.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/publication/source/INSTALL_DELTA.json",
+      "bytes": 3027,
+      "sha256": "7bb44a859236e7a59b31d4914889306387156cf0ac7eceb7aa29d7ac4723c7af",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/metadata/diagnostic-v5/INSTALL_DELTA.json",
+      "reused": true
+    },
+    {
+      "path": "transport/bound-r1/publication/source/SOURCE_QUALIFICATION_FINAL.json",
+      "bytes": 3016,
+      "sha256": "f2353cec26236a50ecae15cf52e285db52a2553d6d4fae75309d2ea606b03771",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/metadata/diagnostic-v5/SOURCE_QUALIFICATION_FINAL.json",
+      "reused": true
+    },
+    {
+      "path": "transport/delivery-r1/FREEZE_ATTEMPT_FAILURE.json",
+      "bytes": 459,
+      "sha256": "0630fe440966873b1421d8bffc8beec3b71264bdff44236790733cb3cc6aa786",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/delivery-r1/FREEZE_ATTEMPT_FAILURE.json",
+      "reused": false
+    },
+    {
+      "path": "transport/delivery-r2/FINAL_BINDING_CHECKS.json",
+      "bytes": 2280,
+      "sha256": "7fbd61ebc96b9798dd78fc41286ee99eb3ad7c6c2b21eafdacbfed1cac953283",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/delivery-r2/FINAL_BINDING_CHECKS.json",
+      "reused": false
+    },
+    {
+      "path": "transport/delivery-r2/STAGE_PLAN.json",
+      "bytes": 16972,
+      "sha256": "b187d9195c6e35c11affac18ad2fbd9e2b042a8a392a074bd3eed871a449983d",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/delivery-r2/STAGE_PLAN.json",
+      "reused": false
+    },
+    {
+      "path": "transport/freeze_delivery183.py",
+      "bytes": 8290,
+      "sha256": "32a3c0b293a2a8e89ff1d71bcc9dab8b66d29aeb125ec361f657c21296f22f43",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/freeze_delivery183.py",
+      "reused": false
+    },
+    {
+      "path": "transport/local.sb",
+      "bytes": 585,
+      "sha256": "41b9c6a4db5e06ee25adf7628bae29fe44514cd4730061c4cf461d45d3069883",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/local.sb",
+      "reused": false
+    },
+    {
+      "path": "transport/prepare_transport183.py",
+      "bytes": 17045,
+      "sha256": "b8e88a4e5e5358f2d3d0dc4b536b6061c87e5e94beff026fcb4b7af6fb4882f9",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/prepare_transport183.py",
+      "reused": false
+    },
+    {
+      "path": "transport/templates/bind_actual_input183.py",
+      "bytes": 5216,
+      "sha256": "46718683f032e4a70fc04fed4af982f58aedc916c94efcd8941c51addc0ed774",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/templates/bind_actual_input183.py",
+      "reused": false
+    },
+    {
+      "path": "transport/templates/preflight183_once.py",
+      "bytes": 9013,
+      "sha256": "cdca68480fc3e9bf538cedac74c02cdc50cee05c7aaa823892875fe2a860680f",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/templates/preflight183_once.py",
+      "reused": false
+    },
+    {
+      "path": "transport/templates/publish_worker183.py",
+      "bytes": 14674,
+      "sha256": "a5339ec1c41a19a66665021abffb4889859f39759cee971665ebeef153e5a36d",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/templates/publish_worker183.py",
+      "reused": false
+    },
+    {
+      "path": "transport/templates/run_bounded183.py",
+      "bytes": 7553,
+      "sha256": "f4472f5485fab349605d87fab8e143583c2562c69378da79ba0b2b496683ea1a",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/run_bounded183.py",
+      "reused": true
+    },
+    {
+      "path": "transport/templates/run_publication183.py",
+      "bytes": 7419,
+      "sha256": "1a45880f849eff25e212aef0fe3d24945c76d3fac4f0bb63ffebb2eff4a9d18d",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/templates/run_publication183.py",
+      "reused": false
+    },
+    {
+      "path": "transport/test-attempt-1/RESULTS.json",
+      "bytes": 970,
+      "sha256": "79af2decf76cbacc171e25d85b97dee5f6bb484894eec69823f228f39dfa3a3c",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/test-attempt-1/RESULTS.json",
+      "reused": false
+    },
+    {
+      "path": "transport/test-attempt-1/test_transport183_original.py",
+      "bytes": 20778,
+      "sha256": "44cb78099fa80b7074fa5bab0b57a0cfb0bf7c3d66278b58861dc349ba4b6bee",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/test-attempt-1/test_transport183_original.py",
+      "reused": false
+    },
+    {
+      "path": "transport/test-attempt-1/unittest.txt",
+      "bytes": 4568,
+      "sha256": "a413a61c67c953d0f510fdbdca5d2e28cb003e110eee84bfdc84999e1d4d7888",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/test-attempt-1/unittest.txt",
+      "reused": false
+    },
+    {
+      "path": "transport/test-attempt-2/RESULTS.json",
+      "bytes": 970,
+      "sha256": "5302b8aabfd2b7b98259b961e63aa24f336cd47772b4c5e97517b55d9288a130",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/test-attempt-2/RESULTS.json",
+      "reused": false
+    },
+    {
+      "path": "transport/test-attempt-2/unittest.txt",
+      "bytes": 4568,
+      "sha256": "a55a14c1be4549d0efe893570d9e066e18e3a40582950ec93201601ed1690de3",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/test-attempt-2/unittest.txt",
+      "reused": false
+    },
+    {
+      "path": "transport/test_transport183.py",
+      "bytes": 21043,
+      "sha256": "1d2d3c21776dad2b54b8d8aeb9a44c67cea3910eb3cc1d32f1139b00473f7e83",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/test_transport183.py",
+      "reused": false
+    },
+    {
+      "path": "actual-caller/BUILD_IDENTITY_ORIGINAL.json",
+      "bytes": 2290,
+      "sha256": "d11a3ee1fd7f7940624882f159d054deac78b45d7882a60812029a08b382dfb1",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/BUILD_IDENTITY.json",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/PUBLICATION_REVIEW_CONTRACT.json",
+      "bytes": 2487,
+      "sha256": "5ea4648a3119fea5db84882d4c4bbe45db67fa07e6996c467d88c4b34cd05175",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/PUBLICATION_REVIEW_CONTRACT.json",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/RELEASE_IDENTITY.json",
+      "bytes": 1151,
+      "sha256": "04806b74b28ffeaa910fc8bb11bfc66367cb7fead9345bcf917cf1efd2d10b7c",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/RELEASE_IDENTITY.json",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/api28_binding.py",
+      "bytes": 3034,
+      "sha256": "ad44aa277fce1d53eb6cb595886adfdf7df64598fec101fd02c8b28bc76af5ae",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/api28_binding.py",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/binding-delta-MANIFEST.json",
+      "bytes": 3701,
+      "sha256": "10ae9710644efb3bd918fdd74c3edb20bee734b8a7e36ac8c3ec104e7506eb12",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/binding-delta-MANIFEST.json",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/collect_preflight183.py",
+      "bytes": 21573,
+      "sha256": "54b0ca04a62e061ef4d32792263e807578fd28c54f347119e813a454d1de2281",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/collect_preflight183.py",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/consumer_owner_scope.json",
+      "bytes": 2775,
+      "sha256": "b3668cd229e05d06c5d14fbf5c49ef573a4b48c768dbd0a477eaaf88153e1021",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/consumer_owner_scope.json",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/local-worker-client_windows_v1.1.23.183.zip",
+      "bytes": 1992976,
+      "sha256": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+      "storage": "RETAINED_HUB_PACKAGE_NOT_GIT",
+      "Hub": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/local-worker-client_windows_v1.1.23.183.zip"
+    },
+    {
+      "path": "actual-caller/local-worker-client_windows_v1.1.23.183_manifest.json",
+      "bytes": 122571,
+      "sha256": "0f47197c1a20b4bbc89f1a6d33955ecbc90fff48f576b80d2bd6d66fb8fd8088",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/local-worker-client_windows_v1.1.23.183_manifest.json",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/preflight/ACTIVATION.json",
+      "bytes": 3959,
+      "sha256": "b89597b881fab31862f2e60bbc24f0e9f2a2df409d85bfb2a54f215dd5fdd917",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual-caller/preflight/ACTIVATION.json",
+      "reused": false
+    },
+    {
+      "path": "actual-caller/preflight/CALLER_BINDING.json",
+      "bytes": 533,
+      "sha256": "fa950da86ba8881689ba9cc893d5650d7c1fd712a4b2f60e60b221c02060d8b4",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual-caller/preflight/CALLER_BINDING.json",
+      "reused": false
+    },
+    {
+      "path": "actual-caller/preflight/INPUT.json",
+      "bytes": 1506,
+      "sha256": "4bfc5f7938eae70373eae7611c1cf1e5da515b6e8d929bafb136d659686ffa9f",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual-caller/preflight/INPUT.json",
+      "reused": false
+    },
+    {
+      "path": "actual-caller/preflight/REVIEW_CONTRACT.json",
+      "bytes": 2787,
+      "sha256": "e8730656844f5cc90bf732d3a63ec72af7b148a9cb2b97ef13c4e2caaf950b17",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual-caller/preflight/REVIEW_CONTRACT.json",
+      "reused": false
+    },
+    {
+      "path": "actual-caller/preflight/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/original_profile_once.py",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/preflight183_once.py",
+      "bytes": 9075,
+      "sha256": "13b5175153014b559a66f985036d8aa62dbff3e1706cd12bb9b56e2524ae8694",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/preflight183_once.py",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/publication.json",
+      "bytes": 1458,
+      "sha256": "e22f4b6ee5bf532728cb2ad872032ad293d4e60485fc5b2b6a9e13d2d1bdc3df",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual-caller/publication.json",
+      "reused": false
+    },
+    {
+      "path": "actual-caller/publish_worker183.py",
+      "bytes": 14860,
+      "sha256": "094a10b8eacd6180ee43faf80ffae01a0e31310160f87ffe4750433fa5bddeac",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/publish_worker183.py",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/reuse/collect_maintenance010_r2.py",
+      "bytes": 8818,
+      "sha256": "1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/collect_maintenance010_r2.py",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/reuse/collect_metadata180.py",
+      "bytes": 19149,
+      "sha256": "aad40044be7eb0796961e63805f37707d8bc7822f456533194f40a49c4472691",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/collect_metadata180.py",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/reuse/d_once.py",
+      "bytes": 16539,
+      "sha256": "dcc1e81f6500a32ad2b326bc702b2e9f7193639383590693bd233dc3d3482997",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/d_once.py",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/reuse/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/original_profile_once.py",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/reuse/publish_worker169.py",
+      "bytes": 13084,
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker169.py",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/reuse/publish_worker170.py",
+      "bytes": 6389,
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker170.py",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/review/package-results.json",
+      "bytes": 18239,
+      "sha256": "9731224de211ff0fdb79e4ff57ace2cd1c8110f3b4de10d50320bd66d22cc3f7",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/review/package-results.json",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/review/results.json",
+      "bytes": 14822,
+      "sha256": "4b3a7f03bc848116f36e6659c921b009fd14142bd67037c5611ad5cdeb70e043",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual-caller/review/results.json",
+      "reused": false
+    },
+    {
+      "path": "actual-caller/review/source-results.json",
+      "bytes": 12085,
+      "sha256": "4c8d8393d9789e3b8eb9ada019f1aeade203617c2ef55f930ae8bb77968e41d4",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/review-v5/SOURCE_REVIEW_NATIVE_DIRECTORY_EOF_V5_R1.json",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/run_bounded183.py",
+      "bytes": 7553,
+      "sha256": "f4472f5485fab349605d87fab8e143583c2562c69378da79ba0b2b496683ea1a",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/run_bounded183.py",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/source/BASE182_MANIFEST.json",
+      "bytes": 119352,
+      "sha256": "950dd8fde3466f2bcaff860eb6ff9dbaa57a7bde33097bec0b5036f53a669c69",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/bundle/local-worker-client_windows_v1.1.23.182_manifest.json",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/source/CONTRACT_CORRECTION_RECEIPT.json",
+      "bytes": 4281,
+      "sha256": "5679a0121f59188a4eef2d22cf960be37f251c0420c2864988c85840b51669a2",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/caller-contract-r2/metadata/D-native-v5-caller-contract-readonly-r2/SOURCE_REVIEW_V5_CALLER_CONTRACT_R2.json",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/source/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "bytes": 16549,
+      "sha256": "17722e0d14bbcfb4d796e47ff70a4fa281a65cf7f9aa9d58f26934cd5d7bb8d6",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/caller-contract-r2/metadata/d-native-directory-eof-v5-caller-contract-r2/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/source/DIAGNOSTIC_CONTRACT_ORIGINAL.json",
+      "bytes": 16549,
+      "sha256": "4cc0b9294e58b3a82fa470d9b0592ba972254456892176fddfbacd6d361a7a5a",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/metadata/diagnostic-v5/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/source/FIXED_CONFIG.json",
+      "bytes": 3685,
+      "sha256": "069861a8640c71e0688d81558eb9c674cf0ae148b0f8c435d435721e35fdb7fa",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/FIXED_CONFIG_RELEASE_BOUND.json",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/source/INSTALL_DELTA.json",
+      "bytes": 3027,
+      "sha256": "7bb44a859236e7a59b31d4914889306387156cf0ac7eceb7aa29d7ac4723c7af",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/metadata/diagnostic-v5/INSTALL_DELTA.json",
+      "reused": true
+    },
+    {
+      "path": "actual-caller/source/SOURCE_QUALIFICATION_FINAL.json",
+      "bytes": 3016,
+      "sha256": "f2353cec26236a50ecae15cf52e285db52a2553d6d4fae75309d2ea606b03771",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/source/metadata/diagnostic-v5/SOURCE_QUALIFICATION_FINAL.json",
+      "reused": true
+    },
+    {
+      "path": "independent-publication/ACTUAL_COMPOSITE_GATE.json",
+      "bytes": 625,
+      "sha256": "ce7b11238923f3cef15d78adb9fdc3f1a3f2a2437dcaaccafcded4a9f677daf4",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/independent-publication/ACTUAL_COMPOSITE_GATE.json",
+      "reused": false
+    },
+    {
+      "path": "independent-publication/CLOSURE_CHECKS.json",
+      "bytes": 12716,
+      "sha256": "53bd8d8a70150b2fd4ff774b68dfa9569d4c193bea4b2a5d31566891f71fdb8e",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/independent-publication/CLOSURE_CHECKS.json",
+      "reused": false
+    },
+    {
+      "path": "independent-publication/MANIFEST.json",
+      "bytes": 2543,
+      "sha256": "7bd1a3c49b4189773f95d4df5d58a09d3be452cb7ba22e3faf7a96c17886de00",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/independent-publication/MANIFEST.json",
+      "reused": false
+    },
+    {
+      "path": "independent-publication/PUBLICATION_ATTEMPT1.log",
+      "bytes": 908,
+      "sha256": "bc16e05971b9182da6b05c7e21535492d84686b9c4a0ea17f6dd3212d43110eb",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/independent-publication/PUBLICATION_ATTEMPT1.log",
+      "reused": false
+    },
+    {
+      "path": "independent-publication/PUBLICATION_CHECKS.json",
+      "bytes": 15286,
+      "sha256": "582c1d4c691cc242f7468a097c2141d4e59b848c259af2ec1bbfed097d80c5fd",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/independent-publication/PUBLICATION_CHECKS.json",
+      "reused": false
+    },
+    {
+      "path": "independent-publication/PUBLICATION_REVIEW.json",
+      "bytes": 14822,
+      "sha256": "4b3a7f03bc848116f36e6659c921b009fd14142bd67037c5611ad5cdeb70e043",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual-caller/review/results.json",
+      "reused": true
+    },
+    {
+      "path": "independent-publication/SUPERVISOR_ATTEMPT1.log",
+      "bytes": 2373,
+      "sha256": "2ef36b8eb4863316d4017e48cd225fd97d6946800e08febbef6f90c6b72bb43f",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/independent-publication/SUPERVISOR_ATTEMPT1.log",
+      "reused": false
+    },
+    {
+      "path": "independent-publication/SUPERVISOR_CHECKS.json",
+      "bytes": 13733,
+      "sha256": "7bd8873ebcc930f7fc80fd8a43e3cad59eddfde1d1309a35c2995ca9e4874981",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/independent-publication/SUPERVISOR_CHECKS.json",
+      "reused": false
+    },
+    {
+      "path": "independent-publication/SUPERVISOR_ENTRY_RECHECK.json",
+      "bytes": 13629,
+      "sha256": "39bad96b1d15243e5fe0dc864713ea0703833d62e1e327d09258ba827279cf14",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/independent-publication/SUPERVISOR_ENTRY_RECHECK.json",
+      "reused": false
+    },
+    {
+      "path": "independent-publication/SUPERVISOR_ENTRY_RECHECK.log",
+      "bytes": 454,
+      "sha256": "3c2d913d978176124340dd77e0b779c80f15a79badb9bcae9a47a41fa422948f",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/independent-publication/SUPERVISOR_ENTRY_RECHECK.log",
+      "reused": false
+    },
+    {
+      "path": "independent-publication/isolation.sb",
+      "bytes": 451,
+      "sha256": "b072d8c15941c3c6dc32a519bb1ef5a437a9ab8255f989f56238154b81059888",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/independent-publication/isolation.sb",
+      "reused": false
+    },
+    {
+      "path": "independent-publication/probe_publication183.py",
+      "bytes": 18983,
+      "sha256": "8929177de7bee5e650de58b7801d6b1c06541914113d4ebc9d9f6423c71844ed",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/independent-publication/probe_publication183.py",
+      "reused": false
+    },
+    {
+      "path": "independent-publication/probe_supervisor183.py",
+      "bytes": 14599,
+      "sha256": "c244d7b76ccb78ff134b3d501f986c9af27350ebaf38397770997259278559c0",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/independent-publication/probe_supervisor183.py",
+      "reused": false
+    },
+    {
+      "path": "independent-publication/probe_supervisor_entry_recheck.py",
+      "bytes": 1286,
+      "sha256": "2eec8a72340d512050268ac7fe87b6270aa02780d5f21197afbdffae8564b92b",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/independent-publication/probe_supervisor_entry_recheck.py",
+      "reused": false
+    },
+    {
+      "path": "independent-publication/verify_final_ticket.py",
+      "bytes": 3886,
+      "sha256": "c6278d3e79a39007140e88727c65d4e8b79180fb94d0cd7c486f2dbec1396370",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/independent-publication/verify_final_ticket.py",
+      "reused": false
+    },
+    {
+      "path": "actual/MAIN_HUB_STAGE_RECEIPT.json",
+      "bytes": 3902,
+      "sha256": "f0584fd2f65c983843ddfe61e5e410f85936b52cbdb8604a3f834d5d665ad820",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual/MAIN_HUB_STAGE_RECEIPT.json",
+      "reused": false
+    },
+    {
+      "path": "actual/MAIN_REVIEW_STAGE_READBACK.json",
+      "bytes": 368,
+      "sha256": "7f0668258d2fc0b86035f19a19769eee6f90ba4369f9895c93e552e4dd95a97e",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual/MAIN_REVIEW_STAGE_READBACK.json",
+      "reused": false
+    },
+    {
+      "path": "actual/MAIN_PREPUBLICATION_CAS.json",
+      "bytes": 3586,
+      "sha256": "59930a14c56be71a30a634b5f2d2c54e0945e9ec043d815c0af28816b92fa234",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual/MAIN_PREPUBLICATION_CAS.json",
+      "reused": false
+    },
+    {
+      "path": "actual/MAIN_PUBLICATION_LAUNCH_INTENT.json",
+      "bytes": 1266,
+      "sha256": "66facf17b97d7b950b593e7dc3a6e0ce3fe9519f0b538d40467c96b91ee3ae1d",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual/MAIN_PUBLICATION_LAUNCH_INTENT.json",
+      "reused": false
+    },
+    {
+      "path": "actual/MAIN_PUBLICATION_LAUNCH_RETURN.json",
+      "bytes": 345,
+      "sha256": "526bed1374e781b9aced6b71bbc17dfe402ba74f21fa4231a1eca0e208dc54b0",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual/MAIN_PUBLICATION_LAUNCH_RETURN.json",
+      "reused": false
+    },
+    {
+      "path": "actual/MAIN_PUBLICATION_READBACK_0150.json",
+      "bytes": 10094,
+      "sha256": "25a7aaa8e25abed51cb5637eb5612fd0d7eab53668fcac3f77382f608788feb4",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual/MAIN_PUBLICATION_READBACK_0150.json",
+      "reused": false
+    },
+    {
+      "path": "actual/MAIN_ACTIVATION_BINDING_0154.json",
+      "bytes": 3959,
+      "sha256": "b89597b881fab31862f2e60bbc24f0e9f2a2df409d85bfb2a54f215dd5fdd917",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual-caller/preflight/ACTIVATION.json",
+      "reused": true
+    },
+    {
+      "path": "actual/ACTUAL_CALLER_REQUEST.json",
+      "bytes": 1820,
+      "sha256": "294e31f8017985002e4460f41751c12519201dd9b8b64223889b1c2f0d53b0b9",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual/ACTUAL_CALLER_REQUEST.json",
+      "reused": false
+    },
+    {
+      "path": "actual/MAIN_CALLER_BIND_RETURN.json",
+      "bytes": 392,
+      "sha256": "49b6023c171c5e2c54086e91dbaf8670acc261fd6cc865a5923c40396582ebfb",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual/MAIN_CALLER_BIND_RETURN.json",
+      "reused": false
+    },
+    {
+      "path": "actual/MAIN_CALLER_STAGE_RECEIPT.json",
+      "bytes": 6806,
+      "sha256": "9173f0a07ce4e7eb7a78c48410240cff1d82758cb598777a3c689812b0c63605",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual/MAIN_CALLER_STAGE_RECEIPT.json",
+      "reused": false
+    },
+    {
+      "path": "actual/publication.json",
+      "bytes": 1458,
+      "sha256": "e22f4b6ee5bf532728cb2ad872032ad293d4e60485fc5b2b6a9e13d2d1bdc3df",
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/actual-caller/publication.json",
+      "reused": true
+    }
+  ],
+  "scope": "Actual publication and activation; caller not yet executed; not fullD/grant/economics"
+}

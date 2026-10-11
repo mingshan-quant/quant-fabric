@@ -1,0 +1,17 @@
+{
+  "orchestration_support": {
+    "Main_only_execution": true,
+    "automatic_retry": false,
+    "main_deadline_seconds": 180,
+    "normal_wait_seconds": 2,
+    "owned_reap_grace_seconds": 5,
+    "publication_subset_manifest_sha256": "3b656d4a2c2139251cec8baebbc75125c31f1b38fc79b893333237988bf6004e",
+    "publisher_sha256": "094a10b8eacd6180ee43faf80ffae01a0e31310160f87ffe4750433fa5bddeac",
+    "schema": "worker183_original_bounded_publication_supervisor_v1",
+    "script_sha256": "7c514d62b1ba3dc00fbf9d3d93084bec0e076f9234062f5bc9dee3aef0436d56",
+    "stderr_raw_exported": false,
+    "stream_limit_bytes": 2097152
+  },
+  "rule": "Popper actual single composite publication receipt must satisfy both original core and this support.",
+  "status": "REQUIREMENT_ONLY_NOT_REVIEW"
+}

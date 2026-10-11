@@ -1,0 +1,19 @@
+{
+  "Provider": false,
+  "actual_Hub": false,
+  "actual_Windows": false,
+  "actual_children": 0,
+  "actual_source19_material_used": true,
+  "copied_actual_review_not_synthetic_approval": true,
+  "denials": [],
+  "exact_current_delivery_refs": true,
+  "launch_intent_created": false,
+  "main_executed": false,
+  "production_writes": false,
+  "publication_receipt_created": false,
+  "publisher_review_binding": true,
+  "review_sha256": "4b3a7f03bc848116f36e6659c921b009fd14142bd67037c5611ad5cdeb70e043",
+  "schema": "real183_composite_receipt_readonly_consumption_v1",
+  "success": true,
+  "supervisor_reviewed_launch": true
+}

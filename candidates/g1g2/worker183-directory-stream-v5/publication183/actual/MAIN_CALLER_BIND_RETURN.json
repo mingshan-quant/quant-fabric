@@ -1,0 +1,5 @@
+{
+  "error": null,
+  "stdout": "{\"state\": \"LOCAL_INPUT_REQUIRES_EXACT_NONAUTHOR_CALLER_REVIEW_NOT_DISPATCH\", \"generation\": \"0c15271dce8f4956b667ffbe1c45e46c\", \"input_sha256\": \"4bfc5f7938eae70373eae7611c1cf1e5da515b6e8d929bafb136d659686ffa9f\", \"task_id\": \"qf-r10r2-claimed-preflight183-v5-20261012-001\", \"claim_created\": false, \"nonce_created\": false}\n",
+  "stderr": ""
+}

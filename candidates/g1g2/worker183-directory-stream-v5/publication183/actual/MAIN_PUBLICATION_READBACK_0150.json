@@ -1,0 +1,105 @@
+{
+  "observed_utc": "2026-10-11T17:50:08.773391+00:00",
+  "readonly": true,
+  "SDK_calls": 0,
+  "Provider_calls": 0,
+  "task_calls": 0,
+  "latest": {
+    "source": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+    "source_sha256": "58167a108ec644dace804e32595fd977b0f51896dee0537fa3b75d4544d2c774",
+    "generated_at": "2026-10-11T17:50:05.887772+00:00",
+    "worker": {
+      "worker_version": "1.1.23.182",
+      "package_hash": "0b0638db08eabb58e27b099c1aab472a6d4dff88a8d2991db7452e805d2fbfb4",
+      "runtime_source_hash": "041365df7a1ccb38ca2491cd965e89e597d9f7b538f5b8d136b4ae721a9cc2ed",
+      "manifest_identity_hash": "496e0032a199a19ecbd9f9c9ce287ce7565fdc44172cd9509f7e9efbf88c00df",
+      "runtime_instance_id": "4de80c3fb0264eaf8ce6652b947ffca9",
+      "worker_generation": "4de80c3fb0264eaf8ce6652b947ffca9",
+      "startup_owner": "task_scheduler_worker_host",
+      "current_task": "",
+      "current_claim_id": "",
+      "timestamp": "2026-10-11T17:50:05.883210+00:00",
+      "canonical_authoritative": true,
+      "identity_conflict": false,
+      "status": "medium"
+    }
+  },
+  "durable": {
+    "source": "/opt/quant-fabric/14_ledgers/durable_worker_autonomy_state.json",
+    "source_sha256": "214f06c11419f6243a3233177b2e7e2b00aa64c0a65b320add07fd42afeea5f3",
+    "generated_at": "2026-10-11T17:50:02.958916+00:00",
+    "worker": {
+      "worker_version": "1.1.23.182",
+      "package_hash": "0b0638db08eabb58e27b099c1aab472a6d4dff88a8d2991db7452e805d2fbfb4",
+      "runtime_source_hash": "041365df7a1ccb38ca2491cd965e89e597d9f7b538f5b8d136b4ae721a9cc2ed",
+      "manifest_identity_hash": "496e0032a199a19ecbd9f9c9ce287ce7565fdc44172cd9509f7e9efbf88c00df",
+      "runtime_instance_id": "4de80c3fb0264eaf8ce6652b947ffca9",
+      "startup_owner": "task_scheduler_worker_host",
+      "current_task": "",
+      "current_claim_id": "",
+      "canonical_authoritative": true,
+      "blockers": [
+        "desired_runtime_identity_mismatch"
+      ]
+    }
+  },
+  "root_fs": {
+    "total": 105285210112,
+    "available": 55493484544,
+    "free": 60002893824
+  },
+  "canonical_pair": [
+    {
+      "name": "local-worker-client_windows_v1.zip",
+      "bytes": 1992976,
+      "sha256": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+      "nlink": 1,
+      "symlink": false
+    },
+    {
+      "name": "local-worker-client_windows_v1_manifest.json",
+      "bytes": 122571,
+      "sha256": "0f47197c1a20b4bbc89f1a6d33955ecbc90fff48f576b80d2bd6d66fb8fd8088",
+      "nlink": 1,
+      "symlink": false
+    }
+  ],
+  "publication_occupancy": {
+    "11_packages/local-worker-client_windows_v1.1.23.183.zip": true,
+    "11_packages/local-worker-client_windows_v1.1.23.183_manifest.json": false,
+    "11_packages/local-worker-client_windows_v1.1.23.183.zip.qf183-r1-next": false,
+    "11_packages/local-worker-client_windows_v1.zip.qf183-r1-next": false,
+    "11_packages/local-worker-client_windows_v1_manifest.json.qf183-r1-next": false,
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/publication.json": true,
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/worker182-preimage.zip": true,
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/worker182-preimage-manifest.json": true,
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/orchestration/runlogs/publication-1": true
+  },
+  "unit": "Restart=no\nResult=success\nExecMainStartTimestamp=Mon 2026-10-12 01:49:47 CST\nExecMainExitTimestamp=Mon 2026-10-12 01:49:47 CST\nExecMainStatus=0\nActiveState=active\nSubState=exited\n",
+  "raw_publication_files": [
+    {
+      "path": "publication.json",
+      "bytes": 1458,
+      "sha256": "e22f4b6ee5bf532728cb2ad872032ad293d4e60485fc5b2b6a9e13d2d1bdc3df",
+      "b64": "ewogICJyZXZpZXdfc2hhMjU2IjogIjRiM2E3ZjAzYmM4NDgxMTZmMzZlNjY1OWM5MjFiMDA5ZmQxNDE0MmJkNjcwMzdjNTYxMWFkNWNkZWI3MGUwNDMiLAogICJzb3VyY2VfcmV2aWV3X3NoYTI1NiI6ICI0YzhkODM5M2Q5Nzg5ZTNiOGViOWFkYTAxOWYxYWVhZGUyMDM2MTdjMmVmNTVmOTMwYWU4YmI3Nzk2OGU0MWQ0IiwKICAicHVibGlzaGVyX3NoYTI1NiI6ICIwOTRhMTBiOGVhY2Q2MTgwZWU0M2ZhZjgwZmZhZTAxYTBlMzEzMTAxNjBmODdmZmU0NzUwNDMzZmE1YmRkZWFjIiwKICAiYmluZGluZ19kZWx0YV9tYW5pZmVzdF9zaGEyNTYiOiAiMTBhZTk3MTA2NDRlZmIzYmQ5MThmZGQ3NGMzZWRiMjBiZWU3MzRiOGE3ZTM2YWM4YzNlYzEwNGU3NTA2ZWIxMiIsCiAgInBhY2thZ2Vfc2hhMjU2IjogImJlMjk3OTA1YzdiM2Y5YWIxZjU3N2JjNWY4M2NkOTVjYzNkYmVkNWZhY2MzZDUwNDg2YWEwMTQ1YzJlNGRhZjYiLAogICJtYW5pZmVzdF9zaGEyNTYiOiAiMGY0NzE5N2MxYTIwYjRiYmM4OWYxYTZkMzM5NTVlY2JjOTBmZmY0OGY1NzZiODBkMmJkNmQ2NmZiOGZkODA4OCIsCiAgInNvdXJjZV9oYXNoIjogIjNlMzczODNiNjNlOTM0OTM3MDM5ZTU1NzYwODY5OGU0OGNhMGZkNTFmNjI5MDA1OWNkZDc0NjlkZjEzZTAyNmIiLAogICJtYW5pZmVzdF9pZGVudGl0eV9oYXNoIjogImU0ZDZmNWQxNmVjNGRlZmUwMWY1MDc1ZjliYjUxODEwMWE0MWRiM2YzMTQzYjllYTc1YjRjNWU3NDE2YTQ3NDAiLAogICJwcmVpbWFnZV9wYWNrYWdlX3NoYTI1NiI6ICIwYjA2MzhkYjA4ZWFiYjU4ZTI3YjA5OWMxYWFiNDcyYTZkNGRmZjg4YThkMjk5MWRiNzQ1MmU4MDVkMmZiZmI0IiwKICAicHJlaW1hZ2VfbWFuaWZlc3Rfc2hhMjU2IjogIjk1MGRkOGZkZTM0NjZmMmJjYWZmODYwZWI2ZmY5ZGJhYTU3YTdiZGUzMzA5N2JlYzBiNTAzNmY1M2E2NjljNjkiLAogICJzY29wZSI6ICJ3b3JrZXIxODNfYWN0dWFsMTgyX3ByZXNlcnZpbmdfY2xhaW1lZF9kaWFnbm9zdGljX3Y1X3JlYWRvbmx5IiwKICAiZm9ybWFsX2hlcm1lc19hY2NlcHRhbmNlIjogZmFsc2UsCiAgInJlc2VhcmNoX2RlZmF1bHRfc3dpdGNoZWQiOiBmYWxzZSwKICAibW9kZWxfZXhlY3V0aW9uX2F1dGhvcml6ZWQiOiBmYWxzZSwKICAiZnJlcXRyYWRlX3N3aXRjaGVkIjogZmFsc2UsCiAgIm5ld19lY29ub21pY19yZXN1bHRzIjogMCwKICAicGhhc2UiOiAiUFVCTElTSEVEX1BFTkRJTkdfTkFUSVZFX0FDVElWQVRJT04iLAogICJzdGFydGVkX3V0YyI6ICIyMDI2LTEwLTExVDE3OjQ5OjQ3LjQ4NjQ0MiswMDowMCIsCiAgImJhc2VsaW5lX2dlbmVyYXRpb24iOiAiNGRlODBjM2ZiMDI2NGVhZjhjZTY2NTJiOTQ3ZmZjYTkiLAogICJiYXNlbGluZV9oZWFydGJlYXQiOiAiMjAyNi0xMC0xMVQxNzo0OTowMS42NDM4ODkrMDA6MDAiLAogICJmaW5pc2hlZF91dGMiOiAiMjAyNi0xMC0xMVQxNzo0OTo0Ny42NTkwODIrMDA6MDAiCn0K"
+    },
+    {
+      "path": "orchestration/runlogs/publication-1/LAUNCH_INTENT.json",
+      "bytes": 565,
+      "sha256": "d9e8251d6d6a43fee505f161ade8da34cfd328cd1a62093902f4ac859c173c82",
+      "b64": "ewogICJhcmd2IjogWwogICAgIi9vcHQvcXVhbnQtZmFicmljLzA2X3NlcnZpY2VzL2Nsb3VkLWh1Yi1hcGkvdmVudi9iaW4vcHl0aG9uIiwKICAgICItSSIsCiAgICAiLVMiLAogICAgIi1CIiwKICAgICIvb3B0L3F1YW50LWZhYnJpYy8wNF9yZXBvcnRzL2dvdmVybmFuY2UtcmVjZWl2aW5nLTIwMjYxMDA5LXIxL3IxMC1yMi0yMDI2MTAxMC93aW5kb3dzLWFkb3B0aW9uL3JlbGVhc2UxODMtdjUvbWFpbi10cmFuc3BvcnQvcHVibGlzaF93b3JrZXIxODMucHkiLAogICAgIi0tcmV2aWV3LXNoYTI1NiIsCiAgICAiNGIzYTdmMDNiYzg0ODExNmYzNmU2NjU5YzkyMWIwMDlmZDE0MTQyYmQ2NzAzN2M1NjExYWQ1Y2RlYjcwZTA0MyIKICBdLAogICJkZWFkbGluZV9zZWNvbmRzIjogMTgwLAogICJwaWQiOiA2NzgxMjIsCiAgInN0YXJ0ZWRfdW5peCI6IDE3OTE3NDA5ODcuMzY2Mzg0LAogICJzdGF0ZSI6ICJPTkVfQVRURU1QVF9OT19SRVRSWSIsCiAgInN0ZGVycl9saW1pdCI6IDIwOTcxNTIsCiAgInN0ZGVycl9yYXdfZXhwb3J0ZWQiOiBmYWxzZSwKICAic3Rkb3V0X2xpbWl0IjogMjA5NzE1Mgp9Cg=="
+    },
+    {
+      "path": "orchestration/runlogs/publication-1/RETURN.json",
+      "bytes": 656,
+      "sha256": "86209ec1f93fd9b0f50f95b233d16a26bf94851094d861fbcae7a2f35d629bc0",
+      "b64": "ewogICJhdXRvbWF0aWNfcmV0cnkiOiBmYWxzZSwKICAiZWxhcHNlZF9zZWNvbmRzIjogMC4zMDQ4NDIzNTI5ODM1NDE4LAogICJlcnJvcl90eXBlIjogbnVsbCwKICAiZmFpbHVyZV9jb2RlIjogbnVsbCwKICAib3duZWRfY2hpbGRfZXhpdF9wcm92ZW4iOiB0cnVlLAogICJyZXR1cm5jb2RlIjogMCwKICAic3RhdGUiOiAiQ0hJTERfUkVUVVJORURfTk9UX0JVU0lORVNTX1FVQUxJRklDQVRJT04iLAogICJzdGRlcnIiOiB7CiAgICAib2JzZXJ2ZWRfYnl0ZXMiOiAwLAogICAgIm9ic2VydmVkX3NoYTI1NiI6ICJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IgogIH0sCiAgInN0ZGVycl9yYXdfZXhwb3J0ZWQiOiBmYWxzZSwKICAic3Rkb3V0IjogewogICAgIm9ic2VydmVkX2J5dGVzIjogMTQxNCwKICAgICJvYnNlcnZlZF9zaGEyNTYiOiAiOGU2NDczZmRhOWM2ODgyNDAxZjJlODhlNjJmZjFmMTI5NzZmNDg2NzAyMWUxYWY2Nzc0YzQxY2IwZjJkYTgxOSIKICB9LAogICJzdG9yZWRfc3Rkb3V0X2J5dGVzIjogMTQxNCwKICAic3RvcmVkX3N0ZG91dF9zaGEyNTYiOiAiOGU2NDczZmRhOWM2ODgyNDAxZjJlODhlNjJmZjFmMTI5NzZmNDg2NzAyMWUxYWY2Nzc0YzQxY2IwZjJkYTgxOSIKfQo="
+    },
+    {
+      "path": "orchestration/runlogs/publication-1/stdout",
+      "bytes": 1414,
+      "sha256": "8e6473fda9c6882401f2e88e62ff1f12976f4867021e1af6774c41cb0f2da819",
+      "b64": "eyJyZXZpZXdfc2hhMjU2IjogIjRiM2E3ZjAzYmM4NDgxMTZmMzZlNjY1OWM5MjFiMDA5ZmQxNDE0MmJkNjcwMzdjNTYxMWFkNWNkZWI3MGUwNDMiLCAic291cmNlX3Jldmlld19zaGEyNTYiOiAiNGM4ZDgzOTNkOTc4OWUzYjhlYjlhZGEwMTlmMWFlYWRlMjAzNjE3YzJlZjU1ZjkzMGFlOGJiNzc5NjhlNDFkNCIsICJwdWJsaXNoZXJfc2hhMjU2IjogIjA5NGExMGI4ZWFjZDYxODBlZTQzZmFmODBmZmFlMDFhMGUzMTMxMDE2MGY4N2ZmZTQ3NTA0MzNmYTViZGRlYWMiLCAiYmluZGluZ19kZWx0YV9tYW5pZmVzdF9zaGEyNTYiOiAiMTBhZTk3MTA2NDRlZmIzYmQ5MThmZGQ3NGMzZWRiMjBiZWU3MzRiOGE3ZTM2YWM4YzNlYzEwNGU3NTA2ZWIxMiIsICJwYWNrYWdlX3NoYTI1NiI6ICJiZTI5NzkwNWM3YjNmOWFiMWY1NzdiYzVmODNjZDk1Y2MzZGJlZDVmYWNjM2Q1MDQ4NmFhMDE0NWMyZTRkYWY2IiwgIm1hbmlmZXN0X3NoYTI1NiI6ICIwZjQ3MTk3YzFhMjBiNGJiYzg5ZjFhNmQzMzk1NWVjYmM5MGZmZjQ4ZjU3NmI4MGQyYmQ2ZDY2ZmI4ZmQ4MDg4IiwgInNvdXJjZV9oYXNoIjogIjNlMzczODNiNjNlOTM0OTM3MDM5ZTU1NzYwODY5OGU0OGNhMGZkNTFmNjI5MDA1OWNkZDc0NjlkZjEzZTAyNmIiLCAibWFuaWZlc3RfaWRlbnRpdHlfaGFzaCI6ICJlNGQ2ZjVkMTZlYzRkZWZlMDFmNTA3NWY5YmI1MTgxMDFhNDFkYjNmMzE0M2I5ZWE3NWI0YzVlNzQxNmE0NzQwIiwgInByZWltYWdlX3BhY2thZ2Vfc2hhMjU2IjogIjBiMDYzOGRiMDhlYWJiNThlMjdiMDk5YzFhYWI0NzJhNmQ0ZGZmODhhOGQyOTkxZGI3NDUyZTgwNWQyZmJmYjQiLCAicHJlaW1hZ2VfbWFuaWZlc3Rfc2hhMjU2IjogIjk1MGRkOGZkZTM0NjZmMmJjYWZmODYwZWI2ZmY5ZGJhYTU3YTdiZGUzMzA5N2JlYzBiNTAzNmY1M2E2NjljNjkiLCAic2NvcGUiOiAid29ya2VyMTgzX2FjdHVhbDE4Ml9wcmVzZXJ2aW5nX2NsYWltZWRfZGlhZ25vc3RpY192NV9yZWFkb25seSIsICJmb3JtYWxfaGVybWVzX2FjY2VwdGFuY2UiOiBmYWxzZSwgInJlc2VhcmNoX2RlZmF1bHRfc3dpdGNoZWQiOiBmYWxzZSwgIm1vZGVsX2V4ZWN1dGlvbl9hdXRob3JpemVkIjogZmFsc2UsICJmcmVxdHJhZGVfc3dpdGNoZWQiOiBmYWxzZSwgIm5ld19lY29ub21pY19yZXN1bHRzIjogMCwgInBoYXNlIjogIlBVQkxJU0hFRF9QRU5ESU5HX05BVElWRV9BQ1RJVkFUSU9OIiwgInN0YXJ0ZWRfdXRjIjogIjIwMjYtMTAtMTFUMTc6NDk6NDcuNDg2NDQyKzAwOjAwIiwgImJhc2VsaW5lX2dlbmVyYXRpb24iOiAiNGRlODBjM2ZiMDI2NGVhZjhjZTY2NTJiOTQ3ZmZjYTkiLCAiYmFzZWxpbmVfaGVhcnRiZWF0IjogIjIwMjYtMTAtMTFUMTc6NDk6MDEuNjQzODg5KzAwOjAwIiwgImZpbmlzaGVkX3V0YyI6ICIyMDI2LTEwLTExVDE3OjQ5OjQ3LjY1OTA4MiswMDowMCJ9Cg=="
+    }
+  ]
+}

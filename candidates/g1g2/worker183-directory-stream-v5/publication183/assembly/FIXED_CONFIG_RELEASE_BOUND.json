@@ -1,0 +1,70 @@
+{
+  "adopt": false,
+  "caller_authorized": false,
+  "cleanup": false,
+  "diagnostic_location": "details.D_preflight_failure; failure_reason remains original autonomy default, use bounded diagnostic predicate field; field absence differs from null/empty",
+  "engine": false,
+  "execution_semantics": {
+    "each_round_pages_max": 8,
+    "max_directory_pages": 4096,
+    "max_objects": 131072,
+    "outcome_if_not_completed": "PARTIAL with allocation upper/lower null; native deadline/source/custody failure is failed without new CP/cache commit",
+    "page_round_max": 8,
+    "shared_page_deadline_seconds": 75,
+    "single_task_invocation": true,
+    "total_invocation_max_seconds": 90
+  },
+  "existing_assets": "Exact shared180 helper bytes and original readonly assets from INSTALL_CLOSURE; no shared provider replacement",
+  "existing_temp_required": "original policy D temp must already be a plain directory; no mkdir or C fallback",
+  "final_contract_sha256": "4cc0b9294e58b3a82fa470d9b0592ba972254456892176fddfbacd6d361a7a5a",
+  "grant": false,
+  "no_new_config_keys": true,
+  "params_template": {
+    "D_project_observer": "original_all11_readonly_observer_v1",
+    "D_project_observer_action": "restart_pages",
+    "D_readonly_bundle_ref": {
+      "descriptor": {
+        "member": "D_readonly_binding.local-01.json",
+        "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+      },
+      "manifest_identity_hash": "e4d6f5d16ec4defe01f5075f9bb518101a41db3f3143b9ea75b4c5e7416a4740",
+      "package_hash": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+      "policy": {
+        "member": "d_drive_storage_policy.readonly.json",
+        "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+      },
+      "schema": "original_Worker_D_readonly_package_binding_v1",
+      "scope_extension": {
+        "member": "D-scope-r10/scope-extension.json",
+        "sha256": "7f2f60b7ee1037f1ddcb431c9f3e4f2efd3fedbdbe2770c8a813a9d80da6b16c"
+      },
+      "source_hash": "3e37383b63e934937039e557608698e48ca0fd51f6290059cdd7469df13e026b",
+      "worker_version": "1.1.23.183"
+    },
+    "D_source_preflight": "original_ft2026_8_claimed_source_preflight_v5_shared180",
+    "D_storage_readonly": "worker_D_local_facts_r2",
+    "deploy_forbidden": true,
+    "live_forbidden": true,
+    "no_model_call": true,
+    "read_only": true
+  },
+  "qualification": "ASSEMBLY_PARAMS_ONLY_CALLER_HELD_RECEIVED_FINAL_BINDING_CONFLICT",
+  "received_FINAL_contract_binding_conflicts": [
+    {
+      "field": "worker_insertion_sha256",
+      "install_and_source": "3a4a52f49d815092f603d8c769c5c014c4cb18849b1ef6fad1010bf23b58dbe6",
+      "received": "926faf1a2a822d0391266b487b539df84611aba5eca8eee5306d2de08046eaf6"
+    },
+    {
+      "field": "caller_contract.params.D_source_preflight",
+      "install_and_source": "original_ft2026_8_claimed_source_preflight_v5_shared180",
+      "received": "original_ft2026_8_claimed_source_preflight_v4_shared180"
+    }
+  ],
+  "required_worker_state": "unadopted _research_d_io is None, original instance lock held, active task CLAIMED/RUNNING, actual active-state exact params/custody",
+  "research_required_set": false,
+  "resolve_fields": "Main original materializer supplies actual final release identities and original actual task_id/claim_id/worker_generation/lease_token/lease_expires_at; no copied old180/new future lease or grant.",
+  "task_type": "system_observability",
+  "template_correction": "Preserved received FINAL metadata unchanged; v5 selector from INSTALL_DELTA and exact reviewed runtime, two FINAL binding conflicts recorded",
+  "template_is_not_a_claim_or_grant": true
+}

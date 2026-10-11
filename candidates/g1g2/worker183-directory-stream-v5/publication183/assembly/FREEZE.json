@@ -1,0 +1,125 @@
+{
+  "members": [
+    {
+      "path": "BUILDER_DELTA.patch",
+      "sha256": "91a23b327ccb3f1877a4248829426b80abf7d02630db5fe24ddbc2608c9c8afc",
+      "size_bytes": 22253
+    },
+    {
+      "path": "BUILDER_ORIGIN.json",
+      "sha256": "e876c5d43bb714b44abae130cc0fa9f352842dd20d535e229b5a9692dafd69ea",
+      "size_bytes": 1015
+    },
+    {
+      "path": "BUILD_IDENTITY.json",
+      "sha256": "d11a3ee1fd7f7940624882f159d054deac78b45d7882a60812029a08b382dfb1",
+      "size_bytes": 2290
+    },
+    {
+      "path": "BUILD_STAMP.json",
+      "sha256": "e9b3077b76031d1fddaeee09b460a25a9aa3717282c3fae3342a006ac66f8847",
+      "size_bytes": 57
+    },
+    {
+      "path": "CHECKPOINT_01.json",
+      "sha256": "67e25cf634429a303546c221cd807df0b370801f91b174fc6794d1c278c67825",
+      "size_bytes": 569
+    },
+    {
+      "path": "CONTRACT_BINDING_COUNTEREXAMPLE.json",
+      "sha256": "b68184f791288fae27233ee3b65361d85fd2c18f0c49c4b37dfa47830700bc51",
+      "size_bytes": 2983
+    },
+    {
+      "path": "FIXED_CONFIG_RELEASE_BOUND.json",
+      "sha256": "069861a8640c71e0688d81558eb9c674cf0ae148b0f8c435d435721e35fdb7fa",
+      "size_bytes": 3685
+    },
+    {
+      "path": "FROM_182.patch",
+      "sha256": "bfe80c9ed95afccfc643b9f94d6595e0d799e854c15a46634d4c3c52516d7340",
+      "size_bytes": 8281
+    },
+    {
+      "path": "INSTALL_MAP.json",
+      "sha256": "10675d9fd7fd6d12ba163c04850d265cc6b627b228dd6a124e6b45ffa564108f",
+      "size_bytes": 79073
+    },
+    {
+      "path": "PREIMAGE_INDEX.json",
+      "sha256": "5126cad4233027b8e0375ef7716153385f50016b4483c2eaa67bcd838553d216",
+      "size_bytes": 1297
+    },
+    {
+      "path": "PRESERVATION.json",
+      "sha256": "3032529f8ea4eaf9fbfb252744121ad5c675c02f191831c727de21ed30f3a100",
+      "size_bytes": 1311
+    },
+    {
+      "path": "RETURN_TO_MAIN.json",
+      "sha256": "63496e1685e9e5360ea3363dc660e3304bf9952db8f6febe7d4d2b002d31de1a",
+      "size_bytes": 11985
+    },
+    {
+      "path": "SELFTEST.json",
+      "sha256": "464892dcf1d25b0ff4f36b302d467032e15cfb450d86fe59eef261b822032788",
+      "size_bytes": 3753
+    },
+    {
+      "path": "SELFTEST.log",
+      "sha256": "6e227bfd04538abac68089c86579f2cec0fa9123d7fcb935af003d0f2d1714c1",
+      "size_bytes": 2053
+    },
+    {
+      "path": "SEMANTIC_MANIFEST.json",
+      "sha256": "e4d6f5d16ec4defe01f5075f9bb518101a41db3f3143b9ea75b4c5e7416a4740",
+      "size_bytes": 108649
+    },
+    {
+      "path": "build_release183.py",
+      "sha256": "d42362773dff9ef0c0e24d9b902b2e3a648f63302c35796d77fe771b027a01d0",
+      "size_bytes": 20498
+    },
+    {
+      "path": "delta/local_worker_client.py",
+      "sha256": "3e37383b63e934937039e557608698e48ca0fd51f6290059cdd7469df13e026b",
+      "size_bytes": 700686
+    },
+    {
+      "path": "delta/qf_d_ft2026_8_unadopted_preflight_v5.py",
+      "sha256": "c19f1cc48b09915ed7e1dc4e56d976bd5ae39f4d81580f5aa51e38268a050194",
+      "size_bytes": 18888
+    },
+    {
+      "path": "delta/qf_d_project_native_pages_diagnostic_v5.py",
+      "sha256": "0217b7e81c0e38a284ee9a0ef8bc6d64fe88b82bce9388a2ead8676b9efa5ef0",
+      "size_bytes": 14642
+    },
+    {
+      "path": "delta/qf_d_project_readonly_diagnostic_v5.py",
+      "sha256": "41d19c3d444e8d8c4dad892e29fdb7ebea4580406fc41bdd2535b74bc4b50095",
+      "size_bytes": 23149
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.183.zip",
+      "sha256": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+      "size_bytes": 1992976
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.183_manifest.json",
+      "sha256": "0f47197c1a20b4bbc89f1a6d33955ecbc90fff48f576b80d2bd6d66fb8fd8088",
+      "size_bytes": 122571
+    },
+    {
+      "path": "preimage/worker182-manifest.json",
+      "sha256": "950dd8fde3466f2bcaff860eb6ff9dbaa57a7bde33097bec0b5036f53a669c69",
+      "size_bytes": 119352
+    },
+    {
+      "path": "test_release183.py",
+      "sha256": "19844009da66575687f029fbc2536f8bfee6f54f07e7f642d176da56f657a951",
+      "size_bytes": 26122
+    }
+  ],
+  "qualification": "OFFLINE_FROZEN_COMPOSITION_CANDIDATE_NOT_AUTHORITY"
+}

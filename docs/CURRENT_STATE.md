@@ -1,5 +1,12 @@
 # 当前状态与精确接棒
 
+## 2026-10-12 01:55增量：183已发布及自然激活，诊断未派发
+
+- [实际发布与重建索引](../candidates/g1g2/worker183-directory-stream-v5/publication183/README.md)：01:49:47原双锁/CAS完成，真实综合独核`4b3a7f03...`已消费；原回执`e22f4b6e...`与最终包/manifest核同，182恢复前像保留。随后原Host自然激活183，generation `0c15271dce8f4956b667ffbe1c45e46c`，原认证canary仍在途，Main不抢占。
+- [三字段合同纠错](../candidates/g1g2/worker183-directory-stream-v5/caller-contract-r2/README.md)已由原Cloud前向补正，四件原字节核同；116件旧冻结不变。唯一183诊断INPUT已实绑该generation，等待精确调用独核和工蜂空闲，尚未派发。不是重复182失败，也不是研究。
+- [Google01本次纠错包](https://drive.google.com/file/d/12MfevzwoRzCboB1zi0xtuCxViz3sbPf-/view)35302B/`bbd2e4f5...`已Google与Hub同内容读回，Obsidian摘要索引已核；它不覆盖之后的183发布。Dots本增量消费未证。
+- 01:47只读核现行Root仍r9、四项确定性治理配置不存在、对应原生一次任务0。完整D/typed engine由原Cloud接续，Main保留现场集成；未成立新研究grant，新经济结果0，Windows正式Freqtrade2026.8，2026.9候选。旧HELD/费用保留，无新Owner材料动作。
+
 ## 2026-10-12 01:14增量：v5完整接收，限定组合验证在途
 
 - [v5实际接收](../candidates/g1g2/worker183-directory-stream-v5/README.md)116件1047365B已全数核SHA/大小/Git blob；manifest `bb7a7028...`，73570B原生载体`f17dd4ee...`完整核同。源限定独核14项通过；182原生错误仍未观测，不预认EOF为现场根因。

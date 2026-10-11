@@ -1,0 +1,18 @@
+{
+  "assembly_Cloud_source_review_sha256": "4c8d8393d9789e3b8eb9ada019f1aeade203617c2ef55f930ae8bb77968e41d4",
+  "assembly_author": "Ohm",
+  "assembly_build_identity_sha256": "d11a3ee1fd7f7940624882f159d054deac78b45d7882a60812029a08b382dfb1",
+  "author_thread_ids": [
+    "01a1249e-d757-70c0-be6b-397eb15fa0ac"
+  ],
+  "binding_delta_manifest_sha256": "10ae9710644efb3bd918fdd74c3edb20bee734b8a7e36ac8c3ec104e7506eb12",
+  "manifest_identity_hash": "e4d6f5d16ec4defe01f5075f9bb518101a41db3f3143b9ea75b4c5e7416a4740",
+  "manifest_sha256": "0f47197c1a20b4bbc89f1a6d33955ecbc90fff48f576b80d2bd6d66fb8fd8088",
+  "package_sha256": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+  "scope": "worker183_actual182_preserving_claimed_diagnostic_v5_readonly",
+  "source_candidate_manifest_sha256": "bb7a7028c131c8e58f850bb98085667e04cb9708fb63c3f4b7c32c4d68183633",
+  "source_hash": "3e37383b63e934937039e557608698e48ca0fd51f6290059cdd7469df13e026b",
+  "source_review_sha256": "4c8d8393d9789e3b8eb9ada019f1aeade203617c2ef55f930ae8bb77968e41d4",
+  "state": "OFFLINE_MATERIAL_ONLY_NON_AUTHOR_REVIEW_REQUIRED",
+  "worker_version": "1.1.23.183"
+}

@@ -1,0 +1,181 @@
+{
+  "activation_or_INPUT_required_for_publication": false,
+  "execute_argv": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-I",
+    "-S",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/orchestration/run_publication183.py",
+    "--review-sha256",
+    "<ACTUAL_POPPER_COMPOSITE_PUBLICATION_REVIEW_SHA>"
+  ],
+  "execute_permission": false,
+  "existing_different_bytes": "STOP_NO_OVERWRITE",
+  "existing_same_bytes": "READBACK_ONLY_NO_OVERWRITE",
+  "file_count": 19,
+  "files": [
+    {
+      "bytes": 2290,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/BUILD_IDENTITY_ORIGINAL.json",
+      "git_blob_sha1": "099c3c55f6a575e39196e39ce79fae217cebc348",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/BUILD_IDENTITY_ORIGINAL.json",
+      "path": "BUILD_IDENTITY_ORIGINAL.json",
+      "sha256": "d11a3ee1fd7f7940624882f159d054deac78b45d7882a60812029a08b382dfb1"
+    },
+    {
+      "bytes": 2487,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/PUBLICATION_REVIEW_CONTRACT.json",
+      "git_blob_sha1": "0762921447313fc6a360aef81f60488fcf2076da",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/PUBLICATION_REVIEW_CONTRACT.json",
+      "path": "PUBLICATION_REVIEW_CONTRACT.json",
+      "sha256": "5ea4648a3119fea5db84882d4c4bbe45db67fa07e6996c467d88c4b34cd05175"
+    },
+    {
+      "bytes": 1151,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/RELEASE_IDENTITY.json",
+      "git_blob_sha1": "e1d0ca3e7c3dd42756c51cc7bdb3d077dc5ba33c",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/RELEASE_IDENTITY.json",
+      "path": "RELEASE_IDENTITY.json",
+      "sha256": "04806b74b28ffeaa910fc8bb11bfc66367cb7fead9345bcf917cf1efd2d10b7c"
+    },
+    {
+      "bytes": 3701,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/binding-delta-MANIFEST.json",
+      "git_blob_sha1": "2fb2696a88700a74eb7e6d1da20849c134ddf61a",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/binding-delta-MANIFEST.json",
+      "path": "binding-delta-MANIFEST.json",
+      "sha256": "10ae9710644efb3bd918fdd74c3edb20bee734b8a7e36ac8c3ec104e7506eb12"
+    },
+    {
+      "bytes": 1992976,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/local-worker-client_windows_v1.1.23.183.zip",
+      "git_blob_sha1": "fd1a84ef275da18556d86b44d7627d73c07ec501",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/local-worker-client_windows_v1.1.23.183.zip",
+      "path": "local-worker-client_windows_v1.1.23.183.zip",
+      "sha256": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6"
+    },
+    {
+      "bytes": 122571,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/local-worker-client_windows_v1.1.23.183_manifest.json",
+      "git_blob_sha1": "8e9e1570f64da84aa04fe8571d7cde598d6057ec",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/local-worker-client_windows_v1.1.23.183_manifest.json",
+      "path": "local-worker-client_windows_v1.1.23.183_manifest.json",
+      "sha256": "0f47197c1a20b4bbc89f1a6d33955ecbc90fff48f576b80d2bd6d66fb8fd8088"
+    },
+    {
+      "bytes": 14860,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/publish_worker183.py",
+      "git_blob_sha1": "62b2bc63ffe446be6df11f0758c248ba4d92df4c",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/publish_worker183.py",
+      "path": "publish_worker183.py",
+      "sha256": "094a10b8eacd6180ee43faf80ffae01a0e31310160f87ffe4750433fa5bddeac"
+    },
+    {
+      "bytes": 13084,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/reuse/publish_worker169.py",
+      "git_blob_sha1": "fc7782565fd6bbcb175904c681549e99dcd251fb",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/reuse/publish_worker169.py",
+      "path": "reuse/publish_worker169.py",
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6"
+    },
+    {
+      "bytes": 6389,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/reuse/publish_worker170.py",
+      "git_blob_sha1": "3a0e66f2e0e8c0a10f741224095d6dc8982b8b64",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/reuse/publish_worker170.py",
+      "path": "reuse/publish_worker170.py",
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab"
+    },
+    {
+      "bytes": 18239,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/review/package-results.json",
+      "git_blob_sha1": "ac1a80c35be1832f323ccee3b4a6cded934fd913",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/review/package-results.json",
+      "path": "review/package-results.json",
+      "sha256": "9731224de211ff0fdb79e4ff57ace2cd1c8110f3b4de10d50320bd66d22cc3f7"
+    },
+    {
+      "bytes": 12085,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/review/source-results.json",
+      "git_blob_sha1": "cc018bcd6cfbf75833337f0230063e7b10234fe0",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/review/source-results.json",
+      "path": "review/source-results.json",
+      "sha256": "4c8d8393d9789e3b8eb9ada019f1aeade203617c2ef55f930ae8bb77968e41d4"
+    },
+    {
+      "bytes": 119352,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/source/BASE182_MANIFEST.json",
+      "git_blob_sha1": "6b1eb4e23e357f9bf88715b401c5a60e4cef7494",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/source/BASE182_MANIFEST.json",
+      "path": "source/BASE182_MANIFEST.json",
+      "sha256": "950dd8fde3466f2bcaff860eb6ff9dbaa57a7bde33097bec0b5036f53a669c69"
+    },
+    {
+      "bytes": 4281,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/source/CONTRACT_CORRECTION_RECEIPT.json",
+      "git_blob_sha1": "394943105a9fde1c93e866e8c2703ec029a9b64e",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/source/CONTRACT_CORRECTION_RECEIPT.json",
+      "path": "source/CONTRACT_CORRECTION_RECEIPT.json",
+      "sha256": "5679a0121f59188a4eef2d22cf960be37f251c0420c2864988c85840b51669a2"
+    },
+    {
+      "bytes": 16549,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/source/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "git_blob_sha1": "cabf3c3ffb2d762d8d454fc00e0b8b09cb9f1645",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/source/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "path": "source/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "sha256": "17722e0d14bbcfb4d796e47ff70a4fa281a65cf7f9aa9d58f26934cd5d7bb8d6"
+    },
+    {
+      "bytes": 16549,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/source/DIAGNOSTIC_CONTRACT_ORIGINAL.json",
+      "git_blob_sha1": "ea9cce6f9396e6e2e62a1668100cb84d8ddeb8f3",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/source/DIAGNOSTIC_CONTRACT_ORIGINAL.json",
+      "path": "source/DIAGNOSTIC_CONTRACT_ORIGINAL.json",
+      "sha256": "4cc0b9294e58b3a82fa470d9b0592ba972254456892176fddfbacd6d361a7a5a"
+    },
+    {
+      "bytes": 3685,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/source/FIXED_CONFIG.json",
+      "git_blob_sha1": "ec5bc69a0093b04318e212291a27a94dc2b40983",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/source/FIXED_CONFIG.json",
+      "path": "source/FIXED_CONFIG.json",
+      "sha256": "069861a8640c71e0688d81558eb9c674cf0ae148b0f8c435d435721e35fdb7fa"
+    },
+    {
+      "bytes": 3027,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/source/INSTALL_DELTA.json",
+      "git_blob_sha1": "0194e68b812bb0f2685384acef7c34f30352d37a",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/source/INSTALL_DELTA.json",
+      "path": "source/INSTALL_DELTA.json",
+      "sha256": "7bb44a859236e7a59b31d4914889306387156cf0ac7eceb7aa29d7ac4723c7af"
+    },
+    {
+      "bytes": 3016,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/source/SOURCE_QUALIFICATION_FINAL.json",
+      "git_blob_sha1": "068ba8fafa1e6274d1d3419b8b8253d1c70dcb5b",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/source/SOURCE_QUALIFICATION_FINAL.json",
+      "path": "source/SOURCE_QUALIFICATION_FINAL.json",
+      "sha256": "f2353cec26236a50ecae15cf52e285db52a2553d6d4fae75309d2ea606b03771"
+    },
+    {
+      "bytes": 7547,
+      "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/orchestration/run_publication183.py",
+      "git_blob_sha1": "29c723f83270eaab604c0a64a7bb88de516758f3",
+      "local_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/publication/orchestration/run_publication183.py",
+      "path": "orchestration/run_publication183.py",
+      "sha256": "7c514d62b1ba3dc00fbf9d3d93084bec0e076f9234062f5bc9dee3aef0436d56"
+    }
+  ],
+  "review": {
+    "contracts": [
+      "bound-r1/publication/PUBLICATION_REVIEW_CONTRACT.json",
+      "bound-r1/REVIEW_EXTENSION_CONTRACT.json"
+    ],
+    "destination": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/review/results.json",
+    "source": "FUTURE_ACTUAL_POPPER_COMPOSITE_RECEIPT_ONLY"
+  },
+  "schema": "worker183_Main_only_create_only_stage_plan_v1",
+  "status": "STAGING_INSTRUCTIONS_NOT_PUBLICATION_PERMISSION",
+  "total_bytes": 2363839
+}

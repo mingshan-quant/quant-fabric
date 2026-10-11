@@ -1,0 +1,81 @@
+{
+  "Hub": false,
+  "Provider": false,
+  "Windows": false,
+  "actual_extracted_Worker_methods": [
+    "execute_task",
+    "_write_active_task_state",
+    "_research_d_atomic_active_state",
+    "_claim_context_for_task",
+    "_ensure_autonomy_result_fields",
+    "_autonomy_fields",
+    "_five_dimension_score"
+  ],
+  "audit_denials": [],
+  "boundary_doubles": [
+    "synthetic local claim/generation/lease; not issued",
+    "clock fixed inside synthetic lease",
+    "D temp is_dir fixture; does not prove D exists",
+    "held instance-lock object; not real Windows lock",
+    "inert logger and runtime-identity writer",
+    "stop before native constructor",
+    "native bounded_process double in wrapper test; sealed error propagated after restoration"
+  ],
+  "builder_sha256": "d42362773dff9ef0c0e24d9b902b2e3a648f63302c35796d77fe771b027a01d0",
+  "errors": 0,
+  "failures": 0,
+  "legacy_differential_comparisons": 174,
+  "legacy_literal_routes": 75,
+  "network": false,
+  "old7427_and7463_not_replayed": true,
+  "package_identity": {
+    "activation": "NOT_OBSERVED_FOR_183",
+    "base_identity": {
+      "manifest_identity_hash": "496e0032a199a19ecbd9f9c9ce287ce7565fdc44172cd9509f7e9efbf88c00df",
+      "manifest_sha256": "950dd8fde3466f2bcaff860eb6ff9dbaa57a7bde33097bec0b5036f53a669c69",
+      "package_sha256": "0b0638db08eabb58e27b099c1aab472a6d4dff88a8d2991db7452e805d2fbfb4",
+      "source_hash": "041365df7a1ccb38ca2491cd965e89e597d9f7b538f5b8d136b4ae721a9cc2ed",
+      "worker_version": "1.1.23.182"
+    },
+    "caller_contract_binding_conflicts": [
+      {
+        "field": "worker_insertion_sha256",
+        "install_and_source": "3a4a52f49d815092f603d8c769c5c014c4cb18849b1ef6fad1010bf23b58dbe6",
+        "received": "926faf1a2a822d0391266b487b539df84611aba5eca8eee5306d2de08046eaf6"
+      },
+      {
+        "field": "caller_contract.params.D_source_preflight",
+        "install_and_source": "original_ft2026_8_claimed_source_preflight_v5_shared180",
+        "received": "original_ft2026_8_claimed_source_preflight_v4_shared180"
+      }
+    ],
+    "dispatch": false,
+    "engine": false,
+    "final_contract_sha256": "4cc0b9294e58b3a82fa470d9b0592ba972254456892176fddfbacd6d361a7a5a",
+    "final_source_qualification_sha256": "f2353cec26236a50ecae15cf52e285db52a2553d6d4fae75309d2ea606b03771",
+    "first_adopt": false,
+    "future_Hub_version_occupancy_CAS": "MAIN_FRESH_CHECK_REQUIRED",
+    "grant": false,
+    "install_delta_sha256": "7bb44a859236e7a59b31d4914889306387156cf0ac7eceb7aa29d7ac4723c7af",
+    "manifest_bytes": 122571,
+    "manifest_identity_hash": "e4d6f5d16ec4defe01f5075f9bb518101a41db3f3143b9ea75b4c5e7416a4740",
+    "manifest_sha256": "0f47197c1a20b4bbc89f1a6d33955ecbc90fff48f576b80d2bd6d66fb8fd8088",
+    "member_count": 129,
+    "native_Windows_executed": false,
+    "package_bytes": 1992976,
+    "package_sha256": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+    "publication": false,
+    "scope": "worker183_actual182_preserving_directory_eof_diagnostic_v5_r1",
+    "source_hash": "3e37383b63e934937039e557608698e48ca0fd51f6290059cdd7469df13e026b",
+    "source_manifest_sha256": "bb7a7028c131c8e58f850bb98085667e04cb9708fb63c3f4b7c32c4d68183633",
+    "source_review_sha256": "4c8d8393d9789e3b8eb9ada019f1aeade203617c2ef55f930ae8bb77968e41d4",
+    "state": "OFFLINE_CANDIDATE_FINAL_PACKAGE_REVIEW_PENDING",
+    "worker_version": "1.1.23.183"
+  },
+  "production_write": false,
+  "qualification": "AUTHOR_OFFLINE_COMPOSITION_NOT_WINDOWS_OR_INDEPENDENT_GO",
+  "source_review_reused_not_rerun": "4c8d8393d9789e3b8eb9ada019f1aeade203617c2ef55f930ae8bb77968e41d4",
+  "success": true,
+  "test_source_sha256": "19844009da66575687f029fbc2536f8bfee6f54f07e7f642d176da56f657a951",
+  "tests_run": 14
+}
