@@ -1,0 +1,217 @@
+{
+  "schema": "qf_main_native_observer_regression_r1",
+  "created_utc": "2026-10-11T07:51:30.073Z",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "batch": "g1g2-ascent-20260926",
+  "source_role": "Main onsite native evidence, not Cloud denied payload",
+  "transaction": {
+    "attempt": "main-20261011t0737z",
+    "result": {
+      "apis_may_be_paused": false,
+      "daemon_loaded_owner_expected": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+      "daemon_preflight_loaded_owner": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+      "daemon_stopped": false,
+      "diagnostic_persistence_errors": [],
+      "error": null,
+      "failure_diagnostics": null,
+      "failure_phase": null,
+      "final_phase": "CANDIDATE_VALIDATE",
+      "formal_hermes_acceptance": false,
+      "original_history_modified": false,
+      "phase_trace": [
+        {
+          "phase": "OBSERVER_FENCE",
+          "recovery_state": "NOT_ATTEMPTED"
+        },
+        {
+          "phase": "PREFLIGHT",
+          "recovery_state": "NOT_ATTEMPTED"
+        },
+        {
+          "phase": "PRESTOP_HEARTBEAT_SYNC",
+          "recovery_state": "NOT_ATTEMPTED"
+        },
+        {
+          "phase": "API_STOP_AND_DRAIN",
+          "recovery_state": "NOT_ATTEMPTED"
+        },
+        {
+          "phase": "CLAIM_FENCE_AND_CAS",
+          "recovery_state": "NOT_ATTEMPTED"
+        },
+        {
+          "phase": "CANDIDATE_START",
+          "recovery_state": "NOT_ATTEMPTED"
+        },
+        {
+          "phase": "CANDIDATE_VALIDATE",
+          "recovery_state": "NOT_ATTEMPTED"
+        }
+      ],
+      "recovery_error": null,
+      "recovery_state": "NOT_ATTEMPTED",
+      "status": "RUN_THREE_LAUNCHERS_VERIFIED_DAEMON_UNCHANGED",
+      "utc": "2026-10-11T07:38:25.331109+00:00"
+    },
+    "independent_review": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/run-three-launcher-review/r5/actual-main-20261011t0737z/RESULT_QUALIFICATION.json",
+      "sha256": "8b6bf4c30e834b4ce0b29ce044cc85fc9cb112f8eca23547ccf56f47d063e0b7"
+    },
+    "journal": {
+      "hub": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/RUN-three-launcher-ad4a7a704069cc26/RUN-three-launcher-deployment-main-20261011t0737z",
+      "members": 238,
+      "bytes": 113521
+    }
+  },
+  "natural_observer": {
+    "cron": [
+      {
+        "__REALTIME_TIMESTAMP": "1791704641194527",
+        "_PID": "607309",
+        "MESSAGE": "(root) CMD (flock -n /run/lock/quant-fabric-research-observer.lock nice -n 15 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B /opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime/research_run_bootstrap.py --root /opt/quant-fabric --profile /opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/profile.json --profile-sha256 ad4a7a704069cc26a64e42019edeb0d8e14956109bef5fbe31f1934f1b7459e2 --owner-scope /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/api-inventory-b24b1729a4c3ad818827202929281d5c75bb2be26ea76d2d4e23f1742f969858/consumer_owner_scope.json --owner-scope-sha256 0d55e582c737abc55b127936bac7c9a711d6f88f1720bde64b0dde3bd614331c --entry /opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime/observer_candidate_bridge.py --entry-sha256 f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8 >> /opt/quant-fabric/05_logs/cron/research_observer.log 2>&1)"
+      }
+    ],
+    "stderr": {
+      "utc": "2026-10-11T07:46:11.824663+00:00",
+      "previous_size": 16093228,
+      "size": 16094008,
+      "delta_bytes": 780,
+      "captured_bytes": 780,
+      "complete": true,
+      "sha256": "da302c726ca4a38dcbb4d81a3c6f8e0dba32d10908a8f21516427306debb7b56",
+      "delta": "Traceback (most recent call last):\n  File \"/opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime/research_run_bootstrap.py\", line 94, in <module>\n    raise SystemExit(main())\n                     ^^^^^^\n  File \"/opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime/research_run_bootstrap.py\", line 90, in main\n    return module.main()\n           ^^^^^^^^^^^^^\n  File \"/opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime/observer_candidate_bridge.py\", line 5585, in main\n    if not dry_run:\n           ^^^^^^^\nNameError: name 'dry_run' is not defined\n"
+    },
+    "scope": "Cron dispatch proven, natural script failed; no claim of zero prior side effects or successful epilogue"
+  },
+  "recovery": {
+    "original": {
+      "formal_acceptance": false,
+      "natural_cycle_pending": true,
+      "observer": {
+        "bytes": 999,
+        "ctime": 1791704867606945500,
+        "dev": 64771,
+        "gid": 0,
+        "ino": 787254,
+        "mode": 420,
+        "mtime": 1791704867599945200,
+        "sha256": "68b9b936c85845b0f7d39d5eb71326e9b8e836bcf0d458be2bfe4658c90fdb5e",
+        "uid": 0
+      },
+      "old_results_modified": false,
+      "service_restart": false,
+      "status": "OBSERVER_OLD_CRON_RESTORED_API_R5_PRESERVED",
+      "units": {
+        "cloud-hub-api-tls.service": {
+          "InvocationID": "069f2790037240239ff880de9a8ac239",
+          "MainPID": "606603",
+          "NRestarts": "0"
+        },
+        "cloud-hub-api.service": {
+          "InvocationID": "8ab8d5b93dbd47c5832408f47d33e05d",
+          "MainPID": "606602",
+          "NRestarts": "0"
+        },
+        "crond.service": {
+          "InvocationID": "abf5440fd80a4477a70b2977995aff7e",
+          "MainPID": "6969",
+          "NRestarts": "0"
+        },
+        "quant-fabric-self-operating-daemon.service": {
+          "InvocationID": "a1ed156b58c4497c8bb32b3baf8783d4",
+          "MainPID": "6959",
+          "NRestarts": "0"
+        }
+      },
+      "utc": "2026-10-11T07:47:47.670828+00:00"
+    },
+    "source_sha256": "1f1bc70d7fbd3139b5741a88d8c936c8eefda530860e155b429df14d75141917",
+    "hub": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/RUN-three-launcher-ad4a7a704069cc26/observer-only-recovery-main-20261011t0748z",
+    "index": [
+      {
+        "name": "failed-observer-cron.bin",
+        "bytes": 1154,
+        "sha256": "aad40bb839a7af3635a974ab65213ab4ee4f911fd28452e59b3e7e6d66fe05a2"
+      },
+      {
+        "name": "result.json",
+        "bytes": 1115,
+        "sha256": "341b4582fc9a0b2bd54682d60f173fce69dd3198cad73edcd505310eab741421"
+      },
+      {
+        "name": "step-001.json",
+        "bytes": 329,
+        "sha256": "7f3cf72eed6f98bd40f0353147ac963d0ab337207dbd20a70a308f4b2432ffcc"
+      },
+      {
+        "name": "step-002.json",
+        "bytes": 329,
+        "sha256": "8348bc2c4bdd525d31f09b9c55b4317d54d51dbfd1e8965ccf9958042543d829"
+      },
+      {
+        "name": "step-003.json",
+        "bytes": 329,
+        "sha256": "6a756a87f932fc5ddf01ca789941b7ce8f1e793e379377c29744956c148b8754"
+      },
+      {
+        "name": "step-004.json",
+        "bytes": 329,
+        "sha256": "f8f47abcd8169ece4262fb34faa07d65c5028478f8e29b6a73c22febf2e5fc68"
+      },
+      {
+        "name": "step-005.json",
+        "bytes": 1032,
+        "sha256": "1ac0e4166341137777d09375c46aa2cbbc300063beaeac1021fc4852074118db"
+      },
+      {
+        "name": "step-006.json",
+        "bytes": 764,
+        "sha256": "605fe187ecd10a45ad5758fd41f2dee7468369fe6a6ff788eaee092745a49df0"
+      },
+      {
+        "name": "step-007.json",
+        "bytes": 404,
+        "sha256": "118592b5e688bc35ea32fc1a9b6823835f2e606398492dd96467d1490c71d015"
+      },
+      {
+        "name": "step-008.json",
+        "bytes": 329,
+        "sha256": "f84fbf038170a186982545153d48c46042e6a3919caa90d6d3430ceed72dcfc4"
+      },
+      {
+        "name": "step-009.json",
+        "bytes": 329,
+        "sha256": "7b0cf082d44378f4a14392dea6762c0190150f2dbd1122d758b20e9c10405dae"
+      },
+      {
+        "name": "step-010.json",
+        "bytes": 329,
+        "sha256": "bc077ca5449c9b97b2f122c0d1deb81a4d651719aa386b55ae4c67c49553e7e1"
+      },
+      {
+        "name": "step-011.json",
+        "bytes": 329,
+        "sha256": "1b5245d7ed944cf4fb6af1f03bc609cc5a0afd5331ac43d46166cbe9e4b04267"
+      }
+    ]
+  },
+  "active_boundary": {
+    "APIs": "R5 retained exact original PIDs606602/606603",
+    "observer": "old exact cron restored only; next natural validation pending",
+    "daemon": "6959 unchanged",
+    "crond": "6969 unchanged",
+    "Worker": "180 same generation; no source change",
+    "formal_Hermes": false,
+    "new_grant": false,
+    "new_economic_results": 0,
+    "old_HELD": "PRESERVED",
+    "original_R3_R5_records": "UNMODIFIED"
+  },
+  "next": {
+    "source_owner": "Original Cloud 01a0fea2-92db-7268-a6ac-326d6661102f",
+    "scope": "Forward observer native CLI initialization and complete projection/publication epilogue; preserve loader qualification",
+    "independent_receiver": "Laplace actual original scope",
+    "production_writer": "Main only",
+    "Owner_action": null
+  }
+}

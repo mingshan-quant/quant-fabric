@@ -1,5 +1,12 @@
 # 当前状态与精确接棒
 
+## 2026-10-11 15:48增量：R5事务接受；自然observer反例已限定恢复
+
+- 15:38:25，原事务 `main-20261011t0737z` 完成三入口受控切换；238件/113521B原生记录已完整核同，非作者独核只接受该事务，未签Hermes治理、研究或自然周期。两API实际PID606602/606603，原daemon6959/crond6969保持。R3失败及恢复原件未改。
+- 15:44原cron自然使用新profile启动，但加载器直接调用 `module.main()` 跳过脚本初始化，15:46取得完整780B `NameError: dry_run` 反例；原末尾投影/发布收尾也不能据函数返回推已运行。15:47:47 Main在原非阻塞observer锁内使用已审CAS，只恢复旧cron999B/`68b9b936...`，两API新入口与全部四服务PID/重启计数保持。新失败前可能已有投影副作用，不称零写入。见[原生反例及恢复](../evidence/run-r5-natural-observer-20261011/COUNTEREXAMPLE.json)。
+- 原Cloud已收到完整反例并承担observer完整CLI语义返修；D结果create-only/ACK及restricted child factory仍由其原D写面继续，Main唯一现场writer。新有限委托还需真实Worker绑定、原生intake及同grant首次签发/登记接续；现有READY和observer本身不自动完成advance。源码缺口已由独核定位并交原Cloud，不能以配置存在冒称无人研究。
+- 新经济结果0，Windows正式Freqtrade仍2026.8，2026.9候选与HELD旧账保留。无需Owner搬原件或重答旧材料卡。15:05 Google01原件已由Dots全文消费；本增量先保存本机/Hub/Git，Google与Obsidian后续覆盖另留实际读回，不用旧链接冒充新内容。
+
 ## 2026-10-11 15:06增量：R3失败保留，基线恢复已独核接受
 
 - R3限域独核 `7c70d490...` 后，原事务 `main-20261011t0638z` 在14:37:54替换三入口。双API进程启动但ASGI startup尚未完成；14:38:33等待工蜂新心跳时返回 `worker_heartbeat_stale`。14:38:35事务恢复三旧字节并启动原API28，不将进程active等同可服务、不原样重试。原终态 `FAILED_RECOVERY_REQUIRED_NO_FORCE` 保留。
