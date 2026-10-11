@@ -1,0 +1,86 @@
+{
+  "schema": "preflight181_package_shared_helpers_independent_v1",
+  "tests_run": 8,
+  "failures": 0,
+  "errors": 0,
+  "cases": [
+    {
+      "name": "__main__.Review.test_01_package_and_preservation",
+      "status": "PASS"
+    },
+    {
+      "name": "__main__.Review.test_02_fixed_config_and_source_closure",
+      "status": "PASS"
+    },
+    {
+      "name": "__main__.Review.test_03_cost_original_pin_loop_counterexample",
+      "status": "PASS"
+    },
+    {
+      "name": "__main__.Review.test_04_core_original_pin_guard_counterexample",
+      "status": "PASS"
+    },
+    {
+      "name": "__main__.Review.test_05_default_without_guard_no_engine_authority",
+      "status": "PASS"
+    },
+    {
+      "name": "__main__.Review.test_06_plain_callback_cannot_supply_engine_budget",
+      "status": "PASS"
+    },
+    {
+      "name": "__main__.Review.test_07_actual_readonly_pages_through_default_job",
+      "status": "PASS"
+    },
+    {
+      "name": "__main__.Review.test_08_unknown_cleanup_still_refuses_success",
+      "status": "PASS"
+    }
+  ],
+  "details": {
+    "package": {
+      "members": 123,
+      "unchanged": 110,
+      "changed": [
+        "local_worker_client.py",
+        "qf_freqtrade_candidate_health.py",
+        "qf_process_scope.py"
+      ],
+      "new": 10,
+      "exact_worker_reversal": true,
+      "preimages_match": true
+    },
+    "CE_PREFLIGHT181_SHARED_PINS_01_cost": {
+      "method": "prepare_producer",
+      "lines": [
+        460,
+        469
+      ],
+      "actual_original_guard": "producer_provider_pin",
+      "old180_control": "PASS",
+      "fixed181": "REJECT",
+      "preceding_runtime_custody": "assumed, not native-executed",
+      "execution": "Unmodified original required-member loop; two helper members only; file read stub is after rejected guard."
+    },
+    "CE_PREFLIGHT181_SHARED_PINS_01_core": {
+      "method": "_recheck",
+      "lines": [
+        793,
+        800
+      ],
+      "actual_original_guard": "tree_provider_changed",
+      "old180_control": "PASS",
+      "fixed181": "REJECT_BOTH_HELPERS",
+      "execution": "Unmodified source AST pin condition with actual package bytes; prior custody/outer predicates not executed."
+    }
+  },
+  "source_hashes_unchanged": true,
+  "review_verdict": "NO_GO_SHARED_CONSUMER_PIN_REGRESSION",
+  "package_identity": "98280b54122b577e318d063ea8673423be16cb3603a34aaf7e370bed26f91136",
+  "manifest_identity": "6125b184ab0a7183baf378ced082afae85fc0c5ccefdf5077ab6fb2b0d0aea58",
+  "fixture": "Win32/Popen/Job facts synthetic; real helper bodies and original selected pin guards. No actual process/Windows/engine/Provider/DB.",
+  "blocked_effect_attempts": [],
+  "native_qualification": false,
+  "publisher_caller_reviewed": false,
+  "current_real_service_failure_claimed": false
+}

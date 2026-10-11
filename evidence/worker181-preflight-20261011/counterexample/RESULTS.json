@@ -1,0 +1,30 @@
+{
+  "schema": "claimed_preflight181_original_guard_repro_v1",
+  "finding": "CE_PREFLIGHT181_SHARED_PINS_01",
+  "severity": "P2",
+  "verdict": "REPRODUCED_OLD_PASS_NEW_REJECT",
+  "cases": [
+    {
+      "member": "qf_process_scope.py",
+      "old_sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "new_sha256": "1eabb6414d3765dd8672d39c7af9a21131d24f5ecc65cc35bc68b4b38de7bbc5",
+      "cost_180": "PASS",
+      "core_180": "PASS",
+      "cost_181": "producer_provider_pin",
+      "core_181": "tree_provider_changed"
+    },
+    {
+      "member": "qf_freqtrade_candidate_health.py",
+      "old_sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+      "new_sha256": "997cc17cb42d36878909446deb422a1307e58515c970a463fce72efaa5c680cd",
+      "cost_180": "PASS",
+      "core_180": "PASS",
+      "cost_181": "producer_provider_pin",
+      "core_181": "tree_provider_changed"
+    }
+  ],
+  "cost_guard": "need(rows[0]['sha256'] == TREE_PINS.get(name, rows[0]['sha256']), 'producer_provider_pin')",
+  "core_guard": "if name in TREE_PROVIDER_PINS: need(digest(raw) == TREE_PROVIDER_PINS[name], 'tree_provider_changed')",
+  "method": "Unmodified AST statements from full original consumers, exact helper bytes. Cost manifest rows are explicit projections, not full original manifests.",
+  "limits": "Prior custody, READY and claim predicates assumed; not full route execution. No candidate import/native/engine/DB/network/Provider."
+}

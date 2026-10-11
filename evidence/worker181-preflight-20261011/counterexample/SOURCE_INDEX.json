@@ -1,0 +1,74 @@
+{
+  "schema": "exact_zip_members_pin_counterexample_v1",
+  "archives": {
+    "180": {
+      "zip_path_relative_to_work": "windows-adoption/host177-handoff/release180-preparation/local-worker-client_windows_v1.1.23.180.zip",
+      "zip_sha256": "606be67dec33f214b39a6f0fd7a4b7f58a340ecb5b814b7f150321381f956ad2",
+      "raw_manifest_path_relative_to_work": "windows-adoption/host177-handoff/release180-preparation/local-worker-client_windows_v1.1.23.180_manifest.json",
+      "raw_manifest_sha256": "6c7c0ee9afbe178b478845c4f3d33ece007aaf6f76a462cd2a39a06279521085"
+    },
+    "181": {
+      "zip_path_relative_to_work": "windows-adoption/host177-handoff/release181-preflight-preparation/local-worker-client_windows_v1.1.23.181.zip",
+      "zip_sha256": "98280b54122b577e318d063ea8673423be16cb3603a34aaf7e370bed26f91136",
+      "raw_manifest_path_relative_to_work": "windows-adoption/host177-handoff/release181-preflight-preparation/local-worker-client_windows_v1.1.23.181_manifest.json",
+      "raw_manifest_sha256": "6125b184ab0a7183baf378ced082afae85fc0c5ccefdf5077ab6fb2b0d0aea58"
+    }
+  },
+  "members": [
+    {
+      "path": "helpers180/qf_process_scope.py",
+      "zip_member": "qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "source_version": "180",
+      "also_identical_to_180": false,
+      "git_blob_sha1": "752fc26355bfac22d248c0084780040fee662a5f"
+    },
+    {
+      "path": "helpers180/qf_freqtrade_candidate_health.py",
+      "zip_member": "qf_freqtrade_candidate_health.py",
+      "size_bytes": 12601,
+      "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+      "source_version": "180",
+      "also_identical_to_180": false,
+      "git_blob_sha1": "453fab84899f1d166089f4def66b82a83bb5bd4d"
+    },
+    {
+      "path": "helpers181/qf_process_scope.py",
+      "zip_member": "qf_process_scope.py",
+      "size_bytes": 35094,
+      "sha256": "1eabb6414d3765dd8672d39c7af9a21131d24f5ecc65cc35bc68b4b38de7bbc5",
+      "source_version": "181",
+      "also_identical_to_180": false,
+      "git_blob_sha1": "16736abc6f33c5ac391e58bc29537f972dc76dda"
+    },
+    {
+      "path": "helpers181/qf_freqtrade_candidate_health.py",
+      "zip_member": "qf_freqtrade_candidate_health.py",
+      "size_bytes": 13748,
+      "sha256": "997cc17cb42d36878909446deb422a1307e58515c970a463fce72efaa5c680cd",
+      "source_version": "181",
+      "also_identical_to_180": false,
+      "git_blob_sha1": "ea924821bc23ee3e4f3484254a5977093b34fe6c"
+    },
+    {
+      "path": "consumers/qf_freqtrade_cost_consumer.py",
+      "zip_member": "qf_freqtrade_cost_consumer.py",
+      "size_bytes": 42088,
+      "sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+      "source_version": "181",
+      "also_identical_to_180": true,
+      "git_blob_sha1": "ed344848133c6d389c6a2b342eb11d60ab8f1259"
+    },
+    {
+      "path": "consumers/qf_freqtrade_core_maintenance.py",
+      "zip_member": "qf_freqtrade_core_maintenance.py",
+      "size_bytes": 64237,
+      "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "source_version": "181",
+      "also_identical_to_180": true,
+      "git_blob_sha1": "96b67309d6c7789e098079aa9176e8ee50fe6bb9"
+    }
+  ],
+  "projection_scope": "Six exact members only; original full manifests are hash-referenced, not copied."
+}

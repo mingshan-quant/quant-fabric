@@ -1,0 +1,74 @@
+{
+  "schema": "claimed_preflight181_internal_counterexample_manifest_v1",
+  "scope": "CE_PREFLIGHT181_SHARED_PINS_01 only; read-only AST reproduction; no package publication/Windows/engine authority",
+  "files_count": 13,
+  "total_size_bytes": 201993,
+  "contains": "six authorized source members plus probe, results, provenance and limited review; no original package ZIP, DB or runtime secret configuration",
+  "files": [
+    {
+      "path": "FINDINGS.md",
+      "size_bytes": 3064,
+      "sha256": "8bcba4595ca6f6df004ccf4c6ef0553ffc946482bc0eabe039f5ccccad5f6f1e"
+    },
+    {
+      "path": "PACKAGE_REVIEW.json",
+      "size_bytes": 6274,
+      "sha256": "52dedeea3ff703771a049909d27ef2bbb9810f1d58babd896cd6d38f2cb9f1e4"
+    },
+    {
+      "path": "PACKAGE_SHARED_RESULTS.json",
+      "size_bytes": 2776,
+      "sha256": "2bca039116ea40c172452af020cdc31f4f79b90cd25102a71bfb88c7235995d3"
+    },
+    {
+      "path": "PACKAGE_SHARED_TEST.stdout",
+      "size_bytes": 1024,
+      "sha256": "91386a699a0e650eda98bb618a4be124ef7082017cff2f70c869de42f2c4f14f"
+    },
+    {
+      "path": "counterexample/RESULTS.json",
+      "size_bytes": 1480,
+      "sha256": "00f69a42cf42c3fb74ed614a6d5a4d53276a16f4cb60549e68b8dc87e5041f56"
+    },
+    {
+      "path": "counterexample/SOURCE_INDEX.json",
+      "size_bytes": 3415,
+      "sha256": "71aecfbcfbb0994f2eda8652d97c55f04c928b94761bfe4c7adc78b48c9118a2"
+    },
+    {
+      "path": "counterexample/consumers/qf_freqtrade_core_maintenance.py",
+      "size_bytes": 64237,
+      "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98"
+    },
+    {
+      "path": "counterexample/consumers/qf_freqtrade_cost_consumer.py",
+      "size_bytes": 42088,
+      "sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d"
+    },
+    {
+      "path": "counterexample/helpers180/qf_freqtrade_candidate_health.py",
+      "size_bytes": 12601,
+      "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f"
+    },
+    {
+      "path": "counterexample/helpers180/qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326"
+    },
+    {
+      "path": "counterexample/helpers181/qf_freqtrade_candidate_health.py",
+      "size_bytes": 13748,
+      "sha256": "997cc17cb42d36878909446deb422a1307e58515c970a463fce72efaa5c680cd"
+    },
+    {
+      "path": "counterexample/helpers181/qf_process_scope.py",
+      "size_bytes": 35094,
+      "sha256": "1eabb6414d3765dd8672d39c7af9a21131d24f5ecc65cc35bc68b4b38de7bbc5"
+    },
+    {
+      "path": "counterexample/probe.py",
+      "size_bytes": 4095,
+      "sha256": "0e458a0b254b534dbf504d3a2847cfbdff28299ff6d19e7c7481df578777d695"
+    }
+  ]
+}

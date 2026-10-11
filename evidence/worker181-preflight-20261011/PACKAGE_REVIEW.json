@@ -1,0 +1,104 @@
+{
+  "schema": "claimed_preflight181_package_shared_independent_review_v1",
+  "verdict": "NO_GO_PACKAGE_R1_SHARED_CONSUMER_PIN_REGRESSION",
+  "finding_id": "CE_PREFLIGHT181_SHARED_PINS_01",
+  "severity": "P2",
+  "scope": "Frozen Ohm package composition and affected ordinary/shared helper compatibility only. Not Hermes, signature, grant, publisher/caller, native Windows, D adoption or engine qualification.",
+  "candidate": {
+    "zip": {
+      "path": "windows-adoption/host177-handoff/release181-preflight-preparation/local-worker-client_windows_v1.1.23.181.zip",
+      "size_bytes": 1965894,
+      "sha256": "98280b54122b577e318d063ea8673423be16cb3603a34aaf7e370bed26f91136"
+    },
+    "raw_manifest": {
+      "size_bytes": 116289,
+      "sha256": "6125b184ab0a7183baf378ced082afae85fc0c5ccefdf5077ab6fb2b0d0aea58"
+    },
+    "semantic_manifest_sha256": "5f5ab76ff7ebf0b04a70ab6b4bfdcdc513721ac383e53475b3c0440426bdba10",
+    "worker_source_sha256": "7ed32952646f6e8b63b801ceab3dd0ddc66323a193707bd651ecbdadd1224c79",
+    "build_identity_sha256": "120a7558e9af86b743422fceab03e12246a2303b5934c00f472abac113ba226d"
+  },
+  "affected_consumers": [
+    {
+      "path": "qf_freqtrade_cost_consumer.py",
+      "bytes": 42088,
+      "sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+      "source": "Exact ZIP181 member, byte-identical to ZIP180; copied under counterexample/consumers/",
+      "pin_definition_lines": [
+        393,
+        396
+      ],
+      "guard_lines": [
+        468,
+        470
+      ],
+      "guard_expression": "pin = TREE_PINS.get(name, rows[0]['sha256']); need(rows[0]['sha256'] == pin, 'producer_provider_pin')",
+      "old180": "PASS",
+      "frozen181": "producer_provider_pin"
+    },
+    {
+      "path": "qf_freqtrade_core_maintenance.py",
+      "bytes": 64237,
+      "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "source": "Exact ZIP181 member, byte-identical to ZIP180; copied under counterexample/consumers/",
+      "pin_definition_lines": [
+        154,
+        157
+      ],
+      "guard_lines": [
+        799,
+        800
+      ],
+      "guard_expression": "if name in TREE_PROVIDER_PINS: need(digest(raw) == TREE_PROVIDER_PINS[name], 'tree_provider_changed')",
+      "old180": "PASS",
+      "frozen181": "tree_provider_changed"
+    }
+  ],
+  "cause": "Replacing two shared helpers without their compatible consumers leaves preserved static pins rejecting the new closure. New selector AST preservation does not preserve existing consumer behavior.",
+  "provenance": {
+    "source_review": "deterministic-grant-intake-20261011/cloud-engine-live-job-r2/closure/metadata/engine-live-job-readonly-r2/SOURCE_REVIEW_LIVE_JOB_REPAIR_R2.json",
+    "source_review_sha256": "94815226fb3687288b98d3533146193a066ebca5ec2de8b1efa96d0b065319bb",
+    "qualification_scope": "Prior review covered four sources, including compatible cost/core consumers, not the two-helper-only combination.",
+    "compatible_prior_consumer_candidates": [
+      {
+        "path": "candidate/worker/qf_freqtrade_cost_consumer.py",
+        "size_bytes": 42601,
+        "sha256": "d8581cc685f8897a87b195595bc15f62e71a089a10da57b8a188dbb61ec5b912"
+      },
+      {
+        "path": "candidate/worker/qf_freqtrade_core_maintenance.py",
+        "size_bytes": 64394,
+        "sha256": "8e8ba131f509423208a85a4e3c3e53faf0951bf69e5e8fbf4ffca7ade9987c7b"
+      }
+    ],
+    "adoption_authority": false
+  },
+  "independent_checks": {
+    "groups": 8,
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "negative_tests_are_successful_reproductions_not_package_GO": true,
+    "package": "123 members, 110 unchanged, 3 replaced, 10 new; exact branch/VERSION reversal; all33 closure identities; original preimages match.",
+    "shared_default": "Actual helper bodies with synthetic Win32/Popen. No guard and ordinary callback retain flags0x2108, active8, per-process1GiB, no aggregate engine cap. Actual NativePages class reaches ordinary bounded_process. Job assign precedes ResumeThread. Unknown exit remains refused.",
+    "engine_authority": "preengine check/prepare_launch_guard trapped; no calls. New engine classifier import alone is not grant.",
+    "isolation": "macOS sandbox denied network and writes outside own review; audit hook denied actual Popen/socket/dlopen. Win32, child and Job facts synthetic.",
+    "native_windows": false,
+    "provider_calls": 0,
+    "production_writes": 0,
+    "source_hashes_unchanged": true,
+    "raw_results_sha256": "2bca039116ea40c172452af020cdc31f4f79b90cd25102a71bfb88c7235995d3",
+    "raw_stdout_sha256": "91386a699a0e650eda98bb618a4be124ef7082017cff2f70c869de42f2c4f14f",
+    "portable_repro": "counterexample/probe.py selects unchanged AST guards from full exact consumers and uses all four exact helper bodies as hash inputs. Two helper pairs each demonstrate both old controls PASS and both new guards reject. No candidate imports.",
+    "repro_limits": "Prior READY, runtime/claim/custody predicates assumed. Source counterexample, not native whole-route execution or a claim that a current live task failed."
+  },
+  "minimum_repair": "Cloud source owner must supply a versioned compatible shared-consumer closure (the prior four-source review is an exact reference), or a separately reviewed isolated helper namespace. Do not simply broaden accepted hashes, suppress guards, replay old tickets, install full D/engine, or alter source reviews. Rebuild with exact identities/preimages and review only the resulting affected delta.",
+  "remaining": {
+    "publisher_caller": "NOT_REVIEWED_MUTABLE_MAIN_TRANSPORT; no R1 publication GO.",
+    "native": "UNPERFORMED; source review does not assert installation, activation, stock, cleanup, ACL or Windows success.",
+    "current_worker180": "No write/call by reviewer; remains unchanged. This defect is a prospective package incompatibility, not whole-node failure.",
+    "preserved": "INTAKE_SCOPE historical waiting state, old180 sampler counterexample, Host86 and prior qualification failures remain unmodified.",
+    "future_receipts_not_review_prerequisites": true
+  },
+  "engineering_usage": "Subscription review only; Provider0 is tool execution scope, not a claim that all engineering/account fees are zero."
+}

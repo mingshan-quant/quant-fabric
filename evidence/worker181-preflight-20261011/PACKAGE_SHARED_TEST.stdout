@@ -1,0 +1,13 @@
+test_01_package_and_preservation (__main__.Review.test_01_package_and_preservation) ... ok
+test_02_fixed_config_and_source_closure (__main__.Review.test_02_fixed_config_and_source_closure) ... ok
+test_03_cost_original_pin_loop_counterexample (__main__.Review.test_03_cost_original_pin_loop_counterexample) ... ok
+test_04_core_original_pin_guard_counterexample (__main__.Review.test_04_core_original_pin_guard_counterexample) ... ok
+test_05_default_without_guard_no_engine_authority (__main__.Review.test_05_default_without_guard_no_engine_authority) ... ok
+test_06_plain_callback_cannot_supply_engine_budget (__main__.Review.test_06_plain_callback_cannot_supply_engine_budget) ... ok
+test_07_actual_readonly_pages_through_default_job (__main__.Review.test_07_actual_readonly_pages_through_default_job) ... ok
+test_08_unknown_cleanup_still_refuses_success (__main__.Review.test_08_unknown_cleanup_still_refuses_success) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.236s
+
+OK
