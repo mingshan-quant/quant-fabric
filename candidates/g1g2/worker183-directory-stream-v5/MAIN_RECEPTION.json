@@ -1,0 +1,24 @@
+{
+  "schema": "qf_main_v5_actual_reception_v1",
+  "observed_utc": "2026-10-11T17:14:19.692Z",
+  "source_thread": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "source_turn": "01a12bf0-5669-722f-b6a8-2824deeae4ec",
+  "native_tool_ids": [
+    "exec-1907ee27-452a-44c2-a82f-04b4cd4686a1",
+    "exec-e546dad7-286d-4e0b-a7af-b79c29d86400",
+    "exec-914d6ba5-4f36-4b6f-9a43-0fc36f9efe5e",
+    "exec-ab47ec13-410e-4f44-8313-2147b4fc7726",
+    "exec-7cf86275-f457-4bd2-86f6-437fccbb6254",
+    "exec-d67c777d-2d52-4b5c-b755-3e2ff54602c8",
+    "exec-62687366-7bd4-4a51-85a0-46fb3ad1afb4"
+  ],
+  "files": 116,
+  "bytes": 1047365,
+  "reused": 83,
+  "new": 33,
+  "manifest_sha256": "bb7a7028c131c8e58f850bb98085667e04cb9708fb63c3f4b7c32c4d68183633",
+  "original_text_bytes": 73570,
+  "original_text_sha256": "f17dd4ee12cc1fbb69c0fe3066cbf7d874c9d0fc9957a42ad1d3f233ff1704fd",
+  "all_sha_size_gitblob_verified": true,
+  "production_changed": false
+}

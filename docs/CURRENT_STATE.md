@@ -1,5 +1,12 @@
 # 当前状态与精确接棒
 
+## 2026-10-12 01:14增量：v5完整接收，限定组合验证在途
+
+- [v5实际接收](../candidates/g1g2/worker183-directory-stream-v5/README.md)116件1047365B已全数核SHA/大小/Git blob；manifest `bb7a7028...`，73570B原生载体`f17dd4ee...`完整核同。源限定独核14项通过；182原生错误仍未观测，不预认EOF为现场根因。
+- Ohm只组183包，Nietzsche只改受影响调用/采集，Popper非作者独核；Main唯一现场发布。原Cloud继续fullD和typed engine源码，不与本机写面竞争。此时未发布183、未发grant、未产生新经济结果。
+- 182真实FAILED及独核已在[Google01](https://drive.google.com/file/d/1YBT7icIJcUsYkk7bzmp9YT9BMatQ6ung/view)全文核同：43694B/`44a191c7...`，Hub相同原件及Obsidian摘要读回成立。该包不覆盖之后的v5接收。00:55:51 Worker182同代空闲、无claim且durable blockers为空；Hub可用55508934656B。Dots对本次新包消费仍未证。
+- 原进度文件的最新别名已对齐，并显式将177/180旧资格限定为历史；前像保留、非作者读回通过，未改Hub权威账、旧资格或生产行为。
+
 ## 2026-10-12 00:43当前：182已实际执行，准确失败反例已交原Cloud
 
 - Worker182自然激活，generation `4de80c3fb0264eaf8ce6652b947ffca9`；原自治检查canonical7457完成、7459清理，00:17无任务/claim。原包发布不是经济资格，Windows正式Freqtrade仍2026.8。

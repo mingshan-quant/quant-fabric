@@ -1,0 +1,19 @@
+test_exact_eof_only_and_directory_allocation_retained (__main__.Cases.test_exact_eof_only_and_directory_allocation_retained) ... ok
+test_finite_native_errors_not_zero (__main__.Cases.test_finite_native_errors_not_zero) ... ok
+test_stale_eof_slot_is_cleared_and_unknown_rejected (__main__.Cases.test_stale_eof_slot_is_cleared_and_unknown_rejected) ... ok
+test_success_uses_actual_buffer_even_if_last_error_eof (__main__.Cases.test_success_uses_actual_buffer_even_if_last_error_eof) ... ok
+test_success_empty_or_malformed_is_rejected (__main__.Cases.test_success_empty_or_malformed_is_rejected) ... ok
+test_initial_final_outcome_drift_same_upper_rejected (__main__.Cases.test_initial_final_outcome_drift_same_upper_rejected) ... ok
+test_initial_final_name_drift_same_allocation_rejected (__main__.Cases.test_initial_final_name_drift_same_allocation_rejected) ... ok
+test_late_error_keeps_original_refusal_and_handles_close (__main__.Cases.test_late_error_keeps_original_refusal_and_handles_close) ... ok
+test_actual_selector_bad_contract_sticky_no_retry (__main__.Independent.test_actual_selector_bad_contract_sticky_no_retry) ... ok
+test_close_failure_never_returns_eof_success (__main__.Independent.test_close_failure_never_returns_eof_success) ... ok
+test_duplicate_stream_and_sum_overflow_refuse (__main__.Independent.test_duplicate_stream_and_sum_overflow_refuse) ... ok
+test_final_deadline_rejects_before_second_native_query (__main__.Independent.test_final_deadline_rejects_before_second_native_query) ... ok
+test_terminal_own_info_drift_closes_handles (__main__.Independent.test_terminal_own_info_drift_closes_handles) ... ok
+test_v4_selector_does_not_enter_v5 (__main__.Independent.test_v4_selector_does_not_enter_v5) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.064s
+
+OK

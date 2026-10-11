@@ -1,0 +1,55 @@
+{
+  "schema": "claimed_directory_stream_versioned_delta_v5",
+  "base_manifest_sha256": "d9c5f1ae99c369194c7417ae3681a94d984c7a0b83672dfbd17acda3d8104295",
+  "new_members": [
+    {
+      "source": "runtime/qf_d_ft2026_8_unadopted_preflight_v5.py",
+      "install_path": "qf_d_ft2026_8_unadopted_preflight_v5.py",
+      "size_bytes": 18888,
+      "sha256": "c19f1cc48b09915ed7e1dc4e56d976bd5ae39f4d81580f5aa51e38268a050194"
+    },
+    {
+      "source": "runtime/qf_d_project_native_pages_diagnostic_v5.py",
+      "install_path": "qf_d_project_native_pages_diagnostic_v5.py",
+      "size_bytes": 14642,
+      "sha256": "0217b7e81c0e38a284ee9a0ef8bc6d64fe88b82bce9388a2ead8676b9efa5ef0"
+    },
+    {
+      "source": "runtime/qf_d_project_readonly_diagnostic_v5.py",
+      "install_path": "qf_d_project_readonly_diagnostic_v5.py",
+      "size_bytes": 23149,
+      "sha256": "41d19c3d444e8d8c4dad892e29fdb7ebea4580406fc41bdd2535b74bc4b50095"
+    }
+  ],
+  "worker_insertion": {
+    "source": "integration/qf_d_ft2026_8_preflight_diagnostic_insert_v5.py",
+    "size_bytes": 6389,
+    "sha256": "3a4a52f49d815092f603d8c769c5c014c4cb18849b1ef6fad1010bf23b58dbe6"
+  },
+  "actual_worker_preimage_sha256": "041365df7a1ccb38ca2491cd965e89e597d9f7b538f5b8d136b4ae721a9cc2ed",
+  "actual_package_preimage_sha256": "0b0638db08eabb58e27b099c1aab472a6d4dff88a8d2991db7452e805d2fbfb4",
+  "selector": "original_ft2026_8_claimed_source_preflight_v5_shared180",
+  "assembly": "Main preserves actual182 Worker methods/lifecycle and exact shared180 health/process/cost/core. Insert this new selector before old v4 selector; retain every old selector and immutable member. New final Worker/source/ZIP/manifest identities required; no whole historical Worker overlay.",
+  "scope": "Same original claimed all11 readonly maintenance contract, no config/adoption/engine/grant/automatic retry. This code does not authorize another dispatch.",
+  "dependencies": "Exactly three new versioned runtime modules and one insertion fragment. Inline query is covered by native source SHA before/after child and validated failure envelope. Reuse original R3/v4 runtime/assets; no new vendor helper or shared consumer replacement.",
+  "cache": "New v5 preflight cache; no retained v4 observations reused as authority",
+  "source_qualification": "PENDING_APPLICABLE_NONAUTHOR_REVIEW",
+  "Windows_tested": false,
+  "actual182_win32_error_proven": false,
+  "config_changes": false,
+  "admission_issued": false,
+  "engine_started": false,
+  "automatic_retry": false,
+  "publication_or_dispatch_authorized": false,
+  "private_result_received": false,
+  "remaining": [
+    "Applicable non-author source/combination review",
+    "Main actual182 method-preserving assembly and actual source/package/manifest verification",
+    "Any later Windows sample may report precise non-EOF refusal; unknown allocations remain unknown",
+    "FullD currentP/day/first-adoption/native writer/typed engine closure remains separate"
+  ],
+  "old_failures_preserved": [
+    7427,
+    7463
+  ]
+}

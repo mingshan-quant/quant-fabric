@@ -1,0 +1,17 @@
+{
+  "schema": "native_directory_eof_v5_author_r1",
+  "tests_run": 11,
+  "failures": 0,
+  "errors": 0,
+  "native_source_sha256": "0217b7e81c0e38a284ee9a0ef8bc6d64fe88b82bce9388a2ead8676b9efa5ef0",
+  "blocked": [],
+  "Windows": false,
+  "real_child_executed": false,
+  "actual182_win32_error_proven": false,
+  "Provider_calls": 0,
+  "network_calls": 0,
+  "doubles": [
+    "DLL BOOL and immediate last-error slot",
+    "directory metadata and handles; original chain/directory bodies execute"
+  ]
+}

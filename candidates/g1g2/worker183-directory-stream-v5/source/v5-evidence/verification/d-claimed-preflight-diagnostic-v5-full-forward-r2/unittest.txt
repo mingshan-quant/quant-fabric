@@ -1,0 +1,12 @@
+test_actual_custody_attribute_failure_not_raw_text (__main__.Cases.test_actual_custody_attribute_failure_not_raw_text) ... ok
+test_entry_local_fixed_predicate (__main__.Cases.test_entry_local_fixed_predicate) ... ok
+test_failed_projection_identity_cannot_disclose_old_stage_or_error (__main__.Cases.test_failed_projection_identity_cannot_disclose_old_stage_or_error) ... ok
+test_installed_source_pin_stage_reports_fixed_predicate (__main__.Cases.test_installed_source_pin_stage_reports_fixed_predicate) ... ok
+test_native_page_failure_stage_and_original_lock_released (__main__.Cases.test_native_page_failure_stage_and_original_lock_released) ... ok
+test_package_delegated_exception_unmapped_and_first_error_same_object (__main__.Cases.test_package_delegated_exception_unmapped_and_first_error_same_object) ... ok
+test_v3_algorithm_ast_preserved_after_only_stage_insertions (__main__.Cases.test_v3_algorithm_ast_preserved_after_only_stage_insertions) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.015s
+
+OK

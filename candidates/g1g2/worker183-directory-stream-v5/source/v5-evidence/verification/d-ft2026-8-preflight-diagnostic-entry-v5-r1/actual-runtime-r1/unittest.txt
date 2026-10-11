@@ -1,0 +1,11 @@
+test_actual_Native_call_and_runtime_first_error_project_child_failure (__main__.ActualCombination.test_actual_Native_call_and_runtime_first_error_project_child_failure) ... ok
+test_actual_Native_call_timeout_remains_unknown_tree_without_child_text (__main__.ActualCombination.test_actual_Native_call_timeout_remains_unknown_tree_without_child_text) ... ok
+test_actual_custody_failure_has_stage_without_sensitive_exception_text (__main__.ActualCombination.test_actual_custody_failure_has_stage_without_sensitive_exception_text) ... ok
+test_actual_entry_contract_failure_has_fixed_predicate_and_retains_first (__main__.ActualCombination.test_actual_entry_contract_failure_has_fixed_predicate_and_retains_first) ... ok
+test_actual_parent_package_predicate_not_lost_at_Worker_boundary (__main__.ActualCombination.test_actual_parent_package_predicate_not_lost_at_Worker_boundary) ... ok
+test_directory_root4_exact_native_error_survives_unchanged_envelope (__main__.ActualCombination.test_directory_root4_exact_native_error_survives_unchanged_envelope) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.043s
+
+OK

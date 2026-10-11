@@ -1,0 +1,16 @@
+{
+  "tests_run": 14,
+  "failures": 0,
+  "errors": 0,
+  "blocked_effects": [],
+  "selected_author_cases": 8,
+  "new_independent_cases": 6,
+  "Windows": false,
+  "real_child": false,
+  "native_authority": false,
+  "program_network_calls": 0,
+  "program_provider_calls": 0,
+  "program_db_calls": 0,
+  "engineering_model_activity": "NOT_ZERO",
+  "engineering_usage_and_fee": "UNKNOWN"
+}

@@ -1,0 +1,52 @@
+{
+  "namespace": "deterministic-d-native-directory-eof-v5-r1",
+  "compression": "xz",
+  "base_manifest_sha256": "d9c5f1ae99c369194c7417ae3681a94d984c7a0b83672dfbd17acda3d8104295",
+  "manifest_bytes": 36304,
+  "manifest_sha256": "bb7a7028c131c8e58f850bb98085667e04cb9708fb63c3f4b7c32c4d68183633",
+  "files": 116,
+  "payload_bytes": 1047365,
+  "full_files": 33,
+  "reuse_files": 83,
+  "xz_bytes": 52524,
+  "xz_sha256": "b80e059acef614d3eca630dedc85be8dc52074f657cb747c6d626070f9198a82",
+  "raw_bytes": 320321,
+  "raw_sha256": "9fb5b6fde8f329b9c34dc17fe1d0e079b39dcf871b0223b724317bcb4fb2c1a5",
+  "chunks": [
+    {
+      "file": "chunk-001.b64",
+      "len": 12000,
+      "sha256": "731a5c2bb2e0f68ce14041a228093879a32074b4ae8126219f8496a19e914b26"
+    },
+    {
+      "file": "chunk-002.b64",
+      "len": 12000,
+      "sha256": "290f1722479ec0d681e29f6d2ae5f8a0ca2b9116e325393752d5a1c999bf9af0"
+    },
+    {
+      "file": "chunk-003.b64",
+      "len": 12000,
+      "sha256": "e02650ccddc8288ffdafa85e96b4b0079ebd1f6d2b6aa6389792d94cb55683c6"
+    },
+    {
+      "file": "chunk-004.b64",
+      "len": 12000,
+      "sha256": "d3db39bef88aa7c1949c4e9c979bc2da3e6b17ec6ce863d387bd9c588debcbfe"
+    },
+    {
+      "file": "chunk-005.b64",
+      "len": 12000,
+      "sha256": "d9e9ac6a0b4b6ee6717dab07ba57c124e7d0b94bb9d11d5dd53be20deff6a59c"
+    },
+    {
+      "file": "chunk-006.b64",
+      "len": 10032,
+      "sha256": "a2884ae482c0e384e7b6feca8185bd4c0b27c58c65a75c7208e625161e69c4ce"
+    }
+  ],
+  "source_snapshot_sha256": "7aedad9a79b4ec8e0f83c39ceaa1e44644309d5029fd7e3526988265f19893ef",
+  "contract_sha256": "4cc0b9294e58b3a82fa470d9b0592ba972254456892176fddfbacd6d361a7a5a",
+  "scope": "Source-qualified same-handle directory stream query and finite diagnosis only. Actual182 Win32 error UNOBSERVED; exact documented EOF38 alone yields no-stream extra0 while own allocation retained. No Windows native success/fullD/admission/engine/grant/dispatch or production change.",
+  "assembly": "Only three new versioned runtime members + exact selector branch. Main preserves actual182 lifecycle/methods and shared180 helpers; retain every old selector and frozen runtime member. Main derives new final physical subject identities.",
+  "old_failures_preserved": true
+}

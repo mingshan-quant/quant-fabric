@@ -1,0 +1,55 @@
+{
+  "schema": "directory_stream_v5_qualified_source_delta_v1",
+  "verdict": "LIMITED_SOURCE_GO",
+  "snapshot": {
+    "path": "verification/d-native-directory-eof-v5-source-snapshot-r1/MANIFEST.json",
+    "size_bytes": 31704,
+    "sha256": "7aedad9a79b4ec8e0f83c39ceaa1e44644309d5029fd7e3526988265f19893ef"
+  },
+  "non_author_review": {
+    "path": "metadata/D-native-directory-eof-v5-readonly-r1/SOURCE_REVIEW_NATIVE_DIRECTORY_EOF_V5_R1.json",
+    "size_bytes": 12085,
+    "sha256": "4c8d8393d9789e3b8eb9ada019f1aeade203617c2ef55f930ae8bb77968e41d4"
+  },
+  "contract": {
+    "path": "metadata/d-native-directory-eof-v5-r1/DIAGNOSTIC_CONTRACT_FINAL.json",
+    "size_bytes": 16549,
+    "sha256": "4cc0b9294e58b3a82fa470d9b0592ba972254456892176fddfbacd6d361a7a5a"
+  },
+  "install_definition": {
+    "path": "metadata/d-native-directory-eof-v5-r1/INSTALL_DELTA.json",
+    "size_bytes": 3027,
+    "sha256": "7bb44a859236e7a59b31d4914889306387156cf0ac7eceb7aa29d7ac4723c7af"
+  },
+  "author_checks": {
+    "passed": 33,
+    "scope": "11 query/directory boundary,9 native diagnostic transfer,7 full parent stages,6 actual Worker insertion/runtime projection; bottom native fixtures, no Windows"
+  },
+  "non_author_checks": {
+    "passed": 14,
+    "selected_affected_cases": 8,
+    "new_independent_cases": 6
+  },
+  "actual_originals_received": {
+    "path": "metadata/MAIN_WORKER182_NATIVE_FAILURE_0031/RECEPTION.json",
+    "size_bytes": 2621,
+    "sha256": "25d732d279f0bf2b2aabcef28abd1115ad46cc8737a72f0ddc7557c51cd5858b"
+  },
+  "actual182_win32_error": "UNOBSERVED",
+  "source_effect": "Only zero return with immediately captured ERROR_HANDLE_EOF38 yields absent returned streams extra0; retain own physical allocation. All other errors finite refusal. Nonzero return strictly parses streams. Initial and terminal full stream receipts equal on same held handle.",
+  "failure_custody": "Same v4 child/process wire schemas and finite diagnostic mechanism; v5 source-fixed predicates added. Old7427/7463 retained. No arbitrary error text/argv/lease/path/stderr projection.",
+  "source_scope_remaining": [
+    "Main actual182 method-preserving composition and new physical source/ZIP/raw+canonical manifest identity",
+    "Applicable actual combination/publication qualification under Main",
+    "Any actual Windows sampling may refuse with a precise non-EOF predicate; no current native success proved",
+    "Existing OriginalNative.chain closes in a loop that can stop on first close failure; unchanged source boundary, no success claim on that path",
+    "FullD currentP/day/native writer/first adoption/typed engine remains separate"
+  ],
+  "admission_issued": false,
+  "engine_started": false,
+  "automatic_retry": false,
+  "private_result_received": false,
+  "production_writes": 0,
+  "dispatch_authorized": false,
+  "frozen_install_description_note": "Frozen install PENDING field records build-time state; this separate pin-bound final qualification supplies subsequent source verdict without altering frozen109."
+}

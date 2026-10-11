@@ -1,0 +1,14 @@
+{
+  "tests_run": 7,
+  "failures": 0,
+  "errors": 0,
+  "source_sha256": "c19f1cc48b09915ed7e1dc4e56d976bd5ae39f4d81580f5aa51e38268a050194",
+  "actual_v4_entry_and_original_algorithm_AST": true,
+  "phase_dependencies": "explicit_no_network_failure_fixtures",
+  "blocked_attempts": [],
+  "Windows": false,
+  "actual181_failure_root_cause_proven": false,
+  "production_writes": 0,
+  "Provider": 0,
+  "network_calls": 0
+}

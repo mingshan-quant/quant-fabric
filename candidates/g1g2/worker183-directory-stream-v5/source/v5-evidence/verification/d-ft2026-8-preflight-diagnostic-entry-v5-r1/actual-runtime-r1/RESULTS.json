@@ -1,0 +1,16 @@
+{
+  "tests": 6,
+  "failures": 0,
+  "errors": 0,
+  "runtime_sha256": "c19f1cc48b09915ed7e1dc4e56d976bd5ae39f4d81580f5aa51e38268a050194",
+  "insertion_sha256": "3a4a52f49d815092f603d8c769c5c014c4cb18849b1ef6fad1010bf23b58dbe6",
+  "actual_runtime_and_Worker_insertion": true,
+  "actual_Native_call": true,
+  "phase_dependencies": "explicit_failure_fixtures; bounded_process_result_fixture_only_no_child",
+  "native_sha256": "0217b7e81c0e38a284ee9a0ef8bc6d64fe88b82bce9388a2ead8676b9efa5ef0",
+  "actual181_root_cause_proven": false,
+  "Windows": false,
+  "full_D": false,
+  "engine_started": false,
+  "audit_effects": []
+}

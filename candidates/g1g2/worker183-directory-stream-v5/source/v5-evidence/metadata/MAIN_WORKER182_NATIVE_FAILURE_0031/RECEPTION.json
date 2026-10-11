@@ -1,0 +1,70 @@
+{
+  "schema": "exact_native_Git_receipt_v1",
+  "commit": "c4f9893858b5a2a3c119e8fc8da19bd105c295b8",
+  "members": [
+    {
+      "path": "READ_THIS_FIRST.md",
+      "bytes": 2585,
+      "sha256": "a936bb16fce5c88e67348b0b245164d58e303da7f8878d79976cfbfd00a78ef3",
+      "git_blob_sha1": "6b155d53a42c7011d5c0cd93b35dbe5e6df6e23b"
+    },
+    {
+      "path": "SAFE_CAPTURE_ORIGINAL.json",
+      "bytes": 13860,
+      "sha256": "2d524e7e4ba89bfd613995adf7e4b081ecf677cff7342bc84d46c6cde0b9a0cf",
+      "git_blob_sha1": "9265b01707bc403c41d438ba90e5463a5819b2ac"
+    },
+    {
+      "path": "MAIN_NATIVE_COUNTEREXAMPLE.json",
+      "bytes": 3693,
+      "sha256": "e6816645b2ef823c048b9b3fe3ff37dcdb59999d1e9822949b4dbea2f813cdde",
+      "git_blob_sha1": "a51523d5ec87e5967ea78168c959d69b723d4ab3"
+    },
+    {
+      "path": "review/actual-terminal-r1/REVIEW.json",
+      "bytes": 17457,
+      "sha256": "b7f14ea2b248c1edb9b1cff398e67c0a741c20a405ab8e354d043e440bed67e2",
+      "git_blob_sha1": "19a4658622f6eca0c0d899b72643f8941ac84cbe"
+    },
+    {
+      "path": "actual-caller/RECONSTRUCTION.json",
+      "bytes": 15899,
+      "sha256": "383fe412d5522f46f0c22e522204efb21adc179e6929e462dd74ef38232969fe",
+      "git_blob_sha1": "dbc68260ef306d54295d77ae988dbdc51d9009c2"
+    }
+  ],
+  "private4343_received": false,
+  "adopted_observation": {
+    "admission_issued": false,
+    "engine_started": false,
+    "exception_class": "OTHER",
+    "first_failure_preserved": true,
+    "native_child": {
+      "child": {
+        "exception_class": "ValueError",
+        "operation": "directory",
+        "predicate": "readonly_native_directory_stream_UNSUPPORTED",
+        "raw_error_exported": false,
+        "schema": "bounded_native_page_child_failure_v4",
+        "source_sha256": "4afd0fb047a7ce03772bce7dab3d424b9f652673fa702959d883e5ac5440d0ed",
+        "stage": "CHILD_NATIVE"
+      },
+      "operation": "directory",
+      "process_outcome": "TERMINAL_UNPROVEN",
+      "raw_error_exported": false,
+      "returncode": 1,
+      "root_ordinal": 4,
+      "schema": "bounded_native_page_process_failure_v4",
+      "source_recheck": "MATCH",
+      "source_sha256": "4afd0fb047a7ce03772bce7dab3d424b9f652673fa702959d883e5ac5440d0ed",
+      "timeout": false,
+      "tree_exit_confirmed": true
+    },
+    "predicate": "UNMAPPED",
+    "raw_error_exported": false,
+    "schema": "bounded_claimed_preflight_first_failure_v4",
+    "stage": "NATIVE_PAGES"
+  },
+  "actual_win32_error": "UNOBSERVED",
+  "prior_reception_failure": "partial first-member write followed by FileNotFoundError; reused exact member, did not replace source bytes"
+}

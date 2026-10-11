@@ -1,0 +1,199 @@
+{
+  "schema": "independent_native_directory_eof_v5_source_review_r1",
+  "verdict": "LIMITED_SOURCE_GO",
+  "must_fix": [],
+  "review_scope": "Only immutable v5 directory EOF/error/stream parser and versioned readonly preflight/Worker insertion delta over retained v4. No wholeD/runtime or production requalification.",
+  "reviewer": {
+    "agent": "/root/deterministic_contract_review",
+    "role": "non-author sole read-only reviewer",
+    "requested_model": "gpt-6.1-sol",
+    "requested_reasoning": "high",
+    "actual_backend_authenticated": false
+  },
+  "snapshot": {
+    "path": "verification/d-native-directory-eof-v5-source-snapshot-r1/MANIFEST.json",
+    "size_bytes": 31704,
+    "sha256": "7aedad9a79b4ec8e0f83c39ceaa1e44644309d5029fd7e3526988265f19893ef",
+    "rows": 109,
+    "payload_bytes": 985961,
+    "all_rows_size_sha256_verified": true,
+    "exact_v4_reuse_rows": 83,
+    "new_versioned_source_rows": 4
+  },
+  "sources": [
+    {
+      "path": "verification/d-native-directory-eof-v5-source-snapshot-r1/integration/qf_d_ft2026_8_preflight_diagnostic_insert_v5.py",
+      "size_bytes": 6389,
+      "sha256": "3a4a52f49d815092f603d8c769c5c014c4cb18849b1ef6fad1010bf23b58dbe6"
+    },
+    {
+      "path": "verification/d-native-directory-eof-v5-source-snapshot-r1/runtime/qf_d_ft2026_8_unadopted_preflight_v5.py",
+      "size_bytes": 18888,
+      "sha256": "c19f1cc48b09915ed7e1dc4e56d976bd5ae39f4d81580f5aa51e38268a050194"
+    },
+    {
+      "path": "verification/d-native-directory-eof-v5-source-snapshot-r1/runtime/qf_d_project_native_pages_diagnostic_v5.py",
+      "size_bytes": 14642,
+      "sha256": "0217b7e81c0e38a284ee9a0ef8bc6d64fe88b82bce9388a2ead8676b9efa5ef0"
+    },
+    {
+      "path": "verification/d-native-directory-eof-v5-source-snapshot-r1/runtime/qf_d_project_readonly_diagnostic_v5.py",
+      "size_bytes": 23149,
+      "sha256": "41d19c3d444e8d8c4dad892e29fdb7ebea4580406fc41bdd2535b74bc4b50095"
+    },
+    {
+      "path": "verification/d-native-directory-eof-v5-source-snapshot-r1/install/qf_d_native_pages.py",
+      "size_bytes": 10095,
+      "sha256": "f3d80b1f028eeaf7f38ba91452012c549da4f91919a7a6a37d0ad2ff5c3ae09c"
+    },
+    {
+      "path": "verification/d-native-directory-eof-v5-source-snapshot-r1/install/qf_d_project_allocation.py",
+      "size_bytes": 22987,
+      "sha256": "cee8209ba98c1d096e8d70cf45a5233ee11f19ea11aecac2f2d11e33bc207ac1"
+    },
+    {
+      "path": "verification/d-native-directory-eof-v5-source-snapshot-r1/install/qf_d_storage/sampler.py",
+      "size_bytes": 21963,
+      "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865"
+    },
+    {
+      "path": "verification/d-native-directory-eof-v5-source-snapshot-r1/install/qf_d_readonly_bootstrap.py",
+      "size_bytes": 27979,
+      "sha256": "aa018c2793799263bc8eb2b2fcbc747ecb23e9fd9602a917f00d6293cce18658"
+    },
+    {
+      "path": "verification/d-native-directory-eof-v5-source-snapshot-r1/install/qf_freqtrade_candidate_health.py",
+      "size_bytes": 12601,
+      "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f"
+    },
+    {
+      "path": "verification/d-native-directory-eof-v5-source-snapshot-r1/install/qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326"
+    },
+    {
+      "path": "verification/d-native-directory-eof-v5-source-snapshot-r1/metadata/diagnostic-v5/INSTALL_DELTA.json",
+      "size_bytes": 3027,
+      "sha256": "7bb44a859236e7a59b31d4914889306387156cf0ac7eceb7aa29d7ac4723c7af"
+    },
+    {
+      "path": "verification/d-native-directory-eof-v5-source-snapshot-r1/metadata/diagnostic-v5/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "size_bytes": 16549,
+      "sha256": "4cc0b9294e58b3a82fa470d9b0592ba972254456892176fddfbacd6d361a7a5a"
+    },
+    {
+      "path": "verification/d-native-directory-eof-v5-source-snapshot-r1/v5-evidence/metadata/MAIN_WORKER182_NATIVE_FAILURE_0031/RECEPTION.json",
+      "size_bytes": 2621,
+      "sha256": "25d732d279f0bf2b2aabcef28abd1115ad46cc8737a72f0ddc7557c51cd5858b"
+    },
+    {
+      "path": "verification/d-native-directory-eof-v5-source-snapshot-r1/v5-evidence/metadata/MAIN_WORKER182_NATIVE_FAILURE_0031/SAFE_CAPTURE_ORIGINAL.json",
+      "size_bytes": 13860,
+      "sha256": "2d524e7e4ba89bfd613995adf7e4b081ecf677cff7342bc84d46c6cde0b9a0cf"
+    },
+    {
+      "path": "verification/d-native-directory-eof-v5-source-snapshot-r1/v5-evidence/metadata/MAIN_WORKER182_NATIVE_FAILURE_0031/review/actual-terminal-r1/REVIEW.json",
+      "size_bytes": 17457,
+      "sha256": "b7f14ea2b248c1edb9b1cff398e67c0a741c20a405ab8e354d043e440bed67e2"
+    }
+  ],
+  "checks": [
+    {
+      "path": "runtime/qf_d_project_native_pages_diagnostic_v5.py:directory_stream_query",
+      "finding": "Original WindowsHandles constructs kernel32 use_last_error=True and declares GetFileInformationByHandleEx HANDLE/int/void*/DWORD argtypes. Same held handle queries FileStreamInfo class7, fixed65536 zero-initialized buffer; set_last_error(0) immediately before DLL call and get_last_error immediately after. Only failed BOOL with error38 emits documented-no-streams receipt. Nonzero BOOL always parses actual buffer even stale38; errors5/6/50/87/122/234/unknown reject. No fallback/retry, no unsupported→zero."
+    },
+    {
+      "path": "install/qf_d_project_allocation.py:directory_stream_upper_bound",
+      "finding": "Original exact parser reused unchanged: bytes24..65536, stream name/type, even bounded UTF16 length, nonnegative63bit allocation/logical, casefold duplicate refusal,64record cap, aligned forward offsets and summed<2**63. Directory original own allocation retained, streams added; EOF only zeros extra stream amount, not directory/all11/task occupancy."
+    },
+    {
+      "path": "runtime/qf_d_project_native_pages_diagnostic_v5.py:Native.directory",
+      "finding": "Original handle chain/NTFS/ancestor constraints retained. Original own-info and child checks remain; final held directory verify/info equality then same-handle stream query, full receipt equality including outcome/error/bufferSHA. Equal upper with changed stream name/outcome rejects. Chain final held-handle verification and close still executes on successful return."
+    },
+    {
+      "path": "runtime/qf_d_project_native_pages_diagnostic_v5.py:NativePages.call/child_main",
+      "finding": "Existing source rawSHA before child/after child retained. Request32768/output512KiB and failure4096B bounds, original8s runner and require_tree_exit retained. New errors project only finite predicates, no exception args/path. Failed/unknown tree stays failure. Actual child/Job was not run independently."
+    },
+    {
+      "path": "runtime/qf_d_project_readonly_diagnostic_v5.py;runtime/qf_d_ft2026_8_unadopted_preflight_v5.py",
+      "finding": "Diff against retained v4 limited to actual_pages module and member/path references, preflight MODE/CACHE/diagnostic field renaming. Original package/loaded paths, manifest/member pins, exact shared180 health/process pins, original75s paging shared90s call and terminal custody/CP/source/clock predicates unchanged. New v5 preflight cache/error seal prevents treating v4 completed diagnostic as v5 authorization."
+    },
+    {
+      "path": "integration/qf_d_ft2026_8_preflight_diagnostic_insert_v5.py",
+      "finding": "Exact system_observability selector imports versioned v5 run/projection; runtime first error sticky on repeated same task, no automatic retry. Finite full field/type validation retained. Old v4 selector does not enter v5 fragment. Fragment is insert-only, not an actual182 wholeWorker overlay."
+    }
+  ],
+  "independent_execution": {
+    "results": {
+      "tests_run": 14,
+      "failures": 0,
+      "errors": 0,
+      "blocked_effects": [],
+      "selected_author_cases": 8,
+      "new_independent_cases": 6,
+      "Windows": false,
+      "real_child": false,
+      "native_authority": false,
+      "program_network_calls": 0,
+      "program_provider_calls": 0,
+      "program_db_calls": 0,
+      "engineering_model_activity": "NOT_ZERO",
+      "engineering_usage_and_fee": "UNKNOWN"
+    },
+    "artifacts": [
+      {
+        "path": "verification/D-native-directory-eof-v5-readonly-r1/run.py",
+        "size_bytes": 11396,
+        "sha256": "7a01340c2557bd8113ac338dbdcd2edf0df2352e036ee6addde5e399d8965852"
+      },
+      {
+        "path": "verification/D-native-directory-eof-v5-readonly-r1/RESULTS.json",
+        "size_bytes": 383,
+        "sha256": "fa78728d36e43922a33e38f42553e9aa5a49c0c0eeb6d4f9439d45b8933445d0"
+      },
+      {
+        "path": "verification/D-native-directory-eof-v5-readonly-r1/unittest.txt",
+        "size_bytes": 1831,
+        "sha256": "5c236bbb2f4aeeb9d08d8b3adbdf515ffd6a58781a76a22ccc05f2e6e48c5d5e"
+      }
+    ],
+    "classification": "8 selected author-defined boundary cases independently rerun using fixed native/chain/parser bodies +6 new independent cases. Not 33 new tests; not author33 suite replay. DLL BOOL/last_error/handle and metadata are explicit bottom fixtures; insertion executes actual AST, bad-contract transport never occurs.",
+    "new_cases": [
+      "terminal own-info drift rejects and closes both handles",
+      "held close failure cannot return EOF success",
+      "duplicate casefold stream and63bit summed allocation overflow reject",
+      "deadline before final native query rejects and closes handles",
+      "actual v5 selector bad contract sticky same first error/no retry",
+      "old v4 selector does not enter v5"
+    ],
+    "os_audit": "Python audit denied network/process/SDK-like dlopen/database events and writes outside own review dir; blocked_effects empty. Audit is not OS sandbox qualification."
+  },
+  "author_evidence": "33 reported author passes (11 EOF,9 native failure projection,7 parent,6 insertion) read as author evidence only, not independent passes. Initial author EOF fixture failure preserved unchanged in fixed snapshot.",
+  "observed_existing_limits": [
+    "Original Native.chain finally closes reversed handles sequentially; a close failure interrupts remaining closes. Our close-only control verifies refusal/no success, not full cleanup or first-error preservation under simultaneous original-chain cleanup failure. This is unchanged original behavior, not a new EOF authorization claim.",
+    "Original kernel32 default c_int return ABI is compatible with Windows BOOL; fixtures cannot establish actualWindowsDLL/NTFS behavior. No independent Win32 API documentation network lookup occurred; documentedEOF is retained provided Main source-contract claim.",
+    "Main exact safe13860B/2d524e7e and terminal17457B/b7f14ea prove one original v4 directory root4 unsupported failure. Actual Win32 error UNOBSERVED; cannot infer it was38 or predict v5 native PASS.",
+    "Main must method-preserving assemble actual182 selector plus three modules, retain shared180 originals and every old route, verify finalrelease/Worker/package/manifest identities before authorized adoption. No actual assembly/deployment proof here.",
+    "All11 Windows allocation/journal facts, current externalP/index/old charge, physical metadata growth/writer fence, RAM and firstadopt/engine authority remain separate UNKNOWN/UNQUALIFIED. v5 read-only success does not issue admission/config/CP/research authority."
+  ],
+  "qualification": {
+    "source_only": true,
+    "Windows": false,
+    "actual_child": false,
+    "production": false,
+    "actual_adoption": false,
+    "research_admission": false,
+    "full_D": false,
+    "actual182_win32_error": "UNOBSERVED"
+  },
+  "effects_and_usage": {
+    "engineering_model_activity": "NOT_ZERO",
+    "engineering_model_usage": "UNKNOWN",
+    "engineering_model_fee": "UNKNOWN",
+    "validation_program_network_calls": 0,
+    "validation_program_Provider_calls": 0,
+    "validation_program_DB_calls": 0,
+    "real_Windows_child_calls": 0
+  },
+  "preservation": "Candidate/inputs/oldv4/fixed109/shared180/Host unchanged; writes only own metadata and verification directories. Old failed canonical7463 preserved."
+}
