@@ -1,0 +1,38 @@
+{
+  "candidate_sources_modified": false,
+  "file_count": 6,
+  "files": [
+    {
+      "bytes": 12470,
+      "path": "check_actual.py",
+      "sha256": "77bcb57f8db4ac07b52c005c6b1fe8b3a0e92c010d62b3b4e95eb77a01c65789"
+    },
+    {
+      "bytes": 472,
+      "path": "isolation.sb",
+      "sha256": "4152a9c3d244761fd1ec6e9a977d0bbb3202ad5407ec79cfcc2ec330fafc4666"
+    },
+    {
+      "bytes": 45635,
+      "path": "RESULTS.json",
+      "sha256": "85f9cfd40b35b3e8ce20a5cc4c6c987661e1835494ed9bcd1c54626c12b02cf1"
+    },
+    {
+      "bytes": 8358,
+      "path": "freeze_ticket.py",
+      "sha256": "8557e3c8d58b931f637d7f6a0a5acad8733d0d7a9d753c88aa14e158717fdbf5"
+    },
+    {
+      "bytes": 11369,
+      "path": "REVIEW.json",
+      "sha256": "56700e58cb33336c23023df44e24b48e35b2377e5a691db6b8841ceafa7331f7"
+    },
+    {
+      "bytes": 672,
+      "path": "FROZEN_TICKET_CONSUMPTION.json",
+      "sha256": "6ea5e1eb922479f5bc10dfc2830e76bbc8acef949f8337fe490c175e0b97db22"
+    }
+  ],
+  "schema": "independent182_exact_input_review_manifest_v1",
+  "total_bytes": 78976
+}

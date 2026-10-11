@@ -1,5 +1,16 @@
 # 当前状态与精确接棒
 
+## 2026-10-12 00:43当前：182已实际执行，准确失败反例已交原Cloud
+
+- Worker182自然激活，generation `4de80c3fb0264eaf8ce6652b947ffca9`；原自治检查canonical7457完成、7459清理，00:17无任务/claim。原包发布不是经济资格，Windows正式Freqtrade仍2026.8。
+- [唯一新诊断](../candidates/g1g2/worker182-claimed-diagnostic-v4/actual-terminal/MAIN_NATIVE_COUNTEREXAMPLE.json) `qf-r10r2-claimed-preflight182-v4-20261012-001` 沿原Hub入口7460登记、7462领取、7463回传FAILED。领取到结果8.903209秒，原子进程字段明确非超时；Worker/manifest/generation/fence一致。外层SSH等待中断后只读对账原systemd及intent，未重复启动。
+- 实际失败为 `CHILD_NATIVE / readonly_native_directory_stream_UNSUPPORTED`，directory、root_ordinal=4；source `4afd0fb0...` 现场重核MATCH。原生进程树已退出，未启动研究引擎、未发admission。此错误码尚不证明Windows不支持，也不证明磁盘占用为零。
+- [非作者终态复核](../candidates/g1g2/worker182-claimed-diagnostic-v4/review/actual-terminal-r1/REVIEW.json) SHA256 `b7f14ea2b248c1edb9b1cff398e67c0a741c20a405ab8e354d043e440bed67e2` 的5项检查通过，仅接受真实FAILED链与诊断保真。4343B私有原件留Main/Hub；安全原始投影13860B入仓，缺失字段没有补成空对象。不是nativePASS、fullD或grant。
+- 原Cloud `01a0fea2-92db-7268-a6ac-326d6661102f` 已经原通路收到准确反例，继续原D/engine源码写面；Main不竞争改码，不重派181或182未变任务。后续须固定新源码、受影响独核及现场结果。任务消息送达与实际消费分别留证。
+- 本次新经济结果0、新grant未成立、原HELD及消耗保留。完整D、有限研究治理和自动经济后继仍未完成。最新Google01/Obsidian目前只覆盖此前v4源件，本次终态补传中；Dots最新消费未证，没有新增Owner材料动作。
+
+以下为既有时点记录，后来的事实仅覆盖其对应范围。
+
 ## 2026-10-12 00:08当前：182诊断包已发布，等待原Host实际激活
 
 - 21:58:50原发布事务完成，22:03实际Worker181源码、包和manifest匹配；保留180共享消费者，R1拒绝原件不改。原自治链随后完成本代lease检查，22:29工蜂空闲。这不是研究grant或经济产出。

@@ -1,0 +1,209 @@
+{
+  "schema": "worker182_actual_archive_verification_v1",
+  "at_utc": "2026-10-11T16:48:33.411Z",
+  "bound_members": 41,
+  "repository_mappings_verified": 40,
+  "large_package_retained": 1,
+  "private_original_exported": false,
+  "secret_pattern_hits": 0,
+  "files": [
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/AUTHOR_BINDING_RESULTS.json",
+      "bytes": 4084,
+      "sha256": "1dbc242d992cf136355ea32c24f56dd28df4ec6a9874ba24cc476f57c17a59f7"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/BIND_REQUEST.json",
+      "bytes": 1744,
+      "sha256": "443a961a3e71242b275685f6e5fa4eccdb3823a9104629ca0cb250590d766139"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/BIND_RESULT.json",
+      "bytes": 333,
+      "sha256": "8194713f31d637dd1ff36cc417cea49eaadae35d9fae42f745c54d121199a1a5"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/HANDOFF_TO_MAIN_AND_POPPER.json",
+      "bytes": 1630,
+      "sha256": "7117a259064b0567e38772ccbe9f8af32c4085ceea6603862a0507391fad79fd"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/MAIN_CALLER_COMMANDS.json",
+      "bytes": 2679,
+      "sha256": "ea4f279199465e88063ce3ed72339d17f79d122677ff02c344211fc66968d183"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/ORIGINAL_BOUND_MANIFEST.json",
+      "bytes": 9890,
+      "sha256": "50ebf31ed561fdc310edbaf39cf21eb488c32baa00e087a0155ec5207dc2fd3f"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/RECONSTRUCTION.json",
+      "bytes": 15899,
+      "sha256": "383fe412d5522f46f0c22e522204efb21adc179e6929e462dd74ef38232969fe"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/STAGE_PLAN.json",
+      "bytes": 9429,
+      "sha256": "c3343dd1ea88d48cf9386654bc4fa9c634265b36a7169a991aabaae9351d554a"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/bundle/collect_preflight182.py",
+      "bytes": 21573,
+      "sha256": "0a5eabf9aeb83a84d963c2216e36173869ab3d6d7d782b11658c98a687e90ab0"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/bundle/local-worker-client_windows_v1.1.23.182_manifest.json",
+      "bytes": 119352,
+      "sha256": "950dd8fde3466f2bcaff860eb6ff9dbaa57a7bde33097bec0b5036f53a669c69"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/bundle/preflight/ACTIVATION.json",
+      "bytes": 35478,
+      "sha256": "d26cfe074da226ae38b19e2ddc930542c07e49f50f5bc36aee55271fd32db123"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/bundle/preflight/CALLER_BINDING.json",
+      "bytes": 558,
+      "sha256": "8355387aa98c3cbafc1495f0d09159de1f8578da095774c75b4355742451d136"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/bundle/preflight/INPUT.json",
+      "bytes": 1506,
+      "sha256": "bec8e84f89ef206356fb9cf95754470158a6a3853fc0d5f3f8bd07206f46ea23"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/bundle/preflight/REVIEW_CONTRACT.json",
+      "bytes": 2787,
+      "sha256": "65db6c033928cab3414cbbaa9af8b72650f985291b39dd02a1f0cd3afcb33961"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/bundle/preflight182_once.py",
+      "bytes": 9039,
+      "sha256": "a1af3e95106017ad8bb273cb3357a86f50631932b1293607c6b560f967f88c64"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/bundle/publication.json",
+      "bytes": 1458,
+      "sha256": "fdf57c11d62675e410f78675983cdabadf3db7f7f9fc74b4577dd90ebe5bbe6d"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/bundle/run_bounded182.py",
+      "bytes": 7553,
+      "sha256": "c0424a4b4c0f020f35f1e63b46dbb4d362f2bfce520261649c10f5ba71e6ecd4"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/bundle/source/BASE181_MANIFEST.json",
+      "bytes": 116904,
+      "sha256": "0c5e46a96f8879e93c0a35a3c0b7d7708b9fab5bb1fb3db0eaea362ee800666b"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-caller/freeze_actual182.py",
+      "bytes": 14223,
+      "sha256": "6ddf50798a50878da61a1146abdb0b3c62c42a7b11d57c56b4bb84f7aa2c1429"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-terminal/COLLECTOR_RETURN.json",
+      "bytes": 659,
+      "sha256": "40a6436892cbd9f91260a2ca0018c30e0a44688ea7013f070067863c3d53a83b"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-terminal/DRYRUN_RESULT.json",
+      "bytes": 561,
+      "sha256": "52744f964969fa5afe8f546d36c51caf08095cf51e39451927b453f384e24169"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-terminal/INGEST_RESULT.json",
+      "bytes": 561,
+      "sha256": "84811f14e65c572d9b91a0d9352f1db98b32bbc6fcfa6d80581f512bb6f047fb"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-terminal/MAIN_NATIVE_COUNTEREXAMPLE.json",
+      "bytes": 3693,
+      "sha256": "e6816645b2ef823c048b9b3fe3ff37dcdb59999d1e9822949b4dbea2f813cdde"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-terminal/READ_THIS_FIRST.md",
+      "bytes": 2585,
+      "sha256": "a936bb16fce5c88e67348b0b245164d58e303da7f8878d79976cfbfd00a78ef3"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-terminal/SAFE_CAPTURE_ORIGINAL.json",
+      "bytes": 13860,
+      "sha256": "2d524e7e4ba89bfd613995adf7e4b081ecf677cff7342bc84d46c6cde0b9a0cf"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-terminal/SAFE_RESULT_PROJECTION.json",
+      "bytes": 3860,
+      "sha256": "44a69f0a11811b7b7d05e0a94e353bc4ad97a7ceb9cdb9ccafe36c89152906b8"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/actual-terminal/SSH_INGEST_INITIAL_RETURN.json",
+      "bytes": 1530,
+      "sha256": "148fce7932cf200e6101c703e6b965d8d50cbebdd6db9b8d9386ba22d79af128"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/review/exact-caller-r1/FROZEN_TICKET_CONSUMPTION.json",
+      "bytes": 672,
+      "sha256": "6ea5e1eb922479f5bc10dfc2830e76bbc8acef949f8337fe490c175e0b97db22"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/review/exact-caller-r1/MANIFEST.json",
+      "bytes": 1070,
+      "sha256": "bca1bb204432637ed16e357b211bd1651933a5c8f4c31bd3fb23606e17ec3fd0"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/review/exact-caller-r1/RESULTS.json",
+      "bytes": 45635,
+      "sha256": "85f9cfd40b35b3e8ce20a5cc4c6c987661e1835494ed9bcd1c54626c12b02cf1"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/review/exact-caller-r1/REVIEW.json",
+      "bytes": 11369,
+      "sha256": "56700e58cb33336c23023df44e24b48e35b2377e5a691db6b8841ceafa7331f7"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/review/exact-caller-r1/check_actual.py",
+      "bytes": 12470,
+      "sha256": "77bcb57f8db4ac07b52c005c6b1fe8b3a0e92c010d62b3b4e95eb77a01c65789"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/review/exact-caller-r1/freeze_ticket.py",
+      "bytes": 8358,
+      "sha256": "8557e3c8d58b931f637d7f6a0a5acad8733d0d7a9d753c88aa14e158717fdbf5"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/review/exact-caller-r1/isolation.sb",
+      "bytes": 472,
+      "sha256": "4152a9c3d244761fd1ec6e9a977d0bbb3202ad5407ec79cfcc2ec330fafc4666"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/review/actual-terminal-r1/MANIFEST.json",
+      "bytes": 646,
+      "sha256": "0ffe3500180f312212c2530e72dbfad7c0e2ea717e2e5a19e6303649b04eb5b5"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/review/actual-terminal-r1/REVIEW.json",
+      "bytes": 17457,
+      "sha256": "b7f14ea2b248c1edb9b1cff398e67c0a741c20a405ab8e354d043e440bed67e2"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/review/actual-terminal-r1/isolation.sb",
+      "bytes": 468,
+      "sha256": "ded709e5be15c2aa8f2ec9c191f2b3555a7d5e914f96bb7d72a6236c5dc4507e"
+    },
+    {
+      "path": "candidates/g1g2/worker182-claimed-diagnostic-v4/review/actual-terminal-r1/verify_terminal.py",
+      "bytes": 18852,
+      "sha256": "b7fa17fe2bb321f05552f85917fc4681e02fec5a7d798122bbc57deba6d7e153"
+    }
+  ],
+  "files_total_bytes": 520897,
+  "Cloud_consumption": {
+    "thread": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "active_turn": "01a12b8d-d83d-70bf-b8d8-4d15f75119c7",
+    "cursor": "47590ffd-d222-4347-a3e1-1c83af7db8fe:246",
+    "actual_statement": "Source collapsed zero returns; no native error captured; fixing precise EOF compatibility with refusal and start/end checks retained",
+    "implementation_complete": false
+  }
+}

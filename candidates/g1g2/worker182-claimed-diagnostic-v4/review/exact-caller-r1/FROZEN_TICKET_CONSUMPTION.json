@@ -1,0 +1,16 @@
+{
+  "DB": 0,
+  "Hub": 0,
+  "Provider": 0,
+  "Windows": 0,
+  "candidate_bundle_unchanged": true,
+  "collector_and_runner_actual_ticket_accepted": true,
+  "dispatch": 0,
+  "original_publication_binding_accepted": true,
+  "review": {
+    "bytes": 11369,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight182-v4-r1/exact-caller-review-r1/REVIEW.json",
+    "sha256": "56700e58cb33336c23023df44e24b48e35b2377e5a691db6b8841ceafa7331f7"
+  },
+  "status": "PASS"
+}

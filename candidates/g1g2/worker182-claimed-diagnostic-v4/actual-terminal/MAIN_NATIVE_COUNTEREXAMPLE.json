@@ -1,0 +1,75 @@
+{
+  "schema": "worker182_native_counterexample_v1",
+  "observed_utc": "2026-10-11T16:37:37.426Z",
+  "task_id": "qf-r10r2-claimed-preflight182-v4-20261012-001",
+  "canonical": {
+    "register": 7460,
+    "claim": 7462,
+    "result": 7463
+  },
+  "claimed_utc": "2026-10-11T16:31:20.432873+00:00",
+  "result_utc": "2026-10-11T16:31:29.336082+00:00",
+  "duration_seconds": 8.903209,
+  "identity": {
+    "worker_version": "1.1.23.182",
+    "package_hash": "0b0638db08eabb58e27b099c1aab472a6d4dff88a8d2991db7452e805d2fbfb4",
+    "runtime_source_hash": "041365df7a1ccb38ca2491cd965e89e597d9f7b538f5b8d136b4ae721a9cc2ed",
+    "manifest_identity_hash": "496e0032a199a19ecbd9f9c9ce287ce7565fdc44172cd9509f7e9efbf88c00df",
+    "runtime_instance_id": "4de80c3fb0264eaf8ce6652b947ffca9"
+  },
+  "actual_result": "FAILED",
+  "reason": {
+    "admission_issued": false,
+    "engine_started": false,
+    "exception_class": "OTHER",
+    "first_failure_preserved": true,
+    "native_child": {
+      "child": {
+        "exception_class": "ValueError",
+        "operation": "directory",
+        "predicate": "readonly_native_directory_stream_UNSUPPORTED",
+        "raw_error_exported": false,
+        "schema": "bounded_native_page_child_failure_v4",
+        "source_sha256": "4afd0fb047a7ce03772bce7dab3d424b9f652673fa702959d883e5ac5440d0ed",
+        "stage": "CHILD_NATIVE"
+      },
+      "operation": "directory",
+      "process_outcome": "TERMINAL_UNPROVEN",
+      "raw_error_exported": false,
+      "returncode": 1,
+      "root_ordinal": 4,
+      "schema": "bounded_native_page_process_failure_v4",
+      "source_recheck": "MATCH",
+      "source_sha256": "4afd0fb047a7ce03772bce7dab3d424b9f652673fa702959d883e5ac5440d0ed",
+      "timeout": false,
+      "tree_exit_confirmed": true
+    },
+    "predicate": "UNMAPPED",
+    "raw_error_exported": false,
+    "schema": "bounded_claimed_preflight_first_failure_v4",
+    "stage": "NATIVE_PAGES"
+  },
+  "old181_failed7427": "PRESERVED_NOT_REPLAYED",
+  "diagnostic_transport": "FIXED_V4_ENVELOPE_MATCHED",
+  "source_predicates_absent_not_synthesized": true,
+  "private_original": {
+    "bytes": 4343,
+    "sha256": "cbe7673a819fd3828c1dc961adcce5ec4d90c199b822086c4f372d61ef6e2624",
+    "Hub_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release182-v4/main-transport/preflight/result-raw/7463-0-cbe7673a819fd3828c1dc961adcce5ec4d90c199b822086c4f372d61ef6e2624.json",
+    "Main_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/caller-template-r1/actual-bound-r1/actual-capture1/PRIVATE_RESULT.json",
+    "public_export": false
+  },
+  "safe_original": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/caller-template-r1/actual-bound-r1/actual-capture1/runlogs__capture-1__stdout",
+    "bytes": 13860,
+    "sha256": "2d524e7e4ba89bfd613995adf7e4b081ecf677cff7342bc84d46c6cde0b9a0cf"
+  },
+  "next_receiver": {
+    "thread": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "scope": "original D native stream compatibility source and first-engine integration",
+    "send_returned": true,
+    "consumption_proven": false
+  },
+  "new_grant": false,
+  "new_economic_results": 0
+}

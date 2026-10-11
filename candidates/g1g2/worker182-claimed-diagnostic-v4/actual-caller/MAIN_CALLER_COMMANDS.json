@@ -1,0 +1,66 @@
+{
+  "caller_attempts": {
+    "dryrun": 1,
+    "ingest": 1
+  },
+  "capture": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release182-v4/main-transport/run_bounded182.py",
+    "capture",
+    "--attempt",
+    "<1..20_READONLY_CAPTURE_INDEX>",
+    "--review-sha256",
+    "<EXACT_POPPER_CALLER_REVIEW_SHA256>",
+    "--intent-sha256",
+    "<ACTUAL_INGEST_INTENT_SHA256>",
+    "--floor-exclusive",
+    "<ACTUAL_INGEST_FLOOR>"
+  ],
+  "capture_on_unknown": "Use original --reconcile-unknown with actual persisted intent/floor; never re-ingest.",
+  "dryrun": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release182-v4/main-transport/run_bounded182.py",
+    "dryrun",
+    "--attempt",
+    "1",
+    "--review-sha256",
+    "<EXACT_POPPER_CALLER_REVIEW_SHA256>"
+  ],
+  "fresh_policy": "Original runtime worker<120s, durable<300s, both idle/same generation, original gate and stable sampling at each invoke. No offline sample reserves idle.",
+  "generation": "4de80c3fb0264eaf8ce6652b947ffca9",
+  "ingest": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release182-v4/main-transport/run_bounded182.py",
+    "ingest",
+    "--attempt",
+    "1",
+    "--review-sha256",
+    "<EXACT_POPPER_CALLER_REVIEW_SHA256>"
+  ],
+  "input_sha256": "bec8e84f89ef206356fb9cf95754470158a6a3853fc0d5f3f8bd07206f46ea23",
+  "limits": {
+    "caller_stdout_drain_seconds": 180,
+    "capture_count_ceiling": 20,
+    "capture_stdout_drain_seconds": 30,
+    "collector_alarm_seconds": 20,
+    "normal_child_exit_wait_seconds": 2,
+    "owned_child_failure_reap_seconds": 5,
+    "stderr_bytes": 2097152,
+    "stdout_bytes": 2097152
+  },
+  "new_claim": "Only original API; no supplied claim or lease.",
+  "order": [
+    "Verify stage pins without replacement",
+    "Stage actual nonauthor review and verify SHA",
+    "Main runs dryrun once",
+    "Only same-review RETURNED_CONFIRMED permits ingest once",
+    "Capture exact task bounded canonical result; unknown means reconcile, not retry"
+  ],
+  "runner_sha256": "c0424a4b4c0f020f35f1e63b46dbb4d362f2bfce520261649c10f5ba71e6ecd4",
+  "schema": "exact182_Main_commands_REQUIRE_REAL_REVIEW_v1",
+  "scope": "One system_observability fixed v4 readonly preflight. No D adopt, engine, grant, Provider or FT switch.",
+  "task_id": "qf-r10r2-claimed-preflight182-v4-20261012-001"
+}

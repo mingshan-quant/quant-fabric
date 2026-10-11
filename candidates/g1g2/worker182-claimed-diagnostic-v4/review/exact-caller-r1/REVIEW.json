@@ -1,0 +1,125 @@
+{
+  "Hermes_signature": false,
+  "Main_execution_conditions": [
+    "Stage only exact STAGE_PLAN31 into the original fixed Hub base, preserving existing identical files. Unexpected content/alias/occupation is a refusal, not permission to overwrite.",
+    "Stage these exact new reviewer bytes as preflight/REVIEW.json and use their SHA with MAIN_CALLER_COMMANDS. The publication review/results.json remains7a516283 unchanged.",
+    "Main sole operator: original run_bounded182 dryrun --attempt1, then only same-review RETURNED_CONFIRMED permits ingest --attempt1. Do not delete/reset any intent/log/result or retry an UNKNOWN.",
+    "Fresh current182 generation4de80c3fb0264eaf8ce6652b947ffca9, idle worker and durable, original source pins, dispatch gate and dedup must pass at actual invocation. Wait naturally if busy; no task interruption is authorized.",
+    "Maintain supervisor cleanup room: caller drain180s plus2s wait and5s owned reap; outer supervision must not truncate that path (minimum190s, recommended210s inherited). Capture uses30s drain and original20s collector alarm.",
+    "After actual ingest, use its persisted intent SHA and pre-call floor, exact task, bounded original collector. On unknown use reconcile-unknown, never re-ingest. Registration/claim is not a result; missing evidence is not failure or zero usage.",
+    "Preserve old181 failed7427 and all earlier errors. This ticket permits neither replay of those tasks nor D first-adopt/engine/model/FT switch/research grant/native success assertions."
+  ],
+  "Provider_authorized": false,
+  "Registry_signature": false,
+  "activation": {
+    "bytes": 35478,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/caller-template-r1/actual-bound-r1/bundle/preflight/ACTIVATION.json",
+    "sha256": "d26cfe074da226ae38b19e2ddc930542c07e49f50f5bc36aee55271fd32db123"
+  },
+  "actual_caller_candidate_manifest": {
+    "bytes": 9890,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/caller-template-r1/actual-bound-r1/MANIFEST.json",
+    "sha256": "50ebf31ed561fdc310edbaf39cf21eb488c32baa00e087a0155ec5207dc2fd3f"
+  },
+  "actual_execution_by_reviewer": false,
+  "actual_native_result_reviewed": false,
+  "assessment": [
+    "Frozen actual41 files/2555120B verified by size/SHA256/Gitblob; static29 unchanged. Existing15 publication and source/package tests were not repeated.",
+    "All18 exact caller files independently mapped to actual bytes and contract. INPUT equals full pinned v4 config including exact182 package/source/semantic/version. No added claim, nonce, lease, grant or model option.",
+    "Activation equals complete Main0017 raw body d26cfe07, observed2026-10-11T16:17:06.822954Z. Worker and durable agree on4de80c3fb0264eaf8ce6652b947ffca9 and original host owner; both idle at that sample, canonical authoritative, no conflict, durable blockers empty.",
+    "Embedded Main0017 publication and comprehensive review decoded to exact original bytes fdf57c11 and7a516283. All9 observed entry/runtime pins match accepted API28 fixtures and182 pair. These are consumed local Main readbacks, not an independent live connection.",
+    "Same original bootstrap/maintenance CLI/API28 owner/scope mapping retained; source paths and identity guards not widened. All three actual caller/runner/collector gates consumed the exact18 binding in isolated checks with no invocation or DB access.",
+    "This new task differs from old181 failed7427 task and autonomy tasks. No prior dryrun/ingest intent or author-produced caller review exists in the frozen local bundle. Production absence must still be checked by original dedup; local absence is not a live claim.",
+    "17 existing stage members require exact equality without replacement;14 new members are create-only or identical. Runtime fresh worker/durable, stable snapshot, original risk gate, dedup, same-review dryrun, single intent and UNKNOWN no retry remain.",
+    "Previously qualified v4 collector retains parent-only failure, typed unknown/null/presence distinctions and fixed privacy envelopes. It archives exact private result bytes and exposes bounded allowlisted projection; no failure defaults or automatic fullD/native inference.",
+    "Busy0015 and stale sample were independently rejected. Historical0017 idle is evidence for binding, not a reservation and not a reason to skip fresh checks."
+  ],
+  "blocking_findings": [],
+  "cost_semantics": "Program Provider0 is not zero-cost attribution for subscriptions or this review.",
+  "effects": {
+    "Hub": 0,
+    "Provider": 0,
+    "SQLite": 0,
+    "Windows": 0,
+    "actual_children": 0,
+    "dispatch": 0,
+    "network": 0
+  },
+  "engine_authorized": false,
+  "exact_Main_commands": {
+    "bytes": 2679,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/caller-template-r1/actual-bound-r1/MAIN_CALLER_COMMANDS.json",
+    "sha256": "ea4f279199465e88063ce3ed72339d17f79d122677ff02c344211fc66968d183"
+  },
+  "exact_stage_plan": {
+    "bytes": 9429,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/caller-template-r1/actual-bound-r1/STAGE_PLAN.json",
+    "sha256": "c3343dd1ea88d48cf9386654bc4fa9c634265b36a7169a991aabaae9351d554a"
+  },
+  "files": {
+    "RELEASE_IDENTITY.json": "dc7fc5b801d83179116511258778db66f00c17ffa5c1b1b3cd581587ffa3445b",
+    "api28_binding.py": "ad44aa277fce1d53eb6cb595886adfdf7df64598fec101fd02c8b28bc76af5ae",
+    "binding-delta-MANIFEST.json": "0862de127546d533f9336711b75fdbee0de5cf1e9865240b146d5e713cb4144a",
+    "collect_preflight182.py": "0a5eabf9aeb83a84d963c2216e36173869ab3d6d7d782b11658c98a687e90ab0",
+    "consumer_owner_scope.json": "b3668cd229e05d06c5d14fbf5c49ef573a4b48c768dbd0a477eaaf88153e1021",
+    "preflight/ACTIVATION.json": "d26cfe074da226ae38b19e2ddc930542c07e49f50f5bc36aee55271fd32db123",
+    "preflight/CALLER_BINDING.json": "8355387aa98c3cbafc1495f0d09159de1f8578da095774c75b4355742451d136",
+    "preflight/INPUT.json": "bec8e84f89ef206356fb9cf95754470158a6a3853fc0d5f3f8bd07206f46ea23",
+    "preflight/original_profile_once.py": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+    "preflight182_once.py": "a1af3e95106017ad8bb273cb3357a86f50631932b1293607c6b560f967f88c64",
+    "publish_worker182.py": "7b8d83e00bdaaf0b6a0eeea88bae9c1228dbcd1bc12f7baeb598b2e6df7ae1cc",
+    "reuse/collect_maintenance010_r2.py": "1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549",
+    "reuse/collect_metadata180.py": "aad40044be7eb0796961e63805f37707d8bc7822f456533194f40a49c4472691",
+    "reuse/d_once.py": "dcc1e81f6500a32ad2b326bc702b2e9f7193639383590693bd233dc3d3482997",
+    "reuse/original_profile_once.py": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+    "run_bounded182.py": "c0424a4b4c0f020f35f1e63b46dbb4d362f2bfce520261649c10f5ba71e6ecd4",
+    "source/DIAGNOSTIC_CONTRACT_FINAL.json": "e0c0a932bbbe5da1f6923b4497c1b870308717c977bf71a7018556e2430e81c2",
+    "source/FIXED_CONFIG.json": "5155790b9d1bba64b450e8168ca9a2ab6013eff15a20a3c203a83a0017d7ab0a"
+  },
+  "first_adopt_mutation_qualified": false,
+  "freqtrade_switch_authorized": false,
+  "fullD_qualified": false,
+  "generation": "4de80c3fb0264eaf8ce6652b947ffca9",
+  "inherits_static_review": {
+    "bytes": 11570,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight182-v4-r1/caller-collector-template-review-r1/REVIEW.json",
+    "sha256": "d50dfa6e482befbccf0d7efdf0ff7a450cdb90465df75446915423ff0d033d98"
+  },
+  "input_sha256": "bec8e84f89ef206356fb9cf95754470158a6a3853fc0d5f3f8bd07206f46ea23",
+  "model_execution_authorized": false,
+  "must_fix": [],
+  "native_Windows_already_passed": false,
+  "new_budget_authorized": false,
+  "new_economic_results_qualified": false,
+  "publication_receipt": {
+    "bytes": 1458,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/caller-template-r1/actual-bound-r1/bundle/publication.json",
+    "sha256": "fdf57c11d62675e410f78675983cdabadf3db7f7f9fc74b4577dd90ebe5bbe6d"
+  },
+  "publication_review": {
+    "bytes": 19601,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/caller-template-r1/actual-bound-r1/bundle/review/results.json",
+    "sha256": "7a516283fb2497a8f2ca3042d6b1fcdfcc35df712fd8147f69ddb0457ede4c1e"
+  },
+  "publication_review_sha256": "7a516283fb2497a8f2ca3042d6b1fcdfcc35df712fd8147f69ddb0457ede4c1e",
+  "qualification_scope": "One exact new182 system_observability fixed claimed diagnostic_v4 readonly task; engineering qualification only.",
+  "recorded_utc": "2026-10-11T16:26:10.369433+00:00",
+  "research_grant": false,
+  "residual_check_summary": {
+    "author24_rerun": false,
+    "failed": 0,
+    "groups": 5,
+    "passed": 5,
+    "static9_reused": true
+  },
+  "residual_checks": {
+    "bytes": 45635,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight182-v4-r1/exact-caller-review-r1/RESULTS.json",
+    "sha256": "85f9cfd40b35b3e8ce20a5cc4c6c987661e1835494ed9bcd1c54626c12b02cf1"
+  },
+  "resource_grant": false,
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "schema": "independent182_actual_caller_v4_once_review_v1",
+  "task_id": "qf-r10r2-claimed-preflight182-v4-20261012-001",
+  "verdict": "QUALIFIED_EXACT_WORKER182_CLAIMED_DIAGNOSTIC_V4_ONCE"
+}

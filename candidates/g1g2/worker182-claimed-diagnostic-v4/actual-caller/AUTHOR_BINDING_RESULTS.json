@@ -1,0 +1,143 @@
+{
+  "actual_activation_sha256": "d26cfe074da226ae38b19e2ddc930542c07e49f50f5bc36aee55271fd32db123",
+  "actual_observed_utc": "2026-10-11T16:17:06.822954+00:00",
+  "audit_network_and_children_denied": true,
+  "binding_result": {
+    "claim_created": false,
+    "generation": "4de80c3fb0264eaf8ce6652b947ffca9",
+    "input_sha256": "bec8e84f89ef206356fb9cf95754470158a6a3853fc0d5f3f8bd07206f46ea23",
+    "nonce_created": false,
+    "state": "LOCAL_INPUT_REQUIRES_EXACT_NONAUTHOR_CALLER_REVIEW_NOT_DISPATCH",
+    "task_id": "qf-r10r2-claimed-preflight182-v4-20261012-001"
+  },
+  "busy0015_original_retained": true,
+  "checks": [
+    {
+      "name": "frozen_template_manifest_identity",
+      "passed": true
+    },
+    {
+      "name": "all29_frozen_template_files_unchanged",
+      "passed": true
+    },
+    {
+      "name": "latest_actual_sample_time",
+      "passed": true
+    },
+    {
+      "name": "sample_no_production_effects",
+      "passed": true
+    },
+    {
+      "name": "actual_worker_idle_not_filename",
+      "passed": true
+    },
+    {
+      "name": "actual_durable_idle_not_filename",
+      "passed": true
+    },
+    {
+      "name": "all_new_slots_observed_absent",
+      "passed": true
+    },
+    {
+      "name": "actual_raw_publication.json",
+      "passed": true
+    },
+    {
+      "name": "actual_raw_review/results.json",
+      "passed": true
+    },
+    {
+      "name": "actual_generation_bound",
+      "passed": true
+    },
+    {
+      "name": "original_fresh_accepts_actual_idle_at_observed_time",
+      "passed": true
+    },
+    {
+      "name": "same_generation_durable_identity",
+      "passed": true
+    },
+    {
+      "name": "durable_fresh_at_sample_time",
+      "passed": true
+    },
+    {
+      "name": "all9_observed_runtime_pins_exact",
+      "passed": true
+    },
+    {
+      "name": "full_fixed_config_no_claim_exact",
+      "passed": true
+    },
+    {
+      "name": "new_task_not_old_failed_or_autonomy",
+      "passed": true
+    },
+    {
+      "fixed_refusal": "worker_busy_no_intent",
+      "name": "actual0015_busy_remains_refused",
+      "passed": true
+    },
+    {
+      "fixed_refusal": "worker_not_fresh",
+      "name": "snapshot_not_future_fresh_authority",
+      "passed": true
+    },
+    {
+      "fixed_refusal": "fixed_generation_required",
+      "name": "old181_generation_refused",
+      "passed": true
+    },
+    {
+      "fixed_refusal": "actual182_canonical_required",
+      "name": "incomplete0013_canonical_not_synthesized",
+      "passed": true
+    },
+    {
+      "name": "no_author_review_or_execution_artifact",
+      "passed": true
+    },
+    {
+      "name": "bound_scripts_byte_identical_to_frozen_template",
+      "passed": true
+    },
+    {
+      "name": "stage31_total_17_reuse_14_new",
+      "passed": true
+    },
+    {
+      "name": "frozen_template_still_unchanged_after_bind",
+      "passed": true
+    }
+  ],
+  "effects": {
+    "Hub": 0,
+    "Provider": 0,
+    "SDK": 0,
+    "Windows": 0,
+    "actual_children": 0,
+    "dispatch": 0
+  },
+  "failures": 0,
+  "native_success_claimed": false,
+  "passed": 24,
+  "runtime": {
+    "executable": "/opt/homebrew/Cellar/python@3.13/3.13.3_1/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python",
+    "machine": [
+      "Darwin",
+      "dengmingshandebijibendiannao-3.local",
+      "27.0.0",
+      "Darwin Kernel Version 27.0.0: Tue Aug 11 21:05:41 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T8122",
+      "arm64"
+    ],
+    "python": "3.13.3 (main, Apr  8 2025, 13:54:08) [Clang 17.0.0 (clang-1700.0.13.3)]"
+  },
+  "sandbox": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/local.sb",
+  "schema": "author_actual182_residual_binding_checks_v1",
+  "source_tests_repeated": false,
+  "state": "AUTHOR_CHECKS_PASS_AWAIT_NONAUTHOR_REVIEW",
+  "tests_run": 24
+}

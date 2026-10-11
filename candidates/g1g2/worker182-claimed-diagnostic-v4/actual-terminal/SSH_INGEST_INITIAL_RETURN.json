@@ -1,0 +1,10 @@
+{
+  "observed_utc": "2026-10-11T16:31:06.898Z",
+  "error": {
+    "message": "Command failed: ssh -o BatchMode=yes -o ConnectionAttempts=1 -o ConnectTimeout=10 -p 443 cloud-hub-01 'systemd-run' '--unit=qf-worker182-v4-ingest-20261012-001' '--description=QF exact reviewed Worker182 diagnostic ingest once' '--property=Type=oneshot' '--property=RemainAfterExit=yes' '--property=Restart=no' '--property=TimeoutStartSec=210s' '--property=UMask=0077' '--property=WorkingDirectory=/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release182-v4/main-transport' '--property=StandardOutput=journal' '--property=StandardError=journal' '/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python' '-B' '/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release182-v4/main-transport/run_bounded182.py' 'ingest' '--attempt' '1' '--review-sha256' '56700e58cb33336c23023df44e24b48e35b2377e5a691db6b8841ceafa7331f7'\n** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n",
+    "code": 255,
+    "killed": true
+  },
+  "stdout": "",
+  "stderr": "** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+}

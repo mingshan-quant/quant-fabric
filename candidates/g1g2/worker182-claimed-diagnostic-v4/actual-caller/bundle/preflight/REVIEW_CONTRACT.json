@@ -1,0 +1,45 @@
+{
+  "forbidden_reviewers": [
+    "01a1249e-d757-70c0-be6b-397eb15fa0ac",
+    "019e40ff-ce83-7791-9a83-5768cfa08586"
+  ],
+  "required_fields": {
+    "Hermes_signature": false,
+    "Provider_authorized": false,
+    "Registry_signature": false,
+    "blocking_findings": [],
+    "engine_authorized": false,
+    "files": {
+      "RELEASE_IDENTITY.json": "dc7fc5b801d83179116511258778db66f00c17ffa5c1b1b3cd581587ffa3445b",
+      "api28_binding.py": "ad44aa277fce1d53eb6cb595886adfdf7df64598fec101fd02c8b28bc76af5ae",
+      "binding-delta-MANIFEST.json": "0862de127546d533f9336711b75fdbee0de5cf1e9865240b146d5e713cb4144a",
+      "collect_preflight182.py": "0a5eabf9aeb83a84d963c2216e36173869ab3d6d7d782b11658c98a687e90ab0",
+      "consumer_owner_scope.json": "b3668cd229e05d06c5d14fbf5c49ef573a4b48c768dbd0a477eaaf88153e1021",
+      "preflight/ACTIVATION.json": "d26cfe074da226ae38b19e2ddc930542c07e49f50f5bc36aee55271fd32db123",
+      "preflight/CALLER_BINDING.json": "8355387aa98c3cbafc1495f0d09159de1f8578da095774c75b4355742451d136",
+      "preflight/INPUT.json": "bec8e84f89ef206356fb9cf95754470158a6a3853fc0d5f3f8bd07206f46ea23",
+      "preflight/original_profile_once.py": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+      "preflight182_once.py": "a1af3e95106017ad8bb273cb3357a86f50631932b1293607c6b560f967f88c64",
+      "publish_worker182.py": "7b8d83e00bdaaf0b6a0eeea88bae9c1228dbcd1bc12f7baeb598b2e6df7ae1cc",
+      "reuse/collect_maintenance010_r2.py": "1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549",
+      "reuse/collect_metadata180.py": "aad40044be7eb0796961e63805f37707d8bc7822f456533194f40a49c4472691",
+      "reuse/d_once.py": "dcc1e81f6500a32ad2b326bc702b2e9f7193639383590693bd233dc3d3482997",
+      "reuse/original_profile_once.py": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+      "run_bounded182.py": "c0424a4b4c0f020f35f1e63b46dbb4d362f2bfce520261649c10f5ba71e6ecd4",
+      "source/DIAGNOSTIC_CONTRACT_FINAL.json": "e0c0a932bbbe5da1f6923b4497c1b870308717c977bf71a7018556e2430e81c2",
+      "source/FIXED_CONFIG.json": "5155790b9d1bba64b450e8168ca9a2ab6013eff15a20a3c203a83a0017d7ab0a"
+    },
+    "first_adopt_mutation_qualified": false,
+    "freqtrade_switch_authorized": false,
+    "model_execution_authorized": false,
+    "native_Windows_already_passed": false,
+    "new_budget_authorized": false,
+    "publication_review_sha256": "7a516283fb2497a8f2ca3042d6b1fcdfcc35df712fd8147f69ddb0457ede4c1e",
+    "research_grant": false,
+    "resource_grant": false,
+    "task_id": "qf-r10r2-claimed-preflight182-v4-20261012-001",
+    "verdict": "QUALIFIED_EXACT_WORKER182_CLAIMED_DIAGNOSTIC_V4_ONCE"
+  },
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "status": "REQUIREMENT_ONLY_NOT_REVIEW"
+}

@@ -1,0 +1,8 @@
+{
+  "claim_created": false,
+  "generation": "4de80c3fb0264eaf8ce6652b947ffca9",
+  "input_sha256": "bec8e84f89ef206356fb9cf95754470158a6a3853fc0d5f3f8bd07206f46ea23",
+  "nonce_created": false,
+  "state": "LOCAL_INPUT_REQUIRES_EXACT_NONAUTHOR_CALLER_REVIEW_NOT_DISPATCH",
+  "task_id": "qf-r10r2-claimed-preflight182-v4-20261012-001"
+}

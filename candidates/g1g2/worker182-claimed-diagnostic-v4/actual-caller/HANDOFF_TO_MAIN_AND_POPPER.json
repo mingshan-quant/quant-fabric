@@ -1,0 +1,20 @@
+{
+  "Main_only": "No execution before exact nonauthor caller review. Runtime original gate/fresh/once remains decisive.",
+  "Popper_scope": "Actual182 residual binding and remaining static caller/collector scope only; reuse publication and reviewed component coverage.",
+  "activation_sha256": "d26cfe074da226ae38b19e2ddc930542c07e49f50f5bc36aee55271fd32db123",
+  "actual_idle_is_historical_not_execution_permission": true,
+  "claim_created": false,
+  "future_Windows_PASS_not_review_prerequisite": true,
+  "generation": "4de80c3fb0264eaf8ce6652b947ffca9",
+  "input_sha256": "bec8e84f89ef206356fb9cf95754470158a6a3853fc0d5f3f8bd07206f46ea23",
+  "nonce_created": false,
+  "old181_failed7427_preserved_no_retry": true,
+  "publication_receipt_sha256": "fdf57c11d62675e410f78675983cdabadf3db7f7f9fc74b4577dd90ebe5bbe6d",
+  "publication_review_sha256": "7a516283fb2497a8f2ca3042d6b1fcdfcc35df712fd8147f69ddb0457ede4c1e",
+  "review_contract": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/caller-template-r1/actual-bound-r1/bundle/preflight/REVIEW_CONTRACT.json",
+  "review_created": false,
+  "state": "FROZEN_EXACT_CALLER_CANDIDATE_AWAIT_POPPER_REVIEW",
+  "task_id": "qf-r10r2-claimed-preflight182-v4-20261012-001",
+  "template_manifest_sha256": "0f3057f9053ec669c0e67100888e98b031f2f9d732d87190c21a4ce91d5e1960",
+  "tests_passed": 24
+}

@@ -1,0 +1,9 @@
+{
+  "activation_sha256": "d26cfe074da226ae38b19e2ddc930542c07e49f50f5bc36aee55271fd32db123",
+  "identity_sha256": "dc7fc5b801d83179116511258778db66f00c17ffa5c1b1b3cd581587ffa3445b",
+  "input_sha256": "bec8e84f89ef206356fb9cf95754470158a6a3853fc0d5f3f8bd07206f46ea23",
+  "publication_review_sha256": "7a516283fb2497a8f2ca3042d6b1fcdfcc35df712fd8147f69ddb0457ede4c1e",
+  "schema": "exact182_claimed_preflight_once_v1",
+  "source": "codex-r10r2-worker182-claimed-preflight-diagnostic-v4-20261012",
+  "task_id": "qf-r10r2-claimed-preflight182-v4-20261012-001"
+}

@@ -1,0 +1,24 @@
+{
+  "file_count": 3,
+  "files": [
+    {
+      "bytes": 18852,
+      "path": "verify_terminal.py",
+      "sha256": "b7fa17fe2bb321f05552f85917fc4681e02fec5a7d798122bbc57deba6d7e153"
+    },
+    {
+      "bytes": 468,
+      "path": "isolation.sb",
+      "sha256": "ded709e5be15c2aa8f2ec9c191f2b3555a7d5e914f96bb7d72a6236c5dc4507e"
+    },
+    {
+      "bytes": 17457,
+      "path": "REVIEW.json",
+      "sha256": "b7f14ea2b248c1edb9b1cff398e67c0a741c20a405ab8e354d043e440bed67e2"
+    }
+  ],
+  "originals_unchanged": true,
+  "private_payload_included": false,
+  "schema": "independent182_terminal_nonsecret_review_manifest_v1",
+  "total_bytes": 36777
+}
