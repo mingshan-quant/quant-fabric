@@ -1,0 +1,7 @@
+{
+  "started_utc": "2026-10-11T13:00:29.553Z",
+  "finished_utc": "2026-10-11T13:00:35.216Z",
+  "error": null,
+  "stdout": "{\"code_closure\": {\"operating_report.py\": {\"sha256\": \"a8db6f3be8ad848df3e433e8e4179a5bbefda82c29a063960eef6239786dd6cd\", \"size_bytes\": 107022}, \"reporting_dimensions.py\": {\"sha256\": \"819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4\", \"size_bytes\": 42065}, \"reporting_evidence.py\": {\"sha256\": \"38635bd3b4bc2e57379c2dcece1e68e2972c6072eb9da094473a6d157a8b6a71\", \"size_bytes\": 33709}, \"reporting_front.py\": {\"sha256\": \"59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b\", \"size_bytes\": 14283}, \"reporting_snapshot.py\": {\"sha256\": \"4e919fb084ae3d1c410a02c45121c0f0f33ed6cc584674c1725a542fba1da130\", \"size_bytes\": 85019}}, \"previous_spec_id\": \"0f61d9b073b39a2ba29039189255a5be994fec4a20a4dea8f4216ef307945bca\", \"production_acceptance\": \"NOT_CREATED_BY_THIS_PROTOCOL\", \"spec_id\": \"6224ab5e18db5742439c9322217495ac01e1ee162415871e747daf4cb3ab642d\", \"status\": \"ACTIVE_NEW\"}\n",
+  "stderr": "** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n** The server may need to be upgraded. See https://openssh.com/pq.html\r\n"
+}

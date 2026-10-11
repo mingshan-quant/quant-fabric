@@ -1,0 +1,81 @@
+{
+  "schema": "main-scoped-nonauthor-review/1",
+  "review_id": "Main-scoped-nonauthor-Codex-20261011-R3",
+  "reviewer": "Same Main-delegated non-author Codex reviewer as R1/R2; not Nash or production publisher",
+  "candidate": {
+    "bytes": 85019,
+    "sha256": "4e919fb084ae3d1c410a02c45121c0f0f33ed6cc584674c1725a542fba1da130",
+    "decision": "LIMITED_GO",
+    "scope": "SIX_COUNTEREXAMPLES_THREE_LINE_DELTA_AFFECTED_REGRESSION",
+    "original_six_counterexamples_closed": true,
+    "remaining_blocking_findings_in_scope": [],
+    "generic_main_support": "UNKNOWN_BEFORE_COMPILE"
+  },
+  "prior_decisions": {"r1": "NO_GO_HOLD_PRESERVED", "r2": "NO_GO_HOLD_PRESERVED"},
+  "independent_tests": {
+    "python": "3.13.3",
+    "run": 84,
+    "passed": 84,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0,
+    "runner_exit": 0,
+    "target_python3147_full_regression_suite": "NOT_RUN",
+    "old_publisher_suite": "NOT_RERUN_REUSED_R1"
+  },
+  "native_probe": {
+    "bytes": 2889,
+    "sha256": "f82aaad8daad732b5554566658a2e3db6942a62368787b0ecbae2804c6c8149a",
+    "only_pin_size_changed_from_reviewed_probe": true,
+    "decision": "LIMITED_GO_MAIN_ACTUAL_READONLY_EXECUTION",
+    "execution_status": "EXECUTED_BY_MAIN_RECEIPT_NOT_REVIEWER_REMOTE_RUN",
+    "receipt": {
+      "bytes": 2138,
+      "sha256": "95e4f45082d884898bbd5ba69a233ff95ec34f56f820b10f4361d46bc1ff2850",
+      "python": "3.14.7",
+      "exit_code": 0,
+      "checker_elapsed_seconds": 0.15321215899894014,
+      "status": "CONFIGURED_DAEMON_ACTIVE",
+      "execution_receipt": false,
+      "production_acceptance": false,
+      "publication": false,
+      "subprocess_calls": [["systemctl", "is-active", "crond"]],
+      "audit_scope": "THIS_PYTHON_PROCESS_ONLY"
+    },
+    "os_sandbox": false
+  },
+  "publication": {
+    "spec_bytes": 2894,
+    "spec_sha256": "f03b76bc3760aa8c5eeb5fa405c0508b9a5442f03a633dbe9cc483519307007f",
+    "new_spec_id": "6224ab5e18db5742439c9322217495ac01e1ee162415871e747daf4cb3ab642d",
+    "current_equals_supplied_capture": true,
+    "only_changed_member": "reporting_snapshot.py",
+    "four_other_members_byte_unchanged": true,
+    "input_pointer_update": false,
+    "publisher_sources_unchanged": true,
+    "decision": "CONDITIONAL_GO_MAIN_ONLY_ORIGINAL_CAS_PUBLISHER_FOR_FIXED_R3_ASSEMBLY",
+    "conditions": [
+      "Fixed five-member R3 assembly; original publisher; fresh live CAS and canonical lock checks pass",
+      "No conflicting production entry/pointer overwrite; drift returns to Main",
+      "No shell/cron/job/send/report replay/Cloud D change; Main publication and post-check evidence remain required"
+    ],
+    "cas_zero_filesystem_writes_claim": false,
+    "late_cas_empty_preparation_directory_caveat_retained": true,
+    "publisher_executed_by_reviewer": false,
+    "published_as_of_main_receipt": false,
+    "production_acceptance": "NOT_PRESIGNED_PENDING_MAIN_PUBLICATION_AND_POSTCHECK"
+  },
+  "custody": {
+    "frozen_files": 90,
+    "frozen_unchanged": true,
+    "writes_only_review_r3": true,
+    "production_or_external_actions_by_reviewer": false,
+    "configuration_is_execution_freshness_or_research_authority": false,
+    "production_publisher": "Main only",
+    "cloud_D_in_scope": false
+  },
+  "return": "review-r3/RETURN.md",
+  "raw_results": "review-r3/RESULT.json"
+}

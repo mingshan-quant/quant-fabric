@@ -1,0 +1,32 @@
+{
+  "observed_bjt": "2026-10-11T19:55:00+08:00",
+  "files": [
+    {
+      "path": "/opt/quant-fabric/10_scripts/reporting_snapshot.py",
+      "bytes": 68166,
+      "sha256": "3d00c6f7005eb71ef6a0516eee8424f06a5ffd6534c782e3c5eac6bd57e3b850"
+    }
+  ],
+  "cron_and_inputs": {
+    "observed_utc": "2026-10-11T11:51:16.367564+00:00",
+    "files": [
+      {
+        "path": "/etc/cron.d/quant-fabric-research-observer",
+        "bytes": 1192,
+        "sha256": "f5f22b3a647b962e4e8d5e47753624c637a9d780537c93ae68f1f7323d46ede5",
+        "text": "4-59/10 * * * * root flock -n /run/lock/quant-fabric-research-observer.lock nice -n 15 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -B /opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/runtime/research_run_bootstrap.py --root /opt/quant-fabric --profile /opt/quant-fabric/11_packages/research_supply/run-source-9a152f07f962ffd6508dbf4919ad2622a195528685b66100a166499af0843267/profile.json --profile-sha256 ad4a7a704069cc26a64e42019edeb0d8e14956109bef5fbe31f1934f1b7459e2 --owner-scope /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/RUN-observer-cli-f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8/consumer_owner_scope.json --owner-scope-sha256 cac82fa35e664f2be710455addc623f4042e036ee721b3bb0536c8faad921378 --entry /opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/RUN-observer-cli-f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8/observer_candidate_bridge.py --entry-sha256 f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8 >> /opt/quant-fabric/05_logs/cron/research_observer.log 2>&1\n"
+      },
+      {
+        "path": "/opt/quant-fabric/14_ledgers/operating_report_inputs.json",
+        "bytes": 330,
+        "sha256": "2e5d217e6f47abcf69b2d639d9c5f07eb90b8477afd73b4bed7e34486fb8c5f7",
+        "text": "{\n  \"evidence_index\": null,\n  \"schema\": \"quant-fabric/report-input-refs/1\",\n  \"source_bindings\": {\n    \"path\": \"04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/integration-20261007/report-source-context/source-bindings.json\",\n    \"sha256\": \"e3acd54a51c8a786130cea1d7c3551144ea702938397a04ee3face739800364b\"\n  }\n}\n"
+      },
+      {
+        "path": "/opt/quant-fabric/10_scripts/reporting_snapshot.py",
+        "bytes": 68166,
+        "sha256": "3d00c6f7005eb71ef6a0516eee8424f06a5ffd6534c782e3c5eac6bd57e3b850"
+      }
+    ]
+  }
+}

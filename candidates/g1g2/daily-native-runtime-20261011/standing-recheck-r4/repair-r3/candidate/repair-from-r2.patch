@@ -1,0 +1,12 @@
+--- r2/reporting_snapshot.py
++++ r3/reporting_snapshot.py
+@@ -304,6 +304,9 @@
+     if len(mains) != 1 or not isinstance(mains[0], ast.FunctionDef) or mains[0].decorator_list:
+         raise ValueError('SUPPLY_MAIN_NOT_UNIQUE')
+     main = mains[0]
++    # Generic main uses a compiler wrapper outside this checker's supported form.
++    if getattr(main, 'type_params', ()):
++        raise ValueError('SUPPLY_MAIN_TYPE_PARAMS_UNSUPPORTED')
+     if (len(main.args.posonlyargs) + len(main.args.args) > len(main.args.defaults)
+             or any(default is None for default in main.args.kw_defaults)):
+         raise ValueError('SUPPLY_MAIN_REQUIRES_ARGUMENTS')

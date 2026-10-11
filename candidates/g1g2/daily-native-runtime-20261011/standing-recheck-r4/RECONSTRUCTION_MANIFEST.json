@@ -1,0 +1,187 @@
+{
+  "schema": "qf_report_r3_reconstruction_index_v1",
+  "observed_utc": "2026-10-11T13:20:34.367Z",
+  "files": [
+    {
+      "path": "RETURN.md",
+      "bytes": 5948,
+      "sha256": "853735705e0f22a5bcda1bdd3a6f59908aebdf08841cfb73b4b406c425d256cb"
+    },
+    {
+      "path": "source/active-binding.json",
+      "bytes": 1067,
+      "sha256": "2bb76e7d45e8708224ef75f501062ac37f62b7364e673ac5fdb2bee2888bfa76"
+    },
+    {
+      "path": "source/owner-entry-bindings.json",
+      "bytes": 638,
+      "sha256": "2cc2926962a1e651155e04dc0ed1d770e6ed97d95ff8342049730f6d58c2f87b"
+    },
+    {
+      "path": "source/active.json",
+      "bytes": 160,
+      "sha256": "f64f63be6b633d13ac385fe2e89160af66176093435fbf7964119d701203dabb"
+    },
+    {
+      "path": "source/active-reporting_snapshot.py",
+      "bytes": 71248,
+      "sha256": "1c3f24ab7eb4d45e4371f1744b706fcb5e3a01eef23266cc6535ef816a395dc3"
+    },
+    {
+      "path": "source/research_run_bootstrap.py",
+      "bytes": 4605,
+      "sha256": "ddcc171f35c53513182e6dd0693204af29cafefbb32ec0b5ff6d2bd73c0fad17"
+    },
+    {
+      "path": "source/profile.json",
+      "bytes": 21941,
+      "sha256": "ad4a7a704069cc26a64e42019edeb0d8e14956109bef5fbe31f1934f1b7459e2"
+    },
+    {
+      "path": "source/consumer_owner_scope.json",
+      "bytes": 2917,
+      "sha256": "cac82fa35e664f2be710455addc623f4042e036ee721b3bb0536c8faad921378"
+    },
+    {
+      "path": "source/observer_candidate_bridge.py",
+      "bytes": 261294,
+      "sha256": "f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8"
+    },
+    {
+      "path": "source/fresh-read.json",
+      "bytes": 2528,
+      "sha256": "47c73ec28ee11d73839e3080af39977dd6d695155ae21c3924e3286bde86cf13"
+    },
+    {
+      "path": "repair-r2/candidate/reporting_snapshot.py",
+      "bytes": 84832,
+      "sha256": "f57a019277b7bf34aaf64c4e02a277ddcaf3e0687b2ec3e33d7424f54d36ed56"
+    },
+    {
+      "path": "repair-r2/tests/test_standing_recheck.py",
+      "bytes": 19351,
+      "sha256": "4e7a97cad8f91efd4cb7b8d7adb9c0531fc6ecf74225dd798c80457393a364c7"
+    },
+    {
+      "path": "repair-r2/tests/test_repair.py",
+      "bytes": 6672,
+      "sha256": "ac93f6cc4217ab591e79d3e2c946f35b39b1a0c66a25867d29fd63d826d3da98"
+    },
+    {
+      "path": "repair-r3/candidate/reporting_snapshot.py",
+      "bytes": 85019,
+      "sha256": "4e919fb084ae3d1c410a02c45121c0f0f33ed6cc584674c1725a542fba1da130"
+    },
+    {
+      "path": "repair-r3/candidate/repair-from-r2.patch",
+      "bytes": 658,
+      "sha256": "45175bb4a5a7890d2930fb563dd6ebf92eecbf1f7cee5628dc5e09240666b596"
+    },
+    {
+      "path": "repair-r3/tests/test_standing_recheck.py",
+      "bytes": 19351,
+      "sha256": "4e7a97cad8f91efd4cb7b8d7adb9c0531fc6ecf74225dd798c80457393a364c7"
+    },
+    {
+      "path": "repair-r3/tests/test_repair.py",
+      "bytes": 6672,
+      "sha256": "ac93f6cc4217ab591e79d3e2c946f35b39b1a0c66a25867d29fd63d826d3da98"
+    },
+    {
+      "path": "repair-r3/tests/test_type_params.py",
+      "bytes": 3138,
+      "sha256": "567d57f7f26bce69b249317889a55ec733637add7b5bfed270b2d6730022e5d5"
+    },
+    {
+      "path": "repair-r3/tests/verify.py",
+      "bytes": 8389,
+      "sha256": "c87db64d40fbb69ce77303df590d396b156f7db4edfbdbeb9562d56e370bb83b"
+    },
+    {
+      "path": "repair-r3/RETURN.md",
+      "bytes": 3804,
+      "sha256": "60a20a512990cf442575921dc74a5fa6af9ab869367a3365268d1f072f234f8e"
+    },
+    {
+      "path": "review/test_independent.py",
+      "bytes": 20538,
+      "sha256": "8035d66d2e116e442ddaa6210754c2a34e0732c1ae6f3f4170c86cdb1d4084dc"
+    },
+    {
+      "path": "review-r2/verify_review.py",
+      "bytes": 11465,
+      "sha256": "2d735102adb2e3975b678985d9cac24cd8a9d15bd86b33787ab8687bb0f9ec40"
+    },
+    {
+      "path": "review-r3/VERDICT.json",
+      "bytes": 3368,
+      "sha256": "c2cde68e180129e723a4e3b6970f503840c260e71775b39c44702fcd77c8fc16"
+    },
+    {
+      "path": "review-r3/POSTPUBLICATION_VERDICT.json",
+      "bytes": 3481,
+      "sha256": "30538f9ce9cd0609c59769fc3fa6d83a1193ecc301efad121a4e690af7280572"
+    },
+    {
+      "path": "review-r3/POSTPUBLICATION_RETURN.md",
+      "bytes": 2018,
+      "sha256": "64eaccea34ed9305257510d1cd3b9cd642ff56a8f1a12c064ad9c40f01aac577"
+    },
+    {
+      "path": "review-r3/postpublish_loader_readonly.py",
+      "bytes": 9563,
+      "sha256": "3ac5fb07943a8c2b1478333af04d45da5d645ce197f5ee24fc117519746a6609"
+    },
+    {
+      "path": "publication-r3/PREPARED_SPEC.json",
+      "bytes": 2894,
+      "sha256": "f03b76bc3760aa8c5eeb5fa405c0508b9a5442f03a633dbe9cc483519307007f"
+    },
+    {
+      "path": "publication-r3/PUBLICATION_RESULT.json",
+      "bytes": 1327,
+      "sha256": "643200bdcc4baaeda8a652ba17c7ac1300ca37fbf2f8fdbbd9230e8b2cb91adc"
+    },
+    {
+      "path": "publication-r3/CAPTURE_AFTER_PUBLICATION.json",
+      "bytes": 2033,
+      "sha256": "4b4ebdd1e64f3dd3a79d30036a55b222997224fcbd6c2b5087a7fdba3cda341e"
+    },
+    {
+      "path": "publication-r3/POST_HEALTH_AND_SCHEDULE.json",
+      "bytes": 2375,
+      "sha256": "5c6f64086e3e353daabd69872d9833fa245b69dc766e5bbaae9bd8319ec4f5bd"
+    },
+    {
+      "path": "publication-r3/ACTUAL_LOADER_READONLY_RESULT.json",
+      "bytes": 5059,
+      "sha256": "83b681a587279d4a2e80a4c9866ae196c4a77f9910cce7b3a40d8f69381cb719"
+    }
+  ],
+  "reuse": [
+    {
+      "path": "../closure-candidate-r2/candidate/operating_report.py",
+      "sha256": "a8db6f3be8ad848df3e433e8e4179a5bbefda82c29a063960eef6239786dd6cd",
+      "size_bytes": 107022
+    },
+    {
+      "path": "../closure-candidate-r2/candidate/reporting_dimensions.py",
+      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4",
+      "size_bytes": 42065
+    },
+    {
+      "path": "../closure-candidate-r2/candidate/reporting_evidence.py",
+      "sha256": "38635bd3b4bc2e57379c2dcece1e68e2972c6072eb9da094473a6d157a8b6a71",
+      "size_bytes": 33709
+    },
+    {
+      "path": "../closure-candidate-r2/candidate/reporting_front.py",
+      "sha256": "59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b",
+      "size_bytes": 14283
+    }
+  ],
+  "source_review": "review-r3/VERDICT.json",
+  "production_load_review": "review-r3/POSTPUBLICATION_VERDICT.json",
+  "natural_0605": "PENDING_ORIGINAL_NEXT_CYCLE",
+  "archive_rebuild_smoke": "NOT_RERUN_PREVIOUS_VALID84_REUSED"
+}
