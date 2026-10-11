@@ -1,0 +1,40 @@
+{
+  "schema": "qf_live_hub_launcher_preimage_v1",
+  "observed_utc": "2026-10-11T02:06:42.359961+00:00",
+  "collected_utc": "2026-10-11T02:19:28.966Z",
+  "source": "Main original SSH443 read-only, current runtime references verified; no secret config/key/certificate bytes read",
+  "purpose": "Original Cloud exact current Hub consumer-loader compatibility; not deployment or permission migration",
+  "files": [
+    {
+      "file": "run.sh",
+      "original_path": "/opt/quant-fabric/06_services/cloud-hub-api/run.sh",
+      "bytes": 1324,
+      "sha256": "f3023e79dc30be015c8e0245da64642ae2c53819e01f23005b0fc04db1008580"
+    },
+    {
+      "file": "run-tls.sh",
+      "original_path": "/opt/quant-fabric/06_services/cloud-hub-api/run-tls.sh",
+      "bytes": 1469,
+      "sha256": "17ff5618dcf996e0841442b5d4ca2a64b526b20fbf815932eda8c4ce9eafd247"
+    },
+    {
+      "file": "consumer_migration_scope.json",
+      "original_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r71-integration/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/transport-initial-r12/transport-qualified-r1/review-v2/consumer_migration_scope.json",
+      "bytes": 9727,
+      "sha256": "f4e029c922dccd9ecda4c3bdf95d4ceef31d98ce07be7c77326fa9611f6b42d3"
+    },
+    {
+      "file": "consumer_owner_scope.json",
+      "original_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/freqtrade-upgrade-capacity-20261007/api-guard-binding-r4-r2/consumer_owner_scope.json",
+      "bytes": 2648,
+      "sha256": "3a2c0c84d2a043bd6d58f52d3100a5bef1930ad389110279e57f008d7653c92a"
+    },
+    {
+      "file": "research_consumer_bootstrap.py",
+      "original_path": "/opt/quant-fabric/10_scripts/research_consumer_bootstrap.py",
+      "bytes": 5362,
+      "sha256": "38d1260c56f1e7b416d01d05d23b4380895f80f9445dd63d5cc93c001bec294b"
+    }
+  ],
+  "production_changed": false
+}
