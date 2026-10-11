@@ -1,10 +1,11 @@
 # 当前状态与精确接棒
 
-## 2026-10-11 22:42增量：181已实际加载；一次只读预检失败已保全
+## 2026-10-11 22:50增量：181已实际加载；预检诊断丢失已定位
 
 - 21:58:50原发布事务完成，22:03实际Worker181源码、包和manifest匹配；保留180共享消费者，R1拒绝原件不改。原自治链随后完成本代lease检查，22:29工蜂空闲。这不是研究grant或经济产出。
 - 唯一任务`qf-r10r2-claimed-preflight181-r3-20261011-001`经原dryrun和同输入独核后，canonical7422登记、7426领取、7427回传FAILED；22:33:05至22:33:09，同运行身份、生产者证明和lease fence均匹配。`ValueError`未带准确失败predicate，根因尚未确认，不按超时重试、也不把返回成功采集写成预检通过。
-- [固定源码、受影响独核和原生链](../candidates/g1g2/worker181-claimed-preflight-r3/README.md)已保存；3448B私有原结果留Main/Hub，Git仅保无秘密投影及原件索引。Popper的19项证据一致性检查接受的是实际失败终态及归档链，不是预检通过。原Cloud已获20,542B完整非秘密反例的原生发送，全文读取另证；Ohm做限定源码归因，Main保持唯一现场writer。
+- [固定源码、受影响独核和原生链](../candidates/g1g2/worker181-claimed-preflight-r3/README.md)已保存；3448B私有原结果留Main/Hub，Git仅保无秘密投影及原件索引。Popper的19项证据一致性检查接受的是实际失败终态及归档链，不是预检通过。
+- Ohm用冻结ZIP和真实Worker方法复现9项正反例：[归因原件](../candidates/g1g2/worker181-claimed-preflight-r3/actual-failure-attribution/RETURN_TO_MAIN.md)证实Worker捕获层及native child映射层丢失诊断；多个不同错误产生与现场相同的全部details。具体Windows触发项仍不能唯一确定，不预认路径、权限或超时根因。三份无秘密原件已经原生通路发送原Cloud，实际全文消费另证；源码返修由原Cloud承担，Main保持唯一现场writer，不重复派发旧181任务。
 - 日报R3已实际部署并由原生产Python加载，限定独核通过；[实际采用原件](https://drive.google.com/file/d/1nysSp3KhRGaiye618HzFV-ijw1ytLsaq/view)25,144B已Google全文读回和Obsidian摘要镜像。10月12日06:05自然投递仍待证，不重复强制发报。
 - 新经济结果0，Windows正式Freqtrade2026.8、2026.9候选；原HELD与已耗资源保留。完整D、研究Worker接线、原生有限grant及下一经济任务仍未完成。Dots新消息因原浏览器Debugger及原生thread路由缺口未获接收证明，原Git事件/两小时责任保留，不声称Mac已退出未部署工作。
 
