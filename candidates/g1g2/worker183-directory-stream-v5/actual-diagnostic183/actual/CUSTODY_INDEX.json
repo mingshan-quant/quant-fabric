@@ -1,0 +1,27 @@
+{
+  "observed_utc": "2026-10-11T18:09:26.808Z",
+  "source": {
+    "commit_seq": 7493,
+    "ordinal": 0,
+    "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/preflight/result-raw/7493-0-956c8140d9c7a08ca5fdf4a7ce164ccc2969b82d4f1e17cfe322601dcde3091b.json",
+    "bytes": 4333,
+    "sha256": "956c8140d9c7a08ca5fdf4a7ce164ccc2969b82d4f1e17cfe322601dcde3091b",
+    "encoding": "original_payload_json_UTF8",
+    "raw_exported_to_stdout": false,
+    "acceptance_inferred": false
+  },
+  "safe": {
+    "path": "SAFE_RESULT.json",
+    "bytes": 13750,
+    "sha256": "14f84b18c570e1829c669144a43429f1f9e0c18d127a59ec0a8c1270b705ebfb"
+  },
+  "private": {
+    "path": "PRIVATE_RESULT.json",
+    "bytes": 4333,
+    "sha256": "956c8140d9c7a08ca5fdf4a7ce164ccc2969b82d4f1e17cfe322601dcde3091b",
+    "mode": "0600",
+    "share": false
+  },
+  "Cloud_safe_received_send_return": true,
+  "task": "qf-r10r2-claimed-preflight183-v5-20261012-001"
+}

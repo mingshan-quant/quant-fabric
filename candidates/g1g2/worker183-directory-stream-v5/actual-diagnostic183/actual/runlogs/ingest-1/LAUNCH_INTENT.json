@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/preflight183_once.py",
+    "--mode",
+    "ingest",
+    "--review-sha256",
+    "a64f13ec4a72a1e64458b4d442c6f10ab71d6eedc2a27d8dfb4e0b93507cf483"
+  ],
+  "deadline_seconds": 180,
+  "pid": 680048,
+  "started_unix": 1791741878.1720333,
+  "state": "ONE_ATTEMPT_NO_RETRY",
+  "stderr_limit": 2097152,
+  "stderr_raw_exported": false,
+  "stdout_limit": 2097152
+}

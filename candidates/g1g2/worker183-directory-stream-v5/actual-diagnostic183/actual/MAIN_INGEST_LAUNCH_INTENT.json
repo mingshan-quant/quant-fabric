@@ -1,0 +1,17 @@
+{
+  "observed_utc": "2026-10-11T18:04:36.121Z",
+  "unit": "qf-worker183-v5-ingest-20261012-001",
+  "argv": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release183-v5/main-transport/run_bounded183.py",
+    "ingest",
+    "--attempt",
+    "1",
+    "--review-sha256",
+    "a64f13ec4a72a1e64458b4d442c6f10ab71d6eedc2a27d8dfb4e0b93507cf483"
+  ],
+  "dryrun_result_sha256": "ec92f89228c987680a71139b958248141114477c6ba3aa2ea8c75db83aba4505",
+  "timeout_start_sec": 210,
+  "once": true
+}

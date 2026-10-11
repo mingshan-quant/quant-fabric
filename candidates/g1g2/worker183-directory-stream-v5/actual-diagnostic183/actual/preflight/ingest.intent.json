@@ -1,0 +1,83 @@
+{
+  "task_id": "qf-r10r2-claimed-preflight183-v5-20261012-001",
+  "mode": "ingest",
+  "started_utc": "2026-10-11T18:04:39.891178+00:00",
+  "worker": {
+    "generation": "0c15271dce8f4956b667ffbe1c45e46c",
+    "timestamp": "2026-10-11T18:04:32.523011+00:00",
+    "version": "1.1.23.183",
+    "package_hash": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+    "source_hash": "3e37383b63e934937039e557608698e48ca0fd51f6290059cdd7469df13e026b",
+    "manifest_identity_hash": "e4d6f5d16ec4defe01f5075f9bb518101a41db3f3143b9ea75b4c5e7416a4740"
+  },
+  "pool": {
+    "observed_utc": "2026-10-11T18:04:38.308174+00:00",
+    "worker": {
+      "generation": "0c15271dce8f4956b667ffbe1c45e46c",
+      "timestamp": "2026-10-11T18:04:32.523011+00:00",
+      "version": "1.1.23.183",
+      "package_hash": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+      "source_hash": "3e37383b63e934937039e557608698e48ca0fd51f6290059cdd7469df13e026b",
+      "manifest_identity_hash": "e4d6f5d16ec4defe01f5075f9bb518101a41db3f3143b9ea75b4c5e7416a4740"
+    },
+    "gate": {
+      "schema_version": "worker_dispatch_gate_v1",
+      "evaluated_at": "2026-10-11T18:04:38.307075+00:00",
+      "node_id": "local-01",
+      "decision": "ALLOW",
+      "dispatch_eligible": true,
+      "blockers": [],
+      "blocker_fingerprint": "c5e37bccc53ddb6c563211578c7e318c8b32b50f47cb894f491fb6618b4d05bd",
+      "reopen_conditions": [],
+      "canonical_runtime_observed_at": "2026-10-11T18:04:32.523011+00:00",
+      "canonical_runtime_age_seconds": 5.784064,
+      "durable_autonomy_status": "DURABLE_AUTONOMY_PROVEN",
+      "task_risk_class": "OBSERVABILITY_READ_ONLY",
+      "durable_autonomy_advisories": [],
+      "risk_policy": "safe_tasks_may_run_without_durable_supervisor_proof",
+      "canonical_identity": {
+        "worker_version": "1.1.23.183",
+        "package_hash": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+        "runtime_source_hash": "3e37383b63e934937039e557608698e48ca0fd51f6290059cdd7469df13e026b",
+        "runtime_instance_id": "0c15271dce8f4956b667ffbe1c45e46c",
+        "startup_owner": "task_scheduler_worker_host",
+        "manifest_identity_hash": "e4d6f5d16ec4defe01f5075f9bb518101a41db3f3143b9ea75b4c5e7416a4740"
+      },
+      "desired_identity": {
+        "worker_version": "1.1.23.183",
+        "package_hash": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+        "source_hash": "3e37383b63e934937039e557608698e48ca0fd51f6290059cdd7469df13e026b"
+      },
+      "source_paths": {},
+      "source_hashes": {}
+    },
+    "sources": {
+      "latest_node_state": {
+        "path": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+        "sha256": "b3fecbe0bf794746e201b0700235dd1d1f588112a56ec814f879cb9421076f86"
+      },
+      "durable": {
+        "path": "/opt/quant-fabric/14_ledgers/durable_worker_autonomy_state.json",
+        "sha256": "27518fca46ae62c8db42920cf935ee2e27458892d3f1cb8e944de11b8e401954"
+      },
+      "intervention": {
+        "path": "/opt/quant-fabric/14_ledgers/worker_upgrade_intervention_state.json",
+        "sha256": "ca8890f55cf36a355ae08d9766318dbf12afeb4a89b93fcb3189c8e6ef24c0bb"
+      },
+      "manifest": {
+        "path": "/opt/quant-fabric/11_packages/local-worker-client_windows_v1_manifest.json",
+        "sha256": "0f47197c1a20b4bbc89f1a6d33955ecbc90fff48f576b80d2bd6d66fb8fd8088"
+      },
+      "topology": {
+        "path": "/opt/quant-fabric/09_configs/quant_fabric_topology_v1.json",
+        "sha256": "215afe1c4a5c2d2d5cf09226bec29bca7fde10089a23c55b978b84aa4f9e9948"
+      }
+    }
+  },
+  "pre_call_canonical_ceiling": 7489,
+  "review_sha256": "a64f13ec4a72a1e64458b4d442c6f10ab71d6eedc2a27d8dfb4e0b93507cf483",
+  "input_sha256": "4bfc5f7938eae70373eae7611c1cf1e5da515b6e8d929bafb136d659686ffa9f",
+  "state": "SINGLE_INTENT_NO_RETRY_ON_UNKNOWN",
+  "Provider_calls_authorized": 0,
+  "heavy_write_or_2GB_window_qualification": false
+}

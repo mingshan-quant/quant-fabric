@@ -1,0 +1,61 @@
+{
+  "schema": "qf_main183_native_counterexample_v1",
+  "observed_utc": "2026-10-11T18:13:09.494Z",
+  "task": "qf-r10r2-claimed-preflight183-v5-20261012-001",
+  "registration": 7490,
+  "claim": 7492,
+  "result": 7493,
+  "result_id": "result:844973ce8d3aaec043733b1a46e316844e0135c2b75ae911b46a2e5997c26ac0",
+  "claim_to_terminal_seconds": 11.88317,
+  "identity": {
+    "worker_version": "1.1.23.183",
+    "package_hash": "be297905c7b3f9ab1f577bc5f83cd95cc3dbed5facc3d50486aa0145c2e4daf6",
+    "runtime_source_hash": "3e37383b63e934937039e557608698e48ca0fd51f6290059cdd7469df13e026b",
+    "manifest_identity_hash": "e4d6f5d16ec4defe01f5075f9bb518101a41db3f3143b9ea75b4c5e7416a4740",
+    "runtime_instance_id": "0c15271dce8f4956b667ffbe1c45e46c"
+  },
+  "first_failure": {
+    "admission_issued": false,
+    "engine_started": false,
+    "exception_class": "OTHER",
+    "first_failure_preserved": true,
+    "native_child": {
+      "child": {
+        "exception_class": "ValueError",
+        "operation": "directory",
+        "predicate": "native_object_allocation_or_alias",
+        "raw_error_exported": false,
+        "schema": "bounded_native_page_child_failure_v4",
+        "source_sha256": "0217b7e81c0e38a284ee9a0ef8bc6d64fe88b82bce9388a2ead8676b9efa5ef0",
+        "stage": "CHILD_NATIVE"
+      },
+      "operation": "directory",
+      "process_outcome": "TERMINAL_UNPROVEN",
+      "raw_error_exported": false,
+      "returncode": 1,
+      "root_ordinal": 10,
+      "schema": "bounded_native_page_process_failure_v4",
+      "source_recheck": "MATCH",
+      "source_sha256": "0217b7e81c0e38a284ee9a0ef8bc6d64fe88b82bce9388a2ead8676b9efa5ef0",
+      "timeout": false,
+      "tree_exit_confirmed": true
+    },
+    "predicate": "UNMAPPED",
+    "raw_error_exported": false,
+    "schema": "bounded_claimed_preflight_first_failure_v4",
+    "stage": "NATIVE_PAGES"
+  },
+  "interpretation": "compound predicate unisolated; no unchanged retry; no native/fullD/grant/engine acceptance",
+  "review": {
+    "path": "review/TERMINAL_REVIEW.json",
+    "sha256": "9f162b464916ced8af54c09fdab0126424b86ab1e64d170d8c43c4ab2051f4b5",
+    "scope": "actual failed terminal only"
+  },
+  "Cloud": {
+    "thread": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "actual_consumption": true,
+    "native_cursor": "47590ffd-d222-4347-a3e1-1c83af7db8fe:264",
+    "scope": "original fullD/typed plus allocation alias counterexample"
+  },
+  "private_shared": false
+}

@@ -1,5 +1,14 @@
 # 当前状态与精确接棒
 
+## 2026-10-12 02:14增量：183已真实回传新失败，原Cloud已接修
+
+- [183实际执行链](../candidates/g1g2/worker183-directory-stream-v5/actual-diagnostic183/README.md)：7490登记、7492领取、7493回传FAILED，claim到结果11.883170秒；同Worker183/generation，producer和lease fence匹配。登记外层连接返回超时只对账原unit，未重复提交。
+- 首失败为零基`root_ordinal=10`、directory、`native_object_allocation_or_alias`，非超时，进程树已退出。该合取不能判定是哪一个属性错误，更不能推断其余范围全部通过。原Cloud同任务已实际读回安全投影并接续返修，Main不竞争改码、不重派未变任务。
+- [非作者终态复核](../candidates/g1g2/worker183-directory-stream-v5/actual-diagnostic183/review/TERMINAL_REVIEW.json) `9f162b46...`的5项检查仅接受FAILED链及诊断保真；不签native/fullD/grant。4333B私有原件留Main/Hub，不在Git或Google。02:09:59工蜂已空闲、durable blockers为空，Hub可用55489142784B。
+- 新经济结果0、新研究grant未成立、正式Windows Freqtrade仍2026.8；原HELD/旧费用保留。原Cloud负责完整D/typed及新反例，Main负责现场集成，Dots本次消费未证。183新增Google/Obsidian覆盖正在补齐，无新增Owner材料动作。
+
+以下均为对应历史时点，不覆盖上面的实际终态。
+
 ## 2026-10-12 01:55增量：183已发布及自然激活，诊断未派发
 
 - [实际发布与重建索引](../candidates/g1g2/worker183-directory-stream-v5/publication183/README.md)：01:49:47原双锁/CAS完成，真实综合独核`4b3a7f03...`已消费；原回执`e22f4b6e...`与最终包/manifest核同，182恢复前像保留。随后原Host自然激活183，generation `0c15271dce8f4956b667ffbe1c45e46c`，原认证canary仍在途，Main不抢占。

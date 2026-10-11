@@ -1,0 +1,264 @@
+{
+  "actual_failure": {
+    "child_exception_class": "ValueError",
+    "child_predicate": "native_object_allocation_or_alias",
+    "child_stage": "CHILD_NATIVE",
+    "claim_to_result_microseconds": 11883170,
+    "first_failure_preserved": true,
+    "operation": "directory",
+    "parent_exception_class": "OTHER",
+    "parent_predicate": "UNMAPPED",
+    "parent_stage": "NATIVE_PAGES",
+    "process_outcome": "TERMINAL_UNPROVEN",
+    "returncode": 1,
+    "root_ordinal": 10,
+    "source_recheck": "MATCH",
+    "source_sha256": "0217b7e81c0e38a284ee9a0ef8bc6d64fe88b82bce9388a2ead8676b9efa5ef0",
+    "standalone_child_duration_proven": false,
+    "timeout": false,
+    "tree_exit_confirmed": true
+  },
+  "canonical": {
+    "claim": 7492,
+    "registration": 7490,
+    "result_and_failed_terminal": 7493
+  },
+  "checks": [
+    {
+      "detail": {
+        "capture_attempt": 2,
+        "capture_not_dispatch": true,
+        "ceiling": 7493,
+        "floor": 7489,
+        "raw_live_DB_reread": false,
+        "safe_bytes": 13750
+      },
+      "name": "01_capture_transport_exact_bytes_no_truncation",
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "capture_exact_intent_floor": true,
+        "dryrun_commit": null,
+        "ingest_commit": 7490,
+        "review_sha256": "a64f13ec4a72a1e64458b4d442c6f10ab71d6eedc2a27d8dfb4e0b93507cf483",
+        "same_INPUT_review_generation": true
+      },
+      "name": "02_original_parser_dryrun_ingest_capture_binding",
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "attestation": "VERIFIED",
+        "canonical": [
+          7490,
+          7492,
+          7493
+        ],
+        "claim_to_result_microseconds": 11883170,
+        "fence": "lease_fence_match",
+        "not_standalone_child_duration": true,
+        "terminal": "FAILED"
+      },
+      "name": "03_actual_terminal_identity_fence_and_arithmetic",
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "diagnostic_deep_equal": true,
+        "mode": "0600",
+        "private_bytes": 4333,
+        "private_sha256": "956c8140d9c7a08ca5fdf4a7ce164ccc2969b82d4f1e17cfe322601dcde3091b",
+        "raw_body_copied_or_printed": false,
+        "source_predicates_absent_not_empty": true,
+        "whole_projection_equal": true
+      },
+      "name": "04_private_original_and_complete_result_projection_equality",
+      "status": "PASS"
+    },
+    {
+      "detail": {
+        "future_Cloud_fix_not_accepted": true,
+        "no_replay": true,
+        "old182_terminal_preserved": true,
+        "read_hashes_unchanged": true
+      },
+      "name": "05_terminal_scope_and_prior_failure_preserved",
+      "status": "PASS"
+    }
+  ],
+  "consumption_scope": "Actual claim/lease/fenced terminal consumed. Missing billing fields do not prove zero cost or refund; old costs, risk and HELD remain unchanged.",
+  "embedded_phase_identities": {
+    "MAIN_CAPTURE2_READBACK.json#runlogs/capture-2/LAUNCH_INTENT.json": {
+      "bytes": 680,
+      "sha256": "25da83aeb1d72a58f0dc415bd8664a1ae9124ceec5a089f553eabd2cd94ee0d5"
+    },
+    "MAIN_CAPTURE2_READBACK.json#runlogs/capture-2/RETURN.json": {
+      "bytes": 658,
+      "sha256": "b25c3dee7992938220887bf27d26126038ddae7a5ef305322fc3b0cf7900acef"
+    },
+    "MAIN_CAPTURE2_READBACK.json#runlogs/capture-2/stdout": {
+      "bytes": 13750,
+      "sha256": "14f84b18c570e1829c669144a43429f1f9e0c18d127a59ec0a8c1270b705ebfb"
+    },
+    "MAIN_DRYRUN_READBACK.json#preflight/dryrun.intent.json": {
+      "bytes": 3970,
+      "sha256": "19b96af7e366d18f83e1d18cc68c49d78aa9a2e0a673831b7ac766841d1da9f0"
+    },
+    "MAIN_DRYRUN_READBACK.json#preflight/dryrun.result.json": {
+      "bytes": 561,
+      "sha256": "ec92f89228c987680a71139b958248141114477c6ba3aa2ea8c75db83aba4505"
+    },
+    "MAIN_DRYRUN_READBACK.json#preflight/dryrun.stdout": {
+      "bytes": 2379,
+      "sha256": "5bb1c1c61f74d6c3ce3826344111a02aec6212b4ff826019c24602ad4c2c61b5"
+    },
+    "MAIN_DRYRUN_READBACK.json#runlogs/dryrun-1/LAUNCH_INTENT.json": {
+      "bytes": 573,
+      "sha256": "43fe17a1a296d8745f17f3e9ba1df0cf32d1d76c8b96ab76358fde6b9e66fe07"
+    },
+    "MAIN_DRYRUN_READBACK.json#runlogs/dryrun-1/RETURN.json": {
+      "bytes": 653,
+      "sha256": "07ca823cb60310f9c122085d9b88be7027dfe43d01284021b645a7a869aa699d"
+    },
+    "MAIN_DRYRUN_READBACK.json#runlogs/dryrun-1/stdout": {
+      "bytes": 539,
+      "sha256": "d6d14ac0f76665e4bf3a8bec186431b335782e3540ea242eae8acc2d5f3da9d3"
+    },
+    "MAIN_INGEST_READBACK_0207.json#preflight/ingest.intent.json": {
+      "bytes": 3969,
+      "sha256": "3bea2cf5d59dd883c72774d95cd63d9b98170787152c33d7d67ebf02721cfe4d"
+    },
+    "MAIN_INGEST_READBACK_0207.json#preflight/ingest.result.json": {
+      "bytes": 561,
+      "sha256": "c48fd2672f7d80cd0d01ae7cc20b1d26ad54acc1a6c8554b35811ac389a0d94f"
+    },
+    "MAIN_INGEST_READBACK_0207.json#preflight/ingest.stdout": {
+      "bytes": 3133,
+      "sha256": "ba76c374a0b780a1214314e55b08b20b440177c08119f42ddaa98afb21b836e8"
+    },
+    "MAIN_INGEST_READBACK_0207.json#runlogs/ingest-1/LAUNCH_INTENT.json": {
+      "bytes": 574,
+      "sha256": "943d360daca42ca6ca262fe7daec971986416558205ada14cd66303de683c547"
+    },
+    "MAIN_INGEST_READBACK_0207.json#runlogs/ingest-1/RETURN.json": {
+      "bytes": 653,
+      "sha256": "e31a9388ba0b1d206bcc4415b087ac53a7ffcf8b2e900af1bfee3780349342ba"
+    },
+    "MAIN_INGEST_READBACK_0207.json#runlogs/ingest-1/stdout": {
+      "bytes": 539,
+      "sha256": "3a2a8d5c3beb17fe00f7f3596128a7ebfd4da407ba9d515feb8df8d0afbfd526"
+    }
+  },
+  "evidence_level": "Independent local verification of Main phase readbacks, exact safe stdout and private original. VERIFIED/fence are consumed original records, not a new signature or independent live Windows/DB observation.",
+  "generation": "0c15271dce8f4956b667ffbe1c45e46c",
+  "information_fidelity": {
+    "capture_bytes": 13750,
+    "capture_sha256": "14f84b18c570e1829c669144a43429f1f9e0c18d127a59ec0a8c1270b705ebfb",
+    "capture_truncation": false,
+    "details_sha256": "a8f6709ea70bd6d895b3fa2e026b657c7fd003823e5a17b6d9ada2c261f8bdcd",
+    "parent_process_child_fields_deep_equal": true,
+    "private_body_copied": false,
+    "private_body_printed": false,
+    "private_bytes": 4333,
+    "private_sha256": "956c8140d9c7a08ca5fdf4a7ce164ccc2969b82d4f1e17cfe322601dcde3091b",
+    "public_result_projection_exact_recomputed": true,
+    "source_predicates_absent_not_empty": true
+  },
+  "integrity_findings": [],
+  "interpretation": [
+    "One observed registration/claim/FAILED chain in the exact bounded window. This is neither registration-only nor NO_SEND. Capture-2 exit0 is collector success, not native success; it is a second read attempt, not another task dispatch.",
+    "Reported first failure is parent NATIVE_PAGES/OTHER/UNMAPPED, root ordinal10 directory, fixed native0217b7e8, rc1/timeoutfalse/treeexittrue/sourceMATCH, child ValueError/native_object_allocation_or_alias. These fields are exactly present in the private original, not inferred from elapsed time.",
+    "Preserve process TERMINAL_UNPROVEN separately from canonical task FAILED. Do not overwrite parent OTHER with child ValueError. Wire validation only confirms the fixed diagnostic envelope; native_execution_proven=false remains.",
+    "11.883170s is computed claim-to-result timestamp duration, not standalone child runtime. No-timeout is an explicit reported field, not a timing guess.",
+    "The combined allocation_or_alias predicate does not distinguish an allocation value problem from an alias guard, nor identify a filesystem path or prove the guard is faulty. No all11 stock bound or successful sample follows from root ordinal10.",
+    "Exact private details report admission_issued=false,engine_started=false,automatic_retry=false,error_text_exported=false. Missing source_predicates remain absent, not empty/false/zero. No raw error text is released.",
+    "Old182 failed7463 remains separate and preserved. This v5 failure neither erases the old UNSUPPORTED failure nor independently proves what exact Windows error caused it.",
+    "Cloud repair responsibility is noted but no future code, deployment, result or signature is accepted here. No repeat of this task is authorized."
+  ],
+  "not_qualified": [
+    "nativePASS",
+    "successful all11 stock",
+    "stock<=2GB",
+    "fullD/day growth",
+    "engine",
+    "first-adopt",
+    "research/resource grant",
+    "Hermes signature",
+    "future Cloud repair",
+    "zero bill/refund"
+  ],
+  "passed": 5,
+  "protection": {
+    "DB_connections": 0,
+    "Git_writes": 0,
+    "Google_exports": 0,
+    "Hub": 0,
+    "Provider_calls_by_reviewer": 0,
+    "Windows": 0,
+    "candidate_source_edits": 0,
+    "dispatch": 0,
+    "private_original_local_only": true,
+    "private_original_mode": "0600",
+    "raw_body_excluded_from_receipt_and_manifest": true
+  },
+  "read_identities": {
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight182-v4-r1/actual-terminal-r1/REVIEW.json": {
+      "bytes": 17457,
+      "sha256": "b7f14ea2b248c1edb9b1cff398e67c0a741c20a405ab8e354d043e440bed67e2"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight183-v5-r1/exact-caller-review-r1/REVIEW.json": {
+      "bytes": 15564,
+      "sha256": "a64f13ec4a72a1e64458b4d442c6f10ab71d6eedc2a27d8dfb4e0b93507cf483"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/caller-static/actual-bound-r1/MAIN_CAPTURE2_READBACK.json": {
+      "bytes": 20789,
+      "sha256": "caf8669a81524e6cd2c244e6b96e5984cd4a9a6bca591c0e4901383d504dc62d"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/caller-static/actual-bound-r1/MAIN_DRYRUN_READBACK.json": {
+      "bytes": 13002,
+      "sha256": "e1dbca2bb30e0808741f4e2fb241654c8213f5dac3fda4eeadcd27ff2fc37bfe"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/caller-static/actual-bound-r1/MAIN_INGEST_READBACK_0207.json": {
+      "bytes": 14010,
+      "sha256": "6c926e697e5f96c758a6d21aac87dc5bc1fc2c679795937d8c485d012a7195f4"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/caller-static/actual-bound-r1/RELEASE_IDENTITY.json": {
+      "bytes": 1151,
+      "sha256": "04806b74b28ffeaa910fc8bb11bfc66367cb7fead9345bcf917cf1efd2d10b7c"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/caller-static/actual-bound-r1/actual-capture2/CUSTODY.json": {
+      "bytes": 1011,
+      "sha256": "812885b0dd6743c0d796d2e7f01e6aa96c2748015c68ee3336238c11c8bfe395"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/caller-static/actual-bound-r1/actual-capture2/PRIVATE_RESULT.json": {
+      "bytes": 4333,
+      "sha256": "956c8140d9c7a08ca5fdf4a7ce164ccc2969b82d4f1e17cfe322601dcde3091b"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/caller-static/actual-bound-r1/actual-capture2/SAFE_RESULT.json": {
+      "bytes": 13750,
+      "sha256": "14f84b18c570e1829c669144a43429f1f9e0c18d127a59ec0a8c1270b705ebfb"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/caller-static/actual-bound-r1/collect_preflight183.py": {
+      "bytes": 21573,
+      "sha256": "54b0ca04a62e061ef4d32792263e807578fd28c54f347119e813a454d1de2281"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/caller-static/actual-bound-r1/preflight/CALLER_BINDING.json": {
+      "bytes": 533,
+      "sha256": "fa950da86ba8881689ba9cc893d5650d7c1fd712a4b2f60e60b221c02060d8b4"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/caller-static/actual-bound-r1/reuse/collect_metadata180.py": {
+      "bytes": 19149,
+      "sha256": "aad40044be7eb0796961e63805f37707d8bc7822f456533194f40a49c4472691"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-r1/bound-r1/caller-static/actual-bound-r1/reuse/original_profile_once.py": {
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995"
+    }
+  },
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "schema": "independent183_actual_failed_terminal_consumption_v1",
+  "scope_remaining": "No further evidence required for this bounded terminal and projection-integrity finding; root-cause or implementation repair remains outside scope.",
+  "task_id": "qf-r10r2-claimed-preflight183-v5-20261012-001",
+  "verdict": "CONFIRMED_FAILED_TERMINAL_WITH_LOSSLESS_FIXED_V5_DIAGNOSTIC"
+}
