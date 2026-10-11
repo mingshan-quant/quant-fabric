@@ -1,0 +1,13 @@
+test_absent_v3_and_other_task_routes_never_import_new_runtime (test_D_ft2026_8_preflight_diagnostic_entry.DiagnosticEntry.test_absent_v3_and_other_task_routes_never_import_new_runtime) ... ok
+test_actual_branch_projects_same_first_exception_without_stringification (test_D_ft2026_8_preflight_diagnostic_entry.DiagnosticEntry.test_actual_branch_projects_same_first_exception_without_stringification) ... ok
+test_missing_runtime_has_bounded_entry_failure (test_D_ft2026_8_preflight_diagnostic_entry.DiagnosticEntry.test_missing_runtime_has_bounded_entry_failure) ... ok
+test_native_failure_exact_bounded_shape_preserves_nonzero_and_tree_unknown (test_D_ft2026_8_preflight_diagnostic_entry.DiagnosticEntry.test_native_failure_exact_bounded_shape_preserves_nonzero_and_tree_unknown) ... ok
+test_native_raw_extra_bool_returncode_or_unknown_predicate_refuses (test_D_ft2026_8_preflight_diagnostic_entry.DiagnosticEntry.test_native_raw_extra_bool_returncode_or_unknown_predicate_refuses) ... ok
+test_projection_failure_preserves_primary_class_and_fallback (test_D_ft2026_8_preflight_diagnostic_entry.DiagnosticEntry.test_projection_failure_preserves_primary_class_and_fallback) ... ok
+test_raw_or_extra_projection_refused (test_D_ft2026_8_preflight_diagnostic_entry.DiagnosticEntry.test_raw_or_extra_projection_refused) ... ok
+test_success_result_identity_and_one_call_preserved (test_D_ft2026_8_preflight_diagnostic_entry.DiagnosticEntry.test_success_result_identity_and_one_call_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.021s
+
+OK

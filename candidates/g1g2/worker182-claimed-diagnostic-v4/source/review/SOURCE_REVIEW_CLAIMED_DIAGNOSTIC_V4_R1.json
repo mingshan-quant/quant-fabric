@@ -1,0 +1,212 @@
+{
+  "schema": "claimed_preflight_diagnostic_v4_independent_source_review_r1",
+  "verdict": "LIMITED_SOURCE_GO",
+  "must_fix": [],
+  "snapshot": {
+    "path": "verification/d-claimed-preflight-diagnostic-source-snapshot-v4-r1",
+    "manifest_size_bytes": 20026,
+    "manifest_sha256": "54b1f373dcf6beb071d3556598acf7cea8d69f336999f7738541d3cb5fea8a31",
+    "rows_verified": 68,
+    "member_bytes": 714542,
+    "verified_before_and_after": true
+  },
+  "sources": [
+    {
+      "path": "runtime/qf_d_ft2026_8_unadopted_preflight_v4.py",
+      "size_bytes": 18888,
+      "sha256": "0536e55dd83cd104fff848a3351258d70e5033d010547f085fc87b7f6c6479dd",
+      "git_blob_sha1": "ee7fe3a6209f840afd22afa87506a9bff4f842b0",
+      "role": "INSTALL_NEW_VERSIONED_MEMBER"
+    },
+    {
+      "path": "runtime/qf_d_project_native_pages_diagnostic_v4.py",
+      "size_bytes": 12449,
+      "sha256": "4afd0fb047a7ce03772bce7dab3d424b9f652673fa702959d883e5ac5440d0ed",
+      "git_blob_sha1": "0af6cf1636074542c909bc9eca00700df31afce6",
+      "role": "INSTALL_NEW_VERSIONED_MEMBER"
+    },
+    {
+      "path": "runtime/qf_d_project_readonly_diagnostic_v4.py",
+      "size_bytes": 23149,
+      "sha256": "eac1e34a2f33869e27e76dc3648627550ce4ec9200fc0db5039421b5f6af0448",
+      "git_blob_sha1": "135609514f2231f717244215fa693be7c801d35c",
+      "role": "INSTALL_NEW_VERSIONED_MEMBER"
+    },
+    {
+      "path": "integration/qf_d_ft2026_8_preflight_diagnostic_insert_v4.py",
+      "size_bytes": 6389,
+      "sha256": "926faf1a2a822d0391266b487b539df84611aba5eca8eee5306d2de08046eaf6",
+      "git_blob_sha1": "0d413313c11ed9a4a90128d28799b58c90e3587b",
+      "role": "MAIN_ACTUAL181_METHOD_INSERTION_NOT_WHOLE_WORKER"
+    },
+    {
+      "path": "install/qf_freqtrade_candidate_health.py",
+      "size_bytes": 12601,
+      "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+      "git_blob_sha1": "453fab84899f1d166089f4def66b82a83bb5bd4d",
+      "role": "ORIGINAL180_PRESERVED"
+    },
+    {
+      "path": "install/qf_process_scope.py",
+      "size_bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "git_blob_sha1": "752fc26355bfac22d248c0084780040fee662a5f",
+      "role": "ORIGINAL180_PRESERVED"
+    },
+    {
+      "path": "metadata/diagnostic-v4/INSTALL_DELTA.json",
+      "size_bytes": 2817,
+      "sha256": "2a23c5dc99c6254ae93a2e4eb3659fa2236728e655fc46eec3239ae5942b3c68",
+      "git_blob_sha1": "a3bf11b2792bf1e72417295923ba5ed472b6b6f6",
+      "role": "FIXED_ADOPTION_DEFINITION"
+    },
+    {
+      "path": "metadata/diagnostic-v4/DIAGNOSTIC_CONTRACT.json",
+      "size_bytes": 12379,
+      "sha256": "73fb88fa953498d0c6ee6ece62610ae63fee8f235137c52876fd330548b45714",
+      "git_blob_sha1": "28fb1a8d30f7849006c921ca3d645aa1253cbb33",
+      "role": "FIXED_ADOPTION_DEFINITION"
+    }
+  ],
+  "outside_snapshot_supplement": {
+    "path": "metadata/d-claimed-preflight-diagnostic-v4-r1/DIAGNOSTIC_CONTRACT_FINAL.json",
+    "size_bytes": 14559,
+    "sha256": "e0c0a932bbbe5da1f6923b4497c1b870308717c977bf71a7018556e2430e81c2",
+    "scope": "Final finite wire/caller metadata only; runtime bytes unchanged"
+  },
+  "findings": [
+    {
+      "path": "runtime/qf_d_ft2026_8_unadopted_preflight_v4.py",
+      "functions": [
+        "run",
+        "FailureReceipt.fail",
+        "failure_projection"
+      ],
+      "result": "Creates module-owned first-error receipt bound to task/claim/generation/node/runtime source; static enumerated stages/predicates, exception class only, no error formatting. Re-entry for same identity rethrows original first object without repeating custody/package/native. Projection identity mismatch gives UNAVAILABLE/UNMAPPED, not reused provenance."
+    },
+    {
+      "path": "integration/qf_d_ft2026_8_preflight_diagnostic_insert_v4.py",
+      "function": "v4 execute_task insertion",
+      "result": "Only new exact v4 selector; legacy v3 falls through. Checks exact field sets/enum/type and native child envelope. Projection error returns original failed/no retry/no engine/no admission fallback without replacing primary. No traceback, token, argv, stderr or arbitrary exception args exported."
+    },
+    {
+      "path": "runtime/qf_d_project_native_pages_diagnostic_v4.py",
+      "functions": [
+        "NativePages.call",
+        "native_failure_projection",
+        "child_main"
+      ],
+      "result": "Actual runner primary preserved for exception branch; absent/untyped returncode/timeout/tree facts remain null. Nonzero/timeout/unproven tree remains failure. Child details accepted only exact seven-field envelope after rc1, timeoutFalse, confirmed tree exit, <=4096B, matching operation/source and terminal source MATCH. Foreign source/extra secret fields are dropped. Child fixed native guards retained; no native success inferred from diagnostics."
+    },
+    {
+      "path": "runtime/qf_d_ft2026_8_unadopted_preflight_v4.py",
+      "function": "_run versus original v3 run",
+      "result": "Actual AST equivalence checked after removing diagnostic.advance calls and only diagnostic roots argument. Original package/source/custody/native 75s shared page budget/90s terminal guard/CP/no-admission logic retained."
+    },
+    {
+      "path": "runtime/qf_d_project_readonly_diagnostic_v4.py",
+      "result": "Exact original readonly algorithm after two module-name substitutions; original Native class exact AST retained. Shared180 health12601B/3d3d1885 and ProcessScope12097B/25827740 unchanged. No original cost/core pin or guard substitution."
+    },
+    {
+      "path": "metadata/d-claimed-preflight-diagnostic-v4-r1/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "result": "Final contract explicitly includes Worker import fallback classes/UNAVAILABLE, child exception enum and details.D_preflight_failure location; caller observer MODE equals fixed original source. No new task/claim/nonce/binding/adoption is fabricated."
+    }
+  ],
+  "tests": {
+    "valid_unique_cases": 8,
+    "valid_pass": 8,
+    "valid_failure": 0,
+    "author_suites_not_rerun": [
+      "17+8 original preflight",
+      "10 native author",
+      "7 parent author",
+      "5 actual combination author",
+      "8 entry author"
+    ],
+    "independent_cases": [
+      "Three front errors: ENTRY_CONTRACT/localpredicate, CUSTODY/unmapped actual missing attribute, PACKAGE/original manifest predicate",
+      "Same first-error identity/sticky no second package/native attempt",
+      "Source-pin guard remains failure and stage SOURCE_PINS",
+      "Actual NativePages.call timeout/tree/returncode UNKNOWN projection via Worker",
+      "Actual NativePages.call runner primary and bool/int wrong-typed facts remain null",
+      "Child extra-field and foreign-source refusal without secret projection",
+      "Opaque error not formatted; projection failure cannot upgrade failed result",
+      "Legacy v3 selector falls through without v4 occupied receipt"
+    ],
+    "initial_results": {
+      "run": 8,
+      "pass": 5,
+      "fail": 3,
+      "errors": 0,
+      "classification": "Review native binding fixture lacked original scope project_id/source. Original validate_scope rejected before bounded_process call; these failed expectations do not establish a runtime source counterexample."
+    },
+    "forward_results": {
+      "run": 3,
+      "pass": 3,
+      "fail": 0,
+      "errors": 0,
+      "scope": "Only previously masked native cases; add explicit scope project_id/source to fixture; no source or expected failure boundary changed."
+    },
+    "fixture_boundary": "Actual fixed v4 runtime, exact Worker insertion AST body, NativePages.call and original validators. Package/custody/source failure callbacks and bounded_process terminal facts are explicit doubles; native syscall/child not executed. Readonly plain source imports only; no application Worker import.",
+    "effects": {
+      "blocked_attempts": [],
+      "network": 0,
+      "Provider": 0,
+      "DB": 0,
+      "actual_child": 0,
+      "production_writes": 0,
+      "Windows": false
+    },
+    "evidence": [
+      {
+        "path": "verification/D-claimed-diagnostic-v4-readonly-r1/RESULTS.json",
+        "size_bytes": 360,
+        "sha256": "da8c0d6e90ddec81beb8b752dc1ede9ffa726eacd3a6c608720f5d491b2fdfaa"
+      },
+      {
+        "path": "verification/D-claimed-diagnostic-v4-readonly-r1/STATIC_CHECKS.json",
+        "size_bytes": 463,
+        "sha256": "e3b203b300d9472dba281a8cf5af922698531b2e093d020b7a16d1abf1ce00a2"
+      },
+      {
+        "path": "verification/D-claimed-diagnostic-v4-readonly-r1/native-fixture-forward-r2/RESULTS.json",
+        "size_bytes": 360,
+        "sha256": "9c854b3f81a8aa831f610ecf663c755152137b85a30136d3dfe7b393f191db4d"
+      },
+      {
+        "path": "verification/D-claimed-diagnostic-v4-readonly-r1/native-fixture-forward-r2/run.py",
+        "size_bytes": 7430,
+        "sha256": "3fab833fca3fb36cec28e58d4b8d07eac835b12dab6d2e9f984f4489288ac279"
+      },
+      {
+        "path": "verification/D-claimed-diagnostic-v4-readonly-r1/native-fixture-forward-r2/unittest.txt",
+        "size_bytes": 550,
+        "sha256": "0bbd06b48533cd4ce5424fcdaf44e3d3516f586a609ff4de9deaa319d17608b5"
+      },
+      {
+        "path": "verification/D-claimed-diagnostic-v4-readonly-r1/run.py",
+        "size_bytes": 7176,
+        "sha256": "14154f70c0fee994b5114cc887bff70627fd8a299e5a92e0ab102b99086aa156"
+      },
+      {
+        "path": "verification/D-claimed-diagnostic-v4-readonly-r1/unittest.txt",
+        "size_bytes": 4357,
+        "sha256": "898abda80458b71e22950d04863777cacfe26cad367eb71dbd7884f0bde21d53"
+      }
+    ]
+  },
+  "remaining_blockers": [
+    "Main actual task7427 Windows inner cause NOT_UNIQUELY_IDENTIFIED. Existing ValueError and 4.576s duration do not establish stage or native cause; own controlled tests are not retrospective native evidence.",
+    "Main must perform method-preserving actual181 insertion and freeze/read back resulting Worker/package/manifest identities. This is not a whole Worker overlay or publication authorization.",
+    "Original Windows all11/sample/lease/installed assets and source qualification remain actual native checks; nonzero/timeout/tree UNKNOWN is retained, not zero.",
+    "No P/index/full-day physical growth/RAM/global Job/first adoption/fullD/engine/RUN execution qualification from this diagnostic closure."
+  ],
+  "reviewer": {
+    "identity": "/root/deterministic_contract_review",
+    "backend_authentication": "Unavailable; no certified actual model routing claim",
+    "engineering_model_activity": "NOT_ZERO",
+    "usage": "UNKNOWN",
+    "fee": "UNKNOWN"
+  },
+  "scope": "Bounded fixed-source diagnostic increment only; no arbitrary trusted parent memory or full-interpreter security claim."
+}

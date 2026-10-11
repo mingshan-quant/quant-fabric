@@ -1,0 +1,27 @@
+{
+  "schema": "main_original_source_mechanical_reception_v2",
+  "commit": "8de5c3cd9c8a41ecf3a5e196a58b5b71d5b52430",
+  "path": "candidates/g1g2/worker181-claimed-preflight-r3/actual-failure-attribution",
+  "files": [
+    {
+      "path": "RETURN_TO_MAIN.md",
+      "bytes": 9321,
+      "sha256": "aefd7caec42e0c3512dc7bef210d8a41579aaf1d56b16bc9afa822a46f94c2ed"
+    },
+    {
+      "path": "reproduce.py",
+      "bytes": 13347,
+      "sha256": "c75b8c2b8776d411a1dfd46c376310081aa5ffcdd39e0a205dff80c2bb8f6c72"
+    },
+    {
+      "path": "REPRO_RESULTS.json",
+      "bytes": 3394,
+      "sha256": "3edf4a1349850536105f7de6d3fca501df32f9332d39ee311e67501b0ab59d07"
+    }
+  ],
+  "private_result_received": false,
+  "report_executed": false,
+  "source_findings_adopted": true,
+  "actual_Windows_cause": "NOT_UNIQUELY_IDENTIFIED",
+  "old_partial_receipt_preserved": true
+}

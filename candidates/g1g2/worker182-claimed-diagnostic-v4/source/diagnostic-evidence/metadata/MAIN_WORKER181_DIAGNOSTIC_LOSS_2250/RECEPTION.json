@@ -1,0 +1,10 @@
+{
+  "schema": "main_native_failure_source_reception_status_v1",
+  "actual_byte_verified": [{"path":"REPRO_RESULTS.json","bytes":3394,"sha256":"3edf4a1349850536105f7de6d3fca501df32f9332d39ee311e67501b0ab59d07"}],
+  "provided_in_message_not_yet_byte_verified": [
+    {"path":"RETURN_TO_MAIN.md","bytes":9321,"sha256":"aefd7caec42e0c3512dc7bef210d8a41579aaf1d56b16bc9afa822a46f94c2ed"},
+    {"path":"reproduce.py","bytes":13347,"sha256":"c75b8c2b8776d411a1dfd46c376310081aa5ffcdd39e0a205dff80c2bb8f6c72"}
+  ],
+  "source_findings_consumed": "Two diagnostic-loss boundaries proven by Main/Ohm source investigation; three front-stage failures collide in original Worker details; real Windows inner cause remains unproven.",
+  "original_terminal":7427,"redispatch":false,"production_writes":0,"private_3448_bytes_received":false
+}

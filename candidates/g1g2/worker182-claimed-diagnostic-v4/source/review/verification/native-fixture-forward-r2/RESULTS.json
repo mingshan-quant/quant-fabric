@@ -1,0 +1,13 @@
+{
+  "run": 3,
+  "pass": 3,
+  "failures": 0,
+  "errors": 0,
+  "blocked_attempts": [],
+  "network": 0,
+  "Provider": 0,
+  "DB": 0,
+  "child": 0,
+  "Windows": false,
+  "fixtures": "actual fixed runtime/Worker insertion/NativePages.call; custody/package and source-phase failure callbacks, process result and OS environment explicit facts, no real native child"
+}

@@ -1,0 +1,8 @@
+test_actual_native_runner_primary_preserved_with_typed_unknowns (__main__.Cases.test_actual_native_runner_primary_preserved_with_typed_unknowns) ... ok
+test_actual_native_timeout_tree_and_missingcode_remain_unknown (__main__.Cases.test_actual_native_timeout_tree_and_missingcode_remain_unknown) ... ok
+test_child_extra_secret_field_and_foreign_source_not_projected (__main__.Cases.test_child_extra_secret_field_and_foreign_source_not_projected) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.010s
+
+OK

@@ -1,0 +1,8 @@
+{
+  "parent_algorithm_original_AST_retained_after_only_stage_removal_and_roots_diagnostic_argument": true,
+  "readonly_algorithm_byteexact_after_two_module_name_changes": true,
+  "native_Native_class_AST_exact_original": true,
+  "shared180_health": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+  "shared180_ProcessScope": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+  "method_insertion_only_new_v4_selector": true
+}

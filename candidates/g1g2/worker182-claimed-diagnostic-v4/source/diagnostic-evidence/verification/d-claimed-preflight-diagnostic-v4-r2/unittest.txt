@@ -1,0 +1,6 @@
+test_native_page_failure_stage_and_original_lock_released (__main__.Cases.test_native_page_failure_stage_and_original_lock_released) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK

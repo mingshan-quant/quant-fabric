@@ -1,0 +1,52 @@
+{
+  "namespace": "deterministic-d-claimed-preflight-diagnostic-v4-r1",
+  "compression": "xz",
+  "base_manifest_sha256": "b626ccc1eafa7e10d09dd5ca3e259d06052b1cf651e186f80d3d0bf5d4ab85d7",
+  "manifest_bytes": 26112,
+  "manifest_sha256": "d9c5f1ae99c369194c7417ae3681a94d984c7a0b83672dfbd17acda3d8104295",
+  "files": 83,
+  "payload_bytes": 808507,
+  "full_files": 41,
+  "reuse_files": 42,
+  "xz_bytes": 47200,
+  "xz_sha256": "a461df084ebec3f8c6e8ea1ccfe7d560f46d26c624ed816bcbac1651809cf033",
+  "raw_bytes": 278901,
+  "raw_sha256": "60268970696efe323a22bafe3f3e3018866e5000c896692267c74fed679c658a",
+  "chunks": [
+    {
+      "file": "chunk-001.b64",
+      "len": 12000,
+      "sha256": "998b020422a06e8cfc058a9586398f92fb793c2ec14f60f3cedcd400eeff188d"
+    },
+    {
+      "file": "chunk-002.b64",
+      "len": 12000,
+      "sha256": "28f8b414fd71d5d38de194c5b6fe3827bda8b74b68817b96d3b8dc0e00801906"
+    },
+    {
+      "file": "chunk-003.b64",
+      "len": 12000,
+      "sha256": "b33e89b0ffe33595b5525bfa69ae4ac0a10520ba6a34aec316eafc287cef1088"
+    },
+    {
+      "file": "chunk-004.b64",
+      "len": 12000,
+      "sha256": "d134621c6d31876bc76c01aa083a63ba80a9c0d650eb4215c88de75cc657b343"
+    },
+    {
+      "file": "chunk-005.b64",
+      "len": 12000,
+      "sha256": "597d2005c7e2fc270fce8b14fb0429f2e5588a0b1d8ee9e824f9da99dd3de43c"
+    },
+    {
+      "file": "chunk-006.b64",
+      "len": 2936,
+      "sha256": "56a13a46080a87a849ca7483e8fbb16180c789449a31753e8347ce20a05c66a5"
+    }
+  ],
+  "source_snapshot_sha256": "54b1f373dcf6beb071d3556598acf7cea8d69f336999f7738541d3cb5fea8a31",
+  "contract_sha256": "e0c0a932bbbe5da1f6923b4497c1b870308717c977bf71a7018556e2430e81c2",
+  "scope": "Source-qualified diagnostic-loss repair only. Actual181 inner failure NOT_UNIQUELY_IDENTIFIED. No Windows native success/fullD/admission/engine/grant/dispatch or production change.",
+  "assembly": "Only three new versioned runtime members + exact selector branch. Main preserves actual181 lifecycle/methods and shared180 helpers. Main derives new final physical subject identities.",
+  "old_failures_preserved": true
+}

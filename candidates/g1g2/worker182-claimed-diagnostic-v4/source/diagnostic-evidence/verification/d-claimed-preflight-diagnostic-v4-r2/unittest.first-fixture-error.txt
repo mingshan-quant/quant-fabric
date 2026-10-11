@@ -1,0 +1,27 @@
+test_actual_custody_attribute_failure_not_raw_text (__main__.Cases.test_actual_custody_attribute_failure_not_raw_text) ... ok
+test_entry_local_fixed_predicate (__main__.Cases.test_entry_local_fixed_predicate) ... ok
+test_failed_projection_identity_cannot_disclose_old_stage_or_error (__main__.Cases.test_failed_projection_identity_cannot_disclose_old_stage_or_error) ... ok
+test_installed_source_pin_stage_reports_fixed_predicate (__main__.Cases.test_installed_source_pin_stage_reports_fixed_predicate) ... ok
+test_native_page_failure_stage_and_original_lock_released (__main__.Cases.test_native_page_failure_stage_and_original_lock_released) ... ERROR
+test_package_delegated_exception_unmapped_and_first_error_same_object (__main__.Cases.test_package_delegated_exception_unmapped_and_first_error_same_object) ... ok
+test_v3_algorithm_ast_preserved_after_only_stage_insertions (__main__.Cases.test_v3_algorithm_ast_preserved_after_only_stage_insertions) ... ok
+
+======================================================================
+ERROR: test_native_page_failure_stage_and_original_lock_released (__main__.Cases.test_native_page_failure_stage_and_original_lock_released)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/deterministic-grant-intake-r1-20261011/verification/d-claimed-preflight-diagnostic-v4-r2/run.py", line 51, in test_native_page_failure_stage_and_original_lock_released
+    with self.assertRaises(OSError) as caught:new.run(self.w,self.t)
+                                              ^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/deterministic-grant-intake-r1-20261011/candidate/runtime/d_claimed_shared_preserving_r4/qf_d_ft2026_8_unadopted_preflight_v4.py", line 281, in run
+    return _run(worker, task, receipt)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/deterministic-grant-intake-r1-20261011/candidate/runtime/d_claimed_shared_preserving_r4/qf_d_ft2026_8_unadopted_preflight_v4.py", line 130, in _run
+    native_pages=readonly.actual_pages.NativePages(binding['temp'], binding['scope']['persistent_roots']);rounds=0
+                                                                    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+KeyError: 'persistent_roots'
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.020s
+
+FAILED (errors=1)

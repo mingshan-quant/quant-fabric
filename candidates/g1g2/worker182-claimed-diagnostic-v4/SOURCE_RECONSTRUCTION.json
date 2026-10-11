@@ -1,0 +1,672 @@
+{
+  "schema": "qf_source_reconstruction_v1",
+  "source_manifest_sha256": "d9c5f1ae99c369194c7417ae3681a94d984c7a0b83672dfbd17acda3d8104295",
+  "all_count": 83,
+  "all_bytes": 808507,
+  "entries": [
+    {
+      "path": "SOURCE_SNAPSHOT_MANIFEST.json",
+      "bytes": 20026,
+      "sha256": "54b1f373dcf6beb071d3556598acf7cea8d69f336999f7738541d3cb5fea8a31",
+      "git_blob_sha1": "f339623eaa5d8e9f1fffcec396945270b4ae4b7f",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/SOURCE_SNAPSHOT_MANIFEST.json",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/metadata/MAIN_WORKER181_DIAGNOSTIC_LOSS_2250/RECEPTION.json",
+      "bytes": 824,
+      "sha256": "79a04f48ea8f212d1c947e2a0236bd4ae9a8a972b5c6d290e715bc3607bd1c79",
+      "git_blob_sha1": "4d4ca2f894a863bb1d0de59d723e170522159709",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/metadata/MAIN_WORKER181_DIAGNOSTIC_LOSS_2250/RECEPTION.json",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/metadata/MAIN_WORKER181_DIAGNOSTIC_LOSS_2250/REPRO_RESULTS.b64",
+      "bytes": 4529,
+      "sha256": "21797cc4a92ea40740b66468445da95413aa419f280fe9db62eefb66e90187bb",
+      "git_blob_sha1": "2906ac9d986734ce06e98dc95beb53bd574c83d4",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/metadata/MAIN_WORKER181_DIAGNOSTIC_LOSS_2250/REPRO_RESULTS.b64",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/metadata/MAIN_WORKER181_DIAGNOSTIC_LOSS_2250/REPRO_RESULTS.json",
+      "bytes": 3394,
+      "sha256": "3edf4a1349850536105f7de6d3fca501df32f9332d39ee311e67501b0ab59d07",
+      "git_blob_sha1": "27fbb9f02694ea0c064b27ae22a8604a2dd3e8fe",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/actual-failure-attribution/REPRO_RESULTS.json",
+      "reused": true
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r1/CONTINUATION_NOTE.json",
+      "bytes": 164,
+      "sha256": "650dcb3ee3d20a97c1f7fc060e082674c6c486411cf0999b8efe0884e9103348",
+      "git_blob_sha1": "0bf0b0e9a3bc70605599f7259c871fd2cb3e275a",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r1/CONTINUATION_NOTE.json",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r1/RESULTS.json",
+      "bytes": 417,
+      "sha256": "82f80a8bb3909d28371756528c05bee291eefb91cb9d497d6403314ea49e78d6",
+      "git_blob_sha1": "0b514026425a8a52d62f1e79ae4d2888a9954f12",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r1/RESULTS.json",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r1/run.py",
+      "bytes": 6735,
+      "sha256": "d785025f6e4c8ed1f08705069e8ba3cb6ad20458760a342fda32b9981f01546b",
+      "git_blob_sha1": "4b455799f77f4ce8f66dde8bcf61fae0686be87b",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r1/run.py",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r1/unittest.txt",
+      "bytes": 1056,
+      "sha256": "1ef3a91cd999c6b81932874bc2950e72a29d843515e6f521f91da0df50821f7b",
+      "git_blob_sha1": "b9fecd5af670b66aec67052d80b1afdcdd6e6a65",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r1/unittest.txt",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/RESULTS.first-fixture-error.json",
+      "bytes": 417,
+      "sha256": "62db0f833392e48373fe49add6c926fbbb91bd8872b6e5cc3d411c4daf275389",
+      "git_blob_sha1": "8a4d8c9cdd5cf2dd63a9ca82910b4e351ba1b02a",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/RESULTS.first-fixture-error.json",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/RESULTS.json",
+      "bytes": 417,
+      "sha256": "fc18334d1782e21d14138407f086fad3a95f235b799e0a1194fa0f20d517ef03",
+      "git_blob_sha1": "38c8e14d9d1f8170ce40f3a051d264727b786742",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/RESULTS.json",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/run.py",
+      "bytes": 7083,
+      "sha256": "8de5482ad60db397605be30f377e69ef1e9581bac6c5b56d2c4f6d20ee647974",
+      "git_blob_sha1": "2266ed68e977b7343623e87db2789e5912e1d4f3",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/run.py",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/unittest.first-fixture-error.txt",
+      "bytes": 2377,
+      "sha256": "9daee38680096d9e264e45b18ae9c15b268051ad70d03b06cfb43f5380ff3d3e",
+      "git_blob_sha1": "77116a231a7998ea88a39f88f905eef81a85ff50",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/unittest.first-fixture-error.txt",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/unittest.txt",
+      "bytes": 237,
+      "sha256": "c5e034a3bb0cc6154e0a2268f797ea065ffca3746b0501e8712ce9321c463b10",
+      "git_blob_sha1": "a52aaf51b5fe59bf892291a6f319369c271ab454",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-claimed-preflight-diagnostic-v4-r2/unittest.txt",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-r1/actual-runtime-r4/RESULTS.json",
+      "bytes": 619,
+      "sha256": "11e6f63d6c763043f155aa83e1d65fddc32bae43c0a11ac777bb7971cec64417",
+      "git_blob_sha1": "1d784a4458365d614aaa9927fb272be12fddeab4",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-r1/actual-runtime-r4/RESULTS.json",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-r1/actual-runtime-r4/run.py",
+      "bytes": 7367,
+      "sha256": "9d9fe771461a753cca6093e729239954a06a43c7eab40eecf73b62e06926c576",
+      "git_blob_sha1": "620a7e046ca5dbfd11d2922b5721b29a47e4f227",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-r1/actual-runtime-r4/run.py",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-r1/actual-runtime-r4/unittest.txt",
+      "bytes": 980,
+      "sha256": "7fce687eaefd8a3b4d25cf292efaab9ff5f23533c935a1b1e6ec59eb8de8ed54",
+      "git_blob_sha1": "2abbeeaa3dc3c66cfeeeb91c95b3e8a3146e6e70",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-r1/actual-runtime-r4/unittest.txt",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-r1/author-r4/unittest.txt",
+      "bytes": 1590,
+      "sha256": "94da2bfeb00aa44979aa59ea355ccb9a548f39b9cb4d754777cee7aff52b8ff5",
+      "git_blob_sha1": "ac041cadc7c6856bd5aaebbd8a96375e2c516a75",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-ft2026-8-preflight-diagnostic-entry-r1/author-r4/unittest.txt",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-native-page-diagnostic-v4-r1/RESULTS.json",
+      "bytes": 348,
+      "sha256": "76a85e9a4e2a7f5497dd936aea6f0e749a344241ac8d57a2cce3c3c4fa9d7b46",
+      "git_blob_sha1": "c1144ca06f94a0bd6020ca97f06bd6221a463cd2",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-native-page-diagnostic-v4-r1/RESULTS.json",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-native-page-diagnostic-v4-r1/run.py",
+      "bytes": 6785,
+      "sha256": "f62a81292e6b27b66f529365d72b4ea8ee42aca7a51230c27a4d2b3791402448",
+      "git_blob_sha1": "b54cd9f6a4b7de01827ad49e127575ff7addbba9",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-native-page-diagnostic-v4-r1/run.py",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/verification/d-native-page-diagnostic-v4-r1/unittest.txt",
+      "bytes": 1371,
+      "sha256": "f08e45a20e34e72e2bb6387b39ef734f7c4ba09908f12dc6f6ec004a57c83184",
+      "git_blob_sha1": "4005e8063845949f4420d85b9aff9daa15ae6528",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/verification/d-native-page-diagnostic-v4-r1/unittest.txt",
+      "reused": false
+    },
+    {
+      "path": "diagnostic-evidence/worker-entry-test.py",
+      "bytes": 8390,
+      "sha256": "1f14332e2c3bc3a10044b39c3573293ad932c3e8cbc50c28475f785db367a79f",
+      "git_blob_sha1": "82087fdc1c714a4af924fa64370b949f32da6b33",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/diagnostic-evidence/worker-entry-test.py",
+      "reused": false
+    },
+    {
+      "path": "evidence/candidate/tests/test_D_ft2026_8_absence_preflight.py",
+      "bytes": 7788,
+      "sha256": "4d0d2283bc975d84c08bf9bc470670d60a2657779cd7d25ad8449dabc94c30b4",
+      "git_blob_sha1": "0993f9943c3dd7ec1fd829fd6b2c55b7c72adc82",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/evidence/candidate/tests/test_D_ft2026_8_absence_preflight.py",
+      "reused": true
+    },
+    {
+      "path": "evidence/candidate/tests/test_engine_consumer_pin_composition.py",
+      "bytes": 20219,
+      "sha256": "b8c19e7b31a8a0ad2c51f0780e43fca5822528bbd91f2674c8fe2834fa044a2b",
+      "git_blob_sha1": "6c18d8fe9e7196a812e484a458fe5486d1300a9a",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/evidence/candidate/tests/test_engine_consumer_pin_composition.py",
+      "reused": true
+    },
+    {
+      "path": "evidence/metadata/engine-consumer-pin-r2/qf_freqtrade_core_maintenance.before.py",
+      "bytes": 64237,
+      "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "git_blob_sha1": "96b67309d6c7789e098079aa9176e8ee50fe6bb9",
+      "repository_path": "evidence/worker181-preflight-20261011/counterexample/consumers/qf_freqtrade_core_maintenance.py",
+      "reused": true
+    },
+    {
+      "path": "evidence/metadata/engine-consumer-pin-r2/qf_freqtrade_cost_consumer.before.py",
+      "bytes": 42458,
+      "sha256": "4e106106e0dadeb6eb484751f1e220a346945df13ebd61bc9d236d8e7d7bc89b",
+      "git_blob_sha1": "9989603fb0a552bfdda3be3806cf31587271845c",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/evidence/metadata/engine-consumer-pin-r2/qf_freqtrade_cost_consumer.before.py",
+      "reused": true
+    },
+    {
+      "path": "install/D_readonly_binding.local-01.json",
+      "bytes": 752,
+      "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589",
+      "git_blob_sha1": "e53a378d5e318a4aa9e142592960cd8359720649",
+      "repository_path": "evidence/worker164-native-D-20261009/runtime/D_readonly_binding.local-01.json",
+      "reused": true
+    },
+    {
+      "path": "install/d_drive_storage_policy.readonly.json",
+      "bytes": 2552,
+      "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c",
+      "git_blob_sha1": "08e6937cb0145c8b969af43563a60cfb8ad91ead",
+      "repository_path": "evidence/worker164-native-D-20261009/runtime/d_drive_storage_policy.readonly.json",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_current_job_unavailable_v1.py",
+      "bytes": 1639,
+      "sha256": "ab9a565da53aee34a19eaf9d387f3f67e6dd1351071ea4e3d48e7a926dbe3248",
+      "git_blob_sha1": "fd13141794d93a4a5c812e389078957bfc2a7295",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_current_job_unavailable_v1.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_day_charge.py",
+      "bytes": 22339,
+      "sha256": "fa6b04a2cd8942a34e0cd860bd324a189165431cb645b98e01ec519000bc42b8",
+      "git_blob_sha1": "9844b68d3d966814908f28bd18b6c7b6e9035795",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_day_charge.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_ft2026_8_unadopted_preflight_v3.py",
+      "bytes": 13876,
+      "sha256": "14a855bcdf2172e48a81cbb8e3807d48d8cbfcbf43cbb6af011f322d866fe971",
+      "git_blob_sha1": "3bab9c9cb1ec36468f3c37ee3410e123bf12ec7f",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_ft2026_8_unadopted_preflight_v3.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_native_pages.py",
+      "bytes": 10095,
+      "sha256": "f3d80b1f028eeaf7f38ba91452012c549da4f91919a7a6a37d0ad2ff5c3ae09c",
+      "git_blob_sha1": "36f5ce8ebb344090a52da958231dcb67955bb451",
+      "repository_path": "evidence/worker174-d-source-20261011/runtime/qf_d_native_pages.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_owned_file_producer.py",
+      "bytes": 12722,
+      "sha256": "2f93558f662028f2eabe23bbe9b025bad98b71bea639a6b266f778a6dc26ffa1",
+      "git_blob_sha1": "a6ab1c825f46df91233e28784ade295779b7b983",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_owned_file_producer.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_paged_sampling.py",
+      "bytes": 14884,
+      "sha256": "2c5d4fc1e311d41006a1cd70420c361d54d9e6a5937e1540be01bba9e4d01a30",
+      "git_blob_sha1": "cb2b3094c9a4b1c7f61503574fb9626778f71703",
+      "repository_path": "evidence/worker174-d-source-20261011/runtime/qf_d_paged_sampling.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_process_observation.py",
+      "bytes": 5514,
+      "sha256": "945d6798ca07fe670917bd37332420e8f3418a0697ba66ce0512d6354d88d1c0",
+      "git_blob_sha1": "6a7b85fdaa81300b08631ba0bc2cd8664f41db5d",
+      "repository_path": "evidence/worker164-native-D-20261009/runtime/qf_d_process_observation.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_project_allocation.py",
+      "bytes": 22987,
+      "sha256": "cee8209ba98c1d096e8d70cf45a5233ee11f19ea11aecac2f2d11e33bc207ac1",
+      "git_blob_sha1": "1e48b044c70773e3de76c95ee683f377cac41954",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_project_allocation.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_project_native_pages_absence.py",
+      "bytes": 6045,
+      "sha256": "c63c3f4f9653775bbdf47550d3fa062785e755c866ca71dc6a6dbdef9145c7cb",
+      "git_blob_sha1": "6ba19c92bc5e87ec6b5add5cc0c9b4843eb80bb0",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_project_native_pages_absence.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_project_observer.py",
+      "bytes": 8830,
+      "sha256": "b7b5f325de417dea9f0ebd4bff715f92ea365783a9e626612866f45c007da19d",
+      "git_blob_sha1": "8bc6d476e83401cdb4d188857b700a200cda6a88",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_project_observer.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_project_readonly_absence.py",
+      "bytes": 23119,
+      "sha256": "28950ec72e594a4670c847ea1521603eea7ad1bd97e0b2ebe3412404224338d3",
+      "git_blob_sha1": "570246c66e38d2aba35046bc462d61f7ea416fca",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_project_readonly_absence.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_readonly_bootstrap.py",
+      "bytes": 27979,
+      "sha256": "aa018c2793799263bc8eb2b2fcbc747ecb23e9fd9602a917f00d6293cce18658",
+      "git_blob_sha1": "f26f78bd5bb2fd0f750c2709daea71073b35419c",
+      "repository_path": "evidence/worker174-d-source-20261011/runtime/qf_d_readonly_bootstrap.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_resource_producer.py",
+      "bytes": 11300,
+      "sha256": "a6c5cfb3555c18e803af663303d8f352a49d4f6f1b1a89c3b6a003bdedf1101c",
+      "git_blob_sha1": "3ceb25b3195d1c8017c51a141474609c22d10f7c",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_d_resource_producer.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_scope_extension.py",
+      "bytes": 5852,
+      "sha256": "d51237229e89180dd7b25132e799393fb84f46bfa6d55bd2e94df80ae949ed69",
+      "git_blob_sha1": "00c5091819c22e3c01c4c8f5a12e307520788e10",
+      "repository_path": "evidence/worker174-d-source-20261011/runtime/qf_d_scope_extension.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_storage/__init__.py",
+      "bytes": 66,
+      "sha256": "761c302e3f3daf2754008199178e71a23ee0110bbd232c2e87150285728849f8",
+      "git_blob_sha1": "49af9ea825c2d9e57acce3eabbac43fb8b629732",
+      "repository_path": "evidence/fixed-export-and-reception-20261010/closure/storage-managed-sampling-candidate/runtime/qf_d_storage/__init__.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_storage/checkpoint.py",
+      "bytes": 18939,
+      "sha256": "7b41abdef3b4a6681b06dcc5199a691e4654074fdd6963233f59fa3f86696000",
+      "git_blob_sha1": "b672f3bdba88500518854bbebb63b067d730cc09",
+      "repository_path": "evidence/fixed-export-and-reception-20261010/closure/storage-managed-sampling-candidate/runtime/qf_d_storage/checkpoint.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_storage/consumer.py",
+      "bytes": 12931,
+      "sha256": "877769f2349dee4520ab1b78a20a2f798466aa13e656fabaebd3357bcabed1a9",
+      "git_blob_sha1": "91d9add272d3c379fd6a21aeffba41af252a1413",
+      "repository_path": "evidence/worker165-timezone-native-20261009/candidate/runtime/qf_d_storage/consumer.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_storage/sampler.py",
+      "bytes": 21963,
+      "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865",
+      "git_blob_sha1": "81cef43896ad177bb40ee2a2662b08e255d14f04",
+      "repository_path": "evidence/fixed-export-and-reception-20261010/closure/storage-managed-sampling-candidate/runtime/qf_d_storage/sampler.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_storage/shanghai_zone.py",
+      "bytes": 2700,
+      "sha256": "fc4c3ef3947661676a88342ff3a0c87a60f6fd9b3a14b414c58b96f444584866",
+      "git_blob_sha1": "91e7c1dc2ff8aecf11da26a13ceb301167659c79",
+      "repository_path": "evidence/fixed-export-and-reception-20261010/closure/storage-managed-sampling-candidate/runtime/qf_d_storage/shanghai_zone.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_d_storage/storage_v2.py",
+      "bytes": 18177,
+      "sha256": "c36e0c33a1f9c4f5aae2517a8210ad04089773e83ff5151fff18da355ae5d789",
+      "git_blob_sha1": "74a911a6b991bb1deacbd0ac52289faab33f3fb7",
+      "repository_path": "evidence/fixed-export-and-reception-20261010/closure/storage-managed-sampling-candidate/runtime/qf_d_storage/storage_v2.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_deterministic_preengine.py",
+      "bytes": 10611,
+      "sha256": "5cd3b517e87d36e9d2fc7b6d5b7f2a9b44b26062bb38defbe057a363079a3429",
+      "git_blob_sha1": "1bb16f5e99a9dea80162865a6d706c8e2566c9ca",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/install/qf_deterministic_preengine.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_freqtrade_candidate_health.py",
+      "bytes": 12601,
+      "sha256": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+      "git_blob_sha1": "453fab84899f1d166089f4def66b82a83bb5bd4d",
+      "repository_path": "evidence/worker181-preflight-20261011/counterexample/helpers180/qf_freqtrade_candidate_health.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_freqtrade_candidate_observation.py",
+      "bytes": 22088,
+      "sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+      "git_blob_sha1": "c0c4edda208668143cebcdfe7b57297f44e026eb",
+      "repository_path": "runtime/worker/qf_freqtrade_candidate_observation.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_freqtrade_runtime_binding.py",
+      "bytes": 17830,
+      "sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+      "git_blob_sha1": "ef4428dc54d05c398b9d46b0d553121513610503",
+      "repository_path": "runtime/worker/qf_freqtrade_runtime_binding.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_freqtrade_staged_upgrade.py",
+      "bytes": 55603,
+      "sha256": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+      "git_blob_sha1": "3f6e7d1b18b0144fb123417c2680cc204e0deb2c",
+      "repository_path": "runtime/worker/qf_freqtrade_staged_upgrade.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_process_scope.py",
+      "bytes": 12097,
+      "sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "git_blob_sha1": "752fc26355bfac22d248c0084780040fee662a5f",
+      "repository_path": "evidence/worker174-d-source-20261011/runtime/qf_process_scope.py",
+      "reused": true
+    },
+    {
+      "path": "install/qf_worker_lifecycle.py",
+      "bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "git_blob_sha1": "10de531becefa39d0141c31040cdf840fae5a04e",
+      "repository_path": "runtime/worker/qf_worker_lifecycle.py",
+      "reused": true
+    },
+    {
+      "path": "integration/qf_d_ft2026_8_preflight_diagnostic_insert_v4.py",
+      "bytes": 6389,
+      "sha256": "926faf1a2a822d0391266b487b539df84611aba5eca8eee5306d2de08046eaf6",
+      "git_blob_sha1": "0d413313c11ed9a4a90128d28799b58c90e3587b",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/integration/qf_d_ft2026_8_preflight_diagnostic_insert_v4.py",
+      "reused": false
+    },
+    {
+      "path": "main-original/RECEPTION.json",
+      "bytes": 869,
+      "sha256": "3f15d0ab81bdf1b25d42c4d486b7a1757077ac4ee47e315b4e313b525438a9a0",
+      "git_blob_sha1": "cf737e8d6bf12a566c06290bd5a4b4209bed045d",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/main-original/RECEPTION.json",
+      "reused": false
+    },
+    {
+      "path": "main-original/REPRO_RESULTS.json",
+      "bytes": 3394,
+      "sha256": "3edf4a1349850536105f7de6d3fca501df32f9332d39ee311e67501b0ab59d07",
+      "git_blob_sha1": "27fbb9f02694ea0c064b27ae22a8604a2dd3e8fe",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/actual-failure-attribution/REPRO_RESULTS.json",
+      "reused": true
+    },
+    {
+      "path": "main-original/RETURN_TO_MAIN.md",
+      "bytes": 9321,
+      "sha256": "aefd7caec42e0c3512dc7bef210d8a41579aaf1d56b16bc9afa822a46f94c2ed",
+      "git_blob_sha1": "75338e643eee6a158701aa98f311652df331c170",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/actual-failure-attribution/RETURN_TO_MAIN.md",
+      "reused": true
+    },
+    {
+      "path": "main-original/reproduce.py",
+      "bytes": 13347,
+      "sha256": "c75b8c2b8776d411a1dfd46c376310081aa5ffcdd39e0a205dff80c2bb8f6c72",
+      "git_blob_sha1": "6ec07d404d660f05c3390ba3420325e68f5f228c",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/actual-failure-attribution/reproduce.py",
+      "reused": true
+    },
+    {
+      "path": "metadata/ADOPTION_AND_REMAINING.json",
+      "bytes": 2653,
+      "sha256": "8f995936252fa12b51637a61e40ca17943d0299163f05e4a6f563a7723f9ecec",
+      "git_blob_sha1": "e80b66b816104de9684f1abdd7a9d20bad848b6c",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/metadata/ADOPTION_AND_REMAINING.json",
+      "reused": true
+    },
+    {
+      "path": "metadata/EXECUTE_TASK_INSERT_BRANCH.py",
+      "bytes": 552,
+      "sha256": "922dd133a1b5c010762315eb0de80c04ee45c447b8f12e645ca3d22b83a69979",
+      "git_blob_sha1": "f33cf0cfd9c604642bd876fb8ed7cd049e9c1596",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/metadata/EXECUTE_TASK_INSERT_BRANCH.py",
+      "reused": true
+    },
+    {
+      "path": "metadata/FIXED_CONFIG.json",
+      "bytes": 2516,
+      "sha256": "e1afcc9292a4e53c51a4f5e8dfd37174a5247bf18b8c7f21879cff4fdf7c0ac9",
+      "git_blob_sha1": "11aa40274b9e51a0faabc32c5f072bbc95bbed93",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/metadata/FIXED_CONFIG.json",
+      "reused": true
+    },
+    {
+      "path": "metadata/INSTALL_CLOSURE.json",
+      "bytes": 12993,
+      "sha256": "52f3c21cb9ac842ec88cea4c58f9e14a4833916ba8ca17a38fe400dc65fe2c41",
+      "git_blob_sha1": "7fd8c8b555850881adf7c153aab3c65033c9e399",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/metadata/INSTALL_CLOSURE.json",
+      "reused": true
+    },
+    {
+      "path": "metadata/diagnostic-v4/DIAGNOSTIC_CONTRACT.json",
+      "bytes": 12379,
+      "sha256": "73fb88fa953498d0c6ee6ece62610ae63fee8f235137c52876fd330548b45714",
+      "git_blob_sha1": "28fb1a8d30f7849006c921ca3d645aa1253cbb33",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/metadata/diagnostic-v4/DIAGNOSTIC_CONTRACT.json",
+      "reused": false
+    },
+    {
+      "path": "metadata/diagnostic-v4/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "bytes": 14559,
+      "sha256": "e0c0a932bbbe5da1f6923b4497c1b870308717c977bf71a7018556e2430e81c2",
+      "git_blob_sha1": "157f1ad82ca7b8655d51ed6f50aced72005d19e7",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/metadata/diagnostic-v4/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "reused": false
+    },
+    {
+      "path": "metadata/diagnostic-v4/INSTALL_DELTA.json",
+      "bytes": 2817,
+      "sha256": "2a23c5dc99c6254ae93a2e4eb3659fa2236728e655fc46eec3239ae5942b3c68",
+      "git_blob_sha1": "a3bf11b2792bf1e72417295923ba5ed472b6b6f6",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/metadata/diagnostic-v4/INSTALL_DELTA.json",
+      "reused": false
+    },
+    {
+      "path": "metadata/freeze-bounded-source-r3.py",
+      "bytes": 1734,
+      "sha256": "d42f54110c32f359461a556ee29d7e19e77424189b9e64f6631cce4357d57d8e",
+      "git_blob_sha1": "da20861a696b5cada3797baba2982b60c0846fcd",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/metadata/freeze-bounded-source-r3.py",
+      "reused": true
+    },
+    {
+      "path": "metadata/freeze.py",
+      "bytes": 1734,
+      "sha256": "84be7b7aa9efb9783b50e00599eb3c28f229ca315f6d66d5f883b518cf53bf59",
+      "git_blob_sha1": "fbaa851f32017a4d0e38fbfb7f63e8076ac1d8f6",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/metadata/freeze.py",
+      "reused": true
+    },
+    {
+      "path": "review/SOURCE_REVIEW_CLAIMED_DIAGNOSTIC_V4_R1.json",
+      "bytes": 10738,
+      "sha256": "4d2c2278ae5e09092e09b4cd356826b48dfd1a53ffbdcdb6317db6b703e7acf6",
+      "git_blob_sha1": "c8856edd3d2b64ff9bd71704e6f625c6a544cdfb",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/SOURCE_REVIEW_CLAIMED_DIAGNOSTIC_V4_R1.json",
+      "reused": false
+    },
+    {
+      "path": "review/SOURCE_REVIEW_CLAIMED_DIAGNOSTIC_V4_R1.md",
+      "bytes": 1015,
+      "sha256": "0d126675f2ff12acfa1ad45fbf002e7f452c0bf20b632877f1c191d30bdd727b",
+      "git_blob_sha1": "b88c05d25c8093b7a33a3831e1438918039898da",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/SOURCE_REVIEW_CLAIMED_DIAGNOSTIC_V4_R1.md",
+      "reused": false
+    },
+    {
+      "path": "review/verification/RESULTS.json",
+      "bytes": 360,
+      "sha256": "da8c0d6e90ddec81beb8b752dc1ede9ffa726eacd3a6c608720f5d491b2fdfaa",
+      "git_blob_sha1": "a508f4d57b18e5ac8ff34efe758a21f3ef336919",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/verification/RESULTS.json",
+      "reused": false
+    },
+    {
+      "path": "review/verification/STATIC_CHECKS.json",
+      "bytes": 463,
+      "sha256": "e3b203b300d9472dba281a8cf5af922698531b2e093d020b7a16d1abf1ce00a2",
+      "git_blob_sha1": "6d3af13b4fac65186319883cfe1c65402ef2c850",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/verification/STATIC_CHECKS.json",
+      "reused": false
+    },
+    {
+      "path": "review/verification/native-fixture-forward-r2/RESULTS.json",
+      "bytes": 360,
+      "sha256": "9c854b3f81a8aa831f610ecf663c755152137b85a30136d3dfe7b393f191db4d",
+      "git_blob_sha1": "74495991dd596faabb17d712a78ebcf2284aac90",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/verification/native-fixture-forward-r2/RESULTS.json",
+      "reused": false
+    },
+    {
+      "path": "review/verification/native-fixture-forward-r2/run.py",
+      "bytes": 7430,
+      "sha256": "3fab833fca3fb36cec28e58d4b8d07eac835b12dab6d2e9f984f4489288ac279",
+      "git_blob_sha1": "c70f19efe347744faa4a14e658886ea154758762",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/verification/native-fixture-forward-r2/run.py",
+      "reused": false
+    },
+    {
+      "path": "review/verification/native-fixture-forward-r2/unittest.txt",
+      "bytes": 550,
+      "sha256": "0bbd06b48533cd4ce5424fcdaf44e3d3516f586a609ff4de9deaa319d17608b5",
+      "git_blob_sha1": "46266e14f8b2b14a9d9b5eb0e92e16d09401bb96",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/verification/native-fixture-forward-r2/unittest.txt",
+      "reused": false
+    },
+    {
+      "path": "review/verification/run.py",
+      "bytes": 7176,
+      "sha256": "14154f70c0fee994b5114cc887bff70627fd8a299e5a92e0ab102b99086aa156",
+      "git_blob_sha1": "81abf8a052c71f8d88c923e34879d843a67397be",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/verification/run.py",
+      "reused": false
+    },
+    {
+      "path": "review/verification/unittest.txt",
+      "bytes": 4357,
+      "sha256": "898abda80458b71e22950d04863777cacfe26cad367eb71dbd7884f0bde21d53",
+      "git_blob_sha1": "87d7907235f34823e21a124458a37d2555e57d39",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/review/verification/unittest.txt",
+      "reused": false
+    },
+    {
+      "path": "runtime/qf_d_ft2026_8_unadopted_preflight_v4.py",
+      "bytes": 18888,
+      "sha256": "0536e55dd83cd104fff848a3351258d70e5033d010547f085fc87b7f6c6479dd",
+      "git_blob_sha1": "ee7fe3a6209f840afd22afa87506a9bff4f842b0",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/runtime/qf_d_ft2026_8_unadopted_preflight_v4.py",
+      "reused": false
+    },
+    {
+      "path": "runtime/qf_d_project_native_pages_diagnostic_v4.py",
+      "bytes": 12449,
+      "sha256": "4afd0fb047a7ce03772bce7dab3d424b9f652673fa702959d883e5ac5440d0ed",
+      "git_blob_sha1": "0af6cf1636074542c909bc9eca00700df31afce6",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/runtime/qf_d_project_native_pages_diagnostic_v4.py",
+      "reused": false
+    },
+    {
+      "path": "runtime/qf_d_project_readonly_diagnostic_v4.py",
+      "bytes": 23149,
+      "sha256": "eac1e34a2f33869e27e76dc3648627550ce4ec9200fc0db5039421b5f6af0448",
+      "git_blob_sha1": "135609514f2231f717244215fa693be7c801d35c",
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/source/runtime/qf_d_project_readonly_diagnostic_v4.py",
+      "reused": false
+    },
+    {
+      "path": "verification/RESULTS.json",
+      "bytes": 679,
+      "sha256": "6d51c27426462cfbcf6988a54d5cfd9d09a874b8c6b687e92531602f681e4bb4",
+      "git_blob_sha1": "b5668138f2394941badccc91200b3e64ce05f595",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/verification/RESULTS.json",
+      "reused": true
+    },
+    {
+      "path": "verification/run.py",
+      "bytes": 9096,
+      "sha256": "7ab1858a09ba5e9edb56b018ab18485e00530a19d0f6675fd8b97eb33b489dea",
+      "git_blob_sha1": "a01c08aabb85d10cc14af929ce20b2797005c22c",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/verification/run.py",
+      "reused": true
+    },
+    {
+      "path": "verification/unittest.txt",
+      "bytes": 1789,
+      "sha256": "8314f8bd3dce217d5651c6a68f130f2a27cd6db647231284b19a28bfd0cc35eb",
+      "git_blob_sha1": "2d190c9cc43b649615098fc14b1892fd52237487",
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/source/verification/unittest.txt",
+      "reused": true
+    }
+  ]
+}

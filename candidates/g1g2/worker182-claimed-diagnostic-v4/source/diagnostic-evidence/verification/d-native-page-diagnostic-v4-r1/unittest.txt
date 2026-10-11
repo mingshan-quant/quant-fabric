@@ -1,0 +1,15 @@
+test_child_entry_uses_original_diagnostic_failure_and_keeps_exit1 (__main__.Cases.test_child_entry_uses_original_diagnostic_failure_and_keeps_exit1) ... ok
+test_child_native_guard_retained_in_structured_exit1 (__main__.Cases.test_child_native_guard_retained_in_structured_exit1) ... ok
+test_child_poisoned_text_identity_and_extra_keys_never_exported (__main__.Cases.test_child_poisoned_text_identity_and_extra_keys_never_exported) ... ok
+test_fixed_child_envelope_validated_only_after_proven_exit (__main__.Cases.test_fixed_child_envelope_validated_only_after_proven_exit) ... ok
+test_nonzero_specific_safe_terminal (__main__.Cases.test_nonzero_specific_safe_terminal) ... ok
+test_original_native_body_and_readonly_algorithm_preserved (__main__.Cases.test_original_native_body_and_readonly_algorithm_preserved) ... ok
+test_runner_primary_and_exact_process_result (__main__.Cases.test_runner_primary_and_exact_process_result) ... ok
+test_runner_unobserved_fields_stay_unknown (__main__.Cases.test_runner_unobserved_fields_stay_unknown) ... ok
+test_success_result_retains_original_page (__main__.Cases.test_success_result_retains_original_page) ... ok
+test_timeout_and_tree_unknown_not_merged_or_zero (__main__.Cases.test_timeout_and_tree_unknown_not_merged_or_zero) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.014s
+
+OK

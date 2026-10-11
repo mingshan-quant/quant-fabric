@@ -1,0 +1,49 @@
+test_actual_native_runner_primary_preserved_with_typed_unknowns (__main__.Cases.test_actual_native_runner_primary_preserved_with_typed_unknowns) ... FAIL
+test_actual_native_timeout_tree_and_missingcode_remain_unknown (__main__.Cases.test_actual_native_timeout_tree_and_missingcode_remain_unknown) ... FAIL
+test_child_extra_secret_field_and_foreign_source_not_projected (__main__.Cases.test_child_extra_secret_field_and_foreign_source_not_projected) ... FAIL
+test_error_string_never_formatted_and_projection_fail_keeps_original_failed (__main__.Cases.test_error_string_never_formatted_and_projection_fail_keeps_original_failed) ... ok
+test_other_legacy_selector_falls_through (__main__.Cases.test_other_legacy_selector_falls_through) ... ok
+test_source_predicate_and_original_guard_do_not_become_success (__main__.Cases.test_source_predicate_and_original_guard_do_not_become_success) ... ok
+test_sticky_firsterror_no_second_package_or_native_attempt (__main__.Cases.test_sticky_firsterror_no_second_package_or_native_attempt) ... ok
+test_three_original_front_errors_have_distinct_stage_predicate (__main__.Cases.test_three_original_front_errors_have_distinct_stage_predicate) ... ok
+
+======================================================================
+FAIL: test_actual_native_runner_primary_preserved_with_typed_unknowns (__main__.Cases.test_actual_native_runner_primary_preserved_with_typed_unknowns)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/deterministic-grant-intake-r1-20261011/verification/D-claimed-diagnostic-v4-readonly-r1/run.py", line 56, in test_actual_native_runner_primary_preserved_with_typed_unknowns
+    d=self.native(error=first);self.assertIs(getattr(self.w,r.DIAGNOSTIC_FIELD).first_error,first);p=d['native_child']
+      ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/deterministic-grant-intake-r1-20261011/verification/D-claimed-diagnostic-v4-readonly-r1/run.py", line 50, in native
+    self.assertEqual(call.call_count,1);return self.diag(result)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_actual_native_timeout_tree_and_missingcode_remain_unknown (__main__.Cases.test_actual_native_timeout_tree_and_missingcode_remain_unknown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/deterministic-grant-intake-r1-20261011/verification/D-claimed-diagnostic-v4-readonly-r1/run.py", line 52, in test_actual_native_timeout_tree_and_missingcode_remain_unknown
+    d=self.native(dict(returncode=None,timeout=True,tree_exit_confirmed=False,_stdout_full='SECRET'));p=d['native_child']
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/deterministic-grant-intake-r1-20261011/verification/D-claimed-diagnostic-v4-readonly-r1/run.py", line 50, in native
+    self.assertEqual(call.call_count,1);return self.diag(result)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_child_extra_secret_field_and_foreign_source_not_projected (__main__.Cases.test_child_extra_secret_field_and_foreign_source_not_projected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/deterministic-grant-intake-r1-20261011/verification/D-claimed-diagnostic-v4-readonly-r1/run.py", line 62, in test_child_extra_secret_field_and_foreign_source_not_projected
+    self.setUp();value=dict(child,**delta);d=self.native(dict(returncode=1,timeout=False,tree_exit_confirmed=True,_stdout_full=json.dumps(value)));self.assertIsNone(d['native_child']['child'])
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/deterministic-grant-intake-r1-20261011/verification/D-claimed-diagnostic-v4-readonly-r1/run.py", line 50, in native
+    self.assertEqual(call.call_count,1);return self.diag(result)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.009s
+
+FAILED (failures=3)
