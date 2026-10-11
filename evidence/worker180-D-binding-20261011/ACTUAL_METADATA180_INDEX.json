@@ -1,0 +1,95 @@
+{
+  "schema": "main_actual_metadata180_receipt_index_v1",
+  "observed_utc": "2026-10-11T09:54:18.919Z",
+  "business_timezone": "Asia/Shanghai",
+  "task_id": "qf-r10r2-D-binding-metadata180-20261011-001",
+  "source": {
+    "path": "ACTUAL_METADATA180_RESULT.json",
+    "bytes": 13064,
+    "sha256": "fc704e7ffb277b95f1b45e4114eb27d212cc0d974aea827ee3998a51194152e4",
+    "kind": "bounded canonical projection; full records remain Hub canonical DB, not exported database"
+  },
+  "canonical_commits": {
+    "ingest": 7390,
+    "claim_running": 7392,
+    "result_completed": 7393
+  },
+  "claim_id": "870a56250fca42c999a0bfcd89375e01",
+  "result_id": "result:60206b7f7ad1f2082f91c86473a2a2a2c8fcc70d25bbeddf3ab970f29135f30d",
+  "result_at_utc": "2026-10-11T09:50:55.505113+00:00",
+  "worker_generation": "d411d99af72a4de9a7420baad99bfc56",
+  "input_sha256": "b000b1cedd9003dbeb545eb7c2e319f955743369b533d6ea550817aea3b1d532",
+  "caller_sha256": "68e93e4b160f417a8b7e320c935b5928440dc7340d6ca0b52f23ea7fd6dfff72",
+  "independent_caller_review_sha256": "39c38ed30d0e34f724902d3b4c5836697682ff4973c4bf7ac328d8cd08f74f78",
+  "findings": {
+    "proposed_control_root": "D:\\quant-fabric\\workers\\local-01\\temp\\research-d-io",
+    "proposed_control_root_exists": false,
+    "known_head_exists": false,
+    "known_pending_exists": false,
+    "disk_wide_absence_proven": false,
+    "external_pending_source": "original_task_resource_context_NOT_PID_or_idle",
+    "external_pending_and_all_writer_exclusion": "REQUIRE_ORIGINAL_OWNER_RECEIPTS_NOT_GENERATED_BY_METADATA",
+    "metadata": {
+      "actual_config_path": "C:\\quant-fabric\\workers\\local-01\\worker_config.local-01.json",
+      "config_sha256": "345a900f746ebd8446e5548eccb11a57fa66af7397224972bba5b701f49fd693",
+      "binding_keys_equal": true,
+      "disk": {
+        "research_d_io_binding_ref": {
+          "present": false,
+          "is_null": true
+        },
+        "research_d_io_required": {
+          "present": false,
+          "is_null": true,
+          "valid_type": true,
+          "value": null
+        }
+      },
+      "memory": {
+        "research_d_io_binding_ref": {
+          "present": false,
+          "is_null": true
+        },
+        "research_d_io_required": {
+          "present": false,
+          "is_null": true,
+          "valid_type": true,
+          "value": null
+        }
+      }
+    },
+    "known_references": [
+      {
+        "status": "NO_REFERENCE_NOT_DISK_WIDE_ABSENCE"
+      },
+      {
+        "status": "NO_REFERENCE_NOT_DISK_WIDE_ABSENCE"
+      }
+    ],
+    "control_growth_observation": {
+      "initial_required_bound_bytes": 4210688,
+      "allocation_unit_source": "actual_native_NTFS_volume",
+      "reservation_issued": false,
+      "volume": {
+        "allocation_unit_bytes": 4096
+      }
+    }
+  },
+  "producer_identity": {
+    "worker_version": "MATCH",
+    "package_hash": "MATCH",
+    "runtime_source_hash": "MATCH",
+    "manifest_identity_hash": "MATCH",
+    "runtime_instance_id": "MATCH"
+  },
+  "meaning": "Metadata task completed and canonical result consumed with same claim/fence. Actual config has no D binding; not disk-wide no charge/pending and not D adoption or research.",
+  "economic_results_added": 0,
+  "engine_started": false,
+  "new_resource_grant": false,
+  "research_dispatch": false,
+  "next_recipient": {
+    "thread": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "role": "original Cloud D repair; delivery readback pending"
+  },
+  "Owner_action": null
+}
