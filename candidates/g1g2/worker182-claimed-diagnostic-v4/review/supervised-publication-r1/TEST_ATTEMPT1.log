@@ -1,0 +1,11 @@
+test01_exact_old_functions_and_fixed_entry (__main__.Review.test01_exact_old_functions_and_fixed_entry) ... ok
+test02_real_receipt_interface_forward_extension (__main__.Review.test02_real_receipt_interface_forward_extension) ... ok
+test03_digest_retained_bytes_and_unknown (__main__.Review.test03_digest_retained_bytes_and_unknown) ... ok
+test04_overflow_deadline_and_owned_exit_unproven (__main__.Review.test04_overflow_deadline_and_owned_exit_unproven) ... ok
+test05_non_alias_stable_and_existing15_unchanged (__main__.Review.test05_non_alias_stable_and_existing15_unchanged) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.085s
+
+OK
+{"success": true, "tests": 5, "errors": 0, "failures": 0, "sha256": "13dc592226bae015dc86c71c8329a6eb5bdfc75220536aed16c811459c23d7d4"}

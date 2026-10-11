@@ -1,0 +1,112 @@
+{
+  "Main_only_production_writer": true,
+  "actual_Hub_Windows_Provider_calls": 0,
+  "author_test_results_sha256": "4c0fa7fb5cab5364024e479bcd19fa37b695448f37064f2349ed88821766ad60",
+  "caller_collector_in_publication_subset": false,
+  "contract": "PUBLICATION_REVIEW_CONTRACT.json",
+  "file_count": 15,
+  "files": [
+    {
+      "bytes": 1660,
+      "git_blob_sha1": "50b1e742d426647f5f3fe4b23dae94c0274d89b2",
+      "path": "BUILD_IDENTITY_ORIGINAL.json",
+      "sha256": "fa3f44967de09cab522a496cbc0720815587510e10c7aa933b4d208f8a9765ea"
+    },
+    {
+      "bytes": 2168,
+      "git_blob_sha1": "0d638b5d947fcfe68df1c779355559461ecd939c",
+      "path": "PUBLICATION_REVIEW_CONTRACT.json",
+      "sha256": "0bf62032b979192119d17990634cc64533fcdce1e5b2d93b19d7017fee632eea"
+    },
+    {
+      "bytes": 1151,
+      "git_blob_sha1": "eb1bcc96bd8048a7ea3dc71eab1d4a0e00a978f0",
+      "path": "RELEASE_IDENTITY.json",
+      "sha256": "dc7fc5b801d83179116511258778db66f00c17ffa5c1b1b3cd581587ffa3445b"
+    },
+    {
+      "bytes": 2173,
+      "git_blob_sha1": "43c29862482e952eabb46aa28b1228d67525833e",
+      "path": "binding-delta-MANIFEST.json",
+      "sha256": "0862de127546d533f9336711b75fdbee0de5cf1e9865240b146d5e713cb4144a"
+    },
+    {
+      "bytes": 1974875,
+      "git_blob_sha1": "585636ab3b35126454a07735bcc5ea6a8fa6398d",
+      "path": "local-worker-client_windows_v1.1.23.182.zip",
+      "sha256": "0b0638db08eabb58e27b099c1aab472a6d4dff88a8d2991db7452e805d2fbfb4"
+    },
+    {
+      "bytes": 119352,
+      "git_blob_sha1": "6b1eb4e23e357f9bf88715b401c5a60e4cef7494",
+      "path": "local-worker-client_windows_v1.1.23.182_manifest.json",
+      "sha256": "950dd8fde3466f2bcaff860eb6ff9dbaa57a7bde33097bec0b5036f53a669c69"
+    },
+    {
+      "bytes": 11705,
+      "git_blob_sha1": "e93db73d73ca7bce1d77923025249ed7bcc415ef",
+      "path": "publish_worker182.py",
+      "sha256": "7b8d83e00bdaaf0b6a0eeea88bae9c1228dbcd1bc12f7baeb598b2e6df7ae1cc"
+    },
+    {
+      "bytes": 13084,
+      "git_blob_sha1": "fc7782565fd6bbcb175904c681549e99dcd251fb",
+      "path": "reuse/publish_worker169.py",
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6"
+    },
+    {
+      "bytes": 6389,
+      "git_blob_sha1": "3a0e66f2e0e8c0a10f741224095d6dc8982b8b64",
+      "path": "reuse/publish_worker170.py",
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab"
+    },
+    {
+      "bytes": 14797,
+      "git_blob_sha1": "16092e2d65a43f8113ebec7819a0e82a0aef0b1b",
+      "path": "review/package-results.json",
+      "sha256": "4b2c0780af668141d02dea31605289b35a078b23f7f2c7b498f4fb4f11e63feb"
+    },
+    {
+      "bytes": 10738,
+      "git_blob_sha1": "c8856edd3d2b64ff9bd71704e6f625c6a544cdfb",
+      "path": "review/source-results.json",
+      "sha256": "4d2c2278ae5e09092e09b4cd356826b48dfd1a53ffbdcdb6317db6b703e7acf6"
+    },
+    {
+      "bytes": 116904,
+      "git_blob_sha1": "eed7169114e4c6f2f7940277b6cd71fd712b289e",
+      "path": "source/BASE181_MANIFEST.json",
+      "sha256": "0c5e46a96f8879e93c0a35a3c0b7d7708b9fab5bb1fb3db0eaea362ee800666b"
+    },
+    {
+      "bytes": 14559,
+      "git_blob_sha1": "157f1ad82ca7b8655d51ed6f50aced72005d19e7",
+      "path": "source/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "sha256": "e0c0a932bbbe5da1f6923b4497c1b870308717c977bf71a7018556e2430e81c2"
+    },
+    {
+      "bytes": 3057,
+      "git_blob_sha1": "1a86dd8b3d90250ebdbeb902dd022c3d827ffd46",
+      "path": "source/FIXED_CONFIG.json",
+      "sha256": "5155790b9d1bba64b450e8168ca9a2ab6013eff15a20a3c203a83a0017d7ab0a"
+    },
+    {
+      "bytes": 2817,
+      "git_blob_sha1": "a3bf11b2792bf1e72417295923ba5ed472b6b6f6",
+      "path": "source/INSTALL_DELTA.json",
+      "sha256": "2a23c5dc99c6254ae93a2e4eb3659fa2236728e655fc46eec3239ae5942b3c68"
+    }
+  ],
+  "hub_root": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release182-v4/main-transport",
+  "local_root": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/publication-final",
+  "package_review_sha256": "4b2c0780af668141d02dea31605289b35a078b23f7f2c7b498f4fb4f11e63feb",
+  "publication_authorized_by_author": false,
+  "recovery": "Original169 receipt phases with exact181 preimage /182 postimage. No automatic retry or foreign takeover.",
+  "requires_future_activation_or_INPUT_for_publication_review": false,
+  "review_destination": "review/results.json",
+  "review_generated_by_author": false,
+  "schema": "worker182_v4_frozen_publication_subset_v1",
+  "source_review_sha256": "4d2c2278ae5e09092e09b4cd356826b48dfd1a53ffbdcdb6317db6b703e7acf6",
+  "state": "FROZEN_AWAITING_NONAUTHOR_PUBLICATION_REVIEW",
+  "total_bytes": 2295429
+}

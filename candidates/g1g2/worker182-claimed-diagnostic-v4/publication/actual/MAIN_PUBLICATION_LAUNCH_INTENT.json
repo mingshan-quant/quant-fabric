@@ -1,0 +1,28 @@
+{
+  "recorded_utc": "2026-10-11T16:08:21.220Z",
+  "unit": "qf-worker182-v4-publish-20261012-001",
+  "argv": [
+    "systemd-run",
+    "--unit=qf-worker182-v4-publish-20261012-001",
+    "--description=QF reviewed Worker182 diagnostic publication once",
+    "--property=Type=oneshot",
+    "--property=RemainAfterExit=yes",
+    "--property=Restart=no",
+    "--property=TimeoutStartSec=210s",
+    "--property=UMask=0077",
+    "--property=WorkingDirectory=/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release182-v4/main-transport/orchestration",
+    "--property=StandardOutput=journal",
+    "--property=StandardError=journal",
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-I",
+    "-S",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release182-v4/main-transport/orchestration/run_publication182.py",
+    "--review-sha256",
+    "7a516283fb2497a8f2ca3042d6b1fcdfcc35df712fd8147f69ddb0457ede4c1e"
+  ],
+  "review_sha256": "7a516283fb2497a8f2ca3042d6b1fcdfcc35df712fd8147f69ddb0457ede4c1e",
+  "automatic_retry": false,
+  "qualification": "LIMITED_DIAGNOSTIC_PUBLICATION_ONLY",
+  "old_failed_task": "PRESERVED_NOT_REPLAYED"
+}

@@ -1,0 +1,23 @@
+Publication182 Orchestration Supplement
+
+The15-file publisher subset02f52583 remains byte-identical and staged as-is.
+The prior120s/64KiB declaration in MAIN_PUBLICATION_COMMAND.json is retracted, not implemented.
+Use only MAIN_PUBLICATION_COMMAND_V2.json after Popper accepts the same review's orchestration_support extension.
+No future generation/caller/native result is required for this source/orchestration review.
+
+Minimal adaptation:
+- DigestStream, exclusive, run and stable are exact AST copies of frozen181 runner7a554de1.
+- Fixed API interpreter and fixed publish_worker182.py only. No user command, phase or arbitrary path.
+- Original full publisher review_binding executes before launch intent; the child repeats its original gates.
+- Exact reviewed support SHA/limits are additionally mandatory before intent.
+- A fresh private publication-1 directory + LAUNCH_INTENT is create-only. No loop or retry option.
+-180s stdout drain deadline,2s normal wait,5s owned group reap.2MiB per stream.
+- No process-wide LimitFSIZE; package writes remain outside stream accounting.
+- Only the new owned child session can be reaped; no Worker/Host action.
+- On overflow/error/nonzero/unproven exit: UNKNOWN_RECONCILE_NO_RETRY. Stderr only hash/length.
+- Keep this launch intent and original publisher receipt. The supervisor intentionally refuses re-run;
+  Main read-only reconciliation may establish whether an explicitly authorized continuation is appropriate.
+
+13 focused offline author cases PASS, including exact original helper AST, review/identity/limit denial,
+single launch, stdout/stderr overflow, deadline, unproven exit, private-message filtering and unchanged15.
+No actual child, Hub, Windows, Provider, SDK or production action. These are not independent acceptance.

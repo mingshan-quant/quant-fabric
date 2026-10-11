@@ -1,0 +1,14 @@
+{
+  "status": "ACTUAL_COMBINED_REVIEW_BOTH_GATES_PASS",
+  "review_sha256": "7a516283fb2497a8f2ca3042d6b1fcdfcc35df712fd8147f69ddb0457ede4c1e",
+  "bytes": 19601,
+  "original_r1_unchanged": true,
+  "publisher15_unchanged": true,
+  "support8_unchanged": true,
+  "supervisor_main_called": false,
+  "publisher_main_called": false,
+  "child_spawned": false,
+  "publication_receipt_exists": false,
+  "support_runlogs_exists": false,
+  "actual_Hub_Windows_Provider": 0
+}

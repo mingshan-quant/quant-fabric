@@ -1,0 +1,11 @@
+test01_actual_receipt_formats_and_literal_only_original_engine (__main__.Review.test01_actual_receipt_formats_and_literal_only_original_engine) ... ok
+test02_review_scope_nonauthor_and_wrong_receipts_refuse (__main__.Review.test02_review_scope_nonauthor_and_wrong_receipts_refuse) ... ok
+test03_actual181_fresh_pair_cas_and182_occupancy (__main__.Review.test03_actual181_fresh_pair_cas_and182_occupancy) ... ok
+test04_both_real_scratch_locks_refuse_before_receipt (__main__.Review.test04_both_real_scratch_locks_refuse_before_receipt) ... ok
+test05_new182_interrupted_transaction_owned_recovery (__main__.Review.test05_new182_interrupted_transaction_owned_recovery) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.284s
+
+OK
+{"success": true, "tests": 5, "failures": 0, "errors": 0, "sha256": "32130ac96c67cbb8d8cb2e68f106c42e2d51af730553b61d196e647d27d9f4fc"}

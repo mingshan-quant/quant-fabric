@@ -1,0 +1,39 @@
+{
+  "schema": "independent182_publication_review_manifest_v1",
+  "qualification": "FIXED15_PUBLICATION_SOURCE_GO_SUPERVISOR_SEPARATE_PENDING",
+  "files": [
+    {
+      "path": "probe_publication.py",
+      "bytes": 18475,
+      "sha256": "544f3cceff38cd56752848e2319df0b8553773d47a6563b62f65b74a7fa78674"
+    },
+    {
+      "path": "TEST_ATTEMPT1.log",
+      "bytes": 907,
+      "sha256": "f2d2873f8d4bc84f58f45c9818d5c81a880e7e8b67fad1a9c5ce84921bc3352e"
+    },
+    {
+      "path": "RESULTS.json",
+      "bytes": 14132,
+      "sha256": "32130ac96c67cbb8d8cb2e68f106c42e2d51af730553b61d196e647d27d9f4fc"
+    },
+    {
+      "path": "PUBLICATION_REVIEW.json",
+      "bytes": 11092,
+      "sha256": "4a171641dc3ef62d5cb806c46a989962a2d4b906cfdca3af0ddb96acef55510a"
+    },
+    {
+      "path": "ACTUAL_RECEIPT_GATE.json",
+      "bytes": 614,
+      "sha256": "d5da54d83fa78377e242f1e0aa5a72f093c428847506889b0fc97422bc6a0be7"
+    },
+    {
+      "path": "ACTUAL_RECEIPT_GATE.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "payload_bytes": 45220,
+  "frozen_subset_sha256": "02f52583f80262876f3dc347ffc80fd392d433686ad46a4eb1941c9bc0e70c7b",
+  "actual_review_sha256": "4a171641dc3ef62d5cb806c46a989962a2d4b906cfdca3af0ddb96acef55510a"
+}

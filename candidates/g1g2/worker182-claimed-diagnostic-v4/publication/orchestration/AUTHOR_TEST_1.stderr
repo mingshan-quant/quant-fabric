@@ -1,0 +1,18 @@
+test_01_original_bounding_functions_exact_AST (__main__.Tests.test_01_original_bounding_functions_exact_AST) ... ok
+test_02_fixed_publication_command_only_API_interpreter (__main__.Tests.test_02_fixed_publication_command_only_API_interpreter) ... ok
+test_03_success_exact_stdout_stderr_hash_only (__main__.Tests.test_03_success_exact_stdout_stderr_hash_only) ... ok
+test_04_nonzero_never_promoted (__main__.Tests.test_04_nonzero_never_promoted) ... ok
+test_05_createonly_refuses_second_launch (__main__.Tests.test_05_createonly_refuses_second_launch) ... ok
+test_06_launch_failure_private_message_not_exported (__main__.Tests.test_06_launch_failure_private_message_not_exported) ... ok
+test_07_stdout_overflow_detected_not_false_complete (__main__.Tests.test_07_stdout_overflow_detected_not_false_complete) ... ok
+test_08_stderr_overflow_no_raw_file (__main__.Tests.test_08_stderr_overflow_no_raw_file) ... ok
+test_09_deadline_has_single_owned_reap_no_retry (__main__.Tests.test_09_deadline_has_single_owned_reap_no_retry) ... ok
+test_10_unknown_exit_retained (__main__.Tests.test_10_unknown_exit_retained) ... ok
+test_11_actual_original_publisher_gate_plus_support_binding (__main__.Tests.test_11_actual_original_publisher_gate_plus_support_binding) ... ok
+test_12_missing_support_wrong_limits_or_self_author_refused (__main__.Tests.test_12_missing_support_wrong_limits_or_self_author_refused) ... ok
+test_13_original_subset15_unchanged (__main__.Tests.test_13_original_subset15_unchanged) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.295s
+
+OK

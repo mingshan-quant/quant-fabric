@@ -1,0 +1,19 @@
+{
+  "observed_utc": "2026-10-11T16:08:04.295752+00:00",
+  "root": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release182-v4/main-transport",
+  "members": [
+    {
+      "path": "orchestration/run_publication182.py",
+      "bytes": 7543,
+      "sha256": "9d4f660f5bc32b1468adc85c35f0b34dd9ab6c0e5bf7b5fb8b59169845aa7f93",
+      "state": "CREATED"
+    },
+    {
+      "path": "review/results.json",
+      "bytes": 19601,
+      "sha256": "7a516283fb2497a8f2ca3042d6b1fcdfcc35df712fd8147f69ddb0457ede4c1e",
+      "state": "CREATED"
+    }
+  ],
+  "published": false
+}

@@ -1,0 +1,71 @@
+{
+  "API_interpreter": "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+  "author_tests": {
+    "actual_subprocesses": 0,
+    "errors": 0,
+    "failures": 0,
+    "pass": 13,
+    "run": 13
+  },
+  "file_count": 8,
+  "files": [
+    {
+      "bytes": 7543,
+      "git_blob_sha1": "03af5d7c33453aa67012827e67980967169146a0",
+      "path": "run_publication182.py",
+      "sha256": "9d4f660f5bc32b1468adc85c35f0b34dd9ab6c0e5bf7b5fb8b59169845aa7f93"
+    },
+    {
+      "bytes": 11014,
+      "git_blob_sha1": "9fde3c0cccac6658f5f3e01c68496ecd813ad8d0",
+      "path": "test_supervisor182.py",
+      "sha256": "f179846ec3b0eb711db5792a61584bfb13c9efac5f17f43da9f7ecf7db7f7580"
+    },
+    {
+      "bytes": 599,
+      "git_blob_sha1": "1ba7f2e5e2c6965609748ff2c5b1ba8815a25be7",
+      "path": "local.sb",
+      "sha256": "5a242a5c751bfa4988e0f46c18485e460a28c40469623a6cd513b3381d06613b"
+    },
+    {
+      "bytes": 969,
+      "git_blob_sha1": "a90f430f647c295d0dd788fa58540d077459c43c",
+      "path": "REVIEW_EXTENSION_CONTRACT.json",
+      "sha256": "9dd1eee4094803b03c4edee9c2bd292d190c795e7aeec627b5372e0e1d119d96"
+    },
+    {
+      "bytes": 3212,
+      "git_blob_sha1": "6fc1180a690246a782f99b6a43ea44ac05dfcf62",
+      "path": "MAIN_PUBLICATION_COMMAND_V2.json",
+      "sha256": "4c9b7f59122f5a81cfe74500f55ab08b23e4dd8243d005892f654797afc11bbf"
+    },
+    {
+      "bytes": 1780,
+      "git_blob_sha1": "06e13e31e74442f11d6b94d8b6f78f7ada93a0ce",
+      "path": "HANDOFF.txt",
+      "sha256": "fead14952fb79c3915c5a70bea2a208046da5b9ddb0f8b23ae1775b2243746c4"
+    },
+    {
+      "bytes": 260,
+      "git_blob_sha1": "f9ee40d367060d65931dc89aaf272633a36ce990",
+      "path": "AUTHOR_TEST_1.stdout",
+      "sha256": "7fb50c76ea7d4bbf94194830e034567d34d8cd57c0955b3f8d90738573f49086"
+    },
+    {
+      "bytes": 1597,
+      "git_blob_sha1": "8425e38ec8c379cc6c758de545133f4f37d94d62",
+      "path": "AUTHOR_TEST_1.stderr",
+      "sha256": "4cabd0c7797d95d3d0c77b459c9a4c1829bc62474b18d09cdda5136cbcb8be94"
+    }
+  ],
+  "production_or_dispatch_authorized": false,
+  "publication_subset_sha256": "02f52583f80262876f3dc347ffc80fd392d433686ad46a4eb1941c9bc0e70c7b",
+  "publisher15_unchanged": true,
+  "runtime_review_extension": "REVIEW_EXTENSION_CONTRACT.json",
+  "schema": "worker182_orchestration_support_frozen_r1",
+  "stage_only": [
+    "run_publication182.py"
+  ],
+  "state": "FROZEN_AWAITING_NONAUTHOR_REVIEW",
+  "total_bytes": 26974
+}

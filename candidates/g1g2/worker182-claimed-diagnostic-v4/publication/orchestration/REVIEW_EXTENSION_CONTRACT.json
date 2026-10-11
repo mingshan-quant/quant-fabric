@@ -1,0 +1,22 @@
+{
+  "status": "REQUIREMENT_ONLY_NOT_REVIEW",
+  "existing_publication_contract": "../publication-final/PUBLICATION_REVIEW_CONTRACT.json",
+  "review_path": "review/results.json",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "required_additional_fields": {
+    "orchestration_support": {
+      "schema": "worker182_original_bounded_publication_supervisor_v1",
+      "script_sha256": "9d4f660f5bc32b1468adc85c35f0b34dd9ab6c0e5bf7b5fb8b59169845aa7f93",
+      "publication_subset_manifest_sha256": "02f52583f80262876f3dc347ffc80fd392d433686ad46a4eb1941c9bc0e70c7b",
+      "publisher_sha256": "7b8d83e00bdaaf0b6a0eeea88bae9c1228dbcd1bc12f7baeb598b2e6df7ae1cc",
+      "stream_limit_bytes": 2097152,
+      "main_deadline_seconds": 180,
+      "normal_wait_seconds": 2,
+      "owned_reap_grace_seconds": 5,
+      "automatic_retry": false,
+      "stderr_raw_exported": false,
+      "Main_only_execution": true
+    }
+  },
+  "no_author_review_generated": true
+}

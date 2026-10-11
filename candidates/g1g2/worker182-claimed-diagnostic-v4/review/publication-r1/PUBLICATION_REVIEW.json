@@ -1,0 +1,138 @@
+{
+  "Hermes_signature": false,
+  "Provider_authorized": false,
+  "Registry_signature": false,
+  "adoption_intent_absent": true,
+  "binding_delta_manifest_sha256": "0862de127546d533f9336711b75fdbee0de5cf1e9865240b146d5e713cb4144a",
+  "blocking_findings": [],
+  "claimed_preflight_only_package_qualified": true,
+  "engine_authorized": false,
+  "first_adopt_mutation_qualified": false,
+  "formal_research_activation_authorized": false,
+  "freqtrade_switch_authorized": false,
+  "full_forward_research_qualified": false,
+  "manifest_identity_hash": "496e0032a199a19ecbd9f9c9ce287ce7565fdc44172cd9509f7e9efbf88c00df",
+  "manifest_sha256": "950dd8fde3466f2bcaff860eb6ff9dbaa57a7bde33097bec0b5036f53a669c69",
+  "model_execution_authorized": false,
+  "native_Windows_already_passed": false,
+  "new_budget_authorized": false,
+  "package_binding_qualified": true,
+  "package_review_sha256": "4b2c0780af668141d02dea31605289b35a078b23f7f2c7b498f4fb4f11e63feb",
+  "package_sha256": "0b0638db08eabb58e27b099c1aab472a6d4dff88a8d2991db7452e805d2fbfb4",
+  "publisher_scope_qualified": true,
+  "publisher_sha256": "7b8d83e00bdaaf0b6a0eeea88bae9c1228dbcd1bc12f7baeb598b2e6df7ae1cc",
+  "readonly_diagnostic_only": true,
+  "requires_full_D_or_first_adopt": false,
+  "research_grant": false,
+  "resource_grant": false,
+  "scope": "worker182_actual181_preserving_claimed_diagnostic_v4_readonly",
+  "shared180_consumers_preserved_qualified": true,
+  "source_candidate_manifest_sha256": "d9c5f1ae99c369194c7417ae3681a94d984c7a0b83672dfbd17acda3d8104295",
+  "source_hash": "041365df7a1ccb38ca2491cd965e89e597d9f7b538f5b8d136b4ae721a9cc2ed",
+  "source_preflight_only": true,
+  "source_review_sha256": "4d2c2278ae5e09092e09b4cd356826b48dfd1a53ffbdcdb6317db6b703e7acf6",
+  "source_scope_qualified": true,
+  "verdict": "QUALIFIED_WORKER182_CLAIMED_DIAGNOSTIC_V4_PUBLICATION",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "schema": "independent_worker182_v4_publication_subset_review_v1",
+  "recorded_utc": "2026-10-11 15:54:24 UTC",
+  "publication_stage_verdict": "LIMITED_PUBLICATION_SOURCE_GO_FOR_FIXED15",
+  "must_fix": [],
+  "reviewer_identity_basis": "Actual CODEX_THREAD_ID read in this reviewer environment:01a12469-ab95-7950-b017-861ed7189976; nonauthor of reviewed package/publisher.",
+  "publication_subset_manifest_sha256": "02f52583f80262876f3dc347ffc80fd392d433686ad46a4eb1941c9bc0e70c7b",
+  "publication_review_contract_sha256": "0bf62032b979192119d17990634cc64533fcdce1e5b2d93b19d7017fee632eea",
+  "fixed_members_verified": {
+    "files": 15,
+    "bytes": 2295429,
+    "size_sha256_gitblob": true,
+    "post_test_drift": []
+  },
+  "current181_preimage": {
+    "worker_version": "1.1.23.181",
+    "package_sha256": "b4a4af459252a17a7e77f0631370e9f4324ec431d4968e818b8d3d810b4d9b82",
+    "manifest_sha256": "0c5e46a96f8879e93c0a35a3c0b7d7708b9fab5bb1fb3db0eaea362ee800666b",
+    "source_hash": "ea7ef0f21e065c41fc1c29f6f3f1be8b546b3d7197df78ef3f36e67d7ca848f7",
+    "manifest_identity_hash": "b62ba1d5b2c2d7b9d01cb6dd82cd7ccd1747204f38546b6a0eb1d8971db691fb",
+    "usage": "Exact predecessor definitions only. Actual fresh181 idle/generation/pair must pass at Main execution; this review does not reserve a worker."
+  },
+  "assessment": [
+    "Exact fixed15 and pinned original169/170 bytes verified. Package/source qualification reused; no package/source suite repeated.",
+    "Loaded original169 transaction code matches full-module compilation with seven182 filename/preimage literals only. Loaded original fresh code differs only in three181 version/error literals. plain/occupied/save/copy/fsync code and original two lock paths unchanged.",
+    "Actual v4 source receipt schema/snapshot/final supplement/member pins and actual182 package review structure are accepted by the binding. Old181 receipt pins, author/Main identity and authority expansion are refused.",
+    "Current181 source/package/semantic identity, authoritative/no-conflict state, consistent nonempty generation, idle and heartbeat age [0,120) retained. Changed pair or existing182/qf182 names refuse before journal.",
+    "Both original nonblocking locks were independently contested on real scratch files and refused before journal/named/canonical mutation.",
+    "Injected failure after182 ZIP replace preserved ZIP_SWAP_INTENT and181 preimages. Different review hash, changed generation and unknown receipt phase refused without pair advancement. Same original transaction reconciled to exact182 pair.",
+    "Final exact original transaction reconciliation is receipt-byte-identical even after synthetic worker state changes. This is not new publication or permission for automatic retry.",
+    "Prior independent post-link and post-manifest interrupted-receipt evidence is reused via exact169/170 identity and normalized transaction code proof; those unchanged scenarios were not rerun.",
+    "The publisher performs forward publication/reconciliation only. It preserves exact181 preimages, refuses foreign/reversed pairs and provides no general automatic rollback command."
+  ],
+  "checks": {
+    "independent_groups": 5,
+    "pass": 5,
+    "failures": 0,
+    "errors": 0,
+    "probe_sha256": "544f3cceff38cd56752848e2319df0b8553773d47a6563b62f65b74a7fa78674",
+    "results": {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight182-v4-r1/publication-review-r1/RESULTS.json",
+      "bytes": 14132,
+      "sha256": "32130ac96c67cbb8d8cb2e68f106c42e2d51af730553b61d196e647d27d9f4fc"
+    },
+    "native_local_log": {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight182-v4-r1/publication-review-r1/TEST_ATTEMPT1.log",
+      "sha256": "f2d2873f8d4bc84f58f45c9818d5c81a880e7e8b67fad1a9c5ce84921bc3352e"
+    },
+    "command": "/usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*) (deny file-write*) (allow file-write* (subpath \"/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight182-v4-r1/publication-review-r1\"))' /opt/homebrew/bin/python3 -I -S -B '/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight182-v4-r1/publication-review-r1/probe_publication.py' > '/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight182-v4-r1/publication-review-r1/TEST_ATTEMPT1.log' 2>&1",
+    "reused_independent_proof": {
+      "PUBLICATION_AST_CHECK.json": {
+        "sha256": "064d52291d540f642c354ee835b8e424a4a867812f46c2f4f9113334a9a3e708"
+      },
+      "PUBLICATION_CHECKS.json": {
+        "sha256": "5e2754a24158d3f401e4400d37d7a51e0e651fea67029d23589abcef8f058af2"
+      },
+      "PUBLICATION_REVIEW.json": {
+        "sha256": "243399bbd278a5d9a9bedae32f18a96f40cd6b55813405357458b3ff400829af"
+      }
+    },
+    "boundary": "macOS deny-network/deny-write sandbox except own review directory; Python -I -S -B; sockets/processes/SQLite/ctypes audit-denied. Synthetic file/fsync/flock/link/replace operations only. No app, SDK or Worker runtime imports.",
+    "blocked_effects": [],
+    "author18": "Read as author evidence, not rerun or used in place of independent tests.",
+    "initial_author_fixture_failures": "Preserved by author; not candidate defects or independent passes."
+  },
+  "operational_supervision": {
+    "status": "SEPARATE_FIXED_RUNNER_REVIEW_PENDING",
+    "qualified_by_this_receipt": false,
+    "actual_launch_ready": false,
+    "old_command_claim": "MAIN_PUBLICATION_COMMAND.json states120s+5s and64KiB per stream; those declarations are not an implemented runner.",
+    "prior_Main_execution": "User reports original181 used150s systemd/journal, not a64KiB stream meter; not counted as proof of those limits.",
+    "requirement": "Before actual publication, Main must use separately frozen and independently reviewed bounded supervision. Match the actual implemented deadline/stream caps/child cleanup and command; preserve the superseded command. This is a specific execution dependency, not a future activation/INPUT/native prerequisite.",
+    "no_claim_of_runtime_limits_already_enforced": true,
+    "no_circular_dependency": "This fixed15 source receipt may be pinned by the later supervisor. Later supervisor review must be a separate receipt, without rewriting this frozen verdict."
+  },
+  "Main_conditions": [
+    "Stage exact15 plus this review/results.json under the fixed Hub release path with original custody/hash checks. Do not stage synthetic scratch fixtures.",
+    "Use only the Main-owned separately qualified bounded supervisor and exact publisher/review hash. Do not interpret this source receipt as approval of an unfrozen runner or the old paper120s/64KiB claim.",
+    "Fresh181 identity/idle/generation and original canonical pair/occupancy checks must actually pass under both original locks. An occupied lock does not permit bypass or stopping its owner.",
+    "On timeout, nonzero exit or lost outcome: preserve raw bounded logs and publication.json; read actual canonical/named/preimages and reconcile the exact same review/transaction before any continuation. No blind retry, new receipt, foreign takeover or reverse-pair rollback.",
+    "Successful publication only means PUBLISHED_PENDING_NATIVE_ACTIVATION. Actual182 activation and exact new caller/INPUT/collector require separate affected review, without reusing old task/nonce.",
+    "No future activation, native result, fullD or new grant is demanded to accept these15 source files."
+  ],
+  "adoption_intent_field_scope": "No new adoption intent is introduced in this fixed package/publication scope. Not a full live-ledger absence claim; runtime unadopted guard remains separately enforced.",
+  "effects": {
+    "Hub": 0,
+    "Windows": 0,
+    "Provider": 0,
+    "production_writes": 0,
+    "dispatch": 0
+  },
+  "stage_only": {
+    "Main_is_sole_operator": true,
+    "actual_publication_performed": false,
+    "actual_activation_observed": false,
+    "caller_INPUT_qualified": false,
+    "collector_v4_qualified": false,
+    "supervisor_qualified": false,
+    "full_D": false,
+    "economic_result": false
+  },
+  "engineering_review_usage": "Subscription/model review cost UNKNOWN; program-side Provider0 is not a claim of free whole-project usage."
+}

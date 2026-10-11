@@ -1,0 +1,105 @@
+{
+  "observed_utc": "2026-10-11T16:08:43.049052+00:00",
+  "unit": "Result=success\nExecMainStartTimestamp=Mon 2026-10-12 00:08:23 CST\nExecMainExitTimestamp=Mon 2026-10-12 00:08:23 CST\nExecMainStatus=0\nActiveState=active\nSubState=exited\n",
+  "records": {
+    "publication.json": {
+      "bytes": 1458,
+      "sha256": "fdf57c11d62675e410f78675983cdabadf3db7f7f9fc74b4577dd90ebe5bbe6d",
+      "value": {
+        "review_sha256": "7a516283fb2497a8f2ca3042d6b1fcdfcc35df712fd8147f69ddb0457ede4c1e",
+        "source_review_sha256": "4d2c2278ae5e09092e09b4cd356826b48dfd1a53ffbdcdb6317db6b703e7acf6",
+        "publisher_sha256": "7b8d83e00bdaaf0b6a0eeea88bae9c1228dbcd1bc12f7baeb598b2e6df7ae1cc",
+        "binding_delta_manifest_sha256": "0862de127546d533f9336711b75fdbee0de5cf1e9865240b146d5e713cb4144a",
+        "package_sha256": "0b0638db08eabb58e27b099c1aab472a6d4dff88a8d2991db7452e805d2fbfb4",
+        "manifest_sha256": "950dd8fde3466f2bcaff860eb6ff9dbaa57a7bde33097bec0b5036f53a669c69",
+        "source_hash": "041365df7a1ccb38ca2491cd965e89e597d9f7b538f5b8d136b4ae721a9cc2ed",
+        "manifest_identity_hash": "496e0032a199a19ecbd9f9c9ce287ce7565fdc44172cd9509f7e9efbf88c00df",
+        "preimage_package_sha256": "b4a4af459252a17a7e77f0631370e9f4324ec431d4968e818b8d3d810b4d9b82",
+        "preimage_manifest_sha256": "0c5e46a96f8879e93c0a35a3c0b7d7708b9fab5bb1fb3db0eaea362ee800666b",
+        "scope": "worker182_actual181_preserving_claimed_diagnostic_v4_readonly",
+        "formal_hermes_acceptance": false,
+        "research_default_switched": false,
+        "model_execution_authorized": false,
+        "freqtrade_switched": false,
+        "new_economic_results": 0,
+        "phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+        "started_utc": "2026-10-11T16:08:23.456009+00:00",
+        "baseline_generation": "a7a8bc970939433883f6b39a81654ad9",
+        "baseline_heartbeat": "2026-10-11T16:07:15.014289+00:00",
+        "finished_utc": "2026-10-11T16:08:23.632528+00:00"
+      }
+    },
+    "orchestration/runlogs/publication-1/LAUNCH_INTENT.json": {
+      "bytes": 566,
+      "sha256": "93789f2e53c33532fc65f12b38c8dbbbf638a29facf128844de6ea1b1ea90f7e",
+      "value": {
+        "argv": [
+          "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+          "-I",
+          "-S",
+          "-B",
+          "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release182-v4/main-transport/publish_worker182.py",
+          "--review-sha256",
+          "7a516283fb2497a8f2ca3042d6b1fcdfcc35df712fd8147f69ddb0457ede4c1e"
+        ],
+        "deadline_seconds": 180,
+        "pid": 666464,
+        "started_unix": 1791734903.3642437,
+        "state": "ONE_ATTEMPT_NO_RETRY",
+        "stderr_limit": 2097152,
+        "stderr_raw_exported": false,
+        "stdout_limit": 2097152
+      }
+    },
+    "orchestration/runlogs/publication-1/RETURN.json": {
+      "bytes": 656,
+      "sha256": "cb63d689f80d3be9af223c838b3562c001a015c5ab489766add2e6f4e3d88d8a",
+      "value": {
+        "automatic_retry": false,
+        "elapsed_seconds": 0.2827455989900045,
+        "error_type": null,
+        "failure_code": null,
+        "owned_child_exit_proven": true,
+        "returncode": 0,
+        "state": "CHILD_RETURNED_NOT_BUSINESS_QUALIFICATION",
+        "stderr": {
+          "observed_bytes": 0,
+          "observed_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr_raw_exported": false,
+        "stdout": {
+          "observed_bytes": 1414,
+          "observed_sha256": "1d1358b2a36001111088dec68d2567c1023de13a587a8f25e2c91470c4f6ce18"
+        },
+        "stored_stdout_bytes": 1414,
+        "stored_stdout_sha256": "1d1358b2a36001111088dec68d2567c1023de13a587a8f25e2c91470c4f6ce18"
+      }
+    },
+    "local-worker-client_windows_v1.zip": {
+      "bytes": 1974875,
+      "sha256": "0b0638db08eabb58e27b099c1aab472a6d4dff88a8d2991db7452e805d2fbfb4"
+    },
+    "local-worker-client_windows_v1_manifest.json": {
+      "bytes": 119352,
+      "sha256": "950dd8fde3466f2bcaff860eb6ff9dbaa57a7bde33097bec0b5036f53a669c69"
+    },
+    "local-worker-client_windows_v1.1.23.182.zip": {
+      "bytes": 1974875,
+      "sha256": "0b0638db08eabb58e27b099c1aab472a6d4dff88a8d2991db7452e805d2fbfb4"
+    }
+  },
+  "worker": {
+    "timestamp": "2026-10-11T16:08:41.106018+00:00",
+    "worker_version": "1.1.23.181",
+    "runtime_source_hash": "ea7ef0f21e065c41fc1c29f6f3f1be8b546b3d7197df78ef3f36e67d7ca848f7",
+    "package_hash": "b4a4af459252a17a7e77f0631370e9f4324ec431d4968e818b8d3d810b4d9b82",
+    "manifest_identity_hash": "b62ba1d5b2c2d7b9d01cb6dd82cd7ccd1747204f38546b6a0eb1d8971db691fb",
+    "runtime_instance_id": "a7a8bc970939433883f6b39a81654ad9",
+    "worker_generation": "a7a8bc970939433883f6b39a81654ad9",
+    "current_task": "",
+    "current_claim_id": "",
+    "startup_owner": "task_scheduler_worker_host",
+    "identity_conflict": false,
+    "canonical": null
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "status": "ACTUAL_FINAL_RECEIPT_GATE_PASS",
+  "binding": {
+    "review_sha256": "4a171641dc3ef62d5cb806c46a989962a2d4b906cfdca3af0ddb96acef55510a",
+    "source_review_sha256": "4d2c2278ae5e09092e09b4cd356826b48dfd1a53ffbdcdb6317db6b703e7acf6",
+    "publisher_sha256": "7b8d83e00bdaaf0b6a0eeea88bae9c1228dbcd1bc12f7baeb598b2e6df7ae1cc",
+    "binding_delta_manifest_sha256": "0862de127546d533f9336711b75fdbee0de5cf1e9865240b146d5e713cb4144a"
+  },
+  "frozen15_unchanged": true,
+  "main_called": false,
+  "fresh_called": false,
+  "Hub": false,
+  "production_write": false,
+  "publication_receipt_created": false
+}

@@ -1,0 +1,176 @@
+{
+  "Provider": false,
+  "actual_Hub": false,
+  "actual_Windows": false,
+  "author_suite_rerun": false,
+  "blocked_effects": [],
+  "details": {
+    "fresh_cas_negatives": {
+      "canonical_pair_drift": 1,
+      "occupied_names": 2,
+      "state_variants": 11
+    },
+    "locks": "Both original nonblocking flock operations tested with actual contention in synthetic local files. No holder killed or bypassed.",
+    "not_retested": "Prior post-link and post-manifest fault cases reused by exact original169/170 and normalized transaction proof. No broader suite rerun.",
+    "owned_recovery": {
+      "changed_generation": "REFUSED_NO_WRITE",
+      "final_reconcile": "RECEIPT_BYTE_IDENTICAL",
+      "initial_phase": "ZIP_SWAP_INTENT",
+      "preimages": "EXACT181",
+      "same_original_transaction": "EXACT_FINAL_PAIR",
+      "synthetic_receipt": {
+        "baseline_generation": "SYNTHETIC_181_NOT_ACTUAL",
+        "baseline_heartbeat": "2026-10-11T15:52:30.859885+00:00",
+        "binding_delta_manifest_sha256": "0862de127546d533f9336711b75fdbee0de5cf1e9865240b146d5e713cb4144a",
+        "finished_utc": "2026-10-11T15:52:30.937530+00:00",
+        "formal_hermes_acceptance": false,
+        "freqtrade_switched": false,
+        "manifest_identity_hash": "496e0032a199a19ecbd9f9c9ce287ce7565fdc44172cd9509f7e9efbf88c00df",
+        "manifest_sha256": "950dd8fde3466f2bcaff860eb6ff9dbaa57a7bde33097bec0b5036f53a669c69",
+        "model_execution_authorized": false,
+        "new_economic_results": 0,
+        "package_sha256": "0b0638db08eabb58e27b099c1aab472a6d4dff88a8d2991db7452e805d2fbfb4",
+        "phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+        "preimage_manifest_sha256": "0c5e46a96f8879e93c0a35a3c0b7d7708b9fab5bb1fb3db0eaea362ee800666b",
+        "preimage_package_sha256": "b4a4af459252a17a7e77f0631370e9f4324ec431d4968e818b8d3d810b4d9b82",
+        "publisher_sha256": "7b8d83e00bdaaf0b6a0eeea88bae9c1228dbcd1bc12f7baeb598b2e6df7ae1cc",
+        "research_default_switched": false,
+        "review_sha256": "8a38561a4bf0b951804e9f2b2a4c728468acbe0114231245935b1dd0ebf5c589",
+        "scope": "worker182_actual181_preserving_claimed_diagnostic_v4_readonly",
+        "source_hash": "041365df7a1ccb38ca2491cd965e89e597d9f7b538f5b8d136b4ae721a9cc2ed",
+        "source_review_sha256": "4d2c2278ae5e09092e09b4cd356826b48dfd1a53ffbdcdb6317db6b703e7acf6",
+        "started_utc": "2026-10-11T15:52:30.864862+00:00"
+      },
+      "unknown_phase": "REFUSED_NO_WRITE",
+      "wrong_review": "REFUSED_NO_WRITE"
+    },
+    "retained_engine": "Original169 transaction bytecode + exactly7 main literals; fresh exactly3 literals; plain/save/copy/fsync unchanged. Original170 unchanged bytes.",
+    "review_negative_variants": 20,
+    "source_and_package_formats": "Actual pinned Cloud v4 source schema and independent182 PACKAGE_REVIEW accepted without fabricated old181 structure."
+  },
+  "errors": 0,
+  "failures": 0,
+  "post_test_input_drift": [],
+  "production_write": false,
+  "read_hashes": {
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight181-r3/PUBLICATION_AST_CHECK.json": {
+      "bytes": 627,
+      "sha256": "064d52291d540f642c354ee835b8e424a4a867812f46c2f4f9113334a9a3e708"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight181-r3/PUBLICATION_CHECKS.json": {
+      "bytes": 1823,
+      "sha256": "5e2754a24158d3f401e4400d37d7a51e0e651fea67029d23589abcef8f058af2"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight181-r3/PUBLICATION_REVIEW.json": {
+      "bytes": 7800,
+      "sha256": "243399bbd278a5d9a9bedae32f18a96f40cd6b55813405357458b3ff400829af"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/local-worker-client_windows_v1.1.23.181.zip": {
+      "bytes": 1955990,
+      "sha256": "b4a4af459252a17a7e77f0631370e9f4324ec431d4968e818b8d3d810b4d9b82"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/PUBLICATION_SUBSET_MANIFEST.json": {
+      "bytes": 4951,
+      "sha256": "02f52583f80262876f3dc347ffc80fd392d433686ad46a4eb1941c9bc0e70c7b"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/publication-final/BUILD_IDENTITY_ORIGINAL.json": {
+      "bytes": 1660,
+      "sha256": "fa3f44967de09cab522a496cbc0720815587510e10c7aa933b4d208f8a9765ea"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/publication-final/PUBLICATION_REVIEW_CONTRACT.json": {
+      "bytes": 2168,
+      "sha256": "0bf62032b979192119d17990634cc64533fcdce1e5b2d93b19d7017fee632eea"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/publication-final/RELEASE_IDENTITY.json": {
+      "bytes": 1151,
+      "sha256": "dc7fc5b801d83179116511258778db66f00c17ffa5c1b1b3cd581587ffa3445b"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/publication-final/binding-delta-MANIFEST.json": {
+      "bytes": 2173,
+      "sha256": "0862de127546d533f9336711b75fdbee0de5cf1e9865240b146d5e713cb4144a"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/publication-final/local-worker-client_windows_v1.1.23.182.zip": {
+      "bytes": 1974875,
+      "sha256": "0b0638db08eabb58e27b099c1aab472a6d4dff88a8d2991db7452e805d2fbfb4"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/publication-final/local-worker-client_windows_v1.1.23.182_manifest.json": {
+      "bytes": 119352,
+      "sha256": "950dd8fde3466f2bcaff860eb6ff9dbaa57a7bde33097bec0b5036f53a669c69"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/publication-final/publish_worker182.py": {
+      "bytes": 11705,
+      "sha256": "7b8d83e00bdaaf0b6a0eeea88bae9c1228dbcd1bc12f7baeb598b2e6df7ae1cc"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/publication-final/reuse/publish_worker169.py": {
+      "bytes": 13084,
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/publication-final/reuse/publish_worker170.py": {
+      "bytes": 6389,
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/publication-final/review/package-results.json": {
+      "bytes": 14797,
+      "sha256": "4b2c0780af668141d02dea31605289b35a078b23f7f2c7b498f4fb4f11e63feb"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/publication-final/review/source-results.json": {
+      "bytes": 10738,
+      "sha256": "4d2c2278ae5e09092e09b4cd356826b48dfd1a53ffbdcdb6317db6b703e7acf6"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/publication-final/source/BASE181_MANIFEST.json": {
+      "bytes": 116904,
+      "sha256": "0c5e46a96f8879e93c0a35a3c0b7d7708b9fab5bb1fb3db0eaea362ee800666b"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/publication-final/source/DIAGNOSTIC_CONTRACT_FINAL.json": {
+      "bytes": 14559,
+      "sha256": "e0c0a932bbbe5da1f6923b4497c1b870308717c977bf71a7018556e2430e81c2"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/publication-final/source/FIXED_CONFIG.json": {
+      "bytes": 3057,
+      "sha256": "5155790b9d1bba64b450e8168ca9a2ab6013eff15a20a3c203a83a0017d7ab0a"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport182-r1/publication-final/source/INSTALL_DELTA.json": {
+      "bytes": 2817,
+      "sha256": "2a23c5dc99c6254ae93a2e4eb3659fa2236728e655fc46eec3239ae5942b3c68"
+    }
+  },
+  "reused_independent_proof": {
+    "PUBLICATION_AST_CHECK.json": {
+      "sha256": "064d52291d540f642c354ee835b8e424a4a867812f46c2f4f9113334a9a3e708"
+    },
+    "PUBLICATION_CHECKS.json": {
+      "sha256": "5e2754a24158d3f401e4400d37d7a51e0e651fea67029d23589abcef8f058af2"
+    },
+    "PUBLICATION_REVIEW.json": {
+      "sha256": "243399bbd278a5d9a9bedae32f18a96f40cd6b55813405357458b3ff400829af"
+    }
+  },
+  "rows": [
+    {
+      "status": "PASS",
+      "test": "__main__.Review.test01_actual_receipt_formats_and_literal_only_original_engine"
+    },
+    {
+      "status": "PASS",
+      "test": "__main__.Review.test02_review_scope_nonauthor_and_wrong_receipts_refuse"
+    },
+    {
+      "status": "PASS",
+      "test": "__main__.Review.test03_actual181_fresh_pair_cas_and182_occupancy"
+    },
+    {
+      "status": "PASS",
+      "test": "__main__.Review.test04_both_real_scratch_locks_refuse_before_receipt"
+    },
+    {
+      "status": "PASS",
+      "test": "__main__.Review.test05_new182_interrupted_transaction_owned_recovery"
+    }
+  ],
+  "schema": "independent182_publication_delta_tests_v1",
+  "source_package_tests_rerun": false,
+  "success": true,
+  "supervisor_runner_qualification": "NOT_PART_OF_FROZEN15_NOT_TESTED_HERE",
+  "synthetic_fixtures_not_approval": true,
+  "tests": 5
+}

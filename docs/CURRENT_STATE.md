@@ -1,12 +1,13 @@
 # 当前状态与精确接棒
 
-## 2026-10-12 00:02当前：182诊断候选已收与限定独核，生产仍181
+## 2026-10-12 00:08当前：182诊断包已发布，等待原Host实际激活
 
 - 21:58:50原发布事务完成，22:03实际Worker181源码、包和manifest匹配；保留180共享消费者，R1拒绝原件不改。原自治链随后完成本代lease检查，22:29工蜂空闲。这不是研究grant或经济产出。
 - 唯一任务`qf-r10r2-claimed-preflight181-r3-20261011-001`经原dryrun和同输入独核后，canonical7422登记、7426领取、7427回传FAILED；22:33:05至22:33:09，同运行身份、生产者证明和lease fence均匹配。`ValueError`未带准确失败predicate，根因尚未确认，不按超时重试、也不把返回成功采集写成预检通过。
 - [固定源码、受影响独核和原生链](../candidates/g1g2/worker181-claimed-preflight-r3/README.md)已保存；3448B私有原结果留Main/Hub，Git仅保无秘密投影及原件索引。Popper的19项证据一致性检查接受的是实际失败终态及归档链，不是预检通过。
 - Ohm用冻结ZIP和真实Worker方法复现9项正反例：[归因原件](../candidates/g1g2/worker181-claimed-preflight-r3/actual-failure-attribution/RETURN_TO_MAIN.md)证实Worker捕获层及native child映射层丢失诊断。原Cloud已逐字节消费三份原件并返回v4，Main于23:20完整接收83件808507B，manifest `d9c5f1ae99c369194c7417ae3681a94d984c7a0b83672dfbd17acda3d8104295`。具体Windows触发项仍未唯一确定，不重复派发旧181任务。
-- [182源码与组装接棒](../candidates/g1g2/worker182-claimed-diagnostic-v4/README.md)：126个包成员中122个旧字节保留，新增诊断入口及3个模块；12组作者检查及9组独立组合检查通过，[包裁决](../candidates/g1g2/worker182-claimed-diagnostic-v4/review/package/PACKAGE_REVIEW.json)为LIMITED_PACKAGE_GO。23:48:54，15件2295429B发布子集在Hub独立目录暂存并核同，未切活动指针。发布源范围已限定通过；实际监督器与裁决票据的接口差异正由原Nietzsche/Popper收尾，Main不补写签署，不把暂存当上线。23:39生产读回仍181、无任务/claim。
+- [182源码与组装接棒](../candidates/g1g2/worker182-claimed-diagnostic-v4/README.md)：126个包成员中122个旧字节保留，新增诊断入口及3个模块；[包裁决](../candidates/g1g2/worker182-claimed-diagnostic-v4/review/package/PACKAGE_REVIEW.json)为LIMITED_PACKAGE_GO。原监督器/票据接口差异已由作者与独核者前向收口，原未满足的票据保留；[综合独核票](../candidates/g1g2/worker182-claimed-diagnostic-v4/review/supervised-publication-r1/SUPERVISED_PUBLICATION_REVIEW.json)限定接受实际180秒、每流2MiB、单次intent的发布器。Main未代写签署。
+- 00:08:23，原双锁/CAS实际完成182发布，包`0b0638db...`及manifest`950dd8fd...`已核同；[现场读回](../candidates/g1g2/worker182-claimed-diagnostic-v4/publication/actual/MAIN_PUBLICATION_READBACK_0008.json)包含原发布终态`PUBLISHED_PENDING_NATIVE_ACTIVATION`，SHA256 `fdf57c11d62675e410f78675983cdabadf3db7f7f9fc74b4577dd90ebe5bbe6d`。监督器正常结束，不把exit 0当原生资格。00:08:41工蜂心跳仍181、无任务/claim；等待原Host自然激活，再绑定实际182 generation和一个新源码限定诊断。原181失败不重跑，未授权研究或Freqtrade切换。
 - [Google 01新增接收索引](https://drive.google.com/file/d/1R5REktjqUX2THXiW80xZdjdj-gnu0Bn-/view)49477B、SHA256 `c6251f76cde974dc3ca82dd04f2e2b85150533cbafe5665212d896fa8d5b67bb`已全文读回、Hub核同及Obsidian摘要镜像；该包覆盖v4源件和原采集器局部修复，不冒称覆盖之后的182现场执行。原Cloud在同任务继续完整D资源与首研究接线，Main唯一现场发布。
 - 日报R3已实际部署并由原生产Python加载，限定独核通过；[实际采用原件](https://drive.google.com/file/d/1nysSp3KhRGaiye618HzFV-ijw1ytLsaq/view)25,144B已Google全文读回和Obsidian摘要镜像。10月12日06:05自然投递仍待证，不重复强制发报。
 - 新经济结果0，Windows正式Freqtrade2026.8、2026.9候选；原HELD与已耗资源保留。完整D、研究Worker接线、原生有限grant及下一经济任务仍未完成。Dots新消息因原浏览器Debugger及原生thread路由缺口未获接收证明，原Git事件/两小时责任保留，不声称Mac已退出未部署工作。

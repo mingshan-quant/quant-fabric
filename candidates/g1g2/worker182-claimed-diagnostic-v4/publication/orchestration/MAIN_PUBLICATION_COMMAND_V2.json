@@ -1,0 +1,53 @@
+{
+  "state": "CORRECTED_COMMAND_REQUIRES_ACTUAL_NONAUTHOR_REVIEW_INCLUDING_ORCHESTRATION",
+  "supersedes": {
+    "path": "../MAIN_PUBLICATION_COMMAND.json",
+    "sha256": "af56d42990b64f7988638cfae67fe10161d4b88894f8c25f643598f8e7e72fe3",
+    "reason": "Previous120s/64KiB were requirements, not implemented by original Main181 supervisor. Retracted; do not execute that template."
+  },
+  "cwd": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release182-v4/main-transport/orchestration",
+  "argv": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-I",
+    "-S",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release182-v4/main-transport/orchestration/run_publication182.py",
+    "--review-sha256",
+    "ACTUAL_POPPER_PUBLICATION_REVIEW_SHA_WITH_ORCHESTRATION_EXTENSION"
+  ],
+  "publication_review_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release182-v4/main-transport/review/results.json",
+  "script_stage_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release182-v4/main-transport/orchestration/run_publication182.py",
+  "script_sha256": "9d4f660f5bc32b1468adc85c35f0b34dd9ab6c0e5bf7b5fb8b59169845aa7f93",
+  "supervision": {
+    "schema": "worker182_original_bounded_publication_supervisor_v1",
+    "script_sha256": "9d4f660f5bc32b1468adc85c35f0b34dd9ab6c0e5bf7b5fb8b59169845aa7f93",
+    "publication_subset_manifest_sha256": "02f52583f80262876f3dc347ffc80fd392d433686ad46a4eb1941c9bc0e70c7b",
+    "publisher_sha256": "7b8d83e00bdaaf0b6a0eeea88bae9c1228dbcd1bc12f7baeb598b2e6df7ae1cc",
+    "stream_limit_bytes": 2097152,
+    "main_deadline_seconds": 180,
+    "normal_wait_seconds": 2,
+    "owned_reap_grace_seconds": 5,
+    "automatic_retry": false,
+    "stderr_raw_exported": false,
+    "Main_only_execution": true
+  },
+  "logging": {
+    "directory": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release182-v4/main-transport/orchestration/runlogs/publication-1",
+    "single_create_only_attempt": true,
+    "files": [
+      "LAUNCH_INTENT.json",
+      "stdout",
+      "RETURN.json"
+    ],
+    "mode": "0600",
+    "stdout": "Bounded raw publisher stdout; overflow retained-prefix length/hash distinguished from observed count/hash, UNKNOWN not success",
+    "stderr": "Observed length/hash only, never raw contents",
+    "global_LimitFSIZE": false
+  },
+  "outer_Main_timeout_seconds_at_least": 190,
+  "recommended_outer_Main_timeout_seconds": 210,
+  "network_actions": 0,
+  "dispatch": 0,
+  "recovery": "No automatic retry. Preserve original publisher receipt and this launch intent. Main must read-only reconcile exact canonical pair/named182/preimages; this fixed supervisor refuses re-running publication-1. Any later explicit continuation needs Main's separate bounded reconciliation decision, not deletion/reset of this intent.",
+  "success_scope": "Child-returned is not native acceptance. Consume original PUBLISHED_PENDING_NATIVE_ACTIVATION receipt separately; actual activation/caller later."
+}
