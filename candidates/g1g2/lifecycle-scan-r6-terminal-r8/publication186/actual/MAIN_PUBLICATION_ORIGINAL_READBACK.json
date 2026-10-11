@@ -1,0 +1,21 @@
+{
+  "recorded_utc": "2026-10-11T22:51:05.090Z",
+  "files": [
+    {
+      "name": "publication.json",
+      "bytes": 1450,
+      "sha256": "3e17a05d4e863eff8afb95677b14d6b960515a7a3fb6b453b883af29a399567f"
+    },
+    {
+      "name": "orchestration/runlogs/publication-1/LAUNCH_INTENT.json",
+      "bytes": 575,
+      "sha256": "5847685afaca31ff1dc990a510aca38a920b740340d7a9e39680b5fca5aa2ee9"
+    },
+    {
+      "name": "orchestration/runlogs/publication-1/RETURN.json",
+      "bytes": 657,
+      "sha256": "e3c2c44aa6c1e804563f6453ebc395ef3dacd143f4b7784cd26d394b0216db33"
+    }
+  ],
+  "full_readback": true
+}

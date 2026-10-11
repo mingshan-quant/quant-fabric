@@ -1,0 +1,11 @@
+--- actual185/qf_d_ft2026_8_unadopted_preflight_v7.py
++++ prospective186/qf_d_ft2026_8_unadopted_preflight_v7.py
+@@ -201,7 +201,7 @@
+         module_source(readonly.alias_stock,binding['pins']['qf_d_readonly_alias_inventory_v1.py'])
+         now=datetime.now(timezone.utc);end=time.monotonic()
+         need((worker._runtime_instance_id,worker._runtime_source_hash,worker.node_id)==identity and
+-            worker._research_d_io is None and started<=now<c.instant(final['lease_expires_at']) and
++            getattr(worker,'_research_d_io',None) is None and started<=now<c.instant(final['lease_expires_at']) and
+             tick<=end and end-tick<=90 and
+             0<=(now-c.instant(sample['observed_at'])).total_seconds()<=300,'terminal_actual_clock_identity_or_lease')
+         setattr(worker,CACHE,{'binding':binding,'pages':pages,'checkpoint':cp})

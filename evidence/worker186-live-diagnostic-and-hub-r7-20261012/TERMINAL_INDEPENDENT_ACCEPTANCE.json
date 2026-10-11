@@ -1,0 +1,128 @@
+{
+  "schema": "independent186_actual_diagnostic_terminal_review_v1",
+  "verdict": "LIMITED_ACTUAL_DIAGNOSTIC_ACCEPT",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "reviewed_utc": "2026-10-11 23:22:54 UTC",
+  "scope": "Only exact186 readonly diagnostic actual chain, safe projection fidelity and recorded terminal consumption",
+  "must_fix": [],
+  "task_id": "qf-r10r2-claimed-preflight186-v7-20261012-001",
+  "generation": "1e3b7ce04a0f4d0385b8d1898b47eecb",
+  "claim_id": "462d0a370dfd4a20ab0f2a813fad804c",
+  "calling_review_sha256": "ef60a56bed61304b622b58146136303e9afb6a1871c339cf13759cb5e2a7d846",
+  "input_sha256": "f46464aa596e9b327b710dd126fed936f6a22c71928120c2cf7af1c1f95d7336",
+  "canonical": {
+    "registration": 7590,
+    "claimed_and_running": 7592,
+    "result_success_and_task_completed": 7593,
+    "read_floor_exclusive": 7589,
+    "read_ceiling_inclusive": 7593,
+    "metadata_rows": 6,
+    "pages": 1,
+    "mode": "ro",
+    "query_only": true,
+    "WAL": "NORMAL_READ_TRANSACTION_NO_IMMUTABLE_NO_COPY",
+    "no_fresh_SQL_run_by_reviewer": true
+  },
+  "terminal": {
+    "result_status": "success",
+    "task_status": "completed",
+    "producer_attestation_status": "VERIFIED",
+    "five_release_identity_comparisons": "MATCH",
+    "result_fence_status": "lease_fence_match",
+    "terminal_before_lease_expiry": true,
+    "result_time_BJT": "2026-10-12T07:17:30.015408+08:00",
+    "separate_evidence_file": false,
+    "separate_evidence_absence_is_not_failure": true
+  },
+  "capture": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/stage186-terminal-r8-r1/phase-actual/capture-1/runlogs/capture-1/stdout",
+    "bytes": 21903,
+    "sha256": "fb40f7503fe876e09e119ba8413d48cd612fc7cd625c33a336ff46990e64a602",
+    "capture_attempt": 1,
+    "original_outer_readback_base64_matches_local_raw": true,
+    "inner_return0_owned_exit_proven": true,
+    "source_pins_matching_fixed_manifest": 30
+  },
+  "private_result_identity": {
+    "bytes": 11934,
+    "sha256": "f19ecf542e60669142b22ec14927b7b1ea6e6735665ccde6353abf53ce581e7a",
+    "reference_source": "safe capture raw_result_archives / result payload_utf8_sha256",
+    "private_body_read_or_exported": false,
+    "identity_from_original_safe_projection_only": true,
+    "full_details_json_bytes": 9545,
+    "full_details_json_sha256": "0786aaa77c87b9912af79fec919b818c24f6e89b07e7f517e210f5ddb4b495e2",
+    "full_details_identity_matches_terminal_details_hash": true,
+    "omitted_volume_resource_proof_identities_preserved": true,
+    "projection_complete_false_preserved": true
+  },
+  "observed": {
+    "all11_status": "PARTIAL",
+    "directory_pages": 64,
+    "pending_directory_pages": 38,
+    "allocated_lower_bound_bytes": null,
+    "allocated_upper_bound_bytes": null,
+    "physical_native_resources_status": "OBSERVED",
+    "ram_total_bytes": 16969424896,
+    "ram_available_bytes": 9440063488,
+    "d_capacity_bytes": 366389227520,
+    "d_free_bytes": 330472456192,
+    "current_relevant_compute_outer_status": "OBSERVED",
+    "current_relevant_compute_value_status": "UNKNOWN",
+    "current_relevant_compute_reason": "ORIGINAL180_HAS_NO_LIVE_JOB_REGISTRY",
+    "current_owned_prepared_slots": null,
+    "active_compute_processes": null,
+    "original_checkpoint": "UNKNOWN_NOT_EMPTY",
+    "historical_usage": "UNKNOWN_NOT_RESET"
+  },
+  "remaining_qualification": [
+    "All11 observation is PARTIAL:64 directory pages and38 pending. No allocated stock lower/upper bound, complete interval, directory DATA upper-bound qualification or atomic global snapshot is established.",
+    "Current native RAM and same-D volume values are observed; they do not establish project stock/day budget or reservation coverage.",
+    "Current compute returned an OBSERVED diagnostic wrapper around UNKNOWN original Job registry. Active compute count/prepared slots remain null, relevant PID interval and full writer coverage remain false.",
+    "Original checkpoint remains UNKNOWN_NOT_EMPTY; external pending/input replay and parent writer window predicates are false. Historical usage is UNKNOWN_NOT_RESET.",
+    "Full business-day journal coverage and measured net growth are unproven. Full checkpoint/charge/global pending predicate remains false; no<=2GB qualification is inferred."
+  ],
+  "permission_and_consumption": {
+    "new_CP_or_config_created": false,
+    "checkpoint_written": false,
+    "first_adoption_performed": false,
+    "research_required_set": false,
+    "admission_issued": false,
+    "engine_started": false,
+    "execution_eligible": false,
+    "fullD": false,
+    "resource_grant": false,
+    "Hermes_signature": false,
+    "new_economic_results": 0,
+    "old185_FAILED7565_preserved_not_replayed": true,
+    "missing_cost_not_zero_or_refund": true,
+    "task_usage_and_old_consumption_not_reset": true,
+    "collector_reported_Provider_calls": 0,
+    "whole_project_actual_bill_zero_claimed": false,
+    "collector_explicit_filesystem_writes": true,
+    "collector_write_scope": "Private exact-task result archives only; no DB/config/dispatch writes",
+    "raw_DB_or_config_exported": false,
+    "no_redispatch_authorized": true
+  },
+  "checks": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight186-terminal-r8-r1/actual-terminal-r1-review/CHECKS.json",
+    "sha256": "9338d2369df68a110c2bf2a143c910560e3be90a0ec8150626efe39e0e40e787",
+    "groups": 5,
+    "passed": 5,
+    "full_source_package_static_suites_reused_not_rerun": true
+  },
+  "reviewer_actions": {
+    "SSH": false,
+    "Hub": false,
+    "Windows": false,
+    "Provider": false,
+    "private_body_read": false,
+    "source_modified": false,
+    "production_write": false
+  },
+  "evidence_limits": [
+    "This review consumes the authenticated status/fence and five identity comparisons recorded by the original accepted pipeline; it does not issue a new producer signature.",
+    "Single tracked dryrun/ingest/capture attempts and unique canonical registration are supported within the supplied bounded window; no all-Hub scan or assertion about unrelated tasks was made.",
+    "Original private result body is retained on Hub. Its digest and omission identities are consumed from the safe capture without fetching private contents."
+  ]
+}
+

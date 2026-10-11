@@ -1,0 +1,160 @@
+{
+  "schema": "independent_worker186_limited_review_v1",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "reviewed_at_utc": "2026-10-11 22:39:38 UTC",
+  "source_manifest_sha256": "aeea6ad5b60c28b7b886620136cf6889766eed76dbbcdf2e3c63f1cf27595dd9",
+  "source_review_sha256": "1ddb8495788ca446de293b35e45db131f52a5d963a3bcf56239c01818c0364d4",
+  "source_intake_reused_sha256": "bb19bf010066f3970cb856793d9d4f5a3968566333e0fc225acd9e755114e325",
+  "package_identity": {
+    "actual_generation": null,
+    "author_thread_id": "01a1244c-5737-7570-824f-de5329d49165",
+    "base_identity": {
+      "manifest_identity_hash": "95b008f8b0a482adc9dd5c6cf64cb59512eae6735ef78f7d00e515a4def4069c",
+      "manifest_sha256": "d75e6888f00f628a708f24760e1e29296df008aba6e78280d6c492290c03b730",
+      "package_sha256": "0c0ffdef3c148130f96c43ebeb41e438fb1384c931017e5e1cef8c7080c584cc",
+      "source_hash": "95415a31ca46eab0a808bb8df609546109a780dd6a6a9ffc832e0e0946a7ba1b",
+      "worker_version": "1.1.23.185"
+    },
+    "dispatch": false,
+    "engine": false,
+    "final_contract_sha256": "d8021b4140030561ef4cc5dcddb4816830552432d86441a0312b9dae5db03078",
+    "first_adopt": false,
+    "future_Hub_occupancy": "MAIN_FRESH_CAS_REQUIRED",
+    "grant": false,
+    "install_delta_sha256": "f7a5668b8e1b76907a34b2056756138462ab22e0c5b2fc9f66cf2e5bda5da35e",
+    "manifest_bytes": 130580,
+    "manifest_identity_hash": "7f122763c7db9922e5c18a35e0bae67bdf6f8b3e112a645c18f2a69961b2b8a6",
+    "manifest_sha256": "134cfeeccb488b39a803bdcccf3de3a22dc94038c0f6dfc130dcbaccae483141",
+    "member_count": 136,
+    "package_bytes": 2032088,
+    "package_sha256": "8b3a5fae278ad351fb14b1075ec293da6f9c351ed99775defe409c7973a4a32a",
+    "publication": false,
+    "scope": "worker186_actual185_preserving_terminal_absence_r8_r1",
+    "source_hash": "762b63c8c4e019b506b766a4fe2b3bc8c9d01c150d13b5ed8b0ca11981ee5d2c",
+    "source_manifest_sha256": "aeea6ad5b60c28b7b886620136cf6889766eed76dbbcdf2e3c63f1cf27595dd9",
+    "source_review_sha256": "1ddb8495788ca446de293b35e45db131f52a5d963a3bcf56239c01818c0364d4",
+    "state": "OFFLINE_CANDIDATE_PACKAGE_PUBLICATION_REVIEW_PENDING",
+    "worker_version": "1.1.23.186"
+  },
+  "checks": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight186-terminal-r8-r1/composition-publication-r1/CHECKS.json",
+    "sha256": "64d676b94c6679b7e542862c0f9d344f7e1981aeba63d912bbadfa37107f5a83",
+    "groups": 9,
+    "passed": 9,
+    "author_tests_not_counted": true,
+    "first_fixture_failure_retained": "ATTEMPT1.json"
+  },
+  "boundaries": {
+    "Hub": false,
+    "Windows": false,
+    "Provider": false,
+    "production_write": false,
+    "publisher_main_executed": false,
+    "grant": false,
+    "Hermes_signature": false,
+    "native_pass": false,
+    "old185_failure7565_retained": true,
+    "caller_dispatch": false
+  },
+  "verdict": "LIMITED_PUBLISHER_CORE_GO_EXECUTION_HOLD",
+  "scope": "worker186_actual185_preserving_terminal_absence_r8_r1",
+  "publisher_sha256": "166d5abdd6c1fd84cf9a2d722f133350f8b964ce901ed0f806370e722f163732",
+  "assembly_build_identity_sha256": "8318f69f6e4fb32e924923b4a46168257fb508c1b77dc292a4ed0a4feacae30c",
+  "binding_delta_manifest_sha256": "115ab808ae6040b3c36ecf9ae41dc20ef9f832a04884a20ac5f864b92cfd8602",
+  "transaction_core_qualified": true,
+  "publication_execution_qualified": false,
+  "actual_results_json_issued": false,
+  "must_fix": [
+    {
+      "id": "CE186_PUBLICATION_SUPERVISION_02",
+      "severity": "P2",
+      "scope": "ACTUAL_PUBLICATION_LAUNCH_CLOSURE",
+      "status": "MISSING_FROM_THE_TWO_FIXED_CLOSURES",
+      "evidence": [
+        {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release186-terminal-absence-r8-r1/MAIN_ENTRYPOINTS_AND_RECOVERY.txt",
+          "sha256": "79f68838b20f2800cdfb9101e3b834b6c63fa73278011ad716c0e055276a7975",
+          "fact": "Direct Python publisher argv only; no 186 publication deadline/stream/reap supervisor bound."
+        },
+        {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport186-caller-r8-r1/INTERFACE.json",
+          "sha256": "5ce81963d5bc6d44682b9b584b732b2bab581cdcb6ff84e3e93a8261004e5aaa",
+          "fact": "Explicitly excludes publication command or supervisor replacement."
+        },
+        {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport186-caller-r8-r1/prepared-r1/run_bounded186.py",
+          "sha256": "390a0b1c6cd9c2ed797b2141f41e80c01cab2352cf6bf3ccf3799e3c61048991",
+          "line": 24,
+          "fact": "Only dryrun/ingest/capture phases, not publication."
+        }
+      ],
+      "old185_supervisor_not_reusable_unmodified": {
+        "publisher_sha256": "29b7a51c38480e315b8010e8315f1b4debf0d412f9d31a3f6a357ad2751e53e6",
+        "subset_sha256": "2544c4cefa54f26042fe8d33b447b0fb3cafee54f37f2cec7d066fe10c175548",
+        "fixed_script": "run_publication185.py",
+        "argv_target": "publish_worker185.py",
+        "note": "Exact path/publisher/subset/review-support gate is185, not186."
+      },
+      "minimal_completion": "Supply the existing bounded publication supervision with exact186 publisher/runtime/closure/review binding and its actual Main launch command. A narrowly reviewed existing operational wrapper is sufficient; no new general tool or native receipt required. Preserve180s main deadline,2s normal wait,5s owned-child reap,2MiB per stream and UNKNOWN/no-auto-retry. Main outer unique systemd unit may reuse no-block proof, Restart=no and210s outer deadline; no-block is not business success.",
+      "package_or_source_blocker": false,
+      "future_caller_or_activation_required": false
+    }
+  ],
+  "nonblocking_later_stage_findings": [
+    {
+      "id": "CE186_CALLER_INTERFACE_01",
+      "severity": "P2",
+      "scope": "CALLER_STATIC_MATERIALIZATION_ONLY",
+      "status": "REPRODUCED_FROM_FROZEN_REAL_SOURCE",
+      "file": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport186-caller-r8-r1/prepare_caller186.py",
+      "line": 209,
+      "source_sha256": "abbb7a916cdcd1f41e269e8c0cb169dfe23e0f174f9fe40ba6e0529dde27e726",
+      "publisher_sha256": "166d5abdd6c1fd84cf9a2d722f133350f8b964ce901ed0f806370e722f163732",
+      "actual": "AttributeError: module 'independent186' has no attribute 'SOURCE_GO_SHA'",
+      "exact_expression": "publisher.CONTRACT_SHA == CONTRACT_SHA and publisher.SOURCE_GO_SHA == SOURCE_GO_SHA",
+      "missing_exports": [
+        "SOURCE_GO_SHA",
+        "FIXED_CONFIG_SHA",
+        "FALSE_AUTHORITY",
+        "package_binding",
+        "forbid_authority",
+        "require_release_open"
+      ],
+      "additional_fixed_shape_mismatches": [
+        {
+          "line": 211,
+          "required": "publisher.OLD['worker_version']",
+          "actual": "OLD contains four hashes only; no worker_version"
+        },
+        {
+          "line": 214,
+          "required": "source/FIXED_CONFIG.json",
+          "actual": "frozen publisher binds FIXED_CONFIG_RELEASE_BOUND.json at root via CONFIG_SHA"
+        }
+      ],
+      "affected_consumers": [
+        "prepare_caller186.py:209-214",
+        "prepared-r1/preflight186_once.py:45,131,159",
+        "prepared-r1/bind_actual_input186.py:45,76"
+      ],
+      "minimal_return": "Adapt the caller adapter to Ohm's real fixed publisher, config path and exact package/source gates, or expose a reviewed compatibility adapter; do not just alias SOURCE_GO_SHA or weaken authority/release guards. Keep frozen R1 and create a forward delta. No package/source rewrite required.",
+      "publication_blocker": false,
+      "actual_generation_not_requested": true
+    }
+  ],
+  "accepted_scope": [
+    "Exact original169/170 pinned definitions and literal-only186 bindings; main/save/copy_exact/plain/sync_dir/occupied opcodes, names and variables unchanged.",
+    "Original publication lock then control-cycle lock both nonblocking; fresh185 source/package/semantic/generation and idle/name-occupancy guards.",
+    "Original exact preimages, durable phase journal, same-transaction recovery, no foreign-pair overwrite and no invented rollback.",
+    "Independent synthetic exact-review acceptance plus8 wrong-identity/self-sign/authority rejections; fresh185 positive plus11 specific negative cases. Publisher main never invoked."
+  ],
+  "remaining_Main_runtime_conditions": [
+    "Apply actual fixed fresh185 CAS under original two locks. Do not treat prior heartbeat as reservation.",
+    "Keep all185 preimages, old FAILED7565/consumption and original task history.",
+    "Lock denial before journal is not a committed publication. On any timeout/UNKNOWN read same transaction/unit/journal and exact pair before a human-authorized continuation; no automatic retry or ticket replacement.",
+    "Final publication means PUBLISHED_PENDING_NATIVE_ACTIVATION only. Actual186 generation and exact newINPUT are reviewed separately later."
+  ],
+  "not_to_be_staged_as_review_results": true,
+  "reason": "Do not put a publisher-accepted overall verdict in review/results.json until the186 supervised launch is actually qualified. This holds only missing launch scope, not future caller/native/fullD/grant."
+}
+

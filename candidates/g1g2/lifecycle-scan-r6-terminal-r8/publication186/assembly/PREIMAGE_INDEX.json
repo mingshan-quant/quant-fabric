@@ -1,0 +1,14 @@
+{
+  "base_identity": {
+    "manifest_identity_hash": "95b008f8b0a482adc9dd5c6cf64cb59512eae6735ef78f7d00e515a4def4069c",
+    "manifest_sha256": "d75e6888f00f628a708f24760e1e29296df008aba6e78280d6c492290c03b730",
+    "package_sha256": "0c0ffdef3c148130f96c43ebeb41e438fb1384c931017e5e1cef8c7080c584cc",
+    "source_hash": "95415a31ca46eab0a808bb8df609546109a780dd6a6a9ffc832e0e0946a7ba1b",
+    "worker_version": "1.1.23.185"
+  },
+  "base_zip": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release185-readonly-stock-v7-r1/local-worker-client_windows_v1.1.23.185.zip",
+  "native_state_migration": false,
+  "no_duplicate_base_zip": true,
+  "old_failed_task7565": "RETAINED_NO_REPLAY",
+  "raw_manifest": "preimage/worker185-manifest.json"
+}

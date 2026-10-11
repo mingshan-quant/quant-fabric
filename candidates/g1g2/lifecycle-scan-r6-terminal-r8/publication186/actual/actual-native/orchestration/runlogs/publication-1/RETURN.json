@@ -1,0 +1,20 @@
+{
+  "automatic_retry": false,
+  "elapsed_seconds": 0.28210685803787783,
+  "error_type": null,
+  "failure_code": null,
+  "owned_child_exit_proven": true,
+  "returncode": 0,
+  "state": "CHILD_RETURNED_NOT_BUSINESS_QUALIFICATION",
+  "stderr": {
+    "observed_bytes": 0,
+    "observed_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stderr_raw_exported": false,
+  "stdout": {
+    "observed_bytes": 1406,
+    "observed_sha256": "e3c7048afb24792a60e6c8a1c8b17c28c0055ae3bba8511310c22a59d5ce84b6"
+  },
+  "stored_stdout_bytes": 1406,
+  "stored_stdout_sha256": "e3c7048afb24792a60e6c8a1c8b17c28c0055ae3bba8511310c22a59d5ce84b6"
+}

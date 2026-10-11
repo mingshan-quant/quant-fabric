@@ -1,0 +1,57 @@
+{
+  "schema": "fixed186_stage_original_sources_v1",
+  "sources": {
+    "stager": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/main_stage185.py",
+      "sha256": "9d0e1e01e9cce00c4b39512428a6b4d55036298bc244e03c593ee0b5a664770a",
+      "bytes": 6324
+    },
+    "supervisor": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/bound-r1/publication/orchestration/run_publication185.py",
+      "sha256": "06a21ce18f89f9fbe12bd3c8942c5aecb7ad109642c25d1ee0164cf95d478224",
+      "bytes": 7547
+    },
+    "outer": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/outer_launch185.py",
+      "sha256": "d05409788982f8a1969a5d2714066a58cb858acb3e56e598bd06f8e64971725a",
+      "bytes": 2775
+    },
+    "observer": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/main-observation-r1/observe185.py",
+      "sha256": "b8b435cd3d38b2db0b1481665cb8c84b216bee9aca6e0ab7c34635fdaad99c2a",
+      "bytes": 15971
+    },
+    "oldtest": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/test_main_stage185.py",
+      "sha256": "76d79756c0cd74e9b4768e0eb1f03027018d3edc7449a9eb60dc72ee7e0b41b0",
+      "bytes": 3163
+    },
+    "writer": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/adoption-handoff-20261010/stage_files.py",
+      "sha256": "3e02d0816cfc45c856b31e27c97ab99f5d05253afefe416a04acb33e91b83532",
+      "bytes": 3209
+    },
+    "preflight": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/stage174-minimal-r2/stage174.py",
+      "sha256": "f2a72261a00bf608694d82f7f188c80d839b05c341cda1785084ddc1b528d21e",
+      "bytes": 14323
+    }
+  },
+  "review": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/main-stage-review-r2/REVIEW.json",
+    "verdict": "LIMITED_SOURCE_GO_MAIN_STAGE185_R2"
+  },
+  "changes": [
+    "main_stage186: only fixed185->fixed186 label and exact target root binding",
+    "run_publication186: version/root/publisher/subset pins only; original supervisor logic and exact same review extension gate retained",
+    "outer_launch186: version/root binding; publication phase only, computes argv and never executes",
+    "read_publication186: remove activation projection and CLI; preserve original bounded receipt functions, version/root/release identity binding only"
+  ],
+  "not_claimed": [
+    "review of new186 bindings",
+    "publication",
+    "native activation",
+    "Windows qualification",
+    "unit-to-receipt binding proof"
+  ]
+}

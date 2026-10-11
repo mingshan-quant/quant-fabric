@@ -1,0 +1,88 @@
+{
+  "schema": "fixed186_stage_supervisor_candidate_freeze_v1",
+  "qualification": "AUTHOR_CANDIDATE_NOT_PUBLICATION_REVIEW",
+  "files": 16,
+  "bytes": 3214310,
+  "members": [
+    {
+      "path": "DIFF_GENERATION_FAILURE.txt",
+      "bytes": 594,
+      "sha256": "aba2c7d3c1bdb6d45cc70cb5adfb6cf8f0313daf24177fa1fd9c73a655292322"
+    },
+    {
+      "path": "FROM_185.patch",
+      "bytes": 16554,
+      "sha256": "2e9ba4165516864f2d58b3ce246b9063c3e7477dd33251329644a7206f2b9327"
+    },
+    {
+      "path": "INVENTORY.json",
+      "bytes": 8490,
+      "sha256": "650a3daf09551498ce7e13546078322e0d6d4c8616a681cc09c15c93d40203e1"
+    },
+    {
+      "path": "MAIN_COMMANDS.txt",
+      "bytes": 7457,
+      "sha256": "c5c13eae010bc83e64fae1cc6c483bed84058686db75989444dae94c86c53c48"
+    },
+    {
+      "path": "REVIEW_EXTENSION_REQUIREMENTS.json",
+      "bytes": 906,
+      "sha256": "81eb378fe010d575f7945d200b3b73044adfb4ff188fce4229872d4c5cb587b6"
+    },
+    {
+      "path": "RETURN_TO_MAIN.json",
+      "bytes": 5479,
+      "sha256": "8d45cc8f81c5fefc6cf7a1e09ef612434e079d04065c9236eb7ebcd030fd5722"
+    },
+    {
+      "path": "RUNTIME_PACKET.json",
+      "bytes": 3125911,
+      "sha256": "b1857deb1a97352eab5077abccbfbd319071ff9cc5f8a070d85037cfc12e3679"
+    },
+    {
+      "path": "SOURCE_RELATION.json",
+      "bytes": 4329,
+      "sha256": "2ff6cd6dd1d66370531aedb1cb853e5c7b8e0f1591909d4f1d4e30ff75f9092f"
+    },
+    {
+      "path": "TEST_RESULTS.json",
+      "bytes": 1907,
+      "sha256": "6eba0bc1330d647128588749104dbf3e8bce2c8417e48c5f03f41712bb2040a1"
+    },
+    {
+      "path": "main_stage186.py",
+      "bytes": 6333,
+      "sha256": "6cb6b7c758bebb0cfd877dfc5b74c6b49946805595db9952e48f5b0a73f83cf0"
+    },
+    {
+      "path": "offline.sb",
+      "bytes": 418,
+      "sha256": "657f17e8d6c6de6fc715d35c422796dd6766f64cc7ff2f2f6b0e000568ab72d5"
+    },
+    {
+      "path": "orchestration/run_publication186.py",
+      "bytes": 7556,
+      "sha256": "1dbc3abdc0e79069309a5bf2e67f7ce827d9302db2467ac216502e3fe787f31b"
+    },
+    {
+      "path": "outer_launch186.py",
+      "bytes": 2591,
+      "sha256": "60619d7eb2a64da9d22f5733b040c35c1def3ad8559e650b4ba74a6e36dc3bb8"
+    },
+    {
+      "path": "prepare_packet186.py",
+      "bytes": 4549,
+      "sha256": "c905bb6a3e5aae8a1de819909be3d14dd8575cdb18baa7452bb8e8123d655b1f"
+    },
+    {
+      "path": "read_publication186.py",
+      "bytes": 10581,
+      "sha256": "d2266093119ee83b9ba3e815c1d428bec87d0df12d0b331a97f9ea5b0f802fd1"
+    },
+    {
+      "path": "test_stage186.py",
+      "bytes": 10655,
+      "sha256": "28b3257fd1c5c47e43c23d649502e874c120ed4e3812e010da171bbbff19008b"
+    }
+  ]
+}

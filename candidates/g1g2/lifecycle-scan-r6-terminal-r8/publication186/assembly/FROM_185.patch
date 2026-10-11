@@ -1,0 +1,11 @@
+--- actual185/local_worker_client.py
++++ prospective186/local_worker_client.py
+@@ -46,7 +46,7 @@
+ from urllib.parse import urlparse
+ 
+ # ── Constants ────────────────────────────────────────────
+-VERSION = "1.1.23.185"
++VERSION = "1.1.23.186"
+ BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
+ RETRY_BASE_DELAY = 2
+ RETRY_MAX_DELAY = 120

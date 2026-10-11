@@ -1,0 +1,63 @@
+{
+  "schema": "independent186_actual_publication_acceptance_v1",
+  "verdict": "LIMITED_ACTUAL_PUBLICATION_ACCEPT",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "reviewed_utc": "2026-10-11 22:53:49 UTC",
+  "scope": "Actual Main186 staging and one supplied publication attempt only; no activation/caller/native/grant",
+  "must_fix": [],
+  "publication": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/stage186-terminal-r8-r1/actual-native/publication.json",
+    "bytes": 1450,
+    "sha256": "3e17a05d4e863eff8afb95677b14d6b960515a7a3fb6b453b883af29a399567f",
+    "phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+    "started_BJT": "2026-10-12T06:49:56.748982+08:00",
+    "finished_BJT": "2026-10-12T06:49:56.937633+08:00",
+    "review_sha256": "ad3697b854822cddc0054c00d2b7eaacd90db51eae387776bbca1564cd0f71ff",
+    "publisher_sha256": "166d5abdd6c1fd84cf9a2d722f133350f8b964ce901ed0f806370e722f163732",
+    "package_sha256": "8b3a5fae278ad351fb14b1075ec293da6f9c351ed99775defe409c7973a4a32a",
+    "raw_manifest_sha256": "134cfeeccb488b39a803bdcccf3de3a22dc94038c0f6dfc130dcbaccae483141",
+    "baseline_generation185": "a6cf12455c2547ca9fb3e850ae122f63",
+    "baseline_heartbeat_age_seconds_at_start": 2.331256
+  },
+  "checks": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight186-terminal-r8-r1/actual-publication-r1-review/CHECKS.json",
+    "sha256": "ff09ea0ce762509b7baf4aeedfdf65b2752784501926511846359c241872a871",
+    "groups": 6,
+    "passed": 6,
+    "exact_read_hash_index_included": true,
+    "no_existing_package_or_static_suite_rerun": true
+  },
+  "accepted_chain": [
+    "Actual18-file runtime stage receipt equals the reviewed inventory and decoded fixed packet; review stage is exactly9020B/ad3697... plus surviving original stage intents. Stage transport success is not itself deployment.",
+    "Precheck identifies the same proposed unit as not-found before the one supplied outer intent. Exact unit/argv/review/publisher match the qualified Main launch. Launch return0 is submission only.",
+    "Later same-unit snapshot is active/exited (RemainAfterExit), Result=success, Restart=no, ExecMainStatus=0. Supplied outer intent preserves ONE_INTENT_RECONCILE_NO_RETRY.",
+    "All three actual-native raw files match Main's full-readback index and earlier projection by bytes/SHA. Actual inner argv targets exact186 publisher and the same review;180s/2MiB caps and one-attempt policy match qualification.",
+    "Inner return0 has owned_child_exit_proven=true, error_type=null, automatic_retry=false. Final publication pins including exact185 preimages and source review match the qualified ticket.",
+    "Time ordering is consistent. Serialization of the actual1450B journal with the original publisher json.dumps+newline rule exactly reproduces the recorded1406B/e3c7048a... stdout hash. This is a programmatic reconstruction, not a claim that local raw stdout was fetched."
+  ],
+  "evidence_level": {
+    "readback_single_item_unit_to_receipt_binding_proven": false,
+    "original_false_preserved": true,
+    "combined_Main_custody_identity_timing_digest_chain_consistent": true,
+    "unit_to_inner_process_OS_cgroup_or_ExecStart_attestation": false,
+    "global_no_other_attempts_proven": false,
+    "uniqueness_scope": "One supplied unique unit/outer intent plus fixed create-only inner publication-1; no global Hub sweep or inference from absent files.",
+    "O_EXCL_fsync_scope": "Reviewed original Main custody and supplied intent, not retrospectively proved from file existence alone.",
+    "inner_provider_model_actual_bill_scope": "No provider/model operation was called in this review; no claim of whole-project zero cost.",
+    "raw_stderr_exported": false
+  },
+  "unchanged_boundaries": {
+    "future_activation_required_for_this_acceptance": false,
+    "actual186_generation_claimed": false,
+    "caller_INPUT_or_dispatch_authorized": false,
+    "Hermes_signature": false,
+    "resource_grant": false,
+    "fullD": false,
+    "native_PASS": false,
+    "old185_failed7565_retained": true,
+    "readback_absence_is_not_no_effect": true,
+    "production_or_Hub_or_Windows_called_by_reviewer": false
+  },
+  "next_phase": "Main independently collects natural186 activation; exact late-bound caller/INPUT qualification remains separate. Do not replay the old185 task or infer activation from publication success."
+}
+

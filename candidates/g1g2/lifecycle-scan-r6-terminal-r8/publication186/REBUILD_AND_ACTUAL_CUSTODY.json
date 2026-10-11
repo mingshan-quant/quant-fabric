@@ -1,0 +1,290 @@
+{
+  "schema": "worker186_rebuild_and_actual_custody_v1",
+  "repo_commit": "7f78c65f62ce43a479b8a31e020275f12ab6455b",
+  "proposed_namespace": "candidates/g1g2/lifecycle-scan-r6-terminal-r8/publication186",
+  "actual": {
+    "publication": {
+      "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/stage186-terminal-r8-r1/actual-native/publication.json",
+      "hub": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/publication.json",
+      "bytes": 1450,
+      "sha256": "3e17a05d4e863eff8afb95677b14d6b960515a7a3fb6b453b883af29a399567f",
+      "started_utc": "2026-10-11T22:49:56.748982+00:00",
+      "finished_utc": "2026-10-11T22:49:56.937633+00:00",
+      "phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION"
+    },
+    "publication_review": {
+      "sha256": "ad3697b854822cddc0054c00d2b7eaacd90db51eae387776bbca1564cd0f71ff",
+      "bytes": 9020,
+      "hub": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/review/results.json",
+      "proposed": "candidates/g1g2/lifecycle-scan-r6-terminal-r8/publication186/independent/publication-supervisor-r2-review/review/results.json"
+    },
+    "actual_independent_acceptance": {
+      "sha256": "84d95ffed6aadbb619cc5be041e3e3b22aed5004c6fbb019e89f9999484f4e6b",
+      "scope": "LIMITED_ACTUAL_PUBLICATION_ACCEPT only; no activation/caller/native/grant",
+      "proposed": "candidates/g1g2/lifecycle-scan-r6-terminal-r8/publication186/independent/actual-publication-r1-review/REVIEW.json"
+    },
+    "activation": {
+      "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/stage186-terminal-r8-r1/ACTIVATION_OBSERVATION_1.json",
+      "sha256": "c0c777de1936cb01e4605f5bdb10ceeecbf0768a58568df3de21af320cabf610",
+      "observed_utc": "2026-10-11T22:55:46.305252+00:00",
+      "observed_bjt": "2026-10-12T06:55:46.305252+08:00",
+      "heartbeat_utc": "2026-10-11T22:55:20.346143+00:00",
+      "worker_version": "1.1.23.186",
+      "generation": "1e3b7ce04a0f4d0385b8d1898b47eecb",
+      "runtime_source_hash": "762b63c8c4e019b506b766a4fe2b3bc8c9d01c150d13b5ed8b0ca11981ee5d2c",
+      "canonical_authoritative": true,
+      "identity_conflict": false,
+      "current_task": "durable-autonomy-7f122763c7db9922-698e157229de0849-phase-a-lease-local-01",
+      "current_claim_id": "b2899cef9016456e8118365a4ff896b7",
+      "idle": false,
+      "qualification": "Main real native identity observation; not independently re-signed by publication acceptance"
+    },
+    "semantics": [
+      "Keep build/publication=false/actual_generation=null fields frozen as historical build facts; do not edit them to simulate actual receipt.",
+      "Old185 failure7565 retained, not replayed. No new grant, first-adopt, fullD, FT switch or economic result inferred.",
+      "This archive covers observed06:55 state, not any later task/claim status. No fresh Hub sample by this author."
+    ]
+  },
+  "external_objects": [
+    {
+      "role": "exact185 base ZIP, not a Git binary",
+      "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release185-readonly-stock-v7-r1/local-worker-client_windows_v1.1.23.185.zip",
+      "hub": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/worker185-preimage.zip",
+      "bytes": 2032092,
+      "sha256": "0c0ffdef3c148130f96c43ebeb41e438fb1384c931017e5e1cef8c7080c584cc",
+      "evidence": "original169 preimage contract plus accepted186 journal; not freshly remote-statted in this task"
+    },
+    {
+      "role": "exact185 raw base manifest",
+      "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release185-readonly-stock-v7-r1/local-worker-client_windows_v1.1.23.185_manifest.json",
+      "hub": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/worker185-preimage-manifest.json",
+      "bytes": 128743,
+      "sha256": "d75e6888f00f628a708f24760e1e29296df008aba6e78280d6c492290c03b730",
+      "evidence": "same retained preimage contract and journal"
+    },
+    {
+      "role": "published186 ZIP",
+      "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release186-terminal-absence-r8-r1/local-worker-client_windows_v1.1.23.186.zip",
+      "hub": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/local-worker-client_windows_v1.1.23.186.zip",
+      "named_package": "/opt/quant-fabric/11_packages/local-worker-client_windows_v1.1.23.186.zip",
+      "bytes": 2032088,
+      "sha256": "8b3a5fae278ad351fb14b1075ec293da6f9c351ed99775defe409c7973a4a32a",
+      "evidence": "Main exact stage receipt + accepted actual publication"
+    },
+    {
+      "role": "published186 raw manifest",
+      "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release186-terminal-absence-r8-r1/local-worker-client_windows_v1.1.23.186_manifest.json",
+      "hub": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/local-worker-client_windows_v1.1.23.186_manifest.json",
+      "bytes": 130580,
+      "sha256": "134cfeeccb488b39a803bdcccf3de3a22dc94038c0f6dfc130dcbaccae483141",
+      "evidence": "exact stage receipt + native readback canonical manifest SHA"
+    },
+    {
+      "role": "frozen path-dependent INSTALL_MAP needed by publisher subset",
+      "hub": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/INSTALL_MAP.json",
+      "bytes": 82923,
+      "sha256": "5e2fcdea81eb9f285b80f0a305ed1276870b03288ef0664daabdf8855cb9160c",
+      "evidence": "Main exact18-file stage receipt; avoid silently regenerating under different workspace path"
+    }
+  ],
+  "hub_minimal_runtime_custody": [
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/local-worker-client_windows_v1.1.23.186.zip",
+      "bytes": 2032088,
+      "sha256": "8b3a5fae278ad351fb14b1075ec293da6f9c351ed99775defe409c7973a4a32a"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/local-worker-client_windows_v1.1.23.186_manifest.json",
+      "bytes": 130580,
+      "sha256": "134cfeeccb488b39a803bdcccf3de3a22dc94038c0f6dfc130dcbaccae483141"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/BUILD_IDENTITY.json",
+      "bytes": 1665,
+      "sha256": "8318f69f6e4fb32e924923b4a46168257fb508c1b77dc292a4ed0a4feacae30c"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/FIXED_CONFIG_RELEASE_BOUND.json",
+      "bytes": 3493,
+      "sha256": "050e796ef4fbf23483ae51616ab56a458bb8fc68733e3cbc8ce45dda8618c711"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/PRESERVATION.json",
+      "bytes": 1232,
+      "sha256": "c6b001106f2d8b8674f8816d0053706e7044c046d02d02a4b19ad24638b2ee75"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/INSTALL_MAP.json",
+      "bytes": 82923,
+      "sha256": "5e2fcdea81eb9f285b80f0a305ed1276870b03288ef0664daabdf8855cb9160c"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/SOURCE_PATH_MAPPING.json",
+      "bytes": 1731,
+      "sha256": "16642a0bc905429dd264d34984678e44ab183b584c0a3bbb0ac8c9bf25e2d202"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/publish_worker186.py",
+      "bytes": 10010,
+      "sha256": "166d5abdd6c1fd84cf9a2d722f133350f8b964ce901ed0f806370e722f163732"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/source/INSTALL_DELTA.json",
+      "bytes": 855,
+      "sha256": "f7a5668b8e1b76907a34b2056756138462ab22e0c5b2fc9f66cf2e5bda5da35e"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/source/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "bytes": 25356,
+      "sha256": "d8021b4140030561ef4cc5dcddb4816830552432d86441a0312b9dae5db03078"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/source/DELIVERY_CONTRACT.json",
+      "bytes": 2143,
+      "sha256": "390da74c86fde1d96f666dbbd46a2254070b1e5bf196efd33a4918953b5f0ff5"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/review/source-results.json",
+      "bytes": 9486,
+      "sha256": "1ddb8495788ca446de293b35e45db131f52a5d963a3bcf56239c01818c0364d4"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/reuse/publish_worker169.py",
+      "bytes": 13084,
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/reuse/publish_worker170.py",
+      "bytes": 6389,
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/binding-delta-MANIFEST.json",
+      "bytes": 2439,
+      "sha256": "115ab808ae6040b3c36ecf9ae41dc20ef9f832a04884a20ac5f864b92cfd8602"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/RELEASE_IDENTITY.json",
+      "bytes": 1085,
+      "sha256": "e8f24155a8d48a37fb34e9a1e304e77b818b15f29a72e949bb0211c4f95a689c"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/orchestration/run_publication186.py",
+      "bytes": 7556,
+      "sha256": "1dbc3abdc0e79069309a5bf2e67f7ce827d9302db2467ac216502e3fe787f31b"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/read_publication186.py",
+      "bytes": 10581,
+      "sha256": "d2266093119ee83b9ba3e815c1d428bec87d0df12d0b331a97f9ea5b0f802fd1"
+    }
+  ],
+  "source_recovery": {
+    "convention": "Reuse existing publication185 GIT_SAVE_INDEX/REBUILD_AND_ADOPTION and Cloud ORIGINAL_TEXT_FILES carrier. No second Git bundle/ZIP/carrier created.",
+    "R8": {
+      "repo_carrier": "candidates/g1g2/lifecycle-scan-r6-terminal-r8/ORIGINAL_TEXT_FILES.json",
+      "carrier_sha256": "fd5bc3577a1c1c8d247a6a56293378da3219bcbd70038adc68c81d269e91fa4a",
+      "receipt": "candidates/g1g2/lifecycle-scan-r6-terminal-r8/FREEZE_RECEIPT.json",
+      "logical_manifest": "aeea6ad5b60c28b7b886620136cf6889766eed76dbbcdf2e3c63f1cf27595dd9",
+      "recipe": "Validate eleven original text rows and ordered chunk hashes; decode88156B XZ using128MiB decoder memory bound to973356B JSON. files contains MANIFEST+128 full; base_reuse114 maps exact base paths, never substitute near versions.",
+      "base_commit": "b257a0e47590a98755ca35fc3ef11db9c621a36e",
+      "base_carrier_path": "candidates/g1g2/api-lifecycle-fields-r5/ORIGINAL_TEXT_FILES.json",
+      "all242_needed_by_unmodified_builder": true,
+      "selected_R8_members_checked": [
+        {
+          "path": "MANIFEST.json",
+          "bytes": 81411,
+          "sha256": "aeea6ad5b60c28b7b886620136cf6889766eed76dbbcdf2e3c63f1cf27595dd9",
+          "method": "CARRIER_FULL_EXACT_BYTES"
+        },
+        {
+          "path": "Worker_diagnostic_runtime/qf_d_ft2026_8_unadopted_preflight_v7.py",
+          "bytes": 19126,
+          "sha256": "a843cdc1b1d366d750a178c14d6665ac2ae8ef723362a569af2de22807ca52bf",
+          "method": "CARRIER_FULL_EXACT_BYTES"
+        },
+        {
+          "path": "metadata/terminal-r8/INSTALL_DELTA.json",
+          "bytes": 855,
+          "sha256": "f7a5668b8e1b76907a34b2056756138462ab22e0c5b2fc9f66cf2e5bda5da35e",
+          "method": "CARRIER_FULL_EXACT_BYTES"
+        },
+        {
+          "path": "metadata/terminal-r8/DIAGNOSTIC_CONTRACT_FINAL.json",
+          "bytes": 25356,
+          "sha256": "d8021b4140030561ef4cc5dcddb4816830552432d86441a0312b9dae5db03078",
+          "method": "CARRIER_FULL_EXACT_BYTES"
+        },
+        {
+          "path": "metadata/terminal-r8/DELIVERY_CONTRACT.json",
+          "bytes": 2143,
+          "sha256": "390da74c86fde1d96f666dbbd46a2254070b1e5bf196efd33a4918953b5f0ff5",
+          "method": "CARRIER_FULL_EXACT_BYTES"
+        },
+        {
+          "path": "review/terminal-r8/SOURCE_REVIEW_FINAL_R8.json",
+          "bytes": 9486,
+          "sha256": "1ddb8495788ca446de293b35e45db131f52a5d963a3bcf56239c01818c0364d4",
+          "method": "CARRIER_FULL_EXACT_BYTES"
+        },
+        {
+          "path": "review/terminal-r8/fixture.py",
+          "bytes": 3944,
+          "sha256": "f05c5e74c68f34085cef854a9cddbe66efb73f9dd7ef8450fd462cfbb39cfbdf",
+          "method": "CARRIER_FULL_EXACT_BYTES"
+        }
+      ],
+      "new_receipt_addition": {
+        "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-lifecycle-scan-r6-terminal-r8-20261012/RECEIVED.json",
+        "repo": "candidates/g1g2/lifecycle-scan-r6-terminal-r8/publication186/source/RECEIVED.json",
+        "bytes": 110230,
+        "sha256": "3edbac9a412d85a4f6a442379f69bd7549ff8fcaa9f0361851e93ddf239f5014",
+        "reason": "Main actual intake receipt is not contained in Cloud original payload; builder requires exact bytes. Do not regenerate a lookalike."
+      }
+    },
+    "v7": {
+      "repo_carrier": "candidates/g1g2/worker-readonly-alias-stock-v7/ORIGINAL_TEXT_FILES.json",
+      "needed_member": "integration/qf_d_ft2026_8_preflight_diagnostic_insert_v7.py",
+      "sha256": "46dc5123ea4d4092a402c5f8b74068f6b197d8df5a4f29d5512a608fdd1d15d1",
+      "bytes": 6389,
+      "recipe": "Reuse publication185/REBUILD_AND_ADOPTION.json source_reconstruction, its base184 map and exact carrier decoder checks; no source changes."
+    },
+    "source_delta": "136->136,134 identical; local_worker_client.py VERSION185->186 only and exact R8 terminal member a843cdc... No old method/selector/shared180 changes.",
+    "restore_layout": "Use an isolated scratch R10/windows-adoption/host177-handoff tree retaining the release181/182/183/184/185/186 sibling names. Restore pinned builder chain from reuse_existing_git and185 config/test helpers. Restore Cloud R8 at R10/cloud-lifecycle-scan-r6-terminal-r8-20261012 and v7 insertion at R10/deterministic-grant-intake-20261011/cloud-d-readonly-alias-stock-v7-r1/integration. No Hub filesystem write.",
+    "build_entry": {
+      "file": "candidates/g1g2/lifecycle-scan-r6-terminal-r8/publication186/assembly/build_release186.py",
+      "interface": "compose(saved BUILD_STAMP.generated_at)",
+      "fixed_stamp": "2026-10-11T22:21:42.118899+00:00",
+      "not_exact_replay": "CLI without --verify-only selects current time; do not call it for exact reproduction. --verify-only expects all20 generated outputs already restored.",
+      "portable_status": "Layout-dependent, not standalone portable. Pure compose returns bytes; no reproduction executed here. ZIP equality also depends on matching compression output, and must be checked against pinned SHA."
+    },
+    "location_dependent_metadata": "INSTALL_MAP/SOURCE_PATH_MAPPING/PREIMAGE_INDEX/BUILDER_ORIGIN include original absolute paths. A different scratch root may reproduce package/raw manifest/Worker but NOT all20 output hashes. Retrieve exact frozen Hub metadata or restore original locator semantics in a separately identified offline adapter. Never alter source pins/review or pretend relocated bytes have old identity.",
+    "stage_entry": "main_stage186 accepts original-stage and original-preflight arguments, so exact Git dependencies can be supplied. prepare_packet186.py hardcodes RELEASE and local inventory.source paths; it is an original evidence script, NOT portable in the proposed repo tree. Offline locator-only adaptation needs its own identity, without changing Hub target/authority.",
+    "tests": "Existing8 assembly groups/16 stage checks and Popper9+affected6 groups reused, not rerun. test_release186 needs exact185 helper and Cloud terminal fixture; test_stage186 needs original SCRIPT/preflight and source_relation paths plus generated runtimepacket. Avoid running receipt/create-only tests over original results."
+  },
+  "obtain_commands_not_executed": [
+    "git show 7f78c65f62ce43a479b8a31e020275f12ab6455b:<exact repo_path in GIT_SAVE_INDEX> (read original blob; validate SHA before scratch materialization)",
+    "Main-only approved readonly transfer: scp -P 443 cloud-hub-01:/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/worker185-preimage.zip <scratch exact185 ZIP destination>; verify2032092B/0c0ffdef... before using",
+    "Main-only approved readonly transfer: scp -P 443 cloud-hub-01:/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/worker185-preimage-manifest.json <scratch exact185 manifest destination>; verify128743B/d75e6888...",
+    "Fetch only necessary frozen metadata via hub_minimal_runtime_custody exact paths and hashes; never use mutable latest canonical as a historical substitute."
+  ],
+  "recovery": "Original169 same-owned journal/dual locks/preimage restoration semantics only. No --rollback exists. Historical publication-1 is complete and must NOT be replayed from this archive. A future reverse deployment requires Main's separately applicable exact preimage/postimage decision; files alone are not authority.",
+  "safety": {
+    "selected_files": 48,
+    "credential_marker_hits": [],
+    "selection_excludes": [
+      "env files",
+      "private_result",
+      "DB",
+      "ledger",
+      "raw_stderr",
+      "base64 packets",
+      "ZIP"
+    ],
+    "scope": "bounded heuristic plus explicit selected nonsecret source/receipt fields, not a secret-detection proof"
+  },
+  "repo_written": false,
+  "SSH": false,
+  "Provider": false,
+  "archive_copies_created": false
+}

@@ -1,0 +1,107 @@
+{
+  "returncode": 0,
+  "target": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport",
+  "packet_sha256": "b1857deb1a97352eab5077abccbfbd319071ff9cc5f8a070d85037cfc12e3679",
+  "remote_code_sha256": "7501c30b55cb841ea23c87147a6a76a1b446788df2cedd5e84ae5de7cfb70563",
+  "publication": false,
+  "dispatch": false,
+  "automatic_retry": false,
+  "state": "TRANSPORT_READBACK_CONFIRMED_NOT_DEPLOYMENT",
+  "full_readback_equal": true,
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
+  "stdout_bytes": 4827,
+  "stdout_sha256": "53aa0b0e70e2dfdac15125a48cd79669babb86e2fdec2358a2c169bf90633df2",
+  "files": [
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/local-worker-client_windows_v1.1.23.186.zip",
+      "sha256": "8b3a5fae278ad351fb14b1075ec293da6f9c351ed99775defe409c7973a4a32a",
+      "bytes": 2032088
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/local-worker-client_windows_v1.1.23.186_manifest.json",
+      "sha256": "134cfeeccb488b39a803bdcccf3de3a22dc94038c0f6dfc130dcbaccae483141",
+      "bytes": 130580
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/BUILD_IDENTITY.json",
+      "sha256": "8318f69f6e4fb32e924923b4a46168257fb508c1b77dc292a4ed0a4feacae30c",
+      "bytes": 1665
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/FIXED_CONFIG_RELEASE_BOUND.json",
+      "sha256": "050e796ef4fbf23483ae51616ab56a458bb8fc68733e3cbc8ce45dda8618c711",
+      "bytes": 3493
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/PRESERVATION.json",
+      "sha256": "c6b001106f2d8b8674f8816d0053706e7044c046d02d02a4b19ad24638b2ee75",
+      "bytes": 1232
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/INSTALL_MAP.json",
+      "sha256": "5e2fcdea81eb9f285b80f0a305ed1276870b03288ef0664daabdf8855cb9160c",
+      "bytes": 82923
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/SOURCE_PATH_MAPPING.json",
+      "sha256": "16642a0bc905429dd264d34984678e44ab183b584c0a3bbb0ac8c9bf25e2d202",
+      "bytes": 1731
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/publish_worker186.py",
+      "sha256": "166d5abdd6c1fd84cf9a2d722f133350f8b964ce901ed0f806370e722f163732",
+      "bytes": 10010
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/source/INSTALL_DELTA.json",
+      "sha256": "f7a5668b8e1b76907a34b2056756138462ab22e0c5b2fc9f66cf2e5bda5da35e",
+      "bytes": 855
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/source/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "sha256": "d8021b4140030561ef4cc5dcddb4816830552432d86441a0312b9dae5db03078",
+      "bytes": 25356
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/source/DELIVERY_CONTRACT.json",
+      "sha256": "390da74c86fde1d96f666dbbd46a2254070b1e5bf196efd33a4918953b5f0ff5",
+      "bytes": 2143
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/review/source-results.json",
+      "sha256": "1ddb8495788ca446de293b35e45db131f52a5d963a3bcf56239c01818c0364d4",
+      "bytes": 9486
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/reuse/publish_worker169.py",
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6",
+      "bytes": 13084
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/reuse/publish_worker170.py",
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab",
+      "bytes": 6389
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/binding-delta-MANIFEST.json",
+      "sha256": "115ab808ae6040b3c36ecf9ae41dc20ef9f832a04884a20ac5f864b92cfd8602",
+      "bytes": 2439
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/RELEASE_IDENTITY.json",
+      "sha256": "e8f24155a8d48a37fb34e9a1e304e77b818b15f29a72e949bb0211c4f95a689c",
+      "bytes": 1085
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/orchestration/run_publication186.py",
+      "sha256": "1dbc3abdc0e79069309a5bf2e67f7ce827d9302db2467ac216502e3fe787f31b",
+      "bytes": 7556
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/read_publication186.py",
+      "sha256": "d2266093119ee83b9ba3e815c1d428bec87d0df12d0b331a97f9ea5b0f802fd1",
+      "bytes": 10581
+    }
+  ]
+}

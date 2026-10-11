@@ -1,5 +1,15 @@
 # 当前状态与精确接棒
 
+## 2026-10-12 07:20 增量：186 原链诊断成功，研究资源仍待实际落地
+
+- [Worker186 真实链](../evidence/worker186-live-diagnostic-and-hub-r7-20261012/README.md)：06:49:56 原双锁发布，原 Host 自然激活；唯一新任务在 7590 登记、7592 领取、7593 success/completed，claim/generation/producer/fence 核同。终态 AttributeError 已消失，旧 185 FAILED 保留。源码、包/发布、精确调用独核各按实际范围复用；非作者真实终态限定接受 `6e644bc8...`，五项检查通过，仅签该诊断链。
+- 目录观测 64 页、38 页待处理，状态 PARTIAL；原生 RAM/D 卷数值已取得。当前计算接口仍明确 `ORIGINAL180_HAS_NO_LIVE_JOB_REGISTRY`，不能据接口返回将进程或写入风险填零。新 checkpoint、D 首次采用、研究准入/引擎尚未成立。
+- [Hub R7 原件](../evidence/worker186-live-diagnostic-and-hub-r7-20261012/R7_ACTUAL_SUMMARY.json)：一次首轮及终轮 EOF 读取完成，26 项数值边界未知的潜在义务、754 退役控制、1 隔离原件均保留。完整输出由 Main/Hub 保管；此处保存安全切片，生产 API28 未被替换。
+- 原 Cloud 继续有限正增长、真实预留及 Job/父进程写入边界合同；Hermes/有权治理落实资源，Main 保留现场集成。尚无真实研究 grant、新经济结果为 0，Windows 正式 Freqtrade2026.8、2026.9 候选。研究持续运行及 D 业务日完整计量仍待证。
+- 本轮模型切换后的实际元数据为 GPT-6.1 Sol／Ultra，速度未暴露，旧模型记录保留。本次 Google01/Obsidian 增量待补；此前 35904B 包仅覆盖其原冻结范围。Dots 新消费未证，无新增 Owner 材料动作。
+
+以下为对应历史时点，不覆盖上述新实际状态。
+
 ## 2026-10-12 06:40 增量：185 终态缺陷已复现，预算保护来源已纠正
 
 - [本次固定原件](../evidence/worker185-r6-budget-clarification-20261012/README.md)：185 唯一任务已真实领取并失败消费，`TERMINAL/AttributeError`；原冷构造器缺属性已由源码复现，原失败/消耗不重置、不重跑。Cloud 单点 R8 修复已实收；186 组包/调用组合独核在途，尚未发布或取得新原生资格。

@@ -1,0 +1,17 @@
+{
+  "schema": "REQUIREMENTS_ONLY_NOT_REVIEW",
+  "note": "For Popper's SAME actual package/publication review, add orchestration_support below after affected binding review. Do not edit frozen186 requirements or manufacture a review. The original185 supervisor gate is retained.",
+  "orchestration_support": {
+    "schema": "worker186_original_bounded_publication_supervisor_v1",
+    "script_sha256": "1dbc3abdc0e79069309a5bf2e67f7ce827d9302db2467ac216502e3fe787f31b",
+    "publication_subset_manifest_sha256": "115ab808ae6040b3c36ecf9ae41dc20ef9f832a04884a20ac5f864b92cfd8602",
+    "publisher_sha256": "166d5abdd6c1fd84cf9a2d722f133350f8b964ce901ed0f806370e722f163732",
+    "stream_limit_bytes": 2097152,
+    "main_deadline_seconds": 180,
+    "normal_wait_seconds": 2,
+    "owned_reap_grace_seconds": 5,
+    "automatic_retry": false,
+    "stderr_raw_exported": false,
+    "Main_only_execution": true
+  }
+}

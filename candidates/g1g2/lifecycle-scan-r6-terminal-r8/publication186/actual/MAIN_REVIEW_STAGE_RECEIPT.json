@@ -1,0 +1,22 @@
+{
+  "returncode": 0,
+  "target": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport",
+  "packet_sha256": "d01aef7e6eef61a9dfcdf35f9f27125bd22aeb6788df77df128bc6b368477255",
+  "remote_code_sha256": "7501c30b55cb841ea23c87147a6a76a1b446788df2cedd5e84ae5de7cfb70563",
+  "publication": false,
+  "dispatch": false,
+  "automatic_retry": false,
+  "state": "TRANSPORT_READBACK_CONFIRMED_NOT_DEPLOYMENT",
+  "full_readback_equal": true,
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
+  "stdout_bytes": 260,
+  "stdout_sha256": "70e25c5a288e2a77e0d3187cbe376d16747f154fe5ad53399d7e04d77933182c",
+  "files": [
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/review/results.json",
+      "sha256": "ad3697b854822cddc0054c00d2b7eaacd90db51eae387776bbca1564cd0f71ff",
+      "bytes": 9020
+    }
+  ]
+}

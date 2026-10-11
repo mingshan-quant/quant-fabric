@@ -1,0 +1,427 @@
+{
+  "schema": "claimed_diagnostic_v7_bounded_readback_v1",
+  "task_id": "qf-r10r2-claimed-preflight186-v7-20261012-001",
+  "started_utc": "2026-10-11T23:18:04.648363+00:00",
+  "finished_utc": "2026-10-11T23:18:04.658211+00:00",
+  "read_status": "COMPLETE_BOUNDED_WINDOW",
+  "canonical": {
+    "path": "/opt/quant-fabric/14_ledgers/v8_canonical_core.sqlite3",
+    "mode": "ro",
+    "query_only": true,
+    "floor_exclusive": 7589,
+    "ceiling_inclusive": 7593,
+    "index": "sqlite_autoindex_outbox_2",
+    "WAL": "NORMAL_READ_TRANSACTION_NO_IMMUTABLE_NO_COPY",
+    "metadata_rows_examined": 6,
+    "payload_bytes_read": 21854,
+    "pages": 1,
+    "complete_bounded_window": true
+  },
+  "intent_source": {
+    "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/preflight/ingest.intent.json",
+    "bytes": 3970,
+    "sha256": "1b933a74238c235e5abc669b4b6809ec7242a8df813bf0f0e746bd053fa2620d"
+  },
+  "ingest_result_source": {
+    "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/preflight/ingest.result.json",
+    "bytes": 561,
+    "sha256": "073d3dcf0c737d1e62ba664074a30088122e7cc8db31514660a4c01078fd40ed"
+  },
+  "ingest_returned_confirmed": true,
+  "confirmed_ingest_commit_found": true,
+  "registration": [
+    {
+      "commit_seq": 7590,
+      "command_id": "task_ingestion:b496f153f4c21f7f8ec516335461717d732d16d7531c0c07a40db567c96efd3b",
+      "commit_sha256": "cfde7f90ae87eb4107a038fb43bf28151c4e22ccac79dea53690ad4f16b4958e"
+    }
+  ],
+  "records": [
+    {
+      "commit_seq": 7590,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "payload_utf8_bytes": 1971,
+      "payload_utf8_sha256": "e5930f0709468e4be2c5476b604e2beb72db571d92199c857961a085fd65f9b1",
+      "declared_payload_sha256": "8d9c4771984e2af50cc7dc29f35ceabb72617ed1f9ba8c7188c5eb66bc231808",
+      "projection": {
+        "task_id": "qf-r10r2-claimed-preflight186-v7-20261012-001",
+        "timestamp": "2026-10-11T23:16:24.388363+00:00",
+        "event": "task_lifecycle",
+        "status": "pending",
+        "task_type": "system_observability",
+        "target_node": "local-01",
+        "ingestion_source": "main-fixed186-readonly-stock-v7",
+        "require_worker_version": "1.1.23.186",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "created_at": "2026-10-11T23:16:24.388381+00:00"
+      }
+    },
+    {
+      "commit_seq": 7592,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "payload_utf8_bytes": 2400,
+      "payload_utf8_sha256": "903c67d554341ea8df1ac8a8e250be2418aad43d4eb9d6cbfbd09f143ac6907e",
+      "declared_payload_sha256": "ecace70bbf19d0bdf4db29053a8f766a7511b823d423a36305322cd25f6e099b",
+      "projection": {
+        "task_id": "qf-r10r2-claimed-preflight186-v7-20261012-001",
+        "timestamp": "2026-10-11T23:17:09.890142+00:00",
+        "event": "task_lifecycle",
+        "status": "claimed",
+        "task_type": "system_observability",
+        "target_node": "local-01",
+        "ingestion_source": "main-fixed186-readonly-stock-v7",
+        "require_worker_version": "1.1.23.186",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "created_at": "2026-10-11T23:16:24.388381+00:00",
+        "claimed_at": "2026-10-11T23:17:09.890142+00:00",
+        "claimed_by": "local-01",
+        "claim_id": "462d0a370dfd4a20ab0f2a813fad804c",
+        "lease_seconds": 900,
+        "lease_expires_at": "2026-10-11T23:32:09.890199+00:00",
+        "lease_fencing_required": true,
+        "lease_token_sha256": "27777a02442f9844e6d7e73bd9a0a0cbd8f76b54cacfe30149732984ac130873",
+        "worker_generation": "1e3b7ce04a0f4d0385b8d1898b47eecb"
+      }
+    },
+    {
+      "commit_seq": 7592,
+      "ordinal": 1,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "payload_utf8_bytes": 2472,
+      "payload_utf8_sha256": "e2b83dbb21e27d350b061521100cf25921d504fb007b5ec94228a47658057fca",
+      "declared_payload_sha256": "b62d3afc4b59a068e0ca18fcc68828100ee6e4808229d6091860fb3db2877acf",
+      "projection": {
+        "task_id": "qf-r10r2-claimed-preflight186-v7-20261012-001",
+        "timestamp": "2026-10-11T23:17:09.890142+00:00",
+        "event": "task_lifecycle",
+        "status": "running",
+        "task_type": "system_observability",
+        "target_node": "local-01",
+        "ingestion_source": "main-fixed186-readonly-stock-v7",
+        "require_worker_version": "1.1.23.186",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "created_at": "2026-10-11T23:16:24.388381+00:00",
+        "claimed_at": "2026-10-11T23:17:09.890142+00:00",
+        "claimed_by": "local-01",
+        "running_at": "2026-10-11T23:17:09.890142+00:00",
+        "running_by": "local-01",
+        "claim_id": "462d0a370dfd4a20ab0f2a813fad804c",
+        "lease_seconds": 900,
+        "lease_expires_at": "2026-10-11T23:32:09.890199+00:00",
+        "lease_fencing_required": true,
+        "lease_token_sha256": "27777a02442f9844e6d7e73bd9a0a0cbd8f76b54cacfe30149732984ac130873",
+        "worker_generation": "1e3b7ce04a0f4d0385b8d1898b47eecb"
+      }
+    },
+    {
+      "commit_seq": 7593,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/results.jsonl",
+      "payload_utf8_bytes": 11934,
+      "payload_utf8_sha256": "f19ecf542e60669142b22ec14927b7b1ea6e6735665ccde6353abf53ce581e7a",
+      "declared_payload_sha256": "b2e6abd9161c91df370b1aa3867f01a6e9180ede557b8db08f219d59252c9ae6",
+      "projection": {
+        "task_id": "qf-r10r2-claimed-preflight186-v7-20261012-001",
+        "timestamp": "2026-10-11T23:17:30.015408+00:00",
+        "event": "task_result",
+        "status": "success",
+        "node_id": "local-01",
+        "result_id": "result:ac76ff3f9b4e5bbf65b6fc4d83fed4611c1fd1c2fee6c3d4eb1bf28c356bd890",
+        "details_hash": "0786aaa77c87b9912af79fec919b818c24f6e89b07e7f517e210f5ddb4b495e2",
+        "producer_attestation_status": "VERIFIED",
+        "producer_attestation": {
+          "schema_version": "v10_ed1_producer_attestation_v1",
+          "attestation_hash": "cde57a90b1debd18ab10cdbd5e64a43f8a23bbc41958d8adc16fe5d55b61a159",
+          "attestation_status": "VERIFIED",
+          "authenticated_scope": "node_bound",
+          "node_id": "local-01",
+          "producer_role": "worker_responder",
+          "runtime_identity_match": true,
+          "runtime_identity": {
+            "worker_version": "1.1.23.186",
+            "package_hash": "8b3a5fae278ad351fb14b1075ec293da6f9c351ed99775defe409c7973a4a32a",
+            "runtime_source_hash": "762b63c8c4e019b506b766a4fe2b3bc8c9d01c150d13b5ed8b0ca11981ee5d2c",
+            "manifest_identity_hash": "7f122763c7db9922e5c18a35e0bae67bdf6f8b3e112a645c18f2a69961b2b8a6",
+            "runtime_instance_id": "1e3b7ce04a0f4d0385b8d1898b47eecb",
+            "worker_generation": "1e3b7ce04a0f4d0385b8d1898b47eecb",
+            "startup_owner": "task_scheduler_worker_host"
+          },
+          "lineage": {
+            "task_id": "qf-r10r2-claimed-preflight186-v7-20261012-001",
+            "claim_id": "462d0a370dfd4a20ab0f2a813fad804c",
+            "result_id": "result:ac76ff3f9b4e5bbf65b6fc4d83fed4611c1fd1c2fee6c3d4eb1bf28c356bd890"
+          },
+          "expected_release_identity_comparison": {
+            "worker_version": "MATCH",
+            "package_hash": "MATCH",
+            "runtime_source_hash": "MATCH",
+            "manifest_identity_hash": "MATCH",
+            "runtime_instance_id": "MATCH"
+          }
+        },
+        "details": {
+          "schema": "original_claimed_D_source_qualification_preflight_v1",
+          "task_id": "qf-r10r2-claimed-preflight186-v7-20261012-001",
+          "claim_id": "462d0a370dfd4a20ab0f2a813fad804c",
+          "worker_generation": "1e3b7ce04a0f4d0385b8d1898b47eecb",
+          "lease_expires_at": "2026-10-11T23:32:09.890199+00:00",
+          "generation": "1e3b7ce04a0f4d0385b8d1898b47eecb",
+          "runtime_source_sha256": "762b63c8c4e019b506b766a4fe2b3bc8c9d01c150d13b5ed8b0ca11981ee5d2c",
+          "scope_sha256": "c5f518dcc7cec021e2143607cb0e73e54cd7f24c38680d801dce6e1585cff782",
+          "page_rounds_this_invocation": 8,
+          "shared_page_budget_seconds": 75,
+          "pages_per_original_round_max": 8,
+          "C_runtime_byte_diagnostic_required": false,
+          "new_CP_or_config_created": false,
+          "first_adoption_performed": false,
+          "research_required_set": false,
+          "admission_issued": false,
+          "historical_usage": "UNKNOWN_NOT_RESET",
+          "engine_started": false,
+          "execution_eligible": false,
+          "all11_page_observation": {
+            "schema": "original_readonly_directory_page_observation_v1",
+            "scope_sha256": "c5f518dcc7cec021e2143607cb0e73e54cd7f24c38680d801dce6e1585cff782",
+            "status": "PARTIAL",
+            "started_at": "2026-10-11T23:17:25.265674+00:00",
+            "observed_at": "2026-10-11T23:17:27.256914+00:00",
+            "first_page_started_at": "2026-10-11T23:17:11.239704+00:00",
+            "root_count": 11,
+            "directory_pages": 64,
+            "pending_directory_pages": 38,
+            "allocated_lower_bound_bytes": null,
+            "allocated_upper_bound_bytes": null,
+            "scanned_this_call": 8,
+            "directory_DATA_stream_upper_bound_qualified": false,
+            "global_atomic_snapshot_qualified": false,
+            "USN_covers_completed_page_interval": false,
+            "native_absent_root_count": null,
+            "full_business_day_journal_coverage": false,
+            "measured_day_net_growth_bytes": null,
+            "historical_usage": "UNKNOWN_NOT_RESET",
+            "execution_eligible": false,
+            "checkpoint_written": false,
+            "readonly_alias_stock_inventory": null,
+            "volume": {
+              "volume_id": "\\\\?\\Volume{c851eadf-2412-41c9-80e2-6e4e8107515a}\\",
+              "capacity_bytes": 366389227520,
+              "allocation_unit_bytes": 4096,
+              "filesystem": "NTFS"
+            },
+            "collector_projection": {
+              "volume": {
+                "input_kind": "object",
+                "input_members": 7,
+                "projected_members": 4,
+                "complete": false,
+                "identity": {
+                  "json_utf8_bytes": 236,
+                  "json_sha256": "41873c09dfc88ccbb8033aba5a40a04624a0aafec436a25ef1f2ea124ccf3cfb",
+                  "raw_exported": false
+                }
+              }
+            },
+            "unprojected_proofs": {
+              "json_utf8_bytes": 1594,
+              "json_sha256": "950a741d2fe1c190435664faae731028214d0aaa25d2cde25eb00d1a1eaf9ddb",
+              "raw_exported": false
+            }
+          },
+          "physical_native_resources": {
+            "status": "OBSERVED",
+            "started_at": "2026-10-11T23:17:27.256914+00:00",
+            "finished_at": "2026-10-11T23:17:27.256914+00:00",
+            "value": {
+              "ram_total_bytes": 16969424896,
+              "ram_available_bytes": 9440063488,
+              "d_capacity_bytes": 366389227520,
+              "d_free_bytes": 330472456192
+            },
+            "collector_projection": {
+              "value": {
+                "input_kind": "object",
+                "input_members": 7,
+                "projected_members": 4,
+                "complete": false,
+                "identity": {
+                  "json_utf8_bytes": 243,
+                  "json_sha256": "a305e8d4452095ec57e534b570546c328d4dcd8830430093b4e5ca20d2390c59",
+                  "raw_exported": false
+                }
+              }
+            }
+          },
+          "current_relevant_compute": {
+            "status": "OBSERVED",
+            "started_at": "2026-10-11T23:17:27.256914+00:00",
+            "finished_at": "2026-10-11T23:17:27.260666+00:00",
+            "value": {
+              "schema": "original180_current_owned_Job_registry_unavailable_v1",
+              "status": "UNKNOWN",
+              "worker_generation": "1e3b7ce04a0f4d0385b8d1898b47eecb",
+              "runtime_source_sha256": "762b63c8c4e019b506b766a4fe2b3bc8c9d01c150d13b5ed8b0ca11981ee5d2c",
+              "process_scope_source_sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+              "source_sha256": "ab9a565da53aee34a19eaf9d387f3f67e6dd1351071ea4e3d48e7a926dbe3248",
+              "current_owned_prepared_slots": null,
+              "active_compute_processes": null,
+              "relevant_PID_interval_complete": false,
+              "full_D_writer_coverage": false,
+              "current_owned_registry_complete": false,
+              "Windows_qualification": false,
+              "execution_eligible": false,
+              "refund": false,
+              "reason": "ORIGINAL180_HAS_NO_LIVE_JOB_REGISTRY"
+            },
+            "collector_projection": {
+              "value": {
+                "input_kind": "object",
+                "input_members": 15,
+                "projected_members": 15,
+                "complete": false,
+                "identity": {
+                  "json_utf8_bytes": 738,
+                  "json_sha256": "e25a7c833047ac1a0c168bd3c18e2b35944da3d37fd9a27d9a7c6b55ff5c77f4",
+                  "raw_exported": false
+                }
+              }
+            }
+          },
+          "source_predicates": {
+            "all11_directory_page_interval_complete": false,
+            "native_current_RAM_and_same_D_volume_observed": true,
+            "current_all11_allocated_upper_bytes": null,
+            "sufficient_stock_below_day_cap_before_pending_and_request": null,
+            "current_original_checkpoint_known": false,
+            "external_pending_complete": false,
+            "external_input_replay_complete": false,
+            "parent_physical_writer_window_complete": false
+          },
+          "original_checkpoint": {
+            "status": "UNKNOWN_NOT_EMPTY",
+            "unprojected_identity": {
+              "json_utf8_bytes": 323,
+              "json_sha256": "04fae8588935f7d95a0993cf8839b3ebd70cb6f0e5a5839cd51111da2011b78f",
+              "raw_exported": false
+            }
+          },
+          "source_pins": {
+            "D-scope-r10/OWNER_SOURCE.raw.md": "a9ec162f2b8205b54d3f4d11df7c5b34dc5fd6aa99559ac1d1b6f2434f30e743",
+            "D-scope-r10/SOP-2.19.raw.md": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+            "D-scope-r10/scope-extension.json": "7f2f60b7ee1037f1ddcb431c9f3e4f2efd3fedbdbe2770c8a813a9d80da6b16c",
+            "D_readonly_binding.local-01.json": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589",
+            "d_drive_storage_policy.readonly.json": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c",
+            "local_worker_client.py": "762b63c8c4e019b506b766a4fe2b3bc8c9d01c150d13b5ed8b0ca11981ee5d2c",
+            "qf_d_current_job_unavailable_v1.py": "ab9a565da53aee34a19eaf9d387f3f67e6dd1351071ea4e3d48e7a926dbe3248",
+            "qf_d_day_charge.py": "fa6b04a2cd8942a34e0cd860bd324a189165431cb645b98e01ec519000bc42b8",
+            "qf_d_ft2026_8_unadopted_preflight_v7.py": "a843cdc1b1d366d750a178c14d6665ac2ae8ef723362a569af2de22807ca52bf",
+            "qf_d_native_pages.py": "f3d80b1f028eeaf7f38ba91452012c549da4f91919a7a6a37d0ad2ff5c3ae09c",
+            "qf_d_paged_sampling.py": "2c5d4fc1e311d41006a1cd70420c361d54d9e6a5937e1540be01bba9e4d01a30",
+            "qf_d_process_observation.py": "945d6798ca07fe670917bd37332420e8f3418a0697ba66ce0512d6354d88d1c0",
+            "qf_d_project_allocation.py": "cee8209ba98c1d096e8d70cf45a5233ee11f19ea11aecac2f2d11e33bc207ac1",
+            "qf_d_project_native_pages_diagnostic_v7.py": "4657549fdd4c611a7418469a8580ef5859911ce52e7c0d5f919ce7974e6696aa",
+            "qf_d_project_observer.py": "b7b5f325de417dea9f0ebd4bff715f92ea365783a9e626612866f45c007da19d",
+            "qf_d_project_readonly_diagnostic_v7.py": "64033df225acfd4ec583584c8a07d4335d138b36a72685bbf1c8069db879702b",
+            "qf_d_readonly_alias_inventory_v1.py": "a1b80e997250f9f939d2c09f2edb36f355be039891b53fd1d77d5e2e52e7f03b",
+            "qf_d_readonly_bootstrap.py": "aa018c2793799263bc8eb2b2fcbc747ecb23e9fd9602a917f00d6293cce18658",
+            "qf_d_resource_producer.py": "a6c5cfb3555c18e803af663303d8f352a49d4f6f1b1a89c3b6a003bdedf1101c",
+            "qf_d_scope_extension.py": "d51237229e89180dd7b25132e799393fb84f46bfa6d55bd2e94df80ae949ed69",
+            "qf_d_storage/__init__.py": "761c302e3f3daf2754008199178e71a23ee0110bbd232c2e87150285728849f8",
+            "qf_d_storage/checkpoint.py": "7b41abdef3b4a6681b06dcc5199a691e4654074fdd6963233f59fa3f86696000",
+            "qf_d_storage/consumer.py": "877769f2349dee4520ab1b78a20a2f798466aa13e656fabaebd3357bcabed1a9",
+            "qf_d_storage/sampler.py": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865",
+            "qf_d_storage/shanghai_zone.py": "fc4c3ef3947661676a88342ff3a0c87a60f6fd9b3a14b414c58b96f444584866",
+            "qf_d_storage/storage_v2.py": "c36e0c33a1f9c4f5aae2517a8210ad04089773e83ff5151fff18da355ae5d789",
+            "qf_d_storage/tzdata-2026.4-py2.py3-none-any.whl": "c2169a8b0a7a5e9674da5a135ccdfb2b3e671b333ed9fed17b41f73c34476e81",
+            "qf_freqtrade_candidate_health.py": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+            "qf_process_scope.py": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+            "qf_worker_lifecycle.py": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe"
+          },
+          "actual_parent_lifecycle_paths_identity": {
+            "json_utf8_bytes": 1057,
+            "json_sha256": "076418ce14a7d6233fc3456b35ccc38607152191deecf7389edde5493a0a369a",
+            "raw_exported": false
+          },
+          "full_details_identity": {
+            "json_utf8_bytes": 9545,
+            "json_sha256": "0786aaa77c87b9912af79fec919b818c24f6e89b07e7f517e210f5ddb4b495e2",
+            "raw_exported": false
+          }
+        }
+      }
+    },
+    {
+      "commit_seq": 7593,
+      "ordinal": 1,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "payload_utf8_bytes": 3077,
+      "payload_utf8_sha256": "62ab7e4d663b805f5b70e2c46345abd91071b0072ea6bc8e327e7d66a7a45143",
+      "declared_payload_sha256": "48f7bac951c092b4d33187886d8171597fa1fe31503138e31982cf12447b2b84",
+      "projection": {
+        "task_id": "qf-r10r2-claimed-preflight186-v7-20261012-001",
+        "timestamp": "2026-10-11T23:17:30.015565+00:00",
+        "event": "task_lifecycle",
+        "status": "completed",
+        "task_type": "system_observability",
+        "target_node": "local-01",
+        "ingestion_source": "main-fixed186-readonly-stock-v7",
+        "require_worker_version": "1.1.23.186",
+        "task_risk_class": "OBSERVABILITY_READ_ONLY",
+        "created_at": "2026-10-11T23:16:24.388381+00:00",
+        "claimed_at": "2026-10-11T23:17:09.890142+00:00",
+        "claimed_by": "local-01",
+        "running_at": "2026-10-11T23:17:09.890142+00:00",
+        "running_by": "local-01",
+        "claim_id": "462d0a370dfd4a20ab0f2a813fad804c",
+        "lease_seconds": 900,
+        "lease_expires_at": "2026-10-11T23:32:09.890199+00:00",
+        "lease_fencing_required": true,
+        "lease_token_sha256": "27777a02442f9844e6d7e73bd9a0a0cbd8f76b54cacfe30149732984ac130873",
+        "worker_generation": "1e3b7ce04a0f4d0385b8d1898b47eecb",
+        "completed_at": "2026-10-11T23:17:30.015570+00:00",
+        "completed_by": "local-01",
+        "result_id": "result:ac76ff3f9b4e5bbf65b6fc4d83fed4611c1fd1c2fee6c3d4eb1bf28c356bd890",
+        "result_status": "success",
+        "result_fence_status": "lease_fence_match",
+        "result_details_hash": "0786aaa77c87b9912af79fec919b818c24f6e89b07e7f517e210f5ddb4b495e2",
+        "has_evidence": false,
+        "producer_attestation_status": "VERIFIED",
+        "producer_attestation_hash": "cde57a90b1debd18ab10cdbd5e64a43f8a23bbc41958d8adc16fe5d55b61a159"
+      }
+    }
+  ],
+  "evidence": [],
+  "result_observation": "RESULT_ROWS_OBSERVED_NOT_INTERPRETED_AS_PASS",
+  "absence_is_not_failure_or_no_effect": true,
+  "no_redispatch_authorized": true,
+  "consumption_scope": "Observed task claim/lease/result/fence only. Missing cost fields do not prove zero bill or refund; old costs unchanged.",
+  "full_checkpoint_charge_global_pending_proven": false,
+  "new_tasks": 0,
+  "Provider_calls_by_collector": 0,
+  "application_imported": false,
+  "explicit_filesystem_writes": true,
+  "raw_DB_or_config_exported": false,
+  "expected_release_identity": {
+    "worker_version": "1.1.23.186",
+    "package_hash": "8b3a5fae278ad351fb14b1075ec293da6f9c351ed99775defe409c7973a4a32a",
+    "runtime_source_hash": "762b63c8c4e019b506b766a4fe2b3bc8c9d01c150d13b5ed8b0ca11981ee5d2c",
+    "manifest_identity_hash": "7f122763c7db9922e5c18a35e0bae67bdf6f8b3e112a645c18f2a69961b2b8a6",
+    "runtime_instance_id": "1e3b7ce04a0f4d0385b8d1898b47eecb"
+  },
+  "preflight_branch_may_have_no_evidence_file": true,
+  "fullD_or_engine_qualification": false,
+  "raw_result_archives": [
+    {
+      "commit_seq": 7593,
+      "ordinal": 0,
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport/preflight/result-raw/7593-0-f19ecf542e60669142b22ec14927b7b1ea6e6735665ccde6353abf53ce581e7a.json",
+      "bytes": 11934,
+      "sha256": "f19ecf542e60669142b22ec14927b7b1ea6e6735665ccde6353abf53ce581e7a",
+      "encoding": "original_payload_json_UTF8",
+      "raw_exported_to_stdout": false,
+      "acceptance_inferred": false
+    }
+  ],
+  "write_scope": "Private exact-task result archives only; no DB/config/dispatch writes"
+}

@@ -1,0 +1,26 @@
+{
+  "actual_package_preimage": {
+    "manifest_identity_hash": "95b008f8b0a482adc9dd5c6cf64cb59512eae6735ef78f7d00e515a4def4069c",
+    "manifest_sha256": "d75e6888f00f628a708f24760e1e29296df008aba6e78280d6c492290c03b730",
+    "package_sha256": "0c0ffdef3c148130f96c43ebeb41e438fb1384c931017e5e1cef8c7080c584cc",
+    "source_hash": "95415a31ca46eab0a808bb8df609546109a780dd6a6a9ffc832e0e0946a7ba1b",
+    "worker_version": "1.1.23.185"
+  },
+  "carried_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-lifecycle-scan-r6-terminal-r8-20261012/Worker_diagnostic_runtime/qf_d_ft2026_8_unadopted_preflight_v7.py",
+  "contract_historical_path": "runtime/qf_d_ft2026_8_unadopted_preflight_v7.py",
+  "historical_preimage_not_used_as_current": true,
+  "install_source": "Worker_diagnostic_runtime/qf_d_ft2026_8_unadopted_preflight_v7.py",
+  "resolution": "SAME_EXACT_BYTES_NOT_PATH_GUESS",
+  "review_candidate_path": "candidate/runtime/d_preflight_terminal_absent_r8/qf_d_ft2026_8_unadopted_preflight_v7.py",
+  "sha256": "a843cdc1b1d366d750a178c14d6665ac2ae8ef723362a569af2de22807ca52bf",
+  "size_bytes": 19126,
+  "unchanged_contract_preimage": {
+    "exact_preimage_bytes_locally_verified": false,
+    "generation": "a05a6480e8d64275a63e9d6dcb55203f",
+    "manifest_identity_hash": "030fec3b7ab416cbffbfa299c91cc26a6ae83d192399eceb4adc1d5e05075b9e",
+    "not_final_new_subject": true,
+    "package_hash": "3d3a30154acd05cb67f98473e4d73feff6129494a17ce66ab8830b5b1de45a77",
+    "runtime_source_hash": "51957af40747fed6bea83f1b15dba5b0c630f9586ae8cd4d16497080fdc333f2",
+    "worker_version": "1.1.23.184"
+  }
+}

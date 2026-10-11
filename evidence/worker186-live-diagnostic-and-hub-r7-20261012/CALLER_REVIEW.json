@@ -1,0 +1,113 @@
+{
+  "Hermes_signature": false,
+  "Provider_authorized": false,
+  "Registry_signature": false,
+  "blocking_findings": [],
+  "engine_authorized": false,
+  "files": {
+    "FIXED_CONFIG_RELEASE_BOUND.json": "050e796ef4fbf23483ae51616ab56a458bb8fc68733e3cbc8ce45dda8618c711",
+    "RELEASE_IDENTITY.json": "e8f24155a8d48a37fb34e9a1e304e77b818b15f29a72e949bb0211c4f95a689c",
+    "api28_binding.py": "ad44aa277fce1d53eb6cb595886adfdf7df64598fec101fd02c8b28bc76af5ae",
+    "binding-delta-MANIFEST.json": "115ab808ae6040b3c36ecf9ae41dc20ef9f832a04884a20ac5f864b92cfd8602",
+    "collect_preflight186.py": "f161f4992fd103d72f2390d485b5f6924e0dda4464c720d67e78f9d37db7d20e",
+    "consumer_owner_scope.json": "b3668cd229e05d06c5d14fbf5c49ef573a4b48c768dbd0a477eaaf88153e1021",
+    "preflight/ACTIVATION.json": "c0c777de1936cb01e4605f5bdb10ceeecbf0768a58568df3de21af320cabf610",
+    "preflight/CALLER_BINDING.json": "a00e6ce8519579b6e978e009d917851a4e0ee3a28af169d3783a8ed1fcf50f4f",
+    "preflight/INPUT.json": "f46464aa596e9b327b710dd126fed936f6a22c71928120c2cf7af1c1f95d7336",
+    "preflight/original_profile_once.py": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+    "preflight186_once.py": "0ea8c10a000dd91fc30cce7ae07cf2455af70df931bb36006a075383b6499457",
+    "publish_worker186.py": "166d5abdd6c1fd84cf9a2d722f133350f8b964ce901ed0f806370e722f163732",
+    "reuse/collect_maintenance010_r2.py": "1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549",
+    "reuse/collect_metadata180.py": "aad40044be7eb0796961e63805f37707d8bc7822f456533194f40a49c4472691",
+    "reuse/d_once.py": "dcc1e81f6500a32ad2b326bc702b2e9f7193639383590693bd233dc3d3482997",
+    "reuse/original_profile_once.py": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+    "run_bounded186.py": "76463b09c2ad83b63dd836bd436440b225e42da70f940ac7d74e7a7611ad6672",
+    "source/DIAGNOSTIC_CONTRACT_FINAL.json": "d8021b4140030561ef4cc5dcddb4816830552432d86441a0312b9dae5db03078"
+  },
+  "first_adopt_mutation_qualified": false,
+  "freqtrade_switch_authorized": false,
+  "model_execution_authorized": false,
+  "native_Windows_already_passed": false,
+  "new_budget_authorized": false,
+  "publication_review_sha256": "ad3697b854822cddc0054c00d2b7eaacd90db51eae387776bbca1564cd0f71ff",
+  "research_grant": false,
+  "resource_grant": false,
+  "task_id": "qf-r10r2-claimed-preflight186-v7-20261012-001",
+  "verdict": "QUALIFIED_EXACT_WORKER186_CLAIMED_DIAGNOSTIC_V7_ONCE",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "schema": "independent186_exact_claimed_readonly_caller_review_v1",
+  "reviewed_utc": "2026-10-11 23:13:32 UTC",
+  "qualification_scope": "Only exact Worker186 CLAIMED readonly v7 diagnostic task and its original dryrun/unused ingest/capture interfaces",
+  "generation": "1e3b7ce04a0f4d0385b8d1898b47eecb",
+  "source": "main-fixed186-readonly-stock-v7",
+  "input_bytes": 1506,
+  "input_sha256": "f46464aa596e9b327b710dd126fed936f6a22c71928120c2cf7af1c1f95d7336",
+  "exact_caller_manifest": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport186-caller-r8-r1/bound-r1/caller-static/actual-bound-r1/EXACT_CALLER_MANIFEST.json",
+    "sha256": "617d27d2205969265c2b28173dbb4c03bee47f3e646c3582c59decc50d6ad1a2",
+    "files": 32,
+    "bytes": 2451649
+  },
+  "activation_provenance": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport186-caller-r8-r1/bound-r1/caller-static/actual-bound-r1/preflight/ACTIVATION.json",
+    "sha256": "c0c777de1936cb01e4605f5bdb10ceeecbf0768a58568df3de21af320cabf610",
+    "Main_original_readback": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/stage186-terminal-r8-r1/MAIN_NATIVE_ACTIVATION_READ_1.json",
+    "Main_original_readback_sha256": "8219c688e8f75922ce265286097b24899f41c072a45b0208c1a9ab132b961d2e",
+    "historical_phase_a_busy": true,
+    "not_an_idle_reservation": true
+  },
+  "publication_provenance": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport186-caller-r8-r1/bound-r1/caller-static/actual-bound-r1/publication.json",
+    "bytes": 1450,
+    "sha256": "3e17a05d4e863eff8afb95677b14d6b960515a7a3fb6b453b883af29a399567f",
+    "phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+    "actual_publication_review": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight186-terminal-r8-r1/actual-publication-r1-review/REVIEW.json",
+      "sha256": "84d95ffed6aadbb619cc5be041e3e3b22aed5004c6fbb019e89f9999484f4e6b",
+      "reused_not_rerun": true
+    }
+  },
+  "inherited_qualification": [
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight186-terminal-r8-r1/composition-publication-r1/PACKAGE_REVIEW.json",
+      "sha256": "9bc0aeebc59792902aa2cc45957893c4c658aeab731a97e4b2f454d47b056850",
+      "scope": "fixed186 package",
+      "reused_not_rerun": true
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight186-terminal-r8-r1/caller-static-bound-r1-review/REVIEW.json",
+      "sha256": "9b97881e15d4cf1a621c839f7ca7e59921bf1c6777ef39cdff29f752a5a74f54",
+      "scope": "same bound caller/static ABI and collector",
+      "reused_not_rerun": true
+    }
+  ],
+  "affected_checks": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight186-terminal-r8-r1/actual-caller-r1-review/CHECKS.json",
+    "sha256": "87ded1472733cc378b531a82c24cf947842f3337892fbc56ca9854e73abfd902",
+    "groups": 6,
+    "passed": 6,
+    "actual_source_files_not_modified": true,
+    "isolated_local_no_remote_calls": true
+  },
+  "must_fix": [],
+  "execution_conditions": [
+    "Main alone stages the exact frozen actual caller closure and original bytes of this ticket as preflight/REVIEW.json. Verify actual stage identity before running.",
+    "Only qf-r10r2-claimed-preflight186-v7-20261012-001 is covered. Preserve failed185 task7565 and all prior intent/result/cost records; no old task/nonce/generation reuse.",
+    "Use the unchanged original API28 bootstrap/owner/CLI path with actual source pins at invocation. Current live pin refusal remains authoritative; this offline ticket cannot bypass it.",
+    "Run one unused dryrun through the bound run_bounded186/preflight186_once entry. Original nonblocking invocation flock, fresh same186 generation/identity, durable idle/blockers and canonical absence must pass before each intent.",
+    "Only a real same-ticket/task/generation dryrun.result with RETURNED_CONFIRMED,returncode0,commit_seq:null and accepted exact stdout/stderr identities permits the still-unused original ingest. Recheck all live gates; no automatic ingest.",
+    "Existing phase intent/result/stdout/stderr or canonical task history requires original reconciliation. UNKNOWN remains no-retry; do not change task/unit/receipt identity to evade it.",
+    "Bounded runner remains180s,2MiB per stream,2s wait/5s owned-child reap; capture uses the original bounded exact-task reader with real ingest floor/intent binding. Submission/registration is not task completion.",
+    "Source and observed terminal failures remain consumable as failures. This technical call qualification does not assert native PASS,fullD/engine admission,profit,grant or model authorization."
+  ],
+  "remaining_future_result_required_for_review": false,
+  "live_state_checked_by_reviewer": false,
+  "original_interface_checked": {
+    "materials_and_loaded_original_once": true,
+    "original_profile_response_command_shape": true,
+    "API_owner_main_sha256": "5c897a45dcb89cbf2a04b8f4010c251088533df3141fda3991e6ec7ee7b0f0d6",
+    "invoke_or_db_or_Hub_not_executed": true
+  },
+  "review_author_wrote_no_candidate_source": true
+}
+

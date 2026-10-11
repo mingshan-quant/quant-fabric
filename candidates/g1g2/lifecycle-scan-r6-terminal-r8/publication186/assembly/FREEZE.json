@@ -1,0 +1,203 @@
+{
+  "bytes": 3395484,
+  "files": 39,
+  "members": [
+    {
+      "path": "BUILDER_ORIGIN.json",
+      "sha256": "c07e84321c77e987ba06118937d399acb0e18e2c10035c26e91492626415f183",
+      "size_bytes": 784
+    },
+    {
+      "path": "BUILD_IDENTITY.json",
+      "sha256": "8318f69f6e4fb32e924923b4a46168257fb508c1b77dc292a4ed0a4feacae30c",
+      "size_bytes": 1665
+    },
+    {
+      "path": "BUILD_STAMP.json",
+      "sha256": "b2fa5b24f83a9861d1d9c602116bbe42c6b5f065251ca7c231333a7631fa86b0",
+      "size_bytes": 57
+    },
+    {
+      "path": "CLOSURE_INPUTS.json",
+      "sha256": "27cf68d43a957b55d22eeec25db0457df41c2de01b9a560ff72ee62093473810",
+      "size_bytes": 7397
+    },
+    {
+      "path": "FIXED_CONFIG_RELEASE_BOUND.json",
+      "sha256": "050e796ef4fbf23483ae51616ab56a458bb8fc68733e3cbc8ce45dda8618c711",
+      "size_bytes": 3493
+    },
+    {
+      "path": "FROM_185.patch",
+      "sha256": "19e7e4c460f052b76272d42e48ee7f48ead80ad7c10a0ea1d4d82aa6634ef457",
+      "size_bytes": 455
+    },
+    {
+      "path": "INSTALL_MAP.json",
+      "sha256": "5e2fcdea81eb9f285b80f0a305ed1276870b03288ef0664daabdf8855cb9160c",
+      "size_bytes": 82923
+    },
+    {
+      "path": "MAIN_ENTRYPOINTS_AND_RECOVERY.txt",
+      "sha256": "79f68838b20f2800cdfb9101e3b834b6c63fa73278011ad716c0e055276a7975",
+      "size_bytes": 5508
+    },
+    {
+      "path": "PREIMAGE_INDEX.json",
+      "sha256": "8187b35e4cb4c7009484623124f8528deb3501a4cf01ba42d17dcde3cb59a751",
+      "size_bytes": 893
+    },
+    {
+      "path": "PRESERVATION.json",
+      "sha256": "c6b001106f2d8b8674f8816d0053706e7044c046d02d02a4b19ad24638b2ee75",
+      "size_bytes": 1232
+    },
+    {
+      "path": "PUBLICATION_REVIEW_REQUIREMENTS.json",
+      "sha256": "a1c1bb65f8f9c7255469fdc75ad1714d68d3faa38a7c8552aaaca6521fc6a9cc",
+      "size_bytes": 2450
+    },
+    {
+      "path": "RELEASE_IDENTITY.json",
+      "sha256": "e8f24155a8d48a37fb34e9a1e304e77b818b15f29a72e949bb0211c4f95a689c",
+      "size_bytes": 1085
+    },
+    {
+      "path": "RETURN_TO_MAIN.json",
+      "sha256": "70fb943b008f9f3b5878fa09075e0d01a45494ba0f2e6360d3fdaf689fbe0fc7",
+      "size_bytes": 5559
+    },
+    {
+      "path": "SELFTEST.json",
+      "sha256": "4c9b0856fc4931292f691e6199a495ee868a4dd15396f876e358660d998b7686",
+      "size_bytes": 2858
+    },
+    {
+      "path": "SELFTEST.log",
+      "sha256": "36c3a8c91f8fc9c1d975bb8d90d2ecf92beef309e812bfc0a59a10e58d288eec",
+      "size_bytes": 4158
+    },
+    {
+      "path": "SELFTEST_R2.json",
+      "sha256": "adbf83c2c4ebb4b80d9c00839802d56e7eccee3d6f12297f8810f53a5820ecde",
+      "size_bytes": 2857
+    },
+    {
+      "path": "SELFTEST_R2.log",
+      "sha256": "cebdd3b112522e78b065b2686dd8b5f1e1eb690a287739d48fb808161f7f0e2b",
+      "size_bytes": 1420
+    },
+    {
+      "path": "SEMANTIC_MANIFEST.json",
+      "sha256": "7f122763c7db9922e5c18a35e0bae67bdf6f8b3e112a645c18f2a69961b2b8a6",
+      "size_bytes": 115680
+    },
+    {
+      "path": "SOURCE_PATH_MAPPING.json",
+      "sha256": "16642a0bc905429dd264d34984678e44ab183b584c0a3bbb0ac8c9bf25e2d202",
+      "size_bytes": 1731
+    },
+    {
+      "path": "TERMINAL_MEMBER.patch",
+      "sha256": "b9ba0b5917353c1652e5078abf9f6b569a3fb26a754f6c8dc291040791855515",
+      "size_bytes": 857
+    },
+    {
+      "path": "binding-delta-MANIFEST.json",
+      "sha256": "115ab808ae6040b3c36ecf9ae41dc20ef9f832a04884a20ac5f864b92cfd8602",
+      "size_bytes": 2439
+    },
+    {
+      "path": "build_release186.py",
+      "sha256": "b86637306d7cfd727bd4707a1c6adb14451a00fef8588ee00bb0ee636c5ca77d",
+      "size_bytes": 17528
+    },
+    {
+      "path": "delta/local_worker_client.py",
+      "sha256": "762b63c8c4e019b506b766a4fe2b3bc8c9d01c150d13b5ed8b0ca11981ee5d2c",
+      "size_bytes": 715360
+    },
+    {
+      "path": "delta/qf_d_ft2026_8_unadopted_preflight_v7.py",
+      "sha256": "a843cdc1b1d366d750a178c14d6665ac2ae8ef723362a569af2de22807ca52bf",
+      "size_bytes": 19126
+    },
+    {
+      "path": "freeze186.py",
+      "sha256": "f49b9bda9b8664e8df691a5e5fdc29e88961433dc5655cd6f5287ec8a46f081d",
+      "size_bytes": 4065
+    },
+    {
+      "path": "initial-test-failure/test_release186.py",
+      "sha256": "cc816118b4321bd6f731f3aa98d7af3ddab1d89baae86f5812252386b0347147",
+      "size_bytes": 15371
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.186.zip",
+      "sha256": "8b3a5fae278ad351fb14b1075ec293da6f9c351ed99775defe409c7973a4a32a",
+      "size_bytes": 2032088
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.186_manifest.json",
+      "sha256": "134cfeeccb488b39a803bdcccf3de3a22dc94038c0f6dfc130dcbaccae483141",
+      "size_bytes": 130580
+    },
+    {
+      "path": "offline.sb",
+      "sha256": "b0ff5fd8e8197b6cfdfe3f9e7f4e6341ac9dc27358f09e6896980b5253503a0f",
+      "size_bytes": 330
+    },
+    {
+      "path": "preimage/worker185-manifest.json",
+      "sha256": "d75e6888f00f628a708f24760e1e29296df008aba6e78280d6c492290c03b730",
+      "size_bytes": 128743
+    },
+    {
+      "path": "prepare_publication186.py",
+      "sha256": "89a5cd66eda279a35b96d6188e4efc3466c5a31f7f759b667d0e5c1e77c1c2f9",
+      "size_bytes": 4049
+    },
+    {
+      "path": "publish_worker186.py",
+      "sha256": "166d5abdd6c1fd84cf9a2d722f133350f8b964ce901ed0f806370e722f163732",
+      "size_bytes": 10010
+    },
+    {
+      "path": "reuse/publish_worker169.py",
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6",
+      "size_bytes": 13084
+    },
+    {
+      "path": "reuse/publish_worker170.py",
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab",
+      "size_bytes": 6389
+    },
+    {
+      "path": "review/source-results.json",
+      "sha256": "1ddb8495788ca446de293b35e45db131f52a5d963a3bcf56239c01818c0364d4",
+      "size_bytes": 9486
+    },
+    {
+      "path": "source/DELIVERY_CONTRACT.json",
+      "sha256": "390da74c86fde1d96f666dbbd46a2254070b1e5bf196efd33a4918953b5f0ff5",
+      "size_bytes": 2143
+    },
+    {
+      "path": "source/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "sha256": "d8021b4140030561ef4cc5dcddb4816830552432d86441a0312b9dae5db03078",
+      "size_bytes": 25356
+    },
+    {
+      "path": "source/INSTALL_DELTA.json",
+      "sha256": "f7a5668b8e1b76907a34b2056756138462ab22e0c5b2fc9f66cf2e5bda5da35e",
+      "size_bytes": 855
+    },
+    {
+      "path": "test_release186.py",
+      "sha256": "fac06280f8b5388cfd8d2f0e254f795706579e0230da9a901be68b9cb5d2710c",
+      "size_bytes": 15420
+    }
+  ],
+  "qualification": "AUTHOR_CANDIDATE_NOT_PUBLICATION_OR_NATIVE_GO",
+  "schema": "offline_worker186_composition_freeze_v1"
+}

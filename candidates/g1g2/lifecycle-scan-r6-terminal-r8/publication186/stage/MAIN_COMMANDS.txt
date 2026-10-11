@@ -1,0 +1,103 @@
+Worker186 staging and supervised publication: Main only
+======================================================
+This supplement supersedes ONLY the direct foreground invocation example in
+frozen186 MAIN_ENTRYPOINTS_AND_RECOVERY.txt. It does not change that frozen file,
+publisher, original169/170 transaction, package, or review requirements.
+Qualification: candidate binding pending Popper's affected-scope review.
+No future186 generation/caller/fullD/grant is a publication precondition.
+
+Local fixed roots
+-----------------
+S='/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/stage186-terminal-r8-r1'
+H='/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release186-terminal-r8/main-transport'
+ORIGINAL_STAGE='/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/adoption-handoff-20261010/stage_files.py'
+ORIGINAL_PREFLIGHT='/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/stage174-minimal-r2/stage174.py'
+PREFLIGHT_SHA='f2a72261a00bf608694d82f7f188c80d839b05c341cda1785084ddc1b528d21e'
+
+1. Main-only stage runtime once (after applicable stage binding review)
+--------------------------------------------------------------------
+python3 -I -B "$S/main_stage186.py" --packet "$S/RUNTIME_PACKET.json" --packet-sha256 b1857deb1a97352eab5077abccbfbd319071ff9cc5f8a070d85037cfc12e3679 --receipt "$S/MAIN_RUNTIME_STAGE_RECEIPT.json" --original-stage "$ORIGINAL_STAGE" --original-preflight "$ORIGINAL_PREFLIGHT" --original-preflight-sha256 "$PREFLIGHT_SHA"
+
+This is the actual SSH stager entry; not executed by the author.
+18 files / 2342696 raw bytes. Original ZIP is referenced, not rebuilt.
+Original SCRIPT exact 3e02d0816cfc45c856b31e27c97ab99f5d05253afefe416a04acb33e91b83532.
+Remote root is fixed186; old main_stage185.py MUST NOT be substituted.
+Full readback equality is transport custody only, not publication/activation.
+Existing receipt OR adjacent .intent.json forbids retry. Reconcile same identity;
+do not change receipt names to defeat this guard. Same-byte Hub file reuse is
+intentional; foreign content, hardlink, symlink, parent conflict remain rejected.
+The stager is bounded60s, packet8MiB/100 rows, file4MiB/rawtotal6MiB.
+
+2. Add only the REAL final combined review, without rewriting frozen186
+--------------------------------------------------------------------
+ACTUAL_REVIEW must be the full local path to Popper's final publisher-accepted
+review, and REVIEW_SHA its exact SHA256. Neither is fabricated here.
+The currently received composition-publication-r1/PUBLICATION_REVIEW.json is
+LIMITED_PUBLISHER_CORE_GO_EXECUTION_HOLD; DO NOT stage it as review/results.json.
+Popper can close CE186_PUBLICATION_SUPERVISION_02 in the same review by adding
+the exact orchestration_support in REVIEW_EXTENSION_REQUIREMENTS.json.
+Do not rewrite the current review or pretend requirements are a signed review.
+
+python3 -I -B "$S/prepare_packet186.py" review --review "$ACTUAL_REVIEW" --review-sha256 "$REVIEW_SHA"
+
+That offline command creates REVIEW_PACKET.json exclusively and prints its
+actual bytes/hash; assign that printed hash to REVIEW_PACKET_SHA.
+It validates original frozen requirements + exact supervisor extension,
+but does NOT confer review authority or run publisher/Hub code.
+
+python3 -I -B "$S/main_stage186.py" --packet "$S/REVIEW_PACKET.json" --packet-sha256 "$REVIEW_PACKET_SHA" --receipt "$S/MAIN_REVIEW_STAGE_RECEIPT.json" --original-stage "$ORIGINAL_STAGE" --original-preflight "$ORIGINAL_PREFLIGHT" --original-preflight-sha256 "$PREFLIGHT_SHA"
+
+3. Compute and submit the original durable launch (Main only)
+------------------------------------------------------------
+UNIT='qf186-publication-20261012-001'
+This is a proposed single Main unit name, not a claim it is unused. Preserve
+Main's existing O_EXCL outer launch-intent custody and verify exact planned unit/
+argv/review before submitting. No rerun, renamed unit, or automatic retry on UNKNOWN.
+
+python3 -I -B "$S/outer_launch186.py" --unit "$UNIT" --phase publication --review-sha256 "$REVIEW_SHA"
+
+The helper prints the exact plan only. Main may execute its argv once through
+the original SSH443 channel. Expanded Hub command (no new launcher protocol):
+systemd-run --no-block --unit="$UNIT" --property=Type=oneshot --property=RemainAfterExit=yes --property=Restart=no --property=TimeoutStartSec=210 --property=UMask=0077 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -S -B "$H/orchestration/run_publication186.py" --review-sha256 "$REVIEW_SHA"
+
+This retains the actually used185 API Python entry/resolve contract; it does not
+assume a new physical interpreter. Original publisher closure is standard-library
+compatible with -I -S -B. No SDK/Provider imports.
+Inner supervisor:180s/2MiB each stream/normalwait2s/owned-session reap5s.
+Only its own publisher child session may be reaped, never Host/Worker.
+systemd no-block exit0 is submission only. Inner child exit0 is not native success.
+Main still supplies fresh actual185 idle/identity/name-CAS under original dual locks.
+The supervisor first invokes the SAME frozen publisher.load_engine().review_binding;
+it does not replace the transaction or sign a review.
+
+4. Bounded read-only collection through Main's original SSH (Hub argv)
+--------------------------------------------------------------------
+/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -S -B "$H/read_publication186.py" receipts --phase publication --attempt 1 --unit "$UNIT"
+
+This stdout-only reader is the original185 receipt logic, narrowed to publication.
+12s total/3s unit command/8KiB unit output/64KiB JSON record/2MiB stdout file/
+16KiB exported projection. Every sampled file + unit is checked before/after.
+No activation, canonical ledger, database, arbitrary log, argv, stderr or raw
+result body is exported. It reports unit_to_receipt_binding_proven=false,
+absence_is_not_no_effect=true. Not an activation or task collector.
+
+Fixed readback files:
+ $H/RELEASE_IDENTITY.json
+ $H/orchestration/runlogs/publication-1/LAUNCH_INTENT.json
+ $H/orchestration/runlogs/publication-1/RETURN.json
+ $H/orchestration/runlogs/publication-1/stdout  (length/hash only)
+ $H/publication.json                         (safe phase/pin booleans)
+Unit properties:Id,LoadState,ActiveState,SubState,Result,Restart,ExecMainStatus,
+ExecMainStartTimestamp,ExecMainExitTimestamp only; no journal sweep.
+
+5. Recovery boundary
+--------------------
+Do not rerun supervisor after any existing publication-1 intent/log directory.
+Read same unit/RETURN/publication.json and exact current pair; Main decides any
+separately authorized same-transaction continuation through original169 semantics.
+Never delete intent, reset journal, change unit to bypass it, or invent --rollback.
+A missing RETURN/receipt is UNKNOWN, not proof of no mutation.
+A completed publication is PUBLISHED_PENDING_NATIVE_ACTIVATION only.
+Nietzsche's actual186 activation/caller remains separate and is not prepared here.
+Frozen package still candidate until applicable final review and Main actual CAS.
+

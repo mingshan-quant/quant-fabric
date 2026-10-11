@@ -1,0 +1,19 @@
+{
+  "actual_generation": null,
+  "assembly_build_identity_sha256": "8318f69f6e4fb32e924923b4a46168257fb508c1b77dc292a4ed0a4feacae30c",
+  "author_thread_ids": [
+    "01a1244c-5737-7570-824f-de5329d49165"
+  ],
+  "binding_delta_manifest_sha256": "115ab808ae6040b3c36ecf9ae41dc20ef9f832a04884a20ac5f864b92cfd8602",
+  "dispatch": false,
+  "manifest_identity_hash": "7f122763c7db9922e5c18a35e0bae67bdf6f8b3e112a645c18f2a69961b2b8a6",
+  "manifest_sha256": "134cfeeccb488b39a803bdcccf3de3a22dc94038c0f6dfc130dcbaccae483141",
+  "package_sha256": "8b3a5fae278ad351fb14b1075ec293da6f9c351ed99775defe409c7973a4a32a",
+  "publication": false,
+  "qualification": "CANDIDATE_NOT_AUTHORIZED_NO_NATIVE_GENERATION",
+  "scope": "worker186_actual185_preserving_terminal_absence_r8_r1",
+  "source_candidate_manifest_sha256": "aeea6ad5b60c28b7b886620136cf6889766eed76dbbcdf2e3c63f1cf27595dd9",
+  "source_hash": "762b63c8c4e019b506b766a4fe2b3bc8c9d01c150d13b5ed8b0ca11981ee5d2c",
+  "source_review_sha256": "1ddb8495788ca446de293b35e45db131f52a5d963a3bcf56239c01818c0364d4",
+  "worker_version": "1.1.23.186"
+}

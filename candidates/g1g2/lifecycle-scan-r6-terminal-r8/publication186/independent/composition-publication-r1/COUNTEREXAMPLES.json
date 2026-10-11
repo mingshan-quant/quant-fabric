@@ -1,0 +1,117 @@
+{
+  "schema": "independent186_scoped_counterexamples_v1",
+  "findings": [
+    {
+      "id": "CE186_CALLER_INTERFACE_01",
+      "severity": "P2",
+      "scope": "CALLER_STATIC_MATERIALIZATION_ONLY",
+      "status": "REPRODUCED_FROM_FROZEN_REAL_SOURCE",
+      "file": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport186-caller-r8-r1/prepare_caller186.py",
+      "line": 209,
+      "source_sha256": "abbb7a916cdcd1f41e269e8c0cb169dfe23e0f174f9fe40ba6e0529dde27e726",
+      "publisher_sha256": "166d5abdd6c1fd84cf9a2d722f133350f8b964ce901ed0f806370e722f163732",
+      "actual": "AttributeError: module 'independent186' has no attribute 'SOURCE_GO_SHA'",
+      "exact_expression": "publisher.CONTRACT_SHA == CONTRACT_SHA and publisher.SOURCE_GO_SHA == SOURCE_GO_SHA",
+      "missing_exports": [
+        "SOURCE_GO_SHA",
+        "FIXED_CONFIG_SHA",
+        "FALSE_AUTHORITY",
+        "package_binding",
+        "forbid_authority",
+        "require_release_open"
+      ],
+      "additional_fixed_shape_mismatches": [
+        {
+          "line": 211,
+          "required": "publisher.OLD['worker_version']",
+          "actual": "OLD contains four hashes only; no worker_version"
+        },
+        {
+          "line": 214,
+          "required": "source/FIXED_CONFIG.json",
+          "actual": "frozen publisher binds FIXED_CONFIG_RELEASE_BOUND.json at root via CONFIG_SHA"
+        }
+      ],
+      "affected_consumers": [
+        "prepare_caller186.py:209-214",
+        "prepared-r1/preflight186_once.py:45,131,159",
+        "prepared-r1/bind_actual_input186.py:45,76"
+      ],
+      "minimal_return": "Adapt the caller adapter to Ohm's real fixed publisher, config path and exact package/source gates, or expose a reviewed compatibility adapter; do not just alias SOURCE_GO_SHA or weaken authority/release guards. Keep frozen R1 and create a forward delta. No package/source rewrite required.",
+      "publication_blocker": false,
+      "actual_generation_not_requested": true
+    },
+    {
+      "id": "CE186_PUBLICATION_SUPERVISION_02",
+      "severity": "P2",
+      "scope": "ACTUAL_PUBLICATION_LAUNCH_CLOSURE",
+      "status": "MISSING_FROM_THE_TWO_FIXED_CLOSURES",
+      "evidence": [
+        {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release186-terminal-absence-r8-r1/MAIN_ENTRYPOINTS_AND_RECOVERY.txt",
+          "sha256": "79f68838b20f2800cdfb9101e3b834b6c63fa73278011ad716c0e055276a7975",
+          "fact": "Direct Python publisher argv only; no 186 publication deadline/stream/reap supervisor bound."
+        },
+        {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport186-caller-r8-r1/INTERFACE.json",
+          "sha256": "5ce81963d5bc6d44682b9b584b732b2bab581cdcb6ff84e3e93a8261004e5aaa",
+          "fact": "Explicitly excludes publication command or supervisor replacement."
+        },
+        {
+          "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport186-caller-r8-r1/prepared-r1/run_bounded186.py",
+          "sha256": "390a0b1c6cd9c2ed797b2141f41e80c01cab2352cf6bf3ccf3799e3c61048991",
+          "line": 24,
+          "fact": "Only dryrun/ingest/capture phases, not publication."
+        }
+      ],
+      "old185_supervisor_not_reusable_unmodified": {
+        "publisher_sha256": "29b7a51c38480e315b8010e8315f1b4debf0d412f9d31a3f6a357ad2751e53e6",
+        "subset_sha256": "2544c4cefa54f26042fe8d33b447b0fb3cafee54f37f2cec7d066fe10c175548",
+        "fixed_script": "run_publication185.py",
+        "argv_target": "publish_worker185.py",
+        "note": "Exact path/publisher/subset/review-support gate is185, not186."
+      },
+      "minimal_completion": "Supply the existing bounded publication supervision with exact186 publisher/runtime/closure/review binding and its actual Main launch command. A narrowly reviewed existing operational wrapper is sufficient; no new general tool or native receipt required. Preserve180s main deadline,2s normal wait,5s owned-child reap,2MiB per stream and UNKNOWN/no-auto-retry. Main outer unique systemd unit may reuse no-block proof, Restart=no and210s outer deadline; no-block is not business success.",
+      "package_or_source_blocker": false,
+      "future_caller_or_activation_required": false
+    }
+  ],
+  "file_identities": [
+    {
+      "path": "publish_worker186.py",
+      "bytes": 10010,
+      "sha256": "166d5abdd6c1fd84cf9a2d722f133350f8b964ce901ed0f806370e722f163732"
+    },
+    {
+      "path": "MAIN_ENTRYPOINTS_AND_RECOVERY.txt",
+      "bytes": 5508,
+      "sha256": "79f68838b20f2800cdfb9101e3b834b6c63fa73278011ad716c0e055276a7975"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport186-caller-r8-r1/prepare_caller186.py",
+      "bytes": 16435,
+      "sha256": "abbb7a916cdcd1f41e269e8c0cb169dfe23e0f174f9fe40ba6e0529dde27e726"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport186-caller-r8-r1/prepared-r1/preflight186_once.py",
+      "bytes": 9600,
+      "sha256": "2d51043b3081289627d979f79171a81818fc0d052b3419db056c803c9452c2c0"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport186-caller-r8-r1/prepared-r1/bind_actual_input186.py",
+      "bytes": 5216,
+      "sha256": "74d25848e6eb680a4672589af99ee74ce7cf4b25060047ddf6c60dbfe3de5447"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport186-caller-r8-r1/prepared-r1/run_bounded186.py",
+      "bytes": 7486,
+      "sha256": "390a0b1c6cd9c2ed797b2141f41e80c01cab2352cf6bf3ccf3799e3c61048991"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport186-caller-r8-r1/INTERFACE.json",
+      "bytes": 6971,
+      "sha256": "5ce81963d5bc6d44682b9b584b732b2bab581cdcb6ff84e3e93a8261004e5aaa"
+    }
+  ]
+}
+
