@@ -1,0 +1,1389 @@
+{
+  "schema": "worker185_minimal_git_custody_proposal_v1",
+  "scope": "READ_ONLY_PROPOSAL_NO_COPY_NO_REPO_WRITE",
+  "repository": {
+    "root": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs",
+    "commit": "0398a1101f6d82382dc2b1ceeff599a944e533dd",
+    "proposed_prefix": "candidates/g1g2/worker-readonly-alias-stock-v7/publication185",
+    "portable": false
+  },
+  "local_roots": {
+    "transport": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1",
+    "assembly": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release185-readonly-stock-v7-r1",
+    "cloud_v7": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/cloud-d-readonly-alias-stock-v7-r1",
+    "work": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010",
+    "legacy_stage": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/adoption-handoff-20261010"
+  },
+  "summary": {
+    "indexed": 101,
+    "actions": {
+      "PROPOSE_ADD_EXACT_TEXT": 56,
+      "REUSE_PLANNED_EXACT": 11,
+      "REUSE_COMMITTED_EXACT": 17,
+      "EXCLUDE_BINARY_EXTERNAL_CUSTODY": 2,
+      "GENERATED_REBUILD_NOT_NEW_SOURCE": 2,
+      "REUSE_V7_COMMITTED_CARRIER": 13
+    },
+    "new_unique_files": 56,
+    "new_unique_bytes": 421273,
+    "repo_writes": 0,
+    "tests_rerun": 0,
+    "restricted_marker_matches": 0
+  },
+  "action_semantics": {
+    "PROPOSE_ADD_EXACT_TEXT": "Main may add exact bytes to proposed path after its own final intake; scoped maps did not supply an existing identical blob. Not a claim of repository-wide absence.",
+    "REUSE_PLANNED_EXACT": "Same SHA as one proposed file. Restore this logical destination from that one saved object, do not duplicate.",
+    "REUSE_COMMITTED_EXACT": "Actual git-show at repository.commit was SHA-verified, not merely an old mapping assertion.",
+    "REUSE_V7_COMMITTED_CARRIER": "Decode existing ORIGINAL_TEXT_FILES JSON -> ordered stripped base64 chunks -> exact XZ -> payload utf8 member. No source rerun.",
+    "EXCLUDE_BINARY_EXTERNAL_CUSTODY": "ZIP remains external, with fixed hash. Do not add to Git.",
+    "GENERATED_REBUILD_NOT_NEW_SOURCE": "Raw185 manifest retained externally; rebuild from exact original inputs and fixed BUILD_STAMP, then verify SHA. Not presently portable."
+  },
+  "entries": [
+    {
+      "logical_path": "assembly/build_release185.py",
+      "bytes": 20598,
+      "sha256": "c26ddef76ce31813b1da96bc5e6585dd9b3f0201209c6c1631747f86cb8c5b0d",
+      "git_blob_sha1": "b8f23bdb165c2236d4927c50aed08d6f232c3d11",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "assembly",
+        "path": "build_release185.py"
+      },
+      "proposed_repo_relative": "assembly/build_release185.py"
+    },
+    {
+      "logical_path": "assembly/test_release185.py",
+      "bytes": 27094,
+      "sha256": "ad87ba7a868931a6c141090dc3f632598f4f8476f4e0677e70c65f6904ae3a38",
+      "git_blob_sha1": "85314d7cb81f8b951dfda46d64fc0d39ba99ab92",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "assembly",
+        "path": "test_release185.py"
+      },
+      "proposed_repo_relative": "assembly/test_release185.py"
+    },
+    {
+      "logical_path": "assembly/BUILD_STAMP.json",
+      "bytes": 57,
+      "sha256": "ff667d3aa8e9920c36e93f85ee02a167346762fa829669c4e48eb09e59f9b5e1",
+      "git_blob_sha1": "3b0cde6562a1447e264e0c3cf194abfafa163f29",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "assembly",
+        "path": "BUILD_STAMP.json"
+      },
+      "proposed_repo_relative": "assembly/BUILD_STAMP.json"
+    },
+    {
+      "logical_path": "assembly/BUILD_IDENTITY.json",
+      "bytes": 2066,
+      "sha256": "65aef0bdc90fb4875b40b87fc13e360e87a065e140ec08979bccd8de0f5f23d0",
+      "git_blob_sha1": "1e6959f2c627273ce06f3764b97c1850a26bf5b7",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "assembly",
+        "path": "BUILD_IDENTITY.json"
+      },
+      "proposed_repo_relative": "assembly/BUILD_IDENTITY.json"
+    },
+    {
+      "logical_path": "assembly/FIXED_CONFIG_RELEASE_BOUND.json",
+      "bytes": 3493,
+      "sha256": "3b575c2051417095485f17f63d182f0fa6fb07398849fb949c31d35b626d79ee",
+      "git_blob_sha1": "73669b1a69bb137c770496a717c14f575835f364",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "assembly",
+        "path": "FIXED_CONFIG_RELEASE_BOUND.json"
+      },
+      "proposed_repo_relative": "assembly/FIXED_CONFIG_RELEASE_BOUND.json"
+    },
+    {
+      "logical_path": "assembly/FROM_184.patch",
+      "bytes": 8388,
+      "sha256": "2e0b2b1e6641884db2a497e737b70b26f7df90e5fb3c22dfb82eb6f22614536a",
+      "git_blob_sha1": "14a1c9402f37e0bcd05862fe933e9b39f7c864a7",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "assembly",
+        "path": "FROM_184.patch"
+      },
+      "proposed_repo_relative": "assembly/FROM_184.patch"
+    },
+    {
+      "logical_path": "assembly/PRESERVATION.json",
+      "bytes": 1360,
+      "sha256": "7694b6c87e856cd9f9e231ed5d9ccf4ce97ce34bbcda1103ff98cec2a6d93511",
+      "git_blob_sha1": "4f48a4d3d0530b36454e1ea7a2213b313dad5987",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "assembly",
+        "path": "PRESERVATION.json"
+      },
+      "proposed_repo_relative": "assembly/PRESERVATION.json"
+    },
+    {
+      "logical_path": "assembly/FREEZE.json",
+      "bytes": 4497,
+      "sha256": "afb3d36110c40ff3e041bb788eeba89af867ebf837b08c24befbdd8585ed50ce",
+      "git_blob_sha1": "50f3bff363b470070ffdf8380ad284648059c0b8",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "assembly",
+        "path": "FREEZE.json"
+      },
+      "proposed_repo_relative": "assembly/FREEZE.json"
+    },
+    {
+      "logical_path": "assembly/CLOSURE_INPUTS.json",
+      "bytes": 5494,
+      "sha256": "375b5dd84a6c89ed974a0d03e792ad6bfd568e3220b6232a1c868f722d09a190",
+      "git_blob_sha1": "b6b9f3ca01b3d6e82278d31c4089b9dc19c714fe",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "assembly",
+        "path": "CLOSURE_INPUTS.json"
+      },
+      "proposed_repo_relative": "assembly/CLOSURE_INPUTS.json"
+    },
+    {
+      "logical_path": "assembly/SELFTEST.json",
+      "bytes": 3526,
+      "sha256": "d394832377557ca39805b58babe2a66de6747f2dc977d9e425e3b3e68f8e968d",
+      "git_blob_sha1": "dcc3489b21ee55a6809416b55c93dbf3b4de44c9",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "assembly",
+        "path": "SELFTEST.json"
+      },
+      "proposed_repo_relative": "assembly/SELFTEST.json"
+    },
+    {
+      "logical_path": "transport/prepare185.py",
+      "bytes": 2101,
+      "sha256": "d5488852599b573b5a714f40cba9f8c0b85437d8f3ba335b40fb0c43c88ffb0d",
+      "git_blob_sha1": "a3e9a096860566b218cb51ca2d68a20ceb76ebe5",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "prepare185.py"
+      },
+      "proposed_repo_relative": "transport/prepare185.py"
+    },
+    {
+      "logical_path": "transport/prepare_components185.py",
+      "bytes": 9881,
+      "sha256": "b6ba1909a63c7205e15571169a86ebee1b77494060b659c11c11d1f100508f41",
+      "git_blob_sha1": "d66cda331a7792507056fa3d29cea75d71da7817",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "prepare_components185.py"
+      },
+      "proposed_repo_relative": "transport/prepare_components185.py"
+    },
+    {
+      "logical_path": "transport/prepare_transport185.py",
+      "bytes": 18626,
+      "sha256": "4ee31d6c9dc618913036acf8d12344cd61d5d0dfa1f85ac71f9c3d1b3c4eb39a",
+      "git_blob_sha1": "9e52a782bf7de666bd8e15a54fe012ba93a20adc",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "prepare_transport185.py"
+      },
+      "proposed_repo_relative": "transport/prepare_transport185.py"
+    },
+    {
+      "logical_path": "transport/outer_launch185.py",
+      "bytes": 2775,
+      "sha256": "d05409788982f8a1969a5d2714066a58cb858acb3e56e598bd06f8e64971725a",
+      "git_blob_sha1": "347278e9a7ed6ce844a2d2cf5b6846cd9379d66c",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "outer_launch185.py"
+      },
+      "proposed_repo_relative": "transport/outer_launch185.py"
+    },
+    {
+      "logical_path": "transport/main_stage185.py",
+      "bytes": 6324,
+      "sha256": "9d0e1e01e9cce00c4b39512428a6b4d55036298bc244e03c593ee0b5a664770a",
+      "git_blob_sha1": "e2fe01a8fa4dc0ec63592f48025d7782dc7a55a9",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "main_stage185.py"
+      },
+      "proposed_repo_relative": "transport/main_stage185.py"
+    },
+    {
+      "logical_path": "transport/test_transport185.py",
+      "bytes": 19118,
+      "sha256": "f4dba461af9a315c10d0034fe64391051a094a22831c61a446449aa1606647ed",
+      "git_blob_sha1": "80aeea23ede4dfb496a0c93c4131c2295a3c26f5",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "test_transport185.py"
+      },
+      "proposed_repo_relative": "transport/test_transport185.py"
+    },
+    {
+      "logical_path": "transport/test_materializer185.py",
+      "bytes": 17519,
+      "sha256": "57fc672d614561b4b49882cdaeb9b37ee1554ce29c5741fb1ad70ac00e5b81a0",
+      "git_blob_sha1": "6cae43c94e0eb9bc3cc9e151636098e042515b32",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "test_materializer185.py"
+      },
+      "proposed_repo_relative": "transport/test_materializer185.py"
+    },
+    {
+      "logical_path": "transport/test_main_stage185.py",
+      "bytes": 3163,
+      "sha256": "76d79756c0cd74e9b4768e0eb1f03027018d3edc7449a9eb60dc72ee7e0b41b0",
+      "git_blob_sha1": "f9334ffdf8386c6573f5d42d06d38a09066abf94",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "test_main_stage185.py"
+      },
+      "proposed_repo_relative": "transport/test_main_stage185.py"
+    },
+    {
+      "logical_path": "transport/ASSEMBLY_REQUEST.json",
+      "bytes": 1562,
+      "sha256": "9663e7a01382f90c92d61dac95a47c50b26af5617e741fd28d1546508b5d158a",
+      "git_blob_sha1": "2b16f8b592a5a0914a49c86c6ef6152148016a9b",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "ASSEMBLY_REQUEST.json"
+      },
+      "proposed_repo_relative": "transport/ASSEMBLY_REQUEST.json"
+    },
+    {
+      "logical_path": "transport/templates/publish_worker185.py",
+      "bytes": 13142,
+      "sha256": "abaa2d115860c52f78af191bc457318edb2ec5624ff9243b97dceeadb2daf493",
+      "git_blob_sha1": "d0925dbc04cc77333f577440f20dc314e0bf4da1",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "templates/publish_worker185.py"
+      },
+      "proposed_repo_relative": "transport/templates/publish_worker185.py"
+    },
+    {
+      "logical_path": "transport/templates/preflight185_once.py",
+      "bytes": 9168,
+      "sha256": "68be5cf84293adaaaa8b5dcdb80219d89dc814ce8b38798d9fa10ecd4730966a",
+      "git_blob_sha1": "74b7fe7b000f3607f4497baaf5d97e5755150b28",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "templates/preflight185_once.py"
+      },
+      "proposed_repo_relative": "transport/templates/preflight185_once.py"
+    },
+    {
+      "logical_path": "transport/templates/collect_preflight185.py",
+      "bytes": 23307,
+      "sha256": "3edb16e35bde897f84fcb1aa411a42905ad29dd84ee3b45ca5922c6156a3e284",
+      "git_blob_sha1": "f7c01bddd1b9600d0ca6649847592aac865f7da1",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "templates/collect_preflight185.py"
+      },
+      "proposed_repo_relative": "transport/templates/collect_preflight185.py"
+    },
+    {
+      "logical_path": "transport/templates/run_publication185.py",
+      "bytes": 7423,
+      "sha256": "9bee0f7a0c32aafc645f127685dfd36318168e889ca7a197e1afd4a0c48df740",
+      "git_blob_sha1": "0be933b52cccb7ef90bddeb2395bd295154fcf2a",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "templates/run_publication185.py"
+      },
+      "proposed_repo_relative": "transport/templates/run_publication185.py"
+    },
+    {
+      "logical_path": "transport/templates/run_bounded185.py",
+      "bytes": 7553,
+      "sha256": "4ad2ebb0296b3a70d6e854c511b735be68a47d3cc345efafe8dc39c8b9644cbd",
+      "git_blob_sha1": "50b13c4f560e465c82e865931ddb7977af0ad1ed",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "templates/run_bounded185.py"
+      },
+      "proposed_repo_relative": "transport/templates/run_bounded185.py"
+    },
+    {
+      "logical_path": "transport/templates/bind_actual_input185.py",
+      "bytes": 5216,
+      "sha256": "9ce0df409658d5924876e2366f8b118eddd3a8b08b662a9f94de359f9e4ef213",
+      "git_blob_sha1": "78c748ffc09dc02e960a7489976c2867816c1bbc",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "templates/bind_actual_input185.py"
+      },
+      "proposed_repo_relative": "transport/templates/bind_actual_input185.py"
+    },
+    {
+      "logical_path": "observation/observe185.py",
+      "bytes": 15971,
+      "sha256": "b8b435cd3d38b2db0b1481665cb8c84b216bee9aca6e0ab7c34635fdaad99c2a",
+      "git_blob_sha1": "4e3e6a391b43622894cd5419d4ec3bd638998744",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "main-observation-r1/observe185.py"
+      },
+      "proposed_repo_relative": "observation/observe185.py"
+    },
+    {
+      "logical_path": "observation/test_observe185.py",
+      "bytes": 12600,
+      "sha256": "cb2cd7dc630bb2fedb321c21c6d4e34f804126ded74c0a94d42fb4a6ef20a0d4",
+      "git_blob_sha1": "852fc89c73dedc544ec869c7a1e46a25a59c11c6",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "main-observation-r1/test_observe185.py"
+      },
+      "proposed_repo_relative": "observation/test_observe185.py"
+    },
+    {
+      "logical_path": "observation/TEST_RESULT_FINAL.json",
+      "bytes": 360,
+      "sha256": "b4bc55e5cb6ed95ddc5c2d37253c8e6ae1ab1df471f36c98486dc48a83593b7f",
+      "git_blob_sha1": "32c265186810821f86f503081b0d9b67131ea75a",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "main-observation-r1/TEST_RESULT_FINAL.json"
+      },
+      "proposed_repo_relative": "observation/TEST_RESULT_FINAL.json"
+    },
+    {
+      "logical_path": "observation/SOURCE_RELATION.json",
+      "bytes": 4077,
+      "sha256": "913d6e70096f72c1f88280ead3a0c44d2c9f3da5b5754a5f613f8cb9e8c640c4",
+      "git_blob_sha1": "c997f4d5b0f1c07a74afa4a50f038632d5de6da6",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "main-observation-r1/SOURCE_RELATION.json"
+      },
+      "proposed_repo_relative": "observation/SOURCE_RELATION.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/CALLER_STATIC_MANIFEST.json",
+      "bytes": 6041,
+      "sha256": "be5bf4bdb80b4de3f46395de4e9a9c38f90e29b2644369897f2b67c46852986c",
+      "git_blob_sha1": "5baf0bf8007ff51bdb11982ec3f51707a0d6d2bb",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/CALLER_STATIC_MANIFEST.json"
+      },
+      "proposed_repo_relative": "transport/bound-r1/CALLER_STATIC_MANIFEST.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/MAIN_FLOW.json",
+      "bytes": 4135,
+      "sha256": "f5053177bc4b5aff42e447b0e54b13dbcdee81bd9091f81c632017f634f8da34",
+      "git_blob_sha1": "da9ecd0ce16d12fc43ed0d5d308bee29a59cff6b",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/MAIN_FLOW.json"
+      },
+      "proposed_repo_relative": "transport/bound-r1/MAIN_FLOW.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/PUBLICATION_SUBSET_MANIFEST.json",
+      "bytes": 3898,
+      "sha256": "2544c4cefa54f26042fe8d33b447b0fb3cafee54f37f2cec7d066fe10c175548",
+      "git_blob_sha1": "1d5a546ef20b93c92c652a3b0c4d2df177ce03da",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/PUBLICATION_SUBSET_MANIFEST.json"
+      },
+      "proposed_repo_relative": "transport/bound-r1/PUBLICATION_SUBSET_MANIFEST.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/REVIEW_EXTENSION_CONTRACT.json",
+      "bytes": 753,
+      "sha256": "5a75f97878058980c648d04a05479cb6ba235b4dca8a69037216f06e6bafe435",
+      "git_blob_sha1": "9ca2eea5247fee269574b6000a8ecbae7fd3b665",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/REVIEW_EXTENSION_CONTRACT.json"
+      },
+      "proposed_repo_relative": "transport/bound-r1/REVIEW_EXTENSION_CONTRACT.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/BUILD_IDENTITY_ORIGINAL.json",
+      "bytes": 2066,
+      "sha256": "65aef0bdc90fb4875b40b87fc13e360e87a065e140ec08979bccd8de0f5f23d0",
+      "git_blob_sha1": "1e6959f2c627273ce06f3764b97c1850a26bf5b7",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_PLANNED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/BUILD_IDENTITY_ORIGINAL.json"
+      },
+      "proposed_repo_relative": "assembly/BUILD_IDENTITY.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/PUBLICATION_REVIEW_CONTRACT.json",
+      "bytes": 2532,
+      "sha256": "adeeb2af97376b00791bb2cb1b9d90a5e39e58145d4bf4b728290a58aacc46e9",
+      "git_blob_sha1": "4d0e9274fef4b54c68c0cea8221461ab52996854",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/PUBLICATION_REVIEW_CONTRACT.json"
+      },
+      "proposed_repo_relative": "transport/bound-r1/caller-static/PUBLICATION_REVIEW_CONTRACT.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/RELEASE_IDENTITY.json",
+      "bytes": 1059,
+      "sha256": "424b4adf0312eaa9949f9139755bf38e94633900970588fce947a0208d1f11ab",
+      "git_blob_sha1": "28a9068d0f98f893ce085d7f1595f81a507377ed",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/RELEASE_IDENTITY.json"
+      },
+      "proposed_repo_relative": "transport/bound-r1/caller-static/RELEASE_IDENTITY.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/api28_binding.py",
+      "bytes": 3034,
+      "sha256": "ad44aa277fce1d53eb6cb595886adfdf7df64598fec101fd02c8b28bc76af5ae",
+      "git_blob_sha1": "884a105e60dce4d35f5f805ba2917ef4ad92f86b",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_COMMITTED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/api28_binding.py"
+      },
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/api28_binding.py"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/bind_actual_input185.py",
+      "bytes": 5278,
+      "sha256": "2053d73f8a0831666d7747d5362faa6e8d293b7bbcc74e39c6012d037befb2d5",
+      "git_blob_sha1": "e589eeb2c5fbe977f8404e92947ee6e6a99fcd67",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/bind_actual_input185.py"
+      },
+      "proposed_repo_relative": "transport/bound-r1/caller-static/bind_actual_input185.py"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/binding-delta-MANIFEST.json",
+      "bytes": 3210,
+      "sha256": "b07189a0a51b31f209bcb06d04acc8f6a066cceaceae5652aec5350e421ae2dc",
+      "git_blob_sha1": "2437104a65c62dcf31276761331da941dbb01ca5",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/binding-delta-MANIFEST.json"
+      },
+      "proposed_repo_relative": "transport/bound-r1/caller-static/binding-delta-MANIFEST.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/collect_preflight185.py",
+      "bytes": 23307,
+      "sha256": "3edb16e35bde897f84fcb1aa411a42905ad29dd84ee3b45ca5922c6156a3e284",
+      "git_blob_sha1": "f7c01bddd1b9600d0ca6649847592aac865f7da1",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_PLANNED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/collect_preflight185.py"
+      },
+      "proposed_repo_relative": "transport/templates/collect_preflight185.py"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/consumer_owner_scope.json",
+      "bytes": 2775,
+      "sha256": "b3668cd229e05d06c5d14fbf5c49ef573a4b48c768dbd0a477eaaf88153e1021",
+      "git_blob_sha1": "49160375c67357cab663c38978fa1a4060e4fd85",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_COMMITTED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/consumer_owner_scope.json"
+      },
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/consumer_owner_scope.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/local-worker-client_windows_v1.1.23.185.zip",
+      "bytes": 2032092,
+      "sha256": "0c0ffdef3c148130f96c43ebeb41e438fb1384c931017e5e1cef8c7080c584cc",
+      "git_blob_sha1": "afb2db139d1ab7d4ad549a2e45c45965e5cc73fe",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "EXCLUDE_BINARY_EXTERNAL_CUSTODY",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/local-worker-client_windows_v1.1.23.185.zip"
+      },
+      "repository_path": null
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/local-worker-client_windows_v1.1.23.185_manifest.json",
+      "bytes": 128743,
+      "sha256": "d75e6888f00f628a708f24760e1e29296df008aba6e78280d6c492290c03b730",
+      "git_blob_sha1": "b6cffbc4d1fa6c6a5450e8344e979e9379fac12b",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "GENERATED_REBUILD_NOT_NEW_SOURCE",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/local-worker-client_windows_v1.1.23.185_manifest.json"
+      },
+      "repository_path": null
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/preflight185_once.py",
+      "bytes": 9230,
+      "sha256": "23eaafad4c55fca13b9457ef15eedb0e0de23d31b3d2c6f415cc1d91658ed165",
+      "git_blob_sha1": "4cb131c06f93ca1408445e59eca946f45af2adbe",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/preflight185_once.py"
+      },
+      "proposed_repo_relative": "transport/bound-r1/caller-static/preflight185_once.py"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/publish_worker185.py",
+      "bytes": 14332,
+      "sha256": "29b7a51c38480e315b8010e8315f1b4debf0d412f9d31a3f6a357ad2751e53e6",
+      "git_blob_sha1": "e10195a4d3b6b34d8104db73b47bd06bf2b2633a",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/publish_worker185.py"
+      },
+      "proposed_repo_relative": "transport/bound-r1/caller-static/publish_worker185.py"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/reuse/collect_maintenance010_r2.py",
+      "bytes": 8818,
+      "sha256": "1688b66c96dcd40600a42f14cb0184ffca6943c7b58d3bf835593d5a52042549",
+      "git_blob_sha1": "b005d1da01c06452cd38a06af0beff57431a4d0a",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_COMMITTED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/reuse/collect_maintenance010_r2.py"
+      },
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/collect_maintenance010_r2.py"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/reuse/collect_metadata180.py",
+      "bytes": 19149,
+      "sha256": "aad40044be7eb0796961e63805f37707d8bc7822f456533194f40a49c4472691",
+      "git_blob_sha1": "d5a214f4507f3ff37be7b6f4b428fc91370f45f9",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_COMMITTED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/reuse/collect_metadata180.py"
+      },
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/collect_metadata180.py"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/reuse/d_once.py",
+      "bytes": 16539,
+      "sha256": "dcc1e81f6500a32ad2b326bc702b2e9f7193639383590693bd233dc3d3482997",
+      "git_blob_sha1": "6ccd1415fde12d083f9f02602b27c3f691468552",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_COMMITTED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/reuse/d_once.py"
+      },
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/d_once.py"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/reuse/original_profile_once.py",
+      "bytes": 9582,
+      "sha256": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+      "git_blob_sha1": "d0ca05c1500f9f50f4cf38de810f214ef9536a66",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_COMMITTED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/reuse/original_profile_once.py"
+      },
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/original_profile_once.py"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/reuse/publish_worker169.py",
+      "bytes": 13084,
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6",
+      "git_blob_sha1": "fc7782565fd6bbcb175904c681549e99dcd251fb",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_COMMITTED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/reuse/publish_worker169.py"
+      },
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker169.py"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/reuse/publish_worker170.py",
+      "bytes": 6389,
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab",
+      "git_blob_sha1": "3a0e66f2e0e8c0a10f741224095d6dc8982b8b64",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_COMMITTED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/reuse/publish_worker170.py"
+      },
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker170.py"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/review/package-results.json",
+      "bytes": 23811,
+      "sha256": "4a48045e85606c57d56806d349046fb0d7eb219b101547bfe1fe2987d8ced0e0",
+      "git_blob_sha1": "d3fda0cde20379e546446ba8afe4b52a60ca9e3e",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/review/package-results.json"
+      },
+      "proposed_repo_relative": "transport/bound-r1/caller-static/review/package-results.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/review/source-results.json",
+      "bytes": 9171,
+      "sha256": "bc98538c4ebca18d661f7f57cc6a61a5bbf17beaf8478d3a74905a1e1fff816d",
+      "git_blob_sha1": "4579589a3d469768e6f2e11ef3f82ac5a2a03fae",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_V7_COMMITTED_CARRIER",
+      "carrier_member": "review/native-v7/SOURCE_REVIEW_FINAL_R3.json",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/review/source-results.json"
+      },
+      "repository_path": "candidates/g1g2/worker-readonly-alias-stock-v7/ORIGINAL_TEXT_FILES.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/run_bounded185.py",
+      "bytes": 7553,
+      "sha256": "4ad2ebb0296b3a70d6e854c511b735be68a47d3cc345efafe8dc39c8b9644cbd",
+      "git_blob_sha1": "50b13c4f560e465c82e865931ddb7977af0ad1ed",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_PLANNED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/run_bounded185.py"
+      },
+      "proposed_repo_relative": "transport/templates/run_bounded185.py"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/source/ALIAS_STOCK_CONTRACT.json",
+      "bytes": 3413,
+      "sha256": "6d26f7817874365dd9053f4068c438368330ba13210c2c1ef9c1dd6b4e36e512",
+      "git_blob_sha1": "f1562958611d2fd0360f621d434337024a6f9d23",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_V7_COMMITTED_CARRIER",
+      "carrier_member": "metadata/diagnostic-v7/CONTRACT.json",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/source/ALIAS_STOCK_CONTRACT.json"
+      },
+      "repository_path": "candidates/g1g2/worker-readonly-alias-stock-v7/ORIGINAL_TEXT_FILES.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/source/BASE184_MANIFEST.json",
+      "bytes": 125563,
+      "sha256": "d435513e5dc9e7e4e49e20bffe6a91501c146eeccaab34163e0d7b3916518458",
+      "git_blob_sha1": "fd96a1d8f865dd9f0a669ad60e8083b7b5aa038c",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_COMMITTED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/source/BASE184_MANIFEST.json"
+      },
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/local-worker-client_windows_v1.1.23.184_manifest.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/source/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "bytes": 25356,
+      "sha256": "22cc268909adc16b4c812448c4b766a147a9c2058b29235ae2975fc4c064abd8",
+      "git_blob_sha1": "88e1b8eeef94ec1a17da961670f919fe0e8eb504",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_V7_COMMITTED_CARRIER",
+      "carrier_member": "metadata/diagnostic-v7/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/source/DIAGNOSTIC_CONTRACT_FINAL.json"
+      },
+      "repository_path": "candidates/g1g2/worker-readonly-alias-stock-v7/ORIGINAL_TEXT_FILES.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/source/FIXED_CONFIG.json",
+      "bytes": 3493,
+      "sha256": "3b575c2051417095485f17f63d182f0fa6fb07398849fb949c31d35b626d79ee",
+      "git_blob_sha1": "73669b1a69bb137c770496a717c14f575835f364",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_PLANNED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/source/FIXED_CONFIG.json"
+      },
+      "proposed_repo_relative": "assembly/FIXED_CONFIG_RELEASE_BOUND.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/caller-static/source/INSTALL_DELTA.json",
+      "bytes": 1778,
+      "sha256": "80af32aaf8460bd4e26401ab6fd3525d09d1f70c8f296f2aaf0ecefcfdf01c1b",
+      "git_blob_sha1": "d1b533ae08bfde11da2e11644a65de529c5de331",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_V7_COMMITTED_CARRIER",
+      "carrier_member": "metadata/diagnostic-v7/INSTALL_DELTA.json",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/source/INSTALL_DELTA.json"
+      },
+      "repository_path": "candidates/g1g2/worker-readonly-alias-stock-v7/ORIGINAL_TEXT_FILES.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/publication/BUILD_IDENTITY_ORIGINAL.json",
+      "bytes": 2066,
+      "sha256": "65aef0bdc90fb4875b40b87fc13e360e87a065e140ec08979bccd8de0f5f23d0",
+      "git_blob_sha1": "1e6959f2c627273ce06f3764b97c1850a26bf5b7",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_PLANNED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/publication/BUILD_IDENTITY_ORIGINAL.json"
+      },
+      "proposed_repo_relative": "assembly/BUILD_IDENTITY.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/publication/PUBLICATION_REVIEW_CONTRACT.json",
+      "bytes": 2532,
+      "sha256": "adeeb2af97376b00791bb2cb1b9d90a5e39e58145d4bf4b728290a58aacc46e9",
+      "git_blob_sha1": "4d0e9274fef4b54c68c0cea8221461ab52996854",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_PLANNED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/publication/PUBLICATION_REVIEW_CONTRACT.json"
+      },
+      "proposed_repo_relative": "transport/bound-r1/caller-static/PUBLICATION_REVIEW_CONTRACT.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/publication/RELEASE_IDENTITY.json",
+      "bytes": 1059,
+      "sha256": "424b4adf0312eaa9949f9139755bf38e94633900970588fce947a0208d1f11ab",
+      "git_blob_sha1": "28a9068d0f98f893ce085d7f1595f81a507377ed",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_PLANNED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/publication/RELEASE_IDENTITY.json"
+      },
+      "proposed_repo_relative": "transport/bound-r1/caller-static/RELEASE_IDENTITY.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/publication/binding-delta-MANIFEST.json",
+      "bytes": 3210,
+      "sha256": "b07189a0a51b31f209bcb06d04acc8f6a066cceaceae5652aec5350e421ae2dc",
+      "git_blob_sha1": "2437104a65c62dcf31276761331da941dbb01ca5",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_PLANNED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/publication/binding-delta-MANIFEST.json"
+      },
+      "proposed_repo_relative": "transport/bound-r1/caller-static/binding-delta-MANIFEST.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/publication/local-worker-client_windows_v1.1.23.185.zip",
+      "bytes": 2032092,
+      "sha256": "0c0ffdef3c148130f96c43ebeb41e438fb1384c931017e5e1cef8c7080c584cc",
+      "git_blob_sha1": "afb2db139d1ab7d4ad549a2e45c45965e5cc73fe",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "EXCLUDE_BINARY_EXTERNAL_CUSTODY",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/publication/local-worker-client_windows_v1.1.23.185.zip"
+      },
+      "repository_path": null
+    },
+    {
+      "logical_path": "transport/bound-r1/publication/local-worker-client_windows_v1.1.23.185_manifest.json",
+      "bytes": 128743,
+      "sha256": "d75e6888f00f628a708f24760e1e29296df008aba6e78280d6c492290c03b730",
+      "git_blob_sha1": "b6cffbc4d1fa6c6a5450e8344e979e9379fac12b",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "GENERATED_REBUILD_NOT_NEW_SOURCE",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/publication/local-worker-client_windows_v1.1.23.185_manifest.json"
+      },
+      "repository_path": null
+    },
+    {
+      "logical_path": "transport/bound-r1/publication/orchestration/run_publication185.py",
+      "bytes": 7547,
+      "sha256": "06a21ce18f89f9fbe12bd3c8942c5aecb7ad109642c25d1ee0164cf95d478224",
+      "git_blob_sha1": "5f785ac6663ad85ba2b16d287474b7ecff5519dc",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/publication/orchestration/run_publication185.py"
+      },
+      "proposed_repo_relative": "transport/bound-r1/publication/orchestration/run_publication185.py"
+    },
+    {
+      "logical_path": "transport/bound-r1/publication/publish_worker185.py",
+      "bytes": 14332,
+      "sha256": "29b7a51c38480e315b8010e8315f1b4debf0d412f9d31a3f6a357ad2751e53e6",
+      "git_blob_sha1": "e10195a4d3b6b34d8104db73b47bd06bf2b2633a",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_PLANNED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/publication/publish_worker185.py"
+      },
+      "proposed_repo_relative": "transport/bound-r1/caller-static/publish_worker185.py"
+    },
+    {
+      "logical_path": "transport/bound-r1/publication/reuse/publish_worker169.py",
+      "bytes": 13084,
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6",
+      "git_blob_sha1": "fc7782565fd6bbcb175904c681549e99dcd251fb",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_COMMITTED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/publication/reuse/publish_worker169.py"
+      },
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker169.py"
+    },
+    {
+      "logical_path": "transport/bound-r1/publication/reuse/publish_worker170.py",
+      "bytes": 6389,
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab",
+      "git_blob_sha1": "3a0e66f2e0e8c0a10f741224095d6dc8982b8b64",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_COMMITTED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/publication/reuse/publish_worker170.py"
+      },
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker170.py"
+    },
+    {
+      "logical_path": "transport/bound-r1/publication/review/package-results.json",
+      "bytes": 23811,
+      "sha256": "4a48045e85606c57d56806d349046fb0d7eb219b101547bfe1fe2987d8ced0e0",
+      "git_blob_sha1": "d3fda0cde20379e546446ba8afe4b52a60ca9e3e",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_PLANNED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/publication/review/package-results.json"
+      },
+      "proposed_repo_relative": "transport/bound-r1/caller-static/review/package-results.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/publication/review/source-results.json",
+      "bytes": 9171,
+      "sha256": "bc98538c4ebca18d661f7f57cc6a61a5bbf17beaf8478d3a74905a1e1fff816d",
+      "git_blob_sha1": "4579589a3d469768e6f2e11ef3f82ac5a2a03fae",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_V7_COMMITTED_CARRIER",
+      "carrier_member": "review/native-v7/SOURCE_REVIEW_FINAL_R3.json",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/publication/review/source-results.json"
+      },
+      "repository_path": "candidates/g1g2/worker-readonly-alias-stock-v7/ORIGINAL_TEXT_FILES.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/publication/source/ALIAS_STOCK_CONTRACT.json",
+      "bytes": 3413,
+      "sha256": "6d26f7817874365dd9053f4068c438368330ba13210c2c1ef9c1dd6b4e36e512",
+      "git_blob_sha1": "f1562958611d2fd0360f621d434337024a6f9d23",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_V7_COMMITTED_CARRIER",
+      "carrier_member": "metadata/diagnostic-v7/CONTRACT.json",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/publication/source/ALIAS_STOCK_CONTRACT.json"
+      },
+      "repository_path": "candidates/g1g2/worker-readonly-alias-stock-v7/ORIGINAL_TEXT_FILES.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/publication/source/BASE184_MANIFEST.json",
+      "bytes": 125563,
+      "sha256": "d435513e5dc9e7e4e49e20bffe6a91501c146eeccaab34163e0d7b3916518458",
+      "git_blob_sha1": "fd96a1d8f865dd9f0a669ad60e8083b7b5aa038c",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_COMMITTED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/publication/source/BASE184_MANIFEST.json"
+      },
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/local-worker-client_windows_v1.1.23.184_manifest.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/publication/source/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "bytes": 25356,
+      "sha256": "22cc268909adc16b4c812448c4b766a147a9c2058b29235ae2975fc4c064abd8",
+      "git_blob_sha1": "88e1b8eeef94ec1a17da961670f919fe0e8eb504",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_V7_COMMITTED_CARRIER",
+      "carrier_member": "metadata/diagnostic-v7/DIAGNOSTIC_CONTRACT_FINAL.json",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/publication/source/DIAGNOSTIC_CONTRACT_FINAL.json"
+      },
+      "repository_path": "candidates/g1g2/worker-readonly-alias-stock-v7/ORIGINAL_TEXT_FILES.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/publication/source/FIXED_CONFIG.json",
+      "bytes": 3493,
+      "sha256": "3b575c2051417095485f17f63d182f0fa6fb07398849fb949c31d35b626d79ee",
+      "git_blob_sha1": "73669b1a69bb137c770496a717c14f575835f364",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_PLANNED_EXACT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/publication/source/FIXED_CONFIG.json"
+      },
+      "proposed_repo_relative": "assembly/FIXED_CONFIG_RELEASE_BOUND.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/publication/source/INSTALL_DELTA.json",
+      "bytes": 1778,
+      "sha256": "80af32aaf8460bd4e26401ab6fd3525d09d1f70c8f296f2aaf0ecefcfdf01c1b",
+      "git_blob_sha1": "d1b533ae08bfde11da2e11644a65de529c5de331",
+      "tier": "BOUND_EXECUTION_CLOSURE",
+      "action": "REUSE_V7_COMMITTED_CARRIER",
+      "carrier_member": "metadata/diagnostic-v7/INSTALL_DELTA.json",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/publication/source/INSTALL_DELTA.json"
+      },
+      "repository_path": "candidates/g1g2/worker-readonly-alias-stock-v7/ORIGINAL_TEXT_FILES.json"
+    },
+    {
+      "logical_path": "actual/publication.json",
+      "bytes": 1458,
+      "sha256": "9ec261caeaaf55a367ad5242b62aba1de2a6b5e8c903cfa1d845217d81683b42",
+      "git_blob_sha1": "4e9209dd87917e339183feebf0b967189544a3ad",
+      "tier": "ACTUAL_ADOPTION_ONLY",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "actual-publication-r1/publication.json"
+      },
+      "proposed_repo_relative": "actual/publication.json"
+    },
+    {
+      "logical_path": "actual/MAIN_PUBLICATION_BINDING.json",
+      "bytes": 886,
+      "sha256": "7c71dabd9d0dab8d6f9c337d79be053137c178c0add555b38370adb9a8bdd438",
+      "git_blob_sha1": "77613b353469a0a92ebf74f80ce0d350d9a62d42",
+      "tier": "ACTUAL_ADOPTION_ONLY",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "MAIN_PUBLICATION_BINDING.json"
+      },
+      "proposed_repo_relative": "actual/MAIN_PUBLICATION_BINDING.json"
+    },
+    {
+      "logical_path": "actual/MAIN_PUBLICATION_LAUNCH_INTENT.json",
+      "bytes": 950,
+      "sha256": "076f71aa8f0887c1663e9382d086a660926e4039a7e1354c3e912c7b3e7c854e",
+      "git_blob_sha1": "3055c6e1ac454d140209a7139b88ec29263dcdd5",
+      "tier": "ACTUAL_ADOPTION_ONLY",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "MAIN_PUBLICATION_LAUNCH_INTENT.json"
+      },
+      "proposed_repo_relative": "actual/MAIN_PUBLICATION_LAUNCH_INTENT.json"
+    },
+    {
+      "logical_path": "actual/MAIN_PUBLICATION_READBACK.json",
+      "bytes": 2428,
+      "sha256": "3185f32854625638e237c41ecd4259998b5cbefb36c0b3817cbc1110e57c99b8",
+      "git_blob_sha1": "4136718d0d534efae9ba67f980b6f1eea190f1b4",
+      "tier": "ACTUAL_ADOPTION_ONLY",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "MAIN_PUBLICATION_READBACK.json"
+      },
+      "proposed_repo_relative": "actual/MAIN_PUBLICATION_READBACK.json"
+    },
+    {
+      "logical_path": "actual/ACTIVATION.json",
+      "bytes": 2471,
+      "sha256": "a31d996cb7f5af31a1f3ccccf9fec17189e2ed3cd63ef869103572a4439b77b9",
+      "git_blob_sha1": "f6e9a16875e99670be07baf46a56abd3171525a6",
+      "tier": "ACTUAL_ADOPTION_ONLY",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/actual-bound-r1/preflight/ACTIVATION.json"
+      },
+      "proposed_repo_relative": "actual/ACTIVATION.json"
+    },
+    {
+      "logical_path": "actual/PUBLICATION_REVIEW.json",
+      "bytes": 16188,
+      "sha256": "e75249d0f4bd28867fa3748b45396e651c74b51644d90c9b03860894cb8e416c",
+      "git_blob_sha1": "b0c7f2fd472b0388d6581b3020cf6d712f0564ee",
+      "tier": "ACTUAL_ADOPTION_ONLY",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/actual-bound-r1/review/results.json"
+      },
+      "proposed_repo_relative": "actual/PUBLICATION_REVIEW.json"
+    },
+    {
+      "logical_path": "stage-review-r2/REVIEW.json",
+      "bytes": 5618,
+      "sha256": "1bd95e3796346ec0c99b283ec0ffed8a3786dc6d8655b2a191633c277f9a1c7e",
+      "git_blob_sha1": "1816a8817bdc1b59db222c77e5e0567ea0e4dec7",
+      "tier": "STAGER_LIMITED_REVIEW",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "main-stage-review-r2/REVIEW.json"
+      },
+      "proposed_repo_relative": "stage-review-r2/REVIEW.json"
+    },
+    {
+      "logical_path": "stage-review-r2/RESULTS.json",
+      "bytes": 4333,
+      "sha256": "7a7e36aefdd3910be25c045ae76f37ba462b38600e0cbf8e2e3d0dab14bb7fd1",
+      "git_blob_sha1": "e2ad62959326e939787593fe881cc0fa5fd1ccfb",
+      "tier": "STAGER_LIMITED_REVIEW",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "main-stage-review-r2/RESULTS.json"
+      },
+      "proposed_repo_relative": "stage-review-r2/RESULTS.json"
+    },
+    {
+      "logical_path": "source/runtime/qf_d_ft2026_8_unadopted_preflight_v7.py",
+      "bytes": 19110,
+      "sha256": "227c268e85573b446ed14603100cec9db3811b09c17e9a949ae684465945221e",
+      "git_blob_sha1": "50bf7c80a9daff52e939216cd08c8ccb67f73ed8",
+      "tier": "RUNTIME_REUSE",
+      "action": "REUSE_V7_COMMITTED_CARRIER",
+      "carrier_member": "runtime/qf_d_ft2026_8_unadopted_preflight_v7.py",
+      "local": {
+        "root": "cloud_v7",
+        "path": "runtime/qf_d_ft2026_8_unadopted_preflight_v7.py"
+      },
+      "repository_path": "candidates/g1g2/worker-readonly-alias-stock-v7/ORIGINAL_TEXT_FILES.json"
+    },
+    {
+      "logical_path": "source/runtime/qf_d_project_native_pages_diagnostic_v7.py",
+      "bytes": 17437,
+      "sha256": "4657549fdd4c611a7418469a8580ef5859911ce52e7c0d5f919ce7974e6696aa",
+      "git_blob_sha1": "35277208e520373d9cb071f62ffd26c05c057a33",
+      "tier": "RUNTIME_REUSE",
+      "action": "REUSE_V7_COMMITTED_CARRIER",
+      "carrier_member": "runtime/qf_d_project_native_pages_diagnostic_v7.py",
+      "local": {
+        "root": "cloud_v7",
+        "path": "runtime/qf_d_project_native_pages_diagnostic_v7.py"
+      },
+      "repository_path": "candidates/g1g2/worker-readonly-alias-stock-v7/ORIGINAL_TEXT_FILES.json"
+    },
+    {
+      "logical_path": "source/runtime/qf_d_project_readonly_diagnostic_v7.py",
+      "bytes": 23394,
+      "sha256": "64033df225acfd4ec583584c8a07d4335d138b36a72685bbf1c8069db879702b",
+      "git_blob_sha1": "e4a4c6b926040ceda599fac7ca403c8c1034c6fa",
+      "tier": "RUNTIME_REUSE",
+      "action": "REUSE_V7_COMMITTED_CARRIER",
+      "carrier_member": "runtime/qf_d_project_readonly_diagnostic_v7.py",
+      "local": {
+        "root": "cloud_v7",
+        "path": "runtime/qf_d_project_readonly_diagnostic_v7.py"
+      },
+      "repository_path": "candidates/g1g2/worker-readonly-alias-stock-v7/ORIGINAL_TEXT_FILES.json"
+    },
+    {
+      "logical_path": "source/runtime/qf_d_readonly_alias_inventory_v1.py",
+      "bytes": 4332,
+      "sha256": "a1b80e997250f9f939d2c09f2edb36f355be039891b53fd1d77d5e2e52e7f03b",
+      "git_blob_sha1": "299a78a7c26fbcde95530b3629c1c0d8a81c6b58",
+      "tier": "RUNTIME_REUSE",
+      "action": "REUSE_V7_COMMITTED_CARRIER",
+      "carrier_member": "runtime/qf_d_readonly_alias_inventory_v1.py",
+      "local": {
+        "root": "cloud_v7",
+        "path": "runtime/qf_d_readonly_alias_inventory_v1.py"
+      },
+      "repository_path": "candidates/g1g2/worker-readonly-alias-stock-v7/ORIGINAL_TEXT_FILES.json"
+    },
+    {
+      "logical_path": "source/integration/qf_d_ft2026_8_preflight_diagnostic_insert_v7.py",
+      "bytes": 6389,
+      "sha256": "46dc5123ea4d4092a402c5f8b74068f6b197d8df5a4f29d5512a608fdd1d15d1",
+      "git_blob_sha1": "d9870bf311fd51f8e41802c4529a0875488e20e9",
+      "tier": "RUNTIME_REUSE",
+      "action": "REUSE_V7_COMMITTED_CARRIER",
+      "carrier_member": "integration/qf_d_ft2026_8_preflight_diagnostic_insert_v7.py",
+      "local": {
+        "root": "cloud_v7",
+        "path": "integration/qf_d_ft2026_8_preflight_diagnostic_insert_v7.py"
+      },
+      "repository_path": "candidates/g1g2/worker-readonly-alias-stock-v7/ORIGINAL_TEXT_FILES.json"
+    },
+    {
+      "logical_path": "transport/bound-r1/MANIFEST.json",
+      "bytes": 11590,
+      "sha256": "9e527c1f8104e4fa3b6f12d7e168bdb291a31ed0ec23e14366a2d245eabb1566",
+      "git_blob_sha1": "7f984f09bbc6b8fdc7a560b2694b5818027e04dc",
+      "tier": "CORE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/MANIFEST.json"
+      },
+      "proposed_repo_relative": "transport/bound-r1/MANIFEST.json"
+    },
+    {
+      "logical_path": "transport/test-attempt-2/RESULTS.json",
+      "bytes": 1016,
+      "sha256": "4793bade50c7ff77b53e9642c049fd270ec5998faf77ceae3c24156bda4a693f",
+      "git_blob_sha1": "c372a11a5929e86be0a23887906f6411a2668ea1",
+      "tier": "LOCAL_TEST_EVIDENCE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "test-attempt-2/RESULTS.json"
+      },
+      "proposed_repo_relative": "transport/test-attempt-2/RESULTS.json"
+    },
+    {
+      "logical_path": "transport/materializer-test-attempt-2/RESULTS.json",
+      "bytes": 664,
+      "sha256": "f61c51be871bc7cf98533992aebdd4967f544fae93737c2ce5bb8370d1695517",
+      "git_blob_sha1": "7f2c7c38ebddd4756aa85978387b2da53595c261",
+      "tier": "LOCAL_TEST_EVIDENCE",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "transport",
+        "path": "materializer-test-attempt-2/RESULTS.json"
+      },
+      "proposed_repo_relative": "transport/materializer-test-attempt-2/RESULTS.json"
+    },
+    {
+      "logical_path": "source/MAIN_RECEPTION.json",
+      "bytes": 423,
+      "sha256": "5ffaa69503901f4d075b840f30eb49ace5c53833addf71067ce0d13c06e0750c",
+      "git_blob_sha1": "17415eaa302f5a1b3bfc3aae6bbfb61a92af01b3",
+      "tier": "BUILDER_INPUT",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "cloud_v7",
+        "path": "MAIN_RECEPTION.json"
+      },
+      "proposed_repo_relative": "source/MAIN_RECEPTION.json"
+    },
+    {
+      "logical_path": "dependencies/build_release184.py",
+      "bytes": 20299,
+      "sha256": "87c6ed432693830e36c8fcd110694bd86b52f4c94d0fe94335ef29032a3a478d",
+      "git_blob_sha1": "6d660fc2a9428fb1c12033139e125c89146b637c",
+      "tier": "EXACT_IMPORT_CHAIN",
+      "action": "REUSE_COMMITTED_EXACT",
+      "local": {
+        "root": "work",
+        "path": "windows-adoption/host177-handoff/release184-preflight-diagnostic-v6-r1/build_release184.py"
+      },
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/build_release184.py"
+    },
+    {
+      "logical_path": "dependencies/build_release183.py",
+      "bytes": 20498,
+      "sha256": "d42362773dff9ef0c0e24d9b902b2e3a648f63302c35796d77fe771b027a01d0",
+      "git_blob_sha1": "6df88d7092e3f5b10d8a7a57d355195ff9b3d6d8",
+      "tier": "EXACT_IMPORT_CHAIN",
+      "action": "REUSE_COMMITTED_EXACT",
+      "local": {
+        "root": "work",
+        "path": "windows-adoption/host177-handoff/release183-preflight-diagnostic-v5-r1/build_release183.py"
+      },
+      "repository_path": "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/build_release183.py"
+    },
+    {
+      "logical_path": "dependencies/build_release182.py",
+      "bytes": 17829,
+      "sha256": "9ed103911cc9306164d6dd0ef4acf2dab6047fcf613b45d70ffcd44a58579c2e",
+      "git_blob_sha1": "99dc7c5d933af42d96ce880ce9672f14903d9e15",
+      "tier": "EXACT_IMPORT_CHAIN",
+      "action": "REUSE_COMMITTED_EXACT",
+      "local": {
+        "root": "work",
+        "path": "windows-adoption/host177-handoff/release182-preflight-diagnostic-v4-r1/build_release182.py"
+      },
+      "repository_path": "candidates/g1g2/worker182-claimed-diagnostic-v4/composition/build_release182.py"
+    },
+    {
+      "logical_path": "dependencies/build_release181.py",
+      "bytes": 18709,
+      "sha256": "bfd645a2fa78771b795d53e894e25fdde3460b5bb34fac76109ea782c448a19f",
+      "git_blob_sha1": "b14ca7d7068cba33110cd288a2b4408f27bb1f66",
+      "tier": "EXACT_IMPORT_CHAIN",
+      "action": "REUSE_COMMITTED_EXACT",
+      "local": {
+        "root": "work",
+        "path": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/build_release181.py"
+      },
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/build_release181.py"
+    },
+    {
+      "logical_path": "dependencies/test_release181.py",
+      "bytes": 24228,
+      "sha256": "973ac836e7b1c57d5c26ce27996bf589cfd32c37aba268d361e07fe68d626250",
+      "git_blob_sha1": "40f6d3821bccf7becd78a9dbdaee6d568e3d8cc4",
+      "tier": "TEST_HELPER",
+      "action": "REUSE_COMMITTED_EXACT",
+      "local": {
+        "root": "work",
+        "path": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/test_release181.py"
+      },
+      "repository_path": "candidates/g1g2/worker181-claimed-preflight-r3/test_release181.py"
+    },
+    {
+      "logical_path": "dependencies/test_v5_consumer.py",
+      "bytes": 17431,
+      "sha256": "5e97e37e4c2453afa851afa801aadf6a5b2165fa589e614fb6e755e5ad579372",
+      "git_blob_sha1": "ef674b9f20e9c06a93f0874dbb82894d2586bbcb",
+      "tier": "TEST_HELPER",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "work",
+        "path": "windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport183-preparation-r1/test_v5_consumer.py"
+      },
+      "proposed_repo_relative": "dependencies/test_v5_consumer.py"
+    },
+    {
+      "logical_path": "dependencies/stage_files.py",
+      "bytes": 3209,
+      "sha256": "3e02d0816cfc45c856b31e27c97ab99f5d05253afefe416a04acb33e91b83532",
+      "git_blob_sha1": "c94313c58342e1f3d4f9ae979178a941787aad2e",
+      "tier": "ORIGINAL_TRANSPORT_DEPENDENCY",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "legacy_stage",
+        "path": "stage_files.py"
+      },
+      "proposed_repo_relative": "dependencies/stage_files.py"
+    },
+    {
+      "logical_path": "dependencies/stage174.py",
+      "bytes": 14323,
+      "sha256": "f2a72261a00bf608694d82f7f188c80d839b05c341cda1785084ddc1b528d21e",
+      "git_blob_sha1": "067bb596728e860872e9f83c0a6d4beb68049bc8",
+      "tier": "ORIGINAL_TRANSPORT_DEPENDENCY",
+      "action": "PROPOSE_ADD_EXACT_TEXT",
+      "local": {
+        "root": "work",
+        "path": "windows-adoption/stage174-minimal-r2/stage174.py"
+      },
+      "proposed_repo_relative": "dependencies/stage174.py"
+    }
+  ],
+  "exclusions": [
+    "All ZIPs and staging packets",
+    "full Worker185 source duplicate (use FROM_184.patch + exact184 source)",
+    "private raw task results or result-raw archives",
+    "SDK/Hermes HOME, credentials, live configs, DBs, ledgers",
+    "large stdout/stderr/runlogs",
+    "all repeated old reuse texts",
+    "future exact caller review or dispatch receipts; caller review was in progress at request"
+  ],
+  "privacy": {
+    "selection": "Explicit fixed source/test/identity/limited publication and activation allowlist",
+    "marker_check": "Selected proposed text has no private-key, AKIA or sk-token marker matches; not a universal secret audit",
+    "no_private_results_read": true
+  },
+  "writes": {
+    "source_files_copied": 0,
+    "repo": 0,
+    "production": 0,
+    "git_commit": 0
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "at_utc": "2026-10-11T19:54:27.724Z",
+  "original_commit": "80a3d2de656309f7e23ad418ded9313ca06065b3",
+  "merged_commit": "e11ca1ebb4fb91c626ac657bde958c9513a265e4",
+  "manifest_bytes": 80701,
+  "manifest_sha256": "dc14f541223c61b15161cd6bae8a5342ae4e0a424f27901e6606e8b0b6c5c416",
+  "files": 252,
+  "bytes": 2047272,
+  "full": 74,
+  "reuse": 178,
+  "every_size_sha256_git_blob_matches": true,
+  "not_deployed": true
+}

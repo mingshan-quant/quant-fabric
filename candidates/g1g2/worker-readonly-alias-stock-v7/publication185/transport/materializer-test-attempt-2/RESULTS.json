@@ -1,0 +1,20 @@
+{
+  "Hub": 0,
+  "Provider": 0,
+  "Windows": 0,
+  "actual_INPUT_created": false,
+  "dispatch": 0,
+  "errors": 0,
+  "executable": "/opt/homebrew/opt/python@3.13/bin/python3.13",
+  "failures": 0,
+  "old7523_rerun": false,
+  "package": "ACTUAL_FIXED185_BYTES",
+  "passed": 17,
+  "python": "3.13.3 (main, Apr  8 2025, 13:54:08) [Clang 17.0.0 (clang-1700.0.13.3)]",
+  "real_children": 0,
+  "review_and_activation_fixtures": "SYNTHETIC_TEMPORARY_DELETED_NEVER_AUTHORITY",
+  "schema": "author185_actual_package_transport_tests_v1",
+  "source_suite_rerun": false,
+  "tests_run": 17,
+  "unittest_sha256": "75750165c490cf6c2c3843c8c447148e6e72e88c37e0c53de5417e9449b18ce2"
+}

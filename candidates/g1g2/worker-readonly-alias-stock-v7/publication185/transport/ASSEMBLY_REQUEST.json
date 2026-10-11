@@ -1,0 +1,18 @@
+{
+  "package": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release185-readonly-stock-v7-r1/local-worker-client_windows_v1.1.23.185.zip",
+    "sha256": "0c0ffdef3c148130f96c43ebeb41e438fb1384c931017e5e1cef8c7080c584cc"
+  },
+  "manifest": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release185-readonly-stock-v7-r1/local-worker-client_windows_v1.1.23.185_manifest.json",
+    "sha256": "d75e6888f00f628a708f24760e1e29296df008aba6e78280d6c492290c03b730"
+  },
+  "build_identity": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release185-readonly-stock-v7-r1/BUILD_IDENTITY.json",
+    "sha256": "65aef0bdc90fb4875b40b87fc13e360e87a065e140ec08979bccd8de0f5f23d0"
+  },
+  "fixed_config": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release185-readonly-stock-v7-r1/FIXED_CONFIG_RELEASE_BOUND.json",
+    "sha256": "3b575c2051417095485f17f63d182f0fa6fb07398849fb949c31d35b626d79ee"
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "file_count": 26,
+  "members": [
+    {
+      "path": "BUILDER_ORIGIN.json",
+      "sha256": "84012062a6649ef7370e730a9eb3e9924188ce830d0781eff4e63ce124902085",
+      "size_bytes": 1014
+    },
+    {
+      "path": "BUILD_IDENTITY.json",
+      "sha256": "65aef0bdc90fb4875b40b87fc13e360e87a065e140ec08979bccd8de0f5f23d0",
+      "size_bytes": 2066
+    },
+    {
+      "path": "BUILD_STAMP.json",
+      "sha256": "ff667d3aa8e9920c36e93f85ee02a167346762fa829669c4e48eb09e59f9b5e1",
+      "size_bytes": 57
+    },
+    {
+      "path": "CLOSURE_INPUTS.json",
+      "sha256": "375b5dd84a6c89ed974a0d03e792ad6bfd568e3220b6232a1c868f722d09a190",
+      "size_bytes": 5494
+    },
+    {
+      "path": "FIXED_CONFIG_RELEASE_BOUND.json",
+      "sha256": "3b575c2051417095485f17f63d182f0fa6fb07398849fb949c31d35b626d79ee",
+      "size_bytes": 3493
+    },
+    {
+      "path": "FROM_184.patch",
+      "sha256": "2e0b2b1e6641884db2a497e737b70b26f7df90e5fb3c22dfb82eb6f22614536a",
+      "size_bytes": 8388
+    },
+    {
+      "path": "INSTALL_MAP.json",
+      "sha256": "d85ec0ac2380184ac86a13cc4020a65032a95b8897aa0c9d622ad809a29be531",
+      "size_bytes": 83364
+    },
+    {
+      "path": "PREIMAGE_INDEX.json",
+      "sha256": "f3de66bd568c6318c446dd30ff8c1969ac681fc9d513ac25070f412c6a9e5fc6",
+      "size_bytes": 1928
+    },
+    {
+      "path": "PRESERVATION.json",
+      "sha256": "7694b6c87e856cd9f9e231ed5d9ccf4ce97ce34bbcda1103ff98cec2a6d93511",
+      "size_bytes": 1360
+    },
+    {
+      "path": "RETURN_TO_MAIN.json",
+      "sha256": "0b17ac07a9353333a4b58d18e6acd3c8923fcba2d71cc49eaa306dbcd622d122",
+      "size_bytes": 4676
+    },
+    {
+      "path": "SELFTEST.json",
+      "sha256": "d394832377557ca39805b58babe2a66de6747f2dc977d9e425e3b3e68f8e968d",
+      "size_bytes": 3526
+    },
+    {
+      "path": "SELFTEST.log",
+      "sha256": "fe1d839633366e6dc98b274e6605a049d4ee6932c5c6fade08de43a0a362a008",
+      "size_bytes": 2191
+    },
+    {
+      "path": "SEMANTIC_MANIFEST.json",
+      "sha256": "95b008f8b0a482adc9dd5c6cf64cb59512eae6735ef78f7d00e515a4def4069c",
+      "size_bytes": 114059
+    },
+    {
+      "path": "SOURCE_PATH_MAPPING.json",
+      "sha256": "cce80d0fc30143a618ff7f9ca95409d79ae2c0662ff3f70708f3c143fbe1ae8c",
+      "size_bytes": 359
+    },
+    {
+      "path": "build_release185.py",
+      "sha256": "c26ddef76ce31813b1da96bc5e6585dd9b3f0201209c6c1631747f86cb8c5b0d",
+      "size_bytes": 20598
+    },
+    {
+      "path": "delta/local_worker_client.py",
+      "sha256": "95415a31ca46eab0a808bb8df609546109a780dd6a6a9ffc832e0e0946a7ba1b",
+      "size_bytes": 715360
+    },
+    {
+      "path": "delta/qf_d_ft2026_8_unadopted_preflight_v7.py",
+      "sha256": "227c268e85573b446ed14603100cec9db3811b09c17e9a949ae684465945221e",
+      "size_bytes": 19110
+    },
+    {
+      "path": "delta/qf_d_project_native_pages_diagnostic_v7.py",
+      "sha256": "4657549fdd4c611a7418469a8580ef5859911ce52e7c0d5f919ce7974e6696aa",
+      "size_bytes": 17437
+    },
+    {
+      "path": "delta/qf_d_project_readonly_diagnostic_v7.py",
+      "sha256": "64033df225acfd4ec583584c8a07d4335d138b36a72685bbf1c8069db879702b",
+      "size_bytes": 23394
+    },
+    {
+      "path": "delta/qf_d_readonly_alias_inventory_v1.py",
+      "sha256": "a1b80e997250f9f939d2c09f2edb36f355be039891b53fd1d77d5e2e52e7f03b",
+      "size_bytes": 4332
+    },
+    {
+      "path": "freeze185.py",
+      "sha256": "08b0d7af42de5913f3d7cda352594717498c226015b483a0a40887f7190aeb92",
+      "size_bytes": 2889
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.185.zip",
+      "sha256": "0c0ffdef3c148130f96c43ebeb41e438fb1384c931017e5e1cef8c7080c584cc",
+      "size_bytes": 2032092
+    },
+    {
+      "path": "local-worker-client_windows_v1.1.23.185_manifest.json",
+      "sha256": "d75e6888f00f628a708f24760e1e29296df008aba6e78280d6c492290c03b730",
+      "size_bytes": 128743
+    },
+    {
+      "path": "offline.sb",
+      "sha256": "02c89823d56f12fc99e1e94878205e62ee1f500582b06a812f1a28e00573e737",
+      "size_bytes": 650
+    },
+    {
+      "path": "preimage/worker184-manifest.json",
+      "sha256": "d435513e5dc9e7e4e49e20bffe6a91501c146eeccaab34163e0d7b3916518458",
+      "size_bytes": 125563
+    },
+    {
+      "path": "test_release185.py",
+      "sha256": "ad87ba7a868931a6c141090dc3f632598f4f8476f4e0677e70c65f6904ae3a38",
+      "size_bytes": 27094
+    }
+  ],
+  "qualification": "AUTHOR_CANDIDATE_NOT_PUBLICATION_OR_NATIVE_GO",
+  "schema": "offline_worker185_composition_freeze_v1",
+  "total_bytes": 3349237
+}

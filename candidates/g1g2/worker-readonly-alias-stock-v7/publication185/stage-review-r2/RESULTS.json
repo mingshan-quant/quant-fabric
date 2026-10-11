@@ -1,0 +1,83 @@
+{
+  "affected_delta": {
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "success": true,
+    "tests": 11
+  },
+  "author_suite": {
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "success": true,
+    "tests": 7
+  },
+  "isolation": {
+    "actual_ssh": 0,
+    "network": 0,
+    "production": 0,
+    "provider": 0,
+    "remote_code": "local scratch TARGET only",
+    "sandbox": "deny network and writes outside R2 review",
+    "transport_calls": "mocked"
+  },
+  "original_three_counterexamples": {
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "success": true,
+    "tests": 3
+  },
+  "r1_manifest_all_ten_files_unchanged": true,
+  "reused_safety": {
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "success": true,
+    "tests": 19
+  },
+  "runtime": {
+    "executable": "/opt/homebrew/bin/python3",
+    "platform": "macOS-27.0.1-arm64-64bit",
+    "python": "3.13.3 (main, Apr  8 2025, 13:54:08) [Clang 17.0.0 (clang-1700.0.13.3)]"
+  },
+  "source_pins": [
+    {
+      "bytes": 6324,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/main_stage185.py",
+      "sha256": "9d0e1e01e9cce00c4b39512428a6b4d55036298bc244e03c593ee0b5a664770a"
+    },
+    {
+      "bytes": 3163,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/test_main_stage185.py",
+      "sha256": "76d79756c0cd74e9b4768e0eb1f03027018d3edc7449a9eb60dc72ee7e0b41b0"
+    },
+    {
+      "bytes": 5114,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/main_stage185.before-r2.py",
+      "sha256": "d804ae173697fdd92d9c4fec5a5ab7877c1bea7a4b8e688295b0ae7ce5002fa6"
+    },
+    {
+      "bytes": 13916,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/main-stage-review-r1/run_review.py",
+      "sha256": "9fd2e7982619ee77bb7b632c43b272800101793b05c35cc575ce7a7ec79ba362"
+    },
+    {
+      "bytes": 1660,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/main-stage-review-r1/MANIFEST.json",
+      "sha256": "92fcd9fd15d5bc9578e0b5e2fa510772f3c6ddd66b3bc1a220caa4df4a543b06"
+    },
+    {
+      "bytes": 3209,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/budget100-continuation/adoption-handoff-20261010/stage_files.py",
+      "sha256": "3e02d0816cfc45c856b31e27c97ab99f5d05253afefe416a04acb33e91b83532"
+    },
+    {
+      "bytes": 14323,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/stage174-minimal-r2/stage174.py",
+      "sha256": "f2a72261a00bf608694d82f7f188c80d839b05c341cda1785084ddc1b528d21e"
+    }
+  ],
+  "verdict_pending_review": true
+}

@@ -1,0 +1,185 @@
+{
+  "schema": "independent185_dryrun_startup_addendum_v1",
+  "status": "UNKNOWN_NO_RETRY_PREINTENT_BOUNDARY_NARROWED",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "original_ticket": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight185-v7-r1/caller-review-r1/REVIEW.json",
+    "sha256": "8f5a4cae1d0203a17cb887abdebe0aafd172d97ea8693070758b7b6e50e5c358",
+    "unchanged": true,
+    "retry_authorized": false
+  },
+  "scope": "Read-only source/evidence analysis of the failed185 dryrun startup. No new dryrun or task, no candidate changes, no production action.",
+  "confirmed": [
+    "Main current readback contains32 exact caller-manifest rows plus original common/API main/CLI/API owner/scope; all37 match. No transport missing-body/hash-drift finding.",
+    "Child returned1 in0.19370638101827353s, owned exit proven, stdout0, stderr1532B sha256 c2dbf473c56e25bc2cfd1c657e7c5958b84d59f70f903e59e9462ce95d7c2921; raw stderr not retained. Runner error_type/failure_code null are runner fields, not proof the child had no exception.",
+    "Main stage markers show invocation.lock regular0B/nlink1, mtime2026-10-11T20:36:53.767182560Z; dryrun.intent/result and ingest.intent absent at observation.",
+    "With Main's attribution that this lock was created by this attempt, preflight185_once.py147-150 load_caller/bind_common/validate/original_response were crossed before os.open at151. Lock creation does not prove flock153 acquired.",
+    "Original common2MiB reader accepts this2032092B package below2097152B. This is not a demonstrated oversize failure.",
+    "Read-only local component replay passed7 steps through response argv construction; it does not reconstruct the original child stderr or runtime state."
+  ],
+  "review_coverage_gap": {
+    "id": "REVIEW_GAP_185_STARTUP_01",
+    "owner": "Popper independent review",
+    "source_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight185-v7-r1/caller-review-r1/probe_exact185.py",
+    "lines": [
+      183,
+      225,
+      237,
+      249
+    ],
+    "finding": "Previous exact review loaded bound caller and consumed the real ticket using a synthetic common. It did not exercise real original_common/API28 initialization or the subsequent pre-intent operational chain. The earlier6 groups and ticket-consumption PASS must not be described as an end-to-end startup test.",
+    "now_resolved_local_only": "Actual fixed common and API28 original bodies were replayed with read-only local aliases; no failure reproduced. Main's lock-stage evidence further narrows this actual event beyond these steps.",
+    "not_claimed": "This review coverage gap is not asserted to be the native first cause."
+  },
+  "remaining_ordered_boundaries": [
+    {
+      "stage": "INVOCATION_FLOCK",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/bound-r1/caller-static/actual-bound-r1/preflight185_once.py",
+      "line": 153,
+      "condition": "fcntl.LOCK_EX|LOCK_NB",
+      "current_proof": "New lockfile present, acquisition unproven; immediate BlockingIOError/OSError remains a conditional branch, not observed."
+    },
+    {
+      "stage": "GENERATION",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/bound-r1/caller-static/actual-bound-r1/reuse/d_once.py",
+      "line": 216,
+      "current_proof": "Exact a6cf12455c2547ca9fb3e850ae122f63 passes unchanged pure require_generation; no business call."
+    },
+    {
+      "stage": "NO_PRIOR",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/bound-r1/caller-static/actual-bound-r1/reuse/d_once.py",
+      "line": 217,
+      "checks": [
+        "dryrun.intent.json",
+        "dryrun.result.json",
+        "dryrun.stdout",
+        "dryrun.stderr",
+        "ingest.intent.json"
+      ],
+      "current_proof": "Main marker receipt covers three of five paths. dryrun.stdout and dryrun.stderr are NOT_OBSERVED, not PRESENT or ABSENT."
+    },
+    {
+      "stage": "SNAPSHOT",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/bound-r1/caller-static/actual-bound-r1/reuse/d_once.py",
+      "line": 227,
+      "definition_line": 108,
+      "reads": [
+        "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+        "/opt/quant-fabric/14_ledgers/durable_worker_autonomy_state.json",
+        "/opt/quant-fabric/14_ledgers/worker_upgrade_intervention_state.json",
+        "/opt/quant-fabric/11_packages/local-worker-client_windows_v1_manifest.json",
+        "/opt/quant-fabric/09_configs/quant_fabric_topology_v1.json"
+      ],
+      "pinned_gate": {
+        "path": "/opt/quant-fabric/10_scripts/worker_dispatch_gate.py",
+        "sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87"
+      },
+      "guards": "Original node age[0,120), exact185 identity/generation, idle, original Host, durable age[0,300)/same identity/empty blockers; original OBSERVABILITY_READ_ONLY system_observability dispatch gate; all five source bytes rechecked for change. No actual failure code preserved."
+    },
+    {
+      "stage": "DATABASE_BEGIN_AND_CEILING",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker163-candidate/maintenance010_common.py",
+      "line": 61,
+      "caller_source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/bound-r1/caller-static/actual-bound-r1/reuse/d_once.py",
+      "caller_line": 228,
+      "path": "/opt/quant-fabric/14_ledgers/v8_canonical_core.sqlite3",
+      "contract": "mode=ro, query_only, timeout3, progress deadline5s, BEGIN then MAX(commit_seq). No DB opened in this review. No corruption/WAL fault inferred."
+    },
+    {
+      "stage": "EXISTING_TASK",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/bound-r1/caller-static/actual-bound-r1/reuse/d_once.py",
+      "line": 231,
+      "definition_line": 154,
+      "contract": "in_transaction; sqlite_autoindex_outbox_2 columns commit_seq,ordinal;128x128 bounded metadata pages,5s/query and30s total; exact wanted task keys, JSON equality and fail-closed page-budget. These limits are not evidence any one failed at native runtime."
+    },
+    {
+      "stage": "BEFORE_INTENT_WRITE",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/bound-r1/caller-static/actual-bound-r1/reuse/d_once.py",
+      "line": 234,
+      "contract": "After closing DB: construct intent (utc/input reread/hashes) then common.exclusive at240. Missing intent alone cannot distinguish earlier checks from intent creation errors, or prove historical absence after an unobserved filesystem change."
+    }
+  ],
+  "minimal_delta_review_targets": [
+    "Preserve original failed runlogs/intent and exact ticket. No deleting, renaming-away or blind reusing dryrun-1; Main has not ingested.",
+    "Read-only diagnosis should identify the first actual finite stage and exception class/code, not rerun main/invoke/CLI, create an intent, acquire new task/lease or export raw exception context.",
+    "Include the two omitted no_prior stdout/stderr markers. Retain fixed source hashes and the exact task selector.",
+    "Where source/facts are used, show the original guard's outcome or incomplete/unknown; do not infer failure from absence or force future snapshots to reproduce historical conditions.",
+    "Any canonical diagnosis remains original mode=ro/query_only/WAL-aware bounded indexed reads. No DB dump, immutable shortcut, migration or reset.",
+    "Future repaired candidate is a separate fixed delta for independent review. No package/native/fullD/grant requalification is implied by this addendum."
+  ],
+  "replay": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight185-v7-r1/caller-startup-failure-r1/STARTUP_COMPONENT_REPLAY.json",
+    "bytes": 36657,
+    "sha256": "7ba7fa2fc6bc5340be4d3da014e0d3b099836b28c7ee0ab618fa7c86867d4dd0",
+    "status": "STARTUP_COMPONENT_CHAIN_PASS_STOPPED_BEFORE_LOCK_SNAPSHOT_DB",
+    "steps": [
+      {
+        "status": "PASS",
+        "step": "publisher_identity"
+      },
+      {
+        "status": "PASS",
+        "step": "load_caller"
+      },
+      {
+        "status": "PASS",
+        "step": "original_common_unmodified_import"
+      },
+      {
+        "status": "PASS",
+        "step": "API28_forward_common_fixed_originals"
+      },
+      {
+        "status": "PASS",
+        "step": "exact_review_and_publication_validation"
+      },
+      {
+        "status": "PASS",
+        "step": "original_response_functions_only"
+      },
+      {
+        "status": "PASS",
+        "step": "construct_argv_only_never_execute"
+      }
+    ]
+  },
+  "evidence_indices": {
+    "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/worker163-candidate/maintenance010_common.py": {
+      "bytes": 6912,
+      "sha256": "4749222939d3cb1382db254ae031d6bf7b272ac9607d5faf2732ff6a9bdcbfeb"
+    },
+    "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/MAIN_DRYRUN_CLOSURE_CURRENT.json": {
+      "bytes": 10716,
+      "sha256": "1d25fc6941b2dd9cc48974f0ba6b3dac5460e405cc223ab5f5565f63931eb119"
+    },
+    "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/MAIN_DRYRUN_READBACK.json": {
+      "bytes": 2232,
+      "sha256": "ad8825e248e1a9cb736f48c38cb3b6fa7741d15412f8a6077c683e38c99bfaa7"
+    },
+    "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/MAIN_DRYRUN_RETURN_READONLY.json": {
+      "bytes": 1078,
+      "sha256": "67bb4fbf08a35364b3dd4e4662f984422fdf345ca11ee890ad3651f612e64539"
+    }
+  },
+  "stage_marker": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/MAIN_DRYRUN_STAGE_MARKERS.json",
+    "bytes": 539,
+    "sha256": "bfeca671d2ceb78cccdc153d75f302fe1c45ddfba6ab2bc5de64b80c63dcb091"
+  },
+  "native_first_cause": "UNKNOWN",
+  "candidate_code_defect_proven": false,
+  "ingest_authorized": false,
+  "retry_authorized": false,
+  "side_effects": {
+    "SSH": 0,
+    "Hub_calls": 0,
+    "Windows_calls": 0,
+    "DB_connections": 0,
+    "Provider_calls": 0,
+    "SDK_calls": 0,
+    "business_dryrun": 0,
+    "ingest": 0,
+    "production_writes": 0
+  },
+  "old_package_publication_or_native_failure_reopened": false
+}

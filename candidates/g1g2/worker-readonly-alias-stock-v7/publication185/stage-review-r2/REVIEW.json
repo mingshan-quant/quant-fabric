@@ -1,0 +1,78 @@
+{
+  "schema": "qf.main_stage185.independent_review.v2",
+  "verdict": "LIMITED_SOURCE_GO_MAIN_STAGE185_R2",
+  "must_fix": [],
+  "candidate": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/main_stage185.py",
+    "bytes": 6324,
+    "sha256": "9d0e1e01e9cce00c4b39512428a6b4d55036298bc244e03c593ee0b5a664770a"
+  },
+  "scope": "Only R1 CE_STAGE185_01 receipt/intent lifecycle and packet parent-path collision delta. No package/publication/caller review.",
+  "r1_preservation": {
+    "manifest_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/main-stage-review-r1/MANIFEST.json",
+    "manifest_sha256": "92fcd9fd15d5bc9578e0b5e2fa510772f3c6ddd66b3bc1a220caa4df4a543b06",
+    "all_ten_entries_rehashed_unchanged": true,
+    "original_source_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/main_stage185.before-r2.py",
+    "original_source_sha256": "d804ae173697fdd92d9c4fec5a5ab7877c1bea7a4b8e688295b0ae7ce5002fa6",
+    "r1_failed_logs_unchanged": true
+  },
+  "results": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/main-stage-review-r2/RESULTS.json",
+    "sha256": "7a7e36aefdd3910be25c045ae76f37ba462b38600e0cbf8e2e3d0dab14bb7fd1",
+    "unique_tests": 40,
+    "passed": 40,
+    "failures": 0,
+    "errors": 0,
+    "groups": {
+      "author_original": 7,
+      "reused_safety": 19,
+      "original_counterexamples": 3,
+      "affected_delta": 11
+    },
+    "reuse_note": "The 18 unchanged safety checks are reused exactly; the prior prefix-conflict observation is updated to require pre-write rejection, yielding 19 safety checks. All three original CE function bodies are reused without changes."
+  },
+  "closed_findings": [
+    {
+      "id": "CE_STAGE185_01",
+      "priority": "P2",
+      "status": "CLOSED_FOR_PINNED_R2",
+      "evidence": [
+        "Timeout yields an UNKNOWN receipt; exact second receipt identity invokes transport zero times.",
+        "Malformed zero-exit response yields an UNKNOWN receipt; exact second receipt identity invokes transport zero times.",
+        "Missing receipt parent rejects before transport, zero transport calls.",
+        "Exclusive intent file and parent directory are fsynced before transport.",
+        "Existing intent alone, racing intent creation, and intent fsync failure prevent transport.",
+        "Simulated abrupt interruption or final receipt creation failure leaves the intent to block the next invocation.",
+        "Returned invalid readback records preserve lengths/hashes, never claim full_readback_equal."
+      ]
+    }
+  ],
+  "accepted_delta": [
+    "Packet file/parent conflicts reject before creating target root in both orders and a nested conflict.",
+    "Sibling pairs (a, a-b) and (a/b, a/bc) remain accepted as separate files.",
+    "Original pinned SCRIPT and four preflight function ASTs are unchanged.",
+    "All tested foreign bytes, hardlink, symlink, traversal, bounds and same-byte reuse protections remain intact."
+  ],
+  "bounded_observations": [
+    {
+      "id": "TIMEOUT_PARTIAL_STREAMS_NOT_RECORDED",
+      "blocking": false,
+      "text": "TimeoutExpired produces an intent and UNKNOWN receipt with fixed exception class, but partial stdout/stderr attributes are not hashed into the receipt. Absent hash fields are not proof of zero emitted bytes. This does not reopen the closed missing-attempt/no-retry finding."
+    },
+    {
+      "id": "FINAL_RECEIPT_POWERLOSS_LIMIT",
+      "blocking": false,
+      "text": "Intent file and directory fsync precede transport. The terminal receipt is file-fsynced, without a second directory fsync after its creation. The surviving intent supplies the reconciliation gate; stronger terminal-receipt survival under power loss was not demonstrated."
+    }
+  ],
+  "operating_boundary": [
+    "Main may adopt this exact R2 wrapper for its create-only fixed185 staging scope, subject to original source/packet pins and explicit reconciliation of any existing receipt or intent.",
+    "Do not delete or change receipt/intent identities to bypass UNKNOWN, and do not infer no remote effect from a missing terminal receipt.",
+    "Same-byte remote reuse remains intentional; this is not a transactional batch guarantee.",
+    "No SSH, network, production write, publication, dispatch, provider or model call occurred in this review.",
+    "Main's reported earlier19-file stage and completed publication were not rerun or re-signed.",
+    "No Windows/native/fullD/grant/financial qualification is granted."
+  ],
+  "runtime": "macOS27.0.1 arm64 / Python3.13.3, local OS sandbox",
+  "modified_candidate": false
+}

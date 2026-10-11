@@ -1,0 +1,25 @@
+{
+  "recorded_utc": "2026-10-11T20:24:49.117Z",
+  "unit": "qf185-publication-20261012-001",
+  "argv": [
+    "systemd-run",
+    "--no-block",
+    "--unit=qf185-publication-20261012-001",
+    "--property=Type=oneshot",
+    "--property=RemainAfterExit=yes",
+    "--property=Restart=no",
+    "--property=TimeoutStartSec=210",
+    "--property=UMask=0077",
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-I",
+    "-S",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/orchestration/run_publication185.py",
+    "--review-sha256",
+    "e75249d0f4bd28867fa3748b45396e651c74b51644d90c9b03860894cb8e416c"
+  ],
+  "review_sha256": "e75249d0f4bd28867fa3748b45396e651c74b51644d90c9b03860894cb8e416c",
+  "automatic_retry": false,
+  "qualification": "LIMITED_READONLY_STOCK_DIAGNOSTIC_PUBLICATION_ONLY",
+  "old_failed184": "7523_PRESERVED_NO_REPLAY"
+}

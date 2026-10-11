@@ -1,0 +1,63 @@
+{
+  "DB_opened": false,
+  "Host_qualification_proven": false,
+  "Provider_calls": 0,
+  "SDK_calls": 0,
+  "admission_qualified": false,
+  "capability_contract": {
+    "Host_qualification_required": false,
+    "canonical_nonempty": true,
+    "required_capabilities": [],
+    "task_type": "system_observability"
+  },
+  "durable": {
+    "blockers": [],
+    "generated_at": "2026-10-11T20:28:02.408168+00:00",
+    "idle_observed": true,
+    "same_generation": true
+  },
+  "explicit_filesystem_writes": false,
+  "fullD_or_grant_proven": false,
+  "manifest_sha256": "d75e6888f00f628a708f24760e1e29296df008aba6e78280d6c492290c03b730",
+  "observed_utc": "2026-10-11T20:28:04.316500+00:00",
+  "readonly": true,
+  "schema": "fixed185_actual_activation_projection_v1",
+  "sources": {
+    "canonical_manifest": {
+      "bytes": 128743,
+      "path": "/opt/quant-fabric/11_packages/local-worker-client_windows_v1_manifest.json",
+      "sha256": "d75e6888f00f628a708f24760e1e29296df008aba6e78280d6c492290c03b730"
+    },
+    "durable": {
+      "bytes": 6696,
+      "path": "/opt/quant-fabric/14_ledgers/durable_worker_autonomy_state.json",
+      "sha256": "d3e17158d1f56b54b6349132493205ccc68265a90ef8a0e32c57f599ae88320f"
+    },
+    "identity": {
+      "bytes": 1059,
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/RELEASE_IDENTITY.json",
+      "sha256": "424b4adf0312eaa9949f9139755bf38e94633900970588fce947a0208d1f11ab"
+    },
+    "node": {
+      "bytes": 16462,
+      "path": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+      "sha256": "856a07862c555f155f24dadc1362b0c086974d3c63d0a5077f638da8c46844e2"
+    }
+  },
+  "status": "NATIVE_185_IDENTITY_CAPTURED_NOT_CALLER_GO",
+  "task_calls": 0,
+  "worker": {
+    "canonical_authoritative": true,
+    "current_claim_id": null,
+    "current_task": null,
+    "identity_conflict": false,
+    "manifest_identity_hash": "95b008f8b0a482adc9dd5c6cf64cb59512eae6735ef78f7d00e515a4def4069c",
+    "package_hash": "0c0ffdef3c148130f96c43ebeb41e438fb1384c931017e5e1cef8c7080c584cc",
+    "runtime_instance_id": "a6cf12455c2547ca9fb3e850ae122f63",
+    "runtime_source_hash": "95415a31ca46eab0a808bb8df609546109a780dd6a6a9ffc832e0e0946a7ba1b",
+    "startup_owner": "task_scheduler_worker_host",
+    "timestamp": "2026-10-11T20:27:23.444438+00:00",
+    "worker_generation": "a6cf12455c2547ca9fb3e850ae122f63",
+    "worker_version": "1.1.23.185"
+  }
+}

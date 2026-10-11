@@ -1,0 +1,7 @@
+{
+  "returncode": 0,
+  "signal": null,
+  "stdout": "{\"readonly\": true, \"paths\": [{\"path\": \"preflight/invocation.lock\", \"exists\": true, \"regular\": true, \"bytes\": 0, \"mtime_ns\": 1791751013767182560, \"nlink\": 1}, {\"path\": \"preflight/dryrun.intent.json\", \"exists\": false}, {\"path\": \"preflight/dryrun.result.json\", \"exists\": false}, {\"path\": \"preflight/ingest.intent.json\", \"exists\": false}]}\n",
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+}

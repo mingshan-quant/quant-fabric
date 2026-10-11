@@ -1,0 +1,7 @@
+{
+  "returncode": 0,
+  "signal": null,
+  "stdout": "{\"source\": \"/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/runlogs/dryrun-1/RETURN.json\", \"bytes\": 639, \"sha256\": \"7687473f57a7b5a47bdd4a1f85c0ca3ffc1a2c19a5447bd36ddf7c2354d1998a\", \"record\": {\"automatic_retry\": false, \"elapsed_seconds\": 0.19370638101827353, \"error_type\": null, \"failure_code\": null, \"owned_child_exit_proven\": true, \"returncode\": 1, \"state\": \"UNKNOWN_RECONCILE_NO_RETRY\", \"stderr\": {\"observed_bytes\": 1532, \"observed_sha256\": \"c2dbf473c56e25bc2cfd1c657e7c5958b84d59f70f903e59e9462ce95d7c2921\"}, \"stderr_raw_exported\": false, \"stdout\": {\"observed_bytes\": 0, \"observed_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"stored_stdout_bytes\": 0, \"stored_stdout_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}\n",
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+}

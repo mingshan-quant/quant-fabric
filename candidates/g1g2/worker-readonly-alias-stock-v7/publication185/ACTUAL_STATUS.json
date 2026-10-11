@@ -1,0 +1,36 @@
+{
+  "observed_utc": "2026-10-11T20:56:00.428Z",
+  "worker_version": "1.1.23.185",
+  "production_publication": true,
+  "natural_activation": true,
+  "generation": "a6cf12455c2547ca9fb3e850ae122f63",
+  "dryrun": {
+    "unit": "qf185-dryrun-20261012-001",
+    "result": "UNKNOWN_RECONCILE_NO_RETRY",
+    "inner_exit": 1,
+    "task_intent": false,
+    "actual_task_registered": false,
+    "review_coverage_addendum": "actual/REVIEW_STARTUP_COVERAGE_ADDENDUM.json"
+  },
+  "Freqtrade": {
+    "Windows_formal": "2026.8",
+    "Windows_candidate": "2026.9"
+  },
+  "new_economic_results": 0,
+  "new_grants": 0,
+  "provider_calls_in_this_diagnostic": 0,
+  "total_subscription_cost": "UNKNOWN",
+  "next": {
+    "caller_diagnosis": "Nietzsche existing task",
+    "independent": "Popper existing task",
+    "production": "Main only",
+    "source_Hub_reader": "Original Cloud task",
+    "Dots_actual_consumption": false
+  },
+  "knowledge": {
+    "Google_adoption_id": "1PFHjXlnxDM0SI1OwmRzeaXOKNLAD5ckW",
+    "adoption_sha256": "ce58f957043195c5c975409006fedcc1187bd8bf6427ccb130fabd301a4eb5dd",
+    "later_dryrun_not_covered_by_Google_adoption": true,
+    "Obsidian": "summary/source index readback only"
+  }
+}

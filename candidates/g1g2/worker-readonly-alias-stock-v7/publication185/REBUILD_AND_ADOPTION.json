@@ -1,0 +1,218 @@
+{
+  "schema": "worker185_git_rebuild_and_actual_adoption_index_v1",
+  "repository_commit": "0398a1101f6d82382dc2b1ceeff599a944e533dd",
+  "actual_adoption": {
+    "scope": "Actual publication and natural185 identity/idle only; not native diagnostic success, fullD, grant, FT switch or economics",
+    "publication": {
+      "local": {
+        "root": "transport",
+        "path": "actual-publication-r1/publication.json"
+      },
+      "bytes": 1458,
+      "sha256": "9ec261caeaaf55a367ad5242b62aba1de2a6b5e8c903cfa1d845217d81683b42"
+    },
+    "publication_phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+    "publication_started_utc": "2026-10-11T20:24:53.118494+00:00",
+    "publication_finished_utc": "2026-10-11T20:24:53.913457+00:00",
+    "actual_publication_review": {
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/actual-bound-r1/review/results.json"
+      },
+      "bytes": 16188,
+      "sha256": "e75249d0f4bd28867fa3748b45396e651c74b51644d90c9b03860894cb8e416c"
+    },
+    "activation": {
+      "local": {
+        "root": "transport",
+        "path": "bound-r1/caller-static/actual-bound-r1/preflight/ACTIVATION.json"
+      },
+      "bytes": 2471,
+      "sha256": "a31d996cb7f5af31a1f3ccccf9fec17189e2ed3cd63ef869103572a4439b77b9"
+    },
+    "observed_utc": "2026-10-11T20:28:04.316500+00:00",
+    "observed_bjt": "2026-10-12T04:28:04.316500+08:00",
+    "worker": {
+      "canonical_authoritative": true,
+      "current_claim_id": null,
+      "current_task": null,
+      "identity_conflict": false,
+      "manifest_identity_hash": "95b008f8b0a482adc9dd5c6cf64cb59512eae6735ef78f7d00e515a4def4069c",
+      "package_hash": "0c0ffdef3c148130f96c43ebeb41e438fb1384c931017e5e1cef8c7080c584cc",
+      "runtime_instance_id": "a6cf12455c2547ca9fb3e850ae122f63",
+      "runtime_source_hash": "95415a31ca46eab0a808bb8df609546109a780dd6a6a9ffc832e0e0946a7ba1b",
+      "startup_owner": "task_scheduler_worker_host",
+      "timestamp": "2026-10-11T20:27:23.444438+00:00",
+      "worker_generation": "a6cf12455c2547ca9fb3e850ae122f63",
+      "worker_version": "1.1.23.185"
+    },
+    "manifest_sha256": "d75e6888f00f628a708f24760e1e29296df008aba6e78280d6c492290c03b730",
+    "old184_generation": "a05a6480e8d64275a63e9d6dcb55203f",
+    "caller_review": "Not included; review in progress at request. No future receipt synthesized.",
+    "buildtime_fields": "Keep BUILD_IDENTITY activation=NOT_OBSERVED_FOR_185 and publication=false unchanged as historical build facts; this separate actual index supersedes neither raw document."
+  },
+  "source_reconstruction": {
+    "existing_v7_carrier": {
+      "repository_path": "candidates/g1g2/worker-readonly-alias-stock-v7/ORIGINAL_TEXT_FILES.json",
+      "sha256": "86ee263b6130a9c8b259c58ca17cf6438e151982a6b53edf3bf3fe2ccfac6fc0",
+      "bytes": 113804,
+      "xz_sha256": "92df67cfd0cd3eee636a2c23e95e325ae67516d319bdfe6fd138b26139701241",
+      "raw_sha256": "4ebd8a22616c74cac3e06f98f6e49f12924aa4a3d428b7f1f07e240c5f4fd680",
+      "source_manifest_sha256": "dc14f541223c61b15161cd6bae8a5342ae4e0a424f27901e6606e8b0b6c5c416"
+    },
+    "carrier_recipe": "Validate the 11 {path,bytes,sha256,utf8} entries; parse FREEZE_RECEIPT; join each ordered chunk utf8.strip(), validate per chunk length/hash, base64-decode to 81848B XZ, bounded decode to 586911B UTF8 payload; validate 75 full rows including MANIFEST plus178 base-reuse aliases. Final source set252/2047272B. Materialization not done here.",
+    "existing_base_source_map": {
+      "repository_path": "candidates/g1g2/worker184-native-clause-v6/SOURCE_RECONSTRUCTION.json",
+      "base_manifest_sha256": "9e5c6563a51d25370d77eb3f457bf026b63f9e3e90dddef0293ca97f41975d23",
+      "all178_reuse_hashes_present_in176_entry_v6_map": true,
+      "qualification": "Mapping membership checked; not a rerun of all176 source files."
+    },
+    "existing_publication_maps": [
+      "candidates/g1g2/worker184-native-clause-v6/publication184/SOURCE_CUSTODY.json",
+      "candidates/g1g2/worker183-directory-stream-v5/publication183/RECONSTRUCTION.json"
+    ],
+    "exact_repo_objects_rechecked": [
+      "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/api28_binding.py",
+      "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/consumer_owner_scope.json",
+      "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/collect_maintenance010_r2.py",
+      "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/collect_metadata180.py",
+      "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/d_once.py",
+      "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/original_profile_once.py",
+      "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker169.py",
+      "candidates/g1g2/worker183-directory-stream-v5/publication183/transport/bound-r1/caller-static/reuse/publish_worker170.py",
+      "candidates/g1g2/worker184-native-clause-v6/publication184/transport/bound-r1/caller-static/local-worker-client_windows_v1.1.23.184_manifest.json",
+      "candidates/g1g2/worker184-native-clause-v6/publication184/assembly/build_release184.py",
+      "candidates/g1g2/worker183-directory-stream-v5/publication183/assembly/build_release183.py",
+      "candidates/g1g2/worker182-claimed-diagnostic-v4/composition/build_release182.py",
+      "candidates/g1g2/worker181-claimed-preflight-r3/build_release181.py",
+      "candidates/g1g2/worker181-claimed-preflight-r3/test_release181.py"
+    ],
+    "package": {
+      "before": {
+        "manifest_identity_hash": "030fec3b7ab416cbffbfa299c91cc26a6ae83d192399eceb4adc1d5e05075b9e",
+        "manifest_sha256": "d435513e5dc9e7e4e49e20bffe6a91501c146eeccaab34163e0d7b3916518458",
+        "package_sha256": "3d3a30154acd05cb67f98473e4d73feff6129494a17ce66ab8830b5b1de45a77",
+        "source_hash": "51957af40747fed6bea83f1b15dba5b0c630f9586ae8cd4d16497080fdc333f2",
+        "worker_version": "1.1.23.184"
+      },
+      "after": {
+        "worker_version": "1.1.23.185",
+        "member_count": 136,
+        "package_sha256": "0c0ffdef3c148130f96c43ebeb41e438fb1384c931017e5e1cef8c7080c584cc",
+        "manifest_sha256": "d75e6888f00f628a708f24760e1e29296df008aba6e78280d6c492290c03b730",
+        "manifest_identity_hash": "95b008f8b0a482adc9dd5c6cf64cb59512eae6735ef78f7d00e515a4def4069c",
+        "source_hash": "95415a31ca46eab0a808bb8df609546109a780dd6a6a9ffc832e0e0946a7ba1b"
+      }
+    },
+    "delta": {
+      "preserve_old_members": 131,
+      "old_member_count": 132,
+      "new_member_count": 136,
+      "replace": [
+        "local_worker_client.py (v7 insertion and VERSION 184->185 only)"
+      ],
+      "add": [
+        {
+          "source": {
+            "root": "cloud_v7",
+            "path": "runtime/qf_d_ft2026_8_unadopted_preflight_v7.py"
+          },
+          "sha256": "227c268e85573b446ed14603100cec9db3811b09c17e9a949ae684465945221e",
+          "bytes": 19110,
+          "carrier_member": "runtime/qf_d_ft2026_8_unadopted_preflight_v7.py"
+        },
+        {
+          "source": {
+            "root": "cloud_v7",
+            "path": "runtime/qf_d_project_native_pages_diagnostic_v7.py"
+          },
+          "sha256": "4657549fdd4c611a7418469a8580ef5859911ce52e7c0d5f919ce7974e6696aa",
+          "bytes": 17437,
+          "carrier_member": "runtime/qf_d_project_native_pages_diagnostic_v7.py"
+        },
+        {
+          "source": {
+            "root": "cloud_v7",
+            "path": "runtime/qf_d_project_readonly_diagnostic_v7.py"
+          },
+          "sha256": "64033df225acfd4ec583584c8a07d4335d138b36a72685bbf1c8069db879702b",
+          "bytes": 23394,
+          "carrier_member": "runtime/qf_d_project_readonly_diagnostic_v7.py"
+        },
+        {
+          "source": {
+            "root": "cloud_v7",
+            "path": "runtime/qf_d_readonly_alias_inventory_v1.py"
+          },
+          "sha256": "a1b80e997250f9f939d2c09f2edb36f355be039891b53fd1d77d5e2e52e7f03b",
+          "bytes": 4332,
+          "carrier_member": "runtime/qf_d_readonly_alias_inventory_v1.py"
+        },
+        {
+          "source": {
+            "root": "cloud_v7",
+            "path": "integration/qf_d_ft2026_8_preflight_diagnostic_insert_v7.py"
+          },
+          "sha256": "46dc5123ea4d4092a402c5f8b74068f6b197d8df5a4f29d5512a608fdd1d15d1",
+          "bytes": 6389,
+          "carrier_member": "integration/qf_d_ft2026_8_preflight_diagnostic_insert_v7.py"
+        }
+      ],
+      "worker_delta": {
+        "local": {
+          "root": "assembly",
+          "path": "FROM_184.patch"
+        },
+        "bytes": 8388,
+        "sha256": "2e0b2b1e6641884db2a497e737b70b26f7df90e5fb3c22dfb82eb6f22614536a"
+      }
+    }
+  },
+  "entrypoints_and_portability": [
+    {
+      "entry": "assembly/build_release185.py:compose(stamp), --verify-only",
+      "anchors": "21-35 imports184->183->182->181; 118-138 requires all252 source bytes; 160-200 preserves exact184 ZIP metadata; 289-306 verify-only",
+      "portable": false,
+      "needed": "Restore original relative scratch tree, exact builder parents, all252 received source files + pinned MAIN_RECEPTION, exact184 ZIP/raw manifest/config, fixed185 BUILD_STAMP and expected outputs. Existing no-argument main uses current time and writes; it is NOT an exact replay command."
+    },
+    {
+      "entry": "transport/prepare_components185.py:source_closure/baseline/prepare",
+      "anchors": "10-13 original named work root; 93-132 all47 prior bound objects and old184 SAFE_RESULT",
+      "portable": false,
+      "needed": "Map original184 bound manifest/reused blobs and SAFE_RESULT to exact scratch paths using existing184 custody map; retain old failed7523 semantics. No fresh Worker/task required for offline reconstruction."
+    },
+    {
+      "entry": "transport/prepare_transport185.py:assembly/publication/caller",
+      "anchors": "HERE/BASE imports; ASSEMBLY_REQUEST local refs; caller original actual refs",
+      "portable": false,
+      "needed": "Translate local locator-only paths in a separately identified scratch request, keep raw original request as provenance; use real saved package/publication review receipts, never synthetic review. Templates and bound outputs have separate identities."
+    },
+    {
+      "entry": "transport/main_stage185.py",
+      "anchors": "build_remote + explicit --original-stage/--original-preflight args",
+      "portable": false,
+      "needed": "Saved original SCRIPT/preflight sources can be supplied by exact mapped files; fixed /opt/quant-fabric target and SSH443 remain intentional production contract. Archive is not authority to run."
+    },
+    {
+      "entry": "tests",
+      "anchors": "test_release185.py:98 old181 helper; test_transport185.py:56 test_v5_consumer; test_materializer185.py ASSEMBLY_REQUEST; observation/test_observe185.py bound files",
+      "portable": false,
+      "needed": "Exact old181 test is committed and mapped; v5 consumer helper is one proposed small required source, not copied entire history. Mirror scratch layout and parameter locators before running tests; no tests rerun here."
+    },
+    {
+      "entry": "observation/observe185.py",
+      "portable": "standalone_stdlib_but_Hub_fixed",
+      "needed": "No local absolute workspace dependency at runtime; intentional fixed185 Hub paths. Actual run already observed by Main; not fresh evidence at future use."
+    }
+  ],
+  "remaining_small_gaps": [
+    "Source and Worker code can be restored by exact mapping + delta; byte-identical ZIP still needs retained184 ZIP/order/ZipInfo/compression metadata. No ZIP metadata-only rehydrator exists in this preparation.",
+    "No ready portable repo entrypoint is claimed. Mapping-only scratch rehydration is still needed; do not flatten directories or replace pinned source constants.",
+    "Current source/test/state text was read only; no package rebuild, old test rerun, publisher/caller invocation, or independent new approval."
+  ],
+  "evidence_path_semantics": {
+    "local_absolute": "Original evidence locators and layout inputs, not portable execution destinations or production authorization.",
+    "hub_absolute": "Exact original production contract/evidence targets. Retain literal meaning; never rewrite to broaden scope.",
+    "proposed_repo_relative": "New proposed custody locations only; restoring execution layout is a separate mapping step."
+  }
+}

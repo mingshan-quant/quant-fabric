@@ -1,0 +1,72 @@
+{
+  "schema": "fixed185_observation_source_relationship_v1",
+  "status": "LOCAL_HELPER_FROZEN_NOT_NATIVE_OR_PUBLICATION_GO",
+  "transport_base": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1",
+  "inherited_from": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release180-preparation/after-publication-r1/capture_activation180_stdout.py",
+    "sha256": "cf0ccb374ccc8767c1a5ee37b2a9474dbd2d01c4acfb34d67dc4fa8bfcd602c8",
+    "functions": "read/fresh/projection/main; port only fixed release identity and consumer-required generation pair; no project imports",
+    "changes": [
+      "185 fixed Hub path and release SHA",
+      "exclude actual184 a05a6480e8d64275a63e9d6dcb55203f plus consumer's other stale generations",
+      "strict ancestors and cross-sample inode/stat equality",
+      "no inherited Host capability requirement",
+      "bounded receipt/unit mode does not execute original runners"
+    ]
+  },
+  "sources": [
+    {
+      "path": "bound-r1/publication/RELEASE_IDENTITY.json",
+      "bytes": 1059,
+      "sha256": "424b4adf0312eaa9949f9139755bf38e94633900970588fce947a0208d1f11ab"
+    },
+    {
+      "path": "bound-r1/publication/source/FIXED_CONFIG.json",
+      "bytes": 3493,
+      "sha256": "3b575c2051417095485f17f63d182f0fa6fb07398849fb949c31d35b626d79ee"
+    },
+    {
+      "path": "candidate-r1/bind_actual_input185.py",
+      "bytes": 5216,
+      "sha256": "9ce0df409658d5924876e2366f8b118eddd3a8b08b662a9f94de359f9e4ef213"
+    },
+    {
+      "path": "candidate-r1/preflight185_once.py",
+      "bytes": 9168,
+      "sha256": "68be5cf84293adaaaa8b5dcdb80219d89dc814ce8b38798d9fa10ecd4730966a"
+    },
+    {
+      "path": "bound-r1/caller-static/preflight185_once.py",
+      "bytes": 9230,
+      "sha256": "23eaafad4c55fca13b9457ef15eedb0e0de23d31b3d2c6f415cc1d91658ed165"
+    },
+    {
+      "path": "bound-r1/caller-static/reuse/d_once.py",
+      "bytes": 16539,
+      "sha256": "dcc1e81f6500a32ad2b326bc702b2e9f7193639383590693bd233dc3d3482997"
+    },
+    {
+      "path": "outer_launch185.py",
+      "bytes": 2775,
+      "sha256": "d05409788982f8a1969a5d2714066a58cb858acb3e56e598bd06f8e64971725a"
+    },
+    {
+      "path": "bound-r1/publication/orchestration/run_publication185.py",
+      "bytes": 7547,
+      "sha256": "06a21ce18f89f9fbe12bd3c8942c5aecb7ad109642c25d1ee0164cf95d478224"
+    },
+    {
+      "path": "candidate-r1/run_bounded185.py",
+      "bytes": 7553,
+      "sha256": "4ad2ebb0296b3a70d6e854c511b735be68a47d3cc345efafe8dc39c8b9644cbd"
+    }
+  ],
+  "capability_source": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release180-preparation/caller-forward-api28-r1/fixtures/worker_dispatch_gate.py",
+    "sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87",
+    "anchors": "evaluate_worker_dispatch:348-354; d_once.snapshot:138-139; preflight185_once.load_caller:90-91",
+    "conclusion": "Fixed task_type system_observability; no required_capabilities passed. Canonical capability set must be nonempty. host177_native_qualification_v1 is NOT an activation prerequisite for this readonly task. This is source evidence, not a new live gate audit."
+  },
+  "consumer_output": "worker four pins + exact worker_generation/runtime_instance_id + startup_owner + canonical flags + manifest_sha256; local test extracts original activation_generation AST without importing caller/publisher",
+  "authority": "No task, grant, Host native qualification, fullD, FT switch, fee exemption or publication review is created."
+}

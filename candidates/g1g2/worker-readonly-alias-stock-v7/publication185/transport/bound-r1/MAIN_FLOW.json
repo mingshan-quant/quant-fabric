@@ -1,0 +1,95 @@
+{
+  "Hub": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport",
+  "all_placeholders_are_non_executable": true,
+  "automatic_retry": false,
+  "bounds": {
+    "Main_only_execution": true,
+    "automatic_retry": false,
+    "main_deadline_seconds": 180,
+    "normal_wait_seconds": 2,
+    "owned_reap_grace_seconds": 5,
+    "publication_subset_manifest_sha256": "2544c4cefa54f26042fe8d33b447b0fb3cafee54f37f2cec7d066fe10c175548",
+    "publisher_sha256": "29b7a51c38480e315b8010e8315f1b4debf0d412f9d31a3f6a357ad2751e53e6",
+    "schema": "worker185_original_bounded_publication_supervisor_v1",
+    "script_sha256": "06a21ce18f89f9fbe12bd3c8942c5aecb7ad109642c25d1ee0164cf95d478224",
+    "stderr_raw_exported": false,
+    "stream_limit_bytes": 2097152
+  },
+  "caller_request_fields": [
+    "static_directory",
+    "task_id",
+    "source",
+    "activation",
+    "publication_review",
+    "publication_receipt"
+  ],
+  "capture": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/run_bounded185.py",
+    "capture",
+    "--attempt",
+    "<1..20>",
+    "--review-sha256",
+    "<ACTUAL_CALLER_REVIEW_SHA>",
+    "--intent-sha256",
+    "<ACTUAL_INGEST_INTENT_SHA>",
+    "--floor-exclusive",
+    "<ACTUAL_INGEST_FLOOR>"
+  ],
+  "generation": "LATE_ACTUAL_ACTIVATION_ONLY",
+  "local_exact_bind": [
+    "<LOCAL_PHYSICAL_PYTHON>",
+    "-I",
+    "-S",
+    "-B",
+    "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/prepare_transport185.py",
+    "caller",
+    "--request",
+    "<ACTUAL_BIND_REQUEST.json>",
+    "--output",
+    "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/bound-r1/caller-static/actual-bound-r1"
+  ],
+  "old184_7523": "FAILED_CONSUMED_NO_REPLAY",
+  "outer_argv_definition": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release181-preflight-preparation-r3/main-transport/caller-final-r1/collector-v4-candidate-r1/transport185-r1/outer_launch185.py",
+  "outer_requirements": {
+    "Restart": "no",
+    "TimeoutStartSec": 210,
+    "launch0_is_business_success": false,
+    "no_block": true,
+    "original_Main_O_EXCL": true,
+    "same_actual_unit_and_argv": true
+  },
+  "publication": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-I",
+    "-S",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/orchestration/run_publication185.py",
+    "--review-sha256",
+    "<ACTUAL_POPPER_PUBLICATION_REVIEW_SHA>"
+  ],
+  "runtime": {
+    "dryrun": [
+      "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+      "-B",
+      "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/run_bounded185.py",
+      "dryrun",
+      "--attempt",
+      "1",
+      "--review-sha256",
+      "<SAME_ACTUAL_CALLER_REVIEW_SHA>"
+    ],
+    "ingest": [
+      "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+      "-B",
+      "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/run_bounded185.py",
+      "ingest",
+      "--attempt",
+      "1",
+      "--review-sha256",
+      "<SAME_ACTUAL_CALLER_REVIEW_SHA>"
+    ]
+  },
+  "schema": "worker185_Main_original_once_flow_v1"
+}

@@ -1,0 +1,11 @@
+{
+  "errors": 0,
+  "failures": 0,
+  "native_Hub_tested": false,
+  "schema": "observe185_local_synthetic_tests_v1",
+  "source_sha256": "b8b435cd3d38b2db0b1481665cb8c84b216bee9aca6e0ab7c34635fdaad99c2a",
+  "successful": true,
+  "systemctl_executed": false,
+  "test_sha256": "cb2cd7dc630bb2fedb321c21c6d4e34f804126ded74c0a94d42fb4a6ef20a0d4",
+  "tests_run": 15
+}

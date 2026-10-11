@@ -1,0 +1,39 @@
+{
+  "Worker_method_count": 275,
+  "added_members": [
+    "qf_d_ft2026_8_unadopted_preflight_v7.py",
+    "qf_d_project_native_pages_diagnostic_v7.py",
+    "qf_d_project_readonly_diagnostic_v7.py",
+    "qf_d_readonly_alias_inventory_v1.py"
+  ],
+  "all_other_methods_AST_unchanged": true,
+  "base_members": 132,
+  "byte_identical_original_members": 131,
+  "changed_members": [
+    "local_worker_client.py"
+  ],
+  "entire_worker_reversed_by_exact_insertion_and_VERSION": true,
+  "final_members": 136,
+  "legacy_execute_task_AST_recovered": true,
+  "manifest_changed_fields_only": [
+    "current_worker_version",
+    "download_url",
+    "files",
+    "generated_at",
+    "manifest_id",
+    "package_hash",
+    "package_size_bytes",
+    "source_hash",
+    "worker185_claimed_preflight_diagnostic",
+    "worker_version",
+    "zip_sha256"
+  ],
+  "removed_members": [],
+  "shared180_pins": {
+    "qf_freqtrade_candidate_health.py": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+    "qf_freqtrade_core_maintenance.py": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+    "qf_freqtrade_cost_consumer.py": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+    "qf_process_scope.py": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326"
+  },
+  "v3_v4_v5_v6_and_shared180_cost_core_unchanged": true
+}

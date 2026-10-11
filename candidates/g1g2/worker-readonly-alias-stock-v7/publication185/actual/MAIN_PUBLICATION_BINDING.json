@@ -1,0 +1,13 @@
+{
+  "at_utc": "2026-10-11T20:26:17.874Z",
+  "unit": "qf185-publication-20261012-001",
+  "main_intent_sha256": "076f71aa8f0887c1663e9382d086a660926e4039a7e1354c3e912c7b3e7c854e",
+  "unit_returncode": 0,
+  "inner_publisher_argv_matches": true,
+  "supervisor_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release185-v7/main-transport/orchestration/run_publication185.py",
+  "review_sha256": "e75249d0f4bd28867fa3748b45396e651c74b51644d90c9b03860894cb8e416c",
+  "publication_sha256": "9ec261caeaaf55a367ad5242b62aba1de2a6b5e8c903cfa1d845217d81683b42",
+  "receipt_stdout_semantically_equal": true,
+  "qualification": "PUBLICATION_COMPLETED_NOT_ACTIVATION_OR_RESEARCH",
+  "main_comparison_note": "Direct inner-vs-outer comparison was false because supervisor invokes publisher; verified inner against frozen publisher argv instead."
+}
