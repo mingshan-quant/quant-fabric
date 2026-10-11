@@ -1,0 +1,93 @@
+{
+  "schema": "independent_root_probe_actual_non_SYSTEM_closeout_v1",
+  "verdict": "NO_GO_CURRENT_HARNESS_IDENTITY_PRECONDITION_REFUSED",
+  "at_utc": "2026-10-11T06:31:40.869764+00:00",
+  "reviewer_thread_id": "01a1249e-d757-70c0-be6b-397eb15fa0ac",
+  "references": {
+    "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/native-qualification-root-maintenance-r1/MAIN_WINDOWS_PROBE_STDERR.txt": {
+      "bytes": 1392,
+      "sha256": "263387c020d9b3fc3829763e04b78b84a049264e4f1f2083f0b094b6e4b4bd77"
+    },
+    "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/native-qualification-root-maintenance-r1/MAIN_QQ_PROBE_RETURN_AX.txt": {
+      "bytes": 20431,
+      "sha256": "8640b41ac936da95e1767c1682a14382533f4e2efc12fd4d2ea735f129a58d56"
+    },
+    "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/native-qualification-root-maintenance-r1/Invoke-RootProbe.ps1": {
+      "bytes": 1823,
+      "sha256": "42c4483ccbf1c30ef8cfb6c87eec17987f0c907ab77c86873ebaaff0d89ec3fd"
+    },
+    "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/host177-handoff-executor-r1/release180-forward-native-result/root-maintenance-probe-r1/REVIEW.json": {
+      "bytes": 11736,
+      "sha256": "e46822aa4e6f644c3ada3b0b8ac9c9b217ddcc5d4bd3a1b03ec9bab55c353588"
+    }
+  },
+  "actual": {
+    "observed_utc_reported": "2026-10-11T06:20:06Z",
+    "duration_seconds_reported": 0.28,
+    "exit_code_reported": 1,
+    "stdout_bytes_reported": 0,
+    "principal_reported": "Non-SYSTEM local user, SID S-1-5-21-...-1001",
+    "refusal": "real_SYSTEM_required",
+    "source_location": "Invoke-RootProbe.ps1:6",
+    "phase": "LAUNCHER_PRINCIPAL_GATE_BEFORE_PROBE",
+    "raw_stderr": {
+      "encoding": "UTF-16LE with BOM",
+      "bytes": 1392,
+      "sha256": "263387c020d9b3fc3829763e04b78b84a049264e4f1f2083f0b094b6e4b4bd77",
+      "carrier": "MAIN_WINDOWS_PROBE_STDERR.utf16le.b64"
+    },
+    "transport": "The three AX base64 segments (300/300/4) reconstruct452B gzip and the exact1392B stderr.",
+    "evidence_boundary": "Raw stderr corroborates the actual SYSTEM guard rejection. Account/SID suffix, timestamp,0.28s, exit1 and empty stdout are supplied Harness report fields, not independently queried Windows state."
+  },
+  "protection": {
+    "original_SYSTEM_gate_effective": true,
+    "probe_root_py_entered": false,
+    "launcher_source_pin_checks_reached": false,
+    "launcher_Worker_CIM_checks_reached": false,
+    "Python_probe_child_started": false,
+    "native_ABI_root_ACL_directory_inflight_probe_reached": false,
+    "root_acl_or_task_action_from_this_gated_invocation": false,
+    "boundary": "Early guard is before all these call sites in the fixed launcher. Harness separately reported identity/PID prechecks and staging/receipt file writes; do not describe the entire Windows session as zero filesystem effects."
+  },
+  "correction": {
+    "withdrawn_inference": "Directory owner SYSTEM implies Harness process/effective identity SYSTEM.",
+    "correct_boundary": "An object's owner SID is independent of the caller process/effective token. A SYSTEM-owned root or Worker does not establish a SYSTEM Harness.",
+    "prior_review": "e46822aa4e6f644c3ada3b0b8ac9c9b217ddcc5d4bd3a1b03ec9bab55c353588 remains a conditional source-limited review, not historical proof of SYSTEM identity. Its execution precondition was not met here.",
+    "no_source_regression_inferred": true
+  },
+  "qualification": {
+    "source_limited_review_preserved": true,
+    "current_QQ_Harness_root_probe_eligibility": false,
+    "root_repair_onsite_qualification": false,
+    "new_root_ACL_empty_directory_or_process_sample": false,
+    "native_ABI_qualified": false,
+    "cleanup_complete": false,
+    "Host_or_Hermes_PASS": false,
+    "ordinary_Worker_failure_inferred": false,
+    "all_research_blocked": false,
+    "scope": "This refusal is specific to the current non-SYSTEM Harness root-probe/maintenance route. Unrelated research keeps its own original authority, budget and safety gates; this is not a new global prerequisite."
+  },
+  "mandatory_limits": [
+    "No QQ retry of this probe under the unchanged non-SYSTEM channel.",
+    "Do not lower/remove SYSTEM gate, impersonate identity, elevate, or use services/Scheduler/WorkerHost as an unapproved bypass.",
+    "Do not stage/run repair_root.py, modify ACL, dispatch tasks, restart/kill Worker or Host.",
+    "Consumed86 and other old qualification nonces remain terminal; no execute/secure/qualification replay.",
+    "No alternative implementation or production action is prescribed by this review. A different lawful execution route would require separately established actual identity and scope, not this receipt."
+  ],
+  "verification": {
+    "fixed_local_evidence_checks": 6,
+    "passed": 6,
+    "failures": 0,
+    "source_suites_rerun": 0,
+    "Windows_or_Harness_calls": 0,
+    "note": "No new implementation; verify_actual.py is local evidence reconciliation only."
+  },
+  "reviewer_operations": {
+    "SSH": 0,
+    "Windows": 0,
+    "QQ_calls": 0,
+    "Provider": 0,
+    "production_writes": 0,
+    "source_changes": 0
+  }
+}

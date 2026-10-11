@@ -1,0 +1,33 @@
+{
+  "schema": "qf_main_actual_receipt_index_v1",
+  "observed_utc": "2026-10-11T06:34:59.878Z",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "scope": "API28 restoration only; RUN_R2 failed; not research/grant",
+  "google01": {
+    "at_utc": "2026-10-11T06:19:31.010Z",
+    "google_id": "1HHCRaXl7TKkyFe_LZbNzahJ3j7zJ_pIi",
+    "url": "https://drive.google.com/file/d/1HHCRaXl7TKkyFe_LZbNzahJ3j7zJ_pIi/view",
+    "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+    "bytes": 94798,
+    "sha256": "ee4ac03f2f1fe45469aa0776087a8de9e764100d10422beb1ca3d2e3fcfba6b1",
+    "matches_local": true
+  },
+  "Hub_originals": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/knowledge/20261011-main-1412",
+  "independent_result": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011/read-only/run-three-launcher-review/r2/recovery-main-20261011t0557z/FINAL_RESULT_QUALIFICATION.json",
+    "bytes": 25950,
+    "sha256": "a866c77b37f48084fd331f192fd0dffdbaf6f009c1596f348e3bce4333d5346c",
+    "verdict": "ACCEPT_RESTORED_API28_BASELINE_ONLY_NOT_R2_RUN_ADOPTION"
+  },
+  "Dots": {
+    "actual_full_readback": true,
+    "embedded_members_verified": 24,
+    "readback_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/source-reception-20261011/DOTS_MAIN1412_FULL_CONSUMPTION_1432.txt",
+    "sha256": "5f6f13494a2ddc295bd34cd17326bd26ab8056b1e3d4dc6d1601182ca1474ceb"
+  },
+  "R3": {
+    "manifest": "eb00057ed091d15b550c888e6011421c89dd06c4075379ce0536157904822209",
+    "staged_only": true,
+    "production_adopted": false
+  }
+}

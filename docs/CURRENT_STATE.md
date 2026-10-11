@@ -1,5 +1,21 @@
 # 当前状态与精确接棒
 
+## 2026-10-11 14:32增量：R3仅暂存；Windows身份推断纠正
+
+- 原Cloud R3的797件已完整核同；14:25:40在Hub按实际index/profile及逐行目标暂存94件，未替换生产入口。固定manifest `eb00057ed091d15b550c888e6011421c89dd06c4075379ce0536157904822209`；最终deployer `f6e3b88aea9c87daf44874c8d93fff2bed8ba1f1fd76d9578d6ce78775b90af4` 正由Laplace做受影响独核。copy-plan头部旧目录及unsigned scope定义旧R2 subject为非运行元数据陈旧项，不能据此覆盖旧源或签发新资源；原Cloud接最小纠正。
+- 14:20:06原QQ Harness实际身份为普通Windows账户，而非SYSTEM。目录所有者不能代替进程身份，Main此前推断撤回。固定只读probe启动器正确拒绝 `real_SYSTEM_required`，0.28秒、exit1，Python探针未执行，未改ACL/服务/Worker；原stderr1392B/SHA256 `263387c020d9b3fc3829763e04b78b84a049264e4f1f2083f0b094b6e4b4bd77` 已完整保全。该支不从QQ重试、提权或降gate，旧86不重跑；它不构成全部旧版研究前置。
+- Dots已全文读回14:12冻结的94798B Google01并核同24项嵌件，实际采用的是恢复API28基线的限定接受；本次14:32纠正也已实际送达。旧01不包含之后的探针拒绝，不能扩大覆盖。Main、原Cloud和原独核者继续各自写面；有效grant、D资源生产者、typed engine及新经济结果仍未闭合。没有新Owner动作。
+
+## 2026-10-11 14:23：R2失败后基线恢复接受；R3实收待现场资格
+
+- G2.3：R2先因observer锁忙零写拒绝，锁释放后新attempt暴露 `cached_project_origin:__mp_main__`，并在原恢复stop阶段超时。14:03:21三份旧入口恢复，三次独立健康采样及新Worker心跳成立；限定裁决 `a866c77b37f48084fd331f192fd0dffdbaf6f009c1596f348e3bce4333d5346c` 只接受API28恢复基线。14:16两API PID594885/594886仍稳定，TLS累计restart1未重置，daemon6959/crond6969未动；R2失败不改写、不原样重试。
+- 原Cloud R3已由Main完整接收797件/10857682B，manifest `eb00057ed091d15b550c888e6011421c89dd06c4075379ce0536157904822209`；相对R2复用728件。Laplace已实际接受影响现场资格复核，Main唯一生产writer；接收不等采用。Cloud原D写面继续较小FT2026.8首跑路径，不削弱D/RAM/pending/lease/Job保护。
+- Windows旧86输出6197B原件已核同，当前根目录DACL未受保护是只读采样事实，不能倒推旧失败唯一原因或清理完成。诊断源获限定GO；新固定根probe经独核 `e46822aa...` 后仅三件只读运行文件通过原Harness运输，实际结果待接，不改ACL、不重跑旧nonce。
+- G1/O1.2：新经济结果0，正式Windows FT2026.8，D/typed engine及有效grant仍未闭合；订阅/Harness实际费用UNKNOWN、旧HELD保留。Host资格和2026.9升级不是全部旧版研究的前置。无新Owner动作；未部署研究不能声称Mac离线自动执行。
+- O1.3：[本次01精确原件](https://drive.google.com/file/d/1HHCRaXl7TKkyFe_LZbNzahJ3j7zJ_pIi/view)94798B/SHA256 `ee4ac03f2f1fe45469aa0776087a8de9e764100d10422beb1ca3d2e3fcfba6b1` 已Main、Hub、Google全文核同，覆盖两次R2终态、16个恢复成员、三次健康采样及Windows原件/限定独核；原API长日志仅索引。Dots已实际接收14:07直接回文，本94798B全文消费另核；Obsidian仅摘要/索引。受拒02及Cloud受拒源保持停止，03不提前晋升。
+
+以下历史按其时点保留，不将失败覆盖成成功。
+
 ## 2026-10-11 13:35：RUN首次采用失败已回退；API28恢复获限定接受
 
 - G2.3：`main-20261011t051029z` 三入口事务真实失败，首个启动错误为 `research_run_profile:cached_project_origin:__main__`；部署器随后读已退出进程产生的 FileNotFoundError 不能替代首因。三份旧入口已恢复，两API恢复运行，原daemon/crond未重启。非作者裁决 `129f5ea86d3f4876ae3beb72b70e8ccc60ce44fa09dc5bf64c73eb20d58aa586` 仅接受恢复后的API28基线，不接受失败RUN、不授权原样重试。原Cloud继续同范围启动返修，Main唯一现场发布。
