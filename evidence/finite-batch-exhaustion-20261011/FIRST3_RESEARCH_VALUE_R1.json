@@ -1,0 +1,95 @@
+{
+  "status": "NO_NEW_FIRST_RUN_BLOCKER_FOUND_IN_EXACT_STATIC_SCOPE_DEVELOPMENT_ONLY",
+  "date": "2026-10-11",
+  "base": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/deterministic-grant-intake-20261011",
+  "path_rule": "All paths are relative to base unless stated; JSON pointers and source lines refer to exact hashes below.",
+  "reuse_without_rerun": [
+    {"path": "read-only/run-role-live-preparation/external-owner-r2/REVIEW.json", "sha256": "6d92fc94ba8b7898dfd5e5b0e1dba93364bed064fc064c5ed3205d112bb2166f", "coverage": "31 checks: external owner/path/pin boundaries and synthetic39 reference propagation. Not formula reachability, timing backtest or economic acceptance."},
+    {"path": "read-only/governance-r9-activation-preparation/assembly-r2-independent/REVIEW.json", "sha256": "76e1218e543e227f335ad2842c7deb379fb41675e7920f9432f08be1059da272", "coverage": "39 materials: original catalog/epoch, exact source/archive identities, unchanged numerical cost/task contracts; no actual trade cashflows, independent OOS or double-adverse qualification."},
+    {"path": "read-only/governance-r9-activation-preparation/assembly-r2-independent/CHECK_RESULTS.json", "sha256": "a3e28a43df8dc823d6343fd71fea81848bc02575b3968cde8db2d188db16a12a", "coverage": "Reuse original_cost_and_archive_bytes and six_affected_negative_cases. No market archive decompression or signals calculated here."},
+    {"path": "main-finite-supply-preparation/family-and-rebind-r1/prepared-r1/FAMILY_ASSESSMENT.json", "sha256": "49df57b659c26a21416320dc15b40f47087577a327f5b3de3f5b626daf92cfa0", "coverage": "Three distinct declared mechanisms, two coarse labels; not three independently accepted families. Mark is not a spot leg."}
+  ],
+  "material_roots": {
+    "catalog": "cloud-finite-supply-request-r2/closure/metadata/finite-supply-r1/actual-source-catalog",
+    "materialized": "main-finite-supply-preparation/assembly-request-r2/attempt-03/materialized",
+    "worker_zip": "../windows-adoption/host177-handoff/release180-preparation/local-worker-client_windows_v1.1.23.180.zip"
+  },
+  "complete_pointer_chain": {
+    "catalog_file": "source-catalog.json",
+    "catalog_sha256": "e2b6fb6ca8d924eafa2811d7199d3cd5c4c6568998531571b035212e5c13f66f",
+    "materialized_receipt": "ASSEMBLY_RECEIPT.json",
+    "receipt_sha256": "c0f41662ee8db893c96de60ba1180174ddbfda157720eb7379e31df988e559f8",
+    "receipt_boundary": "consumer_qualification=exact AST-selected original validation bodies; not installed modules; economic_results=0. All 39 dependency refs remain in the original receipt, not copied into this note.",
+    "task_path_rule": "materialized/11_packages/research_programs/finite178-<mechanism>-0f5948a25e756f45/trial.task.json",
+    "task_scope": "Retained source assembly, NOT a grant or selected future Worker. New final-package assembly must preserve reviewed research semantics; identity/window rebinding is not new economic evidence."
+  },
+  "static_formula_findings": [
+    {
+      "mechanism": "basis_compression",
+      "contract": "mechanisms/basis_compression/execution-contract.json",
+      "contract_sha256": "28eed4d8054702d74d55c54309a198825b25257c248ba3641cffc41ec84d6cc6",
+      "compiled": "mechanisms/basis_compression/QFFinite3d8f9e15ff2a88b8010e8719.py",
+      "compiled_sha256": "25eff28ca7531fe862d72453dbbc337624f91ece0485fa3c1c44d8adc7374cb4",
+      "task_sha256": "fe6e1fe98c701cfc091df2e747ee918063926ed3ec577ee8c44a081f0b3746da",
+      "formula": "At signal row t: b_t=C[t-1]/M[t-1]-1; db=b_t-b[t-1]; r=C[t-1]/C[t-2]-1. Fresh(b<0 and db>0 and r>0) enters long; mirrored inequalities enter short.",
+      "algebraic_noncontradiction": "Not a market fixture/run: completed F sequence 99,98,99 with M=100 gives the prior long condition false then b=-0.01, db=0.01, r>0, and exit_long false; mirror 101,102,101 supports short. Positive volume assumed. Thus no always-false conjunction is implied by the formula.",
+      "meaning": "Single-leg futures/mark dislocation convergence with directional confirmation; neither spot/futures hedge nor funding arbitrage. Missing/zero denominator propagates missing, not a fabricated finite value.",
+      "refs": ["compiled:22-26", "compiled:71-122", "compiled:139-183", "contract:/signals"]
+    },
+    {
+      "mechanism": "price_168h_momentum",
+      "contract": "mechanisms/price_168h_momentum/execution-contract.json",
+      "contract_sha256": "ea0262bf6955d3b13aeead4737809991ab2ef987f16c3f32bb2f98c795a76f57",
+      "compiled": "mechanisms/price_168h_momentum/QFFinitef8dfcc9633325797b63db8b0.py",
+      "compiled_sha256": "ac0d08da7e3b2229eefffe612e868cefd79a2e322c022415cca0d7aa0620aaea",
+      "task_sha256": "c7a405d9e4ffbb722e511afa3b46fb3208479597de6c4d9118acd91d1ba6ca2c",
+      "formula": "R_t=C[t-1]/C[t-169]-1; fresh R>0 enters long, fresh R<0 enters short; opposite/nonpositive sign exits.",
+      "algebraic_noncontradiction": "Prior R=0 followed by R=0.01 allows long without exit_long; negative mirror allows short. fresh_true means false-to-true transition, not entry on every positive-return bar.",
+      "meaning": "After stoploss/ROI while sign stays unchanged there need not be an immediate re-entry; this is the fixed event-entry design, not a source mutation or universally false strategy.",
+      "refs": ["compiled:22", "compiled:68-119", "compiled:136-180", "contract:/signals"]
+    },
+    {
+      "mechanism": "shock_reversal_prior168",
+      "contract": "mechanisms/shock_reversal_prior168/execution-contract.json",
+      "contract_sha256": "4f29d08e12b732797e1d7cb3f353a83fda42146198068dc195f47b5d744894d3",
+      "compiled": "mechanisms/shock_reversal_prior168/QFFinitece075df70cc566b5e23ff6e5.py",
+      "compiled_sha256": "bea1b37f5d30dad013f0c771bd4d313e6599077b6297f8a47ea8c06b64e5d60c",
+      "task_sha256": "53ca0a7c4f3a7f0bef4441f4fd0175d7a8ab47a799526460ef05ee4913bb439d",
+      "formula": "r_t=C[t-1]/C[t-2]-1; z_t=(r_t-mean(r[t-168..t-1]))/sample_std(r[t-168..t-1]). baseline_lag=1 excludes the tested r_t. Fresh z<-2 buys; z>2 sells; exit_long r>=0, exit_short r<=0.",
+      "algebraic_noncontradiction": "A prior 168-return distribution alternating +/-0.001 followed by -0.01 has finite negative z below -2 and negative r, so long and no exit_long are jointly possible. Positive mirror supports short. These are mathematical witness conditions, not computed signals or trades.",
+      "meaning": "Zero variance remains NaN and suppresses entries. Nonzero prior mean can produce entry/exit overlap on some bars, but this is not universal contradiction and no sampled reachability is claimed.",
+      "refs": ["compiled:22", "compiled:68-119", "compiled:136-180", "contract:/features/2/transforms/0"]
+    }
+  ],
+  "timing_boundary": {
+    "checked": "All three base price/informative sources use lag_buckets=1; only positive difference/pct_change periods; trailing rolling_z uses baseline_lag=1, min_periods=168. No forward shift, centered window or whole-sample normalization in these compiled formulas. startup_candle_count=240; fixed task requests 240 warmup candles. Funding is cost data, not a signal feature.",
+    "not_claimed": "No point-in-time/native-engine timing acceptance. volume[t]>0 is an entry/exit gate; actual closed-bar execution and informative merge availability still belong to original native execution evidence. No market signal count, actual positive-volume trigger, missing-bar behavior or future result is invented.",
+    "exposure": "All original tasks explicitly mark exposed_before_design=true, new_independent_evidence=false and DEVELOPMENT_EXPOSED_NOT_INDEPENDENT_OOS. Causal indexing is not independent-OOS design."
+  },
+  "cost_sources": {
+    "zip_member_hashes_checked_against_180_manifest": {
+      "qf_research_cashflow.py": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "qf_freqtrade_cost_consumer.py": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+      "local_worker_client.py": "25b1f7594e73b5cbb9636f7188a2bde861f1458ba0342a1f36630e43ae6ee41a"
+    },
+    "hub_source": "cloud-finite-supply-request-r2/closure/candidate/runtime/development_economic_interpretation.py",
+    "hub_source_sha256": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6",
+    "hub_binding": "Same bytes verified in existing ad4a fixed-run-source runtime and profile pin. Package member reads are source checks, not new live Worker qualification."
+  },
+  "cost_findings": {
+    "parameters_reused": "fee=0.0005 per leg; baseline slippage=0.0005 per leg; stress slippage=0.001 per leg; signed native funding; stake100/leverage1. Original 39 review already proved all three equal the original contract.",
+    "2026_8_route": "qf_freqtrade_cost_consumer.requested:81-87 is false for these v1/2026.8 contracts; dispatch_cashflow:272-274 calls legacy.build_cashflow_evidence. No 2026.9 switch inferred or required by this cost choice.",
+    "single_count": "qf_research_cashflow:329-371: P=directional price-notional difference; F=open_notional*fee_open+close_notional*fee_close; U=signed native funding_fees. Reconcile N=P-F+U against native profit_abs. Base net=N-baseline_slippage. Stress net=N-stress_slippage-additional_fee-adverse_funding. Stress replaces baseline slippage; it does not subtract both. Order funding is a reconciliation check, not a second funding addition.",
+    "columns": "cashflow totals:price_pnl (gross pure price, not net), funding_pnl, fees, slippage_cost, native_profit_abs, net_after_slippage, stress_net; exact source 364-371,403-421,511-527. Pure-price-after-cost, if reported, must be explicitly distinguished from gross price_pnl and total net including funding; this note creates no new output field/standard.",
+    "consumer": "development_economic_interpretation.validated_cashflow:157-245 rechecks task contract, aggregate price+funding-fees/native, baseline/stress arithmetic and notional rates. It explicitly does not prove funding history completeness.",
+    "legacy_labels": "Worker futures_risk estimates at8966-9013 are separate diagnostics, not operands of validated cashflow. Hub cost_gate_projection:277-287 labels gross_before_trading_fees_including_funding; this is NOT pure price. Its legacy slippage_stress_net is baseline net; preregistered_stress_net is the distinct stress result.",
+    "strict_acceptance_limit": "Task stress additional_fee_rate=0 and adverse_funding_rate_once=0. This is NOT doubled-all-adverse-cost acceptance. VALID cashflow is development arithmetic reconciliation, not independent funding-completeness or advantage proof. Worker:9258-9276 disables promotion for required cashflows."
+  },
+  "decision": {
+    "new_first_run_blocking_counterexamples": [],
+    "scope": "No obvious universally-false formula, forward-index formula or double-counted baseline cashflow found in these fixed sources. Not a proof of trade count, profitability, absence of all runtime leakage or complete final-package behavior.",
+    "no_new_gate": "Proceed through existing first-run resource/grant/native guards when satisfied; do not add a formula-study, new mechanism or strict-OOS gate merely because this static review cannot supply future results.",
+    "information_value": "Three distinct source hypotheses can yield useful DEVELOPMENT falsification/cost attribution. Same exposed sample, same mechanism with new Worker/task identity, or engineering rerun is not a new independent trial/family. Existing semantic admission/dedup remains; no broad history scan or claim of zero historical repeats here.",
+    "execution": "Only local retained sources/material pointers and three selected ZIP members read. No strategy/market/model execution, data download, application import, network/SSH, formula/threshold/scope change, grant or production/Cloud write. Existing 31/39 tests/reviews not rerun; old records unchanged."
+  }
+}
