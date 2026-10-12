@@ -55,10 +55,23 @@
       "bytes": 6570,
       "sha256": "6e644bc8aac914a6f774bda11335e3bde5e8b6e8c243b243d757376e02bfe604",
       "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption-independent-review/claimed-preflight186-terminal-r8-r1/actual-terminal-r1-review/REVIEW.json"
+    },
+    {
+      "path": "KNOWLEDGE_AND_DOTS_READBACK.json",
+      "bytes": 3741,
+      "sha256": "681edf08a447b2cc482666b4fde0c7d7c946c7fdd15b4c48a2eafcad7308778b",
+      "source": "Actual post-publication readback and native UI receipt"
+    },
+    {
+      "path": "DOTS_NATIVE_RECEPTION.txt",
+      "bytes": 667,
+      "sha256": "afbc28da2d9505301fe507c3c9a28c56432495ddd71687581961ca14a8df8adb",
+      "source": "Actual post-publication readback and native UI receipt"
     }
   ],
   "private_result_exported": false,
   "new_economic_results": 0,
   "new_research_grant": false,
-  "qualification": "LIMITED_ACTUAL_DIAGNOSTIC_ACCEPT"
+  "qualification": "LIMITED_ACTUAL_DIAGNOSTIC_ACCEPT",
+  "updated_utc": "2026-10-12T00:24:12.065Z"
 }

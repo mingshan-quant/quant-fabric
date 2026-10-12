@@ -6,7 +6,9 @@
 - 目录观测 64 页、38 页待处理，状态 PARTIAL；原生 RAM/D 卷数值已取得。当前计算接口仍明确 `ORIGINAL180_HAS_NO_LIVE_JOB_REGISTRY`，不能据接口返回将进程或写入风险填零。新 checkpoint、D 首次采用、研究准入/引擎尚未成立。
 - [Hub R7 原件](../evidence/worker186-live-diagnostic-and-hub-r7-20261012/R7_ACTUAL_SUMMARY.json)：一次首轮及终轮 EOF 读取完成，26 项数值边界未知的潜在义务、754 退役控制、1 隔离原件均保留。完整输出由 Main/Hub 保管；此处保存安全切片，生产 API28 未被替换。
 - 原 Cloud 继续有限正增长、真实预留及 Job/父进程写入边界合同；Hermes/有权治理落实资源，Main 保留现场集成。尚无真实研究 grant、新经济结果为 0，Windows 正式 Freqtrade2026.8、2026.9 候选。研究持续运行及 D 业务日完整计量仍待证。
-- 本轮模型切换后的实际元数据为 GPT-6.1 Sol／Ultra，速度未暴露，旧模型记录保留。本次 Google01/Obsidian 增量待补；此前 35904B 包仅覆盖其原冻结范围。Dots 新消费未证，无新增 Owner 材料动作。
+- 本轮模型切换后的实际元数据为 GPT-6.1 Sol／Ultra，速度未暴露，旧模型记录保留。[本次 Google01](https://drive.google.com/file/d/18-6JkCINWKdKg5okzhflEqT3sLZyrfAa/view) 84599B/`6ff14c42...` 已全文核同，Hub 同内容及 Obsidian 摘要读回成立。Dots 原浏览器通路恢复可读，07:43 明确全文核读 84599B/35904B 并消费限定状态；旧原生 notfound 和 debugger 失败按原时点保留。见同目录 `KNOWLEDGE_AND_DOTS_READBACK.json`、`DOTS_NATIVE_RECEPTION.txt`。原协作评论 `6115128560` 已发布并读回，PR9 仍 Draft、base 为 `codex/onsite-integration-20261006`。无新增 Owner 材料动作。
+
+08:05 接续：原 Cloud 同任务仍在施工正增长 R3，53 加载依赖和九方法装配器差量独核在途；外部承诺 P 与有限效果窗口的生产实现仍缺。Main 已要求同合同补齐，并可先接能独立启用的最小 participant/接收器闭包；不要求未部署的 producer 提供未来事实。原有健康运行继续，新经济结果及研究 grant 仍为 0。
 
 以下为对应历史时点，不覆盖上述新实际状态。
 
