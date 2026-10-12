@@ -1,0 +1,11 @@
+# Finite positive initialization source handoff
+
+Reconstruct ORIGINAL_TEXT_FILES.json mechanically. Verify receipt and chunk bytes, remove only each chunk's framing LF, concatenate base64 and decode XZ with128MiB decoder memory. Verify raw/manifest/member size, SHA256 and Git blob. Exact reuse resolves against received7f78c65 R7; no JSON reserialization of originals.
+
+The authoritative module is fixedR3 51dffa84. Its91 source members and original manifest are preserved. Maintenance installation uses metadata/d-positive-bootstrap-shared180-assembly-r1/INSTALL_MEMBER_PLAN.json with its explicitly named source_root. It preserves actual shared180 process25827740, health/cost/core consumers. New1eabb Job source remains a reference for separately reviewed research integration. This is a maintenance-only composition, not an engine package or general hash whitelist.
+
+Use the create-only nine-method builder on Main's actual independently fixed Worker preimage: --preimage FILE --preimage-sha256 SHA --output NEWDIR. Never overlay the included full reference Worker. Constructor epoch/four callback gates and original active-state retention/restore/new selector are concrete assembly deltas. Other original method bytes and callback bodies are preserved. Main obtains the resulting final semantic/package identity and applicable native adoption review. WorkerHost and original descriptor/policy/scope/Owner/SOP assets require actual package identity reuse, not guessed bytes.
+
+The256MiB retained reservation is a source-review engineering proposal before exactly1 new directory/5 bounded DATA records/2 no-replace publications/1 owned pending cleanup. It preserves old charge and UNKNOWN. Source fixtures are not Windows/resource receipts; overshoot remains failure. Control initialization does not attach config, create D research admission, launch engine, sign grant or release old obligations.
+
+CurrentP and finite project/config writer exclusion still require a source-owned complete producer. The raw authenticated context is an input-only conditional branch. R7's26 unknown bounds and186's64page PARTIAL do not supply zero or full coverage. EXECUTION_SOURCE_CUT.json separates these source gaps from actual resource observations and later typed research effects. This handoff grants no execution and requests no Owner engineering-file action.
