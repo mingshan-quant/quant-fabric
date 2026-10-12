@@ -1,0 +1,179 @@
+{
+  "namespace": "deterministic-finite-effect-current186-r3-r1",
+  "files": 230,
+  "payload_bytes": 5666405,
+  "full_files": 154,
+  "reuse_files": 76,
+  "base_commit": "809ba1b8c957daa817048785a6b8abfe70356a8c",
+  "base_manifest_sha256": "cc543982c3210ac7bbd51dcee8bba9001774d2aa672c6ef5f33eb685de9daf50",
+  "manifest_bytes": 80241,
+  "manifest_sha256": "c66b77e325d9c0888bc114e183639c17a08e6479f9eeefe433b547d102e2ee97",
+  "raw_bytes": 3455866,
+  "raw_sha256": "c8399a0ae852fddf0f721925ee18f906429abf3bc58d405eb61c3ee431833bf9",
+  "xz_bytes": 273280,
+  "xz_sha256": "756c5b2e2612d97603eb6fbbae5ce34cd3dc137c1b0a9f46ad609d4700a20bf7",
+  "xz_decoder_memory_limit_bytes": 134217728,
+  "chunks": [
+    {
+      "file": "chunk-001.b64",
+      "len": 12000,
+      "sha256": "3a97ce02d1b2fc34c16eba244da78e95def1f861337e5b8a5486735c71f70a44"
+    },
+    {
+      "file": "chunk-002.b64",
+      "len": 12000,
+      "sha256": "dbc8e9a9bab6bfd184fa791d0666237012256739aa9f709b70449c43460e253a"
+    },
+    {
+      "file": "chunk-003.b64",
+      "len": 12000,
+      "sha256": "7ae6a3412a423ae3830951d29bb9baf16152c1706463b91dedbc3fad9e57f6e6"
+    },
+    {
+      "file": "chunk-004.b64",
+      "len": 12000,
+      "sha256": "9aed7c79ee7b037c2c2c16c7dcc979894eb92d1efe16c508b5fe9777fdc3812f"
+    },
+    {
+      "file": "chunk-005.b64",
+      "len": 12000,
+      "sha256": "06e9b435ac55046423c8827858d4dc0e0c1ad8ab5444b208bd62e71349a23c5c"
+    },
+    {
+      "file": "chunk-006.b64",
+      "len": 12000,
+      "sha256": "d07073b09eaaf350fdfb030eef40bc967de09d0f19b25dcdf59df0b4b6849bfb"
+    },
+    {
+      "file": "chunk-007.b64",
+      "len": 12000,
+      "sha256": "0acb3c64201dbebdaecd635f81db9709ad1c0ff8603d0fb24ac80d6d9cabdce0"
+    },
+    {
+      "file": "chunk-008.b64",
+      "len": 12000,
+      "sha256": "83fb966676cfb88873d736c3c1339ea8083d58130f88bb77f3d2f9e3b6038fc7"
+    },
+    {
+      "file": "chunk-009.b64",
+      "len": 12000,
+      "sha256": "364647e81ce7ca0a1933aecd3715b2358aa1f9295d05418ea3fbce16a0a7ad81"
+    },
+    {
+      "file": "chunk-010.b64",
+      "len": 12000,
+      "sha256": "8985e2123a62e90b0badb0382f72faef4c44183c9c776763e5623f58e87d7c0c"
+    },
+    {
+      "file": "chunk-011.b64",
+      "len": 12000,
+      "sha256": "3333c7b471a07a71b51e512103f98efa7641ce55a001b29b8e1f91aede8bde93"
+    },
+    {
+      "file": "chunk-012.b64",
+      "len": 12000,
+      "sha256": "29658f5b9fadf7984dd964ce52560cf6be4304949d1b4142519357c0adac52de"
+    },
+    {
+      "file": "chunk-013.b64",
+      "len": 12000,
+      "sha256": "33d2a68cfa17114ed8c2e6f4a3d9f211736bae6ee29e93ff92cf2a33e43e78d7"
+    },
+    {
+      "file": "chunk-014.b64",
+      "len": 12000,
+      "sha256": "c68ebf8e40c860bef8906316063c661871f9b915a1e433b392654f41f52fc624"
+    },
+    {
+      "file": "chunk-015.b64",
+      "len": 12000,
+      "sha256": "4af5184fce0cae6173b1080e2d3df0d1b3ce7bdabeca08a47273b90741edde0d"
+    },
+    {
+      "file": "chunk-016.b64",
+      "len": 12000,
+      "sha256": "e64b06239c79ae89d100e8445083dda91a252effca34e39e2cf1fcf0bc637226"
+    },
+    {
+      "file": "chunk-017.b64",
+      "len": 12000,
+      "sha256": "4c88b582011c8cb6b775b72cd205cbe1d4045c10ba97b41fda7ede55955e2137"
+    },
+    {
+      "file": "chunk-018.b64",
+      "len": 12000,
+      "sha256": "a1e7425534e1025b135fb28f78e457c56db12cdcfac882f738ca20856a54ba01"
+    },
+    {
+      "file": "chunk-019.b64",
+      "len": 12000,
+      "sha256": "3fcf242e529ae9c0ef0bed69b540217eeef0dd6cb0fbad0b77b2c1621d6f9cc7"
+    },
+    {
+      "file": "chunk-020.b64",
+      "len": 12000,
+      "sha256": "020cd50bf2d6e453478ea61dceaca1888333748e52850786e0a93e0ad4df6d71"
+    },
+    {
+      "file": "chunk-021.b64",
+      "len": 12000,
+      "sha256": "433f5b069723c88ffa5ec2fc6b89f0e6c899b220988206d497d495e6760c4500"
+    },
+    {
+      "file": "chunk-022.b64",
+      "len": 12000,
+      "sha256": "03cf206ef79985b6058397b6581ef296484e455c0c6710dfcfa5389ca6ca3d81"
+    },
+    {
+      "file": "chunk-023.b64",
+      "len": 12000,
+      "sha256": "7e504b89f60f0bbac2fa4ee738c2656452b2a377296e53afa6786a0dc46f6c46"
+    },
+    {
+      "file": "chunk-024.b64",
+      "len": 12000,
+      "sha256": "df122daaf8e0698d27bdd8987226807af21a6d9abfd43df16a93fd103f0e5df4"
+    },
+    {
+      "file": "chunk-025.b64",
+      "len": 12000,
+      "sha256": "949ccc7d7322b4a88117faff275a90265fd64bf14d5aa5259bffc12a5fb8cab2"
+    },
+    {
+      "file": "chunk-026.b64",
+      "len": 12000,
+      "sha256": "f1100053036edfaea98a92b1505a07507e11ab362261ead3a8bd7df28b73b100"
+    },
+    {
+      "file": "chunk-027.b64",
+      "len": 12000,
+      "sha256": "55b2099a9a54cdca875b747212f58f866fcb38f4a9908f17602b15de22f56f8f"
+    },
+    {
+      "file": "chunk-028.b64",
+      "len": 12000,
+      "sha256": "a376f5a70116354cd75e1761fec760cb18e03918f79908e69743162120bcd3af"
+    },
+    {
+      "file": "chunk-029.b64",
+      "len": 12000,
+      "sha256": "4ddb9f8fd178e998f271f17fdd023e0ece7aeca262926c8ddc7d7481887a2935"
+    },
+    {
+      "file": "chunk-030.b64",
+      "len": 12000,
+      "sha256": "8ff531c022f43ddeba287b78400939c088db651e13e77fff98c889ee5b520cc1"
+    },
+    {
+      "file": "chunk-031.b64",
+      "len": 4376,
+      "sha256": "e91da8f71fbcaa724cf3e020b3509ce4395ca4dbc1e8031b890818a42a51a717"
+    }
+  ],
+  "source_review_sha256": "019de2689543623d1c1809eb26b052ffaa64ef0f5ed7beabefcd2a6473e39ec7",
+  "source_only": true,
+  "fullD": false,
+  "Main_sole_production_writer": true,
+  "original_text_bytes": 372645,
+  "original_text_sha256": "50f5373e7ac56cbc52751583cf8df66b18214523791f24997e224bc27c5c01b1"
+}
