@@ -1,0 +1,93 @@
+{
+  "namespace": "deterministic-positive-operational-current186-v6-r1",
+  "files": 277,
+  "payload_bytes": 4227118,
+  "full_files": 139,
+  "reuse_files": 138,
+  "base_commit": "b4eeabafe82237b341c4069288e9ec49d15c13ae",
+  "base_manifest_sha256": "c66b77e325d9c0888bc114e183639c17a08e6479f9eeefe433b547d102e2ee97",
+  "manifest_bytes": 110314,
+  "manifest_sha256": "7700697c4b85de9ef83f563805faac48fa87fc48b1c8f99b2424c2ec3ff1aec3",
+  "raw_bytes": 1134964,
+  "raw_sha256": "d4e8b569a8a9116532c89f41614996cd6d6d79ccea9bf0f952e5944cb5484c4c",
+  "xz_bytes": 97716,
+  "xz_sha256": "e63934710cb5e2d1572c3d22c269c4bfa6029da5e556b2c390cfc50d687b4d3c",
+  "xz_decoder_memory_limit_bytes": 134217728,
+  "chunks": [
+    {
+      "file": "chunk-001.b64",
+      "len": 12000,
+      "sha256": "fab4169f5ed3cb48d838e2c152b2c462503ab86227a685290adeef21680dbc28"
+    },
+    {
+      "file": "chunk-002.b64",
+      "len": 12000,
+      "sha256": "9c6f0095a9b5ab1cff3f7e219c8f9586f5fd555994a1ac51952b4301215f9e48"
+    },
+    {
+      "file": "chunk-003.b64",
+      "len": 12000,
+      "sha256": "b8b6aba31bf67b73fa92152410e54bf8f09afcda80e98a3978ac08fef2cb1122"
+    },
+    {
+      "file": "chunk-004.b64",
+      "len": 12000,
+      "sha256": "327351dc88ee56c0913024e0a0c79c2363e8e50a4b9c4993fd585f248d8cf4b5"
+    },
+    {
+      "file": "chunk-005.b64",
+      "len": 12000,
+      "sha256": "e92ec38aa79073302921ca4a2d8fe17720e8f64d914d54c84dba1217a3c36c73"
+    },
+    {
+      "file": "chunk-006.b64",
+      "len": 12000,
+      "sha256": "93e03d968cb80bf6d95b276078192e6756926c86be170b3d8a3d566ac080eaaa"
+    },
+    {
+      "file": "chunk-007.b64",
+      "len": 12000,
+      "sha256": "daadac18309411c41c74bb75fd28e3ede13676c2eb81a170aa083f6fe4bdc5a2"
+    },
+    {
+      "file": "chunk-008.b64",
+      "len": 12000,
+      "sha256": "89e9540020c2e781d89662b14857028bed715e1e9a79bd86074f27cb39383ec2"
+    },
+    {
+      "file": "chunk-009.b64",
+      "len": 12000,
+      "sha256": "f502aab0576af85fdfc866cfb7acc493c4ff8d47dda9d28366909eb6687d80fc"
+    },
+    {
+      "file": "chunk-010.b64",
+      "len": 12000,
+      "sha256": "0f286cc8ab913c38314b5260259cfc17f2ce57920ecbe6191b11372480d1d866"
+    },
+    {
+      "file": "chunk-011.b64",
+      "len": 10288,
+      "sha256": "7cac04e836186ead22fe00e61ca56570fa5b459bf7ca54ea07d44334739e9140"
+    }
+  ],
+  "source_reviews": [
+    {
+      "path": "metadata/D-finite-mediated-cut-readonly-r1/clock-repair-r2/SOURCE_REVIEW_FINAL_R2.json",
+      "sha256": "8e6dc32c7d5e4e93d603eddde7d594889447dae0d9912b5793f9539246247fe4"
+    },
+    {
+      "path": "metadata/D-positive-operational-readonly-r1/SOURCE_REVIEW_FINAL_R2.json",
+      "sha256": "1ee555ae9d773ea3eacb6a53bd2c631b3efd39a625c618efd085a2a52bbec5b8"
+    },
+    {
+      "path": "metadata/D-positive-operational-assembly-readonly-r1/SOURCE_REVIEW_FINAL_V6.json",
+      "sha256": "576ecfbdc546fe18fa6fed22eab45dca9ef0beba88e295b5e68af0fda5e6b052"
+    }
+  ],
+  "Worker_runtime_members": 61,
+  "API_runtime_members": 3,
+  "source_only": true,
+  "Windows": false,
+  "fullD": false,
+  "Main_sole_production_writer": true
+}
