@@ -1,0 +1,235 @@
+{
+  "namespace": "deterministic-positive-bootstrap-r3-shared180-r1",
+  "files": 451,
+  "payload_bytes": 15164057,
+  "full_files": 443,
+  "reuse_files": 8,
+  "base_commit": "7f78c65f62ce43a479b8a31e020275f12ab6455b",
+  "base_manifest_sha256": "b9bd94b3b8fb9c679804ae35983fdde51b7572b96700665222c4a46981e5583f",
+  "manifest_bytes": 165612,
+  "manifest_sha256": "cc543982c3210ac7bbd51dcee8bba9001774d2aa672c6ef5f33eb685de9daf50",
+  "raw_bytes": 16083073,
+  "raw_sha256": "f728c272881188c9c6c4d4a7cb7a6c813119bd4e9636610dd760314437eae1db",
+  "xz_bytes": 368040,
+  "xz_sha256": "b01673c9e82b50f9272761350a78175ae47ea98543edf97dbb5dca44aa63aa59",
+  "xz_decoder_memory_limit_bytes": 134217728,
+  "chunks": [
+    {
+      "file": "chunk-001.b64",
+      "len": 12000,
+      "sha256": "97523b2bc40dfddffe0197145750976d4c5fc8b5847a37ab68a0f986e066f3e6"
+    },
+    {
+      "file": "chunk-002.b64",
+      "len": 12000,
+      "sha256": "0dd3ba3900d2f914e6ad096ff39a31745aa2b4cac800c886d31a77ceb3db0a0c"
+    },
+    {
+      "file": "chunk-003.b64",
+      "len": 12000,
+      "sha256": "98b8a5f2bbb49e986d26c2434c0a24ac127f265c977e7e47c57cab8d42d83d4d"
+    },
+    {
+      "file": "chunk-004.b64",
+      "len": 12000,
+      "sha256": "ec6f72d74e9452c97e9f9878218b1f87cca9cc8c02d03aea157882d0ab4545b5"
+    },
+    {
+      "file": "chunk-005.b64",
+      "len": 12000,
+      "sha256": "be15c2f59c9086cca93b1b33db13dfbb7762fdc8a6e93b6c6cef9f6d027cb765"
+    },
+    {
+      "file": "chunk-006.b64",
+      "len": 12000,
+      "sha256": "9f96abf2fc28932bfde794b56a34f2969c672ed639bfe91aa692bbc2f9695131"
+    },
+    {
+      "file": "chunk-007.b64",
+      "len": 12000,
+      "sha256": "0d58222864ffced994cd1c177901078933cd86e43b82c857d8d793fc47b17085"
+    },
+    {
+      "file": "chunk-008.b64",
+      "len": 12000,
+      "sha256": "06b9beac2ed9f02af5be17017eec369f0387b278c04937a1d690f98a390b97d7"
+    },
+    {
+      "file": "chunk-009.b64",
+      "len": 12000,
+      "sha256": "8131f2db47ee82e08f65fcd0ce7fb7a2acd92d0c952b10aed7865aa42854fa8b"
+    },
+    {
+      "file": "chunk-010.b64",
+      "len": 12000,
+      "sha256": "2713b201d6b99ac4cd2d9adf563260040eb22e822c4352bda7216c49841a12f4"
+    },
+    {
+      "file": "chunk-011.b64",
+      "len": 12000,
+      "sha256": "7438ef6237208d0be7ea5d60ff58f0e439c58e6f4711a23c71f988df2cba2ce4"
+    },
+    {
+      "file": "chunk-012.b64",
+      "len": 12000,
+      "sha256": "f8f7b83448762d6ab71854427a8c4de18ee7f63e593afe17c1c262b1c95e4970"
+    },
+    {
+      "file": "chunk-013.b64",
+      "len": 12000,
+      "sha256": "e839da9672123c093b126e35ad4fceb8d2002708b1399303143f04f3c3b80de6"
+    },
+    {
+      "file": "chunk-014.b64",
+      "len": 12000,
+      "sha256": "7221e34a6c6b72514de767af3e0cffca251d0a8a0ccda9e667620292dd814833"
+    },
+    {
+      "file": "chunk-015.b64",
+      "len": 12000,
+      "sha256": "6926f1cabebb622da4cb9ff9af3d26565251dd6150c92256af0d162ecf840ca7"
+    },
+    {
+      "file": "chunk-016.b64",
+      "len": 12000,
+      "sha256": "4abda0f180f4c2f4d0c08cc68abb2c51df1efd4f154d996385f7968e2e908914"
+    },
+    {
+      "file": "chunk-017.b64",
+      "len": 12000,
+      "sha256": "ebff3e86d46f260ce50d894b506a4fa4800f929774af259ee5084d2ea3521892"
+    },
+    {
+      "file": "chunk-018.b64",
+      "len": 12000,
+      "sha256": "e78e84c4d070f5af77348177ff0f1a6f1ad20e0d9b422d3bf90436bee0728e54"
+    },
+    {
+      "file": "chunk-019.b64",
+      "len": 12000,
+      "sha256": "3081b06f4e92b02b4eb36d398488e7d0d195d6baa47f92944eb106056e220bd8"
+    },
+    {
+      "file": "chunk-020.b64",
+      "len": 12000,
+      "sha256": "1fa30c2af8fd59ab8964f0c959e84e5c44e1c25721a3c2a200d771f9ec981ee0"
+    },
+    {
+      "file": "chunk-021.b64",
+      "len": 12000,
+      "sha256": "dd40cdd0ed554c26977526e91998a5e45e470654c22f8bde16906a8d5254e2c7"
+    },
+    {
+      "file": "chunk-022.b64",
+      "len": 12000,
+      "sha256": "ed6907a8314ea46f8cdb61ec3670cd7f1f8de981f9ae52d445b6c068574c14f0"
+    },
+    {
+      "file": "chunk-023.b64",
+      "len": 12000,
+      "sha256": "1c64fcce19aed0f445c252d5471d4f4b6f6ac04cf01bb886bf4a36d92eff520b"
+    },
+    {
+      "file": "chunk-024.b64",
+      "len": 12000,
+      "sha256": "9a14efbaef2b3324220ff09fd7d0180862c7645cc0483e04ab4509b672f20915"
+    },
+    {
+      "file": "chunk-025.b64",
+      "len": 12000,
+      "sha256": "8b2dc6e94c51c22263335c292f76ab10fa8780a4bbbaf7585438beec16a4028f"
+    },
+    {
+      "file": "chunk-026.b64",
+      "len": 12000,
+      "sha256": "bd30f0c13d072d438b086ffd542677ae317d2cf368f238034e90ac1404f6267e"
+    },
+    {
+      "file": "chunk-027.b64",
+      "len": 12000,
+      "sha256": "b7bfc2a901c13e211df51702a7e5f01b92b84b6cfd4317d0c7e21491b511abab"
+    },
+    {
+      "file": "chunk-028.b64",
+      "len": 12000,
+      "sha256": "5459685f94bfd70ce57ab198e13e5a52721e8fcd068c0ae0b9a27c87babca686"
+    },
+    {
+      "file": "chunk-029.b64",
+      "len": 12000,
+      "sha256": "729916c9042b2df498dfee62f0f93feb09f90805002cafe898421537cff1cdbc"
+    },
+    {
+      "file": "chunk-030.b64",
+      "len": 12000,
+      "sha256": "f34e12f262d01da684015961b4767a6158a7a6264657e9ebd766bea8e82c4a37"
+    },
+    {
+      "file": "chunk-031.b64",
+      "len": 12000,
+      "sha256": "d401d03e97c64091d9579381e216e51115035850945f3d060cf5a6068d79a1fb"
+    },
+    {
+      "file": "chunk-032.b64",
+      "len": 12000,
+      "sha256": "378003f869b361fd9d5afdc01564f67bb69b3556b6a6cbb9cabff82ce76e203b"
+    },
+    {
+      "file": "chunk-033.b64",
+      "len": 12000,
+      "sha256": "ec2c14dae00068db1a6a50384e7fd7f7b71f4c6e7e3547493f48b589b0f6cab6"
+    },
+    {
+      "file": "chunk-034.b64",
+      "len": 12000,
+      "sha256": "d4142952c3317a62d58019594a05443bacc4e312445e693b666c821175bb724d"
+    },
+    {
+      "file": "chunk-035.b64",
+      "len": 12000,
+      "sha256": "f3342ecda9b59b2871144005cc15332070d25085bc28b008db38252eee71a35c"
+    },
+    {
+      "file": "chunk-036.b64",
+      "len": 12000,
+      "sha256": "086df8d647bee3c3ef3e754c64fa46f2bb2474bdcee43d1189b6c1d998d6c7a2"
+    },
+    {
+      "file": "chunk-037.b64",
+      "len": 12000,
+      "sha256": "f2aebc1949c0b28c3e420ddedcb8d9ef4d260fe9df9524945b965a69523b6fcd"
+    },
+    {
+      "file": "chunk-038.b64",
+      "len": 12000,
+      "sha256": "05a878c7084be450499bb905ff45359f0e181bbe9cf159b9f56db8ea59d1504e"
+    },
+    {
+      "file": "chunk-039.b64",
+      "len": 12000,
+      "sha256": "ec153d8c63314669128db4d1e208cd791b0dd934e47c12b34501c56584b3af06"
+    },
+    {
+      "file": "chunk-040.b64",
+      "len": 12000,
+      "sha256": "c1f4c5f4f294d9f54d8ea94db2cc36ce587928f8895c862ba40652dc05095d4b"
+    },
+    {
+      "file": "chunk-041.b64",
+      "len": 10720,
+      "sha256": "366b0e4f1aaed414930f4f70cd535f7ec770e1d1976468633792e5f7508ef799"
+    }
+  ],
+  "positive_module_sha256": "51dffa845fe00e5d83a0e8904ebbc01bb87172671303d04ceb7b54c849000c7f",
+  "author_fixed_manifest_sha256": "1b664c50068bfa023aa8f5f69ef3f54e1524578b48eb0c60dc355cc61e44d72e",
+  "shared180_composition_manifest_sha256": "c50c7be83b76bcb95dfddd1c6386a5f00c1deaddb0142f96f8c488a72e907b67",
+  "shared_process_scope_sha256": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+  "method_builder": "candidate/runtime/d_positive_bootstrap_entry_r1/build_worker_with_participants.py",
+  "source_only": true,
+  "whole_Worker_overlay": false,
+  "Main_sole_production_writer": true,
+  "new_live_task": false,
+  "new_grant": false,
+  "execution_eligible": false,
+  "fullD": false
+}
