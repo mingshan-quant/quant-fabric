@@ -1,0 +1,42 @@
+{
+  "namespace": "deterministic-operational-full-chain-supplement-r1",
+  "files": 180,
+  "payload_bytes": 3849712,
+  "full_files": 22,
+  "reuse_files": 158,
+  "base_commit": "58407d660e7634394fe46ed23fb217c5200bada1",
+  "base_manifest_sha256": "7700697c4b85de9ef83f563805faac48fa87fc48b1c8f99b2424c2ec3ff1aec3",
+  "manifest_bytes": 75673,
+  "manifest_sha256": "15b8454dc0c4029aaf3a6db77d4ed235cae6b1dbeda53edd2b4cae498f6a86b4",
+  "raw_bytes": 381044,
+  "raw_sha256": "62bdfe8b73fb05bae93621c35f7f617535155fe79424d372ab7f543ee8235830",
+  "xz_bytes": 35504,
+  "xz_sha256": "baeaeea418cb67c4615fcab817a5cd8f10a8ed15cf5a79a37f0b2da4f1323ed9",
+  "xz_decoder_memory_limit_bytes": 134217728,
+  "chunks": [
+    {
+      "file": "chunk-001.b64",
+      "len": 12000,
+      "sha256": "01533c2729213be13b72008ac658390d0737b05ba86d48516936c2c0ae2a60ed"
+    },
+    {
+      "file": "chunk-002.b64",
+      "len": 12000,
+      "sha256": "98c97991411abd0c04ca43408727cdd3973c95c85e3ba1ccda2d5f20839d11e6"
+    },
+    {
+      "file": "chunk-003.b64",
+      "len": 12000,
+      "sha256": "b515b27cb1bed14ff07c42eeb8eee38cef5ddda4686834a482cc2047852a1935"
+    },
+    {
+      "file": "chunk-004.b64",
+      "len": 11340,
+      "sha256": "c48a779f33edc813640aedaa961c77e426734f8cb27e5de8c53f6b3c36a7b3cf"
+    }
+  ],
+  "source_review_sha256": "b8ccaa96ded23fa49aea800adde247bec7acc1d114ad2b7cb4ca4b77e37b51cc",
+  "runtime_source_changed": false,
+  "source_only": true,
+  "Main_sole_production_writer": true
+}
