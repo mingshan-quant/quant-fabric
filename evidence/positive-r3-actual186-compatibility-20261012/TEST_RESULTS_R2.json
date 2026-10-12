@@ -1,0 +1,35 @@
+{
+  "P_window_authorized": false,
+  "Windows": false,
+  "audit_denials": [],
+  "config_adopted": false,
+  "constructor_scope": "actual original and assembled CodeTypes; config/client/sysinfo/subsystem bottom seams; no full application/native startup",
+  "errors": 0,
+  "failures": 0,
+  "lexical_only_import_closure": true,
+  "observations": [
+    {
+      "case": "NO_P_NO_WINDOW",
+      "constructor": "RETURNED",
+      "four_callbacks": "RETURNED",
+      "provider_or_native_called": false,
+      "source_bound_epoch": true
+    },
+    {
+      "case": "RESEARCH_D_IO_REQUIRED_FALSE_BINDING_NONE",
+      "four_callbacks": "RETURNED",
+      "transport_seam": "memory ACK only"
+    },
+    {
+      "case": "PRESERVED186_LIVE_VS_FIXED_POSITIVE_SOURCE_PIN",
+      "guard": "PositivePhase.pins",
+      "result": "REFUSED_AT_ORIGINAL_SOURCE_PIN",
+      "seam": "pin() returns actual exact source-byte SHA; no PositivePhase constructor/native grant"
+    }
+  ],
+  "package_created": false,
+  "positive_constructor_executed": false,
+  "source_root": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-finite-positive-bootstrap-r3-20261012/metadata/d-positive-bootstrap-shared180-assembly-r1/fixed",
+  "tests": 8,
+  "transport_scope": "four actual callbacks plus original lifecycle bytes and synthetic memory ACK"
+}

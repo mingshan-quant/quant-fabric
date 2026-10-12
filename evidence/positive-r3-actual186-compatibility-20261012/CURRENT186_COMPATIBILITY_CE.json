@@ -1,0 +1,126 @@
+{
+  "schema": "positive_r3_actual186_preserving_compatibility_ce_r1",
+  "source_manifest_sha256": "cc543982c3210ac7bbd51dcee8bba9001774d2aa672c6ef5f33eb685de9daf50",
+  "actual186_package_sha256": "8b3a5fae278ad351fb14b1075ec293da6f9c351ed99775defe409c7973a4a32a",
+  "actual186_worker_sha256": "762b63c8c4e019b506b766a4fe2b3bc8c9d01c150d13b5ed8b0ca11981ee5d2c",
+  "prepared_source_sha256": "1c52bdb4b9e9a75a18422e2ac96ace2eb6ff5321bea8ef5e598e8f34a96e17a4",
+  "prepared_source_is_final_release": false,
+  "conflicts": [
+    {
+      "target": "qf_research_d_forward.py",
+      "current186_sha256": "44c91ae4a31818b10d7c399ae5361a74be77e7d8011210620d5ffa4a39d8c373",
+      "fixed_sha256": "dfb3988cbbeb20e50970f3f9b32c93486f03337e14b1e6e3ba0a5e7831a346ff",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-finite-positive-bootstrap-r3-20261012/metadata/d-positive-bootstrap-shared180-assembly-r1/fixed/candidate/worker/qf_research_d_forward.py",
+      "removed": [],
+      "added": [],
+      "changed": [
+        "prepare_cost"
+      ]
+    },
+    {
+      "target": "qf_research_d_io.py",
+      "current186_sha256": "2bc3798c0b12d4fb7dbddb646efcd8acf6d7302333c98ec2ccb753f14e06c49e",
+      "fixed_sha256": "4626f1da89c31ddb860510a3901e4a0d9c2d809659f177d7d31065ba380c8ea2",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-finite-positive-bootstrap-r3-20261012/metadata/d-positive-bootstrap-shared180-assembly-r1/fixed/candidate/worker/qf_research_d_io.py",
+      "removed": [],
+      "added": [
+        "validate_derived_strategy_filename"
+      ],
+      "changed": [
+        "ResearchDIO"
+      ]
+    },
+    {
+      "target": "qf_research_d_live.py",
+      "current186_sha256": "e82472aae0dcab528a52b1f6934091f45c5ed9f22a6aacd25cc4a91259a264ca",
+      "fixed_sha256": "3f123d67f020e03e0310ba7be2906168ba1322c8762d9d8f715a0307aa3da740",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-finite-positive-bootstrap-r3-20261012/metadata/d-positive-bootstrap-shared180-assembly-r1/fixed/candidate/worker/qf_research_d_live.py",
+      "removed": [],
+      "added": [],
+      "changed": [
+        "LiveResearchDIO"
+      ]
+    },
+    {
+      "target": "qf_research_d_owner.py",
+      "current186_sha256": "0ca4b873be03ec624c1ed4c4e22e48da0746c81928f2c116a9f0733086e404d9",
+      "fixed_sha256": "2e2444d3fa7ef73da567f5b79694e0b2d37b0fac4f489450d1e06e9b31d24a1a",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-finite-positive-bootstrap-r3-20261012/metadata/d-positive-bootstrap-shared180-assembly-r1/fixed/candidate/worker/qf_research_d_owner.py",
+      "removed": [],
+      "added": [],
+      "changed": [
+        "LocalStorageOwner"
+      ]
+    },
+    {
+      "target": "qf_d_first_adopt.py",
+      "current186_sha256": "98bf6bb8bc6dcc97caa2e60f30e869f59601932149327936ee6e661babf76504",
+      "fixed_sha256": "238442849d9bb00ac2495776b9389028abd3e26c6b086c23b6c7b66f7d56c5f8",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-finite-positive-bootstrap-r3-20261012/metadata/d-positive-bootstrap-shared180-assembly-r1/fixed/inputs/worker174-d/runtime/qf_d_first_adopt.py",
+      "removed": [
+        "_run"
+      ],
+      "added": [],
+      "changed": [
+        "HELD_CODES",
+        "run"
+      ]
+    },
+    {
+      "target": "qf_d_config_origin.py",
+      "current186_sha256": "4266723bf9cdb0c27e3608ec14353e8a6ee31bc266a25448877f5e8ba4ea8480",
+      "fixed_sha256": "cfbf793ed46cfa88c4806b252b1ca93eddb4622a5c7ee20652953252b93633bc",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-finite-positive-bootstrap-r3-20261012/metadata/d-positive-bootstrap-shared180-assembly-r1/fixed/metadata/worker175-original/source/qf_d_config_origin.py",
+      "removed": [
+        "OBJECT_REASONS",
+        "_HostObjectsNative",
+        "_ObservedHost",
+        "_empty_object",
+        "_host_object_evidence",
+        "_object_reason",
+        "_query_host",
+        "_valid_object_evidence"
+      ],
+      "added": [],
+      "changed": [
+        "HOST_SCRIPT",
+        "host_failure",
+        "host_metadata",
+        "verify_host"
+      ]
+    }
+  ],
+  "source_owned_pin_repro": {
+    "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-finite-positive-bootstrap-r3-20261012/metadata/d-positive-bootstrap-shared180-assembly-r1/fixed/candidate/runtime/d_finite_existing_slots_r1/qf_d_finite_positive_bootstrap_v1.py",
+    "function": "PositivePhase.pins",
+    "lines": [
+      257,
+      260
+    ],
+    "predicate": "pin(sys.modules[name]) == PINS[name]",
+    "expected": "3f123d67f020e03e0310ba7be2906168ba1322c8762d9d8f715a0307aa3da740",
+    "actual186": "e82472aae0dcab528a52b1f6934091f45c5ed9f22a6aacd25cc4a91259a264ca",
+    "error": "D_positive_bootstrap:actual_original_source_changed",
+    "test": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/positive-r3-current186-preparation-r1/test_current186.py:test_06_literal_positive_pin_conflict_repro",
+    "qualification": "Exact source guard CodeType and real source-byte hashes; pin filesystem seam only. Not full PositivePhase constructor/native preflight, not actual Windows first failure."
+  },
+  "host_rollback_counterexample": {
+    "target": "qf_d_config_origin.py",
+    "actual186": "4266723bf9cdb0c27e3608ec14353e8a6ee31bc266a25448877f5e8ba4ea8480",
+    "planned": "cfbf793ed46cfa88c4806b252b1ca93eddb4622a5c7ee20652953252b93633bc",
+    "effect_if_blind_overlay": "Removes object identity evidence and older Host fixes; forbidden by Main preservation requirement.",
+    "not_overlaid": true
+  },
+  "action_for_original_Cloud": {
+    "remaining_scope": "Existing P/window+config r2 source ownership; no new research budget, no arbitrary name whitelist.",
+    "necessary": "Return an actual186-compatible maintenance dependency/pin plan resolving six same-name conflicts. Keep current Host/shared180 consumers; use source-owned reviewed versioned compatibility if needed. Merely changing an expected live SHA does not establish semantic/runtime compatibility.",
+    "fixed_preimage_refs": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/positive-r3-current186-preparation-r1/INSTALL_DIFF.json",
+    "bound_consumer_parameters": [
+      "Positive bootstrap PINS must bind the actual carried live module",
+      "stage.origin Host/config imports must retain actual4266723 guards/evidence",
+      "No overwrites of qf_research_d_forward.prepare_cost or current DIO/Owner contract without applicable source proof"
+    ]
+  },
+  "no_source_modified": true,
+  "no_authority_created": true
+}

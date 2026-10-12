@@ -1,0 +1,116 @@
+{
+  "schema": "positive_r3_current186_offline_preparation_handoff_v1",
+  "directory": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/positive-r3-current186-preparation-r1",
+  "entry": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/positive-r3-current186-preparation-r1/prepare_current186.py",
+  "candidate_builder": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-finite-positive-bootstrap-r3-20261012/candidate/runtime/d_positive_bootstrap_entry_r1/build_worker_with_participants.py",
+  "builder_sha256": "4fe549d11e8b0acf729d94be7b5af1ca97a8cbfb25786631298b7e993526cde3",
+  "create_only_arguments": [
+    "--preimage",
+    "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/positive-r3-current186-preparation-r1/preimage/local_worker_client.py",
+    "--preimage-sha256",
+    "762b63c8c4e019b506b766a4fe2b3bc8c9d01c150d13b5ed8b0ca11981ee5d2c",
+    "--output",
+    "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/positive-r3-current186-preparation-r1/assembled"
+  ],
+  "builder_invocation": "Actual candidate main(argv) via runpy under process-wide audit and OS sandbox; no subprocess was spawned by harness.",
+  "assembled_source": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/positive-r3-current186-preparation-r1/assembled/local_worker_client.py",
+    "bytes": 718068,
+    "sha256": "1c52bdb4b9e9a75a18422e2ac96ace2eb6ff5321bea8ef5e598e8f34a96e17a4",
+    "VERSION_literal": "1.1.23.186",
+    "qualification": "INTERMEDIATE_SOURCE_ONLY_NOT_A_NEW_WORKER_PACKAGE_OR_RUNTIME_IDENTITY"
+  },
+  "preservation": {
+    "base_members": 136,
+    "unchanged_other_Worker_methods": 266,
+    "total_methods": 275,
+    "changed_methods": 9,
+    "getter_v7": "a843cdc1b1d366d750a178c14d6665ac2ae8ef723362a569af2de22807ca52bf",
+    "preserved_shared_assets": {
+      "qf_process_scope.py": "25827740b11bd9bf08c5fec0059569a714e4f84501f4ee7cc8bf03d0efd1c326",
+      "qf_freqtrade_candidate_health.py": "3d3d188505cb798fd65e8e4a8da1e15f6c23bd40dca0ad20293ee71a503ea07f",
+      "qf_freqtrade_cost_consumer.py": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+      "qf_freqtrade_core_maintenance.py": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "WorkerHost.ps1": "58ef7f1c993365525c6d5c4e1851e6cb611c80ad4cbd90374b86ed14d78d6d32",
+      "d_drive_storage_policy.readonly.json": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c",
+      "D-scope-r10/OWNER_SOURCE.raw.md": "a9ec162f2b8205b54d3f4d11df7c5b34dc5fd6aa99559ac1d1b6f2434f30e743",
+      "D-scope-r10/SOP-2.19.raw.md": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+    },
+    "member_rule": "All135 original non-Worker members retained;36 additions considered only. No six conflicting replacement carried or final ZIP created."
+  },
+  "install": {
+    "plan_members": 62,
+    "source_root": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/cloud-finite-positive-bootstrap-r3-20261012/metadata/d-positive-bootstrap-shared180-assembly-r1/fixed",
+    "ADD": 36,
+    "EXACT_REUSE": 20,
+    "CONFLICT_PRESERVE186": 6,
+    "prospective_preserving_members": 172,
+    "actual_package_members_still": 136,
+    "lexical_module_load_count": 53,
+    "missing": [],
+    "nonzero_positive_pin_conflicts": [
+      {
+        "expected": "3f123d67f020e03e0310ba7be2906168ba1322c8762d9d8f715a0307aa3da740",
+        "module": "qf_research_d_live",
+        "preserved_actual": "e82472aae0dcab528a52b1f6934091f45c5ed9f22a6aacd25cc4a91259a264ca"
+      }
+    ],
+    "complete_dynamic_or_native_closure": false
+  },
+  "tests": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/positive-r3-current186-preparation-r1/TEST_RESULTS_R2.json",
+    "tests": 8,
+    "passed": 8,
+    "audit_denials": [],
+    "scope": "Actual original/assembled __init__ plus fourcallback CodeTypes and original lifecycle bytes; only config/client/native system-info/subsystems and memory ACK are bottom fixtures.",
+    "cases": [
+      "No P, no window, no DIO attribute: constructor and all fourcallbacks return normally; queues flush through original lifecycle ACK contract.",
+      "research_d_io_required=false, bindingref=None: same finite result.",
+      "Gate active-window refusal keeps pending bytes; no forged valid window/adoption.",
+      "Old186 late installation and runtime-source drift refuse.",
+      "Exact preserved-live positive source pin refuses.",
+      "Unbound integer filedescriptor write denied after author audit repair."
+    ],
+    "full_Windows": false,
+    "whole_Worker_main_or_startup_executed": false,
+    "whole_PositivePhase_constructor_executed": false,
+    "first_failures_retained": [
+      "TEST_START_FAILURE_R1.json",
+      "TEST_RESULTS.json",
+      "TEST_LOG.txt",
+      "AUTHOR_AUDIT_REPAIR_R2.json",
+      "prepare_current186.before-audit-r2.py"
+    ]
+  },
+  "source_review": {
+    "verdict": "LIMITED_SOURCE_GO",
+    "sha256": "a80b92633bd10739cc7a7454cf431cbe3e8a7d435be8732ff13a13c85639e65d",
+    "scope": "Maintenance fixed composition only; did not qualify actual186 rebase or new runtime/publisher."
+  },
+  "config_r2_dependencies": {
+    "constructor_and_four_callbacks": "Do not consume P/window in these default/no-DIO fixture cases; source-owned participant epoch has no active Window. Config r2 is not a precondition for the completed source preparation.",
+    "positive_bootstrap": "Still requires real claim/package/Host/config CAS, config_writer_exclusion, claimed parent/C windows, complete all11 current stock, nonnegative proven persistent_growth_bytes/peak_bytes, source-compatible runtime. Unknown P retained; no zero/default/authority synthesized.",
+    "source_anchors": [
+      "fixed/candidate/runtime/d_finite_existing_slots_r1/qf_d_finite_positive_bootstrap_v1.py:_run:454-496",
+      "PositivePhase.__init__:195-248; PositivePhase.pins:257-262; budget:89-113",
+      "fixed/candidate/runtime/qf_d_controlled_parent_participants_v1.py:install_from_constructor:108-128; enter:138-155"
+    ],
+    "collision_report": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/positive-r3-current186-preparation-r1/CURRENT186_COMPATIBILITY_CE.json"
+  },
+  "Main_next_allowed_actions": [
+    "Read this prepared source/AST/preservation and pass CURRENT186_COMPATIBILITY_CE to original Cloud P/window+config r2 owner through Main's existing coordination.",
+    "Use exact186 preimage/pins as the new companion reference; builder_fixed_reference_sha25668386... is a reference Worker, not a builder SHA or current186 source.",
+    "Once Cloud's compatible fixed remaining delta arrives and receives applicable review, recheck only changed dependency/guard bindings, then Main may arrange final version/package composition. No future version or activation inferred here."
+  ],
+  "state": "SOURCE_PREPARATION_COMPLETE_FINAL_COMPOSITION_HELD_ON_SIX_MEMBER_CONFLICTS_AND_REAL_P_WINDOW_CONFIG",
+  "SSH": false,
+  "Windows": false,
+  "DB": false,
+  "Provider": false,
+  "production_write": false,
+  "Cloud_source_write": false,
+  "package_created": false,
+  "new_version": false,
+  "grant": false,
+  "new_economic_results": 0
+}

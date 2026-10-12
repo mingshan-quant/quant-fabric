@@ -1,0 +1,302 @@
+{
+  "current_Host_and_Scope_preserved": true,
+  "dynamic_or_native_proven": false,
+  "edges": {
+    "qf_d_canonical_inventory": [
+      "qf_d_day_charge",
+      "qf_d_owned_file_producer",
+      "qf_d_resource_producer",
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer"
+    ],
+    "qf_d_claimed_owner_parent_window_v1": [
+      "qf_d_controlled_parent_participants_v1",
+      "qf_d_current_owner_domain"
+    ],
+    "qf_d_config_origin": [
+      "qf_d_readonly_bootstrap",
+      "qf_d_storage.checkpoint",
+      "qf_system_executable_custody"
+    ],
+    "qf_d_controlled_parent_participants_v1": [
+      "qf_d_current_owner_domain"
+    ],
+    "qf_d_current_owner_domain": [],
+    "qf_d_day_charge": [
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer"
+    ],
+    "qf_d_export_pipe_channel": [
+      "qf_d_export_pipe_protocol"
+    ],
+    "qf_d_export_pipe_protocol": [],
+    "qf_d_export_pipe_protocol_audit": [],
+    "qf_d_finite_control": [],
+    "qf_d_finite_positive_bootstrap_v1": [
+      "qf_d_claimed_owner_parent_window_v1",
+      "qf_d_current_owner_domain",
+      "qf_d_ft2026_8_first_control_writer_v3",
+      "qf_d_ft2026_8_first_stock_control_config_streams_stage_v3",
+      "qf_d_ft2026_8_parent_control_window",
+      "qf_d_resource_producer",
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer",
+      "qf_research_d_live"
+    ],
+    "qf_d_ft2026_8_base_check_consumer": [
+      "qf_d_ft2026_8_key_state",
+      "qf_d_ft2026_8_preparation_continuation",
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer",
+      "qf_research_d_io"
+    ],
+    "qf_d_ft2026_8_cached_artifact": [
+      "qf_d_ft2026_8_parent_preparation",
+      "qf_d_owned_file_producer",
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer",
+      "qf_research_d_io"
+    ],
+    "qf_d_ft2026_8_child_restricted": [
+      "qf_d_export_pipe_protocol_audit",
+      "qf_d_ft2026_8_storage",
+      "qf_d_ft_child_readonly_effects",
+      "qf_d_ft_metadata_audit_capture"
+    ],
+    "qf_d_ft2026_8_continuation_child_consumer": [
+      "qf_d_day_charge",
+      "qf_d_export_pipe_channel",
+      "qf_d_export_pipe_protocol_audit",
+      "qf_d_ft2026_8_child_restricted",
+      "qf_d_ft2026_8_storage",
+      "qf_d_ft_child_scope_binding",
+      "qf_d_ft_metadata_audit_continuation",
+      "qf_d_project_owned_writer",
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer",
+      "qf_d_windows_ft_child_token",
+      "qf_deterministic_preengine",
+      "qf_process_scope",
+      "qf_research_d_io"
+    ],
+    "qf_d_ft2026_8_first_control_writer_v3": [
+      "qf_d_claimed_owner_parent_window_v1",
+      "qf_d_ft2026_8_first_stock_evaluated_history",
+      "qf_d_ft2026_8_parent_control_window",
+      "qf_d_project_owned_writer",
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer",
+      "qf_research_d_io"
+    ],
+    "qf_d_ft2026_8_first_stock_control_config_streams_stage_v3": [
+      "qf_d_config_origin",
+      "qf_d_ft2026_8_first_stock_evaluated_history",
+      "qf_d_paged_sampling",
+      "qf_d_readonly_bootstrap",
+      "qf_d_scope_forward",
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer",
+      "qf_research_d_forward",
+      "qf_research_d_io",
+      "qf_research_d_live",
+      "qf_research_d_owner"
+    ],
+    "qf_d_ft2026_8_first_stock_evaluated_history": [
+      "qf_d_config_origin",
+      "qf_d_paged_sampling",
+      "qf_d_readonly_bootstrap",
+      "qf_d_scope_forward",
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer",
+      "qf_research_d_forward",
+      "qf_research_d_io",
+      "qf_research_d_live",
+      "qf_research_d_owner"
+    ],
+    "qf_d_ft2026_8_key_state": [
+      "qf_d_ft2026_8_parent_preparation_cached",
+      "qf_d_owned_file_producer",
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer"
+    ],
+    "qf_d_ft2026_8_parent_control_window": [
+      "qf_d_ft2026_8_base_check_consumer"
+    ],
+    "qf_d_ft2026_8_parent_preparation": [
+      "qf_d_day_charge",
+      "qf_d_finite_control",
+      "qf_d_ft2026_8_storage",
+      "qf_d_owned_file_producer",
+      "qf_d_project_owned_writer",
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer",
+      "qf_research_d_io"
+    ],
+    "qf_d_ft2026_8_parent_preparation_cached": [
+      "qf_d_day_charge",
+      "qf_d_finite_control",
+      "qf_d_ft2026_8_storage",
+      "qf_d_owned_file_producer",
+      "qf_d_project_owned_writer",
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer",
+      "qf_research_d_io"
+    ],
+    "qf_d_ft2026_8_preparation_continuation": [
+      "qf_d_ft2026_8_cached_artifact",
+      "qf_d_ft2026_8_continuation_child_consumer",
+      "qf_d_ft2026_8_parent_preparation_cached",
+      "qf_d_ft2026_8_resource_join",
+      "qf_d_ft_metadata_audit_continuation",
+      "qf_d_owned_file_producer",
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer",
+      "qf_deterministic_preengine",
+      "qf_research_d_io"
+    ],
+    "qf_d_ft2026_8_resource_join": [
+      "qf_d_canonical_inventory",
+      "qf_d_day_charge",
+      "qf_d_owned_file_producer",
+      "qf_d_project_allocation",
+      "qf_d_resource_producer",
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer",
+      "qf_deterministic_preengine",
+      "qf_research_d_io"
+    ],
+    "qf_d_ft2026_8_storage": [
+      "qf_d_day_charge",
+      "qf_d_finite_control",
+      "qf_d_owned_file_producer",
+      "qf_d_project_owned_writer",
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer",
+      "qf_research_d_io"
+    ],
+    "qf_d_ft_child_readonly_effects": [],
+    "qf_d_ft_child_scope_binding": [
+      "qf_d_windows_ft_child_token"
+    ],
+    "qf_d_ft_metadata_audit_capture": [
+      "qf_d_ft2026_8_storage"
+    ],
+    "qf_d_ft_metadata_audit_continuation": [
+      "qf_d_ft2026_8_storage"
+    ],
+    "qf_d_owned_file_producer": [
+      "qf_d_day_charge",
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer"
+    ],
+    "qf_d_paged_sampling": [
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer",
+      "qf_d_storage.sampler"
+    ],
+    "qf_d_process_observation": [],
+    "qf_d_project_allocation": [
+      "qf_d_storage",
+      "qf_d_storage.consumer"
+    ],
+    "qf_d_project_owned_writer": [
+      "qf_d_day_charge",
+      "qf_d_owned_file_producer",
+      "qf_d_project_allocation",
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer"
+    ],
+    "qf_d_readonly_bootstrap": [],
+    "qf_d_resource_producer": [],
+    "qf_d_scope_forward": [
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer"
+    ],
+    "qf_d_storage": [],
+    "qf_d_storage.checkpoint": [
+      "qf_d_storage.consumer"
+    ],
+    "qf_d_storage.consumer": [
+      "qf_d_storage",
+      "qf_d_storage.storage_v2"
+    ],
+    "qf_d_storage.sampler": [
+      "qf_d_storage.consumer"
+    ],
+    "qf_d_storage.shanghai_zone": [],
+    "qf_d_storage.storage_v2": [
+      "qf_d_storage.shanghai_zone"
+    ],
+    "qf_d_terminal_metadata": [
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer"
+    ],
+    "qf_d_windows_ft_child_token": [],
+    "qf_deterministic_preengine": [],
+    "qf_process_scope": [],
+    "qf_research_d_forward": [
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer",
+      "qf_d_terminal_metadata",
+      "qf_research_d_io",
+      "qf_research_d_live"
+    ],
+    "qf_research_d_io": [
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer",
+      "qf_d_storage.sampler"
+    ],
+    "qf_research_d_live": [
+      "qf_d_process_observation",
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer",
+      "qf_d_terminal_metadata",
+      "qf_research_d_io",
+      "qf_research_d_owner"
+    ],
+    "qf_research_d_owner": [
+      "qf_d_storage",
+      "qf_d_storage.checkpoint",
+      "qf_d_storage.consumer",
+      "qf_research_d_io"
+    ],
+    "qf_system_executable_custody": [
+      "qf_worker_lifecycle"
+    ],
+    "qf_worker_lifecycle": []
+  },
+  "install_rule": "ADD_ONLY; preserve every original186 member",
+  "missing": [],
+  "modules": 53,
+  "positive_pin_conflicts": [
+    {
+      "expected": "3f123d67f020e03e0310ba7be2906168ba1322c8762d9d8f715a0307aa3da740",
+      "module": "qf_research_d_live",
+      "preserved_actual": "e82472aae0dcab528a52b1f6934091f45c5ed9f22a6aacd25cc4a91259a264ca"
+    }
+  ],
+  "status": "LEXICAL_MODULE_LOAD_COMPLETE"
+}
