@@ -1,59 +1,70 @@
 {
-  "schema": "docs_entry_author_validation_v1",
+  "schema": "docs_entry_author_validation_v2",
   "scope": "docs_only_source_navigation_not_native_or_independent_acceptance",
   "base_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "repair_parent_commit": "5734915080a7181ba51490ced7397dfb82385124",
   "files": [
     {
       "path": "AGENTS.md",
-      "bytes": 1915,
-      "sha256": "568eca5ba61e15d83a88ac07c0d348ee746639a69e4019d7d37d697555864af1",
-      "git_blob": "394daaac2ea6c80f8283abff1e54e30f8bb8cb90",
+      "bytes": 2033,
+      "sha256": "a0b4a7f3ae5e088726180437835eca3432b79ea2d1fca8b066dccbe6084d5005",
+      "git_blob": "22719de188618273ad7687ec6664e7f4030c8d7b",
       "nonempty_lines": 11
     },
     {
       "path": "README.md",
-      "bytes": 1340,
-      "sha256": "568c81ec6b48974d92359f542442a68f8d8158bad984de2dd0ff32e3971f8f7d",
-      "git_blob": "06ea744af3860c24dbb8b1876490da2c059625c6",
+      "bytes": 1405,
+      "sha256": "f5f7acbb9ad68fab0ce03447493dd5d715aafa92396d41489c32dcacfc59384b",
+      "git_blob": "64a1e1523efc4f81558c807070f93c8a29411c97",
       "nonempty_lines": 10
     },
     {
       "path": "docs/CURRENT_STATE.md",
-      "bytes": 4619,
-      "sha256": "562e82a3b048ce265b343b20870d25fd9b5d6073089b1408a4d2ea28dd519ff3",
-      "git_blob": "7eb0a594e4c0d296a361332beb69a6cc20555c27",
-      "nonempty_lines": 29
+      "bytes": 5698,
+      "sha256": "2b8d7db4d7007fe14896fce3834cca114876d881d283109f77ff96845cfd70d7",
+      "git_blob": "a7cf3656690385b4b77ed679c5fa4e88c2bab1bc",
+      "nonempty_lines": 31
     },
     {
       "path": "docs/ENGINEERING_CORE.md",
-      "bytes": 3179,
-      "sha256": "66c1760af2de56a2e594c31820f625789fd4acdd39df9c9de43fb6467381c728",
-      "git_blob": "46ecc11aeab038b08db9f3f865e9b6e59c497ef7",
-      "nonempty_lines": 23
+      "bytes": 3212,
+      "sha256": "a4c94db86917b5b9750fdc5f8378001c90976612cc762c78920155501b2b4867",
+      "git_blob": "32939f8cd9b300edf22b8e3949610967441671a6",
+      "nonempty_lines": 24
     },
     {
       "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "bytes": 4394,
-      "sha256": "1323349ab8d4e86dca597871c47708dd3ce62bf60bf1205b33d7760b3dcc8234",
-      "git_blob": "69dffe469b193eb3384f08d5c210a0e4fcf1befe",
-      "nonempty_lines": 87
+      "bytes": 5950,
+      "sha256": "ecde8c7f7f4e3e13fd5c23662119745a66c571ef9fda6e397ed5ab3a5fafe9a2",
+      "git_blob": "724a53047f6ad22f276b1278b3af1a5b0e669bd9",
+      "nonempty_lines": 121
     },
     {
       "path": "docs/OPERATING_BOUNDARIES.md",
-      "bytes": 1770,
-      "sha256": "7f41d0caa88a656b17ced95e6dd197f362ebf0c98bd6ae5ce72281c4434083c6",
-      "git_blob": "5d2f6dd5744bec85fa7fcddd9777c398398e36a8",
+      "bytes": 1829,
+      "sha256": "2f540dc504b5bf2b76cd8c430776ba53b45f695ac2723e66557b84605513c0f8",
+      "git_blob": "8c119168e9285878a98f0c45b20d7d29810b786b",
       "nonempty_lines": 8
+    },
+    {
+      "path": "docs/sop/OPERATING_PROFILE_SOP-2.19.md",
+      "bytes": 52295,
+      "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+      "git_blob": "05403e1fd8e96f23b39d645d68c33b6d4ccce722",
+      "nonempty_lines": 132
     }
   ],
-  "local_link_targets_checked": 16,
-  "source_full_hash_and_segment_hash_checks": "PASS",
+  "local_link_targets_checked": 21,
+  "SOP2.19_execution_copy_exact_bytes_SHA_git_blob": "PASS",
+  "Main_reception_and_fresh_attributed_field_correction": "PASS",
+  "no_full_hash_inferred_from_prefixes": true,
+  "no_current_Hermes_version_inferred": true,
   "byte_line_budgets": "PASS",
-  "current_sop_targets_and_qualification_boundaries": "PASS",
   "runtime_changes": 0,
   "production_calls": 0,
   "Drive_writes": 0,
-  "legacy_test_scope": "tests/test_current_entry.py binds SOP2.16 and Oct02 wording; unchanged historical test is not asserted as this SOP2.19 candidate acceptance",
-  "initial_author_check": "Assertion caught missing explicit SOP2.19 label in CURRENT_STATE; label added before final validation; no source or runtime evidence changed",
-  "author_validation_only": true
+  "legacy_test_scope": "tests/test_current_entry.py is unchanged SOP2.16/Oct02 historical contract; not claimed as SOP2.19 candidate acceptance",
+  "author_validation_only": true,
+  "previous_author_check_failure_preserved_in_parent": "5734915080a7181ba51490ced7397dfb82385124/docs/DOCS_ENTRY_VALIDATION.json",
+  "repair_author_harness_initial_failure": "Chained Python comparison in no-stale-reception assertion rejected valid candidate; corrected to explicit not-in; no source/runtime change"
 }

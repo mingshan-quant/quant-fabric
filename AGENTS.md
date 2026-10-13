@@ -1,6 +1,6 @@
 # 工程接续
 
-先读 [工程核心](docs/ENGINEERING_CORE.md)、[CURRENT_STATE](docs/CURRENT_STATE.md)与 [SOP2.19实读身份](docs/ENTRY_SOURCE_INDEX.json)。固定Drive是共享规则权威；短入口仅导航。本地SOP2.16保留为历史快照。
+先读 [工程核心](docs/ENGINEERING_CORE.md)、[CURRENT_STATE](docs/CURRENT_STATE.md)与 [SOP2.19实读身份](docs/ENTRY_SOURCE_INDEX.json)。固定Drive是共享规则权威；[SOP2.19执行副本](docs/sop/OPERATING_PROFILE_SOP-2.19.md)同字节，短入口仅导航，例行同版本接续不每步全文加载。本地SOP2.16保留为历史快照。
 本轮docs-only分支 `codex/docs-current-factory-20261014` 只改入口文档；Main唯一生产集成者，277/180冻结包保持原字节，Cloud不竞争运行闭包。其他任务按最新明确委托及其实际写面执行。
 同范围持续委托不因换线程失效；普通可逆工程自主完成。真实平台权限、机器grant、资源/期限/范围及Owner撤销分别核；不可从可用key、消息或自由空间推出资格。
 不要全仓库测试发现或批量导入：脚本可能发送QQ/邮件、调用付费模型或交易。只验证受影响且副作用隔离的范围，已有效检查复用。

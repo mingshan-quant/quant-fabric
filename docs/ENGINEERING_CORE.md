@@ -1,7 +1,8 @@
 # 工程核心｜SOP2.19短入口
 
 导航摘要；共享权威仍是[固定Drive SOP](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)。
-实读52,295B；SHA256 `dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9`；[固定副本](https://github.com/aba415319ming/quant-fabric/blob/a03b91209a8040733baf8b790cbb224220ff7f07/docs/sop/OPERATING_PROFILE_SOP-2.19.md)。
+实读52,295B；SHA256 `dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9`；[同字节执行副本](sop/OPERATING_PROFILE_SOP-2.19.md)。
+首次/规则变化证明实际读源；例行同版本接续复用短入口和必要原件，不每一步加载52KiB。
 1. 接收：读最新明确委托、[状态](CURRENT_STATE.md)和必要原件，区分Owner原话、机器回证、建议；旧窗口标题不覆盖新范围。
 2. 对账：核执行环境、有效基线、在途责任与写面；当前Main唯一现场集成，Cloud不重复发布或修改其在途闭包。
 3. 分流：归因工程/数据/权限/费用/经济缺口；未知按真实影响面保留，局部等待不停止无依赖健康运行。

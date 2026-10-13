@@ -1,5 +1,5 @@
 {
-  "schema": "docs_current_factory_source_index_v1",
+  "schema": "docs_current_factory_source_index_v2",
   "mission": "CODEX-QUANT-ROOT-ASCENT-20260909 / g1g2-ascent-20260926",
   "read_completed_utc": "2026-10-13T23:23:54Z",
   "base_main_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
@@ -29,7 +29,9 @@
       "git_blob": "05403e1fd8e96f23b39d645d68c33b6d4ccce722",
       "read_via": "github_fetch_file",
       "full_read": true,
-      "authority_changed": false
+      "authority_changed": false,
+      "branch_execution_copy_path": "docs/sop/OPERATING_PROFILE_SOP-2.19.md",
+      "branch_execution_copy_same_bytes": true
     },
     {
       "role": "sanitized_machine_projection_with_stale_subsources",
@@ -51,7 +53,38 @@
       "native_message_id": null,
       "exact_received_utc": null,
       "content_hash": null,
-      "qualification": "Main reports online receiving frozen277/180; source scope authorizes independent docs branch only, Main sole production writer; no inferred receipt completion"
+      "qualification": "Main reports completed length/SHA/Git blob reception277/180 around2026-10-13T23:20Z; Main sole production writer; reception is not deployment/grant"
+    },
+    {
+      "role": "Main_repair_delegation_and_actual_field_readback",
+      "source_thread": "019e40ff-ce83-7791-9a83-5768cfa08586",
+      "source": "visible_original_codex_delegation",
+      "native_message_id": null,
+      "exact_received_utc": null,
+      "observed_utc": "2026-10-13T23:20:46Z",
+      "reception_utc_approx": "2026-10-13T23:20Z",
+      "reception_paths": [
+        "continuation-20261014/runtime277/MAIN_RECEPTION.json",
+        "continuation-20261014/supplement180/MAIN_RECEPTION.json"
+      ],
+      "worker_version": "1.1.23.186",
+      "worker_generation": "1e3b7ce04a0f4d0385b8d1898b47eecb",
+      "worker_source_sha256_prefix": "762b63c8",
+      "worker_manifest_sha256_prefix": "134cfee",
+      "API28_source_sha256_prefix": "5c897a45",
+      "undeployed_candidate_sha256_prefix": "9861abdc",
+      "full_hashes_not_supplied_in_this_delegation": true,
+      "services_running": [
+        "cloud-hub-api",
+        "API-tls",
+        "HermesGateway",
+        "daemon"
+      ],
+      "root_disk_percent": 46,
+      "root_disk_free_bytes": 55310073856,
+      "Cloud_reperformed_native_probe": false,
+      "Hermes_current_version_qualified": false,
+      "qualification": "Main reported actual field/reception evidence; no inferred fullD/grant/engine qualification or future health"
     }
   ],
   "frozen_runtime": [
@@ -78,10 +111,11 @@
     }
   ],
   "residuals": [
-    "Main full reception still in progress at latest delegation",
     "FT2026.9 formal adoption and Hermes0.21.7 actual loading need Main native proof",
     "Resource initialization/grant/cost-after-results/unattended successors not proved by docs",
-    "Existing 268MiB wording is a historical unit typo; numeric268435456B is256MiB and unchanged"
+    "Existing 268MiB wording is a historical unit typo; numeric268435456B is256MiB and unchanged",
+    "Main reports full277/180 reception completed; docs review/adoption and separate native runtime qualifications remain"
   ],
-  "transport_note": "apply_patch local source materialization added one framing LF; removed exactly one LF before byte/hash verification; source content not semantically reformatted"
+  "transport_note": "apply_patch local source materialization added one framing LF; removed exactly one LF before byte/hash verification; source content not semantically reformatted",
+  "parent_docs_commit": "5734915080a7181ba51490ced7397dfb82385124"
 }

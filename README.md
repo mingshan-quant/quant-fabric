@@ -5,7 +5,7 @@ G1：提升真实成本后盈利能力；G2：用新任务证据改进方法；O
 
 1. 读 [AGENTS](AGENTS.md) 与 [工程核心](docs/ENGINEERING_CORE.md)，核当前写面。
 2. 读 [CURRENT_STATE](docs/CURRENT_STATE.md)，按固定commit接棒；`main`不代未合并候选。
-3. 核 [固定Drive SOP2.19](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)；[实读身份](docs/ENTRY_SOURCE_INDEX.json)保留版本与SHA。
+3. 核 [SOP2.19执行副本](docs/sop/OPERATING_PROFILE_SOP-2.19.md)与 [固定Drive SOP2.19](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)；[实读身份](docs/ENTRY_SOURCE_INDEX.json)保留版本与SHA。
 
 本轮目标：FT2026.9正式采用、持续资源与无人研究后继、Hermes0.21.7、简化入口。实际部署与接受看原回证。
 Main唯一现场生产集成；Cloud交付源码，Hermes沿原治理，Windows Worker/Harness/Freqtrade执行，无Hermes。
