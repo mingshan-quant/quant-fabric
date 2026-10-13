@@ -1,0 +1,59 @@
+{
+  "schema": "docs_entry_author_validation_v1",
+  "scope": "docs_only_source_navigation_not_native_or_independent_acceptance",
+  "base_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "bytes": 1915,
+      "sha256": "568eca5ba61e15d83a88ac07c0d348ee746639a69e4019d7d37d697555864af1",
+      "git_blob": "394daaac2ea6c80f8283abff1e54e30f8bb8cb90",
+      "nonempty_lines": 11
+    },
+    {
+      "path": "README.md",
+      "bytes": 1340,
+      "sha256": "568c81ec6b48974d92359f542442a68f8d8158bad984de2dd0ff32e3971f8f7d",
+      "git_blob": "06ea744af3860c24dbb8b1876490da2c059625c6",
+      "nonempty_lines": 10
+    },
+    {
+      "path": "docs/CURRENT_STATE.md",
+      "bytes": 4619,
+      "sha256": "562e82a3b048ce265b343b20870d25fd9b5d6073089b1408a4d2ea28dd519ff3",
+      "git_blob": "7eb0a594e4c0d296a361332beb69a6cc20555c27",
+      "nonempty_lines": 29
+    },
+    {
+      "path": "docs/ENGINEERING_CORE.md",
+      "bytes": 3179,
+      "sha256": "66c1760af2de56a2e594c31820f625789fd4acdd39df9c9de43fb6467381c728",
+      "git_blob": "46ecc11aeab038b08db9f3f865e9b6e59c497ef7",
+      "nonempty_lines": 23
+    },
+    {
+      "path": "docs/ENTRY_SOURCE_INDEX.json",
+      "bytes": 4394,
+      "sha256": "1323349ab8d4e86dca597871c47708dd3ce62bf60bf1205b33d7760b3dcc8234",
+      "git_blob": "69dffe469b193eb3384f08d5c210a0e4fcf1befe",
+      "nonempty_lines": 87
+    },
+    {
+      "path": "docs/OPERATING_BOUNDARIES.md",
+      "bytes": 1770,
+      "sha256": "7f41d0caa88a656b17ced95e6dd197f362ebf0c98bd6ae5ce72281c4434083c6",
+      "git_blob": "5d2f6dd5744bec85fa7fcddd9777c398398e36a8",
+      "nonempty_lines": 8
+    }
+  ],
+  "local_link_targets_checked": 16,
+  "source_full_hash_and_segment_hash_checks": "PASS",
+  "byte_line_budgets": "PASS",
+  "current_sop_targets_and_qualification_boundaries": "PASS",
+  "runtime_changes": 0,
+  "production_calls": 0,
+  "Drive_writes": 0,
+  "legacy_test_scope": "tests/test_current_entry.py binds SOP2.16 and Oct02 wording; unchanged historical test is not asserted as this SOP2.19 candidate acceptance",
+  "initial_author_check": "Assertion caught missing explicit SOP2.19 label in CURRENT_STATE; label added before final validation; no source or runtime evidence changed",
+  "author_validation_only": true
+}
