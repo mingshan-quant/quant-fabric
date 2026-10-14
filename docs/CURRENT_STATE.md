@@ -1,42 +1,42 @@
-# 当前状态与精确接棒
+# 当前状态与接棒
 
-静态工程入口；更新依据2026-10-02北京时间18:00后接续，更晚现场、在途及原件优先，原UTC保留。
+2026-10-14 JST入口快照；原来源全文读取截至2026-10-13T23:23:54Z；已并入Main随后回传的23:20Z现场/实收纠正。采用[SOP2.19执行副本](sop/OPERATING_PROFILE_SOP-2.19.md)；本文不直接探测生产，更晚Main原件优先；[完整来源身份](ENTRY_SOURCE_INDEX.json)。
+本轮目标是FT2026.9正式采用、持续资源与无人研究后继、Hermes0.21.7、入口简化；目标不代部署/准入/盈利。
 
-## 共享规则身份
+## 本代分工
 
-私有仓库ID1400728485。SOP固定Drive ID1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m，已全文读回SOP-2.16，修改UTC2026-10-02T07:59:21.701Z（北京时间15:59:21.701），37119字节，SHA256：
+Main线程 `019e40ff-ce83-7791-9a83-5768cfa08586` 实际在线接续；Main回传已于2026-10-13T23:20Z前后逐件length/SHA/Git blob验证实收277/180。原回执为Main本地 `continuation-20261014/{runtime277,supplement180}/MAIN_RECEPTION.json`，身份见下表及来源索引；本Cloud未代执行该现场接收。
+Main唯一现场生产集成。Cloud本代已领独立docs-only分支 `codex/docs-current-factory-20261014`；本地live-agent对账仅root，无其他在途写者。冻结运行闭包保持。
+Hermes沿原生产治理/资源/研究链，Windows Worker承担运输，Harness/Freqtrade承担计算，无Hermes。Mac依赖解除须有真实接收与无人后继证明。
 
-`f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e`
+## 固定交付与采用边界
 
-[工程快照](sop/OPERATING_PROFILE_SOP-2.16.md)对应此身份。Drive仍是共享权威，后续须重核内容，不能只看版本号。
+| 入口 | 已固定范围 | 仍需分别证明 |
+|---|---|---|
+| [58407d6：277件](https://github.com/aba415319ming/quant-fabric/blob/58407d660e7634394fe46ed23fb217c5200bada1/candidates/g1g2/positive-operational-current186-v6/READ_THIS_FIRST.md) | 4,227,118B；139新增/138复用；61 Worker成员、3 Hub助手；保留current186/共享180/Host/getter | Main逐件实收已完成；受影响组合、实际消费者采用与新维护现场资格仍分证 |
+| [a03b912：180件](https://github.com/aba415319ming/quant-fabric/blob/a03b91209a8040733baf8b790cbb224220ff7f07/candidates/g1g2/positive-operational-full-chain-r1/READ_THIS_FIRST.md) | 3,849,712B；22新增/158复用；完整链源码夹具补证，运行源未变 | Windows/native/fullD/grant；夹具通过不填现场成功 |
+采用58407d6载体内 `metadata/d-positive-operational-assembly-v6/INSTALL_PLAN_FINAL_R6.json` 与 `ENTRY_AND_REMAINING_FINAL_R6.json`；a03补件只更新源码资格。旧包及失败不重冻结。
+277 manifest `7700697c4b85de9ef83f563805faac48fa87fc48b1c8f99b2424c2ec3ff1aec3`；180 manifest `15b8454dc0c4029aaf3a6db77d4ed235cae6b1dbeda53edd2b4cae498f6a86b4`。
+原数值预留268,435,456B=256MiB；补件入口旧文字“268MiB”是单位笔误，不改变冻结数值/charge。P/window必须来自真实已采用producer，外部UNKNOWN不置0。
 
-## GitHub与实际接收
+## 最近实际观测
 
-| PR | 状态及精确head | 范围 |
-| --- | --- | --- |
-| [#2](https://github.com/aba415319ming/quant-fabric/pull/2) | Draft未合并；ebda68d7704f027b9f98c76c3f9fe2fe3f17849f | Cloud工程；quant-fabric环境已Published，不重复准备 |
-| [#3](https://github.com/aba415319ming/quant-fabric/pull/3) | Draft未合并，base PR2；092c33a51d00ce04cb51009cc2f6e0f114d7b649 | GitHub/Hub指定交付暂存、去重回证已证，不自动部署/接受 |
-| [#4](https://github.com/aba415319ming/quant-fabric/pull/4) | Draft未合并，base PR3；290b0b8ac468702343aa8d0246984c8b76ca1c4a | R72生产修复、自然读回和SOP接棒；ACK不代正式签署 |
+[原接棒](https://drive.google.com/file/d/1XtFlLIr4elEgUe5KXTqlqqZ64qwYvBNg/view)源时点2026-10-13T23:05:23.329641Z（JST10月14日08:05:23）：Worker1.1.23.186在该发布点FRESH，未观察到任务/claim；不推pending=0或持续空闲。
+Main新现场回证时点2026-10-13T23:20:46Z（JST10月14日08:20:46）：Worker186 fresh idle，generation `1e3b7ce04a0f4d0385b8d1898b47eecb`；source前缀 `762b63c8…`、manifest前缀 `134cfee…`。API28 source前缀 `5c897a45…`仍现役，新候选 `9861abdc…`未部署；前缀不是完整hash。cloud-hub-api、API-tls、HermesGateway、daemon实际running；根盘46%，free55,310,073,856B。以上为Main原通路回传，本页不扩为持续健康/资源准入证明。
+该接棒的计划选择器BUDGET_COMPLETE仍来自10月6日05:55:22Z，EXPIRED/STALE；供给子源仍来自10月1日，STALE_OR_DISABLED；不以10月14日外层刷新替代子源。
+[186原生诊断证据](https://github.com/aba415319ming/quant-fabric/tree/f88a226f4426682cccdba7f02cada20b137ec06c/evidence/worker186-live-diagnostic-and-hub-r7-20261012)记录7590→7592→7593成功/completed，五identity与lease fence匹配；64pages/38pending/PARTIAL，currentcompute UNKNOWN，无dayCP/admission/engine。
+同批R7完整EOF保留26项UNKNOWN义务、754退役控制与1隔离行；不是完整external P或资源释放。旧185FAILED等失败保留。
+本代未取得FT2026.9正式采用、Hermes0.21.7实际加载、有限正增长初始化、有效新grant或无人后继原生证明；Main正在原现场办理，本页不代签。
+旧FT2026.8与Hermes0.21.5记录仅属前轮历史来源；不能推出当前Hermes版本。此次服务running也未核准Hermes0.21.6具体加载身份；当前版本与升级采用待Main精确现场原件，本页不猜，不要求为docs重装。
 
-本轮main入口从main独立形成docs-only变更，不合并上述生产代码；PR4最新head不是旧eb387f。已完成Cloud工程和Hub回证不代证Dot本轮已创建新任务。
+## 经济、预算与拒绝
 
-## 原件与实际责任
+接棒的已有开发结果及旧成本回证不登记为本日利润；暴露开发样本、独立OOS、前向、实盘分级。费用/滑点/资金费/OPEX单计分列，未知账单保留。
+原D日物理净增≤2,000,000,000B、06:00窗口与旧charge/HELD保持；Owner输入中的外部评审“4GB暂帽”、200+20产能等建议不自动成为授权或生效合同。
+业务日仍Asia/Shanghai 06:00/原06:05投递；正文显示JST、保留UTC，不隐式迁移额度。真实平台/QQ/02/403/Host拒绝与Owner停止权保持。
 
-- [Cloud原回证](https://github.com/aba415319ming/quant-fabric/blob/ebda68d7704f027b9f98c76c3f9fe2fe3f17849f/docs/CLOUD_STEP4_RECEIPT.md)。
-- [Hub托管原回证](https://github.com/aba415319ming/quant-fabric/blob/092c33a51d00ce04cb51009cc2f6e0f114d7b649/docs/HUB_GITHUB_STEP4_RECEIPT.md)。
-- [R72研究与生产接棒](https://github.com/aba415319ming/quant-fabric/blob/290b0b8ac468702343aa8d0246984c8b76ca1c4a/docs/R72_RECOVERY_AND_RESEARCH_HANDOFF.md)。
-- [Dot原接收回证](https://github.com/aba415319ming/quant-fabric/pull/4#issuecomment-5948522725)：线程01a0f1a4-492a-7010-a3dd-900d27fb90f7已接收。Cloud创建曾返回UNKNOWN，request aed6140a-34a7-4667-b6c2-db788972a75c，后续重试被平台安全检查拒绝，未取得task ID，不声称后台执行。
-- 用户本轮明确要求去重后创建一次真实无冲突Cloud任务；Mac已交Dot从原入口核是否允许。此前拒绝不会因文本自动消失，不换通道代创。
-- Mac负责closure-r14阶段合法化集成，独立Hermes限定审阅已真实启动；51项Hub测试通过，只支持Builder/技术结论，正式签署与消费须查更晚原件。
-- Source24/V2及request002仍未放行，旧研究001不再付费。Dot接限定Cloud写面，Mac不与其竞争；Hermes保持原生产治理。
+## 下一消费者与历史
 
-本轮新增经济结果尚为0，原Mission仍PARTIAL。当前范围由各真实接收者接续；消息接收/心跳/暂存不能写成研究执行。Cloud真实task/activity ID、运行及Hub回证取得后追加原件。
-
-[SOP-2.15](SOP-2.15.md)与[03:24原状态](STATUS_20261002_0324_BJT.md)保留历史，不是当前停工规则。
-
-## 本轮已发生的收口
-
-- 默认入口经限定独立文档复核、6项测试后，由[docs-only PR #5](https://github.com/aba415319ming/quant-fabric/pull/5)实际合入main，合并commit `3c1c5c957b38e6adede10e53c23bb7e2bd3f10ee`。与旧main的差异只有六个文档/安全测试文件，PR #2/#3/#4代码未入main。
-- Dot已经读取合并后的main AGENTS与SOP-2.16，并采用本轮人类原文身份。北京时间18:07本轮真实Cloud创建仍返回后端UNKNOWN；18:10原列表未出现迟到任务。没有task/activity ID，不能称第一次Dot→Cloud→GitHub→Hub链成立。
-- [完整产品断点与接收回证](DOT_CLOUD_FIRST_TASK_RECEIPT.md)及[Dot原生回证](https://github.com/aba415319ming/quant-fabric/pull/4#issuecomment-5949736510)保留。未给出可由Owner修正的参数或许可，不能编造再登录、重新授权、开本机访问或人工复制任务要求。后续只在平台可诊断结果或真实任务身份出现时沿原责任继续。
-- closure-r14原生独审已实际结束，结果为部分验证、拒绝签署，旧结果/消耗与新单次H66均保留；没有正式接受或Registry消费，候选未部署。其原件在Hub的`15_hub_acceptance/closure-r14-phase-legal-review/`。Mac仍负责补证集成，Hermes负责对应独立裁决；本docs-only变更不补签或扩研究资格。
+两包实收已完成；Main继续受影响组合与资格，沿原发布链办理FT2026.9/Hermes0.21.7及资源研究接续；源审、安装、grant、计算、成本后结果、后继分别取证。Cloud本代只交短入口候选。
+[最新Owner01](https://drive.google.com/file/d/1Cz75BlVz3CrrWXJjQwT60fRaPHMgqujD/view)明确分owner_words/external_review_proposal；不把评审推断添成新首跑门。
+[main旧入口前像](https://github.com/aba415319ming/quant-fabric/blob/d2c32a38ead77a7671b15984ce6178fd3017841a/docs/CURRENT_STATE.md)完整保留，旧阶段暂停不扩为永久禁令；main与PR候选的源码关系按精确commit核，本docs分支不合PR9。
