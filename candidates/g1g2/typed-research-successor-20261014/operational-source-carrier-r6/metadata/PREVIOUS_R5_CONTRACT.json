@@ -1,0 +1,161 @@
+{
+  "schema": "fixed_operational_source_carrier_forward_contract_r5",
+  "wire_schema": "bounded_operational_source_carrier_v1",
+  "selector": "original_finite_positive_config_v6_source_only_v1",
+  "exact_param_names": [
+    "D_operational_source_diagnostic",
+    "D_source_diagnostic_schema",
+    "worker_source_sha256",
+    "read_only",
+    "no_model_call",
+    "deploy_forbidden",
+    "live_forbidden"
+  ],
+  "source_preimage": {
+    "worker_sha256": "afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd",
+    "worker_bytes": 720324,
+    "package_sha256": "30fe2d15736c5ab413407195aaeaf685afd1cefe744a21e0044fad59e9f706b9",
+    "old_carrier_sha256": "3a5dd6ba58b24181cf66834c08d5a468a607134d031d258f62468e850745f4a2",
+    "received_commit": "eb372d8f54197163a066fcbef99ef74b9ae61902",
+    "packet_bytes": 41465,
+    "packet_sha256": "be1926d6c26166876b0d2db6361a29c993ac0d2dd4b8c50d14ef9f86591b212a"
+  },
+  "runtime_members": {
+    "build_source_carrier_delta.py": {
+      "bytes": 5174,
+      "sha256": "b16dd89aef90820db3e77ebca9f5e33af6fe3065dc06075641ecd80f946c3b30"
+    },
+    "qf_d_finite_positive_operational_config_v6.py": {
+      "bytes": 23253,
+      "sha256": "3f27b9abff0aa718b921a43ca7ecec63f0d24d72690e2791c4526da640813ca1"
+    },
+    "qf_d_operational_diagnostic_v1.py": {
+      "bytes": 5705,
+      "sha256": "4d845829be76e2754906daf7bce81241e94384e5d9276f07245c06f339c5956c"
+    },
+    "qf_d_operational_source_carrier_v1.py": {
+      "bytes": 22522,
+      "sha256": "40b2c7082b44b709416386487cb8733ffc5dc03c3991622432d87f2b43aa8a56"
+    }
+  },
+  "finite_enums": {
+    "CODES": [
+      "SELECTOR",
+      "CLAIM",
+      "LEASE",
+      "WORKER_SOURCE",
+      "CUSTODY",
+      "ACTIVE_STATE",
+      "LOADED_SOURCE",
+      "SOURCE_FILE",
+      "SOURCE_BOUND",
+      "EFFECT_FORBIDDEN",
+      "REPLAY",
+      "CALL_LIMIT",
+      "RESPONSE",
+      "DEADLINE",
+      "CLOCK",
+      "UNMAPPED",
+      "CLAIM_TASK_SHAPE",
+      "CLAIM_RESPONSE",
+      "CLAIM_PRODUCER",
+      "CLAIM_RECEIPT",
+      "CLAIM_RECEIPT_BODY",
+      "CLAIM_STATUS_CONFLICT",
+      "CLAIM_FENCE_CONFLICT",
+      "CLAIM_OWNER_CONFLICT",
+      "CLAIM_TARGET",
+      "CLAIM_RISK",
+      "CLAIM_GENERATION",
+      "CLAIM_TASK_ID",
+      "CLAIM_ID",
+      "CLAIM_TOKEN",
+      "CLAIM_CONTEXT",
+      "CLAIM_EXPIRY"
+    ],
+    "STAGES": [
+      "SELECTOR",
+      "CUSTODY",
+      "SOURCE_IDENTITY",
+      "SOURCE_DIAGNOSE",
+      "TERMINAL"
+    ]
+  },
+  "producer": {
+    "method": "LocalWorker.claim_task",
+    "placement": "after original CLAIMED active write, before original return task; fixed source-diagnostic selector only",
+    "authority": "original source-qualified claim_task frame; original response.status claimed, response.task same object, four root lease fields equal task and four original current context fields",
+    "receipt": "ephemeral six-item sealed tuple; object identity/body/context hashes/source pin, no new D/Hub ledger or grant",
+    "capture_failure": "bounded predicate retained in memory; original task still returns to its original dispatch, no capture retry",
+    "recovery": "no local recovered dict can reconstruct live receipt. After process restart receipt absent refuses; no expiry/claim/caps extended."
+  },
+  "consumer": {
+    "methods_qualified": [
+      "__init__",
+      "claim_task",
+      "execute_task",
+      "_claim_context_for_task",
+      "_write_active_task_state",
+      "_research_d_atomic_active_state"
+    ],
+    "required": "exact task target/risk/worker generation, nonempty task/claim/token, original context equality, live lease, source-qualified instance/methods, original same-body RUNNING state, current task/lock/cold IO, sealed response proof, terminal reread and clock/lease bounds",
+    "optional_ledger_fields": "status,claimed_by,lease_fencing_required may be absent only with genuine source-owned response proof. If present (including null), must exactly agree; no values inserted or removed.",
+    "probe": "only fixed config_v6.diagnose_source(), no Worker/task args or adopt/pages/windows",
+    "same_claim": "existing consumed marker128; source failure never retries the probe",
+    "failures": "finite stage/predicate/failure_reason only; null source_probe preserved before source entry; arbitrary response/error/path/token not exported"
+  },
+  "effects": {
+    "producer": "in-memory receipt and fixed pinned source/state reads only",
+    "parent": "original CLAIMED/RUNNING C state writes and original result lifecycle preserved, not described as no filesystem writes",
+    "D_source_probe": false,
+    "D_init": false,
+    "native_pages": false,
+    "engine": false,
+    "admission": false,
+    "research_grant": false,
+    "old_7754_UNKNOWN_released": false,
+    "old_7801_replayed": false
+  },
+  "limits": {
+    "file_bytes": 2097152,
+    "source_total_bytes": 16777216,
+    "source_files": 160,
+    "reply_bytes": 16384,
+    "source_seconds": 10,
+    "claim_capture_seconds": 10,
+    "consumed_markers": 128
+  },
+  "applicability": "Main must apply public assemble only to exact actual188 preimage and qualify new composition/version/caller source hash. No actual189 identity guessed. Existing188 cannot gain this producer by task fields alone.",
+  "source_only_unknowns": [
+    "actual7801 callback task/context/root response were not preserved and are not inferred",
+    "source packet INPUT.exact.json is511B/876c55.. serialized member, not581B/b314 raw original; its literal params are useful but byte identity distinct",
+    "actual188 full source not received;10 exact slices provenance read, full original retainedMain",
+    "loaded/native field proof and new composition require Main original adoption, not future grant before source review",
+    "source review does not assert whole producer fence/resource/engine/economic success"
+  ],
+  "request_schema": {
+    "exact_param_names": [
+      "D_operational_source_diagnostic",
+      "D_source_diagnostic_schema",
+      "worker_source_sha256",
+      "read_only",
+      "no_model_call",
+      "deploy_forbidden",
+      "live_forbidden"
+    ],
+    "fixed_literal_params": {
+      "D_operational_source_diagnostic": "original_finite_positive_config_v6_source_only_v1",
+      "D_source_diagnostic_schema": "bounded_operational_source_carrier_v1",
+      "read_only": true,
+      "no_model_call": true,
+      "deploy_forbidden": true,
+      "live_forbidden": true
+    },
+    "worker_source_sha256": {
+      "type": "lowercase hex64",
+      "binding": "pure runtime/build_source_carrier_delta.py caller(actual_new_worker_bytes, exact_sha256, new_unique_task_id)",
+      "no_future_placeholder_or_old188_hash": true
+    },
+    "not_an_INPUT_payload": true
+  }
+}

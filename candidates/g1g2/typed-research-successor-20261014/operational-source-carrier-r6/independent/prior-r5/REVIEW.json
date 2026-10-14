@@ -1,0 +1,66 @@
+{
+  "schema": "independent_operational_claim_source_carrier_review_r5",
+  "verdict": "NO_GO_COLD_PARENT_GUARD_AFTER_CLAIM_WRITER",
+  "actual_utc": "2026-10-14T07:47:55.581252+00:00",
+  "manifest_sha256": "03adfde9b00ac794664c7adefd0c9f6a03ad4740a08e73a3c897541cd2f8495b",
+  "files": 23,
+  "bytes": 142351,
+  "all_size_SHA_gitblob_match": true,
+  "contract": {
+    "path": "metadata/CONTRACT.json",
+    "bytes": 6687,
+    "sha256": "3a744573186965955acff27f32576d17ba12f98cbdfd170d3f9fd6613137b81d"
+  },
+  "author_actual_replay": 39,
+  "independent_checks": 9,
+  "counterexamples": 1,
+  "claim_protection_assessment": [
+    "Using exact original qualified claim_task response and sameobject task, root4lease fields matching task/current4context, exact CLAIMED body and later RUNNING body is a supported source-owned substitute for assuming absent ledger-only status/owner/fence fields. It does not prove native response receipt when full188/task/context were not received.",
+    "Absent optional ledger fields are not fabricated. Present null/False/zero/conflict refuses; copied task cannot consume proof for a different object; foreignseal/directcaller source-frame forge refuses; original source/version/generation/lease/coldIO/terminal rechecks remain.",
+    "However capture_claim coldIO refusal is after originalCLAIMED writer in new producer path, so it does not precede all selector parent callbacks. Current source combination is NO_GO for the claimed cold parent boundary until corrected."
+  ],
+  "proven_CE": {
+    "actual_functions": "Fixture uses actual188 whole claim_task/write_active_task_state fragments and exact known dispatch assembly CodeTypes, with actual188 preserving atomic fragment and scratch atomic writer seam.",
+    "sequence": "Set nonNone IO with inert preserve_received_lease spy. Exact claim_task invokes originalCLAIMED writer; that writer invokes spy once withphaseCLAIMED. Only afterward capture_claim records CUSTODY failure. Execute early-held cannot undo prior callback.",
+    "actual_D_effect": "UNPROVEN; no realD effect or callback writer invoked. Unknown callback effects cannot be represented as guaranteed absent.",
+    "response_and_task_fields": "Original4root merge/context and original return retained; no fabricated ledgerfields."
+  },
+  "minimal_forward": "For only fixed diagnostic selector, refuse nonNone IO before originalCLAIMED writer while retaining the already claimed task/context and allowing existing execute early-held to report failure. Preserve original ordinary tasks,4root fields,transport and claimcall semantics; no repeated claim,adoption or taskfield fabrication. Root source author owns change.",
+  "scope_limits": [
+    "OldR5 frozen bytes,7754UNKNOWN/7801FAILED and R1-R4 history retained. Sourcegap does not identify the actual7801 failed conjunct; full188 and realresponse/currentcontext are still unseen.",
+    "D_initialization_effect_attempted=false is fixed probe-local evidence, not a statement that all existing parent callbacks or old7754 effects are absent. Result/ACK lifecycle remains original and not fully qualified by this source review.",
+    "Public assemble requires actual188 afe14...720324 preimage and rejects internal known186 splice fixture. Main must apply exact fullsourcepreimage and qualify affected code/caller/package/parent composition; no actualnative signature or deployment accepted.",
+    "Source audit is thread-local readonly instrumentation, not OSsandbox. Sourceprobe no native/engine/grant calls; new current claim proof is ephemeral memory only, not a D or Hub ledger."
+  ],
+  "source_evidence": {
+    "run_independent.py": {
+      "bytes": 4608,
+      "sha256": "502c413df3d3ccbe3dd81bb124a3117bff9d1c44aef8769a703640ee7f74f8b2"
+    },
+    "AUTHOR_REPLAY.json": {
+      "bytes": 2480,
+      "sha256": "e90dffceac1c8fa23c810566488c078595305ceb978ebfaf52f8acc8e195594a"
+    },
+    "SOURCE_READBACK.json": {
+      "bytes": 6081,
+      "sha256": "d78591683e939ee8b5e068d4771393a45713e31c0d644ab4686a78a817d461b9"
+    },
+    "INDEPENDENT_RESULTS.json": {
+      "bytes": 1461,
+      "sha256": "9c765245671591e230d052bab597fda75a0e433b78fed195eabfcd155ad2247c"
+    }
+  },
+  "activities": {
+    "candidate_source_edits": false,
+    "source_function_splice_fixture_only": true,
+    "scratch_parent_write_seam": true,
+    "actual_IO_or_D_callback_effect_executed": false,
+    "Windows": false,
+    "native": false,
+    "API_real_transport": false,
+    "Provider": false,
+    "production": false,
+    "new_grant": false,
+    "oldfailure_replayed": false
+  }
+}

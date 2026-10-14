@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r5/verification/run.py", line 128, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r5/verification/run.py", line 89, in main
+    got=w.claim_task();assert got is t and w._d_source_claim_v2[5] is None,(got is t,getattr(w,'_d_source_claim_v2',('MISSING',))[-1],w._fixture_warnings)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (False, 'MISSING', [('Task claim failed: no external/native effect',)])

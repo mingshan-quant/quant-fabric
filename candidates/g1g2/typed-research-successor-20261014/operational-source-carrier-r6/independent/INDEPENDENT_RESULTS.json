@@ -1,0 +1,88 @@
+{
+  "schema": "source_carrier_R6_independent_delta_v1",
+  "actual_utc": "2026-10-14T07:59:05.833794+00:00",
+  "tests": 18,
+  "cases": [
+    {
+      "name": "public_assemble_rejects_fixture_preimage",
+      "status": "PASS"
+    },
+    {
+      "name": "only_two_original_methods_change",
+      "status": "PASS"
+    },
+    {
+      "name": "cold_guard_and_claim_writer_under_same_original_RLock_before_capture",
+      "status": "PASS"
+    },
+    {
+      "name": "cold_absent_whole_claim_to_execute_source_probe_and_sameclaim_replay_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "cold_None_whole_claim_to_execute_source_probe_and_sameclaim_replay_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "nonNone_object_no_CLAIMED_callback_no_RUNNING_write_context_retained_finite_held",
+      "status": "PASS"
+    },
+    {
+      "name": "restore_object_cold_does_not_reconstruct_proof_or_reclaim",
+      "status": "PASS"
+    },
+    {
+      "name": "nonNone_False_no_CLAIMED_callback_no_RUNNING_write_context_retained_finite_held",
+      "status": "PASS"
+    },
+    {
+      "name": "restore_False_cold_does_not_reconstruct_proof_or_reclaim",
+      "status": "PASS"
+    },
+    {
+      "name": "nonNone_zero_no_CLAIMED_callback_no_RUNNING_write_context_retained_finite_held",
+      "status": "PASS"
+    },
+    {
+      "name": "restore_zero_cold_does_not_reconstruct_proof_or_reclaim",
+      "status": "PASS"
+    },
+    {
+      "name": "generic_claim_original_existingIO_callback_preserved",
+      "status": "PASS"
+    },
+    {
+      "name": "cold_context_drift_rejects_before_probe",
+      "status": "PASS"
+    },
+    {
+      "name": "cold_body_drift_rejects_before_probe",
+      "status": "PASS"
+    },
+    {
+      "name": "cold_sourcepin_drift_rejects_before_probe",
+      "status": "PASS"
+    },
+    {
+      "name": "copied_task_same_fields_cannot_consume_exact_object_receipt",
+      "status": "PASS"
+    },
+    {
+      "name": "restart_missing_ephemeral_receipt_refuses_without_recovery_fabrication",
+      "status": "PASS"
+    },
+    {
+      "name": "pure_caller_exact_new_source_seven_fields",
+      "status": "PASS"
+    }
+  ],
+  "author43_replayed": false,
+  "fixture_setup_only": true,
+  "prior_carrier_probe_stdlib_code_byte_exact": true,
+  "native": false,
+  "real188_whole_source_received": false,
+  "synthetic_response": true,
+  "scratch_atomic_writer": true,
+  "source_edits": false,
+  "production": false
+}

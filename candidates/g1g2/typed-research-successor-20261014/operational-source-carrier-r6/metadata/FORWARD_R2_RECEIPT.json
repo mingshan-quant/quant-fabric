@@ -1,0 +1,9 @@
+{
+  "schema": "fixed_source_carrier_forward_delta_r2",
+  "prior_manifest_sha256": "2693e5b9461e39e4ecb5f31f6726bb901e2445f34bf0a727c157e249e269f327",
+  "prior_review_sha256": "67d2fcf593280065367babc7199ce359737e02924e588afbdf1a78cb7ceb8494",
+  "source_delta": "only function qualification and AST-decorator dispatch; fixed target/selector/lifecycle/audit/limits unchanged",
+  "new_cases": "forged wrapper and three terminal drift guards plus fixed d42 finite first source error",
+  "no_7754_retry": true,
+  "native_acceptance": false
+}

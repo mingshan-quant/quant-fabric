@@ -1,0 +1,57 @@
+{
+  "schema": "independent_source_claim_producer_r5",
+  "cases": [
+    {
+      "name": "warmIO_callback_runs_before_source_selector_cold_rejection",
+      "status": "COUNTEREXAMPLE",
+      "actual_claim_task_CodeType": true,
+      "original_write_active_CodeType": true,
+      "callback_phases": [
+        "CLAIMED"
+      ],
+      "sealed_proof_failure": "CUSTODY",
+      "actual_D_callback_effect": "UNPROVEN_NOT_EXECUTED",
+      "scratch_parent_write_only": true
+    },
+    {
+      "name": "response_status_refuses_before_probe",
+      "status": "PASS"
+    },
+    {
+      "name": "risk_null_refuses_before_probe",
+      "status": "PASS"
+    },
+    {
+      "name": "task_status_false_refuses_before_probe",
+      "status": "PASS"
+    },
+    {
+      "name": "fence_zero_refuses_before_probe",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_return_object_retained_in_proof",
+      "status": "PASS"
+    },
+    {
+      "name": "copied_task_cannot_consume_other_object_proof",
+      "status": "PASS"
+    },
+    {
+      "name": "foreign_seal_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "ordinary_probe_real_context_wrapper_refused",
+      "status": "PASS"
+    }
+  ],
+  "tests": 9,
+  "author_replay": 39,
+  "native": false,
+  "real188_fullsource_or_original_response": false,
+  "actualclaim_and_execute_CodeType_slices_fixture": true,
+  "original_parent_atomic_writer_scratch_double": true,
+  "source_edits": false,
+  "production": false
+}

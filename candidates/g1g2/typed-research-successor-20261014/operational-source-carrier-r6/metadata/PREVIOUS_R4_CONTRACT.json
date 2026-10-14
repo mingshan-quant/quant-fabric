@@ -1,0 +1,105 @@
+{
+  "D_unknown_released": false,
+  "actual187_full_Worker_received": false,
+  "author_cases": 30,
+  "author_status": "PASS",
+  "author_tests": 24,
+  "carrier_predicates": [
+    "SELECTOR",
+    "CLAIM",
+    "LEASE",
+    "WORKER_SOURCE",
+    "CUSTODY",
+    "ACTIVE_STATE",
+    "LOADED_SOURCE",
+    "SOURCE_FILE",
+    "SOURCE_BOUND",
+    "EFFECT_FORBIDDEN",
+    "REPLAY",
+    "CALL_LIMIT",
+    "RESPONSE",
+    "DEADLINE",
+    "CLOCK",
+    "UNMAPPED"
+  ],
+  "carrier_stages": [
+    "SELECTOR",
+    "CUSTODY",
+    "SOURCE_IDENTITY",
+    "SOURCE_DIAGNOSE",
+    "TERMINAL"
+  ],
+  "current_Root_full_requalification_required": false,
+  "custody": "nonblocking original RLock; actual LocalWorker bound __init__/execute_task/context/active_state CodeTypes; claimed/running same node/generation/token/context/fence; physical RUNNING active task exact body; live lease and terminal reread; only cold absent/None IO; non-None including False/0 rejected before parent writes and again at terminal",
+  "first_7754_failure": "UNPROVEN and unchanged; new source probe may distinguish source/current compatibility only, not recreate vanished historical first operand",
+  "fixed_target": "qf_d_finite_positive_operational_config_v6.diagnose_source() with no Worker/task argument",
+  "forward_R3": "Retains reviewed R2 wrapper fix; no new authority, root or source enumeration. Pre-parent guard prevents preserve_received_lease D side effects for this diagnostic selector only.",
+  "forward_R4": "The final custody/active-source reread is included in the advertised10s budget and live lease check; R3 final IO parent guard/wrapper checks unchanged.",
+  "forward_fix": "Ordinary functions reject __wrapped__; declared contextmanager wrappers must match actual stdlib helper code/globals/one original closure and wrapped pointer, then exact original function code/globals",
+  "initial_R3_failure": "Preserved in operational-source-carrier-r3-initial-failed: IO changed during terminal active read after first IO check; end-of-custody recheck now rejects. Not a Windows/adopt result.",
+  "install_delta": [
+    {
+      "bytes": 23253,
+      "exact_d42_reuse": true,
+      "sha256": "3f27b9abff0aa718b921a43ca7ecec63f0d24d72690e2791c4526da640813ca1",
+      "source": "runtime/qf_d_finite_positive_operational_config_v6.py",
+      "target": "qf_d_finite_positive_operational_config_v6.py"
+    },
+    {
+      "bytes": 5705,
+      "exact_d42_reuse": true,
+      "sha256": "4d845829be76e2754906daf7bce81241e94384e5d9276f07245c06f339c5956c",
+      "source": "runtime/qf_d_operational_diagnostic_v1.py",
+      "target": "qf_d_operational_diagnostic_v1.py"
+    },
+    {
+      "action": "ADD_IF_ABSENT_OR_EXACT_REUSE",
+      "bytes": 4195,
+      "sha256": "f2a90b29c00ee2d6d9fe405a591402e1a0baf452e08dce8f4add6f188d78aa6f",
+      "source": "runtime/build_source_carrier_delta.py",
+      "target": "build_source_carrier_delta.py"
+    },
+    {
+      "action": "ADD_IF_ABSENT_OR_EXACT_REUSE",
+      "bytes": 13609,
+      "sha256": "3a5dd6ba58b24181cf66834c08d5a468a607134d031d258f62468e850745f4a2",
+      "source": "runtime/qf_d_operational_source_carrier_v1.py",
+      "target": "qf_d_operational_source_carrier_v1.py"
+    }
+  ],
+  "isolation": "Thread-local audit denies ordinary Python writes/network/process/SQLite/ctypes loading during fixed source probe; exact source/CodeType path is primary no-native/no-adopt proof, not an OS sandbox certificate",
+  "limits": {
+    "claims_per_process": 128,
+    "per_file_bytes": 2097152,
+    "response_bytes": 16384,
+    "seconds": 10,
+    "source_read_aggregate_bytes": 16777216,
+    "source_read_files": 160
+  },
+  "native_acceptance": false,
+  "no_effect_scope": "No adopt/ConfigPhase/PositivePhase construction, Host/page/window/CP read or initialization. Original Worker parent writes its already governed RUNNING/result transport state.",
+  "prior_R1": "Frozen13 member manifest2693e5\u2026; wrapper CE LIMITED_SOURCE_NO_GO, never publish/execute as accepted carrier",
+  "prior_r1": "SOURCE_NO_GO_FORGED_WRAPPED_POINTER; preserved unchanged",
+  "qualification": "Source assembly is applicable only after Main applies to exact actual187/188 prepared Worker and reviews affected composition; known186 method fixture not native187 acceptance",
+  "reader_scope": "Actual package directory and current physical sys.base_prefix standard library; only fixed Linux Asia/Shanghai timezone files also readable; no caller read path/module/function/command",
+  "research_grant_required": false,
+  "schema": "fixed_operational_source_carrier_final_deadline_contract_r4",
+  "selector": {
+    "lease_fencing_required": true,
+    "params": {
+      "D_operational_source_diagnostic": "original_finite_positive_config_v6_source_only_v1",
+      "D_source_diagnostic_schema": "bounded_operational_source_carrier_v1",
+      "deploy_forbidden": true,
+      "live_forbidden": true,
+      "no_model_call": true,
+      "read_only": true,
+      "worker_source_sha256": "EXACT_NEW_COMPOSED_WORKER_SOURCE_HASH_IN_MAIN_BINDING"
+    },
+    "task_risk_class": "OBSERVABILITY_READ_ONLY",
+    "task_type": "system_observability"
+  },
+  "source_dependencies": "SOURCE_DEPENDENCIES.json exact61 reused originals from d42 runtime277",
+  "source_schema": "bounded_operational_source_probe_v1 or original bounded_operational_positive_failure_v3 in source_probe; carrier bounded_operational_source_carrier_v1",
+  "worker_patch": "ONLY two fixed selectors: early non-None IO guard before original current_task/RUNNING parent write, plus fixed diagnose_source route after normalized_type; all other original Worker bytes preserved; exact preimage required",
+  "wrapper_protection": "Ordinary source functions forbid __wrapped__; AST-declared contextmanager only, actual contextlib helper CodeType/globals and exact original-function closure/__wrapped__ qualified"
+}

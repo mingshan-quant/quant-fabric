@@ -1,0 +1,97 @@
+{
+  "commit": "eb372d8f54197163a066fcbef99ef74b9ae61902",
+  "bytes": 41465,
+  "sha256": "be1926d6c26166876b0d2db6361a29c993ac0d2dd4b8c50d14ef9f86591b212a",
+  "files": [
+    {
+      "path": "HANDOFF.txt",
+      "bytes": 2728,
+      "sha256": "73cac010cd27de56ec76d33e097f24d8cae48417a12fa605d3047d7f7dc115ce"
+    },
+    {
+      "path": "INPUT.exact.json",
+      "bytes": 511,
+      "sha256": "876c55ed71467ca87496f3653cb2a236a61b637bbfdfe59c7b3a0e14c9e115af"
+    },
+    {
+      "path": "PUBLICATION_SOURCE_ROW.json",
+      "bytes": 788,
+      "sha256": "e0a0d2cc9f72eae1ea74ea3f6da8a6818301f059eb71c4e5207d867f5246adc8"
+    },
+    {
+      "path": "ACTUAL_FAILURE_PUBLIC_SUBSET.json",
+      "bytes": 3827,
+      "sha256": "a822e5628cec748b4871c4cb231ef2913bef75888d4ab7622aed96df834e2360"
+    },
+    {
+      "path": "FIELD_FLOW.json",
+      "bytes": 1246,
+      "sha256": "06f44afa635f47a04840420d5312d5cc94b844a8944c5b2a2c7f7065b6424350"
+    },
+    {
+      "path": "SOURCE_INDEX.json",
+      "bytes": 4912,
+      "sha256": "f74d4b16d5ab1a8aae30a68342d8d599d7e205994cb1505c563afb926ae22fe2"
+    },
+    {
+      "path": "verify_inputs.py",
+      "bytes": 2204,
+      "sha256": "84481c5751f176c614e6b28f210e3fea198ac4e7c641058053b06ced35fb5be7"
+    },
+    {
+      "path": "source/LocalWorker._claim_context_for_task.py.fragment",
+      "bytes": 729,
+      "sha256": "78770ed82a7fb12c2196e83f2f13ec8c3ab755cf80338d08e8e14b24a6b36490"
+    },
+    {
+      "path": "source/LocalWorker.claim_task.py.fragment",
+      "bytes": 1611,
+      "sha256": "bcac0016f81b570efc78e5fd5ca9ba418816f85a6180cd3a3682807e69c1db0e"
+    },
+    {
+      "path": "source/LocalWorker._write_active_task_state.py.fragment",
+      "bytes": 827,
+      "sha256": "d4c6fbe8cc334740652c2413edd762883343b1608db57ebf6576e831e1d7ed7a"
+    },
+    {
+      "path": "source/LocalWorker._research_d_atomic_active_state.py.fragment",
+      "bytes": 318,
+      "sha256": "6406a82dbe57ab03c098151e24dfdbad3b0ea6dfa14b9765a600d4dff431db2f"
+    },
+    {
+      "path": "source/LocalWorker._restore_durable_task_state.py.fragment",
+      "bytes": 1469,
+      "sha256": "5ddd3d0ddbeeb00c2c256bf55b040e8583539fd851628eaa7e04bd835d1c5178"
+    },
+    {
+      "path": "source/LocalWorker._release_local_task_after_commit.py.fragment",
+      "bytes": 675,
+      "sha256": "327e6ccf11246c66a7cded4cebae318f09d0a175ab74251b9cd8908bb493f483"
+    },
+    {
+      "path": "source/execute_task.fixed_selector.py.fragment",
+      "bytes": 1327,
+      "sha256": "10df5dec3e911e011c9b6d2fe14f1d9eb524d1f0c6fcb3898de3b6104184cbec"
+    },
+    {
+      "path": "source/execute_task.pre_selector.py.fragment",
+      "bytes": 1104,
+      "sha256": "4ab2153d5876d663f157bda57888d6a21ca349244693fe65c7effca0f6cf610a"
+    },
+    {
+      "path": "source/run.claim_to_execute.py.fragment",
+      "bytes": 180,
+      "sha256": "ecd6b4df0dfe7334f289b2d76c99ddc61e477cb7ddbe752dedeb212bba3bc603"
+    },
+    {
+      "path": "source/init.claim_fields.py.fragment",
+      "bytes": 355,
+      "sha256": "51ca5a2b36998165d337648db8d0a6f930ee5789544ec8a6f653845ec90f0cf2"
+    },
+    {
+      "path": "source/qf_d_operational_source_carrier_v1.py",
+      "bytes": 13609,
+      "sha256": "3a5dd6ba58b24181cf66834c08d5a468a607134d031d258f62468e850745f4a2"
+    }
+  ]
+}

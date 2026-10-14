@@ -1,0 +1,33 @@
+{
+  "schema": "source_carrier_7801_forward_r6",
+  "old_failure": {
+    "registration": 7798,
+    "claim": 7800,
+    "terminal": 7801,
+    "stage": "CUSTODY",
+    "predicate": "CLAIM",
+    "public_bytes": 12279,
+    "public_sha256": "372d8f8510239d91c2577cdd9bf184ef20735691d9a7b6ef22b645de196c6a98"
+  },
+  "source_gap": "R4 requires ledger-only fields not guaranteed by actual188 claim_task four-root-field merge. Actual failed conjunct remains unknown. R5 source producer qualifies original claimed response without fabricating task fields.",
+  "changes": [
+    "two original methods only: fixed claim capture plus existing readonly selector pin",
+    "CUSTODY claim conjunction split into finite subpredicates; source-qualified original response/field/context/lease and same RUNNING state retained",
+    "readonly source and stdlib manager dispatch qualifications strengthened; terminal field reread closes observed race",
+    "fixed diagnostic original CLAIMED writer guarded cold under original RLock; nonNone returns unchanged task to existing bounded CUSTODY result, generic claim untouched"
+  ],
+  "author_tests": 43,
+  "fixture_limit": "actual188 claim/state fragments + known full186 dispatch, synthetic response and scratch parent writer. Not actual Windows claim/ctor/loaded188 or API transport. Production assembler rejects fixture preimage.",
+  "source_dependencies": "same61 exact runtime277 graph and four pinned diagnostic modules as R4; metadata/SOURCE_DEPENDENCIES.json preserves exact paths/hash; no shared180 replacement",
+  "actual_received": true,
+  "root_cause_of_actual7801_uniquely_proven": false,
+  "automatic_retry": false,
+  "Provider": false,
+  "production": false,
+  "prior_source_NO_GO": {
+    "manifest_sha256": "03adfde9b00ac794664c7adefd0c9f6a03ad4740a08e73a3c897541cd2f8495b",
+    "review_sha256": "9df51e4bd42f8868c16568b7df5331121873b3bf35990f9186b36e2fd761b16f",
+    "verdict": "NO_GO_COLD_PARENT_GUARD_AFTER_CLAIM_WRITER",
+    "counterexample": "nonNone existingIO callback reached before capture rejection, inert spy only; no actual D effect inferred"
+  }
+}
