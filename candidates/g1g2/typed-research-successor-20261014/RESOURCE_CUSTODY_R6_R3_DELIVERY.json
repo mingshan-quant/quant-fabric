@@ -1,0 +1,23 @@
+{
+  "schema": "resource_observer_custody_fixed_delivery_r6_r3",
+  "latest": "resource-observer-custody-r6-r3",
+  "source_manifest_sha256": "360c0b454be263f29c47debcb51465d2965d4a2e15704b12bd0a973a44adaa8c",
+  "review_manifest_sha256": "b3c3f6471e9361c21f1f45aa71f7d3c6e7ebcb8be1ae09e1755e305034e582a6",
+  "review_sha256": "bb3d2943a3523f32592f5626fc60dabe89a070e844c29bcc90dc0491cf814ade",
+  "checks": 14,
+  "earlier_NO_GO": [
+    "resource-observer-custody-r6",
+    "resource-observer-custody-r6-r2"
+  ],
+  "source_producer_sha256": "496226cef96449ca419ca25d7affd6d30fd72cad7c39914439aab8fae1599e7f",
+  "actual_worker_method_replacements": 7,
+  "production_or_native_qualification": false,
+  "original_source_scope": "original R3+CP2 producer role; exact existing dependency namespace/index must be composed, not overlaid on a different typed implementation index",
+  "environment_recovery": {
+    "cwd": "/workspace",
+    "native_sha_readback_chunk": "e488c8",
+    "same_manifest": true
+  },
+  "API986_rule": "authoritative original authenticated merge only; nonauthoritative freshness excludes deterministic_resources; no API modification",
+  "new_grant": false
+}
