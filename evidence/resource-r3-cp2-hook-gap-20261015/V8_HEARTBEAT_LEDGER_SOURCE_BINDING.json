@@ -1,0 +1,7 @@
+{
+  "returncode": 0,
+  "signal": null,
+  "stdout": "{\"source_path\": \"/opt/quant-fabric/10_scripts/v8_canonical_kernel.py\", \"bytes\": 16604, \"source_sha256\": \"20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97\", \"definitions\": [{\"symbol\": \"CORE_LEDGER_NAMES\", \"line_start\": 26, \"line_end\": 32, \"original_utf8\": \"CORE_LEDGER_NAMES = {\\n    \\\"tasks.jsonl\\\",\\n    \\\"results.jsonl\\\",\\n    \\\"evidence_index.jsonl\\\",\\n    \\\"safe_task_ingestion_manifest.jsonl\\\",\\n    \\\"root_package_events.jsonl\\\",\\n}\\n\", \"bytes\": 167, \"sha256\": \"18a124be114dcd08dfd6adc058a34a54b1809d2e8c6e7a596e58512f9beecd82\"}], \"source_only_not_memory_identity\": true}\n",
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+}

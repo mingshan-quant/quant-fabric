@@ -1,0 +1,11 @@
+{
+  "utc": "2026-10-14T18:49:48.663Z",
+  "records": 22,
+  "bytes": 91856,
+  "sha256": "501404304998485865f6d904657600e4936bafd68936cbae02715b0da3130559",
+  "exact_body_bytes": 77953,
+  "all_original_bytes_equal": true,
+  "source_only": true,
+  "heartbeat_storage": "heartbeats.jsonl outside original V8 CORE_LEDGER_NAMES; locked JSONL branch, not canonical SQLite inferred",
+  "preexisting16_reexported": false
+}
