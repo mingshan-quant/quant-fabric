@@ -1,0 +1,41 @@
+{
+  "schema": "FT9_verifier_parent_dependency_reuse_r4",
+  "base": "typed-current-eligible-p-r8-r3",
+  "members": {
+    "typed-current-eligible-p-r8-r3/runtime/qf_typed_engine_r1/binding.py": {
+      "bytes": 1856,
+      "sha256": "6d41a15a633829fa0510d8b2a5a17cecac55f494c3c240f9ac31766c9b473002"
+    },
+    "typed-current-eligible-p-r8-r3/runtime/qf_typed_engine_r1/source.py": {
+      "bytes": 3294,
+      "sha256": "157511af0a329e7f1e59f99ebff41147768970baadba45cb600ac623be30edbc"
+    },
+    "typed-current-eligible-p-r8-r3/runtime/qf_typed_engine_r1/process_scope.py": {
+      "bytes": 35094,
+      "sha256": "1eabb6414d3765dd8672d39c7af9a21131d24f5ecc65cc35bc68b4b38de7bbc5"
+    },
+    "typed-current-eligible-p-r8-r3/runtime/qf_typed_migration_r2/runtime_binding.py": {
+      "bytes": 3430,
+      "sha256": "6d95cd8004589c54a3ed24781fb0e1a9a410bef75688db64e7f1a15acbbb6bba"
+    },
+    "typed-current-eligible-p-r8-r3/runtime/qf_typed_migration_r2/phase.py": {
+      "bytes": 2471,
+      "sha256": "aa04ac835e5fe0db4f32f95bbb1e6208471601b2a40af61e4f508b61898c77fa"
+    },
+    "typed-current-eligible-p-r8-r3/runtime/qf_typed_migration_r2/finite_execution.py": {
+      "bytes": 19496,
+      "sha256": "b84a6d6617dc979e47a071dd0ac3954b05d369d0f853864fbe40465550561c4c"
+    },
+    "typed-current-eligible-p-r8-r3/runtime/qf_typed_migration_r2/loaded.py": {
+      "bytes": 12526,
+      "sha256": "ff610891397fa60d078a65fbd7cb6f9f5ad3d3f963c75d463cea38927c60a52d"
+    },
+    "typed-current-eligible-p-r8-r3/TYPED_IMPLEMENTATION_PINS.json": {
+      "bytes": 9702,
+      "sha256": "021950be32d5b1e369d93703f2cd3e33f387f628d890b478d6685d2cbfe94b20"
+    }
+  },
+  "reuse": "exact original bytes; no overlay or altered private implementation index",
+  "transitive_closure": "base accepted fixed implementation index and original dependencies; Main must bind the new private package through its normal source assembly",
+  "actual_loaded_or_resource_qualified": false
+}

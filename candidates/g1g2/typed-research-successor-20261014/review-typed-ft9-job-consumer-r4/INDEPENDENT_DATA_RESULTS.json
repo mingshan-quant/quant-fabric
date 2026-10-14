@@ -1,0 +1,117 @@
+{
+  "Job_created": false,
+  "actual_utc": "2026-10-14T16:56:53.549737+00:00",
+  "application_imported": false,
+  "cases": [
+    {
+      "case": "terminal_REFUSED_old_charge_and_STARTED_retained",
+      "status": "PASS"
+    },
+    {
+      "case": "terminal_REFUSED_repeat_terminal",
+      "predicate": "INTENT_CHANGED",
+      "status": "REFUSED"
+    },
+    {
+      "case": "terminal_UNKNOWN_old_charge_and_STARTED_retained",
+      "status": "PASS"
+    },
+    {
+      "case": "terminal_UNKNOWN_repeat_terminal",
+      "predicate": "INTENT_CHANGED",
+      "status": "REFUSED"
+    },
+    {
+      "case": "terminal_CANDIDATE_RETURNED_old_charge_and_STARTED_retained",
+      "status": "PASS"
+    },
+    {
+      "case": "terminal_CANDIDATE_RETURNED_repeat_terminal",
+      "predicate": "INTENT_CHANGED",
+      "status": "REFUSED"
+    },
+    {
+      "case": "marker_identity_mutation_CAS",
+      "predicate": "INTENT_CHANGED",
+      "status": "REFUSED"
+    },
+    {
+      "case": "same_task_claim_id_change",
+      "predicate": "CLAIM_CHANGED",
+      "status": "REFUSED"
+    },
+    {
+      "case": "same_task_worker_generation_change",
+      "predicate": "CLAIM_CHANGED",
+      "status": "REFUSED"
+    },
+    {
+      "case": "foreign_boundary_task",
+      "predicate": "CLAIM_CHANGED",
+      "status": "REFUSED"
+    },
+    {
+      "case": "unsupported_terminal_status",
+      "predicate": "TERMINAL_STATE",
+      "status": "REFUSED"
+    },
+    {
+      "case": "oversized_terminal_metadata",
+      "predicate": "TERMINAL_STATE",
+      "status": "REFUSED"
+    },
+    {
+      "case": "float_seconds_not_integer",
+      "predicate": "WINDOW",
+      "status": "REFUSED"
+    },
+    {
+      "case": "empty_capsule_not_accepted",
+      "predicate": "CAPSULE",
+      "status": "REFUSED"
+    },
+    {
+      "case": "external_grant_context_mismatch",
+      "predicate": "REQUEST_CONTEXT",
+      "status": "REFUSED"
+    },
+    {
+      "case": "candidate_cannot_promote_execution_eligible",
+      "predicate": "OUTPUT_FRAME",
+      "status": "REFUSED"
+    },
+    {
+      "case": "candidate_cannot_promote_resource_qualification",
+      "predicate": "OUTPUT_FRAME",
+      "status": "REFUSED"
+    },
+    {
+      "case": "candidate_cannot_promote_loaded_runtime_proven",
+      "predicate": "OUTPUT_FRAME",
+      "status": "REFUSED"
+    },
+    {
+      "case": "candidate_cannot_promote_archive_or_audit_authentication",
+      "predicate": "OUTPUT_FRAME",
+      "status": "REFUSED"
+    },
+    {
+      "case": "child_context_wrong_claim",
+      "predicate": "OUTPUT_ASSOCIATION",
+      "status": "REFUSED"
+    },
+    {
+      "case": "concatenated_output_frames_reject",
+      "status": "PASS"
+    },
+    {
+      "case": "child_failure_cannot_export_raw",
+      "predicate": "OUTPUT_FRAME",
+      "status": "REFUSED"
+    }
+  ],
+  "child_launched": false,
+  "live_namespace_replaced": false,
+  "status": "PASS",
+  "tests": 22
+}

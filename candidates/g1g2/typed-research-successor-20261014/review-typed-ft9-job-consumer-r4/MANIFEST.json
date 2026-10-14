@@ -1,0 +1,61 @@
+{
+  "file_count": 9,
+  "files": [
+    {
+      "bytes": 1707,
+      "git_blob_sha1": "31463a3b01adccda3080447e351367f1e48434f1",
+      "path": "AUTHOR_PURE_REPLAY.json",
+      "sha256": "43cd5b38375125104175936bd413c825ca997621e79f9cf6dcd67851c29d3f1c"
+    },
+    {
+      "bytes": 1668,
+      "git_blob_sha1": "ec29052f4bc13b364708d7abe7ab67b52ad80fcf",
+      "path": "COUNTED_HOOKS_STATIC_CE.json",
+      "sha256": "3d02bfaa2750d2969c85a69f1c2abb32d3556dca2b62831c63530a3afaf60457"
+    },
+    {
+      "bytes": 1138,
+      "git_blob_sha1": "0120c4fbbf4ea79768537063036ef542d5c74308",
+      "path": "IDENTITY_DRIFT_AND_RESTORATION.json",
+      "sha256": "37505dd284edfd70c15fcbe9da204391058b4d62c6cf9383839739554b362e5e"
+    },
+    {
+      "bytes": 2899,
+      "git_blob_sha1": "3f0e746f2b873ad449ee24d3a3042d8847d548bc",
+      "path": "INDEPENDENT_DATA_RESULTS.json",
+      "sha256": "ebd47794535e20cd62bdfad3ac00b5c90597bdf3fb61bdaff3bf88195b0d9adc"
+    },
+    {
+      "bytes": 436,
+      "git_blob_sha1": "427ce7ce3ad475f56085ac85dbd61f1e12d13ae0",
+      "path": "INTEGRITY_RESULTS.json",
+      "sha256": "f7cf2c79d502aed04abb366cbc5ce3024b470f475a08b4f2d8ac148db4195f08"
+    },
+    {
+      "bytes": 4632,
+      "git_blob_sha1": "2471b9c3ab910bf95d54759bfb3484b4b0c9125a",
+      "path": "REVIEW.json",
+      "sha256": "39a2c030db7acd091f452ab3ecc023dc54a54cbae30fba4b7a509b700208f56a"
+    },
+    {
+      "bytes": 2122,
+      "git_blob_sha1": "7ad4083f9cefd654e743ad45e5472bc393b8b96b",
+      "path": "STATIC_COMMAND_RESULTS.json",
+      "sha256": "ccaf88f6a4c39aa1532ab79c13b440f3109b41ec07310887f8c05a99e01e49b2"
+    },
+    {
+      "bytes": 5504,
+      "git_blob_sha1": "8d643ff0d393ef2bf33466fb4f28ffa67b7f51d1",
+      "path": "run_data_review.py",
+      "sha256": "dff3d9784167815738c973116ccd1aea6f267bcdd41c69c709668adf97eff278"
+    },
+    {
+      "bytes": 7211,
+      "git_blob_sha1": "9ec3f996c7bbb816a158aea4bbb702a770cd89f5",
+      "path": "run_static_command.py",
+      "sha256": "7baa8338748718fe7518aeb187601a7b008ef0d12ce1b6154b9a03b2873a42ba"
+    }
+  ],
+  "schema": "independent_FT9_verifier_parent_review_artifacts_r4",
+  "total_bytes": 27317
+}

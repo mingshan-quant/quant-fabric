@@ -1,0 +1,52 @@
+{
+  "instrumentation": "Omitted only author frozen-output write_text; original pure data assertions and static AST checks retained",
+  "removed": [
+    "ROOT / 'AUTHOR_RESULTS.json'"
+  ],
+  "results": {
+    "Windows": false,
+    "application_imported": false,
+    "blocked_RuleR2_replayed": false,
+    "cases": [
+      "exact_request_context_and_capsule_identity",
+      "wrong_context",
+      "extra_field",
+      "different_params",
+      "bool_window",
+      "bad_base64",
+      "duplicate_JSON_key",
+      "nonfinite_JSON",
+      "oversized_input",
+      "intent_immutable_copy_preserves_original_charge",
+      "same_claim_duplicate_intent",
+      "terminal_CANDIDATE_RETURNED_cannot_replay",
+      "terminal_REFUSED_cannot_replay",
+      "terminal_UNKNOWN_cannot_replay",
+      "wrong_intent_cas",
+      "lease_claim_changed",
+      "before_STARTED_no_job_permission",
+      "finite_candidate_never_auth_or_economic_pass",
+      "child_cannot_self_admit",
+      "output_wrong_capsule",
+      "missing_LF_or_partial_frame",
+      "nonzero_not_success",
+      "bool_returncode_not_zero",
+      "original_child_refusal_preserved",
+      "no_arbitrary_argv_env_timeout_callback_API",
+      "durable_intent_before_actual_Job_and_root",
+      "original_guard_phase_and_whole_Job_cleanup_call_sites",
+      "fixed_pipe_consumer_present",
+      "failed_marker_and_no_refund_preserved"
+    ],
+    "engine": false,
+    "grant": false,
+    "guard_forged": false,
+    "native_Job": false,
+    "production": false,
+    "schema": "FT9_verifier_parent_plain_author_r4",
+    "source_sha256": "c1c3887965d983b325d0eb66bcf2869afd561555ed231d1a4ccda61f129dc2c5",
+    "tests": 29
+  },
+  "status": "PASS",
+  "tests": 29
+}

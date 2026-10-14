@@ -1,0 +1,55 @@
+{
+  "CP_write": false,
+  "Job_created": false,
+  "actual_utc": "2026-10-14T17:06:16.264411+00:00",
+  "all_runtime_other_bytes_reused": true,
+  "cases": [
+    {
+      "case": "missing_not_counted_wrapper",
+      "status": "REFUSED_BY_EXACT_GUARD"
+    },
+    {
+      "case": "False_not_counted_wrapper",
+      "status": "REFUSED_BY_EXACT_GUARD"
+    },
+    {
+      "case": "zero_not_counted_wrapper",
+      "status": "REFUSED_BY_EXACT_GUARD"
+    },
+    {
+      "case": "foreign_plain_object_not_counted_wrapper",
+      "status": "REFUSED_BY_EXACT_GUARD"
+    },
+    {
+      "case": "source_qualifier_all_required_bindings_present",
+      "status": "PASS_STATIC"
+    },
+    {
+      "case": "actual_Window_nested_wrapper_freevars_compile_only",
+      "status": "PASS_STATIC"
+    },
+    {
+      "case": "qualifier_before_and_after_original_CP_transaction",
+      "status": "PASS_STATIC"
+    },
+    {
+      "case": "old_actual_Job_run_Prepared_command_pipe_lifecycle_AST_unchanged",
+      "status": "PASS_STATIC"
+    }
+  ],
+  "functions_qualified_or_replaced_dynamically": false,
+  "manifest_sha256": "040183572cecf654ad5c49ac1ab6d0206896ac1ab960d3b0a5cf2428df8de5c6",
+  "old_evidence_exact": true,
+  "schema": "FT9_counted_writer_forward_static_data_review_r2",
+  "source_changed_functions": [
+    "modules",
+    "commit_marker"
+  ],
+  "source_new_functions": [
+    "counted_writers"
+  ],
+  "status": "PASS",
+  "tests": 8,
+  "vendor_or_application": false,
+  "wrapper_body_executed": false
+}

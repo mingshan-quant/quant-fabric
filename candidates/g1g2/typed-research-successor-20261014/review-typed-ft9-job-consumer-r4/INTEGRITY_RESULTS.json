@@ -1,0 +1,11 @@
+{
+  "all_original_size_sha_gitblob_current_match": true,
+  "author_confirmed_compileall_origin_removed_before_freeze": true,
+  "author_pre_freeze_pycache_observed": true,
+  "bytes": 129029,
+  "files": 18,
+  "original_reviews_ran_against_fixed_82a182_manifest": true,
+  "reviewer_pycache_generated": false,
+  "source_identity_drift_event_preserved": "IDENTITY_DRIFT_AND_RESTORATION.json",
+  "status": "PASS_AFTER_EXPLICIT_RESTORATION"
+}

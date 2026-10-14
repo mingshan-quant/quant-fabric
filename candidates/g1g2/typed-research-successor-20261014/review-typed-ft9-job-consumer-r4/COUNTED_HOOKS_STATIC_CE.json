@@ -1,0 +1,23 @@
+{
+  "actual_Job_or_checkpoint_executed": false,
+  "data": {
+    "CP_instance_namespace": {},
+    "Window_writer_hooks": {}
+  },
+  "exact_predicate": "vars(cp).get('commit') is window.writer_hooks.get('commit') and vars(cp).get('immutable') is window.writer_hooks.get('immutable')",
+  "expected_counted_writer_present": false,
+  "function_or_live_namespace_replaced": false,
+  "predicate_result": true,
+  "required_forward": "Require non-None actual counted MethodType hooks bound to this exact CP; verify identity with sealed/source-qualified window hooks before original CP writer lookup. Preserve old source and same intent/charge semantics; no guard deletion.",
+  "schema": "static_counted_CP_hook_presence_counterexample_r4",
+  "scope": "Exact AST guard expression evaluated on plain data holders only; no CP/file writes/Job/child/bootstrap/vendor or dynamic function replacement",
+  "source_line": 66,
+  "source_reason": "Both get() values are missing -> None; identity succeeds. Without an instance-local hook, normal Python lookup can resolve the inherited class method. No counted wrapper presence is established by this predicate.",
+  "source_sha256": "c1c3887965d983b325d0eb66bcf2869afd561555ed231d1a4ccda61f129dc2c5",
+  "status": "REPRODUCED_STATIC_DATA_GUARD_FAIL_OPEN",
+  "upstream_checks_inspected": {
+    "TypedResearchDIO_validate_current": "checks instance methods and original IO scope/path binding, no writer_hooks presence",
+    "finite_Window_check": "checks lifecycle/task/auth/resources/class dispatch, no writer_hooks content binding",
+    "loaded_instance": "class and declared method dispatch, not mutable writer_hooks dictionary data"
+  }
+}

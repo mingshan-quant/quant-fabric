@@ -1,0 +1,87 @@
+{
+  "Job_parent_imported": false,
+  "actual_READY": false,
+  "actual_manifest_authenticated": false,
+  "bootstrap_executed": false,
+  "cases": [
+    {
+      "case": "fixed_READY_command_and_seven_asset_paths",
+      "status": "PASS"
+    },
+    {
+      "case": "wrong_executable",
+      "predicate": "original_ready_executable",
+      "status": "REFUSED"
+    },
+    {
+      "case": "wrong_source_commit",
+      "predicate": "original_read_binding_profile",
+      "status": "REFUSED"
+    },
+    {
+      "case": "C_workspace",
+      "predicate": "original_D_workspace",
+      "status": "REFUSED"
+    },
+    {
+      "case": "empty_launch_checks",
+      "predicate": "original_read_binding_required",
+      "status": "REFUSED"
+    },
+    {
+      "case": "path_traversal_candidate",
+      "predicate": "D_candidate",
+      "status": "REFUSED"
+    },
+    {
+      "case": "wrong_prefix",
+      "predicate": "original_ready_layout",
+      "status": "REFUSED"
+    },
+    {
+      "case": "bool_Python_version",
+      "predicate": "original_ready_python",
+      "status": "REFUSED"
+    },
+    {
+      "case": "missing_executable_pin",
+      "predicate": "missing_original_launch_object",
+      "status": "REFUSED"
+    },
+    {
+      "case": "wrong_private_asset_hash",
+      "predicate": "manifest_private_verifier_pin",
+      "status": "REFUSED"
+    },
+    {
+      "case": "duplicate_private_asset",
+      "predicate": "manifest_private_verifier_pin",
+      "status": "REFUSED"
+    },
+    {
+      "case": "original_bootstrap_need_plain_AST_exact",
+      "status": "PASS"
+    },
+    {
+      "case": "static_bootstrap_fixed_mode_original_identity_no_vendor",
+      "status": "PASS"
+    },
+    {
+      "case": "static_Job_cleanup_counterparts_and_CP_order",
+      "status": "PASS"
+    },
+    {
+      "case": "original_finish_timeout_receipt_ABI_static",
+      "status": "PASS"
+    }
+  ],
+  "child_spawned": false,
+  "dependency_files": 8,
+  "dependency_hashes_match": true,
+  "namespace_replaced": false,
+  "r2_runtime_exact_reuse": 7,
+  "r3_command_bootstrap_exact_reuse": 2,
+  "source_only": true,
+  "status": "PASS",
+  "tests": 15
+}

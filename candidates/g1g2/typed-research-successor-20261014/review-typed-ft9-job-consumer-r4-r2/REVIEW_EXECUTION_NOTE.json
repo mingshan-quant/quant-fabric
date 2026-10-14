@@ -1,0 +1,6 @@
+{
+  "classification": "Reviewer scope expectation corrected after exact AST comparison confirmed modules() otherwise unchanged. Not a source failure.",
+  "dynamic_or_Job_replay": false,
+  "first_static_attempt": "Reviewer initially expected only commit_marker modified; AST diff also found removal of unused checked_class import in modules().",
+  "old_review_bytes_unchanged": true
+}

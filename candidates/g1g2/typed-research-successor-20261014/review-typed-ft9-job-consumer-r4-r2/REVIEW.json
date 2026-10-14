@@ -1,0 +1,66 @@
+{
+  "activity": {
+    "Job": false,
+    "Signer": false,
+    "application_imported": false,
+    "bootstrap": false,
+    "child": false,
+    "dynamic_replacement": false,
+    "network": false,
+    "production": false,
+    "reliable_usage": null,
+    "usage_reason": "No platform reliable token/cost telemetry; do not fabricate zero.",
+    "vendor": false
+  },
+  "actual_utc": "2026-10-14T17:07:22.420311+00:00",
+  "closed_counterexample": {
+    "new_missing_or_None_hooks_reject": true,
+    "old_R4_manifest": "82a182d41657b1c302e09aac217c6a3628e14e8a4c6ec194739b241b0724a070",
+    "old_frozen_NO_GO_preserved": true,
+    "prior_counterexample_sha256": "3d02bfaa2750d2969c85a69f1c2abb32d3556dca2b62831c63530a3afaf60457",
+    "prior_review_sha256": "39a2c030db7acd091f452ab3ecc023dc54a54cbae30fba4b7a509b700208f56a"
+  },
+  "delta": {
+    "changed": "commit_marker before/after writer qualification; modules removes only unused checked_class import; import builtins added",
+    "model_and_R3_R2_runtime_bytes": "exact",
+    "new": "counted_writers",
+    "otherwise_original_Job_Prepared_run_command_pipe_lifecycle_AST": "exact"
+  },
+  "findings": [
+    "Old None-is-None guard is replaced by explicit non-None exact MethodType wrappers bound to current CP, still present under exact instance-local CP name. Missing, None, False, zero and plain object cannot satisfy guard.",
+    "Original methods are same-self MethodType matching original CP source checked_method; original function builtins pointer must be actual module builtins dict.",
+    "Wrapper FunctionType/globals/body/defaults/closure/captured-builtins identity is checked; body must match nested original Window.bind_CP_writers counted method CodeType.",
+    "Original finite Window source b84a6d66 compiled without executing it; actual counted_commit freevars(commit,cp,window), counted_immutable freevars(cp,immutable,window) match new exact closure keys and pointer requirements.",
+    "Qualifier runs before owned/load/CP.commit and after transaction before final budget read; no public CP/Window class/index changes.",
+    "Same claim no-replay/STARTED/old-charge and bounded pipes/original Job cleanup logic are unchanged; old 66 passing data/static checks reused.",
+    "Root transient same-directory repair was separately recorded and old18-file source restored. New forward is isolated, both original job and manifest preserved byte-exact."
+  ],
+  "limits": [
+    "Only static source composition and plain missing-hook predicates tested. No actual bound wrapper instance dispatch, CP commit, Windows Job, pipes/native cleanup, resource or loaded deployment qualification.",
+    "Original FT9 CLI refusal remains and this parent requires actual STARTED window, valid original READY/claim/guard/P/CPday/RAM and counted parent effects. It grants or opens none.",
+    "Source/kernel/capsule provenance capture and complete native FT9 integration remain unfinished; original SOURCE_readonly condition is not an OS sandbox.",
+    "Capsule/child output association and v3 arithmetic remain unauthenticated; no resource/execution/economic admission or refund/old UNKNOWN release certified."
+  ],
+  "reviewer": "/root/native_assembly_review_r2",
+  "schema": "independent_FT9_verifier_counted_wrapper_forward_review_r4_r2",
+  "subject": {
+    "bytes": 146667,
+    "contract_sha256": "2898c69393d761eefa94f8e1341c8b5bdb343d7ad0c660a6d6a96850b0dd5962",
+    "files": 20,
+    "job_sha256": "afd9ab93a8a7be9375171df77388888d230ad6a8400c01de6c0483afb5d214ec",
+    "manifest_sha256": "040183572cecf654ad5c49ac1ab6d0206896ac1ab960d3b0a5cf2428df8de5c6"
+  },
+  "validation": {
+    "Job_or_child_created": false,
+    "actual_Checkpoint_created": false,
+    "actual_wrapper_bodies_executed": false,
+    "all20_member_size_sha_gitblob_before_after_match": true,
+    "blocked_RuleR2_task_replayed": false,
+    "independent_static_pure_data_checks": 8,
+    "live_function_or_globals_replaced": false,
+    "old_author29_results_not_rerun": true,
+    "prior_job_manifest_bytes_exact_in_evidence": true,
+    "prior_model_and_command_checks_reused": 66
+  },
+  "verdict": "LIMITED_STATIC_COUNTED_WRITER_DELTA_ACCEPT_SOURCE_COMPOSITION_NOT_NATIVE"
+}

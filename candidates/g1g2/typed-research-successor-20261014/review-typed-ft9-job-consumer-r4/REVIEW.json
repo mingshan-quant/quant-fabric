@@ -1,0 +1,69 @@
+{
+  "activity": {
+    "API": false,
+    "CP_written": false,
+    "Job_created": false,
+    "Job_parent_imported": false,
+    "Signer": false,
+    "bootstrap_executed": false,
+    "child_launched": false,
+    "engine": false,
+    "live_function_or_namespace_replacement": false,
+    "model_usage": null,
+    "network": false,
+    "production": false,
+    "usage_reason": "No reliable platform token/cost telemetry; do not infer zero.",
+    "vendor_imported": false
+  },
+  "actual_utc": "2026-10-14T17:04:19.735045+00:00",
+  "blocking_counterexample": {
+    "Root_confirmed": true,
+    "artifact": "COUNTED_HOOKS_STATIC_CE.json",
+    "bytes": 1668,
+    "finding": "Both CP instance namespace and Window.writer_hooks missing commit/immutable -> None is None passes the exact presence predicate. No counted wrapper presence is proven before inherited original CP writer lookup.",
+    "minimum_forward": "Non-None same-CP exact counted wrapper MethodType/code/globals/closure/original writer qualifications; preserve public CP/window and same intent/charge/CAS semantics.",
+    "scope": "Exact AST predicate on plain data holders only. No actual CP/Job/function/global replacement.",
+    "sha256": "3d02bfaa2750d2969c85a69f1c2abb32d3556dca2b62831c63530a3afaf60457",
+    "source_line": 68,
+    "upstream": "Original Window.check, TypedResearchDIO.validate_current and loaded.instance have no writer_hooks-content binding."
+  },
+  "identity_event": "Original freeze restoration mechanically checked; transient Root forward edits saved in IDENTITY_DRIFT_AND_RESTORATION.json; new repair is distinct directory.",
+  "nonblocking_findings": [
+    "Model retains original STARTED reservation status/old charge for candidate/refusal/UNKNOWN; changed intent/claim/generation refuses terminal and any marker refuses new intent.",
+    "Actual source reacquires fixed READY route/argv; intent precedes original Engine2 Job/guard/phase. Parent argv/env/timeout have no arbitrary caller API.",
+    "Pipe buffers bounded; shared two-second scope.finish and joins precede output/terminal consumption. Original finish timeout/receipt tree+close ABI matched statically. Native Job/pipes unexecuted.",
+    "R3 fixed physical source paths and six verifier files+bootstrap pinned. Original bootstrap need/plain AST exact, no bootstrap/vendor executed. prepare checks quoted UTF16+NUL command bound.",
+    "prepare uses a source-owned fixed asset index, not independently authenticated live Worker manifest acquisition. Actual accepted source assembly and READY remain separate.",
+    "Failure classification remains broad JOB_OR_TERMINAL/OUTPUT_FRAME; fine pipe/overflow/tree/handle/child diagnostics are not source-certified here. No failure becomes success."
+  ],
+  "remaining": [
+    "Repair counted writer guard in distinct fixed source before component composition GO. R4 freeze remains NO_GO.",
+    "Current FT9 CLI refusal and actual STARTED window gates remain; R4 neither opens window nor grants authority.",
+    "Full source-owned Backtesting/kernel/capsule provenance capture, actual R8 source/RUN/Python/READY/index, Job/lease/resources P/CPday/RAM and finite parent effect window adoption remain unqualified.",
+    "Source-readonly-required is an installation property, not native FS sandbox proof. Cost candidate is not authenticity, resources, settlement or economic admission.",
+    "No actual Windows/Job/child/bootstrap/app/vendor/engine/Signer/Provider/network/production or stopped RuleR2 dynamic execution performed."
+  ],
+  "reviewer": "/root/native_assembly_review_r2",
+  "schema": "independent_FT9_verifier_parent_static_data_review_r4",
+  "subject": {
+    "bytes": 129029,
+    "contract_sha256": "40d0d218a94ee8aeeb93621bfba9ae7f60bd234a88652a2f6f8ac3d1040e4a6a",
+    "files": 18,
+    "job_sha256": "c1c3887965d983b325d0eb66bcf2869afd561555ed231d1a4ccda61f129dc2c5",
+    "manifest_sha256": "82a182d41657b1c302e09aac217c6a3628e14e8a4c6ec194739b241b0724a070",
+    "model_sha256": "dd5e761e1f274b5f109d571ced2bb6c7fa79581eb929bfe9d2ef34f478b24fef"
+  },
+  "validation": {
+    "R3_command_static_ABI_cases": 15,
+    "author_instrumentation": "Omitted only frozen AUTHOR_RESULTS write_text; original pure model/AST assertions retained.",
+    "author_plain_and_AST_replayed": 29,
+    "blocking_static_CE": 1,
+    "exact_R2_reuse": 7,
+    "exact_R3_command_bootstrap_reuse": 2,
+    "independent_model_cases": 22,
+    "old_R2_review_sha256": "c5bc691c021cf18aa209a4d84e0d2a8d3d3acb2af3848c7651f82dc008b7a194",
+    "source_dependency_hashes_match": 8,
+    "total_passed": 66
+  },
+  "verdict": "NO_GO_COUNTED_WRITER_PRESENCE_GUARD_FAIL_OPEN"
+}

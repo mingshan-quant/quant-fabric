@@ -1,0 +1,23 @@
+{
+  "Root_explanation": "Same-directory forward repair, not shared links. Root isolated repair to typed-ft9-job-consumer-r4-r2 and restored all 18 original files.",
+  "all_18_original_bytes_sha_gitblob_restored": true,
+  "failed_identity_check_not_source_test_pass": true,
+  "manifest_unchanged_during_event": "82a182d41657b1c302e09aac217c6a3628e14e8a4c6ec194739b241b0724a070",
+  "mismatches": [
+    {
+      "observed_bytes": 12219,
+      "observed_sha256": "ad73d74fbad8f3c8eca466d6558747e487c527a8790961e6a0bfc4fdd2cdab60",
+      "original_bytes": 10813,
+      "original_sha256": "c1c3887965d983b325d0eb66bcf2869afd561555ed231d1a4ccda61f129dc2c5",
+      "path": "runtime/qf_ft9_verifier_job_r4.py"
+    },
+    {
+      "observed_sha256": "1d7d8fc5ccd6c8d1da3505b78512784a79092388a9d84d97456ba1eaceb37fea",
+      "original_sha256": "456ab0ca0e20019dcb194410273fc409db373d180eb7355516cb3234d9ced145",
+      "path": "AUTHOR_RESULTS.json"
+    }
+  ],
+  "observed": "Final review identity check refused while Root applied same-directory forward repair",
+  "reviewer_author_source_writes": false,
+  "schema": "review_source_identity_event_r4"
+}

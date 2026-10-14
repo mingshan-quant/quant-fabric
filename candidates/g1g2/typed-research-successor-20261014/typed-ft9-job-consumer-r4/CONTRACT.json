@@ -1,0 +1,66 @@
+{
+  "schema": "typed_FT9_fixed_verifier_parent_contract_r4",
+  "version": 4,
+  "entry": "qf_ft9_verifier_parent_r4.qf_ft9_verifier_job_r4.prepare/run",
+  "runtime_install_path": "private qf_ft9_verifier_parent_r4 package; preserve child subdirectories",
+  "source_dependency_index": "SOURCE_DEPENDENCIES.json",
+  "prior_capsule": "typed-ft9-capsule-forward-r2",
+  "prior_command": "typed-ft9-parent-entry-r3",
+  "bounds": {
+    "stdin_bytes": 12582912,
+    "stdout_bytes": 2097153,
+    "stderr_bytes": 262144,
+    "run_seconds": 120,
+    "shared_cleanup_seconds": 2,
+    "Job_active_processes": 8,
+    "Job_memory_bytes": "actual original Engine2 ram_peak_bytes; no fabricated constant",
+    "CP_marker_bytes": 4096,
+    "CP_marker_transactions": 2,
+    "CP_wrapper_counted_metadata_effects_per_transaction": 4,
+    "Windows_command_UTF16_code_units_including_NUL": 32767
+  },
+  "parent_effects": {
+    "new_data_files": 0,
+    "new_directories": 0,
+    "CP_effects": "two original CAS commits through counted window instance wrappers; pre-effect plan/headroom/charge retained",
+    "registry": "original private Job in-memory registry",
+    "source_or_runtime_write": false,
+    "unsupported_old_FT9_CLI": "still refused"
+  },
+  "request_fields": [
+    "capsule_b64",
+    "params",
+    "context",
+    "window"
+  ],
+  "context_schema": "typed_FT9_original_parent_context_v1",
+  "context_fields": [
+    "schema",
+    "task_id",
+    "claim_id",
+    "worker_generation",
+    "params_sha256",
+    "grant_sha256",
+    "runtime_ready_sha256",
+    "parent_window_sha256"
+  ],
+  "state_transitions": [
+    "absent -> INTENT_OCCUPIED before Job",
+    "INTENT_OCCUPIED -> CANDIDATE_RETURNED or REFUSED or UNKNOWN",
+    "any existing marker -> refuse new intent"
+  ],
+  "old_CP_record_status_changed": false,
+  "marker_retains_old_charges": true,
+  "retry": false,
+  "refund": false,
+  "new_grant": false,
+  "source_only": true,
+  "actual_native_Job_tested": false,
+  "actual_kernel_capture_authenticated": false,
+  "execution_eligible": false,
+  "remaining_source_integration": [
+    "fixed actual FT9 kernel/capture caller",
+    "versioned original typed IO forward route for that fixed kernel, retaining old CLI refusal",
+    "accepted actual package/READY/resource/window composition and live applicable Main acceptance"
+  ]
+}

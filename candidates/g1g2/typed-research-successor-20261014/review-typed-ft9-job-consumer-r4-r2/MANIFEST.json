@@ -1,0 +1,31 @@
+{
+  "file_count": 4,
+  "files": [
+    {
+      "bytes": 4187,
+      "git_blob_sha1": "6e0d1ad52e71b8b31504ebf56763180db0e21fe3",
+      "path": "REVIEW.json",
+      "sha256": "899357dcc5423492aa70b048152143b4b0e8d63c2ddc0138f8fa80cb6ebd9447"
+    },
+    {
+      "bytes": 384,
+      "git_blob_sha1": "17e07ef9c6f19d5d3865aef9f622d3ef70c549a8",
+      "path": "REVIEW_EXECUTION_NOTE.json",
+      "sha256": "91e5ba13ee0befdac0a5bf7389e2f8218a516d09a8ac23239ee22e9245ea0e13"
+    },
+    {
+      "bytes": 1485,
+      "git_blob_sha1": "4689340a8fb4ea0a68b48d907f3c74593a98c921",
+      "path": "STATIC_DATA_DELTA_RESULTS.json",
+      "sha256": "f0e707cb7d7f69e5a3bb39f18020e2b91e36d9d44d84803a2b5d802896277dfd"
+    },
+    {
+      "bytes": 5895,
+      "git_blob_sha1": "eccf5e2dc3cdc6cb78cd42d0aaaabeaa9ef554da",
+      "path": "run_counted_delta.py",
+      "sha256": "27b56086d5694de17542937d1f241ee01171fe6e5433fd14d2ad98cb0031f20e"
+    }
+  ],
+  "schema": "independent_counted_writer_delta_review_artifacts",
+  "total_bytes": 11951
+}
