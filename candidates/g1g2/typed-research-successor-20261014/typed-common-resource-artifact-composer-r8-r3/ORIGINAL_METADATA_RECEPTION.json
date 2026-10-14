@@ -1,0 +1,39 @@
+{
+  "commit": "ea9b1cae55a0dcea46661861041f05664041c643",
+  "path": "evidence/worker190-real-metadata-20261015",
+  "files": [
+    {
+      "path": "METADATA190_R2_CAPTURE_ACTUAL_READBACK.json",
+      "bytes": 1346,
+      "sha256": "80cf6530e0e400b3d1052ab19a09dcedd1b6d8545a1c3e7a45b460842e54b0f3"
+    },
+    {
+      "path": "METADATA190_R2_DRYRUN_ACTUAL_READBACK.json",
+      "bytes": 1859,
+      "sha256": "0803bde77af8e90f3b607bf6e890a352778d99b9f06a7bb0e09293717143eb88"
+    },
+    {
+      "path": "METADATA190_R2_INGEST_FIRST_ACTUAL_READBACK.json",
+      "bytes": 2220,
+      "sha256": "c9e8c620334d908c2b55e45ebae8660176ae2a6ea867f7d38e8c4696a44c543a"
+    },
+    {
+      "path": "WORKER190_METADATA_ACTUAL_PUBLIC.json",
+      "bytes": 10983,
+      "sha256": "c626dc52dd7c6e384e36e4bd6a6c607d557d633dd4ee5a2f798b2ddccbc49fc3"
+    },
+    {
+      "path": "WORKER190_METADATA_SAME_RESULT_FINITE_DIAGNOSTIC.json",
+      "bytes": 1198,
+      "sha256": "833fb0c0d2149d7fa6eb072362602f881c244c4db962b680d959e319702ac70b"
+    },
+    {
+      "path": "WORKER190_METADATA_SAME_RESULT_HOST_OBJECT_FACTS.json",
+      "bytes": 1818,
+      "sha256": "50be75e0548d438a4b87dfe6dd79597f28ee80132d731260b5ec8bdc8d90e449"
+    }
+  ],
+  "interpretation": "Specific config IO ref/control root/head/pending absent; loaded IO type not inferred; no reservation; no control first-init or historical no-effect proof",
+  "control_initialization_author": "Cicero/Main",
+  "artifact_and_common_transport_author": "Cloud source writer"
+}

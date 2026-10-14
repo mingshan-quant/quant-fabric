@@ -1,0 +1,39 @@
+{
+  "schema": "independent_r8_r3_delta_checks",
+  "composer_sha256": "e0151a0d0033dc99c51389af60615469edbafd04588936c74d8884e75f9e7a1d",
+  "staged_receipt_sha256": "130339d25d22639de09fa43c0b3229ec050798f27f400dab209b52b4bbc3a018",
+  "index_sha256": "28ef0f4b5b6cd763cfea1bde15d5ca92addfc503eb7ab66515193bbde66bc3e4",
+  "staged_files": 171,
+  "staged_bytes": 2304743,
+  "index_members_verified": 83,
+  "compile_only_python_members": 127,
+  "delta_overlay_bytes_exact": true,
+  "staged_all_size_hash_exact": true,
+  "composer_fixed_manifests_pins_exact": true,
+  "loaded_index_pin_exact": true,
+  "stage_executed": false,
+  "scope": {
+    "own_pure_artifact_data_only": true,
+    "original_runtime_executed": false,
+    "original_functions_imported": false,
+    "native": false,
+    "HTTP": false,
+    "Thread": false,
+    "Job": false,
+    "producer": false,
+    "RuleR2": false,
+    "global_substitution": false
+  },
+  "resource_R2_reuse": {
+    "freeze_same": true,
+    "prior_review": "review-typed-common-resource-custody-r8-r2",
+    "prior_verdict": "LIMITED_SOURCE_DELTA_ACCEPT",
+    "checks_recounted": false
+  },
+  "composer_freeze_identity": {
+    "manifest_sha256": "87f43d2392d85f48334c9363eb92f7141a472458f3c8c93aeb39048bc06d0375",
+    "files": 6,
+    "bytes": 58986,
+    "all_members_size_sha_verified": true
+  }
+}

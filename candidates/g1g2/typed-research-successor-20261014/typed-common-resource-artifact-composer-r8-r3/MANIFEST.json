@@ -1,0 +1,43 @@
+{
+  "schema": "source_text_manifest_v1",
+  "files": [
+    {
+      "path": "AUTHOR_RESULTS.json",
+      "bytes": 480,
+      "sha256": "531123eb423114c8df9f9b07e535b32a785856a15a4b9ed6d9c7ca6a81eb1e09",
+      "git_blob_sha1": "6ed5ad69b39f5ee77f341540543f04028c3b3248"
+    },
+    {
+      "path": "COMPOSED_IMPLEMENTATION_PINS.json",
+      "bytes": 19985,
+      "sha256": "28ef0f4b5b6cd763cfea1bde15d5ca92addfc503eb7ab66515193bbde66bc3e4",
+      "git_blob_sha1": "994cd65ef12d353a6c686ed1cf21c8651076bb84"
+    },
+    {
+      "path": "INSTALL.md",
+      "bytes": 587,
+      "sha256": "968526118c08b7a99be761f44fe116c7a758d1509293697d51d4afb3ce06557d",
+      "git_blob_sha1": "1e03ccf496d307910f5f22fa87516ddf28480e08"
+    },
+    {
+      "path": "ORIGINAL_METADATA_RECEPTION.json",
+      "bytes": 1510,
+      "sha256": "e9c55927b8aa2100d9e0b835a6a638c9584a3f9404d2c450d1e9dca6282068c4",
+      "git_blob_sha1": "c2b436fc207c0a37f84df5018a4a26659578754e"
+    },
+    {
+      "path": "SOURCE_ASSEMBLY.json",
+      "bytes": 31998,
+      "sha256": "130339d25d22639de09fa43c0b3229ec050798f27f400dab209b52b4bbc3a018",
+      "git_blob_sha1": "98b848ebce60ef7c74971b1e42ecc7c404ff6df7"
+    },
+    {
+      "path": "prepare_common_candidate.py",
+      "bytes": 4426,
+      "sha256": "e0151a0d0033dc99c51389af60615469edbafd04588936c74d8884e75f9e7a1d",
+      "git_blob_sha1": "0cf275dfcfb247918f6c17062965eb66d74304c6"
+    }
+  ],
+  "logical_members": 6,
+  "logical_bytes": 58986
+}

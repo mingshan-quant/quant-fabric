@@ -1,0 +1,9 @@
+{
+  "previous_manifest": "841972ac64f2638df7375b1f64fd71194d4b407032a0367163400c58a87fb726",
+  "cases": [
+    "borrowed_valid_token_can_belong_to_other_worker",
+    "close_failure_must_invalidate_full_v5_not_only_v3"
+  ],
+  "old_freeze_preserved": true,
+  "native_executed": false
+}

@@ -1,0 +1,88 @@
+{
+  "schema": "FT9_fresh_artifact_common_v5_source_delivery_r8",
+  "status": "LIMITED_SOURCE_ACCEPT_NOT_INSTALLED",
+  "packages": [
+    {
+      "path": "typed-common-resource-custody-r8-r2",
+      "manifest_sha256": "32acfdb26688378971a64626c6c88e48029dbcddba5ba0429b640f597561645c",
+      "members": 8,
+      "bytes": 51600
+    },
+    {
+      "path": "typed-ft9-artifact-init-r8-r3",
+      "manifest_sha256": "bb7ce0c0af1041cf66fceed48ee082bd8c188d81729df449cd2fbbf9916d0dcf",
+      "members": 13,
+      "bytes": 118746
+    },
+    {
+      "path": "typed-common-resource-artifact-composer-r8-r3",
+      "manifest_sha256": "87f43d2392d85f48334c9363eb92f7141a472458f3c8c93aeb39048bc06d0375",
+      "members": 6,
+      "bytes": 58986
+    },
+    {
+      "path": "review-typed-common-resource-custody-r8-r2",
+      "manifest_sha256": "b87c314f83fa5a69feca3d3ffca47fa8da12ba0cb9f7a41597b0872ab1f0cdde",
+      "members": 2,
+      "bytes": 2175
+    },
+    {
+      "path": "review-typed-ft9-artifact-init-r8-r3",
+      "manifest_sha256": "e3b6f01fe6883c6a30a1311f1d8e747b4bfdf8fbb78de2e2845b92a5bceacff8",
+      "members": 2,
+      "bytes": 4123
+    },
+    {
+      "path": "review-typed-common-resource-artifact-composer-r8-r3",
+      "manifest_sha256": "2ce0de69d7d0d5f02e08a258166a3af2f1da67d1bf7bc06c49165c2919f4c9bf",
+      "members": 2,
+      "bytes": 3189
+    }
+  ],
+  "original_base": {
+    "R7_commit": "1494db71eef4a51e2d32aa6471e611cdab15b6a8",
+    "R7_path": "typed-ft9-kernel-parent-r7-r4",
+    "R7_manifest_sha256": "1cea26647b53d6b734567ebb0bd5a8dc746bc0bf2f5f7d68cc5f41569c844541",
+    "current_v5_path": "typed-current-eligible-p-r8-r3",
+    "current_v5_manifest_sha256": "89a8a892d41ac4ba82287ac6a549acbd88e30d2c975e8c17ca8a936c8a3a3a3c"
+  },
+  "source_composer": "typed-common-resource-artifact-composer-r8-r3/prepare_common_candidate.py",
+  "composer_entry": "stage(base,new_absent_report_path); worker_no_cache_source(actual_preserved_Worker_UTF8)",
+  "actual_staging": {
+    "files": 171,
+    "bytes": 2304743,
+    "index_members": 83,
+    "index_sha256": "28ef0f4b5b6cd763cfea1bde15d5ca92addfc503eb7ab66515193bbde66bc3e4"
+  },
+  "actual_7919_evidence_commit": "ea9b1cae55a0dcea46661861041f05664041c643",
+  "frozen_failure_history": "transport/ft9-common-r8-failed-freezes/FREEZE_RECEIPT.json",
+  "ownership": {
+    "Cloud": "research-data artifact init and common v5 immutable resource transport",
+    "Cicero_Main": "native control root/head first-init and actual Host applicability",
+    "Dewey": "191 IO/CP composition need compatibility",
+    "Main": "sole production integration and actual binding"
+  },
+  "execution_conditions": [
+    "Actual original initialized IO/CP head, scope and retained original charges",
+    "Valid current original issuer/grant/claim/STARTED occupied finite window, no old task replay",
+    "Source-owned actual Worker composition with pre-import no-bytecode policy and original R7 entry patches",
+    "Original Hub prepared original v1 artifact <=8MiB ZIP and <=8MiB expansion with full manifest/metadata binding",
+    "Actual current eligible same-cut resource producer/issuer acceptance, native Job and ACK/result custody"
+  ],
+  "constraints": {
+    "D_daily_net_cap_bytes": 2000000000,
+    "FT8_created_files": 6,
+    "FT9_created_files": 12,
+    "payload_bytes": 67108864,
+    "reservation_bytes": 100663296,
+    "margin_bytes": 33554432,
+    "task_growth_cap_bytes": 134217728,
+    "old_cost_unknown_preserved": true,
+    "grant": false,
+    "research": false,
+    "resources": false,
+    "native": false,
+    "production": false,
+    "RuleR2_stopped_replayed": false
+  }
+}

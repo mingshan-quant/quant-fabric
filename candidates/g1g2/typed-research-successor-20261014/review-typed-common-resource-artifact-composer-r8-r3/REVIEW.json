@@ -1,0 +1,34 @@
+{
+  "schema": "independent_source_delta_review_r8_r3",
+  "subject": "typed-common-resource-artifact-composer-r8-r3",
+  "verdict": "LIMITED_SOURCE_ASSEMBLY_IDENTITY_ACCEPT",
+  "new_counterexamples": [],
+  "repair_closed": "Fixed manifest pins moved to exact resource R2/artifact R3; staged171files2304743B, index83members verified and127 Python sources compile-only.",
+  "identity": {
+    "composer_sha256": "e0151a0d0033dc99c51389af60615469edbafd04588936c74d8884e75f9e7a1d",
+    "staged_receipt_sha256": "130339d25d22639de09fa43c0b3229ec050798f27f400dab209b52b4bbc3a018",
+    "index_sha256": "28ef0f4b5b6cd763cfea1bde15d5ca92addfc503eb7ab66515193bbde66bc3e4",
+    "staged_files": 171,
+    "staged_bytes": 2304743,
+    "index_members_verified": 83,
+    "compile_only_python_members": 127,
+    "delta_overlay_bytes_exact": true,
+    "staged_all_size_hash_exact": true,
+    "composer_fixed_manifests_pins_exact": true,
+    "loaded_index_pin_exact": true,
+    "stage_executed": false
+  },
+  "limits": [
+    "Limited source/body/AST/private pure data only; no original runtime/native/HTTP/producer/Thread/Job/Rule execution or global substitution.",
+    "No deployment/native/resource/grant/economic acceptance; actual7919 CP/head/control/cache/IOref remain not established.",
+    "Original full readonly final artifact validator remains semantic authority; partial effects retain occupied intent, no cleanup/rename/retry.",
+    "Main must adopt source-owned RUN composition and pre-import no-bytecode prelude; staged source is not installed.",
+    "R1 and R2 NO_GO original artifacts preserved unchanged; source repair does not erase earlier failures."
+  ],
+  "composer_freeze_identity": {
+    "manifest_sha256": "87f43d2392d85f48334c9363eb92f7141a472458f3c8c93aeb39048bc06d0375",
+    "files": 6,
+    "bytes": 58986,
+    "all_members_size_sha_verified": true
+  }
+}

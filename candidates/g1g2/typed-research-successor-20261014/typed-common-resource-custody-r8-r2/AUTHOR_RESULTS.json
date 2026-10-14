@@ -1,0 +1,21 @@
+{
+  "schema": "current_v5_custody_source_delta_author",
+  "tests": 9,
+  "cases": [
+    "project_v3_original_AST_exact",
+    "project_original_AST_exact",
+    "original_reads_original_AST_exact",
+    "original_one_argument_API_and_metadata_keyword_preserved",
+    "same_original_current_cut_route_frozen_client_and_exact_v5_current_pins",
+    "custody_setup_inside_first_failure_boundary_and_owned_close",
+    "qualified_epoch_lifecycle_exact_R6_r3_reuse",
+    "borrowed_sealed_token_bound_to_requested_worker_before_reads",
+    "close_failure_invalidates_v5_full_projection"
+  ],
+  "producer_executed": false,
+  "Worker": false,
+  "Thread": false,
+  "API": false,
+  "RuleR2_replayed": false,
+  "production": false
+}

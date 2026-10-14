@@ -1,0 +1,28 @@
+{
+  "schema": "independent_source_delta_review_r8_r2",
+  "subject": "typed-common-resource-custody-r8-r2",
+  "verdict": "LIMITED_SOURCE_DELTA_ACCEPT",
+  "freeze_identity": {
+    "manifest_sha256": "32acfdb26688378971a64626c6c88e48029dbcddba5ba0429b640f597561645c",
+    "files": 8,
+    "bytes": 51600
+  },
+  "qualification": "Limited body/AST and private pure data delta; R1 NO_GO retained.",
+  "R1_findings_closed": [
+    "borrowed token requested-worker identity in both wrappers/internal operations",
+    "v5 full projection becomes precise partial when owned custody close fails"
+  ],
+  "private_checks_passed": 9,
+  "new_counterexamples": [],
+  "source_compatibility_preserved": [
+    "Original v5 project_v3/project/original_reads AST exact, samecut+metadata_task_id unchanged.",
+    "Original full readonly artifact final validator retained; no delete/rename/retry, occupied intent retained on failure.",
+    "FT8six/exact FT9twelve file plan;64MiBpayload96MiBreservation32MiBmargin128MiBcap unchanged."
+  ],
+  "limits": [
+    "No original Worker/vendor/API/Thread/Job/producer/Rule execution or imports; no dynamic global/function replacement.",
+    "Pure own artifact/model/stdlib fixtures and compile-only source checks only.",
+    "No native/deployment/resource/grant/economic qualification; actual7919 CP/head/control/cache/IOref not established.",
+    "Main/Cicero control first init/Host ownership and source composition remain separate."
+  ]
+}

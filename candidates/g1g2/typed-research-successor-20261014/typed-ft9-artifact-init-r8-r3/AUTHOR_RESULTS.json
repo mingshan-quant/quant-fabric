@@ -1,0 +1,29 @@
+{
+  "schema": "artifact_init_r8_plain_source_author",
+  "tests": 17,
+  "cases": [
+    "original_format_bounded_transport_identity_only_not_final_semantic_acceptance",
+    "traversal",
+    "alternate_dir",
+    "double_slash",
+    "dot_segment",
+    "reserved",
+    "wrong_identity",
+    "wrong_consumer",
+    "wrong_source",
+    "missing_original_schema",
+    "original_loader_row_minimum6",
+    "original_float_overflow_prewrite_refusal",
+    "member_hash_drift_refused",
+    "pinned_https_authority_endpoint_no_query_no_redirect",
+    "marker_last_full_original_validation_no_cleanup_or_rename_and_explicit_numeric_plan",
+    "original_cached_reader_three_zip_three_component_reads_within_64MiB",
+    "original_failure_functions_AST_unchanged_finite_literal_extension_only"
+  ],
+  "original_Worker": false,
+  "native": false,
+  "HTTP": false,
+  "materialize_called": false,
+  "grant": false,
+  "production": false
+}

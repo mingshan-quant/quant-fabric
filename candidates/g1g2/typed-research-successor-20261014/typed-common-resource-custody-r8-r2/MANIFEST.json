@@ -1,0 +1,55 @@
+{
+  "schema": "source_text_manifest_v1",
+  "files": [
+    {
+      "path": "AUTHOR_RESULTS.json",
+      "bytes": 716,
+      "sha256": "00dac1d31eccd8c06546190e83aee92a897a14702b8a6de8968f7becd9737dfc",
+      "git_blob_sha1": "92861e767e881b9fe852c8c9afa0e76a987156fb"
+    },
+    {
+      "path": "CONTRACT.json",
+      "bytes": 1406,
+      "sha256": "4a6e7e93dd4ae9dab33638026ebb53cc18b4d90ba877b1bb8568ced438859569",
+      "git_blob_sha1": "d94f8482b62064e60ce8915d1da979642fbb2a5b"
+    },
+    {
+      "path": "FORWARD_COUNTEREXAMPLES.json",
+      "bytes": 283,
+      "sha256": "2acd9fb98707f5c0b2f8ddf257a2fea234cb1c0c72025354c0a9c4953de4383b",
+      "git_blob_sha1": "7c0f930a70aa1760bd55448e074aa6ac507ee5bd"
+    },
+    {
+      "path": "README.md",
+      "bytes": 368,
+      "sha256": "dbdeec15e7da14dad44964640d676517d23aed6c3f7fddfe20202ea37d94fa9a",
+      "git_blob_sha1": "beb734cd7f0f3acddd23c75661277b55b0d1409d"
+    },
+    {
+      "path": "runtime/qf_resource_observer_custody_r6.py",
+      "bytes": 8001,
+      "sha256": "3b71be2110c57b8910aea15ce6bfc66ce24597548a2a82e3ff551ca1fcf8ce1f",
+      "git_blob_sha1": "7cab11de82df7cd34d0bc058278956fb1fdb2c61"
+    },
+    {
+      "path": "runtime/qf_typed_migration_r2/resources.py",
+      "bytes": 22804,
+      "sha256": "72158dbe9a4d2fb990dd384fbfbb73dc11e18dbbacd5a02b922d3726cf970930",
+      "git_blob_sha1": "e585cbbeb501865789b0b9ef8d2336b02f6fabd6"
+    },
+    {
+      "path": "runtime/qf_typed_resource_heartbeat_r1.py",
+      "bytes": 15038,
+      "sha256": "99d3fcf8bde717d85e432528a4edc0930329ef1b452bd91094500baa8fffa9e0",
+      "git_blob_sha1": "9e8a177bff9de4755b2ac159675029dc9d0a589e"
+    },
+    {
+      "path": "verification/source_delta.py",
+      "bytes": 2984,
+      "sha256": "1d548887bfbc56c4e2c5a6378423fec2729870c87492f4125debfae71ef117bc",
+      "git_blob_sha1": "9c4044deb53b21e55c6638ff2e3f73dea9b42128"
+    }
+  ],
+  "logical_bytes": 51600,
+  "logical_members": 8
+}

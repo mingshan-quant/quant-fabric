@@ -1,0 +1,85 @@
+{
+  "schema": "source_text_manifest_v1",
+  "files": [
+    {
+      "path": "AUTHOR_RESULTS.json",
+      "bytes": 917,
+      "sha256": "ad88acfac7a8f3937563ef7b7e9554c10eab8616004f326ad92a1f267425d37d",
+      "git_blob_sha1": "77bcc8508492755c180bf729481cf077e45ac7fc"
+    },
+    {
+      "path": "CONTRACT.json",
+      "bytes": 2090,
+      "sha256": "64deecc1d00b39e7644f7d5008b0d35fd389cb1915d02fd2ec0e05fb681c2d51",
+      "git_blob_sha1": "4b8a412173933af2e7ff2d71eba738183df6cc97"
+    },
+    {
+      "path": "FORWARD_COUNTEREXAMPLES.json",
+      "bytes": 769,
+      "sha256": "94b37527dae68c23550a7e56d300925c3166dd9e33d2dabda3c18fa4d5b10b75",
+      "git_blob_sha1": "e12b7e1ab9b3b1d2050d74a5d6bf0443cb6751ea"
+    },
+    {
+      "path": "README.md",
+      "bytes": 511,
+      "sha256": "702d69a60743ee3f385640e08d4245223485e582022e5cf2191c38d538731469",
+      "git_blob_sha1": "021c5ec96cac598dbf9c1b6b2cd9dddd50a9b1da"
+    },
+    {
+      "path": "runtime/qf_ft9_kernel_parent_r7/__init__.py",
+      "bytes": 60,
+      "sha256": "8af7c6a906328537e11214019254ab60d3f567f06df11dc0fca1f62988c07bb2",
+      "git_blob_sha1": "0fff2db7b06377a73e68215b2cf80494232f3f29"
+    },
+    {
+      "path": "runtime/qf_ft9_kernel_parent_r7/artifact.py",
+      "bytes": 13091,
+      "sha256": "87f897d12c0164f0400b1d9675e542c97c8a3d5581bb839bcb12f0ee97c68b0f",
+      "git_blob_sha1": "0e524f25ef93b7d7d4bf301be415a042f56b7acc"
+    },
+    {
+      "path": "runtime/qf_ft9_kernel_parent_r7/model.py",
+      "bytes": 21083,
+      "sha256": "90f99aed5c590e8889b419406c3525226dbe115cee3170b8df95156ce518d490",
+      "git_blob_sha1": "728657c9c61d2718d40e5b898fc0453231aed540"
+    },
+    {
+      "path": "runtime/qf_ft9_kernel_parent_r7/original_verifier_model_r4.py",
+      "bytes": 6629,
+      "sha256": "dd5e761e1f274b5f109d571ced2bb6c7fa79581eb929bfe9d2ef34f478b24fef",
+      "git_blob_sha1": "14044b6732372c5350c12a068ab2d9696395cd93"
+    },
+    {
+      "path": "runtime/qf_ft9_kernel_parent_r7/parent.py",
+      "bytes": 14465,
+      "sha256": "51e0ce0a54aa3f8b53bbe3fa2477e30213ab2b64a5b7446a825c53ac09308f8f",
+      "git_blob_sha1": "e75a1b38fe668e073b39d91413fc6f27160845e5"
+    },
+    {
+      "path": "runtime/qf_ft9_kernel_parent_r7/preparation.py",
+      "bytes": 10853,
+      "sha256": "e46c3b25364bf11bea87c674a234731ffae6b4b95be125fdefc041ccea47c675",
+      "git_blob_sha1": "32f0d54607db2783dc5fa0132c5668f5db94682e"
+    },
+    {
+      "path": "runtime/qf_typed_migration_r2/contract.py",
+      "bytes": 4922,
+      "sha256": "4e58ad8bb1bb7fc1ae8fd38e33751c0bde5c29e78897129fc81ff1c7cf5e7300",
+      "git_blob_sha1": "4285cc52ea7f34eeb52f297689cbad6a73326917"
+    },
+    {
+      "path": "runtime/qf_typed_migration_r2/typed_failure.py",
+      "bytes": 36721,
+      "sha256": "61c682808427a5b0b5077ef9ead50cc69af538a22ef9b6dc7a2f919ec82cdd89",
+      "git_blob_sha1": "451182c8cda9a33eb0432654c65de04697287e7b"
+    },
+    {
+      "path": "verification/plain_artifact.py",
+      "bytes": 6635,
+      "sha256": "a380d748b9f937e75407454c096bf3cdd7fe52d64ce09fa57fd283ec4a6accdf",
+      "git_blob_sha1": "ae795d5f0de75ef4bc0248e1d1b016c2b21df445"
+    }
+  ],
+  "logical_members": 13,
+  "logical_bytes": 118746
+}

@@ -1,0 +1,16 @@
+{
+  "schema": "common_R8_source_candidate_author_receipt",
+  "status": "SOURCE_STAGED_NOT_INSTALLED",
+  "files": 171,
+  "bytes": 2304743,
+  "implementation_members": 83,
+  "implementation_index_sha256": "28ef0f4b5b6cd763cfea1bde15d5ca92addfc503eb7ab66515193bbde66bc3e4",
+  "all_member_hashes_readback": true,
+  "prelude_source_inverse": true,
+  "original_Worker_executed": false,
+  "native": false,
+  "HTTP": false,
+  "production": false,
+  "resources": false,
+  "grant": false
+}

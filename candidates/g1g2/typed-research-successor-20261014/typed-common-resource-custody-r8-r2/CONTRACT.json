@@ -1,0 +1,20 @@
+{
+  "schema": "typed-common-resource-custody-r8-r2_source_contract",
+  "source_only": true,
+  "old_v3_v5_frozen_preserved": true,
+  "actual_7919_commit": "ea9b1cae55a0dcea46661861041f05664041c643",
+  "actual_CP_head_or_control_root_not_established": true,
+  "actual_cache_not_assumed": true,
+  "control_first_init_author": "Cicero/Main, not this artifact component",
+  "Dewey_directory_modified": false,
+  "new_grant_or_scope": false,
+  "old_001_73_or_failed_task_replay": false,
+  "daily_D_net_cap_bytes": 2000000000,
+  "Owner_budget_not_new_machine_grant": true,
+  "resource_semantics": "v5 project_v3/project/original_reads AST unchanged; original same current dispatch cut and issuer consumers reused",
+  "artifact_effects": "Separate artifact r2: original format, occupied STARTED window, 8MiB ZIP/8MiB expanded, original final validator",
+  "typed_selector_plan": "FT8 maxfiles6 unchanged; exact FT9 selector maxfiles12;64MiB payload/96MiB reservation/32MiB margin/128MiB task growth unchanged",
+  "parent_source_cache_policy": "versioned Worker source prelude disables parent pycache before participant imports; existing cached bytes untouched; Main applies to actual composition, not old full Worker",
+  "native_or_resource_acceptance": false,
+  "transport_association": "current sealed token AND token.worker is requested worker before acquisition; v5 close failure invalidates full projection"
+}

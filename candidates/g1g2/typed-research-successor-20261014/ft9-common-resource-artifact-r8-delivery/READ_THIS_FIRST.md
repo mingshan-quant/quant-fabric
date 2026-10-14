@@ -1,0 +1,11 @@
+# Mature source closure: fresh artifact + current-eligible v5
+
+The new source fills the missing-cache path under an already authorized STARTED finite D window. It downloads one fixed original Hub artifact in bounded memory, validates canonical Windows paths/schema/rows, creates only counted exclusive leaves, writes the original marker last, and invokes the full original readonly consumer. No recursive cleanup, rename, retries, old evidence overwrite or charge release. ZIP and expanded input are each8MiB, preserving the original64MiB cumulative readonly budget. Required data/metadata source identity is original, not a synthetic live grant.
+
+The resource producer now shares the original v5 same-dispatch-cut acquisition with the R6 immutable custody bridge. Both borrowed token ownership and close-failure invalidation are checked. project_v3/project/original_reads and issuer semantics are unchanged. No CP2v3 overlay of v5, invented dispatch fields, stale claimant deletion or P=0.
+
+Use DELIVERY.json and the three fixed source packages. Reuse accepted R7r4 and current-eligible R8r3 siblings. Run the source-only composer with `python -B .../prepare_common_candidate.py --base .../typed-current-eligible-p-r8-r3 --target <new report path>`. The fixed composed index and full report are in the composer package. Main applies its source no-bytecode prelude to actual preserved Worker before participant imports, checking inverse bytes. Never deploy a stale full Worker or replace Cicero/Dewey control consumers with this data initializer.
+
+Actual7919 evidence was read in full and hashed. It establishes missing specified config refs/control paths and no issued reservation, not loaded IO type or historical no-effect. Therefore no actual source installation, initialized IO/head/cache, native Job, grant, resource or economic result is signed here. Applicable reviews are limited source delta/assembly identity. Previous R1/R2 NO_GO freezes and all actual failed tasks/UNKNOWNs stay preserved in the exact history carrier.
+
+The current source slice is complete for Main composition. Actual control first-init/Host custody, loaded IO/native/resource acceptance and a fresh legitimate finite research allocation remain the separate execution prerequisites; no Owner material request is made.

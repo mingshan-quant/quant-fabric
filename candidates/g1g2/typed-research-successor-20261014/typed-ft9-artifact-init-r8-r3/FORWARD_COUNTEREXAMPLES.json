@@ -1,0 +1,11 @@
+{
+  "schema": "artifact_initializer_bound_coupling_ce_r2",
+  "original_semantic_reader": "_prepare_research_input_artifact cache branch3ZIP reads, components hash/load/prepared hash3reads; original MAX_OBSERVED64MiB",
+  "r1_zip32_expanded16_possible_write_then_aggregate_read_refusal": true,
+  "repair_zip8_expanded8_keeps_original_64MiB_reader": true,
+  "original_row_shape_min6_prechecked": true,
+  "original_method_executed": false,
+  "old_r1_frozen_retained": true,
+  "canonical_path_collision": "R1 accepted double slash spelling as a distinct raw member with same physical destination; R2 rejects before writing",
+  "r2_integer_to_float_overflow": "Pure row value2**1024 accepted by r2; original float conversion rejects; forward r3 prewrite finite conversion"
+}

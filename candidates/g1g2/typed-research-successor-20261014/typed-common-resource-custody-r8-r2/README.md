@@ -1,0 +1,1 @@
+Forward R2 binds a sealed borrowed snapshot to the requested Worker before acquisition. v5 full projection is invalidated on close failure. Original current-cut, checkpoint/day/queue and issuer semantics are unchanged. No actual initialized IO/head/cache is asserted. Cicero/Main owns control initialization; this component owns source-only common resource transport.

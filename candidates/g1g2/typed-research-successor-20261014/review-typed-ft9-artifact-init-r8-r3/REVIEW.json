@@ -1,0 +1,50 @@
+{
+  "schema": "independent_source_delta_review_r8_r3",
+  "subject": "typed-ft9-artifact-init-r8-r3",
+  "verdict": "LIMITED_SOURCE_DELTA_ACCEPT",
+  "new_counterexamples": [],
+  "repair_closed": "R2 accepted1025bit scalar now rejects before effects at exact ORIGINAL_ROW_FLOAT_BOUND; original failure functions unchanged, only112 finite literal codes added.",
+  "identity": {
+    "manifest_sha256": "bb7ce0c0af1041cf66fceed48ee082bd8c188d81729df449cd2fbbf9916d0dcf",
+    "files": 13,
+    "bytes": 118746,
+    "private_cases": [
+      "original_format_bounded_transport_identity_only_not_final_semantic_acceptance",
+      "traversal",
+      "alternate_dir",
+      "double_slash",
+      "dot_segment",
+      "reserved",
+      "wrong_identity",
+      "wrong_consumer",
+      "wrong_source",
+      "missing_original_schema",
+      "original_loader_row_minimum6",
+      "original_float_overflow_prewrite_refusal",
+      "member_hash_drift_refused",
+      "pinned_https_authority_endpoint_no_query_no_redirect",
+      "marker_last_full_original_validation_no_cleanup_or_rename_and_explicit_numeric_plan",
+      "original_cached_reader_three_zip_three_component_reads_within_64MiB",
+      "original_failure_functions_AST_unchanged_finite_literal_extension_only"
+    ],
+    "author_write_omitted_lines": [
+      65
+    ],
+    "R2_overflow_exact_rejection": "FT9_artifact_init_r8:ORIGINAL_ROW_FLOAT_BOUND",
+    "failure_functions_original_AST_exact": true,
+    "finite_added_literal_codes": 112,
+    "added_prefixes_only": [
+      "FT9_artifact_init_r8:",
+      "ft9_kernel_parent_r7:"
+    ],
+    "freeze_before_after": true,
+    "artifact_parent_literal_require_codes_mapped": 49
+  },
+  "limits": [
+    "Limited source/body/AST/private pure data only; no original runtime/native/HTTP/producer/Thread/Job/Rule execution or global substitution.",
+    "No deployment/native/resource/grant/economic acceptance; actual7919 CP/head/control/cache/IOref remain not established.",
+    "Original full readonly final artifact validator remains semantic authority; partial effects retain occupied intent, no cleanup/rename/retry.",
+    "Main must adopt source-owned RUN composition and pre-import no-bytecode prelude; staged source is not installed.",
+    "R1 and R2 NO_GO original artifacts preserved unchanged; source repair does not erase earlier failures."
+  ]
+}

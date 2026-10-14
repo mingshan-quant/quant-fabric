@@ -1,0 +1,313 @@
+{
+  "files": [
+    {
+      "bytes": 1257,
+      "git_blob_sha1": "579126601a3bcb5dce075e69dfc2e94f5df6021d",
+      "path": "review-typed-common-resource-artifact-composer-r8-r2/CHECKS.json",
+      "sha256": "de95d874ae053c9fbb8388159a5bc17c2ffd46a9db98411e3cf9c69da6fadccf"
+    },
+    {
+      "bytes": 358,
+      "git_blob_sha1": "16f9939f16fb7f9e590d689d3125652931a2dfa3",
+      "path": "review-typed-common-resource-artifact-composer-r8-r2/MANIFEST.json",
+      "sha256": "3d63fab82c74dc71c7315cf530434d365e43a8ac53cc800af29217934492a1e8"
+    },
+    {
+      "bytes": 2107,
+      "git_blob_sha1": "bf6558586af2a81eaf32f20678f74378148265b7",
+      "path": "review-typed-common-resource-artifact-composer-r8-r2/REVIEW.json",
+      "sha256": "ff63ac659dd13be52fa75f48e11b883e1124744506c2305d3436b674bbc54e66"
+    },
+    {
+      "bytes": 1107,
+      "git_blob_sha1": "6a3b86d55b10c2e0f0c288278bef3dbacf279663",
+      "path": "review-typed-common-resource-custody-r8-r1/CHECKS.json",
+      "sha256": "0dd98716f7f8ae42af8469d129df553de8ad12c78c422c5ee3338099ac37ce4a"
+    },
+    {
+      "bytes": 358,
+      "git_blob_sha1": "5ba4800f780fe79ee3d5fd44bb12ef89bc897d1d",
+      "path": "review-typed-common-resource-custody-r8-r1/MANIFEST.json",
+      "sha256": "6a81b469e1c97e18ed9f14dd1c3af6d24d54980f47b2bc3882689de8841baa6d"
+    },
+    {
+      "bytes": 2405,
+      "git_blob_sha1": "819d995e4ac17304d993e8cffe19282d9e0f2816",
+      "path": "review-typed-common-resource-custody-r8-r1/REVIEW.json",
+      "sha256": "dedc8d51fd02777d924a29c3d2df7195744b89b8d12af717198da9d9f4a30dc7"
+    },
+    {
+      "bytes": 1550,
+      "git_blob_sha1": "8022b1f6475eb7ef964c382f717da9d9f9627119",
+      "path": "review-typed-ft9-artifact-init-r8-r1/CHECKS.json",
+      "sha256": "339686705e98f9eca9cf8bd347a0b02d949d2d05a7262076f7a82d2795f5b852"
+    },
+    {
+      "bytes": 595,
+      "git_blob_sha1": "7be20bd44ec56916a285bd32fbb007378109da1e",
+      "path": "review-typed-ft9-artifact-init-r8-r1/COUNTEREXAMPLES_SUPPLEMENT.json",
+      "sha256": "b8c2ba5e12b43577357dd30d6f48d49809e81435117861288b6166f724ca5372"
+    },
+    {
+      "bytes": 523,
+      "git_blob_sha1": "43808b02f70dc53a861b74c9c1d1fd3f9214b257",
+      "path": "review-typed-ft9-artifact-init-r8-r1/MANIFEST.json",
+      "sha256": "61b6e039ea4327df090d375a30c8fb350aa59b435074ef4994306fc664ca155f"
+    },
+    {
+      "bytes": 4804,
+      "git_blob_sha1": "8916c5a5e799807be0a07a7daed769fdf9414b3d",
+      "path": "review-typed-ft9-artifact-init-r8-r1/REVIEW.json",
+      "sha256": "c2e4960d24b047fbd0ec1c05a87cdc511fd0bba6d909fa2c71dac7386a5efc4b"
+    },
+    {
+      "bytes": 1248,
+      "git_blob_sha1": "605d3306e786799a0ab047f747eaf8ad3115b0e3",
+      "path": "review-typed-ft9-artifact-init-r8-r2/CHECKS.json",
+      "sha256": "a134208ea9de5a62c619590438374b8a07ce4fa22a7c2c0ce2ba09bc474f22d2"
+    },
+    {
+      "bytes": 416,
+      "git_blob_sha1": "a78eac9b15b9472d7b6672a5e0a0b8766380fb75",
+      "path": "review-typed-ft9-artifact-init-r8-r2/COUNTEREXAMPLE.json",
+      "sha256": "baf48edb0c350d488dee49337266a6569d90464cfb78ae61e587853691f3a369"
+    },
+    {
+      "bytes": 511,
+      "git_blob_sha1": "938d2d24e2f30f56f7f35ba1cbb26c4a662e64de",
+      "path": "review-typed-ft9-artifact-init-r8-r2/MANIFEST.json",
+      "sha256": "667efc711032f588dae924f96c6f48e269a1344dc96f8a8a9b3ccb5fdc272bb2"
+    },
+    {
+      "bytes": 1925,
+      "git_blob_sha1": "a59e8d35aea2b568870e6310e905376a40caa01f",
+      "path": "review-typed-ft9-artifact-init-r8-r2/REVIEW.json",
+      "sha256": "3c259f63aed463ce90846a80fccb9880ce19aef06820bab9468777c07a8bfd4b"
+    },
+    {
+      "bytes": 576,
+      "git_blob_sha1": "91e05a44acb1bc3fe6cf5e87ef2cd95ef9ccaec8",
+      "path": "typed-common-resource-artifact-composer-r8-r1/INSTALL.md",
+      "sha256": "17b353ee079c824b75b75c98a596f87ea7a2e829756119cf8a189f7fb88f0595"
+    },
+    {
+      "bytes": 3975,
+      "git_blob_sha1": "a3da522f3c7a58f074500bf0342fff46fd8104df",
+      "path": "typed-common-resource-artifact-composer-r8-r1/prepare_common_candidate.py",
+      "sha256": "683d10b9df904bdfd9beb7ab16351ab775d20560029c53d02d6e8b2199069a3d"
+    },
+    {
+      "bytes": 587,
+      "git_blob_sha1": "d5e0137aed3efbfa07180e26530de49e716bb9af",
+      "path": "typed-common-resource-artifact-composer-r8-r2/INSTALL.md",
+      "sha256": "79a210d79289bcceb2fa1ba22a6249e8369aa7b22fb0202abd640cf20bf34554"
+    },
+    {
+      "bytes": 4426,
+      "git_blob_sha1": "8d0c3bc52c464d3a9efbe7dad687786b87c02c72",
+      "path": "typed-common-resource-artifact-composer-r8-r2/prepare_common_candidate.py",
+      "sha256": "035a4a702e15dc3dc8e39112dfc1de3281b208be1e4d578f18cd79b443e4069c"
+    },
+    {
+      "bytes": 596,
+      "git_blob_sha1": "7ebf69f79fe9c1371e0f873821173772ed5bfbde",
+      "path": "typed-common-resource-custody-r8-r1/AUTHOR_RESULTS.json",
+      "sha256": "da6d7310ec32650b7c04da75c3c7ac01eb075cc692937a40484814dfa1869cec"
+    },
+    {
+      "bytes": 1336,
+      "git_blob_sha1": "e13d5beb317ce02c1aa542000fab6ddfd233c5e1",
+      "path": "typed-common-resource-custody-r8-r1/CONTRACT.json",
+      "sha256": "f65d823240956203ebafbc8c05f91e85d428d17927569155e622f91c5fa475d8"
+    },
+    {
+      "bytes": 1667,
+      "git_blob_sha1": "7979668e48bc93b6c476adccb2e25aa182113282",
+      "path": "typed-common-resource-custody-r8-r1/MANIFEST.json",
+      "sha256": "841972ac64f2638df7375b1f64fd71194d4b407032a0367163400c58a87fb726"
+    },
+    {
+      "bytes": 511,
+      "git_blob_sha1": "021c5ec96cac598dbf9c1b6b2cd9dddd50a9b1da",
+      "path": "typed-common-resource-custody-r8-r1/README.md",
+      "sha256": "702d69a60743ee3f385640e08d4245223485e582022e5cf2191c38d538731469"
+    },
+    {
+      "bytes": 8001,
+      "git_blob_sha1": "7cab11de82df7cd34d0bc058278956fb1fdb2c61",
+      "path": "typed-common-resource-custody-r8-r1/runtime/qf_resource_observer_custody_r6.py",
+      "sha256": "3b71be2110c57b8910aea15ce6bfc66ce24597548a2a82e3ff551ca1fcf8ce1f"
+    },
+    {
+      "bytes": 22226,
+      "git_blob_sha1": "fe4d86b056f33fd95dce6a14e0a125d648011c2c",
+      "path": "typed-common-resource-custody-r8-r1/runtime/qf_typed_migration_r2/resources.py",
+      "sha256": "da59d8b4a60554b1bded4eba49eafee56385dfc7260bd8da485978df266763c8"
+    },
+    {
+      "bytes": 15038,
+      "git_blob_sha1": "ab321bb6851fbe50ecb9427ea370277bb4a1f5f8",
+      "path": "typed-common-resource-custody-r8-r1/runtime/qf_typed_resource_heartbeat_r1.py",
+      "sha256": "d1d469a1007fe3d2e70502833c4f04a4f9d1cf738c0a9110c461da8ebebc3d63"
+    },
+    {
+      "bytes": 2615,
+      "git_blob_sha1": "7154e0994423da5a4f99a5b3e1dda323d504e8c3",
+      "path": "typed-common-resource-custody-r8-r1/verification/source_delta.py",
+      "sha256": "9d511760b923e6e0cee8c973646bed046b77d48cc631a89ee496933493f24882"
+    },
+    {
+      "bytes": 593,
+      "git_blob_sha1": "f5fd0f60b73f25aa71a2ef845ee5c2d09782af0c",
+      "path": "typed-ft9-artifact-init-r8-r1/AUTHOR_RESULTS.json",
+      "sha256": "a1341695d4d12deb97681e64f46e4d74adce62d0d2672f88a134776e65ef4464"
+    },
+    {
+      "bytes": 1330,
+      "git_blob_sha1": "d07fa75c05fb251188db13c107232c6e05a9d621",
+      "path": "typed-ft9-artifact-init-r8-r1/CONTRACT.json",
+      "sha256": "07cc54b543f9c98250a3bbb653ff3526904560884efbd4c25139ca06ae3654fa"
+    },
+    {
+      "bytes": 2666,
+      "git_blob_sha1": "a01733b9444154d2dc4d7cdfc5866e3052dd9b9b",
+      "path": "typed-ft9-artifact-init-r8-r1/MANIFEST.json",
+      "sha256": "aff210dcfb0af89df4b753531a4653f3b006475d938db6877e3dbc637268d20f"
+    },
+    {
+      "bytes": 511,
+      "git_blob_sha1": "021c5ec96cac598dbf9c1b6b2cd9dddd50a9b1da",
+      "path": "typed-ft9-artifact-init-r8-r1/README.md",
+      "sha256": "702d69a60743ee3f385640e08d4245223485e582022e5cf2191c38d538731469"
+    },
+    {
+      "bytes": 60,
+      "git_blob_sha1": "0fff2db7b06377a73e68215b2cf80494232f3f29",
+      "path": "typed-ft9-artifact-init-r8-r1/runtime/qf_ft9_kernel_parent_r7/__init__.py",
+      "sha256": "8af7c6a906328537e11214019254ab60d3f567f06df11dc0fca1f62988c07bb2"
+    },
+    {
+      "bytes": 9242,
+      "git_blob_sha1": "f8c44b4d03f940dff0eb751671ee90316cac6966",
+      "path": "typed-ft9-artifact-init-r8-r1/runtime/qf_ft9_kernel_parent_r7/artifact.py",
+      "sha256": "9474dc2239c479b06014aaad727fdf5de46c47f913f273fe5646eafa8ce01ab5"
+    },
+    {
+      "bytes": 21083,
+      "git_blob_sha1": "728657c9c61d2718d40e5b898fc0453231aed540",
+      "path": "typed-ft9-artifact-init-r8-r1/runtime/qf_ft9_kernel_parent_r7/model.py",
+      "sha256": "90f99aed5c590e8889b419406c3525226dbe115cee3170b8df95156ce518d490"
+    },
+    {
+      "bytes": 6629,
+      "git_blob_sha1": "14044b6732372c5350c12a068ab2d9696395cd93",
+      "path": "typed-ft9-artifact-init-r8-r1/runtime/qf_ft9_kernel_parent_r7/original_verifier_model_r4.py",
+      "sha256": "dd5e761e1f274b5f109d571ced2bb6c7fa79581eb929bfe9d2ef34f478b24fef"
+    },
+    {
+      "bytes": 14465,
+      "git_blob_sha1": "e75a1b38fe668e073b39d91413fc6f27160845e5",
+      "path": "typed-ft9-artifact-init-r8-r1/runtime/qf_ft9_kernel_parent_r7/parent.py",
+      "sha256": "51e0ce0a54aa3f8b53bbe3fa2477e30213ab2b64a5b7446a825c53ac09308f8f"
+    },
+    {
+      "bytes": 10817,
+      "git_blob_sha1": "9a07e498331891722cdccd74d65546e11f25fdf8",
+      "path": "typed-ft9-artifact-init-r8-r1/runtime/qf_ft9_kernel_parent_r7/preparation.py",
+      "sha256": "44f830e0013c3353376c9aafa6a6b7be1c069baca9e8ad2679fb5b1570bb7108"
+    },
+    {
+      "bytes": 4922,
+      "git_blob_sha1": "4285cc52ea7f34eeb52f297689cbad6a73326917",
+      "path": "typed-ft9-artifact-init-r8-r1/runtime/qf_typed_migration_r2/contract.py",
+      "sha256": "4e58ad8bb1bb7fc1ae8fd38e33751c0bde5c29e78897129fc81ff1c7cf5e7300"
+    },
+    {
+      "bytes": 4135,
+      "git_blob_sha1": "fa82cb56ffaff8d48ed218fa619933defbddb031",
+      "path": "typed-ft9-artifact-init-r8-r1/verification/plain_artifact.py",
+      "sha256": "cf9f7a4f95113dc1a52e39dfe8e6cd4fe7a23ff9d292dab6cc1df1f3f4bf7af5"
+    },
+    {
+      "bytes": 791,
+      "git_blob_sha1": "614a0056546e7d2b83c3dd2bcc78971d53f5357d",
+      "path": "typed-ft9-artifact-init-r8-r2/AUTHOR_RESULTS.json",
+      "sha256": "10063df4b323af0cb39029145c35a187b031ec743459aa53428a723d75194160"
+    },
+    {
+      "bytes": 1831,
+      "git_blob_sha1": "02afc0bbd7db138a2c36d0011c0873e87161f530",
+      "path": "typed-ft9-artifact-init-r8-r2/CONTRACT.json",
+      "sha256": "ce3dbb1f0eb7c7787a23bcba33012d77c7855e8b466d0f0b8212bf7d69e2a965"
+    },
+    {
+      "bytes": 621,
+      "git_blob_sha1": "3761d23d2044e65ccbaf467ad8fc0d54399cf04e",
+      "path": "typed-ft9-artifact-init-r8-r2/FORWARD_COUNTEREXAMPLES.json",
+      "sha256": "75dc8caac0e52bffa13837869a69287424ea7bb33f940f856cd0faa7df89c343"
+    },
+    {
+      "bytes": 2947,
+      "git_blob_sha1": "161426955fead3fd8bff25c5b8962917b72aa671",
+      "path": "typed-ft9-artifact-init-r8-r2/MANIFEST.json",
+      "sha256": "2fc78b39400401760d22395a1211081450e6887a0ca1c7a6853cca0af0fc28e2"
+    },
+    {
+      "bytes": 511,
+      "git_blob_sha1": "021c5ec96cac598dbf9c1b6b2cd9dddd50a9b1da",
+      "path": "typed-ft9-artifact-init-r8-r2/README.md",
+      "sha256": "702d69a60743ee3f385640e08d4245223485e582022e5cf2191c38d538731469"
+    },
+    {
+      "bytes": 60,
+      "git_blob_sha1": "0fff2db7b06377a73e68215b2cf80494232f3f29",
+      "path": "typed-ft9-artifact-init-r8-r2/runtime/qf_ft9_kernel_parent_r7/__init__.py",
+      "sha256": "8af7c6a906328537e11214019254ab60d3f567f06df11dc0fca1f62988c07bb2"
+    },
+    {
+      "bytes": 12888,
+      "git_blob_sha1": "83477a21b2c0393e46c91f0cc6eadc6a3882cbb5",
+      "path": "typed-ft9-artifact-init-r8-r2/runtime/qf_ft9_kernel_parent_r7/artifact.py",
+      "sha256": "5a42932bd1d30287adccb7d25f006bca907afc0c9f7af9bf8a2b53d24d39fab6"
+    },
+    {
+      "bytes": 21083,
+      "git_blob_sha1": "728657c9c61d2718d40e5b898fc0453231aed540",
+      "path": "typed-ft9-artifact-init-r8-r2/runtime/qf_ft9_kernel_parent_r7/model.py",
+      "sha256": "90f99aed5c590e8889b419406c3525226dbe115cee3170b8df95156ce518d490"
+    },
+    {
+      "bytes": 6629,
+      "git_blob_sha1": "14044b6732372c5350c12a068ab2d9696395cd93",
+      "path": "typed-ft9-artifact-init-r8-r2/runtime/qf_ft9_kernel_parent_r7/original_verifier_model_r4.py",
+      "sha256": "dd5e761e1f274b5f109d571ced2bb6c7fa79581eb929bfe9d2ef34f478b24fef"
+    },
+    {
+      "bytes": 14465,
+      "git_blob_sha1": "e75a1b38fe668e073b39d91413fc6f27160845e5",
+      "path": "typed-ft9-artifact-init-r8-r2/runtime/qf_ft9_kernel_parent_r7/parent.py",
+      "sha256": "51e0ce0a54aa3f8b53bbe3fa2477e30213ab2b64a5b7446a825c53ac09308f8f"
+    },
+    {
+      "bytes": 10853,
+      "git_blob_sha1": "32f0d54607db2783dc5fa0132c5668f5db94682e",
+      "path": "typed-ft9-artifact-init-r8-r2/runtime/qf_ft9_kernel_parent_r7/preparation.py",
+      "sha256": "e46c3b25364bf11bea87c674a234731ffae6b4b95be125fdefc041ccea47c675"
+    },
+    {
+      "bytes": 4922,
+      "git_blob_sha1": "4285cc52ea7f34eeb52f297689cbad6a73326917",
+      "path": "typed-ft9-artifact-init-r8-r2/runtime/qf_typed_migration_r2/contract.py",
+      "sha256": "4e58ad8bb1bb7fc1ae8fd38e33751c0bde5c29e78897129fc81ff1c7cf5e7300"
+    },
+    {
+      "bytes": 5758,
+      "git_blob_sha1": "7f8d4428ce166b9a45a3ad6e4120ee3eae36a1d2",
+      "path": "typed-ft9-artifact-init-r8-r2/verification/plain_artifact.py",
+      "sha256": "4b7c4db60b6d5b9817b5ed130217c04fdb3e645b36a9498883a11f37cad5bf9f"
+    }
+  ],
+  "logical_bytes": 240530,
+  "logical_members": 51,
+  "schema": "exact_source_handoff_manifest_v2"
+}
