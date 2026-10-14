@@ -1,0 +1,54 @@
+{
+  "schema": "Cloud_Main_new01_reception_v1",
+  "source_id": "1PFMheRigO6PFjqdZgPpaxwATpraCv3lF",
+  "bytes": 130574,
+  "sha256": "40e17b0def3de63081976b108aa073df84b714adbf4264aa3db2997b669fee5a",
+  "all_8_original_text_identity_match": true,
+  "members": [
+    {
+      "path": "WORKER187_ACTUAL_ACTIVATION.json",
+      "bytes": 1165,
+      "sha256": "7024ab1c9e3094061369123f6766c69c7fc673fddf7d326d4b1b06c4cad2d18c"
+    },
+    {
+      "path": "WORKER187_PUBLICATION_FIRST_READBACK.json",
+      "bytes": 5397,
+      "sha256": "14f0ae662bc47cf97078ac921f51e9b51461b5f828ae8ceb653921ca4fcb00ca"
+    },
+    {
+      "path": "API_TRANSACTION_REPAIR02_NATIVE_EVIDENCE.json",
+      "bytes": 89647,
+      "sha256": "70cf5dac7b4c76088d59a59b4721e76f8cc6844726b95f058fcf50cca529a084"
+    },
+    {
+      "path": "GIT_MAIN_ADOPTION_READBACK.json",
+      "bytes": 403,
+      "sha256": "6b0474dd2668d4aee3000929ddb8b9160404086b7a19c00edd58a6122ceaf5cd"
+    },
+    {
+      "path": "CHECKPOINT_06.json",
+      "bytes": 1672,
+      "sha256": "3d20770c8b40d9c04d453a7e049dcb6cc61908b3e218abaccdf28f12722f05f4"
+    },
+    {
+      "path": "DOTS_ACTUAL_READBACK_20261014.json",
+      "bytes": 3555,
+      "sha256": "c69d3665572671bfb22c3c7da22bc3eb2d3c206903482b351ecf2db141763f6f"
+    },
+    {
+      "path": "independent-review/api-actual-transaction-r2/REVIEW.json",
+      "bytes": 7112,
+      "sha256": "b374901729d282502a11adfa7d1bb41770f89facf0430f43ea1fe74f8559aed4"
+    },
+    {
+      "path": "independent-review/worker187-actual-r1/REVIEW.json",
+      "bytes": 9630,
+      "sha256": "5352a928480d551a72665258ed949428b4e273d450ea3cbaa7e984bac03bf4d0"
+    }
+  ],
+  "production_changed": false,
+  "187_redispatched": false,
+  "research_grant": false,
+  "raw_log_republished": false,
+  "boundary": "Main unique production writer; exact API002/187 actual acceptance only; daemon next and Hermes0.21.7 not promoted; prior failures retained"
+}

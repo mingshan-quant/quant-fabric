@@ -1,0 +1,91 @@
+{
+  "schema": "independent_intake_request_preparation_source_review_v3",
+  "verdict": "LIMITED_SOURCE_GO_REQUEST_PREPARATION_ONLY",
+  "reviewer_identity": "/root/typed_contract_review_r1",
+  "implementation_participation": false,
+  "subject": {
+    "runtime": "runtime/prepare_deterministic_intake_request.py",
+    "bytes": 15048,
+    "sha256": "2c4607a3d5de208c3b3350e19d434a55ce183aa4269ba6ca3e614976dc13c456",
+    "original_dependencies": [
+      "research_deterministic_grant.py",
+      "research_development_supply_contract.py",
+      "hermes_deterministic_intake.py"
+    ],
+    "fourth_pinned_dependency": {
+      "path": "runtime/intake_preparation_predicates.json",
+      "bytes": 8757,
+      "sha256": "e9d5c536b772161cc914ae6a2a654941e14aa26138dee52e35bfad085f370982",
+      "finite_codes": 266
+    },
+    "scope": "Five-member standalone source helper, bounded original inputs and pure original controls shape checks. No overlay into RUN, API, Worker, or publisher."
+  },
+  "accepted": [
+    "Spec fields/ref hashes, exact ABSENT or existing scope preimage CAS preserved; False/UNKNOWN cannot substitute absence.",
+    "Original inputs/live=False and original review_activity bodies remain exact call-local functions; no signer, enroll, issue, Registry, dispatch or fabricated PASS is invoked.",
+    "Pure manifest/criteria/attestation subject, enumerations and criteria-before-construction semantics mirror fixed original controls; actual Root/policy/source/live authority are explicitly not validated here.",
+    "At least two reviewer identities and P2 independence checked with all activity/proof hashes bound, not merely an activity mismatch.",
+    "ReadWindow tracks all nested source reads through original validators with path/regular/single-link/read bounds and final identity; tested hardlink and read-after-mutation refusal.",
+    "Request UTF8/bytes/SHA output is exact; native authority/grant/dispatch/execution=false and historical costs unchanged.",
+    "Fourth diagnostic dependency is hash checked before parse; corrupt enum rejected, dynamic original strings outside finite enum remain unmapped rather than exporting paths/raw text.",
+    "Real RUN profile and nested finite epoch-plan source shape reached original validators in an explicit synthetic fixture without native permission."
+  ],
+  "tests": {
+    "author_replay": {
+      "cases": 17,
+      "exit": 0,
+      "tool_chunk": "614105",
+      "result": "AUTHOR_REPLAY_FINAL_R3.json",
+      "actual_CLI_verified": true
+    },
+    "independent": {
+      "cases": 11,
+      "exit": 0,
+      "tool_chunk": "a7bbaa",
+      "result": "INDEPENDENT_CASES_FINAL_R3.json",
+      "script": "independent_intake_prepare_final_r3.py"
+    },
+    "enum_pin_delta": {
+      "cases": 2,
+      "exit": 0,
+      "tool_chunk": "90c95d",
+      "result": "ENUM_PIN_DELTA_RESULTS.json",
+      "script": "independent_enum_pin_delta.py"
+    },
+    "original_tests_repeated_after_unrelated_changes": false,
+    "reason_for_final_replay": "Final runtime source added fourth pinned enum; exact final source independently qualified."
+  },
+  "counterexamples": [
+    {
+      "id": "CE_INTAKE_PREPARE_01",
+      "state": "FIXED_IN_REVIEWED_FINAL_SUBJECT_OLD_FAILURE_PRESERVED",
+      "evidence": "intake-prepare-initial-ce/MANIFEST.json",
+      "predicate": "original inputs accepted weak manifest/criteria while original controls refused explicit_delegation_scope",
+      "exact_initial_sha256": "a276407dc227fb8a6a283397ce2f860a3017a6b07f98742abd90be45affdba1f"
+    }
+  ],
+  "qualification_limits": [
+    "Python preparation audit is not a complete OS sandbox; only the finite fixed standalone code path was exercised. This report does not authorize untrusted callbacks, application imports or arbitrary parent-memory changes.",
+    "Hub CPython3.11.15 site run, real inputs, actual Root and protected policy/source/issuer parent/READY/native qualification remain Main live steps. Future successful grant or native receipt is not a prerequisite for source review.",
+    "Source helper is not full catalog economics validation or research engine closure; original advance/issue validate_catalog and live resources remain.",
+    "Actual signed intake/Registry pointer/grant, resource v1 producer, typed Job/RAM/D/cache/cost launch graph and FT2026.9 adoption are not established.",
+    "An occupied arbitrary synthetic scope byte preimage proves CAS binding only, never authenticates its contents or an issuer.",
+    "Plain request output contains only source references/controls and exact request bytes; it is not a financial receipt or total inference cost zero."
+  ],
+  "next_consumer": "Main may stage the exact five-member helper in an isolated read-only source directory, feed actual frozen criteria/manifest/reviews/activity/attestation/current scope preimage via exact spec, and mechanically persist request_utf8 create-only. Original native intake/controls subsequently validates real Root/policy/loaded signer/parent/Registry and adopts the delegation; no direct Main signing or task dispatch from helper.",
+  "effects": {
+    "production_calls": 0,
+    "production_writes": 0,
+    "provider_calls": 0,
+    "grant_created": false,
+    "registry_written": false,
+    "task_dispatched": false,
+    "old_costs_or_failures_changed": false,
+    "candidate_source_modified_by_reviewer": false
+  },
+  "readback": "FINAL_SUBJECT_SOURCE_READBACK.json",
+  "preserved_reports": [
+    "REPORT_MANIFEST.json",
+    "REPORT_MANIFEST_R2.json"
+  ]
+}

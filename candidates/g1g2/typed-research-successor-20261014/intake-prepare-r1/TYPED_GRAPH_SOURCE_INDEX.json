@@ -1,0 +1,787 @@
+{
+  "schema": "typed_research_source_successor_graph_v1",
+  "source_only": true,
+  "frozen_sources_changed": false,
+  "nodes": [
+    {
+      "role": "IO_and_strategy_basename",
+      "local_source": "frozen/bootstrap451/candidate/worker/qf_research_d_io.py",
+      "bytes": 24307,
+      "sha256": "4626f1da89c31ddb860510a3901e4a0d9c2d809659f177d7d31065ba380c8ea2",
+      "definitions": [
+        {
+          "function": "validate_derived_strategy_filename",
+          "line": 26
+        },
+        {
+          "function": "utc",
+          "line": 65
+        },
+        {
+          "function": "input_identity",
+          "line": 69
+        },
+        {
+          "function": "d_path",
+          "line": 75
+        },
+        {
+          "function": "within",
+          "line": 89
+        },
+        {
+          "function": "sha256_identity",
+          "line": 96
+        },
+        {
+          "function": "WindowsFilesystem",
+          "line": 101
+        },
+        {
+          "function": "ResearchDIO",
+          "line": 115
+        },
+        {
+          "function": "bind_worker",
+          "line": 453
+        }
+      ]
+    },
+    {
+      "role": "sealed_preengine",
+      "local_source": "frozen/bootstrap451/candidate/worker/qf_deterministic_preengine.py",
+      "bytes": 10611,
+      "sha256": "5cd3b517e87d36e9d2fc7b6d5b7f2a9b44b26062bb38defbe057a363079a3429",
+      "definitions": [
+        {
+          "function": "_Engine2LaunchGuard",
+          "line": 15
+        },
+        {
+          "function": "is_engine2_launch_guard",
+          "line": 26
+        },
+        {
+          "function": "engine2_budget",
+          "line": 30
+        },
+        {
+          "function": "_engine2_guard",
+          "line": 35
+        },
+        {
+          "function": "compose_launch_guard",
+          "line": 44
+        },
+        {
+          "function": "_bound_engine2_limits",
+          "line": 55
+        },
+        {
+          "function": "require",
+          "line": 78
+        },
+        {
+          "function": "digest",
+          "line": 81
+        },
+        {
+          "function": "instant",
+          "line": 85
+        },
+        {
+          "function": "check",
+          "line": 89
+        },
+        {
+          "function": "prepare_launch_guard",
+          "line": 139
+        }
+      ]
+    },
+    {
+      "role": "partial_resource_producer",
+      "local_source": "frozen/bootstrap451/candidate/worker/qf_d_resource_producer.py",
+      "bytes": 11300,
+      "sha256": "a6c5cfb3555c18e803af663303d8f352a49d4f6f1b1a89c3b6a003bdedf1101c",
+      "definitions": [
+        {
+          "function": "require",
+          "line": 16
+        },
+        {
+          "function": "native_memory_and_D",
+          "line": 21
+        },
+        {
+          "function": "checkpoint_inventory",
+          "line": 48
+        },
+        {
+          "function": "stable_source_sha256",
+          "line": 80
+        },
+        {
+          "function": "owned_job_readback",
+          "line": 105
+        },
+        {
+          "function": "produce",
+          "line": 138
+        }
+      ]
+    },
+    {
+      "role": "cached_parent",
+      "local_source": "frozen/bootstrap451/candidate/worker/qf_d_ft2026_8_parent_preparation_cached.py",
+      "bytes": 21756,
+      "sha256": "0e620f669a86ad587784588911d748f8a678bada8add34f36967feabe6874a30",
+      "definitions": [
+        {
+          "function": "need",
+          "line": 31
+        },
+        {
+          "function": "bounded_bytes",
+          "line": 34
+        },
+        {
+          "function": "_class_code",
+          "line": 46
+        },
+        {
+          "function": "original_methods",
+          "line": 50
+        },
+        {
+          "function": "MemorySink",
+          "line": 69
+        },
+        {
+          "function": "MemoryDirectory",
+          "line": 85
+        },
+        {
+          "function": "capture",
+          "line": 92
+        },
+        {
+          "function": "selected",
+          "line": 124
+        },
+        {
+          "function": "context",
+          "line": 130
+        },
+        {
+          "function": "PreparationPhase",
+          "line": 182
+        },
+        {
+          "function": "preparation_native_write",
+          "line": 209
+        },
+        {
+          "function": "preparation_sources",
+          "line": 245
+        },
+        {
+          "function": "prepare_parent_inputs",
+          "line": 253
+        },
+        {
+          "function": "run_preparation_stage",
+          "line": 306
+        }
+      ]
+    },
+    {
+      "role": "read_only_cached_artifact",
+      "local_source": "frozen/bootstrap451/candidate/worker/qf_d_ft2026_8_cached_artifact.py",
+      "bytes": 10676,
+      "sha256": "39f795d3755b876efd2a240d81527a1775a07c61970950758abf1bef8cc54330",
+      "definitions": [
+        {
+          "function": "need",
+          "line": 28
+        },
+        {
+          "function": "transport_source",
+          "line": 31
+        },
+        {
+          "function": "actual_functions",
+          "line": 41
+        },
+        {
+          "function": "existing_artifact",
+          "line": 56
+        }
+      ]
+    },
+    {
+      "role": "restricted_child",
+      "local_source": "frozen/bootstrap451/candidate/worker/qf_d_ft2026_8_child_restricted.py",
+      "bytes": 17589,
+      "sha256": "4dadc7d8269b1e21c24e96febfcb0f8a0babead92fee3fd0a449b78d63fe1962",
+      "definitions": [
+        {
+          "function": "bounded_stats",
+          "line": 42
+        },
+        {
+          "function": "prepare_export",
+          "line": 82
+        },
+        {
+          "function": "need",
+          "line": 98
+        },
+        {
+          "function": "strict_pairs",
+          "line": 100
+        },
+        {
+          "function": "specification",
+          "line": 106
+        },
+        {
+          "function": "load_spec",
+          "line": 119
+        },
+        {
+          "function": "source_pins",
+          "line": 124
+        },
+        {
+          "function": "loaded",
+          "line": 143
+        },
+        {
+          "function": "code_binding",
+          "line": 146
+        },
+        {
+          "function": "data_code_binding",
+          "line": 159
+        },
+        {
+          "function": "bound_json_handlers",
+          "line": 175
+        },
+        {
+          "function": "capture_start",
+          "line": 183
+        },
+        {
+          "function": "execute",
+          "line": 229
+        },
+        {
+          "function": "main",
+          "line": 274
+        }
+      ]
+    },
+    {
+      "role": "child_parent_consumer",
+      "local_source": "frozen/bootstrap451/candidate/worker/qf_d_ft2026_8_continuation_child_consumer.py",
+      "bytes": 34070,
+      "sha256": "e93cf96a5f6e70348146c73addca6875989423db1ca8414e6973fa1cb640199d",
+      "definitions": [
+        {
+          "function": "need",
+          "line": 36
+        },
+        {
+          "function": "runtime_pins",
+          "line": 38
+        },
+        {
+          "function": "executable_reference",
+          "line": 48
+        },
+        {
+          "function": "install_restricted_scope",
+          "line": 77
+        },
+        {
+          "function": "AuditReceiver",
+          "line": 90
+        },
+        {
+          "function": "audit_native_write",
+          "line": 106
+        },
+        {
+          "function": "AuditPhase",
+          "line": 150
+        },
+        {
+          "function": "NativePipe",
+          "line": 194
+        },
+        {
+          "function": "send_root",
+          "line": 216
+        },
+        {
+          "function": "Precharge",
+          "line": 243
+        },
+        {
+          "function": "_live_job",
+          "line": 336
+        },
+        {
+          "function": "_finished_job",
+          "line": 346
+        },
+        {
+          "function": "selected_report_root",
+          "line": 356
+        },
+        {
+          "function": "selected_arguments",
+          "line": 369
+        },
+        {
+          "function": "run_process",
+          "line": 409
+        }
+      ]
+    },
+    {
+      "role": "legacy_resource_join",
+      "local_source": "frozen/bootstrap451/candidate/worker/qf_d_ft2026_8_resource_join.py",
+      "bytes": 17411,
+      "sha256": "0e15a31d0c71ceae26ec060952c7962642cfb58519b5aa1715c28f8898857f71",
+      "definitions": [
+        {
+          "function": "need",
+          "line": 30
+        },
+        {
+          "function": "selected",
+          "line": 33
+        },
+        {
+          "function": "source_bindings",
+          "line": 40
+        },
+        {
+          "function": "original_context",
+          "line": 61
+        },
+        {
+          "function": "amounts",
+          "line": 69
+        },
+        {
+          "function": "_same_boundary",
+          "line": 107
+        },
+        {
+          "function": "ResourceRefusal",
+          "line": 112
+        },
+        {
+          "function": "CaptureUnknown",
+          "line": 118
+        },
+        {
+          "function": "Prepared",
+          "line": 125
+        },
+        {
+          "function": "collect",
+          "line": 195
+        },
+        {
+          "function": "prepare_resource_guard",
+          "line": 239
+        }
+      ]
+    },
+    {
+      "role": "operational_initialization",
+      "local_source": "frozen/runtime277/candidate/runtime/d_finite_existing_slots_r1/qf_d_finite_positive_operational_bootstrap_v6.py",
+      "bytes": 44099,
+      "sha256": "016a06fa4ce87bbc40ae8b180aa015d9b58421d6494938961060dc659f71d2ef",
+      "definitions": [
+        {
+          "function": "need",
+          "line": 71
+        },
+        {
+          "function": "pin",
+          "line": 75
+        },
+        {
+          "function": "plan",
+          "line": 79
+        },
+        {
+          "function": "budget",
+          "line": 95
+        },
+        {
+          "function": "StockCapture",
+          "line": 133
+        },
+        {
+          "function": "ParentNative",
+          "line": 180
+        },
+        {
+          "function": "PositivePhase",
+          "line": 214
+        },
+        {
+          "function": "_writer_adapter",
+          "line": 471
+        },
+        {
+          "function": "retention_methods",
+          "line": 484
+        },
+        {
+          "function": "_run",
+          "line": 512
+        },
+        {
+          "function": "run",
+          "line": 565
+        },
+        {
+          "function": "preserve_active_state",
+          "line": 589
+        },
+        {
+          "function": "require_active_state_clearable",
+          "line": 610
+        },
+        {
+          "function": "Completion",
+          "line": 620
+        },
+        {
+          "function": "Failure",
+          "line": 679
+        },
+        {
+          "function": "record_failure",
+          "line": 687
+        },
+        {
+          "function": "failure_code",
+          "line": 693
+        },
+        {
+          "function": "held_result",
+          "line": 725
+        }
+      ]
+    },
+    {
+      "role": "operational_config",
+      "local_source": "frozen/runtime277/candidate/runtime/d_finite_existing_slots_r1/qf_d_finite_positive_operational_config_v5.py",
+      "bytes": 16386,
+      "sha256": "67eb9a34100ba77dff69eadcfc79b750a038eda8fb74143229956d166d8515a7",
+      "definitions": [
+        {
+          "function": "need",
+          "line": 31
+        },
+        {
+          "function": "source_identity",
+          "line": 35
+        },
+        {
+          "function": "ConfigPhase",
+          "line": 51
+        },
+        {
+          "function": "replace_config",
+          "line": 193
+        },
+        {
+          "function": "_initialize_then_configure",
+          "line": 208
+        },
+        {
+          "function": "_terminal_configuration_check",
+          "line": 226
+        },
+        {
+          "function": "_entry_body",
+          "line": 233
+        },
+        {
+          "function": "run",
+          "line": 272
+        },
+        {
+          "function": "held_result",
+          "line": 281
+        }
+      ]
+    },
+    {
+      "role": "issuer",
+      "local_source": "candidate/runtime/research_deterministic_grant.py",
+      "bytes": 75221,
+      "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6",
+      "definitions": [
+        {
+          "function": "require",
+          "line": 43
+        },
+        {
+          "function": "decode",
+          "line": 48
+        },
+        {
+          "function": "physical",
+          "line": 59
+        },
+        {
+          "function": "raw_file",
+          "line": 70
+        },
+        {
+          "function": "executable_hash",
+          "line": 78
+        },
+        {
+          "function": "executable_ref",
+          "line": 111
+        },
+        {
+          "function": "ref",
+          "line": 119
+        },
+        {
+          "function": "obj",
+          "line": 127
+        },
+        {
+          "function": "reference",
+          "line": 133
+        },
+        {
+          "function": "key",
+          "line": 138
+        },
+        {
+          "function": "root_identity",
+          "line": 148
+        },
+        {
+          "function": "authenticated_scope",
+          "line": 153
+        },
+        {
+          "function": "run_profile_contract",
+          "line": 203
+        },
+        {
+          "function": "installed_sources",
+          "line": 237
+        },
+        {
+          "function": "delegation",
+          "line": 258
+        },
+        {
+          "function": "validate_delegation_scope",
+          "line": 268
+        },
+        {
+          "function": "validate_intake_delegation",
+          "line": 339
+        },
+        {
+          "function": "epoch_plan",
+          "line": 368
+        },
+        {
+          "function": "catalog_scope",
+          "line": 428
+        },
+        {
+          "function": "epoch_predecessor",
+          "line": 440
+        },
+        {
+          "function": "advance_epoch",
+          "line": 487
+        },
+        {
+          "function": "issuer_process",
+          "line": 553
+        },
+        {
+          "function": "validate_limits",
+          "line": 561
+        },
+        {
+          "function": "policy_dir",
+          "line": 577
+        },
+        {
+          "function": "validate_policy",
+          "line": 584
+        },
+        {
+          "function": "latest_tasks",
+          "line": 605
+        },
+        {
+          "function": "business_day",
+          "line": 624
+        },
+        {
+          "function": "runtime_resources",
+          "line": 628
+        },
+        {
+          "function": "fresh_resource",
+          "line": 636
+        },
+        {
+          "function": "validate_catalog",
+          "line": 703
+        },
+        {
+          "function": "signed_grant",
+          "line": 765
+        },
+        {
+          "function": "spent_paths",
+          "line": 789
+        },
+        {
+          "function": "issue",
+          "line": 795
+        },
+        {
+          "function": "registration_plan",
+          "line": 855
+        },
+        {
+          "function": "register",
+          "line": 890
+        },
+        {
+          "function": "verify_policy",
+          "line": 943
+        },
+        {
+          "function": "admission",
+          "line": 962
+        },
+        {
+          "function": "claim_guard",
+          "line": 1031
+        },
+        {
+          "function": "publication_preview",
+          "line": 1058
+        },
+        {
+          "function": "activate_next",
+          "line": 1087
+        },
+        {
+          "function": "recover_visible",
+          "line": 1144
+        },
+        {
+          "function": "is_current",
+          "line": 1182
+        },
+        {
+          "function": "revoke",
+          "line": 1195
+        },
+        {
+          "function": "observe",
+          "line": 1249
+        },
+        {
+          "function": "main",
+          "line": 1263
+        }
+      ]
+    },
+    {
+      "role": "intake",
+      "local_source": "candidate/runtime/hermes_deterministic_intake.py",
+      "bytes": 25720,
+      "sha256": "a54bf2690a2b708712ccd84016b3c768c8576b1e93bc3b6fd93cc780c6a8d96e",
+      "definitions": [
+        {
+          "function": "review_activity",
+          "line": 33
+        },
+        {
+          "function": "native_execution_check",
+          "line": 94
+        },
+        {
+          "function": "native_execution",
+          "line": 104
+        },
+        {
+          "function": "native_execution_record",
+          "line": 138
+        },
+        {
+          "function": "protected",
+          "line": 150
+        },
+        {
+          "function": "process_facts",
+          "line": 158
+        },
+        {
+          "function": "parent_facts",
+          "line": 178
+        },
+        {
+          "function": "source_file",
+          "line": 184
+        },
+        {
+          "function": "authority",
+          "line": 190
+        },
+        {
+          "function": "original_modules",
+          "line": 228
+        },
+        {
+          "function": "inputs",
+          "line": 240
+        },
+        {
+          "function": "invoke_signer",
+          "line": 270
+        },
+        {
+          "function": "final_window",
+          "line": 290
+        },
+        {
+          "function": "enroll",
+          "line": 299
+        },
+        {
+          "function": "main",
+          "line": 421
+        }
+      ]
+    }
+  ]
+}
