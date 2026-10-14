@@ -1,0 +1,90 @@
+{
+  "schema": "popper189_actual7866_limited_consume_receipt_v1",
+  "verdict": "LIMITED_ACTUAL_FAILED_CONSUMPTION_AND_PUBLIC_CAPTURE_ACCEPTED",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "reviewer_participated_in_caller_implementation": false,
+  "scope": "Exact new189-002 public records and original Main phase readbacks only",
+  "task_id": "qf-r10r2-D-source-diagnostic189-20261014-002",
+  "generation": "71147e38edfb44beb08f96d2bd3f44ad",
+  "caller_review_sha256": "8f3f7ed7f25f6af6816cc1be102994fe31d21ec52e38aba14949e0a6db98335f",
+  "public_original": {
+    "path": "continuation-20261014/WORKER189_ACTUAL7866_CAPTURE_PUBLIC.json",
+    "bytes": 12318,
+    "sha256": "81a31f05f3d70535aeee8ff18e36f988e973c88a011b92ef2b5b97d21b0a86d0"
+  },
+  "accepted": {
+    "five_target_records": 5,
+    "same_intent_sha256": "f0d0de035408a4ecaa068184e4eb7df4bece1a348dfddc421cffd18c46d792c3",
+    "confirmed_dryrun_commit_seq": null,
+    "confirmed_ingest": 7863,
+    "window": "7862 < commit_seq <= 7866",
+    "complete_bounded_window_reported": true,
+    "pages": 1,
+    "metadata_rows": 6,
+    "payload_bytes_sum": 10598,
+    "registration": 7863,
+    "claim": 7865,
+    "terminal": 7866,
+    "claim_id": "24e0144c8ce1437bbb93feb9c2c9a230",
+    "result_id": "result:c5fe2dc0db4b7e6a00ad4646892bea1c4f67e24cf8dd18dd263b0d38dc74779c",
+    "status": "failed",
+    "result_utc": "2026-10-14T11:02:15.285448+00:00",
+    "terminal_utc": "2026-10-14T11:02:15.285620+00:00",
+    "unique_result_and_terminal_pair_in_fixed_window": true,
+    "five_actual189_identities_recomputed_MATCH": true,
+    "producer_status": "VERIFIED",
+    "producer_role": "worker_responder",
+    "authenticated_scope": "node_bound",
+    "fence": "lease_fence_match",
+    "result_details_hash_equals_terminal_ref": true,
+    "standalone_public_body_equals_Main_capture_public_body": true,
+    "runner_stdout_full_bytes_SHA_equals_standalone_public_original": true,
+    "legacy_expected180_label_contains_actual189_values_not180": true
+  },
+  "failure_preserved": {
+    "stage": "SOURCE_IDENTITY",
+    "predicate": "EFFECT_FORBIDDEN",
+    "failure_reason": "D_SOURCE_DIAGNOSTIC_EFFECT_FORBIDDEN",
+    "source_probe": "PRESENT_NULL_NOT_EMPTY",
+    "D_initialization_effect_attempted": false,
+    "engine_started": false,
+    "admission_issued": false,
+    "first_failure_preserved": true,
+    "automatic_retry": false,
+    "not_entire_original_parent_effect_free": true
+  },
+  "not_proven": [
+    "Concrete audit event, triggering module/path or source root cause",
+    "diagnose_source or SOURCE_CHECKS_ONLY completed/native source success",
+    "D initialization/config/adoption, fullD/FT/engine/research eligibility",
+    "Raw private payload/details hash or cryptographic attestation signature independently recomputed",
+    "Global costs zero, old7754 effects absent, refund or UNKNOWN cleared",
+    "Future/repeated claim or result outside this bounded collection window"
+  ],
+  "privacy": {
+    "private_bodies_or_CANONICAL_text_read_by_reviewer": false,
+    "private_files_reported": 6,
+    "private_mode_reported": "0600",
+    "private_mode_not_independently_remote_stat_by_reviewer": true,
+    "collector_own_filesystem_writes_disclosed": true,
+    "canonical_reader_reported": "mode=ro/query_only/normal WAL/no immutable/no DB copy",
+    "no_Hub_SQL_Windows_Provider_or_production_by_reviewer": true
+  },
+  "remaining_action": "Return this exact finite SOURCE_IDENTITY/EFFECT_FORBIDDEN counterexample to original source owner for diagnosis. No redispatch of this consumed task; future fixed source qualification and fresh distinct call must remain separate.",
+  "old7801_7754_stage_error_recovery_and_fees_preserved": true,
+  "Hermes_signature": false,
+  "resource_grant": false,
+  "research_grant": false,
+  "checks": {
+    "groups": 5,
+    "PASS": 5,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/worker189-carrier-r6-source-review-r1/actual-terminal7866-review-r1/CHECKS.json",
+    "bytes": 3054,
+    "sha256": "f2a032ebfa0a27bb4e8880d3c774307590417892f9e494768f49397149b536a0"
+  },
+  "probe": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/worker189-carrier-r6-source-review-r1/actual-terminal7866-review-r1/check_public7866.py",
+    "bytes": 8467,
+    "sha256": "bdb52eaac5adcc9135bd7991e636b3ad57765ff295eb6f5ce0fa798484c60f04"
+  }
+}

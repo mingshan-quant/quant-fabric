@@ -1,0 +1,17 @@
+{
+  "utc": "2026-10-14T11:53:42.720Z",
+  "reply_JST": "2026-10-14 20:31",
+  "Google_id": "1leW0ccambc18RVSfnbZd_4fXeDrYzURd",
+  "bytes": 85233,
+  "sha256": "0a9a21d1b02d061fb655428ef80292f76bcf237c76246695644514645034b28d",
+  "full_originals_matched": "15/15",
+  "actual_consumed": "failed7866/Popper_fidelity_only/Cloud_counterexample_and_Root_reader_ACK",
+  "retained_gaps": [
+    "repair_path_absence_NOT_independently_remote_observed",
+    "in_memory_reader_UNVERIFIED",
+    "new_grant0",
+    "new_D_SUCCESS_NOT_PROVED",
+    "unattended_research_NOT_PROVED",
+    "automation_configs_NOT_CHANGED"
+  ]
+}
