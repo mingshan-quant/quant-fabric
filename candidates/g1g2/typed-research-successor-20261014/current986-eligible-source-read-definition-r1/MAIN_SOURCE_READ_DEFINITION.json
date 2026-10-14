@@ -1,0 +1,49 @@
+{
+  "schema": "Main_internal_actual986_future_eligible_source_read_definition_v1",
+  "authority": "Existing typed source repair; Main internal read only, no Owner action or production change",
+  "source": {
+    "path": "/opt/quant-fabric/06_services/cloud-hub-api/main.py",
+    "sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+    "maximum_read_bytes": 1048576
+  },
+  "functions": [
+    "claim_task_atomically",
+    "renew_worker_task_lease"
+  ],
+  "constants": [
+    "TERMINAL_TASK_STATUSES",
+    "STATE_STALE_TASK_STATUSES"
+  ],
+  "required_projection": {
+    "source": [
+      "whole source byte length and SHA256",
+      "physical read identity/stat before and after",
+      "source match or explicit mismatch"
+    ],
+    "each_definition": [
+      "exact UTF8 source segment including decorators or complete assignment",
+      "start_lineno",
+      "end_lineno",
+      "bytes",
+      "sha256",
+      "AST SHA256 with include_attributes=False"
+    ],
+    "dependency_index": [
+      "loaded global identifier names and exact defining line ranges/SHA only; no variable values or evaluation"
+    ]
+  },
+  "missing_definition": "Report exact absent name or non-unique definition. Do not replace with older PR9/reference source or guess a terminal mapping.",
+  "use": "Bind original dispatchable pending and live claim/renewal semantics to the versioned bounded current eligible domain. Historical charges, storage obligations and unknowns remain separately retained; a terminal/status label alone does not release them.",
+  "effects": {
+    "application_import": false,
+    "exec": false,
+    "endpoint_call": false,
+    "database_read": false,
+    "job": false,
+    "claim": false,
+    "production_write": false,
+    "permission_change": false,
+    "raw_config_or_credentials": false
+  },
+  "output": "Small source-only packet on original Main Git evidence transport; no complete API or ledger export."
+}
