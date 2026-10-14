@@ -1,0 +1,131 @@
+{
+  "schema": "same_current_dispatch_cut_issuer_author_r8",
+  "tests": 29,
+  "cases": [
+    {
+      "name": "stale_original_inventory_and_numeric_Hub_hold_retained_but_no_current_dispatch_slot",
+      "status": "PASS"
+    },
+    {
+      "name": "same_complete_cut_gate_preserves_original_history_objects_no_global_P_claim",
+      "status": "PASS"
+    },
+    {
+      "name": "issuer_newly_dispatchable_row_not_in_Worker_cut",
+      "status": "PASS"
+    },
+    {
+      "name": "issuer_complete_canonical_read_omits_legacy_row",
+      "status": "PASS"
+    },
+    {
+      "name": "issuer_historical_reservation_changed_same_status",
+      "status": "PASS"
+    },
+    {
+      "name": "issuer_schema_version_differential_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "issuer_outstanding_task_ids_differential_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "issuer_d_retained_growth_reservation_bytes_differential_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "issuer_d_project_net_growth_bytes_differential_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "issuer_active_compute_processes_differential_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "issuer_current_dispatch_reader_source_sha256_differential_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "issuer_business_day_differential_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "cut_tamper_without_reconstruction",
+      "status": "PASS"
+    },
+    {
+      "name": "current_task_string_not_a_claim_cannot_remove_new_output_reservation",
+      "status": "PASS"
+    },
+    {
+      "name": "old_day_net_not_free_space_and_no_new_output_room",
+      "status": "PASS"
+    },
+    {
+      "name": "negative_limit_cannot_improve_RAM_margin",
+      "status": "PASS"
+    },
+    {
+      "name": "same_actual_claim_shape_and_token_current_slot_exception_only_one_task",
+      "status": "PASS"
+    },
+    {
+      "name": "retained_reply_wrong_original_token",
+      "status": "PASS"
+    },
+    {
+      "name": "lease_expired_after_cut_does_not_clear_native_child",
+      "status": "PASS"
+    },
+    {
+      "name": "another_pending_original_task_still_occupies_single_slot",
+      "status": "PASS"
+    },
+    {
+      "name": "unrecognized_status_no_terminal_default_or_numeric_P_zero",
+      "status": "PASS"
+    },
+    {
+      "name": "one_exact_original_fresh_resource_body_forward_all_other_source_bytes_preserved",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_source_binding_not_filled_from_old_reader_or_fixture_proof",
+      "status": "PASS"
+    },
+    {
+      "name": "original_canonical_supplied_fields_same_complete_reader_state",
+      "status": "PASS"
+    },
+    {
+      "name": "legal_retirement_control_does_not_manufacture_terminal_or_command_and_raw_record_preserved",
+      "status": "PASS"
+    },
+    {
+      "name": "unrecognized_control_omission_not_allowed",
+      "status": "PASS"
+    },
+    {
+      "name": "retirement_event_with_status_not_blanket_exemption",
+      "status": "PASS"
+    },
+    {
+      "name": "canonical_valid_status_change_cannot_hide_behind_reader_snapshot",
+      "status": "PASS"
+    },
+    {
+      "name": "complete_reader_can_restore_prior_command_fields_while_all_last_row_supplied_fields_match",
+      "status": "PASS"
+    }
+  ],
+  "actual_API": false,
+  "actual_reader": false,
+  "actual_native": false,
+  "actual_issuer_adoption": false,
+  "grant": false,
+  "original_history_changed": false,
+  "numeric_fixture_is_resource_evidence": false,
+  "Provider": false,
+  "production": false
+}

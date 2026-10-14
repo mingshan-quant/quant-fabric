@@ -1,0 +1,72 @@
+{
+  "schema": "typed_current_R7_reader_forward_author_r8_r2",
+  "tests": 15,
+  "cases": [
+    {
+      "name": "all_original_R7_public_API_history_node_methods_AST_exact",
+      "status": "PASS"
+    },
+    {
+      "name": "scan_time_history_row_and_memory_limits_not_increased",
+      "status": "PASS"
+    },
+    {
+      "name": "source_filename_hash_equal_loaded_raw_summary_replaced",
+      "status": "PASS"
+    },
+    {
+      "name": "reader_plain_function_wrapped_None_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "same_JSONEncoder_instance_method_shadow_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "query_source_pin_shadow_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "original_reader_source_qualification_restored_after_negative_cases",
+      "status": "PASS"
+    },
+    {
+      "name": "same_real_fold_preserves_history_and_raw_last_retirement_separately",
+      "status": "PASS"
+    },
+    {
+      "name": "no_original_status_invented_from_retirement_original_status_or_time",
+      "status": "PASS"
+    },
+    {
+      "name": "later_original_pending_is_not_hidden_by_sticky_retirement_or_old_params_target",
+      "status": "PASS"
+    },
+    {
+      "name": "unindexed_malformed_never_silently_skipped",
+      "status": "PASS"
+    },
+    {
+      "name": "raw_row_bound_still_before_resource_projection",
+      "status": "PASS"
+    },
+    {
+      "name": "dual_view_memory_charged_to_original_single_ceiling",
+      "status": "PASS"
+    },
+    {
+      "name": "finite_first_reader_failure_keeps_real_scan_counts_and_missing_values",
+      "status": "PASS"
+    },
+    {
+      "name": "unlisted_error_text_never_exported_as_predicate",
+      "status": "PASS"
+    }
+  ],
+  "child_query_executed": false,
+  "SQLite_opened": false,
+  "application_imported": false,
+  "production": false,
+  "actual_loaded_API_or_reader": false,
+  "resource_qualified": false
+}

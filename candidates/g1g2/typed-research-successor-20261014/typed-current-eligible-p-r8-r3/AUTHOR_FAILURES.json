@@ -1,0 +1,13 @@
+{
+  "schema": "typed_current_cut_author_failure_log_r8",
+  "failures": [
+    {
+      "kind": "orchestration_SyntaxError",
+      "message": "Unexpected identifier dynamic",
+      "execution_environment_entered": false,
+      "files_changed": false,
+      "qualification": "tool orchestration error only; corrected by subsequent exact short commands, not a runtime CE"
+    }
+  ],
+  "actual_production_failures_created": false
+}

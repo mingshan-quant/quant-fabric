@@ -1,0 +1,24 @@
+{
+  "utc": "2026-10-14T11:09:44.525127+00:00",
+  "unit": "cloud-hub-api.service",
+  "pid": 1040802,
+  "start_ticks": "58213993",
+  "cwd": "/opt/quant-fabric/06_services/cloud-hub-api",
+  "working_directory": "/opt/quant-fabric/06_services/cloud-hub-api",
+  "root_selector_initial_env": "EXACT_EXPECTED_ROOT",
+  "env_values_exported": false,
+  "actual_loaded_reader_identity": "UNVERIFIED",
+  "main_source": {
+    "sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+    "prelude39_utf8": "\"\"\"\ncloud-hub-api V1 — 分布式量化协作组 云端中枢 API\n=================================================\n提供 worker 注册、心跳、任务领取、结果提交、证据上传 等基础能力。\n\n数据层: V8 事务命令日志与 append-only JSONL 投影（14_ledgers/）\n证据层: 文件上传至 03_evidence/inbox/\n\"\"\"\n# LEDGER_READER_MODE: bounded_tail\n\nimport hashlib\nimport hmac\nimport json\nimport logging\nimport os\nimport re\nimport secrets\nimport stat\nimport sqlite3\nimport sys\nimport time\nimport traceback\nimport uuid\nimport fcntl\nfrom datetime import datetime, timezone, timedelta\nfrom pathlib import Path\nfrom typing import Optional\n\nfrom fastapi import FastAPI, Depends, HTTPException, Header, Request, UploadFile, File\nfrom fastapi.middleware.cors import CORSMiddleware\nfrom fastapi.responses import JSONResponse, FileResponse, Response\nfrom pydantic import BaseModel, Field\n\n# ── Config ──────────────────────────────────────────────\n\nPROJECT_ROOT = Path(os.environ.get(\"QUANT_FABRIC_ROOT\", \"/opt/quant-fabric\"))\nsys.path.insert(0, str(PROJECT_ROOT / \"10_scripts\"))\nfrom worker_dispatch_gate import classify_task_risk, evaluate_worker_dispatch\nfrom producer_attestation import build_producer_attestation\n",
+    "prelude39_sha256": "125daffbab93d538fc65a6b3524e818117ebc7319c552fa4bef34a3dcb01f00f"
+  },
+  "physical_default_reader": {
+    "exists": true,
+    "path": "/opt/quant-fabric/10_scripts/deterministic_preengine_snapshot.py",
+    "conditional_on_source_owned_root_binding": true,
+    "bytes": 7626,
+    "sha256": "d58801e89a7d04a8cf70221c3002f572dc1549d91037c8beb019629e9dca94cc"
+  },
+  "read_only": true
+}

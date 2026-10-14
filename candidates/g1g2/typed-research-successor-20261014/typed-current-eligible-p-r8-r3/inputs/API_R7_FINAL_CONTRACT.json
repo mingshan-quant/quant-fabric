@@ -1,0 +1,71 @@
+{
+  "schema": "API_legacy_obligation_forward_contract_r7",
+  "status": "SOURCE_FIXED_PENDING_INDEPENDENT_REVIEW",
+  "source_cut": {
+    "API_changed_functions": [
+      "canonical_d_task_inventory"
+    ],
+    "API_preimage_sha256": "e9fc4b019f21a271fe9e2aa8ae122194256a2e11b48dbf1531a28fab713193d9",
+    "API_sha256": "d22420030644e66a8fa7f0f288cd8e61320fb2850cb6b2b842e26411aa786614",
+    "Main_sole_live_writer": true,
+    "Worker185_186_unchanged": true,
+    "admission": false,
+    "all_other_AST_exact": true,
+    "current_full_task_and_scoped_history_exact_R6": true,
+    "exact_runtime_reuse": 84,
+    "fullD": false,
+    "paired_Worker_overlay_members": 25,
+    "paired_changed_members": [
+      "overlay/runtime/qf_d_claimed_owner_scoped_history_v1.py",
+      "overlay/runtime/qf_d_claimed_owner_scoped_history_v2.py",
+      "overlay/runtime/qf_d_disjoint_evaluated_index_v3.py",
+      "overlay/runtime/qf_d_disjoint_evaluated_index_v4.py",
+      "overlay/runtime/qf_d_disjoint_owner_inputs_v2.py",
+      "overlay/worker/qf_d_canonical_inventory.py",
+      "overlay/worker/qf_d_ft2026_8_disjoint_launch_phase.py",
+      "overlay/worker/qf_d_ft2026_8_disjoint_resource_guard.py",
+      "overlay/worker/qf_d_ft2026_8_evaluated_disjoint_launch_phase.py",
+      "overlay/worker/qf_d_ft2026_8_evaluated_disjoint_resource_guard.py",
+      "overlay/worker/qf_d_ft2026_8_first_control_config.py",
+      "overlay/worker/qf_d_ft2026_8_first_control_writer.py",
+      "overlay/worker/qf_d_ft2026_8_first_control_writer_v2.py",
+      "overlay/worker/qf_d_ft2026_8_first_control_writer_v3.py",
+      "overlay/worker/qf_d_ft2026_8_first_control_writer_v4.py",
+      "overlay/worker/qf_d_ft2026_8_first_stock_control_config_stage.py",
+      "overlay/worker/qf_d_ft2026_8_first_stock_control_config_streams_stage_v3.py",
+      "overlay/worker/qf_d_ft2026_8_first_stock_control_stage.py",
+      "overlay/worker/qf_d_ft2026_8_first_stock_evaluated_history.py",
+      "overlay/worker/qf_d_ft2026_8_first_stock_namespace_stage_v4.py",
+      "overlay/worker/qf_d_ft2026_8_history_launch_phase.py",
+      "overlay/worker/qf_d_ft2026_8_history_resource_guard.py",
+      "overlay/worker/qf_d_ft2026_8_scoped_history_phase.py"
+    ],
+    "production": false,
+    "profile_exact_R6": true,
+    "profile_sha256": "0a4b6f2321a73c958c43eee68c457eb950967483bf9d93b758073e5d61ca6f91",
+    "runtime_members": 84,
+    "schema": "API_legacy_obligation_forward_r7",
+    "semantic_seeds": [
+      "overlay/worker/qf_d_canonical_inventory.py"
+    ]
+  },
+  "actual_API_consumer": "canonical_d_task_inventory in api/main.py; original /api/task/D-canonical-inventory route and node_bound secure transport remain exact",
+  "wire_schema": "canonical_D_lifecycle_task_inventory_readback_v4",
+  "paired_worker_schema": "original_worker_canonical_D_inventory_join_v4",
+  "paired_semantics": "A false command_fields_complete only accepts null input/params/request/reservation plus UNKNOWN_RETAINED and unreleased charge; append unmatched canonical row and unknown ID, no matching local overlap or arithmetic0.",
+  "version_compatibility": "Install paired new API/consumer identity as one reviewed future composition. Old v3 reply rejected; no source hash whitelist. Existing healthy shared180/Worker185/186 unchanged.",
+  "source_profile": "Exact R6 84 runtime members/profile; current full-task/preengine/scoped-history reader methods exact R6. This delta repairs actual inventory projection, not a diagnostic copy.",
+  "diagnostic": "Incomplete rows expose finite original source number/physical line/row digest and field validity flags, no raw params/token/path/argv/error.",
+  "caps": "R6 scan/row/current/reply/lock/EOF/terminal clock unchanged; row256 refuses instead of truncating.",
+  "remaining": [
+    "actual Main Hub R7 full read and future API adoption not yet performed",
+    "unknown legacy obligation/current P not certified zero or fullExternal",
+    "API scoped history still refuses incomplete original input candidates rather than pretending same-sample completeness; exact source limitation retained",
+    "fullD typed initialization/first task source and actual grant remain separate"
+  ],
+  "Main_sole_production_writer": true,
+  "production": false,
+  "fullD": false,
+  "execution_eligible": false,
+  "admission_issued": false
+}

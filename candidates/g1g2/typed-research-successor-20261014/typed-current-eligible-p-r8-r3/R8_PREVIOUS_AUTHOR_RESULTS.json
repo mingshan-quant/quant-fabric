@@ -1,0 +1,44 @@
+{
+  "Provider": false,
+  "actual_API": false,
+  "actual_CP": false,
+  "actual_issuer_adoption": false,
+  "actual_native": false,
+  "actual_reader": false,
+  "fixtures": "pure data/source CodeTypes and explicit original IO-class-definition seams; no application constructor or production call",
+  "groups": [
+    {
+      "all_cases_pass": true,
+      "bytes": 2198,
+      "path": "AUTHOR_PURE_DOMAIN.json",
+      "sha256": "4388d180235c79be99c218faba4bac997fa6b8254d670936f43837aa76075d33",
+      "tests": 17
+    },
+    {
+      "all_cases_pass": true,
+      "bytes": 3580,
+      "path": "AUTHOR_SAME_CUT_ISSUER.json",
+      "sha256": "4caaefbcb03f4193acd6823ed36b26051a8799af4c413ab762971fe2b57b97dd",
+      "tests": 29
+    },
+    {
+      "all_cases_pass": true,
+      "bytes": 1406,
+      "path": "AUTHOR_RESOURCE_JOIN.json",
+      "sha256": "b9c397f6bedc6c4308fcf60f8b32ee16f168136257f3e891cb28aef98898a261",
+      "tests": 9
+    },
+    {
+      "all_cases_pass": true,
+      "bytes": 728,
+      "path": "AUTHOR_API_SOURCE_READ.json",
+      "sha256": "393f3d8368f980bf23cd2ed09851048afd26c8189bf9d22551797feefc9d01dc",
+      "tests": 5
+    }
+  ],
+  "old_charge_released": false,
+  "old_freezes_modified": false,
+  "production": false,
+  "schema": "typed_same_current_dispatch_source_author_r8",
+  "tests": 60
+}

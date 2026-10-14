@@ -1,0 +1,31 @@
+{
+  "schema": "bounded_API_source_file_reader_author_r8",
+  "tests": 5,
+  "cases": [
+    {
+      "name": "same_source_CodeType_accepts_200KB_API_text_with_fixed_hash_and_same_object_checks",
+      "status": "PASS"
+    },
+    {
+      "name": "symlink_not_a_source_file_alias",
+      "status": "PASS"
+    },
+    {
+      "name": "multi_link_source_not_a_private_API_identity",
+      "status": "PASS"
+    },
+    {
+      "name": "different_source_bytes_not_the_fixed_original",
+      "status": "PASS"
+    },
+    {
+      "name": "one_MiB_API_source_limit_retained",
+      "status": "PASS"
+    }
+  ],
+  "synthetic_hash_namespace_seam": true,
+  "actual_API": false,
+  "app_imported": false,
+  "production": false,
+  "Provider": false
+}

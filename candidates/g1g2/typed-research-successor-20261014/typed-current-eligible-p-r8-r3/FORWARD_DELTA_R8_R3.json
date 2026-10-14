@@ -1,0 +1,30 @@
+{
+  "actual_native_or_resource_or_economic_qualification": false,
+  "changed_members": [
+    {
+      "after_sha256": "021950be32d5b1e369d93703f2cd3e33f387f628d890b478d6685d2cbfe94b20",
+      "before_sha256": "67b70d88715e13b8d565633526f5d4842bf4e55ab58515ba493d0abaa44a3b55",
+      "bytes": 9702,
+      "path": "TYPED_IMPLEMENTATION_PINS.json"
+    },
+    {
+      "after_sha256": "e779f269e75d9087efa4ab830b50aad4108ed017c19a7dfb526a6dc8ecffdb45",
+      "before_sha256": "cce8cbf2f31eace1afeced3d111d862bf934e7b6172a7f66a646f78c78fd39e6",
+      "bytes": 52539,
+      "path": "runtime/qf_current_eligible_p_r8.py"
+    },
+    {
+      "after_sha256": "ff610891397fa60d078a65fbd7cb6f9f5ad3d3f963c75d463cea38927c60a52d",
+      "before_sha256": "32279c89389bd242a0090f6871454cc9627a5cfcd0571bce5edb61fa8e76057f",
+      "bytes": 12526,
+      "path": "runtime/qf_typed_migration_r2/loaded.py"
+    }
+  ],
+  "index_change": "exact forward source qualification; no accepted hash alternatives",
+  "old_failure_unchanged": true,
+  "original_38_tests_not_repeated": true,
+  "predecessor_manifest_sha256": "e95889029a06902f38ee40dd588e9b096f1353729606e71b6ebea4dae7cc4955",
+  "runtime_semantic_change": "project potential membership only",
+  "schema": "typed_current_target_domain_delta_r8_r3",
+  "unchanged_reader_sha256": "96191eec3f441cc078d9f5f3ebab346ffeb665c5b3b9f9e71f5c68c55c812c1b"
+}

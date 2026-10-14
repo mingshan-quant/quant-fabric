@@ -1,0 +1,198 @@
+{
+  "schema": "typed_current_P_reader_selector_author_r8_r2",
+  "tests": 38,
+  "groups": [
+    {
+      "schema": "actual986_dispatch_selector_author_r8_r2",
+      "tests": 15,
+      "cases": [
+        {
+          "name": "actual_seven_helper_bodies_and_recursive_globals_qualify",
+          "status": "PASS"
+        },
+        {
+          "name": "same_public_file_changed_loaded_state_helper_refused",
+          "status": "PASS"
+        },
+        {
+          "name": "plain_selector_wrapped_None_refused",
+          "status": "PASS"
+        },
+        {
+          "name": "current_fn_unchanged_selector_global_replaced_refused",
+          "status": "PASS"
+        },
+        {
+          "name": "real_last_record_selects_status_without_restored_params",
+          "status": "PASS"
+        },
+        {
+          "name": "recognized_retirement_excludes_current_dispatch_without_changing_history",
+          "status": "PASS"
+        },
+        {
+          "name": "absent_status_unknown_event_not_terminal",
+          "status": "PASS"
+        },
+        {
+          "name": "present_original_status_disagrees_with_accepted_reader",
+          "status": "PASS"
+        },
+        {
+          "name": "accepted_component_missing_original_dispatch_row",
+          "status": "PASS"
+        },
+        {
+          "name": "present_original_params_changed_not_backfilled",
+          "status": "PASS"
+        },
+        {
+          "name": "same_mtime_sidecar_cache_wrong_digest_refused",
+          "status": "PASS"
+        },
+        {
+          "name": "retirement_control_with_status_not_absent_exemption",
+          "status": "PASS"
+        },
+        {
+          "name": "actual986_claim_renew_proof_includes_exact_selector_source_chain",
+          "status": "PASS"
+        },
+        {
+          "name": "same_cut_preserves_numeric_history_and_explicit_raw_retirement_selector",
+          "status": "PASS"
+        },
+        {
+          "name": "raw_current_unassigned_pending_not_excluded_by_history_target",
+          "status": "PASS"
+        }
+      ],
+      "claim_called": false,
+      "renew_called": false,
+      "application_imported": false,
+      "production": false,
+      "native": false,
+      "resource_qualified": false
+    },
+    {
+      "schema": "typed_current_selector_same_cut_author_r8_r2",
+      "tests": 8,
+      "cases": [
+        {
+          "name": "retired_current_domain_exclusion_retains_numeric_Hub_old_obligation_same_cut",
+          "status": "PASS"
+        },
+        {
+          "name": "same_read_command_without_exact_raw_selector_is_insufficient",
+          "status": "PASS"
+        },
+        {
+          "name": "issuer_original_last_record_becomes_pending_while_Worker_cut_unchanged",
+          "status": "PASS"
+        },
+        {
+          "name": "old_v4_surface_gate_wire_does_not_masquerade_as_v5_raw_dispatch",
+          "status": "PASS"
+        },
+        {
+          "name": "future_request_sum_zero_not_storage_UNKNOWN_release_or_full_resource_P",
+          "status": "PASS"
+        },
+        {
+          "name": "retired_dispatch_still_live_native_Job_refuses_exclusion",
+          "status": "PASS"
+        },
+        {
+          "name": "retired_string_not_current_claim_exception",
+          "status": "PASS"
+        },
+        {
+          "name": "backfilled_claim_identity_cannot_exempt_missing_original_renewal_custody",
+          "status": "PASS"
+        }
+      ],
+      "native": false,
+      "application_imported": false,
+      "production": false,
+      "grant": false,
+      "resource_qualified": false
+    },
+    {
+      "schema": "typed_current_R7_reader_forward_author_r8_r2",
+      "tests": 15,
+      "cases": [
+        {
+          "name": "all_original_R7_public_API_history_node_methods_AST_exact",
+          "status": "PASS"
+        },
+        {
+          "name": "scan_time_history_row_and_memory_limits_not_increased",
+          "status": "PASS"
+        },
+        {
+          "name": "source_filename_hash_equal_loaded_raw_summary_replaced",
+          "status": "PASS"
+        },
+        {
+          "name": "reader_plain_function_wrapped_None_rejected",
+          "status": "PASS"
+        },
+        {
+          "name": "same_JSONEncoder_instance_method_shadow_rejected",
+          "status": "PASS"
+        },
+        {
+          "name": "query_source_pin_shadow_refused",
+          "status": "PASS"
+        },
+        {
+          "name": "original_reader_source_qualification_restored_after_negative_cases",
+          "status": "PASS"
+        },
+        {
+          "name": "same_real_fold_preserves_history_and_raw_last_retirement_separately",
+          "status": "PASS"
+        },
+        {
+          "name": "no_original_status_invented_from_retirement_original_status_or_time",
+          "status": "PASS"
+        },
+        {
+          "name": "later_original_pending_is_not_hidden_by_sticky_retirement_or_old_params_target",
+          "status": "PASS"
+        },
+        {
+          "name": "unindexed_malformed_never_silently_skipped",
+          "status": "PASS"
+        },
+        {
+          "name": "raw_row_bound_still_before_resource_projection",
+          "status": "PASS"
+        },
+        {
+          "name": "dual_view_memory_charged_to_original_single_ceiling",
+          "status": "PASS"
+        },
+        {
+          "name": "finite_first_reader_failure_keeps_real_scan_counts_and_missing_values",
+          "status": "PASS"
+        },
+        {
+          "name": "unlisted_error_text_never_exported_as_predicate",
+          "status": "PASS"
+        }
+      ],
+      "child_query_executed": false,
+      "SQLite_opened": false,
+      "application_imported": false,
+      "production": false,
+      "actual_loaded_API_or_reader": false,
+      "resource_qualified": false
+    }
+  ],
+  "independent": false,
+  "actual_loaded_API": false,
+  "actual_resource_qualified": false,
+  "Provider_called": false,
+  "production": false
+}

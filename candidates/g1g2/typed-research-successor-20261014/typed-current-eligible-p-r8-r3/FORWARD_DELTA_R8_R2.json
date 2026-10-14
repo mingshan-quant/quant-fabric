@@ -1,0 +1,78 @@
+{
+  "schema": "typed_current_dispatch_selector_forward_r8_r2",
+  "changed_members": [
+    {
+      "path": "runtime/deterministic_snapshot_query.py",
+      "before_sha256": null,
+      "after_sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5"
+    },
+    {
+      "path": "runtime/deterministic_snapshot_sandbox.py",
+      "before_sha256": null,
+      "after_sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e"
+    },
+    {
+      "path": "runtime/qf_current_dispatch_selector_r8_r2.py",
+      "before_sha256": null,
+      "after_sha256": "aaf6cd2c75d4d18520906437f2054bdd55966bd79a34c77708c3ff3c4a0cea42"
+    },
+    {
+      "path": "runtime/qf_current_eligible_api_entry_r8_r2.py",
+      "before_sha256": null,
+      "after_sha256": "e977250968d598a0430bb95039a769879053ea62ed6d79dc45a120bee4f9f14d"
+    },
+    {
+      "path": "runtime/qf_current_eligible_common_r8.py",
+      "before_sha256": "33aa5ff75a56f0df418ee5cc94982d436251e41c53c9d4795f52e649a38e4749",
+      "after_sha256": "a95c3e367d3832a859fff880bfda30b50db2e3b7a6e9d6bb2a91a747b2817a76"
+    },
+    {
+      "path": "runtime/qf_current_eligible_issuer_r8.py",
+      "before_sha256": "e719cfd44a5cb4b4200b2bdb31efd04f0322f86e9224270bfb8f376bd590a587",
+      "after_sha256": "8b9e75b9a46509fd94f7f77e218722d2927077b4dfdb601e98954317d279d3ca"
+    },
+    {
+      "path": "runtime/qf_current_eligible_p_r8.py",
+      "before_sha256": "58d4be02791a203bce906e338b715ab834862f453643d979cd763c0dec164fdb",
+      "after_sha256": "cce8cbf2f31eace1afeced3d111d862bf934e7b6172a7f66a646f78c78fd39e6"
+    },
+    {
+      "path": "runtime/qf_current_eligible_worker_r8.py",
+      "before_sha256": "f02241854eb112b49fd8d848cc2f614c70bbb389c875e030673795c41507445e",
+      "after_sha256": "366a5e4ac363ab0f83ae40394d869c34a715a80a72ed6aac71fc11d5a185c008"
+    },
+    {
+      "path": "runtime/qf_current_reader_binding_r8_r2.py",
+      "before_sha256": null,
+      "after_sha256": "41e69375fe087dd52abafa0af6b2399f0c4d8dfdc75299f3e07f318b1cde2532"
+    },
+    {
+      "path": "runtime/qf_current_reader_r8_r2.py",
+      "before_sha256": null,
+      "after_sha256": "96191eec3f441cc078d9f5f3ebab346ffeb665c5b3b9f9e71f5c68c55c812c1b"
+    },
+    {
+      "path": "runtime/qf_typed_migration_r2/diagnostics.py",
+      "before_sha256": "c45b2b1183a0ad82e6cb7ca8c9801e71f96e8f7310e63356006e98bc8120d754",
+      "after_sha256": "d3a7937915cc2bba03c11e39c36d23a8391937959b3de56877691f53628cf5b3"
+    },
+    {
+      "path": "runtime/qf_typed_migration_r2/loaded.py",
+      "before_sha256": "a8cd485da5ae59bfba9f0e7a22182d004d6cc8ccd9cd4d2d30579ceaf386296f",
+      "after_sha256": "32279c89389bd242a0090f6871454cc9627a5cfcd0571bce5edb61fa8e76057f"
+    },
+    {
+      "path": "runtime/qf_typed_migration_r2/resources.py",
+      "before_sha256": "fbb0e58099958a73d1050663e9666ea4098e336ab935e6a8a537764780d844cc",
+      "after_sha256": "7caf5dc68dc4f51ee2e57a395fbe3bafcc50476a96d0f718c55395d5e3ca0561"
+    },
+    {
+      "path": "runtime/qf_typed_migration_r2/typed_failure.py",
+      "before_sha256": "1741c61565b83349b4776bb3f339484eeaae346128df175e10019f0db3a2aeb3",
+      "after_sha256": "d3b24cac9f392db0289b03ed7f6c99a7f13f7a57f37b214f4d2a63c480f0e1ac"
+    }
+  ],
+  "source_fixed": true,
+  "qualified": false,
+  "original_R8_preserved": true
+}

@@ -1,0 +1,85 @@
+{
+  "schema": "independent_target_domain_forward_r8_r3",
+  "actual_utc": "2026-10-14T12:30:03.958700+00:00",
+  "status": "PASS",
+  "tests": 18,
+  "cases": [
+    {
+      "name": "actual_pending_target_bool_0_same_original_domain",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_pending_target_int_1_same_original_domain",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_pending_target_float_2_same_original_domain",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_pending_target_list_3_same_original_domain",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_pending_target_dict_4_same_original_domain",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_pending_target_NoneType_5_same_original_domain",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_pending_target_str_6_same_original_domain",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_pending_target_str_7_same_original_domain",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_pending_target_str_8_same_original_domain",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_pending_target_list_9_same_original_domain",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_pending_target_dict_10_same_original_domain",
+      "status": "PASS"
+    },
+    {
+      "name": "pending_unassigned_foreign_claimed_note_not_omitted",
+      "status": "PASS"
+    },
+    {
+      "name": "included_domain_boolean_growth_is_UNKNOWN_not_zero",
+      "status": "PASS"
+    },
+    {
+      "name": "included_domain_missing_numeric_history_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "included_domain_null_status_refused_not_terminal",
+      "status": "PASS"
+    },
+    {
+      "name": "restored_all_current_source_pins_qualified",
+      "status": "PASS"
+    },
+    {
+      "name": "only_project_domain_and_loaded_index_runtime_bytes_changed",
+      "status": "PASS"
+    },
+    {
+      "name": "implementation_index_exact_pin_forward",
+      "status": "PASS"
+    }
+  ],
+  "claim_called": false,
+  "application_started": false,
+  "native": false,
+  "production": false,
+  "source_changed": false
+}

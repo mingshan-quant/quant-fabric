@@ -1,0 +1,72 @@
+{
+  "schema": "actual986_dispatch_selector_author_r8_r2",
+  "tests": 15,
+  "cases": [
+    {
+      "name": "actual_seven_helper_bodies_and_recursive_globals_qualify",
+      "status": "PASS"
+    },
+    {
+      "name": "same_public_file_changed_loaded_state_helper_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "plain_selector_wrapped_None_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "current_fn_unchanged_selector_global_replaced_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "real_last_record_selects_status_without_restored_params",
+      "status": "PASS"
+    },
+    {
+      "name": "recognized_retirement_excludes_current_dispatch_without_changing_history",
+      "status": "PASS"
+    },
+    {
+      "name": "absent_status_unknown_event_not_terminal",
+      "status": "PASS"
+    },
+    {
+      "name": "present_original_status_disagrees_with_accepted_reader",
+      "status": "PASS"
+    },
+    {
+      "name": "accepted_component_missing_original_dispatch_row",
+      "status": "PASS"
+    },
+    {
+      "name": "present_original_params_changed_not_backfilled",
+      "status": "PASS"
+    },
+    {
+      "name": "same_mtime_sidecar_cache_wrong_digest_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "retirement_control_with_status_not_absent_exemption",
+      "status": "PASS"
+    },
+    {
+      "name": "actual986_claim_renew_proof_includes_exact_selector_source_chain",
+      "status": "PASS"
+    },
+    {
+      "name": "same_cut_preserves_numeric_history_and_explicit_raw_retirement_selector",
+      "status": "PASS"
+    },
+    {
+      "name": "raw_current_unassigned_pending_not_excluded_by_history_target",
+      "status": "PASS"
+    }
+  ],
+  "claim_called": false,
+  "renew_called": false,
+  "application_imported": false,
+  "production": false,
+  "native": false,
+  "resource_qualified": false
+}

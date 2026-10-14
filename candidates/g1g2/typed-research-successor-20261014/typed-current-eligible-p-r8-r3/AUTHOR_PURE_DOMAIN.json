@@ -1,0 +1,81 @@
+{
+  "schema": "current_eligible_P_pure_domain_author_draft_r8",
+  "tests": 17,
+  "cases": [
+    {
+      "name": "non_dispatchable_legacy_unknown_storage_retained_separately_from_future_demand",
+      "status": "PASS"
+    },
+    {
+      "name": "future_numeric_requested_P_leaves_old_CP_UNKNOWN_and_day_evidence_unchanged",
+      "status": "PASS"
+    },
+    {
+      "name": "three_observed_historical_statuses_use_dispatch_exclusion_never_terminal",
+      "status": "PASS"
+    },
+    {
+      "name": "unknown_status_None_not_default_terminal",
+      "status": "PASS"
+    },
+    {
+      "name": "unknown_status_False_not_default_terminal",
+      "status": "PASS"
+    },
+    {
+      "name": "unknown_status_0_not_default_terminal",
+      "status": "PASS"
+    },
+    {
+      "name": "unknown_status_''_not_default_terminal",
+      "status": "PASS"
+    },
+    {
+      "name": "potential_pending_unknown_request_is_null_P_not_zero",
+      "status": "PASS"
+    },
+    {
+      "name": "expired_lease_alone_does_not_prove_child_exit_or_zero_demand",
+      "status": "PASS"
+    },
+    {
+      "name": "non_dispatchable_Hub_row_current_Job_still_present",
+      "status": "PASS"
+    },
+    {
+      "name": "native_actor_relevant_compute_inventory_complete_unproven_no_exclusion",
+      "status": "PASS"
+    },
+    {
+      "name": "native_actor_worker_generation_unproven_no_exclusion",
+      "status": "PASS"
+    },
+    {
+      "name": "native_actor_active_compute_slot_upper_bound_unproven_no_exclusion",
+      "status": "PASS"
+    },
+    {
+      "name": "missing_requested_history_no_complete_domain",
+      "status": "PASS"
+    },
+    {
+      "name": "old_reference_status_gate_AST_fixture_only_not_current_source_qualification",
+      "status": "PASS"
+    },
+    {
+      "name": "different_claim_status_guard_not_same_semantic_proof",
+      "status": "PASS"
+    },
+    {
+      "name": "claim_AND_predicate_cannot_prove_pending_only_dispatch",
+      "status": "PASS"
+    }
+  ],
+  "API_actual_source_qualified": false,
+  "reader_actual_source_qualified": false,
+  "native": false,
+  "Provider": false,
+  "production": false,
+  "numeric_fixture_not_resource_evidence": true,
+  "old_charge_released": false
+}

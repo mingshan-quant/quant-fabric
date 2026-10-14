@@ -1,0 +1,74 @@
+{
+  "schema": "typed_current_P_reader_selector_source_contract_r8_r2",
+  "status": "SOURCE_FIXED_PENDING_INDEPENDENT_REVIEW",
+  "original_R8_manifest": "94c4660282fb342702af9f8e6733a1c90ad10c1b741ff58e508bec2c2929719d",
+  "actual_original_API_source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+  "actual_original_source_packet": "1b594cad1a1a0f74c2838c8e8e90cdeedb04daaa372ec50a2cb3bb1931759639",
+  "resource_wire": "worker_deterministic_resources_v5",
+  "cut_schema": "same_current_dispatch_cut_r8_r2",
+  "route": "/api/task/D-current-dispatch-inventory-r8-r2",
+  "original_source_semantics": "last record wins through exact latest_task_states/task_ledger_records/read_jsonl/quarantine helpers; source helpers qualified, no duplicate full-history materialization in runtime",
+  "reader": {
+    "original_API_R7_sha256": "21ba603c9db4b152c1927eb94a023a045fa5a277859c2e406d8a83edb9df3c32",
+    "name": "qf_current_reader_r8_r2",
+    "sha256": "96191eec3f441cc078d9f5f3ebab346ffeb665c5b3b9f9e71f5c68c55c812c1b",
+    "original_physical_d588_known": true,
+    "old_physical_used_in_typed_chain": false,
+    "old_public_API_methods_AST_exact": true,
+    "query_sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5",
+    "sandbox_sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+    "history_bytes_per_ledger": 134217728,
+    "row_bytes": 262144,
+    "rows": 65536,
+    "combined_command_control_dispatch_memory_bytes": 16777216,
+    "scan_seconds_per_ledger": 2.0,
+    "source_path": "/opt/quant-fabric/06_services/cloud-hub-api/main.py",
+    "legacy_mode": "exact current loaded API READ_LEGACY_TASKS bool in same source cut"
+  },
+  "classification": {
+    "retirement_controls": "only three original event names with absent raw status, separate from old storage",
+    "non_pending_non_running_status": "original source gates refuse new claim/renew; this does not prove native child absence or historical release",
+    "expired_lease": "current execution remains unproven; no zero",
+    "absent_invalid_status": "refuse except exact retirement control",
+    "missing_raw_renewal_custody": "unproven, no claim exception from restored history"
+  },
+  "safety": {
+    "day_net_cap_bytes": 2000000000,
+    "unknown_CP_and_day_charge_retained": true,
+    "shared_100CNY_old_spend_unchanged": true,
+    "all11_scope_unchanged": true,
+    "single_compute": true,
+    "RAM25": true,
+    "D20GiB_two_peak": true,
+    "no_automatic_retry": true,
+    "no_claim_or_renew_writer_called": true
+  },
+  "source_preparation_entry": "runtime/qf_current_eligible_api_entry_r8_r2.py:create_app (explicit future API factory only; never called in author tests)",
+  "implementation": {
+    "same_snapshot_two_views": true,
+    "terminal_complete_double_read": true,
+    "raw_current_target_not_backfilled": true,
+    "numeric_Hub_old_reservations_not_refunded": true,
+    "current_native_Job_join_mandatory": true,
+    "original_issuer_only_fresh_resource_AST_changed": true,
+    "actual_constructor_called": false
+  },
+  "remaining": [
+    "Independent source review pending",
+    "Main normal API/helper/RUN/Worker source adoption and actual loaded identities required before operation",
+    "Actual readonly EOF with extra dispatch memory/CPU cost not performed; original limits still refuse overshoot/time bound",
+    "Actual native actor/Job, CPday physical values and source-owned parent window remain execution inputs",
+    "Original finite issuer rule/continuous successor source adaptation remains separate bounded code work; no expired epoch cloned",
+    "FT9 restricted kernel and exact actual Worker outer-callsite composition remain separate code/adoption work"
+  ],
+  "qualification": {
+    "actual_API_loaded": false,
+    "actual_reader_loaded": false,
+    "native": false,
+    "resource": false,
+    "grant": false,
+    "research": false,
+    "economic": false,
+    "production": false
+  }
+}

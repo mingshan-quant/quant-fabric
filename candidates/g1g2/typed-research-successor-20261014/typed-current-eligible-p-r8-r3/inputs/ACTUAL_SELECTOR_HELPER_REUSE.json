@@ -1,0 +1,36 @@
+{
+  "schema": "actual986_individual_source_reuse_r1",
+  "source_repository_file": "runtime/api/main.py",
+  "actual_identity_index": "56ca6bd/ACTUAL_CURRENT986_SOURCE_PACKET.json",
+  "definitions": {
+    "quarantine_index_path": {
+      "bytes": 198,
+      "sha256": "48d22d85c644faf82868a9b83560bc9302116616d5609894e8928c1d4ecaa399"
+    },
+    "quarantine_digests": {
+      "bytes": 790,
+      "sha256": "5d61174544c54f15e56b437bdab987066dc64626564f884baf683e06cbdba526"
+    },
+    "read_jsonl": {
+      "bytes": 1148,
+      "sha256": "e2aa17159d9b907b82e6af16bb1d73526e41771ceabca478d7efe2675c6ffba8"
+    },
+    "task_ledger_records": {
+      "bytes": 468,
+      "sha256": "4651e2beef032e6c09b6d552fd78d9d21b98d27056182acbec1f238a295a40da"
+    },
+    "latest_task_states": {
+      "bytes": 313,
+      "sha256": "db770d242bf7bed5fe7bfc64ebc228c91ec680ade1e56f56509ce5f65f8d0571"
+    },
+    "task_matches_worker": {
+      "bytes": 183,
+      "sha256": "e68ec65309f5e2af07b367958fc05c3e083e1bedbd8027fefbb095b27e40284a"
+    },
+    "parse_iso": {
+      "bytes": 188,
+      "sha256": "c4b5244cb2addbf6d1dfe01f24f477b33d279b58d399cbfab57954d7de860ace"
+    }
+  },
+  "whole_local_API_not_actual986": true
+}

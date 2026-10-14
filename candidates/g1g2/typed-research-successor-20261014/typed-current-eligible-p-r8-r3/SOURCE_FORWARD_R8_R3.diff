@@ -1,0 +1,39 @@
+--- frozen-r8-r2/TYPED_IMPLEMENTATION_PINS.json
++++ forward-r8-r3/TYPED_IMPLEMENTATION_PINS.json
+@@ -26,9 +26,9 @@
+       "sha256": "8b9e75b9a46509fd94f7f77e218722d2927077b4dfdb601e98954317d279d3ca"
+     },
+     "qf_current_eligible_p_r8": {
+-      "bytes": 52348,
++      "bytes": 52539,
+       "path": "runtime/qf_current_eligible_p_r8.py",
+-      "sha256": "cce8cbf2f31eace1afeced3d111d862bf934e7b6172a7f66a646f78c78fd39e6"
++      "sha256": "e779f269e75d9087efa4ab830b50aad4108ed017c19a7dfb526a6dc8ecffdb45"
+     },
+     "qf_current_eligible_worker_r8": {
+       "bytes": 7414,
+--- frozen-r8-r2/runtime/qf_current_eligible_p_r8.py
++++ forward-r8-r3/runtime/qf_current_eligible_p_r8.py
+@@ -211,7 +211,10 @@
+         claimed=observed.get('claimed_by')
+         owned=target==body.node_id or claimed==body.node_id
+         history_owned=task.get('target_node')==body.node_id or task.get('claimed_by')==body.node_id
+-        potential=owned or target in (None,'') and claimed in (None,'')
++        # Original task_matches_worker treats every JSON falsey target as
++        # unassigned, independent of claimed_by for a pending task. Retain
++        # that entire possible routing domain before status classification.
++        potential=owned or not target
+         wanted=task_id in retained
+         if wanted and not (owned or history_owned):missing.append(task_id)
+         if not potential and not (wanted and history_owned):continue
+--- frozen-r8-r2/runtime/qf_typed_migration_r2/loaded.py
++++ forward-r8-r3/runtime/qf_typed_migration_r2/loaded.py
+@@ -9,7 +9,7 @@
+ from qf_typed_engine_r1.source import need,read_source,nested
+ from .native_source import constants,defaults
+ 
+-INDEX_SHA='67b70d88715e13b8d565633526f5d4842bf4e55ab58515ba493d0abaa44a3b55'
++INDEX_SHA='021950be32d5b1e369d93703f2cd3e33f387f628d890b478d6685d2cbfe94b20'
+ INDEX_PATH=Path(__file__).absolute().parents[2]/'TYPED_IMPLEMENTATION_PINS.json'
+ _MUTABLE_MODULE_STATE={
+     'qf_typed_migration_r2.ft8_private':frozenset(('_LOADED','_LOADING','_ACCOUNTED')),

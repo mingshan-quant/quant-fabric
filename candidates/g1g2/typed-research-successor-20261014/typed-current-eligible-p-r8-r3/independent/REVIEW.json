@@ -1,0 +1,60 @@
+{
+  "schema": "independent_current_dispatch_target_domain_forward_review_r8_r3",
+  "reviewer": "/root/native_assembly_review_r2",
+  "actual_utc": "2026-10-14T12:31:10.040885+00:00",
+  "verdict": "LIMITED_CURRENT_DISPATCH_TARGET_DOMAIN_SOURCE_GO_NOT_NATIVE_RESOURCE_OR_GRANT",
+  "candidate": {
+    "directory": "/workspace/typed-research-successor-20261014/typed-current-eligible-p-r8-r3",
+    "manifest_sha256": "89a8a892d41ac4ba82287ac6a549acbd88e30d2c975e8c17ca8a936c8a3a3a3c",
+    "files": 130,
+    "bytes": 1890123,
+    "contract_sha256": "1654330de1113ffaa43ecafe6b74c64b735e5da4bf56a8d0d50ca448831a2d71",
+    "producer_sha256": "e779f269e75d9087efa4ab830b50aad4108ed017c19a7dfb526a6dc8ecffdb45",
+    "implementation_index_sha256": "021950be32d5b1e369d93703f2cd3e33f387f628d890b478d6685d2cbfe94b20"
+  },
+  "scope": "R8-r2 to R8-r3 project membership only: potential = owned or not target; corresponding exact implementation index/load pin. Original seven API helper/private reader/Worker-issuer v5 cut/route bytes reused. No repeat of former38 suite/full source graph.",
+  "actual_checks": {
+    "independent": 18,
+    "selected_author": 16,
+    "author_exit_code": 0,
+    "independent_exit_code": 0,
+    "all_manifest_SHA_size_gitblob_before_after": true,
+    "runtime_changed_members": [
+      "runtime/qf_current_eligible_p_r8.py",
+      "runtime/qf_typed_migration_r2/loaded.py"
+    ],
+    "producer_changed_AST_function": "project"
+  },
+  "findings": [
+    "Actual original task_matches_worker target truthiness is conserved for False, integer0, float0.0, empty list/dict, None, empty string, normal matching and foreign targets. No previously claim-matching pending row is silently excluded.",
+    "Pending unassigned target with claimed_by OTHER is included: the original pending target matcher does not require claimed_by to be empty. Original top-level target precedence remains exercised by the author full reader and same-cut cases.",
+    "The original R8-r2 four type CE is closed through actual helper full CodeTypes, source-qualified private reader EOF, validate_reader_view, project and common inventory; original R8-r2 freeze/NO_GO remains unchanged.",
+    "Included Boolean or missing numeric bounds stay in current_unproven and historical UNKNOWN lists; they are not converted into a zero reservation. Null status refuses.",
+    "Author16 scratch cases traverse Worker join and issuer validation with the same cut. Included potential task makes future G/P accounted or UNKNOWN, issuer refuses occupied/unknown demand; old positive/UNKNOWN charges remain. Expired/missing renewal custody remains UNKNOWN and foreign actor is conservatively retained, not authorized.",
+    "Only project AST body and loaded index literal change in runtime. Complete reader/helper source bindings and finite failure contracts are exact previous R8-r2 bytes; installation plan still preserves public d588/API source."
+  ],
+  "prior_NO_GO": {
+    "path": "/workspace/typed-research-successor-20261014/review-typed-current-eligible-p-r8-r2/REVIEW.json",
+    "bytes": 5043,
+    "sha256": "a8767b4e4e5975b7aedc91ddf77b47cd98546902db982588fb56f71aeb09fc9b",
+    "preserved": true
+  },
+  "execution_boundaries": [
+    "Synthetic scratch JSONL and actual fixed helper/reader/project/join function replay only; no application initialization, endpoint request, claim/renew, query child/SQLite, real Native/Windows/Provider or production changes.",
+    "Author verification writes a frozen AUTHOR file when called directly. Reviewer removed only that final write expression and saved the returned actual result under review directory; all original setup/assertion bodies execute. Candidate files are rechecked exact afterwards.",
+    "This GO closes the scoped target-domain omission. It does not qualify actual loaded API/installed private reader/route or Worker outer callsite, all-role resource completeness, grant, financial/OOS or actual engine execution. Main affected composition/adoption remains separate.",
+    "Old E/scope windows are expired and unchanged. No future grant receipt is required to review this fixed source; this review grants none."
+  ],
+  "artifacts": [
+    "run_delta.py",
+    "INDEPENDENT_RESULTS.json",
+    "SOURCE_READBACK.json",
+    "AUTHOR_TARGET_DOMAIN_REPLAY.json",
+    "AUTHOR_REPLAY_RETURN.json",
+    "AUTHOR_TARGET_DOMAIN_REPLAY.stdout.txt"
+  ],
+  "activity": {
+    "reliable_platform_usage": null,
+    "reason": "Platform supplied no reliable usage metering."
+  }
+}

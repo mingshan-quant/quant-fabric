@@ -1,0 +1,239 @@
+{
+  "schema": "author_actual986_target_domain_forward_r8_r3",
+  "actual_utc": "2026-10-14T12:27:09.988843+00:00",
+  "status": "AFFECTED_SOURCE_TESTS_PASS",
+  "cases": [
+    {
+      "target_type": "bool",
+      "top_target": null,
+      "claimed_by": null,
+      "bounds_known": true,
+      "original_match": true,
+      "complete_eof": true,
+      "rows": 1,
+      "future_ids": [
+        "REVIEW_PENDING"
+      ],
+      "unknown_ids": [],
+      "Worker_growth": 100,
+      "issuer_refused": true,
+      "old_UNKNOWN_retained": true
+    },
+    {
+      "target_type": "int",
+      "top_target": null,
+      "claimed_by": null,
+      "bounds_known": true,
+      "original_match": true,
+      "complete_eof": true,
+      "rows": 1,
+      "future_ids": [
+        "REVIEW_PENDING"
+      ],
+      "unknown_ids": [],
+      "Worker_growth": 100,
+      "issuer_refused": true,
+      "old_UNKNOWN_retained": true
+    },
+    {
+      "target_type": "list",
+      "top_target": null,
+      "claimed_by": null,
+      "bounds_known": true,
+      "original_match": true,
+      "complete_eof": true,
+      "rows": 1,
+      "future_ids": [
+        "REVIEW_PENDING"
+      ],
+      "unknown_ids": [],
+      "Worker_growth": 100,
+      "issuer_refused": true,
+      "old_UNKNOWN_retained": true
+    },
+    {
+      "target_type": "dict",
+      "top_target": null,
+      "claimed_by": null,
+      "bounds_known": true,
+      "original_match": true,
+      "complete_eof": true,
+      "rows": 1,
+      "future_ids": [
+        "REVIEW_PENDING"
+      ],
+      "unknown_ids": [],
+      "Worker_growth": 100,
+      "issuer_refused": true,
+      "old_UNKNOWN_retained": true
+    },
+    {
+      "target_type": "NoneType",
+      "top_target": null,
+      "claimed_by": null,
+      "bounds_known": true,
+      "original_match": true,
+      "complete_eof": true,
+      "rows": 1,
+      "future_ids": [
+        "REVIEW_PENDING"
+      ],
+      "unknown_ids": [],
+      "Worker_growth": 100,
+      "issuer_refused": true,
+      "old_UNKNOWN_retained": true
+    },
+    {
+      "target_type": "str",
+      "top_target": null,
+      "claimed_by": null,
+      "bounds_known": true,
+      "original_match": true,
+      "complete_eof": true,
+      "rows": 1,
+      "future_ids": [
+        "REVIEW_PENDING"
+      ],
+      "unknown_ids": [],
+      "Worker_growth": 100,
+      "issuer_refused": true,
+      "old_UNKNOWN_retained": true
+    },
+    {
+      "target_type": "str",
+      "top_target": null,
+      "claimed_by": null,
+      "bounds_known": true,
+      "original_match": true,
+      "complete_eof": true,
+      "rows": 1,
+      "future_ids": [
+        "REVIEW_PENDING"
+      ],
+      "unknown_ids": [],
+      "Worker_growth": 100,
+      "issuer_refused": true,
+      "old_UNKNOWN_retained": true
+    },
+    {
+      "target_type": "str",
+      "top_target": null,
+      "claimed_by": null,
+      "bounds_known": true,
+      "original_match": false,
+      "complete_eof": true,
+      "rows": 0,
+      "future_ids": [],
+      "unknown_ids": [],
+      "Worker_growth": 0,
+      "issuer_refused": false,
+      "old_UNKNOWN_retained": true
+    },
+    {
+      "target_type": "bool",
+      "top_target": "OTHER",
+      "claimed_by": null,
+      "bounds_known": true,
+      "original_match": false,
+      "complete_eof": true,
+      "rows": 0,
+      "future_ids": [],
+      "unknown_ids": [],
+      "Worker_growth": 0,
+      "issuer_refused": false,
+      "old_UNKNOWN_retained": true
+    },
+    {
+      "target_type": "str",
+      "top_target": "NODE",
+      "claimed_by": null,
+      "bounds_known": true,
+      "original_match": true,
+      "complete_eof": true,
+      "rows": 1,
+      "future_ids": [
+        "REVIEW_PENDING"
+      ],
+      "unknown_ids": [],
+      "Worker_growth": 100,
+      "issuer_refused": true,
+      "old_UNKNOWN_retained": true
+    },
+    {
+      "target_type": "bool",
+      "top_target": null,
+      "claimed_by": "OTHER",
+      "bounds_known": true,
+      "original_match": true,
+      "complete_eof": true,
+      "rows": 1,
+      "future_ids": [
+        "REVIEW_PENDING"
+      ],
+      "unknown_ids": [],
+      "Worker_growth": 100,
+      "issuer_refused": true,
+      "old_UNKNOWN_retained": true
+    },
+    {
+      "target_type": "bool",
+      "top_target": null,
+      "claimed_by": null,
+      "bounds_known": false,
+      "original_match": true,
+      "complete_eof": true,
+      "rows": 1,
+      "future_ids": [],
+      "unknown_ids": [
+        "REVIEW_PENDING"
+      ],
+      "Worker_growth": null,
+      "issuer_refused": true,
+      "old_UNKNOWN_retained": true
+    },
+    {
+      "status": "running",
+      "claimed_by": "NODE",
+      "expiry": "2026-10-14T08:01:00Z",
+      "identity": true,
+      "rows": 1,
+      "unknown": false,
+      "conservative_foreign_renewal_not_authorized": true
+    },
+    {
+      "status": "claimed",
+      "claimed_by": "OTHER",
+      "expiry": "2026-10-14T08:01:00Z",
+      "identity": true,
+      "rows": 1,
+      "unknown": false,
+      "conservative_foreign_renewal_not_authorized": true
+    },
+    {
+      "status": "running",
+      "claimed_by": "NODE",
+      "expiry": "2026-10-14T07:59:00Z",
+      "identity": true,
+      "rows": 1,
+      "unknown": true,
+      "conservative_foreign_renewal_not_authorized": true
+    },
+    {
+      "status": "running",
+      "claimed_by": null,
+      "expiry": "2026-10-14T08:01:00Z",
+      "identity": false,
+      "rows": 1,
+      "unknown": true,
+      "conservative_foreign_renewal_not_authorized": true
+    }
+  ],
+  "original_helper_source_exact": true,
+  "reader_source_exact": true,
+  "fixture": "synthetic scratch JSONL plus actual seven helper CodeTypes and new reader/project/common full functions",
+  "claim_called": false,
+  "application_started": false,
+  "native": false,
+  "production": false,
+  "live_record_claimability_proven": false
+}

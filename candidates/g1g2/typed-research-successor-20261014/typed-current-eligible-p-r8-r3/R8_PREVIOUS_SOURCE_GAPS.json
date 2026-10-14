@@ -1,0 +1,24 @@
+{
+  "Main_supplies_original_source_facts_only": true,
+  "Owner_action": false,
+  "actual_source_bindings": {
+    "API_source_path": null,
+    "exact_internal_read_definitions_commits": [
+      "7d4e98649392115f3bd0211c05e6e6195aacdc86",
+      "6588ab96169317a0ba58ec3ecdd86342944253ed"
+    ],
+    "known_API_source_path": "06_services/cloud-hub-api/main.py",
+    "known_API_source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+    "old_e9_d588_16MiB_reader_accepted": false,
+    "reader_include_legacy": null,
+    "reader_source_sha256": null,
+    "why": "actual imported reader file/namespace/helper index and include_legacy binding not received; candidate refuses, no source-owner approval or future numeric receipt requested"
+  },
+  "implementation": [
+    "actual reader whole helper/dependency namespace qualification needs exact returned source index; current two-entry method checks are not claimed complete helper-graph qualification",
+    "actual 188/189 selected outer Worker callsite integration source internally requested",
+    "FT9 source-restricted vendor calculation kernel still unimplemented; two original cost/contract sources already received"
+  ],
+  "no_future_P_zero_or_success_receipt_requested": true,
+  "schema": "typed_same_cut_source_gaps_r8"
+}

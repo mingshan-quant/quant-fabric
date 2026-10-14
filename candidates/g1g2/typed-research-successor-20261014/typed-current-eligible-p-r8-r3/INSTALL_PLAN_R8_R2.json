@@ -1,0 +1,28 @@
+{
+  "schema": "typed_current_cut_source_install_plan_r8_r2",
+  "Main_sole_production_writer": true,
+  "production_performed": false,
+  "baseline_API_SHA": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+  "original_API_file_unchanged": true,
+  "public_d588_file_unchanged": true,
+  "new_route": "/api/task/D-current-dispatch-inventory-r8-r2",
+  "api_factory": "qf_current_eligible_api_entry_r8_r2:create_app",
+  "original_issuer_source": "upstream/research_deterministic_grant_forward_v4.py",
+  "issuer_delta": "only fresh_resource uses new v5 same-cut consumer; Root/RUN native acceptance required, old scope never silently overwritten",
+  "copy_source_layout": "Preserve runtime/ and TYPED_IMPLEMENTATION_PINS.json relative paths as one fixed reviewed source package; explicit future service PYTHONPATH adds package/runtime while original main module remains selected from fixed API directory",
+  "worker_counterpart": "same source-owned private resources.acquire/project + Worker current-dispatch/native Job join; actual selected outer callsite composition required",
+  "transaction": "Review exact source and affected composition, record original service/RUN identities, adopt via existing Main publisher/CAS/source acceptance, verify installed source/loaded identity before one bounded readonly validation; failure retains old facts and no automatic retry",
+  "rollback": "Restore original service entry/RUN source selection under original acceptance/recovery procedure; no ledger edits, no historical charge refund",
+  "request_fields": [
+    "node_id",
+    "worker_generation",
+    "runtime_source_hash",
+    "retained_task_ids"
+  ],
+  "reply_limits": {
+    "rows": 256,
+    "UTF8_bytes": 1048576,
+    "retained_IDs": 256
+  },
+  "actual_values_provided": false
+}

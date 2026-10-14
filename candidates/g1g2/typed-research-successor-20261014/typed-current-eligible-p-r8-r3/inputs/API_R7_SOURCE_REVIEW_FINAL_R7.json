@@ -1,0 +1,116 @@
+{
+  "schema": "independent_API_legacy_obligation_source_review_r7",
+  "verdict": "LIMITED_SOURCE_GO",
+  "must_fix": [],
+  "scope": "One changed canonical inventory API body, paired Worker inventory v4 semantic seed, exact source/profile and propagated hash graph; no full API/Worker/runtime re-audit",
+  "sources": [
+    {
+      "path": "metadata/d-api-legacy-obligation-forward-r7/assembly/api/main.py",
+      "size_bytes": 244378,
+      "sha256": "d22420030644e66a8fa7f0f288cd8e61320fb2850cb6b2b842e26411aa786614"
+    },
+    {
+      "path": "metadata/d-api-legacy-obligation-forward-r7/assembly/overlay/worker/qf_d_canonical_inventory.py",
+      "size_bytes": 11570,
+      "sha256": "5a431f61c12c7f176ac2666a25570b77ac69a7b648c090d3014315072a83077d"
+    },
+    {
+      "path": "metadata/d-api-legacy-obligation-forward-r7/assembly/profile.json",
+      "size_bytes": 21941,
+      "sha256": "0a4b6f2321a73c958c43eee68c457eb950967483bf9d93b758073e5d61ca6f91"
+    },
+    {
+      "path": "metadata/d-api-legacy-obligation-forward-r7/assembly/SOURCE_COPY_PLAN.json",
+      "size_bytes": 43783,
+      "sha256": "1782fe5459b56a0fbef1906f68a4275eb3b7315639d5a8294e30bdf7f838dd60"
+    },
+    {
+      "path": "metadata/d-api-legacy-obligation-forward-r7/assembly/PIN_PROPAGATION.json",
+      "size_bytes": 15249,
+      "sha256": "65bae43543e30424774d7456e47e5ecf91948f66fa8cdd8da699ca1f3bf7413f"
+    }
+  ],
+  "contract": {
+    "path": "metadata/d-api-legacy-obligation-forward-r7/FINAL_CONTRACT.json",
+    "size_bytes": 4316,
+    "sha256": "7c67bcca75eb86cce65c33fa5b24aaa828956fa22b523030f1a6f5f90718c4d7"
+  },
+  "findings": [
+    "Incomplete command identity in accepted potential/explicit retained rows exports null request, input, params digest and reservation with UNKNOWN_RETAINED; copied bounds cannot authenticate resource use.",
+    "Paired v4 join appends each incomplete row to unmatched+unknown before exact-local overlap. Same task ID or zero-looking copied bounds cannot subtract local STARTED/UNKNOWN; retained positive charge remains unchanged.",
+    "Strict complete command/representation/node/retirement evidence validation remains; old wire v3, wrong API identity or release/fullPhysical claims are rejected.",
+    "complete and complete_eof refer to accepted lifecycle components plus explicit retained IDs only. Unknown bounds and missing/foreign retained records block resource completeness; physical/global pending coverage remains false.",
+    "Final snapshot evidence and node bytes are reread after digest/encoding, then pure terminal monotonic/heartbeat age validation. Refusal for concurrent ledger changes, aged sample and row/reply bounds remains.",
+    "Only canonical_d_task_inventory AST changes; preengine/current full task and scoped input history bodies, original route auth and secure node transport AST remain exact R6.",
+    "84 runtime/profile entries are exact R6 bytes. 25 paired overlay modules: 23 changed; sole semantic seed is qf_d_canonical_inventory, other 22 changes reverse exact hash substitutions to R6 bytes. Two overlays unchanged."
+  ],
+  "assembly_checks": {
+    "api_only_inventory_AST_changed": true,
+    "api_sha256": "d22420030644e66a8fa7f0f288cd8e61320fb2850cb6b2b842e26411aa786614",
+    "profile_exact_R6": true,
+    "runtime_exact_R6": 84,
+    "overlay_total": 25,
+    "overlay_changed": 23,
+    "overlay_semantic_seed": "overlay/worker/qf_d_canonical_inventory.py",
+    "all_other_overlay_changed_only_inverse_exact_hash_replacements": true
+  },
+  "independent_tests": {
+    "unique_effective_cases": 6,
+    "passed": 6,
+    "first_run": {
+      "tests": 6,
+      "passed": 3,
+      "failures": 0,
+      "errors": 3,
+      "reason": "Harness extracted original instant but omitted its original require global; preserved RESULTS/unittest/run.py. No candidate source defect inferred."
+    },
+    "forward_replay": {
+      "tests": 3,
+      "passed": 3,
+      "failures": 0,
+      "errors": 0,
+      "repair": "Added original require AST to extraction; corrected kwargs construction solely for foreign-node control. Only affected three replayed.",
+      "directory": "fixture-forward-r2"
+    },
+    "actual_bodies": "Exact API inventory, actual immutable R6 reader filesystem fold and paired join. Original storage consumer encoded/digest/instant/require bodies extracted unchanged.",
+    "fixtures": "SQL pending protocol, authenticated node/generation, checkpoint/recovery/day facts are explicit. No Worker full import or actual transport."
+  },
+  "author_tests": {
+    "tests": 8,
+    "passed": 8,
+    "independent": false,
+    "first_author_source_preserved": "assembly-author-r1-preserved; author log classification retained"
+  },
+  "replay_dependencies": {
+    "path": "metadata/D-API-legacy-obligation-readonly-r7/REPLAY_DEPENDENCIES.json",
+    "sha256": "aa6b31cf8142df036fa9709ebe3992e3f448c17d0b2b756c42d98348c86536cf",
+    "files": 145,
+    "fixed_graph": "All 84 source graph files, API, 25 overlays, profile/plan/pins, original R6 API/25overlay/profile and original storage consumer; no binary/database fixture required.",
+    "entry": "replay.py takes fresh create-only output directory; check_assembly.py is pure source checker.",
+    "not_executed_again": "Portable full-six entry assembled from already effective source cases, not counted as additional run.",
+    "archival_author_tests": "Not portable execution entries; not needed by independent replay."
+  },
+  "remaining": [
+    "Future API and paired 25-overlay adoption must use exact shared composition. Old deployed v3 consumer is intentionally incompatible with new v4 wire; no independent single-module replacement qualification.",
+    "Original scoped history still refuses incomplete old-input candidates. This delta does not claim that residual limitation closed.",
+    "No actual Main accepted ledger EOF, node-bound HTTPS, Windows, source installation or full Worker/native run performed.",
+    "No full external P/index, all11 physical/fence, initialization/first-task execution or grant eligibility is supplied. Unknown is not zero and terminal lifecycle does not refund old local charge."
+  ],
+  "qualification": {
+    "fullD": false,
+    "execution_eligible": false,
+    "admission": false,
+    "production": false,
+    "Windows": false,
+    "actual_SQL_or_child": false,
+    "native_factory_or_parent_authority": false,
+    "Main_sole_publisher": true
+  },
+  "reviewer": {
+    "task": "/root/deterministic_contract_review",
+    "exact_model_identity": "not independently authenticated by platform",
+    "engineering_subscription_model_activity": "NOT_ZERO",
+    "usage_and_fee": "UNKNOWN",
+    "verification_network_Provider_production_calls": 0
+  }
+}

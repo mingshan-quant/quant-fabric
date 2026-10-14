@@ -1,0 +1,73 @@
+{
+  "schema": "independent_current_eligible_dispatch_delta_review_r8_r2",
+  "reviewer": "/root/native_assembly_review_r2",
+  "actual_utc": "2026-10-14T12:19:27.332580+00:00",
+  "verdict": "NO_GO_FALSEY_TARGET_CURRENT_DISPATCH_OMISSION",
+  "candidate": {
+    "directory": "/workspace/typed-research-successor-20261014/typed-current-eligible-p-r8-r2",
+    "files": 120,
+    "bytes": 1826756,
+    "manifest_sha256": "e95889029a06902f38ee40dd588e9b096f1353729606e71b6ebea4dae7cc4955",
+    "contract_sha256": "791fd4ac5d72df8303f10ac3cbdea887c032020317df6b78e7f304eb0a31135d"
+  },
+  "scope": "Actual986 seven helper source bindings, R7-derived opt-in private reader dual EOF view, current cut producer and Worker/issuer v5 consumption source delta. No application/endpoint/native calls.",
+  "actual_runs": {
+    "selected_author_cases": 38,
+    "selected_author_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "independent_counterexample_types": 4,
+    "independent_exit_code": 0,
+    "counterexample_reproduced": true,
+    "manifest_before_after": "ALL_SIZE_SHA_GITBLOB_MATCH"
+  },
+  "counterexample": {
+    "original_method": "Actual source-qualified task_matches_worker full CodeType returns True for params.target_node False, 0, [], {} because original target matches when not target.",
+    "new_behavior": "project uses raw target or params_target_node, then potential only for target in (None, empty string) and claimed in (None, empty string). Each falsey non-string target is neither owned nor potential. It continues before classification or any numeric/unknown bookkeeping.",
+    "fixture": "Actual seven helper full CodeTypes plus source-qualified private reader.fold_current_stream, selector.validate_reader_view, p.project and common.inventory. Synthetic scratch single pending freqtrade_min_backtest row with D G=100/P=200 and each falsey target; no task registration or claim.",
+    "observed": "Each case completes EOF, passes exact raw/accepted view validation, returns complete=True, rows=[], empty future ids and empty unknown ids.",
+    "affected_lines": {
+      "original_task_matches_worker": [
+        75
+      ],
+      "new_target": [
+        210
+      ],
+      "new_potential": [
+        214
+      ],
+      "new_omission": [
+        217
+      ]
+    },
+    "live_falsey_targets_present": null,
+    "live_presence_reason": "No production or historical ledger data read. This is a source domain-equivalence counterexample, not a claim that these four inputs exist onsite."
+  },
+  "source_findings": [
+    "Actual seven helper hash and CodeType qualification is exercised by the real source fixture; full actual API/application initialization was not performed.",
+    "The source source-proofs recognize actual claim pending gate and renew claimed/running gate. Historical retirement controls are retained separately; old storage UNKNOWN and no-refund flags are not converted to zero by the checked author cases.",
+    "Private reader only changes original fold_current_stream and _task_snapshot AST methods, adds raw dispatch summary and explicit new inventory method. Public d588 is not overwritten in the installation plan. Original 2s/128MiB/65536rows/16MiB bounds remain in the source.",
+    "Worker/issuer requires the same v5 cut and explicit selector view; changing a selector or using old v4 wire is refused in the selected actual source cases. That join cannot recover a task already omitted in the producer cut."
+  ],
+  "required_minimal_forward": "Keep this freeze and raw CE. At current domain selection, either reject unsupported target types before any row exclusion or conservatively preserve exact original falsey-target matching. Unknown/unrecognized input must remain UNKNOWN/refused or counted, never silently disappear. Verify False/0/empty containers, absent/null/empty-string, normal local/foreign target and same-cut consumers. Do not relax native Job/history/accounting guards.",
+  "limits": [
+    "NO_GO applies this current-domain projection defect, not whole Root or already-accepted source slices.",
+    "No native/resource/grant/economic/OOS eligibility signed. Full loaded API and installed reader/route/RUN/Worker counterpart still require Main affected composition acceptance.",
+    "No service startup, endpoint call, claim/renew, SQLite, Windows, real native, Provider, production writes or frozen source edits performed. Only temporary scratch ledgers and reviewer records were written.",
+    "Scope/activation windows and E have expired; this source review does not extend or grant them. Future grant receipts are not prerequisites to fixing or reviewing this source defect."
+  ],
+  "artifacts": [
+    "run_target_CE.py",
+    "FALSEY_TARGET_COUNTEREXAMPLE.json",
+    "SOURCE_READBACK_BEFORE.json",
+    "SOURCE_READBACK_AFTER.json",
+    "AUTHOR_REPLAY_RETURN.json",
+    "actual_dispatch_selector.stdout.json",
+    "selector_worker_issuer.stdout.json",
+    "reader_forward.stdout.json"
+  ],
+  "activity_usage": null,
+  "activity_reason": "No reliable platform usage metering supplied."
+}

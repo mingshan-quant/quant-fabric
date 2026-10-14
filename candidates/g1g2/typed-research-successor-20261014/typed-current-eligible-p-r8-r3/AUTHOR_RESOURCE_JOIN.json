@@ -1,0 +1,51 @@
+{
+  "schema": "current_cut_resource_source_join_author_r8",
+  "tests": 9,
+  "cases": [
+    {
+      "name": "original_numeric_day_CP_and_queue_checks_leave_historical_unknown_and_net_semantics_intact",
+      "status": "PASS"
+    },
+    {
+      "name": "true_local_checkpoint_UNKNOWN_still_blocks_full_numeric_projection",
+      "status": "PASS"
+    },
+    {
+      "name": "old_day_charge_unknown_not_released_by_Hub_eligibility",
+      "status": "PASS"
+    },
+    {
+      "name": "incomplete_result_evidence_queue_still_blocks",
+      "status": "PASS"
+    },
+    {
+      "name": "full_v4_requires_actual_reader_binding_not_old_d588_or_fixture",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_registered_Job_not_in_complete_canonical_cut_refuses_exclusion",
+      "status": "PASS"
+    },
+    {
+      "name": "same_disk_source_with_replaced_dispatch_helper_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "undeclared_wrapped_None_on_dispatch_helper_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "private_loaded_dispatch_source_requalified_after_negative_fixture_restore",
+      "status": "PASS"
+    }
+  ],
+  "public_original_constructed": false,
+  "native": false,
+  "actual_CP": false,
+  "API": false,
+  "reader": false,
+  "production": false,
+  "explicit_class_definition_seams": true,
+  "numeric_fixture_is_resource_evidence": false,
+  "old_charge_released": false
+}

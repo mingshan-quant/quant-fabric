@@ -1,0 +1,12 @@
+{
+  "main_production_unchanged": true,
+  "old_R8_R2_frozen": true,
+  "runtime_changed": [
+    "qf_current_eligible_p_r8.project"
+  ],
+  "schema": "writer_checkpoint_r8_r3",
+  "source_review_only": true,
+  "status": "FROZEN_PENDING_INDEPENDENT_DELTA_REVIEW",
+  "successor_rule_not_bundled": true,
+  "tests": 16
+}

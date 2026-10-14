@@ -1,0 +1,111 @@
+{
+  "API_contract": {
+    "complete_snapshot_and_node_double_read": true,
+    "coverage": "complete_current_node_dispatch_and_live_lease_plus_retained_history",
+    "max_metadata_per_row_bytes": 16384,
+    "max_reply_bytes": 1048576,
+    "max_retained_IDs": 256,
+    "max_rows": 256,
+    "max_states": 65536,
+    "method": "POST",
+    "original_node_auth": true,
+    "original_secure_bootstrap_transport": true,
+    "original_shared_claim_lock": true,
+    "path": "/api/task/D-current-dispatch-inventory-r8",
+    "read_only": true,
+    "reply_age_seconds": 5,
+    "request_fields": [
+      "node_id",
+      "worker_generation",
+      "runtime_source_hash",
+      "retained_task_ids"
+    ],
+    "response_schema": "canonical_current_dispatch_inventory_r8",
+    "whole_read_seconds": 10
+  },
+  "actual_P_or_fullD_or_grant_or_economic_result": false,
+  "automatic_retry": false,
+  "predecessor": {
+    "directory": "typed-ft8-pending-terminal-forward-r7-r3",
+    "manifest_sha256": "1c2025d651ebbb3ff447746912e0a92da964e2c6a4d77411fb0cc7dd7fa768c7",
+    "unchanged": true
+  },
+  "public_maintenance_and_Main_API_Worker_packages_modified": false,
+  "qualification": "SOURCE_CANDIDATE_NOT_OPERATIONALLY_APPLICABLE",
+  "residual_implementation": [
+    "actual reader whole helper/dependency namespace qualification needs exact returned source index; current two-entry method checks are not claimed complete helper-graph qualification",
+    "actual 188/189 selected outer Worker callsite integration source internally requested",
+    "FT9 source-restricted vendor calculation kernel still unimplemented; two original cost/contract sources already received"
+  ],
+  "resource_wire": {
+    "d_project_net_growth_bytes": "unchanged actual all11/06 business-day net upper metric; no reservation folded into net",
+    "d_retained_growth_reservation_bytes": "owned day positive charge + original CP retained G + unmatched CURRENT canonical G + current result/evidence queue G + every numeric nonterminal Hub output reservation including non-dispatchable history; conservative overlaps are not refunded",
+    "exact_fields": [
+      "active_compute_processes",
+      "business_day",
+      "current_dispatch_cut",
+      "current_dispatch_cut_sha256",
+      "current_dispatch_reader_source_sha256",
+      "d_free_bytes",
+      "d_project_net_growth_bytes",
+      "d_retained_growth_reservation_bytes",
+      "generation",
+      "observed_utc",
+      "outstanding_task_ids",
+      "ram_available_bytes",
+      "ram_total_bytes",
+      "schema_version",
+      "source_identity",
+      "temporary_peak_bytes"
+    ],
+    "global_P_or_global_writer_absence": false,
+    "historical_UNKNOWN": "not zero/released: retained in original canonical record and cut row; original local CP/day/queue UNKNOWN still refuses full numeric projection",
+    "outstanding_task_ids": "same-cut currently delivered/renewable tasks; prior original outstanding set retained inside cut interpretation",
+    "schema_version": "worker_deterministic_resources_v4",
+    "temporary_peak_bytes": "original CP retained peak + unmatched CURRENT canonical peak + current durable queue peak"
+  },
+  "retained_protections": {
+    "D_free_margin": "max(20GiB,2*(retained peak+new peak))",
+    "FT8_fixed_finite_parent_plan_reused": true,
+    "FT9_old_CLI_still_refused": true,
+    "RAM_available_after_plan_fraction": ">=1/4",
+    "business_day": "Asia/Shanghai 06:00",
+    "daily_cap_bytes": 2000000000,
+    "expired_lease_does_not_prove_child_exit": true,
+    "old_CP_day_history_quarantine_FAILED_preserved": true,
+    "old_Root_spend_and_model_budget_unchanged": true,
+    "one_current_claim_only": true,
+    "original_claim_token_fence": true,
+    "shared_100CNY_not_new_grant": true,
+    "single_compute_slot": true
+  },
+  "same_cut": {
+    "fields": "complete relevant status/node/claim/generation/lease, params/input hashes, original requested D bounds and Hub reservations, source predicate identity, retained ID set",
+    "issuer_and_Worker_use_same_digest": true,
+    "legacy_reader_states_used_for_resource_only": true,
+    "new_or_changed_or_omitted_row_refuses": true,
+    "original_issuer_budget_history_latest_tasks_unchanged": true,
+    "retirement": "same qualified complete snapshot fold; original canonical retirement controls are not new commands/terminal/release. Exact 3 event types sourced from be0e651f; a control with status or an unknown omitted row refuses. Retained local CP IDs still must appear.",
+    "schema": "same_current_dispatch_cut_r8"
+  },
+  "schema": "typed_same_current_dispatch_SOURCE_CONTRACT_r8",
+  "source_entries": {
+    "API": "qf_current_eligible_p_r8.register_route -> read",
+    "Worker": "qf_typed_migration_r2.resources.acquire -> qf_current_eligible_worker_r8.join -> resources.project",
+    "assembly": "qf_current_eligible_issuer_assembly_r8.assemble (bytes only)",
+    "issuer": "mechanically replaced original fresh_resource -> qf_current_eligible_issuer_r8.read_resources -> validate"
+  },
+  "unfixed_actual_bindings": {
+    "API_source_path": null,
+    "exact_internal_read_definitions_commits": [
+      "7d4e98649392115f3bd0211c05e6e6195aacdc86",
+      "6588ab96169317a0ba58ec3ecdd86342944253ed"
+    ],
+    "known_API_source_path": "06_services/cloud-hub-api/main.py",
+    "known_API_source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+    "old_e9_d588_16MiB_reader_accepted": false,
+    "reader_include_legacy": null,
+    "reader_source_sha256": null,
+    "why": "actual imported reader file/namespace/helper index and include_legacy binding not received; candidate refuses, no source-owner approval or future numeric receipt requested"
+  }
+}

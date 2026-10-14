@@ -1,0 +1,14 @@
+{
+  "entry": "python -B verification/target_domain_forward.py",
+  "grant": false,
+  "native": false,
+  "predecessor_38_PASS_and_new_4_CE_NO_GO_preserved": true,
+  "production": false,
+  "resource_qualified": false,
+  "result_file": "AUTHOR_TARGET_DOMAIN_R8_R3.json",
+  "result_sha256": "08cafea7af3226af6cde2f823f69948064c937ebf0a8bbde103f40631c5f09f7",
+  "schema": "typed_current_target_domain_author_results_r8_r3",
+  "scope": "actual seven source helper CodeTypes + exact reader EOF + raw dispatch validation + project/common + private Worker/issuer pure consumer checks",
+  "status": "AFFECTED_SOURCE_TESTS_PASS",
+  "tests": 16
+}

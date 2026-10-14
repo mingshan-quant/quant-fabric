@@ -1,0 +1,13 @@
+{
+  "schema": "source_author_failure_preservation_r8_r2",
+  "failures": [
+    {
+      "stage": "FIRST_READER_QUALIFICATION",
+      "predicate": "typed_engine_r1:eligible_reader_helper_global_binding_changed",
+      "cause": "pending_query exact __file__ global omitted from source binding qualification",
+      "corrected_by": "explicit equality to the already fixed physical reader file",
+      "application_or_SQLite_or_child_or_native": false
+    }
+  ],
+  "claims": "Author source preparation only; this is not a Windows/Hub counterexample."
+}

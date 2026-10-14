@@ -1,0 +1,43 @@
+{
+  "schema": "typed_current_selector_same_cut_author_r8_r2",
+  "tests": 8,
+  "cases": [
+    {
+      "name": "retired_current_domain_exclusion_retains_numeric_Hub_old_obligation_same_cut",
+      "status": "PASS"
+    },
+    {
+      "name": "same_read_command_without_exact_raw_selector_is_insufficient",
+      "status": "PASS"
+    },
+    {
+      "name": "issuer_original_last_record_becomes_pending_while_Worker_cut_unchanged",
+      "status": "PASS"
+    },
+    {
+      "name": "old_v4_surface_gate_wire_does_not_masquerade_as_v5_raw_dispatch",
+      "status": "PASS"
+    },
+    {
+      "name": "future_request_sum_zero_not_storage_UNKNOWN_release_or_full_resource_P",
+      "status": "PASS"
+    },
+    {
+      "name": "retired_dispatch_still_live_native_Job_refuses_exclusion",
+      "status": "PASS"
+    },
+    {
+      "name": "retired_string_not_current_claim_exception",
+      "status": "PASS"
+    },
+    {
+      "name": "backfilled_claim_identity_cannot_exempt_missing_original_renewal_custody",
+      "status": "PASS"
+    }
+  ],
+  "native": false,
+  "application_imported": false,
+  "production": false,
+  "grant": false,
+  "resource_qualified": false
+}

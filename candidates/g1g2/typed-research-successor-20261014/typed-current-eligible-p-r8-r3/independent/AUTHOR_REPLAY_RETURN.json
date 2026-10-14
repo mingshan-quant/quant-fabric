@@ -1,0 +1,10 @@
+{
+  "script": "/workspace/typed-research-successor-20261014/typed-current-eligible-p-r8-r3/verification/target_domain_forward.py",
+  "source_sha256": "0d231abc6251f5d9b6b5d921c6d3a79818fa0635331e63075eff91bcbfc245cf",
+  "exit_code": 0,
+  "cases": 16,
+  "stdout_bytes": 54,
+  "stdout_sha256": "0d92a2b067921321c3b6c382cf8e33e3e68ff61007c96515bee1a1a706e3f451",
+  "stderr_bytes": 0,
+  "instrumentation": "Removed only final AUTHOR_TARGET_DOMAIN_R8_R3.json write expression to preserve frozen candidate; actual original setup/assertions/CodeTypes all execute. Returned value saved in reviewer directory."
+}

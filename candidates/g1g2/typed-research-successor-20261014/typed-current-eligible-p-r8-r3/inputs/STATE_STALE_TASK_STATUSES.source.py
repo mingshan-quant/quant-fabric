@@ -1,0 +1,1 @@
+STATE_STALE_TASK_STATUSES = {"completed", "accepted", "failed", "superseded", "stale", "stale_claim", "need_worker_upgrade", "partial"}

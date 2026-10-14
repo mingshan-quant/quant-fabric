@@ -1,0 +1,51 @@
+{
+  "schema": "independent_actual986_falsey_target_dispatch_CE_r8_r2",
+  "actual_utc": "2026-10-14T12:17:57.936956+00:00",
+  "status": "COUNTEREXAMPLE_REPRODUCED",
+  "cases": [
+    {
+      "target_type": "bool",
+      "original_match": true,
+      "complete_eof": true,
+      "new_complete": true,
+      "new_rows": 0,
+      "new_future_ids": [],
+      "new_unknown_ids": []
+    },
+    {
+      "target_type": "int",
+      "original_match": true,
+      "complete_eof": true,
+      "new_complete": true,
+      "new_rows": 0,
+      "new_future_ids": [],
+      "new_unknown_ids": []
+    },
+    {
+      "target_type": "list",
+      "original_match": true,
+      "complete_eof": true,
+      "new_complete": true,
+      "new_rows": 0,
+      "new_future_ids": [],
+      "new_unknown_ids": []
+    },
+    {
+      "target_type": "dict",
+      "original_match": true,
+      "complete_eof": true,
+      "new_complete": true,
+      "new_rows": 0,
+      "new_future_ids": [],
+      "new_unknown_ids": []
+    }
+  ],
+  "original_helper_source_exact": true,
+  "reader_source_exact": true,
+  "fixture": "synthetic scratch JSONL plus actual seven helper CodeTypes and new reader/project/common full functions",
+  "claim_called": false,
+  "application_started": false,
+  "native": false,
+  "production": false,
+  "live_record_claimability_proven": false
+}

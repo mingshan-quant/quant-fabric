@@ -1,0 +1,17 @@
+{
+  "schema": "typed_current_P_exact_remaining_r8_r2",
+  "reader_SOURCE_IMPLEMENTED": true,
+  "actual_original_API_SOURCE_RECEIVED": true,
+  "actual_ROOT_SELECTOR_RECEIVED": true,
+  "actual_old_PHYSICAL_READER_RECEIVED": true,
+  "source_missing": [],
+  "actual_installed_qualification_pending": [
+    "Independent source review pending",
+    "Main normal API/helper/RUN/Worker source adoption and actual loaded identities required before operation",
+    "Actual readonly EOF with extra dispatch memory/CPU cost not performed; original limits still refuse overshoot/time bound",
+    "Actual native actor/Job, CPday physical values and source-owned parent window remain execution inputs",
+    "Original finite issuer rule/continuous successor source adaptation remains separate bounded code work; no expired epoch cloned",
+    "FT9 restricted kernel and exact actual Worker outer-callsite composition remain separate code/adoption work"
+  ],
+  "Owner_material_request": false
+}
