@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r1/verification/run.py", line 120, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r1/verification/run.py", line 86, in main
+    assert result['status']=='success',result
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'status': 'failed', 'summary': 'D_operational_source_carrier_held', 'details': {'schema': 'bounded_operational_source_carrier_v1', 'stage': 'SOURCE_IDENTITY', 'predicate': 'SOURCE_BOUND', 'failure_reason': 'D_SOURCE_DIAGNOSTIC_SOURCE_BOUND', 'first_failure_preserved': True, 'source_probe': None, 'raw_error_exported': False, 'engine_started': False, 'admission_issued': False, 'D_initialization_effect_attempted': False, 'automatic_retry': False}, 'evidence_count': 0}

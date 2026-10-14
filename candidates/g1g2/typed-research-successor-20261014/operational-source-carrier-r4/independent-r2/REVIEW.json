@@ -1,0 +1,45 @@
+{
+  "schema": "independent_fixed_source_carrier_forward_review_r2",
+  "verdict": "LIMITED_FIXED_SOURCE_CARRIER_SOURCE_GO_NOT_ADOPT_OR_NATIVE",
+  "manifest_sha256": "c802d5ef58d0465dd1ffc3c22d33edfff334dccf2c35c2c857353e2b3fd60238",
+  "files": 15,
+  "bytes": 95773,
+  "all_size_SHA_gitblob_match": true,
+  "carrier_sha256": "f0ae7bcbd218e221894d4eb9f7aa02ded9161ab0aa8dac7c0617428e16a333b1",
+  "author_replayed_cases": 24,
+  "independent_delta_cases": 15,
+  "prior_NO_GO_retained": {
+    "path": "review-operational-source-carrier-r1/REVIEW.json",
+    "sha256": "67d2fcf593280065367babc7199ce359737e02924e588afbdf1a78cb7ceb8494"
+  },
+  "source_delta": "Only function/qualify AST changed in carrier, plus contextlib import and corresponding metadata/fixtures. Builder fixedselector/preimage machinery and fixed d42 targets unchanged.",
+  "findings": [
+    "Exact R1 real61+known186 Worker source fixture CE replays as LOADED_SOURCE refusal before unqualified wrapper call. Original probe CodeType restored succeeds.",
+    "Ordinary functions never permit __wrapped__; only AST-declared contextmanager qualifies exact read/compiled contextlib helper CodeType/globals/single closure/defaults, cell identity and wrapped pointer, then exact original source body. Forged helper pointer/defaults/missing declaration refuse.",
+    "Actual terminal state/generation/lease mutation after real fixed source probe refuses at TERMINAL, preserving source probe evidence rather than signing native success.",
+    "Source qualification failure and success both consume same claim marker; restored source does not repeat an already consumed claim.",
+    "Actual d42 SOURCE_IDENTITY/actual_original_C_config_body_required failure remains bounded first_failure_preserved without adopt or raw text.",
+    "Original selector/path/function/command/readonly/fence/custody strict refusals and thread-local readonly audit remain; audit is not described as OS sandbox."
+  ],
+  "qualified_scope": [
+    "One fixed qf_d_finite_positive_operational_config_v6.diagnose_source() call without Worker/task argument. No ConfigPhase/PositivePhase/adopt/Host/native page/CP initializer route granted.",
+    "Known186 exact Worker method source fixture and real61 dependencies only. Actual187 full Worker not received or qualified; Main must apply builder to exact actual187/188 prepared preimage and review affected package/caller/source bindings.",
+    "Parent governed RUNNING/result transport writes remain original; source-only carrier does not confer D/research grant or turn prior7754/185 failures into success."
+  ],
+  "activities": {
+    "native": false,
+    "Windows": false,
+    "actual_claim": false,
+    "API": false,
+    "Provider": false,
+    "production": false,
+    "candidate_source_edits": false,
+    "fixture_source_probe": true
+  },
+  "deliverables": [
+    "SOURCE_READBACK.json",
+    "AUTHOR_REPLAY.json",
+    "INDEPENDENT_RESULTS.json",
+    "run_independent.py"
+  ]
+}

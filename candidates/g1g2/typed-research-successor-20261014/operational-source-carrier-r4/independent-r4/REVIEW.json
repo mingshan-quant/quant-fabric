@@ -1,0 +1,73 @@
+{
+  "schema": "independent_source_carrier_final_guard_forward_review_r4",
+  "reviewer": "/root/native_assembly_review_r2",
+  "actual_utc": "2026-10-14T04:50:54.577611+00:00",
+  "verdict": "LIMITED_FIXED_SOURCE_CARRIER_FINAL_GUARD_SOURCE_GO_NOT_NATIVE",
+  "manifest_sha256": "aa72362e1a35ce2fdd6f8407fd7bcd6b0fde0f20d4c3115006f3049484e940dc",
+  "files": 20,
+  "bytes": 114193,
+  "all_size_SHA_gitblob_match": true,
+  "source_member": {
+    "path": "runtime/qf_d_operational_source_carrier_v1.py",
+    "bytes": 13609,
+    "sha256": "3a5dd6ba58b24181cf66834c08d5a468a607134d031d258f62468e850745f4a2"
+  },
+  "author_record": {
+    "path": "verification/AUTHOR_RESULTS.json",
+    "cases": 30,
+    "record_identity_verified": true,
+    "independent_full_graph_replay": false,
+    "bytes": 2073,
+    "sha256": "b4d77774b7640a166df926cf519d7b740ee14a89e81e74d5559e421e3ba4f47e"
+  },
+  "independent_tests": 7,
+  "raw_evidence": {
+    "run_independent.py": {
+      "bytes": 4422,
+      "sha256": "9b2ab942f5c57ddf0304176c779ff068e7f563662ecbebeeef0132961e330235"
+    },
+    "SOURCE_READBACK.json": {
+      "bytes": 5415,
+      "sha256": "3282575e8420823eea7b4fedca3ad3cb71c4a52243127be4e8dac6cced6249e8"
+    },
+    "INDEPENDENT_RESULTS.json": {
+      "bytes": 1194,
+      "sha256": "6dc0730e1d8399a17b6f6dc7f124d1cdbeafb100d07aef47df4ff4721779a218"
+    }
+  },
+  "reused_reviews": [
+    {
+      "path": "review-operational-source-carrier-r3/REVIEW.json",
+      "bytes": 2934,
+      "sha256": "d4a3329be5e47bf30d59c0f01299ea467987f6d6e286268f9905a14b66cb2e7b"
+    },
+    {
+      "path": "review-operational-source-carrier-r2/REVIEW.json",
+      "bytes": 2953,
+      "sha256": "bee73cb14cb6b6c958fca5ac77917c3bc3899bf6e11dedeaba977a0ea7e38b87"
+    }
+  ],
+  "findings": [
+    "Only run() AST changes: three final physical lines, four AST statements immediately after final custody read. Removing those exact lines reconstructs every prior R3 carrier byte.",
+    "Exact added statements independently executed with original need()/Refused: valid final time and exact 10-second boundary accept only while lease remains valid.",
+    "A final custody read taking 11 seconds or ending one microsecond beyond the 10-second budget refuses DEADLINE; UTC rollback refuses CLOCK.",
+    "Final UTC equal to lease expiration and lease expiration during custody read both refuse LEASE. Prior pre-read terminal checks remain.",
+    "R3 early parent non-None IO refusal and post-read custody IO recheck, R2 wrapper qualification, fixed diagnose_source-only target, source pins, read-only audit and finite output are unchanged.",
+    "Old R1 NO_GO, R2 acceptance, initial R3 terminal IO race failure and R3 acceptance remain preserved; this review is a forward R4 delta only."
+  ],
+  "scope_limits": [
+    "Seven exact final-guard AST fixtures only; author 30-case record read and hash verified. No repeated 61-module graph, source probe or native execution.",
+    "Actual187 full Worker/source preimage was not received by this reviewer. Main must apply exact actual187/188 prepared preimage and independently qualify affected package/caller/parent bindings before production adoption.",
+    "This source acceptance does not establish actual claim, resources, D adoption, grant, engine/research readiness or economic success. Old failed/HELD evidence and retained obligations remain unchanged."
+  ],
+  "activities": {
+    "candidate_source_edits": false,
+    "source_probe_executed": false,
+    "native": false,
+    "Windows": false,
+    "API": false,
+    "Provider": false,
+    "production": false,
+    "writes": "Reviewer evidence files only"
+  }
+}

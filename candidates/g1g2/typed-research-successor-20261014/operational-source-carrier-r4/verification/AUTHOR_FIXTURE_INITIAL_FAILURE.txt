@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r1/verification/run.py", line 119, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r1/verification/run.py", line 44, in main
+    (package/row['target']).write_bytes(raw)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1036, in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/source-carrier-71um7iym/qf_d_storage/__init__.py'

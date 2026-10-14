@@ -1,0 +1,79 @@
+{
+  "schema": "fixed_source_carrier_wrapper_forward_r2",
+  "cases": [
+    {
+      "name": "R1_exact_wrapper_CE_rejected_before_actual_call",
+      "status": "PASS"
+    },
+    {
+      "name": "restored_real_source_probe_succeeds",
+      "status": "PASS"
+    },
+    {
+      "name": "success_same_claim_no_second_probe",
+      "status": "PASS"
+    },
+    {
+      "name": "declared_contextmanager_exact_stdlib_helper_allowed_without_call",
+      "status": "PASS"
+    },
+    {
+      "name": "context_wrapper_forged_original_pointer_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "ordinary_function_cannot_claim_context_decoration",
+      "status": "PASS"
+    },
+    {
+      "name": "ordinary_original_body_allowed",
+      "status": "PASS"
+    },
+    {
+      "name": "context_wrapped_attribute_differs_from_cell_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "context_wrapper_defaults_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "original_context_body_not_decorated_as_helper",
+      "status": "PASS"
+    },
+    {
+      "name": "failed_source_qualification_still_consumes_same_claim_marker",
+      "status": "PASS"
+    },
+    {
+      "name": "terminal_state_drift_after_real_source_probe",
+      "status": "PASS"
+    },
+    {
+      "name": "terminal_generation_drift_after_real_source_probe",
+      "status": "PASS"
+    },
+    {
+      "name": "terminal_lease_drift_after_real_source_probe",
+      "status": "PASS"
+    },
+    {
+      "name": "inner_fixed_d42_first_failure_preserved_without_adopt",
+      "status": "PASS"
+    }
+  ],
+  "count": 15,
+  "AST_changed_functions": [
+    "function",
+    "qualify"
+  ],
+  "R1_exact_CE_now_refused": true,
+  "source_edits": false,
+  "known186_CodeType_fixture_only": true,
+  "actual187_full_received": false,
+  "native": false,
+  "Windows": false,
+  "Provider": false,
+  "API": false,
+  "production": false
+}

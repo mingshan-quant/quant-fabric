@@ -1,0 +1,46 @@
+{
+  "schema": "independent_source_carrier_parent_delta_r3",
+  "groups": [
+    {
+      "name": "pre_parent_nonNone_object",
+      "status": "PASS",
+      "parent_writer_calls": 0,
+      "current_task_unchanged": true
+    },
+    {
+      "name": "pre_parent_nonNone_False",
+      "status": "PASS",
+      "parent_writer_calls": 0,
+      "current_task_unchanged": true
+    },
+    {
+      "name": "pre_parent_nonNone_zero",
+      "status": "PASS",
+      "parent_writer_calls": 0,
+      "current_task_unchanged": true
+    },
+    {
+      "name": "absent_None_and_unrelated_parent_semantics_preserved",
+      "status": "PASS",
+      "Native_called": false
+    },
+    {
+      "name": "IO_adoption_during_terminal_active_read_refused",
+      "status": "PASS",
+      "first_custody_passed": true,
+      "actual_active_read_used": true,
+      "initial_failed_custody_CE_reproduced": true,
+      "failed_source_sha256": "d1219e8ba552c90ffd9ac319b46a8a433858377b44077539591e94d8abcd1f3d"
+    }
+  ],
+  "count": 5,
+  "original_other_Worker_method_AST_unchanged": true,
+  "parent_guard_before_current_task": true,
+  "actual61_reused_from_R2": true,
+  "native": false,
+  "Windows": false,
+  "API": false,
+  "Provider": false,
+  "production": false,
+  "source_candidate_edits": false
+}

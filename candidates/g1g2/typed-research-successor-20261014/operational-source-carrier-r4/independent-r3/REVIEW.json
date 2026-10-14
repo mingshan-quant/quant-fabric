@@ -1,0 +1,50 @@
+{
+  "schema": "independent_source_carrier_parent_boundary_forward_review_r3",
+  "verdict": "LIMITED_FIXED_SOURCE_CARRIER_PARENT_DELTA_GO_NOT_ADOPT_NATIVE",
+  "manifest_sha256": "4e0ba688289547f01247a4122426d13151bf935ab10ae8537890e5b2af220d0f",
+  "files": 19,
+  "bytes": 108648,
+  "all_size_SHA_gitblob_match": true,
+  "author_cases": "29-case frozen record hash verified; not rerun full61 graph",
+  "independent_groups": 5,
+  "reused_R2_review": {
+    "path": "review-operational-source-carrier-r2/REVIEW.json",
+    "sha256": "bee73cb14cb6b6c958fca5ac77917c3bc3899bf6e11dedeaba977a0ea7e38b87"
+  },
+  "findings": [
+    "Builder requires exact original current_task assignment before normalized_type anchor, inserts fixed-source nonNone IO refusal before original current_task/RUNNING/identity writes, and byte-reconstructs original by removing only its two additions.",
+    "Executed exact whole-module compiled known186 execute_task CodeType: object/False/0 each returns held with previous current_task marker unchanged and parent active-state spy never called.",
+    "Cold absent/None reach original parent point; unrelated task with IO False reaches unchanged parent path. No other Worker method AST changed.",
+    "Custody checks IO absent/None at entry and after physical Worker/active-state read; original claim/lease/body/source checks remain.",
+    "Initial failed R3 custody actual-read adoption race reproduced using its exact CodeType; final custody CUSTODY-refuses same mutation after first custody passed. Initial failed bytes and both previous accepted carriers remain retained."
+  ],
+  "scope_limits": [
+    "Five grouped source/parent/custody fixtures only; no real61 probe rerun, actual187 full source, Windows/native/claim/API/Provider/production execution",
+    "R2 fixed diagnose_source-only target, wrapper/audit protections, source pins and finite output remain inherited and unchanged",
+    "Main must apply to exact actual187/188 prepared preimage and review its original parent/caller/package/source compatibility. Known186 method fixture is not current native qualification",
+    "Original governed non-D parent RUNNING/result transport remains; no D adoption, research grant, reset/refund or economic qualification issued"
+  ],
+  "activities": {
+    "candidate_source_edits": false,
+    "original_constructor_executed": false,
+    "exact_execute_task_prefix_executed": true,
+    "source_only_scratch_reads": true,
+    "native": false,
+    "Windows": false,
+    "Provider": false,
+    "API": false,
+    "production": false
+  },
+  "source_members": [
+    {
+      "path": "runtime/build_source_carrier_delta.py",
+      "bytes": 4195,
+      "sha256": "f2a90b29c00ee2d6d9fe405a591402e1a0baf452e08dce8f4add6f188d78aa6f"
+    },
+    {
+      "path": "runtime/qf_d_operational_source_carrier_v1.py",
+      "bytes": 13405,
+      "sha256": "f211cbcafccbfcbc2b4670273ebaecd167f7da5c1dc6e7cac0f71930aa619bae"
+    }
+  ]
+}

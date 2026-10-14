@@ -1,0 +1,87 @@
+{
+  "schema": "fixed_source_carrier_independent_cases_r1",
+  "cases": [
+    {
+      "name": "ARBITRARY_WRAPPER_BYPASSES_FIXED_DIAGNOSE_SOURCE",
+      "status": "REPRODUCED",
+      "original_source_files_unchanged": true,
+      "original_wrapped_fn_CodeType_preserved": true,
+      "actual_unqualified_wrapper_called": true,
+      "carrier_reports_success": true,
+      "original_probe_called": false,
+      "carrier_response": {
+        "status": "success",
+        "summary": "D_operational_source_checks_only",
+        "details": {
+          "schema": "bounded_operational_source_carrier_v1",
+          "stage": "TERMINAL",
+          "source_probe": {
+            "schema": "bounded_operational_source_probe_v1",
+            "status": "SOURCE_CHECKS_ONLY",
+            "source_sha256": "3f27b9abff0aa718b921a43ca7ecec63f0d24d72690e2791c4526da640813ca1",
+            "D_initialization_effect_attempted": false
+          },
+          "native_execution_proven": false,
+          "engine_started": false,
+          "admission_issued": false,
+          "D_initialization_effect_attempted": false,
+          "automatic_retry": false,
+          "raw_error_exported": false,
+          "failure_reason": "SOURCE_DIAGNOSTIC_ONLY"
+        },
+        "evidence_count": 0
+      },
+      "boundaries": [
+        "known186 exact Worker method fixture",
+        "real61 graph source package",
+        "in-memory function wrapper only"
+      ],
+      "native": false,
+      "Provider": false,
+      "adopt": false
+    },
+    {
+      "name": "arbitrary_path",
+      "status": "EXPECTED_REFUSAL"
+    },
+    {
+      "name": "arbitrary_function",
+      "status": "EXPECTED_REFUSAL"
+    },
+    {
+      "name": "false_readonly",
+      "status": "EXPECTED_REFUSAL"
+    },
+    {
+      "name": "null_nomodel",
+      "status": "EXPECTED_REFUSAL"
+    },
+    {
+      "name": "adopt_selector_refused",
+      "status": "EXPECTED_REFUSAL"
+    },
+    {
+      "name": "audit_open",
+      "status": "EXPECTED_REFUSAL"
+    },
+    {
+      "name": "audit_subprocess.Popen",
+      "status": "EXPECTED_REFUSAL"
+    },
+    {
+      "name": "audit_socket.connect",
+      "status": "EXPECTED_REFUSAL"
+    },
+    {
+      "name": "audit_os.mkdir",
+      "status": "EXPECTED_REFUSAL"
+    }
+  ],
+  "author_tests": 19,
+  "Windows": false,
+  "native": false,
+  "Provider": false,
+  "API": false,
+  "production": false,
+  "candidate_source_edits": false
+}

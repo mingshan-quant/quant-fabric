@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r3/verification/run.py", line 161, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r3/verification/run.py", line 145, in main
+    assert r['status']=='failed' and r['details']['stage']=='TERMINAL' and r['details']['source_probe']['status']=='SOURCE_CHECKS_ONLY',r
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'status': 'success', 'summary': 'D_operational_source_checks_only', 'details': {'schema': 'bounded_operational_source_carrier_v1', 'stage': 'TERMINAL', 'source_probe': {'schema': 'bounded_operational_source_probe_v1', 'status': 'SOURCE_CHECKS_ONLY', 'source_sha256': '3f27b9abff0aa718b921a43ca7ecec63f0d24d72690e2791c4526da640813ca1', 'D_initialization_effect_attempted': False}, 'native_execution_proven': False, 'engine_started': False, 'admission_issued': False, 'D_initialization_effect_attempted': False, 'automatic_retry': False, 'raw_error_exported': False, 'failure_reason': 'SOURCE_DIAGNOSTIC_ONLY'}, 'evidence_count': 0}

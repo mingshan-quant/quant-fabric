@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r3/verification/run.py", line 161, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r3/verification/run.py", line 110, in main
+    again=carrier.run(worker,task,carrier_pin);assert again['details']['predicate']=='REPLAY';passed('same_claim_consumed_even_source_only_no_repeat')
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

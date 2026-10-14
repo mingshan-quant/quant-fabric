@@ -1,0 +1,112 @@
+{
+  "manifest_sha256": "c802d5ef58d0465dd1ffc3c22d33edfff334dccf2c35c2c857353e2b3fd60238",
+  "files": 15,
+  "bytes": 95773,
+  "rows": [
+    {
+      "bytes": 5077,
+      "git_blob_sha1": "d4c8ce93556465248a699fea8dfcf0144665a434",
+      "path": "metadata/CONTRACT.json",
+      "sha256": "53b44db3d94adac91a46e8cc706cfbe7b4a25c36ab2826f5cb5e055ba4358629",
+      "match": true
+    },
+    {
+      "bytes": 537,
+      "git_blob_sha1": "f673c7f9566a3e2f2c5b47f1b178a7fcbc8e54f4",
+      "path": "metadata/FORWARD_R2_RECEIPT.json",
+      "sha256": "0041aa4194fb7633e46fc2002ab779f9f93d71ef20f502933cb4b3345b798048",
+      "match": true
+    },
+    {
+      "bytes": 3216,
+      "git_blob_sha1": "0d05dc922962565ad9d0df4b6fcac01694392ac0",
+      "path": "metadata/PRIOR_R1_MANIFEST.json",
+      "sha256": "2693e5b9461e39e4ecb5f31f6726bb901e2445f34bf0a727c157e249e269f327",
+      "match": true
+    },
+    {
+      "bytes": 24910,
+      "git_blob_sha1": "c9028df1297e83c37945e774e6b3119c8c6a35f9",
+      "path": "metadata/SOURCE_DEPENDENCIES.json",
+      "sha256": "81d6bdf869d58f3111250b143e8d49159fcec99657c002364ab5d1770d17ec88",
+      "match": true
+    },
+    {
+      "bytes": 3014,
+      "git_blob_sha1": "cf7fc4d59bb8c8fb5fdf215d41920367973befc4",
+      "path": "runtime/build_source_carrier_delta.py",
+      "sha256": "eb8868cb534dcb9338e92de893f49300420c71b0ad968f5600b81b0b75c6c295",
+      "match": true
+    },
+    {
+      "bytes": 23253,
+      "git_blob_sha1": "97e5893e9a47816c7adfe5ea02ea97055fbf4e0e",
+      "path": "runtime/qf_d_finite_positive_operational_config_v6.py",
+      "sha256": "3f27b9abff0aa718b921a43ca7ecec63f0d24d72690e2791c4526da640813ca1",
+      "match": true
+    },
+    {
+      "bytes": 5705,
+      "git_blob_sha1": "4d4431e2bf23da48be388fee0309cfc107c13f1d",
+      "path": "runtime/qf_d_operational_diagnostic_v1.py",
+      "sha256": "4d845829be76e2754906daf7bce81241e94384e5d9276f07245c06f339c5956c",
+      "match": true
+    },
+    {
+      "bytes": 13279,
+      "git_blob_sha1": "77e57041a138cf0a46b29abb67e35d89e1528561",
+      "path": "runtime/qf_d_operational_source_carrier_v1.py",
+      "sha256": "f0ae7bcbd218e221894d4eb9f7aa02ded9161ab0aa8dac7c0617428e16a333b1",
+      "match": true
+    },
+    {
+      "bytes": 920,
+      "git_blob_sha1": "30321fb6ca86fa2bb3c0605355a5dd93fedd45f3",
+      "path": "verification/AUTHOR_AST_SUBSET_FAILURE.txt",
+      "sha256": "432d69726a3dc1e71f79772e02744c0bb9ab0f060c7e8f42de9a5ba98746b1fb",
+      "match": true
+    },
+    {
+      "bytes": 1487,
+      "git_blob_sha1": "8d3a8cb7f68f6a85d1d871d859f907dc4e9fb394",
+      "path": "verification/AUTHOR_FIXED_ZONE_READ_FAILURE.txt",
+      "sha256": "f36e567e3abdf108fef4027f86b3cb8a9c73e3e6b3001202324fd2279fbd0cd0",
+      "match": true
+    },
+    {
+      "bytes": 956,
+      "git_blob_sha1": "94f47f08ddbd8a30d3eb815de640319e72eff4c8",
+      "path": "verification/AUTHOR_FIXTURE_INITIAL_FAILURE.txt",
+      "sha256": "beda1418dc126ec682cb183796a4741f814b7a1b5b7c5a0ca6d4a46b2758a6fb",
+      "match": true
+    },
+    {
+      "bytes": 926,
+      "git_blob_sha1": "5ca2669bd8917cebdd915ad6bb57562dddf85d5e",
+      "path": "verification/AUTHOR_IMPORT_BOUND_FAILURE.txt",
+      "sha256": "661cfa590478afb8bb12aaacaa86ba2bec0a97081e5af150e8c83bfc6b00806f",
+      "match": true
+    },
+    {
+      "bytes": 1684,
+      "git_blob_sha1": "4d103665d2b3d52ceff821834d86c4a12c08ca17",
+      "path": "verification/AUTHOR_RESULTS.json",
+      "sha256": "0a352690b67639927db53a50026e9ae0b7fb2257f110708069e9d978a29b60fb",
+      "match": true
+    },
+    {
+      "bytes": 0,
+      "git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "verification/AUTHOR_STDERR.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "match": true
+    },
+    {
+      "bytes": 10809,
+      "git_blob_sha1": "dc9f3c7c938db2a068ef0255d8c4fdddd18adb9f",
+      "path": "verification/run.py",
+      "sha256": "7a530fb049aea00684feb2e974612c38242b9db27718cd4a6f189c430874fd7c",
+      "match": true
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "schema": "source_carrier_final_clock_guard_independent_r4",
+  "cases": [
+    {
+      "name": "valid_final_guard",
+      "status": "PASS",
+      "expected_predicate": null
+    },
+    {
+      "name": "exact_10s_allowed_inside_lease",
+      "status": "PASS",
+      "expected_predicate": null
+    },
+    {
+      "name": "late_C_read_11s_refused",
+      "status": "PASS",
+      "expected_predicate": "DEADLINE"
+    },
+    {
+      "name": "one_tick_above_10s_refused",
+      "status": "PASS",
+      "expected_predicate": "DEADLINE"
+    },
+    {
+      "name": "UTC_rollback_after_C_read_refused",
+      "status": "PASS",
+      "expected_predicate": "CLOCK"
+    },
+    {
+      "name": "lease_equal_final_time_refused",
+      "status": "PASS",
+      "expected_predicate": "LEASE"
+    },
+    {
+      "name": "lease_expired_during_C_read_refused",
+      "status": "PASS",
+      "expected_predicate": "LEASE"
+    }
+  ],
+  "count": 7,
+  "exact_three_physical_lines_four_AST_statements_only": true,
+  "all_other_carrier_bytes_equal_R3": true,
+  "source_or_native_probe_executed": false,
+  "Windows": false,
+  "API": false,
+  "Provider": false,
+  "production": false,
+  "candidate_source_edits": false
+}

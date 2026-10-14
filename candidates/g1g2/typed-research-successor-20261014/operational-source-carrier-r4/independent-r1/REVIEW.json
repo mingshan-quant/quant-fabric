@@ -1,0 +1,64 @@
+{
+  "schema": "independent_fixed_source_carrier_review_r1",
+  "verdict": "LIMITED_SOURCE_NO_GO_WRAPPER_QUALIFICATION_FORWARD_REQUIRED",
+  "manifest_sha256": "2693e5b9461e39e4ecb5f31f6726bb901e2445f34bf0a727c157e249e269f327",
+  "files": 13,
+  "bytes": 87955,
+  "all_size_SHA_gitblob_match": true,
+  "original_author_cases_replayed": 19,
+  "independent_cases": 10,
+  "counterexample": {
+    "name": "ARBITRARY_WRAPPER_BYPASSES_FIXED_DIAGNOSE_SOURCE",
+    "status": "REPRODUCED",
+    "original_source_files_unchanged": true,
+    "original_wrapped_fn_CodeType_preserved": true,
+    "actual_unqualified_wrapper_called": true,
+    "carrier_reports_success": true,
+    "original_probe_called": false,
+    "carrier_response": {
+      "status": "success",
+      "summary": "D_operational_source_checks_only",
+      "details": {
+        "schema": "bounded_operational_source_carrier_v1",
+        "stage": "TERMINAL",
+        "source_probe": {
+          "schema": "bounded_operational_source_probe_v1",
+          "status": "SOURCE_CHECKS_ONLY",
+          "source_sha256": "3f27b9abff0aa718b921a43ca7ecec63f0d24d72690e2791c4526da640813ca1",
+          "D_initialization_effect_attempted": false
+        },
+        "native_execution_proven": false,
+        "engine_started": false,
+        "admission_issued": false,
+        "D_initialization_effect_attempted": false,
+        "automatic_retry": false,
+        "raw_error_exported": false,
+        "failure_reason": "SOURCE_DIAGNOSTIC_ONLY"
+      },
+      "evidence_count": 0
+    },
+    "boundaries": [
+      "known186 exact Worker method fixture",
+      "real61 graph source package",
+      "in-memory function wrapper only"
+    ],
+    "native": false,
+    "Provider": false,
+    "adopt": false
+  },
+  "accepted_findings": [
+    "Strict params set, selector/schema/task-type and True booleans refuse arbitrary path/function/command/adopt choices",
+    "Same node/generation/token/context/fence/lease/instance lock/RUNNING exact body and Worker method fixture source checks present; same-claim memory marker remains consumed",
+    "Original61 source graph+d42 fixed source probe executes without native/adopt/API/Provider in declared known186 Worker method fixture",
+    "Builder one selector insertion with exact SHA preimage; unrelated Worker methods preserved and replay/anchor drift refused",
+    "Thread-local audit denies ordinary write/process/network/SQLite/ctypes events in bounded source window; it is not an OS sandbox"
+  ],
+  "required_forward": "For each AST declaration, reject wrappers on ordinary functions. Only actually declared contextmanager may unwrap, with exact trusted contextlib helper CodeType/globals/closure linking the exact wrapped body. Do not accept arbitrary __wrapped__ chains on diagnose_source or Worker methods.",
+  "limitations": [
+    "actual187 full file not received; only known186 CodeType fixture tested. Main must use actual187/188 prepared source exact preimage and independently review package/caller composition",
+    "Not adoption/ConfigPhase/PositivePhase/Host/native page or resource qualification; old7754/current failed tasks unchanged",
+    "No production, actual claim/Windows/Provider/API/economic/native success"
+  ],
+  "candidate_source_edits": false,
+  "retained_frozen_r1": true
+}
