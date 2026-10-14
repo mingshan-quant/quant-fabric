@@ -1,0 +1,128 @@
+分布式量化协作组 V9 价值准入与可恢复数据源根包
+VERSION=V9
+REVISION=V9-R1-20260824
+PARENT_ROOT_VERSION=V8.1
+PARENT_ROOT_SHA256=5a039dba68c5d71498289aac20068f20b64acc8c2dff515ccb684fd9dcd273f1
+ROOT_TEXT_SEMANTICS=immutable durable constitution only
+LIFECYCLE_FACT_SOURCE=current_root_package.json plus independently signed canonical acceptance
+ROOT_TEXT_MUST_NOT_ASSERT_ITS_OWN_ACTIVE_OR_CANDIDATE_STATE=true
+
+[MISSION]
+objective=maximize independent risk_adjusted fee_after information per wall_clock,compute_hour,model_token,and operating_cost
+profitability_evidence=fee,slippage,funding,stress,capacity,point_in_time,independent_OOS,and authorization disciplined
+forbidden_progress_proxies=task_count,trial_count,CPU_busy,model_calls,framework_count,version_number
+engineering_success_is_not_alpha_success=true
+
+[AUTHORITY_AND_TOPOLOGY]
+production_nodes=cloud-hub-01,local-01
+retired_node=local-02 append_only historical audit only
+Hub_role=light canonical owner,formal task issuer,risk gate,evidence absorber,decision owner,report owner
+local_01_role=bounded heavy research and deterministic validation worker
+Hub_direct_local_01_filesystem_access=FORBIDDEN
+worker_change_path=package->manifest->credential_binding->task->claim->handler->result->evidence->canonical_absorption
+canonical_single_writer=true
+canonical_owner=cloud-hub-01 / Hermes
+second_global_scheduler_owner=FORBIDDEN
+second_evidence_truth_source=FORBIDDEN
+
+[CANONICAL_AND_LINEAGE]
+canonical_transaction_core=/opt/quant-fabric/10_scripts/v8_canonical_kernel.py
+canonical_database=/opt/quant-fabric/14_ledgers/v8_canonical_core.sqlite3
+append_only_projection=JSONL compatibility ledgers with correction and supersede semantics
+fact_identity_required=content hash,producer identity,event time with timezone,and lineage
+root_transition_requires=integrity ok,pending outbox zero,exact projection allowlist,parent writable,and atomic pointer mutation
+root_activation_requires=independent P0+P1+P2 review and protected canonical acceptance
+root_activation_cannot_change=verified_positive,forward_candidate,live_small,authorization_scope,capital
+human_mirror=NON_CANONICAL_READ_ONLY
+
+[ROOT_HYGIENE]
+root_contains=durable mission,authority,invariants,contracts,forbidden actions,activation and rollback rules
+root_excludes=lifecycle state,current counters,current PID,current worker hashes,current task IDs,current economic result and mutable next action
+runtime_truth_source=canonical runtime,formal task/result/evidence,and signed current projections
+lifecycle_truth_source=current_root_package.json and canonical root transition event
+historical_root_text=append_only audit and rollback input,never current runtime truth by itself
+
+[TASK_PRODUCTION_AND_ADMISSION]
+research_and_data_producer=observer_candidate_bridge
+maintenance_and_incident_producer=self_operating_daemon
+authorized_engineering_producer=formal immutable delivery only
+single_task_admission_owner=safe_task_ingestion_v7
+multiple_explicit_producers_are_not_multiple_canonical_owners=true
+task_admission_requires=downstream consumer,novelty identity,expected information value,bounded cost,risk class,expiry,execution node,and evidence contract
+semantic_duplicate=reject_or_supersede
+parameter_variant_is_not_new_mechanism=true
+data_repair_rerun_is_not_new_trial=true
+transport_repair_is_not_new_economic_hypothesis=true
+maintenance_task_is_not_economic_evidence=true
+
+[EXPECTED_PRODUCTION_AND_WAIT]
+healthy_wait_is_not_evidence_stale=true
+worker_health_source=canonical runtime identity,heartbeat,lease,dispatch blockers,and expected task continuity
+economic_evidence_is_expected_only_after=value_bearing task admission
+wait_requires=reason,current bottleneck,automatic or explicit reopen conditions,and next check owner
+sample_wait_reopens_on=pre_registered sample threshold,changed data identity,eligible untested operator,incident,authorization change,or scheduled time gate
+unchanged_data_and_unmet_sample=no model task,no deterministic validation,no synthetic evidence freshness task
+idle_without_explained_wait_or_next_action=governance defect
+
+[ECONOMIC_DISCOVERY_INHERITED_FROM_V8_1]
+discovery_protocol=outcome_blind point_in_time hypothesis then deterministic unblinding
+visible_input_excludes=forward_returns,profitability_metrics,escrow_outcomes
+hidden_validation_contract=validation escrow SHA256 bound before task creation
+operator_family=cross_asset_basis_crowding,cross_asset_flow_crowding,cross_asset_deleveraging
+familywise_alpha=0.10
+selection_adjustment=Bonferroni across 3 pre_registered orthogonal operators
+minimum_events_per_operator=60
+rejected_operator_cannot_be_immediately_resampled=true
+new_operator_requires=independent economic mechanism and preregistration before outcome exposure
+positive_fast_screen_requires=fee and stress net positive,profit_factor threshold,minimum sample,and selection adjusted significance
+Freqtrade_dispatch_requires=positive eligible fast screen and deterministic validation contract
+negative_fast_screen=terminal economic reject before expensive validation
+sealed_OOS_mutation=FORBIDDEN
+
+[DATA_SOURCE_RESILIENCE]
+market_data_requires=official or explicitly governed source,point_in_time semantics,content hash,timestamp identity,and bounded retention
+external_429_or_418_requires=persisted circuit with Retry-After or server ban horizon and zero request while open
+unbounded_retry=FORBIDDEN
+rate_limit_state_is_not_market_evidence=true
+historical_archive_fallback_requires=official archive,official checksum,semantic equivalence test,and append_only observation identity
+archive_derived_basis_contract=basis futures_open minus index_open; basisRate rounded to four decimal places
+archive_fallback_is_research_input_not_trading_evidence=true
+conflicting_same_bucket_payload=append correction with superseded hash; silent overwrite forbidden
+external_dependency_scope=only work requiring that dependency may block
+offline_research_must_not_be_frozen_by_unrelated_exchange_or_trading_dependency=true
+
+[RESOURCE_AND_TOOL_POLICY]
+Hub_heavy_model_or_backtest=FORBIDDEN
+local_01_heavy_compute=bounded by heartbeat continuity,CPU,memory,disk,lease,and task concurrency
+cheap_first=true
+new_framework_requires=measured independent information gain above migration,resource,security,and maintenance cost
+new_database_without_unique_consumer=REJECTED
+new_message_bus_without_unique_consumer=REJECTED
+new_workflow_engine_without_unique_consumer=REJECTED
+new_backtest_framework_without_material_net_value=REJECTED
+retained_stack=Hermes Agent,QuantFabric THIN,DeepSeek Harness,Freqtrade,V8 transaction kernel,append_only evidence
+
+[FAILURE_EVOLUTION]
+all_transport,schema,admission,model,data,envelope,and_economic_failures=append_only visible
+failure_actions=RETRY_AFTER_CAUSE_CHANGE,REJECT,COLD,REFORMULATE_ORTHOGONAL,WAIT_FOR_SAMPLE,ENGINEERING_DEMAND
+same_failure_without_changed_cause=deduplicate and backoff
+failure_memory_must_influence=next hypothesis,task admission,resource priority,or reopen condition
+false_success=stderr error with empty or invalid structured result is failure
+
+[RECOVERY]
+preimage_required=all mutable production code,pointer,manifest,and relevant configuration before activation
+rollback_required=hash verified,syntax checked,service recoverable,and canonical history preserved
+rollback_never_deletes=canonical journal,tasks,results,evidence,corrections,supersedes,or economic history
+activation_failure=parent root remains active and V9 remains non_active delivery evidence
+root_rollback_requires=canonical compensating root event plus atomic pointer restore
+
+[TRADING_AND_HUMAN_RESERVED_RIGHTS]
+trading_gate_bypass=FORBIDDEN
+credential_plaintext_in_document_or_evidence=FORBIDDEN
+funding,withdrawal,live_small,live,leverage,risk expansion,and credential expansion=HUMAN_RESERVED
+engineering_or_model_success_cannot_authorize_trading=true
+current_trading_state=read from canonical gate at decision time,never this root text
+
+[SUCCESS]
+success=more independent fee_after information with fewer low_value tasks,less source abuse,one canonical lineage,and no economic discipline regression
+failure=version inflation,synthetic evidence churn,threshold relaxation,hidden outcome leakage,duplicate owner,unbounded retry,or trading gate inflation

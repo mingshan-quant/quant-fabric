@@ -1,0 +1,66 @@
+{
+  "activated_at": "2026-08-24T15:50:55.301892+00:00",
+  "active_topology": [
+    "cloud-hub-01",
+    "local-01"
+  ],
+  "boundary": "Root activation does not create verified_positive, forward_candidate, live_small, fund, credential, or trading authorization.",
+  "candidate_source_path": "/opt/quant-fabric/00_root_seed/candidates/distributed_quant_self_operating_root_v9_candidate_r1_20260824.txt",
+  "canonical_acceptance": {
+    "acceptance_path": "/opt/quant-fabric/15_hub_acceptance/955005a263f9e9d550d0fd6f0128c7738ced989694aec07241f5fdc756e510c9.5190a19333e843819a810950c335bfba.json",
+    "acceptance_sha256": "62dde4b993361b5041f3ca5915e7ce5085ae2ef645f3fff28a9768b86d1c570e",
+    "decision": "ACCEPTED_WITH_NOTES",
+    "delivery_id": "v9_value_admission_source_resilience_20260824",
+    "delivery_identity": "955005a263f9e9d550d0fd6f0128c7738ced989694aec07241f5fdc756e510c9",
+    "manifest_sha256": "eb30e7d9a2ad36265621d11c87562ef034b941784215bcd77d2909aace43adfc",
+    "reviewed_at": "2026-08-24T15:50:31.712947+00:00",
+    "reviewed_by": "cloud-hub-01 / Hermes"
+  },
+  "canonical_finalization_status": "HERMES_SIGNED_ACCEPTED",
+  "canonical_owner": "cloud-hub-01 / Hermes",
+  "canonical_transaction_core": {
+    "database": "/opt/quant-fabric/14_ledgers/v8_canonical_core.sqlite3",
+    "projection_mode": "append_only_jsonl_compatibility_projection",
+    "schema_version": "v8.0.1",
+    "writer": "/opt/quant-fabric/10_scripts/v8_canonical_kernel.py"
+  },
+  "current_root_package_title": "分布式量化协作组 V9 价值准入与可恢复数据源根包",
+  "current_root_package_version": "V9",
+  "engineering_autonomy": {
+    "completion": 0.68,
+    "grade": "F7_PARTIAL",
+    "trading_gate_authority": false
+  },
+  "operating_state": {
+    "mode": "LOW_COST_WAIT",
+    "reason": "ORTHOGONAL_SAMPLE_WAIT",
+    "reopen_condition": "changed data identity and one untested operator reaches 60 events"
+  },
+  "path": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v9.txt",
+  "previous_root": {
+    "path": "/opt/quant-fabric/00_root_seed/distributed_quant_self_operating_root_v8_1.txt",
+    "pointer_sha256": "243629cdd3890784cb5755b43be517af77f0a9ddd9ed889be30dbd70fc542d80",
+    "revision": "V8.1-R2-20260823",
+    "sha256": "5a039dba68c5d71498289aac20068f20b64acc8c2dff515ccb684fd9dcd273f1",
+    "version": "V8.1"
+  },
+  "retired_worker_nodes": [
+    "local-02"
+  ],
+  "revision": "V9-R1-20260824",
+  "rollback": "/opt/quant-fabric/08_backups/CODEX-V9-VALUE-GATE-20260824T144719Z/rollback_v9_root_to_v81.py",
+  "root_transition": "V8.1_OUTCOME_BLIND_INFORMATION_GAIN -> V9_VALUE_ADMISSION_AND_SOURCE_RESILIENCE",
+  "runtime_worker_identity_source": "/opt/quant-fabric/14_ledgers/latest_node_state.json",
+  "schema_version": "quant-fabric-active-root-pointer-v9",
+  "sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+  "source_manifest": "/opt/quant-fabric/04_reports/v9_value_admission_source_resilience_20260824.manifest.json",
+  "status": "active_root_package",
+  "trading_evidence": {
+    "forward_candidate": 0,
+    "independent_oos_verdict": "ECONOMIC_REJECT",
+    "level": "L6",
+    "live_small": "NOT_READY",
+    "verified_positive": 0
+  },
+  "version": "V9"
+}

@@ -1,0 +1,33 @@
+{
+  "authority": false,
+  "current_loaded_freqtrade": "UNKNOWN",
+  "current_native_generation": "NOT_VERIFIED_HERE",
+  "economic_contract": "unchanged actual-notional-fee-funding-slippage-v1",
+  "engine_r2_installed_in_target": false,
+  "engine_r2_source_candidate": {
+    "bytes": 3202,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/engine-integration-177-r2/COMPOSITION.json",
+    "sha256": "58e9229f2edc3c7d478c6ad6afacedc71bc25efef15ad539460daae0d96b90f4"
+  },
+  "freqtrade_version": "2026.8",
+  "publication": {
+    "bytes": 1785,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release178-preparation/main-actual/publication.json",
+    "sha256": "a2e1c18ccf8194ed796c2e371c7f64f6f82c448c787e0eb942b6fd93a13f38b4"
+  },
+  "runnable": false,
+  "schema_version": "main_source_assembly_engine_descriptor_v1",
+  "source_assembly_only": true,
+  "target_role": "exact published package target, NOT live generation or typed-engine qualification",
+  "worker_identity": {
+    "manifest_identity_hash": "255c898d16681895c3264e29232535a0427855969607d914df51dbd629936e6e",
+    "package_hash": "30cae8fd17a6d140c9de6cd3c048ccb8e04436909990a324f6473b687a601b55",
+    "source_hash": "b0a4a938dff11cd313a23f978707664bd39fc8151488076d9ef5af714fee0a51",
+    "version": "1.1.23.178"
+  },
+  "worker_manifest": {
+    "bytes": 112000,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/windows-adoption/host177-handoff/release178-preparation/local-worker-client_windows_v1.1.23.178_manifest.json",
+    "sha256": "d6f3ce69b833a6843851730fd99fcefd4fc5c05cf116801a664db581011629a3"
+  }
+}
