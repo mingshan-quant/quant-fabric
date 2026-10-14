@@ -1,0 +1,55 @@
+{
+  "Owner_action": false,
+  "already_received_source_records": 16,
+  "do_not_repeat": [
+    "16 exact existing slices",
+    "heartbeat/getter/_heartbeat_loop originals in50b4",
+    "R3+CP2 source qualification31-member bundle"
+  ],
+  "format": "Exact original_utf8 and {source_name,source_sha256,symbol,line_start,line_end,body_bytes,body_sha256}; preserve fixed API986/Worker190 identity. Source only, no env/token/runtime secrets.",
+  "loaded_or_native_identity": "Execution-time Main applicability remains separate, not a future receipt prerequisite for source review.",
+  "new_production_probe": false,
+  "requests": [
+    {
+      "definitions": [
+        "merge_worker_observation",
+        "write_latest_node_state_file",
+        "worker_runtime_identity_authority"
+      ],
+      "purpose": "Close exact resource field preservation into latest_node_state workers[node], authoritative/non-authoritative merges and writer normalization. update_latest_node_state delegates both; they are absent from the16 slices. Also close heartbeat_identity_authority\u2019s exact runtime identity delegate; the16 records prove the call gate only, not that helper\u2019s acceptance rules.",
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba"
+    },
+    {
+      "definitions": [
+        "HEARTBEATS_LEDGER constant",
+        "LEDGERS_DIR constant",
+        "V8_CORE_LEDGER_NAMES import/constant binding",
+        "v8_submit_single_projection import binding and relevant payload-preservation definition only if HEARTBEATS_LEDGER is V8 core"
+      ],
+      "purpose": "Determine actual heartbeat durable path: original locked JSONL branch vs canonical writer. Do not infer SQLite/canonical membership solely from append_jsonl branch.",
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba"
+    },
+    {
+      "definitions": [
+        "LocalWorker._secure_transport_fallback",
+        "exact auth/transport configuration writers selected by AST assignment to self.client or ApiClient base_url/token/ssl_context/default_timeout/ca_file"
+      ],
+      "maximum_selected_definitions": 8,
+      "purpose": "Confirm resource canonical POST and heartbeat can use same client while fallback/registration occurs. Full ApiClient has per-request data but outside-class configuration mutation is unproven. No live tokens required.",
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b"
+    },
+    {
+      "definitions": [
+        "actual run/stop/shutdown definitions selected by AST assignment to self._running=False or closing/releasing self._instance_lock_handle"
+      ],
+      "maximum_selected_definitions": 4,
+      "purpose": "Check no fresh observer starts on shutdown and that daemon observer cannot use released owner/client/instance custody. Already-received _heartbeat_loop need not be reexported.",
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b"
+    }
+  ],
+  "schema": "resource_hook_exact_remaining_source_r1"
+}

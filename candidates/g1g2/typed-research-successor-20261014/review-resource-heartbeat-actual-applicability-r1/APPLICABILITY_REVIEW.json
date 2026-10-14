@@ -1,0 +1,44 @@
+{
+  "accepted": [
+    "Worker constructor declares threading.RLock; nested active-state writers use the same declared state lock, so local nested acquisition source is reentrant-compatible. Actual object/pointer after constructor participant installation not certified.",
+    "Full ApiClient class constructs headers/data/Request separately per request and _request has no assignment to self; post signature matches producer API. Conditional simultaneous calls with unchanged client config have no shared mutable per-request Session in this source.",
+    "HeartbeatRequest Optional[dict] resource field and node_heartbeat record direct attribute preserve dict/null/false/integer values to original append and latest-update entry; pure attribute/JSON data cases pass.",
+    "Node-auth and secure-bootstrap checks precede append; identity_authority result is attached and passed into latest update. Telemetry field acceptance is not resource/source authentication."
+  ],
+  "activity": {
+    "Owner_action": false,
+    "reason": "No reliable platform usage telemetry; no fabricated zero.",
+    "reliable_model_usage": null,
+    "source_files_modified": false
+  },
+  "actual_utc": "2026-10-14T18:14:57.811444+00:00",
+  "hook_subject": "resource-heartbeat-hook-r1-r3 manifest722580241348228de52d770ccaa884717af8700dd8d63c88eefc1c72d15723dd",
+  "important_limits": [
+    "claim_task writes current_claim_context before taking the state lock for CLAIMED state. release/restore also modify config/context outside a blanket lock. Therefore the complete claim lifecycle is not serialized against idle native observation, and observer can overlap transitions. R3 outer before/after identity+idle and inherited original custody are fail-closed gates; no uninterrupted-idle or immediate claim progress is asserted.",
+    "ApiClient fields outside the class can change during transport/auth fallback; exact mutators and shutdown paths still needed as listed, not a demand for Owner approval or full app import.",
+    "Latest merge/write definitions are absent, so exact resource dict preservation in final durable latest_node_state and canonical authoritative projection is still NOT proved. HEARTBEATS_LEDGER V8 membership and writer payload path are not established by generic append branch alone. heartbeat_identity_authority delegates worker_runtime_identity_authority whose actual body is absent; no complete authority algorithm acceptance is asserted.",
+    "No actual in-memory CodeType/client/global binding, native producer/CP/day/head/compute completeness, thread fairness/lock liveness, API runtime/schema reception, loaded source, eligibility, resource or grant is certified."
+  ],
+  "prior_hook_review_sha256": "9d34b0cf2578610acb67769b38e2c0d2b0ddc097c5da36cf11e8fd9d059b21c7",
+  "received": {
+    "API986_source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+    "Worker190_source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+    "all_body_size_sha256_match": true,
+    "packet_bytes": 32714,
+    "packet_sha256": "53c624880fc45b30c4fbfcfd343d94d67db19d544ad62ee0942e0446e5a71963",
+    "records": 16,
+    "source_commit": "879e8f919b59c691cd59e094e9d4fa7609b7458c"
+  },
+  "remaining_artifact": "REMAINING_SOURCE_DEFINITIONS.json",
+  "reviewer": "/root/native_assembly_review_r2",
+  "schema": "resource_hook_actual_method_static_applicability_r1",
+  "validation": {
+    "AST_source_checks": 10,
+    "no_Thread_or_producer_or_Job": true,
+    "no_Worker_or_API_import": true,
+    "no_dynamic_function_global_replacement": true,
+    "no_network_or_production": true,
+    "pure_field_data_checks": 4
+  },
+  "verdict": "LIMITED_ACTUAL_SOURCE_INTERFACE_APPLICABILITY_PARTIAL_NOT_DEPLOYMENT_GO"
+}

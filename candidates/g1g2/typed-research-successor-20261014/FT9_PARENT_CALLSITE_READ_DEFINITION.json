@@ -1,0 +1,13 @@
+{
+  "schema":"FT9_fixed_current_parent_callsite_source_read_r1",
+  "purpose":"Root will implement the kernel Job/typed IO forward callsite against exact current source; this is source input, not a request for future grant or Owner action",
+  "source":"Actual fixed Worker190 local_worker_client.py in already published d3debc17 package",
+  "source_sha256":"be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+  "already_received_do_not_repeat":["LocalWorker.__init__ and all7 claim/state-lock methods from879e8f91","ApiClient complete class","50b4 heartbeat/getters/_heartbeat_loop","source diagnostic002/capture"],
+  "exact_methods":["LocalWorker._run_structured_backtest","LocalWorker._metadata_compact_workspace","LocalWorker._prepare_deterministic_validator_metadata","LocalWorker._write_public_freqtrade_config","LocalWorker._freqtrade_execution_command","LocalWorker._execute_freqtrade_min_backtest","LocalWorker._extract_backtest_metrics","LocalWorker._native_execution_conformance"],
+  "format":"Exact original UTF8 body with source file SHA, symbol, original line range, bytes/SHA; if body is already a fixed original Git member, give that exact path/ref instead of copying",
+  "bounds":{"definitions":8,"aggregate_source_bytes":131072,"no_recursive_helper_expansion":true},
+  "why":"Fixed new child must receive original governed config/material/metadata without arbitrary config/env/path inputs; original result/cost/ACK wrappers must consume the new complete capsule rather than the old v1 export. The verifier Job in6b39 is a separate input contract and is not relabelled as a kernel Job.",
+  "not_requested":["application/Worker import or execution","new Windows task","production changes","private config/credential/DB bytes","market archives","Owner approval","future success/grant receipt"],
+  "implementation_responsibility":"Root source writer; Main only existing original source retrieval and later actual integration"
+}

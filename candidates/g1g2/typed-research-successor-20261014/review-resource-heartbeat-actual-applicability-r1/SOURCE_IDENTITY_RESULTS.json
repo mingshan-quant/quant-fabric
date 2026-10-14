@@ -1,0 +1,153 @@
+{
+  "actual_utc": "2026-10-14T18:14:57.810707+00:00",
+  "module_imported": false,
+  "packet_bytes": 32714,
+  "packet_sha256": "53c624880fc45b30c4fbfcfd343d94d67db19d544ad62ee0942e0446e5a71963",
+  "records": [
+    {
+      "body_bytes": 3526,
+      "body_sha256": "4340f789255e6337215bcf707f72916a4078d2045e989b741f3ef8af9980fed3",
+      "line_end": 745,
+      "line_start": 676,
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+      "symbol": "LocalWorker.__init__"
+    },
+    {
+      "body_bytes": 2408,
+      "body_sha256": "aa1e172e3500772c2e52d927055e0a3fb1406cc89704ae1f5699a2e29796685e",
+      "line_end": 2907,
+      "line_start": 2868,
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+      "symbol": "LocalWorker.claim_task"
+    },
+    {
+      "body_bytes": 729,
+      "body_sha256": "78770ed82a7fb12c2196e83f2f13ec8c3ab755cf80338d08e8e14b24a6b36490",
+      "line_end": 1087,
+      "line_start": 1071,
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+      "symbol": "LocalWorker._claim_context_for_task"
+    },
+    {
+      "body_bytes": 827,
+      "body_sha256": "d4c6fbe8cc334740652c2413edd762883343b1608db57ebf6576e831e1d7ed7a",
+      "line_end": 1063,
+      "line_start": 1047,
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+      "symbol": "LocalWorker._write_active_task_state"
+    },
+    {
+      "body_bytes": 318,
+      "body_sha256": "6406a82dbe57ab03c098151e24dfdbad3b0ea6dfa14b9765a600d4dff431db2f",
+      "line_end": 1069,
+      "line_start": 1065,
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+      "symbol": "LocalWorker._research_d_atomic_active_state"
+    },
+    {
+      "body_bytes": 675,
+      "body_sha256": "327e6ccf11246c66a7cded4cebae318f09d0a175ab74251b9cd8908bb493f483",
+      "line_end": 1128,
+      "line_start": 1115,
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+      "symbol": "LocalWorker._release_local_task_after_commit"
+    },
+    {
+      "body_bytes": 1469,
+      "body_sha256": "5ddd3d0ddbeeb00c2c256bf55b040e8583539fd851628eaa7e04bd835d1c5178",
+      "line_end": 1173,
+      "line_start": 1143,
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+      "symbol": "LocalWorker._restore_durable_task_state"
+    },
+    {
+      "body_bytes": 2069,
+      "body_sha256": "309283f7039e6db4ee3dcd328cf1fe1952b5876197f80f3169505821b78cbe76",
+      "line_end": 230,
+      "line_start": 194,
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+      "symbol": "ApiClient_COMPLETE_CLASS"
+    },
+    {
+      "body_bytes": 1298,
+      "body_sha256": "183d9a2145e6bcd5ad9b590a5b3339d3674efae61b925dc915ffadc14bab8f0d",
+      "line_end": 333,
+      "line_start": 306,
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+      "symbol": "HeartbeatRequest"
+    },
+    {
+      "body_bytes": 5337,
+      "body_sha256": "29268f012beec406a3d9c78030bfce05a9863327993678c07b09f42d6d13415a",
+      "line_end": 4198,
+      "line_start": 4086,
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+      "symbol": "node_heartbeat"
+    },
+    {
+      "body_bytes": 1367,
+      "body_sha256": "48389ab1761e64b25e2bc53bcb6931deac660582d37737e0446c9cd8b550a5e7",
+      "line_end": 1093,
+      "line_start": 1061,
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+      "symbol": "update_latest_node_state"
+    },
+    {
+      "body_bytes": 1424,
+      "body_sha256": "dd576a89f8c94c60dc0aa98cb9c83e9f49d9692f7348b9d652e05a3552e7c620",
+      "line_end": 570,
+      "line_start": 535,
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+      "symbol": "append_jsonl"
+    },
+    {
+      "body_bytes": 971,
+      "body_sha256": "d8944b19e365f371fbd876bdcc5c77693d489a2c539ff6a5fc8c55bccfe85e77",
+      "line_end": 810,
+      "line_start": 792,
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+      "symbol": "heartbeat_identity_authority"
+    },
+    {
+      "body_bytes": 244,
+      "body_sha256": "14082cefd8185d04e8bd3b3069707c7b21547bd538bc6b8266408e473b91bcdc",
+      "line_end": 436,
+      "line_start": 432,
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+      "symbol": "auth_required"
+    },
+    {
+      "body_bytes": 673,
+      "body_sha256": "31fc60d8cb64311c1a45f426df5ef3636d3f927449a915878263d14f19f5350c",
+      "line_end": 453,
+      "line_start": 439,
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+      "symbol": "require_node_auth"
+    },
+    {
+      "body_bytes": 389,
+      "body_sha256": "0635c6865643552a55cb91f29e5a4688ad2c63ffb62422c86d86caa02715ba58",
+      "line_end": 462,
+      "line_start": 456,
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+      "symbol": "require_secure_bootstrap_transport"
+    }
+  ],
+  "status": "PASS"
+}

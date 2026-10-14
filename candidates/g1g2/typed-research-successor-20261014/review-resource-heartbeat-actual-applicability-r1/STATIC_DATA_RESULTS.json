@@ -1,0 +1,36 @@
+{
+  "actual_full_packet_or_zero_growth_inferred": false,
+  "checks": [
+    "actual_constructor_RLock_declared",
+    "nested_active_state_writers_same_reentrant_lock_source",
+    "claim_context_not_fully_serialized_by_state_lock_identified",
+    "ApiClient_request_local_Request_no_request_time_self_assignment",
+    "actual_post_ABI_compatible",
+    "heartbeat_model_declares_optional_resource_dict",
+    "handler_exact_resource_attribute_no_projection",
+    "node_auth_secure_transport_before_append",
+    "heartbeat_record_passed_exact_to_original_append",
+    "same_record_enters_latest_state_update"
+  ],
+  "original_endpoint_or_Worker_executed": false,
+  "pure_data_cases": [
+    {
+      "case": "absent_default_shape",
+      "status": "PASS_PLAIN_FIELD_NO_AUTHORITY"
+    },
+    {
+      "case": "empty_dict",
+      "status": "PASS_PLAIN_FIELD_NO_AUTHORITY"
+    },
+    {
+      "case": "explicit_partial_null",
+      "status": "PASS_PLAIN_FIELD_NO_AUTHORITY"
+    },
+    {
+      "case": "full_packet_shape",
+      "status": "PASS_PLAIN_FIELD_NO_AUTHORITY"
+    }
+  ],
+  "source_checks": 10,
+  "status": "PASS_WITH_IDENTIFIED_APPLICABILITY_LIMITS"
+}

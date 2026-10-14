@@ -1,0 +1,30 @@
+{
+  "file_count": 4,
+  "files": [
+    {
+      "bytes": 3752,
+      "git_blob_sha1": "8bb974504050612ac41e636519cf8fc29a5555df",
+      "path": "APPLICABILITY_REVIEW.json",
+      "sha256": "a06b727cc3680beee02d1e8bb78d5f3fcf99005f2876d68e0533afe143619555"
+    },
+    {
+      "bytes": 3217,
+      "git_blob_sha1": "e79952d0fa3e85446316ffaf46fbbc016e783e57",
+      "path": "REMAINING_SOURCE_DEFINITIONS.json",
+      "sha256": "166d7cef8342923d440cc3f4a0f769e9ddf7abe1767c765fd7d062f52c042aff"
+    },
+    {
+      "bytes": 5871,
+      "git_blob_sha1": "c63435bec8ead7e6b0c675fee2549fc95cc12adf",
+      "path": "SOURCE_IDENTITY_RESULTS.json",
+      "sha256": "4529edb742e9a54776d851f49ae4698783942a6d042881a4f446c992c9224597"
+    },
+    {
+      "bytes": 1150,
+      "git_blob_sha1": "7c3726970419ea0ced9cf10117e3091d0b64f04e",
+      "path": "STATIC_DATA_RESULTS.json",
+      "sha256": "b63435eebdbf831b1d29f1db352b96e2f0d08e9ad8a523c1df7fa2f2abf02e8f"
+    }
+  ],
+  "schema": "resource_hook_static_applicability_review_artifacts"
+}
