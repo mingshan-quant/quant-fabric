@@ -1,0 +1,57 @@
+{
+  "schema": "typed_metadata_window_constructor_author_r6",
+  "tests": 10,
+  "cases": [
+    {
+      "name": "actual_constructor_metadata_resource_port_before_any_effect",
+      "status": "PASS"
+    },
+    {
+      "name": "constructor_d_project_net_growth_bytes_budget_or_headroom_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "constructor_ram_available_bytes_budget_or_headroom_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "constructor_d_free_bytes_budget_or_headroom_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "constructor_partial_resource_not_zero",
+      "status": "PASS"
+    },
+    {
+      "name": "constructor_no_remaining_numeric_reservation_room",
+      "status": "PASS"
+    },
+    {
+      "name": "constructor_old_day_not_current_budget",
+      "status": "PASS"
+    },
+    {
+      "name": "metadata_window_same_instance_source_changes",
+      "status": "PASS"
+    },
+    {
+      "name": "metadata_window_finite_clock_exceeded",
+      "status": "PASS"
+    },
+    {
+      "name": "constructor_corrupt_or_legacy_decision_no_new_effect",
+      "status": "PASS"
+    }
+  ],
+  "original_CP_reads_on_scratch": true,
+  "seams": [
+    "loaded source qualifier",
+    "native C window",
+    "all11/P/actor/API resource facts"
+  ],
+  "native": false,
+  "Provider": false,
+  "production": false,
+  "actual_resource_or_grant": false,
+  "independent_review": false
+}

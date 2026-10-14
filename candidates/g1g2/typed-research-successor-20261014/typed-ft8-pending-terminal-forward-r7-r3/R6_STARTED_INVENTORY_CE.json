@@ -1,0 +1,22 @@
+{
+  "schema": "independent_R6_STARTED_ACK_inventory_composition_CE",
+  "actual_utc": "2026-10-14T08:17:23.064163+00:00",
+  "status": "SOURCE_COMPOSITION_COUNTEREXAMPLE",
+  "original_CP_recovery_CodeType": true,
+  "original_inventory_CodeType": true,
+  "typed_project_CodeType": true,
+  "numeric_request_valid": true,
+  "pending_intent": false,
+  "recovery_class": "UNKNOWN_OCCUPIED_NO_RETRY_OR_REFUND",
+  "checkpoint_growth_reservation_bytes": null,
+  "checkpoint_peak_reservation_bytes": null,
+  "unknown_task_ids": [
+    "TASK"
+  ],
+  "actual_project_predicate": "typed_engine_r1:resource_old_CP_charge_UNKNOWN",
+  "synthetic_usage_and_day_inputs_for_prefix_guards": true,
+  "all_native_resources_or_grant_observed": false,
+  "scratch_only": true,
+  "source_changed": false,
+  "production": false
+}

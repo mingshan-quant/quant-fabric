@@ -1,0 +1,28 @@
+{
+  "full_actual_P_native_qualified": false,
+  "modified_or_added": [
+    "AUTHOR_FAILURES.json",
+    "AUTHOR_METADATA_CUSTODY_RESULTS.json",
+    "AUTHOR_RESULT_INDEX.json",
+    "ENTRY_AND_REMAINING.md",
+    "R7_R2_GUARD_CE_RESULTS.json",
+    "R7_R2_REVIEW.json",
+    "R7_R2_run_guard_CE.py",
+    "SOURCE_CONTRACT_FINAL.json",
+    "TYPED_IMPLEMENTATION_PINS.json",
+    "runtime/qf_typed_migration_r2/loaded.py",
+    "runtime/qf_typed_migration_r2/metadata_custody.py",
+    "runtime/qf_typed_migration_r2/metadata_window.py",
+    "runtime/qf_typed_migration_r2/pending_checkpoint.py",
+    "runtime/qf_typed_migration_r2/resources.py",
+    "runtime/qf_typed_migration_r2/typed_failure.py",
+    "verification/metadata_custody.py",
+    "verification/metadata_window_constructor.py",
+    "verification/pending_checkpoint.py",
+    "verification/terminal_protocol.py"
+  ],
+  "old_freezes_changed": false,
+  "original_e824_shared180_CP_unchanged": true,
+  "prior_manifest_sha256": "92489adc5998677d5fa373593066b7a35ebe1e2a982304ed101865de1a269963",
+  "schema": "typed_exact_held_metadata_owner_forward_r7_r3"
+}

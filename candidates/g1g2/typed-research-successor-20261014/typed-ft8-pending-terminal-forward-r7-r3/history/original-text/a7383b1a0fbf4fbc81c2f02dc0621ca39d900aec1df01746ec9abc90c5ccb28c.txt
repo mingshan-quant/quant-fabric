@@ -1,0 +1,544 @@
+--- R6/runtime/qf_typed_migration_r2/loaded.py
++++ R7/runtime/qf_typed_migration_r2/loaded.py
+@@ -9,7 +9,7 @@
+ from qf_typed_engine_r1.source import need,read_source,nested
+ from .native_source import constants,defaults
+ 
+-INDEX_SHA='efd369988f203eeff1d58312223fab82b78452e4bd79678c62f2590bc9cecc32'
++INDEX_SHA='96883f169e355a39956c844bb4acfe17df6f4c10e3078084cd3c0f9abf314793'
+ INDEX_PATH=Path(__file__).absolute().parents[2]/'TYPED_IMPLEMENTATION_PINS.json'
+ _MUTABLE_MODULE_STATE={
+     'qf_typed_migration_r2.ft8_private':frozenset(('_LOADED','_LOADING','_ACCOUNTED')),
+--- R6/runtime/qf_typed_migration_r2/metadata_window.py
++++ R7/runtime/qf_typed_migration_r2/metadata_window.py
+@@ -42,6 +42,9 @@
+                  before['schema']=='typed_finite_project_pre_effect_sample_v3' and
+                  before['scope_sha256']==io.scope_hash,'typed_metadata_original_pre_sample_changed')
+             self.before=before['day_usage'];self.record=deepcopy(record)
++            # Original success ACK + custody already consumed ten fixed effects.
++            # A new window cannot reset the original twenty-effect obligation.
++            self.count=10 if record.get('ack') is not None and record.get('settlement_custody') is not None else 0
+             self.request=record['request'];self.reserved=self.request['persistent_growth_bound_bytes']
+             need(type(self.reserved) is int and RESERVATION<self.reserved<=128*1024**2,
+                  'typed_metadata_original_numeric_reservation_required')
+@@ -84,7 +87,7 @@
+              0<=time.monotonic()-self.tick<=MAX_SECONDS and self.started<=datetime.now(timezone.utc),
+              'typed_metadata_window_binding_or_clock_changed')
+         state,_=self.io.checkpoint.load();record=state['reservations'][self.task_id]
+-        need(record['status'] in ('STARTED','TERMINAL') and record['request']==self.request and
++        need(record['status'] in ('STARTED','TERMINAL','TYPED_TERMINAL_HELD_R7') and record['request']==self.request and
+              record['claim_id']==self.record['claim_id'] and record['generation']==self.record['generation'] and
+              record['decision']==self.record['decision'],'typed_metadata_original_lineage_changed')
+         with self.io.owner.metadata_guard(self.task_id) as boundary:
+@@ -209,16 +212,82 @@
+ 
+ 
+ def settle(io,task_id):
++    try:return _settle(io,task_id)
++    except BaseException as error:
++        if getattr(io,'_typed_first_failure',None) is None:
++            from . import typed_failure
++            io._typed_first_failure=typed_failure.project(error,'TERMINAL_METADATA',task_id,None)
++        raise
++
++
++def _settle(io,task_id):
++    """Metadata completion retains the complete original numeric G/P hold.
++
++    A final head write is provisional until the actual after-write all11 read.
++    Failure leaves its held state occupied, with no old charge release, no
++    automatic second native attempt and no replay of the failed computation.
++    """
++    from . import pending_checkpoint as pending
+     loaded.module(sys.modules[__name__]);qualify_metadata(io)
++    need(getattr(io,'_typed_first_failure',None) is None,
++         'typed_metadata_first_failure_no_automatic_retry')
+     state,_=io.checkpoint.load();record=state['reservations'].get(task_id)
+     if record is None or record.get('ack') is None:
+         return dict(storage_settled=False,reason='NO_PROVEN_SUCCESS_ACK')
+-    if record['status']=='TERMINAL':return dict(storage_settled=True,replay=True,new_execution_permission=False)
+-    # A terminal head promotion is itself a physical write. The forward
+-    # inventory/recovery consumer must first retain a provisional finalizer
+-    # obligation on uncertain/overshoot outcome. Do not expose the inherited
+-    # all-writer path or set TERMINAL before that protocol exists.
+-    raise ValueError('typed_metadata_terminal_promotion_consumer_NOT_IMPLEMENTED')
++    if record['status']=='TERMINAL':
++        # An old terminal remains the original source's old terminal, not a
++        # forward sample/protocol or permission to release old other charges.
++        return dict(storage_settled=True,replay=True,new_execution_permission=False)
++    if record['status']==pending.STATUS:
++        pending.terminal_identity(io,task_id,record)
++        cached=getattr(io,'_typed_terminal_observations',{}).get(task_id)
++        if cached is None:
++            value=resources.acquire(io.worker,metadata_task_id=task_id)
++            need(value.get('stage')=='COMPLETE','typed_metadata_terminal_recovery_actual_sources_required')
++            pending.terminal_observed(io,task_id,record,value['usage'])
++        else:pending.terminal_observed(io,task_id,record,None)
++        return dict(storage_settled=True,replay=True,reservation_retained=True,
++                    old_charge_released=False,new_execution_permission=False)
++    window=None
++    try:
++        window=MetadataWindow(io,task_id)
++        receipt=io.checkpoint.ack(record)
++        custody=pending.read_value(io.checkpoint,record.get('settlement_custody'))
++        c=current.original_io.c
++        need(receipt['task_id']==task_id and custody.get('ack')==record['ack'] and
++             custody.get('request_sha256')==c.digest(record['request']) and
++             custody.get('metadata_only') is True and custody.get('new_execution_permission') is False,
++             'typed_metadata_terminal_original_ACK_custody_required')
++        marker=dict(schema=pending.SCHEMA,scope_sha256=io.scope_hash,task_id=task_id,
++            claim_id=record['claim_id'],generation=record['generation'],request_sha256=c.digest(record['request']),
++            decision=record['decision'],ack=record['ack'],settlement_custody=record['settlement_custody'],
++            original_numeric_reservation_retained=True,new_execution_permission=False,refund=False)
++        with io.owner.metadata_guard(task_id) as boundary:
++            state,head=io.checkpoint.load();actual=state['reservations'][task_id]
++            need(actual==record and actual['status']=='STARTED','typed_metadata_terminal_CAS_record_changed')
++            actual['typed_terminal']=io.checkpoint.immutable('typed-terminal-held',marker)
++            actual['status']=pending.STATUS
++            # Unlike original TERMINAL, this status remains occupied even in
++            # the unchanged checkpoint_inventory. Final qualification is here.
++            io.checkpoint.commit(state,head,boundary,'typed_terminal_held_r7:'+task_id)
++        post,interval=window.post()
++        after,_=io.checkpoint.load()
++        pending.terminal_observed(io,task_id,after['reservations'][task_id],post)
++        return dict(storage_settled=True,reservation_retained=True,old_charge_released=False,
++                    physical_interval=interval,new_execution_permission=False)
++    except BaseException as error:
++        if window is not None:window.failed=error
++        if getattr(io,'_typed_first_failure',None) is None:
++            from . import typed_failure
++            io._typed_first_failure=typed_failure.project(error,'TERMINAL_METADATA',task_id,
++                window is not None and window.count>10)
++        raise
++    finally:
++        if window is not None:
++            try:window.close()
++            except BaseException:
++                if window.failed is None:raise
++
+ 
+ def qualify_metadata(io):
+     current.sources();io.validate_current()
+--- R6/runtime/qf_typed_migration_r2/pending_checkpoint.py
++++ R7/runtime/qf_typed_migration_r2/pending_checkpoint.py
+@@ -0,0 +1,153 @@
++"""Forward typed CP holds: measured owned progress, never old-charge release.
++
++Original recovery is preserved byte-for-byte. A current typed STARTED hold may
++be numerically consumed only inside its existing execution/metadata custody,
++with current physical all11 and current owned/native actor evidence. A forward
++terminal remains occupied in the original inventory; its G/P is not refunded.
++Unknown legacy/pending intents and unverified terminal writes remain UNKNOWN.
++"""
++from copy import deepcopy
++import importlib,sys
++from qf_typed_engine_r1.source import need,checked_function
++from . import current,finite_execution,loaded
++
++SCHEMA='typed_terminal_held_checkpoint_r7'
++STATUS='TYPED_TERMINAL_HELD_R7'
++
++def read_value(cp,ref):
++    c=current.original_io.c
++    need(type(ref) is dict and type(ref.get('path')) is str and type(ref.get('sha256')) is str,
++         'typed_pending_immutable_reference_required')
++    module=importlib.import_module('qf_d_storage.checkpoint')
++    value=module.decode(cp.read(ref['path']))
++    need(c.digest(value)==ref['sha256'],'typed_pending_immutable_identity_changed')
++    return value
++
++def plan(io,task,record):
++    from .metadata_window import SCHEMA as META,MAX_EFFECTS,MAX_RECORD,RESERVATION
++    c=current.original_io.c
++    request=record.get('request')
++    need(type(request) is dict and request.get('task_id')==task and
++         type(request.get('persistent_growth_bound_bytes')) is int and
++         type(request.get('peak_bound_bytes')) is int and
++         RESERVATION<request['persistent_growth_bound_bytes']<=128*1024**2 and
++         request['persistent_growth_bound_bytes']<=request['peak_bound_bytes'],
++         'typed_pending_original_numeric_request_required')
++    decision=read_value(io.checkpoint,record.get('decision'))
++    need(decision.get('typed_metadata_effects')==dict(schema=META,max_effects=MAX_EFFECTS,
++         max_record_bytes=MAX_RECORD,reservation_bytes=RESERVATION) and
++         decision.get('schema')=='typed_finite_positive_storage_decision_r2' and
++         decision.get('scope_sha256')==io.scope_hash and
++         decision.get('request_growth_bound_bytes')==request['persistent_growth_bound_bytes'] and
++         decision.get('request_peak_bound_bytes')==request['peak_bound_bytes'] and
++         decision.get('admission_allowed') is True and decision.get('task_id')==task and
++         decision.get('input_sha256')==request.get('input_sha256'),
++         'typed_pending_owned_forward_decision_required')
++    sample=read_value(io.checkpoint,dict(path='sample-'+decision['original_sample_sha256']+'.json',
++                                       sha256=decision['original_sample_sha256']))
++    need(sample.get('schema')=='typed_finite_project_pre_effect_sample_v3' and
++         sample.get('scope_sha256')==io.scope_hash,'typed_pending_original_forward_sample_required')
++    return sample['day_usage'],request
++
++def physical(io,task,record,usage):
++    before,request=plan(io,task,record)
++    return finite_execution.post_effect(before,usage,io.scope_hash,before['business_day'],
++                                        request['persistent_growth_bound_bytes'])
++
++def terminal_identity(io,task,record):
++    need(record.get('status')==STATUS,'typed_pending_forward_terminal_status_required')
++    marker=read_value(io.checkpoint,record.get('typed_terminal'))
++    ack=io.checkpoint.ack(record)
++    custody=read_value(io.checkpoint,record.get('settlement_custody'))
++    c=current.original_io.c
++    need(marker==dict(schema=SCHEMA,scope_sha256=io.scope_hash,task_id=task,
++        claim_id=record['claim_id'],generation=record['generation'],request_sha256=c.digest(record['request']),
++        decision=record['decision'],ack=record['ack'],settlement_custody=record['settlement_custody'],
++        original_numeric_reservation_retained=True,new_execution_permission=False,refund=False) and
++        ack.get('task_id')==task and custody.get('ack')==record['ack'] and
++        custody.get('request_sha256')==c.digest(record['request']) and
++        custody.get('metadata_only') is True and custody.get('new_execution_permission') is False,
++        'typed_pending_terminal_lineage_or_custody_changed')
++    return c.digest(record)
++
++def terminal_observed(io,task,record,usage):
++    """Read-only recovery before any next effect; overshoot never becomes PASS.
++
++    A successful current-process final observation is retained in memory under
++    the exact immutable record, node/generation/source and scope. After restart,
++    an uncached record requires another actual physical observation. If later
++    project growth makes that conservative interval unprovable, retain UNKNOWN
++    for original reconciliation; do not subtract other writes or refund it.
++    """
++    fingerprint=terminal_identity(io,task,record)
++    identity=(io.worker.node_id,io.worker._runtime_instance_id,io.worker._runtime_source_hash,io.scope_hash)
++    cached=getattr(io,'_typed_terminal_observations',{}).get(task)
++    if cached is not None:
++        need(cached['record_sha256']==fingerprint and cached['identity']==identity and
++             cached['interval']['old_charge_released'] is False and
++             cached['interval_sha256']==current.original_io.c.digest(cached['interval']),
++             'typed_pending_terminal_observation_identity_changed')
++        return deepcopy(cached['interval'])
++    interval=physical(io,task,record,usage)
++    cache=getattr(io,'_typed_terminal_observations',None)
++    if cache is None:io._typed_terminal_observations={};cache=io._typed_terminal_observations
++    cache[task]=dict(record_sha256=fingerprint,identity=identity,interval=deepcopy(interval),
++                     interval_sha256=current.original_io.c.digest(interval))
++    return interval
++
++def inventory(io,state,recovery,usage,owned,*,metadata_task_id=None):
++    """Bounded actual original CP readback; no changed checkpoint/recovery object."""
++    loaded.module(sys.modules[__name__])
++    module=importlib.import_module('qf_d_resource_producer')
++    from .resources import RESOURCE_SHA
++    checked_function(module,RESOURCE_SHA,'checkpoint_inventory')
++    original=module.checkpoint_inventory(recovery)
++    need(type(state) is dict and state['scope_sha256']==io.scope_hash and
++         type(recovery) is dict and type(recovery.get('reservations')) is dict,
++         'typed_pending_original_recovery_required')
++    selected=deepcopy(recovery);qualified=[];failures={}
++    if recovery.get('pending') is not None:return dict(original,typed_qualified_task_ids=[],
++        typed_failures={},old_charge_released=False,source_protocol=SCHEMA)
++    need(getattr(io,'_typed_first_failure',None) is None,'typed_pending_prior_failure_no_automatic_recovery')
++    rows=selected['reservations']
++    need(len(rows)<=256,'typed_pending_original_inventory_bound')
++    for task,record in rows.items():
++        if record.get('status') not in ('STARTED',STATUS):continue
++        if not (state.get('reservations') or {}).get(task)=={k:v for k,v in record.items() if k!='recovery_class'}:
++            continue
++        try:
++            if record.get('status')==STATUS:
++                terminal_observed(io,task,record,usage)
++            else:
++                current_task=io._task
++                need(metadata_task_id==task or (type(current_task) is dict and current_task.get('task_id')==task),
++                     'typed_pending_started_requires_same_active_effect_custody')
++                need(owned.get('relevant_compute_inventory_complete') is True and
++                     owned.get('worker_generation')==io.worker._runtime_instance_id and
++                     owned.get('worker_source_sha256')==io.worker._runtime_source_hash and
++                     type(owned.get('active_compute_slot_upper_bound')) is int and
++                     0<=owned['active_compute_slot_upper_bound']<=1,
++                     'typed_pending_current_native_actor_Job_required')
++                if metadata_task_id is not None:
++                    need(io._task is None and io.active is None and owned['active_compute_slot_upper_bound']==0,
++                         'typed_pending_metadata_requires_no_active_child')
++                    with io.owner.metadata_guard(task) as boundary:
++                        need(boundary['metadata_only'] is True and boundary['new_execution_permission'] is False and
++                             boundary['live_lease_issued'] is False,'typed_pending_metadata_custody_changed')
++                else:
++                    with io.owner.guard(current_task) as boundary:
++                        need(boundary['task_id']==task and boundary['claim_id']==record['claim_id'] and
++                             boundary['generation']==record['generation'],
++                             'typed_pending_execution_claim_changed')
++                physical(io,task,record,usage)
++            # This private copy still occupies the full original numerical hold.
++            # It changes neither original status nor original UNKNOWN evidence.
++            record.pop('recovery_class',None);record['status']='TYPED_BOUNDED_HELD_R7'
++            qualified.append(task)
++        except (ValueError,KeyError,TypeError,OSError,AttributeError) as error:
++            record['recovery_class']='UNKNOWN_OCCUPIED_NO_RETRY_OR_REFUND'
++            failures[task]=type(error).__name__
++    result=module.checkpoint_inventory(selected)
++    return dict(result,typed_qualified_task_ids=sorted(qualified),typed_failures=failures,
++        original_unknown_task_ids=original['unknown_task_ids'],old_charge_released=False,
++        source_protocol=SCHEMA)
+--- R6/runtime/qf_typed_migration_r2/resources.py
++++ R7/runtime/qf_typed_migration_r2/resources.py
+@@ -172,6 +172,10 @@
+                     retained_task_ids=sorted(retained)))
+                 at=datetime.now(timezone.utc).isoformat()
+                 canonical=inventory.join(reply,worker,io,state,recovery,at=at)
++                if type(io) is not typed_io.live.LiveResearchDIO:
++                    from . import pending_checkpoint
++                    canonical['original_checkpoint_inventory']=pending_checkpoint.inventory(
++                        io,state,recovery,usage,owned,metadata_task_id=metadata_task_id)
+                 need(io._task==saved and io.checkpoint.load()==(state,head) and io.checkpoint.recovery()==recovery,
+                      'resource_CP_or_task_changed_during_acquisition')
+                 typed_io.sources();original_reads(io,resources,day)
+--- R6/runtime/qf_typed_migration_r2/typed_failure.py
++++ R7/runtime/qf_typed_migration_r2/typed_failure.py
+@@ -1,11 +1,11 @@
+ """Finite nonsecret first failure for the selected typed FT8 transaction."""
+ STAGES=frozenset(('TASK','RESOURCE','STORAGE_AUTHORIZATION','PLAN','CONTROL_WINDOW',
+-    'DAY_RESERVE','CP_RESERVE','STARTED','PARENT_CHILD','POST_PHYSICAL','CLOSE','ACK_METADATA'))
++    'DAY_RESERVE','CP_RESERVE','STARTED','PARENT_CHILD','POST_PHYSICAL','CLOSE','ACK_METADATA','TERMINAL_METADATA'))
+ EXCEPTIONS=frozenset(('ValueError','SourceRefusal','OSError','KeyError','TypeError',
+     'ImportError','AttributeError','RuntimeError'))
+ # Exact source literals are frozen by the author into this file; no task or
+ # arbitrary exception text can extend this diagnostic allowlist.
+-CODES=frozenset(('finite_parent_CP_hook_changed_before_close', 'not_a_fixed_literal', 'typed_engine_r1:FT8_private_Job_changed', 'typed_engine_r1:FT8_private_cached_parent_dependency_changed', 'typed_engine_r1:FT8_private_class_base_changed', 'typed_engine_r1:FT8_private_class_base_unlisted', 'typed_engine_r1:FT8_private_class_members_changed', 'typed_engine_r1:FT8_private_complete_graph_changed', 'typed_engine_r1:FT8_private_context_wrapper_changed', 'typed_engine_r1:FT8_private_effect_accounting_wrapper_changed', 'typed_engine_r1:FT8_private_export_allocation_bound_required', 'typed_engine_r1:FT8_private_fixed_helper_only', 'typed_engine_r1:FT8_private_function_changed', 'typed_engine_r1:FT8_private_import_cycle', 'typed_engine_r1:FT8_private_method_changed', 'typed_engine_r1:FT8_private_namespace_changed', 'typed_engine_r1:FT8_private_original_export_body_binding_changed', 'typed_engine_r1:FT8_private_property_changed', 'typed_engine_r1:FT8_private_same_claim', 'typed_engine_r1:FT8_private_selected_original_task', 'typed_engine_r1:FT8_private_source_member_missing', 'typed_engine_r1:FT8_private_source_owned_parent_window_required', 'typed_engine_r1:actual_base_IO_method_changed', 'typed_engine_r1:actual_base_context_wrapper_changed', 'typed_engine_r1:actual_current_live_typed_IO', 'typed_engine_r1:actual_existing_CP_head_required', 'typed_engine_r1:actual_idle_context_wrapper_changed', 'typed_engine_r1:actual_idle_live_IO_required', 'typed_engine_r1:actual_live_IO_base', 'typed_engine_r1:actual_live_context_wrapper_changed', 'typed_engine_r1:actual_live_method_closure', 'typed_engine_r1:actual_live_owner_base', 'typed_engine_r1:actual_live_owner_module_changed', 'typed_engine_r1:actual_source_owned_parent_effects_required', 'typed_engine_r1:canonical_actual986_v1_required', 'typed_engine_r1:canonical_original_dependency_changed', 'typed_engine_r1:canonical_v4_command_identity', 'typed_engine_r1:canonical_v4_complete_accepted_projection_required', 'typed_engine_r1:canonical_v4_legacy_component_not_command', 'typed_engine_r1:canonical_v4_no_release_or_authority', 'typed_engine_r1:canonical_v4_original_eleven_scope', 'typed_engine_r1:canonical_v4_quarantine_evidence_type', 'typed_engine_r1:canonical_v4_reply_rows_bytes_bound', 'typed_engine_r1:canonical_v4_retained_history_missing', 'typed_engine_r1:canonical_v4_row_identity_or_release', 'typed_engine_r1:canonical_v4_same_node_source_generation_fresh', 'typed_engine_r1:compute_Host_identity_changed', 'typed_engine_r1:compute_Host_property_changed', 'typed_engine_r1:compute_Job_birth_or_image_changed', 'typed_engine_r1:compute_Job_changed', 'typed_engine_r1:compute_Job_member_not_in_census', 'typed_engine_r1:compute_UNPROVEN_relevant_actor', 'typed_engine_r1:compute_actor_birth_changed', 'typed_engine_r1:compute_actor_identity_changed', 'typed_engine_r1:compute_census_bound_or_worker_absent', 'typed_engine_r1:compute_census_changed', 'typed_engine_r1:compute_current_Host_required', 'typed_engine_r1:compute_duplicate_Job_member', 'typed_engine_r1:compute_interval_bound', 'typed_engine_r1:compute_native_Job_members_UNKNOWN', 'typed_engine_r1:compute_owned_registry_UNKNOWN', 'typed_engine_r1:compute_terminal_interval_bound', 'typed_engine_r1:current_live_cost_phase', 'typed_engine_r1:day_USN_name_or_timestamp', 'typed_engine_r1:day_USN_no_progress', 'typed_engine_r1:day_USN_order_or_clock_UNKNOWN', 'typed_engine_r1:day_USN_output_bound', 'typed_engine_r1:day_USN_page_event_bound', 'typed_engine_r1:day_USN_retention_or_volume_changed', 'typed_engine_r1:day_USN_truncated', 'typed_engine_r1:day_USN_version_or_length', 'typed_engine_r1:day_actual_native_source_changed', 'typed_engine_r1:day_actual_physical_lower_UNKNOWN', 'typed_engine_r1:day_complete_all11_required', 'typed_engine_r1:day_directory_stream_upper_UNKNOWN', 'typed_engine_r1:day_journal_event_bound', 'typed_engine_r1:day_journal_page_bound', 'typed_engine_r1:day_journal_read_byte_bound', 'typed_engine_r1:day_journal_read_time_bound', 'typed_engine_r1:day_journal_retention_does_not_cover06', 'typed_engine_r1:day_native_base_changed', 'typed_engine_r1:day_native_loaded_module_changed', 'typed_engine_r1:day_native_page_allocation_UNKNOWN', 'typed_engine_r1:day_native_record_allocation_UNKNOWN', 'typed_engine_r1:day_native_source_changed_during_read', 'typed_engine_r1:day_replay_parent_RAM25_margin', 'typed_engine_r1:day_retained_journal_coverage_UNKNOWN', 'typed_engine_r1:day_stock_changed_during_replay', 'typed_engine_r1:day_terminal_capture_bound', 'typed_engine_r1:finite_actual_acquisition_required', 'typed_engine_r1:finite_day_reservation_cap', 'typed_engine_r1:finite_duplicate_input_no_reexecution', 'typed_engine_r1:finite_old_task_no_reexecution', 'typed_engine_r1:finite_original_request_identity', 'typed_engine_r1:finite_parent_CP_instance_changed', 'typed_engine_r1:finite_parent_CP_snapshot_changed', 'typed_engine_r1:finite_parent_actual_C_window_method_required', 'typed_engine_r1:finite_parent_actual_allocation_unit_required', 'typed_engine_r1:finite_parent_actual_daily_overshoot_reconciliation_required', 'typed_engine_r1:finite_parent_actual_interval_allocation_UNKNOWN', 'typed_engine_r1:finite_parent_actual_interval_overshoot_reconciliation_required', 'typed_engine_r1:finite_parent_actual_reserved_growth_required', 'typed_engine_r1:finite_parent_actual_resource_acquisition_required', 'typed_engine_r1:finite_parent_additional_day_charges_exceed_budget', 'typed_engine_r1:finite_parent_control_source_not_frozen', 'typed_engine_r1:finite_parent_current_day_charge_UNKNOWN_or_decreased', 'typed_engine_r1:finite_parent_directory_depth_bound', 'typed_engine_r1:finite_parent_metadata_call_bound', 'typed_engine_r1:finite_parent_nonreentrant_execution', 'typed_engine_r1:finite_parent_old_task_no_reexecution', 'typed_engine_r1:finite_parent_original128MiB_growth_ceiling', 'typed_engine_r1:finite_parent_original_CP_context_wrapper_required', 'typed_engine_r1:finite_parent_original_CP_dependency_method_required', 'typed_engine_r1:finite_parent_original_CP_fault_callback_required', 'typed_engine_r1:finite_parent_original_CP_owned_required', 'typed_engine_r1:finite_parent_original_CP_writer_required', 'typed_engine_r1:finite_parent_original_request_coverage_required', 'typed_engine_r1:finite_parent_prior_reservations_changed', 'typed_engine_r1:finite_parent_request_does_not_cover_metadata_and_plan', 'typed_engine_r1:finite_parent_reserve_CP_CAS_changed', 'typed_engine_r1:finite_parent_terminal_physical_clock_changed', 'typed_engine_r1:finite_parent_terminal_scope_day_or_volume_changed', 'typed_engine_r1:finite_parent_window_business_day_changed', 'typed_engine_r1:finite_parent_window_clock_bound', 'typed_engine_r1:finite_parent_window_original_task_changed', 'typed_engine_r1:finite_peak_recovery_headroom', 'typed_engine_r1:finite_single_compute_slot_occupied', 'typed_engine_r1:finite_source_numeric_positive_reservation', 'typed_engine_r1:finite_storage_actual_custody_changed', 'typed_engine_r1:finite_storage_actual_lease_decreased', 'typed_engine_r1:finite_storage_authorization_binding_changed', 'typed_engine_r1:finite_storage_authorization_clock_or_lease_changed', 'typed_engine_r1:finite_storage_existing_grant_required', 'typed_engine_r1:finite_storage_first_failure_no_retry', 'typed_engine_r1:finite_storage_original_API_identity_changed', 'typed_engine_r1:finite_storage_original_API_readback_denied', 'typed_engine_r1:finite_storage_original_active_record_required', 'typed_engine_r1:finite_storage_original_body_changed', 'typed_engine_r1:finite_storage_original_received_renewal_required', 'typed_engine_r1:finite_storage_original_renewal_consumer_required', 'typed_engine_r1:finite_storage_original_single_slot_and_RAM_required', 'typed_engine_r1:finite_storage_original_task_claim_required', 'typed_engine_r1:finite_storage_renewal_readback_changed', 'typed_engine_r1:finite_storage_renewal_resource_caps_changed', 'typed_engine_r1:finite_storage_signed_reservation_too_small', 'typed_engine_r1:finite_storage_terminal_readback_or_lease_changed', 'typed_engine_r1:ft8_actual_live_IO_required', 'typed_engine_r1:ft8_actual_parent_allocation_receipt', 'typed_engine_r1:ft8_exact_cached_layout_required', 'typed_engine_r1:ft8_existing_active_original_task_required', 'typed_engine_r1:ft8_existing_actual_STARTED_required', 'typed_engine_r1:ft8_only_entry', 'typed_engine_r1:ft8_original_D_admission_required', 'typed_engine_r1:ft8_source_selected_child', 'typed_engine_r1:native_class_declaration_source_changed', 'typed_engine_r1:native_compiled_cache_bound', 'typed_engine_r1:native_context_wrapper_changed', 'typed_engine_r1:native_loaded_business_day_dependency_changed', 'typed_engine_r1:native_loaded_class_changed', 'typed_engine_r1:native_loaded_class_members_changed', 'typed_engine_r1:native_loaded_constant_changed', 'typed_engine_r1:native_loaded_consumer_changed', 'typed_engine_r1:native_loaded_defaults_changed', 'typed_engine_r1:native_loaded_dependency_changed', 'typed_engine_r1:native_loaded_function_changed', 'typed_engine_r1:native_loaded_method_changed', 'typed_engine_r1:native_loaded_standard_binding_changed', 'typed_engine_r1:parent_aggregate_payload_bound', 'typed_engine_r1:parent_contract_changed', 'typed_engine_r1:parent_creation_or_record_bound', 'typed_engine_r1:parent_effect_kind_or_amount', 'typed_engine_r1:parent_effect_original_claim', 'typed_engine_r1:parent_payload_bound', 'typed_engine_r1:parent_source_plan', 'typed_engine_r1:resource_CP_or_task_changed_during_acquisition', 'typed_engine_r1:resource_RAM25_D20GiB2peak', 'typed_engine_r1:resource_actual_CP_head_required_not_empty', 'typed_engine_r1:resource_actual_acquisition_incomplete', 'typed_engine_r1:resource_actual_day_plus_retained_charge_cap', 'typed_engine_r1:resource_actual_durable_queue_read_incomplete', 'typed_engine_r1:resource_actual_private_Job_UNKNOWN', 'typed_engine_r1:resource_canonical_bound', 'typed_engine_r1:resource_canonical_pending_bound_UNKNOWN', 'typed_engine_r1:resource_consumer_original_fragment_changed', 'typed_engine_r1:resource_current_durable_queue_bound_UNKNOWN', 'typed_engine_r1:resource_exact_canonical_snapshot_required', 'typed_engine_r1:resource_live_or_exact_typed_IO_required', 'typed_engine_r1:resource_metadata_original_task_required', 'typed_engine_r1:resource_native_day_measurement_UNKNOWN', 'typed_engine_r1:resource_native_sample_stale', 'typed_engine_r1:resource_old_CP_charge_UNKNOWN', 'typed_engine_r1:resource_original_CP_bound_method_changed', 'typed_engine_r1:resource_original_metadata_CP_binding_required', 'typed_engine_r1:resource_original_sources', 'typed_engine_r1:resource_outstanding_duplicate', 'typed_engine_r1:resource_relevant_native_actor_join_UNKNOWN', 'typed_engine_r1:resource_retained_day_charge_UNKNOWN', 'typed_engine_r1:resource_retained_inventory_bound', 'typed_engine_r1:resource_six_integer_fields_required', 'typed_engine_r1:resource_state_lock_busy', 'typed_engine_r1:resource_whole_read_bound', 'typed_engine_r1:stdlib_context_abstract_dispatch_changed', 'typed_engine_r1:stdlib_context_class_body_changed', 'typed_engine_r1:stdlib_context_class_members_changed', 'typed_engine_r1:stdlib_context_class_pointer_or_bases_changed', 'typed_engine_r1:stdlib_context_classmethod_changed', 'typed_engine_r1:stdlib_context_compiler_metadata_changed', 'typed_engine_r1:stdlib_context_generic_dependency_changed', 'typed_engine_r1:stdlib_context_source_bound', 'typed_engine_r1:stdlib_contextmanager_changed', 'typed_engine_r1:stdlib_contextmanager_dependency_changed', 'typed_engine_r1:stdlib_dispatch_builtins_changed', 'typed_engine_r1:stdlib_dispatch_global_binding_changed', 'typed_engine_r1:stdlib_dispatch_global_not_qualified', 'typed_engine_r1:stdlib_wraps_body_changed', 'typed_engine_r1:stdlib_wraps_defaults_changed', 'typed_engine_r1:stock_fixed_module_only', 'typed_engine_r1:stock_original_readonly_body_changed', 'typed_engine_r1:typed_D_path_required', 'typed_engine_r1:typed_STARTED_layout_required', 'typed_engine_r1:typed_attach_CP_changed', 'typed_engine_r1:typed_attach_worker_not_idle', 'typed_engine_r1:typed_bounded_timeout', 'typed_engine_r1:typed_declared_contextmanager_binding_changed', 'typed_engine_r1:typed_dynamic_writers_forbidden', 'typed_engine_r1:typed_exact_v2_v3_profile', 'typed_engine_r1:typed_finite_parent_window_required', 'typed_engine_r1:typed_fixed_D_volume', 'typed_engine_r1:typed_full_original_scope', 'typed_engine_r1:typed_idle_CAS', 'typed_engine_r1:typed_metadata_CP_instance_changed', 'typed_engine_r1:typed_metadata_C_method_changed', 'typed_engine_r1:typed_metadata_actual_ACK_identity_changed', 'typed_engine_r1:typed_metadata_actual_ACK_replay_conflict', 'typed_engine_r1:typed_metadata_actual_resource_acquisition_required', 'typed_engine_r1:typed_metadata_commit_boundary_changed', 'typed_engine_r1:typed_metadata_current_pending_headroom_or_day_unknown', 'typed_engine_r1:typed_metadata_existing_forward_decision_required', 'typed_engine_r1:typed_metadata_fixed_capacity_exhausted', 'typed_engine_r1:typed_metadata_instance_owner_method_changed', 'typed_engine_r1:typed_metadata_not_execution_permission', 'typed_engine_r1:typed_metadata_original_CP_dependency_changed', 'typed_engine_r1:typed_metadata_original_CP_instance_method_changed', 'typed_engine_r1:typed_metadata_original_fault_callback_changed', 'typed_engine_r1:typed_metadata_original_lineage_changed', 'typed_engine_r1:typed_metadata_original_numeric_reservation_required', 'typed_engine_r1:typed_metadata_original_owner_guard_changed', 'typed_engine_r1:typed_metadata_original_pre_sample_changed', 'typed_engine_r1:typed_metadata_original_writer_changed', 'typed_engine_r1:typed_metadata_retained_numeric_room_unknown', 'typed_engine_r1:typed_metadata_started_original_reservation', 'typed_engine_r1:typed_metadata_state_lock_busy', 'typed_engine_r1:typed_metadata_window_binding_or_clock_changed', 'typed_engine_r1:typed_metadata_writer_hook_body_changed', 'typed_engine_r1:typed_metadata_writer_hook_changed', 'typed_engine_r1:typed_metadata_writer_hook_closure_changed', 'typed_engine_r1:typed_offline_artifact_required', 'typed_engine_r1:typed_original_consumer_binding_changed', 'typed_engine_r1:typed_original_grant_and_inputs_required', 'typed_engine_r1:typed_original_parent_effect_reservation_required', 'typed_engine_r1:typed_path_or_command_override', 'typed_engine_r1:typed_path_outside_original_11_roots', 'typed_engine_r1:typed_private_IO_base_changed', 'typed_engine_r1:typed_private_class_changed', 'typed_engine_r1:typed_private_class_members_changed', 'typed_engine_r1:typed_private_context_declaration_changed', 'typed_engine_r1:typed_private_context_wrapper_changed', 'typed_engine_r1:typed_private_declared_context_wrapper_missing', 'typed_engine_r1:typed_private_decorator_not_supported', 'typed_engine_r1:typed_private_instance_method_shadowed', 'typed_engine_r1:typed_private_instance_type_changed', 'typed_engine_r1:typed_private_loaded_body_changed', 'typed_engine_r1:typed_private_source_not_in_fixed_index', 'typed_engine_r1:typed_private_source_path_changed', 'typed_engine_r1:typed_private_undeclared_wrapper', 'typed_engine_r1:typed_readonly_clone_preserves_CP_head_and_old_charges', 'typed_engine_r1:typed_research_only', 'typed_engine_r1:typed_route_task_changed', 'typed_engine_r1:typed_route_version_and_readonly', 'typed_engine_r1:typed_running_finite_window_required', 'typed_engine_r1:typed_runtime_READY_changed', 'typed_engine_r1:typed_runtime_profile', 'typed_engine_r1:typed_task_shape', 'typed_engine_r1:typed_task_type', 'typed_engine_r1:typed_version', 'typed_metadata_terminal_promotion_consumer_NOT_IMPLEMENTED', 'typed_metadata_writer_changed_before_close', 'typed_migration_r2:FT9_ORIGINAL_CLI_EFFECTS_NOT_FINITE_PARENT_ROUTED', 'typed_migration_r2:native_volume_close_unknown'))
++CODES=frozenset(('finite_parent_CP_hook_changed_before_close', 'not_a_fixed_literal', 'typed_engine_r1:FT8_private_Job_changed', 'typed_engine_r1:FT8_private_cached_parent_dependency_changed', 'typed_engine_r1:FT8_private_class_base_changed', 'typed_engine_r1:FT8_private_class_base_unlisted', 'typed_engine_r1:FT8_private_class_members_changed', 'typed_engine_r1:FT8_private_complete_graph_changed', 'typed_engine_r1:FT8_private_context_wrapper_changed', 'typed_engine_r1:FT8_private_effect_accounting_wrapper_changed', 'typed_engine_r1:FT8_private_export_allocation_bound_required', 'typed_engine_r1:FT8_private_fixed_helper_only', 'typed_engine_r1:FT8_private_function_changed', 'typed_engine_r1:FT8_private_import_cycle', 'typed_engine_r1:FT8_private_method_changed', 'typed_engine_r1:FT8_private_namespace_changed', 'typed_engine_r1:FT8_private_original_export_body_binding_changed', 'typed_engine_r1:FT8_private_property_changed', 'typed_engine_r1:FT8_private_same_claim', 'typed_engine_r1:FT8_private_selected_original_task', 'typed_engine_r1:FT8_private_source_member_missing', 'typed_engine_r1:FT8_private_source_owned_parent_window_required', 'typed_engine_r1:actual_base_IO_method_changed', 'typed_engine_r1:actual_base_context_wrapper_changed', 'typed_engine_r1:actual_current_live_typed_IO', 'typed_engine_r1:actual_existing_CP_head_required', 'typed_engine_r1:actual_idle_context_wrapper_changed', 'typed_engine_r1:actual_idle_live_IO_required', 'typed_engine_r1:actual_live_IO_base', 'typed_engine_r1:actual_live_context_wrapper_changed', 'typed_engine_r1:actual_live_method_closure', 'typed_engine_r1:actual_live_owner_base', 'typed_engine_r1:actual_live_owner_module_changed', 'typed_engine_r1:actual_source_owned_parent_effects_required', 'typed_engine_r1:canonical_actual986_v1_required', 'typed_engine_r1:canonical_original_dependency_changed', 'typed_engine_r1:canonical_v4_command_identity', 'typed_engine_r1:canonical_v4_complete_accepted_projection_required', 'typed_engine_r1:canonical_v4_legacy_component_not_command', 'typed_engine_r1:canonical_v4_no_release_or_authority', 'typed_engine_r1:canonical_v4_original_eleven_scope', 'typed_engine_r1:canonical_v4_quarantine_evidence_type', 'typed_engine_r1:canonical_v4_reply_rows_bytes_bound', 'typed_engine_r1:canonical_v4_retained_history_missing', 'typed_engine_r1:canonical_v4_row_identity_or_release', 'typed_engine_r1:canonical_v4_same_node_source_generation_fresh', 'typed_engine_r1:compute_Host_identity_changed', 'typed_engine_r1:compute_Host_property_changed', 'typed_engine_r1:compute_Job_birth_or_image_changed', 'typed_engine_r1:compute_Job_changed', 'typed_engine_r1:compute_Job_member_not_in_census', 'typed_engine_r1:compute_UNPROVEN_relevant_actor', 'typed_engine_r1:compute_actor_birth_changed', 'typed_engine_r1:compute_actor_identity_changed', 'typed_engine_r1:compute_census_bound_or_worker_absent', 'typed_engine_r1:compute_census_changed', 'typed_engine_r1:compute_current_Host_required', 'typed_engine_r1:compute_duplicate_Job_member', 'typed_engine_r1:compute_interval_bound', 'typed_engine_r1:compute_native_Job_members_UNKNOWN', 'typed_engine_r1:compute_owned_registry_UNKNOWN', 'typed_engine_r1:compute_terminal_interval_bound', 'typed_engine_r1:current_live_cost_phase', 'typed_engine_r1:day_USN_name_or_timestamp', 'typed_engine_r1:day_USN_no_progress', 'typed_engine_r1:day_USN_order_or_clock_UNKNOWN', 'typed_engine_r1:day_USN_output_bound', 'typed_engine_r1:day_USN_page_event_bound', 'typed_engine_r1:day_USN_retention_or_volume_changed', 'typed_engine_r1:day_USN_truncated', 'typed_engine_r1:day_USN_version_or_length', 'typed_engine_r1:day_actual_native_source_changed', 'typed_engine_r1:day_actual_physical_lower_UNKNOWN', 'typed_engine_r1:day_complete_all11_required', 'typed_engine_r1:day_directory_stream_upper_UNKNOWN', 'typed_engine_r1:day_journal_event_bound', 'typed_engine_r1:day_journal_page_bound', 'typed_engine_r1:day_journal_read_byte_bound', 'typed_engine_r1:day_journal_read_time_bound', 'typed_engine_r1:day_journal_retention_does_not_cover06', 'typed_engine_r1:day_native_base_changed', 'typed_engine_r1:day_native_loaded_module_changed', 'typed_engine_r1:day_native_page_allocation_UNKNOWN', 'typed_engine_r1:day_native_record_allocation_UNKNOWN', 'typed_engine_r1:day_native_source_changed_during_read', 'typed_engine_r1:day_replay_parent_RAM25_margin', 'typed_engine_r1:day_retained_journal_coverage_UNKNOWN', 'typed_engine_r1:day_stock_changed_during_replay', 'typed_engine_r1:day_terminal_capture_bound', 'typed_engine_r1:finite_actual_acquisition_required', 'typed_engine_r1:finite_day_reservation_cap', 'typed_engine_r1:finite_duplicate_input_no_reexecution', 'typed_engine_r1:finite_old_task_no_reexecution', 'typed_engine_r1:finite_original_request_identity', 'typed_engine_r1:finite_parent_CP_instance_changed', 'typed_engine_r1:finite_parent_CP_snapshot_changed', 'typed_engine_r1:finite_parent_actual_C_window_method_required', 'typed_engine_r1:finite_parent_actual_allocation_unit_required', 'typed_engine_r1:finite_parent_actual_daily_overshoot_reconciliation_required', 'typed_engine_r1:finite_parent_actual_interval_allocation_UNKNOWN', 'typed_engine_r1:finite_parent_actual_interval_overshoot_reconciliation_required', 'typed_engine_r1:finite_parent_actual_reserved_growth_required', 'typed_engine_r1:finite_parent_actual_resource_acquisition_required', 'typed_engine_r1:finite_parent_additional_day_charges_exceed_budget', 'typed_engine_r1:finite_parent_control_source_not_frozen', 'typed_engine_r1:finite_parent_current_day_charge_UNKNOWN_or_decreased', 'typed_engine_r1:finite_parent_directory_depth_bound', 'typed_engine_r1:finite_parent_metadata_call_bound', 'typed_engine_r1:finite_parent_nonreentrant_execution', 'typed_engine_r1:finite_parent_old_task_no_reexecution', 'typed_engine_r1:finite_parent_original128MiB_growth_ceiling', 'typed_engine_r1:finite_parent_original_CP_context_wrapper_required', 'typed_engine_r1:finite_parent_original_CP_dependency_method_required', 'typed_engine_r1:finite_parent_original_CP_fault_callback_required', 'typed_engine_r1:finite_parent_original_CP_owned_required', 'typed_engine_r1:finite_parent_original_CP_writer_required', 'typed_engine_r1:finite_parent_original_request_coverage_required', 'typed_engine_r1:finite_parent_prior_reservations_changed', 'typed_engine_r1:finite_parent_request_does_not_cover_metadata_and_plan', 'typed_engine_r1:finite_parent_reserve_CP_CAS_changed', 'typed_engine_r1:finite_parent_terminal_physical_clock_changed', 'typed_engine_r1:finite_parent_terminal_scope_day_or_volume_changed', 'typed_engine_r1:finite_parent_window_business_day_changed', 'typed_engine_r1:finite_parent_window_clock_bound', 'typed_engine_r1:finite_parent_window_original_task_changed', 'typed_engine_r1:finite_peak_recovery_headroom', 'typed_engine_r1:finite_single_compute_slot_occupied', 'typed_engine_r1:finite_source_numeric_positive_reservation', 'typed_engine_r1:finite_storage_actual_custody_changed', 'typed_engine_r1:finite_storage_actual_lease_decreased', 'typed_engine_r1:finite_storage_authorization_binding_changed', 'typed_engine_r1:finite_storage_authorization_clock_or_lease_changed', 'typed_engine_r1:finite_storage_existing_grant_required', 'typed_engine_r1:finite_storage_first_failure_no_retry', 'typed_engine_r1:finite_storage_original_API_identity_changed', 'typed_engine_r1:finite_storage_original_API_readback_denied', 'typed_engine_r1:finite_storage_original_active_record_required', 'typed_engine_r1:finite_storage_original_body_changed', 'typed_engine_r1:finite_storage_original_received_renewal_required', 'typed_engine_r1:finite_storage_original_renewal_consumer_required', 'typed_engine_r1:finite_storage_original_single_slot_and_RAM_required', 'typed_engine_r1:finite_storage_original_task_claim_required', 'typed_engine_r1:finite_storage_renewal_readback_changed', 'typed_engine_r1:finite_storage_renewal_resource_caps_changed', 'typed_engine_r1:finite_storage_signed_reservation_too_small', 'typed_engine_r1:finite_storage_terminal_readback_or_lease_changed', 'typed_engine_r1:ft8_actual_live_IO_required', 'typed_engine_r1:ft8_actual_parent_allocation_receipt', 'typed_engine_r1:ft8_exact_cached_layout_required', 'typed_engine_r1:ft8_existing_active_original_task_required', 'typed_engine_r1:ft8_existing_actual_STARTED_required', 'typed_engine_r1:ft8_only_entry', 'typed_engine_r1:ft8_original_D_admission_required', 'typed_engine_r1:ft8_source_selected_child', 'typed_engine_r1:native_class_declaration_source_changed', 'typed_engine_r1:native_compiled_cache_bound', 'typed_engine_r1:native_context_wrapper_changed', 'typed_engine_r1:native_loaded_business_day_dependency_changed', 'typed_engine_r1:native_loaded_class_changed', 'typed_engine_r1:native_loaded_class_members_changed', 'typed_engine_r1:native_loaded_constant_changed', 'typed_engine_r1:native_loaded_consumer_changed', 'typed_engine_r1:native_loaded_defaults_changed', 'typed_engine_r1:native_loaded_dependency_changed', 'typed_engine_r1:native_loaded_function_changed', 'typed_engine_r1:native_loaded_method_changed', 'typed_engine_r1:native_loaded_standard_binding_changed', 'typed_engine_r1:parent_aggregate_payload_bound', 'typed_engine_r1:parent_contract_changed', 'typed_engine_r1:parent_creation_or_record_bound', 'typed_engine_r1:parent_effect_kind_or_amount', 'typed_engine_r1:parent_effect_original_claim', 'typed_engine_r1:parent_payload_bound', 'typed_engine_r1:parent_source_plan', 'typed_engine_r1:resource_CP_or_task_changed_during_acquisition', 'typed_engine_r1:resource_RAM25_D20GiB2peak', 'typed_engine_r1:resource_actual_CP_head_required_not_empty', 'typed_engine_r1:resource_actual_acquisition_incomplete', 'typed_engine_r1:resource_actual_day_plus_retained_charge_cap', 'typed_engine_r1:resource_actual_durable_queue_read_incomplete', 'typed_engine_r1:resource_actual_private_Job_UNKNOWN', 'typed_engine_r1:resource_canonical_bound', 'typed_engine_r1:resource_canonical_pending_bound_UNKNOWN', 'typed_engine_r1:resource_consumer_original_fragment_changed', 'typed_engine_r1:resource_current_durable_queue_bound_UNKNOWN', 'typed_engine_r1:resource_exact_canonical_snapshot_required', 'typed_engine_r1:resource_live_or_exact_typed_IO_required', 'typed_engine_r1:resource_metadata_original_task_required', 'typed_engine_r1:resource_native_day_measurement_UNKNOWN', 'typed_engine_r1:resource_native_sample_stale', 'typed_engine_r1:resource_old_CP_charge_UNKNOWN', 'typed_engine_r1:resource_original_CP_bound_method_changed', 'typed_engine_r1:resource_original_metadata_CP_binding_required', 'typed_engine_r1:resource_original_sources', 'typed_engine_r1:resource_outstanding_duplicate', 'typed_engine_r1:resource_relevant_native_actor_join_UNKNOWN', 'typed_engine_r1:resource_retained_day_charge_UNKNOWN', 'typed_engine_r1:resource_retained_inventory_bound', 'typed_engine_r1:resource_six_integer_fields_required', 'typed_engine_r1:resource_state_lock_busy', 'typed_engine_r1:resource_whole_read_bound', 'typed_engine_r1:stdlib_context_abstract_dispatch_changed', 'typed_engine_r1:stdlib_context_class_body_changed', 'typed_engine_r1:stdlib_context_class_members_changed', 'typed_engine_r1:stdlib_context_class_pointer_or_bases_changed', 'typed_engine_r1:stdlib_context_classmethod_changed', 'typed_engine_r1:stdlib_context_compiler_metadata_changed', 'typed_engine_r1:stdlib_context_generic_dependency_changed', 'typed_engine_r1:stdlib_context_source_bound', 'typed_engine_r1:stdlib_contextmanager_changed', 'typed_engine_r1:stdlib_contextmanager_dependency_changed', 'typed_engine_r1:stdlib_dispatch_builtins_changed', 'typed_engine_r1:stdlib_dispatch_global_binding_changed', 'typed_engine_r1:stdlib_dispatch_global_not_qualified', 'typed_engine_r1:stdlib_wraps_body_changed', 'typed_engine_r1:stdlib_wraps_defaults_changed', 'typed_engine_r1:stock_fixed_module_only', 'typed_engine_r1:stock_original_readonly_body_changed', 'typed_engine_r1:typed_D_path_required', 'typed_engine_r1:typed_STARTED_layout_required', 'typed_engine_r1:typed_attach_CP_changed', 'typed_engine_r1:typed_attach_worker_not_idle', 'typed_engine_r1:typed_bounded_timeout', 'typed_engine_r1:typed_declared_contextmanager_binding_changed', 'typed_engine_r1:typed_dynamic_writers_forbidden', 'typed_engine_r1:typed_exact_v2_v3_profile', 'typed_engine_r1:typed_finite_parent_window_required', 'typed_engine_r1:typed_fixed_D_volume', 'typed_engine_r1:typed_full_original_scope', 'typed_engine_r1:typed_idle_CAS', 'typed_engine_r1:typed_metadata_CP_instance_changed', 'typed_engine_r1:typed_metadata_C_method_changed', 'typed_engine_r1:typed_metadata_actual_ACK_identity_changed', 'typed_engine_r1:typed_metadata_actual_ACK_replay_conflict', 'typed_engine_r1:typed_metadata_actual_resource_acquisition_required', 'typed_engine_r1:typed_metadata_commit_boundary_changed', 'typed_engine_r1:typed_metadata_current_pending_headroom_or_day_unknown', 'typed_engine_r1:typed_metadata_existing_forward_decision_required', 'typed_engine_r1:typed_metadata_first_failure_no_automatic_retry', 'typed_engine_r1:typed_metadata_fixed_capacity_exhausted', 'typed_engine_r1:typed_metadata_instance_owner_method_changed', 'typed_engine_r1:typed_metadata_not_execution_permission', 'typed_engine_r1:typed_metadata_original_CP_dependency_changed', 'typed_engine_r1:typed_metadata_original_CP_instance_method_changed', 'typed_engine_r1:typed_metadata_original_fault_callback_changed', 'typed_engine_r1:typed_metadata_original_lineage_changed', 'typed_engine_r1:typed_metadata_original_numeric_reservation_required', 'typed_engine_r1:typed_metadata_original_owner_guard_changed', 'typed_engine_r1:typed_metadata_original_pre_sample_changed', 'typed_engine_r1:typed_metadata_original_writer_changed', 'typed_engine_r1:typed_metadata_retained_numeric_room_unknown', 'typed_engine_r1:typed_metadata_started_original_reservation', 'typed_engine_r1:typed_metadata_state_lock_busy', 'typed_engine_r1:typed_metadata_terminal_CAS_record_changed', 'typed_engine_r1:typed_metadata_terminal_original_ACK_custody_required', 'typed_engine_r1:typed_metadata_terminal_recovery_actual_sources_required', 'typed_engine_r1:typed_metadata_window_binding_or_clock_changed', 'typed_engine_r1:typed_metadata_writer_hook_body_changed', 'typed_engine_r1:typed_metadata_writer_hook_changed', 'typed_engine_r1:typed_metadata_writer_hook_closure_changed', 'typed_engine_r1:typed_offline_artifact_required', 'typed_engine_r1:typed_original_consumer_binding_changed', 'typed_engine_r1:typed_original_grant_and_inputs_required', 'typed_engine_r1:typed_original_parent_effect_reservation_required', 'typed_engine_r1:typed_path_or_command_override', 'typed_engine_r1:typed_path_outside_original_11_roots', 'typed_engine_r1:typed_pending_current_native_actor_Job_required', 'typed_engine_r1:typed_pending_execution_claim_changed', 'typed_engine_r1:typed_pending_forward_terminal_status_required', 'typed_engine_r1:typed_pending_immutable_identity_changed', 'typed_engine_r1:typed_pending_immutable_reference_required', 'typed_engine_r1:typed_pending_metadata_custody_changed', 'typed_engine_r1:typed_pending_metadata_requires_no_active_child', 'typed_engine_r1:typed_pending_original_forward_sample_required', 'typed_engine_r1:typed_pending_original_inventory_bound', 'typed_engine_r1:typed_pending_original_numeric_request_required', 'typed_engine_r1:typed_pending_original_recovery_required', 'typed_engine_r1:typed_pending_owned_forward_decision_required', 'typed_engine_r1:typed_pending_prior_failure_no_automatic_recovery', 'typed_engine_r1:typed_pending_started_requires_same_active_effect_custody', 'typed_engine_r1:typed_pending_terminal_lineage_or_custody_changed', 'typed_engine_r1:typed_pending_terminal_observation_identity_changed', 'typed_engine_r1:typed_private_IO_base_changed', 'typed_engine_r1:typed_private_class_changed', 'typed_engine_r1:typed_private_class_members_changed', 'typed_engine_r1:typed_private_context_declaration_changed', 'typed_engine_r1:typed_private_context_wrapper_changed', 'typed_engine_r1:typed_private_declared_context_wrapper_missing', 'typed_engine_r1:typed_private_decorator_not_supported', 'typed_engine_r1:typed_private_instance_method_shadowed', 'typed_engine_r1:typed_private_instance_type_changed', 'typed_engine_r1:typed_private_loaded_body_changed', 'typed_engine_r1:typed_private_source_not_in_fixed_index', 'typed_engine_r1:typed_private_source_path_changed', 'typed_engine_r1:typed_private_undeclared_wrapper', 'typed_engine_r1:typed_readonly_clone_preserves_CP_head_and_old_charges', 'typed_engine_r1:typed_research_only', 'typed_engine_r1:typed_route_task_changed', 'typed_engine_r1:typed_route_version_and_readonly', 'typed_engine_r1:typed_running_finite_window_required', 'typed_engine_r1:typed_runtime_READY_changed', 'typed_engine_r1:typed_runtime_profile', 'typed_engine_r1:typed_task_shape', 'typed_engine_r1:typed_task_type', 'typed_engine_r1:typed_version', 'typed_metadata_terminal_promotion_consumer_NOT_IMPLEMENTED', 'typed_metadata_writer_changed_before_close', 'typed_migration_r2:FT9_ORIGINAL_CLI_EFFECTS_NOT_FINITE_PARENT_ROUTED', 'typed_migration_r2:native_volume_close_unknown'))
+ 
+ def project(error,stage,task_id,effect_attempted):
+     code=str(error) if isinstance(error,ValueError) else None
+@@ -13,5 +13,5 @@
+         stage=stage if stage in STAGES else 'TASK',predicate=code if code in CODES else 'UNMAPPED',
+         exception_class=type(error).__name__ if type(error).__name__ in EXCEPTIONS else 'OTHER',
+         first_failure_preserved=True,raw_error_exported=False,effect_attempted=effect_attempted,
+-        engine_started=False if stage in STAGES-{'PARENT_CHILD','POST_PHYSICAL','CLOSE','ACK_METADATA'} else None,
++        engine_started=False if stage in STAGES-{'PARENT_CHILD','POST_PHYSICAL','CLOSE','ACK_METADATA','TERMINAL_METADATA'} else None,
+         new_grant=False,old_charge_released=False,refund=False,automatic_retry=False,execution_eligible=False)
+--- R6/verification/pending_checkpoint.py
++++ R7/verification/pending_checkpoint.py
+@@ -0,0 +1,122 @@
++"""Actual original recovery/inventory+new typed hold join on scratch.
++
++Scope owner and actual physical/native inputs are explicit synthetic boundaries;
++original CP methods and forward pure numerical interval validation run as-is.
++No source-review result is an actual Windows allocation or claim qualification.
++"""
++import contextlib,copy,io,json,runpy,tempfile,types
++from datetime import datetime,timezone
++from pathlib import Path
++HERE=Path(__file__).absolute().parent
++with contextlib.redirect_stdout(io.StringIO()) as out:e=runpy.run_path(str(HERE/'cp_writer_binding.py'))
++from qf_typed_migration_r2 import pending_checkpoint as p,metadata_window as m
++meta=e['meta'];c=e['consumer'];resource=e['resource'];cases=[]
++e['cp'].uuid=__import__('uuid')
++def passed(name):cases.append(dict(name=name,status='PASS'))
++def reject(name,call):
++ try:call()
++ except (ValueError,KeyError,TypeError,AttributeError):passed(name)
++ else:raise AssertionError(name+'_accepted')
++@contextlib.contextmanager
++def boundary(task):
++ yield dict(task_id=task,claim_id='CLAIM',generation='GEN',source='EXPLICIT_SYNTHETIC_OWNER',
++    scope_sha256=scope_sha,metadata_only=True,new_execution_permission=False,live_lease_issued=False)
++with tempfile.TemporaryDirectory(prefix='typed-pending-original-') as directory:
++ cp=meta.MetadataCheckpoint(Path(directory),e['scope'],lambda:boundary('TASK'));scope_sha=cp.scope_hash
++ now='2026-10-14T08:00:00+00:00'
++ before=dict(scope_sha256=scope_sha,business_day='2026-10-14',volume_id='SYNTHETIC_VOLUME',
++  current_stock_lower_bytes=1000,current_stock_upper_bytes=1200,daily_net_growth_upper_bytes=200,
++  observed_at=now,source_sample_sha256='a'*64)
++ sample=dict(schema='typed_finite_project_pre_effect_sample_v3',scope_sha256=scope_sha,day_usage=before)
++ sref=cp.immutable('sample',sample)
++ request=dict(task_id='TASK',input_sha256='c'*64,persistent_growth_bound_bytes=107118592,peak_bound_bytes=134217728)
++ decision=dict(schema='typed_finite_positive_storage_decision_r2',scope_sha256=scope_sha,
++  request_growth_bound_bytes=request['persistent_growth_bound_bytes'],request_peak_bound_bytes=request['peak_bound_bytes'],
++  admission_allowed=True,task_id='TASK',input_sha256=request['input_sha256'],
++  original_sample_sha256=sref['sha256'],typed_metadata_effects=dict(schema=m.SCHEMA,max_effects=m.MAX_EFFECTS,
++  max_record_bytes=m.MAX_RECORD,reservation_bytes=m.RESERVATION))
++ dref=cp.immutable('decision',decision)
++ state,head=cp.load();state['reservations']['TASK']=dict(request=request,decision=dref,status='STARTED',
++  claim_id='CLAIM',generation='GEN',ack=None,settlement_custody=None)
++ with boundary('TASK') as b:cp.commit(state,head,b,'SYNTHETIC_START')
++ worker=types.SimpleNamespace(node_id='NODE',_runtime_instance_id='GEN',_runtime_source_hash='d'*64)
++ target=types.SimpleNamespace(worker=worker,checkpoint=cp,scope_hash=scope_sha,
++  _task=None,active=None,_typed_first_failure=None,owner=types.SimpleNamespace(metadata_guard=boundary))
++ owned=dict(relevant_compute_inventory_complete=True,worker_generation='GEN',worker_source_sha256='d'*64,
++            active_compute_slot_upper_bound=0)
++ state,head=cp.load();recovery=cp.recovery();saved=copy.deepcopy(recovery)
++ original=resource.checkpoint_inventory(recovery)
++ assert original['unknown_task_ids']==['TASK'] and original['checkpoint_growth_reservation_bytes'] is None
++ passed('original_STARTED_recovery_unknown_null_G_P_CE_reproduced')
++ value=p.inventory(target,state,recovery,before,owned,metadata_task_id='TASK')
++ assert value['unknown_task_ids']==[] and value['checkpoint_growth_reservation_bytes']==107118592 and value['occupied_task_ids']==['TASK']
++ assert recovery==saved and cp.load()==(state,head)
++ passed('source_forward_same_metadata_custody_retains_full_G_P_without_CP_mutation')
++ value=p.inventory(target,state,recovery,before,owned)
++ assert value['unknown_task_ids']==['TASK'];passed('idle_unfinished_without_same_effect_custody_remains_UNKNOWN')
++ bad=copy.deepcopy(before);bad['current_stock_upper_bytes']=1000+107118593
++ assert p.inventory(target,state,recovery,bad,owned,metadata_task_id='TASK')['unknown_task_ids']==['TASK']
++ passed('actual_interval_overshoot_not_reclassified_numeric')
++ bad_owned=dict(owned,active_compute_slot_upper_bound=1)
++ assert p.inventory(target,state,recovery,before,bad_owned,metadata_task_id='TASK')['unknown_task_ids']==['TASK']
++ passed('active_child_cannot_become_metadata_idle')
++ legacy=copy.deepcopy(state);legacy['reservations']['OLD']=dict(status='STARTED',request=dict(task_id='OLD',
++  persistent_growth_bound_bytes=100,peak_bound_bytes=200),claim_id='OLD',generation='OLD')
++ rr=copy.deepcopy(recovery);rr['reservations']['OLD']=dict(legacy['reservations']['OLD'],recovery_class='UNKNOWN_OCCUPIED_NO_RETRY_OR_REFUND')
++ value=p.inventory(target,legacy,rr,before,owned,metadata_task_id='TASK')
++ assert value['unknown_task_ids']==['OLD'] and value['checkpoint_growth_reservation_bytes'] is None
++ passed('legacy_started_UNKNOWN_still_blocks_not_zero_or_refunded')
++ pending=copy.deepcopy(recovery);pending['pending']={'synthetic':True}
++ assert p.inventory(target,state,pending,before,owned,metadata_task_id='TASK')['unknown_task_ids']==['TASK']
++ passed('original_pending_intent_retained_no_typed_recovery_replay')
++ receipt=dict(original_hub_ack_verified=True,source='original_lifecycle.post_result',task_id='TASK',claim_id='CLAIM',
++  worker_generation='GEN',input_sha256='c'*64,result_sha256='e'*64,result_status='success',finished_at=now)
++ cp.save_original_success_ack('TASK',receipt,boundary)
++ state,head=cp.load();r=state['reservations']['TASK']
++ marker=dict(schema=p.SCHEMA,scope_sha256=scope_sha,task_id='TASK',claim_id='CLAIM',generation='GEN',
++  request_sha256=c.digest(r['request']),decision=r['decision'],ack=r['ack'],settlement_custody=r['settlement_custody'],
++  original_numeric_reservation_retained=True,new_execution_permission=False,refund=False)
++ r['typed_terminal']=cp.immutable('typed-terminal-held',marker);r['status']=p.STATUS
++ with boundary('TASK') as b:cp.commit(state,head,b,'SYNTHETIC_TERMINAL_HELD')
++ state,head=cp.load();recovery=cp.recovery()
++ assert resource.checkpoint_inventory(recovery)['checkpoint_growth_reservation_bytes']==107118592
++ passed('original_inventory_forward_terminal_still_occupied_positive_not_skip')
++ value=p.inventory(target,state,recovery,before,owned)
++ assert value['unknown_task_ids']==[] and value['checkpoint_growth_reservation_bytes']==107118592
++ passed('fresh_physical_terminal_recovery_without_new_CP_effect_or_refund')
++ prior=copy.deepcopy(target._typed_terminal_observations)
++ bad=copy.deepcopy(state['reservations']['TASK']);bad['claim_id']='OTHER'
++ reject('terminal_lineage_changed_after_observation_refuses',lambda:p.terminal_observed(target,'TASK',bad,before))
++ assert target._typed_terminal_observations==prior
++ target._typed_terminal_observations={}
++ bad=copy.deepcopy(before);bad['daily_net_growth_upper_bytes']=2000000001
++ assert p.inventory(target,state,recovery,bad,owned)['unknown_task_ids']==['TASK']
++ passed('uncached_terminal_actual_day_overshoot_requires_original_reconciliation')
++ # The real resource arithmetic consumes the forward original inventory,
++ # keeping net usage separate from positive held reservations.
++ from qf_typed_migration_r2 import resources
++ from datetime import timedelta
++ e['day'].c=c;e['day'].timedelta=timedelta
++ checked_at='2026-10-14T08:00:00+00:00'
++ measured=copy.deepcopy(before);measured['schema']='typed_actual_day_usage_upper_r2'
++ measured['observed_at']=checked_at;measured['old_charge_released']=False
++ target._typed_terminal_observations={}
++ target._typed_first_failure=None
++ proof=p.inventory(target,state,recovery,measured,owned)
++ canonical=dict(status='CANONICAL_READBACK_ONLY',node_id='NODE',generation='GEN',runtime_source_sha256='d'*64,
++  checked_at=checked_at,canonical_rows=[],unknown_canonical_task_ids=[],
++  canonical_unmatched_requested_growth_bytes=0,canonical_unmatched_requested_peak_bytes=0,
++  original_checkpoint_inventory=proof)
++ numeric=resources.project(worker,target,dict(ram_total_bytes=8*1024**3,ram_available_bytes=4*1024**3,
++  d_free_bytes=30*1024**3),measured,dict(pending_charge_unknown=False,owned_day_reserved_bytes=100,
++  business_day='2026-10-14'),canonical,dict(owned,status='MATCH'),
++  dict(queue_path_interval_complete=True,noncanonical_pending_growth_bytes=30,noncanonical_pending_peak_bytes=60),
++  at=checked_at)
++ assert numeric['d_project_net_growth_bytes']==200 and numeric['d_retained_growth_reservation_bytes']==107118722
++ passed('actual_resource_project_consumes_positive_held_CP_reserve_without_net_conflation')
++ target._typed_first_failure={'actual_failed':True}
++ reject('prior_failure_never_native_or_metadata_auto_retry',lambda:p.inventory(target,state,recovery,before,owned))
++print(json.dumps(dict(schema='typed_pending_original_CP_forward_author_r7',tests=len(cases),cases=cases,
++ original_CP_recovery_and_inventory_CodeTypes=True,old_recovery_unchanged=True,scratch_only=True,
++ native=False,Provider=False,API=False,production=False,actual_resource_or_grant=False,
++ seams=['source owner boundary synthetic','all11 physical and owned native Job evidence explicit inputs'],independent_review=False),indent=2))
+--- R6/verification/terminal_protocol.py
++++ R7/verification/terminal_protocol.py
+@@ -0,0 +1,103 @@
++"""Forward terminal function with actual original CP writers in isolated scratch.
++
++Native/resource/window qualification is an explicit boundary double. The full
++settle function, CP immutable/CAS/recovery and finite original effect counter
++run as-is; after-write sampling order and failed-marker retention are observed.
++"""
++import contextlib,copy,io,json,runpy,tempfile,types
++from datetime import datetime,timezone
++from pathlib import Path
++HERE=Path(__file__).absolute().parent
++with contextlib.redirect_stdout(io.StringIO()) as out:e=runpy.run_path(str(HERE/'cp_writer_binding.py'))
++from qf_typed_migration_r2 import metadata_window as m,pending_checkpoint as p
++meta=e['meta'];c=e['consumer'];resource=e['resource'];cases=[];e['cp'].uuid=__import__('uuid')
++def passed(name):cases.append(dict(name=name,status='PASS'))
++def reject(name,call):
++ try:call()
++ except (ValueError,KeyError,TypeError,AttributeError,RuntimeError):passed(name)
++ else:raise AssertionError(name+'_accepted')
++# All effect writer dependencies and hook CodeType/defaults/closures qualify
++# through the original implementations; only physical/custody window is inert.
++OriginalWindow=m.MetadataWindow
++m.qualify_metadata=lambda *a:True
++m.loaded.module=lambda *a:True
++class ExplicitWindowBoundary(OriginalWindow):
++ def __init__(self,target,task):
++  self.io=target;self.task_id=task;self.worker=target.worker;self.count=10;self.bytes=0
++  self.closed=False;self.failed=None;self.hooks={};self.original={};self.locked=False;self.C=None
++  self.bind();self.check_hooks();events.append('WINDOW_BEFORE_WRITES')
++ def check(self):
++  if self.hooks:self.check_hooks()
++  return True
++ def post(self):
++  state,_=self.io.checkpoint.load()
++  assert state['reservations'][self.task_id]['status']==p.STATUS
++  events.append('ACTUAL_POST_BOUNDARY_AFTER_COMMIT')
++  if failure=='READ_UNPROVEN':raise ValueError('SYNTHETIC_AFTER_WRITE_READ_UNPROVEN')
++  value=copy.deepcopy(usage)
++  if failure=='OVERSHOOT':value['daily_net_growth_upper_bytes']=2_000_000_001
++  interval=p.physical(self.io,self.task_id,state['reservations'][self.task_id],value)
++  return value,interval
++m.MetadataWindow=ExplicitWindowBoundary
++with tempfile.TemporaryDirectory(prefix='typed-terminal-protocol-') as directory:
++ scope_sha=c.scope_identity(e['scope']);now=datetime.now(timezone.utc).isoformat()
++ @contextlib.contextmanager
++ def owner(task):
++  yield dict(task_id=task,claim_id='CLAIM',generation='GEN',scope_sha256=scope_sha,
++   source='EXPLICIT_SYNTHETIC_METADATA_CUSTODY',metadata_only=True,new_execution_permission=False,live_lease_issued=False)
++ def setup(name):
++  cp=meta.MetadataCheckpoint(Path(directory)/name,e['scope'],lambda:owner('TASK'))
++  before=dict(scope_sha256=scope_sha,business_day='2026-10-14',volume_id='SYNTHETIC_VOLUME',
++   current_stock_lower_bytes=1000,current_stock_upper_bytes=1200,daily_net_growth_upper_bytes=200,
++   observed_at=now,source_sample_sha256='a'*64)
++  sample=dict(schema='typed_finite_project_pre_effect_sample_v3',scope_sha256=scope_sha,day_usage=before)
++  sref=cp.immutable('sample',sample)
++  request=dict(task_id='TASK',input_sha256='c'*64,persistent_growth_bound_bytes=107118592,peak_bound_bytes=134217728)
++  decision=dict(schema='typed_finite_positive_storage_decision_r2',scope_sha256=scope_sha,
++  request_growth_bound_bytes=request['persistent_growth_bound_bytes'],request_peak_bound_bytes=request['peak_bound_bytes'],
++  admission_allowed=True,task_id='TASK',input_sha256='c'*64,original_sample_sha256=sref['sha256'],
++   typed_metadata_effects=dict(schema=m.SCHEMA,max_effects=m.MAX_EFFECTS,max_record_bytes=m.MAX_RECORD,reservation_bytes=m.RESERVATION))
++  dref=cp.immutable('decision',decision);state,head=cp.load()
++  state['reservations']['TASK']=dict(status='STARTED',claim_id='CLAIM',generation='GEN',request=request,
++   decision=dref,ack=None,settlement_custody=None)
++  with owner('TASK') as b:cp.commit(state,head,b,'SYNTHETIC_START')
++  receipt=dict(original_hub_ack_verified=True,source='original_lifecycle.post_result',task_id='TASK',claim_id='CLAIM',
++   worker_generation='GEN',input_sha256='c'*64,result_sha256='e'*64,result_status='success',finished_at=now)
++  cp.save_original_success_ack('TASK',receipt,owner)
++  worker=types.SimpleNamespace(node_id='NODE',_runtime_instance_id='GEN',_runtime_source_hash='d'*64)
++  target=types.SimpleNamespace(worker=worker,checkpoint=cp,scope_hash=scope_sha,_typed_first_failure=None,
++   owner=types.SimpleNamespace(metadata_guard=owner))
++  return target,before
++ target,usage=setup('success');events=[];failure=None
++ value=m.settle(target,'TASK');r=target.checkpoint.load()[0]['reservations']['TASK']
++ assert value['storage_settled'] is True and value['reservation_retained'] is True and r['status']==p.STATUS
++ assert events==['WINDOW_BEFORE_WRITES','ACTUAL_POST_BOUNDARY_AFTER_COMMIT']
++ assert resource.checkpoint_inventory(target.checkpoint.recovery())['checkpoint_growth_reservation_bytes']==107118592
++ passed('full_settle_original_CAS_then_after_write_physical_then_completion_full_positive_hold')
++ assert 'immutable' not in vars(target.checkpoint) and 'commit' not in vars(target.checkpoint)
++ passed('original_CP_hooks_removed_after_qualified_terminal')
++ events=[];files=set(target.checkpoint.path.iterdir());value=m.settle(target,'TASK')
++ assert value['replay'] is True and not events and files==set(target.checkpoint.path.iterdir())
++ passed('same_terminal_replay_no_new_native_or_CP_writer_call')
++ old=target._typed_terminal_observations['TASK']['interval']['interval_growth_upper_bytes']
++ target._typed_terminal_observations['TASK']['interval']['interval_growth_upper_bytes']=old+1
++ reject('modified_terminal_cached_physical_projection_refuses',lambda:m.settle(target,'TASK'))
++ for mode in ('READ_UNPROVEN','OVERSHOOT'):
++  target,usage=setup(mode);failure=mode;events=[]
++  reject('terminal_'+mode+'_failure_after_head_retains_provisional_hold',lambda:m.settle(target,'TASK'))
++  assert target.checkpoint.load()[0]['reservations']['TASK']['status']==p.STATUS
++  assert target._typed_first_failure['first_failure_preserved'] is True
++  assert resource.checkpoint_inventory(target.checkpoint.recovery())['occupied_task_ids']==['TASK']
++  prior=list(events);reject('terminal_'+mode+'_failed_placeholder_never_repeats_native',lambda:m.settle(target,'TASK'))
++  assert events==prior and 'immutable' not in vars(target.checkpoint) and 'commit' not in vars(target.checkpoint)
++ target,usage=setup('badcustody');failure=None;events=[]
++ state,head=target.checkpoint.load();state['reservations']['TASK']['settlement_custody']['sha256']='0'*64
++ with owner('TASK') as b:target.checkpoint.commit(state,head,b,'SYNTHETIC_BAD_CUSTODY')
++ reject('original_ACK_custody_mismatch_before_terminal_marker',lambda:m.settle(target,'TASK'))
++ assert target.checkpoint.load()[0]['reservations']['TASK']['status']=='STARTED'
++ passed('bad_custody_preserves_started_not_terminal')
++m.MetadataWindow=OriginalWindow
++print(json.dumps(dict(schema='typed_terminal_protocol_original_CP_author_r7',tests=len(cases),cases=cases,
++ original_CP_writers=True,full_settle_CodeType=True,native=False,Provider=False,API=False,production=False,
++ seams=['actual metadata/custody native resource/C-window mocked; no effect qualification'],
++ old_charge_released=False,actual_resource_or_grant=False,independent_review=False),indent=2))

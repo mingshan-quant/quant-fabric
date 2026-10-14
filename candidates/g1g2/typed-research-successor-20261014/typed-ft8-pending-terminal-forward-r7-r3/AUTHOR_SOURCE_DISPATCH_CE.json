@@ -1,0 +1,12 @@
+{
+  "actual_Windows": false,
+  "fixed": "qualify exact pending module constants/all functions before dispatch, before marker and after actual post; qualify inventory function before call",
+  "new_authority": false,
+  "observed": "frozen R7 _settle original CodeType plus actual CP writer, mutation STATUS after explicit window boundary \u2192 original TERMINAL skips retained reservation",
+  "preserved": "R7 unchanged; R6 original STARTED inventory CE retained; no skip/refund in r2 positive path",
+  "previous_manifest_sha256": "497e55232bcb819807b24b767a66fbe15c97fb3ef0cc4c4e4504390e27a0511b",
+  "previous_source_sha256": "96b700e3e31decb93b5abc5bb3df0a75e2fead7b3db8096a902d622a3962ca37",
+  "production": false,
+  "schema": "typed_terminal_late_helper_source_CE_author_r7_r2",
+  "scope": "source/scratch CP only; actual native/metadata/window source qualification seam explicit"
+}

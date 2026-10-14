@@ -1,0 +1,20 @@
+{
+  "full_current_P_or_native_qualified": false,
+  "modified_or_added": [
+    "AUTHOR_FAILURES.json",
+    "AUTHOR_RESULT_INDEX.json",
+    "AUTHOR_SOURCE_DISPATCH_CE.json",
+    "AUTHOR_TERMINAL_PROTOCOL_RESULTS.json",
+    "ENTRY_AND_REMAINING.md",
+    "SOURCE_CONTRACT_FINAL.json",
+    "TYPED_IMPLEMENTATION_PINS.json",
+    "runtime/qf_typed_migration_r2/loaded.py",
+    "runtime/qf_typed_migration_r2/metadata_window.py",
+    "runtime/qf_typed_migration_r2/resources.py",
+    "verification/terminal_protocol.py"
+  ],
+  "old_freeze_changed": false,
+  "original_public_sources_changed": false,
+  "prior_manifest_sha256": "497e55232bcb819807b24b767a66fbe15c97fb3ef0cc4c4e4504390e27a0511b",
+  "schema": "typed_CP_terminal_helper_forward_receipt_r7_r2"
+}

@@ -1,0 +1,27 @@
+{
+  "full_eligible_P_qualified": false,
+  "full_research_qualified": false,
+  "modified_or_added": [
+    "AUTHOR_FAILURES.json",
+    "AUTHOR_PENDING_CHECKPOINT_RESULTS.json",
+    "AUTHOR_RESULT_INDEX.json",
+    "AUTHOR_TERMINAL_PROTOCOL_RESULTS.json",
+    "ENTRY_AND_REMAINING.md",
+    "R6_COMPOSITION_ADDENDUM.json",
+    "R6_STARTED_INVENTORY_CE.json",
+    "SOURCE_CONTRACT_FINAL.json",
+    "TYPED_IMPLEMENTATION_PINS.json",
+    "runtime/qf_typed_migration_r2/loaded.py",
+    "runtime/qf_typed_migration_r2/metadata_window.py",
+    "runtime/qf_typed_migration_r2/pending_checkpoint.py",
+    "runtime/qf_typed_migration_r2/resources.py",
+    "runtime/qf_typed_migration_r2/typed_failure.py",
+    "verification/pending_checkpoint.py",
+    "verification/terminal_protocol.py"
+  ],
+  "old_freeze_changed": false,
+  "original_public_CP_resource_changed": false,
+  "prior_composition_addendum_sha256": "2224ce9b5965995b541a7746e791f3954e609a0169e03c8474da1329f53f886e",
+  "prior_manifest_sha256": "f37011eb64708b3760bc10ba9454db74013b627b974b0b4e2453d73c64db3299",
+  "schema": "typed_CP_pending_terminal_forward_receipt_r7"
+}

@@ -1,0 +1,94 @@
+{
+  "schema": "independent_typed_pending_terminal_r7r2_source_composition_review_v1",
+  "verdict": "NO_GO_ORIGINAL_METADATA_GUARD_REJECTS_TYPED_HELD_TERMINAL",
+  "actual_utc": "2026-10-14T09:02:04.167019+00:00",
+  "manifest_sha256": "92489adc5998677d5fa373593066b7a35ebe1e2a982304ed101865de1a269963",
+  "files": 109,
+  "bytes": 1186774,
+  "all_size_SHA_gitblob_match_before_after": true,
+  "source_contract": {
+    "bytes": 29440,
+    "sha256": "3f8f389268d36d05dc9254d0fb1cafa9ae68425483c40756ef3bebb44df94deb"
+  },
+  "actual_checks": {
+    "selected_author_pending_replay": 13,
+    "selected_author_terminal_replay": 14,
+    "independent_pending_source_negative_checks": 17,
+    "independent_original_guard_control_flow_checks": 4,
+    "new_source_composition_CE": 1,
+    "native_claim_or_resource_calls": false
+  },
+  "new_counterexample": {
+    "source": "Original e824 OnDemandStorageOwner.metadata_guard full inner CodeType reads the original current checkpoint and permits only STARTED/TERMINAL. This guard is still required as the exact original same-self guard by R7r2 qualify_metadata and acquire.",
+    "baseline": "Actual original CP scratch STARTED record passes original guard. After actual original commit writes status TYPED_TERMINAL_HELD_R7, unchanged original guard raises original_started_reservation_required.",
+    "after_write": "Actual MetadataWindow.check permits new held status in its own initial check but then invokes that original guard. It raises before its actual C check/physical post read. The full settle consequently cannot complete its after-write physical boundary; the held CP remains occupied.",
+    "recovery": "Actual resources.acquire(metadata_task_id) selects the same original metadata guard. On held record it returns UNKNOWN at stage IO with first failure preserved before native read, so uncached terminal recovery cannot get a COMPLETE observation via that route.",
+    "fixture_honesty": "Original CP/Metadata writer and recovery bodies, original guard body, actual Window.check and actual acquire CodeTypes execute. _instance_owned/source/IO instance checks are explicit seams solely to reach the actual guard status test; no fake physical success, native/API/job/claim/grant is asserted."
+  },
+  "limited_mature_findings": [
+    "Pending numeric inventory retains exact positive original G107118592/P134217728 only for a same-effect original metadata/claim custody with source-owned decision/sample and conservative physical interval. It changes a private recovery copy, preserves original CP/recovery, keeps old unknown rows and pending intents, and does not refund/decrease original G/P.",
+    "Independent source/actor generation, complete-Job, active slot, scope/volume/clock/day cap, wrong metadata task and legacy/pending negatives retain UNKNOWN. These checks use explicit physical/Job/owner inputs and are not actual currentresource facts.",
+    "R7-r2 closes the prior late pending.STATUS=TERMINAL module dispatch CE by checking fixed pending helper at entry, immediately before marker/CAS and after post read, plus acquire-before-inventory. Exact helper qualifies; changed STATUS or replaced terminal helper body rejects through actual loaded.module/fixed index. Prior frozen R7 CE remains preserved.",
+    "Selected 27 author cases replayed successfully under their declared owner/native/Window seams. These seams mask the newly proved original guard status incompatibility and cannot certify complete terminal composition."
+  ],
+  "minimal_forward_request": "Version a narrow held-terminal metadata custody/observation consumer through original source-owned route, preserving original same Worker/CP/owner identity, scope, immutable ACK/custody/marker/request/decision lineage, positive G/P, no new execution/lease, pending/crash/no-refund behavior and actual after-write all11 boundary. Do not broaden all original statuses, replace original status by TERMINAL to skip inventory or weaken original guard through hash allowlist. Source writer owns implementation; no Owner receipt prerequisite.",
+  "prior_frozen_evidence": [
+    {
+      "scope": "R6 writer/counter local GO retained",
+      "review_sha256": "f461e65d8e1fb89fd49010c6ea4ee54a02a066179f65ac63d01c05d1474b9ec1"
+    },
+    {
+      "scope": "R6 STARTED inventory combination NO_GO retained",
+      "addendum_sha256": "2224ce9b5965995b541a7746e791f3954e609a0169e03c8474da1329f53f886e"
+    },
+    {
+      "scope": "R7 late STATUS dispatch original frozen CE retained",
+      "manifest_sha256": "497e55232bcb819807b24b767a66fbe15c97fb3ef0cc4c4e4504390e27a0511b"
+    }
+  ],
+  "remaining_limits": [
+    "Eligible actual986 API two definitions/constants/readers remain unreceived/unqualified; no old API reference certifies current P. Current realm26 obligations, actual all11/Job/actor/grant/loaded188 outer parent effects and FT9 vendor kernel remain their specific separate applicability gaps.",
+    "No new Worker publication, old failed native replay, parent ACK/result complete qualification, storage-release or economic result is signed. Old pending and charges are retained. Source GO for isolated arithmetic does not make this R7r2 complete terminal route ready."
+  ],
+  "source_evidence": {
+    "run_guard_CE.py": {
+      "bytes": 5944,
+      "sha256": "f8ee5a48e351aee6bdf4c5cc487b8f47524ba113672c1bd24215aa002af6a10b"
+    },
+    "GUARD_CE_RESULTS.json": {
+      "bytes": 1542,
+      "sha256": "dda56744351563fcc6e14e381467719448e63323521b4cefa7a024d7fe7e462d"
+    },
+    "run_pending_delta.py": {
+      "bytes": 5355,
+      "sha256": "330e0887bd2fe4ce7b1c6b66e31ee8792160fca6068890c4868ccfe431529e47"
+    },
+    "SOURCE_READBACK.json": {
+      "bytes": 166,
+      "sha256": "b744d7a40d88aedfb68e65ca039ba86eb50766e979c2aa9b46ee15b4c5be40c9"
+    },
+    "AUTHOR_PENDING_REPLAY.json": {
+      "bytes": 1954,
+      "sha256": "361a1afb9c09f3f49923d2d4d2b1efeea1ef61cc3268a1cf4c6b4dec7c66584e"
+    },
+    "AUTHOR_TERMINAL_REPLAY.json": {
+      "bytes": 2071,
+      "sha256": "eb35ab6945b9b4488052892f80454efaef08c68cd58eea262b738fddcbaaedb3"
+    },
+    "PENDING_INDEPENDENT_RESULTS.json": {
+      "bytes": 1993,
+      "sha256": "4abd0e4e85255db8e8f89e9e55eb3f8e3ac75a5e2e97a28d9f2d6be7e6ff47d0"
+    }
+  },
+  "activities": {
+    "candidate_source_edits": false,
+    "actual_original_CP_scratch_writes": true,
+    "native": false,
+    "Windows": false,
+    "real_API": false,
+    "Provider": false,
+    "production": false,
+    "grant": false,
+    "old_charge_released": false
+  }
+}

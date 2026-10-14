@@ -1,0 +1,71 @@
+{
+  "schema": "typed_pending_original_CP_forward_author_r7",
+  "tests": 13,
+  "cases": [
+    {
+      "name": "original_STARTED_recovery_unknown_null_G_P_CE_reproduced",
+      "status": "PASS"
+    },
+    {
+      "name": "source_forward_same_metadata_custody_retains_full_G_P_without_CP_mutation",
+      "status": "PASS"
+    },
+    {
+      "name": "idle_unfinished_without_same_effect_custody_remains_UNKNOWN",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_interval_overshoot_not_reclassified_numeric",
+      "status": "PASS"
+    },
+    {
+      "name": "active_child_cannot_become_metadata_idle",
+      "status": "PASS"
+    },
+    {
+      "name": "legacy_started_UNKNOWN_still_blocks_not_zero_or_refunded",
+      "status": "PASS"
+    },
+    {
+      "name": "original_pending_intent_retained_no_typed_recovery_replay",
+      "status": "PASS"
+    },
+    {
+      "name": "original_inventory_forward_terminal_still_occupied_positive_not_skip",
+      "status": "PASS"
+    },
+    {
+      "name": "fresh_physical_terminal_recovery_without_new_CP_effect_or_refund",
+      "status": "PASS"
+    },
+    {
+      "name": "terminal_lineage_changed_after_observation_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "uncached_terminal_actual_day_overshoot_requires_original_reconciliation",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_resource_project_consumes_positive_held_CP_reserve_without_net_conflation",
+      "status": "PASS"
+    },
+    {
+      "name": "prior_failure_never_native_or_metadata_auto_retry",
+      "status": "PASS"
+    }
+  ],
+  "original_CP_recovery_and_inventory_CodeTypes": true,
+  "old_recovery_unchanged": true,
+  "scratch_only": true,
+  "native": false,
+  "Provider": false,
+  "API": false,
+  "production": false,
+  "actual_resource_or_grant": false,
+  "seams": [
+    "source owner boundary synthetic",
+    "all11 physical and owned native Job evidence explicit inputs"
+  ],
+  "independent_review": false
+}

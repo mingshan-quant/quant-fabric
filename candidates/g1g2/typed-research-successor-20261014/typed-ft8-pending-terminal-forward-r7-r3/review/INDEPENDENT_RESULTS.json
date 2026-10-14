@@ -1,0 +1,109 @@
+{
+  "schema": "independent_held_metadata_custody_r7r3_delta",
+  "actual_utc": "2026-10-14T09:18:48.054187+00:00",
+  "checks": 23,
+  "cases": [
+    {
+      "name": "unchanged_public_metadata_guard_still_rejects_held",
+      "status": "PASS"
+    },
+    {
+      "name": "private_held_guard_original_generation_and_current_consumer_no_new_lease_or_CP_write",
+      "status": "PASS"
+    },
+    {
+      "name": "entry_owner_io_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "entry_owner_worker_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "entry_worker_IO_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "entry_owner_scope_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "entry_active_task_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "entry_first_failure_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "original_instance_owner_wrong_bound_self_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "missing_original_handle_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "yield_exit_node_identity_drift_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "yield_exit_source_identity_drift_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "yield_exit_same_handle_closed_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "yield_exit_claim_record_change_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "status_RESERVED_delegates_original_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "status_UNKNOWN_UNLISTED_delegates_original_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "status_ABANDONED_delegates_original_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "old_TERMINAL_delegates_same_original_guard_not_forward_plan",
+      "status": "PASS"
+    },
+    {
+      "name": "private_guard_shadow_fixed_source_qualifier_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "restored_exact_private_contextmanager_source_qualifies",
+      "status": "PASS"
+    },
+    {
+      "name": "resources_private_guard_ports_each_fixed_source_qualified",
+      "status": "PASS"
+    },
+    {
+      "name": "metadata_window_private_guard_ports_each_fixed_source_qualified",
+      "status": "PASS"
+    },
+    {
+      "name": "pending_checkpoint_private_guard_ports_each_fixed_source_qualified",
+      "status": "PASS"
+    }
+  ],
+  "original_e824_metadata_guard_and_instance_owner_CodeTypes": true,
+  "actual_private_source_qualifier": true,
+  "source_CP_on_scratch": true,
+  "scope_seams": [
+    "original inert lock handle object not native custody",
+    "original CP scope and constructor fixtures"
+  ],
+  "source_edits": false,
+  "native": false,
+  "production": false
+}

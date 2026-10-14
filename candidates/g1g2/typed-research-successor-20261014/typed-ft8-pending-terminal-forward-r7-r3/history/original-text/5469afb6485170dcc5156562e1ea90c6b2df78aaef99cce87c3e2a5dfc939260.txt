@@ -1,0 +1,99 @@
+--- R7/runtime/qf_typed_migration_r2/loaded.py
++++ R7-r2/runtime/qf_typed_migration_r2/loaded.py
+@@ -9,7 +9,7 @@
+ from qf_typed_engine_r1.source import need,read_source,nested
+ from .native_source import constants,defaults
+ 
+-INDEX_SHA='96883f169e355a39956c844bb4acfe17df6f4c10e3078084cd3c0f9abf314793'
++INDEX_SHA='5bef778e84a593db8c36d4da385d5b304a0de95dfbc164a0fe4c27a17d07131c'
+ INDEX_PATH=Path(__file__).absolute().parents[2]/'TYPED_IMPLEMENTATION_PINS.json'
+ _MUTABLE_MODULE_STATE={
+     'qf_typed_migration_r2.ft8_private':frozenset(('_LOADED','_LOADING','_ACCOUNTED')),
+--- R7/runtime/qf_typed_migration_r2/metadata_window.py
++++ R7-r2/runtime/qf_typed_migration_r2/metadata_window.py
+@@ -228,7 +228,7 @@
+     automatic second native attempt and no replay of the failed computation.
+     """
+     from . import pending_checkpoint as pending
+-    loaded.module(sys.modules[__name__]);qualify_metadata(io)
++    loaded.module(sys.modules[__name__]);loaded.module(pending);qualify_metadata(io)
+     need(getattr(io,'_typed_first_failure',None) is None,
+          'typed_metadata_first_failure_no_automatic_retry')
+     state,_=io.checkpoint.load();record=state['reservations'].get(task_id)
+@@ -263,6 +263,7 @@
+             decision=record['decision'],ack=record['ack'],settlement_custody=record['settlement_custody'],
+             original_numeric_reservation_retained=True,new_execution_permission=False,refund=False)
+         with io.owner.metadata_guard(task_id) as boundary:
++            loaded.module(pending)
+             state,head=io.checkpoint.load();actual=state['reservations'][task_id]
+             need(actual==record and actual['status']=='STARTED','typed_metadata_terminal_CAS_record_changed')
+             actual['typed_terminal']=io.checkpoint.immutable('typed-terminal-held',marker)
+@@ -271,6 +272,7 @@
+             # the unchanged checkpoint_inventory. Final qualification is here.
+             io.checkpoint.commit(state,head,boundary,'typed_terminal_held_r7:'+task_id)
+         post,interval=window.post()
++        loaded.module(pending)
+         after,_=io.checkpoint.load()
+         pending.terminal_observed(io,task_id,after['reservations'][task_id],post)
+         return dict(storage_settled=True,reservation_retained=True,old_charge_released=False,
+--- R7/runtime/qf_typed_migration_r2/resources.py
++++ R7-r2/runtime/qf_typed_migration_r2/resources.py
+@@ -174,6 +174,7 @@
+                 canonical=inventory.join(reply,worker,io,state,recovery,at=at)
+                 if type(io) is not typed_io.live.LiveResearchDIO:
+                     from . import pending_checkpoint
++                    loaded.module(pending_checkpoint)
+                     canonical['original_checkpoint_inventory']=pending_checkpoint.inventory(
+                         io,state,recovery,usage,owned,metadata_task_id=metadata_task_id)
+                 need(io._task==saved and io.checkpoint.load()==(state,head) and io.checkpoint.recovery()==recovery,
+--- R7/verification/terminal_protocol.py
++++ R7-r2/verification/terminal_protocol.py
+@@ -96,6 +96,48 @@
+  reject('original_ACK_custody_mismatch_before_terminal_marker',lambda:m.settle(target,'TASK'))
+  assert target.checkpoint.load()[0]['reservations']['TASK']['status']=='STARTED'
+  passed('bad_custody_preserves_started_not_terminal')
++ # Concrete caller-path CE: fixed module/function bytes, but its literal
++ # status changes after resource/window setup and before CP terminal commit.
++ # Native/window m qualification remains an explicit boundary seam; the
++ # pending helper qualifier is the actual fixed source/index implementation.
++ import ast
++ from qf_typed_engine_r1.source import nested
++ from qf_typed_migration_r2 import loaded as real_loaded
++ qualifier_code=compile(Path(real_loaded.__file__).read_bytes(),real_loaded.__file__,'exec',dont_inherit=True)
++ real_qualifier=types.FunctionType(nested(qualifier_code,'module'),vars(real_loaded),'module')
++ class Gate:
++  def module(self,actual):
++   if actual is p:return real_qualifier(p)
++   return True # same declared physical/window module qualification seam
++ m.loaded=Gate()
++ original_fake_window=ExplicitWindowBoundary
++ class LateSourceMutation(original_fake_window):
++  def __init__(self,*a):
++   super().__init__(*a)
++   p.STATUS='TERMINAL'
++ m.MetadataWindow=LateSourceMutation
++ oldfile=HERE.parents[1]/'typed-ft8-pending-terminal-forward-r7/runtime/qf_typed_migration_r2/metadata_window.py'
++ oldcode=compile(oldfile.read_bytes(),str(oldfile),'exec',dont_inherit=True)
++ oldbody=types.FunctionType(nested(oldcode,'_settle'),vars(m),'_settle')
++ original_status=p.STATUS
++ p.STATUS='TYPED_TERMINAL_HELD_R7'
++ target,usage=setup('old-status-CE');events=[];failure=None
++ oldbody(target,'TASK')
++ assert target.checkpoint.load()[0]['reservations']['TASK']['status']=='TERMINAL'
++ assert resource.checkpoint_inventory(target.checkpoint.recovery())['occupied_task_ids']==[]
++ passed('frozen_R7_late_pending_status_mutation_original_inventory_skip_CE_reproduced')
++ p.STATUS='TYPED_TERMINAL_HELD_R7'
++ target,usage=setup('new-status-rejection');events=[]
++ reject('forward_pending_source_recheck_before_marker_refuses_late_status_change',lambda:m.settle(target,'TASK'))
++ assert target.checkpoint.load()[0]['reservations']['TASK']['status']=='STARTED'
++ assert 'immutable' not in vars(target.checkpoint) and 'commit' not in vars(target.checkpoint)
++ passed('late_helper_status_change_no_terminal_file_or_reservation_release')
++ p.STATUS='TYPED_TERMINAL_HELD_R7'
++ m.MetadataWindow=ExplicitWindowBoundary
++ target,usage=setup('qualified-helper');events=[]
++ m.settle(target,'TASK')
++ assert target.checkpoint.load()[0]['reservations']['TASK']['status']==p.STATUS
++ passed('actual_pending_source_qualifier_success_path_composes_with_original_CP_terminal')
+ m.MetadataWindow=OriginalWindow
+ print(json.dumps(dict(schema='typed_terminal_protocol_original_CP_author_r7',tests=len(cases),cases=cases,
+  original_CP_writers=True,full_settle_CodeType=True,native=False,Provider=False,API=False,production=False,

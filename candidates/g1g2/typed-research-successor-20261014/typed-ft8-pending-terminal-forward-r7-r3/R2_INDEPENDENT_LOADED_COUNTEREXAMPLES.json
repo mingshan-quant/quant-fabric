@@ -1,0 +1,40 @@
+{
+  "schema": "independent_typed_private_decorator_CE_r2",
+  "verdict": "NO_GO_LOADED_WRAPPER_DECLARATION_MISSING",
+  "cases": [
+    {
+      "name": "actual_fixed_private_graph_qualifies",
+      "status": "PASS"
+    },
+    {
+      "name": "ordinary_scoped_import_wrapped_in_genuine_contextmanager",
+      "status": "COUNTEREXAMPLE",
+      "actual_qualified": true,
+      "original_AST_decorator_list_empty": true,
+      "changed_call_result": "_GeneratorContextManager instead of original private IO view",
+      "original_function_executed": false
+    },
+    {
+      "name": "ordinary_function_added_wrapped_None",
+      "status": "COUNTEREXAMPLE",
+      "actual_qualified": true
+    },
+    {
+      "name": "typed_io_sources_ordinary_base_method_context_wrapped",
+      "status": "COUNTEREXAMPLE",
+      "actual_qualified": true,
+      "original_disk_source_unchanged": true
+    },
+    {
+      "name": "current_sources_ordinary_base_method_context_wrapped",
+      "status": "COUNTEREXAMPLE",
+      "actual_qualified": true,
+      "original_disk_source_unchanged": true
+    }
+  ],
+  "source_modified": false,
+  "qualification_actual_function": true,
+  "native": false,
+  "production": false,
+  "public180_modules_changed": false
+}

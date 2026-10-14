@@ -1,0 +1,128 @@
+{
+  "actual_native_runs": 0,
+  "failures": [
+    {
+      "cause": "AST class-only compilation changes CPython 3.14 compiler global hints versus original module compilation. Fixture now constructs classes from original full-module CodeType without running module/app.",
+      "exception_class": "SourceRefusal",
+      "kind": "fixture_only",
+      "predicate": "actual_base_IO_method_changed",
+      "source_failure_claimed": false
+    },
+    {
+      "cause": "Raw Windows string ended in backslash in inserted test fixture; corrected to PureWindowsPath construction.",
+      "exception_class": "SyntaxError",
+      "kind": "fixture_only",
+      "source_failure_claimed": false
+    },
+    {
+      "cause": "Parent R2 verification still expected old 12-field v1 after inheriting frozen forward v3 resource code. Expected fixture wire changed to explicit 13-field v3; original old-wire CE remains in frozen R3 tests.",
+      "exception_class": "AssertionError",
+      "kind": "fixture_only",
+      "source_failure_claimed": false
+    },
+    {
+      "cause": "New private FT8 definition test initially omitted sibling R1 runtime path; added exact known sibling path. No app/source failure claimed.",
+      "exception_class": "ModuleNotFoundError",
+      "kind": "fixture_only",
+      "source_failure_claimed": false
+    },
+    {
+      "cause": "The fixed R3/CP-forward-r2 acquisition COMPLETE branch returns r2 while the finite consumer requires r3. Corrected only in a new schema delta and the unfrozen typed candidate; all older freezes retained.",
+      "kind": "source_contract_counterexample",
+      "native_failure_claimed": false,
+      "predicate": "SUCCESS_R2_SCHEMA_VS_R3_CONSUMER"
+    },
+    {
+      "cause": "Initial finite parent fixture omitted sibling R1 runtime lookup; corrected fixed path. No application/source failure claimed.",
+      "exception_class": "ModuleNotFoundError",
+      "kind": "fixture_only"
+    },
+    {
+      "cause": "Initial finite-parent IO double omitted binding and later active fields; corrected declared double. No source/runtime success inferred.",
+      "exception_class": "AttributeError",
+      "kind": "fixture_only"
+    },
+    {
+      "cause": "Private-parent body negative mistakenly targeted nonexistent Precharge.write; corrected to exact original Precharge.commit.",
+      "exception_class": "AttributeError",
+      "kind": "fixture_only"
+    },
+    {
+      "cause": "Storage fixture audit initially caught Python ctypes stdlib initialization during late source checker import; stdlib source checker initialization now precedes audit, which still forbids every subsequent native/process/database/network action.",
+      "exception_class": "AssertionError",
+      "kind": "fixture_only"
+    },
+    {
+      "cause": "Schema-only forward fixture initially attempted numeric decision import from standalone R3, which does not include decision.py. Replaced with its fixed nonexecuted original consumer text for exact schema comparison.",
+      "exception_class": "ImportError",
+      "kind": "fixture_only"
+    }
+  ],
+  "r3_fixture_integration_failure": {
+    "cause": "author first AST lookup used native PINS for externally qualified metadata source; corrected by recompiling same supplied whole CodeType and reading its matching AST",
+    "exception_class": "KeyError",
+    "predicate": "qf_d_terminal_metadata",
+    "scope": "source checker integration fixture; no native or production attempt"
+  },
+  "r4_fixture_integration_failure": {
+    "cause": "first strict AbstractContextManager member set omitted source class generated dict/weakref; corrected exact declared class shape",
+    "predicate": "stdlib_context_class_members_changed",
+    "scope": "author checker fixture only; no application/native/production execution"
+  },
+  "r6_fixture_failures": [
+    {
+      "cause": "ACK/custody count was eight; actual original commit calls both immutable intent/state, so real total is ten",
+      "scope": "author assertion corrected against original CP body"
+    },
+    {
+      "cause": "definition-only CP fixture omitted uuid namespace",
+      "scope": "stdlib namespace provided for scratch original commit; no source defect claim"
+    },
+    {
+      "cause": "old author plan fixture hardcoded64 initial metadata calls; versioned original total64 now44+20",
+      "scope": "author fixture changed to source initial bound"
+    }
+  ],
+  "r7_author_harness_failures": [
+    {
+      "entry": "verification/general.py",
+      "exit": 2,
+      "kind": "MISSING_TEST_ENTRY",
+      "scope": "wrong filename; no source application invoked; prior run.py results retained"
+    },
+    {
+      "entry": "verification/pending_checkpoint.py",
+      "exception": "NameError:c",
+      "kind": "MISSING_AST_NAMESPACE_IMPORT",
+      "scope": "selected original day function harness omitted module consumer c; fixed harness namespace only"
+    },
+    {
+      "entry": "verification/pending_checkpoint.py",
+      "exception": "resource_old_CP_charge_UNKNOWN",
+      "kind": "FIXTURE_CLOCK_ORDER",
+      "scope": "fixed resource projection timestamp was earlier than actual harness pre-sample; correct conservative refusal; pre/post now use same synthetic fixed interval"
+    }
+  ],
+  "r7_r2_harness_failures": [
+    {
+      "correction": "use original loaded.module CodeType compiled from exact r2 source with its own module globals/fixed index; no application initializers",
+      "exit": 1,
+      "kind": "QUALIFIER_TEST_SEAM_MASKED",
+      "observed": "initial negative used saved loaded.module after prior harness stub, so the supposedly real qualifier was still inert",
+      "scope": "author harness only; final negative and positive reproduced with actual qualifier"
+    }
+  ],
+  "r7_r3_harness_failures": [
+    {
+      "exception": "NameError:c",
+      "kind": "ORIGINAL_AST_NAMESPACE_IMPORT",
+      "scope": "actual e824 guard harness needed same consumer c namespace; no source patch"
+    },
+    {
+      "exception": "AttributeError:close",
+      "kind": "MISSING_NATIVE_BOUNDARY_CLOSE",
+      "scope": "inert native C boundary omitted cleanup method; after-write guard passed and first failure latch preserved; fixed test boundary only"
+    }
+  ],
+  "schema": "author_fixture_failures_r2"
+}

@@ -1,0 +1,213 @@
+"""Actual original IO/CP/day/native/canonical producer for a forward v3 consumer.
+
+The v3 projection is emitted only when actual all11/day allocation, retained
+charge, canonical inventory and native Job facts are all known. No partial-v2 null, globalP, stale ticket or free space becomes zero.
+"""
+from copy import deepcopy
+from datetime import datetime, timezone
+import hashlib
+import importlib
+import json
+from pathlib import Path
+import time
+import types
+from qf_typed_engine_r1 import process_scope as jobs, binding
+from qf_typed_engine_r1.source import need, read_source, checked_function, checked_class, checked_method
+from . import current as typed_io
+
+RESOURCE_SHA = 'a6c5cfb3555c18e803af663303d8f352a49d4f6f1b1a89c3b6a003bdedf1101c'
+DAY_SHA = 'fa6b04a2cd8942a34e0cd860bd324a189165431cb645b98e01ec519000bc42b8'
+CHECKPOINT_SHA='7b41abdef3b4a6681b06dcc5199a691e4654074fdd6963233f59fa3f86696000'
+METADATA_SHA='224bb8b266cd4b703db3180c33f532b1a8a4720e2eb4f8c9def7c59c1a7bf616'
+INVENTORY_SHA = 'fc973fea38572d6c65416b4617178524dc5358962f4f9aebb28ab9faa67f8719'
+
+def project(worker, io, native, usage, day_observation,
+            canonical, owned, queues, *, at):
+    """Pure validation after real acquisition; explicit v3 retained-growth field.
+
+    This is not a settlement or new authority. Terminal Hub state does not
+    release CP charges. All original coherence/boundary semantics are retained.
+    """
+    c = typed_io.original_io.c
+    need(type(native) is dict and type(day_observation) is dict and type(canonical) is dict,
+         'resource_original_sources')
+    need(type(usage) is dict and usage.get('schema') == 'typed_actual_day_usage_upper_r2' and
+         usage.get('scope_sha256') == io.scope_hash and type(usage.get('daily_net_growth_upper_bytes')) is int and
+         usage['daily_net_growth_upper_bytes'] >= 0 and usage.get('old_charge_released') is False,
+         'resource_native_day_measurement_UNKNOWN')
+    need(0 <= (c.instant(at)-c.instant(usage['observed_at'])).total_seconds() <= 90,
+         'resource_native_sample_stale')
+    day = importlib.import_module('qf_d_day_charge')
+    need(day_observation.get('pending_charge_unknown') is False and
+         type(day_observation.get('owned_day_reserved_bytes')) is int and
+         day_observation['owned_day_reserved_bytes']>=0 and
+         day_observation.get('business_day') == usage['business_day'] == day.day(c.instant(at)),
+         'resource_retained_day_charge_UNKNOWN')
+    checkpoint = canonical.get('original_checkpoint_inventory') or {}
+    need(type(checkpoint.get('checkpoint_growth_reservation_bytes')) is int and
+         type(checkpoint.get('checkpoint_peak_reservation_bytes')) is int and
+         checkpoint['checkpoint_growth_reservation_bytes']>=0 and checkpoint['checkpoint_peak_reservation_bytes']>=0 and
+         checkpoint.get('unknown_task_ids') == [], 'resource_old_CP_charge_UNKNOWN')
+    need(canonical.get('status') == 'CANONICAL_READBACK_ONLY' and
+         canonical.get('node_id') == worker.node_id and canonical.get('generation') == worker._runtime_instance_id and
+         canonical.get('runtime_source_sha256') == worker._runtime_source_hash and
+         0 <= (c.instant(at)-c.instant(canonical['checked_at'])).total_seconds() <= 5,
+         'resource_exact_canonical_snapshot_required')
+    rows = canonical['canonical_rows']
+    need(type(rows) is list and len(rows) <= 256, 'resource_canonical_bound')
+    ids = []
+    for row in rows:
+        # This precisely preserves the original v1 issuer's outstanding set.
+        # Stale/legacy statuses are not silently declared terminal here.
+        if (row.get('canonical_terminal') is False and row.get('status') != 'pending' and
+                row.get('task_type') == 'freqtrade_min_backtest'):
+            ids.append(row['task_id'])
+    need(len(ids) == len(set(ids)), 'resource_outstanding_duplicate')
+    need(owned.get('status') == 'MATCH' and owned.get('worker_generation') == worker._runtime_instance_id and
+         owned.get('worker_source_sha256') == worker._runtime_source_hash and
+         type(owned.get('active_compute_slot_upper_bound')) is int and
+         0 <= owned['active_compute_slot_upper_bound'] <= 1,
+         'resource_actual_private_Job_UNKNOWN')
+    # Owned-only registry is a source observation, not a foreign absence proof.
+    # The original issuer currently needs a relevant-compute count. An unjoined
+    # native actor family observation cannot be relabeled that count.
+    need(owned.get('relevant_compute_inventory_complete') is True,
+         'resource_relevant_native_actor_join_UNKNOWN')
+    need(canonical.get('unknown_canonical_task_ids') == [] and
+         all(type(canonical.get(k)) is int and canonical[k] >= 0 for k in
+             ('canonical_unmatched_requested_growth_bytes','canonical_unmatched_requested_peak_bytes')),
+         'resource_canonical_pending_bound_UNKNOWN')
+    need(queues.get('queue_path_interval_complete') is True and
+         all(type(queues.get(k)) is int and queues[k]>=0 for k in
+             ('noncanonical_pending_growth_bytes','noncanonical_pending_peak_bytes')),
+         'resource_current_durable_queue_bound_UNKNOWN')
+    peak = checkpoint['checkpoint_peak_reservation_bytes'] + canonical['canonical_unmatched_requested_peak_bytes'] + queues['noncanonical_pending_peak_bytes']
+    values = {k:native.get(k) for k in ('ram_total_bytes','ram_available_bytes','d_free_bytes')}
+    values.update(d_project_net_growth_bytes=usage['daily_net_growth_upper_bytes'],
+        active_compute_processes=owned['active_compute_slot_upper_bound'],temporary_peak_bytes=peak)
+    need(all(type(value) is int and value >= 0 for value in values.values()) and values['ram_total_bytes'] > 0,
+         'resource_six_integer_fields_required')
+    need(values['ram_available_bytes'] >= (values['ram_total_bytes']+3)//4 and
+         values['d_free_bytes'] >= max(20*1024**3,2*peak), 'resource_RAM25_D20GiB2peak')
+    retained = (day_observation['owned_day_reserved_bytes'] + checkpoint['checkpoint_growth_reservation_bytes'] +
+                canonical['canonical_unmatched_requested_growth_bytes'] + queues['noncanonical_pending_growth_bytes'])
+    need(values['d_project_net_growth_bytes'] + retained <= 2_000_000_000,
+         'resource_actual_day_plus_retained_charge_cap')
+    return dict(schema_version='worker_deterministic_resources_v3', generation=worker._runtime_instance_id,
+        observed_utc=at, business_day=day.day(c.instant(at)), source_identity=worker._runtime_source_hash,
+        outstanding_task_ids=sorted(ids), d_retained_growth_reservation_bytes=retained, **values)
+
+def original_reads(io, resources, day):
+    cp=importlib.import_module('qf_d_storage.checkpoint')
+    read_source(cp.__file__,CHECKPOINT_SHA)
+    metadata=importlib.import_module('qf_d_terminal_metadata')
+    code=compile(read_source(metadata.__file__,METADATA_SHA),metadata.__file__,'exec',dont_inherit=True)
+    from .native_source import klass
+    actual=klass(metadata,code,'MetadataCheckpoint',(cp.Checkpoint,))
+    need(type(io.checkpoint) is actual and cp.Checkpoint.__bases__==(object,) and
+         typed_io.live.MetadataCheckpoint is actual and metadata.Checkpoint is cp.Checkpoint and
+         metadata.c is typed_io.original_io.c and metadata.decode is cp.decode and metadata.plain is cp.plain,
+         'resource_original_metadata_CP_binding_required')
+    for name in ('plain','decode'):checked_function(cp,CHECKPOINT_SHA,name)
+    for name in ('read','load','recovery'):
+        expected=checked_method(cp,CHECKPOINT_SHA,'Checkpoint',name)
+        bound=getattr(io.checkpoint,name,None)
+        need(type(bound) is types.MethodType and bound.__self__ is io.checkpoint and
+             bound.__func__ is expected,'resource_original_CP_bound_method_changed')
+    checked_function(resources,RESOURCE_SHA,'native_memory_and_D')
+    checked_function(resources,RESOURCE_SHA,'checkpoint_inventory')
+    checked_function(day,DAY_SHA,'recovery_observation')
+
+def acquire(worker,*,metadata_task_id=None):
+    """Actual read-only bundle for idle heartbeat or this original live claim.
+
+    Current task custody uses original owner.guard; it does not invoke the
+    idle-only observation guard while a claim is running. No caller supplies
+    acquisition facts or an invented complete flag.
+    """
+    start=time.monotonic();stage='IO';io=getattr(worker,'_research_d_io',None)
+    try:
+        typed_io.sources()
+        if type(io) is not typed_io.live.LiveResearchDIO:
+            from .io import TypedResearchDIO
+            from . import loaded,io as typed_module
+            need(type(io) is TypedResearchDIO,'resource_live_or_exact_typed_IO_required')
+            loaded.instance(io,typed_module,'TypedResearchDIO')
+            io.validate_current()
+        resources=importlib.import_module('qf_d_resource_producer')
+        day=importlib.import_module('qf_d_day_charge')
+        from . import canonical_port as inventory
+        original_reads(io,resources,day)
+        lock=worker._research_d_state_lock
+        need(lock.acquire(blocking=False),'resource_state_lock_busy')
+        try:
+            saved=deepcopy(io._task)
+            if metadata_task_id is not None:
+                need(saved is None and type(metadata_task_id) is str and metadata_task_id,
+                     'resource_metadata_original_task_required')
+                custody=io.owner.metadata_guard(metadata_task_id)
+            else:
+                custody=io.owner.observation_guard() if saved is None else io.owner.guard(saved)
+            with custody:
+                stage='CHECKPOINT';state,head=io.checkpoint.load();recovery=io.checkpoint.recovery()
+                need(head is not None,'resource_actual_CP_head_required_not_empty')
+                retained=set(state['reservations'])
+                for operation in (state.get(day.FIELD) or {}).get('operations',{}).values():
+                    retained.add(operation['boundary']['task_id'])
+                need(len(retained)<=256,'resource_retained_inventory_bound')
+                day_value=day.recovery_observation(io.checkpoint)
+                from .day_usage import capture
+                stage='NATIVE_DAY';usage=capture(worker,io)
+                from .owned_domain import capture as read_queues
+                stage='DURABLE_QUEUES';queues=read_queues(worker,io,state)
+                stage='JOB';read_source(jobs.__file__,binding.PROCESS_SHA)
+                checked_class(jobs,binding.PROCESS_SHA,'ProcessScope')
+                from .compute import observe
+                owned=observe(worker)
+                # Native RAM/free and canonical snapshot are acquired last,
+                # keeping their actual age inside original 90s/5s contracts.
+                stage='NATIVE';original_reads(io,resources,day);native=resources.native_memory_and_D()
+                stage='CANONICAL';reply=worker.client.post(inventory.PATH,dict(node_id=worker.node_id,
+                    worker_generation=worker._runtime_instance_id,runtime_source_hash=worker._runtime_source_hash,
+                    retained_task_ids=sorted(retained)))
+                at=datetime.now(timezone.utc).isoformat()
+                canonical=inventory.join(reply,worker,io,state,recovery,at=at)
+                if type(io) is not typed_io.live.LiveResearchDIO:
+                    from . import pending_checkpoint
+                    loaded.module(pending_checkpoint)
+                    canonical['original_checkpoint_inventory']=pending_checkpoint.inventory(
+                        io,state,recovery,usage,owned,metadata_task_id=metadata_task_id)
+                need(io._task==saved and io.checkpoint.load()==(state,head) and io.checkpoint.recovery()==recovery,
+                     'resource_CP_or_task_changed_during_acquisition')
+                typed_io.sources();original_reads(io,resources,day)
+                need(0<=time.monotonic()-start<=85,'resource_whole_read_bound')
+                return dict(schema='typed_original_resource_acquisition_r3',at=at,state=state,head=head,
+                    native=native,usage=usage,day=day_value,canonical=canonical,owned=owned,queues=queues,
+                    stage='COMPLETE',execution_eligible=False)
+        finally:lock.release()
+    except (ValueError,OSError,KeyError,TypeError,ImportError,AttributeError) as error:
+        from .diagnostics import predicate
+        return {'schema':'typed_original_resource_acquisition_r3','stage':stage,
+            'predicate':predicate(error),'exception_class':type(error).__name__,
+            'first_failure_preserved':True,'status':'UNKNOWN','execution_eligible':False,
+            'old_charge_released':False,'automatic_retry':False,'raw_error_exported':False}
+
+
+def produce(worker):
+    """Forward full-v3 heartbeat schema or explicit partial; never a grant."""
+    value=acquire(worker)
+    try:
+        need(value.get('stage')=='COMPLETE','resource_actual_acquisition_incomplete')
+        io=worker._research_d_io
+        return project(worker,io,value['native'],value['usage'],value['day'],
+                       value['canonical'],value['owned'],value['queues'],at=value['at'])
+    except (ValueError,OSError,KeyError,TypeError,ImportError,AttributeError) as error:
+        from .diagnostics import predicate
+        return {'schema_version':'worker_deterministic_resource_partial_v2','generation':worker._runtime_instance_id,
+            'stage':value.get('stage') if value.get('stage')!='COMPLETE' else 'PROJECT',
+            'predicate':value.get('predicate',predicate(error)),
+            'exception_class':value.get('exception_class',type(error).__name__),
+            'first_failure_preserved':True,'execution_eligible':False,
+            'd_project_net_growth_bytes':None,'active_compute_processes':None,'temporary_peak_bytes':None,
+            'old_charge_released':False,'external_pending_complete':False,'automatic_retry':False,
+            'raw_error_exported':False}

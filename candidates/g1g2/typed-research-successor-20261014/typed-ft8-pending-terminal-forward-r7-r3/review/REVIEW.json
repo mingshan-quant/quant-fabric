@@ -1,0 +1,68 @@
+{
+  "schema": "independent_held_terminal_metadata_custody_r7r3_source_forward_review_v1",
+  "verdict": "LIMITED_HELD_METADATA_CUSTODY_SOURCE_FORWARD_GO_NOT_CURRENT_RUNTIME_OR_NATIVE",
+  "actual_utc": "2026-10-14T09:21:02.264311+00:00",
+  "manifest_sha256": "1c2025d651ebbb3ff447746912e0a92da964e2c6a4d77411fb0cc7dd7fa768c7",
+  "files": 115,
+  "bytes": 1282362,
+  "all_size_SHA_gitblob_match_before_after": true,
+  "source_contract": {
+    "bytes": 30607,
+    "sha256": "a853761a7fa42e630d4bc93cad919395892bcddf6dbcda069d0cd1ad9eca5544"
+  },
+  "actual_checks": {
+    "author_selected_metadata_custody_replay": 18,
+    "independent_delta_checks": 23,
+    "new_counterexamples": 0,
+    "full307_or289_suite_repeated": false
+  },
+  "old_source_reject_preserved": {
+    "R7r2_review_sha256": "a8d037ea32604f77a464872927e5cfdf9b85dd94b044dcd468bb48336cda04da",
+    "source_CE": "Original e824 metadata_guard still rejects TYPED_TERMINAL_HELD_R7; R7r3 does not change or whitelist it. Prior exact review/rawCE/reproducer are byte-exact reused members.",
+    "forward_closure": "Only private helper guards exact held immutable ACK/custody/marker/decision/request plan with the real original same-self instance owner. Real Window.check and full settle original CP writer fixture now cross the held post/check using this helper; source port qualifications are present in Window/resource/pending consumers."
+  },
+  "findings": [
+    "Private metadata_custody.source qualifies its own fixed module plus pending helper, current public source graph, original exact owner type/io/worker/scope and same-self original _instance_owned/metadata_guard functions. No public e824 or shared180 source body is replaced.",
+    "STARTED and old TERMINAL still delegate original guard. Independent RESERVED/UNKNOWN/ABANDONED cases retain original rejection. Precise held path validates immutable terminal marker, original ACK/custody, decision/sample/request numeric plan before yielding metadata-only/no execution/no lease while retaining the positive original reservation.",
+    "Held yield exit again checks helper/source, original instance ownership, exact same handle, whole original record, Worker node/generation/source/scope, no _task/active/first failure. Independent wrong-owner/io/worker/scope, wrong bound self, missing/closed/replaced handle, node/source drift and changed claim record refuse.",
+    "Independent held positive returns original claim generation and separate current consumer generation without CP writes or new lease. Exact private contextmanager source qualifies; body shadow refuses. All three consuming modules qualify the private helper before each guard call.",
+    "Selected author source replay executes original e824 metadata guard and LocalStorageOwner._instance_owned CodeTypes, original CP writes, and full actual settle function. Its real private/original guard lets the after-held Window.check/post complete under declared native/C/resource setup seams. Original CP hooks are restored; G107118592 positive retained and no refund/deletion/new auth results are inferred.",
+    "Previously reviewed R7/r2 numeric inventory/source-helper behavior, R6 ACK effects, R5 namespace and R4 renewal evidence reused. Exact renewal source is unchanged. No synthetic actor/current P result becomes a real native resource observation."
+  ],
+  "applicability_and_remaining": [
+    "This is a fixed source forward qualification of the held custody/consumer correction, not acceptance of full live research/terminal/FT or signed budget. Source fixtures have an inert instance-lock handle and declared typed Window/IO/native C/resource acquisition seams. Native lock/physical all11/actual Job+actor/actual current P/ACK/lease/grant are not executed or attested.",
+    "Actual986 API two definitions/constants/current reader and complete actual188 outer invocation remain unqualified inputs for current runtime adoption. Old API reference is not used to certify eligible Hub P. FT9 kernel/full parent effect closure remain separate. Main owns exact composition/source loading and production adoption.",
+    "R6 aggregate UNKNOWN, R7 late STATUS/helper mutation CE and R7r2 guard incompatibility frozen bytes/NO_GO records preserved. New private forward does not relabel old failures, refund old pending/charges or assume global P=0.",
+    "Metadata effect/recovery state machinery and numerical holds remain bounded under original G96/signed128 and daily2GB limits. There is no change in model budget, Root exposure, execution window or original same-claim renewal."
+  ],
+  "source_evidence": {
+    "AUTHOR_METADATA_CUSTODY_REPLAY.json": {
+      "bytes": 2547,
+      "sha256": "e104d9066e38867eb94653c44c1a7a7649cb1862568224bc8d5798b9daec8c19"
+    },
+    "SOURCE_READBACK.json": {
+      "bytes": 166,
+      "sha256": "4a3728b7a3829504a5bbb571e8419024905e4e708e59fbe0bc65815b6245e6aa"
+    },
+    "run_custody_delta.py": {
+      "bytes": 6351,
+      "sha256": "64cdf8f180a6cc436b3011c6e862317e7392c18f00d9dfd22b042c988273db7e"
+    },
+    "INDEPENDENT_RESULTS.json": {
+      "bytes": 2733,
+      "sha256": "b01f823e4f6f773bf6fecae9f569310ead498ee88a1f9a5d81944b85e7d71b3b"
+    }
+  },
+  "activities": {
+    "candidate_source_edits": false,
+    "scratch_original_CP_writers": true,
+    "original_owner_guard_CodeTypes": true,
+    "native": false,
+    "Windows": false,
+    "real_API": false,
+    "Provider": false,
+    "production": false,
+    "grant": false,
+    "old_charge_released": false
+  }
+}

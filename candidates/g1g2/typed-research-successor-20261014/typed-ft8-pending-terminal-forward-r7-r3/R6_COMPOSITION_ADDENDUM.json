@@ -1,0 +1,73 @@
+{
+  "schema": "independent_typed_ACK_r6_composition_addendum_v1",
+  "verdict": "CURRENT_FULL_ACK_CONSTRUCTOR_COMPOSITION_NO_GO_STARTED_INVENTORY_UNPROVEN",
+  "actual_utc": "2026-10-14T08:18:54.998012+00:00",
+  "original_component_review_preserved": {
+    "path": "review-typed-ft8-ack-forward-r6/REVIEW.json",
+    "bytes": 6959,
+    "sha256": "f461e65d8e1fb89fd49010c6ea4ee54a02a066179f65ac63d01c05d1474b9ec1"
+  },
+  "subject_manifest_sha256": "f37011eb64708b3760bc10ba9454db74013b627b974b0b4e2453d73c64db3299",
+  "actual_independent_CE": {
+    "path": "review-typed-ft8-ack-forward-r6/STARTED_INVENTORY_CE.json",
+    "bytes": 801,
+    "sha256": "b4e50bf29c9815dc92c05247880429f2e9fffcf887a09cc991dad82aafbd6e43"
+  },
+  "reproducer": {
+    "path": "review-typed-ft8-ack-forward-r6/run_started_inventory_CE.py",
+    "bytes": 3258,
+    "sha256": "e3455a359579a6ef58a49fdc4eb24d87c665c623f02c82b68933e9ba791ec9a1"
+  },
+  "source_trace": [
+    "MetadataWindow constructor requires reservation STARTED, then real acquire(metadata_task_id) and resources.project before binding writers.",
+    "Original Checkpoint.recovery gives every STARTED row UNKNOWN_OCCUPIED_NO_RETRY_OR_REFUND, even without pending intent and with valid numeric request.",
+    "Original checkpoint_inventory then includes that task in unknown_task_ids and returns null growth/peak reservation totals.",
+    "Actual986 v1 canonical port preserves pinned original join and its original checkpoint_inventory result. Typed resources.project requires numeric totals and no unknown IDs, hence rejects typed_engine_r1:resource_old_CP_charge_UNKNOWN.",
+    "Independent scratch runs original CP recovery/inventory and typed project CodeTypes with valid numeric positive request and no pending. Synthetic usage/day values pass only prefix guards; no actual native resources or authority are claimed."
+  ],
+  "scope_correction": "Previous limited ACK writer/counter/source-flow GO used declared resource seams and does not qualify a usable full ACK constructor. Current R6 full composition is NO_GO until equivalent versioned inventory/recovery producer-consumer forward is independently reviewed. Frozen R6 and original review bytes remain unchanged.",
+  "engineering_boundary": "Do not omit STARTED, zero unknown G/P, increase grant/cap or declare old occupancy terminal/refunded. Original writer continues versioned inventory/finalizer recovery. This is a source gap, not an Owner authorization or future successful receipt prerequisite.",
+  "source_members": [
+    {
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_storage/checkpoint.py",
+      "bytes": 18939,
+      "sha256": "7b41abdef3b4a6681b06dcc5199a691e4654074fdd6963233f59fa3f86696000"
+    },
+    {
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_resource_producer.py",
+      "bytes": 11300,
+      "sha256": "a6c5cfb3555c18e803af663303d8f352a49d4f6f1b1a89c3b6a003bdedf1101c"
+    },
+    {
+      "path": "frozen/bootstrap451/candidate/worker/qf_d_canonical_inventory.py",
+      "bytes": 9457,
+      "sha256": "fc973fea38572d6c65416b4617178524dc5358962f4f9aebb28ab9faa67f8719"
+    },
+    {
+      "path": "typed-ft8-ack-forward-r6/runtime/qf_typed_migration_r2/metadata_window.py",
+      "bytes": 14944,
+      "sha256": "03a7193231fda05bf8635833faf9ec675beecbe86e81069cf905f07ed2c0dc32"
+    },
+    {
+      "path": "typed-ft8-ack-forward-r6/runtime/qf_typed_migration_r2/resources.py",
+      "bytes": 13581,
+      "sha256": "b789ba5aba6ebf3399c51c53dd94115c6a0e146596f47f49c1811f310e7515c6"
+    },
+    {
+      "path": "typed-ft8-ack-forward-r6/runtime/qf_typed_migration_r2/canonical_port.py",
+      "bytes": 1142,
+      "sha256": "bbf8691bee6cd0f998db4ccf45189b9bf398a69e6b728132598394c8d84ce7d1"
+    }
+  ],
+  "activities": {
+    "source_edits": false,
+    "scratch_CP_initialization": true,
+    "native": false,
+    "real_API": false,
+    "engine": false,
+    "Provider": false,
+    "production": false,
+    "new_grant": false,
+    "old_charge_refund": false
+  }
+}

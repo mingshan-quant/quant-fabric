@@ -1,0 +1,10 @@
+{
+  "schema": "stdlib_dispatch_namespace_CE_author_r4",
+  "prior_manifest_sha256": "e44537cfc11bfdaaca8b1fa8a1c234ae46923e9e7f9f2d4234017b84ebc9ae59",
+  "qualified": true,
+  "changed_binding": "contextlib.next",
+  "real_manager_enter_result": "INERT_REPLACED_NEXT",
+  "original_generator_entered": false,
+  "native": false,
+  "Provider": false
+}

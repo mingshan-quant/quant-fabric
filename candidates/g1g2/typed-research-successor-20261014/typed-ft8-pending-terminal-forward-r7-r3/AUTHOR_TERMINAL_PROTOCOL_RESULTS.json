@@ -1,0 +1,74 @@
+{
+  "schema": "typed_terminal_protocol_original_CP_author_r7",
+  "tests": 14,
+  "cases": [
+    {
+      "name": "full_settle_original_CAS_then_after_write_physical_then_completion_full_positive_hold",
+      "status": "PASS"
+    },
+    {
+      "name": "original_CP_hooks_removed_after_qualified_terminal",
+      "status": "PASS"
+    },
+    {
+      "name": "same_terminal_replay_no_new_native_or_CP_writer_call",
+      "status": "PASS"
+    },
+    {
+      "name": "modified_terminal_cached_physical_projection_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "terminal_READ_UNPROVEN_failure_after_head_retains_provisional_hold",
+      "status": "PASS"
+    },
+    {
+      "name": "terminal_READ_UNPROVEN_failed_placeholder_never_repeats_native",
+      "status": "PASS"
+    },
+    {
+      "name": "terminal_OVERSHOOT_failure_after_head_retains_provisional_hold",
+      "status": "PASS"
+    },
+    {
+      "name": "terminal_OVERSHOOT_failed_placeholder_never_repeats_native",
+      "status": "PASS"
+    },
+    {
+      "name": "original_ACK_custody_mismatch_before_terminal_marker",
+      "status": "PASS"
+    },
+    {
+      "name": "bad_custody_preserves_started_not_terminal",
+      "status": "PASS"
+    },
+    {
+      "name": "frozen_R7_late_pending_status_mutation_original_inventory_skip_CE_reproduced",
+      "status": "PASS"
+    },
+    {
+      "name": "forward_pending_source_recheck_before_marker_refuses_late_status_change",
+      "status": "PASS"
+    },
+    {
+      "name": "late_helper_status_change_no_terminal_file_or_reservation_release",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_pending_source_qualifier_success_path_composes_with_original_CP_terminal",
+      "status": "PASS"
+    }
+  ],
+  "original_CP_writers": true,
+  "full_settle_CodeType": true,
+  "native": false,
+  "Provider": false,
+  "API": false,
+  "production": false,
+  "seams": [
+    "actual metadata/custody native resource/C-window mocked; no effect qualification"
+  ],
+  "old_charge_released": false,
+  "actual_resource_or_grant": false,
+  "independent_review": false
+}

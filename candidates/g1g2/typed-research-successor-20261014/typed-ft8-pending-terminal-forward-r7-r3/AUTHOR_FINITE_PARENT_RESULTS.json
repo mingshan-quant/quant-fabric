@@ -1,0 +1,108 @@
+{
+  "schema": "typed_finite_parent_author_control_flow_r1",
+  "tests": 22,
+  "cases": [
+    {
+      "name": "source_real_finite_order_day_reserve_sample_RESERVED_STARTED_before_task_dirs",
+      "status": "PASS"
+    },
+    {
+      "name": "normal_return_keeps_original_STARTED_until_genuine_ACK_settlement",
+      "status": "PASS"
+    },
+    {
+      "name": "post_source_receipt_uses_pre_lower_post_upper_not_upper_difference",
+      "status": "PASS"
+    },
+    {
+      "name": "positive_interval_above_reservation",
+      "status": "PASS"
+    },
+    {
+      "name": "daily_actual_overshoot",
+      "status": "PASS"
+    },
+    {
+      "name": "post_volume_changed",
+      "status": "PASS"
+    },
+    {
+      "name": "post_business_day_changed",
+      "status": "PASS"
+    },
+    {
+      "name": "post_unknown_allocation",
+      "status": "PASS"
+    },
+    {
+      "name": "negative_interval_is_no_refund_and_old_charge_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "first_child_failure_identity_retained_no_refund_or_replay",
+      "status": "PASS"
+    },
+    {
+      "name": "child_unknown_not_engine_false_and_no_arbitrary_error_text_export",
+      "status": "PASS"
+    },
+    {
+      "name": "metadata_payload_above512KiB_refused_before_effect",
+      "status": "PASS"
+    },
+    {
+      "name": "failed_counter_sticks_on_following_effect",
+      "status": "PASS"
+    },
+    {
+      "name": "closed_parent_window_refuses_new_data",
+      "status": "PASS"
+    },
+    {
+      "name": "C_payload_fallback_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "request_insufficient_for_plan_and_CP_metadata_no_writes",
+      "status": "PASS"
+    },
+    {
+      "name": "insufficient_positive_request_keeps_old_CP_untouched",
+      "status": "PASS"
+    },
+    {
+      "name": "signed128MiB_source_ceiling_refuses_before_acquire",
+      "status": "PASS"
+    },
+    {
+      "name": "over_source_ceiling_no_native_or_CP_day_call",
+      "status": "PASS"
+    },
+    {
+      "name": "cleanup_removes_only_own_CP_instance_hook",
+      "status": "PASS"
+    },
+    {
+      "name": "cleanup_foreign_CP_shadow_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "cleanup_does_not_delete_foreign_CP_method_or_hide_failure",
+      "status": "PASS"
+    }
+  ],
+  "boundaries": [
+    "resources.acquire and wire numeric decision are doubles",
+    "authenticated API grant/claim is a double",
+    "C physical window and native directory/data writes are doubles",
+    "loaded implementation qualification is a declared seam; tested separately",
+    "CP fixture tracks source transaction order; real CP constructor/methods are verified separately in CP forward review"
+  ],
+  "Windows": false,
+  "native": false,
+  "actual_resources": false,
+  "actual_grant": false,
+  "Provider": false,
+  "production_writes": false,
+  "qualification": "AUTHOR_SOURCE_CONTROL_FLOW_ONLY"
+}

@@ -1,0 +1,110 @@
+{
+  "schema": "current2bc_private_FT8_graph_author_v1",
+  "tests": 24,
+  "cases": [
+    {
+      "name": "real_current2bc_public_import_missing_validator",
+      "status": "PASS"
+    },
+    {
+      "name": "private_four_symbol_view_keeps_real_current_class_and_public_module_unchanged",
+      "status": "PASS"
+    },
+    {
+      "name": "fixed_source_qf_d_ft2026_8_storage",
+      "status": "PASS"
+    },
+    {
+      "name": "fixed_source_qf_d_ft2026_8_parent_preparation",
+      "status": "PASS"
+    },
+    {
+      "name": "fixed_source_qf_d_ft2026_8_parent_preparation_cached",
+      "status": "PASS"
+    },
+    {
+      "name": "fixed_source_qf_d_ft2026_8_cached_artifact",
+      "status": "PASS"
+    },
+    {
+      "name": "fixed_source_qf_d_ft2026_8_child_restricted",
+      "status": "PASS"
+    },
+    {
+      "name": "fixed_source_qf_d_ft_metadata_audit_capture",
+      "status": "PASS"
+    },
+    {
+      "name": "fixed_source_qf_d_ft_metadata_audit_continuation",
+      "status": "PASS"
+    },
+    {
+      "name": "whole_original_FT8_storage_definition_bodies_rechecked_without_constructor",
+      "status": "PASS"
+    },
+    {
+      "name": "private_export_admission_context_body_changed_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "private_memory_export_bound_constructor_body_changed_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "private_vendor_pin_dictionary_changed_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "private_original_prepare_defaults_changed_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "no_arbitrary_helper_name_bridge",
+      "status": "PASS"
+    },
+    {
+      "name": "exact_original_parent_all_methods_and_pipe_receiver_base_rechecked_without_app_init",
+      "status": "PASS"
+    },
+    {
+      "name": "original_parent_precharge_export_body_changed_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "only_fixed_source_accounting_wrapper_preserves_exact_native_original",
+      "status": "PASS"
+    },
+    {
+      "name": "accounting_wrapper_replaced_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "original_parent_Job_IO_child_pointer_and_whole_CodeTypes_qualified",
+      "status": "PASS"
+    },
+    {
+      "name": "cached_child_proxy_target_changed_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "cached_private_Job_module_changed_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "private_loader_bodies_rechecked_with_declared_cache_state",
+      "status": "PASS"
+    },
+    {
+      "name": "private_import_bridge_body_replacement_refuses",
+      "status": "PASS"
+    }
+  ],
+  "original_application_top_imports_executed": false,
+  "constructors_executed": false,
+  "native": false,
+  "API": false,
+  "Provider": false,
+  "public_module_replaced": false,
+  "actual_FT_execution": false,
+  "grant_issued": false
+}

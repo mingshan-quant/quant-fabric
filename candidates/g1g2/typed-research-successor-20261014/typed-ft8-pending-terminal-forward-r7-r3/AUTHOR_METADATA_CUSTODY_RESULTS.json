@@ -1,0 +1,93 @@
+{
+  "schema": "typed_held_terminal_metadata_owner_author_r7_r3",
+  "tests": 18,
+  "cases": [
+    {
+      "name": "actual_original_STARTED_guard_delegated_unchanged",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_e824_guard_held_status_CE_preserved",
+      "status": "PASS"
+    },
+    {
+      "name": "exact_held_ACK_custody_original_instance_owner_forward_without_new_lease",
+      "status": "PASS"
+    },
+    {
+      "name": "real_original_instance_owner_closed_lock_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "original_instance_owner_method_shadow_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "original_metadata_guard_shadow_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "held_guard_no_new_live_execution_or_active_task",
+      "status": "PASS"
+    },
+    {
+      "name": "held_guard_first_failure_no_automatic_recovery",
+      "status": "PASS"
+    },
+    {
+      "name": "guard_exit_worker_generation_change_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "guard_exit_original_instance_handle_replaced_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "held_guard_exit_reentry__task_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "held_guard_exit_reentry_active_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "held_guard_exit_reentry__typed_first_failure_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "held_marker_hash_changed_not_owner_authority",
+      "status": "PASS"
+    },
+    {
+      "name": "unknown_status_still_delegates_original_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_MetadataWindow_check_after_held_commit_real_original_owner_forward_composes",
+      "status": "PASS"
+    },
+    {
+      "name": "held_checkpoint_inventory_keeps_full_positive_reservation_with_real_owner_qualification",
+      "status": "PASS"
+    },
+    {
+      "name": "full_settle_original_CP_writers_and_real_original_private_owner_crosses_held_post_check",
+      "status": "PASS"
+    }
+  ],
+  "actual_original_e824_guard_and_instance_owner_CodeTypes": true,
+  "actual_private_source_qualifier": true,
+  "original_public_guard_unchanged": true,
+  "original_CP_on_scratch": true,
+  "native": false,
+  "API": false,
+  "Provider": false,
+  "production": false,
+  "scope_seams": [
+    "inert instance-lock handle, not native custody",
+    "native C and typed Window/IO source qualification in Window.check only"
+  ],
+  "old_charge_released": false,
+  "actual_resource_or_grant": false,
+  "independent_review": false
+}

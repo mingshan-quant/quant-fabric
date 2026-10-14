@@ -1,0 +1,46 @@
+{
+  "schema": "R7r2_actual_original_guard_composition_counterexample",
+  "actual_utc": "2026-10-14T08:58:09.341178+00:00",
+  "results": [
+    {
+      "name": "original_metadata_guard_ACCEPTS_STARTED",
+      "status": "PASS"
+    },
+    {
+      "name": "original_metadata_guard_REJECTS_new_held_terminal",
+      "status": "COUNTEREXAMPLE",
+      "predicate": "original_started_reservation_required"
+    },
+    {
+      "name": "actual_Window_post_check_REJECTS_before_afterwrite_physical_read",
+      "status": "COUNTEREXAMPLE",
+      "predicate": "original_started_reservation_required"
+    },
+    {
+      "name": "actual_acquire_held_recovery_guard_REJECTS_before_native",
+      "status": "COUNTEREXAMPLE",
+      "actual_failure": {
+        "schema": "typed_original_resource_acquisition_r3",
+        "stage": "IO",
+        "predicate": "SOURCE_OR_NATIVE_UNPROVEN",
+        "exception_class": "ValueError",
+        "first_failure_preserved": true,
+        "status": "UNKNOWN",
+        "execution_eligible": false,
+        "old_charge_released": false,
+        "automatic_retry": false,
+        "raw_error_exported": false
+      }
+    }
+  ],
+  "original_CP_and_guard_CodeTypes": true,
+  "new_metadata_Window_check_CodeType": true,
+  "new_resource_acquire_CodeType": true,
+  "explicit_seams": [
+    "instance-owner proof noop for only original guard accepted status test",
+    "source/IO type qualification seam to reach actual acquire guard; no native methods reached"
+  ],
+  "native": false,
+  "source_changed": false,
+  "production": false
+}

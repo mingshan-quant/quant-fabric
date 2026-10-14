@@ -1,0 +1,105 @@
+{
+  "actual_Windows_resource_grant": false,
+  "independent_review": false,
+  "new_cases_this_revision": 23,
+  "replayed_affected_prior_cases": [
+    {
+      "same_as_prior_result": true,
+      "sha256": "0bd9033c02c5b5790c4277b5763283332eacc386ff264f124eea66511ce49486",
+      "suite": "metadata_effects",
+      "tests": 10
+    },
+    {
+      "same_as_prior_result": true,
+      "sha256": "916e391037539163b7179a4e0d26851266945ec613b95e8e22eaddececc946fb",
+      "suite": "metadata_window_constructor",
+      "tests": 10
+    },
+    {
+      "same_as_prior_result": true,
+      "sha256": "23918fd00745a5f0bd69ba68df16fb0d46e2e231a60e985d666fa86c840ae2fd",
+      "suite": "cp_writer_binding",
+      "tests": 8
+    }
+  ],
+  "results": [
+    {
+      "path": "AUTHOR_GENERAL_RESULTS.json",
+      "sha256": "db8accd2f7e437444cae67f189d6624550a47e2013043d02b0fa7c2b7a3bd67a",
+      "tests": 58
+    },
+    {
+      "path": "AUTHOR_PRIVATE_GRAPH_RESULTS.json",
+      "sha256": "9663db989a218b3679e1c5c2b4cfd2ae663c968da24c87d68d3c354825e64061",
+      "tests": 24
+    },
+    {
+      "path": "AUTHOR_FINITE_PARENT_RESULTS.json",
+      "sha256": "8b9dce7c57e1d30dd678b0e76a86cc43fdb76492ed5b671091d3d6fab645bfc2",
+      "tests": 22
+    },
+    {
+      "path": "AUTHOR_STORAGE_AUTH_RESULTS.json",
+      "sha256": "0f576f1ea34c5e008e4f1fd41fb661c1b62f7225623d8a6710504519a824b5bd",
+      "tests": 20
+    },
+    {
+      "path": "AUTHOR_ACQUIRE_RESULTS.json",
+      "sha256": "b3e50a8279181e443fc2bba3aadda38d37771ee5348d59da575387afc38e2705",
+      "tests": 5
+    },
+    {
+      "path": "AUTHOR_CP_WRITER_RESULTS.json",
+      "sha256": "23918fd00745a5f0bd69ba68df16fb0d46e2e231a60e985d666fa86c840ae2fd",
+      "tests": 8
+    },
+    {
+      "path": "AUTHOR_PLAN_BUDGET_RESULTS.json",
+      "sha256": "d7a6da1f810d82d24625cc601961deae64f1b62f37d415795bd973e32f6445f0",
+      "tests": 9
+    },
+    {
+      "path": "AUTHOR_LOADED_DECORATOR_RESULTS.json",
+      "sha256": "bc4e467c08fd24f9ee1bf4e1ba0c97942fcc2534c3af353f00d9539ea98b0078",
+      "tests": 29
+    },
+    {
+      "path": "AUTHOR_STDLIB_MANAGER_RESULTS.json",
+      "sha256": "d04bc45225603abbcb475191a583b4d0b2f681fb56242c4826897990f2efc7ea",
+      "tests": 26
+    },
+    {
+      "path": "AUTHOR_LEASE_CONTINUITY_RESULTS.json",
+      "sha256": "5ab045eb3241332b65e06a8883d6ade0cd8b58f9cec50eb1d30ec83711d736d7",
+      "tests": 23
+    },
+    {
+      "path": "AUTHOR_STDLIB_NAMESPACE_RESULTS.json",
+      "sha256": "59ff2df5468696d40839b679f4ca25add7e54837f1f4b1ff29015a2a87a75998",
+      "tests": 18
+    },
+    {
+      "path": "AUTHOR_METADATA_EFFECTS_RESULTS.json",
+      "sha256": "0bd9033c02c5b5790c4277b5763283332eacc386ff264f124eea66511ce49486",
+      "tests": 10
+    },
+    {
+      "path": "AUTHOR_METADATA_CONSTRUCTOR_RESULTS.json",
+      "sha256": "916e391037539163b7179a4e0d26851266945ec613b95e8e22eaddececc946fb",
+      "tests": 10
+    },
+    {
+      "path": "AUTHOR_PENDING_CHECKPOINT_RESULTS.json",
+      "sha256": "361a1afb9c09f3f49923d2d4d2b1efeea1ef61cc3268a1cf4c6b4dec7c66584e",
+      "tests": 13
+    },
+    {
+      "path": "AUTHOR_TERMINAL_PROTOCOL_RESULTS.json",
+      "sha256": "8b03991193e7efeb5966b8df488d2c7b8a1bc4800213ce0441cfcbdd372f41d6",
+      "tests": 10
+    }
+  ],
+  "schema": "typed_CP_pending_terminal_source_author_index_r7",
+  "scope": "actual original CP/recovery/inventory and source control-flow only; native/resource/custody boundaries explicit; complete eligible P remains unavailable",
+  "total_cases": 285
+}
