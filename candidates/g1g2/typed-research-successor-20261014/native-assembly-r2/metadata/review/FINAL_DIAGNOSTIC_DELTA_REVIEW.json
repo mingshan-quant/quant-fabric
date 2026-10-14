@@ -1,0 +1,76 @@
+{
+  "schema": "independent_native_issuer_assembly_final_diagnostic_delta_review_v2",
+  "reviewed_utc": "2026-10-14T01:52:09.810264+00:00",
+  "reviewer": "/root/native_assembly_review_r2",
+  "author_participation": false,
+  "verdict": "LIMITED_SOURCE_ASSEMBLY_FINAL_DIAGNOSTIC_GO_NOT_NATIVE_OR_GRANT",
+  "subject": {
+    "builder_path": "runtime/build_native_issuer_assembly.py",
+    "bytes": 14788,
+    "sha256": "5fffe06669abda9434b89b8d7c2ece00a0cf97192ee5a0cf4799438d8d11fe3e",
+    "enum_path": "runtime/native_issuer_assembly_failure_codes.json",
+    "enum_bytes": 23489,
+    "enum_sha256": "1ace54827172ccc5a606b7a2c133911c985ced5eb6ac905f750d80cc0768d6a9",
+    "enum_count": 610,
+    "prior_builder_sha256": "8eb789e643e36f36bac9128452e453ba6a93c23a88b27968864d78a1f014ec5a",
+    "prior_source_review_sha256": "79c41206472da2fb4da34e244c6e2f2e3974a375ffa191f64a6943ee9fbce0e7",
+    "fixed_readback": "FINAL_DIAGNOSTIC_SOURCE_READBACK.json"
+  },
+  "checks": [
+    {
+      "id": "EXACT_OLD_SOURCE_DELTA",
+      "result": "PASS",
+      "evidence": "Mechanical inverse of only enum pin/failure_code/enum load/error projection changes recovers old13642B/8eb exact. All preexisting function AST bodies except main unchanged. Original readback members differ only at builder; native3/control10/accepted R1 unchanged."
+    },
+    {
+      "id": "FINITE_NO_SECRET_CLASSIFIER",
+      "result": "PASS",
+      "evidence": "Full23489B enum read,610 unique finite ASCII labels,maxlen69,pin1ace enforced before spec. All610 exact ValueError/Refused strings recognized. Dynamic suffix/prefix-only matches and arbitrary Refused secret stay UNMAPPED. ValueError subclass arbitrary __str__ not evaluated. General missing/permission/JSON/shape/OS classes project only fixed labels, no input/path/text/traceback."
+    },
+    {
+      "id": "ACTUAL_PREPARATION_FAILURE_CHAIN",
+      "result": "PASS",
+      "evidence": "Preparation CLI missing spec yields SPEC_READ/INPUT_ABSENT; malformed spec yields SPEC_READ/INPUT_JSON_INVALID without payload export. Enum byte drift yields SOURCE_BINDING/UNMAPPED before spec. All hold no config/write/grant/dispatch/retry."
+    },
+    {
+      "id": "FINAL_ABI_REGRESSION_AND_CONTRACT",
+      "result": "PASS",
+      "evidence": "11 diagnostic author,13 safe CLI/ABI,and10 independent delta cases passed at final5fff. CONTRACT runtime10/control10 pins match exact source and explicit six general failure labels/four stages. Prepared scope/config never authority."
+    },
+    {
+      "id": "MAIN_LEGACY_SOURCE_BOUNDARY",
+      "result": "PASS_READ_ONLY",
+      "evidence": "Main1b original6 had prior exact hash/blob checks. Main60f policy5261B/cd29,material2217B/4307,migration10410B/f657 plus1221B index now independently size/SHA/blob matched. Policy expiry2026-10-07T13:49:29Z,Worker132; migration new_allocation/refill/refund/economic_promotion=false. Original advance502..518 supports expired legacy\u2192epoch1 only under new real delegation/plan/Registry/resources/signing. Old enabled/absent projections do not authorize new research."
+    }
+  ],
+  "verification": {
+    "diagnostic_author_cases": 11,
+    "safe_cli_abi_cases": 13,
+    "independent_delta_cases": 10,
+    "all_expected": true,
+    "runtime": "CPython3.12.14 Linux offline",
+    "artifacts": [
+      "DIAGNOSTIC_AUTHOR_RESULTS.json",
+      "DIAGNOSTIC_CLI_RESULTS.json",
+      "DIAGNOSTIC_INDEPENDENT_RESULTS.json",
+      "diagnostic_delta_checks.py",
+      "PRE_DIAGNOSTIC_SOURCE_8EB.py"
+    ]
+  },
+  "limits": [
+    "Final source acceptance supplements prior8eb review; old review stays immutable and cannot directly attest final5fff bytes.",
+    "Finite vocabulary classifies known source labels, not unique root cause or every dynamically assembled predicate. Unmatched labels intentionally remain UNMAPPED.",
+    "Unproven enum source holds SOURCE_BINDING with generic UNMAPPED. diagnostic_enum_sha256 is expected fixed pin, not proof altered bytes matched.",
+    "No actual READY/parent/activation/Root/HMAC/Registry/resource/grant/research/Windows/economic qualification. Original no-agent enrollment and advance protected routes stay separate; external original RUN graph is not replaced by intake10.",
+    "Actual Hub3.11.15 not executed. Tests are offline synthetic preparation. All historical failures/fees/UNKNOWN/HELD retained."
+  ],
+  "activity": {
+    "native_executed": false,
+    "Windows_executed": false,
+    "production_changes": false,
+    "Provider_invoked": false,
+    "economic_result_created": false,
+    "old_history_changed": false,
+    "external_inference_cost": "UNKNOWN_NOT_ASSERTED_ZERO"
+  }
+}

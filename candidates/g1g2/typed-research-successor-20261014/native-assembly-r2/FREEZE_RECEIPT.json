@@ -1,0 +1,81 @@
+{
+  "chunks": [
+    {
+      "bytes": 12001,
+      "path": "chunk-001.b64",
+      "sha256": "d45d8936549d4c181884b102f0c49a2fb915b0b4d85138e2097286be2ab19a8c"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-002.b64",
+      "sha256": "622c5da5e6dfdf4c33f6d22c9479cdcbf48fc58a81ba89dd84d301fbd976406b"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-003.b64",
+      "sha256": "e50539b31f927f55c030f33a912909b5e9a95a403472cfc2e204e92710e9bded"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-004.b64",
+      "sha256": "6c31e29c64934bd48117158951430fb605ef35756d7d54e8a725119b56616363"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-005.b64",
+      "sha256": "c02f78964275e1b041e14eec019ff811a792cbe887d42c49667341dfbf7cd4e4"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-006.b64",
+      "sha256": "7601acf602ebdd83ccd3ac10350ecb8d532aafa61c30bb8912db6f7516fecb9b"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-007.b64",
+      "sha256": "f15b0d9b6c870aeb735b5852c8e48b7a207d9abaa4dc888448f34b3e10c50522"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-008.b64",
+      "sha256": "edb2aac1accd9acfea063b2759c4ca5398897be88bdf636c2bf444854e453dc9"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-009.b64",
+      "sha256": "e0ba4e2eb67d0ee5cc3492a2c7fcd21c2ecdd19bad523fc7799acedd377930e5"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-010.b64",
+      "sha256": "3f0545164c5bd542700da4e83c987217043246716da2eb5c15952ca2b71c4827"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-011.b64",
+      "sha256": "e21d58ad04ac65ff91eee606d9390e2ec1f02f8150e1c20b34e57716205f6132"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-012.b64",
+      "sha256": "bcbdd13f4645e39095e353ab257732e4f5e9b495b4ce33d28e25f684564a1642"
+    },
+    {
+      "bytes": 305,
+      "path": "chunk-013.b64",
+      "sha256": "819c401d997c7306c265076fef057a719bdf67f6928896c296fbcdeed5208b40"
+    }
+  ],
+  "decoder_memory_limit_bytes": 134217728,
+  "encoding": "base64-xz-utf8-json",
+  "logical_bytes": 716683,
+  "logical_members": 61,
+  "manifest_sha256": "266c52c05d024dab6b204b7cb4d9ad1137e39ad68849275666a1101296159e91",
+  "max_raw_output_bytes": 768006,
+  "raw_bytes": 768005,
+  "raw_sha256": "c98b92599d9b2b7c563a7b9a780386e11f6bd9f5fc50c86d2a4bc9c236c12248",
+  "schema": "exact_source_handoff_transport_v2",
+  "single_chunk_native_output_bytes_max": 12001,
+  "xz_bytes": 108228,
+  "xz_sha256": "66a0447272f84e14ec78658e25881232709626cd59a384decaaa983bf2e835c2"
+}

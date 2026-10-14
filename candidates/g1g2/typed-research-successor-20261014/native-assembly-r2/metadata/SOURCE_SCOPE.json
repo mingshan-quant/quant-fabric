@@ -1,0 +1,17 @@
+{
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "replacement_source_pins": {
+    "active_root_contract.py": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+    "canonical_delivery_registry.py": "9ae2a39c44a8734cb2fe2cfaef35b8b1f127c32938982ce06291b5140040a67a",
+    "deterministic_delegation_review.py": "b0eeff2a461020f3eb56550d3f3c5c8c6983ebea3a9e840eb82c623875b02b4e",
+    "deterministic_intake_sources.py": "c815953ba872279b8b48aa8586858640623661b2e5beed351abd1c924a861afe",
+    "hermes_deterministic_intake.py": "a54bf2690a2b708712ccd84016b3c768c8576b1e93bc3b6fd93cc780c6a8d96e",
+    "hub_canonical_accept.py": "b11ad4802e98a58cfb30af747884af9207dca6773a0a8374e28203ed21663170",
+    "research_consumer_bootstrap.py": "709d92005fd941357552082598d43b1020606cfcb581a3fc20a472015afcf066",
+    "research_deterministic_grant.py": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6",
+    "research_development_supply.py": "094eb47dab05eef538ccf70f826c9f20fc77f5fa52f0144ebc4f63d2c1dbe374",
+    "research_development_supply_contract.py": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+  },
+  "schema_version": "hermes_intake_source_publication_v1",
+  "source_directory": "11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime"
+}

@@ -1,0 +1,202 @@
+{
+  "schema": "native_issuer_two_phase_assembly_contract_v2",
+  "runtime": [
+    {
+      "source": "runtime/build_native_finite_epoch_config.py",
+      "bytes": 4896,
+      "sha256": "a79fca5345d65a4657d417abbe053213f98837b7d3eb66abd62f7d5683048390",
+      "usage": "original_adapter_or_validator"
+    },
+    {
+      "source": "runtime/build_native_issuer_assembly.py",
+      "bytes": 14788,
+      "sha256": "5fffe06669abda9434b89b8d7c2ece00a0cf97192ee5a0cf4799438d8d11fe3e",
+      "usage": "standalone_preparation_only"
+    },
+    {
+      "source": "runtime/finite_epoch_native_once.py",
+      "bytes": 16977,
+      "sha256": "e810c455300acf97b261bcb35c1584d51f79abd6243805a1dd3cea01252247a5",
+      "usage": "original_adapter_or_validator"
+    },
+    {
+      "source": "runtime/hermes_deterministic_intake.py",
+      "bytes": 25720,
+      "sha256": "a54bf2690a2b708712ccd84016b3c768c8576b1e93bc3b6fd93cc780c6a8d96e",
+      "usage": "original_adapter_or_validator"
+    },
+    {
+      "source": "runtime/intake_preparation_predicates.json",
+      "bytes": 8757,
+      "sha256": "e9d5c536b772161cc914ae6a2a654941e14aa26138dee52e35bfad085f370982",
+      "usage": "original_adapter_or_validator"
+    },
+    {
+      "source": "runtime/native_issuer_assembly_failure_codes.json",
+      "bytes": 23489,
+      "sha256": "1ace54827172ccc5a606b7a2c133911c985ced5eb6ac905f750d80cc0768d6a9",
+      "usage": "original_adapter_or_validator"
+    },
+    {
+      "source": "runtime/prepare_deterministic_intake_request.py",
+      "bytes": 15048,
+      "sha256": "2c4607a3d5de208c3b3350e19d434a55ce183aa4269ba6ca3e614976dc13c456",
+      "usage": "standalone_preparation_only"
+    },
+    {
+      "source": "runtime/research_deterministic_grant.py",
+      "bytes": 75221,
+      "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6",
+      "usage": "original_adapter_or_validator"
+    },
+    {
+      "source": "runtime/research_development_supply_contract.py",
+      "bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "usage": "original_adapter_or_validator"
+    },
+    {
+      "source": "runtime/zero_model_intake_ready.py",
+      "bytes": 14352,
+      "sha256": "07bb6ca3520fab0d177f1e553bddd55e67ae014a5b71577a300add9b04022597",
+      "usage": "original_adapter_or_validator"
+    }
+  ],
+  "isolated_control": [
+    {
+      "source": "control/active_root_contract.py",
+      "target": "11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/active_root_contract.py",
+      "bytes": 2298,
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+      "collision_policy": "REUSE_IDENTICAL_ELSE_HOLD_NO_OVERLAY"
+    },
+    {
+      "source": "control/canonical_delivery_registry.py",
+      "target": "11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/canonical_delivery_registry.py",
+      "bytes": 55178,
+      "sha256": "9ae2a39c44a8734cb2fe2cfaef35b8b1f127c32938982ce06291b5140040a67a",
+      "collision_policy": "REUSE_IDENTICAL_ELSE_HOLD_NO_OVERLAY"
+    },
+    {
+      "source": "control/deterministic_delegation_review.py",
+      "target": "11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/deterministic_delegation_review.py",
+      "bytes": 9355,
+      "sha256": "b0eeff2a461020f3eb56550d3f3c5c8c6983ebea3a9e840eb82c623875b02b4e",
+      "collision_policy": "REUSE_IDENTICAL_ELSE_HOLD_NO_OVERLAY"
+    },
+    {
+      "source": "control/deterministic_intake_sources.py",
+      "target": "11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/deterministic_intake_sources.py",
+      "bytes": 2640,
+      "sha256": "c815953ba872279b8b48aa8586858640623661b2e5beed351abd1c924a861afe",
+      "collision_policy": "REUSE_IDENTICAL_ELSE_HOLD_NO_OVERLAY"
+    },
+    {
+      "source": "control/hermes_deterministic_intake.py",
+      "target": "11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/hermes_deterministic_intake.py",
+      "bytes": 25720,
+      "sha256": "a54bf2690a2b708712ccd84016b3c768c8576b1e93bc3b6fd93cc780c6a8d96e",
+      "collision_policy": "REUSE_IDENTICAL_ELSE_HOLD_NO_OVERLAY"
+    },
+    {
+      "source": "control/hub_canonical_accept.py",
+      "target": "11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/hub_canonical_accept.py",
+      "bytes": 16668,
+      "sha256": "b11ad4802e98a58cfb30af747884af9207dca6773a0a8374e28203ed21663170",
+      "collision_policy": "REUSE_IDENTICAL_ELSE_HOLD_NO_OVERLAY"
+    },
+    {
+      "source": "control/research_consumer_bootstrap.py",
+      "target": "11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/research_consumer_bootstrap.py",
+      "bytes": 8290,
+      "sha256": "709d92005fd941357552082598d43b1020606cfcb581a3fc20a472015afcf066",
+      "collision_policy": "REUSE_IDENTICAL_ELSE_HOLD_NO_OVERLAY"
+    },
+    {
+      "source": "control/research_deterministic_grant.py",
+      "target": "11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/research_deterministic_grant.py",
+      "bytes": 75221,
+      "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6",
+      "collision_policy": "REUSE_IDENTICAL_ELSE_HOLD_NO_OVERLAY"
+    },
+    {
+      "source": "control/research_development_supply.py",
+      "target": "11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/research_development_supply.py",
+      "bytes": 68671,
+      "sha256": "094eb47dab05eef538ccf70f826c9f20fc77f5fa52f0144ebc4f63d2c1dbe374",
+      "collision_policy": "REUSE_IDENTICAL_ELSE_HOLD_NO_OVERLAY"
+    },
+    {
+      "source": "control/research_development_supply_contract.py",
+      "target": "11_packages/research_supply/issuer-source-211417de50b9f74041c1fafbad3154729d1c069a91a89e7e86d22357ada2c9cf/runtime/research_development_supply_contract.py",
+      "bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "collision_policy": "REUSE_IDENTICAL_ELSE_HOLD_NO_OVERLAY"
+    }
+  ],
+  "enroll_spec_fields": [
+    "home",
+    "python",
+    "bootstrap",
+    "source_scope",
+    "owner_scope",
+    "request",
+    "owner_source",
+    "wait_seconds"
+  ],
+  "advance_spec_fields": [
+    "home",
+    "python",
+    "bootstrap",
+    "profile",
+    "owner_scope",
+    "issuer_entry",
+    "manifest",
+    "delegation",
+    "epoch",
+    "wait_seconds"
+  ],
+  "reference_fields": [
+    "path",
+    "sha256"
+  ],
+  "home_format": "absolute physical directory inside root",
+  "enroll_wait_seconds": [
+    1,
+    120
+  ],
+  "advance_epoch": [
+    1,
+    32
+  ],
+  "advance_wait_seconds": [
+    1,
+    3600
+  ],
+  "source_scope_sha256": "ad5a1a93fcdd088d77e0e75182c9fa52cbc9361854cb32b4af7f05bbfc7d43c7",
+  "failure_stages": [
+    "SOURCE_BINDING",
+    "SPEC_READ",
+    "ORIGINAL_ENROLL_ASSEMBLY",
+    "ORIGINAL_ADVANCE_ASSEMBLY"
+  ],
+  "failure_code_file": "runtime/native_issuer_assembly_failure_codes.json",
+  "failure_general_codes": [
+    "INPUT_ABSENT",
+    "INPUT_ACCESS_REFUSED",
+    "INPUT_JSON_INVALID",
+    "INPUT_SHAPE_INVALID",
+    "INPUT_OS_UNPROVEN",
+    "UNMAPPED_ORIGINAL_FAILURE"
+  ],
+  "preparation_result_schema": "native_issuer_assembly_result_v2",
+  "native_ready_config": "09_configs/deterministic_issuer_ready.json",
+  "native_ready_activation": "09_configs/deterministic_issuer_intake.json",
+  "native_advance_config": "09_configs/deterministic_issuer_advance.json",
+  "native_advance_activation": "09_configs/deterministic_issuer_advance_activation.json",
+  "actual_dispatch_interface": "ORIGINAL_HERMES_PAUSED_ONCE_NO_AGENT_JOB",
+  "new_authority": false,
+  "automatic_retry": false,
+  "source_review_not_native_grant": true,
+  "current_legacy_policy_expires_at": "2026-10-07T13:49:29Z"
+}

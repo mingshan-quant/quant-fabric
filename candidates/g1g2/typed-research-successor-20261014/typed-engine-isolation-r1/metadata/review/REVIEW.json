@@ -1,0 +1,91 @@
+{
+  "schema": "independent_typed_engine_isolation_source_review_r1",
+  "reviewed_utc": "2026-10-14T01:45:17.120140+00:00",
+  "reviewer": "/root/native_assembly_review_r2",
+  "author_participation": false,
+  "verdict": "LIMITED_PRIVATE_FT8_SOURCE_ISOLATION_GO_NOT_LIVE_TYPED_OR_FT9",
+  "subject": {
+    "original_18_manifest_sha256": "75574c1e2e4a7a1458fd95c1e9920563908b4f9fd369fedf52d416b5121ae982",
+    "metadata_r2_manifest_sha256": "85c607447ae27e93d06f98886a36841ef7aec2f3807b694155de444ac9c01ad6",
+    "r2_files": 21,
+    "r2_bytes": 227586,
+    "original_runtime_changed": false,
+    "readback": "R2_METADATA_READBACK.json"
+  },
+  "checks": [
+    {
+      "id": "SOURCE_IDENTITY",
+      "status": "PASS",
+      "evidence": "All original18 and R2 21 members exact size/SHA/Git blob; private ProcessScope byte-identical Engine2 source1eabb; continuation source e93cf byte-identical upstream. Public/shared180 source retained; no Worker187 insertion in deliverable."
+    },
+    {
+      "id": "PRIVATE_GRAPH",
+      "status": "PASS",
+      "evidence": "Real continuation._load executes exact source imports/runtime_pins against recovered original sources, binds only its qf_process_scope import to private module. Repeated source-load uses same private binding; no public sys.modules alias was added. Entire ProcessScope class and sealed preengine functions are physically compiled CodeType checked."
+    },
+    {
+      "id": "JOB_LAUNCH_PROTECTION",
+      "status": "PASS_STATIC_AND_DECLARED_FIXTURE",
+      "evidence": "Unmodified original Job sets aggregate committed-memory/active-limit flags, native readback, suspended root, assignment and final sealed guard before resume. Source/callable seal/class drift rejects. Actual Windows native launch/limits not executed."
+    },
+    {
+      "id": "HEALTH_PIPE_AND_FAILURE",
+      "status": "PASS",
+      "evidence": "Real pump with inert BytesIO rejects >256KiB; boolean returncode, UNKNOWN tree/close, missing running check and terminal phase failure refuse. Same guard reaches scope/launch; cleanup first-error metadata retained. Two-second cleanup envelope and original refusal order retained."
+    },
+    {
+      "id": "CP_DAY_RUNNING_PHASE",
+      "status": "PASS_WITH_INERT_BOUNDARIES",
+      "evidence": "Actual check body binds task/claim/generation/source/params/STARTED input and day CP head. Unknown/None/bool facts refuse, old charge cannot decrease; RAM25% and D max20GiB/2peak kept. Legal monotonic same-claim renewal re-observes native facts. Native/IO/CP source and filesystem boundaries are explicit doubles for body test, not qualification."
+    },
+    {
+      "id": "FT8_SELECTOR_AND_EFFECTS",
+      "status": "PASS_SOURCE_ONLY",
+      "evidence": "New wrapper requires exact v3 restricted selector and sealed original task budget before loading/calling unchanged continuation; absent selector refuses rather than inherited fallback. Original descriptor/export precharge, four-frame pipes, restricted factory, owner/day clocks, retired Job and terminal CP checks preserved. Python audit is not treated as an OS allocation proof."
+    },
+    {
+      "id": "COST_CALLSITE_AND_OCCUPIED_ATTEMPT",
+      "status": "PASS_DECLARED_FIXTURE_NOT_LIVE",
+      "evidence": "Only original run_producer health import is replaced in a call-local namespace; original cost persistence/body intact. Source-prepared command binding and occupied used marker prevent second root after attempt. Original provider/READY source restrictions are retained, not expanded allowlists."
+    },
+    {
+      "id": "FT9_OLD_IO_CE",
+      "status": "CONFIRMED_SOURCE_INCOMPATIBILITY",
+      "evidence": "Direct invocation of original pure ResearchDIO._validate_task accepts FT8 scope but rejects actualFT9 version and native cashflow_v2. Upstream PROFILE fixed2026.9. Native-cost adapter therefore has no legal intersection with pinned old IO; this review does not sign its live usability."
+    },
+    {
+      "id": "GRAPH_R2_CORRECTION",
+      "status": "PASS_METADATA_FORWARD_DELTA",
+      "evidence": "R1 missed fixed importlib phase owner/resource dependencies. R2 exact rows pins2e244/a6c5cf and source-only meaning verified. Old graph/source preserved, complete_runtime_graph_claimed=false and missing-array scope limited to R1 continuation static traversal."
+    }
+  ],
+  "verification": {
+    "author_safe_replay_cases": 27,
+    "independent_cases": 28,
+    "all_expected": true,
+    "runtime": "CPython3.12.14 Linux offline",
+    "files": [
+      "AUTHOR_REPLAY.json",
+      "INDEPENDENT_RESULTS_INITIAL.json",
+      "independent_checks.py",
+      "R2_METADATA_READBACK.json"
+    ]
+  },
+  "remaining_implementation_or_live_boundaries": [
+    "No actual Worker187 method insertion/assembled Worker source; no actual ResearchDIO STARTED, full native CP/day/retained reservations, first adoption, v1 resource production or parent prepare/error/cache/result/outbox/heartbeat/receipt budget. This source slice alone cannot enqueue research.",
+    "Original resource producer remains partial; resource_join.require_execution refusal is not deleted; foreign/global pending and old charges remain UNKNOWN, not0.",
+    "FT9 migration/native-cost must receive a reviewed forward typed IO/parent/resource contract. No new hash/type allowlist or deletion of oldIO拒绝 is accepted as compatibility.",
+    "RunningPhase monotonic renewal source checks apply to its health/cost phase. Unchanged FT8 continuation retains its narrower exact pre.boundary/expires checks; this review does not claim arbitrary mid-run renewal succeeds there.",
+    "Runtime/vendor paths are execution-time inputs checked by inherited original consumers. R2 source map is not a complete installed RUN or vendor graph assertion.",
+    "Actual Windows Job/pipe/descriptors, parent live memory/lease and filesystems not exercised. Doubled source tests do not attest native confinement, source adoption, grant or economic result."
+  ],
+  "activity": {
+    "Windows": false,
+    "FT": false,
+    "real_process": false,
+    "production_writes": false,
+    "paid_provider": false,
+    "old_charges_changed": false,
+    "external_inference_cost": "UNKNOWN_NOT_ASSERTED_ZERO"
+  }
+}
