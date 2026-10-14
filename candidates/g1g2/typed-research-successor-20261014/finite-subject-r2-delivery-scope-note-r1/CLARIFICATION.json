@@ -1,0 +1,115 @@
+{
+  "Main_actual_ready_rebind_reported_sha256": "d8f56a1a9504c711176d0cc531ab0eaf6c8e60d95ee038ae7fdf48cb436eac37",
+  "Main_actual_reported_pureprepare_UTC": "2026-10-14T06:12:24+00:00",
+  "Main_pureprepare_reported_status": "exit0/21stablefiles171179B",
+  "Main_report_receipt_is_not_Cloud_native_execution": true,
+  "actual_source_guard_runs": [
+    {
+      "UTC": "2026-10-14T05:08:24.552284+00:00",
+      "remaining_seconds": 14202.337005,
+      "source": "metadata/TIMING_AUTHOR_RESULTS.json"
+    },
+    {
+      "UTC": "2026-10-14T05:10:15.824824+00:00",
+      "remaining_seconds": 14091.064465,
+      "source": "independent/TIMING_ORIGINAL_REPLAY.json"
+    }
+  ],
+  "author_intended_action": "Cloud source-stage generation/freeze/first emission qualification; not each downstream Main receive/pureprepare/enroll action",
+  "conservative_emission_remaining_seconds": 11270.889289,
+  "conservative_emission_satisfies_minimum": true,
+  "epoch_E_unchanged": "2026-10-14T09:05:06.889289+00:00",
+  "exact_guard_semantics": "check_forward_window.delivery evaluates supplied now; run samples current UTC in a source-only qualification process. Running it after E-10800 would refuse, and that behavior is unchanged. Main intake does not call this source-review entry.",
+  "first_fixed_git_emission_remaining_seconds": 11353.889289,
+  "fixed_subject_commit": "4c593a27db01f5c532c68057c361d880e773601a",
+  "frozen_rule_sha256": "e4cf04c630889b0609bc2eb54daa6fb3a7e1b2f972c09c1d813fcd28eb7f1a6f",
+  "git_commit_committer_UTC": "2026-10-14T05:55:53+00:00",
+  "git_commit_metadata_source": "GitHub /git/commits/4c593a27db01f5c532c68057c361d880e773601a; freshly read2026-10-14",
+  "git_committer_time_is_commit_metadata_not_exact_ref_update_time": true,
+  "live_intake_checks": "original prepare/validate_intake_delegation require scope.not_before <= now < scope.expires_at; native final_window additionally validates activation window and real native execution. No minimum_delivery_lead metadata read or source guard call.",
+  "minimum_source_emission_seconds": 10800,
+  "no_conclusion_about_actual_native_enrollment": true,
+  "no_runtime_or_gate_change": true,
+  "no_third_subject": true,
+  "old_scope_and_history_preserved": true,
+  "original_issue_window_unchanged": {
+    "before": "2026-10-14T09:05:06.889289+00:00",
+    "not_before": "2026-10-14T09:00:06.889289+00:00"
+  },
+  "original_text_ambiguity": "minimum_delivery_lead and late_delivery did not explicitly name the actor; README source delivery guard can be read too broadly. This append-only note names its author scope without changing frozen bytes or live checks.",
+  "remote_publication_and_all123_files_readback_proven_no_later_than_UTC": "2026-10-14T05:57:16+00:00",
+  "remote_readback_and_head_confirmed_before_original_clock_tool_read": true,
+  "schema": "finite_subject_R2_delivery_lead_action_scope_clarification_v1",
+  "scope_window_unchanged": {
+    "expires_at": "2026-10-14T12:05:06.889289+00:00",
+    "not_before": "2026-10-14T05:05:06.889289+00:00"
+  },
+  "source_emission_deadline_UTC": "2026-10-14T06:05:06.889289+00:00",
+  "source_emission_satisfies_minimum": true,
+  "source_evidence": [
+    {
+      "bytes": 3484,
+      "functions": [
+        {
+          "end_line": 17,
+          "function": "delivery",
+          "line": 13
+        },
+        {
+          "end_line": 32,
+          "function": "run",
+          "line": 18
+        }
+      ],
+      "path": "runtime/check_forward_window.py",
+      "sha256": "02ced5d664394ca9d6c27cb07e6652fbe0eb82023be26400ee153c4c4a8b3378"
+    },
+    {
+      "bytes": 15048,
+      "functions": [
+        {
+          "end_line": 266,
+          "function": "prepare",
+          "line": 211
+        }
+      ],
+      "path": "runtime/original-intake/prepare_deterministic_intake_request.py",
+      "sha256": "2c4607a3d5de208c3b3350e19d434a55ce183aa4269ba6ca3e614976dc13c456"
+    },
+    {
+      "bytes": 75221,
+      "functions": [
+        {
+          "end_line": 364,
+          "function": "validate_intake_delegation",
+          "line": 339
+        },
+        {
+          "end_line": 550,
+          "function": "advance_epoch",
+          "line": 487
+        },
+        {
+          "end_line": 852,
+          "function": "issue",
+          "line": 795
+        }
+      ],
+      "path": "runtime/original-intake/research_deterministic_grant.py",
+      "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6"
+    },
+    {
+      "bytes": 25720,
+      "functions": [
+        {
+          "end_line": 297,
+          "function": "final_window",
+          "line": 290
+        }
+      ],
+      "path": "runtime/original-intake/hermes_deterministic_intake.py",
+      "sha256": "a54bf2690a2b708712ccd84016b3c768c8576b1e93bc3b6fd93cc780c6a8d96e"
+    }
+  ],
+  "status": "AUTHOR_SOURCE_SEMANTICS_CLARIFICATION_NOT_NEW_AUTHORITY"
+}
