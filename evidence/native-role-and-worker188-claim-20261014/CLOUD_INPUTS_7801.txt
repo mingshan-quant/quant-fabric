@@ -1,0 +1,525 @@
+ACTUAL188_FAILURE7801_NONSECRET_INPUTS_V1
+BEGIN_FILE HANDOFF.txt 2728 73cac010cd27de56ec76d33e097f24d8cae48417a12fa605d3047d7f7dc115ce
+Actual188 failure7801 original-input mini-closure for Cloud, through Main only.
+No implementation change, runtime re-execution, SSH, privateCANONICAL or secret.
+
+Mechanical original ZIP18830fe... -> Workerafe14... -> exact AST line slices.
+Index gives original source lines and per-fragmentSHA; verify_inputs.py --zip
+EXACT188ZIP recomputes every byte slice without importing/constructing Worker.
+Carrier is exact13609B/3a5dd... from that ZIP, not a edited fixture or substitute.
+INPUT is exact581B/b314.../7params. Publication source row binds same188bytes.
+Actual public result12279B/372d... remains local; only finite subset is transported.
+Real lease disclosure only lease_token_sha256, TTL and IDs. No expiry/token values,
+canonical privatebody/config/credentials or raw native exception is exported.
+
+Known actual result: failed7801, stageCUSTODY/predicateCLAIM, source_probe null
+projection, not source-diagnose success. Main native enrollment was separately
+successful; controller role is not economic grant. Old7754 is not this attempt,
+is not retried/refunded, and this task must not be replayed unchanged.
+
+Facts FROM CODE (not guesses about API response/runtime task):
+1. claim_task copies only4 response-root keys into resp.task:
+   claim_id/lease_token/worker_generation/lease_expires_at when truthy.
+2. It stores4 current-context keys, writes CLAIMED active state and returns task.
+3. Original run passes that returned task directly into execute_task.
+4. execute fixed selector writes RUNNING under original parent then carrier.run.
+5. _claim_context_for_task can return currentcontext or active-state fallback;
+   carrier's CLAIM equality loop actually reads _current_claim_context directly.
+6. CLAIM covers task dict/params, task.status/risk/fence/claimed_by/target/gen,
+   and4 field types/equality. The shared code does not identify which conjunct
+   refused. Lease check and source-probe qualification occur later.
+
+Unknown (DO NOT FABRICATE): actual API /task/claim response body, exact callback
+task fields or in-memory context. Canonical claimed/running rows are different
+objects and do not prove callback task.status/claimed_by fields were populated.
+No exact root cause is assigned here. Original Cloud owns the smallest main
+implementation repair and its original claim/source protections; do not relax
+all SourceGuard, forge claim values or replace lifecycle with an arbitrary bridge.
+
+The byte verifier is extraction provenance only, not a reconstructed realclaim
+or native failure rerun. Initial extraction-script SyntaxError is retained local.
+Payload transport file CLOUD_INPUTS_7801.txt contains only selected data/code;
+its finalSHA and byte inventory are in RETURN_TO_MAIN.json/MANIFEST.json.
+END_FILE HANDOFF.txt
+BEGIN_FILE INPUT.exact.json 511 876c55ed71467ca87496f3653cb2a236a61b637bbfdfe59c7b3a0e14c9e115af
+{"params":{"D_operational_source_diagnostic":"original_finite_positive_config_v6_source_only_v1","D_source_diagnostic_schema":"bounded_operational_source_carrier_v1","deploy_forbidden":true,"live_forbidden":true,"no_model_call":true,"read_only":true,"worker_source_sha256":"afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd"},"priority":30,"require_worker_version":"1.1.23.188","target_node":"local-01","task_id":"qf-r10r2-D-source-diagnostic188-20261014-001","task_type":"system_observability"}
+END_FILE INPUT.exact.json
+BEGIN_FILE PUBLICATION_SOURCE_ROW.json 788 e0a0d2cc9f72eae1ea74ea3f6da8a6818301f059eb71c4e5207d867f5246adc8
+{"original_raw_publication_bytes_not_claimed":true,"readback_envelope_sha256":"91ee661395acc23ff7b979ac20c5bca0e99b8417649f0945ae66aed40c94d1dd","source":{"manifest_identity_hash":"b0004f4234532976ee4445f2752f550f2454bed682080a0937d7c8ddf5734032","manifest_sha256":"0a4c70ff3ed522bf344c981a4ea0b640b5ddbd611de1a9ea498fe1d1d8fc7af8","package_sha256":"30fe2d15736c5ab413407195aaeaf685afd1cefe744a21e0044fad59e9f706b9","phase":"PUBLISHED_PENDING_NATIVE_ACTIVATION","publisher_sha256":"f90e8401e0f9954467df2fd5f2bfba7699110c2585351b233bbb64a004da549f","review_sha256":"62251b72df8b71c9bfa582f07ae73744c927a38cdce050f48d9c1f25425f53d4","scope":"worker188_actual187_preserving_fixed_readonly_source_carrier_r4","source_hash":"afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd"}}
+END_FILE PUBLICATION_SOURCE_ROW.json
+BEGIN_FILE ACTUAL_FAILURE_PUBLIC_SUBSET.json 3827 a822e5628cec748b4871c4cb231ef2913bef75888d4ab7622aed96df834e2360
+{"Runtime_claim_context_not_observed":true,"canonical_projection_is_not_actual_execute_task_argument":true,"old7754_and_native_intake_not_this_task":true,"raw_lease_or_expiry_or_private_body_exported":false,"records":[{"commit_seq":7798,"ordinal":0,"payload_utf8_bytes":1236,"payload_utf8_sha256":"d7a250d89361e8e1c1e0da47bb05b0d58f85c93749c9eb05a732c4c0505f5806","projection":{"status":"pending","target_node":"local-01","task_id":"qf-r10r2-D-source-diagnostic188-20261014-001","task_risk_class":"OBSERVABILITY_READ_ONLY","task_type":"system_observability"}},{"commit_seq":7800,"ordinal":0,"payload_utf8_bytes":1664,"payload_utf8_sha256":"40b493bd02d73f0fca1be7fdbfeaad68d53054e3d3f0db6c6efae635660c8cc2","projection":{"claim_id":"93c846f101f245b88df825e04b82295a","claimed_by":"local-01","lease_fencing_required":true,"lease_seconds":900,"lease_token_sha256":"017a68d6a84611adda2863f74887c9c2e7c1aae86e3c1469218a43586aabeb39","status":"claimed","target_node":"local-01","task_id":"qf-r10r2-D-source-diagnostic188-20261014-001","task_risk_class":"OBSERVABILITY_READ_ONLY","task_type":"system_observability","worker_generation":"54dc8696f2e842e9ab8dc96381e1dafc"}},{"commit_seq":7800,"ordinal":1,"payload_utf8_bytes":1736,"payload_utf8_sha256":"bd89fb1155b1ae444f7469c91cc520bcef562ecb09a8030aa428ccf3d3959b76","projection":{"claim_id":"93c846f101f245b88df825e04b82295a","claimed_by":"local-01","lease_fencing_required":true,"lease_seconds":900,"lease_token_sha256":"017a68d6a84611adda2863f74887c9c2e7c1aae86e3c1469218a43586aabeb39","running_by":"local-01","status":"running","target_node":"local-01","task_id":"qf-r10r2-D-source-diagnostic188-20261014-001","task_risk_class":"OBSERVABILITY_READ_ONLY","task_type":"system_observability","worker_generation":"54dc8696f2e842e9ab8dc96381e1dafc"}},{"commit_seq":7801,"ordinal":0,"payload_utf8_bytes":3620,"payload_utf8_sha256":"d2abf16ede3de26e9a37a218cf2a8c39836fb3eb5187f360c9eda1a73546a4ea","projection":{"details":{"D_initialization_effect_attempted":false,"admission_issued":false,"automatic_retry":false,"engine_started":false,"first_failure_preserved":true,"predicate":"CLAIM","raw_error_exported":false,"schema":"bounded_operational_source_carrier_v1","source_probe_presence":"PRESENT_NULL_NOT_EMPTY","stage":"CUSTODY"},"details_hash":"0b11af61bb58657e4819c6c83b350576744f3bb914d3eabedb6ffea7e0e96825","node_id":"local-01","producer_attestation_status":"VERIFIED","result_id":"result:69e45caec57549fe03d4bfd82bf6393b2f361aa1ce0d23a23df873a26d7bfbf4","status":"failed","task_id":"qf-r10r2-D-source-diagnostic188-20261014-001"}},{"commit_seq":7801,"ordinal":1,"payload_utf8_bytes":2312,"payload_utf8_sha256":"9e6062ce29aacacb6a7e8134b2e99632cfa33f43a166956f6219a23fb2ac8c48","projection":{"claim_id":"93c846f101f245b88df825e04b82295a","claimed_by":"local-01","completed_by":"local-01","lease_fencing_required":true,"lease_seconds":900,"lease_token_sha256":"017a68d6a84611adda2863f74887c9c2e7c1aae86e3c1469218a43586aabeb39","producer_attestation_hash":"f5d15fef50bd3243e27d417280d644e8e689ef3409b0de08edfc210b48531538","producer_attestation_status":"VERIFIED","result_details_hash":"0b11af61bb58657e4819c6c83b350576744f3bb914d3eabedb6ffea7e0e96825","result_fence_status":"lease_fence_match","result_id":"result:69e45caec57549fe03d4bfd82bf6393b2f361aa1ce0d23a23df873a26d7bfbf4","result_status":"failed","running_by":"local-01","status":"failed","target_node":"local-01","task_id":"qf-r10r2-D-source-diagnostic188-20261014-001","task_risk_class":"OBSERVABILITY_READ_ONLY","task_type":"system_observability","worker_generation":"54dc8696f2e842e9ab8dc96381e1dafc"}}],"schema":"finite_actual7801_public_failure_subset","source_bytes":12279,"source_sha256":"372d8f8510239d91c2577cdd9bf184ef20735691d9a7b6ef22b645de196c6a98","task_id":"qf-r10r2-D-source-diagnostic188-20261014-001"}
+END_FILE ACTUAL_FAILURE_PUBLIC_SUBSET.json
+BEGIN_FILE FIELD_FLOW.json 1246 06f44afa635f47a04840420d5312d5cc94b844a8944c5b2a2c7f7065b6424350
+{"actual_runtime_response_body_or_task_or_context":"NOT_AVAILABLE_NOT_INFERRED","canonical_claimed_running_rows_do_not_prove_callback_task_status_fields":true,"carrier_CLAIM_source_predicates":[{"end_line":135,"predicate":"type(task) is dict and type(task.get('params')) is dict","start_line":135},{"end_line":140,"predicate":"task.get('status') in ('claimed', 'running') and task.get('lease_fencing_required') is True and (task.get('task_risk_class') == 'OBSERVABILITY_READ_ONLY') and (task.get('claimed_by') == worker.node_id == task.get('target_node')) and (task.get('worker_generation') == worker._runtime_instance_id)","start_line":137},{"end_line":143,"predicate":"type(task.get(key)) is str and 0 < len(task[key]) <= 512 and (worker._current_claim_context.get(key) == task[key])","start_line":142}],"claim_context_for_task_exists_but_carrier_semantics_reads_current_context_directly":true,"no_claim_guard_relaxed_or_SourceGuard_changed":true,"original_claim_response_root_merge_keys":["claim_id","lease_token","worker_generation","lease_expires_at"],"original_context_stored_keys":["task_id","claim_id","lease_token","worker_generation"],"source_only_not_actual_runtime_context":true,"source_probe_entry_not_reached_in_observed7801":true}
+END_FILE FIELD_FLOW.json
+BEGIN_FILE SOURCE_INDEX.json 4912 f74d4b16d5ab1a8aae30a68342d8d599d7e205994cb1505c563afb926ae22fe2
+{"Worker_source_bytes":720324,"Worker_source_sha256":"afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd","carrier_bytes":13609,"carrier_sha256":"3a5dd6ba58b24181cf66834c08d5a468a607134d031d258f62468e850745f4a2","fragments":[{"bytes":729,"end_line":1087,"kind":"VERBATIM_CLASS_METHOD_FRAGMENT","origin":"ZIP188/local_worker_client.py","original_full_source_sha256":"afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd","path":"source/LocalWorker._claim_context_for_task.py.fragment","sha256":"78770ed82a7fb12c2196e83f2f13ec8c3ab755cf80338d08e8e14b24a6b36490","start_line":1071},{"bytes":1611,"end_line":2897,"kind":"VERBATIM_CLASS_METHOD_FRAGMENT","origin":"ZIP188/local_worker_client.py","original_full_source_sha256":"afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd","path":"source/LocalWorker.claim_task.py.fragment","sha256":"bcac0016f81b570efc78e5fd5ca9ba418816f85a6180cd3a3682807e69c1db0e","start_line":2868},{"bytes":827,"end_line":1063,"kind":"VERBATIM_CLASS_METHOD_FRAGMENT","origin":"ZIP188/local_worker_client.py","original_full_source_sha256":"afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd","path":"source/LocalWorker._write_active_task_state.py.fragment","sha256":"d4c6fbe8cc334740652c2413edd762883343b1608db57ebf6576e831e1d7ed7a","start_line":1047},{"bytes":318,"end_line":1069,"kind":"VERBATIM_CLASS_METHOD_FRAGMENT","origin":"ZIP188/local_worker_client.py","original_full_source_sha256":"afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd","path":"source/LocalWorker._research_d_atomic_active_state.py.fragment","sha256":"6406a82dbe57ab03c098151e24dfdbad3b0ea6dfa14b9765a600d4dff431db2f","start_line":1065},{"bytes":1469,"end_line":1173,"kind":"VERBATIM_CLASS_METHOD_FRAGMENT","origin":"ZIP188/local_worker_client.py","original_full_source_sha256":"afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd","path":"source/LocalWorker._restore_durable_task_state.py.fragment","sha256":"5ddd3d0ddbeeb00c2c256bf55b040e8583539fd851628eaa7e04bd835d1c5178","start_line":1143},{"bytes":675,"end_line":1128,"kind":"VERBATIM_CLASS_METHOD_FRAGMENT","origin":"ZIP188/local_worker_client.py","original_full_source_sha256":"afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd","path":"source/LocalWorker._release_local_task_after_commit.py.fragment","sha256":"327e6ccf11246c66a7cded4cebae318f09d0a175ab74251b9cd8908bb493f483","start_line":1115},{"bytes":1327,"end_line":3042,"kind":"VERBATIM_FIXED_IF_FRAGMENT","origin":"ZIP188/local_worker_client.py","original_full_source_sha256":"afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd","path":"source/execute_task.fixed_selector.py.fragment","sha256":"10df5dec3e911e011c9b6d2fe14f1d9eb524d1f0c6fcb3898de3b6104184cbec","start_line":3032},{"bytes":1104,"end_line":3031,"kind":"VERBATIM_PARTIAL_METHOD_PREFIX_NOT_STANDALONE_IMPORT","origin":"ZIP188/local_worker_client.py","original_full_source_sha256":"afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd","path":"source/execute_task.pre_selector.py.fragment","sha256":"4ab2153d5876d663f157bda57888d6a21ca349244693fe65c7effca0f6cf610a","start_line":3017},{"bytes":180,"end_line":13697,"kind":"VERBATIM_ORIGINAL_RUN_SUBBLOCK","origin":"ZIP188/local_worker_client.py","original_full_source_sha256":"afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd","path":"source/run.claim_to_execute.py.fragment","sha256":"ecd6b4df0dfe7334f289b2d76c99ddc61e477cb7ddbe752dedeb212bba3bc603","start_line":13694},{"bytes":355,"kind":"NONCONTIGUOUS_VERBATIM_INITIALIZERS","origin":"ZIP188/local_worker_client.py","original_full_source_sha256":"afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd","path":"source/init.claim_fields.py.fragment","segments":[{"end_line":715,"sha256":"3d902c65c9d7b0ddf960767ffb8afaf57da27696b1996c05990e80ea33f140fa","start_line":715},{"end_line":716,"sha256":"2c3d59f236fd4d3e5f65b9177f29f87b0536340eea0f87f2f4a5126c77216e59","start_line":716},{"end_line":717,"sha256":"ee7eadd7b26d5e37a1ab7796a83c330b5c46fa701d0a3e23f5f00214b2412a82","start_line":717},{"end_line":720,"sha256":"d6033f2c87ab1f411de7e7593948dbcb4036d7f4ca1a58504eecbc7913d5f6de","start_line":720},{"end_line":727,"sha256":"1eb411b11b490da2de52eab0441b3ea461869c026767868f57c86508a0173088","start_line":727},{"end_line":728,"sha256":"4a8077055152ce70704e4b7f54fd4e2c641a4973597d841696e103b5d3f52b78","start_line":728}],"sha256":"51ca5a2b36998165d337648db8d0a6f930ee5789544ec8a6f653845ec90f0cf2"}],"input_sha256":"b3148a353b2f46afac7523d70a0b8392bfa0431f3b0e3dd9f43d55e542edcc9a","no_private_or_actual_lease_values":true,"original_source_not_modified":true,"package_sha256":"30fe2d15736c5ab413407195aaeaf685afd1cefe744a21e0044fad59e9f706b9","public_failure_sha256":"372d8f8510239d91c2577cdd9bf184ef20735691d9a7b6ef22b645de196c6a98","schema":"actual188_mechanical_claim_source_index"}
+END_FILE SOURCE_INDEX.json
+BEGIN_FILE verify_inputs.py 2204 84481c5751f176c614e6b28f210e3fea198ac4e7c641058053b06ced35fb5be7
+"""Verify transported slices against an exact original188 ZIP; compile only, never import Worker."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import zipfile
+
+HERE=Path(__file__).absolute().parent
+sha=lambda raw:hashlib.sha256(raw).hexdigest()
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--zip',type=Path,required=True)
+    args=parser.parse_args()
+    blob=args.zip.read_bytes()
+    index=json.loads((HERE/'SOURCE_INDEX.json').read_bytes())
+    assert sha(blob)==index['package_sha256']
+    with zipfile.ZipFile(args.zip) as archive:
+        raw=archive.read('local_worker_client.py')
+        carrier=archive.read('qf_d_operational_source_carrier_v1.py')
+    assert sha(raw)==index['Worker_source_sha256'] and len(raw)==index['Worker_source_bytes']
+    assert sha(carrier)==index['carrier_sha256'] and carrier==(HERE/'source/qf_d_operational_source_carrier_v1.py').read_bytes()
+    lines=raw.splitlines(keepends=True)
+    for row in index['fragments']:
+        data=(HERE/row['path']).read_bytes()
+        assert len(data)==row['bytes'] and sha(data)==row['sha256']
+        if 'segments' in row:
+            slices=[]
+            for segment in row['segments']:
+                part=b''.join(lines[segment['start_line']-1:segment['end_line']])
+                assert sha(part)==segment['sha256'];slices.append(part)
+            expected=b''.join(slices)
+        else:expected=b''.join(lines[row['start_line']-1:row['end_line']])
+        assert expected==data,row['path']
+        if row['kind']=='VERBATIM_CLASS_METHOD_FRAGMENT':
+            compile(b'class LocalWorker:\n'+data,'<unexecuted-exact-fragment>','exec')
+    task=(HERE/'INPUT.exact.json').read_bytes()
+    assert sha(task)==index['input_sha256'] and len(task)==581
+    compile(carrier,'<unexecuted-exact-carrier>','exec')
+    output=dict(schema='actual188_source_slice_verification',fragments=len(index['fragments']),
+        every_original_byte_slice_MATCH=True,INPUT_exact_MATCH=True,carrier_exact_MATCH=True,
+        zip_and_source_SHA_verified=True,Worker_or_carrier_invoked=False)
+    print(json.dumps(output,sort_keys=True))
+
+
+if __name__=='__main__':main()
+END_FILE verify_inputs.py
+BEGIN_FILE source/LocalWorker._claim_context_for_task.py.fragment 729 78770ed82a7fb12c2196e83f2f13ec8c3ab755cf80338d08e8e14b24a6b36490
+    def _claim_context_for_task(self, task_id: str) -> dict:
+        context = dict(self._current_claim_context)
+        if context.get("task_id") == task_id:
+            return context
+        try:
+            state = json.loads(self._active_task_state_path.read_text(encoding="utf-8"))
+            task = state.get("task") if isinstance(state.get("task"), dict) else {}
+        except Exception:
+            task = {}
+        if str(task.get("task_id") or "") != task_id:
+            return {}
+        return {
+            "task_id": task_id,
+            "claim_id": task.get("claim_id", ""),
+            "lease_token": task.get("lease_token", ""),
+            "worker_generation": task.get("worker_generation", ""),
+        }
+END_FILE source/LocalWorker._claim_context_for_task.py.fragment
+BEGIN_FILE source/LocalWorker.claim_task.py.fragment 1611 bcac0016f81b570efc78e5fd5ca9ba418816f85a6180cd3a3682807e69c1db0e
+    def claim_task(self) -> Optional[dict]:
+        if self.config.get("current_task"):
+            self.logger.info(f"Skip claim: active current_task={self.config.get('current_task')}")
+            return None
+        try:
+            resp = retry_request(
+                lambda: self.client.post("/api/task/claim", {
+                    "node_id": self.node_id,
+                    "worker_generation": self._runtime_instance_id,
+                    "runtime_source_hash": self._runtime_source_hash,
+                }), self.logger, max_retries=2)
+            self._record_hub_http_success("/api/task/claim")
+            if resp.get("status") == "claimed":
+                task = resp.get("task", {})
+                for key in ("claim_id", "lease_token", "worker_generation", "lease_expires_at"):
+                    if resp.get(key):
+                        task[key] = resp[key]
+                self._current_claim_context = {
+                    "task_id": task.get("task_id", ""),
+                    "claim_id": task.get("claim_id", ""),
+                    "lease_token": task.get("lease_token", ""),
+                    "worker_generation": task.get("worker_generation") or self._runtime_instance_id,
+                }
+                self.logger.info(f"Task claimed: {task.get('task_id')} ({task.get('task_type')})")
+                self._write_active_task_state(task, "CLAIMED")
+                return task
+            return None
+        except Exception as e:
+            self._record_hub_http_failure("/api/task/claim", e)
+            self.logger.warning(f"Task claim failed: {e}"); return None
+END_FILE source/LocalWorker.claim_task.py.fragment
+BEGIN_FILE source/LocalWorker._write_active_task_state.py.fragment 827 d4c6fbe8cc334740652c2413edd762883343b1608db57ebf6576e831e1d7ed7a
+    def _write_active_task_state(self, task: dict, phase: str, **extra) -> None:
+        with self._research_d_state_lock:
+            payload = {
+                "schema_version": "worker_active_task_state_v1",
+                "node_id": self.node_id,
+                "runtime_instance_id": self._runtime_instance_id,
+                "task": task,
+                "task_id": task.get("task_id", ""),
+                "task_type": task.get("task_type", ""),
+                "phase": phase,
+                "updated_at": now_iso(),
+            }
+            payload.update(extra)
+            io = getattr(self, "_research_d_io", None)
+            if io is not None and hasattr(io, "preserve_received_lease"):
+                payload = io.preserve_received_lease(payload)
+            self._research_d_atomic_active_state(payload)
+END_FILE source/LocalWorker._write_active_task_state.py.fragment
+BEGIN_FILE source/LocalWorker._research_d_atomic_active_state.py.fragment 318 6406a82dbe57ab03c098151e24dfdbad3b0ea6dfa14b9765a600d4dff431db2f
+    def _research_d_atomic_active_state(self, payload):
+        with self._research_d_state_lock:
+            import qf_d_finite_positive_operational_bootstrap_v6 as _d_positive
+            payload = _d_positive.preserve_active_state(self, payload)
+            atomic_write_json(self._active_task_state_path, payload)
+END_FILE source/LocalWorker._research_d_atomic_active_state.py.fragment
+BEGIN_FILE source/LocalWorker._restore_durable_task_state.py.fragment 1469 5ddd3d0ddbeeb00c2c256bf55b040e8583539fd851628eaa7e04bd835d1c5178
+    def _restore_durable_task_state(self) -> dict:
+        try:
+            state = json.loads(self._active_task_state_path.read_text(encoding="utf-8"))
+        except Exception:
+            return {"restored": False, "reason": "no_active_task_state"}
+        phase = str(state.get("phase") or "")
+        task = state.get("task") if isinstance(state.get("task"), dict) else {}
+        task_id = str(state.get("task_id") or task.get("task_id") or "")
+        if not task_id or phase in {"ACKED", "ABANDONED_BY_FENCE"}:
+            self._clear_active_task_state()
+            return {"restored": False, "reason": f"terminal_local_phase:{phase}"}
+        if phase not in {
+            "CLAIMED",
+            "RUNNING",
+            "RUNNING_CHECKPOINT",
+            "COMMITTING",
+            "RESULT_QUEUED",
+            "WAITING_HANDOFF",
+        }:
+            return {"restored": False, "reason": f"unsupported_phase:{phase}"}
+        self.config["current_task"] = task_id
+        self._current_claim_context = {
+            "task_id": task_id,
+            "claim_id": task.get("claim_id", ""),
+            "lease_token": task.get("lease_token", ""),
+            "worker_generation": task.get("worker_generation", ""),
+        }
+        state["restored_at"] = now_iso()
+        state["restored_by_runtime_instance_id"] = self._runtime_instance_id
+        self._research_d_atomic_active_state(state)
+        return {"restored": True, "task_id": task_id, "phase": phase}
+END_FILE source/LocalWorker._restore_durable_task_state.py.fragment
+BEGIN_FILE source/LocalWorker._release_local_task_after_commit.py.fragment 675 327e6ccf11246c66a7cded4cebae318f09d0a175ab74251b9cd8908bb493f483
+    def _release_local_task_after_commit(self, task: dict) -> bool:
+        task_id = str(task.get("task_id") or "")
+        if not task_id or self._task_outbox_pending(task_id):
+            return False
+        io = getattr(self, "_research_d_io", None)
+        if io is not None:
+            # Storage settlement failure holds reservation, not unrelated work.
+            io.settle_before_release(task)
+        self._write_active_task_state(task, "ACKED", acknowledged_at=now_iso())
+        self.config["current_task"] = ""
+        self._current_claim_context = {}
+        self._write_runtime_identity("running")
+        self._clear_active_task_state()
+        return True
+END_FILE source/LocalWorker._release_local_task_after_commit.py.fragment
+BEGIN_FILE source/execute_task.fixed_selector.py.fragment 1327 10df5dec3e911e011c9b6d2fe14f1d9eb524d1f0c6fcb3898de3b6104184cbec
+            if (normalized_type in {"worker_system_observability", "system_observability"}
+                    and "D_operational_source_diagnostic" in params):
+                import qf_d_operational_source_carrier_v1 as _d_source_only
+                with open(_d_source_only.__file__, "rb") as _d_source_file:
+                    _d_source_raw = _d_source_file.read(262145)
+                _d_source_codes = compile(_d_source_raw, str(Path(_d_source_only.__file__)), "exec", dont_inherit=True)
+                if (len(_d_source_raw) > 262144 or __import__("hashlib").sha256(_d_source_raw).hexdigest() != "3a5dd6ba58b24181cf66834c08d5a468a607134d031d258f62468e850745f4a2"
+                        or _d_source_only.run.__globals__ is not vars(_d_source_only)
+                        or _d_source_only.run.__code__ != next((c for c in _d_source_codes.co_consts if getattr(c, "co_name", None) == "run"), None)):
+                    return {"status": "failed", "summary": "D_source_carrier_loaded_source_held", "details": {"failure_reason": "D_SOURCE_DIAGNOSTIC_LOADED_SOURCE", "engine_started": False, "admission_issued": False, "automatic_retry": False, "raw_error_exported": False}, "evidence_count": 0}
+                return _d_source_only.run(self, task, "3a5dd6ba58b24181cf66834c08d5a468a607134d031d258f62468e850745f4a2")
+END_FILE source/execute_task.fixed_selector.py.fragment
+BEGIN_FILE source/execute_task.pre_selector.py.fragment 1104 4ab2153d5876d663f157bda57888d6a21ca349244693fe65c7effca0f6cf610a
+    def execute_task(self, task: dict) -> dict:
+        task_id = task.get("task_id", "unknown")
+        task_type = task.get("task_type", "unknown")
+        params = task.get("params", {})
+        if (str(task_type).lower().replace("-", "_") in {"worker_system_observability", "system_observability"}
+                and isinstance(params, dict) and "D_operational_source_diagnostic" in params
+                and getattr(self, "_research_d_io", None) is not None):
+            return {"status": "failed", "summary": "D_source_carrier_unadopted_parent_required", "details": {"failure_reason": "D_SOURCE_DIAGNOSTIC_CUSTODY", "engine_started": False, "admission_issued": False, "automatic_retry": False, "raw_error_exported": False}, "evidence_count": 0}
+        self.config["current_task"] = task_id
+        self._write_active_task_state(task, "RUNNING")
+        self._write_runtime_identity("task_running")
+
+        self.logger.info(f"Executing {task_type} task: {task_id} (mode={self.load_valve.current_mode.value})")
+        try:
+            normalized_type = str(task_type).lower().replace("-", "_")
+END_FILE source/execute_task.pre_selector.py.fragment
+BEGIN_FILE source/run.claim_to_execute.py.fragment 180 ecd6b4df0dfe7334f289b2d76c99ddc61e477cb7ddbe752dedeb212bba3bc603
+                task = self.claim_task()
+                if task:
+                    task_id = task.get("task_id", "unknown")
+                    result = self.execute_task(task)
+END_FILE source/run.claim_to_execute.py.fragment
+BEGIN_FILE source/init.claim_fields.py.fragment 355 51ca5a2b36998165d337648db8d0a6f930ee5789544ec8a6f653845ec90f0cf2
+        self._runtime_instance_id = uuid.uuid4().hex
+        self._runtime_source_hash = file_hash(str(Path(__file__).resolve()))
+        self._instance_lock_handle = None
+        self._active_task_state_path = self.work_dir / "active_task_state.json"
+        self._current_claim_context: dict = {}
+        self._research_d_state_lock = threading.RLock()
+END_FILE source/init.claim_fields.py.fragment
+BEGIN_FILE source/qf_d_operational_source_carrier_v1.py 13609 3a5dd6ba58b24181cf66834c08d5a468a607134d031d258f62468e850745f4a2
+"""One fixed source-only diagnostic, under the original claimed Worker custody.
+
+No configurable module/function/path/command, adoption, native page or window.
+Original parent RUNNING/result lifecycle remains in execute_task.
+"""
+import ast
+import contextlib
+from datetime import datetime, timezone
+import hashlib
+import importlib
+import json
+import os
+from pathlib import Path
+import stat
+import sys
+import threading
+import time
+from types import FunctionType, MethodType
+
+SELECTOR = 'original_finite_positive_config_v6_source_only_v1'
+SCHEMA = 'bounded_operational_source_carrier_v1'
+PINS = {
+ 'qf_d_finite_positive_operational_config_v6': '3f27b9abff0aa718b921a43ca7ecec63f0d24d72690e2791c4526da640813ca1',
+ 'qf_d_operational_diagnostic_v1': '4d845829be76e2754906daf7bce81241e94384e5d9276f07245c06f339c5956c',
+ 'qf_d_finite_positive_operational_bootstrap_v6': '016a06fa4ce87bbc40ae8b180aa015d9b58421d6494938961060dc659f71d2ef',
+ 'qf_d_positive_control_config_actual186_v2': '36961b986c221bab24649af6c433fcdd213c4e046177ce676e8757670c7111d4'}
+PARAMS = {'D_operational_source_diagnostic','D_source_diagnostic_schema','worker_source_sha256',
+ 'read_only','no_model_call','deploy_forbidden','live_forbidden'}
+MAX_FILE = 2 * 1024 * 1024
+MAX_READ = 16 * 1024 * 1024
+MAX_REPLY = 16384
+MAX_SECONDS = 10
+CODES = frozenset(('SELECTOR', 'CLAIM', 'LEASE', 'WORKER_SOURCE', 'CUSTODY',
+ 'ACTIVE_STATE', 'LOADED_SOURCE', 'SOURCE_FILE', 'SOURCE_BOUND', 'EFFECT_FORBIDDEN',
+ 'REPLAY', 'CALL_LIMIT', 'RESPONSE', 'DEADLINE', 'CLOCK', 'UNMAPPED'))
+STAGES = frozenset(('SELECTOR','CUSTODY','SOURCE_IDENTITY','SOURCE_DIAGNOSE','TERMINAL'))
+_audit = threading.local()
+_hook_installed = False
+_hook_lock = threading.Lock()
+_SEAL = object()
+
+class Refused(ValueError):
+ def __init__(self, code):
+  self.code=code if code in CODES else 'UNMAPPED'
+  super().__init__(self.code)
+
+def need(value, code):
+ if not value: raise Refused(code)
+
+def encoded(v):return json.dumps(v,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+def shape(s):return(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_mode,s.st_nlink)
+def read(path):
+ path=Path(path)
+ need(path.is_absolute() and path.resolve(strict=True)==path,'SOURCE_FILE')
+ before=path.lstat()
+ need(stat.S_ISREG(before.st_mode) and before.st_nlink==1 and 0<before.st_size<=MAX_FILE
+  and not(getattr(before,'st_file_attributes',0)&1024),'SOURCE_FILE')
+ fd=os.open(path,os.O_RDONLY|getattr(os,'O_CLOEXEC',0)|getattr(os,'O_NOFOLLOW',0))
+ with os.fdopen(fd,'rb') as f:
+  need(shape(os.fstat(f.fileno()))==shape(before),'SOURCE_FILE')
+  raw=f.read(MAX_FILE+1)
+  need(len(raw)==before.st_size and shape(os.fstat(f.fileno()))==shape(before),'SOURCE_FILE')
+ need(shape(path.lstat())==shape(before),'SOURCE_FILE')
+ return raw
+
+def code_member(code, name):
+ values=[v for v in code.co_consts if type(v) is type(code) and v.co_name==name]
+ need(len(values)==1,'LOADED_SOURCE');return values[0]
+
+def function(fn, code, module, decorators=()):
+ if type(fn) in (classmethod,staticmethod):fn=fn.__func__
+ allowed_context = list(decorators) in (['contextmanager'],['contextlib.contextmanager'])
+ if allowed_context:
+  # Verify the function that would actually be invoked, not just a claimed
+  # __wrapped__ body. This exact stdlib wrapper closes over one original func.
+  stdcode=compile(read(Path(contextlib.__file__)),str(Path(contextlib.__file__)),'exec',dont_inherit=True)
+  wrapper=code_member(code_member(stdcode,'contextmanager'),'helper')
+  need(type(fn) is FunctionType and fn.__code__==wrapper
+   and fn.__globals__ is vars(contextlib) and type(fn.__closure__) is tuple
+   and len(fn.__closure__)==1 and fn.__defaults__ is None and fn.__kwdefaults__ is None,'LOADED_SOURCE')
+  original=fn.__closure__[0].cell_contents
+  need(getattr(fn,'__wrapped__',None) is original and not hasattr(original,'__wrapped__'),'LOADED_SOURCE')
+  fn=original
+ else:
+  need(not hasattr(fn,'__wrapped__'),'LOADED_SOURCE')
+ need(type(fn) is FunctionType and fn.__code__==code and fn.__globals__ is vars(module),'LOADED_SOURCE')
+
+def qualify(module, expected_sha):
+ need(sys.modules.get(module.__name__) is module,'LOADED_SOURCE')
+ raw=read(Path(module.__file__))
+ need(hashlib.sha256(raw).hexdigest()==expected_sha,'SOURCE_FILE')
+ code=compile(raw,str(Path(module.__file__)),'exec',dont_inherit=True)
+ for node in ast.parse(raw).body:
+  if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)):
+   function(vars(module).get(node.name),code_member(code,node.name),module,
+    [ast.unparse(d) for d in node.decorator_list])
+  elif isinstance(node,ast.ClassDef):
+   cls=vars(module).get(node.name);need(type(cls) is type,'LOADED_SOURCE')
+   cc=code_member(code,node.name)
+   for method in node.body:
+    if isinstance(method,(ast.FunctionDef,ast.AsyncFunctionDef)):
+     function(vars(cls).get(method.name),code_member(cc,method.name),module,
+      [ast.unparse(d) for d in method.decorator_list])
+ return raw
+
+def audit(event,args):
+ state=getattr(_audit,'state',None)
+ if state is None or state.get('checking'):return
+ if event.startswith(('socket.','subprocess.','sqlite3.')) or event in {
+  'os.system','os.posix_spawn','os.fork','os.exec','ctypes.dlopen','ctypes.call_function',
+  'os.remove','os.rename','os.mkdir','os.rmdir','os.link','os.symlink','os.truncate','os.chmod','os.chown'}:
+  raise Refused('EFFECT_FORBIDDEN')
+ if event!='open':return
+ path,mode,flags=args
+ need(not(isinstance(mode,str) and any(c in mode for c in 'wax+'))
+  and not(isinstance(flags,int) and flags&(os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_TRUNC)),'EFFECT_FORBIDDEN')
+ if isinstance(path,int):return
+ state['checking']=True
+ try:
+  p=Path(path).absolute();s=p.stat()
+  fixed_zone = p in {Path('/usr/share/zoneinfo/Asia/Shanghai'),Path('/usr/lib/zoneinfo/Asia/Shanghai')}
+  need((any(p.is_relative_to(root) for root in state['roots']) or fixed_zone) and p.resolve(strict=True)==p
+   and stat.S_ISREG(s.st_mode) and s.st_nlink==1 and 0<s.st_size<=MAX_FILE,'SOURCE_BOUND')
+  if p not in state['files']:
+   state['files'].add(p);state['bytes']+=s.st_size
+   need(len(state['files'])<=160 and state['bytes']<=MAX_READ,'SOURCE_BOUND')
+ finally:state['checking']=False
+
+def install_audit():
+ global _hook_installed
+ with _hook_lock:
+  if not _hook_installed:sys.addaudithook(audit);_hook_installed=True
+
+def custody(worker,task,source_pin,when):
+ need(type(task) is dict and type(task.get('params')) is dict,'CLAIM')
+ need(getattr(worker,'_research_d_io',None) is None,'CUSTODY')
+ need(task.get('status') in ('claimed','running') and task.get('lease_fencing_required') is True
+  and task.get('task_risk_class')=='OBSERVABILITY_READ_ONLY'
+  and task.get('claimed_by')==worker.node_id==task.get('target_node')
+  and task.get('worker_generation')==worker._runtime_instance_id,'CLAIM')
+ for key in ('task_id','claim_id','lease_token','worker_generation'):
+  need(type(task.get(key)) is str and 0<len(task[key])<=512
+   and worker._current_claim_context.get(key)==task[key],'CLAIM')
+ expiry=datetime.fromisoformat(task['lease_expires_at'].replace('Z','+00:00'))
+ need(expiry.tzinfo is not None and when<expiry,'LEASE')
+ need(worker.config.get('current_task')==task['task_id']
+  and getattr(worker,'_instance_lock_handle',None) is not None
+  and getattr(worker._instance_lock_handle,'closed',True) is False,'CUSTODY')
+ module=sys.modules.get(type(worker).__module__)
+ need(module is not None and type(worker) is getattr(module,'LocalWorker',None)
+  and task.get('require_worker_version')==getattr(module,'VERSION',None),'WORKER_SOURCE')
+ raw=read(Path(module.__file__))
+ need(hashlib.sha256(raw).hexdigest()==source_pin==worker._runtime_source_hash,'WORKER_SOURCE')
+ cc=code_member(compile(raw,str(Path(module.__file__)),'exec',dont_inherit=True),'LocalWorker')
+ for name in ('__init__','execute_task','_claim_context_for_task','_write_active_task_state'):
+  fn=getattr(worker,name,None)
+  need(type(fn) is MethodType and fn.__self__ is worker
+   and fn.__func__ is vars(type(worker)).get(name),'WORKER_SOURCE')
+  function(fn.__func__,code_member(cc,name),module)
+ active=read(worker._active_task_state_path)
+ value=json.loads(active)
+ need(value.get('phase')=='RUNNING' and value.get('node_id')==worker.node_id
+  and value.get('runtime_instance_id')==worker._runtime_instance_id
+  and value.get('task_id')==task['task_id'] and value.get('task')==task,'ACTIVE_STATE')
+ need(getattr(worker,'_research_d_io',None) is None,'CUSTODY')
+ return hashlib.sha256(active).hexdigest()
+
+def safe_probe(probe,module):
+ need(type(probe) is dict,'RESPONSE')
+ if probe.get('status')=='SOURCE_CHECKS_ONLY':
+  need(probe.get('schema')=='bounded_operational_source_probe_v1'
+   and probe.get('source_sha256')==PINS[module.__name__]
+   and probe.get('D_initialization_effect_attempted') is False,'RESPONSE')
+  return {'schema':probe['schema'],'status':'SOURCE_CHECKS_ONLY',
+   'source_sha256':probe['source_sha256'],'D_initialization_effect_attempted':False}
+ need(probe.get('status')=='failed' and type(probe.get('details')) is dict,'RESPONSE')
+ d=probe['details'];need(d.get('schema')=='bounded_operational_positive_failure_v3','RESPONSE')
+ need(d.get('source_layer') in ('CONFIG_ADAPTER','POSITIVE_SOURCE','UNAVAILABLE')
+  and d.get('predicate') in set(module.CONFIG_CODES)|set(module.POSITIVE_CODES)|{'UNMAPPED'}
+  and d.get('stage') in module.diagnostic.STAGES and d.get('raw_error_exported') is False
+  and d.get('engine_started') is False and d.get('admission_issued') is False
+  and d.get('effect_boundary_entered') is False
+  and (d.get('D_initialization_effect_attempted') is False or d.get('D_initialization_effect_attempted') is None),'RESPONSE')
+ keys=('schema','source_layer','predicate','stage','exception_class','first_failure_preserved',
+  'effect_boundary_entered','D_initialization_effect_attempted','raw_error_exported','engine_started','admission_issued')
+ return {'status':'failed','details':{k:d.get(k) for k in keys}}
+
+def run(worker,task,carrier_sha256):
+ stage='SELECTOR';started=time.monotonic();utc=datetime.now(timezone.utc)
+ lock=None;acquired=False;source_result=None
+ try:
+  params=task.get('params')
+  need(task.get('task_type') in ('system_observability','worker_system_observability')
+   and type(params) is dict and set(params)==PARAMS
+   and params['D_operational_source_diagnostic']==SELECTOR
+   and params['D_source_diagnostic_schema']==SCHEMA
+   and all(params[k] is True for k in ('read_only','no_model_call','deploy_forbidden','live_forbidden')),'SELECTOR')
+  pin=params['worker_source_sha256'];need(type(pin) is str and len(pin)==64
+   and all(c in '0123456789abcdef' for c in pin),'SELECTOR')
+  stage='CUSTODY';lock=worker._research_d_state_lock
+  need(type(lock) is type(threading.RLock()),'CUSTODY')
+  acquired=lock.acquire(blocking=False);need(acquired,'CUSTODY')
+  first=custody(worker,task,pin,utc)
+  occupied=getattr(worker,'_d_operational_source_probe_v1',None)
+  if occupied is None:occupied=(_SEAL,set());worker._d_operational_source_probe_v1=occupied
+  need(type(occupied) is tuple and len(occupied)==2 and occupied[0] is _SEAL
+   and type(occupied[1]) is set,'REPLAY')
+  marker=(task['task_id'],task['claim_id']);need(marker not in occupied[1],'REPLAY')
+  need(len(occupied[1])<128,'CALL_LIMIT');occupied[1].add(marker)
+  stage='SOURCE_IDENTITY';install_audit()
+  package=Path(sys.modules[type(worker).__module__].__file__).parent.resolve()
+  _audit.state={'roots':(package,Path(sys.base_prefix).resolve()),'files':set(),'bytes':0}
+  try:
+   qualify(sys.modules[__name__],carrier_sha256)
+   module=importlib.import_module('qf_d_finite_positive_operational_config_v6')
+   need(Path(module.__file__).parent.resolve()==package,'LOADED_SOURCE')
+   for name,expected in PINS.items():
+    m=sys.modules.get(name);need(m is not None and Path(m.__file__).parent.resolve()==package,'LOADED_SOURCE')
+    qualify(m,expected)
+   stage='SOURCE_DIAGNOSE'
+   source_result=safe_probe(module.diagnose_source(),module)
+   for name,expected in PINS.items():qualify(sys.modules[name],expected)
+   qualify(sys.modules[__name__],carrier_sha256)
+  finally:_audit.state=None
+  stage='TERMINAL';now=datetime.now(timezone.utc)
+  need(now>=utc,'CLOCK');need(time.monotonic()-started<=MAX_SECONDS,'DEADLINE')
+  need(custody(worker,task,pin,now)==first,'ACTIVE_STATE')
+  end=datetime.now(timezone.utc)
+  need(end>=now,'CLOCK');need(time.monotonic()-started<=MAX_SECONDS,'DEADLINE')
+  need(end<datetime.fromisoformat(task['lease_expires_at'].replace('Z','+00:00')),'LEASE')
+  response={'status':'success' if source_result.get('status')=='SOURCE_CHECKS_ONLY' else 'failed',
+   'summary':'D_operational_source_checks_only','details':{'schema':SCHEMA,'stage':'TERMINAL',
+    'source_probe':source_result,'native_execution_proven':False,'engine_started':False,
+    'admission_issued':False,'D_initialization_effect_attempted':False,
+    'automatic_retry':False,'raw_error_exported':False,'failure_reason':'SOURCE_DIAGNOSTIC_ONLY'},'evidence_count':0}
+  need(len(encoded(response))<=MAX_REPLY,'RESPONSE');return response
+ except Exception as error:
+  code=error.code if type(error) is Refused else 'UNMAPPED'
+  return {'status':'failed','summary':'D_operational_source_carrier_held',
+   'details':{'schema':SCHEMA,'stage':stage if stage in STAGES else 'CUSTODY','predicate':code,
+    'failure_reason':'D_SOURCE_DIAGNOSTIC_'+code,'first_failure_preserved':True,
+    'source_probe':source_result,'raw_error_exported':False,'engine_started':False,
+    'admission_issued':False,'D_initialization_effect_attempted':False,'automatic_retry':False},'evidence_count':0}
+ finally:
+  _audit.state=None
+  if acquired:lock.release()
+END_FILE source/qf_d_operational_source_carrier_v1.py

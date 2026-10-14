@@ -1,0 +1,200 @@
+{
+  "schema": "independent_native_subject_r2_actual_record_review",
+  "reviewed_at_utc": "2026-10-14T06:49:05Z",
+  "actual_capture_utc": "2026-10-14T06:37:23.838419+00:00",
+  "reviewer": "Ohm",
+  "reviewer_thread_id": "01a1244c-5737-7570-824f-de5329d49165",
+  "participation": "Did not create/stage/run/sign/activate the native chain. Prior helper source review is reused only at its source scope, never as native authority.",
+  "verdict": "ACCEPT_EXACT_NATIVE_TERMINAL_AND_CONSUMPTION_PROJECTION_ONLY",
+  "scope": "Identity joins, original execution terminal and faithful receipt/Registry/scope-reference consumption in the supplied safe actual readbacks.",
+  "source_ticket": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/native-intake-subject-r2-binding-r1/REVIEW.json",
+    "sha256": "c7dd4f59b040147a370a7649793418623ff36ca75ee57012ded4140e0aff0489",
+    "native_authority": false
+  },
+  "actual_files": [
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/NATIVE_SUBJECT_R2_INTAKE_FIRST_ACTUAL_TERMINAL.json",
+      "bytes": 4285,
+      "sha256": "7d4413415518725d4816b48547dd53135af33ffcf61109d323479a47fb550d11"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/NATIVE_SUBJECT_R2_PAUSED_JOB_ACTUAL_READBACK.json",
+      "bytes": 466,
+      "sha256": "0707d005ae3fef71f649e5d8b50a04b825e100c7686111ed78b6c59e37a2e4f1"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/NATIVE_SUBJECT_R2_PRE_ENABLE_UNUSED_JOB_PROOF.json",
+      "bytes": 316,
+      "sha256": "6c716ade303e995005c3067d8cca2b997a1fd1027456fd7a5c8736b5ce383f32"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/NATIVE_SUBJECT_R2_FIRST_ENABLE_ACTUAL.json",
+      "bytes": 299,
+      "sha256": "47e2087a9631c032e4e482a718e014ea8ed96d86f0e2e061975c3b4d2deafbec"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/NATIVE_SUBJECT_R2_READY_FIRST_OBSERVATION.json",
+      "bytes": 1315,
+      "sha256": "968e0a6c63ee3af94cffb32b6cfb3455d4418041e87a31cc90a4023c6502ace6"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/NATIVE_SUBJECT_R2_ACTIVATION_ACTUAL.json",
+      "bytes": 459,
+      "sha256": "13e2d804ad118971cea64a823fa0e95f7d5bfff2991bd428c5f48faba729eb8b"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/NATIVE_SUBJECT_R2_CONFIG_STAGE_ACTUAL.json",
+      "bytes": 253,
+      "sha256": "e925d7c91b29e3bce3c8016874762be0df09f5aba8cb59863278e66a0037d36e"
+    }
+  ],
+  "identity": {
+    "job_id": "6d2b6434147e",
+    "job_name": "qf-native-intake187-20261014-r2-001",
+    "paused_once_unused_no_agent_before_first_enable": true,
+    "READY": {
+      "script_pid": 1083951,
+      "parent_pid": 1083910,
+      "parent_start_ticks": 60501441,
+      "parent_uid": 0,
+      "physical_python_sha256": "8dfa9757a52b9c3edf1dedaaa2a7a8c40ea4beb058f20e90bdd47b48f3b1b176",
+      "source_script_sha256": "07bb6ca3520fab0d177f1e553bddd55e67ae014a5b71577a300add9b04022597",
+      "authority": false
+    },
+    "request_sha256": "08466c85d93bdd3a5ca2421a20cbc599c21e45e547a772f43076c2786dc42488",
+    "cfg_sha256": "d8f56a1a9504c711176d0cc531ab0eaf6c8e60d95ee038ae7fdf48cb436eac37",
+    "activation_sha256": "27d75f37b0d740f9461b8f943f756e4260ab2b1a1de0770bc060e2113879dda0",
+    "activation_output_qualification": "PROTECTED_ACTIVATION_CREATED_NOT_ENROLLMENT",
+    "execution": {
+      "id": "045361d069b240da9ab5d516a77fc7ec",
+      "status": "completed",
+      "finished_at_original": "2026-10-14T14:36:14.116441+08:00",
+      "finished_at_utc": "2026-10-14T06:36:14.116441+00:00",
+      "PID_start_matches_READY_parent": true
+    },
+    "manifest_sha256": "42eae94183d0d206866819d5377a4bc0e9dccb7cdf67a3ef86bec500b27dcd85",
+    "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+    "p0_p1_p2": "Each Registry snapshot SHA equals the corresponding exact new request ref; no new review rating is assigned."
+  },
+  "consumption": {
+    "original_registry_event_id": "016dd09716f10b8bb5bd243136d17998a6e9518041517415d3722e70c8800584",
+    "event_type": "CANONICAL_ACCEPTED",
+    "reviewed_by": "cloud-hub-01 / Hermes",
+    "reviewed_at": "2026-10-14T06:36:06.798130+00:00",
+    "recorded_at": "2026-10-14T06:36:10.973911+00:00",
+    "registry_role": "HISTORICAL_FROZEN_DELIVERY",
+    "delivery_identity": "cab45ef69f0c2bd3b3021306a665312da5174ca74374d6651a64ec8f4780433a",
+    "signature_ref": {
+      "path": "15_hub_acceptance/cab45ef69f0c2bd3b3021306a665312da5174ca74374d6651a64ec8f4780433a.faf7f72b43dc4c03ab06d6272fac4956.json",
+      "sha256": "6409ff62f2d0ab2c52a7aaf84b3805cdc4112f0cf2ab2f3d62728bbb30f5687a",
+      "qualification": "Exact agreement among original Registry/receipt refs, not independent HMAC or raw signature verification."
+    },
+    "reconstructed_registry_readback": {
+      "bytes": 1667,
+      "sha256": "03bcad6fb2feab43bcd5ede54f054e14daaf38cea39e9be9ddb19730f3e592ce",
+      "expected": "03bcad6fb2feab43bcd5ede54f054e14daaf38cea39e9be9ddb19730f3e592ce"
+    },
+    "reconstructed_delegation_receipt": {
+      "bytes": 491,
+      "sha256": "930aef685cfd7f97c40b144b8c2382513e3aa2ed78caf066a678b6b0614844e5",
+      "expected": "930aef685cfd7f97c40b144b8c2382513e3aa2ed78caf066a678b6b0614844e5"
+    },
+    "scope_pointer": {
+      "observed_exists": true,
+      "path": "11_packages/research_supply/intake-08466c85d93bdd3a5ca2421a20cbc599c21e45e547a772f43076c2786dc42488/delegation-receipt.json",
+      "sha256": "930aef685cfd7f97c40b144b8c2382513e3aa2ed78caf066a678b6b0614844e5"
+    },
+    "scope_before_intent": null,
+    "signature_and_registry_inside_new_scope_and_under_READY_105_second_source_ceiling": true,
+    "pointer_statement": "This accepts the captured actual reference, not an assertion that current pointer/Root/job state is unchanged after the capture."
+  },
+  "source_anchors": [
+    {
+      "source": {
+        "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/cloud-finite-subject-r2/runtime/original-intake/hermes_deterministic_intake.py",
+        "bytes": 25720,
+        "sha256": "a54bf2690a2b708712ccd84016b3c768c8576b1e93bc3b6fd93cc780c6a8d96e"
+      },
+      "lines": [
+        190,
+        290,
+        299,
+        338,
+        364,
+        372,
+        382,
+        386,
+        395,
+        399,
+        400,
+        403,
+        408,
+        413,
+        415
+      ],
+      "meaning": "Original native intake revalidates authority/time, invokes original signer, targeted original Registry, authenticates consumed scope, then CAS/readback pointer; no research grant or dispatch."
+    },
+    {
+      "source": {
+        "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/cloud-finite-subject-r2/runtime/original-intake/research_deterministic_grant.py",
+        "bytes": 75221,
+        "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6"
+      },
+      "lines": [
+        20,
+        31
+      ],
+      "meaning": "g.encoded is imported from the original qualified contract; scope pointer is09_configs/deterministic_research_issuer.json."
+    },
+    {
+      "source": {
+        "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/cloud-finite-subject-r2/runtime/original-intake/research_development_supply_contract.py",
+        "bytes": 24413,
+        "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+      },
+      "lines": [
+        16,
+        17
+      ],
+      "meaning": "Pure original sorted/indented ASCII+newline encoding. Only supplied complete safe objects were re-encoded in memory to verify the two recorded hashes; no artifact substituted for an original."
+    }
+  ],
+  "independent_check": {
+    "exit_code": 0,
+    "source": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/native-subject-r2-actual-enrollment-r1/check_actual.py",
+      "bytes": 6948,
+      "sha256": "78ef131a19aadf8c18333754b2836f1f8d91bbfcc56e2998d91f661155bf158c"
+    },
+    "result": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/native-subject-r2-actual-enrollment-r1/CHECK_OUTPUT.json",
+      "bytes": 482,
+      "sha256": "fd91bb945eedc60b872f3e0e3a5c7e00b4771f05c13e729489aa0e57eb3a1ad5"
+    },
+    "stderr": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/native-subject-r2-actual-enrollment-r1/CHECK_STDERR.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "method": "Offline joins of7 exact small Main readbacks plus already-qualified request. No app/helper import, SDK, kernel/DB/SSH read, network or production execution.",
+    "previous_suites_not_rerun": true
+  },
+  "pending_or_unproved": [
+    "Signature raw SHA/content not yet locally read; Main's already-planned exact small original fetch can close this one object without rerunning the native chain.",
+    "No HMAC recomputation or replacement Hermes signature. This reviewer never becomes reviewed_by or Registry writer.",
+    "Kernel predicates are supported by unchanged qualified helper and Main's successful activation, joined with returned actual PID/start. Reviewer did not perform a new remote/kernel read or certify OS sandbox coverage.",
+    "READY counters0 cover that READY observation. A complete native execution audit record is not included here; no global/HOME-wide or subscription fee total inferred."
+  ],
+  "limits": {
+    "research_grant_or_registry_program_acceptance": false,
+    "D_budget_or_typed_engine_qualification": false,
+    "research_task_or_profit_or_independent_advantage": false,
+    "historical_fees_or_cost_reset": false,
+    "fee_status": "UNKNOWN_NOT_A_FINANCIAL_RECEIPT",
+    "new_signature_or_authorization_by_reviewer": false,
+    "private_signature_body_stderr_or_DB_exported": false,
+    "future_issue_or_economic_run_authorized": false
+  },
+  "next": "Main may preserve this bounded actual native record as original Hermes enrollment evidence. When the exact signature arrives, review only its SHA and allowed subject/Root/manifest/ref/role fields; do not re-sign, re-enable the completed job or rerun this native chain."
+}

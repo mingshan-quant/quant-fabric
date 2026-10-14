@@ -1,0 +1,149 @@
+{
+  "author_participation": false,
+  "blocking_findings_for_accepting_failure_consumption": [],
+  "caller_review_sha256": "3971025f484ed4dbff1c465d8d47b0b0858a1c2d3803c02d15c9fbd1051f657d",
+  "canonical_chain": {
+    "claim_and_running": 7800,
+    "failed_result_and_terminal": 7801,
+    "registration": 7798
+  },
+  "canonical_window": {
+    "WAL": "NORMAL_READ_TRANSACTION_NO_IMMUTABLE_NO_COPY",
+    "ceiling_inclusive": 7801,
+    "complete_bounded_window": true,
+    "floor_exclusive": 7797,
+    "metadata_rows_examined": 6,
+    "mode": "ro",
+    "pages": 1,
+    "payload_bytes_read": 10568,
+    "query_only": true
+  },
+  "checks": [
+    {
+      "metadata_rows_examined": 6,
+      "name": "01_public_digest_and_bounded_window",
+      "passed": true,
+      "program_payload_byte_sum": 10568,
+      "target_rows": 5
+    },
+    {
+      "chain": [
+        7798,
+        7800,
+        7801
+      ],
+      "claim_to_failed_result_seconds": 4.086285,
+      "fence": "lease_fence_match",
+      "name": "02_new_registration_claim_running_failure_pair",
+      "passed": true
+    },
+    {
+      "five_identity_comparison": {
+        "manifest_identity_hash": "MATCH",
+        "package_hash": "MATCH",
+        "runtime_instance_id": "MATCH",
+        "runtime_source_hash": "MATCH",
+        "worker_version": "MATCH"
+      },
+      "legacy_expected180_label_not_used_as_scope": true,
+      "name": "03_recomputed_actual188_five_identity_and_attestation",
+      "passed": true
+    },
+    {
+      "diagnose_source_success_proven": false,
+      "name": "04_finite_CUSTODY_CLAIM_failure_projection",
+      "passed": true,
+      "private_original_body_compared": false,
+      "projection_contract_shape_reproducible": true,
+      "source_probe": "PRESENT_NULL_NOT_EMPTY",
+      "specific_failed_CLAIM_operand_proven": false
+    },
+    {
+      "collector_filesystem_writes_disclosed_not_falsely_zero": true,
+      "name": "05_capture_scope_and_privacy_accounting",
+      "not_project_global_cost_or_historical_no_effect_proof": true,
+      "passed": true,
+      "public_file_only_read_here": true,
+      "six_private_files0600_basis": "public declaration, pinned original create-only collector and Main actual report; no private remote stat by reviewer"
+    }
+  ],
+  "claim_id": "93c846f101f245b88df825e04b82295a",
+  "evidence_level": "Exact existing public result bytes and public canonical/attestation projection; no live DB/Hub call or private original body read.",
+  "exact_read_index": {
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/WORKER188_SOURCE_DIAGNOSTIC_PUBLIC_RESULT.json": {
+      "bytes": 12279,
+      "sha256": "372d8f8510239d91c2577cdd9bf184ef20735691d9a7b6ef22b645de196c6a98"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/worker188-caller-review-r1/REVIEW.json": {
+      "bytes": 7965,
+      "sha256": "3971025f484ed4dbff1c465d8d47b0b0858a1c2d3803c02d15c9fbd1051f657d"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/worker187-caller-preparation/worker188-source-carrier-preparation-r2/actual-binding-r1/PROJECTION_CONTRACT.json": {
+      "bytes": 7122,
+      "sha256": "b8698a45a4abad3ed788192ef48e2340a00f4919f7e80cfdd0c8ae40d9e8f9f9"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/worker187-caller-preparation/worker188-source-carrier-preparation-r2/actual-binding-r1/projection188.py": {
+      "bytes": 4109,
+      "sha256": "412822d18701532e995f680efaf16a29d3f6f428cdd2108749c70c95807d514e"
+    }
+  },
+  "faithfulness_limit": "Finite failure projection and null-presence shape reproduced using the pinned pure projector; private UTF8 payload SHA/bytes are references, not independently rehashed bodies here.",
+  "five_result_identities_recomputed": {
+    "manifest_identity_hash": "MATCH",
+    "package_hash": "MATCH",
+    "runtime_instance_id": "MATCH",
+    "runtime_source_hash": "MATCH",
+    "worker_version": "MATCH"
+  },
+  "independent_actions": {
+    "Hub": false,
+    "Provider": false,
+    "SQL": false,
+    "Windows": false,
+    "capture": false,
+    "private_body": false,
+    "production_write": false,
+    "task": false
+  },
+  "not_accepted": [
+    "diagnose_source successful execution",
+    "D/fullD/FT/engine/resource/research readiness",
+    "new grant/Hermes/Registry signature",
+    "old7754 historical no-effect or invalidity",
+    "zero actual project bill/refund/clear UNKNOWN"
+  ],
+  "old7754_FAILED_and_effects_fees_UNKNOWN_retained": true,
+  "public_result": {
+    "bytes": 12279,
+    "sha256": "372d8f8510239d91c2577cdd9bf184ef20735691d9a7b6ef22b645de196c6a98"
+  },
+  "result_id": "result:69e45caec57549fe03d4bfd82bf6393b2f361aa1ce0d23a23df873a26d7bfbf4",
+  "reviewed_at_utc": "2026-10-14T06:46:19.767683+00:00",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "schema": "independent188_source_diagnostic_failed_terminal_review_v1",
+  "source_author_counterexample": "Actual new188 CUSTODY/CLAIM terminal failure; Cloud owns forward source diagnosis, no guessed failed field or workaround.",
+  "source_boundary": "CUSTODY/CLAIM is before SOURCE_IDENTITY and diagnose_source in the pinned carrier path. The failed CLAIM operand is not identified by this finite projection.",
+  "task_capture_or_native_replay_authorized": false,
+  "task_id": "qf-r10r2-D-source-diagnostic188-20261014-001",
+  "terminal": {
+    "details": {
+      "D_initialization_effect_attempted": false,
+      "admission_issued": false,
+      "automatic_retry": false,
+      "engine_started": false,
+      "failure_reason": "D_SOURCE_DIAGNOSTIC_CLAIM",
+      "first_failure_preserved": true,
+      "predicate": "CLAIM",
+      "presence": "PRESENT",
+      "raw_error_exported": false,
+      "schema": "bounded_operational_source_carrier_v1",
+      "source_probe_presence": "PRESENT_NULL_NOT_EMPTY",
+      "stage": "CUSTODY"
+    },
+    "fence": "lease_fence_match",
+    "native_source_diagnose_success": false,
+    "producer": "VERIFIED",
+    "status": "failed"
+  },
+  "verdict": "LIMITED_ACTUAL188_FAILED_CONSUMPTION_IDENTITY_AND_PUBLIC_PROJECTION_ACCEPTED"
+}

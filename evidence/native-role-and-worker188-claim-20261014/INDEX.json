@@ -1,0 +1,45 @@
+{
+  "schema": "Main_role_and_claim_handoff_v1",
+  "utc": "2026-10-14T07:02:19.187Z",
+  "original_Mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "members": [
+    {
+      "path": "MAIN_ACTUAL_ROLE_AND_WORKER188_01.json",
+      "bytes": 35569,
+      "sha256": "693f61a7a3c0507daf6a429749af09ed4ebb88ca8001e546c562355f3afe0722"
+    },
+    {
+      "path": "CLOUD_INPUTS_7801.txt",
+      "bytes": 41465,
+      "sha256": "be1926d6c26166876b0d2db6361a29c993ac0d2dd4b8c50d14ef9f86591b212a"
+    },
+    {
+      "path": "NATIVE_ROLE_FIDELITY_REVIEW.json",
+      "bytes": 12222,
+      "sha256": "4d560062a5f41cfb6b4baf6c233851d7833ba07c374f26cc40c9fcf62b3ddf32"
+    },
+    {
+      "path": "WORKER188_FAILURE_FIDELITY_REVIEW.json",
+      "bytes": 6741,
+      "sha256": "c39ee3f14f96395c7c72444e78a0393ac62e3e26985ffe5906b5a9f811a062f7"
+    }
+  ],
+  "native_role": "ORIGINAL_HERMES_SIGNED_REGISTRY_CANONICAL_ACCEPTED_SCOPE_CAS_NOT_RESEARCH_GRANT",
+  "Worker188": "REAL_HOST_ACTIVATED_NEW_TASK7798_CLAIM7800_FAILED7801_CUSTODY_CLAIM_NOT_SOURCE_PROBE_SUCCESS",
+  "old7754": "PRESERVED_UNKNOWN_NO_REPLAY_NO_REFUND",
+  "economic_results_new": 0,
+  "finance": "UNKNOWN_NOT_ZERO",
+  "source_implementation_owner": "original_Cloud_01a0fea2-92db-7268-a6ac-326d6661102f",
+  "Google_full_readback": {
+    "id": "1XjSfnsPKHA_6hCd00VhwcZi9-2sAMMOd",
+    "bytes": 35569,
+    "sha256": "693f61a7a3c0507daf6a429749af09ed4ebb88ca8001e546c562355f3afe0722"
+  },
+  "limits": [
+    "no_private_CANONICAL",
+    "no_credentials",
+    "no_auto_retry",
+    "no_prod_merge",
+    "no_research_or_financial_authority_created_by_this_index"
+  ]
+}
