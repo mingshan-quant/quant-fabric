@@ -1,0 +1,11 @@
+--- finite-subject-r1/build_request.py
++++ finite-subject-r2/build_request.py
+@@ -6,7 +6,7 @@
+ HERE=Path(__file__).resolve().parents[1];ROOT=HERE/'root'
+ sys.path.insert(0,str(HERE/'runtime/original-intake'))
+ import research_deterministic_grant as g
+-PREFIX='04_reports/finite-research187-20261014-r1'
++PREFIX='04_reports/finite-research187-20261014-r2'
+ def ref(rel): return {'path':rel,'sha256':g.sha((ROOT/rel).read_bytes())}
+ def put(rel,obj):
+  p=ROOT/rel

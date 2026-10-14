@@ -1,0 +1,10 @@
+{
+  "schema": "independent_review_attempts_v1",
+  "attempts": [
+    {
+      "status": "FAILED_REVIEW_HARNESS_ONLY",
+      "reason": "Reviewer AST lookup used advance instead of actual original advance_epoch; StopIteration before timing fixtures. No candidate source change, no native function call, no P2 PASS emitted.",
+      "correction": "Use actual original advance_epoch AST name."
+    }
+  ]
+}

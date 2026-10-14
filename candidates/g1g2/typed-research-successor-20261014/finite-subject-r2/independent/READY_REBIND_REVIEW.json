@@ -1,0 +1,60 @@
+{
+  "schema": "independent_ready_candidate_rebind_addendum_r1",
+  "verdict": "LIMITED_SOURCE_REBIND_CANDIDATE_GO_NOT_ACTUAL_READY_NATIVE",
+  "subject_manifest_sha256": "42eae94183d0d206866819d5377a4bc0e9dccb7cdf67a3ef86bec500b27dcd85",
+  "actual_utc": "2026-10-14T05:10:15.826270+00:00",
+  "helper": {
+    "path": "runtime/rebind_ready_config.py",
+    "bytes": 4405,
+    "sha256": "5d975eca31cef26179249886cc8bfc2ab4c9d96b8b6d4dd5d3d2867fb491e694"
+  },
+  "fixed_refs": {
+    "path": "metadata/FINAL_INTAKE_INPUT_REFS.json",
+    "bytes": 1555,
+    "sha256": "698a1fec1f1e4b691afff667c7330123bd37d7b932ee480686f59a366aaaa391"
+  },
+  "independent_checks": 22,
+  "timing_original_replay_cases": 10,
+  "findings": [
+    "Script-package metadata lookup is independent of subject root placement and pins FINAL_INTAKE_INPUT_REFS SHA; all eight actual member references and exact six-input request read back and hash match.",
+    "Original1482B prepared-config digest is mandatory before decoding; empty, wrong-size and same-size wrong-digest inputs refuse. Main holds original base; reviewer did not receive or substitute it.",
+    "Exact final rebind AST mechanically changes request alone; non-request values unchanged in synthetic structural proof. This is not authenticated-base positive replay.",
+    "Output is exactly root/04_reports/finite-research187-20261014-r2/READY_CONFIG_CANDIDATE.json; 09_configs and other-report targets reject. Exclusive no-follow create prevents overwriting an existing candidate; source contains no activation entry.",
+    "Physical bounded reads reject symlink, oversize and multiple links; source refs/manifest/request fixed identity checks precede candidate preparation.",
+    "Original timing checks rerun: preregistered rule and actual future instance preserve7h scope,4h lead,3h epoch; late delivery/mutated rule/caps/UNKNOWN refunds reject; old frozen subject retained."
+  ],
+  "evidence": {
+    "run_ready_delta.py": {
+      "bytes": 5546,
+      "sha256": "76828ab1440471e8db7ce775e8776301c9e9c23f7ba44d96e2e14b4712d247f5"
+    },
+    "READY_DELTA_RESULTS.json": {
+      "bytes": 2375,
+      "sha256": "1dff4a68a2dcda9da64824c1b858929fdb5c16ca6821e646084e007376ac990e"
+    },
+    "TIMING_ORIGINAL_REPLAY.json": {
+      "bytes": 738,
+      "sha256": "e82cb03ad418a0d36e7b500ae0c54fd1937ea7adc75d1a5c4b4b9d017de8bb75"
+    }
+  },
+  "P2_review_preserved": {
+    "path": "review-finite-subject-r2/REVIEW.json",
+    "bytes": 5391,
+    "sha256": "06e6cf741d7a580eccb0898dac62d165cc4623da7ad99e6e69d30508b960f4e7"
+  },
+  "remaining": [
+    "Main must execute this fixed helper once against its exact real1482B/5ba82f08 prepared candidate and verify resulting immutable bytes; no actual READY result generated in this reviewer slot.",
+    "Original native parent, role, ownership, activation and accepted operational/research resources remain supported original qualification gates. This source candidate grants none."
+  ],
+  "activity": {
+    "actual1482bytes_received": false,
+    "actual_READY_regenerated": false,
+    "ready_exec_called": false,
+    "advance_epoch_called": false,
+    "native": false,
+    "Provider": false,
+    "production": false,
+    "candidate_source_modified": false,
+    "writes": "Reviewer evidence and scratch only; earlier P2 helper wrote authorized new review records."
+  }
+}

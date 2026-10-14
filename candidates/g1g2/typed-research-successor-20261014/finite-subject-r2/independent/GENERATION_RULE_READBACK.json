@@ -1,0 +1,27 @@
+{
+  "rule_sha256": "e4cf04c630889b0609bc2eb54daa6fb3a7e1b2f972c09c1d813fcd28eb7f1a6f",
+  "rule": {
+    "epoch_seconds": 10800,
+    "epoch_start_offset_seconds": 14400,
+    "generation": "sample UTC once after this rule is closed; new exact program/task/catalog/scope/criteria identities; never refreeze",
+    "issuer_protocol": "unchanged deterministic_finite_epoch_plan_v2; issue only E-300..E, then exact grant register",
+    "late_delivery": "refuse this fixed subject; do not extend old scope or shift its timestamps",
+    "max_epochs": 1,
+    "max_total_executions": 3,
+    "minimum_delivery_lead_seconds": 10800,
+    "new_budget": false,
+    "new_namespace": "04_reports/finite-research187-20261014-r2",
+    "old_subject_commit": "ee8cbf7d79f8c2c8e7851f5ed17a30a069f8e584",
+    "old_subject_preserved": true,
+    "registered_at": "2026-10-14T05:05:06.835638+00:00",
+    "runtime_or_grant_authority": false,
+    "same_task_shared_cap_cny": 100,
+    "schema": "finite_subject_forward_generation_rule_v1",
+    "scope_seconds": 25200,
+    "unknown_charges_retained": true
+  },
+  "checked_at": "2026-10-14T05:07:21.936629+00:00",
+  "epoch_E": "2026-10-14T09:05:06.889289+00:00",
+  "scope_end": "2026-10-14T12:05:06.889289+00:00",
+  "actual_delivery_lead_seconds": 14264.95266
+}

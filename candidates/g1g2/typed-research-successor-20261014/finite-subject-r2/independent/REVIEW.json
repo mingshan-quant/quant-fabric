@@ -1,0 +1,108 @@
+{
+  "schema": "independent_new_subject_P2_acceptance_r2",
+  "status": "PASS",
+  "scope": "DETERMINISTIC_RESEARCH_DELEGATION_ONLY",
+  "subject_manifest_sha256": "42eae94183d0d206866819d5377a4bc0e9dccb7cdf67a3ef86bec500b27dcd85",
+  "criteria_sha256": "f56b66ef83f59b8391b5e543fbe7fb8b12006d8275e0abe81df3b7ec7a58abc5",
+  "reviewer_identity": "/root/native_assembly_review_r2",
+  "constructor_identity": "Cloud /root finite-subject-r2 constructor",
+  "independent_of_constructor": true,
+  "actual_utc": "2026-10-14T05:07:21.978590+00:00",
+  "original_replay_cases": 28,
+  "independent_cases": 64,
+  "original_activity_cases": 8,
+  "generation_rule": {
+    "path": "metadata/GENERATION_RULE.json",
+    "bytes": 943,
+    "sha256": "e4cf04c630889b0609bc2eb54daa6fb3a7e1b2f972c09c1d813fcd28eb7f1a6f"
+  },
+  "generation_checks": {
+    "registered_before_sample_before_criteria_before_manifest": true,
+    "sample_utc": "2026-10-14T05:05:06.889289+00:00",
+    "criteria_frozen_utc": "2026-10-14T05:05:06.922763+00:00",
+    "manifest_construction_started_utc": "2026-10-14T05:05:06.922951+00:00",
+    "scope_seconds": 25200,
+    "epoch_E": "2026-10-14T09:05:06.889289+00:00",
+    "execution_seconds": 10800,
+    "checked_at": "2026-10-14T05:07:21.936629+00:00",
+    "actual_delivery_lead_seconds": 14264.95266,
+    "minimum_delivery_lead_seconds": 10800,
+    "original_v2_issuance_window": "E-300 through E; exact original predicate checked before/at/after boundaries without calling advance_epoch",
+    "late_delivery": "Refuse fixed subject; do not refreeze or extend old window"
+  },
+  "unchanged": [
+    "Original39 material sources and three complete cost/strategy/DEVELOPMENT identities; original market ZIP references only, no reads",
+    "Original 0745 grant code/intake bytes, RUN e9 source pins, current216 interpreter scalar, API986/Worker187 identity bindings",
+    "One epoch/three trials, single concurrent slot, original resource numeric plan ceilings",
+    "Same-task shared100CNY cap, old fees/UNKNOWN/Root/exposure/7754 FAILED unchanged; billing remaining stays null",
+    "R1 old manifest/criteria actual original bytes and P0/P1 records retained; R2 new program/task/catalog IDs"
+  ],
+  "canonical_reviews": [
+    {
+      "path": "04_reports/finite-research187-20261014-r2/p2.json",
+      "bytes": 2134,
+      "sha256": "700627b88fbd54b61729278fccf358d0c7359b5534cc64562ded4cd2f4174adc"
+    },
+    {
+      "path": "04_reports/finite-research187-20261014-r2/activity/p2-evidence.json",
+      "bytes": 359,
+      "sha256": "37aee7cc805bc1396b6bed8c0dd71209d010fc21d00143dbb2cb266108b24ac2"
+    },
+    {
+      "path": "04_reports/finite-research187-20261014-r2/activity/p2-raw-run.json",
+      "bytes": 7097,
+      "sha256": "15cab5b50e160f492d0fffc2507991b4b4c65ab5cdc2e4a930dd2bfb73d541d8"
+    }
+  ],
+  "raw_evidence": {
+    "run_p2.py": {
+      "bytes": 14232,
+      "sha256": "24130ad56f65e536b00b65c8304680418f20e5d240b8b10d76fda7e70777f02c"
+    },
+    "P2_ACTUAL_RUN.json": {
+      "bytes": 7097,
+      "sha256": "15cab5b50e160f492d0fffc2507991b4b4c65ab5cdc2e4a930dd2bfb73d541d8"
+    },
+    "ORIGINAL_SOURCE_REPLAY.json": {
+      "bytes": 1746,
+      "sha256": "1075fca16c97404ba0564d74e6e7aca3325499046cf7ec47e9a3461f43461103"
+    },
+    "SOURCE_READBACK.json": {
+      "bytes": 19724,
+      "sha256": "32313a4acf94a6fa7d4248f1c74e7588bad00f0ac1756f10c1de9253149814a5"
+    },
+    "GENERATION_RULE_READBACK.json": {
+      "bytes": 1279,
+      "sha256": "86b9e6afbff52c1b199d9ada7edba6411f713d469a9488ecc8f08a6a1d34e128"
+    },
+    "run_activity.py": {
+      "bytes": 2359,
+      "sha256": "a8bf285ae91016c96cdaea2a19e9124f9b3873d74abd771f96bdf666e8f9f51b"
+    },
+    "ACTIVITY_VALIDATION.json": {
+      "bytes": 940,
+      "sha256": "b25d922bcc72c12c68a9801030a3ab5eb945c2d4143194d1a55bbab87dd381cc"
+    },
+    "REVIEW_ATTEMPTS.json": {
+      "bytes": 399,
+      "sha256": "691afc9e42aed9e19b4cd8cfb67601d00799ed5db93e53b5f64cc5fafcc34a75"
+    }
+  },
+  "activity_all_unmetered": true,
+  "unmetered_reason": "No reliable per-review platform inference/backend/billing telemetry; requested/observed/usage null with seven exact-schema reasons. Original activity validator passed all three layers and rejected five malformed/conflicting projections.",
+  "six_source_inputs": {
+    "schema": "unchanged original manifest,p0,p1,p2,criteria,judge_runtime_attestation",
+    "actual_P2_generated": true,
+    "native_judge_runtime_attestation_not_fabricated": true
+  },
+  "scope_limits": [
+    "Source review only; no original advance/enroll/ready_exec function executed, no native/resources/API/Windows/Provider/grant/economic acceptance.",
+    "Main must bind actual prepared READY config, source ownership, genuine Hermes parent/Signer, Registry/current-scope CAS and real resources at supported original adoption/enrollment/issue points; future successful receipts are not source-review prerequisites.",
+    "Original0745 v1 resource schema scope does not automatically adopt the forward v3 producer/consumer; typed source/Job/IO/parent and resource compatibility need their applicable source and actual adoption gates.",
+    "New rebind_ready_config script is a separate narrow addendum; no actual1482B base received or READY regeneration claimed here."
+  ],
+  "protected_policy_deployed": false,
+  "native_or_resource_PASS": false,
+  "new_grant": false,
+  "economic_result": false
+}

@@ -1,0 +1,31 @@
+{
+  "schema": "actual_prepared_READY_config_exact_forward_delta_v1",
+  "base_bytes": 1482,
+  "base_sha256": "5ba82f08e8b6f55f7bed90c06fe7a2fef47fc0ab454568370d615001a5de78e5",
+  "changed_fields": {
+    "request": {
+      "before": {
+        "path": "04_reports/finite-research187-20261014-r1/native-intake-request.json",
+        "sha256": "0cf52e1fd8621c74a044dd3e96976db57ecc87945a0fcfca904f7d8133ea1782"
+      },
+      "after": {
+        "path": "04_reports/finite-research187-20261014-r2/native-intake-request.json",
+        "sha256": "08466c85d93bdd3a5ca2421a20cbc599c21e45e547a772f43076c2786dc42488"
+      }
+    }
+  },
+  "all_other_fields_semantically_equal_required": true,
+  "helper": {
+    "path": "runtime/rebind_ready_config.py",
+    "bytes": 4405,
+    "sha256": "5d975eca31cef26179249886cc8bfc2ab4c9d96b8b6d4dd5d3d2867fb491e694"
+  },
+  "actual_old_prepared_bytes_held_by": "Main; Cloud received scalar identity only, not1482 rawbytes",
+  "output_candidate": "04_reports/finite-research187-20261014-r2/READY_CONFIG_CANDIDATE.json",
+  "candidate_sha256": null,
+  "candidate_sha256_reason": "exact original1482 rawbytes not locally received; Main deterministic one-field rebind computes/hash/readback actual candidate",
+  "source_scope": "native-assembly-r2/SOURCE_SCOPE.json exact reuse; all10 already Main actual Hub-qualified",
+  "original_assembly_entry": "native-assembly-r2/runtime/build_native_issuer_assembly.py --phase enroll",
+  "native_helper_ACK_repair": "Main/Nietzsche independent same native source responsibility, no competing edit here",
+  "native_config09_or_activation_written": false
+}

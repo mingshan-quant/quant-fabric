@@ -1,0 +1,13 @@
+--- finite-subject-r1/freeze_subject.py
++++ finite-subject-r2/freeze_subject.py
+@@ -7,8 +7,8 @@
+ HERE = Path(__file__).resolve().parents[1]
+ BASE = HERE.parent
+ ROOT = HERE / 'root'
+-PREFIX = '04_reports/finite-research187-20261014-r1'
+-WHO = 'Cloud /root finite-subject-r1 constructor'
++PREFIX = '04_reports/finite-research187-20261014-r2'
++WHO = 'Cloud /root finite-subject-r2 constructor'
+ REQUIRED = ['owner_exact_identity','native_hermes_intake_identity','independent_source_review',
+  'finite_resources_revocation_and_unknown','original_signer_registry_write_time','no_paid_or_trading_authority']
+ FORBIDDEN = ['active_root_change','old_criteria_or_history_mutation','paid_provider_call',

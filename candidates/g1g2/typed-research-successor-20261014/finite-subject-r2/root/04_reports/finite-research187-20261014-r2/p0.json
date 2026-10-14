@@ -1,0 +1,44 @@
+{
+  "decision_scope": "Actual new-subject source checks; no native acceptance/resource admission/economic result",
+  "engineering_activity": {
+    "evidence_refs": [
+      {
+        "path": "04_reports/finite-research187-20261014-r2/activity/p0-evidence.json",
+        "sha256": "9e95d132e31d99ab7e2fcf15cc588ed0d039a5d6af261078f3daf59cc7a7b050"
+      }
+    ],
+    "execution_id": "finite-subject-r2-p0-2026-10-14T05:05:07.028395+00:00",
+    "layer": "p0",
+    "observed_model": {
+      "effort": null,
+      "name": null
+    },
+    "requested_model": {
+      "effort": null,
+      "name": null
+    },
+    "reviewer_identity": "Cloud /root finite-subject-r2 constructor",
+    "schema_version": "engineering_review_activity_v1",
+    "stage": "engineering_source_review",
+    "subject_manifest_sha256": "42eae94183d0d206866819d5377a4bc0e9dccb7cdf67a3ef86bec500b27dcd85",
+    "unknown_reasons": {
+      "observed_model.effort": "Platform did not provide verified per-review inference/backend/billing telemetry.",
+      "observed_model.name": "Platform did not provide verified per-review inference/backend/billing telemetry.",
+      "requested_model.effort": "Platform did not provide verified per-review inference/backend/billing telemetry.",
+      "requested_model.name": "Platform did not provide verified per-review inference/backend/billing telemetry.",
+      "usage.external_provider_cost_cny_micros": "Platform did not provide verified per-review inference/backend/billing telemetry.",
+      "usage.model_calls": "Platform did not provide verified per-review inference/backend/billing telemetry.",
+      "usage.provider_calls": "Platform did not provide verified per-review inference/backend/billing telemetry."
+    },
+    "usage": {
+      "external_provider_cost_cny_micros": null,
+      "model_calls": null,
+      "provider_calls": null
+    }
+  },
+  "review_scope": "DETERMINISTIC_RESEARCH_DELEGATION_ONLY",
+  "reviewed_utc": "2026-10-14T05:05:07.194495+00:00",
+  "reviewer_identity": "Cloud /root finite-subject-r2 constructor",
+  "status": "PASS",
+  "subject_manifest_sha256": "42eae94183d0d206866819d5377a4bc0e9dccb7cdf67a3ef86bec500b27dcd85"
+}

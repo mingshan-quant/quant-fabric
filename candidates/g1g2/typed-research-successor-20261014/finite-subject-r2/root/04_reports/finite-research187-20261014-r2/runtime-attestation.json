@@ -1,0 +1,29 @@
+{
+  "active_root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+  "actual_native_parent_attested": false,
+  "criteria_sha256": "f56b66ef83f59b8391b5e543fbe7fb8b12006d8275e0abe81df3b7ec7a58abc5",
+  "exact_judge_sources": [
+    {
+      "exact_original_reuse": true,
+      "path": "runtime/original-intake/research_deterministic_grant.py",
+      "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6"
+    },
+    {
+      "exact_original_reuse": true,
+      "path": "runtime/original-intake/research_development_supply_contract.py",
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    {
+      "exact_original_reuse": true,
+      "path": "runtime/original-intake/hermes_deterministic_intake.py",
+      "sha256": "a54bf2690a2b708712ccd84016b3c768c8576b1e93bc3b6fd93cc780c6a8d96e"
+    }
+  ],
+  "judge_runtime_mutated_after_criteria_freeze": false,
+  "judge_runtime_scope": "The unchanged original grant/contract/intake source used for source validation; no claim about production native judge parent or backend",
+  "observed_utc": "2026-10-14T05:08:44.053276+00:00",
+  "original_current_Root_provenance": "a16fd01 actual read-only Root pointer/v9 bytes; native Root identity must independently match",
+  "original_failed_candidate_preserved": true,
+  "review_scope": "DETERMINISTIC_RESEARCH_DELEGATION_ONLY",
+  "scope_sha256": "4f48e81c664a09d242260349cf8967af65ca2d81f965c5b8b6584da1591352d3"
+}

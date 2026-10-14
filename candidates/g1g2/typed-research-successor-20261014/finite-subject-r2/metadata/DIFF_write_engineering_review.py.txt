@@ -1,0 +1,20 @@
+--- finite-subject-r1/write_engineering_review.py
++++ finite-subject-r2/write_engineering_review.py
+@@ -12,7 +12,7 @@
+ HERE=Path(__file__).resolve().parents[1];BASE=HERE.parent;ROOT=HERE/'root'
+ sys.path.insert(0,str(BASE/'native-assembly-r2/runtime'))
+ import research_deterministic_grant as g
+-PREFIX='04_reports/finite-research187-20261014-r1'
++PREFIX='04_reports/finite-research187-20261014-r2'
+ def put(rel,value):
+  p=ROOT/rel;p.parent.mkdir(parents=True,exist_ok=True)
+  raw=value if isinstance(value,bytes) else g.encoded(value)
+@@ -26,7 +26,7 @@
+  if run.get('status')!='PASS' or run.get('subject_manifest_sha256')!=refs['manifest']['sha256']:
+   raise ValueError('review:actual_pass_same_subject_required')
+  activity={'schema_version':'engineering_review_activity_v1','stage':'engineering_source_review',
+-  'layer':args.layer,'execution_id':'finite-subject-r1-'+args.layer+'-'+run['actual_utc'],
++  'layer':args.layer,'execution_id':'finite-subject-r2-'+args.layer+'-'+run['actual_utc'],
+   'reviewer_identity':args.reviewer,'subject_manifest_sha256':refs['manifest']['sha256'],
+   'requested_model':{'name':None,'effort':None},'observed_model':{'name':None,'effort':None},
+   'usage':{'model_calls':None,'provider_calls':None,'external_provider_cost_cny_micros':None},

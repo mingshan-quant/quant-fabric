@@ -1,0 +1,44 @@
+{
+  "schema": "finite_subject_exact_original_preparation_source_v1",
+  "source": "already Main received native-assembly-r2 at5febe894",
+  "files": [
+    {
+      "path": "runtime/original-intake/prepare_deterministic_intake_request.py",
+      "bytes": 15048,
+      "sha256": "2c4607a3d5de208c3b3350e19d434a55ce183aa4269ba6ca3e614976dc13c456",
+      "git_blob_sha1": "5713967eb258114c8a97781351e54ba6eacfc56f",
+      "exact_reuse": true
+    },
+    {
+      "path": "runtime/original-intake/research_deterministic_grant.py",
+      "bytes": 75221,
+      "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6",
+      "git_blob_sha1": "e3b10dd1b074f3e064d2e9ef31c0e6b8fc6f4f3b",
+      "exact_reuse": true
+    },
+    {
+      "path": "runtime/original-intake/research_development_supply_contract.py",
+      "bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "git_blob_sha1": "20b47a788f6ec668e0d2a070b116b24f12406f32",
+      "exact_reuse": true
+    },
+    {
+      "path": "runtime/original-intake/hermes_deterministic_intake.py",
+      "bytes": 25720,
+      "sha256": "a54bf2690a2b708712ccd84016b3c768c8576b1e93bc3b6fd93cc780c6a8d96e",
+      "git_blob_sha1": "3c318030569acde39cbc86a81dd3a1b0840a93cb",
+      "exact_reuse": true
+    },
+    {
+      "path": "runtime/original-intake/intake_preparation_predicates.json",
+      "bytes": 8757,
+      "sha256": "e9d5c536b772161cc914ae6a2a654941e14aa26138dee52e35bfad085f370982",
+      "git_blob_sha1": "10005173accf190bf3b9d0fffe3e42ce205cb458",
+      "exact_reuse": true
+    }
+  ],
+  "source_standalone_validation_only": true,
+  "native_enroll_entry": "existing qualified control/hermes_deterministic_intake.py via actual Hermes native parent/READY once",
+  "Hub_RUN_live_issue_entry": "scope exact e9 runtime/research_deterministic_grant.py; v3 resources need producer+forward consumer adoption and exact scope rebinding"
+}

@@ -1,0 +1,38 @@
+--- finite-subject-r1/build_subject.py
++++ finite-subject-r2/build_subject.py
+@@ -8,8 +8,8 @@
+ BASE = Path(__file__).resolve().parents[2]
+ INPUT = BASE / 'inputs/new-subject-a16fd01'
+ OUT = Path(__file__).resolve().parents[1] / 'root'
+-PREFIX = '04_reports/finite-research187-20261014-r1'
+-WHO = 'Cloud /root finite-subject-r1 constructor'
++PREFIX = '04_reports/finite-research187-20261014-r2'
++WHO = 'Cloud /root finite-subject-r2 constructor'
+ OWNER_SHA = '4acbb2e7b3787e9f4af4e0cd7fd5083316d3925fb9e969c57b66a8a9ac9d9b99'
+ WORKER = {'version': '1.1.23.187',
+     'source_hash': '242be11e199167d118cfcde986119879ca73bc8df39d284e256aa458bfb32acf',
+@@ -69,8 +69,13 @@
+             assert len(raw) == row['bytes'] and hashlib.sha256(raw).hexdigest() == row['sha256']
+             refs[path] = save(mapping[path], raw)
+     start = datetime.now(timezone.utc)
+-    expiry = start + timedelta(hours=3)
+-    epoch_start = start + timedelta(minutes=30)
++    rule_raw = (Path(__file__).resolve().parents[1] / 'metadata/GENERATION_RULE.json').read_bytes()
++    assert hashlib.sha256(rule_raw).hexdigest() == 'e4cf04c630889b0609bc2eb54daa6fb3a7e1b2f972c09c1d813fcd28eb7f1a6f'
++    rule = json.loads(rule_raw)
++    assert datetime.fromisoformat(rule['registered_at']) < start
++    expiry = start + timedelta(seconds=rule['scope_seconds'])
++    epoch_start = start + timedelta(seconds=rule['epoch_start_offset_seconds'])
++    assert (expiry-epoch_start).total_seconds() == rule['epoch_seconds'] == old_plan['epochs'][0]['limits']['max_epoch_seconds']
+     stamp = lambda t: t.isoformat()
+     tag = digest({'worker': WORKER, 'profile': hashlib.sha256(current_profile_path.read_bytes()).hexdigest(),
+         'window': [stamp(start), stamp(expiry)], 'catalog': source_index['original_catalog_sha256']})[:16]
+@@ -169,7 +174,7 @@
+         'changes':changes,'external_market_archives':source_index['market_archive_references_only'],
+         'original_39_references_preserved_or_exact_new_source_copies':True,
+         'scope_before_observed':'Main02:40:42UTC ABSENT; must recheck native CAS',
+-        'old_window_not_extended':True,'new_signature':False,'grant':False})
++        'generation_rule':{'path':'metadata/GENERATION_RULE.json','sha256':hashlib.sha256(rule_raw).hexdigest()},'old_window_not_extended':True,'new_signature':False,'grant':False})
+     print(json.dumps({'root':str(OUT),'scope_path':PREFIX+'/scope.precriteria.json','planned_before_criteria':True}))
+ 
+ if __name__ == '__main__':

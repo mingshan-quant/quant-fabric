@@ -1,0 +1,43 @@
+{
+  "schema": "independent_original_activity_check_v1",
+  "status": "PASS",
+  "tests": 8,
+  "cases": [
+    {
+      "name": "original_exact_activity_accept_p0",
+      "status": "PASS"
+    },
+    {
+      "name": "original_exact_activity_accept_p1",
+      "status": "PASS"
+    },
+    {
+      "name": "original_exact_activity_accept_p2",
+      "status": "PASS"
+    },
+    {
+      "name": "wrong_subject",
+      "status": "PASS"
+    },
+    {
+      "name": "missing_unknown_reason",
+      "status": "PASS"
+    },
+    {
+      "name": "bool_usage",
+      "status": "PASS"
+    },
+    {
+      "name": "wrong_raw_proof",
+      "status": "PASS"
+    },
+    {
+      "name": "old_meter_zero_vs_unknown",
+      "status": "PASS"
+    }
+  ],
+  "original_intake_source_sha256": "a54bf2690a2b708712ccd84016b3c768c8576b1e93bc3b6fd93cc780c6a8d96e",
+  "actual_P2_identity": "/root/native_assembly_review_r2",
+  "all_unmetered": true,
+  "native_authority": false
+}

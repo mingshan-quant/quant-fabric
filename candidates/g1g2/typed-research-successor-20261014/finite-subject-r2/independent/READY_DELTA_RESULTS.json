@@ -1,0 +1,104 @@
+{
+  "schema": "independent_ready_rebind_source_delta_v1",
+  "status": "PASS",
+  "tests": 22,
+  "cases": [
+    {
+      "name": "actual_fixed_ref_manifest",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_fixed_ref_p0",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_fixed_ref_p1",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_fixed_ref_p2",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_fixed_ref_criteria",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_fixed_ref_judge_runtime_attestation",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_fixed_ref_request",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_fixed_ref_spec",
+      "status": "PASS"
+    },
+    {
+      "name": "exact_actual_six_inputs_request",
+      "status": "PASS"
+    },
+    {
+      "name": "attestation_source_only_not_native",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_unproven_base_empty_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_unproven_base_wrong_1482_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_unproven_base_not_1482_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "source_mechanism_only_request_changed",
+      "status": "PASS"
+    },
+    {
+      "name": "metadata_fixed_script_package_not_subject_parent",
+      "status": "PASS"
+    },
+    {
+      "name": "output_exact_candidate",
+      "status": "PASS"
+    },
+    {
+      "name": "output_config09",
+      "status": "PASS"
+    },
+    {
+      "name": "output_different_report",
+      "status": "PASS"
+    },
+    {
+      "name": "physical_read_regular",
+      "status": "PASS"
+    },
+    {
+      "name": "physical_read_symlink_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "physical_read_overlimit_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "physical_read_multilink_refused",
+      "status": "PASS"
+    }
+  ],
+  "helper_sha256": "5d975eca31cef26179249886cc8bfc2ab4c9d96b8b6d4dd5d3d2867fb491e694",
+  "refs_sha256": "698a1fec1f1e4b691afff667c7330123bd37d7b932ee480686f59a366aaaa391",
+  "timing_original_cases": 10,
+  "actual_utc": "2026-10-14T05:10:15.826270+00:00",
+  "actual1482bytes_received": false,
+  "actual_READY_regenerated": false,
+  "synthetic_property_only_not_authenticated_base": true,
+  "native_or_activation_called": false,
+  "production": false
+}

@@ -1,0 +1,11 @@
+--- finite-subject-r1/review_subject.py
++++ finite-subject-r2/review_subject.py
+@@ -9,7 +9,7 @@
+ HERE=Path(__file__).resolve().parents[1]; BASE=HERE.parent; ROOT=HERE/'root'
+ sys.path.insert(0,str(BASE/'native-assembly-r2/runtime'))
+ import research_deterministic_grant as g
+-PREFIX='04_reports/finite-research187-20261014-r1'
++PREFIX='04_reports/finite-research187-20261014-r2'
+ def run():
+  refs=json.loads((HERE/'metadata/FROZEN_SUBJECT_REFS.json').read_bytes())
+  manifest=g.obj(ROOT,refs['manifest']); scope=manifest['deterministic_issuer_delegation']
