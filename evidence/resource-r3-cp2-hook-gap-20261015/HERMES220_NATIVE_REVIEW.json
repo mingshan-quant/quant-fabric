@@ -1,0 +1,170 @@
+{
+  "schema": "hermes220_independent_native_consumption_r1",
+  "status": "ACCEPTED_RECORDED_NATIVE_CONTINUATION_COMBINED_CANDIDATE_COVERAGE_ONLY",
+  "verdict": "PASS_SCOPE_LIMITED_NATIVE_EVIDENCE",
+  "independent_consumption": true,
+  "actual_Hub_or_DB_access_by_reviewer": false,
+  "source_review": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/hermes022-probe-small-db-continuation-r1/SOURCE_REVIEW.json",
+  "source_review_freeze_sha256": "f72232cc2391fc45d3f9a747c20952ae962da9da731b4a81642d5e1f829184a1",
+  "source_review_runtime_pins_sha256": "0e3210f8f6f1795edc8bb1cafa1f48b2887ce4d7858bf3c50d3c303b6b3d0c93",
+  "actual_input_files": [
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/HERMES220_SMALLDB_ACTUAL_TERMINAL.json",
+      "sha256": "57ea11f85b7fb691f69916d0c77b812d8ad5a920daeea158fda324e7a31ca414"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/HERMES220_SMALLDB_RAW_CASES.json",
+      "sha256": "a869d293d398b7726f196e4aa7b2f547270638b0963363d8f6616666ffb8bdbd"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/HERMES220_PROBE_FAILURE_EXACT_SOURCE.json",
+      "sha256": "3880e2f8ba4458da9c40c1b73ccfb13f60d8e9c447ccb9301249096af63276c8"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/HERMES220_OLD_CREATE_EXACT_FAILURE.json",
+      "sha256": "04e12deb1432c24db97aed0c2700cf34cdb69c3f0a8f51b9057f756b1c601ed3"
+    }
+  ],
+  "accepted_native_result": {
+    "unit": "qf-hermes220-probe-small-db-r1.service",
+    "unit_state": {
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "Result": "success",
+      "ExecMainStatus": 0
+    },
+    "unit_identity_binding": "Main-provided name plus exact source-review unit and raw own-cgroup leaf paths; terminal show text lacks Id",
+    "continuation_returncode": 0,
+    "owned_child_exit_proven": true,
+    "elapsed_seconds": 9.266490201931447,
+    "retry": false,
+    "sequence": [
+      "old-verify",
+      "new-append",
+      "old-read"
+    ],
+    "three_case_returncodes": [
+      0,
+      0,
+      0
+    ],
+    "marker_before": [
+      [],
+      [],
+      [
+        [
+          "3"
+        ]
+      ]
+    ],
+    "marker_after": [
+      null,
+      "3",
+      "3"
+    ],
+    "schema": [
+      31,
+      31,
+      31
+    ],
+    "official_FTS_objects_exact": true,
+    "official_FTS_objects_sha256": "736d226a20648c93d0b13cbf40ed4fccddc6a044ed1a0eb12c1dbc721467da61",
+    "rank1_FTS_integrity": true,
+    "SQLite_integrity": true,
+    "FK_violations": 0,
+    "WAL_bytes_before_close": [
+      0,
+      90672,
+      24752
+    ],
+    "fixture_family_bytes": [
+      307200,
+      397872,
+      331952
+    ],
+    "old_verify_WAL_zero_does_not_negate_WAL_mode": true,
+    "content_read_search": "ALPHA preserved; BETA append and217 read/search assertions reached under frozen fixture exit0; raw message bodies not exported",
+    "python": "3.14.7",
+    "sqlite": "3.53.1",
+    "candidate_PM_selection_sha256": "3e16214d385a02b58d503c49b8839a58eb19d54c9e4adc42a4ab87e0f5ccd593",
+    "candidate_PM_install_identity": "27c9158dc9ed6c2a",
+    "candidate_PM_environment_identity": "4785d22818014a1caf0752fbad79c8da",
+    "candidate_PM_unchanged_across_build_and_probes": true,
+    "resource_observation": {
+      "memory_limit_bytes": 1073741824,
+      "memsw_combined_limit_bytes": 1073741824,
+      "cpu_quota_us": 50000,
+      "cpu_period_us": 100000,
+      "pids_max": 96,
+      "swap_zero_claim": false,
+      "global_cgroup_or_swap_changed": false,
+      "peak_observed_allocated_bytes": 2293080064,
+      "watchdog_not_quota": true
+    },
+    "terminal_record_sha256": {
+      "SMALLDB_CONT_RETURN": "49160f24382c0b1c0f941be13f4c1b5d81f478158aac24bf21e7998faf3dbe80",
+      "SMALLDB_LINUX_PROBE": "5acc645b9411179aefc4420c12a763ba396f14b9fc9c821d1db9553563c730db"
+    }
+  },
+  "combined_coverage": {
+    "logical_items": 13,
+    "formula": "original9 non-PM-invariant passes + new3 DB cases + PM invariant counted1 =13",
+    "historical_records_reused_without_rerun": true,
+    "old_create_original_result": "FAILED_RETURN1_PRESERVED_NOT_RELABELLED",
+    "original_first_probe_result": "FAILED_PRESERVED",
+    "original_old_create_replaced_in_revised_contract_by": "Existing217-created object verification, not a fresh create rerun and not old marker assertion PASS",
+    "PM_invariant_checked_twice_but_counted_once": true,
+    "original_13_suite_all_PASS_claim": false,
+    "coverage_manifest": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/hermes022-probe-small-db-continuation-r1/native-consumption/COVERAGE_13.json"
+  },
+  "accepted_scope": [
+    "isolated Linux candidate official220 source/runtime/launcher/SDK224 import and inert constructor",
+    "borrowed-HOME PM routing and synthetic profile/drain marker API",
+    "existing small synthetic schema31 exact base FTS5 objects and marker lifecycle",
+    "217-object read ->220 append ->217 read/search/integrity/FK/WAL and released lease assertions",
+    "candidate PM selection invariant and recorded zero-network/resource guard execution"
+  ],
+  "not_proven": [
+    "CURRENT production HOME/DB/WAL generation or live production data compatibility",
+    "large production DB migration/performance/repair behavior",
+    "live pre-stop chat/cron/API/deferred/tool drain or real drain hold ownership",
+    "production service/source/PM CAS transaction or actual0.22 adoption",
+    "QQ/Google/model delivery or paid/model/business effects",
+    "full optional CJK/trigram coverage"
+  ],
+  "source_GO_once_consumed": true,
+  "new_continuation_execution_permission": false,
+  "production_switch_permission": false,
+  "production_acceptance_signed": false,
+  "production_qualification": "NOT_ASSESSED_NOT_GRANTED_REQUIRES_FRESH_EXACT_CONTROL_AND_CURRENT_STATE_CHECKS",
+  "minimal_production_identity_checks": [
+    {
+      "area": "CURRENT_DB",
+      "needed": "Fresh original HOME/profile/scope and authoritative DB realpath/dev/inode/owner/mode + WAL/SHM generation, writer/reader/lease holder identity. Bounded current schema/FTS layout+marker/read/search checks and current committed-write boundary. Do not infer current big DB from small fixture31/3; no copy/snapshot rewind/marker fabrication."
+    },
+    {
+      "area": "DRAIN",
+      "needed": "Fresh owned admission hold/marker/lock/principal/target/expiry and in-memory producer evidence for exact current217 chat/cron/API/deferred/tool work. Aggregate0/null/empty leases/post-stop logs do not prove drain. Honor existing applicable timing/exclusivity bounds; no foreign-marker removal, TTL lease stealing or blind replay."
+    },
+    {
+      "area": "SOURCE_PM",
+      "needed": "Fresh OLD=currently adopted217 and NEW=frozen220 source realpaths/commits/cleanliness plus current pointer CAS preimages; both actual generation/facts/launchers/interpreter identities. Bind target220 to original production HOME/scope rather than synthetic HOME; preserve original config/Google patch hashes and217 source+PM recovery preimages; no GC/default/PATH/global update."
+    },
+    {
+      "area": "SERVICE",
+      "needed": "Exact original unit/drop-ins/wrapper/argv/user/HOME/scope, old PID+start incarnation, cgroup and kernel locks/supervisor policy. Only after applicable hold/drain and normal old incarnation retirement+cgroup empty may reviewed source/PM CAS run. Post-start actual220 runtime/PM/PID/start/HOME/CURRENT DB identity and no unintended repair must match. systemctl0/pointer change/help PASS is not adoption or hold release."
+    },
+    {
+      "area": "RECOVERY",
+      "needed": "Exact transaction/intent ownership and immutable217 SOURCE+PM CAS preimages; define phase-specific failure handling. Normally retire exact failed220 incarnations and prove cgroup empty before restoring source/PM through original wrapper/HOME. Continue on CURRENT DB and preserve new writes; never rewind DB/WAL/SHM/HOME/schema/grants/usage, force-kill or retry UNKNOWN. Reconcile owned hold and service before release."
+    }
+  ],
+  "production_checks_are_future_Main_only": true,
+  "new_Owner_or_reviewer_gate_added": false,
+  "original_review_or_failed_probe_or_source_files_modified": false,
+  "source_and_input_files_unchanged": 18,
+  "network_SSH_DB_copy_paid_production_actions_by_reviewer": false,
+  "fees": "UNKNOWN_NOT_ZERO",
+  "Worker190_Cloud189_R8_independent": true,
+  "review_dir": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/hermes022-probe-small-db-continuation-r1/native-consumption"
+}

@@ -1,0 +1,169 @@
+{
+  "schema": "independent_resource_R3_CP_r2_materialized_composition_review_r1",
+  "verdict": "LIMITED_RESOURCE_R3_PLUS_CP_R2_SOURCE_COMPOSITION_GO_NOT_NATIVE",
+  "status": "EXACT_31_MEMBER_COMPOSED_ENTITY_IDENTITY_AND_EXISTING_REVIEW_APPLICABILITY_CONFIRMED",
+  "source_composition_qualification": true,
+  "fixed_source_commit": "d920d4caa622279ec99cc3c67386cc56fc1ded36",
+  "fixed_source_git_clone": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs",
+  "fixed_commit_manifest_readback_verified": true,
+  "package_dir": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/resource-r3-cp-r2-composition-r1",
+  "package_manifest": {
+    "files": 144,
+    "bytes": 2721910,
+    "sha256": "180583f385caed72376df478d751388bac94e1b12fda8148ef99610a9c9b731e"
+  },
+  "composed_manifest": {
+    "files": 31,
+    "bytes": 444665,
+    "sha256": "7306105e6de1e64990f1c8e8142aeaff474e8bf32053fda6740093f895fb8d19",
+    "git_blob_sha1": "2442f33a2ed48ce0a6ff69da3aca83f994506b77"
+  },
+  "base_R3": {
+    "files": 31,
+    "bytes": 443351,
+    "manifest_sha256": "3c98b5fd6de1ea13b473420141df1dee395505f5dd46b429a482a0a93d4f15c6"
+  },
+  "CP_r2_source": {
+    "files": 8,
+    "bytes": 76559,
+    "manifest_sha256": "36a7a1e77ba5609c1338643b4ba837402977c478f3ecd65619500a7d735b94c7"
+  },
+  "CP_r2_transport": {
+    "logical_members": 9,
+    "logical_bytes": 78577,
+    "manifest_sha256": "1ed436691bb40182d27d6cdd266b0b052820b172fa7b6e08278d77325034ee11",
+    "ninth_member_is_source_manifest": true,
+    "not_interchangeable_with_source_manifest": true
+  },
+  "overlay": {
+    "retained_exact_base_members": 28,
+    "only_replacements": [
+      {
+        "path": "runtime/qf_typed_migration_r2/resources.py",
+        "bytes": 13010,
+        "sha256": "b6da0d25b5bc39f401a820db68cc50ddfaa314c02698e542ec3fa7eb4cde5019"
+      },
+      {
+        "path": "runtime/qf_typed_migration_r2/diagnostics.py",
+        "bytes": 20491,
+        "sha256": "6556d10922944857ebec855e4fb51a33340548b53a32dde66a0db8070a6a15fa"
+      },
+      {
+        "path": "DIAGNOSTIC_CONTRACT.json",
+        "bytes": 22441,
+        "sha256": "436300fcb90db0bc801acd189f57556f67347b2643d4d6c0178a4227c7fc97eb"
+      }
+    ],
+    "extra_overlay": false,
+    "resources_AST_changes_from_R3": [
+      "acquire",
+      "original_reads"
+    ],
+    "diagnostics_function_AST_unchanged": true,
+    "diagnostics_added_finite_codes": [
+      "typed_engine_r1:resource_actual_CP_head_required_not_empty",
+      "typed_engine_r1:resource_original_CP_bound_method_changed",
+      "typed_engine_r1:resource_original_metadata_CP_binding_required"
+    ],
+    "diagnostic_contract_only_changed_keys": [
+      "schema",
+      "predicates"
+    ],
+    "CP_r2_only_original_reads_delta_description_is_relative_to_prior_checkpoint_r1_not_direct_R3": true,
+    "wire_fields13_unchanged": true,
+    "wire_schema": "worker_deterministic_resources_v3",
+    "resourcev1_is_acquisition_round_not_new_wire_schema": true
+  },
+  "dependencies": {
+    "fixed_original_sources": 36,
+    "physical_all_bytes_SHA_gitblob_match": true,
+    "materialized_sources_match_actual_local_origins": true,
+    "origin_counts": {
+      "runtime277": 34,
+      "bootstrap451": 2
+    },
+    "declared_source_edges": 120,
+    "original_import_missing": [],
+    "outside_fixed36_names": [
+      "qf_d_finite_control",
+      "qf_d_ft2026_8_resource_join",
+      "qf_d_owned_evidence_outbox",
+      "qf_d_project_readonly",
+      "qf_d_scope_forward",
+      "qf_freqtrade_candidate_health",
+      "qf_process_scope"
+    ],
+    "outside_names_not_silently_supplied_or_runtime_qualified": true,
+    "optional_tzdata": {
+      "filename": "tzdata-2026.4-py2.py3-none-any.whl",
+      "bytes": 347494,
+      "sha256": "c2169a8b0a7a5e9674da5a135ccdfb2b3e671b333ed9fed17b41f73c34476e81",
+      "materialized": false,
+      "required_only_if_original_system_ZoneInfo_unavailable": true
+    },
+    "not_self_contained_runtime_deployment_qualification": true
+  },
+  "existing_reviews": {
+    "R3_verdict": "LIMITED_FORWARD_SOURCE_GO_NOT_LIVE_RESOURCES_OR_GRANT",
+    "R3_review_sha256": "af06e0a7abc34a4cdafd0d8220f0b5431743126201be9ba9f10e48c605b77c1d",
+    "CP_r2_verdict": "LIMITED_RESOURCE_R3_PLUS_CP_R2_SOURCE_COMPOSITION_GO_NOT_NATIVE",
+    "CP_r2_review_sha256": "db1a548b43b33df3413c313dfb0b91c50c1765e640a16f36857113b793ca274f",
+    "review_artifacts_match_original_cached_source_dirs": true,
+    "review_manifest_bindings_and_all31_member_mapping_match": true,
+    "prior_R2_and_CP_r1_NO_GO_and_raw_failure_evidence_preserved": true,
+    "historical_suite_counts_not_rerun_or_added_to_current_checks": true,
+    "closure_verification_run_py_is_historical_harness_not_new_composed_acceptance_entry": true
+  },
+  "Worker190_context": {
+    "scope": "Extra fixed source context only, not one of31 or reused review qualification",
+    "package_sha256": "d3debc17e6cfbbfb49ce1fa8379137e6fd320e053e795742ef8737b9d7bfae6f",
+    "worker_source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+    "zip_members_and_source_hashes_match": true,
+    "heartbeat_source_has_complete_deterministic_resources_payload": false,
+    "heartbeat_direct_private_R3_CP_r2_produce_hook": false,
+    "owned_writer_import": "public qf_d_resource_producer.produce",
+    "actual_fixed_public_partial_schema": "worker_deterministic_resource_partial_v2",
+    "partial_cannot_be_relabelled_or_replace_private_complete_v3": true,
+    "consumer_reads": "original authenticated latest_node_state workers[node].deterministic_resources",
+    "current_actual190_runtime_or_task002_remeasured": false,
+    "Main_task002_registration7904_claim7906_success7907_producer_VERIFIED_fence_match": "USER_PROVIDED_PRECONDITION_NOT_ACTUAL_RESOURCE_PASS"
+  },
+  "independent_checks": {
+    "type": "PURE_DATA_HASH_JSON_AST_NO_PRIVATE_RUNTIME_EXECUTION",
+    "all144_packaged_files_and186_unique_inputs_unchanged": true,
+    "in_memory_data_negative_cases": 4,
+    "negative_cases": [
+      "one_byte_identity_tamper",
+      "transport_manifest_not_source_manifest",
+      "missing_one_fixed_dependency",
+      "undeclared_overlay"
+    ],
+    "source_suites_replayed": 0,
+    "private_runtime_imports": 0,
+    "RuleR2_dynamic_imports": 0,
+    "initial_checker_literal_typo_preserved": "INITIAL_CHECKER_FAILURE.json",
+    "no_author_source_edits": true
+  },
+  "native_D_resource_qualification": false,
+  "D_initialization_permission": false,
+  "research_run_or_result_acceptance": false,
+  "live_canonical_API_grant_Signer_qualification": false,
+  "FT8_FT9_execution_qualification": false,
+  "production_governance_adoption": false,
+  "Owner_authority_or_Root_or_fee_decision_rejudged": false,
+  "ordinary_Hermes022_upgrade_Owner_authorization_not_changed": true,
+  "old_windows_grant_HELD_charge_not_changed": true,
+  "network_SSH_production_paid_model_dispatch": false,
+  "CloudFT9_or_Bohr_cutover_write_surface_touched": false,
+  "new_reviewer_or_Owner_gate_added": false,
+  "findings": [],
+  "remaining_Main_runtime_inputs": [
+    "Current actual190 insertion/module-index and complete private producer hook into authenticated original heartbeat/issuer path; public partial cannot substitute",
+    "Exact resource-v3 producer and original forward consumer adopted together under existing Root/RUN qualification, no schema re-label",
+    "Actual IO/CP/head/day/all11 stock or complete retained-USN coverage, authenticated canonical rows, queues and loaded body identities",
+    "Existing nonblocking state-lock ownership/custody and75/85s terminal/read deadline checks; missing head/unknown/late native must refuse, no empty-P, D initialization or B06 backfill synthesized",
+    "Outside-text optional/transitive/runtime dependencies and conditional pinned tzdata asset must be handled through original integration qualification, not assumed from import_missing=[]"
+  ],
+  "next": "Main may reuse this exact materialized31+fixed36 source combination within the already bounded original Cloud RUN candidate. This ticket does not dispatch or authorize native resource, D initialization, research, grants, paid action or production effects.",
+  "review_dir": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/resource-r3-cp-r2-composition-r1"
+}

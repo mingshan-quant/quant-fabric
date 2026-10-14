@@ -1,0 +1,21 @@
+{
+  "schema": "actual_limited_review_identity_v1",
+  "native220": {
+    "file": "HERMES220_NATIVE_REVIEW.json",
+    "bytes": 9543,
+    "sha256": "49539fee9c25e8a0e53c01190d38024634d96ed5b4ec21104df3ad3dbaabc0b9",
+    "scope": "actual isolated build + existing tinyDB recovery only",
+    "production": false
+  },
+  "resources": {
+    "file": "RESOURCE_SOURCE_REVIEW.json",
+    "bytes": 8651,
+    "sha256": "48cb7acd898d923e785d937f42b52f7557ec9ed921ce65191db677a940f96c32",
+    "scope": "31-member exact source composition only",
+    "real_sample": false
+  },
+  "Google01": "1dOp1mq8JQpIap1m5zd1pEU4rTuyE1XV3",
+  "Google01_covers_these_reviews": false,
+  "Main_current_document": "docs/CURRENT_STATE.md",
+  "actual_next_operator": "Main onsite; Cloud source original thread; reviewers non-overlap"
+}
