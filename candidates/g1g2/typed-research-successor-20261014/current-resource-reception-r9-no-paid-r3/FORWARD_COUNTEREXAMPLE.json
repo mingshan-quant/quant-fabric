@@ -1,0 +1,7 @@
+{
+  "previous_manifest": "301dab3f89f0c8b41e4b71b8956411c39e66dee06e45c1ccf8c9d68df40e6373",
+  "previous_review_manifest": "bb05253f2794dc928f19e296df3ee817b5ea6ba12c19196127f31f66e445b6c9",
+  "finding": "R1 binder accepted forged conservative flags/status; no actual grant bypass; R2 validates full receipt and original36 prefix",
+  "old_R1_preserved": true,
+  "R2_provenance_CE": "R2 could accept erased remote UNKNOWN/consumed lists or fake head; R3 binder requires exact original raw recomputation"
+}

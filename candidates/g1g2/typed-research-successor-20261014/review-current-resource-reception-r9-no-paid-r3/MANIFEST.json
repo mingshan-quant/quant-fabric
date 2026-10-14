@@ -1,0 +1,15 @@
+{
+  "schema": "independent_review_manifest_v1",
+  "files": [
+    {
+      "path": "CHECKS.json",
+      "bytes": 5719,
+      "sha256": "292c39e1b9ce2b36472e6da94f2b64cf6cf2f1c9a4735e0410798b42213ab786"
+    },
+    {
+      "path": "REVIEW.json",
+      "bytes": 3356,
+      "sha256": "75768f814c514da1d7dbf777d40d4fb09c1f9a5673e53b136d859b6fc400fe07"
+    }
+  ]
+}

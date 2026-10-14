@@ -1,0 +1,17 @@
+{
+  "original_commit": "56be42088c1ea01511072db58bb2a0062532d4d9",
+  "old_R2_source_unchanged": true,
+  "exact_gap": [
+    "Old fixed paid complete-task expiry in registration/legacy writers",
+    "Old fixed daily source/expiry and one-authority adoption in BusinessDayLedger; cannot silently renew"
+  ],
+  "route": "new no-external-paid candidate provenance to original same-task receiver/native RUNv3 intake",
+  "old_paid_routes_opened": false,
+  "ordinary_source_work_not_waiting_for_Owner": true,
+  "new_machine_grant": false,
+  "Root_changed": false,
+  "original_journal_written": false,
+  "underlying_old_key_or_account_body_used": false,
+  "old_financial_unknown_refs_preserved": true,
+  "accepted_source_only_not_native": true
+}

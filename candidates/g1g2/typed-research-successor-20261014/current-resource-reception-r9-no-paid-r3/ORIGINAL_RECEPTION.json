@@ -1,0 +1,95 @@
+{
+  "commit": "56be42088c1ea01511072db58bb2a0062532d4d9",
+  "git_path": "evidence/current-budget-receiver-originals-20261015",
+  "files": [
+    {
+      "path": "originals/task-budget-registration.json",
+      "source_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/task-budget-registration.json",
+      "bytes": 1408,
+      "sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914"
+    },
+    {
+      "path": "originals/daily-resource-adoption-20261010.json",
+      "source_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/daily-resource-adoption-20261010.json",
+      "bytes": 1423,
+      "sha256": "c1b6abc901e8dff5c3ec7b3a1cfc23fe1274cb1d81a8b897ef024685694f3b0f"
+    },
+    {
+      "path": "originals/task-budget-journal-v1.jsonl",
+      "source_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/task-budget-journal-v1.jsonl",
+      "bytes": 23883,
+      "sha256": "9e5fdc1039503cb343f903245dcc4b323a39b7a8c87225d49f738ccaca18c0c2"
+    },
+    {
+      "path": "originals/current-runtime-qualification.json",
+      "source_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/current-runtime-qualification.json",
+      "bytes": 1704,
+      "sha256": "63b752cbb56f5e3e2ecf94ef0f8cecc0b8209e5362a7cad9ea61aa0b14d8a3fd"
+    },
+    {
+      "path": "originals/current-governance-resource-binding.json",
+      "source_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/current-governance-resource-binding.json",
+      "bytes": 1693,
+      "sha256": "c5f18e2c19b74e6e2854216f07ffab437073c5c350aa5b1db3545c2abf03d87b"
+    },
+    {
+      "path": "originals/cost-channel-coverage.json",
+      "source_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/cost-channel-coverage.json",
+      "bytes": 1657,
+      "sha256": "8dfecf04d8350a2c05bd814ff9d4a8bb04eb09b9421cbf46bef1976bab2ec402"
+    },
+    {
+      "path": "originals/historical-cost-preservation.json",
+      "source_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/historical-cost-preservation.json",
+      "bytes": 820,
+      "sha256": "e92e277661e76645b2efa8c4ebec7870d629ecacbc98aff6195d05c44b1c30d6"
+    },
+    {
+      "path": "originals/fee-runtime-manifest.json",
+      "source_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/fee-runtime-manifest.json",
+      "bytes": 6041,
+      "sha256": "02636219feb0c6ae76c35ce877963403370a87dff09d59de07ac76d500ab298f"
+    },
+    {
+      "path": "originals/r10-business-continuation-20261010/budget-r2-installed/manifest.json",
+      "source_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/r10-business-continuation-20261010/budget-r2-installed/manifest.json",
+      "bytes": 21327,
+      "sha256": "e887f2b021b59197b7e3d83cc0175b3f5739bfc439e6fa2a15e5ef94ab612488"
+    },
+    {
+      "path": "originals/r10-business-continuation-20261010/budget-r2-installed/closure/runtime/business_day_budget.py",
+      "source_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/r10-business-continuation-20261010/budget-r2-installed/closure/runtime/business_day_budget.py",
+      "bytes": 20615,
+      "sha256": "4ca6ce9d792f7a6bf99b90021a7ff7230530e9cbf8a77ffbbf1ce1808eda86fc"
+    },
+    {
+      "path": "originals/r10-business-continuation-20261010/budget-r2-installed/closure/runtime/native_cost_review.py",
+      "source_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/r10-business-continuation-20261010/budget-r2-installed/closure/runtime/native_cost_review.py",
+      "bytes": 5243,
+      "sha256": "b937319d7cb818f1cb16b78a696c91a82e6209956b98c5f6ed3fb410fe7ab136"
+    },
+    {
+      "path": "originals/r10-business-continuation-20261010/budget-r2-installed/closure/runtime/shared_peak_send.py",
+      "source_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/r10-business-continuation-20261010/budget-r2-installed/closure/runtime/shared_peak_send.py",
+      "bytes": 25481,
+      "sha256": "847731f0afdda62f502f6aacd0c0718c7ea1969c7b58be482f4afcb93dd14bfc"
+    },
+    {
+      "path": "originals/r10-business-continuation-20261010/budget-r2-installed/closure/runtime/task_authority.py",
+      "source_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/r10-business-continuation-20261010/budget-r2-installed/closure/runtime/task_authority.py",
+      "bytes": 8810,
+      "sha256": "eb3f57751a28f7c0e602c634f11940844a0197c3a75ac943a8a1f5aefaf45a49"
+    },
+    {
+      "path": "originals/r10-business-continuation-20261010/budget-r2-installed/closure/runtime/task_ledger.py",
+      "source_path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/r10-business-continuation-20261010/budget-r2-installed/closure/runtime/task_ledger.py",
+      "bytes": 20879,
+      "sha256": "1150d602a89d46251466ec068a5e204f50aa6499dde0a2b1144226895878d742"
+    }
+  ],
+  "bytes": 140984,
+  "all_original_bytes_sha_readback": true,
+  "original_R2_manifest": "e887f2b021b59197b7e3d83cc0175b3f5739bfc439e6fa2a15e5ef94ab612488",
+  "Provider": 0,
+  "source_not_current_runtime_acceptance": true
+}

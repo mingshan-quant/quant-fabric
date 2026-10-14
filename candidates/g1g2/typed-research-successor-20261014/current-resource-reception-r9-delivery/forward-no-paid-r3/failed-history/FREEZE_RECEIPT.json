@@ -1,0 +1,27 @@
+{
+  "files": 27,
+  "bytes": 106004,
+  "raw_bytes": 115893,
+  "raw_sha256": "60770d9f7d53b25641536124d2e7fb4046b2a84e660910492f2b8ad4e92b6cd8",
+  "xz_bytes": 19584,
+  "xz_sha256": "d76555ceba66c977278cffe53ae3c9dd92e66199c97c6e9ac9d633042f614f4a",
+  "chunks": [
+    {
+      "path": "chunk-001.b64",
+      "bytes": 12001,
+      "sha256": "5d65185b56db9a420f007a5091578d967a34de530d8af17f3211f244027e3b1d"
+    },
+    {
+      "path": "chunk-002.b64",
+      "bytes": 12001,
+      "sha256": "af5c8a340eaa27b80f016a33a78de63235704b80887432bffd01128e1537595c"
+    },
+    {
+      "path": "chunk-003.b64",
+      "bytes": 2113,
+      "sha256": "7780fe0a10c02c7b647d1835182ecc59b9bbd3ff649bef60a8359d8bb1f0e49c"
+    }
+  ],
+  "decoder_memory_limit_bytes": 134217728,
+  "original_NO_GO_retained": true
+}

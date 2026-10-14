@@ -1,0 +1,68 @@
+{
+  "schema": "independent_limited_source_delta_review_r9_no_paid_r3",
+  "subject": "current-resource-reception-r9-no-paid-r3",
+  "verdict": "LIMITED_SOURCE_DELTA_ACCEPT",
+  "freeze_identity": {
+    "manifest_sha256": "fd50a7ea5226cc23aa4490a295772618b0c3ae843862f95a18d6a29d486bb327",
+    "files": 10,
+    "bytes": 49870
+  },
+  "private_checks_passed": 32,
+  "R2_findings_closed": [
+    "Finance history whole-view equality to fresh pure recomputation from mandatory registration+journal raw at explicit view observed_utc.",
+    "UNKNOWN list, consumed-stage list, journal full SHA/head forgery counterexamples now rejected exactly."
+  ],
+  "new_counterexamples": [],
+  "projection_limits": {
+    "risk_micro_cny": 17760256,
+    "NO_SEND_unsettled_hold_micro_cny": 2228224,
+    "governance_remote_unknown": true,
+    "available_balance": null,
+    "new_reservation": null,
+    "refund": false
+  },
+  "historical_native_packet_evidence": {
+    "bytes": 35569,
+    "sha256": "693f61a7a3c0507daf6a429749af09ed4ebb88ca8001e546c562355f3afe0722",
+    "members": 12,
+    "member_bytes": 25851,
+    "all_member_sha_bytes_exact": true,
+    "selected5_index_members_exact": true,
+    "native_summary": {
+      "job_id": "6d2b6434147e",
+      "execution_id": "045361d069b240da9ab5d516a77fc7ec",
+      "status": "completed",
+      "Registry": "CANONICAL_ACCEPTED",
+      "delivery_identity": "cab45ef69f0c2bd3b3021306a665312da5174ca74374d6651a64ec8f4780433a",
+      "accepted_scope": "DETERMINISTIC_RESEARCH_DELEGATION_ONLY_NOT_RESEARCH_RESULT",
+      "reviewer": "cloud-hub-01 / Hermes",
+      "independence": "V9_DETERMINISTIC_DELEGATION_FROZEN_CRITERIA_NO_HETEROGENEOUS_TRUST",
+      "Main_direct_signer_call": false,
+      "scope_pointer_consumed": true
+    },
+    "no_agent_created_PAUSED": true,
+    "READY_plain_fields": [
+      "returncode",
+      "signal",
+      "stdout",
+      "stderr_bytes",
+      "stderr_sha256"
+    ],
+    "READY_model_calls": 0,
+    "READY_provider_calls": 0,
+    "packet_replayed": false,
+    "READY_authority": false,
+    "READY_script_sha256": "07bb6ca3520fab0d177f1e553bddd55e67ae014a5b71577a300add9b04022597",
+    "original_no_agent_terminal_completed": true,
+    "signature_Registry_same_cab45": true
+  },
+  "source_boundary": "CLI main/read/candidate AST unchanged; existing protected same report parent, one exclusive<=32KiB0600fixed report, source-cut reread, no old financial writes. Binder API changed to6requiredargs and docs updated.",
+  "limits": [
+    "Source/body/AST/puredata acceptance only; no live/new-machine native, resource, spend, grant, deployment or wholeRoot qualification.",
+    "Historical cab45 actual no_agent/READY/native terminal/SignerRegistry records are stored evidence; old job/scope/activation are consumed history, not new live authority.",
+    "New original actor/source custody/sixinputs/P0P1P2/native intake/SignerRegistry/CAS and issue/register/advance under true resources still required at actual enrollment.",
+    "No per-batch LLM source requirement; Provider0 applies only explicitly observed historical READY/helper invocation and our own run, not total project costs.",
+    "Old paid R2 expiry unchanged; no revival of old scopes or stopped RuleR2 action, no oldregistration/journal/source signing mutation.",
+    "R1/R2 NO_GO reports/frozen counterexamples retained unchanged."
+  ]
+}

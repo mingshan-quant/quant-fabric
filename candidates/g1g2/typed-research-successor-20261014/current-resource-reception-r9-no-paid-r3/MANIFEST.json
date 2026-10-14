@@ -1,0 +1,67 @@
+{
+  "schema": "R9_no_paid_source_manifest",
+  "files": [
+    {
+      "path": "AUTHOR_RESULTS.json",
+      "bytes": 1306,
+      "sha256": "8971ee9c1ac4c82e023a41389364608ba60607547a84fc46db53e94f0537f239",
+      "git_blob_sha1": "741661b7c5a02bf9e4719bf4c5ae2bc7bafdf220"
+    },
+    {
+      "path": "ENTRY_AND_EFFECTS.md",
+      "bytes": 4242,
+      "sha256": "548fc736018ecb09036db29795fe7cd32ec8a24052586cc64d962d6af61d8436",
+      "git_blob_sha1": "49449b6ab7f518ceae89e37a800a0f9bf89eb853"
+    },
+    {
+      "path": "FORWARD_COUNTEREXAMPLE.json",
+      "bytes": 505,
+      "sha256": "423daddf453f2c824b24dec62a284d9cb3051ac771672063cac056d9fc84a03a",
+      "git_blob_sha1": "e9ba906e002fe91feccdc151c65cb052a7b3c16f"
+    },
+    {
+      "path": "NATIVE_ROUTE_EVIDENCE.json",
+      "bytes": 1768,
+      "sha256": "f4021d6b85b22dc8742ff1380f1c3cdbb52c06a3a0b05e7b27843f7e3ac3e12c",
+      "git_blob_sha1": "57c41fd219be487c828f4e8ee4e79ec6211dd94a"
+    },
+    {
+      "path": "ORIGINAL_NATIVE_ENTRY.md",
+      "bytes": 5108,
+      "sha256": "70d9ef8383cb5fd40363d0ceec80ac2f5654a1edf48ee927615b5ee7e4409330",
+      "git_blob_sha1": "151089bffece583b44e559ac764cfc018cc1ebce"
+    },
+    {
+      "path": "ORIGINAL_RECEPTION.json",
+      "bytes": 5421,
+      "sha256": "f2f21c628e0107422a86a8012c10849321937a678d67cdf584cd81a3fe0a951a",
+      "git_blob_sha1": "8ca26af56d49f7bc4fc94748d9776afa6c5f5e38"
+    },
+    {
+      "path": "SOURCE_GAP_AND_REUSE.json",
+      "bytes": 737,
+      "sha256": "dc55e909305859ef962acad2cf854a97fc3e7e5213e85de9ff562ea06fc99976",
+      "git_blob_sha1": "7a7422e28d5e55eacb0fe3b27ffc176b88e4ff63"
+    },
+    {
+      "path": "runtime/prepare_no_paid_reception.py",
+      "bytes": 18130,
+      "sha256": "0b5983b8f40e60a9c667c164fefa7d0be0ccdb6ca9ecaa13bf1e24c31a49cc72",
+      "git_blob_sha1": "f1cd218efcf1dcb6f4b5bea424f408df518261e5"
+    },
+    {
+      "path": "runtime/receiver_projection.py",
+      "bytes": 6016,
+      "sha256": "427b59d9aad79404fc811ccaf899b7933ca5cdadfcffdb53b8673664986bf8b8",
+      "git_blob_sha1": "1ea7b78bdc8603263de18112cae9bc9bd4c3f3ff"
+    },
+    {
+      "path": "verification/plain_contract.py",
+      "bytes": 6637,
+      "sha256": "00a3dcfcd928e5da4ce7effa47b1af0d14364b0adb1b68cb5ea3b4287599148f",
+      "git_blob_sha1": "f3cb9ae54e83e3e22f92913de05bb8deef1a9e44"
+    }
+  ],
+  "logical_members": 10,
+  "logical_bytes": 49870
+}

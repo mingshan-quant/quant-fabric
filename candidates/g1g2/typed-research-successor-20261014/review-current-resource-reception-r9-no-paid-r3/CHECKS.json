@@ -1,0 +1,152 @@
+{
+  "schema": "independent_r9_r3_delta_checks",
+  "freeze_identity": {
+    "manifest_sha256": "fd50a7ea5226cc23aa4490a295772618b0c3ae843862f95a18d6a29d486bb327",
+    "files": 10,
+    "bytes": 49870
+  },
+  "private_cases": [
+    "actual36row_source_only_NO_SEND_hold_retained_not_refunded",
+    "old85800000_ceiling_and100000000_day_not_balance",
+    "original_unknown_governance_preserved_no_global_zero",
+    "unknown_retained_across06business_day",
+    "chain_tamper",
+    "partial_EOF",
+    "clock_rollback",
+    "future_original_v3_candidate_only_no_registration_grant_or_paid_route",
+    "old_expired_scope",
+    "wrong_Root",
+    "wrong_owner",
+    "Dcap_expansion",
+    "relative_stopped_RuleR2_not_substituted",
+    "new_manifest_provenance_full_hash_binding_before_P0P1P2_only",
+    "do_not_overwrite_reviewed_manifest_provenance",
+    "grant_forgery_reception_refused",
+    "cross_scope_receipt_refused",
+    "forged_eligible",
+    "forged_renewed",
+    "forged_reserved",
+    "forged_refund",
+    "forged_enrolled",
+    "forged_source",
+    "forged_balance",
+    "zeroed_finance_history",
+    "forged_view_conditional_stricter_upper_micro_cny",
+    "forged_view_original_legacy_ceiling_micro_cny",
+    "exact_raw_projection_legacy_remote_unknown",
+    "exact_raw_projection_consumed_stages",
+    "exact_raw_projection_journal_sha256",
+    "exact_raw_projection_journal_head",
+    "no_paid_runtime_import_or_old_ledger_writer"
+  ],
+  "R2_exact_counterexamples_closed": [
+    {
+      "altered_view_fields": {
+        "legacy_remote_unknown": []
+      },
+      "predicate": "resource_reception_r9:RECEPTION_EXACT_ORIGINAL_VIEW"
+    },
+    {
+      "altered_view_fields": {
+        "consumed_stages": []
+      },
+      "predicate": "resource_reception_r9:RECEPTION_EXACT_ORIGINAL_VIEW"
+    },
+    {
+      "altered_view_fields": {
+        "journal_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "journal_head": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "predicate": "resource_reception_r9:RECEPTION_EXACT_ORIGINAL_VIEW"
+    }
+  ],
+  "actual_projection": {
+    "schema": "original_R2_budget_readback_projection_r9",
+    "registration_sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914",
+    "journal_sha256": "9e5fdc1039503cb343f903245dcc4b323a39b7a8c87225d49f738ccaca18c0c2",
+    "baseline_journal_sha256": "9e5fdc1039503cb343f903245dcc4b323a39b7a8c87225d49f738ccaca18c0c2",
+    "baseline_bytes": 23883,
+    "observed_utc": "2026-10-15T00:00:00+00:00",
+    "journal_head": "096c1e42c53664bd04cc8d472ec775dd6f55f69aa1c1eef3c5be7619c578ea0a",
+    "rows": 36,
+    "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+    "business_day": "2026-10-15",
+    "legacy_retained_risk_micro_cny": 15532032,
+    "day_unsettled_hold_upper_micro_cny": 2228224,
+    "all_retained_risk_micro_cny": 17760256,
+    "confirmed_day_charges_micro_cny": 0,
+    "actual_legacy_charge_micro_cny": null,
+    "original_legacy_ceiling_micro_cny": 85800000,
+    "conditional_day_upper_micro_cny": 82239744,
+    "conditional_stricter_upper_micro_cny": 68039744,
+    "available_balance_micro_cny": null,
+    "new_reservation_micro_cny": null,
+    "legacy_busy": [],
+    "legacy_remote_unknown": [
+      "governance"
+    ],
+    "day_busy": [],
+    "day_remote_unknown": [],
+    "consumed_stages": [
+      "cost-cashflow-review-r7",
+      "cost-mature-review-r7",
+      "cost-mature-source-review-r10",
+      "cost-parent-review-r7",
+      "cost-source-independent-review",
+      "governance",
+      "governance-repair-02"
+    ],
+    "refund": false,
+    "old_unknown_released": false,
+    "financial_authorization": false
+  },
+  "native_historical_packet": {
+    "bytes": 35569,
+    "sha256": "693f61a7a3c0507daf6a429749af09ed4ebb88ca8001e546c562355f3afe0722",
+    "members": 12,
+    "member_bytes": 25851,
+    "all_member_sha_bytes_exact": true,
+    "selected5_index_members_exact": true,
+    "native_summary": {
+      "job_id": "6d2b6434147e",
+      "execution_id": "045361d069b240da9ab5d516a77fc7ec",
+      "status": "completed",
+      "Registry": "CANONICAL_ACCEPTED",
+      "delivery_identity": "cab45ef69f0c2bd3b3021306a665312da5174ca74374d6651a64ec8f4780433a",
+      "accepted_scope": "DETERMINISTIC_RESEARCH_DELEGATION_ONLY_NOT_RESEARCH_RESULT",
+      "reviewer": "cloud-hub-01 / Hermes",
+      "independence": "V9_DETERMINISTIC_DELEGATION_FROZEN_CRITERIA_NO_HETEROGENEOUS_TRUST",
+      "Main_direct_signer_call": false,
+      "scope_pointer_consumed": true
+    },
+    "no_agent_created_PAUSED": true,
+    "READY_plain_fields": [
+      "returncode",
+      "signal",
+      "stdout",
+      "stderr_bytes",
+      "stderr_sha256"
+    ],
+    "READY_model_calls": 0,
+    "READY_provider_calls": 0,
+    "packet_replayed": false,
+    "READY_authority": false,
+    "READY_script_sha256": "07bb6ca3520fab0d177f1e553bddd55e67ae014a5b71577a300add9b04022597",
+    "original_no_agent_terminal_completed": true,
+    "signature_Registry_same_cab45": true
+  },
+  "CLI_original_runtime_Signer_Provider_Rule": false,
+  "freeze_all_members_verified": true,
+  "AST_delta_checks": {
+    "read_main_candidate_unchanged": true,
+    "binder_six_required_arguments": true,
+    "project_raw_registration_journal_observed_called": true,
+    "complete_recomputed_view_equal_before_bind": true,
+    "old_no_paid_and_paid_R2_untouched": true
+  },
+  "freeze_all_members_verified_after": true,
+  "source_only_scope": [
+    "Own pureprojection/candidate/binder/plaincontract executed; no main/read(real) or original methods.",
+    "Historical packet JSON and exact READY/intake source references read only; no native action or signing."
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "source_commit": "56be42088c1ea01511072db58bb2a0062532d4d9",
+  "source_path": "evidence/native-role-and-worker188-claim-20261014/MAIN_ACTUAL_ROLE_AND_WORKER188_01.json",
+  "native": {
+    "job_id": "6d2b6434147e",
+    "execution_id": "045361d069b240da9ab5d516a77fc7ec",
+    "status": "completed",
+    "Registry": "CANONICAL_ACCEPTED",
+    "delivery_identity": "cab45ef69f0c2bd3b3021306a665312da5174ca74374d6651a64ec8f4780433a",
+    "accepted_scope": "DETERMINISTIC_RESEARCH_DELEGATION_ONLY_NOT_RESEARCH_RESULT",
+    "reviewer": "cloud-hub-01 / Hermes",
+    "independence": "V9_DETERMINISTIC_DELEGATION_FROZEN_CRITERIA_NO_HETEROGENEOUS_TRUST",
+    "Main_direct_signer_call": false,
+    "scope_pointer_consumed": true
+  },
+  "selected_original_members": [
+    {
+      "name": "native_job_create",
+      "bytes": 653,
+      "sha256": "7ee5e42355db7de4389f99fe339bf81afe6d09788548a1449db1159aaf2de896"
+    },
+    {
+      "name": "native_READY",
+      "bytes": 1315,
+      "sha256": "968e0a6c63ee3af94cffb32b6cfb3455d4418041e87a31cc90a4023c6502ace6"
+    },
+    {
+      "name": "native_terminal",
+      "bytes": 4285,
+      "sha256": "7d4413415518725d4816b48547dd53135af33ffcf61109d323479a47fb550d11"
+    },
+    {
+      "name": "signature",
+      "bytes": 2164,
+      "sha256": "6409ff62f2d0ab2c52a7aaf84b3805cdc4112f0cf2ab2f3d62728bbb30f5687a"
+    },
+    {
+      "name": "scope_pointer",
+      "bytes": 220,
+      "sha256": "9d83df600aba8afc427966ae2ea79906a2f6d0ba724d1e06c5c3b281fbfbc90f"
+    }
+  ],
+  "old_scope_expired": true,
+  "old_job_not_reused": true,
+  "current_model_call_not_a_prerequisite": true,
+  "receipt_limit": "no-agent and READY0 model/Provider are this historical native scheduling/execution evidence; no total cost-zero claim or new live scope"
+}
