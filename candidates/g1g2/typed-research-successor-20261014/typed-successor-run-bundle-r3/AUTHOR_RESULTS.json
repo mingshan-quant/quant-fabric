@@ -1,0 +1,13 @@
+{
+  "application": false,
+  "dynamic_function_substitution": false,
+  "grant": false,
+  "installed": false,
+  "previous_author_artifacts": "AUTHOR_BUNDLE_DATA.json and AUTHOR_SOURCE_STAGE.json exact R2 history; not rerun",
+  "production": false,
+  "results": [
+    "AUTHOR_NAMESPACE_FORWARD.json"
+  ],
+  "schema": "private_RUN_bundle_source_author_v3",
+  "tests": 11
+}

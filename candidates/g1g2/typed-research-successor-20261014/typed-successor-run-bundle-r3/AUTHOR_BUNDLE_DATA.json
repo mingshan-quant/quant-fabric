@@ -1,0 +1,29 @@
+{
+  "schema": "RUN_private_bundle_pure_source_data_author_r2",
+  "tests": 13,
+  "cases": [
+    "original_role32_caps_plus_explicit_bounded_bundle",
+    "exact_combined_dependency_source_inventory",
+    "old_v1_core_contract_remains_accepted",
+    "core_namespace_override_refused",
+    "control_role33_still_refused",
+    "three_private_bundles_refused",
+    "incomplete_combined_dependency_inventory_refused",
+    "actual_readonly_source_and_asset_full_hash_dependency_verification",
+    "private_module_exact_physical_origin_and_manifest_asset_binding",
+    "private_source_byte_drift_refused",
+    "private_index_asset_byte_drift_refused",
+    "declared_dependency_different_from_AST_refused",
+    "declared_module_missing_from_exact_manifest_refused"
+  ],
+  "fixture": "synthetic31/24/32 role source strings and tiny private manifest scratch files",
+  "source_files_read": true,
+  "loaded": false,
+  "installed": false,
+  "application": false,
+  "issuer": false,
+  "signature": false,
+  "grant": false,
+  "production": false,
+  "Provider": false
+}

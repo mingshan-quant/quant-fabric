@@ -1,0 +1,11 @@
+# Mature private RUN bundle R3 source staging
+
+Source107 members/1521533B; MANIFEST.json SHA2564fd48362ef6c56ec2b08d414193de829f6906f3c9bb4c2cd83e653bcb9860cad. SOURCE_CONTRACT_FINAL.json SHA256a428061207c164a1c6905a5f23b3d28056597565eb624499c0fe143a2b2c0174.
+
+Independent review: independent/REVIEW.json4549B SHA2566f9075a50e0d2a2bed0cb3ec68beab3c51c7b47620ea41ad4c3e2347d6ae2cc0. LIMITED_STATIC_AND_PURE_DATA_NAMESPACE_FORWARD_ACCEPT:10 independent pure-data checks passed. Author11 fixed namespace outcomes were read, not independently rerun; previous13/synthetic87 staging were retained evidence. This does not elevate Rule-R2 static-only acceptance, actual87 installed identities, loaded RUN, Role, resources, native or grant. Prior platform review execution failure and excluded dynamic artifacts remain in separately fixed Rule-R2 delivery0931c908.
+
+R2 namespace collision NO_GO remains under history/r2-independent/. R3 changes only canonical module-name uniqueness in v2 builder/consumer before staging/install. Core/shared.py and private/shared/__init__.py cannot occupy the same fullname. Internal and cross-bundle aliases refuse; package.child distinct names remain. Old v1 contract/read_source/bootstrap checked AST and role32/4MiB caps remain.
+
+The fixed source-only entry is runtime/stage_run_bundle.py; preserve runtime/, TYPED_IMPLEMENTATION_PINS.json and assets relative layout. Command: python -B runtime/stage_run_bundle.py --root ROOT --base-profile-path RELATIVE_PROFILE --base-profile-sha256 EXACT_SHA --staging-directory NEW_EMPTY_PHYSICAL_DIR. Main supplies the actual existing87 pinned source profile; source-only staging reads every original pin, applies explicit fixed core forwards, stages49 private modules/assets and verifies the complete source/dependency inventory. It returns SOURCE_STAGED_NOT_INSTALLED. Partial stage is retained, never silently overwritten.
+
+No source staging command installs services, touches09_configs/14_ledgers/10_scripts, loads application/issuer or grants authority. New actual source/RUN acceptance, genuine new native rule scope and loaded current same-cut/Worker Job/cost/window qualification remain separate execution requirements. Old4f48/930a scope expired12:05:06.889289UTC; no old scope/fees/UNKNOWN or Root is altered. Source review requires no future success receipt. Main is sole production adopter.

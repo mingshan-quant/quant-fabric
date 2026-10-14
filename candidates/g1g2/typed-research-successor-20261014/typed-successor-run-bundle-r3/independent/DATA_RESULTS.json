@@ -1,0 +1,74 @@
+{
+  "schema": "independent_RUN_bundle_namespace_data_r3",
+  "actual_utc": "2026-10-14T13:42:28.873950+00:00",
+  "status": "PASS",
+  "tests": 10,
+  "cases": [
+    {
+      "name": "old_core_private_CE",
+      "status": "PASS_REFUSED_BEFORE_FILE_READ_OR_INSTALL"
+    },
+    {
+      "name": "internal_private_alias",
+      "status": "PASS_REFUSED_BEFORE_FILE_READ_OR_INSTALL"
+    },
+    {
+      "name": "two_bundle_alias",
+      "status": "PASS_REFUSED_BEFORE_FILE_READ_OR_INSTALL"
+    },
+    {
+      "name": "internal_core_v2_alias",
+      "status": "PASS_REFUSED_BEFORE_FILE_READ_OR_INSTALL"
+    },
+    {
+      "name": "package_child",
+      "status": "PASS"
+    },
+    {
+      "name": "two_distinct_bundles",
+      "status": "PASS"
+    },
+    {
+      "name": "builder_alias_6",
+      "status": "PASS_NO_STAGING"
+    },
+    {
+      "name": "builder_alias_7",
+      "status": "PASS_NO_STAGING"
+    },
+    {
+      "name": "builder_alias_8",
+      "status": "PASS_NO_STAGING"
+    },
+    {
+      "name": "builder_valid_package_child",
+      "status": "PASS"
+    }
+  ],
+  "manifest_sha256": "4fd48362ef6c56ec2b08d414193de829f6906f3c9bb4c2cd83e653bcb9860cad",
+  "files": 107,
+  "bytes": 1521533,
+  "all_size_SHA_gitblob_match": true,
+  "existing_author_result_identity": {
+    "AUTHOR_NAMESPACE_FORWARD.json": {
+      "bytes": 640,
+      "sha256": "397ca8ef6ee4c2d31b4c90346e18f6b6134112cef14f894e7199df668c633f34"
+    },
+    "AUTHOR_BUNDLE_DATA.json": {
+      "bytes": 1052,
+      "sha256": "803dc8cf602f9e648a06f8a1bb7946cebb35d818d6a2ab56dd5924faebce866f"
+    },
+    "AUTHOR_SOURCE_STAGE.json": {
+      "bytes": 1014,
+      "sha256": "25717a54680aeaeae0df8f3dbc2c1c482c40aaab4aa6f35b79011df152eaf600"
+    }
+  },
+  "old_v1_readsource_AST_exact": true,
+  "bootstrap_exact_R2": true,
+  "staging": false,
+  "installed": false,
+  "application": false,
+  "issuer": false,
+  "production": false,
+  "dynamic_replacement": false
+}

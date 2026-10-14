@@ -1,0 +1,11 @@
+{
+  "schema": "bounded_rule_RUN_bundle_predecessor_v1",
+  "source_directory": "../typed-finite-successor-rule-r1",
+  "manifest_sha256": "6bd6e9829a2b8e429be61c68876a30a35303e3ca41a8836a6d2589624df7cb54",
+  "status": "algorithm_component_frozen_complete_RUN_consumer_not_qualified",
+  "new_profile_schema": "deterministic_RUN_private_resource_bundle_profile_v2",
+  "inherited_original_core_profile_schema": "deterministic_RUN_role_source_profile_v1",
+  "role32_bound_unchanged": true,
+  "additional_bundle_finite_source_names": true,
+  "original_cost_resource_registry_unchanged": true
+}

@@ -1,0 +1,22 @@
+{
+  "schema": "static_profile_module_alias_counterexample_r2",
+  "actual_utc": "2026-10-14T13:33:39.269194+00:00",
+  "status": "COUNTEREXAMPLE_REPRODUCED_PURE_DATA",
+  "core_name": "shared.py",
+  "bundle_name": "shared/__init__.py",
+  "Python_module_name": "shared",
+  "distinct_file_pins": 4,
+  "distinct_Python_module_names": 3,
+  "contract_accepted": true,
+  "readonly_complete_verify_accepted": true,
+  "loaded": false,
+  "installed": false,
+  "actual87": false,
+  "application": false,
+  "issuer": false,
+  "key": false,
+  "signature": false,
+  "grant": false,
+  "production": false,
+  "dynamic_function_substitution": false
+}

@@ -1,0 +1,12 @@
+--- original/bootstrap.py
++++ forward/bootstrap.py
+@@ -59,7 +59,8 @@
+             raise ValueError('research_run_bootstrap:owner_entry_scope')
+         checked(Path(path), pin, 524288)
+     directory = root / value['source_directory']
+-    primary = value['profiles']['control']
++    core = value['core_profile'] if value.get('schema_version') == 'deterministic_RUN_private_resource_bundle_profile_v2' else value
++    primary = core['profiles']['control']
+     own = directory / 'research_run_bootstrap.py'
+     checked(own, primary['research_run_bootstrap.py'], 524288)
+     if Path(__file__) != own:

@@ -1,0 +1,30 @@
+{
+  "schema": "independent_review_files_v1",
+  "files": 4,
+  "members": [
+    {
+      "path": "MODULE_ALIAS_COUNTEREXAMPLE.json",
+      "bytes": 632,
+      "sha256": "775107166433d7c5096b1f3e71c208f93a678c77153c3d5eaef399e237c51c0d",
+      "git_blob_sha1": "01523cc927c8acca43c94bed7b24660061b3c074"
+    },
+    {
+      "path": "REVIEW.json",
+      "bytes": 4856,
+      "sha256": "387bc02f6cfaf9b4ca18264c669d337d860b176b3465784e81795f268b2cdc86",
+      "git_blob_sha1": "ec035fc7ee377bb41eebb6081e595fbd6dc38f89"
+    },
+    {
+      "path": "STATIC_READBACK.json",
+      "bytes": 1038,
+      "sha256": "6f154b2b4fc351591c2ae0c6b3dfdce6138916383d46e940c608e66d4546c051",
+      "git_blob_sha1": "dd50fd0cabf74f0a7623466806e6933c6a7b60c8"
+    },
+    {
+      "path": "run_static_data.py",
+      "bytes": 7177,
+      "sha256": "b964fed7ac611f61cf698831568f5b8f30aeba245826fc4189d04ee988632171",
+      "git_blob_sha1": "a7d65e4c9b23c62b528a2406d0114d6db33b155c"
+    }
+  ]
+}

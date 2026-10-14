@@ -1,0 +1,45 @@
+{
+  "P_qualified": false,
+  "actual_base_sources": "Main source-only staging reads existing original pinned87 under its actual Root. Synthetic87 fixture is not actual Hub reception.",
+  "actual_bootstrap_v2_consumer": "runtime/research_run_bootstrap.py selects explicit v2 core primary and calls versioned loader; old schemas unchanged",
+  "actual_staging_code": "runtime/stage_run_bundle.py reads exact base profile + all physical original source pins, stages five explicit forward core sources + private source/assets, verifies full stage; no application or install",
+  "algorithm": "R2 captured-builtin delta and original relative rules inherited; expired roles remain history, same original key/Registry/RAM/day/cost and resource joins retained",
+  "core_profile_schema": "deterministic_RUN_role_source_profile_v1",
+  "economic_result": false,
+  "grant": false,
+  "installed": false,
+  "merged_modules_max": 160,
+  "native": false,
+  "new_asset_checks": "manifest/index/helper bytes+count/type/path/size/nlink1 and AST dependency inventory, all before install",
+  "new_loader_sha256": "766053e52b9f7a3896b11f9fcc4830d123520e422bec0b13154b2c94f6c9dffa",
+  "original_core4MiB_aggregate_cap": true,
+  "original_loader_sha256": "3b9711c5483493811f3682f60e4b385456188aaf21ba1749461d3bd2eacf0391",
+  "original_read_source_and_bootstrap_checked_body_unchanged": true,
+  "original_v1_role32_contract_exact": true,
+  "private_bundles_max": 2,
+  "private_bytes_max": 2097152,
+  "private_files_per_bundle_max": 128,
+  "private_manifest_schema": "fixed_private_RUN_bundle_manifest_v2",
+  "private_modules_per_bundle_max": 64,
+  "profile_schema": "deterministic_RUN_private_resource_bundle_profile_v2",
+  "remaining": [
+    "independent applicable source review; previous R2 only static metadata accept is not promoted to dynamic/runtime GO",
+    "Main fixed actual source-only staged profile/manifest readback and new native source/RUN rule acceptance",
+    "actual loaded API/current same-cut/native Worker resource qualification and job/cost/claim execution remain required",
+    "FT2026.9 readonly kernel/outer research lifecycle further source work"
+  ],
+  "role_counts_in_representative_staging": {
+    "control": 32,
+    "material": 25,
+    "result": 32
+  },
+  "schema": "typed_successor_private_RUN_bundle_source_contract_v2",
+  "scope_accepted": false,
+  "source_locations": "same exact core directory; each separately immutable private bundle content directory; no overlap or fallback project namespace",
+  "status": "SOURCE_FIXED_PENDING_INDEPENDENT_REVIEW_NOT_DEPLOYED",
+  "tests": {
+    "data_readonly": 13,
+    "old_dynamic_qualification_not_replayed": true,
+    "real_candidate_source_staging": 1
+  }
+}

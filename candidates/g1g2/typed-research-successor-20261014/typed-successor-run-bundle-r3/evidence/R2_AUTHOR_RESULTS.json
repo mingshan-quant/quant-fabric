@@ -1,0 +1,15 @@
+{
+  "application": false,
+  "data_tests": 13,
+  "dynamic_forgery_replay": false,
+  "grant": false,
+  "installed": false,
+  "production": false,
+  "results": [
+    "AUTHOR_BUNDLE_DATA.json",
+    "AUTHOR_SOURCE_STAGE.json"
+  ],
+  "schema": "private_RUN_bundle_source_author_v2",
+  "signature": false,
+  "staging_tests": 1
+}

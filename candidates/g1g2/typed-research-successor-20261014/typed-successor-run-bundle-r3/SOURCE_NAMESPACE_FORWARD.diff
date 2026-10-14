@@ -1,0 +1,114 @@
+--- R2/AUTHOR_RESULTS.json
++++ R3/AUTHOR_RESULTS.json
+@@ -1,15 +1,13 @@
+ {
+   "application": false,
+-  "data_tests": 13,
+-  "dynamic_forgery_replay": false,
++  "dynamic_function_substitution": false,
+   "grant": false,
+   "installed": false,
++  "previous_author_artifacts": "AUTHOR_BUNDLE_DATA.json and AUTHOR_SOURCE_STAGE.json exact R2 history; not rerun",
+   "production": false,
+   "results": [
+-    "AUTHOR_BUNDLE_DATA.json",
+-    "AUTHOR_SOURCE_STAGE.json"
++    "AUTHOR_NAMESPACE_FORWARD.json"
+   ],
+-  "schema": "private_RUN_bundle_source_author_v2",
+-  "signature": false,
+-  "staging_tests": 1
++  "schema": "private_RUN_bundle_source_author_v3",
++  "tests": 11
+ }
+--- R2/ENTRY_AND_REMAINING.md
++++ R3/ENTRY_AND_REMAINING.md
+@@ -1,13 +1,7 @@
+-# Private RUN bundle source R2
++# Private RUN bundle namespace forward R3
+ 
+-This source closes the role32 composition capacity through an explicit v2 profile containing the original v1 core plus up to two separately immutable private resource bundles. Each original role remains limited to32; the existing4MiB total source bound remains. The new private bundle is limited to64 module names,128 files and2MiB, with exact source/asset manifest, complete merged AST dependency inventory, physical origin and loader cache checks. Core module names cannot be replaced by a private bundle. The original v1 contract body is retained exactly.
++R2 remains frozen NO_GO for a Python namespace collision between `shared.py` and `shared/__init__.py`. R3 merges every core and private bundle pin, then rejects duplicate canonical Python module names in both the pure builder and the actual profile contract. Core-to-bundle, within-core, within-bundle and cross-bundle aliases are covered. A package and its distinct child remain valid. The original v1 contract AST, role32 and byte/count limits remain unchanged.
+ 
+-The actual original bootstrap was fully read (ddcc171f…/4605B). Its only forward behavior selects primary control from core_profile for explicit bundle-v2. Original owner/source/path/hash/entry checks remain. The relative rule scope helper unwraps the original core for its old contract and then verifies the complete v2 profile through the versioned loader. Source-qualified private issuer/resource pins stay matched.
++`python -B verification/namespace_forward.py` executes 11 focused plain-data checks. It calls no staging, install, application, issuer, engine or Provider. R2's 13 tests and one staging result are retained with their historical scope; they were not rerun or relabeled.
+ 
+-`python -B verification/bundle_data.py` runs13 pure-data/readonly scratch source checks. `python -B verification/stage_source.py` uses the real candidate source bytes with a synthetic harmless87-member base and verifies the full staged tree:32/25/32 core roles and49 private modules. No application, install, issuer, signature, key, Registry query, grant, Provider or production call is invoked. These are not actual87 Hub reception or native qualifications.
+-
+-Source-only actual staging entry (Main supplies exact existing profile path/SHA, never an authority assertion):
+-`python -B runtime/stage_run_bundle.py --root ROOT --base-profile-path RELATIVE_PROFILE --base-profile-sha256 EXACT_SHA --staging-directory NEW_EMPTY_PHYSICAL_DIR`
+-It reads every original pin, creates only a new explicit staging tree, fully verifies its source/asset/dependency identities, and returns SOURCE_STAGED_NOT_INSTALLED. It never replaces10_scripts/09_configs/14_ledgers or installs API/Worker sources. A partial stage is retained and not silently overwritten. Main alone owns acceptance/publisher/use.
+-
+-Mature code is fixed for applicable independent review. Previous rule-R2 review was static metadata acceptance only; it is not elevated to dynamic/runtime GO here. New native rule/source binding, actual loaded/current complete resource cut and real Job/claim/cost/window execution are remaining adoption prerequisites. They are not future receipts needed to review this code. Old scope/Root failures, charges and UNKNOWN are unchanged. FT9 kernel work continues separately.
++The unchanged staging entry is `python -B runtime/stage_run_bundle.py --root ROOT --base-profile-path RELATIVE_PROFILE --base-profile-sha256 EXACT_SHA --staging-directory NEW_EMPTY_PHYSICAL_DIR`. Its builder now rejects canonical aliases before any staging write; loader verification rejects them before install. Only Main owns actual source staging/adoption/publication. This candidate has no loaded, native, resource, new role, grant or economic acceptance. Existing expired scopes and retained charges/UNKNOWN remain intact. The finite rule's prior static-only qualification is not upgraded by this namespace fix.
+--- R2/SOURCE_CONTRACT_FINAL.json
++++ R3/SOURCE_CONTRACT_FINAL.json
+@@ -9,13 +9,18 @@
+   "grant": false,
+   "installed": false,
+   "merged_modules_max": 160,
++  "namespace_unique": "Complete merged core + every private bundle canonical Python fullname; file/package __init__ aliases refused before staging/install",
+   "native": false,
+   "new_asset_checks": "manifest/index/helper bytes+count/type/path/size/nlink1 and AST dependency inventory, all before install",
+-  "new_loader_sha256": "766053e52b9f7a3896b11f9fcc4830d123520e422bec0b13154b2c94f6c9dffa",
++  "new_loader_sha256": "d77dbaaf876b076bf836accc6fd88bba9227341add88ddec9b673d1c88fb26fa",
+   "original_core4MiB_aggregate_cap": true,
+   "original_loader_sha256": "3b9711c5483493811f3682f60e4b385456188aaf21ba1749461d3bd2eacf0391",
+   "original_read_source_and_bootstrap_checked_body_unchanged": true,
+   "original_v1_role32_contract_exact": true,
++  "predecessor_no_go": {
++    "counterexample_sha256": "775107166433d7c5096b1f3e71c208f93a678c77153c3d5eaef399e237c51c0d",
++    "review_sha256": "387bc02f6cfaf9b4ca18264c669d337d860b176b3465784e81795f268b2cdc86"
++  },
+   "private_bundles_max": 2,
+   "private_bytes_max": 2097152,
+   "private_files_per_bundle_max": 128,
+@@ -33,13 +38,12 @@
+     "material": 25,
+     "result": 32
+   },
+-  "schema": "typed_successor_private_RUN_bundle_source_contract_v2",
++  "schema": "typed_successor_private_RUN_bundle_source_contract_v3",
+   "scope_accepted": false,
+   "source_locations": "same exact core directory; each separately immutable private bundle content directory; no overlap or fallback project namespace",
+-  "status": "SOURCE_FIXED_PENDING_INDEPENDENT_REVIEW_NOT_DEPLOYED",
++  "status": "SOURCE_FIXED_PENDING_NARROW_INDEPENDENT_REVIEW_NOT_DEPLOYED",
+   "tests": {
+-    "data_readonly": 13,
+-    "old_dynamic_qualification_not_replayed": true,
+-    "real_candidate_source_staging": 1
++    "new_plain_namespace_tests": 11,
++    "previous_R2_13_and_staging_results": "Exact retained historical author artifacts, not rerun or upgraded"
+   }
+ }
+--- R2/runtime/build_bundle_profile.py
++++ R3/runtime/build_bundle_profile.py
+@@ -67,6 +67,8 @@
+  manifest=dict(schema=MANIFEST_SCHEMA,files=rows);manifest_raw=encode(manifest)
+  manifest_ref=dict(path='11_packages/research_supply/private-resource-'+sha(manifest_raw)+'/BUNDLE.json',sha256=sha(manifest_raw))
+  allpins=dict(corepins,**modules)
++ need(len({n[:-3].removesuffix('/__init__').replace('/','.') for n in allpins})==len(allpins),
++      'canonical_module_namespace_collision')
+  need(len(allpins)<=160 and sum(len(raw) for raw in all_sources.values())+
+       sum(len(bundle_files[row['path']]) for row in rows if row['kind']=='asset')+len(manifest_raw)<=4194304,
+       'original4MiB_aggregate_source_bound')
+--- R2/runtime/bundle_loader_helpers.source.py
++++ R3/runtime/bundle_loader_helpers.source.py
+@@ -22,6 +22,7 @@
+                 need(source_name(name) and type(pin) is str and SHA.fullmatch(pin) and name not in pins,'bundle_module_identity_or_collision')
+                 pins[name]=pin
+         need(len(pins)<=160,'bundle_aggregate_module_count')
++        need(len({module_name(n) for n in pins})==len(pins),'bundle_canonical_module_namespace_collision')
+         deps=value['dependencies']
+         need(type(deps) is dict and set(deps)==set(pins),'bundle_dependency_inventory')
+         for name,names in deps.items():
+--- R2/runtime/research_run_profile.py
++++ R3/runtime/research_run_profile.py
+@@ -299,6 +299,7 @@
+                 need(source_name(name) and type(pin) is str and SHA.fullmatch(pin) and name not in pins,'bundle_module_identity_or_collision')
+                 pins[name]=pin
+         need(len(pins)<=160,'bundle_aggregate_module_count')
++        need(len({module_name(n) for n in pins})==len(pins),'bundle_canonical_module_namespace_collision')
+         deps=value['dependencies']
+         need(type(deps) is dict and set(deps)==set(pins),'bundle_dependency_inventory')
+         for name,names in deps.items():

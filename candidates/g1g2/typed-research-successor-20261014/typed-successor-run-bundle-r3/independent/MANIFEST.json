@@ -1,0 +1,24 @@
+{
+  "schema": "independent_review_files_v1",
+  "files": 3,
+  "members": [
+    {
+      "path": "DATA_RESULTS.json",
+      "bytes": 1917,
+      "sha256": "937f5290cf043be2e20ec5451ad0e4a66dd84900b1498b1e1bedf7e2ecd8c03a",
+      "git_blob_sha1": "8bee23020e110babd689d6169ffcd1bee3854192"
+    },
+    {
+      "path": "REVIEW.json",
+      "bytes": 4549,
+      "sha256": "6f9075a50e0d2a2bed0cb3ec68beab3c51c7b47620ea41ad4c3e2347d6ae2cc0",
+      "git_blob_sha1": "4072476283f950db8d3b3ecdd66b5e203ffa4b64"
+    },
+    {
+      "path": "run_data.py",
+      "bytes": 6574,
+      "sha256": "33733433224e808a8ba6b166f822fd20cbcaccc9ec2d0c4f507a47cfe534d81e",
+      "git_blob_sha1": "4ef33178f3c2295120f52579ddebf7bad5b67e74"
+    }
+  ]
+}

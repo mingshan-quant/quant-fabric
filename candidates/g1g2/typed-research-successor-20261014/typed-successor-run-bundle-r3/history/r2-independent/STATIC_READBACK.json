@@ -1,0 +1,31 @@
+{
+  "manifest_sha256": "634f669054d9e2f95b028219f9ebc98b2d83f955fcee020a2d2c739e9c0efe5a",
+  "files": 96,
+  "bytes": 1443644,
+  "all_size_sha_gitblob_match": true,
+  "read_source_AST_unchanged": true,
+  "original_v1_contract_AST_unchanged": true,
+  "bootstrap_checked_AST_unchanged": true,
+  "bootstrap_v2_primary_branch_present": true,
+  "existing_author_result_identity": {
+    "AUTHOR_BUNDLE_DATA.json": {
+      "bytes": 1052,
+      "sha256": "803dc8cf602f9e648a06f8a1bb7946cebb35d818d6a2ab56dd5924faebce866f"
+    },
+    "AUTHOR_SOURCE_STAGE.json": {
+      "bytes": 1014,
+      "sha256": "25717a54680aeaeae0df8f3dbc2c1c482c40aaab4aa6f35b79011df152eaf600"
+    },
+    "AUTHOR_RESULTS.json": {
+      "bytes": 322,
+      "sha256": "7a4eb07df0341b0ac7c70f559c641d15a059f6aecb7d3ddc2324280c19725185"
+    }
+  },
+  "pure_data_refusals": [
+    "original_control_role33_rejected",
+    "bundle_count3_rejected",
+    "private_module_count65_rejected",
+    "missing_merged_dependency_inventory_rejected"
+  ],
+  "candidate_frozen_unchanged": true
+}

@@ -1,0 +1,7 @@
+{
+  "actual_entry_not_executed": true,
+  "delta": "primary control comes from core_profile only for explicit RUN bundle v2; root/profile/owner/path/entry/load/hash/consumer main checks unchanged",
+  "new_sha256": "0056f0904d118d359d38b16b2ef5f13b46810055dce537810b7c2ceda03e7f06",
+  "original_checked_AST_exact": true,
+  "original_sha256": "ddcc171f35c53513182e6dd0693204af29cafefbb32ec0b5ff6d2bd73c0fad17"
+}

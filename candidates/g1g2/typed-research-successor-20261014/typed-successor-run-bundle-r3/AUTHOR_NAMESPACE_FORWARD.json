@@ -1,0 +1,25 @@
+{
+  "schema": "private_RUN_namespace_forward_author_r3",
+  "tests": 11,
+  "cases": [
+    "core_bundle_alias",
+    "within_bundle_alias",
+    "cross_bundle_alias",
+    "within_core_alias_v2",
+    "package_and_child_distinct",
+    "different_roots_distinct",
+    "builder_core_bundle_alias",
+    "builder_internal_bundle_alias",
+    "builder_internal_core_alias",
+    "builder_package_and_child_distinct",
+    "original_v1_contract_AST_exact"
+  ],
+  "plain_data": true,
+  "staging": false,
+  "installed": false,
+  "application": false,
+  "issuer": false,
+  "production": false,
+  "Provider": false,
+  "dynamic_function_substitution": false
+}

@@ -1,0 +1,56 @@
+{
+  "schema": "independent_successor_RUN_bundle_static_data_review_r2",
+  "reviewer": "/root/native_assembly_review_r2",
+  "actual_utc": "2026-10-14T13:33:39.792194+00:00",
+  "verdict": "NO_GO_V2_MERGED_PYTHON_MODULE_NAMESPACE_ALIAS",
+  "candidate": {
+    "directory": "/workspace/typed-research-successor-20261014/typed-successor-run-bundle-r2",
+    "manifest_sha256": "634f669054d9e2f95b028219f9ebc98b2d83f955fcee020a2d2c739e9c0efe5a",
+    "files": 96,
+    "bytes": 1443644,
+    "contract_sha256": "b099e6c18668e936b263c6e4d53b999178d4773d21aad39fd2dcc206a72e85a4"
+  },
+  "scope": "Low-risk read-only source AST/diff/contracts and pure profile/manifest/read-only scratch file validation only. No dynamic function substitution, Loader/Finder install, application or issuer execution.",
+  "counterexample": {
+    "source": "runtime/research_run_profile.py contract() checks name not in pins by source file key, not module_name. bundle_locations verifies file origin/manifest/hash/dependency but not normalized module namespace.",
+    "pure_data": "v1 core shared.py and v2 bundle shared/__init__.py are separately content pinned. Each accepted name maps to Python module shared. Merged four source pins have only three Python module names.",
+    "actual_observation": "contract() and verify(...loaded=False) accept the synthetic profile with complete scratch physical source/hash/dependency verification. Neither installation nor module execution is needed to establish the collision.",
+    "actual_87_collision_proven": false,
+    "actual_presence_reason": "No actual Hub87 profile/source tree read or accepted deployment performed."
+  },
+  "positive_checks": [
+    "Original v1 contract renamed _core_contract is AST exact; original read_source and bootstrap checked bodies are AST exact. Original role32 caps stay unchanged.",
+    "Bootstrap main explicitly selects core_profile control primary only for v2; all other schemas select original value. New loader verify/install obtains explicit bundle_locations without fallback source paths. Static source wiring is present, not runtime adoption proof.",
+    "Pure data rejects control33, bundle count3, private module65 and missing merged dependency inventory. Constants preserve MAX_SOURCE512KiB, combined MAX_TOTAL4MiB, modules160/bundles2/files128 and private bytes2MiB; no threshold relaxation found.",
+    "Existing author13 data result and representative source-stage result identities read from fixed manifest. Stage fixture states synthetic harmless87 plus actual new candidate bytes; this is not actual Hub reception or loaded source/native qualification.",
+    "All96 members size/SHA/Gitblob and contract identity match; final candidate files unchanged. No application, signing key, database, network, original issue/register or production invoked."
+  ],
+  "required_minimal_forward": "Retain R2 freeze and CE. For explicit v2 merged core+private inventory, reject duplicate normalized Python module_name across core, within private bundle and between bundles before installation. Apply equivalent pure builder check so an accepted staged profile cannot contain file/package aliases. Preserve original v1 contract body and all32-role/bundle/byte caps. Recheck this same pure data collision and normal distinct module/package names.",
+  "review_limits": [
+    "Previous platform review execution failure remains in RuleR2 historical record and is not a source failure or GO. RuleR2 static accept is not promoted to dynamic qualification by this review.",
+    "Component source/data review only: no actual87, actual loaded source cache/ABI, RUN consumer adoption, role/Registry/Hermes scope, Native/currentP/resource/claim/grant/financial/OOS/FT9 qualification.",
+    "The explicit source-only scratch verification selected only pure validators/read-only hash functions. RunLoader/RunFinder/install/bootstrap main/issuer/application were never invoked; no runtime namespace alteration or forged function was constructed.",
+    "Future native success receipts are not prerequisites to source review. This NO_GO is one precise new v2 namespace issue, not a whole-project stop or request for Owner materials."
+  ],
+  "existing_author_result_identity": {
+    "AUTHOR_BUNDLE_DATA.json": {
+      "bytes": 1052,
+      "sha256": "803dc8cf602f9e648a06f8a1bb7946cebb35d818d6a2ab56dd5924faebce866f"
+    },
+    "AUTHOR_SOURCE_STAGE.json": {
+      "bytes": 1014,
+      "sha256": "25717a54680aeaeae0df8f3dbc2c1c482c40aaab4aa6f35b79011df152eaf600"
+    },
+    "AUTHOR_RESULTS.json": {
+      "bytes": 322,
+      "sha256": "7a4eb07df0341b0ac7c70f559c641d15a059f6aecb7d3ddc2324280c19725185"
+    }
+  },
+  "artifacts": [
+    "run_static_data.py",
+    "MODULE_ALIAS_COUNTEREXAMPLE.json",
+    "STATIC_READBACK.json"
+  ],
+  "activity_usage": null,
+  "activity_reason": "No reliable platform usage metering supplied."
+}

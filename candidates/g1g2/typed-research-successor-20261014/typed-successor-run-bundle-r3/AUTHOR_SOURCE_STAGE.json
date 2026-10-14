@@ -1,0 +1,30 @@
+{
+  "schema": "actual_candidate_bundle_source_staging_author_v2",
+  "status": "SOURCE_STAGING_AND_COMPLETE_READBACK_PASS",
+  "fixture": "synthetic harmless87 base sources plus actual forward/private candidate bytes",
+  "result": {
+    "status": "SOURCE_STAGED_NOT_INSTALLED",
+    "profile_sha256": "b3d4ab9c0d6a94c7ada0582f184b59f084a87d22c6ee1f92c1aa38d1bb3ebcd4",
+    "bundle_manifest_sha256": "fa3056a119569ada8c744d3122cd563f17d40a4fe421d9d99cffe34e87e36e51",
+    "core_source_directory": "11_packages/research_supply/run-source-6e28596023dd90a78e6f2c8e4d2871b57bc4ba90b85ae2affa79a0351ef5fc23/runtime",
+    "original_role_counts": {
+      "control": 32,
+      "material": 25,
+      "result": 32
+    },
+    "bundle_modules": 49,
+    "actual_role": false,
+    "installed": false,
+    "API": false,
+    "Worker": false,
+    "key": false,
+    "signature": false,
+    "grant": false,
+    "task": false,
+    "Provider": false
+  },
+  "application": false,
+  "issuer": false,
+  "native": false,
+  "Provider": false
+}
