@@ -1,0 +1,39 @@
+{
+  "API": false,
+  "CP": false,
+  "Thread_started": false,
+  "cases": [
+    {
+      "case": "bool",
+      "status": "PASS"
+    },
+    {
+      "case": "empty_dict",
+      "status": "PASS"
+    },
+    {
+      "case": "nested_value",
+      "status": "PASS"
+    },
+    {
+      "case": "large_integer",
+      "status": "REFUSED"
+    },
+    {
+      "case": "depth_limit",
+      "status": "REFUSED"
+    },
+    {
+      "case": "node_limit",
+      "status": "REFUSED"
+    },
+    {
+      "case": "non_string_key",
+      "status": "REFUSED"
+    }
+  ],
+  "producer": false,
+  "status": "PASS",
+  "tests": 7,
+  "worker": false
+}

@@ -1,0 +1,13 @@
+{
+  "schema":"resource_heartbeat_integration_source_requirements_r1",
+  "scope":"Internal source-only read; no endpoint/job/producer execution, permission change or Owner input",
+  "already_received":"50b4a18b5d93d7b3c934e359107c4ca150ca6dc1 heartbeat/getters/loop and fixed R3+CP2 refs",
+  "Worker190_source_sha256":"be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+  "needed_source_spans":[
+    {"source":"same fixed Worker190 local_worker_client.py","methods":["LocalWorker.__init__","LocalWorker.claim_task","LocalWorker._claim_context_for_task","LocalWorker._write_active_task_state","LocalWorker._research_d_atomic_active_state","LocalWorker._release_local_task_after_commit","LocalWorker._restore_durable_task_state"],"purpose":"prove original state-lock/claim/custody ordering and worker shutdown during one idle background acquisition; no changes to these methods proposed"},
+    {"source":"same Worker190 original imported Hub client source","methods":["actual client class constructor","actual client.post","original request/authentication dispatch helper"],"purpose":"existing client simultaneous readonly POST/heartbeat applicability; export source only, no runtime auth values"},
+    {"source":"actual API9861abdc main.py source","definitions":["heartbeat request model","POST /api/node/heartbeat handler","original node ledger heartbeat projection writer"],"purpose":"mechanically confirm deterministic_resources forwarded as exact dict by node-bound canonical projection; no new endpoint/schema or Runtime field guessed"}
+  ],
+  "format":"exact method body UTF8 plus {path,source_sha256,method,line_start,line_end,body_sha256}; reuse existing fixed Git original if available",
+  "not_required":["new Windows task","future grant/receipt","Owner action","all-root rescan","private credentials","live DB export"]
+}

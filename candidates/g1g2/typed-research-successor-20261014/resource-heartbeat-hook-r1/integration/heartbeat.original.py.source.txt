@@ -1,0 +1,100 @@
+def heartbeat(self):
+        mem_total, mem_avail = self._get_memory_full()
+        summary = self.model_valve.daily_summary()
+        runtime = self._write_runtime_identity("running")
+        payload = {
+            "node_id": self.node_id,
+            "hostname": self._system_info["hostname"],
+            "status": self.load_valve.current_mode.value,
+            "cpu_percent": self._get_cpu(),
+            "memory_used_gb": round(mem_total - mem_avail, 1),
+            "disk_free_gb": self._get_disk_free(),
+            "worker_version": VERSION,
+            "package_hash": self._local_package_hash(),
+            "source_hash": runtime.get("disk_source_hash", ""),
+            "runtime_source_hash": runtime.get("runtime_source_hash", ""),
+            "package_identity_status": runtime.get("package_identity_status", ""),
+            "manifest_identity_hash": runtime.get("manifest_identity_hash", ""),
+            "runtime_instance_id": self._runtime_instance_id,
+            "runtime_pid": os.getpid(),
+            "process_started_at": self._process_started_at,
+            "activation_nonce": self._activation_nonce,
+            "startup_owner": self._startup_owner,
+            "capabilities": self.capabilities(),
+            "supported_task_types": self.supported_task_types(),
+            "last_seen": now_iso(),
+            # V1.1 extended fields
+            "cpu_status": "ok" if self._get_cpu() < 85 else "high",
+            "memory_total": round(mem_total, 1),
+            "memory_available": round(mem_avail, 1),
+            "memory_probe_source": getattr(self, "_last_memory_probe_source", ""),
+            "disk_free": round(self._get_disk_free(), 1),
+            "network_status": self._get_network_status(),
+            "ac_power_status": self._get_power_status(),
+            "current_mode": self.load_valve.current_mode.value,
+            "current_task": self.config.get("current_task", ""),
+            "current_claim_id": self._current_claim_context.get("claim_id", ""),
+            "lease_token": self._current_claim_context.get("lease_token", ""),
+            "worker_generation": self._runtime_instance_id,
+            "last_cooldown_time": self._last_cooldown_time or "never",
+            "model_calls_today": summary["total_calls"],
+            "model_calls_by_task": summary["model_calls_by_task"],
+            "model_call_reasons": summary["model_call_reasons"],
+            "model_call_last_reason": summary["model_call_last_reason"],
+            "model_call_last_result_path": summary["model_call_last_result_path"],
+            "model_budget_status": summary["budget_status"],
+            "model_cooldown": self.model_valve.model_cooldown,
+            "hub_backlog_status": "ok" if self.hub_valve.backlog < 5 else "backlogged",
+            "hub_http_health": dict(self._hub_http_health),
+        }
+        try:
+            resp = retry_request(lambda: self.client.post("/api/node/heartbeat", payload), self.logger, max_retries=2)
+            self._record_hub_http_success("/api/node/heartbeat")
+            self.logger.debug(f"Heartbeat: {resp.get('status')}")
+            io = getattr(self, "_research_d_io", None)
+            if io is not None and hasattr(io, "note_original_lease_renewal"):
+                io.note_original_lease_renewal(resp, payload)
+            release_signal = bool(
+                resp.get("stale_current_task_recovered")
+                or resp.get("current_task_terminal_released")
+            )
+            if release_signal and self.config.get("current_task"):
+                try:
+                    state = json.loads(self._active_task_state_path.read_text(encoding="utf-8"))
+                except Exception:
+                    state = {}
+                if state.get("phase") in {"CLAIMED", "RUNNING", "RUNNING_CHECKPOINT"}:
+                    self._write_active_task_state(
+                        state.get("task") if isinstance(state.get("task"), dict) else {
+                            "task_id": self.config.get("current_task", "")
+                        },
+                        "ABANDONED_BY_FENCE",
+                        hub_recovery_response=resp,
+                    )
+                    self.config["current_task"] = ""
+                    self._current_claim_context = {}
+                    self._clear_active_task_state()
+                elif resp.get("current_task_terminal_released"):
+                    # Hub has result/evidence truth for this task. Clear any
+                    # handoff/queued local phase; retaining it would block
+                    # every future claim after a successful update.
+                    self.config["current_task"] = ""
+                    self._current_claim_context = {}
+                    self._write_runtime_identity("running")
+                    self._clear_active_task_state()
+        except Exception as e:
+            self._record_hub_http_failure("/api/node/heartbeat", e)
+            self.logger.warning(f"Heartbeat failed: {e}")
+            try:
+                self._secure_transport_fallback(self._registration_payload())
+                fallback_reply = retry_request(
+                    lambda: self.client.post("/api/node/heartbeat", payload),
+                    self.logger,
+                    max_retries=2,
+                )
+                self._record_hub_http_success("/api/node/heartbeat:tls_fallback")
+                io = getattr(self, "_research_d_io", None)
+                if io is not None and hasattr(io, "note_original_lease_renewal"):
+                    io.note_original_lease_renewal(fallback_reply, payload)
+            except Exception as fallback_exc:
+                self.logger.warning(f"TLS transport fallback delayed: {fallback_exc}")

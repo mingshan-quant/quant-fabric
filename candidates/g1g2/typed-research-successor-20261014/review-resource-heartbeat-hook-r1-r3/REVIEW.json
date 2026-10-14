@@ -1,0 +1,48 @@
+{
+  "activity": {
+    "API": false,
+    "CP": false,
+    "Job": false,
+    "Thread": false,
+    "Worker": false,
+    "dynamic_replacement": false,
+    "network": false,
+    "producer": false,
+    "production": false,
+    "reliable_usage": null,
+    "usage_reason": "No reliable platform model telemetry; no zero inference."
+  },
+  "actual_utc": "2026-10-14T17:52:43.451746+00:00",
+  "closed_counterexample": {
+    "R2_frozen_NO_GO_preserved": true,
+    "R2_review_sha256": "d35bfc72a99b156a65bcf88edfae2110b47244f08fbf2195c3365b94e8c82a69",
+    "description": "Exact clone calls are protected; any ordinary clone exception locks bridge and latches finite RENEWAL_PAYLOAD_BOUND only if fault absent, then throws finite ValueError from None. Failed data is not truncated, enqueued or callback-applied."
+  },
+  "limits": [
+    "This is source algorithm/data acceptance only. Actual Thread scheduling, RLock reentry/claim custody/shutdown/current IO callback/client authentication and API heartbeat canonical projection still unproven; exact required source spans listed in MAIN_READ_REQUIREMENTS remain Main-internal inputs.",
+    "No deployment, native producer/resource receipt, eligibleP, grant, budget/engine qualification or future signed successful receipt is asserted.",
+    "No Thread/Worker/producer/API/CP/Job/Provider/network/production or stopped RuleR2 dynamic replacement test executed."
+  ],
+  "reviewer": "/root/native_assembly_review_r2",
+  "schema": "independent_resource_heartbeat_forward_review_r3",
+  "subject": {
+    "bytes": 30246,
+    "files": 10,
+    "manifest_sha256": "722580241348228de52d770ccaa884717af8700dd8d63c88eefc1c72d15723dd",
+    "source_sha256": "c877ae48a8c5815f0e7f431a44680f875ed21e2626bf296af64aa2673c608b55"
+  },
+  "unchanged": [
+    "All source classes/functions other than note_renewal AST exact R2; same85s read/age/queue8, producer/current pins, heartbeat threecallsite snippets unchanged.",
+    "R2 first-onlyfault/FIFO/true clonebyte protections preserved; R1/R2 original NO_GO and counterexamples remain frozen.",
+    "Source handoff faults remain sticky until original reconciliation; this repair adds no fake recovery, charge release, grant or UNKNOWN-to-zero."
+  ],
+  "validation": {
+    "actual_note_renewal_or_worker_executed": false,
+    "all10_size_sha_gitblob_before_after_match": true,
+    "independent_delta_checks": 5,
+    "old13_author_result_exact_reuse": true,
+    "old_R1_R2_data_not_rerun": true,
+    "ordinary_handler_body_pure_data": "Three prior fault cases executed only source except-handler statements with a plain holder and Lock; no Bridge or Thread constructed."
+  },
+  "verdict": "LIMITED_STATIC_SOURCE_DATA_DELTA_ACCEPT_NOT_DEPLOYABLE_OR_ACTUAL_RESOURCE_GO"
+}

@@ -1,0 +1,8 @@
+{
+  "all_size_sha_gitblob_match": true,
+  "before_after_unchanged": true,
+  "bytes": 27924,
+  "files": 8,
+  "manifest_sha256": "ad48074b2db2312629bf906a498c9f1f8054a12d18ceefba67b25920574dff2d",
+  "status": "PASS"
+}

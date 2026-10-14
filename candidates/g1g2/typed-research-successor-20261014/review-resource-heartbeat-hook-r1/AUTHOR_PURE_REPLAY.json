@@ -1,0 +1,29 @@
+{
+  "instrumentation": "Only frozen AUTHOR_RESULTS write_text omitted. Module definitions and its Lock construction occurred; no Thread or producer/Worker/API/CP executed.",
+  "results": {
+    "API": false,
+    "CP": false,
+    "RuleR2_replayed": false,
+    "cases": [
+      "bounded_exact_reply_copy",
+      "unsupported_custom_object",
+      "nonfinite",
+      "oversized_string",
+      "cyclic_list",
+      "exact_three_heartbeat_callsite_delta_other_bytes_retained",
+      "heartbeat_never_joins_producer",
+      "original_85s_read_preserved_nonblocking_lock_handoff",
+      "exact_original_producer_no_measured_dict_input",
+      "bounded_renewal_queue_overflow_not_success",
+      "no_new_scope_or_grant_input"
+    ],
+    "grant": false,
+    "producer_executed": false,
+    "schema": "resource_heartbeat_source_plain_author_r1",
+    "tests": 11,
+    "thread_started": false,
+    "worker_constructed": false
+  },
+  "status": "PASS",
+  "tests": 11
+}

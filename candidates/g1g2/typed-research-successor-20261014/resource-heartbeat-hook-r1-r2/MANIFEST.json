@@ -1,0 +1,62 @@
+{
+  "schema": "resource_heartbeat_source_manifest_r1",
+  "repair_revision": 2,
+  "files": [
+    {
+      "path": "AUTHOR_FAILURES.json",
+      "bytes": 330,
+      "sha256": "d1137039503ecd1a88dafbe1921604b357e16ba0f3a036f6ae60b203ffd669f1",
+      "gitblob": "5feecf66276fe8fe49a67d9cafe65218f68408ea"
+    },
+    {
+      "path": "AUTHOR_RESULTS.json",
+      "bytes": 733,
+      "sha256": "54eb82b5fbb7ab81c016ddfc8e70b51abb8f8ee89513873e35b83e75a89841e1",
+      "gitblob": "5497b7134cd2f8616b17720cc34614b96ce8a59e"
+    },
+    {
+      "path": "ENTRY_AND_LIMITS.md",
+      "bytes": 2227,
+      "sha256": "d933ec7fe0b7500307f897d084fd38d0213aa5bedca547b23c7380f951c48294",
+      "gitblob": "2a4e1fcf832c996ea35a9ced2798dba906f9278e"
+    },
+    {
+      "path": "MAIN_READ_REQUIREMENTS.json",
+      "bytes": 1846,
+      "sha256": "c101f43208fe9c8f3b7248c3fbaf186e373a6657227aa9308568cdcaaf6448b3",
+      "gitblob": "ed7cd4c2265b27c3a0f695fda1097f208a8cf5f7"
+    },
+    {
+      "path": "integration/DELTA.json",
+      "bytes": 642,
+      "sha256": "9dd790781c650c02c0377551a8536236e5e451d8654a692c16b3251458dd7b01",
+      "gitblob": "7397e5b0c96678986fa2c5d72df1a9bc5b7e94d9"
+    },
+    {
+      "path": "integration/heartbeat.forward.py.source.txt",
+      "bytes": 5839,
+      "sha256": "d9237717409ac0a6b3bed5241edfa96f03eabbabd6951fe9b9df36c462650e39",
+      "gitblob": "65d5da00797a565b2a4a30b951ddac2c9b969e51"
+    },
+    {
+      "path": "integration/heartbeat.original.py.source.txt",
+      "bytes": 5717,
+      "sha256": "d8aa5d9945429a071f504fd2c9d300cb6ff84fe737e3481fa8daf46e2814b18e",
+      "gitblob": "b5f037c3085f1c232082d03e6918f2e6f9cca3c1"
+    },
+    {
+      "path": "runtime/qf_typed_resource_heartbeat_r1.py",
+      "bytes": 9003,
+      "sha256": "85da30df34cea93b8a0e3a7429064882f625bb36d21c191a9cda7d1142b43e79",
+      "gitblob": "8bff66d88ba6f48e4788a78d15b2f85dcdf351e8"
+    },
+    {
+      "path": "verification/static_and_data.py",
+      "bytes": 3080,
+      "sha256": "d627f2640906389b619ad55114ad8630d397795ba1eda423c810df7eff2c707f",
+      "gitblob": "ee2ecd073610d1c44d164bef58f5c6a3fe7bca6d"
+    }
+  ],
+  "file_count": 9,
+  "total_bytes": 29417
+}

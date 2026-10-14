@@ -1,0 +1,68 @@
+{
+  "schema": "resource_heartbeat_source_manifest_r1",
+  "repair_revision": 3,
+  "files": [
+    {
+      "path": "AUTHOR_FAILURES.json",
+      "bytes": 330,
+      "sha256": "d1137039503ecd1a88dafbe1921604b357e16ba0f3a036f6ae60b203ffd669f1",
+      "gitblob": "5feecf66276fe8fe49a67d9cafe65218f68408ea"
+    },
+    {
+      "path": "AUTHOR_RESULTS.json",
+      "bytes": 733,
+      "sha256": "54eb82b5fbb7ab81c016ddfc8e70b51abb8f8ee89513873e35b83e75a89841e1",
+      "gitblob": "5497b7134cd2f8616b17720cc34614b96ce8a59e"
+    },
+    {
+      "path": "ENTRY_AND_LIMITS.md",
+      "bytes": 2441,
+      "sha256": "0a4990503d780d737c8440ed4aa7d089d70e5c3fffcff42331124b121b889650",
+      "gitblob": "6c95cd475f258b8cfba7dd7132134fa83567ad8e"
+    },
+    {
+      "path": "FORWARD_DELTA_R3.json",
+      "bytes": 432,
+      "sha256": "870033e3397761e664868fe509c2ce378ae2fd80f8f57fe2f6fa7c1c5ff8fc7e",
+      "gitblob": "587ce55181b0c7f778c4d3360b47a3c97d286892"
+    },
+    {
+      "path": "MAIN_READ_REQUIREMENTS.json",
+      "bytes": 1846,
+      "sha256": "c101f43208fe9c8f3b7248c3fbaf186e373a6657227aa9308568cdcaaf6448b3",
+      "gitblob": "ed7cd4c2265b27c3a0f695fda1097f208a8cf5f7"
+    },
+    {
+      "path": "integration/DELTA.json",
+      "bytes": 642,
+      "sha256": "9dd790781c650c02c0377551a8536236e5e451d8654a692c16b3251458dd7b01",
+      "gitblob": "7397e5b0c96678986fa2c5d72df1a9bc5b7e94d9"
+    },
+    {
+      "path": "integration/heartbeat.forward.py.source.txt",
+      "bytes": 5839,
+      "sha256": "d9237717409ac0a6b3bed5241edfa96f03eabbabd6951fe9b9df36c462650e39",
+      "gitblob": "65d5da00797a565b2a4a30b951ddac2c9b969e51"
+    },
+    {
+      "path": "integration/heartbeat.original.py.source.txt",
+      "bytes": 5717,
+      "sha256": "d8aa5d9945429a071f504fd2c9d300cb6ff84fe737e3481fa8daf46e2814b18e",
+      "gitblob": "b5f037c3085f1c232082d03e6918f2e6f9cca3c1"
+    },
+    {
+      "path": "runtime/qf_typed_resource_heartbeat_r1.py",
+      "bytes": 9186,
+      "sha256": "c877ae48a8c5815f0e7f431a44680f875ed21e2626bf296af64aa2673c608b55",
+      "gitblob": "290c517df49765fdf177dce4acfbf7a627f9043d"
+    },
+    {
+      "path": "verification/static_and_data.py",
+      "bytes": 3080,
+      "sha256": "d627f2640906389b619ad55114ad8630d397795ba1eda423c810df7eff2c707f",
+      "gitblob": "ee2ecd073610d1c44d164bef58f5c6a3fe7bca6d"
+    }
+  ],
+  "file_count": 10,
+  "total_bytes": 30246
+}

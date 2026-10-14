@@ -1,0 +1,43 @@
+{
+  "API": false,
+  "Bridge_constructed": false,
+  "CP": false,
+  "Job": false,
+  "Thread_started": false,
+  "Worker": false,
+  "actual_utc": "2026-10-14T17:52:43.451217+00:00",
+  "cases": [
+    {
+      "case": "clone_refusal_prior_None",
+      "retained_fault": "RENEWAL_PAYLOAD_BOUND",
+      "status": "PASS"
+    },
+    {
+      "case": "clone_refusal_prior_RENEWAL_QUEUE_BOUND",
+      "retained_fault": "RENEWAL_QUEUE_BOUND",
+      "status": "PASS"
+    },
+    {
+      "case": "clone_refusal_prior_RENEWAL_CALLBACK_UNPROVEN",
+      "retained_fault": "RENEWAL_CALLBACK_UNPROVEN",
+      "status": "PASS"
+    },
+    {
+      "case": "clone_refusal_has_no_enqueue_callback_or_replay",
+      "status": "PASS_STATIC"
+    },
+    {
+      "case": "13_prior_author_cases_exact_reuse_not_new_execution",
+      "status": "PASS_IDENTITY"
+    }
+  ],
+  "changed_function": [
+    "note_renewal"
+  ],
+  "dynamic_function_or_namespace_replacement": false,
+  "producer": false,
+  "schema": "resource_payload_refusal_latch_independent_delta_r3",
+  "source_sha256": "c877ae48a8c5815f0e7f431a44680f875ed21e2626bf296af64aa2673c608b55",
+  "status": "PASS",
+  "tests": 5
+}

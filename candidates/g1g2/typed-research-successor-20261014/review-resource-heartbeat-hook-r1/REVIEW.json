@@ -1,0 +1,76 @@
+{
+  "Root_acknowledged_first_two_CE": true,
+  "activity": {
+    "API": false,
+    "CP": false,
+    "Job": false,
+    "Thread_started": false,
+    "Worker": false,
+    "dynamic_replacement": false,
+    "network": false,
+    "producer": false,
+    "production": false,
+    "reliable_model_usage": null,
+    "usage_reason": "No reliable platform token/cost telemetry; no zero inference."
+  },
+  "actual_utc": "2026-10-14T17:47:55.998081+00:00",
+  "blocking_findings": [
+    "Queue overflow or callback failure stored in bridge.fault can be unconditionally cleared by acquire finally assigning its successful local fault=None. Queue loss/unknown can then disappear behind a later full resource packet. drain also overwrites an earlier first failure.",
+    "Direct callback path when state lock becomes free bypasses older queued replies. An allowed ordering is queue A -> callback B -> drain A; no source synchronization guarantees oldest response first. This is a source ordering proof, not a real callback/native event assertion.",
+    "bounded_clone counts integers as8 bytes up to4096 bits. Exact pure 220x4096-bit integers accepted while canonical JSON is271481B, exceeding declared262144B-per-value. UTF8 element length alone also does not account JSON escaping."
+  ],
+  "counterexamples": [
+    {
+      "bytes": 1635,
+      "path": "FIRST_FAILURE_STATIC_CE.json",
+      "sha256": "5e2989dbee45c48b9204b83ce38b00c0d0d7d84428064fbeeb9b1514042edeea"
+    },
+    {
+      "bytes": 1283,
+      "path": "RENEWAL_ORDER_STATIC_CE.json",
+      "sha256": "7af72111e62516152cf45119224aeccdd958832871f595a3223548987d21e17b"
+    },
+    {
+      "bytes": 729,
+      "path": "PAYLOAD_BYTE_BOUND_CE.json",
+      "sha256": "334b0760c6d416e3e3eb818a9047a00246297b20cf30a7e346e00c26ec80a235"
+    }
+  ],
+  "nonblocking_scope": [
+    "Original heartbeat bytes inverse-match after removing projection insertion and replacing the two note_renewal wrapper callsites. Transport/fallback/getters/recovery are retained in this source excerpt.",
+    "Slot lock nonblocking and not held over producer/native/API calls. Explicit handoff function ordering uses state lock then bridge lock; projection holds bridge only for cache/thread metadata and no joins. Actual Worker-wide lock behavior and shutdown remain unqualified without constructor/claim spans.",
+    "Original85-second producer identity/idle checks and late UNKNOWN guard remain. Cache uses monotonic completion age and wall observed_utc; full-v3 generation/source mismatch becomes partial. No measured resource dictionary or grant/scope is supplied by caller.",
+    "Original private producer RESOURCE b6da0d25 and current f6345e source qualification paths remain; this does not certify their actual deployment/typedIO/client/API compatibility.",
+    "All actual IO renewal operations are intended to remain in original qualified callback. Exact client/Hub projection behavior and compatible reentrant state-lock/claim custody still require the bounded Main source inputs listed in MAIN_READ_REQUIREMENTS."
+  ],
+  "remaining": [
+    "Source candidate is not production-ready. Actual queue/currentSource/client/auth+API three definitions and Worker claim/state-lock/shutdown source applicability remain unproven.",
+    "No Thread/Worker/producer/API/CP/Job/native/Provider/network/production task executed. No stopped RuleR2 dynamic task or runtime function/global replacement.",
+    "No D initialization, new grant, eligible resource receipt, old charge release or UNKNOWN-to-zero. Existing successful source evidence cannot replace actual applicable fields."
+  ],
+  "required_forward": [
+    "Keep sticky first handoff/renewal fault distinct from per-scan status. Producer cannot erase/replace unknown queue/callback disposition with successful scan; no fake recovery or auto-refund.",
+    "All renewal responses must enter a source-defined FIFO path, including available-state-lock cases. A failed callback cannot silently authorize later success or unrecorded replay.",
+    "Enforce an explicit real per-value byte metric with escaping/integer digits plus finite nodes/depth. Oversize exact reply remains explicit UNKNOWN/refused, never truncated into success."
+  ],
+  "reviewer": "/root/native_assembly_review_r2",
+  "schema": "independent_resource_heartbeat_hook_static_data_review_r1",
+  "subject": {
+    "bytes": 27924,
+    "files": 8,
+    "manifest_sha256": "ad48074b2db2312629bf906a498c9f1f8054a12d18ceefba67b25920574dff2d",
+    "source_sha256": "2ac0db3c0077cfdaa61b9450e8357dfda0834b2dae76fd5d8bf4872e53664134"
+  },
+  "validation": {
+    "additional_byte_bound_counterexample": 1,
+    "author_instrumentation": "Omitted only frozen AUTHOR_RESULTS write_text. Hook module definitions and its threading.Lock construction occurred; no Thread was started or Worker/producer/API/CP called.",
+    "author_static_plain_replayed": 11,
+    "fixed_manifest_size_sha_gitblob_before_after": true,
+    "independent_clone_data_tests": 7,
+    "original_31_resource_tests_not_repeated": true,
+    "original_heartbeat_threepoint_inverse_exact": true,
+    "structural_fault_FIFO_counterexamples": 2,
+    "whole_resource_producer_not_imported_or_executed": true
+  },
+  "verdict": "NO_GO_FIRST_FAILURE_FIFO_AND_PAYLOAD_BOUND"
+}

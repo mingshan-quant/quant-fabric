@@ -1,0 +1,34 @@
+{
+  "actual_utc": "2026-10-14T17:51:41.236734+00:00",
+  "forward_required": "Latch finite RENEWAL_PAYLOAD_BOUND once under bridge lock before rethrow, retain any earlier first fault. No truncation, manufactured reply or callback replay.",
+  "new_same_root_CE": {
+    "Root_confirmed": true,
+    "description": "Reply/payload bounded_clone raises before queue/try/first-fault latch. Received data is neither callback-applied nor retained as handoff UNKNOWN; later fresh cached resource value is not suppressed by this failure.",
+    "path": "CLONE_FAILURE_LATCH_STATIC_CE.json",
+    "sha256": "4fe4e7f903231f0c11decbbe606380919ed72417cbb0f216ce04aa82afc74843"
+  },
+  "old_three_CE_delta": "First-only producer/callback/overflow fault guard, FIFO append-before-drain and real encoded byte limit close original three source gaps.",
+  "reviewer": "/root/native_assembly_review_r2",
+  "schema": "independent_resource_hook_forward_review_r2",
+  "scope": "Static AST and selected exact pure bounded_clone data only; no actual source/client/API/RLock/claim/concurrency/deployment/eligible-resource/grant qualification. Old UNKNOWN and charges preserved.",
+  "subject": {
+    "bytes": 29417,
+    "files": 9,
+    "manifest_sha256": "c89765db9caf7cee089927039a28c1976b0f8e790f57d877f10bdb467e32295e",
+    "source_sha256": "85da30df34cea93b8a0e3a7429064882f625bb36d21c191a9cda7d1142b43e79"
+  },
+  "validation": {
+    "API": false,
+    "CP": false,
+    "Job": false,
+    "Thread": false,
+    "Worker": false,
+    "author_original11_and_added2": "Existing13 result identity reused; not rerun full old suite",
+    "author_result_sha256": "54eb82b5fbb7ab81c016ddfc8e70b51abb8f8ee89513873e35b83e75a89841e1",
+    "dynamic_function_or_namespace_replacement": false,
+    "producer": false,
+    "pure_byte_and_shape_cases": 4,
+    "static_FIFO_and_first_fault_qualification": "PASS on inspected guards"
+  },
+  "verdict": "NO_GO_CLONE_REFUSAL_FIRST_FAILURE_NOT_LATCHED"
+}

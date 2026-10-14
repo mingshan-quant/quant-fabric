@@ -1,0 +1,32 @@
+{
+  "evidence": "Both bounded_clone calls are top-level before any try or fault write. ValueError exits note_renewal before enqueue, drain or fault check.",
+  "immutable_state_trace": [
+    {
+      "fault": null,
+      "renewals": 0,
+      "step": "fresh full cache; no fault; no renewals"
+    },
+    {
+      "clone_result": "ValueError RENEWAL_PAYLOAD_BOUND",
+      "fault": null,
+      "renewals": 0,
+      "step": "received reply or heartbeat payload exceeds exact clone bound"
+    },
+    {
+      "cache_selection": "unchanged full-v3 eligible branch",
+      "fault": null,
+      "renewals": 0,
+      "step": "later projection with fresh cache and no pending queue"
+    }
+  ],
+  "minimum_forward": "On bounded clone refusal lock and retain first finite RENEWAL_PAYLOAD_BOUND handoff fault before raising; never truncate or default a received reply. Preserve earlier first fault.",
+  "old_FIFO_fault_overwrite_and_byte_CE_closed": true,
+  "schema": "resource_handoff_clone_refusal_not_latched_r2",
+  "scope": "AST and actual pure clone data only, no Bridge/Thread/Worker/producer/API or callbacks run.",
+  "source_lines": [
+    173,
+    173
+  ],
+  "source_sha256": "85da30df34cea93b8a0e3a7429064882f625bb36d21c191a9cda7d1142b43e79",
+  "status": "NO_GO_RENEWAL_REFUSAL_CAN_DISAPPEAR"
+}

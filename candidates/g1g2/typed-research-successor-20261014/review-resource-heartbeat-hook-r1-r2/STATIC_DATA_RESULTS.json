@@ -1,0 +1,30 @@
+{
+  "API_or_Worker": false,
+  "cases": [
+    {
+      "case": "old_220_large_int_CE",
+      "status": "REFUSED"
+    },
+    {
+      "case": "escaped_control_string",
+      "status": "REFUSED"
+    },
+    {
+      "case": "unsupported_object",
+      "status": "REFUSED"
+    },
+    {
+      "case": "normal_plain_reply_preserved",
+      "status": "PASS"
+    },
+    {
+      "case": "old_FIFO_direct_bypass_removed_AST",
+      "status": "PASS"
+    }
+  ],
+  "new_author_result_identity": "54eb82b5fbb7ab81c016ddfc8e70b51abb8f8ee89513873e35b83e75a89841e1",
+  "old11_author_cases_reused": true,
+  "producer_or_thread_executed": false,
+  "status": "PASS_FOR_OLD_THREE_DIFFS_ONLY",
+  "tests": 5
+}

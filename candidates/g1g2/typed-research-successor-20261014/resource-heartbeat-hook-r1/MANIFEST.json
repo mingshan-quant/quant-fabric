@@ -1,0 +1,55 @@
+{
+  "schema": "resource_heartbeat_source_manifest_r1",
+  "files": [
+    {
+      "path": "AUTHOR_RESULTS.json",
+      "bytes": 684,
+      "sha256": "b396e490f3bbf4c42e38c68fb0f0c604180402530362ec00311a73a67d9116a6",
+      "gitblob": "04302b40b206b128679fe706a8a0375b3a0e1366"
+    },
+    {
+      "path": "ENTRY_AND_LIMITS.md",
+      "bytes": 1874,
+      "sha256": "9d0eca3f18513fb5fcbd25e8f0e908e5e7bf315a7403f4b4e50bca6dd5dd4b81",
+      "gitblob": "d0b18eb90d98edc169f8ff878c1c88a0392eda5a"
+    },
+    {
+      "path": "MAIN_READ_REQUIREMENTS.json",
+      "bytes": 1846,
+      "sha256": "c101f43208fe9c8f3b7248c3fbaf186e373a6657227aa9308568cdcaaf6448b3",
+      "gitblob": "ed7cd4c2265b27c3a0f695fda1097f208a8cf5f7"
+    },
+    {
+      "path": "integration/DELTA.json",
+      "bytes": 642,
+      "sha256": "9dd790781c650c02c0377551a8536236e5e451d8654a692c16b3251458dd7b01",
+      "gitblob": "7397e5b0c96678986fa2c5d72df1a9bc5b7e94d9"
+    },
+    {
+      "path": "integration/heartbeat.forward.py.source.txt",
+      "bytes": 5839,
+      "sha256": "d9237717409ac0a6b3bed5241edfa96f03eabbabd6951fe9b9df36c462650e39",
+      "gitblob": "65d5da00797a565b2a4a30b951ddac2c9b969e51"
+    },
+    {
+      "path": "integration/heartbeat.original.py.source.txt",
+      "bytes": 5717,
+      "sha256": "d8aa5d9945429a071f504fd2c9d300cb6ff84fe737e3481fa8daf46e2814b18e",
+      "gitblob": "b5f037c3085f1c232082d03e6918f2e6f9cca3c1"
+    },
+    {
+      "path": "runtime/qf_typed_resource_heartbeat_r1.py",
+      "bytes": 8318,
+      "sha256": "2ac0db3c0077cfdaa61b9450e8357dfda0834b2dae76fd5d8bf4872e53664134",
+      "gitblob": "ce73ceb8b0f85fe8aeee7dc324e62d744ef80d13"
+    },
+    {
+      "path": "verification/static_and_data.py",
+      "bytes": 3004,
+      "sha256": "2a761d11c6a2a56d90508f96a67c2dadd14c55f3ac0e297d65eb62e0a712e207",
+      "gitblob": "e67622da7ff66da88df947f9bcabc60bb97031e7"
+    }
+  ],
+  "file_count": 8,
+  "total_bytes": 27924
+}

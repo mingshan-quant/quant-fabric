@@ -1,0 +1,45 @@
+{
+  "Thread_or_producer_executed": false,
+  "fault_assignments": [
+    {
+      "function": "note_renewal",
+      "line": 169,
+      "statement": "bridge.fault = 'RENEWAL_QUEUE_BOUND'"
+    },
+    {
+      "function": "acquire",
+      "line": 123,
+      "statement": "bridge.fault = fault"
+    },
+    {
+      "function": "drain",
+      "line": 104,
+      "statement": "bridge.fault = 'RENEWAL_CALLBACK_UNPROVEN'"
+    }
+  ],
+  "immutable_metadata_timeline": [
+    {
+      "fault": "RENEWAL_QUEUE_BOUND",
+      "ninth_retained": false,
+      "queue_count": 8,
+      "step": "ninth renewal cannot enqueue while original producer active"
+    },
+    {
+      "fault": null,
+      "ninth_retained": false,
+      "queue_count": 8,
+      "step": "producer result successful; acquire finally publishes local fault None"
+    },
+    {
+      "fault": null,
+      "ninth_retained": false,
+      "queue_count": 0,
+      "step": "drain old eight returns without another failure"
+    }
+  ],
+  "minimum_forward": "Separate per-observation status from sticky first renewal failure; preserve first failure and lost-response UNKNOWN until explicit original reconciliation; do not sign renewed full resource state from later successful scans.",
+  "schema": "resource_handoff_first_failure_static_ce_r1",
+  "source_reason": "acquire finally overwrites existing bridge.fault with its local per-scan fault; success local None clears queue/callback UNKNOWN. drain also replaces an earlier fault with callback failure.",
+  "source_sha256": "2ac0db3c0077cfdaa61b9450e8357dfda0834b2dae76fd5d8bf4872e53664134",
+  "status": "NO_GO_SOURCE_FIRST_FAILURE_CAN_BE_ERASED"
+}

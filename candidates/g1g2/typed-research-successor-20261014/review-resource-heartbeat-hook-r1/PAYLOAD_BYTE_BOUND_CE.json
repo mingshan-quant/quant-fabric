@@ -1,0 +1,17 @@
+{
+  "Thread": false,
+  "Worker": false,
+  "accepted_clone_equal": true,
+  "actual_canonical_JSON_bytes": 271481,
+  "callback": false,
+  "claimed_per_value_bytes": 262144,
+  "clone_type": "list",
+  "code_estimated_size": 1768,
+  "minimum_forward": "Define the byte metric explicitly and enforce exact canonical encoded-byte bound plus finite memory/integer digit estimate; oversized replies must retain explicit UNKNOWN rather than partial-drop.",
+  "nodes": 221,
+  "plain_value": "220 integers, each exactly 4096 bits",
+  "producer": false,
+  "schema": "resource_handoff_byte_bound_static_data_ce_r1",
+  "source_sha256": "2ac0db3c0077cfdaa61b9450e8357dfda0834b2dae76fd5d8bf4872e53664134",
+  "status": "BOUND_NOT_ENCODED_BYTES"
+}

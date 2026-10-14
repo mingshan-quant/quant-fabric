@@ -1,0 +1,36 @@
+{
+  "Thread_executed": false,
+  "callback_executed": false,
+  "effects": "Original callback may reject stale A or otherwise process renewed lease responses out of receipt order; this review does not execute callback or assert native damage.",
+  "minimum_forward": "Single ordered drain path for every response; no direct callback bypass of existing queue; queued failures keep explicit UNKNOWN/first failure.",
+  "schema": "resource_handoff_renewal_order_static_ce_r1",
+  "source_reason": "Immediate available-state-lock path bypasses any older queued response. No FIFO drain of pending queue before B. No thread scheduling assumption guarantees producer drain wins.",
+  "source_sha256": "2ac0db3c0077cfdaa61b9450e8357dfda0834b2dae76fd5d8bf4872e53664134",
+  "status": "NO_GO_ORDER_NOT_PRESERVED",
+  "trace": [
+    {
+      "callback_order": [],
+      "pending": [
+        "A"
+      ],
+      "step": "response A enqueued while producer holds state lock"
+    },
+    {
+      "callback_order": [
+        "B"
+      ],
+      "pending": [
+        "A"
+      ],
+      "step": "state lock released; producer not yet drain; response B obtains it"
+    },
+    {
+      "callback_order": [
+        "B",
+        "A"
+      ],
+      "pending": [],
+      "step": "drain then pops pending A"
+    }
+  ]
+}

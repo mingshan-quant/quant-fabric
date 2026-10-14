@@ -1,0 +1,9 @@
+{
+  "schema":"resource_heartbeat_r2_author_harness_failure",
+  "exit":1,
+  "predicate":"STATIC_TEST_REFERENCED_OLD_LOCAL_VARIABLE_NAME",
+  "scope":"author source assertion only; original85s/nonblocking state-lock preserved; corrected to inspect actual drain lock binding",
+  "Thread":false,
+  "producer":false,
+  "native":false
+}

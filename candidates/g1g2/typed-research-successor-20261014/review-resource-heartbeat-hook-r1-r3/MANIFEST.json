@@ -1,0 +1,18 @@
+{
+  "file_count": 2,
+  "files": [
+    {
+      "bytes": 2734,
+      "git_blob_sha1": "5d9f7ce8047372c6a38d324ae6d7183f0793b66d",
+      "path": "REVIEW.json",
+      "sha256": "9d34b0cf2578610acb67769b38e2c0d2b0ddc097c5da36cf11e8fd9d059b21c7"
+    },
+    {
+      "bytes": 1148,
+      "git_blob_sha1": "86918367a7103973b8ea13d242e57f36e8183945",
+      "path": "STATIC_DATA_DELTA_RESULTS.json",
+      "sha256": "928b99bcb0585ffa6cef493830933f5b3ebecd96a89c1a6351dfdabc13cc3f6f"
+    }
+  ],
+  "schema": "independent_resource_hook_r3_review_artifacts"
+}

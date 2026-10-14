@@ -1,0 +1,24 @@
+{
+  "file_count": 3,
+  "files": [
+    {
+      "bytes": 1287,
+      "git_blob_sha1": "f366b7f3e9387b9ae157cfa98b41eb3fdb787617",
+      "path": "CLONE_FAILURE_LATCH_STATIC_CE.json",
+      "sha256": "4fe4e7f903231f0c11decbbe606380919ed72417cbb0f216ce04aa82afc74843"
+    },
+    {
+      "bytes": 1950,
+      "git_blob_sha1": "f021941eb6e2594b34c016850f11049137049903",
+      "path": "REVIEW.json",
+      "sha256": "d35bfc72a99b156a65bcf88edfae2110b47244f08fbf2195c3365b94e8c82a69"
+    },
+    {
+      "bytes": 683,
+      "git_blob_sha1": "3d9c4dd74a90f1f4dd7d0c704495188d29f1a9c9",
+      "path": "STATIC_DATA_RESULTS.json",
+      "sha256": "ad49701f084d7ad2f066b09bb9c3e07a384917d7207e5396e3c0b0b19a2ebcea"
+    }
+  ],
+  "schema": "review_artifacts_resource_hook_r2"
+}
