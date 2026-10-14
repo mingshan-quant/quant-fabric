@@ -1,0 +1,17 @@
+{
+  "utc": "2026-10-14T18:04:00.066Z",
+  "records": 16,
+  "bytes": 32714,
+  "sha256": "53c624880fc45b30c4fbfcfd343d94d67db19d544ad62ee0942e0446e5a71963",
+  "all_source_spans_byte_equal": true,
+  "API_projection_field": "deterministic_resources already in actual HeartbeatRequest/record; no new field needed",
+  "first_attempt": {
+    "exit": 1,
+    "predicate": "bounded_source_dependency_count",
+    "output_created": false,
+    "correction": "exact requested method/model/handler/projection spans; other dependencies named, not full-root traversal"
+  },
+  "application_imported": false,
+  "network": false,
+  "Source_proofs_not_loaded_runtime": true
+}

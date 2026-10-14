@@ -1,0 +1,219 @@
+{
+  "schema": "fixed_resource_hook_original_source_slices_v1",
+  "sources": [
+    {
+      "name": "local_worker_client.py",
+      "bytes": 721315,
+      "sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b"
+    },
+    {
+      "name": "main.py",
+      "bytes": 234232,
+      "sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba"
+    }
+  ],
+  "requested_Worker_methods": [
+    "__init__",
+    "claim_task",
+    "_claim_context_for_task",
+    "_write_active_task_state",
+    "_research_d_atomic_active_state",
+    "_release_local_task_after_commit",
+    "_restore_durable_task_state"
+  ],
+  "actual_API_route": "node_heartbeat",
+  "records": [
+    {
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+      "symbol": "LocalWorker.__init__",
+      "line_start": 676,
+      "line_end": 745,
+      "body_bytes": 3526,
+      "body_sha256": "4340f789255e6337215bcf707f72916a4078d2045e989b741f3ef8af9980fed3",
+      "original_utf8": "    def __init__(self, config_path: str):\n        self.config_path = Path(config_path).resolve()\n        self.config = self._load_config(config_path)\n        self.node_id = self.config[\"node_id\"]\n        self.display_name = self.config.get(\"display_name\", self.node_id)\n        self.api_url = self.config[\"hub_api_url\"]\n        self.token = self.config[\"worker_api_token\"]\n        default_ca = Path(__file__).resolve().parent / \"cloud_hub_worker_ca.pem\"\n        self.ca_file = str(self.config.get(\"hub_ca_file\") or default_ca)\n        self.work_dir = Path(self.config.get(\"work_dir\", \"./work\"))\n        self.evidence_dir = Path(self.config.get(\"evidence_dir\", \"./evidence\"))\n        self.log_dir = Path(self.config.get(\"log_dir\", \"./logs\"))\n        self.outbox_dir = Path(self.config.get(\"outbox_dir\", \"./outbox\"))\n        self.evidence_outbox_dir = self.outbox_dir / \"evidence\"\n        self.result_outbox_dir = self.outbox_dir / \"results\"\n\n        for d in [self.work_dir, self.evidence_dir, self.log_dir, self.outbox_dir, self.evidence_outbox_dir, self.result_outbox_dir]:\n            d.mkdir(parents=True, exist_ok=True)\n\n        self.logger = self._setup_logging()\n        self.client = ApiClient(\n            self.api_url,\n            self.token,\n            self.logger,\n            default_timeout=int(self.config.get(\"api_timeout_sec\", 15)),\n            ca_file=self.ca_file,\n        )\n\n        # V1.1 subsystems\n        self.load_valve = LoadValve(self.config, self.logger)\n        self.model_valve = ModelCallValve(self.config, self.logger)\n        self.hub_valve = HubBackpressureValve(self.config, self.logger)\n        self.reflection = SelfReflection(self.logger)\n        self.immunity = SelfImmunity(self.work_dir, self.logger)\n\n        self._running = False\n        self._heartbeat_thread: Optional[threading.Thread] = None\n        self._system_info = get_system_info()\n        self._process_started_at = now_iso()\n        self._runtime_instance_id = uuid.uuid4().hex\n        self._runtime_source_hash = file_hash(str(Path(__file__).resolve()))\n        self._instance_lock_handle = None\n        self._instance_lock_path = self.work_dir / f\"{self.node_id}.worker.instance.lock\"\n        self._runtime_identity_path = self.work_dir / \"worker_runtime_identity.json\"\n        self._active_task_state_path = self.work_dir / \"active_task_state.json\"\n        self._installed_identity_path = self.work_dir / \"installed_package_identity.json\"\n        self._package_identity_cache: dict = {}\n        self._package_identity_checked_monotonic = 0.0\n        self._activation_nonce = str(\n            os.environ.get(\"QUANT_FABRIC_ACTIVATION_NONCE\") or \"\"\n        ).strip()\n        self._current_claim_context: dict = {}\n        self._research_d_state_lock = threading.RLock()\n        self._startup_owner = str(\n            os.environ.get(\"QUANT_FABRIC_STARTUP_OWNER\") or \"worker_process\"\n        ).strip()\n        self._last_cooldown_time: Optional[str] = None\n        self._consecutive_task_results: List[dict] = []\n        self._hub_http_health = {\n            \"status\": \"unknown\",\n            \"last_success_at\": \"\",\n            \"last_failure_at\": \"\",\n            \"last_failure_path\": \"\",\n            \"last_failure_type\": \"\",\n            \"last_failure\": \"\",\n            \"consecutive_failures\": 0,\n            \"api_timeout_sec\": int(self.config.get(\"api_timeout_sec\", 15)),\n        }\n        import qf_d_controlled_parent_participants_v1 as _d_parent_participants\n        _d_parent_participants.install_from_constructor(self)\n"
+    },
+    {
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+      "symbol": "LocalWorker.claim_task",
+      "line_start": 2868,
+      "line_end": 2907,
+      "body_bytes": 2408,
+      "body_sha256": "aa1e172e3500772c2e52d927055e0a3fb1406cc89704ae1f5699a2e29796685e",
+      "original_utf8": "    def claim_task(self) -> Optional[dict]:\n        if self.config.get(\"current_task\"):\n            self.logger.info(f\"Skip claim: active current_task={self.config.get('current_task')}\")\n            return None\n        try:\n            resp = retry_request(\n                lambda: self.client.post(\"/api/task/claim\", {\n                    \"node_id\": self.node_id,\n                    \"worker_generation\": self._runtime_instance_id,\n                    \"runtime_source_hash\": self._runtime_source_hash,\n                }), self.logger, max_retries=2)\n            self._record_hub_http_success(\"/api/task/claim\")\n            if resp.get(\"status\") == \"claimed\":\n                task = resp.get(\"task\", {})\n                for key in (\"claim_id\", \"lease_token\", \"worker_generation\", \"lease_expires_at\"):\n                    if resp.get(key):\n                        task[key] = resp[key]\n                self._current_claim_context = {\n                    \"task_id\": task.get(\"task_id\", \"\"),\n                    \"claim_id\": task.get(\"claim_id\", \"\"),\n                    \"lease_token\": task.get(\"lease_token\", \"\"),\n                    \"worker_generation\": task.get(\"worker_generation\") or self._runtime_instance_id,\n                }\n                self.logger.info(f\"Task claimed: {task.get('task_id')} ({task.get('task_type')})\")\n                if (str(task.get(\"task_type\", \"\")).lower().replace(\"-\", \"_\") in {\"system_observability\", \"worker_system_observability\"}\n                        and isinstance(task.get(\"params\"), dict)\n                        and \"D_operational_source_diagnostic\" in task[\"params\"]):\n                    with self._research_d_state_lock:\n                        if getattr(self, \"_research_d_io\", None) is not None:\n                            return task\n                        self._write_active_task_state(task, \"CLAIMED\")\n                        import qf_d_operational_source_carrier_v1 as _d_source_claim_only\n                        _d_source_claim_only.capture_claim(self, task, resp, \"66fcb33bf28f1ce2f649982a2048b7f49061667eaff512f0845bacd9ea35c0d0\")\n                        return task\n                self._write_active_task_state(task, \"CLAIMED\")\n                return task\n            return None\n        except Exception as e:\n            self._record_hub_http_failure(\"/api/task/claim\", e)\n            self.logger.warning(f\"Task claim failed: {e}\"); return None\n"
+    },
+    {
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+      "symbol": "LocalWorker._claim_context_for_task",
+      "line_start": 1071,
+      "line_end": 1087,
+      "body_bytes": 729,
+      "body_sha256": "78770ed82a7fb12c2196e83f2f13ec8c3ab755cf80338d08e8e14b24a6b36490",
+      "original_utf8": "    def _claim_context_for_task(self, task_id: str) -> dict:\n        context = dict(self._current_claim_context)\n        if context.get(\"task_id\") == task_id:\n            return context\n        try:\n            state = json.loads(self._active_task_state_path.read_text(encoding=\"utf-8\"))\n            task = state.get(\"task\") if isinstance(state.get(\"task\"), dict) else {}\n        except Exception:\n            task = {}\n        if str(task.get(\"task_id\") or \"\") != task_id:\n            return {}\n        return {\n            \"task_id\": task_id,\n            \"claim_id\": task.get(\"claim_id\", \"\"),\n            \"lease_token\": task.get(\"lease_token\", \"\"),\n            \"worker_generation\": task.get(\"worker_generation\", \"\"),\n        }\n"
+    },
+    {
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+      "symbol": "LocalWorker._write_active_task_state",
+      "line_start": 1047,
+      "line_end": 1063,
+      "body_bytes": 827,
+      "body_sha256": "d4c6fbe8cc334740652c2413edd762883343b1608db57ebf6576e831e1d7ed7a",
+      "original_utf8": "    def _write_active_task_state(self, task: dict, phase: str, **extra) -> None:\n        with self._research_d_state_lock:\n            payload = {\n                \"schema_version\": \"worker_active_task_state_v1\",\n                \"node_id\": self.node_id,\n                \"runtime_instance_id\": self._runtime_instance_id,\n                \"task\": task,\n                \"task_id\": task.get(\"task_id\", \"\"),\n                \"task_type\": task.get(\"task_type\", \"\"),\n                \"phase\": phase,\n                \"updated_at\": now_iso(),\n            }\n            payload.update(extra)\n            io = getattr(self, \"_research_d_io\", None)\n            if io is not None and hasattr(io, \"preserve_received_lease\"):\n                payload = io.preserve_received_lease(payload)\n            self._research_d_atomic_active_state(payload)\n"
+    },
+    {
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+      "symbol": "LocalWorker._research_d_atomic_active_state",
+      "line_start": 1065,
+      "line_end": 1069,
+      "body_bytes": 318,
+      "body_sha256": "6406a82dbe57ab03c098151e24dfdbad3b0ea6dfa14b9765a600d4dff431db2f",
+      "original_utf8": "    def _research_d_atomic_active_state(self, payload):\n        with self._research_d_state_lock:\n            import qf_d_finite_positive_operational_bootstrap_v6 as _d_positive\n            payload = _d_positive.preserve_active_state(self, payload)\n            atomic_write_json(self._active_task_state_path, payload)\n"
+    },
+    {
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+      "symbol": "LocalWorker._release_local_task_after_commit",
+      "line_start": 1115,
+      "line_end": 1128,
+      "body_bytes": 675,
+      "body_sha256": "327e6ccf11246c66a7cded4cebae318f09d0a175ab74251b9cd8908bb493f483",
+      "original_utf8": "    def _release_local_task_after_commit(self, task: dict) -> bool:\n        task_id = str(task.get(\"task_id\") or \"\")\n        if not task_id or self._task_outbox_pending(task_id):\n            return False\n        io = getattr(self, \"_research_d_io\", None)\n        if io is not None:\n            # Storage settlement failure holds reservation, not unrelated work.\n            io.settle_before_release(task)\n        self._write_active_task_state(task, \"ACKED\", acknowledged_at=now_iso())\n        self.config[\"current_task\"] = \"\"\n        self._current_claim_context = {}\n        self._write_runtime_identity(\"running\")\n        self._clear_active_task_state()\n        return True\n"
+    },
+    {
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+      "symbol": "LocalWorker._restore_durable_task_state",
+      "line_start": 1143,
+      "line_end": 1173,
+      "body_bytes": 1469,
+      "body_sha256": "5ddd3d0ddbeeb00c2c256bf55b040e8583539fd851628eaa7e04bd835d1c5178",
+      "original_utf8": "    def _restore_durable_task_state(self) -> dict:\n        try:\n            state = json.loads(self._active_task_state_path.read_text(encoding=\"utf-8\"))\n        except Exception:\n            return {\"restored\": False, \"reason\": \"no_active_task_state\"}\n        phase = str(state.get(\"phase\") or \"\")\n        task = state.get(\"task\") if isinstance(state.get(\"task\"), dict) else {}\n        task_id = str(state.get(\"task_id\") or task.get(\"task_id\") or \"\")\n        if not task_id or phase in {\"ACKED\", \"ABANDONED_BY_FENCE\"}:\n            self._clear_active_task_state()\n            return {\"restored\": False, \"reason\": f\"terminal_local_phase:{phase}\"}\n        if phase not in {\n            \"CLAIMED\",\n            \"RUNNING\",\n            \"RUNNING_CHECKPOINT\",\n            \"COMMITTING\",\n            \"RESULT_QUEUED\",\n            \"WAITING_HANDOFF\",\n        }:\n            return {\"restored\": False, \"reason\": f\"unsupported_phase:{phase}\"}\n        self.config[\"current_task\"] = task_id\n        self._current_claim_context = {\n            \"task_id\": task_id,\n            \"claim_id\": task.get(\"claim_id\", \"\"),\n            \"lease_token\": task.get(\"lease_token\", \"\"),\n            \"worker_generation\": task.get(\"worker_generation\", \"\"),\n        }\n        state[\"restored_at\"] = now_iso()\n        state[\"restored_by_runtime_instance_id\"] = self._runtime_instance_id\n        self._research_d_atomic_active_state(state)\n        return {\"restored\": True, \"task_id\": task_id, \"phase\": phase}\n"
+    },
+    {
+      "source_name": "local_worker_client.py",
+      "source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+      "symbol": "ApiClient_COMPLETE_CLASS",
+      "line_start": 194,
+      "line_end": 230,
+      "body_bytes": 2069,
+      "body_sha256": "309283f7039e6db4ee3dcd328cf1fe1952b5876197f80f3169505821b78cbe76",
+      "original_utf8": "class ApiClient:\n    def __init__(self, base_url: str, token: str, logger: logging.Logger,\n                 default_timeout: int = 15, ca_file: Optional[str] = None):\n        self.base_url = base_url.rstrip(\"/\")\n        self.token = token\n        self.logger = logger\n        self.default_timeout = max(3, int(default_timeout or 15))\n        self.ca_file = str(ca_file or \"\")\n        self.ssl_context = None\n        if self.base_url.lower().startswith(\"https://\"):\n            if not self.ca_file or not Path(self.ca_file).is_file():\n                raise RuntimeError(\"HTTPS Hub URL requires a pinned CA file\")\n            self.ssl_context = ssl.create_default_context(cafile=self.ca_file)\n\n    def open(self, request: Request, timeout: int):\n        return urlopen(request, timeout=timeout, context=self.ssl_context)\n\n    def _request(self, method: str, path: str, payload: Optional[dict] = None,\n                 headers_extra: Optional[dict] = None, timeout: Optional[int] = None) -> dict:\n        url = f\"{self.base_url}{path}\"\n        headers = {\"Authorization\": f\"Bearer {self.token}\",\n                   \"Content-Type\": \"application/json\", \"Accept\": \"application/json\"}\n        if headers_extra: headers.update(headers_extra)\n        data = json.dumps(payload, ensure_ascii=False).encode() if payload else None\n        req = Request(url, data=data, headers=headers, method=method)\n        effective_timeout = max(3, int(timeout or self.default_timeout))\n        try:\n            resp = self.open(req, timeout=effective_timeout)\n            return json.loads(resp.read().decode()) if resp.status != 204 else {}\n        except HTTPError as e:\n            body = e.read().decode(\"utf-8\", errors=\"replace\")\n            self.logger.warning(f\"HTTP {e.code} {path}: {body[:200]}\"); raise\n        except URLError as e:\n            self.logger.warning(f\"Connection error {path}: {e.reason}\"); raise\n\n    def post(self, path, payload, **kw): return self._request(\"POST\", path, payload=payload, **kw)\n    def get(self, path, **kw): return self._request(\"GET\", path, **kw)\n"
+    },
+    {
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+      "symbol": "HeartbeatRequest",
+      "line_start": 306,
+      "line_end": 333,
+      "body_bytes": 1298,
+      "body_sha256": "183d9a2145e6bcd5ad9b590a5b3339d3674efae61b925dc915ffadc14bab8f0d",
+      "original_utf8": "class HeartbeatRequest(BaseModel):\n    node_id: str = Field(..., min_length=3, max_length=64)\n    hostname: str = Field(default=\"\", max_length=128)\n    status: str = Field(default=\"idle\")\n    cpu_percent: float = Field(default=0.0)\n    memory_used_gb: float = Field(default=0.0)\n    disk_free_gb: float = Field(default=0.0)\n    worker_version: str = Field(default=\"\")\n    package_hash: str = Field(default=\"\")\n    source_hash: str = Field(default=\"\")\n    runtime_source_hash: str = Field(default=\"\")\n    package_identity_status: str = Field(default=\"\")\n    manifest_identity_hash: str = Field(default=\"\")\n    runtime_instance_id: str = Field(default=\"\")\n    runtime_pid: int = Field(default=0)\n    process_started_at: str = Field(default=\"\")\n    activation_nonce: str = Field(default=\"\")\n    startup_owner: str = Field(default=\"\")\n    capabilities: list[str] = Field(default_factory=list)\n    supported_task_types: list[str] = Field(default_factory=list)\n    current_mode: str = Field(default=\"\")\n    current_task: str = Field(default=\"\")\n    current_claim_id: str = Field(default=\"\")\n    lease_token: str = Field(default=\"\")\n    worker_generation: str = Field(default=\"\")\n    last_seen: str = Field(default=\"\")\n    hub_http_health: object = None\n    deterministic_resources: Optional[dict] = None\n"
+    },
+    {
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+      "symbol": "node_heartbeat",
+      "line_start": 4086,
+      "line_end": 4198,
+      "body_bytes": 5337,
+      "body_sha256": "29268f012beec406a3d9c78030bfce05a9863327993678c07b09f42d6d13415a",
+      "original_utf8": "@app.post(\"/api/node/heartbeat\")\ndef node_heartbeat(body: HeartbeatRequest, request: Request, auth: dict = Depends(auth_required)):\n    auth = require_node_auth(auth, body.node_id)\n    require_secure_bootstrap_transport(request, auth)\n    record = {\n        \"event\": \"heartbeat\",\n        \"node_id\": body.node_id,\n        \"hostname\": body.hostname,\n        \"status\": body.status,\n        \"cpu_percent\": body.cpu_percent,\n        \"memory_used_gb\": body.memory_used_gb,\n        \"disk_free_gb\": body.disk_free_gb,\n        \"worker_version\": body.worker_version,\n        \"package_hash\": body.package_hash,\n        \"source_hash\": body.source_hash,\n        \"runtime_source_hash\": body.runtime_source_hash,\n        \"package_identity_status\": body.package_identity_status,\n        \"manifest_identity_hash\": body.manifest_identity_hash,\n        \"runtime_instance_id\": body.runtime_instance_id,\n        \"runtime_pid\": body.runtime_pid,\n        \"process_started_at\": body.process_started_at,\n        \"activation_nonce\": body.activation_nonce,\n        \"startup_owner\": body.startup_owner,\n        \"capabilities\": body.capabilities,\n        \"supported_task_types\": body.supported_task_types,\n        \"current_mode\": body.current_mode or body.status,\n        \"current_task\": body.current_task,\n        \"current_claim_id\": body.current_claim_id,\n        \"worker_generation\": body.worker_generation or body.runtime_instance_id,\n        \"credential_scope\": auth.get(\"scope\"),\n        \"credential_id\": auth.get(\"credential_id\"),\n        \"last_seen\": body.last_seen or now_iso(),\n        \"hub_http_health\": observed_worker_http_health(body.hub_http_health),\n        \"deterministic_resources\": body.deterministic_resources,\n        \"timestamp\": now_iso(),\n    }\n    authoritative, authority_reason = heartbeat_identity_authority(record)\n    record[\"canonical_authoritative\"] = authoritative\n    record[\"registration_authority_reason\"] = authority_reason\n    append_jsonl(HEARTBEATS_LEDGER, record)\n    update_latest_node_state(\n        body.node_id,\n        record,\n        identity_authoritative=authoritative,\n        authority_reason=authority_reason,\n    )\n    if not authoritative:\n        record_registration_rejection(record, authority_reason)\n    lease = renew_worker_task_lease(body) if authoritative else {\"renewed\": False, \"reason\": authority_reason}\n    activated_updates = complete_pending_worker_activation(record) if authoritative else []\n    desired_manifest = current_worker_manifest()\n    desired_version = normalize_worker_version(\n        desired_manifest.get(\"worker_version\")\n        or desired_manifest.get(\"current_worker_version\")\n        or \"\"\n    )\n    desired_package_hash = str(desired_manifest.get(\"package_hash\") or \"\")\n    desired_source_hash = str(desired_manifest.get(\"source_hash\") or \"\")\n    at_desired, desired_reason = worker_at_target_package(\n        body.node_id,\n        desired_version,\n        desired_package_hash,\n    )\n    update_task_id = \"\"\n    intervention_resolved = False\n    if authoritative and not at_desired:\n        update_task_id = ensure_worker_upgrade_task(\n            body.node_id,\n            f\"runtime identity is valid but desired package differs: {desired_reason}\",\n        )\n    elif authoritative and persisted_worker_upgrade_intervention(\n        body.node_id, desired_version, desired_package_hash\n    ):\n        recovery_proved, recovery_reason = worker_admin_recovery_proved(\n            body.node_id,\n            desired_version,\n            desired_package_hash,\n            desired_source_hash,\n        )\n        if recovery_proved:\n            intervention_resolved = resolve_worker_upgrade_intervention(\n                body.node_id, recovery_reason\n            )\n    state = worker_state_info(body.node_id)\n    recovered = recover_stale_current_task_if_needed(body.node_id, state)\n    if recovered:\n        state = worker_state_info(body.node_id)\n    archive_orphan_worker_state_reset_tasks(body.node_id, state)\n    if state.get(\"state_stale\"):\n        record_worker_state(body.node_id, state, \"heartbeat current_task is stale\")\n        ensure_worker_state_reset_task(body.node_id, f\"heartbeat stale current_task={state.get('current_task')} status={state.get('current_task_status')}\", state)\n    return {\n        \"status\": \"ack\",\n        \"node_id\": body.node_id,\n        \"worker_state_stale\": state.get(\"state_stale\", False),\n        # The worker clears its local current_task only after this signal. A\n        # terminal result/evidence release is equally safe to clear as a stale\n        # recovery; omitting it leaves the worker permanently unable to claim.\n        \"stale_current_task_recovered\": bool(\n            recovered\n            or state.get(\"stale_current_task_recovered\")\n            or state.get(\"current_task_terminal_released\")\n        ),\n        \"current_task_terminal_released\": bool(state.get(\"current_task_terminal_released\")),\n        \"can_claim_task\": state.get(\"can_claim_task\", False),\n        \"lease_renewal\": lease,\n        \"worker_activations_completed\": activated_updates,\n        \"desired_identity_satisfied\": at_desired,\n        \"desired_identity_reason\": desired_reason,\n        \"worker_update_task_id\": update_task_id,\n        \"worker_upgrade_intervention_resolved\": intervention_resolved,\n        **worker_auth_response(auth, body.node_id),\n    }\n"
+    },
+    {
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+      "symbol": "update_latest_node_state",
+      "line_start": 1061,
+      "line_end": 1093,
+      "body_bytes": 1367,
+      "body_sha256": "48389ab1761e64b25e2bc53bcb6931deac660582d37737e0446c9cd8b550a5e7",
+      "original_utf8": "def update_latest_node_state(\n    node_id: str,\n    record: dict,\n    *,\n    identity_authoritative: bool = True,\n    authority_reason: str = \"direct_authoritative_update\",\n):\n    global _NODE_STATE_CACHE, _NODE_STATE_CACHE_STAT\n    with LATEST_NODE_STATE_LOCK.open(\"a+b\") as lock:\n        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)\n        # Always re-read the on-disk snapshot while holding the cross-thread\n        # lock. Reusing the process cache here can let simultaneous worker\n        # heartbeats overwrite each other's node update.\n        workers = load_latest_node_state_file()\n        if not workers:\n            workers = build_latest_node_state_from_ledgers()\n        merged = merge_worker_observation(\n            workers.get(node_id, {}),\n            record,\n            identity_authoritative=identity_authoritative,\n            authority_reason=authority_reason,\n        )\n        workers[node_id] = merged\n        workers = write_latest_node_state_file(workers)\n        fcntl.flock(lock.fileno(), fcntl.LOCK_UN)\n    snapshot_stat = stat_key(LATEST_NODE_STATE)\n    nodes_stat = stat_key(NODES_LEDGER)\n    heartbeats_stat = stat_key(HEARTBEATS_LEDGER)\n    _NODE_STATE_CACHE = workers\n    _NODE_STATE_CACHE_STAT = (\n        max(snapshot_stat[0], nodes_stat[0], heartbeats_stat[0]),\n        snapshot_stat[1] + nodes_stat[1] + heartbeats_stat[1],\n    )\n"
+    },
+    {
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+      "symbol": "append_jsonl",
+      "line_start": 535,
+      "line_end": 570,
+      "body_bytes": 1424,
+      "body_sha256": "dd576a89f8c94c60dc0aa98cb9c83e9f49d9692f7348b9d652e05a3552e7c620",
+      "original_utf8": "def append_jsonl(filepath: Path, record: dict):\n    \"\"\"Append a JSONL row with an inter-process file lock and fsync.\n\n    The Hub has multiple workers posting heartbeat/evidence/result at the same\n    time. Locked append keeps the append-only ledgers durable and avoids partial\n    writes during concurrent requests.\n    \"\"\"\n    if (\n        filepath.resolve().parent == LEDGERS_DIR.resolve()\n        and filepath.name in V8_CORE_LEDGER_NAMES\n    ):\n        v8_submit_single_projection(\n            filepath,\n            record,\n            root=PROJECT_ROOT,\n            command_type=\"cloud_hub_api_ledger_append\",\n        )\n        return\n    filepath.parent.mkdir(parents=True, exist_ok=True)\n    lock_path = filepath.with_name(filepath.name + \".lock\")\n    line = json.dumps(record, ensure_ascii=False) + \"\\n\"\n    last_error = None\n    for _ in range(3):\n        try:\n            with open(lock_path, \"a+\", encoding=\"utf-8\") as lock_file:\n                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)\n                with open(filepath, \"a\", encoding=\"utf-8\") as f:\n                    f.write(line)\n                    f.flush()\n                    os.fsync(f.fileno())\n                fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)\n            return\n        except Exception as exc:\n            last_error = exc\n            time.sleep(0.1)\n    raise RuntimeError(f\"jsonl_append_failed path={filepath}: {last_error}\")\n"
+    },
+    {
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+      "symbol": "heartbeat_identity_authority",
+      "line_start": 792,
+      "line_end": 810,
+      "body_bytes": 971,
+      "body_sha256": "d8944b19e365f371fbd876bdcc5c77693d489a2c539ff6a5fc8c55bccfe85e77",
+      "original_utf8": "def heartbeat_identity_authority(record: dict) -> tuple[bool, str]:\n    \"\"\"Decide whether a heartbeat may replace canonical package identity.\n\n    Heartbeats intentionally omit hostname and static hardware fields.  They\n    can still prove package identity through version, package hash,\n    capabilities and task types.  A compatibility heartbeat without that\n    proof remains useful telemetry but cannot erase a proven identity.\n    \"\"\"\n    node_id = str(record.get(\"node_id\") or \"\").strip()\n    if not node_id.startswith(\"local-\"):\n        return True, \"non_local_heartbeat\"\n    runtime_ok, runtime_reason = worker_runtime_identity_authority(record, \"heartbeat\")\n    if not runtime_ok:\n        return False, runtime_reason\n    if not (record.get(\"capabilities\") or []):\n        return False, \"heartbeat_capabilities_unproven\"\n    if not (record.get(\"supported_task_types\") or []):\n        return False, \"heartbeat_task_types_unproven\"\n    return True, runtime_reason\n"
+    },
+    {
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+      "symbol": "auth_required",
+      "line_start": 432,
+      "line_end": 436,
+      "body_bytes": 244,
+      "body_sha256": "14082cefd8185d04e8bd3b3069707c7b21547bd538bc6b8266408e473b91bcdc",
+      "original_utf8": "def auth_required(auth: dict = Depends(verify_token)) -> dict:\n    \"\"\"\u9700\u8981\u6709\u6548 token \u7684\u4f9d\u8d56\u6ce8\u5165\u3002\"\"\"\n    if not auth.get(\"authenticated\"):\n        raise HTTPException(status_code=401, detail=\"Authentication required\")\n    return auth\n"
+    },
+    {
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+      "symbol": "require_node_auth",
+      "line_start": 439,
+      "line_end": 453,
+      "body_bytes": 673,
+      "body_sha256": "31fc60d8cb64311c1a45f426df5ef3636d3f927449a915878263d14f19f5350c",
+      "original_utf8": "def require_node_auth(auth: dict, node_id: str) -> dict:\n    \"\"\"Bind every worker mutation to its authenticated node identity.\"\"\"\n    if node_id not in WORKER_NODE_IDS:\n        raise HTTPException(status_code=403, detail=\"Unknown worker node\")\n    scope = str(auth.get(\"scope\") or \"\")\n    if scope in {\"node_bound\", \"node_bound_legacy\"}:\n        if auth.get(\"node_id\") != node_id:\n            raise HTTPException(status_code=403, detail=\"Credential is bound to another node\")\n        return auth\n    if scope == \"bootstrap_shared\":\n        return auth\n    raise HTTPException(\n        status_code=403,\n        detail=\"Shared worker bootstrap credential is disabled\",\n    )\n"
+    },
+    {
+      "source_name": "main.py",
+      "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+      "symbol": "require_secure_bootstrap_transport",
+      "line_start": 456,
+      "line_end": 462,
+      "body_bytes": 389,
+      "body_sha256": "0635c6865643552a55cb91f29e5a4688ad2c63ffb62422c86d86caa02715ba58",
+      "original_utf8": "def require_secure_bootstrap_transport(request: Request, auth: dict) -> None:\n    \"\"\"A bootstrap bearer may never traverse the plaintext worker backend.\"\"\"\n    if auth.get(\"scope\") == \"bootstrap_shared\" and request.url.scheme.lower() != \"https\":\n        raise HTTPException(\n            status_code=426,\n            detail=\"Bootstrap credential requires pinned HTTPS transport\",\n        )\n"
+    }
+  ],
+  "referenced_other_definitions": [
+    "archive_orphan_worker_state_reset_tasks",
+    "build_latest_node_state_from_ledgers",
+    "complete_pending_worker_activation",
+    "current_worker_manifest",
+    "ensure_worker_state_reset_task",
+    "ensure_worker_upgrade_task",
+    "load_latest_node_state_file",
+    "merge_worker_observation",
+    "normalize_worker_version",
+    "now_iso",
+    "observed_worker_http_health",
+    "persisted_worker_upgrade_intervention",
+    "record_registration_rejection",
+    "record_worker_state",
+    "recover_stale_current_task_if_needed",
+    "renew_worker_task_lease",
+    "resolve_worker_upgrade_intervention",
+    "stat_key",
+    "verify_token",
+    "worker_admin_recovery_proved",
+    "worker_at_target_package",
+    "worker_auth_response",
+    "worker_runtime_identity_authority",
+    "worker_state_info",
+    "write_latest_node_state_file"
+  ],
+  "scope": "Requested method and projection spans, not the full application closure",
+  "application_imported": false,
+  "runtime_secrets_read": false,
+  "network": false,
+  "production_write": false
+}
