@@ -1,0 +1,47 @@
+{
+  "entry_five_module_pins_exact": true,
+  "fixed_limits": {
+    "capsule": 6291456,
+    "input": 12582912,
+    "output": 2097152,
+    "trades": 1000
+  },
+  "no_parent_RUN_overlay": true,
+  "source_read_bounds_and_before_after_identity": "regular nlink1, physical ancestry, 128KiB per source, fd/path stat and SHA before compile and before stdout",
+  "sources": [
+    {
+      "imports": [
+        "hashlib",
+        "decimal",
+        "io",
+        "json",
+        "re",
+        "stat",
+        "zipfile",
+        "qf_ft9_memory_export_r1",
+        "qf_native_execution_contract",
+        "qf_research_cashflow",
+        "datetime"
+      ],
+      "sha256": "2c2110a0ea086cd21595fc69244091fb6d8f1e21c5d61bb8fae4de953ec6e667",
+      "source": "qf_ft9_capsule_forward_r2.py"
+    },
+    {
+      "imports": [
+        "base64",
+        "hashlib",
+        "importlib.abc",
+        "importlib.util",
+        "json",
+        "os",
+        "stat",
+        "sys",
+        "pathlib",
+        "qf_ft9_capsule_forward_r2"
+      ],
+      "sha256": "3aa14e9041ae44b8df27acc15ec9067aac77d8b7f3644cf262004fd08cbb66f9",
+      "source": "qf_ft9_verifier_entry_r2.py"
+    }
+  ],
+  "status": "PASS"
+}

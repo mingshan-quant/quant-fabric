@@ -1,0 +1,122 @@
+{
+  "actual_utc": "2026-10-14T16:03:00.747077+00:00",
+  "application": false,
+  "cases": [
+    {
+      "case": "non_archive",
+      "predicate": "invalid_archive",
+      "status": "REFUSED"
+    },
+    {
+      "case": "extra_traversal_member",
+      "predicate": "exact_capsule_members",
+      "status": "REFUSED"
+    },
+    {
+      "case": "deflate_not_stored",
+      "predicate": "capsule_member_shape",
+      "status": "REFUSED"
+    },
+    {
+      "case": "symlink_member",
+      "predicate": "capsule_member_shape",
+      "status": "REFUSED"
+    },
+    {
+      "case": "part_bytes_tampered",
+      "predicate": "capsule_file_identity",
+      "status": "REFUSED"
+    },
+    {
+      "case": "empty_capsule",
+      "predicate": "capsule_byte_bound",
+      "status": "REFUSED"
+    },
+    {
+      "case": "bool_window_not_seconds",
+      "predicate": "execution_window",
+      "status": "REFUSED"
+    },
+    {
+      "case": "reversed_window",
+      "predicate": "execution_window",
+      "status": "REFUSED"
+    },
+    {
+      "case": "null_context",
+      "predicate": "context_fields",
+      "status": "REFUSED"
+    },
+    {
+      "case": "malformed_grant_digest",
+      "predicate": "context_digest_grant_sha256",
+      "status": "REFUSED"
+    },
+    {
+      "case": "external_task_id_mismatch",
+      "predicate": "external_context_or_window_mismatch",
+      "status": "REFUSED"
+    },
+    {
+      "case": "external_claim_id_mismatch",
+      "predicate": "external_context_or_window_mismatch",
+      "status": "REFUSED"
+    },
+    {
+      "case": "external_worker_generation_mismatch",
+      "predicate": "external_context_or_window_mismatch",
+      "status": "REFUSED"
+    },
+    {
+      "case": "external_grant_sha256_mismatch",
+      "predicate": "external_context_or_window_mismatch",
+      "status": "REFUSED"
+    },
+    {
+      "case": "external_runtime_ready_sha256_mismatch",
+      "predicate": "external_context_or_window_mismatch",
+      "status": "REFUSED"
+    },
+    {
+      "case": "external_parent_window_sha256_mismatch",
+      "predicate": "external_context_or_window_mismatch",
+      "status": "REFUSED"
+    },
+    {
+      "case": "raw_stats_and_metadata_byte_preservation",
+      "status": "PASS"
+    },
+    {
+      "case": "bool_index_size_rejected",
+      "predicate": "capsule_file_identity",
+      "status": "REFUSED"
+    },
+    {
+      "case": "naive_audit_time",
+      "predicate": "audit_execution_window",
+      "status": "REFUSED"
+    },
+    {
+      "case": "historical_audit_not_replay",
+      "predicate": "offline_audit_shape",
+      "status": "REFUSED"
+    },
+    {
+      "case": "extra_audit_key",
+      "predicate": "offline_audit_shape",
+      "status": "REFUSED"
+    },
+    {
+      "case": "null_funding_no_zero_fallback",
+      "status": "PASS"
+    },
+    {
+      "case": "association_does_not_promote_authority",
+      "status": "PASS"
+    }
+  ],
+  "native": false,
+  "status": "PASS",
+  "tests": 23,
+  "vendor": false
+}

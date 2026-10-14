@@ -1,0 +1,26 @@
+{
+  "schema": "FT9_isolated_pure_verifier_author_r2",
+  "positive": {
+    "bytes": 7397,
+    "sha256": "ead19462beee7809f971c09768b6c7c9a5530bf6f4633da1d0dd44f4fa0ed432"
+  },
+  "empty_input_refusal": {
+    "bytes": 282,
+    "sha256": "3bc959af2c922d12f8a849e5f6193a0ade2a27ae09468fc28f289c6025e51804",
+    "exit_code": 2,
+    "stage": "INPUT",
+    "predicate": "input_byte_bound"
+  },
+  "isolated": true,
+  "no_site": true,
+  "no_bytecode": true,
+  "cost_modules_compiled_from_exact_source_no_pyc": true,
+  "parent_old_cost_namespace_changed": false,
+  "application": false,
+  "vendor_imported": false,
+  "engine": false,
+  "network": false,
+  "Signer": false,
+  "grant": false,
+  "production": false
+}

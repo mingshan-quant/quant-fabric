@@ -1,0 +1,10 @@
+{
+  "after_review_unchanged": true,
+  "all_size_sha256_gitblob_match": true,
+  "bytes": 125936,
+  "files": 17,
+  "manifest_sha256": "61eb5abd9e5babbf590e5706ca18f59a046a822490a086cf6ec9351097c4b445",
+  "predecessor_manifest_exact": true,
+  "r1_runtime_exact_reuse": 5,
+  "status": "PASS"
+}

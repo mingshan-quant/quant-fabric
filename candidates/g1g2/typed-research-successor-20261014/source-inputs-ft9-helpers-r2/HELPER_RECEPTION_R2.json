@@ -1,0 +1,93 @@
+{
+  "schema": "FT9_original_constructor_helper_source_reception_v1",
+  "commit": "1f394eaebc2f46a83d26971388628707802f8602",
+  "files": [
+    {
+      "path": "freqtrade/resolvers/exchange_resolver.py",
+      "bytes": 3885,
+      "sha256": "69b4f26f8174778bc34b038505de30e4ee53227c8ebee7a00e4a200fd987b64a",
+      "git_blob_sha1": "79add7b6eb506e464e14637b98c35dd01569a6bd"
+    },
+    {
+      "path": "freqtrade/resolvers/strategy_resolver.py",
+      "bytes": 13694,
+      "sha256": "394d55c6c1ce8f07bee80aac068deb560cf57897540b644d06000f7e68f94fe3",
+      "git_blob_sha1": "bdcf954b4fb3a308fe114eb9ee0b42aa22081d09"
+    },
+    {
+      "path": "freqtrade/data/dataprovider.py",
+      "bytes": 26913,
+      "sha256": "3222d862fea2ca9dd566063b83845f99c421ba4f5eb20773ba5e64be68b0ba0e",
+      "git_blob_sha1": "1d587db79665f37390b56741effc481afb8bdf83"
+    },
+    {
+      "path": "freqtrade/plugins/pairlistmanager.py",
+      "bytes": 9972,
+      "sha256": "d046acf397867160b778e2594b950ae99432e317986f9de50e6f5c3e58397d7a",
+      "git_blob_sha1": "e8cfdd581dcc2c2e6565263ad8913b3d381c1bd5"
+    },
+    {
+      "path": "freqtrade/util/migrations/__init__.py",
+      "bytes": 719,
+      "sha256": "a705312186256b44d3ea55d2ce294a0216830bafe2a9c6104e7a9006df9d678c",
+      "git_blob_sha1": "90f86607525acc3c1f0cbe9a0e88eadcd8f37056"
+    },
+    {
+      "path": "freqtrade/util/migrations/funding_rate_mig.py",
+      "bytes": 772,
+      "sha256": "699c33d3ae9273aa2dc120f24f621847eac007887b6e2504afa2a23045949e1d",
+      "git_blob_sha1": "060a5a1b6614ded4b3e997597825f69adcdfac83"
+    },
+    {
+      "path": "freqtrade/util/migrations/migrate_wallet_history.py",
+      "bytes": 8822,
+      "sha256": "c397ab4e069b0933c321e125f84993583e4ee8a7bd9ce6f6567592d29c677ea9",
+      "git_blob_sha1": "d7070ed5fb11b70c8ae65a55fc807af6180cc543"
+    },
+    {
+      "path": "freqtrade/configuration/config_validation.py",
+      "bytes": 17427,
+      "sha256": "7090f2529e39530a448f3430511bd3f99cb3b7eb4ac251d5da1cf12a2ad47580",
+      "git_blob_sha1": "75bfaa11c2035018563b2b8b6512286a96ea141d"
+    },
+    {
+      "path": "freqtrade/data/history/history_utils.py",
+      "bytes": 31395,
+      "sha256": "c14c282a8c1cc662c6285c160c6ba54167583d1a7a5ed300b9f12d7cf044a3ca",
+      "git_blob_sha1": "50c0e6e170e9b586d185a8982989841a508354bf"
+    },
+    {
+      "path": "freqtrade/data/history/__init__.py",
+      "bytes": 469,
+      "sha256": "81333f90b08014e8fa3cbfb42898af7a67cc8d523dfde2d9e9f043da9cffe244",
+      "git_blob_sha1": "bce4bc2843df5adf3ea0e3f894d2b0dcd4cd0142"
+    },
+    {
+      "path": "freqtrade/optimize/optimize_reports/optimize_reports.py",
+      "bytes": 32615,
+      "sha256": "6ae98213facc41065248aa1415328bba37237ba2627f391bde7d84eb699febf6",
+      "git_blob_sha1": "7f18c57da616e2e67e069781dc17c9d3c0d2fe58"
+    },
+    {
+      "path": "freqtrade/optimize/optimize_reports/__init__.py",
+      "bytes": 862,
+      "sha256": "042d2c3200beb22e6edcf7895c639665176eded1dea98713fe393d3f773bb617",
+      "git_blob_sha1": "a41a8ebbf5a3753b0e4c6bf9a3d654450d2184c8"
+    },
+    {
+      "path": "freqtrade/persistence/__init__.py",
+      "bytes": 533,
+      "sha256": "2b79c2d16a202cfa19739931a4cdec9711a573e088cdfb8516c378a730c5da8d",
+      "git_blob_sha1": "4966c0b83f2fa6e6b451fbc0f2be97e9ebdae485"
+    }
+  ],
+  "count": 13,
+  "bytes": 148078,
+  "source_only": true,
+  "vendor_imported": false,
+  "first_path_failure": {
+    "path": "freqtrade/util/migrations.py",
+    "HTTP": 404,
+    "correction": "Original module is package freqtrade/util/migrations/__init__.py; two actual imported children received. No namespace flatten."
+  }
+}

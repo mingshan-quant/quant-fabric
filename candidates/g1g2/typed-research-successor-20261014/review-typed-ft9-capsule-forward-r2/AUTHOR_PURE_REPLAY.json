@@ -1,0 +1,42 @@
+{
+  "actual_utc": "2026-10-14T16:03:00.732545+00:00",
+  "instrumentation": "Only two top-level frozen-output write_text statements omitted; assertions retained",
+  "removed_output_paths": [
+    "HERE / 'AUTHOR_RESULTS.json'",
+    "HERE / 'verification/SYNTHETIC_REQUEST.json'"
+  ],
+  "results": {
+    "Signer": false,
+    "application": false,
+    "cases": [
+      "signed_positive_funding_added_once_two_leg_fees_exact",
+      "original_metadata_seconds_stats_milliseconds_match",
+      "v3_identity_match_is_not_execution_qualification",
+      "signed_negative_funding_subtracted_once",
+      "explicit_funding_zero_fixture",
+      "absent_funding_not_zero_or_complete",
+      "per_order_funding_outside_minified_contract_refused",
+      "metadata_milliseconds_wrong_unit_not_silent_conversion",
+      "trade_outside_native_window_refused",
+      "external_claim_mismatch",
+      "external_time_window_mismatch",
+      "external_params_mismatch",
+      "audit_outside_actual_execution_window",
+      "offline_original_bundle_binding_mismatch",
+      "duplicate_JSON_keys",
+      "raw_decimal_precision_retained_without_float_roundtrip",
+      "original_sorted_params_context_order_invariant"
+    ],
+    "engine": false,
+    "fixture": "one synthetic single-entry-exit linear futures trade and exact source modules",
+    "funding_completeness_from_real_data": false,
+    "grant": false,
+    "network": false,
+    "production": false,
+    "schema": "FT9_capsule_pure_cost_funding_time_author_r2",
+    "tests": 17,
+    "vendor_imported": false
+  },
+  "status": "PASS",
+  "tests": 17
+}

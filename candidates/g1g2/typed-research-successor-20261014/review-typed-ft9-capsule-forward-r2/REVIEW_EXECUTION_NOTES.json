@@ -1,0 +1,17 @@
+{
+  "correction": "Only reviewer expected predicate corrected; fixed candidate bytes unchanged. Safe pure reviewer script repeated, no production or stopped RuleR2 dynamic task replay.",
+  "initial_review_failure": {
+    "actual_exit_code": 2,
+    "actual_predicate": "UNMAPPED",
+    "actual_stage": "CONSUMER",
+    "case": "invalid_archive",
+    "cause": "finite entry allowlist omits codec invalid_archive literal",
+    "classification": "Diagnostic limitation, not source arithmetic CE or acceptance bypass",
+    "expected_predicate": "invalid_archive",
+    "kind": "reviewer expectation mismatch",
+    "raw_error_exported": false
+  },
+  "platform_stopped_RuleR2_dynamic_task_repeated": false,
+  "reviewer_bytecode_created": false,
+  "schema": "independent_review_execution_notes_v1"
+}

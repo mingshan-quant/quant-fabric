@@ -1,0 +1,195 @@
+{
+  "complete_kernel": false,
+  "file_count": 31,
+  "files": [
+    {
+      "bytes": 1217,
+      "git_blob_sha1": "1bb6f7ba02e318bd21d275f83669e860162fc84d",
+      "path": "AUTHOR_RESULTS.json",
+      "sha256": "07497e6661081c4b3d7e7cbcb7173e4213fc7c60623edb3b09bd03a4bfca068f"
+    },
+    {
+      "bytes": 398,
+      "git_blob_sha1": "b2e36cce25bc17715873de8475d078f7e71d1de5",
+      "path": "AUTHOR_SOURCE_INVENTORY.json",
+      "sha256": "823c5e56d32b5f0ce8af91b3b3a07147e159bd67c44de674eecb7d080c30055b"
+    },
+    {
+      "bytes": 2569,
+      "git_blob_sha1": "e19622a1055d2d4c87e9c0ad2b65b48a86e8a5fa",
+      "path": "ENTRY_AND_REMAINING.md",
+      "sha256": "98d472489d3f8927d96757ed9a44cde360a64cf2474cfcbeb8d8290e155526b5"
+    },
+    {
+      "bytes": 1239,
+      "git_blob_sha1": "db17eb23a23dba3470c2d60a2b392dce1f0aa106",
+      "path": "ORIGINAL_BACKTEST_METHOD_INDEX.json",
+      "sha256": "b62725b1897f4c3e86209b32be85e57dd4bfabf88e57933a321b7466306b14a4"
+    },
+    {
+      "bytes": 7862,
+      "git_blob_sha1": "6bce51cff69039656381dfaaa5812b81f31e4eac",
+      "path": "ORIGINAL_SOURCE_INDEX.json",
+      "sha256": "49a1a3ab8f4b5c632b16f27313c7c25f0b7fa6a2671938705a77685226719464"
+    },
+    {
+      "bytes": 910,
+      "git_blob_sha1": "6ee4b7db612cf4ba06d814998a94da2ddfb02e1b",
+      "path": "PATCHED_BOT_RECEPTION.json",
+      "sha256": "8836b50eee3200d4bb1779cdb5f8baf3056398845e51a57e91e33e30b75bc03c"
+    },
+    {
+      "bytes": 4264,
+      "git_blob_sha1": "73e9ceeb6bb82e7b3d22ba25e14c5156b7c2ac56",
+      "path": "SOURCE_CONTRACT_FINAL.json",
+      "sha256": "cfe3fe88e3a9ad4edea2322b7e8a992d48829cc7792df1abcab710bfdb17eff4"
+    },
+    {
+      "bytes": 10281,
+      "git_blob_sha1": "0977386c9bc7c641a85ab9287b9a7d6491ef5c22",
+      "path": "runtime/qf_ft9_memory_export_r1.py",
+      "sha256": "ac6590349ab36c3bcb46196790baea728c0904c9cf68e2a1aa50f56f885f775d"
+    },
+    {
+      "bytes": 3399,
+      "git_blob_sha1": "050499d210a58f27959d85778af11a2ef926e96d",
+      "path": "runtime/qf_ft9_source_inventory_r1.py",
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8"
+    },
+    {
+      "bytes": 10552,
+      "git_blob_sha1": "46b033698534731afc12df98812ceb1dd69a3569",
+      "path": "runtime/qf_native_cashflow_v2.py",
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603"
+    },
+    {
+      "bytes": 19283,
+      "git_blob_sha1": "f109eb6b751acaae1617a5a3a3a21e314aab15a2",
+      "path": "runtime/qf_native_execution_contract.py",
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+    },
+    {
+      "bytes": 29493,
+      "git_blob_sha1": "409584517faf0704a17204beee4b30591cf3ab47",
+      "path": "runtime/qf_research_cashflow.py",
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b"
+    },
+    {
+      "bytes": 972,
+      "git_blob_sha1": "6bb17f01199638f611afd743ff83aeb20455fdf9",
+      "path": "upstream/freqtrade/__init__.py",
+      "sha256": "95845714fc8f4a97c0379e2d2980181e3aac0d81398b89ff134254fe69d5c817"
+    },
+    {
+      "bytes": 23292,
+      "git_blob_sha1": "2a6a94c92a45e53314023b60bd13d034f918c0ce",
+      "path": "upstream/freqtrade/commands/arguments.py",
+      "sha256": "d5dc442fecaa5574fce7ccc8f13c7f7d2f2b4e482fe8e2fa18d75ae04ebfce19"
+    },
+    {
+      "bytes": 5463,
+      "git_blob_sha1": "dc9a8b26205492a6a397f50c7a15e0166c556bf8",
+      "path": "upstream/freqtrade/commands/optimize_commands.py",
+      "sha256": "5004d3b2c7b894a75d29fe9452dab3addb3ddf4e242208768b5e47d0ed0ae8f5"
+    },
+    {
+      "bytes": 2004,
+      "git_blob_sha1": "5e51d46833fcae98e11e115454adf436903bab82",
+      "path": "upstream/freqtrade/configuration/config_secrets.py",
+      "sha256": "2780967f96d003f4ad3994b6830cd3313f24294de70150af74732e23104167b2"
+    },
+    {
+      "bytes": 6665,
+      "git_blob_sha1": "4128af35994712e024a0eaea2e06ebdfb633eb23",
+      "path": "upstream/freqtrade/constants.py",
+      "sha256": "9d7db7b89cb93c1ab7dd1a9934aced94f4fe922373d0ef6451398d9f34c27ed1"
+    },
+    {
+      "bytes": 24979,
+      "git_blob_sha1": "e5429c04d4f5f7963e558c2aea15f029edc52376",
+      "path": "upstream/freqtrade/data/history/datahandlers/idatahandler.py",
+      "sha256": "8459a25bef0c6dd1111d2b993f0b307ddadf67b65bdcaf070e96fe88ff9c3ad2"
+    },
+    {
+      "bytes": 6552,
+      "git_blob_sha1": "baed3e9d9e6bef1be6f1337d22735e31cf20a039",
+      "path": "upstream/freqtrade/data/history/datahandlers/jsondatahandler.py",
+      "sha256": "e33020f61b55a9784b8cba18e5772b3c03a65234dc0c6c502c47e4db657353d6"
+    },
+    {
+      "bytes": 185300,
+      "git_blob_sha1": "5991e887f69fa0e1f907032c2a8f03d0b77f922d",
+      "path": "upstream/freqtrade/exchange/exchange.py",
+      "sha256": "d37a2ed3eeb1b27ea20d154188f3098489e2f578a8143b54894d9929543dfbfb"
+    },
+    {
+      "bytes": 123483,
+      "git_blob_sha1": "c58cc236c56927694561744e79e2a3d938d8b5e7",
+      "path": "upstream/freqtrade/freqtradebot.py",
+      "sha256": "74b5acdce9e60e94b00161c17d73813fb38b94b157c0caf4a03fb7cb86ca8294"
+    },
+    {
+      "bytes": 9325,
+      "git_blob_sha1": "065321bafefec14780aa3549831a30a95bf9662b",
+      "path": "upstream/freqtrade/misc.py",
+      "sha256": "052ee34a4974d6f7ede76be49b710d3d3a46e14913f701eb5c92724b7241acad"
+    },
+    {
+      "bytes": 1497,
+      "git_blob_sha1": "9c3e2f343dd19b03222fda94a921ad08552ac5bc",
+      "path": "upstream/freqtrade/optimize/backtest_caching.py",
+      "sha256": "c4df81ed9ff785d20d73847942cec8f32b2aeb4e8b36e33a1fd11154eeb1078d"
+    },
+    {
+      "bytes": 82552,
+      "git_blob_sha1": "e26d2b457cd7ab957c1bb32441227f6f72eaeba3",
+      "path": "upstream/freqtrade/optimize/backtesting.py",
+      "sha256": "1b185dfe44e5b0cbab0f2e35fae8c6f545c9aa987d556cd019bea1bd8880bfd1"
+    },
+    {
+      "bytes": 6305,
+      "git_blob_sha1": "c4f20e3e4d5163bb1fb025f866a03eca7fd5efb1",
+      "path": "upstream/freqtrade/optimize/optimize_reports/bt_storage.py",
+      "sha256": "1188cb6d128fbeb8b20c7b735bb7de6f8235872030c9eae466f9fe3536f40e18"
+    },
+    {
+      "bytes": 87445,
+      "git_blob_sha1": "882f2035cd61ff76eeceea3a605029c7d85e0e65",
+      "path": "upstream/freqtrade/persistence/trade_model.py",
+      "sha256": "0967c4702b0b57e8fdabeb915d205a7fcfca43b5a224708660b733b7260931c6"
+    },
+    {
+      "bytes": 24307,
+      "git_blob_sha1": "439a4a7da23230e208fcd1a413fdc3bae1393fc4",
+      "path": "upstream/original_io_v3.py",
+      "sha256": "4626f1da89c31ddb860510a3901e4a0d9c2d809659f177d7d31065ba380c8ea2"
+    },
+    {
+      "bytes": 10696,
+      "git_blob_sha1": "2287d8a865c0e4a7efb40203c6ec20a8b9f8e0bc",
+      "path": "upstream/qf_freqtrade_offline_metadata.py",
+      "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2"
+    },
+    {
+      "bytes": 13197,
+      "git_blob_sha1": "facf42a3df17926904cd6b0f9cc93858f0e94985",
+      "path": "upstream/qf_native_execution_artifact.py",
+      "sha256": "9dbbc4140fac2dbcfb8eaad2cc968f9b1fa01d1766609a85257dcd83ef33331c"
+    },
+    {
+      "bytes": 6683,
+      "git_blob_sha1": "e02b1cde24d7305d6fcb035d2cef9f7505b7c515",
+      "path": "verification/pure_data.py",
+      "sha256": "635a1421d5ed722fc39b9fdc2f442c87db26a7c30ea1e9b71046b48c53edc83d"
+    },
+    {
+      "bytes": 1749,
+      "git_blob_sha1": "de15ca14fabf92e06ba4d79bb6a749f67bc930a4",
+      "path": "verification/source_inventory_data.py",
+      "sha256": "9542b144e5478b2cd5dfc2f0d665ffc90b0e8d70e7fbf990a840627629df8f9a"
+    }
+  ],
+  "schema": "FT9_memory_export_r1_source_manifest",
+  "source_only": true,
+  "total_bytes": 713933
+}

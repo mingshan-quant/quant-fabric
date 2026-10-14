@@ -1,0 +1,54 @@
+{
+  "engine_vendor_target": {
+    "actual_install_or_loaded_proven": false,
+    "official_commit": "1f394eaebc2f46a83d26971388628707802f8602",
+    "patched_BOT": "74b5acdce9e60e94b00161c17d73813fb38b94b157c0caf4a03fb7cb86ca8294",
+    "source_profile": "freqtrade-2026.9-staged-v1",
+    "target_expression": "Qualified READY binding layout['repo_dir']/freqtrade"
+  },
+  "exact_runtime_files": [
+    {
+      "path": "runtime/qf_ft9_verifier_entry_r2.py",
+      "sha256": "3aa14e9041ae44b8df27acc15ec9067aac77d8b7f3644cf262004fd08cbb66f9"
+    },
+    {
+      "path": "runtime/qf_ft9_capsule_forward_r2.py",
+      "sha256": "2c2110a0ea086cd21595fc69244091fb6d8f1e21c5d61bb8fae4de953ec6e667"
+    },
+    {
+      "path": "runtime/qf_ft9_memory_export_r1.py",
+      "sha256": "ac6590349ab36c3bcb46196790baea728c0904c9cf68e2a1aa50f56f885f775d"
+    },
+    {
+      "path": "runtime/qf_native_execution_contract.py",
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+    },
+    {
+      "path": "runtime/qf_native_cashflow_v2.py",
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603"
+    },
+    {
+      "path": "runtime/qf_research_cashflow.py",
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b"
+    }
+  ],
+  "forbidden_target": "No bb584 overlay of current RUN/Worker global qf_native_execution_contract765ea; no main API core replacement",
+  "offline_installer": {
+    "execution_order": "Original isolated runtime bootstrap first verifies runtime imports/launch checks, then runpy.run_path(metadata_path)[install_from_env](); no task-specified metadata path",
+    "function": "runtime_command",
+    "lines": [
+      287,
+      299
+    ],
+    "manifest_condition": "One authenticated active Worker manifest file row path==name, exact sha256 and plain physical source",
+    "module": "qf_freqtrade_offline_metadata.py",
+    "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2",
+    "source": "/workspace/typed-research-successor-20261014/typed-engine-migration-r2/upstream/runtime_binding.py",
+    "source_sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+    "target_expression": "Path(qualified_runtime_binding.__file__).resolve().parent / 'qf_freqtrade_offline_metadata.py'"
+  },
+  "production_modified": false,
+  "pure_verifier_target": "Separate immutable source-qualified verifier directory; preserve flat original cost import names solely inside dedicated fresh interpreter",
+  "schema": "FT9_capsule_install_mapping_source_r2",
+  "stage_only": true
+}

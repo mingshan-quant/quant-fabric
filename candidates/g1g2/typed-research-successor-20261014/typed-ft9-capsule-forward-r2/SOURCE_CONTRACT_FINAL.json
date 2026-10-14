@@ -1,0 +1,95 @@
+{
+  "FT8_changed": false,
+  "Provider": false,
+  "Signer": false,
+  "application": false,
+  "audit_checks": "Original offline audit schema/installed/version/network block; expected original bundle+contract hashes; installed time inside independently supplied execution window; no runtime identity from params fallback",
+  "context_fields": [
+    "schema",
+    "task_id",
+    "claim_id",
+    "worker_generation",
+    "params_sha256",
+    "grant_sha256",
+    "runtime_ready_sha256",
+    "parent_window_sha256"
+  ],
+  "economic_result": false,
+  "engine": false,
+  "failures": {
+    "exception_class": "finite set/OTHER",
+    "exit_code": 2,
+    "first_failure_preserved": true,
+    "predicate": "finite literal allowlist; other failure UNMAPPED",
+    "raw_error_exported": false,
+    "retry": false,
+    "stage": [
+      "SOURCE",
+      "INPUT",
+      "CONSUMER",
+      "OUTPUT"
+    ]
+  },
+  "grant": false,
+  "installed": false,
+  "limits": {
+    "audit_bytes": 262144,
+    "capsule_bytes": 6291456,
+    "input_bytes": 12582912,
+    "metadata_bytes": 1048576,
+    "output_bytes": 2097152,
+    "source_header_bytes": 16384,
+    "stats_bytes": 4194304,
+    "strategy_bytes": 131072,
+    "trades": 1000
+  },
+  "lossless_cost_decode": "Original load_export_bytes parse_float=Decimal; metadata parse_float=Decimal; exact raw byte hashes retained. No float/default=str roundtrip.",
+  "namespace": {
+    "child_imports": "only exact local pure source files; -I -B -S; clean flat cost namespace; cold compilation ignores PYC",
+    "dedicated_isolated_verifier": true,
+    "new_execution_contract": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+    "old_RUN_execution_contract": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+    "parent_passes": "plain bounded capsule/params/context/window only; parent imports no new cost/vendor",
+    "same_name_overlay_forbidden": true
+  },
+  "native": false,
+  "network": false,
+  "old_R1_frozen_changed": false,
+  "original_reuse": {
+    "Decimal_calculator": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+    "R1_source_manifest": "6db41f0944ae54a223613de29ae4cb14428dd734fbd4f90a2a54ca9931380fcd",
+    "cashflow_v2": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+    "execution_contract_v3": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+  },
+  "params_digest": "Exact original sorted JSON separators/allow_nan=False SHA256 semantics; input tree/bytes bounded first",
+  "remaining_adoption": [
+    "Main source-only stage then independent accepted source/RUN/loaded bindings",
+    "Original current resource cut, READY, grant/claim and real runtime audit; no expired scope reuse"
+  ],
+  "remaining_source": [
+    "Source-qualified actual FT9 Backtesting constructor/start entry and dependent helper graph",
+    "Actual child/native/descriptor effects control; Python audit alone cannot establish it",
+    "Original Job/RAM/lease and same-cut P/CPday finite parent write window consumes results and capsule",
+    "Parent original runtime bootstrap must expose this explicit pure-verifier mode with source/Python/timeout binding"
+  ],
+  "request_fields": [
+    "capsule_b64",
+    "params",
+    "context",
+    "window"
+  ],
+  "result_qualification": "Association and v3 arithmetic only; archive/audit authentication, loaded runtime, resource, execution and economic admission explicitly false",
+  "schema": "FT9_paired_capsule_source_contract_r2",
+  "source_interfaces": [
+    "runtime/qf_ft9_capsule_forward_r2.py:make_capsule",
+    "runtime/qf_ft9_capsule_forward_r2.py:read_capsule",
+    "runtime/qf_ft9_capsule_forward_r2.py:recompute_paired",
+    "runtime/qf_ft9_verifier_entry_r2.py"
+  ],
+  "status": "PURE_CAPTURE_CONSUMER_AND_ISOLATED_ENTRY_FIXED_NOT_ENGINE_QUALIFIED",
+  "tests": {
+    "cost_funding_time_and_binding": 17,
+    "isolated_positive_and_empty_input_refusal": 2,
+    "no_old_R1_replay": true
+  }
+}

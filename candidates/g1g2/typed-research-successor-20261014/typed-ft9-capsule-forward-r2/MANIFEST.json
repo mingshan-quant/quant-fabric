@@ -1,0 +1,111 @@
+{
+  "complete_kernel": false,
+  "file_count": 17,
+  "files": [
+    {
+      "bytes": 509,
+      "git_blob_sha1": "ad7a2b5f4f5ca1042c6551b6b171b672b676045f",
+      "path": "AUTHOR_HARNESS_CORRECTIONS.json",
+      "sha256": "4c46228ff69a8a24ffbbdfb5594dec7c831b8c9170828753bb53186583b43a2d"
+    },
+    {
+      "bytes": 703,
+      "git_blob_sha1": "18219a16d6402480e8298e455e961af8f7820614",
+      "path": "AUTHOR_ISOLATED_VERIFIER.json",
+      "sha256": "4ad5ba001ba7a79b4f79330d13fdd451ac6788070d6086c88978551916cce6e7"
+    },
+    {
+      "bytes": 1190,
+      "git_blob_sha1": "ff0e1782af8d96bab26d9d167ec56c1d195c6805",
+      "path": "AUTHOR_RESULTS.json",
+      "sha256": "c3429a84b87e1240fd27df2df18c1502a1bff6d486c49bba3fee9d97f074e2c7"
+    },
+    {
+      "bytes": 2485,
+      "git_blob_sha1": "0ecfc5eb1f24e5708d819dbbb1845a37ff367cab",
+      "path": "ENTRY_AND_REMAINING.md",
+      "sha256": "2aad95e487f362995302c1bc81fee68d34cf15a6a2b70546a643e414eadf72c8"
+    },
+    {
+      "bytes": 1452,
+      "git_blob_sha1": "8f9f226d364f2b394bb6d3e0c784c00506a1b9b3",
+      "path": "EXACT_REUSE_INDEX.json",
+      "sha256": "ccb2d4d2754a7109532609f27b76f874a0032ecb2bf4b1ccede5270643c05f62"
+    },
+    {
+      "bytes": 2593,
+      "git_blob_sha1": "64b4f86a8daec7f3acbb8863f295bbe921ab6a43",
+      "path": "INSTALL_MAPPING.json",
+      "sha256": "97475dfb3380cb3051b516bb674669e0d588f82752971107799d97b69a6df80c"
+    },
+    {
+      "bytes": 7579,
+      "git_blob_sha1": "5afa168a4fb182fb5da5fbfb89147666a92a915f",
+      "path": "PREDECESSOR_MANIFEST_R1.json",
+      "sha256": "6db41f0944ae54a223613de29ae4cb14428dd734fbd4f90a2a54ca9931380fcd"
+    },
+    {
+      "bytes": 3956,
+      "git_blob_sha1": "ac6b314b35ba8c61567490d2d118e68619ae4526",
+      "path": "SOURCE_CONTRACT_FINAL.json",
+      "sha256": "92dfb6d6d207caede66fe076af3926b780cd369eb2ee290349f03276dd1362e4"
+    },
+    {
+      "bytes": 10089,
+      "git_blob_sha1": "5479cb25f1e375a50190bec93de5c1812e51e133",
+      "path": "runtime/qf_ft9_capsule_forward_r2.py",
+      "sha256": "2c2110a0ea086cd21595fc69244091fb6d8f1e21c5d61bb8fae4de953ec6e667"
+    },
+    {
+      "bytes": 10281,
+      "git_blob_sha1": "0977386c9bc7c641a85ab9287b9a7d6491ef5c22",
+      "path": "runtime/qf_ft9_memory_export_r1.py",
+      "sha256": "ac6590349ab36c3bcb46196790baea728c0904c9cf68e2a1aa50f56f885f775d"
+    },
+    {
+      "bytes": 3399,
+      "git_blob_sha1": "050499d210a58f27959d85778af11a2ef926e96d",
+      "path": "runtime/qf_ft9_source_inventory_r1.py",
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8"
+    },
+    {
+      "bytes": 5990,
+      "git_blob_sha1": "f294f23d012cd0bcb8ebb3eb7b4c05fd5849d613",
+      "path": "runtime/qf_ft9_verifier_entry_r2.py",
+      "sha256": "3aa14e9041ae44b8df27acc15ec9067aac77d8b7f3644cf262004fd08cbb66f9"
+    },
+    {
+      "bytes": 10552,
+      "git_blob_sha1": "46b033698534731afc12df98812ceb1dd69a3569",
+      "path": "runtime/qf_native_cashflow_v2.py",
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603"
+    },
+    {
+      "bytes": 19283,
+      "git_blob_sha1": "f109eb6b751acaae1617a5a3a3a21e314aab15a2",
+      "path": "runtime/qf_native_execution_contract.py",
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+    },
+    {
+      "bytes": 29493,
+      "git_blob_sha1": "409584517faf0704a17204beee4b30591cf3ab47",
+      "path": "runtime/qf_research_cashflow.py",
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b"
+    },
+    {
+      "bytes": 7986,
+      "git_blob_sha1": "0d33dec41aaf53a82a0477b481bbf4fc8d75b1ea",
+      "path": "verification/SYNTHETIC_REQUEST.json",
+      "sha256": "33416b6e12391492e56d14947df62515bbdb479fdbe17aa3e8dcf78a850d04fe"
+    },
+    {
+      "bytes": 8396,
+      "git_blob_sha1": "434f777d5d7ffbad46b402264a834467dd34c201",
+      "path": "verification/capsule_cost_data.py",
+      "sha256": "9f12eb09d8966c89aca0a8f03124ffb78ba1bd6e5aed43f0e4f7fc8fc06a72d5"
+    }
+  ],
+  "schema": "FT9_capsule_pure_forward_r2_manifest",
+  "source_only": true,
+  "total_bytes": 125936
+}

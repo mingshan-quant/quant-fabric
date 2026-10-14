@@ -1,0 +1,17 @@
+{
+  "schema": "FT9_capsule_author_harness_corrections_r2",
+  "failures": [
+    {
+      "stage": "parse",
+      "exception": "IndentationError",
+      "scope": "author fixture leading indentation corrected before tests ran"
+    },
+    {
+      "stage": "synthetic audit fixture",
+      "predicate": "audit_execution_window",
+      "scope": "hardcoded synthetic Unix epoch corrected using UTC datetime; no production call"
+    }
+  ],
+  "actual_native_failure_claim": false,
+  "old_failed_tasks_changed": false
+}

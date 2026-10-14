@@ -1,0 +1,200 @@
+{
+  "actual_utc": "2026-10-14T16:03:02.085275+00:00",
+  "cases": [
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "-S",
+        "/workspace/typed-research-successor-20261014/typed-ft9-capsule-forward-r2/runtime/qf_ft9_verifier_entry_r2.py"
+      ],
+      "case": "isolated_positive",
+      "exit_code": 0,
+      "predicate": null,
+      "stage": null,
+      "stderr_bytes": 0,
+      "stdout_bytes": 7397,
+      "stdout_sha256": "ead19462beee7809f971c09768b6c7c9a5530bf6f4633da1d0dd44f4fa0ed432"
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "-S",
+        "/workspace/typed-research-successor-20261014/typed-ft9-capsule-forward-r2/runtime/qf_ft9_verifier_entry_r2.py"
+      ],
+      "case": "empty_input",
+      "exit_code": 2,
+      "predicate": "input_byte_bound",
+      "stage": "INPUT",
+      "stderr_bytes": 0,
+      "stdout_bytes": 282,
+      "stdout_sha256": "3bc959af2c922d12f8a849e5f6193a0ade2a27ae09468fc28f289c6025e51804"
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "-S",
+        "/workspace/typed-research-successor-20261014/typed-ft9-capsule-forward-r2/runtime/qf_ft9_verifier_entry_r2.py"
+      ],
+      "case": "bad_JSON",
+      "exit_code": 2,
+      "predicate": "UNMAPPED",
+      "stage": "INPUT",
+      "stderr_bytes": 0,
+      "stdout_bytes": 279,
+      "stdout_sha256": "cbe8cf0f4b157dbfc07a6d3a72a21bc6a3d5f53dea86b00dfc90531710b1f08f"
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "-S",
+        "/workspace/typed-research-successor-20261014/typed-ft9-capsule-forward-r2/runtime/qf_ft9_verifier_entry_r2.py"
+      ],
+      "case": "duplicate_request_key",
+      "exit_code": 2,
+      "predicate": "duplicate_JSON_key",
+      "stage": "INPUT",
+      "stderr_bytes": 0,
+      "stdout_bytes": 284,
+      "stdout_sha256": "06c1c52df9789819e4b789bc1daf7b0fbe7b68f266063d4dc23a7b9d9902c29f"
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "-S",
+        "/workspace/typed-research-successor-20261014/typed-ft9-capsule-forward-r2/runtime/qf_ft9_verifier_entry_r2.py"
+      ],
+      "case": "missing_request_fields",
+      "exit_code": 2,
+      "predicate": "request_fields",
+      "stage": "INPUT",
+      "stderr_bytes": 0,
+      "stdout_bytes": 280,
+      "stdout_sha256": "754151ba2c1ddd2c303bb3d8e100580aaa7c58a08b85c39dc956c2c9b5b5520b"
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "-S",
+        "/workspace/typed-research-successor-20261014/typed-ft9-capsule-forward-r2/runtime/qf_ft9_verifier_entry_r2.py"
+      ],
+      "case": "nonfinite_input",
+      "exit_code": 2,
+      "predicate": "nonfinite_input",
+      "stage": "INPUT",
+      "stderr_bytes": 0,
+      "stdout_bytes": 281,
+      "stdout_sha256": "8a9a26f1f0924aae3ba203b70e6ee8cf3c5af7b2c776a910ff6b10cda84bfb06"
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-S",
+        "/workspace/typed-research-successor-20261014/typed-ft9-capsule-forward-r2/runtime/qf_ft9_verifier_entry_r2.py"
+      ],
+      "case": "wrong_isolation_flags",
+      "exit_code": 2,
+      "predicate": "isolated_no_site_no_bytecode_required",
+      "stage": "SOURCE",
+      "stderr_bytes": 0,
+      "stdout_bytes": 304,
+      "stdout_sha256": "67e402247c889858f643c51a25dbf54f3b612ba8cf45d5c68835b13963c3e6a0"
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "-S",
+        "/workspace/typed-research-successor-20261014/typed-ft9-capsule-forward-r2/runtime/qf_ft9_verifier_entry_r2.py",
+        "untrusted-secret"
+      ],
+      "case": "extra_argv",
+      "exit_code": 2,
+      "predicate": "no_arbitrary_arguments",
+      "stage": "SOURCE",
+      "stderr_bytes": 0,
+      "stdout_bytes": 289,
+      "stdout_sha256": "43c139ca898e5b2138972a8b015c7ba836fd85c5b1f478408c426da0686e6839"
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "-S",
+        "/workspace/typed-research-successor-20261014/typed-ft9-capsule-forward-r2/runtime/qf_ft9_verifier_entry_r2.py"
+      ],
+      "case": "invalid_base64",
+      "exit_code": 2,
+      "predicate": "UNMAPPED",
+      "stage": "INPUT",
+      "stderr_bytes": 0,
+      "stdout_bytes": 269,
+      "stdout_sha256": "f338a43c31e93001dd4d1d7306eb0d2a17f3f75f7396485848d727f28d12891d"
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "-S",
+        "/workspace/typed-research-successor-20261014/typed-ft9-capsule-forward-r2/runtime/qf_ft9_verifier_entry_r2.py"
+      ],
+      "case": "different_claim",
+      "exit_code": 2,
+      "predicate": "external_context_or_window_mismatch",
+      "stage": "CONSUMER",
+      "stderr_bytes": 0,
+      "stdout_bytes": 304,
+      "stdout_sha256": "ac62d15b95095c52beae46580db085d78e9be1cdcdbd78cc7bf2c813e3888e89"
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "-S",
+        "/workspace/typed-research-successor-20261014/typed-ft9-capsule-forward-r2/runtime/qf_ft9_verifier_entry_r2.py"
+      ],
+      "case": "bool_seconds",
+      "exit_code": 2,
+      "predicate": "execution_window",
+      "stage": "CONSUMER",
+      "stderr_bytes": 0,
+      "stdout_bytes": 285,
+      "stdout_sha256": "402057ff8215b7e019803b907cd94d1ab5bc9e657e818506d2634f317c9a196e"
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "-S",
+        "/workspace/typed-research-successor-20261014/typed-ft9-capsule-forward-r2/runtime/qf_ft9_verifier_entry_r2.py"
+      ],
+      "case": "invalid_archive",
+      "exit_code": 2,
+      "predicate": "UNMAPPED",
+      "stage": "CONSUMER",
+      "stderr_bytes": 0,
+      "stdout_bytes": 277,
+      "stdout_sha256": "4d14e0f035a675077cd25a288f97c5d636859337c774bbca1a311f1ccff638e7"
+    }
+  ],
+  "scope": "Fixed fresh isolated pure verifier only, not application or native process qualification",
+  "status": "PASS",
+  "tests": 12
+}

@@ -1,0 +1,81 @@
+{
+  "accepted_scope": [
+    "Exact original R1 five-runtime byte reuse and three cost-source SHA/Gitblob identity; old parent execution-contract765ea not overlaid",
+    "Pure bounded five-member ZIP_STORED capsule with raw stats/metadata byte identity and original Decimal cashflow decoding",
+    "Original v3 explicit source/profile selector, signed funding exactly once, two fee legs, absent/null funding remains incomplete with totals null",
+    "External task/claim/generation/params/grant/READY/parent-window association; seconds execution window and milliseconds trade/seconds metadata semantics retained",
+    "Independent fresh -I -B -S pure verifier loads only five exact local project sources through cold compilation, terminal source recheck, bounded stdin/stdout, finite refusal JSON exit2"
+  ],
+  "activity": {
+    "API": false,
+    "Signer": false,
+    "Worker": false,
+    "application_imported": false,
+    "dynamic_namespace_or_FunctionType_replacement": false,
+    "engine": false,
+    "native_Job": false,
+    "network": false,
+    "observed_model_usage": null,
+    "production": false,
+    "pure_verifier_subprocesses": 24,
+    "pure_verifier_unique_cases": 12,
+    "usage_reason": "Platform does not provide reliable token/cost telemetry for this delegated review; no zero inference.",
+    "vendor_imported": false
+  },
+  "actual_utc": "2026-10-14T16:04:42.875076+00:00",
+  "deliverables": [
+    "INTEGRITY_RESULTS.json",
+    "STATIC_RESULTS.json",
+    "AUTHOR_PURE_REPLAY.json",
+    "INDEPENDENT_PURE_RESULTS.json",
+    "ISOLATED_ENTRY_RESULTS.json",
+    "REVIEW_EXECUTION_NOTES.json",
+    "run_review.py"
+  ],
+  "findings": [
+    "Strategy filename/source contract inherited unchanged from accepted R1; embedded bytes exactly equal derived source. No basename fallback or arbitrary module input.",
+    "Stats and metadata raw JSON are stored verbatim and SHA-bound, never float/default=str reconstructed before cost evaluation. Original signed positive/negative/explicit-zero funding and fee tests reproduce expected arithmetic.",
+    "Matching capsule hashes and audit/context fields prove association only. Their upstream authenticity is not established; all returned archive/auth/loaded/resource/execution/economic flags remain false.",
+    "Audit uses original installed/version/offline network-block fields and expected bundle/contract hashes; installed time must be aware and within independently supplied execution seconds.",
+    "Input invalid JSON/base64 produces finite UNMAPPED; codec invalid_archive also maps UNMAPPED because absent from entry allowlist. This diagnostic specificity limitation is preserved; stage/exit2/raw false remain correct."
+  ],
+  "limits_and_remaining": [
+    "No actual funding data completeness, runtime audit provenance, claim authority or source custody is certified by synthetic inputs.",
+    "No actual vendor/Backtesting constructor/start graph, kernel or child effects containment is qualified; capsule is a pure payload, not parent-window authorization.",
+    "Original parent must bind immutable verifier/Python/timeout/process ownership and consume same-cut resource P/CPday, Job/lease and finite write window. Source review does not require future live receipts, but cannot certify this unfinished integration.",
+    "Verifier isolation is fresh interpreter namespace separation, not an OS/native effects sandbox. Its own entry/interpreter deployment identity remains original-parent responsibility.",
+    "Old public cost module, FT8, current RUN/API/Worker, charges, UNKNOWN, expired scope and fixed R1 bytes remain unchanged."
+  ],
+  "reviewer": "/root/native_assembly_review_r2",
+  "schema": "independent_FT9_capsule_source_arithmetic_review_r2",
+  "subject": {
+    "bytes": 125936,
+    "capsule_sha256": "2c2110a0ea086cd21595fc69244091fb6d8f1e21c5d61bb8fae4de953ec6e667",
+    "contract_sha256": "92dfb6d6d207caede66fe076af3926b780cd369eb2ee290349f03276dd1362e4",
+    "directory": "/workspace/typed-research-successor-20261014/typed-ft9-capsule-forward-r2",
+    "entry_sha256": "3aa14e9041ae44b8df27acc15ec9067aac77d8b7f3644cf262004fd08cbb66f9",
+    "files": 17,
+    "manifest_sha256": "61eb5abd9e5babbf590e5706ca18f59a046a822490a086cf6ec9351097c4b445"
+  },
+  "validation": {
+    "all_isolated_stderr_empty": true,
+    "all_manifest_size_sha_gitblob_before_after_match": true,
+    "author_instrumentation": "Only two frozen-output write_text statements omitted by reviewer AST; original assertions and pure data code retained. No runtime function/global replacement.",
+    "author_pure_cases_replayed": 17,
+    "empty_input_stdout_bytes": 282,
+    "empty_input_stdout_sha256": "3bc959af2c922d12f8a849e5f6193a0ade2a27ae09468fc28f289c6025e51804",
+    "independent_pure_data_cases": 23,
+    "isolated_entry_cases": 12,
+    "positive_stdout_bytes": 7397,
+    "positive_stdout_sha256": "ead19462beee7809f971c09768b6c7c9a5530bf6f4633da1d0dd44f4fa0ed432",
+    "r1_review_reused": {
+      "path": "review-typed-ft9-memory-export-r1/REVIEW.json",
+      "sha256": "e5ee2c15c9524e1810fe76e829cb7e293dcf315a253c846e4f946e41da7356fe"
+    },
+    "safe_reviewer_rerun_reason": "Initial reviewer expected invalid_archive literal; actual finite UNMAPPED prompted corrected expectation. Both passes preserved candidate hashes.",
+    "safe_reviewer_script_runs": 2,
+    "stopped_RuleR2_dynamic_task_repeated": false,
+    "total_cases": 52
+  },
+  "verdict": "LIMITED_COMPONENT_SOURCE_AND_PURE_ARITHMETIC_GO_NOT_LIVE_QUALIFICATION"
+}
