@@ -1,0 +1,26 @@
+{
+  "schema": "non_secret_engineering_evidence_index_v1",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "packet": {
+    "path": "MAIN_SOURCE_AND_ACTUAL_REPLY_01.json",
+    "bytes": 30873,
+    "sha256": "5550c8ef18f4a56da48acc769954961f55887d09198257a85aad0b0aecfb13b6",
+    "Google01": "1ykkIETIkFAu_vGhiJqM5xkfjJMyvZIP6",
+    "Google_full_readback_utc": "2026-10-14T05:02:18.127Z"
+  },
+  "interpretation": "R3 source-qualified Gateway readonly observation; native R1 ACK RETURN and R2 source-only repair; old epoch already unissuable. No config/job/activation/scope/grant/engine adoption or economic result claimed.",
+  "preserved": {
+    "old_failed7754": true,
+    "old_costs_held_unknown": true,
+    "old_subject": true
+  },
+  "responsibility": {
+    "Main": "onsite unique integration",
+    "Cloud": "original typed source and forward subject",
+    "Hermes": "original native governance only after genuine qualification",
+    "Dots": "original coordination consumer"
+  },
+  "secret_material": false,
+  "live_DB": false,
+  "production_accepted": false
+}
