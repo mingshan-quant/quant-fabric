@@ -1,0 +1,72 @@
+{
+  "schema": "independent_source_package_static_r7_r6",
+  "actual_utc": "2026-10-14T15:38:36.458055+00:00",
+  "status": "STATIC_DATA_PASS",
+  "manifest_sha256": "a24eb1e8c24469710dae8530dcfc993a9517fab6b1782f4e6dddc1c02436b72c",
+  "files": 14,
+  "bytes": 176094,
+  "all_size_sha_gitblob_match": true,
+  "carrier_sha256": "66fcb33bf28f1ce2f649982a2048b7f49061667eaff512f0845bacd9ea35c0d0",
+  "hash63_ordinal_sequence_unchanged": true,
+  "dependency_index61_byte_exact": true,
+  "changed_AST_bodies": [
+    "FixedSourceFinder",
+    "fixed_import_classes",
+    "import_fixed_sources",
+    "qualify"
+  ],
+  "original_builder_byte_exact": true,
+  "package_specs_data": [
+    {
+      "name": "qf_d_storage",
+      "origin": "/bounded/pinned/package/qf_d_storage/__init__.py",
+      "parent": "qf_d_storage",
+      "child_search_locations": [
+        "/bounded/pinned/package/qf_d_storage"
+      ]
+    },
+    {
+      "name": "qf_d_storage.checkpoint",
+      "origin": "/bounded/pinned/package/qf_d_storage/checkpoint.py",
+      "parent": "qf_d_storage",
+      "child_search_locations": null
+    },
+    {
+      "name": "qf_d_storage.consumer",
+      "origin": "/bounded/pinned/package/qf_d_storage/consumer.py",
+      "parent": "qf_d_storage",
+      "child_search_locations": null
+    },
+    {
+      "name": "qf_d_storage.sampler",
+      "origin": "/bounded/pinned/package/qf_d_storage/sampler.py",
+      "parent": "qf_d_storage",
+      "child_search_locations": null
+    },
+    {
+      "name": "qf_d_storage.shanghai_zone",
+      "origin": "/bounded/pinned/package/qf_d_storage/shanghai_zone.py",
+      "parent": "qf_d_storage",
+      "child_search_locations": null
+    },
+    {
+      "name": "qf_d_storage.storage_v2",
+      "origin": "/bounded/pinned/package/qf_d_storage/storage_v2.py",
+      "parent": "qf_d_storage",
+      "child_search_locations": null
+    }
+  ],
+  "author_result_identity": {
+    "bytes": 1158,
+    "sha256": "f6adcf01b5f0f89ed46e78d549f62f08d61ea82e76752570f40587aef90becab"
+  },
+  "carrier_imported": false,
+  "Finder_executed": false,
+  "source_graph_executed": false,
+  "hooks_installed": false,
+  "Worker_executed": false,
+  "app": false,
+  "process": false,
+  "native": false,
+  "dynamic_qualification": false
+}

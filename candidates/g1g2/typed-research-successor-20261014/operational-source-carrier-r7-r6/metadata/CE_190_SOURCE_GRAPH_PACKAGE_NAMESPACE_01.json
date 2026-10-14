@@ -1,0 +1,128 @@
+{
+  "Finder_probes": [
+    {
+      "code": "IMPORT_GRAPH",
+      "fullname": "qf_d_storage",
+      "original_Finder_called": true
+    },
+    {
+      "code": "IMPORT_GRAPH",
+      "fullname": "qf_d_storage.checkpoint",
+      "original_Finder_called": true
+    },
+    {
+      "code": "IMPORT_GRAPH",
+      "fullname": "qf_d_storage.consumer",
+      "original_Finder_called": true
+    }
+  ],
+  "activity": {
+    "Finder_inserted": false,
+    "SSH_or_native_or_production": false,
+    "Worker_or_config_called": false,
+    "application_imports": false,
+    "guarded_file_probe": "qualification reads only fixed carrier source; checking bypass is declared for this isolated method-only probe",
+    "meta_path_changed": false,
+    "model_or_Provider": false,
+    "source_edited": false
+  },
+  "actual_cold_import_edge": {
+    "imports": [
+      {
+        "line": 19,
+        "module": "qf_d_storage",
+        "names": [
+          "consumer"
+        ]
+      },
+      {
+        "line": 20,
+        "module": "qf_d_storage.checkpoint",
+        "names": [
+          "Checkpoint",
+          "MAX_RECORD",
+          "decode",
+          "plain"
+        ]
+      }
+    ],
+    "path": "qf_d_finite_positive_operational_bootstrap_v6.py",
+    "sha256": "016a06fa4ce87bbc40ae8b180aa015d9b58421d6494938961060dc659f71d2ef"
+  },
+  "cause_unique_actual7866": false,
+  "claim": "Cold genuine qf_d_storage package namespace is rejected as unknown. Warm module may hide this; no actual Windows cold state inferred.",
+  "exact189": {
+    "manifest_identity_hash": "9d7011a48dc1d59699cd1e8248169d68e2aee5d3a385561ed2bdeff28702f942",
+    "manifest_sha256": "b2f5e6b4d112c3e5ae81c6989d54ede00436180676d5434ed6f51b94837fb29a",
+    "package_sha256": "20576613adb94c325deb45b7dce9c6de9eff88ebf70a5cc85da5f74847b17a0a",
+    "source_hash": "6144cd6bb9dc38bff8e38b1e48e5862b149451a82b7192bde0d9b776bf26e8b3",
+    "worker_version": "1.1.23.189"
+  },
+  "manifest_sha256": "0863161a2d2965b4382285d11d8c14bfa57b7ff18ee0e0a0be17d7792801c36c",
+  "minimal_forward": "Original Cloud must bind exact original qualified package names/targets/submodule search locations in fixed graph; preserve61 bytes and existing native/network/write guards. Composer must not flatten, duplicate, rename or add an arbitrary loader allowlist.",
+  "mismatch_count": 6,
+  "mismatches": [
+    {
+      "actual_target": "qf_d_storage/__init__.py",
+      "declared_module": "__init__",
+      "declared_target": "__init__.py",
+      "ordinal": 0,
+      "sha256": "761c302e3f3daf2754008199178e71a23ee0110bbd232c2e87150285728849f8"
+    },
+    {
+      "actual_target": "qf_d_storage/checkpoint.py",
+      "declared_module": "checkpoint",
+      "declared_target": "checkpoint.py",
+      "ordinal": 1,
+      "sha256": "7b41abdef3b4a6681b06dcc5199a691e4654074fdd6963233f59fa3f86696000"
+    },
+    {
+      "actual_target": "qf_d_storage/consumer.py",
+      "declared_module": "consumer",
+      "declared_target": "consumer.py",
+      "ordinal": 2,
+      "sha256": "877769f2349dee4520ab1b78a20a2f798466aa13e656fabaebd3357bcabed1a9"
+    },
+    {
+      "actual_target": "qf_d_storage/sampler.py",
+      "declared_module": "sampler",
+      "declared_target": "sampler.py",
+      "ordinal": 60,
+      "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865"
+    },
+    {
+      "actual_target": "qf_d_storage/shanghai_zone.py",
+      "declared_module": "shanghai_zone",
+      "declared_target": "shanghai_zone.py",
+      "ordinal": 61,
+      "sha256": "fc4c3ef3947661676a88342ff3a0c87a60f6fd9b3a14b414c58b96f444584866"
+    },
+    {
+      "actual_target": "qf_d_storage/storage_v2.py",
+      "declared_module": "storage_v2",
+      "declared_target": "storage_v2.py",
+      "ordinal": 62,
+      "sha256": "c36e0c33a1f9c4f5aae2517a8210ad04089773e83ff5151fff18da355ae5d789"
+    }
+  ],
+  "new_generation_or_INPUT": false,
+  "old7866_and189001_and_fees_unchanged": true,
+  "package_built": false,
+  "schema": "CE_190_SOURCE_GRAPH_PACKAGE_NAMESPACE_01",
+  "severity": "P2_SOURCE_COMPOSITION_BLOCKER_NOT_7866_ROOT_CAUSE",
+  "source_closure_bytes": 240058,
+  "source_closure_files": 57,
+  "source_commit": "8aa45172de43d42a76baf7ffe2b69e10b9d53b81",
+  "source_locations": {
+    "Finder": "runtime/qf_d_operational_source_carrier_v1.py:339",
+    "source_index": "metadata/LOADER_SOURCE_INDEX.json:4",
+    "source_path": "runtime/qf_d_operational_source_carrier_v1.py:342"
+  },
+  "source_review_sha256": "094580f4d652db5023975ace75d5fdf773e635d8216a562d16b675fe42682092",
+  "tests": {
+    "actual_namespace_AST_source_edge": true,
+    "actual_three_pin_assemble_and_inverse": true,
+    "original_namespace_refusal_probes": 3,
+    "package_pins_verified": true
+  }
+}

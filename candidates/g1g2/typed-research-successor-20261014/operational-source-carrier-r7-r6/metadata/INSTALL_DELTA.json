@@ -1,0 +1,23 @@
+{
+  "schema": "source_carrier_package_namespace_minimal_delta_r6",
+  "base_commit": "8aa45172de43d42a76baf7ffe2b69e10b9d53b81",
+  "base_namespace": "candidates/g1g2/typed-research-successor-20261014/operational-source-carrier-r7-r5",
+  "replace_runtime": [
+    {
+      "source": "runtime/qf_d_operational_source_carrier_v1.py",
+      "target": "qf_d_operational_source_carrier_v1.py",
+      "old_sha256": "231535bf2f75acc699ab1b4184d68d82b1c51342f44bf4e7a2143c56378d5164",
+      "new_sha256": "66fcb33bf28f1ce2f649982a2048b7f49061667eaff512f0845bacd9ea35c0d0"
+    }
+  ],
+  "reuse_runtime_exact": [
+    "runtime/build_source_carrier_delta.py",
+    "runtime/qf_d_finite_positive_operational_config_v6.py",
+    "runtime/qf_d_operational_diagnostic_v1.py"
+  ],
+  "original_dependencies": "metadata/SOURCE_DEPENDENCIES.json:61 unchanged source bytes, exact package paths",
+  "worker_assembly": "Unchanged pure build_source_carrier_delta.assemble(exact_actual189_bytes,6144cd6b... full constant); replaces exactly three old original189 carrier pins. Main then versions and late binds actual caller. No predetermined190 manifest or generation.",
+  "apply_to_prepared190": "Do not blind apply the real189-preimage builder to a premodified190. Main may rebuild its prepared package from exact189 and reuse approved transport/version assembly; old190 preparation CE preserved.",
+  "loaded_module_policy": "qf_d_storage namespace only, fixed package spec/path; no flattened duplicate modules, implicit reload or arbitrary task import.",
+  "rights": "SOURCE_DELTA_ONLY_NOT_PUBLICATION_OR_EXECUTION_AUTHORIZATION"
+}

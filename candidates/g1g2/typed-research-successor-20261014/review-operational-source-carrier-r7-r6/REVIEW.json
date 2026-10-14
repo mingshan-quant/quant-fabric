@@ -1,0 +1,70 @@
+{
+  "schema": "independent_operational_package_namespace_static_review_r7_r6",
+  "reviewer": "/root/native_assembly_review_r2",
+  "actual_utc": "2026-10-14T15:39:44.109395+00:00",
+  "verdict": "LIMITED_STATIC_SOURCE_COMPOSITION_ACCEPT_DYNAMIC_NATIVE_PENDING",
+  "candidate": {
+    "directory": "/workspace/typed-research-successor-20261014/operational-source-carrier-r7-r6",
+    "manifest_sha256": "a24eb1e8c24469710dae8530dcfc993a9517fab6b1782f4e6dddc1c02436b72c",
+    "files": 14,
+    "bytes": 176094,
+    "carrier_sha256": "66fcb33bf28f1ce2f649982a2048b7f49061667eaff512f0845bacd9ea35c0d0",
+    "contract_bytes": 13510,
+    "contract_sha256": "a53bc34ca6669afcad49dead7b33072b0ad767e03eaf98f394a5e33074f51299"
+  },
+  "scope": "Exact source AST/bytes/hash, fixed package mappings and pure stdlib ModuleSpec metadata only. Carrier/Finder/Worker/config/original dependency bodies were not imported or executed; no hook/probe/dynamic qualification retry.",
+  "findings": [
+    "Exactly six original flat storage names map to qualified qf_d_storage package/module targets. Root maps to qf_d_storage/__init__.py; five children map to their exact qf_d_storage/*.py paths. All other target paths remain flat original files.",
+    "All63 SHA values and ordinal order remain exact old R7-r5 sequence. SOURCE_DEPENDENCIES61 metadata file is byte exact. LOADER_SOURCE_INDEX63 module/target/is_package/ordinal/SHA agrees with fixed source literal tables. No new code identity or arbitrary module/path input is allowed by this delta.",
+    "Finder source requires target=None, root path=None, qualified child parent listed in the one-package tuple, path a one-element list/tuple with exact expected string and exact parent ModuleType __path__. Six obsolete flattened spellings now explicitly IMPORT_GRAPH refuse within the active Finder.",
+    "Package ModuleSpec source sets is_package=True and exact single submodule search path; child specs are nonpackages. Pure stdlib ModuleSpec data confirms parent/package/search metadata for six targets. Source terminal checks bind package/child __spec__ name/origin, __package__, __path__ and source SHA.",
+    "Fixed tables are checked as AST literal values both in qualify and fixed_import_classes. Only these namespace roles and package origin checks differ; all claim/custody/replay/lease/audit/read/finite error/Loader execution bodies are unchanged AST. Limits/constants and63 safe projection SHA tuple are unchanged.",
+    "Real189 builder file is byte exact R7-r5: strict actual189 source hash, exactly three old carrier pin occurrences at claim1/execute2, compile-only inverse all-other-byte guard and original caller contract remain. No Worker assembly or code execution was performed in this static review."
+  ],
+  "verification": {
+    "candidate_identity": "ALL14_SIZE_SHA_GITBLOB_MATCH_BEFORE_AFTER",
+    "changed_AST_bodies": [
+      "FixedSourceFinder",
+      "fixed_import_classes",
+      "import_fixed_sources",
+      "qualify"
+    ],
+    "qualified_package_targets": 6,
+    "ModuleSpec_data_records": 6,
+    "existing_author_static_checks": 9,
+    "author_results": "Identity readback only; no dynamic or original source body replay",
+    "author_result_identity": {
+      "bytes": 1158,
+      "sha256": "f6adcf01b5f0f89ed46e78d549f62f08d61ea82e76752570f40587aef90becab"
+    },
+    "CE_identity": {
+      "bytes": 4693,
+      "sha256": "c7bbb0a1d9f976a7776e2d3c13d2f6e401783c0a24f37f18f75347938e95f2fd",
+      "classification": "Fixed received source-namespace CE metadata, not independent native cause attribution"
+    }
+  },
+  "review_execution_history": [
+    {
+      "kind": "reviewer_harness_syntax_failure",
+      "detail": "Initial reviewer dict keyword began with63; fixed only reviewer script, no candidate imported/executed."
+    },
+    {
+      "kind": "prepublication_snapshot_assertion_stop",
+      "detail": "Initial declared618af... manifest assertion stopped after Root explicit final refinement. Review restarted only against final a24eb... announced fixed14/176094 identity; no old snapshot verdict was emitted."
+    }
+  ],
+  "limits": [
+    "Static source-composition acceptance only. Actual cold/warm source loading, thread audit/Finder cleanup/runtime dispatch, assembled current Worker/publisher/claim and native failure diagnostic remain pending applicable qualification.",
+    "No actual7866 cause or190 native success inferred from package mapping; all prior FAILED/UNKNOWN, costs and source freezes remain unchanged.",
+    "No dynamic stopped RuleR2 task retried. RuleR2 static-only limitation and prior platform review execution failure remain separate and are not promoted to dynamic GO.",
+    "No source/Worker/config imports, audit install/meta_path mutation/process/native/API/key/signature/Provider/production performed. Only review artifacts written and fixed source files read.",
+    "No resourceP/fullD/Role/grant/financial/OOS/FT9 qualification or future authority is signed. Source/static review does not need future successful receipts."
+  ],
+  "artifacts": [
+    "static_review.py",
+    "STATIC_RESULTS.json",
+    "REVIEW.json"
+  ],
+  "activity_usage": null,
+  "activity_reason": "No reliable platform metering supplied."
+}
