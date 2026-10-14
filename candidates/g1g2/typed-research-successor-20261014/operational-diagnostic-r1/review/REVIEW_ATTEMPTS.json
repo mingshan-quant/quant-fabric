@@ -1,0 +1,6 @@
+{
+  "reviewer_initial_probe_error": "One direct Python import lacked -B and wrote an author-directory pycache. The exact generated7354B/d53f48b1 artifact was mechanically identified and removed; no source bytes changed. All subsequent probes disable bytecode.",
+  "source_guard_stage_CE": "Original instrument top-level statement classification mislabeled post-custody terminal as SELECTOR; source author fixed custody_seen state.",
+  "first_exception_truthiness_CE": "Original wrapper used recorder.first or error; falsey first exception could lose to cleanup. Source author changed explicit None test.",
+  "counterexamples_are_offline_not_7754_root_cause": true
+}

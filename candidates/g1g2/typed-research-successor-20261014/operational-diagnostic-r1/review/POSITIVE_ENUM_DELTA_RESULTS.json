@@ -1,0 +1,28 @@
+{
+  "schema": "independent_positive_source_enum_delta_r1",
+  "cases": [
+    {
+      "case": "ALL89_FIXED_CODES_EQUAL_44099B_ORIGINAL_AST_AND_CONFIG_DECLARATION",
+      "status": "PASS"
+    },
+    {
+      "case": "ALL89_SOURCE_LABELS_MAPPED_WHEN_OLD_LAYER_UNAVAILABLE",
+      "status": "PASS"
+    },
+    {
+      "case": "ORIGINAL_MAPPED_LAYER_PRESERVED",
+      "status": "PASS"
+    },
+    {
+      "case": "UNKNOWN_AND_DYNAMIC_SUFFIX_NO_SECRET_EXPORT",
+      "status": "PASS"
+    },
+    {
+      "case": "CONFIG34_MAPPING_PRECEDENCE_UNCHANGED",
+      "status": "PASS"
+    }
+  ],
+  "native_executed": false,
+  "full_graph_reexecuted": false,
+  "source_guard_changed": false
+}

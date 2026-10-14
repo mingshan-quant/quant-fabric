@@ -1,0 +1,6 @@
+test_config_snapshot_guard_and_nested_lock_stage (__main__.Cases.test_config_snapshot_guard_and_nested_lock_stage) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK

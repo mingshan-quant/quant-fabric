@@ -1,0 +1,36 @@
+{
+  "schema": "independent_operational_diagnostic_two_stage_delta_r2",
+  "cases": [
+    {
+      "case": "EXACT_TWO_MAPPING_CHANGES_REVERSE_TO_PRIOR_DIAGNOSTIC_IDENTITY",
+      "status": "PASS"
+    },
+    {
+      "case": "RECORDER_FIRST_PROOF_EFFECT_AND_RESULT_BODIES_UNCHANGED",
+      "status": "PASS"
+    },
+    {
+      "case": "ACTUAL_ORIGINAL_UNBOUND_GUARD_IS_CONFIG_SNAPSHOT",
+      "status": "PASS"
+    },
+    {
+      "case": "NESTED_WORKER_LOCK_ENTER_IS_CUSTODY_NOT_CLEANUP",
+      "status": "PASS"
+    },
+    {
+      "case": "NESTED_WORKER_LOCK_EXIT_IS_CUSTODY_NOT_CLEANUP",
+      "status": "PASS"
+    },
+    {
+      "case": "BODY_FIRST_STAGE_SURVIVES_LOCK_EXIT_CLASSIFICATION",
+      "status": "PASS"
+    },
+    {
+      "case": "PRIOR_POST_CUSTODY_TERMINAL_CORRECTION_RETAINED",
+      "status": "PASS"
+    }
+  ],
+  "full_graph_reexecuted": false,
+  "native_effect_executed": false,
+  "production_changed": false
+}

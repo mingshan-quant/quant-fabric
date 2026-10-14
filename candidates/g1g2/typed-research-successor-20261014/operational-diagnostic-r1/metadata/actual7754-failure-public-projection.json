@@ -1,0 +1,24 @@
+{
+  "utc": "2026-10-14T02:25:49.646847+00:00",
+  "commit_seq": 7754,
+  "ordinal": 0,
+  "task_id": "qf-r10r2-D-operational-adopt187-20261014-001",
+  "result_id": "result:27b0d6744ee7e1e9914a7b05d8f3d9f08983f5b5b49018da1e3762f097cf7709",
+  "status": "failed",
+  "timestamp": "2026-10-14T02:16:04.538179+00:00",
+  "projection_fields": {
+    "schema": "bounded_operational_positive_failure_v2",
+    "source_layer": "UNAVAILABLE",
+    "exception_class": "ValueError",
+    "failure_reason": "",
+    "predicate": "UNMAPPED",
+    "raw_error_exported": false,
+    "D_initialization_effect_attempted": null,
+    "engine_started": false,
+    "admission_issued": false,
+    "reservation_refunded": false,
+    "same_claim_retry": false,
+    "next_action": "retry_or_escalate_by_rule"
+  },
+  "canonical_body_exported": false
+}

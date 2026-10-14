@@ -1,0 +1,17 @@
+test_all_config_codes_exact_literal_set (__main__.Cases.test_all_config_codes_exact_literal_set) ... ok
+test_arbitrary_text_never_exported (__main__.Cases.test_arbitrary_text_never_exported) ... ok
+test_cleanup_cannot_replace_recorded_first_error (__main__.Cases.test_cleanup_cannot_replace_recorded_first_error) ... ok
+test_effect_boundary_is_separate_from_unknown_actual_write (__main__.Cases.test_effect_boundary_is_separate_from_unknown_actual_write) ... ok
+test_exact_config_guards_preserved (__main__.Cases.test_exact_config_guards_preserved) ... ok
+test_exact_worker_import_delta_and_replay_refusal (__main__.Cases.test_exact_worker_import_delta_and_replay_refusal) ... ok
+test_fixed_config_code_mapped (__main__.Cases.test_fixed_config_code_mapped) ... ok
+test_forged_proof_rejected (__main__.Cases.test_forged_proof_rejected) ... ok
+test_original_run_instrumentation_preserves_guard_tree (__main__.Cases.test_original_run_instrumentation_preserves_guard_tree) ... ok
+test_same_exception_keeps_earliest_stage (__main__.Cases.test_same_exception_keeps_earliest_stage) ... ok
+test_source_probe_does_not_reach_worker_or_initialize (__main__.Cases.test_source_probe_does_not_reach_worker_or_initialize) ... ok
+test_source_probe_failure_preserves_stage (__main__.Cases.test_source_probe_failure_preserves_stage) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.043s
+
+OK

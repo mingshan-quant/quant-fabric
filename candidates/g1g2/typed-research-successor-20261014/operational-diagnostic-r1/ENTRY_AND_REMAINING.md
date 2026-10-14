@@ -1,0 +1,13 @@
+# Operational positive diagnostic delta
+
+Main's actual7754 remains failed with D effects unknown. The exact public projection and12-file byte reception index are included. No specific inner cause can be recovered from the old projection.
+
+Three new runtime members: config_v6, diagnostic_v1, and a one-import Worker delta builder. All old config guard/ConfigPhase/CAS/native replace functions remain AST-identical. The originalpositive_v6 and original C config pins remain unchanged. The61-member exact original source index reuses Main's already received277 carrier; it does not install a replacement shared180 helper.
+
+`config_v6.run(worker, task)` invokes the same authorized operational entry with a call-local finite failure recorder. Each protected statement records its failure before context cleanup; the original positive phase/cut primary-error precedence is retained. An original retained primary without a new statement proof has stageUNAVAILABLE; its external capture does not invent an earlier observed stage. Unknown errors export only UNMAPPED and a finite stage. The34 config_v2 and89 positive_v6 source literal codes now have a finite mapping, including original source guards omitted by the old failure enum. No errors, argv, paths, leases, names, or traceback text are exported.
+
+`config_v6.diagnose_source()` checks loaded source and CodeType/AST identity only. It takes no Worker or task and performs no original custody, Host, native page, window, allocation, config write, or initialization call. Its positive result is SOURCE_CHECKS_ONLY. This source-level path cannot locate a later native failure or certify resource/adoption. Main may call it in an appropriately loaded diagnostic carrier after affected source qualification. There is no new standalone production caller or arbitrary command bridge here.
+
+The Worker assembler accepts actual raw187 bytes and their exactSHA and changes only one execute_task import fromconfig_v5 toconfig_v6. It refuses drift, replay, multiple imports, and any unrelated byte delta. Main alone assembles/publishes; the new package/release/bundle input must be genuinely bound. The old7754 INPUT is evidence, not a reusable execution request. Old unknown reservations/charges and config recovery remain retained.
+
+Author source checks cover15 cases. Windows loaded source/method/physical facts remain untested here. `effect_boundary_entered` is a source control-flow fact, never proof of physical allocation. `D_initialization_effect_attempted` remains null without the original sealed phase. Source early failures are caught; module-import failure before Worker dispatch is still a Worker-level packaging boundary and must be handled by its existing publisher/caller qualification.

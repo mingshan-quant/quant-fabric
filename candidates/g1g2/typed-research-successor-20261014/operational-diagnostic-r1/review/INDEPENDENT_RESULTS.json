@@ -1,0 +1,65 @@
+{
+  "schema": "independent_operational_diagnostic_source_checks_r1",
+  "cases": [
+    {
+      "case": "ACTUAL7754_12_ORIGINAL_BYTE_IDENTITIES_READ_ONLY",
+      "status": "PASS"
+    },
+    {
+      "case": "REAL_61_DEPENDENCY_LOAD_CODE_AST_PROBE_NO_WORKER_OR_EFFECT",
+      "status": "PASS"
+    },
+    {
+      "case": "ALL34_ORIGINAL_CONFIG_CODES_EXACT_FINITE_MAPPING",
+      "status": "PASS"
+    },
+    {
+      "case": "UNKNOWN_CONFIG_SUFFIX_AND_MISSING_PROOF_NOT_EXPORTED_OR_ZERO",
+      "status": "PASS"
+    },
+    {
+      "case": "NESTED_CLEANUP_PRESERVES_REGULAR_FIRST_WITH_REAL_POSITIVE_RUN",
+      "status": "PASS"
+    },
+    {
+      "case": "NESTED_CLEANUP_PRESERVES_FALSEY_FIRST_WITH_REAL_POSITIVE_RUN",
+      "status": "PASS"
+    },
+    {
+      "case": "ORIGINAL_CAPTURE_PRIMARY_NOT_OVERRIDDEN_NO_FALSE_ORIGIN_STAGE",
+      "status": "PASS"
+    },
+    {
+      "case": "ORIGINAL_PHASE_PRIMARY_NOT_OVERRIDDEN_NO_FALSE_ORIGIN_STAGE",
+      "status": "PASS"
+    },
+    {
+      "case": "CLEANUP_ONLY_FIRST_PRESERVED",
+      "status": "PASS"
+    },
+    {
+      "case": "POST_CUSTODY_SOURCE_FAILURE_IS_TERMINAL_NOT_SELECTOR",
+      "status": "PASS"
+    },
+    {
+      "case": "SOURCE_CALL_BOUNDARY_NOT_ACTUAL_PHYSICAL_D_PROOF",
+      "status": "PASS"
+    }
+  ],
+  "native_effect_executed": false,
+  "actual_worker_run": false,
+  "production_changed": false,
+  "boundary_doubles": [
+    "nested custody/lock contexts",
+    "package failure only",
+    "original typed phase/capture allocated by __new__ without constructor",
+    "inert initializer"
+  ],
+  "actual_source_checks": [
+    "61 original hashes/read-only imports",
+    "new source_identity/diagnose_source",
+    "original positive.run function",
+    "34 source literal codes"
+  ],
+  "historical7754_unchanged": true
+}

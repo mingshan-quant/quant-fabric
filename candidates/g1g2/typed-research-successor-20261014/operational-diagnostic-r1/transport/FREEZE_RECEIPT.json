@@ -1,0 +1,36 @@
+{
+  "chunks": [
+    {
+      "bytes": 12001,
+      "path": "chunk-001.b64",
+      "sha256": "2d474f6c3c9869c0bda7b52ec84934c139dbc1ceac8e5a720207e7320f905cd3"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-002.b64",
+      "sha256": "c5485ca8e095e62a47c39ff56155bf4f24de347721b9f4c1d66eda5f149bcb0c"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-003.b64",
+      "sha256": "37d0801268d99b18aff52e5d77c0d5055692d48aab808e340e848d20b8f173fc"
+    },
+    {
+      "bytes": 3073,
+      "path": "chunk-004.b64",
+      "sha256": "31c1463fac4a4a86deb24b702470a5b6829352aa1014db7c559848c169f1eb37"
+    }
+  ],
+  "decoder_memory_limit_bytes": 134217728,
+  "encoding": "base64-xz-utf8-json",
+  "logical_bytes": 136898,
+  "logical_members": 33,
+  "manifest_sha256": "7404d8ae7fde02fe483baba9b6b9e958f8707335938f62e82fc0cb2f47af0f06",
+  "max_raw_output_bytes": 150068,
+  "raw_bytes": 150067,
+  "raw_sha256": "e680c03f63eaba9777fd13b6e29e76b6b6e145863cec7d265ff4b6a1cf58f7c5",
+  "schema": "exact_source_handoff_transport_v2",
+  "single_chunk_native_output_bytes_max": 12001,
+  "xz_bytes": 29304,
+  "xz_sha256": "562ff353364647c0dcee8f326071211e7b0f72373759a5ab710f15ac851a263c"
+}

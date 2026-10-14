@@ -1,0 +1,8 @@
+{
+  "path": "frozen/runtime277/candidate/runtime/d_finite_existing_slots_r1/qf_d_finite_positive_operational_config_v5.py",
+  "bytes": 16386,
+  "sha256": "67eb9a34100ba77dff69eadcfc79b750a038eda8fb74143229956d166d8515a7",
+  "positive_sha256": "016a06fa4ce87bbc40ae8b180aa015d9b58421d6494938961060dc659f71d2ef",
+  "original_config_sha256": "36961b986c221bab24649af6c433fcdd213c4e046177ce676e8757670c7111d4",
+  "frozen_modified": false
+}
