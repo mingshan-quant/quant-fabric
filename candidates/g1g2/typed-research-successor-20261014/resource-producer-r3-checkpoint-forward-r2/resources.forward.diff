@@ -1,0 +1,50 @@
+--- frozen-R3/resources.py
++++ checkpoint-forward-r2/resources.py
+@@ -10,6 +10,7 @@
+ import json
+ from pathlib import Path
+ import time
++import types
+ from qf_typed_engine_r1 import process_scope as jobs, binding
+ from qf_typed_engine_r1.source import need, read_source, checked_function, checked_class, checked_method
+ from . import current as typed_io
+@@ -17,6 +18,7 @@
+ RESOURCE_SHA = 'a6c5cfb3555c18e803af663303d8f352a49d4f6f1b1a89c3b6a003bdedf1101c'
+ DAY_SHA = 'fa6b04a2cd8942a34e0cd860bd324a189165431cb645b98e01ec519000bc42b8'
+ CHECKPOINT_SHA='7b41abdef3b4a6681b06dcc5199a691e4654074fdd6963233f59fa3f86696000'
++METADATA_SHA='224bb8b266cd4b703db3180c33f532b1a8a4720e2eb4f8c9def7c59c1a7bf616'
+ INVENTORY_SHA = 'fc973fea38572d6c65416b4617178524dc5358962f4f9aebb28ab9faa67f8719'
+ 
+ def project(worker, io, native, usage, day_observation,
+@@ -98,10 +100,20 @@
+ def original_reads(io, resources, day):
+     cp=importlib.import_module('qf_d_storage.checkpoint')
+     read_source(cp.__file__,CHECKPOINT_SHA)
+-    need(type(io.checkpoint) is cp.Checkpoint and cp.Checkpoint.__bases__==(object,),
+-         'resource_original_CP_class_required')
++    metadata=importlib.import_module('qf_d_terminal_metadata')
++    code=compile(read_source(metadata.__file__,METADATA_SHA),metadata.__file__,'exec',dont_inherit=True)
++    from .native_source import klass
++    actual=klass(metadata,code,'MetadataCheckpoint',(cp.Checkpoint,))
++    need(type(io.checkpoint) is actual and cp.Checkpoint.__bases__==(object,) and
++         typed_io.live.MetadataCheckpoint is actual and metadata.Checkpoint is cp.Checkpoint and
++         metadata.c is typed_io.original_io.c and metadata.decode is cp.decode and metadata.plain is cp.plain,
++         'resource_original_metadata_CP_binding_required')
+     for name in ('plain','decode'):checked_function(cp,CHECKPOINT_SHA,name)
+-    for name in ('read','load','recovery'):checked_method(cp,CHECKPOINT_SHA,'Checkpoint',name)
++    for name in ('read','load','recovery'):
++        expected=checked_method(cp,CHECKPOINT_SHA,'Checkpoint',name)
++        bound=getattr(io.checkpoint,name,None)
++        need(type(bound) is types.MethodType and bound.__self__ is io.checkpoint and
++             bound.__func__ is expected,'resource_original_CP_bound_method_changed')
+     checked_function(resources,RESOURCE_SHA,'native_memory_and_D')
+     checked_function(resources,RESOURCE_SHA,'checkpoint_inventory')
+     checked_function(day,DAY_SHA,'recovery_observation')
+@@ -128,6 +140,7 @@
+             custody=io.owner.observation_guard() if saved is None else io.owner.guard(saved)
+             with custody:
+                 stage='CHECKPOINT';state,head=io.checkpoint.load();recovery=io.checkpoint.recovery()
++                need(head is not None,'resource_actual_CP_head_required_not_empty')
+                 retained=set(state['reservations'])
+                 for operation in (state.get(day.FIELD) or {}).get('operations',{}).values():
+                     retained.add(operation['boundary']['task_id'])

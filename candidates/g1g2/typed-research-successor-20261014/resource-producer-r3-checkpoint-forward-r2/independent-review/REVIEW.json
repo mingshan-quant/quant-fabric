@@ -1,0 +1,37 @@
+{
+  "schema": "independent_checkpoint_bound_method_forward_review_r2",
+  "verdict": "LIMITED_RESOURCE_R3_PLUS_CP_R2_SOURCE_COMPOSITION_GO_NOT_NATIVE",
+  "base_manifest_sha256": "3c98b5fd6de1ea13b473420141df1dee395505f5dd46b429a482a0a93d4f15c6",
+  "forward_manifest_sha256": "36a7a1e77ba5609c1338643b4ba837402977c478f3ecd65619500a7d735b94c7",
+  "files": 8,
+  "bytes": 76559,
+  "all_size_SHA_gitblob_match": true,
+  "author_replay_cases": 19,
+  "independent_delta_cases": 19,
+  "reused_reviews": [
+    "review-resource-producer-r3/REVIEW.json",
+    "review-resource-checkpoint-forward-r1/REVIEW.json"
+  ],
+  "retained_NO_GO_evidence": true,
+  "closure": "Exact actual e824 Live constructor with2bc base yields MetadataCheckpoint. Exact metadata class/base/live/decode/plain/c source qualification is retained, with all inherited read/load/recovery class CodeTypes. New actual bound MethodType/__self__/__func__ checks reject all three prior instance shadows, wrong functions on same self, and original functions on another checkpoint. An explicitly rebound same original function/same self is allowed as equivalent.",
+  "AST_scope": "Only original_reads function changes from checkpoint-r1; acquire/project/v3 budget/original issuer/native loaded graph reused. types import and one finite diagnostic bound-method predicate added.",
+  "scope_limits": [
+    "Source definitions/scratch original constructors and read-only load/recovery fixtures only; actual Windows and original D checkpoint not exercised",
+    "Combine exact resource R3 with only declared two private runtime members/diagnostic contract; do not replace public shared180/IO/owner/Worker/API",
+    "Missing CP head still refuses before native acquisition; no empty-P grant or initialization synthesized",
+    "Resource v3 producer/consumer adoption and actual resources/CP/canonical/queues remain original execution inputs; FT8/FT9 live engine/parent effects not signed"
+  ],
+  "activities": {
+    "source_candidate_edits": false,
+    "native": false,
+    "Windows": false,
+    "API": false,
+    "Provider": false,
+    "production": false,
+    "grant": false
+  },
+  "accepted_resources_source": {
+    "path": "runtime/qf_typed_migration_r2/resources.py",
+    "sha256": "b6da0d25b5bc39f401a820db68cc50ddfaa314c02698e542ec3fa7eb4cde5019"
+  }
+}

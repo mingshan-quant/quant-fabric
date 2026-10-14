@@ -1,0 +1,104 @@
+{
+  "schema": "typed_resource_R3_MetadataCheckpoint_forward_author_v2",
+  "tests": 19,
+  "cases": [
+    {
+      "name": "actual2bc_base_and_e824_live_constructor_produces_original_MetadataCheckpoint",
+      "status": "PASS"
+    },
+    {
+      "name": "source_CE_old_R3_exact_base_type_rejects_real_current_constructor",
+      "status": "PASS"
+    },
+    {
+      "name": "forward_actual_metadata_class_base_and_inherited_read_methods_qualified",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_original_missing_head_not_synthesized_complete",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_original_MetadataCheckpoint_inherited_load_and_recovery_read_scratch",
+      "status": "PASS"
+    },
+    {
+      "name": "plain_base_CP_not_whitelisted_as_current_live_metadata",
+      "status": "PASS"
+    },
+    {
+      "name": "metadata_declared_base_pointer_changed_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_live_constructor_MetadataCheckpoint_pointer_changed_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "inherited_checkpoint_load_body_changed_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "instance_read_shadow_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "instance_read_wrong_MethodType_function_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "instance_load_shadow_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "instance_load_wrong_MethodType_function_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "instance_recovery_shadow_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "instance_recovery_wrong_MethodType_function_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "instance_bound_original_method_wrong_self_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "identical_original_bound_method_behavior_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "metadata_ACK_method_source_changed_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "terminal_original_CP_metadata_and_inherited_source_recheck",
+      "status": "PASS"
+    }
+  ],
+  "declared_doubles": [
+    "policy/owner/runtime source acceptance for constructor only",
+    "Windows filesystem maps D roots into isolated temporary directories",
+    "consumer.scope_identity pure fixture; R3 qualifies original v2 dependency separately"
+  ],
+  "original_bodies": [
+    "ResearchDIO.__init__",
+    "LiveResearchDIO.__init__",
+    "Checkpoint.__init__",
+    "Checkpoint.read",
+    "Checkpoint.load",
+    "Checkpoint.recovery",
+    "MetadataCheckpoint complete class"
+  ],
+  "scratch_removed": true,
+  "production_CP_initialized": false,
+  "Windows": false,
+  "native": false,
+  "API": false,
+  "Provider": false,
+  "grant_issued": false,
+  "resource_qualification": false
+}

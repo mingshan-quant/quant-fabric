@@ -1,0 +1,56 @@
+{
+  "schema": "resource_R3_checkpoint_forward_manifest_v2",
+  "files": [
+    {
+      "path": "APPLY_AND_LIMITS.md",
+      "bytes": 2168,
+      "sha256": "a5ee3bae53701a9dd814b046ff1bed4ed65d234a38ff4561bdcc3f5636fcd27f",
+      "git_blob_sha1": "48e19f5b56aaca4cc481c7f252c46c6d55c9d53b"
+    },
+    {
+      "path": "AUTHOR_RESULTS.json",
+      "bytes": 2806,
+      "sha256": "37d06bfc6795fbbf3e033eb51d72a2c4f946a8817bb7542d4f315da9edc74df0",
+      "git_blob_sha1": "7b90b836547eb0d277d1001316f2ac00cf2790c9"
+    },
+    {
+      "path": "DIAGNOSTIC_CONTRACT.json",
+      "bytes": 22441,
+      "sha256": "436300fcb90db0bc801acd189f57556f67347b2643d4d6c0178a4227c7fc97eb",
+      "git_blob_sha1": "c334aad5d088822744ecefb9d9897db32860f94d"
+    },
+    {
+      "path": "SOURCE_FIX_RECEIPT.json",
+      "bytes": 1775,
+      "sha256": "72d2d23fb2ba148acabc6399b196dff2a88b9356ac34418c318889bd664684ea",
+      "git_blob_sha1": "9dcd9e61ca6208d94520c0c933deb5c504bbbf59"
+    },
+    {
+      "path": "resources.forward.diff",
+      "bytes": 3020,
+      "sha256": "2284d129dc6675f2db3f638e608847f2b7490f6e9d56c316d061bb2696ba51da",
+      "git_blob_sha1": "fb9a3c0f65eb138cfdf6667b8ae9a18c260a7b28"
+    },
+    {
+      "path": "runtime/qf_typed_migration_r2/diagnostics.py",
+      "bytes": 20491,
+      "sha256": "6556d10922944857ebec855e4fb51a33340548b53a32dde66a0db8070a6a15fa",
+      "git_blob_sha1": "43d4e5749096f44eee7169c50a9cb736fb764b06"
+    },
+    {
+      "path": "runtime/qf_typed_migration_r2/resources.py",
+      "bytes": 13010,
+      "sha256": "b6da0d25b5bc39f401a820db68cc50ddfaa314c02698e542ec3fa7eb4cde5019",
+      "git_blob_sha1": "3f1143c12afdd89e1ccc8179da111afdb59fc2a6"
+    },
+    {
+      "path": "verification/run.py",
+      "bytes": 10848,
+      "sha256": "52893c10302b4c28790bb1799cb3e002fe4739a2a4a8c3ba070c522da27044ea",
+      "git_blob_sha1": "47dd2f1cc5bccd70e315fa38290dbb58015d0202"
+    }
+  ],
+  "total_files": 8,
+  "total_bytes": 76559,
+  "qualification": "AUTHOR_SOURCE_FORWARD_ONLY_PENDING_REVIEW"
+}

@@ -1,0 +1,46 @@
+{
+  "schema": "independent_resource_checkpoint_forward_review_r1",
+  "verdict": "LIMITED_COMPOSITION_NO_GO_INSTANCE_METHOD_BINDING_DELTA_REQUIRED",
+  "base_manifest_sha256": "3c98b5fd6de1ea13b473420141df1dee395505f5dd46b429a482a0a93d4f15c6",
+  "delta_manifest_sha256": "2f39915c05d00dd092cfd186466f98ad2a9a268728a2543ed3d020253c982acf",
+  "files": 8,
+  "bytes": 72509,
+  "all_size_sha_gitblob_match": true,
+  "author_cases_replayed": 11,
+  "independent_cases": 10,
+  "accepted_fix": "Actual e824/2bc constructors produce original MetadataCheckpoint subclass; exact old original_reads rejection reproduced; forward class/base/live pointer/metadata functions and inherited class methods qualify. Missing head still refuses before native acquisition.",
+  "source_delta": "Only original_reads/acquire ASTs differ, plus METADATA pin and two diagnostic codes; project and v3 budget/native graph checks reused from prior review.",
+  "new_counterexamples": [
+    {
+      "name": "INSTANCE_READ_SHADOW_ACCEPTED",
+      "type_is_exact_MetadataCheckpoint": true,
+      "class_body_and_sources_unchanged": true,
+      "actual_call_target_is_replaced": true,
+      "qualification_refuses": false,
+      "native": false
+    },
+    {
+      "name": "INSTANCE_LOAD_SHADOW_ACCEPTED",
+      "type_is_exact_MetadataCheckpoint": true,
+      "class_body_and_sources_unchanged": true,
+      "actual_call_target_is_replaced": true,
+      "qualification_refuses": false,
+      "native": false
+    },
+    {
+      "name": "INSTANCE_RECOVERY_SHADOW_ACCEPTED",
+      "type_is_exact_MetadataCheckpoint": true,
+      "class_body_and_sources_unchanged": true,
+      "actual_call_target_is_replaced": true,
+      "qualification_refuses": false,
+      "native": false
+    }
+  ],
+  "required_forward_delta": "Qualify actual instance read/load/recovery targets as exact original bound methods (MethodType, __self__ actual checkpoint, __func__ original Checkpoint member), or equivalent prevention of instance shadow. Existing type/class/base/source/live/dependency checks remain.",
+  "limits": [
+    "Source/class/scratch constructor and read replay only; no real CP/D allocation/native/API/Provider",
+    "Prior R3/source GO and frozen eight-file delta retained; NO_GO applies to current composition until source-owned forward method binding fix",
+    "No resource/grant/economic/native acceptance and no production modification"
+  ],
+  "candidate_source_edits": false
+}

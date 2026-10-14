@@ -1,0 +1,89 @@
+{
+  "schema": "independent_CP_bound_method_forward_r2",
+  "cases": [
+    {
+      "name": "old_r1_read_CE_reproduced",
+      "status": "PASS"
+    },
+    {
+      "name": "new_read_function_shadow_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "new_read_wrong_function_same_self_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "new_read_original_function_wrong_self_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "new_read_exact_function_self_equivalent_allowed",
+      "status": "PASS"
+    },
+    {
+      "name": "new_read_restored_inherited_binding_allowed",
+      "status": "PASS"
+    },
+    {
+      "name": "old_r1_load_CE_reproduced",
+      "status": "PASS"
+    },
+    {
+      "name": "new_load_function_shadow_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "new_load_wrong_function_same_self_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "new_load_original_function_wrong_self_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "new_load_exact_function_self_equivalent_allowed",
+      "status": "PASS"
+    },
+    {
+      "name": "new_load_restored_inherited_binding_allowed",
+      "status": "PASS"
+    },
+    {
+      "name": "old_r1_recovery_CE_reproduced",
+      "status": "PASS"
+    },
+    {
+      "name": "new_recovery_function_shadow_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "new_recovery_wrong_function_same_self_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "new_recovery_original_function_wrong_self_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "new_recovery_exact_function_self_equivalent_allowed",
+      "status": "PASS"
+    },
+    {
+      "name": "new_recovery_restored_inherited_binding_allowed",
+      "status": "PASS"
+    },
+    {
+      "name": "only_original_reads_function_AST_changed_from_r1",
+      "status": "PASS"
+    }
+  ],
+  "tests": 19,
+  "prior_r1_CEs_closed": true,
+  "source_edits": false,
+  "production": false,
+  "native": false,
+  "Windows": false,
+  "API": false,
+  "Provider": false
+}

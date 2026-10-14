@@ -1,0 +1,78 @@
+{
+  "schema": "independent_checkpoint_forward_source_cases_r1",
+  "cases": [
+    {
+      "name": "execute_old_R3_original_reads_on_actual_Live_ctor_rejects",
+      "status": "PASS"
+    },
+    {
+      "name": "new_original_reads_accepts_exact_current_MetadataCheckpoint_constructor",
+      "status": "PASS"
+    },
+    {
+      "name": "only_original_reads_and_acquire_AST_changed",
+      "status": "PASS"
+    },
+    {
+      "name": "metadata_decode_binding_drift",
+      "status": "PASS"
+    },
+    {
+      "name": "metadata_plain_binding_drift",
+      "status": "PASS"
+    },
+    {
+      "name": "metadata_c_binding_drift",
+      "status": "PASS"
+    },
+    {
+      "name": "metadata_context_wrapper_drift",
+      "status": "PASS"
+    },
+    {
+      "name": "inherited_read_class_body_drift",
+      "status": "PASS"
+    },
+    {
+      "name": "inherited_recovery_class_body_drift",
+      "status": "PASS"
+    },
+    {
+      "name": "restored_instance_has_original_bound_methods",
+      "status": "PASS"
+    }
+  ],
+  "counterexamples": [
+    {
+      "name": "INSTANCE_READ_SHADOW_ACCEPTED",
+      "type_is_exact_MetadataCheckpoint": true,
+      "class_body_and_sources_unchanged": true,
+      "actual_call_target_is_replaced": true,
+      "qualification_refuses": false,
+      "native": false
+    },
+    {
+      "name": "INSTANCE_LOAD_SHADOW_ACCEPTED",
+      "type_is_exact_MetadataCheckpoint": true,
+      "class_body_and_sources_unchanged": true,
+      "actual_call_target_is_replaced": true,
+      "qualification_refuses": false,
+      "native": false
+    },
+    {
+      "name": "INSTANCE_RECOVERY_SHADOW_ACCEPTED",
+      "type_is_exact_MetadataCheckpoint": true,
+      "class_body_and_sources_unchanged": true,
+      "actual_call_target_is_replaced": true,
+      "qualification_refuses": false,
+      "native": false
+    }
+  ],
+  "author_cases": 11,
+  "native": false,
+  "Windows": false,
+  "Provider": false,
+  "API": false,
+  "source_edits": false,
+  "scratch_constructor_fixture": true
+}

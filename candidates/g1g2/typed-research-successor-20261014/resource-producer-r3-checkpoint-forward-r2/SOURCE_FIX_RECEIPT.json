@@ -1,0 +1,39 @@
+{
+  "schema": "resource_R3_MetadataCheckpoint_forward_delta_v2",
+  "base_manifest": {
+    "bytes": 7698,
+    "sha256": "3c98b5fd6de1ea13b473420141df1dee395505f5dd46b429a482a0a93d4f15c6",
+    "git_blob_sha1": "cb1913562550e33a245501b82de21bcfe3e332f1"
+  },
+  "runtime_changes": [
+    "original_reads exact original MetadataCheckpoint/Checkpoint source inheritance and live imported-class/decode/plain/c pointers",
+    "acquire refuses absent original CP head before scans",
+    "finite diagnostic two codes added",
+    "original_reads exact bound MethodType/self/function join on actual instance read/load/recovery before use and terminal; equivalent original bound function retained"
+  ],
+  "changed_function_AST": [
+    "original_reads",
+    "acquire"
+  ],
+  "all_other_resource_function_AST_unchanged": true,
+  "original_metadata_source": {
+    "path": "frozen/runtime277/actual186-maintenance/qf_d_terminal_metadata.py",
+    "bytes": 7028,
+    "sha256": "224bb8b266cd4b703db3180c33f532b1a8a4720e2eb4f8c9def7c59c1a7bf616",
+    "already_in_R3_SOURCE_DEPENDENCIES": true
+  },
+  "author_tests": 19,
+  "new_authority": false,
+  "old_charge_released": false,
+  "original_R3_frozen_unchanged": true,
+  "independent_acceptance": "PENDING_UNIQUE_PARENT_REVIEW",
+  "prior_frozen_forward_manifest": {
+    "bytes": 2017,
+    "sha256": "2f39915c05d00dd092cfd186466f98ad2a9a268728a2543ed3d020253c982acf",
+    "git_blob_sha1": "ee4a0f201689b5f8edb5a56243d81ad33f0132f4"
+  },
+  "source_counterexamples": [
+    "actual e824 LiveResearchDIO constructor returns MetadataCheckpoint subclass; old R3 exact Checkpoint type inevitably refused",
+    "Independent reviewer: actual MetadataCheckpoint instance shadows load while class/type/base/source/live pointer unchanged; r1 accepted it"
+  ]
+}

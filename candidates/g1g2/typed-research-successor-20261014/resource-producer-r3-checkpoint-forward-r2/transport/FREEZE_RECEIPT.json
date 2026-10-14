@@ -1,0 +1,26 @@
+{
+  "chunks": [
+    {
+      "bytes": 12001,
+      "path": "chunk-001.b64",
+      "sha256": "6337df0cb43bda2ce682e945246656ad9b7357eec2204998b9e717b99b6acff8"
+    },
+    {
+      "bytes": 8973,
+      "path": "chunk-002.b64",
+      "sha256": "62a2842179a3b33ada63fd217e9e99c300e717b5fd90ffabb82c5e18d91d3c85"
+    }
+  ],
+  "decoder_memory_limit_bytes": 134217728,
+  "encoding": "base64-xz-utf8-json",
+  "logical_bytes": 78577,
+  "logical_members": 9,
+  "manifest_sha256": "1ed436691bb40182d27d6cdd266b0b052820b172fa7b6e08278d77325034ee11",
+  "max_raw_output_bytes": 82830,
+  "raw_bytes": 82829,
+  "raw_sha256": "3c11f84ce2171a6ebb71500fd9523f779f5ceb9f3b771043e8d30914da0fd4dc",
+  "schema": "exact_source_handoff_transport_v2",
+  "single_chunk_native_output_bytes_max": 12001,
+  "xz_bytes": 15728,
+  "xz_sha256": "aa86b233283d5e7eb7655a1e752df4d0ec218849a539175420c91c8419856f83"
+}
