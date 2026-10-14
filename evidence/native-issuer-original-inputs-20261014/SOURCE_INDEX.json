@@ -1,0 +1,43 @@
+{
+  "schema": "Main_original_native_issuer_inputs_v1",
+  "utc": "2026-10-14T01:08:25.868Z",
+  "sources": [
+    {
+      "path": "finite_epoch_native_once.py",
+      "bytes": 16977,
+      "sha256": "e810c455300acf97b261bcb35c1584d51f79abd6243805a1dd3cea01252247a5",
+      "origin": "prior fixed original custody or this-turn bounded current observation"
+    },
+    {
+      "path": "build_native_finite_epoch_config.py",
+      "bytes": 4896,
+      "sha256": "a79fca5345d65a4657d417abbe053213f98837b7d3eb66abd62f7d5683048390",
+      "origin": "prior fixed original custody or this-turn bounded current observation"
+    },
+    {
+      "path": "zero_model_intake_ready.py",
+      "bytes": 14352,
+      "sha256": "07bb6ca3520fab0d177f1e553bddd55e67ae014a5b71577a300add9b04022597",
+      "origin": "/opt/quant-fabric/09_configs/hermes/scripts/zero_model_intake_ready.py"
+    },
+    {
+      "path": "CURRENT_PROGRAMS_SAFE_VIEW.jsonl",
+      "bytes": 4626,
+      "sha256": "f4d7cccf05acf5be34cfdc72840775f8b0e741278a9710dfc1e66c2b4e4ad071",
+      "origin": "prior fixed original custody or this-turn bounded current observation"
+    },
+    {
+      "path": "CURRENT_PROGRAM_GOVERNANCE.json",
+      "bytes": 1366,
+      "sha256": "b0a7fe47af0b30457c3e4726b2d4d31f44f370598283a2b59b19e18cb54a3981",
+      "origin": "prior fixed original custody or this-turn bounded current observation"
+    },
+    {
+      "path": "research_programs_v1.json",
+      "bytes": 10351,
+      "sha256": "dbf9b7f29e7bd6911d91442dee22d8ef3ab5a61183a382f2b67c689b6dce5774",
+      "origin": "/opt/quant-fabric/09_configs/research_programs_v1.json",
+      "observed_utc": "2026-10-14T01:10:00.660237+00:00"
+    }
+  ]
+}
