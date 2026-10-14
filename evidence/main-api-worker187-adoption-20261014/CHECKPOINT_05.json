@@ -1,0 +1,50 @@
+{
+  "schema": "Main_checkpoint_v1",
+  "utc": "2026-10-14T00:30:43.570Z",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "actual_model": "gpt-6.1-sol",
+  "actual_reasoning_effort": "ultra",
+  "requested_reasoning_effort": "xhigh",
+  "speed": "NOT_EXPOSED",
+  "api": {
+    "status": "API_CRON_VERIFIED_DAEMON_CONFIG_PENDING_NATURAL_RESTART",
+    "attempt": "002",
+    "original001_failure_retained": true,
+    "independent_actual_review_sha256": "b374901729d282502a11adfa7d1bb41770f89facf0430f43ea1fe74f8559aed4",
+    "formal_Hermes_registry": false
+  },
+  "worker": {
+    "current": "187",
+    "candidate": "187",
+    "independent_publication_review_sha256": "0e6ff4b81daaf22466f9c35076843ce8802a9c274535a9dd29ae0c95c8b8d568",
+    "actual_publication": true,
+    "actual_activation_sha256": "7024ab1c9e3094061369123f6766c69c7fc673fddf7d326d4b1b06c4cad2d18c",
+    "generation": "56975f6c2715451da5fc13fd1677226d",
+    "D_config_adopted": false
+  },
+  "docs": {
+    "PR": 10,
+    "merged_main": "27a81d16b1a1110530b728cf5408285f5cc3e620",
+    "Cloud_actual_adoption_receipt_sha256": "f2075bb646a1d6a348161724defed004e5e96ebcd9e9bf97aa5b4a6ea550e3ae"
+  },
+  "Hermes": {
+    "current": "0.21.6",
+    "candidate": "0.21.7",
+    "Linux_isolated_build": "NOT_LAUNCHED"
+  },
+  "new_economic_results": 0,
+  "completed_24h_production_proof": false,
+  "Mac_daily_exit_proven": false,
+  "next": [
+    "fresh186 publication CAS and actual187 activation",
+    "R6 native caller qualification",
+    "isolated Hermes Linux support review/build",
+    "original cloud/Dots consumption"
+  ],
+  "Dots": {
+    "received": true,
+    "Google_01_full_readback": true,
+    "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/DOTS_ACTUAL_READBACK_20261014.json",
+    "actual_background_implementation": false
+  }
+}

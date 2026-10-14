@@ -1,0 +1,82 @@
+{
+  "schema": "Main_small_adoption_index_v1",
+  "source": "exact qualified support copies and native readbacks",
+  "files": [
+    {
+      "path": "API_TRANSACTION_REPAIR02_READBACK.json",
+      "bytes": 1321,
+      "sha256": "5610ce931fca16dc1a7f490f2260d2baa05e4159e048b7560325da2870c7cb90"
+    },
+    {
+      "path": "CHECKPOINT_05.json",
+      "bytes": 1962,
+      "sha256": "afc585d4b95de05ba07c839fb60135855d0e8ccc99b76e021393761a9d98e196"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3773,
+      "sha256": "09888d345b873189ab045c780903f51ef73d42742a4ebf093a970cd1b11aec28"
+    },
+    {
+      "path": "RECEIVED.json",
+      "bytes": 2948,
+      "sha256": "79c2206309d4df28fbada83dc52b5428e917f5186c74bf0a09354b44e861c6c8"
+    },
+    {
+      "path": "WORKER187_ACTUAL_ACTIVATION.json",
+      "bytes": 1165,
+      "sha256": "7024ab1c9e3094061369123f6766c69c7fc673fddf7d326d4b1b06c4cad2d18c"
+    },
+    {
+      "path": "WORKER187_PUBLICATION_FIRST_READBACK.json",
+      "bytes": 5397,
+      "sha256": "14f0ae662bc47cf97078ac921f51e9b51461b5f828ae8ceb653921ca4fcb00ca"
+    },
+    {
+      "path": "api-support/build_api_run_candidate.py",
+      "bytes": 7374,
+      "sha256": "d8a85ec97ceddfd76081f92a6e1c1a5965966af84575f16cd5bd29e58644a3c6"
+    },
+    {
+      "path": "api-support/deploy_api_producer_profile.py",
+      "bytes": 10007,
+      "sha256": "b60ee05a72d328219a4d7db998d0a234ead180c535f8825be8e4465562cb44b2"
+    },
+    {
+      "path": "api-support/smoke_api_profile_readonly.py",
+      "bytes": 2964,
+      "sha256": "1e272e27208cd17babe2c0804aa61fd973bbaef8dc3f136d46a5791399aa7486"
+    },
+    {
+      "path": "api-support/test_api_run_candidate.py",
+      "bytes": 8087,
+      "sha256": "d29293c2583d636d562380c6e6e148473ec720d920f8782975646424f5e63826"
+    },
+    {
+      "path": "reviews/api-actual.json",
+      "bytes": 7112,
+      "sha256": "b374901729d282502a11adfa7d1bb41770f89facf0430f43ea1fe74f8559aed4"
+    },
+    {
+      "path": "reviews/worker187-actual.json",
+      "bytes": 9630,
+      "sha256": "5352a928480d551a72665258ed949428b4e273d450ea3cbaa7e984bac03bf4d0"
+    },
+    {
+      "path": "reviews/worker187-publication.json",
+      "bytes": 8250,
+      "sha256": "0e6ff4b81daaf22466f9c35076843ce8802a9c274535a9dd29ae0c95c8b8d568"
+    },
+    {
+      "path": "worker-support/publish_worker187.py",
+      "bytes": 9523,
+      "sha256": "6865e9f696037ecd921da0f2f6e56545bd32646063646988ff7b8975394d9a26"
+    },
+    {
+      "path": "worker-support/run_publication187.py",
+      "bytes": 7559,
+      "sha256": "27db1c2977df3591a3724fce78a6ca8c98ca1afdac1ac22e0eee2ced2537e045"
+    }
+  ],
+  "large_external_objects_indexed_not_copied": true
+}

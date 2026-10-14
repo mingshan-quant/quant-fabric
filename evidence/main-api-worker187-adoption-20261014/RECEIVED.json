@@ -1,0 +1,78 @@
+{
+  "schema": "main_reception_v1",
+  "received_utc": "2026-10-13T23:21:35.984Z",
+  "received_jst": "2026-10-14 08:21:35",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "thread": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "requested": {
+    "model": "gpt-6.1-sol",
+    "reasoning": "xhigh"
+  },
+  "actual": {
+    "auto_review_enabled": false,
+    "client_type": "desktop_app",
+    "codex_version": "0.162.0-alpha.17.2",
+    "model": "gpt-6.1-sol",
+    "node_repl_auto_review_required": true,
+    "node_repl_disabled": false,
+    "reasoning_effort": "ultra",
+    "sandbox": "none",
+    "sandbox_mode": "danger-full-access",
+    "session_id": "019e40ff-ce83-7791-9a83-5768cfa08586",
+    "source": "codex",
+    "thread_id": "019e40ff-ce83-7791-9a83-5768cfa08586",
+    "thread_source": "user",
+    "turn_id": "01a13789-a00a-7142-917c-bc63809d4898",
+    "turn_started_at_unix_ms": 1791933128809,
+    "turn_trigger": "composer",
+    "workspace_kind": "project",
+    "workspaces": {
+      "/Users/dengmingshan/Documents/阿里云分布式量化项目组": {
+        "has_changes": true
+      }
+    }
+  },
+  "speed": "NOT_EXPOSED",
+  "fee_source": "Codex account entitlement; exact per-call cash charge not exposed; project paid API budget separately 100CNY/business-day via issuer/consumer",
+  "sop": {
+    "id": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m",
+    "bytes": 52295,
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+  },
+  "owner_attributed_source": {
+    "id": "1Cz75BlVz3CrrWXJjQwT60fRaPHMgqujD",
+    "bytes": 17864,
+    "sha256": "a7a4b0545628300caabc0efe93776ba8c807791600abfcf74688dbb7eabd212a",
+    "external_opinions_are_not_extra_authority": true
+  },
+  "cloud": {
+    "thread": "01a0fea2-92db-7268-a6ac-326d6661102f",
+    "source_commits": [
+      "58407d660e7634394fe46ed23fb217c5200bada1",
+      "a03b91209a8040733baf8b790cbb224220ff7f07"
+    ],
+    "full_reception": true
+  },
+  "write_surfaces": {
+    "Main": "API candidate and sole production integration",
+    "Ohm": "isolated worker187-preparation",
+    "Popper": "independent-review only",
+    "Cloud": "docs-only branch; actual acknowledgement pending"
+  },
+  "scope": {
+    "logical_valid_consumed_research_target_B_per24h": 2000000000,
+    "physical_net_growth_cap_B_per_business_day": 2000000000,
+    "these_are_separate_metrics": true,
+    "real_money_actions": false,
+    "old_charges_preserved": true,
+    "old_refusals_not_bypassed": true
+  },
+  "next_result": "Actual186-preserving Worker/API candidate, scoped independent qualification, production adoption",
+  "estimate": {
+    "source_adoption": "2-4 hours provisional after current mapping; native failure may change",
+    "first_research": "depends actual initialization and issuer/resource; no profit/time guarantee",
+    "throughput": "full 24h natural window required",
+    "cross_day": "later natural window required"
+  },
+  "status": "RECEIVED_IN_PROGRESS"
+}

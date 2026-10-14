@@ -1,0 +1,24 @@
+{
+  "utc": "2026-10-14T00:28:24.843057+00:00",
+  "worker": {
+    "timestamp": "2026-10-14T00:27:33.132496+00:00",
+    "worker_version": "1.1.23.187",
+    "runtime_source_hash": "242be11e199167d118cfcde986119879ca73bc8df39d284e256aa458bfb32acf",
+    "worker_generation": "56975f6c2715451da5fc13fd1677226d",
+    "runtime_instance_id": "56975f6c2715451da5fc13fd1677226d",
+    "package_hash": "2478294c7e23f47d057aa78d71497132459dab2863ccbc7ea3161569605f4a09",
+    "manifest_identity_hash": "5bb73d0574afc5115f03f54d5afbe8acb9495231c58f86955086c600deccc750",
+    "startup_owner": "task_scheduler_worker_host",
+    "canonical_authoritative": true,
+    "current_task": "",
+    "current_claim_id": ""
+  },
+  "schema": "Main_original_Host_native187_activation_v1",
+  "observed_from": "original latest_node_state canonical worker entry",
+  "activation_source": "task_scheduler_worker_host",
+  "publication_receipt_sha256": "fb7088a6b726afc0d3fac27715e4df69294ef2698005143bd8b0fadc01bb05c4",
+  "raw_manifest_sha256": "5d61bd761bdcbc7fe868b9fb7095fcd62cbadd01994fb1c35ad7ecaceee78a4b",
+  "native_config_adopted": false,
+  "research_grant": false,
+  "engine_switched": false
+}

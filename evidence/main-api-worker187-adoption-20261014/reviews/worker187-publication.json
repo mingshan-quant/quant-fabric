@@ -1,0 +1,141 @@
+{
+  "API_dependency": {
+    "candidate_main": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+    "loaded_daemon_PID": 6959,
+    "loaded_daemon_owner": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+    "natural_restart_consumption_proven": false,
+    "next_owner": "25ae7176b48317a9b9cc24a5d7254a63bda6cc914792d910bfdd1f459ab9b0d7",
+    "restart_required_for_this_publication": false,
+    "status": "API_CRON_ADOPTED_DAEMON_NEXT_PENDING"
+  },
+  "Hermes_signature": false,
+  "Main_execution_conditions": [
+    "Create-only transport of exact15 RUNTIME_STAGE_INVENTORY members plus this exact real review/results.json to the fixed187 Hub root; do not stage own synthetic fixtures.",
+    "Fresh original186 source/package/raw/semantic/current pair and idle/same generation/name occupancy under original publication + control-cycle nonblocking locks; old08:20/00:16 projections are not reservations.",
+    "Use exact27db supervisor and6865 publisher with this full review SHA; unique outer O_EXCL intent/unit, systemd --no-block, Restart=no, TimeoutStartSec=210, original180s actualstream2MiB/2s wait/5s owned reap.",
+    "Read original unit and publication.json together; no-block submission or supervisor rc0 is not native activation or task success.",
+    "UNKNOWN/lock refusal/mixed pair requires bounded original unit/phase/pair reconciliation. Preserve original169/170 preimages and owned identity; no new blind attempt or fake rollback.",
+    "After publication, capture real187 generation/identity separately; any initialization/config/participant task requires its own actual input/fresh gate/current authorization. This ticket grants none of those actions."
+  ],
+  "Provider_authorized": false,
+  "Registry_signature": false,
+  "actual186_members_preserved_qualified": true,
+  "actual_route": {
+    "child_dispatched": false,
+    "execution": "current reviewer thread, local fixed Python sandbox checks only",
+    "new_thread_or_paid_model_called": false,
+    "parent_model_and_effort": "not exposed by current tool metadata",
+    "requested_effort": "ultra",
+    "spawn_agent_tool_available": false
+  },
+  "actual_scope": "Fixed187 source composition + original169/170 publisher + original186 bounded supervisor only; Main may execute exact publication under fresh gates.",
+  "adoption_intent_absent": true,
+  "assembly_build_identity_sha256": "9aaafcd1230d0ac58379b30cb71aa997801a88ce0e5f4ee6a50323980a5c2201",
+  "binding_delta_manifest_sha256": "8ebda0b10df9e32d8286a7c1f125e482d44c14f0190ec7b410d7feed304eea72",
+  "blocking_findings": [],
+  "conditional_maintenance_only": true,
+  "conditional_maintenance_package_qualified": true,
+  "config_adoption_authorized": false,
+  "engine_authorized": false,
+  "entry_contract_sha256": "c94ad2414f1144acac0ee2f1a507dd1fdf6dae273a19d00ee19aab5da587d3e5",
+  "formal_research_activation_authorized": false,
+  "freqtrade_switch_authorized": false,
+  "fullD": false,
+  "full_forward_research_qualified": false,
+  "implementation_author_thread_id": "01a1244c-5737-7570-824f-de5329d49165",
+  "independent_checks": {
+    "api_attempt002_actual_HB_Cron_limited_acceptance": {
+      "bytes": 7112,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/api-actual-transaction-r2/REVIEW.json",
+      "sha256": "b374901729d282502a11adfa7d1bb41770f89facf0430f43ea1fe74f8559aed4"
+    },
+    "failed": 0,
+    "own_first_client_fixture_failure": {
+      "bytes": 506,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/worker187-review-r1/TEST_ATTEMPT1.json",
+      "sha256": "140700bf4c32fbbd935d0619cc6e6d481a33b75ac9f722356211d6c86970a7db"
+    },
+    "package_groups": 5,
+    "package_results": {
+      "bytes": 48385,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/worker187-review-r1/PACKAGE_CHECKS.json",
+      "sha256": "f13c3a5044c51f91475fe36a7e477926dc0557cafa5cd7a3982b3e39425a19c9"
+    },
+    "publication_results": {
+      "bytes": 12450,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/worker187-review-r1/PUBLICATION_CHECKS.json",
+      "sha256": "c84f8505d8464465cddfbd739ccb9eeccc1197bd38e2604e88a8f3e449365d8f"
+    },
+    "publisher_supervisor_groups": 5
+  },
+  "initialization_authorized": false,
+  "install_plan_sha256": "ecc2e95eec0ebd20f787d698cd9be068c49eea8ff73d5346292601711e1329bf",
+  "limits": {
+    "DB": 0,
+    "Provider": 0,
+    "SSH": 0,
+    "Windows": 0,
+    "account_subscription_cost": "UNKNOWN_NOT_ZERO",
+    "actual_generation": null,
+    "new_economic_results": 0,
+    "production_write": 0,
+    "publication_run": false
+  },
+  "manifest_identity_hash": "5bb73d0574afc5115f03f54d5afbe8acb9495231c58f86955086c600deccc750",
+  "manifest_sha256": "5d61bd761bdcbc7fe868b9fb7095fcd62cbadd01994fb1c35ad7ecaceee78a4b",
+  "model_execution_authorized": false,
+  "native_Windows_already_passed": false,
+  "new_budget_authorized": false,
+  "nine_method_rebase_qualified": true,
+  "not_proven": [
+    "Actual187 Hub publication or Windows loading",
+    "Native positive pipeline, initialization or config adoption",
+    "Research/engine eligibility, P/window/all11/fullD, Registry/Hermes grant or new economic result",
+    "Future observer business run or natural daemon next-owner consumption"
+  ],
+  "orchestration_support": {
+    "Main_only_execution": true,
+    "automatic_retry": false,
+    "main_deadline_seconds": 180,
+    "normal_wait_seconds": 2,
+    "owned_reap_grace_seconds": 5,
+    "publication_subset_manifest_sha256": "8ebda0b10df9e32d8286a7c1f125e482d44c14f0190ec7b410d7feed304eea72",
+    "publisher_sha256": "6865e9f696037ecd921da0f2f6e56545bd32646063646988ff7b8975394d9a26",
+    "schema": "worker187_original_bounded_publication_supervisor_v1",
+    "script_sha256": "27db1c2977df3591a3724fce78a6ca8c98ca1afdac1ac22e0eee2ced2537e045",
+    "stderr_raw_exported": false,
+    "stream_limit_bytes": 2097152
+  },
+  "package_binding_qualified": true,
+  "package_sha256": "2478294c7e23f47d057aa78d71497132459dab2863ccbc7ea3161569605f4a09",
+  "preservation": {
+    "added_modules": 30,
+    "changed_methods": 9,
+    "exact_old_nonWorker_members": 135,
+    "final187_members": 166,
+    "methods": 275,
+    "no_D_config_or_checkpoint_adopted_in_publication": true,
+    "original186_members": 136,
+    "other_method_bytes_exact": 266,
+    "public_six_shared180_Host_scope_Owner_SOP_v7_getter_exact": true
+  },
+  "publisher_scope_qualified": true,
+  "publisher_sha256": "6865e9f696037ecd921da0f2f6e56545bd32646063646988ff7b8975394d9a26",
+  "requires_future_activation_for_publication": false,
+  "research_grant": false,
+  "resource_grant": false,
+  "reviewed_utc": "2026-10-14T00:20:39.781668+00:00",
+  "reviewer": "Popper",
+  "reviewer_participated_in_implementation": false,
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "schema": "independent_worker187_limited_composite_publication_review_v1",
+  "scope": "worker187_actual186_preserving_operational_v6",
+  "shared180_consumers_preserved_qualified": true,
+  "source_candidate_manifest_sha256": "7700697c4b85de9ef83f563805faac48fa87fc48b1c8f99b2424c2ec3ff1aec3",
+  "source_hash": "242be11e199167d118cfcde986119879ca73bc8df39d284e256aa458bfb32acf",
+  "source_review_sha256": "576ecfbdc546fe18fa6fed22eab45dca9ef0beba88e295b5e68af0fda5e6b052",
+  "source_reviews_reused_not_full_retested": true,
+  "source_scope_qualified": true,
+  "supervised_publication_qualified": true,
+  "verdict": "QUALIFIED_WORKER187_CONDITIONAL_MAINTENANCE_PUBLICATION"
+}

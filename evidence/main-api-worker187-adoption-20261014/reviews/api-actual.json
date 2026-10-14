@@ -1,0 +1,131 @@
+{
+  "Provider": 0,
+  "Root_or_resource_grant": false,
+  "SSH": 0,
+  "blocking_findings": [],
+  "checks": {
+    "five_targets_exact_candidate_postimage": [
+      {
+        "installed_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+        "step": "step-022.json",
+        "target": "/opt/quant-fabric/06_services/cloud-hub-api/main.py"
+      },
+      {
+        "installed_sha256": "d9a734834ae11fc7f61fc13506a704f6cdfa8ebf6e99baf61618322a822611c1",
+        "step": "step-024.json",
+        "target": "/opt/quant-fabric/06_services/cloud-hub-api/run.sh"
+      },
+      {
+        "installed_sha256": "57d0c57ec93d747fe995a0dc3c4257547110999e613df2775d4e1fe70910e5d7",
+        "step": "step-026.json",
+        "target": "/opt/quant-fabric/06_services/cloud-hub-api/run-tls.sh"
+      },
+      {
+        "installed_sha256": "633357884fb2240142e0cb21f171c32e8d09222f0f00a8bd33d50f6fb4a51293",
+        "step": "step-028.json",
+        "target": "/etc/cron.d/quant-fabric-research-observer"
+      },
+      {
+        "installed_sha256": "ac26cf812225ba705141a1486f554f703e72cbfb61ce3a360fb69a268943b11c",
+        "step": "step-030.json",
+        "target": "/etc/systemd/system/quant-fabric-self-operating-daemon.service.d/consumer-migration.conf"
+      }
+    ],
+    "fresh_cut_within75_and_age4": "PASS",
+    "old001_failure_retained": "PASS",
+    "original90s_worker_fence_samples_new_HB_Cron_ack": "PASS",
+    "original_native_members_exact_hash_verified": 140,
+    "outer_unit_and_inner_terminal_binding": "PASS"
+  },
+  "current_daemon": {
+    "PID": 6959,
+    "loaded_owner": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+    "natural_restart_consumption": "NOT_YET_PROVEN",
+    "next_owner": "25ae7176b48317a9b9cc24a5d7254a63bda6cc914792d910bfdd1f459ab9b0d7"
+  },
+  "deployer_sha256": "b60ee05a72d328219a4d7db998d0a234ead180c535f8825be8e4465562cb44b2",
+  "formal_Hermes_acceptance": false,
+  "last_sample_new_HB": "2026-10-14T00:15:05.270399+00:00",
+  "later_same186_idle": {
+    "canonical_authoritative": true,
+    "current_claim_id": "",
+    "current_task": "",
+    "runtime_source_hash": "762b63c8c4e019b506b766a4fe2b3bc8c9d01c150d13b5ed8b0ca11981ee5d2c",
+    "timestamp": "2026-10-14T00:16:09.730761+00:00",
+    "worker_generation": "1e3b7ce04a0f4d0385b8d1898b47eecb",
+    "worker_version": "1.1.23.186"
+  },
+  "limits": [
+    "Supplied native packet and original per-member bytes/SHA plus inherited observation-source qualification; no independent Hub call.",
+    "Cron reload/loaded API binding is accepted at original transaction evidence level; not proof of a future observer business invocation.",
+    "No daemon restart, recovery action in attempt002, canonical grant consumption, research task, resource grant or formal Hermes acceptance.",
+    "Original rollback/CAS source qualification remains; attempt002 success does not claim a newly exercised rollback path."
+  ],
+  "max_sample_HB_age_usec": 68785468,
+  "new_native_attempt": false,
+  "old001_status": "FAILED_RECOVERY_REQUIRED_NO_FORCE",
+  "old001_terminal_hash": "c98a6295b3b680de76e622ae7d78047225a9b6c3282fb133c2f11f30fe065524",
+  "production_write": 0,
+  "read_indices": [
+    {
+      "bytes": 89647,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/API_TRANSACTION_REPAIR02_NATIVE_EVIDENCE.json",
+      "sha256": "70cf5dac7b4c76088d59a59b4721e76f8cc6844726b95f058fcf50cca529a084"
+    },
+    {
+      "bytes": 1602,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/API_TRANSACTION_REPAIR02_LAUNCH_INTENT.json",
+      "sha256": "f22c233f2790d0d74e2a1c092f70ae3b9949fe48907118b81580aed66ecd2f5b"
+    },
+    {
+      "bytes": 1321,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/API_TRANSACTION_REPAIR02_READBACK.json",
+      "sha256": "5610ce931fca16dc1a7f490f2260d2baa05e4159e048b7560325da2870c7cb90"
+    },
+    {
+      "bytes": 5269,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/api-producer-transaction-r4/REVIEW.json",
+      "sha256": "ff50907fe0c420056add139396e015e5924ef96912a3ddc4c9541b9b0d923455"
+    },
+    {
+      "bytes": 17437,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/api-candidate/RUN_CANDIDATE_RECEIPT.json",
+      "sha256": "b4bca1392b34ab00d6fde194ac0d62c019769ac0af55acc8f0b76c06145fc4bd"
+    },
+    {
+      "bytes": 98959,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/API_TRANSACTION_ACTUAL_JOURNAL.json",
+      "sha256": "07f6f730c8a3332d9ae8e15d5cde6504c0fb7cdb95fc8bebda8a8b4d3d80c404"
+    }
+  ],
+  "research_or_native_positive_accepted": false,
+  "reviewer_participated_in_implementation": false,
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "samples": 13,
+  "schema": "independent_API_attempt002_actual_limited_review_v1",
+  "source_review_sha256": "ff50907fe0c420056add139396e015e5924ef96912a3ddc4c9541b9b0d923455",
+  "stable_sample_span_usec": 61887688,
+  "terminal": {
+    "apis_may_be_paused": false,
+    "daemon_loaded_owner_expected": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+    "daemon_preflight_loaded_owner": "5fb6bdd6ea78514ef66a401c0b3359156cdbcfc56095d69663f51a15a785b187",
+    "daemon_stopped": false,
+    "error": null,
+    "formal_hermes_acceptance": false,
+    "original_history_modified": false,
+    "recovery_state": "NOT_ATTEMPTED",
+    "status": "API_CRON_VERIFIED_DAEMON_CONFIG_PENDING_NATURAL_RESTART",
+    "utc": "2026-10-14T00:15:09.076201+00:00"
+  },
+  "terminal_sha256": "47e1ac54724a8e4f88b6a4afeb27e521145aa3622864899e1e13e83653fe5f00",
+  "unit": {
+    "ActiveState": "active",
+    "ExecMainExitTimestamp": "Wed 2026-10-14 08:15:09 CST",
+    "ExecMainStartTimestamp": "Wed 2026-10-14 08:13:01 CST",
+    "ExecMainStatus": "0",
+    "Result": "success",
+    "SubState": "exited"
+  },
+  "verdict": "LIMITED_ACTUAL_API_CRON_ADOPTION_ACCEPTED_DAEMON_NEXT_PENDING",
+  "worker187_publication_hold_due_to_attempt001_HB": "Cleared at this limited actual API/HB evidence level; original publisher fresh186/idle/CAS still required."
+}

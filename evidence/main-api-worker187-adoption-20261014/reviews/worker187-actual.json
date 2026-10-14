@@ -1,0 +1,178 @@
+{
+  "actions": {
+    "Provider": 0,
+    "SSH": 0,
+    "Windows": 0,
+    "production_write": 0,
+    "restart_or_retry": 0,
+    "task_dispatched": 0
+  },
+  "actual_worker": {
+    "canonical_authoritative": true,
+    "current_claim_id": "",
+    "current_task": "",
+    "manifest_identity_hash": "5bb73d0574afc5115f03f54d5afbe8acb9495231c58f86955086c600deccc750",
+    "package_hash": "2478294c7e23f47d057aa78d71497132459dab2863ccbc7ea3161569605f4a09",
+    "runtime_instance_id": "56975f6c2715451da5fc13fd1677226d",
+    "runtime_source_hash": "242be11e199167d118cfcde986119879ca73bc8df39d284e256aa458bfb32acf",
+    "startup_owner": "task_scheduler_worker_host",
+    "timestamp": "2026-10-14T00:27:33.132496+00:00",
+    "worker_generation": "56975f6c2715451da5fc13fd1677226d",
+    "worker_version": "1.1.23.187"
+  },
+  "blocking_findings": [],
+  "checks": [
+    {
+      "details": {
+        "RETURN": {
+          "bytes": 656,
+          "sha256": "0a15e4f7d0eae79f09de7a90a10ea066a2f906618a567a374118cbf6c4404866"
+        },
+        "publication": {
+          "bytes": 1442,
+          "sha256": "fb7088a6b726afc0d3fac27715e4df69294ef2698005143bd8b0fadc01bb05c4"
+        },
+        "saved_stdout": {
+          "bytes": 1398,
+          "sha256": "c47a0e5baeb5d2fc3974de16f7f13d8122da2cca3dc3a785d6678384a7eb93e6"
+        }
+      },
+      "name": "01_three_inner_original_byte_hashes_and_semantic_equality",
+      "status": "PASS"
+    },
+    {
+      "details": {
+        "no_Hermes_research_model_FT_promotion": true,
+        "phase_at_publication": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+        "review_sha256": "0e6ff4b81daaf22466f9c35076843ce8802a9c274535a9dd29ae0c95c8b8d568"
+      },
+      "name": "02_actual_publication_receipt_consumes_real_engineering_ticket",
+      "status": "PASS"
+    },
+    {
+      "details": {
+        "effective_property_readback": "Submitted argv verified; unit result sampled. Full unit property/kernel lock trace not supplied or independently observed.",
+        "inner_elapsed_seconds": 0.3854928530054167,
+        "outer_transport_stderr": "222B digest-only in SSH packets, not the inner publisher stderr; not exported or reclassified",
+        "owned_child_exit_proven": true,
+        "submission_is_not_business_success": true,
+        "unit": "qf187-publication-20261014-001",
+        "unit_result": {
+          "ActiveState": "active",
+          "ExecMainExitTimestamp": "Wed 2026-10-14 08:24:14 CST",
+          "ExecMainStartTimestamp": "Wed 2026-10-14 08:24:13 CST",
+          "ExecMainStatus": "0",
+          "Result": "success",
+          "SubState": "exited"
+        }
+      },
+      "name": "03_actual_outer_launch_unit_inner_supervisor_stdout_chain",
+      "status": "PASS"
+    },
+    {
+      "details": {
+        "baseline_generation": "1e3b7ce04a0f4d0385b8d1898b47eecb",
+        "baseline_heartbeat_age_usec": 35178755,
+        "original_failures_and_reviews_not_modified": true,
+        "receipt_elapsed_usec": 194965,
+        "two_locks_CAS_and_preimage_preserve_evidence": "Exact previously qualified publisher + bound terminal receipt; no independent kernel lock trace or preimage-body reread claimed."
+      },
+      "name": "04_baseline186_preimage_generation_and_original_CAS_receipt",
+      "status": "PASS"
+    },
+    {
+      "details": {
+        "generation": "56975f6c2715451da5fc13fd1677226d",
+        "heartbeat_utc": "2026-10-14T00:27:33.132496+00:00",
+        "idle_is_not_reservation_or_future_fresh_gate": true,
+        "observation_age_usec": 51710561,
+        "observed_utc": "2026-10-14T00:28:24.843057+00:00",
+        "raw_manifest_reference": "Activation artifact binds publication raw-manifest SHA; second live projection itself does not contain that field.",
+        "version_source_package_semantic_originalHost_canonical_idle": "MATCH"
+      },
+      "name": "05_natural_originalHost187_canonical_activation_identity",
+      "status": "PASS"
+    }
+  ],
+  "existing_source_package_publisher_review_reused_not_retested": true,
+  "failed": 0,
+  "formal_Hermes_acceptance": false,
+  "grant_signed": false,
+  "metadata_caller_next": "Not blocked by this publication/loading finding; exact fresh metadata-only input, actual187 binding, original once/UNKNOWN/authorization guards must be separately reviewed.",
+  "not_accepted": [
+    "D initialization, checkpoint/config adoption, FT switch, engine or research eligibility",
+    "P/window/all11/fullD completion, resource/Registry/Hermes grant or new economic result",
+    "Durable-autonomy completion or future idle reservation not present in these specified projections",
+    "Independent Windows process/image inspection or original lock syscalls; no such operation was performed by this reviewer"
+  ],
+  "passed": 5,
+  "precise_source_gaps_blocking_this_limited_verdict": [],
+  "publication_identity": {
+    "baseline_generation": "1e3b7ce04a0f4d0385b8d1898b47eecb",
+    "baseline_heartbeat": "2026-10-14T00:23:39.054337+00:00",
+    "binding_delta_manifest_sha256": "8ebda0b10df9e32d8286a7c1f125e482d44c14f0190ec7b410d7feed304eea72",
+    "finished_utc": "2026-10-14T00:24:14.428057+00:00",
+    "formal_hermes_acceptance": false,
+    "freqtrade_switched": false,
+    "manifest_identity_hash": "5bb73d0574afc5115f03f54d5afbe8acb9495231c58f86955086c600deccc750",
+    "manifest_sha256": "5d61bd761bdcbc7fe868b9fb7095fcd62cbadd01994fb1c35ad7ecaceee78a4b",
+    "model_execution_authorized": false,
+    "new_economic_results": 0,
+    "package_sha256": "2478294c7e23f47d057aa78d71497132459dab2863ccbc7ea3161569605f4a09",
+    "phase": "PUBLISHED_PENDING_NATIVE_ACTIVATION",
+    "preimage_manifest_sha256": "134cfeeccb488b39a803bdcccf3de3a22dc94038c0f6dfc130dcbaccae483141",
+    "preimage_package_sha256": "8b3a5fae278ad351fb14b1075ec293da6f9c351ed99775defe409c7973a4a32a",
+    "publisher_sha256": "6865e9f696037ecd921da0f2f6e56545bd32646063646988ff7b8975394d9a26",
+    "research_default_switched": false,
+    "review_sha256": "0e6ff4b81daaf22466f9c35076843ce8802a9c274535a9dd29ae0c95c8b8d568",
+    "scope": "worker187_actual186_preserving_operational_v6",
+    "source_hash": "242be11e199167d118cfcde986119879ca73bc8df39d284e256aa458bfb32acf",
+    "source_review_sha256": "576ecfbdc546fe18fa6fed22eab45dca9ef0beba88e295b5e68af0fda5e6b052",
+    "started_utc": "2026-10-14T00:24:14.233092+00:00"
+  },
+  "read_index": [
+    {
+      "bytes": 5397,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/WORKER187_PUBLICATION_FIRST_READBACK.json",
+      "sha256": "14f0ae662bc47cf97078ac921f51e9b51461b5f828ae8ceb653921ca4fcb00ca"
+    },
+    {
+      "bytes": 861,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/WORKER187_NATIVE_ACTIVATION_SECOND_OBSERVATION.json",
+      "sha256": "dcc814bbce69a0e0aa18f2ed6c4011e93b40144567ee69155b0a34e59c1ae02c"
+    },
+    {
+      "bytes": 1165,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/WORKER187_ACTUAL_ACTIVATION.json",
+      "sha256": "7024ab1c9e3094061369123f6766c69c7fc673fddf7d326d4b1b06c4cad2d18c"
+    },
+    {
+      "bytes": 655,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/WORKER187_PUBLICATION_LAUNCH_INTENT.json",
+      "sha256": "67b36783f4d1bbccbbc71e76536f16dda0c677e72dff598bbcbc14b1eb6b3bd3"
+    },
+    {
+      "bytes": 1035,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/WORKER187_PUBLICATION_SUBMISSION.json",
+      "sha256": "a894fe6913a35c5df5cf06061a6677b634e096c5186cbee2bfeec6558599276a"
+    },
+    {
+      "bytes": 1306,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/WORKER187_PREPUBLICATION_PROBE.json",
+      "sha256": "127aa30ade12282e0846c5635631df6b7f8a570d5b31d9d572c5e540bc64bb5d"
+    },
+    {
+      "bytes": 8250,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/worker187-review-r1/REVIEW.json",
+      "sha256": "0e6ff4b81daaf22466f9c35076843ce8802a9c274535a9dd29ae0c95c8b8d568"
+    }
+  ],
+  "research_accepted": false,
+  "reviewer": "Popper",
+  "reviewer_participated_in_implementation": false,
+  "reviewer_participated_in_onsite_operation": false,
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "schema": "independent_worker187_actual_publication_activation_limited_review_v1",
+  "scope": "Main supplied original publication/runner/outer-unit and originalHost canonical activation evidence only.",
+  "verdict": "LIMITED_ACTUAL_WORKER187_PUBLICATION_AND_CANONICAL_LOADING_ACCEPTED"
+}
