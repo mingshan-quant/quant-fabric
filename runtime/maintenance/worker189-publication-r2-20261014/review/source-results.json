@@ -1,0 +1,96 @@
+{
+  "schema": "independent_source_claim_carrier_r6_delta_review_v1",
+  "verdict": "LIMITED_SOURCE_DELTA_GO_NOT_NATIVE_OR_PARENT_ACK_QUALIFICATION",
+  "actual_utc": "2026-10-14T08:00:02.034070+00:00",
+  "manifest_sha256": "a826a39d994ef305ea8da428d4e5843a798a1678bc4cae40e710f527d64338c0",
+  "files": 25,
+  "bytes": 158937,
+  "all_size_SHA_gitblob_match_before_and_after": true,
+  "contract_sha256": "6839848a4e3ecc3c4aa434ae745f6c125cdabf77127f644fa7068d5b4ff21d2c",
+  "runtime": {
+    "build_source_carrier_delta.py": {
+      "bytes": 6176,
+      "sha256": "11e77f7e8322a2aec574eb3b25f106606ec0dc2e152f396ee3196f2c87cae7c7"
+    },
+    "qf_d_finite_positive_operational_config_v6.py": {
+      "bytes": 23253,
+      "sha256": "3f27b9abff0aa718b921a43ca7ecec63f0d24d72690e2791c4526da640813ca1"
+    },
+    "qf_d_operational_diagnostic_v1.py": {
+      "bytes": 5705,
+      "sha256": "4d845829be76e2754906daf7bce81241e94384e5d9276f07245c06f339c5956c"
+    },
+    "qf_d_operational_source_carrier_v1.py": {
+      "bytes": 22522,
+      "sha256": "40b2c7082b44b709416386487cb8733ffc5dc03c3991622432d87f2b43aa8a56"
+    }
+  },
+  "checks": {
+    "independent_actual_delta_checks": 18,
+    "PASS": 18,
+    "new_counterexamples": 0,
+    "author_43_full_suite_replayed": false,
+    "author_fixture_construction_reused_only": true,
+    "old_carrier_probe_config_diagnostic_bytes_exact_R5": true,
+    "old_stdlib_and_61_dependency_checks_reused_not_repeated": true
+  },
+  "finding": [
+    "The source assembler now inserts only the fixed diagnostic selector guard BEFORE original CLAIMED writer. The nonNone check, cold CLAIMED writer and capture share the original RLock. object/False/0 returns the same already-claimed task; original root four-field merge/current four-field context are retained. No claim retry/context clearing or ledger-only task field fabrication was added.",
+    "On the guarded nonNone branch the inert spy receives no preserve_received_lease callback, neither CLAIMED nor RUNNING active file is written, current_task remains untouched, and execute returns finite schema/CUSTODY/first_failure_preserved with null source_probe. D_initialization_effect_attempted=false is the fixed probe-local boundary, not a claim about all result/ACK effects or historical task effects.",
+    "After nonNone early return, restoring IO=None cannot reconstruct the missing ephemeral source proof or re-claim automatically. Process-restart/missing proof, copied task, context/body/source drift refuse before source probe. Generic claims still invoke the original existingIO writer callback once in the declared inert fixture.",
+    "Both cold absent and explicit None run exact source-backed whole claim_task through whole execute_task to SOURCE_CHECKS_ONLY; same-claim second probe refuses REPLAY. These are synthetic responses/scratch parent atomic writes, not actual native success.",
+    "The internal splice changes only claim_task and execute_task; all unrelated bytes are mechanically preserved. Public assemble still requires exact actual188 full preimage afe14b5f...720324B and rejects the known186/full-dispatch fixture. Pure caller binds exact new source SHA and the same seven fixed params; no future release identity is invented."
+  ],
+  "prior_NO_GO_preserved": {
+    "manifest_sha256": "03adfde9b00ac794664c7adefd0c9f6a03ad4740a08e73a3c897541cd2f8495b",
+    "review_sha256": "9df51e4bd42f8868c16568b7df5331121873b3bf35990f9186b36e2fd761b16f",
+    "reason": "Callback reached before cold refusal in R5. That source combination remains NO_GO; R6 is a forward correction, not relabelling old tasks."
+  },
+  "limits_and_remaining": [
+    "Actual188 full worker bytes and original actual7801 response/task/context were not received by this reviewer; exact source fragments plus known complete dispatch CodeTypes and actual atomic preservation fragment are used in a declared fixture. The actual7801 failing conjunct remains unknown; no old7754/7801 replay.",
+    "Main must apply the strict production assembler to its actual complete preimage and independently qualify the resulting package, exact loaded methods, caller identity and actual claim binding. This review supplies source eligibility only, not a new signature, grant, publication or native execution acceptance.",
+    "The accepted cold path retains original C active-state writes; original result/ACK lifecycle is not certified effect-free or fully closed here. Unknown generic existingIO callback effects remain unknown. No D effects were measured or executed by this review.",
+    "Read-only source audit remains thread-local Python instrumentation, not OS sandbox. Resource/P/realm/ACK/fullD/FT/economic qualification is separate and not converted to zero or future success receipt prerequisites."
+  ],
+  "review_harness_attempts": [
+    {
+      "attempt": 1,
+      "outcome": "review fixture locals lookup KeyError delta",
+      "source_CE": false,
+      "correction": "Use original module globals for delta; setup closure locals unchanged. No source edited."
+    },
+    {
+      "attempt": 2,
+      "outcome": "18 independent delta checks PASS"
+    }
+  ],
+  "source_evidence": {
+    "run_delta.py": {
+      "bytes": 8078,
+      "sha256": "098bce56a45b75a68c9ca6a6a6157f1b0df45417137eabe44d299dced687ad88"
+    },
+    "SOURCE_READBACK.json": {
+      "bytes": 6595,
+      "sha256": "63568ef44eec8f087e97da73e982033ce7b51e2c5213fc5d3bbf65ba4d8e4450"
+    },
+    "INDEPENDENT_RESULTS.json": {
+      "bytes": 2432,
+      "sha256": "16090973eb62939eceb92e2aeb802b548abcc36b23fe3d3e2d24fafbfa2c3773"
+    }
+  },
+  "activities": {
+    "candidate_source_edits": false,
+    "review_and_scratch_writes": true,
+    "synthetic_claim_response": true,
+    "scratch_atomic_writer_seam": true,
+    "real_API_or_claim": false,
+    "Windows": false,
+    "native": false,
+    "engine": false,
+    "Provider": false,
+    "adopt": false,
+    "production": false,
+    "grant": false,
+    "old_failure_changed": false
+  }
+}

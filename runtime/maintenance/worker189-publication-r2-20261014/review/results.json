@@ -1,0 +1,149 @@
+{
+  "Hermes_signature": false,
+  "Main_received_source_manifest_sha256": "a826a39d994ef305ea8da428d4e5843a798a1678bc4cae40e710f527d64338c0",
+  "Provider_authorized": false,
+  "Registry_signature": false,
+  "actual188_members_preserved_qualified": true,
+  "actual188_preimage_sha256": "afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd",
+  "adoption_intent_absent": true,
+  "assembly_build_identity_sha256": "f9629ea68fa9aed7e8098389c5feba99acdda210b945bd64a431e55e6cbf5999",
+  "author_participation": false,
+  "binding_delta_manifest_sha256": "1bac9a1059c04b0aa6636fb599d88eef1ee5a2c3e0f4940889a3437b419fae54",
+  "blocking_findings": [],
+  "carrier_builder_sha256": "11e77f7e8322a2aec574eb3b25f106606ec0dc2e152f396ee3196f2c87cae7c7",
+  "carrier_source_qualified": true,
+  "carrier_source_sha256": "40b2c7082b44b709416386487cb8733ffc5dc03c3991622432d87f2b43aa8a56",
+  "claim_producer_rebase_qualified": true,
+  "conditional_maintenance_only": true,
+  "conditional_maintenance_package_qualified": true,
+  "config_adoption_authorized": false,
+  "engine_authorized": false,
+  "formal_research_activation_authorized": false,
+  "freqtrade_switch_authorized": false,
+  "fullD": false,
+  "full_forward_research_qualified": false,
+  "initialization_authorized": false,
+  "manifest_identity_hash": "9d7011a48dc1d59699cd1e8248169d68e2aee5d3a385561ed2bdeff28702f942",
+  "manifest_sha256": "b2f5e6b4d112c3e5ae81c6989d54ede00436180676d5434ed6f51b94837fb29a",
+  "model_execution_authorized": false,
+  "native_Windows_already_passed": false,
+  "new_budget_authorized": false,
+  "orchestration_support": {
+    "Main_only_execution": true,
+    "automatic_retry": false,
+    "main_deadline_seconds": 180,
+    "normal_wait_seconds": 2,
+    "owned_reap_grace_seconds": 5,
+    "publication_subset_manifest_sha256": "1bac9a1059c04b0aa6636fb599d88eef1ee5a2c3e0f4940889a3437b419fae54",
+    "publisher_sha256": "102b4f1a8279840ba8a3979eb5a540c61021a60268cb75c1735f6a6f719fa643",
+    "schema": "worker189_original_bounded_publication_supervisor_v1",
+    "script_sha256": "de1f42d76e068412766a7e2c552f4c754c6e7024fafd72deff19c24a2c88fb6a",
+    "stderr_raw_exported": false,
+    "stream_limit_bytes": 2097152
+  },
+  "package_binding_qualified": true,
+  "package_sha256": "20576613adb94c325deb45b7dce9c6de9eff88ebf70a5cc85da5f74847b17a0a",
+  "preparent_nonNone_IO_guard_qualified": true,
+  "publisher_scope_qualified": true,
+  "publisher_sha256": "102b4f1a8279840ba8a3979eb5a540c61021a60268cb75c1735f6a6f719fa643",
+  "requires_future_activation_for_publication": false,
+  "research_grant": false,
+  "resource_grant": false,
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "same7754_retry_authorized": false,
+  "same7801_retry_authorized": false,
+  "scope": "worker189_actual188_preserving_fixed_readonly_source_carrier_r6",
+  "shared180_consumers_preserved_qualified": true,
+  "source_contract_sha256": "6839848a4e3ecc3c4aa434ae745f6c125cdabf77127f644fa7068d5b4ff21d2c",
+  "source_dependency_index_sha256": "81d6bdf869d58f3111250b143e8d49159fcec99657c002364ab5d1770d17ec88",
+  "source_hash": "6144cd6bb9dc38bff8e38b1e48e5862b149451a82b7192bde0d9b776bf26e8b3",
+  "source_probe_dispatch_authorized": false,
+  "source_review_sha256": "fc69f0b1d42ce0d413750c87af88e410054ffd6af81d562254c3f60e65d25cf3",
+  "source_scope_qualified": true,
+  "supervised_publication_qualified": true,
+  "verdict": "QUALIFIED_WORKER189_READONLY_CARRIER_PACKAGE_PUBLICATION_NOT_DISPATCH",
+  "schema": "popper_worker189_R2_publication_composite_review_v1",
+  "reviewer_participated_in_implementation": false,
+  "qualified_local_root": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/worker187-caller-preparation/worker189-source-carrier-r6-preparation-r1/bound-r2",
+  "qualified_Hub_root": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release189-source-carrier-r6/main-transport-r2",
+  "fixed_manifest_sha256": "53c79ffce704db85603dda7f7eb751c2db242386897ef3b81abeeca96fa8106b",
+  "fixed_publication_subset_manifest_sha256": "6642ec0619de0ee05ba067c1bde513ab1b5a5bcb33c9e88a02b1eecf19bb7eca",
+  "fixed_FREEZE_sha256": "3e8ef30384352120ec5eb53e5961e03c0cc57e36d4e769096cf3550287303fec",
+  "review_history": {
+    "R1_publication_NO_GO_sha256": "2986db1e9c73731237db9e01b0be3bef16b1cb45080ee8e073acdec6782f7dbb",
+    "R1_CE_sha256": "3d7c3a496b75b836b49cd5d2e572545f4425e9fd986d405493038cb721d47af7",
+    "R1_package_GO_sha256": "14d5830f84a8580299afb87a6af65d4e07ecac19ad6a4ac96f3c19fccc875c28",
+    "R6_source_applicability_sha256": "759fce1f0d9105418d9567aaed130667f4d2d78d5a8b1ddce000a7c07516ff2f",
+    "old_records_byte_exact_preserved": true,
+    "old_7801_7754_R5_failure_UNKNOWN_and_fees_preserved": true
+  },
+  "affected_findings_closed": [
+    {
+      "id": "CE_WORKER189_PUBLICATION_01",
+      "status": "CLOSED_FOR_FIXED_R2_ENTRYPOINT_NOT_RELABELLED_R1",
+      "proof": "Original full R1 __main__ CLI still raises CARRIER_SHA NameError before locks/receipt. Full R2 exact source CLI completes original scratch lock/pairCAS transaction. All publisher functions identical; exact inverse byte relocation plus new fixed target only. CONTRACT_SHA remains before entry."
+    }
+  ],
+  "independent_checks": {
+    "groups": 5,
+    "PASS": 5,
+    "source_package_old23_and_author9_suites_not_replayed": true,
+    "exact34_payloads": 2518975,
+    "unchanged_runtime_members": 12,
+    "changed_runtime_members": 4,
+    "direct_actual___main___not_import_or_prefix_only": true,
+    "wrong_carrier_rejects_before_locks_and_receipt": true,
+    "R2_wrapper_accepts_new_contract_and_rejects_old_orchestration_support": true,
+    "OS_network_denied": true,
+    "OS_writes_own_review_only": true,
+    "only_subprocess": "Fixed cli_entry_probe helper in independent owned scratch; Path maps original fixed /opt/quant-fabric and /run/lock. Actual publisher bytes/functions/lock/FS/CAS unchanged.",
+    "real_Hub_Windows_SQL_Provider_or_production": false,
+    "synthetic_review_not_signature_or_grant": true
+  },
+  "evidence": [
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/worker189-carrier-r6-source-review-r1/package-publication-review-r2/CHECKS.json",
+      "bytes": 2126,
+      "sha256": "9127063a692275b66f2921418f7c8627a57f3eefef4728789e2d9062d59095f7"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/worker189-carrier-r6-source-review-r1/package-publication-review-r2/probe_r2.py",
+      "bytes": 12653,
+      "sha256": "77fa2c2f6b4aba2e4319e47e9293e1dc3fc9892525d7747b44ce8ac108a7c858"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/worker189-carrier-r6-source-review-r1/package-publication-review-r2/original_R1_CE.RESULT.json",
+      "bytes": 1380,
+      "sha256": "e18f01051a7d6ec8dc8de9d100494603b517b4b4782af5f641882fa8f62ec2f0"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/worker189-carrier-r6-source-review-r1/package-publication-review-r2/R2_complete_main.RESULT.json",
+      "bytes": 3912,
+      "sha256": "fca32429f85d296835cfe1457a52bcd4f9fc105db0aafe3e8ce8ba6b873e3a7e"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/worker189-carrier-r6-source-review-r1/package-publication-review-r2/R2_bad_pin.RESULT.json",
+      "bytes": 1476,
+      "sha256": "1965fa27e1e017a918da7c5f721553ff25d0d4973619a5a1539699682e34e3ac"
+    }
+  ],
+  "Main_execution_conditions": [
+    "Main alone stages exact16 R2 runtime files and this actual independent review at review/results.json, verifies size/SHA, and preserves old R1 staging/NO_GO.",
+    "Use only fixed R2 target and MAIN_PUBLICATION_COMMAND argv with actual review SHA; no positional publish, no source/risk overrides.",
+    "Fresh unique local O_EXCL+fsync launch intent and unique systemd oneshot; --no-block Restart=no TimeoutStartSec210. Supervisor180s/2MiB per stream/wait2/reap5 remain.",
+    "Original publisher itself must pass actual current188 fresh idle/generation/source/package/semantic/canonical checks, both original nonblocking locks, exact current ZIP/rawmanifest pairCAS, version189 occupancy and original receipt recovery.",
+    "Submission exit0 is not business success. Read exact original supervisor RETURN/stdout plus publisher publication.json/unit final state. Unknown, timeout, stream limit or foreign receipt/pair means reconcile original transaction without blind retry.",
+    "No future claim/native/result/grant is needed for this publication-source qualification. Natural189 loading and exact generation/INPUT/caller binding remain later independent phases; no dispatch under this ticket."
+  ],
+  "scope_boundaries": {
+    "SourceGO_not_native_or_Hermes": true,
+    "existing_R6_Python3_13_stdlib_LOADED_SOURCE_boundary_retained": true,
+    "target_Windows_interpreter_ABI_and_source_diagnostic_not_yet_proven": true,
+    "no_new_D_initialization_or_config_or_adopt_or_engine": true,
+    "no_old_task_replay_or_refund_or_UNKNOWN_clear": true,
+    "actual_generation": null,
+    "actual_INPUT": null,
+    "current_source_package_unchanged_from_package_GO": true,
+    "publication_native_already_done": false
+  }
+}

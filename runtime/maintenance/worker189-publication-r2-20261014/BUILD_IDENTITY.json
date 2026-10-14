@@ -1,0 +1,33 @@
+{
+  "Main_received_source_manifest_sha256": "a826a39d994ef305ea8da428d4e5843a798a1678bc4cae40e710f527d64338c0",
+  "actual_generation": null,
+  "base_identity": {
+    "manifest_identity_hash": "b0004f4234532976ee4445f2752f550f2454bed682080a0937d7c8ddf5734032",
+    "manifest_sha256": "0a4c70ff3ed522bf344c981a4ea0b640b5ddbd611de1a9ea498fe1d1d8fc7af8",
+    "package_sha256": "30fe2d15736c5ab413407195aaeaf685afd1cefe744a21e0044fad59e9f706b9",
+    "source_hash": "afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd",
+    "worker_version": "1.1.23.188"
+  },
+  "carrier_builder_sha256": "11e77f7e8322a2aec574eb3b25f106606ec0dc2e152f396ee3196f2c87cae7c7",
+  "carrier_source_sha256": "40b2c7082b44b709416386487cb8733ffc5dc03c3991622432d87f2b43aa8a56",
+  "dispatch": false,
+  "fullD": false,
+  "grant": false,
+  "manifest_bytes": 140730,
+  "manifest_identity_hash": "9d7011a48dc1d59699cd1e8248169d68e2aee5d3a385561ed2bdeff28702f942",
+  "manifest_sha256": "b2f5e6b4d112c3e5ae81c6989d54ede00436180676d5434ed6f51b94837fb29a",
+  "member_count": 171,
+  "old_UNKNOWN_HELD_costs_retained": true,
+  "package_bytes": 2204597,
+  "package_sha256": "20576613adb94c325deb45b7dce9c6de9eff88ebf70a5cc85da5f74847b17a0a",
+  "publication": false,
+  "qualification": "OFFLINE_COMPOSITION_AWAIT_NONAUTHOR_NOT_NATIVE",
+  "remote_version_occupancy": "UNKNOWN_MAIN_FRESH_REQUIRED",
+  "scope": "worker189_actual188_preserving_fixed_readonly_source_carrier_r6",
+  "source_commit": "d8175777474f7212796aad08d17e68c194223b15",
+  "source_contract_sha256": "6839848a4e3ecc3c4aa434ae745f6c125cdabf77127f644fa7068d5b4ff21d2c",
+  "source_dependency_index_sha256": "81d6bdf869d58f3111250b143e8d49159fcec99657c002364ab5d1770d17ec88",
+  "source_hash": "6144cd6bb9dc38bff8e38b1e48e5862b149451a82b7192bde0d9b776bf26e8b3",
+  "source_review_sha256": "fc69f0b1d42ce0d413750c87af88e410054ffd6af81d562254c3f60e65d25cf3",
+  "worker_version": "1.1.23.189"
+}

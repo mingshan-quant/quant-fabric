@@ -1,0 +1,93 @@
+{
+  "schema": "actual_worker189_publication_definition_external_artifact_v1",
+  "source_root": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/worker187-caller-preparation/worker189-source-carrier-r6-preparation-r1/bound-r2",
+  "actual_production_target": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release189-source-carrier-r6/main-transport-r2",
+  "actual_utc": "2026-10-14T08:52:36.815215Z",
+  "source_commit": "d8175777474f7212796aad08d17e68c194223b15",
+  "package_external": {
+    "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release189-source-carrier-r6/main-transport-r2/local-worker-client_windows_v1.1.23.189.zip",
+    "bytes": 2204597,
+    "sha256": "20576613adb94c325deb45b7dce9c6de9eff88ebf70a5cc85da5f74847b17a0a",
+    "Hub_original_retained": true,
+    "Git_not_copied": true
+  },
+  "copied": [
+    {
+      "bytes": 1920,
+      "path": "BUILD_IDENTITY.json",
+      "sha256": "f9629ea68fa9aed7e8098389c5feba99acdda210b945bd64a431e55e6cbf5999"
+    },
+    {
+      "bytes": 1460,
+      "path": "INSTALL_MAP.json",
+      "sha256": "c0d7644f7952ed10a8c67f7e38f96156c74efd8b0874fc034f9c8e5583048f5a"
+    },
+    {
+      "bytes": 975,
+      "path": "PRESERVATION.json",
+      "sha256": "439f97a0f1a18d0368c4dafae6307dc84c45f2a34b63dfb3b6c2ca93a3e9d6e2"
+    },
+    {
+      "bytes": 886,
+      "path": "RELEASE_IDENTITY.json",
+      "sha256": "3f409a5b2cd79b7e0e106b393e6b4d125ceaaa5ab091b1b6bfd0af0de2012c1d"
+    },
+    {
+      "bytes": 2272,
+      "path": "binding-delta-MANIFEST.json",
+      "sha256": "1bac9a1059c04b0aa6636fb599d88eef1ee5a2c3e0f4940889a3437b419fae54"
+    },
+    {
+      "bytes": 140730,
+      "path": "local-worker-client_windows_v1.1.23.189_manifest.json",
+      "sha256": "b2f5e6b4d112c3e5ae81c6989d54ede00436180676d5434ed6f51b94837fb29a"
+    },
+    {
+      "bytes": 7921,
+      "path": "orchestration/run_publication189.py",
+      "sha256": "de1f42d76e068412766a7e2c552f4c754c6e7024fafd72deff19c24a2c88fb6a"
+    },
+    {
+      "bytes": 10132,
+      "path": "publish_worker189.py",
+      "sha256": "102b4f1a8279840ba8a3979eb5a540c61021a60268cb75c1735f6a6f719fa643"
+    },
+    {
+      "bytes": 13084,
+      "path": "reuse/publish_worker169.py",
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6"
+    },
+    {
+      "bytes": 6389,
+      "path": "reuse/publish_worker170.py",
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab"
+    },
+    {
+      "bytes": 9523,
+      "path": "reuse/publish_worker187.py",
+      "sha256": "6865e9f696037ecd921da0f2f6e56545bd32646063646988ff7b8975394d9a26"
+    },
+    {
+      "bytes": 5963,
+      "path": "review/source-results.json",
+      "sha256": "fc69f0b1d42ce0d413750c87af88e410054ffd6af81d562254c3f60e65d25cf3"
+    },
+    {
+      "bytes": 6136,
+      "path": "source/CLOUD_MANIFEST.json",
+      "sha256": "a826a39d994ef305ea8da428d4e5843a798a1678bc4cae40e710f527d64338c0"
+    },
+    {
+      "bytes": 7461,
+      "path": "source/CONTRACT.json",
+      "sha256": "6839848a4e3ecc3c4aa434ae745f6c125cdabf77127f644fa7068d5b4ff21d2c"
+    },
+    {
+      "bytes": 24910,
+      "path": "source/SOURCE_DEPENDENCIES.json",
+      "sha256": "81d6bdf869d58f3111250b143e8d49159fcec99657c002364ab5d1770d17ec88"
+    }
+  ],
+  "clone_does_not_authorize_republication": true,
+  "old_188_187_failures_preserved": true
+}

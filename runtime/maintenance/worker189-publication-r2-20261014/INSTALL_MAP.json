@@ -1,0 +1,36 @@
+{
+  "members": [
+    {
+      "action": "REPLACE_EXACT",
+      "bytes": 6176,
+      "prior_sha256": "f2a90b29c00ee2d6d9fe405a591402e1a0baf452e08dce8f4add6f188d78aa6f",
+      "sha256": "11e77f7e8322a2aec574eb3b25f106606ec0dc2e152f396ee3196f2c87cae7c7",
+      "source": "runtime/build_source_carrier_delta.py",
+      "target": "build_source_carrier_delta.py"
+    },
+    {
+      "action": "EXACT_REUSE",
+      "bytes": 23253,
+      "prior_sha256": "3f27b9abff0aa718b921a43ca7ecec63f0d24d72690e2791c4526da640813ca1",
+      "sha256": "3f27b9abff0aa718b921a43ca7ecec63f0d24d72690e2791c4526da640813ca1",
+      "source": "runtime/qf_d_finite_positive_operational_config_v6.py",
+      "target": "qf_d_finite_positive_operational_config_v6.py"
+    },
+    {
+      "action": "EXACT_REUSE",
+      "bytes": 5705,
+      "prior_sha256": "4d845829be76e2754906daf7bce81241e94384e5d9276f07245c06f339c5956c",
+      "sha256": "4d845829be76e2754906daf7bce81241e94384e5d9276f07245c06f339c5956c",
+      "source": "runtime/qf_d_operational_diagnostic_v1.py",
+      "target": "qf_d_operational_diagnostic_v1.py"
+    },
+    {
+      "action": "REPLACE_EXACT",
+      "bytes": 22522,
+      "prior_sha256": "3a5dd6ba58b24181cf66834c08d5a468a607134d031d258f62468e850745f4a2",
+      "sha256": "40b2c7082b44b709416386487cb8733ffc5dc03c3991622432d87f2b43aa8a56",
+      "source": "runtime/qf_d_operational_source_carrier_v1.py",
+      "target": "qf_d_operational_source_carrier_v1.py"
+    }
+  ]
+}

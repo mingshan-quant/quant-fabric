@@ -1,0 +1,71 @@
+{
+  "files": [
+    {
+      "bytes": 2204597,
+      "path": "local-worker-client_windows_v1.1.23.189.zip",
+      "sha256": "20576613adb94c325deb45b7dce9c6de9eff88ebf70a5cc85da5f74847b17a0a"
+    },
+    {
+      "bytes": 140730,
+      "path": "local-worker-client_windows_v1.1.23.189_manifest.json",
+      "sha256": "b2f5e6b4d112c3e5ae81c6989d54ede00436180676d5434ed6f51b94837fb29a"
+    },
+    {
+      "bytes": 1920,
+      "path": "BUILD_IDENTITY.json",
+      "sha256": "f9629ea68fa9aed7e8098389c5feba99acdda210b945bd64a431e55e6cbf5999"
+    },
+    {
+      "bytes": 975,
+      "path": "PRESERVATION.json",
+      "sha256": "439f97a0f1a18d0368c4dafae6307dc84c45f2a34b63dfb3b6c2ca93a3e9d6e2"
+    },
+    {
+      "bytes": 1460,
+      "path": "INSTALL_MAP.json",
+      "sha256": "c0d7644f7952ed10a8c67f7e38f96156c74efd8b0874fc034f9c8e5583048f5a"
+    },
+    {
+      "bytes": 10132,
+      "path": "publish_worker189.py",
+      "sha256": "102b4f1a8279840ba8a3979eb5a540c61021a60268cb75c1735f6a6f719fa643"
+    },
+    {
+      "bytes": 7461,
+      "path": "source/CONTRACT.json",
+      "sha256": "6839848a4e3ecc3c4aa434ae745f6c125cdabf77127f644fa7068d5b4ff21d2c"
+    },
+    {
+      "bytes": 24910,
+      "path": "source/SOURCE_DEPENDENCIES.json",
+      "sha256": "81d6bdf869d58f3111250b143e8d49159fcec99657c002364ab5d1770d17ec88"
+    },
+    {
+      "bytes": 6136,
+      "path": "source/CLOUD_MANIFEST.json",
+      "sha256": "a826a39d994ef305ea8da428d4e5843a798a1678bc4cae40e710f527d64338c0"
+    },
+    {
+      "bytes": 5963,
+      "path": "review/source-results.json",
+      "sha256": "fc69f0b1d42ce0d413750c87af88e410054ffd6af81d562254c3f60e65d25cf3"
+    },
+    {
+      "bytes": 13084,
+      "path": "reuse/publish_worker169.py",
+      "sha256": "66913246b39e5597c902277e6f8c8877c8606355a0db9409dc2faed315548ae6"
+    },
+    {
+      "bytes": 6389,
+      "path": "reuse/publish_worker170.py",
+      "sha256": "bc1be304f41e2191cc86028ad105f4ba2127212b66da07bc42f57dea1ec1fbab"
+    },
+    {
+      "bytes": 9523,
+      "path": "reuse/publish_worker187.py",
+      "sha256": "6865e9f696037ecd921da0f2f6e56545bd32646063646988ff7b8975394d9a26"
+    }
+  ],
+  "schema": "worker189_original_transaction_fixed_binding_v1",
+  "scope": "worker189_actual188_preserving_fixed_readonly_source_carrier_r6"
+}

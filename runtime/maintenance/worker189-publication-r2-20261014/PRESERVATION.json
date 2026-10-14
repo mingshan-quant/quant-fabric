@@ -1,0 +1,28 @@
+{
+  "VERSION_only_bytes": true,
+  "all_other_module_AST_exact": true,
+  "base_identity": {
+    "manifest_identity_hash": "b0004f4234532976ee4445f2752f550f2454bed682080a0937d7c8ddf5734032",
+    "manifest_sha256": "0a4c70ff3ed522bf344c981a4ea0b640b5ddbd611de1a9ea498fe1d1d8fc7af8",
+    "package_sha256": "30fe2d15736c5ab413407195aaeaf685afd1cefe744a21e0044fad59e9f706b9",
+    "source_hash": "afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd",
+    "worker_version": "1.1.23.188"
+  },
+  "base_members": 171,
+  "byte_identical_original_members": 168,
+  "changed_members": [
+    "build_source_carrier_delta.py",
+    "local_worker_client.py",
+    "qf_d_operational_source_carrier_v1.py"
+  ],
+  "changed_methods": [
+    "claim_task",
+    "execute_task"
+  ],
+  "dependency61_exact": true,
+  "final_members": 171,
+  "member_paths_and_ZipInfo_exact": true,
+  "method_count": 275,
+  "old188_and7754_and7801_and_R5_NO_GO_retained": true,
+  "preserved_method_bytes": 273
+}

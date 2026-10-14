@@ -1,0 +1,17 @@
+{
+  "actual_generation": null,
+  "assembly_build_identity_sha256": "f9629ea68fa9aed7e8098389c5feba99acdda210b945bd64a431e55e6cbf5999",
+  "author_thread_ids": [
+    "01a1249e-d757-70c0-be6b-397eb15fa0ac"
+  ],
+  "binding_delta_manifest_sha256": "1bac9a1059c04b0aa6636fb599d88eef1ee5a2c3e0f4940889a3437b419fae54",
+  "dispatch": false,
+  "manifest_identity_hash": "9d7011a48dc1d59699cd1e8248169d68e2aee5d3a385561ed2bdeff28702f942",
+  "manifest_sha256": "b2f5e6b4d112c3e5ae81c6989d54ede00436180676d5434ed6f51b94837fb29a",
+  "package_sha256": "20576613adb94c325deb45b7dce9c6de9eff88ebf70a5cc85da5f74847b17a0a",
+  "publication": false,
+  "qualification": "OFFLINE_PACKAGE_NOT_NATIVE_AUTHORITY",
+  "scope": "worker189_actual188_preserving_fixed_readonly_source_carrier_r6",
+  "source_hash": "6144cd6bb9dc38bff8e38b1e48e5862b149451a82b7192bde0d9b776bf26e8b3",
+  "worker_version": "1.1.23.189"
+}
