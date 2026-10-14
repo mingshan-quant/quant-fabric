@@ -1,0 +1,7 @@
+{
+  "schema": "reviewer_harness_attempt_v1",
+  "initial": "Compared pure plan using pretty encoded() with frozen single-line CLI JSON; values were exact equal but serialization intentionally differed. No source CE claimed.",
+  "correction": "Compare exact parsed plan value; original manifest size/SHA/Gitblob and profile/owner byte identities independently retained.",
+  "source_edits": false,
+  "native": false
+}

@@ -1,0 +1,110 @@
+{
+  "schema": "RUN_v3_candidate_independent_source_v1",
+  "tests": 24,
+  "cases": [
+    {
+      "name": "whole_fixed_plan_exact_value_matches_frozen_CLI_JSON",
+      "status": "PASS"
+    },
+    {
+      "name": "whole_fixed_profile_bytes_match",
+      "status": "PASS"
+    },
+    {
+      "name": "whole_fixed_owner_scope_bytes_match",
+      "status": "PASS"
+    },
+    {
+      "name": "86_pins_exact_reuse_dependencies_same",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_run_profile_ABI_accepts_new_exact_primary",
+      "status": "PASS"
+    },
+    {
+      "name": "current_signed_old_primary_rejects_new_profile",
+      "status": "PASS"
+    },
+    {
+      "name": "new_primary_rejects_old_profile",
+      "status": "PASS"
+    },
+    {
+      "name": "profile_overlapping_role",
+      "status": "PASS"
+    },
+    {
+      "name": "profile_undeclared_dependency",
+      "status": "PASS"
+    },
+    {
+      "name": "profile_wrong_content_address",
+      "status": "PASS"
+    },
+    {
+      "name": "occupied_candidate_no_overwrite",
+      "status": "PASS"
+    },
+    {
+      "name": "occupied_candidate_remains",
+      "status": "PASS"
+    },
+    {
+      "name": "stage_target_09",
+      "status": "PASS"
+    },
+    {
+      "name": "stage_target_live11",
+      "status": "PASS"
+    },
+    {
+      "name": "stage_target_other04",
+      "status": "PASS"
+    },
+    {
+      "name": "missing_actual87_no_candidate",
+      "status": "PASS"
+    },
+    {
+      "name": "missing87_output_not_created",
+      "status": "PASS"
+    },
+    {
+      "name": "physical_multilink_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "physical_ancestor_alias_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "open_identity_drift_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "stage_prechecks_all_members_before_output_mkdir",
+      "status": "PASS"
+    },
+    {
+      "name": "all87_loop_syntax_precedes_first_stage_create",
+      "status": "PASS"
+    },
+    {
+      "name": "readonly_native_owner_not_authority",
+      "status": "PASS"
+    },
+    {
+      "name": "candidate_profile_not_authority",
+      "status": "PASS"
+    }
+  ],
+  "author_replay": 21,
+  "actual_pure_profile_ABI_called": true,
+  "actual87_stage_performed": false,
+  "native": false,
+  "issuer_or_application_imported": false,
+  "API": false,
+  "production": false,
+  "candidate_source_edits": false
+}

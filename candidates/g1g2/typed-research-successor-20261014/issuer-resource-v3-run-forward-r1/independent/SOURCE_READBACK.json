@@ -1,0 +1,77 @@
+{
+  "manifest_sha256": "46453b6478b3ea3d19943003a0f430c079e6eefc7dc5486b95ca79bd059b7a6c",
+  "files": 10,
+  "bytes": 209228,
+  "rows": [
+    {
+      "bytes": 3285,
+      "git_blob_sha1": "8409cde246ba577919568b53ceefdd43a9199fba",
+      "path": "ADOPTION_AND_SUCCESSOR.json",
+      "sha256": "4dd3dd535e504e1ef7fafdad9408521d79c489b766e7aae2a1634aefec355c48",
+      "match": true
+    },
+    {
+      "bytes": 1093,
+      "git_blob_sha1": "1c219a80bac77d6476c8ea1efb7ed1fea8a37277",
+      "path": "AUTHOR_RESULTS.json",
+      "sha256": "2ed2f83d0634688f23a0b8413fd83cb99346c41a0619a597ef85e7c1dd7c11fb",
+      "match": true
+    },
+    {
+      "bytes": 3214,
+      "git_blob_sha1": "0c0f4ef0cb64ea0eaf06c78e11a8b4251f602dd3",
+      "path": "READ_THIS_FIRST.md",
+      "sha256": "3c1d1364b6616ff2e96c06f790413d601e2da0efca15d1d64ef7d21f7337a928",
+      "match": true
+    },
+    {
+      "bytes": 68552,
+      "git_blob_sha1": "9a21e48d561ff03673b758038f5dfc80a403e54a",
+      "path": "RUN_CANDIDATE_PLAN.json",
+      "sha256": "d4c793f19030bf9cae4e55a68f48f9016fa36e2fdcda255a77d33b4675a8f90a",
+      "match": true
+    },
+    {
+      "bytes": 22571,
+      "git_blob_sha1": "db47c209b8d7e6f74f6813558c2da4cc77cac3ce",
+      "path": "inputs/current-e9-profile.json",
+      "sha256": "a40ac5a696da6c08df72bb11371e7f007de5318a5fd1c963ff2ac12bc556f7b9",
+      "match": true
+    },
+    {
+      "bytes": 75345,
+      "git_blob_sha1": "9bb8643d3f196164cfb307a5e373a8e3dcd43dd1",
+      "path": "inputs/research_deterministic_grant_forward_v3.py",
+      "sha256": "bd03c1f1ba17fb704bb256efc01de0150ea54c7ef2402e47da02d3fe80934725",
+      "match": true
+    },
+    {
+      "bytes": 343,
+      "git_blob_sha1": "257a2c1b598ec1357907d3513e40dc12e7356020",
+      "path": "native-issuer-owner-scope.forward.json",
+      "sha256": "f33fcd31748c98b8d03208dde7f7db46b87bafc48876a717908e5af3ad0ad30f",
+      "match": true
+    },
+    {
+      "bytes": 22571,
+      "git_blob_sha1": "26d821e3bb9c673dd5dbfc275f7864cf0adbb5a7",
+      "path": "profile.forward.json",
+      "sha256": "bad7be64dd28c285955202a59f3e9efd006e9a211c5f7c3febb7322b988e7035",
+      "match": true
+    },
+    {
+      "bytes": 8566,
+      "git_blob_sha1": "9431d0c89ba0d32cb229d7e539d73824dd0884f6",
+      "path": "runtime/build_run_candidate.py",
+      "sha256": "8ba820723e8f2d2596d9e9013f5c538b009fc5a545751e0f89f6bad8929052e2",
+      "match": true
+    },
+    {
+      "bytes": 3688,
+      "git_blob_sha1": "6e69cf9374e4427ef597765141716db2b4f353e8",
+      "path": "verification/run.py",
+      "sha256": "7b2a01aedb42fed80b401447d08215275718933aefe248d5122b03e5efa6bb4d",
+      "match": true
+    }
+  ]
+}

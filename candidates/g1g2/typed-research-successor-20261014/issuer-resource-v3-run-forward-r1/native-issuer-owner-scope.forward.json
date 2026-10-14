@@ -1,0 +1,7 @@
+{
+  "entrypoints": {
+    "/opt/quant-fabric/11_packages/research_supply/run-source-fad7b27b5dd5760315592cdd94a76844795b13978a832e3a8901402bfe05a005/runtime/research_deterministic_grant.py": "bd03c1f1ba17fb704bb256efc01de0150ea54c7ef2402e47da02d3fe80934725"
+  },
+  "import_modules": {},
+  "schema_version": "research_consumer_owner_scope_v1"
+}

@@ -1,0 +1,66 @@
+{
+  "schema": "independent_issuer_resource_v3_RUN_forward_source_review_r1",
+  "verdict": "LIMITED_RUN_CANDIDATE_ASSEMBLY_SOURCE_GO_NOT_ADOPT_NATIVE",
+  "actual_utc": "2026-10-14T06:58:44.366934+00:00",
+  "manifest_sha256": "46453b6478b3ea3d19943003a0f430c079e6eefc7dc5486b95ca79bd059b7a6c",
+  "files": 10,
+  "bytes": 209228,
+  "all_size_SHA_gitblob_match": true,
+  "author_replay_cases": 21,
+  "independent_cases": 24,
+  "assembly_source": {
+    "path": "runtime/build_run_candidate.py",
+    "bytes": 8566,
+    "sha256": "8ba820723e8f2d2596d9e9013f5c538b009fc5a545751e0f89f6bad8929052e2"
+  },
+  "forward_profile_sha256": "bad7be64dd28c285955202a59f3e9efd006e9a211c5f7c3febb7322b988e7035",
+  "new_source_directory": "11_packages/research_supply/run-source-fad7b27b5dd5760315592cdd94a76844795b13978a832e3a8901402bfe05a005/runtime",
+  "findings": [
+    "Actual fixed e9 profile and reviewed bd03 forward issuer hashes are mandatory. Only control research_deterministic_grant0745->bd03 pin changes; other86 member pins and dependency graph remain exact. Fresh content directory and profile/owner bytes match fixed candidates.",
+    "Executed original forward run_profile_contract exact pure function: new profile/new primary passes; old signed primary/new profile and new primary/old profile refuse. No globals/function overlay or hash whitelist acceptance substitutes for genuine scope binding.",
+    "Fixed candidate value must equal plan over pinned input profile and forward bytes; stage loops across all87 actual original sources before first output create, verifies candidate member bytes, then re-reads original identities before writing final receipt.",
+    "Independent negative FS/plan checks refuse occupied output, arbitrary04/09/live11 targets, missing87 source, source multilinks, ancestor symlink and open-stat drift. No positive actual87 installation or stage receipt was generated.",
+    "Partial candidate is preserved without final accepted receipt or automatic retry/adoption. Only fixed root/04_reports/issuer-resource-v3-run-candidate-20261014-r1 can be staged; installed11/09/API/Worker and scope/Registry are not modified.",
+    "Native owner-scope candidate pins only new issuer entry. Actual API986/observer need fresh original source-loader processes and corresponding source/profile/owner qualification; new profile alone is not a live binding."
+  ],
+  "unchanged_resource_source_reuse": "Prior R3 bd03 fresh_resource arithmetic review plus CP forward-r2 and schema-forward source checks reused; no large resource suite repeated.",
+  "remaining_boundary": [
+    "Current signed42e R2 scope pins old0745/e9. It cannot consume bd03/newprofile by direct overwrite; source/profile native acceptance under genuine original authority and exact current pointer CAS remain required.",
+    "Current scope epoch/catalog/three-count/fees/UNKNOWN/Root/history unchanged. Original advance_epoch remains finite and returns PLAN_EXHAUSTED; no scheduler/new grant/reset or cost allowance created.",
+    "FT8 parent source R2 NO_GO wrapper qualification counterexamples are separate and retained; this assembly GO does not qualify its parent/resource/live execution.",
+    "Missing five actual e9 bodies are Main installed source inputs for bounded stage, not fabricated copies; candidate source qualification does not require future stage success before review."
+  ],
+  "evidence": {
+    "run_independent.py": {
+      "bytes": 6020,
+      "sha256": "35d4bd50d54556926de1c3bd9a717e6df2800b4b5785ba9cf93621ba396737ee"
+    },
+    "SOURCE_READBACK.json": {
+      "bytes": 2648,
+      "sha256": "22bc929f1cb7b60b9ace26b026c8474681661b2c6e95f061402d328deb222553"
+    },
+    "AUTHOR_REPLAY.json": {
+      "bytes": 1093,
+      "sha256": "b8612ead0a9be62f3ad78e49ed0222e8d3f9ce798f33cf3f7a05e707b19b6c68"
+    },
+    "INDEPENDENT_RESULTS.json": {
+      "bytes": 2395,
+      "sha256": "c8e51b557ee93e812dbc0d493256eeb9d8807003c1a6c0531f3b4c85a2176a6c"
+    },
+    "REVIEW_ATTEMPTS.json": {
+      "bytes": 415,
+      "sha256": "3e9d6c7040c090f395de08039d45daeb4c2719e2dd8a3cf59d7089babd5b3529"
+    }
+  },
+  "activities": {
+    "actual87_stage": false,
+    "application_or_issuer_imported": false,
+    "native": false,
+    "Windows": false,
+    "Provider": false,
+    "API_or_Worker_changed": false,
+    "production": false,
+    "new_grant": false,
+    "candidate_source_edits": false
+  }
+}
