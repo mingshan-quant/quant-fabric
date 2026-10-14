@@ -1,0 +1,11 @@
+{
+  "utc": "2026-10-14T19:20:15.376Z",
+  "actual": {
+    "returncode": 0,
+    "signal": null,
+    "stdout": "{\"read\": {\"executed\": true, \"present\": true}, \"search\": {\"executed\": true, \"present\": true}, \"SQL_representation\": {\"literal_backslash_n\": 0, \"actual_newline\": 6, \"length\": 146}, \"payload_exported\": false}\n",
+    "stderr_bytes": 222,
+    "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+  },
+  "no_layout_relabel": true
+}

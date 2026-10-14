@@ -1,0 +1,12 @@
+{
+  "utc": "2026-10-14T19:21:03.909Z",
+  "actual": {
+    "returncode": 0,
+    "signal": null,
+    "stdout": "{\"utc\": \"2026-10-14T19:21:03.515861+00:00\", \"DB_identity\": [64771, 2780840], \"official_FTS_objects_exact\": false, \"official_FTS_objects_sha256\": \"ff315725168690731b202edc3d8159759b2d50de187346d05df3a8e3a2e2fc4b\", \"same_interpreter_oracle_sha256\": \"736d226a20648c93d0b13cbf40ed4fccddc6a044ed1a0eb12c1dbc721467da61\", \"sqlite_version\": \"3.53.1\", \"differences\": [{\"name\": \"messages_fts_delete\", \"current_sql_sha256\": \"5ffc0a0207627b6a4a411d9ec55919d58b8a4788b5ee6e4919f1a8596133ed33\", \"expected_sql_sha256\": \"ac493b545afc9fce32b14143e6611fd518ede3bb00482e72f22101b9c1f0f113\"}, {\"name\": \"messages_fts_insert\", \"current_sql_sha256\": \"94e1742ca0ed0ef0a7585d6cd697ec5757ee17d3230088e7d2a80a059ac2f4ff\", \"expected_sql_sha256\": \"a05a164ca55fd3d325052e310ba288a10298e6716cf85cf95afd84e8dff4fd57\"}, {\"name\": \"messages_fts_update\", \"current_sql_sha256\": \"cce3bf133c027a141064cadd29d4b819603b89428ca9743882f692e6c5315c68\", \"expected_sql_sha256\": \"39b31c6e2e51c3d517074fea66d9bea17302311576f053112958f521523ad1aa\"}], \"WAL_aware\": true, \"query_only\": true, \"indexed_one_row_read_executed\": true, \"read_present\": true, \"indexed_one_term_search_executed\": true, \"search_present\": true, \"elapsed_seconds\": 0.04452414298430085, \"message_or_row_id_exported\": false, \"checkpoint_integrity_repair_write\": false}\n",
+    "stderr_bytes": 222,
+    "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+  },
+  "prior_fixture_hash_failure_preserved": true,
+  "no_production_DDL_written": true
+}

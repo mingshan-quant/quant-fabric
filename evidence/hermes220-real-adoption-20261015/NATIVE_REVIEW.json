@@ -1,0 +1,600 @@
+{
+  "schema": "independent_hermes220_cutover_R4_native_consumption_r1",
+  "review_date_local": "2026-10-15",
+  "decision": "ACCEPT_LIMITED_220_DEPLOYMENT_ENGINEERING_NATIVE_SCOPE",
+  "status": "CURRENT_220_RUNNING_ACCEPTED_OWNED_UPGRADE_HOLD_RELEASE_ELIGIBLE",
+  "independent_consumption": true,
+  "reviewer_Hub_or_DB_execution": false,
+  "transaction": "main-hermes220-cutover-20261015-001",
+  "actual_receipt_dir": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1",
+  "source_review": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/hermes220-cutover-r1/repair-r4/SOURCE_REVIEW.json",
+  "source_review_sha256": "09043ef3386fb7a8975a6d68a1a33a1cff0d4c8efbd8af8663ff625f43fb1196",
+  "source_FREEZE_sha256": "409f5f75804ef555081bd768db3e7065bc2bbb29617e062c5b48f1e8d794b0bd",
+  "source_RUNTIME_PINS_sha256": "ed0fa7ca6be44261c093544f926e638a6c95f6166553aabebff4ac8dc0514adc",
+  "accepted_recorded_scope": [
+    "Exact R4 staged runtime/review custody and three real pre-control observe/DB/service entry returncodes0",
+    "Fresh exclusive owned hold and PM27 link continuity; unchanged original normal-supervised-stop/CAS/start sequence",
+    "Old217 normal teardown phase chain, inactive/dead/success exit0 and exact old PID/start gone",
+    "Mandatory complete v1 stopped() no-child checks reached before successful exact-source CAS, not submission0 alone",
+    "New220 loaded commit/process/exe/cwd/original HOME and two kernel singleton flocks",
+    "Same QQ native writer connected, not message delivery or a verified later natural cycle",
+    "Same CURRENT DB dev/inode, WAL/schema31/FTS-marker3 and complete empty recorded lease tables",
+    "Same original service fields and full Fragment/DropIn file identities; recorded successful exact control retained source/PM/config/Google/scope/physical216 pin gates",
+    "Current limited indexed read/search success separately from physical FTS layout mismatch and candidate13"
+  ],
+  "snapshot_boundary": {
+    "runtime_capture_utc": "2026-10-14T19:11:16.281Z",
+    "DB_capture_utc": "2026-10-14T19:11:18.143Z",
+    "service_capture_utc": "2026-10-14T19:11:20.026Z",
+    "shutdown_numeric_capture_utc": "2026-10-14T19:13:01.584Z",
+    "FTS_oracle_capture_utc": "2026-10-14T19:21:03.909Z",
+    "retired_marker_capture_utc": "2026-10-14T19:23:03.843Z",
+    "continuous_or_current_second_Hub_health": "NOT_REMEASURED_BY_REVIEWER",
+    "no_claim_receipts_are_fresh_5_second_release_evidence": true
+  },
+  "old_incarnation": {
+    "pid": 1089714,
+    "start_time": 60758099,
+    "normal_stop_submission_returncode": 0,
+    "actual_unit": {
+      "MainPID": "0",
+      "ActiveState": "inactive",
+      "SubState": "dead",
+      "Result": "success",
+      "ExecMainStatus": "0"
+    },
+    "exact_PID_start_alive": false,
+    "current_start": null,
+    "normal_shutdown_numeric": {
+      "drain_done_elapsed_seconds": "+0.03",
+      "drain_duration_seconds": "0.00",
+      "timed_out": false,
+      "active_at_start": 0,
+      "active_now": 0,
+      "cron_at_start": 0,
+      "cron_now": 0,
+      "api_at_start": 0,
+      "api_now": 0,
+      "deferred_at_start": 0,
+      "deferred_now": 0,
+      "executor_quiesced_elapsed_seconds": "+0.15",
+      "SessionDB_close_phase_elapsed_seconds": "+1.83",
+      "total_teardown_seconds": "1.93",
+      "producer_numeric_display": "%.2fs values preserved; not unrounded timings",
+      "window_BJT": "2026-10-15 03:10:11-03:10:13 (+08:00)",
+      "window_UTC": "2026-10-14 19:10:11-19:10:13",
+      "matched_lines": 14,
+      "warning_count_only_this_window": 0,
+      "full_debug_and_per_handle_close_success": "UNKNOWN_NOT_SAVED_NOT_INVENTED",
+      "first_truncated_integer_parser_record": "PRESERVED_NOT_AUTHORITATIVE_FOR_TIMINGS",
+      "same_log_window_identity_and_tail_hash_between_first_and_corrected": true,
+      "no_private_log_or_message_export": true
+    },
+    "retirement_evidence_boundary": {
+      "v1_proof": "Success of exact staged forward implementation necessarily passes stopped(before.unit) and stopped(system_show()) before pointer_cas; cgroup helper pin is exact. No independent raw FD/membership dump exported.",
+      "direct_old_PID_record_order": "AFTER_CAS_BEFORE_START_NOT_MISLABELLED_PRE_CAS",
+      "old_terminal_and_four_shutdown_phases_before_CAS": true,
+      "Main_normal_ACK_scope": "Gateway-owned normal stop only, not all Mission",
+      "null_active_work_or_empty_leases_alone_used_as_drain_proof": false
+    }
+  },
+  "new_incarnation": {
+    "code_sha": "e06df9c2eae6901f4c88f464e0ae6e753c0428b8",
+    "process": {
+      "pid": 1168706,
+      "start_time": 65034446,
+      "exe": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/prepare-linux-v1-r3/candidate-linux-r1/synthetic-home/tools/python-3.14.7+20260901-linux-x64/bin/python3.14",
+      "cwd": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/prepare-linux-v1-r3/candidate-linux-r1/source"
+    },
+    "unit": {
+      "MainPID": "1168706",
+      "ActiveState": "active",
+      "SubState": "running",
+      "Result": "success",
+      "ExecMainStatus": "0"
+    },
+    "original_start_command": "/usr/bin/systemctl start --no-block hermes-gateway-cloud-hub.service",
+    "HOME": "/opt/quant-fabric/09_configs/hermes",
+    "kernel_flock_holders": {
+      "gateway": [
+        1168706
+      ],
+      "host": [
+        1168706
+      ]
+    },
+    "PM27": {
+      "exists": true,
+      "signature": [
+        64771,
+        1068421,
+        41471,
+        0,
+        0,
+        1,
+        258,
+        1792004959616744000,
+        1792004959616744000
+      ],
+      "target": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/prepare-linux-v1-r3/candidate-linux-r1/synthetic-home/installs/27c9158dc9ed6c2a"
+    },
+    "owned_hold_state": "draining / active_agents0 / unchanged owned marker",
+    "QQ": {
+      "state": "connected",
+      "writer_pid": 1168706,
+      "writer_start_time": 65034446,
+      "same_gateway_writer": true,
+      "needs_attention": false,
+      "qualification": "NATIVE_CONNECTED_WRITER_IDENTITY_ONLY_NOT_DELIVERY",
+      "natural_later_cycle_acceptance": "PENDING_NOT_A_NEW_TEST_MESSAGE_REQUIREMENT"
+    }
+  },
+  "CURRENT_DB": {
+    "identity": {
+      "dev": 64771,
+      "inode": 2780840
+    },
+    "note": "64771 is device identity, not the inode",
+    "same_identity_before_hold_after_hold_after_start": true,
+    "schema_versions": [
+      31
+    ],
+    "journal_mode": "wal",
+    "WAL_aware": true,
+    "query_only": true,
+    "FTS_storage_marker": "3",
+    "FTS_marker_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+    "recorded_session_turn_leases_and_compression_locks": "COMPLETE_EMPTY",
+    "no_DB_replacement_or_rewind_in_reviewed_control_path": true,
+    "full_message_content_or_whole_DB_integrity": "NOT_ASSESSED",
+    "current_indexed_read_search": {
+      "read_executed": true,
+      "read_present": true,
+      "search_executed": true,
+      "search_present": true,
+      "elapsed_seconds": 0.04452414298430085,
+      "same_interpreter_SQLite": "3.53.1",
+      "no_message_or_row_id_export": true,
+      "read_only_no_checkpoint_integrity_repair_write": true,
+      "SQL_representation": {
+        "actual_newline": 6,
+        "literal_backslash_n": 0,
+        "length": 146
+      }
+    },
+    "physical_FTS_historical_risk": {
+      "decision": "SEPARATE_APPLICABLE_HISTORICAL_RISK_NOT_A_NEW_220_DEPLOYMENT_REGRESSION_PROOF",
+      "current_five_objects_sha256": "ff315725168690731b202edc3d8159759b2d50de187346d05df3a8e3a2e2fc4b",
+      "same_interpreter_fresh_oracle_sha256": "736d226a20648c93d0b13cbf40ed4fccddc6a044ed1a0eb12c1dbc721467da61",
+      "fresh_oracle_equals_current": false,
+      "difference_objects": [
+        "messages_fts_delete",
+        "messages_fts_insert",
+        "messages_fts_update"
+      ],
+      "view_and_virtual_table_match_fresh_oracle": true,
+      "difference_is_SQLite_canonical_formatting": false,
+      "retired_key": {
+        "name": "fts_tool_full_content_high_water",
+        "value": "102939",
+        "present": true
+      },
+      "lowest_message_id": 1,
+      "key_missing_minus1_equivalence_claim": false,
+      "other_H_P_stale_deferral_absence": "Main finite RO statement/Bohr report; absent-key names are not enumerated in the marker receipt itself",
+      "source_semantic_risk": "For role=tool and id<=102939, current trigger CASE can pass full content while canonical view/trigger uses prefix8192. Whether relevant long-tool rows/token streams exist or an actual write has failed is UNKNOWN.",
+      "v3_stable_projection_equivalence": "NOT_PROVEN_NOT_SIGNED",
+      "future_INSERT_UPDATE_DELETE_or_full_write_qualification": "UNKNOWN_NOT_GRANTED_BY_THIS_REVIEW",
+      "actual_current_corruption": "NOT_DEMONSTRATED_NOT_INFERRED_FROM_HASH_DIFFERENCE",
+      "trigger_or_key_historical_introducer": "UNKNOWN_NO_PRE_CUTOVER_PHYSICAL_LAYOUT_CAPTURE_TO_ATTRIBUTE_TIME",
+      "same_217_220_core_modules": [
+        {
+          "name": "hermes_state_common.py",
+          "bytes": 64808,
+          "sha256": "b0f89a8b208f178a97057c820df8fa57689826e006fb9345a38320587b0b2bde",
+          "git_blob_sha1": "5a37d49eba37d17ab4e84fdef625071977bbef86",
+          "217_220_same_bytes": true
+        },
+        {
+          "name": "hermes_state_schema.py",
+          "bytes": 80266,
+          "sha256": "ca5f5b7dacc6f0a9401657e1cd4a41b272b0c189132aeec888d35857c2feebb9",
+          "git_blob_sha1": "bf32e8ab7d901ff3e249e691230952c6ae60d66d",
+          "217_220_same_bytes": true
+        },
+        {
+          "name": "hermes_state_fts.py",
+          "bytes": 22797,
+          "sha256": "e64c445d8662a58ffae83c326f1d3205f25c945594ab40d67017e39cea145a71",
+          "git_blob_sha1": "3ced10cb2c217588916a0b823a5457cf6ff36ffd",
+          "217_220_same_bytes": true
+        },
+        {
+          "name": "hermes_state_search.py",
+          "bytes": 77375,
+          "sha256": "7cab568123f0a11d3b715a1d3fc03e41589cbc40b0e24ae2e7442d6d574f27c2",
+          "git_blob_sha1": "95caec482549edafe02d2f8b296b1039f4f17293",
+          "217_220_same_bytes": true
+        }
+      ],
+      "static_preservation_branch": "Aligned messages_fts_src causes source-alignment early return; existing base triggers and AFTER UPDATE OF survive CREATE IF NOT EXISTS; marker3 is not a trigger-body/token-state proof.",
+      "no_db_key_trigger_or_index_mutation_by_Main_in_this_extension": true,
+      "first_CURRENT_FTS_READ_SEARCH_ACTUAL": {
+        "returncode": 1,
+        "stdout_bytes": 0,
+        "result": "FAILED_PRESERVED_NO_RELABEL",
+        "stderr_bytes": 311,
+        "stderr_sha256": "ec9c717fb57c4674d3ea13dd5fb9f6878f16d255d1ec18af8d27e850c340e9bb"
+      },
+      "later_diagnostic_success_does_not_overwrite_original_failure": true
+    }
+  },
+  "service": {
+    "pre_post_full_metadata_equal": true,
+    "FragmentPath": "/etc/systemd/system/hermes-gateway-cloud-hub.service",
+    "DropInPaths": "/etc/systemd/system/hermes-gateway-cloud-hub.service.d/10-killmode-process.conf",
+    "unit_files": {
+      "/etc/systemd/system/hermes-gateway-cloud-hub.service": {
+        "exists": true,
+        "signature": [
+          64771,
+          785924,
+          33188,
+          0,
+          0,
+          1,
+          558,
+          1779212803485083100,
+          1779212803485083100
+        ],
+        "sha256": "dea17d5305c95b7dafd8add8ff4bec535a26a29918587f60791f6ecbe4ed6949"
+      },
+      "/etc/systemd/system/hermes-gateway-cloud-hub.service.d/10-killmode-process.conf": {
+        "exists": true,
+        "signature": [
+          64771,
+          806888,
+          33188,
+          0,
+          0,
+          1,
+          267,
+          1780760081486146300,
+          1780760081486146300
+        ],
+        "sha256": "7da80a214f5287715c166a156af309994f9432ac9c0b423a7a14baf72a972968"
+      }
+    },
+    "Restart": "always",
+    "RestartUSec": "10s",
+    "TimeoutStopUSec": "4min",
+    "KillMode": "process",
+    "KillSignal": "15",
+    "resource_policy": {
+      "MemoryAccounting": "yes",
+      "MemoryLimit": "infinity",
+      "TasksMax": "22546"
+    },
+    "resource_policy_unchanged_not_candidate_caps": true,
+    "retained_pins": "Successful pinned control observed()/control_pins gates, not a separately exported per-file Hub dump"
+  },
+  "candidate13_reuse": {
+    "review": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/hermes022-probe-small-db-continuation-r1/native-consumption/NATIVE_REVIEW.json",
+    "sha256": "49539fee9c25e8a0e53c01190d38024634d96ed5b4ec21104df3ad3dbaabc0b9",
+    "logical_items": 13,
+    "rerun": false,
+    "scope": "Original isolated candidate/tinyDB coverage only, not CURRENT FTS layout or write qualification",
+    "old_failed_probe_and_old_create": "PRESERVED_FAILED"
+  },
+  "owned_hold_release": {
+    "decision": "GO_ORIGINAL_GUARDED_RELEASE_OF_THIS_UPGRADE_OWNED_HOLD",
+    "only_transaction": "main-hermes220-cutover-20261015-001",
+    "only_owned_hold": {
+      "exists": true,
+      "signature": [
+        64771,
+        708420,
+        33152,
+        0,
+        0,
+        1,
+        221,
+        1792004957715672300,
+        1792004957715672300
+      ],
+      "sha256": "e7b9c949fef0c926ec3f13cce6ec9e7ed4c0ebec5c8c01091071b64cb10a946b"
+    },
+    "actual_release_by_reviewer": false,
+    "actual_release_receipt": "NOT_REQUIRED_TO_PREEXIST_NOT_PRESENT_IN_CONSUMED_INPUTS",
+    "Main_may_use_original_release_hold_with_native_current_state_ack": true,
+    "meaning": "Release restores existing Gateway admission under the prior ordinary operation authorization; it is not a new grant or a claim of complete future FTS write/data compatibility.",
+    "reason": "Exact new deployment and current limited runtime/meta/read/search scope pass. Identical old/new FTS core and preserved old-CASE branch do not justify retaining an upgrade-specific hold solely to solve an unqualified historical data risk; rollback217 would retain that same risk.",
+    "existing_execution_guards": [
+      "Main alone invokes exact reviewed R4 release-hold on the original transaction",
+      "Original owned hold full signature/hash and epoch unchanged; exact current source/PM/HOME/process bindings and retained pins still pass",
+      "Original live draining/zero-counter status is re-read and must satisfy5s clock/marker requested_at/active<3600s checks immediately before owned unlink",
+      "If incarnation, hold, pointer, epoch or clock changes, preserve controls and reconcile; this review is not a bypass",
+      "No foreign hold/ESTOP removal, forced expiry, direct rm, blind replay, auto rollback or cleanup"
+    ],
+    "no_future_native_consumer_or_new_Owner_gate": true,
+    "full_current_FTS_write_qualification_added": false,
+    "provisional_hold_caution_superseded": "Earlier temporary caution was for unresolved attribution/applicability. Final decision follows independently verified four-module equality and preservation branch, without declaring v3 equivalence or changing the fresh13 standard."
+  },
+  "remaining_scopes": {
+    "blocking_missing_items_for_this_limited_deployment": [],
+    "post_release_actual_receipt_and_normal_runtime_cycle": "Main records naturally after action; not a prerequisite invented for this present review",
+    "Google_and_QQ_delivery_or_new_paid_effect": "NOT_TESTED_NO_NEW_EXTERNAL_TEST; natural cycle remains separate",
+    "financial_Root_research_all_Mission": "NOT_SIGNED_NOT_ASSESSED",
+    "historical_FTS_applicable_todo": [
+      "Preserve exact current ff... layout, retired key102939, oracle736... difference and initial failure; do not stamp fresh DDL identity onto production",
+      "Attribute historical introduction/consumers/generation from scoped existing metadata; no broad shutdown or data scan",
+      "Any further write-qualification investigation must be separately scoped to role=tool/id<=102939, index full-versus-prefix state and INSERT/UPDATE/DELETE semantics; bounded synthetic reproduction can guide but cannot prove all current tokens",
+      "If actual remediation is later selected, the design unit is canonical triggers plus matching existing token/index alignment under shared-writer admission and rollback boundary, not standalone key deletion/trigger replacement or blind rebuild/optimize",
+      "Do not execute repair, drop key, force marker, checkpoint, integrity command, VACUUM, DB copy or production writes on this review's authority"
+    ]
+  },
+  "recovery_scope": {
+    "mandatory_217_restore_for_this_review": false,
+    "reason": "No observed new source/control/runtime regression in this qualified deployment; changing to217 does not repair the same-module historical FTS state.",
+    "if_actual_deployment_failure_later": "Only affected Gateway runtime: retain original owned hold if still valid; normal supervised-stop-new with Main actual-drained ACK; exact PID/start and v1 no-child terminal; CAS recorded forward postimage to fixed CURRENT217/PM738 under original locks; Main original service start on CURRENT DB.",
+    "CURRENT_DB_WAL_SHM_jobs_grants_usage_rewind": false,
+    "physical216_SDK_governance_or_other_Mission_stop": false,
+    "post_release_old_deleted_hold_not_reusable": true
+  },
+  "authority": {
+    "Owner_ordinary_022_upgrade": "EXPLICIT_ALREADY_NOT_REJUDGED_NO_NEW_GATE",
+    "Root": "NO_REVIEWER_AUTHORITY_OR_PERMISSION_CHANGE_SIGNED",
+    "financial_status": "UNKNOWN_NOT_ZERO_NOT_RESET",
+    "research_or_profitability_or_all_Mission_GO": false,
+    "engineering_actual_acceptance_only": true,
+    "Main_sole_actual_operator": true
+  },
+  "input_files": [
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/MAIN_INTENT.json",
+      "bytes": 336,
+      "sha256": "63bc5b682dce34803673225f563ce408792453f221102e6228f5357dd35946d6"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/HOLD_ACTUAL.json",
+      "bytes": 550,
+      "sha256": "70a3ebff4710977436c67f86ec17746117ed99bc62ba646a60caf0848f32fde8"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/PM_BIND_ACTUAL.json",
+      "bytes": 735,
+      "sha256": "e364b262d65bd341676befe0e7f03ad7e3b3a5ceb085013722ccf2a51b6160e3"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/OWNED_HOLD_RUNTIME_ACTUAL.json",
+      "bytes": 4802,
+      "sha256": "09206f75c7de9da8445757a400e4f09861673d4bc047c11ed7e9b2afb1bb2312"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/DB_POST_HOLD_ACTUAL.json",
+      "bytes": 1062,
+      "sha256": "3d16135363763a5459e737d0c60b1327ab5995a2a238e68cd6a98664cab8a026"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/CRON_POST_HOLD_ACTUAL.json",
+      "bytes": 517,
+      "sha256": "78a1c35d1435c3ace38b3a78960ec7ed2ea020424e10189ac479dc14c2f14955"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/MAIN_NORMAL_STOP_ACK.json",
+      "bytes": 668,
+      "sha256": "b987c65d474bd97811dee89e9921899217a288db3f915af01297151be0744c8e"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/SUPERVISED_STOP_OLD_ACTUAL.json",
+      "bytes": 5175,
+      "sha256": "117f97aefdb7ba568272d8fec035415d320b2a2071f25a220630eaaf649c827d"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/OLD_EXIT_OBSERVE_ACTUAL.json",
+      "bytes": 1737,
+      "sha256": "936441e497444c253d7ca48e2815f61ba7e19434eb45857b6a201a3a84af9d42"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/POINTER_CAS_ACTUAL.json",
+      "bytes": 752,
+      "sha256": "54964f7b135a3e302e99f0b8018b7ac5e4ef8240a0c8d6aa346b7d58851de6d9"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/EXACT_OLD_PID_RETIREMENT.json",
+      "bytes": 433,
+      "sha256": "fbf9868d11fdb49c7b96b353f2984216dd14763b231ff8ad0a2d090541dc74d8"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/START_220_ONCE_INTENT.json",
+      "bytes": 202,
+      "sha256": "1b9904d90397f0f95bc380ba02abaf3696c16f2dd03345975eddab858f986b2a"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/START_220_SUBMISSION.json",
+      "bytes": 230,
+      "sha256": "dea61ddca192276b7e0eb9650e882c1baec79ca2703640683429cb12c500d83b"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/NEW_220_FIRST_OBSERVE.json",
+      "bytes": 4898,
+      "sha256": "6a4e57965e1fcb8c8ac2fcb1d4db715413756f85f8ba520c909c01f79ead1dd5"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/NEW_220_CURRENT_DB.json",
+      "bytes": 1063,
+      "sha256": "a441d66f722a7fb847a1bbdbceeb5cad248b5d3ce21226d43779689d076e6e6b"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/NEW_220_SERVICE.json",
+      "bytes": 1467,
+      "sha256": "9c1220b1eaf3112b3041d9a848c294d59813ae2f8856cfa796b548522a7c1796"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/OLD_SHUTDOWN_NUMERIC_ACTUAL.json",
+      "bytes": 1343,
+      "sha256": "15c82369f402a122e7a42130a5fb227d5006eea56a2318f829bdbef70ae005eb"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/OLD_SHUTDOWN_NUMERIC_ACTUAL_R2.json",
+      "bytes": 1435,
+      "sha256": "8c8ca1e4659cbe52b018f2ff30271afc9d703aeb09e66d6586213633542daebe"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/ACTUAL_LOG_WRITER_PROPERTIES.json",
+      "bytes": 366,
+      "sha256": "7733517e235af0ab0bbc826a6c4a447d1db2a009a68aec590859cf141299cbc6"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/HERMES220_R4_PRE_CONTROL.json",
+      "bytes": 4255,
+      "sha256": "98314d3f3152e63c9bf5e6e2516e5dde3d82ee2765f2f3794094660d3ee4d72b"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/HERMES220_R4_PRE_DB.json",
+      "bytes": 1062,
+      "sha256": "9b73904bd57eeb09fa152d41b74fa19806efc9e0c7f6d659093151289d41dbe6"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/HERMES220_R4_PRE_SERVICE.json",
+      "bytes": 1467,
+      "sha256": "bdaa7f40b5953dc288601acbdd2768f78e26083ea1b2d4729883bc904ad62080"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/hermes220-cutover-r1/repair-r4/SOURCE_REVIEW.json",
+      "bytes": 7279,
+      "sha256": "09043ef3386fb7a8975a6d68a1a33a1cff0d4c8efbd8af8663ff625f43fb1196"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/repair-r4/RUNTIME_PINS.json",
+      "bytes": 18894,
+      "sha256": "ed0fa7ca6be44261c093544f926e638a6c95f6166553aabebff4ac8dc0514adc"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/STAGE_HERMES220_R4_RUNTIME.json",
+      "bytes": 2211,
+      "sha256": "5a05c91a56050577a788df9d94d32c77a59ff26cb432e6908b8514186d4d3d7e"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/STAGE_HERMES220_R4_REVIEW.json",
+      "bytes": 436,
+      "sha256": "f81be1e076f6eb5eca8bbb83b667e16acabb9c134a3217b64d6f08a213af53b3"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/hermes022-probe-small-db-continuation-r1/native-consumption/NATIVE_REVIEW.json",
+      "bytes": 9543,
+      "sha256": "49539fee9c25e8a0e53c01190d38024634d96ed5b4ec21104df3ad3dbaabc0b9"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/repair-r4/control_support.py",
+      "bytes": 43396,
+      "sha256": "ab4cc81be5d743c223dceb324728d26cb67e975aad4ad8a81042e46c9c31905f"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/repair-r4/cgroup_v1.py",
+      "bytes": 9347,
+      "sha256": "a368a9259ef7f92381fd2722e047bc79f7d5c56c4d04f8b371b86292dfb063fd"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/repair-r4/db_metadata.py",
+      "bytes": 8998,
+      "sha256": "66ee2fa334e5477aa869e7c7538e6e4cc73171a11c48b71ea25a7cd6878a679f"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/repair-r4/service_metadata.py",
+      "bytes": 7383,
+      "sha256": "12836445ebb0dce47451f32f80b73430d268e1bf06d8c87606edcb455e9cd04e"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/repair-r4/SOURCE_PINS.json",
+      "bytes": 3637,
+      "sha256": "53190c726436b1b0a3576fed5325b2a8fd40b8e2bfb861a066e3ba09acabbc47"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes-upgrade-preparation/tmp/source-v0.21.7/gateway/run_shutdown.py",
+      "bytes": 125738,
+      "sha256": "35f3049388d59f9368e32fe18e14dd907de43bc11d8153b2e65ab1097d96fbb1"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes-upgrade-preparation/tmp/source-v0.21.7/hermes_state_common.py",
+      "bytes": 64808,
+      "sha256": "b0f89a8b208f178a97057c820df8fa57689826e006fb9345a38320587b0b2bde"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/official-git-220/hermes_state_common.py",
+      "bytes": 64808,
+      "sha256": "b0f89a8b208f178a97057c820df8fa57689826e006fb9345a38320587b0b2bde"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes-upgrade-preparation/tmp/source-v0.21.7/hermes_state_schema.py",
+      "bytes": 80266,
+      "sha256": "ca5f5b7dacc6f0a9401657e1cd4a41b272b0c189132aeec888d35857c2feebb9"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/official-git-220/hermes_state_schema.py",
+      "bytes": 80266,
+      "sha256": "ca5f5b7dacc6f0a9401657e1cd4a41b272b0c189132aeec888d35857c2feebb9"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/CURRENT_FTS_READ_SEARCH_ACTUAL.json",
+      "bytes": 230,
+      "sha256": "bd0606b3145ea73ac3e319f61ed18ea2a5b08d9fcceb796142d33368bec755a9"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/CURRENT_FTS_LAYOUT_DIAGNOSTIC.json",
+      "bytes": 4492,
+      "sha256": "f292e5c84f3ad8fe4f5080c4f949a620c7eb4bca6fa61dd7fc8947672ae82984"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/CURRENT_FTS_READ_SEARCH_DIAGNOSTIC.json",
+      "bytes": 488,
+      "sha256": "a8688ae79144349be6841b52f591bd4abcd4288c79bdab1e4382ec4277eb124f"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/CURRENT_FTS_OWN_MEMORY_ORACLE_R2.json",
+      "bytes": 1681,
+      "sha256": "48ecdca0567078b27754198b4199c29366aced7ebba8457a18ec5e00edb13a39"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/hermes220-actual-cutover-r1/CURRENT_FTS_RETIRED_MARKER_AND_ID_MIN.json",
+      "bytes": 368,
+      "sha256": "b6b09b61a184034c20b6067cd0807ef855025acae6624f94eb67016763a2656a"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/CURRENT_FTS_TRIGGER_COMPATIBILITY_SOURCE_R1.md",
+      "bytes": 12146,
+      "sha256": "527a89432fe90656178cb834340e842cd2a90f4b31125f8ed703f8c527688d0c"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes-upgrade-preparation/tmp/source-v0.21.7/hermes_state_fts.py",
+      "bytes": 22797,
+      "sha256": "e64c445d8662a58ffae83c326f1d3205f25c945594ab40d67017e39cea145a71"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/official-git-220/hermes_state_fts.py",
+      "bytes": 22797,
+      "sha256": "e64c445d8662a58ffae83c326f1d3205f25c945594ab40d67017e39cea145a71"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes-upgrade-preparation/tmp/source-v0.21.7/hermes_state_search.py",
+      "bytes": 77375,
+      "sha256": "7cab568123f0a11d3b715a1d3fc03e41589cbc40b0e24ae2e7442d6d574f27c2"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/official-git-220/hermes_state_search.py",
+      "bytes": 77375,
+      "sha256": "7cab568123f0a11d3b715a1d3fc03e41589cbc40b0e24ae2e7442d6d574f27c2"
+    }
+  ],
+  "validation": {
+    "local_read_only_receipt_identity_and_order_checks": true,
+    "unique_consumed_input_files": 47,
+    "original_code_and_receipts_unchanged": true,
+    "network_SSH_Hub_DB_model_external_message": false,
+    "business_or_original_native_or_source_suite_rerun": false,
+    "raw_private_log_or_message_body_read": false,
+    "code_files_edited_or_added": false,
+    "harness_notes": "Pure-data checks initially lost oversized captured JSON to tool truncation and a broad local glob encountered a newly added unrelated non-JSON stdout receipt. Corrected capture budget and explicit scope whitelist only; no business rerun or original modification."
+  }
+}
+

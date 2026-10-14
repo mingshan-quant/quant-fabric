@@ -1,0 +1,166 @@
+{
+  "schema": "independent_hermes220_cutover_repair_r4_helper_open_source_review",
+  "review_date_local": "2026-10-15",
+  "decision": "SOURCE_GO",
+  "qualification": "LIMITED_HERMES220_CUTOVER_R4_SOURCE_GO_NOT_PRODUCTION",
+  "source_dir": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/repair-r4",
+  "source_identity": {
+    "FREEZE": {
+      "bytes": 9412,
+      "sha256": "409f5f75804ef555081bd768db3e7065bc2bbb29617e062c5b48f1e8d794b0bd"
+    },
+    "RUNTIME_PINS": {
+      "bytes": 18894,
+      "sha256": "ed0fa7ca6be44261c093544f926e638a6c95f6166553aabebff4ac8dc0514adc"
+    },
+    "control_support": {
+      "bytes": 43396,
+      "sha256": "ab4cc81be5d743c223dceb324728d26cb67e975aad4ad8a81042e46c9c31905f"
+    },
+    "db_metadata": {
+      "bytes": 8998,
+      "sha256": "66ee2fa334e5477aa869e7c7538e6e4cc73171a11c48b71ea25a7cd6878a679f"
+    },
+    "service_metadata": {
+      "bytes": 7383,
+      "sha256": "12836445ebb0dce47451f32f80b73430d268e1bf06d8c87606edcb455e9cd04e"
+    }
+  },
+  "scope": "R3 P2 helper-open boundary and new exact custody/overlay invariance only; no old16/13/P1/native/full-suite reexecution",
+  "finding_disposition": {
+    "id": "P2-R3-FIFO-HELPER-OPEN-UNBOUNDED",
+    "status": "CLOSED_FOR_EXACT_R4_SOURCE_ONLY",
+    "old_R3_decision": "SOURCE_NO_GO_PRESERVED_NOT_RECLASSIFIED",
+    "old_R3_review": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/hermes220-cutover-r1/repair-r3/SOURCE_REVIEW.json",
+    "old_R3_review_sha256": "af0fdb095072b10373d98e61eec767b6546afe86fabb3a0a0af7093e1e9d8331",
+    "new_blocking_findings": 0,
+    "FIFO_prestate_both": {
+      "exit": 2,
+      "helper_opens": 0,
+      "helper_reads": 0,
+      "finite_code": "pinned_control_owned_regular_bound_required",
+      "stderr_bytes": 0,
+      "elapsed_local_seconds": [
+        0.02710099999967497,
+        0.027901708002900705
+      ]
+    },
+    "FIFO_swap_both": {
+      "exit": 2,
+      "helper_opens": 1,
+      "NOFOLLOW_NONBLOCK": true,
+      "helper_reads": 0,
+      "finite_code": "pinned_control_owned_regular_bound_required",
+      "stderr_bytes": 0,
+      "elapsed_local_seconds": [
+        0.026549833011813462,
+        0.028107542006182484
+      ]
+    }
+  },
+  "verified_boundary": {
+    "anchored_nofollow_pre_stat_is_lstat_semantics": true,
+    "pre_open_requirements": [
+      "regular",
+      "expected UID",
+      "nlink1",
+      "no group/other write",
+      "size<=65536"
+    ],
+    "helper_open_flags": [
+      "O_RDONLY",
+      "O_NOFOLLOW",
+      "O_NONBLOCK"
+    ],
+    "opened_FD_full_signature_equals_pre_stat": true,
+    "stable_after_read_FD_and_path_signature": true,
+    "embedded_SHA_matches_exact_new_control": true,
+    "sys_modules_registration_for_dataclass_preserved": true,
+    "I_S_B_and_finite_failure_behavior_preserved": true,
+    "sys_path_or_import_fallback": false
+  },
+  "independent_tests": {
+    "reference_pin_records_verified": 63,
+    "real_isolated_child_outcomes": 28,
+    "paired_case_types": 14,
+    "failures": 0,
+    "driver_scope": "Execute parameterized collector definitions and call exact _load_control/_cli_failure only; never invoke collect/main, DB, SQLite, systemctl, control.main or phase",
+    "deployment_context_only": [
+      "HERE",
+      "CLI_UID",
+      "CLI_PLATFORM",
+      "dependent control digest"
+    ],
+    "faults": "Explicit independent timed OS-IO shim; real local open/stat/fstat/read/rename/symlink/FIFO",
+    "case_types": [
+      "regular positive",
+      "FIFO prestate",
+      "stat-to-open FIFO swap",
+      "alias prestate",
+      "alias swap",
+      "0664 prestate",
+      "same-content new-inode swap",
+      "path replacement after read",
+      "opened FD inode contents modified after read",
+      "stable file wrong hash",
+      "pre-stat error",
+      "open error",
+      "read error",
+      "post-path-stat error"
+    ],
+    "all_helper_owned_FDs_closed": true,
+    "max_local_child_seconds": 0.05290212501131464,
+    "Python": "3.13.3",
+    "platform": "darwin",
+    "not_native_Hub_Linux": true,
+    "no_real_or_synthetic_DB_operation": true
+  },
+  "unchanged_invariants": {
+    "control_AST_identical_except_HERE": true,
+    "old_11_functions_phase_stopped_unchanged": true,
+    "DB_and_service_collect_main_error_handlers_AST_identical": true,
+    "two_new_loader_functions_AST_identical": true,
+    "cgroup_v1_and_SOURCE_PINS_byte_identical": true,
+    "CURRENT_DB_WAL_no_rewind": true,
+    "fixed_CURRENT217_PM738_restore": true,
+    "new220_existing_PM27_and_physical216_SDK_governance_retained": true,
+    "original_owned_hold_locks_CAS_ACKs_and_recovery_sequence_unchanged": true
+  },
+  "qualification_boundary": {
+    "Main_may_proceed_new_exact_R4_custody_observation_and_original_control_sequence": true,
+    "qualification_only_new_r4_not_old_staged_r3_or_r2": true,
+    "Main_sole_actual_site_writer": true,
+    "actual_native_or_futureDrained_receipt_is_source_prerequisite": false,
+    "Owner_ordinary_upgrade_permission": "ALREADY_EXPLICIT_NOT_REJUDGED_NO_NEW_GATE",
+    "Root_permission_metadata": "NOT_REJUDGED_NO_PERMISSION_CHANGE",
+    "original_fresh_drained_and_current_native_evidence": "UNCHANGED_PHASE_EXECUTION_CONDITIONS_MAIN_OBTAINS_NOT_NEW_SOURCE_REVIEW_GATES",
+    "production_acceptance": "NOT_SIGNED_NOT_INFERRED",
+    "Hub_staging_health_or_actual_R4_CLI": "NOT_OBSERVED_BY_REVIEWER",
+    "NONBLOCK_limit": "Closes FIFO blocking-open window only, not arbitrary filesystem/device-driver hard deadline",
+    "financial_status": "UNKNOWN_NOT_ZERO_NOT_RESET"
+  },
+  "preservation": {
+    "old_R3_NO_GO_and_all_previous_review_files_unchanged": true,
+    "author_10_methods_20_outcomes_and_tracker_failure": "PINNED_READ_ONLY_NOT_RERUN_OR_RECOUNTED",
+    "old16_13_P1_native_and_full_suites_rerun": false,
+    "actual_R2_errors_and_CORRECTION_unchanged": true
+  },
+  "results": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/hermes220-cutover-r1/repair-r4/RESULTS.json",
+  "reproducer": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/hermes220-cutover-r1/repair-r4/verify_helper.py",
+  "isolation": {
+    "network_denied": true,
+    "regular_file_writes_only_new_review_dir": true,
+    "dev_null_sink_only_exception": true,
+    "SSH": false,
+    "Hub": false,
+    "production": false,
+    "DB": false,
+    "model": false,
+    "message": false,
+    "service": false,
+    "original_author_files_written": false,
+    "new_reviewer_or_task": false
+  },
+  "next": "Main uses only new exact r4 custody and the unchanged original sequence; real current facts/production acceptance remain Main's work, not a prerequisite retroactively imposed on this source GO."
+}
+

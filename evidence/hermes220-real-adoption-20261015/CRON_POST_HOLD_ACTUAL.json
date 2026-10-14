@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-14T19:09:38.892Z",
+  "actual": {
+    "returncode": 0,
+    "signal": null,
+    "stdout": "{\"utc\": \"2026-10-14T19:09:38.501024+00:00\", \"DB_identity\": [64771, 668431], \"WAL_aware\": true, \"query_only\": true, \"complete\": true, \"active\": [], \"elapsed_seconds\": 0.003570042084902525, \"payload_or_secret_exported\": false, \"whole_work_drained_not_asserted\": true}\n",
+    "stderr_bytes": 222,
+    "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "utc": "2026-10-14T19:34:21.369Z",
+  "transaction": "main-hermes220-cutover-20261015-001",
+  "independent_reviewer_task": "01a13b07-0e17-7fe1-983a-2e0353fce72a",
+  "native_review_sha256": "1c1c880d116ffcf2a080bb4e597705aaf4f6dfedaeea1271c5f4ef2b47163863",
+  "decision": "ACCEPT_LIMITED_220_DEPLOYMENT_ENGINEERING_NATIVE_SCOPE",
+  "owned_release_decision": "GO_ORIGINAL_GUARDED_RELEASE_OF_THIS_UPGRADE_OWNED_HOLD",
+  "limited_scope": true,
+  "full_FTS_financial_Research_Mission_not_accepted": true,
+  "previous_failures_preserved": true
+}

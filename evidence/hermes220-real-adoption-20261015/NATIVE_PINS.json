@@ -1,0 +1,13 @@
+{
+  "schema": "hermes220_R4_native_review_custody",
+  "member": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/hermes220-cutover-r1/repair-r4/NATIVE_REVIEW.json",
+    "bytes": 37185,
+    "sha256": "1c1c880d116ffcf2a080bb4e597705aaf4f6dfedaeea1271c5f4ef2b47163863"
+  },
+  "unchanged_input_files": 47,
+  "code_changes": false,
+  "actual_release_executed_by_reviewer": false,
+  "source_review_sha256": "09043ef3386fb7a8975a6d68a1a33a1cff0d4c8efbd8af8663ff625f43fb1196"
+}
+

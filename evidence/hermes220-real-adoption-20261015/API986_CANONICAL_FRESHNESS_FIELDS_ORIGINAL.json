@@ -1,0 +1,13 @@
+{
+  "schema": "fixed_API986_original_constant_not_dynamic_adoption",
+  "source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+  "source_bytes": 234232,
+  "path": "main.py",
+  "line_start": 835,
+  "line_end": 846,
+  "raw_utf8": "CANONICAL_FRESHNESS_FIELDS = frozenset({\n    \"timestamp\",\n    \"last_seen\",\n    \"status\",\n    \"cpu_percent\",\n    \"memory_used_gb\",\n    \"disk_free_gb\",\n    \"current_mode\",\n    \"current_task\",\n    \"current_claim_id\",\n    \"worker_generation\",\n})\n",
+  "raw_sha256": "f8dd4bfa6a936f8a7a7ca5634fceeba3be0721ac273d5136567023b1e6d69e94",
+  "raw_bytes": 242,
+  "deterministic_resources_in_nonauthoritative_freshness_fields": false,
+  "conclusion": "Only authoritative identity branch preserves fresh full deterministic_resources; no broader guarantee"
+}

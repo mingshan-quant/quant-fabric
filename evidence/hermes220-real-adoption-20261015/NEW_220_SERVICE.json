@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-14T19:11:20.026Z",
+  "actual": {
+    "returncode": 0,
+    "signal": null,
+    "stdout": "{\"unit\": {\"Restart\": \"always\", \"RestartUSec\": \"10s\", \"TimeoutStopUSec\": \"4min\", \"MemoryAccounting\": \"yes\", \"MemoryLimit\": \"infinity\", \"TasksMax\": \"22546\", \"WorkingDirectory\": \"/opt/quant-fabric/06_services/hermes/hermes-agent\", \"User\": \"root\", \"KillMode\": \"process\", \"KillSignal\": \"15\", \"Id\": \"hermes-gateway-cloud-hub.service\", \"FragmentPath\": \"/etc/systemd/system/hermes-gateway-cloud-hub.service\", \"DropInPaths\": \"/etc/systemd/system/hermes-gateway-cloud-hub.service.d/10-killmode-process.conf\"}, \"unit_files\": {\"/etc/systemd/system/hermes-gateway-cloud-hub.service\": {\"exists\": true, \"signature\": [64771, 785924, 33188, 0, 0, 1, 558, 1779212803485083050, 1779212803485083050], \"sha256\": \"dea17d5305c95b7dafd8add8ff4bec535a26a29918587f60791f6ecbe4ed6949\"}, \"/etc/systemd/system/hermes-gateway-cloud-hub.service.d/10-killmode-process.conf\": {\"exists\": true, \"signature\": [64771, 806888, 33188, 0, 0, 1, 267, 1780760081486146283, 1780760081486146283], \"sha256\": \"7da80a214f5287715c166a156af309994f9432ac9c0b423a7a14baf72a972968\"}}, \"argv_and_environment_values_exported\": false, \"read_only\": true, \"current_snapshot_not_prior_contract_signature\": true}\n",
+    "stderr_bytes": 222,
+    "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+  }
+}

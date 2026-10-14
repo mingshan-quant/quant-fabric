@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-14T19:10:29.391Z",
+  "actual": {
+    "returncode": 0,
+    "signal": null,
+    "stdout": "{\"action\": \"observe\", \"result\": {\"pointer\": {\"exists\": true, \"signature\": [64771, 701704, 41471, 0, 0, 1, 192, 1791962285613124174, 1791962285613124174], \"target\": \"/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes-linux-support-r5/candidate-linux-r1/source\"}, \"new_PM_link\": {\"exists\": true, \"signature\": [64771, 1068421, 41471, 0, 0, 1, 258, 1792004959616743964, 1792004959616743964], \"target\": \"/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/prepare-linux-v1-r3/candidate-linux-r1/synthetic-home/installs/27c9158dc9ed6c2a\"}, \"hold\": {\"exists\": true, \"signature\": [64771, 708420, 33152, 0, 0, 1, 221, 1792004957715672239, 1792004957715672239], \"sha256\": \"e7b9c949fef0c926ec3f13cce6ec9e7ed4c0ebec5c8c01091071b64cb10a946b\"}, \"unit\": {\"Restart\": \"always\", \"RestartUSec\": \"10s\", \"TimeoutStopUSec\": \"4min\", \"MainPID\": \"0\", \"Result\": \"success\", \"ExecMainStatus\": \"0\", \"ControlGroup\": \"/system.slice/hermes-gateway-cloud-hub.service\", \"KillMode\": \"process\", \"KillSignal\": \"15\", \"Id\": \"hermes-gateway-cloud-hub.service\", \"ActiveState\": \"inactive\", \"SubState\": \"dead\"}, \"DB_opened\": false, \"drained\": \"NOT_PROVEN_BY_THIS_COLLECTOR\"}, \"production_qualification_not_issued_by_tool\": true}\n",
+    "stderr_bytes": 222,
+    "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+  }
+}

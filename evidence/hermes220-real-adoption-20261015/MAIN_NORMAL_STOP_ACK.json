@@ -1,0 +1,15 @@
+{
+  "utc": "2026-10-14T19:10:10.088Z",
+  "scope": "Gateway_owned_normal_stop_only_not_all_mission_drain",
+  "owned_hold_sha256": "e7b9c949fef0c926ec3f13cce6ec9e7ed4c0ebec5c8c01091071b64cb10a946b",
+  "PID": 1089714,
+  "start_ticks": 60758099,
+  "actual_cron_active_complete": [],
+  "actual_state_leases_complete_empty": true,
+  "owned_native_draining_zero_status": true,
+  "active_work_null_not_separate_proof": true,
+  "source_contract_pinned": "5ae263/gateway-run plus35f304/shutdown original217",
+  "normal_shutdown_must_finish_and_retire_children_before_pointer": true,
+  "force_kill_or_lease_reclaim": false,
+  "physical216_independent_governance_retained": true
+}

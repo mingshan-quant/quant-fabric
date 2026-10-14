@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-14T19:09:40.715Z",
+  "actual": {
+    "returncode": 0,
+    "signal": null,
+    "stdout": "{\"utc\": \"2026-10-14T19:09:40.307667+00:00\", \"path\": \"/opt/quant-fabric/09_configs/hermes/state.db\", \"WAL_aware\": true, \"query_only\": true, \"DB_identity\": [64771, 2780840], \"payload_rows_exported\": false, \"schema_versions\": [31], \"journal_mode\": \"wal\", \"fts_meta\": {\"fts_storage_version\": {\"type\": \"str\", \"length\": 1, \"sha256\": \"4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce\"}}, \"leases\": {\"session_turn_leases\": {\"complete\": true, \"rows\": [], \"TTL_is_not_release_proof\": true}, \"compression_locks\": {\"complete\": true, \"rows\": [], \"TTL_is_not_release_proof\": true}}, \"elapsed_seconds\": 0.009602435980923474, \"current_compatibility_only_not_drain_proof\": true, \"checkpoint_integrity_reconcile_or_cleanup\": false, \"production_acceptance_signed\": false}\n",
+    "stderr_bytes": 222,
+    "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+  }
+}

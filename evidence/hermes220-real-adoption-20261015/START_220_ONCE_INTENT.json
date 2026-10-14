@@ -1,0 +1,6 @@
+{
+  "utc": "2026-10-14T19:10:49.448Z",
+  "command": "/usr/bin/systemctl start --no-block hermes-gateway-cloud-hub.service",
+  "transaction": "main-hermes220-cutover-20261015-001",
+  "db_rewind": false
+}

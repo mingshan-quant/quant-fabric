@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-14T19:12:01.559Z",
+  "actual": {
+    "returncode": 0,
+    "signal": null,
+    "stdout": "NRestarts=0\nExecMainStartTimestamp=Thu 2026-10-15 03:10:51 CST\nExecMainExitTimestamp=\nStandardOutput=journal\nStandardError=inherit\n",
+    "stderr_bytes": 222,
+    "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+  }
+}

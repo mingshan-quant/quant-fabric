@@ -1,0 +1,16 @@
+{
+  "utc": "2026-10-14T19:40:57.119Z",
+  "source_only": true,
+  "files": [
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/api-finite-effect-20261014/knowledge/HERMES220_ADOPTION_AND_WORKER190_CAPTURE_01.json",
+      "sha256": "7621b14b80ab3c6c5284c808bec3ebc4a1bb0050c13c495e4528931bf767861f",
+      "bytes": 129849
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/api-finite-effect-20261014/knowledge/GOOGLE01_HERMES220_ADOPTION_FULL_READBACK.json",
+      "sha256": "ca294e088309fc0c41c629f77473c44281c0942a14d2ba3af49867f93f251451",
+      "bytes": 280
+    }
+  ]
+}

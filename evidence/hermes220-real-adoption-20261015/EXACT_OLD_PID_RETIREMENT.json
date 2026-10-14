@@ -1,0 +1,11 @@
+{
+  "utc": "2026-10-14T19:10:49.446Z",
+  "actual": {
+    "returncode": 0,
+    "signal": null,
+    "stdout": "{\"pid\": 1089714, \"expected_start\": 60758099, \"current_start\": null, \"exact_old_identity_alive\": false}\n",
+    "stderr_bytes": 222,
+    "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+  },
+  "whole_unit_cgroup_proof": "forward exact-source stopped() v1 no-child proof succeeded"
+}

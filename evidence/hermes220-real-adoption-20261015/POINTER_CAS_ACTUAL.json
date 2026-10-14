@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-14T19:10:31.392Z",
+  "actual": {
+    "returncode": 0,
+    "signal": null,
+    "stdout": "{\"action\": \"forward\", \"result\": {\"pointer\": {\"exists\": true, \"signature\": [64771, 708172, 41471, 0, 0, 1, 224, 1792005030985437622, 1792005030986437659], \"target\": \"/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/prepare-linux-v1-r3/candidate-linux-r1/source\"}, \"service_started\": false, \"live_DB_rewound\": false}, \"production_qualification_not_issued_by_tool\": true}\n",
+    "stderr_bytes": 222,
+    "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+  }
+}

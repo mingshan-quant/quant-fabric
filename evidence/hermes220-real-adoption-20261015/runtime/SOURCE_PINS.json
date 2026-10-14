@@ -1,0 +1,42 @@
+{
+  "old": {
+    "hermes_bootstrap.py": "f242036b2d35b92283b9a7e97c7059e537607fc4b02026f657a6d00cb4683f69",
+    "pm/environments.py": "ac5a9f09bc622a60aa616880be0906b07bec95bb8ad934924e931aa28dc8b777",
+    "hermes_cli/runtime_state.py": "95927323553bc0b5e62b9a56ae1d45ecf367b22887491ea6c767b48d83e4b805",
+    "gateway/drain_control.py": "c61652567f9d010ca1a899c81218c4b0f68a8ae6e4b85d7b1dd845eee5977978",
+    "gateway/run.py": "5ae263b65d6c02226d079bf7be822b953150aa6a4bdce91745cc67da3e687316",
+    "gateway/run_shutdown.py": "35f3049388d59f9368e32fe18e14dd907de43bc11d8153b2e65ab1097d96fbb1",
+    "hermes_state.py": "b76fc6af3b7f37ee1de1be62379acb08d56069796eaf3bdf253a480be704e578",
+    "gateway/status.py": "07d8e606f82b76b6d25fe918f5071cbd1615a36477be2e0276fc0225b040f6dd",
+    "gateway/platforms/qqbot/adapter.py": "ac9d319ba04dcd74c207e6367bd424f2bd5c6fda02c435f7979447d0948496a3",
+    "tools/skills_sync.py": "b1edb74fa36828cfe5ebd9b367976a8d2b75ff42c72a06d16bc518f385009ef2",
+    "hermes_state_common.py": "b0f89a8b208f178a97057c820df8fa57689826e006fb9345a38320587b0b2bde",
+    "hermes_state_schema.py": "ca5f5b7dacc6f0a9401657e1cd4a41b272b0c189132aeec888d35857c2feebb9"
+  },
+  "new": {
+    "hermes_bootstrap.py": "f242036b2d35b92283b9a7e97c7059e537607fc4b02026f657a6d00cb4683f69",
+    "pm/environments.py": "ac5a9f09bc622a60aa616880be0906b07bec95bb8ad934924e931aa28dc8b777",
+    "hermes_cli/runtime_state.py": "95927323553bc0b5e62b9a56ae1d45ecf367b22887491ea6c767b48d83e4b805",
+    "gateway/drain_control.py": "c61652567f9d010ca1a899c81218c4b0f68a8ae6e4b85d7b1dd845eee5977978",
+    "gateway/run.py": "5ae263b65d6c02226d079bf7be822b953150aa6a4bdce91745cc67da3e687316",
+    "gateway/run_shutdown.py": "35f3049388d59f9368e32fe18e14dd907de43bc11d8153b2e65ab1097d96fbb1",
+    "hermes_state.py": "c24484b3026a377621dd1a0f1d23de8e0d9d9d0b6d9600d47cee9368646c9577",
+    "gateway/status.py": "07d8e606f82b76b6d25fe918f5071cbd1615a36477be2e0276fc0225b040f6dd",
+    "gateway/platforms/qqbot/adapter.py": "ac9d319ba04dcd74c207e6367bd424f2bd5c6fda02c435f7979447d0948496a3",
+    "tools/skills_sync.py": "b1edb74fa36828cfe5ebd9b367976a8d2b75ff42c72a06d16bc518f385009ef2",
+    "hermes_state_common.py": "b0f89a8b208f178a97057c820df8fa57689826e006fb9345a38320587b0b2bde",
+    "hermes_state_schema.py": "ca5f5b7dacc6f0a9401657e1cd4a41b272b0c189132aeec888d35857c2feebb9"
+  },
+  "retained_contract_files": {
+    "/opt/quant-fabric/09_configs/hermes/skills/productivity/google-workspace/scripts/setup.py": "a731f7683b87099052761f38e260213a8390117a947c92e9f8228e5b2762636f",
+    "/opt/quant-fabric/09_configs/hermes/skills/productivity/google-workspace/scripts/_hermes_home.py": "4d0f4393059688353bf8a3cca8118f08548edbae6f3c6ed477ff9f2d1205cff0",
+    "/opt/quant-fabric/09_configs/hermes/skills/productivity/google-workspace/scripts/google_api.py": "a8f7f55db105155a8a5beda1558ede39e27c649150e2a412c31c78c203e832a6",
+    "/opt/quant-fabric/10_scripts/qf_knowledge_publication/runtime.py": "570dc65a5f6454a43ebdf358abf3f1be13bce5c03e06d1809de0b21ac510d187",
+    "/opt/quant-fabric/10_scripts/google_oauth_loopback_receiver.py": "03fed839df91f99517cccf25febbcf180c769c1e8366180c3cfa44288c480ff7",
+    "/opt/quant-fabric/09_configs/hermes/config.yaml": "77f2e63803920ffae9bbfe5623108ee846150c5ea02371225873bcaf053077d5",
+    "/opt/quant-fabric/09_configs/deterministic_research_issuer.json": "9d83df600aba8afc427966ae2ea79906a2f6d0ba724d1e06c5c3b281fbfbc90f"
+  },
+  "native_hash_inputs_are_historical_require_fresh_readback": true,
+  "old_commit": "71d34bad1045610252eda02ee79549436896e784",
+  "new_commit": "e06df9c2eae6901f4c88f464e0ae6e753c0428b8"
+}
