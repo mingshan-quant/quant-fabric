@@ -1,0 +1,37 @@
+{
+  "schema": "FT9_R7_forward_counterexamples_r2",
+  "previous_manifest_sha256": "e34506f9f388061342f9c3d0ddccac237dfe27e53c699ae772fd2c562b00dbd4",
+  "first_source_assembly_failure": {
+    "stage": "TARGET_PIN_READ",
+    "predicate": "SOURCE_CHANGED",
+    "cause": "full stat equality includes atime changed by read",
+    "target_retained": "preparation-ft9-kernel-parent-r7-source-only",
+    "runtime_executed": false
+  },
+  "child_diagnostic_failure": {
+    "predicate": "CHILD_FAILURE",
+    "cause": "fixed prefixed predicate rejected; CHILD_REFUSED unmapped and child omitted"
+  },
+  "verifier_dispatch_gap": "separate Job module/model loaded bodies not qualified",
+  "repair": "stable physical shape; finite source predicates; child CP marker and error envelope; qualify verifier dispatch with ordinary source-owned Prepared class",
+  "production": false,
+  "author_edit_harness_false_alarm": {
+    "chunk": "8376a9",
+    "error": "AssertionError before edit, assumed regex raw prefix absent",
+    "corrected": "AST literal has one escape, original regex retained; plain-data test added",
+    "runtime_executed": false
+  },
+  "r2_manifest_sha256": "1e1601281f7455f38590e856c6f6b094cfa8151b26587068e1e22fe6bba34d17",
+  "r2_child_ordinal_ce": {
+    "row_ordinal": 300000,
+    "encoded_synthetic_bytes_under_file_bound": true,
+    "original_kernel_executed": false,
+    "old_parent_predicate": "CHILD_FAILURE_CONTEXT",
+    "execution_MAX_DATA_ROWS_unchanged": 65536
+  },
+  "additional_initial_kernel_source_stat_ce": "source-level full stat equality includes atime, fixed without changing hash/inode/mode/size/mtime/ctime/link/reparse protections",
+  "r3_harness_launch_failure": "new workdir selected before it existed; exec rejected before launch, no edits; corrected workdir to existing workspace",
+  "bootstrap_atime_ce": "kernel bootstrap full path.stat equality had the same falsechange; stable fd-before/fd-after/path-final and exact bootstrap/command pins forwarded; pure bootstrap unchanged",
+  "r3_manifest_sha256": "cee178738c7aa26ed9daa76fde9bf46a23c7a8cbbfada433c72ea4c3b0d9ebc3",
+  "r3_cleanup_source_ce": "thread appended before start; if start raises, unconditional join can mask primary before terminal projection. Both Job paths narrow-fixed; no Thread executed."
+}

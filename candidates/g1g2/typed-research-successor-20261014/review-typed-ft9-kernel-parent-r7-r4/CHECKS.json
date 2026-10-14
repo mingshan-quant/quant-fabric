@@ -1,0 +1,90 @@
+{
+  "schema": "independent_FT9_kernel_parent_narrow_checks_r7_r4",
+  "source_manifest_sha256": "1cea26647b53d6b734567ebb0bd5a8dc746bc0bf2f5f7d68cc5f41569c844541",
+  "files": 56,
+  "bytes_excluding_manifest": 509913,
+  "all_member_bytes_sha256_match_before_after": true,
+  "R7_r3_freeze_unchanged": true,
+  "changed_paths": [
+    "AUTHOR_RESULTS.json",
+    "CONTRACT.json",
+    "ENTRY_AND_LIMITS.md",
+    "FORWARD_COUNTEREXAMPLES.json",
+    "SOURCE_ASSEMBLY_ACCEPTANCE.json",
+    "SOURCE_ASSEMBLY_RECEIPT.json",
+    "runtime/qf_ft9_kernel_parent_r7/parent.py",
+    "runtime/qf_ft9_kernel_parent_r7/verifier_r4/qf_ft9_verifier_job_r4.py",
+    "verification/plain_model_and_source.py"
+  ],
+  "only_runtime_delta_paths": [
+    "runtime/qf_ft9_kernel_parent_r7/parent.py",
+    "runtime/qf_ft9_kernel_parent_r7/verifier_r4/qf_ft9_verifier_job_r4.py"
+  ],
+  "cleanup_AST": [
+    {
+      "path": "runtime/qf_ft9_kernel_parent_r7/parent.py",
+      "scope_finish_line": 183,
+      "join_loop_line": 186,
+      "guard": "if thread.ident is None:\n    continue",
+      "join_handler": "except BaseException as exc:\n    if failure is None:\n        failure = exc",
+      "first_failure_not_overwritten": true,
+      "shared_two_second_cleanup": true
+    },
+    {
+      "path": "runtime/qf_ft9_kernel_parent_r7/verifier_r4/qf_ft9_verifier_job_r4.py",
+      "scope_finish_line": 169,
+      "join_loop_line": 172,
+      "guard": "if thread.ident is None:\n    continue",
+      "join_handler": "except BaseException as exc:\n    if failure is None:\n        failure = exc",
+      "first_failure_not_overwritten": true,
+      "shared_two_second_cleanup": true
+    }
+  ],
+  "verification": {
+    "source": "verification/plain_model_and_source.py",
+    "source_sha256": "b68df8b60fe624a050403c72d4d50e75d8fe28b9c91d079062b8d4eb127b279e",
+    "projection": "Fresh private plain-model/AST namespace; omit only AUTHOR_RESULTS.json write. No application functions/globals substituted.",
+    "exit_code": 0,
+    "tests": 20,
+    "cases": [
+      "prep_and_kernel_distinct_markers_replay_refused_old_charge_and_STARTED_retained",
+      "duplicate_infinite_nonfinite_and_nonobject_frames_refused",
+      "input_bounded_before_copy_and_serialization",
+      "frame_association_only_is_not_arithmetic_authentication_verifier_still_required",
+      "wrong_context",
+      "future_clock",
+      "capsule_drift",
+      "child_self_admission",
+      "bounded_child_first_failure_no_raw_path_context",
+      "fixed_prefixed_child_first_failure_retained_without_raw_text",
+      "unlisted_child_predicates_refused",
+      "unmapped_parent_does_not_claim_first_failure_preserved",
+      "child_failure_ordinals_bound_by_encoded_file_not_execution_row_budget",
+      "actual_fixed_Job_parent_prep_intent_before_effect_two_owned_jobs_and_compact_ACK_source_order",
+      "two_actual190_callsite_inverses_keep_original_other_bytes",
+      "qualified_verifier_dispatch_and_child_failure_in_terminal_marker",
+      "original_metadata_literal_basename_accepts_json_and_refuses_path_or_backslash",
+      "kernel_initial_fixed_source_read_stable_physical_shape_and_exact_forward_pins",
+      "bootstrap_bounded_hash_open_read_final_handle_and_path_stability_without_atime",
+      "both_jobs_cleanup_skip_unstarted_threads_and_preserve_original_failure"
+    ]
+  },
+  "source_assembly_receipt": {
+    "path": "SOURCE_ASSEMBLY_RECEIPT.json",
+    "bytes": 30686,
+    "sha256": "e59833904f7c331f97ee3e7fe6690f5e7264494851468da68a72d2209f540cb7",
+    "declared_members": 168,
+    "declared_member_bytes": 2257075,
+    "index_sha256": "7a5fae9e39d767000c6f24dbad03767bc6c3149215f995718bc85d9469e40388",
+    "Root_all_member_bytes_hashes_and_Python_compile_report_reused": true,
+    "assembly_not_replayed_by_reviewer": true
+  },
+  "historical_checks": "Current suite reports 20 total, no cross-revision accumulation.",
+  "activity": {
+    "original_Worker_vendor_API_Thread_Job_producer_RuleR2": false,
+    "dynamic_function_global_substitution": false,
+    "network": false,
+    "production": false,
+    "author_source_modified": false
+  }
+}

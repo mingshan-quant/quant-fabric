@@ -1,0 +1,10 @@
+    def _execute_freqtrade_min_backtest(self, task_id, params):
+        evidence = self._run_structured_backtest(task_id, params)
+        if params.get("freqtrade_version") == "2026.9" and params.get("D_ft_child_export") == "typed-FT9-finite-backtesting-memory-r5":
+            return dict(evidence, task_id=task_id, status=evidence["result_status"])
+        from qf_freqtrade_cost_consumer import requested
+        if requested(params):
+            # Producer already stored both immutable originals through upload_evidence.
+            # The permissive legacy finalizer is not a confirmation for this branch.
+            return dict(evidence, task_id=task_id, status=evidence.get("result_status", "failed"))
+        return self._finalize_light_evidence(task_id, "freqtrade_min_backtest", evidence)

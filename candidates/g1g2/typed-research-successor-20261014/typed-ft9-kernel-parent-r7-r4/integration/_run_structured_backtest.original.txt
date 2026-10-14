@@ -1,0 +1,521 @@
+    def _run_structured_backtest(self, task_id, params, strategy_name=None, strategy_path=None, parameter_set=None):
+        import qf_freqtrade_cost_consumer as cost
+        cost_producer = None
+        if cost.requested(params):
+            try:
+                # The legacy resolver can copy or fetch these task-supplied sources.
+                if any(key in params for key in (
+                        "strategy_file", "strategy_path", "strategy_file_url", "strategy_url",
+                        "strategy_file_content", "strategy_file_base64", "strategy_file_content_base64")):
+                    raise cost.CostSourceError("cost_strategy_source_override_forbidden")
+                if (strategy_path is not None or parameter_set is not None or
+                        strategy_name is not None and strategy_name != params.get("strategy_class")):
+                    raise ValueError("cost_original_request_only")
+                from qf_research_d_forward import prepare_cost
+                cost_producer = prepare_cost(self, task_id, params)
+            except Exception as exc:
+                held = cost.execution_held()
+                held["failure_reason"] = (str(exc) if isinstance(exc, cost.CostSourceError)
+                                          else "cost_producer_preparation_" + type(exc).__name__)
+                held["failure_stage"] = "prepare_producer"
+                held["missing_inputs"] = ["validated_package_claim_runtime_and_explicit_offline_inputs"]
+                return held
+        initial_balance = params.get("initial_balance")
+        if "initial_balance" in params:
+            try:
+                if isinstance(initial_balance, bool) or not isinstance(initial_balance, (int, float)):
+                    raise ValueError
+                initial_balance = float(initial_balance)
+                if not math.isfinite(initial_balance) or initial_balance <= 0:
+                    raise ValueError
+            except (TypeError, ValueError, OverflowError):
+                raise ValueError("initial_balance must be a finite positive number") from None
+        native_required = params.get("require_native_execution_contract_v1", False)
+        if type(native_required) is not bool:
+            raise ValueError("require_native_execution_contract_v1 must be boolean")
+        native_required = native_required or cost_producer is not None
+        if native_required and not (
+            params.get("require_trade_cashflows") is True and "initial_balance" in params
+            and params.get("research_only") is True and params.get("candidate_stage") == "discovery"
+            and params.get("live_forbidden") is True and params.get("dry_run_forbidden") is True
+            and not params.get("oos_timerange")
+        ):
+            raise ValueError("native_execution_contract_development_scope_required")
+        artifact_prepare = self._prepare_research_input_artifact(task_id, params)
+        if artifact_prepare.get("requested") and not artifact_prepare.get("ok"):
+            # Stop before layout, auxiliary fetches, engine or stale export lookup.
+            # No missing cashflows can overwrite an input transport first cause.
+            reason = "research_input_artifact_invalid"
+            decision = {key: False for key in (
+                "promote_candidate", "demote_candidate", "eliminate_candidate",
+                "needs_more_sample", "needs_parameter_test", "needs_pair_expansion",
+                "needs_timeframe_expansion", "no_signal_evidence", "dry_run_candidate",
+                "live_small_candidate",
+            )}
+            decision["decision_reason"] = reason
+            return {
+                "status_ok": False, "result_status": "failed", "failure_reason": reason,
+                "preflight_blocked": True, "preflight_reason": reason,
+                "engine_started": False, "economic_outcome": False,
+                "research_input_artifact": artifact_prepare,
+                "external_fetch_allowed": False, "no_stale_or_future_fill": True,
+                "data_prepare": {
+                    "all_ready": False, "source_mode": "hub_prepared_offline_invalid",
+                    "artifact_errors": list(artifact_prepare.get("errors") or []),
+                },
+                "no_trading_started": True, "structured_backtest_result": {},
+                "promotion_decision": decision, "backtest_result_file": "",
+                "backtest_command": {
+                    "command": "not_executed input_preflight_blocked",
+                    "returncode": 2, "stdout": "", "stderr": reason,
+                    "preflight_blocked": True, "preflight_reason": reason,
+                    "timeout": False,
+                },
+            }
+        if artifact_prepare.get("requested"):
+            params = dict(params)
+            params["_prepared_research_input_artifact"] = artifact_prepare
+            params["auto_download_missing_data"] = False
+            if artifact_prepare.get("ok"):
+                params["data_path"] = artifact_prepare["data_root"]
+        layout = ({key: Path(value) for key, value in cost_producer["route"]["layout"].items()}
+                  if cost_producer else self._freqtrade_layout(params))
+        self._ensure_freqtrade_dirs(layout)
+        if cost_producer and artifact_prepare.get("ok"):
+            layout["data_path"] = Path(artifact_prepare["data_root"])
+        strategy_name, strategy_path, strategy_precheck = self._resolve_backtest_strategy(layout, params, strategy_name=strategy_name, strategy_path=strategy_path)
+        strategy_existed = strategy_precheck.get("strategy_existed_before", False)
+        pair = params.get("pair") or "BTC/USDT"
+        pairs = params.get("pairs") or [pair]
+        market_type = self._normalize_market_type(params, pairs)
+        pairs = self._normalize_pairs_for_market(pairs, market_type)
+        pair = pairs[0]
+        timeframe = params.get("timeframe") or "5m"
+        timerange = params.get("timerange") or self._recent_timerange(int(params.get("days", 3)))
+        freqai_profile = self._freqai_backtest_profile(layout, params, strategy_name, strategy_path)
+        if freqai_profile.get("enabled"):
+            config_path = freqai_profile.get("config_path") or (layout["user_data_path"] / "config_freqai_boost005.json")
+        else:
+            config_path = self._write_public_freqtrade_config(layout, pairs, params)
+        config_effective = self._read_json_config_safe(config_path)
+        run_dir = (cost_producer["root"] / "exports" if cost_producer else
+                   layout["backtest_results_path"] / "quant_fabric_structured" / re.sub(r"[^A-Za-z0-9_.-]+", "_", task_id))
+        run_dir.mkdir(parents=True, exist_ok=True)
+        data_prepare = self._prepare_backtest_data(
+            layout, pairs, timeframe, market_type, params
+        )
+        feature_sidecars = self._prepare_feature_sidecars(
+            layout, params, run_dir
+        )
+        deterministic_metadata = self._prepare_deterministic_validator_metadata(
+            params, run_dir, pairs, market_type, layout=layout
+        )
+        input_dataset_manifest = self._backtest_input_dataset_manifest(
+            layout, pairs, timeframe, data_prepare, feature_sidecars,
+            deterministic_metadata,
+        )
+        process_environment = None
+        if feature_sidecars.get("environment") or deterministic_metadata.get("environment"):
+            process_environment = os.environ.copy()
+            process_environment.update(feature_sidecars["environment"])
+            process_environment.update(deterministic_metadata.get("environment") or {})
+            # An offline-replay task must never obtain a network route through
+            # inherited proxy variables.  The launcher also blocks CCXT fetch,
+            # but clearing the route makes the task contract explicit.
+            if deterministic_metadata.get("required"):
+                for key in (
+                    "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
+                    "http_proxy", "https_proxy", "all_proxy", "no_proxy",
+                ):
+                    process_environment.pop(key, None)
+        input_ready = bool(
+            data_prepare.get("all_ready")
+            and feature_sidecars.get("all_ready")
+            and deterministic_metadata.get("all_ready")
+        )
+        if cost_producer:
+            input_ready = input_ready and deterministic_metadata.get("required") is True and not freqai_profile.get("enabled")
+        export_filename = f"backtest-result-{re.sub(r'[^A-Za-z0-9_.-]+', '_', task_id)}.zip"
+        if cost_producer:
+            export_filename = "backtest-result-" + cost.sha(
+                (task_id + cost_producer["context"][0]).encode())[:24] + ".zip"
+        cache_policy_raw = str(
+            params.get("backtest_cache_policy")
+            or params.get("cache_policy")
+            or params.get("cache")
+            or "none"
+        ).lower()
+        cache_policy = cache_policy_raw
+        cache_note = ""
+        if cache_policy not in {"none", "day", "week", "month"}:
+            cache_note = f"invalid_cache_policy:{cache_policy_raw};fallback=none"
+            cache_policy = "none"
+        command_arguments = [
+            "backtesting",
+            "--config", str(config_path),
+            "--userdir", str(layout["user_data_path"]),
+            "--datadir", str(layout["data_path"]),
+            "--strategy", strategy_name,
+            "--strategy-path", str(layout["strategies_path"]),
+            "--timeframe", timeframe,
+            "--timerange", timerange,
+            "--export", "trades",
+            "--backtest-directory", str(run_dir),
+            "--export-filename", export_filename,
+            "--cache", cache_policy,
+            "--pairs", *pairs,
+        ]
+        if freqai_profile.get("enabled") and freqai_profile.get("freqai_model"):
+            command_arguments.extend(["--freqaimodel", str(freqai_profile.get("freqai_model"))])
+        if freqai_profile.get("enabled") and params.get("freqai_model_path"):
+            command_arguments.extend(["--freqaimodel-path", str(params.get("freqai_model_path"))])
+        if initial_balance is not None:
+            command_arguments.extend(["--dry-run-wallet", str(initial_balance)])
+        if params.get("fee") is not None:
+            command_arguments.extend(["--fee", str(params.get("fee"))])
+        if params.get("stake_amount") is not None:
+            command_arguments.extend(["--stake-amount", str(params.get("stake_amount"))])
+        if params.get("max_open_trades") is not None:
+            command_arguments.extend(["--max-open-trades", str(params.get("max_open_trades"))])
+        if input_ready:
+            if cost_producer:
+                command = self._freqtrade_execution_command(
+                    layout, deterministic_metadata, *command_arguments, cost_producer=cost_producer)
+                backtest = cost.run_producer(self, cost_producer, command, {
+                    **(feature_sidecars.get("environment") or {}),
+                    **(deterministic_metadata.get("environment") or {}),
+                })
+            else:
+                command = self._freqtrade_execution_command(
+                    layout, deterministic_metadata, *command_arguments
+                )
+                backtest = self._run_process(
+                    command,
+                    cwd=layout["repo_dir"],
+                    timeout=int(params.get("timeout_seconds", 1800)),
+                    env=process_environment,
+                )
+        else:
+            # Preserve the preflight result as evidence and do not construct a
+            # runnable Freqtrade command that could be mistaken for execution.
+            command = ["not_executed", "input_preflight_blocked"]
+            ts = now_iso()
+            preflight_reason = (
+                "research_input_artifact_invalid"
+                if artifact_prepare.get("requested") and not artifact_prepare.get("ok")
+                else "feature_sidecar_not_ready"
+                if not feature_sidecars.get("all_ready")
+                else "deterministic_validator_metadata_not_ready"
+                if not deterministic_metadata.get("all_ready")
+                else "requested_timerange_not_covered"
+            )
+            backtest = {
+                "command": " ".join(command),
+                "cwd": str(layout["repo_dir"]),
+                "started_at": ts,
+                "finished_at": ts,
+                "returncode": 2,
+                "stdout": "",
+                "stderr": (
+                    "Input preflight failed: "
+                    f"{preflight_reason} (quant_fabric_window_precheck)."
+                ),
+                "timeout": False,
+                "preflight_blocked": True,
+                "preflight_reason": preflight_reason,
+            }
+        result_file = self._latest_backtest_result_file(
+            run_dir,
+            fallback_root=layout["backtest_results_path"],
+            started_at=backtest.get("started_at"),
+            stdout=backtest.get("stdout", ""),
+            stderr=backtest.get("stderr", ""),
+            export_filename=run_dir / export_filename,
+        )
+        export_diagnostics = self._backtest_export_diagnostics(
+            run_dir,
+            fallback_root=layout["backtest_results_path"],
+            started_at=backtest.get("started_at"),
+            stdout=backtest.get("stdout", ""),
+            stderr=backtest.get("stderr", ""),
+            export_filename=run_dir / export_filename,
+        )
+        structured = {}
+        parse_error = ""
+        native_snapshot = None
+        native_parse_diagnostic = {}
+        native_parse_stage = "capture_export"
+        if result_file:
+            try:
+                if native_required:
+                    from qf_native_execution_artifact import capture_export_sources, sha
+                    from qf_research_cashflow import load_export_bytes
+                    native_snapshot = capture_export_sources(result_file, run_dir, strategy_name)
+                    native_parse_stage = "parse_export_json"
+                    export_data = load_export_bytes(native_snapshot["stats"])
+                else:
+                    export_data = self._load_backtest_export_json(
+                        result_file, require_trade_cashflows=bool(params.get("require_trade_cashflows"))
+                    )
+                native_parse_stage = "extract_metrics"
+                if cost_producer:
+                    observed, _, _ = cost.produced_runtime(cost_producer, native_snapshot, backtest)
+                    structured = self._extract_backtest_metrics(
+                        export_data, strategy_name, pair, timeframe, timerange, None, backtest,
+                        cost_producer["params"], observed_cost_runtime=observed)
+                else:
+                    structured = self._extract_backtest_metrics(export_data, strategy_name, pair, timeframe, timerange, None if native_required else result_file, backtest, params)
+                if native_required:
+                    native_parse_stage = "hash_export"
+                    structured["export_file_hash"] = sha(native_snapshot["archive"])
+            except Exception as exc:
+                if native_required:
+                    from qf_native_execution_artifact import SourceError
+                    parse_error = str(exc) if isinstance(exc, SourceError) else "native_export_parse_failed"
+                    native_parse_diagnostic = self._native_export_error_observation(exc, native_parse_stage)
+                else:
+                    parse_error = str(exc)
+        else:
+            parse_error = "no_backtest_export_file_found"
+        if params.get("require_trade_cashflows") and not structured:
+            from qf_research_cashflow import failed_cashflow_evidence
+            structured = {"trade_cashflow_evidence": failed_cashflow_evidence()}
+        failure_reason = self._classify_backtest_failure(backtest, parse_error, export_diagnostics)
+        if not input_ready:
+            failure_reason = (
+                "feature_sidecar_not_ready"
+                if not feature_sidecars.get("all_ready")
+                else "deterministic_validator_metadata_not_ready"
+                if not deterministic_metadata.get("all_ready")
+                else "no_data_found"
+            )
+        metadata_runtime_audit = {}
+        native_audit_raw = None
+        metadata_runtime_ok = not deterministic_metadata.get("required")
+        if deterministic_metadata.get("required"):
+            audit_path = Path(str(deterministic_metadata.get("runtime_audit_path") or ""))
+            try:
+                if native_required:
+                    from qf_native_execution_artifact import AUDIT_KEYS, AUDIT_LIMIT, json_object, need, read_bounded
+                    _, _, expected_audit = self._metadata_compact_workspace(
+                        layout, run_dir, deterministic_metadata.get("bundle_sha256"),
+                        deterministic_metadata.get("execution_contract_sha256"))
+                    need(audit_path.absolute() == expected_audit.absolute(), "native_runtime_audit_path_binding")
+                    native_audit_raw = read_bounded(expected_audit, AUDIT_LIMIT, "native_runtime_audit")
+                    native_audit = json_object(native_audit_raw)
+                    need(set(native_audit) <= AUDIT_KEYS, "native_runtime_audit_field_scope")
+                    metadata_runtime_audit = native_audit
+                else:
+                    metadata_runtime_audit = json.loads(
+                        audit_path.read_text(encoding="utf-8")
+                    ) if audit_path.is_file() else {}
+            except Exception as exc:
+                metadata_runtime_audit = {"parse_error": "native_runtime_audit_unavailable" if native_required else str(exc)[:240]}
+            metadata_runtime_ok = bool(
+                metadata_runtime_audit.get("status") == "installed"
+                and metadata_runtime_audit.get("bundle_sha256")
+                == deterministic_metadata.get("bundle_sha256")
+                and metadata_runtime_audit.get("contract_sha256")
+                == deterministic_metadata.get("execution_contract_sha256")
+                and metadata_runtime_audit.get("network_block")
+                == "ccxt_sync_and_async_fetch_for_binanceusdm"
+            )
+            if not metadata_runtime_ok and not failure_reason:
+                failure_reason = "deterministic_validator_metadata_runtime_audit_missing_or_invalid"
+        checks = self._base_freqtrade_checks(layout)
+        status_ok = backtest.get("returncode") == 0 and bool(structured) and metadata_runtime_ok and checks["no_exchange_key_confirmed"] and checks["no_dry_run_process"] and checks["no_live_process"] and checks["no_trade_process"]
+        if params.get("require_trade_cashflows"):
+            cashflow_report = structured.get("trade_cashflow_evidence") or {}
+            cashflow_ok = (
+                params.get("require_trade_cashflows") is True
+                and cashflow_report.get("status") == "VALID"
+                and cashflow_report.get("valid") is True
+                and cashflow_report.get("complete") is True
+            )
+            status_ok = status_ok and cashflow_ok
+            if not cashflow_ok and not failure_reason:
+                failure_reason = "required_trade_cashflow_evidence_invalid"
+        if cost_producer:
+            return cost.finalize_producer(self, cost_producer, native_snapshot, native_audit_raw,
+                                          structured, backtest, status_ok and input_ready, failure_reason)
+        if native_required:
+            try:
+                native_result = self._native_execution_conformance(
+                    task_id, params, native_snapshot, native_audit_raw, structured, backtest)
+            except Exception as exc:
+                from qf_native_execution_artifact import SCHEMA, SourceError
+                native_result = {"schema_version": SCHEMA, "requested": True,
+                    "source_error": str(exc) if isinstance(exc, SourceError) else "native_execution_check_failed"}
+            structured["native_execution_conformance"] = native_result
+            native_checks = (native_result.get("report") or {}).get("checks") or {}
+            native_ok = bool(native_checks) and all(item.get("quality") == "MATCH" for item in native_checks.values())
+            native_ok = native_ok and native_result.get("source_capsule_receipt_present") is True
+            status_ok = status_ok and native_ok
+            if not native_ok and not failure_reason:
+                failure_reason = "native_execution_contract_unproven_or_mismatch"
+        if status_ok:
+            failure_reason = ""
+        decision = self._decision_from_structured_backtest(structured, params) if structured else {
+            "promote_candidate": False,
+            "demote_candidate": False,
+            "eliminate_candidate": False,
+            "needs_more_sample": True,
+            "needs_parameter_test": False,
+            "needs_pair_expansion": False,
+            "needs_timeframe_expansion": False,
+            "cost_failure_reason": "",
+            "no_signal_evidence": False,
+            "dry_run_candidate": False,
+            "live_small_candidate": False,
+            "next_experiment": "repair structured backtest export parser or upstream data/config gap",
+            "decision_reason": failure_reason or parse_error or "backtest_failed",
+        }
+        result_status = "success" if status_ok else ("partial" if backtest.get("returncode") == 0 else "failed")
+        evidence = {
+            "status_ok": status_ok,
+            "result_status": result_status,
+            "strategy_path": str(strategy_path),
+            "strategy_class": strategy_name,
+            "strategy_precheck": strategy_precheck,
+            "strategy_existed_before": strategy_existed,
+            "pairs": pairs,
+            "data_pairs": data_prepare.get("data_pairs") or pairs,
+            "pair": pair,
+            "timeframe": timeframe,
+            "timerange": timerange,
+            "config_path": str(config_path),
+            "config_effective_summary": {
+                "exchange_name": (config_effective.get("exchange") or {}).get("name", ""),
+                "trading_mode": config_effective.get("trading_mode", ""),
+                "margin_mode": config_effective.get("margin_mode", ""),
+                "pair_whitelist": (config_effective.get("exchange") or {}).get("pair_whitelist", []),
+                "dataformat_ohlcv": config_effective.get("dataformat_ohlcv", ""),
+                "dataformat_trades": config_effective.get("dataformat_trades", ""),
+                "freqai_enabled": bool((config_effective.get("freqai") or {}).get("enabled")),
+                "freqai_identifier": (config_effective.get("freqai") or {}).get("identifier", ""),
+            },
+            "freqai_backtest": bool(freqai_profile.get("enabled")),
+            "freqai_profile": {
+                "enabled": bool(freqai_profile.get("enabled")),
+                "reasons": freqai_profile.get("reasons", []),
+                "freqai_model": freqai_profile.get("freqai_model", ""),
+                "config_path": str(freqai_profile.get("config_path") or ""),
+                "config_selected_reason": freqai_profile.get("config_selected_reason", ""),
+                "config_exists": bool(freqai_profile.get("config_exists")),
+                "config_candidates": freqai_profile.get("config_candidates", []),
+                "freqaimodel_injected": bool(freqai_profile.get("enabled") and freqai_profile.get("freqai_model")),
+            },
+            "market_type": market_type,
+            "backtest_results_dir": str(run_dir),
+            "backtest_result_file": str(result_file) if result_file else "",
+            "export_dir": str(run_dir),
+            "export_diagnostics": export_diagnostics,
+            "available_files": export_diagnostics.get("run_dir_files", []),
+            "glob_pattern": export_diagnostics.get("glob_pattern", []),
+            "backtest_command": backtest,
+            "cache_policy": cache_policy,
+            "cache_note": cache_note,
+            "cache_control": {
+                "cache_policy": cache_policy,
+                "requested_cache_policy": cache_policy_raw,
+                "note": cache_note,
+                "freqtrade_cache_argv": ["--cache", cache_policy],
+            },
+            "data_prepare": data_prepare,
+            "research_input_artifact": artifact_prepare,
+            "external_fetch_allowed": not bool(artifact_prepare.get("requested")),
+            "no_stale_or_future_fill": True,
+            "feature_sidecar_preparation": feature_sidecars,
+            "feature_sidecar_consumption_proof": {
+                "required": bool(feature_sidecars.get("required")),
+                "environment_injected": bool(
+                    (feature_sidecars.get("environment") or {}).get(
+                        "QF_RESEARCH_FEATURE_SIDECAR"
+                    )
+                ),
+                "successful_backtest_proves_strategy_path_consumed": bool(
+                    status_ok and feature_sidecars.get("required")
+                ),
+                "contract_sha256": feature_sidecars.get("contract_sha256"),
+                "canonical_rows_sha256": feature_sidecars.get(
+                    "canonical_rows_sha256"
+                ),
+            },
+            "deterministic_validator_metadata": {
+                "required": bool(deterministic_metadata.get("required")),
+                "prepared": bool(deterministic_metadata.get("all_ready")),
+                "runtime_audit_valid": metadata_runtime_ok,
+                "bundle_sha256": deterministic_metadata.get("bundle_sha256"),
+                "execution_contract_sha256": deterministic_metadata.get(
+                    "execution_contract_sha256"
+                ),
+                "raw_exchange_info_sha256": deterministic_metadata.get(
+                    "raw_exchange_info_sha256"
+                ),
+                "semantic_class": deterministic_metadata.get(
+                    "metadata_semantic_class"
+                ),
+                "execution_assumption_semantic_class": deterministic_metadata.get(
+                    "execution_assumption_semantic_class"
+                ),
+                "historical_truth": False if deterministic_metadata.get("required") else None,
+                "network_mode": deterministic_metadata.get("network_mode"),
+                "required_symbols": deterministic_metadata.get("required_symbols") or [],
+                "launcher_sha256": deterministic_metadata.get("launcher_sha256"),
+                "support_sha256": deterministic_metadata.get("support_sha256"),
+                "preflight_failure_class": (
+                    "deterministic_validator_metadata_preflight_failed"
+                    if deterministic_metadata.get("required")
+                    and not deterministic_metadata.get("all_ready")
+                    else ""
+                ),
+                "error_observation_schema_version": (
+                    deterministic_metadata.get("failure_observation_schema_version")
+                    or "deterministic_validator_metadata_failure_observation_v1"
+                ),
+                "materialization_stage": deterministic_metadata.get(
+                    "materialization_stage"
+                ),
+                "materialization_substage": deterministic_metadata.get(
+                    "materialization_substage"
+                ),
+                "error_observations": self._safe_deterministic_metadata_error_observations(
+                    deterministic_metadata.get("errors") or []
+                ),
+                "error_codes": self._safe_deterministic_metadata_error_codes(
+                    deterministic_metadata.get("errors") or []
+                ),
+                "error_count": len(deterministic_metadata.get("errors") or []),
+                "runtime_audit": metadata_runtime_audit,
+                "successful_backtest_proves_offline_startup": bool(
+                    status_ok and deterministic_metadata.get("required")
+                ),
+            },
+            "input_dataset_manifest": input_dataset_manifest,
+            "input_dataset_sha256": input_dataset_manifest.get(
+                "input_dataset_sha256"
+            ),
+            "structured_backtest_result": structured,
+            "promotion_decision": decision,
+            "parameter_set": parameter_set or params.get("parameter_set") or {},
+            "parse_error": parse_error,
+            "native_export_parse_diagnostic": native_parse_diagnostic,
+            "failure_reason": failure_reason,
+            "parser_stage": export_diagnostics.get("parser_stage", ""),
+            "is_freqai": bool(freqai_profile.get("enabled")),
+            "freqai_identifier": (config_effective.get("freqai") or {}).get("identifier", ""),
+            "purpose": "structured strategy-money-loop evidence; profitability/cost/signal quality can be evaluated",
+            **checks,
+            "no_trading_started": True,
+        }
+        if structured:
+            structured["input_dataset_sha256"] = input_dataset_manifest.get(
+                "input_dataset_sha256"
+            )
+            structured["feature_sidecar_consumption_proof"] = evidence[
+                "feature_sidecar_consumption_proof"
+            ]
+        evidence["ephemeral_artifact_cleanup"] = self._cleanup_ephemeral_strategy_artifact(
+            strategy_path, layout, params
+        )
+        return evidence

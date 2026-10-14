@@ -1,0 +1,21 @@
+{
+  "schema": "FT9_original_actual190_callsite_delta_r7",
+  "basis_commit": "433ffa1d17bd89d8a52d708102c953584252a410",
+  "actual_packet_sha256": "501404304998485865f6d904657600e4936bafd68936cbae02715b0da3130559",
+  "methods": [
+    {
+      "method": "LocalWorker._run_structured_backtest",
+      "original_sha256": "b7d37432e4fa49c6fa5258d05db86d18acce667617857fdf6da85ec18a7d29a9",
+      "forward_sha256": "ac79c4086aadbaa32894dcc5b3ad499c277a789f2836cad0be1ffaa2807b39c3",
+      "original_body_preserved_except_fixed_selector": true
+    },
+    {
+      "method": "LocalWorker._execute_freqtrade_min_backtest",
+      "original_sha256": "98a52793111aedde4a9c5dff4bdcf9f2ebc0ed5ddba366dde0c3b93adbe06014",
+      "forward_sha256": "d341ea8cb8bbd25871a4c572d758db2369b3b6ae3bd357c49dd099c138258ea2",
+      "original_body_preserved_except_fixed_selector": true
+    }
+  ],
+  "FT8_and_old_FT9_CLI_preserved": true,
+  "installed": false
+}

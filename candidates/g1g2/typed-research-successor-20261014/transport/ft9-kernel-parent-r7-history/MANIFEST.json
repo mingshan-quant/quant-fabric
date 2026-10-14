@@ -1,0 +1,1093 @@
+{
+  "files": [
+    {
+      "bytes": 1851,
+      "git_blob_sha1": "5fb3cc2b74d4829163147ca900e6d6af4428af73",
+      "path": "review-typed-ft9-kernel-parent-r7/CHECKS.json",
+      "sha256": "290919c5614fc1e8c0aeb71bc2148e50ad3d2214902eb6878d467b241d55ea9f"
+    },
+    {
+      "bytes": 4719,
+      "git_blob_sha1": "5065515b821787b3056c278547f2c07f74906b80",
+      "path": "review-typed-ft9-kernel-parent-r7/COUNTEREXAMPLES.json",
+      "sha256": "a981171231e8ca0634776ab10d4290cb3624188ce2bf77ea7cc1bb8539c4a07c"
+    },
+    {
+      "bytes": 896,
+      "git_blob_sha1": "dabcfa4236f136812f4312ad2b69ccb47e9003ec",
+      "path": "review-typed-ft9-kernel-parent-r7/MANIFEST.json",
+      "sha256": "a381105d16d3777829b357a1c9e1c6228cae22a3f798a419a72ffa7d97500c5b"
+    },
+    {
+      "bytes": 5478,
+      "git_blob_sha1": "e172d3c9e218ce55ae619a6350501394d4e4d803",
+      "path": "review-typed-ft9-kernel-parent-r7/REVIEW.json",
+      "sha256": "4214c63079e5aa4a5510f10054b22d6e12e6719634ce75b9624cc3bf8cb29520"
+    },
+    {
+      "bytes": 3046,
+      "git_blob_sha1": "06c5d5783268ccfb62e2a6514126e7bf91517d10",
+      "path": "review-typed-ft9-kernel-parent-r7-r2/CHECKS.json",
+      "sha256": "10b39477b57453bebaffcf3653fcce40694eef66704bf43d597276366f9e72d2"
+    },
+    {
+      "bytes": 2742,
+      "git_blob_sha1": "66e9b606e9aec7a20d587e3a810e7381f2ff3844",
+      "path": "review-typed-ft9-kernel-parent-r7-r2/COUNTEREXAMPLES.json",
+      "sha256": "633e120b10ae0b41837b7a8bc4638d45e54fe389aa15492a56e53091a8cbd9e4"
+    },
+    {
+      "bytes": 898,
+      "git_blob_sha1": "42fd069d5e15afadcc29c566803ed38f08fb89b3",
+      "path": "review-typed-ft9-kernel-parent-r7-r2/MANIFEST.json",
+      "sha256": "e034cd99e57a7bcc5bca979a212879efab20d898b95bf8cf036bf1fd298b172e"
+    },
+    {
+      "bytes": 3424,
+      "git_blob_sha1": "4a0b085f41d1e287414b6f8debba815869fc9341",
+      "path": "review-typed-ft9-kernel-parent-r7-r2/REVIEW.json",
+      "sha256": "c0d3d6726568bf17d9a1b3e9bb5af1e0dd768a618a0e203a38887aa77b0380a1"
+    },
+    {
+      "bytes": 2080,
+      "git_blob_sha1": "15c54165609e7d654f893e1191b753b96cec52f6",
+      "path": "review-typed-ft9-kernel-parent-r7-r3/CHECKS.json",
+      "sha256": "ad0d4db5a4277af7aeca72fc98d51bd34e00d80bf8789c8dfbdaa5ca7b910648"
+    },
+    {
+      "bytes": 1911,
+      "git_blob_sha1": "46d63b7387e673d49d985bdfc5437e4442cf0731",
+      "path": "review-typed-ft9-kernel-parent-r7-r3/COUNTEREXAMPLE.json",
+      "sha256": "e213f5ecd31407142e6a24912ce92e7e7786354351b3bc1f648095871c98c97d"
+    },
+    {
+      "bytes": 1120,
+      "git_blob_sha1": "05703d39bbf0750bd3199a02ffe325889139deca",
+      "path": "review-typed-ft9-kernel-parent-r7-r3/MANIFEST.json",
+      "sha256": "9ad78f7e21f87e73ba32a5133067806b28330e1c8046372be560db1c5757cf47"
+    },
+    {
+      "bytes": 604,
+      "git_blob_sha1": "036a62c13252f0585e9dedaafcdbe253dc516285",
+      "path": "review-typed-ft9-kernel-parent-r7-r3/R2_REVIEW_ERRATUM.json",
+      "sha256": "83560d2c1e00b3a039f62ab6cfba374b6a7c55bd8a18f412e2dc6866e411b2bf"
+    },
+    {
+      "bytes": 2486,
+      "git_blob_sha1": "e9e56a7248d73d88fcbdb8b085d1246cb6390ecc",
+      "path": "review-typed-ft9-kernel-parent-r7-r3/REVIEW.json",
+      "sha256": "e4c17bcb2245a61773de062bd82c7c7cc5792b89909fc66fa5bf19c083a60f04"
+    },
+    {
+      "bytes": 862,
+      "git_blob_sha1": "51176c1f9265c04bb5a596d2db6e435058874968",
+      "path": "typed-ft9-kernel-parent-r7/AUTHOR_RESULTS.json",
+      "sha256": "23598d60ddc91ab5ae98f19760fa536d23383ef400c5ed845785fc36ea486769"
+    },
+    {
+      "bytes": 2221,
+      "git_blob_sha1": "4ef2994aa36e6bd2fae6e28d39557999042b6f14",
+      "path": "typed-ft9-kernel-parent-r7/CONTRACT.json",
+      "sha256": "a09ab1c3832e8c8129aab11e7c2c70e576eebc1722a9b5c6ba846a4ddb2b6011"
+    },
+    {
+      "bytes": 2595,
+      "git_blob_sha1": "79295470061fad155e66a9bddf154d9772e3c9d6",
+      "path": "typed-ft9-kernel-parent-r7/ENTRY_AND_LIMITS.md",
+      "sha256": "f28bf3a1e2e08dd1ca3ac4f9c97fbbb8a366c57e39f67c2e33fa233917a25398"
+    },
+    {
+      "bytes": 14185,
+      "git_blob_sha1": "38aa0ac7de51b9eb549ffa58eda5dcafa9b362cf",
+      "path": "typed-ft9-kernel-parent-r7/MANIFEST.json",
+      "sha256": "e34506f9f388061342f9c3d0ddccac237dfe27e53c699ae772fd2c562b00dbd4"
+    },
+    {
+      "bytes": 1544,
+      "git_blob_sha1": "a0fd1172b841c23dbd10edb1832d54502a9a9dfa",
+      "path": "typed-ft9-kernel-parent-r7/SOURCE_DEPENDENCIES.json",
+      "sha256": "3a06260c79710bdca021b0a0a59c133c05fadf5001cf0fd9b9fb059cc4ae6b0b"
+    },
+    {
+      "bytes": 3190,
+      "git_blob_sha1": "9e6b31991d64983c32c1a1c75984138e490d02be",
+      "path": "typed-ft9-kernel-parent-r7/assemble_source_candidate.py",
+      "sha256": "0375ba30cc776685b0084e18bc3843853a1c7c88a6a2ba44ff4efbfb19b78c3c"
+    },
+    {
+      "bytes": 932,
+      "git_blob_sha1": "434a4c4904f8be2b801c765a63d7631fd75c1419",
+      "path": "typed-ft9-kernel-parent-r7/integration/WORKER_CALLSITE_DELTA.json",
+      "sha256": "b6a4a42e697335b0615f1581ba6c5709b03c14d9e3c005acd91109d800058e9c"
+    },
+    {
+      "bytes": 800,
+      "git_blob_sha1": "72506370522098a81bea203267405d8b229c4a30",
+      "path": "typed-ft9-kernel-parent-r7/integration/_execute_freqtrade_min_backtest.forward.txt",
+      "sha256": "d341ea8cb8bbd25871a4c572d758db2369b3b6ae3bd357c49dd099c138258ea2"
+    },
+    {
+      "bytes": 579,
+      "git_blob_sha1": "00b9577f2dc6441203f57e331c62841b9e21409e",
+      "path": "typed-ft9-kernel-parent-r7/integration/_execute_freqtrade_min_backtest.original.txt",
+      "sha256": "98a52793111aedde4a9c5dff4bdcf9f2ebc0ed5ddba366dde0c3b93adbe06014"
+    },
+    {
+      "bytes": 29915,
+      "git_blob_sha1": "3341f4ce7cec13d777873df34b30b0b1780c575b",
+      "path": "typed-ft9-kernel-parent-r7/integration/_run_structured_backtest.forward.txt",
+      "sha256": "ac79c4086aadbaa32894dcc5b3ad499c277a789f2836cad0be1ffaa2807b39c3"
+    },
+    {
+      "bytes": 29667,
+      "git_blob_sha1": "a248ae241573b7db6fcb67faedc5a6940704bdb0",
+      "path": "typed-ft9-kernel-parent-r7/integration/_run_structured_backtest.original.txt",
+      "sha256": "b7d37432e4fa49c6fa5258d05db86d18acce667617857fdf6da85ec18a7d29a9"
+    },
+    {
+      "bytes": 60,
+      "git_blob_sha1": "0fff2db7b06377a73e68215b2cf80494232f3f29",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/__init__.py",
+      "sha256": "8af7c6a906328537e11214019254ab60d3f567f06df11dc0fca1f62988c07bb2"
+    },
+    {
+      "bytes": 5304,
+      "git_blob_sha1": "d1de6bf10feb424f6c5bad6eb95d19a3c18db67f",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/entry.py",
+      "sha256": "71f504698e8073727a6ec417b5b562bb5de6c0f59299c0651ad6fc9207044b62"
+    },
+    {
+      "bytes": 2027,
+      "git_blob_sha1": "b56d96fa3d5aede076ddf52d39880a753775959a",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/FT9_KERNEL_BOOTSTRAP.source.txt",
+      "sha256": "6511dfe72e2b2abe1307f8c75e440d5a1135327a4c22a8260a5478756e71cb72"
+    },
+    {
+      "bytes": 10696,
+      "git_blob_sha1": "2287d8a865c0e4a7efb40203c6ec20a8b9f8e0bc",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/ORIGINAL_OFFLINE_HELPER.py.source.txt",
+      "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2"
+    },
+    {
+      "bytes": 2463,
+      "git_blob_sha1": "c14cc8a27c055a5146232d55b55088fdfb8d6f34",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/SOURCE_INDEX.json",
+      "sha256": "93fb4f3cdf8120eb7f986212c16d59ad63da759a47555dfc85b5a7997430cb52"
+    },
+    {
+      "bytes": 61,
+      "git_blob_sha1": "b0a848a742cb32f5aff802eafcbc6f7d7ef1928d",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/__init__.py",
+      "sha256": "2ec65221e6e09b949689eb9206286ce5d42ed32d6b053a5efc884bee1710669e"
+    },
+    {
+      "bytes": 10089,
+      "git_blob_sha1": "5479cb25f1e375a50190bec93de5c1812e51e133",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_capsule_forward_r2.py",
+      "sha256": "2c2110a0ea086cd21595fc69244091fb6d8f1e21c5d61bb8fae4de953ec6e667"
+    },
+    {
+      "bytes": 10281,
+      "git_blob_sha1": "0977386c9bc7c641a85ab9287b9a7d6491ef5c22",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_memory_export_r1.py",
+      "sha256": "ac6590349ab36c3bcb46196790baea728c0904c9cf68e2a1aa50f56f885f775d"
+    },
+    {
+      "bytes": 3399,
+      "git_blob_sha1": "050499d210a58f27959d85778af11a2ef926e96d",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_source_inventory_r1.py",
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8"
+    },
+    {
+      "bytes": 5990,
+      "git_blob_sha1": "f294f23d012cd0bcb8ebb3eb7b4c05fd5849d613",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_verifier_entry_r2.py",
+      "sha256": "3aa14e9041ae44b8df27acc15ec9067aac77d8b7f3644cf262004fd08cbb66f9"
+    },
+    {
+      "bytes": 10552,
+      "git_blob_sha1": "46b033698534731afc12df98812ceb1dd69a3569",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_native_cashflow_v2.py",
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603"
+    },
+    {
+      "bytes": 19283,
+      "git_blob_sha1": "f109eb6b751acaae1617a5a3a3a21e314aab15a2",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_native_execution_contract.py",
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+    },
+    {
+      "bytes": 29493,
+      "git_blob_sha1": "409584517faf0704a17204beee4b30591cf3ab47",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_research_cashflow.py",
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b"
+    },
+    {
+      "bytes": 10792,
+      "git_blob_sha1": "12e5bcced49ba74e7ffc593554a422daf37baf9c",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_freqtrade_offline_metadata_r5.py",
+      "sha256": "c1ed4c249bb4a71630002abef5adc52302fc0675ca1149c6a8b789cccc52e260"
+    },
+    {
+      "bytes": 3850,
+      "git_blob_sha1": "f78904b5e4883d327eb73cb4044981155fcad259",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_capture_r5.py",
+      "sha256": "3acd6f220061a98bb9241bfe153177af1ff1309f621bf8c14c814235cadf280f"
+    },
+    {
+      "bytes": 10103,
+      "git_blob_sha1": "2925a7c48de057467717e2b067b38684217bf6a6",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_failure_codes_r5.py",
+      "sha256": "7a3e58de932ad233ecbeab70b5f40f1e2a7dc2c883abbcda982fdfc43d4bc71d"
+    },
+    {
+      "bytes": 7722,
+      "git_blob_sha1": "a18dcf19bdc7b34d1cd01b38dea02704986a861d",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_finite_plan_r5.py",
+      "sha256": "83b25d029010e946300fb01f205d629e6fb90f128c0916076472fc3de649b57c"
+    },
+    {
+      "bytes": 4944,
+      "git_blob_sha1": "bd20a580e8022c62ff833f954e3274d23dacb63c",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_kernel_command_r5.py",
+      "sha256": "65ba77699c40db5380fd0da1cfa66d54a7a01fd145998bf6f1a699b332643294"
+    },
+    {
+      "bytes": 18005,
+      "git_blob_sha1": "7c6d1f4a716f5c08888d65b8a62d3cee00b18afc",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_kernel_entry_r5.py",
+      "sha256": "6e1396915a9d00dfc27fddc1ebabd8bd82d0376c243a77481c68c137cd9ad492"
+    },
+    {
+      "bytes": 5728,
+      "git_blob_sha1": "da300d284a990eb916776b20ee634dbacda5eff1",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_migration_inventory_r5.py",
+      "sha256": "387eb16d81a1fab078114ee7da3cee81803813cf9f37b23d2c579baccac5bab6"
+    },
+    {
+      "bytes": 3399,
+      "git_blob_sha1": "050499d210a58f27959d85778af11a2ef926e96d",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_source_inventory_r1.py",
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8"
+    },
+    {
+      "bytes": 13837,
+      "git_blob_sha1": "3c579b545315a4847db5637d7d4ad98e2d3712df",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_source_subset_r5.py",
+      "sha256": "b367482371f6f49875cd0087d052358152c064bc308d5b82fcef43da76f6899c"
+    },
+    {
+      "bytes": 8995,
+      "git_blob_sha1": "1087bed45023c33726ab1463f191a53bbbaeadf4",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/model.py",
+      "sha256": "3a5081af679c4b8067049199e5ff8f5ba864cf2224f79059bb836d0dbbf1c40b"
+    },
+    {
+      "bytes": 6629,
+      "git_blob_sha1": "14044b6732372c5350c12a068ab2d9696395cd93",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/original_verifier_model_r4.py",
+      "sha256": "dd5e761e1f274b5f109d571ced2bb6c7fa79581eb929bfe9d2ef34f478b24fef"
+    },
+    {
+      "bytes": 14569,
+      "git_blob_sha1": "4c1617cc3e71375257c8ac36d64d9945d149650b",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/parent.py",
+      "sha256": "aed982c2e6ea97ddea8422b431ae121ea6f6fcbd11f7ca031c50b8383379ec37"
+    },
+    {
+      "bytes": 10617,
+      "git_blob_sha1": "2428435d410948e89b441fe5226916fabe41f010",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/preparation.py",
+      "sha256": "431e7f2431449b79d6322d1fc192fbf12273b38c6231724c231da880312e7285"
+    },
+    {
+      "bytes": 74,
+      "git_blob_sha1": "fa623ae77fb29274163fd629b72301439e143cb3",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/verifier_r4/__init__.py",
+      "sha256": "0e8bf6fbc6d21878a2873514e3bda6e993c39181e8c28c568d2785f3bd6cccc2"
+    },
+    {
+      "bytes": 1802,
+      "git_blob_sha1": "fa4edab66bb8503a89ed0a6eeb706c4ac270c18c",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/FT9_PURE_BOOTSTRAP.source.txt",
+      "sha256": "66caa918273bdd039934478c921a73a6335a8d85ddcb806943e9cfb5c7b72d93"
+    },
+    {
+      "bytes": 0,
+      "git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 10089,
+      "git_blob_sha1": "5479cb25f1e375a50190bec93de5c1812e51e133",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_capsule_forward_r2.py",
+      "sha256": "2c2110a0ea086cd21595fc69244091fb6d8f1e21c5d61bb8fae4de953ec6e667"
+    },
+    {
+      "bytes": 10281,
+      "git_blob_sha1": "0977386c9bc7c641a85ab9287b9a7d6491ef5c22",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_memory_export_r1.py",
+      "sha256": "ac6590349ab36c3bcb46196790baea728c0904c9cf68e2a1aa50f56f885f775d"
+    },
+    {
+      "bytes": 3399,
+      "git_blob_sha1": "050499d210a58f27959d85778af11a2ef926e96d",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_source_inventory_r1.py",
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8"
+    },
+    {
+      "bytes": 5990,
+      "git_blob_sha1": "f294f23d012cd0bcb8ebb3eb7b4c05fd5849d613",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_verifier_entry_r2.py",
+      "sha256": "3aa14e9041ae44b8df27acc15ec9067aac77d8b7f3644cf262004fd08cbb66f9"
+    },
+    {
+      "bytes": 10552,
+      "git_blob_sha1": "46b033698534731afc12df98812ceb1dd69a3569",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_native_cashflow_v2.py",
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603"
+    },
+    {
+      "bytes": 19283,
+      "git_blob_sha1": "f109eb6b751acaae1617a5a3a3a21e314aab15a2",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_native_execution_contract.py",
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+    },
+    {
+      "bytes": 29493,
+      "git_blob_sha1": "409584517faf0704a17204beee4b30591cf3ab47",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_research_cashflow.py",
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b"
+    },
+    {
+      "bytes": 6068,
+      "git_blob_sha1": "80b1b17bd3caa4f4748cc3240690239eb59366f3",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/qf_ft9_parent_verifier_r3.py",
+      "sha256": "6a008024e7c646eb51e5ea40af7c331c66f1d63d9f08d5d062fd664f9311ac61"
+    },
+    {
+      "bytes": 12320,
+      "git_blob_sha1": "af9eb5f6969624e98791f0a31c7c12c6beff20a9",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/verifier_r4/qf_ft9_verifier_job_r4.py",
+      "sha256": "dc6a4eb822f08c98925d7abcfb26983bfc52755f9ede23d2e770611ed5227bde"
+    },
+    {
+      "bytes": 6629,
+      "git_blob_sha1": "14044b6732372c5350c12a068ab2d9696395cd93",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_ft9_kernel_parent_r7/verifier_r4/qf_ft9_verifier_model_r4.py",
+      "sha256": "dd5e761e1f274b5f109d571ced2bb6c7fa79581eb929bfe9d2ef34f478b24fef"
+    },
+    {
+      "bytes": 19668,
+      "git_blob_sha1": "d70ca87ab866df659d87430862515a592b3c11fc",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_typed_migration_r2/finite_execution.py",
+      "sha256": "af05995d27952cf57dc5a1b61e69903a606b76216813a6edfb395fd119aa414f"
+    },
+    {
+      "bytes": 9674,
+      "git_blob_sha1": "ce176a25798979e317ba1547ff826e8e5cb70554",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_typed_migration_r2/io.py",
+      "sha256": "d5003b3d8d29e4c8e036b5e95c706bdb173f2ef4f86a83e57f5ed392feeb4d90"
+    },
+    {
+      "bytes": 4276,
+      "git_blob_sha1": "7df94ce61ad764c0fff04cb9c4a108b077c04784",
+      "path": "typed-ft9-kernel-parent-r7/runtime/qf_typed_migration_r2/parent_effects.py",
+      "sha256": "6f7871ad3466ec930f7e272487d7064370f396b0affd490629263b4becfcccf3"
+    },
+    {
+      "bytes": 5966,
+      "git_blob_sha1": "cc4707599a1aea445f9cf9103a6fe0537640e286",
+      "path": "typed-ft9-kernel-parent-r7/verification/plain_model_and_source.py",
+      "sha256": "ca6b867e96dc1491de8d367b0598b212d66f26cdd5855a0a5989281ed466720c"
+    },
+    {
+      "bytes": 1190,
+      "git_blob_sha1": "e949d4bd90fc09493681231672ab9407cbae0840",
+      "path": "typed-ft9-kernel-parent-r7-r2/AUTHOR_RESULTS.json",
+      "sha256": "080cda87e3b4096b987824027e69edb6f102591ab5cbfe60033aa59063facce1"
+    },
+    {
+      "bytes": 2406,
+      "git_blob_sha1": "0e8c8beda0e29042d9d990034067e39bf1ad58d3",
+      "path": "typed-ft9-kernel-parent-r7-r2/CONTRACT.json",
+      "sha256": "9140a9186908c1025a27903cbe30ccd526997593e1ef10e47768de9fbf68fb21"
+    },
+    {
+      "bytes": 3170,
+      "git_blob_sha1": "dc059c6bbdefcd8f959ffea5fc42a8a6a731b4a2",
+      "path": "typed-ft9-kernel-parent-r7-r2/ENTRY_AND_LIMITS.md",
+      "sha256": "b61c20c0e0f8fb120804e473d83813af8105a5839fdd713af18353baa44db1c1"
+    },
+    {
+      "bytes": 1131,
+      "git_blob_sha1": "eb6e78918e0135d5117f5b46b680114c23f4b915",
+      "path": "typed-ft9-kernel-parent-r7-r2/FORWARD_COUNTEREXAMPLES.json",
+      "sha256": "90411d737eb320a9f2b9908e5d36089661e5b5fb2fdde2f27443004b9cf35de2"
+    },
+    {
+      "bytes": 14880,
+      "git_blob_sha1": "20e2818b9f20752a34d446290fb8f8f70d732b2b",
+      "path": "typed-ft9-kernel-parent-r7-r2/MANIFEST.json",
+      "sha256": "1e1601281f7455f38590e856c6f6b094cfa8151b26587068e1e22fe6bba34d17"
+    },
+    {
+      "bytes": 540,
+      "git_blob_sha1": "225d0213e712da645211f9a56dc052a11dbf65b6",
+      "path": "typed-ft9-kernel-parent-r7-r2/SOURCE_ASSEMBLY_ACCEPTANCE.json",
+      "sha256": "dbabcc5e13610c86cfc422760a19c832c15017b8772d90e4572559c86bd9dcb5"
+    },
+    {
+      "bytes": 30686,
+      "git_blob_sha1": "3c4e422a98ddcebb936febe6fbff4625ff3959a1",
+      "path": "typed-ft9-kernel-parent-r7-r2/SOURCE_ASSEMBLY_RECEIPT.json",
+      "sha256": "237fed0922e81485493bb1367d506f8d6d97a672e5e015ba6ac82ba6fd252acf"
+    },
+    {
+      "bytes": 1544,
+      "git_blob_sha1": "a0fd1172b841c23dbd10edb1832d54502a9a9dfa",
+      "path": "typed-ft9-kernel-parent-r7-r2/SOURCE_DEPENDENCIES.json",
+      "sha256": "3a06260c79710bdca021b0a0a59c133c05fadf5001cf0fd9b9fb059cc4ae6b0b"
+    },
+    {
+      "bytes": 3304,
+      "git_blob_sha1": "439bdd54d7d8e7923f74ae2b651ad10d93f4d6e6",
+      "path": "typed-ft9-kernel-parent-r7-r2/assemble_source_candidate.py",
+      "sha256": "ae048d4c0b19f66ef0c5faf592a5dc58f7237023fba7f35d39dfc8937b9cd8e4"
+    },
+    {
+      "bytes": 932,
+      "git_blob_sha1": "434a4c4904f8be2b801c765a63d7631fd75c1419",
+      "path": "typed-ft9-kernel-parent-r7-r2/integration/WORKER_CALLSITE_DELTA.json",
+      "sha256": "b6a4a42e697335b0615f1581ba6c5709b03c14d9e3c005acd91109d800058e9c"
+    },
+    {
+      "bytes": 800,
+      "git_blob_sha1": "72506370522098a81bea203267405d8b229c4a30",
+      "path": "typed-ft9-kernel-parent-r7-r2/integration/_execute_freqtrade_min_backtest.forward.txt",
+      "sha256": "d341ea8cb8bbd25871a4c572d758db2369b3b6ae3bd357c49dd099c138258ea2"
+    },
+    {
+      "bytes": 579,
+      "git_blob_sha1": "00b9577f2dc6441203f57e331c62841b9e21409e",
+      "path": "typed-ft9-kernel-parent-r7-r2/integration/_execute_freqtrade_min_backtest.original.txt",
+      "sha256": "98a52793111aedde4a9c5dff4bdcf9f2ebc0ed5ddba366dde0c3b93adbe06014"
+    },
+    {
+      "bytes": 29915,
+      "git_blob_sha1": "3341f4ce7cec13d777873df34b30b0b1780c575b",
+      "path": "typed-ft9-kernel-parent-r7-r2/integration/_run_structured_backtest.forward.txt",
+      "sha256": "ac79c4086aadbaa32894dcc5b3ad499c277a789f2836cad0be1ffaa2807b39c3"
+    },
+    {
+      "bytes": 29667,
+      "git_blob_sha1": "a248ae241573b7db6fcb67faedc5a6940704bdb0",
+      "path": "typed-ft9-kernel-parent-r7-r2/integration/_run_structured_backtest.original.txt",
+      "sha256": "b7d37432e4fa49c6fa5258d05db86d18acce667617857fdf6da85ec18a7d29a9"
+    },
+    {
+      "bytes": 60,
+      "git_blob_sha1": "0fff2db7b06377a73e68215b2cf80494232f3f29",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/__init__.py",
+      "sha256": "8af7c6a906328537e11214019254ab60d3f567f06df11dc0fca1f62988c07bb2"
+    },
+    {
+      "bytes": 5304,
+      "git_blob_sha1": "d1de6bf10feb424f6c5bad6eb95d19a3c18db67f",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/entry.py",
+      "sha256": "71f504698e8073727a6ec417b5b562bb5de6c0f59299c0651ad6fc9207044b62"
+    },
+    {
+      "bytes": 2027,
+      "git_blob_sha1": "b56d96fa3d5aede076ddf52d39880a753775959a",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/FT9_KERNEL_BOOTSTRAP.source.txt",
+      "sha256": "6511dfe72e2b2abe1307f8c75e440d5a1135327a4c22a8260a5478756e71cb72"
+    },
+    {
+      "bytes": 10696,
+      "git_blob_sha1": "2287d8a865c0e4a7efb40203c6ec20a8b9f8e0bc",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/ORIGINAL_OFFLINE_HELPER.py.source.txt",
+      "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2"
+    },
+    {
+      "bytes": 2463,
+      "git_blob_sha1": "c14cc8a27c055a5146232d55b55088fdfb8d6f34",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/SOURCE_INDEX.json",
+      "sha256": "93fb4f3cdf8120eb7f986212c16d59ad63da759a47555dfc85b5a7997430cb52"
+    },
+    {
+      "bytes": 61,
+      "git_blob_sha1": "b0a848a742cb32f5aff802eafcbc6f7d7ef1928d",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/__init__.py",
+      "sha256": "2ec65221e6e09b949689eb9206286ce5d42ed32d6b053a5efc884bee1710669e"
+    },
+    {
+      "bytes": 10089,
+      "git_blob_sha1": "5479cb25f1e375a50190bec93de5c1812e51e133",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_capsule_forward_r2.py",
+      "sha256": "2c2110a0ea086cd21595fc69244091fb6d8f1e21c5d61bb8fae4de953ec6e667"
+    },
+    {
+      "bytes": 10281,
+      "git_blob_sha1": "0977386c9bc7c641a85ab9287b9a7d6491ef5c22",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_memory_export_r1.py",
+      "sha256": "ac6590349ab36c3bcb46196790baea728c0904c9cf68e2a1aa50f56f885f775d"
+    },
+    {
+      "bytes": 3399,
+      "git_blob_sha1": "050499d210a58f27959d85778af11a2ef926e96d",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_source_inventory_r1.py",
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8"
+    },
+    {
+      "bytes": 5990,
+      "git_blob_sha1": "f294f23d012cd0bcb8ebb3eb7b4c05fd5849d613",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_verifier_entry_r2.py",
+      "sha256": "3aa14e9041ae44b8df27acc15ec9067aac77d8b7f3644cf262004fd08cbb66f9"
+    },
+    {
+      "bytes": 10552,
+      "git_blob_sha1": "46b033698534731afc12df98812ceb1dd69a3569",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_native_cashflow_v2.py",
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603"
+    },
+    {
+      "bytes": 19283,
+      "git_blob_sha1": "f109eb6b751acaae1617a5a3a3a21e314aab15a2",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_native_execution_contract.py",
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+    },
+    {
+      "bytes": 29493,
+      "git_blob_sha1": "409584517faf0704a17204beee4b30591cf3ab47",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_research_cashflow.py",
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b"
+    },
+    {
+      "bytes": 10792,
+      "git_blob_sha1": "12e5bcced49ba74e7ffc593554a422daf37baf9c",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_freqtrade_offline_metadata_r5.py",
+      "sha256": "c1ed4c249bb4a71630002abef5adc52302fc0675ca1149c6a8b789cccc52e260"
+    },
+    {
+      "bytes": 3850,
+      "git_blob_sha1": "f78904b5e4883d327eb73cb4044981155fcad259",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_capture_r5.py",
+      "sha256": "3acd6f220061a98bb9241bfe153177af1ff1309f621bf8c14c814235cadf280f"
+    },
+    {
+      "bytes": 10103,
+      "git_blob_sha1": "2925a7c48de057467717e2b067b38684217bf6a6",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_failure_codes_r5.py",
+      "sha256": "7a3e58de932ad233ecbeab70b5f40f1e2a7dc2c883abbcda982fdfc43d4bc71d"
+    },
+    {
+      "bytes": 7722,
+      "git_blob_sha1": "a18dcf19bdc7b34d1cd01b38dea02704986a861d",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_finite_plan_r5.py",
+      "sha256": "83b25d029010e946300fb01f205d629e6fb90f128c0916076472fc3de649b57c"
+    },
+    {
+      "bytes": 4944,
+      "git_blob_sha1": "bd20a580e8022c62ff833f954e3274d23dacb63c",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_kernel_command_r5.py",
+      "sha256": "65ba77699c40db5380fd0da1cfa66d54a7a01fd145998bf6f1a699b332643294"
+    },
+    {
+      "bytes": 18005,
+      "git_blob_sha1": "7c6d1f4a716f5c08888d65b8a62d3cee00b18afc",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_kernel_entry_r5.py",
+      "sha256": "6e1396915a9d00dfc27fddc1ebabd8bd82d0376c243a77481c68c137cd9ad492"
+    },
+    {
+      "bytes": 5728,
+      "git_blob_sha1": "da300d284a990eb916776b20ee634dbacda5eff1",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_migration_inventory_r5.py",
+      "sha256": "387eb16d81a1fab078114ee7da3cee81803813cf9f37b23d2c579baccac5bab6"
+    },
+    {
+      "bytes": 3399,
+      "git_blob_sha1": "050499d210a58f27959d85778af11a2ef926e96d",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_source_inventory_r1.py",
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8"
+    },
+    {
+      "bytes": 13837,
+      "git_blob_sha1": "3c579b545315a4847db5637d7d4ad98e2d3712df",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_source_subset_r5.py",
+      "sha256": "b367482371f6f49875cd0087d052358152c064bc308d5b82fcef43da76f6899c"
+    },
+    {
+      "bytes": 21002,
+      "git_blob_sha1": "ecd2ff2e4b18d64e7a1cb71d14e9563ab42e7808",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/model.py",
+      "sha256": "ce1d135b88e4f38e396667d742974b8bb47168d9fbba9531429531ab80855b24"
+    },
+    {
+      "bytes": 6629,
+      "git_blob_sha1": "14044b6732372c5350c12a068ab2d9696395cd93",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/original_verifier_model_r4.py",
+      "sha256": "dd5e761e1f274b5f109d571ced2bb6c7fa79581eb929bfe9d2ef34f478b24fef"
+    },
+    {
+      "bytes": 14199,
+      "git_blob_sha1": "f0d4948e2a3615bade893ef6c5da3e6553e4c5b4",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/parent.py",
+      "sha256": "630f1c17ee5d4d95976f27462775fea6942d6165697bc4bb7a33e022577e1f2f"
+    },
+    {
+      "bytes": 10617,
+      "git_blob_sha1": "2428435d410948e89b441fe5226916fabe41f010",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/preparation.py",
+      "sha256": "431e7f2431449b79d6322d1fc192fbf12273b38c6231724c231da880312e7285"
+    },
+    {
+      "bytes": 74,
+      "git_blob_sha1": "fa623ae77fb29274163fd629b72301439e143cb3",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/verifier_r4/__init__.py",
+      "sha256": "0e8bf6fbc6d21878a2873514e3bda6e993c39181e8c28c568d2785f3bd6cccc2"
+    },
+    {
+      "bytes": 1802,
+      "git_blob_sha1": "fa4edab66bb8503a89ed0a6eeb706c4ac270c18c",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/FT9_PURE_BOOTSTRAP.source.txt",
+      "sha256": "66caa918273bdd039934478c921a73a6335a8d85ddcb806943e9cfb5c7b72d93"
+    },
+    {
+      "bytes": 0,
+      "git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 10089,
+      "git_blob_sha1": "5479cb25f1e375a50190bec93de5c1812e51e133",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_capsule_forward_r2.py",
+      "sha256": "2c2110a0ea086cd21595fc69244091fb6d8f1e21c5d61bb8fae4de953ec6e667"
+    },
+    {
+      "bytes": 10281,
+      "git_blob_sha1": "0977386c9bc7c641a85ab9287b9a7d6491ef5c22",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_memory_export_r1.py",
+      "sha256": "ac6590349ab36c3bcb46196790baea728c0904c9cf68e2a1aa50f56f885f775d"
+    },
+    {
+      "bytes": 3399,
+      "git_blob_sha1": "050499d210a58f27959d85778af11a2ef926e96d",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_source_inventory_r1.py",
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8"
+    },
+    {
+      "bytes": 5990,
+      "git_blob_sha1": "f294f23d012cd0bcb8ebb3eb7b4c05fd5849d613",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_verifier_entry_r2.py",
+      "sha256": "3aa14e9041ae44b8df27acc15ec9067aac77d8b7f3644cf262004fd08cbb66f9"
+    },
+    {
+      "bytes": 10552,
+      "git_blob_sha1": "46b033698534731afc12df98812ceb1dd69a3569",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_native_cashflow_v2.py",
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603"
+    },
+    {
+      "bytes": 19283,
+      "git_blob_sha1": "f109eb6b751acaae1617a5a3a3a21e314aab15a2",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_native_execution_contract.py",
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+    },
+    {
+      "bytes": 29493,
+      "git_blob_sha1": "409584517faf0704a17204beee4b30591cf3ab47",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_research_cashflow.py",
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b"
+    },
+    {
+      "bytes": 6068,
+      "git_blob_sha1": "80b1b17bd3caa4f4748cc3240690239eb59366f3",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/qf_ft9_parent_verifier_r3.py",
+      "sha256": "6a008024e7c646eb51e5ea40af7c331c66f1d63d9f08d5d062fd664f9311ac61"
+    },
+    {
+      "bytes": 12324,
+      "git_blob_sha1": "b638218727a5c5ff17fccc53c444453206adf540",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/verifier_r4/qf_ft9_verifier_job_r4.py",
+      "sha256": "1faeb4a8e7d90f8df49bc766866a0e41ac450f9415df39e227d07b0383a91c46"
+    },
+    {
+      "bytes": 6629,
+      "git_blob_sha1": "14044b6732372c5350c12a068ab2d9696395cd93",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_ft9_kernel_parent_r7/verifier_r4/qf_ft9_verifier_model_r4.py",
+      "sha256": "dd5e761e1f274b5f109d571ced2bb6c7fa79581eb929bfe9d2ef34f478b24fef"
+    },
+    {
+      "bytes": 19668,
+      "git_blob_sha1": "d70ca87ab866df659d87430862515a592b3c11fc",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_typed_migration_r2/finite_execution.py",
+      "sha256": "af05995d27952cf57dc5a1b61e69903a606b76216813a6edfb395fd119aa414f"
+    },
+    {
+      "bytes": 9674,
+      "git_blob_sha1": "ce176a25798979e317ba1547ff826e8e5cb70554",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_typed_migration_r2/io.py",
+      "sha256": "d5003b3d8d29e4c8e036b5e95c706bdb173f2ef4f86a83e57f5ed392feeb4d90"
+    },
+    {
+      "bytes": 4276,
+      "git_blob_sha1": "7df94ce61ad764c0fff04cb9c4a108b077c04784",
+      "path": "typed-ft9-kernel-parent-r7-r2/runtime/qf_typed_migration_r2/parent_effects.py",
+      "sha256": "6f7871ad3466ec930f7e272487d7064370f396b0affd490629263b4becfcccf3"
+    },
+    {
+      "bytes": 7892,
+      "git_blob_sha1": "aa2eed67bbfde659015142f246cc1dc46c3ef98e",
+      "path": "typed-ft9-kernel-parent-r7-r2/verification/plain_model_and_source.py",
+      "sha256": "b672bca26bf4f2e8fe995f1193c26a13c1bc715616e11825104c8fb3362d38de"
+    },
+    {
+      "bytes": 1438,
+      "git_blob_sha1": "6929fb396826a665c0e93ee7ac85c769cd73ec31",
+      "path": "typed-ft9-kernel-parent-r7-r3/AUTHOR_RESULTS.json",
+      "sha256": "d4413939c521935656fd9424a0ea0bc8e3fd5353a462a50202b1274dc25633be"
+    },
+    {
+      "bytes": 2561,
+      "git_blob_sha1": "d98282c8a61865c1178493b1ff14dd3a587e7857",
+      "path": "typed-ft9-kernel-parent-r7-r3/CONTRACT.json",
+      "sha256": "0ed2db85574a7ef4596b5fbcc5becdfb8b875f140b64adbc0d061b8b600b5351"
+    },
+    {
+      "bytes": 3913,
+      "git_blob_sha1": "e9fe49f3046dbc1a1d2ea42cccd0236d0e14a790",
+      "path": "typed-ft9-kernel-parent-r7-r3/ENTRY_AND_LIMITS.md",
+      "sha256": "af880f9e6ba1b0ae4f97b741fd52dbb201cd42d20398027c32170ad024bf2d87"
+    },
+    {
+      "bytes": 2006,
+      "git_blob_sha1": "b287339b5e51626d7cdf9de237dcd40bb6b678f5",
+      "path": "typed-ft9-kernel-parent-r7-r3/FORWARD_COUNTEREXAMPLES.json",
+      "sha256": "363542202334ab1bdd4dee2647658fc1bd3489b615b003613fcc43fb16104121"
+    },
+    {
+      "bytes": 14880,
+      "git_blob_sha1": "ba749c6d726ba6ed95d8fe50ba24acd76dc606ba",
+      "path": "typed-ft9-kernel-parent-r7-r3/MANIFEST.json",
+      "sha256": "cee178738c7aa26ed9daa76fde9bf46a23c7a8cbbfada433c72ea4c3b0d9ebc3"
+    },
+    {
+      "bytes": 597,
+      "git_blob_sha1": "3078d91ef188efa6b438ed0f772268d6d701d269",
+      "path": "typed-ft9-kernel-parent-r7-r3/SOURCE_ASSEMBLY_ACCEPTANCE.json",
+      "sha256": "c425bf517b517864d07096294d8cd9f1b8168bef229c62829ebe18554e114ea0"
+    },
+    {
+      "bytes": 30686,
+      "git_blob_sha1": "6e398c71a1043c3785614ce2bc0d6b6155ab797b",
+      "path": "typed-ft9-kernel-parent-r7-r3/SOURCE_ASSEMBLY_RECEIPT.json",
+      "sha256": "5d704a02d31ae17ae28c99ea68b1766d51c87b454754a3549e43975111e7c7ed"
+    },
+    {
+      "bytes": 1544,
+      "git_blob_sha1": "a0fd1172b841c23dbd10edb1832d54502a9a9dfa",
+      "path": "typed-ft9-kernel-parent-r7-r3/SOURCE_DEPENDENCIES.json",
+      "sha256": "3a06260c79710bdca021b0a0a59c133c05fadf5001cf0fd9b9fb059cc4ae6b0b"
+    },
+    {
+      "bytes": 3304,
+      "git_blob_sha1": "439bdd54d7d8e7923f74ae2b651ad10d93f4d6e6",
+      "path": "typed-ft9-kernel-parent-r7-r3/assemble_source_candidate.py",
+      "sha256": "ae048d4c0b19f66ef0c5faf592a5dc58f7237023fba7f35d39dfc8937b9cd8e4"
+    },
+    {
+      "bytes": 932,
+      "git_blob_sha1": "434a4c4904f8be2b801c765a63d7631fd75c1419",
+      "path": "typed-ft9-kernel-parent-r7-r3/integration/WORKER_CALLSITE_DELTA.json",
+      "sha256": "b6a4a42e697335b0615f1581ba6c5709b03c14d9e3c005acd91109d800058e9c"
+    },
+    {
+      "bytes": 800,
+      "git_blob_sha1": "72506370522098a81bea203267405d8b229c4a30",
+      "path": "typed-ft9-kernel-parent-r7-r3/integration/_execute_freqtrade_min_backtest.forward.txt",
+      "sha256": "d341ea8cb8bbd25871a4c572d758db2369b3b6ae3bd357c49dd099c138258ea2"
+    },
+    {
+      "bytes": 579,
+      "git_blob_sha1": "00b9577f2dc6441203f57e331c62841b9e21409e",
+      "path": "typed-ft9-kernel-parent-r7-r3/integration/_execute_freqtrade_min_backtest.original.txt",
+      "sha256": "98a52793111aedde4a9c5dff4bdcf9f2ebc0ed5ddba366dde0c3b93adbe06014"
+    },
+    {
+      "bytes": 29915,
+      "git_blob_sha1": "3341f4ce7cec13d777873df34b30b0b1780c575b",
+      "path": "typed-ft9-kernel-parent-r7-r3/integration/_run_structured_backtest.forward.txt",
+      "sha256": "ac79c4086aadbaa32894dcc5b3ad499c277a789f2836cad0be1ffaa2807b39c3"
+    },
+    {
+      "bytes": 29667,
+      "git_blob_sha1": "a248ae241573b7db6fcb67faedc5a6940704bdb0",
+      "path": "typed-ft9-kernel-parent-r7-r3/integration/_run_structured_backtest.original.txt",
+      "sha256": "b7d37432e4fa49c6fa5258d05db86d18acce667617857fdf6da85ec18a7d29a9"
+    },
+    {
+      "bytes": 60,
+      "git_blob_sha1": "0fff2db7b06377a73e68215b2cf80494232f3f29",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/__init__.py",
+      "sha256": "8af7c6a906328537e11214019254ab60d3f567f06df11dc0fca1f62988c07bb2"
+    },
+    {
+      "bytes": 5304,
+      "git_blob_sha1": "d1de6bf10feb424f6c5bad6eb95d19a3c18db67f",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/entry.py",
+      "sha256": "71f504698e8073727a6ec417b5b562bb5de6c0f59299c0651ad6fc9207044b62"
+    },
+    {
+      "bytes": 2369,
+      "git_blob_sha1": "5c4d3bdbd4926f06fb89254e027c76fe6bf18606",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/FT9_KERNEL_BOOTSTRAP.source.txt",
+      "sha256": "a1f7c3bb0baf9b0dbfc1817f8f56e742d31eb66c9037de5d0fbe2d4f6fd334bb"
+    },
+    {
+      "bytes": 10696,
+      "git_blob_sha1": "2287d8a865c0e4a7efb40203c6ec20a8b9f8e0bc",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/ORIGINAL_OFFLINE_HELPER.py.source.txt",
+      "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2"
+    },
+    {
+      "bytes": 2463,
+      "git_blob_sha1": "c14cc8a27c055a5146232d55b55088fdfb8d6f34",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/SOURCE_INDEX.json",
+      "sha256": "93fb4f3cdf8120eb7f986212c16d59ad63da759a47555dfc85b5a7997430cb52"
+    },
+    {
+      "bytes": 61,
+      "git_blob_sha1": "b0a848a742cb32f5aff802eafcbc6f7d7ef1928d",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/__init__.py",
+      "sha256": "2ec65221e6e09b949689eb9206286ce5d42ed32d6b053a5efc884bee1710669e"
+    },
+    {
+      "bytes": 10089,
+      "git_blob_sha1": "5479cb25f1e375a50190bec93de5c1812e51e133",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_capsule_forward_r2.py",
+      "sha256": "2c2110a0ea086cd21595fc69244091fb6d8f1e21c5d61bb8fae4de953ec6e667"
+    },
+    {
+      "bytes": 10281,
+      "git_blob_sha1": "0977386c9bc7c641a85ab9287b9a7d6491ef5c22",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_memory_export_r1.py",
+      "sha256": "ac6590349ab36c3bcb46196790baea728c0904c9cf68e2a1aa50f56f885f775d"
+    },
+    {
+      "bytes": 3399,
+      "git_blob_sha1": "050499d210a58f27959d85778af11a2ef926e96d",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_source_inventory_r1.py",
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8"
+    },
+    {
+      "bytes": 5990,
+      "git_blob_sha1": "f294f23d012cd0bcb8ebb3eb7b4c05fd5849d613",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_verifier_entry_r2.py",
+      "sha256": "3aa14e9041ae44b8df27acc15ec9067aac77d8b7f3644cf262004fd08cbb66f9"
+    },
+    {
+      "bytes": 10552,
+      "git_blob_sha1": "46b033698534731afc12df98812ceb1dd69a3569",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_native_cashflow_v2.py",
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603"
+    },
+    {
+      "bytes": 19283,
+      "git_blob_sha1": "f109eb6b751acaae1617a5a3a3a21e314aab15a2",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_native_execution_contract.py",
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+    },
+    {
+      "bytes": 29493,
+      "git_blob_sha1": "409584517faf0704a17204beee4b30591cf3ab47",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_research_cashflow.py",
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b"
+    },
+    {
+      "bytes": 10792,
+      "git_blob_sha1": "12e5bcced49ba74e7ffc593554a422daf37baf9c",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_freqtrade_offline_metadata_r5.py",
+      "sha256": "c1ed4c249bb4a71630002abef5adc52302fc0675ca1149c6a8b789cccc52e260"
+    },
+    {
+      "bytes": 3850,
+      "git_blob_sha1": "f78904b5e4883d327eb73cb4044981155fcad259",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_capture_r5.py",
+      "sha256": "3acd6f220061a98bb9241bfe153177af1ff1309f621bf8c14c814235cadf280f"
+    },
+    {
+      "bytes": 10103,
+      "git_blob_sha1": "2925a7c48de057467717e2b067b38684217bf6a6",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_failure_codes_r5.py",
+      "sha256": "7a3e58de932ad233ecbeab70b5f40f1e2a7dc2c883abbcda982fdfc43d4bc71d"
+    },
+    {
+      "bytes": 7722,
+      "git_blob_sha1": "a18dcf19bdc7b34d1cd01b38dea02704986a861d",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_finite_plan_r5.py",
+      "sha256": "83b25d029010e946300fb01f205d629e6fb90f128c0916076472fc3de649b57c"
+    },
+    {
+      "bytes": 4944,
+      "git_blob_sha1": "206712bb2ef74e7e8365ea507f9dbfe081572da1",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_kernel_command_r5.py",
+      "sha256": "c04b285383762b86d98de92cee8ff3e32af3a41a0d2d3072751266226be9d399"
+    },
+    {
+      "bytes": 18151,
+      "git_blob_sha1": "a1164db4433ca36acb010b378fbcc709962e185b",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_kernel_entry_r5.py",
+      "sha256": "753d5302d95a0788100cd2ee0ca7644c0bf14a751b919054395eb75ea6d6c8d2"
+    },
+    {
+      "bytes": 5728,
+      "git_blob_sha1": "da300d284a990eb916776b20ee634dbacda5eff1",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_migration_inventory_r5.py",
+      "sha256": "387eb16d81a1fab078114ee7da3cee81803813cf9f37b23d2c579baccac5bab6"
+    },
+    {
+      "bytes": 3399,
+      "git_blob_sha1": "050499d210a58f27959d85778af11a2ef926e96d",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_source_inventory_r1.py",
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8"
+    },
+    {
+      "bytes": 13837,
+      "git_blob_sha1": "3c579b545315a4847db5637d7d4ad98e2d3712df",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_source_subset_r5.py",
+      "sha256": "b367482371f6f49875cd0087d052358152c064bc308d5b82fcef43da76f6899c"
+    },
+    {
+      "bytes": 21083,
+      "git_blob_sha1": "728657c9c61d2718d40e5b898fc0453231aed540",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/model.py",
+      "sha256": "90f99aed5c590e8889b419406c3525226dbe115cee3170b8df95156ce518d490"
+    },
+    {
+      "bytes": 6629,
+      "git_blob_sha1": "14044b6732372c5350c12a068ab2d9696395cd93",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/original_verifier_model_r4.py",
+      "sha256": "dd5e761e1f274b5f109d571ced2bb6c7fa79581eb929bfe9d2ef34f478b24fef"
+    },
+    {
+      "bytes": 14199,
+      "git_blob_sha1": "a6bce21e6441ba5ad298860636afeef9160b1370",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/parent.py",
+      "sha256": "7e6c7cd67f8ddf070e0cc28fb393e371b45de2fca30351b7c4e639ccc0e684f3"
+    },
+    {
+      "bytes": 10617,
+      "git_blob_sha1": "2428435d410948e89b441fe5226916fabe41f010",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/preparation.py",
+      "sha256": "431e7f2431449b79d6322d1fc192fbf12273b38c6231724c231da880312e7285"
+    },
+    {
+      "bytes": 74,
+      "git_blob_sha1": "fa623ae77fb29274163fd629b72301439e143cb3",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/verifier_r4/__init__.py",
+      "sha256": "0e8bf6fbc6d21878a2873514e3bda6e993c39181e8c28c568d2785f3bd6cccc2"
+    },
+    {
+      "bytes": 1802,
+      "git_blob_sha1": "fa4edab66bb8503a89ed0a6eeb706c4ac270c18c",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/FT9_PURE_BOOTSTRAP.source.txt",
+      "sha256": "66caa918273bdd039934478c921a73a6335a8d85ddcb806943e9cfb5c7b72d93"
+    },
+    {
+      "bytes": 0,
+      "git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 10089,
+      "git_blob_sha1": "5479cb25f1e375a50190bec93de5c1812e51e133",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_capsule_forward_r2.py",
+      "sha256": "2c2110a0ea086cd21595fc69244091fb6d8f1e21c5d61bb8fae4de953ec6e667"
+    },
+    {
+      "bytes": 10281,
+      "git_blob_sha1": "0977386c9bc7c641a85ab9287b9a7d6491ef5c22",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_memory_export_r1.py",
+      "sha256": "ac6590349ab36c3bcb46196790baea728c0904c9cf68e2a1aa50f56f885f775d"
+    },
+    {
+      "bytes": 3399,
+      "git_blob_sha1": "050499d210a58f27959d85778af11a2ef926e96d",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_source_inventory_r1.py",
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8"
+    },
+    {
+      "bytes": 5990,
+      "git_blob_sha1": "f294f23d012cd0bcb8ebb3eb7b4c05fd5849d613",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_verifier_entry_r2.py",
+      "sha256": "3aa14e9041ae44b8df27acc15ec9067aac77d8b7f3644cf262004fd08cbb66f9"
+    },
+    {
+      "bytes": 10552,
+      "git_blob_sha1": "46b033698534731afc12df98812ceb1dd69a3569",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_native_cashflow_v2.py",
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603"
+    },
+    {
+      "bytes": 19283,
+      "git_blob_sha1": "f109eb6b751acaae1617a5a3a3a21e314aab15a2",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_native_execution_contract.py",
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+    },
+    {
+      "bytes": 29493,
+      "git_blob_sha1": "409584517faf0704a17204beee4b30591cf3ab47",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_research_cashflow.py",
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b"
+    },
+    {
+      "bytes": 6068,
+      "git_blob_sha1": "80b1b17bd3caa4f4748cc3240690239eb59366f3",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/qf_ft9_parent_verifier_r3.py",
+      "sha256": "6a008024e7c646eb51e5ea40af7c331c66f1d63d9f08d5d062fd664f9311ac61"
+    },
+    {
+      "bytes": 12324,
+      "git_blob_sha1": "b638218727a5c5ff17fccc53c444453206adf540",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/verifier_r4/qf_ft9_verifier_job_r4.py",
+      "sha256": "1faeb4a8e7d90f8df49bc766866a0e41ac450f9415df39e227d07b0383a91c46"
+    },
+    {
+      "bytes": 6629,
+      "git_blob_sha1": "14044b6732372c5350c12a068ab2d9696395cd93",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_ft9_kernel_parent_r7/verifier_r4/qf_ft9_verifier_model_r4.py",
+      "sha256": "dd5e761e1f274b5f109d571ced2bb6c7fa79581eb929bfe9d2ef34f478b24fef"
+    },
+    {
+      "bytes": 19668,
+      "git_blob_sha1": "d70ca87ab866df659d87430862515a592b3c11fc",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_typed_migration_r2/finite_execution.py",
+      "sha256": "af05995d27952cf57dc5a1b61e69903a606b76216813a6edfb395fd119aa414f"
+    },
+    {
+      "bytes": 9674,
+      "git_blob_sha1": "ce176a25798979e317ba1547ff826e8e5cb70554",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_typed_migration_r2/io.py",
+      "sha256": "d5003b3d8d29e4c8e036b5e95c706bdb173f2ef4f86a83e57f5ed392feeb4d90"
+    },
+    {
+      "bytes": 4276,
+      "git_blob_sha1": "7df94ce61ad764c0fff04cb9c4a108b077c04784",
+      "path": "typed-ft9-kernel-parent-r7-r3/runtime/qf_typed_migration_r2/parent_effects.py",
+      "sha256": "6f7871ad3466ec930f7e272487d7064370f396b0affd490629263b4becfcccf3"
+    },
+    {
+      "bytes": 9494,
+      "git_blob_sha1": "f3c863caff37e15eea35268f7d48521e10b01800",
+      "path": "typed-ft9-kernel-parent-r7-r3/verification/plain_model_and_source.py",
+      "sha256": "16635d21f1ddc12ff10464adf41e557567fe150396afe424827bfd848b08cb8f"
+    }
+  ],
+  "logical_bytes": 1543972,
+  "logical_members": 181,
+  "schema": "exact_source_handoff_manifest_v2"
+}

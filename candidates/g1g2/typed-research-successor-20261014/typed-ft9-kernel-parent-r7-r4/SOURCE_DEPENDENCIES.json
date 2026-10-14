@@ -1,0 +1,35 @@
+{
+  "schema": "FT9_kernel_parent_source_dependencies_r7",
+  "fixed_reuse": {
+    "typed-current-eligible-p-r8-r3/MANIFEST.json": {
+      "bytes": 31403,
+      "sha256": "89a8a892d41ac4ba82287ac6a549acbd88e30d2c975e8c17ca8a936c8a3a3a3c"
+    },
+    "typed-current-eligible-p-r8-r3/TYPED_IMPLEMENTATION_PINS.json": {
+      "bytes": 9702,
+      "sha256": "021950be32d5b1e369d93703f2cd3e33f387f628d890b478d6685d2cbfe94b20"
+    },
+    "typed-ft9-job-consumer-r4-r2/MANIFEST.json": {
+      "bytes": 4928,
+      "sha256": "040183572cecf654ad5c49ac1ab6d0206896ac1ab960d3b0a5cf2428df8de5c6"
+    },
+    "typed-ft9-kernel-source-r6/MANIFEST.json": {
+      "bytes": 11450,
+      "sha256": "dc8e32a3d34320ab5fafb1d2860f3ffd54295c8152c600b32b4cb35c676f1f2c"
+    },
+    "resource-observer-custody-r6-r3/MANIFEST.json": {
+      "bytes": 9033,
+      "sha256": "360c0b454be263f29c47debcb51465d2965d4a2e15704b12bd0a973a44adaa8c"
+    },
+    "inputs/RESOURCE_HOOK_AND_FT9_ADDITIONAL_ORIGINAL_SLICES.json": {
+      "bytes": 91856,
+      "sha256": "501404304998485865f6d904657600e4936bafd68936cbae02715b0da3130559"
+    }
+  },
+  "source_installer": "assemble_source_candidate.py; new report candidate only, not current source installation",
+  "public_cost_originals": {
+    "qf_native_cashflow_v2": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+    "qf_research_cashflow": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+    "qf_d_project_owned_writer": "9c4fc453493cba21b3f91b6950a9e2c617ee21cb5eb79e21fcdb9a07fe1aa4e9"
+  }
+}

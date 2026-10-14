@@ -1,0 +1,21 @@
+{
+  "schema": "independent_FT9_kernel_parent_review_manifest_r7_r4",
+  "source_manifest_sha256": "1cea26647b53d6b734567ebb0bd5a8dc746bc0bf2f5f7d68cc5f41569c844541",
+  "files": [
+    {
+      "path": "REVIEW.json",
+      "bytes": 4198,
+      "sha256": "5206c7c3f63a1125ee44f2ebae14482de342f25034226b96e4bff4d00f800d3b",
+      "git_blob_sha1": "38297ae17975ab8eca7f3389b920898c9f5d6b4f"
+    },
+    {
+      "path": "CHECKS.json",
+      "bytes": 4093,
+      "sha256": "1890e00496db1f0f0ae34397b83b0cf3c43e45f12587ce06afd6704cd6bce509",
+      "git_blob_sha1": "99d7f4c9b6400049736f37fec5541b748583f4e7"
+    }
+  ],
+  "count": 2,
+  "bytes": 8291,
+  "manifest_excludes_itself": true
+}

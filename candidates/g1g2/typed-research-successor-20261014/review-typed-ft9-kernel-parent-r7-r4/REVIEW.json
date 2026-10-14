@@ -1,0 +1,69 @@
+{
+  "schema": "independent_FT9_kernel_parent_narrow_forward_review_r7_r4",
+  "verdict": "LIMITED_SOURCE_DELTA_ACCEPT_NOT_NATIVE_DEPLOYMENT_OR_RESOURCE_GO",
+  "subject": {
+    "directory": "/workspace/typed-research-successor-20261014/typed-ft9-kernel-parent-r7-r4",
+    "manifest_sha256": "1cea26647b53d6b734567ebb0bd5a8dc746bc0bf2f5f7d68cc5f41569c844541",
+    "files": 56,
+    "bytes_excluding_manifest": 509913
+  },
+  "base": {
+    "directory": "/workspace/typed-research-successor-20261014/typed-ft9-kernel-parent-r7-r3",
+    "manifest_sha256": "cee178738c7aa26ed9daa76fde9bf46a23c7a8cbbfada433c72ea4c3b0d9ebc3",
+    "prior_independent_review_sha256": "e4c17bcb2245a61773de062bd82c7c7cc5792b89909fc66fa5bf19c083a60f04"
+  },
+  "scope": "Only the two owned-process pipe-thread cleanup repairs and associated source pins/receipt/tests. Full frozen member identity readback; pure model/AST checks only. No original Worker/vendor/API/Thread/Job/resource producer/RuleR2 or bootstrap execution, source assembly replay, network or dynamic substitution.",
+  "closed_finding": {
+    "id": "R7_R3_UNSTARTED_PIPE_THREAD_JOIN_MASKS_FIRST_FAILURE",
+    "closed": true,
+    "evidence": [
+      {
+        "path": "runtime/qf_ft9_kernel_parent_r7/parent.py",
+        "scope_finish_line": 183,
+        "join_loop_line": 186,
+        "guard": "if thread.ident is None:\n    continue",
+        "join_handler": "except BaseException as exc:\n    if failure is None:\n        failure = exc",
+        "first_failure_not_overwritten": true,
+        "shared_two_second_cleanup": true
+      },
+      {
+        "path": "runtime/qf_ft9_kernel_parent_r7/verifier_r4/qf_ft9_verifier_job_r4.py",
+        "scope_finish_line": 169,
+        "join_loop_line": 172,
+        "guard": "if thread.ident is None:\n    continue",
+        "join_handler": "except BaseException as exc:\n    if failure is None:\n        failure = exc",
+        "first_failure_not_overwritten": true,
+        "shared_two_second_cleanup": true
+      }
+    ],
+    "conclusion": "Both kernel and verifier runners skip join when ident is None and catch join BaseException, retaining any earlier start/cleanup failure. Original scope.finish runs first and all joins share the unchanged two-second cleanup deadline. Process/terminal marker construction is no longer masked by unstarted join on the reviewed path."
+  },
+  "prior_repairs_retained": [
+    "Exact fixed child prefix predicates and bounded child failure in CP marker/error envelope; unmapped error does not claim preservation.",
+    "Separate verifier loaded Job/model/command qualification and original ordinary Prepared ABI.",
+    "Stable assembler physical shape, kernel helper shape and bounded bootstrap fd/path/hash checks; exact forward pins.",
+    "Source-derived diagnostic file/row/column bounds with original data execution row budget unchanged."
+  ],
+  "new_findings": [],
+  "validation": {
+    "permitted_plain_model_AST_suite_passed": 20,
+    "cleanup_AST_verified_in_both_runners": true,
+    "no_thread_or_Job_instantiated": true
+  },
+  "erratum_reference": "review-typed-ft9-kernel-parent-r7-r3/R2_REVIEW_ERRATUM.json: pure verifier bootstrap was not a full-stat comparison finding and correctly remains unchanged.",
+  "original_NO_GO_revisions_preserved": true,
+  "remaining_limits": [
+    "Source-only assembled candidate is not an installed Worker or original READY/Job/receipt. Actual RUN/index/method adoption remains necessary.",
+    "Existing-cache-only preparation still refuses missing cache; new bounded input materialization remains unimplemented.",
+    "CP2 observer custody and R8 resource role require compatible current-role rebasing; no blind overlay is qualified.",
+    "Complete original lifecycle/client/source/lease/Writer/CP/day/native actor/queue/ACK/archive custody and resource/grant/economic gates remain separate. No actual computation or native success was acquired."
+  ],
+  "author_source_modified": false,
+  "native_qualified": false,
+  "deployment_qualified": false,
+  "resource_qualified": false,
+  "grant_qualified": false,
+  "economic_qualified": false,
+  "execution_eligible": false,
+  "future_native_success_required_before_source_review": false
+}

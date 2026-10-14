@@ -1,0 +1,41 @@
+{
+  "schema": "Cloud_same_workspace_current_supported_shell_probe",
+  "observed_utc_original": "2026-10-14T20:53:39Z",
+  "tools": [
+    {
+      "command": "date -u +%Y-%m-%dT%H:%M:%SZ",
+      "chunk": "64d71f",
+      "exit_code": 0,
+      "stdout": "2026-10-14T20:53:39Z\n"
+    },
+    {
+      "command": "pwd",
+      "chunk": "f9cfc9",
+      "exit_code": 0,
+      "stdout": "/workspace/typed-research-successor-20261014\n"
+    },
+    {
+      "command": "git status --short",
+      "chunk": "b299ba",
+      "exit_code": 128,
+      "stdout": "fatal: not a git repository (or any of the parent directories): .git\n"
+    }
+  ],
+  "meaning": "Shell usable; source workspace intentionally not a git checkout. Git publication uses original supported GitHub connector/CAS, not stale local checkout.",
+  "current_remote_head_readback": "e334d48aaf837cddd596f110f62fcf7e9eefe29d",
+  "last_actual_source_checks": {
+    "chunk": "cfd08a",
+    "tests": 20,
+    "exit_code": 0
+  },
+  "last_actual_source_assembly": {
+    "chunk": "69f265",
+    "status": "SOURCE_STAGED_NOT_INSTALLED",
+    "exit_code": 0
+  },
+  "original_transport_failures_preserved": true,
+  "FT9_not_yet_published_at_probe": true,
+  "Dewey_changed": false,
+  "R6_redone": false,
+  "production": false
+}

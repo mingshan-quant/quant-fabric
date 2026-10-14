@@ -1,0 +1,16 @@
+{
+  "schema": "FT9_R7_R4_source_assembly_original_readback",
+  "tool_chunk": "69f265",
+  "status": "SOURCE_STAGED_NOT_INSTALLED",
+  "members": 168,
+  "bytes": 2257075,
+  "receipt_bytes": 30686,
+  "receipt_sha256": "e59833904f7c331f97ee3e7fe6690f5e7264494851468da68a72d2209f540cb7",
+  "implementation_index_sha256": "7a5fae9e39d767000c6f24dbad03767bc6c3149215f995718bc85d9469e40388",
+  "all_member_size_sha_match": true,
+  "all_python_source_compiles": true,
+  "production": false,
+  "engine": false,
+  "resource": false,
+  "grant": false
+}

@@ -1,0 +1,56 @@
+{
+  "schema": "FT9_actual_kernel_parent_forward_contract_r7",
+  "source_candidate": true,
+  "selection": "D_ft_child_export=typed-FT9-finite-backtesting-memory-r5; freqtrade_version2026.9",
+  "entry": "qf_ft9_kernel_parent_r7.entry.execute(worker,task_id,params)",
+  "actual_callsite_methods": [
+    "LocalWorker._run_structured_backtest",
+    "LocalWorker._execute_freqtrade_min_backtest"
+  ],
+  "changed_private_IO": [
+    "io.execution/_validate_task/layout",
+    "finite_execution.existing_transaction_profile/operation_prefix",
+    "parent_effects.qualify"
+  ],
+  "effects": [
+    "original decision/numeric day charge/CP reserve STARTED before preparation",
+    "durable distinct preparation/kernel/pure-verifier attempts",
+    "existing authenticated artifact cache revalidated with original source semantics",
+    "one bounded pinned-Hub metadata GET",
+    "exclusive native inline strategy+offline bundle+complete capsule writes, counted before effects",
+    "original Engine2 fixed memory-kernel Job and independent pure-verifier Job",
+    "original compact result/ACK path and original post-physical reconciliation"
+  ],
+  "bounds": {
+    "kernel_seconds": 120,
+    "pure_verifier_seconds": 120,
+    "shared_cleanup_seconds_each": 2,
+    "input_bytes": 1048576,
+    "kernel_output_bytes": 9437184,
+    "stderr_bytes": 262144,
+    "metadata_bundle_bytes": 1048576,
+    "capsule_bytes": 6291456,
+    "result_record_bytes": 262144,
+    "max_created_files": 6,
+    "max_directories": 32,
+    "max_metadata_records": 44,
+    "aggregate_payload_bytes": 67108864,
+    "reservation_bytes": 100663296,
+    "safety_margin_bytes": 33554432,
+    "task_growth_ceiling_bytes": 134217728,
+    "daily_net_cap_bytes": 2000000000
+  },
+  "all_old_charges_retained": true,
+  "new_grant": false,
+  "OS_sandbox_claimed": false,
+  "economic_or_OOS_acceptance": false,
+  "existing_cache_only": true,
+  "new_artifact_materialization_implemented": false,
+  "resource_hook_composition": "R6-r3 is original CP2 role source delta; do not blind overwrite R8 current-resource module with CP2 variant. Same-current-role custody rebasing remains a composition dependency.",
+  "actual_native_run": false,
+  "independent_review_pending": true,
+  "forward_revision": "r4",
+  "first_failure_projection": "finite original child predicate/stage/context retained in CP marker and parent error; unknown arbitrary text never exported",
+  "kernel_delta": "R6 initial private source read atime-independent physical shape only; exact entry/command pins advanced. Execution budgets unchanged.",
+  "cleanup_delta": "both actual kernel and separate pure verifier keep original primary on start/join failure; unstarted threads are not joined; shared2s deadline/tree proof unchanged"
+}
