@@ -1,0 +1,55 @@
+{
+  "schema": "typed_FT8_128MiB_source_plan_author_r2",
+  "tests": 9,
+  "cases": [
+    {
+      "name": "source_plan96_payload64_margin32_and_original128_ceiling",
+      "status": "PASS"
+    },
+    {
+      "name": "fixed_original_export_preparation_limits_plus64_metadata_fit_payload",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_original_day_formula_4KiB_fits128_signed_cap",
+      "status": "PASS"
+    },
+    {
+      "name": "seventh_data_name_refused_before_effect",
+      "status": "PASS"
+    },
+    {
+      "name": "metadata65_refused_before_effect",
+      "status": "PASS"
+    },
+    {
+      "name": "aggregate_payload_above64MiB_refused_before_effect",
+      "status": "PASS"
+    },
+    {
+      "name": "failed_counter_is_not_refunded_or_reused",
+      "status": "PASS"
+    },
+    {
+      "name": "hook_precounts_native_preallocation_ceiling_not_only_encoded_payload",
+      "status": "PASS"
+    },
+    {
+      "name": "hook_native_allocation_above64MiB_refused_before_effect",
+      "status": "PASS"
+    }
+  ],
+  "original_payload_max_bytes": 25690112,
+  "metadata_payload_max_bytes": 33554432,
+  "aggregate_source_payload_max_bytes": 59244544,
+  "positive_plan_bytes": 100663296,
+  "extra_day_overhead_4KiB_bytes": 6455296,
+  "universal_physical_allocator_bound": false,
+  "actual_FS_geometry": false,
+  "hook_loaded_window_native_boundaries_doubled": true,
+  "post_overshoot_remains_failure": true,
+  "old_charge_released": false,
+  "native": false,
+  "Provider": false,
+  "grant": false
+}

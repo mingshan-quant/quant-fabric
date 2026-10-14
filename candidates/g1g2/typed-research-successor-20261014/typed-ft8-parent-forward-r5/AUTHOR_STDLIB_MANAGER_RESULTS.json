@@ -1,0 +1,116 @@
+{
+  "schema": "stdlib_contextmanager_dispatch_author_r4",
+  "tests": 26,
+  "cases": [
+    {
+      "name": "_GeneratorContextManager.__enter___context_helper_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "_GeneratorContextManager.__enter___actual_current_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "_GeneratorContextManager.__enter___actual_IO_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "_GeneratorContextManager.__exit___context_helper_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "_GeneratorContextManager.__exit___actual_current_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "_GeneratorContextManager.__exit___actual_IO_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "_GeneratorContextManagerBase.__init___context_helper_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "_GeneratorContextManagerBase.__init___actual_current_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "_GeneratorContextManagerBase.__init___actual_IO_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "_GeneratorContextManagerBase._recreate_cm_context_helper_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "_GeneratorContextManagerBase._recreate_cm_actual_current_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "_GeneratorContextManagerBase._recreate_cm_actual_IO_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "ContextDecorator.__call___context_helper_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "ContextDecorator.__call___actual_current_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "ContextDecorator.__call___actual_IO_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "ContextDecorator._recreate_cm_context_helper_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "ContextDecorator._recreate_cm_actual_current_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "ContextDecorator._recreate_cm_actual_IO_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "AbstractContextManager.__enter___context_helper_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "AbstractContextManager.__enter___actual_current_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "AbstractContextManager.__enter___actual_IO_refuses",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "same_original_constructor_defaults_changed",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "injected_manager_dispatch_member",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "restored_qf_typed_migration_r2.loaded.contextmanager_source",
+      "status": "PASS"
+    },
+    {
+      "name": "restored_qf_typed_migration_r2.current.sources",
+      "status": "PASS"
+    },
+    {
+      "name": "restored_qf_typed_migration_r2.io.sources",
+      "status": "PASS"
+    }
+  ],
+  "source_only": true,
+  "original_application_top_imports": false,
+  "CP_writes": false,
+  "native": false,
+  "Provider": false,
+  "independent_review": false
+}

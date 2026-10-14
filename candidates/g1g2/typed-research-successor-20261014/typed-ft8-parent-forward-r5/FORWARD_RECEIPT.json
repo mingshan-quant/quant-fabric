@@ -1,0 +1,20 @@
+{
+  "schema": "typed_FT8_parent_source_forward_receipt_r5",
+  "prior_manifest_sha256": "e44537cfc11bfdaaca8b1fa8a1c234ae46923e9e7f9f2d4234017b84ebc9ae59",
+  "prior_verdict": "AUTHOR_CE_STDLIB_GLOBAL_DISPATCH_UNPROVEN",
+  "modified_or_added": [
+    "AUTHOR_RESULT_INDEX.json",
+    "AUTHOR_STDLIB_NAMESPACE_RESULTS.json",
+    "ENTRY_AND_REMAINING.md",
+    "R4_AUTHOR_NAMESPACE_COUNTEREXAMPLE.json",
+    "SOURCE_CONTRACT_FINAL.json",
+    "TYPED_IMPLEMENTATION_PINS.json",
+    "runtime/qf_typed_migration_r2/loaded.py",
+    "runtime/qf_typed_migration_r2/typed_failure.py",
+    "verification/stdlib_namespace.py"
+  ],
+  "old_freeze_changed": false,
+  "no_new_authority_or_lease_or_budget": true,
+  "actual_P_unknown_preserved": true,
+  "original_signed_cap_bytes": 134217728
+}

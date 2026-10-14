@@ -1,0 +1,74 @@
+{
+  "schema": "independent_typed_FT8_manager_renewal_delta_review_r4",
+  "verdict": "NO_GO_MANAGER_NAMESPACE_SHADOW_WITH_RENEWAL_DELTA_CHECKED",
+  "actual_utc": "2026-10-14T07:33:47.286923+00:00",
+  "manifest_sha256": "e44537cfc11bfdaaca8b1fa8a1c234ae46923e9e7f9f2d4234017b84ebc9ae59",
+  "files": 92,
+  "bytes": 1133274,
+  "all_size_SHA_gitblob_match": true,
+  "contract": {
+    "path": "SOURCE_CONTRACT_FINAL.json",
+    "bytes": 20128,
+    "sha256": "7ce26ac201020a772b069d10e8ad2ff4aa9665dbba307b47389a77b7a6b2f03b"
+  },
+  "actual_delta_author_replays": {
+    "manager": 26,
+    "lease": 23,
+    "CP": 8
+  },
+  "actual_independent_checks": {
+    "manager": 14,
+    "same_claim_lease": 22,
+    "CP": 9
+  },
+  "findings": [
+    "Prior same-class context manager enter/exit/body/default replacement now refuses via physical AST/fullCodeType and exact4class/base/member checks; actual CP binding rejects old method-bodyCE.",
+    "Author-reported next shadow independently reproduced: add inert next in actual contextlib namespace; source code,class bodies,globals dictionary pointer,builtins class remain original. Helper/current qualification still accepts and actual inert manager executes shadow without entering generator. Actual CP writer binding also accepts this namespace gap.",
+    "Same-claim renewal source actual original e824 method fixture passes fresh exact8field API readback. Lease reply may advance only after actual receipt plus samegrant/params/caps/claim/generation verification, stable renewal adds no repeated API.",
+    "22 independent renewal checks retain original start/tick and2400window; changedgrant/canonicalwrite/gen/params/caps/late receipt/transport refuse and retained firstfailure prevents restored transport/field retry. API/current qualification are explicitly doubled seams; no nativeauthority is inferred."
+  ],
+  "minimal_next": "Keep R4 frozen; source-pin actual module/builtin LOAD_GLOBAL bindings used by qualified manager/wraps methods. Author R5 exists as separate fixed namespace delta for combination review.",
+  "evidence": {
+    "run_stdlib_delta.py": {
+      "bytes": 2960,
+      "sha256": "e4148b769d619072576a981e62689283763c2958d8f53050b1a36376fc99789d"
+    },
+    "SOURCE_READBACK.json": {
+      "bytes": 24168,
+      "sha256": "3bdb8714151f98966c05811b761d84a3fb756cd1a0ffe178064f38db244e818e"
+    },
+    "AUTHOR_STDLIB_REPLAY.json": {
+      "bytes": 3339,
+      "sha256": "d04bc45225603abbcb475191a583b4d0b2f681fb56242c4826897990f2efc7ea"
+    },
+    "STDLIB_DELTA_RESULTS.json": {
+      "bytes": 1405,
+      "sha256": "9ba6181546dc7ceed9495c2111c22a8c7124ada088234b9fb902c1756cd7a061"
+    },
+    "run_lease_delta.py": {
+      "bytes": 3991,
+      "sha256": "1a9683c698ee491894e4f82ba65547121a5aaecf25236cb6d5d75af11f19eda8"
+    },
+    "AUTHOR_LEASE_REPLAY.json": {
+      "bytes": 2694,
+      "sha256": "5ab045eb3241332b65e06a8883d6ade0cd8b58f9cec50eb1d30ec83711d736d7"
+    },
+    "LEASE_DELTA_RESULTS.json": {
+      "bytes": 2243,
+      "sha256": "31cb35e3906684d4aaa89cb82ca140578f6757adae300d363a163e4c27a868bc"
+    },
+    "run_CP_delta.py": {
+      "bytes": 2001,
+      "sha256": "28d85661ec0a92e0a6db61ba20aaa971adb19ca2af67829e4e51259354034d09"
+    },
+    "AUTHOR_CP_REPLAY.json": {
+      "bytes": 1437,
+      "sha256": "23918fd00745a5f0bd69ba68df16fb0d46e2e231a60e985d666fa86c840ae2fd"
+    },
+    "CP_DELTA_RESULTS.json": {
+      "bytes": 1222,
+      "sha256": "9c7f38eb8b1990f612ce439ef79f4c7dc56601402bf3274f8d5f81e9996034e5"
+    }
+  },
+  "limits": "No original whole224 source suite repeated; source-only declared fixtures. No production,native,CP context/writer execution,new grant,budget or old window changes."
+}

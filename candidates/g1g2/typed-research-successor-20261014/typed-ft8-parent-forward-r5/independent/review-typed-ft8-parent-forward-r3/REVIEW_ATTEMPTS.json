@@ -1,0 +1,5 @@
+{
+  "initial_harness_failure": "R3 manifest files is count, members is row list; old R2 list-key assumption failed before source execution.",
+  "correction": "Use actual manifest members; frozen source unchanged.",
+  "candidate_source_changed": false
+}

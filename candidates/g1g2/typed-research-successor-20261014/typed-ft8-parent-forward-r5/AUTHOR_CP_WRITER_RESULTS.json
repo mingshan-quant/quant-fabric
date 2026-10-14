@@ -1,0 +1,52 @@
+{
+  "schema": "typed_CP_writer_binding_author_r1",
+  "tests": 8,
+  "cases": [
+    {
+      "name": "actual_MetadataCheckpoint_original_writer_dependencies_and_fault_callback_qualify",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_CP_sync_directory_shadow_before_first_write_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_CP_read_shadow_before_first_write_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_CP_load_shadow_before_first_write_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_CP_owned_shadow_before_first_write_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "foreign_fault_callback_even_noop_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "CP_context_wrapper_fake_inner_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "terminal_original_CP_dependencies_restored_no_physical_write",
+      "status": "PASS"
+    }
+  ],
+  "original_MetadataCheckpoint_constructor": true,
+  "original_CP_read_write_method_CodeTypes": true,
+  "source_only_binding_no_writers_invoked": true,
+  "scratch_removed": true,
+  "native": false,
+  "API": false,
+  "Provider": false,
+  "production": false,
+  "actual_resource_or_grant": false,
+  "boundaries": [
+    "original Worker runtime policy owner accepted doubles for constructor",
+    "Windows paths map to isolated scratch",
+    "no native C or D window or filesystem effect qualified"
+  ]
+}

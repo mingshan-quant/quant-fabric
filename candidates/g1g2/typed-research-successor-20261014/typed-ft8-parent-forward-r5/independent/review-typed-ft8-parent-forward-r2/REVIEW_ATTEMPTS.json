@@ -1,0 +1,6 @@
+{
+  "schema": "independent_review_attempts_v1",
+  "discarded_probe": "Additional retained-storage class fixture failed its baseline recheck after subsequent IO-class definition import. No extra storage-wrapper CE asserted; four earlier actual accepted wrapper/source-checker counterexamples retained.",
+  "candidate_source_changed": false,
+  "native": false
+}

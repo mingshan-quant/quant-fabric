@@ -1,0 +1,94 @@
+{
+  "schema": "typed_storage_authorization_author_r1",
+  "tests": 20,
+  "cases": [
+    {
+      "name": "actual_storage_source_same_original_API_body_and_engine2_fixed_caps",
+      "status": "PASS"
+    },
+    {
+      "name": "pre_storage_object_is_not_engine_launch_guard_or_new_grant",
+      "status": "PASS"
+    },
+    {
+      "name": "closed_storage_authorization_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "API_new_grant_changed_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "API_new_lease_changed_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "API_canonical_write_changed_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "API_allowed_changed_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "API_params_sha256_changed_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "API_claim_id_changed_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "API_worker_generation_changed_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "second_compute_slot_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "boolean_RAM_is_not_numeric_cap",
+      "status": "PASS"
+    },
+    {
+      "name": "unsigned_D_growth_exceeds_signed_output_refuses_before_API",
+      "status": "PASS"
+    },
+    {
+      "name": "model_calls_False_not_exact_zero",
+      "status": "PASS"
+    },
+    {
+      "name": "model_calls_True_not_exact_zero",
+      "status": "PASS"
+    },
+    {
+      "name": "model_calls_1_not_exact_zero",
+      "status": "PASS"
+    },
+    {
+      "name": "live_source_identity_changed_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "live_claim_token_changed_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "stale_API_readback_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "same_class_authorization_instance_shadow_refuses",
+      "status": "PASS"
+    }
+  ],
+  "original_engine_pure_CodeTypes": true,
+  "original_owner_reader_on_scratch": true,
+  "authenticated_API_double": true,
+  "application_initializers": false,
+  "native": false,
+  "Provider": false,
+  "production": false,
+  "qualification": "AUTHOR_SOURCE_VALIDATION_ONLY"
+}

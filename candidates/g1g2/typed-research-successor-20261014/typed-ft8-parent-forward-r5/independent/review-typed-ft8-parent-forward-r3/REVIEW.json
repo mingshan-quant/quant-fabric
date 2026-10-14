@@ -1,0 +1,97 @@
+{
+  "schema": "independent_typed_FT8_parent_decorator_delta_review_r3",
+  "verdict": "NO_GO_STDLIB_CONTEXT_DISPATCH_BODY_UNQUALIFIED",
+  "actual_utc": "2026-10-14T07:17:10.301758+00:00",
+  "manifest_sha256": "cc80986ab90376c09295c8bad7f5bcd5680ea57cd5b90d4323999438a471a0b3",
+  "files": 86,
+  "bytes": 1101642,
+  "all_size_SHA_gitblob_match": true,
+  "contract": {
+    "path": "SOURCE_CONTRACT_FINAL.json",
+    "bytes": 18398,
+    "sha256": "a9c6c280b02059bc285cde30c42cdd7b23967d3ca3e38789b198ae41926482bb"
+  },
+  "source_qualification_scope": "Only decorator/private/current IO/native class declaration and CP writer qualification delta; original146 suites not repeated.",
+  "reused_R2": {
+    "path": "review-typed-ft8-parent-forward-r2/REVIEW.json",
+    "bytes": 7124,
+    "sha256": "9974c66c3506b016f25c7222dd569b294e9d9a6065ed2a16198dddb484e487da"
+  },
+  "actual_author_delta_replays": {
+    "decorator": 29,
+    "CP_binding": 8,
+    "private_definition24": "reused internally by29 decorator fixture; no separate full graph suite rerun"
+  },
+  "independent_delta_tests": {
+    "decorator": 11,
+    "CP_binding": 8
+  },
+  "old_four_CEs_refused": true,
+  "positive_findings": [
+    "Actual AST declaration now controls contextmanager acceptance. All4 originalR2 counterexamples independently refuse; declared original IO/private context wrappers remain accepted.",
+    "Physicalstdlib contextmanager and wraps/update_wrapper code, globals, pointer, defaults, closure/wrapped relation and metadata are checked. Added wrapper attribute, nested inner __wrapped__ and extra helper default independently refuse.",
+    "Real original Live/MetadataCheckpoint constructor fixture and CP dependency qualification8-case replay passes. Independent wrong-bound-self read/load/sync_directory/owned/immutable/commit each rejects; restored qualification passes with no writer execution."
+  ],
+  "new_proven_counterexample": {
+    "changed_object": "contextlib._GeneratorContextManager.__enter__",
+    "change": "Replace method on the same actual class with inert lambda; keep physicalstdlib source, class pointer and wrapper helper CodeType unchanged.",
+    "actual_checker_result": "current.sources and loaded.contextmanager_source still accept. A newly created inert standard generator context manager executes replacement __enter__, without entering original generator.",
+    "CP_impact_source_replay": "Same change is accepted by actual finite_execution.Window.bind_CP_writers over actual MetadataCheckpoint fixture; no CP context enter or CP writer was invoked.",
+    "cause": "contextmanager_source checks _GeneratorContextManager identity only, without checking its actual dispatch method/base bodies.",
+    "original_Source_or_stdlib_disk_changed": false
+  },
+  "necessary_minimum_forward": "Qualify source-declared method bodies/bases/dependencies of the actual stdlib generator context manager participating in helper dispatch (constructor/enter/exit and needed inherited bodies), rather than accepting only the cached class pointer. Keep valid decorated calls and actual CP binding accepted; oldsource/unknown and guard semantics unchanged. Reviewer does not modify author source.",
+  "evidence": {
+    "run_independent.py": {
+      "bytes": 4037,
+      "sha256": "b29f044a9426809f613465e0b705685dd21123a27f1b1003afae7a65a7d21792"
+    },
+    "AUTHOR_DECORATOR_REPLAY.json": {
+      "bytes": 4927,
+      "sha256": "bc4e467c08fd24f9ee1bf4e1ba0c97942fcc2534c3af353f00d9539ea98b0078"
+    },
+    "SOURCE_READBACK.json": {
+      "bytes": 22616,
+      "sha256": "55c51fd7e9f290a126635970237fb95498546684edb2b6d85ec5cf43387af8f3"
+    },
+    "INDEPENDENT_RESULTS.json": {
+      "bytes": 1404,
+      "sha256": "f9c86bf5522178ec625c50f5aaa38ab9dce653c3757936dc1c2d44f2978ae1ec"
+    },
+    "run_CP_delta.py": {
+      "bytes": 1817,
+      "sha256": "1f3811fc57e0b62a70be4dbbc4ed9ab735e4d9991c8d75c326b24c8db315e760"
+    },
+    "CP_BINDING_AUTHOR_REPLAY.json": {
+      "bytes": 1437,
+      "sha256": "23918fd00745a5f0bd69ba68df16fb0d46e2e231a60e985d666fa86c840ae2fd"
+    },
+    "CP_DELTA_RESULTS.json": {
+      "bytes": 1174,
+      "sha256": "6e66772bba7e31ff234bc3e782ba2a802d453767d531fc5b976978e590d933f7"
+    },
+    "REVIEW_ATTEMPTS.json": {
+      "bytes": 253,
+      "sha256": "74975fdff12b9fdc8e0f9fc42939694bc152efbdb985a14eb8f49e56b3af37fe"
+    }
+  },
+  "scope_limits": [
+    "R3 frozen bytes and oldR2 NO_GO preserved. This is a narrow new source-dependency defect, not a claim about7801/188 native failure or a project-wide stop.",
+    "ACK/result/lease renewal, canonical26 realm fence, exact actual Worker/source composition, real day/P/currentJob and FT9 gates remain separately documented; no actual resource or grant fabricated.",
+    "Old source control transaction/96MiB plan and signed128MiB ceilings reused unchanged. Source corrections must be independently accepted before adoption through Main."
+  ],
+  "activities": {
+    "candidate_source_edits": false,
+    "stdlib_disk_edits": false,
+    "temporary_in_memory_mutations_restored": true,
+    "source_fixture_MetaCP_constructor": true,
+    "inert_stdlib_context_constructed": true,
+    "CP_context_entered_or_writer_called": false,
+    "Windows": false,
+    "native": false,
+    "API": false,
+    "Provider": false,
+    "production": false,
+    "grant": false
+  }
+}

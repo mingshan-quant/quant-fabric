@@ -1,0 +1,33 @@
+--- original0745/research_deterministic_grant.py
++++ forward-v3/research_deterministic_grant.py
+@@ -649,14 +649,14 @@
+     require(type(resource) is dict and set(resource) == {'schema_version', 'generation',
+             'observed_utc', 'business_day', 'ram_total_bytes', 'ram_available_bytes',
+             'd_free_bytes', 'd_project_net_growth_bytes', 'active_compute_processes',
+-            'temporary_peak_bytes', 'outstanding_task_ids', 'source_identity'}, 'resource_observation_fields')
+-    require(resource['schema_version'] == 'worker_deterministic_resources_v1'
++            'temporary_peak_bytes', 'outstanding_task_ids', 'source_identity', 'd_retained_growth_reservation_bytes'}, 'resource_observation_fields')
++    require(resource['schema_version'] == 'worker_deterministic_resources_v3'
+             and resource['generation'] == generation and resource['business_day'] == business_day(now)
+             and 0 <= (now - timestamp(resource['observed_utc'])).total_seconds() <= 90
+             and type(resource['source_identity']) is str and SHA.fullmatch(resource['source_identity']),
+             'resource_observation_identity')
+     for field in ('ram_total_bytes', 'ram_available_bytes', 'd_free_bytes',
+-                  'd_project_net_growth_bytes', 'active_compute_processes', 'temporary_peak_bytes'):
++                  'd_project_net_growth_bytes', 'active_compute_processes', 'temporary_peak_bytes', 'd_retained_growth_reservation_bytes'):
+         require(type(resource[field]) is int and resource[field] >= 0, 'resource_integer:' + field)
+     require(resource['source_identity'] == value.get('runtime_source_hash'), 'resource_producer_source')
+     active = sorted(t['task_id'] for t in tasks.values() if t.get('target_node') == node
+@@ -692,10 +692,10 @@
+     require(resource['ram_total_bytes'] > 0
+             and resource['ram_available_bytes'] - limits['ram_peak_bytes'] >= (resource['ram_total_bytes'] + 3) // 4,
+             'ram_margin_25pct')
+-    peak = max(resource['temporary_peak_bytes'], limits['temporary_peak_bytes'])
++    peak = resource['temporary_peak_bytes'] + limits['temporary_peak_bytes']
+     require(resource['d_free_bytes'] >= max(20 * 1024**3, 2 * peak), 'd_free_margin')
+     additional = 0 if current_task else limits['max_output_bytes_per_execution']
+-    require(resource['d_project_net_growth_bytes'] + reserved + additional
++    require(resource['d_project_net_growth_bytes'] + resource['d_retained_growth_reservation_bytes'] + reserved + additional
+             <= limits['max_project_bytes_per_business_day'], 'd_business_day_cap')
+     return value
+ 

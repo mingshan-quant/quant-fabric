@@ -1,0 +1,6 @@
+{
+  "initial": "Reviewer injected setattr into contextlib, where no qualified method uses that LOAD_GLOBAL. Acceptance did not demonstrate a dispatch defect.",
+  "correction": "Inject setattr in actual functools.update_wrapper globals; retain LOAD_GLOBAL-specific scope.",
+  "source_edits": false,
+  "no_new_source_CE_claimed": true
+}

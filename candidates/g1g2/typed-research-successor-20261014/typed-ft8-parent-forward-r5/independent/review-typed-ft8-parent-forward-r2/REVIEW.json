@@ -1,0 +1,148 @@
+{
+  "schema": "independent_typed_FT8_parent_forward_r2_source_review_v1",
+  "verdict": "NO_GO_DECORATOR_DECLARATION_QUALIFICATION",
+  "actual_utc": "2026-10-14T07:00:23.880935+00:00",
+  "manifest_sha256": "b709ee8f5361530dfcff783af79ba6c1eb5e8fa99e7d08b2a339fe95e0973f63",
+  "files": 82,
+  "bytes": 1072055,
+  "all_size_SHA_gitblob_match": true,
+  "contract": {
+    "path": "SOURCE_CONTRACT_FINAL.json",
+    "bytes": 17306,
+    "sha256": "0e942556a01748f6918c302775522c685885b0b6460e5e25f01431a89f8b3a6d"
+  },
+  "author_actual_replay_cases": 146,
+  "replays": [
+    {
+      "path": "REPLAY_run.json",
+      "tests": 58,
+      "bytes": 5478,
+      "sha256": "db8accd2f7e437444cae67f189d6624550a47e2013043d02b0fa7c2b7a3bd67a"
+    },
+    {
+      "path": "REPLAY_private_ft8_graph.json",
+      "tests": 24,
+      "bytes": 2854,
+      "sha256": "9663db989a218b3679e1c5c2b4cfd2ae663c968da24c87d68d3c354825e64061"
+    },
+    {
+      "path": "REPLAY_finite_parent.json",
+      "tests": 22,
+      "bytes": 2882,
+      "sha256": "8b9dce7c57e1d30dd678b0e76a86cc43fdb76492ed5b671091d3d6fab645bfc2"
+    },
+    {
+      "path": "REPLAY_storage_authorization.json",
+      "tests": 20,
+      "bytes": 2169,
+      "sha256": "0f576f1ea34c5e008e4f1fd41fb661c1b62f7225623d8a6710504519a824b5bd"
+    },
+    {
+      "path": "REPLAY_resource_acquisition.json",
+      "tests": 5,
+      "bytes": 907,
+      "sha256": "b3e50a8279181e443fc2bba3aadda38d37771ee5348d59da575387afc38e2705"
+    },
+    {
+      "path": "REPLAY_cp_writer_binding.json",
+      "tests": 8,
+      "bytes": 1437,
+      "sha256": "23918fd00745a5f0bd69ba68df16fb0d46e2e231a60e985d666fa86c840ae2fd"
+    },
+    {
+      "path": "REPLAY_plan_budget.json",
+      "tests": 9,
+      "bytes": 1513,
+      "sha256": "81673b84d9de1e92bd048d9eed9fc765d0de247734cf16b81e6252d58c75747b"
+    }
+  ],
+  "independent_counterexamples": 4,
+  "counterexamples": [
+    {
+      "name": "actual_fixed_private_graph_qualifies",
+      "status": "PASS"
+    },
+    {
+      "name": "ordinary_scoped_import_wrapped_in_genuine_contextmanager",
+      "status": "COUNTEREXAMPLE",
+      "actual_qualified": true,
+      "original_AST_decorator_list_empty": true,
+      "changed_call_result": "_GeneratorContextManager instead of original private IO view",
+      "original_function_executed": false
+    },
+    {
+      "name": "ordinary_function_added_wrapped_None",
+      "status": "COUNTEREXAMPLE",
+      "actual_qualified": true
+    },
+    {
+      "name": "typed_io_sources_ordinary_base_method_context_wrapped",
+      "status": "COUNTEREXAMPLE",
+      "actual_qualified": true,
+      "original_disk_source_unchanged": true
+    },
+    {
+      "name": "current_sources_ordinary_base_method_context_wrapped",
+      "status": "COUNTEREXAMPLE",
+      "actual_qualified": true,
+      "original_disk_source_unchanged": true
+    }
+  ],
+  "proven_problem": {
+    "function": "loaded.function",
+    "mechanism": "Unwrap decision uses getattr(__wrapped__,None), without checking source AST decorators. Genuine contextlib helper code/closure wrapping a nondecorated function is wrongly accepted; ordinary __wrapped__=None is not distinguished from attribute absence.",
+    "related_source_checks": [
+      "current.sources",
+      "io.sources"
+    ],
+    "actual_cases": [
+      "Ordinary fixed graph.scoped_import replaced by contextlib.contextmanager(original) qualifies loaded.module; call returns context manager without running original IO view.",
+      "Ordinary original scoped_import with __wrapped__=None still qualifies.",
+      "Original base ResearchDIO._validate_task context-wrapped passes both actual current.sources and io.sources despite original AST having no decorator."
+    ],
+    "source_bytes_unchanged": true,
+    "real_native_or_original_app_constructor": false
+  },
+  "necessary_narrow_forward_fix": "Allow contextmanager wrapping only when the exact source AST declares that decorator, qualify actual helper CodeType/globals/defaults/closure/wrapped pointer and function defaults, reject any __wrapped__ on ordinary functions; apply to affected private and current/typed IO qualification paths. Root original writer owns repair; reviewer does not edit frozen R2.",
+  "observed_preparation_scope": [
+    "All seven author suites actually replayed146 cases. Exact private original helper definitions/missing-public-validator bridge, Job/child pointer checks, CP bound methods and storage authorization tests ran within their declared offline seams.",
+    "96MiB G/64MiB payload/32MiB margin/6 file names and original signed128MiB upper ceiling were checked by actual source arithmetic/counter tests;4KiB metadata overhead6455296 yields min107118592. It is a numerical source plan, not universal allocator proof.",
+    "Actual source finite transaction ordering DAYpending/reserve->sample->RESERVED->STARTED->counted directories->bounded-child->physical post/retention is tested with explicit authenticated/resource/native/CP boundaries doubled. No actual128MiB grant or current numericalP obtained.",
+    "Unknown/post-overshoot, original exception identity and no-refund/retry controls were exercised in source fixtures. These successful preparations do not cure the independently proved decorator qualification defects."
+  ],
+  "scope_limits": [
+    "R2 source combination remains NO_GO for adoption until narrow forward source correction and corresponding independent delta review. This is not a real Windows failure or a whole-project stop.",
+    "Retain prior failed256MiB plan, old grants/reservations/costs/UNKNOWN and frozen R2 originals. Old smaller task requests cannot be silently raised to min107118592; actual geometry and signed reservation must fit new reviewed task contract.",
+    "Current real187/188 full method/source composition, ACK/result/renewal parent effects, current-realm canonical26/fence, actual fullP/day/Job and FT9 kernel remain explicitly described in ENTRY_AND_REMAINING. They are not invented prerequisites to reviewing this source and are not resolved by this review.",
+    "Shared180/187 maintenance and original authenticated grant/lifecycle modules are unchanged. No model/Provider/production/native/Resource/admission/engine/research/OOS/economic success is asserted."
+  ],
+  "raw_evidence": {
+    "run_loaded_ce.py": {
+      "bytes": 3152,
+      "sha256": "53c72343655c4b303080bcec33f7f88db1800aeea57012f4c79b4fc0b50275c7"
+    },
+    "LOADED_COUNTEREXAMPLES.json": {
+      "bytes": 1231,
+      "sha256": "d5e31e27dbe28d96bbabd749299f87d340deaa6c33fefbf4a3ea4d923ed0b61d"
+    },
+    "SOURCE_READBACK.json": {
+      "bytes": 21585,
+      "sha256": "7328c51443aae52731972174e7da33c443e93bd362b3d5c1af4f669b3346423d"
+    },
+    "REVIEW_ATTEMPTS.json": {
+      "bytes": 360,
+      "sha256": "cd76309f38fa64321e2dfc4479d52f1817b831b4be1c8bd69d2116526afacb60"
+    }
+  },
+  "activities": {
+    "candidate_source_edits": false,
+    "private_source_definition_and_control_fixtures": true,
+    "original_constructor_executed": false,
+    "Windows": false,
+    "native": false,
+    "API": false,
+    "Provider": false,
+    "production": false,
+    "new_grant": false
+  }
+}

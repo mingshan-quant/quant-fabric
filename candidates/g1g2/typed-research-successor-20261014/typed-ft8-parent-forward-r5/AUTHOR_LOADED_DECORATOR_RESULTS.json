@@ -1,0 +1,153 @@
+{
+  "schema": "typed_loaded_AST_decorator_author_r3",
+  "tests": 29,
+  "cases": [
+    {
+      "name": "actual_fixed_private_module",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_public_current_with_AST_declared_contexts",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_public_IO_with_AST_declared_contexts",
+      "status": "PASS"
+    },
+    {
+      "name": "private_declared_contextmanager_execution",
+      "status": "PASS"
+    },
+    {
+      "name": "review_CE_ordinary_private_genuine_contextmanager",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:typed_private_undeclared_wrapper"
+    },
+    {
+      "name": "review_CE_ordinary_private_wrapped_null",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:typed_private_undeclared_wrapper"
+    },
+    {
+      "name": "review_CE_qf_typed_migration_r2.current_ordinary_base_contextmanager",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:typed_private_undeclared_wrapper"
+    },
+    {
+      "name": "qf_typed_migration_r2.current_ordinary_base_wrapped_null",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:typed_private_undeclared_wrapper"
+    },
+    {
+      "name": "review_CE_qf_typed_migration_r2.io_ordinary_base_contextmanager",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:typed_private_undeclared_wrapper"
+    },
+    {
+      "name": "qf_typed_migration_r2.io_ordinary_base_wrapped_null",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:typed_private_undeclared_wrapper"
+    },
+    {
+      "name": "qf_typed_migration_r2.current_ordinary_live_wrapped_null",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:typed_private_undeclared_wrapper"
+    },
+    {
+      "name": "qf_typed_migration_r2.io_ordinary_live_wrapped_null",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:typed_private_undeclared_wrapper"
+    },
+    {
+      "name": "declared_context_missing_wrapper",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:typed_private_declared_context_wrapper_missing"
+    },
+    {
+      "name": "wrapper_defaults_changed",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:typed_private_context_wrapper_changed"
+    },
+    {
+      "name": "wrapper_kwdefaults_changed",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:typed_private_context_wrapper_changed"
+    },
+    {
+      "name": "nested_inner_wrapped_null",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:typed_private_context_wrapper_changed"
+    },
+    {
+      "name": "wrapper_pointer_null_changed",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:typed_private_context_wrapper_changed"
+    },
+    {
+      "name": "wrapper_closure_pointer_changed",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:typed_private_context_wrapper_changed"
+    },
+    {
+      "name": "source_AST_decorator_binding_changed",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:typed_declared_contextmanager_binding_changed"
+    },
+    {
+      "name": "stdlib_contextmanager_pointer_changed",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:stdlib_contextmanager_changed"
+    },
+    {
+      "name": "stdlib_contextmanager_defaults_changed",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:stdlib_contextmanager_changed"
+    },
+    {
+      "name": "wrapper_helper_code_changed",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:typed_private_context_wrapper_changed"
+    },
+    {
+      "name": "wrapper_helper_globals_changed",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:typed_private_context_wrapper_changed"
+    },
+    {
+      "name": "inner_source_defaults_changed",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:native_loaded_defaults_changed"
+    },
+    {
+      "name": "stdlib_helper_generator_dependency_changed",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:stdlib_contextmanager_dependency_changed"
+    },
+    {
+      "name": "stdlib_wraps_defaults_changed",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "typed_engine_r1:stdlib_wraps_defaults_changed"
+    },
+    {
+      "name": "restored_public_current",
+      "status": "PASS"
+    },
+    {
+      "name": "restored_public_IO",
+      "status": "PASS"
+    },
+    {
+      "name": "restored_private_graph",
+      "status": "PASS"
+    }
+  ],
+  "original_reviewer_CEs_reused": 4,
+  "definition_fixture_cases_reused": 24,
+  "original_application_top_imports": false,
+  "native": false,
+  "API": false,
+  "Provider": false,
+  "Windows": false,
+  "new_authority": false,
+  "independent_review": false
+}

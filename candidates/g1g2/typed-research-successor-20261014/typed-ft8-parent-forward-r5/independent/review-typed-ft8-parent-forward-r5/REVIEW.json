@@ -1,0 +1,88 @@
+{
+  "schema": "independent_typed_FT8_namespace_and_renewal_combination_review_r5",
+  "verdict": "LIMITED_TYPED_PARENT_SOURCE_DELTA_GO_NOT_NATIVE_RESOURCES",
+  "actual_utc": "2026-10-14T07:33:47.292504+00:00",
+  "manifest_sha256": "44a06d42e75f08b436cdb9bac8a69cb383e30c9be4b7a33e2d05225f76c69d53",
+  "files": 95,
+  "bytes": 1128428,
+  "all_size_SHA_gitblob_match": true,
+  "contract": {
+    "path": "SOURCE_CONTRACT_FINAL.json",
+    "bytes": 20513,
+    "sha256": "bc2a35637221ce1ccaf3d2c49d708a93a0a9cc2972884866ef639d7fa9b35a69"
+  },
+  "combined_source_scope": "R5 fixed namespace checker plus exact reused R4 manager dispatch/CP/claim-renewal source delta over prior R2 preparation; not complete live parent closure.",
+  "actual_selected_replays": {
+    "R5_namespace": 18,
+    "R5_CP": 8,
+    "internal_decorator_fixture": "29 within18 namespace test setup, prior definition fixture reused internally; full242 suite not repeated"
+  },
+  "actual_independent_checks": {
+    "R5_namespace": 17,
+    "R5_CP": 9,
+    "R4_same_claim_renewal_exact_source_reuse": 22
+  },
+  "findings": [
+    "R5 qualifies actual LOAD_GLOBAL bindings for contextmanager,wraps,update_wrapper and all4participating manager class methods; actual function builtins namespace must be real builtin dictionary. Module shadows for required next/getattr/RuntimeError/StopIteration/BaseException and functools setattr/partial refuse.",
+    "ExactCodeType/globals function built with counterfeit captured builtins rejects. Old same-class manager body mutation also remains rejected. Restored genuine inert generator enters and exits original standard method code.",
+    "Actual MetaCP/CP writer binding now rejects old manager body and namespace nextCE. Wrong-bound-self read/load/sync/owned/immutable/commit refuse; restored bind/unbind passes with no writer or CP context execution.",
+    "R4 storage_authorization and finite_execution source bytes exactly equal R5. Prior22sameclaim independent renewal results reused: genuine original receipt readback plus fresh exact8field API, immutable task/grant/caps/generation/claim and old2400elapsed boundary preserved; failed readback/transport latches without retry.",
+    "R2 original4undeclared-wrapperCE and R3 class-bodyCE and R4 namespaceCE evidence remain fixed; new limited combination closes those qualification defects. Source index/pins and finite failure enums remain part of the reviewed closure; no version hash allowlist introduced."
+  ],
+  "reused_review": {
+    "path": "review-typed-ft8-parent-forward-r4/REVIEW.json",
+    "bytes": 3680,
+    "sha256": "5a61755b49df8f1bfbf84913ae3072cc8f49ffe9433944ad7237fb65638aee83"
+  },
+  "evidence": {
+    "run_namespace_delta.py": {
+      "bytes": 3993,
+      "sha256": "45613b0368a65c25a13ca1f4a566dcc96515347eab9a02dbe32d5694e174b256"
+    },
+    "AUTHOR_NAMESPACE_REPLAY.json": {
+      "bytes": 2078,
+      "sha256": "59ff2df5468696d40839b679f4ca25add7e54837f1f4b1ff29015a2a87a75998"
+    },
+    "SOURCE_READBACK.json": {
+      "bytes": 24997,
+      "sha256": "01043793ca4dfd1bec675b70838009da09ea80759bbfa1e48a0e3a467e563f94"
+    },
+    "NAMESPACE_DELTA_RESULTS.json": {
+      "bytes": 1809,
+      "sha256": "f04c27346bd47a83b1572b22015d7d690b888bfe6c36807e94ca67e1e48eb8a8"
+    },
+    "run_CP_delta.py": {
+      "bytes": 1918,
+      "sha256": "c10e0187a0026f3016763667466dd288e633d1853a5b023e5bf67896c71a21dc"
+    },
+    "CP_DELTA_RESULTS.json": {
+      "bytes": 1173,
+      "sha256": "4590a6ea5ded437ec3dfa4a89dcff4ed5ee449b7e514635ea9e4344bc366410e"
+    },
+    "REVIEW_ATTEMPTS.json": {
+      "bytes": 335,
+      "sha256": "2520cb0b423da8d745673f75982e468b661453aebd0f0ae1c5d962c0edaf1d2b"
+    }
+  },
+  "remaining": [
+    "Main exact actual187/188 source/caller/parent integration and loaded package identity still need their applicable composition acceptance; no actual fullWorker source substituted from fixture.",
+    "ACK/result settlement parent effects and real current-realm26/queue fence plus numerical P/day/currentJob remain explicit engineering/live gates, not fabricated zero or Owner paperwork blockers.",
+    "Storage renewal consumes existing received original heartbeat renewal and sameAPI authority; it mints neither grant nor lease and does not extend total2400window. Signed128MiB cap,96MiB plan/64payload/32margin, old charges/UNKNOWN/Root/counts/costs/OOS unchanged.",
+    "Actual source resource allocation, Windows job/filesystem, native adoption/research/economic qualification not established. API reply/current qualification and filesystem mappings in tests are declared seams.",
+    "FT9 readonly kernel/cost compatibility remains separate; genericCLI forbidden source path remains held. Old sources,R2/R3/R4 NO_GO bytes and failures are retained."
+  ],
+  "activities": {
+    "candidate_source_edits": false,
+    "temporary_in_memory_stdlib_mutations_restored": true,
+    "actual_MetaCP_fixture_constructor": true,
+    "inert_stdlib_manager_only": true,
+    "CP_writers_or_context_entered": false,
+    "Windows": false,
+    "native": false,
+    "API": false,
+    "Provider": false,
+    "production": false,
+    "new_grant": false,
+    "whole242_repeated": false
+  }
+}

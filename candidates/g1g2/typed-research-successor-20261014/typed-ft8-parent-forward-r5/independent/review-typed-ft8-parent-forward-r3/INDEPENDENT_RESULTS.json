@@ -1,0 +1,59 @@
+{
+  "schema": "independent_typed_decorator_forward_r3",
+  "cases": [
+    {
+      "name": "oldCE_loaded_genuine_context_on_ordinary",
+      "status": "PASS"
+    },
+    {
+      "name": "oldCE_loaded_plain_wrapped_None",
+      "status": "PASS"
+    },
+    {
+      "name": "oldCE_current_ordinary_base_wrapped",
+      "status": "PASS"
+    },
+    {
+      "name": "oldCE_typed_ordinary_base_wrapped",
+      "status": "PASS"
+    },
+    {
+      "name": "restored_current_actual_declared_contexts",
+      "status": "PASS"
+    },
+    {
+      "name": "restored_typed_actual_declared_contexts",
+      "status": "PASS"
+    },
+    {
+      "name": "extra_wrapper_attribute",
+      "status": "PASS"
+    },
+    {
+      "name": "ordinary_inner_wrapped_None",
+      "status": "PASS"
+    },
+    {
+      "name": "helper_extra_default",
+      "status": "PASS"
+    },
+    {
+      "name": "changed_generator_class_method_still_qualified_CE",
+      "status": "COUNTEREXAMPLE",
+      "original_stdlib_source_unchanged": true,
+      "actual_stdlib_pointer_and_helper_code_unchanged": true
+    },
+    {
+      "name": "restored_contextmanager_class_and_current",
+      "status": "PASS"
+    }
+  ],
+  "tests": 11,
+  "old_four_CEs_refused": true,
+  "new_stdlib_dependency_CEs": 1,
+  "native": false,
+  "application_constructor": false,
+  "original_CP_context_entered": false,
+  "production": false,
+  "candidate_source_changed": false
+}
