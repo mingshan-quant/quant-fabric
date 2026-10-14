@@ -1,0 +1,85 @@
+{
+  "schema": "Main_internal_actual188_bounded_source_read_definition_v1",
+  "authority": "original Cloud source owner asks Main internal read only; no Owner input or production change",
+  "input": {
+    "original188_zip_sha256": "30fe2d15736c5ab413407195aaeaf685afd1cefe744a21e0044fad59e9f706b9",
+    "Worker_path": "local_worker_client.py",
+    "Worker_bytes": 720324,
+    "Worker_sha256": "afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd",
+    "raw_manifest_sha256": "0a4c70ff3ed522bf344c981a4ea0b640b5ddbd611de1a9ea498fe1d1d8fc7af8",
+    "semantic_manifest_identity": "b0004f4234532976ee4445f2752f550f2454bed682080a0937d7c8ddf5734032"
+  },
+  "methods": [
+    "__init__",
+    "_queue_pending_result",
+    "_queue_evidence_outbox",
+    "_flush_result_outbox",
+    "_flush_evidence_outbox",
+    "_research_d_atomic_active_state",
+    "_clear_active_task_state",
+    "_restore_durable_task_state",
+    "execute_task",
+    "_run_process",
+    "_write_active_task_state",
+    "_release_local_task_after_commit",
+    "_research_note_ack",
+    "heartbeat",
+    "submit_result",
+    "_heartbeat_loop",
+    "_claim_context_for_task",
+    "_write_runtime_identity",
+    "_setup_logging",
+    "_normalize_market_type",
+    "_normalize_exchange_name",
+    "_normalize_pairs_for_market",
+    "_deep_merge_preserve",
+    "_freqtrade_api_server_block",
+    "_write_json_config_preserve",
+    "_freqtrade_2026_required_config_defaults",
+    "_apply_freqtrade_2026_required_config_defaults",
+    "_write_public_freqtrade_config",
+    "_freqtrade_pair_filename",
+    "_freqtrade_ohlcv_json_path",
+    "_safe_identifier",
+    "_safe_strategy_filename",
+    "_deploy_strategy_payload_file"
+  ],
+  "required_projection": {
+    "each_method": [
+      "verbatim UTF8 source segment including decorators",
+      "start_lineno",
+      "end_lineno",
+      "bytes",
+      "sha256",
+      "ast.dump(include_attributes=False) sha256"
+    ],
+    "class": [
+      "name",
+      "verbatim bases/decorator AST",
+      "all methods name/start/end/bytes/SHA/AST digest only"
+    ],
+    "module": [
+      "verbatim imports and constant assignment source expressions; do not evaluate",
+      "atomic_write_json",
+      "now_iso",
+      "retry_request"
+    ],
+    "source_rows": [
+      "public IO2bc/livee824/owner0ca/config426672/lifecycle2175",
+      "shared180 process/health/cost/core",
+      "FT8 preparation/channel/child",
+      "deterministic_preengine",
+      "cost templates"
+    ]
+  },
+  "missing_method": "Report exact absent name; do not synthesize an186 body or silently rename. Actual class method index can resolve genuine alternate callsite only by original source evidence.",
+  "effects": [
+    "no exec/import of Worker/API/application",
+    "no endpoint/task/claim/Model/Provider call",
+    "no live DB/config/key/environment values",
+    "no permission change",
+    "no ZIP extraction to live tree",
+    "source stdout/private evidence file only on Main original transport"
+  ],
+  "scope": "Only the named source slicing needed for source-method preserving integration. Main original builder retains complete actual preimage; no full ZIP transfer or global root audit."
+}
