@@ -1,0 +1,47 @@
+[
+  {
+    "after": {
+      "bytes": 13010,
+      "git_blob_sha1": "3f1143c12afdd89e1ccc8179da111afdb59fc2a6",
+      "sha256": "b6da0d25b5bc39f401a820db68cc50ddfaa314c02698e542ec3fa7eb4cde5019"
+    },
+    "before": {
+      "bytes": 12108,
+      "git_blob_sha1": "4eae45f8c72a87c09111ebd19d8205e64db04eed",
+      "sha256": "99144bc4fa38e615aa965144238dd3c94c512e578a443bc4a2742b1d8a862bf8"
+    },
+    "coverage": "existing_CP_r2_composition_review",
+    "path": "runtime/qf_typed_migration_r2/resources.py",
+    "role": "private_runtime"
+  },
+  {
+    "after": {
+      "bytes": 20491,
+      "git_blob_sha1": "43d4e5749096f44eee7169c50a9cb736fb764b06",
+      "sha256": "6556d10922944857ebec855e4fb51a33340548b53a32dde66a0db8070a6a15fa"
+    },
+    "before": {
+      "bytes": 20302,
+      "git_blob_sha1": "7c3891c6241ef132a29e06ad00211129299485c9",
+      "sha256": "acc0c3862bd1e235a6ee3ad698bca5f07e77a85bfb5bdd1fd2dbf74fade0fe63"
+    },
+    "coverage": "existing_CP_r2_composition_review",
+    "path": "runtime/qf_typed_migration_r2/diagnostics.py",
+    "role": "private_runtime"
+  },
+  {
+    "after": {
+      "bytes": 22441,
+      "git_blob_sha1": "c334aad5d088822744ecefb9d9897db32860f94d",
+      "sha256": "436300fcb90db0bc801acd189f57556f67347b2643d4d6c0178a4227c7fc97eb"
+    },
+    "before": {
+      "bytes": 22218,
+      "git_blob_sha1": "ad9bb14af556dd647dba74e76a24e1c0e1bbc103",
+      "sha256": "0fb2936b3a8179a55cc21b11d3158344a3ef0f63919c3db5deec867b787bfcd2"
+    },
+    "coverage": "existing_CP_r2_composition_review",
+    "path": "DIAGNOSTIC_CONTRACT.json",
+    "role": "finite_diagnostic_contract"
+  }
+]

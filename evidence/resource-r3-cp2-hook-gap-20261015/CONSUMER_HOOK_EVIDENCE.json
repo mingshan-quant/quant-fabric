@@ -1,0 +1,46 @@
+{
+  "consumer_location": "closure/upstream/research_deterministic_grant_forward_v3.py:fresh_resource; original authenticated latest_node_state workers[node].deterministic_resources",
+  "existing_native_partial_diagnostic_is_not_R3_CP2": "evidence/Worker190-fixed-package/qf_d_project_owned_writer.py:160 imports public qf_d_resource_producer.produce, not private R3+CP2 entry",
+  "methods": [
+    {
+      "end_line": 2866,
+      "line": 2767,
+      "method": "heartbeat",
+      "source": "def heartbeat(self):\n        mem_total, mem_avail = self._get_memory_full()\n        summary = self.model_valve.daily_summary()\n        runtime = self._write_runtime_identity(\"running\")\n        payload = {\n            \"node_id\": self.node_id,\n            \"hostname\": self._system_info[\"hostname\"],\n            \"status\": self.load_valve.current_mode.value,\n            \"cpu_percent\": self._get_cpu(),\n            \"memory_used_gb\": round(mem_total - mem_avail, 1),\n            \"disk_free_gb\": self._get_disk_free(),\n            \"worker_version\": VERSION,\n            \"package_hash\": self._local_package_hash(),\n            \"source_hash\": runtime.get(\"disk_source_hash\", \"\"),\n            \"runtime_source_hash\": runtime.get(\"runtime_source_hash\", \"\"),\n            \"package_identity_status\": runtime.get(\"package_identity_status\", \"\"),\n            \"manifest_identity_hash\": runtime.get(\"manifest_identity_hash\", \"\"),\n            \"runtime_instance_id\": self._runtime_instance_id,\n            \"runtime_pid\": os.getpid(),\n            \"process_started_at\": self._process_started_at,\n            \"activation_nonce\": self._activation_nonce,\n            \"startup_owner\": self._startup_owner,\n            \"capabilities\": self.capabilities(),\n            \"supported_task_types\": self.supported_task_types(),\n            \"last_seen\": now_iso(),\n            # V1.1 extended fields\n            \"cpu_status\": \"ok\" if self._get_cpu() < 85 else \"high\",\n            \"memory_total\": round(mem_total, 1),\n            \"memory_available\": round(mem_avail, 1),\n            \"memory_probe_source\": getattr(self, \"_last_memory_probe_source\", \"\"),\n            \"disk_free\": round(self._get_disk_free(), 1),\n            \"network_status\": self._get_network_status(),\n            \"ac_power_status\": self._get_power_status(),\n            \"current_mode\": self.load_valve.current_mode.value,\n            \"current_task\": self.config.get(\"current_task\", \"\"),\n            \"current_claim_id\": self._current_claim_context.get(\"claim_id\", \"\"),\n            \"lease_token\": self._current_claim_context.get(\"lease_token\", \"\"),\n            \"worker_generation\": self._runtime_instance_id,\n            \"last_cooldown_time\": self._last_cooldown_time or \"never\",\n            \"model_calls_today\": summary[\"total_calls\"],\n            \"model_calls_by_task\": summary[\"model_calls_by_task\"],\n            \"model_call_reasons\": summary[\"model_call_reasons\"],\n            \"model_call_last_reason\": summary[\"model_call_last_reason\"],\n            \"model_call_last_result_path\": summary[\"model_call_last_result_path\"],\n            \"model_budget_status\": summary[\"budget_status\"],\n            \"model_cooldown\": self.model_valve.model_cooldown,\n            \"hub_backlog_status\": \"ok\" if self.hub_valve.backlog < 5 else \"backlogged\",\n            \"hub_http_health\": dict(self._hub_http_health),\n        }\n        try:\n            resp = retry_request(lambda: self.client.post(\"/api/node/heartbeat\", payload), self.logger, max_retries=2)\n            self._record_hub_http_success(\"/api/node/heartbeat\")\n            self.logger.debug(f\"Heartbeat: {resp.get('status')}\")\n            io = getattr(self, \"_research_d_io\", None)\n            if io is not None and hasattr(io, \"note_original_lease_renewal\"):\n                io.note_original_lease_renewal(resp, payload)\n            release_signal = bool(\n                resp.get(\"stale_current_task_recovered\")\n                or resp.get(\"current_task_terminal_released\")\n            )\n            if release_signal and self.config.get(\"current_task\"):\n                try:\n                    state = json.loads(self._active_task_state_path.read_text(encoding=\"utf-8\"))\n                except Exception:\n                    state = {}\n                if state.get(\"phase\") in {\"CLAIMED\", \"RUNNING\", \"RUNNING_CHECKPOINT\"}:\n                    self._write_active_task_state(\n                        state.get(\"task\") if isinstance(state.get(\"task\"), dict) else {\n                            \"task_id\": self.config.get(\"current_task\", \"\")\n                        },\n                        \"ABANDONED_BY_FENCE\",\n                        hub_recovery_response=resp,\n                    )\n                    self.config[\"current_task\"] = \"\"\n                    self._current_claim_context = {}\n                    self._clear_active_task_state()\n                elif resp.get(\"current_task_terminal_released\"):\n                    # Hub has result/evidence truth for this task. Clear any\n                    # handoff/queued local phase; retaining it would block\n                    # every future claim after a successful update.\n                    self.config[\"current_task\"] = \"\"\n                    self._current_claim_context = {}\n                    self._write_runtime_identity(\"running\")\n                    self._clear_active_task_state()\n        except Exception as e:\n            self._record_hub_http_failure(\"/api/node/heartbeat\", e)\n            self.logger.warning(f\"Heartbeat failed: {e}\")\n            try:\n                self._secure_transport_fallback(self._registration_payload())\n                fallback_reply = retry_request(\n                    lambda: self.client.post(\"/api/node/heartbeat\", payload),\n                    self.logger,\n                    max_retries=2,\n                )\n                self._record_hub_http_success(\"/api/node/heartbeat:tls_fallback\")\n                io = getattr(self, \"_research_d_io\", None)\n                if io is not None and hasattr(io, \"note_original_lease_renewal\"):\n                    io.note_original_lease_renewal(fallback_reply, payload)\n            except Exception as fallback_exc:\n                self.logger.warning(f\"TLS transport fallback delayed: {fallback_exc}\")"
+    },
+    {
+      "end_line": 13593,
+      "line": 13590,
+      "method": "_get_memory_full",
+      "source": "def _get_memory_full(self):\n        total, avail, source = reliable_memory_gb()\n        self._last_memory_probe_source = source\n        return total, avail"
+    },
+    {
+      "end_line": 13599,
+      "line": 13597,
+      "method": "_get_disk_free",
+      "source": "def _get_disk_free(self):\n        try: return round(shutil.disk_usage(self.work_dir).free / (1024**3), 1)\n        except: return 0.0"
+    },
+    {
+      "end_line": 13620,
+      "line": 13617,
+      "method": "_heartbeat_loop",
+      "source": "def _heartbeat_loop(self):\n        while self._running:\n            self.heartbeat()\n            time.sleep(self.config.get(\"heartbeat_interval_sec\", 60))"
+    }
+  ],
+  "next_integration": "Main arranges applicability review; then original Cloud single RUN candidate may integrate resource0.3 source. No new controller, Root modification, production adoption or dispatch here.",
+  "observed_gap": "Fixed190 heartbeat does not call R3+CP2 produce or emit deterministic_resources. No existing resource getter hook is proved by this composition.",
+  "producer_entry": "closure/runtime/qf_typed_migration_r2/resources.py:produce(worker)",
+  "source_scope_relation": "Worker190 evidence is integration context only, outside the31 composed members and reused R3+CP2 review scope",
+  "type": "fixed_source_read_only_not_current_runtime_reverification",
+  "worker_member": {
+    "bytes": 721315,
+    "git_blob_sha1": "14576c39d999dfafc802ba241205b5cf07d893f1",
+    "sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b"
+  },
+  "worker_package": {
+    "bytes": 2213384,
+    "git_blob_sha1": "2d888689d32bb3d1bd5275b88d60a937099f49f1",
+    "sha256": "d3debc17e6cfbbfb49ce1fa8379137e6fd320e053e795742ef8737b9d7bfae6f",
+    "source_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/worker187-caller-preparation/190-newsource-resume-r1/local-worker-client_windows_v1.1.23.190.zip"
+  }
+}

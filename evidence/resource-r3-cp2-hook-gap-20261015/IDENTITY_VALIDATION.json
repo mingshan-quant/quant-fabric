@@ -1,0 +1,33 @@
+{
+  "CP_r2_source": {
+    "bytes": 76559,
+    "manifest_sha256": "36a7a1e77ba5609c1338643b4ba837402977c478f3ecd65619500a7d735b94c7",
+    "members": 8
+  },
+  "CP_r2_transport": {
+    "Main_received_bytes_match": true,
+    "bytes": 78577,
+    "manifest_sha256": "1ed436691bb40182d27d6cdd266b0b052820b172fa7b6e08278d77325034ee11",
+    "members": 9,
+    "source_MANIFEST_is_ninth_member": true
+  },
+  "R3": {
+    "bytes": 443351,
+    "manifest_sha256": "3c98b5fd6de1ea13b473420141df1dee395505f5dd46b429a482a0a93d4f15c6",
+    "members": 31
+  },
+  "Windows_grant_HELD_unchanged": true,
+  "composed_manifest": {
+    "bytes": 15455,
+    "git_blob_sha1": "2442f33a2ed48ce0a6ff69da3aca83f994506b77",
+    "sha256": "7306105e6de1e64990f1c8e8142aeaff474e8bf32053fda6740093f895fb8d19"
+  },
+  "native_dynamic_tests": 0,
+  "network_SSH_model_secret_dispatch": false,
+  "new_fee_permission": false,
+  "no_original_source_writes": true,
+  "original_dependencies_matching": 36,
+  "private_runtime_imports": 0,
+  "source_tests_replayed": 0,
+  "type": "author_data_identity_only_not_independent_acceptance"
+}
