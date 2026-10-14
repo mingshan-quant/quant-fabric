@@ -1,0 +1,17 @@
+{
+  "new_task_is_not_one_call": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+  "observed_utc": "2026-10-09T09:52:17.749137+00:00",
+  "old_1_60_scope": "Earlier unsent approval within current factory task; actual new Provider sends remain zero",
+  "old_available_slots_carried_over": false,
+  "old_probe_scope": "2026-10-05 SDK governance probes, before current factory task",
+  "old_record_mutation": false,
+  "old_two_probe_actual_charge": null,
+  "old_two_probe_state": "UNKNOWN_HELD_PRESERVED",
+  "refund": false,
+  "schema": "qf_prior_cost_history_preservation_v1",
+  "scope": "Factory governance, applicable adoption, one cost-after research and successor receiving",
+  "source": {
+    "file": "OWNER_SOURCE.md",
+    "sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2"
+  }
+}

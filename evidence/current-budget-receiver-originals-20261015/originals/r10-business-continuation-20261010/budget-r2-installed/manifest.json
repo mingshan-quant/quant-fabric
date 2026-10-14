@@ -1,0 +1,473 @@
+{
+  "schema": "qf_native_author_delivery_v1",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "scope": "engineering_custody_only",
+  "purpose": "CE01/CE02 exact original-ledger send boundary successor; no activation",
+  "source_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "recipient_thread_id": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "namespace": "evidence/business-day-budget-r2-20261010",
+  "commit": null,
+  "tree": null,
+  "git_status": "NOT_ATTEMPTED_R3_UNKNOWN_PRESERVED",
+  "total_files": 76,
+  "total_bytes": 1020002,
+  "files": [
+    {
+      "path": "evidence/business-day-budget-r2-20261010/ACTUAL_COUNTEREXAMPLE_RECEIVED.json",
+      "size_bytes": 1294,
+      "sha256": "6797055e6150c30a7550c5d61262dc07977e82d4978bfa1368459b38dff5f61e",
+      "blob_id": "1521715b4d54d2de6bacfa5bd80484befc3a9275"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/AGENTS.md",
+      "size_bytes": 1521,
+      "sha256": "48cef3e2fd42e94a935a59f06f7781ad506b22cd3ef45226f6aceefa38ac5cb9",
+      "blob_id": "71f17b78111bb72c2d228e6f2edfce811de201a5"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/CLAIM_TRIAGE.md",
+      "size_bytes": 3391,
+      "sha256": "c46c52552f8451009ee733dc5a584c7ff49dcc030108999715024fdc364cc1ab",
+      "blob_id": "7ef7b21d42411c4eed481d1225120f683cacb780"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/ENTRYPOINTS.json",
+      "size_bytes": 1473,
+      "sha256": "2d04388a7f25eeb068bd990c5caf22f64978ae3433503e88c9436acd3e6bcb97",
+      "blob_id": "62a62fc2f280cbc651b627bb5211baa890304f12"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/INDEPENDENT_INPUT_RECEIVED.json",
+      "size_bytes": 592,
+      "sha256": "cbce9ada284a08b70e89bcdc360c217022b6baf4cd852bca9c8f75a32406a049",
+      "blob_id": "8cdde43b3a53e4868ef77cf15d9dfd0ec33cfe0e"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/INPUT_CONTRACT.json",
+      "size_bytes": 3871,
+      "sha256": "6d01aad72f44ed3942532b63d818ec9bcb851ddfe3786fd01b0f27d28283ef50",
+      "blob_id": "5fa5b6b773ccaef8e457bb2d46b15e5b6b7b8a18"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/R1_README_PREIMAGE.md",
+      "size_bytes": 8990,
+      "sha256": "74f8048c8f5ba7df54509390184400ab0a6ad5a1fb281f3c3b2fdfdeb42c2537",
+      "blob_id": "fca4e1274e4c51b4236aee5bb772c2d4d2eb2f84"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/R2_CLOSEOUT.json",
+      "size_bytes": 1788,
+      "sha256": "1a8a8076ead766f803578199ac3e2e061a0d279d3f5e2ea04debf41fe7f94f46",
+      "blob_id": "f457e49868839858219b36b26aea5be303c62e9d"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/README.md",
+      "size_bytes": 4208,
+      "sha256": "cbd1e482545caac12c5f333fbca09044c7928498424fabf6fe6237279631c45b",
+      "blob_id": "73ebf404a11bbf5487d411d64c272a210a0351f2"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/RECEIVED.json",
+      "size_bytes": 483,
+      "sha256": "ca93b79bb688abae5873ed80dd6d32f6e4ee2d4e2aaf2e736d1c27e5b500459f",
+      "blob_id": "c471a6f22fbee1e44cfa3086942a595acd87c3c4"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/RESOURCE_BACKEND_IDENTITY.json",
+      "size_bytes": 2682,
+      "sha256": "3511cbc618eb16fcb307b27f55ede9a6a9cda48f3cd9657684a69bc9cc0edffe",
+      "blob_id": "8a4ea7d650413903083165806e529e784db6f6cc"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/SOURCE_INDEX.json",
+      "size_bytes": 9683,
+      "sha256": "6c6d32701755e393a7aa17f63be8f4e4d1156ccefe7eea56078cb53dff807067",
+      "blob_id": "18623a1d0e6f4e558915e15f5867dcafb063038f"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/TEST_RESULTS.json",
+      "size_bytes": 955,
+      "sha256": "84e43c9a2b757cd0b0d9c7bcfccfc438c06277c8b74e0bd23bb2844216fbb9f5",
+      "blob_id": "6be742332c7daf4555329a5bf24403db3d50bc30"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/independent-r1-originals/CANDIDATE_INPUT_VERIFIED.json",
+      "size_bytes": 8567,
+      "sha256": "ce75316c3a6f0260b98dd40c90eae9219df33c2bc7f0245579b09187af46422c",
+      "blob_id": "7a88ec191d8f0e9d43246a5071374fb23c1a2c33"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/independent-r1-originals/CLI_HELP.stderr.txt",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "blob_id": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/independent-r1-originals/CLI_HELP.stdout.txt",
+      "size_bytes": 982,
+      "sha256": "b8786f868acd9c4e9421f948e30ece6c2e99852933188d5768a75a1c0f1bcd1c",
+      "blob_id": "8812cea1339ad55961209417d756244ff5d9d5d8"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/independent-r1-originals/CLOUD_BUDGET_FINDINGS.json",
+      "size_bytes": 1219,
+      "sha256": "c2f418170d8cff74a8aa9b83d4f31f6f67269f100ed31b65717cad5da5efa239",
+      "blob_id": "72944b054df878b0c9cba103b4c02644742501ee"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/independent-r1-originals/CLOUD_BUDGET_FINDINGS.txt",
+      "size_bytes": 7139,
+      "sha256": "18d58c01fa3597c1b7870b99463911c81852a6e8f16e867a68c7a703b7b1e6c3",
+      "blob_id": "3dd4cf065b154732134d8f2605bbf7c22a08ca14"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/independent-r1-originals/INDEPENDENT.stderr.txt",
+      "size_bytes": 1655,
+      "sha256": "247271a1e5c5fb6b363126125aeb1752768bf2587604733bd089df86225c596e",
+      "blob_id": "356502bea37fbd79f5b773076ec45161ac23305d"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/independent-r1-originals/INDEPENDENT.stdout.txt",
+      "size_bytes": 2966,
+      "sha256": "9e52ac8d427708c8bac4c508ef6aa336b700b4246352847eb2da125d1ba30b24",
+      "blob_id": "96bba9a52c8c7dd286e7cbe6410749df2ff1a4ca"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/independent-r1-originals/INDEPENDENT_CASE_RESULTS.json",
+      "size_bytes": 2966,
+      "sha256": "9e52ac8d427708c8bac4c508ef6aa336b700b4246352847eb2da125d1ba30b24",
+      "blob_id": "96bba9a52c8c7dd286e7cbe6410749df2ff1a4ca"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/independent-r1-originals/ORIGINAL_37.stderr.txt",
+      "size_bytes": 4612,
+      "sha256": "29676d590a65a090518ee986c669d94eb816d18d2f6a6ea3af89b8245bf04be1",
+      "blob_id": "aabeabaabe5c8442f23842ebf4b2bb96c96595c3"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/independent-r1-originals/ORIGINAL_37.stdout.txt",
+      "size_bytes": 26,
+      "sha256": "a49e1e683f03d566f7172fdef4e41010b838afc6aa9dd7340f4294e2f27fdc3b",
+      "blob_id": "a3285bc9dffe7f54942d8fc2a8ed1864022bc9d4"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/independent-r1-originals/REVIEW_MANIFEST.json",
+      "size_bytes": 2030,
+      "sha256": "7f9dc9e7d9768fa746f4cd7d4fdadec65f3d11a326acbe02e91d133b86fe6037",
+      "blob_id": "82f17e1b057f45cedbfc99bcfd71cb98d4109b88"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/independent-r1-originals/independent_cases.py",
+      "size_bytes": 12120,
+      "sha256": "c9c62d755c3bfe2504f57db835ee6f88eacc52537c68567ad4e48726d54eba5e",
+      "blob_id": "ce5d44f15a10208af2a98e936a8e323b43b89a6f"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/independent-r1-originals/review_runner.py",
+      "size_bytes": 2332,
+      "sha256": "9d35e0f6596630a29bd48258d12a4aa9c90686588d13983f3d49994604c2fc97",
+      "blob_id": "e6d02a5b336991cdb3e56c9d57cbc8025988e10a"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/inputs/OWNER_SOURCE.md",
+      "size_bytes": 26098,
+      "sha256": "a9ec162f2b8205b54d3f4d11df7c5b34dc5fd6aa99559ac1d1b6f2434f30e743",
+      "blob_id": "90e57b605bf05b52429e2191eaa1070b47416d94"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/inputs/SOP-2.19.md",
+      "size_bytes": 52295,
+      "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+      "blob_id": "05403e1fd8e96f23b39d645d68c33b6d4ccce722"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/native/CLI_FREEZE.stderr",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "blob_id": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/native/CLI_FREEZE.stdout",
+      "size_bytes": 982,
+      "sha256": "18c8d5288529a3d55ce53f7e642bc5dec3ed4553bf84572e9b8e8a01c51c525e",
+      "blob_id": "e0d8daca60d0d42ce9e8b1246d425c4349d30b60"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/native/CLI_R2_HELP.stderr",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "blob_id": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/native/CLI_R2_HELP.stdout",
+      "size_bytes": 982,
+      "sha256": "18c8d5288529a3d55ce53f7e642bc5dec3ed4553bf84572e9b8e8a01c51c525e",
+      "blob_id": "e0d8daca60d0d42ce9e8b1246d425c4349d30b60"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/native/TEST_FREEZE.stderr",
+      "size_bytes": 4612,
+      "sha256": "4d09805fb7ee4d4c3c93e4935e717fa4be27c213a2b453026049bc0022c7946e",
+      "blob_id": "dae831c39a89785cb75b1d3b73cc1727a7216cb5"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/native/TEST_FREEZE.stdout",
+      "size_bytes": 26,
+      "sha256": "a49e1e683f03d566f7172fdef4e41010b838afc6aa9dd7340f4294e2f27fdc3b",
+      "blob_id": "a3285bc9dffe7f54942d8fc2a8ed1864022bc9d4"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/native/TEST_HISTORY.json",
+      "size_bytes": 45819,
+      "sha256": "bafde72af00f9e9464e23454619be25903948921ad12d66a410e406c01f16df1",
+      "blob_id": "a35655df0278b01ce402fd256055b2bd3b589b5f"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/native/TEST_R2_01.stderr",
+      "size_bytes": 21599,
+      "sha256": "0d137e0eadeba89e4ecce8f0d415ef463aa7faf9a59c7690cc41d423de475427",
+      "blob_id": "d75a03b79aed0af4ff0a36b98a29c9bf1f375735"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/native/TEST_R2_01.stdout",
+      "size_bytes": 26,
+      "sha256": "a49e1e683f03d566f7172fdef4e41010b838afc6aa9dd7340f4294e2f27fdc3b",
+      "blob_id": "a3285bc9dffe7f54942d8fc2a8ed1864022bc9d4"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/native/TEST_R2_02.stderr",
+      "size_bytes": 9266,
+      "sha256": "5473af332a06d3e04761ae551acd5573b2bdc093d97eb37baf03936467ee4118",
+      "blob_id": "0efaae168dd69c565bd83d74d078d4a51655287b"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/native/TEST_R2_02.stdout",
+      "size_bytes": 26,
+      "sha256": "a49e1e683f03d566f7172fdef4e41010b838afc6aa9dd7340f4294e2f27fdc3b",
+      "blob_id": "a3285bc9dffe7f54942d8fc2a8ed1864022bc9d4"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/native/TEST_R2_03.stderr",
+      "size_bytes": 7032,
+      "sha256": "fd3df304be16252943694cd7979658085a8210aee961dc5505ccf4821c52224f",
+      "blob_id": "836ddceaf7d7e2f3cb6cc8693ec82b2430781d04"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/native/TEST_R2_03.stdout",
+      "size_bytes": 26,
+      "sha256": "a49e1e683f03d566f7172fdef4e41010b838afc6aa9dd7340f4294e2f27fdc3b",
+      "blob_id": "a3285bc9dffe7f54942d8fc2a8ed1864022bc9d4"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/business_day_budget.py",
+      "size_bytes": 20615,
+      "sha256": "4ca6ce9d792f7a6bf99b90021a7ff7230530e9cbf8a77ffbbf1ce1808eda86fc",
+      "blob_id": "67a92e539e55285032251efb879a3a2dcf5f23d4"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/consumer_capture.py",
+      "size_bytes": 4599,
+      "sha256": "5d546102b99423a14ae516ffdb761f803ae4b453ec00a1e98fb18c01b638c004",
+      "blob_id": "7861a88067315dd364e1326af4731432388b1aa5"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/cost_review_scope.py",
+      "size_bytes": 51390,
+      "sha256": "ff019157d14fb7f4fcdff18866555d6c8529ee3b3126999d21970114f6685eae",
+      "blob_id": "3b462caa3e93400ef737552ed7b866991b09b0b2"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/daily_budget_cli.py",
+      "size_bytes": 6105,
+      "sha256": "ce4f19609818681f7517c63a3bdd12410f18e69ce030347078f017185455a9c4",
+      "blob_id": "72eb47a50431f457986db3dbf01d20bc1d5b1f2b"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/daily_native_entry.py",
+      "size_bytes": 9239,
+      "sha256": "346bf324bb96aa6cdd8e83201ec9b99e67dc2d3547829acbb66793db1733d50d",
+      "blob_id": "389a147ad800da04874b2e8b93357b63115f63e1"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/daily_review_binding.py",
+      "size_bytes": 2189,
+      "sha256": "c5cfe081dd76f4a59a2298121fce8fcaac3ee50d1ecf4acda28b0d3162ff449c",
+      "blob_id": "5ef86540965c2a78c4cbdd1ba2641e1eb42ddd49"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/daily_wire_gate.py",
+      "size_bytes": 5608,
+      "sha256": "f6ad667f25b5f67c9773a5e4c1e4f60d8cc5d101983dd6bc185ebce1fa488d77",
+      "blob_id": "f390bd0713532c1bb3b056148108e56db2546d7c"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/decoded_protocol.py",
+      "size_bytes": 3687,
+      "sha256": "f19f083ba8ab394b0e46c71dbfd9f4164e91c6d1d2ce94bf81c313560cc1e4b8",
+      "blob_id": "1f90d779c1cb30271e3ede331fee8a0469dec209"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/ledger_recovery.py",
+      "size_bytes": 11104,
+      "sha256": "972b8fa65973d74579208da425c9300cf4978245eda0947117a0af16599dc59e",
+      "blob_id": "763aea99790ed8ca8b00f01ea70787b856394631"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/native_cost_review.py",
+      "size_bytes": 5243,
+      "sha256": "b937319d7cb818f1cb16b78a696c91a82e6209956b98c5f6ed3fb410fe7ab136",
+      "blob_id": "00d17cef165933f3b459dbd5b1a73f21c6cc968b"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/native_governance_shared.py",
+      "size_bytes": 17051,
+      "sha256": "c62667e4eec391e32623cbd7a78ac12fc1ee095e2b2e7bfd9667c530c636c98d",
+      "blob_id": "4cd963204396eb0472885791a5da40f50aa5915d"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/outbound_budget_20261005.py",
+      "size_bytes": 6664,
+      "sha256": "952ae70615e4021923846d95048a981fa2ef81308c69bab121e4f1b37e3d6903",
+      "blob_id": "902683c30676af95506e5296a21d97a4a256ba87"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/repair_contract.py",
+      "size_bytes": 4340,
+      "sha256": "b38bfdc53799a634f2299eebf3bd6ff126dba95cabdc2d9cb160c7a34495591f",
+      "blob_id": "314472090dcc9a67802fcb126427203e25f1852b"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/resource_decision_handoff.py",
+      "size_bytes": 4641,
+      "sha256": "be4fb01afa9601ee0120c72a4b367f52545aab3a19cc63d5244125625208dc91",
+      "blob_id": "24b64be4b1155265d65bb32f4209caea9925b651"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/review_phase_contract.py",
+      "size_bytes": 18689,
+      "sha256": "777900c3edd211e44120098d61fcc172f63c226186c645d747d4a9124d9e4bb9",
+      "blob_id": "e550de5d2a82d8bdd0bf1e63aed4d4da1b0c965d"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/review_terminal_observation.py",
+      "size_bytes": 3930,
+      "sha256": "38b4effdceccabc54fe7a8fe0acecb9d663d2353a78fd03ff99e0a552caabb2b",
+      "blob_id": "c7cc630af3ee6c77194c625ecf147315b707197e"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/sdk_once_policy.py",
+      "size_bytes": 10813,
+      "sha256": "9cbf46d3d3ee9e2f0e606a7f7834c68e4ec1c8806ba6107a112009d200173f45",
+      "blob_id": "fb331c85a78e2baf37de7883602534552900e910"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/shared_peak_send.py",
+      "size_bytes": 25481,
+      "sha256": "847731f0afdda62f502f6aacd0c0718c7ea1969c7b58be482f4afcb93dd14bfc",
+      "blob_id": "6c04f7e57ba97222a163a0509e8887afa1d19766"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/task_authority.py",
+      "size_bytes": 8810,
+      "sha256": "eb3f57751a28f7c0e602c634f11940844a0197c3a75ac943a8a1f5aefaf45a49",
+      "blob_id": "68e82dcafef5f24910dde35cc795f3c3f8fa73a3"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/runtime/task_ledger.py",
+      "size_bytes": 20879,
+      "sha256": "1150d602a89d46251466ec068a5e204f50aa6499dde0a2b1144226895878d742",
+      "blob_id": "301ab0d7dd5cd19f640253f69677f6ca3afa2c86"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/tests/legacy_scope_r10_r2.py",
+      "size_bytes": 50386,
+      "sha256": "4b6db2ea792bcdad481db908da40079b22a6c57ab142b81311a028e9c1fe2d1e",
+      "blob_id": "38afd49d59cf04627ca068ce82a7a1e74d90b522"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/tests/phase_fixture.py",
+      "size_bytes": 23209,
+      "sha256": "15e334b512b9f7721fa52924a861b9113f73139f82af7f524d7155c64d37c967",
+      "blob_id": "ef6021c2682043d9cfcbd79537adb3e38ba90a25"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/tests/run_offline.py",
+      "size_bytes": 1541,
+      "sha256": "a5c66b21a33178c6f293ea5d5823f27239f98e2c9354cd2353abfb60cc7a7e8a",
+      "blob_id": "a0d03b0d1b1aa8c5193e44bb1e908eec5d46a1bc"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/tests/scope_fixture.py",
+      "size_bytes": 11720,
+      "sha256": "ff6d902000237b2f445e441cd77dd1aaf19d97327001bbb225ec244266f16d90",
+      "blob_id": "9ede3df6700dd44b80d73e2e9279248d6208197a"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/tests/sources/qf_native_execution_contract.py",
+      "size_bytes": 12377,
+      "sha256": "e7fa0d4f0558d92aacc8bc3ec9adf51e058c6c9f965646d9b17f88f29a936dac",
+      "blob_id": "f0f202d7d27ab92abeca94599c60ba977f5df05f"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/tests/sources/qf_research_cashflow.py",
+      "size_bytes": 31834,
+      "sha256": "50fa8bb871dfa718e59c94245714e7e0b6392b4a0b276eff3b7d871ff98154e6",
+      "blob_id": "6b50ee1e80cae1cc1a5d17aeb6074b3cdba2174e"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/tests/sources/research_development_publication.py",
+      "size_bytes": 27678,
+      "sha256": "f573014b51191dfa38efcee85433a5b8cf604b0a9f0505df287e7757a356f08f",
+      "blob_id": "4b3c5a3b25f53e2d29ba3c873b00acf1d3b9adc0"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/tests/sources/research_development_supply.parent-r4.py",
+      "size_bytes": 85123,
+      "sha256": "55c22ba3c7cb01b392252cce676e00c20e34c0108af9dd989faa26d7272556d0",
+      "blob_id": "986a9e4c20694e4cd6566cc5b82246c0bd15a0b5"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/tests/sources/research_development_supply.py",
+      "size_bytes": 85268,
+      "sha256": "cefda6c8299efec43559830347bf575eb9969b7e825d6479716260c9bc86df79",
+      "blob_id": "7e65e61f31b7b2924b33f0b8dfb69bde0b698d9c"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/tests/sources/research_development_supply_contract.py",
+      "size_bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259",
+      "blob_id": "20b47a788f6ec668e0d2a070b116b24f12406f32"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/tests/sources/research_material_projection.py",
+      "size_bytes": 62670,
+      "sha256": "8cd96b4705569f13d5ffe720159dca11cbf817b74a4422a7714924eaf994fdd9",
+      "blob_id": "065b3c582bff4a7d554a25dd8e40b21494949abd"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/tests/sources/research_supply_migration.py",
+      "size_bytes": 56059,
+      "sha256": "69f8a21fe510022a03248a8e143141e19b902faf71f51a51213901b7f4ba7f04",
+      "blob_id": "a7c449551389b556f223e7e58e38d1b64e716dde"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/tests/state_fixture.py",
+      "size_bytes": 4298,
+      "sha256": "24d200717d0ce4d4aef8403ef8272e26a5b1aa880ec473cbe74f64185bca057a",
+      "blob_id": "ee6133abd80ce10bef6f29bb0416b46a1e51955c"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/tests/test_business_day_budget.py",
+      "size_bytes": 35973,
+      "sha256": "547764b589d262a8e59b9de7dba71aa9d3dfb7b6092eef958b737fcf56e8ee7b",
+      "blob_id": "9ba6fe78c5a4b945bc15d26c56338fc67e38bc0e"
+    },
+    {
+      "path": "evidence/business-day-budget-r2-20261010/tests/test_send_boundary_r2.py",
+      "size_bytes": 10042,
+      "sha256": "156c65245fce4332159431840743bf7795418262001558151ec55518ce29cb0d",
+      "blob_id": "7505b48f7532c6b3f8993ec78bcb22b76c50ce76"
+    }
+  ]
+}

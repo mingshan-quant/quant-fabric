@@ -1,0 +1,25 @@
+{
+  "Jev_and_other_API": "No invocation in current task; any later request must reserve under same complete-task ledger before send",
+  "Main_subagents_Cloud_Dots": "Existing subscription execution; no new purchase or third-party Provider call authorized outside this shared journal",
+  "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+  "current_external_paid_channel": "One fixed installed Hermes/deepseek-flash governance send only",
+  "existing_Hub_Worker": "Existing prepaid hardware/compute; no new capacity/data purchases in current execution",
+  "financial_registration_not_research_or_acceptance_qualification": true,
+  "future_retries": "No automatic retry; spent stages and reserved risk are never reset",
+  "new_external_spending_detected_so_far": 0,
+  "observed_utc": "2026-10-09T09:52:17.749137+00:00",
+  "old_unknown_history": {
+    "file": "historical-cost-preservation.json",
+    "sha256": "e92e277661e76645b2efa8c4ebec7870d629ecacbc98aff6195d05c44b1c30d6"
+  },
+  "other_actors_actual_source_adoption": "Original Cloud fixed delivery and Dots original two schedules; no new financial resource issued by either",
+  "owner_source": {
+    "file": "OWNER_SOURCE.md",
+    "sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2"
+  },
+  "research_model_channel": "Not enabled by this registration; new qualified adapter must use this ledger before send",
+  "schema": "qf_complete_task_cost_channel_binding_v1",
+  "single_request_peak_reserved_micro_cny": 2162688,
+  "subscription_token_allocation": "NOT_EXPOSED_NOT_TOTAL_SYSTEM_ZERO",
+  "whole_project_or_subscription_cost_zero_claim": false
+}

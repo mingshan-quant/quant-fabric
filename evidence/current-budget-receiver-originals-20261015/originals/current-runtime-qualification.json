@@ -1,0 +1,38 @@
+{
+  "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+  "fresh_installed_pins_and_dependencies": {
+    "file": "host-preflight.json",
+    "sha256": "bd0a074a9a1f9cd49e6577d490ed832064357f79d734688b2eb53aa9b9f07b85"
+  },
+  "future_research_resource_is_a_precondition": false,
+  "future_signature_is_a_precondition": false,
+  "independent_delta_review": {
+    "file": "fee-independent-review.json",
+    "sha256": "6e80208476b320cdce87f454550b729e3b3695ff45e77cb2d0c6c47b70002538"
+  },
+  "main_qualification": "Actual installed runtime, current source, qualified delta and final wire reserve are required together",
+  "native_source_receipt": {
+    "file": "native-source-comment.json",
+    "sha256": "7a019d842f630e75e42b9113e32dc6db9fef7965850c6684f9e3137c1974f7bd"
+  },
+  "owner_source": {
+    "file": "OWNER_SOURCE.md",
+    "sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2"
+  },
+  "production_Root_registry_or_trade_changes": false,
+  "recorded_utc": "2026-10-09T09:52:17.749137+00:00",
+  "resource_binding": {
+    "file": "current-governance-resource-binding.json",
+    "sha256": "c5f18e2c19b74e6e2854216f07ffab437073c5c350aa5b1db3545c2abf03d87b"
+  },
+  "reused_installed_timeout_source_review": {
+    "file": "r6-qualified-scope.md",
+    "sha256": "f61bff4c074120d8025a995db836c471537f0a6be2f8d884d1218edf2bea510c"
+  },
+  "runtime_manifest": {
+    "file": "fee-runtime-manifest.json",
+    "sha256": "02636219feb0c6ae76c35ce877963403370a87dff09d59de07ac76d500ab298f"
+  },
+  "schema": "qf_main_current_governance_execution_qualification_v1",
+  "scope": "One native operational governance call only, not formal acceptance or economic execution"
+}

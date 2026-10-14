@@ -1,0 +1,30 @@
+{
+  "actor": "Main original onsite consumer; not Hermes signer",
+  "automatic_retry": false,
+  "business_day": "Asia/Shanghai 06:00",
+  "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+  "currency": "CNY",
+  "current_scope": "Only this original complete task; subscriptions unexposed, not zero cost",
+  "daily_cap_micro_cny": 100000000,
+  "effective_utc": "2026-10-10T07:51:56.987932+00:00",
+  "expires_utc": "2026-10-11T09:52:17.749137+00:00",
+  "legacy_actual_charge_micro_cny": null,
+  "legacy_journal_head": "e32fd76108ab43bf344ff3b738a72978871e3ef9c9452458832e3fd049e9fb90",
+  "legacy_risk_micro_cny": 15532032,
+  "old_finite_review_cap_micro_cny": 15000000,
+  "old_registered_ceiling_micro_cny": 85800000,
+  "old_registration_not_rewritten": true,
+  "one_next_review_upper_micro_cny": 2228224,
+  "owner_sha256": "a9ec162f2b8205b54d3f4d11df7c5b34dc5fd6aa99559ac1d1b6f2434f30e743",
+  "paid_routes_opened": [
+    "Main-Hub:review",
+    "Main-Hub:governance"
+  ],
+  "receiver_task_id": "t_6d3eba11",
+  "registration_sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914",
+  "research_grant_created": false,
+  "research_model_route": "NOT_ENABLED_UNTIL_SHARED_GATE_AND_REAL_RESOURCE",
+  "root_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+  "schema": "qf_main_direct_owner_daily_forward_resource_binding_v1",
+  "trade_authorized": false
+}

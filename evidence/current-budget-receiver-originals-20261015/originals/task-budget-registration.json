@@ -1,0 +1,37 @@
+{
+  "account": {
+    "file": "account-preinvoke001.private.json",
+    "sha256": "b5ad32182e4cbf16104adee3a6f19eee13ff5f69b6c65ca56b899960972b6e89"
+  },
+  "account_observed_utc": "2026-10-09T09:52:14.009089+00:00",
+  "all_task_cost_channels_bound": true,
+  "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+  "coverage_evidence": {
+    "file": "cost-channel-coverage.json",
+    "sha256": "8dfecf04d8350a2c05bd814ff9d4a8bb04eb09b9421cbf46bef1976bab2ec402"
+  },
+  "deadline_utc": "2026-10-11T09:52:17.749137+00:00",
+  "governance_source_qualification": {
+    "file": "current-runtime-qualification.json",
+    "sha256": "63b752cbb56f5e3e2ecf94ef0f8cecc0b8209e5362a7cad9ea61aa0b14d8a3fd"
+  },
+  "historical_unknown_refs": [
+    {
+      "file": "historical-cost-preservation.json",
+      "sha256": "e92e277661e76645b2efa8c4ebec7870d629ecacbc98aff6195d05c44b1c30d6"
+    }
+  ],
+  "opening_risks": [],
+  "owner": {
+    "file": "OWNER_SOURCE.md",
+    "sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2"
+  },
+  "receiver_task_id": "t_6d3eba11",
+  "recorded_utc": "2026-10-09T09:52:17.749137+00:00",
+  "resource_binding": {
+    "file": "current-governance-resource-binding.json",
+    "sha256": "c5f18e2c19b74e6e2854216f07ffab437073c5c350aa5b1db3545c2abf03d87b"
+  },
+  "resource_ceiling_micro_cny": 100000000,
+  "schema": "qf_complete_task_budget_registration_v1"
+}

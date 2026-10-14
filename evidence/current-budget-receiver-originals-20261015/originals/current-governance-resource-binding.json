@@ -1,0 +1,34 @@
+{
+  "authorized_action": "One current installed Hermes operational governance session with zero tools and no automatic retry",
+  "complete_task_currency_cap_micro_cny": 100000000,
+  "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+  "concurrency": 1,
+  "expires_at": "2026-10-11T09:52:17.749137+00:00",
+  "host_preflight": {
+    "file": "host-preflight.json",
+    "sha256": "bd0a074a9a1f9cd49e6577d490ed832064357f79d734688b2eb53aa9b9f07b85"
+  },
+  "independent_acceptance_signed": false,
+  "issuer": "Codex original onsite integrator recording direct human authority, not Hermes signer",
+  "max_output_tokens": 8192,
+  "maximum_physical_requests": 1,
+  "native_Kanban_claim_created": false,
+  "native_source_receipt": {
+    "file": "native-source-comment.json",
+    "sha256": "7a019d842f630e75e42b9113e32dc6db9fef7965850c6684f9e3137c1974f7bd"
+  },
+  "not_before": "2026-10-09T09:52:17.749137+00:00",
+  "old_blocked_receiving_scope": "Receiving-only history remains; current human comment authorizes this separate native session",
+  "old_receiving_body_mutated": false,
+  "owner_source": {
+    "file": "OWNER_SOURCE.md",
+    "sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2"
+  },
+  "receiver_task_id": "t_6d3eba11",
+  "research_grant_created": false,
+  "resource_source": "Current direct Owner source; actual available existing CNY balance read separately",
+  "result_next_receiver": "Original Hermes governance result collection and original finite allocation qualification/registration",
+  "root_owner": "Hermes/cloud-hub-01; unchanged",
+  "schema": "qf_main_direct_owner_native_governance_binding_v1",
+  "wall_budget_seconds": 420
+}
