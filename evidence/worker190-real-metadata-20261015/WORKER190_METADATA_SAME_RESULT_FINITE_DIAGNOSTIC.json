@@ -1,0 +1,8 @@
+{
+  "utc": "2026-10-14T21:15:54.247Z",
+  "returncode": 0,
+  "signal": null,
+  "stdout": "{\"task_id\": \"qf-r10r2-D-resource190-metadata-20261015-001\", \"same_result_commit\": 7919, \"Host_binding_finite_original\": {\"qualification\": \"UNKNOWN_NOT_AN_ADOPTION_PRECONDITION_PASS\", \"exception_class\": \"ValueError\", \"error_text_exported\": false, \"diagnostic_code\": \"origin_Host_path_changed\", \"diagnostic_only_not_qualification\": true}, \"control_growth_finite_original\": {\"initial_required_bound_bytes\": 4210688, \"allocation_unit_source\": \"actual_native_NTFS_volume\", \"reservation_issued\": false}, \"report_field_names\": [\"Host_binding\", \"control_growth_observation\", \"disk_wide_absence_proven\", \"external_pending_and_all_writer_exclusion\", \"external_pending_source\", \"known_head_exists\", \"known_pending_exists\", \"known_references\", \"metadata\", \"original_recovery_runtime\", \"proposed_control_root\", \"proposed_control_root_exists\"], \"original_fullconfig_or_tokens_exported\": false, \"no_new_worker_task\": true, \"query_only\": true}\n",
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+}

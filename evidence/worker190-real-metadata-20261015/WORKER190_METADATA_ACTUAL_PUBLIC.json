@@ -1,0 +1,257 @@
+{
+  "Provider_calls_by_collector": 0,
+  "absence_is_not_failure_or_no_effect": true,
+  "application_imported": false,
+  "automatic_retry": false,
+  "canonical": {
+    "WAL": "NORMAL_READ_TRANSACTION_NO_IMMUTABLE_NO_COPY",
+    "ceiling_inclusive": 7919,
+    "complete_bounded_window": true,
+    "floor_exclusive": 7915,
+    "index": "sqlite_autoindex_outbox_2",
+    "metadata_rows_examined": 6,
+    "mode": "ro",
+    "pages": 1,
+    "path": "/opt/quant-fabric/14_ledgers/v8_canonical_core.sqlite3",
+    "payload_bytes_read": 17383,
+    "query_only": true
+  },
+  "collector_owned_filesystem_writes": true,
+  "confirmed_ingest_commit_found": true,
+  "consumption_scope": "Observed task claim/lease/result/fence only. Missing cost fields do not prove zero bill or refund; old costs unchanged.",
+  "evidence": [],
+  "expected190_identity": {
+    "manifest_identity_hash": "63bbc0185cd7d10f5f4c89abe463585d012558b39ec7b8a31fdc59e34ee81079",
+    "package_hash": "d3debc17e6cfbbfb49ce1fa8379137e6fd320e053e795742ef8737b9d7bfae6f",
+    "runtime_instance_id": "0186bbbe465841e5af73e40767f8d95e",
+    "runtime_source_hash": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+    "worker_version": "1.1.23.190"
+  },
+  "explicit_filesystem_writes": true,
+  "filesystem_write_scope": {
+    "create_only": true,
+    "directory": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/continuation-20261015/resource-worker190-metadata-caller-r1/forward-r2",
+    "files": [
+      "CAPTURE_PUBLIC.json"
+    ],
+    "mode": "0600"
+  },
+  "finished_utc": "2026-10-14T21:12:40.477989+00:00",
+  "full_checkpoint_charge_global_pending_proven": false,
+  "ingest_result_source": {
+    "bytes": 560,
+    "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/continuation-20261015/resource-worker190-metadata-caller-r1/forward-r2/ingest.result.json",
+    "sha256": "c1ed87bfa91aed8c47eb70ecb0a52b21051db6491d5103017687d51561301bf7"
+  },
+  "ingest_returned_confirmed": true,
+  "intent_source": {
+    "bytes": 3969,
+    "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/continuation-20261015/resource-worker190-metadata-caller-r1/forward-r2/ingest.intent.json",
+    "sha256": "1a7b33cc4783f130c73fe2e0bab06a3a52d1736febbd020ed3b1b14ec2a820c0"
+  },
+  "lease_token_or_token_hash_exported": false,
+  "metadata_branch_may_have_no_evidence_file": true,
+  "metadata_or_resource_acceptance": false,
+  "new_tasks": 0,
+  "no_redispatch_authorized": true,
+  "private_canonical_rows_exported": false,
+  "raw_DB_or_config_exported": false,
+  "read_status": "COMPLETE_BOUNDED_WINDOW",
+  "records": [
+    {
+      "commit_seq": 7916,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "ordinal": 0,
+      "payload_utf8_bytes": 1840,
+      "payload_utf8_sha256": "c747e8c92a573a088d8cf394c0fda8fe256daecc864b162c5c1c813fbec148d5",
+      "projection": {
+        "status": "pending",
+        "task_id": "qf-r10r2-D-resource190-metadata-20261015-001"
+      }
+    },
+    {
+      "commit_seq": 7918,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "ordinal": 0,
+      "payload_utf8_bytes": 2268,
+      "payload_utf8_sha256": "699390b176306d3fc0f65ad9b3fa7c1981496c1d6b8192936f1c0d729465738b",
+      "projection": {
+        "claim_id": "e287641d96784c84909d9db2a1927ba5",
+        "claimed_by": "local-01",
+        "lease_expires_at": "2026-10-14T21:26:10.377900+00:00",
+        "lease_fencing_required": true,
+        "lease_seconds": 900,
+        "status": "claimed",
+        "task_id": "qf-r10r2-D-resource190-metadata-20261015-001",
+        "worker_generation": "0186bbbe465841e5af73e40767f8d95e"
+      }
+    },
+    {
+      "commit_seq": 7918,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "ordinal": 1,
+      "payload_utf8_bytes": 2340,
+      "payload_utf8_sha256": "d901a85d9c309ce633edf06585cee309ed9967ef2b5a583268e86fa71d84c58f",
+      "projection": {
+        "claim_id": "e287641d96784c84909d9db2a1927ba5",
+        "claimed_by": "local-01",
+        "lease_expires_at": "2026-10-14T21:26:10.377900+00:00",
+        "lease_fencing_required": true,
+        "lease_seconds": 900,
+        "running_by": "local-01",
+        "status": "running",
+        "task_id": "qf-r10r2-D-resource190-metadata-20261015-001",
+        "worker_generation": "0186bbbe465841e5af73e40767f8d95e"
+      }
+    },
+    {
+      "commit_seq": 7919,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/results.jsonl",
+      "ordinal": 0,
+      "payload_utf8_bytes": 8025,
+      "payload_utf8_sha256": "ae2f9f14a85bcb85e017628235ca0a1f1992978d524c8dd7efb7f105c0f9c1c6",
+      "projection": {
+        "details": {
+          "FT_active_PATH_default_changed": false,
+          "admission_issued": false,
+          "cost_implementation_changed": false,
+          "engine_started": false,
+          "new_ledger": false,
+          "report": {
+            "Host_binding": {
+              "qualification": "UNKNOWN_NOT_AN_ADOPTION_PRECONDITION_PASS"
+            },
+            "disk_wide_absence_proven": false,
+            "known_head_exists": false,
+            "known_pending_exists": false,
+            "known_references": [
+              {
+                "status": "NO_REFERENCE_NOT_DISK_WIDE_ABSENCE"
+              },
+              {
+                "status": "NO_REFERENCE_NOT_DISK_WIDE_ABSENCE"
+              }
+            ],
+            "loaded_IO_type_or_loaded_module_identity_proven": false,
+            "metadata": {
+              "binding_keys_equal": true,
+              "config_path_sha256": "e8402fcfd5085914df48c35947101cc0630693e09e71d145060445122a9396ab",
+              "config_sha256": "345a900f746ebd8446e5548eccb11a57fa66af7397224972bba5b701f49fd693",
+              "disk": {
+                "research_d_io_binding_ref": {
+                  "is_null": true,
+                  "present": false
+                },
+                "research_d_io_required": {
+                  "is_null": true,
+                  "present": false,
+                  "valid_type": true
+                }
+              },
+              "memory": {
+                "research_d_io_binding_ref": {
+                  "is_null": true,
+                  "present": false
+                },
+                "research_d_io_required": {
+                  "is_null": true,
+                  "present": false,
+                  "valid_type": true
+                }
+              }
+            },
+            "original_metadata_not_resource_or_adoption_acceptance": true,
+            "original_recovery_runtime": {
+              "records": [
+                {
+                  "bytes": 262144,
+                  "path_sha256": "edf4661bf9dbe1b20795b643ed510f7b213955921f1728a478b6777d4a9f8e93",
+                  "sha256": "da39450b4e33ae80583f197b1654bb7e0d5298c7f29ffd2161ac1ad557c7f0c6",
+                  "source": "actual_native_read_only_bytes_not_runtime_execution"
+                },
+                {
+                  "bytes": 972,
+                  "path_sha256": "663d8123debff31cb48a267a50782e2353433cefa3be750567604a752ae972dc",
+                  "sha256": "a7dcde20fc68390fe688232022d6b2c18cb29de3a0f5e6748bf4ba2a3e17e457",
+                  "source": "actual_native_read_only_bytes_not_runtime_execution"
+                }
+              ],
+              "status": "OBSERVED_NOT_RUNTIME_ACCEPTANCE"
+            },
+            "original_recovery_runtime_presence": "PRESENT",
+            "proposed_control_root_exists": false
+          }
+        },
+        "details_hash": "76a7f763397ca5bc3e175a9957916c79fec174412aa4297a235bb3ba155f2dd0",
+        "node_id": "local-01",
+        "producer_attestation": {
+          "attestation_hash": "62ebc16edde806d7ee651c6b09ae254f1140425e51ae0f12949d1202ca8e5dbc",
+          "attestation_status": "VERIFIED",
+          "expected190_comparison": {
+            "manifest_identity_hash": "MATCH",
+            "package_hash": "MATCH",
+            "runtime_instance_id": "MATCH",
+            "runtime_source_hash": "MATCH",
+            "worker_version": "MATCH"
+          },
+          "lineage": {
+            "claim_id": "e287641d96784c84909d9db2a1927ba5",
+            "result_id": "result:86f194a3df15fceaf4a4f80301e76972a3cf4ea69b3598fa69ca09f49648a7a0",
+            "task_id": "qf-r10r2-D-resource190-metadata-20261015-001"
+          },
+          "runtime_identity": {
+            "manifest_identity_hash": "63bbc0185cd7d10f5f4c89abe463585d012558b39ec7b8a31fdc59e34ee81079",
+            "package_hash": "d3debc17e6cfbbfb49ce1fa8379137e6fd320e053e795742ef8737b9d7bfae6f",
+            "runtime_instance_id": "0186bbbe465841e5af73e40767f8d95e",
+            "runtime_source_hash": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+            "startup_owner": "task_scheduler_worker_host",
+            "worker_generation": "0186bbbe465841e5af73e40767f8d95e",
+            "worker_version": "1.1.23.190"
+          },
+          "runtime_identity_match": true
+        },
+        "producer_attestation_status": "VERIFIED",
+        "result_id": "result:86f194a3df15fceaf4a4f80301e76972a3cf4ea69b3598fa69ca09f49648a7a0",
+        "status": "success",
+        "task_id": "qf-r10r2-D-resource190-metadata-20261015-001"
+      }
+    },
+    {
+      "commit_seq": 7919,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "ordinal": 1,
+      "payload_utf8_bytes": 2910,
+      "payload_utf8_sha256": "601b15b4041f0fcfedff9ec3708a4328cd3621d889a9370fabc5d501e7e8d0a4",
+      "projection": {
+        "claim_id": "e287641d96784c84909d9db2a1927ba5",
+        "claimed_by": "local-01",
+        "completed_by": "local-01",
+        "has_evidence": false,
+        "lease_expires_at": "2026-10-14T21:26:10.377900+00:00",
+        "lease_fencing_required": true,
+        "lease_seconds": 900,
+        "producer_attestation_hash": "62ebc16edde806d7ee651c6b09ae254f1140425e51ae0f12949d1202ca8e5dbc",
+        "producer_attestation_status": "VERIFIED",
+        "result_details_hash": "76a7f763397ca5bc3e175a9957916c79fec174412aa4297a235bb3ba155f2dd0",
+        "result_fence_status": "lease_fence_match",
+        "result_id": "result:86f194a3df15fceaf4a4f80301e76972a3cf4ea69b3598fa69ca09f49648a7a0",
+        "result_status": "success",
+        "running_by": "local-01",
+        "status": "completed",
+        "task_id": "qf-r10r2-D-resource190-metadata-20261015-001",
+        "worker_generation": "0186bbbe465841e5af73e40767f8d95e"
+      }
+    }
+  ],
+  "registration": [
+    {
+      "commit_seq": 7916,
+      "commit_sha256": "d93298383b567e1fa8fead6d0592a90c7725eb84045a1d0a945b4a26e596cc1c"
+    }
+  ],
+  "result_observation": "RESULT_ROWS_OBSERVED_NOT_INTERPRETED_AS_PASS",
+  "same_result_linkage": "VERIFIED_SAME_TASK_CLAIM_RESULT_TERMINAL_LINKAGE_NOT_METADATA_PASS",
+  "schema": "worker190_original_metadata_public_capture_r1",
+  "started_utc": "2026-10-14T21:12:40.472553+00:00",
+  "task_id": "qf-r10r2-D-resource190-metadata-20261015-001"
+}

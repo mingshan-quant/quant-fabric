@@ -1,0 +1,29 @@
+{
+  "utc": "2026-10-14T21:13:09.459Z",
+  "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/continuation-20261015/resource-worker190-metadata-caller-r1/forward-r2/CAPTURE_PUBLIC.json",
+  "local": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/WORKER190_METADATA_ACTUAL_PUBLIC.json",
+  "bytes": 10983,
+  "sha256": "c626dc52dd7c6e384e36e4bd6a6c607d557d633dd4ee5a2f798b2ddccbc49fc3",
+  "runner_return": {
+    "automatic_retry": false,
+    "elapsed_seconds": 0.20190404809545726,
+    "error_type": null,
+    "failure_code": null,
+    "owned_child_exit_proven": true,
+    "returncode": 0,
+    "state": "CHILD_RETURNED_NOT_BUSINESS_QUALIFICATION",
+    "stderr": {
+      "observed_bytes": 0,
+      "observed_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr_raw_exported": false,
+    "stdout": {
+      "observed_bytes": 10983,
+      "observed_sha256": "c626dc52dd7c6e384e36e4bd6a6c607d557d633dd4ee5a2f798b2ddccbc49fc3"
+    },
+    "stored_stdout_bytes": 10983,
+    "stored_stdout_sha256": "c626dc52dd7c6e384e36e4bd6a6c607d557d633dd4ee5a2f798b2ddccbc49fc3"
+  },
+  "full_hash_readback": true,
+  "privateCanonicalExported": false
+}
