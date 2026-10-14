@@ -1,0 +1,13 @@
+{
+  "utc": "2026-10-14T20:46:59.825Z",
+  "nativeReview": {
+    "sha256": "135479b3bcce2b30a84662210e91fae28d85e90636780553e9102f9a0d55b3b9",
+    "bytes": 26099,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/fingerprint-r2/NATIVE_REVIEW.json"
+  },
+  "decision_consumed": "NATIVE_GO_LIMITED_ACTUAL_FTS_ALIGNMENT_AND_CURRENT220_RESTORATION",
+  "allowed_effect": "ORIGINAL_release-hold_ONLY_EXACT_CURRENT_TRANSACTION",
+  "hold_sha256": "2b80b69d7085433ac5ff251f01f86113d2b12e6b867d0be4ebcbf450e15fbef4",
+  "transaction": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/repair-r4/runs/main-current220-fts-20261015-001",
+  "Root_financial_research_grant": false
+}

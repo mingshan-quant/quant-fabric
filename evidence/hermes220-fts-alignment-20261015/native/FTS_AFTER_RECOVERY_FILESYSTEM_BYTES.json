@@ -1,0 +1,8 @@
+{
+  "utc": "2026-10-14T20:44:21.885Z",
+  "returncode": 0,
+  "signal": null,
+  "stdout": "{\"utc\": \"2026-10-14T20:44:21.481826+00:00\", \"filesystem\": {\"total\": 105285210112, \"used\": 49706409984, \"available\": 51069390848}, \"files\": [{\"name\": \"state.db\", \"identity\": [64771, 2780840], \"logical_bytes\": 1423388672, \"allocated_bytes\": 1423392768}, {\"name\": \"state.db-wal\", \"identity\": [64771, 708744], \"logical_bytes\": 67108864, \"allocated_bytes\": 67108864}, {\"name\": \"state.db-shm\", \"identity\": [64771, 708774], \"logical_bytes\": 262144, \"allocated_bytes\": 262144}], \"DB_opened\": false, \"checkpoint_requested\": false}\n",
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+}

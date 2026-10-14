@@ -1,0 +1,9 @@
+{
+  "utc": "2026-10-14T20:37:51.547Z",
+  "projection_sha256": "a75e3bbe9cb636c7750dda1bbb5a6f98d85a372ee06f30ee5bd2eba7516d1c7f",
+  "returncode": 0,
+  "signal": null,
+  "stdout": "{\"utc\": \"2026-10-14T20:37:51.143455+00:00\", \"path\": \"/opt/quant-fabric/09_configs/hermes/logs/gateway.log\", \"writer_old_pid\": 1168706, \"writer_old_start\": 65034446, \"inode\": 657150, \"offset\": 3178056, \"tail_bytes\": 524229, \"tail_sha256\": \"cc5cb6177e7bab3f6049050332257407e80d52ca65693ad8a3642f34a21f6fb9\", \"matched_window_lines\": 13, \"phases\": [{\"kind\": \"drain\", \"original_BJT\": \"2026-10-15 04:36:16\", \"utc\": \"2026-10-14T20:36:16+00:00\", \"numeric_fields\": [\"+0.00\", \"0.00\", \"False\", \"0\", \"0\", \"0\", \"0\", \"0\", \"0\", \"0\", \"0\"]}, {\"kind\": \"executor\", \"original_BJT\": \"2026-10-15 04:36:16\", \"utc\": \"2026-10-14T20:36:16+00:00\", \"numeric_fields\": [\"+0.11\"]}, {\"kind\": \"DBclose\", \"original_BJT\": \"2026-10-15 04:36:17\", \"utc\": \"2026-10-14T20:36:17+00:00\", \"numeric_fields\": [\"+0.93\"]}], \"warning_count_in_window\": 0, \"debug_close_or_unsaved_events\": \"UNKNOWN\", \"private_messages_exported\": false}\n",
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+}

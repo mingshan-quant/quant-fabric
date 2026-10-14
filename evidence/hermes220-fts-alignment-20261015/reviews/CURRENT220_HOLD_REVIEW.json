@@ -1,0 +1,187 @@
+{
+  "schema": "independent_current220_FTS_hold_wrapper_source_review",
+  "decision": "SOURCE_GO",
+  "scope": "Only Main fts_current220_hold.py exact source b361 and pinned original R4 control dependency, hold-only schema/identity/handoff, plus supplied intended recovery-unit properties. Not old217 hold qualification, not actual drain/stop/recovery/release.",
+  "independent_of_Main_implementation": true,
+  "source_identity": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/fts_current220_hold.py",
+    "bytes": 3782,
+    "sha256": "b361168ddef2206d33d65d1500c9c688bb9f6f15e44a30b5e131c3748ff4885c"
+  },
+  "original_control_identity": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/repair-r4/control_support.py",
+    "bytes": 43396,
+    "sha256": "ab4cc81be5d743c223dceb324728d26cb67e975aad4ad8a81042e46c9c31905f"
+  },
+  "stage": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2",
+  "transaction": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/repair-r4/runs/main-current220-fts-20261015-001",
+  "findings": [],
+  "checked_source_properties": [
+    {
+      "file": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/fts_current220_hold.py",
+      "lines": [
+        10,
+        19
+      ],
+      "fact": "Literal fingerprint-r2 stage, no action/transaction arguments, Linux root and exact entry directory; dedicated main-current220-fts-20261015-001 transaction under original R4 runs."
+    },
+    {
+      "file": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/fts_current220_hold.py",
+      "lines": [
+        20,
+        32
+      ],
+      "fact": "20s entry alarm; bounded nonblocking/nofollow FD read of exact original R4 control; root uid and non-group/other-writable source plus full ab4cc81be5d743c223dceb324728d26cb67e975aad4ad8a81042e46c9c31905f hash required. Execution uses verified raw bytes, not a later path reread. Module spec registers original R4 __file__ so original SOURCE_PINS path remains correct; original __main__ block is not invoked."
+    },
+    {
+      "file": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/fts_current220_hold.py",
+      "lines": [
+        33,
+        44
+      ],
+      "fact": "Original directory/three cooperative locks/observed control-pins and retained contracts/identity APIs reused. New explicit pointer==layout.new220 and active/running gates; positive MainPID/exe/cwd/start-time validation is delegated to unchanged process_binding. Unchanged home_binding binds current PID/start and HOME records to exact per-home and host kernel FLOCK owners."
+    },
+    {
+      "file": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/fts_current220_hold.py",
+      "lines": [
+        45,
+        51
+      ],
+      "fact": "Original five-key drain schema/action/requested_at/principal/epoch/suppress_notificationTrue, no new producer schema. Unique transaction principal and sha of exact planned content recorded in O_EXCL hold.intent.json with before/process/home binding. No drained success claim."
+    },
+    {
+      "file": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/fts_current220_hold.py",
+      "lines": [
+        53,
+        63
+      ],
+      "fact": "At original create before_effect boundary, exact system_show, PID/start/exe/cwd, pointer identity and hold absence are rechecked under original locks. create retains original O_EXCL/nofollow/fsync/identity checks. Only own hold plus transaction intent/result are created; no preexisting foreign hold is overwritten or removed."
+    },
+    {
+      "file": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/fts_current220_hold.py",
+      "lines": [
+        61,
+        65
+      ],
+      "fact": "hold.result.json preserves hold exact identity under key hold, drainedFalse, source_pointer_changedFalse and DB_openedFalse. No stop/start/CAS/SQL/SDK/notification call added."
+    }
+  ],
+  "original_217_vs_current220": "Original phase('hold') still requires layout.old217 and is not called or qualified for220 by this review. This new separately hashed wrapper adds explicit layout.new/running/process/HOME checks before using original small create primitives.",
+  "handoff_compatibility": {
+    "dependency": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/repair-r4/control_support.py",
+    "exact_transaction_name": "main-current220-fts-20261015-001",
+    "supervised_stop_new": "Original phase('supervised-stop-new') selects layout.new, requires active/running and exact supervisor policy, reads this transaction's hold.result.json['hold'], compares current exact owned hold and obtains fresh owned drain projection before planned-stop marker and bounded original systemctl-stop submission. New wrapper's result schema is compatible; no bind-pm or forward/CAS record is needed for this branch.",
+    "release_hold": "Original release-hold accepts known old/new pointer and a running positive PID, requires Main native/current-state acknowledgment, this transaction's exact hold result, fresh drain projection and drain_effect_check before remove_owned. It does not remove foreign ESTOP/hold. This review confirms source compatibility, not future release qualification.",
+    "transaction_uniqueness": "R4 main transaction regex and HERE/runs path accept this fixed name. Original create O_EXCL prevents blind reuse of intent/result; do not retry the wrapper into the same transaction.",
+    "partial_failure_boundary": "Creation of intent/hold/result is not one atomic transaction. If marker creation succeeds but result output/final verification fails, hold may remain. Preserve actual marker/intent/errors; do not infer rollback/absence or delete it blindly."
+  },
+  "independent_tests": {
+    "results": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/fingerprint-r2/current220-hold/AUDIT_RESULTS.json",
+    "reproducer": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/fingerprint-r2/current220-hold/audit_hold.py",
+    "distinct_cases": 8,
+    "method": "Exact new wrapper AST from layout assignment through transaction tail, with explicit inert original-control API fakes. Original need function AST and full control source hash verified. No original control module import or actual helper/syscall execution.",
+    "cases": [
+      {
+        "case": "positive220",
+        "error": null,
+        "fake_new_writes": 3,
+        "hold_created": true,
+        "real_writes": 0
+      },
+      {
+        "case": "old217_pointer",
+        "error": "current_accepted220_pointer_required",
+        "fake_new_writes": 0,
+        "hold_created": false,
+        "real_writes": 0
+      },
+      {
+        "case": "inactive_unit",
+        "error": "current220_running_required",
+        "fake_new_writes": 0,
+        "hold_created": false,
+        "real_writes": 0
+      },
+      {
+        "case": "preexisting_foreign_hold",
+        "error": "preexisting_hold_preserved",
+        "fake_new_writes": 0,
+        "hold_created": false,
+        "real_writes": 0
+      },
+      {
+        "case": "HOME_double_lock_unproved",
+        "error": "HOME_live_singleton_holder_unproven",
+        "fake_new_writes": 0,
+        "hold_created": false,
+        "real_writes": 0
+      },
+      {
+        "case": "same_writer_changed",
+        "error": "current220_process_changed",
+        "fake_new_writes": 1,
+        "hold_created": false,
+        "real_writes": 0
+      },
+      {
+        "case": "foreign_hold_appeared",
+        "error": "foreign_hold_appeared",
+        "fake_new_writes": 1,
+        "hold_created": false,
+        "real_writes": 0
+      },
+      {
+        "case": "reused_transaction_intent",
+        "error": "FAKE_O_EXCL_TRANSACTION_REUSE",
+        "fake_new_writes": 0,
+        "hold_created": false,
+        "real_writes": 0
+      }
+    ],
+    "provenance_limit": "HOME/locks/observed API error propagation tested, not an independent native kernel flock/process proof. Actual implementation of those unchanged R4 APIs statically read and pinned; no old R4 suite re-run.",
+    "actual_Hub_or_SQL_or_proc_or_hold_or_process_effect": false,
+    "network": false,
+    "SSH": false,
+    "production_writes": false,
+    "model_or_SDK": false
+  },
+  "intended_recovery_unit_review": {
+    "status": "INTENDED_CONFIGURATION_COMPATIBLE_WITH_SOURCE_GATES_NOT_ACTUAL_LINUX_PROOF",
+    "input": "Properties supplied by Main in this request, not a parsed actual unit file or systemctl result.",
+    "properties": {
+      "Unit": "qf-hermes220-fts-recovery-r2-commit-r1.service",
+      "MemoryLimit": 1073741824,
+      "CPUQuota": "50%",
+      "TasksMax": 64,
+      "BlockIOAccounting": "yes",
+      "BlockIOReadBandwidth": "/dev/vda 16M",
+      "BlockIOWriteBandwidth": "/dev/vda 16M",
+      "Type": "oneshot",
+      "KillMode": "control-group",
+      "Restart": "no",
+      "TimeoutStartSec": 210,
+      "TimeoutStopSec": 10
+    },
+    "compatibility": [
+      "MemoryLimit1GiB alone is not own combined memsw proof; separately qualified Main setup6cd0 tightens present own memsw1GiB/readback using original pinned R4 primitives. Truly absent memsw retains explicit memory-only/notSwap0 semantics.",
+      "CPU50% and TasksMax64 agree with child real positive finite CFS/pids controls; source refuses actual unlimited/wrong controls rather than trusting unit labels.",
+      "/dev/vda is independently evidenced whole charging253:0, not partition/dev/vda3. Both directions intended finite16M, and child binds actual sysfs/block-FD mapping and positive own read/write rules<=16MiB/s. BlockIOAccounting or configuration strings alone do not prove actual throttling.",
+      "Typeoneshot/Restartno avoids automatic retry of ambiguous COMMIT. KillModecontrol-group and finite210s start/10s stop complement setup10s and recovery progress180s/watchdog190s; no completion/rollback/space reservation is promised by these bounds.",
+      "Exact Main pinned PM14 ExecStart must run separately pinned setup6cd0 in the matching fixed stage. The unchanged unit name must be the unused own recovery unit, not the production Gateway unit. This review does not assert an actual unit exists or is unused."
+    ],
+    "actual_Linux_caps_verified_here": false,
+    "actual_native_child_retains_enforcement_checks": true,
+    "disk_quota_or_zero_swap_or_completed_recovery_claim": false
+  },
+  "qualification_boundaries": {
+    "Main": "Source-qualified to stage/pin this new hold-only wrapper and use it in the already authorized current220 FTS flow. Main alone performs actual effects and retains original execution-time evidence duties. No future native receipt is a prerequisite for this source GO.",
+    "native_hold_or_drained_proved": false,
+    "actual_stop_submission_or_clean_stop_proved": false,
+    "native_recovery_or_release_accepted": false,
+    "existing_fingerprint_source_GO": "Unchanged; separate SOURCE_REVIEW.json covers six author runtime plus Main setup6cd0, this new wrapper is not inserted into author runtime pins.",
+    "old_formal_tickets": "Preserved; no old217 hold or old setup GO transplanted.",
+    "Owner_or_Root_or_finance_or_research_or_Mission_rejudged": false,
+    "deployed220_resigned_or_revoked": false,
+    "current_DB_or_pointer_change_requested_by_reviewer": false
+  }
+}

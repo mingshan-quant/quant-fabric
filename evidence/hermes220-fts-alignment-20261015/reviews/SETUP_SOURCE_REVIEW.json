@@ -1,0 +1,33 @@
+{
+  "schema": "independent_fts_setup_fingerprint_r2_stage_binding_review",
+  "decision": "SOURCE_GO",
+  "scope": "Fresh review of Main setup6cd0 single-STAGE change and its exact fingerprint-r2 source binding; not a transfer of old67cf ticket.",
+  "source": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/fts_own_unit_setup.py",
+    "bytes": 6620,
+    "sha256": "6cd0060cc8f53508a9861ca66aa041dbb850db7a0aec5591828582094c365ed8"
+  },
+  "prior_source_sha256": "67cf67aefb12a7558a5bdda75773b7adcde448dab8cef8ba7d7fb6ced574b6c2",
+  "old_ticket": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/own-unit-setup/SOURCE_REVIEW.json",
+    "sha256": "eaf4d2dfd75a370af2e7ef991967e57508601856b8e4b4689ab9e296411e19eb",
+    "preserved": true
+  },
+  "delta_proof": "Replacing exactly STAGE = BASE / 'fts-recovery-r2/fingerprint-r2' with the former commit-classification-r1 literal reconstructs the entire old file byte-for-byte under its signed67cf SHA. No other source change accepted.",
+  "binding": {
+    "stage": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2",
+    "unit": "qf-hermes220-fts-recovery-r2-commit-r1.service",
+    "source": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/prepare-linux-v1-r3/candidate-linux-r1/source",
+    "caps": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/repair-r4/cgroup_v1.py"
+  },
+  "validation": "Evaluated exact constant AST and exact execve tail against inert execve fake. STAGE equals final CLI STAGE and pins.new_Hub_stage; same source depth resolves original SOURCE and R4 CAPS. Unit literal is unchanged and matches runtime_limits/pins. -I -S -B, recover action, same sys.executable and five-entry secret-free env unchanged.",
+  "qualifications": [
+    "Main must stage/pin this extra source under its new6cd0 identity separately from the author's exact six runtime files; do not insert it into or edit author pins.",
+    "Old own-leaf memsw1GiB/FD/mnt_id/topology/control-identity behavior and eight R4 definitions are unchanged, rather than reimplemented or weakened. Old setup's detailed source limits remain applicable facts about unchanged code.",
+    "The invoking absolute PM14 path is Main's pinned unit ExecStart input; setup preserves sys.executable but does not itself compare an absolute PM path.",
+    "This is a source binding review, not a cgroup write, execve, native setup outcome or production recovery acceptance."
+  ],
+  "old_tests_rerun": false,
+  "actual_SQL_or_Hub_or_production_action": false,
+  "future_native_receipt_required_for_this_source_GO": false
+}

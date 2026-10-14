@@ -1,0 +1,146 @@
+{
+  "schema": "hermes220_FTS_fingerprint_r2_source_freeze",
+  "utc": "2026-10-14T20:21:41.015251+00:00",
+  "members": [
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/AUTHOR_FINGERPRINT_PATH_01.json",
+      "bytes": 399,
+      "sha256": "9ef54cba184757bd34d4bc978fc669723d91f5d78c3cb229b3f0476761aca53e"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/README.md",
+      "bytes": 5359,
+      "sha256": "24eda61356ee5d58ff6021e5a4a6266dfc53d38675afe330b3d066273a4a0ffe"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/REVIEW_COUNTEREXAMPLE_INDEX.json",
+      "bytes": 6461,
+      "sha256": "6b165cfeb0d352baaac93a7aeca91dc955ab68f33db5d683b44b3b358cb0749d"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/RUNTIME_DELTA.patch",
+      "bytes": 3238,
+      "sha256": "bf05ba8b6742cc5b2e546884e42602e33e3da7df650d39f8ad75f5ddec74453f"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/RUNTIME_PINS.json",
+      "bytes": 13335,
+      "sha256": "87712225e1680ec93ce59e73d270ddfc4f4ce86ca14c96402b5c757907f9a37f"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/block_device.py",
+      "bytes": 11886,
+      "sha256": "e3b89e4f8e17fabd74344330448d5bd25f668ef4c08f5fb51e4ab7240569efae"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/commit_outcome.py",
+      "bytes": 4427,
+      "sha256": "e2f76a3976111df05fb4e7c316ece70e5b38d398abc7c28fa38dbd1aa7479d1e"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/freeze.py",
+      "bytes": 4539,
+      "sha256": "f96e59589581f76ef1315d9398f7a2735b7c76e5dfc48326dae1ef3bdc4aa943"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/official_source.py",
+      "bytes": 5631,
+      "sha256": "27721444404ec3e27036aba3e7896f21f33b959a467321679ba530ca022daa58"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/recover_fts.py",
+      "bytes": 9368,
+      "sha256": "b668661d1d098e1ed310e18371d2e9c88a8c79ba036564d0c998e5e8776224e1"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/recovery_core.py",
+      "bytes": 5139,
+      "sha256": "03090d6a7c2e0a72ce02820f288458692561935137885df15279eac93cb02fd5"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/runtime_limits.py",
+      "bytes": 6559,
+      "sha256": "e64b969361d776cfd8636cef21811f8b3e25cd08328b6e171684425df7875399"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/test_fingerprint_path.py",
+      "bytes": 9495,
+      "sha256": "b8f3df5025188deff3878a164f28dd28366181e077c78dc84e61a0c7e4c6a94d"
+    }
+  ],
+  "prior_commit_closure_members": [
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/AUTHOR_COMMIT_BOUNDARY_01.json",
+      "bytes": 258,
+      "sha256": "a0c840d2343d408309513419e3d23469ce27fa70ec21e88ba3183d107ef0a216"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/AUTHOR_EXACT_CLI_TAIL_01.json",
+      "bytes": 256,
+      "sha256": "9aef43912158184c37603ea1d348362385b3ada15579b6c13fb37274e57245e9"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/README.md",
+      "bytes": 7535,
+      "sha256": "e23d3cd8d630e462c66272ca2e87e1b9810dcd2d817f1613ad543c4af567bbf7"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/RUNTIME_DELTA.patch",
+      "bytes": 6932,
+      "sha256": "43b9f18f6f8f4cced2754affec93ec076a4a541a3b167255d5894cf6ba0b8b10"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/RUNTIME_PINS.json",
+      "bytes": 11400,
+      "sha256": "ff176fbbb44601f61717ed6cf61ca5fd2e8145225aff4274f26d56a527ddec54"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/block_device.py",
+      "bytes": 11868,
+      "sha256": "b880605bf0cdb5c543027772a2d700376a0236470efa42cdafa546bd8081b82a"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/commit_outcome.py",
+      "bytes": 4427,
+      "sha256": "e2f76a3976111df05fb4e7c316ece70e5b38d398abc7c28fa38dbd1aa7479d1e"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/freeze.py",
+      "bytes": 2954,
+      "sha256": "be6cd900ef2dde81dbf9a8e3fc1a5f2363b456adb6a97658bc03e87bf859c713"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/official_source.py",
+      "bytes": 5631,
+      "sha256": "27721444404ec3e27036aba3e7896f21f33b959a467321679ba530ca022daa58"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/recover_fts.py",
+      "bytes": 9378,
+      "sha256": "76c6efb7f7266359ee20ed61862045aa77a40a5ae56551d346694e6a5e117043"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/recovery_core.py",
+      "bytes": 5139,
+      "sha256": "03090d6a7c2e0a72ce02820f288458692561935137885df15279eac93cb02fd5"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/runtime_limits.py",
+      "bytes": 6559,
+      "sha256": "e64b969361d776cfd8636cef21811f8b3e25cd08328b6e171684425df7875399"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/test_cli_tail_delta.py",
+      "bytes": 6106,
+      "sha256": "6a1b0f52a880cb9ebce2431d7f0599053d5bb4ec075fb9a86943ddc22d3619a3"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/test_commit_boundary.py",
+      "bytes": 10812,
+      "sha256": "3de9fd7c5aae5af81b0f16b8d342cc61ba20c1ac820cc382875748acd47cd9b4"
+    }
+  ],
+  "adopted": false,
+  "author_acceptance_signature": false,
+  "native_recovery": "UNTESTED"
+}

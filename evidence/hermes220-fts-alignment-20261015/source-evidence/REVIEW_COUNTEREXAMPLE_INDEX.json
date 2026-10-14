@@ -1,0 +1,81 @@
+{
+  "formal_review": {
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/SOURCE_REVIEW.json",
+    "bytes": 18216,
+    "sha256": "d5c0df74ff7cc2562ed5cf4c29fdcbf96eda878fe0d0a0f46cda6064630a6e17"
+  },
+  "decision_preserved": "SOURCE_NO_GO",
+  "open_finding_json_pointer": "/finding_status/0/remaining_finding",
+  "original_finding": {
+    "id": "P1_SYMLINK_FD_AND_TARGET_FINGERPRINT_COLLISION",
+    "priority": 1,
+    "file": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/block_device.py",
+    "line": 131,
+    "end_line": 133,
+    "related_lines": [
+      82,
+      88,
+      111,
+      120,
+      122
+    ],
+    "detail": "KernelReader.target calls evidence(link_fd, directory/device, symlink=True) at122. evidence at88 stores self.fingerprints[str(path)] as [st_dev,st_ino,mnt_id]. The same path is then used at131-133 to setdefault and compare [st_dev,st_ino,target_string]. The existing third item is an int mount ID, never the readlink string, so a completely valid stable sysfs symlink is unconditionally refused.",
+    "exact_counterexample": {
+      "entry": "Unmodified exact KernelReader.target/evidence/fd_evidence/covering_mount AST, only OS calls replaced by inert deterministic fakes.",
+      "request": "target('253:3')",
+      "metadata": "Root-owned symlink, valid sysfs mount42/device0:9, stable dev9/inode21/mtime1 before and after readlink; no race or bad type injected.",
+      "stored_FD_identity": [
+        9,
+        21,
+        42
+      ],
+      "later_target_comparison": [
+        9,
+        21,
+        "../../devices/pci0/virtio1/block/vda/vda3"
+      ],
+      "actual_error": "ValueError: device_symlink_identity_changed",
+      "before_or_after_DB_open": "kernel_caps/accounting_binding rejects before recovery writable sqlite connect",
+      "real_sysfs_access": false,
+      "SQL_executed": false
+    },
+    "impact": "This final closure cannot reach its legitimate parent-device binding on the real sysfs path. Passing resolve_accounting with an alternate FixtureReader does not qualify KernelReader.target. It is a deterministic source bug, not a missing future native receipt and not a request to weaken identity protection.",
+    "author_test_gap": "Parent mapping tests supply FixtureReader.target and do not execute KernelReader.target -> evidence -> shared fingerprint table. Separate fd_evidence positives also cannot catch their composition.",
+    "minimal_author_fix": "Separate namespaced symlink target evidence from FD mount/inode evidence, or store a single explicitly typed combined record. Keep both comparisons, bounded O_PATH/nofollow metadata-only opens, sysfs mount binding, stable lstat/readlink/path/FD checks and inode/topology rechecks. Preserve correct parent253:0 dual-direction selection; do not bypass evidence to make the positive pass.",
+    "necessary_affected_cases": "Exercise the actual KernelReader.target/evidence path with stable valid symlink positive (including repeated target reads), plus target/inode/mnt_id change negatives. A pure exact-AST fake syscall fixture is sufficient for the source repair; no actual SQL/Hub or old mapping suite rerun required."
+  },
+  "P2_status_preserved": "CLOSED_WITHIN_SOURCE_SCOPE",
+  "original_counterexample": {
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/AUDIT_RESULTS.json",
+    "bytes": 6856,
+    "sha256": "d9dce9c29ee526a60e4f80fb2d0ae59fbf69b4058edd036e1eaa52d8b7f74f1d"
+  },
+  "counterexample_json_pointer": "/cases/0",
+  "original_reproducer": {
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/audit_source.py",
+    "bytes": 9365,
+    "sha256": "45a464298437a4fe34c07e2b073ac1d645612457e4fd4380c0b9a95b9c5683ba"
+  },
+  "prior_freeze": {
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/FREEZE.json",
+    "bytes": 11708,
+    "sha256": "62dd4ddce1a4cb8d77002ff8bc2de9e90c90c73488653a49faca89b54f4bda34"
+  },
+  "prior_pins": {
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/RUNTIME_PINS.json",
+    "bytes": 11400,
+    "sha256": "ff176fbbb44601f61717ed6cf61ca5fd2e8145225aff4274f26d56a527ddec54"
+  },
+  "setup_review": {
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/own-unit-setup/SOURCE_REVIEW.json",
+    "bytes": 11167,
+    "sha256": "eaf4d2dfd75a370af2e7ef991967e57508601856b8e4b4689ab9e296411e19eb"
+  },
+  "setup_source_readonly": {
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/fts_own_unit_setup.py",
+    "bytes": 6630,
+    "sha256": "67cf67aefb12a7558a5bdda75773b7adcde448dab8cef8ba7d7fb6ced574b6c2"
+  },
+  "source_author_acceptance": false,
+  "old_evidence_rerun_or_overwritten": false
+}

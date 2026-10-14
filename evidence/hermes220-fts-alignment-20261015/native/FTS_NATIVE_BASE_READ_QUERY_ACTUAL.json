@@ -1,0 +1,8 @@
+{
+  "utc": "2026-10-14T20:45:42.949Z",
+  "returncode": 0,
+  "signal": null,
+  "stdout": "{\"probe\": \"BASE_FTS_NATIVE_READ_QUERY\", \"query_only\": true, \"bounded_seconds\": 2, \"completed\": true, \"has_match\": true, \"elapsed_seconds\": 0.033749736030586064, \"rowid_or_payload_exported\": false, \"write_attempted\": false}\n",
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+}

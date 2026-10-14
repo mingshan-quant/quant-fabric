@@ -1,0 +1,15 @@
+{
+  "methods": 12,
+  "failures": 0,
+  "errors": 0,
+  "actual_KernelReader_target_evidence_AST": true,
+  "directory_small_finish_AST_also_executed": true,
+  "syscalls": "inert deterministic fake",
+  "sqlite_imported": false,
+  "SQL_executed": false,
+  "actual_sysfs_or_block_device_opened": false,
+  "actual_Linux": false,
+  "children": 0,
+  "old12_2_15_16_4_native13_rerun": false,
+  "failed": []
+}

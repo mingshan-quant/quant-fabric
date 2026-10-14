@@ -1,0 +1,33 @@
+--- /Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/block_device.py	2026-10-15 04:59:35
++++ /Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/block_device.py	2026-10-15 05:19:01
+@@ -85,7 +85,7 @@
+             need(mount == self.sysfs, "shadowed_or_non_sysfs_metadata_refused")
+         evidence = fd_evidence(os.fstat(fd), self.small("/proc/self/fdinfo/" + str(fd), 4096),
+                                mount, directory, block, symlink)
+-        old = self.fingerprints.setdefault(str(path), evidence)
++        old = self.fingerprints.setdefault("fd:" + str(path), evidence)
+         need(old == evidence, "kernel_metadata_inode_changed")
+         return evidence
+     def control(self, directory, name, absent=False):
+@@ -128,7 +128,7 @@
+                  (after.st_dev, after.st_ino, after.st_mtime_ns), "kernel_device_symlink_changed")
+             resolved = Path(os.path.normpath(str(directory / target)))
+             need(Path("/sys/devices") in resolved.parents, "device_symlink_outside_sysfs_devices")
+-            old = self.fingerprints.setdefault(str(directory / device),
++            old = self.fingerprints.setdefault("link:" + str(directory / device),
+                                                [before.st_dev, before.st_ino, target])
+             need(old == [before.st_dev, before.st_ino, target], "device_symlink_identity_changed")
+             return resolved
+
+--- /Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1/recover_fts.py	2026-10-15 04:59:35
++++ /Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/recover_fts.py	2026-10-15 05:19:01
+@@ -12,7 +12,7 @@
+ import time
+ 
+ HERE = Path(__file__).resolve().parent
+-STAGE = Path("/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/commit-classification-r1")
++STAGE = Path("/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2")
+ SOURCE = STAGE.parents[2] / "prepare-linux-v1-r3/candidate-linux-r1/source"
+ CAPS_SOURCE = STAGE.parents[1] / "repair-r4/cgroup_v1.py"
+ DB = Path("/opt/quant-fabric/09_configs/hermes/state.db")
+

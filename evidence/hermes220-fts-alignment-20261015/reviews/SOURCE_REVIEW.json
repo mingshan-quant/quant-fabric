@@ -1,0 +1,162 @@
+{
+  "schema": "independent_current_fts_recovery_fingerprint_r2_final_source_review",
+  "decision": "SOURCE_GO",
+  "qualification": "Fixed fingerprint-r2 six-runtime source closure plus separately pinned Main setup6cd0 single-STAGE binding only; NOT_NATIVE_RECOVERY_ACCEPTANCE",
+  "independent_of_author_implementation": true,
+  "source_directory": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2",
+  "source_identity": [
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/FREEZE.json",
+      "bytes": 12773,
+      "sha256": "c2411428be454da254ec844c5effe68bf730c0557b438dbf47b193496ff9aaf6"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/RUNTIME_PINS.json",
+      "bytes": 13335,
+      "sha256": "87712225e1680ec93ce59e73d270ddfc4f4ce86ca14c96402b5c757907f9a37f"
+    }
+  ],
+  "runtime_files": {
+    "recover_fts.py": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/recover_fts.py",
+      "bytes": 9368,
+      "sha256": "b668661d1d098e1ed310e18371d2e9c88a8c79ba036564d0c998e5e8776224e1"
+    },
+    "recovery_core.py": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/recovery_core.py",
+      "bytes": 5139,
+      "sha256": "03090d6a7c2e0a72ce02820f288458692561935137885df15279eac93cb02fd5"
+    },
+    "official_source.py": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/official_source.py",
+      "bytes": 5631,
+      "sha256": "27721444404ec3e27036aba3e7896f21f33b959a467321679ba530ca022daa58"
+    },
+    "runtime_limits.py": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/runtime_limits.py",
+      "bytes": 6559,
+      "sha256": "e64b969361d776cfd8636cef21811f8b3e25cd08328b6e171684425df7875399"
+    },
+    "block_device.py": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/block_device.py",
+      "bytes": 11886,
+      "sha256": "e3b89e4f8e17fabd74344330448d5bd25f668ef4c08f5fb51e4ab7240569efae"
+    },
+    "commit_outcome.py": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/commit_outcome.py",
+      "bytes": 4427,
+      "sha256": "e2f76a3976111df05fb4e7c316ece70e5b38d398abc7c28fa38dbd1aa7479d1e"
+    }
+  },
+  "Main_setup": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/fts_own_unit_setup.py",
+    "bytes": 6620,
+    "sha256": "6cd0060cc8f53508a9861ca66aa041dbb850db7a0aec5591828582094c365ed8"
+  },
+  "Main_setup_review": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/fingerprint-r2/SETUP_SOURCE_REVIEW.json",
+  "findings": [],
+  "closed_finding": {
+    "id": "P1_SYMLINK_FD_AND_TARGET_FINGERPRINT_COLLISION",
+    "status": "CLOSED_FOR_THIS_NEW_FROZEN_SOURCE_ONLY",
+    "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2/block_device.py",
+    "lines": [
+      88,
+      131
+    ],
+    "repair": "FD evidence uses fd:<path>; link target evidence uses link:<path>. The [dev,inode,mnt_id] integer triple and [dev,inode,target] string triple no longer occupy the same slot. Both comparisons and all original protective checks remain intact.",
+    "delta_proof": "Inverse substitution of only the two typed-key expressions reproduces prior block_device.py bytes exactly; no changes to resolve_accounting, accounting_binding, throttle_caps, open flags or failure checks.",
+    "exact_reader_evidence": "Executed unmodified new KernelReader __init__/small/directory/target/evidence/finish definitions through deterministic inert syscall fakes, not substitute FixtureReader methods. First/repeated partition reads, parent read and finish succeed. Target/inode/mnt_id/same-call inode/directory inode/topology changes refuse. All simulated metadata FDs close.",
+    "results": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/fingerprint-r2/AUDIT_RESULTS.json"
+  },
+  "inherited_not_rerun": {
+    "P2_commit_classification": {
+      "status": "CLOSED_WITHIN_SOURCE_SCOPE_UNCHANGED",
+      "unchanged_byte_files": [
+        "commit_outcome.py",
+        "recovery_core.py"
+      ],
+      "receipt": "Known commit/deadline/output/cleanup classification, success and UNKNOWN semantics inherited from independent R2 review; not re-tested as new cases."
+    },
+    "parent_charging2530": {
+      "status": "SOURCE_SELECTION_QUALIFIED_UNCHANGED",
+      "delta": "resolve_accounting/accounting_binding/throttle_caps unchanged; only reader evidence namespace repaired.",
+      "meaning": "filesystem253:3 -> sysfs partition/parent -> whole253:0; own positive bounded read/write directions required. Real kernel throughput/enforcement is not proven by this source ticket."
+    },
+    "admission_and_resources": {
+      "unchanged_byte_files": [
+        "official_source.py",
+        "runtime_limits.py"
+      ],
+      "preserved": "Original shared admission, bounded fail-closed foreign/unknown DB/WAL/SHM holders, memory1GiB, CPU50%, pids64, truthful memsw notSwap0, cache32MiB, sampled8GiB IO/absolute180s progress/190s watchdog, finite Main unit timeout obligations, NO_CKPT/OFD guard are not weakened."
+    },
+    "transaction_target": "Exact CURRENT DB path/dev64771/inode2780840/schema31/storage3/five-objectff315725168690731b202edc3d8159759b2d50de187346d05df3a8e3a2e2fc4b/retiredkey102939, lease refusal and one-transaction index+trigger+retiredkey alignment unchanged. No messages DML, checkpoint, whole DB copy or current DB rewind introduced."
+  },
+  "literal_bindings": {
+    "runtime_CLI_change": "Only STAGE sibling literal changed from commit-classification-r1 to fingerprint-r2; inverse substitution reproduces prior recover_fts.py exactly.",
+    "Main_setup_change": "Only Main STAGE literal changed, inverse reconstructs exact67cf old hash. New6cd0 source separately qualified here, not assigned old ticket identity.",
+    "values": {
+      "stage": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2",
+      "unit": "qf-hermes220-fts-recovery-r2-commit-r1.service",
+      "source": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/prepare-linux-v1-r3/candidate-linux-r1/source",
+      "caps": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/repair-r4/cgroup_v1.py"
+    },
+    "source_depth": "SOURCE=STAGE.parents[2]/prepare-linux-v1-r3/candidate-linux-r1/source; CAPS_SOURCE=STAGE.parents[1]/repair-r4/cgroup_v1.py. Both evaluated from actual constant AST and agree with Main HELPER/STAGE.",
+    "unit": "qf-hermes220-fts-recovery-r2-commit-r1.service remains unchanged; source GO is not evidence it is unused or an actual unit launch."
+  },
+  "validation": {
+    "frozen_reference_checks": 53,
+    "unique_paths": 45,
+    "all_FREEZE_and_RUNTIME_PINS_reference_checks_match": true,
+    "unchanged_four_runtime": [
+      "recovery_core.py",
+      "official_source.py",
+      "runtime_limits.py",
+      "commit_outcome.py"
+    ],
+    "independent_distinct_cases": 8,
+    "reproducer": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/fingerprint-r2/audit_fingerprint.py",
+    "results": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/fingerprint-r2/AUDIT_RESULTS.json",
+    "fixture_provenance": "Reused only the explicitly audited inert Syscalls fixture class AST from pinned test_fingerprint_path.py. Independently selected scenarios invoke actual source reader definitions. Author tests/runner and author12 methods were not executed.",
+    "author12_receipt": "Preserved separately as author source evidence, not adopted as this reviewer's test count.",
+    "old12_2_15_16_4_native13_or_whole_suites_rerun": false,
+    "real_sysfs_or_device_or_cgroup_access": false,
+    "SQL_executed": false,
+    "sqlite_imported": false,
+    "actual_execve": false,
+    "Hub_commands": false,
+    "SSH": false,
+    "network": false,
+    "model_or_SDK": false,
+    "production_writes": false,
+    "source_files_modified": false
+  },
+  "history": {
+    "original_R1_NO_GO": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r1/SOURCE_REVIEW.json",
+    "original_R2_NO_GO": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/SOURCE_REVIEW.json",
+    "originals_unchanged": true,
+    "original_counterexample_and_reproducer_preserved": true,
+    "prior_setup_GO_unchanged": true,
+    "historical_index_note": "REVIEW_COUNTEREXAMPLE_INDEX's setup_source_readonly67cf row identifies the pre-author Main setup snapshot, not a new runtime pin. Main subsequently changed its single STAGE literal with explicit authorization; inverse source hashing verifies that historical67cf identity and new6cd0 is separately pinned here. Index file is unchanged, six other referenced evidence artifacts match their original hashes. Do not misreport old67cf as current6cd0.",
+    "new_source_GO_does_not_relabel_old_NO_GO": true
+  },
+  "native_API": {
+    "prior_actual_evidence": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_NATIVE_API_CAPABILITY_ACTUAL_R2.json",
+    "sha256": "0be9ce0a6124b503d804e7fe2b57a7a5568aca50b2b81e31adfe458a70a351a1",
+    "meaning": "Previously independently consumed PM27 Python3.14.7/SQLite3.53.1 NO_CKPT_ON_CLOSE and own-file OFD ABI success via pinned vendor guard. No direct fcntl constant prerequisite; not re-run and not actual production DB/SHM guard or recovery.",
+    "future_native_receipt_required_for_source_GO": false
+  },
+  "disposition": {
+    "Main_source_qualification": "No remaining source blocker in this reviewed scope for exact six-file fingerprint-r2 closure and separately pinned Main setup6cd0. Main may proceed to its already authorized byteStage/onceunit workflow with unchanged actual execution guards; no new Owner/Reviewer gate.",
+    "actual_execution_boundary": "Main alone supplies then-current DB identity/layout/key/leases/capacity, normal supervised stop/foreign-holder absence, unused own-unit identity, exact PM/stage bytes, real own-leaf memsw/pids and whole253:0 directions. These are execution-time facts, not preconditions retroactively demanded for this source decision.",
+    "no_native_success_claim": "No recovery was executed by reviewer and no actual transaction/cgroup result is accepted in this source ticket. Preserve UNKNOWN/no blind retry/no DB-WAL rewind semantics on actual failure.",
+    "unaffected": "No new220 deployment signature, hold operation, financial/Root/research/Mission acceptance, production external send or Cloud/FT9 action. Their existing boundaries remain independent."
+  },
+  "qualifications": {
+    "source_GO": true,
+    "matched_Main_setup_source_GO": true,
+    "native_recovery_success": false,
+    "production_recovery_acceptance": false,
+    "new220_deployment_signature": false,
+    "financial_Root_research_Mission_acceptance": false
+  }
+}

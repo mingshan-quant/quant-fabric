@@ -1,0 +1,8 @@
+{
+  "utc": "2026-10-14T20:35:48.205Z",
+  "returncode": 0,
+  "signal": null,
+  "stdout": "{\"hold\": {\"exists\": true, \"signature\": [64771, 708783, 33152, 0, 0, 1, 223, 1792010147791819144, 1792010147791819144], \"sha256\": \"2b80b69d7085433ac5ff251f01f86113d2b12e6b867d0be4ebcbf450e15fbef4\"}, \"drained\": false, \"source_pointer_changed\": false, \"DB_opened\": false}\n",
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+}

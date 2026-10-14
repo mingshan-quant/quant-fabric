@@ -1,0 +1,488 @@
+{
+  "schema": "independent_current_FTS_recovery_fingerprint_r2_native_review_r1",
+  "decision": "NATIVE_GO",
+  "qualification": "LIMITED_ACCEPTANCE_OF_THIS_EXACT_ONCE_CURRENT_BASE_FTS_ALIGNMENT_AND_RESUMED_SAME220_WITH_OWNED_HOLD_RELEASE_QUALIFIED",
+  "independent_of_implementation_and_execution": true,
+  "operator_of_actual_recovery": "Main",
+  "reviewed_observation_interval_UTC": {
+    "hold": "2026-10-14T20:35:47.779906+00:00",
+    "normal_stop": "2026-10-14T20:36:16+00:00",
+    "terminal_log_record": "2026-10-14T20:39:27.414Z",
+    "resumed_current_DB_metadata": "2026-10-14T20:40:57.672Z"
+  },
+  "scope": "Saved local actual JSON consumption only. No recovery replay, no SQL/SDK/SSH/network, no Hub commands or hold mutation by reviewer. This is not a re-review of220 deployment or candidate13.",
+  "source_tickets_reused": [
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/fingerprint-r2/SOURCE_REVIEW.json",
+      "bytes": 14592,
+      "sha256": "692465566eb76e8631485fa6bf95556138e45df596f90666abb771c87c9dd2fd"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/fingerprint-r2/SETUP_SOURCE_REVIEW.json",
+      "bytes": 3338,
+      "sha256": "37d5830a5f4b844f12866bc212bc0d5f043fa431fa860cc556aacf63a1789e49"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/fingerprint-r2/CURRENT220_HOLD_REVIEW.json",
+      "bytes": 13201,
+      "sha256": "be8a483a9026c89454aa129b33b56e569cca8475fdfca1bf581d179b52a843b1"
+    }
+  ],
+  "prior220_deployment_ticket_reused": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/hermes220-cutover-r1/repair-r4/NATIVE_REVIEW.json",
+    "sha256": "1c1c880d116ffcf2a080bb4e597705aaf4f6dfedaeea1271c5f4ef2b47163863",
+    "unchanged": true,
+    "re_signed_or_retested": false
+  },
+  "findings": [],
+  "evidence_manifest": [
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_SOURCE_GO_CONSUMPTION.json",
+      "bytes": 1110,
+      "sha256": "ee190b770c393c1584c305e3b9743fbd911945a28049f01957ab4239293b7e07"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/STAGE_FTS_FINGERPRINT_R2_SOURCE.json",
+      "bytes": 3087,
+      "sha256": "942a731df78bd77fa7d5b09072b3736d804b2d2bcb2bb990fbc73d2b5d604932"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/STAGE_FTS_FINGERPRINT_R2_MAIN_SETUP.json",
+      "bytes": 842,
+      "sha256": "e577a1ef679f7e1d997fd620547f4e59a585aa360fa234f4c2995dcf77c9b57d"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/STAGE_FTS_FINGERPRINT_R2_INDEPENDENT.json",
+      "bytes": 842,
+      "sha256": "4ef5f3c99c123c669aa2d709a68c46d435530dc843d86e7153cfa4448d547418"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/STAGE_FTS_CURRENT220_HOLD_REVIEW.json",
+      "bytes": 467,
+      "sha256": "73578de0704bb2e079f58c278f063534816b14542c12dbbda55d5a94323287f1"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_OWN_DIRECTORIES_ACTUAL.json",
+      "bytes": 1170,
+      "sha256": "fcbd257c85ae0efdd58815c9830c21c9c9f9661dd88fe4456def02bd73687544"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_NEW_KERNEL_READER_PREFLIGHT_ACTUAL.json",
+      "bytes": 1993,
+      "sha256": "c618185413ba0fc67009c04ab7facbf7b1b1e8fdfd328a7ab119feac0ff7ad20"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_CURRENT220_HOLD_ACTUAL.json",
+      "bytes": 489,
+      "sha256": "699a910bec1b29e9e49117cd928a91aec34fcc840901c1a5744577c25d9fb586"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_SUPERVISED_STOP_ACTUAL.json",
+      "bytes": 5276,
+      "sha256": "0515caa35e35f145a26ffefff5d5c84e689575576a442b5b0db622e4977a2023"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_ORIGINAL220_NORMAL_EXIT_ACTUAL.json",
+      "bytes": 1272,
+      "sha256": "0ba11b81afc1e8ad439d17a44e0eb64c146d5c7ccc8fbf58866101efeecfecb6"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_CURRENT220_SHUTDOWN_NUMERIC_ACTUAL.json",
+      "bytes": 1284,
+      "sha256": "c540691ffea00610da8e9501cbf70aeebdaec8c97fe45a0ec97b39f6f2485e55"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_NATIVE_ONCE_PLAN.json",
+      "bytes": 2005,
+      "sha256": "288b68cb75917bae88ba4b7a68a37d9ecf92765db5fc1c7408ed1036912ffc21"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_NATIVE_RECOVERY_LAUNCH_INTENT.json",
+      "bytes": 1498,
+      "sha256": "0b4a4cc15319dbb0fadbfe8b79813e4dd49c1ef3597edfddf79f3144924a56a3"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_NATIVE_RECOVERY_SUBMISSION.json",
+      "bytes": 205,
+      "sha256": "bc957139795e1987a6210e9a7f821da5aa4a1b988eadcd32c7256efee45d698e"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_NATIVE_RECOVERY_AFTER_UNKNOWN_SUBMISSION.json",
+      "bytes": 402,
+      "sha256": "01ef88364562d44d1288285b3b0cb5295563dea08dc618a9a45d2c672ce7922c"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_NATIVE_RECOVERY_PROGRESS_02.json",
+      "bytes": 379,
+      "sha256": "f5e795fdf282d7b202bf1e4f2a9b990067c6e6b8f6d5a66ff632c02fda1440c0"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_NATIVE_RECOVERY_TERMINAL_LOG.json",
+      "bytes": 5381,
+      "sha256": "2fde9a77c1071b1c2aebf0734a506dcdf0c449b603cdd8043824e08e3e5ad703"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_CURRENT_DB_OFFICIAL_LAYOUT_READBACK.json",
+      "bytes": 642,
+      "sha256": "b44b1e4000c834ed3807b6a2753330e2eda1dd20ac859e4227fb02a3be60a042"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_RESUME_SAME220_INTENT.json",
+      "bytes": 247,
+      "sha256": "a01ba3c7179382cc690f83e0ae055041448893e195fcac8e14cf55dae3a2c731"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_RESUME_SAME220_SUBMISSION.json",
+      "bytes": 203,
+      "sha256": "0884e9ca8093a3cec85bc44d2ff3b97fc82805943d5dd71b3d492e4d06a00071"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_RESUMED220_ORIGINAL_RUNTIME.json",
+      "bytes": 4871,
+      "sha256": "9b14b76aca9428ddeaaf28bfbd3c2ad3c8ae58becdbfeb2361d46bf81a71a6c6"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_AFTER220_STARTUP_LAYOUT_READBACK.json",
+      "bytes": 640,
+      "sha256": "393867779389e8482efc660e2ea87a536d6d2a9451d748e9c31a632b2f16d152"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/FTS_AFTER220_STARTUP_DB_METADATA.json",
+      "bytes": 1036,
+      "sha256": "b6598feb4d0be2d6c5d356cfe53681cb98815c259aae135a70ce980365e05911"
+    }
+  ],
+  "evidence_validation": {
+    "saved_actual_files_crosschecked": 23,
+    "source_stage": "Exact6 runtime + RUNTIME_PINS/FREEZE stage hash/size readback equals approved source. Main setup6cd0 and holdb361 staged separately, reviews692465/37d583/be8a48 match local formal tickets and FTS_SOURCE_GO_CONSUMPTION.",
+    "staging_safety": "Three explicit own directories0700; own recovery unit prelaunch not-found. KernelReader actual RO preflight binds partition253:3 -> whole253:0 using separate fd/link typed metadata with DB stat only/no control writes.",
+    "method": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/fingerprint-r2/native-consumption/consume_native.py",
+    "structured_results": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-fts-recovery-r2/fingerprint-r2/native-consumption/NATIVE_CONSUMPTION_RESULTS.json",
+    "acceptance_tests_or_recovery_rerun": false
+  },
+  "accepted_actual_results": {
+    "stop": {
+      "source": "FTS_SUPERVISED_STOP_ACTUAL.json + FTS_ORIGINAL220_NORMAL_EXIT_ACTUAL.json + FTS_CURRENT220_SHUTDOWN_NUMERIC_ACTUAL.json",
+      "old220_process": {
+        "pid": 1168706,
+        "start_time": 65034446
+      },
+      "source_pointer_same220": true,
+      "original_supervised_stop_submitted": true,
+      "actual_unit": "inactive/dead/success/ExecMainStatus0/MainPID0",
+      "exact_old_process_gone": true,
+      "original_v1_all_controller_empty": true,
+      "exact_hold_retained": {
+        "exists": true,
+        "signature": [
+          64771,
+          708783,
+          33152,
+          0,
+          0,
+          1,
+          223,
+          1792010147791819300,
+          1792010147791819300
+        ],
+        "sha256": "2b80b69d7085433ac5ff251f01f86113d2b12e6b867d0be4ebcbf450e15fbef4"
+      },
+      "numeric_log_window": {
+        "lines": 13,
+        "drain_seconds": 0,
+        "timed_out": false,
+        "reported_counters_all_zero": true,
+        "executor_seconds": 0.11,
+        "SessionDB_close_seconds": 0.93,
+        "warning_count_in_window": 0,
+        "debug_close_or_unsaved_events": "UNKNOWN"
+      },
+      "limitation": "Counts are only the supplied shutdown window and preserved parser projection. No invented per-handle debug close success or universal historical no-warning claim."
+    },
+    "one_attempt_reconciliation": {
+      "unit": "qf-hermes220-fts-recovery-r2-commit-r1.service",
+      "outer_launch_returncode": 255,
+      "outer_code_meaning": "Preserved transport/submission uncertainty, not the SQL transaction outcome.",
+      "read_only_after_unknown": {
+        "MainPID": 1178855,
+        "ActiveState": "activating",
+        "SubState": "start"
+      },
+      "terminal_properties": {
+        "MainPID": "0",
+        "Result": "success",
+        "ExecMainStatus": "0",
+        "MemoryCurrent": "[not set]",
+        "CPUUsageNSec": "[not set]",
+        "TasksCurrent": "[not set]",
+        "LoadState": "not-found",
+        "ActiveState": "inactive",
+        "SubState": "dead"
+      },
+      "terminal_journal": "Same named unit/source setup command; Succeeded plus one successful committed transaction record. Unit later inactive/dead/MainPID0 and transient LoadState not-found.",
+      "no_retry": "Once-only launch intent and records show no duplicate launch; no review-triggered retry. Not-found alone is not used as success proof.",
+      "journal_reported_CPU_seconds": 19.445
+    },
+    "transaction": {
+      "classification": "KNOWN_COMMITTED_NO_ERRORS_NOT_ROLLED_BACK",
+      "known_committed": true,
+      "errors": [],
+      "elapsed_seconds": 85.90902260493021,
+      "SQLite": "3.53.1",
+      "DB_identity": [
+        64771,
+        2780840
+      ],
+      "schema": 31,
+      "storage": 3,
+      "official_canonical_five_objects_sha256": "736d226a20648c93d0b13cbf40ed4fccddc6a044ed1a0eb12c1dbc721467da61",
+      "rank1_index_source_check_passed": true,
+      "retired_key_removed": true,
+      "canonical_messages_DML": false,
+      "current_DB_WAL_rewind": false,
+      "relation_to_historical_risk": "The exact current historical ff315 trigger/index/key102939 combination was aligned to canonical official736d objects and removed retired key in one actual committed transaction. Shared217/220 FTS source identity was previously established; this is a deliberate historical-state recovery, not proof of an upgrade-introduced regression.",
+      "limitation": "Pinned source plus actual receipt establish this operation's DML boundary; canonical payload was not exported or independently byte-diffed. No other DB/index/history repair is asserted."
+    },
+    "actual_kernel_controls": {
+      "memory_limit_bytes": 1073741824,
+      "combined_memory_memsw_limit_bytes": 1073741824,
+      "memsw_before": 9223372036854772000,
+      "swap_meaning": "COMBINED_MEMORY_PLUS_SWAP_CAPPED_NOT_SWAP0",
+      "CPU_quota": 50000,
+      "CPU_period": 100000,
+      "pids": 64,
+      "filesystem_device": "253:3",
+      "accounting_device": "253:0",
+      "accounting_node": "/dev/vda",
+      "own_read_Bps": 16000000,
+      "own_write_Bps": 16000000,
+      "MemAvailable_readback": 2573713408,
+      "typed_sysfs_block_FD_binding_observed": true,
+      "original_source_enforcement_gates_passed": "Successful exact pinned runtime traversed actual NO_CKPT_ON_CLOSE, original OFD DB guard, source/currentDB/foreign-holder checks and precommit cap/path rechecks. No newly disabled guard.",
+      "standalone_throttle_throughput_experiment": false,
+      "hard_disk_quota_or_swap0_claim": false,
+      "limitation": "Actual own control configuration and correct charging-device binding are accepted, not an independent latency/throughput benchmark or an all-scenarios SHM-lock experiment. Source still explicitly sets throttle_behavior_provenFalse."
+    },
+    "current_DB_after_same220_start": {
+      "layout_readback": "FTS_AFTER220_STARTUP_LAYOUT_READBACK.json",
+      "metadata_readback": "FTS_AFTER220_STARTUP_DB_METADATA.json",
+      "DB_identity": [
+        64771,
+        2780840
+      ],
+      "journal_mode": "wal",
+      "WAL_aware": true,
+      "schema_versions": [
+        31
+      ],
+      "storage": 3,
+      "five_objects": 5,
+      "canonical_sha256": "736d226a20648c93d0b13cbf40ed4fccddc6a044ed1a0eb12c1dbc721467da61",
+      "retired_key_absent": true,
+      "H_P_stale_deferral_absent": true,
+      "session_turn_leases_empty": true,
+      "compression_locks_empty": true,
+      "layout_readback_seconds": 0.00165629293769598,
+      "metadata_readback_seconds": 0.0013388709630817175,
+      "before_and_after_service_start_readbacks_agree": true,
+      "payload_exported": false,
+      "limitation": "These were bounded query-only readbacks, not a new full DB copy/checkpoint/integrity scan or all-business-work reconciliation."
+    },
+    "resumed_same220": {
+      "unit": {
+        "Restart": "always",
+        "RestartUSec": "10s",
+        "TimeoutStopUSec": "4min",
+        "MainPID": "1179115",
+        "Result": "success",
+        "ExecMainStatus": "0",
+        "ControlGroup": "/system.slice/hermes-gateway-cloud-hub.service",
+        "KillMode": "process",
+        "KillSignal": "15",
+        "Id": "hermes-gateway-cloud-hub.service",
+        "ActiveState": "active",
+        "SubState": "running"
+      },
+      "pointer": {
+        "exists": true,
+        "signature": [
+          64771,
+          708172,
+          41471,
+          0,
+          0,
+          1,
+          224,
+          1792005030985437700,
+          1792005030986437600
+        ],
+        "target": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/prepare-linux-v1-r3/candidate-linux-r1/source"
+      },
+      "PM": "Original27c9158dc9ed6c2a selection; recorded same source pointer/executable and original observed contract unchanged.",
+      "process": {
+        "pid": 1179115,
+        "start_time": 65569620,
+        "exe": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/prepare-linux-v1-r3/candidate-linux-r1/synthetic-home/tools/python-3.14.7+20260901-linux-x64/bin/python3.14",
+        "cwd": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/prepare-linux-v1-r3/candidate-linux-r1/source"
+      },
+      "code_sha": "e06df9c2eae6901f4c88f464e0ae6e753c0428b8",
+      "HOME_binding": {
+        "qualification": "BOUND_ORIGINAL_HOME_RECORDS_AND_LIVE_KERNEL_SINGLETON_LOCKS",
+        "home": "/opt/quant-fabric/09_configs/hermes",
+        "pid": 1179115,
+        "start_time": 65569620,
+        "record_identities": {
+          "gateway_pid": {
+            "exists": true,
+            "signature": [
+              64771,
+              708792,
+              33261,
+              0,
+              0,
+              1,
+              426,
+              1792010412021803800,
+              1792010412021803800
+            ],
+            "sha256": "cb217333c41ad5c0a8f36450aff07ebae393ba9e1237c6a9415d25bb171ed413"
+          },
+          "gateway_lock": {
+            "exists": true,
+            "signature": [
+              64771,
+              708734,
+              33188,
+              0,
+              0,
+              1,
+              426,
+              1792010412018803500,
+              1792010412018803500
+            ],
+            "sha256": "cb217333c41ad5c0a8f36450aff07ebae393ba9e1237c6a9415d25bb171ed413"
+          },
+          "host_record": {
+            "exists": true,
+            "signature": [
+              64771,
+              922046,
+              33152,
+              0,
+              0,
+              1,
+              311,
+              1792010412028803800,
+              1792010412031804000
+            ],
+            "sha256": "0b24d039da73998ef40492f455a11f46c700c1e95c23aa1c3ddd7d3ba80b7db8"
+          },
+          "host_lock": {
+            "exists": true,
+            "signature": [
+              64771,
+              921006,
+              33188,
+              0,
+              0,
+              1,
+              0,
+              1790468423827714000,
+              1790468423827714000
+            ],
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "exact_kernel_holder_pids": {
+          "gateway": [
+            1179115
+          ],
+          "host": [
+            1179115
+          ]
+        },
+        "argv_token_profiles_or_environment_exported": false
+      },
+      "gateway_state": "draining",
+      "zero_status_counter": true,
+      "owned_hold_identity": {
+        "exists": true,
+        "signature": [
+          64771,
+          708783,
+          33152,
+          0,
+          0,
+          1,
+          223,
+          1792010147791819300,
+          1792010147791819300
+        ],
+        "sha256": "2b80b69d7085433ac5ff251f01f86113d2b12e6b867d0be4ebcbf450e15fbef4"
+      },
+      "QQ": {
+        "state": "connected",
+        "writer_pid": 1179115,
+        "writer_start_time": 65569620,
+        "updated_at": "2026-10-14T20:40:13.285768+00:00",
+        "needs_attention": false,
+        "same_gateway_writer": true,
+        "qualification": "NATIVE_STATE_METADATA_NOT_MESSAGE_DELIVERY"
+      },
+      "limitation": "Current engineering runtime snapshot and kernel-backed HOME identity, not long-term natural-cycle evidence, message-delivery test, Google API exercise or every inflight handle proof."
+    }
+  },
+  "ownedhold_release": {
+    "decision": "GO",
+    "allowed_operator": "Main only",
+    "action": "Original pinned R4 control_support.py release-hold",
+    "exact_transaction_name": "main-current220-fts-20261015-001",
+    "exact_transaction_path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/repair-r4/runs/main-current220-fts-20261015-001",
+    "only_owned_hold": {
+      "exists": true,
+      "signature": [
+        64771,
+        708783,
+        33152,
+        0,
+        0,
+        1,
+        223,
+        1792010147791819300,
+        1792010147791819300
+      ],
+      "sha256": "2b80b69d7085433ac5ff251f01f86113d2b12e6b867d0be4ebcbf450e15fbef4"
+    },
+    "runtime_identity_accepted_for_this_scope": {
+      "source_commit": "e06df9c2eae6901f4c88f464e0ae6e753c0428b8",
+      "pid": 1179115,
+      "start_time": 65569620,
+      "DB": [
+        64771,
+        2780840
+      ]
+    },
+    "basis": "Exact hold survives creation -> supervised-stop -> original clean exit -> this successful recovery -> same220 resume; current DB canonical readbacks and current running/HOME identity pass. This bounded native review supplies the affected engineering acceptance, not Root/finance/Owner acceptance.",
+    "original_effect_guards_remain": "Use the original same-transaction exact hold.result identity plus current pointer/unit/epoch/fresh drain projection and remove_owned pre-unlink checks under original locks. Do not bypass these checks or use an unguarded rm.",
+    "not_a_new_future_gate": "This is permission/qualification for Main's exact original release step now under its original in-effect guards, not a demand for another reviewer, new Owner approval, repeated recovery/SQL or a future release receipt before signing this review.",
+    "scope_exclusions": "No foreign hold/ESTOP/global control removal. No pointer/source217 rollback, DB image/WAL rewind or automatic recovery retry.",
+    "actual_release_executed_by_reviewer": false,
+    "actual_release_result_accepted_in_this_ticket": false,
+    "accepted_native_recovery_does_not_wait_for_future_release_receipt": true
+  },
+  "missing_necessary_native_observations": [],
+  "remaining_scope_not_release_blockers": [
+    "Actual ownedhold removal and subsequent ordinary runtime state are Main's next controlled step; this ticket does not fabricate that future result.",
+    "QQ delivery/Google natural cycles, long-term resource/throughput behavior, financial/economic/research/Root/full Mission remain outside this acceptance and are not new prerequisites for ownedhold release.",
+    "No all-handle debug success or historical log completeness claimed; source/candidate13/deployment tickets remain separately scoped."
+  ],
+  "signature": {
+    "reviewer_did_not_implement_or_execute_recovery": true,
+    "bounded_actual_FTS_recovery_accepted": true,
+    "bounded_same220_runtime_restoration_accepted": true,
+    "exact_ownedhold_release_qualified": true,
+    "source_GO_not_used_as_native_success_proof": true,
+    "Root_financial_economic_research_fullMission_acceptance": false,
+    "new_Owner_or_grant_authorization_requested": false
+  }
+}

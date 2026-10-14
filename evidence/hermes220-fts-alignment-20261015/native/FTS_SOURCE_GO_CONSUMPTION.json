@@ -1,0 +1,13 @@
+{
+  "utc": "2026-10-14T20:35:45.983Z",
+  "sourceReview": "692465566eb76e8631485fa6bf95556138e45df596f90666abb771c87c9dd2fd",
+  "setupReview": "37d5830a5f4b844f12866bc212bc0d5f043fa431fa860cc556aacf63a1789e49",
+  "holdReview": "be8a483a9026c89454aa129b33b56e569cca8475fdfca1bf581d179b52a843b1",
+  "source_GO_consumed_for": "EXACT_ONCE_NATIVE_EXECUTION_WITH_FRESH_GUARDS_NOT_RECOVERY_ACCEPTANCE",
+  "hold_sha256": "b361168ddef2206d33d65d1500c9c688bb9f6f15e44a30b5e131c3748ff4885c",
+  "unit": "qf-hermes220-fts-recovery-r2-commit-r1.service",
+  "transaction": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/repair-r4/runs/main-current220-fts-20261015-001",
+  "source_stage": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes022-official-compatibility-r1/newcutoverprep/fts-recovery-r2/fingerprint-r2",
+  "SQL_executed": false,
+  "Root_or_finance_changed": false
+}
