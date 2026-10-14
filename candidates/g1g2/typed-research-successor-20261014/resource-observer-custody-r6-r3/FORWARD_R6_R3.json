@@ -1,0 +1,6 @@
+{
+  "schema": "resource_observer_custody_r6_r3_forward",
+  "old_manifest": "69f7f4a64efc3e88eb60709fc2e0cc11fbc786c7d3677f7ebca175fdd677378d",
+  "delta": "move two fixed custody imports into existing SOURCE_CUSTODY try; refix producer SHA only",
+  "resource_or_native_permission": false
+}

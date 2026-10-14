@@ -1,0 +1,43 @@
+{
+  "schema": "independent_resource_observer_custody_plain_AST_evidence_r6",
+  "source_manifest_sha256": "6d89efdd7c42533458fb8984e004d8446cfb71bc1af6f2b5071c771ecce3f9ff",
+  "members": 34,
+  "bytes_excluding_manifest": 93258,
+  "all_member_bytes_and_sha256_match_before_and_after": true,
+  "author_source_unchanged": true,
+  "verification": {
+    "source": "verification/custody_plain_r6.py",
+    "source_sha256": "7a708b121996469c2da8a9e96c2bb181d6ca68d776e7bd752be6db4ab68a2384",
+    "projection": "Execute original private stdlib fixture/AST assertions in fresh test namespace, omitting only top-level AUTHOR_RESULTS_R6.json write. No candidate functions/globals were substituted.",
+    "removed_statement": "(R / 'AUTHOR_RESULTS_R6.json').write_text(json.dumps(result, indent=2) + '\\n')",
+    "exit_code": 0,
+    "tests": 11,
+    "cases": [
+      "overlapping_publication_epoch_has_no_even_epoch_escape_or_ABA",
+      "failed_original_publisher_still_invalidates_old_generation",
+      "private_client_fields_are_immutable_not_exposed_as_worker_client",
+      "retirement_requires_reader_drain_and_blocks_new_publication",
+      "closed_instance_cannot_publish_current_resources",
+      "actual_source_class_hash_loaded_code_defaults_and_transport_globals_are_checked",
+      "complete_original_acquisition_uses_one_private_transport_generation",
+      "heartbeat_no_wait_and_original_85s_8queue_bounds_retained",
+      "reader_lifetime_extends_through_callback_drain_release_waits_heartbeat",
+      "six_actual_methods_exact_inverse_preserves_original_other_effects",
+      "original_heartbeat_three_callsite_delta_exact_inverse"
+    ]
+  },
+  "additional_AST_evidence": [
+    "original producer one-argument API now requires transport",
+    "custody setup outside observer try/except/finally",
+    "queued callbacks withdrawn before invocation and no inflight retirement predicate",
+    "original producer project/original_reads AST preserved"
+  ],
+  "plain_model": "Conditional uncounted-callback retirement state only; no real locks/threads/callbacks executed.",
+  "old_R5_checks": "Historical reuse only, not rerun or accumulated.",
+  "activity": {
+    "original_Worker_API_Thread_Job_producer_RuleR2": false,
+    "network": false,
+    "production": false,
+    "dynamic_function_global_replacement": false
+  }
+}

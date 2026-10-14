@@ -1,0 +1,18 @@
+    def _perform_supervisor_restart_if_ready(self) -> dict:
+        try:
+            state = json.loads(self._active_task_state_path.read_text(encoding="utf-8"))
+        except Exception:
+            return {"ok": False, "reason": "active_task_state_unavailable"}
+        if state.get("phase") != "WAITING_SUPERVISOR_RESTART":
+            return {"ok": False, "reason": "supervisor_restart_not_pending"}
+        task = state.get("task") if isinstance(state.get("task"), dict) else {}
+        task_id = str(state.get("task_id") or task.get("task_id") or "")
+        if not task_id or self._task_outbox_pending(task_id):
+            return {"ok": False, "reason": "result_or_evidence_outbox_pending"}
+        if self._startup_owner != "task_scheduler_worker_host":
+            return {"ok": False, "reason": f"worker_host_not_owner:{self._startup_owner}"}
+        if not self._release_local_task_after_commit(task):
+            return {"ok": False, "reason": "local_task_commit_not_released"}
+        self._write_runtime_identity("supervisor_restart_requested")
+        self._running = False
+        return {"ok": True, "reason": "foreground_child_exit_for_worker_host_recovery"}

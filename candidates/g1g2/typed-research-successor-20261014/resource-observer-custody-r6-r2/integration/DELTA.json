@@ -1,0 +1,14 @@
+{
+  "schema": "resource_heartbeat_source_delta_r1",
+  "basis_commit": "50b4a18b5d93d7b3c934e359107c4ca150ca6dc1",
+  "worker_source_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+  "method": "LocalWorker.heartbeat",
+  "original_method_sha256": "d8aa5d9945429a071f504fd2c9d300cb6ff84fe737e3481fa8daf46e2814b18e",
+  "forward_method_sha256": "d9237717409ac0a6b3bed5241edfa96f03eabbabd6951fe9b9df36c462650e39",
+  "changes": [
+    "fixed private producer projection into original payload",
+    "two original lease callbacks via nonblocking exact-reply handoff"
+  ],
+  "new_API_or_grant": false,
+  "installed": false
+}

@@ -1,0 +1,22 @@
+    def _release_instance_lock(self) -> None:
+        from qf_typed_resource_heartbeat_r1 import retire_and_drain
+        retire_and_drain(self, final=True)
+        handle = self._instance_lock_handle
+        if not handle:
+            return
+        try:
+            handle.seek(0)
+            if platform.system() == "Windows":
+                import msvcrt
+
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        except Exception:
+            pass
+        try:
+            handle.close()
+        finally:
+            self._instance_lock_handle = None

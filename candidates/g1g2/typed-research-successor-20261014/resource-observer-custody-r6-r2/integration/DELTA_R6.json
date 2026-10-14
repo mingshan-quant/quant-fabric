@@ -1,0 +1,94 @@
+{
+  "schema": "resource_observer_custody_source_delta_r6_r2",
+  "basis": {
+    "hook_r5_commit": "00d2254833f210ca96d8686f6e9c78bebc6c22d8",
+    "actual_method16_commit": "879e8f919b59c691cd59e094e9d4fa7609b7458c",
+    "actual_method22_commit": "433ffa1d17bd89d8a52d708102c953584252a410",
+    "worker_source": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b"
+  },
+  "replace_methods": [
+    {
+      "method": "LocalWorker._activate_random_node_credential",
+      "original_path": "integration/_activate_random_node_credential.original.txt",
+      "original_sha256": "be572122ef08df95685014a3ae2eebbf4c23239c03c071ec0292259a5186ab9f",
+      "forward_path": "integration/_activate_random_node_credential.forward.txt",
+      "forward_sha256": "f43deadc555287538443100f0e9cc1b258f911fe5a1d6370dfacc0db409595cb"
+    },
+    {
+      "method": "LocalWorker._commit_secure_transport",
+      "original_path": "integration/_commit_secure_transport.original.txt",
+      "original_sha256": "d41d9ca5718bc93e3e35cf4f99a408b193967b752ca138dc071d4b10bbf08595",
+      "forward_path": "integration/_commit_secure_transport.forward.txt",
+      "forward_sha256": "3528b2c60693d63d766a9d0c67b6a14dcd0e7a3dca3ade41ffa8ae9cd1359dd6"
+    },
+    {
+      "method": "LocalWorker._perform_supervisor_restart_if_ready",
+      "original_path": "integration/_perform_supervisor_restart_if_ready.original.txt",
+      "original_sha256": "11488e9a332818aa606506e5ba0606b3a9834bdb86049860bee755ae6022b67b",
+      "forward_path": "integration/_perform_supervisor_restart_if_ready.forward.txt",
+      "forward_sha256": "93a7ff61e1094cc544568b781449c75aafae58ec18607a519b0119981588d5d9"
+    },
+    {
+      "method": "LocalWorker._perform_update_handoff_if_ready",
+      "original_path": "integration/_perform_update_handoff_if_ready.original.txt",
+      "original_sha256": "7c7b73ddc3dbdf7cac00528bbc7dabffe6a215191d4193525b6cee60907fd6cb",
+      "forward_path": "integration/_perform_update_handoff_if_ready.forward.txt",
+      "forward_sha256": "2f8f1c95241bb6281f2bb655bd3957bfa5abd6328c30d3088849188c39c892e3"
+    },
+    {
+      "method": "LocalWorker._release_instance_lock",
+      "original_path": "integration/_release_instance_lock.original.txt",
+      "original_sha256": "7c70e28e31dc1ec8511e60291cff0dfa88f905d5ea5ae7d469af62d5fdc9db42",
+      "forward_path": "integration/_release_instance_lock.forward.txt",
+      "forward_sha256": "a6b76f6766656bca44228519b0b13665079b80951a734f5d4b3aae647426aef8"
+    },
+    {
+      "method": "LocalWorker.shutdown",
+      "original_path": "integration/shutdown.original.txt",
+      "original_sha256": "ad43765f605dc8246f20e61180092262124cc3663e13b5acc0a74ec07bc5a548",
+      "forward_path": "integration/shutdown.forward.txt",
+      "forward_sha256": "2d3d6884d12578bc72900cee8f1328f536269ee8ffc2954a1bbf68deaa5ec9d4"
+    },
+    {
+      "method": "LocalWorker.heartbeat",
+      "original_path": "integration/heartbeat.original.py.source.txt",
+      "original_sha256": "d8aa5d9945429a071f504fd2c9d300cb6ff84fe737e3481fa8daf46e2814b18e",
+      "forward_path": "integration/heartbeat.forward.py.source.txt",
+      "forward_sha256": "d9237717409ac0a6b3bed5241edfa96f03eabbabd6951fe9b9df36c462650e39"
+    }
+  ],
+  "runtime_members": [
+    {
+      "path": "runtime/qf_resource_observer_custody_r6.py",
+      "bytes": 8001,
+      "sha256": "3b71be2110c57b8910aea15ce6bfc66ce24597548a2a82e3ff551ca1fcf8ce1f"
+    },
+    {
+      "path": "runtime/qf_typed_migration_r2/resources.py",
+      "bytes": 15331,
+      "sha256": "01acdf07c982c8406283fcfd0dd216ee733dc2b0775358d6201e5edb6ec3b805"
+    },
+    {
+      "path": "runtime/qf_typed_resource_heartbeat_r1.py",
+      "bytes": 14980,
+      "sha256": "de7822507c68d8bc9584b274fa8d8dde91b30893d573f44aaa9a1ef441eb4bfe"
+    }
+  ],
+  "reused_private_producer_before_sha256": "b6da0d25b5bc39f401a820db68cc50ddfaa314c02698e542ec3fa7eb4cde5019",
+  "producer_delta": [
+    "acquire/produce receive source-owned sealed transport",
+    "canonical HTTP uses private immutable original-client generation",
+    "whole-generation guard before and after acquisition; original IO/CP/day/11roots/RAM/free/queue checks unchanged"
+  ],
+  "new_API_endpoint": false,
+  "new_API_field": false,
+  "grant": false,
+  "installed": false,
+  "forward_of_manifest": "6d89efdd7c42533458fb8984e004d8446cfb71bc1af6f2b5071c771ecce3f9ff",
+  "new_fixes": [
+    "original one-argument acquire/produce preserved; optional private transport selected only by source",
+    "queued and in-flight callbacks count retains custody before queue append until original completion",
+    "final release short CAS blocks any late callback after both original lifetimes exit",
+    "observer second qualification is inside first-failure handler"
+  ]
+}

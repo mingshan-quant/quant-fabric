@@ -1,0 +1,25 @@
+    def _perform_update_handoff_if_ready(self) -> dict:
+        try:
+            state = json.loads(self._active_task_state_path.read_text(encoding="utf-8"))
+        except Exception:
+            return {"ok": False, "reason": "active_task_state_unavailable"}
+        if state.get("phase") != "WAITING_HANDOFF":
+            return {"ok": False, "reason": "handoff_not_pending"}
+        task_id = str(state.get("task_id") or "")
+        if self._task_outbox_pending(task_id):
+            return {"ok": False, "reason": "result_or_evidence_outbox_pending"}
+        from qf_typed_resource_heartbeat_r1 import retire_and_drain
+        retire_and_drain(self)
+        handoff = self._activate_staged_release_and_handoff()
+        self._write_active_task_state(
+            state.get("task") if isinstance(state.get("task"), dict) else {"task_id": task_id},
+            "HANDOFF_LAUNCHED" if handoff.get("ok") else "WAITING_HANDOFF",
+            handoff=handoff,
+            handoff_retry_required=not handoff.get("ok"),
+        )
+        if handoff.get("ok"):
+            self.config["current_task"] = ""
+            self._current_claim_context = {}
+            self._write_runtime_identity("draining_for_handoff")
+            self._running = False
+        return handoff

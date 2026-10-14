@@ -1,0 +1,72 @@
+{
+  "schema": "independent_resource_observer_custody_narrow_checks_r6_r3",
+  "source_manifest_sha256": "360c0b454be263f29c47debcb51465d2965d4a2e15704b12bd0a973a44adaa8c",
+  "members": 38,
+  "bytes_excluding_manifest": 103693,
+  "all_member_bytes_sha256_match_before_and_after": true,
+  "base_R6_r2_all_members_unchanged": true,
+  "changed_paths": [
+    "ENTRY_AND_LIMITS_R6.md",
+    "integration/DELTA_R6.json",
+    "runtime/qf_typed_migration_r2/resources.py",
+    "runtime/qf_typed_resource_heartbeat_r1.py",
+    "verification/custody_plain_r6.py"
+  ],
+  "added_paths": [
+    "AUTHOR_RESULTS_R6_R3.json",
+    "FORWARD_R6_R3.json"
+  ],
+  "runtime_changed_functions": [
+    "acquire",
+    "produce"
+  ],
+  "guarded_imports": [
+    {
+      "function": "acquire",
+      "try_line": 208,
+      "guarded_import_line": 209,
+      "ImportError_and_OSError_caught": true,
+      "original_one_argument_API_preserved": true
+    },
+    {
+      "function": "produce",
+      "try_line": 224,
+      "guarded_import_line": 225,
+      "ImportError_and_OSError_caught": true,
+      "original_one_argument_API_preserved": true
+    }
+  ],
+  "RESOURCE_SHA_matches_actual_producer": "496226cef96449ca419ca25d7affd6d30fd72cad7c39914439aab8fae1599e7f",
+  "verification": {
+    "source": "verification/custody_plain_r6.py",
+    "source_sha256": "90a0233a632c9b96824ddb4275d960b6cab030226483a05402a15f88884e2f0c",
+    "projection": "Omit only author-results write in fresh plain-fixture test namespace; no candidate application functions/globals substituted.",
+    "removed_statement": "(R / 'AUTHOR_RESULTS_R6_R3.json').write_text(json.dumps(result, indent=2) + '\\n')",
+    "exit_code": 0,
+    "tests": 14,
+    "cases": [
+      "overlapping_publication_epoch_has_no_even_epoch_escape_or_ABA",
+      "failed_original_publisher_still_invalidates_old_generation",
+      "private_client_fields_are_immutable_not_exposed_as_worker_client",
+      "retirement_requires_reader_drain_and_blocks_new_publication",
+      "closed_instance_cannot_publish_current_resources",
+      "removed_callback_batch_remains_counted_until_original_completion_and_release_CAS",
+      "actual_source_class_hash_loaded_code_defaults_and_transport_globals_are_checked",
+      "complete_original_acquisition_uses_one_private_transport_generation",
+      "heartbeat_no_wait_and_original_85s_8queue_bounds_retained",
+      "reader_lifetime_extends_through_callback_drain_release_waits_heartbeat",
+      "six_actual_methods_exact_inverse_preserves_original_other_effects",
+      "original_heartbeat_three_callsite_delta_exact_inverse",
+      "original_one_argument_resource_API_preserved_with_import_inside_first_failure_guard",
+      "observer_second_source_qualification_is_inside_first_failure_handler"
+    ]
+  },
+  "old_R6_and_R6_r2_checks": "Historical result files retained. This revised suite reports 14 total; unchanged assertions are rerun against R6-r3, with no cross-revision accumulation.",
+  "activity": {
+    "Worker_Thread_Job_API_producer_RuleR2": false,
+    "dynamic_function_global_replacement": false,
+    "network": false,
+    "production": false,
+    "author_source_modified": false
+  }
+}

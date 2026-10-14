@@ -1,0 +1,67 @@
+{
+  "schema": "independent_resource_observer_custody_counterexamples_r6",
+  "candidate_functions_or_Worker_or_Thread_executed": false,
+  "compatibility": {
+    "kind": "AST_signature_binding",
+    "baseline_source_path": "/workspace/typed-research-successor-20261014/typed-engine-migration-r2/resource-producer-r3-checkpoint-forward-r2/runtime/qf_typed_migration_r2/resources.py",
+    "baseline_source_sha256": "b6da0d25b5bc39f401a820db68cc50ddfaa314c02698e542ec3fa7eb4cde5019",
+    "results": [
+      {
+        "function": "acquire",
+        "previous_required_positional_parameters": [
+          "worker"
+        ],
+        "new_required_positional_parameters": [
+          "worker",
+          "transport"
+        ],
+        "new_defaults": 0,
+        "one_argument_call_binds": false,
+        "new_line": 121
+      },
+      {
+        "function": "produce",
+        "previous_required_positional_parameters": [
+          "worker"
+        ],
+        "new_required_positional_parameters": [
+          "worker",
+          "transport"
+        ],
+        "new_defaults": 0,
+        "one_argument_call_binds": false,
+        "new_line": 184
+      }
+    ],
+    "consequence": "Existing acquire(worker)/produce(worker) calls cannot bind; missing required transport raises before the existing producer refusal handler. Root independently reported actual finite_execution compatibility CE."
+  },
+  "source_failure": {
+    "kind": "AST_exception_region",
+    "function": "hook.acquire",
+    "unprotected_setup_line": 149,
+    "unprotected_setup": "c = custody()",
+    "try_start_line": 150,
+    "consequence": "A qualification exception from this setup is outside both observer except and finally; no first-failure bridge update or completion timestamp is guaranteed."
+  },
+  "callback_drain": {
+    "kind": "AST_plus_plain_state_conditional_interleaving",
+    "withdraw_queue_line": 139,
+    "invoke_original_callback_line": 141,
+    "retirement_predicate": "drained(worker) and (not observer_alive) and (not queue_pending) and (not heartbeat_alive)",
+    "plain_state": {
+      "retiring": true,
+      "readers": 0,
+      "publishers": 0,
+      "queue_pending": false,
+      "observer_alive": false,
+      "heartbeat_alive": false,
+      "callback_bad": false,
+      "callback_inflight": true,
+      "state_lock_available": false,
+      "retirement_return_predicate": true
+    },
+    "condition": "A drain caller exists outside the tracked observer and heartbeat thread lifetimes; no exact closure proving exclusion of that caller was supplied.",
+    "consequence": "Withdrawn callback batch has no in-flight counter. A concurrent retirement drain can fail to acquire state lock, then observe empty queue/no tracked threads and return while original callback is in flight.",
+    "required": "Register complete callback batches in source-owned custody and include completion count in retirement; or prove every drain caller lifetime is covered by the counted threads. No actual callback invocation was performed."
+  }
+}

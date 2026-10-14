@@ -1,0 +1,71 @@
+{
+  "schema": "independent_resource_observer_custody_narrow_forward_review_r6_r3",
+  "verdict": "LIMITED_SOURCE_DELTA_ACCEPT_NOT_NATIVE_DEPLOYMENT_OR_RESOURCE_GO",
+  "subject": {
+    "directory": "/workspace/typed-research-successor-20261014/resource-observer-custody-r6-r3",
+    "manifest_sha256": "360c0b454be263f29c47debcb51465d2965d4a2e15704b12bd0a973a44adaa8c",
+    "files": 38,
+    "bytes_excluding_manifest": 103693
+  },
+  "base": {
+    "directory": "/workspace/typed-research-successor-20261014/resource-observer-custody-r6-r2",
+    "manifest_sha256": "69f7f4a64efc3e88eb60709fc2e0cc11fbc786c7d3677f7ebca175fdd677378d",
+    "previous_independent_review_sha256": "e1889236541a6d8221a616be8f4c13886f63ae2b08a3fc42371414280f1c377e"
+  },
+  "scope": "Only relocation of the two custody imports into existing SOURCE_CUSTODY try regions, matching producer hash and test assertions. Full frozen member identity readback, private stdlib/plain-state/immutable/AST tests only. No original Worker/API/Thread/Job/resource producer/RuleR2 execution or dynamic substitution.",
+  "closed_finding": {
+    "id": "R6_R2_WRAPPER_IMPORT_OUTSIDE_SOURCE_CUSTODY_HANDLER",
+    "closed": true,
+    "evidence": [
+      {
+        "function": "acquire",
+        "try_line": 208,
+        "guarded_import_line": 209,
+        "ImportError_and_OSError_caught": true,
+        "original_one_argument_API_preserved": true
+      },
+      {
+        "function": "produce",
+        "try_line": 224,
+        "guarded_import_line": 225,
+        "ImportError_and_OSError_caught": true,
+        "original_one_argument_API_preserved": true
+      }
+    ],
+    "conclusion": "Both new one-argument wrappers initialize c/owned, import custody inside try, and handle ImportError/OSError through existing bounded SOURCE_CUSTODY partial/UNKNOWN refusal. Original optional transport signature remains."
+  },
+  "source_identity": {
+    "resource_sha256": "496226cef96449ca419ca25d7affd6d30fd72cad7c39914439aab8fae1599e7f",
+    "hook_RESOURCE_SHA_matches": true,
+    "helper_member_unchanged": true,
+    "all_integration_forward_and_original_members_unchanged": true
+  },
+  "preserved": {
+    "R6_NO_GO_counterexamples": true,
+    "R6_r2_NO_GO_counterexample": true,
+    "previous_three_R6_repairs": true,
+    "existing_85s_read_87s_drain_queue8_payload_limits": true,
+    "original_instance_close_after_final_release_gate": true,
+    "old_counts_not_accumulated": true
+  },
+  "validation": {
+    "plain_AST_checks_passed": 14,
+    "additional_AST_import_region_assertions": true
+  },
+  "new_findings": [],
+  "broader_limits": [
+    "Actual original RUN builder must adopt changed runtime/index/loaded-checker identities and exact Worker replacements; no blind overlay is qualified.",
+    "This narrow source repair does not qualify complete lifecycle/callsite applicability, native scheduling/instance ownership, client/network dependencies or actual callback execution.",
+    "Claim-context transitions, original IO/CP/day/actor/queue/canonical resource facts and same-cut authority remain independently required; missing facts remain UNKNOWN.",
+    "No actual resource packet, native/deployment acceptance, grant or economic eligibility is acquired."
+  ],
+  "author_source_modified": false,
+  "source_only": true,
+  "native_qualified": false,
+  "deployment_qualified": false,
+  "resource_qualified": false,
+  "grant_qualified": false,
+  "economic_qualified": false,
+  "execution_eligible": false,
+  "future_native_success_required_before_source_review": false
+}

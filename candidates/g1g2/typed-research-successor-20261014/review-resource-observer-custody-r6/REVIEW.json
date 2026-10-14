@@ -1,0 +1,65 @@
+{
+  "schema": "independent_resource_observer_custody_source_review_r6",
+  "verdict": "NO_GO_FROZEN_SOURCE_COMPATIBILITY_AND_FAILURE_CUSTODY_COUNTEREXAMPLES",
+  "subject": {
+    "directory": "/workspace/typed-research-successor-20261014/resource-observer-custody-r6",
+    "manifest_sha256": "6d89efdd7c42533458fb8984e004d8446cfb71bc1af6f2b5071c771ecce3f9ff",
+    "files": 34,
+    "bytes_excluding_manifest": 93258
+  },
+  "scope": "Distinct permitted source/plain-state/immutable-value/AST review only. Three runtime members and seven original method replacements reviewed; old actual16/22 received source identities and prior applicability results associated. No original Worker/Thread/Job/API/resource producer/RuleR2 execution, network or dynamic function/global substitution.",
+  "positive_findings": [
+    "Publication increments epoch on entry/exit and tracks all active publishers; short lock is released during original file/network/config body. Overlapping and failed publishers invalidate prior generations.",
+    "Private FrozenClient retains six exact original ApiClient fields and qualified original request methods without exposing a replacement worker.client. Whole explicit-transport producer uses transport.client for canonical acquisition.",
+    "Source-qualified client methods retain original code/default/global shapes; Worker physical source is checked against actual composed runtime SHA and fixed original ApiClient body SHA. This does not qualify native/client dependencies.",
+    "Maintenance/shutdown/release deltas introduce retirement and bounded 87s drain before original instance close; new observer publication/start gates reject retiring state. Heartbeat projection contains no sleep/join.",
+    "Seven integration original/forward pairs and three member pins are declared. RUN builder/source index adoption is mandatory; this is not a blind-overlay installation.",
+    "Original producer project and original_reads AST remain exact; 85s read/cache limits, queue 8 and per-value 256KiB are retained."
+  ],
+  "findings": [
+    {
+      "id": "R6_REQUIRED_TRANSPORT_BREAKS_ORIGINAL_CALLERS",
+      "severity": "high",
+      "disposition": "NO_GO",
+      "evidence": "COUNTEREXAMPLES.json:compatibility",
+      "recommendation": "Keep original one-argument acquire/produce API via a source-owned default acquisition wrapper with full begin/current/close lifecycle; explicit snapshot remains an internal optional path. Do not introduce caller-supplied transport authority."
+    },
+    {
+      "id": "R6_CUSTODY_SETUP_OUTSIDE_FIRST_FAILURE_HANDLER",
+      "severity": "medium",
+      "disposition": "NO_GO_SOURCE_FAILURE_PRESERVATION",
+      "evidence": "COUNTEREXAMPLES.json:source_failure",
+      "recommendation": "Place custody qualification within the observer refusal region; initialize cleanup handles safely and preserve bounded source failure in bridge, including setup errors."
+    },
+    {
+      "id": "R6_WITHDRAWN_CALLBACK_BATCH_NOT_ACCOUNTED",
+      "severity": "medium",
+      "disposition": "CONDITIONAL_SOURCE_CUSTODY_COUNTEREXAMPLE",
+      "evidence": "COUNTEREXAMPLES.json:callback_drain",
+      "recommendation": "Count in-flight callback batches until all callbacks finish under source-owned custody and require zero on retirement. Alternatively establish exact source-callsite lifetime closure; empty queue alone is insufficient."
+    }
+  ],
+  "verification": {
+    "permitted_plain_AST_checks_pass": 11,
+    "no_actual_application_execution": true,
+    "tests_do_not_close_counterexamples": true
+  },
+  "original_R6_failure_preserved": true,
+  "author_source_modified": false,
+  "remaining_limits": [
+    "Actual RUN/source-index installation and original lifecycle adoption remain engineering work.",
+    "Claim-context mutation remains outside blanket original state RLock; no uninterrupted idle interval is proved.",
+    "Original native actor/day/CP/queue/canonical facts remain necessary and UNKNOWN when unproved; no resource/grant/economic eligibility is issued.",
+    "API authoritative whole-record merge and locked JSONL path are source facts from prior review; nonauthoritative freshness excludes deterministic_resources as Main reported, not an API modification."
+  ],
+  "qualification": {
+    "source_only": true,
+    "native": false,
+    "deployment": false,
+    "resource": false,
+    "grant": false,
+    "economics": false,
+    "execution_eligible": false
+  },
+  "future_native_success_required_before_source_review": false
+}

@@ -1,0 +1,78 @@
+{
+  "schema": "independent_resource_observer_custody_forward_checks_r6_r2",
+  "source_manifest_sha256": "69f7f4a64efc3e88eb60709fc2e0cc11fbc786c7d3677f7ebca175fdd677378d",
+  "source_members": 36,
+  "source_bytes": 101619,
+  "all_member_bytes_sha256_match": true,
+  "R6_original_freeze_all_members_unchanged": true,
+  "changed_paths": [
+    "CONTRACT_R6.json",
+    "ENTRY_AND_LIMITS_R6.md",
+    "integration/DELTA_R6.json",
+    "runtime/qf_resource_observer_custody_r6.py",
+    "runtime/qf_typed_migration_r2/resources.py",
+    "runtime/qf_typed_resource_heartbeat_r1.py",
+    "verification/custody_plain_r6.py"
+  ],
+  "added_paths": [
+    "AUTHOR_RESULTS_R6_R2.json",
+    "FORWARD_R6_R2.json"
+  ],
+  "verification": {
+    "source": "verification/custody_plain_r6.py",
+    "source_sha256": "41c300f63b80f10977c201ad8b782281a15ba973c7cc0aa49646fad9933d614e",
+    "projection": "Fresh test namespace; omit only top-level AUTHOR_RESULTS_R6_R2.json writer. Original private stdlib fixture/AST assertions execute unchanged; no application function/global substitution.",
+    "exit_code": 0,
+    "tests": 14,
+    "cases": [
+      "overlapping_publication_epoch_has_no_even_epoch_escape_or_ABA",
+      "failed_original_publisher_still_invalidates_old_generation",
+      "private_client_fields_are_immutable_not_exposed_as_worker_client",
+      "retirement_requires_reader_drain_and_blocks_new_publication",
+      "closed_instance_cannot_publish_current_resources",
+      "removed_callback_batch_remains_counted_until_original_completion_and_release_CAS",
+      "actual_source_class_hash_loaded_code_defaults_and_transport_globals_are_checked",
+      "complete_original_acquisition_uses_one_private_transport_generation",
+      "heartbeat_no_wait_and_original_85s_8queue_bounds_retained",
+      "reader_lifetime_extends_through_callback_drain_release_waits_heartbeat",
+      "six_actual_methods_exact_inverse_preserves_original_other_effects",
+      "original_heartbeat_three_callsite_delta_exact_inverse",
+      "original_one_argument_resource_API_preserved_with_owned_whole_read_generation",
+      "observer_second_source_qualification_is_inside_first_failure_handler"
+    ]
+  },
+  "independent_AST": {
+    "original_one_argument_bind_preserved": true,
+    "observer_custody_call_inside_try": true,
+    "callback_retain_before_queue_append": true,
+    "callback_completion_in_finally": true,
+    "drained_includes_callbacks": true,
+    "release_closed_gate": true,
+    "remaining_import_outside_handler": [
+      {
+        "name": "acquire",
+        "import_line": 207,
+        "import_source": "from qf_typed_resource_heartbeat_r1 import custody",
+        "try_line": 209,
+        "import_within_handler": false,
+        "original_one_argument_call_binds": true
+      },
+      {
+        "name": "produce",
+        "import_line": 223,
+        "import_source": "from qf_typed_resource_heartbeat_r1 import custody",
+        "try_line": 225,
+        "import_within_handler": false,
+        "original_one_argument_call_binds": true
+      }
+    ]
+  },
+  "old_11_tests": "Historical R6 evidence preserved; not added to 14.",
+  "activity": {
+    "Worker_Thread_Job_API_producer_RuleR2": false,
+    "network": false,
+    "production": false,
+    "dynamic_function_global_replacement": false,
+    "author_files_modified": false
+  }
+}

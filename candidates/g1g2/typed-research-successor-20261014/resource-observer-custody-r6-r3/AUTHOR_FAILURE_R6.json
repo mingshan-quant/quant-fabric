@@ -1,0 +1,8 @@
+{
+  "schema": "author_fixture_failure_r6",
+  "failure": "six method inverse fixture assumed one-line signature; actual original transport commit signature is four lines",
+  "source_defect_claim": false,
+  "correction": "locate fixed publication import to restore only introduced indentation; retain exact original body",
+  "reexecution": "same permitted AST/plain-data fixture only; no RuleR2 or original Worker executed",
+  "environment_interruption": "exec-server transport disconnected during first correction invocation; no success inferred; same workspace restored and final 11 checks exit0"
+}

@@ -1,0 +1,28 @@
+    def _commit_secure_transport(
+        self, https_base_url: str, ca_file: Path, ca_sha256: str,
+        client: ApiClient,
+    ) -> None:
+        from qf_resource_observer_custody_r6 import publication
+        with publication(self):
+            updated = dict(self.config)
+            updated["hub_api_url"] = https_base_url
+            updated["hub_ca_file"] = str(ca_file)
+            updated["hub_ca_sha256"] = ca_sha256
+            updated["hub_transport_scope"] = "tls_pinned_ca"
+            updated["hub_transport_migrated_at"] = now_iso()
+            temporary = self.config_path.with_name(
+                f".{self.config_path.name}.{os.getpid()}.transport.tmp"
+            )
+            temporary.write_text(
+                json.dumps(updated, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            os.replace(str(temporary), str(self.config_path))
+            self.config = updated
+            self.api_url = https_base_url
+            self.ca_file = str(ca_file)
+            self.client = client
+            self.logger.info(
+                f"Pinned TLS Hub transport activated url={https_base_url} "
+                f"ca={ca_sha256[:16]}"
+            )

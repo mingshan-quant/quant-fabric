@@ -1,0 +1,28 @@
+{
+  "schema": "resource_observer_custody_author_plain_r6_r3",
+  "tests": 14,
+  "cases": [
+    "overlapping_publication_epoch_has_no_even_epoch_escape_or_ABA",
+    "failed_original_publisher_still_invalidates_old_generation",
+    "private_client_fields_are_immutable_not_exposed_as_worker_client",
+    "retirement_requires_reader_drain_and_blocks_new_publication",
+    "closed_instance_cannot_publish_current_resources",
+    "removed_callback_batch_remains_counted_until_original_completion_and_release_CAS",
+    "actual_source_class_hash_loaded_code_defaults_and_transport_globals_are_checked",
+    "complete_original_acquisition_uses_one_private_transport_generation",
+    "heartbeat_no_wait_and_original_85s_8queue_bounds_retained",
+    "reader_lifetime_extends_through_callback_drain_release_waits_heartbeat",
+    "six_actual_methods_exact_inverse_preserves_original_other_effects",
+    "original_heartbeat_three_callsite_delta_exact_inverse",
+    "original_one_argument_resource_API_preserved_with_import_inside_first_failure_guard",
+    "observer_second_source_qualification_is_inside_first_failure_handler"
+  ],
+  "original_worker": false,
+  "thread": false,
+  "Job": false,
+  "API": false,
+  "producer": false,
+  "network": false,
+  "RuleR2_replayed": false,
+  "source_only": true
+}

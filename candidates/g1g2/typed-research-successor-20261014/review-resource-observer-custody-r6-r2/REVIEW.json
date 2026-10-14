@@ -1,0 +1,58 @@
+{
+  "schema": "independent_resource_observer_custody_forward_review_r6_r2",
+  "verdict": "NO_GO_NEW_WRAPPER_IMPORT_OUTSIDE_SOURCE_FAILURE_HANDLER",
+  "subject": {
+    "directory": "/workspace/typed-research-successor-20261014/resource-observer-custody-r6-r2",
+    "manifest_sha256": "69f7f4a64efc3e88eb60709fc2e0cc11fbc786c7d3677f7ebca175fdd677378d",
+    "files": 36,
+    "bytes_excluding_manifest": 101619
+  },
+  "scope": "Narrow forward delta over frozen R6, three runtime changes and associated docs/tests; all source member identities rechecked. No original Worker/Thread/Job/API/resource producer/RuleR2 execution or dynamic substitution.",
+  "closed_R6_findings": [
+    {
+      "id": "R6_REQUIRED_TRANSPORT_BREAKS_ORIGINAL_CALLERS",
+      "closed": true,
+      "evidence": "Both public APIs now use transport=None with source-owned begin/current/close; explicit snapshot is private internal path. One-argument signature binds again."
+    },
+    {
+      "id": "R6_CUSTODY_SETUP_OUTSIDE_FIRST_FAILURE_HANDLER",
+      "closed": true,
+      "evidence": "Observer custody() runs in try; cleanup failures preserve existing partial and first bounded fault."
+    },
+    {
+      "id": "R6_WITHDRAWN_CALLBACK_BATCH_NOT_ACCOUNTED",
+      "closed": true,
+      "evidence": "Callback retained before append, counted through withdrawn batch completion in finally. Final seal_release checks retiring/readers/callbacks/publishers under same short lock and blocks late callbacks."
+    }
+  ],
+  "remaining_finding": {
+    "id": "R6_R2_WRAPPER_IMPORT_OUTSIDE_SOURCE_CUSTODY_HANDLER",
+    "severity": "medium",
+    "evidence": "COUNTEREXAMPLE.json",
+    "disposition": "Conditional source import/loader failure remains unhandled by newly introduced wrapper refusal boundary. Scope-specific NO_GO until code or exact outer builder refusal evidence closes it."
+  },
+  "verification": {
+    "plain_AST_checks_passed": 14,
+    "no_actual_application_execution": true
+  },
+  "preserved": {
+    "R6_NO_GO_and_counterexamples": true,
+    "author_source_bytes": true,
+    "original85s_and_queue8_limits": true,
+    "old_tests_not_accumulated": true
+  },
+  "broader_limits": [
+    "Actual RUN builder must adopt all three new members and source-index identity; no blind overlay or old pin reuse.",
+    "Exact original lifecycle/claim/client callsite applicability and native thread/client/instance custody remain explicit runtime/engineering concerns.",
+    "Source acceptance cannot establish native/deployment/resource/grant/economic qualification; original incomplete resource facts stay UNKNOWN."
+  ],
+  "source_only": true,
+  "native_qualified": false,
+  "deployment_qualified": false,
+  "resource_qualified": false,
+  "grant_qualified": false,
+  "economic_qualified": false,
+  "execution_eligible": false,
+  "future_native_success_required_before_source_review": false,
+  "author_source_modified": false
+}

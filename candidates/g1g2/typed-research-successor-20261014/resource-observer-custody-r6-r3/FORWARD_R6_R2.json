@@ -1,0 +1,12 @@
+{
+  "schema": "resource_observer_custody_r6_r2_forward",
+  "old_manifest": "6d89efdd7c42533458fb8984e004d8446cfb71bc1af6f2b5071c771ecce3f9ff",
+  "counterexamples": [
+    "R6 required two-argument resource API breaks original consumers",
+    "removed callback batch has no in-flight custody count",
+    "second custody qualification outside observer try loses bounded failure"
+  ],
+  "checks": 14,
+  "old_R6_preserved": true,
+  "no_native_execution": true
+}

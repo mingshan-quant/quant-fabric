@@ -1,0 +1,37 @@
+class ApiClient:
+    def __init__(self, base_url: str, token: str, logger: logging.Logger,
+                 default_timeout: int = 15, ca_file: Optional[str] = None):
+        self.base_url = base_url.rstrip("/")
+        self.token = token
+        self.logger = logger
+        self.default_timeout = max(3, int(default_timeout or 15))
+        self.ca_file = str(ca_file or "")
+        self.ssl_context = None
+        if self.base_url.lower().startswith("https://"):
+            if not self.ca_file or not Path(self.ca_file).is_file():
+                raise RuntimeError("HTTPS Hub URL requires a pinned CA file")
+            self.ssl_context = ssl.create_default_context(cafile=self.ca_file)
+
+    def open(self, request: Request, timeout: int):
+        return urlopen(request, timeout=timeout, context=self.ssl_context)
+
+    def _request(self, method: str, path: str, payload: Optional[dict] = None,
+                 headers_extra: Optional[dict] = None, timeout: Optional[int] = None) -> dict:
+        url = f"{self.base_url}{path}"
+        headers = {"Authorization": f"Bearer {self.token}",
+                   "Content-Type": "application/json", "Accept": "application/json"}
+        if headers_extra: headers.update(headers_extra)
+        data = json.dumps(payload, ensure_ascii=False).encode() if payload else None
+        req = Request(url, data=data, headers=headers, method=method)
+        effective_timeout = max(3, int(timeout or self.default_timeout))
+        try:
+            resp = self.open(req, timeout=effective_timeout)
+            return json.loads(resp.read().decode()) if resp.status != 204 else {}
+        except HTTPError as e:
+            body = e.read().decode("utf-8", errors="replace")
+            self.logger.warning(f"HTTP {e.code} {path}: {body[:200]}"); raise
+        except URLError as e:
+            self.logger.warning(f"Connection error {path}: {e.reason}"); raise
+
+    def post(self, path, payload, **kw): return self._request("POST", path, payload=payload, **kw)
+    def get(self, path, **kw): return self._request("GET", path, **kw)

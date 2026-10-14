@@ -1,0 +1,26 @@
+{
+  "schema": "resource_heartbeat_source_plain_author_r1",
+  "tests": 13,
+  "cases": [
+    "bounded_exact_reply_copy",
+    "unsupported_custom_object",
+    "nonfinite",
+    "oversized_string",
+    "cyclic_list",
+    "many_large_ints",
+    "JSON_string_escape",
+    "exact_three_heartbeat_callsite_delta_other_bytes_retained",
+    "heartbeat_never_joins_producer",
+    "original_85s_read_preserved_nonblocking_lock_handoff",
+    "exact_original_producer_no_measured_dict_input",
+    "bounded_renewal_queue_overflow_not_success",
+    "no_new_scope_or_grant_input"
+  ],
+  "thread_started": false,
+  "worker_constructed": false,
+  "producer_executed": false,
+  "CP": false,
+  "API": false,
+  "grant": false,
+  "RuleR2_replayed": false
+}

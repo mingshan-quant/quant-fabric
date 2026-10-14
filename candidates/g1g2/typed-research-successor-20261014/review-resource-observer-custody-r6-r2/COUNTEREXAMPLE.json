@@ -1,0 +1,27 @@
+{
+  "schema": "independent_resource_observer_wrapper_import_source_counterexample_r6_r2",
+  "kind": "AST_only_source_exception_region",
+  "wrappers": [
+    {
+      "name": "acquire",
+      "import_line": 207,
+      "import_source": "from qf_typed_resource_heartbeat_r1 import custody",
+      "try_line": 209,
+      "import_within_handler": false,
+      "original_one_argument_call_binds": true
+    },
+    {
+      "name": "produce",
+      "import_line": 223,
+      "import_source": "from qf_typed_resource_heartbeat_r1 import custody",
+      "try_line": 225,
+      "import_within_handler": false,
+      "original_one_argument_call_binds": true
+    }
+  ],
+  "precondition": "Import/loader qualification of qf_typed_resource_heartbeat_r1 fails on original one-argument call.",
+  "result": "ImportFrom executes before the try body; its ImportError/OSError therefore does not reach the new SOURCE_CUSTODY refusal handler. No partial/UNKNOWN result is returned by this wrapper on that path.",
+  "candidate_or_application_execution": false,
+  "required": "Move the new import into the existing try region after initializing c/owned, or supply exact source-builder closure establishing that this import is performed in an outer bounded source refusal region. No native success is needed for source review.",
+  "scope": "New default wrapper only; closed R6 observer-setup finding is not relabelled as unfixed."
+}

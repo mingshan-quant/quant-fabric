@@ -1,0 +1,33 @@
+{
+  "schema": "resource_observer_custody_contract_r6",
+  "producer": "qf_typed_migration_r2.resources.produce(worker,transport)",
+  "heartbeat": "qf_typed_resource_heartbeat_r1.projection(worker)",
+  "publication": "two exact original client/config writers wrapped as a complete publication interval; short counter lock only, original body outside lock",
+  "immutable_transport": "sealed private FrozenClient; six actual ApiClient configuration fields; exact original source/code/defaults/globals qualification, no caller transport input",
+  "lifecycle": "maintenance handoff/restart drain observer before old lifecycle transition; shutdown retires before running=false; release_instance_lock final drain includes heartbeat thread and queued callbacks, refuses on timeout or callback failure",
+  "observer_read_seconds": 85,
+  "retire_drain_seconds": 87,
+  "renewal_queue_limit": 8,
+  "renewal_payload_limit_bytes": 262144,
+  "resource_cache_age_seconds": 85,
+  "fence": "original instance handle + worker node/generation/source and original IO/CP/state guard; successful cached resource invalidated by epoch publication",
+  "failure": "first bounded non-secret refusal; no arbitrary raw errors; transport epoch changed cannot publish a full v3; original partial first failure retained",
+  "API": "only original node-bound authenticated authoritative projection supports fresh resources; nonauthoritative freshness fields exclude deterministic_resources",
+  "API_original_fields_as_Main_reported": [
+    "timestamp",
+    "last_seen",
+    "status",
+    "cpu_percent",
+    "memory_used_gb",
+    "disk_free_gb",
+    "current_mode",
+    "current_task",
+    "current_claim_id",
+    "worker_generation"
+  ],
+  "source_qualification_not_native": true,
+  "resources_GO": false,
+  "producer_or_Window_or_CP_initialized": false,
+  "old_unknown_released": false,
+  "RuleR2_dynamic_replayed": false
+}

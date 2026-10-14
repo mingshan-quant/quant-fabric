@@ -1,0 +1,7 @@
+    def shutdown(self):
+        self._running = False
+        if self._heartbeat_thread and self._heartbeat_thread.is_alive():
+            self._heartbeat_thread.join(timeout=5)
+        self._write_runtime_identity("stopped")
+        self._release_instance_lock()
+        self.logger.info("Worker stopped")

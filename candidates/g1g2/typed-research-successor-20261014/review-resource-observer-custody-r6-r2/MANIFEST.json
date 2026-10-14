@@ -1,0 +1,27 @@
+{
+  "schema": "independent_resource_observer_custody_review_manifest_r6_r2",
+  "source_manifest_sha256": "69f7f4a64efc3e88eb60709fc2e0cc11fbc786c7d3677f7ebca175fdd677378d",
+  "files": [
+    {
+      "path": "REVIEW.json",
+      "bytes": 2889,
+      "sha256": "e1889236541a6d8221a616be8f4c13886f63ae2b08a3fc42371414280f1c377e",
+      "git_blob_sha1": "9b9a379109e6f4daae06602e67d8d4f045b22e33"
+    },
+    {
+      "path": "CHECKS.json",
+      "bytes": 3318,
+      "sha256": "f38916f417a53df12de67f0903abb814849241e37198c242e3cebebddf7f9005",
+      "git_blob_sha1": "1782475691d34997994204f0ae38c3cd0e9d5304"
+    },
+    {
+      "path": "COUNTEREXAMPLE.json",
+      "bytes": 1404,
+      "sha256": "34c26485b125db775c72a0b9f9977403c0e40a9b8c686ada32785e7d8751e162",
+      "git_blob_sha1": "6f2aaffbd43f7f60f00ac631237da1a49427f73a"
+    }
+  ],
+  "count": 3,
+  "bytes": 7611,
+  "manifest_excludes_itself": true
+}
