@@ -1,0 +1,42 @@
+{
+  "schema": "Main_internal_bounded_resource_receiver_original_read_r9",
+  "purpose": "Identify actual original budget receiver writer/prospective registration and exact retained-account projection; no Owner input/authorization request",
+  "root": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009",
+  "exact_reads": [
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/task-budget-registration.json",
+      "limit_bytes": 8192,
+      "reported_bytes": 1408,
+      "reported_sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914"
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009/daily-resource-adoption-20261010.json",
+      "limit_bytes": 8192,
+      "reported_bytes": 1423,
+      "reported_sha256": "c1b6abc901e8dff5c3ec7b3a1cfc23fe1274cb1d81a8b897ef024685694f3b0f"
+    }
+  ],
+  "journal": {
+    "path": "Use the exact original journal path already read by Main; basename was not exposed to Cloud, do not invent it",
+    "reported_bytes": 23883,
+    "reported_rows": 36,
+    "reported_sha256": "9e5fdc1039503cb343f903245dcc4b323a39b7a8c87225d49f738ccaca18c0c2",
+    "limit_bytes": 65536,
+    "limit_rows": 128,
+    "fields": "Original event records with obligation/request/actor/task/day identities, actual charges or NULL, reserved/risk amounts, expiry, DAY_HOLD/DAY_CLOSE disposition and source refs; preserve absence/null"
+  },
+  "receiver_source": {
+    "first": "Return recorded writer/handler/caller/authority references from these originals or their fixed source manifest. If none, list only immediate filenames/stat/hash references under this S, at most64entries; no recursive search.",
+    "next": "Only the exact referenced budget-register/adopt/reserve/settle/day-close handler and its declared CLI/API request definition; bounded source body<=131072B, record SHA/bytes. Do not execute it.",
+    "latest": "Return a later prospective budget registration only when referenced by this original receiver/pointer/ledger; do not infer no later authority from this old directory"
+  },
+  "values_needed": [
+    "Current original stricter complete-task cap, charged amount and retained unknown upper bound with exact identities",
+    "Current Asia/Shanghai06:00 business-day cap/reservation/hold scope and shared all-actor cut",
+    "Any original account/provider hard maximum applicable to a new outbound request, or explicit source-owned no-external-paid path",
+    "Existing receiver authority/dispatcher/protected-writer contract and how a new deadline/registration is appended without resetting old task"
+  ],
+  "read_policy": "OS readonly no application import/endpoint/signature/grant/DB/Provider. Stable plain-file/stat/hash read before/after; retain errors/changed state. No credentials/signing keys/private Provider text exported.",
+  "business_day_not_changed": true,
+  "production": false
+}

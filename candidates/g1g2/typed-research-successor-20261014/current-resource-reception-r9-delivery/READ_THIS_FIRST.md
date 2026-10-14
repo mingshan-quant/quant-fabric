@@ -1,0 +1,11 @@
+# Current resource reception — R9 factual slice
+
+The newer original Owner source4acbb (14122B) section5 already answers the principle: ordinary deterministic research must not stop at the old review deadline; paid plugins keep the existing shared100CNY/business-day cap and retained UNKNOWN. No new Owner approval is required for that principle. Early source0 only described a complete-task cap; it cannot replace the later exact section5 daily rule.
+
+The three old budget records Main observed are expired reception/adoption history, not complete current Mission resource coverage. Reported risk15,532,032microCNY is retained. 84,467,968microCNY is only100,000,000 minus that reported risk, not available balance/new reservation. Full task/day/account/other-actor obligations remain necessary for a paid outbound bound.
+
+Reuse the published original finite issuer/RUN v3 path under a NEW real native-accepted finite scope. No expired4f48 reuse or RuleR2 stopped dynamic test. Original ROOT/Hermes/Registry and current-cut v5 resource guards stay intact. The issuer's9 resource limits are compute/storage fields, not a monetary receipt. `observe` is an advancing writer, not a readonly diagnostic. Provider0 never means all historical/current costs0.
+
+Only the original budget receiver writer/call contract and complete retained ledger attribution are not in the received source originals. MAIN_READ_DEFINITION.json asks Main for two exact small files, its already-observed36-row journal and the exact recorded source refs. It does not ask Owner or propose an arbitrary endpoint/second budget platform. No code has been changed without evidence of a source gap. Once returned, reuse that receiver for a prospective registration; keep old task/HELD/DAY_CLOSE/risk and prohibit task-ID splitting to refresh100CNY. If a new request truly exceeds effective caps, give the numerical difference from the actual ledger before asking for new resources.
+
+Main/Cicero control-init/Host, Dewey composition and actual resource/native/grant acceptance are separate execution prerequisites. No old source tests, runtime imports, source publication/deployment, paid call, Root mutation or machinegrant was performed in this factual slice. All writes are confined to this delivery directory.

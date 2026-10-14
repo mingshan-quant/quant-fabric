@@ -1,0 +1,83 @@
+{
+  "schema": "current_resource_reception_r9_factual_route_map",
+  "verdict": "EXISTING_OWNER_CONTINUATION_AUTHORITY_NO_NEW_PRINCIPLE_APPROVAL",
+  "authority": {
+    "owner_path": "/opt/quant-fabric/04_reports/finite-source3-parentless/owner-source.txt",
+    "owner_bytes": 14122,
+    "owner_sha256": "4acbb2e7b3787e9f4af4e0cd7fd5083316d3925fb9e969c57b66a8a9ac9d9b99",
+    "section": 5,
+    "lines": [
+      47,
+      48,
+      49,
+      50
+    ],
+    "directives": [
+      "Original authorized issuer implements continuing no-external-paid/no-real-funds/no-production-config program research through existing grants and Registry",
+      "Old review expiry2026-10-11T09:52:17.749137Z must not freeze ordinary research",
+      "Do not renew old paid ticket or reset prior consumption",
+      "Paid plugins share existing100CNY/business-day, all nodes/subcalls/retries; reserve before outbound; unknown retained; insufficient coverage blocks paid plugins only"
+    ]
+  },
+  "root": {
+    "sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+    "canonical_owner": "cloud-hub-01 / Hermes",
+    "root_change": false
+  },
+  "old_metadata": {
+    "source": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/budget100-20261009",
+    "observation_source": "Main original SSH metadata report; raw three files not yet received by Cloud",
+    "complete_task_id": "QF-GOVERNANCE-ONE-COST-AFTER-RESEARCH-SUCCESSOR-20261009",
+    "receiver": "t_6d3eba11",
+    "deadline": "2026-10-11T09:52:17.749137Z",
+    "daily_cap_microCNY": 100000000,
+    "retained_risk_microCNY": 15532032,
+    "actual_charge": null,
+    "last_event": "DAY_CLOSE",
+    "day_hold_count_reported": 1,
+    "Main_reported_UTC_time": "23:03:39",
+    "date_not_given_in_latest_increment": true
+  },
+  "budget_math": {
+    "conditional_ceiling_after_reported_risk_microCNY": 84467968,
+    "usable_balance_microCNY": null,
+    "available_reservation_microCNY": null,
+    "reason": "Conditional ceiling only; complete_task/day/account/other actor reservations and UNKNOWN attribution not fully received. NULL charge is not zero. Do not sum or refund old risk without journal identities."
+  },
+  "deterministic_route": {
+    "existing_scope_versions": [
+      "hermes_deterministic_epoch_plan_delegation_v2",
+      "hermes_deterministic_RUN_role_delegation_v3"
+    ],
+    "source_entry": "research_run_bootstrap.py -> research_deterministic_grant.main(--root ROOT --operation issue/register/advance --path REF --sha256 PIN as applicable)",
+    "actual_execution_owner": "Original bound issuer process under newly native-accepted scope/Registry; Main installs qualified source only",
+    "scope_requirement": "fresh actual Root/source/RUN/catalog/parent/physical interpreter/UID/clock/Registry binding; expired4f48 cannot issue",
+    "source_limits": "validate_limits contains9 numerical compute/D/RAM/lease fields, not monetary receipt or source balance",
+    "resource_consumer": "fresh_resource -> qf_current_eligible_issuer_r8.read_resources, exact same current cut/v5 retained day/CP/queues",
+    "observe_is_mutating": true,
+    "observe_warning": "observe calls activate_next under supply/admission locks; never invoke it as a read-only budget query",
+    "RuleR2_dynamic_stopped_not_used": true,
+    "provider_calls_zero_not_total_cost_zero": true
+  },
+  "paid_registration_route": {
+    "status": "ORIGINAL_RECEIVER_WRITER_CONTRACT_NOT_YET_RECEIVED",
+    "owner_new_decision_required_now": false,
+    "task_receiver": "t_6d3eba11 under original receiver; blocked-only comment is not Worker dispatch",
+    "next": "Read original registration/adoption/journal plus their recorded writer/call/authority refs. Reuse source-owned receiver to append a new prospective registration under current Owner authority and original stricter complete-task/day/account limits. Do not extend old record, reset DAY_CLOSE/HELD or fabricate new grant.",
+    "code_patch_before_receiver_source_evidence": false
+  },
+  "separate_execution_gaps": [
+    "Main/Cicero original actual D control IO/head first-init and Host compatibility",
+    "Dewey actual release/RUN composition and applicable independent acceptance",
+    "Fresh finite role/plan/canonical grant through original Hermes and resource capacity/claim/result consumers"
+  ],
+  "actions": {
+    "Provider": 0,
+    "production_writes": 0,
+    "grant": 0,
+    "Root_changes": 0,
+    "old_ticket_renewals": 0,
+    "tests_repeated": 0,
+    "runtime_imports": 0
+  }
+}

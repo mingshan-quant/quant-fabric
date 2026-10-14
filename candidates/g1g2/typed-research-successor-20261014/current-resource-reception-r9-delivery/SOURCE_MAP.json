@@ -1,0 +1,90 @@
+{
+  "schema": "current_resource_reception_r9_existing_source_map",
+  "sources": [
+    {
+      "existing_local_path": "finite-subject-r2/root/04_reports/finite-source3-parentless/owner-source.txt",
+      "bytes": 14122,
+      "sha256": "4acbb2e7b3787e9f4af4e0cd7fd5083316d3925fb9e969c57b66a8a9ac9d9b99",
+      "reused_no_source_revalidation": true
+    },
+    {
+      "existing_local_path": "inputs/new-subject-a16fd01/current-hub/00_root_seed/distributed_quant_self_operating_root_v9.txt",
+      "bytes": 8267,
+      "sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+      "reused_no_source_revalidation": true
+    },
+    {
+      "existing_local_path": "typed-successor-run-bundle-r3/runtime/research_deterministic_grant.py",
+      "bytes": 71716,
+      "sha256": "be02a93b5f470d2916ac15e5020224c9f3b0c58e298808c6ed1e2b0617a70c12",
+      "reused_no_source_revalidation": true,
+      "function_anchors": {
+        "authenticated_scope": {
+          "line": 156,
+          "end_line": 203
+        },
+        "issuer_process": {
+          "line": 571,
+          "end_line": 576
+        },
+        "validate_limits": {
+          "line": 579,
+          "end_line": 592
+        },
+        "fresh_resource": {
+          "line": 654,
+          "end_line": 658
+        },
+        "issue": {
+          "line": 753,
+          "end_line": 810
+        },
+        "register": {
+          "line": 848,
+          "end_line": 898
+        },
+        "observe": {
+          "line": 1207,
+          "end_line": 1218
+        },
+        "main": {
+          "line": 1221,
+          "end_line": 1245
+        }
+      }
+    },
+    {
+      "existing_local_path": "typed-successor-run-bundle-r3/runtime/research_run_bootstrap.py",
+      "bytes": 4737,
+      "sha256": "0056f0904d118d359d38b16b2ef5f13b46810055dce537810b7c2ceda03e7f06",
+      "reused_no_source_revalidation": true
+    },
+    {
+      "existing_local_path": "typed-successor-run-bundle-r3/runtime/qf_current_eligible_issuer_r8.py",
+      "bytes": 13771,
+      "sha256": "8ddbec6f68b75fc517a13354a0be7ff401c5811f6864445c28b5f938d7cbae78",
+      "reused_no_source_revalidation": true
+    },
+    {
+      "existing_local_path": "finite-subject-r2/runtime/original-intake/hermes_deterministic_intake.py",
+      "bytes": 25720,
+      "sha256": "a54bf2690a2b708712ccd84016b3c768c8576b1e93bc3b6fd93cc780c6a8d96e",
+      "reused_no_source_revalidation": true
+    },
+    {
+      "existing_local_path": "finite-subject-r2/root/04_reports/finite-research187-20261014-r2/authority-provenance/SHARED_BUDGET_SOURCE_0.md",
+      "bytes": 10974,
+      "sha256": "fa9d07ea9925384da82fa3fbfb6ef0fdae30550528c0c6c6c685be7e7e8baaa5",
+      "reused_no_source_revalidation": true
+    },
+    {
+      "existing_local_path": "finite-subject-r2/root/04_reports/finite-research187-20261014-r2/authority-provenance/SHARED_BUDGET_SOURCE_1.md",
+      "bytes": 2169,
+      "sha256": "58f9fa1d7a9c402fc40eb3118bf0c026ffb90c68beac83836735875f25c34c25",
+      "reused_no_source_revalidation": true
+    }
+  ],
+  "source_code_changed": false,
+  "whole_repository_review": false,
+  "Git_code_search_zero_matches_not_absence_proof": true
+}

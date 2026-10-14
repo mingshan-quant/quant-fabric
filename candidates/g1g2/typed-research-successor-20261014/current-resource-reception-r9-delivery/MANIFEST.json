@@ -1,0 +1,31 @@
+{
+  "schema": "current_resource_reception_r9_exact_factual_manifest",
+  "files": [
+    {
+      "path": "FINDINGS.json",
+      "bytes": 4496,
+      "sha256": "f9b81963d9632ab03aa2b9abb1e491ff807e07b5d0240690f460714f2c81c692",
+      "git_blob_sha1": "92439c8b6229f47caf24aeff527e90dbc405af1e"
+    },
+    {
+      "path": "MAIN_READ_DEFINITION.json",
+      "bytes": 2973,
+      "sha256": "111d1883a7e9fb6b6cb32c45624e68e928fbe6fb9b615b005d504bff5698e658",
+      "git_blob_sha1": "15e77eac10a790b53d3f79483d9cd4f238d1c30e"
+    },
+    {
+      "path": "READ_THIS_FIRST.md",
+      "bytes": 2278,
+      "sha256": "87e118d79e1c3bd855de0e4d2e7307b1e34c2cb1457c5f90c2b5362e8e26a83d",
+      "git_blob_sha1": "0413eeed5465c8baa596070d89f788233300c058"
+    },
+    {
+      "path": "SOURCE_MAP.json",
+      "bytes": 3164,
+      "sha256": "5fae49ae6cc9dfc63ea221426d286bdf87fab04ec46871f652ace98685dca938",
+      "git_blob_sha1": "3d22564942d9bfde5c0a17946b8459b3a44dda35"
+    }
+  ],
+  "logical_members": 4,
+  "logical_bytes": 12911
+}
