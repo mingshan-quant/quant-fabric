@@ -1,0 +1,68 @@
+{
+  "schema": "independent_FT9_kernel_source_delta_checks_r6",
+  "command": "python -I -B verification/finite_inventory_delta.py",
+  "cwd": "/workspace/typed-research-successor-20261014/typed-ft9-kernel-source-r6",
+  "exit_code": 0,
+  "new_delta_checks": 8,
+  "stdout_parsed": {
+    "schema": "FT9_kernel_source_delta_r6",
+    "checks": [
+      "overflow_exponent_refuses_before_vendor",
+      "finite_funding_values_retained",
+      "exact_numeric_null_refused",
+      "exact_numeric_bool_refused",
+      "exact_numeric_object_refused",
+      "single_entry_scan",
+      "second_entry_refuses",
+      "no_list_scan_allocation"
+    ],
+    "count": 8,
+    "vendor_application_or_Job_or_Thread_executed": false,
+    "source_directory_fixture_only": true,
+    "native_or_deployment_qualified": false
+  },
+  "metadata_and_AST_readback": {
+    "source": {
+      "directory": "/workspace/typed-research-successor-20261014/typed-ft9-kernel-source-r6",
+      "manifest_bytes": 11450,
+      "manifest_sha256": "dc8e32a3d34320ab5fafb1d2860f3ffd54295c8152c600b32b4cb35c676f1f2c",
+      "files_excluding_manifest": 47,
+      "bytes_excluding_manifest": 614070,
+      "all_member_bytes_and_sha256_match": true
+    },
+    "frozen_R5": {
+      "directory": "/workspace/typed-research-successor-20261014/typed-ft9-kernel-source-r5",
+      "manifest_bytes": 10767,
+      "manifest_sha256": "d8b1ffb28d3bf1f9d84e709dcfc7323978263a7b3758bfb2c2dd10b2f04e8ddc",
+      "files_excluding_manifest": 44,
+      "bytes_excluding_manifest": 609161,
+      "all_member_bytes_and_sha256_match": true
+    },
+    "changed_existing_paths": [
+      "CONTRACT.json",
+      "ENTRY_AND_INSTALL.md",
+      "runtime/qf_ft9_kernel_command_r5.py",
+      "runtime/qf_ft9_kernel_entry_r5.py"
+    ],
+    "added_paths": [
+      "AUTHOR_DELTA_R6.json",
+      "FORWARD_DELTA_R6.json",
+      "verification/finite_inventory_delta.py"
+    ],
+    "changed_existing_entry_definitions": [
+      "Refusal",
+      "data_inputs",
+      "main"
+    ],
+    "added_entry_definitions": [
+      "candle_rows",
+      "single_strategy_name"
+    ],
+    "run_kernel_AST_unchanged": true,
+    "private_index_13_members_bytes_unchanged": true,
+    "command_ENTRY_SHA_matches_entry": true
+  },
+  "old_25_checks": "Reuse R5 independent CHECKS.json; not rerun or added to 8.",
+  "author_source_modified": false,
+  "extra_vendor_or_dynamic_action": false
+}

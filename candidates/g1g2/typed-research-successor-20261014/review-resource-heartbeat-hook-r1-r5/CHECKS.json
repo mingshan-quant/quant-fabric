@@ -1,0 +1,49 @@
+{
+  "schema": "independent_resource_heartbeat_actual_method_delta_checks_r5",
+  "command": "python -I -B verification/actual_method_delta.py",
+  "cwd": "/workspace/typed-research-successor-20261014/resource-heartbeat-hook-r1-r5",
+  "exit_code": 0,
+  "new_delta_checks": 6,
+  "stdout_parsed": {
+    "schema": "resource_heartbeat_actual_method_delta_r5",
+    "checks": 6,
+    "plain_fixture": true,
+    "actual_runtime_imported": false,
+    "Thread_or_producer_executed": false,
+    "production": false
+  },
+  "source_readback": {
+    "directory": "/workspace/typed-research-successor-20261014/resource-heartbeat-hook-r1-r5",
+    "manifest_bytes": 3088,
+    "manifest_sha256": "e2c8afd721fe81d266efa42acd023eb9095586c6c7e6dd9588f4c2ddd33c48a5",
+    "files_excluding_manifest": 13,
+    "bytes_excluding_manifest": 35551,
+    "all_member_bytes_and_sha256_match": true
+  },
+  "AST_readback": {
+    "base_changed_existing_paths": [
+      "ENTRY_AND_LIMITS.md",
+      "MAIN_READ_REQUIREMENTS.json",
+      "runtime/qf_typed_resource_heartbeat_r1.py"
+    ],
+    "added_paths": [
+      "AUTHOR_DELTA_R5.json",
+      "FORWARD_DELTA_R5.json",
+      "verification/actual_method_delta.py"
+    ],
+    "changed_definitions": [
+      "original_note",
+      "idle"
+    ],
+    "idle_gates_before_and_after_producer": true,
+    "actual_producer_call_line": 121,
+    "idle_gate_lines": [
+      120,
+      124
+    ]
+  },
+  "reused_R3_review_sha256": "9d34b0cf2578610acb67769b38e2c0d2b0ddc097c5da36cf11e8fd9d059b21c7",
+  "old_checks": "R3 author 13 and independent 5 reused; not rerun or added to new 6.",
+  "actual_IO_or_Thread_imported_or_executed": false,
+  "author_source_modified": false
+}

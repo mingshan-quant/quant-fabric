@@ -1,0 +1,129 @@
+{
+  "schema": "independent_FT9_kernel_source_plain_data_review_r5",
+  "status": "NO_GO_SOURCE_COUNTEREXAMPLES_AND_PARENT_ENGINEERING_GAP",
+  "reviewer": "independent_ft9_kernel_static_review_r5",
+  "source_directory": "/workspace/typed-research-successor-20261014/typed-ft9-kernel-source-r5",
+  "source_manifest": {
+    "path": "MANIFEST.json",
+    "bytes": 10767,
+    "sha256": "d8b1ffb28d3bf1f9d84e709dcfc7323978263a7b3758bfb2c2dd10b2f04e8ddc",
+    "declared_files_excluding_manifest": 44,
+    "declared_bytes_excluding_manifest": 609161
+  },
+  "scope": "Independent bounded source/plain-data review. The only candidate verification executed was verification/source_and_data.py under python -I -B. Separately, source-manifest readback and explicit stdlib JSON/plain-data plus AST-only counterexamples were executed; they invoked no candidate function or vendor object. Vendor application, Worker, Thread, Job, producer, API and RuleR2 were not imported or executed; no dynamic function/global replacement, network, production action, or replay of the previously platform-stopped action occurred.",
+  "verification": {
+    "command": "python -I -B verification/source_and_data.py",
+    "working_directory": "/workspace/typed-research-successor-20261014/typed-ft9-kernel-source-r5",
+    "exit_code": 0,
+    "checks_passed": 25,
+    "script_bytes": 7267,
+    "script_sha256": "6ca2ce9b2bc67276b5c548699e54a9723cb633f9e155e4eba6bd8e10d7a87f8d",
+    "execution_evidence": "CHECKS.json",
+    "limitations": "Checks execute only private stdlib helpers, plain-data cases and AST assertions. They do not invoke command/bootstrap, loader installation, original constructor/start, actual capture, capsule/cost closure or native parent. Passing them does not demonstrate an actual research result.",
+    "source_manifest_all_member_bytes_and_sha256_match": true
+  },
+  "findings": [
+    {
+      "id": "R5-DATA-FINITE-SCALARS",
+      "severity": "medium",
+      "category": "source_input_validation_gap",
+      "path": "runtime/qf_ft9_kernel_entry_r5.py",
+      "line": 111,
+      "evidence": "data_inputs uses json.loads(raw, parse_constant=...) and then checks only list row shape and row count. It does not check decoded row scalar types or numeric finiteness.",
+      "impact": "parse_constant rejects literal NaN/Infinity but does not reject exponent overflow such as 1e309 decoded to a nonfinite float. Such a row satisfies the current shape predicate and can reach original data loading. Later vendor/capture refusal cannot substitute for the claimed pre-effect finite data predicate.",
+      "recommendation": "Validate the supported original candle scalar schema and finiteness within the existing byte/row bounds before calling the original application; preserve the first bounded failure.",
+      "proof_kind": "Executed stdlib json.loads plain-data counterexample only; current shape predicate accepts decoded infinite float. No candidate function or vendor execution.",
+      "covered_by_25_checks": false,
+      "fixed_by_reviewer": false
+    },
+    {
+      "id": "R5-STRATEGY-INVENTORY-BOUND",
+      "severity": "medium",
+      "category": "source_inventory_bound_gap",
+      "path": "runtime/qf_ft9_kernel_entry_r5.py",
+      "line": 94,
+      "evidence": "with os.scandir(directory) as scan: entries=list(scan) precedes len(entries)==1 and the stable directory predicate.",
+      "impact": "A directory with many entries is fully materialized before rejection, with no entry count or elapsed-time bound. The futures data inventory separately enforces entry/time limits, but those limits do not cover this strategy directory scan.",
+      "recommendation": "Iterate with an immediate single-candidate bound and elapsed-time bound, then retain the existing physical directory/strategy identity checks.",
+      "proof_kind": "Executed AST-only inspection confirms list(scan) precedes the one-entry bound and has no internal count/time gate. No scan or candidate function was executed.",
+      "covered_by_25_checks": false,
+      "fixed_by_reviewer": false
+    }
+  ],
+  "reviewed_paths": [
+    {
+      "topic": "original READY command and bootstrap",
+      "evidence": [
+        "runtime/qf_ft9_kernel_command_r5.py:27",
+        "runtime/FT9_KERNEL_BOOTSTRAP.source.txt:1"
+      ],
+      "conclusion": "Fixed original READY profile, pinned source commit/BOT identity and expected D-volume executable/layout are required. Command uses -I -B -c, fixed bootstrap and source-owned JSON, with a Win32 command-length bound. Bootstrap compares launch object hashes and actual executable/prefix/version/module locations. Original accepted READY acquisition and environment/installation authority still belong to the parent. Neither was dynamically qualified here."
+    },
+    {
+      "topic": "private source index and loader",
+      "evidence": [
+        "runtime/SOURCE_INDEX.json",
+        "runtime/qf_ft9_kernel_entry_r5.py:28",
+        "runtime/qf_ft9_kernel_entry_r5.py:56",
+        "verification/source_and_data.py:63"
+      ],
+      "conclusion": "All 13 private indexed sources are byte/hash pinned and AST parseable; command/entry index hashes and command entry/bootstrap hashes agree. Loader checks physical source identity, rejects preloaded private names and contains no source/PYC writer. This is a private source graph check, not an OS readonly or installed dependency certificate."
+    },
+    {
+      "topic": "original constructor, start, migration and USDM identity",
+      "evidence": [
+        "runtime/qf_ft9_kernel_entry_r5.py:157",
+        "runtime/qf_ft9_kernel_entry_r5.py:181",
+        "runtime/qf_ft9_kernel_entry_r5.py:186",
+        "runtime/qf_ft9_kernel_entry_r5.py:191",
+        "runtime/qf_ft9_source_subset_r5.py:141",
+        "upstream/freqtrade/optimize/backtesting.py:244"
+      ],
+      "conclusion": "Entry calls original ExchangeResolver, requires an actual Binanceusdm instance and both CCXT ids binanceusdm, observes original migration selection and requires it empty, then calls original Backtesting(config,exchange=exchange) and instance.start. Original constructor still calls migrate_data. Static loaded checker contains original descriptor/code/default/global/direct-pointer checks and explicitly marks the complete constructor helper graph unproven. The actual installed 3033030-byte original tiers asset is rechecked at its original location; prior upstream identity verification was relied on, not recopied or re-executed."
+    },
+    {
+      "topic": "actual capture, capsule and explicit original v3 consumer",
+      "evidence": [
+        "runtime/qf_ft9_kernel_entry_r5.py:195",
+        "runtime/qf_ft9_kernel_entry_r5.py:210",
+        "runtime/qf_ft9_kernel_entry_r5.py:211",
+        "runtime/qf_ft9_capture_r5.py:22",
+        "runtime/capture_cost_r2/qf_ft9_capsule_forward_r2.py:137"
+      ],
+      "conclusion": "Source takes instance.results, preserves complete trade count, explicitly normalizes supported finite values, obtains the helper's in-memory audit, and builds a paired capsule with actual child clock before explicit check_execution_v3 recomputation. It accepts no caller capture or synthetic execution window at that callsite. These calls were reviewed as source only; no capsule/research result from the application was acquired here. Association/arithmetic, runtime acquisition, custody and economic acceptance remain distinct."
+    },
+    {
+      "topic": "bounded refusal and supported config/data",
+      "evidence": [
+        "runtime/qf_ft9_finite_plan_r5.py",
+        "runtime/capture_cost_r2/qf_ft9_memory_export_r1.py:58",
+        "runtime/qf_ft9_kernel_entry_r5.py:86",
+        "runtime/qf_ft9_kernel_entry_r5.py:225",
+        "runtime/qf_ft9_kernel_entry_r5.py:238",
+        "runtime/qf_ft9_failure_codes_r5.py"
+      ],
+      "conclusion": "Two-day range, explicit USDM futures/isolated backtest, finite monetary amounts, credentialless static exchange, original paths, one strategy, disabled cache/export and supported AST computation are constrained. Futures inventory, input/output, result tree/trades, capsule and vendor diagnostic bytes are bounded. Failure export uses sticky diagnostic failure or fixed bounded predicates, omits arbitrary exception text, and marks retry/eligibility false. The two findings above remain limitations of pre-effect data validation/inventory."
+    }
+  ],
+  "remaining_engineering_gap": {
+    "evidence": "ENTRY_AND_INSTALL.md",
+    "description": "Actual kernel parent callsites and original typed IO finite-window dispatch remain necessary forward implementation. The original Engine2 Job, STARTED window, numeric reservation, actual pre/post accounting, parent clock comparison, finite result/error/receipt writers and same-cut adoption are not supplied or qualified by this source review.",
+    "r4_r2_boundary": "R4-r2 actual bounded Job serves a separate pure verifier with a different input/output contract. It is not this kernel's parent and must not be relabelled.",
+    "current_old_cli_refusal_preserved": true
+  },
+  "qualification": {
+    "source_checks_passed": true,
+    "source_review_findings_open": true,
+    "vendor_application_executed": false,
+    "native_qualified": false,
+    "deployment_qualified": false,
+    "resource_qualified": false,
+    "grant_qualified": false,
+    "economic_qualified": false,
+    "execution_eligible": false,
+    "production_changed": false,
+    "author_source_modified": false,
+    "source_failures_preserved": true
+  },
+  "disposition": "Frozen R5 remains NO_GO. Do not repair or relabel this source revision. Root may author a separate R6 with bounded scalar and strategy-directory validation; any follow-up review must identify its new source manifest and retain these R5 failures."
+}

@@ -1,0 +1,29 @@
+import hashlib,json,pathlib,stat,sys,runpy
+value=json.loads(sys.argv[1])
+def need(ok,code):
+ if not ok:raise ValueError('FT9_kernel_bootstrap:'+code)
+def plain(path):
+ for item in (path,*path.parents):
+  info=item.lstat();need(not stat.S_ISLNK(info.st_mode) and not getattr(info,'st_file_attributes',0)&0x400,'REPARSE')
+  if stat.S_ISREG(info.st_mode):need(info.st_nlink==1,'ALIAS')
+need(set(value)=={'checks','loaded','cwd','kernel_entry','mode'} and value['mode']=='typed-FT9-finite-backtesting-memory-r5','FIXED_MODE')
+need(len(sys.argv)==3 and sys.argv[2]==value['mode'] and sys.flags.isolated==1 and sys.dont_write_bytecode,'ISOLATED_NO_BYTECODE')
+for name,pin in value['checks'].items():
+ path=pathlib.Path(name);plain(path);before=path.stat()
+ need(0<before.st_size<=128*1024*1024,'SOURCE_BOUND')
+ digest=hashlib.sha256()
+ with path.open('rb') as handle:
+  for chunk in iter(lambda:handle.read(1024*1024),b''):digest.update(chunk)
+ need(path.stat()==before and digest.hexdigest()==pin,'SOURCE_CHANGED')
+e=value['loaded'];plain(pathlib.Path(value['cwd']))
+need(pathlib.Path.cwd().resolve()==pathlib.Path(value['cwd']).resolve(),'CWD')
+need(pathlib.Path(sys.executable).resolve()==pathlib.Path(e['executable']).resolve(),'EXECUTABLE')
+need(pathlib.Path(sys.prefix).resolve()==pathlib.Path(e['prefix']).resolve() and pathlib.Path(sys.base_prefix).resolve()==pathlib.Path(e['base_prefix']).resolve(),'VENV')
+need(list(sys.version_info[:3])==e['python'],'PYTHON_VERSION')
+entry=pathlib.Path(value['kernel_entry']);plain(entry)
+need(str(entry) in value['checks'],'FIXED_ENTRY')
+import freqtrade,freqtrade_client
+need(pathlib.Path(freqtrade.__file__).resolve()==pathlib.Path(e['module_path']).resolve() and freqtrade.__version__==e['module_version']=='2026.9','FREQTRADE_LOADED')
+need(pathlib.Path(freqtrade_client.__file__).resolve()==pathlib.Path(e['client_path']).resolve() and freqtrade_client.__version__==e['client_version']=='2026.9','CLIENT_LOADED')
+sys.argv=[str(entry)]
+runpy.run_path(str(entry),run_name='__main__')

@@ -1,0 +1,8 @@
+{
+  "path": "freqtrade/exchange/binance_leverage_tiers.json",
+  "bytes": 3033030,
+  "sha256": "062a97a5cd1d01053e6da9e221ed1699e86c5d637cbb917886e64bc10b9e9977",
+  "git_blob_sha1": "10dffce0a6e4fd216a3f1a7fd76b4bff89e4d35c",
+  "official_commit": "1f394eaebc2f46a83d26971388628707802f8602",
+  "raw_exported": false
+}

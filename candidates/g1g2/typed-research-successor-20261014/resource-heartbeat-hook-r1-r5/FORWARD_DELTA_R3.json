@@ -1,0 +1,7 @@
+{
+  "schema": "resource_heartbeat_payload_latch_forward_r3",
+  "base_manifest_sha256": "c89765db9caf7cee089927039a28c1976b0f8e790f57d877f10bdb467e32295e",
+  "change": "bounded reply/payload clone rejection latches finite first failure before propagating; no truncation, enqueue or original callback",
+  "source_sha256": "c877ae48a8c5815f0e7f431a44680f875ed21e2626bf296af64aa2673c608b55",
+  "native_or_deployment_qualified": false
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "resource_hook_tail_AST_plain_data_checks_r2",
+  "checks": [
+    "three_client_transition_bodies_have_no_lock_or_epoch_protocol",
+    "transport_assigns_config_url_ca_then_client",
+    "credential_commit_precedes_client_swap",
+    "shutdown_only_heartbeat_join_before_instance_release",
+    "instance_unlock_then_close_then_none",
+    "restart_handoff_running_false_no_observer_protocol",
+    "authoritative_whole_record_merge_and_restricted_nonauthoritative_fields",
+    "latest_writer_preserves_record_objects_for_nonretired_workers",
+    "authority_desired_mismatch_remains_true_with_pending_reason",
+    "heartbeat_ledger_constant_is_JSONL",
+    "hook_identity_excludes_client_config_epoch",
+    "hook_idle_no_client_epoch_or_observer_handle_pin"
+  ],
+  "source_AST_checks": 12,
+  "plain_data_cases": [
+    "builtin_dict_update_and_JSON_snapshot_preserve_partial_null_false_zero"
+  ],
+  "original_function_or_endpoint_executed": false,
+  "source_body_compiled_or_execed": false,
+  "Worker_API_Thread_producer_Job_RuleR2_imported_or_executed": false,
+  "dynamic_replacement": false,
+  "network": false,
+  "production": false,
+  "author_source_modified": false
+}

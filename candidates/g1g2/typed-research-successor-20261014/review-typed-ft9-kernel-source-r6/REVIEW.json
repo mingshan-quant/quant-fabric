@@ -1,0 +1,64 @@
+{
+  "schema": "independent_FT9_kernel_limited_source_delta_review_r6",
+  "verdict": "LIMITED_SOURCE_DELTA_ACCEPT_NOT_NATIVE_OR_DEPLOYMENT_GO",
+  "subject": {
+    "directory": "/workspace/typed-research-successor-20261014/typed-ft9-kernel-source-r6",
+    "manifest_bytes": 11450,
+    "manifest_sha256": "dc8e32a3d34320ab5fafb1d2860f3ffd54295c8152c600b32b4cb35c676f1f2c",
+    "files_excluding_manifest": 47,
+    "bytes_excluding_manifest": 614070,
+    "all_member_bytes_and_sha256_match": true
+  },
+  "base": {
+    "directory": "/workspace/typed-research-successor-20261014/typed-ft9-kernel-source-r5",
+    "manifest_bytes": 10767,
+    "manifest_sha256": "d8b1ffb28d3bf1f9d84e709dcfc7323978263a7b3758bfb2c2dd10b2f04e8ddc",
+    "files_excluding_manifest": 44,
+    "bytes_excluding_manifest": 609161,
+    "all_member_bytes_and_sha256_match": true
+  },
+  "scope": "Only affected candle/data inventory, Refusal/input-context and command identity deltas plus matching documentation. Eight private stdlib/plain-data/six-small-file directory/AST checks. No vendor application, Worker, Thread, Job, producer, API or RuleR2 import/execution, dynamic replacement, network or production action.",
+  "closed_counterexamples": [
+    {
+      "id": "R5-DATA-FINITE-SCALARS",
+      "evidence": "runtime/qf_ft9_kernel_entry_r5.py:candle_rows",
+      "disposition": "Exact int with <=4096 bits or finite exact float; bool/null/object/overflow refuse before vendor with file/row/column context. Negative/small finite funding values retained."
+    },
+    {
+      "id": "R5-STRATEGY-INVENTORY-BOUND",
+      "evidence": "runtime/qf_ft9_kernel_entry_r5.py:single_strategy_name",
+      "disposition": "Streaming scandir checks elapsed <=2s and expected name on first item, refuses second immediately without list(scan), and retains physical directory/strategy checks."
+    }
+  ],
+  "failure_delta": {
+    "schema": "FT9_finite_kernel_first_failure_r6",
+    "context": "Only source-created numeric file/row/column ordinals or null; no raw value/path export.",
+    "first_failure_preserved": true,
+    "automatic_retry": false
+  },
+  "preserved": {
+    "R5_NO_GO_and_source_counterexamples": true,
+    "R5_all_original_bytes": true,
+    "old_25_checks_not_accumulated": true,
+    "original_constructor_start_migration_cost_run_kernel_AST": true,
+    "all_13_indexed_modules_exact": true,
+    "success_schema": "FT9_actual_memory_capture_r5",
+    "original_bounds_not_increased": true,
+    "old_CLI_refusal": true,
+    "R4_r2_separate_pure_verifier_not_relabelled": true
+  },
+  "new_checks": 8,
+  "findings": [],
+  "remaining_limits": [
+    "Actual kernel parent callsites and original typed IO finite-window dispatch remain the explicit ENTRY_AND_INSTALL engineering gap.",
+    "Original accepted READY, Windows ABI/dependency load, Engine2 Job/STARTED custody, parent clocks, numeric reservation and physical pre/post accounting are not qualified.",
+    "Source delta does not qualify native filesystem/network boundary, deployment, producer/resource receipt, grant or economics. No actual application capture/research result was acquired."
+  ],
+  "author_source_modified": false,
+  "execution_eligible": false,
+  "native_qualified": false,
+  "deployment_qualified": false,
+  "resource_qualified": false,
+  "grant_qualified": false,
+  "economic_qualified": false
+}

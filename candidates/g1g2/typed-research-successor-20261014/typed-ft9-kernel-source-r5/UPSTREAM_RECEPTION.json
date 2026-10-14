@@ -1,0 +1,61 @@
+{
+  "schema": "FT9_source_subset_original_readback_r5",
+  "sources": [
+    {
+      "path": "freqtrade/optimize/backtesting.py",
+      "bytes": 82552,
+      "sha256": "1b185dfe44e5b0cbab0f2e35fae8c6f545c9aa987d556cd019bea1bd8880bfd1",
+      "source": "already received official commit 1f394eaebc2f46a83d26971388628707802f8602"
+    },
+    {
+      "path": "freqtrade/util/migrations/__init__.py",
+      "bytes": 719,
+      "sha256": "a705312186256b44d3ea55d2ce294a0216830bafe2a9c6104e7a9006df9d678c",
+      "source": "already received official commit 1f394eaebc2f46a83d26971388628707802f8602"
+    },
+    {
+      "path": "freqtrade/util/migrations/funding_rate_mig.py",
+      "bytes": 772,
+      "sha256": "699c33d3ae9273aa2dc120f24f621847eac007887b6e2504afa2a23045949e1d",
+      "source": "already received official commit 1f394eaebc2f46a83d26971388628707802f8602"
+    },
+    {
+      "path": "freqtrade/data/history/datahandlers/idatahandler.py",
+      "bytes": 24979,
+      "sha256": "8459a25bef0c6dd1111d2b993f0b307ddadf67b65bdcaf070e96fe88ff9c3ad2",
+      "source": "already received official commit 1f394eaebc2f46a83d26971388628707802f8602"
+    },
+    {
+      "path": "freqtrade/data/history/datahandlers/jsondatahandler.py",
+      "bytes": 6552,
+      "sha256": "e33020f61b55a9784b8cba18e5772b3c03a65234dc0c6c502c47e4db657353d6",
+      "source": "already received official commit 1f394eaebc2f46a83d26971388628707802f8602"
+    },
+    {
+      "path": "freqtrade/configuration/config_validation.py",
+      "bytes": 17427,
+      "sha256": "7090f2529e39530a448f3430511bd3f99cb3b7eb4ac251d5da1cf12a2ad47580",
+      "source": "already received official commit 1f394eaebc2f46a83d26971388628707802f8602"
+    },
+    {
+      "path": "freqtrade/enums/candletype.py",
+      "bytes": 774,
+      "sha256": "d5ed5eb91839ced73d8c39cb38b671bee02a95103ea88c267298aa8257b47d57",
+      "git_blob_sha1": "2dadc23c73f40b047fd4a5df20a5c6d41bc4c198",
+      "source_url": "https://raw.githubusercontent.com/freqtrade/freqtrade/1f394eaebc2f46a83d26971388628707802f8602/freqtrade/enums/candletype.py",
+      "source_read_only": true,
+      "vendor_imported": false
+    },
+    {
+      "path": "freqtrade/enums/tradingmode.py",
+      "bytes": 222,
+      "sha256": "c04f2506f12120db2919748388f47611bd98ef09fae7a16db1553745ec264a0f",
+      "git_blob_sha1": "7f025b0337dbcae2286a6250eda8ddc0bcf7d871",
+      "source_url": "https://raw.githubusercontent.com/freqtrade/freqtrade/1f394eaebc2f46a83d26971388628707802f8602/freqtrade/enums/tradingmode.py",
+      "source_read_only": true,
+      "vendor_imported": false
+    }
+  ],
+  "production_changed": false,
+  "vendor_imported": false
+}

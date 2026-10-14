@@ -1,0 +1,27 @@
+{
+  "schema": "resource_hook_actual_applicability_review_manifest_r2",
+  "files": [
+    {
+      "path": "APPLICABILITY_REVIEW.json",
+      "bytes": 7046,
+      "sha256": "66f8151e9d41cc46af8069d63702c6fa2ff8aabfb85fe7139e4005e69f61fa4a",
+      "git_blob_sha1": "afcf41145ac2ef34996ca2a18caa3db66be971c6"
+    },
+    {
+      "path": "SOURCE_IDENTITY_RESULTS.json",
+      "bytes": 6487,
+      "sha256": "b95c7108f7af7f74ccf90fc0250695c068a6c0a7ff9ace8968a9470eacef9bfe",
+      "git_blob_sha1": "2f29cd3d29f2bbc4ac5d386ceb5f71bb8f1f5551"
+    },
+    {
+      "path": "STATIC_DATA_RESULTS.json",
+      "bytes": 1179,
+      "sha256": "93470dfb2255ff9200b047e77c9aa1eb298b433ec9fcd85bc0f1a79bdbc65bbb",
+      "git_blob_sha1": "a1f2f7139680532156a8ee0a586f0676bb04c1a9"
+    }
+  ],
+  "count": 3,
+  "bytes": 14712,
+  "manifest_excludes_itself": true,
+  "packet_sha256": "501404304998485865f6d904657600e4936bafd68936cbae02715b0da3130559"
+}

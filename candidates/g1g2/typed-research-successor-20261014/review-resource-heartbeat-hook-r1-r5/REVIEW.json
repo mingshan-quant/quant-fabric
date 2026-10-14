@@ -1,0 +1,56 @@
+{
+  "schema": "independent_resource_heartbeat_actual_method_limited_source_review_r5",
+  "verdict": "LIMITED_SOURCE_DELTA_ACCEPT_NOT_ACTUAL_RESOURCE_OR_DEPLOYMENT_GO",
+  "subject": {
+    "directory": "/workspace/typed-research-successor-20261014/resource-heartbeat-hook-r1-r5",
+    "manifest_bytes": 3088,
+    "manifest_sha256": "e2c8afd721fe81d266efa42acd023eb9095586c6c7e6dd9588f4c2ddd33c48a5",
+    "files_excluding_manifest": 13,
+    "bytes_excluding_manifest": 35551,
+    "all_member_bytes_and_sha256_match": true
+  },
+  "base": {
+    "directory": "/workspace/typed-research-successor-20261014/resource-heartbeat-hook-r1-r3",
+    "manifest_bytes": 2384,
+    "manifest_sha256": "722580241348228de52d770ccaa884717af8700dd8d63c88eefc1c72d15723dd",
+    "files_excluding_manifest": 10,
+    "bytes_excluding_manifest": 30246,
+    "all_member_bytes_and_sha256_match": true
+  },
+  "actual_method_source_packet": "879e8f919b59c691cd59e094e9d4fa7609b7458c / 32714B / 53c624880fc45b30c4fbfcfd343d94d67db19d544ad62ee0942e0446e5a71963; prior partial review reused, not reread or dynamically imported.",
+  "scope": "Exact typed IO inherited callback and _running/nonclosed-handle idle predicates only. Six extracted-idle plain-data/AST checks; no actual Worker/IO/Thread/producer/API/RuleR2 action. R4 not a frozen qualified base.",
+  "delta": [
+    {
+      "function": "original_note",
+      "conclusion": "Existing exact live IO remains supported. Otherwise loaded.module/loaded.instance qualify exact TypedResearchDIO with exact LiveResearchDIO base; bound MethodType must use same object and original expected function. Arbitrary subclass/changed callback gains no acceptance."
+    },
+    {
+      "function": "idle",
+      "conclusion": "_running is True and existing handle.closed is False join original no-task/no-claim predicates. Unchanged acquire checks idle before and after produce. No new native lifetime or claim serialization guarantee."
+    }
+  ],
+  "validation": {
+    "new_delta_checks": 6,
+    "other_runtime_definitions_AST_unchanged": true,
+    "heartbeat_integration_bytes_preserved": true,
+    "R3_review_reused": true,
+    "old_counts_not_accumulated": true
+  },
+  "findings": [],
+  "remaining_limits": [
+    "Claim-context assignment remains outside original state RLock; before/after checks do not serialize transient claim changes.",
+    "Native thread scheduling, shutdown/handle/client lifetime and actual callback execution remain unproven. Predicates are source applicability gates, not OS ownership evidence.",
+    "MAIN_READ_REQUIREMENTS client fallback/auth mutation, actual shutdown definitions, latest projection/runtime authority and durable ledger path remain required source inputs.",
+    "Producer receipt, full resource state, native/deployment/grant/economic acceptance are not established. No full-v3 packet produced and no UNKNOWN-to-zero substitution."
+  ],
+  "R1_R2_counterexamples_preserved": true,
+  "author_source_modified": false,
+  "actual_runtime_imported": false,
+  "Thread_or_producer_executed": false,
+  "native_qualified": false,
+  "deployment_qualified": false,
+  "resource_qualified": false,
+  "grant_qualified": false,
+  "economic_qualified": false,
+  "execution_eligible": false
+}

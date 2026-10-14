@@ -1,0 +1,91 @@
+{
+  "schema": "independent_FT9_kernel_source_plain_data_check_evidence_r5",
+  "command": "python -I -B verification/source_and_data.py",
+  "cwd": "/workspace/typed-research-successor-20261014/typed-ft9-kernel-source-r5",
+  "exit_code": 0,
+  "stdout_parsed": {
+    "Job_or_Thread_executed": false,
+    "checks": [
+      "finite_strategy_source",
+      "strategy_file_effect",
+      "strategy_alias_memmap",
+      "strategy_read_csv",
+      "strategy_while",
+      "explicit_USDM_finite_plan",
+      "Binance_not_silently_rewritten",
+      "three_day_not_finite",
+      "CLI_effect_config",
+      "active_runmode",
+      "credentials",
+      "unbounded_amount",
+      "explicit_datetime_decimal_encoding",
+      "nonfinite_capture",
+      "unsupported_object_not_default_str",
+      "cyclic_capture",
+      "wrong_trade_count_not_dropped",
+      "original_migration_selection_preserved",
+      "vendor_console_bound",
+      "vendor_console_first_failure_sticky",
+      "entire_private_fixed_source_graph",
+      "original_constructor_start_and_migration_retained",
+      "fixed_private_loader_no_PYC_writer",
+      "finite_failure_exact_match",
+      "arbitrary_error_not_exported"
+    ],
+    "count": 25,
+    "native_or_resource_qualified": false,
+    "paid_or_network": false,
+    "production": false,
+    "schema": "FT9_kernel_source_and_plain_data_checks_r5",
+    "vendor_application_imported": false
+  },
+  "reviewer_scope": {
+    "additional_candidate_verification_executed": false,
+    "vendor_application_imported_or_executed": false,
+    "Worker_Thread_Job_producer_API_RuleR2_imported_or_executed": false,
+    "dynamic_function_or_global_replacement": false,
+    "network_or_production_action": false,
+    "previous_stopped_action_replayed": false,
+    "author_source_modified": false,
+    "additional_stdlib_plain_data_and_AST_counterexamples_executed": true
+  },
+  "source_checks_do_not_qualify": [
+    "native",
+    "deployment",
+    "resource",
+    "grant",
+    "economics",
+    "actual_kernel_parent",
+    "typed_IO_dispatch"
+  ],
+  "source_manifest_readback": {
+    "count": 44,
+    "bytes": 609161,
+    "all_member_bytes_and_sha256_match": true,
+    "manifest_sha256": "d8b1ffb28d3bf1f9d84e709dcfc7323978263a7b3758bfb2c2dd10b2f04e8ddc"
+  },
+  "source_counterexamples": [
+    {
+      "id": "R5-DATA-FINITE-SCALARS",
+      "kind": "stdlib_json_plain_data",
+      "input_json": "[[1720000000000,1e309,1,1,1,1]]",
+      "parse_constant_invocations": [],
+      "decoded_scalar_is_infinite": true,
+      "current_candle_row_shape_predicate_accepts": true,
+      "candidate_function_executed": false,
+      "vendor_executed": false
+    },
+    {
+      "id": "R5-STRATEGY-INVENTORY-BOUND",
+      "kind": "AST_only",
+      "function": "data_inputs",
+      "scan_line": 94,
+      "following_refusal_line": 95,
+      "scan_source": "with os.scandir(directory) as scan:\n    entries = list(scan)",
+      "following_statement": "need(len(entries) == 1 and entries[0].name == strategy.name and (physical(directory, True) == ds), 'FINITE_STRATEGY_SEARCH_DIRECTORY')",
+      "scan_has_internal_entry_or_time_gate": false,
+      "candidate_function_executed": false,
+      "vendor_executed": false
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+ "schema":"FT9_kernel_two_source_counterexamples_forward_delta_r6",
+ "base_manifest":"d8b1ffb28d3bf1f9d84e709dcfc7323978263a7b3758bfb2c2dd10b2f04e8ddc",
+ "changes":["finite exact numeric candle scalar validation includes exponent overflow; no value dropped/replaced by zero","strategy enumeration refuses on second entry before unbounded listing, unchanged2s window","bounded file/row/column ordinals on candle refusal"],
+ "wire_success_unchanged":"FT9_actual_memory_capture_r5",
+ "wire_failure_schema":"FT9_finite_kernel_first_failure_r6",
+ "original_constructor_start_and_migration_unchanged":true,
+ "original_source_and_cost_codec_members_reused_exact":true,
+ "R5_failure_and_old25checks_preserved":true,
+ "source_only":true,
+ "Parent_Job_IO_actual_adoption_qualified":false
+}

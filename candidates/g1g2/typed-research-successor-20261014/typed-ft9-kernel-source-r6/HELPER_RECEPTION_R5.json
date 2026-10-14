@@ -1,0 +1,47 @@
+{
+  "sources": [
+    {
+      "path": "freqtrade/exchange/binance.py",
+      "bytes": 22894,
+      "sha256": "22e7176a1edaae626fa818c9d295a0e01eaa10cc7f35f7c7a33e6c420f6907ea",
+      "git_blob_sha1": "5f09d056ed217c263a72f31d387893012b4b48d0",
+      "source_url": "https://raw.githubusercontent.com/freqtrade/freqtrade/1f394eaebc2f46a83d26971388628707802f8602/freqtrade/exchange/binance.py",
+      "source_read_only": true,
+      "vendor_imported": false
+    },
+    {
+      "path": "freqtrade/exchange/exchange_utils_timeframe.py",
+      "bytes": 3250,
+      "sha256": "eff0ba69f833dabe101d4fa31f78a6709ab58a3dcedddc8c7e8cdffed4281dc6",
+      "git_blob_sha1": "ead8e0e18aadb1317b6289e6e6efb444542df92a",
+      "source_url": "https://raw.githubusercontent.com/freqtrade/freqtrade/1f394eaebc2f46a83d26971388628707802f8602/freqtrade/exchange/exchange_utils_timeframe.py",
+      "source_read_only": true,
+      "vendor_imported": false
+    },
+    {
+      "path": "freqtrade/resolvers/exchange_resolver.py",
+      "bytes": 3885,
+      "sha256": "69b4f26f8174778bc34b038505de30e4ee53227c8ebee7a00e4a200fd987b64a",
+      "source": "already received official 1f394ea"
+    },
+    {
+      "path": "freqtrade/resolvers/strategy_resolver.py",
+      "bytes": 13694,
+      "sha256": "394d55c6c1ce8f07bee80aac068deb560cf57897540b644d06000f7e68f94fe3",
+      "source": "already received official 1f394ea"
+    },
+    {
+      "path": "freqtrade/data/dataprovider.py",
+      "bytes": 26913,
+      "sha256": "3222d862fea2ca9dd566063b83845f99c421ba4f5eb20773ba5e64be68b0ba0e",
+      "source": "already received official 1f394ea"
+    },
+    {
+      "path": "freqtrade/plugins/pairlistmanager.py",
+      "bytes": 9972,
+      "sha256": "d046acf397867160b778e2594b950ae99432e317986f9de50e6f5c3e58397d7a",
+      "source": "already received official 1f394ea"
+    }
+  ],
+  "vendor_imported": false
+}

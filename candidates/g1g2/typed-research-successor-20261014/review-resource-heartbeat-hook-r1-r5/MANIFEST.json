@@ -1,0 +1,21 @@
+{
+  "schema": "independent_limited_source_delta_review_manifest",
+  "source_manifest_sha256": "e2c8afd721fe81d266efa42acd023eb9095586c6c7e6dd9588f4c2ddd33c48a5",
+  "files": [
+    {
+      "path": "REVIEW.json",
+      "bytes": 3230,
+      "sha256": "f80634f4cedac2d5cf1e213ac26ccfa1059ba315fa92068d509d18775c0b2e4d",
+      "git_blob_sha1": "3ed868b9deeced420b59a68039e0d564bba43c04"
+    },
+    {
+      "path": "CHECKS.json",
+      "bytes": 1672,
+      "sha256": "8e1388d9c83f0a147cc7f3b01d590d61e87595c7999eec72ae306db7e9acfceb",
+      "git_blob_sha1": "329eaa35db46e9d4414ac54bffd13a8a827baab5"
+    }
+  ],
+  "count": 2,
+  "bytes": 4902,
+  "manifest_excludes_itself": true
+}

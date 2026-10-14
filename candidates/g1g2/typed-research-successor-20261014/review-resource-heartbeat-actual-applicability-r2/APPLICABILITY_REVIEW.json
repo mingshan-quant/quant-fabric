@@ -1,0 +1,91 @@
+{
+  "schema": "resource_hook_actual_method_static_applicability_r2",
+  "verdict": "SOURCE_TAIL_REVIEW_COMPLETE_WITH_CLIENT_AND_SHUTDOWN_CUSTODY_GAPS_NOT_DEPLOYMENT_GO",
+  "scope": "Only 14 newly received client transition, restart/shutdown/instance release, API merge/snapshot/runtime authority and four constant/import-binding slices. 22 packet bodies checked for identity; FT9 eight bodies not reviewed here. Old 16-body applicability results reused, not reread or rerun.",
+  "source_packet": {
+    "path": "/workspace/typed-research-successor-20261014/inputs/RESOURCE_HOOK_AND_FT9_ADDITIONAL_ORIGINAL_SLICES.json",
+    "bytes": 91856,
+    "sha256": "501404304998485865f6d904657600e4936bafd68936cbae02715b0da3130559",
+    "source_commit": "433ffa1d17bd89d8a52d708102c953584252a410"
+  },
+  "hook_subject": "resource-heartbeat-hook-r1-r5 manifest e2c8afd721fe81d266efa42acd023eb9095586c6c7e6dd9588f4c2ddd33c48a5",
+  "prior_review_sha256": "a06b727cc3680beee02d1e8bb78d5f3fcf99005f2876d68e0533afe143619555",
+  "accepted": [
+    {
+      "topic": "client request interface",
+      "conclusion": "Prior full ApiClient source uses request-local headers/body/Request, with no per-request mutable Session. New methods build candidate clients and swap worker.client; they do not demonstrate stable worker config across observer calls."
+    },
+    {
+      "topic": "authoritative API merge and latest snapshot",
+      "evidence": [
+        "main.py:merge_worker_observation:889",
+        "main.py:write_latest_node_state_file:672"
+      ],
+      "conclusion": "Identity-authoritative branch uses merged.update(record), preserving deterministic_resources. Snapshot keeps each surviving record unchanged and JSON-serializes workers; inactive retired local nodes are deliberately filtered. Plain builtin dict/JSON case preserves null/false/zero."
+    },
+    {
+      "topic": "runtime authority",
+      "evidence": "main.py:worker_runtime_identity_authority:706",
+      "conclusion": "Checks version/hash shapes, runtime/source equality, allowed package status, manifest/runtime instance and pid/start presence. Desired package mismatch still returns True with pending-update reason. This is declared package/runtime identity acceptance, not native process/source custody or resource authentication."
+    },
+    {
+      "topic": "heartbeat durable path",
+      "conclusion": "HEARTBEATS_LEDGER is PROJECT_ROOT/14_ledgers/heartbeats.jsonl. Per Root verified original V8 CORE five-name binding (tasks/results/evidence_index/safe_task_ingestion_manifest/root_package_events), heartbeats.jsonl is excluded. Combine with already-reviewed append_jsonl branch: locked JSONL append/flush/fsync, not V8 SQLite projection. canonical_authoritative is a merge label, not proof of storage in SQLite."
+    },
+    {
+      "topic": "shutdown predicates",
+      "conclusion": "Shutdown/restart/handoff set _running=False; instance release unlocks then closes and sets handle=None. R5 idle detects stopped/closed state before and after produce, but the original lifecycle does not coordinate the observer."
+    }
+  ],
+  "open_source_gaps": [
+    {
+      "id": "CLIENT_CONFIG_OBSERVATION_CUSTODY",
+      "evidence": [
+        "local_worker_client.py:_commit_secure_transport:2530",
+        "local_worker_client.py:_activate_random_node_credential:2673",
+        "runtime/qf_typed_resource_heartbeat_r1.py:identity/idle/acquire"
+      ],
+      "finding": "Transport/config/client writes occur without a shared state/client-config lock or epoch; credential commit precedes candidate-client swap. Hook identity contains only node/instance/source and idle excludes client/config. Observation can span different clients or configuration generations without either end predicate detecting it.",
+      "required_source_protection": "Use a source-owned immutable client/config generation with short shared publication custody: all transport/credential mutators publish a new generation atomically; producer acquisition pins one generation for its whole call, lifetime retained until completion; post-check generation before full publication and return bounded UNKNOWN on mismatch. Alternatively prove these exact mutation paths and observer initiation are serialized by existing source-owned custody. Merely comparing before/after fields cannot prove uninterrupted no-change or cancel already-started IO."
+    },
+    {
+      "id": "OBSERVER_SHUTDOWN_INSTANCE_CUSTODY",
+      "evidence": [
+        "local_worker_client.py:shutdown:13801",
+        "local_worker_client.py:_release_instance_lock:809",
+        "local_worker_client.py:_perform_update_handoff_if_ready:1205",
+        "local_worker_client.py:_perform_supervisor_restart_if_ready:1229"
+      ],
+      "finding": "Shutdown joins only heartbeat for up to 5s then releases instance lock. No observer cancel/drain/retire protocol exists in the received bodies. The observer may perform in-flight producer/client reads after _running becomes False or after instance custody is released; a late post-check refusal does not undo those reads.",
+      "required_source_protection": "Retire the observer atomically before further initiation, coordinate lifecycle with the same source-owned acquisition/client/instance generation, and keep required custody until active acquisition has terminated or a source-defined cancellation/exit boundary is complete. Suppress full publication on lifecycle transition; do not start a replacement thread or pretend a five-second heartbeat join stops the observer."
+    },
+    {
+      "id": "NONAUTHORITATIVE_RESOURCE_FIELD_SELECTION",
+      "evidence": "main.py:merge_worker_observation:889",
+      "finding": "Non-authoritative same-runtime branch copies only CANONICAL_FRESHNESS_FIELDS. The new packet does not include that exact API986 constant; it cannot establish that this branch refreshes deterministic_resources. Existing resources may remain from current; do not describe this branch as whole-record preservation.",
+      "required_source_protection": "Read the exact source-bound CANONICAL_FRESHNESS_FIELDS constant, or limit the concluded resource refresh guarantee to the authoritative branch. No application or native run is required."
+    }
+  ],
+  "prior_limits_retained": [
+    "Claim-context assignment is not blanket-serialized by the original state RLock; transient lifecycle transitions remain source custody concerns.",
+    "Telemetry reception/identity-authoritative labels do not authenticate full resource facts or grant/economic eligibility."
+  ],
+  "qualification": {
+    "source_tail_review_completed": true,
+    "unconditional_concurrent_applicability": false,
+    "native": false,
+    "deployment": false,
+    "resource": false,
+    "grant": false,
+    "economic": false,
+    "execution_eligible": false
+  },
+  "future_native_success_required_before_source_review": false,
+  "activity": {
+    "actual_API_Worker_Thread_producer_Job_RuleR2": false,
+    "dynamic_replacement": false,
+    "network": false,
+    "production": false,
+    "author_source_modified": false
+  }
+}

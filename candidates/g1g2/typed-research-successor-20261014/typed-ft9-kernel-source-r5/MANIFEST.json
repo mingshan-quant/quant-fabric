@@ -1,0 +1,271 @@
+{
+  "schema": "fixed_ft9_kernel_source_r5",
+  "files": [
+    {
+      "path": "AUTHOR_RESULTS.json",
+      "bytes": 957,
+      "sha256": "ed83dca9c0fcd510df4000f53c89690d6b9d2d7784ccc759a5cdf8b4712155e6",
+      "git_blob_sha1": "f2a10464f8fcb10ea3f245739c0eec3b5fb0c6f3"
+    },
+    {
+      "path": "CONTRACT.json",
+      "bytes": 3466,
+      "sha256": "4df09d312cd523f1d22e46d3e36e87e711e6a44e5d1f158afb042fed16aae464",
+      "git_blob_sha1": "7e7afb262eac704a3a72b7a174928725284e5643"
+    },
+    {
+      "path": "ENTRY_AND_INSTALL.md",
+      "bytes": 2489,
+      "sha256": "4b9ff57324e0c00c9959d469eb808fa3bf17d7faa842f730ece8f12e62df54db",
+      "git_blob_sha1": "db1111bd60835205a5fb940bfe49490f9c7c717e"
+    },
+    {
+      "path": "HELPER_RECEPTION_R5.json",
+      "bytes": 1871,
+      "sha256": "a3dd31df81fd9b2dc14684aba64faf199f1b9ce85982e605698c1b020ae6a023",
+      "git_blob_sha1": "bdf6ca74819c5eeade01af8f7aedf2c7e80c2d1c"
+    },
+    {
+      "path": "UPSTREAM_RECEPTION.json",
+      "bytes": 2654,
+      "sha256": "9064d04b253563c9b2a6a6abb6b443dabfbe04e93c8bcc638b4502d2f1627e0d",
+      "git_blob_sha1": "5fe1de2cb19dc3b08d8d114864b500e067d8a74f"
+    },
+    {
+      "path": "evidence/LEVERAGE_SOURCE_IDENTITY.json",
+      "bytes": 316,
+      "sha256": "75d9f36bb84ea28101d1d1c5f359831addce7ca815ebd843b90c84a4dd042894",
+      "git_blob_sha1": "62a3273be9d277e4fcdd533d7166f7abd29b8803"
+    },
+    {
+      "path": "runtime/FT9_KERNEL_BOOTSTRAP.source.txt",
+      "bytes": 2027,
+      "sha256": "6511dfe72e2b2abe1307f8c75e440d5a1135327a4c22a8260a5478756e71cb72",
+      "git_blob_sha1": "b56d96fa3d5aede076ddf52d39880a753775959a"
+    },
+    {
+      "path": "runtime/ORIGINAL_OFFLINE_HELPER.py.source.txt",
+      "bytes": 10696,
+      "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2",
+      "git_blob_sha1": "2287d8a865c0e4a7efb40203c6ec20a8b9f8e0bc"
+    },
+    {
+      "path": "runtime/SOURCE_INDEX.json",
+      "bytes": 2463,
+      "sha256": "93fb4f3cdf8120eb7f986212c16d59ad63da759a47555dfc85b5a7997430cb52",
+      "git_blob_sha1": "c14cc8a27c055a5146232d55b55088fdfb8d6f34"
+    },
+    {
+      "path": "runtime/capture_cost_r2/qf_ft9_capsule_forward_r2.py",
+      "bytes": 10089,
+      "sha256": "2c2110a0ea086cd21595fc69244091fb6d8f1e21c5d61bb8fae4de953ec6e667",
+      "git_blob_sha1": "5479cb25f1e375a50190bec93de5c1812e51e133"
+    },
+    {
+      "path": "runtime/capture_cost_r2/qf_ft9_memory_export_r1.py",
+      "bytes": 10281,
+      "sha256": "ac6590349ab36c3bcb46196790baea728c0904c9cf68e2a1aa50f56f885f775d",
+      "git_blob_sha1": "0977386c9bc7c641a85ab9287b9a7d6491ef5c22"
+    },
+    {
+      "path": "runtime/capture_cost_r2/qf_ft9_source_inventory_r1.py",
+      "bytes": 3399,
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8",
+      "git_blob_sha1": "050499d210a58f27959d85778af11a2ef926e96d"
+    },
+    {
+      "path": "runtime/capture_cost_r2/qf_ft9_verifier_entry_r2.py",
+      "bytes": 5990,
+      "sha256": "3aa14e9041ae44b8df27acc15ec9067aac77d8b7f3644cf262004fd08cbb66f9",
+      "git_blob_sha1": "f294f23d012cd0bcb8ebb3eb7b4c05fd5849d613"
+    },
+    {
+      "path": "runtime/capture_cost_r2/qf_native_cashflow_v2.py",
+      "bytes": 10552,
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+      "git_blob_sha1": "46b033698534731afc12df98812ceb1dd69a3569"
+    },
+    {
+      "path": "runtime/capture_cost_r2/qf_native_execution_contract.py",
+      "bytes": 19283,
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+      "git_blob_sha1": "f109eb6b751acaae1617a5a3a3a21e314aab15a2"
+    },
+    {
+      "path": "runtime/capture_cost_r2/qf_research_cashflow.py",
+      "bytes": 29493,
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "git_blob_sha1": "409584517faf0704a17204beee4b30591cf3ab47"
+    },
+    {
+      "path": "runtime/qf_freqtrade_offline_metadata_r5.py",
+      "bytes": 10792,
+      "sha256": "c1ed4c249bb4a71630002abef5adc52302fc0675ca1149c6a8b789cccc52e260",
+      "git_blob_sha1": "12e5bcced49ba74e7ffc593554a422daf37baf9c"
+    },
+    {
+      "path": "runtime/qf_ft9_capture_r5.py",
+      "bytes": 3850,
+      "sha256": "3acd6f220061a98bb9241bfe153177af1ff1309f621bf8c14c814235cadf280f",
+      "git_blob_sha1": "f78904b5e4883d327eb73cb4044981155fcad259"
+    },
+    {
+      "path": "runtime/qf_ft9_failure_codes_r5.py",
+      "bytes": 10103,
+      "sha256": "7a3e58de932ad233ecbeab70b5f40f1e2a7dc2c883abbcda982fdfc43d4bc71d",
+      "git_blob_sha1": "2925a7c48de057467717e2b067b38684217bf6a6"
+    },
+    {
+      "path": "runtime/qf_ft9_finite_plan_r5.py",
+      "bytes": 7722,
+      "sha256": "83b25d029010e946300fb01f205d629e6fb90f128c0916076472fc3de649b57c",
+      "git_blob_sha1": "a18dcf19bdc7b34d1cd01b38dea02704986a861d"
+    },
+    {
+      "path": "runtime/qf_ft9_kernel_command_r5.py",
+      "bytes": 4944,
+      "sha256": "44904b448120f7ef01424351c89e3fab426c2ce4c8051d10c6ca01ee4236f186",
+      "git_blob_sha1": "78800ca18bb6d40dd3720232b38550d1df0f354b"
+    },
+    {
+      "path": "runtime/qf_ft9_kernel_entry_r5.py",
+      "bytes": 17007,
+      "sha256": "deb73a4f50e38ad4c3a85c2635fcc2f12c626205a8ab373acbd01ea863449d89",
+      "git_blob_sha1": "9ed807695eb46d4db249f265ad2a060cd2351c34"
+    },
+    {
+      "path": "runtime/qf_ft9_migration_inventory_r5.py",
+      "bytes": 5728,
+      "sha256": "387eb16d81a1fab078114ee7da3cee81803813cf9f37b23d2c579baccac5bab6",
+      "git_blob_sha1": "da300d284a990eb916776b20ee634dbacda5eff1"
+    },
+    {
+      "path": "runtime/qf_ft9_source_inventory_r1.py",
+      "bytes": 3399,
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8",
+      "git_blob_sha1": "050499d210a58f27959d85778af11a2ef926e96d"
+    },
+    {
+      "path": "runtime/qf_ft9_source_subset_r5.py",
+      "bytes": 13837,
+      "sha256": "b367482371f6f49875cd0087d052358152c064bc308d5b82fcef43da76f6899c",
+      "git_blob_sha1": "3c579b545315a4847db5637d7d4ad98e2d3712df"
+    },
+    {
+      "path": "upstream/freqtrade/configuration/config_validation.py",
+      "bytes": 17427,
+      "sha256": "7090f2529e39530a448f3430511bd3f99cb3b7eb4ac251d5da1cf12a2ad47580",
+      "git_blob_sha1": "75bfaa11c2035018563b2b8b6512286a96ea141d"
+    },
+    {
+      "path": "upstream/freqtrade/data/dataprovider.py",
+      "bytes": 26913,
+      "sha256": "3222d862fea2ca9dd566063b83845f99c421ba4f5eb20773ba5e64be68b0ba0e",
+      "git_blob_sha1": "1d587db79665f37390b56741effc481afb8bdf83"
+    },
+    {
+      "path": "upstream/freqtrade/data/history/datahandlers/idatahandler.py",
+      "bytes": 24979,
+      "sha256": "8459a25bef0c6dd1111d2b993f0b307ddadf67b65bdcaf070e96fe88ff9c3ad2",
+      "git_blob_sha1": "e5429c04d4f5f7963e558c2aea15f029edc52376"
+    },
+    {
+      "path": "upstream/freqtrade/data/history/datahandlers/jsondatahandler.py",
+      "bytes": 6552,
+      "sha256": "e33020f61b55a9784b8cba18e5772b3c03a65234dc0c6c502c47e4db657353d6",
+      "git_blob_sha1": "baed3e9d9e6bef1be6f1337d22735e31cf20a039"
+    },
+    {
+      "path": "upstream/freqtrade/enums/candletype.py",
+      "bytes": 774,
+      "sha256": "d5ed5eb91839ced73d8c39cb38b671bee02a95103ea88c267298aa8257b47d57",
+      "git_blob_sha1": "2dadc23c73f40b047fd4a5df20a5c6d41bc4c198"
+    },
+    {
+      "path": "upstream/freqtrade/enums/marginmode.py",
+      "bytes": 244,
+      "sha256": "c2cb635a4e4dba5956fe56915d7e1b201dc6bcf2ccb82ffd1e75e6172e9d3616",
+      "git_blob_sha1": "69e99b2ea1c086d17991dbc2229bed8bbcbb2af6"
+    },
+    {
+      "path": "upstream/freqtrade/enums/tradingmode.py",
+      "bytes": 222,
+      "sha256": "c04f2506f12120db2919748388f47611bd98ef09fae7a16db1553745ec264a0f",
+      "git_blob_sha1": "7f025b0337dbcae2286a6250eda8ddc0bcf7d871"
+    },
+    {
+      "path": "upstream/freqtrade/exchange/__init__.py",
+      "bytes": 1765,
+      "sha256": "cb0b7e5881034ced5bd53446d795a24bb855fcff833d6f793ce1174b9126967f",
+      "git_blob_sha1": "8d1de406c0d58a8af7813b4ca56df8a85183c195"
+    },
+    {
+      "path": "upstream/freqtrade/exchange/binance.py",
+      "bytes": 22894,
+      "sha256": "22e7176a1edaae626fa818c9d295a0e01eaa10cc7f35f7c7a33e6c420f6907ea",
+      "git_blob_sha1": "5f09d056ed217c263a72f31d387893012b4b48d0"
+    },
+    {
+      "path": "upstream/freqtrade/exchange/common.py",
+      "bytes": 6572,
+      "sha256": "c585d00f57cad4f6409a4326d32fb975dd96cc5dc84039c97603d85e7308749d",
+      "git_blob_sha1": "f59a6b3b349bc16b5450a1a20ffa79169ba22454"
+    },
+    {
+      "path": "upstream/freqtrade/exchange/exchange.py",
+      "bytes": 185300,
+      "sha256": "d37a2ed3eeb1b27ea20d154188f3098489e2f578a8143b54894d9929543dfbfb",
+      "git_blob_sha1": "5991e887f69fa0e1f907032c2a8f03d0b77f922d"
+    },
+    {
+      "path": "upstream/freqtrade/exchange/exchange_utils_timeframe.py",
+      "bytes": 3250,
+      "sha256": "eff0ba69f833dabe101d4fa31f78a6709ab58a3dcedddc8c7e8cdffed4281dc6",
+      "git_blob_sha1": "ead8e0e18aadb1317b6289e6e6efb444542df92a"
+    },
+    {
+      "path": "upstream/freqtrade/optimize/backtesting.py",
+      "bytes": 82552,
+      "sha256": "1b185dfe44e5b0cbab0f2e35fae8c6f545c9aa987d556cd019bea1bd8880bfd1",
+      "git_blob_sha1": "e26d2b457cd7ab957c1bb32441227f6f72eaeba3"
+    },
+    {
+      "path": "upstream/freqtrade/plugins/pairlistmanager.py",
+      "bytes": 9972,
+      "sha256": "d046acf397867160b778e2594b950ae99432e317986f9de50e6f5c3e58397d7a",
+      "git_blob_sha1": "e8cfdd581dcc2c2e6565263ad8913b3d381c1bd5"
+    },
+    {
+      "path": "upstream/freqtrade/resolvers/exchange_resolver.py",
+      "bytes": 3885,
+      "sha256": "69b4f26f8174778bc34b038505de30e4ee53227c8ebee7a00e4a200fd987b64a",
+      "git_blob_sha1": "79add7b6eb506e464e14637b98c35dd01569a6bd"
+    },
+    {
+      "path": "upstream/freqtrade/resolvers/strategy_resolver.py",
+      "bytes": 13694,
+      "sha256": "394d55c6c1ce8f07bee80aac068deb560cf57897540b644d06000f7e68f94fe3",
+      "git_blob_sha1": "bdcf954b4fb3a308fe114eb9ee0b42aa22081d09"
+    },
+    {
+      "path": "upstream/freqtrade/util/migrations/__init__.py",
+      "bytes": 719,
+      "sha256": "a705312186256b44d3ea55d2ce294a0216830bafe2a9c6104e7a9006df9d678c",
+      "git_blob_sha1": "90f86607525acc3c1f0cbe9a0e88eadcd8f37056"
+    },
+    {
+      "path": "upstream/freqtrade/util/migrations/funding_rate_mig.py",
+      "bytes": 772,
+      "sha256": "699c33d3ae9273aa2dc120f24f621847eac007887b6e2504afa2a23045949e1d",
+      "git_blob_sha1": "060a5a1b6614ded4b3e997597825f69adcdfac83"
+    },
+    {
+      "path": "verification/source_and_data.py",
+      "bytes": 7267,
+      "sha256": "6ca2ce9b2bc67276b5c548699e54a9723cb633f9e155e4eba6bd8e10d7a87f8d",
+      "git_blob_sha1": "2fa8c1df03d1a97e57058ffa81adcd629e85dca3"
+    }
+  ],
+  "count": 44,
+  "bytes": 609161
+}
