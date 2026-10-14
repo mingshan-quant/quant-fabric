@@ -1,0 +1,11 @@
+{
+  "utc": "2026-10-14T07:58:59.155Z",
+  "original_source_bytes_changed": false,
+  "actual": {
+    "returncode": 0,
+    "signal": null,
+    "stdout": "{\"scope\": \"new_Git_packaging_R3_declared_delta_tests_only_no_production\", \"testsRun\": 14, \"names\": [\"test_Popper_exact_R2_cached4_9_returns8_4_but_R3_refuses\", \"test_Popper_expired3602_5_and_isolated_marker_expiry_refused\", \"test_completion_after_last_owned_identity_and_epoch_read\", \"test_drain_after_last_process_read_is_not_cached\", \"test_epoch_rechecked_at_effect_not_only_completion\", \"test_exact5_and_exclusive3600_not_widened\", \"test_normal120_rechecks_after_show_and_returns_current_age\", \"test_release_guard_runs_after_last_stat_before_unlink\", \"test_release_refuses_after_intent_fsync_status_or_marker_expiry\", \"test_stop_Popen_guard_rejects_marker_fsync_delay_without_child\", \"test_stop_guard_is_inside_create_after_directory_walk\", \"test_stop_refuses_after_intent_fsync_before_marker\", \"test_stop_refuses_after_late_unit_show_before_marker\", \"test_valid_positive_stop_and_release_use_real_callbacks_not_waivers\"], \"failures\": 0, \"errors\": 0, \"successful\": true, \"network_or_platform_calls\": false, \"inherited_old_groups_not_retested\": true}\n",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

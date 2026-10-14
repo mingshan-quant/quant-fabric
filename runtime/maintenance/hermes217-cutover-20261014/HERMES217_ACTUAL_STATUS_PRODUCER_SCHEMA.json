@@ -1,0 +1,36 @@
+{
+  "utc": "2026-10-14T03:21:55.432433+00:00",
+  "bytes": 889,
+  "sha256": "523462bd7728f16f9a869ea061499f0224d318e3dbc6dfc7881ac8a5a5a9a88d",
+  "key_names": [
+    "pid",
+    "kind",
+    "argv",
+    "start_time",
+    "gateway_state",
+    "exit_reason",
+    "restart_requested",
+    "active_agents",
+    "platforms",
+    "updated_at",
+    "code_sha",
+    "code_version",
+    "session_store",
+    "served_profiles",
+    "active_work",
+    "multiplex_standalone_reason"
+  ],
+  "safe_fields": {
+    "pid": 436990,
+    "start_time": 26845353,
+    "code_sha": "818c13be1dc4fd28987e1e881a9408224afd4535",
+    "gateway_state": "running",
+    "updated_at": "2026-10-14T03:21:15.897536+00:00",
+    "active_agents": 0,
+    "active_work": {
+      "type": "NoneType",
+      "count": null,
+      "item_key_names": []
+    }
+  }
+}

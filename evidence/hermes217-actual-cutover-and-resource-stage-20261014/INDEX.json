@@ -1,0 +1,119 @@
+{
+  "schema": "Hermes217_actual_cutover_index_v1",
+  "utc": "2026-10-14T07:56:07.678Z",
+  "Google01": "18VfeOw-Q6t2RFM9lBno-2zvXkPB3M4jh",
+  "original_packet": {
+    "path": "MAIN_01_ORIGINALS.json",
+    "bytes": 75626,
+    "sha256": "eb5e202b0db26b3f047af7cbb27ad4c1d9f72eb2ec3db147b4b05aaa131774f6",
+    "embedded_originals": 16
+  },
+  "review": "8658d20150a36aab48bf16c2be23c413aec925c4b5fc64be2443af6958458e7f_LIMITED_ACTUAL_CUTOVER_CURRENT_WAL",
+  "qualification_not_claimed": [
+    "retroactive_pre_stop_drained",
+    "full_database_integrity",
+    "new_research_grant",
+    "new_economic_result",
+    "formal_FT9",
+    "future_natural_delivery",
+    "unattended_24h_factory",
+    "additional_Registry_upgrade_signature"
+  ],
+  "deployment": {
+    "current_source": "71d34bad1045610252eda02ee79549436896e784",
+    "current_pid": 1089714,
+    "current_start": 60758099,
+    "production_HOME": "/opt/quant-fabric/09_configs/hermes",
+    "exact_R3_remote_entry": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/hermes217-cutover-preparation/repair-r3/control_support_r3.py",
+    "only_owned_hold_removed": true,
+    "current_DB_not_rewound": true,
+    "old_source_and_PM_required_by_current_role_and_recovery": "RETAINED_NOT_UNINSTALLED"
+  },
+  "restore_definitions": [
+    {
+      "path": "runtime/maintenance/hermes217-cutover-20261014/hermes217-cutover-preparation/control_support.py",
+      "bytes": 29392,
+      "sha256": "af5d0c24ebd114567a121c9f9f2590d7b18d75b27e946f4ecab31e43b1713ba3",
+      "role": "HISTORICAL_FIXTURE_OR_R2_DEPENDENCY_NOT_CURRENT_RUN"
+    },
+    {
+      "path": "runtime/maintenance/hermes217-cutover-20261014/hermes217-cutover-preparation/SOURCE_PINS.json",
+      "bytes": 1563,
+      "sha256": "b9168c8610c9f7d2ee9144cb778e2d4344f032625d4a5d0376dddb6bdfdd7b7a",
+      "role": "HISTORICAL_FIXTURE_OR_R2_DEPENDENCY_NOT_CURRENT_RUN"
+    },
+    {
+      "path": "runtime/maintenance/hermes217-cutover-20261014/hermes217-cutover-preparation/test_support.py",
+      "bytes": 18899,
+      "sha256": "d1740d0e41edbeac0a3f528f9e75179561e3c7a0d49e51e7ea4b31b2deb2a651",
+      "role": "FIXTURE_DEPENDENCY_ONLY"
+    },
+    {
+      "path": "runtime/maintenance/hermes217-cutover-20261014/hermes217-cutover-preparation/repair-r2/control_support_r2.py",
+      "bytes": 35880,
+      "sha256": "dec3e83160efccb6c67be4ac5a8ddf69aab06f7f90498439ef002a6833691125",
+      "role": "HISTORICAL_FIXTURE_OR_R2_DEPENDENCY_NOT_CURRENT_RUN"
+    },
+    {
+      "path": "runtime/maintenance/hermes217-cutover-20261014/hermes217-cutover-preparation/repair-r2/SOURCE_PINS.json",
+      "bytes": 1563,
+      "sha256": "b9168c8610c9f7d2ee9144cb778e2d4344f032625d4a5d0376dddb6bdfdd7b7a",
+      "role": "HISTORICAL_FIXTURE_OR_R2_DEPENDENCY_NOT_CURRENT_RUN"
+    },
+    {
+      "path": "runtime/maintenance/hermes217-cutover-20261014/hermes217-cutover-preparation/repair-r2/test_status_repair_r2.py",
+      "bytes": 12357,
+      "sha256": "ebeaca3a4df3d117ab1ea640c7483b14d2a5f4e552df52227b11fb3a81456ca3",
+      "role": "FIXTURE_DEPENDENCY_ONLY"
+    },
+    {
+      "path": "runtime/maintenance/hermes217-cutover-20261014/hermes217-cutover-preparation/repair-r3/control_support_r3.py",
+      "bytes": 37419,
+      "sha256": "0fcd16bef6e549850b6124be508d70ee07d7d7bf586c1ec3f196cfd12b1b56a9",
+      "role": "CURRENT_R3"
+    },
+    {
+      "path": "runtime/maintenance/hermes217-cutover-20261014/hermes217-cutover-preparation/repair-r3/SOURCE_PINS.json",
+      "bytes": 1563,
+      "sha256": "b9168c8610c9f7d2ee9144cb778e2d4344f032625d4a5d0376dddb6bdfdd7b7a",
+      "role": "CURRENT_R3"
+    },
+    {
+      "path": "runtime/maintenance/hermes217-cutover-20261014/hermes217-cutover-preparation/repair-r3/test_completion_r3.py",
+      "bytes": 16440,
+      "sha256": "9b69e0a0c001b6c0c7e8aedacf72a3c9c22a2c7e1940abe13f60cbb628c9ba36",
+      "role": "CURRENT_R3"
+    },
+    {
+      "path": "runtime/maintenance/hermes217-cutover-20261014/hermes217-cutover-preparation/merge_native_evidence.py",
+      "bytes": 6484,
+      "sha256": "89d3a097b028c428b54cf283dc37b68141093608c6372cf4c51cee26303dd0d9",
+      "role": "HISTORICAL_FIXTURE_DEPENDENCY_ONLY"
+    },
+    {
+      "path": "runtime/maintenance/hermes217-cutover-20261014/HERMES217_ACTUAL_STATUS_PRODUCER_SCHEMA.json",
+      "bytes": 815,
+      "sha256": "f09ec261a3490828931988bfd9488ffc7cd43ef7e3fb133b4da5c6ee1a9d5a6a",
+      "role": "ACTUAL_SAFE_FIXTURE_INPUT_ORIGINAL_BYTES"
+    }
+  ],
+  "rebuild_notes": [
+    "R3 uses fixed actual old/new source, PM and wrapper pins; do not run effect phases from an arbitrary clone directory.",
+    "Reconstruct official tagged sources/dependencies from existing hermes-upgrade-preparation and hermes-linux-support-r5 records, not from this evidence packet alone.",
+    "R1/R2 code here is necessary isolated-test dependency, not current deployment or permission to restart old work.",
+    "Only isolated test_completion_r3.py and mocked fixtures are applicable; never run all repository tests against production HOME.",
+    "Live DB, credentials, private payloads and installed environments remain external; exact current restore uses CURRENT state only.",
+    "All original failed attempts/HELD/UNKNOWN are retained; scope enrolment is not economic grant."
+  ],
+  "next_receiver": "original_Cloud_source_owner_actual_received_claim_and_cost_sources_Main_onsite_unfinished",
+  "packaging_first_failure": "missing referenced actual815B schema/relative parent layout; original failed record retained, code bytes unchanged",
+  "rebuild_scoped_tests": {
+    "declared_delta_tests": 14,
+    "passed": 14,
+    "failed": 0,
+    "first_import_failure_retained": true,
+    "original_code_bytes_changed": false,
+    "only_relative_closure_completed": true,
+    "not_production_or_full_suite": true
+  }
+}

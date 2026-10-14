@@ -1,0 +1,23 @@
+{
+  "schema": "actual188_cost_v2_original_source_binding_v1",
+  "utc": "2026-10-14T07:53:50.754Z",
+  "original188_zip_sha256": "30fe2d15736c5ab413407195aaeaf685afd1cefe744a21e0044fad59e9f706b9",
+  "actual188_worker_source_sha256": "afe14b5ff7225906de0e1c28bac50ce2282c268dc89091aef19eb32f95684dbd",
+  "files": [
+    {
+      "actual_zip_path": "freqtrade-cost-v2/qf_native_cashflow_v2.py",
+      "bytes": 10552,
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+      "existing_git_path": "candidates/freqtrade-cost-consumer-glue-20261008-r1/fixtures/qf_native_cashflow_v2.py",
+      "raw_bytes_equal": true
+    },
+    {
+      "actual_zip_path": "freqtrade-cost-v2/qf_native_execution_contract.py",
+      "bytes": 19283,
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+      "existing_git_path": "candidates/freqtrade-cost-consumer-glue-20261008-r1/fixtures/qf_native_execution_contract.py",
+      "raw_bytes_equal": true
+    }
+  ],
+  "source_only_not_engine_or_cost_acceptance": true
+}

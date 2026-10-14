@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-14T07:57:13.666Z",
+  "actual": {
+    "returncode": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr_bytes": 3972,
+    "stderr_sha256": "dee106aa59114528194915bd03fe16ac10aa0a2779326cc5b6621dba07dfcf84"
+  }
+}
