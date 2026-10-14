@@ -1,0 +1,52 @@
+{
+  "failure_behaviors": {
+    "CAS_before_publication": "original register same pointer/grant recovery only",
+    "UNKNOWN_recovery": "no successor allocation/refund",
+    "before_resource": "no new window/intent/catalog; original generation lock file may exist",
+    "expired_prepared": "refuse; no time extension",
+    "issued_waiting": "same fixed grant only; original start/expiry checks",
+    "old_legacy_or_stale": "not released or overwritten",
+    "partial_material": "immutable generation intent remains; no later-time replacement; no grant unless all original catalog/resources pass"
+  },
+  "has_filesystem_effects": true,
+  "new_generation_effects": [
+    {
+      "authority": "new original native accepted issuer source",
+      "count": 1,
+      "kind": "generation lock",
+      "retained_on_error": true,
+      "writer": "original supply.lock"
+    },
+    {
+      "bytes_cap": 131072,
+      "count": 1,
+      "kind": "generation intent",
+      "replay": "same scope/predecessor/hash/epoch/window/rule only",
+      "writer": "original supply.frozen"
+    },
+    {
+      "bytes_each_program": 65536,
+      "bytes_each_task": 262144,
+      "count_cap": 16,
+      "kind": "task/program material",
+      "semantic_dup_forbidden": true,
+      "writer": "original supply.frozen"
+    },
+    {
+      "bytes_cap_instance": 131072,
+      "count": 2,
+      "kind": "instance and epoch-policy input",
+      "writer": "original supply.frozen"
+    }
+  ],
+  "no_D_allocation_claim": "Hub parent artifacts have real positive growth; Provider0 does not make them zero effects. Existing Hub headroom/recovery protections still apply.",
+  "original_signature_registration_effects": "Original source bodies and original immutable intent/CAS/publication/spent markers retained. No new general writer or second expense ledger.",
+  "provider_calls": 0,
+  "roots": [
+    "original 14_ledgers lock namespace",
+    "04_reports/deterministic-successor-instances",
+    "original11_packages/research_supply policy directory",
+    "original Registry/consumed/canonical ingestion paths only via original issue/register"
+  ],
+  "schema": "bounded_successor_Hub_parent_effects_v1"
+}

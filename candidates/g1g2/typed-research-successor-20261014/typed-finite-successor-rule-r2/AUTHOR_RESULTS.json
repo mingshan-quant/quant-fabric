@@ -1,0 +1,11 @@
+{
+  "entry": "python -B verification/captured_builtins_forward.py",
+  "full_advance_invoked": false,
+  "grant": false,
+  "native": false,
+  "result": "AUTHOR_CAPTURED_BUILTINS_FORWARD.json",
+  "result_sha256": "6ee707390f3cb70f17a342326289d4a5c6058e0eb022871fdc103343477b5e2d",
+  "schema": "successor_rule_qualification_delta_author_v2",
+  "source_only": true,
+  "tests": 6
+}

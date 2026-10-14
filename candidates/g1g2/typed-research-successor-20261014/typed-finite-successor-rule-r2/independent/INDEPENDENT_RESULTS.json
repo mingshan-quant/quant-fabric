@@ -1,0 +1,85 @@
+{
+  "schema": "independent_rule_captured_builtin_forward_r2",
+  "actual_utc": "2026-10-14T13:08:38.170626+00:00",
+  "status": "PASS",
+  "tests": 16,
+  "cases": [
+    {
+      "name": "actual_rule_namespace_and_functions_qualify",
+      "status": "PASS"
+    },
+    {
+      "name": "captured_builtin_advance_refused_before_foreign_callback",
+      "status": "PASS"
+    },
+    {
+      "name": "captured_builtin_qualify_self_refused_before_foreign_callback",
+      "status": "PASS"
+    },
+    {
+      "name": "captured_builtin_qualify_globals_refused_before_foreign_callback",
+      "status": "PASS"
+    },
+    {
+      "name": "captured_builtin_need_refused_before_foreign_callback",
+      "status": "PASS"
+    },
+    {
+      "name": "declared_algorithm_sum_module_shadow_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "declared_algorithm_len_module_shadow_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "declared_algorithm_set_module_shadow_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "fresh_source_guard_rejects_loaded_guard_replacement",
+      "status": "PASS"
+    },
+    {
+      "name": "fresh_source_checker_rejects_loaded_checker_replacement",
+      "status": "PASS"
+    },
+    {
+      "name": "no_foreign_guard_checker_or_builtin_dispatched",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_stdlib_qualifier_real_bindings_preserved",
+      "status": "PASS"
+    },
+    {
+      "name": "stdlib_qualifier_same_code_captured_pointer_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "all_algorithms_windows_caps_effect_order_AST_unchanged",
+      "status": "PASS"
+    },
+    {
+      "name": "six_issuer_branches_and_39_original_methods_exact_R1_reuse",
+      "status": "PASS"
+    },
+    {
+      "name": "final_real_loaded_source_qualified_after_restoration",
+      "status": "PASS"
+    }
+  ],
+  "events": [],
+  "changed_AST_functions": [
+    "qualify_globals",
+    "qualify_issuer",
+    "qualify_self",
+    "qualify_stdlib_module"
+  ],
+  "full_advance_invoked": false,
+  "actual_authority": false,
+  "native": false,
+  "issue_called": false,
+  "register_called": false,
+  "production": false
+}

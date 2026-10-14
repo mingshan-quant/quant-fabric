@@ -1,0 +1,100 @@
+--- original/issuer-v4.py
++++ forward/relative-issuer.py
+@@ -16,6 +16,9 @@
+ import re
+ import sys
+ from contextvars import ContextVar
++
++import qf_finite_successor_rule_r1 as _successor_rule
++RELATIVE_ISSUER_SCHEMA = _successor_rule.SCOPE_SCHEMA
+ 
+ from research_development_supply_contract import encoded, sha, digest, timestamp, QUIESCENT
+ 
+@@ -267,6 +270,9 @@
+ 
+ def validate_delegation_scope(root, scope, *, live=True, allow_expired=False):
+     """Pure source/scope checks also usable before an initial delegation exists."""
++    if scope.get('schema_version') == RELATIVE_ISSUER_SCHEMA:
++        _successor_rule.validate_scope(root, scope, sys.modules[__name__], live=live, allow_expired=allow_expired)
++        return scope
+     expected_fields = {'schema_version', 'mission', 'batch', 'owner_source', 'issuer',
+             'issuer_uid', 'issuer_entry', 'issuer_python', 'source_pins', 'consumer_owners', 'not_before', 'expires_at',
+             'max_epochs', 'max_total_executions', 'limits', 'operations', 'revocation_generation', 'catalog_sha256'}
+@@ -426,6 +432,8 @@
+ 
+ 
+ def catalog_scope(root, scope, policy):
++    if scope.get('schema_version') == RELATIVE_ISSUER_SCHEMA:
++        return _successor_rule.catalog_scope(root, scope, policy, sys.modules[__name__])
+     if scope.get('schema_version') not in {EPOCH_ISSUER_SCHEMA, RUN_ISSUER_SCHEMA}:
+         # Byte-identical v1 authority remains a single exact catalog.
+         require(digest(policy['catalog']) == scope['catalog_sha256'], 'signed_catalog_scope')
+@@ -437,7 +445,7 @@
+     require(all(policy[field] == row[field] for field in row), 'epoch_plan_policy_drift')
+ 
+ 
+-def epoch_predecessor(root, scope_ref, scope, prior, pointer, registry):
++def _original_epoch_predecessor(root, scope_ref, scope, prior, pointer, registry):
+     """Shared v2 authority gate, including the real original result consumer.
+ 
+     Terminal task text alone is insufficient. Every fixed prior program must
+@@ -484,6 +492,13 @@
+             for t in states.values()), 'predecessor_unknown_work')
+ 
+ 
++def epoch_predecessor(root, scope_ref, scope, prior, pointer, registry):
++    if scope.get('schema_version') == RELATIVE_ISSUER_SCHEMA:
++        return _successor_rule.predecessor(root, scope_ref, scope, prior, pointer, registry,
++                                          sys.modules[__name__], _original_epoch_predecessor)
++    return _original_epoch_predecessor(root, scope_ref, scope, prior, pointer, registry)
++
++
+ def advance_epoch(root):
+     """One finite original issuer invocation; no scheduler or paid gate.
+ 
+@@ -492,6 +507,9 @@
+     Registry CAS first recovers its original receipt, never creates a successor
+     from incomplete publication. All v2 transitions share the predecessor gate.
+     """
++    current_ref, current_scope = delegation(Path(root))
++    if current_scope.get('schema_version') == RELATIVE_ISSUER_SCHEMA:
++        return _successor_rule.advance(root, sys.modules[__name__], _original_epoch_predecessor)
+     from research_development_supply import frozen
+     root = Path(root)
+     scope_ref, scope = delegation(root)
+@@ -759,7 +777,7 @@
+         prior_policy = obj(root, policy['predecessor'])
+         total = policy['limits']['max_executions']
+         if prior_policy.get('schema_version') == SCHEMA:
+-            if scope.get('schema_version') in {EPOCH_ISSUER_SCHEMA, RUN_ISSUER_SCHEMA}:
++            if scope.get('schema_version') in {EPOCH_ISSUER_SCHEMA, RUN_ISSUER_SCHEMA, RELATIVE_ISSUER_SCHEMA}:
+                 epoch_predecessor(root,scope_ref,scope,prior_policy,prior,registry)
+             require(policy['epoch'] == prior_policy['epoch'] + 1, 'epoch_successor')
+             prior_plan = obj(root, reference(root, physical(root, policy_dir(prior_policy) / 'registration-intent.json')))
+@@ -784,7 +802,7 @@
+         require(timestamp(policy['not_before']) >= now, 'issuance_before_policy_start')
+         payload['signature'] = hmac.new(key(root), DOMAIN + encoded(payload), hashlib.sha256).hexdigest()
+         delegation(root); issuer_process(root, scope)
+-        if scope.get('schema_version') in {EPOCH_ISSUER_SCHEMA, RUN_ISSUER_SCHEMA} and prior_policy.get('schema_version') == SCHEMA:
++        if scope.get('schema_version') in {EPOCH_ISSUER_SCHEMA, RUN_ISSUER_SCHEMA, RELATIVE_ISSUER_SCHEMA} and prior_policy.get('schema_version') == SCHEMA:
+             epoch_predecessor(root,scope_ref,scope,prior_policy,prior,registry)
+         require(datetime.now(timezone.utc) <= timestamp(policy['not_before']), 'issuance_before_policy_start')
+         frozen(path, encoded(payload))
+@@ -854,7 +872,7 @@
+             require(sha(before) == policy['registry_before_sha256'], 'registration_cas_conflict')
+             require(all(not physical(root,p).exists() for p in spent_paths(policy)), 'decision_or_resource_spent')
+             plan = registration_plan(root,grant_ref,grant,scope,before)
+-            if scope.get('schema_version') in {EPOCH_ISSUER_SCHEMA, RUN_ISSUER_SCHEMA}:
++            if scope.get('schema_version') in {EPOCH_ISSUER_SCHEMA, RUN_ISSUER_SCHEMA, RELATIVE_ISSUER_SCHEMA}:
+                 pointer = decode(before)['development_supply']; prior = obj(root,policy['predecessor'])
+                 if prior.get('schema_version') == SCHEMA:
+                     epoch_predecessor(root,policy['delegation'],scope,prior,pointer,decode(before))
+@@ -868,7 +886,7 @@
+         if current == before:
+             signed_grant(root, grant_ref)
+             runtime_resources(root,policy)
+-            if scope.get('schema_version') in {EPOCH_ISSUER_SCHEMA, RUN_ISSUER_SCHEMA}:
++            if scope.get('schema_version') in {EPOCH_ISSUER_SCHEMA, RUN_ISSUER_SCHEMA, RELATIVE_ISSUER_SCHEMA}:
+                 pointer = decode(before)['development_supply']; prior = obj(root,policy['predecessor'])
+                 if prior.get('schema_version') == SCHEMA:
+                     epoch_predecessor(root,policy['delegation'],scope,prior,pointer,decode(before))

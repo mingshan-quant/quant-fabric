@@ -1,0 +1,87 @@
+{
+  "schema": "independent_finite_rule_static_metadata_delta_review_r2",
+  "reviewer": "/root/native_assembly_review_r2",
+  "actual_utc": "2026-10-14T13:13:31.167006+00:00",
+  "verdict": "LIMITED_STATIC_METADATA_DELTA_ACCEPT_DYNAMIC_NOT_REPEATED_NOT_DEPLOYMENT_GO",
+  "candidate": {
+    "directory": "/workspace/typed-research-successor-20261014/typed-finite-successor-rule-r2",
+    "manifest_sha256": "c4da0a5ed389ba0b39d563391597074d108dee6d1b2f8bcd5d61a690b2e80974",
+    "files": 97,
+    "bytes": 1461774,
+    "contract_sha256": "6f691f12653dac2e9b6506fd12bcd62056526ed455c69564be6bd133a8859256",
+    "rule_sha256": "0fc5829485f3b663e046f924f92fca00c83fc8eadc3060cafbe239fe14e36a4f"
+  },
+  "authorized_scope": "Parent explicitly narrowed this round after reporting prior platform review execution failure. Read-only static manifest/diff/contract/source AST and existing author result identities; pure-data arithmetic/time examples only. No runtime namespace replacement, app/issuer import or candidate execution.",
+  "findings": [
+    "All97 candidate members byte/size/SHA/Gitblob match fixed manifest. Contract6f691f matches. Prior frozen89/R1 source NO_GO and raw CE records remain byte exact in evidence.",
+    "Only qualify_self, qualify_issuer, qualify_stdlib_module and new qualify_globals function ASTs differ. rules, validate_scope, catalog_scope, fresh_interval, semantic, historical_semantics, prepare_catalog, predecessor, generation_base and advance ASTs are unchanged. Generated issuer be02a93b bytes are exact R1 reuse, preserving the six schema branches and39 original-method check evidence.",
+    "The source explicitly requires actual per-function __builtins__ dict identity, including issuer plain bodies and stdlib qualifier functions. qualify_globals recursively visits nested CodeTypes and LOAD_GLOBAL names. This is a static observation of intended metadata checks, not a new dynamic qualification certificate.",
+    "qualify_self selects need/qualify_globals from freshly compiled fixed source for guard/checker calls. This targets the prior loaded-guard self-certification concern without changing role quota, source scope or effects order.",
+    "The fixed contract still states full RUN composition NO_GO, old windows immutable/expired, positive/UNKNOWN obligations retained, no resource/native/new role/grant qualification. Legacy finite execution counter remains separate None, never financial0."
+  ],
+  "verification": {
+    "candidate_file_identity": "PASS_STATIC",
+    "existing_author_result_identities": {
+      "AUTHOR_CAPTURED_BUILTINS_FORWARD.json": {
+        "path": "/workspace/typed-research-successor-20261014/typed-finite-successor-rule-r2/AUTHOR_CAPTURED_BUILTINS_FORWARD.json",
+        "bytes": 1121,
+        "sha256": "6ee707390f3cb70f17a342326289d4a5c6058e0eb022871fdc103343477b5e2d"
+      },
+      "AUTHOR_RESULTS.json": {
+        "path": "/workspace/typed-research-successor-20261014/typed-finite-successor-rule-r2/AUTHOR_RESULTS.json",
+        "bytes": 376,
+        "sha256": "1a7d914954537e3924a4ade1b0eecfafe81bc4a24f71b5f1cd01e1ae7381b8d6"
+      },
+      "PREDECESSOR_AUTHOR_RESULTS_R1.json": {
+        "path": "/workspace/typed-research-successor-20261014/typed-finite-successor-rule-r2/PREDECESSOR_AUTHOR_RESULTS_R1.json",
+        "bytes": 2413,
+        "sha256": "e23a6c5c21eb79a922a8fdf03f5a778cae6b43cd0515db7c568b4dfaaef1850c"
+      },
+      "SOURCE_FORWARD_R2.diff": {
+        "path": "/workspace/typed-research-successor-20261014/typed-finite-successor-rule-r2/SOURCE_FORWARD_R2.diff",
+        "bytes": 6393,
+        "sha256": "96e4839a02d5f71445a6aac9985c516f2ea687041f145eea66bfeadb67785857"
+      },
+      "evidence/REVIEW.json": {
+        "path": "/workspace/typed-research-successor-20261014/typed-finite-successor-rule-r2/evidence/REVIEW.json",
+        "bytes": 5417,
+        "sha256": "0083ff28d37f9eb9813ae850dd982c40410f5e89ca853fb22fca32b641418af8"
+      },
+      "evidence/CAPTURED_BUILTINS_COUNTEREXAMPLE.json": {
+        "path": "/workspace/typed-research-successor-20261014/typed-finite-successor-rule-r2/evidence/CAPTURED_BUILTINS_COUNTEREXAMPLE.json",
+        "bytes": 832,
+        "sha256": "4a06c256e453ba857f7add034b3b6ff784f232521eb9bc585855896a103004c3"
+      }
+    },
+    "author_33": "Original result retained byte exact, not rerun in this round",
+    "author_delta_6": "Fixed existing result identity verified, not rerun in this round",
+    "pure_data_checks": 7,
+    "pure_data_limit": "Arithmetic and UTC interval sanity examples only; no candidate function execution.",
+    "dynamic_replacement_cases_repeated": false,
+    "candidate_imported": false,
+    "candidate_functions_executed": false
+  },
+  "previous_round": {
+    "record": "PREVIOUS_REVIEW_EXECUTION_FAILURE.json",
+    "platform_failure_preserved": true,
+    "failure_not_source_counterexample": true,
+    "failure_not_GO": true,
+    "existing_local_dynamic_artifacts": "Preserved but expressly excluded from this static verdict. Do not execute historical run_delta.py under this narrowed scope.",
+    "platform_reason_detail": null
+  },
+  "limits": [
+    "This static accept concerns the exact metadata diff and preservation of quota/window/recovery semantics only. It does not independently certify current dynamic rejection of the prior captured-builtins CE.",
+    "No accepted SourceQualified live dependency graph, deployed consumer, full RUN bundle, native scope, resourceP, grant, key/signing, cost/OOS or research eligibility inferred.",
+    "No app/API/SQLite/network/Windows/Provider/actual issuer/issue/register/production calls occurred in this static round. No author source or frozen candidate was modified.",
+    "Old R1 dynamic NO_GO and all failed execution facts remain history; this append-only static review does not rewrite them. Future success receipts are not prerequisites to reviewing source."
+  ],
+  "deliverables": [
+    "STATIC_DATA_RESULTS.json",
+    "PREVIOUS_REVIEW_EXECUTION_FAILURE.json",
+    "REVIEW.json"
+  ],
+  "activity": {
+    "reliable_usage": null,
+    "reason": "No reliable platform metering provided."
+  }
+}

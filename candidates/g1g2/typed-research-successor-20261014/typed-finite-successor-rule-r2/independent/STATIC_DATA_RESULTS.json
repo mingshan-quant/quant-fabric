@@ -1,0 +1,109 @@
+{
+  "schema": "static_finite_rule_review_data_v1",
+  "actual_utc": "2026-10-14T13:12:36.905159+00:00",
+  "manifest_sha256": "c4da0a5ed389ba0b39d563391597074d108dee6d1b2f8bcd5d61a690b2e80974",
+  "members": 97,
+  "bytes": 1461774,
+  "contract_sha256": "6f691f12653dac2e9b6506fd12bcd62056526ed455c69564be6bd133a8859256",
+  "all_size_sha_gitblob_match": true,
+  "changed_AST_functions": [
+    "qualify_globals",
+    "qualify_issuer",
+    "qualify_self",
+    "qualify_stdlib_module"
+  ],
+  "unchanged_algorithm_AST": true,
+  "unchanged_generated_issuer_bytes": true,
+  "existing_author_evidence": {
+    "AUTHOR_CAPTURED_BUILTINS_FORWARD.json": {
+      "path": "/workspace/typed-research-successor-20261014/typed-finite-successor-rule-r2/AUTHOR_CAPTURED_BUILTINS_FORWARD.json",
+      "bytes": 1121,
+      "sha256": "6ee707390f3cb70f17a342326289d4a5c6058e0eb022871fdc103343477b5e2d"
+    },
+    "AUTHOR_RESULTS.json": {
+      "path": "/workspace/typed-research-successor-20261014/typed-finite-successor-rule-r2/AUTHOR_RESULTS.json",
+      "bytes": 376,
+      "sha256": "1a7d914954537e3924a4ade1b0eecfafe81bc4a24f71b5f1cd01e1ae7381b8d6"
+    },
+    "PREDECESSOR_AUTHOR_RESULTS_R1.json": {
+      "path": "/workspace/typed-research-successor-20261014/typed-finite-successor-rule-r2/PREDECESSOR_AUTHOR_RESULTS_R1.json",
+      "bytes": 2413,
+      "sha256": "e23a6c5c21eb79a922a8fdf03f5a778cae6b43cd0515db7c568b4dfaaef1850c"
+    },
+    "SOURCE_FORWARD_R2.diff": {
+      "path": "/workspace/typed-research-successor-20261014/typed-finite-successor-rule-r2/SOURCE_FORWARD_R2.diff",
+      "bytes": 6393,
+      "sha256": "96e4839a02d5f71445a6aac9985c516f2ea687041f145eea66bfeadb67785857"
+    },
+    "evidence/REVIEW.json": {
+      "path": "/workspace/typed-research-successor-20261014/typed-finite-successor-rule-r2/evidence/REVIEW.json",
+      "bytes": 5417,
+      "sha256": "0083ff28d37f9eb9813ae850dd982c40410f5e89ca853fb22fca32b641418af8"
+    },
+    "evidence/CAPTURED_BUILTINS_COUNTEREXAMPLE.json": {
+      "path": "/workspace/typed-research-successor-20261014/typed-finite-successor-rule-r2/evidence/CAPTURED_BUILTINS_COUNTEREXAMPLE.json",
+      "bytes": 832,
+      "sha256": "4a06c256e453ba857f7add034b3b6ff784f232521eb9bc585855896a103004c3"
+    }
+  },
+  "pure_data_cases": [
+    {
+      "case": "finite_count_0",
+      "status": "PASS",
+      "inputs": [
+        0,
+        1,
+        1
+      ],
+      "allowed": true
+    },
+    {
+      "case": "finite_count_1",
+      "status": "PASS",
+      "inputs": [
+        1,
+        1,
+        1
+      ],
+      "allowed": false
+    },
+    {
+      "case": "finite_count_2",
+      "status": "PASS",
+      "inputs": [
+        1,
+        1,
+        2
+      ],
+      "allowed": true
+    },
+    {
+      "case": "finite_count_3",
+      "status": "PASS",
+      "inputs": [
+        1024,
+        1,
+        1024
+      ],
+      "allowed": false
+    },
+    {
+      "case": "finite_interval_4",
+      "status": "PASS",
+      "allowed": true
+    },
+    {
+      "case": "finite_interval_5",
+      "status": "PASS",
+      "allowed": false
+    },
+    {
+      "case": "finite_interval_6",
+      "status": "PASS",
+      "allowed": false
+    }
+  ],
+  "candidate_imported": false,
+  "candidate_function_executed": false,
+  "dynamic_replacement_repeated": false
+}

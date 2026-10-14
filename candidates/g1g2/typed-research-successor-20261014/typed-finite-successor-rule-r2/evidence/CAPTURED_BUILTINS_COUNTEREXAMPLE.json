@@ -1,0 +1,19 @@
+{
+  "schema": "independent_relative_rule_captured_builtins_counterexample_v1",
+  "actual_utc": "2026-10-14T12:58:00.672599+00:00",
+  "status": "COUNTEREXAMPLE_REPRODUCED",
+  "source_qualification_passed": true,
+  "original_cap_result": "FINITE_RULE_CAPACITY_EXHAUSTED",
+  "forged_call_passed_exhausted_role_cap": true,
+  "foreign_sum_callback_effect": "reports0 instead of actual current same-scope count1",
+  "resources_after_exhausted_cap": [
+    "RESOURCE_AFTER_ROLE_CAP"
+  ],
+  "fixture": "original rule complete advance CodeType, actual original pure constraints/frozen/lock scratch; reference/authority/predecessor/verify_policy/resource are declared non-native seams",
+  "issue_called": false,
+  "register_called": false,
+  "signature": false,
+  "actual_native_authority": false,
+  "production": false,
+  "Provider": false
+}

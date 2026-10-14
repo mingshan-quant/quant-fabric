@@ -1,0 +1,42 @@
+{
+  "schema": "independent_review_files_v1",
+  "files": 6,
+  "members": [
+    {
+      "path": "AUTHOR_REPLAY.json",
+      "bytes": 2413,
+      "sha256": "cf4e8f1eadcfb9291c3fae6d18a9bb86adea223fb2845a4e60542d4e68f0c7c6",
+      "git_blob_sha1": "4b819619dcd42b52669106c5acaba9e44ef87e5c"
+    },
+    {
+      "path": "CAPTURED_BUILTINS_COUNTEREXAMPLE.json",
+      "bytes": 832,
+      "sha256": "4a06c256e453ba857f7add034b3b6ff784f232521eb9bc585855896a103004c3",
+      "git_blob_sha1": "921a1b270d6e711523ab2e845c293d9c8d8de07b"
+    },
+    {
+      "path": "ISSUER_AST_READBACK.json",
+      "bytes": 1199,
+      "sha256": "1d1ad4f42c438cb0fdd80eced14a30320ae486189e84269b75ebb4b82c2a1600",
+      "git_blob_sha1": "0f4aa9ea52d60364aab85b467468e01eb1671b77"
+    },
+    {
+      "path": "REVIEW.json",
+      "bytes": 5417,
+      "sha256": "0083ff28d37f9eb9813ae850dd982c40410f5e89ca853fb22fca32b641418af8",
+      "git_blob_sha1": "2a2534cfa74d526fe4950ab1ee4a8cda74291ee0"
+    },
+    {
+      "path": "SOURCE_READBACK.json",
+      "bytes": 378,
+      "sha256": "f54b119f49021f880ede6535971156c9d48d8f8f50b5e4d34e7dc6470dbc33ec",
+      "git_blob_sha1": "aa248df98a847e0a5c05364b7beab9d199b86e69"
+    },
+    {
+      "path": "run_review.py",
+      "bytes": 5019,
+      "sha256": "df143df2486e27453ea0bbbbfbf2d43a5567c0093781828bb038d5080fd31ce8",
+      "git_blob_sha1": "0c619bba2aa5f3c76aed4cb5cf9ad30f85039b4e"
+    }
+  ]
+}

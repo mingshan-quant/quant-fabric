@@ -1,0 +1,12 @@
+{
+  "source": "typed-current-eligible-p-r8-r3/runtime/qf_typed_migration_r2/loaded.py",
+  "source_sha256": "ff610891397fa60d078a65fbd7cb6f9f5ad3d3f963c75d463cea38927c60a52d",
+  "exact_function_bodies": [
+    "contextmanager_source",
+    "stdlib_globals",
+    "contextmanager_classes"
+  ],
+  "standard_dispatch_closed": "helper/class/pointer/code/default/base/global identity",
+  "new_standalone_default_evaluator": "literal-only contextlib declaration defaults",
+  "actual_native": false
+}

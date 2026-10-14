@@ -1,0 +1,14 @@
+{
+  "before": {
+    "manifest_sha256": "6bd6e9829a2b8e429be61c68876a30a35303e3ca41a8836a6d2589624df7cb54",
+    "files": 89,
+    "bytes": 1418465,
+    "all_size_sha_gitblob_match": true
+  },
+  "after": {
+    "manifest_sha256": "6bd6e9829a2b8e429be61c68876a30a35303e3ca41a8836a6d2589624df7cb54",
+    "files": 89,
+    "bytes": 1418465,
+    "all_size_sha_gitblob_match": true
+  }
+}

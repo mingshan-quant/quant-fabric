@@ -1,0 +1,65 @@
+{
+  "schema": "independent_finite_relative_successor_rule_review_r1",
+  "reviewer": "/root/native_assembly_review_r2",
+  "actual_utc": "2026-10-14T12:59:37.654788+00:00",
+  "verdict": "NO_GO_RULE_CAPTURED_BUILTINS_ROLE_CAP_BYPASS",
+  "candidate": {
+    "directory": "/workspace/typed-research-successor-20261014/typed-finite-successor-rule-r1",
+    "manifest_sha256": "6bd6e9829a2b8e429be61c68876a30a35303e3ca41a8836a6d2589624df7cb54",
+    "files": 89,
+    "bytes": 1418465,
+    "contract_sha256": "39706ad1894348e21c73fb43a98f6e2f884157f8201438c144a2c54806c565b8",
+    "rule_sha256": "2faa210fbec052639ab537b6f922d42e205951a714cc71af8196448493d273d8"
+  },
+  "scope": "Relative generation algorithm, original issuer six explicit schema branches and source qualification only; not complete RUN/private bundle or native adoption.",
+  "actual_evidence": {
+    "selected_author_cases": 33,
+    "author_case_status": "PASS",
+    "independent_control_flow_CE": "REPRODUCED",
+    "manifest_before_after": "ALL_SIZE_SHA_GITBLOB_MATCH",
+    "original_AST_method_reuse": 39,
+    "original_predecessor_body_exact": true,
+    "six_changed_methods": [
+      "advance_epoch",
+      "catalog_scope",
+      "epoch_predecessor",
+      "issue",
+      "register",
+      "validate_delegation_scope"
+    ]
+  },
+  "counterexample": {
+    "qualification": "A FunctionType with exact rule.advance CodeType/same module globals/defaults captures a separate builtins dict with sum replaced by a deterministic lambda returning0. Module builtins is restored to original. qualify_self accepts it.",
+    "original_control_flow": "The fixture has one already consumed policy under exactly the same scope and accepted max_new_epochs=1. Original complete advance returns FINITE_RULE_CAPACITY_EXHAUSTED before resource/window/intent.",
+    "forged_control_flow": "Accepted forged complete advance evaluates current same-scope count as0 and reaches original.runtime_resources seam past the exhausted epoch cap. Review stops there with a deliberate ValueError; no issue/register/signature or new intent occurs.",
+    "fixture_limits": "Scratch original frozen/lock and original pure constraints; synthetic immutable reference store plus declared authority/predecessor/signature-proof/resource seams. This is source control-flow evidence, not genuine native scope or grant.",
+    "live_exploit_or_actual_deployed_rule_claimed": false
+  },
+  "positive_source_findings": [
+    "The mechanically compared issuer retains39 exact original method AST bodies; _original_epoch_predecessor is the exact renamed original body. Six explicit schema methods add the v4 branch while retaining previous v1/v2/v3 source paths.",
+    "Relative fresh_interval refuses expired or too-short scope without clipping; semantic markers exclude namespace-only renames but preserve exact strategy/task params. Protected prior grant/program/execution parameters cannot be stripped or rebound.",
+    "Author33 uses exact original pure limits and scratch frozen/lock, preserves shared UNKNOWN reference, refuses resource before window/intent, retains old registration recovery UNKNOWN, and checks catalog/frozen window/source/stdlib body paths. All executed with frozen output write redirected into review records.",
+    "The source advanced path has conservative legacy finite-counter None, unchanged separate financial/CP/resource obligations, repeated registry/catalog/resource checks and immutable scope+predecessor intent. These legitimate checks do not close a source-qualified forged count dependency."
+  ],
+  "required_minimal_forward": "Keep this freeze and CE. Qualify actual function-captured builtins namespace pointer and each arithmetic/guard global binding used by rule functions; same module.__builtins__ alone is insufficient. Apply the same function-qualification path to source checker/issuer/stdlib qualifier roles where consumed. Reproduce original clean exhausted result, refuse forged sum before invoking it, retain resource-before-window and immutable recovery tests. No additional authority, role cap or runtime threshold change required.",
+  "reviewer_harness_initial_failure": {
+    "status": "CORRECTED_REVIEW_FIXTURE_ONLY",
+    "error": "KeyError revocation_generation in reviewer constructed prior policy",
+    "meaning": "Reviewer added the already-known same-scope revocation_generation field; author source did not change. This first run was not a source counterexample."
+  },
+  "remaining_limits": [
+    "Complete RUN private bundle composition remains NO_GO/not reviewed in this component slice.",
+    "No live native scope, loaded RUN resource completeness, signing key, Registry transaction, cost/100CNY acceptance, actual P, FT9, Worker outer research callsite or production qualification is signed.",
+    "No application/endpoint/SQLite/Windows/Provider/actual issue/register executed; only scratch reference files and reviewer records. Source fixtures must not substitute for actual governance or resource qualification.",
+    "Old expired scope/ticket remains history and is not retimed or revived. Future native success receipts are not source-review prerequisites."
+  ],
+  "artifacts": [
+    "run_review.py",
+    "AUTHOR_REPLAY.json",
+    "CAPTURED_BUILTINS_COUNTEREXAMPLE.json",
+    "SOURCE_READBACK.json",
+    "ISSUER_AST_READBACK.json"
+  ],
+  "activity_usage": null,
+  "activity_reason": "No reliable platform usage metering supplied."
+}

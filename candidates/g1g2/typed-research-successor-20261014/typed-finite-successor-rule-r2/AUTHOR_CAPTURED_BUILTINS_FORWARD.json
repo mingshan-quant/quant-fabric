@@ -1,0 +1,40 @@
+{
+  "schema": "successor_rule_captured_builtins_forward_author_v2",
+  "tests": 6,
+  "cases": [
+    {
+      "name": "real_source_qualified",
+      "predicate": "PASS"
+    },
+    {
+      "name": "same_code_same_globals_captured_fake_sum_refused",
+      "predicate": "finite_successor_rule:rule_loaded_function_changed"
+    },
+    {
+      "name": "module_sum_shadow_refused",
+      "predicate": "finite_successor_rule:guard_global_binding_changed"
+    },
+    {
+      "name": "loaded_guard_shadow_cannot_certify_itself",
+      "predicate": "finite_successor_rule:rule_loaded_function_changed"
+    },
+    {
+      "name": "nested_or_other_guard_builtin_shadow_refused",
+      "predicate": "finite_successor_rule:guard_global_binding_changed"
+    },
+    {
+      "name": "restored_actual_source_requalified",
+      "predicate": "PASS"
+    }
+  ],
+  "actual_function_captured_pointer_checked": true,
+  "module_only_builtins_check": false,
+  "old_r1_NO_GO_preserved": true,
+  "full_advance_invoked": false,
+  "signature": false,
+  "grant": false,
+  "resource": false,
+  "native": false,
+  "production": false,
+  "Provider": false
+}

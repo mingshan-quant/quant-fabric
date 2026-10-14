@@ -1,0 +1,11 @@
+# Finite successor rule R2: fixed component, static acceptance only
+
+Source: MANIFEST.json c4da0a5ed389ba0b39d563391597074d108dee6d1b2f8bcd5d61a690b2e80974; 97 members,1461774B. Contract: SOURCE_CONTRACT_FINAL.json 6f691f12653dac2e9b6506fd12bcd62056526ed455c69564be6bd133a8859256.
+
+Independent disposition: independent/REVIEW.json,6103B SHA2561ec413d08aaa606186f8867269a398ef193b63ad4d0cfd0abe8be45c6148618d: LIMITED_STATIC_METADATA_DELTA_ACCEPT_DYNAMIC_NOT_REPEATED_NOT_DEPLOYMENT_GO. Seven pure-data quota/time checks passed. Existing33+6 author outcomes were read and identified, not independently repeated. Earlier review execution was platform-flagged; PREVIOUS_REVIEW_EXECUTION_FAILURE.json preserves it. Historical dynamic artifacts are explicitly excluded from this static verdict and must not be counted or rerun as its evidence.
+
+R1 NO_GO and its fixed evidence remain under history/r1-independent/. R2 adds actual function dependency metadata validation; old quotas/window/recovery/issuer39 methods remain. This is NOT completed dynamic qualification, consumer deployment, actual resources, native authority or grant. Complete original RUN private-bundle source composition remains unfinished in a separate forward slice. The frozen source contract pending-review status is historical at freeze; the subsequent static-only verdict controls this handoff.
+
+Entry remains original research_deterministic_grant.advance_epoch(root), original CLI --advance-epoch. A genuinely new accepted relative rule scope v4 and qualified source/RUN/current same-cut resources are required at execution. Original4f48/930a scope expired12:05:06.889289UTC, and its first issue window elapsed09:05:06.889289UTC. No old scope/ticket/expense/UNKNOWN is altered, no signature is made here.
+
+Source order: actual predecessor consumption/capacity/current resources precede unique immutable scope+predecessor intent/window; source-fixed material then freezes; original catalog/resources/Registry recheck precedes original issue/register/CAS. UNKNOWN or missed preparation recovers the same operation, never silently retimes or refunds. Lock/intent/catalog/policy/registration are real Hub effects; see EFFECTS_AND_RECOVERY.json. Source review needs no future successful receipt, but this component must not be installed as a complete operational bundle.

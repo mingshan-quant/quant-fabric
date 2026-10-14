@@ -1,0 +1,103 @@
+--- frozen-r1/rule.py
++++ forward-r2/rule.py
+@@ -5,7 +5,7 @@
+ resource/claim/result checks still run. New catalogs are fixed before issue;
+ publication/custody UNKNOWN cannot create another instance or refund a charge.
+ """
+-import ast,copy,hashlib,json,sys,types
++import ast,builtins,copy,dis,hashlib,json,sys,types
+ from datetime import datetime,timedelta,timezone
+ from pathlib import Path,PurePosixPath
+ import qf_successor_stdlib_r1 as stdlib_binding
+@@ -259,20 +259,22 @@
+ def qualify_self(raw,path):
+  """Pin loaded rule bodies, defaults and namespace before generation."""
+  module=sys.modules[__name__]
+- need(Path(module.__file__)==Path(path),'rule_loaded_path')
+- expected={};exec(compile(raw,str(path),'exec',dont_inherit=True),expected)
++ expected={'__name__':module.__name__,'__file__':str(path),'__package__':module.__package__};exec(compile(raw,str(path),'exec',dont_inherit=True),expected)
++ guard=expected['need'];global_check=expected['qualify_globals']
++ guard(Path(module.__file__)==Path(path),'rule_loaded_path')
+  tree=ast.parse(raw)
+  for node in tree.body:
+   if isinstance(node,ast.FunctionDef):
+    actual=vars(module).get(node.name);fixed=expected[node.name]
+-   need(type(actual) is types.FunctionType and not hasattr(actual,'__wrapped__') and
++   guard(type(actual) is types.FunctionType and actual.__builtins__ is vars(builtins) and not hasattr(actual,'__wrapped__') and
+         actual.__globals__ is vars(module) and actual.__code__==fixed.__code__ and
+         actual.__defaults__==fixed.__defaults__ and actual.__kwdefaults__==fixed.__kwdefaults__,
+         'rule_loaded_function_changed')
++   global_check(actual,fixed,vars(module),expected)
+   elif isinstance(node,ast.Assign):
+    for target in node.targets:
+-    if isinstance(target,ast.Name):need(vars(module).get(target.id)==expected[target.id],'rule_loaded_constant_changed')
+- need(module.sys is sys and module.Path is Path and module.datetime is datetime and
++    if isinstance(target,ast.Name):guard(vars(module).get(target.id)==expected[target.id],'rule_loaded_constant_changed')
++ guard(module.sys is sys and module.Path is Path and module.datetime is datetime and
+       module.timedelta is timedelta and module.hashlib is hashlib and module.json is json,
+       'rule_dependency_binding')
+ 
+@@ -394,6 +396,14 @@
+  still own stdlib qualification. No undeclared ordinary wrapper is accepted.
+  """
+  tree=ast.parse(raw);expected=dict(vars(original));nodes=[];declared={}
++ declared_names=set()
++ for item in tree.body:
++  if isinstance(item,(ast.FunctionDef,ast.ClassDef)):declared_names.add(item.name)
++  elif isinstance(item,ast.Assign):declared_names.update(n.id for n in item.targets if isinstance(n,ast.Name))
++  elif isinstance(item,(ast.Import,ast.ImportFrom)):
++   declared_names.update(n.asname or (n.name.split('.')[0] if isinstance(item,ast.Import) else n.name) for n in item.names)
++ expected={k:v for k,v in expected.items() if k in declared_names or k.startswith('__')}
++ expected['__builtins__']=vars(builtins)
+  for node in tree.body:
+   if not isinstance(node,ast.FunctionDef):continue
+   clone=copy.deepcopy(node);declared[node.name]=node.decorator_list
+@@ -415,21 +425,45 @@
+         actual.__closure__[0].cell_contents is actual.__wrapped__,'issuer_declared_wrapper_changed')
+    plain=actual.__wrapped__
+   else:need(type(actual) is types.FunctionType and not hasattr(actual,'__wrapped__'),'issuer_undeclared_wrapper')
+-  need(plain.__code__==expected[name].__code__ and plain.__globals__ is vars(original) and
++  need(plain.__builtins__ is vars(builtins) and plain.__code__==expected[name].__code__ and plain.__globals__ is vars(original) and
+        plain.__defaults__==expected[name].__defaults__ and plain.__kwdefaults__==expected[name].__kwdefaults__,
+        'issuer_loaded_body_or_defaults_changed')
++  qualify_globals(plain,expected[name],vars(original),expected)
+  need(original._successor_rule is sys.modules[__name__] and original.RELATIVE_ISSUER_SCHEMA==SCOPE_SCHEMA,
+       'issuer_rule_module_pointer')
+ 
+ 
+ def qualify_stdlib_module(raw,path):
+  need(Path(stdlib_binding.__file__)==Path(path),'stdlib_qualifier_loaded_path')
+- expected={};exec(compile(raw,str(path),'exec',dont_inherit=True),expected)
++ expected={'__name__':stdlib_binding.__name__,'__file__':str(path),'__package__':stdlib_binding.__package__};exec(compile(raw,str(path),'exec',dont_inherit=True),expected)
+  for node in ast.parse(raw).body:
+   if isinstance(node,ast.FunctionDef):
+    actual=vars(stdlib_binding).get(node.name);fixed=expected[node.name]
+-   need(type(actual) is types.FunctionType and not hasattr(actual,'__wrapped__') and
++   need(type(actual) is types.FunctionType and actual.__builtins__ is vars(builtins) and not hasattr(actual,'__wrapped__') and
+         actual.__globals__ is vars(stdlib_binding) and actual.__code__==fixed.__code__ and
+         actual.__defaults__==fixed.__defaults__ and actual.__kwdefaults__==fixed.__kwdefaults__,
+         'stdlib_qualifier_function_changed')
++   qualify_globals(actual,fixed,vars(stdlib_binding),expected)
+  stdlib_binding.contextmanager_source()
++
++
++def qualify_globals(actual,fixed,namespace,expected):
++ """Use the function's captured builtins, never only module.__builtins__."""
++ need(actual.__builtins__ is vars(builtins),'captured_builtins_changed')
++ pending=[actual.__code__]
++ while pending:
++  code=pending.pop();pending.extend(c for c in code.co_consts if isinstance(c,types.CodeType))
++  for instruction in dis.get_instructions(code):
++   if instruction.opname!='LOAD_GLOBAL':continue
++   name=instruction.argval
++   got=namespace.get(name,actual.__builtins__.get(name))
++   wanted=expected.get(name,vars(builtins).get(name))
++   if type(wanted) is types.FunctionType and wanted.__globals__ is expected:
++    need(type(got) is types.FunctionType and got is namespace.get(name) and
++         got.__globals__ is namespace and got.__builtins__ is vars(builtins) and
++         got.__code__==wanted.__code__ and got.__defaults__==wanted.__defaults__ and
++         got.__kwdefaults__==wanted.__kwdefaults__ and not hasattr(got,'__wrapped__'),
++         'declared_guard_global_function_changed')
++   elif isinstance(wanted,dict):
++    need(type(got) is dict and got==wanted,'declared_guard_global_dictionary_changed')
++   else:need(got is wanted or type(got)==type(wanted) and got==wanted,'guard_global_binding_changed')
