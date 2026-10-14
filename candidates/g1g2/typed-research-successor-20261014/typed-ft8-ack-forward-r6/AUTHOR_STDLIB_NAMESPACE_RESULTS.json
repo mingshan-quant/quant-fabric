@@ -1,0 +1,85 @@
+{
+  "schema": "stdlib_contextmanager_namespace_author_r5",
+  "tests": 18,
+  "cases": [
+    {
+      "name": "module_builtin_shadow_next_helper",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "module_builtin_shadow_next_current",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "module_builtin_shadow_next_IO",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "module_builtin_shadow_getattr_helper",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "module_builtin_shadow_getattr_current",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "module_builtin_shadow_getattr_IO",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "module_builtin_shadow_RuntimeError_helper",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "module_builtin_shadow_RuntimeError_current",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "module_builtin_shadow_RuntimeError_IO",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "module_builtin_shadow_isinstance_helper",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "module_builtin_shadow_isinstance_current",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "module_builtin_shadow_isinstance_IO",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "functools_wraps_partial_binding_changed",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "same_code_and_globals_counterfeit_builtins",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "real_restored_standard_manager_enter_exit",
+      "status": "PASS"
+    },
+    {
+      "name": "restored_contextmanager_source",
+      "status": "PASS"
+    },
+    {
+      "name": "restored_sources",
+      "status": "PASS"
+    },
+    {
+      "name": "restored_sources",
+      "status": "PASS"
+    }
+  ],
+  "inert_synthetic_generator_only": true,
+  "native": false,
+  "Provider": false,
+  "application_initializers": false,
+  "production": false,
+  "new_authority": false,
+  "independent_review": false
+}

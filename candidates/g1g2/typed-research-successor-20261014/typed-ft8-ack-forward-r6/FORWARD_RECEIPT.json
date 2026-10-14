@@ -1,0 +1,31 @@
+{
+  "schema": "typed_FT8_ACK_source_forward_receipt_r6",
+  "prior_manifest_sha256": "44a06d42e75f08b436cdb9bac8a69cb383e30c9be4b7a33e2d05225f76c69d53",
+  "prior_review_sha256": "78a2a1fb37393a6a7c814c1cc1f5d1c9cc9e7c5bea0027e589d90dcd810890a1",
+  "modified_or_added": [
+    "AUTHOR_FAILURES.json",
+    "AUTHOR_METADATA_CONSTRUCTOR_RESULTS.json",
+    "AUTHOR_METADATA_EFFECTS_RESULTS.json",
+    "AUTHOR_PLAN_BUDGET_RESULTS.json",
+    "AUTHOR_RESULT_INDEX.json",
+    "ENTRY_AND_REMAINING.md",
+    "FT9_ORIGINALS_RECEPTION_FORWARD.json",
+    "SOURCE_CONTRACT_FINAL.json",
+    "TYPED_IMPLEMENTATION_PINS.json",
+    "runtime/qf_typed_migration_r2/contract.py",
+    "runtime/qf_typed_migration_r2/finite_execution.py",
+    "runtime/qf_typed_migration_r2/io.py",
+    "runtime/qf_typed_migration_r2/loaded.py",
+    "runtime/qf_typed_migration_r2/metadata_window.py",
+    "runtime/qf_typed_migration_r2/resources.py",
+    "runtime/qf_typed_migration_r2/typed_failure.py",
+    "verification/metadata_effects.py",
+    "verification/metadata_window_constructor.py",
+    "verification/plan_budget.py"
+  ],
+  "old_freeze_changed": false,
+  "no_new_authority_or_lease_or_budget": true,
+  "actual_P_unknown_preserved": true,
+  "original_signed_cap_bytes": 134217728,
+  "full_terminal_settlement": false
+}

@@ -1,0 +1,129 @@
+{
+  "schema": "independent_typed_ACK_custody_delta_r6",
+  "tests": 28,
+  "cases": [
+    {
+      "name": "actual_original_two_ACK_custody_CAS_ten_effects_STARTED_charge_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "exact_ACK_replay_zero_new_files_or_count",
+      "status": "PASS"
+    },
+    {
+      "name": "conflicting_ACK_no_mutation",
+      "status": "PASS"
+    },
+    {
+      "name": "wrong_claim_id_ACK_no_write",
+      "status": "PASS"
+    },
+    {
+      "name": "wrong_worker_generation_ACK_no_write",
+      "status": "PASS"
+    },
+    {
+      "name": "wrong_input_sha256_ACK_no_write",
+      "status": "PASS"
+    },
+    {
+      "name": "wrong_task_id_ACK_no_write",
+      "status": "PASS"
+    },
+    {
+      "name": "CP_read_shadow_rejects_before_original_effect",
+      "status": "PASS"
+    },
+    {
+      "name": "CP_load_shadow_rejects_before_original_effect",
+      "status": "PASS"
+    },
+    {
+      "name": "CP_sync_directory_shadow_rejects_before_original_effect",
+      "status": "PASS"
+    },
+    {
+      "name": "CP_recovery_shadow_rejects_before_original_effect",
+      "status": "PASS"
+    },
+    {
+      "name": "fault_callback_shadow_rejects",
+      "status": "PASS"
+    },
+    {
+      "name": "counted_hook_wrong_self_rejects",
+      "status": "PASS"
+    },
+    {
+      "name": "full_effect_capacity_no_original_file",
+      "status": "PASS"
+    },
+    {
+      "name": "bool_size_is_not_integer_allowance",
+      "status": "PASS"
+    },
+    {
+      "name": "oversize_record_no_original_file",
+      "status": "PASS"
+    },
+    {
+      "name": "stale_CAS_preserves_exact_old_head_and_files",
+      "status": "PASS"
+    },
+    {
+      "name": "insufficient_capacity_before_intent_preserves_stock",
+      "status": "PASS"
+    },
+    {
+      "name": "capacity_after_durable_pending_retains_uncertainty",
+      "status": "PASS"
+    },
+    {
+      "name": "interrupted_pending_old_head_and_STARTED_obligation_not_refunded",
+      "status": "PASS"
+    },
+    {
+      "name": "terminal_promotion_unimplemented_before_any_new_write",
+      "status": "PASS"
+    },
+    {
+      "name": "44_initial_20_finalizer_same64_G96_signed128_no_new_allowance",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_lifecycle_wrong_ACK_refuses_before_window_or_effect",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_wrapper_wrong_claim_refuses_before_window_or_effect",
+      "status": "PASS"
+    },
+    {
+      "name": "original_live_ACK_and_CP_writers_then_post_then_close_source_flow",
+      "status": "PASS"
+    },
+    {
+      "name": "observe_ACK_exact_replay_bypasses_new_window_and_writes",
+      "status": "PASS"
+    },
+    {
+      "name": "observe_ACK_replay_changed_payload_refuses_no_effect",
+      "status": "PASS"
+    },
+    {
+      "name": "post_physical_failure_preserved_over_cleanup_ACK_custody_and_STARTED_retained",
+      "status": "PASS"
+    }
+  ],
+  "actual_utc": "2026-10-14T08:13:01.669096+00:00",
+  "actual_original_CP_ACK_custody_writers": true,
+  "seams": [
+    "physical/native/current claim/C-window/loaded qualification explicit counter seam",
+    "synthetic original owner metadata boundary",
+    "settle qualifier seam; actual pre-write refusal body used"
+  ],
+  "scratch_only": true,
+  "native": false,
+  "production": false,
+  "source_edits": false
+}

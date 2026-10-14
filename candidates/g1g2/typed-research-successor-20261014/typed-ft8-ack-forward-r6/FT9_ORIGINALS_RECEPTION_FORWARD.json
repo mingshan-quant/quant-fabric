@@ -1,0 +1,20 @@
+{
+  "schema": "typed_FT9_provider_originals_forward_reception",
+  "sources": [
+    {
+      "path": "typed-research-successor-20261014/inputs/ft9-originals-main188/qf_native_cashflow_v2.py",
+      "bytes": 10552,
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+      "root_actual_read": "Git original only; Main ZIP comparison separately attested"
+    },
+    {
+      "path": "typed-research-successor-20261014/inputs/ft9-originals-main188/qf_native_execution_contract.py",
+      "bytes": 19283,
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+      "root_actual_read": "Git original only; Main ZIP comparison separately attested"
+    }
+  ],
+  "no_provider_or_engine_execution": true,
+  "source_missing": false,
+  "bounded_vendor_kernel_still_required": true
+}

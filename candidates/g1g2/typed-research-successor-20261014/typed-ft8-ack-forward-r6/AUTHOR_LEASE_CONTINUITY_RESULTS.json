@@ -1,0 +1,107 @@
+{
+  "schema": "typed_original_renewal_continuity_author_r4",
+  "tests": 23,
+  "cases": [
+    {
+      "name": "initial_authority_unchanged",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_original_authenticated_renewal_then_same_API_readback",
+      "status": "PASS"
+    },
+    {
+      "name": "stable_renewal_no_repeated_API",
+      "status": "PASS"
+    },
+    {
+      "name": "foreign_renewal_receipt_before_API",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "failed_receipt_no_automatic_retry",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "original_renewal_consumer_instance_shadow",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "renewal_API_new_grant_changed",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "failed_API_new_grant_not_retried",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "renewal_API_new_lease_changed",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "failed_API_new_lease_not_retried",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "renewal_API_allowed_changed",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "failed_API_allowed_not_retried",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "renewal_API_claim_id_changed",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "failed_API_claim_id_not_retried",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "renewal_numeric_RAM_cap_increase_refused",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "renewal_API_stale",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "renewal_received_after_old_authority_expired",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "API_lease_exceeds_original_received_custody",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "first_transport_failure_kept",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "transport_failure_no_retry",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "immutable_original_params_changed_before_API",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "renewal_does_not_extend_finite2400_window",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "actual_original_renewal_cannot_resurrect_expired_lease",
+      "status": "EXPECTED_REJECTION"
+    }
+  ],
+  "actual_original_OnDemand_renewal_CodeType": true,
+  "active_state_scratch_double": true,
+  "API_reply_double": true,
+  "current_public_qualification_seam": true,
+  "native": false,
+  "Windows": false,
+  "Provider": false,
+  "new_grant": false,
+  "independent_review": false
+}

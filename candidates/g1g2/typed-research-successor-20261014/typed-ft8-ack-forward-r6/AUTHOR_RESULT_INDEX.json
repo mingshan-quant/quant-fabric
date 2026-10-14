@@ -1,0 +1,74 @@
+{
+  "schema": "typed_FT8_ACK_source_author_index_r6",
+  "results": [
+    {
+      "path": "AUTHOR_GENERAL_RESULTS.json",
+      "tests": 58,
+      "sha256": "db8accd2f7e437444cae67f189d6624550a47e2013043d02b0fa7c2b7a3bd67a"
+    },
+    {
+      "path": "AUTHOR_PRIVATE_GRAPH_RESULTS.json",
+      "tests": 24,
+      "sha256": "9663db989a218b3679e1c5c2b4cfd2ae663c968da24c87d68d3c354825e64061"
+    },
+    {
+      "path": "AUTHOR_FINITE_PARENT_RESULTS.json",
+      "tests": 22,
+      "sha256": "8b9dce7c57e1d30dd678b0e76a86cc43fdb76492ed5b671091d3d6fab645bfc2"
+    },
+    {
+      "path": "AUTHOR_STORAGE_AUTH_RESULTS.json",
+      "tests": 20,
+      "sha256": "0f576f1ea34c5e008e4f1fd41fb661c1b62f7225623d8a6710504519a824b5bd"
+    },
+    {
+      "path": "AUTHOR_ACQUIRE_RESULTS.json",
+      "tests": 5,
+      "sha256": "b3e50a8279181e443fc2bba3aadda38d37771ee5348d59da575387afc38e2705"
+    },
+    {
+      "path": "AUTHOR_CP_WRITER_RESULTS.json",
+      "tests": 8,
+      "sha256": "23918fd00745a5f0bd69ba68df16fb0d46e2e231a60e985d666fa86c840ae2fd"
+    },
+    {
+      "path": "AUTHOR_PLAN_BUDGET_RESULTS.json",
+      "tests": 9,
+      "sha256": "d7a6da1f810d82d24625cc601961deae64f1b62f37d415795bd973e32f6445f0"
+    },
+    {
+      "path": "AUTHOR_LOADED_DECORATOR_RESULTS.json",
+      "tests": 29,
+      "sha256": "bc4e467c08fd24f9ee1bf4e1ba0c97942fcc2534c3af353f00d9539ea98b0078"
+    },
+    {
+      "path": "AUTHOR_STDLIB_MANAGER_RESULTS.json",
+      "tests": 26,
+      "sha256": "d04bc45225603abbcb475191a583b4d0b2f681fb56242c4826897990f2efc7ea"
+    },
+    {
+      "path": "AUTHOR_LEASE_CONTINUITY_RESULTS.json",
+      "tests": 23,
+      "sha256": "5ab045eb3241332b65e06a8883d6ade0cd8b58f9cec50eb1d30ec83711d736d7"
+    },
+    {
+      "path": "AUTHOR_STDLIB_NAMESPACE_RESULTS.json",
+      "tests": 18,
+      "sha256": "59ff2df5468696d40839b679f4ca25add7e54837f1f4b1ff29015a2a87a75998"
+    },
+    {
+      "path": "AUTHOR_METADATA_EFFECTS_RESULTS.json",
+      "tests": 10,
+      "sha256": "0bd9033c02c5b5790c4277b5763283332eacc386ff264f124eea66511ce49486"
+    },
+    {
+      "path": "AUTHOR_METADATA_CONSTRUCTOR_RESULTS.json",
+      "tests": 10,
+      "sha256": "916e391037539163b7179a4e0d26851266945ec613b95e8e22eaddececc946fb"
+    }
+  ],
+  "total_cases": 262,
+  "independent_review": false,
+  "actual_Windows_resource_grant": false,
+  "scope": "source/control-flow/scratch-original-CP only; native/resource/C/loaded seams explicitly preserved"
+}

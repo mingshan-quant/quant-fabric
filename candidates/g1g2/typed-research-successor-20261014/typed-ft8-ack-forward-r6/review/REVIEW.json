@@ -1,0 +1,99 @@
+{
+  "schema": "independent_typed_FT8_ACK_custody_source_delta_review_r6",
+  "verdict": "LIMITED_ACK_CUSTODY_SOURCE_DELTA_GO_NOT_TERMINAL_ENGINE_OR_REAL_P",
+  "actual_utc": "2026-10-14T08:15:25.167796+00:00",
+  "manifest_sha256": "f37011eb64708b3760bc10ba9454db74013b627b974b0b4e2453d73c64db3299",
+  "files": 101,
+  "bytes": 1171374,
+  "all_size_SHA_gitblob_match_before_after": true,
+  "final_contract": {
+    "bytes": 21957,
+    "sha256": "f7c591e8c6c63baa0ffab04719b41b2e306c7b132affda1dd40c01a18ea476eb"
+  },
+  "prior_scope_review": {
+    "manifest": "44a06d42e75f08b436cdb9bac8a69cb383e30c9be4b7a33e2d05225f76c69d53",
+    "review": "78a2a1fb37393a6a7c814c1cc1f5d1c9cc9e7c5bea0027e589d90dcd810890a1",
+    "reuse": "R5 decorator/class/namespace qualification bodies unchanged except new fixed index identity. R4 same-claim renewal source remains byte exact; no full242 rerun."
+  },
+  "actual_checks": {
+    "author_metadata_effects_replay": 10,
+    "author_metadata_constructor_replay": 10,
+    "author_affected_plan_replay": 9,
+    "independent_CP_ACK_custody_and_wrapper_checks": 28,
+    "finite_ACK_diagnostic_unknown_secret_projection": 1,
+    "counterexamples": 0
+  },
+  "source_findings": [
+    "The private typed IO observe_ack/_settle_metadata overrides route only the original ACK metadata consumer. Original MetadataCheckpoint save_success_ACK and ensure_settlement_custody preserve two CAS transactions/10 counted effects, original immutable conflicts, stale head refusal, durable pending and no replay file allocation.",
+    "The metadata constructor requires a real existing STARTED reservation/head, source-bound forward decision and original pre-effect sample, finite positive original reserved number and remaining numeric room. Existing original metadata_guard provides metadata-only custody without a new execution or live lease. resources.acquire(metadata_task_id) selects this guard under original lock, only when original io._task is None; canonical/native/day/queue/Job observations remain original acquisition requirements, not caller facts or fabricated zero.",
+    "The reviewed bounded counters are 44 initial plus20 finalizer effects, keeping total64. G96MiB/payload64MiB/margin32MiB and signed128MiB ceiling remain. Finalizer12MiB, RAM64MiB margin and original day2GB/D20GiB/2peak checks precede writers. Constructor fixtures use declared native/loaded/C/actor/P seams; they are not real resource observations.",
+    "CP immutable/commit and read/load/recovery/sync methods must be original same-self functions with original fault callback. Counted hook code/globals/closure/boundself checks retain per-instance identity. Capacity is consumed conservatively before writes; interrupted actual commit at a later capacity check keeps durable pending, old head and STARTED obligation rather than deleting evidence or refunding.",
+    "Actual require_result_ack and original Live.observe_ack source bodies run in reviewer scratch to confirm invalid reply or wrong claim refuses before Window/effects, new valid ACK reaches original CP persistence then post/close, and identical ACK replay performs no new Window or files. Post-physical failure remains primary when cleanup also fails, with saved ACK/custody and STARTED retained. These orchestration checks declare their resource/Window/qualification seams.",
+    "Terminal promotion is explicitly NOT_IMPLEMENTED and refuses before new writes while an ACKed STARTED record/charges stay retained. Existing already-TERMINAL replay reports original metadata only. This component GO does not certify new terminal settlement, native engine or actual P.",
+    "Failure projection retains finite ACK_METADATA stage, unknown/arbitrary secret error maps UNMAPPED without text export; engine_started is null for ACK metadata, avoiding a false denial of prior engine effects."
+  ],
+  "applicability_and_remaining": [
+    "Main must adopt the fixed source through original version/package/profile route with actual loaded source/CP/owner/resource qualifications. No current Worker/source overlay, public shared180 replacement, original187/188 mutation or live signature is created by this review.",
+    "ACK/result parent effects, eligible canonical26 realm fence/current P completion, provisional finalizer inventory/terminal recovery and FT9 vendor kernel remain their actual separate source/现场 gaps. Unknown old charge/pending is retained; no global P=0, old grant uplift, Root exposure relabelling or future success receipt prerequisite.",
+    "Original CP writers are actually executed only on isolated POSIX scratch. Windows native ACL/filesystem/durability and real canonical authority/resource/lease/engine were not executed or accepted. R2/R3/R4 counterexamples and frozen NO_GO byte identities remain preserved."
+  ],
+  "reviewer_harness_attempts": [
+    {
+      "kind": "fixture-only",
+      "error": "WindowSeam constructor replaced the global class needed by reviewer CP setup/bind lookup",
+      "correction": "Keep original CPWindow construction; explicitly expose exact original bind CodeType on the declared orchestration Window seam."
+    },
+    {
+      "kind": "fixture-only",
+      "error": "AST-only Live source environment lacked original consumer c import",
+      "correction": "Bind exact original consumer in source-backed fixture globals. No candidate change or source CE."
+    },
+    {
+      "kind": "metadata-readback-only",
+      "error": "Review post-check used files count instead of members array",
+      "correction": "Use exact fixed manifest members for post SHA/size/blob verification."
+    }
+  ],
+  "source_evidence": {
+    "AUTHOR_METADATA_EFFECTS_REPLAY.json": {
+      "bytes": 1447,
+      "sha256": "0bd9033c02c5b5790c4277b5763283332eacc386ff264f124eea66511ce49486"
+    },
+    "AUTHOR_METADATA_CONSTRUCTOR_REPLAY.json": {
+      "bytes": 1406,
+      "sha256": "916e391037539163b7179a4e0d26851266945ec613b95e8e22eaddececc946fb"
+    },
+    "run_independent.py": {
+      "bytes": 10965,
+      "sha256": "c0e14bd4faa9a8848d16d07500f6d2bc2adba628eda7ecac73175cb423312366"
+    },
+    "AUTHOR_PLAN_BUDGET_REPLAY.json": {
+      "bytes": 1529,
+      "sha256": "d7a6da1f810d82d24625cc601961deae64f1b62f37d415795bd973e32f6445f0"
+    },
+    "SOURCE_READBACK.json": {
+      "bytes": 166,
+      "sha256": "70e3f53bfce5e1ad7b386aa90701b4dfc9360b909db1e0f5641cc4b457ae1773"
+    },
+    "DELTA_SOURCE_CHECKS.json": {
+      "bytes": 545,
+      "sha256": "7b245bb5d0b338f4e61ef7b7e861b7d46291deda381d97b15021e3eb5f27b68c"
+    },
+    "INDEPENDENT_RESULTS.json": {
+      "bytes": 3318,
+      "sha256": "6a96515bcb2fab1228091b7070bdc22a926e805a699e2572fc2cc0ec96606714"
+    }
+  },
+  "activities": {
+    "candidate_source_edits": false,
+    "scratch_original_CP_effects": true,
+    "native": false,
+    "Windows": false,
+    "engine": false,
+    "real_API": false,
+    "Provider": false,
+    "production": false,
+    "new_grant": false,
+    "old_charge_released": false
+  }
+}

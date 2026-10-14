@@ -1,0 +1,87 @@
+{
+  "schema": "author_fixture_failures_r2",
+  "failures": [
+    {
+      "kind": "fixture_only",
+      "exception_class": "SourceRefusal",
+      "predicate": "actual_base_IO_method_changed",
+      "cause": "AST class-only compilation changes CPython 3.14 compiler global hints versus original module compilation. Fixture now constructs classes from original full-module CodeType without running module/app.",
+      "source_failure_claimed": false
+    },
+    {
+      "kind": "fixture_only",
+      "exception_class": "SyntaxError",
+      "cause": "Raw Windows string ended in backslash in inserted test fixture; corrected to PureWindowsPath construction.",
+      "source_failure_claimed": false
+    },
+    {
+      "kind": "fixture_only",
+      "exception_class": "AssertionError",
+      "cause": "Parent R2 verification still expected old 12-field v1 after inheriting frozen forward v3 resource code. Expected fixture wire changed to explicit 13-field v3; original old-wire CE remains in frozen R3 tests.",
+      "source_failure_claimed": false
+    },
+    {
+      "kind": "fixture_only",
+      "exception_class": "ModuleNotFoundError",
+      "cause": "New private FT8 definition test initially omitted sibling R1 runtime path; added exact known sibling path. No app/source failure claimed.",
+      "source_failure_claimed": false
+    },
+    {
+      "kind": "source_contract_counterexample",
+      "predicate": "SUCCESS_R2_SCHEMA_VS_R3_CONSUMER",
+      "cause": "The fixed R3/CP-forward-r2 acquisition COMPLETE branch returns r2 while the finite consumer requires r3. Corrected only in a new schema delta and the unfrozen typed candidate; all older freezes retained.",
+      "native_failure_claimed": false
+    },
+    {
+      "kind": "fixture_only",
+      "exception_class": "ModuleNotFoundError",
+      "cause": "Initial finite parent fixture omitted sibling R1 runtime lookup; corrected fixed path. No application/source failure claimed."
+    },
+    {
+      "kind": "fixture_only",
+      "exception_class": "AttributeError",
+      "cause": "Initial finite-parent IO double omitted binding and later active fields; corrected declared double. No source/runtime success inferred."
+    },
+    {
+      "kind": "fixture_only",
+      "exception_class": "AttributeError",
+      "cause": "Private-parent body negative mistakenly targeted nonexistent Precharge.write; corrected to exact original Precharge.commit."
+    },
+    {
+      "kind": "fixture_only",
+      "exception_class": "AssertionError",
+      "cause": "Storage fixture audit initially caught Python ctypes stdlib initialization during late source checker import; stdlib source checker initialization now precedes audit, which still forbids every subsequent native/process/database/network action."
+    },
+    {
+      "kind": "fixture_only",
+      "exception_class": "ImportError",
+      "cause": "Schema-only forward fixture initially attempted numeric decision import from standalone R3, which does not include decision.py. Replaced with its fixed nonexecuted original consumer text for exact schema comparison."
+    }
+  ],
+  "actual_native_runs": 0,
+  "r3_fixture_integration_failure": {
+    "exception_class": "KeyError",
+    "predicate": "qf_d_terminal_metadata",
+    "cause": "author first AST lookup used native PINS for externally qualified metadata source; corrected by recompiling same supplied whole CodeType and reading its matching AST",
+    "scope": "source checker integration fixture; no native or production attempt"
+  },
+  "r4_fixture_integration_failure": {
+    "predicate": "stdlib_context_class_members_changed",
+    "cause": "first strict AbstractContextManager member set omitted source class generated dict/weakref; corrected exact declared class shape",
+    "scope": "author checker fixture only; no application/native/production execution"
+  },
+  "r6_fixture_failures": [
+    {
+      "cause": "ACK/custody count was eight; actual original commit calls both immutable intent/state, so real total is ten",
+      "scope": "author assertion corrected against original CP body"
+    },
+    {
+      "cause": "definition-only CP fixture omitted uuid namespace",
+      "scope": "stdlib namespace provided for scratch original commit; no source defect claim"
+    },
+    {
+      "cause": "old author plan fixture hardcoded64 initial metadata calls; versioned original total64 now44+20",
+      "scope": "author fixture changed to source initial bound"
+    }
+  ]
+}

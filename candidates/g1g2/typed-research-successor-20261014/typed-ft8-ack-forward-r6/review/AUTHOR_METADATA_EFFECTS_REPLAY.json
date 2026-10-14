@@ -1,0 +1,57 @@
+{
+  "schema": "typed_ACK_effect_counter_original_CP_author_r6",
+  "tests": 10,
+  "cases": [
+    {
+      "name": "actual_CP_methods_bound_and_counted_before_writes",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_original_ACK_and_custody_two_CAS_transactions_ten_effects",
+      "status": "PASS"
+    },
+    {
+      "name": "exact_success_ACK_replay_no_new_counted_effect",
+      "status": "PASS"
+    },
+    {
+      "name": "original_ACK_replay_conflict_retains_record",
+      "status": "PASS"
+    },
+    {
+      "name": "foreign_CP_writer_shadow_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "foreign_CP_commit_shadow_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "metadata_full_capacity_refuses_before_new_original_file",
+      "status": "PASS"
+    },
+    {
+      "name": "oversize_metadata_refuses_before_original_file",
+      "status": "PASS"
+    },
+    {
+      "name": "original_durable_pending_retained_on_interruption",
+      "status": "PASS"
+    },
+    {
+      "name": "original_head_and_pending_not_reset_or_refunded",
+      "status": "PASS"
+    }
+  ],
+  "actual_original_CP_and_Metadata_writers": true,
+  "scratch_only": true,
+  "seams": [
+    "physical/native/clock/claim/C-window source qualification not exercised",
+    "synthetic protected metadata boundary"
+  ],
+  "native": false,
+  "Provider": false,
+  "production": false,
+  "actual_resource_or_grant": false,
+  "independent_review": false
+}

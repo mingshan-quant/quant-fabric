@@ -1,0 +1,14 @@
+{
+  "runtime_modified_or_added": [
+    "runtime/qf_typed_migration_r2/io.py",
+    "runtime/qf_typed_migration_r2/contract.py",
+    "runtime/qf_typed_migration_r2/metadata_window.py",
+    "runtime/qf_typed_migration_r2/typed_failure.py",
+    "runtime/qf_typed_migration_r2/loaded.py",
+    "runtime/qf_typed_migration_r2/finite_execution.py",
+    "runtime/qf_typed_migration_r2/resources.py"
+  ],
+  "loaded_body_unchanged_except_index_pin": true,
+  "R5_namespace_and_R4_renewal_exact": true,
+  "post_run_all_manifest_bytes_SHA_blob_match": true
+}
