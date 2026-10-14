@@ -1,0 +1,12 @@
+{
+  "utc": "2026-10-14T11:03:17.309Z",
+  "actual": {
+    "sha256": "f0d0de035408a4ecaa068184e4eb7df4bece1a348dfddc421cffd18c46d792c3",
+    "bytes": 3969,
+    "task_id": "qf-r10r2-D-source-diagnostic189-20261014-002",
+    "generation": "71147e38edfb44beb08f96d2bd3f44ad",
+    "review_sha256": "8f3f7ed7f25f6af6816cc1be102994fe31d21ec52e38aba14949e0a6db98335f",
+    "pre_call_canonical_ceiling": 7862,
+    "mode": "ingest"
+  }
+}

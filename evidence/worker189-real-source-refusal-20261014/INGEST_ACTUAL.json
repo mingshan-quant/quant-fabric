@@ -1,0 +1,47 @@
+{
+  "utc": "2026-10-14T11:03:13.886835+00:00",
+  "files": {
+    "runlogs/ingest-1/RETURN.json": {
+      "exists": true,
+      "bytes": 653,
+      "sha256": "0f5ac7afe9b4bccc93045ad9296623c8f83f83fec49f0bdcafbc1f9553b3e0f9",
+      "body": {
+        "automatic_retry": false,
+        "elapsed_seconds": 37.84605031798128,
+        "error_type": null,
+        "failure_code": null,
+        "owned_child_exit_proven": true,
+        "returncode": 0,
+        "state": "CHILD_RETURNED_NOT_BUSINESS_QUALIFICATION",
+        "stderr": {
+          "observed_bytes": 0,
+          "observed_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr_raw_exported": false,
+        "stdout": {
+          "observed_bytes": 538,
+          "observed_sha256": "1a55381512ab249cb4c45a44f11a9677a6d11412238350a0d27592449f2b89e3"
+        },
+        "stored_stdout_bytes": 538,
+        "stored_stdout_sha256": "1a55381512ab249cb4c45a44f11a9677a6d11412238350a0d27592449f2b89e3"
+      }
+    },
+    "ingest.result.json": {
+      "exists": true,
+      "bytes": 560,
+      "sha256": "448010b0ffd8d46d396e4c97cb9b158cb7e7fe6ca9d17e9a9acc7c1136d1193e",
+      "body": {
+        "task_id": "qf-r10r2-D-source-diagnostic189-20261014-002",
+        "mode": "ingest",
+        "review_sha256": "8f3f7ed7f25f6af6816cc1be102994fe31d21ec52e38aba14949e0a6db98335f",
+        "intent_sha256": "f0d0de035408a4ecaa068184e4eb7df4bece1a348dfddc421cffd18c46d792c3",
+        "state": "RETURNED_CONFIRMED",
+        "commit_seq": 7863,
+        "returncode": 0,
+        "stdout_sha256": "d78a794724aa8bbaa0b4f627fc6f687960f84de0d210129d3eb635a052f39508",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "finished_utc": "2026-10-14T11:01:44.903752+00:00"
+      }
+    }
+  }
+}

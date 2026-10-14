@@ -1,0 +1,30 @@
+{
+  "schema": "popper189_r2_review_path_repair_eligibility_v1",
+  "verdict": "CONDITIONAL_FIRST_DRYRUN_REPAIR_ELIGIBLE_NOT_UNKNOWN_AUTO_RETRY",
+  "review_sha256": "8f3f7ed7f25f6af6816cc1be102994fe31d21ec52e38aba14949e0a6db98335f",
+  "review_bytes": 10455,
+  "task_id": "qf-r10r2-D-source-diagnostic189-20261014-002",
+  "generation": "71147e38edfb44beb08f96d2bd3f44ad",
+  "verified": {
+    "native_unit": "qf189-source-dryrun-20261014-002",
+    "ExecMainStatus": 1,
+    "ActiveState": "failed",
+    "SubState": "failed",
+    "actual_safe_exception_sha256": "0e71e14b5869ccb6638b9224c3619a83768f547f17a5e52991f021b52c968fe3",
+    "actual_unit_state_sha256": "fbd36d3164070b4fa05f49ce85f1d907b4838a5937e3aa8a864ab103f83f6612",
+    "RETURN_and_dryrun_result_absence_readback_sha256": "bbd1e3d7cd632166cc70cc4de4024f9ef7247b90145694e37223934881a030b0",
+    "failure": "support189.py:156 BASE/REVIEW.json FileNotFoundError reached from run_worker189.py:94",
+    "source_order": "reviewed94 precedes child argv, runlogs105 and run108; original worker189_once/invoke cannot have been reached on this observed path.",
+    "classification": "Main review staging pathname error, not source-ticket defect, task result failure or evidence of consumed diagnostic."
+  },
+  "Main_required_before_repair": [
+    "Create-only exact BASE/REVIEW.json regular/nonalias/single-link; readback10455B/exact8f3f7 SHA and persistence. Keep wrong review/results.json and old unit/journal; do not edit INPUT/source/review/window.",
+    "Verify old unit exited and fixed runlogs/dryrun-1, invocation.lock, dryrun.intent/result/stdout/stderr, ingest.intent/result/stdout/stderr and ingest runlogs absent; verify complete canonical absence of this exact task. Existing readbacks independently show only RETURN/result absence, not the complete set.",
+    "New unique local intent+systemd repair unit only, same audited dryrun argv/ticket. Original fresh same-generation/idle/durable/canonical/risk/source/complete task-absence gates remain, and original no_prior/180s/2MiB/Restart=no/Timeout210 supervision remain.",
+    "One explicit first actual dryrun only. Any new UNKNOWN/refusal/intent/consumption requires original reconciliation, not another blind launch. No ingest under this repair verdict; later unused ingest still requires original r2 ticket and confirmed same-review dryrun/commit_seq null."
+  ],
+  "Hub_Windows_Provider_or_production_by_reviewer": false,
+  "full_absence_and_correct_path_stage_not_independently_observed_yet": true,
+  "old_failed_launch_and_consumption_history_preserved": true,
+  "new_budget_grant_or_native_success_authorized": false
+}

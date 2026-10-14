@@ -1,0 +1,16 @@
+{
+  "unit": "qf189-source-dryrun-20261014-002",
+  "journal_bytes": 36637,
+  "journal_sha256": "8367250f90edbabad3b73edaa85708f5bf1afced888edb83fecc0ac4a8114448",
+  "safe_exception_lines": [
+    "Traceback (most recent call last):",
+    "  File \"/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release189-source-carrier-r6/main-transport-r2/caller-source189-r2/run_worker189.py\", line 112, in <module>",
+    "  File \"/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release189-source-carrier-r6/main-transport-r2/caller-source189-r2/run_worker189.py\", line 94, in main",
+    "  File \"/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release189-source-carrier-r6/main-transport-r2/caller-source189-r2/support189.py\", line 156, in reviewed",
+    "  File \"/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release189-source-carrier-r6/main-transport-r2/caller-source189-r2/support189.py\", line 83, in pinned",
+    "  File \"/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release189-source-carrier-r6/main-transport-r2/caller-source189-r2/support189.py\", line 70, in read",
+    "  File \"/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/pathlib.py\", line 1163, in lstat",
+    "  File \"/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/lib/python3.11/pathlib.py\", line 1013, in stat",
+    "FileNotFoundError: [Errno 2] No such file or directory: '/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release189-source-carrier-r6/main-transport-r2/caller-source189-r2/REVIEW.json'"
+  ]
+}

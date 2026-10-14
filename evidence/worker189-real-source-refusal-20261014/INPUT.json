@@ -1,0 +1,16 @@
+{
+  "params": {
+    "D_operational_source_diagnostic": "original_finite_positive_config_v6_source_only_v1",
+    "D_source_diagnostic_schema": "bounded_operational_source_carrier_v1",
+    "deploy_forbidden": true,
+    "live_forbidden": true,
+    "no_model_call": true,
+    "read_only": true,
+    "worker_source_sha256": "6144cd6bb9dc38bff8e38b1e48e5862b149451a82b7192bde0d9b776bf26e8b3"
+  },
+  "priority": 30,
+  "require_worker_version": "1.1.23.189",
+  "target_node": "local-01",
+  "task_id": "qf-r10r2-D-source-diagnostic189-20261014-002",
+  "task_type": "system_observability"
+}
