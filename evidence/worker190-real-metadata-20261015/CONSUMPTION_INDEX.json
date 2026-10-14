@@ -1,0 +1,25 @@
+{
+  "utc": "2026-10-14T21:48:17.613Z",
+  "append_to_original_index_sha256": "b28657cb0f31a9c76a21852df116586cdb22c5d3abaea87186946f13f0071104",
+  "qualification": "LIMITED_ACTUAL_METADATA_CAPTURE_CONSUMPTION_ACCEPT_NOT_D_RESOURCE",
+  "same_result_commit": 7919,
+  "members": [
+    {
+      "path": "NATIVE_CONSUMPTION_REVIEW.json",
+      "bytes": 7540,
+      "sha256": "396bbdc9b8384bc763ec1bbd595ac95ca468635a7f89d59a92d80fe9e444e46a"
+    },
+    {
+      "path": "METADATA190_NATIVE_REVIEW_CONSUMPTION.json",
+      "bytes": 731,
+      "sha256": "6df72761628f953d8025413f5531c464b60c2a996927ccbe892f77913fe84eb9"
+    },
+    {
+      "path": "GOOGLE01_WORKER190_METADATA_FULL_READBACK.json",
+      "bytes": 281,
+      "sha256": "fbdace921fbd86dfa81dc223de45234a903bdf94e2dd7c4be9bb50f5fc411b65"
+    }
+  ],
+  "new_task_dispatched": false,
+  "metadata_not_resource_or_research_grant": true
+}

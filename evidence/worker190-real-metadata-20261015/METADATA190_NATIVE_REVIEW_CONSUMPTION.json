@@ -1,0 +1,20 @@
+{
+  "utc": "2026-10-14T21:35:49.672Z",
+  "task_id": "qf-r10r2-D-resource190-metadata-20261015-001",
+  "public_original": {
+    "bytes": 10983,
+    "sha256": "c626dc52dd7c6e384e36e4bd6a6c607d557d633dd4ee5a2f798b2ddccbc49fc3"
+  },
+  "registration": 7916,
+  "claim_commit": 7918,
+  "result_terminal_commit": 7919,
+  "independent_native_receipt": {
+    "bytes": 7540,
+    "sha256": "396bbdc9b8384bc763ec1bbd595ac95ca468635a7f89d59a92d80fe9e444e46a",
+    "verdict": "LIMITED_ACTUAL_METADATA_CAPTURE_CONSUMPTION_ACCEPT_NOT_D_RESOURCE"
+  },
+  "consumed_scope": "ACTUAL_METADATA_CAPTURE_FIDELITY_ONLY",
+  "D_init_resource_research_RuntimeLoad_grant": false,
+  "old_HELD_UNKNOWN_and_costs_preserved": true,
+  "no_new_task_or_retry": true
+}

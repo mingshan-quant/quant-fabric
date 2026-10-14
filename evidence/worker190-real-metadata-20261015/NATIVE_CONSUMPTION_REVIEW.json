@@ -1,0 +1,123 @@
+{
+  "D_init_adoption_FT_switch_engine_economic_acceptance": false,
+  "Hermes_signature": false,
+  "Main_report_not_independently_rechecked_from_supplied_three_public_files": {
+    "capture_outer_runner": "Main reports return0/0.2019s; separate unit/runner original not present in these three supplied files, no native unit acceptance inferred.",
+    "earlier_doctor_busy_preflight": "Main reports before-intent rejection, then actual idle and sole registration; this receipt verifies one registration in the complete7915..7919 window, not a repeat or cleanup of old attempts."
+  },
+  "Registry_signature": false,
+  "blocking_findings_in_this_scope": [],
+  "capture_finished_utc": "2026-10-14T21:12:40.477989+00:00",
+  "capture_started_utc": "2026-10-14T21:12:40.472553+00:00",
+  "checks": [
+    {
+      "bounded_public_records": 5,
+      "claim_running": 7918,
+      "floor_exclusive": 7915,
+      "group": "C1_public_exact_hash_same_intent_floor_and_complete_unique_task_window",
+      "passed": true,
+      "payload_bytes_examined": 17383,
+      "registration": 7916,
+      "result_terminal": 7919
+    },
+    {
+      "claim_id": "e287641d96784c84909d9db2a1927ba5",
+      "five_identity_comparison": "ALL_MATCH",
+      "group": "C2_five_identities_verified_producer_claim_fence_atomic_terminal_pair",
+      "linkage_recomputed_from_frozen_function": "VERIFIED_SAME_TASK_CLAIM_RESULT_TERMINAL_LINKAGE_NOT_METADATA_PASS",
+      "passed": true,
+      "result_id": "result:86f194a3df15fceaf4a4f80301e76972a3cf4ea69b3598fa69ca09f49648a7a0"
+    },
+    {
+      "both_keys_in_both_views": "ABSENT; selected null, not explicit false and not loaded IO evidence",
+      "config_sha256": "345a900f746ebd8446e5548eccb11a57fa66af7397224972bba5b701f49fd693",
+      "fixed_proposed_root_head_pending": "OBSERVED_ABSENT_IN_THIS_REPORT_NOT_DISK_WIDE_OR_HISTORICAL",
+      "group": "C3_metadata_fields_preserve_absent_null_and_narrow_observations",
+      "in_memory_IO_present_type_loaded_module_identity": "UNKNOWN_NOT_RETURNED_BY_ORIGINAL_INTERFACE",
+      "memory_disk_binding_keys_equal": true,
+      "old_recovery_runtime": "TWO_FILE_PIN_OBSERVATIONS_NOT_RUNTIME_EXECUTION_ACCEPTANCE",
+      "passed": true
+    },
+    {
+      "Host": "UNKNOWN_NOT_AN_ADOPTION_PRECONDITION_PASS",
+      "evidence_limit": "Main finite same-result7919 projections, not private original body or independent native Host observation; not proof of an allocation or resource grant.",
+      "finite_code": "origin_Host_path_changed",
+      "group": "C4_same_result_finite_diagnostic_and_Host_object_layers_not_upgraded",
+      "historical_task_launch_proven": false,
+      "initial_required_bound_bytes_observed": 4210688,
+      "object_status": "OBSERVED_NOT_QUALIFIED",
+      "passed": true,
+      "physical_relation": "DIFFERENT_OBSERVED_FILE_ID_128",
+      "reservation_issued": false
+    },
+    {
+      "Mac_public_file_mode": "0600",
+      "capture_owned_public_file_write_disclosed": true,
+      "group": "C5_public_only_receiving_boundary_and_no_historical_cost_inference",
+      "no_global_or_historical_no_write_no_bill_refund_or_loaded_runtime_inference": true,
+      "passed": true,
+      "reviewer_Hub_SQL_Windows_Provider_calls": 0,
+      "reviewer_private_body_reads": 0
+    }
+  ],
+  "checks_passed": 5,
+  "claim_running": 7918,
+  "floor_exclusive": 7915,
+  "generation": "0186bbbe465841e5af73e40767f8d95e",
+  "intent_sha256": "1a7b33cc4783f130c73fe2e0bab06a3a52d1736febbd020ed3b1b14ec2a820c0",
+  "limitations": [
+    "Private canonical/config/token bodies were not requested or read; payload UTF8 hashes are supplied canonical references, not recomputed against private raw bytes.",
+    "Finite Host/object details are Main same-result readbacks. They do not change Host UNKNOWN or establish historical Scheduler launch/file equivalence.",
+    "Keys absent/null is not explicit required=false; IO instance/type and loaded module identity remain unproved.",
+    "Fixed nominated root/head/pending observations do not establish historical absence, no past effects, refund or disk-wide/global pending absence.",
+    "Two recovery file pins are not physical runtime execution qualification; observed4210688B bound is not reserved space or issued capacity."
+  ],
+  "new_authorization_or_retry_issued": false,
+  "old_fees_HELD_UNKNOWN_and_failed_tasks_cleared": false,
+  "public_original_bytes": 10983,
+  "public_original_sha256": "c626dc52dd7c6e384e36e4bd6a6c607d557d633dd4ee5a2f798b2ddccbc49fc3",
+  "registration": 7916,
+  "research_grant": false,
+  "resource_grant": false,
+  "reviewer_participated_in_implementation_or_native_execution": false,
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "same_original_task_reexecuted_by_this_review": false,
+  "schema": "independent_resource190_metadata_native_consumption_limited_receipt",
+  "scope": "Accept exact received public metadata result chain and finite same-result diagnostics with their original qualification limits. No new operation, grant, D initialization or economic acceptance.",
+  "source_review_sha256": "2972b7a78907f1d10fdb0f86f3edd2c618a0d345d0c713caf49939eb36604e4d",
+  "sources": [
+    {
+      "bytes": 10983,
+      "local_mode": "0o600",
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/WORKER190_METADATA_ACTUAL_PUBLIC.json",
+      "sha256": "c626dc52dd7c6e384e36e4bd6a6c607d557d633dd4ee5a2f798b2ddccbc49fc3"
+    },
+    {
+      "bytes": 7346,
+      "local_mode": "0o644",
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/resource190-metadata-caller-r1/forward-r2/REVIEW.json",
+      "sha256": "2972b7a78907f1d10fdb0f86f3edd2c618a0d345d0c713caf49939eb36604e4d"
+    },
+    {
+      "bytes": 8332,
+      "local_mode": "0o644",
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/resource-worker190-metadata-caller-r1/forward-r2/capture_metadata190.py",
+      "sha256": "546ffebbb11e21db995e2e4c294b231637d8108b6e131b16b3ec9d6a7d9e81e4"
+    },
+    {
+      "bytes": 1198,
+      "local_mode": "0o600",
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/WORKER190_METADATA_SAME_RESULT_FINITE_DIAGNOSTIC.json",
+      "sha256": "833fb0c0d2149d7fa6eb072362602f881c244c4db962b680d959e319702ac70b"
+    },
+    {
+      "bytes": 1818,
+      "local_mode": "0o600",
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/WORKER190_METADATA_SAME_RESULT_HOST_OBJECT_FACTS.json",
+      "sha256": "50be75e0548d438a4b87dfe6dd79597f28ee80132d731260b5ec8bdc8d90e449"
+    }
+  ],
+  "success_completed": 7919,
+  "task_id": "qf-r10r2-D-resource190-metadata-20261015-001",
+  "verdict": "LIMITED_ACTUAL_METADATA_CAPTURE_CONSUMPTION_ACCEPT_NOT_D_RESOURCE"
+}
