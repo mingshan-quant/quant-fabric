@@ -1,0 +1,40 @@
+{
+  "argv": [
+    "/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python",
+    "-B",
+    "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release190-source-carrier-r7-r6/main-transport-r1/caller-source190-actual-r1/capture-repair-r1/run_capture_recovery190.py",
+    "--review-sha256",
+    "ACTUAL_POPPER_CAPTURE_REPAIR_REVIEW_SHA256"
+  ],
+  "automatic_retry": false,
+  "child_deadline_seconds": 30,
+  "executed": false,
+  "existing_new_sink_or_logs_refuse": true,
+  "existing_old_private_does_not_block_fresh_sink": true,
+  "internal_capture_seconds": 20,
+  "launch0_not_business_or_capture_success": true,
+  "old_failed_capture_preserved": true,
+  "outer_argv_template": [
+    "systemd-run",
+    "--no-block",
+    "--unit=MAIN_FRESH_UNIQUE_CAPTURE_RECOVERY_UNIT",
+    "--property=Type=oneshot",
+    "--property=Restart=no",
+    "--property=TimeoutStartSec=65"
+  ],
+  "owned_reap_seconds": 5,
+  "per_stream_bytes": 2097152,
+  "private_CANONICAL_or_utf8_download": false,
+  "private_presence": "Old known names STAT only at execution; locally unknown; never globalabsence.",
+  "public_readback": [
+    "output-1/CAPTURE_PUBLIC.json",
+    "output-1/CAPTURE_ERROR.json",
+    "output-1/CAPTURE_TERMINAL.json",
+    "runlogs/capture-recovery-1/RETURN.json",
+    "runlogs/capture-recovery-1/stdout"
+  ],
+  "real_review_required": true,
+  "schema": "Main_same_task190_one_readonly_recovery_capture",
+  "target": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release190-source-carrier-r7-r6/main-transport-r1/caller-source190-actual-r1/capture-repair-r1",
+  "task_dryrun_ingest_retry": false
+}

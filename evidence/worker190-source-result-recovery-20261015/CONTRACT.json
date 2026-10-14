@@ -1,0 +1,43 @@
+{
+  "SQL_mode": "ro/query_only/normal WAL no immutable no DB copy",
+  "actual_first_capture_unique_exception": "NOT_PROVEN_BY_OLD_HASH_ONLY_YET",
+  "automatic_retry": false,
+  "bounded_internal_seconds": 20,
+  "caller_review_sha256": "765a0a5f166dee325f1b8b082b2c80ed7a3a781fd453619158bbc23afab29ba0",
+  "collector_seed_sha256": "aad40044be7eb0796961e63805f37707d8bc7822f456533194f40a49c4472691",
+  "failed_capture_return_sha256": "4a1af34998b34f5401cffa164b7d7c9dd9e925621ebec91214b0f22c6fe1f8ec",
+  "failure_class_stage_code_and_error_SHA_len_preserved": true,
+  "files": [
+    {
+      "bytes": 17582,
+      "path": "capture_recovery190.py",
+      "sha256": "ae22cd2389afa6689aceb97c7ff191b1ed7c33d32bfc39fc8cb017bf92b48fcb"
+    },
+    {
+      "bytes": 2695,
+      "path": "run_capture_recovery190.py",
+      "sha256": "485569d03417577f86804e88f7f133b9ee077f2258db1761891233b63ac7a4ce"
+    }
+  ],
+  "floor_exclusive": 7903,
+  "generation": "0186bbbe465841e5af73e40767f8d95e",
+  "input_sha256": "5bb46f9e9510f87f129920ee05d0dc7740207e3d722032ded00dc2c24b462995",
+  "intent_sha256": "6900f48cb1fee0aee4a57c34a72480d827f97e5cce320ec9de7b4b38daa5850c",
+  "old_capture_root_unchanged": true,
+  "old_private_file_stat_only_no_body_read": true,
+  "old_private_files_do_not_block_disjoint_sink": true,
+  "old_stderr_bytes": 2793,
+  "old_stderr_sha256": "4cd81463bb9813cffd3265ec9a0aa5a2f61e451958dd5f933cda07c61de0f051",
+  "one_expected_task_path_literal_rebased": true,
+  "original_binding_sha256": "51a528ae443b2762266c0f7bdd5d5410fc743054a24bbd1aea53c58ab6a165cb",
+  "original_runner_seconds": 30,
+  "original_runner_stream_limit": 2097152,
+  "owned_reap_seconds": 5,
+  "private_sink": "output-1/0600_create_only_never_export_body",
+  "registration": 7904,
+  "same_repair_attempt_or_partial_output_refuses_new_execution": true,
+  "schema": "worker190_same_task_readonly_capture_recovery_contract",
+  "target": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release190-source-carrier-r7-r6/main-transport-r1/caller-source190-actual-r1/capture-repair-r1",
+  "task_id": "qf-r10r2-D-source-diagnostic190-20261015-002",
+  "task_or_dryrun_or_ingest_or_Provider_or_root_or_grant_or_FT_D_init": false
+}

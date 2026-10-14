@@ -1,0 +1,58 @@
+{
+  "schema": "worker190_source_capture_closed_index_v1",
+  "task": "qf-r10r2-D-source-diagnostic190-20261015-002",
+  "Worker190_source": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+  "actual_chain": [
+    7904,
+    7906,
+    7907
+  ],
+  "result_UTC": "2026-10-14T16:59:30.627803+00:00",
+  "capture_UTC": "2026-10-14T17:51:09.679431+00:00",
+  "source_check": "SOURCE_CHECKS_ONLY",
+  "source_probe_sha256": "3f27b9abff0aa718b921a43ca7ecec63f0d24d72690e2791c4526da640813ca1",
+  "public_capture": "28ec3e9f459e0ca237a157326262a4e94f2a493ed8a0ab90aa8fffd0dfd91624",
+  "independent_consumption": "8d719b006244c2b5c83afb6944457505411f0de450de9e867a4ff8560160e733",
+  "original_capture_failed_preserved": true,
+  "private_canonical_location": "originalHubcaller/capture-repair-r1/output-1 mode0600; not exported",
+  "D_init_or_engine_or_grant": false,
+  "new_economic_result": 0,
+  "Root_old_HELD_UNKNOWN_retained": true,
+  "files": [
+    {
+      "path": "CAPTURE_PUBLIC.json",
+      "bytes": 13216,
+      "sha256": "28ec3e9f459e0ca237a157326262a4e94f2a493ed8a0ab90aa8fffd0dfd91624"
+    },
+    {
+      "path": "CONSUMPTION_RECEIPT.json",
+      "bytes": 6968,
+      "sha256": "8d719b006244c2b5c83afb6944457505411f0de450de9e867a4ff8560160e733"
+    },
+    {
+      "path": "CONTRACT.json",
+      "bytes": 2241,
+      "sha256": "412c691e3cc0d4d55f1d44d973ec1a09d0aba2782b4c0930c0bfb6f2843fb5ed"
+    },
+    {
+      "path": "MAIN_RECOVERY_COMMAND.json",
+      "bytes": 1688,
+      "sha256": "8c52675c77f106593d3c79ac94c070ab26526c5aedc6593134fd76a5dfac1cb6"
+    },
+    {
+      "path": "REVIEW.json",
+      "bytes": 5769,
+      "sha256": "ae2a53977e7d6ff1978da2ed58d1a7fbb3ba49cf03e608f05a5202416a8f62fc"
+    },
+    {
+      "path": "capture_recovery190.py",
+      "bytes": 17582,
+      "sha256": "ae22cd2389afa6689aceb97c7ff191b1ed7c33d32bfc39fc8cb017bf92b48fcb"
+    },
+    {
+      "path": "run_capture_recovery190.py",
+      "bytes": 2695,
+      "sha256": "485569d03417577f86804e88f7f133b9ee077f2258db1761891233b63ac7a4ce"
+    }
+  ]
+}

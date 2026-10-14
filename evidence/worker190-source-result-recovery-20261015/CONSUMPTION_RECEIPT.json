@@ -1,0 +1,131 @@
+{
+  "blocking_findings_in_this_scope": [],
+  "capture_finished_utc": "2026-10-14T17:51:09.679431+00:00",
+  "capture_recovery_closed": true,
+  "capture_started_utc": "2026-10-14T17:51:09.639266+00:00",
+  "checks": [
+    {
+      "id": "C1",
+      "name": "unit_child_terminal_and_public_original_hash",
+      "passed": true,
+      "public_bytes": 13216,
+      "public_sha256": "28ec3e9f459e0ca237a157326262a4e94f2a493ed8a0ab90aa8fffd0dfd91624",
+      "returned_owned_child_exit": true
+    },
+    {
+      "bounded_public_records": 5,
+      "canonical": {
+        "WAL": "NORMAL_READ_TRANSACTION_NO_IMMUTABLE_NO_COPY",
+        "ceiling_inclusive": 7907,
+        "complete_bounded_window": true,
+        "floor_exclusive": 7903,
+        "index": "sqlite_autoindex_outbox_2",
+        "metadata_rows_examined": 6,
+        "mode": "ro",
+        "pages": 1,
+        "path": "/opt/quant-fabric/14_ledgers/v8_canonical_core.sqlite3",
+        "payload_bytes_read": 10686,
+        "query_only": true
+      },
+      "claim_commit": 7906,
+      "claim_id": "dd06e89b758b440186a40e5a716e8c81",
+      "floor_exclusive": 7903,
+      "id": "C2",
+      "name": "same_intent_floor_unique_registration_claim_terminal_pair",
+      "passed": true,
+      "registration": 7904,
+      "terminal_commit": 7907
+    },
+    {
+      "fence_status": "lease_fence_match",
+      "id": "C3",
+      "identity": {
+        "manifest_identity_hash": "63bbc0185cd7d10f5f4c89abe463585d012558b39ec7b8a31fdc59e34ee81079",
+        "package_hash": "d3debc17e6cfbbfb49ce1fa8379137e6fd320e053e795742ef8737b9d7bfae6f",
+        "runtime_instance_id": "0186bbbe465841e5af73e40767f8d95e",
+        "runtime_source_hash": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+        "worker_version": "1.1.23.190"
+      },
+      "legacy_expected180_field_is_label_only_actual190_values_verified": true,
+      "name": "five_exact_identities_attestation_lineage_and_fence",
+      "passed": true,
+      "producer_status": "VERIFIED"
+    },
+    {
+      "D_init_engine_admission_native_execution_reported_false": true,
+      "audit_refusal_presence": "MISSING_NOT_EMPTY",
+      "full_D_or_native_engine_or_resource_grant_inferred": false,
+      "id": "C4",
+      "name": "public_source_probe_projection_and_derived_summary_fidelity",
+      "passed": true,
+      "reported_status": "SOURCE_CHECKS_ONLY",
+      "source_probe_presence": "PRESENT",
+      "source_sha256": "3f27b9abff0aa718b921a43ca7ecec63f0d24d72690e2791c4526da640813ca1"
+    },
+    {
+      "historical_cost_and_earlier_failed_tasks_not_cleared": true,
+      "id": "C5",
+      "name": "public_only_private_source_contract_and_old_failure_preservation",
+      "new_private_artifacts_declared": 6,
+      "old_known_private_stat_count": 0,
+      "passed": true,
+      "private_0600_evidence": "Previously audited O_EXCL 0600 source plus this public write-scope declaration; no new per-file native stat in supplied wrapper.",
+      "private_body_read_by_reviewer": false,
+      "public_transfer_private_body_members": 0
+    }
+  ],
+  "checks_passed": 5,
+  "claim_utc": "2026-10-14T16:58:53.982001+00:00",
+  "completed_utc": "2026-10-14T16:59:30.627803+00:00",
+  "existing_failed7754_7866_7801_or_old_unknown_costs_not_invalidated": true,
+  "generation": "0186bbbe465841e5af73e40767f8d95e",
+  "historical_capture_failure_preserved_not_reclassified_as_native_unique_exception": true,
+  "intent_sha256": "6900f48cb1fee0aee4a57c34a72480d827f97e5cce320ec9de7b4b38daa5850c",
+  "limitations": [
+    "No private UTF8 or CANONICAL_PRIVATE body read, copied, parsed or exported.",
+    "No whole DB, Hub or Windows call; supplied attestation is checked for internal exact identity/fence consistency, not re-signed.",
+    "SOURCE_CHECKS_ONLY is the finite producer report; public projection does not expose every internal source predicate or prove all future runtime paths.",
+    "Collector zero DB writes/new tasks/Provider calls is source-plus-public-declaration evidence limited to this collector, not a statement about global or historical bill."
+  ],
+  "new_authorization_or_retry_issued": false,
+  "not_accepted": [
+    "D initialization/configuration/admission",
+    "native engine/FT execution",
+    "full checkpoint/charge/global pending/resource eligibility",
+    "financial refund/zero-bill inference",
+    "research/resource grant",
+    "Hermes or Mission signature"
+  ],
+  "public_original_bytes": 13216,
+  "public_original_sha256": "28ec3e9f459e0ca237a157326262a4e94f2a493ed8a0ab90aa8fffd0dfd91624",
+  "result_utc": "2026-10-14T16:59:30.627668+00:00",
+  "reviewer_participated_in_implementation_or_native_execution": false,
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "schema": "independent_worker190_actual_capture_recovery_limited_receipt_v1",
+  "scope": "Faithful supplied public capture/summary and one original task result chain; successful source-check-only diagnostic, not actual D initialization or engine execution.",
+  "source_review_sha256": "ae2a53977e7d6ff1978da2ed58d1a7fbb3ba49cf03e608f05a5202416a8f62fc",
+  "sources": [
+    {
+      "bytes": 34470,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/WORKER190_CAPTURE_RECOVERY_ACTUAL_READBACK.json",
+      "sha256": "db4c50ab9a8f3d1db8c8bc1f16d64f2841d49ec2cc00b6516302c234ccbad8e5"
+    },
+    {
+      "bytes": 3670,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/WORKER190_ACTUAL_SOURCE_PROBE_SUMMARY.json",
+      "sha256": "fc1d6917efe22e9af932057737f9d46871c38365d8d672bb78431efb0ffc5c3d"
+    },
+    {
+      "bytes": 5769,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/worker190-r6-source-resume-r1/capture-recovery-review-r1/REVIEW.json",
+      "sha256": "ae2a53977e7d6ff1978da2ed58d1a7fbb3ba49cf03e608f05a5202416a8f62fc"
+    },
+    {
+      "bytes": 13769,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/worker187-caller-preparation/190-newsource-resume-r1/caller-prepared-r1/actual-glue-r1/actual-caller-r1/PROJECTION_CONTRACT.json",
+      "sha256": "08f26617b56bf23e36755f10f9a5f4db3148b8441dc83bf975c6ffa8dc999608"
+    }
+  ],
+  "task_id": "qf-r10r2-D-source-diagnostic190-20261015-002",
+  "verdict": "LIMITED_ACTUAL_CAPTURE_RECOVERY_AND_SOURCE_CHECKS_ONLY_CONSUMPTION_ACCEPT"
+}
