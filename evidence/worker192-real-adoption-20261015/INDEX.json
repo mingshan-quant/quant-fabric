@@ -1,0 +1,95 @@
+{
+  "utc": "2026-10-14T22:54:44.218Z",
+  "members": [
+    {
+      "path": "WORKER192_REAL_ADOPTION_PUBLIC.json",
+      "bytes": 10084,
+      "sha256": "dbc6d170387dd4c3fb1616f9cd56742fe34408657e99c225815c83bbcfb8591c"
+    },
+    {
+      "path": "WORKER192_PUBLICATION_FIRST_ACTUAL_READBACK.json",
+      "bytes": 6055,
+      "sha256": "ffac419b5e6a86f22342d8ac2a8f8331c8336b976c8bc9285fb3afd3fdb2caf5"
+    },
+    {
+      "path": "WORKER192_SAME_AUTOMATIC_TASK_CANONICAL_METADATA_LINKAGE.json",
+      "bytes": 16182,
+      "sha256": "32f6549013a80574aed929965cf2f53af2d196969696233ee0ef2011e7693cc9"
+    },
+    {
+      "path": "WORKER192_NATIVE_ADOPTION_REVIEW_MAIN_CONSUMPTION.json",
+      "bytes": 610,
+      "sha256": "c3d76135212c429ff00c2c344c5aa10c95311ab4233722e63565a4c899b31961"
+    },
+    {
+      "path": "WORKER192_ORIGINAL_AUTONOMY_PHASE_A_ACTUAL.json",
+      "bytes": 18048,
+      "sha256": "67dc2731921068f6c9053894214b0a8e31930627db846207152479764189fa37"
+    },
+    {
+      "path": "GOOGLE01_WORKER192_ADOPTION_FULL_READBACK.json",
+      "bytes": 322,
+      "sha256": "456647b04a81a53ea9c9f521ee209d8a2c33a7cfa1f7b055e73dcbea540075a6"
+    },
+    {
+      "path": "WORKER192_SOURCE_AND_PUBLICATION_REVIEW_CONSUMPTION.json",
+      "bytes": 675,
+      "sha256": "0e18b1c6d80ff26137ac53cae658ff0ce8d83f4ae4a84baa858718328136248b"
+    },
+    {
+      "path": "WORKER192_SOURCE_REBUILD_ACTUAL.json",
+      "bytes": 609,
+      "sha256": "2cbc0405b965bcc4018582206ed3546538568d2540c632e67007392433daf7b5"
+    },
+    {
+      "path": "WORKER192_SOURCE_REBUILD_GUARDS_ACTUAL.json",
+      "bytes": 386,
+      "sha256": "9198ba363181b764a26b7c0e1bfec1bb84ec76e30fe632db640c878f81888b75"
+    },
+    {
+      "path": "HOST_R4_FAILED_PREPARE_PUBLIC.json",
+      "bytes": 9662,
+      "sha256": "6f3ddc86ef24a0de2d077067a2ab4828fbacaa56084ee98db323c81a944d9d22"
+    },
+    {
+      "path": "DOTS_WORKER192_17_FULL_CONSUMED.json",
+      "bytes": 1558,
+      "sha256": "6e5dbb848722b38c7b8d2b8055eb1d08552266189a7b4184a0bf2180a45e7b73"
+    },
+    {
+      "path": "OBSIDIAN_R15_READBACK.json",
+      "bytes": 491,
+      "sha256": "59f0f7b69c310185c34f15b7ef01c8ad89ca9daa1f0c297b52e37c6c8858a128"
+    },
+    {
+      "path": "REBUILD_SOURCE_RECONSTRUCTION_QUALIFICATION.json",
+      "bytes": 5456,
+      "sha256": "ae36b3ff74d59887b50a86428cac7efd293d4727bb55bd89fd1ef1bc8f037eb4"
+    },
+    {
+      "path": "REBUILD_REVIEW.json",
+      "bytes": 68440,
+      "sha256": "2bdfee9635006048e4ccb3223771fade19a95a23287988355695923b4fffe53a"
+    },
+    {
+      "path": "REBUILD_SUMMARY.json",
+      "bytes": 3708,
+      "sha256": "e57cc5e6ec80a27788d9f6807286b979fb04427be8e2c816d29b213213024502"
+    },
+    {
+      "path": "REBUILD_FREEZE_ORIGINAL_REVIEW.json",
+      "bytes": 2718,
+      "sha256": "ff574635a132e5513bcefdfe164c7d50e7675591bcafab6f6398e3bf6ed430c9"
+    },
+    {
+      "path": "WORKER192_SOURCE_REBUILD_REVIEW_MAIN_CONSUMPTION.json",
+      "bytes": 470,
+      "sha256": "b6181fabb806e857a5192416297c5e03777100987fad67ad74279e5f89964a8e"
+    }
+  ],
+  "actual_adoption_limited_review_sha256": "e20712222c1e48e3fac5b036ca539b95758a30563707413fc207652c6f0076f2",
+  "no_economic_or_financial_grant": true,
+  "original_inflight_not_interrupted": true,
+  "Host_prepare": "FAILED7953_hardlink_path_NOT_NATIVE_PASS_NO_CANARY",
+  "Dots": "FULL17_CONSUMED_NOT_AUTOMATION_CONFIGURATION"
+}

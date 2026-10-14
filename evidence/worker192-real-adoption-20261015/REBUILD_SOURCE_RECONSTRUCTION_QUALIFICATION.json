@@ -1,0 +1,89 @@
+{
+  "schema": "independent_worker192_controlled_source_reconstruction_qualification_v1",
+  "verdict": "QUALIFIED_SOURCE_RECONSTRUCTION_ONLY",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "reviewer_participated_in_implementation": false,
+  "blocking_findings_in_qualified_scope": [],
+  "qualification_scope": "Offline exact source-tree content reconstruction from fixed190 archive and125 own text delta to295 pinned members, under an executor-controlled stable filesystem. Never import, execute, install or deploy reconstructed components.",
+  "current_sources": {
+    "rebuild_sources.py": {
+      "bytes": 4653,
+      "sha256": "05b374e3d59e23a7539bc16e7a5acc50b45ac4bebc745e2a4027f530295309cc"
+    },
+    "README.md": {
+      "bytes": 2139,
+      "sha256": "0bfe785f9e79e29405aa9f5a7ebad6551068cc7edab5576b4ee8ace95671006e"
+    },
+    "SOURCE_INDEX.json": {
+      "bytes": 31679,
+      "sha256": "18509add2ac088a4a7262633775f4fdd6e9b04a645d6f21ac3e9987efd8d7481"
+    },
+    "BASE190_MANIFEST.json": {
+      "bytes": 141546,
+      "sha256": "81791df5d0329b4c46c9eb70b0e1e965e9e4b9232e4da6ac4cc67c407b96140f"
+    },
+    "ADOPTED_MANIFEST.json": {
+      "bytes": 170241,
+      "sha256": "c586d3bb67d94a9c387e3149eda8026a6444e4aaf23d8aa01f29754b7342367c"
+    }
+  },
+  "base190_zip_sha256": "d3debc17e6cfbbfb49ce1fa8379137e6fd320e053e795742ef8737b9d7bfae6f",
+  "final_source_sha256": "0ccdf126e57bc970ffedab261ce4efd7e3c85fb1cdf04ba97b0b876828268cad",
+  "verified_content": {
+    "base_members": 171,
+    "delta_text_members": 125,
+    "new_members": 124,
+    "modified_base_members": 1,
+    "unchanged_members": 170,
+    "final_members": 295,
+    "final_bytes": 6640627,
+    "all_final_sizes_and_SHA256_match": true
+  },
+  "reuse_and_current_check": {
+    "original_five_scoped_checks_reused": true,
+    "original_review_sha256": "2bdfee9635006048e4ccb3223771fade19a95a23287988355695923b4fffe53a",
+    "original_summary_sha256": "e57cc5e6ec80a27788d9f6807286b979fb04427be8e2c816d29b213213024502",
+    "helper_unchanged": true,
+    "all125_delta_members_rehashed_now": true,
+    "README_scope_correction_actually_read": true,
+    "independent_reconstruction_mode": "Exact original helper with digest-only output sink; no duplicate archive or whole source tree copied.",
+    "Main_physical_rebuild_and_guard_records_correspond_to_same_content": true,
+    "existing_output_refusal_and_preservation_verified": true,
+    "wrong_base_refusal_before_output_verified": true,
+    "leaf_symlink_and_multiple_link_input_refusal_verified": true
+  },
+  "prior_P2_disposition": {
+    "id": "CE_192_INPUT_PARENT_ALIAS_01",
+    "facts": "Input-parent symlink acceptance and controlled parent-swap read remain real, reproduced counterexamples. Final fixed cryptographic identities still apply.",
+    "source_claim": "README now explicitly requires executor-controlled stable input ancestors/output parent and disclaims adversarial namespace/object custody.",
+    "disposition": "Claim narrowed; no blocker to this controlled offline content-reconstruction scope. No strict OS file-object qualification granted.",
+    "stronger_FS_framework_required_for_this_scope": false,
+    "original_review_and_counterexamples_unchanged": true,
+    "freeze": "FREEZE_ORIGINAL_REVIEW.json"
+  },
+  "execution_conditions": [
+    "Use exactly the pinned helper, SOURCE_INDEX, BASE190_MANIFEST, ADOPTED_MANIFEST,125 indexed text members and fixed190 archive; any digest mismatch refuses.",
+    "Executor controls the entire input ancestor namespace and output parent, keeps them stable throughout the invocation, and uses a new unoccupied output directory.",
+    "Do not rely on the helper for adversarial ancestor swapping, concurrent output-parent substitution, descriptor custody or filesystem sandboxing.",
+    "An existing or partially created output must not be overwritten, swept or blindly resumed; preserve it and choose only an independently controlled fresh reconstruction destination.",
+    "Rebuilt files are inert artifacts only; no component import/execution, application startup, deployment, resource or financial action follows from this ticket."
+  ],
+  "blocking_assessment": {
+    "wrong_content_accepted_under_fixed_final_hashes": "NO_EVIDENCE_FOUND; every reconstructed member matched its pinned size and SHA256.",
+    "write_target_escape_in_the_qualified_stable_private_parent_scope": "NO_EVIDENCE_FOUND; fixed normalized relative member inventories and fresh output apply.",
+    "adversarial_mutable_parent_namespace": "NOT_QUALIFIED; not silently accepted as protected."
+  },
+  "not_qualified": [
+    "Production or Windows/native runtime adoption, component correctness, D initialization, engine/FT execution, resource/research grant or economic/financial result.",
+    "Hostile mutable filesystem namespace, race-proof object custody, immutable audit storage or general sandbox protection.",
+    "Independent native CLI physical295-file persistence/per-file fsync/power-loss recovery; previous Main physical record was compared, not rerun here.",
+    "Recompressed ZIP byte-for-byte identity or automatic recovery of a partial output."
+  ],
+  "native_acceptance": false,
+  "resource_grant": false,
+  "financial_or_economic_acceptance": false,
+  "Hermes_or_Registry_signature": false,
+  "Bohr_e207_package_adoption_scope_not_reaudited_or_expanded": true,
+  "Hub_Provider_Git_writes": 0,
+  "Main_and_candidate_files_modified_by_reviewer": false
+}

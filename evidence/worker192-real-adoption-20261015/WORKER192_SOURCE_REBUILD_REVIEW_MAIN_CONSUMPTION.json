@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-14T22:54:44.218Z",
+  "review_sha256": "ae36b3ff74d59887b50a86428cac7efd293d4727bb55bd89fd1ef1bc8f037eb4",
+  "verdict": "QUALIFIED_SOURCE_RECONSTRUCTION_ONLY",
+  "scope": "EXACT_FIXED_190_PLUS125_TEXT_TO295_CONTROLLED_OFFLINE_CONTENT",
+  "original_alias_counterexamples_retained": true,
+  "production_resource_or_financial_acceptance": false,
+  "reviewer": "01a12469-ab95-7950-b017-861ed7189976",
+  "consumer": "019e40ff-ce83-7791-9a83-5768cfa08586"
+}

@@ -1,0 +1,74 @@
+{
+  "schema": "independent_worker192_original_review_counterexamples_freeze_v1",
+  "scope": "Freeze original review, original overstatement finding, reproducible fixtures and harness history; no rewriting prior verdicts.",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "files": [
+    {
+      "path": "REVIEW.json",
+      "bytes": 68440,
+      "sha256": "2bdfee9635006048e4ccb3223771fade19a95a23287988355695923b4fffe53a"
+    },
+    {
+      "path": "SUMMARY.json",
+      "bytes": 3708,
+      "sha256": "e57cc5e6ec80a27788d9f6807286b979fb04427be8e2c816d29b213213024502"
+    },
+    {
+      "path": "check_rebuild.py",
+      "bytes": 11684,
+      "sha256": "c7272d052a1effb43f37807e753a88d252cca9af14dc1cc0898bc33b0c6962e3"
+    },
+    {
+      "path": "TEST_ATTEMPT1.json",
+      "bytes": 702,
+      "sha256": "0c9a84066bdc1a5b6ccc60e91c3c6645b4be14861cf03df50b35c9b69a574a41"
+    },
+    {
+      "path": "existing-output/sentinel",
+      "bytes": 8,
+      "sha256": "fdd5b18d0d6e7d3c33870cff243d12410eaf09faaf2fdee173a03fc61414ea81"
+    },
+    {
+      "path": "wrong-base.zip",
+      "bytes": 18,
+      "sha256": "9312c83461ccb384fd0d27aea0ed22c7fd8e89e0a1df27d2bdb1e343cf922702"
+    },
+    {
+      "path": "leaf-input",
+      "bytes": 4,
+      "sha256": "278f14e96cc67489e5c0d6cebec8a2718fb158ec656fd41fed7ecd031cd472b2"
+    },
+    {
+      "path": "hardlink",
+      "bytes": 4,
+      "sha256": "278f14e96cc67489e5c0d6cebec8a2718fb158ec656fd41fed7ecd031cd472b2"
+    },
+    {
+      "path": "race-original/value",
+      "bytes": 4,
+      "sha256": "278f14e96cc67489e5c0d6cebec8a2718fb158ec656fd41fed7ecd031cd472b2"
+    },
+    {
+      "path": "race-alternate/value",
+      "bytes": 4,
+      "sha256": "a4cae81b6d0480d3ab6b52a6dfb5eae63346252bd00c4df5e27fcf96851bb84e"
+    }
+  ],
+  "preserved_symlink_fixture_metadata": [
+    {
+      "path": "base-parent-alias",
+      "kind": "symlink",
+      "target": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/worker187-caller-preparation/190-newsource-resume-r1",
+      "dereferenced": false
+    },
+    {
+      "path": "leaf-symlink",
+      "kind": "symlink",
+      "target": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/worker192-source-rebuild/leaf-input",
+      "dereferenced": false
+    }
+  ],
+  "original_counterexamples_preserved": true,
+  "fixture_mutation_or_deletion_by_this_freeze": false,
+  "not_OS_immutable_or_production_qualification": true
+}

@@ -1,0 +1,32 @@
+{
+  "Host_install_closure_sha256": "a32c5bb194770f615eea4338d1c8dfc40fbe59ff66ecf773245a5770d67bf184",
+  "actual190_preimage": {
+    "manifest_identity_hash": "63bbc0185cd7d10f5f4c89abe463585d012558b39ec7b8a31fdc59e34ee81079",
+    "manifest_sha256": "81791df5d0329b4c46c9eb70b0e1e965e9e4b9232e4da6ac4cc67c407b96140f",
+    "package_sha256": "d3debc17e6cfbbfb49ce1fa8379137e6fd320e053e795742ef8737b9d7bfae6f",
+    "source_hash": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b",
+    "worker_version": "1.1.23.190"
+  },
+  "base191_source_sha256": "5c1e7f1e20f584599a721b30eacf41b78f96b0dfc7b02b69d62fce02fd912799",
+  "composite_independent_GO": false,
+  "execution_eligible": false,
+  "loaded_checker_sha256": "897ae172f918e37a802bd2902eafed3df9afab63a901fe0cffb7b125e2cdd803",
+  "manifest_bytes": 170241,
+  "manifest_identity_hash": "8f332e7206596bf5246919ef23a794d548ba73887018ce1c64f0d16e929f78cd",
+  "manifest_name": "local-worker-client_windows_v1.1.23.192_manifest.json",
+  "manifest_sha256": "c586d3bb67d94a9c387e3149eda8026a6444e4aaf23d8aa01f29754b7342367c",
+  "members": 295,
+  "package_bytes": 2723379,
+  "package_name": "local-worker-client_windows_v1.1.23.192.zip",
+  "package_sha256": "8f404d0b74ba55645c4aa5dae96ea1615a557f078b963c56ec4fd6b00c18bdfa",
+  "private_index_members": 89,
+  "private_index_sha256": "3c2321caa5859858014a899c05df8bd9955c4d66401c4026800af108d84c0de9",
+  "publication": false,
+  "remote_version_occupancy": "MAIN_ORIGINAL_FRESH_NO_TAKEOVER_CHECK_REQUIRED",
+  "resource_R2_SOURCE_GO_sha256": "659bbf54a9d76f16f564f25ed0c632994b67c0aa485ac2a6f3908637059ce297",
+  "schema": "next_single_Worker_release_identity_r1",
+  "scope": "worker192_integrated_Host_FT9_common_v5_resource_compat_r1",
+  "source_hash": "0ccdf126e57bc970ffedab261ce4efd7e3c85fb1cdf04ba97b0b876828268cad",
+  "source_only": true,
+  "worker_version": "1.1.23.192"
+}

@@ -1,0 +1,800 @@
+{
+  "utc": "2026-10-14T22:29:46.717Z",
+  "scope": "FROZEN_ADOPTED192_SELF_SOURCE_DELTA_FROM_ACTUAL190_NOT_FULL_ENVIRONMENT",
+  "adopted_source_hash": "0ccdf126e57bc970ffedab261ce4efd7e3c85fb1cdf04ba97b0b876828268cad",
+  "base190_zip_sha256": "d3debc17e6cfbbfb49ce1fa8379137e6fd320e053e795742ef8737b9d7bfae6f",
+  "base190_manifest_sha256": "81791df5d0329b4c46c9eb70b0e1e965e9e4b9232e4da6ac4cc67c407b96140f",
+  "final_package_sha256": "8f404d0b74ba55645c4aa5dae96ea1615a557f078b963c56ec4fd6b00c18bdfa",
+  "final_raw_manifest_sha256": "c586d3bb67d94a9c387e3149eda8026a6444e4aaf23d8aa01f29754b7342367c",
+  "preserved_external_base_and_full_package": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/windows-adoption/release192-integrated-Host-FT9-r1",
+  "members": [
+    {
+      "path": "source/HostHandoffNative.ps1",
+      "bytes": 14872,
+      "sha256": "90c5f2696d4bbe289b280a648fe1f7df0e7b198fd2ac04023e2807487d2aaa4e",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/local_worker_client.py",
+      "bytes": 724827,
+      "sha256": "0ccdf126e57bc970ffedab261ce4efd7e3c85fb1cdf04ba97b0b876828268cad",
+      "previous_sha256": "be0c5830f60a474aa63def8592dd99c7b3340e946cc4d2d9bbd9514df634a16b"
+    },
+    {
+      "path": "source/qf_d_canonical_inventory.py",
+      "bytes": 9457,
+      "sha256": "fc973fea38572d6c65416b4617178524dc5358962f4f9aebb28ab9faa67f8719",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/qf_host_handoff.py",
+      "bytes": 47712,
+      "sha256": "f3dfe46df424661f646090f094d077e67bd2cf17cfe6abc67d3a946eea625903",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/qf_host_handoff_bridge_v1.py",
+      "bytes": 764,
+      "sha256": "2e903d90395fa79478d1f33b8f62c5326c45d62e9b484ecb063c6e5e6d076e7b",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/qf_host_handoff_state.py",
+      "bytes": 12516,
+      "sha256": "ac7555dd2b0a9508743960ba65b1664841d36d305f093dc61ef025a05486f71e",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/RESOURCE_COMPAT_ORIGINAL_PINS.json",
+      "bytes": 27364,
+      "sha256": "f5e88c1939851ca8e8f8488197924b34d83e5ec72dd4c3d520e9bde791d8ea54",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/TYPED_IMPLEMENTATION_PINS.json",
+      "bytes": 21200,
+      "sha256": "3c2321caa5859858014a899c05df8bd9955c4d66401c4026800af108d84c0de9",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/deterministic_snapshot_query.py",
+      "bytes": 5580,
+      "sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/deterministic_snapshot_sandbox.py",
+      "bytes": 2453,
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_current_dispatch_selector_r8_r2.py",
+      "bytes": 11239,
+      "sha256": "aaf6cd2c75d4d18520906437f2054bdd55966bd79a34c77708c3ff3c4a0cea42",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_current_eligible_api_entry_r8_r2.py",
+      "bytes": 1689,
+      "sha256": "e977250968d598a0430bb95039a769879053ea62ed6d79dc45a120bee4f9f14d",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_current_eligible_common_r8.py",
+      "bytes": 4780,
+      "sha256": "a95c3e367d3832a859fff880bfda30b50db2e3b7a6e9d6bb2a91a747b2817a76",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_current_eligible_issuer_assembly_r8.py",
+      "bytes": 2262,
+      "sha256": "c32987a7ad4e0c3e5a7ba1736a1b6a9fb17a2c5f07658a6bff058a1074be0f30",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_current_eligible_issuer_r8.py",
+      "bytes": 13771,
+      "sha256": "8b9e75b9a46509fd94f7f77e218722d2927077b4dfdb601e98954317d279d3ca",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_current_eligible_p_r8.py",
+      "bytes": 52539,
+      "sha256": "e779f269e75d9087efa4ab830b50aad4108ed017c19a7dfb526a6dc8ecffdb45",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_current_eligible_worker_r8.py",
+      "bytes": 7414,
+      "sha256": "366a5e4ac363ab0f83ae40394d869c34a715a80a72ed6aac71fc11d5a185c008",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_current_reader_binding_r8_r2.py",
+      "bytes": 7732,
+      "sha256": "41e69375fe087dd52abafa0af6b2399f0c4d8dfdc75299f3e07f318b1cde2532",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_current_reader_r8_r2.py",
+      "bytes": 40221,
+      "sha256": "96191eec3f441cc078d9f5f3ebab346ffeb665c5b3b9f9e71f5c68c55c812c1b",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/__init__.py",
+      "bytes": 60,
+      "sha256": "8af7c6a906328537e11214019254ab60d3f567f06df11dc0fca1f62988c07bb2",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/artifact.py",
+      "bytes": 13091,
+      "sha256": "87f897d12c0164f0400b1d9675e542c97c8a3d5581bb839bcb12f0ee97c68b0f",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/entry.py",
+      "bytes": 5365,
+      "sha256": "c77d4895ee2910d62dc64a1b033cf93866aab4a8a50542ecf5b4e79350952d2c",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/FT9_KERNEL_BOOTSTRAP.source.txt",
+      "bytes": 2369,
+      "sha256": "a1f7c3bb0baf9b0dbfc1817f8f56e742d31eb66c9037de5d0fbe2d4f6fd334bb",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/ORIGINAL_OFFLINE_HELPER.py.source.txt",
+      "bytes": 10696,
+      "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/SOURCE_INDEX.json",
+      "bytes": 2463,
+      "sha256": "93fb4f3cdf8120eb7f986212c16d59ad63da759a47555dfc85b5a7997430cb52",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/__init__.py",
+      "bytes": 61,
+      "sha256": "2ec65221e6e09b949689eb9206286ce5d42ed32d6b053a5efc884bee1710669e",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_capsule_forward_r2.py",
+      "bytes": 10089,
+      "sha256": "2c2110a0ea086cd21595fc69244091fb6d8f1e21c5d61bb8fae4de953ec6e667",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_memory_export_r1.py",
+      "bytes": 10281,
+      "sha256": "ac6590349ab36c3bcb46196790baea728c0904c9cf68e2a1aa50f56f885f775d",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_source_inventory_r1.py",
+      "bytes": 3399,
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_verifier_entry_r2.py",
+      "bytes": 5990,
+      "sha256": "3aa14e9041ae44b8df27acc15ec9067aac77d8b7f3644cf262004fd08cbb66f9",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_native_cashflow_v2.py",
+      "bytes": 10552,
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_native_execution_contract.py",
+      "bytes": 19283,
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_research_cashflow.py",
+      "bytes": 29493,
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_freqtrade_offline_metadata_r5.py",
+      "bytes": 10792,
+      "sha256": "c1ed4c249bb4a71630002abef5adc52302fc0675ca1149c6a8b789cccc52e260",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_capture_r5.py",
+      "bytes": 3850,
+      "sha256": "3acd6f220061a98bb9241bfe153177af1ff1309f621bf8c14c814235cadf280f",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_failure_codes_r5.py",
+      "bytes": 10103,
+      "sha256": "7a3e58de932ad233ecbeab70b5f40f1e2a7dc2c883abbcda982fdfc43d4bc71d",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_finite_plan_r5.py",
+      "bytes": 7722,
+      "sha256": "83b25d029010e946300fb01f205d629e6fb90f128c0916076472fc3de649b57c",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_kernel_command_r5.py",
+      "bytes": 4944,
+      "sha256": "c04b285383762b86d98de92cee8ff3e32af3a41a0d2d3072751266226be9d399",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_kernel_entry_r5.py",
+      "bytes": 18151,
+      "sha256": "753d5302d95a0788100cd2ee0ca7644c0bf14a751b919054395eb75ea6d6c8d2",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_migration_inventory_r5.py",
+      "bytes": 5728,
+      "sha256": "387eb16d81a1fab078114ee7da3cee81803813cf9f37b23d2c579baccac5bab6",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_source_inventory_r1.py",
+      "bytes": 3399,
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_source_subset_r5.py",
+      "bytes": 13837,
+      "sha256": "b367482371f6f49875cd0087d052358152c064bc308d5b82fcef43da76f6899c",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/model.py",
+      "bytes": 21083,
+      "sha256": "90f99aed5c590e8889b419406c3525226dbe115cee3170b8df95156ce518d490",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/original_verifier_model_r4.py",
+      "bytes": 6629,
+      "sha256": "dd5e761e1f274b5f109d571ced2bb6c7fa79581eb929bfe9d2ef34f478b24fef",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/parent.py",
+      "bytes": 14465,
+      "sha256": "51e0ce0a54aa3f8b53bbe3fa2477e30213ab2b64a5b7446a825c53ac09308f8f",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/preparation.py",
+      "bytes": 10853,
+      "sha256": "e46c3b25364bf11bea87c674a234731ffae6b4b95be125fdefc041ccea47c675",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/__init__.py",
+      "bytes": 74,
+      "sha256": "0e8bf6fbc6d21878a2873514e3bda6e993c39181e8c28c568d2785f3bd6cccc2",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/FT9_PURE_BOOTSTRAP.source.txt",
+      "bytes": 1802,
+      "sha256": "66caa918273bdd039934478c921a73a6335a8d85ddcb806943e9cfb5c7b72d93",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/__init__.py",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_capsule_forward_r2.py",
+      "bytes": 10089,
+      "sha256": "2c2110a0ea086cd21595fc69244091fb6d8f1e21c5d61bb8fae4de953ec6e667",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_memory_export_r1.py",
+      "bytes": 10281,
+      "sha256": "ac6590349ab36c3bcb46196790baea728c0904c9cf68e2a1aa50f56f885f775d",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_source_inventory_r1.py",
+      "bytes": 3399,
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_verifier_entry_r2.py",
+      "bytes": 5990,
+      "sha256": "3aa14e9041ae44b8df27acc15ec9067aac77d8b7f3644cf262004fd08cbb66f9",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_native_cashflow_v2.py",
+      "bytes": 10552,
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_native_execution_contract.py",
+      "bytes": 19283,
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_research_cashflow.py",
+      "bytes": 29493,
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/qf_ft9_parent_verifier_r3.py",
+      "bytes": 6068,
+      "sha256": "6a008024e7c646eb51e5ea40af7c331c66f1d63d9f08d5d062fd664f9311ac61",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/qf_ft9_verifier_job_r4.py",
+      "bytes": 12590,
+      "sha256": "8b1cbda673632d5416e17dc9a93f2073674f4b36ab47a0f7af36e1502752ed23",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/qf_ft9_verifier_model_r4.py",
+      "bytes": 6629,
+      "sha256": "dd5e761e1f274b5f109d571ced2bb6c7fa79581eb929bfe9d2ef34f478b24fef",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_resource_io_compat_r1.py",
+      "bytes": 18217,
+      "sha256": "019525c57960e19f60fe9ae063736fb464a0ee51c06304bf0a9c43940a2baa93",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_resource_observer_custody_r6.py",
+      "bytes": 8001,
+      "sha256": "3b71be2110c57b8910aea15ce6bfc66ce24597548a2a82e3ff551ca1fcf8ce1f",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_engine_r1/__init__.py",
+      "bytes": 78,
+      "sha256": "7905ecc1f2c82f6a4b83229857e10a133becf4a0a3af5c1328323aa097be8912",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_engine_r1/binding.py",
+      "bytes": 1856,
+      "sha256": "6d41a15a633829fa0510d8b2a5a17cecac55f494c3c240f9ac31766c9b473002",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_engine_r1/continuation.py",
+      "bytes": 2433,
+      "sha256": "172c27a2a60574701e00d1c01071998b28bda50a41c701c54092f0c815e151f4",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_engine_r1/cost.py",
+      "bytes": 5592,
+      "sha256": "f3e4818dbf58c6bc6927f53ab12709ac1455b174504e1f9cbc9220a63d08bc67",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_engine_r1/health.py",
+      "bytes": 5969,
+      "sha256": "afad5749b02b688c5d7e23a3aaa8db572e02b3fa68df28477c242e98f11b590e",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_engine_r1/original_continuation.py",
+      "bytes": 34070,
+      "sha256": "e93cf96a5f6e70348146c73addca6875989423db1ca8414e6973fa1cb640199d",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_engine_r1/phase.py",
+      "bytes": 5676,
+      "sha256": "e8cb1a91c82918e86ed2c3dae82766cba8075305181f144a2e4ab8aaac3e3800",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_engine_r1/process_scope.py",
+      "bytes": 35094,
+      "sha256": "1eabb6414d3765dd8672d39c7af9a21131d24f5ecc65cc35bc68b4b38de7bbc5",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_engine_r1/source.py",
+      "bytes": 3294,
+      "sha256": "157511af0a329e7f1e59f99ebff41147768970baadba45cb600ac623be30edbc",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/__init__.py",
+      "bytes": 81,
+      "sha256": "cd324c63693e9112ea85cfabd384efe56424bbce53d7ea414397485da48ef8fa",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/canonical.py",
+      "bytes": 6726,
+      "sha256": "2d95a2745c1408284e1ca6ad9d9ab315496c0ff9b6dee174ece800a3f42b7059",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/canonical_port.py",
+      "bytes": 1142,
+      "sha256": "bbf8691bee6cd0f998db4ccf45189b9bf398a69e6b728132598394c8d84ce7d1",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/compute.py",
+      "bytes": 6362,
+      "sha256": "1bcc6a3f0b976a9f7333a16dd63df712a7ee8d110a49f134077f4427cfcf0167",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/contract.py",
+      "bytes": 4922,
+      "sha256": "4e58ad8bb1bb7fc1ae8fd38e33751c0bde5c29e78897129fc81ff1c7cf5e7300",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/cost.py",
+      "bytes": 1081,
+      "sha256": "a2568c98df60c20f907c4a063f7ba961c6fefe143db0a51ed9ecdb4bd0818264",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/current.py",
+      "bytes": 6878,
+      "sha256": "1d208f7b11ad30feb3b3d944b5978fb777a020e6d5e85a1cd855c287fdf69960",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/day_usage.py",
+      "bytes": 9745,
+      "sha256": "9a7fbe200d1455083b5f7c2984b436dcafa84f06b8350548f273f5eef19cb799",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/decision.py",
+      "bytes": 3062,
+      "sha256": "3aa11b46483608a790c14b411047e5b73212dbbaefe9c43d44149f5d8c1d95df",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/diagnostics.py",
+      "bytes": 45695,
+      "sha256": "a5a0cc50080a0ffd5ad60d59958e7b4926cef326ce87d811567ecf2d3cef5148",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/finite_execution.py",
+      "bytes": 19668,
+      "sha256": "af05995d27952cf57dc5a1b61e69903a606b76216813a6edfb395fd119aa414f",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/ft8.py",
+      "bytes": 4633,
+      "sha256": "7a421117ccec84fbbaae609eded9dd57ef7ff3d6200521d0c39672498cb7bf9e",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/ft8_child_entry.py",
+      "bytes": 834,
+      "sha256": "99f5526fe6c7735c05ced7a72191528cfc1770bd75085bab21295b5d9931e17f",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/ft8_continuation.py",
+      "bytes": 5326,
+      "sha256": "f471ee2f0a5c5d0d435100869ea2321517a0ab2da8ca43f7553632f3ce6e1258",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/ft8_private.py",
+      "bytes": 8698,
+      "sha256": "6a37b80cda099f03a71b563e724378964d12a02f34245351bafbe3899f7aacff",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/grant_resources.py",
+      "bytes": 2251,
+      "sha256": "03dc83b8b62248c5f5d2d35d6b8cc79e402c6527dad53a06856dea67a4e38993",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/io.py",
+      "bytes": 9674,
+      "sha256": "d5003b3d8d29e4c8e036b5e95c706bdb173f2ef4f86a83e57f5ed392feeb4d90",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/loaded.py",
+      "bytes": 13142,
+      "sha256": "897ae172f918e37a802bd2902eafed3df9afab63a901fe0cffb7b125e2cdd803",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/metadata_custody.py",
+      "bytes": 3375,
+      "sha256": "eb2fd26bdeec62933fa101a1b50ce1ba97ba7c022d38fc5635db59c25f51d731",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/metadata_window.py",
+      "bytes": 19170,
+      "sha256": "540423f77201a4c4a3f75ff9d009353a4a014c1b1ac479e37ba04103c98c8576",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/native_source.py",
+      "bytes": 9814,
+      "sha256": "e1c0c13885642ba2751a0f9ca562adffb152723107a24966d772524d1c827d2f",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/owned_domain.py",
+      "bytes": 1423,
+      "sha256": "95e5ed1dc09fcb204c21ed67edf49517a986f0e893f4ede9323a748692ffa541",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/parent_effects.py",
+      "bytes": 4276,
+      "sha256": "6f7871ad3466ec930f7e272487d7064370f396b0affd490629263b4becfcccf3",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/pending_checkpoint.py",
+      "bytes": 9615,
+      "sha256": "b4e01e8b6bee6d2ee60b3b6dca0b58fe32585297559a8f473b835671c93e913d",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/phase.py",
+      "bytes": 2471,
+      "sha256": "aa04ac835e5fe0db4f32f95bbb1e6208471601b2a40af61e4f508b61898c77fa",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/resources.py",
+      "bytes": 22540,
+      "sha256": "6f0bf1b7b1c290a88fe8a38f0b6109c858545d1a3ada8ba7dfe21a79d436247e",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/runtime_binding.py",
+      "bytes": 3430,
+      "sha256": "6d95cd8004589c54a3ed24781fb0e1a9a410bef75688db64e7f1a15acbbb6bba",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/stock.py",
+      "bytes": 2834,
+      "sha256": "85ce15bf4100ee4a98d56d34f439b9fa074ed56e7c2ab3e4cfb96251d64a49fa",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/storage_authorization.py",
+      "bytes": 10584,
+      "sha256": "749669f811d66c3cdad2fce2c70a52e1c93fab1004dad934fa371566cff09a75",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/typed_failure.py",
+      "bytes": 36721,
+      "sha256": "61c682808427a5b0b5077ef9ead50cc69af538a22ef9b6dc7a2f919ec82cdd89",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_migration_r2/validation.py",
+      "bytes": 1458,
+      "sha256": "13116b339b9dc270666d0493fe29a2d64665807365d0ec92fe608ad258382869",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/runtime/qf_typed_resource_heartbeat_r1.py",
+      "bytes": 14955,
+      "sha256": "f032fad29813fb2b71f8ac819d66af943023fe3ecf01a81f4e3910e3c9406133",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/canonical_api_blocks.py.txt",
+      "bytes": 13090,
+      "sha256": "f49e105797dfcaf33297c0e9dfebcd14d4104205e2d8f84fcf321faf897fbdaf",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/ft8_original_continuation.py",
+      "bytes": 34070,
+      "sha256": "e93cf96a5f6e70348146c73addca6875989423db1ca8414e6973fa1cb640199d",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/ft8_qf_d_ft2026_8_cached_artifact.py",
+      "bytes": 10676,
+      "sha256": "39f795d3755b876efd2a240d81527a1775a07c61970950758abf1bef8cc54330",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/ft8_qf_d_ft2026_8_child_restricted.py",
+      "bytes": 17589,
+      "sha256": "4dadc7d8269b1e21c24e96febfcb0f8a0babead92fee3fd0a449b78d63fe1962",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/ft8_qf_d_ft2026_8_parent_preparation.py",
+      "bytes": 21085,
+      "sha256": "78770621e799571092c6c0c2709c7a8fe3164a215d5c084cf49525678c7d6fab",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/ft8_qf_d_ft2026_8_parent_preparation_cached.py",
+      "bytes": 21756,
+      "sha256": "0e620f669a86ad587784588911d748f8a678bada8add34f36967feabe6874a30",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/ft8_qf_d_ft2026_8_storage.py",
+      "bytes": 23886,
+      "sha256": "b816ee84231c1c0ff307a9c99973dc8365481290332a5e7b7fbdda1bac05f8b3",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/ft8_qf_d_ft_metadata_audit_capture.py",
+      "bytes": 15955,
+      "sha256": "cd78d9b2bd2ea0a7675d5c01fec1033816ceffe0bdbcb7573404c9ebbfe732c5",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/ft8_qf_d_ft_metadata_audit_continuation.py",
+      "bytes": 15971,
+      "sha256": "6409c42366d0f244a49becb29efa85135105d562a27bfa56c702e47102e7c1aa",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/original_io_v3.py",
+      "bytes": 24307,
+      "sha256": "4626f1da89c31ddb860510a3901e4a0d9c2d809659f177d7d31065ba380c8ea2",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/original_stock_profile_v6.py",
+      "bytes": 44099,
+      "sha256": "016a06fa4ce87bbc40ae8b180aa015d9b58421d6494938961060dc659f71d2ef",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/qf_freqtrade_candidate_observation.py",
+      "bytes": 22088,
+      "sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/qf_freqtrade_core_maintenance.py",
+      "bytes": 64237,
+      "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/qf_freqtrade_offline_metadata.py",
+      "bytes": 10696,
+      "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/qf_freqtrade_staged_upgrade.py",
+      "bytes": 55603,
+      "sha256": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/qf_native_execution_artifact.py",
+      "bytes": 13197,
+      "sha256": "9dbbc4140fac2dbcfb8eaad2cc968f9b1fa01d1766609a85257dcd83ef33331c",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/qf_native_execution_contract.py",
+      "bytes": 11851,
+      "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/qf_research_cashflow.py",
+      "bytes": 29493,
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/research_deterministic_grant_forward_v3.diff",
+      "bytes": 2618,
+      "sha256": "a9f1987c011d04aefc0939f37cb658b9b73330601dd7f493c74b4a4105e67b1e",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/research_deterministic_grant_forward_v3.py",
+      "bytes": 75345,
+      "sha256": "bd03c1f1ba17fb704bb256efc01de0150ea54c7ef2402e47da02d3fe80934725",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/research_deterministic_grant_forward_v4.py",
+      "bytes": 70516,
+      "sha256": "8c3317cf0f8ad6dea055357c44ed5fc7806acef376a57ecc41392afaa45207eb",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/research_deterministic_grant_original.py",
+      "bytes": 75221,
+      "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6",
+      "previous_sha256": null
+    },
+    {
+      "path": "source/resource191/upstream/runtime_binding.py",
+      "bytes": 17830,
+      "sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19",
+      "previous_sha256": null
+    },
+    {
+      "path": "ADOPTED_RELEASE_IDENTITY.json",
+      "bytes": 1882,
+      "sha256": "e92edc9bbdcc8207ad0e5ce54d4028cfbeb8cda5a35801f4b8d4f5c44d76fc43"
+    },
+    {
+      "path": "ADOPTED_MANIFEST.json",
+      "bytes": 170241,
+      "sha256": "c586d3bb67d94a9c387e3149eda8026a6444e4aaf23d8aa01f29754b7342367c"
+    },
+    {
+      "path": "PRESERVATION_AND_INVERSE.json",
+      "bytes": 3573,
+      "sha256": "3f6bf06fb8e73abd16c7f1e0b4c1b6be9f00c8e4770aa7211b006ec694c50645"
+    },
+    {
+      "path": "SOURCE_REVIEW.json",
+      "bytes": 8766,
+      "sha256": "24551fe7432d44090ebbe910e7fafb02b305fec861252d07aff168e85aec92fe"
+    },
+    {
+      "path": "PUBLICATION_REVIEW.json",
+      "bytes": 5789,
+      "sha256": "55834d98f79d5fee94c172e04bc9d139314ff5f1bf4f76752e500a0e63bf3bc3"
+    },
+    {
+      "path": "ACTUAL_ADOPTION_REVIEW.json",
+      "bytes": 7852,
+      "sha256": "e20712222c1e48e3fac5b036ca539b95758a30563707413fc207652c6f0076f2"
+    },
+    {
+      "path": "HOST_SOURCE_REVIEW.json",
+      "bytes": 14741,
+      "sha256": "6707c391eaaa5d64c3235fa36dc903ac25def92fce6476467d5e917300b319e5"
+    }
+  ],
+  "baseline_wheels_zip_public_CA_and_unchanged171_members_not_duplicated_in_Git": true,
+  "live_state_credentials_and_private_role_paths_exported": false,
+  "not_Host_IO_FT9_economic_qualification": true
+}

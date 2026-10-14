@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-14T22:48:22.179Z",
+  "observed_dot_reply_jst": "2026-10-15 07:27",
+  "drive_id": "1qGBqo-Z0iNbMTxFJrwHCjFNmTI0zi62h",
+  "bytes": 115449,
+  "full_members_consumed": 17,
+  "source_sha256": "929bf83b8fcc54e52e890de2f9535b0c2990697be5ab6adad1af8ab8e7e165d7",
+  "observed_reply": "已全文核完\n        - link \"新01及17件原件\":\n          - /url: https://drive.google.com/file/d/1qGBqo-Z0iNbMTxFJrwHCjFNmTI0zi62h/view\n          - generic: 新01及17件原件\n        - text: ：115449B及17/17成员长度、SHA256全部相符\n      - paragraph: 已接住192实际采用与Bohr限定消费；07:20 JST快照已有原phase-a租约任务，不记为空闲。当前由Cicero修caller、Hilbert复核差量、Main唯一现场\n      - paragraph: 另保留两点：资源诊断31项中28项严格通过、3项诊断断言失败；33f5 AST修复票未嵌入本包，目前只按你的后置声明采用。旧caller NO_GO及canary修复待验保留，新grant、研究经济结果和全天2GB仍未证\n      - generic \"消息操作\":\n        - button \"选择一个表情回应\":\n        - button \"回复\":\n      - time: 7:27\n    - status\n    - button:\n    - button \"添加文件等内容\":\n    - textbox \"消息\" [active]:\n      - paragraph: 发送消息\n    - button \"听写\":\n    - button \"发送\" [disabled]:\n- status\n- status\n- status\n- status\n- status: 来自 dot 的新回复\n- status\n- tooltip \"发送\":\n  - generic: 发送",
+  "capture_scope": "VISIBLE_DOT_REPLY_NOT_AUTOMATION_CONFIGURATION"
+}

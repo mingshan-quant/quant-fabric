@@ -1,0 +1,79 @@
+{
+  "ApiClient_source_AST_and_bytes_unchanged": true,
+  "FT9_methods": [
+    {
+      "method": "_run_structured_backtest",
+      "original_sha256": "b7d37432e4fa49c6fa5258d05db86d18acce667617857fdf6da85ec18a7d29a9",
+      "sha256": "ac79c4086aadbaa32894dcc5b3ad499c277a789f2836cad0be1ffaa2807b39c3"
+    },
+    {
+      "method": "_execute_freqtrade_min_backtest",
+      "original_sha256": "98a52793111aedde4a9c5dff4bdcf9f2ebc0ed5ddba366dde0c3b93adbe06014",
+      "sha256": "d341ea8cb8bbd25871a4c572d758db2369b3b6ae3bd357c49dd099c138258ea2"
+    }
+  ],
+  "Host_methods": [
+    {
+      "method": "_execute_verify_freqtrade_install",
+      "original_sha256": "3f884cd16c7bc208fdcc1ae9e551d8db287c0bd6e39d56fe9d8898b2c6df8baf",
+      "sha256": "81d42d1de99dfb4b338cb439cfe18127ba6835556ddf4ef9aeb80710dd94b076"
+    },
+    {
+      "method": "_execute_worker_supervisor_recovery_canary",
+      "original_sha256": "c172517db0f8a7ed045e532c5df2aa53528f23e9b3c38b35963ce6b8ebaa00ab",
+      "sha256": "d99e33a9d177feeb6acfd33b1a9d21215cadb514f1d70e6f92931ec944a727a9"
+    },
+    {
+      "method": "_flush_result_outbox",
+      "original_sha256": "c3e45105bdcf391e361e27ea9a2922b0e7b0b54397a5f7fd488cab62e291ef6f",
+      "sha256": "c2d79cb0e7c0232e4deeccae2106ffda83673b312f70b6a3d2608d5373bcc168"
+    },
+    {
+      "method": "_perform_supervisor_restart_if_ready",
+      "original_sha256": "93a7ff61e1094cc544568b781449c75aafae58ec18607a519b0119981588d5d9",
+      "sha256": "1b87b39fa60e240a33c50f177e80d948a049cf7451a630012008ca1edfdf8fa6"
+    },
+    {
+      "method": "_release_local_task_after_commit",
+      "original_sha256": "327e6ccf11246c66a7cded4cebae318f09d0a175ab74251b9cd8908bb493f483",
+      "sha256": "df9b43a77ff89b8243f6238ba38d4cd75a60550d588257cf97f7260ce36d0533"
+    },
+    {
+      "method": "_restore_durable_task_state",
+      "original_sha256": "5ddd3d0ddbeeb00c2c256bf55b040e8583539fd851628eaa7e04bd835d1c5178",
+      "sha256": "90197d0ba6c1d3c1b2366d58b620fb204e564a94b8890749c826f1d064b8451b"
+    },
+    {
+      "method": "_resume_interrupted_commit",
+      "original_sha256": "85ea1497d51185eb83d76bdc898abc98e15f5711f3252a564b2114fcb3be3727",
+      "sha256": "f6436d4224356e24b987d2e23d14a7d76a5e349c6bd3cba1f55ca94a76014e8c"
+    },
+    {
+      "method": "claim_task",
+      "original_sha256": "aa1e172e3500772c2e52d927055e0a3fb1406cc89704ae1f5699a2e29796685e",
+      "sha256": "36fe6e5b6c4bc50ece91850daa19e720525425b8f6ecf52e11caf585ca067773"
+    },
+    {
+      "method": "heartbeat",
+      "original_sha256": "bb98b0181863f89e862c0f5858ea000130b79de20ac86b82440d62733349cf8f",
+      "sha256": "4319c6188a64844fee50f4046f3ed762cea8e09bf752809d201e327971577aed"
+    },
+    {
+      "method": "submit_result",
+      "original_sha256": "d049fc84108c33568a3d7396dd9596bbab214c935a5d74142b324f4c19d89272",
+      "sha256": "28ddd878829fad1968ccb0e2beb57480563b898deff8cb7a0435f8b1ef19ef7c"
+    }
+  ],
+  "VERSION_only_assignment_changed": true,
+  "Worker_inverse_to_exact191": true,
+  "all_other_Worker_methods_bytes_exact": true,
+  "base190_zip_and_manifest_preserved": true,
+  "base_members": 202,
+  "final_members": 295,
+  "old_fees_scopes_HELD_UNKNOWN_retained": true,
+  "prelude_inverse_exact": true,
+  "rollback": "Source inverse and exact190 archived pair preserved. Running rollback only Main after original generation/claim/ACK custody reconciliation, never automatic.",
+  "schema": "next_Worker_exact_inverse_and_preservation_r1",
+  "transaction_recovery": "original169 intent/pair/preimage reconciliation; no blind retry",
+  "unchanged_members": 189
+}

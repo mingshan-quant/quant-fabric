@@ -1,0 +1,66 @@
+{
+  "schema": "independent_worker192_rebuild_summary_v1",
+  "verdict": "REBUILD_CONTENTS_ACCEPT_README_ALIAS_CLAIM_RETURN",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "reviewer_participated_in_implementation": false,
+  "scope": "125 self-text delta + fixed190 ZIP reconstruct exact295 members; no production/financial/economic qualification.",
+  "helper_sha256": "05b374e3d59e23a7539bc16e7a5acc50b45ac4bebc745e2a4027f530295309cc",
+  "source_index_sha256": "18509add2ac088a4a7262633775f4fdd6e9b04a645d6f21ac3e9987efd8d7481",
+  "base_zip_sha256": "d3debc17e6cfbbfb49ce1fa8379137e6fd320e053e795742ef8737b9d7bfae6f",
+  "base_manifest_sha256": "81791df5d0329b4c46c9eb70b0e1e965e9e4b9232e4da6ac4cc67c407b96140f",
+  "adopted_manifest_sha256": "c586d3bb67d94a9c387e3149eda8026a6444e4aaf23d8aa01f29754b7342367c",
+  "actual_checks": {
+    "groups": 5,
+    "delta_files": 125,
+    "new_files": 124,
+    "modified_base_files": 1,
+    "unchanged_files": 170,
+    "final_files": 295,
+    "final_bytes": 6640627,
+    "all_final_size_SHA_match": true,
+    "existing_output_refused_and_preserved": true,
+    "wrong_base_refused_no_output": true,
+    "leaf_symlink_and_multi_link_inputs_refused": true,
+    "independent_reconstruction": "Exact original helper with hash-only output sink; no duplicate archive/full source tree copied.",
+    "Main_real_rebuild_and_guard_originals_compared": true
+  },
+  "finding": {
+    "id": "CE_192_INPUT_PARENT_ALIAS_01",
+    "priority": "P2",
+    "locations": [
+      {
+        "file": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/rebuild_sources.py",
+        "line": 27
+      },
+      {
+        "file": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/README.md",
+        "line": 11
+      }
+    ],
+    "static_parent_symlink_accepted_by_full_reconstruction": true,
+    "deterministic_owned_parent_swap_returned_other_object_bytes_without_input_changed": true,
+    "content_SHA_bypass": false,
+    "minimum_correction": "Narrow README alias claim to final-leaf symlink/multiple-link input, safe member names and static output-parent checks. Current code is not general input-alias or race-safe object-custody protection.",
+    "if_strict_protection_required": "Reject nonphysical input paths; open O_NOFOLLOW and compare lstat with fstat of the exact opened FD before/after reading plus final pathname and nlink. Strong hostile-parent handling requires anchored directory-FD traversal, not resolve alone."
+  },
+  "full_review": {
+    "file": "REVIEW.json",
+    "bytes": 68440,
+    "sha256": "2bdfee9635006048e4ccb3223771fade19a95a23287988355695923b4fffe53a"
+  },
+  "program": {
+    "file": "check_rebuild.py",
+    "sha256": "c7272d052a1effb43f37807e753a88d252cca9af14dc1cc0898bc33b0c6962e3"
+  },
+  "first_harness_scope_assertion_failure_preserved": "TEST_ATTEMPT1.json; Main guard hash refers to the entire actual-result JSON, not stdout only.",
+  "not_tested": [
+    "Independent native CLI physical295-file persistence, fsync or power loss",
+    "Concurrent output-parent race",
+    "Runtime/component semantics, Windows, Hub, Provider, Git writes",
+    "Recompressed ZIP byte identity, financial/economic or resource/grant acceptance"
+  ],
+  "no_component_imports_or_execution": true,
+  "no_Hub_Provider_Git_write": true,
+  "candidate_files_unchanged": true,
+  "Bohr_e207_package_acceptance_not_reaudited": true
+}

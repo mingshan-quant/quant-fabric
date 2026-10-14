@@ -1,0 +1,13 @@
+{
+  "utc": "2026-10-14T22:31:53.469Z",
+  "existing_output_refused": true,
+  "existing_output_not_deleted": true,
+  "wrong_base_hash_refused": true,
+  "wrong_base_created_output": false,
+  "first_actual_rebuild_result_sha256": "2cbc0405b965bcc4018582206ed3546538568d2540c632e67007392433daf7b5",
+  "no_production_or_worker_execution": true,
+  "negative_returncodes": [
+    1,
+    1
+  ]
+}

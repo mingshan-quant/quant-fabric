@@ -1,0 +1,11 @@
+{
+  "utc": "2026-10-14T22:15:01.948Z",
+  "source_review_sha256": "24551fe7432d44090ebbe910e7fafb02b305fec861252d07aff168e85aec92fe",
+  "publication_review_sha256": "55834d98f79d5fee94c172e04bc9d139314ff5f1bf4f76752e500a0e63bf3bc3",
+  "release_identity_sha256": "e92edc9bbdcc8207ad0e5ce54d4028cfbeb8cda5a35801f4b8d4f5c44d76fc43",
+  "reviewer": "01a13a03-0522-7632-aa06-49d447a90d1d",
+  "consumed_for": "ORIGINAL_MAIN_SUPERVISED_PACKAGE_PUBLICATION_ONLY",
+  "qualification_not_Hermes_Registry_or_native": true,
+  "nonblocking_diagnostic": "V5_PRIMARY_REFUSAL_PREDICATE_OVERWRITTEN_RETAINED_NOT_CLOSED",
+  "caller_ast_repair_does_not_block_unchanged_source_publication": true
+}

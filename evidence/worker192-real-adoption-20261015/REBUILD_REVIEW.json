@@ -1,0 +1,785 @@
+{
+  "OS_network_denied": true,
+  "OS_write_scope": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/worker192-source-rebuild",
+  "base_manifest_sha256": "81791df5d0329b4c46c9eb70b0e1e965e9e4b9232e4da6ac4cc67c407b96140f",
+  "base_zip_sha256": "d3debc17e6cfbbfb49ce1fa8379137e6fd320e053e795742ef8737b9d7bfae6f",
+  "candidate_files_unchanged": true,
+  "checks": [
+    {
+      "actual_delta_paths_currently_physical": true,
+      "base_members": 171,
+      "delta_members": 125,
+      "final_members": 295,
+      "group": "C1_full_index125_hash_size_UTF8_base_and_final_manifests",
+      "modified_base_members": 1,
+      "new_members": 124,
+      "passed": true,
+      "unchanged_members": 170
+    },
+    {
+      "Main_actual_native_rebuild_record_compared": true,
+      "all_final_members_size_hash_compared": true,
+      "final_aggregate_bytes": 6640627,
+      "full_tree_or_base_archive_copied": false,
+      "group": "C2_exact_helper_hash_sink_rebuild295_and_Main_actual_result_correspondence",
+      "independent_output_mode": "Hash-only output sink; exact algorithm executed, physical output persistence not independently claimed.",
+      "passed": true,
+      "result": {
+        "archive_byte_reproduction_claimed": false,
+        "changed_files": 125,
+        "files": 295,
+        "installed": false,
+        "manifest_sha256": "c586d3bb67d94a9c387e3149eda8026a6444e4aaf23d8aa01f29754b7342367c",
+        "source_hash": "0ccdf126e57bc970ffedab261ce4efd7e3c85fb1cdf04ba97b0b876828268cad",
+        "source_only": true
+      }
+    },
+    {
+      "existing_sentinel_retained": true,
+      "final_leaf_symlink_refused": true,
+      "group": "C3_real_filesystem_existing_output_wrong_base_leaf_alias_refusals",
+      "multiple_link_input_refused": true,
+      "passed": true,
+      "wrong_base_created_output": false
+    },
+    {
+      "counterexample_reproduced": true,
+      "group": "C4_static_input_parent_symlink_counterexample",
+      "input_parent_alias_accepted_by_complete_reconstruct": true,
+      "passed": true,
+      "same_pinned_bytes_final_reconstruction_still_correct": true
+    },
+    {
+      "group": "C5_descriptor_custody_boundary_deterministic_parent_swap",
+      "injection": "Owned synthetic directories swapped only between lstat and path.read_bytes; no candidate/real base mutation.",
+      "not_an_unexpected_content_SHA_bypass": true,
+      "original_leaf_restored": true,
+      "passed": true,
+      "reproduced": true,
+      "returned_sha256": "a4cae81b6d0480d3ab6b52a6dfb5eae63346252bd00c4df5e27fcf96851bb84e"
+    }
+  ],
+  "checks_passed": 5,
+  "component_imports_or_execution_or_Hub_Provider_Git_writes": 0,
+  "final_manifest_sha256": "c586d3bb67d94a9c387e3149eda8026a6444e4aaf23d8aa01f29754b7342367c",
+  "finding": {
+    "actual": "Only leaf lstat regular/nlink and before-after pathname stat are checked. A static input-parent symlink passes the entire exact reconstruction. FD custody is not checked; the deterministic owned parent-swap read may accept bytes from another object.",
+    "id": "CE_192_INPUT_PARENT_ALIAS_01",
+    "integrity_limit": "Fixed base ZIP, manifests and every final SHA remain enforced; this is not a demonstration of wrong-content reconstruction or a cryptographic bypass.",
+    "minimum_doc_fix": "Narrow the claim to final-leaf symlink/multi-link input, member-path and static output-parent checks; do not claim all input aliases or race-safe input object custody.",
+    "minimum_if_strict_input_alias_rejection_is_intended": "Reject absolute-vs-resolved input paths; open O_NOFOLLOW, compare fstat of the exact opened FD before/after with original lstat and final pathname, including link count. For hostile mutable parent namespaces use anchored verified directory-FD traversal; do not present resolve alone as race-proof.",
+    "priority": "P2",
+    "source": "rebuild_sources.py:27-35; README.md:11"
+  },
+  "helper_sha256": "05b374e3d59e23a7539bc16e7a5acc50b45ac4bebc745e2a4027f530295309cc",
+  "index_sha256": "18509add2ac088a4a7262633775f4fdd6e9b04a645d6f21ac3e9987efd8d7481",
+  "read_indices": [
+    {
+      "bytes": 4653,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/rebuild_sources.py",
+      "sha256": "05b374e3d59e23a7539bc16e7a5acc50b45ac4bebc745e2a4027f530295309cc"
+    },
+    {
+      "bytes": 141546,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/BASE190_MANIFEST.json",
+      "sha256": "81791df5d0329b4c46c9eb70b0e1e965e9e4b9232e4da6ac4cc67c407b96140f"
+    },
+    {
+      "bytes": 170241,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/ADOPTED_MANIFEST.json",
+      "sha256": "c586d3bb67d94a9c387e3149eda8026a6444e4aaf23d8aa01f29754b7342367c"
+    },
+    {
+      "bytes": 31679,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/SOURCE_INDEX.json",
+      "sha256": "18509add2ac088a4a7262633775f4fdd6e9b04a645d6f21ac3e9987efd8d7481"
+    },
+    {
+      "bytes": 1854,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/README.md",
+      "sha256": "bdb4d40063a14b0c6f4952bfc98b9c5ada87ca9d6fdb0b11837e383dab1b896d"
+    },
+    {
+      "bytes": 2213384,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/worker187-caller-preparation/190-newsource-resume-r1/local-worker-client_windows_v1.1.23.190.zip",
+      "sha256": "d3debc17e6cfbbfb49ce1fa8379137e6fd320e053e795742ef8737b9d7bfae6f"
+    },
+    {
+      "bytes": 14872,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/HostHandoffNative.ps1",
+      "sha256": "90c5f2696d4bbe289b280a648fe1f7df0e7b198fd2ac04023e2807487d2aaa4e"
+    },
+    {
+      "bytes": 724827,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/local_worker_client.py",
+      "sha256": "0ccdf126e57bc970ffedab261ce4efd7e3c85fb1cdf04ba97b0b876828268cad"
+    },
+    {
+      "bytes": 9457,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/qf_d_canonical_inventory.py",
+      "sha256": "fc973fea38572d6c65416b4617178524dc5358962f4f9aebb28ab9faa67f8719"
+    },
+    {
+      "bytes": 47712,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/qf_host_handoff.py",
+      "sha256": "f3dfe46df424661f646090f094d077e67bd2cf17cfe6abc67d3a946eea625903"
+    },
+    {
+      "bytes": 764,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/qf_host_handoff_bridge_v1.py",
+      "sha256": "2e903d90395fa79478d1f33b8f62c5326c45d62e9b484ecb063c6e5e6d076e7b"
+    },
+    {
+      "bytes": 12516,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/qf_host_handoff_state.py",
+      "sha256": "ac7555dd2b0a9508743960ba65b1664841d36d305f093dc61ef025a05486f71e"
+    },
+    {
+      "bytes": 27364,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/RESOURCE_COMPAT_ORIGINAL_PINS.json",
+      "sha256": "f5e88c1939851ca8e8f8488197924b34d83e5ec72dd4c3d520e9bde791d8ea54"
+    },
+    {
+      "bytes": 21200,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/TYPED_IMPLEMENTATION_PINS.json",
+      "sha256": "3c2321caa5859858014a899c05df8bd9955c4d66401c4026800af108d84c0de9"
+    },
+    {
+      "bytes": 5580,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/deterministic_snapshot_query.py",
+      "sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5"
+    },
+    {
+      "bytes": 2453,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/deterministic_snapshot_sandbox.py",
+      "sha256": "0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e"
+    },
+    {
+      "bytes": 11239,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_current_dispatch_selector_r8_r2.py",
+      "sha256": "aaf6cd2c75d4d18520906437f2054bdd55966bd79a34c77708c3ff3c4a0cea42"
+    },
+    {
+      "bytes": 1689,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_current_eligible_api_entry_r8_r2.py",
+      "sha256": "e977250968d598a0430bb95039a769879053ea62ed6d79dc45a120bee4f9f14d"
+    },
+    {
+      "bytes": 4780,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_current_eligible_common_r8.py",
+      "sha256": "a95c3e367d3832a859fff880bfda30b50db2e3b7a6e9d6bb2a91a747b2817a76"
+    },
+    {
+      "bytes": 2262,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_current_eligible_issuer_assembly_r8.py",
+      "sha256": "c32987a7ad4e0c3e5a7ba1736a1b6a9fb17a2c5f07658a6bff058a1074be0f30"
+    },
+    {
+      "bytes": 13771,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_current_eligible_issuer_r8.py",
+      "sha256": "8b9e75b9a46509fd94f7f77e218722d2927077b4dfdb601e98954317d279d3ca"
+    },
+    {
+      "bytes": 52539,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_current_eligible_p_r8.py",
+      "sha256": "e779f269e75d9087efa4ab830b50aad4108ed017c19a7dfb526a6dc8ecffdb45"
+    },
+    {
+      "bytes": 7414,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_current_eligible_worker_r8.py",
+      "sha256": "366a5e4ac363ab0f83ae40394d869c34a715a80a72ed6aac71fc11d5a185c008"
+    },
+    {
+      "bytes": 7732,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_current_reader_binding_r8_r2.py",
+      "sha256": "41e69375fe087dd52abafa0af6b2399f0c4d8dfdc75299f3e07f318b1cde2532"
+    },
+    {
+      "bytes": 40221,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_current_reader_r8_r2.py",
+      "sha256": "96191eec3f441cc078d9f5f3ebab346ffeb665c5b3b9f9e71f5c68c55c812c1b"
+    },
+    {
+      "bytes": 60,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/__init__.py",
+      "sha256": "8af7c6a906328537e11214019254ab60d3f567f06df11dc0fca1f62988c07bb2"
+    },
+    {
+      "bytes": 13091,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/artifact.py",
+      "sha256": "87f897d12c0164f0400b1d9675e542c97c8a3d5581bb839bcb12f0ee97c68b0f"
+    },
+    {
+      "bytes": 5365,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/entry.py",
+      "sha256": "c77d4895ee2910d62dc64a1b033cf93866aab4a8a50542ecf5b4e79350952d2c"
+    },
+    {
+      "bytes": 2369,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/FT9_KERNEL_BOOTSTRAP.source.txt",
+      "sha256": "a1f7c3bb0baf9b0dbfc1817f8f56e742d31eb66c9037de5d0fbe2d4f6fd334bb"
+    },
+    {
+      "bytes": 10696,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/ORIGINAL_OFFLINE_HELPER.py.source.txt",
+      "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2"
+    },
+    {
+      "bytes": 2463,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/SOURCE_INDEX.json",
+      "sha256": "93fb4f3cdf8120eb7f986212c16d59ad63da759a47555dfc85b5a7997430cb52"
+    },
+    {
+      "bytes": 61,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/__init__.py",
+      "sha256": "2ec65221e6e09b949689eb9206286ce5d42ed32d6b053a5efc884bee1710669e"
+    },
+    {
+      "bytes": 10089,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_capsule_forward_r2.py",
+      "sha256": "2c2110a0ea086cd21595fc69244091fb6d8f1e21c5d61bb8fae4de953ec6e667"
+    },
+    {
+      "bytes": 10281,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_memory_export_r1.py",
+      "sha256": "ac6590349ab36c3bcb46196790baea728c0904c9cf68e2a1aa50f56f885f775d"
+    },
+    {
+      "bytes": 3399,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_source_inventory_r1.py",
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8"
+    },
+    {
+      "bytes": 5990,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_ft9_verifier_entry_r2.py",
+      "sha256": "3aa14e9041ae44b8df27acc15ec9067aac77d8b7f3644cf262004fd08cbb66f9"
+    },
+    {
+      "bytes": 10552,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_native_cashflow_v2.py",
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603"
+    },
+    {
+      "bytes": 19283,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_native_execution_contract.py",
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+    },
+    {
+      "bytes": 29493,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/capture_cost_r2/qf_research_cashflow.py",
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b"
+    },
+    {
+      "bytes": 10792,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_freqtrade_offline_metadata_r5.py",
+      "sha256": "c1ed4c249bb4a71630002abef5adc52302fc0675ca1149c6a8b789cccc52e260"
+    },
+    {
+      "bytes": 3850,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_capture_r5.py",
+      "sha256": "3acd6f220061a98bb9241bfe153177af1ff1309f621bf8c14c814235cadf280f"
+    },
+    {
+      "bytes": 10103,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_failure_codes_r5.py",
+      "sha256": "7a3e58de932ad233ecbeab70b5f40f1e2a7dc2c883abbcda982fdfc43d4bc71d"
+    },
+    {
+      "bytes": 7722,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_finite_plan_r5.py",
+      "sha256": "83b25d029010e946300fb01f205d629e6fb90f128c0916076472fc3de649b57c"
+    },
+    {
+      "bytes": 4944,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_kernel_command_r5.py",
+      "sha256": "c04b285383762b86d98de92cee8ff3e32af3a41a0d2d3072751266226be9d399"
+    },
+    {
+      "bytes": 18151,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_kernel_entry_r5.py",
+      "sha256": "753d5302d95a0788100cd2ee0ca7644c0bf14a751b919054395eb75ea6d6c8d2"
+    },
+    {
+      "bytes": 5728,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_migration_inventory_r5.py",
+      "sha256": "387eb16d81a1fab078114ee7da3cee81803813cf9f37b23d2c579baccac5bab6"
+    },
+    {
+      "bytes": 3399,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_source_inventory_r1.py",
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8"
+    },
+    {
+      "bytes": 13837,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/kernel_r6/qf_ft9_source_subset_r5.py",
+      "sha256": "b367482371f6f49875cd0087d052358152c064bc308d5b82fcef43da76f6899c"
+    },
+    {
+      "bytes": 21083,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/model.py",
+      "sha256": "90f99aed5c590e8889b419406c3525226dbe115cee3170b8df95156ce518d490"
+    },
+    {
+      "bytes": 6629,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/original_verifier_model_r4.py",
+      "sha256": "dd5e761e1f274b5f109d571ced2bb6c7fa79581eb929bfe9d2ef34f478b24fef"
+    },
+    {
+      "bytes": 14465,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/parent.py",
+      "sha256": "51e0ce0a54aa3f8b53bbe3fa2477e30213ab2b64a5b7446a825c53ac09308f8f"
+    },
+    {
+      "bytes": 10853,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/preparation.py",
+      "sha256": "e46c3b25364bf11bea87c674a234731ffae6b4b95be125fdefc041ccea47c675"
+    },
+    {
+      "bytes": 74,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/__init__.py",
+      "sha256": "0e8bf6fbc6d21878a2873514e3bda6e993c39181e8c28c568d2785f3bd6cccc2"
+    },
+    {
+      "bytes": 1802,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/FT9_PURE_BOOTSTRAP.source.txt",
+      "sha256": "66caa918273bdd039934478c921a73a6335a8d85ddcb806943e9cfb5c7b72d93"
+    },
+    {
+      "bytes": 0,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 10089,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_capsule_forward_r2.py",
+      "sha256": "2c2110a0ea086cd21595fc69244091fb6d8f1e21c5d61bb8fae4de953ec6e667"
+    },
+    {
+      "bytes": 10281,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_memory_export_r1.py",
+      "sha256": "ac6590349ab36c3bcb46196790baea728c0904c9cf68e2a1aa50f56f885f775d"
+    },
+    {
+      "bytes": 3399,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_source_inventory_r1.py",
+      "sha256": "e58f69d52d0c6b90af793c0d269a7600c9e1b01101ae4d997a25dc0a3bb6cad8"
+    },
+    {
+      "bytes": 5990,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_ft9_verifier_entry_r2.py",
+      "sha256": "3aa14e9041ae44b8df27acc15ec9067aac77d8b7f3644cf262004fd08cbb66f9"
+    },
+    {
+      "bytes": 10552,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_native_cashflow_v2.py",
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603"
+    },
+    {
+      "bytes": 19283,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_native_execution_contract.py",
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+    },
+    {
+      "bytes": 29493,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/ft9_verifier_r2/qf_research_cashflow.py",
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b"
+    },
+    {
+      "bytes": 6068,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/ft9_parent_r3/qf_ft9_parent_verifier_r3.py",
+      "sha256": "6a008024e7c646eb51e5ea40af7c331c66f1d63d9f08d5d062fd664f9311ac61"
+    },
+    {
+      "bytes": 12590,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/qf_ft9_verifier_job_r4.py",
+      "sha256": "8b1cbda673632d5416e17dc9a93f2073674f4b36ab47a0f7af36e1502752ed23"
+    },
+    {
+      "bytes": 6629,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_ft9_kernel_parent_r7/verifier_r4/qf_ft9_verifier_model_r4.py",
+      "sha256": "dd5e761e1f274b5f109d571ced2bb6c7fa79581eb929bfe9d2ef34f478b24fef"
+    },
+    {
+      "bytes": 18217,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_resource_io_compat_r1.py",
+      "sha256": "019525c57960e19f60fe9ae063736fb464a0ee51c06304bf0a9c43940a2baa93"
+    },
+    {
+      "bytes": 8001,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_resource_observer_custody_r6.py",
+      "sha256": "3b71be2110c57b8910aea15ce6bfc66ce24597548a2a82e3ff551ca1fcf8ce1f"
+    },
+    {
+      "bytes": 78,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_engine_r1/__init__.py",
+      "sha256": "7905ecc1f2c82f6a4b83229857e10a133becf4a0a3af5c1328323aa097be8912"
+    },
+    {
+      "bytes": 1856,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_engine_r1/binding.py",
+      "sha256": "6d41a15a633829fa0510d8b2a5a17cecac55f494c3c240f9ac31766c9b473002"
+    },
+    {
+      "bytes": 2433,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_engine_r1/continuation.py",
+      "sha256": "172c27a2a60574701e00d1c01071998b28bda50a41c701c54092f0c815e151f4"
+    },
+    {
+      "bytes": 5592,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_engine_r1/cost.py",
+      "sha256": "f3e4818dbf58c6bc6927f53ab12709ac1455b174504e1f9cbc9220a63d08bc67"
+    },
+    {
+      "bytes": 5969,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_engine_r1/health.py",
+      "sha256": "afad5749b02b688c5d7e23a3aaa8db572e02b3fa68df28477c242e98f11b590e"
+    },
+    {
+      "bytes": 34070,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_engine_r1/original_continuation.py",
+      "sha256": "e93cf96a5f6e70348146c73addca6875989423db1ca8414e6973fa1cb640199d"
+    },
+    {
+      "bytes": 5676,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_engine_r1/phase.py",
+      "sha256": "e8cb1a91c82918e86ed2c3dae82766cba8075305181f144a2e4ab8aaac3e3800"
+    },
+    {
+      "bytes": 35094,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_engine_r1/process_scope.py",
+      "sha256": "1eabb6414d3765dd8672d39c7af9a21131d24f5ecc65cc35bc68b4b38de7bbc5"
+    },
+    {
+      "bytes": 3294,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_engine_r1/source.py",
+      "sha256": "157511af0a329e7f1e59f99ebff41147768970baadba45cb600ac623be30edbc"
+    },
+    {
+      "bytes": 81,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/__init__.py",
+      "sha256": "cd324c63693e9112ea85cfabd384efe56424bbce53d7ea414397485da48ef8fa"
+    },
+    {
+      "bytes": 6726,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/canonical.py",
+      "sha256": "2d95a2745c1408284e1ca6ad9d9ab315496c0ff9b6dee174ece800a3f42b7059"
+    },
+    {
+      "bytes": 1142,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/canonical_port.py",
+      "sha256": "bbf8691bee6cd0f998db4ccf45189b9bf398a69e6b728132598394c8d84ce7d1"
+    },
+    {
+      "bytes": 6362,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/compute.py",
+      "sha256": "1bcc6a3f0b976a9f7333a16dd63df712a7ee8d110a49f134077f4427cfcf0167"
+    },
+    {
+      "bytes": 4922,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/contract.py",
+      "sha256": "4e58ad8bb1bb7fc1ae8fd38e33751c0bde5c29e78897129fc81ff1c7cf5e7300"
+    },
+    {
+      "bytes": 1081,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/cost.py",
+      "sha256": "a2568c98df60c20f907c4a063f7ba961c6fefe143db0a51ed9ecdb4bd0818264"
+    },
+    {
+      "bytes": 6878,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/current.py",
+      "sha256": "1d208f7b11ad30feb3b3d944b5978fb777a020e6d5e85a1cd855c287fdf69960"
+    },
+    {
+      "bytes": 9745,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/day_usage.py",
+      "sha256": "9a7fbe200d1455083b5f7c2984b436dcafa84f06b8350548f273f5eef19cb799"
+    },
+    {
+      "bytes": 3062,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/decision.py",
+      "sha256": "3aa11b46483608a790c14b411047e5b73212dbbaefe9c43d44149f5d8c1d95df"
+    },
+    {
+      "bytes": 45695,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/diagnostics.py",
+      "sha256": "a5a0cc50080a0ffd5ad60d59958e7b4926cef326ce87d811567ecf2d3cef5148"
+    },
+    {
+      "bytes": 19668,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/finite_execution.py",
+      "sha256": "af05995d27952cf57dc5a1b61e69903a606b76216813a6edfb395fd119aa414f"
+    },
+    {
+      "bytes": 4633,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/ft8.py",
+      "sha256": "7a421117ccec84fbbaae609eded9dd57ef7ff3d6200521d0c39672498cb7bf9e"
+    },
+    {
+      "bytes": 834,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/ft8_child_entry.py",
+      "sha256": "99f5526fe6c7735c05ced7a72191528cfc1770bd75085bab21295b5d9931e17f"
+    },
+    {
+      "bytes": 5326,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/ft8_continuation.py",
+      "sha256": "f471ee2f0a5c5d0d435100869ea2321517a0ab2da8ca43f7553632f3ce6e1258"
+    },
+    {
+      "bytes": 8698,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/ft8_private.py",
+      "sha256": "6a37b80cda099f03a71b563e724378964d12a02f34245351bafbe3899f7aacff"
+    },
+    {
+      "bytes": 2251,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/grant_resources.py",
+      "sha256": "03dc83b8b62248c5f5d2d35d6b8cc79e402c6527dad53a06856dea67a4e38993"
+    },
+    {
+      "bytes": 9674,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/io.py",
+      "sha256": "d5003b3d8d29e4c8e036b5e95c706bdb173f2ef4f86a83e57f5ed392feeb4d90"
+    },
+    {
+      "bytes": 13142,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/loaded.py",
+      "sha256": "897ae172f918e37a802bd2902eafed3df9afab63a901fe0cffb7b125e2cdd803"
+    },
+    {
+      "bytes": 3375,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/metadata_custody.py",
+      "sha256": "eb2fd26bdeec62933fa101a1b50ce1ba97ba7c022d38fc5635db59c25f51d731"
+    },
+    {
+      "bytes": 19170,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/metadata_window.py",
+      "sha256": "540423f77201a4c4a3f75ff9d009353a4a014c1b1ac479e37ba04103c98c8576"
+    },
+    {
+      "bytes": 9814,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/native_source.py",
+      "sha256": "e1c0c13885642ba2751a0f9ca562adffb152723107a24966d772524d1c827d2f"
+    },
+    {
+      "bytes": 1423,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/owned_domain.py",
+      "sha256": "95e5ed1dc09fcb204c21ed67edf49517a986f0e893f4ede9323a748692ffa541"
+    },
+    {
+      "bytes": 4276,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/parent_effects.py",
+      "sha256": "6f7871ad3466ec930f7e272487d7064370f396b0affd490629263b4becfcccf3"
+    },
+    {
+      "bytes": 9615,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/pending_checkpoint.py",
+      "sha256": "b4e01e8b6bee6d2ee60b3b6dca0b58fe32585297559a8f473b835671c93e913d"
+    },
+    {
+      "bytes": 2471,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/phase.py",
+      "sha256": "aa04ac835e5fe0db4f32f95bbb1e6208471601b2a40af61e4f508b61898c77fa"
+    },
+    {
+      "bytes": 22540,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/resources.py",
+      "sha256": "6f0bf1b7b1c290a88fe8a38f0b6109c858545d1a3ada8ba7dfe21a79d436247e"
+    },
+    {
+      "bytes": 3430,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/runtime_binding.py",
+      "sha256": "6d95cd8004589c54a3ed24781fb0e1a9a410bef75688db64e7f1a15acbbb6bba"
+    },
+    {
+      "bytes": 2834,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/stock.py",
+      "sha256": "85ce15bf4100ee4a98d56d34f439b9fa074ed56e7c2ab3e4cfb96251d64a49fa"
+    },
+    {
+      "bytes": 10584,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/storage_authorization.py",
+      "sha256": "749669f811d66c3cdad2fce2c70a52e1c93fab1004dad934fa371566cff09a75"
+    },
+    {
+      "bytes": 36721,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/typed_failure.py",
+      "sha256": "61c682808427a5b0b5077ef9ead50cc69af538a22ef9b6dc7a2f919ec82cdd89"
+    },
+    {
+      "bytes": 1458,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_migration_r2/validation.py",
+      "sha256": "13116b339b9dc270666d0493fe29a2d64665807365d0ec92fe608ad258382869"
+    },
+    {
+      "bytes": 14955,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/runtime/qf_typed_resource_heartbeat_r1.py",
+      "sha256": "f032fad29813fb2b71f8ac819d66af943023fe3ecf01a81f4e3910e3c9406133"
+    },
+    {
+      "bytes": 13090,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/canonical_api_blocks.py.txt",
+      "sha256": "f49e105797dfcaf33297c0e9dfebcd14d4104205e2d8f84fcf321faf897fbdaf"
+    },
+    {
+      "bytes": 34070,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/ft8_original_continuation.py",
+      "sha256": "e93cf96a5f6e70348146c73addca6875989423db1ca8414e6973fa1cb640199d"
+    },
+    {
+      "bytes": 10676,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/ft8_qf_d_ft2026_8_cached_artifact.py",
+      "sha256": "39f795d3755b876efd2a240d81527a1775a07c61970950758abf1bef8cc54330"
+    },
+    {
+      "bytes": 17589,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/ft8_qf_d_ft2026_8_child_restricted.py",
+      "sha256": "4dadc7d8269b1e21c24e96febfcb0f8a0babead92fee3fd0a449b78d63fe1962"
+    },
+    {
+      "bytes": 21085,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/ft8_qf_d_ft2026_8_parent_preparation.py",
+      "sha256": "78770621e799571092c6c0c2709c7a8fe3164a215d5c084cf49525678c7d6fab"
+    },
+    {
+      "bytes": 21756,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/ft8_qf_d_ft2026_8_parent_preparation_cached.py",
+      "sha256": "0e620f669a86ad587784588911d748f8a678bada8add34f36967feabe6874a30"
+    },
+    {
+      "bytes": 23886,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/ft8_qf_d_ft2026_8_storage.py",
+      "sha256": "b816ee84231c1c0ff307a9c99973dc8365481290332a5e7b7fbdda1bac05f8b3"
+    },
+    {
+      "bytes": 15955,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/ft8_qf_d_ft_metadata_audit_capture.py",
+      "sha256": "cd78d9b2bd2ea0a7675d5c01fec1033816ceffe0bdbcb7573404c9ebbfe732c5"
+    },
+    {
+      "bytes": 15971,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/ft8_qf_d_ft_metadata_audit_continuation.py",
+      "sha256": "6409c42366d0f244a49becb29efa85135105d562a27bfa56c702e47102e7c1aa"
+    },
+    {
+      "bytes": 24307,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/original_io_v3.py",
+      "sha256": "4626f1da89c31ddb860510a3901e4a0d9c2d809659f177d7d31065ba380c8ea2"
+    },
+    {
+      "bytes": 44099,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/original_stock_profile_v6.py",
+      "sha256": "016a06fa4ce87bbc40ae8b180aa015d9b58421d6494938961060dc659f71d2ef"
+    },
+    {
+      "bytes": 22088,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/qf_freqtrade_candidate_observation.py",
+      "sha256": "41d1f36736a854ad7bedeb3537a04395035409cf7cda635d07e02639910c8f90"
+    },
+    {
+      "bytes": 64237,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/qf_freqtrade_core_maintenance.py",
+      "sha256": "340ca68310e91d8c1ce08e2178b371d6229c8fb1d4106be64d0cee6567afdc98"
+    },
+    {
+      "bytes": 10696,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/qf_freqtrade_offline_metadata.py",
+      "sha256": "ff1e0e382af0d427c1e5e533edf853ce9d40bfecf46520291f664aeb2a08aff2"
+    },
+    {
+      "bytes": 55603,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/qf_freqtrade_staged_upgrade.py",
+      "sha256": "a03a98aedae0eba3aad627a8ebaa5364839fcc084a4615133310b0142de745fc"
+    },
+    {
+      "bytes": 13197,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/qf_native_execution_artifact.py",
+      "sha256": "9dbbc4140fac2dbcfb8eaad2cc968f9b1fa01d1766609a85257dcd83ef33331c"
+    },
+    {
+      "bytes": 11851,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/qf_native_execution_contract.py",
+      "sha256": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673"
+    },
+    {
+      "bytes": 29493,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/qf_research_cashflow.py",
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b"
+    },
+    {
+      "bytes": 2618,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/research_deterministic_grant_forward_v3.diff",
+      "sha256": "a9f1987c011d04aefc0939f37cb658b9b73330601dd7f493c74b4a4105e67b1e"
+    },
+    {
+      "bytes": 75345,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/research_deterministic_grant_forward_v3.py",
+      "sha256": "bd03c1f1ba17fb704bb256efc01de0150ea54c7ef2402e47da02d3fe80934725"
+    },
+    {
+      "bytes": 70516,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/research_deterministic_grant_forward_v4.py",
+      "sha256": "8c3317cf0f8ad6dea055357c44ed5fc7806acef376a57ecc41392afaa45207eb"
+    },
+    {
+      "bytes": 75221,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/research_deterministic_grant_original.py",
+      "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6"
+    },
+    {
+      "bytes": 17830,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/source/resource191/upstream/runtime_binding.py",
+      "sha256": "c643b4d49e9e6813fc710b97bb1ac0169d6bbb33c643f84722f40e20a08fae19"
+    },
+    {
+      "bytes": 1882,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/ADOPTED_RELEASE_IDENTITY.json",
+      "sha256": "e92edc9bbdcc8207ad0e5ce54d4028cfbeb8cda5a35801f4b8d4f5c44d76fc43"
+    },
+    {
+      "bytes": 170241,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/ADOPTED_MANIFEST.json",
+      "sha256": "c586d3bb67d94a9c387e3149eda8026a6444e4aaf23d8aa01f29754b7342367c"
+    },
+    {
+      "bytes": 3573,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/PRESERVATION_AND_INVERSE.json",
+      "sha256": "3f6bf06fb8e73abd16c7f1e0b4c1b6be9f00c8e4770aa7211b006ec694c50645"
+    },
+    {
+      "bytes": 8766,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/SOURCE_REVIEW.json",
+      "sha256": "24551fe7432d44090ebbe910e7fafb02b305fec861252d07aff168e85aec92fe"
+    },
+    {
+      "bytes": 5789,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/PUBLICATION_REVIEW.json",
+      "sha256": "55834d98f79d5fee94c172e04bc9d139314ff5f1bf4f76752e500a0e63bf3bc3"
+    },
+    {
+      "bytes": 7852,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/ACTUAL_ADOPTION_REVIEW.json",
+      "sha256": "e20712222c1e48e3fac5b036ca539b95758a30563707413fc207652c6f0076f2"
+    },
+    {
+      "bytes": 14741,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker192-integrated-20261015/HOST_SOURCE_REVIEW.json",
+      "sha256": "6707c391eaaa5d64c3235fa36dc903ac25def92fce6476467d5e917300b319e5"
+    },
+    {
+      "bytes": 609,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/WORKER192_SOURCE_REBUILD_ACTUAL.json",
+      "sha256": "2cbc0405b965bcc4018582206ed3546538568d2540c632e67007392433daf7b5"
+    },
+    {
+      "bytes": 386,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/WORKER192_SOURCE_REBUILD_GUARDS_ACTUAL.json",
+      "sha256": "9198ba363181b764a26b7c0e1bfec1bb84ec76e30fe632db640c878f81888b75"
+    }
+  ],
+  "schema": "independent_worker192_source_rebuild_checks_v1",
+  "scope": "Exact self-text125 + fixed190 archive reconstructs295. No implementation/runtime/production/economic re-review.",
+  "untested": [
+    "Independent native CLI physical full-tree output/per-file durability was not rerun; Main actual record corroborates it, independent final output is hash-only.",
+    "No concurrent output-parent substitution, power-loss recovery, Windows behavior, component semantics, package recompression identity or financial/economic qualification."
+  ],
+  "verdict": "EXACT_CONTENT_REBUILD_VERIFIED_ALIAS_GUARANTEE_OVERSTATED"
+}

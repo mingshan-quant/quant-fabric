@@ -1,0 +1,13 @@
+{
+  "utc": "2026-10-14T22:24:37.484Z",
+  "decision": "MAIN_CONSUMED_LIMITED_ACTUAL_WORKER192_PACKAGE_ADOPTION",
+  "review_sha256": "e20712222c1e48e3fac5b036ca539b95758a30563707413fc207652c6f0076f2",
+  "reviewer": "01a13a03-0522-7632-aa06-49d447a90d1d",
+  "actual_auto_task": "worker-self-update-local-01-001-170",
+  "result_and_pending_activation_same_commit": 7929,
+  "completed_commit": 7931,
+  "Worker_generation": "ec6ecc8c8c7d45a8a2a60e7448fc4c97",
+  "inflight_later_task_preserved": true,
+  "not_a_Hermes_Registry_Host_IO_engine_or_economic_acceptance": true,
+  "old_HELD_UNKNOWN_fees_preserved": true
+}

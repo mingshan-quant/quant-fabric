@@ -1,0 +1,182 @@
+{
+  "schema": "independent_fixed_Host_install_inputs_r2_source_review",
+  "decision": "SOURCE_GO",
+  "verdict": "QUALIFIED_HOST_INSTALL_INPUTS_SOURCE_ONLY_NOT_NATIVE_FIRST_INIT_CALLER_OR_FINAL_RELEASE",
+  "scope": "Only HOST_INSTALL_CLOSURE.json a32c5bb194770f615eea4338d1c8dfc40fbe59ff66ecf773245a5770d67bf184 and its exact nine members. Not the still-changing first-init caller; not final Dewey/Cloud composition, installed Host or native-success acceptance.",
+  "author_participation": false,
+  "reviewer_implemented_author_code": false,
+  "manifest": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/resource-native-first-init-plan-r1/forward-r2/HOST_INSTALL_CLOSURE.json",
+    "bytes": 2189,
+    "sha256": "a32c5bb194770f615eea4338d1c8dfc40fbe59ff66ecf773245a5770d67bf184"
+  },
+  "members": [
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/resource-native-first-init-plan-r1/forward-r2/compose_handoff_hooks.py",
+      "bytes": 5789,
+      "sha256": "c76107e30039308b9c99ad0a8fa6a63c1c84d4b5cf4b6caf3b76e3405da21216"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/resource-native-first-init-plan-r1/forward-r2/inputs/local_worker_client.191.py",
+      "bytes": 722554,
+      "sha256": "5c1e7f1e20f584599a721b30eacf41b78f96b0dfc7b02b69d62fce02fd912799"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/resource-native-first-init-plan-r1/forward-r2/inputs/qf_host_handoff.original-r3.py",
+      "bytes": 47477,
+      "sha256": "7809f1cd16d81bde38b87ded6e13d457d17930f0d55bd6a72abeb98c72d082fa"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/resource-native-first-init-plan-r1/forward-r2/inputs/Hilbert_PRE_FREEZE_HOST_IMAGE_COUNTEREXAMPLE.json",
+      "bytes": 4539,
+      "sha256": "afac216a237ce4ba839526b12294283d3787341f4a7759164124c839196f49d9"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/resource-native-first-init-plan-r1/forward-r2/candidate/local_worker_client.py",
+      "bytes": 724275,
+      "sha256": "854bdea39f9e9ea56b46c53423b755d5a4e82f1fbb2468e45edb07115eb208a3"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/resource-native-first-init-plan-r1/forward-r2/candidate/qf_host_handoff.py",
+      "bytes": 47712,
+      "sha256": "f3dfe46df424661f646090f094d077e67bd2cf17cfe6abc67d3a946eea625903"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/resource-native-first-init-plan-r1/forward-r2/candidate/qf_host_handoff_state.py",
+      "bytes": 12516,
+      "sha256": "ac7555dd2b0a9508743960ba65b1664841d36d305f093dc61ef025a05486f71e"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/resource-native-first-init-plan-r1/forward-r2/candidate/HostHandoffNative.ps1",
+      "bytes": 14872,
+      "sha256": "90c5f2696d4bbe289b280a648fe1f7df0e7b198fd2ac04023e2807487d2aaa4e"
+    },
+    {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/resource-native-first-init-plan-r1/forward-r2/candidate/qf_host_handoff_bridge_v1.py",
+      "bytes": 764,
+      "sha256": "2e903d90395fa79478d1f33b8f62c5326c45d62e9b484ecb063c6e5e6d076e7b"
+    }
+  ],
+  "preserved_D_guard": {
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/resource-native-first-init-plan-r1/fixed/qf_d_config_origin.py",
+    "bytes": 53386,
+    "sha256": "4266723bf9cdb0c27e3608ec14353e8a6ee31bc266a25448877f5e8ba4ea8480"
+  },
+  "blocking_findings": [],
+  "closed_original_counterexample": {
+    "id": "HOST_CLASSIFIER_ACCEPTS_WRONG_ACTUAL_IMAGE",
+    "original_file": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/host-lifecycle-forward-r2/PRE_FREEZE_HOST_IMAGE_COUNTEREXAMPLE.json",
+    "original_sha256": "afac216a237ce4ba839526b12294283d3787341f4a7759164124c839196f49d9",
+    "original_source_sha256": "7809f1cd16d81bde38b87ded6e13d457d17930f0d55bd6a72abeb98c72d082fa",
+    "fixed_source_sha256": "f3dfe46df424661f646090f094d077e67bd2cf17cfe6abc67d3a946eea625903",
+    "status": "CLOSED_FOR_THE_FIXED_NINE_INPUT_CLOSURE",
+    "changed_function": "Native.host_source",
+    "repair": "Actual native process image must equal fixed C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe before argv parsing. Restoring only the new first predicate produces the original helper AST exactly; source/config/file-object checks are not removed.",
+    "independent_checks": "Fixed PowerShell positive passes; wrong actual image with otherwise legal argv0/argv, same basename on another drive, wrong release script, wrong config and wrong owner refuse.",
+    "prior_artifacts_preserved": true,
+    "no_claim_original_D_guard_was_bypassed": true
+  },
+  "exact_composition": {
+    "base_source_sha256": "5c1e7f1e20f584599a721b30eacf41b78f96b0dfc7b02b69d62fce02fd912799",
+    "composer_sha256": "c76107e30039308b9c99ad0a8fa6a63c1c84d4b5cf4b6caf3b76e3405da21216",
+    "preview_source_sha256": "854bdea39f9e9ea56b46c53423b755d5a4e82f1fbb2468e45edb07115eb208a3",
+    "reproduce_in_memory_equals_preview_bytes": true,
+    "changed_worker_methods": [
+      "_execute_verify_freqtrade_install",
+      "_execute_worker_supervisor_recovery_canary",
+      "_flush_result_outbox",
+      "_perform_supervisor_restart_if_ready",
+      "_release_local_task_after_commit",
+      "_restore_durable_task_state",
+      "_resume_interrupted_commit",
+      "claim_task",
+      "heartbeat",
+      "submit_result"
+    ],
+    "no_other_worker_changes_in_this_composition": true,
+    "preview_semantic_version": "1.1.23.191",
+    "preview_is_publishable": false
+  },
+  "accepted_protection_checks": [
+    {
+      "area": "Actual process image -> argv -> source/config -> object binding",
+      "result": "Native chain starts from actual observed process rows and SYSTEM ownership; fixed Host image predicate precedes exact10-argument Host syntax. Release-root script location and fixed local-01 config remain strict. Binding records distinct old-source object and target object, exact scheduler action/definition, active release, current package and physical child interpreter mapping. New-lineage check requires new generation, later process creation, actual target Host path/object and original task binding; old same-byte189/190 diagnostic objects are not merged into adoption."
+    },
+    {
+      "area": "Original ACK -> durable handoff",
+      "result": "Both submit_result and actual _flush_result_outbox note_ack before original research ACK bookkeeping. In the outbox path, handoff-persist failure preserves the outbox for original idempotent-result reconciliation; it does not remove it as settled. Immutable events bind intent/task/claim/generation/node/status/payload digest. Same event replay is idempotent; changed claim replay refuses."
+    },
+    {
+      "area": "Settled -> foreground child exit",
+      "result": "Local release requires no pending outbox and successful durable note_settled before ACKED/claim clear. Supervisor path now checks settled and exact exit_decision BEFORE typed-resource retirement or local release. HOLD and ABORT cannot retire the resource or exit the child. Only GO reaches original foreground-child exit."
+    },
+    {
+      "area": "Durable restart and heartbeat",
+      "result": "WAITING_SUPERVISOR_RESTART is restored with original task/claim generation, not rewritten into a new claim or re-executed business task. COMMITTING recovery only resubmits existing result and returns to restart waiting. Owned-canary bridge prevents heartbeat terminal release from erasing that waiting phase; ordinary unrelated terminal handling is not replaced."
+    },
+    {
+      "area": "Canary and recovery replay",
+      "result": "Original preparation ACK alone cannot advance without settled. Exact canary request is checked against original current claim; disable/marker journal precede effects. Canary ACK alone cannot allow exit until settled success. Recovery journals start_attempted/START_UNKNOWN before Run; on exception/restart it observes instead of starting twice. Owned marker/scheduler restoration and new-lineage observation lead to terminal adoption or explicit held/abort states."
+    },
+    {
+      "area": "Restore normal claim",
+      "result": "Claim guard blocks ARMED/EXIT_ALLOWED/RECOVERING/START_UNKNOWN and related original transition states; READY/WAIT_CANARY retain original ordinary-task semantics before exact canary admission. Normal claims reopen only outside the state machine's blocking phases, with actual first-init D Host guard still separately enforced."
+    }
+  ],
+  "independent_source_checks": {
+    "count_distinct_cases": 22,
+    "actual_results": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/host-lifecycle-forward-r2/host-install-closure-r2/AUDIT_RESULTS.json",
+    "reproducer": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/host-lifecycle-forward-r2/host-install-closure-r2/audit_host_inputs.py",
+    "methods": "Exact source AST and pure in-memory composer/state-machine operations. Callback imports resolve only to explicit inert fake modules; no private Worker runtime, ctypes/Windows, SDK/API/Hub, real task dispatch or database invocation.",
+    "actual_native_Windows_or_Hub_executed": false,
+    "network_or_paid_or_external_send": false,
+    "future_receipt_or_grant_generated": false,
+    "test_state_inputs": "Synthetic in-memory only; not emitted or accepted as Main runtime/claim/native-success receipts.",
+    "old_author_or_full_project_suites_rerun": false,
+    "first_independent_harness_attempt": {
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/host-lifecycle-forward-r2/host-install-closure-r2/HARNESS_ATTEMPT_01.json",
+      "preserved": true,
+      "meaning": "Missing inert now_iso dependency in selected callback fixture; corrected in reviewer harness only. Not a source defect or hidden successful first attempt."
+    }
+  },
+  "applicable_composition_qualification": {
+    "Dewey": "May use these exact inputs for the user-authorized new semantic Host/Worker composition. This is not approval to publish the191 preview or silently change these inputs.",
+    "final_release": "Final new Worker Cloud two-method/prelude integration, full runtime pins, package manifest/bridge inclusion and final artifact identity remain the separate scoped composition/review work stated by Main/Bohr. This ticket supplies Host input qualification, not that final artifact signature.",
+    "required_runtime_manifest_contract": {
+      "host_handoff_contract": "worker_host_handoff_local_v1"
+    },
+    "required_members_in_actual_release": [
+      "qf_host_handoff.py",
+      "qf_host_handoff_state.py",
+      "HostHandoffNative.ps1",
+      "qf_host_handoff_bridge_v1.py",
+      "composed local_worker_client.py",
+      "original qualified WorkerHost.ps1"
+    ],
+    "caller": "Native-first-init caller, its REVIEW policy/material manifest/real Main binding and original v6 one-init dispatch remain excluded and require their own fixed affected review. This Host ticket is not QUALIFIED_NATIVE_FIRST_INIT_SOURCE_ONCE and must not be inserted as its native intent qualification receipt.",
+    "native_success_not_source_precondition": true,
+    "no_new_Owner_or_global_review_gate": true
+  },
+  "old7919_boundary": {
+    "diagnostic": "origin_Host_path_changed",
+    "same_SHA_different_FileId_and_path": "Retained as finite observation, not historical task-launch or adoption proof.",
+    "old_D_guard_sha256": "4266723bf9cdb0c27e3608ec14353e8a6ee31bc266a25448877f5e8ba4ea8480",
+    "original_strict_D_guard_unchanged": true,
+    "current_or_future_Host_success_not_fabricated": true
+  },
+  "qualifications": {
+    "exact_nine_Host_inputs_source_GO": true,
+    "first_init_caller_source_GO": false,
+    "final_new_Worker_release_qualified_here": false,
+    "actual_Host_adoption_or_native_first_init_success": false,
+    "resource_research_financial_Root_grant_or_fullMission_acceptance": false,
+    "actual_Windows_or_Hub_action_by_reviewer": false,
+    "old_FTS_scope_reopened": false
+  },
+  "preservation": {
+    "prefreeze_APPLICABILITY_REVIEW": "Unchanged, remains provisional historical artifact.",
+    "prefreeze_counterexample": "Unchanged; now explicitly closed only for fixed f3d helper in this manifest.",
+    "author_files_modified": false,
+    "writer_scope": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/host-lifecycle-forward-r2"
+  }
+}
