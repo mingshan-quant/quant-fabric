@@ -1,0 +1,71 @@
+{
+  "chunks": [
+    {
+      "bytes": 12001,
+      "path": "chunk-001.b64",
+      "sha256": "95ea0881a93ade86d3a38354a9fadca644eef4c65322d9a44e99dd3fc8274678"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-002.b64",
+      "sha256": "94ed82ad69fb20346e5fc3c1c9925045e88622bf15159b28b7d4c085aa57163c"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-003.b64",
+      "sha256": "e117eb9d8f050a536e69dea4278286ade8850c42fd06f58a7ac97cb1cc3b61b6"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-004.b64",
+      "sha256": "bbde274da9cb518f82607aafdb8e828d9041e2107f524b89bcca8df9b5894ca2"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-005.b64",
+      "sha256": "bf1b4b3c0685cb327b0cc71eddadceea3e09cb1aa96e461a61f817f15d320687"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-006.b64",
+      "sha256": "e9e5f5b1aa2eb900b866ca8006d10425ed0318a81943ce14dfd4d6c26ee9d7a9"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-007.b64",
+      "sha256": "91d15adee81aaae0fbceafd66fca16f4f5ccf2c9829f3d4e0db500f90944869e"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-008.b64",
+      "sha256": "a3614dddcf2918874db7fb1289c6a47a0cfc72014737a063dd4600eae4661398"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-009.b64",
+      "sha256": "5e794ff9e507168d168692097a0df3f939c381184bbff33bf6dab7cc9ced04be"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-010.b64",
+      "sha256": "b508a37aec37419f456257a1a432a2faa821157268fdd0678dda0146da35d0cd"
+    },
+    {
+      "bytes": 6385,
+      "path": "chunk-011.b64",
+      "sha256": "f39ef0b2dcc5dd9b414186bfdb7bf927bbddbc5a4d7cf9c2ce10fb2c50a96fe3"
+    }
+  ],
+  "decoder_memory_limit_bytes": 134217728,
+  "encoding": "base64-xz-utf8-json",
+  "logical_bytes": 550334,
+  "logical_members": 88,
+  "manifest_sha256": "a1b8b9c7e275b07b3461ce95bad929c9d4da2dbf91da1cf2dc440c7d0a136fd9",
+  "max_raw_output_bytes": 640182,
+  "raw_bytes": 640181,
+  "raw_sha256": "096a8327ad3624512981fb5d84575e945b5ef77a10e845e57b8b0ca6919c1c2a",
+  "schema": "exact_source_handoff_transport_v2",
+  "single_chunk_native_output_bytes_max": 12001,
+  "xz_bytes": 94788,
+  "xz_sha256": "7236e2aee933d3d2cce1d74b8d83aac23d764a82eb66d6c8b390c3f62e4e069f"
+}

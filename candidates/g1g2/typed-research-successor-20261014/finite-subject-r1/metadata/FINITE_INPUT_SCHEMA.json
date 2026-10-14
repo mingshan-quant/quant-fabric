@@ -1,0 +1,29 @@
+{
+  "schema": "finite_subject_original_intake_inputs_contract_v1",
+  "source_stage_inputs": [
+    "manifest",
+    "p0",
+    "p1",
+    "p2",
+    "criteria",
+    "judge_runtime_attestation"
+  ],
+  "criterion_order": "scope/catalog prepared -> actual criteria frozen -> new manifest construction -> actual source P0/P1/P2 -> runtime no-mutation attestation -> original inputs validation",
+  "Source_review_not_native": true,
+  "original_source_candidates": "a16fd01 exact53 reception",
+  "issuer_python": "Main03:44:06UTC actual current216 physical interpreter scalar fixed in ISSUER_PYTHON.json; Cloud did not re-read binary",
+  "scope_before": "Main02:40:42 observed ABSENT; actual native CAS recheck required",
+  "market_archives": "exact original three refs retained; no binary export or renamed source reading claimed",
+  "proofs_not_prerequisites": [
+    "future_grant",
+    "future_Hermes_signature",
+    "future_native_success",
+    "future_economic_result"
+  ],
+  "live_execution_remaining": [
+    "actual typed_IO strategy_file_name/Job/parent effects acceptance",
+    "full resource protocol with retained reservations, actual day/source facts",
+    "current scope and claim/lease/source/package identity",
+    "actual original finite grant/register/admission"
+  ]
+}

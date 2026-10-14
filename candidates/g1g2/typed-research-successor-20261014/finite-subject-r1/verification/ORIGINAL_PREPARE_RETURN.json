@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "-B",
+    "/workspace/typed-research-successor-20261014/finite-subject-r1/runtime/original-intake/prepare_deterministic_intake_request.py",
+    "--root",
+    "/workspace/typed-research-successor-20261014/finite-subject-r1/root",
+    "--spec-path",
+    "04_reports/finite-research187-20261014-r1/intake-spec.json",
+    "--spec-sha256",
+    "75216608aa9dd0b804b72b5bc89f9e0d04b91d737f714229756a0a009e160325"
+  ],
+  "exit_code": 0,
+  "source_validation_only": true,
+  "production": false
+}

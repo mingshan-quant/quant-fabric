@@ -1,0 +1,36 @@
+{
+  "P_bytes": null,
+  "critical_Source_scope": "Original Hermes inputs accepts this exact new subject with live=False; current e9 source shape, actual187 binding and fixed current216 Python scalar; no future receipt required for source review",
+  "current_resource_composition": "R3 limited source GO plus new MetadataCheckpoint applicability CE: NO_GO until separately reviewed tiny forward delta",
+  "epoch_window": "2026-10-14T04:15:39.571745+00:00",
+  "exit_code": 0,
+  "grant_issued": false,
+  "live_issue_and_execution_gates": [
+    "Current Root/scope/window/source/Registry identity and actual enrollment receipt",
+    "Exact original3 marketZIP refs must be present and matched for catalog/register; Root did not read binaries",
+    "Typed FT8 IO/Job/health/cost/parent effects source composition and actual adoption",
+    "Qualified full v3 producer plus reviewed exact issuer forward consumer and scope/RUN rebind; old original v1 cannot accept v3",
+    "Current day charge, real reservations/queues/currentJob, remaining budget/RAM/D recovery margins",
+    "Original preregistration/semantic dedup and grant/register/admission; DEVELOPMENT exposure retained"
+  ],
+  "native_enrollment": "Main uses genuine qualified native Hermes parent/READY/Registry once after fresh Root, policy and scope CAS; do not directly invoke signer or substitute Root actor strings",
+  "old_7754_changed": false,
+  "preparation_result": "ORIGINAL_INPUTS_VALIDATED_NOT_ENROLLED",
+  "protected_policy_candidate": {
+    "path": "04_reports/finite-research187-20261014-r1/protected-policy-candidate-r2.json",
+    "sha256": "a4af0bcb5eb80a1dc9013acb4ac6c9df541f24a00fc6cf5c02cd60937de2472a"
+  },
+  "request": {
+    "path": "04_reports/finite-research187-20261014-r1/native-intake-request.json",
+    "sha256": "0cf52e1fd8621c74a044dd3e96976db57ecc87945a0fcfca904f7d8133ea1782"
+  },
+  "schema": "finite_subject_source_ready_handoff_v1",
+  "scope_window": {
+    "expires_at": "2026-10-14T06:45:39.571745+00:00",
+    "not_before": "2026-10-14T03:45:39.571745+00:00"
+  },
+  "source_stage_authority": false,
+  "stable_read_bytes": 169171,
+  "stable_read_files": 21,
+  "task_dispatch": false
+}

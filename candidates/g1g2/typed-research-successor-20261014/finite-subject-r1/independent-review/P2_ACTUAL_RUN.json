@@ -1,0 +1,199 @@
+{
+  "schema": "independent_P2_finite_subject_actual_run_v1",
+  "status": "PASS",
+  "subject_manifest_sha256": "9b072bcbdeb46dd5fa743dc869450b24a3293eb32e8e8d088e551dc43ad309e1",
+  "criteria_sha256": "0ae5f07e57d127cb8c61fc4ae00c73f7e579ce4903fe6afc61ddd8938adcf702",
+  "actual_utc": "2026-10-14T03:53:08.540345+00:00",
+  "reviewer_identity": "/root/native_assembly_review_r2",
+  "cases": [
+    {
+      "name": "new_subject_refs_exact_original_bytes",
+      "status": "PASS"
+    },
+    {
+      "name": "criteria_scope_uses_original_encoded",
+      "status": "PASS"
+    },
+    {
+      "name": "criteria_closed_before_manifest_construction",
+      "status": "PASS"
+    },
+    {
+      "name": "finite_issue_revoke_only_no_model_or_dispatch",
+      "status": "PASS"
+    },
+    {
+      "name": "one_epoch_three_executions_single_slot",
+      "status": "PASS"
+    },
+    {
+      "name": "06_AsiaShanghai_two_billion_preserved",
+      "status": "PASS"
+    },
+    {
+      "name": "three_trial_implicit_time_within_epoch",
+      "status": "PASS"
+    },
+    {
+      "name": "window_finite_with_explicit_planned_epoch",
+      "status": "PASS"
+    },
+    {
+      "name": "current_e9_profile_binding",
+      "status": "PASS"
+    },
+    {
+      "name": "current_API986_owner_binding",
+      "status": "PASS"
+    },
+    {
+      "name": "review_scope_not_live_authority",
+      "status": "PASS"
+    },
+    {
+      "name": "program_research_only_disabled_0",
+      "status": "PASS"
+    },
+    {
+      "name": "same_exposed_development_not_new_OOS_0",
+      "status": "PASS"
+    },
+    {
+      "name": "same_cost_strategy_semantic_identity_0",
+      "status": "PASS"
+    },
+    {
+      "name": "no_paid_live_fetch_or_automatic_promotion_0",
+      "status": "PASS"
+    },
+    {
+      "name": "current_187_cashflow_identity_0",
+      "status": "PASS"
+    },
+    {
+      "name": "archive_ref_only_0_8b038bfd8fffe0c0f4591ca6a684813c853a6c53cf9bec96e858f3305f56afd7",
+      "status": "PASS"
+    },
+    {
+      "name": "program_research_only_disabled_1",
+      "status": "PASS"
+    },
+    {
+      "name": "same_exposed_development_not_new_OOS_1",
+      "status": "PASS"
+    },
+    {
+      "name": "same_cost_strategy_semantic_identity_1",
+      "status": "PASS"
+    },
+    {
+      "name": "no_paid_live_fetch_or_automatic_promotion_1",
+      "status": "PASS"
+    },
+    {
+      "name": "current_187_cashflow_identity_1",
+      "status": "PASS"
+    },
+    {
+      "name": "archive_ref_only_1_e132016abc7e342b7977e34749344ecdd9be2c4bfb21914dee541bde35157789",
+      "status": "PASS"
+    },
+    {
+      "name": "program_research_only_disabled_2",
+      "status": "PASS"
+    },
+    {
+      "name": "same_exposed_development_not_new_OOS_2",
+      "status": "PASS"
+    },
+    {
+      "name": "same_cost_strategy_semantic_identity_2",
+      "status": "PASS"
+    },
+    {
+      "name": "no_paid_live_fetch_or_automatic_promotion_2",
+      "status": "PASS"
+    },
+    {
+      "name": "current_187_cashflow_identity_2",
+      "status": "PASS"
+    },
+    {
+      "name": "archive_ref_only_2_ee94d346a8773200c6724798eca3a27ba865ec9301b965465745d9b29ccb597c",
+      "status": "PASS"
+    },
+    {
+      "name": "new_program_task_ids_unique",
+      "status": "PASS"
+    },
+    {
+      "name": "metadata_engine_explicit_not_runnable",
+      "status": "PASS"
+    },
+    {
+      "name": "shared100_task_cap_not_daily_reset",
+      "status": "PASS"
+    },
+    {
+      "name": "unknown_old_charge_and_failed_7754_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "bool_epoch_cap",
+      "status": "PASS"
+    },
+    {
+      "name": "zero_exec_cap",
+      "status": "PASS"
+    },
+    {
+      "name": "bool_uid",
+      "status": "PASS"
+    },
+    {
+      "name": "negative_revoke_gen",
+      "status": "PASS"
+    },
+    {
+      "name": "caller_new_field",
+      "status": "PASS"
+    },
+    {
+      "name": "model_op",
+      "status": "PASS"
+    },
+    {
+      "name": "owner_wrong_digest",
+      "status": "PASS"
+    },
+    {
+      "name": "limit_bool",
+      "status": "PASS"
+    },
+    {
+      "name": "parallel_limit",
+      "status": "PASS"
+    },
+    {
+      "name": "wrong_profile_source_binding",
+      "status": "PASS"
+    }
+  ],
+  "tests": 43,
+  "original_source_replay_cases": 28,
+  "review_scope": "DETERMINISTIC_RESEARCH_DELEGATION_ONLY",
+  "native_acceptance": false,
+  "live_resources": false,
+  "paid_calls_authorized": false,
+  "market_archive_read": false,
+  "Root_or_OOS_changed": false,
+  "grant_issued": false,
+  "protected_policy_deployed": false,
+  "activity_metering": null,
+  "activity_metering_reason": "No reliable per-review platform inference/backend/billing telemetry exposed.",
+  "live_limits": [
+    "current frozen scope binds original0745 v1 issuer; resource v3 requires explicit forward scope/profile/issuer adoption before live issue",
+    "typed IO/Job/parent effects and actual P/day resources still need source/live gates",
+    "native intake/activation/Signer/Registry/current-scope CAS remain original supported enrollment outputs, not future receipt source-review prerequisites"
+  ]
+}

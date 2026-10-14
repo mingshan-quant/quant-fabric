@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "path": "04_reports/finite-research187-20261014-r1/criteria-r2.json",
+    "sha256": "0ae5f07e57d127cb8c61fc4ae00c73f7e579ce4903fe6afc61ddd8938adcf702"
+  },
+  "judge_runtime_attestation": {
+    "path": "04_reports/finite-research187-20261014-r1/runtime-attestation.json",
+    "sha256": "abef4a863e1cc9ddf989d1b7708e13af47fb0500e18882b1b7ad9778ce3f73a1"
+  },
+  "manifest": {
+    "path": "04_reports/finite-research187-20261014-r1/manifest-r2.json",
+    "sha256": "9b072bcbdeb46dd5fa743dc869450b24a3293eb32e8e8d088e551dc43ad309e1"
+  },
+  "p0": {
+    "path": "04_reports/finite-research187-20261014-r1/p0.json",
+    "sha256": "74bef4b4c14b6e5ba34f5b1960c3268223465c250210b144b67712eda02acd58"
+  },
+  "p1": {
+    "path": "04_reports/finite-research187-20261014-r1/p1.json",
+    "sha256": "be43aecb98ac5d02aa28efc8aab642694fe1568362e668db0d6b2b3736da81df"
+  },
+  "p2": {
+    "path": "04_reports/finite-research187-20261014-r1/p2.json",
+    "sha256": "c4ec36752005af3db494ce667c4825adeb3bf9e67393909f65d79f22a37b74de"
+  },
+  "scope_before_sha256": null
+}

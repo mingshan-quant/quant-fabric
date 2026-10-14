@@ -1,0 +1,45 @@
+{
+  "schema": "independent_new_subject_P2_acceptance_v1",
+  "status": "PASS",
+  "scope": "DETERMINISTIC_RESEARCH_DELEGATION_ONLY",
+  "subject_manifest_sha256": "9b072bcbdeb46dd5fa743dc869450b24a3293eb32e8e8d088e551dc43ad309e1",
+  "criteria_sha256": "0ae5f07e57d127cb8c61fc4ae00c73f7e579ce4903fe6afc61ddd8938adcf702",
+  "reviewer_identity": "/root/native_assembly_review_r2",
+  "constructor_identity": "Cloud /root finite-subject-r1 constructor",
+  "independent_of_constructor": true,
+  "original_replay_cases": 28,
+  "independent_cases": 43,
+  "P0_P1_preserved": true,
+  "old_failed_freeze_preserved": true,
+  "material_and_market_scope": "Original three DEVELOPMENT-exposed semantic/cost/strategy identities retained; newprogram/task IDs; ZIP references only, no archive/sample/OOS/native execution",
+  "authorization_scope": "Owner words separated from external proposal;100CNY same-task shared cap not daily/per-agent refresh; current billing/old-charge UNKNOWN retained; no model calls or paid authority granted by review",
+  "current_binding": "Worker187 actual source/package/semantic/generation and RUNe9/API986 identity sources fixed; no claim of live typed engine/native authority",
+  "remaining_live_gates": [
+    "Original native activation/signing/Registry/current-scope CAS and actual resources are enrollment/execution obligations, not future success receipts needed for this source review",
+    "Current0745-v1 issuer scope must forward-adopt resource v3 producer/consumer before live issue; no old schema relabel",
+    "Resource R3 new author-discovered MetadataCheckpoint compatibility CE means that source component current composition is NO_GO pending exact forward subclass qualification; frozen R3 and prior review retained",
+    "FT8 typed Job/parent effect/IO source plan remains unfinished/live unsupported;FT9 formal migration proceeds independently"
+  ],
+  "activity_all_unmetered": true,
+  "unmetered_reason": "Platform exposed no reliable per-review model/backend/billing telemetry; exact schema values are null with explicit reasons.",
+  "canonical_reviews": [
+    {
+      "path": "04_reports/finite-research187-20261014-r1/p2.json",
+      "bytes": 2134,
+      "sha256": "c4ec36752005af3db494ce667c4825adeb3bf9e67393909f65d79f22a37b74de"
+    },
+    {
+      "path": "04_reports/finite-research187-20261014-r1/activity/p2-evidence.json",
+      "bytes": 359,
+      "sha256": "cb2966ff1738c64fa5ce932d8605a60361870dcbdf35b59426cc5b6873cc05d6"
+    },
+    {
+      "path": "04_reports/finite-research187-20261014-r1/activity/p2-raw-run.json",
+      "bytes": 5089,
+      "sha256": "1f0caade715288132112a87d6af9a7db13bb6ba2a47e6d923c805845e1dc3f21"
+    }
+  ],
+  "native_or_resource_PASS": false,
+  "new_grant": false,
+  "economic_result": false
+}

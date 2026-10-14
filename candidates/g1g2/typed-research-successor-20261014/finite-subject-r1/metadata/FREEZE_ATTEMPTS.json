@@ -1,0 +1,5 @@
+{
+  "first_attempt": "scope_sha256 used compact digest rather than original g.encoded pretty+LF; actual source review rejected exact_current_root_scope_criteria before PASS; retained old criteria/manifest bytes",
+  "fix": "new criteria-r2 and manifest-r2 with original encoded scope digest, new actual freeze order; original failed candidates not authority",
+  "production": false
+}

@@ -1,0 +1,10 @@
+{
+  "activity_sha256": "00bf5bb7d48e86fdf6c034c6c8282ae5056769247ea7d4cd538518897fa96aee",
+  "raw_run_refs": [
+    {
+      "path": "04_reports/finite-research187-20261014-r1/activity/p0-raw-run.json",
+      "sha256": "ca14e42a4b2dd46cd2070c404cc3008144979d43d0bd52fe15bfe185785acea7"
+    }
+  ],
+  "schema_version": "engineering_review_activity_evidence_v1"
+}
