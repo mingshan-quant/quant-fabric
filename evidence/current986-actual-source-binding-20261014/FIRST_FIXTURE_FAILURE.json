@@ -1,0 +1,12 @@
+{
+  "schema": "author_fixture_first_failure_preserved_v1",
+  "collector_sha256": "922443dbcefad3c80012f60f4dcc1fa02f6e3df3d00f5d974fd77a0c75060c09",
+  "test_sha256": "1811d65ee7188aa4d98fa15a765d4883bf1e986657fab8b0c6064c136b5045f5",
+  "exit_code": 1,
+  "tests": 15,
+  "passed": 14,
+  "failed": "test_dynamic_root_keeps_exact_missing_no_default_substitution",
+  "cause": "Fixture assumed PROJECT_ROOT was the first sorted path/pin entry; PREENGINE_READER_SHA correctly sorts before it. Change assertion to exact named entry, not collector selection.",
+  "elapsed_test_seconds": 0.037,
+  "application_or_hub_execution": false
+}

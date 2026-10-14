@@ -1,0 +1,11 @@
+{
+  "utc": "2026-10-14T10:54:41.776Z",
+  "returncode": 0,
+  "collector_sha256": "922443dbcefad3c80012f60f4dcc1fa02f6e3df3d00f5d974fd77a0c75060c09",
+  "packet_bytes": 26538,
+  "packet_sha256": "1b594cad1a1a0f74c2838c8e8e90cdeedb04daaa372ec50a2cb3bb1931759639",
+  "stderr_bytes": 222,
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
+  "application_import": false,
+  "actual_loaded_identity": "UNVERIFIED"
+}

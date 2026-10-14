@@ -1,0 +1,20 @@
+test_ancestor_symlink_rejected (__main__.CollectorFixtures.test_ancestor_symlink_rejected) ... ok
+test_append_and_conditional_search_not_selected (__main__.CollectorFixtures.test_append_and_conditional_search_not_selected) ... ok
+test_deadline_and_output_not_truncated (__main__.CollectorFixtures.test_deadline_and_output_not_truncated) ... ok
+test_duplicate_required_definition_held (__main__.CollectorFixtures.test_duplicate_required_definition_held) ... ok
+test_dynamic_root_keeps_exact_missing_no_default_substitution (__main__.CollectorFixtures.test_dynamic_root_keeps_exact_missing_no_default_substitution) ... ok
+test_fixed_source_and_reader_packet (__main__.CollectorFixtures.test_fixed_source_and_reader_packet) ... ok
+test_leaf_symlink_rejected (__main__.CollectorFixtures.test_leaf_symlink_rejected) ... ok
+test_missing_reader_and_physical_path (__main__.CollectorFixtures.test_missing_reader_and_physical_path) ... ok
+test_no_application_evaluation (__main__.CollectorFixtures.test_no_application_evaluation) ... ok
+test_object_or_hash_changed_held (__main__.CollectorFixtures.test_object_or_hash_changed_held) ... ok
+test_outside_owned_root_rejected_without_read (__main__.CollectorFixtures.test_outside_owned_root_rejected_without_read) ... ok
+test_pin_mismatch_no_source_export (__main__.CollectorFixtures.test_pin_mismatch_no_source_export) ... ok
+test_shadowed_path_and_mutated_import_selection (__main__.CollectorFixtures.test_shadowed_path_and_mutated_import_selection) ... ok
+test_source_bound_and_invalid_utf8 (__main__.CollectorFixtures.test_source_bound_and_invalid_utf8) ... ok
+test_utf8_byte_offsets_and_no_same_line_leak (__main__.CollectorFixtures.test_utf8_byte_offsets_and_no_same_line_leak) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.032s
+
+OK

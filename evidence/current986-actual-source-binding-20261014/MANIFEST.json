@@ -1,0 +1,27 @@
+{
+  "schema": "fixed_actual986_source_collector_author_manifest_r1",
+  "status": "FROZEN_AUTHOR_CANDIDATE_NOT_SELF_REVIEWED_OR_SIGNED",
+  "author_scope": "continuation-20261014/current986-source-reception-r1",
+  "repo_source_head": "fb6a99c4a78e72e475a19a5bc1bf5ebb49f83a05",
+  "runtime_members": [
+    {
+      "path": "collect_current986.py",
+      "bytes": 25775,
+      "sha256": "922443dbcefad3c80012f60f4dcc1fa02f6e3df3d00f5d974fd77a0c75060c09"
+    }
+  ],
+  "author_test_members": [
+    {"path": "test_collector.py", "bytes": 9684, "sha256": "610edbc8017b212f6d202b55461bafb5dd530330ce425a65d176d3b780407f7b"},
+    {"path": "AUTHOR_TEST.stdout", "bytes": 1827, "sha256": "456a44e39281c00854429e59256f77c8d3b019b196d70b925922ae8bbc50ac39"},
+    {"path": "FIRST_FIXTURE_FAILURE.json", "bytes": 627, "sha256": "785046decec3edbbd26d9c1acd2c8f25edb94369c382e883e2c2d75660bf735f"}
+  ],
+  "fixed_read_definition_sources": [
+    {"repo_path": "candidates/g1g2/typed-research-successor-20261014/current986-eligible-source-read-definition-r1/MAIN_SOURCE_READ_DEFINITION.json", "sha256": "357b6aa49c3e960346207c2280b10636b4ba214d250fffde0346f7ce6a0b58a6"},
+    {"repo_path": "candidates/g1g2/typed-research-successor-20261014/current986-eligible-source-read-definition-r2/MAIN_READER_BINDING_READ_DEFINITION.json", "sha256": "6851e67e9a1b6151fea58ff324c43e3a57b6fdb5a7910c0194db621c134a436f"}
+  ],
+  "author_tests": {"passed": 15, "total": 15, "native_hub_execution": false},
+  "actual_loaded_identity": "UNVERIFIED",
+  "main_execution": "Already-qualified physical API Python -I -S -B <create-only staged collect_current986.py>; stdout only, no script arguments",
+  "bounds": {"source_bytes_each": 1048576, "output_bytes": 524288, "collection_seconds": 10},
+  "authority": "Source reception only; no review signature, release, native adoption, D qualification, grant, ledger settlement or resource change"
+}
