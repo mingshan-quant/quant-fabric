@@ -1,0 +1,19 @@
+{
+  "schema": "author_fixture_failures_r2",
+  "failures": [
+    {
+      "kind": "fixture_only",
+      "exception_class": "SourceRefusal",
+      "predicate": "actual_base_IO_method_changed",
+      "cause": "AST class-only compilation changes CPython 3.14 compiler global hints versus original module compilation. Fixture now constructs classes from original full-module CodeType without running module/app.",
+      "source_failure_claimed": false
+    },
+    {
+      "kind": "fixture_only",
+      "exception_class": "SyntaxError",
+      "cause": "Raw Windows string ended in backslash in inserted test fixture; corrected to PureWindowsPath construction.",
+      "source_failure_claimed": false
+    }
+  ],
+  "actual_native_runs": 0
+}

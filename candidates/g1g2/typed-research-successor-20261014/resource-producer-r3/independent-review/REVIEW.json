@@ -1,0 +1,71 @@
+{
+  "schema": "independent_resource_producer_forward_source_review_r3",
+  "verdict": "LIMITED_FORWARD_SOURCE_GO_NOT_LIVE_RESOURCES_OR_GRANT",
+  "manifest_sha256": "3c98b5fd6de1ea13b473420141df1dee395505f5dd46b429a482a0a93d4f15c6",
+  "files": 31,
+  "bytes": 443351,
+  "all_size_SHA_gitblob_match": true,
+  "original_dependencies": 36,
+  "all_dependencies_match": true,
+  "prior_review_retained": {
+    "path": "review-resource-producer-r2/REVIEW.json",
+    "sha256": "5cbf80a46ccf7ec943a50975e9e8906d482e45ca058fa37cfd34ee31db25814e",
+    "verdict": "LIMITED_SOURCE_NO_GO_FORWARD_FIX_REQUIRED"
+  },
+  "validation": {
+    "author_replay": 68,
+    "independent_delta": 37,
+    "prior_R2_boundary_checks_reused": 25,
+    "R2_CE_01": "exact original 1999998000 retained/1000 net/2000 new request now refused by forward fresh_resource; exact cap equality and one-byte overshoot separately checked",
+    "R2_CE_02": "exact original ParentNative.call with unchanged native file and substituted Native class rejected before constructor; inherited head shadow and additional methods/dependencies/defaults refused",
+    "wire": "13-field v3 keeps measured net separate from retained reservation; sum counts day+CP+canonical-unmatched+queues; all null/bool/negative retained refused",
+    "consumer": "mechanical assemble artifact bd03c1f1…; only fresh_resource byte span changed; all raw bytes outside function identical. Exact net+retained+original Hub output+additional cap and additive peak tested. Old/new schemas mutually reject",
+    "actual986_port": "source-pinned original fc973 need/join called with dependency identity guard; no future-v4 relabel. Exact claim/input/bounds overlap, unmatched charges, retained terminal UNKNOWN, missing history and incomplete legacy identities tested",
+    "native_loaded_graph": "physical pins plus exact all methods/inheritance/context wrappers, relevant functions/parsers/defaults/constants/stdlib/dependency identities; qualification is placed at original ParentNative pin and direct replay boundaries",
+    "preserved": "IO2bc/livee824/owner0ca/Host426/shared180/privateProcessScope1eabb and existing CP unchanged; R2 diagnostic/canonical-v4 originals retained"
+  },
+  "adoption_requirements": [
+    "Producer v3 and exact forward issuer consumer must be adopted together through existing Root/RUN/source qualification; review does not rewrite already deployed issuer or relabel v1 data",
+    "Current actual187 Worker insertion/module-index source, actual IO/CP/day measurements, actual authenticated canonical rows and queues remain Main integration/runtime inputs",
+    "Actual986 three definitions are source-only readback; source compatibility port is accepted, no API request or live response proved here",
+    "Read-only Native replay may refuse unsupported or retention/clock/changed stock and late native returns. Source fixtures do not establish actual Windows performance within75/85s",
+    "FT8 all-writer/B06 execution specialization and parent callbacks remain separate source work; FT9 kernel/cost/new IO/live grant not qualified"
+  ],
+  "activities": {
+    "original_native_constructors": false,
+    "Windows": false,
+    "API_requests": false,
+    "Provider": false,
+    "production_writes": false,
+    "candidate_source_edits": false,
+    "grant": false
+  },
+  "independent_test_script": "run_independent.py",
+  "source_identities": [
+    {
+      "path": "runtime/qf_typed_migration_r2/resources.py",
+      "bytes": 12108,
+      "sha256": "99144bc4fa38e615aa965144238dd3c94c512e578a443bc4a2742b1d8a862bf8"
+    },
+    {
+      "path": "runtime/qf_typed_migration_r2/native_source.py",
+      "bytes": 10024,
+      "sha256": "553031987a685cbb6c362c8cfb5f25d1b29ac7405d7a2f02574806f4670ddfd9"
+    },
+    {
+      "path": "runtime/qf_typed_migration_r2/canonical_port.py",
+      "bytes": 1142,
+      "sha256": "bbf8691bee6cd0f998db4ccf45189b9bf398a69e6b728132598394c8d84ce7d1"
+    },
+    {
+      "path": "runtime/qf_typed_migration_r2/grant_resources.py",
+      "bytes": 2251,
+      "sha256": "03dc83b8b62248c5f5d2d35d6b8cc79e402c6527dad53a06856dea67a4e38993"
+    },
+    {
+      "path": "upstream/research_deterministic_grant_forward_v3.py",
+      "bytes": 75345,
+      "sha256": "bd03c1f1ba17fb704bb256efc01de0150ea54c7ef2402e47da02d3fe80934725"
+    }
+  ]
+}

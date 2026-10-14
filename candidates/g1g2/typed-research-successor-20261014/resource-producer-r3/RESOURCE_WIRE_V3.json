@@ -1,0 +1,29 @@
+{
+  "schema": "typed_full_resource_wire_forward_v3",
+  "schema_version": "worker_deterministic_resources_v3",
+  "fields": [
+    "schema_version",
+    "generation",
+    "observed_utc",
+    "business_day",
+    "ram_total_bytes",
+    "ram_available_bytes",
+    "d_free_bytes",
+    "d_project_net_growth_bytes",
+    "active_compute_processes",
+    "temporary_peak_bytes",
+    "outstanding_task_ids",
+    "source_identity",
+    "d_retained_growth_reservation_bytes"
+  ],
+  "d_project_net_growth_bytes": "actual source day net upper only; never occupied stock/reservations",
+  "d_retained_growth_reservation_bytes": "retained current-day positive charge + original CP request growth reservations + exact canonical unmatched growth + complete current queue growth; conservative overlaps remain counted",
+  "day_consumer_formula": "real net + explicit retained growth + original Hub reserved outputs + new additional <= original policy day cap",
+  "peak_consumer_formula": "source retained peak + new requested peak; current-task overlap may conservatively count twice",
+  "v1_legacy_consumer_accepts_new_schema": false,
+  "partial_v2_relabelled": false,
+  "actual_API": "9861 v1 body exact in upstream; new v4 route not required for this port",
+  "grant_issued": false,
+  "actual_resources": false,
+  "actual_run": false
+}

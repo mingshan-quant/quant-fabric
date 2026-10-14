@@ -1,0 +1,100 @@
+{
+  "schema": "typed_resource_canonical_interface_spec_r3",
+  "method": "POST",
+  "path": "/api/task/D-canonical-inventory",
+  "request": {
+    "node_id": "actual worker.node_id; 3..64 chars",
+    "worker_generation": "actual worker._runtime_instance_id; 1..128 chars",
+    "runtime_source_hash": "actual worker._runtime_source_hash; lower-case SHA256",
+    "retained_task_ids": "sorted union of original CP reservations plus day FIELD operations task IDs; unique, max256; no guessed historical IDs"
+  },
+  "authentication": "existing original Worker node.client.post; require_node_auth(node_id), node_bound only, require_secure_bootstrap_transport; no new token/grant/session/retry",
+  "response_schema": "canonical_D_task_inventory_readback_v1",
+  "coverage": "all_potential_node_nonterminal_tasks_plus_requested_retained_records",
+  "limits": {
+    "rows": 256,
+    "reply_bytes": 1048576,
+    "reply_age_seconds": 5,
+    "API_work_seconds": 10,
+    "API_runtime_age_seconds": 90,
+    "current_accepted_states": 65536
+  },
+  "required_fences": [
+    "original TASK_CLAIM_LOCK shared/nonblocking",
+    "complete original task_snapshot (no caller-provided states)",
+    "second task_snapshot equality",
+    "second node_snapshot equality",
+    "same node/generation/source credentials",
+    "no missing or foreign requested retained IDs",
+    "monotonic/final UTC limits"
+  ],
+  "preserved_unknowns": [
+    "legacy command_fields_complete=false emits no fabricated input hash/bounds",
+    "retirement never releases storage",
+    "requested canonical terminal rows retain local CP charge",
+    "quarantine evidence is not storage/grant authority",
+    "unknown storage bounds remain null"
+  ],
+  "API_reference": {
+    "path": "/workspace/typed-research-successor-20261014/frozen/base230/metadata/d-finite-effect-participant-r1/api-reference/main.py",
+    "bytes": 246128,
+    "sha256": "07d0b0294ee6dca07797bddf1d30a3e78e37cf4c018f18fb5c4bda00ff61172e",
+    "definitions": [
+      {
+        "DTaskInventoryRequest": 340
+      },
+      {
+        "canonical_d_task_inventory": 2631
+      },
+      {
+        "canonical_d_inventory": 2810
+      }
+    ]
+  },
+  "implementation": "runtime/qf_typed_migration_r2/canonical_port.py qualifies and invokes unchanged fc973 original join; v4 canonical.py is explicit unadopted future consumer",
+  "actual_API_support_proven": "ACTUAL986_BODY_RETURN_V1_SOURCE_READ_ONLY_NOT_LIVE_REQUEST",
+  "new_API_deployed": false,
+  "new_grant": false,
+  "execution_eligible": false,
+  "actual_source_request": "Actual986 original three source bodies already read from a16fd01. No duplicate original request.",
+  "historical_unadopted_v4_reference": {
+    "response_schema": "canonical_D_lifecycle_task_inventory_readback_v4",
+    "coverage": "all_accepted_potential_node_nonterminal_tasks_plus_requested_retained_records",
+    "required_fences": [
+      "original TASK_CLAIM_LOCK shared/nonblocking",
+      "accepted current projection complete EOF",
+      "second inventory_snapshot_evidence equality",
+      "second node_snapshot equality",
+      "same node/generation/source credentials",
+      "no missing or foreign requested retained IDs",
+      "monotonic/final UTC limits"
+    ],
+    "API_reference": {
+      "path": "/workspace/typed-research-successor-20261014/frozen/base230/metadata/d-finite-effect-participant-r1/api-reference/main.py",
+      "bytes": 246128,
+      "sha256": "07d0b0294ee6dca07797bddf1d30a3e78e37cf4c018f18fb5c4bda00ff61172e",
+      "definitions": [
+        {
+          "DTaskInventoryRequest": 340
+        },
+        {
+          "canonical_d_task_inventory": 2631
+        },
+        {
+          "canonical_d_inventory": 2810
+        }
+      ]
+    },
+    "implementation": "runtime/qf_typed_migration_r2/canonical.py implements explicit v4 consumer; old v1 fc973 join unchanged"
+  },
+  "selected_response_schema": "canonical_D_task_inventory_readback_v1",
+  "selected_consumer": "canonical_port.py delegates original fc973 v1; canonical.py v4 only for separate future explicit route",
+  "actual_API_source": {
+    "path": "upstream/actual986_API_THREE_DEFINITIONS.json",
+    "bytes": 9912,
+    "sha256": "12b0e41f3478995969b2e978d40deb5a6cdcd2126eb3eb0d2f32a7cb400b3a22",
+    "git_blob_sha1": "38d428f441553c51967f742dbcaeffb17f09f8f3",
+    "API_source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+    "canonical_function_sha256": "df6145e451b24d6947c38e514cf2915ca08212f289540f5910292797581674ae"
+  }
+}

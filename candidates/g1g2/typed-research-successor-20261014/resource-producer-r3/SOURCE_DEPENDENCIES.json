@@ -1,0 +1,634 @@
+{
+  "schema": "current187_resource_producer_sources_r3",
+  "exact_original_dependencies": [
+    {
+      "module": "qf_d_claimed_owner_parent_window_actual186_v2",
+      "path": "frozen/runtime277/candidate/runtime/d_finite_effect_receiver_r1/qf_d_claimed_owner_parent_window_actual186_v2.py",
+      "bytes": 6489,
+      "sha256": "09402a9a57ade1803a6cfbaba35ef3678c457a9872ba9b48de0ae59874357ced",
+      "imports": [
+        "qf_d_controlled_parent_participants_v1",
+        "qf_d_current_owner_domain"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_controlled_parent_participants_v1",
+        "qf_d_current_owner_domain"
+      ]
+    },
+    {
+      "module": "qf_d_config_origin",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_config_origin.py",
+      "bytes": 53386,
+      "sha256": "4266723bf9cdb0c27e3608ec14353e8a6ee31bc266a25448877f5e8ba4ea8480",
+      "imports": [
+        "qf_d_readonly_bootstrap",
+        "qf_d_storage.checkpoint",
+        "qf_system_executable_custody"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_readonly_bootstrap",
+        "qf_d_storage.checkpoint",
+        "qf_system_executable_custody"
+      ]
+    },
+    {
+      "module": "qf_d_controlled_parent_participants_v1",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_controlled_parent_participants_v1.py",
+      "bytes": 13546,
+      "sha256": "660a0cb6a0b57c9e8413b348a78a246a6591c47348a1c5b4e0852b57e9705057",
+      "imports": [
+        "qf_d_current_owner_domain"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_current_owner_domain"
+      ]
+    },
+    {
+      "module": "qf_d_current_owner_domain",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_current_owner_domain.py",
+      "bytes": 12737,
+      "sha256": "5b35ff33551802d3317f45703db4fbb955b1c686d026e1420932d1c85325f7f6",
+      "imports": [
+        "qf_d_ft2026_8_resource_join",
+        "qf_research_d_io"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": []
+    },
+    {
+      "module": "qf_d_day_charge",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_day_charge.py",
+      "bytes": 22339,
+      "sha256": "fa6b04a2cd8942a34e0cd860bd324a189165431cb645b98e01ec519000bc42b8",
+      "imports": [
+        "qf_d_paged_sampling",
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer"
+      ]
+    },
+    {
+      "module": "qf_d_finite_effect_actor_window_v3",
+      "path": "frozen/runtime277/candidate/runtime/d_finite_effect_receiver_r1/qf_d_finite_effect_actor_window_v3.py",
+      "bytes": 14579,
+      "sha256": "f747e81e4a98c8ff0857e7e63246b2c0b54f2c72157b7a434ae3b4c54e22a0e6",
+      "imports": [
+        "qf_d_config_origin",
+        "qf_d_current_owner_domain",
+        "qf_d_finite_effect_protocol_v2",
+        "qf_d_finite_effect_worker_v2"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_config_origin",
+        "qf_d_current_owner_domain",
+        "qf_d_finite_effect_protocol_v2",
+        "qf_d_finite_effect_worker_v2"
+      ]
+    },
+    {
+      "module": "qf_d_finite_effect_protocol_v2",
+      "path": "frozen/runtime277/candidate/runtime/d_finite_effect_receiver_r1/qf_d_finite_effect_protocol_v2.py",
+      "bytes": 13616,
+      "sha256": "92f845f599c3ac79d8984f413bd5e34c6748a4fee4fbcf8fd1b27fcb2a7d41c5",
+      "imports": [],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": []
+    },
+    {
+      "module": "qf_d_finite_effect_worker_v2",
+      "path": "frozen/runtime277/candidate/runtime/d_finite_effect_receiver_r1/qf_d_finite_effect_worker_v2.py",
+      "bytes": 11377,
+      "sha256": "449ecb2b04890796351e3b238fa07f8be54a2a42cb10606f2db7430d48982773",
+      "imports": [
+        "qf_d_claimed_owner_parent_window_actual186_v2",
+        "qf_d_controlled_parent_participants_v1",
+        "qf_d_current_owner_domain",
+        "qf_d_finite_effect_protocol_v2",
+        "qf_d_ft2026_8_parent_control_window_actual186_v2",
+        "qf_research_d_live"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_claimed_owner_parent_window_actual186_v2",
+        "qf_d_controlled_parent_participants_v1",
+        "qf_d_current_owner_domain",
+        "qf_d_finite_effect_protocol_v2",
+        "qf_d_ft2026_8_parent_control_window_actual186_v2",
+        "qf_research_d_live"
+      ]
+    },
+    {
+      "module": "qf_d_finite_positive_operational_day_evidence_v2",
+      "path": "frozen/runtime277/candidate/runtime/d_finite_existing_slots_r1/qf_d_finite_positive_operational_day_evidence_v2.py",
+      "bytes": 9402,
+      "sha256": "89d530288535b3444ec9416bbccc6cc04c63b23055b0c6db3904093534798456",
+      "imports": [
+        "qf_d_day_charge",
+        "qf_d_project_readonly_diagnostic_v7",
+        "qf_d_storage",
+        "qf_d_storage.consumer"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_day_charge",
+        "qf_d_storage",
+        "qf_d_storage.consumer"
+      ]
+    },
+    {
+      "module": "qf_d_ft2026_8_parent_control_window_actual186_v2",
+      "path": "frozen/runtime277/candidate/runtime/d_finite_effect_receiver_r1/qf_d_ft2026_8_parent_control_window_actual186_v2.py",
+      "bytes": 14581,
+      "sha256": "6ef4478f07ea88e99220e2832074f2cc50f3cc04ab62cb18b4761cc156bd1dcd",
+      "imports": [
+        "qf_d_maintenance_source_reader_v1"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_maintenance_source_reader_v1"
+      ]
+    },
+    {
+      "module": "qf_d_maintenance_source_reader_v1",
+      "path": "frozen/runtime277/candidate/runtime/d_finite_effect_receiver_r1/qf_d_maintenance_source_reader_v1.py",
+      "bytes": 1483,
+      "sha256": "45001e7c7dc77989181320823b216eec920ac38a86b327c6de2f8a4d1a95bca2",
+      "imports": [
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer"
+      ]
+    },
+    {
+      "module": "qf_d_native_pages",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_native_pages.py",
+      "bytes": 10095,
+      "sha256": "f3d80b1f028eeaf7f38ba91452012c549da4f91919a7a6a37d0ad2ff5c3ae09c",
+      "imports": [
+        "qf_d_storage",
+        "qf_d_storage.consumer",
+        "qf_d_storage.sampler",
+        "qf_freqtrade_candidate_health"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_storage",
+        "qf_d_storage.consumer",
+        "qf_d_storage.sampler"
+      ]
+    },
+    {
+      "module": "qf_d_paged_sampling",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_paged_sampling.py",
+      "bytes": 14884,
+      "sha256": "2c5d4fc1e311d41006a1cd70420c361d54d9e6a5937e1540be01bba9e4d01a30",
+      "imports": [
+        "qf_d_scope_forward",
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer",
+        "qf_d_storage.sampler"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer",
+        "qf_d_storage.sampler"
+      ]
+    },
+    {
+      "module": "qf_d_process_observation",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_process_observation.py",
+      "bytes": 5514,
+      "sha256": "945d6798ca07fe670917bd37332420e8f3418a0697ba66ce0512d6354d88d1c0",
+      "imports": [
+        "qf_d_storage.checkpoint"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": []
+    },
+    {
+      "module": "qf_d_project_allocation",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_project_allocation.py",
+      "bytes": 22987,
+      "sha256": "cee8209ba98c1d096e8d70cf45a5233ee11f19ea11aecac2f2d11e33bc207ac1",
+      "imports": [
+        "qf_d_day_charge",
+        "qf_d_native_pages",
+        "qf_d_readonly_bootstrap",
+        "qf_d_resource_producer",
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer",
+        "qf_d_storage.sampler",
+        "qf_freqtrade_candidate_health"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_storage",
+        "qf_d_storage.consumer"
+      ]
+    },
+    {
+      "module": "qf_d_project_native_pages_diagnostic_v7",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_project_native_pages_diagnostic_v7.py",
+      "bytes": 17437,
+      "sha256": "4657549fdd4c611a7418469a8580ef5859911ce52e7c0d5f919ce7974e6696aa",
+      "imports": [
+        "qf_d_native_pages",
+        "qf_d_project_allocation",
+        "qf_d_readonly_alias_inventory_v1",
+        "qf_d_readonly_bootstrap",
+        "qf_d_storage",
+        "qf_d_storage.consumer",
+        "qf_freqtrade_candidate_health"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_native_pages",
+        "qf_d_project_allocation",
+        "qf_d_readonly_alias_inventory_v1",
+        "qf_d_storage",
+        "qf_d_storage.consumer"
+      ]
+    },
+    {
+      "module": "qf_d_project_observer",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_project_observer.py",
+      "bytes": 8830,
+      "sha256": "b7b5f325de417dea9f0ebd4bff715f92ea365783a9e626612866f45c007da19d",
+      "imports": [
+        "qf_d_day_charge",
+        "qf_d_project_allocation",
+        "qf_d_project_readonly",
+        "qf_d_resource_producer",
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_day_charge",
+        "qf_d_project_allocation",
+        "qf_d_resource_producer",
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer"
+      ]
+    },
+    {
+      "module": "qf_d_project_readonly_diagnostic_v7",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_project_readonly_diagnostic_v7.py",
+      "bytes": 23394,
+      "sha256": "64033df225acfd4ec583584c8a07d4335d138b36a72685bbf1c8069db879702b",
+      "imports": [
+        "qf_d_day_charge",
+        "qf_d_native_pages",
+        "qf_d_paged_sampling",
+        "qf_d_project_native_pages_diagnostic_v7",
+        "qf_d_project_observer",
+        "qf_d_readonly_alias_inventory_v1",
+        "qf_d_readonly_bootstrap",
+        "qf_d_resource_producer",
+        "qf_d_scope_extension",
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_day_charge",
+        "qf_d_native_pages",
+        "qf_d_paged_sampling",
+        "qf_d_project_native_pages_diagnostic_v7",
+        "qf_d_project_observer",
+        "qf_d_readonly_alias_inventory_v1",
+        "qf_d_readonly_bootstrap",
+        "qf_d_resource_producer",
+        "qf_d_scope_extension",
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer"
+      ]
+    },
+    {
+      "module": "qf_d_readonly_alias_inventory_v1",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_readonly_alias_inventory_v1.py",
+      "bytes": 4332,
+      "sha256": "a1b80e997250f9f939d2c09f2edb36f355be039891b53fd1d77d5e2e52e7f03b",
+      "imports": [],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": []
+    },
+    {
+      "module": "qf_d_readonly_bootstrap",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_readonly_bootstrap.py",
+      "bytes": 27979,
+      "sha256": "aa018c2793799263bc8eb2b2fcbc747ecb23e9fd9602a917f00d6293cce18658",
+      "imports": [
+        "qf_d_process_observation",
+        "qf_d_scope_extension",
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer",
+        "qf_d_storage.sampler"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": []
+    },
+    {
+      "module": "qf_d_resource_producer",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_resource_producer.py",
+      "bytes": 11300,
+      "sha256": "a6c5cfb3555c18e803af663303d8f352a49d4f6f1b1a89c3b6a003bdedf1101c",
+      "imports": [
+        "qf_process_scope"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": []
+    },
+    {
+      "module": "qf_d_scope_extension",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_scope_extension.py",
+      "bytes": 5852,
+      "sha256": "d51237229e89180dd7b25132e799393fb84f46bfa6d55bd2e94df80ae949ed69",
+      "imports": [],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": []
+    },
+    {
+      "module": "qf_d_storage",
+      "path": "frozen/bootstrap451/inputs/worker174-d/runtime/qf_d_storage/__init__.py",
+      "bytes": 66,
+      "sha256": "761c302e3f3daf2754008199178e71a23ee0110bbd232c2e87150285728849f8",
+      "imports": [],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": []
+    },
+    {
+      "module": "qf_d_storage.checkpoint",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_storage/checkpoint.py",
+      "bytes": 18939,
+      "sha256": "7b41abdef3b4a6681b06dcc5199a691e4654074fdd6963233f59fa3f86696000",
+      "imports": [
+        "qf_d_storage.consumer"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_storage.consumer"
+      ]
+    },
+    {
+      "module": "qf_d_storage.consumer",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_storage/consumer.py",
+      "bytes": 12931,
+      "sha256": "877769f2349dee4520ab1b78a20a2f798466aa13e656fabaebd3357bcabed1a9",
+      "imports": [
+        "qf_d_storage.storage_v2"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_storage.storage_v2"
+      ]
+    },
+    {
+      "module": "qf_d_storage.sampler",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_storage/sampler.py",
+      "bytes": 21963,
+      "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865",
+      "imports": [
+        "qf_d_storage.consumer"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": []
+    },
+    {
+      "module": "qf_d_terminal_metadata",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_terminal_metadata.py",
+      "bytes": 7028,
+      "sha256": "224bb8b266cd4b703db3180c33f532b1a8a4720e2eb4f8c9def7c59c1a7bf616",
+      "imports": [
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer"
+      ]
+    },
+    {
+      "module": "qf_research_d_io",
+      "path": "frozen/runtime277/actual186-maintenance/qf_research_d_io.py",
+      "bytes": 21727,
+      "sha256": "2bc3798c0b12d4fb7dbddb646efcd8acf6d7302333c98ec2ccb753f14e06c49e",
+      "imports": [
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer",
+        "qf_d_storage.sampler",
+        "qf_worker_lifecycle"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer",
+        "qf_d_storage.sampler"
+      ]
+    },
+    {
+      "module": "qf_research_d_live",
+      "path": "frozen/runtime277/actual186-maintenance/qf_research_d_live.py",
+      "bytes": 21082,
+      "sha256": "e82472aae0dcab528a52b1f6934091f45c5ed9f22a6aacd25cc4a91259a264ca",
+      "imports": [
+        "qf_d_process_observation",
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer",
+        "qf_d_terminal_metadata",
+        "qf_research_d_io",
+        "qf_research_d_owner",
+        "qf_worker_lifecycle"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_process_observation",
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer",
+        "qf_d_terminal_metadata",
+        "qf_research_d_io",
+        "qf_research_d_owner"
+      ]
+    },
+    {
+      "module": "qf_research_d_owner",
+      "path": "frozen/runtime277/actual186-maintenance/qf_research_d_owner.py",
+      "bytes": 10853,
+      "sha256": "0ca4b873be03ec624c1ed4c4e22e48da0746c81928f2c116a9f0733086e404d9",
+      "imports": [
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer",
+        "qf_research_d_io"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_d_storage",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer",
+        "qf_research_d_io"
+      ]
+    },
+    {
+      "module": "qf_system_executable_custody",
+      "path": "frozen/runtime277/actual186-maintenance/qf_system_executable_custody.py",
+      "bytes": 42481,
+      "sha256": "9118bdb7a24e7554455433cf16d506bd4dab4dc76fe00787bc9596c2f07f5d01",
+      "imports": [
+        "qf_worker_lifecycle"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": [
+        "qf_worker_lifecycle"
+      ]
+    },
+    {
+      "module": "qf_worker_lifecycle",
+      "path": "frozen/runtime277/actual186-maintenance/qf_worker_lifecycle.py",
+      "bytes": 18832,
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+      "imports": [],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED",
+      "top_level_imports": []
+    },
+    {
+      "module": "qf_d_canonical_inventory",
+      "path": "frozen/bootstrap451/candidate/worker/qf_d_canonical_inventory.py",
+      "bytes": 9457,
+      "sha256": "fc973fea38572d6c65416b4617178524dc5358962f4f9aebb28ab9faa67f8719",
+      "git_blob_sha1": "bf5ecd4859b81b5897f5ac384ad665dbe25a6760",
+      "imports": [
+        "qf_d_day_charge",
+        "qf_d_owned_file_producer",
+        "qf_d_resource_producer",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer"
+      ],
+      "top_level_imports": [
+        "qf_d_day_charge",
+        "qf_d_owned_file_producer",
+        "qf_d_resource_producer",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED"
+    },
+    {
+      "module": "qf_d_owned_file_producer",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_owned_file_producer.py",
+      "bytes": 12722,
+      "sha256": "2f93558f662028f2eabe23bbe9b025bad98b71bea639a6b266f778a6dc26ffa1",
+      "git_blob_sha1": "a6ab1c825f46df91233e28784ade295779b7b983",
+      "imports": [
+        "qf_d_day_charge",
+        "qf_d_finite_control",
+        "qf_d_owned_evidence_outbox",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer",
+        "qf_d_storage.sampler",
+        "qf_research_d_io",
+        "qf_research_d_owner"
+      ],
+      "top_level_imports": [
+        "qf_d_day_charge",
+        "qf_d_storage.checkpoint",
+        "qf_d_storage.consumer"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED"
+    },
+    {
+      "module": "qf_d_storage.storage_v2",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_storage/storage_v2.py",
+      "bytes": 18177,
+      "sha256": "c36e0c33a1f9c4f5aae2517a8210ad04089773e83ff5151fff18da355ae5d789",
+      "git_blob_sha1": "74a911a6b991bb1deacbd0ac52289faab33f3fb7",
+      "imports": [
+        "qf_d_storage.shanghai_zone"
+      ],
+      "top_level_imports": [
+        "qf_d_storage.shanghai_zone"
+      ],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED"
+    },
+    {
+      "module": "qf_d_storage.shanghai_zone",
+      "path": "frozen/runtime277/actual186-maintenance/qf_d_storage/shanghai_zone.py",
+      "bytes": 2700,
+      "sha256": "fc4c3ef3947661676a88342ff3a0c87a60f6fd9b3a14b414c58b96f444584866",
+      "git_blob_sha1": "91e7c1dc2ff8aecf11da26a13ceb301167659c79",
+      "imports": [],
+      "top_level_imports": [],
+      "qualification": "EXACT_SOURCE_INPUT_NOT_DEPLOYED_OR_NATIVE_QUALIFIED"
+    }
+  ],
+  "import_missing": [],
+  "private_readonly_class_source": {
+    "path": "upstream/original_stock_profile_v6.py",
+    "sha256": "016a06fa4ce87bbc40ae8b180aa015d9b58421d6494938961060dc659f71d2ef",
+    "used_code": [
+      "StockCapture.__init__",
+      "StockCapture.check",
+      "ParentNative.__init__",
+      "ParentNative.call"
+    ],
+    "maintenance_profile_executed": false
+  },
+  "current_public_helpers_unchanged": true,
+  "actual_source_or_windows_qualification": false,
+  "qualifications": "Static import source closure and read source pins; no source-only review can certify live resource/P/Native/FT/grant",
+  "original_issuer_resource_consumer": {
+    "path": "upstream/research_deterministic_grant_original.py",
+    "bytes": 75221,
+    "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6",
+    "git_blob_sha1": "e3b10dd1b074f3e064d2e9ef31c0e6b8fc6f4f3b",
+    "delta": "only original fresh_resource byte span assembled forward; no issuance invoked"
+  },
+  "actual_API_reference": {
+    "path": "upstream/actual986_API_THREE_DEFINITIONS.json",
+    "bytes": 9912,
+    "sha256": "12b0e41f3478995969b2e978d40deb5a6cdcd2126eb3eb0d2f32a7cb400b3a22",
+    "git_blob_sha1": "38d428f441553c51967f742dbcaeffb17f09f8f3",
+    "API_source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+    "canonical_function_sha256": "df6145e451b24d6947c38e514cf2915ca08212f289540f5910292797581674ae"
+  },
+  "loaded_native_body_checks": "native_source.py qualifies physical sources, whole-module CodeTypes, exact base classes, methods/context wrappers, defaults, constants and dependency pointers before Native construction and after return; fresh source hash precedes compile-cache reuse",
+  "optional_original_timezone_fallback_asset": {
+    "filename": "tzdata-2026.4-py2.py3-none-any.whl",
+    "bytes": 347494,
+    "sha256": "c2169a8b0a7a5e9674da5a135ccdfb2b3e671b333ed9fed17b41f73c34476e81",
+    "present_in_this_text_closure": false,
+    "condition": "Original load_shanghai first uses system ZoneInfo. Its exact bundled fallback asset is required only if system tzdata is absent; not recreated or silently replaced."
+  }
+}

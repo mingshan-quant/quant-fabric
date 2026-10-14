@@ -1,0 +1,161 @@
+{
+  "schema": "independent_resource_forward_delta_results_r3",
+  "cases": [
+    {
+      "name": "R2_exact_1999998000_charge_preserved_separately",
+      "status": "PASS"
+    },
+    {
+      "name": "R2_exact_counterexample_new_issuer_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "precise_day_cap_equality_allowed",
+      "status": "PASS"
+    },
+    {
+      "name": "day_cap_one_byte_over_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "wire_d_retained_growth_reservation_bytes_None",
+      "status": "PASS"
+    },
+    {
+      "name": "wire_d_retained_growth_reservation_bytes_False",
+      "status": "PASS"
+    },
+    {
+      "name": "wire_d_retained_growth_reservation_bytes_-1",
+      "status": "PASS"
+    },
+    {
+      "name": "wire_schema_version_worker_deterministic_resource_partial_v2",
+      "status": "PASS"
+    },
+    {
+      "name": "all_four_retained_components_counted_without_net_relabelling",
+      "status": "PASS"
+    },
+    {
+      "name": "CP_checkpoint_growth_reservation_bytes_-1",
+      "status": "PASS"
+    },
+    {
+      "name": "CP_checkpoint_peak_reservation_bytes_-1",
+      "status": "PASS"
+    },
+    {
+      "name": "CP_checkpoint_growth_reservation_bytes_False",
+      "status": "PASS"
+    },
+    {
+      "name": "negative_day_charge_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "peak_additive_12GiB_requires_24GiB_free",
+      "status": "PASS"
+    },
+    {
+      "name": "additive_peak_exact_free_equality",
+      "status": "PASS"
+    },
+    {
+      "name": "forward_artifact_equals_mechanical_assembly",
+      "status": "PASS"
+    },
+    {
+      "name": "all_issuer_bytes_outside_fresh_resource_unchanged",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_v1_exact_claim_bounds_overlap",
+      "status": "PASS"
+    },
+    {
+      "name": "v1_unmatched_claim_retains_growth",
+      "status": "PASS"
+    },
+    {
+      "name": "v1_retained_terminal_unknown_never_zero",
+      "status": "PASS"
+    },
+    {
+      "name": "v1_legacy_identity_refuses_no_fabrication",
+      "status": "PASS"
+    },
+    {
+      "name": "v1_missing_requested_history_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "v1_foreign_generation_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "source_defined_graph_qualified_without_native_constructor",
+      "status": "PASS"
+    },
+    {
+      "name": "R2_exact_ParentNative_replacement_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "substituted_native_never_constructed",
+      "status": "PASS"
+    },
+    {
+      "name": "loaded_changes_replacement",
+      "status": "PASS"
+    },
+    {
+      "name": "loaded_verify_roots_replacement",
+      "status": "PASS"
+    },
+    {
+      "name": "loaded_open_child_replacement",
+      "status": "PASS"
+    },
+    {
+      "name": "subclass_shadow_inherited_head_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "dependency_WindowsHandles_replacement",
+      "status": "PASS"
+    },
+    {
+      "name": "dependency_paged_replacement",
+      "status": "PASS"
+    },
+    {
+      "name": "dependency_v2_replacement",
+      "status": "PASS"
+    },
+    {
+      "name": "dependency_MAX_OBJECTS_replacement",
+      "status": "PASS"
+    },
+    {
+      "name": "timestamp_default_replacement",
+      "status": "PASS"
+    },
+    {
+      "name": "required_function_defaults_replacement",
+      "status": "PASS"
+    },
+    {
+      "name": "terminal_restored_graph_qualifies",
+      "status": "PASS"
+    }
+  ],
+  "count": 37,
+  "reused_R2_cases": 25,
+  "R2_counterexamples_now_refused": true,
+  "actual_native": false,
+  "actual_API": false,
+  "Provider": false,
+  "original_constructors_executed": false,
+  "source_candidate_edits": false
+}

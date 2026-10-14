@@ -1,0 +1,294 @@
+{
+  "schema": "typed_resource_producer_author_results_r3",
+  "tests": 68,
+  "cases": [
+    {
+      "name": "changed_file_upper_does_not_charge_all_old_stock",
+      "status": "PASS"
+    },
+    {
+      "name": "renamed_directory_charges_existing_subtree",
+      "status": "PASS"
+    },
+    {
+      "name": "namespace_alias_upper_not_deduplicated_to_zero",
+      "status": "PASS"
+    },
+    {
+      "name": "missing_journal_not_zero",
+      "status": "PASS"
+    },
+    {
+      "name": "retention_after06",
+      "status": "PASS"
+    },
+    {
+      "name": "timestamp_regression_unknown",
+      "status": "PASS"
+    },
+    {
+      "name": "USN_no_progress",
+      "status": "PASS"
+    },
+    {
+      "name": "real_USN_V2_binary_timestamp_offset",
+      "status": "PASS"
+    },
+    {
+      "name": "USN_V3_not_relabelled",
+      "status": "PASS"
+    },
+    {
+      "name": "USN_truncated_record",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_host_only_join_fixture",
+      "status": "PASS"
+    },
+    {
+      "name": "unowned_native_actor_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "native_job_birth_and_image_join_fixture",
+      "status": "PASS"
+    },
+    {
+      "name": "PID_reuse_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "missing_job_member_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "full_v3_net_and_retained_growth_separate_fixture",
+      "status": "PASS"
+    },
+    {
+      "name": "canonical_UNKNOWN_kept",
+      "status": "PASS"
+    },
+    {
+      "name": "durable_queue_UNKNOWN_kept",
+      "status": "PASS"
+    },
+    {
+      "name": "negative_day_reservation_not_offset",
+      "status": "PASS"
+    },
+    {
+      "name": "negative_CP_reservation_not_offset",
+      "status": "PASS"
+    },
+    {
+      "name": "old_charge_UNKNOWN_kept",
+      "status": "PASS"
+    },
+    {
+      "name": "boolean_not_RAM_integer",
+      "status": "PASS"
+    },
+    {
+      "name": "RAM25",
+      "status": "PASS"
+    },
+    {
+      "name": "D20GiB",
+      "status": "PASS"
+    },
+    {
+      "name": "native90s_stale",
+      "status": "PASS"
+    },
+    {
+      "name": "canonical5s_stale",
+      "status": "PASS"
+    },
+    {
+      "name": "native_actor_join_unknown",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_day_plus_retained_cap",
+      "status": "PASS"
+    },
+    {
+      "name": "original_issuer_only_fresh_resource_AST_changed",
+      "status": "PASS"
+    },
+    {
+      "name": "CE_original_v1_cannot_see_retained600M_additional1400M",
+      "status": "PASS"
+    },
+    {
+      "name": "v3_real_net_plus_retained_hub_new_cap",
+      "status": "PASS"
+    },
+    {
+      "name": "v3_numeric_safe_fixture_original_rest_checks_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "v3_wire_not_accepted_by_old_consumer",
+      "status": "PASS"
+    },
+    {
+      "name": "old_v1_not_accepted_by_new_consumer",
+      "status": "PASS"
+    },
+    {
+      "name": "v3_unknown_retained_not_zero",
+      "status": "PASS"
+    },
+    {
+      "name": "v3_bad_source_identity_preserved",
+      "status": "PASS"
+    },
+    {
+      "name": "accepted_v4_component_not_physical_scope_authority",
+      "status": "PASS"
+    },
+    {
+      "name": "incomplete_legacy_retirement_preserved_unknown",
+      "status": "PASS"
+    },
+    {
+      "name": "v4_partial_EOF_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "v1_not_relabelled_v4",
+      "status": "PASS"
+    },
+    {
+      "name": "v4_historical_charge_release_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "v4_duplicate_identity_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "queue_empty_only_after_actual_complete_read",
+      "status": "PASS"
+    },
+    {
+      "name": "legacy_queue_retains_unknown",
+      "status": "PASS"
+    },
+    {
+      "name": "queue_hardlink_alias_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_e824_live_and_current2bc_base_loaded_bodies_without_constructor",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_IO_code_drift_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_owner_code_drift_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "exact_native_loaded_graph_without_constructor",
+      "status": "PASS"
+    },
+    {
+      "name": "unchanged_native_file_replaced_class_rejected_before_constructor",
+      "status": "PASS"
+    },
+    {
+      "name": "original_ParentNative_call_rejects_same_hash_loaded_class_CE",
+      "status": "PASS"
+    },
+    {
+      "name": "native_loaded_base_head_drift_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "native_loaded_directory_drift_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "native_loaded_held_handle_info_drift_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "native_loaded_alias_record_drift_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "native_loaded_page_invalidation_drift_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "native_loaded_journal_walker_drift_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "native_loaded_stream_parser_drift_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "native_day_zone_identity_drift_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "native_inherited_dependency_pointer_changed",
+      "status": "PASS"
+    },
+    {
+      "name": "native_loaded_clock_default_drift_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "native_stdlib_clock_binding_drift_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "native_loaded_limit_not_only_disk_hash",
+      "status": "PASS"
+    },
+    {
+      "name": "native_contextmanager_wrapper_replacement_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "native_terminal_requalification_after_restored_graph",
+      "status": "PASS"
+    },
+    {
+      "name": "actual986_v1_port_original_fc973_join_without_API_call",
+      "status": "PASS"
+    },
+    {
+      "name": "actual986_port_does_not_relabel_future_v4",
+      "status": "PASS"
+    },
+    {
+      "name": "canonical_original_helper_body_drift_refused",
+      "status": "PASS"
+    }
+  ],
+  "declared_boundaries": [
+    "IO/live/owner class definitions without constructors",
+    "native actor identity inputs",
+    "RAM/CP/day facts for pure projection",
+    "v4 canonical pure reply source checks",
+    "actual986 v1 original join without API call",
+    "native class/method/default/dependency code definitions without constructors",
+    "original fresh_resource AST-only pure wire consumer"
+  ],
+  "actual_windows": false,
+  "actual_native": false,
+  "actual_resources": false,
+  "actual_API_call": false,
+  "Provider_calls": 0,
+  "production_writes": false,
+  "qualification": "AUTHOR_OFFLINE_RESOURCE_CASES_ONLY"
+}
