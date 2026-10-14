@@ -1,0 +1,43 @@
+{
+  "schema": "exact_source_handoff_manifest_v2",
+  "files": [
+    {
+      "path": "AUTHOR_RESULTS.json",
+      "bytes": 549,
+      "sha256": "c20a19355bdda9dd21096746a4adf689e86beb14d0c057f9e7cbbcc0de1849fd",
+      "git_blob_sha1": "e693b2bd4ef6e3e1e23391357c543e9799053b8b"
+    },
+    {
+      "path": "INSTALL_MAPPING.json",
+      "bytes": 3015,
+      "sha256": "203065678c4ff6a59b00f403d18343b6c53fd9f7ce5ce72c8be7b129c078feb4",
+      "git_blob_sha1": "a1491ca1c2c6bb2f843569914cfcb0e959d2304e"
+    },
+    {
+      "path": "READ_THIS_FIRST.md",
+      "bytes": 3320,
+      "sha256": "93735aea747c1e2a8f2044eb667538e8c70d214755445b509ee7b20a2b50532b",
+      "git_blob_sha1": "617ca29ed242bcc3adff9b6058ea4014d48c3697"
+    },
+    {
+      "path": "SOURCE_CONTRACT_FINAL.json",
+      "bytes": 1279,
+      "sha256": "f7a8454d9dbf0838e5f5f23ff7e61b3755c628a2099c3e456a0b9d20c7dedaf2",
+      "git_blob_sha1": "05291d7bfde99692c3bfdad23798cde985427f98"
+    },
+    {
+      "path": "runtime/build_ft9_component_map.py",
+      "bytes": 3739,
+      "sha256": "187d58cc14d5c58efbc0caef2c75590c741b3cf069070a83346e611f589bc5f1",
+      "git_blob_sha1": "c7f8f5c36157f8f262d633729ba6944d8ea3f7ee"
+    },
+    {
+      "path": "verification/plain_map_checks.py",
+      "bytes": 2097,
+      "sha256": "b151545277d5b538a2a5cc9b65e53a4bb5e51f676184c7c0c41e38a3230ca54d",
+      "git_blob_sha1": "22447f4e51d6025a0b9d298a590865800cc95d6a"
+    }
+  ],
+  "logical_bytes": 13999,
+  "logical_members": 6
+}

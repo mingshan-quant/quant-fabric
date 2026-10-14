@@ -1,0 +1,75 @@
+{
+  "schema": "independent_FT9_memory_export_component_and_install_map_review_r1",
+  "reviewer": "/root/native_assembly_review_r2",
+  "actual_utc": "2026-10-14T15:55:21.146232+00:00",
+  "verdict": "LIMITED_PURE_CONFIG_EXPORT_V3_COST_COMPONENT_AND_MAP_SOURCE_ACCEPT_NOT_FULL_KERNEL",
+  "candidate": {
+    "directory": "/workspace/typed-research-successor-20261014/typed-ft9-memory-export-r1",
+    "manifest_sha256": "6db41f0944ae54a223613de29ae4cb14428dd734fbd4f90a2a54ca9931380fcd",
+    "files": 31,
+    "bytes": 713933,
+    "contract_sha256": "cfe3fe88e3a9ad4edea2322b7e8a992d48829cc7792df1abcab710bfdb17eff4"
+  },
+  "actual_checks": {
+    "author_pure_replayed": 21,
+    "independent_pure": 20,
+    "install_mapping_plain_replayed": 8,
+    "manifest_original_source_identity": "ALL_SIZE_SHA_GITBLOB_AND_DECLARED_EXACT_REUSE_MATCH",
+    "vendor_engine_Worker_API_Signer_imported": false,
+    "hooks_native_process_probe_network": false
+  },
+  "findings": [
+    "The strategy filename/class/inline/hash contract agrees with the original derived-basename validator. Exact case/name, same strategy bytes, one AST class and inline-only representation remain strict; old absent-name FT8 route is untouched.",
+    "finite_config only copies already-built original config and sets export=none after single strategy/static pairs/JSON data/cache none/D paths/offline restrictions. D pathname shape does not prove actual custody or physical identity.",
+    "result_payloads returns deterministic bounded ZIP(stats+same original strategy), metadata JSON and .last_result.json bytes. No filesystem writer, config/Feather/pickle materialization or parent permission is invoked. Original metadata fields/units/None/False are preserved; trade count/JSON depth/nodes/bytes/custom/nonfinite/appendix checks refuse unsupported data. These pure functions are not arbitrary-input redactors; upstream source-qualified stats/audit custody remains required.",
+    "The three cashflow/Decimal modules are exact original bytes. recompute_v3 selects check_execution_v3 explicitly and verifies external runtime source fields and finite external execution window; zero-trade fixture remains arithmetic candidate, not native or economic admission. Signed funding once, per-leg fees and original time/profit checks remain in reused sources; missing/unsupported order history is not fee/profit0.",
+    "Source inventory producer is statically source-bound to five original members479752B and2s physical/single-link/stability checks. Returned source identity explicitly is not loaded runtime, installation, child readonly, Job or grant qualification; producer was not used against a live vendor installation.",
+    "INSTALL_MAPPING is a pure source proposal for a separate child graph preserving five original module names. Decoded manifest and exact bytes bind together. Existing reference cost source765ea versus FT9bb584 collision reports current namespace noninstallable, and even matching SHA leaves install_permitted=false/loaded_namespace_qualified=false. Vendor witness sources are not a distributable install package."
+  ],
+  "exact_cost_reuse": [
+    {
+      "module": "qf_native_cashflow_v2.py",
+      "bytes": 10552,
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+      "exact_original_byte_reuse": true
+    },
+    {
+      "module": "qf_native_execution_contract.py",
+      "bytes": 19283,
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+      "exact_original_byte_reuse": true
+    },
+    {
+      "module": "qf_research_cashflow.py",
+      "bytes": 29493,
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+      "exact_original_byte_reuse": true
+    }
+  ],
+  "install_mapping": {
+    "directory": "/workspace/typed-research-successor-20261014/typed-ft9-install-map-r1",
+    "manifest_sha256": "220a21bc1dd802d16ae2e26b420ae1847a859963abd0014686ea8ba55bd5250e",
+    "files": 6,
+    "bytes": 13999,
+    "existing_RUN_reference_cost_sha": "765ea4a24297f2337ecc8178439c94ebc8369621c785eeaefa1264f73dfee673",
+    "actual_loaded_namespace_qualified": false,
+    "status": "PURE_MAPPING_ONLY_NOT_INSTALLER"
+  },
+  "author_verification_instrumentation": "Removed only final frozen AUTHOR_RESULTS.json write from pure_data.py; original assertions and pure functions executed, result saved in reviewer directory. Plain_map_checks prints only and ran unchanged. No dynamic function replacement or stopped RuleR2 case replay.",
+  "reviewer_path_failure": "First install-map evidence attempt incorrectly looked for inherited old cost body in new RUNR3/runtime; FileNotFoundError was corrected to exact original upstream reference765ea. It is not a source failure or evidence of live module reception.",
+  "remaining_source_and_live_blockers": [
+    "Actual source-qualified FT9 child constructor/start/helpers/stdlib/numpy/CCXT and finite readonly effects acquisition are not implemented/adopted by these pure components.",
+    "Original typed Job/finite parent window must separately consume the returned bytes with same grant/claim/lease/READY, CPday/old charges/P/ACK/ownership and bounded write effects before materialization. Returned payloads are not effect authorization.",
+    "Complete capsule/Hub v3 verifier composition, actual loaded source/audit/archive custody, current role/resource/grant/cost/OOS and FT9 kernel/outer continuation remain separate. Original FT9_ORIGINAL_CLI_EFFECTS_NOT_FINITE_PARENT_ROUTED is not removed.",
+    "No expired scope revived, no old UNKNOWN/refund/financial0 assertion and no original grant/key/issuer/API/vendor engine/production invoked. Platform-stopped RuleR2 dynamic replacement was not retried; its static-only result is not promoted."
+  ],
+  "artifacts": [
+    "AUTHOR_PURE_REPLAY.json",
+    "run_pure_checks.py",
+    "INDEPENDENT_PURE_RESULTS.json",
+    "INSTALL_MAP_RESULTS.json",
+    "REVIEW.json"
+  ],
+  "activity_usage": null,
+  "activity_reason": "No reliable platform usage metering supplied."
+}

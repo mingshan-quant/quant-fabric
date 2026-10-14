@@ -1,0 +1,37 @@
+{
+  "schema": "FT9_original_backtest_source_methods_r1",
+  "source_sha256": "1b185dfe44e5b0cbab0f2e35fae8c6f545c9aa987d556cd019bea1bd8880bfd1",
+  "methods": {
+    "__init__": {
+      "line": 132,
+      "end_line": 246,
+      "AST_sha256": "74c5036cda0363b6517a8947762f416e012ac2812939c458a8d6c271f34834d6"
+    },
+    "load_bt_data": {
+      "line": 357,
+      "end_line": 397,
+      "AST_sha256": "6e7801aed530843585fbe58349be84c80740802704021df358b2c30582dc907e"
+    },
+    "load_prior_backtest": {
+      "line": 1892,
+      "end_line": 1904,
+      "AST_sha256": "e653f797a9ba4749dc77a02f0e8dc45012d7637bb55665489c5221143c4cc85a"
+    },
+    "_get_min_cached_backtest_date": {
+      "line": 1879,
+      "end_line": 1890,
+      "AST_sha256": "499e90c9721bd2885b22444c2209e98e963b5bc02abef4a8a04b802c828a6ac5"
+    },
+    "backtest_one_strategy": {
+      "line": 1825,
+      "end_line": 1877,
+      "AST_sha256": "1335fc3cb14637c664435e2e7a89454801e32b9396a0615ec7141e7dd1146a3b"
+    },
+    "start": {
+      "line": 1906,
+      "end_line": 1977,
+      "AST_sha256": "d0c1d48b195ce52357335142de33fdeaa98dc01ce0892e84a5abd8a1fcdc57af"
+    }
+  },
+  "AST_digest_python": "local representation only; raw source SHA is canonical source identity"
+}

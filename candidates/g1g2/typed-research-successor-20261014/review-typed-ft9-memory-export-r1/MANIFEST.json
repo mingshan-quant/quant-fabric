@@ -1,0 +1,36 @@
+{
+  "schema": "independent_review_files_v1",
+  "files": 5,
+  "members": [
+    {
+      "path": "AUTHOR_PURE_REPLAY.json",
+      "bytes": 1217,
+      "sha256": "07497e6661081c4b3d7e7cbcb7173e4213fc7c60623edb3b09bd03a4bfca068f",
+      "git_blob_sha1": "1bb6f7ba02e318bd21d275f83669e860162fc84d"
+    },
+    {
+      "path": "INDEPENDENT_PURE_RESULTS.json",
+      "bytes": 2310,
+      "sha256": "5424fb2b5ddfe51e9aa663234ff29e15eb012c281294e07a1125f34fc46c6a5c",
+      "git_blob_sha1": "f10340c09f04be5f2afc802c1921fa53d12a0a2e"
+    },
+    {
+      "path": "INSTALL_MAP_RESULTS.json",
+      "bytes": 4259,
+      "sha256": "bba0f24d6d039b0ef0a852c25c1bfdeeaa8cba83df3a0421cc5b07d25691dd85",
+      "git_blob_sha1": "9397e751a10c8ea38aff239f25d024e52d486fd3"
+    },
+    {
+      "path": "REVIEW.json",
+      "bytes": 6031,
+      "sha256": "e5ee2c15c9524e1810fe76e829cb7e293dcf315a253c846e4f946e41da7356fe",
+      "git_blob_sha1": "e6d6128dccdb3330bad25ab614fc8b524495e293"
+    },
+    {
+      "path": "run_pure_checks.py",
+      "bytes": 5669,
+      "sha256": "74dd3a9868bdf08f386dcfce4e865058953092117696b91fb45ca893ec74f995",
+      "git_blob_sha1": "343d37515f0c06a04322e15fdc28c84c5eee1543"
+    }
+  ]
+}

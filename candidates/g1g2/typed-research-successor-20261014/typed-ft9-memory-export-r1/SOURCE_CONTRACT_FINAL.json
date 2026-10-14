@@ -1,0 +1,86 @@
+{
+  "FT8_original_route_changed": false,
+  "Provider": false,
+  "call_graph": {
+    "cache_disabled": "original _get_min_cached_backtest_date returns None when backtest_cache=none; original load_prior_backtest still computes run_id and reads the same strategy bytes",
+    "cost": "recompute_v3 explicitly calls the original check_execution_v3; v2 facts-only and old FT8 gate are not used for FT9",
+    "memory_export": "original start still generates complete stats; export=none prevents its store_backtest_results branch",
+    "new_parent_export": "result_payloads emits byte-bounded ZIP(stats+same strategy), meta JSON, latest JSON; no config/secrets, Feather or pickle; metadata units remain unmodified",
+    "original_constructor": {
+      "AST_sha256": "74c5036cda0363b6517a8947762f416e012ac2812939c458a8d6c271f34834d6",
+      "end_line": 246,
+      "line": 132
+    },
+    "original_start": {
+      "AST_sha256": "d0c1d48b195ce52357335142de33fdeaa98dc01ce0892e84a5abd8a1fcdc57af",
+      "end_line": 1977,
+      "line": 1906
+    }
+  },
+  "dimensions": {
+    "json_depth_max": 32,
+    "json_nodes_max": 262144,
+    "metadata_bytes_max": 1048576,
+    "parent_export_aggregate_max": 6291456,
+    "stats_bytes_max": 4194304,
+    "strategy_bytes_max": 131072,
+    "strategy_file_name": "exact original derived inline basename/class/hash semantics",
+    "trades_max": 1000
+  },
+  "economic_acceptance": false,
+  "engine": false,
+  "exact_cost_reuse": {
+    "Decimal_arithmetic": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b",
+    "cashflow_v2": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+    "execution_v3": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+  },
+  "grant": false,
+  "installed": false,
+  "native": false,
+  "new_source_interfaces": {
+    "kernel_result_interface": "runtime/qf_ft9_memory_export_r1.py",
+    "physical_source_identity_producer": "runtime/qf_ft9_source_inventory_r1.py"
+  },
+  "old_frozen_sources_changed": false,
+  "parent_effects": {
+    "integration_status": "not yet routed through actual typed Job/finite parent window; old FT9_ORIGINAL_CLI_EFFECTS_NOT_FINITE_PARENT_ROUTED remains",
+    "no_source_only_receipt_creates_grant": true,
+    "old_unknown_and_charges_retained": true,
+    "required_before_effects": [
+      "same grant/claim/lease/READY immutable task",
+      "original same-cut current eligible P and owned ACK/result queue",
+      "original CPday net+retained reserve+new<=2000000000",
+      "single compute RAM25% D20GiB/2peak",
+      "source-bound parent capacity check and original finite write window before each materialization",
+      "audit acquisition, source/identity recheck and terminal settlement/crash retention"
+    ]
+  },
+  "physical_source_producer": {
+    "bytes": 479752,
+    "files": 5,
+    "loaded_runtime_or_installation_proven": false,
+    "seconds_max": 2,
+    "source_identity_only": true
+  },
+  "remaining_code": [
+    "actual source-qualified FT9 child entry and original Backtesting constructor/start callsites (this component launches neither)",
+    "complete loaded constructor helper/stdlib/numpy/CCXT dispatch qualification; physical five hashes alone are insufficient",
+    "Python refusal hook is not native/descriptor filesystem coverage; finite child effects protection must be implemented/adopted",
+    "FT9 finite_execution/continuation and parent effects must consume these three payloads plus real runtime audit under original window",
+    "Hub/Worker capsule recompute must select original v3 explicitly; old v1 artifact wrapper remains unmodified"
+  ],
+  "remaining_live_adoption": [
+    "actual installed runtime source/audit and original READY binding",
+    "actual same-cut resource/P/window and native Job custody",
+    "original authorized new finite rule/scope/grant; no expired legacy scope reused"
+  ],
+  "resource_qualification": false,
+  "schema": "FT9_memory_export_source_contract_r1",
+  "source_not_missing": [
+    "two actual188 cost modules",
+    "13 official vendor members",
+    "original offline metadata installer ff1e",
+    "patched BOT74b mechanically reconstructed from exact original commit/patch"
+  ],
+  "status": "PURE_CONFIG_EXPORT_COST_AND_SOURCE_PRODUCER_COMPONENT_NOT_FULL_KERNEL"
+}

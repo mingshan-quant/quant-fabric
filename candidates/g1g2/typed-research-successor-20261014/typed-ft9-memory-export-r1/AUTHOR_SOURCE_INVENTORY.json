@@ -1,0 +1,16 @@
+{
+  "schema": "FT9_source_inventory_data_author_r1",
+  "tests": 4,
+  "cases": [
+    "exact_fixed_source_bytes_not_loaded_runtime",
+    "same_size_patched_bot_drift_refused",
+    "larger_source_refused_before_full_read",
+    "source_alias_refused"
+  ],
+  "actual_vendor_installed": false,
+  "vendor_imported": false,
+  "engine": false,
+  "grant": false,
+  "production": false,
+  "Provider": false
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "preserved_rule_r2_platform_review_support_record_v1",
+  "original_failure": {
+    "path": "review-typed-finite-successor-rule-r2/PREVIOUS_REVIEW_EXECUTION_FAILURE.json",
+    "bytes": 1361,
+    "sha256": "e989cd7c9084c824f941ddaf582988483594db5aa4de17c3162099e9f1876c9f",
+    "reported_utc": "2026-10-14T13:12:36.907105+00:00",
+    "reported_status": "previous R2 round platform content flagged failure",
+    "exact_platform_reason": null,
+    "request_or_review_id": null
+  },
+  "stopped_action": {
+    "path": "review-typed-finite-successor-rule-r2/run_delta.py",
+    "bytes": 4804,
+    "sha256": "9e25a2263389822d9bdafe4c3a28cb99dda94450d946606f02fa9563b2028597",
+    "source_observation": "Historical run_delta.py imported candidate and performed live FunctionType/globals/captured-builtins replacement cases. This source description is not a claim that those operations are the proven reason for platform rejection.",
+    "rerun": false,
+    "different_actor_or_environment_retry": false
+  },
+  "current_capability": {
+    "supported_platform_review_resume_tool": null,
+    "supported_reason_detail_tool": null,
+    "appeal_or_support_case_created": false
+  },
+  "original_supported_process": {
+    "official_url": "https://help.openai.com/en/articles/6614161-how-can-i-contact-support",
+    "read_date_UTC": "2026-10-14",
+    "entry": "Help Center bottom-right support chat",
+    "safety_flag_fields": "Official guidance requests exact safety/policy message and associated request ID if available, with timestamp and environment. Those missing fields remain null, never reconstructed as a made-up original message.",
+    "performed": "Official page read only; no contact/message/submission or private transcript exported.",
+    "no_replay_required": "Use already preserved evidence to ask supported review/status clarification. No halted dynamic test replay or policy bypass is authorized by this artifact."
+  },
+  "source_work_status": "Distinct immutable data/source-byte FT9 validation proceeds; it is not replacement acceptance for unchanged RuleR2 dynamic tests. Old Rule static-only verdict stays.",
+  "Owner_action_required": false,
+  "production_or_grant": false,
+  "UNKNOWN_cost_changed": false
+}

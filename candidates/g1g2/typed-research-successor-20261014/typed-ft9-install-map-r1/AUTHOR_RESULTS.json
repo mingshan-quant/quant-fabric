@@ -1,0 +1,19 @@
+{
+  "schema": "FT9_plain_install_map_tests_r1",
+  "tests": 8,
+  "cases": [
+    "exact_five_source_names_and_sha_map",
+    "actual_R3_old_v1_name_collision_reported_no_overlay",
+    "exact_source_reuse_not_loaded_or_install_qualification",
+    "original_cost_names_preserved_not_renamed",
+    "wrong_manifest_bytes",
+    "changed_manifest_object",
+    "false_current_pin",
+    "null_current_map"
+  ],
+  "vendor_or_Worker_imported": false,
+  "runtime_namespace_replaced": false,
+  "process_or_native": false,
+  "production": false,
+  "grant": false
+}

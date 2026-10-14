@@ -1,0 +1,103 @@
+{
+  "schema": "independent_FT9_memory_export_pure_r1",
+  "actual_utc": "2026-10-14T15:49:44.079058+00:00",
+  "status": "PASS",
+  "tests": 20,
+  "cases": [
+    {
+      "name": "original_derived_filename_class_and_hash",
+      "status": "PASS"
+    },
+    {
+      "name": "filename_case_change_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "alternate_strategy_carrier_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "memory_config_copy_retains_original",
+      "status": "PASS"
+    },
+    {
+      "name": "strategy_directory_mismatch_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "explicit_False_not_integer_zero",
+      "status": "PASS"
+    },
+    {
+      "name": "duplicate_pair_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "deterministic_memory_payloads",
+      "status": "PASS"
+    },
+    {
+      "name": "ZIP_exact_stats_and_same_strategy_no_config_pickle_Feather",
+      "status": "PASS"
+    },
+    {
+      "name": "metadata_units_and_payload_bounds_not_reserialized_as_zero",
+      "status": "PASS"
+    },
+    {
+      "name": "trade_count_boolean_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "appendix_path_escape_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "JSON_depth_bound_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "nonfinite_infinity_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "original_exact_Decimal_arithmetic",
+      "status": "PASS"
+    },
+    {
+      "name": "original_Decimal_NaN_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "external_window_boolean_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "external_window_inversion_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "explicit_v3_selection_not_v2_or_old_FT8",
+      "status": "PASS"
+    },
+    {
+      "name": "vendor_module_not_imported",
+      "status": "PASS"
+    }
+  ],
+  "manifest_sha256": "6db41f0944ae54a223613de29ae4cb14428dd734fbd4f90a2a54ca9931380fcd",
+  "files": 31,
+  "bytes": 713933,
+  "all_source_identity_match": true,
+  "vendor_imported": false,
+  "engine": false,
+  "Worker": false,
+  "API": false,
+  "Signer": false,
+  "hooks": false,
+  "native": false,
+  "process_probe": false,
+  "network": false,
+  "production": false,
+  "parent_window_authorized": false
+}

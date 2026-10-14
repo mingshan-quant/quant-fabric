@@ -1,0 +1,17 @@
+{
+  "schema": "FT9_original_patched_BOT_mechanical_reconstruction_v1",
+  "official_commit": "1f394eaebc2f46a83d26971388628707802f8602",
+  "official_blob_sha1": "68d26c97d63c1db46fb67f5eac2f2223d4cfd155",
+  "cloud_commit": "2b6bd680ccf95fe0c11c71e40047daedd654b7a7",
+  "patch_path": "third_party/freqtrade/project.patch",
+  "patch_sha256": "7d27f0340cd4dd74e98e25abaa5708a37c620b9cfa910ce5b6c9989989f6d499",
+  "patch_blob_sha1": "9ba7b5105c839ee297fa9ef1fb270ee5e5897a45",
+  "patched_BOT_bytes": 123483,
+  "patched_BOT_sha256": "74b5acdce9e60e94b00161c17d73813fb38b94b157c0caf4a03fb7cb86ca8294",
+  "patched_BOT_git_blob_sha1": "c58cc236c56927694561744e79e2a3d938d8b5e7",
+  "git_apply_check": 0,
+  "git_apply": 0,
+  "vendor_imported": false,
+  "runtime_archive_or_installation_inferred": false,
+  "later_current_patch_different_sha_not_used": "f1d662dfa7286926fe921a9696d39078e2e6f0848327fc10a4318370e83297d5"
+}
