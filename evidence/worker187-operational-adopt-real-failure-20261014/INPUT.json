@@ -1,0 +1,109 @@
+{
+  "params": {
+    "D_first_adopt": "original_finite_positive_D_operational_bootstrap_v2",
+    "D_readonly_bundle_ref": {
+      "descriptor": {
+        "member": "D_readonly_binding.local-01.json",
+        "sha256": "211d5e7ecabc45298dbde0d01e2e9945d7ca64e09086177758adc1fb17715589"
+      },
+      "manifest_identity_hash": "5bb73d0574afc5115f03f54d5afbe8acb9495231c58f86955086c600deccc750",
+      "package_hash": "2478294c7e23f47d057aa78d71497132459dab2863ccbc7ea3161569605f4a09",
+      "policy": {
+        "member": "d_drive_storage_policy.readonly.json",
+        "sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+      },
+      "schema": "original_Worker_D_readonly_package_binding_v1",
+      "scope_extension": {
+        "member": "D-scope-r10/scope-extension.json",
+        "sha256": "7f2f60b7ee1037f1ddcb431c9f3e4f2efd3fedbdbe2770c8a813a9d80da6b16c"
+      },
+      "source_hash": "242be11e199167d118cfcde986119879ca73bc8df39d284e256aa458bfb32acf",
+      "worker_version": "1.1.23.187"
+    },
+    "action": "adopt",
+    "deploy_forbidden": true,
+    "intent": {
+      "binding": {
+        "adopted_at": "2026-10-14T01:41:05.746Z",
+        "artifact_root": "D:\\quant-fabric\\freqtrade\\user_data\\backtest_results",
+        "base_worker_sha256": "e411093f824c03cb6947c05cbf26f0c8f85e1451907ac22f13eb78b9d97efba6",
+        "checkpoint_root": "D:\\quant-fabric\\workers\\local-01\\temp\\research-d-io",
+        "evidence_root": "D:\\quant-fabric\\workers\\local-01\\evidence",
+        "owner_source_sha256": "96e2f567e331aeaf83fc66bc0be9603a8677e54b4655a0a10a13872bc337ddb2",
+        "policy_sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c",
+        "policy_source": "original_D_policy:ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c",
+        "runtime": {
+          "identity_sha256": "bae5ebdb3962ac1dd40e2b0c84c033044e55f0ad3c34e6e4d8c78778d47e8f88",
+          "layout": {
+            "python_exe": "C:\\quant-fabric\\freqtrade\\freqtrade\\.venv\\Scripts\\python.exe",
+            "repo_dir": "C:\\quant-fabric\\freqtrade\\freqtrade\\freqtrade-stable"
+          },
+          "pins": [
+            {
+              "bytes": 262144,
+              "path": "C:\\quant-fabric\\freqtrade\\freqtrade\\.venv\\Scripts\\python.exe",
+              "sha256": "da39450b4e33ae80583f197b1654bb7e0d5298c7f29ffd2161ac1ad557c7f0c6"
+            },
+            {
+              "bytes": 972,
+              "path": "C:\\quant-fabric\\freqtrade\\freqtrade\\freqtrade-stable\\freqtrade\\__init__.py",
+              "sha256": "a7dcde20fc68390fe688232022d6b2c18cb29de3a0f5e6748bf4ba2a3e17e457"
+            }
+          ],
+          "source": "metadata187:e1a2533e44f231e14a77037d2b26a0b72522d8e293d7504e184ae6bad59afae8",
+          "version": "2026.8"
+        },
+        "scope": {
+          "persistent_roots": [
+            "D:\\quant-fabric\\freqtrade\\user_data\\strategies",
+            "D:\\quant-fabric\\freqtrade\\user_data\\data",
+            "D:\\quant-fabric\\freqtrade\\user_data\\backtest_results",
+            "D:\\quant-fabric\\workers\\local-01\\evidence",
+            "D:\\quant-fabric\\workers\\local-01\\temp",
+            "D:\\quant-fabric\\workers\\local-01\\cache",
+            "D:\\quant-fabric\\freqtrade\\user_data\\freqai",
+            "D:\\quant-fabric\\freqtrade\\user_data\\hyperopt_results",
+            "D:\\quant-fabric\\freqtrade-runtime",
+            "D:\\quant-fabric\\freqtrade-candidates",
+            "D:\\quant-fabric\\_handoff"
+          ],
+          "project_id": "CODEX-QUANT-ROOT-ASCENT-20260909",
+          "source": "original_D_policy:ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c+forward_extension:7f2f60b7ee1037f1ddcb431c9f3e4f2efd3fedbdbe2770c8a813a9d80da6b16c"
+        },
+        "scope_sha256": "c5f518dcc7cec021e2143607cb0e73e54cd7f24c38680d801dce6e1585cff782",
+        "source": "Main_original_control_declaration:9755183f99a03b77933019adaa62cfcbf395cb09c05cabbb1c0d34923da5e90e",
+        "task_root": "D:\\quant-fabric\\workers\\local-01\\temp",
+        "temp_root": "D:\\quant-fabric\\workers\\local-01\\temp"
+      },
+      "control_allocation": {
+        "bytes": 268435456,
+        "receipt": {
+          "reference": "continuation-20261014/MAIN_CONTROL_ALLOCATION_187.json",
+          "sha256": "9755183f99a03b77933019adaa62cfcbf395cb09c05cabbb1c0d34923da5e90e"
+        }
+      },
+      "expected_config": {
+        "path": "C:\\quant-fabric\\workers\\local-01\\worker_config.local-01.json",
+        "sha256": "345a900f746ebd8446e5548eccb11a57fa66af7397224972bba5b701f49fd693"
+      },
+      "extension_sha256": "7f2f60b7ee1037f1ddcb431c9f3e4f2efd3fedbdbe2770c8a813a9d80da6b16c",
+      "historical_usage": "UNKNOWN_NOT_ZERO",
+      "no_prior_native_adoption": true,
+      "qualification_receipt": {
+        "reference": "runtime277/metadata/D-positive-operational-assembly-readonly-r1/SOURCE_REVIEW_FINAL_V6.json",
+        "sha256": "576ecfbdc546fe18fa6fed22eab45dca9ef0beba88e295b5e68af0fda5e6b052"
+      },
+      "research_authority_unchanged": true,
+      "schema": "original_D_first_adoption_intent_v1"
+    },
+    "intent_sha256": "88b84d77c43d69f01afb2acd043f3b408a4c4b0b04cb01f6a9229256c8810fc9",
+    "live_forbidden": true,
+    "no_model_call": true,
+    "read_only": false
+  },
+  "priority": 30,
+  "require_worker_version": "1.1.23.187",
+  "target_node": "local-01",
+  "task_id": "qf-r10r2-D-operational-adopt187-20261014-001",
+  "task_type": "system_observability"
+}

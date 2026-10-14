@@ -1,0 +1,71 @@
+{
+  "utc": "2026-10-14T02:24:10.524764+00:00",
+  "task": "qf-r10r2-D-operational-adopt187-20261014-001",
+  "bounded_commit_window": [
+    7751,
+    8006
+  ],
+  "projection_only_no_result_body": true,
+  "rows": [
+    {
+      "commit_seq": 7751,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "task_id": "qf-r10r2-D-operational-adopt187-20261014-001",
+      "status": "pending",
+      "event": "task_lifecycle",
+      "timestamp": "2026-10-14T02:14:03.996141+00:00",
+      "claim_id": null,
+      "worker_generation": null,
+      "result_id": null
+    },
+    {
+      "commit_seq": 7753,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "task_id": "qf-r10r2-D-operational-adopt187-20261014-001",
+      "status": "claimed",
+      "event": "task_lifecycle",
+      "timestamp": "2026-10-14T02:15:55.207961+00:00",
+      "claim_id": "244e83389f8941f48494491f419bd614",
+      "worker_generation": "56975f6c2715451da5fc13fd1677226d",
+      "result_id": null
+    },
+    {
+      "commit_seq": 7753,
+      "ordinal": 1,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "task_id": "qf-r10r2-D-operational-adopt187-20261014-001",
+      "status": "running",
+      "event": "task_lifecycle",
+      "timestamp": "2026-10-14T02:15:55.207961+00:00",
+      "claim_id": "244e83389f8941f48494491f419bd614",
+      "worker_generation": "56975f6c2715451da5fc13fd1677226d",
+      "result_id": null
+    },
+    {
+      "commit_seq": 7754,
+      "ordinal": 0,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/results.jsonl",
+      "task_id": "qf-r10r2-D-operational-adopt187-20261014-001",
+      "status": "failed",
+      "event": "task_result",
+      "timestamp": "2026-10-14T02:16:04.538179+00:00",
+      "claim_id": null,
+      "worker_generation": null,
+      "result_id": "result:27b0d6744ee7e1e9914a7b05d8f3d9f08983f5b5b49018da1e3762f097cf7709"
+    },
+    {
+      "commit_seq": 7754,
+      "ordinal": 1,
+      "ledger_path": "/opt/quant-fabric/14_ledgers/tasks.jsonl",
+      "task_id": "qf-r10r2-D-operational-adopt187-20261014-001",
+      "status": "failed",
+      "event": "task_lifecycle",
+      "timestamp": "2026-10-14T02:16:04.538381+00:00",
+      "claim_id": "244e83389f8941f48494491f419bd614",
+      "worker_generation": "56975f6c2715451da5fc13fd1677226d",
+      "result_id": "result:27b0d6744ee7e1e9914a7b05d8f3d9f08983f5b5b49018da1e3762f097cf7709"
+    }
+  ]
+}

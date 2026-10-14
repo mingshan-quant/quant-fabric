@@ -1,0 +1,48 @@
+{
+  "admission_rule": "Original consumer requires fresh full union + actual fence + complete pending + bounds.",
+  "base_scope": {
+    "persistent_roots": [
+      "D:\\quant-fabric\\freqtrade\\user_data\\strategies",
+      "D:\\quant-fabric\\freqtrade\\user_data\\data",
+      "D:\\quant-fabric\\freqtrade\\user_data\\backtest_results",
+      "D:\\quant-fabric\\workers\\local-01\\evidence",
+      "D:\\quant-fabric\\workers\\local-01\\temp",
+      "D:\\quant-fabric\\workers\\local-01\\cache",
+      "D:\\quant-fabric\\freqtrade\\user_data\\freqai",
+      "D:\\quant-fabric\\freqtrade\\user_data\\hyperopt_results"
+    ],
+    "project_id": "CODEX-QUANT-ROOT-ASCENT-20260909",
+    "source": "original_D_policy:ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c"
+  },
+  "base_scope_sha256": "1fcaf47160982fe198d1c6727eeb7765b7e950608707e58f39a29fbda805843c",
+  "budget_admission": false,
+  "checkpoint_mutated": false,
+  "extension_sha256": "7f2f60b7ee1037f1ddcb431c9f3e4f2efd3fedbdbe2770c8a813a9d80da6b16c",
+  "full_project_writer_coverage_proven": false,
+  "history_rule": "Existing checkpoint/pending/charges retain custody; do not initialize a replacement.",
+  "measurement_rule": "All 11 roots or PARTIAL; missing roots are not zero.",
+  "native_existence_proven": false,
+  "old_policy_sha256": "ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c",
+  "original_eight_roots_preserved": true,
+  "owner_source_sha256": "a9ec162f2b8205b54d3f4d11df7c5b34dc5fd6aa99559ac1d1b6f2434f30e743",
+  "schema": "original_D_forward_scope_proposal_v1",
+  "scope": {
+    "persistent_roots": [
+      "D:\\quant-fabric\\freqtrade\\user_data\\strategies",
+      "D:\\quant-fabric\\freqtrade\\user_data\\data",
+      "D:\\quant-fabric\\freqtrade\\user_data\\backtest_results",
+      "D:\\quant-fabric\\workers\\local-01\\evidence",
+      "D:\\quant-fabric\\workers\\local-01\\temp",
+      "D:\\quant-fabric\\workers\\local-01\\cache",
+      "D:\\quant-fabric\\freqtrade\\user_data\\freqai",
+      "D:\\quant-fabric\\freqtrade\\user_data\\hyperopt_results",
+      "D:\\quant-fabric\\freqtrade-runtime",
+      "D:\\quant-fabric\\freqtrade-candidates",
+      "D:\\quant-fabric\\_handoff"
+    ],
+    "project_id": "CODEX-QUANT-ROOT-ASCENT-20260909",
+    "source": "original_D_policy:ac12b02b1ab76811a2dd16fb7733d36a121ffd435232401c07dbe788bf07844c+forward_extension:7f2f60b7ee1037f1ddcb431c9f3e4f2efd3fedbdbe2770c8a813a9d80da6b16c"
+  },
+  "scope_sha256": "c5f518dcc7cec021e2143607cb0e73e54cd7f24c38680d801dce6e1585cff782",
+  "sop_sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+}

@@ -1,0 +1,64 @@
+{
+  "schema": "Main_real_worker187_failure_source_index_v1",
+  "utc": "2026-10-14T02:36:28.660Z",
+  "source_parent": "5febe894fb78de868464128f9a78be4327440b21",
+  "task_id": "qf-r10r2-D-operational-adopt187-20261014-001",
+  "completed_status": "failed",
+  "members": [
+    {
+      "path": "INPUT.json",
+      "bytes": 5503,
+      "sha256": "1d81a9ce30b6d8cbfb5b2838a545d99acedd2e6c24441b329e620bfab95489a2"
+    },
+    {
+      "path": "INTENT.json",
+      "bytes": 3755,
+      "sha256": "6c464760521cc782abcd98fb5569790faddebcfa5d61a29939916123b307da45"
+    },
+    {
+      "path": "PLAN.json",
+      "bytes": 2614,
+      "sha256": "27e73db3de39379b6bf72de69c3b058f7022f1520eac14d8c9c466599956cbd8"
+    },
+    {
+      "path": "BINDING.json",
+      "bytes": 2065,
+      "sha256": "4161173418d6705cb37e7359d9c33188a35ebeeb892825f04acf864acbc246a9"
+    },
+    {
+      "path": "CONTROL_ALLOCATION_SOURCE.raw",
+      "bytes": 1648,
+      "sha256": "9755183f99a03b77933019adaa62cfcbf395cb09c05cabbb1c0d34923da5e90e"
+    },
+    {
+      "path": "REVIEW.json",
+      "bytes": 10445,
+      "sha256": "b2f4d87eafaf8435422165a831c69b1173e54e7d5c5d006618211245647031ed"
+    },
+    {
+      "path": "dryrun-native-readback.json",
+      "bytes": 8766,
+      "sha256": "d80376d440928746845a664a051b4aa60286dd4646bb0ef649ff646fce022611"
+    },
+    {
+      "path": "ingest-native-readback.json",
+      "bytes": 9578,
+      "sha256": "d065bd9045a494cbb9e10b8e5595571db5e304f98a9fb42aff4cff3f0fe65d75"
+    },
+    {
+      "path": "canonical-status.json",
+      "bytes": 2457,
+      "sha256": "39e8f5d12422fb692cc7ed2ee652479b69ddf1845e1af71cf7015552f068c924"
+    },
+    {
+      "path": "failure-public-projection.json",
+      "bytes": 813,
+      "sha256": "e8613df07b958a2b4e91005ef8fd353acd6fab798bd01b28d38465407f184c04"
+    }
+  ],
+  "raw_private_body_exported": false,
+  "reissued": false,
+  "D_native_attempt": null,
+  "new_grant": false,
+  "new_economic_result": false
+}

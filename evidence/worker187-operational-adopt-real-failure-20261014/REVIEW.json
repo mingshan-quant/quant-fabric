@@ -1,0 +1,146 @@
+{
+  "Hermes_signature": false,
+  "Main_control_declaration": {
+    "Hermes_or_resource_grant": false,
+    "adopted_at": "Proposed origin from actual Main declaration creation, not a completed adoption or daily reset",
+    "business_day": "06:00 Asia/Shanghai",
+    "control_allocation_bytes": 268435456,
+    "created_utc": "2026-10-14T01:41:05.746Z",
+    "expires_utc": "2026-10-14T05:41:05.751Z",
+    "expiry_validation": "Enforced by caller review/material at every original repeated snapshot; not claimed as a newly exercised native completion deadline. Native original Root/lease/window clock checks remain mandatory.",
+    "issuer_role": "Main onsite integrator under current same-Mission ordinary engineering delegation",
+    "old_charge": "UNKNOWN_RETAINED_NO_REFUND",
+    "physical_business_day_limit_bytes": 2000000000,
+    "refund": false,
+    "reservation_committed": false,
+    "sha256": "9755183f99a03b77933019adaa62cfcbf395cb09c05cabbb1c0d34923da5e90e"
+  },
+  "Main_execution_conditions": [
+    "Stage exact20 bound materials plus MANIFEST and this genuine REVIEW at fixed adopt-r1 root, create-only; preserve metadata-r4 and its consumed task, R3/R4 failures and all old UNKNOWN/fees.",
+    "Use exact run_adopt187.py phase and this full ticket SHA under original finite unique Main unit/intent supervision; no auto-ingest or duplicate task. Old metadata ticket is not acceptable to this write caller.",
+    "Only while actual Main declaration is valid: material/review and both original snapshots enforce created<=now<05:41:05.751Z. This ticket does not renew/extend/reset that declaration.",
+    "Original live API9861/RUNe9/profilea40/owner25ae/source identities, current187/gen56975, latest/durable idle/fresh/manifest/dispatch, stable snapshots and original complete bounded canonical task absence all remain.",
+    "Original invocation flock and exclusive phase intent/result remain. Require same-ticket/task/generation RETURNED_CONFIRMED dryrun with commit_seq:null before invoking the distinct unused ingest.",
+    "Real Root/native resource/current-claim protection must independently qualify and register the finite promise before effects. Source review and Main declaration are not synthetic physical headroom, P, native all11 evidence or committed reservation.",
+    "OBSERVABILITY_READ_ONLY is a retained type-derived legacy label only. Actual declared effects are mutating; no risk override or relabeling is injected, and all write-specific gates remain.",
+    "Registration/ACK/unit0 is not native adoption. Any UNKNOWN/refusal/timeout retains original unit/intent/canonical/native state/charge and requires bounded reconciliation; no retry, second identity, refund or lease invention.",
+    "Actual write outcome capture requires its own new-task binding and correct write-result schema; do not apply old metadata-only projection as a native write verdict. No future outcome is prerequisite for this source ticket.",
+    "No model/FT switch/engine/research grant/new paid budget/formal Hermes or Registry acceptance is authorized; Main remains sole onsite operator."
+  ],
+  "Registry_signature": false,
+  "SourceGo_scope": "576ecfbd source-only qualification reused, not promoted to native result or independent write ticket.",
+  "actions_by_reviewer": {
+    "Provider": 0,
+    "SSH": 0,
+    "Windows": 0,
+    "production_write": 0,
+    "real_DB_or_API": 0,
+    "task_dispatched": 0
+  },
+  "actual_native_executed": false,
+  "actual_scope": "Exact source/input/caller qualification for Main-only one bounded reversible operational maintenance adopt task. No Worker/native effect executed by this review.",
+  "binding_sha256": "4161173418d6705cb37e7359d9c33188a35ebeeb892825f04acf864acbc246a9",
+  "blocking_findings": [],
+  "bounded_maintenance_write_authorized": true,
+  "candidate_manifest_sha256": "3fa80615e23532392017e4a873c8e5d3569714a635593027ff5cf091dce5368f",
+  "effect_declaration": {
+    "C_config_native_mutation_limit": 4,
+    "D_DATA_files": 5,
+    "D_create_only_publications": 2,
+    "D_initial_control_reservation_bytes": 268435456,
+    "D_native_mutation_limit": 23,
+    "D_new_directories": 1,
+    "D_owned_pending_deletions": 1,
+    "caller_owned_report_files": true,
+    "canonical_task_registration": true,
+    "engine_started": false,
+    "live_or_deploy": false,
+    "model_calls": 0,
+    "old_held_or_unknown_released": false,
+    "read_only": false,
+    "research_grant": false
+  },
+  "fee_semantics": "Zero external model/Provider invocation in this review/path authorization, not a claim of zero subscription/account bill. Old charges and UNKNOWN retained.",
+  "files": {
+    "ACTIVATION.json": "7024ab1c9e3094061369123f6766c69c7fc673fddf7d326d4b1b06c4cad2d18c",
+    "BINDING.json": "4161173418d6705cb37e7359d9c33188a35ebeeb892825f04acf864acbc246a9",
+    "CONTROL_ALLOCATION_SOURCE.raw": "9755183f99a03b77933019adaa62cfcbf395cb09c05cabbb1c0d34923da5e90e",
+    "FACTS.json": "f2ed2c258bca093fe44dd4ef10213ffcb31b4de37bc697dac8d22ee08f435dd1",
+    "INPUT.json": "1d81a9ce30b6d8cbfb5b2838a545d99acedd2e6c24441b329e620bfab95489a2",
+    "INTENT.json": "6c464760521cc782abcd98fb5569790faddebcfa5d61a29939916123b307da45",
+    "METADATA_ACTUAL_REVIEW.json": "2f09af56045e48540b4c211f5ca8d2b2b0bf64b96646ddbf988b0dbdaeda7d19",
+    "METADATA_PUBLIC.json": "e1a2533e44f231e14a77037d2b26a0b72522d8e293d7504e184ae6bad59afae8",
+    "PLAN.json": "27e73db3de39379b6bf72de69c3b058f7022f1520eac14d8c9c466599956cbd8",
+    "QUALIFICATION_SOURCE.raw": "576ecfbdc546fe18fa6fed22eab45dca9ef0beba88e295b5e68af0fda5e6b052",
+    "adopt187_support.py": "360da1d92c29184f5685a13c13da15194b707e503694c903e36ed62459d52ab0",
+    "original_adopt187.py": "750c2a0b382830a9061a6df62d4f7cf8664251d6c181b57059874eddf84037fd",
+    "publication.json": "fb7088a6b726afc0d3fac27715e4df69294ef2698005143bd8b0fadc01bb05c4",
+    "reuse/d_once.py": "dcc1e81f6500a32ad2b326bc702b2e9f7193639383590693bd233dc3d3482997",
+    "reuse/profile_once.py": "bccb0e53aa5b811ce91f1451492e90b76fdfb58d5ece92f90a7f4db8fffd1995",
+    "reuse/run_worker187.py": "9d474d38f0f07696cdefa7912fcf4962796b35a4aed576c361f0fc6d1f6712d2",
+    "reuse/worker187_once.py": "ea9f3f8657221141acc14d836f691e4d1e1f1ed1821410cfaedbe691b4ae72f9",
+    "run_adopt187.py": "7afe354bad0fd7500dab3efb46033ef058ddb8ca0824a6b909ed6d214ed5f0ba",
+    "support187.py": "4df1d15861154796cf65f677341236a68840e97d598ca6b585bda8501a508f72",
+    "worker187_adopt_once.py": "a4218159003836623f7c5c536742e3357a92bbb95dcabd44a946e825acd75513"
+  },
+  "fullD": false,
+  "gate_risk_class_derived_from_original_type": "OBSERVABILITY_READ_ONLY",
+  "generation": "56975f6c2715451da5fc13fd1677226d",
+  "implementation_author_thread_id": "01a1249e-d757-70c0-be6b-397eb15fa0ac",
+  "independent_checks": {
+    "checks": {
+      "bytes": 26940,
+      "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/worker187-adopt-caller-r1/CHECKS.json",
+      "sha256": "8f6556cb54ee901dbe17128af33752691579fe145c02f4e36b1d70bd31dca847"
+    },
+    "failed": 0,
+    "original_metadata_six_groups_and_native_actual_reused_not_rerun": true,
+    "own_guard_extraction_fixture_errors_preserved": [
+      {
+        "bytes": 411,
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/worker187-adopt-caller-r1/TEST_ATTEMPT1.json",
+        "sha256": "928fe6623f2ee0df85856ca054bf6d25137bc0232a925f35bc29e5e859fec517"
+      },
+      {
+        "bytes": 337,
+        "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261014/independent-review/worker187-adopt-caller-r1/TEST_ATTEMPT2.json",
+        "sha256": "20489a341887e4f2d80239788b3fe209545ab529665633153314e3c4e021ea0b"
+      }
+    ],
+    "passed_groups": 6
+  },
+  "input_sha256": "1d81a9ce30b6d8cbfb5b2838a545d99acedd2e6c24441b329e620bfab95489a2",
+  "metadata_actual_scope": "2f09af56 config/two-pin/terminal facts reused; no private wrapper/body in this new bound20.",
+  "model_execution_authorized": false,
+  "native_already_passed": false,
+  "native_effect_protection_source": {
+    "before_effect_required": [
+      "real original current claim/lease/custody and state/callback retention",
+      "current config SHA/memory-disk/unbound CAS, physical original Host and scheduled configuration",
+      "actual original runtime verification and C/D windows",
+      "real Root canonical finite effect promise/cut register/readback; caller supplies no P/window/all11 override",
+      "current all11 physical stock, day evidence/usage, RAM and headroom before initialization",
+      "finite native mutation counts, original active reservation retention on failed/UNKNOWN/cross-day"
+    ],
+    "initialize_then_configure": "D bounded control initialization then native C config replace/readback/CAS then exact memory synchronization; research IO is not attached, no engine admission.",
+    "original_native_predicates_not_currently_measured_by_reviewer": true,
+    "unchanged_original_R6_source": "Exact existing187 config-v5/operational-bootstrap-v6"
+  },
+  "new_economic_results": 0,
+  "not_accepted": [
+    "Future actual native D initialization/config adoption or resulting physical/charge measurements",
+    "Research execution/fullD, FT upgrade/switch, economic result or real-money action",
+    "New resource grant, formal Hermes/Registry signature, global-P completion",
+    "Root/API/Worker/package modifications or bypass of resource/Host/callback/fence refusal"
+  ],
+  "research_grant": false,
+  "resource_grant": false,
+  "reviewed_utc": "2026-10-14T02:03:55.021320+00:00",
+  "reviewer": "Popper",
+  "reviewer_participated_in_implementation": false,
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "schema": "independent_exact_worker187_bounded_operational_adopt_once_review_v1",
+  "task_id": "qf-r10r2-D-operational-adopt187-20261014-001",
+  "type_label_is_not_effect_or_authority": true,
+  "verdict": "QUALIFIED_EXACT_WORKER187_OPERATIONAL_ADOPT_ONCE"
+}
