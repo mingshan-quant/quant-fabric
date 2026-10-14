@@ -1,0 +1,54 @@
+{
+  "schema": "resource_schema_literal_independent_r1",
+  "tests": 10,
+  "cases": [
+    {
+      "name": "actual_acquire_complete_matches_consumer",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_old_complete_control_flow_is_consumer_rejected_CE",
+      "status": "PASS"
+    },
+    {
+      "name": "IO_absent_unknown_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "IO_nonlive_unknown_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "missing_CP_head_remains_CHECKPOINT_UNKNOWN",
+      "status": "PASS"
+    },
+    {
+      "name": "usage_unknown_remains_NATIVE_DAY_UNKNOWN",
+      "status": "PASS"
+    },
+    {
+      "name": "terminal_task_drift_remains_CANONICAL_UNKNOWN",
+      "status": "PASS"
+    },
+    {
+      "name": "clock_over85_unknown",
+      "status": "PASS"
+    },
+    {
+      "name": "clock_rollback_unknown",
+      "status": "PASS"
+    },
+    {
+      "name": "r3_label_cannot_make_nonCOMPLETE_consumer_eligible",
+      "status": "PASS"
+    }
+  ],
+  "author_replay_tests": 5,
+  "acquire_actual_function": true,
+  "native_API_source_CP_boundaries_declared_doubles": true,
+  "native": false,
+  "API": false,
+  "production": false,
+  "grant": false,
+  "candidate_source_edits": false
+}

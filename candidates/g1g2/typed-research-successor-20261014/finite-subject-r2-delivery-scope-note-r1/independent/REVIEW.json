@@ -1,0 +1,48 @@
+{
+  "schema": "independent_generation_lead_action_scope_note_review_r1",
+  "verdict": "SOURCE_SEMANTICS_APPEND_ONLY_CLARIFICATION_CONFIRMED_NOT_NATIVE",
+  "actual_utc": "2026-10-14T06:22:39.410263+00:00",
+  "subject_manifest_sha256": "42eae94183d0d206866819d5377a4bc0e9dccb7cdf67a3ef86bec500b27dcd85",
+  "note": {
+    "path": "finite-subject-r2-delivery-scope-note-r1/CLARIFICATION.json",
+    "bytes": 4843,
+    "sha256": "3379a93f928f5edc6cad0958a01182229a9872c62f9a2db6a1ad6b301a683e9c"
+  },
+  "frozen_rule_sha256": "e4cf04c630889b0609bc2eb54daa6fb3a7e1b2f972c09c1d813fcd28eb7f1a6f",
+  "tests": 16,
+  "findings": [
+    "The unchanged delivery(rule,scope,plan,now) pure function enforces E-now>=10800 whenever explicitly invoked. Fixed runtime call sites reside only in source qualification check_forward_window.run; reviewer P2/READY source replay invoked it in their actual recorded windows.",
+    "Original standalone prepare, grant.validate_intake_delegation, intake.final_window and READY rebind source do not import/call the generation checker or read its metadata. Their original scope and activation window guards remain enforced.",
+    "At reported Main06:12:24, direct source delivery qualification would reject, while isolated exact original scope/activation clock guards pass within their distinct scope. At scope expiration all three original guards reject. These are isolated source tests, not actual Main execution.",
+    "Rule minimum_delivery_lead/late_delivery and README source delivery wording did not explicitly name the actor or stage. Append-only author statement limits intended meaning to Cloud generation/freeze/first fixed emission, not each downstream receive/prepare/enroll. Frozen rule/P2/native schemas and time windows are not changed by this review.",
+    "Author reported remote readback was complete no later than05:57:16; arithmetic gives11270.889289s>=10800. Git committer05:55:53 gives11353.889289s but is commit metadata, not exact ref-update time. This review verifies pinned author record and arithmetic; it does not independently re-fetch remote publication or Main06:12 receipt.",
+    "Main can continue genuine original intake within unchanged scope/activation under its existing authority and source qualification; no shift/refreeze/new subject or bypass of real refusal is authorized by this note. Original issue interval remains09:00:06.889289..09:05:06.889289UTC."
+  ],
+  "evidence": {
+    "run_source_scope.py": {
+      "bytes": 6186,
+      "sha256": "0ef7b0a1baf4db6a455dd810e599efead0cb7fb0ac97d9870211cb4608eb34eb"
+    },
+    "RESULTS.json": {
+      "bytes": 4002,
+      "sha256": "9d8177b459acf5f06e4dc29353947b8e20b37291d9b8ab1b447020319cdd92e3"
+    },
+    "REVIEW_ATTEMPTS.json": {
+      "bytes": 256,
+      "sha256": "9d3f1f844be8f26f3535c25299ea47a1341035f1c1e798444529bd128b611f24"
+    }
+  },
+  "reuse": "Existing original P2 bytes and acceptance retained; no full P2 or 39-material rerun.",
+  "activity": {
+    "candidate_source_changes": false,
+    "rule_changes": false,
+    "P2_rerun": false,
+    "native": false,
+    "prepare_or_enroll_called": false,
+    "Windows": false,
+    "API": false,
+    "Provider": false,
+    "production": false,
+    "grant": false
+  }
+}

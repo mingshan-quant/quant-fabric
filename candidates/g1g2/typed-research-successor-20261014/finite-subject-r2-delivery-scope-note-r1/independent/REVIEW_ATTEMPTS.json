@@ -1,0 +1,5 @@
+{
+  "scope": "Reviewer isolated AST harness only",
+  "initial_failure": "NameError require missing from original grant guard AST globals",
+  "correction": "Bind original pure require/timestamp equivalents; no candidate source edits, no P2/native rerun."
+}

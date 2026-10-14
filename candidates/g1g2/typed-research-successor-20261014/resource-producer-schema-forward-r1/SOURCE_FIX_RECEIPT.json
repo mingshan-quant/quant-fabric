@@ -1,0 +1,13 @@
+{
+  "schema": "resource_acquire_schema_forward_receipt_r1",
+  "old_path": "typed-engine-migration-r2/resource-producer-r3-checkpoint-forward-r2/runtime/qf_typed_migration_r2/resources.py",
+  "old_sha256": "b6da0d25b5bc39f401a820db68cc50ddfaa314c02698e542ec3fa7eb4cde5019",
+  "old_manifest_sha256": "36a7a1e77ba5609c1338643b4ba837402977c478f3ecd65619500a7d735b94c7",
+  "new_sha256": "71bf10bc23f91ea23317f86dc53ac49773cee10f78c7209ce8238c1c1dc17fa3",
+  "exact_change": "acquire COMPLETE branch schema literal r2 -> r3; all other bytes unchanged",
+  "known_counterexample": "actual successful source producer contract disagrees with decision.project expected r3",
+  "authority": false,
+  "native": false,
+  "production": false,
+  "old_frozen_changed": false
+}

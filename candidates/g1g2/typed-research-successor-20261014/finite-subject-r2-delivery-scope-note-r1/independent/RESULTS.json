@@ -1,0 +1,154 @@
+{
+  "schema": "generation_delivery_action_scope_independent_v1",
+  "status": "SOURCE_SEMANTICS_CONFIRMED_NOT_NATIVE",
+  "tests": 16,
+  "cases": [
+    {
+      "name": "source_delivery_author_qualification",
+      "status": "PASS"
+    },
+    {
+      "name": "source_delivery_independent_qualification",
+      "status": "PASS"
+    },
+    {
+      "name": "source_delivery_author_reported_conservative_emission",
+      "status": "PASS"
+    },
+    {
+      "name": "source_delivery_Main_reported_pureprepare_later",
+      "status": "PASS"
+    },
+    {
+      "name": "author_emission_arithmetic_upper_bound",
+      "status": "PASS"
+    },
+    {
+      "name": "runtime_intake_does_not_load_generation_rule",
+      "status": "PASS"
+    },
+    {
+      "name": "runtime_grant_does_not_load_generation_rule",
+      "status": "PASS"
+    },
+    {
+      "name": "runtime_prepare_does_not_load_generation_rule",
+      "status": "PASS"
+    },
+    {
+      "name": "runtime_ready_config_does_not_load_generation_rule",
+      "status": "PASS"
+    },
+    {
+      "name": "original_validate_clock_Main_pureprepare",
+      "status": "PASS"
+    },
+    {
+      "name": "original_prepare_clock_Main_pureprepare",
+      "status": "PASS"
+    },
+    {
+      "name": "original_final_window_Main_pureprepare",
+      "status": "PASS"
+    },
+    {
+      "name": "original_validate_clock_scope_expiration",
+      "status": "PASS"
+    },
+    {
+      "name": "original_prepare_clock_scope_expiration",
+      "status": "PASS"
+    },
+    {
+      "name": "original_final_window_scope_expiration",
+      "status": "PASS"
+    },
+    {
+      "name": "delivery_calls_only_source_qualification",
+      "status": "PASS"
+    }
+  ],
+  "source_evidence": [
+    {
+      "bytes": 3484,
+      "functions": [
+        {
+          "end_line": 17,
+          "function": "delivery",
+          "line": 13
+        },
+        {
+          "end_line": 32,
+          "function": "run",
+          "line": 18
+        }
+      ],
+      "path": "runtime/check_forward_window.py",
+      "sha256": "02ced5d664394ca9d6c27cb07e6652fbe0eb82023be26400ee153c4c4a8b3378"
+    },
+    {
+      "bytes": 15048,
+      "functions": [
+        {
+          "end_line": 266,
+          "function": "prepare",
+          "line": 211
+        }
+      ],
+      "path": "runtime/original-intake/prepare_deterministic_intake_request.py",
+      "sha256": "2c4607a3d5de208c3b3350e19d434a55ce183aa4269ba6ca3e614976dc13c456"
+    },
+    {
+      "bytes": 75221,
+      "functions": [
+        {
+          "end_line": 364,
+          "function": "validate_intake_delegation",
+          "line": 339
+        },
+        {
+          "end_line": 550,
+          "function": "advance_epoch",
+          "line": 487
+        },
+        {
+          "end_line": 852,
+          "function": "issue",
+          "line": 795
+        }
+      ],
+      "path": "runtime/original-intake/research_deterministic_grant.py",
+      "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6"
+    },
+    {
+      "bytes": 25720,
+      "functions": [
+        {
+          "end_line": 297,
+          "function": "final_window",
+          "line": 290
+        }
+      ],
+      "path": "runtime/original-intake/hermes_deterministic_intake.py",
+      "sha256": "a54bf2690a2b708712ccd84016b3c768c8576b1e93bc3b6fd93cc780c6a8d96e"
+    }
+  ],
+  "delivery_calls": [
+    {
+      "path": "runtime/check_forward_window.py",
+      "line": 19
+    },
+    {
+      "path": "runtime/check_forward_window.py",
+      "line": 27
+    }
+  ],
+  "frozen_rule_sha256": "e4cf04c630889b0609bc2eb54daa6fb3a7e1b2f972c09c1d813fcd28eb7f1a6f",
+  "note_sha256": "3379a93f928f5edc6cad0958a01182229a9872c62f9a2db6a1ad6b301a683e9c",
+  "remote_timestamps": "Arithmetic over pinned author report; exact remote ref update not independently fetched in this narrow source review. Committer is commit metadata only.",
+  "original_rule_unchanged": true,
+  "full_P2_rerun": false,
+  "full_prepare_or_enroll_called": false,
+  "native": false,
+  "production": false
+}

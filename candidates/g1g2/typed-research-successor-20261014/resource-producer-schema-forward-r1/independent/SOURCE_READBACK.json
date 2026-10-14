@@ -1,0 +1,58 @@
+{
+  "manifest_sha256": "650dd8a8016466f4121f019f5196ec723fcf7e4007cc3ee672cd81cf6e5bbbe5",
+  "files": 7,
+  "bytes": 24421,
+  "rows": [
+    {
+      "path": "APPLY_AND_LIMITS.md",
+      "bytes": 567,
+      "sha256": "ce7a8f06c18d67a38db2bb74c1a33d0aca448ccf3424055be32ac344754e7242",
+      "git_blob_sha1": "812f4a9b25aa2949a7db6ce041ce04f4a0ff9496",
+      "match": true
+    },
+    {
+      "path": "AUTHOR_CONTROL_FLOW_RESULTS.json",
+      "bytes": 912,
+      "sha256": "1ee6eff66f436f3f3834934cb699fa9618fd7c81d17d8c5fe35bd569e6c61fd7",
+      "git_blob_sha1": "f9436088b0cc075e3f242380884cd8106985f7cc",
+      "match": true
+    },
+    {
+      "path": "SOURCE_FIX_RECEIPT.json",
+      "bytes": 758,
+      "sha256": "4407eddd31e4fa76dfe9eb47d934e452b3489b6ef4ab01db7555f7ee1ea011e3",
+      "git_blob_sha1": "d44052b83330d31c1acace5ed4a5b080796b23e9",
+      "match": true
+    },
+    {
+      "path": "resources.forward.diff",
+      "bytes": 732,
+      "sha256": "05729e0e5b9f3a4a2a94dd6b075f62ef80b999eeeb745f24c3c0366f413e4c69",
+      "git_blob_sha1": "9fd1b1bf51875f27893ac3c93e34d1134b76bfb1",
+      "match": true
+    },
+    {
+      "path": "runtime/qf_typed_migration_r2/resources.py",
+      "bytes": 13010,
+      "sha256": "71bf10bc23f91ea23317f86dc53ac49773cee10f78c7209ce8238c1c1dc17fa3",
+      "git_blob_sha1": "0220b5bc5761214d5666263140a855961a81d0c8",
+      "match": true
+    },
+    {
+      "path": "verification/decision_consumer_source.py.txt",
+      "bytes": 3062,
+      "sha256": "3aa11b46483608a790c14b411047e5b73212dbbaefe9c43d44149f5d8c1d95df",
+      "git_blob_sha1": "a630b0308f4cf7cab985a5a34f312f68950c9772",
+      "match": true
+    },
+    {
+      "path": "verification/resource_acquisition.py",
+      "bytes": 5380,
+      "sha256": "1d9940321cdd1c3fe1b4cd7636b313ddb4fdba85042d35c3ef45f141544a1533",
+      "git_blob_sha1": "ef312d66c845f9694141435639001c080fc842c3",
+      "match": true
+    }
+  ],
+  "only_complete_return_literal_changed": true,
+  "consumer_actual_source_equal": true
+}

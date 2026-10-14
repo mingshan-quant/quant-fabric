@@ -1,0 +1,61 @@
+{
+  "schema": "independent_resource_acquire_schema_literal_forward_review_r1",
+  "verdict": "LIMITED_SOURCE_SCHEMA_FORWARD_GO_NOT_NATIVE_RESOURCE",
+  "actual_utc": "2026-10-14T06:22:39.413365+00:00",
+  "manifest_sha256": "650dd8a8016466f4121f019f5196ec723fcf7e4007cc3ee672cd81cf6e5bbbe5",
+  "files": 7,
+  "bytes": 24421,
+  "all_size_SHA_gitblob_match": true,
+  "source": {
+    "path": "runtime/qf_typed_migration_r2/resources.py",
+    "bytes": 13010,
+    "sha256": "71bf10bc23f91ea23317f86dc53ac49773cee10f78c7209ce8238c1c1dc17fa3"
+  },
+  "predecessor_sha256": "b6da0d25b5bc39f401a820db68cc50ddfaa314c02698e542ec3fa7eb4cde5019",
+  "author_control_flow_replay": 5,
+  "independent_control_flow_checks": 10,
+  "findings": [
+    "Replacing the single COMPLETE-return schema literal r2 with r3 exactly reconstructs new resources.py from CP-forward-r2; no other bytes, CP qualification, stages, UNKNOWN semantics or resource accounting change.",
+    "Frozen decision source matches actual typed-engine-migration-r2/runtime/qf_typed_migration_r2/decision.py byte-for-byte. Its exact acquisition guard requires r3 and COMPLETE.",
+    "Old actual acquire function on declared seams returns COMPLETE/r2 and is rejected by the exact consumer guard; new actual acquire returns COMPLETE/r3 and passes that guard. This is the concrete source incompatibility repaired.",
+    "Actual acquire negatives with declared source/native/API/CP boundary doubles retain UNKNOWN/noneligible/no-release/no-retry for missing/nonlive IO, missing CP head, usage UNKNOWN, task drift and >85s or rollback timing. R3 label with non-COMPLETE stage remains consumer rejected.",
+    "Original v1 canonical request field set preserved in author replay. No test consumes fabricated facts as actual resource inventory or calls a real native/API boundary."
+  ],
+  "evidence": {
+    "run_independent.py": {
+      "bytes": 5399,
+      "sha256": "e5426d576e2e3a98412f8f314faaed62fca302201f740233a0eb9767534033c5"
+    },
+    "SOURCE_READBACK.json": {
+      "bytes": 2004,
+      "sha256": "307d13324779ba7df03a46851fa00da5733d5976a220782162096b30a0d26399"
+    },
+    "AUTHOR_REPLAY.json": {
+      "bytes": 912,
+      "sha256": "1ee6eff66f436f3f3834934cb699fa9618fd7c81d17d8c5fe35bd569e6c61fd7"
+    },
+    "INDEPENDENT_RESULTS.json": {
+      "bytes": 1231,
+      "sha256": "aa7f2c8816c5a4221648eb8d38db88832465f79870c1ef3c82fd259284961446"
+    }
+  },
+  "reused_CP_R2_review": {
+    "path": "review-resource-checkpoint-forward-r2/REVIEW.json",
+    "bytes": 2305,
+    "sha256": "db1a548b43b33df3413c313dfb0b91c50c1765e640a16f36857113b793ca274f"
+  },
+  "limits": [
+    "Apply only this exact member over pinned CP-forward-r2 plus unchanged R3 dependencies; Main qualifies actual loaded composition and live resource facts separately.",
+    "5+10 tests are source control-flow fixtures with explicitly doubled boundaries. No actual all11/day/canonical/Job/current P completeness, no deployment/admission/native/research grant or economic acceptance."
+  ],
+  "activities": {
+    "candidate_source_edits": false,
+    "full_resource_graph_repeated": false,
+    "Windows": false,
+    "native": false,
+    "API": false,
+    "Provider": false,
+    "production": false,
+    "grant": false
+  }
+}

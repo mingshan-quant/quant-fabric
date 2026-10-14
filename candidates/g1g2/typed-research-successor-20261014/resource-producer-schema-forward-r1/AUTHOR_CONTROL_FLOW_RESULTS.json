@@ -1,0 +1,34 @@
+{
+  "schema": "typed_resource_acquire_control_flow_author_r1",
+  "tests": 5,
+  "cases": [
+    {
+      "name": "real_acquire_success_matches_r3_consumer_and_original_v1_request",
+      "status": "PASS"
+    },
+    {
+      "name": "real_success_matches_fixed_numeric_consumer_schema_without_authority",
+      "status": "PASS"
+    },
+    {
+      "name": "canonical_UNKNOWN_failure_stays_CANONICAL_no_zero_no_refund",
+      "status": "PASS"
+    },
+    {
+      "name": "post_canonical_checkpoint_head_drift_refuses",
+      "status": "PASS"
+    },
+    {
+      "name": "busy_state_lock_refuses_without_native_API_or_new_task",
+      "status": "PASS"
+    }
+  ],
+  "actual_acquire_function": true,
+  "source_native_API_CP_boundaries_doubled": true,
+  "application_initializers": false,
+  "native": false,
+  "Provider": false,
+  "production": false,
+  "grant": false,
+  "qualification": "AUTHOR_SOURCE_CONTROL_FLOW_ONLY"
+}

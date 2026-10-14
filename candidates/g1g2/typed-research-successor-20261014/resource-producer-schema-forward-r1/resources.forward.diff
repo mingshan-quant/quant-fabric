@@ -1,0 +1,11 @@
+--- checkpoint-forward-r2/resources.py
++++ schema-forward-r1/resources.py
+@@ -166,7 +166,7 @@
+                      'resource_CP_or_task_changed_during_acquisition')
+                 typed_io.sources();original_reads(io,resources,day)
+                 need(0<=time.monotonic()-start<=85,'resource_whole_read_bound')
+-                return dict(schema='typed_original_resource_acquisition_r2',at=at,state=state,head=head,
++                return dict(schema='typed_original_resource_acquisition_r3',at=at,state=state,head=head,
+                     native=native,usage=usage,day=day_value,canonical=canonical,owned=owned,queues=queues,
+                     stage='COMPLETE',execution_eligible=False)
+         finally:lock.release()
