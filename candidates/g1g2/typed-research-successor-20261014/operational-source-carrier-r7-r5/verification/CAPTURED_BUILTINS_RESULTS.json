@@ -1,0 +1,14 @@
+{
+  "schema": "fixed_loader_captured_builtins_cases_r7_r3",
+  "tests": 5,
+  "cases": [
+    "exec_module_captured_builtins_refused_before_foreign_callback",
+    "find_spec_captured_builtins_refused_before_foreign_callback",
+    "same_generic_source_function_captured_builtins_refused",
+    "contextmanager_actual_helper_captured_builtins_refused",
+    "functools_actual_helper_captured_builtins_refused"
+  ],
+  "foreign_callback_executed": false,
+  "production": false,
+  "native": false
+}

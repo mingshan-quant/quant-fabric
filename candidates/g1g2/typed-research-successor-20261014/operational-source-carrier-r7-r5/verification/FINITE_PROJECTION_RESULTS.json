@@ -1,0 +1,14 @@
+{
+  "schema": "source_carrier_finite_projection_cases_r7_r4",
+  "tests": 5,
+  "cases": [
+    "Refused_extra_dispatch_refused_by_source_qualification",
+    "outlet_reads_original_fields_without_added_getattribute",
+    "arbitrary_context_not_exported",
+    "immutable_outlet_enumeration_clamps_even_mutated_module_codes",
+    "immutable_event_and_path_enumerations_reject_mutated_globals"
+  ],
+  "raw_error_exported": false,
+  "native": false,
+  "production": false
+}

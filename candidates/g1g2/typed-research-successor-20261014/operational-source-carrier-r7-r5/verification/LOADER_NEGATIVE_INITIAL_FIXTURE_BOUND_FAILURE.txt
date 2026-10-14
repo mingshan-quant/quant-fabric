@@ -1,0 +1,32 @@
+Traceback (most recent call last):
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r7-r3/verification/loader_negative_cases.py", line 23, in main
+    try:attempt(b'VALUE=1\n','0'*64)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r7-r3/verification/loader_negative_cases.py", line 21, in attempt
+    try:return c.import_fixed_sources(package)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r7-r3/runtime/qf_d_operational_source_carrier_v1.py", line 332, in import_fixed_sources
+    fixed_import_classes()
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r7-r3/runtime/qf_d_operational_source_carrier_v1.py", line 261, in fixed_import_classes
+    if raw is None:raw=read(Path(module.__file__))
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r7-r3/runtime/qf_d_operational_source_carrier_v1.py", line 75, in read
+    fd=os.open(path,os.O_RDONLY|getattr(os,'O_CLOEXEC',0)|getattr(os,'O_NOFOLLOW',0))
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r7-r3/runtime/qf_d_operational_source_carrier_v1.py", line 247, in audit
+    need((any(p.is_relative_to(root) for root in state['roots']) or fixed_zone) and p.resolve(strict=True)==p
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r7-r3/runtime/qf_d_operational_source_carrier_v1.py", line 65, in need
+    if not value: raise Refused(code)
+                  ^^^^^^^^^^^^^^^^^^^
+qf_d_operational_source_carrier_v1.Refused: SOURCE_BOUND
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r7-r3/verification/loader_negative_cases.py", line 72, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r7-r3/verification/loader_negative_cases.py", line 24, in main
+    except c.Refused as e:assert e.code=='SOURCE_FILE'
+                                 ^^^^^^^^^^^^^^^^^^^^^
+AssertionError

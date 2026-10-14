@@ -1,0 +1,61 @@
+{
+  "commit": "2581a0b84607cff1631c620fa00801de1a7d6c51",
+  "files": [
+    {
+      "path": "CALLER_REVIEW.json",
+      "bytes": 10455,
+      "sha256": "8f3f7ed7f25f6af6816cc1be102994fe31d21ec52e38aba14949e0a6db98335f",
+      "gitblob": "6c4af7766a10678803dcb5baa39f3efe3804fd8d"
+    },
+    {
+      "path": "CAPTURE_NATIVE_RETURN.json",
+      "bytes": 15092,
+      "sha256": "fe260db81d33960f7a7026acb9e84e1988583dadb3ccd47b537c250f870b6fc6",
+      "gitblob": "a98333ab19a760f4d77098fc381ddbbe74c1b3da"
+    },
+    {
+      "path": "CAPTURE_PUBLIC.json",
+      "bytes": 12318,
+      "sha256": "81a31f05f3d70535aeee8ff18e36f988e973c88a011b92ef2b5b97d21b0a86d0",
+      "gitblob": "71e6d561729374506870bbe67a45d6d0c0bd7191"
+    },
+    {
+      "path": "DRYRUN_ACTUAL.json",
+      "bytes": 1818,
+      "sha256": "a126fad8e96aaa5888a2ce393a52d49d6babd9af4f9f375e831328899ecbe975",
+      "gitblob": "0b7f8601594d1c0e12fc386e8b5d0d4a95d169fe"
+    },
+    {
+      "path": "INGEST_ACTUAL.json",
+      "bytes": 1818,
+      "sha256": "bb78de6d4d988400faf476792b0fb56778d084f6b535e99d854eb77a42f51cc6",
+      "gitblob": "8a47cac5be860d41539e86338ee36011666c5fb1"
+    },
+    {
+      "path": "INGEST_INTENT_FLOOR.json",
+      "bytes": 427,
+      "sha256": "6f2c55c44721505958167dec650fed2d01ba59022b19d87e01f318bfa70f1912",
+      "gitblob": "6e3978902839a98fcfde55541b7903e58d048f20"
+    },
+    {
+      "path": "INPUT.json",
+      "bytes": 581,
+      "sha256": "75c6354f19b1187ef1e38c45008a5c626d99733c2f808b9f409d155b0851c3f1",
+      "gitblob": "fb00f6c026b7ad5d696cfcddbe58281321cd04ff"
+    },
+    {
+      "path": "PRESTART_PATH_FAILURE.json",
+      "bytes": 1843,
+      "sha256": "0e71e14b5869ccb6638b9224c3619a83768f547f17a5e52991f021b52c968fe3",
+      "gitblob": "fc2853931194ded4659a08663a020ad66c845323"
+    },
+    {
+      "path": "REVIEW_PATH_REPAIR_ELIGIBILITY.json",
+      "bytes": 2637,
+      "sha256": "ef663be8049a55ba316251641295a8bd30e6075374fca677174162371460570c",
+      "gitblob": "32bb8bc20f8945402660c4856bcee45c4c6099c0"
+    }
+  ],
+  "actual_failure_root_cause_uniquely_proven": false,
+  "old_task_not_repeated": true
+}

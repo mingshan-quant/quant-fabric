@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r7-r3/verification/loader_counterexamples.py", line 56, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/workspace/typed-research-successor-20261014/operational-source-carrier-r7-r3/verification/loader_counterexamples.py", line 52, in main
+    assert fixed['status']=='LOADED' and fixed['value']==17 and fixed['cached'] is None and not fixed['cache_created'] and fixed['same_CodeType']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

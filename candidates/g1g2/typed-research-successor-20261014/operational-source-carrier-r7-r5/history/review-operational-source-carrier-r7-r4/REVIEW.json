@@ -1,0 +1,68 @@
+{
+  "schema": "independent_fixed_source_loader_r7r4_delta_review",
+  "verdict": "NO_GO_ACTUAL_CONTEXTMANAGER_FACTORY_NOT_QUALIFIED",
+  "actual_utc": "2026-10-14T12:07:58.911495+00:00",
+  "manifest_sha256": "0f50459a2248e5c84418ad9460ad10972d86f68c610763874cc4ab4abc826c2b",
+  "files": 49,
+  "bytes": 216936,
+  "all_size_SHA_gitblob_match_before_after": true,
+  "actual_checks": {
+    "selected_author_captured_builtins": 5,
+    "selected_author_finite_projection": 5,
+    "independent_closed_CE_delta_checks": 17,
+    "new_context_factory_CE": 1,
+    "old43_loader17_whole_graph_repeated": false
+  },
+  "closed_prior_CEs": [
+    "Exact FixedSourceLoader/Finder/Refused base/member/declared method/default/globals/captured-builtins checks reject the old undeclared getter/instance dispatch and fake builtins callbacks before invocation.",
+    "Exception outlet reads exact original instance dict fields via object primitive, and finite code/audit event/path/hash tuples do not follow mutable enums. Early selector error stays SELECTOR under added Refused getter and nonstring/arbitrary code maps UNMAPPED. Safe exact ordinal survives, malformed/extra/arbitrary context yields null."
+  ],
+  "proven_new_CE": {
+    "mechanism": "contextmanager_dependencies compiles stdlib source, validates four manager classes and functools wrappers, but does not qualify the actual current contextlib.contextmanager function invoked as a decorator.",
+    "actual_replay": "Replace that function by inert foreign_factory delegating to the original. dependencies accepts. Source module executes its @contextmanager and invokes foreign_factory once; produced wrapper is genuine, Source module qualify accepts and inert with enter/exit returns original value.",
+    "scope": "Synthetic source module and inert in-memory spy only. No original189 native response/grant/effect or actual7866 root cause is inferred. Existing builtin and source audit guards remain in place."
+  },
+  "minimal_forward": "Qualify the current contextlib.contextmanager FunctionType/CodeType/globals/defaults/closure/captured builtins/plain wrapper metadata before cold source imports; bind AST contextmanager/contextlib.contextmanager decorator aliases to that actual qualified function. Preserve old guards, class checks and fixed source graph; no new hash allowlist or all-stdlib preload.",
+  "prior_review_preserved": {
+    "r7": "beb3b0acd40609119d4558a6dcf5db3713766d542e43e5dc96312d868f181423",
+    "r7r2": "ec685ef0cf3e797f779217fe3fc7e06bf843e0cbcb91bf2d0c7c2d76fa8221e1"
+  },
+  "fixture_correction_record": "Author clarified initial r2 Loader-only fixtures lacked the carrier source within the declared audit root and correctly refused SOURCE_BOUND. New same-SHA colocated source fixture fixes fixture scope, without broadening runtime roots/guards. This review does not relabel those old failures successful or independently repeat all80.",
+  "source_evidence": {
+    "run_closed_CEs.py": {
+      "bytes": 5123,
+      "sha256": "a996ce32c6cc4c2b97a38bd19246be8bf4763c7e49f29415ff6bc7a350611e40"
+    },
+    "AUTHOR_FINITE_REPLAY.json": {
+      "bytes": 467,
+      "sha256": "ab320589e570101e17d33688df681e4e1980cff6c67ef13fd8e51394e0e047bb"
+    },
+    "AUTHOR_CAPTURED_REPLAY.json": {
+      "bytes": 489,
+      "sha256": "743c39435d37e921c355fbc841e5d547991700f99961a8c86778db543c6f5337"
+    },
+    "CONTEXT_FACTORY_CE.json": {
+      "bytes": 501,
+      "sha256": "c2e083a47b7c0c6532c1418a61d6ba9c8c9b1fbba343b85f394221c8456fcbc6"
+    },
+    "CLOSED_CE_RESULTS.json": {
+      "bytes": 1774,
+      "sha256": "51c39efc81d32b53281d300208d81e28353070375f405de0e6d35cca88b18dde"
+    },
+    "SOURCE_READBACK.json": {
+      "bytes": 164,
+      "sha256": "4cb73568bc42cbdc24f3d7a794507e9e49e3e770c06dced1abe476743e77a9d4"
+    }
+  },
+  "remaining": "Actual7866 still cannot be uniquely attributed, full189/current loaded composition and source-only task acceptance remain Main scope; same-claim/custody/replay original evidence reused. No native/resources/Root/grant/fullD/economic acceptance.",
+  "activities": {
+    "source_changed": false,
+    "loaded_memory_fixture_only": true,
+    "scratch_source_fixture": true,
+    "native": false,
+    "real_API": false,
+    "Provider": false,
+    "production": false,
+    "new_grant": false
+  }
+}

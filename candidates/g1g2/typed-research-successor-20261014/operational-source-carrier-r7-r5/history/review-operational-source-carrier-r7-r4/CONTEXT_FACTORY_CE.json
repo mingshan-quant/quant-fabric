@@ -1,0 +1,15 @@
+{
+  "schema": "actual_stdlib_contextmanager_factory_source_qualification_CE_r7r4",
+  "status": "COUNTEREXAMPLE",
+  "contextmanager_dependencies": "ACCEPTED_foreign_factory",
+  "actual_context_decorator_callback": [
+    "UNQUALIFIED_CONTEXT_DECORATOR"
+  ],
+  "genuine_wrapped_function_and_module_qualifier": "ACCEPTED",
+  "synthetic_source_module_scope": true,
+  "effect": "inert memory spy only",
+  "source_changed": false,
+  "native": false,
+  "production": false,
+  "actual7866_root_cause": false
+}

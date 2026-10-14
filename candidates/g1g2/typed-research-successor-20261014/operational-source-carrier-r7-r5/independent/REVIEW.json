@@ -1,0 +1,68 @@
+{
+  "schema": "independent_source_carrier_factory_delta_review_r7_r5",
+  "reviewer": "/root/native_assembly_review_r2",
+  "actual_utc": "2026-10-14T12:15:18.806561+00:00",
+  "verdict": "LIMITED_SOURCE_FACTORY_ROLEBINDING_DELTA_GO_NOT_NATIVE_OR_RUNTIME_ADOPTION",
+  "candidate": {
+    "directory": "/workspace/typed-research-successor-20261014/operational-source-carrier-r7-r5",
+    "manifest_sha256": "0863161a2d2965b4382285d11d8c14bfa57b7ff18ee0e0a0be17d7792801c36c",
+    "members": 57,
+    "bytes": 240058,
+    "carrier_sha256": "231535bf2f75acc699ab1b4184d68d82b1c51342f44bf4e7a2143c56378d5164"
+  },
+  "scope": "R7-r4 to R7-r5 actual contextlib.contextmanager factory qualification, cold graph precheck and AST-declared decorator rolebinding only. No whole43/83/sourcegraph requalification.",
+  "actual_checks": {
+    "independent": 14,
+    "selected_author_replay": 3,
+    "foreign_factory_callbacks": [],
+    "manifest_before_after": "ALL_SIZE_SHA_GITBLOB_MATCH",
+    "ast_changed_functions": [
+      "contextmanager_dependencies",
+      "function",
+      "import_fixed_sources"
+    ]
+  },
+  "findings": [
+    "The original foreign factory CE is rejected with LOADED_SOURCE before any callback, temporary Finder insertion or cold import. sys.meta_path stays unchanged.",
+    "Factory qualification compares the FunctionType, full source-compiled CodeType, actual contextlib globals, captured builtins dict pointer, defaults/kwdefaults/closure and empty plain metadata. Default drift, kwdefault drift, foreign wrapper metadata and captured-builtin substitution are refused.",
+    "Both contextmanager and contextlib.contextmanager decorators accept genuine source wrapper/body and reject an alias drift despite the already-created wrapper being genuine. Module alias must be the actual contextlib module with its qualified factory.",
+    "Only three factory-related function AST bodies differ from R7-r4. Fixed Loader/Finder/Refused qualification, finite exception projection and the already-reviewed captured-builtin checks remain exact; their prior independent raw checks and NO_GO records are retained. No 4-class or complete graph tests were repeated."
+  ],
+  "prior_reviews_retained": [
+    {
+      "path": "/workspace/typed-research-successor-20261014/review-operational-source-carrier-r7/REVIEW.json",
+      "bytes": 3416,
+      "sha256": "beb3b0acd40609119d4558a6dcf5db3713766d542e43e5dc96312d868f181423",
+      "preserved": true
+    },
+    {
+      "path": "/workspace/typed-research-successor-20261014/review-operational-source-carrier-r7-r2/REVIEW.json",
+      "bytes": 4040,
+      "sha256": "ec685ef0cf3e797f779217fe3fc7e06bf843e0cbcb91bf2d0c7c2d76fa8221e1",
+      "preserved": true
+    },
+    {
+      "path": "/workspace/typed-research-successor-20261014/review-operational-source-carrier-r7-r4/REVIEW.json",
+      "bytes": 4294,
+      "sha256": "979f50de85a4a353b12558399f0aa7b41d61a541ebb8da66365c290375fd7727",
+      "preserved": true
+    }
+  ],
+  "remaining_limits": [
+    "Source qualification only; no actual189 complete raw source or generated production189/190 Worker was inspected by this review. Main strict preimage assembly and affected package acceptance remain separate.",
+    "Actual7866 SOURCE_IDENTITY/EFFECT_FORBIDDEN lacked a captured event; this CE and its repair do not uniquely attribute that native failure. Old7754/7801/7866 and prior NO_GO frozen artifacts are unchanged.",
+    "Thread-local Python audit and fixed-source Loader checks are not an OS sandbox. Existing D/result/ACK parent effects, actual native/resource/grant/engine/cost/OOS qualifications are not signed here.",
+    "No Windows, real Native, API, Provider, production publication or research execution occurred. Scratch source files were temporary and removed."
+  ],
+  "artifacts": [
+    "run_delta.py",
+    "INDEPENDENT_RESULTS.json",
+    "SOURCE_READBACK.json",
+    "AUTHOR_FACTORY_REPLAY.stdout.json",
+    "AUTHOR_FACTORY_REPLAY_RETURN.json"
+  ],
+  "activity": {
+    "reliable_platform_usage": null,
+    "reason": "No reliable platform metering supplied for this review."
+  }
+}

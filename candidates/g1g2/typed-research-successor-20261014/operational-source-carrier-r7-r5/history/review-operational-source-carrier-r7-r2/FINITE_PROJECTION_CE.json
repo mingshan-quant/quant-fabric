@@ -1,0 +1,16 @@
+{
+  "schema": "independent_R7r2_finite_projection_extra_exception_dispatch_CE",
+  "status": "COUNTEREXAMPLE",
+  "source_qualification": "ACCEPTED",
+  "actual_run_full_CodeType": true,
+  "stage": "SELECTOR",
+  "actual_predicate": "INERT_UNLISTED_CODE_MARKER",
+  "predicate_in_original_fixed_C_CODES": false,
+  "actual_failure_reason": "D_SOURCE_DIAGNOSTIC_INERT_UNLISTED_CODE_MARKER",
+  "raw_error_exported_flag": false,
+  "input": "synthetic invalid selector; no custody/native/source probe reached",
+  "effect": "inert marker only; demonstrates arbitrary text could leave fixed enum",
+  "source_changed": false,
+  "native": false,
+  "production": false
+}

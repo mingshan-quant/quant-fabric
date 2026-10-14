@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "-B",
+    "/workspace/typed-research-successor-20261014/operational-source-carrier-r7-r5/verification/context_factory_cases.py"
+  ],
+  "exit_code": 0,
+  "stdout_bytes": 388,
+  "stdout_sha256": "dfe5a59959b441d882b861b09923f805ef37ea2d55c3fbeace38485eb05bed0f",
+  "stderr_bytes": 0,
+  "actual_utc": "2026-10-14T12:15:18.804570+00:00"
+}

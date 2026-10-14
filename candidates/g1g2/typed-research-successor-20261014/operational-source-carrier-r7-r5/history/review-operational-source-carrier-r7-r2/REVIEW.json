@@ -1,0 +1,64 @@
+{
+  "schema": "independent_operational_fixed_source_loader_r7-r2_review",
+  "actual_utc": "2026-10-14T11:48:48.859471+00:00",
+  "verdict": "NO_GO_CAPTURED_BUILTINS_AND_FINITE_EXCEPTION_PROJECTION",
+  "manifest_sha256": "7c489f8b9cc490b98fd3c2b7672ff3c7b0a829bf193290b32148af3817f40ce6",
+  "files": 27,
+  "bytes": 164992,
+  "all_size_SHA_gitblob_match": true,
+  "source_evidence": {
+    "CAPTURED_BUILTINS_CE.json": {
+      "bytes": 859,
+      "sha256": "14f875ae006a62636e4c1ff2b9dbee2c769ae83805817404a494c2e21558b044"
+    },
+    "AUTHOR_DISPATCH_REPLAY.json": {
+      "bytes": 659,
+      "sha256": "0073e330822914165830ee96dc3b2a58b14615df7f31ea45a97c0462f492fe5c"
+    },
+    "run_captured_builtins_CE.py": {
+      "bytes": 2479,
+      "sha256": "89eefb4f38a917fd4dea1b7635d9dafb4e08685c2ef3b1b4ea34beda04e59023"
+    },
+    "FINITE_PROJECTION_CE.json": {
+      "bytes": 656,
+      "sha256": "a41b6fabd6d9b2769e55cfe30c3a48d57febf464a4a2c66ea0c7d43f67baf36d"
+    },
+    "SOURCE_READBACK.json": {
+      "bytes": 409,
+      "sha256": "81f9ada96669f54ddf5cdce96da7c6e577564711d2400b8c0c23d91b53c3f8a2"
+    }
+  },
+  "supporting_checks": {
+    "pure_threepin_splice_inverse_byte_exact": true,
+    "public_assemble_rejects_synthetic_actual189": true,
+    "caller_seven_fields_exact_new_source_hash": true,
+    "ordinal_index_63_exact_frozen_map": true,
+    "prior_R6_claim_custody_and43_function_cases_reused_not_repeated": true
+  },
+  "actual189_scope": "9 fixed safe evidence files report7866 SOURCE_IDENTITY/EFFECT_FORBIDDEN without event. None of these synthetic source counterexamples uniquely attributes7866. Complete actual189 raw source was not supplied to reviewer; public exact6144cd6b preimage requirement remains. Internal pure splice/caller fixtures do not certify189/190/native.",
+  "source_limits": [
+    "No candidate/source edits, global dontwrite runtime policy, new DLL/network/DB/process/write authorization, OS sandbox or production/source adoption is performed. Inert callback spies demonstrate unqualified code dispatch only; no real secret is used.",
+    "Thread-local audit categories/ordinal/digest only are source bounded. Existing PINS/claim/custody/replay/native/resource/grant boundaries remain. This review does not assert that all existing parent or runtime effects are absent."
+  ],
+  "activities": {
+    "source_edits": false,
+    "in_memory_loaded_class_mutation_fixture_only": true,
+    "scratch_or_review_artifacts": true,
+    "native": false,
+    "Windows": false,
+    "real_claim": false,
+    "Provider": false,
+    "production": false,
+    "new_grant": false
+  },
+  "actual_selected_author_replays": {
+    "r2_dispatch_cases": 10,
+    "r7_loader_17_reused": true
+  },
+  "proven_counterexamples": [
+    "Rebuild FixedSourceLoader.exec_module with exact original CodeType/globals/defaults/closure but capture a different function.__builtins__ dictionary while module.__builtins__ is restored to real. r2 class/source qualification accepts; actual loader executes an unqualified captured builtin exec spy and pinned original diagnostic body. No arbitrary source bytes or file effects needed.",
+    "Add undeclared Refused.__getattribute__ returning an inert code marker outside original CODES. Carrier qualify accepts. Actual complete run on invalid selector returns that marker in predicate/failure_reason while raw_error_exported=false; no custody/probe/native reached. Finite error output is therefore not enforced at exception exit against this loaded dispatch change."
+  ],
+  "r2_closure_supported": "Actual 10 selected class/instance checks refuse original r7 foreign getattr/member/default/wrapper/shadow CE classes. This fix is useful but does not cover captured function builtins or exception projection CE.",
+  "next": "Preserve frozen r2 NO_GO. Qualify real captured function.__builtins__ pointer, and clamp exception code to a genuinely fixed finite projection (unknown→UNMAPPED) with matching Refused dispatch/finite constants qualification. No pin whitelist or original-error text export."
+}

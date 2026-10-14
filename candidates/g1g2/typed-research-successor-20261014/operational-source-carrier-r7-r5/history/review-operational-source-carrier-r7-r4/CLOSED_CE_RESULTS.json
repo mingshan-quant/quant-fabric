@@ -1,0 +1,78 @@
+{
+  "actual_utc": "2026-10-14T12:06:57.201654+00:00",
+  "tests": 17,
+  "cases": [
+    {
+      "name": "FixedSourceLoader_extra_getattr_source_reject",
+      "status": "PASS"
+    },
+    {
+      "name": "FixedSourceFinder_extra_getattr_source_reject",
+      "status": "PASS"
+    },
+    {
+      "name": "old_foreign_class_dispatch_not_invoked",
+      "status": "PASS"
+    },
+    {
+      "name": "captured_fake_builtin_source_reject",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_loader_method_entry_rejects_captured_builtin",
+      "status": "PASS"
+    },
+    {
+      "name": "captured_foreign_exec_never_invoked",
+      "status": "PASS"
+    },
+    {
+      "name": "Refused_extra_dispatch_source_reject",
+      "status": "PASS"
+    },
+    {
+      "name": "early_selector_outlet_original_dict_fields_not_getter",
+      "status": "PASS"
+    },
+    {
+      "name": "nonstring_code_and_mutable_enum_not_exported",
+      "status": "PASS"
+    },
+    {
+      "name": "exact_safe_finite_audit_context_keeps_true_source_ordinal",
+      "status": "PASS"
+    },
+    {
+      "name": "bool_ordinal_context_null",
+      "status": "PASS"
+    },
+    {
+      "name": "wrong_sha_context_null",
+      "status": "PASS"
+    },
+    {
+      "name": "unknown_event_context_null",
+      "status": "PASS"
+    },
+    {
+      "name": "extra_text_context_null",
+      "status": "PASS"
+    },
+    {
+      "name": "rawflag_context_null",
+      "status": "PASS"
+    },
+    {
+      "name": "literal_audit_event_path_sha_tuples_do_not_follow_mutated_globals",
+      "status": "PASS"
+    },
+    {
+      "name": "restored_exact_source_classes_functions_enums_qualify",
+      "status": "PASS"
+    }
+  ],
+  "foreign_callbacks": [],
+  "native": false,
+  "production": false,
+  "source_changed": false
+}

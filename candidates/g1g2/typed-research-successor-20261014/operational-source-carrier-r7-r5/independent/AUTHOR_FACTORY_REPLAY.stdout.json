@@ -1,0 +1,12 @@
+{
+  "schema": "source_carrier_actual_context_factory_cases_r7_r5",
+  "tests": 3,
+  "cases": [
+    "foreign_factory_refused_before_cold_graph_or_factory_callback",
+    "AST_contextmanager_alias_must_be_actual_qualified_factory",
+    "AST_contextlib.contextmanager_alias_must_be_actual_qualified_factory"
+  ],
+  "foreign_factory_executed": false,
+  "native": false,
+  "production": false
+}

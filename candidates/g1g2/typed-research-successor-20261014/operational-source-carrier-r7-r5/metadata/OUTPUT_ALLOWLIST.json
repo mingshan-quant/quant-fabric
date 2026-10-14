@@ -1,0 +1,48 @@
+{
+  "schema": "source_carrier_r7_exact_safe_projection_contract",
+  "original_wire_schema": "bounded_operational_source_carrier_v1",
+  "additive_field": "details.audit_refusal",
+  "absent_vs_null": "Absent old field remains absent; new null is explicit null, no empty substitute.",
+  "audit_refusal": {
+    "schema": "bounded_source_audit_refusal_v1",
+    "exact_keys": [
+      "schema",
+      "event",
+      "path_class",
+      "source_member_ordinal",
+      "source_sha256",
+      "raw_arguments_exported"
+    ],
+    "event": [
+      "OPEN_WRITE",
+      "MKDIR",
+      "NATIVE_LOAD",
+      "NATIVE_CALL",
+      "NETWORK",
+      "PROCESS",
+      "DATABASE",
+      "NAMESPACE_MUTATION",
+      "OTHER_FORBIDDEN"
+    ],
+    "path_class": [
+      "PACKAGE_CACHE",
+      "PACKAGE_SOURCE",
+      "PACKAGE_OTHER",
+      "STDLIB_CACHE",
+      "STDLIB_SOURCE",
+      "STDLIB_OTHER",
+      "OTHER",
+      "NOT_A_PATH"
+    ],
+    "source_member_ordinal": "null OR int0..62 zero-based exact LOADER_SOURCE_INDEX binding",
+    "source_sha256": "null iff ordinal null; otherwise exact ordinal pin",
+    "raw_arguments_exported": false
+  },
+  "new_predicates": [
+    "IMPORT_GRAPH",
+    "IMPORT_IDENTITY",
+    "IMPORT_CONCURRENT"
+  ],
+  "max_encoded_response_bytes": 16384,
+  "not_a_native_SUCCESS_or_D_effect_free_certificate": true
+}

@@ -1,0 +1,234 @@
+{
+  "schema": "fixed_operational_source_carrier_forward_contract_r7_r5",
+  "wire_schema": "bounded_operational_source_carrier_v1",
+  "selector": "original_finite_positive_config_v6_source_only_v1",
+  "exact_param_names": [
+    "D_operational_source_diagnostic",
+    "D_source_diagnostic_schema",
+    "worker_source_sha256",
+    "read_only",
+    "no_model_call",
+    "deploy_forbidden",
+    "live_forbidden"
+  ],
+  "source_preimage": {
+    "worker_sha256": "6144cd6bb9dc38bff8e38b1e48e5862b149451a82b7192bde0d9b776bf26e8b3",
+    "worker_version": "1.1.23.189",
+    "package_sha256": "20576613adb94c325deb45b7dce9c6de9eff88ebf70a5cc85da5f74847b17a0a",
+    "semantic_manifest": "9d7011a48dc1d59699cd1e8248169d68e2aee5d3a385561ed2bdeff28702f942",
+    "old_carrier_sha256": "40b2c7082b44b709416386487cb8733ffc5dc03c3991622432d87f2b43aa8a56",
+    "received_commit": "2581a0b84607cff1631c620fa00801de1a7d6c51",
+    "actual_failure": {
+      "register": 7863,
+      "claim": 7865,
+      "terminal": 7866,
+      "predicate": "EFFECT_FORBIDDEN",
+      "stage": "SOURCE_IDENTITY",
+      "source_probe": null,
+      "unique_root_cause_proven": false
+    }
+  },
+  "runtime_members": {
+    "build_source_carrier_delta.py": {
+      "bytes": 3456,
+      "sha256": "1b017c6650145bdcaaceba489b0736802302780b2d52d1ec6e9a89609c9dbd42"
+    },
+    "qf_d_finite_positive_operational_config_v6.py": {
+      "bytes": 23253,
+      "sha256": "3f27b9abff0aa718b921a43ca7ecec63f0d24d72690e2791c4526da640813ca1"
+    },
+    "qf_d_operational_diagnostic_v1.py": {
+      "bytes": 5705,
+      "sha256": "4d845829be76e2754906daf7bce81241e94384e5d9276f07245c06f339c5956c"
+    },
+    "qf_d_operational_source_carrier_v1.py": {
+      "bytes": 44863,
+      "sha256": "231535bf2f75acc699ab1b4184d68d82b1c51342f44bf4e7a2143c56378d5164"
+    }
+  },
+  "finite_enums": {
+    "CODES": [
+      "SELECTOR",
+      "CLAIM",
+      "LEASE",
+      "WORKER_SOURCE",
+      "CUSTODY",
+      "ACTIVE_STATE",
+      "LOADED_SOURCE",
+      "SOURCE_FILE",
+      "SOURCE_BOUND",
+      "EFFECT_FORBIDDEN",
+      "REPLAY",
+      "CALL_LIMIT",
+      "RESPONSE",
+      "DEADLINE",
+      "CLOCK",
+      "UNMAPPED",
+      "CLAIM_TASK_SHAPE",
+      "CLAIM_RESPONSE",
+      "CLAIM_PRODUCER",
+      "CLAIM_RECEIPT",
+      "CLAIM_RECEIPT_BODY",
+      "CLAIM_STATUS_CONFLICT",
+      "CLAIM_FENCE_CONFLICT",
+      "CLAIM_OWNER_CONFLICT",
+      "CLAIM_TARGET",
+      "CLAIM_RISK",
+      "CLAIM_GENERATION",
+      "CLAIM_TASK_ID",
+      "CLAIM_ID",
+      "CLAIM_TOKEN",
+      "CLAIM_CONTEXT",
+      "CLAIM_EXPIRY"
+    ],
+    "STAGES": [
+      "SELECTOR",
+      "CUSTODY",
+      "SOURCE_IDENTITY",
+      "SOURCE_DIAGNOSE",
+      "TERMINAL"
+    ]
+  },
+  "producer": {
+    "method": "LocalWorker.claim_task",
+    "placement": "fixed selector under original reentrant state lock: cold IO check BEFORE original CLAIMED writer; then original writer and capture, return unchanged task. Generic original writer/return path untouched.",
+    "authority": "original source-qualified claim_task frame; original response.status claimed, response.task same object, four root lease fields equal task and four original current context fields",
+    "receipt": "ephemeral six-item sealed tuple; object identity/body/context hashes/source pin, no new D/Hub ledger or grant",
+    "capture_failure": "bounded predicate retained in memory; original task still returns to its original dispatch, no capture retry",
+    "recovery": "no local recovered dict can reconstruct live receipt. After process restart receipt absent refuses; no expiry/claim/caps extended.",
+    "nonNone_IO": "return original already-claimed task/context before any CLAIMED callback; existing execute pre-parent cold guard emits bounded CUSTODY result; no fabricated token/claim or retry",
+    "forward_change": "None. R6 genuine original claim receipt and cold IO-before-callback producer reused exactly; only fixed carrier hash literal changes."
+  },
+  "consumer": {
+    "methods_qualified": [
+      "__init__",
+      "claim_task",
+      "execute_task",
+      "_claim_context_for_task",
+      "_write_active_task_state",
+      "_research_d_atomic_active_state"
+    ],
+    "required": "exact task target/risk/worker generation, nonempty task/claim/token, original context equality, live lease, source-qualified instance/methods, original same-body RUNNING state, current task/lock/cold IO, sealed response proof, terminal reread and clock/lease bounds",
+    "optional_ledger_fields": "status,claimed_by,lease_fencing_required may be absent only with genuine source-owned response proof. If present (including null), must exactly agree; no values inserted or removed.",
+    "probe": "only fixed config_v6.diagnose_source(), no Worker/task args or adopt/pages/windows",
+    "same_claim": "existing consumed marker128; source failure never retries the probe",
+    "failures": "Existing finite stage/predicate retained; additive audit_refusal finite event/path class/source ordinal+pin or null; raw path/arguments/errors never exported.",
+    "forward_change": "Fixed 63-member source graph cache-free loading with same original compiled CodeTypes/module namespace; no native ABI substitute, no bytecode setting mutation; unknown qf import refuses."
+  },
+  "effects": {
+    "producer": "in-memory receipt and fixed pinned source/state reads only",
+    "parent": "original result/ACK lifecycle still applies and is NOT certified effect-free here. For fixed selector nonNone IO refusal occurs before CLAIMED/RUNNING writer; cold accepted path original C writes remain.",
+    "D_source_probe": false,
+    "D_init": false,
+    "native_pages": false,
+    "engine": false,
+    "admission": false,
+    "research_grant": false,
+    "old_7754_UNKNOWN_released": false,
+    "old_7801_replayed": false
+  },
+  "limits": {
+    "file_bytes": 2097152,
+    "source_total_bytes": 16777216,
+    "source_files": 160,
+    "reply_bytes": 16384,
+    "source_seconds": 10,
+    "claim_capture_seconds": 10,
+    "consumed_markers": 128
+  },
+  "applicability": "Main applies public assemble ONLY to exact actual189 preimage; delta replaces three R6 carrier SHA literals in original claim_task/execute_task, all unrelated bytes must match. Main version/caller/composition independently qualified and late-bound. This source review is not native acceptance.",
+  "source_only_unknowns": [
+    "Actual7866 has no bounded audit event in its returned old result; isolated pycache and native-load cases are source counterexamples, not a unique Windows attribution.",
+    "Actual Windows loaded stdlib/module cache state is not assumed. Native imports remain refused and now classified.",
+    "Author full function replay uses actual188 fragments plus known full186 synthetic dispatch; exact actual189 full source is retained by Main and public assembler requires its real SHA.",
+    "Parent CLAIMED/RUNNING/result lifecycle and initial carrier import may have original effects; this delivery does not certify the entire parent effect-free.",
+    "No old7754/7801/7866 retry, refund, UNKNOWN release, D initialization, resource/research grant or engine eligibility."
+  ],
+  "request_schema": {
+    "exact_param_names": [
+      "D_operational_source_diagnostic",
+      "D_source_diagnostic_schema",
+      "worker_source_sha256",
+      "read_only",
+      "no_model_call",
+      "deploy_forbidden",
+      "live_forbidden"
+    ],
+    "fixed_literal_params": {
+      "D_operational_source_diagnostic": "original_finite_positive_config_v6_source_only_v1",
+      "D_source_diagnostic_schema": "bounded_operational_source_carrier_v1",
+      "read_only": true,
+      "no_model_call": true,
+      "deploy_forbidden": true,
+      "live_forbidden": true
+    },
+    "worker_source_sha256": {
+      "type": "lowercase hex64",
+      "binding": "pure runtime/build_source_carrier_delta.py caller(actual_new_worker_bytes, exact_sha256, new_unique_task_id)",
+      "no_future_placeholder_or_old188_hash": true
+    },
+    "not_an_INPUT_payload": true
+  },
+  "prior_R5": {
+    "manifest_sha256": "03adfde9b00ac794664c7adefd0c9f6a03ad4740a08e73a3c897541cd2f8495b",
+    "review_sha256": "9df51e4bd42f8868c16568b7df5331121873b3bf35990f9186b36e2fd761b16f",
+    "verdict": "NO_GO_COLD_PARENT_GUARD_AFTER_CLAIM_WRITER",
+    "counterexample": "nonNone existingIO callback reached before capture rejection, inert spy only; no actual D effect inferred"
+  },
+  "loader": {
+    "package_source_graph_members": 63,
+    "graph_pin_origin": "R6 SOURCE_DEPENDENCIES.json 61 exact runtime277 modules + two exact config/diagnostic members",
+    "per_thread_finder": "One temporary finder applies only on the claimed audit thread, is removed in finally, preserves other threads by returning None; unexpected meta_path drift refuses without restoring stale snapshot.",
+    "loaded_module_identity": "Original module names in sys.modules; original source compile() in original module vars; existing loaded modules same path+SHA and original four modules qualified before/after diagnose.",
+    "cache": "No .pyc lookup/write, no __pycache__ creation, module.__cached__=None for newly loaded graph members. Existing global sys.dont_write_bytecode unchanged.",
+    "stdlib": "Original import mechanism and all original audit protections stay. A cold stdlib cache write or cold ctypes DLL initialization can still refuse; no global cache disable/native preload/allowlist.",
+    "partial_import": "Original Python import cleanup semantics; dependencies already successfully loaded may remain. No same-claim retry, no implicit reload or adoption.",
+    "task_selected_modules": false,
+    "raw_error_exported": false,
+    "helper_dispatch": "Exact Loader/Finder type/object base/class member set/declarations/CodeTypes/module globals/defaults/closure/plain metadata; object.__getattribute__, object.__new__, type.__call__; exact instance namespace and bound method self/function. Checked before import, before class dispatch and by both terminal source requalifications.",
+    "captured_builtins": "Every new fixed Loader/Finder method, generic source function/wrapper and actually dispatched contextlib/functools helper must capture exactly vars(builtins); restoring module.__builtins__ does not qualify a function built against a different hidden dictionary.",
+    "finite_projection": "Refused exact class/base/member/declarations/captured builtins qualification; outlet obtains original object __dict__ without custom getters, then clamps code/events/path classes and source ordinal pins against immutable CodeType constants. Unknown values become UNMAPPED/null, never an added allowlist entry.",
+    "actual_decorator_factory": "Actual contextlib.contextmanager CodeType/globals/defaults/closure/captured builtins/plain metadata is qualified before cold graph execution. A source AST decorator contextmanager or contextlib.contextmanager must bind exactly that actual qualified factory; wrapper/helper source alone is insufficient."
+  },
+  "previous_R7_NO_GO": {
+    "manifest_sha256": "ab6fb589f447dc23dc9388c6e16b3bec454f09f0fd5a252c09817d4d292b2fc4",
+    "counterexample": "foreign __getattribute__ on Loader bypassed old declared method-only check, inert independent memory callback; not real7866 cause",
+    "source_frozen_retained": true
+  },
+  "previous_R7_R2_NO_GO": {
+    "manifest_sha256": "7c489f8b9cc490b98fd3c2b7672ff3c7b0a829bf193290b32148af3817f40ce6",
+    "counterexample": "same CodeType/globals/defaults/closure captured foreign builtins exec callback; old module-only check accepted; independent inert spy only",
+    "source_frozen_retained": true
+  },
+  "author_validation": {
+    "whole_dispatch_cache_enabled_cases": 43,
+    "isolated_loader_cases": 3,
+    "loader_audit_negative_cases": 14,
+    "helper_dispatch_negative_cases": 10,
+    "captured_builtins_negative_cases": 5,
+    "total_cases": 83,
+    "fixture_boundary_correction": "two loader-only fixtures initially left carrier source outside permitted package root; correct SOURCE_BOUND refusal preserved. Exact carrier bytes then co-located in fixture root; no runtime guard/roots relaxed. R2 three/14 file outputs were not accepted PASS; R3 exact reruns recorded exit0.",
+    "finite_projection_cases": 5,
+    "context_factory_cases": 3
+  },
+  "prior_source_reviews": [
+    {
+      "path": "review-operational-source-carrier-r7/REVIEW.json",
+      "bytes": 3416,
+      "sha256": "beb3b0acd40609119d4558a6dcf5db3713766d542e43e5dc96312d868f181423",
+      "verdict": "NO_GO"
+    },
+    {
+      "path": "review-operational-source-carrier-r7-r2/REVIEW.json",
+      "bytes": 4040,
+      "sha256": "ec685ef0cf3e797f779217fe3fc7e06bf843e0cbcb91bf2d0c7c2d76fa8221e1",
+      "verdict": "NO_GO"
+    },
+    {
+      "path": "review-operational-source-carrier-r7-r4/REVIEW.json",
+      "bytes": 4294,
+      "sha256": "979f50de85a4a353b12558399f0aa7b41d61a541ebb8da66365c290375fd7727",
+      "verdict": "NO_GO"
+    }
+  ]
+}

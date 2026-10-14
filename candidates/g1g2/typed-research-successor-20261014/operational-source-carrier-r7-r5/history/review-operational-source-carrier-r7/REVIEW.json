@@ -1,0 +1,64 @@
+{
+  "schema": "independent_operational_fixed_source_loader_r7_review",
+  "actual_utc": "2026-10-14T11:48:48.856885+00:00",
+  "verdict": "NO_GO_UNQUALIFIED_LOADER_CLASS_DISPATCH",
+  "manifest_sha256": "ab6fb589f447dc23dc9388c6e16b3bec454f09f0fd5a252c09817d4d292b2fc4",
+  "files": 23,
+  "bytes": 151882,
+  "all_size_SHA_gitblob_match": true,
+  "source_evidence": {
+    "HELPER_DISPATCH_CE.json": {
+      "bytes": 733,
+      "sha256": "36c992206472124291b2c16ed3fa90dd2ca4e2c3780829edc5f3c30f50f6bf49"
+    },
+    "AUTHOR_ISOLATED_LOADER_REPLAY.json": {
+      "bytes": 1240,
+      "sha256": "620c9bf9f09da78c5647be6878f42f883b7e412a9087b9c486697c688b779ece"
+    },
+    "run_helper_dispatch_CE.py": {
+      "bytes": 2220,
+      "sha256": "67b6db61425851eb60a6564799d307cda23d3ac0c659a26b2551a66ababaf46e"
+    },
+    "SOURCE_READBACK.json": {
+      "bytes": 409,
+      "sha256": "9ab199eb82f129c3376299e0d2af07b606c6f2baa0d6108fcbdda4eec4c5d06b"
+    },
+    "AUTHOR_LOADER_NEGATIVE_REPLAY.json": {
+      "bytes": 765,
+      "sha256": "504d3bd23743a97f84e0fa534a66816f3fcbaabb4c7f96b6111f60261147a62c"
+    },
+    "check_frozen.py": {
+      "bytes": 2641,
+      "sha256": "b0c9883469d5defce4c69c03bdf7f398da0465ecf6398e328cfe14c011689918"
+    }
+  },
+  "supporting_checks": {
+    "pure_threepin_splice_inverse_byte_exact": true,
+    "public_assemble_rejects_synthetic_actual189": true,
+    "caller_seven_fields_exact_new_source_hash": true,
+    "ordinal_index_63_exact_frozen_map": true,
+    "prior_R6_claim_custody_and43_function_cases_reused_not_repeated": true
+  },
+  "actual189_scope": "9 fixed safe evidence files report7866 SOURCE_IDENTITY/EFFECT_FORBIDDEN without event. None of these synthetic source counterexamples uniquely attributes7866. Complete actual189 raw source was not supplied to reviewer; public exact6144cd6b preimage requirement remains. Internal pure splice/caller fixtures do not certify189/190/native.",
+  "source_limits": [
+    "No candidate/source edits, global dontwrite runtime policy, new DLL/network/DB/process/write authorization, OS sandbox or production/source adoption is performed. Inert callback spies demonstrate unqualified code dispatch only; no real secret is used.",
+    "Thread-local audit categories/ordinal/digest only are source bounded. Existing PINS/claim/custody/replay/native/resource/grant boundaries remain. This review does not assert that all existing parent or runtime effects are absent."
+  ],
+  "activities": {
+    "source_edits": false,
+    "in_memory_loaded_class_mutation_fixture_only": true,
+    "scratch_or_review_artifacts": true,
+    "native": false,
+    "Windows": false,
+    "real_claim": false,
+    "Provider": false,
+    "production": false,
+    "new_grant": false
+  },
+  "actual_selected_author_replays": {
+    "loader_negatives": 14,
+    "isolated_loader_cases": 3
+  },
+  "proven_counterexample": "Add undeclared FixedSourceLoader.__getattribute__ returning an unqualified exec_module callback that delegates the original exec_module. Original declared method CodeType/globals/defaults stay unchanged. Carrier qualify before/after and pinned loaded diagnostic qualify all accept; callback executes once under active audit. Fixed class members/bases/actual dispatch were not qualified.",
+  "next": "Preserve frozen R7 NO_GO. Source author forward exact helper type/bases/member/default/closure/builtin namespace and actual bound-dispatch qualification."
+}

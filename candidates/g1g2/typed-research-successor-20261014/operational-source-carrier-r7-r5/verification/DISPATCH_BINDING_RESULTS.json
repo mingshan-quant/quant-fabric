@@ -1,0 +1,18 @@
+{
+  "schema": "source_carrier_r7_r2_dispatch_binding_cases",
+  "tests": 10,
+  "cases": [
+    "FixedSourceLoader_foreign_getattribute_rejected",
+    "FixedSourceLoader_extra_member_rejected",
+    "FixedSourceLoader_changed_defaults_rejected",
+    "FixedSourceLoader_wrapped_metadata_rejected",
+    "FixedSourceFinder_foreign_getattribute_rejected",
+    "FixedSourceFinder_extra_member_rejected",
+    "FixedSourceFinder_changed_defaults_rejected",
+    "FixedSourceFinder_wrapped_metadata_rejected",
+    "loader_instance_dispatch_shadow_rejected",
+    "finder_instance_dispatch_shadow_rejected"
+  ],
+  "foreign_callback_executed": false,
+  "source_only": true
+}

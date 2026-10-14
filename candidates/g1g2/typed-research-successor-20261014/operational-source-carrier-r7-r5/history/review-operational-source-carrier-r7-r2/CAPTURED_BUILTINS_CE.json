@@ -1,0 +1,20 @@
+{
+  "schema": "independent_R7r2_captured_function_builtins_dispatch_CE",
+  "actual_utc": "2026-10-14T11:42:35.984815+00:00",
+  "status": "COUNTEREXAMPLE",
+  "carrier_source_sha256": "9e4492a7c3caca8c7338453fe00040138a425a8ed44e7341e631335d863d61e3",
+  "original_exec_module_CodeType_defaults_closure_globals_unchanged": true,
+  "module_builtins_pointer_real": true,
+  "forged_function_captured_builtins_pointer_fake": true,
+  "fixed_class_and_source_before_after": "ACCEPTED",
+  "actual_dispatch_events": [
+    "FOREIGN_CAPTURED_BUILTIN_EXEC"
+  ],
+  "pinned_loaded_diagnostic_module_qualified": true,
+  "audit_active_during_original_loader_body": true,
+  "scope": "Inert memory spy delegates original builtins.exec; no native/write/claim effects",
+  "source_file_changed": false,
+  "actual7866_cause_proven": false,
+  "native": false,
+  "production": false
+}

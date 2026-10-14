@@ -1,0 +1,23 @@
+{
+  "schema": "fixed_source_loader_negative_cases_r7",
+  "tests": 14,
+  "cases": [
+    "wrong_source_pin_refused_before_body",
+    "exact_source_original_module_namespace_no_cache",
+    "unlisted_package_import_refused",
+    "pinned_body_still_subject_to_no_write_audit",
+    "source_alias_refused",
+    "guard_retained_NETWORK",
+    "guard_retained_PROCESS",
+    "guard_retained_DATABASE",
+    "guard_retained_NATIVE_LOAD",
+    "guard_retained_NATIVE_CALL",
+    "guard_retained_NAMESPACE_MUTATION",
+    "arbitrary_refusal_context_not_exported",
+    "unknown_event_not_guessed_or_exported",
+    "fixed_graph_mutation_refused"
+  ],
+  "fixture": "synthetic module sources and loader-only graph seam; full graph elsewhere",
+  "Windows": false,
+  "production": false
+}

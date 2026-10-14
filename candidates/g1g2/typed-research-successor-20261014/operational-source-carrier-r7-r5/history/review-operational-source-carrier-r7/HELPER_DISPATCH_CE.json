@@ -1,0 +1,18 @@
+{
+  "schema": "independent_fixed_loader_extra_dispatch_CE_r7",
+  "actual_utc": "2026-10-14T11:36:39.563496+00:00",
+  "status": "COUNTEREXAMPLE",
+  "carrier_source_sha256": "e7fb92a4c4eae15a5c413d5301a245d452d739c856a263c5d54badb2d48509fb",
+  "source_qualification_before_and_after": "ACCEPTED",
+  "original_declared_loader_exec_CodeType_unchanged": true,
+  "extra_loader_getattribute_foreign_callback_invoked": [
+    "FOREIGN_EXEC_MODULE_CALLBACK"
+  ],
+  "pinned_original_module_after_load_qualified": true,
+  "no_source_file_changed": true,
+  "spy_callback_effect": "INERT_MEMORY_EVENT_ONLY",
+  "audit_enabled_during_exact_original_loader_body": true,
+  "native": false,
+  "production": false,
+  "not_actual7866_root_cause": true
+}

@@ -1,0 +1,47 @@
+{
+  "schema": "isolated_fixed_source_loader_cases_r7",
+  "cases": [
+    {
+      "audit_refusal": {
+        "event": "MKDIR",
+        "path_class": "PACKAGE_CACHE",
+        "raw_arguments_exported": false,
+        "schema": "bounded_source_audit_refusal_v1",
+        "source_member_ordinal": null,
+        "source_sha256": null
+      },
+      "bytecode_setting_unchanged": true,
+      "cache_created": false,
+      "case": "original",
+      "predicate": "EFFECT_FORBIDDEN",
+      "status": "REFUSED"
+    },
+    {
+      "bytecode_setting_unchanged": true,
+      "cache_created": false,
+      "cached": null,
+      "case": "fixed",
+      "same_CodeType": true,
+      "status": "LOADED",
+      "value": 17
+    },
+    {
+      "audit_refusal": {
+        "event": "NATIVE_LOAD",
+        "path_class": "NOT_A_PATH",
+        "raw_arguments_exported": false,
+        "schema": "bounded_source_audit_refusal_v1",
+        "source_member_ordinal": null,
+        "source_sha256": null
+      },
+      "bytecode_setting_unchanged": true,
+      "cache_created": false,
+      "case": "native",
+      "predicate": "EFFECT_FORBIDDEN",
+      "status": "REFUSED"
+    }
+  ],
+  "actual189_cause_proven": false,
+  "Windows_executed": false,
+  "Provider_calls": 0
+}

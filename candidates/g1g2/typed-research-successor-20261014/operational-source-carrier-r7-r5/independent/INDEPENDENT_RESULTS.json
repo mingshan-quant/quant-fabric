@@ -1,0 +1,74 @@
+{
+  "schema": "independent_source_carrier_factory_delta_r7_r5",
+  "actual_utc": "2026-10-14T12:14:34.117898+00:00",
+  "status": "PASS",
+  "checks": 14,
+  "cases": [
+    {
+      "name": "actual_source_factory_and_manager_dependencies_qualify",
+      "status": "PASS"
+    },
+    {
+      "name": "foreign_factory_rejected_without_callback",
+      "status": "PASS"
+    },
+    {
+      "name": "cold_graph_factory_rejected_before_finder_or_import",
+      "status": "PASS"
+    },
+    {
+      "name": "factory___defaults___drift_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "factory___kwdefaults___drift_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "factory_foreign_plainmetadata_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "factory_actual_captured_builtins_pointer_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_contextmanager_alias_and_real_wrapper_positive",
+      "status": "PASS"
+    },
+    {
+      "name": "same_wrapper_with_contextmanager_rolebinding_drift_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_contextlib.contextmanager_alias_and_real_wrapper_positive",
+      "status": "PASS"
+    },
+    {
+      "name": "same_wrapper_with_contextlib.contextmanager_rolebinding_drift_rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "all_foreign_factory_callbacks_absent",
+      "status": "PASS"
+    },
+    {
+      "name": "only_three_factory_rolebinding_functions_changed_from_reviewed_r4",
+      "status": "PASS"
+    },
+    {
+      "name": "restored_actual_carrier_source_qualifies",
+      "status": "PASS"
+    }
+  ],
+  "ast_changed_functions": [
+    "contextmanager_dependencies",
+    "function",
+    "import_fixed_sources"
+  ],
+  "foreign_callbacks": [],
+  "native": false,
+  "production": false,
+  "source_changed": false,
+  "scratch_only": true
+}

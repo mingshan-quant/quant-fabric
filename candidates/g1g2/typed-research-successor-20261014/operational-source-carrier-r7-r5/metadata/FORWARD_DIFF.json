@@ -1,0 +1,20 @@
+{
+  "old_r6_carrier_sha256": "40b2c7082b44b709416386487cb8733ffc5dc03c3991622432d87f2b43aa8a56",
+  "new_r7_carrier_sha256": "231535bf2f75acc699ab1b4184d68d82b1c51342f44bf4e7a2143c56378d5164",
+  "unchanged_exact_runtime_members": [
+    "qf_d_finite_positive_operational_config_v6.py",
+    "qf_d_operational_diagnostic_v1.py"
+  ],
+  "Worker_delta": "three hash literals in two original methods only; no producer/task schema/guard/body rewrite",
+  "source_checks": [
+    "compile original pinned source in original module namespace",
+    "all61 reused source hashes unchanged",
+    "claims and replay markers unchanged",
+    "all old audit denied event classes unchanged"
+  ],
+  "source_review_scope": "cold package Loader effects + finite audit projection + exact three-pin assembler",
+  "R7_to_R7_r2": "only exact helper class/instance dispatch qualification; no audit/enums/selector/claims/Loader effects changed",
+  "R7_r2_to_R7_r3": "actual fn.__builtins__ pointer checks in fixed classes + generic function/stdlib context helper qualifications; no Loader/audit/claim/operator widening",
+  "R7_r3_to_R7_r4": "Refused class qualification and immutable finite exception projection; old audit denial / fixed seven params / claim producer / no-retry unchanged",
+  "R7_r4_to_R7_r5": "actual decorator factory and AST alias pointer qualify, including pre-cold-load check; no scope/codes/IO/claims/limits changed"
+}
