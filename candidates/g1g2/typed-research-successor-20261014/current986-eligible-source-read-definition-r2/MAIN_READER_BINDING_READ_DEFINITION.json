@@ -1,0 +1,38 @@
+{
+  "schema": "Main_internal_actual986_reader_binding_read_definition_r2",
+  "prior_fixed_definition": {
+    "commit": "7d4e98649392115f3bd0211c05e6e6195aacdc86",
+    "sha256": "357b6aa49c3e960346207c2280b10636b4ba214d250fffde0346f7ce6a0b58a6",
+    "reuse": "claim_task_atomically, renew_worker_task_lease and the two state constants remain the original minimal request"
+  },
+  "source": {
+    "path": "/opt/quant-fabric/06_services/cloud-hub-api/main.py",
+    "sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba"
+  },
+  "new_slice": [
+    "Exact original import/search-path setup selecting deterministic_preengine_snapshot, including source-owned path/pin checks and constant defining expressions; no evaluation",
+    "The selected physical deterministic_preengine_snapshot.py source path, byte length, SHA256 and applicable original installation/source acceptance index row",
+    "Raw task_snapshot and node_snapshot definitions with called helper identity index, or the already fixed byte-identical source reference",
+    "Existing actual loaded-reader binding evidence if available; distinguish a source-path reconstruction from an actual loaded identity, without importing/executing the application to fabricate it"
+  ],
+  "reason": "Original actual API definition imports task_snapshot/node_snapshot and performs locked double reads. Received e9 profile fixes the old d588 reader; it does not certify the actual986 process imported that member. An already installed streamed reader or source-owned bounded canonical route must be identified before eligible-P source applicability.",
+  "projection": [
+    "UTF8 exact segment including decorators",
+    "start/end lines",
+    "bytes/SHA256",
+    "AST digest excluding locations",
+    "complete original file source identity/stat"
+  ],
+  "unavailable": "Return exact missing binding and source-only evidence scope; no old-reference substitution, reader threshold increase, endpoint fallback, or Owner material request.",
+  "effects": {
+    "endpoint": false,
+    "job": false,
+    "claim": false,
+    "application_import": false,
+    "production_write": false,
+    "database_read": false,
+    "permissions_change": false,
+    "config_or_env_values_export": false
+  },
+  "scope": "Only existing actual API reader binding needed by original R8 current-eligible P producer; no full RUN reinstall or whole API/ledger transfer."
+}
