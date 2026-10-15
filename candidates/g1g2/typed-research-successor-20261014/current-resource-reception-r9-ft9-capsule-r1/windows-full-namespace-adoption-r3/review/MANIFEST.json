@@ -1,0 +1,47 @@
+{
+  "schema": "independent_containment_review_artifacts_r3",
+  "source_snapshot_sha256": "c63fd2c93975722e58f8f712efd4cd1ae250f87a25279372caf726c73d21229e",
+  "verdict": "SOURCE_AND_AFFECTED_ISOLATED_CHECKS_ACCEPTED",
+  "members": [
+    {
+      "path": "FINAL_REVIEW_R3.json",
+      "bytes": 8220,
+      "sha256": "d177cb747146eacae8c5e72fd9e67330b8977cc990c322692cfddf447d89c03d"
+    },
+    {
+      "path": "CHECKS.json",
+      "bytes": 920,
+      "sha256": "88d69e277dd2a135255f2102ccba3cb8fd38db6b8095a1e9990a74218e2dc63d"
+    },
+    {
+      "path": "CHECKS_REVISION2.json",
+      "bytes": 548,
+      "sha256": "c84ee5f79d0b69436ce45ff7303e0a1a244e2d6f4cc38dce0c58e7569e4d5484"
+    },
+    {
+      "path": "INDEPENDENT_REVISION2_RESULTS.json",
+      "bytes": 7239,
+      "sha256": "d64552935cc95aa2db2ce05db9f82ff4273a8ea714b49c2aebd6db02dafe846a"
+    },
+    {
+      "path": "INDEPENDENT_REVISION2_AUDIT.json",
+      "bytes": 77,
+      "sha256": "515faa59c7e7f58f50b442be8b2e88b9d976998cc06d44ee32e939adf9785630"
+    },
+    {
+      "path": "INDEPENDENT_FINAL_SCHEMA_RESULTS.json",
+      "bytes": 305,
+      "sha256": "240a6b59d1ad290c53c3504304718f353fcb46fc388796e1c47f31f3a60199be"
+    },
+    {
+      "path": "SNAPSHOT_FINAL.json",
+      "bytes": 8084,
+      "sha256": "c63fd2c93975722e58f8f712efd4cd1ae250f87a25279372caf726c73d21229e"
+    },
+    {
+      "path": "REVIEW_ATTEMPT1_NO_GO.json",
+      "bytes": 1364,
+      "sha256": "41e1665040b3b3227a799e864ee6c25eee25b88ac5eb88602750c8673133b037"
+    }
+  ]
+}

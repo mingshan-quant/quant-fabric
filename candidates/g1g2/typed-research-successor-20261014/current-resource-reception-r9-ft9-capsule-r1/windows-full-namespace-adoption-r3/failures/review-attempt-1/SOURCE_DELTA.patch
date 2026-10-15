@@ -1,0 +1,87 @@
+--- 9f3bcbe/adopt_namespace.py
++++ r3/adopt_namespace.py
+@@ -256,24 +256,38 @@
+                 rollback=self.rollback(old,pointer)
+                 return {'schema':'full_namespace_adoption_result_r1','status':'HELD','transaction':self.n,
+                     'first_failure_preserved':True,'predicate':code,'rollback':rollback,
+-                    'candidate_may_have_run':self.started,'diagnostic_persistence_confirmed':diagnostic_saved,'raw_error_exported':False,'refund':False,'automatic_retry':False}
+-
+-    def rollback(self,old,pointer):
++                    'candidate_may_have_run':self.started,'diagnostic_persistence_confirmed':diagnostic_saved,
++                    'containment_predicate':self.containment_predicate,'restart_requested':False,
++                    'raw_error_exported':False,'refund':False,'automatic_retry':False}
++
++    def rollback(self,old,pointer,*,recovery_fingerprint=None):
++        """Contain only: restoring code never qualifies its current-state reader.
++
++        No restart capability exists in this revision. A later source-qualified
++        state-compatible namespace needs its own accepted restart transaction;
++        same-binding recover here can only re-establish bounded containment.
++        """
++        self.containment_predicate='STATE_COMPATIBLE_RESTART_UNPROVEN'
+         try:
+             self.stop()
+             with self.b.original_locks():
+                 self.b.assert_quiescent()
++                if recovery_fingerprint is not None:
++                    self.b.recovery_preflight(self.v,recovery_fingerprint)
+                 current=plain(self.pointer,MAX_META) if present(self.pointer) else None
++                need(current in (pointer,old),'ROLLBACK_POINTER_CONFLICT')
++                need(sha(plain(self.config,1024**2))==self.v['config_sha256'],'RECOVERY_CONFIG_BINDING_CHANGED')
+                 if current==pointer:replace(self.pointer,pointer,old,self.n+'r')
+-                else:need(current==old,'ROLLBACK_POINTER_CONFLICT')
+                 self.safe_log('OLD_CODE_POINTER_RESTORED',effects_reverted=False)
+-                self.remove_marker()
+-            self.b.enable_start();self.safe_log('OLD_HOST_RESTART_REQUESTED',effects_reverted=False)
+-            return 'CODE_POINTER_RESTORED_EFFECTS_NOT_REVERTED'
+-        except Exception:
++                need(plain(self.marker,4096)==self.marker_raw,'STOP_MARKER_CHANGED')
++            self.safe_log('CONTAINED_RESTART_HELD',predicate=self.containment_predicate,
++                          effects_reverted=False,restart_requested=False)
++            return 'HELD_STATE_COMPATIBLE_RESTART_UNPROVEN'
++        except Exception as error:
+             # Original payloads, pointer preimages, staged code and stop/disabled
+             # state remain for explicit same-transaction guarded recovery.
+-            self.safe_log('ROLLBACK_HELD',effects_reverted=False)
++            self.containment_predicate=error.code if isinstance(error,Refusal) else 'RECOVERY_OS_BOUNDARY_UNPROVEN'
++            self.safe_log('ROLLBACK_HELD',predicate=self.containment_predicate,effects_reverted=False,restart_requested=False)
+             return 'HELD_NO_FORCED_RESTART_OR_OVERWRITE'
+ 
+     def recover(self):
+@@ -292,11 +306,16 @@
+             # Preserve previous journal, forbid unbounded retry growth.
+             prior=plain(self.journal,64*4096);self.lines=prior.count(b'\n')
+             phase_rows=[decode(line) for line in prior.splitlines() if line]
+-            need(phase_rows and phase_rows[-1]['phase'] in {'STAGED','QUIESCENT','POINTER_CAS','START_INTENT','EXACT_TASK_STOP_INTENT','FIRST_FAILURE','ROLLBACK_HELD','OLD_CODE_POINTER_RESTORED'} and self.lines<=56,'RECOVERY_NOT_AN_UNFINISHED_TRANSACTION')
++            need(phase_rows and phase_rows[-1]['phase'] in {'STAGED','QUIESCENT','POINTER_CAS','START_INTENT','EXACT_TASK_STOP_INTENT','FIRST_FAILURE','ROLLBACK_HELD','OLD_CODE_POINTER_RESTORED','CONTAINED_RESTART_HELD'} and self.lines<=56,'RECOVERY_NOT_AN_UNFINISHED_TRANSACTION')
+             original=decode(plain(self.control/'supervisor_identity.json',4096))
+-            self.b.recovery_preflight(self.v,original['task_fingerprint'])
+-            result=self.rollback(old,pointer)
++            first=next((r.get('predicate') for r in phase_rows if r.get('phase')=='FIRST_FAILURE'),None)
++            # The real backend must pin its expected Task before Disable, but
++            # config refusal must occur AFTER stop/marker/closure/locks.
++            self.b.fingerprint=original['task_fingerprint']
++            result=self.rollback(old,pointer,recovery_fingerprint=original['task_fingerprint'])
+             return {'schema':'full_namespace_adoption_recovery_r1','transaction':self.n,'status':result,
++                    'containment_predicate':self.containment_predicate,'first_failure_predicate':first,
++                    'first_failure_preserved':first is not None,'restart_requested':False,
+                     'effects_reverted':False,'grant_or_refund':False,'new_adoption_attempted':False}
+ 
+ 
+@@ -406,6 +425,7 @@
+     def recovery_preflight(self,v,original_fingerprint):
+         self.fingerprint=original_fingerprint
+         r=self.call('Probe');need(r['host_source_sha256']==HOST and r['task_fingerprint']==original_fingerprint,'RECOVERY_HOST_OR_TASK_SOURCE')
++        need(r['config_sha256']==v['config_sha256'],'RECOVERY_CONFIG_BINDING_CHANGED')
+         self.fingerprint=r['task_fingerprint']
+ 
+     def maintenance_lock(self):return mutex(r'Global\QuantFabric.FullNamespaceAdoption.local-01')
+@@ -478,7 +498,7 @@
+             result={'schema':'full_namespace_source_package_readback_r1','status':'EXACT_PACKAGE_BYTES_ONLY','members':len(members),'native_acceptance':False}
+             if args.mode=='adopt':
+                 phase='ORIGINAL_HOST_MAINTENANCE';b=Windows();result=Transaction(b.base,decode(plain(args.binding.absolute(),16384)),b).run(meta,members,raw)
+-        print(json.dumps(result,sort_keys=True));return 0 if result.get('status') not in ('HELD','HELD_NO_FORCED_RESTART_OR_OVERWRITE') else 2
++        print(json.dumps(result,sort_keys=True));return 2 if result.get('status','').startswith('HELD') else 0
+     except Exception as error:
+         print(json.dumps({'schema':'full_namespace_first_failure_r1','status':'HELD','predicate':error.code if isinstance(error,Refusal) else 'SOURCE_OR_OS_INPUT_UNPROVEN',
+                           'failure_stage':phase,'exception_class':type(error).__name__ if type(error).__name__ in ('Refusal','FileNotFoundError','PermissionError','BadZipFile','JSONDecodeError','OSError','ValueError','TypeError') else 'OTHER',

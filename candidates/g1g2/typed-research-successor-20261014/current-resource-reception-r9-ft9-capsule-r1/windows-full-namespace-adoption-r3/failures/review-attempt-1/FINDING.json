@@ -1,0 +1,8 @@
+{
+  "source": "nonauthor ft9_kernel_static_review_r5",
+  "severity": "P1",
+  "predicate": "MUTABLE_CONFIG_GATE_BEFORE_CONTAINMENT",
+  "scope": "backend lines95-99 config parse/layout before Disable/Stop; malformed/layout drift can block stop before marker",
+  "status": "accepted for narrow forward correction",
+  "native_or_production_incident": false
+}

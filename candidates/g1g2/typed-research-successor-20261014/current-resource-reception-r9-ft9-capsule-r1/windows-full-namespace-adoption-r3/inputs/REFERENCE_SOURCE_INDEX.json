@@ -1,0 +1,27 @@
+{
+  "schema": "original_reference_trace_sources_r3",
+  "commit": "88cb133664dc693982899b731dfef469e43ba8bc",
+  "original193_method": "mechanical inverse of the exact _resume_interrupted_commit hunk in DELTA_FROM_ORIGINAL193.patch, from pinned305 method; only changed hunk reverted, no Worker import",
+  "files": [
+    {
+      "path": "DELTA_FROM_ORIGINAL193.patch",
+      "bytes": 198093,
+      "sha256": "ecb6fd27e266e30c3f8e7805ebb9f2d698799fa7d369d9e0996756abec2f4cd7"
+    },
+    {
+      "path": "original193_resume_method.py.inc",
+      "bytes": 1597,
+      "sha256": "f6436d4224356e24b987d2e23d14a7d76a5e349c6bd3cba1f55ca94a76014e8c"
+    },
+    {
+      "path": "qf_active_state_results.py",
+      "bytes": 14559,
+      "sha256": "7359d8da1d93d88811c5445c54af4017492a7ab494f572de6d9336ca57979deb"
+    },
+    {
+      "path": "test_state_results.py",
+      "bytes": 16823,
+      "sha256": "7e9abf68ff80f4d17cbe9ef281ce59be46f84eb68cb26928edcba693a8cdf869"
+    }
+  ]
+}

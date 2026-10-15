@@ -1,0 +1,10 @@
+{
+  "schema": "r3_predecessor_unchanged_byte_identity",
+  "commit": "9f3bcbe1792276e477bd8489d5181e991d6e9793",
+  "manifest_sha256": "e9658499fd375eb7bb83ba0b6230a8a64020027650db3bc1054366303f14af69",
+  "payload_files_verified": 63,
+  "bytes_verified": 725917,
+  "manifest_and_delivery_untouched": true,
+  "old_source_review_verdict_not_expanded": "rollback automatic restart is superseded/NO_GO; unaffected accepted source assets retained",
+  "test_execution": false
+}

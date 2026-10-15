@@ -1,0 +1,28 @@
+{
+  "schema": "full_namespace_containment_r3_Main_handoff",
+  "source_scope": "new sibling only; no frozen193/194/305/package or9f3bcbe edits",
+  "entry": "README.md",
+  "review_scope": "62 affected isolated checks on frozen revision2; final one literal-only AST/schema check; no repeat100",
+  "install_mapping": "Main may adopt this maintenance adopt_namespace.py + matching maintenance_host_backend.ps1 + unchanged BINDING_SCHEMA in one qualified local tool directory; no Worker overlay or installation here",
+  "original_cli": "verify/adopt/recover, original binding fields unchanged; recover only contains, never old restart",
+  "rollback_state": "disabled exact original task + owned stop marker retained; exact old/new pointer comparison and config readback under original locks; no config/state/charge rewind",
+  "new_fixed_backend_verb": "ContainmentProbe, same fixed task/Host/fingerprint/ACL; no mutable config read for Disable/Stop/ContainmentProbe; ordinary Probe/Enable/Start keep config validation",
+  "old_namespace_restart_supported": false,
+  "native_acceptance": false,
+  "Main_only_live_integrator": true,
+  "unperformed": [
+    "PowerShell parsing/execution",
+    "Windows Task/CIM/ACL/mutex/lock/native activation/recovery",
+    "actual LKG compatibility",
+    "195 publication or adoption",
+    "D/resource/researchgrant/economic validation"
+  ],
+  "protected": [
+    "old failed tasks and pending/outbox",
+    "Root and expired scopes",
+    "17.760256CNY HELD/UNKNOWN",
+    "100CNY BJT day shared budget",
+    "2GB/day D cap"
+  ],
+  "production_or_Provider_calls": 0
+}

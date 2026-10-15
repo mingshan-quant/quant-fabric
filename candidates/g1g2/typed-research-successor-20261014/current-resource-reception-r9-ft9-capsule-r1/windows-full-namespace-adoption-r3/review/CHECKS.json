@@ -1,0 +1,20 @@
+{
+  "schema": "independent_containment_final_checks_r3",
+  "final_snapshot_sha256": "c63fd2c93975722e58f8f712efd4cd1ae250f87a25279372caf726c73d21229e",
+  "snapshot_bytes": 8084,
+  "members": 34,
+  "member_bytes": 449682,
+  "all_size_sha256_gitblob_verified": true,
+  "only_six_affected_python_functions_and_backend_pin_changed_from_R2": true,
+  "backend_security_helper_function_bodies_exact_unchanged": true,
+  "rollback_recover_have_no_restart_or_marker_remove_call": true,
+  "revision2_cases": 62,
+  "revision2_results": "INDEPENDENT_REVISION2_RESULTS.json",
+  "revision2_snapshot_sha256": "59541727f6c6c5394e2a25fb987786f382e0f9d341464a7eb94409054089f0cc",
+  "post_schema_change_cases": 1,
+  "post_schema_only_AST_exact": true,
+  "old100_not_rerun": true,
+  "full62_not_rerun_after_schema_only_change": true,
+  "network_subprocess_native_actions_in_review_scripts": 0,
+  "source_files_modified_by_reviewer": false
+}

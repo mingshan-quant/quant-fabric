@@ -1,0 +1,8 @@
+{
+  "schema": "containment_final_literal_check_r3",
+  "tests": 1,
+  "status": "PASS",
+  "changed_only": "Transaction.run return key restart_requested -> rollback_restart_requested",
+  "source_sha256": "f7226a8115afe01b09eaee03a0fc406aa74efaa92af02861d1f238a1e435c99e",
+  "production_or_native_calls": 0
+}

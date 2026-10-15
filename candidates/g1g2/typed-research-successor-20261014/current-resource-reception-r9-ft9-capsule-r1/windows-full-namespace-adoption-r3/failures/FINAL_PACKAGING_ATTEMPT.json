@@ -1,0 +1,9 @@
+{
+  "stage": "packaging source identity check",
+  "exit": 1,
+  "predicate": "AUTHOR_HISTORICAL_REVISION_SNAPSHOT_COMPARED_TO_FINAL_PATH",
+  "effect": "no manifest/tree/commit written; changed historical README is not a final snapshot member identity failure",
+  "correction": "validate final snapshot against current source; historical revision2 remains under its reviewed pins/preimage and independent evidence",
+  "tests_rerun": false,
+  "production_calls": 0
+}

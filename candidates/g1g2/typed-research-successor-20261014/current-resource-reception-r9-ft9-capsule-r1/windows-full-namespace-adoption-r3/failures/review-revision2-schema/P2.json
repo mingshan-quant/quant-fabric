@@ -1,0 +1,7 @@
+{
+  "source": "nonauthor review",
+  "severity": "P2",
+  "predicate": "RUN_RESTART_RESULT_SCOPE_AMBIGUOUS",
+  "change": "run only restart_requested -> rollback_restart_requested; recover retains invocation-scoped restart_requested",
+  "behavior_change": false
+}

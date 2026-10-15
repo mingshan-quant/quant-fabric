@@ -1,0 +1,84 @@
+{
+  "schema": "independent_windows_namespace_containment_source_review_r3",
+  "reviewer": "/root/ft9_kernel_static_review_r5",
+  "verdict": "SOURCE_AND_AFFECTED_ISOLATED_CHECKS_ACCEPTED",
+  "unresolved_P1_P2_in_reviewed_final_delta": [],
+  "scope": "Only new R3 maintenance rollback/recover, fixed-task containment dispatch, config/CAS diagnostics and exact applicable predecessor reuse. No old capsule, full Worker, archive, publisher, production adoption or native restart requalification.",
+  "final_identity": {
+    "snapshot": "SOURCE_REVIEW_INPUTS_R3_FINAL.json",
+    "bytes": 8084,
+    "sha256": "c63fd2c93975722e58f8f712efd4cd1ae250f87a25279372caf726c73d21229e",
+    "members": 34,
+    "member_bytes": 449682,
+    "all_member_size_SHA256_Gitblob_verified_before_and_after_test": true,
+    "python_source_sha256": "f7226a8115afe01b09eaee03a0fc406aa74efaa92af02861d1f238a1e435c99e",
+    "backend_source_sha256": "23e89510468f466e3b35a4c84d349e94457621a541a2d5c62542f85e4a4f28bd"
+  },
+  "accepted_behavior": [
+    "Ordinary failure and same-binding recovery share containment. They disable the source-bound original task, retain the own stop marker, require process closure and original Host/Worker fences, and never Enable/Start an old reader. Matching config only permits exact old-pointer/absence restoration; it supplies no compatible-reader or restart permission.",
+    "Disable, Stop and the closed ContainmentProbe skip mutable config read/parse. Fixed Host, root TaskPath/action/principal, ACL and saved fingerprint checks remain. Ordinary Probe, Enable and Start retain full config checks. Invalid/missing/layout-changing config can therefore reach containment without manufacturing a config match.",
+    "Recovery compares ordinary Probe config SHA after stop and original locks. Both paths reread actual config bytes under the fences before pointer restoration. Hash drift, foreign pointer/marker, occupied lock or uncertain OS boundary remains HELD; config and custody state are not repaired or rewound.",
+    "Repeated same-binding recovery can only re-establish containment within retained journal bounds. Completed successful transactions cannot be replayed as failed recovery. No LKG selector, compatibility boolean, automatic restart, refund, grant or retry was introduced.",
+    "run failure reports rollback_restart_requested:false; candidate_may_have_run retains forward-start uncertainty. recover reports restart_requested:false for its own invocation. HELD_STATE_COMPATIBLE_RESTART_UNPROVEN and other HELD statuses exit 2. HELD_NO_FORCED_RESTART_OR_OVERWRITE does not prove containment succeeded."
+  ],
+  "independent_checks": {
+    "executed_revision2_snapshot": {
+      "sha256": "59541727f6c6c5394e2a25fb987786f382e0f9d341464a7eb94409054089f0cc",
+      "bytes": 6668,
+      "members": 28,
+      "member_bytes": 409935,
+      "script": "test_containment.py",
+      "cases": 62,
+      "status": "ALL_PASS",
+      "execution": "Fresh same-executor temporary copy with exact pinned sibling fixture inputs. Audit hook denied socket, subprocess and native-library load actions. No old test suite was invoked.",
+      "coverage": [
+        "normal activation refusal and START_INTENT interruption",
+        "exact retained new custody references and synthetic530KiB payload bytes",
+        "normal and interrupted config hash drift",
+        "malformed, missing and changed-layout config after start",
+        "foreign pointer/marker and occupied original lock",
+        "first failure preservation, repeated recovery and completed-success refusal",
+        "original pointer absence and externally repaired config without restart",
+        "actual Python closure dispatch to fixed ContainmentProbe, fixed backend guard/source checks"
+      ]
+    },
+    "post_literal_rename": {
+      "script": "check_result_schema.py",
+      "cases": 1,
+      "status": "PASS",
+      "execution": "Separate exact final temporary copy, AST-only with the same deny hook. Complete module AST equals executed revision2 after only the run result key rename; recover key remains unchanged.",
+      "rerun_62": false
+    },
+    "prior_results": "Historical 89+11 applicable source/security/helper results reused, not rerun or added to the newly executed62+1. Obsolete automatic old-restart assertions are explicitly superseded.",
+    "static_delta": "Compared to the fixed R2 sibling, only six affected Python functions plus backend pin changed. Existing backend security helper bodies are byte-identical. Rollback/recover have no enable_start or remove_marker call.",
+    "reference_coupling": [
+      "Six exact sibling reuse pins independently verified.",
+      "Selected195 custody helper bytes match the actual fixed305 raw manifest.",
+      "193 resume method AST mechanically matches the exact inverse of the pinned305 method hunk; original Worker modules were never imported or executed.",
+      "Two530KiB traces use synthetic state with explicit own-file queue/read/lifecycle adapters. Selected old193 inverse returns commit_payload_missing while selected195 custody functions retrieve that synthetic result. These are source compatibility counterexamples, not actual Windows recovery incidents."
+    ]
+  },
+  "findings_and_failures_preserved": {
+    "attempt1": "NO_GO snapshot e0dd691f3df436c3b24192128b03c5493352a37139ceac52a5a202c80f21675e; mutable config gate blocked Disable/Stop before containment. Source, author33 historical results and finding retained under failures/review-attempt-1; independent review/REVIEW_ATTEMPT1_NO_GO.json remains.",
+    "revision2_schema": "Unqualified run restart_requested:false was ambiguous after candidate start. Preimage and P2 retained under failures/review-revision2-schema; final literal-only correction verified separately.",
+    "author_fixture_and_packaging": "Initial missing synthetic _active_task_state_path fixture and packaging attempt remain frozen under failures; neither was converted into a native failure or hidden.",
+    "old_source_and_reviews": "Prior sibling sources/reviews not modified by reviewer. R1 helper NO_GO and R2 source review retain their original identities; automatic old-reader restart is superseded by this R3 containment behavior."
+  },
+  "remaining_actual_boundaries": [
+    "PowerShell was read as source only. No PowerShell parser, Windows, CIM, Task Scheduler, ACL, Win32 mutex, msvcrt lock, real pointer publication, activation or task stop/recovery was executed. The new backend dispatch checks are source-text plus explicit protocol doubles, not native PS behavior proof.",
+    "Actual closure/lock/ownership uncertainty can prevent containment and must remain HELD. The source does not promise that a failed backend action stopped a running candidate or its descendants. ScheduledTask stop can interrupt in-flight effects.",
+    "No compatible last-known-good restart transaction exists here. A later restart needs an applicable complete namespace/current-state reader and its original config/fence checks; this source review neither invents that permission nor requires future native success before accepting this limited source.",
+    "No Worker/app/SDK initializer, network/API/database/Provider/Signer/financial operation, or original stopped RuleR2 action was invoked, replayed or substituted. Selected source functions use only synthetic own-tempdir adapters and no production instance.",
+    "Main alone handles current maintenance authority, publication occupancy, actual config/task/Host/layout/ACL/process/Job/claim/custody state and physical deployment acceptance. This report is not installation, native/resource, research-grant or economic qualification.",
+    "Retained config/new custody/outbox/claim state and UNKNOWN charges are not rolled back. Frozen193/194, old capsule/Root/D safeguards, 17.760256CNY HELD/UNKNOWN, 100CNY/BJT and24h2GB limits receive no new qualification or edits."
+  ],
+  "evidence": [
+    "review/CHECKS.json",
+    "review/CHECKS_REVISION2.json",
+    "review/INDEPENDENT_REVISION2_RESULTS.json",
+    "review/INDEPENDENT_REVISION2_AUDIT.json",
+    "review/INDEPENDENT_FINAL_SCHEMA_RESULTS.json",
+    "review/SNAPSHOT_FINAL.json"
+  ],
+  "author_source_modified_by_reviewer": false
+}

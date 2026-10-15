@@ -1,0 +1,153 @@
+--- 9f3bcbe/adopt_namespace.py
++++ r3/adopt_namespace.py
+@@ -25,7 +25,7 @@
+ SEMANTIC='0a09dbe016e8972ba89acffa4824695ea1a77682ba36d8ceef3094c85766f7d8'
+ SOURCE='0204c4bd7626bb402a1bc8c4441d649187c3db8b360b26604a0043ae679d7f33'
+ HOST='58ef7f1c993365525c6d5c4e1851e6cb611c80ad4cbd90374b86ed14d78d6d32'
+-BACKEND_SHA='9b8f9dcfb4409a9e25a9ccf80f680072421dccfdd0e85a69791d625eb06d60ae'
++BACKEND_SHA='23e89510468f466e3b35a4c84d349e94457621a541a2d5c62542f85e4a4f28bd'
+ MAX_ZIP=16*1024**2
+ MAX_TOTAL=32*1024**2
+ MAX_META=256*1024
+@@ -256,24 +256,40 @@
+                 rollback=self.rollback(old,pointer)
+                 return {'schema':'full_namespace_adoption_result_r1','status':'HELD','transaction':self.n,
+                     'first_failure_preserved':True,'predicate':code,'rollback':rollback,
+-                    'candidate_may_have_run':self.started,'diagnostic_persistence_confirmed':diagnostic_saved,'raw_error_exported':False,'refund':False,'automatic_retry':False}
+-
+-    def rollback(self,old,pointer):
++                    'candidate_may_have_run':self.started,'diagnostic_persistence_confirmed':diagnostic_saved,
++                    'containment_predicate':self.containment_predicate,'rollback_restart_requested':False,
++                    'raw_error_exported':False,'refund':False,'automatic_retry':False}
++
++    def rollback(self,old,pointer,*,recovery_fingerprint=None):
++        """Contain only: restoring code never qualifies its current-state reader.
++
++        No restart capability exists in this revision. A later source-qualified
++        state-compatible namespace needs its own accepted restart transaction;
++        same-binding recover here can only re-establish bounded containment.
++        """
++        self.containment_predicate='STATE_COMPATIBLE_RESTART_UNPROVEN'
+         try:
+             self.stop()
+             with self.b.original_locks():
+                 self.b.assert_quiescent()
++                if recovery_fingerprint is not None:
++                    self.b.recovery_preflight(self.v,recovery_fingerprint)
+                 current=plain(self.pointer,MAX_META) if present(self.pointer) else None
++                need(current in (pointer,old),'ROLLBACK_POINTER_CONFLICT')
++                try:config_raw=plain(self.config,1024**2)
++                except OSError:raise Refusal('RECOVERY_CONFIG_READ_UNPROVEN') from None
++                need(sha(config_raw)==self.v['config_sha256'],'RECOVERY_CONFIG_BINDING_CHANGED')
+                 if current==pointer:replace(self.pointer,pointer,old,self.n+'r')
+-                else:need(current==old,'ROLLBACK_POINTER_CONFLICT')
+                 self.safe_log('OLD_CODE_POINTER_RESTORED',effects_reverted=False)
+-                self.remove_marker()
+-            self.b.enable_start();self.safe_log('OLD_HOST_RESTART_REQUESTED',effects_reverted=False)
+-            return 'CODE_POINTER_RESTORED_EFFECTS_NOT_REVERTED'
+-        except Exception:
++                need(plain(self.marker,4096)==self.marker_raw,'STOP_MARKER_CHANGED')
++            self.safe_log('CONTAINED_RESTART_HELD',predicate=self.containment_predicate,
++                          effects_reverted=False,restart_requested=False)
++            return 'HELD_STATE_COMPATIBLE_RESTART_UNPROVEN'
++        except Exception as error:
+             # Original payloads, pointer preimages, staged code and stop/disabled
+             # state remain for explicit same-transaction guarded recovery.
+-            self.safe_log('ROLLBACK_HELD',effects_reverted=False)
++            self.containment_predicate=error.code if isinstance(error,Refusal) else 'RECOVERY_OS_BOUNDARY_UNPROVEN'
++            self.safe_log('ROLLBACK_HELD',predicate=self.containment_predicate,effects_reverted=False,restart_requested=False)
+             return 'HELD_NO_FORCED_RESTART_OR_OVERWRITE'
+ 
+     def recover(self):
+@@ -292,11 +308,16 @@
+             # Preserve previous journal, forbid unbounded retry growth.
+             prior=plain(self.journal,64*4096);self.lines=prior.count(b'\n')
+             phase_rows=[decode(line) for line in prior.splitlines() if line]
+-            need(phase_rows and phase_rows[-1]['phase'] in {'STAGED','QUIESCENT','POINTER_CAS','START_INTENT','EXACT_TASK_STOP_INTENT','FIRST_FAILURE','ROLLBACK_HELD','OLD_CODE_POINTER_RESTORED'} and self.lines<=56,'RECOVERY_NOT_AN_UNFINISHED_TRANSACTION')
++            need(phase_rows and phase_rows[-1]['phase'] in {'STAGED','QUIESCENT','POINTER_CAS','START_INTENT','EXACT_TASK_STOP_INTENT','FIRST_FAILURE','ROLLBACK_HELD','OLD_CODE_POINTER_RESTORED','CONTAINED_RESTART_HELD'} and self.lines<=56,'RECOVERY_NOT_AN_UNFINISHED_TRANSACTION')
+             original=decode(plain(self.control/'supervisor_identity.json',4096))
+-            self.b.recovery_preflight(self.v,original['task_fingerprint'])
+-            result=self.rollback(old,pointer)
++            first=next((r.get('predicate') for r in phase_rows if r.get('phase')=='FIRST_FAILURE'),None)
++            # The real backend must pin its expected Task before Disable, but
++            # config refusal must occur AFTER stop/marker/closure/locks.
++            self.b.fingerprint=original['task_fingerprint']
++            result=self.rollback(old,pointer,recovery_fingerprint=original['task_fingerprint'])
+             return {'schema':'full_namespace_adoption_recovery_r1','transaction':self.n,'status':result,
++                    'containment_predicate':self.containment_predicate,'first_failure_predicate':first,
++                    'first_failure_preserved':first is not None,'restart_requested':False,
+                     'effects_reverted':False,'grant_or_refund':False,'new_adoption_attempted':False}
+ 
+ 
+@@ -406,6 +427,7 @@
+     def recovery_preflight(self,v,original_fingerprint):
+         self.fingerprint=original_fingerprint
+         r=self.call('Probe');need(r['host_source_sha256']==HOST and r['task_fingerprint']==original_fingerprint,'RECOVERY_HOST_OR_TASK_SOURCE')
++        need(r['config_sha256']==v['config_sha256'],'RECOVERY_CONFIG_BINDING_CHANGED')
+         self.fingerprint=r['task_fingerprint']
+ 
+     def maintenance_lock(self):return mutex(r'Global\QuantFabric.FullNamespaceAdoption.local-01')
+@@ -425,7 +447,7 @@
+ 
+     def disable(self):self.call('Disable')
+     def assert_quiescent(self):
+-        r=self.call('Probe');need(not r['task_enabled'] and r['task_state']!='Running' and
++        r=self.call('ContainmentProbe');need(not r['task_enabled'] and r['task_state']!='Running' and
+             not r['node_processes'] and not r['unreadable_candidate_processes'],'ORIGINAL_PROCESS_OR_TASK_UNSETTLED')
+ 
+     def stop_exact_task(self):self.call('Stop')
+@@ -478,7 +500,7 @@
+             result={'schema':'full_namespace_source_package_readback_r1','status':'EXACT_PACKAGE_BYTES_ONLY','members':len(members),'native_acceptance':False}
+             if args.mode=='adopt':
+                 phase='ORIGINAL_HOST_MAINTENANCE';b=Windows();result=Transaction(b.base,decode(plain(args.binding.absolute(),16384)),b).run(meta,members,raw)
+-        print(json.dumps(result,sort_keys=True));return 0 if result.get('status') not in ('HELD','HELD_NO_FORCED_RESTART_OR_OVERWRITE') else 2
++        print(json.dumps(result,sort_keys=True));return 2 if result.get('status','').startswith('HELD') else 0
+     except Exception as error:
+         print(json.dumps({'schema':'full_namespace_first_failure_r1','status':'HELD','predicate':error.code if isinstance(error,Refusal) else 'SOURCE_OR_OS_INPUT_UNPROVEN',
+                           'failure_stage':phase,'exception_class':type(error).__name__ if type(error).__name__ in ('Refusal','FileNotFoundError','PermissionError','BadZipFile','JSONDecodeError','OSError','ValueError','TypeError') else 'OTHER',
+--- 9f3bcbe/maintenance_host_backend.ps1
++++ r3/maintenance_host_backend.ps1
+@@ -1,5 +1,5 @@
+ param(
+- [Parameter(Mandatory=$true)][ValidateSet('Probe','Disable','Enable','Start','Stop')][string]$Verb,
++ [Parameter(Mandatory=$true)][ValidateSet('Probe','ContainmentProbe','Disable','Enable','Start','Stop')][string]$Verb,
+  [ValidatePattern('^[0-9a-f]{64}$')][string]$ExpectedFingerprint
+ )
+ $ErrorActionPreference='Stop'
+@@ -91,12 +91,21 @@
+     $script:UserSid=$Identity.User.Value
+     Check-Directory $Base;Check-Directory $Work
+     $HostBytes=Plain $HostSource 65536;Need ((Hash-Bytes $HostBytes) -eq $HostPin) 'HOST_SOURCE'
+-    $ConfigBytes=Plain $Config 1048576
+-    $PrivateConfig=[Text.Encoding]::UTF8.GetString($ConfigBytes) | ConvertFrom-Json
+-    $ActualWork=[string]$PrivateConfig.work_dir
+-    $ActualLog=[string]$PrivateConfig.log_dir
+-    Need ((-not $ActualWork -or $ActualWork -eq $Work) -and (-not $ActualLog -or $ActualLog -eq (Join-Path $Base 'logs'))) 'CONFIG_LAYOUT'
+-    Need ((-not $PrivateConfig.node_id -or [string]$PrivateConfig.node_id -eq 'local-01')) 'CONFIG_NODE'
++    # Containment acts ONLY on the already-bound fixed original task. Mutable
++    # config must not prevent Disable/Stop or closure observation; it never
++    # supplies their task/path/Host identity. No config is read in these verbs.
++    $ConfigSha=$null
++    if ($Verb -notin @('Disable','Stop','ContainmentProbe')) {
++        $script:Predicate='CONFIG_READ'
++        $ConfigBytes=Plain $Config 1048576
++        $script:Predicate='CONFIG_JSON'
++        $PrivateConfig=[Text.Encoding]::UTF8.GetString($ConfigBytes) | ConvertFrom-Json
++        $ActualWork=[string]$PrivateConfig.work_dir
++        $ActualLog=[string]$PrivateConfig.log_dir
++        Need ((-not $ActualWork -or $ActualWork -eq $Work) -and (-not $ActualLog -or $ActualLog -eq (Join-Path $Base 'logs'))) 'CONFIG_LAYOUT'
++        Need ((-not $PrivateConfig.node_id -or [string]$PrivateConfig.node_id -eq 'local-01')) 'CONFIG_NODE'
++        $ConfigSha=Hash-Bytes $ConfigBytes
++    }
+     $Before=Task-Snapshot
+     if ($Verb -ne 'Probe' -or $ExpectedFingerprint) {
+         Need ($ExpectedFingerprint -and $Before.Fingerprint -eq $ExpectedFingerprint) 'TASK_EXPECTED_FINGERPRINT'
+@@ -142,7 +151,7 @@
+     $Drive=Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'" -ErrorAction Stop
+     $Result=@{status='OK';task_xml_sha256=$After.XmlSha;task_fingerprint=$After.Fingerprint;
+         task_enabled=$After.Enabled;task_state=[string]$After.Task.State;host_source_sha256=(Hash-Bytes $HostBytes);
+-        config_sha256=(Hash-Bytes $ConfigBytes);free_bytes=[long]$Drive.FreeSpace;
++        config_sha256=$ConfigSha;free_bytes=[long]$Drive.FreeSpace;
+         node_processes=@($Node.ToArray());unreadable_candidate_processes=$Unreadable}
+     $Result | ConvertTo-Json -Depth 6 -Compress | Write-Output
+     exit 0

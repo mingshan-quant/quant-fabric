@@ -1,0 +1,22 @@
+{
+  "schema": "full_namespace_containment_r3_delivery",
+  "directory": "current-resource-reception-r9-ft9-capsule-r1/windows-full-namespace-adoption-r3",
+  "files_including_manifest_and_delivery": 54,
+  "manifest": {
+    "path": "MANIFEST.json",
+    "bytes": 12423,
+    "sha256": "f2ac47b107f72589e1348826ac4ab00e7ac026103899d34e30734bc28a1b016f",
+    "git_blob_sha1": "0de6df6ffb405e7cc209847ee17ac07109e10299"
+  },
+  "source_review": {
+    "path": "review/FINAL_REVIEW_R3.json",
+    "bytes": 8220,
+    "sha256": "d177cb747146eacae8c5e72fd9e67330b8977cc990c322692cfddf447d89c03d",
+    "git_blob_sha1": "7584bce45ee4ca6bcbf285ab6e587ca1122fffa6"
+  },
+  "source_only": true,
+  "Windows_or_production_actions": 0,
+  "old_package_and305_unchanged": true,
+  "default_recovery": "HELD containment only; no automatic LKG restart",
+  "test_execution": "independent62 affected on revision2 plus final1 literal AST check; no repeat old100"
+}

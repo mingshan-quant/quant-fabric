@@ -1,0 +1,23 @@
+{
+  "schema": "independent_containment_review_attempt1",
+  "verdict": "NO_GO",
+  "snapshot": {
+    "bytes": 3978,
+    "sha256": "e0dd691f3df436c3b24192128b03c5493352a37139ceac52a5a202c80f21675e",
+    "files": 17,
+    "member_bytes": 316594,
+    "all_size_sha256_gitblob_verified": true
+  },
+  "finding": {
+    "severity": "P2",
+    "id": "MUTABLE_CONFIG_GATE_PREVENTS_CONTAINMENT",
+    "file": "maintenance_host_backend.ps1",
+    "source_order": "Config Plain/ConvertFrom-Json/CONFIG_LAYOUT/CONFIG_NODE precede Task-Snapshot and Disable/Stop.",
+    "trigger": "Config is malformed JSON or node/work/log layout drifts after candidate start or before same-binding recovery.",
+    "effect": "disable() refuses before owned stop marker or task stop, leaving the candidate potentially running. The new under-lock hash check is never reached. Broad config-refusal containment claim is unsupported.",
+    "repair_requested": "Fixed-identity containment verbs must preserve exact Host/task/fingerprint/ACL protection without mutable config parsing; retain ordinary Probe/config validation after closure/locks and before CAS. Do not introduce restart or arbitrary paths."
+  },
+  "test_execution": "Paused as requested after accepted source counterexample; author33 results are historical, not claimed independent.",
+  "native_calls": 0,
+  "author_source_modified": false
+}

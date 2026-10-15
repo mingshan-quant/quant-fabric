@@ -1,0 +1,290 @@
+{
+  "schema": "full_namespace_containment_affected_r3",
+  "tests": 62,
+  "cases": [
+    {
+      "name": "normal_failure_reference_no_old_restart",
+      "status": "PASS"
+    },
+    {
+      "name": "normal_failure_reference_all_new_custody_state_preserved",
+      "status": "PASS"
+    },
+    {
+      "name": "normal_failure_reference_held_state_reader_unproven",
+      "status": "PASS"
+    },
+    {
+      "name": "normal_failure_reference_repeat_recover_only_containment",
+      "status": "PASS"
+    },
+    {
+      "name": "normal_failure_reference_first_failure_not_replaced",
+      "status": "PASS"
+    },
+    {
+      "name": "START_INTENT_reference_no_old_restart",
+      "status": "PASS"
+    },
+    {
+      "name": "START_INTENT_reference_all_new_custody_state_preserved",
+      "status": "PASS"
+    },
+    {
+      "name": "START_INTENT_reference_held_state_reader_unproven",
+      "status": "PASS"
+    },
+    {
+      "name": "START_INTENT_reference_repeat_recover_only_containment",
+      "status": "PASS"
+    },
+    {
+      "name": "START_INTENT_reference_first_failure_not_replaced",
+      "status": "PASS"
+    },
+    {
+      "name": "normal_config_drift_keeps_disabled_marker",
+      "status": "PASS"
+    },
+    {
+      "name": "normal_config_exact_config_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "normal_config_new_pointer_and_config_not_rewound",
+      "status": "PASS"
+    },
+    {
+      "name": "normal_config_no_old_restart",
+      "status": "PASS"
+    },
+    {
+      "name": "interrupted_config_drift_keeps_disabled_marker",
+      "status": "PASS"
+    },
+    {
+      "name": "interrupted_config_exact_config_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "interrupted_config_new_pointer_and_config_not_rewound",
+      "status": "PASS"
+    },
+    {
+      "name": "interrupted_config_no_old_restart",
+      "status": "PASS"
+    },
+    {
+      "name": "foreign_pointer_held_without_start",
+      "status": "PASS"
+    },
+    {
+      "name": "foreign_pointer_first_failure_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "foreign_pointer_no_overwrite",
+      "status": "PASS"
+    },
+    {
+      "name": "occupied_lock_held_without_start",
+      "status": "PASS"
+    },
+    {
+      "name": "occupied_lock_first_failure_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "foreign_marker_held_without_start",
+      "status": "PASS"
+    },
+    {
+      "name": "foreign_marker_first_failure_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "foreign_marker_no_overwrite",
+      "status": "PASS"
+    },
+    {
+      "name": "malformed_normal_contained_before_config_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "malformed_normal_pointer_not_reverted",
+      "status": "PASS"
+    },
+    {
+      "name": "malformed_normal_no_config_repair",
+      "status": "PASS"
+    },
+    {
+      "name": "malformed_interrupted_contained_before_config_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "malformed_interrupted_pointer_not_reverted",
+      "status": "PASS"
+    },
+    {
+      "name": "malformed_interrupted_no_config_repair",
+      "status": "PASS"
+    },
+    {
+      "name": "layout_normal_contained_before_config_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "layout_normal_pointer_not_reverted",
+      "status": "PASS"
+    },
+    {
+      "name": "layout_normal_no_config_repair",
+      "status": "PASS"
+    },
+    {
+      "name": "layout_interrupted_contained_before_config_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "layout_interrupted_pointer_not_reverted",
+      "status": "PASS"
+    },
+    {
+      "name": "layout_interrupted_no_config_repair",
+      "status": "PASS"
+    },
+    {
+      "name": "missing_normal_contained_before_config_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "missing_normal_pointer_not_reverted",
+      "status": "PASS"
+    },
+    {
+      "name": "missing_normal_no_config_repair",
+      "status": "PASS"
+    },
+    {
+      "name": "missing_interrupted_contained_before_config_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "missing_interrupted_pointer_not_reverted",
+      "status": "PASS"
+    },
+    {
+      "name": "missing_interrupted_no_config_repair",
+      "status": "PASS"
+    },
+    {
+      "name": "external_config_repair_only_reestablishes_containment",
+      "status": "PASS"
+    },
+    {
+      "name": "external_config_repair_does_not_grant_LKG_restart",
+      "status": "PASS"
+    },
+    {
+      "name": "completed_success_recover_not_replayed",
+      "status": "PASS"
+    },
+    {
+      "name": "successful_forward_path_unmodified",
+      "status": "PASS"
+    },
+    {
+      "name": "old_absence_restored_but_never_started",
+      "status": "PASS"
+    },
+    {
+      "name": "real_backend_probe_config_mismatch_refused",
+      "status": "PASS"
+    },
+    {
+      "name": "backend_forward_exact_pin",
+      "status": "PASS"
+    },
+    {
+      "name": "binding_schema_unchanged",
+      "status": "PASS"
+    },
+    {
+      "name": "containment_config_exclusion_is_explicit_closed_set",
+      "status": "PASS"
+    },
+    {
+      "name": "all_containment_verbs_still_require_saved_fingerprint",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_python_closure_uses_only_fixed_ContainmentProbe",
+      "status": "PASS"
+    },
+    {
+      "name": "retained_backend_security_HOST_SOURCE",
+      "status": "PASS"
+    },
+    {
+      "name": "retained_backend_security_TASK_ACTION",
+      "status": "PASS"
+    },
+    {
+      "name": "retained_backend_security_TASK_PRINCIPAL_OR_MULTIPLE",
+      "status": "PASS"
+    },
+    {
+      "name": "retained_backend_security_DIRECTORY_ALIAS",
+      "status": "PASS"
+    },
+    {
+      "name": "retained_backend_security_UNQUALIFIED_DIRECTORY_WRITER",
+      "status": "PASS"
+    },
+    {
+      "name": "retained_backend_security_TASK_CHANGED_DURING_ACTION",
+      "status": "PASS"
+    },
+    {
+      "name": "only_six_affected_functions_changed",
+      "status": "PASS"
+    }
+  ],
+  "reference_traces": [
+    {
+      "scenario": "normal_failure_reference",
+      "original195_helper_reads_synthetic530KiB": true,
+      "old193_method": "commit_payload_missing",
+      "candidate_start_requests": 1,
+      "old_start_requests": 0,
+      "new_state_bytes_unchanged": true,
+      "native_execution": false
+    },
+    {
+      "scenario": "START_INTENT_reference",
+      "original195_helper_reads_synthetic530KiB": true,
+      "old193_method": "commit_payload_missing",
+      "candidate_start_requests": 1,
+      "old_start_requests": 0,
+      "new_state_bytes_unchanged": true,
+      "native_execution": false
+    }
+  ],
+  "changed_functions": [
+    "Transaction.recover",
+    "Transaction.rollback",
+    "Transaction.run",
+    "Windows.assert_quiescent",
+    "Windows.recovery_preflight",
+    "main"
+  ],
+  "prior89_and11": "unchanged applicable verifier/helper/security checks reused; obsolete automatic restart expectations superseded, not rerun",
+  "explicit_doubles": [
+    "OS/Task/locks/clock",
+    "bounded own-file source.read and lifecycle queue/preserve adapters",
+    "already-verified staging boundary"
+  ],
+  "Windows_PowerShell_network_subprocess_native_calls": 0,
+  "production_or_grant": false
+}

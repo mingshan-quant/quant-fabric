@@ -1,0 +1,7 @@
+{
+  "stage": "source review index construction only",
+  "exception": "FileNotFoundError",
+  "predicate": "AUTHOR_RELATIVE_PATH_PARENT",
+  "effect": "no snapshot or publication written; corrected with absolute resolved source root",
+  "production_calls": 0
+}

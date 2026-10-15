@@ -1,0 +1,16 @@
+{
+  "schema": "independent_containment_revision2_checks",
+  "snapshot_sha256": "59541727f6c6c5394e2a25fb987786f382e0f9d341464a7eb94409054089f0cc",
+  "snapshot_bytes": 6668,
+  "members": 28,
+  "bytes": 409935,
+  "all_size_sha256_gitblob_match": true,
+  "old_sibling_reuse_pins_verified": 6,
+  "custody_helper_matches_actual305_manifest": true,
+  "original193_resume_exact_AST_inverse": true,
+  "new_affected_cases": 62,
+  "all_pass": true,
+  "protected_actions_denied": true,
+  "prior100_not_rerun": true,
+  "tests_write_only_isolated_copy": true
+}

@@ -1,0 +1,1 @@
+{"exit_code":1,"predicate":"AUTHOR_FIXTURE_MISSING_ACTIVE_STATE_PATH","exception_class":"AttributeError","stage":"synthetic reference construction before transaction","production_calls":0,"source_runtime_defect_inferred":false}
