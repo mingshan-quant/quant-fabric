@@ -1,0 +1,84 @@
+{
+  "already_available_not_requested": [
+    "ApiClient full class (packet53c62488)",
+    "FT9 parent entry/parent/preparation and capsule pure source",
+    "8FT9 actual old methods packet50140430",
+    "Owner4acbb/Root30efd",
+    "native cost bb584ea7 and cashflow bbcbf592"
+  ],
+  "bounds": {
+    "max_members": 16,
+    "on_excess": "Stop before stdout; return sizes/symbol index and use existing fixed Git source ref instead of broadening recursive copy",
+    "per_file_max": 65536,
+    "total_original_utf8_bytes": 196608
+  },
+  "delivery": "Original source bytes+INDEX via Main existing Git evidence; no Owner relay or future receipt prerequisite",
+  "forbidden": [
+    "application import",
+    "SDK or PM invocation",
+    "endpoint/DB/claim/task call",
+    "configuration or live DB export",
+    "Windows dispatch",
+    "source mutation",
+    "credential export",
+    "new grant",
+    "model/Provider call"
+  ],
+  "purpose": "Implement original evidence/outbox->received indexed bytes->claim-bound native recomputation; no new Artifact endpoint/service",
+  "schema": "FT9_existing_received_capsule_original_read_definition_r1",
+  "source_only_no_app_import": true,
+  "source_targets": [
+    {
+      "required_fields": [
+        "original_utf8",
+        "body_bytes",
+        "body_sha256",
+        "line_start",
+        "line_end",
+        "whole_source_sha256"
+      ],
+      "role": "published193 original package source, not a new Windows invocation",
+      "selector": "Original Main frozen release193 ZIP/manifest indexed local_worker_client.py; include source ref/hash/version from that original manifest; do not assume new live generation",
+      "symbols": [
+        "LocalWorker._queue_evidence_outbox",
+        "LocalWorker._upload_evidence_once",
+        "LocalWorker._flush_evidence_outbox",
+        "LocalWorker._finalize_light_evidence",
+        "LocalWorker._encode_multipart"
+      ]
+    },
+    {
+      "member": "qf_freqtrade_cost_consumer.py",
+      "read": "full original UTF8, bounded 65536B; if member is package path use manifest exact member, do not flatten",
+      "reason": "Original v1 already preserves source exports through upload_evidence; reuse its actual custody/outbox/effect scope, not legacy permissive finalizer",
+      "role": "original cost/evidence producer in same published package"
+    },
+    {
+      "known_whole_source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+      "reason": "Need existing received ledger fields, upload limits, dedupe, claim/grant/fence and stored_as semantics; no endpoint call",
+      "role": "actual API9861 source",
+      "selectors": [
+        {
+          "decorator_path_literal": "/api/evidence/upload",
+          "read": "exact route declaration/body plus request model if non-inline"
+        },
+        {
+          "read": "one static dependency layer only, names+source hash; body for mandatory receive/hash/store/index helpers; do not recursively export full app",
+          "symbols": [
+            "evidence storage/content naming/index commit and producer/claim-fence helper directly called by this one route"
+          ]
+        }
+      ]
+    },
+    {
+      "members": [
+        "native_execution_result_custody.py",
+        "original_export_consumer.py"
+      ],
+      "read": "full UTF8 each <=65536B; check original profile pins, no imports",
+      "reason": "Exact existing received-body index and replay/claim binding + native recompute path; preserve old v1 recovery and access rules",
+      "role": "actual original RUN e9 source, already retained qualified native source",
+      "root_relative_directory": "11_packages/research_supply/run-source-e9c577d246ad8604b8ecdfe4f5a485a941fce246d69d1ebfff3de95db5165ac6/runtime"
+    }
+  ]
+}

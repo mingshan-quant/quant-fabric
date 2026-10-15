@@ -1,0 +1,111 @@
+{
+  "source": "/opt/quant-fabric/06_services/cloud-hub-api/main.py",
+  "whole_source_bytes": 234232,
+  "whole_source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+  "slices": [
+    {
+      "symbol": "require_node_auth",
+      "line_start": 439,
+      "line_end": 453,
+      "body_bytes": 673,
+      "body_sha256": "31fc60d8cb64311c1a45f426df5ef3636d3f927449a915878263d14f19f5350c",
+      "original_utf8": "def require_node_auth(auth: dict, node_id: str) -> dict:\n    \"\"\"Bind every worker mutation to its authenticated node identity.\"\"\"\n    if node_id not in WORKER_NODE_IDS:\n        raise HTTPException(status_code=403, detail=\"Unknown worker node\")\n    scope = str(auth.get(\"scope\") or \"\")\n    if scope in {\"node_bound\", \"node_bound_legacy\"}:\n        if auth.get(\"node_id\") != node_id:\n            raise HTTPException(status_code=403, detail=\"Credential is bound to another node\")\n        return auth\n    if scope == \"bootstrap_shared\":\n        return auth\n    raise HTTPException(\n        status_code=403,\n        detail=\"Shared worker bootstrap credential is disabled\",\n    )\n"
+    },
+    {
+      "symbol": "require_secure_bootstrap_transport",
+      "line_start": 456,
+      "line_end": 462,
+      "body_bytes": 389,
+      "body_sha256": "0635c6865643552a55cb91f29e5a4688ad2c63ffb62422c86d86caa02715ba58",
+      "original_utf8": "def require_secure_bootstrap_transport(request: Request, auth: dict) -> None:\n    \"\"\"A bootstrap bearer may never traverse the plaintext worker backend.\"\"\"\n    if auth.get(\"scope\") == \"bootstrap_shared\" and request.url.scheme.lower() != \"https\":\n        raise HTTPException(\n            status_code=426,\n            detail=\"Bootstrap credential requires pinned HTTPS transport\",\n        )\n"
+    },
+    {
+      "symbol": "now_iso",
+      "line_start": 501,
+      "line_end": 502,
+      "body_bytes": 72,
+      "body_sha256": "7b7ce19488f427d79fdb9aae192912a63a75cdd5a5dd26db1cb7e3ee6acbb134",
+      "original_utf8": "def now_iso() -> str:\n    return datetime.now(timezone.utc).isoformat()\n"
+    },
+    {
+      "symbol": "append_jsonl",
+      "line_start": 535,
+      "line_end": 570,
+      "body_bytes": 1424,
+      "body_sha256": "dd576a89f8c94c60dc0aa98cb9c83e9f49d9692f7348b9d652e05a3552e7c620",
+      "original_utf8": "def append_jsonl(filepath: Path, record: dict):\n    \"\"\"Append a JSONL row with an inter-process file lock and fsync.\n\n    The Hub has multiple workers posting heartbeat/evidence/result at the same\n    time. Locked append keeps the append-only ledgers durable and avoids partial\n    writes during concurrent requests.\n    \"\"\"\n    if (\n        filepath.resolve().parent == LEDGERS_DIR.resolve()\n        and filepath.name in V8_CORE_LEDGER_NAMES\n    ):\n        v8_submit_single_projection(\n            filepath,\n            record,\n            root=PROJECT_ROOT,\n            command_type=\"cloud_hub_api_ledger_append\",\n        )\n        return\n    filepath.parent.mkdir(parents=True, exist_ok=True)\n    lock_path = filepath.with_name(filepath.name + \".lock\")\n    line = json.dumps(record, ensure_ascii=False) + \"\\n\"\n    last_error = None\n    for _ in range(3):\n        try:\n            with open(lock_path, \"a+\", encoding=\"utf-8\") as lock_file:\n                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)\n                with open(filepath, \"a\", encoding=\"utf-8\") as f:\n                    f.write(line)\n                    f.flush()\n                    os.fsync(f.fileno())\n                fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)\n            return\n        except Exception as exc:\n            last_error = exc\n            time.sleep(0.1)\n    raise RuntimeError(f\"jsonl_append_failed path={filepath}: {last_error}\")\n"
+    },
+    {
+      "symbol": "latest_result_for_task_light",
+      "line_start": 1146,
+      "line_end": 1166,
+      "body_bytes": 1080,
+      "body_sha256": "f78742f9c860f2c792f824c1a1f5a7c268aad56224063698b041c30a81c6f502",
+      "original_utf8": "def latest_result_for_task_light(task_id: str, task_state: dict | None = None) -> dict:\n    \"\"\"Lookup one task result without rebuilding the full results.jsonl map.\n\n    /api/task/claim is a hot path hit every 20-30s by workers.  Rebuilding a\n    task_id -> result map from a multi-hundred-MB results.jsonl on each append\n    made claim CPU/memory heavy.  This function scans only the recent tail, then\n    falls back to task lifecycle truth for terminal tasks.\n    \"\"\"\n    if not task_id:\n        return {}\n    current_stat = stat_key(RESULTS_LEDGER)\n    cached = _RESULT_TASK_CACHE.get(task_id)\n    if cached and cached[0] == current_stat:\n        return dict(cached[1])\n    for record in reversed(read_jsonl_tail(RESULTS_LEDGER, max_lines=20000, max_bytes=RESULT_LOOKUP_TAIL_BYTES)):\n        if record.get(\"task_id\") == task_id:\n            _RESULT_TASK_CACHE[task_id] = (current_stat, dict(record))\n            return record\n    projected = result_from_task_lifecycle(task_id, task_state)\n    _RESULT_TASK_CACHE[task_id] = (current_stat, dict(projected))\n    return projected\n"
+    },
+    {
+      "symbol": "remember_evidence_record",
+      "line_start": 1202,
+      "line_end": 1209,
+      "body_bytes": 285,
+      "body_sha256": "505e331a163971643c9de90974c23514683bb830f08426de6be0aa15bc4b2ae2",
+      "original_utf8": "def remember_evidence_record(record: dict):\n    global _EVIDENCE_CACHE_STAT\n    if _EVIDENCE_CACHE_STAT is None:\n        return\n    task_id = record.get(\"task_id\")\n    if task_id:\n        _EVIDENCE_LATEST_CACHE[task_id] = record\n        _EVIDENCE_CACHE_STAT = stat_key(EVIDENCE_INDEX)\n"
+    },
+    {
+      "symbol": "record_api_error",
+      "line_start": 1212,
+      "line_end": 1225,
+      "body_bytes": 544,
+      "body_sha256": "64a01d39959916ebfaad373d755aa77f0e93e452abe52f719a3b59d32622b13b",
+      "original_utf8": "def record_api_error(endpoint: str, exc: Exception, context: dict | None = None):\n    safe_context = context or {}\n    try:\n        append_jsonl(API_ERRORS_LEDGER, {\n            \"event\": \"api_error\",\n            \"endpoint\": endpoint,\n            \"error_type\": type(exc).__name__,\n            \"error\": str(exc)[:500],\n            \"context\": safe_context,\n            \"traceback\": traceback.format_exc(limit=6),\n            \"timestamp\": now_iso(),\n        })\n    except Exception:\n        api_logger.exception(\"failed to write api error ledger\")\n"
+    },
+    {
+      "symbol": "find_existing_evidence",
+      "line_start": 1228,
+      "line_end": 1233,
+      "body_bytes": 385,
+      "body_sha256": "7c11fee72526100e3009f4550450a0292176a98f990ba4655afd0da12cc541ab",
+      "original_utf8": "def find_existing_evidence(node_id: str, task_id: str, filename: str, content_sha256: str) -> dict:\n    for record in read_jsonl(EVIDENCE_INDEX, limit=0):\n        if (record.get(\"node_id\") == node_id and record.get(\"task_id\") == task_id\n                and record.get(\"filename\") == filename and record.get(\"content_sha256\") == content_sha256):\n            return record\n    return {}\n"
+    },
+    {
+      "symbol": "atomic_write_bytes",
+      "line_start": 1284,
+      "line_end": 1291,
+      "body_bytes": 297,
+      "body_sha256": "3c120130f242e059add3f555b9c87600d548f40e4fbe78bf3c28996b5277c65f",
+      "original_utf8": "def atomic_write_bytes(path: Path, content: bytes):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    tmp = path.with_name(path.name + f\".tmp-{uuid.uuid4().hex}\")\n    with open(tmp, \"wb\") as f:\n        f.write(content)\n        f.flush()\n        os.fsync(f.fileno())\n    os.replace(tmp, path)\n"
+    },
+    {
+      "symbol": "latest_task_states",
+      "line_start": 1337,
+      "line_end": 1344,
+      "body_bytes": 314,
+      "body_sha256": "c7517abf67db74fccbe4df8dfbc7ff26af6049c3d7350820ce6e4b4d0bb4ffff",
+      "original_utf8": "def latest_task_states() -> dict[str, dict]:\n    \"\"\"Rebuild latest task state from the canonical append-only task ledger.\"\"\"\n    states: dict[str, dict] = {}\n    for record in task_ledger_records():\n        task_id = record.get(\"task_id\")\n        if task_id:\n            states[task_id] = record\n    return states\n"
+    },
+    {
+      "symbol": "evidence_identity_context",
+      "line_start": 1347,
+      "line_end": 1389,
+      "body_bytes": 1843,
+      "body_sha256": "ba241680a24637a3a2ddf5668eb06ae5ffa31d9f51a899203be3d6499b1d4c90",
+      "original_utf8": "def evidence_identity_context(task_id: str, payload: dict | None = None) -> dict:\n    \"\"\"Project the canonical task identity into the evidence index.\"\"\"\n    task = latest_task_states().get(task_id) or {}\n    params = task.get(\"params\") if isinstance(task.get(\"params\"), dict) else {}\n    identity = params.get(\"research_identity_v7\")\n    identity = identity if isinstance(identity, dict) else {}\n    task_pair = str(params.get(\"pair\") or task.get(\"pair\") or \"\")\n    task_market = str(\n        params.get(\"market_type\") or params.get(\"trading_mode\") or \"\"\n    ).lower()\n    payload = payload if isinstance(payload, dict) else {}\n    payload_pair = str(payload.get(\"pair\") or \"\")\n    payload_market = str(\n        payload.get(\"market_type\") or payload.get(\"trading_mode\") or \"\"\n    ).lower()\n    mismatches = []\n    if task_pair and payload_pair and task_pair != payload_pair:\n        mismatches.append(\"pair_mismatch\")\n    if task_market and payload_market and task_market != payload_market:\n        mismatches.append(\"market_type_mismatch\")\n    if identity:\n        status = \"MISMATCH\" if mismatches else str(identity.get(\"status\") or \"PRESENT\")\n    elif task:\n        status = \"NOT_APPLICABLE_OR_LEGACY_TASK\"\n    else:\n        status = \"TASK_NOT_FOUND\"\n    context = {\n        \"contract_pair\": task_pair or payload_pair,\n        \"contract_market_type\": task_market or payload_market,\n        \"contract_identity_status\": status,\n        \"contract_identity_mismatches\": mismatches,\n    }\n    if identity:\n        context[\"research_identity_v7\"] = identity\n        for key in (\n            \"mechanism_lineage_id\",\n            \"artifact_instance_id\",\n            \"experiment_id\",\n            \"validation_window_id\",\n            \"evidence_instance_id\",\n        ):\n            context[key] = identity.get(key) or params.get(key)\n    return context\n"
+    },
+    {
+      "symbol": "latest_node_record",
+      "line_start": 1409,
+      "line_end": 1416,
+      "body_bytes": 407,
+      "body_sha256": "1dbfda650fece0282600b42a4a32fed6a1fd986fccd47561f78f2fa90414a9bf",
+      "original_utf8": "def latest_node_record(node_id: str) -> dict:\n    \"\"\"Return latest register + latest heartbeat state for a worker.\n\n    Empty heartbeat fields are meaningful for state-machine fields such as\n    current_task.  Older code skipped empty strings during merge, which could\n    resurrect a stale current_task after the worker had already cleared it.\n    \"\"\"\n    return dict(latest_node_state().get(node_id, {}))\n"
+    },
+    {
+      "symbol": "evidence_upload",
+      "line_start": 4695,
+      "line_end": 4840,
+      "body_bytes": 6635,
+      "body_sha256": "196fff2bdafead3b1f22b74322515d5d1ebcf2208aa3bdb4c59774bd213101c5",
+      "original_utf8": "@app.post(\"/api/evidence/upload\")\nasync def evidence_upload(\n    request: Request,\n    node_id: str = Header(...),\n    task_id: str = Header(default=\"\"),\n    evidence_type: str = Header(default=\"generic\"),\n    claim_id: str = Header(default=\"\"),\n    lease_token: str = Header(default=\"\"),\n    worker_generation: str = Header(default=\"\"),\n    file: UploadFile = File(...),\n    auth: dict = Depends(auth_required),\n):\n    try:\n        auth = require_node_auth(auth, node_id)\n        require_secure_bootstrap_transport(request, auth)\n        v8_project_pending(root=PROJECT_ROOT)\n        current = latest_task_states().get(task_id, {}) if task_id else {}\n        if current.get(\"lease_fencing_required\"):\n            token_hash = hashlib.sha256(str(lease_token or \"\").encode(\"utf-8\")).hexdigest()\n            fence_checks = {\n                \"claim_id\": bool(claim_id) and claim_id == current.get(\"claim_id\"),\n                \"lease_token\": token_hash == current.get(\"lease_token_sha256\"),\n                \"worker_generation\": bool(worker_generation)\n                and worker_generation == current.get(\"worker_generation\"),\n                \"node_id\": node_id == (current.get(\"claimed_by\") or current.get(\"target_node\")),\n            }\n            if not all(fence_checks.values()):\n                append_jsonl(FAILURE_PATTERNS_LEDGER, {\n                    \"event\": \"failure_pattern_observed\",\n                    \"timestamp\": now_iso(),\n                    \"pattern_name\": \"stale_worker_generation_evidence_rejected\",\n                    \"task_id\": task_id,\n                    \"node_id\": node_id,\n                    \"claim_id\": claim_id,\n                    \"worker_generation\": worker_generation,\n                    \"fence_checks\": fence_checks,\n                    \"status\": \"blocked_by_fence\",\n                })\n                raise HTTPException(status_code=409, detail={\n                    \"error\": \"stale_worker_generation_evidence_rejected\",\n                    \"task_id\": task_id,\n                    \"fence_checks\": fence_checks,\n                })\n        content = await file.read()\n        content_sha256 = hashlib.sha256(content).hexdigest()\n        existing = find_existing_evidence(node_id, task_id, file.filename, content_sha256)\n        if existing:\n            return {\"status\": \"stored\", \"file_id\": existing.get(\"stored_as\"), \"size_bytes\": existing.get(\"size_bytes\", len(content)), \"idempotent\": True, \"content_sha256\": content_sha256}\n\n        file_hash = hashlib.sha256((file.filename + str(time.time()) + content_sha256).encode()).hexdigest()[:12]\n        safe_name = f\"{now_iso()[:19].replace(':', '-')}_{node_id}_{file_hash}_{file.filename}\"\n        dest = EVIDENCE_INBOX / safe_name\n        atomic_write_bytes(dest, content)\n\n        evidence_payload = {}\n        if (\n            len(content) <= 16 * 1024 * 1024\n            and content.lstrip().startswith(b\"{\")\n        ):\n            try:\n                decoded = json.loads(content.decode(\"utf-8\"))\n                if isinstance(decoded, dict):\n                    evidence_payload = decoded\n            except (UnicodeDecodeError, json.JSONDecodeError):\n                evidence_payload = {}\n        index_record = {\n            \"event\": \"evidence_upload\",\n            \"node_id\": node_id,\n            \"task_id\": task_id,\n            \"evidence_type\": evidence_type,\n            \"filename\": file.filename,\n            \"stored_as\": str(dest.name),\n            \"size_bytes\": len(content),\n            \"content_sha256\": content_sha256,\n            \"timestamp\": now_iso(),\n        }\n        evidence_id = \"evidence:\" + hashlib.sha256(\n            f\"{node_id}|{task_id}|{evidence_type}|{file.filename}|{content_sha256}\".encode(\"utf-8\")\n        ).hexdigest()\n        latest_result = latest_result_for_task_light(task_id) if task_id else {}\n        producer_attestation = build_producer_attestation(\n            node_id=node_id,\n            auth=auth,\n            canonical_node=latest_node_record(node_id),\n            payload=evidence_payload,\n            artifact={\n                \"artifact_id\": dest.name,\n                \"artifact_sha256\": content_sha256,\n                \"binding_source\": \"hub_computed_evidence_content\",\n            },\n            lineage={\n                \"task_id\": task_id,\n                \"claim_id\": claim_id,\n                \"result_id\": latest_result.get(\"result_id\", \"\"),\n                \"evidence_id\": evidence_id,\n            },\n            expected_artifact={\n                \"artifact_id\": (current.get(\"params\") or {}).get(\"artifact_id\") or current.get(\"artifact_id\", \"\"),\n                \"artifact_sha256\": (current.get(\"params\") or {}).get(\"artifact_sha256\") or current.get(\"artifact_sha256\", \"\"),\n            },\n            projection=\"evidence\",\n        )\n        index_record[\"evidence_id\"] = evidence_id\n        index_record.update(evidence_identity_context(task_id, evidence_payload))\n        index_record[\"producer_attestation\"] = producer_attestation\n        index_record[\"producer_attestation_status\"] = producer_attestation[\"attestation_status\"]\n        evidence_command_id = \"evidence_acceptance:\" + hashlib.sha256(\n            json.dumps(\n                {\n                    \"node_id\": node_id,\n                    \"task_id\": task_id,\n                    \"evidence_type\": evidence_type,\n                    \"filename\": file.filename,\n                    \"content_sha256\": content_sha256,\n                },\n                sort_keys=True,\n                separators=(\",\", \":\"),\n            ).encode(\"utf-8\")\n        ).hexdigest()\n        v8_submit_command(\n            evidence_command_id,\n            \"evidence_acceptance\",\n            [(EVIDENCE_INDEX, index_record)],\n            root=PROJECT_ROOT,\n            metadata={\n                \"task_id\": task_id,\n                \"node_id\": node_id,\n                \"content_sha256\": content_sha256,\n            },\n        )\n        remember_evidence_record(index_record)\n\n        return {\n            \"status\": \"stored\",\n            \"file_id\": dest.name,\n            \"size_bytes\": len(content),\n            \"content_sha256\": content_sha256,\n            \"evidence_id\": evidence_id,\n            \"producer_attestation_status\": producer_attestation[\"attestation_status\"],\n            \"idempotent\": False,\n        }\n    except HTTPException:\n        raise\n    except Exception as exc:\n        record_api_error(\"/api/evidence/upload\", exc, {\"node_id\": node_id, \"task_id\": task_id, \"filename\": getattr(file, \"filename\", \"\")})\n        raise HTTPException(status_code=500, detail={\"error\": \"evidence_upload_failed\", \"message\": str(exc)[:200], \"task_id\": task_id})\n"
+    }
+  ]
+}

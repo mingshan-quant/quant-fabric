@@ -1,0 +1,24 @@
+{
+  "schema": "original_worker193_frozen_source_authority_subset_v1",
+  "source_commit": "b7ef5961e8e2d96c637a81943e4fe8f88e4bd4ba",
+  "source_path": "candidates/g1g2/worker193-integrated-20261015/ADOPTED_MANIFEST.json",
+  "raw_manifest_sha256": "0b436536ec287a34dfaca879cf191f46ba078937839cb8ca454ab403675b3e1a",
+  "semantic_manifest_identity_hash": "e3af91143f396638a60aa94feef12cc7c78d3c3a8d05961e76d78d3d1e65f0e3",
+  "package_sha256": "0d03fab0812121384feca91007a72ce0b7019b72dca335fae6bfb937e5724778",
+  "package_bytes": 2733732,
+  "worker_version": "1.1.23.193",
+  "source_hash": "3e27502d734eb8daf7d9b11e1ab67f4812b304cd825c95fb0f2938a318a6e03f",
+  "files": [
+    {
+      "path": "local_worker_client.py",
+      "sha256": "3e27502d734eb8daf7d9b11e1ab67f4812b304cd825c95fb0f2938a318a6e03f",
+      "size_bytes": 725398
+    },
+    {
+      "path": "qf_freqtrade_cost_consumer.py",
+      "sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+      "size_bytes": 42088
+    }
+  ],
+  "qualification": "source original only; no live generation/IO READY/grant/Windows execution asserted"
+}
