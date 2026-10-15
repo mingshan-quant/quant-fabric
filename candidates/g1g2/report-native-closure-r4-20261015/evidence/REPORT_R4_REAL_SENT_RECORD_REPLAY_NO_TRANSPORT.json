@@ -1,0 +1,6 @@
+{
+  "rc": 0,
+  "stdout": "{\"utc\": \"2026-10-15T05:16:31.184787+00:00\", \"rc\": 0, \"stdout\": \"{\\\"utc\\\": \\\"2026-10-15T05:16:31.165380+00:00\\\", \\\"spec_id\\\": \\\"63a2b4d6a95b57566a796af6d856db538919aea5fc353873a7c86d401af02ce2\\\", \\\"actual_new_process_original_deliver_Sent_guard\\\": true, \\\"injected_sender_only_proves_no_transport_branch_not_native_send\\\": true, \\\"new_transport_calls\\\": 0, \\\"delivery_receipt_full_bytes_unchanged\\\": true, \\\"provider_receipt_sha256\\\": \\\"337653bb1a7639993fc7d5f254597131d72aa99f75887e7215614396fc8a7dd8\\\", \\\"body_equals_original_sealed_revision\\\": true, \\\"body_bytes\\\": 3579, \\\"body_sha256\\\": \\\"88c0e3a9e72be01e04850c1763ef00184d37ce2877cb3b6e4fb8b6de2bfe245a\\\", \\\"status\\\": \\\"SENT\\\", \\\"original_sent_at\\\": \\\"2026-10-15T05:15:31.488724+00:00\\\", \\\"job_id\\\": \\\"fa3182fe5911\\\"}\\n\", \"stderr\": \"\"}\n",
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
+  "stderr_bytes": 222
+}

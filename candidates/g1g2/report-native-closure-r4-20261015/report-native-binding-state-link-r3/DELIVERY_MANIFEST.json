@@ -1,0 +1,65 @@
+{
+  "schema": "report_native_state_link_r3_fixed_delivery_v1",
+  "status": "COMPLETE_OFFLINE_SOURCE_CLOSURE_PENDING_GAUSS_AFFECTED_INDEPENDENT_REVIEW",
+  "signature": null,
+  "write_surface": "newDir/report-native-binding-state-link-r3/",
+  "source_manifest": {"path": "SOURCE_MANIFEST.json", "sha256": "c9b34e985e2c0beb5180445b1c7d9fcbdbda4f334dba584adc51a0afaea55493", "bytes": 9998},
+  "fixed_files": {
+    "generate_release.py": {"sha256": "dd622377757a3b1d20906e563bc19cce37b3b1f9ee531977d508b08cb3061304", "bytes": 12272},
+    "state_link_guard.fragment.py": {"sha256": "2b3f70f9251715fbbfbbef6d28c618bca6a3be79f8891586b6e244389dc7f277", "bytes": 10921},
+    "test_state_link.py": {"sha256": "cf049345bdfe5417346a7e094558c3cae7e60d90abb7c3a94a8e7f5a93e3517e", "bytes": 17905},
+    "DEPLOY_RESTORE.md": {"sha256": "e6bfa6b4e258400af7e06932c1894df88b7bceacc6577398929781ec2a0f57c5", "bytes": 11501},
+    "LOCAL_VERIFICATION.json": {"sha256": "e11d71ea80bb81fbe3fecc2cc5e98010df47577dc681f47a0800572045aa29e6", "bytes": 2336},
+    "R3_REPORT_DELTA.patch": {"sha256": "6adcc2b3e1470839f864ce3ea57e04cf957989d3ac76e0ee9e2fa64a2c715b75", "bytes": 17426},
+    "release/RELEASE.json": {"sha256": "10f9796c4c2b4a2eb96e3ccd4deb581805c33e63fcf2847f04d8b8c6707c41b5", "bytes": 903}
+  },
+  "closure": {
+    "old_spec": "fa09574692c404713f2b02489fa8d25f3aa9bdea10d12c8c941299dc09684bb5",
+    "new_spec": "a4b3267987bb5653a4e72ec3264a8985706673d3156fa7df57997ee58f809223",
+    "old_entry_sha256": "539fa85efdfb85273acb9aad73ab3a0df2353bcfbf49ca81a74e0c88477d45e4",
+    "new_entry_sha256": "314294ca2cd682e51308834fcc80ee9e929796df703e23e274f30fc496a3707f",
+    "old_report_sha256": "9a45180d7c0cb4467eaae57fd35a717167eb044f1e147802637a456d52b07ee7",
+    "new_report_sha256": "735f1f1b365d33374b8eb8e919a5dc400a9d8e37d9e78a44f2c8d641b1cc46fc",
+    "state_binding_sha256": "ce42e386f75cb57deb60607ff36db365f07a5c517219fdb1147c7572d4d5f8a9",
+    "SDK_binding_unchanged_sha256": "f451695e988fac727fecb378987a61725b0cf70a4a2f10759a806a78c7c03a50",
+    "release_files": 15,
+    "old_new_objects": 10,
+    "version_slice": "versions/a4b3267987bb5653a4e72ec3264a8985706673d3156fa7df57997ee58f809223/",
+    "old_slot": "exact_current_fa095_new_generation_not_pre_R2_source"
+  },
+  "scope": {
+    "changed_existing_report_definitions": ["_report_pm_no_bootstrap"],
+    "added_private_helper": "_report_pm_state_scope",
+    "added_embedded_literal": "_REPORT_PM_STATE_LINK_BINDING",
+    "other_report_definitions_and_four_modules": "EXACT_R2",
+    "runtime_sidecar_or_target_override": false,
+    "broad_symlink_permission": false,
+    "original_physical216_SDK_Python_HOME": "UNCHANGED",
+    "only_PM_effects": "existing_install_lock_and_one_fixed_facts_selected_generation_leases_plus_existing_state_noop_mkdir",
+    "pending_publication": "REFUSE_BEFORE_READ_OR_RECOVERY",
+    "first_failure": "STICKY_RETAINED_NOT_ERASED",
+    "delivery_seal_revision_UNKNOWN_reservation": "UNCHANGED_NO_RELEASE_NO_RETRY"
+  },
+  "verification": {
+    "local_targeted_tests": 19,
+    "local_targeted_tests_exit": 0,
+    "actual_symlink_fixture_used": true,
+    "R2_first_mkdir_false_refusal_reproduced": true,
+    "source_reconstruction_repeat_exact": true,
+    "all_54_generated_artifacts_rechecked": true,
+    "SDK_or_report_module_initializers_imported": false,
+    "native_environment_qualified": false,
+    "actual_721_byte_facts_body_read_from_Hub": false,
+    "Gauss_affected_independent_review": "PENDING_NOT_SELF_ATTESTED"
+  },
+  "execution": {
+    "Hub_accessed": false,
+    "production_staged_or_executed": false,
+    "native_preflight_or_send_executed": false,
+    "old_R2_or_Cloud_R9_surface_modified": false,
+    "new_controller_or_ledger": false,
+    "Main_retains_publication_and_recovery": true,
+    "publication_plan": "DEPLOY_RESTORE.md",
+    "existing_R2_fixed_publisher_reused_without_rebase": "FORBIDDEN_FIXED_PINS_DO_NOT_AUTHORIZE_R3"
+  }
+}

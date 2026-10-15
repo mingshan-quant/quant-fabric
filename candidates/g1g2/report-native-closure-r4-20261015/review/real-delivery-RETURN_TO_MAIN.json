@@ -1,0 +1,79 @@
+{
+  "Gateway": {
+    "ActiveState": "active",
+    "MainPID": "1226277",
+    "NRestarts": "0",
+    "SubState": "running"
+  },
+  "acceptance_basis": "Eight Main-saved originals plus prior fixed source/native acceptance and pre-R4 baseline; local review only",
+  "accepted": [
+    "One actual original221 native cron run of unchanged enabled no_agent job",
+    "Original sealed revision delivered via recorded QQ provider success/message-id receipt",
+    "Exact original seal/current/old pre-send failure preserved",
+    "New-process original deliver persisted-SENT early return with no new transport and unchanged full receipt"
+  ],
+  "artifact_binding": {
+    "body_bytes": 3579,
+    "body_equals_original_revision": true,
+    "body_sha256": "88c0e3a9e72be01e04850c1763ef00184d37ce2877cb3b6e4fb8b6de2bfe245a",
+    "current_sha256": "35ea1ac4adb67962a4fb0995385c88e718a8806f711f1ea55411f3f9d7a4c55b",
+    "old_failure_preflight_sha256": "6a853ceb5dbf9d25d6998d672e23c0dbc34373e3a11da98fac862ba8ea3c2b66",
+    "report_id": "qf-daily-20261015-bj0600",
+    "revision": 1,
+    "seal_sha256": "c100e01289f9b0124d7bf5f504ee9ddc5ef682b929a11f0c898ff9168cec158d",
+    "source_identity": "2e111f85b1d1bddcecc8c6f05abce7e093e741647a0eaaa9238a106e82a3c1be"
+  },
+  "evidence": [
+    "CAPTURE_AND_VERIFICATION.json",
+    "REVIEW.md",
+    "REVIEW_MANIFEST.json"
+  ],
+  "idempotence": {
+    "NoTransport_sentinel_meaning": "Only proves the observed persisted-SENT no-transport branch, not second native delivery",
+    "observed_new_transport_calls": 0,
+    "receipt_full_bytes_unchanged": true,
+    "sender_and_preflight_separate_numeric_counters_in_record": false,
+    "separate_original_deliver_process_observed": true,
+    "source_order": "SENT return precedes sender preflight and sender invocation",
+    "universal_crash_or_concurrency_exactly_once_proof": false
+  },
+  "job_id": "fa3182fe5911",
+  "limits": {
+    "950_byte_job_wrapper_bytes_freshly_attested_here": false,
+    "Main_Mission_or_future_sends_signed": false,
+    "independent_provider_lookup_performed": false,
+    "private_body_exported": false,
+    "reviewer_sent_test_message_or_reran_job": false,
+    "whole_project_or_old_test_suite_rerun": false
+  },
+  "next_natural_run": {
+    "JST": "2026-10-16T07:05:00+09:00",
+    "not_a_prerequisite_for_this_acceptance": true,
+    "original_next_run_at": "2026-10-16T06:05:00+08:00",
+    "status": "PENDING_SEPARATE_NATURAL_OBSERVATION"
+  },
+  "nonblocking_record_annotation": "source_only_no_delivery=true in the after projection cannot mean unsent: the explicit provider receipt and delivery.json show SENT. Retained verbatim, not silently corrected.",
+  "provider_acceptance": {
+    "actual_end_user_delivered": null,
+    "actual_end_user_read": null,
+    "interpretation": "Provider accepted; not independently confirmed endpoint delivery or human read",
+    "provider_message_id_present": true,
+    "receipt_sha256": "337653bb1a7639993fc7d5f254597131d72aa99f75887e7215614396fc8a7dd8",
+    "sent_at": "2026-10-15T05:15:31.488724+00:00",
+    "status": "SENT",
+    "success": true
+  },
+  "schema": "R4_actual_original_channel_makeup_limited_acceptance_v1",
+  "scope": "This actual original-channel makeup and observed persisted-SENT idempotence only",
+  "timing": {
+    "late_start": true,
+    "native_exit_utc": "2026-10-15T05:15:32.223467+00:00",
+    "on_time_original_scheduled_delivery_accepted": false,
+    "original_deadline_at": "2026-10-14T22:10:00+00:00",
+    "original_scheduled_at": "2026-10-14T22:05:00+00:00",
+    "prior_early_failure_not_rewritten": true
+  },
+  "unresolved_scope_blockers": [],
+  "utc": "2026-10-15T05:18:27.765018+00:00",
+  "verdict": "GO"
+}

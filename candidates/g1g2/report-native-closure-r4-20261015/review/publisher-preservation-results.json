@@ -1,0 +1,63 @@
+{
+  "schema": "R4_refrozen_publisher_and_preservation_independent_review_v1",
+  "utc": "2026-10-15T05:09:19.751297+00:00",
+  "spec_id": "63a2b4d6a95b57566a796af6d856db538919aea5fc353873a7c86d401af02ce2",
+  "all_passed": true,
+  "mechanical_rules_exact": 10,
+  "transaction_lock_CAS_fsync_ACKloss_restore_AST_exact_R3": true,
+  "actual_5403_byte_adapter_and_fixed_main_nested_release": {
+    "three_field_normalizer_full_hash_stat_value": true,
+    "only_release_path_differs": true,
+    "main_fixed_nested_release_routing": true,
+    "main_transaction_executed": false
+  },
+  "source_only_existing_definition_changed": "_report_pm_no_bootstrap",
+  "original_PM_helper_alias_and_eight_SDK_binding_exact_R3": true,
+  "six_initializer_binding_and_loaded_ABI_unchanged_by_coexistence_delta": true,
+  "firstfailure_UNKNOWN_seal_and_business_definitions_exact_R3": true,
+  "new5_old_actual_R3_slot": true,
+  "trace_pairs": [
+    {
+      "scenario": "normal",
+      "equivalent": true,
+      "events_each": 93,
+      "statuses": [
+        "SOURCE_PUBLISHED_NOT_SENT",
+        "READ_ONLY_RECONCILED_NO_EXECUTION",
+        "SOURCE_RESTORED_NOT_SENT",
+        "READ_ONLY_RECONCILED_NO_EXECUTION",
+        "READ_ONLY_RECONCILED_NO_EXECUTION"
+      ]
+    },
+    {
+      "scenario": "missing_ACK",
+      "equivalent": true,
+      "events_each": 120,
+      "statuses": [
+        "ACTUAL_CAS_NEW_RESULT_WRITE_FAILED",
+        "READ_ONLY_RECONCILED_NO_EXECUTION",
+        "LEGACY_REFUSAL:FileNotFoundError",
+        "SOURCE_RESTORED_NOT_SENT",
+        "READ_ONLY_RECONCILED_NO_EXECUTION",
+        "READ_ONLY_RECONCILED_NO_EXECUTION"
+      ]
+    },
+    {
+      "scenario": "postCAS_UNKNOWN",
+      "equivalent": true,
+      "events_each": 121,
+      "statuses": [
+        "FAILED_OR_UNKNOWN_NO_RETRY",
+        "READ_ONLY_RECONCILED_NO_EXECUTION",
+        "LEGACY_REFUSAL:CONFIRMED_PUBLICATION_REQUIRED",
+        "SOURCE_RESTORED_NOT_SENT",
+        "READ_ONLY_RECONCILED_NO_EXECUTION",
+        "READ_ONLY_RECONCILED_NO_EXECUTION"
+      ]
+    }
+  ],
+  "original_ACK_absence_UNKNOWN_legacy_failures_preserved_and_repeat_readonly": true,
+  "author_18_plus_4_suites_not_rerun": true,
+  "Hub_production_report_SDK_or_send_executed": false,
+  "author_files_modified": false
+}

@@ -1,0 +1,47 @@
+{
+  "hermes_home": "/opt/quant-fabric/09_configs/hermes",
+  "job_id": "fa3182fe5911",
+  "python": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/tools/python-3.14.7+20260901-linux-x64/bin/python3.14",
+  "python_sha256": "8dfa9757a52b9c3edf1dedaaa2a7a8c40ea4beb058f20e90bdd47b48f3b1b176",
+  "python_version": [
+    3,
+    14
+  ],
+  "role": "RESERVED_REPORT_QQ_SENDER_ONLY_NOT_AGENT_OR_UPGRADE",
+  "schema": "report_native_legacy_sdk_binding_v1",
+  "sdk_root": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent",
+  "sdk_sources": {
+    "cron/scheduler_delivery.py": {
+      "bytes": 109864,
+      "sha256": "571ffadc2632d8e36ccb45add30740e69aa7b1005adcce67850e4fc42ca61197"
+    },
+    "gateway/config.py": {
+      "bytes": 47093,
+      "sha256": "413d01c0ecca49c450e248cca64f89ab7ee0191905722104eef3a6b6c68c3cd8"
+    },
+    "gateway/platforms/base.py": {
+      "bytes": 278947,
+      "sha256": "015b34fcef10fec1ba5632325e51c601a0f3277b06cb19e9380baf64ed73e1db"
+    },
+    "hermes_cli/runtime_state.py": {
+      "bytes": 10649,
+      "sha256": "95927323553bc0b5e62b9a56ae1d45ecf367b22887491ea6c767b48d83e4b805"
+    },
+    "hermes_cli/send_cmd.py": {
+      "bytes": 14957,
+      "sha256": "7a0bfae4da94e0cc70735c635eee52fb35722d983e96a5f22702f3f82dec2cc3"
+    },
+    "hermes_constants.py": {
+      "bytes": 63744,
+      "sha256": "5d43e6102c69748a2e64fc91623a49e1b0d76623416ce4ec37f23f216c3ce91f"
+    },
+    "pm/environments.py": {
+      "bytes": 27544,
+      "sha256": "36f1365f0691d8108114642bfb9aa7f10bbfb28853f5202b3b06f3e4f6e10953"
+    },
+    "tools/send_message_tool.py": {
+      "bytes": 43013,
+      "sha256": "2e3ea0f4c314e1d5ec91ad3c4bcb97b8955b7a1aa3df388e695e9e203afb96f2"
+    }
+  }
+}

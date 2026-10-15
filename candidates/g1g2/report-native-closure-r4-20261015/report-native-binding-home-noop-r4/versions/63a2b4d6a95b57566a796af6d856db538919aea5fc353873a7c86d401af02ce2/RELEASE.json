@@ -1,0 +1,12 @@
+{
+  "Gauss_review": "PENDING_NOT_SELF_SIGNED",
+  "home_binding_sha256": "35840f1b066ec93d8aa3099755998b149a47d044709e97507ea0661b7808f025",
+  "new_loader_sha256": "951e4afabc86e6489ee93a5f45838c7b3e619e3efe0551497a998a6a8b69aa5b",
+  "new_report_sha256": "d8c1aeece3bb29d4099a8aeaf36acec0206f8904c02d2950ed4a4331c952c580",
+  "old_loader_sha256": "314294ca2cd682e51308834fcc80ee9e929796df703e23e274f30fc496a3707f",
+  "old_spec_id": "a4b3267987bb5653a4e72ec3264a8985706673d3156fa7df57997ee58f809223",
+  "original_8_SDK_binding_unchanged_sha256": "f451695e988fac727fecb378987a61725b0cf70a4a2f10759a806a78c7c03a50",
+  "schema": "report_home_noop_source_release_v4",
+  "spec_id": "63a2b4d6a95b57566a796af6d856db538919aea5fc353873a7c86d401af02ce2",
+  "status": "SOURCE_ONLY_NOT_INSTALLED_NOT_SENT"
+}

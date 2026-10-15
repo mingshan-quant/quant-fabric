@@ -1,0 +1,81 @@
+{
+  "historical_home_hashes_inodes_and_backup_names": "EVIDENCE_ONLY_NOT_RUNTIME_PINS",
+  "home": "/opt/quant-fabric/09_configs/hermes",
+  "init_sources": {
+    "hermes_cli/config.py": {
+      "bytes": 202213,
+      "sha256": "d8118b064bb442e10ce6a90e8e23c7f347b6ff532781febab206d9c652f3c7dd"
+    },
+    "hermes_cli/config_backups.py": {
+      "bytes": 4395,
+      "sha256": "a923aeb156eac44b055ebc2cea458dfd4ee1dbfe7cf0694fd7a55da751b3f1aa"
+    },
+    "hermes_cli/config_home.py": {
+      "bytes": 4053,
+      "sha256": "85f5e604e745a7b74688b4ae2c930af96f228e661b8100cefd561f2640618e74"
+    },
+    "hermes_cli/plugins_discovery.py": {
+      "bytes": 16438,
+      "sha256": "4abc9492d07b5c1ea6d8ee2f174bf95e21fcc39950d4c3ab3aade652f07b3280"
+    },
+    "hermes_constants.py": {
+      "bytes": 63744,
+      "sha256": "5d43e6102c69748a2e64fc91623a49e1b0d76623416ce4ec37f23f216c3ce91f"
+    },
+    "providers/__init__.py": {
+      "bytes": 30506,
+      "sha256": "3c5013938b0a8b186199d9a096b4e0c698b6bd12cf5623bc2ffa0673b5067645"
+    }
+  },
+  "loaded_abi": {
+    "hermes_cli/config.py": [
+      "is_managed",
+      "_secure_dir",
+      "_ensure_default_soul_md",
+      "ensure_hermes_home",
+      "_load_config_impl"
+    ],
+    "hermes_cli/config_backups.py": [
+      "backup_config",
+      "list_config_backups",
+      "_sweep_legacy_siblings"
+    ],
+    "hermes_cli/config_home.py": [
+      "_ensure_directory",
+      "initialize_home"
+    ],
+    "hermes_cli/plugins_discovery.py": [
+      "_get_enabled_plugins",
+      "_get_disabled_plugins"
+    ],
+    "hermes_constants.py": [
+      "get_managed_system",
+      "apply_secure_dir_policy"
+    ],
+    "providers/__init__.py": [
+      "_discover_entry_point_providers"
+    ]
+  },
+  "native_soul_predicate": "original_config_import_binding_and_loaded_source_ABI_no_heuristic_or_monkeypatch",
+  "owner_uid": 0,
+  "runtime_capture": "current_protected_directories_config_SOUL_latest_good_no_legacy_sweep",
+  "schema": "report216_current_protected_home_noop_v1",
+  "subdirectories": [
+    "cron",
+    "sessions",
+    "logs",
+    "logs/curator",
+    "memories",
+    "pairing",
+    "hooks",
+    "image_cache",
+    "audio_cache",
+    "skills"
+  ],
+  "unset_environment": [
+    "HERMES_MANAGED",
+    "HERMES_HOME_MODE",
+    "HERMES_UID",
+    "HERMES_GID"
+  ]
+}

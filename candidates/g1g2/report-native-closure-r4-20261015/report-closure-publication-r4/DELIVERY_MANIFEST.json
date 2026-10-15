@@ -1,0 +1,86 @@
+{
+  "schema": "report_r4_fixed_delivery_v1",
+  "kind": "publisher",
+  "status": "COMPLETE_LOCAL_COEXISTENCE_DELTA_GAUSS_REVIEW_PENDING",
+  "signature": null,
+  "scope": "newDir/report-closure-publication-r4/",
+  "closure": {
+    "Gauss_review": "PENDING_NOT_SELF_SIGNED",
+    "home_binding_sha256": "35840f1b066ec93d8aa3099755998b149a47d044709e97507ea0661b7808f025",
+    "new_loader_sha256": "951e4afabc86e6489ee93a5f45838c7b3e619e3efe0551497a998a6a8b69aa5b",
+    "new_report_sha256": "d8c1aeece3bb29d4099a8aeaf36acec0206f8904c02d2950ed4a4331c952c580",
+    "old_loader_sha256": "314294ca2cd682e51308834fcc80ee9e929796df703e23e274f30fc496a3707f",
+    "old_spec_id": "a4b3267987bb5653a4e72ec3264a8985706673d3156fa7df57997ee58f809223",
+    "original_8_SDK_binding_unchanged_sha256": "f451695e988fac727fecb378987a61725b0cf70a4a2f10759a806a78c7c03a50",
+    "schema": "report_home_noop_source_release_v4",
+    "spec_id": "63a2b4d6a95b57566a796af6d856db538919aea5fc353873a7c86d401af02ce2",
+    "status": "SOURCE_ONLY_NOT_INSTALLED_NOT_SENT"
+  },
+  "initial_R4_spec": "32899ae303c4538b6b6ccd845dc332d637fcb3c626f04733d69f8fae3b2df5fd",
+  "initial_R4_snapshot": "initial-r4-snapshot.tar",
+  "files": {
+    "COEXISTENCE_PUBLISHER_DELTA.patch": {
+      "sha256": "68c5b19a845a871c7112251f2d55ac92f8b3338d5c5fde88a841aa7267fa8d34",
+      "bytes": 891
+    },
+    "INPUT_PREFLIGHT.json": {
+      "sha256": "4dd731ae2ce90591a3d5b25f25735d56864afaa0a842ab0bd65374ca50382b42",
+      "bytes": 5403
+    },
+    "MAIN_CALL.md": {
+      "sha256": "42d2b71c1a99d16e0b768d7e53b8eecf0056eb5d44bc321daddb9573adb9cdf3",
+      "bytes": 1930
+    },
+    "PUBLISHER_R4_DELTA.patch": {
+      "sha256": "bbdd55e61f2def431c841fa889fe3733a6a9b9cac252567d1e63d50dcbf05839",
+      "bytes": 3447
+    },
+    "REBASE_MANIFEST.json": {
+      "sha256": "afec25947fe6b55efd6ec33bde3cc0466ef54e96fbc9734389227adbe3f55307",
+      "bytes": 1135
+    },
+    "REBASE_RULES.json": {
+      "sha256": "32c0df2a19f8f00d857fb7ab880d429a92567adb19fa488d5ed4e8641f0acfa4",
+      "bytes": 1611
+    },
+    "baseline/R1_rebased_fixture.py": {
+      "sha256": "8da1a415a96465f250df90b69f6b0463aceadd58366de0f40eee2ea5332d269b",
+      "bytes": 22257
+    },
+    "baseline/R3_publish_closure.py": {
+      "sha256": "bdd1380808c78a190ed99ea5cf73d6218950e3a807f8dcbd3869de3de29a3f3a",
+      "bytes": 28104
+    },
+    "initial-r4-snapshot.tar": {
+      "sha256": "a617ca6b929c1e592dbbc7da6bb29a89530ce300a80b254246ea9a309d3cafb5",
+      "bytes": 158208
+    },
+    "publish_closure.py": {
+      "sha256": "3f175726f63c6c6cf9a2c20c50b51b2d217fd39b7431e10066a4f1370604b4cc",
+      "bytes": 28102
+    },
+    "test_publish_closure.py": {
+      "sha256": "c2bc360a0f7f895860f6cc751e1b758725a942da0f83adf29f43d69b4c7ed6d0",
+      "bytes": 19279
+    },
+    "test_rebase_contract.py": {
+      "sha256": "b653a14c820711b488f99742242151fe01d4c2fb8514ea7a438dccd8e9c7aa60",
+      "bytes": 7683
+    }
+  },
+  "file_count": 12,
+  "verification": {
+    "tests": 41,
+    "source_cases": 13,
+    "coexistence_cases": 6,
+    "publisher_cases": 18,
+    "mechanical_cases": 4,
+    "production_native_qualification": false,
+    "Hub_actions": 0,
+    "send_actions": 0,
+    "Gateway_stopped_or_modified": false,
+    "Gauss": "PENDING_VIA_MAIN_NOT_SELF_SIGNED"
+  },
+  "Main_call": "physicalpy -I -B newDir/report-closure-publication-r4/publish_closure.py --publish",
+  "transaction_AST": "EXACT_R3_AND_INITIAL_R4"
+}

@@ -1,0 +1,31 @@
+{
+  "files": {
+    "INPUT_PREFLIGHT.json": {
+      "bytes": 5403,
+      "sha256": "4dd731ae2ce90591a3d5b25f25735d56864afaa0a842ab0bd65374ca50382b42"
+    },
+    "PUBLISHER_R4_DELTA.patch": {
+      "bytes": 3447,
+      "sha256": "bbdd55e61f2def431c841fa889fe3733a6a9b9cac252567d1e63d50dcbf05839"
+    },
+    "REBASE_RULES.json": {
+      "bytes": 1611,
+      "sha256": "32c0df2a19f8f00d857fb7ab880d429a92567adb19fa488d5ed4e8641f0acfa4"
+    },
+    "baseline/R3_publish_closure.py": {
+      "bytes": 28104,
+      "sha256": "bdd1380808c78a190ed99ea5cf73d6218950e3a807f8dcbd3869de3de29a3f3a"
+    },
+    "publish_closure.py": {
+      "bytes": 28102,
+      "sha256": "3f175726f63c6c6cf9a2c20c50b51b2d217fd39b7431e10066a4f1370604b4cc"
+    }
+  },
+  "input_sha256": "4dd731ae2ce90591a3d5b25f25735d56864afaa0a842ab0bd65374ca50382b42",
+  "new_spec": "63a2b4d6a95b57566a796af6d856db538919aea5fc353873a7c86d401af02ce2",
+  "old_spec": "a4b3267987bb5653a4e72ec3264a8985706673d3156fa7df57997ee58f809223",
+  "schema": "publisher_r4_data_only_rebase_v1",
+  "signature": null,
+  "status": "LOCAL_SOURCE_ONLY_GAUSS_PENDING",
+  "transaction_AST": "EXACT_R3"
+}

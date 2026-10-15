@@ -1,0 +1,37 @@
+{
+  "source_only_no_initializer": true,
+  "members": [
+    {
+      "source": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/hermes_cli/config_home.py",
+      "rel": "hermes_cli/config_home.py",
+      "whole_source_bytes": 4053,
+      "whole_source_sha256": "85f5e604e745a7b74688b4ae2c930af96f228e661b8100cefd561f2640618e74",
+      "body_bytes": 4053,
+      "body_sha256": "85f5e604e745a7b74688b4ae2c930af96f228e661b8100cefd561f2640618e74"
+    },
+    {
+      "source": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/hermes_cli/config.py",
+      "rel": "hermes_cli/config.py",
+      "whole_source_bytes": 202213,
+      "whole_source_sha256": "d8118b064bb442e10ce6a90e8e23c7f347b6ff532781febab206d9c652f3c7dd",
+      "body_bytes": 1025,
+      "body_sha256": "150cd14d4bd45bc20875691e5c8702759054aa9f88246107ff49f7433337b15a"
+    },
+    {
+      "source": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/hermes_cli/plugins_discovery.py",
+      "rel": "hermes_cli/plugins_discovery.py",
+      "whole_source_bytes": 16438,
+      "whole_source_sha256": "4abc9492d07b5c1ea6d8ee2f174bf95e21fcc39950d4c3ab3aade652f07b3280",
+      "body_bytes": 16438,
+      "body_sha256": "4abc9492d07b5c1ea6d8ee2f174bf95e21fcc39950d4c3ab3aade652f07b3280"
+    },
+    {
+      "source": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent/providers/__init__.py",
+      "rel": "providers/__init__.py",
+      "whole_source_bytes": 30506,
+      "whole_source_sha256": "3c5013938b0a8b186199d9a096b4e0c698b6bd12cf5623bc2ffa0673b5067645",
+      "body_bytes": 30506,
+      "body_sha256": "3c5013938b0a8b186199d9a096b4e0c698b6bd12cf5623bc2ffa0673b5067645"
+    }
+  ]
+}

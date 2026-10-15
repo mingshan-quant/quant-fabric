@@ -1,0 +1,248 @@
+{
+  "schema": "R4_refrozen_independent_coexistence_cases_v1",
+  "utc": "2026-10-15T05:05:39.293735+00:00",
+  "report_sha256": "d8c1aeece3bb29d4099a8aeaf36acec0206f8904c02d2950ed4a4331c952c580",
+  "all_passed": true,
+  "checks": [
+    {
+      "passed": true,
+      "evidence": {
+        "case": "HOME-atomic-runtime-state",
+        "benign_original_writer": true,
+        "child_started_before_guard": true,
+        "child_exit": 0,
+        "child_PID": 25463,
+        "parent_window_own_mutating_effects": 0,
+        "guard_exit": null,
+        "watched_relative": ".",
+        "directory_changes": {
+          "nlink": [
+            15,
+            16
+          ],
+          "size": [
+            480,
+            512
+          ],
+          "mtime_ns": [
+            1792040738797531749,
+            1792040738847734833
+          ],
+          "ctime_ns": [
+            1792040738797531749,
+            1792040738847734833
+          ]
+        },
+        "bound_config_SOUL_good_UNKNOWN_seal_reservation_unchanged": true,
+        "result": "BENIGN_ORIGINAL_WRITER_ACCEPTED"
+      }
+    },
+    {
+      "passed": true,
+      "evidence": {
+        "case": "log-rotation",
+        "benign_original_writer": true,
+        "child_started_before_guard": true,
+        "child_exit": 0,
+        "child_PID": 25464,
+        "parent_window_own_mutating_effects": 0,
+        "guard_exit": null,
+        "watched_relative": "logs",
+        "directory_changes": {
+          "nlink": [
+            3,
+            4
+          ],
+          "size": [
+            96,
+            128
+          ],
+          "mtime_ns": [
+            1792040738855417208,
+            1792040738905007166
+          ],
+          "ctime_ns": [
+            1792040738855417208,
+            1792040738905007166
+          ]
+        },
+        "bound_config_SOUL_good_UNKNOWN_seal_reservation_unchanged": true,
+        "result": "BENIGN_ORIGINAL_WRITER_ACCEPTED"
+      }
+    },
+    {
+      "passed": true,
+      "evidence": {
+        "case": "session-directory-created",
+        "benign_original_writer": true,
+        "child_started_before_guard": true,
+        "child_exit": 0,
+        "child_PID": 25465,
+        "parent_window_own_mutating_effects": 0,
+        "guard_exit": null,
+        "watched_relative": "sessions",
+        "directory_changes": {
+          "nlink": [
+            2,
+            3
+          ],
+          "size": [
+            64,
+            96
+          ],
+          "mtime_ns": [
+            1792040738912982708,
+            1792040738962726333
+          ],
+          "ctime_ns": [
+            1792040738913000874,
+            1792040738962726333
+          ]
+        },
+        "bound_config_SOUL_good_UNKNOWN_seal_reservation_unchanged": true,
+        "result": "BENIGN_ORIGINAL_WRITER_ACCEPTED"
+      }
+    },
+    {
+      "passed": true,
+      "evidence": {
+        "case": "directory-inode-replaced",
+        "benign_original_writer": false,
+        "child_started_before_guard": true,
+        "child_exit": 0,
+        "child_PID": 25466,
+        "parent_window_own_mutating_effects": 0,
+        "guard_exit": {
+          "stage": "DEPENDENCY_ENVIRONMENT",
+          "predicate": "HOME_NOOP_IDENTITY_DRIFT"
+        },
+        "watched_relative": "sessions",
+        "directory_changes": {
+          "ino": [
+            44684260,
+            44684283
+          ],
+          "mtime_ns": [
+            1792040738969753999,
+            1792040739018690249
+          ],
+          "ctime_ns": [
+            1792040738969770541,
+            1792040739018717708
+          ]
+        },
+        "bound_config_SOUL_good_UNKNOWN_seal_reservation_unchanged": true,
+        "result": "REQUIRED_DRIFT_REFUSAL_PRESERVED"
+      }
+    },
+    {
+      "passed": true,
+      "evidence": {
+        "case": "directory-mode-changed",
+        "benign_original_writer": false,
+        "child_started_before_guard": true,
+        "child_exit": 0,
+        "child_PID": 25467,
+        "parent_window_own_mutating_effects": 0,
+        "guard_exit": {
+          "stage": "DEPENDENCY_ENVIRONMENT",
+          "predicate": "HOME_NOOP_IDENTITY_DRIFT"
+        },
+        "watched_relative": "sessions",
+        "directory_changes": {
+          "mode": [
+            16832,
+            16877
+          ],
+          "ctime_ns": [
+            1792040739020700124,
+            1792040739070194333
+          ]
+        },
+        "bound_config_SOUL_good_UNKNOWN_seal_reservation_unchanged": true,
+        "result": "REQUIRED_DRIFT_REFUSAL_PRESERVED"
+      }
+    },
+    {
+      "passed": true,
+      "evidence": {
+        "case": "bound-config-drift",
+        "benign_original_writer": false,
+        "child_started_before_guard": true,
+        "child_exit": 0,
+        "child_PID": 25468,
+        "parent_window_own_mutating_effects": 0,
+        "guard_exit": {
+          "stage": "DEPENDENCY_ENVIRONMENT",
+          "predicate": "HOME_NOOP_IDENTITY_DRIFT"
+        },
+        "watched_relative": "sessions",
+        "directory_changes": {},
+        "bound_config_SOUL_good_UNKNOWN_seal_reservation_unchanged": false,
+        "result": "REQUIRED_DRIFT_REFUSAL_PRESERVED"
+      }
+    },
+    {
+      "passed": true,
+      "evidence": {
+        "case": "newest-good-selection-drift",
+        "benign_original_writer": false,
+        "child_started_before_guard": true,
+        "child_exit": 0,
+        "child_PID": 25469,
+        "parent_window_own_mutating_effects": 0,
+        "guard_exit": {
+          "stage": "DEPENDENCY_ENVIRONMENT",
+          "predicate": "HOME_NOOP_IDENTITY_DRIFT"
+        },
+        "watched_relative": "sessions",
+        "directory_changes": {},
+        "bound_config_SOUL_good_UNKNOWN_seal_reservation_unchanged": true,
+        "result": "REQUIRED_DRIFT_REFUSAL_PRESERVED"
+      }
+    },
+    {
+      "passed": true,
+      "evidence": {
+        "case": "config-content-write",
+        "own_effect_refused": true,
+        "predicate": "PM_WRITE_OUTSIDE_LEASE_SCOPE",
+        "no_bound_file_or_new_file_change": true
+      }
+    },
+    {
+      "passed": true,
+      "evidence": {
+        "case": "new-HOME-file",
+        "own_effect_refused": true,
+        "predicate": "PM_WRITE_OUTSIDE_LEASE_SCOPE",
+        "no_bound_file_or_new_file_change": true
+      }
+    },
+    {
+      "passed": true,
+      "evidence": {
+        "case": "new-backup",
+        "own_effect_refused": true,
+        "predicate": "PM_WRITE_OUTSIDE_LEASE_SCOPE",
+        "no_bound_file_or_new_file_change": true
+      }
+    },
+    {
+      "passed": true,
+      "evidence": {
+        "case": "new-memory",
+        "own_effect_refused": true,
+        "predicate": "PM_WRITE_OUTSIDE_LEASE_SCOPE",
+        "no_bound_file_or_new_file_change": true
+      }
+    }
+  ],
+  "original_three_false_refusals_resolved": true,
+  "four_directory_security_and_bound_file_selection_refusals_preserved": true,
+  "four_own_config_new_file_backup_memory_writes_refused": true,
+  "independent_writers_started_before_guard_only_owned_fixtures": true,
+  "all_children_reaped": true,
+  "Hub_production_network_Provider_or_QQ": false,
+  "author_files_modified": false
+}

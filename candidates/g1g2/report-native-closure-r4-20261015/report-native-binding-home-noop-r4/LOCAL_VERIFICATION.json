@@ -1,0 +1,197 @@
+{
+  "schema": "r4_coexistence_affected_verification_v1",
+  "utc": "2026-10-15T05:02:03.595505+00:00",
+  "status": "LOCAL_TESTS_PASSED_GAUSS_PENDING",
+  "tests": [
+    {
+      "path": "report-native-binding-home-noop-r4/test_home_noop.py",
+      "exit_code": 0,
+      "tests": 13,
+      "duration_seconds": 3.507,
+      "output_sha256": "482d0effae6732e65e9050ed6441b7d4d0b85dfbee97b2fc3556f6fb4d1e4541",
+      "summary_verified": true
+    },
+    {
+      "path": "report-native-binding-home-noop-r4/test_coexistence.py",
+      "exit_code": 0,
+      "tests": 6,
+      "duration_seconds": 1.604,
+      "output_sha256": "bf695841b16e29727486908a5601480fd1dff56ed6839675a45d4381f3108cfc",
+      "summary_verified": true
+    },
+    {
+      "path": "report-closure-publication-r4/test_publish_closure.py",
+      "exit_code": 0,
+      "tests": 18,
+      "duration_seconds": 10.279,
+      "output_sha256": "4e2ef429d4ccadafe1d313c6c28a78a2dbd4f195662a992ec479a9a9ec503c61",
+      "summary_verified": true
+    },
+    {
+      "path": "report-closure-publication-r4/test_rebase_contract.py",
+      "exit_code": 0,
+      "tests": 4,
+      "duration_seconds": 1.175,
+      "output_sha256": "d0cfaf47f468704cd1c0b5a1fc465b42d760c0217afbf7c8e2f3170076cb7c60",
+      "summary_verified": true
+    }
+  ],
+  "test_count": 41,
+  "counterexample_detail_runs": [
+    {
+      "test": "test_initial_R4_false_refusal_reproduced_with_real_external_writer",
+      "observed_directory_fields": {
+        "": {
+          "stable": [
+            "dev",
+            "ino",
+            "mode",
+            "uid",
+            "gid"
+          ],
+          "changed": [
+            "mtime_ns",
+            "size",
+            "nlink",
+            "ctime_ns"
+          ]
+        },
+        "sessions": {
+          "stable": [
+            "dev",
+            "ino",
+            "mode",
+            "uid",
+            "gid"
+          ],
+          "changed": [
+            "mtime_ns",
+            "size",
+            "nlink",
+            "ctime_ns"
+          ]
+        },
+        "logs": {
+          "stable": [
+            "dev",
+            "ino",
+            "mode",
+            "uid",
+            "gid"
+          ],
+          "changed": [
+            "mtime_ns",
+            "size",
+            "nlink",
+            "ctime_ns"
+          ]
+        },
+        "logs/curator": {
+          "stable": [
+            "dev",
+            "ino",
+            "mode",
+            "uid",
+            "gid"
+          ],
+          "changed": [
+            "mtime_ns",
+            "size",
+            "nlink",
+            "ctime_ns"
+          ]
+        }
+      }
+    },
+    {
+      "test": "test_external_runtime_session_log_churn_coexists_with_native_noops",
+      "observed_directory_fields": {
+        "": {
+          "stable": [
+            "dev",
+            "ino",
+            "mode",
+            "uid",
+            "gid"
+          ],
+          "changed": [
+            "mtime_ns",
+            "size",
+            "nlink",
+            "ctime_ns"
+          ]
+        },
+        "sessions": {
+          "stable": [
+            "dev",
+            "ino",
+            "mode",
+            "uid",
+            "gid"
+          ],
+          "changed": [
+            "mtime_ns",
+            "size",
+            "nlink",
+            "ctime_ns"
+          ]
+        },
+        "logs": {
+          "stable": [
+            "dev",
+            "ino",
+            "mode",
+            "uid",
+            "gid"
+          ],
+          "changed": [
+            "mtime_ns",
+            "size",
+            "nlink",
+            "ctime_ns"
+          ]
+        },
+        "logs/curator": {
+          "stable": [
+            "dev",
+            "ino",
+            "mode",
+            "uid",
+            "gid"
+          ],
+          "changed": [
+            "mtime_ns",
+            "size",
+            "nlink",
+            "ctime_ns"
+          ]
+        }
+      }
+    }
+  ],
+  "fixed_generated_outputs_exact": true,
+  "generated_source_count": 57,
+  "generated_publisher_count": 6,
+  "release_files": 15,
+  "closure": {
+    "Gauss_review": "PENDING_NOT_SELF_SIGNED",
+    "home_binding_sha256": "35840f1b066ec93d8aa3099755998b149a47d044709e97507ea0661b7808f025",
+    "new_loader_sha256": "951e4afabc86e6489ee93a5f45838c7b3e619e3efe0551497a998a6a8b69aa5b",
+    "new_report_sha256": "d8c1aeece3bb29d4099a8aeaf36acec0206f8904c02d2950ed4a4331c952c580",
+    "old_loader_sha256": "314294ca2cd682e51308834fcc80ee9e929796df703e23e274f30fc496a3707f",
+    "old_spec_id": "a4b3267987bb5653a4e72ec3264a8985706673d3156fa7df57997ee58f809223",
+    "original_8_SDK_binding_unchanged_sha256": "f451695e988fac727fecb378987a61725b0cf70a4a2f10759a806a78c7c03a50",
+    "schema": "report_home_noop_source_release_v4",
+    "spec_id": "63a2b4d6a95b57566a796af6d856db538919aea5fc353873a7c86d401af02ce2",
+    "status": "SOURCE_ONLY_NOT_INSTALLED_NOT_SENT"
+  },
+  "independent_writer_started_before_guard": true,
+  "initial_full_package_snapshots_verified": true,
+  "SDK_or_report_module_initializers_imported": false,
+  "Hub_accessed": false,
+  "production_native_preflight_executed": false,
+  "send_attempts": 0,
+  "Gateway_stopped_or_modified": false,
+  "Gauss_independent_review": "PENDING_VIA_MAIN_NOT_SELF_SIGNED",
+  "signature": null
+}
