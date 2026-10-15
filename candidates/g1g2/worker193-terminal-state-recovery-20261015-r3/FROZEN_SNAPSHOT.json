@@ -1,0 +1,9 @@
+{
+  "zip": "worker193-original-terminal-recovery-r3.zip",
+  "bytes": 21743,
+  "sha256": "587db55fd5771f0814a865b2e7392d8a3ac561cd6c315114cb74950a9ee38afe",
+  "script_sha256": "d9ab1c71a011c082d041f1c5a1cb2db36f2b91abcc07774ecb4ac36f952c9232",
+  "manifest_sha256": "8c31b18cd21a6fbdb8fcf854312aa82938eb3fccdebdd0671339fd1598668401",
+  "tests_exit_code": 0,
+  "windows_native_qualified": false
+}

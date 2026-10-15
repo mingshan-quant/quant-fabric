@@ -1,0 +1,44 @@
+{
+  "schema": "worker193_original_terminal_recovery_r3_review_snapshot",
+  "production_executed": false,
+  "windows_native_qualified": false,
+  "source_author_acceptance": false,
+  "qualification_default": true,
+  "files": [
+    {
+      "path": "recover_original_terminal_state.py",
+      "bytes": 20695,
+      "sha256": "d9ab1c71a011c082d041f1c5a1cb2db36f2b91abcc07774ecb4ac36f952c9232"
+    },
+    {
+      "path": "test_recovery_executor.py",
+      "bytes": 7685,
+      "sha256": "31aa28c802518171c6d16da59efed09f564b31314599c85628796a623ef5a5b9"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3554,
+      "sha256": "d87ddb8afa560a98691bfc637f4be8a8f53f6eb68437ca9733f702231223416a"
+    },
+    {
+      "path": "TEST_RESULTS.txt",
+      "bytes": 1543,
+      "sha256": "71dffeabee923e64dd4fc99f3f60fc3b42a6d05810fcfd75b8bb169c890bb6eb"
+    },
+    {
+      "path": "CANONICAL_7981_7984_7986_7988_TERMINAL_PROOF.json",
+      "bytes": 10183,
+      "sha256": "766aed9028db439121f58fe406f0a1a8a2f8ef735e24d6aadcf2ce11ef438397"
+    },
+    {
+      "path": "CANONICAL_ORIGINAL_ASSET_RELEASE_AND_DETAILS_HASH.json",
+      "bytes": 6287,
+      "sha256": "2295cea2e2b505fd67441dfa60c1c2cd236f961354f707e9b5e03a365ef59488"
+    },
+    {
+      "path": "receipt-worker-crashloop-counterexample-v2-20261015T0214Z.json",
+      "bytes": 10871,
+      "sha256": "171ecbcb571e8d681e3fccc01c8464866ef5181361607552cb0d49d991873eb5"
+    }
+  ]
+}

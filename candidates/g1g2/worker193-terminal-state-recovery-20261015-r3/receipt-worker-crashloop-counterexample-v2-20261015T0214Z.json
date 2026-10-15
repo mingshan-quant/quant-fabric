@@ -1,0 +1,188 @@
+{
+  "schema_version": "qf_worker_crashloop_counterexample_v2_corrected",
+  "task_context": "Read-only continuation for original Mac task 019e40ff-ce83-7791-9a83-5768cfa08586. Supplies the corrected precise counterexample for same-scope recovery.",
+  "node_id": "local-01",
+  "requested_by": "Main (original Mac onsite integrator)",
+  "reported_by": "DeepSeek Harness on local-01 (QQ original session)",
+  "mode": "READ_ONLY_NO_MODIFICATION",
+
+  "observation": {
+    "bjt": "2026-10-15 10:14:56 +08:00",
+    "utc": "2026-10-15T02:14:56Z"
+  },
+
+  "correction_accepted": {
+    "refuted_hypothesis": "local_worker_client.py 725398 B > MAX_RECORD 524288 B as root cause via READ_CLOSURE default bound",
+    "refuted_by": "Main independent review",
+    "why_refuted_confirmed_by_me": [
+      "qf_d_readonly_bootstrap.py L135: budget = 2 * 1024 * 1024 for the closure read",
+      "qf_d_readonly_bootstrap.py L139: per-row bound is 0 <= size <= budget (2 MiB), not MAX_RECORD",
+      "qf_d_readonly_bootstrap.py L143: raw = read(root / name, size, deadline) -> explicit manifest size is passed as the limit",
+      "L129-132 would raise installed_manifest_member_path_or_duplicate for a name over 200 chars before any size bound is reached",
+      "Measured closure total = 1,199,993 B plus DESCRIPTOR_MEMBER and POLICY_MEMBER, well under the 2 MiB budget, so this path PASSES"
+    ],
+    "verdict": "My earlier hypothesis was not the operative cause. Not defended; withdrawn."
+  },
+
+  "true_root_cause": {
+    "subject": {
+      "path": "C:\\quant-fabric\\workers\\local-01\\work\\active_task_state.json",
+      "bytes": 2215419,
+      "sha256": "2d172490b18deb08f71e68e41770b1e8abcd3e8a4765980366b7f44c13fc6a0b",
+      "nlink": 1,
+      "is_regular": true,
+      "is_link": false,
+      "reparse_point": false,
+      "mode": "0o100666",
+      "mtime_utc": "2026-10-15T00:07:00.523264+00:00",
+      "mtime_bjt": "2026-10-15 08:07:00.523"
+    },
+    "limit_bytes": 524288,
+    "limit_source": "qf_d_readonly_bootstrap.py L14 MAX_RECORD = 512 * 1024",
+    "over_by_bytes": 1691131,
+    "ratio_to_limit": 4.225,
+    "structural_checks": {
+      "regular_file_check": "PASS",
+      "hardlink_check": "PASS (nlink = 1)",
+      "reparse_check": "PASS",
+      "size_bound_check": "FAIL -> native_source_byte_bound"
+    },
+    "failing_call_chain": [
+      "heartbeat HTTP succeeds",
+      "local current_task release -> _clear_active_task_state",
+      "qf_d_finite_positive_operational_bootstrap_v6.py L610 def require_active_state_clearable(worker)",
+      "L611 value = decode(stage.b.read(Path(worker._active_task_state_path), MAX_RECORD))",
+      "qf_d_readonly_bootstrap.read() L48 -> need(... before.st_size <= limit, 'native_source_byte_bound')",
+      "ValueError: native_source_byte_bound"
+    ],
+    "restart_side_failing_reads": [
+      "qf_d_finite_positive_operational_bootstrap_v6.py L364 state = decode(stage.b.read(Path(self.worker._active_task_state_path), MAX_RECORD))",
+      "qf_d_finite_positive_operational_bootstrap_v6.py L389 before = stage.b.read(path, MAX_RECORD); state = decode(before)",
+      "qf_d_finite_positive_operational_bootstrap_v6.py L403 need(stage.b.read(path, MAX_RECORD) == before, 'original_active_state_CAS_changed')",
+      "qf_d_finite_positive_operational_bootstrap_v6.py L408 need(decode(stage.b.read(path, MAX_RECORD)) == after, ...)"
+    ],
+    "therefore": "The same oversized file makes BOTH the heartbeat clear path and the startup durable-restore path fail. This matches Main's hypothesis: a successful result carrying oversized embedded metadata broke heartbeat and restart simultaneously.",
+    "module_identity": {
+      "file": "qf_d_finite_positive_operational_bootstrap_v6.py",
+      "bytes": 44099,
+      "sha256": "016a06fa4ce87bbc40ae8b180aa015d9b58421d6494938961060dc659f71d2ef"
+    },
+    "existing_write_path_guard_note": {
+      "site": "qf_d_finite_positive_operational_bootstrap_v6.py L606",
+      "code": "need(len(c.encoded(value)) <= MAX_RECORD, 'retained_active_state_bound')",
+      "observation": "This guard bounds only the retained reservation payload shape, not the whole task state document. It therefore did not produce the failure code and did not prevent the result_record growth."
+    }
+  },
+
+  "state_document_facts": {
+    "phase": "COMMITTING",
+    "task_id": "observer-organ-v7_asset_data_covera-btc_usdt_usd-20261015-000537",
+    "claim_id": "8980f0b2441d4bccae21e296a6f5ae18",
+    "worker_generation": "0c53a2e5330e4c018a336333e0361ae5",
+    "runtime_instance_id": "0c53a2e5330e4c018a336333e0361ae5",
+    "result_status": "success",
+    "updated_at": "2026-10-15T00:07:00.432027+00:00",
+    "lease_token": "<REDACTED present; serialized length 66 bytes; value NOT output>",
+    "task_top_level_keys": ["claim_id", "created_at", "lease_expires_at", "lease_token", "params", "required_capabilities", "target_node", "task_id", "task_risk_class", "task_type", "worker_generation"]
+  },
+
+  "top_level_serialization_lengths": {
+    "method": "len(json.dumps(value, ensure_ascii=False, separators=(',',':')).encode('utf-8')) per top-level key",
+    "rows": [
+      {"key": "result_record", "type": "dict", "shape": "len=9", "ser_bytes": 1704923},
+      {"key": "task", "type": "dict", "shape": "len=11", "ser_bytes": 11084},
+      {"key": "task_id", "type": "str", "ser_bytes": 66},
+      {"key": "updated_at", "type": "str", "ser_bytes": 34},
+      {"key": "runtime_instance_id", "type": "str", "ser_bytes": 34},
+      {"key": "task_type", "type": "str", "ser_bytes": 32},
+      {"key": "schema_version", "type": "str", "ser_bytes": 29},
+      {"key": "phase", "type": "str", "ser_bytes": 12},
+      {"key": "node_id", "type": "str", "ser_bytes": 10},
+      {"key": "result_status", "type": "str", "ser_bytes": 9}
+    ],
+    "sum_of_top_level_values_ser_bytes": 1716233,
+    "file_bytes": 2215419,
+    "note": "result_record alone is 1,704,923 B, i.e. 77 percent of the whole document; task is only 11,084 B"
+  },
+
+  "result_record_internal_structure": {
+    "result_record/result_record": {"type": "dict", "shape": "len=9", "ser_bytes": 1704923},
+    "result_record/details": {"type": "dict", "shape": "len=67", "ser_bytes": 1704011},
+    "result_record/details/binance_vision_downloads": {"type": "dict", "shape": "len=1", "ser_bytes": 839554},
+    "result_record/details/binance_vision_downloads/1h": {"type": "dict", "shape": "len=20", "ser_bytes": 839547},
+    "result_record/details/binance_vision_download": {"type": "dict", "shape": "len=20", "ser_bytes": 839547},
+    "result_record/details/binance_vision_downloads/1h/data_files": {"type": "list", "len": 4319, "ser_bytes": 466687},
+    "result_record/details/binance_vision_download/data_files": {"type": "list", "len": 4319, "ser_bytes": 466687},
+    "result_record/details/binance_vision_downloads/1h/records": {"type": "list", "len": 517, "ser_bytes": 368715},
+    "result_record/details/binance_vision_download/records": {"type": "list", "len": 517, "ser_bytes": 368715},
+    "duplication_observation": "The download payload appears twice, under binance_vision_downloads/1h and binance_vision_download, with identical container shapes and identical serialized sizes. Roughly 839.5 KB is duplicated.",
+    "parameter_bodies_not_exported": true
+  },
+
+  "host_invocation_and_exit_attribution": {
+    "this_cycle_exit_code": "NOT_RECORDED",
+    "this_cycle_evidence": [
+      "2026-10-15T10:13:54.1340603+08:00 host_started pid=10788",
+      "2026-10-15T10:13:54.2282520+08:00 worker_start",
+      "2026-10-15T10:13:55.9701646+08:00 host_stopped",
+      "2026-10-15T10:14:54.2020497+08:00 host_started pid=10160",
+      "2026-10-15T10:14:54.3134461+08:00 worker_start",
+      "2026-10-15T10:14:56.0952270+08:00 host_stopped"
+    ],
+    "worker_exit_line_present_in_recent_window": false,
+    "late_old_exit_records_must_not_be_attributed_here": [
+      {"t": "2026-10-14T16:56:04", "code": 0, "runtime_seconds": 10358.23},
+      {"t": "2026-10-15T00:20:32", "code": 0, "runtime_seconds": 24456.474},
+      {"t": "2026-10-15T06:17:50", "code": 0, "runtime_seconds": 21436.241},
+      {"t": "2026-10-15T07:39:20", "code": 0, "runtime_seconds": 4887.448}
+    ],
+    "attribution_conclusion": "Those code=0 records belong to long-lived runs (10358 s to 24456 s). The current 1.8 s cycles carry NO exit code at all. The old code=0 is therefore NOT evidence for this cycle and is not used as such.",
+    "host_invocation_shape": "host_started pid=<new> config=C:\\quant-fabric\\workers\\local-01\\worker_config.local-01.json, then worker_start source=...\\V1.1.23.193\\local_worker_client.py python=C:\\quant-fabric\\workers\\local-01\\worker-venv\\Scripts\\python.exe activation=0355e0b244884556b9f14a2607a84b77, then host_stopped about 1.8 s later",
+    "live_process_at_observation": {"pid": 10128, "name": "powershell.exe", "started": "2026-10-15 10:14:58", "owner": "v1784"},
+    "scheduled_task_enumeration": "ACCESS_DENIED from non-elevated context for \\QuantFabric WorkerHost local-01"
+  },
+
+  "preservation": {
+    "original_modified": false,
+    "original_deleted": false,
+    "original_truncated": false,
+    "preserved_copy": "D:\\quant-fabric\\_handoff\\freqtrade-adoption-20261010\\active_task_state.preserved-20261015T0211Z.json",
+    "preserved_bytes": 2215419,
+    "preserved_sha256": "2d172490b18deb08f71e68e41770b1e8abcd3e8a4765980366b7f44c13fc6a0b",
+    "copy_byte_identical": true
+  },
+
+  "transfer": {
+    "prior_receipt_sent_as_native_attachment": true,
+    "file": "receipt-worker-crashloop-counterexample-20261015T0206Z.json",
+    "bytes": 16065,
+    "sha256": "23b6d905ea003531e349f7c2e80a322c7eca9bf6ed94195514e367d4b4caafa4",
+    "channel_receipt": "c2c:A0689F43D039A4F272651EA1FF0B8DA2",
+    "new_transport_channel_created": false,
+    "note": "Sent over the existing in-session file channel only; no new channel was created."
+  },
+
+  "protections_respected": {
+    "threshold_changed": false,
+    "package_changed": false,
+    "task_changed": false,
+    "old_tickets_revived": false,
+    "worker_restarted_by_me": false,
+    "acl_changed": false,
+    "freqtrade_switched": false,
+    "trading_generated": false,
+    "success_reclassified_as_fault": false,
+    "prior_item_rerun": false
+  },
+
+  "cost": {
+    "external_paid_calls_this_round": 0,
+    "harness_model_usage_this_reply": "UNKNOWN",
+    "cumulative_cost": "UNKNOWN",
+    "reason": "A reply's own token usage is persisted only after it is produced and is not readable from within it; no authoritative per-token price exists on this host. Recorded as UNKNOWN, not as zero.",
+    "budget_basis": "existing shared 100 CNY business day, unchanged; no expansion, no top-up, no paid re-run of old models"
+  },
+
+  "secrets_included": false,
+  "redactions_applied": ["task/lease_token value never output; only its presence and serialized length are reported"]
+}

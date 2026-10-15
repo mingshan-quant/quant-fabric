@@ -1,0 +1,16 @@
+test_actual_canonical_and_release_proofs (__main__.RecoveryTests.test_actual_canonical_and_release_proofs) ... ok
+test_archive_existing_blocks_before_mutation (__main__.RecoveryTests.test_archive_existing_blocks_before_mutation) ... ok
+test_exact_state_binding_and_retained_unknown_refused (__main__.RecoveryTests.test_exact_state_binding_and_retained_unknown_refused) ... ok
+test_executor_orders_lock_qualification_then_rename_readback (__main__.RecoveryTests.test_executor_orders_lock_qualification_then_rename_readback) ... ok
+test_nonreplace_fixed_destination_native_encoding (__main__.RecoveryTests.test_nonreplace_fixed_destination_native_encoding) ... ok
+test_partial_conflict_original_without_hold_is_rejected (__main__.RecoveryTests.test_partial_conflict_original_without_hold_is_rejected) ... ok
+test_partial_scan_has_byte_entry_and_time_bounds (__main__.RecoveryTests.test_partial_scan_has_byte_entry_and_time_bounds) ... ok
+test_top_level_task_cannot_be_hidden_by_empty_payload (__main__.RecoveryTests.test_top_level_task_cannot_be_hidden_by_empty_payload) ... ok
+test_unrelated_partial_original_is_preserved_without_global_gate (__main__.RecoveryTests.test_unrelated_partial_original_is_preserved_without_global_gate) ... ok
+test_wrong_claim_and_generation_refused (__main__.RecoveryTests.test_wrong_claim_and_generation_refused) ... ok
+test_wrong_proof_bytes_refused (__main__.RecoveryTests.test_wrong_proof_bytes_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.006s
+
+OK
