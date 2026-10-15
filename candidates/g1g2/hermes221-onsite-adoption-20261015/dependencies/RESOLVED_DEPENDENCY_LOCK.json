@@ -1,0 +1,16 @@
+{
+  "utc": "2026-10-15T02:24:24.549928+00:00",
+  "jst": "2026-10-15T11:24:24.549928+09:00",
+  "path": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/mandate-1qsr-actual-continuation-r1/hermes0221-upgrade-r1/candidate-linux-r1/synthetic-home/installs/63c8dcc7e7cc9b8e/environments/c43a02202eb74bfb81266c4ee0767e28/workspace/uv.lock",
+  "bytes": 1202425,
+  "sha256": "16300cf807347b7fcfa3c19963f5fe950913fdb3e41e3c649ea724bc7dc997da",
+  "package_count": 327,
+  "requires_python": ">=3.11, <3.15",
+  "openai": [
+    {
+      "name": "openai",
+      "version": "2.24.0"
+    }
+  ],
+  "PM_stamp": "fa8b73ca66748363141e1f071b8f48286d5963ff7f008a0a430e33452402d0ea"
+}
