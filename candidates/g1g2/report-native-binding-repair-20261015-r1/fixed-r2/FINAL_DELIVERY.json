@@ -1,0 +1,43 @@
+{
+  "checks": {
+    "author": 33,
+    "independent_forward_globals_positive_negative": 4,
+    "independent_prior_32_reused": true
+  },
+  "consumer_entries": {
+    "failure_contract": "DIAGNOSTIC_CONTRACT.json",
+    "fixed_five": "candidate/operating_report.py plus exact-reused four modules from source MANIFEST",
+    "loader": "fixed-release/operating_report_loader.py",
+    "materialization": "prepare_report_release.py (fixed identities only, no SDK imports or production mutation)",
+    "original_sdk_8": "76e9ac8364428a4a37da60735c289006c68e20cf/evidence/report-legacy216-sender-originals-20261015",
+    "pins": "SDK_BINDING_FIXED.json",
+    "post_install_no_send": "preflight_report_sender.py (fixed Root/spec/source; no path/command/sending selector)",
+    "publication_and_restore": "DEPLOY_RESTORE.md (Main original report closure publisher/lock/CAS)",
+    "spec": "fixed-release/SPEC.json"
+  },
+  "exact_reuse": 22,
+  "history": "6b92 unqualified checkpoint, prior failures/seals/revisions/delivery UNKNOWN and shared economic/Root records retained; final source acceptance is forward only",
+  "independent_review_sha256": "d75a57c2ac78cd839011544ae11ce40b310b863dc6677d7ba60e587d9e4a49af",
+  "logical_bytes": 1284383,
+  "logical_files": 45,
+  "manifest_sha256": "0334d29d475e66a2c96163540e21cae96be9e3cd0bddb0bc86846c461d3ea444",
+  "new_files": 23,
+  "no_Cloud_production_or_sender_action": true,
+  "no_source_authority_for_new_model_budget_or_grant": true,
+  "operating_report": {
+    "bytes": 135732,
+    "sha256": "9a45180d7c0cb4467eaae57fd35a717167eb044f1e147802637a456d52b07ee7"
+  },
+  "remaining_Main_actual_acceptance": [
+    "Current report entry/control/pins protected CAS; original publisher applies one fixed closure",
+    "Actual retained physical Python/SDK/dependency environment and bounded no-send preflight with PM lease lifecycle",
+    "Actual same-report authorized delivery/native provider receipt and incident reconciliation; UNKNOWN never blind-replayed"
+  ],
+  "remaining_source_blockers": [],
+  "review_manifest_sha256": "b5170b7e833bc3af35febbe2dae017833437cc1e2bed1cc5b257b907c8eb04e7",
+  "schema": "report_native_binding_final_source_delivery_v1",
+  "source_commit": "bdc86550033774be1f8bb31f57af4bdcde7f16ab",
+  "source_git_path": "candidates/g1g2/report-native-binding-repair-20261015-r1/fixed-r2",
+  "spec_id": "fa09574692c404713f2b02489fa8d25f3aa9bdea10d12c8c941299dc09684bb5",
+  "status": "SOURCE_AND_ISOLATED_TESTS_ACCEPTED_NOT_DEPLOYED_OR_SENT"
+}

@@ -1,0 +1,13 @@
+{
+  "schema": "independent_final_source_test_failure_v1",
+  "test": "verification/run.py actual SDK code-shape loop line123",
+  "predicate": "SDK_ABI:LOADED_SYMBOL_CODE_CHANGED",
+  "callsite": "candidate/operating_report.py:_native_symbol at _native_code_equal",
+  "report_source_sha256": "00b396ef6305d181acbc55bb4779a01d72e63e811e9b2f5b9eb98a3990762214",
+  "verification_source_sha256": "a910bad03b1cd958701ee390d31244bae98f9bbf5c1c8bbc884fe014c109bdc4",
+  "snapshot_identity_note": "Files read immediately after observed failure while author source was still being finalized; not a published freeze identity.",
+  "original_SDK_module_initialization": false,
+  "actual_send_or_network_or_native": false,
+  "rerun_in_other_environment": false,
+  "status": "PENDING_AUTHOR_FORWARD_FIX"
+}

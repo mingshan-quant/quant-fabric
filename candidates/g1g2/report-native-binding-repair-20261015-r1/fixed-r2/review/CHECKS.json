@@ -1,0 +1,92 @@
+{
+  "actual_native_sdk_imported": false,
+  "actual_send_performed": false,
+  "counts_policy": "The 32 earlier checks are reused, not rerun or added to the author 33. Four targeted independent fixture assertions exercise the one added globals invariant.",
+  "forward_r2": {
+    "SOURCE_SCOPE_sha256": "3df118c58abb0925db549d724c13f30c7ba43a0cec131d5757ec5ca783272b1f",
+    "actual_send": false,
+    "all_member_bytes_sha256_gitblob_verified": true,
+    "checkpoint_commit": "bdc86550033774be1f8bb31f57af4bdcde7f16ab",
+    "fixed_spec_id": "fa09574692c404713f2b02489fa8d25f3aa9bdea10d12c8c941299dc09684bb5",
+    "independent_pure_fixture_assertions": [
+      "OWN_MODULE_FUNCTION_ACCEPTED",
+      "SAME_CODE_FOREIGN_GLOBALS_REFUSED_FINITE_DIAGNOSTIC",
+      "METHODTYPE_UNWRAPS_ORIGINAL_FUNCTION_GLOBALS",
+      "METHODTYPE_FOREIGN_GLOBALS_REFUSED"
+    ],
+    "loader_body_identical_except_two_literals": true,
+    "logical_bytes": 1284383,
+    "logical_members": 45,
+    "manifest_sha256": "0334d29d475e66a2c96163540e21cae96be9e3cd0bddb0bc86846c461d3ea444",
+    "native_sdk_imported": false,
+    "new_author_check_count": 33,
+    "new_members": 23,
+    "old_new_five_pins_verified": true,
+    "operating_report": {
+      "bytes": 135732,
+      "sha256": "9a45180d7c0cb4467eaae57fd35a717167eb044f1e147802637a456d52b07ee7"
+    },
+    "preflight_source_literal_binding_verified_not_run": true,
+    "previous_32_checks_reused_not_rerun": true,
+    "production_writes": false,
+    "reused_members": 22,
+    "schema": "independent_report_binding_r2_delta_checks",
+    "source_delta_exactly_globals_guard_and_finite_enum": true,
+    "status": "PASS"
+  },
+  "preserved_failures": [
+    "P1_CHILD_DIAGNOSTIC_CE.json",
+    "FINAL_CODE_SHAPE_FIRST_FAILURE.json",
+    "author verification/SDK_CODE_COMPARISON_COUNTEREXAMPLES.json"
+  ],
+  "prior_fixed_checkpoint": {
+    "cases": [
+      "50_ORIGINAL_DEFINITIONS_AND_FOUR_MODULES_EXACT",
+      "MISSING_EXPLICIT_BINDING_REFUSED",
+      "EXPLICIT_LEGACY_ROLE_CONTRACT",
+      "PRODUCTION_ALIAS_ROLE_AND_INTERPRETER_SUBSTITUTION_REFUSED",
+      "INCOMPLETE_SDK_CONTRACT_REFUSED",
+      "PM_IDENTITY_DRIFT_REFUSED",
+      "PRODUCTION_ALIAS_NOT_A_RUNTIME_SELECTOR",
+      "FINITE_FAILURES_REDACT_ARBITRARY_ERRORS",
+      "ORIGINAL_PM_FAILURE_STAGE_AND_CLASS_RETAINED",
+      "SDK_AGGREGATE_READ_BOUND",
+      "EIGHT_SDK_PINS_ALL_SOURCE_FIXED",
+      "LOADED_CODE_SUBSTITUTION_REFUSED",
+      "TYPED_CONSTANTS_DO_NOT_COLLAPSE_BOOL_TO_INTEGER",
+      "TEN_REAL_SDK_FUNCTION_CODE_SHAPES_WITHOUT_MODULE_INITIALIZERS",
+      "PM_AND_PREFLIGHT_NO_NETWORK_OR_EXEC_STICKY_AUDIT",
+      "ORIGINAL_PM_ACTIVATION_UNMANAGED_ENV_SOURCE_REPLAY",
+      "ORIGINAL_PM_MANAGED_LEASE_SCOPE",
+      "ORIGINAL_PM_PENDING_RECOVERY_REFUSED_PRESERVES_JOURNAL",
+      "ORIGINAL_SITE_PTH_WRITE_OUTSIDE_LEASE_SCOPE_REFUSED",
+      "ORIGINAL_LEASE_RELEASE_RETAINS_LIFECYCLE",
+      "CHILD_EXACT_SINGLE_PAYLOAD_PROOF_WITH_SYNTHETIC_ABI",
+      "CLI_NONZERO_PRE_SEND_AND_POST_PAYLOAD_UNKNOWN_DIFFERENTIATED",
+      "FIVE_MODULE_MATERIALIZATION_AND_LOADER_BODY_EXACT",
+      "RESTORE_SLOT_IS_CURRENT_EXACT_FIVE_MODULE_CLOSURE",
+      "GENERATE_WITHOUT_SENDER_SDK_AND_REUSE_SEAL_REVISION",
+      "EXISTING_READY_JSON_MARKDOWN_BINDING_PRESERVED",
+      "SAME_REPORT_INITIAL_SEND_ONCE_USING_FAKE_RECEIPT",
+      "FIRST_FAILURE_AND_PREVIOUS_PREFLIGHT_IMMUTABLE_NO_SEND",
+      "UNKNOWN_DELIVERY_NOT_REPLAYED",
+      "CHILD_FIRST_FAILURE_PERSISTS_DESPITE_ORIGINAL_DELIVERY_REDACTION",
+      "CRASH_AFTER_INTENT_NOT_REPLAYED",
+      "NO_NATIVE_SDK_IMPORTED"
+    ],
+    "commit": "6b92a1783138bc2285645de1ce74a5d18320907a",
+    "execution_scope": "Temporary synthetic roots, fake receipts/sender and synthetic ABI seams; selected original PM function AST fixtures and full-source compile/selected FunctionType code comparison without SDK module initialization.",
+    "independent_checks_passed": 32,
+    "independent_command": "python -B current-report-native-binding-r1/verification/run.py",
+    "manifest_sha256": "f8670b54705e581cbe67cb9f1e8ea06d4ed9b43b77d4c133b2db21f8731483fe",
+    "operating_report": {
+      "bytes": 135461,
+      "sha256": "00b396ef6305d181acbc55bb4779a01d72e63e811e9b2f5b9eb98a3990762214"
+    }
+  },
+  "production_write_performed": false,
+  "schema": "independent_report_binding_source_checks_v1",
+  "status": "PASS_WITH_SOURCE_ONLY_SCOPE",
+  "test_provider_calls": 0,
+  "total_cost_zero_claim": false
+}

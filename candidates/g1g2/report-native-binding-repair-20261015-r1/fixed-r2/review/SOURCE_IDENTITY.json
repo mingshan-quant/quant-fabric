@@ -1,0 +1,39 @@
+{
+  "schema": "independent_report_binding_final_source_identity_checks",
+  "checkpoint_commit": "6b92a1783138bc2285645de1ce74a5d18320907a",
+  "carrier_path": "candidates/g1g2/report-native-binding-repair-20261015-r1/checkpoint-r1",
+  "manifest_sha256": "f8670b54705e581cbe67cb9f1e8ea06d4ed9b43b77d4c133b2db21f8731483fe",
+  "new_members": 23,
+  "reused_members": 22,
+  "logical_members": 45,
+  "logical_bytes": 1283483,
+  "all_member_bytes_sha256_gitblob_verified": true,
+  "SOURCE_SCOPE_sha256": "8bc09dde659225c492bb614fdcff42fcaca953abf424f9328a64bab517e3d6ec",
+  "operating_report": {
+    "bytes": 135461,
+    "sha256": "00b396ef6305d181acbc55bb4779a01d72e63e811e9b2f5b9eb98a3990762214"
+  },
+  "unchanged_original_definitions": 50,
+  "changed_original_definitions": [
+    "_native_dependencies",
+    "_native_report_child",
+    "native_sender",
+    "run_delivery"
+  ],
+  "unchanged_four_modules": true,
+  "SDK_source_bodies": 8,
+  "SDK_source_bytes": 595811,
+  "SDK_fixed_eight_pins_match_actual_indexes": true,
+  "physical_python_pin": "8dfa9757a52b9c3edf1dedaaa2a7a8c40ea4beb058f20e90bdd47b48f3b1b176",
+  "pure_materialization": {
+    "loader_body_AST_same_except_SPEC_and_SPEC_ID": true,
+    "spec_id": "cae96acbc4c1def20c72838b8866733e1e64333e91c787fc64ae1495b3461659",
+    "rollback_old_exact_current_five_modules": true,
+    "new_exact_candidate_five_modules": true
+  },
+  "preflight_source_only": {
+    "fixed_Root_spec_report_bound": true,
+    "no_send_action_exposed": true,
+    "not_executed": true
+  }
+}

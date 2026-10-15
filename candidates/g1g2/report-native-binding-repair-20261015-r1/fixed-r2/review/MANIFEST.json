@@ -1,0 +1,37 @@
+{
+  "members": [
+    {
+      "bytes": 4425,
+      "path": "CHECKS.json",
+      "sha256": "22ee0a741b550b268f9d7f2661c6395c3b7462488938854b83f82bcf1970c085"
+    },
+    {
+      "bytes": 1313,
+      "path": "DELTA_R2_CHECKS.json",
+      "sha256": "8497e3b8a24d6e15af38605ef2778cddb22e39c35ba43d7b46eddac3174a1097"
+    },
+    {
+      "bytes": 788,
+      "path": "FINAL_CODE_SHAPE_FIRST_FAILURE.json",
+      "sha256": "2da81d54499dd7de584d76503eb79ed42f773b0c00dc22e047342aa4e2aab3ff"
+    },
+    {
+      "bytes": 839,
+      "path": "P1_CHILD_DIAGNOSTIC_CE.json",
+      "sha256": "f45a904809f33b197b115584b6bf45657254dce5ec2ff24d261eb1f1a454bde8"
+    },
+    {
+      "bytes": 5863,
+      "path": "REVIEW.json",
+      "sha256": "d75a57c2ac78cd839011544ae11ce40b310b863dc6677d7ba60e587d9e4a49af"
+    },
+    {
+      "bytes": 1518,
+      "path": "SOURCE_IDENTITY.json",
+      "sha256": "b638057d45a723fb0d5192a27f42e314cf1a087e06fbb8f5be0c7d3a1feddebd"
+    }
+  ],
+  "schema": "independent_review_manifest_v1",
+  "scope": "report-binding-source-r1 forward R2 limited source and isolated tests",
+  "total_bytes": 14746
+}

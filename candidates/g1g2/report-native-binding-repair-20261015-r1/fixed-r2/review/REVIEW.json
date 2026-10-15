@@ -1,0 +1,87 @@
+{
+  "accepted_source_scope": [
+    "Exact native role, physical interpreter and eight fixed SDK source pins; no production alias as runtime selector. The loaded function or bound method must retain the loaded module dictionary as its globals, as well as matching the compiled original Code shape.",
+    "Bounded finite diagnostics retain the first original failure without exporting arbitrary text. Child failure sidecar is bound to the immutable intent/message/job/destination/source closure before the unchanged original delivery redaction.",
+    "Original 50 definitions and four companion modules remain unchanged. Synthetic generation/seal/revision and initial-send idempotency cases retain no replay after unknown delivery or intent crash.",
+    "Pure source materialization validates SOURCE_SCOPE, original loader and physical Python pins, protected read paths and stable read identity. It retains the exact original five-module rollback slot and changes the loader only through its two source literals. Forward R2 release/spec/preflight pins match the new source.",
+    "All eight SDK bodies (595811 bytes) were read and pinned. Source inspection follows original PM activation through per-install runtime lock, recover_publication, generation lease and site.addsitedir. Pending publication is refused before read because original recovery can alter HOME config/plugins. The guard permits only same-install lock and generation lease effects and retains exit release; selected original-function temporary fixtures cover these boundaries.",
+    "Original QQ text route, cmd_send and single-body chunk path were reviewed as source. The preflight helper exposes no send action and its fixed Root/spec/report literals were checked; it was not executed."
+  ],
+  "author_files_modified": false,
+  "evidence_files": [
+    "CHECKS.json",
+    "SOURCE_IDENTITY.json",
+    "DELTA_R2_CHECKS.json",
+    "P1_CHILD_DIAGNOSTIC_CE.json",
+    "FINAL_CODE_SHAPE_FIRST_FAILURE.json"
+  ],
+  "execution_boundary": {
+    "no_actual_QQ_email_model_Provider_call": true,
+    "no_native_preflight_run": true,
+    "no_original_Worker_Thread_Job_API_producer_execution": true,
+    "no_production_or_original_RuleR2_action": true,
+    "no_real_SDK_initializer": true
+  },
+  "findings": [],
+  "fixed_identity": {
+    "SOURCE_SCOPE_sha256": "3df118c58abb0925db549d724c13f30c7ba43a0cec131d5757ec5ca783272b1f",
+    "commit": "bdc86550033774be1f8bb31f57af4bdcde7f16ab",
+    "logical_bytes": 1284383,
+    "manifest_sha256": "0334d29d475e66a2c96163540e21cae96be9e3cd0bddb0bc86846c461d3ea444",
+    "members": 45,
+    "new_members": 23,
+    "operating_report": {
+      "bytes": 135732,
+      "sha256": "9a45180d7c0cb4467eaae57fd35a717167eb044f1e147802637a456d52b07ee7"
+    },
+    "reused_members": 22,
+    "spec_id": "fa09574692c404713f2b02489fa8d25f3aa9bdea10d12c8c941299dc09684bb5"
+  },
+  "history_policy": "Earlier identity and failure evidence is preserved byte-for-byte; final acceptance applies to the precise forward R2 identity above.",
+  "remaining_blockers_for_source_handoff": [],
+  "remaining_qualification": "Main remains sole production writer. Any actual controlled-environment preflight, SDK initialization, deployment and send require separate qualification; this review does not perform or sign those actions.",
+  "resolved_counterexamples": [
+    {
+      "evidence": "P1_CHILD_DIAGNOSTIC_CE.json",
+      "id": "CHILD_FAILURE_REDACTED_BY_ORIGINAL_DELIVERY",
+      "resolution": "Source-owned immutable first-failure sidecar persists before original delivery drops extra outcome fields; isolated check 30 passes."
+    },
+    {
+      "evidence": "author verification/SDK_CODE_COMPARISON_COUNTEREXAMPLES.json",
+      "id": "MARSHAL_REFERENCE_ENCODING_FALSE_MISMATCH",
+      "resolution": "Compare Code fields and recursively typed constants, preserving bool/int distinction, rather than marshal serialization."
+    },
+    {
+      "evidence": "FINAL_CODE_SHAPE_FIRST_FAILURE.json and author verification/SDK_CODE_COMPARISON_COUNTEREXAMPLES.json",
+      "id": "REDUCED_AST_COMPILER_CONTEXT_FALSE_MISMATCH",
+      "resolution": "Fixture compiles full pinned source and selects function Code without running module initialization; runtime source/code guard remains strict."
+    },
+    {
+      "id": "SAME_CODE_FOREIGN_GLOBALS",
+      "resolution": "Forward R2 requires function.__globals__ is loaded module.__dict__, unwrapping MethodType.__func__; independent positive/negative function and method fixtures pass."
+    }
+  ],
+  "reviewed_candidate": "current-report-native-binding-r1 forward R2",
+  "schema": "independent_report_binding_source_review_v1",
+  "unqualified": [
+    "Actual selected dependency environment, installed dependencies or .pth behavior on Main host.",
+    "SDK module initializers, actual PM HOME locks/recovery/leases and real preflight execution. Original PM activation changes process paths and can create a lease; source acceptance does not assert zero side effects.",
+    "QQ wire operation, provider receipt, real report delivery, production install, rollback transaction or deployment.",
+    "Global Hermes/OAuth health, other workers/Host scopes, runtime/resource/grant/economic qualification, or total costs."
+  ],
+  "verdict": "SOURCE_AND_ISOLATED_TESTS_ACCEPTED",
+  "verification": {
+    "all_45_members_bytes_sha256_git_blob_verified": true,
+    "author_forward_checks_reported": 33,
+    "forward_delta_exact": true,
+    "forward_independent_fixture_assertions": [
+      "OWN_MODULE_FUNCTION_ACCEPTED",
+      "SAME_CODE_FOREIGN_GLOBALS_REFUSED_FINITE_DIAGNOSTIC",
+      "METHODTYPE_UNWRAPS_ORIGINAL_FUNCTION_GLOBALS",
+      "METHODTYPE_FOREIGN_GLOBALS_REFUSED"
+    ],
+    "prior_independent_checks_passed": 32,
+    "prior_manifest_sha256": "f8670b54705e581cbe67cb9f1e8ea06d4ed9b43b77d4c133b2db21f8731483fe",
+    "prior_results_reused": true
+  }
+}

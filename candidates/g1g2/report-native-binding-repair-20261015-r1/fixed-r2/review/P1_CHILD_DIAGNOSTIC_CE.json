@@ -1,0 +1,10 @@
+{
+  "id": "P1_CHILD_FIRST_FAILURE_PARENT_DROP",
+  "source_sha256": "3e15b09f98acc9e6d4300feee2bf6f79804c28cde59ece24d04925f092d0c955",
+  "source_bytes": 121731,
+  "reproduction": "Isolated temporary root, fake sender only. Fake outcome contains UNKNOWN, native_send_attempted=false and native_failure CHILD_CUSTODY/PARENT_CHILD_SOURCE_BINDING. Original deliver returns/persists UNKNOWN without both new diagnostic fields.",
+  "finding_scope": "Diagnostic evidence lost after child output; UNKNOWN no-blind-retry safety remains intact. No SDK/native/send executed.",
+  "author_notified": true,
+  "status": "PENDING_SOURCE_REVISION",
+  "identity_note": "Counterexample belongs to the earlier observed19-check candidate3e15. Author source is currently moving; a later hash read during evidence packaging was not the reproduction identity."
+}

@@ -1,0 +1,32 @@
+{
+  "SOURCE_SCOPE_sha256": "3df118c58abb0925db549d724c13f30c7ba43a0cec131d5757ec5ca783272b1f",
+  "actual_send": false,
+  "all_member_bytes_sha256_gitblob_verified": true,
+  "checkpoint_commit": "bdc86550033774be1f8bb31f57af4bdcde7f16ab",
+  "fixed_spec_id": "fa09574692c404713f2b02489fa8d25f3aa9bdea10d12c8c941299dc09684bb5",
+  "independent_pure_fixture_assertions": [
+    "OWN_MODULE_FUNCTION_ACCEPTED",
+    "SAME_CODE_FOREIGN_GLOBALS_REFUSED_FINITE_DIAGNOSTIC",
+    "METHODTYPE_UNWRAPS_ORIGINAL_FUNCTION_GLOBALS",
+    "METHODTYPE_FOREIGN_GLOBALS_REFUSED"
+  ],
+  "loader_body_identical_except_two_literals": true,
+  "logical_bytes": 1284383,
+  "logical_members": 45,
+  "manifest_sha256": "0334d29d475e66a2c96163540e21cae96be9e3cd0bddb0bc86846c461d3ea444",
+  "native_sdk_imported": false,
+  "new_author_check_count": 33,
+  "new_members": 23,
+  "old_new_five_pins_verified": true,
+  "operating_report": {
+    "bytes": 135732,
+    "sha256": "9a45180d7c0cb4467eaae57fd35a717167eb044f1e147802637a456d52b07ee7"
+  },
+  "preflight_source_literal_binding_verified_not_run": true,
+  "previous_32_checks_reused_not_rerun": true,
+  "production_writes": false,
+  "reused_members": 22,
+  "schema": "independent_report_binding_r2_delta_checks",
+  "source_delta_exactly_globals_guard_and_finite_enum": true,
+  "status": "PASS"
+}
