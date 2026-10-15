@@ -1,0 +1,22 @@
+{
+  "schema": "report_sender_legacy_SDK_exact_source_read_definition_r1",
+  "purpose": "One bounded internal source cut to verify PM selection/recovery/lock/lease side effects and original native send ABI; no send/import/runtime change",
+  "existing_originals_commit": "4e2f01cc50facbe1c143d06594b2149124ecd06c",
+  "seven_originals_received_bytes": 290975,
+  "source_root": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent",
+  "source_root_policy": "Existing qualified retained216 physical source only; do not follow production06_services alias or scan other versions",
+  "files": [
+    {"path": "pm/environments.py", "known_bytes": 27544, "known_sha256": "36f1365f0691d8108114642bfb9aa7f10bbfb28853f5202b3b06f3e4f6e10953", "needed": "activate_dependencies/running_from_selected_environment and original selected-environment/lease mechanisms"},
+    {"path": "cron/scheduler_delivery.py", "known_bytes": 109864, "known_sha256": "571ffadc2632d8e36ccb45add30740e69aa7b1005adcce67850e4fc42ca61197", "needed": "_resolve_delivery_targets and original no_agent origin contract"},
+    {"path": "tools/send_message_tool.py", "needed": "_send_to_platform/_send_chunks/_platform_max_length original ABI, read-only preflight vs actual send boundary"},
+    {"path": "hermes_cli/send_cmd.py", "needed": "cmd_send argv/status and dependency imports"},
+    {"path": "gateway/platforms/base.py", "needed": "BasePlatformAdapter.extract_media original preflight semantics"},
+    {"path": "gateway/config.py", "needed": "Platform.QQBOT and config/environment side effects"}
+  ],
+  "limits": {"files": 6, "each_bytes": 524288, "total_bytes": 2097152},
+  "readback": "Exact UTF8 bytes plus per-file SHA/bytes and before/after stat; plain physical paths, no alias, no recursive scan",
+  "forbidden": ["SDK/application import", "pm activation or environment recovery", "QQ/email/model/API call", "private config/credential contents", "production alias or files modification"],
+  "missing_is_unknown_not_empty_or_authority": true,
+  "Owner_input_required": false,
+  "Source_work_continues": true
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "actual_seven_report_originals_reception_r1",
+  "commit": "4e2f01cc50facbe1c143d06594b2149124ecd06c",
+  "path": "evidence/report-native-binding-originals-20261015/INDEX.json",
+  "files": 7,
+  "bytes": 290975,
+  "all_bytes_SHA256_match": true,
+  "original_closure_spec": "6224ab5e18db5742439c9322217495ac01e1ee162415871e747daf4cb3ab642d",
+  "loader_wrapper_received": true,
+  "original_failed_job": "fa3182fe5911",
+  "original_report": "qf-daily-20261015-bj0600",
+  "first_source_result": "_native_dependencies resolves production alias then requires the retained216 physical path; a220 selected source deterministically conflicts before send",
+  "chosen_candidate": "Separate pinned legacy sender SDK/interpreter from report generation and production Hermes alias; do not mutate Hermes SDK",
+  "source_scope": "Report five-module closure, its loader/deployment candidate and report wrapper only",
+  "production_or_send": false,
+  "R9_Worker_Kepler_source_changed": false
+}
