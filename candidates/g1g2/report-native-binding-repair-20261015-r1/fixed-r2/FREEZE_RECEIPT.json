@@ -1,0 +1,45 @@
+{
+  "chunks": [
+    {
+      "bytes": 12001,
+      "path": "chunk-000.b64",
+      "sha256": "4db963591a478797970acd971f2af2a577e18cddd496648e891daa11b65af3d0"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-001.b64",
+      "sha256": "150d25b68a6b07b7a231298614ce4174b2d7cf5dc62936b0f6e9a286947f3a64"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-002.b64",
+      "sha256": "18e26141a0b7109f4d671934222f3d40fe3453f9699231810fd00f75f0fc7a72"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-003.b64",
+      "sha256": "79a7c7258249f38c1d2897ed4222c2c5cc2a7b978ff51af29b2810e24fe59cad"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-004.b64",
+      "sha256": "326c649daf5822c6d3f8ed1e3f03f5fb1c48dd49201038dba87e73ca7a44264a"
+    },
+    {
+      "bytes": 11153,
+      "path": "chunk-005.b64",
+      "sha256": "ffc2c8438786f82766f5467b2dedd0eddc660e00c162572b6808e5ed31b117b1"
+    }
+  ],
+  "decode_memory_bound": 134217728,
+  "exact_reused_files": 22,
+  "manifest_bytes": 14063,
+  "manifest_sha256": "0334d29d475e66a2c96163540e21cae96be9e3cd0bddb0bc86846c461d3ea444",
+  "new_logical_files": 23,
+  "raw_bytes": 230024,
+  "raw_sha256": "31e246bf84285384a808b467325e7be23de28355ecae933d98a3f6d98063214f",
+  "schema": "fixed_report_source_transport_v2",
+  "status": "UNQUALIFIED_NOT_INSTALLED_OR_SENT",
+  "xz_bytes": 53364,
+  "xz_sha256": "d3da9f4fc30419ba3de7483b81ffda6a94267c72777748c49bb98e325e5787d3"
+}
