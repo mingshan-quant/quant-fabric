@@ -1,0 +1,15 @@
+{
+  "schema": "source_review_corrections",
+  "reviewer_finding": {
+    "severity": "P2",
+    "predicate": "OBSERVED_FIRST_ACTION_IDENTITY_INCOMPLETE",
+    "reason": "missing first action text/class/UTC and only nonempty input hash accepted"
+  },
+  "author_self_check": {
+    "severity": "P2",
+    "predicate": "BASELINE_RECORD_FORMAT_NOT_CONSUMABLE",
+    "reason": "same format exposes baseline arm but old validator refuses even pinned real baseline"
+  },
+  "native_or_coldread_incident": false,
+  "source_tests_repeated_for_live_claim": false
+}

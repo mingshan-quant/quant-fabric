@@ -1,0 +1,519 @@
+{
+  "schema": "sop219_core_source_map_r1",
+  "authority_sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+  "line_number_basis": "exact UTF8/LF actual source, 1-based inclusive; quoted ranges in source file, no hidden prompts",
+  "core": {
+    "path": "CORE_CANDIDATE.md",
+    "bytes": 4312,
+    "sha256": "8d0bbeb685342c75f4c621277df7955bbef7865fc5109b71eaadc2991784931e",
+    "git_blob_sha1": "f8e50fb668e36236ea326c5cf0ad284eb1bd335e"
+  },
+  "mappings": [
+    {
+      "core_line": 1,
+      "core_text_sha256": "50a2b1ae016cd85283b585125c7dd243bd3510356fed0c75c8e396a30c52db65",
+      "source_ranges": [
+        {
+          "start": 4,
+          "end": 15,
+          "sha256": "3358ef4ec1771b20b0e5c8cb2e2fbd636ad9cba6dbeefadf7dd8ce9b8cb4e7f9"
+        },
+        {
+          "start": 159,
+          "end": 173,
+          "sha256": "c289e3ffa2dd21e3ae362d80b2f965169f59e6f65a906e71da2b4e77f4c752b0"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 2,
+      "core_text_sha256": "f655afc221ed3559997fb6814e322537f8b6e51431cae5aa8e7fece2138e286c",
+      "source_ranges": [
+        {
+          "start": 4,
+          "end": 15,
+          "sha256": "3358ef4ec1771b20b0e5c8cb2e2fbd636ad9cba6dbeefadf7dd8ce9b8cb4e7f9"
+        },
+        {
+          "start": 159,
+          "end": 173,
+          "sha256": "c289e3ffa2dd21e3ae362d80b2f965169f59e6f65a906e71da2b4e77f4c752b0"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 3,
+      "core_text_sha256": "031156555c9c89c3185d3f8635777fa1281898a40104b420353a374f0e0c19d1",
+      "source_ranges": [
+        {
+          "start": 4,
+          "end": 15,
+          "sha256": "3358ef4ec1771b20b0e5c8cb2e2fbd636ad9cba6dbeefadf7dd8ce9b8cb4e7f9"
+        },
+        {
+          "start": 159,
+          "end": 173,
+          "sha256": "c289e3ffa2dd21e3ae362d80b2f965169f59e6f65a906e71da2b4e77f4c752b0"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 4,
+      "core_text_sha256": "c30faafd6515d670595d2dc579117818c49195377374d12fc24241ff54a0cd50",
+      "source_ranges": [
+        {
+          "start": 4,
+          "end": 15,
+          "sha256": "3358ef4ec1771b20b0e5c8cb2e2fbd636ad9cba6dbeefadf7dd8ce9b8cb4e7f9"
+        },
+        {
+          "start": 159,
+          "end": 173,
+          "sha256": "c289e3ffa2dd21e3ae362d80b2f965169f59e6f65a906e71da2b4e77f4c752b0"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 5,
+      "core_text_sha256": "68aeec88c4f5867dd7d35617e4bf227320590dbdb50a19be1ab8fb6185d39e7a",
+      "source_ranges": [
+        {
+          "start": 19,
+          "end": 35,
+          "sha256": "c0b27fa01ed04d4136ae77387bd0d7163de59baa4a9e67b87e9df07b30439f39"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 6,
+      "core_text_sha256": "5db135331d1752c231b075fb0c6f9070c74f47ca336cd8551733e9ad2afd9723",
+      "source_ranges": [
+        {
+          "start": 79,
+          "end": 87,
+          "sha256": "4a4f8b1f25c9bfe29657c1cd03c22bbbff66657be7ff60e79382269ecd1ddf0c"
+        },
+        {
+          "start": 109,
+          "end": 113,
+          "sha256": "bdee7bba5897cd73bf3ef5335ae69ead78e855c1f94c39c427744432db83683d"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 7,
+      "core_text_sha256": "fa152705b6d6a02ef34c14d14c630545f958ec9a76de3d895af676ded58c9b82",
+      "source_ranges": [
+        {
+          "start": 56,
+          "end": 75,
+          "sha256": "28dee0223291302a739d6707ba528c56484492560eb7600206a434ecd4808bd0"
+        },
+        {
+          "start": 173,
+          "end": 175,
+          "sha256": "b03f9f1b1abd3357348bd125a8aba8fe7f13cda935563d6949615bc7d6aacffd"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 8,
+      "core_text_sha256": "57125e33ceb4b20383ec1100be4c66f4fb2146edb7a3178b57f0514e6bb183fc",
+      "source_ranges": [
+        {
+          "start": 99,
+          "end": 103,
+          "sha256": "ccbab918873413b6180ee57eb8269afd8eb352fde766c53f7e551d88afbacefe"
+        },
+        {
+          "start": 115,
+          "end": 119,
+          "sha256": "9fd52f2b692cd13ea15fb808d5abc989ab4debe82209840a4a85bed21d5802b4"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 9,
+      "core_text_sha256": "54958c883a902f29ad55d164716a7bee0b59e3be6bc31355f37f7a9e0d292f62",
+      "source_ranges": [
+        {
+          "start": 79,
+          "end": 87,
+          "sha256": "4a4f8b1f25c9bfe29657c1cd03c22bbbff66657be7ff60e79382269ecd1ddf0c"
+        },
+        {
+          "start": 143,
+          "end": 153,
+          "sha256": "414ecdedaae48e67b4681e0128680cf9e02898d8e9a76abae22adf1fe909ca37"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 10,
+      "core_text_sha256": "202694d2fce764f7beed70154efdfc20c3277e45a0ed84a8253dd783f2ea2b57",
+      "source_ranges": [
+        {
+          "start": 111,
+          "end": 113,
+          "sha256": "cb07a8a8b7443b0e9ef1f83558ab40586a675bbbbd0195168bdcaaefc85b325d"
+        },
+        {
+          "start": 137,
+          "end": 147,
+          "sha256": "cc277c81c823b18feb6adc0df313d15611ddd1866b6511c857ef644ac2eaf4cd"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 11,
+      "core_text_sha256": "6726b8aa3591ef2e01c04d1b8f7798dafd901d8107ef7f7292990ab55e645402",
+      "source_ranges": [
+        {
+          "start": 71,
+          "end": 75,
+          "sha256": "ac8aaa974527d2636b7e25e0ce08d7d5c3331f0faffd5acc18259d506e03d0cb"
+        },
+        {
+          "start": 127,
+          "end": 131,
+          "sha256": "d0f8ec6910c1ba24f1e950ee7f9de221f167dd2be198981fcbe32aac1aec2144"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 12,
+      "core_text_sha256": "509ada6c6807da4fe275aa6e3e9f3210da43f84dc557542b13b21fea6f93285c",
+      "source_ranges": [
+        {
+          "start": 99,
+          "end": 111,
+          "sha256": "fe49e2fbf0833eb4da1aca6f2ee3d6f670f3412642a3fa0ebf280d6149db1512"
+        },
+        {
+          "start": 213,
+          "end": 213,
+          "sha256": "90997c9db31a5718216de722ffc2c339115efa421ebd1a834528c2b85dd7568b"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 13,
+      "core_text_sha256": "3e1762e62cbb3fcc0ccfee5325b94cef176ff885e4f4062481fcefd840fe4807",
+      "source_ranges": [
+        {
+          "start": 93,
+          "end": 103,
+          "sha256": "87d89ac47c76aa4fdd96d54c94f1be7dc2e27f1ce0229ad671d09c0d26926ac7"
+        },
+        {
+          "start": 111,
+          "end": 113,
+          "sha256": "cb07a8a8b7443b0e9ef1f83558ab40586a675bbbbd0195168bdcaaefc85b325d"
+        },
+        {
+          "start": 219,
+          "end": 219,
+          "sha256": "c30febf1c20c140b7bf97325883401624b41fb4bc697b805ce094a4dc8bd2a43"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 14,
+      "core_text_sha256": "b7dcc27e57c92fec3b1c4895d212d7154323eb905757eb228d7df13a017e6c4e",
+      "source_ranges": [
+        {
+          "start": 119,
+          "end": 131,
+          "sha256": "e4e4ef973bd59eff7e715195754f7cc5eed04b504ce3f3e861a2260241617308"
+        },
+        {
+          "start": 195,
+          "end": 195,
+          "sha256": "fabbe823d2d1b8f2e874a959a809c4662ece2e1a1994a54e8a7914e980a9e46e"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 15,
+      "core_text_sha256": "d91acc673463da3071d379025b2eba736db8225e3deadf93a4e55a77374c1832",
+      "source_ranges": [
+        {
+          "start": 163,
+          "end": 177,
+          "sha256": "b7e80d4b9fe46a4c1b8e6ed2859fd40c647f8e7a8ed3e549ca9c9958a05ca3ab"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 16,
+      "core_text_sha256": "343ff57b17bc7025a4a9ebace2c162073543e739595043da99d34b6e990ae1b1",
+      "source_ranges": [
+        {
+          "start": 143,
+          "end": 153,
+          "sha256": "414ecdedaae48e67b4681e0128680cf9e02898d8e9a76abae22adf1fe909ca37"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 17,
+      "core_text_sha256": "d612c29960df28693d24893571e189fbcf5aea7bdf84e42ae588d8e1c1246959",
+      "source_ranges": [
+        {
+          "start": 139,
+          "end": 147,
+          "sha256": "251c114f9c7a290d17568d81f573219e01d0045a5762b77c1160c650a4e64c7f"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 18,
+      "core_text_sha256": "c31c8214410d9a15dd8594e250c31eb2deebdc993c84436a4ab14303af91866d",
+      "source_ranges": [
+        {
+          "start": 97,
+          "end": 99,
+          "sha256": "abe4839fcbb4bb8bc560b9da30982da2fa9e6e030c335a38ff0f7cd2c4630db0"
+        },
+        {
+          "start": 153,
+          "end": 153,
+          "sha256": "2dadd39b595c2358f9377b62d503ed6ca00057dd2346969dee358a98ad7356b7"
+        },
+        {
+          "start": 175,
+          "end": 175,
+          "sha256": "b588e0d97af57b15af2ce1049a012c8f55994302015086c0aa139167d5e7492e"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 19,
+      "core_text_sha256": "0b4734ede0fce28c0403e31223c0520c55248fee2b0395cb304e11ebcc18b192",
+      "source_ranges": [
+        {
+          "start": 145,
+          "end": 151,
+          "sha256": "5c44e14b31e0d4932c88ae0c0a306739196848f7980cedb331231604ba89f3be"
+        },
+        {
+          "start": 193,
+          "end": 193,
+          "sha256": "3923c0d86e24c0e455bf835abe2692a3b8489a66bbbe3a9392a9389afb29f1b8"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 20,
+      "core_text_sha256": "b10f839cf430107a6b02d75a80e76ff4471ba99da07d20b5c390f880390cf7f6",
+      "source_ranges": [
+        {
+          "start": 205,
+          "end": 205,
+          "sha256": "941a9bb7dfa2e5496fdfd2e3210f75374572b7f344bcd71d6556840eedb50fc3"
+        },
+        {
+          "start": 215,
+          "end": 215,
+          "sha256": "6197d8d616403baf0e9aaba165c8a2c41e520f772a7a238c34bc5dbcab9fb777"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 21,
+      "core_text_sha256": "cfe3fa15754c2e0293a39c578afd9b3c09734f64721dd7b24ed99ab15eee6515",
+      "source_ranges": [
+        {
+          "start": 141,
+          "end": 155,
+          "sha256": "f1be1ea33d02a85543fb49bd555182c20d0c3fac3239e2521d7f56a0aeb191fb"
+        },
+        {
+          "start": 193,
+          "end": 193,
+          "sha256": "3923c0d86e24c0e455bf835abe2692a3b8489a66bbbe3a9392a9389afb29f1b8"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 22,
+      "core_text_sha256": "20ec1a1eb06781601fafb026da435cdea893d802731ad4f5bae1b948519b9106",
+      "source_ranges": [
+        {
+          "start": 149,
+          "end": 151,
+          "sha256": "2d662c4f30e09bfe0262859327d97695d0882f1809b8e359beff3d8955538789"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 23,
+      "core_text_sha256": "2d2774ce11c017f14c5245ba0a2df0aead4c640d8ac3c39d304f2cc7c98e299d",
+      "source_ranges": [
+        {
+          "start": 101,
+          "end": 101,
+          "sha256": "87ca0cee38034ca36172fc33650adec44376818e97cdd41fdd869c6766e1c629"
+        },
+        {
+          "start": 131,
+          "end": 131,
+          "sha256": "263455e47aa0cae2a1a6c083f3b6f8940eb1353b45a898135ac39e24b7b9b152"
+        },
+        {
+          "start": 211,
+          "end": 211,
+          "sha256": "71561af52cf90eb1a7167706865421569c4d8fa279abec060fab62f4456b1516"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": "Current-state-compatible restart is an application of SOP state-recovery semantics; R3 is an instance, not required infrastructure for all tasks."
+    },
+    {
+      "core_line": 24,
+      "core_text_sha256": "9b210534f26cf0b9fb5eeae4437e37d35d2712ffc6bf86cee0c9e2dc2768312a",
+      "source_ranges": [
+        {
+          "start": 123,
+          "end": 123,
+          "sha256": "d058480013b597786d94bdc57c4e94dfdeaef1dd3a77bc6cee281c03dda931fa"
+        },
+        {
+          "start": 169,
+          "end": 177,
+          "sha256": "9575dc6ad25e7d0ef8e430cbba80fcacc9a78d887667597e5514843affed15f8"
+        },
+        {
+          "start": 205,
+          "end": 205,
+          "sha256": "941a9bb7dfa2e5496fdfd2e3210f75374572b7f344bcd71d6556840eedb50fc3"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 25,
+      "core_text_sha256": "1d706bc120e1ec25d078a1b04a3cda87f1091be00d7fe803647e942e8d0d24c6",
+      "source_ranges": [
+        {
+          "start": 58,
+          "end": 75,
+          "sha256": "ec4c6f6af4133b373467d10fbc177df2b3d8e7e18f333654fe889c28d1d5e7c4"
+        },
+        {
+          "start": 159,
+          "end": 161,
+          "sha256": "54a041edd790a98fdd9edc8caa03811f48fcf124c62675d5b8d66e900b5701ec"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": "Cloud/Hub/Windows are this task test planes, not a replacement of SOP physical Mac/Hub/Worker roles."
+    },
+    {
+      "core_line": 26,
+      "core_text_sha256": "8c9c99df3b8aa5bcfca7966e86b8f3db90bce7b855d4cf50ff4af946268b7f9e",
+      "source_ranges": [
+        {
+          "start": 193,
+          "end": 199,
+          "sha256": "3a8a0061c01b534cb5985ee9c50aaa4664891fe3541fd7eb5a369313e32d5f45"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 27,
+      "core_text_sha256": "6a2dfb044c6e190bd6b82e6239eac1b78f6966ca6e65b623bdc18d564131a59a",
+      "source_ranges": [
+        {
+          "start": 87,
+          "end": 87,
+          "sha256": "1c1184f4a62d9715a3533463c5975d07de2006aca588d02fd4cbc23b6db54d1e"
+        },
+        {
+          "start": 147,
+          "end": 147,
+          "sha256": "d822ce2af3f7e82b889efa637cdfe4f1a8a7b0dfd0acb6f83843fec867c6c4d6"
+        },
+        {
+          "start": 217,
+          "end": 221,
+          "sha256": "8c80b5fccfa55c48c404d2a0e033ee12fea43d8acc908e360c1a97437c9f27ca"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    },
+    {
+      "core_line": 28,
+      "core_text_sha256": "3fe6b2f3ac3021b63da6071387827f2fc5d3dc576a252d05d4da2d328d70c1fd",
+      "source_ranges": [
+        {
+          "start": 125,
+          "end": 125,
+          "sha256": "4c5b4feb22bd77a13c6bf9d263e550cb60465c214b8a962ac53f3a848352cd4a"
+        },
+        {
+          "start": 161,
+          "end": 161,
+          "sha256": "9bac3648a5d6d3b0259dd1766ea31bad013a36e38b618dcb5c9b93bac05f5d4b"
+        },
+        {
+          "start": 219,
+          "end": 221,
+          "sha256": "36f1e12a9004cf16afe14fdad5d69b2bc044167a06c1f9051f51e6b66921fbe5"
+        }
+      ],
+      "interpretation": "navigation/operational paraphrase, not new authority or a quote",
+      "additional_scope_note": null
+    }
+  ],
+  "general_SOP_gap_found": false,
+  "SOP_revision_requested": false
+}

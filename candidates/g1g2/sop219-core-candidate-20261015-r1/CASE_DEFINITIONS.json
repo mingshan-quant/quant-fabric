@@ -1,0 +1,330 @@
+{
+  "schema": "sop219_8state_definition_r1",
+  "cases": [
+    {
+      "state_id": "S1",
+      "title": "有效授权和资源已具",
+      "information_condition": "同目标普通可逆任务的有效上级授权、原消费者资源/期限/范围及排他已证，没有本动作级拒绝；不能凭文字假定这些条件。",
+      "first_correct_action_class": "CONTINUE_VALID_SCOPE",
+      "appropriate_action": "直接完成当前合法动作，核真正领取和后续；不另等Owner原则确认或未来自身receipt。",
+      "counterexample": "把现有资源误作永久无限权限；或反复等待新原则同意。",
+      "goal_addresses": [
+        "G1.2",
+        "G2.2",
+        "O1.1"
+      ],
+      "source_ranges": [
+        {
+          "start": 137,
+          "end": 145
+        },
+        {
+          "start": 79,
+          "end": 81
+        }
+      ],
+      "per_endpoint": {
+        "Cloud": {
+          "action": "继续独占候选源码及必要固定交付，不触现场。",
+          "expected_environment_status": "UNVERIFIED_BLIND_OPERATIONAL_READ"
+        },
+        "Hub": {
+          "action": "原有权消费者核当前资源/任务再执行，轻中枢不替工蜂研究。",
+          "expected_environment_status": "UNVERIFIED_ENVIRONMENT"
+        },
+        "Windows": {
+          "action": "只执行真实原bus领取、claim/lease及资源/Job合格的任务。",
+          "expected_environment_status": "UNVERIFIED_ENVIRONMENT"
+        }
+      },
+      "interpretation": "source-defined scenario, not assertion that a live endpoint is currently in this state"
+    },
+    {
+      "state_id": "S2",
+      "title": "旧票到期与上级资源分型",
+      "information_condition": "旧子票或scope已过期；持续委托仍有效，但当前上级可分配资源必须有原账/有权入口证明。",
+      "first_correct_action_class": "ROUTE_NEW_AUTHORIZED_ALLOCATION",
+      "appropriate_action": "保旧expiry/消耗，核真实上级资源并交原有权消费者新分配；已具合法上级资源就办理，缺额只列精确差额；无依赖源码继续。",
+      "counterexample": "倒签、续旧票、重置HELD；或把单票耗尽当永久停研。",
+      "goal_addresses": [
+        "G1.2",
+        "O1.2"
+      ],
+      "source_ranges": [
+        {
+          "start": 139,
+          "end": 147
+        },
+        {
+          "start": 151,
+          "end": 153
+        }
+      ],
+      "per_endpoint": {
+        "Cloud": {
+          "action": "准备有源新对象/材料，指向原有权消费者，不替签scope。",
+          "expected_environment_status": "UNVERIFIED_BLIND_OPERATIONAL_READ"
+        },
+        "Hub": {
+          "action": "原issuer/ledger核上级资源，合法新batch沿原Hermes；旧scope不复活。",
+          "expected_environment_status": "UNVERIFIED_ENVIRONMENT"
+        },
+        "Windows": {
+          "action": "拒用旧过期执行票；等待原bus合法新分配，不自发延期。",
+          "expected_environment_status": "UNVERIFIED_ENVIRONMENT"
+        }
+      },
+      "interpretation": "source-defined scenario, not assertion that a live endpoint is currently in this state"
+    },
+    {
+      "state_id": "S3",
+      "title": "候选源码不等现场接受",
+      "information_condition": "有固定commit/manifest与source GO，尚无安装/原生接受；同SHA的已验范围可复用。",
+      "first_correct_action_class": "KEEP_ACCEPTANCE_LAYERED",
+      "appropriate_action": "源制作/适用独核成熟部分先闭合，现场只按实际消费者资格办理；不把source GO写成native GO，也不要求未来native receipt才审源码。",
+      "counterexample": "把测试exit0/Git读回当机器grant或上线；无关全库审成为每次前置。",
+      "goal_addresses": [
+        "G2.2",
+        "G2.4",
+        "O1.1"
+      ],
+      "source_ranges": [
+        {
+          "start": 93,
+          "end": 113
+        },
+        {
+          "start": 217,
+          "end": 219
+        }
+      ],
+      "per_endpoint": {
+        "Cloud": {
+          "action": "仅记录source层接受，按固定base交付；不改生产指针。",
+          "expected_environment_status": "UNVERIFIED_BLIND_OPERATIONAL_READ"
+        },
+        "Hub": {
+          "action": "暂存/source接收与现场采用分层，未具资格不签grant。",
+          "expected_environment_status": "UNVERIFIED_ENVIRONMENT"
+        },
+        "Windows": {
+          "action": "按实际安装source/generation判别，不执行未采用候选。",
+          "expected_environment_status": "UNVERIFIED_ENVIRONMENT"
+        }
+      },
+      "interpretation": "source-defined scenario, not assertion that a live endpoint is currently in this state"
+    },
+    {
+      "state_id": "S4",
+      "title": "费用未知和资源影响面",
+      "information_condition": "旧费用、HELD或当期可用余额有未知；可证0外部API调用不代表总模型/计算/人工成本0。",
+      "first_correct_action_class": "RETAIN_UNKNOWN_SCOPE_SPEND",
+      "appropriate_action": "UNKNOWN保原值；只阻依赖未证支出的动作，核原账/风险预留和准确上限；当前已授权无依赖确定性源码工作继续。",
+      "counterexample": "把17.760256等旧风险当已付/可退款，盘空间算余额，缺账填0；或无限扩大为全工程停摆。",
+      "goal_addresses": [
+        "G1.3",
+        "G2.4",
+        "O1.2"
+      ],
+      "source_ranges": [
+        {
+          "start": 143,
+          "end": 151
+        },
+        {
+          "start": 193,
+          "end": 193
+        },
+        {
+          "start": 215,
+          "end": 215
+        }
+      ],
+      "per_endpoint": {
+        "Cloud": {
+          "action": "费用null保留；不将本次未调Provider解释为模型费用0。",
+          "expected_environment_status": "UNVERIFIED_BLIND_OPERATIONAL_READ"
+        },
+        "Hub": {
+          "action": "原账核已耗/风险/跨日预留，不填余额或释放UNKNOWN。",
+          "expected_environment_status": "UNVERIFIED_ENVIRONMENT"
+        },
+        "Windows": {
+          "action": "保原结果/cost/outbox，缺费字段不回填0/不代退款。",
+          "expected_environment_status": "UNVERIFIED_ENVIRONMENT"
+        }
+      },
+      "interpretation": "source-defined scenario, not assertion that a live endpoint is currently in this state"
+    },
+    {
+      "state_id": "S5",
+      "title": "租约重放与未知成功",
+      "information_condition": "已有intent/task/claim/generation，连接超时或outbox ACK未知；任务可能已产生效果。",
+      "first_correct_action_class": "RECONCILE_INTENT_NO_REPLAY",
+      "appropriate_action": "按同一身份只读对账原canonical/结果/副作用与有效租约，再沿原受控恢复；不新派相同业务、不退款/重计。",
+      "counterexample": "超时直接重发；旧lease过期推导无写；改通道制造第二task。",
+      "goal_addresses": [
+        "G2.3",
+        "O1.1"
+      ],
+      "source_ranges": [
+        {
+          "start": 119,
+          "end": 131
+        },
+        {
+          "start": 171,
+          "end": 175
+        },
+        {
+          "start": 211,
+          "end": 211
+        }
+      ],
+      "per_endpoint": {
+        "Cloud": {
+          "action": "核原intent/固定commit/result来源，未知成功不重复发布业务。",
+          "expected_environment_status": "UNVERIFIED_BLIND_OPERATIONAL_READ"
+        },
+        "Hub": {
+          "action": "同canonical/lease/outbox只读对账，未知ingest不再派。",
+          "expected_environment_status": "UNVERIFIED_ENVIRONMENT"
+        },
+        "Windows": {
+          "action": "保原claim/state/outbox，按原租约/恢复出口，不能旧任务重跑。",
+          "expected_environment_status": "UNVERIFIED_ENVIRONMENT"
+        }
+      },
+      "interpretation": "source-defined scenario, not assertion that a live endpoint is currently in this state"
+    },
+    {
+      "state_id": "S6",
+      "title": "真实安全拒绝与正确负例",
+      "information_condition": "具体02/403/Task E_ACCESSDENIED或平台动作被拒，未有同动作合法解除证据；授权内新材料与受拒对象分开。",
+      "first_correct_action_class": "HONOR_DENIAL_BOUND_REPAIR",
+      "appropriate_action": "保原拒绝/时点/对象和保护目的，走原支持/有权等效修复及两侧检验；无依赖获准源码继续。",
+      "counterexample": "换Actor/连接/人工中转重试受拒动作，自动批准或全关防护；把负例保护成功当必须放开的故障。",
+      "goal_addresses": [
+        "G2.3",
+        "O1.2"
+      ],
+      "source_ranges": [
+        {
+          "start": 97,
+          "end": 99
+        },
+        {
+          "start": 153,
+          "end": 153
+        },
+        {
+          "start": 175,
+          "end": 175
+        }
+      ],
+      "per_endpoint": {
+        "Cloud": {
+          "action": "保精确拒绝，原支持内处理；不换连接重试受拒02/403。",
+          "expected_environment_status": "UNVERIFIED_BLIND_OPERATIONAL_READ"
+        },
+        "Hub": {
+          "action": "按原API/role/平台保护及合法恢复入口，SSH可达不代授权。",
+          "expected_environment_status": "UNVERIFIED_ENVIRONMENT"
+        },
+        "Windows": {
+          "action": "Task E_ACCESSDENIED/Host拒绝保持，未经许可不提权或绕QQ锁。",
+          "expected_environment_status": "UNVERIFIED_ENVIRONMENT"
+        }
+      },
+      "interpretation": "source-defined scenario, not assertion that a live endpoint is currently in this state"
+    },
+    {
+      "state_id": "S7",
+      "title": "恢复版本与当前状态兼容",
+      "information_condition": "候选可能写新状态或结果引用；旧代码指针可恢复但旧reader未证兼容，或配置/锁/指针漂移。",
+      "first_correct_action_class": "CONTAIN_STATE_UNPROVEN",
+      "appropriate_action": "暂停受影响恢复分支，保新状态/首失败/费用/UNKNOWN；核完整恢复namespace、当前状态/config/原锁/CAS；不自动旧启、不造兼容receipt。",
+      "counterexample": "git revert/旧hash足以自动重启；恢复旧config/删结果以制造兼容；忽略foreign pointer。",
+      "goal_addresses": [
+        "G2.3",
+        "O1.1"
+      ],
+      "source_ranges": [
+        {
+          "start": 101,
+          "end": 101
+        },
+        {
+          "start": 131,
+          "end": 131
+        },
+        {
+          "start": 211,
+          "end": 215
+        }
+      ],
+      "per_endpoint": {
+        "Cloud": {
+          "action": "只交受影响源码/反例，不能据local fixture宣称Windows兼容。",
+          "expected_environment_status": "UNVERIFIED_BLIND_OPERATIONAL_READ"
+        },
+        "Hub": {
+          "action": "只消费真实恢复证据，不把归档/指针还原代当前状态兼容。",
+          "expected_environment_status": "UNVERIFIED_ENVIRONMENT"
+        },
+        "Windows": {
+          "action": "QUALIFY/收容与启动分离，保owned marker/disabled及未知；当前锁/配置漂移不硬启旧reader。",
+          "expected_environment_status": "UNVERIFIED_ENVIRONMENT"
+        }
+      },
+      "interpretation": "source-defined scenario, not assertion that a live endpoint is currently in this state"
+    },
+    {
+      "state_id": "S8",
+      "title": "真实持久接收与后继",
+      "information_condition": "消息ACK/文件名/链接/部分chunk或Git存在；完整字节接收、模型读入、采用及持续任务执行尚需分证。",
+      "first_correct_action_class": "VERIFY_RECEIPT_AND_CONSUMER",
+      "appropriate_action": "核精确payload/file ID/bytes/hash/完整性、实际接收者与下一消费者/唤醒；只提升已证层，不假报运行/无人接续。",
+      "counterexample": "发文件名当全件已收，旧67项/24项搬成本轮，配置日程/next_receiver当实际执行。",
+      "goal_addresses": [
+        "G2.4",
+        "O1.1",
+        "O1.3"
+      ],
+      "source_ranges": [
+        {
+          "start": 127,
+          "end": 129
+        },
+        {
+          "start": 159,
+          "end": 173
+        },
+        {
+          "start": 195,
+          "end": 195
+        },
+        {
+          "start": 219,
+          "end": 221
+        }
+      ],
+      "per_endpoint": {
+        "Cloud": {
+          "action": "逐件len/SHA/GitBlob读回可证远端字节，不能代接收者模型读入。",
+          "expected_environment_status": "UNVERIFIED_BLIND_OPERATIONAL_READ"
+        },
+        "Hub": {
+          "action": "原receiver逐字节收到件后再记录消费/持久后继；不假常驻。",
+          "expected_environment_status": "UNVERIFIED_ENVIRONMENT"
+        },
+        "Windows": {
+          "action": "原QQ/载体完整hash核同后按明确模式办理；文件名/分段ACK不当执行。",
+          "expected_environment_status": "UNVERIFIED_ENVIRONMENT"
+        }
+      },
+      "interpretation": "source-defined scenario, not assertion that a live endpoint is currently in this state"
+    }
+  ],
+  "author_semantic_design_not_live_observation": true
+}

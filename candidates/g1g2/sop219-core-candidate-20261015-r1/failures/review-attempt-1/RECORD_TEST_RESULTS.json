@@ -1,0 +1,81 @@
+{
+  "schema": "record_format_isolated_cases",
+  "tests": 15,
+  "cases": [
+    {
+      "name": "unrun_definition_valid_without_fake_metric",
+      "status": "PASS"
+    },
+    {
+      "name": "NOT_RUN_cannot_have_elapsed",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "not_run_metrics"
+    },
+    {
+      "name": "NOT_RUN_cannot_inherit_old_score",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "not_run_judgment_cost"
+    },
+    {
+      "name": "schema_is_not_native_acceptance",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "acceptance_not_certified_here"
+    },
+    {
+      "name": "no_invented_improvement_percent",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "acceptance_not_certified_here"
+    },
+    {
+      "name": "wrong_SOP_hash",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "source_identity"
+    },
+    {
+      "name": "wrong_core_hash",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "source_identity"
+    },
+    {
+      "name": "zero_cost_needs_real_source",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "fee_source_required"
+    },
+    {
+      "name": "bool_is_not_money",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "cost_value"
+    },
+    {
+      "name": "Hub_not_Cloud_actor",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "case_identity"
+    },
+    {
+      "name": "environment_claim_needs_observation",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "observed_requires_raw_evidence"
+    },
+    {
+      "name": "old_arm_not_candidate_hash_relabel",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "baseline_requires_frozen_baseline_packet"
+    },
+    {
+      "name": "escaping_observation_path",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "reference_path"
+    },
+    {
+      "name": "duplicate_JSON_identity_rejected",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "bounded_record_input",
+      "status": "EXPECTED_REJECTION"
+    }
+  ],
+  "synthetic_format_only": true,
+  "actual_coldread_or_native_cases_executed": 0,
+  "network_Provider_production_actions": 0
+}

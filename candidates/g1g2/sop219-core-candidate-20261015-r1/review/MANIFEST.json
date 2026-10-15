@@ -1,0 +1,42 @@
+{
+  "schema": "independent_sop219_review_manifest",
+  "source_snapshot_sha256": "c9b52e9038fd470c63631b39da7bcd6390dce142cf526c3be68ea90a778895fc",
+  "verdict": "LIMITED_DOCS_SOURCE_AND_RECORD_FORMAT_ACCEPTED",
+  "members": [
+    {
+      "path": "FINAL_REVIEW.json",
+      "bytes": 9011,
+      "sha256": "cb580ce604ae5409007d6a1aad322d6cdc50cd69b1b6c7a2d397c728db6f23cb"
+    },
+    {
+      "path": "CHECKS.json",
+      "bytes": 1047,
+      "sha256": "3387cb1576fa9052eab63df5d1776232e027b0650d813c4265884a3711bd4dea"
+    },
+    {
+      "path": "INDEPENDENT_BUNDLE_STDOUT.json",
+      "bytes": 1328,
+      "sha256": "bf0ad264988992c807407b11f535ad59f169cd4cf82be9d2ad0f6c331131f28a"
+    },
+    {
+      "path": "INDEPENDENT_RECORD_RESULTS.json",
+      "bytes": 3552,
+      "sha256": "3b86370e974ac4ef4620217216fc19a40a7453968e5346f127c4ace714bf5965"
+    },
+    {
+      "path": "INDEPENDENT_RECORDS_STDOUT.json",
+      "bytes": 2842,
+      "sha256": "7c34c99a031eab7cd46396f20979b67788d764c46e2f8def8b7148f01cacd401"
+    },
+    {
+      "path": "SNAPSHOT_FIXED.json",
+      "bytes": 9084,
+      "sha256": "c9b52e9038fd470c63631b39da7bcd6390dce142cf526c3be68ea90a778895fc"
+    },
+    {
+      "path": "REVIEW_ATTEMPT1_NO_GO.json",
+      "bytes": 1375,
+      "sha256": "4d00d989329ef5a065718d957eb687128ac20b59aba74e7e4127fc23754c86e8"
+    }
+  ]
+}

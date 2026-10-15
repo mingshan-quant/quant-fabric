@@ -1,0 +1,143 @@
+{
+  "schema": "quant-fabric/default-entry-readback/3",
+  "repository": "aba415319ming/quant-fabric",
+  "repository_id": 1400728485,
+  "branch": "codex/default-entry-sop217-20261003",
+  "original_task_id": "01a0fea2-92db-7268-a6ac-326d6661102f",
+  "payload_commit": "58b49a7defb26cb421f21329dfc6be27bf2e4e90",
+  "payload_tree": "793e79b997c42637efde6c7d7495da08d473745c",
+  "parent_commit": "19cfa630cf577a1a07f9d3ae259e55b2503e3ba5",
+  "main_observed": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+  "observed_utc": "2026-10-04T20:20:53Z",
+  "business_timezone": "Asia/Shanghai",
+  "files": [
+    {
+      "path": "README.md",
+      "exact_bytes": true,
+      "blob_id": "4d80474911be408689aba422c8e6c0ef30298af8",
+      "isError": false,
+      "size_bytes": 5382,
+      "sha256": "077afe13c2f762b2fa6867b084c3c3d0b3307aa6e0343c34ed392f3621b374fe"
+    },
+    {
+      "path": "AGENTS.md",
+      "exact_bytes": true,
+      "blob_id": "1fc2230f4c4f9d991e9198d130ad2e6cb37c15e9",
+      "isError": false,
+      "size_bytes": 5108,
+      "sha256": "0c6cd532ab426090601469985e71a73a4b2617a82f92065bcaaf6fe5037f9616"
+    },
+    {
+      "path": "docs/CURRENT_STATE.md",
+      "exact_bytes": true,
+      "blob_id": "449543cdc80ade54a901d19a05fd695c9a0fc2f7",
+      "isError": false,
+      "size_bytes": 12438,
+      "sha256": "e9ea54958f7d13b8f0b9c4a73778c1f43295cd3b3f41238d59776f24679bf098"
+    },
+    {
+      "path": "docs/OPERATING_BOUNDARIES.md",
+      "exact_bytes": true,
+      "blob_id": "578cf09e90005cb8e93e6adef36b9b704d363689",
+      "isError": false,
+      "size_bytes": 2491,
+      "sha256": "64428c302d0ad4da1b301c7c4a84fcbce8c1f0e36222697cfd89105b09fd92f0"
+    },
+    {
+      "path": "docs/sop/OPERATING_PROFILE_SOP-2.17.md",
+      "exact_bytes": true,
+      "blob_id": "3cb4502dc91c21c140a7f1ac34a98f7836d0286a",
+      "isError": false,
+      "size_bytes": 40730,
+      "sha256": "a02aed7706f81845bcfa6f08be4be0d6091e9275cd3da056c3ad3134f9b85a4c"
+    }
+  ],
+  "static_validation": {
+    "relative_links": 28,
+    "missing_relative_links": 0,
+    "changed_files": 4,
+    "SOP_bytes_unchanged": true,
+    "historical_sections_preserved": true,
+    "old_readbacks_unchanged": true,
+    "code_tests_run": false
+  },
+  "sources": {
+    "current_state_commit": "397320214806c49cb86ce6758f7906faaadc6626",
+    "closeout": {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/CLOSEOUT_20261005.md",
+      "blob_id": "6634f859c1ddf4f8ade871dfb01bb01b537bec8f",
+      "cutoff_bjt": "2026-10-05T03:40:00+08:00"
+    },
+    "later_status": {
+      "path": "evidence/live-review-and-report-bindings-20261004-r1/resume-post-handoff-status-20261005.json",
+      "blob_id": "cd3b113b85d5107582669e6a918568c0a0a63854"
+    },
+    "prior_readback": {
+      "path": "evidence/default-entry-sop217-20261003/readback-r2.json",
+      "commit": "19cfa630cf577a1a07f9d3ae259e55b2503e3ba5",
+      "blob_id": "ce72d331202ec5c2683ba8529a6298eb367e213d"
+    }
+  },
+  "authority": {
+    "shared_Drive_id": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m",
+    "SOP217_bytes": 40730,
+    "SOP217_sha256": "a02aed7706f81845bcfa6f08be4be0d6091e9275cd3da056c3ad3134f9b85a4c",
+    "source": "previously fixed lawful snapshot; exact current branch bytes and 3973202 closeout agree",
+    "direct_Drive_original_read_this_turn": false,
+    "main_SOP": "2.16",
+    "main_SOP_bytes": 37119,
+    "main_SOP_sha256": "f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e"
+  },
+  "PR_publication": {
+    "head_scoped_all_state_PR_query": [],
+    "historical_native_condition": "GraphQL Forbidden",
+    "condition_source": "delegated native-action boundary and preserved readback-r2; original full GraphQL error/request id not recovered",
+    "restoration_evidence": "NOT_FOUND_IN_BOUNDED_READS",
+    "PR_create_attempted": false,
+    "alternate_route_or_actor": false,
+    "direct_main_push": false,
+    "main_unprotected_read_is_not_restoration": true,
+    "required_minimal_restoration": "Auditable platform/original-connector evidence for same actor/repo/original PR publish action resolving the specific denial; then normal supported PR review/adoption, exact main readback and actual receiver use. No inferred login/token/app/protection switch requirement."
+  },
+  "environment": {
+    "cwd": "/workspace",
+    "checkout": "/workspace/quant-fabric",
+    "checkout_branch": "work",
+    "checkout_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
+    "shell": "bash",
+    "python": "3.12.14",
+    "kernel": "6.18.44",
+    "machine": "x86_64",
+    "selected_environment_id_from_prior_ready_checkpoint": "ccarenv_b64_Y2NhcmVudl9mM2YzN2JjNGM4ODQ4MTkxOGM2YTlmZWIxYmZmODAwZg",
+    "saved_name_current_runtime_binding": "NOT_EXPOSED",
+    "dependencies": "NOT_EXPOSED",
+    "management_mutations": 0,
+    "recommended_task_window": "TASK-Source24-loader-validation",
+    "suggested_environment_window": "ENV-quant-fabric-cloud-template",
+    "Published_meaning": "template/configuration save only",
+    "archive_action": false,
+    "actual_routing": "NOT_EXPOSED"
+  },
+  "prior_turn_error": {
+    "turn": "01a1088a-e008-7034-a9c1-1b46a3efa2ca",
+    "condition": "returned old r5 completion instead of this default-entry task; retained and corrected here",
+    "old_r5_recheck_repeated_in_this_corrective_turn": false
+  },
+  "default_entry_adoption": false,
+  "receiver_using_SOP217": "NOT_VERIFIED",
+  "governance_resource_actions": 0,
+  "production_execution": false,
+  "merge": false,
+  "deploy": false,
+  "new_tasks": 0,
+  "queue_changes": 0,
+  "paid_calls": 0,
+  "Worker_runs": 0,
+  "request001_002_actions": 0,
+  "native_payload_result": {
+    "create_tree": "CONFIRMED_SUCCESS",
+    "create_commit": "CONFIRMED_SUCCESS",
+    "nonforce_update_ref": "CONFIRMED_SUCCESS",
+    "exact_readback": "FIVE_FILES_EXACT"
+  }
+}

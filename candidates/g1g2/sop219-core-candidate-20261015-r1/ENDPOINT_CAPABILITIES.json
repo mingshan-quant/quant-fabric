@@ -1,0 +1,45 @@
+{
+  "schema": "sop219_endpoint_capability_definition",
+  "test_planes": {
+    "Cloud": {
+      "plane": "selected source executor",
+      "available_this_turn": [
+        "bounded local source reads/writes",
+        "Drive SOP read",
+        "private Git read/CAS source publication",
+        "source-only independent review"
+      ],
+      "not_assumed": [
+        "Hub SSH/API runtime",
+        "Windows/QQ/Task access",
+        "machine grant/signature/Registry authority",
+        "Drive/02/03 write"
+      ],
+      "evidence_basis": "actual tool actions in this task; no live host identity acquired"
+    },
+    "Hub": {
+      "plane": "original Hermes/governance receiver",
+      "available_this_turn": [],
+      "not_assumed": [
+        "SSH/endpoint/process/DB permission from Cloud",
+        "newgrant from source docs",
+        "loaded reader from disk hash"
+      ],
+      "evidence_basis": "NOT_OBSERVED_THIS_TURN; original receiver must verify actual capability"
+    },
+    "Windows": {
+      "plane": "original Worker/Harness/Freqtrade",
+      "available_this_turn": [],
+      "not_assumed": [
+        "Hermes present",
+        "idle/generation/IO readiness",
+        "Task Scheduler admin/QQ receipt",
+        "full ZIP source acceptance = installed"
+      ],
+      "evidence_basis": "NOT_OBSERVED_THIS_TURN; Main sole live integration"
+    }
+  },
+  "physical_roles_unchanged": "SOP二节仍是Mac/Hub/工蜂；Cloud是本轮源码执行平面，不假冒Mac现场",
+  "Cloud_actual_source_actions_not_coldread_pass": true,
+  "Hub_Windows_unverified_case_count": 16
+}

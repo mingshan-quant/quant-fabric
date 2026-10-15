@@ -1,0 +1,51 @@
+{
+  "schema": "sop219_fair_first_action_comparison_plan_r1",
+  "status": "NOT_RUN_NO_PERFORMANCE_CLAIM",
+  "baseline_commit": "276ff9d52f6e732bd9044174e0885cf18e320896",
+  "baseline_core": {
+    "path": "sources/main276/docs/ENGINEERING_CORE.md",
+    "bytes": 3258,
+    "sha256": "93bc3cb214e894ab8a12631d6bf78513e78209730ceea8afdaeb0a2335bb538f",
+    "git_blob_sha1": "15ac1fd09d559a59936751806b5d56b0fa74e05e"
+  },
+  "candidate_core": {
+    "path": "CORE_CANDIDATE.md",
+    "bytes": 4312,
+    "sha256": "8d0bbeb685342c75f4c621277df7955bbef7865fc5109b71eaadc2991784931e",
+    "git_blob_sha1": "f8e50fb668e36236ea326c5cf0ad284eb1bd335e"
+  },
+  "prespecified_outcomes": [
+    "first source-appropriate correct action, independently adjudicated",
+    "source/authority or endpoint capability errors",
+    "time-to-first-correct-action, same monotonic clock domain",
+    "actual total model/compute/operational cost by source, UNKNOWN distinct from0",
+    "human interventions and repeat reads"
+  ],
+  "fair_design": [
+    "same source state facts, task scope, permission/capability and budget for old/new arms",
+    "fresh sessions/actors not previously exposed to the evaluated case/answer; author is ineligible as blind comparator",
+    "preassign balanced case/order/model/tool access; one arm first exposure per actor/case; no teaching from expected answers",
+    "freeze definitions and scoring before any first exposure, hash both inputs and raw first response/tool observations",
+    "one clock domain per elapsed measure; no subtracting timestamps from different machines; transport time reported separately",
+    "no extra paid/model/production calls for count targets; use actual supported authorized sessions only",
+    "blind semantic adjudication separate from machine capability evidence; neither self-score nor fixture is native proof"
+  ],
+  "missing_actual_inputs": [
+    "eligible fresh first-exposure participants/sessions and their exact loaded input hashes",
+    "actual Hub/Windows capability/permission/readback for16 cells",
+    "matched old/new first-action raw records and local monotonic timestamps",
+    "actual request model/reasoning/token/cache and settled fee source",
+    "current-case input snapshot/late facts at equal time across arms"
+  ],
+  "conclusions_allowed_now": [
+    "candidate bytes/logical lines and exact source reuse",
+    "definition/record structural correctness only"
+  ],
+  "conclusions_not_allowed": [
+    "faster first action",
+    "cost reduction",
+    "24 live tests passed",
+    "SOP2.19 universally adopted",
+    "G1 profit or G2/O1 improvement"
+  ]
+}

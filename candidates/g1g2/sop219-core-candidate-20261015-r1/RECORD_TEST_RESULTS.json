@@ -1,0 +1,133 @@
+{
+  "schema": "record_format_isolated_cases",
+  "tests": 26,
+  "cases": [
+    {
+      "name": "unrun_definition_valid_without_fake_metric",
+      "status": "PASS"
+    },
+    {
+      "name": "NOT_RUN_cannot_have_elapsed",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "not_run_metrics"
+    },
+    {
+      "name": "NOT_RUN_cannot_inherit_old_score",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "not_run_judgment_cost"
+    },
+    {
+      "name": "schema_is_not_native_acceptance",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "acceptance_not_certified_here"
+    },
+    {
+      "name": "no_invented_improvement_percent",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "acceptance_not_certified_here"
+    },
+    {
+      "name": "wrong_SOP_hash",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "source_identity"
+    },
+    {
+      "name": "wrong_core_hash",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "source_identity"
+    },
+    {
+      "name": "zero_cost_needs_real_source",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "fee_source_required"
+    },
+    {
+      "name": "bool_is_not_money",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "cost_value"
+    },
+    {
+      "name": "Hub_not_Cloud_actor",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "case_identity"
+    },
+    {
+      "name": "environment_claim_needs_observation",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "observed_requires_raw_evidence"
+    },
+    {
+      "name": "old_arm_not_candidate_hash_relabel",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "source_identity"
+    },
+    {
+      "name": "escaping_observation_path",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "reference_path"
+    },
+    {
+      "name": "complete_synthetic_document_record_is_structure_only",
+      "status": "PASS"
+    },
+    {
+      "name": "OBSERVED_missing_all_first_action_fields",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "first_action_required"
+    },
+    {
+      "name": "OBSERVED_missing_first_text",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "first_action_identity"
+    },
+    {
+      "name": "OBSERVED_missing_first_class",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "first_action_identity"
+    },
+    {
+      "name": "OBSERVED_first_time_missing",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "first_action_timestamp"
+    },
+    {
+      "name": "OBSERVED_first_time_naive",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "first_action_timestamp"
+    },
+    {
+      "name": "OBSERVED_invalid_input_hash",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "input_identity_hash"
+    },
+    {
+      "name": "elapsed_cannot_be_invented",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "elapsed_same_clock"
+    },
+    {
+      "name": "live_env_needs_real_capability_source",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "live_capability_required"
+    },
+    {
+      "name": "unknown_no_first_action_keeps_time_null",
+      "status": "PASS"
+    },
+    {
+      "name": "real_pinned_baseline_arm_supported_without_test_claim",
+      "status": "PASS"
+    },
+    {
+      "name": "duplicate_JSON_identity_rejected",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "bounded_record_input",
+      "status": "EXPECTED_REJECTION"
+    }
+  ],
+  "synthetic_format_only": true,
+  "actual_coldread_or_native_cases_executed": 0,
+  "network_Provider_production_actions": 0
+}

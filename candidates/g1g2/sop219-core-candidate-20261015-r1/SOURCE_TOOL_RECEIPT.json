@@ -1,0 +1,44 @@
+{
+  "schema": "actual_source_tool_receipt_sop219_r1",
+  "drive": {
+    "id": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m",
+    "title": "OPERATING_PROFILE_SOP-2.19.md",
+    "mime_type": "text/markdown",
+    "size_bytes": 52295,
+    "modified_utc": "2026-10-08T23:47:22.834Z",
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "permission_scope": "read only; no Drive authority write"
+  },
+  "main": {
+    "commit": "276ff9d52f6e732bd9044174e0885cf18e320896",
+    "files": [
+      {
+        "path": "sources/main276/README.md",
+        "git_blob_sha1": "a28f265affc66467673b79478220369666d1df9c"
+      },
+      {
+        "path": "sources/main276/AGENTS.md",
+        "git_blob_sha1": "1efc4f9c20b4d1301a82b8d12d7b9da0e70d710c"
+      },
+      {
+        "path": "sources/main276/docs/ENGINEERING_CORE.md",
+        "git_blob_sha1": "15ac1fd09d559a59936751806b5d56b0fa74e05e"
+      },
+      {
+        "path": "sources/main276/docs/ENTRY_SOURCE_INDEX.json",
+        "git_blob_sha1": "9392e8bc187ce1ca7cfde1ccb5055a4eb28adccd"
+      },
+      {
+        "path": "sources/main276/docs/CURRENT_STATE.md",
+        "git_blob_sha1": "285407b3d9d5c8165c9efb568acb03b174e08ed0"
+      }
+    ]
+  },
+  "legacy": {
+    "commit75a4": "75a4c2cd512774f16de0e6e88758b413d95d4569",
+    "readback_git_blob": "f416273938d25772097e39566aa9df9091c8f2a8",
+    "short568d_response": "422 no commit found; bounded search no results; not absence proof"
+  },
+  "new_grant": false,
+  "actual_live_environment_trials": 0
+}

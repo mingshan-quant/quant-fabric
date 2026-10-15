@@ -1,0 +1,9 @@
+{
+  "stage": "mechanical line-character check",
+  "exception": "TypeError",
+  "predicate": "AUTHOR_BYTES_STRING_MEMBERSHIP",
+  "source_defect_inferred": false,
+  "detail": "tab literal compared str to bytes; first validator exit1, following independent format tests exit0; outer shell last status was not used as proof of both",
+  "actual_coldread_trials": 0,
+  "production_calls": 0
+}

@@ -1,0 +1,95 @@
+{
+  "schema": "independent_sop219_core_docs_source_review",
+  "reviewer": "/root/ft9_kernel_static_review_r5",
+  "verdict": "LIMITED_DOCS_SOURCE_AND_RECORD_FORMAT_ACCEPTED",
+  "unresolved_P1_P2_within_fixed_scope": [],
+  "scope": "Independent affected source/document semantics and local record-format review only. This reviewer is not a blind cold-read participant, does not administer live endpoint trials, and does not certify performance, model capability, adoption, authority or economic results.",
+  "fixed_identity": {
+    "snapshot": "SOURCE_REVIEW_INPUTS_FIXED.json",
+    "bytes": 9084,
+    "sha256": "c9b52e9038fd470c63631b39da7bcd6390dce142cf526c3be68ea90a778895fc",
+    "members": 39,
+    "member_bytes": 239078,
+    "all_size_sha256_gitblob_verified_before_and_after_isolated_scripts": true,
+    "SOP_source": {
+      "path": "sources/SOP2.19.actual.md",
+      "bytes": 52295,
+      "lines": 221,
+      "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"
+    },
+    "core_sha256": "8d0bbeb685342c75f4c621277df7955bbef7865fc5109b71eaadc2991784931e",
+    "baseline_commit": "276ff9d52f6e732bd9044174e0885cf18e320896"
+  },
+  "actual_review_actions": [
+    "Read the actual local221-line SOP body, candidate28-line core, all core-to-SOP range mappings, eight state/action/counterexample definitions, endpoint distinctions, record/comparison definitions and relevant fixed main preimages. Local source bytes and source-reception records were verified; no fresh Drive or GitHub call was made by this reviewer.",
+    "Checked the mapping as paraphrase and scoped application, not a claim that each navigation phrase is a verbatim SOP quote. Current-state-compatible restart is a recovery application; it does not make the R3 maintenance implementation a universal prerequisite.",
+    "Verified unchanged core/CASE/SOP/SOURCE_MAP/COLDREAD_RECORDS and bundle script identities across the record-only repair. Fixed predecessor preimages, reported tooling receipts and historical gaps are separate from independent live evidence."
+  ],
+  "semantic_assessment": {
+    "goals": "Core retains G1 cost-after-profit capability, G2 evidence from later tasks and O1 reduction of manual handoffs. Engineering activity, file counts, quietness and source review do not become economic success or achieved autonomy.",
+    "authority_and_expiry": "Continuous business delegation, OAuth, action permission and machine allocation remain separate. Expired/consumed child scopes stay expired/consumed; any new allocation needs real eligible upper resources and the existing authorized consumer. Ordinary unrelated authorized work does not inherit a universal stop.",
+    "resources_and_funds": "Effective source contracts, business windows/paths, net growth, reservations and physical/recovery margins are preserved without universalizing one instance numerical budget. Free disk is not spending authority. UNKNOWN/HELD and old charges are retained; costs are not filled with0, refunded or counted twice. Owner-controlled configured trading is distinct from generic Agent fund control.",
+    "refusals": "Specific02/403/Host/platform refusals and Owner stops are not dissolved by broader words, new actors/channels or automatic approval. Legal equivalent repair and unaffected work remain distinct from replaying the refused target.",
+    "recovery": "Current state/data, identity/config and original fences must support the applicable recovery. Code-pointer restoration does not rewind messages/trades/fees or authorize an unproved old-reader restart. Unique failures and recovery assets remain.",
+    "reception_and_knowledge": "ACK, filenames, source staging, schedules and next_receiver do not establish full-byte reception, model reading, actual consumer adoption or persistent execution. Shared authority and serial update remain distinct from local short navigation;01/02/03 roles are not rewritten.",
+    "case_definitions": "S1—S8 actions and counterexamples are reasonable scoped applications of cited source clauses for valid scope, expiry/new allocation, layered acceptance, UNKNOWN costs, intent/replay, refusals, state recovery and actual reception. They are designs, not observations of24 running endpoints.",
+    "current_scope": "Cloud/Hub/Windows are this task test planes, not a replacement of SOP physical Mac/Hub/Worker roles. Current72h/production promises stay instance-only. The reported8129B/20a7c744 source is explicitly not fully received here and is not promoted into general SOP or an actual fresh authorization."
+  },
+  "independent_mechanical_results": {
+    "executed_only": [
+      "validate_bundle.py",
+      "test_records.py"
+    ],
+    "execution": "Exact fixed39-member bundle copied into a fresh temporary directory in the same executor. Both scripts ran there with python -B and an audit hook denying socket, subprocess and native-library load actions. Source candidate was unchanged by the reviewer.",
+    "bundle_checks": 44,
+    "record_format_cases": 26,
+    "record_case_status": "All PASS or expected rejection",
+    "what_counts_mean": "Byte/range/hash/link/preimage/definition completeness and finite synthetic record-format checks. They are not24 cold-read trials, semantic correctness measurements, model capability tests or native passes.",
+    "what_did_not_run": [
+      "old24/67/100 suites",
+      "Hub/Windows/native calls",
+      "SDK/Provider/model/network/database actions",
+      "production, Drive/02/03 or original stopped Rule actions"
+    ],
+    "no_protected_actions_inside_scripts": true
+  },
+  "record_P2_and_repair": {
+    "initial_review": "review/REVIEW_ATTEMPT1_NO_GO.json",
+    "initial_snapshot_sha256": "e65450532de902bc98c074143a8ca8c95870445c083ef179b0bee7d05697ea83",
+    "finding": "An OBSERVED record could pass with null first-action fields; input hash could be any string.",
+    "fixed": "Observed action text/class/time and exact64hex input hash are now required, with timezone-aware timestamps and elapsed from one declared monotonic domain. FAILED/UNKNOWN with no action retain null timing/judgment rather than fabricating a duration.",
+    "baseline": "Actual fixed main3258B core hash is supported as baseline; flipping arm while retaining candidate hash refuses. This is record structure support, not a completed fair comparison.",
+    "preservation": "Initial validator/test/15 author results and source snapshot are retained in failures/review-attempt-1; first author mechanical failure remains. No initial scripts were independently executed after the author requested pause.",
+    "limits": "Validation does not prove raw evidence content is true, actual model reading, independence of contributors, account permission or live capability."
+  },
+  "size_and_reuse": {
+    "baseline_bytes": 3258,
+    "baseline_nonblank_physical_lines": 24,
+    "candidate_bytes": 4312,
+    "candidate_nonblank_physical_lines": 28,
+    "exact_nonblank_lines_reused": 16,
+    "additional_bytes": 1054,
+    "claim": "The candidate is larger. No speed, comprehension, cost, simplicity or operating-effect improvement is inferred from its size or added coverage."
+  },
+  "remaining_evidence_gaps": {
+    "actual_coldread_trials": 0,
+    "Hub_Windows16_environment_cases": "UNVERIFIED",
+    "Cloud8_cases": "No independent first-exposure cold-read trial; author and this semantic reviewer have seen expected material.",
+    "fair_baseline_candidate_comparison": "NOT_RUN; fresh eligible first-exposure participants, matched loaded inputs/order/tool access, raw first-action observations and same-domain clocks are missing.",
+    "actual_model_reasoning_request_tokens_cost": "UNKNOWN unless supplied by actual request/response and applicable billing sources. Zero new Provider tool actions does not establish zero model/compute/human/total cost.",
+    "first_correct_action_time_and_cost_improvement": "NOT_MEASURED; reviewer is not a participant and reports neither metric.",
+    "historical75a4": "Pinned receipt is historical SOP2.17 evidence, not current default-entry adoption or a new pass. No rerun or promotion.",
+    "historical568d": "Unresolved within bounded earlier lookups; not proof that artifact is absent.",
+    "old24_and67": "Exact current applicability/result originals were not loaded or rerun here, and contribute0 to this round.",
+    "latest72h_source": "Full8129B original and complete hash are not in this packet. Current visible delegation supports this docs task only; the instance boundary is not generalized.",
+    "actual_shared_or_main_adoption": "No change to Drive authority,02/03, current main entry, R3 or production. Source/doc acceptance is not publication adoption, runtime/resource/grant acceptance or G1/G2/O1 outcome proof."
+  },
+  "author_source_modified_by_reviewer": false,
+  "evidence": [
+    "review/CHECKS.json",
+    "review/INDEPENDENT_BUNDLE_STDOUT.json",
+    "review/INDEPENDENT_RECORD_RESULTS.json",
+    "review/SNAPSHOT_FIXED.json",
+    "review/REVIEW_ATTEMPT1_NO_GO.json"
+  ]
+}

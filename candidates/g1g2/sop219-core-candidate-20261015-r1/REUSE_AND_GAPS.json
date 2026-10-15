@@ -1,0 +1,69 @@
+{
+  "schema": "sop219_bounded_previous_asset_reconciliation",
+  "main_baseline": "276ff9d52f6e732bd9044174e0885cf18e320896",
+  "main_sources": [
+    {
+      "path": "sources/main276/AGENTS.md",
+      "bytes": 2213,
+      "sha256": "fa6a0d6573bc6515a0788c4c271c25df40d6bdcdf99259f767fdb9902e2f9b85",
+      "git_blob_sha1": "1efc4f9c20b4d1301a82b8d12d7b9da0e70d710c"
+    },
+    {
+      "path": "sources/main276/README.md",
+      "bytes": 1582,
+      "sha256": "18d454b8280bd060f87e9ea8ccf6de78767597a3a1cff88d0aa06cc59b59c02b",
+      "git_blob_sha1": "a28f265affc66467673b79478220369666d1df9c"
+    },
+    {
+      "path": "sources/main276/docs/CURRENT_STATE.md",
+      "bytes": 6781,
+      "sha256": "389824168050f8ad0874ac9943ed9cda013e0ea7478c9251cc4088045a19c286",
+      "git_blob_sha1": "285407b3d9d5c8165c9efb568acb03b174e08ed0"
+    },
+    {
+      "path": "sources/main276/docs/ENGINEERING_CORE.md",
+      "bytes": 3258,
+      "sha256": "93bc3cb214e894ab8a12631d6bf78513e78209730ceea8afdaeb0a2335bb538f",
+      "git_blob_sha1": "15ac1fd09d559a59936751806b5d56b0fa74e05e"
+    },
+    {
+      "path": "sources/main276/docs/ENTRY_SOURCE_INDEX.json",
+      "bytes": 6709,
+      "sha256": "8c1dc21687b057e521dec84951e6bdec5946f02f86bd0e005e48741c4a5a1167",
+      "git_blob_sha1": "9392e8bc187ce1ca7cfde1ccb5055a4eb28adccd"
+    }
+  ],
+  "core_reuse": {
+    "exact_nonblank_lines_reused": 16,
+    "changes": "remove transient current-goal/version and per-branch write restrictions; resource numbers defer to effective original contract, add goals/old-ticket/state-compatible recovery/test-plane and record pointers",
+    "no_claim_of_shorter_or_more_effective": true
+  },
+  "75a4": {
+    "commit": "75a4c2cd512774f16de0e6e88758b413d95d4569",
+    "receipt": {
+      "path": "sources/75a4-readback-r3.json",
+      "bytes": 5798,
+      "sha256": "36c05aa9fe899d0382868764b7a04d73a55464272be95a66fd43fe7b4ed15145",
+      "git_blob_sha1": "f416273938d25772097e39566aa9df9091c8f2a8"
+    },
+    "historical_SOP": "2.17",
+    "historical_receiver_using_SOP217": "NOT_VERIFIED",
+    "historical_default_entry_adoption": false,
+    "retested": false,
+    "not_promoted_to_current": true
+  },
+  "568d": {
+    "resolution": "UNRESOLVED_IN_BOUNDED_READS",
+    "GitHub_commits_prefix_response": "422 No commit found for SHA568d",
+    "narrow_default_branch_code_search": "no results for568d orcoldread",
+    "artifact_absence_proven": false
+  },
+  "old24_and67": {
+    "original_case_payloads_and_exact_scoped_results_loaded_this_turn": false,
+    "retested": false,
+    "credit_to_this_round": 0,
+    "note": "no broad repository/log scan, no fabricated previous pass reuse; Main already held historical identity can attach without rerunning accepted scope"
+  },
+  "no_universal_SOP_gap_established": true,
+  "SOP_upgrade_or_Drive_write": false
+}

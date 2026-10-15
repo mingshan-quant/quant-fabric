@@ -1,0 +1,19 @@
+{
+  "schema": "sop219_candidate_current_scope",
+  "source": "latest visible Main delegated task in sameMission",
+  "source_thread": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "allowed_write_prefix": "candidates/g1g2/sop219-core-candidate-20261015-r1",
+  "source_only": true,
+  "independent_review_requested": true,
+  "not_touched": [
+    "windows-full-namespace-adoption-r3",
+    "Main R4/Worker/Hub production",
+    "Drive authority",
+    "02 denied object",
+    "03 verified experience",
+    "main branch or PR descriptions"
+  ],
+  "batch72h": "scope/timing only for current R7 mission batch; not universal SOP. Original8129B/fullSHA not present here; prefix20a7c744 is reported only",
+  "recovery_budget_Root_old_HELD_UNKNOWN": "unchanged",
+  "new_platform_permissions": false
+}

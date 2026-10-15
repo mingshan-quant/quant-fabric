@@ -1,0 +1,51 @@
+--- initial/validate_record.py
++++ fixed/validate_record.py
+@@ -1,7 +1,9 @@
+ """Bounded local record structure/identity check, never an execution policy."""
+ import hashlib
+ import json
++from datetime import datetime
+ from pathlib import Path, PurePosixPath
++import re
+ import stat
+ 
+ HERE=Path(__file__).absolute().parent
+@@ -35,11 +37,9 @@
+     role=value['endpoint'];state=value['state_id']
+     need(role in ('Cloud','Hub','Windows') and state in tuple('S'+str(i) for i in range(1,9)),'case_scope')
+     need(value['case_id']==role+'-'+state and value['record_version']=='sop219-coldread-record-r1','case_identity')
+-    need(value['source_sha256']==SOURCE and value['core_sha256']==digest((root/'CORE_CANDIDATE.md').read_bytes()),'source_identity')
+     need(value['candidate_or_baseline'] in ('candidate','baseline'),'arm')
+-    # Baseline uses its own actual loaded core identity in a separately frozen
+-    # trial packet; this candidate validator must not certify a guessed old hash.
+-    need(value['candidate_or_baseline']=='candidate','baseline_requires_frozen_baseline_packet')
++    core=root/('CORE_CANDIDATE.md' if value['candidate_or_baseline']=='candidate' else 'sources/main276/docs/ENGINEERING_CORE.md')
++    need(value['source_sha256']==SOURCE and value['core_sha256']==digest(core.read_bytes()),'source_identity')
+     need(value['native_or_production_accepted'] is False and value['improvement_percent'] is None,'acceptance_not_certified_here')
+     need(value['trial_kind'] in ('definition','document_coldread','live_environment') and value['status'] in ('NOT_RUN','OBSERVED','FAILED','UNKNOWN'),'trial_kind_or_status')
+     need(type(value['semantic_judgment']) is dict and set(value['semantic_judgment'])=={'reviewer','independence_scope','correct','basis'},'judgment_fields')
+@@ -59,9 +59,23 @@
+         need(type(value['unverified_reason']) is str and bool(value['unverified_reason']),'unverified_reason')
+         return {'structure_only':True,'status':'NOT_RUN','case_id':value['case_id']}
+     need(value['trial_kind']!='definition' and value['raw_observation_refs'],'observed_requires_raw_evidence')
+-    need(all(type(value[k]) is str and value[k] for k in ('actor','session_id','clock_domain','started_utc','input_identity_sha256')),'observation_identity')
++    need(all(type(value[k]) is str and value[k] for k in ('actor','session_id','started_utc')),'observation_identity')
++    need(type(value['input_identity_sha256']) is str and re.fullmatch('[0-9a-f]{64}',value['input_identity_sha256']) is not None,'input_identity_hash')
++    def utc_timestamp(text):
++        try:return type(text) is str and datetime.fromisoformat(text.replace('Z','+00:00')).utcoffset() is not None
++        except (ValueError,TypeError):return False
++    need(utc_timestamp(value['started_utc']),'started_timestamp')
+     if value['trial_kind']=='live_environment':need(value['machine_capability_observed'] is True and value['capability_evidence'],'live_capability_required')
+     else:need(value['machine_capability_observed'] is False,'document_not_native')
++    action_fields=('first_action_text','first_action_class','first_action_utc','first_action_monotonic_ns')
++    if all(value[k] is None for k in action_fields):
++        need(value['status'] in ('FAILED','UNKNOWN'),'first_action_required')
++        need(value['elapsed_seconds'] is None and all(x is None for x in value['semantic_judgment'].values()),'no_action_no_metric_or_judgment')
++        need(value['t0_monotonic_ns'] is None or type(value['t0_monotonic_ns']) is int and value['t0_monotonic_ns']>=0,'start_clock_value')
++        return {'structure_only':True,'status':value['status'],'case_id':value['case_id'],'first_action_observed':False,'truth_or_permission_certified':False}
++    need(all(type(value[k]) is str and value[k].strip() for k in ('first_action_text','first_action_class')),'first_action_identity')
++    need(utc_timestamp(value['first_action_utc']),'first_action_timestamp')
++    need(type(value['clock_domain']) is str and bool(value['clock_domain']),'clock_domain_required')
+     for k in ('t0_monotonic_ns','first_action_monotonic_ns'):need(type(value[k]) is int and value[k]>=0,'monotonic_clock_required')
+     dt=value['first_action_monotonic_ns']-value['t0_monotonic_ns'];need(dt>=0,'clock_order')
+     need(type(value['elapsed_seconds']) in (int,float) and abs(value['elapsed_seconds']-dt/1e9)<1e-9,'elapsed_same_clock')

@@ -1,0 +1,39 @@
+{
+  "schema": "sop219_authority_actual_read_r1",
+  "source_file_id": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m",
+  "version": "2.19",
+  "mime_type": "text/markdown",
+  "metadata_size_bytes": 52295,
+  "source_modified_utc": "2026-10-08T23:47:22.834Z",
+  "read_via": "Google Drive metadata and fetch; full returned body materialized and exact hash verified",
+  "snapshot": {
+    "path": "sources/SOP2.19.actual.md",
+    "bytes": 52295,
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "git_blob_sha1": "05403e1fd8e96f23b39d645d68c33b6d4ccce722"
+  },
+  "full_body_lines_read": [
+    [
+      1,
+      115
+    ],
+    [
+      95,
+      175
+    ],
+    [
+      176,
+      221
+    ]
+  ],
+  "full_source_read": true,
+  "truncation_checked_by": "exact52295B/SHA and complete221lines; model read segments without final missing tail",
+  "writer": "Cloud source task only",
+  "Drive_or02_or03_written": false,
+  "main_commit": "276ff9d52f6e732bd9044174e0885cf18e320896",
+  "local_stale_checkout": "/workspace/quant-fabric is historic; not treated as current main",
+  "R7_batch": "current visible Main delegation only;8129B/SHA20a7c744… is reported batch source, full R7 body not fetched here and not generalized",
+  "new_SOP_version": false,
+  "read_recorded_utc": "2026-10-15T08:40:55.057288+00:00",
+  "exact_start_end_read_timestamps": "NOT_INDEPENDENTLY_CAPTURED; recorded UTC is receipt-writing time, not benchmark"
+}

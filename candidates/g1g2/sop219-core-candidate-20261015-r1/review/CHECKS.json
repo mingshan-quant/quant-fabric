@@ -1,0 +1,30 @@
+{
+  "schema": "independent_sop219_source_checks_fixed",
+  "snapshot_sha256": "c9b52e9038fd470c63631b39da7bcd6390dce142cf526c3be68ea90a778895fc",
+  "snapshot_bytes": 9084,
+  "members": 39,
+  "member_bytes": 239078,
+  "all_size_sha256_gitblob_match": true,
+  "mechanical_checks": 44,
+  "record_format_cases": 26,
+  "all_record_cases_pass_or_expected_reject": true,
+  "actual_coldread_trials": 0,
+  "actual_Hub_Windows_environment_trials": 0,
+  "author_scripts_run_only": [
+    "validate_bundle.py",
+    "test_records.py"
+  ],
+  "network_subprocess_native_actions_inside_scripts": 0,
+  "coldread_reviewer_participant": false,
+  "SOP_bytes": 52295,
+  "SOP_lines": 221,
+  "SOP_sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+  "core_bytes": 4312,
+  "core_nonblank_lines": 28,
+  "baseline_bytes": 3258,
+  "baseline_nonblank_lines": 24,
+  "additional_bytes": 1054,
+  "exact_nonblank_lines_reused": 16,
+  "core_cases_maps_SOP_bundle_script_records_unchanged_from_initial": true,
+  "source_files_modified_by_reviewer": false
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "record_review_forward_delta",
+  "old_snapshot_sha256": "e65450532de902bc98c074143a8ca8c95870445c083ef179b0bee7d05697ea83",
+  "changed_executable_files": [
+    "validate_record.py",
+    "test_records.py"
+  ],
+  "unchanged_core_bytes": 4312,
+  "unchanged_core_lines": 28,
+  "changes": [
+    "OBSERVED requires actual first action identity/time and64hex input hash",
+    "FAILED/UNKNOWN with no first action retains null timings/judgment",
+    "baseline uses actual pinned main core identity, no candidate relabel",
+    "11 additional isolated synthetic record cases, no coldread/model/native call"
+  ],
+  "general_SOP_gap": false
+}

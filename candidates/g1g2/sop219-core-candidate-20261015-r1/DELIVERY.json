@@ -1,0 +1,25 @@
+{
+  "schema": "sop219_core_fixed_delivery",
+  "git_prefix": "candidates/g1g2/sop219-core-candidate-20261015-r1",
+  "files_with_manifest_delivery": 54,
+  "manifest": {
+    "path": "MANIFEST.json",
+    "bytes": 12141,
+    "sha256": "3af5cfb0d4ffd0bfad90bd67dffdee9a3f6de5eac96cc6a9557b8304886a6317",
+    "git_blob_sha1": "4daa53f59edb572bca4e9882d4aad61998444c9b"
+  },
+  "review": {
+    "path": "review/FINAL_REVIEW.json",
+    "bytes": 9011,
+    "sha256": "cb580ce604ae5409007d6a1aad322d6cdc50cd69b1b6c7a2d397c728db6f23cb",
+    "git_blob_sha1": "7b347563ee474e465b83e62286ee5f273f0368ad"
+  },
+  "core": {
+    "path": "CORE_CANDIDATE.md",
+    "bytes": 4312,
+    "sha256": "8d0bbeb685342c75f4c621277df7955bbef7865fc5109b71eaadc2991784931e",
+    "git_blob_sha1": "f8e50fb668e36236ea326c5cf0ad284eb1bd335e"
+  },
+  "actual_coldread_trials": 0,
+  "scope": "fixed candidate not adopted sharedSOP; no main/Drive/production write"
+}

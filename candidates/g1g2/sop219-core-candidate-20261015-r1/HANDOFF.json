@@ -1,0 +1,38 @@
+{
+  "schema": "sop219_core_Main_handoff",
+  "entry": "CORE_CANDIDATE.md",
+  "permitted_scope": "candidate docs/record format only, no main/Drive/02/03/production changes",
+  "main_baseline": "276ff9d52f6e732bd9044174e0885cf18e320896",
+  "core": {
+    "path": "CORE_CANDIDATE.md",
+    "bytes": 4312,
+    "sha256": "8d0bbeb685342c75f4c621277df7955bbef7865fc5109b71eaadc2991784931e",
+    "git_blob_sha1": "f8e50fb668e36236ea326c5cf0ad284eb1bd335e"
+  },
+  "core_logical_lines": 28,
+  "source_authority": {
+    "path": "sources/SOP2.19.actual.md",
+    "bytes": 52295,
+    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "git_blob_sha1": "05403e1fd8e96f23b39d645d68c33b6d4ccce722"
+  },
+  "source_review": {
+    "path": "review/FINAL_REVIEW.json",
+    "bytes": 9011,
+    "sha256": "cb580ce604ae5409007d6a1aad322d6cdc50cd69b1b6c7a2d397c728db6f23cb",
+    "git_blob_sha1": "7b347563ee474e465b83e62286ee5f273f0368ad"
+  },
+  "source_verdict": "LIMITED_DOCS_SOURCE_AND_RECORD_FORMAT_ACCEPTED",
+  "mechanical_checks": 44,
+  "isolated_format_cases": 26,
+  "actual_coldread_trials": 0,
+  "Hub_Windows16_cases": "UNVERIFIED_ENVIRONMENT",
+  "Cloud8_cases": "NO_BLIND_FIRST_EXPOSURE_OPERATIONAL_TRIAL",
+  "claimed_performance_or_cost_improvement": false,
+  "total_cost_microCNY": null,
+  "new_external_Provider_tool_actions": 0,
+  "historical24_67_retested_or_credited": false,
+  "old_R3_R4_Worker_Hub_Root_HELD_UNKNOWN": "unchanged",
+  "SOP_version_upgrade": false,
+  "necessary_future_evidence": "COMPARISON_PLAN.json exact missing raw inputs; existing eligible independent original receivers may collect within their actual authority, no new scheduler or Owner relay required"
+}

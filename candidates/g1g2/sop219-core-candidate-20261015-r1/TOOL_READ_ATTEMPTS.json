@@ -1,0 +1,27 @@
+{
+  "schema": "bounded_source_read_attempts",
+  "attempts": [
+    {
+      "action": "Drive metadata argument binding",
+      "result": "missing required fileId; no remote file action",
+      "correction": "use actual fileId schema; metadata succeeded"
+    },
+    {
+      "action": "Git git/commits/276ff9d5 abbreviated object",
+      "result": "404",
+      "correction": "regular commits/276ff9d5 resolved276ff9d52f6e732bd9044174e0885cf18e320896"
+    },
+    {
+      "action": "568d prefix lookup",
+      "result": "422 no commit found",
+      "correction": "bounded exact keyword search only; unresolved remains; no permission/authority inference"
+    },
+    {
+      "action": "source materialization framing",
+      "result": "apply_patch added one LF; removed exactly one before asserting source identity",
+      "semantic_edit": false
+    }
+  ],
+  "production_calls": 0,
+  "safety_denial_retry": false
+}
