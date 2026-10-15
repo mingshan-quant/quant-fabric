@@ -1,0 +1,15 @@
+{
+  "Gauss_review": "PENDING_NOT_SELF_SIGNED",
+  "SDK_imported": false,
+  "native_send_attempted": false,
+  "new_loader_sha256": "314294ca2cd682e51308834fcc80ee9e929796df703e23e274f30fc496a3707f",
+  "new_report_sha256": "735f1f1b365d33374b8eb8e919a5dc400a9d8e37d9e78a44f2c8d641b1cc46fc",
+  "old_loader_sha256": "539fa85efdfb85273acb9aad73ab3a0df2353bcfbf49ca81a74e0c88477d45e4",
+  "old_spec_id": "fa09574692c404713f2b02489fa8d25f3aa9bdea10d12c8c941299dc09684bb5",
+  "production_changed": false,
+  "schema": "report_state_link_source_release_v3",
+  "sdk_binding_unchanged_sha256": "f451695e988fac727fecb378987a61725b0cf70a4a2f10759a806a78c7c03a50",
+  "spec_id": "a4b3267987bb5653a4e72ec3264a8985706673d3156fa7df57997ee58f809223",
+  "state_link_binding_sha256": "ce42e386f75cb57deb60607ff36db365f07a5c517219fdb1147c7572d4d5f8a9",
+  "status": "SOURCE_MATERIALIZED_NOT_INSTALLED_NOT_PREFLIGHTED_NOT_SENT"
+}

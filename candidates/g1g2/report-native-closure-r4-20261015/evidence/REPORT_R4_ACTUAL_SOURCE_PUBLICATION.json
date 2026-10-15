@@ -1,0 +1,6 @@
+{
+  "rc": 0,
+  "stdout": "{\"utc\": \"2026-10-15T05:12:13.242298+00:00\", \"rc\": 2, \"stdout\": \"{\\\"status\\\": \\\"REFUSED_OR_UNKNOWN_NO_RETRY\\\", \\\"predicate\\\": \\\"FileNotFoundError\\\", \\\"reservation_released\\\": false, \\\"delivery_UNKNOWN_unchanged\\\": true}\\n\", \"stderr\": \"\", \"source_only_not_send\": true}\n",
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
+  "stderr_bytes": 222
+}

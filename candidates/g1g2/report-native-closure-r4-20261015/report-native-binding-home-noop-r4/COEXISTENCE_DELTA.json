@@ -1,0 +1,69 @@
+{
+  "schema": "r4_undeployed_coexistence_minimal_delta_v1",
+  "status": "LOCAL_FIXED_PENDING_GAUSS_AFFECTED_REVIEW",
+  "initial_spec": "32899ae303c4538b6b6ccd845dc332d637fcb3c626f04733d69f8fae3b2df5fd",
+  "current_spec": "63a2b4d6a95b57566a796af6d856db538919aea5fc353873a7c86d401af02ce2",
+  "production_old_spec": "a4b3267987bb5653a4e72ec3264a8985706673d3156fa7df57997ee58f809223",
+  "initial_snapshots": {
+    "report-native-binding-home-noop-r4": {
+      "path": "initial-r4-snapshot.tar",
+      "sha256": "98e6781ae8851ba129ac4158e106564359b1b22b874045861db084ef1adf1bbd",
+      "bytes": 2456064,
+      "original_manifest_files_verified": 63
+    },
+    "report-closure-publication-r4": {
+      "path": "initial-r4-snapshot.tar",
+      "sha256": "a617ca6b929c1e592dbbc7da6bb29a89530ce300a80b254246ea9a309d3cafb5",
+      "bytes": 158208,
+      "original_manifest_files_verified": 10
+    }
+  },
+  "changed_report_definitions": [
+    "_report_home_noop_scope"
+  ],
+  "audit_guard_definition": "EXACT_INITIAL_R4",
+  "PM_helper_and_bindings": "EXACT_INITIAL_R4",
+  "init_source_and_original8_bindings": "EXACT_INITIAL_R4",
+  "other_four_modules": "EXACT_INITIAL_R4",
+  "all_publisher_definitions": "EXACT_INITIAL_R4",
+  "publisher_only_fixed_pins_changed": [
+    "NEW_ID",
+    "NEW_ENTRY"
+  ],
+  "removed_directory_equalities": [
+    "mtime_ns",
+    "size",
+    "nlink",
+    "ctime_ns"
+  ],
+  "retained_directory_equalities": [
+    "dev",
+    "ino",
+    "mode_including_type",
+    "uid",
+    "gid"
+  ],
+  "retained_guards": [
+    "canonical_protected_path_no_alias",
+    "config_SOUL_selected_good_whole_identity_and_bytes",
+    "selected_good_name_and_no_legacy_sweep",
+    "SDK_source_pins_and_loaded_ABI",
+    "same_process_audit_effects",
+    "first_failure",
+    "PM_alias_single_generation_pending_publication",
+    "publisher_lock_CAS_recovery_UNKNOWN_reservation"
+  ],
+  "ctime_observation": "NO_WRITER_ATTRIBUTION",
+  "initial_counterexample": {
+    "tests": 6,
+    "exit_code": 1,
+    "errors": 1,
+    "failures": 1,
+    "native_predicate": "HOME_NOOP_IDENTITY_DRIFT",
+    "cause": "unrelated external child updates changed directory metadata before native no-op mkdir or audit denial could be evaluated"
+  },
+  "independent_reviewer": "Gauss pending via Main; no independent acceptance claimed",
+  "Hub_actions": 0,
+  "send_actions": 0,
+  "signature": null
+}

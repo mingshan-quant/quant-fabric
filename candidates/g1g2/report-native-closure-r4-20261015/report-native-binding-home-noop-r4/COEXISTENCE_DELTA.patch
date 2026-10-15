@@ -1,0 +1,30 @@
+--- initial-R4/home_noop.fragment.py
++++ R4-coexistence/home_noop.fragment.py
+@@ -77,7 +77,6 @@
+     config_raw = sources['hermes_cli/config.py'][0]
+     checking_native = False
+     captured_predicate = None
+-    chmod_roles = set()
+     def native_soul(required):
+         nonlocal checking_native, captured_predicate
+         config = sys.modules.get('hermes_cli.config')
+@@ -126,9 +125,8 @@
+         for p, pin in ancestors.items():need(ident(protected(p, True)) == pin)
+         for role, before in directories.items():
+             after = protected(home / role, True)
+-            need(ident(after) == ident(before) and after.st_mtime_ns == before.st_mtime_ns and
+-                 after.st_size == before.st_size and after.st_nlink == before.st_nlink)
+-            need(after.st_ctime_ns == before.st_ctime_ns or role in chmod_roles)
++            # Shared directories can gain unrelated children from native writers.
++            need(ident(after) == ident(before))
+             if after.st_ctime_ns != before.st_ctime_ns and role not in observation['ctime_changed_roles']:
+                 observation['ctime_changed_roles'].append(role or 'HOME')
+         need(newest() == good, 'HOME_NOOP_IDENTITY_DRIFT')
+@@ -147,7 +145,6 @@
+         recheck(); native_soul(True)
+         if operation == 'home-chmod':
+             if role not in skeleton or len(args) < 2 or type(args[1]) is not int or args[1] != 0o700:return False
+-            chmod_roles.add(role)
+             observation['same_mode_chmod'] += 1
+         else:observation['existing_mkdir'] += 1
+         return True

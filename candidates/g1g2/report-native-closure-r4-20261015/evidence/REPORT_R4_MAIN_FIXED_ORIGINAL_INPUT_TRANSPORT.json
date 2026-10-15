@@ -1,0 +1,6 @@
+{
+  "rc": 0,
+  "stdout": "{\"utc\": \"2026-10-15T05:12:46.784639+00:00\", \"fixed_original_input_only\": true, \"bytes\": 5403, \"sha256\": \"4dd731ae2ce90591a3d5b25f25735d56864afaa0a842ab0bd65374ca50382b42\", \"no_intent_exists\": true}\n",
+  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
+  "stderr_bytes": 222
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "path": "hermes_constants.py",
+    "whole_source_sha256": "5d43e6102c69748a2e64fc91623a49e1b0d76623416ce4ec37f23f216c3ce91f",
+    "body_bytes": 3369,
+    "body_sha256": "fcc6f355a27271c59667440e3bc909971c9c3ce23ea7430440b2ab3ca8468c94",
+    "kind": "AST_slices"
+  },
+  {
+    "path": "hermes_cli/config_backups.py",
+    "whole_source_sha256": "a923aeb156eac44b055ebc2cea458dfd4ee1dbfe7cf0694fd7a55da751b3f1aa",
+    "body_bytes": 4395,
+    "body_sha256": "a923aeb156eac44b055ebc2cea458dfd4ee1dbfe7cf0694fd7a55da751b3f1aa",
+    "kind": "full"
+  }
+]
