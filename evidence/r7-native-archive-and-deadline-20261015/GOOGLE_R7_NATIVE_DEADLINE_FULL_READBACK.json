@@ -1,0 +1,12 @@
+{
+  "schema": "Drive01_full_content_readback",
+  "utc": "2026-10-15T09:44:53.616Z",
+  "file_id": "169BY7Hnk0BeGYTRLbnWGaNB9MJRTNVCZ",
+  "parent_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+  "bytes": 112779,
+  "sha256": "8db6bef06bf1d1846e2a38aa3fd72a710ee37982b48d958622ab7f159f5ce9bb",
+  "full_byte_equal": true,
+  "members": 19,
+  "all_members_length_and_sha256_equal": true,
+  "not02_or03": true
+}
