@@ -1,0 +1,27 @@
+{
+  "schema": "FT9_capsule_source_handoff_r1",
+  "read_first": [
+    "README.md",
+    "CONTRACT.json",
+    "INSTALL_AND_RECOVERY.md",
+    "REVIEW_INPUTS_R3.json",
+    "review/FINAL_SOURCE_REVIEW_R3.json",
+    "MANIFEST.json"
+  ],
+  "source_reviews_only": true,
+  "original_input_commit": "c1090b578c01acae7b6ea7ac340bef153896857d",
+  "original_seven_members_bytes": 119471,
+  "source_chain": "Worker existing evidence outbox and authenticated upload -> original canonical claim-bound receipt -> inbox exact bytes -> original private native-v3/cashflow-v2 recompute -> existing controller development outcome/gates",
+  "worker_single_release": "Main composes with actual preserved current source and separate COMMITTING bound repair;193/194 unchanged here",
+  "commands": {
+    "source_fixtures": "python -B verification/run_isolated.py",
+    "offline_delta": "python -B integration/compose_worker_delta.py --bundle-root ACTUAL_BUNDLE --implementation-index ACTUAL_BUNDLE/TYPED_IMPLEMENTATION_PINS.json --worker-source ACTUAL_WORKER.py --out NEW_DELTA_DIRECTORY",
+    "run_profile": "forward_run/build_profile_candidate.py:candidate(profile, original_bytes, forward_bytes)"
+  },
+  "not_implemented": "Automatic recovery after original effect window settlement. Retained sidecars HOLD; no new claim/grant, implicit refund or engine rerun.",
+  "actual_native_or_resources_qualified": false,
+  "grant_issued": false,
+  "economic_result": false,
+  "old_risk_UNKNOWN_CNY": "17.760256",
+  "new_provider_or_model_calls": 0
+}

@@ -1,0 +1,143 @@
+{
+  "allowed_review": "static and source-owned pure synthetic JSON/temp-directory protocol fixtures only; native/network/writer substitutions explicitly do NOT qualify real custody",
+  "forbidden_review_actions": [
+    "SDK",
+    "Windows",
+    "API",
+    "DB",
+    "network",
+    "Signer",
+    "original stopped RuleR2 dynamic action"
+  ],
+  "original_inputs": "c1090b578c01acae7b6ea7ac340bef153896857d seven original members119471B, all exactSHA/Gitblob",
+  "prior_snapshot": "REVIEW_INPUTS_R2.json; two P2s repaired: first FT9 bounded read before legacy hash; exact remaining sidecar recovery without retired sibling; same-window only",
+  "schema": "FT9_received_source_review_snapshot_r3",
+  "source_only": true,
+  "members": [
+    {
+      "path": "forward_run/build_profile_candidate.py",
+      "bytes": 3410,
+      "sha256": "cfe048f042cd59a94bda10b123e3ce9f24fd8853f8434c2bbcf0634703ce01b6"
+    },
+    {
+      "path": "forward_run/development_economic_interpretation.py",
+      "bytes": 24790,
+      "sha256": "ded465a1c92bf9b8fcb67be1f5ebc3d823735e4525085982cb0e877e62526fc9"
+    },
+    {
+      "path": "forward_run/research_program_controller.py",
+      "bytes": 52308,
+      "sha256": "4264198406bb9dff5af21bf01e72aaedd5d315bc8f5384261cb6b79f5e3e4b47"
+    },
+    {
+      "path": "integration/BASE_FUNCTION_PINS.json",
+      "bytes": 475,
+      "sha256": "333ae2ea778fc42b4c2b93f242233ea55a4a1f737a1c3a1bae1374afe591dd3f"
+    },
+    {
+      "path": "integration/EXACT_FUNCTION_DELTA.json",
+      "bytes": 1835,
+      "sha256": "0b31e1303ae49cbb8c330d5f6e25d2058fec83d94e6ad22785d35ab778319044"
+    },
+    {
+      "path": "integration/compose_worker_delta.py",
+      "bytes": 10786,
+      "sha256": "8ec3588435507563f93495184f5034e5804c32f0c535e1f31e74c9ed6a25af7c"
+    },
+    {
+      "path": "integration/forward_examples/qf_ft9_kernel_parent_r7/entry.py",
+      "bytes": 4951,
+      "sha256": "b6c16d0a11ded5cdb649f53b6012f61102fff7cc987beff4c1134c59d545d558"
+    },
+    {
+      "path": "integration/forward_examples/qf_ft9_kernel_parent_r7/parent.py",
+      "bytes": 14688,
+      "sha256": "7fb37e9eb6657acd5567f0e2e89653d6c4e1611ec5ca4aade30333b561f4bc29"
+    },
+    {
+      "path": "integration/forward_examples/qf_ft9_kernel_parent_r7/preparation.py",
+      "bytes": 10868,
+      "sha256": "584cc9653ca46f2ffe74e905c00da50e27bb7f5aa1e1b4904c2de3d0102f95a5"
+    },
+    {
+      "path": "integration/forward_examples/qf_typed_migration_r2/contract.py",
+      "bytes": 5244,
+      "sha256": "0174f8d83ce514b492c0874d2bea17fd645aeeb71f8a1abdc2ebb8bfad961d4f"
+    },
+    {
+      "path": "runtime/ft9_original_qf_ft9_capsule_forward_r2.py",
+      "bytes": 10089,
+      "sha256": "2c2110a0ea086cd21595fc69244091fb6d8f1e21c5d61bb8fae4de953ec6e667"
+    },
+    {
+      "path": "runtime/ft9_original_qf_ft9_memory_export_r1.py",
+      "bytes": 10281,
+      "sha256": "ac6590349ab36c3bcb46196790baea728c0904c9cf68e2a1aa50f56f885f775d"
+    },
+    {
+      "path": "runtime/ft9_original_qf_native_cashflow_v2.py",
+      "bytes": 10552,
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603"
+    },
+    {
+      "path": "runtime/ft9_original_qf_native_execution_contract.py",
+      "bytes": 19283,
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+    },
+    {
+      "path": "runtime/ft9_original_qf_research_cashflow.py",
+      "bytes": 29493,
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b"
+    },
+    {
+      "path": "runtime/qf_ft9_evidence_transport_r1.py",
+      "bytes": 21692,
+      "sha256": "2a025e86202d6e3dffecae6805c186dbfe199caee2773ec0adccb07a70d00871"
+    },
+    {
+      "path": "runtime/qf_ft9_received_cost_r1.py",
+      "bytes": 16095,
+      "sha256": "00ac4591871d5d96610392dd11f782c76e824801e0a792a49efe4e639bfa2514"
+    },
+    {
+      "path": "verification/AUTHOR_HARNESS_FAILURES.json",
+      "bytes": 1473,
+      "sha256": "40e828a455f4fb99b591a57bc5b674cab6bc97de8bc4ddc80abb555df374e3f4"
+    },
+    {
+      "path": "verification/FIRST_FAILURE.json",
+      "bytes": 655,
+      "sha256": "ad5c42d62d2b835d04715ae15255b31e2fd981e141ee9398c3ace890ef820082"
+    },
+    {
+      "path": "verification/test_assembly.py",
+      "bytes": 7672,
+      "sha256": "1ae5a5584119fa25e6eb1b5bbacd8d1feaa23301edd237bea0228b3e34562767"
+    },
+    {
+      "path": "verification/test_capacity.py",
+      "bytes": 4379,
+      "sha256": "12538704b3a3bdababbd2d826537665a1a979a6e52c17099dbf323d8c0c30e79"
+    },
+    {
+      "path": "verification/test_controller.py",
+      "bytes": 5806,
+      "sha256": "65930b4b0fc155c2785f444d12a2c725dcca2c32b405241241293bab89456055"
+    },
+    {
+      "path": "verification/test_cost_edges.py",
+      "bytes": 2038,
+      "sha256": "f4921e196a29aafb8e9b9bdf25d7d647489ffd1d9f529d148565c243f1d9408e"
+    },
+    {
+      "path": "verification/test_received.py",
+      "bytes": 11192,
+      "sha256": "187acf76156bc8b57c9672eef5a66927160edaf57ae5e74be1fc375ef8038da3"
+    },
+    {
+      "path": "verification/test_transport_protocol.py",
+      "bytes": 7728,
+      "sha256": "da10aa8f06bd205f135c63a3864ca248300c44ec1a41bc7a0c9e3903fb2afb22"
+    }
+  ]
+}

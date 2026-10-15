@@ -1,0 +1,244 @@
+{
+  "actual_original_Worker_Thread_Job_API_SDK_DB_network_Signer_Provider_RuleR2_executed": false,
+  "actual_physical_or_canonical_acceptance_proved_by_doubles": false,
+  "all_frozen_member_byte_SHA256_verified_before_and_after_tests": true,
+  "author_source_edited": false,
+  "capacity_scenarios": [
+    {
+      "capsule_bytes": 68467,
+      "document_bytes": 3872,
+      "eight_checks_MATCH": true,
+      "elapsed_seconds_with_tracemalloc": 0.5967548260086915,
+      "python_tracemalloc_peak_bytes": 4035484,
+      "recomputed_summary_bytes": 142645,
+      "trades": 100
+    },
+    {
+      "capsule_bytes": 653471,
+      "document_bytes": 3877,
+      "eight_checks_MATCH": true,
+      "elapsed_seconds_with_tracemalloc": 4.141192747003515,
+      "python_tracemalloc_peak_bytes": 36820316,
+      "recomputed_summary_bytes": 1399064,
+      "trades": 1000
+    }
+  ],
+  "explicit_test_doubles": [
+    "temporary ordinary file writer",
+    "stored ACK network",
+    "native metadata retirement",
+    "canonical SQL rows and reviewed/selection boundaries"
+  ],
+  "five_private_original_cost_sources_byte_exact": true,
+  "named_checks": 99,
+  "named_checks_and_capacity_scenarios_not_combined": true,
+  "new_independent_suite_counts": {
+    "test_assembly.py": 20,
+    "test_capacity.py": null,
+    "test_controller.py": 9,
+    "test_cost_edges.py": 2,
+    "test_received.py": 35,
+    "test_transport_protocol.py": 33
+  },
+  "old_preparation_or53_module_or_report_suites_rerun": false,
+  "original_source_packet": {
+    "all_member_SHA256_and_Gitblob_verified": true,
+    "bytes": 119471,
+    "commit": "c1090b578c01acae7b6ea7ac340bef153896857d",
+    "members": 7,
+    "original_slice_body_pins_and_AST_parse_verified": 18
+  },
+  "same_executor_exact_temporary_source_snapshot": true,
+  "schema": "independent_FT9_received_capsule_final_source_checks_r3",
+  "snapshot_bytes": 5182,
+  "snapshot_sha256": "998695b6e1dd96d205aecd4081cd11c8abb840b630001b58fcca338e957d04c5",
+  "source_member_bytes": 287783,
+  "source_member_count": 25,
+  "source_members": [
+    {
+      "bytes": 3410,
+      "path": "forward_run/build_profile_candidate.py",
+      "sha256": "cfe048f042cd59a94bda10b123e3ce9f24fd8853f8434c2bbcf0634703ce01b6"
+    },
+    {
+      "bytes": 24790,
+      "path": "forward_run/development_economic_interpretation.py",
+      "sha256": "ded465a1c92bf9b8fcb67be1f5ebc3d823735e4525085982cb0e877e62526fc9"
+    },
+    {
+      "bytes": 52308,
+      "path": "forward_run/research_program_controller.py",
+      "sha256": "4264198406bb9dff5af21bf01e72aaedd5d315bc8f5384261cb6b79f5e3e4b47"
+    },
+    {
+      "bytes": 475,
+      "path": "integration/BASE_FUNCTION_PINS.json",
+      "sha256": "333ae2ea778fc42b4c2b93f242233ea55a4a1f737a1c3a1bae1374afe591dd3f"
+    },
+    {
+      "bytes": 1835,
+      "path": "integration/EXACT_FUNCTION_DELTA.json",
+      "sha256": "0b31e1303ae49cbb8c330d5f6e25d2058fec83d94e6ad22785d35ab778319044"
+    },
+    {
+      "bytes": 10786,
+      "path": "integration/compose_worker_delta.py",
+      "sha256": "8ec3588435507563f93495184f5034e5804c32f0c535e1f31e74c9ed6a25af7c"
+    },
+    {
+      "bytes": 4951,
+      "path": "integration/forward_examples/qf_ft9_kernel_parent_r7/entry.py",
+      "sha256": "b6c16d0a11ded5cdb649f53b6012f61102fff7cc987beff4c1134c59d545d558"
+    },
+    {
+      "bytes": 14688,
+      "path": "integration/forward_examples/qf_ft9_kernel_parent_r7/parent.py",
+      "sha256": "7fb37e9eb6657acd5567f0e2e89653d6c4e1611ec5ca4aade30333b561f4bc29"
+    },
+    {
+      "bytes": 10868,
+      "path": "integration/forward_examples/qf_ft9_kernel_parent_r7/preparation.py",
+      "sha256": "584cc9653ca46f2ffe74e905c00da50e27bb7f5aa1e1b4904c2de3d0102f95a5"
+    },
+    {
+      "bytes": 5244,
+      "path": "integration/forward_examples/qf_typed_migration_r2/contract.py",
+      "sha256": "0174f8d83ce514b492c0874d2bea17fd645aeeb71f8a1abdc2ebb8bfad961d4f"
+    },
+    {
+      "bytes": 10089,
+      "path": "runtime/ft9_original_qf_ft9_capsule_forward_r2.py",
+      "sha256": "2c2110a0ea086cd21595fc69244091fb6d8f1e21c5d61bb8fae4de953ec6e667"
+    },
+    {
+      "bytes": 10281,
+      "path": "runtime/ft9_original_qf_ft9_memory_export_r1.py",
+      "sha256": "ac6590349ab36c3bcb46196790baea728c0904c9cf68e2a1aa50f56f885f775d"
+    },
+    {
+      "bytes": 10552,
+      "path": "runtime/ft9_original_qf_native_cashflow_v2.py",
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603"
+    },
+    {
+      "bytes": 19283,
+      "path": "runtime/ft9_original_qf_native_execution_contract.py",
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+    },
+    {
+      "bytes": 29493,
+      "path": "runtime/ft9_original_qf_research_cashflow.py",
+      "sha256": "bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b"
+    },
+    {
+      "bytes": 21692,
+      "path": "runtime/qf_ft9_evidence_transport_r1.py",
+      "sha256": "2a025e86202d6e3dffecae6805c186dbfe199caee2773ec0adccb07a70d00871"
+    },
+    {
+      "bytes": 16095,
+      "path": "runtime/qf_ft9_received_cost_r1.py",
+      "sha256": "00ac4591871d5d96610392dd11f782c76e824801e0a792a49efe4e639bfa2514"
+    },
+    {
+      "bytes": 1473,
+      "path": "verification/AUTHOR_HARNESS_FAILURES.json",
+      "sha256": "40e828a455f4fb99b591a57bc5b674cab6bc97de8bc4ddc80abb555df374e3f4"
+    },
+    {
+      "bytes": 655,
+      "path": "verification/FIRST_FAILURE.json",
+      "sha256": "ad5c42d62d2b835d04715ae15255b31e2fd981e141ee9398c3ace890ef820082"
+    },
+    {
+      "bytes": 7672,
+      "path": "verification/test_assembly.py",
+      "sha256": "1ae5a5584119fa25e6eb1b5bbacd8d1feaa23301edd237bea0228b3e34562767"
+    },
+    {
+      "bytes": 4379,
+      "path": "verification/test_capacity.py",
+      "sha256": "12538704b3a3bdababbd2d826537665a1a979a6e52c17099dbf323d8c0c30e79"
+    },
+    {
+      "bytes": 5806,
+      "path": "verification/test_controller.py",
+      "sha256": "65930b4b0fc155c2785f444d12a2c725dcca2c32b405241241293bab89456055"
+    },
+    {
+      "bytes": 2038,
+      "path": "verification/test_cost_edges.py",
+      "sha256": "f4921e196a29aafb8e9b9bdf25d7d647489ffd1d9f529d148565c243f1d9408e"
+    },
+    {
+      "bytes": 11192,
+      "path": "verification/test_received.py",
+      "sha256": "187acf76156bc8b57c9672eef5a66927160edaf57ae5e74be1fc375ef8038da3"
+    },
+    {
+      "bytes": 7728,
+      "path": "verification/test_transport_protocol.py",
+      "sha256": "da10aa8f06bd205f135c63a3864ca248300c44ec1a41bc7a0c9e3903fb2afb22"
+    }
+  ],
+  "status": "PASS",
+  "test_results": "INDEPENDENT_R3_TEST_RESULTS.json",
+  "test_results_sha256": "cb7a7a438321caa26677424ec5155ac93d992725724c4d32316e9527c7240eb2",
+  "unchanged_fixture_dependencies_verified": [
+    {
+      "bytes": 19985,
+      "path": "preparation-ft9-common-resource-artifact-r8-r3-source-only/TYPED_IMPLEMENTATION_PINS.json",
+      "sha256": "28ef0f4b5b6cd763cfea1bde15d5ca92addfc503eb7ab66515193bbde66bc3e4"
+    },
+    {
+      "bytes": 10853,
+      "path": "preparation-ft9-common-resource-artifact-r8-r3-source-only/runtime/qf_ft9_kernel_parent_r7/preparation.py",
+      "sha256": "e46c3b25364bf11bea87c674a234731ffae6b4b95be125fdefc041ccea47c675"
+    },
+    {
+      "bytes": 14465,
+      "path": "preparation-ft9-common-resource-artifact-r8-r3-source-only/runtime/qf_ft9_kernel_parent_r7/parent.py",
+      "sha256": "51e0ce0a54aa3f8b53bbe3fa2477e30213ab2b64a5b7446a825c53ac09308f8f"
+    },
+    {
+      "bytes": 5304,
+      "path": "preparation-ft9-common-resource-artifact-r8-r3-source-only/runtime/qf_ft9_kernel_parent_r7/entry.py",
+      "sha256": "71f504698e8073727a6ec417b5b562bb5de6c0f59299c0651ad6fc9207044b62"
+    },
+    {
+      "bytes": 4922,
+      "path": "preparation-ft9-common-resource-artifact-r8-r3-source-only/runtime/qf_typed_migration_r2/contract.py",
+      "sha256": "4e58ad8bb1bb7fc1ae8fd38e33751c0bde5c29e78897129fc81ff1c7cf5e7300"
+    },
+    {
+      "bytes": 12526,
+      "path": "preparation-ft9-common-resource-artifact-r8-r3-source-only/runtime/qf_typed_migration_r2/loaded.py",
+      "sha256": "50fd60e14440cd91334bbfbb116ddf1aa845c907a6b2030f8e4d8c3f1ce4af94"
+    },
+    {
+      "bytes": 7986,
+      "path": "typed-ft9-capsule-forward-r2/verification/SYNTHETIC_REQUEST.json",
+      "sha256": "33416b6e12391492e56d14947df62515bbdb479fdbe17aa3e8dcf78a850d04fe"
+    },
+    {
+      "bytes": 50155,
+      "path": "review-hub-contract-r1/sources/research_program_controller.py",
+      "sha256": "27e37539edaac37de3dbe31771021bd4054786234d0b4d40fcf010cdef1ba298"
+    },
+    {
+      "bytes": 20938,
+      "path": "review-hub-contract-r1/sources/development_economic_interpretation.py",
+      "sha256": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6"
+    },
+    {
+      "bytes": 50828,
+      "path": "current-resource-reception-r9-ft9-subject-r4/forward_run/research_program_controller.py",
+      "sha256": "51d08d9265c0439f95901168a732ad579a09d93d594dd2fe404612d340f0939a"
+    },
+    {
+      "bytes": 22571,
+      "path": "inputs/new-subject-a16fd01/current-hub/11_packages/research_supply/run-source-e9c577d246ad8604b8ecdfe4f5a485a941fce246d69d1ebfff3de95db5165ac6/profile.json",
+      "sha256": "a40ac5a696da6c08df72bb11371e7f007de5318a5fd1c963ff2ac12bc556f7b9"
+    }
+  ]
+}

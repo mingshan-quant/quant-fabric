@@ -1,0 +1,19 @@
+{
+  "schema": "FT9_R3_repair_history",
+  "failures": [
+    {
+      "stage": "CONTROLLER_FIXTURE_COST_MODEL",
+      "predicate": "reviewed_terminal_fee_contract_mismatch",
+      "scope": "Fixture program used float fee while original params used string. Fixture now matches exact original fee; no production default or gate changed."
+    },
+    {
+      "stage": "INDEPENDENT_REVIEW_R2",
+      "predicates": [
+        "FT9 initial legacy file_sha precedes byte bound",
+        "partial sidecar retirement required missing sibling"
+      ],
+      "scope": "Confirmed source P2s preserved under review/R2_STATIC_FINDINGS.json; bounded initial read and deterministic pair recovery repaired with regression fixtures."
+    }
+  ],
+  "production_calls": 0
+}

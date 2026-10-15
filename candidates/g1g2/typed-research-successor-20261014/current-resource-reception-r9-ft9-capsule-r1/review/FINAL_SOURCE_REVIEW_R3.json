@@ -1,0 +1,72 @@
+{
+  "accepted_source_properties": [
+    "The Worker reuses the original outbox and /api/evidence/upload multipart/claim-header interface. Both bounded queue sidecars exist before capsule POST; result POST follows a strict stored capsule ACK. ACK byte/hash checks refuse queued/duplicate_local responses. ACKs remain observations; Hub custody is independently required. Sidecars do not persist lease tokens, full params or raw source.",
+    "Only the original owned verifier Job candidate is projected on the Worker. No third parent cost run is introduced. Transport carries compact native fields and cashflow/candidate hashes; no full cashflow arrays or base64 capsule is embedded in its document or the at-most8KiB active/result reference.",
+    "Hub recomputation requires canonical task/claim params, local-01/node-bound verified attestation, exact producer lineage and Hub-computed byte binding, mandatory runtime_instance_id matching the claim and consistent optional worker_generation. It bounds receipt histories/replays, verifies original inbox bytes/hash/size and result-object equality, checks claim/time/sequence/context association, and privately replays unchanged original native/cashflow source.",
+    "Controller _program_runtime applies the FT9 bounded received read before every initial and subsequent document hash/byte read. Only after authenticated capsule recomputation does it inject full cashflow into an in-memory copy and invoke the candidate economic path. The original document is not rewritten. The schema-only FT9 evidence_outcome guard remains closed; payload status/field names cannot replace received custody.",
+    "The Hub recomputes full cashflow under a separate16MiB bound; native_reference omits its duplicate cashflow/structured arrays. Current synthetic100/1000 cases yield transported documents3872/3877B with full reconstructed summaries142645/1399064B. These are capacity/arithmetic observations only.",
+    "An immutable matching ACK-pair receipt precedes retirement of only the two exact own queue sidecars. Payload ZIP/.evidence and ACK records remain. The source uses the original validated NativeFile class, exclusive leaf handle, same-handle byte check, DELETE disposition and confirmed close; physical Windows behavior is untested. Partial retirement can recover its remaining sidecar in the same window without needing the already-retired sibling metadata.",
+    "The composer bounds the typed flush branch before legacy unbounded metadata reads, preserves original participant/finally and unrelated functions, regenerates the closed index and uses only four exact original function replacements plus the actual193 flush delta. FT8 plan values remain unchanged. FT9 inventory permits16 names while retaining96MiB reservation/64MiB payload/32MiB margin and original2GB-day limits. Examples are source comparisons, not deployable Worker replacements.",
+    "Original five cost source byte identities, fees/signed-funding arithmetic, v1 namespace and original selection/threshold/received guards are retained. The content-addressed RUN builder preserves the actual old base and adds only required pinned material sources. No Root, scope, grant, paid registration, ledger or old UNKNOWN charge is changed."
+  ],
+  "final_source_findings": [],
+  "fixed_source_snapshot": {
+    "bytes": 5182,
+    "member_bytes": 287783,
+    "members": 25,
+    "path": "REVIEW_INPUTS_R3.json",
+    "sha256": "998695b6e1dd96d205aecd4081cd11c8abb840b630001b58fcca338e957d04c5"
+  },
+  "history_policy": "Initial draft and R2 NO_GO findings, first failures and corrected harness inferences remain unchanged. Only the frozen R3 identity above is accepted. No author frozen member was modified by this reviewer.",
+  "not_qualified": [
+    "Actual Main-selected full Worker composition, separately owned COMMITTING repair, loaded ABI/source adoption, original release activation or new content-addressed RUN adoption.",
+    "Actual HTTP/TLS/client custody, endpoint storage/ACK behavior, canonical SQL rows/transaction/attestation, current token/claim/lease facts or Hub acceptance. Canonical fixtures are synthetic; source checks do not create authentic receipts.",
+    "Actual Windows exclusive handles, disposition/close/delete behavior, physical D accounting, IO/window/Job/process receipts, resource acceptance or native execution.",
+    "Actual compatible strategy/material/cache/data coverage, positive fast-screen, statistical power/OOS independence, economic admission/profitability, grants, capital/live authorization or total historical cost zero.",
+    "Separate packaging runner outside the frozen25 members was not executed or qualified by this exact source snapshot. Its referenced dependency data pins were checked; the accepted test results apply to the six listed scripts."
+  ],
+  "old_unknown_and_budget": "17.760256CNY historical risk remains UNKNOWN; original HELD charges and shared100CNY/BJT policy remain. No refund, grant, authority or old-scope revival is produced.",
+  "remaining_actual_acceptance": "Main alone must compose/verify the exact current full source and obtain applicable original native/IO/window/resources/HTTP/canonical-receipt/RUN acceptance. Source acceptance is concrete and does not require future success receipts first; it does not sign those future facts. Same-window-only recovery limitation must be retained.",
+  "remaining_source_blockers_within_this_25_member_scope": [],
+  "resolved_findings": [
+    {
+      "evidence": "STATIC_CAPACITY_CE.json",
+      "id": "MINIMUM100_TRADE_CASHFLOW_CANNOT_FIT_128K_SUMMARY",
+      "repair": "Compact transport document plus hash-bound full Hub reconstruction; original document256KiB and active/reference8KiB bounds retained. Both100/1000 synthetic capacities pass."
+    },
+    {
+      "evidence": "R2_STATIC_FINDINGS.json",
+      "id": "FT9_DOCUMENT_UNBOUNDED_FIRST_HASH",
+      "repair": "All FT9 initial/later reads and hashes use bounded received-file closures. Oversized document regression refuses before legacy hash; legacy path remains separately tested."
+    },
+    {
+      "evidence": "R2_STATIC_FINDINGS.json",
+      "id": "PARTIAL_METADATA_RETIREMENT_REPLAY_DEAD_END",
+      "repair": "Same-window replay reconstructs deterministic metadata, validates any extant sibling and reuses only identical saved ACK-pair bytes; failed-second-retirement regression removes the remaining sidecar while retaining both payloads/ACK."
+    }
+  ],
+  "same_window_recovery_limit": {
+    "after_settlement": "Original finite_execution clears task/window. Later ordinary flush must HOLD retained sidecars; this package does not implement or qualify cross-settlement reconciliation.",
+    "automatic_recovery_after_window_close_claimed": false,
+    "refund_or_new_claim_or_rerun_authority": false,
+    "replay_requires": "Same admitted live original window/task/claim and original immutable bytes."
+  },
+  "schema": "independent_FT9_received_capsule_final_source_review_r3",
+  "scope": "Affected source only: original evidence endpoint/outbox capsule transport, compact FT9 document/reference, canonical claim-bound received-byte/native-v3/cashflow-v2 recomputation, original controller bridge and offline exact-source composition.",
+  "verdict": "SOURCE_AND_ISOLATED_SYNTHETIC_CHECKS_ACCEPTED",
+  "verification": {
+    "capacity_scenarios": 2,
+    "details": "CHECKS_R3.json",
+    "independent_named_checks": 99,
+    "original_inputs": "c1090b578c01acae7b6ea7ac340bef153896857d seven exact members119471B; earlier113357B aggregate was arithmetic error, not member drift.",
+    "suite_counts": {
+      "test_assembly.py": 20,
+      "test_capacity.py": null,
+      "test_controller.py": 9,
+      "test_cost_edges.py": 2,
+      "test_received.py": 35,
+      "test_transport_protocol.py": 33
+    },
+    "test_execution": "Same selected executor, temporary exact source snapshot; own pure JSON/temp-directory fixtures and explicit transport/writer/native/SQL/selection doubles. No actual protected runtime or stopped action is executed."
+  }
+}

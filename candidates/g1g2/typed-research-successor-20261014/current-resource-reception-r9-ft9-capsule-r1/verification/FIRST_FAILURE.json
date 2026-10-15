@@ -1,0 +1,10 @@
+{
+  "stage": "AUTHOR_PURE_RECEIPT_TEST",
+  "predicate": "ft9_received_r1:NATIVE_RECOMPUTE",
+  "input": "retained synthetic SYNTHETIC_REQUEST.json, not market/native data",
+  "actual_cause": "new private importer omitted stdlib _strptime required by datetime.strptime; its narrow ValueError was reported by unchanged native check as UNKNOWN",
+  "initial_inference_corrected": "metadata fields were present; initial missing-field inference was disproved by exact member read",
+  "correction": "permit the specific stdlib _strptime import; five original cost sources and eight native predicates unchanged",
+  "gate_relaxed": false,
+  "production_calls": 0
+}

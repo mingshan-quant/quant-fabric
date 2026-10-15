@@ -1,0 +1,40 @@
+{
+  "failures": [
+    {
+      "stage": "SOURCE_RECEPTION_TRANSFER",
+      "type": "exec-server Argument list too long os error7",
+      "effect": "source data not written by failed command; next per-file apply_patch succeeded and all hashes verified",
+      "executor_disconnected": false
+    },
+    {
+      "stage": "FIRST_PRIVATE_RECOMPUTE",
+      "predicate": "NATIVE_RECOMPUTE",
+      "record": "FIRST_FAILURE.json"
+    },
+    {
+      "stage": "CAPACITY_FIXTURE_INITIAL",
+      "predicates": [
+        "duplicate_trade",
+        "trade_count_mismatch"
+      ],
+      "scope": "synthetic fixture identity/comparison mistakes; original original-cost refusals preserved, no safety gate changed"
+    },
+    {
+      "stage": "ASSEMBLY_FLUSH_ANCHOR",
+      "predicate": "FT9_FLUSH_CALLSITE",
+      "scope": "two original read_text statements; composer now matches first read with its exact following original comment"
+    },
+    {
+      "stage": "CONTROLLER_FIXTURE",
+      "predicate": "finite_decimal_required",
+      "scope": "synthetic params lacked explicit slippage_assumption; fixed fixture includes0 as already-existing contract, no production default added"
+    },
+    {
+      "stage": "CAPACITY_ARRAY_ASSERTION",
+      "predicate": "no_cashflow_array_in_transported_document",
+      "scope": "substring trades also matched total_trades; corrected to exact JSON key check"
+    }
+  ],
+  "production_calls": 0,
+  "original_frozen_failures_or_charges_changed": false
+}

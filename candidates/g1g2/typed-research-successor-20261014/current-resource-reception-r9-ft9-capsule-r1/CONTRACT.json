@@ -1,0 +1,64 @@
+{
+  "schema": "FT9_original_received_capsule_contract_r1",
+  "status": "SOURCE_CANDIDATE_NOT_DEPLOYED",
+  "worker_changes": [
+    "four exact original typed functions",
+    "one bounded branch in original193 evidence flush",
+    "two importable source modules and five unchanged private original sources"
+  ],
+  "hub_changes": [
+    "existing controller _program_runtime FT9 branch",
+    "closed original cost graph and received-byte helper",
+    "content-addressed RUN profile candidate builder"
+  ],
+  "unchanged": [
+    "original evidence endpoint and canonical ledger",
+    "original FT8 plan and v1 cost selector",
+    "Root and formal/OOS/economic gates",
+    "expired scopes and all charges/UNKNOWN"
+  ],
+  "limits": {
+    "capsule_bytes": 6291456,
+    "report_bytes": 262144,
+    "active_result_reference_bytes": 8192,
+    "metadata_bytes": 8192,
+    "ACK_response_bytes": 16384,
+    "canonical_evidence_indexes": 1000,
+    "same_claim_capsule_receipts": 4,
+    "native_recomputed_result_bytes": 16777216,
+    "trades": 1000,
+    "new_FT9_max_created_names": 16,
+    "reservation_bytes": 100663296,
+    "payload_limit_bytes": 67108864,
+    "safety_margin_bytes": 33554432,
+    "business_day_D_cap_bytes": 2000000000
+  },
+  "source_only_recovery": "same admitted live window/task/claim; after settlement retained queue HELD, no cross-settlement reconciliation implemented",
+  "actual_main_acceptance_required": [
+    "single future actual Worker composition including separate COMMITTING repair",
+    "closed loader and loaded source/ABI",
+    "real Job/IO/window/resources",
+    "HTTP custody and original canonical claim/attestation fields",
+    "exclusive Windows sidecar retirement",
+    "new content-addressed RUN binding and original consumer adoption"
+  ],
+  "diagnostic": {
+    "schema": "bounded_FT9_evidence_first_failure_r1",
+    "stages": [
+      "WINDOW",
+      "RESULT_DOCUMENT",
+      "RESULT_PERSIST",
+      "CAPSULE_SIDECAR",
+      "RESULT_SIDECAR",
+      "CAPSULE_UPLOAD",
+      "RESULT_UPLOAD",
+      "ACK_RETIREMENT"
+    ],
+    "finite_predicates_source": "runtime/qf_ft9_evidence_transport_r1.py FAILURE_CODES",
+    "unmapped_original_failure": "ORIGINAL_DEPENDENCY_UNPROVEN, exact stage and finite exception class retained; no arbitrary exception text/path/token export"
+  },
+  "execution_eligible": false,
+  "resource_or_grant_issued": false,
+  "formal_or_economic_acceptance": false,
+  "production_calls": 0
+}

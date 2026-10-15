@@ -1,0 +1,47 @@
+{
+  "members": [
+    {
+      "bytes": 8044,
+      "path": "FINAL_SOURCE_REVIEW_R3.json",
+      "sha256": "7d436d327ec8a1803d483ff72a7ae70020012b6b899555e41d42c6da78524560"
+    },
+    {
+      "bytes": 9238,
+      "path": "CHECKS_R3.json",
+      "sha256": "ae8e470881e3300db1ab7043d75ea33de338b97d511d304efe066c7332f2d9f1"
+    },
+    {
+      "bytes": 16939,
+      "path": "INDEPENDENT_R3_TEST_RESULTS.json",
+      "sha256": "cb7a7a438321caa26677424ec5155ac93d992725724c4d32316e9527c7240eb2"
+    },
+    {
+      "bytes": 5182,
+      "path": "SNAPSHOT_R3.json",
+      "sha256": "998695b6e1dd96d205aecd4081cd11c8abb840b630001b58fcca338e957d04c5"
+    },
+    {
+      "bytes": 3430,
+      "path": "STATIC_REVIEW_INITIAL.json",
+      "sha256": "6b97b5320c74aa449a9d10c4546aafecbce024d1de2b16849949a7f5f560b20d"
+    },
+    {
+      "bytes": 1721,
+      "path": "STATIC_CAPACITY_CE.json",
+      "sha256": "06a4610b2f5ad7aab63592cfd0f9023988b967ba4c4c3ce3882b0f1e073ba303"
+    },
+    {
+      "bytes": 1922,
+      "path": "R2_STATIC_FINDINGS.json",
+      "sha256": "492c1a5651ccd9a2ba53e4d372bc3ccf8fd9da9b0824f8d6af0e2838852c9422"
+    },
+    {
+      "bytes": 4971,
+      "path": "SNAPSHOT_R2.json",
+      "sha256": "7f07c647d6ddb414f464538dc2deca2f5c490bf111d156a956391f46573eb9a1"
+    }
+  ],
+  "schema": "independent_FT9_received_capsule_review_manifest_r3",
+  "snapshot_sha256": "998695b6e1dd96d205aecd4081cd11c8abb840b630001b58fcca338e957d04c5",
+  "total_bytes": 51447
+}

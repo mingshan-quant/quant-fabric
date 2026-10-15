@@ -1,0 +1,543 @@
+{
+  "execution": "Same selected executor; temporary exact source snapshot sibling. Only own pure/synthetic protocol fixtures; network/writer/native retirement/canonical SQL/trial selection are explicit doubles. No original app/SDK/native/network/DB action.",
+  "old_suites_rerun": false,
+  "results": [
+    {
+      "result": {
+        "capsule_bytes": 4016,
+        "cases": [
+          {
+            "name": "canonical_claim_bound_received_bytes_native_v3_recomputed",
+            "status": "PASS"
+          },
+          {
+            "name": "actual_positive_funding_once_and_both_fee_legs",
+            "status": "PASS"
+          },
+          {
+            "name": "no_authority_or_economic_promotion",
+            "status": "PASS"
+          },
+          {
+            "name": "original_e9_generation_field_runtime_instance_id_required_duplicate_optional",
+            "status": "PASS"
+          },
+          {
+            "name": "byte_identical_same_claim_replay_idempotent",
+            "status": "PASS"
+          },
+          {
+            "name": "missing_capsule_index",
+            "predicate": "ft9_received_r1:SOURCE_RECEIPT_MISSING",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "conflicting_same_claim_digest",
+            "predicate": "ft9_received_r1:HUB_COMPUTED_BYTES",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "different_claim_source_not_rebound",
+            "predicate": "ft9_received_r1:SOURCE_RECEIPT_MISSING",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "unverified",
+            "predicate": "ft9_received_r1:AUTHENTICATED_RECEIPT",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "bootstrap_shared",
+            "predicate": "ft9_received_r1:AUTHENTICATED_RECEIPT",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "wrong_generation",
+            "predicate": "ft9_received_r1:RECEIPT_RUNTIME",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "wrong_worker_source",
+            "predicate": "ft9_received_r1:RECEIPT_RUNTIME",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "forged_artifact_binding",
+            "predicate": "ft9_received_r1:HUB_COMPUTED_BYTES",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "before_claim",
+            "predicate": "ft9_received_r1:CANONICAL_RECEIPT_ORDER",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "size_mismatch",
+            "predicate": "ft9_received_r1:CONFLICTING_CLAIM_CAPSULE",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "traversal",
+            "predicate": "ft9_received_r1:INBOX_BASENAME",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "receipt_after_result_not_backfilled",
+            "predicate": "ft9_received_r1:SOURCE_RECEIPT_MISSING",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "bounded_replays",
+            "predicate": "ft9_received_r1:REPLAY_BOUND",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "canonical_index_cut_bound",
+            "predicate": "ft9_received_r1:INDEX_CUT_BOUND",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "unproven_job_terminal",
+            "predicate": "ft9_received_r1:OWNED_PROCESS_TERMINAL",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "canonical_params_hash",
+            "predicate": "ft9_received_r1:CANONICAL_CONTEXT",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "execution_before_claim",
+            "predicate": "ft9_received_r1:CLAIM_EXECUTION_WINDOW",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "received_object_substitution",
+            "predicate": "ft9_received_r1:RESULT_OBJECT_BYTES",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "mutated_received_file",
+            "predicate": "ft9_received_r1:RECEIVED_BYTES",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "source_symlink",
+            "predicate": "ft9_received_r1:PLAIN_PATH",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "OOS_rejected",
+            "predicate": "ft9_received_r1:DEVELOPMENT_ONLY",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "v2_not_relabelled_as_v1",
+            "predicate": "ft9_received_r1:NO_V1_RELABELLING",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "queued_ack_not_success",
+            "predicate": "ft9_evidence_r1:STORED_ACK_BYTES",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "duplicate_local_not_success",
+            "predicate": "ft9_evidence_r1:STORED_ACK_BYTES",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "ACK_wrong_size",
+            "predicate": "ft9_evidence_r1:STORED_ACK_BYTES",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "strict_original_stored_ACK",
+            "status": "PASS"
+          },
+          {
+            "name": "no_capsule_base64_or_raw_source_in_document",
+            "status": "PASS"
+          },
+          {
+            "name": "small_document",
+            "status": "PASS"
+          },
+          {
+            "name": "no_cashflow_array_in_transported_document",
+            "status": "PASS"
+          },
+          {
+            "name": "parent_candidate_digest_only",
+            "status": "PASS"
+          }
+        ],
+        "document_bytes": 3875,
+        "economic_acceptance": false,
+        "production_calls": 0,
+        "schema": "FT9_received_capsule_source_tests_r1",
+        "synthetic_only": true,
+        "tests": 35
+      },
+      "status": "PASS",
+      "test": "test_received.py"
+    },
+    {
+      "result": {
+        "actual_Windows_or_transport_qualification": false,
+        "cases": [
+          {
+            "name": "success_small_reference",
+            "status": "PASS"
+          },
+          {
+            "name": "success_raw_exception_not_exported",
+            "status": "PASS"
+          },
+          {
+            "name": "success_capsule_and_report_retained",
+            "status": "PASS"
+          },
+          {
+            "name": "success_no_refund_or_rerun",
+            "status": "PASS"
+          },
+          {
+            "name": "strict_ACK_order",
+            "status": "PASS"
+          },
+          {
+            "name": "ACK_receipt_before_exact_sidecar_retirement",
+            "status": "PASS"
+          },
+          {
+            "name": "original_pending_JSON_scan_empty_after_success",
+            "status": "PASS"
+          },
+          {
+            "name": "only_three_additional_names_beside_capsule_report",
+            "status": "PASS"
+          },
+          {
+            "name": "success_meta_no_token_or_params",
+            "status": "PASS"
+          },
+          {
+            "name": "lost_capsule_ACK_small_reference",
+            "status": "PASS"
+          },
+          {
+            "name": "lost_capsule_ACK_raw_exception_not_exported",
+            "status": "PASS"
+          },
+          {
+            "name": "lost_capsule_ACK_capsule_and_report_retained",
+            "status": "PASS"
+          },
+          {
+            "name": "lost_capsule_ACK_no_refund_or_rerun",
+            "status": "PASS"
+          },
+          {
+            "name": "lost_capsule_ACK_partial_and_pending",
+            "status": "PASS"
+          },
+          {
+            "name": "result_not_sent_without_capsule_ACK",
+            "status": "PASS"
+          },
+          {
+            "name": "lost_capsule_ACK_meta_no_token_or_params",
+            "status": "PASS"
+          },
+          {
+            "name": "lost_result_ACK_small_reference",
+            "status": "PASS"
+          },
+          {
+            "name": "lost_result_ACK_raw_exception_not_exported",
+            "status": "PASS"
+          },
+          {
+            "name": "lost_result_ACK_capsule_and_report_retained",
+            "status": "PASS"
+          },
+          {
+            "name": "lost_result_ACK_no_refund_or_rerun",
+            "status": "PASS"
+          },
+          {
+            "name": "lost_result_ACK_partial_and_pending",
+            "status": "PASS"
+          },
+          {
+            "name": "lost_result_ACK_meta_no_token_or_params",
+            "status": "PASS"
+          },
+          {
+            "name": "ACK_receipt_write_failure_small_reference",
+            "status": "PASS"
+          },
+          {
+            "name": "ACK_receipt_write_failure_raw_exception_not_exported",
+            "status": "PASS"
+          },
+          {
+            "name": "ACK_receipt_write_failure_capsule_and_report_retained",
+            "status": "PASS"
+          },
+          {
+            "name": "ACK_receipt_write_failure_no_refund_or_rerun",
+            "status": "PASS"
+          },
+          {
+            "name": "ACK_receipt_write_failure_partial_and_pending",
+            "status": "PASS"
+          },
+          {
+            "name": "ACK_receipt_write_failure_meta_no_token_or_params",
+            "status": "PASS"
+          },
+          {
+            "name": "partial_retirement_preserves_ACK_and_remaining_sidecar",
+            "status": "PASS"
+          },
+          {
+            "name": "remaining_sidecar_replay_recovers_missing_retired_sibling",
+            "status": "PASS"
+          },
+          {
+            "name": "partial_retirement_recovery_keeps_payload_ACK_bytes",
+            "status": "PASS"
+          },
+          {
+            "name": "recovery_did_not_rerun_native_kernel",
+            "status": "PASS"
+          },
+          {
+            "name": "actual193_original_multipart_bytes_equal",
+            "status": "PASS"
+          }
+        ],
+        "explicit_boundary_doubles": [
+          "temporary writer",
+          "fake stored ACK network",
+          "fake native sidecar retirement"
+        ],
+        "production_calls": 0,
+        "schema": "FT9_original_outbox_protocol_fixture_r1",
+        "tests": 33
+      },
+      "status": "PASS",
+      "test": "test_transport_protocol.py"
+    },
+    {
+      "result": {
+        "canonical_SQL_and_trial_selection": "explicit boundary doubles",
+        "cases": [
+          {
+            "name": "actual_receiver_calls_bound_capsule_then_outcome",
+            "status": "PASS"
+          },
+          {
+            "name": "actual_receiver_custody_reference_retained",
+            "status": "PASS"
+          },
+          {
+            "name": "large_cash_not_duplicated_in_native_reference",
+            "status": "PASS"
+          },
+          {
+            "name": "formal_economic_and_OOS_gates_not_self_signed",
+            "status": "PASS"
+          },
+          {
+            "name": "received_document_never_rewritten",
+            "status": "PASS"
+          },
+          {
+            "name": "schema_only_candidate_remains_closed",
+            "status": "PASS"
+          },
+          {
+            "name": "missing_capsule_fails_before_select",
+            "status": "PASS"
+          },
+          {
+            "name": "FT9_document_bound_precedes_first_legacy_hash",
+            "status": "PASS"
+          },
+          {
+            "name": "legacy_path_still_uses_original_hash_and_no_v2_outcome",
+            "status": "PASS"
+          }
+        ],
+        "grant_or_economic_acceptance": false,
+        "production_calls": 0,
+        "schema": "FT9_original_controller_received_path_fixture_r1",
+        "tests": 9
+      },
+      "status": "PASS",
+      "test": "test_controller.py"
+    },
+    {
+      "result": {
+        "Worker_input": "actual193 single function slice plus explicit inert sentinel; not a full native composition",
+        "cases": [
+          {
+            "name": "actual193_flush_slice_qualified_before_delta",
+            "status": "PASS"
+          },
+          {
+            "name": "bounded_typed_branch_before_original_unbounded_meta_read",
+            "status": "PASS"
+          },
+          {
+            "name": "typed_failure_never_legacy_metadata_rewrite",
+            "status": "PASS"
+          },
+          {
+            "name": "other_method_bytes_retained",
+            "status": "PASS"
+          },
+          {
+            "name": "only_two_new_importable_source_names",
+            "status": "PASS"
+          },
+          {
+            "name": "all_other_index_members_exact",
+            "status": "PASS"
+          },
+          {
+            "name": "original_checker_fixed_index_hash_rebound",
+            "status": "PASS"
+          },
+          {
+            "name": "one_function_only_persist_capture",
+            "status": "PASS"
+          },
+          {
+            "name": "one_function_only_run",
+            "status": "PASS"
+          },
+          {
+            "name": "one_function_only_execute",
+            "status": "PASS"
+          },
+          {
+            "name": "one_function_only_parent_plan",
+            "status": "PASS"
+          },
+          {
+            "name": "reusing_output_refused",
+            "predicate": "FT9_DELTA_OUTPUT_EXISTS",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "changed_original_flush_not_whitelisted",
+            "predicate": "FT9_FLUSH_ACTUAL_FUNCTION_CHANGED",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "FT8_parent_plan_exact_unchanged",
+            "status": "PASS"
+          },
+          {
+            "name": "FT9_names_bound_16_not_new_money",
+            "status": "PASS"
+          },
+          {
+            "name": "original_RUN_roles_under_32",
+            "status": "PASS"
+          },
+          {
+            "name": "new_content_address_and_original_v1_namespace_retained",
+            "status": "PASS"
+          },
+          {
+            "name": "controller_has_required_received_cost_dependency",
+            "status": "PASS"
+          },
+          {
+            "name": "wrong_actual_RUN_base_refused",
+            "predicate": "FT9_RUN_ACTUAL_BASE_SOURCE",
+            "status": "EXPECTED_REJECTION"
+          },
+          {
+            "name": "controller_one_receiver_function_changed",
+            "status": "PASS"
+          }
+        ],
+        "original_qualification_not_reissued": true,
+        "production_calls": 0,
+        "schema": "FT9_exact_original_assembly_source_checks_r1",
+        "tests": 20
+      },
+      "status": "PASS",
+      "test": "test_assembly.py"
+    },
+    {
+      "result": {
+        "cases": [
+          {
+            "formal_acceptance": false,
+            "funding_pnl": "-1",
+            "name": "negative_signed_funding",
+            "status": "PASS",
+            "trades": 1
+          },
+          {
+            "formal_acceptance": false,
+            "funding_pnl": "0",
+            "name": "zero_trades_complete_native_observation",
+            "status": "PASS",
+            "trades": 0
+          }
+        ],
+        "production_calls": 0,
+        "schema": "FT9_received_cost_edges_r1",
+        "synthetic_only": true,
+        "tests": 2
+      },
+      "status": "PASS",
+      "test": "test_cost_edges.py"
+    },
+    {
+      "result": {
+        "input": "synthetic repeated illustrative trade, no independent market/engine/economic evidence",
+        "limits": {
+          "active_result_reference": 8192,
+          "capsule": 6291456,
+          "document": 262144,
+          "pure_recomputed_original_result_bound": 16777216
+        },
+        "production_calls": 0,
+        "results": [
+          {
+            "capsule_bytes": 68467,
+            "document_bytes": 3872,
+            "eight_checks_MATCH": true,
+            "elapsed_seconds_with_tracemalloc": 0.5967548260086915,
+            "python_tracemalloc_peak_bytes": 4035484,
+            "recomputed_summary_bytes": 142645,
+            "trades": 100
+          },
+          {
+            "capsule_bytes": 653471,
+            "document_bytes": 3877,
+            "eight_checks_MATCH": true,
+            "elapsed_seconds_with_tracemalloc": 4.141192747003515,
+            "python_tracemalloc_peak_bytes": 36820316,
+            "recomputed_summary_bytes": 1399064,
+            "trades": 1000
+          }
+        ],
+        "schema": "FT9_finite_receipt_capacity_r1"
+      },
+      "status": "PASS",
+      "test": "test_capacity.py"
+    }
+  ],
+  "schema": "independent_frozen_R3_authorized_pure_checks",
+  "snapshot_sha256": "998695b6e1dd96d205aecd4081cd11c8abb840b630001b58fcca338e957d04c5"
+}

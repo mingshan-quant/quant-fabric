@@ -1,0 +1,1 @@
+{"cases": [{"formal_acceptance": false, "funding_pnl": "-1", "name": "negative_signed_funding", "status": "PASS", "trades": 1}, {"formal_acceptance": false, "funding_pnl": "0", "name": "zero_trades_complete_native_observation", "status": "PASS", "trades": 0}], "production_calls": 0, "schema": "FT9_received_cost_edges_r1", "synthetic_only": true, "tests": 2}

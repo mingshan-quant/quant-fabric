@@ -1,0 +1,56 @@
+{
+  "commit": "c1090b578c01acae7b6ea7ac340bef153896857d",
+  "members": [
+    {
+      "path": "worker193-transport-original-slices.json",
+      "bytes": 11986,
+      "sha256": "8ed364cc909a69c1c8401cf5857c0c5cd87efdb8d2d892766cf80926ec2849c0",
+      "source": "/opt/quant-fabric/11_packages/local-worker-client_windows_v1.1.23.193.zip!local_worker_client.py",
+      "gitblob": "bb87e62f84304fecaf6a66903c9eb54dff2a283c"
+    },
+    {
+      "path": "qf_freqtrade_cost_consumer.py",
+      "bytes": 42088,
+      "sha256": "1f0d19d841fcc7f22732d1ddd5623a69824f288099f7403c91deb3a43d99da4d",
+      "source": "/opt/quant-fabric/11_packages/local-worker-client_windows_v1.1.23.193.zip!qf_freqtrade_cost_consumer.py",
+      "gitblob": "ed344848133c6d389c6a2b342eb11d60ab8f1259"
+    },
+    {
+      "path": "api9861-upload-and-direct-helpers.json",
+      "bytes": 18443,
+      "sha256": "3a17832a52525bc96ac0807d75e471c8520c6a69ebccadb6c8176f7cf10aec44",
+      "source": "/opt/quant-fabric/06_services/cloud-hub-api/main.py",
+      "gitblob": "05b1fb5625f0bc311b94d600e69eb14281e6afa2"
+    },
+    {
+      "path": "native_execution_result_custody.py",
+      "bytes": 6883,
+      "sha256": "4c3ef320179caabfd2c19c18ffdbedac996e4202331344f7fbf0816199926607",
+      "source": "/opt/quant-fabric/11_packages/research_supply/run-source-e9c577d246ad8604b8ecdfe4f5a485a941fce246d69d1ebfff3de95db5165ac6/runtime/native_execution_result_custody.py",
+      "gitblob": "41248d7cda73a31d8acaa479328efc55859526dc"
+    },
+    {
+      "path": "original_export_consumer.py",
+      "bytes": 13221,
+      "sha256": "77876edb1e695453e5f997a0961b5e421130325d06965f743b1c0c9bccff3c27",
+      "source": "/opt/quant-fabric/11_packages/research_supply/run-source-e9c577d246ad8604b8ecdfe4f5a485a941fce246d69d1ebfff3de95db5165ac6/runtime/original_export_consumer.py",
+      "gitblob": "92a21088a78119e4bad90f734e4a93ed5b9fd3dd"
+    },
+    {
+      "path": "producer_attestation.py",
+      "bytes": 10246,
+      "sha256": "c963999025039424b9528c732d062f8d15eb39f6629be5d07fdfd9694ce47567",
+      "source": "/opt/quant-fabric/10_scripts/producer_attestation.py",
+      "gitblob": "dc56d4046c0f8689fc1fe5fd92ccf12345b2654d"
+    },
+    {
+      "path": "v8_canonical_kernel.py",
+      "bytes": 16604,
+      "sha256": "20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97",
+      "source": "/opt/quant-fabric/10_scripts/v8_canonical_kernel.py",
+      "gitblob": "76d902722541e461536539b0cc31f0c37502196d"
+    }
+  ],
+  "original_bytes": 119471,
+  "verified": true
+}

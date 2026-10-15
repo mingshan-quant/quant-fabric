@@ -1,0 +1,8 @@
+{
+  "original_commit": "c1090b578c01acae7b6ea7ac340bef153896857d",
+  "original_index_declared_total": 113357,
+  "mechanical_sum_of_seven_exact_originals": 119471,
+  "per_member_sha_size_gitblob_all_match": true,
+  "source_index_bytes_preserved": true,
+  "interpretation": "original aggregate counter typo; individual source identities unchanged; still below original196608 bound"
+}

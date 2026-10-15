@@ -1,0 +1,26 @@
+{
+  "findings": [
+    {
+      "evidence": "Original _program_runtime file_sha(ep) runs before FT9 read_received(MAX_DOCUMENT); original file_sha uses path.read_bytes. Later limits do not bound that first allocation/hash.",
+      "expected": "Use bounded received read/hash for every FT9 initial and subsequent document read; preserve legacy source branch.",
+      "id": "FT9_DOCUMENT_UNBOUNDED_FIRST_HASH",
+      "severity": "P2",
+      "sha256": "0c25ecfe5f0b1bb2f3cf958b4d35ef30e358c35eb2a822f5e8143a0e7e0a06c8",
+      "source": "forward_run/research_program_controller.py"
+    },
+    {
+      "evidence": "Both ACKs and pair ACK receipt saved. First capsule sidecar retires; report sidecar retirement fails. replay(report sidecar) reuploads both bytes but unconditionally reads missing capsule sidecar, preventing retirement of remaining pending sidecar.",
+      "expected": "Recover exact pair metadata from immutable saved ACK receipt or otherwise validate remaining sibling without requiring the already retired sidecar. Payloads/receipts/old UNKNOWN remain retained.",
+      "id": "PARTIAL_METADATA_RETIREMENT_REPLAY_DEAD_END",
+      "severity": "P2",
+      "sha256": "043c8f22fcc18a61ca26e5715b76cbfb11efa0f8d62b16e237c593d6ef970360",
+      "source": "runtime/qf_ft9_evidence_transport_r1.py"
+    }
+  ],
+  "historical_capacity_P2": "STATIC_CAPACITY_CE.json; capacity repair awaiting current frozen pure fixtures.",
+  "schema": "independent_FT9_capsule_R2_static_findings",
+  "snapshot_sha256": "7f07c647d6ddb414f464538dc2deca2f5c490bf111d156a956391f46573eb9a1",
+  "status": "NO_GO_AT_R2_PENDING_FORWARD_REPAIR",
+  "tests_attempted": "Exact R2 temporary source-copy verification stopped on concurrent author forward source hash mismatch before any test execution; no test result asserted.",
+  "verification_boundary": "Static source/data-flow findings only; no actual Windows/native/network/DB/SDK/Signer/RuleR2."
+}

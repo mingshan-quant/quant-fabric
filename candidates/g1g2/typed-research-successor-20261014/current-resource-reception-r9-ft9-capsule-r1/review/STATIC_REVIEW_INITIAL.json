@@ -1,0 +1,54 @@
+{
+  "author_files_edited": false,
+  "author_three_member_current_capture": [
+    {
+      "bytes": 12615,
+      "path": "runtime/qf_ft9_received_cost_r1.py",
+      "sha256": "0fabb6f4800b47cf01b0e741ec2f08f7a439b0cd4e0c61da8432707832992b6c"
+    },
+    {
+      "bytes": 12427,
+      "path": "runtime/qf_ft9_evidence_transport_r1.py",
+      "sha256": "6d4da4acad9a9399192776be468f710c7d2a801a235682c087979a206a65ed42"
+    },
+    {
+      "bytes": 5644,
+      "path": "integration/compose_worker_delta.py",
+      "sha256": "b4f54081e1409a0ad6ff5697913aeab04ecdeab3527e439ee592358825a8d299"
+    }
+  ],
+  "findings": [
+    {
+      "evidence": "STATIC_CAPACITY_CE.json",
+      "id": "MINIMUM100_TRADE_CASHFLOW_CANNOT_FIT_128K_SUMMARY",
+      "severity": "P2",
+      "state": "Author repair in progress; not verified as frozen."
+    }
+  ],
+  "five_cost_sources_sha_exact": true,
+  "not_run": [
+    "verification/test_received.py",
+    "any cost/producer recomputation",
+    "actual upload/client/API",
+    "Worker or Thread/Job/native",
+    "DB/Hub/Windows/network/SDK/Signer/RuleR2"
+  ],
+  "open_applicability_check": "authenticate requires both runtime_instance_id and worker_generation. Original producer _identity_from includes worker_generation only if the canonical node actually provides it; the positive synthetic receipt must not invent that field as evidence of the original interface. Parent notified; not a confirmed CE.",
+  "original_packet": {
+    "all_bytes_SHA256_Gitblob_verified": true,
+    "all_slice_body_bytes_SHA256_and_AST_parse_verified": true,
+    "bytes": 119471,
+    "commit": "c1090b578c01acae7b6ea7ac340bef153896857d",
+    "members": 7,
+    "slice_bodies": 18
+  },
+  "schema": "independent_FT9_capsule_initial_static_review",
+  "scope_limits": "Static code/body and own AST/JSON-size calculation only. No final source, runtime, resource, grant, deployment or economic acceptance; 17.760256CNY old UNKNOWN cannot be released.",
+  "static_interface_observations": [
+    "Original /api/evidence/upload accepts the exact node/task/evidence type multipart/file shape and claim-id/lease-token/worker-generation headers used by the new sender. New bounded response requires stored plus matching bytes/hash and refuses duplicate_local; ACK remains an observation, not canonical Hub custody.",
+    "Queue metadata names task/claim/generation/type/sibling file/hash/context SHA only. No lease token, full task params, capsule base64 or raw source is persisted in sidecars. Compact active/result response has a separate8KiB limit. Original queue/flush participant entry/finally guards are retained by source composition, typed metadata avoids legacy mutation/deletion.",
+    "Hub adapter checks original canonical task/node/claim lineage, producer attestation, Hub-computed artifact binding, runtime identity, commit order, current received-file size/hash, bounded source receipt histories and actual result-object bytes before private original native/cashflow replay. Its helper arguments still need the actual original transaction source wiring.",
+    "Static replay path consumes the same original admitted STARTED window and claim. It does not launch an engine, acquire a new grant, release an old reservation or delete retained files. Complete original adopted-source/index/loaded-method composition is still required; source examples are not an install receipt."
+  ],
+  "verdict": "NO_FINAL_GO_DRAFT_STATIC_ONLY"
+}

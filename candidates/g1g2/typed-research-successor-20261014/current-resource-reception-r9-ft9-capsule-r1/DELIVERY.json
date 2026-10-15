@@ -1,0 +1,22 @@
+{
+  "schema": "FT9_received_capsule_fixed_delivery_r1",
+  "git_relative_directory": "candidates/g1g2/typed-research-successor-20261014/current-resource-reception-r9-ft9-capsule-r1",
+  "manifest": {
+    "path": "MANIFEST.json",
+    "bytes": 18406,
+    "sha256": "a9a4de69239c21a5e4f03099ef918bdfe7e7b427ec6bbcf98f8fc8168d138172"
+  },
+  "payload_files": 73,
+  "payload_bytes": 745123,
+  "review": {
+    "path": "review/FINAL_SOURCE_REVIEW_R3.json",
+    "bytes": 8044,
+    "sha256": "7d436d327ec8a1803d483ff72a7ae70020012b6b899555e41d42c6da78524560"
+  },
+  "source_acceptance": "SOURCE_AND_ISOLATED_SYNTHETIC_CHECKS_ACCEPTED",
+  "native_or_economic_acceptance": false,
+  "production_calls": 0,
+  "same_window_recovery_only": true,
+  "postsettlement_recovery": "HOLD; not implemented or qualified",
+  "old_frozen_193_194_changed": false
+}
