@@ -1,0 +1,53 @@
+{
+  "schema": "worker305_original_maintenance_dependency_slices_r1",
+  "original_git_commit": "88cb133664dc693982899b731dfef469e43ba8bc",
+  "original_git_path": "candidates/g1g2/worker305-source-build-20261015/worker-next-single-composition-r1/candidate/package-source/local_worker_client.py",
+  "original_source_sha256": "0204c4bd7626bb402a1bc8c4441d649187c3db8b360b26604a0043ae679d7f33",
+  "slices": [
+    {
+      "method": "_acquire_instance_lock",
+      "start_line": 793,
+      "end_line": 814,
+      "sha256": "ccdd36b58521f2f4eb6ed80366d2726dff3dce5bba03173d9402b65834e8d21e",
+      "original_utf8": "    def _acquire_instance_lock(self) -> bool:\n        \"\"\"Own one worker instance without killing a healthy peer.\"\"\"\n        handle = self._instance_lock_path.open(\"a+b\")\n        handle.seek(0, os.SEEK_END)\n        if handle.tell() == 0:\n            handle.write(b\"0\")\n            handle.flush()\n        handle.seek(0)\n        try:\n            if platform.system() == \"Windows\":\n                import msvcrt\n\n                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)\n            else:\n                import fcntl\n\n                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)\n        except (OSError, IOError):\n            handle.close()\n            return False\n        self._instance_lock_handle = handle\n        return True\n"
+    },
+    {
+      "method": "_release_instance_lock",
+      "start_line": 816,
+      "end_line": 837,
+      "sha256": "a6b76f6766656bca44228519b0b13665079b80951a734f5d4b3aae647426aef8",
+      "original_utf8": "    def _release_instance_lock(self) -> None:\n        from qf_typed_resource_heartbeat_r1 import retire_and_drain\n        retire_and_drain(self, final=True)\n        handle = self._instance_lock_handle\n        if not handle:\n            return\n        try:\n            handle.seek(0)\n            if platform.system() == \"Windows\":\n                import msvcrt\n\n                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)\n            else:\n                import fcntl\n\n                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)\n        except Exception:\n            pass\n        try:\n            handle.close()\n        finally:\n            self._instance_lock_handle = None\n"
+    },
+    {
+      "method": "_manifest_identity_hash",
+      "start_line": 839,
+      "end_line": 843,
+      "sha256": "71041f04c3a3ac841d017553f37b602ef27c38bf74218b539084aba7e06ac6cf",
+      "original_utf8": "    def _manifest_identity_hash(self, manifest: dict) -> str:\n        encoded = json.dumps(\n            manifest, ensure_ascii=False, sort_keys=True, separators=(\",\", \":\")\n        ).encode(\"utf-8\")\n        return hashlib.sha256(encoded).hexdigest()\n"
+    },
+    {
+      "method": "_local_package_identity",
+      "start_line": 900,
+      "end_line": 960,
+      "sha256": "2b89fd48132efbd458af0ce963b8efb27a2f9f557dc20d52e088db5cfcdfbd0a",
+      "original_utf8": "    def _local_package_identity(self, force: bool = False) -> dict:\n        now_mono = time.monotonic()\n        if (\n            not force\n            and self._package_identity_cache\n            and now_mono - self._package_identity_checked_monotonic < 30\n        ):\n            return dict(self._package_identity_cache)\n        actual_source_hash = file_hash(str(Path(__file__).resolve()))\n        identity = {\n            \"worker_version\": VERSION,\n            \"runtime_source_hash\": self._runtime_source_hash,\n            \"disk_source_hash\": actual_source_hash,\n            \"package_hash\": \"\",\n            \"manifest_source_hash\": \"\",\n            \"manifest_identity_hash\": \"\",\n            \"package_identity_status\": \"unproven\",\n            \"identity_proven\": False,\n            \"package_file_mismatches\": [],\n        }\n        manifest_candidates = []\n        release_manifest = Path(__file__).resolve().parent / \"worker_release_manifest.json\"\n        if release_manifest.is_file():\n            try:\n                manifest_candidates.append((\n                    \"release_manifest_proof\",\n                    json.loads(release_manifest.read_text(encoding=\"utf-8\")),\n                ))\n            except Exception as exc:\n                identity[\"release_manifest_error\"] = str(exc)[:500]\n        if self._installed_identity_path.is_file():\n            try:\n                cached = json.loads(self._installed_identity_path.read_text(encoding=\"utf-8\"))\n                cached_manifest = cached.get(\"manifest\")\n                if isinstance(cached_manifest, dict):\n                    manifest_candidates.append((\"cached_manifest_proof\", cached_manifest))\n            except Exception as exc:\n                identity[\"cached_manifest_error\"] = str(exc)[:500]\n        try:\n            manifest_candidates.append((\n                \"manifest_and_files_proven\",\n                self._fetch_worker_manifest(timeout=8),\n            ))\n        except Exception as exc:\n            identity[\"package_identity_error\"] = str(exc)[:500]\n\n        for status, manifest in manifest_candidates:\n            candidate = self._identity_from_manifest(manifest, status=status)\n            if not candidate.get(\"identity_proven\", False):\n                continue\n            candidate[\"verified_at\"] = now_iso()\n            identity.update(candidate)\n            if status == \"manifest_and_files_proven\":\n                atomic_write_json(\n                    self._installed_identity_path,\n                    {**identity, \"manifest\": manifest},\n                )\n            break\n        self._package_identity_cache = dict(identity)\n        self._package_identity_checked_monotonic = now_mono\n        return identity\n"
+    },
+    {
+      "method": "_runtime_identity",
+      "start_line": 962,
+      "end_line": 986,
+      "sha256": "14b8c1033b9b88c1ee4e8d35a47b0db22dfd531e66e16445986e9f27e8d0df2f",
+      "original_utf8": "    def _runtime_identity(self, state: str = \"running\") -> dict:\n        package = self._local_package_identity()\n        return {\n            \"schema_version\": \"worker_runtime_identity_v1\",\n            \"node_id\": self.node_id,\n            \"worker_version\": VERSION,\n            \"package_hash\": package.get(\"package_hash\", \"\"),\n            \"package_identity_status\": package.get(\"package_identity_status\", \"\"),\n            \"runtime_source_hash\": self._runtime_source_hash,\n            \"disk_source_hash\": package.get(\"disk_source_hash\", \"\"),\n            \"manifest_source_hash\": package.get(\"manifest_source_hash\", \"\"),\n            \"manifest_identity_hash\": package.get(\"manifest_identity_hash\", \"\"),\n            \"runtime_instance_id\": self._runtime_instance_id,\n            \"runtime_pid\": os.getpid(),\n            \"process_started_at\": self._process_started_at,\n            \"heartbeat_at\": now_iso(),\n            \"current_task\": self.config.get(\"current_task\", \"\"),\n            \"current_claim_id\": self._current_claim_context.get(\"claim_id\", \"\"),\n            \"lease_token\": self._current_claim_context.get(\"lease_token\", \"\"),\n            \"worker_generation\": self._runtime_instance_id,\n            \"runtime_state\": state,\n            \"activation_nonce\": self._activation_nonce,\n            \"startup_owner\": self._startup_owner,\n            \"supervision_contract\": \"single_owner_foreground_v1\",\n        }\n"
+    }
+  ],
+  "constructor_bindings": [
+    {
+      "line": 725,
+      "original_utf8": "        self._instance_lock_path = self.work_dir / f\"{self.node_id}.worker.instance.lock\"\n"
+    },
+    {
+      "line": 726,
+      "original_utf8": "        self._runtime_identity_path = self.work_dir / \"worker_runtime_identity.json\"\n"
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "schema": "full_namespace_adoption_review_snapshot_r2",
+  "members": [
+    {
+      "path": "adopt_namespace.py",
+      "bytes": 28364,
+      "sha256": "56f54731d2a9ebba23bf486117bab05d9d40978f6ced49e136ae04d34d65f173"
+    },
+    {
+      "path": "maintenance_host_backend.ps1",
+      "bytes": 9317,
+      "sha256": "9b8f9dcfb4409a9e25a9ccf80f680072421dccfdd0e85a69791d625eb06d60ae"
+    },
+    {
+      "path": "test_source.py",
+      "bytes": 19524,
+      "sha256": "54e50205c1ca3efde58e2d84dd35f68667702750b808d8dc7c6b3c2bd05598c2"
+    },
+    {
+      "path": "README.md",
+      "bytes": 7287,
+      "sha256": "c5be1fa093a5312db42637bbcf4c812255d06cd740057abe2e87f4d33cb804d2"
+    },
+    {
+      "path": "CONTRACT.json",
+      "bytes": 2219,
+      "sha256": "e3cfeb74dcc75624ea456a336dfcfc26fb246c5cec44e9b1af5ba72301296b2a"
+    },
+    {
+      "path": "BINDING_SCHEMA.json",
+      "bytes": 1158,
+      "sha256": "6e4ae3ca488fcc006c3a5ef86e2448862119959f61ed07cab1c38a1529aa968a"
+    },
+    {
+      "path": "FAILURE_HISTORY.json",
+      "bytes": 3227,
+      "sha256": "12c46630ad845c0e7cc5fdd0e8a1819de50cf7439ecbcce549b0d2d31935c140"
+    },
+    {
+      "path": "RECEPTION_EXPECTED.json",
+      "bytes": 3433,
+      "sha256": "88c8631d9d8ee422654e9404ef6708d8b543cced964eb341c9a7e6211410efc6"
+    },
+    {
+      "path": "RECEPTION.json",
+      "bytes": 3471,
+      "sha256": "1894d4b2ac98960aa9663da48f8ce743ebf51dae6046235124f66698f152ee39"
+    },
+    {
+      "path": "ORIGINAL_REUSE.json",
+      "bytes": 734,
+      "sha256": "3188f5fbfa19593662b7755c7f6cf26c5ddee1eeed6faf139a109702983f9c22"
+    },
+    {
+      "path": "AUTHOR_RESULTS.json",
+      "bytes": 10578,
+      "sha256": "5383e247e5cc878f7a61694b34fcc5df86c0b1e23aaabce1140618b0675dc3e7"
+    },
+    {
+      "path": "AUTHOR_STDOUT.json",
+      "bytes": 8360,
+      "sha256": "4773463e6e43d2794a53385d44edfd4000cb54e8e9d76539b9e0e80592a5f46c"
+    },
+    {
+      "path": "inputs/worker305.original-methods.json",
+      "bytes": 7885,
+      "sha256": "489c96415942c44781e52c0d0e447192bdfbe5062a4bad0e59ab49a7b02688f5"
+    },
+    {
+      "path": "inputs/BUILD_DEFINITION.json",
+      "bytes": 6007,
+      "sha256": "a92322f38711dcb15db8f0453a6a8d85d00512b36aeb2a18d0739f2115013a7e"
+    },
+    {
+      "path": "inputs/Install-WorkerHostScheduledTask.ps1",
+      "bytes": 10495,
+      "sha256": "16a169a9e1b78e443209d64b4a4d1db3d9d80ecd17a88188f1c2f739092e5382"
+    },
+    {
+      "path": "inputs/RELEASE_IDENTITY.json",
+      "bytes": 1365,
+      "sha256": "02b6f5d8d35d07613bfb1acdbafce00f401deb2d97e3787b8669fe9c6da03993"
+    },
+    {
+      "path": "inputs/Recover-QuantFabricWorker.ps1",
+      "bytes": 9336,
+      "sha256": "cd8354f5938e45d85806472578bfdfe5fa1a856c5440c9f7c562c0d85aa695b7"
+    },
+    {
+      "path": "inputs/SEMANTIC_MANIFEST.json",
+      "bytes": 80907,
+      "sha256": "0a09dbe016e8972ba89acffa4824695ea1a77682ba36d8ceef3094c85766f7d8"
+    },
+    {
+      "path": "inputs/Start-QuantFabricWorker.ps1",
+      "bytes": 1878,
+      "sha256": "189ec1fed5db85e63621cc2ae02ee10696da08224dc23c203e304b600c4a1974"
+    },
+    {
+      "path": "inputs/WorkerHost.ps1",
+      "bytes": 4320,
+      "sha256": "58ef7f1c993365525c6d5c4e1851e6cb611c80ad4cbd90374b86ed14d78d6d32"
+    },
+    {
+      "path": "inputs/build_definition.py",
+      "bytes": 19905,
+      "sha256": "ee269de88b82a87bb2e92b0a43e9a859d9aaf75874892704bb1752d0a0c3cfab"
+    },
+    {
+      "path": "inputs/local-worker-client_windows_v1.1.23.195_manifest.json",
+      "bytes": 95499,
+      "sha256": "424a493dea94cba3a0426885e702ea00deabaaaa2e816e30ebd62a7036f7ca89"
+    },
+    {
+      "path": "test_helper_cleanup.py",
+      "bytes": 4067,
+      "sha256": "17d23f3fef19180ca1cd3588065d791b1c8f161f1aa9100cf14abd28850f93de"
+    },
+    {
+      "path": "AUTHOR_HELPER_R2_RESULTS.json",
+      "bytes": 1284,
+      "sha256": "68ee24f07257df968eb9db5ab94d12a376dc9f9661b59b9c985a1307a3ca9b8b"
+    },
+    {
+      "path": "AUTHOR_HELPER_R2_STDOUT.json",
+      "bytes": 1022,
+      "sha256": "bd1842f4cf3f925049a6a3b9740dd7f3df795fdb2e8fa3c7c9b3f6dd97d18b98"
+    }
+  ],
+  "files": 25,
+  "bytes": 341642,
+  "prior_rejected_snapshot_sha256": "7e5c9d37892005a11e43b3327c06c790467a0c5a9a613ad33dd5809603c1ef6f",
+  "executable_delta": "one private bounded_child function only; all other function/class AST and backend bytes retained",
+  "allowed_review": "Static + own tiny Python byte/sleep child lifecycle fixtures and explicitfakecleanup; no Windows/PowerShell/SDK/network/DB/Signer/old protected action",
+  "native_acceptance": false
+}

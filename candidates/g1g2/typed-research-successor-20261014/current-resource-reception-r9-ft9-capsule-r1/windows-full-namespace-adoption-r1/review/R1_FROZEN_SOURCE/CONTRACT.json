@@ -1,0 +1,55 @@
+{
+  "schema": "original_Windows_Host_full_namespace_adoption_contract_r1",
+  "status": "SOURCE_CANDIDATE_NOT_NATIVE_ACCEPTED",
+  "package_sha256": "36ad1d28224bac49c25d92291c699000384d7a3c010896ae3da8144dd6402119",
+  "raw_manifest_sha256": "424a493dea94cba3a0426885e702ea00deabaaaa2e816e30ebd62a7036f7ca89",
+  "semantic_manifest_sha256": "0a09dbe016e8972ba89acffa4824695ea1a77682ba36d8ceef3094c85766f7d8",
+  "worker_source_sha256": "0204c4bd7626bb402a1bc8c4441d649187c3db8b360b26604a0043ae679d7f33",
+  "members": 305,
+  "nested_members": 165,
+  "expanded_original_member_bytes": 6813828,
+  "zip_bytes": 2777588,
+  "limits": {
+    "ZIP": 16777216,
+    "expanded": 33554432,
+    "members": 512,
+    "each_member": 4194304,
+    "manifest": 262144,
+    "backend_stdout": 65536,
+    "backend_stderr": 65536,
+    "C_free_source_recovery_minimum": 41943040,
+    "journal_records": 64,
+    "journal_record_bytes": 4096,
+    "backend_seconds": 20,
+    "Host_marker_grace_seconds": 10,
+    "process_closure_seconds": 90,
+    "activation_observation_seconds": 90
+  },
+  "interval_fence": [
+    "single global maintenance mutex",
+    "fixed original disabled SYSTEM task and exact action/source/XML fingerprint",
+    "all visible original-node candidate processes absent and no unreadable candidate interpreter",
+    "both original Host mutex namespaces acquired",
+    "original Worker instance file one-byte lock acquired",
+    "critical pointer/config readback under original locks"
+  ],
+  "stop_policies": [
+    "host_exit_only",
+    "exact_owned_task_stop_preserve_UNKNOWN"
+  ],
+  "recovery": "same saved binding; exact old pointer/absence only; incomplete own transactions; no effect rewind or claim/outbox edits; unresolved state remains HELD",
+  "not_touched": [
+    "frozen193/194",
+    "capsule3e7281f5 original75files",
+    "D safeguards/Root",
+    "Hub publisher",
+    "old task claims/pending/outbox",
+    "17.760256CNY HELD/UNKNOWN",
+    "100CNY/BJT and24h2GB rules"
+  ],
+  "execution_inputs": "BINDING_SCHEMA.json; no future live generation or idle fabricated",
+  "source_only": true,
+  "native_PowerShell_CIM_Task_locks_activation_accepted": false,
+  "new_grant_or_economic_result": false,
+  "production_calls": 0
+}

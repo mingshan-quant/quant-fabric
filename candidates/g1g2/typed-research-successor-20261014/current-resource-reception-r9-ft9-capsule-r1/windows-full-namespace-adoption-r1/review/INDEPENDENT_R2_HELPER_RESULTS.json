@@ -1,0 +1,54 @@
+{
+  "schema": "full_namespace_helper_cleanup_source_checks_r2",
+  "tests": 11,
+  "cases": [
+    {
+      "name": "reader_start_1_first_failure",
+      "status": "PASS"
+    },
+    {
+      "name": "reader_start_1_owned_child_reaped",
+      "status": "PASS"
+    },
+    {
+      "name": "reader_start_1_pipes_closed",
+      "status": "PASS"
+    },
+    {
+      "name": "reader_start_2_first_failure",
+      "status": "PASS"
+    },
+    {
+      "name": "reader_start_2_owned_child_reaped",
+      "status": "PASS"
+    },
+    {
+      "name": "reader_start_2_pipes_closed",
+      "status": "PASS"
+    },
+    {
+      "name": "loop_failure_primary_preserved",
+      "status": "PASS"
+    },
+    {
+      "name": "loop_failure_own_child_reaped_and_pipes_closed",
+      "status": "PASS"
+    },
+    {
+      "name": "secondary_cleanup_error_never_masks_primary",
+      "status": "PASS"
+    },
+    {
+      "name": "forward_helper_success_still_bounded",
+      "status": "PASS"
+    },
+    {
+      "name": "forward_helper_overflow_still_refused",
+      "status": "PASS"
+    }
+  ],
+  "only_actual_children": "own tiny Python byte/sleep fixtures; all reaped; no original program or Windows action",
+  "production_or_network_calls": 0,
+  "PowerShell_or_Windows_executed": false,
+  "native_acceptance": false
+}

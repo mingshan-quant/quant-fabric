@@ -1,0 +1,44 @@
+{
+  "scope": "Source and isolated fixtures only; no Windows/native failure was manufactured",
+  "findings": [
+    {
+      "stage": "ORIGINAL_RECEPTION_SCRIPT",
+      "initial_failure": "AssertionError inputs/RELEASE_IDENTITY.json",
+      "cause": "Author reception helper matched the first basename in a packet containing multiple release identities",
+      "repair": "Exact full source paths and expected Git blobs now define RECEPTION_EXPECTED; ten actual bytes match. No original artifact drift inferred."
+    },
+    {
+      "stage": "FIRST64_SOURCE_FIXTURES",
+      "limitation": "Fake OS returned quiescence and did not expose healthy Worker's lack of stop-marker polling",
+      "independent_P2": "Original marker alone cannot drain healthy synchronous Worker",
+      "repair": "Explicit bound stop policy, exact original disabled ScheduledTask stop or marker-only refusal; independent process absence and original lock gates remain. No generic process kill."
+    },
+    {
+      "independent_P2": "Journal append failure after Start could mask primary refusal and skip rollback",
+      "repair": "Nonthrowing diagnostic persistence, primary failure retained and containment attempted even if journal/fsync fails; source regression added."
+    },
+    {
+      "independent_P2": "CLI reread raw manifest after verifying first bytes",
+      "repair": "One raw byte object retained through verify and staging; no second unpinned manifest read."
+    },
+    {
+      "independent_P2": "EXACT_TASK_STOP_INTENT crash not admitted by same-transaction recovery",
+      "repair": "Known unfinished phase admitted under original binding/old-pointer/fingerprint/lock gates; completed phases refuse; crash regression added."
+    },
+    {
+      "independent_P2": "Dangling pointer alias could pass exists()==false as original absence",
+      "repair": "lstat-only absence classification; dangling alias refused before supervisor mutation; regression passes."
+    },
+    {
+      "independent_P2": "Ancestor alias could redirect early helper temp writes before backend ACL validation",
+      "repair": "Every existing directory ancestor checked before creating source paths; helper uses separately bounded RAM pipes with no stdio temp files or early work mkdir. Alias regressions pass."
+    },
+    {
+      "stage": "AUTHOR_TEST_LITERAL",
+      "failure": "SyntaxError in one test string after adding exact root TaskPath",
+      "repair": "Only test literal quoting corrected; not a Windows source/runtime failure."
+    }
+  ],
+  "old193_194_or_capsule_frozen_changed": false,
+  "production_calls": 0
+}

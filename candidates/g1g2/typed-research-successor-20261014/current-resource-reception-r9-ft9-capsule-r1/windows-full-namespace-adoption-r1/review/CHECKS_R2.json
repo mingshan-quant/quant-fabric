@@ -1,0 +1,12 @@
+{
+  "schema": "independent_maintenance_r2_delta_checks",
+  "snapshot_sha256": "4c3ca9ba41b6f9d0d11a48fdbfa88d94af0294cdd9259c9f675f6c2f6f6ac795",
+  "verified_members": 25,
+  "verified_bytes": 341642,
+  "only_helper_ast_changed": true,
+  "backend_bytes_unchanged": true,
+  "old89_script_bytes_unchanged": true,
+  "old89_reused_not_rerun": true,
+  "new_cleanup_cases": 11,
+  "new_cleanup_cases_all_pass": true
+}

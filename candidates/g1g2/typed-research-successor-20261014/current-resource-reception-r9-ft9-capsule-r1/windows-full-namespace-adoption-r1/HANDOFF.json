@@ -1,0 +1,40 @@
+{
+  "schema": "full_namespace_adoption_Main_handoff_r1",
+  "source_scope": "new maintenance child directory only; frozen capsule75files and193/194/305ZIP unchanged",
+  "read_first": [
+    "README.md",
+    "CONTRACT.json",
+    "BINDING_SCHEMA.json",
+    "SOURCE_REVIEW_INPUTS_R2.json",
+    "review/FINAL_SOURCE_REVIEW_R2.json",
+    "MANIFEST.json"
+  ],
+  "future_live_integrator": "Main only; no competition with Hub publisher",
+  "actual_target_source": "88cb133664dc693982899b731dfef469e43ba8bc fixed305 source/build selection; SourceGOea07fe64 andBuildGO7d52efc0 reused, not reissued",
+  "necessary_local_inputs": [
+    "actual exact ZIP36ad1d28",
+    "rawmanifest424a493d",
+    "semantic0a09dbe0",
+    "Main actual late binding per BINDING_SCHEMA, with explicit stop_policy and original maintenance acceptance reference"
+  ],
+  "source_test_counts": {
+    "previous89": "R1 source fixtures independently passed, qualification retained only for unchanged applicable behavior",
+    "forward_helper11": "author and nonauthor11PASS on fixed R2; unchanged prior89 source results reused"
+  },
+  "native_execution_not_done": [
+    "no PowerShell parser/Windows in selected executor",
+    "no QQ or Windows repair message",
+    "no task claim/retry/refund",
+    "no actual new Worker generation/idle",
+    "no D initialization/researchgrant/economic result"
+  ],
+  "current_operational_boundary": "Main reports original193 crashloop and7981pending; source delivery does not alter that fact or bypass Mac native QQ unlock. Native current facts must be captured on actual execution.",
+  "old_budget_and_unknown": "100CNY/BJT,24h2GB,17.760256 HELD/UNKNOWN and all claims/outboxes retained; no Root change.",
+  "source_verdict": "LIMITED_SOURCE_ACCEPT_R2_NO_NATIVE_OR_DEPLOYMENT_ACCEPTANCE",
+  "review": {
+    "path": "review/FINAL_SOURCE_REVIEW_R2.json",
+    "bytes": 6246,
+    "sha256": "61d06f40ba70b4c22ea6a514d64d1c721c1e393a3d2981d967106a43e747ff3e"
+  },
+  "phase_budget_note": "Backend20s is owned-helper execution deadline plus bounded reap/join cleanup; phase90s limits can overrun by one backend call. Actual I/O stalls and original Windows runtime/outer execution timeout require Main qualification."
+}

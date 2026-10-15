@@ -1,0 +1,6 @@
+{
+  "frozen_parent_commit": "3e7281f52279020676a796155b8a7b0499bdeb3e",
+  "manifest_sha256": "a9a4de69239c21a5e4f03099ef918bdfe7e7b427ec6bbcf98f8fc8168d138172",
+  "all73_payload_members_byte_identical": true,
+  "new_write_scope": "windows-full-namespace-adoption-r1 only"
+}

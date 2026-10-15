@@ -1,0 +1,20 @@
+{
+  "schema": "full_namespace_maintenance_delivery_r2",
+  "path": "candidates/g1g2/typed-research-successor-20261014/current-resource-reception-r9-ft9-capsule-r1/windows-full-namespace-adoption-r1",
+  "payload_files": 63,
+  "payload_bytes": 725917,
+  "manifest": {
+    "path": "MANIFEST.json",
+    "bytes": 15261,
+    "sha256": "e9658499fd375eb7bb83ba0b6230a8a64020027650db3bc1054366303f14af69"
+  },
+  "review": {
+    "path": "review/FINAL_SOURCE_REVIEW_R2.json",
+    "bytes": 6246,
+    "sha256": "61d06f40ba70b4c22ea6a514d64d1c721c1e393a3d2981d967106a43e747ff3e"
+  },
+  "source_verdict": "SOURCE_AND_ISOLATED_SYNTHETIC_CHECKS_ACCEPTED",
+  "native_acceptance": false,
+  "old_capsule193194_or305_package_modified": false,
+  "production_calls": 0
+}

@@ -1,0 +1,15 @@
+{
+  "schema": "exact_received_original_logical_reuse_r1",
+  "commit": "88cb133664dc693982899b731dfef469e43ba8bc",
+  "repository_root": "candidates/g1g2/worker305-source-build-20261015/",
+  "members": [
+    {
+      "path": "worker-next-single-composition-r1/candidate/package-source/local_worker_client.py",
+      "bytes": 731536,
+      "sha256": "0204c4bd7626bb402a1bc8c4441d649187c3db8b360b26604a0043ae679d7f33",
+      "local": "inputs/worker305.source.txt",
+      "gitblob": "64d94173edf81713a14b92d0b2821b35b99b717f"
+    }
+  ],
+  "meaning": "Entire Worker actually read/hash checked; reuse immutable original Git object rather than retransmit731536B. Necessary original method slices included. No current runtime fact inferred."
+}

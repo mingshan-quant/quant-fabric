@@ -1,0 +1,408 @@
+{
+  "schema": "full_namespace_adoption_source_checks_r1",
+  "cases": [
+    {
+      "name": "actual_raw_manifest_identity",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_semantic_identity_and_canonicalization",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_complete305_inventory_165_nested",
+      "status": "PASS"
+    },
+    {
+      "name": "actual_source_and_package_pins",
+      "status": "PASS"
+    },
+    {
+      "name": "original_Host_and_backend_exact_source_pins",
+      "status": "PASS"
+    },
+    {
+      "name": "all_actual_names_preserved_without_flatten",
+      "status": "PASS"
+    },
+    {
+      "name": "synthetic305_complete_exact_ZIP_verification",
+      "status": "PASS"
+    },
+    {
+      "name": "wrong_frozen_package_hash",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "ARTIFACT_IDENTITY"
+    },
+    {
+      "name": "ZIP_bytes_mutation",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "ARTIFACT_IDENTITY"
+    },
+    {
+      "name": "raw_manifest_mutation",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "ARTIFACT_IDENTITY"
+    },
+    {
+      "name": "semantic_bytes_mutation",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "ARTIFACT_IDENTITY"
+    },
+    {
+      "name": "unsafe_member_'../escape'",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "WINDOWS_MEMBER_ALIAS"
+    },
+    {
+      "name": "unsafe_member_'/absolute'",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "MEMBER_PATH"
+    },
+    {
+      "name": "unsafe_member_'C:/evil'",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "MEMBER_PATH"
+    },
+    {
+      "name": "unsafe_member_'dir\\\\evil'",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "MEMBER_PATH"
+    },
+    {
+      "name": "unsafe_member_'x:stream'",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "MEMBER_PATH"
+    },
+    {
+      "name": "unsafe_member_'NUL.txt'",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "WINDOWS_MEMBER_ALIAS"
+    },
+    {
+      "name": "unsafe_member_'CON'",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "WINDOWS_MEMBER_ALIAS"
+    },
+    {
+      "name": "unsafe_member_'a.'",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "WINDOWS_MEMBER_ALIAS"
+    },
+    {
+      "name": "unsafe_member_'x /a'",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "WINDOWS_MEMBER_ALIAS"
+    },
+    {
+      "name": "unsafe_member_'a//b'",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "MEMBER_PATH"
+    },
+    {
+      "name": "unsafe_member_'a/./b'",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "MEMBER_PATH"
+    },
+    {
+      "name": "unsafe_member_'a\\x00b'",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "WINDOWS_MEMBER_ALIAS"
+    },
+    {
+      "name": "unsafe_member_'a?b'",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "WINDOWS_MEMBER_ALIAS"
+    },
+    {
+      "name": "case_insensitive_member_collision",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "CASEFOLD_COLLISION"
+    },
+    {
+      "name": "file_directory_collision",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "FILE_DIRECTORY_COLLISION"
+    },
+    {
+      "name": "credential_config_never_installed",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "MUTABLE_OR_CREDENTIAL_MEMBER"
+    },
+    {
+      "name": "lifecycle_payload_never_installed",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "MUTABLE_OR_CREDENTIAL_MEMBER"
+    },
+    {
+      "name": "declared_file_size_mismatch",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "ZIP_MEMBER_SIZE"
+    },
+    {
+      "name": "declared_file_hash_mismatch",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "ZIP_MEMBER_BYTES"
+    },
+    {
+      "name": "symlink_archive_member",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "ZIP_MEMBER_KIND"
+    },
+    {
+      "name": "manifest_missing_member",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "ZIP_EXACT_INVENTORY"
+    },
+    {
+      "name": "duplicate_archive_member",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "ZIP_EXACT_INVENTORY"
+    },
+    {
+      "name": "ok_config_not_rewritten",
+      "status": "PASS"
+    },
+    {
+      "name": "ok_old_outbox_pending_UNKNOWN_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "ok_no_secret_export",
+      "status": "PASS"
+    },
+    {
+      "name": "ok_all305_and_165_nested_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "success_is_local_observation_not_Hub_acceptance",
+      "status": "PASS"
+    },
+    {
+      "name": "locks_disposed_before_original_Host_createdNew_start",
+      "status": "PASS"
+    },
+    {
+      "name": "successful_transaction_not_recoverable_as_failed",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "RECOVERY_POINTER_IDENTITY"
+    },
+    {
+      "name": "activation_config_not_rewritten",
+      "status": "PASS"
+    },
+    {
+      "name": "activation_old_outbox_pending_UNKNOWN_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "activation_no_secret_export",
+      "status": "PASS"
+    },
+    {
+      "name": "activation_all305_and_165_nested_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "failed_activation_rolls_back_only_pointer",
+      "status": "PASS"
+    },
+    {
+      "name": "candidate_effects_not_claimed_reverted",
+      "status": "PASS"
+    },
+    {
+      "name": "unsettled_config_not_rewritten",
+      "status": "PASS"
+    },
+    {
+      "name": "unsettled_old_outbox_pending_UNKNOWN_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "unsettled_no_secret_export",
+      "status": "PASS"
+    },
+    {
+      "name": "unsettled_all305_and_165_nested_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "unknown_tree_retains_disabled_HOLD_no_force_start",
+      "status": "PASS"
+    },
+    {
+      "name": "pointer_conflict_config_not_rewritten",
+      "status": "PASS"
+    },
+    {
+      "name": "pointer_conflict_old_outbox_pending_UNKNOWN_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "pointer_conflict_no_secret_export",
+      "status": "PASS"
+    },
+    {
+      "name": "pointer_conflict_all305_and_165_nested_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "foreign_pointer_not_overwritten_even_by_rollback",
+      "status": "PASS"
+    },
+    {
+      "name": "same_transaction_recovery_from_retained_HOLD",
+      "status": "PASS"
+    },
+    {
+      "name": "recovery_never_relaunches_candidate_or_resets_effects",
+      "status": "PASS"
+    },
+    {
+      "name": "rollback_restores_actual_original_pointer_absence",
+      "status": "PASS"
+    },
+    {
+      "name": "local_artifact_symlink_refused",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "PATH_ALIAS"
+    },
+    {
+      "name": "bounded_local_artifact_read",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "FILE_BOUND_OR_LINK"
+    },
+    {
+      "name": "healthy_worker_uses_explicit_original_task_stop",
+      "status": "PASS"
+    },
+    {
+      "name": "marker_only_mode_never_claims_healthy_worker_drained",
+      "status": "PASS"
+    },
+    {
+      "name": "journal_failure_preserves_first_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "journal_failure_does_not_skip_containment_rollback",
+      "status": "PASS"
+    },
+    {
+      "name": "journal_persistence_uncertainty_not_hidden",
+      "status": "PASS"
+    },
+    {
+      "name": "actually_completed_transaction_cannot_be_replayed_as_recovery",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "RECOVERY_NOT_AN_UNFINISHED_TRANSACTION"
+    },
+    {
+      "name": "crash_after_start_intent_recovery_is_same_transaction_only",
+      "status": "PASS"
+    },
+    {
+      "name": "crash_recovery_reuses_original_stop_policy",
+      "status": "PASS"
+    },
+    {
+      "name": "stale_initial_binding_refuses_before_disable",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "TASK_BINDING"
+    },
+    {
+      "name": "bad_binding_has_no_supervisor_mutation",
+      "status": "PASS"
+    },
+    {
+      "name": "stop_intent_is_durable_before_exact_task_action",
+      "status": "PASS"
+    },
+    {
+      "name": "stop_intent_crash_same_transaction_recovery",
+      "status": "PASS"
+    },
+    {
+      "name": "dangling_pointer_cannot_mean_original_absence",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "CAS_EXPECTED_ABSENT"
+    },
+    {
+      "name": "dangling_old_pointer_refused_before_disable",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "PATH_ALIAS"
+    },
+    {
+      "name": "dangling_pointer_retained_and_task_unmutated",
+      "status": "PASS"
+    },
+    {
+      "name": "existing_alias_ancestor_before_any_new_write",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "DIRECTORY_ALIAS"
+    },
+    {
+      "name": "new_child_alias_ancestor_before_any_new_write",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "DIRECTORY_ALIAS"
+    },
+    {
+      "name": "no_child_created_through_alias",
+      "status": "PASS"
+    },
+    {
+      "name": "dot_member_not_a_file",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "MEMBER_PATH"
+    },
+    {
+      "name": "owned_source_pipe_capture_is_finite",
+      "status": "PASS"
+    },
+    {
+      "name": "owned_source_pipe_overflow_stops_only_own_helper",
+      "status": "EXPECTED_REJECTION",
+      "predicate": "BACKEND_OUTPUT_BOUND"
+    },
+    {
+      "name": "no_download_or_guessed_PID_termination",
+      "status": "PASS"
+    },
+    {
+      "name": "original_worker_lock_exact_byte_protocol",
+      "status": "PASS"
+    },
+    {
+      "name": "backend_expected_fingerprint_checked_before_mutating_verb",
+      "status": "PASS"
+    },
+    {
+      "name": "backend_only_one_exact_task_stop",
+      "status": "PASS"
+    },
+    {
+      "name": "only_one_CLI_manifest_read_and_exact_raw_handoff",
+      "status": "PASS"
+    },
+    {
+      "name": "backend_stdio_has_no_temp_path_before_ACL",
+      "status": "PASS"
+    },
+    {
+      "name": "native_script_not_executed_by_source_fixture",
+      "status": "PASS"
+    }
+  ],
+  "tests": 89,
+  "actual_artifact_identity_inputs": "fixed raw/semantic and original Host; actual ZIP build GO reused, synthetic305 archive mutation tests only",
+  "explicit_doubles": [
+    "Host/Task/CIM/clock",
+    "original native mutex and Worker lock",
+    "already-verified materialization input boundary for transaction tests"
+  ],
+  "PowerShell_parser_or_Windows_executed": false,
+  "network_or_production_calls": 0,
+  "native_or_resources_or_grant_accepted": false
+}

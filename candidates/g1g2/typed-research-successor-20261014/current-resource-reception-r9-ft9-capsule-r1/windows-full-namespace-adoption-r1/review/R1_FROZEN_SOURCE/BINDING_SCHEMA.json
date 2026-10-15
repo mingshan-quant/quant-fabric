@@ -1,0 +1,18 @@
+{
+  "schema": "original_WorkerHost_full_namespace_adoption_binding_r1",
+  "meaning": "Field definition only; not executable binding, current observation or authority",
+  "exact_fields": {
+    "schema": "literal original_WorkerHost_full_namespace_adoption_binding_r1",
+    "transaction": "new32 lowercase hex nonce, fixed before this one maintenance intent",
+    "config_sha256": "actual original C node config bytes SHA256, no config body exported",
+    "old_pointer_sha256": "actual pointer bytes SHA256 or null only for proven original absence",
+    "task_xml_sha256": "actual Export-ScheduledTask string UTF8 SHA256 from exact backend Probe",
+    "previous_generation": "32 hex prior actual observation; not proof of current idle or no claim",
+    "maintenance_authority_ref_sha256": "Main original accepted finite maintenance-control reference; not a self-issued grant",
+    "stop_policy": "host_exit_only OR exact_owned_task_stop_preserve_UNKNOWN; no default escalation"
+  },
+  "fixed_node": "local-01",
+  "fixed_base": "C:\\quant-fabric\\workers\\local-01",
+  "original_task": "QuantFabric WorkerHost local-01",
+  "no_native_fields_fabricated": true
+}

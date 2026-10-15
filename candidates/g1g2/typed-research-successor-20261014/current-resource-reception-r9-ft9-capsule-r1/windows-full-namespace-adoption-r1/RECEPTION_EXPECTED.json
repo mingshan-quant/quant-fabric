@@ -1,0 +1,75 @@
+{
+  "commit": "88cb133664dc693982899b731dfef469e43ba8bc",
+  "members": [
+    {
+      "path": "worker-next-single-composition-r1/candidate/package-source/Install-WorkerHostScheduledTask.ps1",
+      "local": "inputs/Install-WorkerHostScheduledTask.ps1",
+      "bytes": 10495,
+      "sha256": "16a169a9e1b78e443209d64b4a4d1db3d9d80ecd17a88188f1c2f739092e5382",
+      "gitblob": "fc96367087859b004486e80e06ac09bcec1ab36d"
+    },
+    {
+      "path": "worker-next-single-composition-r1/candidate/package-source/Recover-QuantFabricWorker.ps1",
+      "local": "inputs/Recover-QuantFabricWorker.ps1",
+      "bytes": 9336,
+      "sha256": "cd8354f5938e45d85806472578bfdfe5fa1a856c5440c9f7c562c0d85aa695b7",
+      "gitblob": "7e4a7e972d33b4ec07e289bc4e8df4da6b84274e"
+    },
+    {
+      "path": "worker-next-single-composition-r1/candidate/package-source/Start-QuantFabricWorker.ps1",
+      "local": "inputs/Start-QuantFabricWorker.ps1",
+      "bytes": 1878,
+      "sha256": "189ec1fed5db85e63621cc2ae02ee10696da08224dc23c203e304b600c4a1974",
+      "gitblob": "e1f46fa3ca1693a04dc310d6668586cba00b442b"
+    },
+    {
+      "path": "worker-next-single-composition-r1/candidate/package-source/WorkerHost.ps1",
+      "local": "inputs/WorkerHost.ps1",
+      "bytes": 4320,
+      "sha256": "58ef7f1c993365525c6d5c4e1851e6cb611c80ad4cbd90374b86ed14d78d6d32",
+      "gitblob": "4076eca596e081295afa5a644317985cbe97ca65"
+    },
+    {
+      "path": "worker-next-single-composition-r1/release-definition-r1/BUILD_DEFINITION.json",
+      "local": "inputs/BUILD_DEFINITION.json",
+      "bytes": 6007,
+      "sha256": "a92322f38711dcb15db8f0453a6a8d85d00512b36aeb2a18d0739f2115013a7e",
+      "gitblob": "02d522dcc48ecb408799ba2bd964bf2e8391be0c"
+    },
+    {
+      "path": "worker-next-single-composition-r1/release-definition-r1/build_definition.py",
+      "local": "inputs/build_definition.py",
+      "bytes": 19905,
+      "sha256": "ee269de88b82a87bb2e92b0a43e9a859d9aaf75874892704bb1752d0a0c3cfab",
+      "gitblob": "b69b32c7e7f1b2cd56ed1cf49d985b4e59db9912"
+    },
+    {
+      "path": "worker-next-single-composition-r1/release-definition-r1/candidate/local-worker-client_windows_v1.1.23.195_manifest.json",
+      "local": "inputs/local-worker-client_windows_v1.1.23.195_manifest.json",
+      "bytes": 95499,
+      "sha256": "424a493dea94cba3a0426885e702ea00deabaaaa2e816e30ebd62a7036f7ca89",
+      "gitblob": "1b83d1825a8d9cb63ce85b18eb2a8fbf029fe754"
+    },
+    {
+      "path": "worker-next-single-composition-r1/release-definition-r1/candidate/RELEASE_IDENTITY.json",
+      "local": "inputs/RELEASE_IDENTITY.json",
+      "bytes": 1365,
+      "sha256": "02b6f5d8d35d07613bfb1acdbafce00f401deb2d97e3787b8669fe9c6da03993",
+      "gitblob": "d5be3aedd552f45d14d79fb29b76ed9666dec71d"
+    },
+    {
+      "path": "worker-next-single-composition-r1/release-definition-r1/candidate/SEMANTIC_MANIFEST.json",
+      "local": "inputs/SEMANTIC_MANIFEST.json",
+      "bytes": 80907,
+      "sha256": "0a09dbe016e8972ba89acffa4824695ea1a77682ba36d8ceef3094c85766f7d8",
+      "gitblob": "7aaedc3bbed65cff717018c6bb100010fcab66f8"
+    },
+    {
+      "path": "worker-next-single-composition-r1/candidate/package-source/local_worker_client.py",
+      "bytes": 731536,
+      "sha256": "0204c4bd7626bb402a1bc8c4441d649187c3db8b360b26604a0043ae679d7f33",
+      "local": "inputs/worker305.source.txt",
+      "gitblob": "64d94173edf81713a14b92d0b2821b35b99b717f"
+    }
+  ]
+}

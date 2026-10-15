@@ -1,0 +1,68 @@
+{
+  "schema": "independent_full_namespace_maintenance_source_review_r2",
+  "reviewer": "/root/ft9_kernel_static_review_r5",
+  "verdict": "SOURCE_AND_ISOLATED_SYNTHETIC_CHECKS_ACCEPTED",
+  "unresolved_P1_P2_within_reviewed_delta": [],
+  "scope": "Nonauthor review of this new maintenance helper only. R2 review is confined to private bounded_child cleanup and exact unchanged-source comparison; original capsule and full Worker are not requalified.",
+  "snapshot": {
+    "path": "SOURCE_REVIEW_INPUTS_R2.json",
+    "bytes": 4560,
+    "sha256": "4c3ca9ba41b6f9d0d11a48fdbfa88d94af0294cdd9259c9f675f6c2f6f6ac795",
+    "members": 25,
+    "member_bytes": 341642,
+    "all_member_bytes_and_sha256_verified_before_and_after_isolated_test": true,
+    "adopt_namespace_sha256": "56f54731d2a9ebba23bf486117bab05d9d40978f6ced49e136ae04d34d65f173",
+    "backend_sha256": "9b8f9dcfb4409a9e25a9ccf80f680072421dccfdd0e85a69791d625eb06d60ae"
+  },
+  "delta_evidence": {
+    "comparison_baseline": "review/R1_FROZEN_SOURCE/adopt_namespace.py",
+    "only_bounded_child_AST_changed": true,
+    "remaining_complete_module_AST_identical": true,
+    "PowerShell_backend_bytes_identical": true,
+    "prior89_test_script_bytes_identical": true,
+    "cleanup_assessment": "Successful Popen is now inside a try/finally. Cleanup targets only that owned helper, kills/reaps if still running, joins tracked started readers, avoids blocking pipe close while its reader remains alive, and preserves a primary exception if cleanup also fails. OS cleanup uncertainty remains a refusal, not a native success receipt."
+  },
+  "verification": {
+    "new_script": "test_helper_cleanup.py",
+    "execution": "Exact pinned files copied into a fresh same-executor temporary directory; python -B test_helper_cleanup.py only. Author files not changed.",
+    "new_cases": 11,
+    "new_cases_all_pass": true,
+    "new_cases_cover": [
+      "first and second reader start failure with owned tiny sleep child reaped and pipes closed",
+      "loop refusal with owned child reaped and pipes closed",
+      "explicit fake secondary cleanup failure retaining primary refusal",
+      "finite stdout/stderr capture",
+      "output overflow refusal"
+    ],
+    "prior_cases_reused": 89,
+    "prior_cases_rerun_in_R2": false,
+    "prior_evidence": "review/INDEPENDENT_R1_RESULTS.json; original independent run was all PASS or expected rejection",
+    "results": "review/INDEPENDENT_R2_HELPER_RESULTS.json",
+    "original_inputs": "Previously independently read and verified RECEPTION 10 members, 961248 bytes, with exact size/SHA256/Git blob identity at 88cb133664dc693982899b731dfef469e43ba8bc. Original bodies were source/plain data, never imported/executed."
+  },
+  "source_applicability": [
+    "Fixed package/raw/semantic/Worker source pins; bounded exact manifest and ZIP inventory with nested members retained. Actual complete ZIP execution/materialization was represented by synthetic305 archive fixtures here; no new claim of a live archive adoption.",
+    "Verified raw manifest bytes are retained into staging; original active_worker_release.json pointer mechanism is used for a new full namespace, with exact preimages and original Host/Worker locks around CAS.",
+    "Expected task fingerprint is checked before task mutation; task name and root TaskPath, SYSTEM principal, original Host source and exact action remain bound. Host mutex guard handles are disposed before restarting the original CreatedNew-based Host.",
+    "host_exit_only cannot declare a healthy Worker drained. Explicit exact_owned_task_stop_preserve_UNKNOWN may terminate in-flight work and still requires process-absence and original-lock gates. Neither policy is a research grant.",
+    "Journal persistence failure retains the primary refusal and permits containment; same-binding stop/start-intent recovery stays guarded. Dangling aliases do not count as absent pointers and directory ancestors are checked.",
+    "Config, old outbox/pending/claim evidence and charges remain; only guarded code-pointer restoration is attempted. Foreign pointers, uncertain process/lock/custody or cleanup remain HELD. No effect rewind, refund or automatic retry is claimed."
+  ],
+  "historical_findings": {
+    "r1_verdict": "NO_GO retained, not overwritten",
+    "r1_review": "review/FINAL_SOURCE_REVIEW_R1.json",
+    "r1_snapshot_sha256": "7e5c9d37892005a11e43b3327c06c790467a0c5a9a613ad33dd5809603c1ef6f",
+    "r1_source_retained": "review/R1_FROZEN_SOURCE",
+    "r1_owned_helper_cleanup_P2": "Repaired within current narrow R2 source review",
+    "earlier_maintenance_counterexamples": "Six repaired source counterexamples and author fixture failures remain in frozen FAILURE_HISTORY.json; they were not manufactured native failures."
+  },
+  "remaining_actual_acceptance_boundaries": [
+    "No PowerShell parser was available or executed. PS5.1 parsing and actual Task Scheduler/CIM/ACL observations remain unverified.",
+    "No real Windows maintenance mutex, original Host mutex, Worker byte lock, task stop/process-tree behavior, pointer publication, activation observation or rollback/recovery was executed. Actual helper-process termination and Win32 pipe behavior remain unqualified.",
+    "Main must independently bind current maintenance authority, publication/version occupancy, actual node/config/task/layout/ACL applicability, current process/Job/claim/pending state and C recovery headroom. The binding schema itself supplies no observation or machine grant.",
+    "ScheduledTask Stop can interrupt in-flight work. Config/outbox/claims and UNKNOWN charges are retained; absence of effects, native health, Hub acceptance and financial settlement have not been demonstrated.",
+    "No Worker/app/SDK initializer, network/API/database/Signer/Provider or original stopped RuleR2 action was invoked or replayed. Own synthetic byte/sleep child processes and cleanup-fault adapters are the entire new execution scope.",
+    "Source acceptance is not deployment/native/resource/research-grant/economic acceptance. Frozen193/194 and old capsule qualification were not expanded. The 100CNY/BJT limit, 17.760256CNY HELD/UNKNOWN and 24h2GB D protections are not changed."
+  ],
+  "author_source_modified_by_reviewer": false
+}
