@@ -1,0 +1,85 @@
+{
+  "PM_effect_source_edges": [
+    "hermes_cli.runtime_state.runtime_lock",
+    "hermes_cli.runtime_state.recover_publication",
+    "hermes_cli.runtime_state.lease_generation",
+    "site.addsitedir executes selected environment .pth"
+  ],
+  "PM_invoked": false,
+  "QQ_Email_Model_Provider_calls": 0,
+  "SDK_imported": false,
+  "all_original_bytes_size_sha256_match": true,
+  "commit": "2c75587a407a60483446484a936a068621f4641d",
+  "files": [
+    {
+      "bytes": 27544,
+      "path": "pm/environments.py",
+      "sha256": "36f1365f0691d8108114642bfb9aa7f10bbfb28853f5202b3b06f3e4f6e10953",
+      "stat": [
+        64771,
+        2903476,
+        27544,
+        1791456051000000000
+      ]
+    },
+    {
+      "bytes": 109864,
+      "path": "cron/scheduler_delivery.py",
+      "sha256": "571ffadc2632d8e36ccb45add30740e69aa7b1005adcce67850e4fc42ca61197",
+      "stat": [
+        64771,
+        2899862,
+        109864,
+        1791456051000000000
+      ]
+    },
+    {
+      "bytes": 43013,
+      "path": "tools/send_message_tool.py",
+      "sha256": "2e3ea0f4c314e1d5ec91ad3c4bcb97b8955b7a1aa3df388e695e9e203afb96f2",
+      "stat": [
+        64771,
+        2910544,
+        43013,
+        1791456051000000000
+      ]
+    },
+    {
+      "bytes": 14957,
+      "path": "hermes_cli/send_cmd.py",
+      "sha256": "7a0bfae4da94e0cc70735c635eee52fb35722d983e96a5f22702f3f82dec2cc3",
+      "stat": [
+        64771,
+        2900824,
+        14957,
+        1791456051000000000
+      ]
+    },
+    {
+      "bytes": 278947,
+      "path": "gateway/platforms/base.py",
+      "sha256": "015b34fcef10fec1ba5632325e51c601a0f3277b06cb19e9380baf64ed73e1db",
+      "stat": [
+        64771,
+        2900258,
+        278947,
+        1791456051000000000
+      ]
+    },
+    {
+      "bytes": 47093,
+      "path": "gateway/config.py",
+      "sha256": "413d01c0ecca49c450e248cca64f89ab7ee0191905722104eef3a6b6c68c3cd8",
+      "stat": [
+        64771,
+        2900202,
+        47093,
+        1791456051000000000
+      ]
+    }
+  ],
+  "git_path": "evidence/report-legacy216-sender-originals-20261015",
+  "receipt_scope": "Exact source receipt, not PM effect or native send qualification",
+  "schema": "report_legacy_sdk_exact_reception_v1",
+  "total_bytes": 521418
+}

@@ -1,0 +1,17 @@
+{
+  "PM_calls": false,
+  "QQ_Email_Model_Provider_calls": 0,
+  "SDK_imports": false,
+  "files": [
+    "hermes_cli/runtime_state.py",
+    "hermes_constants.py"
+  ],
+  "maximum_each_bytes": 524288,
+  "maximum_total_bytes": 1048576,
+  "preserve_missing_or_refusal": true,
+  "purpose": "Verify PM lock/recovery/generation lease path scoping and HOME selector. Original six bodies prove these are exact immediate effect dependencies; no full-SDK sweep needed.",
+  "read_only": true,
+  "root": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/hermes-agent",
+  "schema": "report_sdk_pm_effect_source_cut_r2",
+  "source_text_only": true
+}
