@@ -1,0 +1,22 @@
+{
+  "schema": "independent_maintenance_classification_checks_r1",
+  "freeze_bytes": 4747,
+  "freeze_sha256": "e7f17c4b1cfeae9cb6511f171ac59c316178425dab8fac1164c4f0393cfcaea7",
+  "files": 20,
+  "file_bytes": 292327,
+  "all_size_sha256_gitblob_verified": true,
+  "runtime_helper_sha256": "f427db4dbb0f137068937a444261853b4720110b0b67f14bb20e0ac8968477d7",
+  "full_ingestor_candidate_sha256": "ef57eb64d2ae796076d285ecd5be198943750f5e9e3932e579a9952a7853617a",
+  "only_five_original_function_ASTs_and_helper_import_changed": true,
+  "five_reuse_files_hash_verified": true,
+  "original193_method_packet_matches_pinned_full_source": true,
+  "old193_D_guard_exact_AST_from_execute_task": true,
+  "isolated_author_source_cases": 39,
+  "own_affected_boundary_cases": 9,
+  "all_cases_pass": true,
+  "app_Worker_SDK_imports": false,
+  "network_subprocess_native_actions_in_scripts": 0,
+  "original_full_ingestion_or_capacity_or_DB_execution": false,
+  "old_suites_rerun": false,
+  "author_source_modified": false
+}

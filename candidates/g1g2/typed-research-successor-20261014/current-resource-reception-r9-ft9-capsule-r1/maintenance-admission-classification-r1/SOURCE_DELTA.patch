@@ -1,0 +1,92 @@
+--- safe_task_ingestion.e9.py
++++ safe_task_ingestion.maintenance-r1.py
+@@ -6,6 +6,7 @@
+ No live/deploy authorization is created here.
+ """
+ import argparse, fcntl, hashlib, json, os, re, sys
++from qf_maintenance_admission_r1 import validate_raw as _maintenance_raw, apply_classification as _maintenance_apply
+ from datetime import datetime, timezone, timedelta
+ from pathlib import Path
+ from urllib.parse import urlparse
+@@ -350,7 +351,9 @@
+     if isinstance(v, (int,float)): return int(v)
+     return PRIO.get(str(v or '').lower(), 30)
+ 
+-def normalize_task(raw, source, protect_hot=False):
++def normalize_task(raw, source, protect_hot=False, maintenance_binding=None):
++    if maintenance_binding is not None:
++        _maintenance_raw(raw, source, maintenance_binding)
+     if not isinstance(raw, dict): raise ValueError('task_not_object')
+     p=dict(raw.get('params') or {})
+     tid=raw.get('task_id') or p.get('task_id')
+@@ -473,7 +476,7 @@
+         p.setdefault('live_forbidden', True); p.setdefault('deploy_forbidden', True)
+     rec['params']=p
+     attach_research_identity(rec)
+-    validate_task_semantics(rec)
++    validate_task_semantics(rec, maintenance_binding=maintenance_binding)
+     return rec
+ 
+ 
+@@ -574,7 +577,7 @@
+     if errors:
+         raise ValueError('fee_sensitivity_schema_invalid:' + ','.join(errors))
+ 
+-def validate_task_semantics(rec):
++def validate_task_semantics(rec, maintenance_binding=None):
+     task_type = _task_type_slug(rec.get('task_type'))
+     from research_development_supply import validate_request
+     validate_request(rec, ROOT)
+@@ -595,7 +598,7 @@
+         validate_recovery_task(rec, ROOT)
+     from research_program_controller import validate_registered_task
+     validate_registered_task(rec, ROOT)
+-    validate_worker_release_pointer_task(rec)
++    validate_worker_release_pointer_task(rec, maintenance_binding=maintenance_binding)
+     if task_type in {'freqtrade_fee_sensitivity','fee_sensitivity','freqtrade_fee_matrix'}:
+         validate_fee_sensitivity_task(rec)
+     if task_type in {'worker_lease_continuity_canary','lease_continuity_canary'}:
+@@ -684,7 +687,7 @@
+         raise ValueError('research_input_artifact_schema_invalid:' + ','.join(errors))
+ 
+ 
+-def validate_worker_release_pointer_task(rec):
++def validate_worker_release_pointer_task(rec, maintenance_binding=None):
+     """Admit only one narrow bridge for an already-running SYSTEM WorkerHost.
+ 
+     The legacy worker can stage a release but its preflight installer is not
+@@ -729,6 +732,8 @@
+         })
+         if errors:
+             raise ValueError('bootstrap_self_update_schema_invalid:' + ','.join(errors))
++        if maintenance_binding is not None:
++            _maintenance_apply(rec, manifest, maintenance_binding)
+         return
+     if p.get('bootstrap_pointer_activation') is not True:
+         return
+@@ -1291,21 +1296,21 @@
+ 
+ 
+ def ingest_tasks(raw_tasks, source='manual', protect_hot=False, dry_run=False,
+-                 payload_label='in_process', write_evidence=True, capacity_budget=None):
++                 payload_label='in_process', write_evidence=True, capacity_budget=None, maintenance_binding=None):
+     from research_program_controller import admission_guard
+     with admission_guard(raw_tasks, ROOT):
+-        return _ingest_tasks_locked(raw_tasks, source, protect_hot, dry_run, payload_label, write_evidence, capacity_budget)
++        return _ingest_tasks_locked(raw_tasks, source, protect_hot, dry_run, payload_label, write_evidence, capacity_budget, maintenance_binding)
+ 
+ 
+ def _ingest_tasks_locked(raw_tasks, source='manual', protect_hot=False, dry_run=False,
+-                         payload_label='in_process', write_evidence=True, capacity_budget=None):
++                         payload_label='in_process', write_evidence=True, capacity_budget=None, maintenance_binding=None):
+     """Validate and append tasks through one reusable, locked ingestion path."""
+     latest=latest_status_by_id()
+     ingested=[]; skipped=[]; errors=[]
+     accepted_records=[]
+     for raw in raw_tasks:
+         try:
+-            rec=normalize_task(raw, source, protect_hot)
++            rec=normalize_task(raw, source, protect_hot, maintenance_binding=maintenance_binding)
+             tid=rec['task_id']
+             if tid in latest:
+                 skipped.append({'task_id':tid,'reason':'task_id_seen','latest_status':latest[tid]})

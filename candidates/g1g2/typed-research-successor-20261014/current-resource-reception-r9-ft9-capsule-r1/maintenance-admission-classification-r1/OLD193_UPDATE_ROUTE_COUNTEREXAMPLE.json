@@ -1,0 +1,83 @@
+{
+  "UNKNOWN_queue_budget_slot_or_data_modified": false,
+  "WorkerHost": {
+    "existing_release_pointer_mechanism_not_new_control_plane": true,
+    "sha256": "58ef7f1c993365525c6d5c4e1851e6cb611c80ad4cbd90374b86ed14d78d6d32"
+  },
+  "actual193_Worker_sha256": "3e27502d734eb8daf7d9b11e1ab67f4812b304cd825c95fb0f2938a318a6e03f",
+  "canonicalizer": {
+    "first_line": 687,
+    "forces_research_only_true_for_bootstrap_staging": true,
+    "function": "validate_worker_release_pointer_task",
+    "last_line": 798
+  },
+  "claim_entry": {
+    "actual_claim_or_current_config_observed": false,
+    "first_line": 998,
+    "last_line": 1008,
+    "original_claim_allowed_current_task_and_current_generation_guards_preserved": true,
+    "sha256": "f9f847f7ceb0be687b97d22ec29c00b1e0d63930e8baf9ed555cdbd0cbf110a5",
+    "source": "qf_host_handoff.py"
+  },
+  "fixture_not_issued": true,
+  "live_API": {
+    "Main_source_sha256": "9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba",
+    "current_API_or_ledger_state_read": false,
+    "helper_sha256": "3a17832a52525bc96ac0807d75e471c8520c6a69ebccadb6c8176f7cf10aec44",
+    "legacy_fixture3d7b_used_as_live": false,
+    "package_download_slice_present": false
+  },
+  "native_or_publication_qualification": false,
+  "next_boundary": "Owner normal unlock; Main original QQ qualifyR3 first; then qualified existing Windows maintenance/WorkerHost full-namespace source adoption if needed, never edit193 or bypass D guard; serialize against Harness",
+  "old193_guard": {
+    "before_D_required_false_only_this_guard_passes": true,
+    "canonical_params_result": {
+      "details": {
+        "automatic_retry": false,
+        "engine_started": false
+      },
+      "evidence_count": 0,
+      "status": "failed",
+      "summary": "research_D_writer_branch_not_covered"
+    },
+    "conclusion": "SELF_UPDATE_EXISTS_BUT_CANONICAL_BOOTSTRAP_REJECTED_WHEN_EXISTING_D_REQUIRED_TRUE",
+    "first_line": 3460,
+    "handler_branch_line": 3533,
+    "last_line": 3471,
+    "requires_target195_control_to_bootstrap_itself": false
+  },
+  "original_admin_entry": {
+    "additional_limits": [
+      "no task-pinned full semantic tuple parameter",
+      "direct source/pointer copy and installer StartNow are native maintenance effects"
+    ],
+    "affected_nested_members_not_copied": [
+      "resource191/RESOURCE_COMPAT_ORIGINAL_PINS.json",
+      "resource191/TYPED_IMPLEMENTATION_PINS.json",
+      "resource191/runtime/ft9_original_qf_ft9_capsule_forward_r2.py",
+      "resource191/runtime/ft9_original_qf_ft9_memory_export_r1.py",
+      "resource191/runtime/ft9_original_qf_native_cashflow_v2.py",
+      "resource191/runtime/ft9_original_qf_native_execution_contract.py",
+      "resource191/runtime/ft9_original_qf_research_cashflow.py",
+      "resource191/runtime/qf_ft9_evidence_transport_r1.py",
+      "resource191/runtime/qf_ft9_kernel_parent_r7/entry.py",
+      "resource191/runtime/qf_ft9_kernel_parent_r7/parent.py",
+      "resource191/runtime/qf_ft9_kernel_parent_r7/preparation.py",
+      "resource191/runtime/qf_ft9_received_cost_r1.py",
+      "resource191/runtime/qf_resource_io_compat_r1.py",
+      "resource191/runtime/qf_typed_migration_r2/contract.py",
+      "resource191/runtime/qf_typed_migration_r2/current.py",
+      "resource191/runtime/qf_typed_migration_r2/loaded.py",
+      "resource191/runtime/qf_typed_resource_heartbeat_r1.py"
+    ],
+    "command_provided_or_executed": false,
+    "example_required_member": "resource191/TYPED_IMPLEMENTATION_PINS.json",
+    "existing_not_qualified_for_this305_candidate": true,
+    "nested305_members_not_copied_by_that_loop": 165,
+    "sha256": "cd8354f5938e45d85806472578bfdfe5fa1a856c5440c9f7c562c0d85aa695b7",
+    "source": "Recover-QuantFabricWorker.ps1",
+    "top_level_copy_only": true
+  },
+  "original_e9_sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+  "schema": "actual193_update_entry_source_counterexample_r1"
+}

@@ -1,0 +1,127 @@
+{
+  "schema": "maintenance_classification_source_freeze_r1",
+  "files": [
+    {
+      "path": "AUTHOR_RESULTS.json",
+      "bytes": 1849,
+      "sha256": "d30ecb1ba6c7fa86a078fb21a5054dd26d83008260228cbd564c430faefde7b5",
+      "git_blob_sha1": "f8a52b2b417d5275fbe8223c9273ca0e0ecbfd61"
+    },
+    {
+      "path": "OLD193_UPDATE_ROUTE_COUNTEREXAMPLE.json",
+      "bytes": 3948,
+      "sha256": "fc3251ca2f816ea1c785a363c342ebbe65b9d2123b308562a5ce8942f289749a",
+      "git_blob_sha1": "96ca4eec831251dbf3dba86bedf8c1b303279620"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6515,
+      "sha256": "7b450d13c7ad0d50744e4a2102f9670e34fddb6b1c39808426c89d4ec867341a",
+      "git_blob_sha1": "ba09a13c0a4e81a3e2139d7f1c6b3ce59ac26285"
+    },
+    {
+      "path": "REUSE_INDEX.json",
+      "bytes": 1623,
+      "sha256": "dca2d777cc18654a94342864c316c15040e7014007f48521b43cd5d750d74138",
+      "git_blob_sha1": "5390952a45ed1d9f7e86580b10e6e9a216131a35"
+    },
+    {
+      "path": "SOURCE_DELTA.patch",
+      "bytes": 4403,
+      "sha256": "59401cc490ee4ec3c02ad16e8fbeb7b8d131b539b2b1d434bec43dac1510584c",
+      "git_blob_sha1": "1267bb143601f1e0083bf28e9068994da4aa6d92"
+    },
+    {
+      "path": "build_candidate.py",
+      "bytes": 3041,
+      "sha256": "ee010feea23c28fd2ebfb796499523e92bf4739133a3b826641665d3a46c4f58",
+      "git_blob_sha1": "36688868681aab1ec567bb607931c09a27778001"
+    },
+    {
+      "path": "failures/build-first.json",
+      "bytes": 166,
+      "sha256": "ee1ca5fb4d8dbaaad55cf4ce5b2a95892574c01bd2fbd3847771fd5c38f84068",
+      "git_blob_sha1": "4108ff9e6f992b09a080f2e27abeda724fcf3a29"
+    },
+    {
+      "path": "failures/reconstruction-first/RESULT.json",
+      "bytes": 342,
+      "sha256": "551110462a470fbab196178683305e5cc69c3ed4c251ce3ee248d5d07b1c87d1",
+      "git_blob_sha1": "3ecf96f11569b56b47a57e313e263c4a90a33959"
+    },
+    {
+      "path": "failures/test-first.json",
+      "bytes": 293,
+      "sha256": "70c8ec8550c36c1d61380047ae98c570d099ef49a32c35faf1ead5dd21f39f45",
+      "git_blob_sha1": "03b916370cf09f50ea9a9218bcac0eb1ba255a14"
+    },
+    {
+      "path": "inputs/OLD193_CLAIM_ALLOWED_AST.py",
+      "bytes": 356,
+      "sha256": "493cf049acd2e07881d612afc830eb187191a1fa077faab3ea159045381b17a3",
+      "git_blob_sha1": "2ddbdbed2167f87a948941ca2b0626e642cfff6e"
+    },
+    {
+      "path": "inputs/OLD193_D_GUARD_AST.py",
+      "bytes": 740,
+      "sha256": "288d1ba40db692142f594e34ba53a8bc7d3e64b37b59c16ed818b03c899ef980",
+      "git_blob_sha1": "ca0fba712f0973c338ef2a7f77a3a83cf7ce31ce"
+    },
+    {
+      "path": "inputs/OLD193_EXACT_METHODS.json",
+      "bytes": 67696,
+      "sha256": "a289589e62d9c062dbdc9b6fa9ea67b2cdb38141486b10289d3154e4e418803e",
+      "git_blob_sha1": "78009b8b0bef5f982c171b3ef9621ed2614b2e52"
+    },
+    {
+      "path": "inputs/WORKER305_TO_ORIGINAL193.patch",
+      "bytes": 16171,
+      "sha256": "a434035d43e0271da93606ea36a837e9091a5a9431377fb6ae40c3d4bc82d712",
+      "git_blob_sha1": "d37a20c5bafaee3a9a1ecb6d692a25d2da32e3ff"
+    },
+    {
+      "path": "inputs/check_old193_entry.py",
+      "bytes": 7657,
+      "sha256": "dcaee28866a4b00a9e02749c3cc25990b2b3fcbb40ace48ad16c4dee0fe9b910",
+      "git_blob_sha1": "caf38c19b13afc061470e5b2f181715ebaccc291"
+    },
+    {
+      "path": "inputs/publication-adapter-HANDOFF.md",
+      "bytes": 7704,
+      "sha256": "a181d33b53991184f281d738c52e03476c758e0cd192d473db7a3a5d2062f17e",
+      "git_blob_sha1": "6dc9c720158ea88fd47a50ec0e850ba5bd98c6ca"
+    },
+    {
+      "path": "inputs/safe_task_ingestion.e9.py",
+      "bytes": 67443,
+      "sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+      "git_blob_sha1": "d2a5f97dcf5fe0b48ca1dcf746e746f9cdfb7465"
+    },
+    {
+      "path": "inputs/worker_dispatch_gate.actual-Main-bound.py",
+      "bytes": 18013,
+      "sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87",
+      "git_blob_sha1": "12970352fdc8e1d87e5d9e9f2895c7fdab4d1cf7"
+    },
+    {
+      "path": "runtime/qf_maintenance_admission_r1.py",
+      "bytes": 5535,
+      "sha256": "f427db4dbb0f137068937a444261853b4720110b0b67f14bb20e0ac8968477d7",
+      "git_blob_sha1": "b7de0448272638651631435b79d1d17c6314ef2b"
+    },
+    {
+      "path": "runtime/safe_task_ingestion.maintenance-r1.py",
+      "bytes": 68044,
+      "sha256": "ef57eb64d2ae796076d285ecd5be198943750f5e9e3932e579a9952a7853617a",
+      "git_blob_sha1": "3aaf0ebacf4ff57e85c0fccc16502c3c94aeb5bc"
+    },
+    {
+      "path": "tests/run.py",
+      "bytes": 10788,
+      "sha256": "097362d397b5516b551c76e9bc4f87f3d8efa932fc2ce72d67aab7753e70ccb7",
+      "git_blob_sha1": "7300dbfa168c8a492a521b8ab5724bfe510e32ad"
+    }
+  ],
+  "bytes": 292327,
+  "native_accepted": false
+}

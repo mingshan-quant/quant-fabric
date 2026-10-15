@@ -1,0 +1,67 @@
+{
+  "schema": "independent_maintenance_admission_classification_review_r1",
+  "reviewer": "/root/ft9_kernel_static_review_r5",
+  "verdict": "LIMITED_SOURCE_CLASSIFICATION_AND_ISOLATED_FIXTURES_ACCEPTED",
+  "unresolved_P1_P2_within_declared_scope": [],
+  "scope": "Affected source only: one new pure caller-binding helper, five changed original ingestion functions and selected exact original classification/193 guard evidence. No original full app/Worker/SDK or whole previous suite execution.",
+  "source_identity": {
+    "freeze": "SOURCE_FREEZE.json",
+    "freeze_bytes": 4747,
+    "freeze_sha256": "e7f17c4b1cfeae9cb6511f171ac59c316178425dab8fac1164c4f0393cfcaea7",
+    "files": 20,
+    "file_bytes": 292327,
+    "all_size_SHA256_Gitblob_verified_before_and_after_fixtures": true,
+    "original_e9_sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+    "candidate_ingestor_sha256": "ef57eb64d2ae796076d285ecd5be198943750f5e9e3932e579a9952a7853617a",
+    "helper_sha256": "f427db4dbb0f137068937a444261853b4720110b0b67f14bb20e0ac8968477d7",
+    "Main_bound_dispatch_source_sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87",
+    "original193_full_source_sha256": "3e27502d734eb8daf7d9b11e1ab67f4812b304cd825c95fb0f2938a318a6e03f"
+  },
+  "concrete_source_finding_addressed": "Exact e9 derives RECOVERY_SAFE for worker_self_update but forces research_only=True for bootstrap staging. With research_d_io_required, the selected exact193 D guard rejects before the existing self-update handler. The new optional caller path changes this classification only for the exact bound maintenance request after original manifest checks. Passing this guard is not passing all193 startup/claim/execution conditions.",
+  "authority_and_confused_deputy_assessment": {
+    "boundary": "maintenance_binding is an optional trusted Python caller argument, absent from the original CLI and producer JSON decoding. MaintenanceAdmission shape/type checks and opaque reference/hash fields record an already accepted caller decision; they do not authenticate its truth or issue authority.",
+    "not_a_secret_or_issuer": "Any Python caller able to import the helper can construct the namedtuple. It is not a cryptographic capability or a verifier that the authority reference exists. Source acceptance relies on the documented original privileged ingestor boundary: accept actual authority/capacity/publication first, then construct and pass the context.",
+    "bound_request_scope": "validate_raw matches caller source, task id, canonical raw hash and admission window, then requires literal worker_self_update/local-01, the exact305 tuple, bootstrap_self_update_staging=True and closed raw/parameter sets. Research types/aliases, node/risk/hot-lane spoofing, URL/path/command/D/pointer overrides and false protection flags refuse on this bound path.",
+    "post_normalization": "Original manifest validator remains first; whole canonical manifest identity is additionally pinned, including URL/member list. Normalized release/type/node/risk/scope are checked again. Safe flags remain true and original handler_schema/mutation_scope remain intact.",
+    "legacy_default": "None keeps original e9 behavior and existing guards. Producer JSON carrying a similarly named binding cannot activate the new parameter; the tested unbound bootstrap still receives research_only=True. This review does not reinterpret all pre-existing unbound legacy routes as new closed maintenance APIs.",
+    "execution_window": "Binding window constrains admission only. It creates no Worker execution lease or perpetual maintenance authorization. Original claim/lease, publication validity and current authority remain separate.",
+    "current_adoption_gap": "No production caller was shown accepting actual authority or constructing this context, and no current authority/publication/binding is issued here. Existing CLI stays on legacy behavior; Main must deliberately integrate the programmatic original trusted call path if adopting this slice. This is an execution/integration gap, not a requirement for future native receipts before source review."
+  },
+  "unchanged_guard_evidence": [
+    "All module AST outside the five changed original functions and one helper import matches exact e9. Five changed functions are normalize_task, validate_task_semantics, validate_worker_release_pointer_task, ingest_tasks and _ingest_tasks_locked.",
+    "Original program admission_guard, development/registered validators, dispatch/pool logic including their existing bootstrap conditions, capacity policy, task-id dedup and v8 canonical writer remain in source. These full governance/DB paths were not executed by fixtures.",
+    "Pointer-activation branch is AST-identical. Existing Worker source and D guard are not edited. Explicit research types still fail the selected D guard even when a synthetic producer writes research_only=False.",
+    "Exact Main-bound dispatch classifier and literal risk map are AST-selected for fixtures; actual loaded dispatch identity and current machine state are unproven.",
+    "Original193 selected method packet matches byte/hash/line slices of the pinned full local source. D guard AST matches execute_task exactly; only that tiny isolated guard is executed, not Worker initialization or handlers."
+  ],
+  "independent_verification": {
+    "author_suite": "tests/run.py executed once in a fresh same-executor temporary copy;39 source/AST checks passed.",
+    "own_fixture": "review/independent_boundary_checks.py added9 narrow checks for payload/context separation, original handler/schema retention, all safe flags, further closed parameter names and the deliberately non-authenticating opaque reference contract. All passed.",
+    "environment_controls": "Audit hook denied socket, subprocess and native-library load actions. Only the new pure helper, selected original normalizer/release/classifier AST and tiny guard were evaluated with explicit synthetic dispatch/manifest/identity doubles. No original app/Worker/SDK import occurred.",
+    "what_was_not_run": [
+      "full ingestion/admission/capacity/canonical writes or database",
+      "current API/publication/download/claim/lease/Worker handler",
+      "Windows/Task/PowerShell/network/Signer/Provider",
+      "old broad suites or stopped RuleR2 action"
+    ],
+    "reuse": "Five declared previous source files independently hash/size checked, including exact95499B raw candidate manifest and canonical0a09dbe0 identity. Candidate source manifest is not a current publication receipt.",
+    "counts_are": "39+9 source/data assertions, not actual issued tasks, native actions, new grants, resource tests or economic results."
+  },
+  "remaining_actual_boundaries": [
+    "Current193 unclaimability/no-heartbeat/hang is unsolved. Passing the selected D guard does not prove RUNNING/claim/ACK can occur or diagnose the live failure. Original claim-blocking controls remain.",
+    "Current WORKER_MANIFEST, source/import ownership and loaded module identity, accepted maintenance authority/capacity, original governance, canonical transaction, execution lease and actual downstream consumer applicability must be qualified by Main on the real route.",
+    "Exact original VerifyOnly can create LogDir and reports SCHEDULED_TASK_FULL from Task presence without requiring Compliant. Its source is not proof of zero writes, administrator ability, full Host/ACL/source compatibility or safe native installation.",
+    "Native E_ACCESSDENIED is retained. No alternate launcher/actor, impersonation token, Task ACL change, D bypass or retry of the denied native action is introduced or exercised.",
+    "Original top-level Recover omits nested namespace members; this source does not turn it into a full installer. Actual adoption/restart remains on the applicable original qualified route and state-compatible/R3 containment conditions.",
+    "No current task, authority, publication, archive download, package adoption, LKG compatibility, resource/native/deployment/grant/economic acceptance is produced by this review. UNKNOWN, prior charges, claim/outbox/custody and current state are not cleared or reset."
+  ],
+  "preserved_failures": "First materializer indentation-match failure, first source fixture expectation failure and first reverse-patch reconstruction attempt remain frozen under failures. No source failure was relabelled a native incident.",
+  "source_files_modified_by_reviewer": false,
+  "artifacts": [
+    "review/CHECKS.json",
+    "review/INDEPENDENT_SOURCE_FIXTURE_RESULTS.json",
+    "review/INDEPENDENT_OWN_FIXTURE_RESULTS.json",
+    "review/independent_boundary_checks.py",
+    "review/SNAPSHOT.json"
+  ]
+}

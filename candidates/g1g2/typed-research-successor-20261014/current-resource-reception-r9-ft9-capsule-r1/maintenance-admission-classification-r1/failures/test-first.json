@@ -1,0 +1,1 @@
+{"stage":"AUTHOR_FIXTURE_EXPECTATION","expected":"PUBLISHED_MANIFEST","actual_first_refusal":"bootstrap_self_update_schema_invalid:manifest_identity_hash_must_match_manifest","meaning":"original manifest guard correctly rejected earlier; fixture expectation corrected; no protection changed"}

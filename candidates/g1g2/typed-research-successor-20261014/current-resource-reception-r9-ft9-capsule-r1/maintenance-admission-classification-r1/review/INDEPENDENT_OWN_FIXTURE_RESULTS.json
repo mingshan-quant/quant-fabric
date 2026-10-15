@@ -1,0 +1,44 @@
+{
+  "schema": "independent_maintenance_boundary_fixtures",
+  "cases": [
+    {
+      "name": "payload_binding_field_cannot_enable_privileged_argument",
+      "status": "PASS"
+    },
+    {
+      "name": "bound_classification_does_not_claim_research_authority",
+      "status": "PASS"
+    },
+    {
+      "name": "original_handler_schema_mutation_scope_retained",
+      "status": "PASS"
+    },
+    {
+      "name": "all_safe_flags_true",
+      "status": "PASS"
+    },
+    {
+      "name": "closed_parameter_strategy",
+      "status": "PASS"
+    },
+    {
+      "name": "closed_parameter_file_path",
+      "status": "PASS"
+    },
+    {
+      "name": "closed_parameter_target_path",
+      "status": "PASS"
+    },
+    {
+      "name": "closed_parameter_maintenance_binding",
+      "status": "PASS"
+    },
+    {
+      "name": "opaque_synthetic_reference_is_not_an_authenticator",
+      "status": "PASS"
+    }
+  ],
+  "checks": 9,
+  "actual_authority_or_publication_created": false,
+  "native_or_network_actions": 0
+}

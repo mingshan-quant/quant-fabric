@@ -1,0 +1,42 @@
+{
+  "schema": "exact_maintenance_source_reuse_r1",
+  "source_commit": "40ea1305bfaf5aff652f7127c5e9551a728d35ec",
+  "dispatch_current_Main_physical_binding": {
+    "path": "/opt/quant-fabric/10_scripts/worker_dispatch_gate.py",
+    "bytes": 18013,
+    "sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87",
+    "memory_loaded_identity": "UNPROVEN"
+  },
+  "reused": [
+    {
+      "path": "../windows-full-namespace-adoption-r1/inputs/RELEASE_IDENTITY.json",
+      "bytes": 1365,
+      "sha256": "02b6f5d8d35d07613bfb1acdbafce00f401deb2d97e3787b8669fe9c6da03993"
+    },
+    {
+      "path": "../windows-full-namespace-adoption-r1/inputs/local-worker-client_windows_v1.1.23.195_manifest.json",
+      "bytes": 95499,
+      "sha256": "424a493dea94cba3a0426885e702ea00deabaaaa2e816e30ebd62a7036f7ca89"
+    },
+    {
+      "path": "../windows-full-namespace-adoption-r1/inputs/Install-WorkerHostScheduledTask.ps1",
+      "bytes": 10495,
+      "sha256": "16a169a9e1b78e443209d64b4a4d1db3d9d80ecd17a88188f1c2f739092e5382"
+    },
+    {
+      "path": "../windows-full-namespace-adoption-r1/inputs/Recover-QuantFabricWorker.ps1",
+      "bytes": 9336,
+      "sha256": "cd8354f5938e45d85806472578bfdfe5fa1a856c5440c9f7c562c0d85aa695b7"
+    },
+    {
+      "path": "../windows-full-namespace-adoption-r1/inputs/WorkerHost.ps1",
+      "bytes": 4320,
+      "sha256": "58ef7f1c993365525c6d5c4e1851e6cb611c80ad4cbd90374b86ed14d78d6d32"
+    }
+  ],
+  "whole_original193": {
+    "bytes": 725398,
+    "sha256": "3e27502d734eb8daf7d9b11e1ab67f4812b304cd825c95fb0f2938a318a6e03f"
+  },
+  "production_or_native_accepted": false
+}

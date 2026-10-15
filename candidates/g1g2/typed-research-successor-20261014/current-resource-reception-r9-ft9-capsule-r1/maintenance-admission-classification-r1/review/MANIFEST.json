@@ -1,0 +1,37 @@
+{
+  "schema": "independent_maintenance_classification_review_manifest",
+  "source_freeze_sha256": "e7f17c4b1cfeae9cb6511f171ac59c316178425dab8fac1164c4f0393cfcaea7",
+  "verdict": "LIMITED_SOURCE_CLASSIFICATION_AND_ISOLATED_FIXTURES_ACCEPTED",
+  "members": [
+    {
+      "path": "INDEPENDENT_REVIEW.json",
+      "bytes": 8723,
+      "sha256": "b8c99630268eac6a88f79b8c5cf0c19787b62e3e55c0c69e8dc6cb91ca28fcc2"
+    },
+    {
+      "path": "CHECKS.json",
+      "bytes": 1006,
+      "sha256": "597b6f32ef8226f55a86092d9a373e945dfa36845970f99e26b3fc206ecffe0c"
+    },
+    {
+      "path": "INDEPENDENT_SOURCE_FIXTURE_RESULTS.json",
+      "bytes": 1849,
+      "sha256": "d30ecb1ba6c7fa86a078fb21a5054dd26d83008260228cbd564c430faefde7b5"
+    },
+    {
+      "path": "INDEPENDENT_OWN_FIXTURE_RESULTS.json",
+      "bytes": 1004,
+      "sha256": "5a1f1730919c5185efad7bdfb67abeecafbdbe0af61c7cff10ea704146f44efb"
+    },
+    {
+      "path": "independent_boundary_checks.py",
+      "bytes": 1826,
+      "sha256": "cb2fb8f054337d3ad1a1477bfda161c373af9eacb42fe3e55df0ecfee0548a54"
+    },
+    {
+      "path": "SNAPSHOT.json",
+      "bytes": 4747,
+      "sha256": "e7f17c4b1cfeae9cb6511f171ac59c316178425dab8fac1164c4f0393cfcaea7"
+    }
+  ]
+}

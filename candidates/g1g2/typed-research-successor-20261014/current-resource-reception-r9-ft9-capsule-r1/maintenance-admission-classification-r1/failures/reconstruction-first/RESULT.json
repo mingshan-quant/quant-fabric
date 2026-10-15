@@ -1,0 +1,8 @@
+{
+  "exit": 1,
+  "predicate": "AUTHOR_MULTI_FILE_PATCH_WITH_SINGLE_TARGET",
+  "result_source_sha256": "3e27502d734eb8daf7d9b11e1ab67f4812b304cd825c95fb0f2938a318a6e03f",
+  "source_hash_matched": true,
+  "reason": "first Worker hunk reversed correctly; subsequent unrelated file diffs refused against same output",
+  "production_actions": 0
+}

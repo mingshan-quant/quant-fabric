@@ -1,0 +1,29 @@
+{
+  "schema": "maintenance_admission_classification_delivery_r1",
+  "source_only": true,
+  "independent_source_verdict": "LIMITED_SOURCE_CLASSIFICATION_AND_ISOLATED_FIXTURES_ACCEPTED",
+  "independent_review": {
+    "path": "review/INDEPENDENT_REVIEW.json",
+    "bytes": 8723,
+    "sha256": "b8c99630268eac6a88f79b8c5cf0c19787b62e3e55c0c69e8dc6cb91ca28fcc2"
+  },
+  "entry": "runtime/safe_task_ingestion.maintenance-r1.py:ingest_tasks; optional caller-only maintenance_binding",
+  "sibling_dependency": "runtime/qf_maintenance_admission_r1.py",
+  "original_e9_sha256": "da3a3e243ea74582085cdfa0052455d6a268715cb8f902d348cc0f514a60bb65",
+  "source_freeze_sha256": "e7f17c4b1cfeae9cb6511f171ac59c316178425dab8fac1164c4f0393cfcaea7",
+  "source_checks": 39,
+  "independent_additional_checks": 9,
+  "native_tests": 0,
+  "task_enrolled": false,
+  "publication_or_installation": false,
+  "current193_recovered": false,
+  "actual_accepted_caller_binding_created": false,
+  "scope": "future original maintenance classification; no frozen Worker/package or R3/Main production files changed",
+  "remaining": [
+    "original trusted ingestor actual authority/capacity/publication acceptance and deliberate programmatic call integration",
+    "current193 claimability/RUNNING state/ACK/Host qualification",
+    "real native access and compatible current-state recovery; E_ACCESSDENIED preserved"
+  ],
+  "old_fees_HELD_UNKNOWN_Root_ledger": "UNCHANGED",
+  "no_owner_relay_required": true
+}

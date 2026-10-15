@@ -1,0 +1,257 @@
+--- original193/local_worker_client.py
++++ future-source/local_worker_client.py
+@@ -53,7 +53,7 @@
+     sys.path.insert(0, str(_RESOURCE191_RUNTIME))
+ 
+ # ── Constants ────────────────────────────────────────────
+-VERSION = "1.1.23.193"
++VERSION = '1.1.23.195'
+ BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
+ RETRY_BASE_DELAY = 2
+ RETRY_MAX_DELAY = 120
+@@ -1074,8 +1074,8 @@
+     def _research_d_atomic_active_state(self, payload):
+         with self._research_d_state_lock:
+             import qf_d_finite_positive_operational_bootstrap_v6 as _d_positive
+-            payload = _d_positive.preserve_active_state(self, payload)
+-            atomic_write_json(self._active_task_state_path, payload)
++            payload = __import__('qf_active_state_results').prepare(self, payload, _d_positive.preserve_active_state)
++            __import__('qf_active_state_results').write(self, payload)
+ 
+     def _claim_context_for_task(self, task_id: str) -> dict:
+         context = dict(self._current_claim_context)
+@@ -1098,7 +1098,7 @@
+     def _clear_active_task_state(self) -> None:
+         with self._research_d_state_lock:
+             import qf_d_finite_positive_operational_bootstrap_v6 as _d_positive
+-            _d_positive.require_active_state_clearable(self)
++            __import__('qf_active_state_results').guard_clear(self, _d_positive.require_active_state_clearable)
+             try:
+                 self._active_task_state_path.unlink(missing_ok=True)
+             except Exception as exc:
+@@ -1154,8 +1154,8 @@
+ 
+     def _restore_durable_task_state(self) -> dict:
+         try:
+-            state = json.loads(self._active_task_state_path.read_text(encoding="utf-8"))
+-        except Exception:
++            state = __import__('qf_active_state_results').read_state(self)
++        except FileNotFoundError:
+             return {"restored": False, "reason": "no_active_task_state"}
+         phase = str(state.get("phase") or "")
+         task = state.get("task") if isinstance(state.get("task"), dict) else {}
+@@ -1187,12 +1187,13 @@
+ 
+     def _resume_interrupted_commit(self) -> dict:
+         try:
+-            state = json.loads(self._active_task_state_path.read_text(encoding="utf-8"))
+-        except Exception:
++            state = __import__('qf_active_state_results').read_state(self)
++        except FileNotFoundError:
+             return {"resumed": False, "reason": "no_active_task_state"}
++        state = __import__('qf_active_state_results').recover_prepared(self, state)
+         if state.get("phase") != "COMMITTING":
+             return {"resumed": False, "reason": f"phase:{state.get('phase')}"}
+-        result = state.get("result_record")
++        result = __import__('qf_active_state_results').result_record(self, state)
+         task = state.get("task") if isinstance(state.get("task"), dict) else {}
+         if not isinstance(result, dict) or not task.get("task_id"):
+             return {"resumed": False, "reason": "commit_payload_missing"}
+@@ -2373,6 +2374,8 @@
+             import qf_worker_lifecycle as lifecycle
+ 
+             try:
++                if type(error) is __import__('qf_active_state_results').PreparedRecord:
++                    return __import__('qf_active_state_results').stage_in_original_queue(self, payload, error)
+                 directory = self._research_outbox_for(payload["task_id"], "result", self.result_outbox_dir)
+                 return lifecycle.queue_result(directory, payload, error, now_iso())
+             except Exception as exc:
+@@ -2448,6 +2451,12 @@
+                 meta_valid = False
+                 try:
+                     if meta_path.is_symlink() or getattr(meta_path.lstat(), "st_file_attributes", 0) & 0x400:
++                        continue
++                    if meta_path.name.startswith(('source-capsule-', 'ft9-result-')) and meta_path.name.endswith(('.zip.json', '.evidence.json')):
++                        import qf_ft9_evidence_transport_r1 as _ft9_evidence
++                        from qf_typed_migration_r2 import loaded as _ft9_loaded
++                        _ft9_loaded.module(_ft9_evidence)
++                        _ft9_evidence.replay(self, meta_path, directory)
+                         continue
+                     meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                     # Payload JSON and retry metadata share this directory. Only an
+@@ -2480,6 +2489,8 @@
+                         self.hub_valve.record_success()
+                 except Exception as exc:
+                     try:
++                        if meta_path.name.startswith(('source-capsule-', 'ft9-result-')) and meta_path.name.endswith(('.zip.json', '.evidence.json')):
++                            continue
+                         if not meta_valid:
+                             continue
+                         meta = json.loads(meta_path.read_text(encoding="utf-8"))
+@@ -2505,6 +2516,8 @@
+             for meta_path in sorted(directory.glob("*.json")):
+                 raw = None
+                 try:
++                    if __import__('qf_active_state_results').flush_managed(self, meta_path):
++                        continue
+                     if lifecycle.result_is_held(meta_path):
+                         continue
+                     raw, meta = lifecycle.read_result(meta_path)
+@@ -2515,6 +2528,9 @@
+                     self._research_note_ack(payload, resp)
+                     self.logger.info(f"Outbox result flushed: {payload.get('task_id')} -> {resp.get('status')}")
+                     lifecycle.remove_acked_result(meta_path, raw)
++                except __import__('qf_active_state_results').StateCustodyError:
++                    self._active_state_recovery_held = True
++                    self.logger.warning("Active result custody held; original result and state retained")
+                 except lifecycle.ResultConflict as exc:
+                     try:
+                         lifecycle.hold_result(meta_path, raw, exc.reason, now_iso())
+@@ -2903,6 +2919,8 @@
+                 self.logger.warning(f"TLS transport fallback delayed: {fallback_exc}")
+ 
+     def claim_task(self) -> Optional[dict]:
++        if getattr(self, '_active_state_recovery_held', False):
++            return None
+         from qf_host_handoff import claim_allowed
+         if not claim_allowed(self):
+             return None
+@@ -2937,7 +2955,7 @@
+                             return task
+                         self._write_active_task_state(task, "CLAIMED")
+                         import qf_d_operational_source_carrier_v1 as _d_source_claim_only
+-                        _d_source_claim_only.capture_claim(self, task, resp, "66fcb33bf28f1ce2f649982a2048b7f49061667eaff512f0845bacd9ea35c0d0")
++                        _d_source_claim_only.capture_claim(self, task, resp, 'c7bc0194733b5f83b6daf33e3787d4c3d4213a0f5aeb55d5a360b2dac36bbefb')
+                         return task
+                 self._write_active_task_state(task, "CLAIMED")
+                 return task
+@@ -2990,6 +3008,9 @@
+     def submit_result(self, task_id: str, status: str, summary: str, details: dict = None, task: dict = None):
+         import qf_worker_lifecycle as lifecycle
+ 
++        managed = __import__('qf_active_state_results').submit_active(self, task_id, status, summary, details, task or {})
++        if managed is not None:
++            return managed
+         details = self._ensure_autonomy_result_fields(task_id, status, summary, details or {})
+         task = task or {}
+         payload = {"node_id": self.node_id, "task_id": task_id, "status": status,
+@@ -3087,11 +3108,11 @@
+                 with open(_d_source_only.__file__, "rb") as _d_source_file:
+                     _d_source_raw = _d_source_file.read(262145)
+                 _d_source_codes = compile(_d_source_raw, str(Path(_d_source_only.__file__)), "exec", dont_inherit=True)
+-                if (len(_d_source_raw) > 262144 or __import__("hashlib").sha256(_d_source_raw).hexdigest() != "66fcb33bf28f1ce2f649982a2048b7f49061667eaff512f0845bacd9ea35c0d0"
++                if (len(_d_source_raw) > 262144 or __import__("hashlib").sha256(_d_source_raw).hexdigest() != 'c7bc0194733b5f83b6daf33e3787d4c3d4213a0f5aeb55d5a360b2dac36bbefb'
+                         or _d_source_only.run.__globals__ is not vars(_d_source_only)
+                         or _d_source_only.run.__code__ != next((c for c in _d_source_codes.co_consts if getattr(c, "co_name", None) == "run"), None)):
+                     return {"status": "failed", "summary": "D_source_carrier_loaded_source_held", "details": {"failure_reason": "D_SOURCE_DIAGNOSTIC_LOADED_SOURCE", "engine_started": False, "admission_issued": False, "automatic_retry": False, "raw_error_exported": False}, "evidence_count": 0}
+-                return _d_source_only.run(self, task, "66fcb33bf28f1ce2f649982a2048b7f49061667eaff512f0845bacd9ea35c0d0")
++                return _d_source_only.run(self, task, 'c7bc0194733b5f83b6daf33e3787d4c3d4213a0f5aeb55d5a360b2dac36bbefb')
+             if (normalized_type in {"worker_system_observability", "system_observability"}
+                     and params.get("D_effect_participant") == "original_D_finite_effect_participant_stage_v1"):
+                 import qf_d_finite_effect_stage_v1 as _d_effect_stage
+@@ -3457,6 +3478,49 @@
+                                         "error_text_exported": False,
+                                         "exception_class": type(error).__name__},
+                             "evidence_count": 0}
++            # Only the fixed claimed child control route; no D writer exemption.
++            if (self.config.get("research_d_io_required")
++                    and normalized_type in {"worker_supervisor_recovery_canary", "supervisor_recovery_canary"}):
++                if (self.config.get("research_d_io_required") is True
++                        and getattr(self, "_research_d_io", None) is None
++                        and type(task) is dict
++                        and task_type == normalized_type == "worker_supervisor_recovery_canary"
++                        and task_id == "qf-r10r2-D-post-v6-child-recovery-20261015-001"
++                        and task.get("target_node") == self.node_id == "local-01"
++                        and self._startup_owner == "task_scheduler_worker_host"
++                        and task.get("require_worker_version") == VERSION
++                        and self.config.get("current_task") == task_id
++                        and type(params) is dict
++                        and set(params) == {"require_worker_version", "required_capabilities",
++                            "live_forbidden", "deploy_forbidden", "research_only", "dry_run_forbidden",
++                            "enforce_capabilities", "task_min_survival_seconds", "handler_schema"}
++                        and params["require_worker_version"] == VERSION
++                        and type(params["required_capabilities"]) is list
++                        and params["required_capabilities"] == [
++                            "worker_supervisor_recovery_canary_v1123_43",
++                            "worker_transactional_supervisor_install_v1123_44",
++                            "worker_preexit_host_handoff_v1123_44"]
++                        and all(params[key] is True for key in ("live_forbidden", "deploy_forbidden",
++                            "research_only", "dry_run_forbidden", "enforce_capabilities"))
++                        and type(params["task_min_survival_seconds"]) is int
++                        and params["task_min_survival_seconds"] == 900
++                        and params["handler_schema"] == "worker_supervisor_recovery_canary_v1"
++                        and type(getattr(self, "_current_claim_context", None)) is dict
++                        and self._current_claim_context.get("task_id") == task_id
++                        and type(self._runtime_instance_id) is str and bool(self._runtime_instance_id)
++                        and self._current_claim_context.get("worker_generation") == self._runtime_instance_id
++                        and task.get("worker_generation") == self._runtime_instance_id
++                        and all(type(task.get(key)) is str and bool(task[key])
++                            and type(self._current_claim_context.get(key)) is str
++                            and task[key] == self._current_claim_context[key]
++                            for key in ("claim_id", "lease_token"))):
++                    with self._research_d_state_lock:
++                        import qf_d_finite_positive_operational_bootstrap_v6 as _d_positive_control
++                        _d_positive_control.require_active_state_clearable(self)
++                    return self._execute_worker_supervisor_recovery_canary(task_id, params)
++                return {"status": "failed", "summary": "post_v6_child_control_contract_rejected",
++                        "details": {"automatic_retry": False, "engine_started": False,
++                                    "admission_issued": False}, "evidence_count": 0}
+             if self.config.get("research_d_io_required") and (
+                     params.get("research_only") is True or normalized_type in {
+                         "freqtrade_parameter_matrix", "parameter_matrix", "freqtrade_param_matrix",
+@@ -13681,6 +13745,7 @@
+             time.sleep(self.config.get("heartbeat_interval_sec", 60))
+ 
+     def run(self):
++        from qf_active_state_results import StateCustodyError
+         self.logger.info(f"=== Local Worker Client V{VERSION} ===")
+         self.logger.info(f"Node: {self.node_id} ({self.display_name})")
+         self.logger.info(f"Hub: {self.api_url}")
+@@ -13690,7 +13755,11 @@
+         if not self._acquire_instance_lock():
+             self.logger.info("Healthy worker instance already owns the node lock; duplicate startup exits without replacement.")
+             return
+-        restored = self._restore_durable_task_state()
++        try:
++            restored = self._restore_durable_task_state()
++        except StateCustodyError:
++            self._active_state_recovery_held = True
++            restored = {"restored": False, "reason": "ACTIVE_STATE_CUSTODY_HELD"}
+         # Explicit manifest maintenance, never an observability task side effect.
+         try:
+             from qf_d_temp_init import run_startup as initialize_fixed_D_temp
+@@ -13714,7 +13783,11 @@
+         if dedupe.get("status") != "skipped":
+             self.logger.debug(f"Worker process dedupe result: {dedupe}")
+         self.register()
+-        resumed_commit = self._resume_interrupted_commit()
++        try:
++            resumed_commit = self._resume_interrupted_commit()
++        except StateCustodyError:
++            self._active_state_recovery_held = True
++            resumed_commit = {"resumed": False, "reason": "ACTIVE_RESULT_CUSTODY_HELD"}
+         self.logger.info(f"Interrupted commit recovery: {resumed_commit}")
+         self._running = True
+         self._heartbeat_thread = threading.Thread(target=self._heartbeat_loop, daemon=True)
+@@ -13726,6 +13799,9 @@
+ 
+         try:
+             while self._running:
++                if getattr(self, '_active_state_recovery_held', False):
++                    time.sleep(self.config.get("task_poll_interval_sec", 30))
++                    continue
+                 io = getattr(self, "_research_d_io", None)
+                 if io is not None:
+                     io.tick_original_consumer()
+@@ -13854,6 +13930,11 @@
+                         self.load_valve.start_round(LoadMode.LIGHT)
+                 else:
+                     time.sleep(self.config.get("task_poll_interval_sec", 30))
++        except StateCustodyError:
++            self._active_state_recovery_held = True
++            self.logger.error("Active result custody HELD; no task claim or automatic replay")
++            while self._running:
++                time.sleep(self.config.get("task_poll_interval_sec", 30))
+         except KeyboardInterrupt:
+             self.logger.info("Shutdown requested")
+         finally:
