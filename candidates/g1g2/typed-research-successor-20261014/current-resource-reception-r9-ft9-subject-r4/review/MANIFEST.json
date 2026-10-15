@@ -1,0 +1,42 @@
+{
+  "members": [
+    {
+      "bytes": 1456,
+      "path": "CHECKS.json",
+      "sha256": "cf848353baebf1859eb5a9c590bb2e75bcbf21d8bde1e5056a2c31713ea8f06a"
+    },
+    {
+      "bytes": 1800,
+      "path": "COUNTEREXAMPLES.json",
+      "sha256": "fef02113ad424432174e75629847b13b59c20f250bae5c24017c5211b6d2815e"
+    },
+    {
+      "bytes": 966,
+      "path": "HUGE_INTEGER_GATE_CE.json",
+      "sha256": "532fde521945b0b0479ecfd3101541196487c901d16fbf22e39909c318cc1ee0"
+    },
+    {
+      "bytes": 5079,
+      "path": "INDEPENDENT_FINAL_TEST_RESULTS.json",
+      "sha256": "68b293d8c8027ed3a6543afd24ad3fbc54acdb02d43e4274238d9497872df516"
+    },
+    {
+      "bytes": 4723,
+      "path": "INDEPENDENT_TEST_RESULTS.json",
+      "sha256": "8e1637cee8adc61898bce846098a44c00c38a522fd377ea67db4351c195d7775"
+    },
+    {
+      "bytes": 6256,
+      "path": "REVIEW.json",
+      "sha256": "0d567f6acdc55d1919b3719ec184d187ce74902f763278a9b85da2c04b4c18cd"
+    },
+    {
+      "bytes": 3756,
+      "path": "SOURCE_IDENTITY.json",
+      "sha256": "606e92e7544841882c9c6af9b9f293971ee5996000fcf474b92336264da8933b"
+    }
+  ],
+  "runtime_snapshot_sha256": "00b9adb558cfff29b03e61903167b3e4527fe5209a0ef51796257d076236ab00",
+  "schema": "independent_review_manifest_v1",
+  "total_bytes": 24036
+}

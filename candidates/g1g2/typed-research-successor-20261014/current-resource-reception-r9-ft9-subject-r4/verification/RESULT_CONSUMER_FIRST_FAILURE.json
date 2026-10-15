@@ -1,0 +1,6 @@
+{
+  "scope": "author pure fixture, not live",
+  "exit": 1,
+  "first_error": "KeyError(native_profit_total_abs)",
+  "cause": "Initial fixture assumed the legacy v1 report field exists in the unchanged v2 producer. Actual fixed v2 report retains native_profit_abs in totals. Adapt explicit v2 consumer projection and compare independently captured structured native total; do not alter or relabel producer report."
+}

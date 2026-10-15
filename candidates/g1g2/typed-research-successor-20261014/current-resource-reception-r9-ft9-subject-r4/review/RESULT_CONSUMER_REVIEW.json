@@ -1,0 +1,56 @@
+{
+  "accepted_source_behavior": [
+    "Controller selects cashflow v2 only for an explicit FT9 task. The economic consumer binds v2 source PROFILE, producer arithmetic identity, schema/export/funding contract and candidate-only authority flags; a v1 report cannot feed an FT9 task. V2 is not relabelled into v1.",
+    "The original validated_cashflow aggregate operators are retained. V2 uses totals.native_profit_abs because its producer has no legacy top-level native_profit_total_abs; the controller/economic main path still reconciles that value against independently captured structured profit_total_abs, price plus signed funding minus actual two-leg fees, baseline/slippage and stress costs. Branch classification keeps the original strict > operator and equality behavior.",
+    "Only evidence_outcome changes in the original controller. Only validated_cashflow and cashflow_branch change among existing economic functions, with the new ft9_cashflow_source_contract helper and fixed profile constants. Other original custody, selection, dispatch, retry, thresholds, accounting and received-body functions are AST identical.",
+    "build_profile_candidate accepts exact old/new source bytes for the two consumer members, checks their current control pins and the prior content address, deep-copies the input profile, changes only those two pins and derives a new content address. Dependencies and other pins are retained. This pure builder neither authenticates all retained profile members nor stages/adopts a profile; original current profile/source custody remains required."
+  ],
+  "author_source_edited_by_reviewer": false,
+  "findings": [],
+  "not_qualified": [
+    "Actual new RUN profile staging, source/module adoption, worker or engine execution, SDK initialization, original native intake/Signer/Registry/CAS, resources, grants or deployment.",
+    "Upstream received body/claim/index custody, independently authenticated execution, complete funding history or per-trade recomputation; these original responsibilities are not reissued by aggregate checks.",
+    "Actual candidate/archive/data readiness, positive fast-screen, statistical power, OOS independence, real economic admission or profitability. The one-trade capsule is only synthetic arithmetic.",
+    "Any production change, live use, paid permission, total-cost-zero statement or replay of the stopped RuleR2 action."
+  ],
+  "original_sources": {
+    "development_economic_interpretation.py": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6",
+    "research_program_controller.py": "27e37539edaac37de3dbe31771021bd4054786234d0b4d40fcf010cdef1ba298"
+  },
+  "preserved_failure": {
+    "file": "verification/RESULT_CONSUMER_FIRST_FAILURE.json",
+    "meaning": "Initial source fixture expected the absent v1 field. Explicit v2 projection now consumes the actual fixed v2 totals field without modifying/relabeling the producer.",
+    "sha256": "93bc506784ab2428ee76609f75e0fe4c6c2757f37dd8ba09ff2abf51f5443fa1"
+  },
+  "prior_review_policy": "Existing REVIEW.json/CHECKS.json/MANIFEST.json and the mature five-file review are unchanged; this delta has a separate evidence manifest.",
+  "remaining_adoption_boundary": "Main must separately stage/adopt a complete current original RUN profile closure and obtain actual native/resource/result acceptance. Source-only acceptance does not grant those effects.",
+  "remaining_source_blockers_in_this_three_file_delta": [],
+  "schema": "independent_FT9_result_consumer_source_review_r4",
+  "scope": "Three forward_run source members only, explicit FT9 cashflow-v2 consumer adaptation and pure original RUN profile candidate construction.",
+  "snapshot_sha256": "f500e9b4c167c56f43c27479f0e60ab300c6bae928926a3931f1ac0955af70ab",
+  "source_files": [
+    {
+      "bytes": 1983,
+      "path": "forward_run/build_profile_candidate.py",
+      "sha256": "078e6ea33ddb8c187d07b56021fce05581857cdce8e51693945f32f75358424e"
+    },
+    {
+      "bytes": 24790,
+      "path": "forward_run/development_economic_interpretation.py",
+      "sha256": "ded465a1c92bf9b8fcb67be1f5ebc3d823735e4525085982cb0e877e62526fc9"
+    },
+    {
+      "bytes": 50294,
+      "path": "forward_run/research_program_controller.py",
+      "sha256": "a3f8f2359302dbc5fdcefd34feb2e94ee48f2ae6feffaa1ff1ce5963bcababeb"
+    }
+  ],
+  "verdict": "SOURCE_ONLY_ACCEPTED",
+  "verification": {
+    "check_details": "RESULT_CONSUMER_CHECKS.json",
+    "five_runtime_and_original_REVIEW_remain_unchanged": true,
+    "new_independent_pure_checks": 24,
+    "old_mature_31_checks_reused_not_rerun": true,
+    "v1_aggregate_and_controller_compatibility_compared_to_exact_original_sources": true
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "members": [
+    {
+      "bytes": 4054,
+      "path": "RESULT_CONSUMER_CHECKS.json",
+      "sha256": "ee4c4d1ae8e66f400002af628461e5f37120407f92b59169d0fff02418f130a9"
+    },
+    {
+      "bytes": 4682,
+      "path": "RESULT_CONSUMER_REVIEW.json",
+      "sha256": "9f28d67a39903fd9634d5f600248e02cc347d37cc4b7c95bd3a1dc05c81e3a4f"
+    }
+  ],
+  "schema": "independent_result_consumer_review_manifest",
+  "snapshot_sha256": "f500e9b4c167c56f43c27479f0e60ab300c6bae928926a3931f1ac0955af70ab",
+  "total_bytes": 8736
+}

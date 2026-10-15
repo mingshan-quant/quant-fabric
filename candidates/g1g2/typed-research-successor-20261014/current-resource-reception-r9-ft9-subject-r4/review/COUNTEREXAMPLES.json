@@ -1,0 +1,40 @@
+{
+  "counterexamples": [
+    {
+      "body": "finite_module used Path.read_bytes before digest and had no byte/stat bound; the prior bounded Cut in fixed_ft9 did not constrain a later changed file. No race or runtime executed.",
+      "evidence_type": "static source",
+      "forward_fix_observed_not_yet_final_reviewed": true,
+      "id": "FINITE_CHECKER_UNBOUNDED_REREAD",
+      "observed_initial_ft9_checker_sha256": "8fa362ae2e82974159b754e012c1bc1748ad4f70922d952be111b35a274b6ba2",
+      "severity": "P2"
+    },
+    {
+      "all_trial_task_artifact_dependency_and_index_refs_updated": true,
+      "evidence_type": "own pure fixture",
+      "expected": "finite exact numeric criterion rejection before source-compatible definition",
+      "field": "gates.discovery.minimum_profit_factor",
+      "ft9_checker_sha256": "43dba8ddc7053cedc530c68f02c327ec5a9a89179432116b3512807fad56b4a9",
+      "id": "EXPONENT_OVERFLOW_GATE_ACCEPTED",
+      "latebind_sha256": "d2829da48990cc3187b1cab1723cd9bfe58a7623613d54db523ca95db9ed5e6f",
+      "loaded_value": "float inf",
+      "result": "SOURCE_COMPATIBLE_NOT_ECONOMIC_OR_LIVE_ACCEPTED",
+      "serialized_definition_bytes": 3396,
+      "severity": "P2",
+      "valid_json_token": "1e999"
+    }
+  ],
+  "native_or_RuleR2_executed": false,
+  "probe_construction_first_failures": [
+    {
+      "meaning": "Correct new pin rejection while author source evolved; not counted as accepted CE.",
+      "predicate": "FT9_TASK_CONTRACT_PIN"
+    },
+    {
+      "meaning": "Correct new artifact pin rejection while rebuilding synthetic refs; not counted as accepted CE.",
+      "predicate": "FT9_ARTIFACT_CONTRACT_PIN"
+    }
+  ],
+  "production_writes": false,
+  "schema": "independent_FT9_source_counterexamples_r4",
+  "status": "REPAIR_REQUIRED_AT_OBSERVED_SOURCE"
+}

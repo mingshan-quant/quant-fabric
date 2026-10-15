@@ -1,0 +1,92 @@
+{
+  "R3_commit": "25e75c21bb6c40a96752942745ce0a52a8755822",
+  "no_native_or_paid_call": true,
+  "no_original_source_modified": true,
+  "schema": "FT9_subject_original_source_readback_r4",
+  "sources": [
+    {
+      "bytes": 38747,
+      "path": "current-resource-reception-r9-subject-latebind-r3/runtime/latebind_subject.py",
+      "purpose": "Exact source reference; not a current loaded identity",
+      "sha256": "20257b790de6d58d36736f0a2d0a65b1dff55323f8d0dc916765c6c6147b5551"
+    },
+    {
+      "bytes": 5108,
+      "path": "current-resource-reception-r9-no-paid-r3/ORIGINAL_NATIVE_ENTRY.md",
+      "purpose": "Exact source reference; not a current loaded identity",
+      "sha256": "70d9ef8383cb5fd40363d0ceec80ac2f5654a1edf48ee927615b5ee7e4409330"
+    },
+    {
+      "bytes": 14122,
+      "path": "finite-subject-r2/root/04_reports/finite-source3-parentless/owner-source.txt",
+      "purpose": "Exact source reference; not a current loaded identity",
+      "sha256": "4acbb2e7b3787e9f4af4e0cd7fd5083316d3925fb9e969c57b66a8a9ac9d9b99"
+    },
+    {
+      "bytes": 8267,
+      "path": "inputs/new-subject-a16fd01/current-hub/00_root_seed/distributed_quant_self_operating_root_v9.txt",
+      "purpose": "Exact source reference; not a current loaded identity",
+      "sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619"
+    },
+    {
+      "bytes": 75221,
+      "path": "native-assembly-r2/runtime/research_deterministic_grant.py",
+      "purpose": "Exact source reference; not a current loaded identity",
+      "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6"
+    },
+    {
+      "bytes": 25720,
+      "path": "native-assembly-r2/runtime/hermes_deterministic_intake.py",
+      "purpose": "Exact source reference; not a current loaded identity",
+      "sha256": "a54bf2690a2b708712ccd84016b3c768c8576b1e93bc3b6fd93cc780c6a8d96e"
+    },
+    {
+      "bytes": 7722,
+      "path": "typed-ft9-kernel-source-r6/runtime/qf_ft9_finite_plan_r5.py",
+      "purpose": "Exact source reference; not a current loaded identity",
+      "sha256": "83b25d029010e946300fb01f205d629e6fb90f128c0916076472fc3de649b57c"
+    },
+    {
+      "bytes": 5304,
+      "path": "preparation-ft9-common-resource-artifact-r8-r2-source-only/runtime/qf_ft9_kernel_parent_r7/entry.py",
+      "purpose": "Exact source reference; not a current loaded identity",
+      "sha256": "71f504698e8073727a6ec417b5b562bb5de6c0f59299c0651ad6fc9207044b62"
+    },
+    {
+      "bytes": 19283,
+      "path": "inputs/ft9-originals-main188/qf_native_execution_contract.py",
+      "purpose": "Exact source reference; not a current loaded identity",
+      "sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b"
+    },
+    {
+      "bytes": 10552,
+      "path": "inputs/ft9-originals-main188/qf_native_cashflow_v2.py",
+      "purpose": "Exact source reference; not a current loaded identity",
+      "sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603"
+    },
+    {
+      "bytes": 14465,
+      "path": "preparation-ft9-common-resource-artifact-r8-r2-source-only/runtime/qf_ft9_kernel_parent_r7/parent.py",
+      "purpose": "Exact original return/custody/result source boundary; not a loaded live identity",
+      "sha256": "51e0ce0a54aa3f8b53bbe3fa2477e30213ab2b64a5b7446a825c53ac09308f8f"
+    },
+    {
+      "bytes": 10853,
+      "path": "preparation-ft9-common-resource-artifact-r8-r2-source-only/runtime/qf_ft9_kernel_parent_r7/preparation.py",
+      "purpose": "Exact original return/custody/result source boundary; not a loaded live identity",
+      "sha256": "e46c3b25364bf11bea87c674a234731ffae6b4b95be125fdefc041ccea47c675"
+    },
+    {
+      "bytes": 50155,
+      "path": "review-hub-contract-r1/sources/research_program_controller.py",
+      "purpose": "Exact original return/custody/result source boundary; not a loaded live identity",
+      "sha256": "27e37539edaac37de3dbe31771021bd4054786234d0b4d40fcf010cdef1ba298"
+    },
+    {
+      "bytes": 20938,
+      "path": "review-hub-contract-r1/sources/development_economic_interpretation.py",
+      "purpose": "Exact original return/custody/result source boundary; not a loaded live identity",
+      "sha256": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6"
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "independent_result": {
+    "actual_FT9_program_outcome_enabled": false,
+    "cases": [
+      {
+        "name": "explicit_FT9_v2_aggregate_consumed_without_relabelling",
+        "status": "PASS"
+      },
+      {
+        "name": "pure_candidate_consumes_same_v2_report_without_schema_relabel",
+        "status": "PASS"
+      },
+      {
+        "name": "actual_controller_FT9_closed_until_received_capsule_custody",
+        "status": "PASS"
+      },
+      {
+        "name": "positive_funding_once_and_actual_two_leg_fee_unchanged",
+        "status": "PASS"
+      },
+      {
+        "name": "branch_preserves_original_price_carry_cost_operator",
+        "status": "PASS"
+      },
+      {
+        "name": "source_aggregate_NOT_independent_acceptance",
+        "status": "PASS"
+      },
+      {
+        "name": "missing_task_not_defaulted_to_FT9",
+        "status": "PASS"
+      },
+      {
+        "name": "v2_for_FT8_task_rejected",
+        "predicate": "cashflow_v2_task_source_contract",
+        "status": "EXPECTED_REJECTION"
+      },
+      {
+        "name": "wrong_FT9_source_profile",
+        "predicate": "cashflow_v2_task_source_contract",
+        "status": "EXPECTED_REJECTION"
+      },
+      {
+        "name": "source_version_spoof_with_fresh_hash",
+        "predicate": "cashflow_v2_source_semantics",
+        "status": "EXPECTED_REJECTION"
+      },
+      {
+        "name": "ignored_funding_contract_not_new_permission",
+        "predicate": "cashflow_v2_contract_semantics",
+        "status": "EXPECTED_REJECTION"
+      },
+      {
+        "name": "double_funding_fresh_hash_still_mismatches",
+        "predicate": "cashflow_native_profit_mismatch",
+        "status": "EXPECTED_REJECTION"
+      },
+      {
+        "name": "fee_zero_fresh_hash_still_mismatches",
+        "predicate": "cashflow_native_profit_mismatch",
+        "status": "EXPECTED_REJECTION"
+      },
+      {
+        "name": "incomplete_not_accepted",
+        "predicate": "cashflow_not_valid_complete",
+        "status": "EXPECTED_REJECTION"
+      },
+      {
+        "name": "bad_canonical_hash_refused",
+        "predicate": "cashflow_hash_mismatch",
+        "status": "EXPECTED_REJECTION"
+      },
+      {
+        "name": "claimed_formal_acceptance_refused",
+        "predicate": "cashflow_v2_source_semantics",
+        "status": "EXPECTED_REJECTION"
+      },
+      {
+        "name": "old_v1_aggregate_exact_result_unchanged",
+        "status": "PASS"
+      },
+      {
+        "name": "old_controller_v1_result_unchanged",
+        "status": "PASS"
+      },
+      {
+        "name": "v1_relabel_cannot_feed_FT9",
+        "predicate": "cashflow_v1_not_FT9_contract",
+        "status": "EXPECTED_REJECTION"
+      },
+      {
+        "name": "sealed_OOS_params_remain_outside_controller",
+        "status": "PASS"
+      },
+      {
+        "name": "all_other_original_functions_exact_development_economic_interpretation.py",
+        "status": "PASS"
+      },
+      {
+        "name": "all_other_original_functions_exact_research_program_controller.py",
+        "status": "PASS"
+      },
+      {
+        "name": "only_two_original_RUN_control_pins_forward",
+        "status": "PASS"
+      },
+      {
+        "name": "new_content_address_no_old_RUN_hot_overlay",
+        "status": "PASS"
+      },
+      {
+        "name": "different_actual_base_cannot_be_whitelisted",
+        "predicate": "FT9_RUN_ACTUAL_BASE_SOURCE_MISMATCH",
+        "status": "EXPECTED_REJECTION"
+      }
+    ],
+    "economic_acceptance": false,
+    "engine_native_SDK_model_network_grant": false,
+    "input": "retained synthetic pure capsule; one illustrative trade, not evaluation sample or market result",
+    "schema": "FT9_original_result_consumer_source_checks_r4",
+    "tests": 25,
+    "upstream_custody_not_reissued": true
+  },
+  "snapshot_sha256": "3cb127662cb8dbf595f813adfe8e08637a786d3ede6d635dd4a094205509e506"
+}

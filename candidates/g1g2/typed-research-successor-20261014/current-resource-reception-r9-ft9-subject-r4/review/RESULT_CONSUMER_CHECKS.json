@@ -1,0 +1,111 @@
+{
+  "cases_passed": [
+    "explicit_FT9_v2_aggregate_consumed_without_relabelling",
+    "controller_consumes_same_v2_report",
+    "positive_funding_once_and_actual_two_leg_fee_unchanged",
+    "branch_preserves_original_price_carry_cost_operator",
+    "source_aggregate_NOT_independent_acceptance",
+    "missing_task_not_defaulted_to_FT9",
+    "v2_for_FT8_task_rejected",
+    "wrong_FT9_source_profile",
+    "source_version_spoof_with_fresh_hash",
+    "ignored_funding_contract_not_new_permission",
+    "double_funding_fresh_hash_still_mismatches",
+    "fee_zero_fresh_hash_still_mismatches",
+    "incomplete_not_accepted",
+    "bad_canonical_hash_refused",
+    "claimed_formal_acceptance_refused",
+    "old_v1_aggregate_exact_result_unchanged",
+    "old_controller_v1_result_unchanged",
+    "v1_relabel_cannot_feed_FT9",
+    "sealed_OOS_params_remain_outside_controller",
+    "all_other_original_functions_exact_development_economic_interpretation.py",
+    "all_other_original_functions_exact_research_program_controller.py",
+    "only_two_original_RUN_control_pins_forward",
+    "new_content_address_no_old_RUN_hot_overlay",
+    "different_actual_base_cannot_be_whitelisted"
+  ],
+  "changed_original_functions": {
+    "development_economic_interpretation.py": [
+      "validated_cashflow",
+      "cashflow_branch"
+    ],
+    "research_program_controller.py": [
+      "evidence_outcome"
+    ]
+  },
+  "command": "python -B verification/test_result_consumers.py",
+  "first_author_failure_preserved_sha256": "93bc506784ab2428ee76609f75e0fe4c6c2757f37dd8ba09ff2abf51f5443fa1",
+  "fixture": "Retained synthetic pure capsule, one illustrative trade; no market result or evaluation sample.",
+  "independent_new_fixture_checks_passed": 24,
+  "mature_five_runtime_snapshot_and_original_REVIEW_unchanged": true,
+  "native_SDK_market_model_network_grant_or_RuleR2_executed": false,
+  "observed_pure_aggregate": {
+    "funding_pnl": "1",
+    "interpretation": "Synthetic arithmetic only; not economic acceptance.",
+    "native_profit_total_abs": "10.79",
+    "two_leg_fees": "0.21"
+  },
+  "old_31_suite_rerun": false,
+  "original_source_SHA256_verified": {
+    "development_economic_interpretation.py": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6",
+    "research_program_controller.py": "27e37539edaac37de3dbe31771021bd4054786234d0b4d40fcf010cdef1ba298"
+  },
+  "production_write": false,
+  "profile_staged_or_installed": false,
+  "schema": "independent_FT9_result_consumer_checks_r4",
+  "snapshot_sha256": "f500e9b4c167c56f43c27479f0e60ab300c6bae928926a3931f1ac0955af70ab",
+  "source_files": [
+    {
+      "bytes": 1983,
+      "path": "forward_run/build_profile_candidate.py",
+      "sha256": "078e6ea33ddb8c187d07b56021fce05581857cdce8e51693945f32f75358424e"
+    },
+    {
+      "bytes": 24790,
+      "path": "forward_run/development_economic_interpretation.py",
+      "sha256": "ded465a1c92bf9b8fcb67be1f5ebc3d823735e4525085982cb0e877e62526fc9"
+    },
+    {
+      "bytes": 50294,
+      "path": "forward_run/research_program_controller.py",
+      "sha256": "a3f8f2359302dbc5fdcefd34feb2e94ee48f2ae6feffaa1ff1ce5963bcababeb"
+    }
+  ],
+  "status": "PASS",
+  "unchanged_original_function_names": {
+    "development_economic_interpretation.py": [
+      "digest",
+      "number",
+      "decimal_text",
+      "development_scope",
+      "received_body_custody",
+      "interpreted_percentage",
+      "actual_notional_projection",
+      "interpretation",
+      "needs_successor"
+    ],
+    "research_program_controller.py": [
+      "digest",
+      "file_sha",
+      "load",
+      "timestamp",
+      "resolve",
+      "validate_program_contract",
+      "validate_program",
+      "branch_class",
+      "select_trial",
+      "build_task",
+      "validate_registered_task",
+      "admission_guard",
+      "registered_contract_paths",
+      "canonical_program_rows",
+      "compatibility_parent",
+      "program_runtime",
+      "observed_program_evidence",
+      "_program_runtime",
+      "state_evidence_projection",
+      "observer_candidate"
+    ]
+  }
+}

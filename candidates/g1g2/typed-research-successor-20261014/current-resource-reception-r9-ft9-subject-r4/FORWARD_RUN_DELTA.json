@@ -1,0 +1,35 @@
+{
+  "actual_FT9_program_outcome_enabled": false,
+  "controller_changed_functions": [
+    "evidence_outcome (explicit FT9 closed guard, v1 delegates exact prior math)",
+    "source_candidate_evidence_outcome (candidate-only v2 checker, no actual outcome promotion)"
+  ],
+  "economic_changed_functions": [
+    "validated_cashflow (explicit v2 branch, original math retained)",
+    "cashflow_branch (explicit v2 native total field location, same comparison)",
+    "ft9_cashflow_source_contract (new)"
+  ],
+  "members": [
+    {
+      "installation": "same basename only in a NEW original content-addressed RUN; no hot overlay or old profile mutation",
+      "new_bytes": 50828,
+      "new_path": "forward_run/research_program_controller.py",
+      "new_sha256": "51d08d9265c0439f95901168a732ad579a09d93d594dd2fe404612d340f0939a",
+      "original_sha256": "27e37539edaac37de3dbe31771021bd4054786234d0b4d40fcf010cdef1ba298",
+      "original_source_path": "review-hub-contract-r1/sources/research_program_controller.py"
+    },
+    {
+      "installation": "same basename only in a NEW original content-addressed RUN; no hot overlay or old profile mutation",
+      "new_bytes": 24790,
+      "new_path": "forward_run/development_economic_interpretation.py",
+      "new_sha256": "ded465a1c92bf9b8fcb67be1f5ebc3d823735e4525085982cb0e877e62526fc9",
+      "original_sha256": "1f75b7a1287edcde5a776474f0de790aeef3eb404802d52893d65bf16c5547f6",
+      "original_source_path": "review-hub-contract-r1/sources/development_economic_interpretation.py"
+    }
+  ],
+  "new_RUN_requires_original_builder_profile_source_pins_and_consumer_binding": true,
+  "original_other_functions_and_custody_preserved": true,
+  "remaining_source_owned_dependency": "Original received-capsule transport/custody adapter for D_FT9_kernel, not a new authority or receipt",
+  "runtime_adoption": false,
+  "schema": "FT9_original_RUN_result_consumer_delta_r4"
+}

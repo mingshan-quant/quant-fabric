@@ -1,0 +1,21 @@
+{
+  "files": [
+    {
+      "bytes": 1983,
+      "path": "forward_run/build_profile_candidate.py",
+      "sha256": "078e6ea33ddb8c187d07b56021fce05581857cdce8e51693945f32f75358424e"
+    },
+    {
+      "bytes": 24790,
+      "path": "forward_run/development_economic_interpretation.py",
+      "sha256": "ded465a1c92bf9b8fcb67be1f5ebc3d823735e4525085982cb0e877e62526fc9"
+    },
+    {
+      "bytes": 50294,
+      "path": "forward_run/research_program_controller.py",
+      "sha256": "a3f8f2359302dbc5fdcefd34feb2e94ee48f2ae6feffaa1ff1ce5963bcababeb"
+    }
+  ],
+  "schema": "FT9_result_consumer_forward_review_snapshot_r4",
+  "source_only_not_adopted": true
+}

@@ -1,0 +1,38 @@
+{
+  "Signer_Provider_SDK_market_Windows_Hub_calls": 0,
+  "actual_CLI_run": false,
+  "additional_static_checks": {
+    "SOURCE_REUSE_local_bytes_and_SHA256": true,
+    "all_14_reviewed_author_files_pinned": true,
+    "finite_checker_read_65537_NOFOLLOW_stable_stat_hash_before_compile": true,
+    "five_runtime_snapshot_bytes_SHA256": true,
+    "output_exclusive_mkdir_and_O_EXCL_unchanged": true,
+    "two_receiver_files_exact": true,
+    "unchanged_R3_functions": [
+      "Cut",
+      "validate_profile",
+      "validate_binding",
+      "fixed_reception",
+      "freeze",
+      "finalize",
+      "write_once",
+      "final_prepare_window",
+      "check_root"
+    ]
+  },
+  "command": "python -B verification/test_ft9_subject.py",
+  "counting": "31 is the final current fixture count. Earlier 21/29 observations and previous R3/receiver/report suites are not added or rerun as qualifications.",
+  "final_independent_checks": 31,
+  "native_or_RuleR2_executed": false,
+  "preserved_counterexamples": [
+    "COUNTEREXAMPLES.json",
+    "HUGE_INTEGER_GATE_CE.json"
+  ],
+  "production_writes": false,
+  "results_file": "INDEPENDENT_FINAL_TEST_RESULTS.json",
+  "results_sha256": "68b293d8c8027ed3a6543afd24ad3fbc54acdb02d43e4274238d9497872df516",
+  "runtime_snapshot_sha256": "00b9adb558cfff29b03e61903167b3e4527fe5209a0ef51796257d076236ab00",
+  "schema": "independent_R9_FT9_subject_checks_r4",
+  "source_only": true,
+  "status": "PASS_IN_LIMITED_SOURCE_SCOPE"
+}

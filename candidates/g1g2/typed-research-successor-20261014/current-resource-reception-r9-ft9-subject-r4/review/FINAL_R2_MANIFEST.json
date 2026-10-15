@@ -1,0 +1,38 @@
+{
+  "forward_snapshot_sha256": "3cb127662cb8dbf595f813adfe8e08637a786d3ede6d635dd4a094205509e506",
+  "members": [
+    {
+      "bytes": 5905,
+      "path": "FINAL_R2_REVIEW.json",
+      "sha256": "6abc7566a06128d14c521c76bfe91f9ae2cde19e5853bcedbd53c86c406225fc"
+    },
+    {
+      "bytes": 3331,
+      "path": "FINAL_R2_CHECKS.json",
+      "sha256": "0e774ffb5304ba24d40cf3770a4f897e770023017498a8a2f18ff0312c6da6bd"
+    },
+    {
+      "bytes": 3865,
+      "path": "FINAL_R2_RESULT_GUARD_CHECKS.json",
+      "sha256": "69bbae0901c3786e8ae40626d9dcdbc9e73b24f61fbaa0308df6590f1cc0f3b5"
+    },
+    {
+      "bytes": 630,
+      "path": "FINAL_R2_ACTUAL_GUARD_CHECKS.json",
+      "sha256": "b659f26d9c45ae7635c0d887340b8af45aa7e408508431cda570bf7fb56319cb"
+    },
+    {
+      "bytes": 1826,
+      "path": "FINAL_R3_CATALOG_DELTA_CHECKS.json",
+      "sha256": "21e6a45530401fad7513b945b5f3e3e09dc0b271da7adcb4fbc4a6da48ec957c"
+    },
+    {
+      "bytes": 921,
+      "path": "FINAL_R2_CATALOG_CE.json",
+      "sha256": "303fd28b01155bdff9a786e1ba57d72f29981b287020bb4441aa030d0072f0aa"
+    }
+  ],
+  "runtime_snapshot_sha256": "7586b6ef85306663acbb971ba2b151f387e7e4771478143457d12fef383633cd",
+  "schema": "independent_final_R9_FT9_review_manifest",
+  "total_bytes": 16478
+}

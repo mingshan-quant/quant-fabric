@@ -1,0 +1,81 @@
+{
+  "accepted_source_properties": [
+    "FT9 admission checks the fixed native source PROFILE, runtime profile, finite selector and cashflow-v2 source contract. Editing a version string alone on the actual old FT8 task is refused. The retained full-interval FT8 trials are not silently relabelled, truncated or treated as failed market results.",
+    "The fixed strategy AST checker is source-pinned, credentialless and bounded; two-day date range, task timeout, base fee/slippage, signed native funding, stress costs and development-exposed sample class are retained. Discovery criteria keep Owner minimum 100 trades and the PF/net/stress/drawdown/unknown-exit thresholds. The qualification result explicitly does not prove data coverage, fast-screen, economics or live acceptance.",
+    "Material index uses bounded unique canonical relative file paths, exact byte/hash rows, complete material set and fixed engine descriptor; catalog execution refs are bound through dependencies, task/strategy-contract/artifact hashes and semantic identities. Archive refs remain bounded references and are not read/copied or claimed to prove coverage.",
+    "The source definition contains no current worker identity, short window, scope or grant. Plan requires a fresh actual binding/readiness cut, rechecks complete source definition and material, preserves candidate semantics/cost/sample, and uses binding/index/definition-derived stable namespace with exclusive non-overwriting output.",
+    "Original RUN-v3 scope and six-input route remain intact. R3 Cut/binding/profile/freeze/finalize/write_once/final_prepare_window and both receiver files are unchanged. Criteria-first freeze, actual P0/P1/P2/raw activity/judge attestation, scope pointer preimage and final E-300 check remain; only request changes in READY candidate.",
+    "Original 100 CNY shared business-day bound, finite local batch resource ceilings and 17760256 micro-CNY old unknown risk remain. The old risk is not released as a balance, old scope/paid registration/journal is not written, and source acceptance grants no execution authority."
+  ],
+  "final_findings": [],
+  "history_policy": "Both observed review counterexample files and initial author FIRST_FAILURE remain preserved; final acceptance applies only to the exact snapshot above. No author runtime source was edited by this reviewer.",
+  "not_qualified": [
+    "Any actual candidate economic acceptance, archive contents/coverage, fast-screen, novelty, OOS power or real strategy profitability.",
+    "Actual loaded Worker/window/IO/resource/readiness, native READY parent/activation/Signer/Registry/scope CAS, grants, resource or cost acceptance.",
+    "Separate forward RUN/controller/economic cashflow-v2 consumer adaptation. Existing v1-only consumers have not been qualified by this five-file review; the author is preparing a separate source delta.",
+    "Deployment, live use, runtime/native/resource/grant/economic qualification, external paid calls, or total-cost-zero claims."
+  ],
+  "remaining_execution_dependencies": "Separate source review of the actual cashflow-v2 consumer delta and genuinely current candidate/engine/data/resources plus original native acceptance are required for execution. Future native success is not a prerequisite for this bounded source review.",
+  "remaining_source_blockers_for_this_five_file_subpackage": [],
+  "resolved_review_findings": [
+    {
+      "evidence": "COUNTEREXAMPLES.json",
+      "id": "FINITE_CHECKER_UNBOUNDED_REREAD",
+      "resolution": "finite_module now uses bounded read with NOFOLLOW, regular single-link owner/mode checks, stable fd/path identity and exact source hash before compile; observed statically without any race/native execution.",
+      "severity_at_observation": "P2"
+    },
+    {
+      "evidence": "COUNTEREXAMPLES.json",
+      "id": "EXPONENT_OVERFLOW_GATE_ACCEPTED",
+      "resolution": "strict.parse_float rejects JSON exponent overflow; pure checker separately validates finite exact numeric gate values and unchanged economic thresholds. Current source fixtures reject 1e999 and direct float inf.",
+      "severity_at_observation": "P2"
+    },
+    {
+      "evidence": "HUGE_INTEGER_GATE_CE.json",
+      "id": "HUGE_EXACT_INTEGER_GATE_OVERFLOW",
+      "resolution": "Gate validation distinguishes exact ints from floats, bounds magnitude by 10**96 before floating conversion, and CLI retains defensive bounded OverflowError handling. Current own pure huge-integer fixture rejects with finite predicate.",
+      "severity_at_observation": "P2"
+    }
+  ],
+  "runtime_files": [
+    {
+      "bytes": 10626,
+      "path": "runtime/ft9_candidate.py",
+      "sha256": "c76730b1be04d7fcbd3fd4e8751f526aa0407376f9ee194148ea95ae6343a256"
+    },
+    {
+      "bytes": 47031,
+      "path": "runtime/latebind_subject.py",
+      "sha256": "2308d7982a466f2163f87773d975b17fba2ded2b735ac903c425737b25ae3bbb"
+    },
+    {
+      "bytes": 18130,
+      "path": "runtime/prepare_no_paid_reception.py",
+      "sha256": "0b5983b8f40e60a9c667c164fefa7d0be0ccdb6ca9ecaa13bf1e24c31a49cc72"
+    },
+    {
+      "bytes": 7722,
+      "path": "runtime/qf_ft9_finite_plan_r5.py",
+      "sha256": "83b25d029010e946300fb01f205d629e6fb90f128c0916076472fc3de649b57c"
+    },
+    {
+      "bytes": 6016,
+      "path": "runtime/receiver_projection.py",
+      "sha256": "427b59d9aad79404fc811ccaf899b7933ca5cdadfcffdb53b8673664986bf8b8"
+    }
+  ],
+  "runtime_snapshot_sha256": "00b9adb558cfff29b03e61903167b3e4527fe5209a0ef51796257d076236ab00",
+  "runtime_total_bytes": 89525,
+  "schema": "independent_R9_FT9_subject_source_review_r4",
+  "scope": "Frozen five-runtime FT9 source-qualification and original RUN-v3/six-input late-binding preparation subpackage; authorized isolated source fixtures.",
+  "source_inventory": "SOURCE_IDENTITY.json",
+  "source_inventory_sha256": "606e92e7544841882c9c6af9b9f293971ee5996000fcf474b92336264da8933b",
+  "verdict": "SOURCE_ONLY_ACCEPTED",
+  "verification": {
+    "Windows_or_Hub_called": false,
+    "actual_CLI_or_production_write": false,
+    "actual_native_intake_or_signer_or_RuleR2_or_SDK_or_Provider_or_market_data_executed": false,
+    "independent_final_current_fixture_checks": 31,
+    "prior_large_suites_reused_without_rerun": true
+  }
+}

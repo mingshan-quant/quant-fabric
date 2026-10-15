@@ -1,0 +1,14 @@
+{
+  "change": "trial.experiment_kind=REPLICATION; remove parent_lineage and fresh_reason",
+  "first_probe_failure": "Correct FT9_DEPENDENCY_PIN rejection before the changed program dependency hash was updated; not counted as a source CE.",
+  "fixture": "Own synthetic material with all program/dependency/index SHA refs rebuilt.",
+  "id": "REPLICATION_PROVENANCE_NOT_VALIDATED",
+  "native_or_RuleR2_executed": false,
+  "original_module_imported": false,
+  "original_validate_program_contract_private_AST_rejected": "reopen_or_replication_provenance_required",
+  "pinned_original_controller_sha256": "27e37539edaac37de3dbe31771021bd4054786234d0b4d40fcf010cdef1ba298",
+  "qualify_returned": "SOURCE_COMPATIBLE_NOT_ECONOMIC_OR_LIVE_ACCEPTED",
+  "runtime_snapshot_sha256": "82828d65cd042d78e8fc21d6bd1ca08ca706096863c846d25db0c55263855529",
+  "schema": "independent_R9_FT9_catalog_delta_counterexample",
+  "severity": "P2"
+}

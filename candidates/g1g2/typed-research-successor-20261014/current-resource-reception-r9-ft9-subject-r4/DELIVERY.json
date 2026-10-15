@@ -1,0 +1,31 @@
+{
+  "author_checks": {
+    "preparation": 36,
+    "result_candidate_and_closed_guard": 25
+  },
+  "available_balance": null,
+  "manifest": {
+    "bytes": 10903,
+    "path": "MANIFEST.json",
+    "sha256": "40f170322cc7e2389b9d4df0ad6d8cbdfb20eb96b4595bed1cbea0f333a33748"
+  },
+  "new_grant": false,
+  "next_active_write_surface": "current-resource-reception-r9-ft9-capsule-r1",
+  "next_implementation": "Original D capsule result/evidence outbox, Hub indexed received bytes and claim-bound native recomputation before actual controller outcome; do not stop at this checkpoint",
+  "next_read_definition": "../current-resource-reception-r9-ft9-capsule-r1/MAIN_READ_DEFINITION.json",
+  "old_unknown_risk_micro_cny": 17760256,
+  "operational_source_bytes": 174326,
+  "operational_source_files": 9,
+  "parent_expected": "bda4e93d48533f4c6346ba20b6a306b11b6f65c8",
+  "report_bda_or_Worker193_194_or_Main_control_changed": false,
+  "review": {
+    "bytes": 5905,
+    "path": "review/FINAL_R2_REVIEW.json",
+    "sha256": "6abc7566a06128d14c521c76bfe91f9ae2cde19e5853bcedbd53c86c406225fc"
+  },
+  "schema": "FT9_R9_source_checkpoint_delivery_r4",
+  "source_bytes": 298073,
+  "source_members": 47,
+  "status": "SOURCE_ONLY_ACCEPTED_WITH_ACTUAL_FT9_OUTCOME_CLOSED",
+  "window_worker_IO_READY_not_fabricated": true
+}

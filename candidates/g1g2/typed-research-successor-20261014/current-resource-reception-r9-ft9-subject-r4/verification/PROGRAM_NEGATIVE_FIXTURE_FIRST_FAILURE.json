@@ -1,0 +1,5 @@
+{
+  "scope": "author counterexample fixture, not source or native failure",
+  "predicate": "FT9_DEPENDENCY_PIN",
+  "reason": "First negative mutation updated program/index but forgot its catalog dependency pin; source correctly rejected before provenance. Corrected only fixture dependency hash, then rechecked target predicate."
+}

@@ -1,0 +1,150 @@
+{
+  "cases": [
+    {
+      "name": "JSON_exponent_overflow_is_not_finite_material",
+      "predicate": "subject_latebind_r9:NONFINITE_FLOAT",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "pure_gate_overflow_minimum_profit_factor",
+      "predicate": "subject_latebind_r9:FT9_FINITE_ECONOMIC_CRITERIA",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "pure_gate_overflow_minimum_net_pnl",
+      "predicate": "subject_latebind_r9:FT9_FINITE_ECONOMIC_CRITERIA",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "pure_gate_overflow_minimum_slippage_stress_net",
+      "predicate": "subject_latebind_r9:FT9_FINITE_ECONOMIC_CRITERIA",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "Root60_does_not_lower_Owner_default100",
+      "predicate": "subject_latebind_r9:FT9_ECONOMIC_CRITERIA_NOT_LOWERED",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "source_phase_needs_no_worker_generation_window_IO_or_grant",
+      "status": "PASS"
+    },
+    {
+      "name": "does_not_claim_fast_screen_data_economic_or_native_acceptance",
+      "status": "PASS"
+    },
+    {
+      "name": "risk17760256_retained_not_released_as_balance",
+      "status": "PASS"
+    },
+    {
+      "name": "FT8_descriptor_not_relabelled_as_FT9",
+      "predicate": "subject_latebind_r9:FT9_DESCRIPTOR_FIELDS",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "legacy_v1_cashflow_rejected",
+      "predicate": "subject_latebind_r9:FT9_CASHFLOW_V2_CONTRACT",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "old_406_day_window_not_truncated",
+      "predicate": "subject_latebind_r9:FT9_FINITE_TWO_DAY_RANGE",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "arbitrary_child_selector",
+      "predicate": "subject_latebind_r9:FT9_TASK_SOURCE_CONTRACT",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "fake_grant_in_source_template",
+      "predicate": "subject_latebind_r9:FT9_NO_GRANT_OR_EFFECT_OVERRIDE",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "source_template_must_not_download",
+      "predicate": "subject_latebind_r9:FT9_TASK_EFFECT_BOUNDARY",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "unqualified_cashflow_source_profile",
+      "predicate": "subject_latebind_r9:FT9_TASK_SOURCE_CONTRACT",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "base_fee_not_zero",
+      "predicate": "subject_latebind_r9:FT9_CASHFLOW_BASE_COST",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "funding_semantics_not_changed",
+      "predicate": "subject_latebind_r9:FT9_CASHFLOW_V2_CONTRACT",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "actual_backtest_fee_not_zero",
+      "predicate": "subject_latebind_r9:FT9_TASK_ACTUAL_COST_INPUTS",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "legacy_native_activation_refused",
+      "predicate": "subject_latebind_r9:FT9_NO_LEGACY_NATIVE_ACTIVATION",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "semantic_task_identity_not_stale",
+      "predicate": "subject_latebind_r9:FT9_TASK_SEMANTIC_IDENTITY",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "stress_not_lowered",
+      "predicate": "subject_latebind_r9:FT9_CASHFLOW_STRESS",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "old_actual_task_version_only_is_not_migration",
+      "predicate": "subject_latebind_r9:FT9_TASK_SOURCE_CONTRACT",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "original_v3_scope_and_original_v2_plan_not_new_authority_schema",
+      "status": "PASS"
+    },
+    {
+      "name": "original_caps_not_mission_lifetime_cap",
+      "status": "PASS"
+    },
+    {
+      "name": "new_instance_preserves_FT9_strategy_and_cost",
+      "status": "PASS"
+    },
+    {
+      "name": "no_archives_or_protected_config_or_grants_written",
+      "status": "PASS"
+    },
+    {
+      "name": "unobserved_live_identity_not_source_default",
+      "predicate": "subject_latebind_r9:GENERATION",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "source_definition_tamper_before_window_bind",
+      "predicate": "subject_latebind_r9:FT9_SOURCE_DEFINITION_CHANGED",
+      "status": "EXPECTED_REJECTION"
+    },
+    {
+      "name": "original0745_intake_source_schema_accepts_FT9_catalog_refs",
+      "status": "PASS"
+    }
+  ],
+  "fixture": "SYNTHETIC_NOT_RESEARCH_OR_LIVE",
+  "market_data_read": false,
+  "model_or_provider_calls": 0,
+  "native_or_RuleR2_executed": false,
+  "output_bytes": 189454,
+  "output_files": 39,
+  "schema": "FT9_subject_forward_source_checks_r4",
+  "scope_grant_registry_written": false,
+  "tests": 29
+}

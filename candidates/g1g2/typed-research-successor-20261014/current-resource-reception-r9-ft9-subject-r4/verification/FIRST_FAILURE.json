@@ -1,0 +1,6 @@
+{
+  "scope": "author source fixture, not native",
+  "exit": 1,
+  "predicate": "FT9_ARCHIVE_REF",
+  "cause": "Original retained archive refs use 11_packages, validator initially assumed 04_reports only; source refs are not output paths. No market archive read, no runtime or authority."
+}

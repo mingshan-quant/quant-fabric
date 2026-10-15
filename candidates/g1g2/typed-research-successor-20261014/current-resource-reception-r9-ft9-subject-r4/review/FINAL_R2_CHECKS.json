@@ -1,0 +1,85 @@
+{
+  "actual_FT9_guard_adversarial_inputs": 3,
+  "actual_guard_adversarial_checks": "FINAL_R2_ACTUAL_GUARD_CHECKS.json",
+  "author_final36_result": "Author-reported; independent review executes only new four refusal/positive material delta, reuses prior checks.",
+  "counts_not_added_into_one_suite": true,
+  "exact_source_members_verified": 9,
+  "forward_snapshot_sha256": "3cb127662cb8dbf595f813adfe8e08637a786d3ede6d635dd4a094205509e506",
+  "historical_reviews_unchanged": {
+    "RESULT_CONSUMER_REVIEW.json": "9f28d67a39903fd9634d5f600248e02cc347d37cc4b7c95bd3a1dc05c81e3a4f",
+    "REVIEW.json": "0d567f6acdc55d1919b3719ec184d187ce74902f763278a9b85da2c04b4c18cd"
+  },
+  "history_counterexample": "FINAL_R2_CATALOG_CE.json",
+  "independent_forward_closed_guard25": "PASS, newly executed once for forward snapshot3cb127, reused unchanged afterward.",
+  "no_aggregate_test_upgraded_to_custody_proof": true,
+  "no_original_module_import_sys_modules_swap_or_runtime_execution": true,
+  "old31_or32_or36_full_suite_rerun": false,
+  "original_result_collector_AST_exact": true,
+  "original_three_pure_function_body_and_AST_exact": true,
+  "positive_constructed_program_shapes": 3,
+  "result_guard_new25_checks": "FINAL_R2_RESULT_GUARD_CHECKS.json",
+  "retained_R3_functions": [
+    "Cut",
+    "validate_profile",
+    "validate_binding",
+    "fixed_reception",
+    "freeze",
+    "finalize",
+    "write_once",
+    "final_prepare_window",
+    "check_root"
+  ],
+  "runtime_catalog_checks": "FINAL_R3_CATALOG_DELTA_CHECKS.json",
+  "runtime_new_targeted_refusals": 4,
+  "runtime_snapshot_sha256": "7586b6ef85306663acbb971ba2b151f387e7e4771478143457d12fef383633cd",
+  "schema": "independent_R9_FT9_final_affected_delta_checks",
+  "source_members": [
+    {
+      "bytes": 10626,
+      "path": "runtime/ft9_candidate.py",
+      "sha256": "c76730b1be04d7fcbd3fd4e8751f526aa0407376f9ee194148ea95ae6343a256"
+    },
+    {
+      "bytes": 49339,
+      "path": "runtime/latebind_subject.py",
+      "sha256": "add5e40b03780afed57a53a3b57914ca8fe3c7f624a525a5ac37a51595c57300"
+    },
+    {
+      "bytes": 18130,
+      "path": "runtime/prepare_no_paid_reception.py",
+      "sha256": "0b5983b8f40e60a9c667c164fefa7d0be0ccdb6ca9ecaa13bf1e24c31a49cc72"
+    },
+    {
+      "bytes": 4892,
+      "path": "runtime/program_contract_original.py",
+      "sha256": "99df97bcec6bd54e96d5db0b71db90b6567a3bb8d510efb46977ab650dafadc6"
+    },
+    {
+      "bytes": 7722,
+      "path": "runtime/qf_ft9_finite_plan_r5.py",
+      "sha256": "83b25d029010e946300fb01f205d629e6fb90f128c0916076472fc3de649b57c"
+    },
+    {
+      "bytes": 6016,
+      "path": "runtime/receiver_projection.py",
+      "sha256": "427b59d9aad79404fc811ccaf899b7933ca5cdadfcffdb53b8673664986bf8b8"
+    },
+    {
+      "bytes": 1983,
+      "path": "forward_run/build_profile_candidate.py",
+      "sha256": "cd3dc201b9c60e615c7db4b8a26a50da505b34dbf20b33f437de900f28eb37f2"
+    },
+    {
+      "bytes": 24790,
+      "path": "forward_run/development_economic_interpretation.py",
+      "sha256": "ded465a1c92bf9b8fcb67be1f5ebc3d823735e4525085982cb0e877e62526fc9"
+    },
+    {
+      "bytes": 50828,
+      "path": "forward_run/research_program_controller.py",
+      "sha256": "51d08d9265c0439f95901168a732ad579a09d93d594dd2fe404612d340f0939a"
+    }
+  ],
+  "source_total_bytes": 174326,
+  "status": "PASS"
+}

@@ -1,0 +1,21 @@
+{
+  "authority": false,
+  "cashflow_consumer_sha256": "bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603",
+  "child_selector": "typed-FT9-finite-backtesting-memory-r5",
+  "freqtrade_version": "2026.9",
+  "native_cost_consumer_sha256": "bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b",
+  "native_execution_contract": {
+    "backtesting_sha256": "1b185dfe44e5b0cbab0f2e35fae8c6f545c9aa987d556cd019bea1bd8880bfd1",
+    "cashflow_schema": "cashflow_evidence_v2",
+    "exchange_sha256": "d37a2ed3eeb1b27ea20d154188f3098489e2f578a8143b54894d9929543dfbfb",
+    "freqtrade_version": "2026.9",
+    "freqtradebot_sha256": "74b5acdce9e60e94b00161c17d73813fb38b94b157c0caf4a03fb7cb86ca8294",
+    "schema": "qf_native_execution_contract_v3",
+    "source_commit": "1f394eaebc2f46a83d26971388628707802f8602",
+    "trade_model_sha256": "0967c4702b0b57e8fdabeb915d205a7fcfca43b5a224708660b733b7260931c6"
+  },
+  "runnable": false,
+  "runtime_profile": "freqtrade-2026.9-staged-v1",
+  "schema_version": "FT9_source_engine_descriptor_r4",
+  "source_only": true
+}

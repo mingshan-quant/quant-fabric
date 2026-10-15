@@ -1,0 +1,22 @@
+{
+  "actual_FT9_outcome_enabled": false,
+  "files": [
+    {
+      "bytes": 1983,
+      "path": "forward_run/build_profile_candidate.py",
+      "sha256": "cd3dc201b9c60e615c7db4b8a26a50da505b34dbf20b33f437de900f28eb37f2"
+    },
+    {
+      "bytes": 24790,
+      "path": "forward_run/development_economic_interpretation.py",
+      "sha256": "ded465a1c92bf9b8fcb67be1f5ebc3d823735e4525085982cb0e877e62526fc9"
+    },
+    {
+      "bytes": 50828,
+      "path": "forward_run/research_program_controller.py",
+      "sha256": "51d08d9265c0439f95901168a732ad579a09d93d594dd2fe404612d340f0939a"
+    }
+  ],
+  "schema": "FT9_r9_final_source_snapshot_r4_r2",
+  "source_only_not_adopted": true
+}

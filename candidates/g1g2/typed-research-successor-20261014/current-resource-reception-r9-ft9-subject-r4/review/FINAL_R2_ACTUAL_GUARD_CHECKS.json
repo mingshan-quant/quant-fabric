@@ -1,0 +1,17 @@
+{
+  "D_reference_or_claimed_flag_cannot_open_path": true,
+  "FT9_early_return_without_candidate_helper_binding": true,
+  "evidence_inputs": [
+    null,
+    {},
+    "synthetic claimed flags and D object reference"
+  ],
+  "native_execution": false,
+  "original_controller_module_imported": false,
+  "original_result_collector_function": "_program_runtime",
+  "received_capsule_Hub_adapter_implemented": false,
+  "result_collector_AST_exact_to_original": true,
+  "schema": "independent_actual_controller_closed_guard_check",
+  "source_sha256": "51d08d9265c0439f95901168a732ad579a09d93d594dd2fe404612d340f0939a",
+  "status": "PASS"
+}

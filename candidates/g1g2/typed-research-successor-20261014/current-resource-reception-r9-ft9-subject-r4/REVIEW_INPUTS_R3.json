@@ -1,0 +1,37 @@
+{
+  "actual_FT9_outcome_enabled": false,
+  "files": [
+    {
+      "bytes": 10626,
+      "path": "runtime/ft9_candidate.py",
+      "sha256": "c76730b1be04d7fcbd3fd4e8751f526aa0407376f9ee194148ea95ae6343a256"
+    },
+    {
+      "bytes": 49339,
+      "path": "runtime/latebind_subject.py",
+      "sha256": "add5e40b03780afed57a53a3b57914ca8fe3c7f624a525a5ac37a51595c57300"
+    },
+    {
+      "bytes": 18130,
+      "path": "runtime/prepare_no_paid_reception.py",
+      "sha256": "0b5983b8f40e60a9c667c164fefa7d0be0ccdb6ca9ecaa13bf1e24c31a49cc72"
+    },
+    {
+      "bytes": 4892,
+      "path": "runtime/program_contract_original.py",
+      "sha256": "99df97bcec6bd54e96d5db0b71db90b6567a3bb8d510efb46977ab650dafadc6"
+    },
+    {
+      "bytes": 7722,
+      "path": "runtime/qf_ft9_finite_plan_r5.py",
+      "sha256": "83b25d029010e946300fb01f205d629e6fb90f128c0916076472fc3de649b57c"
+    },
+    {
+      "bytes": 6016,
+      "path": "runtime/receiver_projection.py",
+      "sha256": "427b59d9aad79404fc811ccaf899b7933ca5cdadfcffdb53b8673664986bf8b8"
+    }
+  ],
+  "schema": "FT9_r9_final_source_snapshot_r4_r3",
+  "source_only_not_adopted": true
+}

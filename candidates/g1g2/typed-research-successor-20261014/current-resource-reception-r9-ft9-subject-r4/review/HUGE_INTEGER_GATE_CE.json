@@ -1,0 +1,15 @@
+{
+  "CLI_executed": false,
+  "checker_sha256": "75ab0d73287d13fed6ed41e8be21fe21ddafc7e5fddc6900afd2098dd0aece6a",
+  "expected": "Validate exact-int finiteness without float conversion, or retain finite checker failure predicate.",
+  "fixture": "Own pure task_source using synthetic qualified task/program/contract; only gate changed.",
+  "id": "HUGE_EXACT_INTEGER_GATE_OVERFLOW",
+  "input": "gates.discovery.minimum_profit_factor = 10**400 (401-digit valid JSON integer)",
+  "latebind_sha256": "bf93a8cb562566e6c8a490a4e63428a3d10642a77c5b0bd3aacb71196f13406f",
+  "native_or_RuleR2_executed": false,
+  "observed_exception": "OverflowError: int too large to convert to float",
+  "schema": "independent_FT9_source_counterexample",
+  "severity": "P2",
+  "snapshot_sha256": "dc31a209234ae8ea9fcccc305a69ab797520cadb2882680092a14c87e761c7be",
+  "source_failure": "math.isfinite coerces exact integers to float; OverflowError is absent from CLI bounded failure catch."
+}
