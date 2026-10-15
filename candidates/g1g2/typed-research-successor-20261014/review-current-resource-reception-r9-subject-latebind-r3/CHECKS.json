@@ -1,0 +1,65 @@
+{
+  "schema": "independent_latebind_r3_narrow_delta_checks",
+  "freeze_identity": {
+    "manifest_sha256": "fc0d3c1fb8bd776d38219f9c99c43f9c4f5715b2e7d47aec5a2d855558f50edb",
+    "files": 12,
+    "bytes": 108943
+  },
+  "new_pure_replay_cases": [
+    "identical binding+fixedIndex identity excludes clock at two sampletimes",
+    "sameprefix/outputpathset/instance/program-and-task-identity on second sample"
+  ],
+  "AST_cases": [
+    "CLI and construct tag expressions exactly same",
+    "target mkdir exclusive default exist_ok=false before anyfilewrite",
+    "all other original function/class AST exact including criteria/finalize/spec/receiver/firstfailure guard"
+  ],
+  "unaffected_AST_exact": [
+    "need",
+    "sha",
+    "encode",
+    "canonical",
+    "strict",
+    "stamp",
+    "ref",
+    "reference",
+    "Cut",
+    "validate_profile",
+    "validate_binding",
+    "material",
+    "fixed_reception",
+    "freeze",
+    "finalize",
+    "write_once",
+    "final_prepare_window",
+    "check_root"
+  ],
+  "same_binding_sha256": "0e662f3ba460c2e74105b0157cc4c32e8504455d7f4648067378717135eacb5c",
+  "stable_instance_tag": "b0ce62958c0b97e57cfa",
+  "sample_times": [
+    "2026-10-16T01:00:00+00:00",
+    "2026-10-16T01:00:01+00:00"
+  ],
+  "output_parent_scope": "Repeated identical Main input uses same protected output_parent; source does not claim a global lock across changed command inputs/parents.",
+  "pure_construct_is_stateless": "Second in-memory construct can calculate shifted window bytes; CLI exclusive existing namespace creation refuses before any file write, retaining first persisted scope/window.",
+  "receiver_R3_bytes_exact_reused": true,
+  "old32_37_44_suites_not_reexecuted": true,
+  "author46_results": "read-only reported, not independent46 suite run",
+  "FIRST_FAILURE_preserved": true,
+  "R3_INITIAL_FIXTURE_FAILURE": "retained source refusal; test now replays exact immutable original binding because prior fixture modified readiness refs; production executable delta is only two tag expressions.",
+  "scope": {
+    "CLI_executed": false,
+    "original_modules_or_readonly_AST_functions_executed": false,
+    "realRoot": false,
+    "native": false,
+    "Provider": 0,
+    "Signer": false,
+    "RuleR2_retried": false,
+    "global_function_substitution": false,
+    "OS_temp_mkdir_test_executed": false
+  },
+  "all_author_members_hash_before_after": true,
+  "entire_executable_source_exact_except_two_tag_expressions": true,
+  "source_carrier_refs_R2_byte_exact_reuse": true,
+  "R3_initial_fixture_failure_sha256": "740bec9c2c4ef397cfa330ea17e21530ecc3d7140077b9e84a78c95ef06092ed"
+}

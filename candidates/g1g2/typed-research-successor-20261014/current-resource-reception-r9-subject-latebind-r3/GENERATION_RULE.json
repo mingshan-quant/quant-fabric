@@ -1,0 +1,34 @@
+{
+  "Root_source_sha256": "30efd540f32e875a5d90010aa980506df19d6eaec034846104c5545db9bd2619",
+  "current_window": null,
+  "epoch_duration_seconds": 10800,
+  "epoch_plan_schema": "deterministic_finite_epoch_plan_v2",
+  "epoch_start_delay_seconds_range": [
+    900,
+    14400
+  ],
+  "instance_freeze_condition": "Main actual IO/engine/data/current Worker/RUN/resources ready; exact new inputs and current journal/pointer supplied",
+  "instance_identity": "sha256(canonical(binding+fixed original index)); clock excluded, first namespace exclusive",
+  "issue_window_seconds": 300,
+  "late_intake": "Refuse and preserve this instance; no refreeze, shift, duplicate paid call or old scope renewal",
+  "max_epochs_per_new_instance": 1,
+  "max_executions_per_new_instance": 3,
+  "max_project_bytes_per_business_day": 2000000000,
+  "native_actor": "Original true Hermes no_agent READY scheduler/entry; Main stages/CAS but never calls signer as Hermes",
+  "native_request_schema": "hermes_zero_model_delegation_request_v2",
+  "native_scope_schema": "hermes_deterministic_RUN_role_delegation_v3",
+  "new_grant": false,
+  "old_ledger_or_scope_changed": false,
+  "owner_source_sha256": "4acbb2e7b3787e9f4af4e0cd7fd5083316d3925fb9e969c57b66a8a9ac9d9b99",
+  "registration_scope": "Source rule only; no current instance timestamp or scope",
+  "review_decisions": "Consume actual original P0/P1/P2/raw activity and judge attestation; never synthesize PASS or model usage",
+  "same_binding_replay": "refuse existing namespace before writes; no window refreeze",
+  "schema": "finite_original_v3_late_binding_generation_rule_r9",
+  "scope_start_delay_seconds_range": [
+    60,
+    600
+  ],
+  "shared_business_day_cap_micro_cny": 100000000,
+  "stopped_RuleR2_used_or_retried": false,
+  "successor": "Original predecessor/result/resource gates and lawful fresh finite binding; this local batch is not a permanent Mission cap"
+}

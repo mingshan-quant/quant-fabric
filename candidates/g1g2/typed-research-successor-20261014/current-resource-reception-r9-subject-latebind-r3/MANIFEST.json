@@ -1,0 +1,71 @@
+{
+  "bytes": 108943,
+  "count": 12,
+  "files": [
+    {
+      "bytes": 2465,
+      "path": "AUTHOR_RESULTS.json",
+      "sha256": "ccffd6f2f58ba917ae125a406b495501a3ae3c56e92f8fd3d3dac7e4996ec1ac"
+    },
+    {
+      "bytes": 8511,
+      "path": "ENTRY_AND_EFFECTS.md",
+      "sha256": "50700274922010c6b70d088df504f20240b7dd25f5e00d448c82bc1a43ba52a0"
+    },
+    {
+      "bytes": 1907,
+      "path": "GENERATION_RULE.json",
+      "sha256": "2cca23ca4dcde7ac9407a2e1cc7eec702afb1e92a7de16474197847a5fc25a77"
+    },
+    {
+      "bytes": 1497,
+      "path": "LATE_BINDING_FIELDS.json",
+      "sha256": "2cde2e1031dfe42ac493c3732811b6bccdb302fa9d85e21c8570a8f255846219"
+    },
+    {
+      "bytes": 2716,
+      "path": "ORIGINAL_SOURCE_REUSE.json",
+      "sha256": "10e43b1e63449f840bdf725c0047cd954024795db14d41bea2fbb184dfef105f"
+    },
+    {
+      "bytes": 9537,
+      "path": "TEMPLATE_SOURCE_INDEX.json",
+      "sha256": "fee501ecb08c931aaf92a2a18d11f79e9d36f73c06f5deff9ae312d10a820041"
+    },
+    {
+      "bytes": 38747,
+      "path": "runtime/latebind_subject.py",
+      "sha256": "20257b790de6d58d36736f0a2d0a65b1dff55323f8d0dc916765c6c6147b5551"
+    },
+    {
+      "bytes": 18130,
+      "path": "runtime/prepare_no_paid_reception.py",
+      "sha256": "0b5983b8f40e60a9c667c164fefa7d0be0ccdb6ca9ecaa13bf1e24c31a49cc72"
+    },
+    {
+      "bytes": 6016,
+      "path": "runtime/receiver_projection.py",
+      "sha256": "427b59d9aad79404fc811ccaf899b7933ca5cdadfcffdb53b8673664986bf8b8"
+    },
+    {
+      "bytes": 462,
+      "path": "verification/FIRST_FAILURE.json",
+      "sha256": "c10a5b266769316623c858b63061f95ec339b7abe5603f5ee720ba3ffd404d88"
+    },
+    {
+      "bytes": 454,
+      "path": "verification/R3_INITIAL_FIXTURE_FAILURE.json",
+      "sha256": "740bec9c2c4ef397cfa330ea17e21530ecc3d7140077b9e84a78c95ef06092ed"
+    },
+    {
+      "bytes": 18501,
+      "path": "verification/test_latebind.py",
+      "sha256": "ed29d50411b51a3c22409799889dd6e3fd9510afda468196bea8d25cab319aef"
+    }
+  ],
+  "forward_from_NO_GO_manifest": "5541b6be51a1031bcbc158756bc347e33cb54a7f8a4624af09eedf137de40745",
+  "new_grant": false,
+  "new_scope": false,
+  "production": false,
+  "schema": "fixed_source_closure_v1"
+}

@@ -1,0 +1,33 @@
+{
+  "Main_late_machine_fields": "LATE_BINDING_FIELDS.json, actual Root/current journal/pointer, existing protected reportparent, actual independent P0/P1/P2/raw activity/judge, exact current READY template",
+  "Root_or_old_paid_ledger_changed": false,
+  "author_checks": 46,
+  "current_identity_or_window_frozen": false,
+  "independent_delta_checks": {
+    "AST_checks": 3,
+    "old_suites": "reused without rerun",
+    "pure_replays": 2
+  },
+  "independent_review": "review-current-resource-reception-r9-subject-latebind-r3/REVIEW.json",
+  "independent_review_manifest_sha256": "3ed131e9633ff4641c4b5f558398c9649889194312592554a9cdbeeb24bb2b10",
+  "independent_review_sha256": "666a90f70efa46706ed36707de49b1adc789840916ceb93943157d82c2bb4d55",
+  "native_six_input_schema_unchanged": true,
+  "new_Model_or_Provider_call": false,
+  "new_READY_or_job": false,
+  "new_grant": false,
+  "new_scope": false,
+  "original_material_bytes": 224303,
+  "original_material_commit": "a16fd01edc153e32699e7b101c527520d2bdecf9",
+  "original_material_small_files": 36,
+  "original_native_assembly_commit": "5febe894fb78de868464128f9a78be4327440b21",
+  "original_receiver_commit": "bb315b2c5c1164dd4ac18628406c053f6750f07f",
+  "same_inputs_replan": "one immutable namespace; exclusive first mkdir; no window shift",
+  "schema": "original_R9_late_bound_v3_subject_fixed_delivery",
+  "source_bytes": 108943,
+  "source_files": 12,
+  "source_manifest_sha256": "fc0d3c1fb8bd776d38219f9c99c43f9c4f5715b2e7d47aec5a2d855558f50edb",
+  "source_package": "current-resource-reception-r9-subject-latebind-r3",
+  "source_write_scope": "only R9 narrow adjacent +delivery, no193/Host/D/API/production mutation",
+  "stopped_RuleR2_retried": false,
+  "verdict": "LIMITED_SOURCE_DELTA_ACCEPT"
+}

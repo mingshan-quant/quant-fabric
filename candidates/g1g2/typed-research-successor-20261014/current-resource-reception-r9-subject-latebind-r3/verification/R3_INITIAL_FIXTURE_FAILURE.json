@@ -1,0 +1,8 @@
+{
+  "status": "AUTHOR_FIXTURE_MUTATED_INPUT_REFUSAL_PRESERVED",
+  "predicate": "subject_latebind_r9:INSTANCE_NAMESPACE_IDENTITY",
+  "scope": "Private fixture reused a binding whose readiness refs had been mutated for another test; no CLI/native execution",
+  "correction": "Replay test now reads the exact immutable original binding bytes from the first synthetic output",
+  "production_source_changed_for_this_correction": false,
+  "new_grant": false
+}

@@ -1,0 +1,9 @@
+{
+  "status": "AUTHOR_PRIVATE_FIXTURE_SOURCE_CUSTODY_REFUSAL_PRESERVED",
+  "predicate": "subject_latebind_r9:SOURCE_CUSTODY",
+  "location": "fixed_reception -> Cut.read shared workspace ancestor",
+  "scope": "Author pure fixture loader only; no Main CLI or native call occurred",
+  "correction": "Private fixture supplies the exact existing R9 pure module by hash; production physical/custody guard unchanged",
+  "RuleR2_retried": false,
+  "production": false
+}

@@ -1,0 +1,57 @@
+{
+  "Git_carrier_manifest": "candidates/g1g2/typed-research-successor-20261014/native-assembly-r2/MANIFEST.json",
+  "Git_carrier_receipt": "candidates/g1g2/typed-research-successor-20261014/native-assembly-r2/FREEZE_RECEIPT.json",
+  "actual_loaded_binding_required": true,
+  "files": [
+    {
+      "bytes": 75221,
+      "carrier_member": "runtime/research_deterministic_grant.py",
+      "logical_package_path": "runtime/research_deterministic_grant.py",
+      "reuse": "original native source reference; no runtime copied or invoked",
+      "sha256": "0745a2ccb696b79c656f3e3f18dbd9a9044f9b8776a7b295e3b08141ae5bcbc6"
+    },
+    {
+      "bytes": 24413,
+      "carrier_member": "runtime/research_development_supply_contract.py",
+      "logical_package_path": "runtime/research_development_supply_contract.py",
+      "reuse": "original native source reference; no runtime copied or invoked",
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    {
+      "bytes": 25720,
+      "carrier_member": "runtime/hermes_deterministic_intake.py",
+      "logical_package_path": "runtime/hermes_deterministic_intake.py",
+      "reuse": "original native source reference; no runtime copied or invoked",
+      "sha256": "a54bf2690a2b708712ccd84016b3c768c8576b1e93bc3b6fd93cc780c6a8d96e"
+    },
+    {
+      "bytes": 15048,
+      "carrier_member": "runtime/prepare_deterministic_intake_request.py",
+      "logical_package_path": "runtime/prepare_deterministic_intake_request.py",
+      "reuse": "original native source reference; no runtime copied or invoked",
+      "sha256": "2c4607a3d5de208c3b3350e19d434a55ce183aa4269ba6ca3e614976dc13c456"
+    },
+    {
+      "bytes": 8757,
+      "carrier_member": "runtime/intake_preparation_predicates.json",
+      "logical_package_path": "runtime/intake_preparation_predicates.json",
+      "reuse": "original native source reference; no runtime copied or invoked",
+      "sha256": "e9d5c536b772161cc914ae6a2a654941e14aa26138dee52e35bfad085f370982"
+    },
+    {
+      "bytes": 14352,
+      "carrier_member": "runtime/zero_model_intake_ready.py",
+      "logical_package_path": "runtime/zero_model_intake_ready.py",
+      "reuse": "original native source reference; no runtime copied or invoked",
+      "sha256": "07bb6ca3520fab0d177f1e553bddd55e67ae014a5b71577a300add9b04022597"
+    }
+  ],
+  "original_assembly_commit": "5febe894fb78de868464128f9a78be4327440b21",
+  "original_signer_or_Registry_code_changed": false,
+  "owner_sections": [
+    5
+  ],
+  "receiver_reused_from_commit": "bb315b2c5c1164dd4ac18628406c053f6750f07f",
+  "schema": "original_native_six_input_source_reuse_r9",
+  "template_source_commit": "a16fd01edc153e32699e7b101c527520d2bdecf9"
+}

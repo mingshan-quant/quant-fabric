@@ -1,0 +1,33 @@
+{
+  "chunks": [
+    {
+      "bytes": 12001,
+      "path": "chunk-001.b64",
+      "sha256": "fb731a6d6363738324b005bfe60a4ac9f3072ed2b33d48c7a3e657895b9d0cc6"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-002.b64",
+      "sha256": "7a80751fa6c839da8cdf4f188fa0d5cce5aae5847fade6374dc90983675e3586"
+    },
+    {
+      "bytes": 12001,
+      "path": "chunk-003.b64",
+      "sha256": "be750315a3a4c22effb9fdea4737373bad5a71383f6e35154c5261bcb80df741"
+    },
+    {
+      "bytes": 7521,
+      "path": "chunk-004.b64",
+      "sha256": "760caa1229db05da162f64060520d6f2e539f0f465f11a2f9622efe775e5fc8b"
+    }
+  ],
+  "decode": "remove exactly each chunk terminal LF, concatenate base64, decodeXZ with128MiB memory and1MiB output bounds; verify each file",
+  "files": 32,
+  "old_source_or_review_changed": false,
+  "original_file_bytes": 236033,
+  "raw_bytes": 248452,
+  "raw_sha256": "bebd80efb94dcef2f04bb635ed648554f287aecbddf745cd000fc5e306925f3c",
+  "schema": "frozen_R1_R2_source_and_NO_GO_history_carrier",
+  "xz_bytes": 32640,
+  "xz_sha256": "fe38ded1de5a6cdf9c1a65353dcbce6f2396706bb3fe700cde74bb7b3d09fcef"
+}

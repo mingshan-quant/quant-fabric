@@ -1,0 +1,21 @@
+{
+  "schema": "late_bound_original_RUN_v3_inputs_r9",
+  "description": "Field definition only; no current instance/values/default window",
+  "fields": {
+    "observed_utc": "Main actual UTC observation, aware +00:00; age0..120s at plan",
+    "worker": "exact {version,source_hash,package_hash,manifest_identity_hash} actual identity",
+    "worker_generation": "actual32hex generation, never inferred from version",
+    "run_profile": "original deterministic_RUN_role_source_profile_v1 {path,sha256}, actual qualified source mapping",
+    "issuer_python": "actual physical {path relative Root,sha256}; original native executable/process checks remain",
+    "consumer_owners": "exact {main:{path,sha256},observer_candidate_bridge:{path,sha256}}",
+    "engine": "actual qualified FT2026.8 descriptor {path,sha256}; no FT9 silent substitution",
+    "readiness_evidence": "exact six current {path,sha256} refs keyed IO/resources/engine/data/worker/RUN,04_reports only; not self-signed authority",
+    "epoch_delay_seconds": "explicit integer900..14400, chosen after prerequisites ready",
+    "scope_start_delay_seconds": "explicit integer60..600; start delay+300<epoch delay",
+    "constructed_by": "actual constructor identity,1..256chars, different from final reviewer",
+    "revocation_generation": "original authorized current finite revocation generation, integer>=1, not reset"
+  },
+  "no_current_values_embedded": true,
+  "Owner_input_required": false,
+  "grant_or_financial_authority": false
+}
