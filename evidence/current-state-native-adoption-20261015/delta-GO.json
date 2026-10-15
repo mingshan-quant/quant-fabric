@@ -1,0 +1,77 @@
+{
+  "schema": "quant-fabric/current-projection-independent-delta-return/v1",
+  "reviewed_utc": "2026-10-15T05:38:58Z",
+  "reviewer": "Independent Codex docs-only reviewer; no other author's identity signed",
+  "author": "Main",
+  "sole_integrator": "Main / 019e40ff-ce83-7791-9a83-5768cfa08586",
+  "scope": "Delta recheck of candidate line19 timestamp cell only, plus whole-byte unchanged-outside-cell proof. Prior unaffected checks inherited, not rerun. One-page docs projection only.",
+  "candidate": {
+    "path": "main-current-state-refresh-r1/CURRENT_STATE.md",
+    "bytes": 6781,
+    "lines": 38,
+    "sha256": "389824168050f8ad0874ac9943ed9cda013e0ea7478c9251cc4088045a19c286"
+  },
+  "candidate_sha256": "389824168050f8ad0874ac9943ed9cda013e0ea7478c9251cc4088045a19c286",
+  "verdict": "GO",
+  "qualified_for_docs_promotion": true,
+  "remaining_factual_diffs": [],
+  "resolved_findings": [
+    {
+      "id": "F1",
+      "candidate_line": 19,
+      "status": "RESOLVED",
+      "actual_time_cell": "10-15 05:23:33.081 /14:23:33.081完整接收",
+      "interpretation": "UTC/JST per existing table header; complete reception, not production/composition timestamp",
+      "source_file": "01_R4_ACTUAL_MAKEUP_AND_FT9_SOURCE_CONTINUATION.json",
+      "source_file_sha256": "15ddf6416c70b9fc6ead9ee84a3fe7a5316f20ee405716188bff289d0f812302",
+      "source_pointer": ".entries[27].content (parse JSON).utc",
+      "source_member": "WORKER_NEXT_SINGLE_COMPOSITION_COMPLETE_RECEIVING.json",
+      "source_member_declared_and_recomputed_sha256": "442b325256d2de1e1291338f7d6a282da84cfe4acf7eb50a78d968833f98aec8",
+      "utc": "2026-10-15T05:23:33.081Z",
+      "jst": "2026-10-15T14:23:33.081+09:00",
+      "source_time_and_event_type_match": true
+    }
+  ],
+  "delta_proof": {
+    "method": "Read candidate bytes; restore only the line19 time cell in memory to its prior exact text; SHA256 the full reconstructed UTF-8 document including final newline.",
+    "old_time_cell": "10-15 05:23前 /14:23前",
+    "reconstructed_prior_sha256": "cfe6118d6e9c6ef21374c440493ab91ba4fea036df0fda687b170595279dc8ab",
+    "prior_candidate_sha256": "cfe6118d6e9c6ef21374c440493ab91ba4fea036df0fda687b170595279dc8ab",
+    "exact_match": true,
+    "unchanged_outside_line19_time_cell": true,
+    "limit_bytes": 8192,
+    "within_limit": true
+  },
+  "prior_NO_GO_preservation": {
+    "path": "../RETURN_TO_MAIN.json",
+    "sha256": "c7fb9740c5add1a93720f9f60743f0cb30af02cf9091d84aa6b688c28a8f00d4",
+    "verdict": "NO_GO",
+    "original_verdict_still_applies_to_original_hash": true,
+    "modified": false,
+    "original_artifacts": [
+      {
+        "path": "../REVIEW.md",
+        "sha256": "64666429467353f7add55cce3666b6603f5ce000d0ef95f7e94b3f05828d2dcc",
+        "unchanged": true
+      },
+      {
+        "path": "../EVIDENCE_CHECKS.json",
+        "sha256": "1ee3ed635d30cca3a7ebac4c972cd6f9e0c5100aebbec4583661115572ce0e8e",
+        "unchanged": true
+      }
+    ]
+  },
+  "promotion_boundary": "Main may integrate only this exact qualified docs candidate into its separate docs-only PR. This is not GitHub native Approval, runtime/source-composition acceptance or full-Mission completion.",
+  "GitHub_native_Approval": false,
+  "no_new_Mission_or_runtime_acceptance": true,
+  "no_scope_expansion": true,
+  "build_or_test_rerun": false,
+  "external_Hub_browser_Provider_calls": 0,
+  "production_effects": 0,
+  "candidate_modified_by_reviewer": false,
+  "original_review_artifacts_modified": false,
+  "actual_reviewer_model": "NOT_EXPOSED",
+  "actual_reviewer_reasoning_effort": "NOT_EXPOSED",
+  "total_CNY": null,
+  "total_CNY_status": "UNKNOWN_NOT_ZERO"
+}

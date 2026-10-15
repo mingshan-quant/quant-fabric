@@ -1,0 +1,236 @@
+{
+  "schema": "quant-fabric/current-projection-independent-evidence-checks/v1",
+  "reviewed_utc": "2026-10-15T05:36:27Z",
+  "review_method": "Local saved originals, JSON parsing/UTF-8 length/SHA256 checks, local Git object reads and supplied screenshot inspection only. No source import, build or test execution.",
+  "candidate": {
+    "path": "main-current-state-refresh-r1/CURRENT_STATE.md",
+    "bytes": 6761,
+    "lines": 38,
+    "sha256": "cfe6118d6e9c6ef21374c440493ab91ba4fea036df0fda687b170595279dc8ab",
+    "limit_bytes": 8192,
+    "within_limit": true
+  },
+  "primary_sources": [
+    {
+      "path": "01_R4_ACTUAL_MAKEUP_AND_FT9_SOURCE_CONTINUATION.json",
+      "bytes": 442503,
+      "sha256": "15ddf6416c70b9fc6ead9ee84a3fe7a5316f20ee405716188bff289d0f812302",
+      "source_count": 50,
+      "raw_member_bytes": 382082,
+      "member_length_and_sha_pass": 50,
+      "member_length_and_sha_fail": 0
+    },
+    {
+      "path": "GOOGLE_REPORT50_FULL_RAW_READBACK.json",
+      "bytes": 386,
+      "sha256": "315a91bee84aa4856217c211ad55db746796b7594d9a3565c6b5910afa52ebcb",
+      "google_id": "1Y_R2NS5aw48qxvbkcgUKjhfx7BTClDuR",
+      "utc": "2026-10-15T05:30:55.463Z",
+      "jst": "2026-10-15T14:30:55.463+09:00",
+      "whole_bytes": 442503,
+      "whole_sha256": "15ddf6416c70b9fc6ead9ee84a3fe7a5316f20ee405716188bff289d0f812302",
+      "all_50_members_match": true
+    },
+    {
+      "path": "HUB_REPORT50_SAME_CONTENT_READBACK.json",
+      "bytes": 1448,
+      "sha256": "9b6972c1529c9cac4f8458680ddfc65c5401fb3ab9d0ce0116ad9bd949462875",
+      "inner_utc": "2026-10-15T05:31:13.008471+00:00",
+      "jst": "2026-10-15T14:31:13.008471+09:00",
+      "same_report_bytes_and_sha": true,
+      "scope": "saved staged source, not executed"
+    },
+    {
+      "path": "DOTS_REPORT42_ACTUAL_FULL_CONSUMPTION.json",
+      "bytes": 736,
+      "sha256": "128b3d83ef4cb4c449db7c2edd3200ccec74df66584fba84ecf3d8877a8f022f",
+      "full_read": true,
+      "members": 42,
+      "prior_bytes": 239381,
+      "prior_sha256": "f5d7ecc1140e09170fb04d5d1d1666bd04e63aa49c9ced7babf24804d8f47a02",
+      "ui_reply_jst": "2026-10-15T13:51:00+09:00"
+    },
+    {
+      "path": "DOTS_NATIVE_GIT_REPORT_RECEIVING_1423JST.png",
+      "bytes": 135161,
+      "sha256": "a307700a7fdb39bb1d363dc878f3132343877aa9eaf05d46ee8035da5a0f0e45",
+      "visually_inspected": true,
+      "visible": "14:23 reply acknowledges actual makeup receipt, preserved failure/seal, limited Gauss/Main consumption; still no endpoint/human-read proof",
+      "Git_read_and_before_Main_1431_basis": "Explicit additional observation supplied by user; the image alone does not independently identify Git retrieval or native trigger.",
+      "native_trigger_id": "PENDING_NOT_INFERRED"
+    }
+  ],
+  "local_git": {
+    "object_available_without_fetch": true,
+    "commit": "972539f99b13bff6120ab131c0b7c18dc468549b",
+    "parents": [
+      "cfde0c50b98d5f19103e02fd1a9c5982b17d9e5a",
+      "8c5e0efe9babbad6b63b25ab8470f9bb78461323"
+    ],
+    "source_prefix": "candidates/g1g2/report-native-closure-r4-20261015",
+    "index_sha256": "bf76c7ff6948b33b74f30cca4c5e0ece46ec009e5a090da89417ed96ea9dd4fd",
+    "checked_index_members": 190,
+    "indexed_bytes": 8139989,
+    "index_bytes": 40795,
+    "files_with_index": 191,
+    "bytes_with_index": 8180784,
+    "all_indexed_length_sha_match": true,
+    "sop_path": "docs/sop/OPERATING_PROFILE_SOP-2.19.md",
+    "sop_bytes": 52295,
+    "sop_sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
+    "candidate_relative_sop_link_resolves_for_docs_CURRENT_STATE": true,
+    "historical_current_state_path": "docs/CURRENT_STATE.md",
+    "historical_doc_checked_at_current_commit": true,
+    "independent_remote_current_main_verification": false
+  },
+  "bounded_supplemental_sources": [
+    "RECEIVED.json",
+    "CURRENT_MANDATE_RECEIVED.md (current mandate, not an instruction to execute)",
+    "SOP_AUTHORITY_READBACK.md (bounded authority/gate sections; no need to repeat full history)",
+    "DOTS_FALLBACK_NATURAL_ADOPTION_ACTUAL_UI.json",
+    "HERMES221_FIXED_NEW_NORMAL_START.json",
+    "HERMES221_START_TRANSITION_STATUS.json",
+    "HERMES221_RUNNING_AFTER_HOLD_RELEASE.json",
+    "HERMES221_LIMITED_NATIVE_ADOPTION_CONSUMED.json",
+    "HERMES221_PR12_MERGED_ALL24_REMOTE_READBACK.json",
+    "PR9_NATIVE_METADATA_BEFORE_REFRESH.json"
+  ],
+  "factual_checks": [
+    {
+      "lines": [
+        7
+      ],
+      "result": "PASS",
+      "basis": "RECEIVED.json exact mandate/SOP IDs, 8190B/52295B and SHA; SOP Git blob independently matches."
+    },
+    {
+      "lines": [
+        9
+      ],
+      "result": "PASS",
+      "basis": "Main retains integration; Cloud capsule source ownership retained, Boyle source composition and nonauthor review separate; Windows no Hermes."
+    },
+    {
+      "lines": [
+        15
+      ],
+      "result": "PASS",
+      "basis": "entries[35]/[36]: filesystem 105285210112/51848433664/48927367168 bytes, MemAvailable2641682432B; corrected bound18080 health; each original service PID active/NRestarts0."
+    },
+    {
+      "lines": [
+        16
+      ],
+      "result": "PASS",
+      "basis": "Supplemental exact existing Hermes receipts: start03:04:47 UTC;297552a9/PID1226277/start67878077; limited accepted original HOME/DB; PR12 merged. 24h not claimed."
+    },
+    {
+      "lines": [
+        17
+      ],
+      "result": "PASS",
+      "basis": "entries[13..17]/[42]: SENT05:15:31.488724 UTC, provider success/message ID, body3579B/rev1/seal unchanged; new-process guard0 new transport; next07:05 JST natural run pending, not human read."
+    },
+    {
+      "lines": [
+        18
+      ],
+      "result": "PASS",
+      "basis": "entries[28]/[29]/[32]/[39]: canonical193, heartbeat00:07:01 UTC, max7988 and pending7981, R3 not QQ-sent/Windows-executed; no reissue/expense reset."
+    },
+    {
+      "lines": [
+        19
+      ],
+      "result": "TIME_PROVENANCE_DIFF_F1",
+      "basis": "entries[27]:305 source-only received05:23:33.081 UTC; entries[28]:named195 absence05:24:55 UTC is correctly only a read-only observation, not reservation/release."
+    },
+    {
+      "lines": [
+        20,
+        21,
+        22
+      ],
+      "result": "PASS",
+      "basis": "entries[25]/[26]/[39]/[46..48]:73 files745123B at3e7281f5, source/synthetic only;119471B correction retained; no new grant/native/economic acceptance; FT2026.8 last accepted, new market results0."
+    },
+    {
+      "lines": [
+        26
+      ],
+      "result": "PASS",
+      "basis": "Current mandate plus entries[39]: three programs/24h logical2000000000B not observed; physical2000000000B/day separately preserved; logs/copies not effective output."
+    },
+    {
+      "lines": [
+        28
+      ],
+      "result": "PASS_WITH_EXPLICIT_PROVENANCE_LIMIT",
+      "basis": "Existing Dot adoption receipt and user additional14:23 observation; screenshot inspected; no exact native trigger, unattended research or Mac-exit proof invented."
+    },
+    {
+      "lines": [
+        30
+      ],
+      "result": "PASS",
+      "basis": "entries[30..32]:noWindowsSSHalias; actual custom Tailscale socket NeedsLogin; Mac lock not entire-machine offline proof; no lock/approval bypass."
+    },
+    {
+      "lines": [
+        32
+      ],
+      "result": "PASS",
+      "basis": "Owner financial rules kept; generic Agent has no funding/order/transfer/live-money authority; A/B acceptance separate."
+    },
+    {
+      "lines": [
+        36
+      ],
+      "result": "PASS",
+      "basis": "Google50/Hub same-byte receipts match; prior Dot42 full-consumption receipt not stretched to Dot50; specific02 STOP/no delegation and03 not prematurely promoted."
+    },
+    {
+      "lines": [
+        38
+      ],
+      "result": "PASS",
+      "basis": "Historical cfde0c50 doc exists; local972539f9 PR13 and saved PR12 receipts; PR9 Draft/base retained and not merged by docs; deployment/economics separate."
+    }
+  ],
+  "boundary_checks": {
+    "specific02_denial_preserved": true,
+    "financial_gate_preserved": true,
+    "valid_future_resource_issuer_intake_signer_registry_consumer_gate_preserved": true,
+    "old_17_760256_CNY_UNKNOWN_HELD_preserved": true,
+    "shared100CNY_is_daily_cap_not_balance": true,
+    "no_profit_delivery_human_read_grant_or_unattended_Mission_completion_invented": true,
+    "Main_sole_integrator_preserved": true,
+    "other_author_identities_not_signed": true,
+    "GitHub_native_Approval": false,
+    "external_Hub_browser_Provider_calls": 0,
+    "production_effects": 0,
+    "source_build_test_execution": false,
+    "candidate_modified": false
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "priority": "P3",
+      "candidate_line": 19,
+      "category": "timestamp_provenance",
+      "text_at_issue": "10-15 05:23前 /14:23前",
+      "source_file": "01_R4_ACTUAL_MAKEUP_AND_FT9_SOURCE_CONTINUATION.json",
+      "source_line": 248,
+      "source_pointer": ".entries[27].content (parse JSON).utc",
+      "source_member": "WORKER_NEXT_SINGLE_COMPOSITION_COMPLETE_RECEIVING.json",
+      "source_member_sha256": "442b325256d2de1e1291338f7d6a282da84cfe4acf7eb50a78d968833f98aec8",
+      "observed_utc": "2026-10-15T05:23:33.081Z",
+      "observed_jst": "2026-10-15T14:23:33.081+09:00",
+      "issue": "The supplied complete-reception receipt establishes the 305-member source candidate at 05:23:33.081 UTC, not before 05:23. It does not timestamp prior builder completion. This is an unsupported earlier time qualifier, not proof that earlier composition was impossible.",
+      "required_doc_change": "Replace the time cell with 10-15 05:23:33 /14:23:33 (complete reception), or cite an already-existing exact earlier completion receipt supporting the current qualifier. No new build or runtime receipt is required for this docs review.",
+      "suggested_time_cell": "10-15 05:23:33 /14:23:33完整接收",
+      "blocks_exact_candidate_docs_promotion": true,
+      "runtime_or_Mission_blocker": false
+    }
+  ]
+}
