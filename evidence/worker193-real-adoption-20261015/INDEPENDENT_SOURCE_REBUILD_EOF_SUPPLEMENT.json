@@ -1,0 +1,36 @@
+{
+  "schema": "independent193_mechanical_EOF_hash_supplement_r1",
+  "decision": "LIMITED_MECHANICAL_EOF_CORRECTION_VALIDATED_FOR_REPOSITORY_INCLUSION",
+  "reviewer_thread_id": "01a13a03-0522-7632-aa06-49d447a90d1d",
+  "prior_review_sha256": "a14db8a95e773ef280ca10fea8d2f191aa3aff39184ef9e2961381876dea395d",
+  "prior_review_preserved_not_reissued": true,
+  "current_helper_path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/worker193-integrated-20261015/rebuild_sources.py",
+  "current_helper_bytes": 4653,
+  "current_helper_sha256": "073e7b9d781df959bbfde8be99c838423c8468a6143eec72cf89bd554f84fc71",
+  "prior_helper_bytes": 4654,
+  "prior_helper_sha256": "291bc9432c0274215517aede12b3d76074191f830481b7c6dc8e15aa8cce713d",
+  "exact_difference": "Remove exactly one final LF byte; retain the original final newline",
+  "current_plus_one_LF_matches_prior_reviewed_source_hash": true,
+  "AST_equal_before_after_EOF_correction": true,
+  "inverse_only_three_hashes_and_BASE_filename_matches_pinned_original192_script_exact_bytes": true,
+  "original192_script_pin": {
+    "bytes": 4653,
+    "sha256": "05b374e3d59e23a7539bc16e7a5acc50b45ac4bebc745e2a4027f530295309cc"
+  },
+  "current_helper_strictly_equals_original_mechanical_definition": true,
+  "prior_mechanical_scope_qualification_applies_to_this_new_hash": true,
+  "blocking_findings": [],
+  "repository_inclusion_validation_qualified": true,
+  "Main_correction_record": {
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/WORKER193_REBUILD_GENERATED_EOF_CORRECTION.json",
+    "bytes": 357,
+    "sha256": "322fbf1dc8cce4773e6a56ce570f4daa9cd1ceeefa37e1cbcb534f18286826a5"
+  },
+  "earlier_data_check_sha256": "ce3665113aff73ec0ed006e7903d5c8b60c43f9d0079bde41daf14ed3239d29d",
+  "rerebuilt297": false,
+  "refusal_case_rerun": false,
+  "deployed_four_sources_rereviewed_or_changed": false,
+  "native_receipt_resigned": false,
+  "repo_or_Hub_or_Windows_or_Provider_operations": false,
+  "scope": "EOF/new helper hash supplement only; all prior limits remain, no new runtime/native/financial/Registry qualification"
+}

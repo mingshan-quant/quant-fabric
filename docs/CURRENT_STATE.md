@@ -1,6 +1,6 @@
 # 当前状态与精确接棒
 
-原Mission `CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926`。本文从原件派生，不是另一套状态账本或授权。来源截至2026-10-14 22:47 UTC（10月15日07:47 JST），各行时点分别保留；新现场优先。
+原Mission `CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926`。本文从原件派生，不是另一套状态账本或授权。来源截至2026-10-15 00:14 UTC（09:14 JST），各行时点分别保留；新现场优先。
 
 ## 规则与写面
 
@@ -15,12 +15,12 @@ Main `019e40ff-ce83-7791-9a83-5768cfa08586` 唯一现场集成；原Cloud `01a0f
 | G2.3 | Hub API、SSH443 | 22:00 | 原API1040802、调度6959、SSH443728、cron6969及Hermes1179115均active、NRestarts0。根盘105285210112B、已用49728643072B、可用51047157760B；原Root V9/30efd540字节身份核同，不是新授权 | Main继续，无需再登录或扩盘；增长含本批暂存及并发写入，不冒净清理 |
 | G2.3 | Hermes现役 | 19:11／20:47 | [0.22.0实际采用](../evidence/hermes220-real-adoption-20261015/README.md)／e06df9c2，PM27原HOME；FTS恢复后原服务PID1179115/start65569620，原DB同inode；真实running/QQ connected，API/daemon/SSH/crond原PID | 限定部署接受保留；217恢复集及物理216消费者保留，自然投递另验 |
 | G2.3 | 历史FTS已恢复 | 20:36—20:47 | [一次真实原子恢复](../evidence/hermes220-fts-alignment-20261015/README.md)85.909s，五对象736d、rank-1通过、旧key清除；schema31/storage3及canonical消息保全。Hilbert native135479b3已消费，只解除本次精确hold | 同220运营恢复；实际只读搜索通过，不把限定恢复当全库/经济接受 |
-| O1.1 | 工蜂现役／自动采用 | 22:15—22:20 | 原CAS一次发布192/e92/c586/8f332/8f404/0ccd。原API自动发task170：7925登记→7926领取→7929 result及pending_activation同commit→7931 completed；PID2544/genec6ecc8c三authority true。Bohr e2071222限定采用消费接受 | 没有Main再派升级；旧190恢复集及旧失败保留。不是Host换父、IO、FT9或经济接受 |
+| O1.1 | 工蜂现役／自动采用 | 23:36—23:50 | 原双锁CAS一次发布193/50dd/0b43/e3af/0d03/3e275。原API自动task171：7954登记→7955旧192领取→7957 result及pending_activation同commit→7959完成；新193 PID6824/gen0c53a2e5，三authority true。Bohr4b95065e限定采用票已消费、Hub保存 | Main未另派升级；192恢复集保留。[四件精确源码增量及297件复建](../candidates/g1g2/worker193-integrated-20261015/README.md)不是Host、IO、资源或经济接受 |
 | G2.3 | Worker190源码／取证 | 17:51／18:57 | [同结果捕获恢复](../evidence/worker190-source-result-recovery-20261015/INDEX.json)实际成功；7907原结果13216B、source_probe SOURCE_CHECKS_ONLY，Popper8d719b00限定实际消费接受；未重派/退款，私有5行留Hub | 取证缺陷闭合；不是D初始化、引擎运行或经济结果 |
-| O1.2 | RUN-R3／资源 | 15:32:41 | 真实87来源一次SOURCE_STAGED_NOT_INSTALLED；profile fadc4ed3、bundle fa3056a1，role32/25/32＋private49。旧scope过期；静态RuleR2不代动态资格或grant | 原有限issuer不依赖RuleR2，但完整资源v1未证；Hermes办理真实资源 |
-| O1.2 | 真实资源与Host前置 | 21:11—22:47 | [新190 metadata](../evidence/worker190-real-metadata-20261015/README.md)7916→7918→7919已限定消费396b；memory/disk缺IO ref，指定head/pending不存在，不代全盘历史无效。caller R4独核10f8898e后，一次真实prepare于7950登记、7952领取、7953失败，原结果为hardlink_path，claim/producer/fence匹配 | Cicero源定位返修，Hilbert独核；未派canary、未重派prepare、未延长22:46:51 UTC旧窗口，副作用尚待精确核定。新192采用不提前签D初始化或资源 |
-| G1.1／G1.3 | 研究／成本 | 22:26 | 新成本后结果0、无新grant；FT正式仍上次实证2026.8，2026.9候选。Cloud771bbd6c的FT9缓存/v5闭包171件与固定索引核同，已进入192；实际IO/head、有效分配及目标引擎研究仍未成 | Main接原v6初始化及治理；不重跑已拒001、不提前放行002，不以源码或包采用代经济结果 |
-| O1.1／O1.3 | 真实自然后继／Dots／Mac | 22:22／22:25 | 192采用后原消费者自动接出phase-a租约检查，claim52fce526、唯一result8481e44e及终态同7947，后7949仅释放；Main未派或中断。Dots已全文消费前12件；新17件包已送达，全文消费另核 | 已证工程后继，不是无人研究闭环。两原自动化完整配置未得、未改；Main仍是现场集成者 |
+| O1.2 | 原有权资源接收 | 23:48—23:53 | Cloud bb315b2零外部付费R9-R3已实收；14份预算原件全文核同，5件35888B源码暂存。原36行journal重算保留17.760256CNY风险及UNKNOWN，不续旧付费票；有源新有限v3经原no_agent/READY/Signer/Registry办理，无需逐批模型签字 | Popper限定源复核，Cloud准备晚绑定六输入；Main现场办理。当前尚无新scope或grant，不把源码接收当资源生效 |
+| O1.2 | 真实资源与Host前置 | 23:57—00:14 | 原7953效果UNPROVEN／旧窗口不延。原dryrun退出1的2460B stderr正文遗失，根因UNKNOWN；心跳误算已纠正84.367秒并留原错误。Hilbert bd4b单次恢复于00:03:43返回原dryrun确认0；原R6首次ingest确认7981，同输入未重派。工蜂先领原asset任务7984→7986成功，最新心跳却停00:07:01且仍busy，readonly未领 | Main／Bohr核真实运输与收尾，Cicero保留原caller责任；不把UNKNOWN风险类别预认根因，不重派或重启健康范围。Dewey仅准备post-v6控制反例窄增量，未发布；Host、v6与IO各自待验 |
+| G1.1／G1.3 | 研究／成本 | 23:57 | 新成本后结果0、无新grant；FT正式仍上次实证2026.8，2026.9候选。Cloud771bbd6c的FT9缓存/v5闭包已随192进入193；实际IO/head、有效分配及目标引擎研究仍未成 | Main接实际D/IO与治理；不重跑已拒001、不提前放行002，不以源码或包采用代经济结果 |
+| O1.1／O1.3 | 自然后继／Dots／Mac | 23:26—23:57 | 192原自然phase-a终态7947、7949仅释放保留；Dots已全文消费17/17。原事件6abf6770与兜底6abf6872已原位更新26行6419B/6510B并完整读回，仅prompt/updated_at变化；23:51真实Git事件采用新短prompt | 两小时兜底自然采用仍待证；原enabled/时区/线程/节奏保留，隐藏filters未证。已同步193及失败原因更正；Main仍承担未移交现场，不签无人研究或Mac退出 |
 
 ## 经营与恢复
 

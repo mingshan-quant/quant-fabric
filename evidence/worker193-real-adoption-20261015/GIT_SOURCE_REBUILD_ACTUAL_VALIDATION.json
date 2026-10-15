@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-14T23:56:25.065Z",
+  "result": {
+    "returncode": 0,
+    "signal": null,
+    "stdout": "{\"source_only\": true, \"files\": 297, \"changed_files\": 4, \"source_hash\": \"3e27502d734eb8daf7d9b11e1ab67f4812b304cd825c95fb0f2938a318a6e03f\", \"manifest_sha256\": \"0b436536ec287a34dfaca879cf191f46ba078937839cb8ca454ab403675b3e1a\", \"installed\": false, \"archive_byte_reproduction_claimed\": false}\n",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

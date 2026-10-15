@@ -1,0 +1,84 @@
+{
+  "schema": "independent193_repository_mechanical_source_rebuild_increment_review_r1",
+  "decision": "LIMITED_REPOSITORY_SOURCE_REBUILD_VALIDATION_PASS",
+  "issued_utc": "2026-10-14T23:58:12Z",
+  "reviewer_thread_id": "01a13a03-0522-7632-aa06-49d447a90d1d",
+  "scope": "Only mechanical192-to193 rebuild carrier change, its fixed manifest/source index/restore references and Main saved successful reconstruction output",
+  "candidate_repo_relative_path": "candidates/g1g2/worker193-integrated-20261015",
+  "blocking_findings_within_scope": [],
+  "repository_inclusion_validation_qualified": true,
+  "rebuild_script_sha256": "291bc9432c0274215517aede12b3d76074191f830481b7c6dc8e15aa8cce713d",
+  "source_index_sha256": "b6955d7420c04937c6253aa0d2663492fddb709e35716ab4c2cded7af483138e",
+  "mechanical_script_delta": {
+    "prior_script": "candidates/g1g2/worker192-integrated-20261015/rebuild_sources.py",
+    "only_three_fixed_hash_assignments_and_BASE192_manifest_filename": true,
+    "extra_trailing_newline_only": true,
+    "independent_exact_source_after_declared_replacements_and_AST_comparison": true,
+    "control_flow_resource_limits_path_checks_hash_checks_and_create_only_output_unchanged": true
+  },
+  "fixed_inputs_and_source_index": {
+    "BASE192_MANIFEST_sha256": "c586d3bb67d94a9c387e3149eda8026a6444e4aaf23d8aa01f29754b7342367c",
+    "required_actual192_zip_sha256": "8f404d0b74ba55645c4aa5dae96ea1615a557f078b963c56ec4fd6b00c18bdfa",
+    "ADOPTED_MANIFEST_sha256": "0b436536ec287a34dfaca879cf191f46ba078937839cb8ca454ab403675b3e1a",
+    "RELEASE_IDENTITY_sha256": "50dd8c69000d3440e9d578abaa53cddb6fb7395d40517ba0231ec5d7980184a7",
+    "adopted_Worker_source_sha256": "3e27502d734eb8daf7d9b11e1ab67f4812b304cd825c95fb0f2938a318a6e03f",
+    "baseline_manifest_members": 295,
+    "adopted_manifest_members": 297,
+    "source_index_exact_delta_members": 4,
+    "source_index_member_size_hash_matches_adopted_manifest": true,
+    "deployment_source_bodies_not_reaudited": true,
+    "unchanged_manifest_members": 293,
+    "no_deletions": true,
+    "preservation_inverse_metadata_and_actual192_preimage_refs_match_release_identity": true,
+    "restoration_or_rollback_not_executed_here": true,
+    "README_explicit_controlled_stable_ancestors_and_non_OS_custody": true
+  },
+  "Main_existing_positive_consumed": {
+    "path": "WORKER193_GIT_REBUILD_ACTUAL_VALIDATION.json",
+    "observed_utc": "2026-10-14T23:56:25.065Z",
+    "process_returncode": 0,
+    "stderr_bytes": 0,
+    "files": 297,
+    "changed_files": 4,
+    "source_hash": "3e27502d734eb8daf7d9b11e1ab67f4812b304cd825c95fb0f2938a318a6e03f",
+    "manifest_sha256": "0b436536ec287a34dfaca879cf191f46ba078937839cb8ca454ab403675b3e1a",
+    "source_only": true,
+    "installed": false,
+    "archive_byte_reproduction_claimed": false,
+    "independent_full297_positive_rebuild_rerun": false,
+    "output_directory_tree_not_separately_rehashed_by_reviewer": true
+  },
+  "one_independent_required_negative": {
+    "actual_selected_reconstruct_function_invoked": true,
+    "input": "Owned synthetic non-ZIP bytes with wrong fixed actual192 base SHA",
+    "exception_type": "ValueError",
+    "actual_error_code": "fixed_base_archive",
+    "refusal_before_archive_expansion_or_output_creation": true,
+    "output_directory_created": false,
+    "repository_or_deployed_input_mutated": false
+  },
+  "evidence": {
+    "path": "MECHANICAL_INCREMENT_CHECKS.json",
+    "sha256": "ce3665113aff73ec0ed006e7903d5c8b60c43f9d0079bde41daf14ed3239d29d",
+    "all_selected_input_paths_sizes_and_sha256_pinned": true,
+    "all_selected_inputs_rechecked_unchanged": true,
+    "reviewer_initial_path_resolution_error_retained": "READ_PATH_ERROR_01.json"
+  },
+  "limits": [
+    "Source rebuild under controlled stable input ancestors/output parent only, not adversarial OS custody or sandbox proof",
+    "Consumes Main's successful positive output and checks its fixed-input consistency; does not independently repeat full297 extraction or inspect an unspecified reconstructed output directory",
+    "Checks four deployed source files by size/hash only, not a renewed implementation review",
+    "Not original ZIP serialization reproduction, an installer, rollback instruction, native adoption re-signature or new publication/caller approval"
+  ],
+  "reviewer_operations": {
+    "repository_writes_or_git_commit_push": false,
+    "Hub_Windows_Provider_model_network_or_native_calls": false,
+    "unrelated_package_tests_or_accepted_source_reaudit": false,
+    "native_adoption_re_signed": false,
+    "claims_scopes_fees_or_budget_changed": false,
+    "writes_only_own_source_rebuild_review_subdirectory": true
+  },
+  "Host_D_resource_fee_research_profit_acceptance": false,
+  "Hermes_signature": false,
+  "Registry_signature": false
+}

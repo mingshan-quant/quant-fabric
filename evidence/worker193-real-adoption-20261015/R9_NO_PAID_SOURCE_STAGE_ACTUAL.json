@@ -1,0 +1,31 @@
+{
+  "utc": "2026-10-14T23:52:38.567Z",
+  "source_only": true,
+  "files": [
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/continuation-20261015/current-resource-reception-r9-no-paid-r3/runtime/prepare_no_paid_reception.py",
+      "sha256": "0b5983b8f40e60a9c667c164fefa7d0be0ccdb6ca9ecaa13bf1e24c31a49cc72",
+      "bytes": 18130
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/continuation-20261015/current-resource-reception-r9-no-paid-r3/runtime/receiver_projection.py",
+      "sha256": "427b59d9aad79404fc811ccaf899b7933ca5cdadfcffdb53b8673664986bf8b8",
+      "bytes": 6016
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/continuation-20261015/current-resource-reception-r9-no-paid-r3/MANIFEST.json",
+      "sha256": "fd50a7ea5226cc23aa4490a295772618b0c3ae843862f95a18d6a29d486bb327",
+      "bytes": 2392
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/continuation-20261015/current-resource-reception-r9-no-paid-r3/ENTRY_AND_EFFECTS.md",
+      "sha256": "548fc736018ecb09036db29795fe7cd32ec8a24052586cc64d962d6af61d8436",
+      "bytes": 4242
+    },
+    {
+      "path": "/opt/quant-fabric/04_reports/governance-receiving-20261009-r1/r10-r2-20261010/continuation-20261015/current-resource-reception-r9-no-paid-r3/ORIGINAL_NATIVE_ENTRY.md",
+      "sha256": "70d9ef8383cb5fd40363d0ceec80ac2f5654a1edf48ee927615b5ee7e4409330",
+      "bytes": 5108
+    }
+  ]
+}

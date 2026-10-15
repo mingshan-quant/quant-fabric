@@ -1,0 +1,16 @@
+{
+  "utc": "2026-10-14T23:57:20.285Z",
+  "schema": "Main_correction_of_checkpoint38_wrong_timestamp_conversion_v1",
+  "supersedes_active_claim_only": "CHECKPOINT_38 original_dryrun.reason_source_proven",
+  "original_records_preserved": true,
+  "started_unix": 1792021486.6938639,
+  "actual_launch_utc": "2026-10-14T23:44:46.693Z",
+  "heartbeat_utc": "2026-10-14T23:43:22.327302+00:00",
+  "heartbeat_age_seconds": 84.366,
+  "Main_fresh_utc": "2026-10-14T23:44:08.926098+00:00",
+  "Main_fresh_age_seconds": 37.767,
+  "original_dryrun_cause": "UNKNOWN_ORIGINAL2460B_STDERR_NOT_RETAINED",
+  "source_proven_stale_heartbeat": false,
+  "no_ingest_observed": true,
+  "independent_correction_reviewer": "01a13b07-0e17-7fe1-983a-2e0353fce72a"
+}

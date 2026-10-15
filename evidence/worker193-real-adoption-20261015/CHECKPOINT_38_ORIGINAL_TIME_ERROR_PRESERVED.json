@@ -1,0 +1,28 @@
+{
+  "utc": "2026-10-14T23:51:24.028Z",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "phase": "R6_PRE_INTENT_DRYRUN_FRESH_HEARTBEAT_EXPIRED",
+  "worker193_actual_adopted": true,
+  "new_provider_paid_calls": 0,
+  "new_economic_results": 0,
+  "original_dryrun": {
+    "returncode": 1,
+    "original_stderr_retained": false,
+    "intent_created": false,
+    "worker_heartbeat_age_at_original_launch_seconds": 144.3665619,
+    "main_projection_age_at_original_launch_seconds": 97.7677659,
+    "reason_source_proven": "fresh_heartbeat under120 required; actual heartbeat144.37",
+    "old_logs_preserved": true
+  },
+  "recovery": {
+    "implementer": "Cicero",
+    "independent_reviewer": "Hilbert",
+    "same_input": true,
+    "no_ingest_yet": true
+  },
+  "cloud": {
+    "commit": "bb315b2c5c1164dd4ac18628406c053f6750f07f",
+    "actual14_originals_read": true,
+    "scope": "source_only_no_paid_reception_not_grant"
+  }
+}

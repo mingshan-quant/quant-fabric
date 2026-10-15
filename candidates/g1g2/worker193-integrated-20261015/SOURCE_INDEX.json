@@ -1,0 +1,32 @@
+{
+  "schema": "Main_actual193_source_delta_over_actual192_v1",
+  "utc": "2026-10-14T23:56:14.403Z",
+  "base_manifest_sha256": "c586d3bb67d94a9c387e3149eda8026a6444e4aaf23d8aa01f29754b7342367c",
+  "base_zip_sha256": "8f404d0b74ba55645c4aa5dae96ea1615a557f078b963c56ec4fd6b00c18bdfa",
+  "adopted_manifest_sha256": "0b436536ec287a34dfaca879cf191f46ba078937839cb8ca454ab403675b3e1a",
+  "adopted_source_sha256": "3e27502d734eb8daf7d9b11e1ab67f4812b304cd825c95fb0f2938a318a6e03f",
+  "members": [
+    {
+      "path": "source/HOST_7953_FRAME_PINS.json",
+      "bytes": 7573,
+      "sha256": "f55fde6e8f084bbb1526b8da715e000ad7bff9405978a0289c5fb94597acf2fa"
+    },
+    {
+      "path": "source/local_worker_client.py",
+      "bytes": 725398,
+      "sha256": "3e27502d734eb8daf7d9b11e1ab67f4812b304cd825c95fb0f2938a318a6e03f"
+    },
+    {
+      "path": "source/qf_host_handoff.py",
+      "bytes": 54877,
+      "sha256": "f9f847f7ceb0be687b97d22ec29c00b1e0d63930e8baf9ed555cdbd0cbf110a5"
+    },
+    {
+      "path": "source/qf_host_handoff_readonly_7953.py",
+      "bytes": 18999,
+      "sha256": "edc9aa9f5660f70736856be4bd60e45ee0fbedeaf6ec3dfc3d01a32288fb921c"
+    }
+  ],
+  "all_other_293_members_identical": true,
+  "installation_environment_and_zip_excluded": true
+}

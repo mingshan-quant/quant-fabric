@@ -1,0 +1,377 @@
+{
+  "schema": "independent193_actual_installation_adoption_local_data_checks_r1",
+  "passed": true,
+  "checks": [
+    {
+      "name": "original193_source_ticket_not_reissued",
+      "passed": true
+    },
+    {
+      "name": "original193_publication_ticket_not_reissued",
+      "passed": true
+    },
+    {
+      "name": "Main_observation_process_success",
+      "passed": true
+    },
+    {
+      "name": "Main_observation_process_success",
+      "passed": true
+    },
+    {
+      "name": "Main_observation_process_success",
+      "passed": true
+    },
+    {
+      "name": "Main_observation_process_success",
+      "passed": true
+    },
+    {
+      "name": "Main_observation_process_success",
+      "passed": true
+    },
+    {
+      "name": "selected_first_task_fresh_and_old_observation_read_only",
+      "passed": true
+    },
+    {
+      "name": "preflight_source_only_not_mutation",
+      "passed": true
+    },
+    {
+      "name": "Main_reports_existing_durable_receipts",
+      "passed": true
+    },
+    {
+      "name": "parsed_publication_reencoding_matches_reported_raw_identity",
+      "passed": true
+    },
+    {
+      "name": "parsed_RETURN_reencoding_matches_reported_raw_identity",
+      "passed": true
+    },
+    {
+      "name": "actual193_publication_phase_and_exact_two_review_receipts",
+      "passed": true
+    },
+    {
+      "name": "actual_publication_matches_qualified_source_hash",
+      "passed": true
+    },
+    {
+      "name": "actual_publication_matches_qualified_package_sha256",
+      "passed": true
+    },
+    {
+      "name": "actual_publication_matches_qualified_manifest_sha256",
+      "passed": true
+    },
+    {
+      "name": "actual_publication_matches_qualified_manifest_identity_hash",
+      "passed": true
+    },
+    {
+      "name": "actual_publication_matches_qualified_publisher_sha256",
+      "passed": true
+    },
+    {
+      "name": "actual_publication_matches_qualified_binding_delta_manifest_sha256",
+      "passed": true
+    },
+    {
+      "name": "actual_publication_matches_qualified_scope",
+      "passed": true
+    },
+    {
+      "name": "original192_pair_preimage_preserved",
+      "passed": true
+    },
+    {
+      "name": "owned_wrapper_child0_exit_proven_no_retry",
+      "passed": true
+    },
+    {
+      "name": "stdout_metadata_consistent_not_raw_stdout_claim",
+      "passed": true
+    },
+    {
+      "name": "launch_once_exact_qualified_pair",
+      "passed": true
+    },
+    {
+      "name": "submission_matches_own_once_intent",
+      "passed": true
+    },
+    {
+      "name": "active_published_pair_matches193",
+      "passed": true
+    },
+    {
+      "name": "actual_original_task171_only",
+      "passed": true
+    },
+    {
+      "name": "all_selected_task171_rows_exact_identity",
+      "passed": true
+    },
+    {
+      "name": "bounded_tail_not_full_history",
+      "passed": true
+    },
+    {
+      "name": "installer_generation_is_actual_old192_not_target193",
+      "passed": true
+    },
+    {
+      "name": "actual_old192_authoritative_snapshot",
+      "passed": true
+    },
+    {
+      "name": "same_claim_not_remapped_to_new_generation",
+      "passed": true
+    },
+    {
+      "name": "result_success_VERIFIED_and_pending_fence",
+      "passed": true
+    },
+    {
+      "name": "same_result_identity_across_task_and_result",
+      "passed": true
+    },
+    {
+      "name": "result_pending_same_canonical_commit7957",
+      "passed": true
+    },
+    {
+      "name": "result_pending_ordinals0_1",
+      "passed": true
+    },
+    {
+      "name": "completed_post_commit7959",
+      "passed": true
+    },
+    {
+      "name": "task_target193_exact_source_package_semantic",
+      "passed": true
+    },
+    {
+      "name": "task_target193_exact_source_package_semantic",
+      "passed": true
+    },
+    {
+      "name": "task_target193_exact_source_package_semantic",
+      "passed": true
+    },
+    {
+      "name": "task_target193_exact_source_package_semantic",
+      "passed": true
+    },
+    {
+      "name": "task_target193_exact_source_package_semantic",
+      "passed": true
+    },
+    {
+      "name": "activation_target_not_installer_identity",
+      "passed": true
+    },
+    {
+      "name": "observed_new193_exact_engineering_identity",
+      "passed": true
+    },
+    {
+      "name": "observed_new193_PID_start_generation",
+      "passed": true
+    },
+    {
+      "name": "new193_three_authorities_no_conflict",
+      "passed": true
+    },
+    {
+      "name": "fresh_at_recorded_readback_not_current_time",
+      "passed": true
+    },
+    {
+      "name": "observed_new193_exact_engineering_identity",
+      "passed": true
+    },
+    {
+      "name": "observed_new193_PID_start_generation",
+      "passed": true
+    },
+    {
+      "name": "new193_three_authorities_no_conflict",
+      "passed": true
+    },
+    {
+      "name": "fresh_at_recorded_readback_not_current_time",
+      "passed": true
+    },
+    {
+      "name": "R6_fresh_only_worker_identity_not_diagnostic_admission",
+      "passed": true
+    },
+    {
+      "name": "no_current_idle_generalization",
+      "passed": true
+    },
+    {
+      "name": "actual_chain_chronology",
+      "passed": true
+    },
+    {
+      "name": "input_identity_stable_after_consume",
+      "passed": true
+    },
+    {
+      "name": "input_identity_stable_after_consume",
+      "passed": true
+    },
+    {
+      "name": "input_identity_stable_after_consume",
+      "passed": true
+    },
+    {
+      "name": "input_identity_stable_after_consume",
+      "passed": true
+    },
+    {
+      "name": "input_identity_stable_after_consume",
+      "passed": true
+    },
+    {
+      "name": "input_identity_stable_after_consume",
+      "passed": true
+    },
+    {
+      "name": "input_identity_stable_after_consume",
+      "passed": true
+    },
+    {
+      "name": "input_identity_stable_after_consume",
+      "passed": true
+    },
+    {
+      "name": "input_identity_stable_after_consume",
+      "passed": true
+    }
+  ],
+  "input_identities": {
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/WORKER193_PUBLICATION_FIRST_ACTUAL_READBACK.json": {
+      "bytes": 3195,
+      "sha256": "cb7c1c1aba8b6258fe384a8bc10b3f5a38dc7feeaad0c5ad98c5dbd33e757bf5"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/WORKER193_ORIGINAL_AUTOMATIC_TASK171_ACTUAL.json": {
+      "bytes": 14051,
+      "sha256": "f810a30b29e15b127cc78e563f917e82529ee1eeb971cae4bccee0593eec9747"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/R6_READONLY7953_MAIN_ACTUAL_FRESH_PREINPUT.json": {
+      "bytes": 1626,
+      "sha256": "06f03c745b211278c1a2ae3f0cc5156bab4e377fedf1e544cbc930407b41cb22"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/WORKER193_ORIGINAL_AUTOMATIC_ADOPTION_OBSERVATION_01.json": {
+      "bytes": 25395,
+      "sha256": "ea7347f4fc97d30375c098957450b22f797dadbf456b8e2a7a2d721011c5ee74"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/WORKER193_PUBLICATION_ONCE_LAUNCH_INTENT.json": {
+      "bytes": 751,
+      "sha256": "a74c1104912e371a902898c71f4de9c60dc59bb5ff02f866eb3027c6e4b6048b"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/WORKER193_PUBLICATION_ONCE_SUBMISSION.json": {
+      "bytes": 848,
+      "sha256": "61c0a687cebff5e5010f189c779c1e901c98812f1bb0e7985181bcc97d9006e4"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/WORKER193_PUBLICATION_PREFLIGHT_ACTUAL.json": {
+      "bytes": 972,
+      "sha256": "7d463af463cc8de6b6dbfb8e6e13e8c308c122b390d3a3ce3d8eb4297f9a8487"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/worker193-actual192-forward-r1/review/source-results.json": {
+      "bytes": 7414,
+      "sha256": "206fbcbf696ece84ff8f3146d663716d1c3fc4128336780790ee3222a664614d"
+    },
+    "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/worker193-actual192-forward-r1/publication-results.json": {
+      "bytes": 5897,
+      "sha256": "10662036585180884cdb3e2375e6181c7524bc5cc3e8713b8ceda8cd1e40c3a5"
+    }
+  },
+  "publication_reported_raw_sha256": "7091db70de2cd19cc4457c22efa87b914336c887fabe7525ab02d54f2f9e088f",
+  "wrapper_RETURN_reported_raw_sha256": "c1a5987d692f1777eea7f96c165b5b8abcb7e92c162439838ebbe7b09f32c834",
+  "known_serialization_reencoded_identity_consistency_checked_not_new_remote_raw_read": true,
+  "wrapper_elapsed_seconds": 0.994551153969951,
+  "original_installer_old192_observation": {
+    "timestamp": "2026-10-14T23:38:04.733404+00:00",
+    "worker_version": "1.1.23.192",
+    "runtime_source_hash": "0ccdf126e57bc970ffedab261ce4efd7e3c85fb1cdf04ba97b0b876828268cad",
+    "package_hash": "8f404d0b74ba55645c4aa5dae96ea1615a557f078b963c56ec4fd6b00c18bdfa",
+    "manifest_identity_hash": "8f332e7206596bf5246919ef23a794d548ba73887018ce1c64f0d16e929f78cd",
+    "runtime_instance_id": "ec6ecc8c8c7d45a8a2a60e7448fc4c97",
+    "worker_generation": "ec6ecc8c8c7d45a8a2a60e7448fc4c97",
+    "current_task": "",
+    "current_claim_id": "",
+    "startup_owner": "task_scheduler_worker_host",
+    "runtime_pid": 2544,
+    "process_started_at": "2026-10-14T22:17:53.217945+00:00",
+    "canonical_authoritative": true,
+    "latest_observation_authoritative": true,
+    "canonical_runtime_freshness_proven": true,
+    "identity_conflict": false
+  },
+  "task_timeline": {
+    "created": "2026-10-14T23:37:52.365556+00:00",
+    "claimed": "2026-10-14T23:38:45.214532+00:00",
+    "result": "2026-10-14T23:39:06.573300+00:00",
+    "pending_activation": "2026-10-14T23:39:06.573444+00:00",
+    "completed_transition": "2026-10-14T23:39:35.339428+00:00",
+    "completed_at_field": "2026-10-14T23:39:06.573449+00:00"
+  },
+  "result_pending_commit": {
+    "_v8_command_id": "task_result:local-01:worker-self-update-local-01-001-171:success:4348967ead9d4a536380f8f0c1de1a639bce02bac3c194233d0efaaa3e43fb28",
+    "_v8_commit_seq": 7957,
+    "_v8_commit_sha256": "1e55aa94cd22f8d692b729c75ae94be0f41cc6902b7a0f22656902e91a2c65fc",
+    "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461"
+  },
+  "completed_commit": {
+    "_v8_command_id": "implicit:tasks.jsonl:834964e0dfe3cd3f492e6ca22d0f5ebdc509ec232551cdd0af8ea8aa1dac810d",
+    "_v8_commit_seq": 7959,
+    "_v8_commit_sha256": "4616f897f9842929025e033d1b1b3069a2bc760aafaf585bba035e65242144b8",
+    "_v8_writer_epoch": "6caf7b13e79d4c53a3ee04c5df332461"
+  },
+  "actual_new193_worker": {
+    "timestamp": "2026-10-14T23:40:43.642857+00:00",
+    "worker_version": "1.1.23.193",
+    "runtime_source_hash": "3e27502d734eb8daf7d9b11e1ab67f4812b304cd825c95fb0f2938a318a6e03f",
+    "package_hash": "0d03fab0812121384feca91007a72ce0b7019b72dca335fae6bfb937e5724778",
+    "manifest_identity_hash": "e3af91143f396638a60aa94feef12cc7c78d3c3a8d05961e76d78d3d1e65f0e3",
+    "runtime_instance_id": "0c53a2e5330e4c018a336333e0361ae5",
+    "worker_generation": "0c53a2e5330e4c018a336333e0361ae5",
+    "current_task": "worker-auth-canary-local-01-0d03fab08121",
+    "current_claim_id": "6baa8ee56d4b4ab7bd73d82f1ff9f37f",
+    "startup_owner": "task_scheduler_worker_host",
+    "runtime_pid": 6824,
+    "process_started_at": "2026-10-14T23:39:22.684248+00:00",
+    "canonical_authoritative": true,
+    "latest_observation_authoritative": true,
+    "canonical_runtime_freshness_proven": true,
+    "identity_conflict": false
+  },
+  "R6_fresh_new193_worker": {
+    "timestamp": "2026-10-14T23:43:22.327302+00:00",
+    "worker_version": "1.1.23.193",
+    "runtime_source_hash": "3e27502d734eb8daf7d9b11e1ab67f4812b304cd825c95fb0f2938a318a6e03f",
+    "package_hash": "0d03fab0812121384feca91007a72ce0b7019b72dca335fae6bfb937e5724778",
+    "manifest_identity_hash": "e3af91143f396638a60aa94feef12cc7c78d3c3a8d05961e76d78d3d1e65f0e3",
+    "runtime_instance_id": "0c53a2e5330e4c018a336333e0361ae5",
+    "worker_generation": "0c53a2e5330e4c018a336333e0361ae5",
+    "current_task": "",
+    "current_claim_id": "",
+    "startup_owner": "task_scheduler_worker_host",
+    "package_identity_status": "release_manifest_proof",
+    "runtime_pid": 6824,
+    "process_started_at": "2026-10-14T23:39:22.684248+00:00",
+    "canonical_authoritative": true,
+    "latest_observation_authoritative": true,
+    "canonical_runtime_freshness_proven": true,
+    "identity_conflict": false
+  },
+  "no_Hub_source_Windows_Provider_model_or_native_execution": true,
+  "limitation": "Main saved sanitized observations consumed locally. Old192 producer identity linked through actual old192 runtime generation and fenced same-commit task/result, not raw attestation-body rehash. No raw canonical WAL verification or full engineering-files/process-memory audit; no R6 diagnostic/Host/D/resource/fee/research/profit qualification."
+}

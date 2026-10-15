@@ -1,0 +1,32 @@
+{
+  "members": [
+    {
+      "action": "ADD",
+      "bytes": 7573,
+      "original_sha256": null,
+      "path": "HOST_7953_FRAME_PINS.json",
+      "sha256": "f55fde6e8f084bbb1526b8da715e000ad7bff9405978a0289c5fb94597acf2fa"
+    },
+    {
+      "action": "REPLACE",
+      "bytes": 725398,
+      "original_sha256": "0ccdf126e57bc970ffedab261ce4efd7e3c85fb1cdf04ba97b0b876828268cad",
+      "path": "local_worker_client.py",
+      "sha256": "3e27502d734eb8daf7d9b11e1ab67f4812b304cd825c95fb0f2938a318a6e03f"
+    },
+    {
+      "action": "REPLACE",
+      "bytes": 54877,
+      "original_sha256": "f3dfe46df424661f646090f094d077e67bd2cf17cfe6abc67d3a946eea625903",
+      "path": "qf_host_handoff.py",
+      "sha256": "f9f847f7ceb0be687b97d22ec29c00b1e0d63930e8baf9ed555cdbd0cbf110a5"
+    },
+    {
+      "action": "ADD",
+      "bytes": 18999,
+      "original_sha256": null,
+      "path": "qf_host_handoff_readonly_7953.py",
+      "sha256": "edc9aa9f5660f70736856be4bd60e45ee0fbedeaf6ec3dfc3d01a32288fb921c"
+    }
+  ]
+}

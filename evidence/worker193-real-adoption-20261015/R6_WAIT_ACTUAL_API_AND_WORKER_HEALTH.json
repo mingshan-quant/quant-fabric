@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-15T00:10:56.098Z",
+  "result": {
+    "returncode": 0,
+    "signal": null,
+    "stdout": "{\"utc\": \"2026-10-15T00:10:55.360215+00:00\", \"read_only\": true, \"journal_returncode\": 0, \"api_recent_http_sanitized\": [], \"unit\": {\"MainPID\": \"1040802\", \"NRestarts\": \"0\", \"MemoryCurrent\": \"4866048\", \"CPUUsageNSec\": \"[not set]\", \"ActiveState\": \"active\", \"SubState\": \"running\"}, \"api_process\": {\"wchan\": \"0\", \"status\": [\"State:\\tS (sleeping)\", \"VmRSS:\\t    6628 kB\", \"Threads:\\t5\"]}, \"mem_available\": [\"MemAvailable:    2180440 kB\", \"SwapFree:        1644848 kB\"], \"worker_current\": {\"timestamp\": \"2026-10-15T00:07:01.850156+00:00\", \"current_task\": \"observer-organ-v7_asset_data_covera-btc_usdt_usd-20261015-000537\", \"current_claim_id\": \"8980f0b2441d4bccae21e296a6f5ae18\", \"worker_version\": \"1.1.23.193\", \"runtime_instance_id\": \"0c53a2e5330e4c018a336333e0361ae5\", \"last_error\": null, \"dispatch_blockers\": null, \"blockers\": null, \"runtime_state\": null, \"status\": \"medium\", \"last_heartbeat_at\": null}, \"worker_other_keys\": [\"hub_http_health\"]}\n",
+    "stderr_bytes": 222,
+    "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+  }
+}

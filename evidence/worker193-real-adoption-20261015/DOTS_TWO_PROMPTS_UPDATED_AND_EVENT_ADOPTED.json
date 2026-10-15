@@ -1,0 +1,25 @@
+{
+  "utc": "2026-10-14T23:53:06.440Z",
+  "source": "existing Dot conversation native UI",
+  "thread_id": "01a0f1a4-492a-7010-a3dd-900d27fb90f7",
+  "excerpt": "- time: 8:25\n    - article:\n      - paragraph: 两条已原位更新，完整读回与提交文本逐字一致，均为26行、低于8KiB。原prompt只私有保全一份，并已完整核回。\n      - list:\n        - paragraph:\n          - text: 事件接续：6abf6770960c8191b28b1205f1274efb\n          - text: 新prompt：6419B\n          - text: SHA256：241d651d4b69ff75ff87ecd8e833950c8b21bdb417af24936ac42ac603218a03\n          - text: 原生update：success=true，10月15日08:26:36.659057 JST\n          - text: 前像：155245B，SHA256 399b871ba54a5d40643350f9ba23ca5b7903a4e79eb4a7798acc1a7c126e75b4\n        - paragraph:\n          - text: 两小时兜底：6abf6872ccc481918cb19a69c9d39586\n          - text: 新prompt：6510B\n          - text: SHA256：6f2407b082358c23b4d71de0362710be188338ad0a12787be99ae5401ee36363\n          - text: 原生update：success=true，10月15日08:26:37.762251 JST\n          - text: 前像：154356B，SHA256 96f9ce80a6796f2c9796470c2270fd30b98c3b8ebeafd0075e87144517514d67\n      - paragraph: 读回配置差异只有prompt和updated_at；原enabled、Asia/Shanghai、thread、condition_watch、schedule及DTSTART均一致。未提交triggers，未暴露的filters/cursors不宣称已独核。\n      - paragraph: 短索引已纳入你指定的入口、原链、预算和停止边界。配置修复已成，实际采用仍待下一次真实自然触发验证\n      - generic \"消息操作\":\n        - button \"选择一个表情回应\":\n        - button \"回复\":\n      - time: 8:27\n    - article:\n      - paragraph:\n        - text: 原Cloud这轮已完成并发布\n        - link \"零外部付费接收候选R3\":\n          - /url: https://github.com/aba415319ming/quant-fabric/blob/bb315b2c5c1164dd4ac18628406c053f6750f07f/candidates/g1g2/typed-research-successor-20261014/current-resource-reception-r9-delivery/forward-no-paid-r3/DELIVERY.json\n          - generic: 零外部付费接收候选R3\n        - text: ，断连没有阻止最终交付。14件预算原件已完整接收，32项限定源码检查通过，旧17.760256风险和UNKNOWN保留；Main实际采用、新scope/grant及研究执行仍待原链回证。\n      - paragraph: 另已验证：这次真实Git事件确实携带更新后的短prompt。两小时兜底仍待它自己的下一次自然触发验证\n      - generic \"消息操作\":\n        - button \"选择一个表情回应\":\n        - button \"回复\":\n      - time: 8:51\n    - status\n    - button:\n    - button \"添加文件等内容\":\n    - textbox \"消息\" [active]:\n      - paragraph: 发送消息\n    - button \"听写\":\n    - button \"发送\" [disabled]:\n- status\n- status\n- status\n- status\n- status: 来自 dot 的新回复\n- status\n- tooltip \"发送\":\n  - generic: 发送",
+  "event_prompt": {
+    "id": "6abf6770960c8191b28b1205f1274efb",
+    "bytes": 6419,
+    "sha256": "241d651d4b69ff75ff87ecd8e833950c8b21bdb417af24936ac42ac603218a03",
+    "lines": 26,
+    "updated_jst": "2026-10-15T08:26:36.659057+09:00",
+    "native_update_success": true,
+    "natural_event_adoption_reported_jst": "2026-10-15T08:51:00+09:00"
+  },
+  "fallback_prompt": {
+    "id": "6abf6872ccc481918cb19a69c9d39586",
+    "bytes": 6510,
+    "sha256": "6f2407b082358c23b4d71de0362710be188338ad0a12787be99ae5401ee36363",
+    "lines": 26,
+    "updated_jst": "2026-10-15T08:26:37.762251+09:00",
+    "native_update_success": true,
+    "natural_adoption": "NOT_YET_OBSERVED"
+  },
+  "verified_scope": "Dot UI full readback and native update reported; Main read UI, did not independently inspect hidden backend filters/cursors or original private backup"
+}

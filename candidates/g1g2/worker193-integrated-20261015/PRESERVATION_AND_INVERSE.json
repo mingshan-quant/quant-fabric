@@ -1,0 +1,24 @@
+{
+  "actual192_preimage": {
+    "manifest_identity_hash": "8f332e7206596bf5246919ef23a794d548ba73887018ce1c64f0d16e929f78cd",
+    "manifest_sha256": "c586d3bb67d94a9c387e3149eda8026a6444e4aaf23d8aa01f29754b7342367c",
+    "package_sha256": "8f404d0b74ba55645c4aa5dae96ea1615a557f078b963c56ec4fd6b00c18bdfa",
+    "source_hash": "0ccdf126e57bc970ffedab261ce4efd7e3c85fb1cdf04ba97b0b876828268cad",
+    "worker_version": "1.1.23.192"
+  },
+  "base_members": 295,
+  "complete_inverse_equal_actual192": true,
+  "final_members": 297,
+  "inverse_members": [
+    "local_worker_client.py",
+    "qf_host_handoff.py"
+  ],
+  "old_HELD_UNKNOWN_scopes_fees_retained": true,
+  "recovery": "Original169 transaction durable intent/pair/preimage reconciliation; no blind retry or automatic rollback.",
+  "remove_only_added_members": [
+    "HOST_7953_FRAME_PINS.json",
+    "qf_host_handoff_readonly_7953.py"
+  ],
+  "schema": "exact_actual192_inverse193_r1",
+  "unchanged_original_members": 293
+}

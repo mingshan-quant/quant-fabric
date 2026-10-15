@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-14T23:50:21.767Z",
+  "result": {
+    "returncode": 0,
+    "signal": null,
+    "stdout": "{\"utc\": \"2026-10-14T23:50:21.282910+00:00\", \"state\": \"DEPENDENCY_CONSTRUCTION_ONLY_NO_INVOKE\", \"original_constructed\": true, \"freshness_not_revalidated\": true, \"no_dispatch\": true}\n",
+    "stderr_bytes": 222,
+    "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+  }
+}

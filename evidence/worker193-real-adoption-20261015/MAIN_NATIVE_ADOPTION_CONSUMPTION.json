@@ -1,0 +1,32 @@
+{
+  "schema": "Main_worker193_limited_actual_adoption_review_consumption_v1",
+  "utc": "2026-10-14T23:53:42.145Z",
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
+  "independent_review_sha256": "4b95065e836a45be1c961ae621a83a16cd706f4e6c6e4474aeaa5f9a366d4bd5",
+  "reviewer_thread_id": "01a13a03-0522-7632-aa06-49d447a90d1d",
+  "decision": "CONSUMED_LIMITED_ENGINEERING_PACKAGE_ADOPTION",
+  "actual_task_id": "worker-self-update-local-01-001-171",
+  "actual_result_commit_seq": 7957,
+  "actual_completed_transition_commit_seq": 7959,
+  "running_version": "1.1.23.193",
+  "running_generation": "0c53a2e5330e4c018a336333e0361ae5",
+  "publication_sha256": "7091db70de2cd19cc4457c22efa87b914336c887fabe7525ab02d54f2f9e088f",
+  "source_review_not_reissued": true,
+  "native_api_task_automatic_observed": true,
+  "Main_did_not_create_duplicate_update_task": true,
+  "old192_installer_not_mislabelled193": true,
+  "original_restore_retained": true,
+  "Host": false,
+  "D_resource": false,
+  "research": false,
+  "profit": false,
+  "whole_mission": false,
+  "registry_or_Hermes_signature": false,
+  "fees": "UNKNOWN_NOT_ZERO",
+  "pending": [
+    "old7953 read-only source-bound effect diagnosis",
+    "Host controlled lifecycle",
+    "original v6 init/IO actual load",
+    "current resource delegation and next cost-after research"
+  ]
+}

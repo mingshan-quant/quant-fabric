@@ -1,0 +1,127 @@
+{
+  "schema": "independent_current_resource_reception_r9_no_paid_r3_source_review",
+  "verdict": "LIMITED_SOURCE_DELTA_ACCEPT",
+  "reviewer_thread_id": "01a12469-ab95-7950-b017-861ed7189976",
+  "reviewer_name": "Popper",
+  "reviewer_participated_in_implementation": false,
+  "author_participation": false,
+  "reviewed_at_utc": "2026-10-14T23:56:42Z",
+  "repository_HEAD": "bb315b2c5c1164dd4ac18628406c053f6750f07f",
+  "subject": "current-resource-reception-r9-no-paid-r3",
+  "candidate_root": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-research-continuation-20261002/main-docs/candidates/g1g2/typed-research-successor-20261014/current-resource-reception-r9-no-paid-r3",
+  "freeze_identity": {
+    "manifest_sha256": "fd50a7ea5226cc23aa4490a295772618b0c3ae843862f95a18d6a29d486bb327",
+    "files": 10,
+    "bytes": 49870
+  },
+  "pins": {
+    "runtime/prepare_no_paid_reception.py": {
+      "bytes": 18130,
+      "sha256": "0b5983b8f40e60a9c667c164fefa7d0be0ccdb6ca9ecaa13bf1e24c31a49cc72"
+    },
+    "runtime/receiver_projection.py": {
+      "bytes": 6016,
+      "sha256": "427b59d9aad79404fc811ccaf899b7933ca5cdadfcffdb53b8673664986bf8b8"
+    },
+    "ENTRY_AND_EFFECTS.md": "548fc736018ecb09036db29795fe7cd32ec8a24052586cc64d962d6af61d8436",
+    "ORIGINAL_NATIVE_ENTRY.md": "70d9ef8383cb5fd40363d0ceec80ac2f5654a1edf48ee927615b5ee7e4409330"
+  },
+  "blocking_findings": [],
+  "new_qualification_affecting_counterexamples": [],
+  "scope": "Only the no-external-paid reception candidate/pure-projection/six-argument new-manifest provenance delta and stated effects. Not actual current financial/research/delegation/grant/native enrollment acceptance.",
+  "independent_checks": {
+    "groups_passed": 5,
+    "targeted_refusal_cases": 7,
+    "all10_manifest_member_size_SHA_and_Gitblob_verified": true,
+    "actual_local_original36_journal_and_registration_bytes_recomputed": true,
+    "program": "check_source_delta.py",
+    "program_sha256": "b13d29fc3d55a63704232e17ae776c9c1c30d9b9f1d947273e98fffb4b4f3b73",
+    "checks": "CHECKS.json",
+    "checks_sha256": "2ead0a3aebe45d598766358167902f6ad553ce89ef8ad72aabf6476d083f7aa1",
+    "prior32_reexecuted": false,
+    "prior32_reused_source_identity_only_not_reattributed_to_this_reviewer": true,
+    "original_R2_runtime_HelperMain_actual_Root_native_Signer_or_Registry_executed": false,
+    "OS_network_denied": true,
+    "OS_write_scope": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r10-r2-business-continuation-20261010/continuation-20261015/independent-review/current-resource-reception-r9-no-paid-r3",
+    "Hub_account_Provider_or_Git_writes": 0,
+    "candidate_files_unchanged": true
+  },
+  "prior_evidence_reused": {
+    "review_sha256": "75768f814c514da1d7dbf777d40d4fb09c1f9a5673e53b136d859b6fc400fe07",
+    "checks32_sha256": "292c39e1b9ce2b36472e6da94f2b64cf6cf2f1c9a4735e0410798b42213ab786",
+    "source_manifest_identity_matched": true,
+    "historical_native_READY_no_agent_packet": "Prior bounded historical checks reused as history only; no replay or new native qualification."
+  },
+  "original_finance_evidence": {
+    "registration_bytes": 1408,
+    "registration_sha256": "1bec9069ce434ac8a4d56b1e7927f9fd87fff2ad5d8fa8c4df4235ed8f0c0914",
+    "journal_bytes": 23883,
+    "journal_rows": 36,
+    "journal_sha256": "9e5fdc1039503cb343f903245dcc4b323a39b7a8c87225d49f738ccaca18c0c2",
+    "journal_head": "096c1e42c53664bd04cc8d472ec775dd6f55f69aa1c1eef3c5be7619c578ea0a",
+    "source": "Local pinned original reception; not a fresh live Hub/account read.",
+    "projection_fixture_observed_utc": "2026-10-15T00:00:00+00:00",
+    "legacy_risk_micro_cny": 15532032,
+    "NO_SEND_unsettled_hold_micro_cny": 2228224,
+    "total_retained_risk_micro_cny": 17760256,
+    "legacy_remote_unknown": [
+      "governance"
+    ],
+    "original_legacy_ceiling_micro_cny": 85800000,
+    "conditional_day_upper_micro_cny": 82239744,
+    "conditional_stricter_upper_micro_cny": 68039744,
+    "available_balance_micro_cny": null,
+    "new_financial_reservation_micro_cny": null,
+    "actual_legacy_charge_micro_cny": null,
+    "refund": false,
+    "old_unknown_released": false,
+    "financial_authorization": false,
+    "NO_SEND_not_settled_or_refunded": true
+  },
+  "bind_manifest_qualification": {
+    "required_arguments": [
+      "manifest_raw",
+      "scope_raw",
+      "reception_raw",
+      "reception_ref",
+      "registration_raw",
+      "journal_raw"
+    ],
+    "all_required_no_defaults": true,
+    "recomputes": "project(registration_raw,journal_raw,recorded finance_history.observed_utc) must equal the entire validated view.",
+    "once_new_manifest_binding": "Adds one no_external_paid_resource_reception ref to a new complete manifest identity; already-bound input refuses; original input bytes are not mutated.",
+    "rejected_additional_cases": [
+      "missing original byte arguments",
+      "second binding of same subject",
+      "different original registration bytes",
+      "changed NO_SEND amount/journal prefix",
+      "invented day_remote_unknown",
+      "reordered consumed_stages",
+      "stopped relative v4 schema substitution"
+    ],
+    "view_validation_does_not_self_authenticate_current_scope_or_issue_grant": true
+  },
+  "accepted_effect_boundaries": [
+    "Helper CLI reads fixed Owner/Root/pointer/R2-installed-source pins and original registration/journal. It requires a future finite RUNv3 candidate and expected original journal head.",
+    "After rereading the original source cut it may write exactly one create-only<=32KiB0600 report in the same protected existing scope-report parent; no account/Provider import, old journal/registration append, old R2 renewal or new ledger.",
+    "Pure binder consumes six mandatory byte/ref arguments, validates full no-authority reception and exact original recomputation, and emits new manifest bytes only; no file/Signer/Registry operation.",
+    "New provenance is supporting source material before original P0/P1/P2 freeze. Original full-scope/native actor/criteria/Signer/Registry/CAS/resource/grant guards are unchanged and remain separate actual enrollment steps.",
+    "Original READY/no_agent route documentation is an existing zero-model path description and historical proof reference, not Main impersonation or a new currently usable authority."
+  ],
+  "not_accepted": [
+    "Current fiscal authority, account balance, available spending/reservation, refund, total-project-free assertion or relaxation of old36row risk/consumption/UNKNOWN.",
+    "Old paid R2 extension, stopped RuleR2 revival, new Root, source scope replacement, Provider/Signer/Registry execution.",
+    "Actual new native intake/delegation, issued grant, current IO/resource/Host/engine or economic result."
+  ],
+  "no_future_native_result_or_new_grant_required_for_this_source_review": true,
+  "source_preparation_only": true,
+  "current_financial_authority": false,
+  "research_grant": false,
+  "resource_grant": false,
+  "Provider_authorized": false,
+  "Signer_authorized": false,
+  "Registry_signature": false,
+  "Hermes_signature": false,
+  "old_R1_R2_NO_GO_and_old_unknown_costs_preserved": true,
+  "first_harness_path_error_preserved": "TEST_ATTEMPT1.json; stopped before candidate execution; not a source finding."
+}

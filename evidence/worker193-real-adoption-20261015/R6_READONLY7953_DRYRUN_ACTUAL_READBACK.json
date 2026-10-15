@@ -1,0 +1,10 @@
+{
+  "utc": "2026-10-14T23:45:48.292Z",
+  "result": {
+    "returncode": 0,
+    "signal": null,
+    "stdout": "{\"utc\": \"2026-10-14T23:45:47.860420+00:00\", \"phase\": \"dryrun\", \"read_only\": true, \"files\": {\"runlogs/dryrun-1/RETURN.json\": {\"exists\": true, \"bytes\": 638, \"sha256\": \"a9d4ca365be4826a1f2dd17ec4688497abed9be0e77d39420b646803381b9d19\", \"json\": {\"automatic_retry\": false, \"elapsed_seconds\": 0.3883801879128441, \"error_type\": null, \"failure_code\": null, \"owned_child_exit_proven\": true, \"returncode\": 1, \"state\": \"UNKNOWN_RECONCILE_NO_RETRY\", \"stderr\": {\"observed_bytes\": 2460, \"observed_sha256\": \"a570b1b2af76e07c36bd6b647ca0a0ad50839b9951a9860454e4b1b721132126\"}, \"stderr_raw_exported\": false, \"stdout\": {\"observed_bytes\": 0, \"observed_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"stored_stdout_bytes\": 0, \"stored_stdout_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}}, \"dryrun.result.json\": {\"exists\": false}, \"dryrun.intent.json\": {\"exists\": false}}}\n",
+    "stderr_bytes": 222,
+    "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992"
+  }
+}
