@@ -1,0 +1,37 @@
+[
+  {
+    "path": "/opt/quant-fabric/10_scripts/.qf-report-closure/6224ab5e18db5742439c9322217495ac01e1ee162415871e747daf4cb3ab642d/generations/new/operating_report.py",
+    "bytes": 107022,
+    "sha256": "a8db6f3be8ad848df3e433e8e4179a5bbefda82c29a063960eef6239786dd6cd"
+  },
+  {
+    "path": "/opt/quant-fabric/10_scripts/.qf-report-closure/6224ab5e18db5742439c9322217495ac01e1ee162415871e747daf4cb3ab642d/generations/new/reporting_dimensions.py",
+    "bytes": 42065,
+    "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4"
+  },
+  {
+    "path": "/opt/quant-fabric/10_scripts/.qf-report-closure/6224ab5e18db5742439c9322217495ac01e1ee162415871e747daf4cb3ab642d/generations/new/reporting_evidence.py",
+    "bytes": 33709,
+    "sha256": "38635bd3b4bc2e57379c2dcece1e68e2972c6072eb9da094473a6d157a8b6a71"
+  },
+  {
+    "path": "/opt/quant-fabric/10_scripts/.qf-report-closure/6224ab5e18db5742439c9322217495ac01e1ee162415871e747daf4cb3ab642d/generations/new/reporting_front.py",
+    "bytes": 14283,
+    "sha256": "59c50a22cb76da3a04112d192effcc985018e63a70a4becc1f25f60d84568b4b"
+  },
+  {
+    "path": "/opt/quant-fabric/10_scripts/.qf-report-closure/6224ab5e18db5742439c9322217495ac01e1ee162415871e747daf4cb3ab642d/generations/new/reporting_snapshot.py",
+    "bytes": 85019,
+    "sha256": "4e919fb084ae3d1c410a02c45121c0f0f33ed6cc584674c1725a542fba1da130"
+  },
+  {
+    "path": "/opt/quant-fabric/10_scripts/operating_report.py",
+    "bytes": 7927,
+    "sha256": "9ee2c02ff78852b750b04fe5e5f76de51976b32b9d8e9f0558b85204bd4dc412"
+  },
+  {
+    "path": "/opt/quant-fabric/09_configs/hermes/scripts/daily_report_deliver_existing.sh",
+    "bytes": 950,
+    "sha256": "841fbe513404eeca743d769ceca2e19e3c55026c1b73b2865cfc64911e9ff5af"
+  }
+]
