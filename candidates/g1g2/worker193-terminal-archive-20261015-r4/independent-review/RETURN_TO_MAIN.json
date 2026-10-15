@@ -1,0 +1,56 @@
+{
+  "schema": "worker193_terminal_archive_R4_independent_return_r1",
+  "utc": "2026-10-15T08:17:50Z",
+  "reviewer_thread": "01a13d61-37e9-7d43-a395-63a4c85a6d90",
+  "verdict": "LIMITED_SOURCE_GO",
+  "scope": "Exact frozen R3->R4 terminal-original archival-only delta, not Windows qualification, archive execution or runtime admission",
+  "manifest_sha256": "33402ca1a6bbe70988b31ce41339b2613dae96925786597afa9148ce21b667a9",
+  "script_bytes": 22485,
+  "script_sha256": "7a0a92893587a567d78d1e7f123dc5d1a0b9e21710a8aec0618f2c0501f6d05f",
+  "parent_R3_bytes": 20695,
+  "parent_R3_sha256": "d9ab1c71a011c082d041f1c5a1cb2db36f2b91abcc07774ecb4ac36f952c9232",
+  "frozen_members_verified": 10,
+  "delta_JSON_sha256": "4fe5c19c9b2630bcf3fa65b783485d2d32beadbfc30fbfe61b6c381bb813bfa4",
+  "delta_gzip_sha256": "d2fc96a6750654eeec9d8de66259626db65a1672fb9fa83c2abca700a4b38d54",
+  "gzip_JSON_and_R3_reconstructed_target_byte_equal": true,
+  "unresolved_affected_findings": [],
+  "independent_verification": {
+    "groups": 21,
+    "all_expected": true,
+    "real_temp_directory_checks": true,
+    "explicit_OS_models_not_native": true,
+    "unchanged_definitions_AST_compared": true,
+    "author_original11_reused_not_rerun": true,
+    "author_new9_log_reused_not_rerun": true
+  },
+  "accepted": [
+    "Missing original outbox key only; present invalid or explicit values refused by narrow branch",
+    "Known C candidate leaves inspected without declaring original cwd/outbox; lstat PermissionError retained",
+    "Same-task top/payload/identity, partial original/no hold, filename, alias, bounds protections retained",
+    "Exact canonical/result/release/details/claim/gen/state SHA/D copy/source/pointer/instance lock/CAS/noReplace preserved",
+    "Default R3 stronger mode still HOLD for missing key; CLI modes mutually exclusive; narrow qualify has no mutation",
+    "UNLOCATED_UNSETTLED_PRESERVED; ordinary release/settlement/runtime/restart/claim/send false",
+    "Archive model one move, immutable original custody and repeat no-overwrite; drift/lock/flush negatives retained"
+  ],
+  "next_Main_boundary": "Actual fixed-script --qualify-terminal-original first, then Main-only decision on same-original one-time archival after actual qualification. No future successful archive receipt is required for this source verdict.",
+  "actual_Windows_qualified": false,
+  "archive_executed_or_authorized_by_reviewer": false,
+  "Task_query_or_permission_bypass": false,
+  "config_changed": false,
+  "model_or_Provider_calls": 0,
+  "Hub_or_QQ_calls": 0,
+  "candidate_modified": false,
+  "preserved_previous_decisions": {
+    "R3_actual_missing_key_HOLD": true,
+    "Task_access_denied": true,
+    "worker195_automatic_old_restart_NO_GO": true,
+    "worker305_source_build_publisher_GO_unchanged": true
+  },
+  "evidence": [
+    "REVIEW.md",
+    "AFFECTED_RESULTS.json",
+    "check_affected.py",
+    "input/DELIVERY_MANIFEST.json"
+  ],
+  "prohibition": "Do not consume archive-only source/receipt as outbox discovery or settlement, ordinary local release, native runtime, restart/claim/send, research/budget or whole-Mission acceptance."
+}

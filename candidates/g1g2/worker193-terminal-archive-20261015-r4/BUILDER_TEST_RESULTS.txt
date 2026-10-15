@@ -1,0 +1,25 @@
+test_actual_canonical_and_release_proofs (test_recovery_executor.RecoveryTests.test_actual_canonical_and_release_proofs) ... ok
+test_archive_existing_blocks_before_mutation (test_recovery_executor.RecoveryTests.test_archive_existing_blocks_before_mutation) ... ok
+test_exact_state_binding_and_retained_unknown_refused (test_recovery_executor.RecoveryTests.test_exact_state_binding_and_retained_unknown_refused) ... ok
+test_executor_orders_lock_qualification_then_rename_readback (test_recovery_executor.RecoveryTests.test_executor_orders_lock_qualification_then_rename_readback) ... ok
+test_nonreplace_fixed_destination_native_encoding (test_recovery_executor.RecoveryTests.test_nonreplace_fixed_destination_native_encoding) ... ok
+test_partial_conflict_original_without_hold_is_rejected (test_recovery_executor.RecoveryTests.test_partial_conflict_original_without_hold_is_rejected) ... ok
+test_partial_scan_has_byte_entry_and_time_bounds (test_recovery_executor.RecoveryTests.test_partial_scan_has_byte_entry_and_time_bounds) ... ok
+test_top_level_task_cannot_be_hidden_by_empty_payload (test_recovery_executor.RecoveryTests.test_top_level_task_cannot_be_hidden_by_empty_payload) ... ok
+test_unrelated_partial_original_is_preserved_without_global_gate (test_recovery_executor.RecoveryTests.test_unrelated_partial_original_is_preserved_without_global_gate) ... ok
+test_wrong_claim_and_generation_refused (test_recovery_executor.RecoveryTests.test_wrong_claim_and_generation_refused) ... ok
+test_wrong_proof_bytes_refused (test_recovery_executor.RecoveryTests.test_wrong_proof_bytes_refused) ... ok
+test_absent_candidates_never_become_measured_original_roots (test_terminal_archive_scope.TerminalArchiveScopeTests.test_absent_candidates_never_become_measured_original_roots) ... ok
+test_archive_preserves_unknown_and_never_claims_release (test_terminal_archive_scope.TerminalArchiveScopeTests.test_archive_preserves_unknown_and_never_claims_release) ... ok
+test_config_pointer_preserved_copy_and_lock_still_fence (test_terminal_archive_scope.TerminalArchiveScopeTests.test_config_pointer_preserved_copy_and_lock_still_fence) ... ok
+test_denied_candidate_is_not_silently_absent (test_terminal_archive_scope.TerminalArchiveScopeTests.test_denied_candidate_is_not_silently_absent) ... ok
+test_known_same_task_conflict_still_holds (test_terminal_archive_scope.TerminalArchiveScopeTests.test_known_same_task_conflict_still_holds) ... ok
+test_narrow_branch_cannot_override_explicit_outbox (test_terminal_archive_scope.TerminalArchiveScopeTests.test_narrow_branch_cannot_override_explicit_outbox) ... ok
+test_original_default_branch_still_holds_missing_config (test_terminal_archive_scope.TerminalArchiveScopeTests.test_original_default_branch_still_holds_missing_config) ... ok
+test_qualify_is_distinct_unknown_outbox_and_no_mutation (test_terminal_archive_scope.TerminalArchiveScopeTests.test_qualify_is_distinct_unknown_outbox_and_no_mutation) ... ok
+test_unproven_flush_does_not_rename_or_commit (test_terminal_archive_scope.TerminalArchiveScopeTests.test_unproven_flush_does_not_rename_or_commit) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.009s
+
+OK

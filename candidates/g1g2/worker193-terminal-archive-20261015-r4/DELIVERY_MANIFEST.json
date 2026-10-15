@@ -1,0 +1,61 @@
+{
+  "schema": "terminal_archive_R4_source_only_frozen_delivery_v1",
+  "utc": "2026-10-15T08:13:28.497Z",
+  "author_task": "019e40ff-ce83-7791-9a83-5768cfa08586",
+  "parent_R3_sha256": "d9ab1c71a011c082d041f1c5a1cb2db36f2b91abcc07774ecb4ac36f952c9232",
+  "files": [
+    {
+      "path": "recover_original_terminal_state.py",
+      "bytes": 22485,
+      "sha256": "7a0a92893587a567d78d1e7f123dc5d1a0b9e21710a8aec0618f2c0501f6d05f"
+    },
+    {
+      "path": "test_recovery_executor.py",
+      "bytes": 7685,
+      "sha256": "31aa28c802518171c6d16da59efed09f564b31314599c85628796a623ef5a5b9"
+    },
+    {
+      "path": "test_terminal_archive_scope.py",
+      "bytes": 6402,
+      "sha256": "e501a2604a1fadfe0200064f052aef87bbee7b5bb0c01ca605655b9ebb606450"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1493,
+      "sha256": "54f30407995389dcb059db210cc4537a5917c03e720868d53f8d8ab15e1ba59e"
+    },
+    {
+      "path": "BUILDER_TEST_RESULTS.txt",
+      "bytes": 3200,
+      "sha256": "1e6898e63a92b21ef70e27be049d8333e06ff8355c1f310782a84535b544abbc"
+    },
+    {
+      "path": "R3_TO_R4_DELTA.json",
+      "bytes": 8762,
+      "sha256": "4fe5c19c9b2630bcf3fa65b783485d2d32beadbfc30fbfe61b6c381bb813bfa4"
+    },
+    {
+      "path": "R3_TO_R4_DELTA.json.gz",
+      "bytes": 3831,
+      "sha256": "d2fc96a6750654eeec9d8de66259626db65a1672fb9fa83c2abca700a4b38d54"
+    },
+    {
+      "path": "CANONICAL_7981_7984_7986_7988_TERMINAL_PROOF.json",
+      "bytes": 10183,
+      "sha256": "766aed9028db439121f58fe406f0a1a8a2f8ef735e24d6aadcf2ce11ef438397"
+    },
+    {
+      "path": "CANONICAL_ORIGINAL_ASSET_RELEASE_AND_DETAILS_HASH.json",
+      "bytes": 6287,
+      "sha256": "2295cea2e2b505fd67441dfa60c1c2cd236f961354f707e9b5e03a365ef59488"
+    },
+    {
+      "path": "receipt-worker-crashloop-counterexample-v2-20261015T0214Z.json",
+      "bytes": 10871,
+      "sha256": "171ecbcb571e8d681e3fccc01c8464866ef5181361607552cb0d49d991873eb5"
+    }
+  ],
+  "actual_Windows_qualification": false,
+  "archive_executed": false,
+  "independent_review_required": true
+}

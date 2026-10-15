@@ -1,0 +1,190 @@
+{
+  "R3_to_R4_delta_and_gzip_rebuilt_exactly": true,
+  "author_new9_log_reused": true,
+  "author_original11_reused_not_rerun": true,
+  "candidate_modified": false,
+  "candidate_scan_bound": "At most four sequential calls; each retains4096 entries/32MiB/10s. Not one shared10s budget.",
+  "cases": [
+    {
+      "case": "real_directory_absent",
+      "original_files_unchanged": true,
+      "outcome": "EXPECTED"
+    },
+    {
+      "case": "real_directory_empty",
+      "original_files_unchanged": true,
+      "outcome": "EXPECTED"
+    },
+    {
+      "case": "real_directory_unrelated_UNKNOWN",
+      "original_files_unchanged": true,
+      "outcome": "EXPECTED"
+    },
+    {
+      "case": "real_directory_top_identity",
+      "original_files_unchanged": true,
+      "outcome": "EXPECTED"
+    },
+    {
+      "case": "real_directory_nested_identity",
+      "original_files_unchanged": true,
+      "outcome": "EXPECTED"
+    },
+    {
+      "case": "real_directory_partial_original",
+      "original_files_unchanged": true,
+      "outcome": "EXPECTED"
+    },
+    {
+      "case": "real_directory_same_task_filename",
+      "original_files_unchanged": true,
+      "outcome": "EXPECTED"
+    },
+    {
+      "case": "real_directory_denied_lstat",
+      "original_files_unchanged": true,
+      "outcome": "EXPECTED"
+    },
+    {
+      "case": "real_directory_alias",
+      "original_files_unchanged": true,
+      "outcome": "EXPECTED"
+    },
+    {
+      "case": "real_directory_bounded_scan",
+      "original_files_unchanged": true,
+      "outcome": "EXPECTED"
+    },
+    {
+      "case": "present_invalid_or_valid_key_not_missing",
+      "outcome": "EXPECTED",
+      "values_checked": 4
+    },
+    {
+      "case": "narrow_qualification_no_mutation",
+      "events": [
+        "locked",
+        "details_gate_model",
+        "unlocked"
+      ],
+      "native_or_details_qualification": false,
+      "outcome": "EXPECTED",
+      "synthetic_OS_model": true
+    },
+    {
+      "case": "narrow_archive_one_move_and_repeat_refusal",
+      "events": [
+        "locked",
+        "details_gate_model",
+        "receipt",
+        "rename",
+        "receipt",
+        "unlocked",
+        "locked"
+      ],
+      "native_or_details_qualification": false,
+      "outcome": "EXPECTED",
+      "synthetic_OS_model": true
+    },
+    {
+      "case": "default_R3_missing_key_HOLD",
+      "events": [
+        "locked",
+        "details_gate_model"
+      ],
+      "native_or_details_qualification": false,
+      "outcome": "EXPECTED",
+      "synthetic_OS_model": true
+    },
+    {
+      "case": "preserved_guard_config_drift",
+      "events": [
+        "locked",
+        "details_gate_model"
+      ],
+      "native_or_details_qualification": false,
+      "outcome": "EXPECTED",
+      "synthetic_OS_model": true
+    },
+    {
+      "case": "preserved_guard_pointer_drift",
+      "events": [
+        "locked",
+        "details_gate_model"
+      ],
+      "native_or_details_qualification": false,
+      "outcome": "EXPECTED",
+      "synthetic_OS_model": true
+    },
+    {
+      "case": "preserved_guard_preserved",
+      "events": [
+        "locked"
+      ],
+      "native_or_details_qualification": false,
+      "outcome": "EXPECTED",
+      "synthetic_OS_model": true
+    },
+    {
+      "case": "preserved_guard_source_drift",
+      "events": [
+        "locked",
+        "details_gate_model"
+      ],
+      "native_or_details_qualification": false,
+      "outcome": "EXPECTED",
+      "synthetic_OS_model": true
+    },
+    {
+      "case": "preserved_guard_lock",
+      "events": [
+        "locked"
+      ],
+      "native_or_details_qualification": false,
+      "outcome": "EXPECTED",
+      "synthetic_OS_model": true
+    },
+    {
+      "case": "preserved_guard_flush",
+      "events": [
+        "locked",
+        "details_gate_model",
+        "receipt"
+      ],
+      "native_or_details_qualification": false,
+      "outcome": "EXPECTED",
+      "synthetic_OS_model": true
+    },
+    {
+      "Windows_instantiated": false,
+      "case": "CLI_default_strong_narrow_and_exclusive_routing",
+      "dispatches": 4,
+      "invalid_pairs": 2,
+      "outcome": "EXPECTED"
+    }
+  ],
+  "frozen_members_verified": 10,
+  "independent_groups": 21,
+  "manifest_sha256": "33402ca1a6bbe70988b31ce41339b2613dae96925786597afa9148ce21b667a9",
+  "production_Windows_Hub_QQ_Provider_calls": 0,
+  "schema": "terminal_archive_R4_independent_affected_results_v1",
+  "scope": "Source delta and owned local fixture/model results only, not native archive or restart qualification",
+  "script_sha256": "7a0a92893587a567d78d1e7f123dc5d1a0b9e21710a8aec0618f2c0501f6d05f",
+  "unchanged_definitions": [
+    "Hold",
+    "need",
+    "sha",
+    "encode",
+    "decode",
+    "qualify_state",
+    "qualify_canonical",
+    "qualify_release",
+    "details_match",
+    "Native",
+    "plain",
+    "pinned_read",
+    "outboxes_empty_for_original",
+    "instance_lock",
+    "immutable_receipt"
+  ]
+}
