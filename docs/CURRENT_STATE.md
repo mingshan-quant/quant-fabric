@@ -1,38 +1,39 @@
 # 当前状态与接棒
 
-原Mission `CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926`。本页是有时点的原件投影，不是实时数据库、授权或全批完成证明；更晚现场事实优先。面向Owner用JST，原UTC保留。
+原Mission `CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926`。本页是2026-10-18有源事实投影，基础切点CP67（05:47:37.271707Z／14:47:37.271707JST）；后切GPT纸面5/5与任务材料交付另列；不是实时数据库、授权、生产采用或全批完成证明。后到现场事实优先。 发布基线为main `276ff9d52f6e732bd9044174e0885cf18e320896`；已整读的CURRENT_STATE、AGENTS、ENGINEERING_CORE三件与旧381a逐byte相同，不覆盖后到新消费者事实。
 
 ## 入口与责任
 
-[本轮委托](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)于2026-10-15 11:01:47JST全文接收：8190B，SHA256 `4240acf464b8842daf5230ae58120866140d6b0065760b4997126aa2024eb1a2`。固定[共享SOP](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)实读2.19/52295B，SHA256 `dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9`；[工程副本](sop/OPERATING_PROFILE_SOP-2.19.md)同内容，本轮未另升版。
+[当前委托](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)、[唯一SOP](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)与00导航各按实际内容身份采用（运行投影为独立子地址，不冒00的文件ID）。SOP仍2.19／52295B、`dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9`，没有另升版。
 
-Main `019e40ff-ce83-7791-9a83-5768cfa08586`保留现场集成。原Cloud `01a0fea2-92db-7268-a6ac-326d6661102f`负责适用源码；Hermes原治理/资源/调度；Dot跨端接续；Windows local-01由Worker/Harness/Freqtrade运输和重计算，无Hermes。Main/Boyle合成未来Worker，原Cloud保留capsule实现写面；不要并行改同一文件或重派旧任务。
+活Main为`01a14520-813b-7662-b1e1-e2402d68a126`，保留Hub现场集成与共享发布；Windows由CodeBuddy单写，旧Harness仅已有记录、材料交付等明确范围，不混用角色。旧Main `019e40ff-ce83-7791-9a83-5768cfa08586`及其旧离线/锁屏结论保留为历史，不能盖过当前事实。原Cloud仍`01a0fea2-92db-7268-a6ac-326d6661102f`，不重派已存在任务。
+
+Main模型四层分证：用户要求GPT-6.1 Sol/Ultra；04:41:46.365Z会话配置provider=`openai`、model=`gpt-6.1-sol`、effort=`ultra`；04:41:48.821Z本轮持久请求同别名/effort；独立后端`response.model`、不可变build及实际算力回显仍UNKNOWN，base_url未暴露。菜单、声明和配置不冒实际后端回显。
 
 ## 最新有源事实
 
-| 地址/组件 | UTC / JST | 状态与证据 | 接收者/下一动作 |
-|---|---|---|---|
-| G2.3 Hub | 10-15 05:27 /14:27 | 原API18080健康；API/TLS/mux/daemon同原PID、NRestarts0。根文件系统总105285210112B、用51848433664B、可用48927367168B；MemAvailable2641682432B。已结束扩盘不重开，75%硬线不恢复 | Main；容量不是当前研究首阻塞，保全有效原件/最小恢复集 |
-| G2.3 Hermes | 10-15 03:04:47 /12:04:47启动；05:27 /14:27复核 | **0.22.1/297552a9已实际采用**，同PID1226277/start67878077，原HOME、DB/WAL保全；限定独核已消费。[PR12](https://github.com/aba415319ming/quant-fabric/pull/12)工程资产已合入 | Hermes运营/Main现场；24小时稳定另观察。旧216仍是明确绑定的日报/治理SDK消费者，不按版本名删除 |
-| G2.3 日报 | 10-15 05:15:31.488724 /14:15:31.488724 | **R4实际发布、原job fa3182fe5911补投SENT，QQ成功message_id**。原封口/rev1/3579B正文不变，旧失败与late_start保留。新进程SENT早退0渠道调用；Gauss限定独核/Main消费。[PR13](https://github.com/aba415319ming/quant-fabric/pull/13)源资产已合main972539f9 | 原cron保持BJT06:05/JST07:05；下一自然10-16 07:05JST另验。不签本人已读、源数据已全新或经济成果 |
-| O1.1 工蜂 | 10-15 05:29:15 /14:29:15 | canonical包仍193；原始心跳停00:07:01UTC/09:07:01JST，max canonical7988，**7981仍pending**。2215419B的COMMITTING状态对应已完成asset，原件已D盘保全；r3仅源码独核、尚未QQ发送/Windows执行 | Main/原QQ Harness；Mac原生控制明确锁屏，正常解锁一次已告。未重派7981，旧7953/费用/UNKNOWN不重置 |
-| G2.1 Worker返修 | 10-15 05:23:33.081 /14:23:33.081完整接收 | 状态/queue保护、既有194控制和Cloud成本传输已合成305件未来源候选。195仅建议版本，14:24只读未见同名包，**无预留、无发布、无运行接受**；组合独核与完整离线构建分段办理 | Main/Boyle；非作者核受影响组合，保留193/194。实际发布、原生资格、切换分别取证 |
-| O1.2 治理资源 | 10-15 05:30 /14:30快照 | 原Cloud FT9有限subject构造及零付费原schema准备已接收；新scope/grant仍未签。旧17.760256CNY风险UNKNOWN/HELD保留，共享100CNY按BJT业务日及更严任务帽，不当余额 | 原有权issuer→READY/intake→Signer/Registry→资源消费者；不直调Signer，不拿过期旧票或源码GO代分配 |
-| G1.2 成本研究 | 10-15 05:03后 /14:03后 | Cloud成本闭包[3e7281f5](https://github.com/aba415319ming/quant-fabric/tree/3e7281f52279020676a796155b8a7b0499bdeb3e/candidates/g1g2/typed-research-successor-20261014/current-resource-reception-r9-ft9-capsule-r1)73件745123B已完整接收并Hub读回；仅源码/隔离合成接受，尚非RUN投产。旧七源件正确合计119471B，113357B算术错误保留 | 原Cloud成本源码/Main集成；原D证据→原outbox→claim绑定canonical→Hub独立成本重算，原生资格仍待 |
-| G1.2 引擎/结果 | 原工蜂00:44 /09:44报告，后续无正式切换证据 | FT2026.8仍最后已证正式版本，2026.9候选保留。**本轮新市场成本后结果0**；合成100/1000笔容量不是策略结果，不把906触发/9984数据行当成交 | Main/Worker/Hermes；恢复后做目标引擎真实进程、成本及消费者验证，合法新有限研究再运行 |
+| 对象 | 原时点与已证事实 | 限定与下一差额 |
+|---|---|---|
+| Hub/local-01 | 10-18 04:49:55Z健康200，现役main235954B／`57e4be7f…`。成功标准SQLite只读cut所见local01 last_seen05:19:03.530235Z、PID6072/start04:43:55Z、gen`1c60fe14…`、193/source`3e27502d…`/package`0d03fab0…` | 这是Hub存储投影，替代旧“离线等待”；不是独立Windows实时进程/默认解释器/权限证明 |
+| 真实canonical | 固定只读cut水位8003；7994为旧ETH下载的completed/success/VERIFIED/lease_fence_match；8000、8003为10-18两条governance同样的真实接受。固定六行配对result_id/detailsSHA/claim/gen，完整stdout19121B／`390fa07115ffbb684aceff913ae8804e6ca50bb9dd53f3be7a1839bee493206b` | 旧ETH已经接受，不重算/重投。uploadstored≠commitaccepted；保留lease时间是历史，不是当前可再执行租约；这些行不证明资源/费用结算或FT9研究结果 |
+| 新研究计划 | 05:04:42Z首次登记后，05:37:31.636445Z实际纯数据重绑定，保留OHLCV/mark/funding三份真实market原件9984/9984/1248行；ZIP458038B／`1776f087…`、manifest10027B／`14c9a920…`。05:44:46.945266Z原双锁/CAS实际登记完整九材料92336B；program20275B／`bf100a5f…`、task34467B／`ab121186…`、registry10604B／`3bc83d41…`，旧19refs/原单一enabled与旧program98dc保留 | 九材料已实际登记disabled、READY=false，非派发/运行。193 Source两入口须`D_ft_child_export=typed-FT9-finite-backtesting-memory-r5`及entry/runtime_profile/≤2天finite策略合同；R4 D_*为空、长窗参考策略不适用。原agent正复用S1有限形状前向，保原登记/guard，不是运行失败；native READY/issuer仍待，不以195编号代资格 |
+| Worker状态修复 | Owner R11报告active_task_state2215897B超524288B，归档`4953ac63…`后心跳/governance恢复；32次上界失败不计恢复演练 | 现场完整样本/身份/phase未由本页核收。已有7aec包的ce27 helper实现大result原custody、小control≤512KiB，Source/离线artifact有证，但不冒已安装/原生恢复；不另造重复版本，不重试已取消UAC |
+| Hermes/日报 | 05:39:50Z仍active/running、原PID1424314/start81703004/cwd、NRestarts0，0.22.2／`d923a5eb…` dirty同stamp，有限同进程持续36.18h。今日自然seal10-17 22:00:02.190450Z、rev1 PARTIAL、same5/d339；原job`fa3182fe5911` SENT22:06:28.290936Z（10-18 BJT06:06:28），正文/回执hash与message_id已绑定 | 有限24h进程持续性已证，不冒全session/业务无故障。SENT较scheduled迟88.29s，原late_start=false保留；平台名字段null，message_id不证明Owner已读。40项safe定义无增删改，sentinel`563b243b25f1` lastok；不手动触发/补发/重启，不声称新M18 Main声明已被日报消费 |
+| 资源/费用 | 当前issuer实际pointer→receipt930a→public signature6409/row03bc→whole delegation5911B／`42eae941…`已全收。该真实v3 delegation于10-14 12:05:06.889289Z到期并pin旧187/source/catalog，区别于另一旧Oct10 allocation；原程序forward有界委托工程在途 | 此具体过期链不能推全平台无授权，也未获得本次新资源资格。原17.760256CNY HELD/UNKNOWN保留；不改expiry/伪签/退款。新资源合同/身份/限额/撤销仍由原有权链核验 |
+| 共享材料/接续 | 00完整actual-readback2239B／`0290cc29…`、当前委托10937B／`aa33fadb…`均与各自after正文全byte相同；共享R47 commit`fbc08d823755a695ed461bba1d3cdbe0f2e18606`原10件已回读，并不表示main已更新。两原Dot task仅说明原位保存并重开核段落 | UI空白与源码字节分列；两原描述自然触发采用仍UNKNOWN，下一fallback06:17Z待观察。R2 SOP包30599B／635922已stage/发送，CodeBuddy全文ACK缺。FT9任务材料31618B／`dc8a9c35…`于05:49:32.626544Z实际stage、14:50JST原QQ单次发送，GET/实读UNKNOWN。CodeBuddy无私仓权限，沿已授权authenticated材料路线，credential/CA只内部使用不导出 |
 
-## 持续责任与真实缺口
+## 期限、未达项与边界
 
-三个自动相继研究程序、完整24小时至少2GB有效逻辑产物、跨日/失联恢复和无人市场接续未证。逻辑研究量、物理净增/峰值/持久保留及费用分账；日志、重复行情、副本、无意义网格不计。物理D业务日预算仍2000000000B，不能灌盘追逻辑目标。
+新T_M=2026-10-18 04:41:48.830Z（13:41:48.830JST）；M1≤05:41:48.830Z、M1.5≤08:41:48.830Z、M2≤22:41:48.830Z、M2b/M3≤10-19 04:41:48.830Z。原SOP截止仍10-18 07:42:04Z／16:42:04JST，不被新委托重置。生产T_run和首次真实成本结果消费钟未建立，不能用工程登记启动M4/M4p时钟。M1截至05:41:48.830Z：business心跳/claim/result与单写协调已有证，但CodeBuddy实读ACK及精确actor/T_W缺，结论PARTIAL而非全PASS，不挪期限。
 
-原Dot事件`6abf6770960c8191b28b1205f1274efb`、两小时兜底`6abf6872ccc481918cb19a69c9d39586`保留。08:51/09:40:35JST分别自然采用短prompt已证；14:23原Dot在Main另送补投通知前自行从Git读到实际补投。该条工程消费已观察，具体原生trigger身份待核，不冒无人研究或Mac退出证明。
+正式FT9采用、三个真实后继、无人连续研究与完整24h每日至少2000000000B有效逻辑产物仍未证；工程有效D=0，不拿日志/副本/合成容量/治理成功当经济成果。旧SOP纸面Cloud8/24保留历史、不能迁移计入新题。新GPT首个完整5case已实收并经Root独判纸面5/5（review5265B／`913c0f62…`）；其余19UNKNOWN，不拿纸面正确代机器或经济采用。
 
-Mac锁屏仅阻断原生QQ维护，不是Hub/Windows全机离线结论。现有SSH无Windowsalias；Tailscale实际自定义socket为NeedsLogin，不能断言Windows已登录或已搭好备用。不得绕过本人锁屏/强制审批。研究资源、实际Worker资格仍由原责任链继续，不因服务active或聊天结束虚报后台施工。
+用户已确认Mac未锁屏可操作；Windows本人Admin Probe仍未执行。两者不相互代证，也不把单个Task查询失败推成机器离线或平台全局无权限。普通同范围Source/材料准备继续；安装、Task、权限、签署与正式采用各按实际范围，不能从Probe推出新服务权限。
 
-资金、杠杆、风险限额沿Owner已有明确规则。未具合格优势不预签实盘；通用Agent不配资、下单、划转或切真钱。A本机可退出和B无人研究分判，本轮Windows现场尚未移交，未声称B成立。
+资金、杠杆、风险限额沿Owner有效规则；通用Agent不自行交易、划转、改Root。源码、测试、Git共享、独审、原生采用、资源结算及成本后结果分列。06:00封口/06:05投递时区保持；00导航、01来源、02有效决定、03已验证采用经验各归原职责。
 
-## 知识覆盖与历史
+## 原件与历史
 
-[本轮50件01原文/回证](https://drive.google.com/file/d/1Y_R2NS5aw48qxvbkcgUKjhfx7BTClDuR/view)：442503B，SHA256 `15ddf6416c70b9fc6ead9ee84a3fe7a5316f20ee405716188bff289d0f812302`；14:30:55JST全文及50/50长度/SHA核同，Hub14:31:13.008471JST同内容读回。完整重建源码按固定Git提交/INDEX索引，不重复搬8MB到Drive。此前42件已被Dot13:51全文消费，50件新消费另待实际回执。Obsidian是摘要/必要入口，不是全库备份；具体受拒02目标继续停止，不代写，03不提前晋升。
+本页关键新源：`CHECKPOINT67.json`6781B／`b3535152…`（完整继承CP66）；`main-receiving-20261018-r1/RECEIVING_IDENTITY.json`4424B；固定canonical stdout19121B／`390fa071…`；`m18-business-lease-and-issuer-source-notes-r1/BUSINESS_RECEIPT_RECONCILIATION.json`6923B；00/02上述actual-readbacks。另有R4实际3945B／`391e7e0c…`、Hermes/Daily实际11424B／`97fa5b1d…`及有限事实票5712B／`87495e86…`。完整路径、全SHA及切点由本次Source清单给出；未选入的正文只按精确原件ref，不冒已整体发布/全消费。
 
-[上个main投影](https://github.com/aba415319ming/quant-fabric/blob/cfde0c50b98d5f19103e02fd1a9c5982b17d9e5a/docs/CURRENT_STATE.md)保留历史，不再把其中Hermes未投产/日报未发送当当前状态。PR9仍Draft/base为`codex/onsite-integration-20261006`；不随本页或PR12/13合并。源码、接受、部署、持续产能及盈利分别回证。
+[前一完整main正文](https://github.com/aba415319ming/quant-fabric/blob/381a04b237510f10590c9845d7e50b53e46a3208/docs/CURRENT_STATE.md)6781B／`389824168050…`保留，旧Oct15状态不再当current。历史失败、HELD/UNKNOWN、旧程序与收费不删改；PR9候选与本页更新不混为runtime采用。
