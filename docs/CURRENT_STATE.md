@@ -1,40 +1,39 @@
-# 当前状态｜2026-10-18 11:42Z有限切面
+# R11 当前入口
 
-这是日常导航与当前事实，不是SOP、grant或运行许可。较早完整细节保在[main26f1原全文](https://github.com/aba415319ming/quant-fabric/blob/26f1c4bfca0b19531616839f28ffe42768632ae4/docs/CURRENT_STATE.md)，旧源和失败证据不删；本入口优化不等SOP采用/M5完成，磁盘净回收UNKNOWN。
+事实截止：2026-10-18T15:55:10Z。Mission `CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926`、原R7/R8/R11责任、期限、费用及历史账不重开。
 
-## 身份、责任与时钟
+## 当前恢复
 
-Mission `CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926`。活Main `01a14520-813b-7662-b1e1-e2402d68a126`负责Hub/共享；Windows由原CodeBuddy单写。旧Main原生ID `019e40ff-ce83-7791-9a83-5768cfa08586`及旧app映射01a0fbc3…只保历史。原Cloud任务`01a0fea2-92db-7268-a6ac-326d6661102f`不重建；无第二调度。Owner不用输入、转告或搬包。
+尚未恢复工蜂生产通信。旧 local-01 凭据 CID `93f040e077062afc` 已于08:52:59.295312Z因暴露撤销；旧证不恢复。原两API健康，后续原心跳/claim/package请求持续401。当前B段的直接原因是持旧证重试；不能沿用此前“客户端flapping”的诊断。A段历史无请求的物理原因仍UNKNOWN。
 
-Main的openai/gpt-6.1-sol/ultra是04:41:46.365Z配置及04:41:48.821Z请求锚点；base_url/独立response.model/backend build UNKNOWN。Claude仅10:58Z产品菜单Sonnet5.5/低/Free，API/backend/app版本/费用UNKNOWN；Cloud/Dot模型四层各自UNKNOWN，不由任务ID或菜单推型号。
+Main已按Owner本轮明确授权，直接通过原QQ会话联系Windows DeepSeek Harness及Hub Hermes，双方实际接单回证。此授权用于本轮工程协调与公开身份取证，秘密不进QQ；Windows唯一项目writer仍是原CodeBuddy，Harness只读取证及本次公开持钥签名。没有重开Cloud总任务、第二调度或改真钱边界。
 
-T_M=10-18T04:41:48.830Z；M1/M1.5原05:41:48.830Z/08:41:48.830Z均PARTIAL，不延期。M2原10-18T22:41:48.830Z，M3/M2b原10-19T04:41:48.830Z，M5a/M6原10-21T04:41:48.830Z；R7/R8原时钟和责任全保。各节点/子调用/重试共用原100CNY、Asia/Shanghai业务日06:00换日，出站前原链预留，旧HELD/UNKNOWN/已耗及更严子帽不释放。17.760256只是历史未清风险，不是当前余额/退款/新grant；本Mission实际总费用UNKNOWN，全历史清算不阻获准无依赖工程。
+已闭合的一步：Windows现有Ed25519恢复key通过标准OpenSSH SSHSIG持钥证明。Harness于15:49:25.614Z签482B公开challenge；Root于15:50:48.161599Z，以唯一批准公钥、固定namespace `qf-local01-credential-recovery`、未过期且一次使用的nonce执行`ssh-keygen -Y verify`，exit0。证明仅限该已绑定密钥的持有，不证明CodeBuddy在线、设备独占或进程停止。未读取/转贴私钥，未生成新证，未建SSH账号、安装key、改sshd或新开通道。
 
-## 安全与已验基线
+另已保全原身份：Root15:50程序完整流读固定`nodes.jsonl`3921203B/741行，选最后一条canonical_authoritative=true的local-01 node_register；原接受时间04:44:11.722199Z，原单行11501B，投影完整18字段。它是历史接受原件的字段投影，不能冒称原HTTP报文或新注册。Windows15:52:32.478Z固定runtime_identity文件的12项公开字段与原接受记录逐项一致：193、PID6072、instance `1c60fe14bf084f169350f0b6c0125ada`、package/source/manifest/启动时间等未漂移。未接收含lease_token的完整Windows身份文件。
 
-11:11:10.823159Z原registry/node固定两件全EOF/digest/八metadata稳定：CID93f040e077062afc仍revoked，activeIDnull，Main未生成/交付新值。stored lastseen08:52:24.801271Z/193/PID6072是旧投影，不证当前恢复或停止。local-01受影响研究待独立可信收件/新凭据恢复验证；不借泄露值、匿名公钥、SYSTEM或旧claim自举。QQ/Harness暂停；任务/lease/Huboutbox保全，无依赖Hub工作继续。
+首个未通过事件：Windows原CodeBuddy当前未运行，Harness没有UI能力；当前账户为未提升split-token管理员，已有普通账户停止SYSTEM项目进程的尝试未生效，可见原任务也未证明有停止权限。15:52三个旧项目进程1748/6572/6072仍活；owner/exe/start的独立读取此前被拒，不能抄旧PID强杀。CodeBuddy两条原会话索引仍在，但其已安装CLI实测没有按conversationId恢复能力。不能靠写stop标记冒已停，不能重试已取消的UAC或借SYSTEM；不能在401下用依赖claim的激活任务自举。
 
-原两auth unit日志续段09:09:42.261084→11:42:30.368704Z完整EOF，981行/2112126B；claim555、heartbeat284、package142均401，五选定路由范围未见register/activate记录。没有CID归属，不能证明旧特定凭据HTTP测试、无滥用或新证恢复；与旧段边界可能重叠，不相加伪总量。这里只输出安全聚合。
+原恢复路线：原CodeBuddy通过合法现用权限完成已核身份进程停流及本机受保护接收/采用；Main按原有权入口完成local-01前向签发，保旧撤销史及task/lease/outbox；成熟受认证保密通道交付后，验新证代际实际配置与进程加载，再验register→heartbeat→claim→结果上传/幂等消费。任何未知提交/取件先查状态，不重签、不重算。新秘密不进聊天、URL、Git/Drive或QQ。
 
-旧ETH7994与治理8000/8003是已真实canonical接受的历史成果，保留、不重算/重投；不是本批FT9研究、资源结算或全局idle。Hub FT2026.9及backtesting于10:33原生导入通过，仅ENV验证、pipcheck UNKNOWN；不代Windows default/采用或策略执行。
+Hermes15:28:33Z对两原PID指定四键的/proc读证原件已完整实收：BOOTSTRAP_ACCEPT=1、DERIVED_NODE_ACCEPT=1，registry同固定路径。SHARED_ACCEPT=0存在但原API无消费者，不能拔高其效果。原pinned-HTTPS activate入口可作为现有合法路线；不为使用备用CAS工具去关闭全局开关或重启API。原activate不是幂等签发，未知响应必须对账；原register可能创建既有engineering canary，不能称零任务副作用。具体签发尚未执行。
 
-## M2b：先闭四个实际Source缺口
+## 研究与计时
 
-原Cloud f55a74589feeed0d12046013ac6cd297232c0670已全收189件/2282958B，逐件len/SHA/Gitblob核同。方案调用原Backtesting.start，使用冻结12天（240h startup+48h研究）真实三行情、四原成本源及CCXT4.5.84显式前向（旧4.5.76保原）。它是Development exposed复制，非独立OOS；min20等原拒绝门不放宽。Source尚非本批研究执行/成本消费；后继只成本风险分类，不是第二次回测或三个研究程序；USDT模型净额不代实际OPEX/CNY账。
+FT2026.9默认C入口经junction指向D是Owner/CodeBuddy已报成果，Harness14:56已核venv及源码的实际D目标；复用，不派重装，不删现役junction目标。D行情12文件/8920153B/240669行是已报搬迁，不能自动替换冻结子样本。尚无SYSTEM研究子进程实际加载2026.9、成本结果被Hub接受或后继已执行的证据；Windows D有效研究仍0B。安装、工程、搬迁和日志不计研究产能。
 
-1. 原supply→admission共享锁与同V8事务真实Hub资源reader未接好；不能自填all_pending_accounted，project.lock投影mutex不代outer资源锁，旧g0745硬local01不改名冒Hub。
-2. 执行器只挂已验Freqtrade package子树，不能暴露整checkout作为执行面。
-3. scratch要64MiB实际总帽、五终件合计16MiB验收；现场bwrap0.4无--size，原作者须按已证支持路线修，不猜flag或只拿per-file帽冒总帽。
-4. 新SQL P2：20ae原outbox无command_id，root_flow与report reader的该查询不匹配声明DDL。按commit_seq关联commits并保全部payload/ordinal/overlay/链/时点校验；不ALTER生产表。此为静态拒点，未在生产触发；若既有reservation状态未知先对账，不盲重跑/清账。
+原M1.5预登记的disabled/PENDING_VERSION是上次实测，不能以文件结案，也不重新登记；恢复通信后刷新当前PROFILE/版本READY/有效issuer/运行代/本批D数据及有限资源的真实生产decision，再沿同一task启用→领取→成本回测→D产物→Hub消费→自动后继。CP67的旧187委派过期只是历史采样，未凭旧票复活/改期。原ETH7994及治理8000/8003已接受范围复用，不重算或清未知财务字段。
 
-下一动作：原Cloud同任务交最小修正、真实锁/reader绑定与精确Source pins；Main窄核受影响差量后，沿原有权程序fresh资源核/原锁预留→一次隔离研究→完整成本→Hub canonical消费→结果驱动后继及日报。未知副作用先查原状态，不重arm。docs、Windows互锁、全历史审计或事后结果不作额外首跑门。
+Hub M2b：原RESOURCE_RESERVED seq8004已接受/投影，费用旧UNKNOWN项保留。唯一正式用途首运行T_run固定`2026-10-18T14:07:11.257435Z`；该次在LOADED_SOURCE检查失败，10.1403秒/exit2，输出完整、cleanup已验。无engine START、无成本结果消费、无成功后继；不补造START/结算或重试，也不拿Hub工程产物冒Windows D产能。
 
-## 结果、消费者与采用门
+T_M仍为`2026-10-18T04:41:48.830Z`。M1/M1.5已过原期限且PARTIAL；M2原到期22:41:48.830Z，M3/M2b原到期10-19T04:41:48.830Z。首消费后6h实测吞吐、等待、有效字节并实施提产；固定T_run起每完整24h至少2000000000B有效研究落D，连续三窗后继续。当前未达成；不得重计窗口或灌盘。
 
-本切面global生产T_run/首成本消费仍unset；新增有效研究0B，不归零旧研究账。若Hub先正式研究，最早真实purpose启动须持久保global T_run，child engine-call另记；Hub字节不计Windows D。首消费后6h内实测有效字节/计算/等待/资源并实施提产；工程/日志/搬迁有效D0；真实生产每完整24h≥2000000000B、连续三窗后继续的原要求不变。
+## 原文档、发布与责任
 
-两原Dot ID6abf6770960c8191b28b1205f1274efb、6abf6872ccc481918cb19a69c9d39586已原位维护；自然执行/当前02消费UNKNOWN，不手动触发。日报仍BJT06:00封口/06:05既有投递，SENT不冒已读。SOP新候选14/24首答=13PASS/1FAIL/10UNKNOWN（Claude S2-2缺正向原有权新分配）；Dot5/CodeBuddy5待实答，不补答凑通过。原10-18 16:42:04JST期限已迟不重计；正式SOP仍2.19/52295B/dddd8c78…，03只纳已验证且实际采用的方法，未改。ce27/195与旧离线证据复用不冒Windows采用；维护PAUSE回归/v52源marker资格仍UNKNOWN。
+Drive原01→02→00已串行更新并逐件整件读回相等：02从31786B历史堆叠收为4651B/28行当前快照；旧全文完整保存在历史文件`1J-FUsHE2qNue6D5Bb32KYmna7o86cpnh`，原件未截断丢弃。01保源，03仅在修法真实验证采用后补入，当前Source或虚构回归不冒Windows采用。此Git切面比15:11的Drive快照更新，后续仍串行对齐；消费者实读UNKNOWN。
 
-## 原件入口
+原Dot两任务`6abf6770960c8191b28b1205f1274efb`、`6abf6872ccc481918cb19a69c9d39586`已原位改描述，未重建；自然触发与实际消费者接续待验。Hermes现役只补差额，日报BJT06:00/06:05=JST07:00/07:05保持。SOP原10-18 16:42:04JST期限不变，冷读仍缺端未全签；Git/Hub瘦身、状态超限根治、RSI等原余项继续，不能共同阻首研究。
 
-[01来源](https://drive.google.com/file/d/1vvhi4YIpshDPHVMblp0InojPqjZLQG3t/view)、[02当前委托](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)、[00导航](https://drive.google.com/file/d/1VYAe6GUlAPjjma-3LfloA9OFZyt1HxuB/view)已11:29Z串行更新并whole raw回读：100232/31786/2691B；不代消费者接受。[Main本地CP79完整原件](/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/CHECKPOINT79.json)7480B/f93c79b8…及[Main本地Source完整收件回证](/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/cloud-f55a7458-M2b-one-shot-source-receiving-20261018-r1/FULL_RECEIVING.json)80374B/7d95c11c…保全部细节；[f55原Source](https://github.com/aba415319ming/quant-fabric/tree/f55a74589feeed0d12046013ac6cd297232c0670/candidates/g1g2/typed-research-successor-20261014/current-resource-reception-r9-ft9-capsule-r1/hub-m2b-one-shot-r1)与旧Git历史均不删除。Source整理session_audit，现场执行/发布Root；入口不伪独立实际验收。
+Main本地thread `01a14520-813b-7662-b1e1-e2402d68a126`，接棒映射原Main `019e40ff-ce83-7791-9a83-5768cfa08586`；配置身份openai/gpt-6.1-sol/ultra。四层身份中配置有本机来源锚点，实际backend/base_url/response.model echo为UNKNOWN，不冒旧身份或提供商返回。当前原本地工作树、未提交/忽略原件及健康服务保留；无reset/clean/强切main/盲杀。
+
+费用100CNY/BJT日上限及更严子限、原HELD/UNKNOWN保留，不重计不倒改；真钱只经Owner规则系统。此文件是恢复接续事实入口，不能作为研究、自然触发、正式FT9采用或恢复完成的签收。
