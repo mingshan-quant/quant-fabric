@@ -1,3 +1,19 @@
+# R11 安全事件当前前置（截至 2026-10-18 09:09:43Z 的有限事实）
+
+> 本节为当前事件处置；下方 CP73/08:42 及更早正文整件保留为历史切面。原身份、T_M、费用与截止时间不重计。
+
+- **研究暂停、保任务账**：Root 接到 `w7_worker_exec_probe.ps1` 脱敏错误将 local-01 node-bound `worker_api_token` 写入工具输出的直接用户告警。只记录 `incident_credential_id=93f040e077062afc`，不保存或展示值。受影响local-01研究路径保持 PAUSE，无依赖Hub工程继续，任务、lease、outbox 不清账、不重派；不据此宣称全部进程已停。
+- **原注册表实际处置**：08:52:59.295312Z，事件凭据由 active 改为 revoked 并回读，其他记录保持。实际鉴权服务为 PID1325378/1325379；PID982 是 transport mux。两个真实后端的只读比较未见等同旧值的 admin/bootstrap/derived 旁路；这不等于主动 HTTP 旧凭据拒绝测试，也不追回写前已鉴权请求。
+- **一致快照备份已成**：Root 一次 SQLite online backup 于09:09:24.880266–33.653214Z完成，Hub 私有0600，481812480B，SHA256 `4fe3be4f44bb7c4888ef8316ba1a7a036bd8238070ba26ac03c24ca95a6731b0`，同8003/ad443c5e…读快照、quick_check ok、源8项元数据前后相同。不是全平台停世界状态或独立逐行审计。未来复用应补 WAL 逻辑页写前容量核查，本次已成不重跑。
+- **日志有界事实**：两原 auth unit 完整所选日志 cut 为00:00至09:09:42.261084Z，978行/972access/6nonaccess；撤销后 TLS claim60、heartbeat32、package16次401。没有 credential ID 归属，不是泄漏 token 的 HTTP 实测、无滥用或新凭据恢复证明。
+- **恢复缺口与单写**：独立安全的新 secret intake/交付、新凭据恢复仍缺证。Windows 由原作者/CodeBuddy 单写，Main 不竞争写，不再经 QQ/Harness 转传 secret。原泄漏 PS1/包装器各输出出口尚未本机实收；白名单/递归屏蔽 R2 只是 Source 候选（6组虚构数据20断言通过），未在 Windows/PS5 执行。维护暂停优先于自动重拉；旧16:00:03改名、16:30重建仅 reported，解除原因 UNKNOWN。
+
+证据：`takeover-20261016/r11-worker93-credential-incident-20261018-r1/` 的安全 revoke/routing/alternate 回证；`incident-canonical-online-backup-source-20261018-r1/root-read-once/`；`incident-api-journal-safe-aggregate-source-20261018-r1/root-read-once/`；独立本地 Source/已存回证审查在 `checkpoint74-incident-source-prep-20261018-r1/INDEPENDENT_SOURCE_AND_RECEIPT_REVIEW.json`。此文档 Source 作者不是两读取脚本作者或 Root 执行者；不替新的凭据、授权或研究验收。
+
+补充09:11实际：旧RSA事件公钥SHA为7a8c0b4a8fa761e69b836447fd14c63ecc1a348be5c42630827ef47f392ab2ea，原line2f9571b2…已核；事件无node/path或当前持钥证明，不作为local-01新信任。Mac既有SSH无Windows端。原193无standalone rotate/activate CLI，改config也不自动更新活进程内存；现有RSA task依赖claim，不能以撤销bearer自举。该库备份不覆盖API .claim_reply_cache、独立节点控制文件及Windows outbox，最小保全在途。01/02已09:15:20/28Z原位更新并整件读回，未取得CodeBuddy实读；未生成新凭据。
+
+---
+
 # 当前状态与接棒
 
 ## 08:42当前差额（UTC／JST17:42；旧切点正文保留）
