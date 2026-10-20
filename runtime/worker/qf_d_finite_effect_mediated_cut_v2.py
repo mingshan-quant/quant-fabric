@@ -129,7 +129,7 @@ class Cut:
         self.seal=SEAL;self.window=window;self.host=host;self.closed=False
         self.started=datetime.now(timezone.utc);self.own_sha=source()
         self.identity=deepcopy(window.identity);self.task=deepcopy(window.task)
-        self.reads=0;self.first_error=None;self.actor=None;self.latest=None;self.reply_at=None
+        self.reads=0;self.first_error=None;self.actor=None;self.latest=None;self.reply_at=None;self.cleanup_complete=False
         try:
             # Produce Host script/task/config qualification, rather than
             # treating a process-chain shape as source/writer authority.
@@ -137,7 +137,8 @@ class Cut:
             proof=original.origin.host_metadata(window.worker,host)
             original.origin.verify_host(proof,str(window.worker.config_path),host_sha)
             window.check()
-            self.actor=actor.ActorWindow(window,host)
+            self.actor=actor.ActorWindow.__new__(actor.ActorWindow)
+            actor.ActorWindow.__init__(self.actor,window,host)
             self.check(window.worker,window.task,window.owner,window.claim_window,window.C_window,host)
         except BaseException as error:
             self.first_error=error
@@ -242,6 +243,10 @@ class Cut:
         except BaseException as error:
             if first is None:first=error
         self.closed=True
+        self.cleanup_complete=(self.actor is None or
+            (type(self.actor) is actor.ActorWindow and getattr(self.actor,'closed',None) is True
+             and getattr(self.actor,'cleanup_complete',None) is True
+             and getattr(self.actor,'handles',None)=={}))
         if first is not None:raise first
         self.clock()
 

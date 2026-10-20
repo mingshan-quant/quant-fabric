@@ -11,8 +11,8 @@ import time
 from qf_typed_engine_r1 import process_scope as jobs, binding
 from qf_typed_engine_r1.source import need, read_source, checked_function, checked_class, checked_method, nested
 
-ACTOR_SHA = '36ba51f48dcbd8f98f8eca374d8fe8546423bb8220bcd93cb45251280722f931'
-ORIGIN_SHA = '4266723bf9cdb0c27e3608ec14353e8a6ee31bc266a25448877f5e8ba4ea8480'
+ACTOR_SHA = '82c2919fb7f892df70d8234988493cb913d9511277d065602c026010a323e1a9'
+ORIGIN_SHA = '3d19280b6cfae26745a19a26dd29b1f656b0300577c527c150e47ae06e9fb3bd'
 
 def same_identity(native, job):
     return (native.get('pid') == job.get('pid') and

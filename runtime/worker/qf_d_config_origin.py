@@ -309,7 +309,7 @@ class NativeProcesses:
                 'created_100ns': created.value, 'image': str(PureWindowsPath(buf.value))}
 
     def close(self, handle):
-        self.close_handle(handle)
+        b.need(bool(self.close_handle(handle)), 'origin_chain_process_unavailable')
 
 
 def chain_shape(rows, worker_pid, executable, base_executable):
@@ -334,7 +334,7 @@ def chain_shape(rows, worker_pid, executable, base_executable):
 class HostProcessChain:
     """Hold at most three live identities through the entire maintenance call."""
     def __enter__(self):
-        self.native = NativeProcesses(); self.held = []; self.rows = []
+        self.native = NativeProcesses(); self.held = []; self.rows = []; self.cleanup_complete = False
         self.pid = os.getpid()
         self.executable = sys.executable
         self.base_executable = getattr(sys, '_base_executable', sys.executable)
@@ -352,7 +352,8 @@ class HostProcessChain:
             self.recheck()
             return self
         except BaseException:
-            self.close()
+            try:self.close()
+            except BaseException:pass  # Preserve the first construction failure; custody stays held.
             raise
 
     def recheck(self):
@@ -377,15 +378,22 @@ class HostProcessChain:
 
     def close(self):
         while self.held:
-            handle, _ = self.held.pop()
+            handle, _ = self.held[-1]
             self.native.close(handle)
+            self.held.pop()  # Retain an uncertain native handle for explicit reconciliation.
+        self.cleanup_complete = True
 
     def __exit__(self, kind, value, traceback):
-        try:
-            if kind is None:
-                self.recheck()
-        finally:
-            self.close()
+        if kind is not None:
+            try:self.close()
+            except BaseException:pass  # The existing body failure remains primary.
+            return False
+        try:self.recheck()
+        except BaseException:
+            try:self.close()
+            except BaseException:pass  # Keep the first terminal recheck failure.
+            raise
+        self.close()  # A first close failure on normal exit remains a refusal.
         return False
 
 

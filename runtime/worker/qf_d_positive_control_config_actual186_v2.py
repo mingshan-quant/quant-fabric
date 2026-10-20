@@ -10,8 +10,8 @@ import ctypes,hashlib,os,time
 import qf_d_positive_control_writer_actual186_v4 as control
 from qf_d_storage.checkpoint import plain
 
-CONTROL_SHA='3bc90ba3c474341dadad60532574012d9dcd38684fd781f846e68e121ae9316c'
-ORIGIN_SHA='4266723bf9cdb0c27e3608ec14353e8a6ee31bc266a25448877f5e8ba4ea8480'
+CONTROL_SHA='c8e194a97b8f20856468bf98cc3214de479925d7adca04070cff672e906684cc'
+ORIGIN_SHA='3d19280b6cfae26745a19a26dd29b1f656b0300577c527c150e47ae06e9fb3bd'
 SEAL=object()
 MAX_MUTATIONS=4  # C CREATE_NEW, WriteFile, FlushFileBuffers, ReplaceFileW
 

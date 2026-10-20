@@ -773,8 +773,8 @@ class EvaluatedHistory:
 
 
 CONTROL_MODE='original_source_bound_native_initial_control_config_streams_v3'
-CONTROL_WRITER_SHA='3bc90ba3c474341dadad60532574012d9dcd38684fd781f846e68e121ae9316c'
-CONFIG_WRITER_SHA='36961b986c221bab24649af6c433fcdd213c4e046177ce676e8757670c7111d4'
+CONTROL_WRITER_SHA='c8e194a97b8f20856468bf98cc3214de479925d7adca04070cff672e906684cc'
+CONFIG_WRITER_SHA='eede82daef12c75a5c03341079818b6b96b0bd3c780527c76ef55a0cb52f6ad0'
 # Reuse the exact reviewed class/seal required by the new physical adapter.
 # The copy's class source is not substituted as runtime receipt authority.
 import qf_d_ft2026_8_first_stock_evaluated_history as reviewed_history

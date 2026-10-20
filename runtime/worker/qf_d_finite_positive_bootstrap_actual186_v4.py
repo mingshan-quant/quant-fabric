@@ -49,15 +49,15 @@ STOCK_READONLY_SHA = '64033df225acfd4ec583584c8a07d4335d138b36a72685bbf1c8069db8
 STOCK_NATIVE_SHA = '4657549fdd4c611a7418469a8580ef5859911ce52e7c0d5f919ce7974e6696aa'
 STOCK_ALIAS_SHA = 'a1b80e997250f9f939d2c09f2edb36f355be039891b53fd1d77d5e2e52e7f03b'
 PINS = {
-    'qf_d_config_origin': '4266723bf9cdb0c27e3608ec14353e8a6ee31bc266a25448877f5e8ba4ea8480',
+    'qf_d_config_origin': '3d19280b6cfae26745a19a26dd29b1f656b0300577c527c150e47ae06e9fb3bd',
     'qf_d_first_adopt': '98bf6bb8bc6dcc97caa2e60f30e869f59601932149327936ee6e661babf76504',
     'qf_research_d_forward': '44c91ae4a31818b10d7c399ae5361a74be77e7d8011210620d5ffa4a39d8c373',
     'qf_research_d_io': '2bc3798c0b12d4fb7dbddb646efcd8acf6d7302333c98ec2ccb753f14e06c49e',
     'qf_research_d_owner': '0ca4b873be03ec624c1ed4c4e22e48da0746c81928f2c116a9f0733086e404d9',
     'qf_d_positive_control_stage_actual186_v4': '6859d500222c275ffb25c923f98e652e86ab6ae5db18855af180f47b7ddfaa40',
-    'qf_d_positive_control_writer_actual186_v4': '3bc90ba3c474341dadad60532574012d9dcd38684fd781f846e68e121ae9316c',
+    'qf_d_positive_control_writer_actual186_v4': 'c8e194a97b8f20856468bf98cc3214de479925d7adca04070cff672e906684cc',
     'qf_d_claimed_owner_parent_window_actual186_v2': '09402a9a57ade1803a6cfbaba35ef3678c457a9872ba9b48de0ae59874357ced',
-    'qf_d_ft2026_8_parent_control_window_actual186_v2': '6ef4478f07ea88e99220e2832074f2cc50f3cc04ab62cb18b4761cc156bd1dcd',
+    'qf_d_ft2026_8_parent_control_window_actual186_v2': '9738e788928cfc689459ae03a4cfb1702b652c47b3b5e29938336a58e315fdbf',
     'qf_research_d_live': '48d0b572411592ab80ce77052892401c4e15cfc2a16401343f04cf5dcfac7a0d',
     'qf_d_current_owner_domain': '5b35ff33551802d3317f45703db4fbb955b1c686d026e1420932d1c85325f7f6',
     'qf_d_resource_producer': 'a6c5cfb3555c18e803af663303d8f352a49d4f6f1b1a89c3b6a003bdedf1101c',

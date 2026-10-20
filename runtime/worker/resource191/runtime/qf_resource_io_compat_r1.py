@@ -17,7 +17,7 @@ import types
 
 from qf_typed_engine_r1.source import need, read_source, nested
 
-ORIGINAL_INDEX_SHA='c1f31771bf3043ef4db5753fd14400bb242130653855820f3dd78ed51e85c1f5'
+ORIGINAL_INDEX_SHA='147b600518fd00119040977a3287e51eec073c622327d0383aa4defcaf987146'
 INDEX_PATH = Path(__file__).absolute().parents[1]/'RESOURCE_COMPAT_ORIGINAL_PINS.json'
 
 def _index():

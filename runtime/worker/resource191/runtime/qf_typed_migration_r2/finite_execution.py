@@ -16,7 +16,7 @@ import sys
 from qf_typed_engine_r1.source import need,read_source,checked_function,checked_method,nested
 from . import contract,resources,decision,storage_authorization,parent_effects,typed_failure
 
-C_WINDOW_SHA='6ef4478f07ea88e99220e2832074f2cc50f3cc04ab62cb18b4761cc156bd1dcd'
+C_WINDOW_SHA='9738e788928cfc689459ae03a4cfb1702b652c47b3b5e29938336a58e315fdbf'
 DAY_SHA=resources.DAY_SHA
 CP_SHA=resources.CHECKPOINT_SHA
 CONTROL_SHA='994779c9ccba748f5c41a47f02ca4a6d348a2b141bdd3e59c8f1fa16415282d8'

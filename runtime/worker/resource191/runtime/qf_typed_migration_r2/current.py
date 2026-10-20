@@ -49,7 +49,7 @@ def sources():
 
     return live
 
-COMPAT_SHA='1077354cc1dd30e914bc497aaf59bfc7f5c4e610ef95938f2167c77472b07550'
+COMPAT_SHA='b857fee3b286b87ef7404f92c17ba3b0a8c85e13820ecc1a4ddf4cb21aa898b1'
 
 def compatibility_references(module, raw):
     """Qualify helper dispatch from this caller, never through helper.need."""

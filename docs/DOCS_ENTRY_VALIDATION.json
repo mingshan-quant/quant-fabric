@@ -2,12 +2,12 @@
   "schema": "qf.r19-entry-author-validation.v1",
   "ok": true,
   "issues": [],
-  "local_link_targets_checked": 35,
+  "local_link_targets_checked": 36,
   "files": [
     {
       "path": "README.md",
-      "bytes": 1427,
-      "sha256": "699f6e8451870b701075bced79b32b88def17de58b7d006b2955ef1d7e6b1d50"
+      "bytes": 1571,
+      "sha256": "ef884cab5e7ba932096bf4f6ef06ce26f14ada48b6584e0c79b4ced4f3adfae0"
     },
     {
       "path": "AGENTS.md",
@@ -21,8 +21,8 @@
     },
     {
       "path": "docs/CURRENT_STATE.md",
-      "bytes": 475,
-      "sha256": "3d02413fb48369853fc0b40d5e8f3523ed2b17a42922d9f8e5b6cccf62e2c760"
+      "bytes": 576,
+      "sha256": "15f4c67d590a3bea9d28e96056a2753b636edc4d0f0eb7188c18b4e5005def6c"
     },
     {
       "path": "docs/ENGINEERING_CORE.md",
@@ -66,8 +66,8 @@
     },
     {
       "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "bytes": 2707,
-      "sha256": "740dad55beae7416aeed7f224bab76af9a8698016de6332c02d61fc257e94444"
+      "bytes": 3113,
+      "sha256": "d002470e0a34ea35b9b6bf1e69f137bbc791fa0627e4a24ab8a6d333639e1046"
     },
     {
       "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",
@@ -98,10 +98,5 @@
   "SOP220_adopted": false,
   "runtime_calls": 0,
   "network_calls": 0,
-  "production_writes": 0,
-  "author_validation_only": true,
-  "historical_baseline_verify": "REVIEWED_FAIL: old manifest incompatible with current evolved documents; 6 size/hash mismatches plus 2 archived paths missing, 14 issues; historical fully verified commit UNKNOWN; no old criteria changed",
-  "cold_read_details": "24 real consumers UNKNOWN; author check is not a cold read",
-  "generated_utc": "2026-10-20T16:17:22.065393+00:00",
-  "independent_review": "New finite Source candidate clarifies fixed historical release-provenance cut and points to merged207 Source; current main34links/10tests independently passed, proposed candidate checks recorded separately.24real coldreads and production adoption unaccepted."
+  "production_writes": 0
 }

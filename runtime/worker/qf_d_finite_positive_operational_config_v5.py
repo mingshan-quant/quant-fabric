@@ -22,7 +22,7 @@ import qf_d_positive_control_config_actual186_v2 as original_config
 
 MODE = positive.MODE
 POSITIVE_SHA = '784bb29b08cd1cef5b26b9432951039399550488a4cd5240e20d077884c96167'
-CONFIG_SHA = '36961b986c221bab24649af6c433fcdd213c4e046177ce676e8757670c7111d4'
+CONFIG_SHA = 'eede82daef12c75a5c03341079818b6b96b0bd3c780527c76ef55a0cb52f6ad0'
 SEAL = object()
 MAX_MUTATIONS = original_config.MAX_MUTATIONS
 FIELD = '_d_positive_operational_config_adoption_v5'

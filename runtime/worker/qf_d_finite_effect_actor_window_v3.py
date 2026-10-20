@@ -26,7 +26,7 @@ import qf_d_current_owner_domain as source_reader
 
 SCHEMA='original_finite_maintenance_actor_interval_v3'
 SEAL=object()
-ORIGIN_SHA='4266723bf9cdb0c27e3608ec14353e8a6ee31bc266a25448877f5e8ba4ea8480'
+ORIGIN_SHA='3d19280b6cfae26745a19a26dd29b1f656b0300577c527c150e47ae06e9fb3bd'
 MAX_PIDS=1024
 MAX_RELEVANT=128
 MAX_COMMAND_BYTES=65536
@@ -333,7 +333,7 @@ class ActorWindow:
         self.identity=received_window.identity;self.source_sha=source()
         self.started=datetime.now(timezone.utc);self.tick=time.monotonic()
         self.interval_tick=self.tick
-        self.native=Native();self.handles={};self.rows=[];self.closed=False;self.first_failure=None
+        self.native=Native();self.handles={};self.rows=[];self.closed=False;self.first_failure=None;self.cleanup_complete=False
         try:self.capture()
         except BaseException as error:
             self.first_failure=error
@@ -425,11 +425,14 @@ class ActorWindow:
     def close(self):
         if self.closed:return
         first=self.first_failure
-        for handle in reversed(list(self.handles.values())):
-            try:self.native.close(handle)
+        for pid,handle in reversed(list(self.handles.items())):
+            try:
+                self.native.close(handle)
+                del self.handles[pid]  # Only a confirmed native CloseHandle removes custody.
             except BaseException as error:
                 if first is None:first=error
         self.closed=True
+        self.cleanup_complete=not self.handles
         if first is not None:raise first
         self.bound()
 

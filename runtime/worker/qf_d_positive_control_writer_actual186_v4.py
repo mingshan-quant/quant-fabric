@@ -19,7 +19,7 @@ import qf_d_ft2026_8_parent_control_window_actual186_v2 as parent_C
 
 ORIGINAL_SHA='56dc1a9e3102bbcdca3343f5e895bca2319c66aeca46097c9cae19d0c50810aa'
 CLAIMED_SHA='09402a9a57ade1803a6cfbaba35ef3678c457a9872ba9b48de0ae59874357ced'
-C_SHA='6ef4478f07ea88e99220e2832074f2cc50f3cc04ab62cb18b4761cc156bd1dcd'
+C_SHA='9738e788928cfc689459ae03a4cfb1702b652c47b3b5e29938336a58e315fdbf'
 NATIVE_SHA='9c4fc453493cba21b3f91b6950a9e2c617ee21cb5eb79e21fcdb9a07fe1aa4e9'
 MAX_FILES=5
 MAX_MUTATIONS=23  #5*4 native DATA effects +2 create-only publishes +1 exact-handle cleanup
