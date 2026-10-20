@@ -2,7 +2,7 @@
   "schema": "qf.r19-entry-author-validation.v1",
   "ok": true,
   "issues": [],
-  "local_link_targets_checked": 34,
+  "local_link_targets_checked": 35,
   "files": [
     {
       "path": "README.md",
@@ -51,8 +51,8 @@
     },
     {
       "path": "docs/RELEASE_PROVENANCE_GAP_R19.md",
-      "bytes": 2709,
-      "sha256": "cadb287464612a3b8e89b66445575513d99f5b0b1fc31e9eb506d30145e08366"
+      "bytes": 3245,
+      "sha256": "490e7a0fdb2bcb3fbc1f0479dbf2c5eda9bfb839bcb813aecb7136ba044c8af3"
     },
     {
       "path": "docs/sop/SOP-2.20-CORE-CANDIDATE.md",
@@ -102,6 +102,6 @@
   "author_validation_only": true,
   "historical_baseline_verify": "REVIEWED_FAIL: old manifest incompatible with current evolved documents; 6 size/hash mismatches plus 2 archived paths missing, 14 issues; historical fully verified commit UNKNOWN; no old criteria changed",
   "cold_read_details": "24 real consumers UNKNOWN; author check is not a cold read",
-  "generated_utc": "2026-10-20T13:59:42.747995+00:00",
-  "independent_review": "Independent Source review completed; Main adopted minimal REBUILD recipe correction and reran 34-link validator, 10 functional tests and diff check successfully. Online CI and 24 cold reads remain unaccepted."
+  "generated_utc": "2026-10-20T16:17:22.065393+00:00",
+  "independent_review": "New finite Source candidate clarifies fixed historical release-provenance cut and points to merged207 Source; current main34links/10tests independently passed, proposed candidate checks recorded separately.24real coldreads and production adoption unaccepted."
 }

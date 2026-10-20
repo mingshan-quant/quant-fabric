@@ -1,6 +1,8 @@
-# R19发布来源缺口
+# R19发布来源缺口｜固定历史切面
 
-本地已fetch的远端main：`ccf383ae72b81acd4e3eba7f6f269e0ced70914e`；仓库ID1400728485/Private由连接器实核。这里是Git来源对账，不是运行状态页。
+本页保留CP148及`ccf383ae72b81acd4e3eba7f6f269e0ced70914e`的固定Git基线对账；表内“main”均指该历史切面，不能当作当前main树或运行状态。仓库ID1400728485/Private由原连接器实核。
+
+后续已合的Worker207文本来源、353项清单、排除项及确定性CI范围见[Worker207源码候选与原件映射](WORKER207_SOURCE_CANDIDATE.md)。Source入Git不代完整可重建、签名、加载或研究采用；当前实际机器与CI回证读02及原事件。
 
 | 对象 | 有源字节与身份 | 来源差额 |
 |---|---|---|
@@ -10,8 +12,8 @@
 
 Main实测CP148事实在2026-10-20T08:23:01.005222Z；这里只引用固定切点，不推当前心跳、研究采用或已验重建。实际Source补齐应由原构建者把确切输入/父基线/变更、依赖锁和原构建命令绑定新commit，采用原发布链，不把反向复制现场安装当历史Git来源。
 
-当前main无`.github/workflows`；本候选新增`entry-contract`只做标准库文档合同和定向负例。checkout锁`11bd71901bbe5b1630ceea73d27597364c9af683`，来源：[官方v4.2.2提交](https://github.com/actions/checkout/commit/11bd71901bbe5b1630ceea73d27597364c9af683)。权限contents:read、无生产Secrets、persist-credentials:false、5分钟超时，不授部署权。宿主Ubuntu镜像并非不可变，日志记录解释器；完全确定的制品构建仍须单独锁运行镜像/依赖与重建对照。
+上述ccf历史基线无`.github/workflows`。后续main已包含`entry-contract`和`worker-source-contract`；前者只做标准库文档合同和定向负例，后者范围见Worker207源码说明。checkout锁`11bd71901bbe5b1630ceea73d27597364c9af683`，来源：[官方v4.2.2提交](https://github.com/actions/checkout/commit/11bd71901bbe5b1630ceea73d27597364c9af683)。权限contents:read、无生产Secrets、persist-credentials:false、5分钟超时，不授部署权。宿主Ubuntu镜像并非不可变，日志记录解释器；完全确定的制品构建仍须单独锁运行镜像/依赖与重建对照。
 
 最小晋级链：受保护main审查→不可变tag/固定commit→构建端AST/文件可信清单/依赖锁→确定性离线校验与适用独审→原有权签发/认证签名→Hub核批准来源/兼容/签名→原金丝雀与冒烟→切换→Worker原拉取→加载及业务链回证。每跳身份独立，推送不代采用。服务端保护规则、签名者、实际tag和CI自然触发尚未核生效；不创建名义已绿的保护门，不向Agent注入生产Secret。
 
-PR2→3→4、PR7→8及PR9/15仍存在已读真实叠层。尚未核消费者和唯一恢复资产，全部保留；目标≤5需先逐层处理并留归档tag/上层引用，不能仅为数量关闭或合并。原Cloud任务是否仍在途由其实际任务回证，不以旧PR状态代证。
+原审读切面曾见PR2→3→4、PR7→8及PR9/15叠层；本页没有重新查询这些PR的当前开闭与消费者，不能据此推当前数量。未完成消费者和唯一恢复资产核验前保留原件；目标≤5需先逐层处理并留归档tag/上层引用，不能仅为数量关闭或合并。原Cloud任务是否仍在途由其实际任务回证，不以旧PR状态代证。
