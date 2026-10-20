@@ -1,6 +1,6 @@
 # 工程接续
 
-先读[00](https://drive.google.com/file/d/1VYAe6GUlAPjjma-3LfloA9OFZyt1HxuB/view)→[02](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)→[角色/计分](ROLES_SCOREBOARD.md)→[工程入口](docs/ENGINEERING_CORE.md)。[固定SOP](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)按实际读到的版本/hash采用；[2.20候选](docs/sop/SOP-2.20-CORE-CANDIDATE.md)未发布，不代现行规则或机器grant。
+GPT/审阅者首次接手先读[角色/计分](ROLES_SCOREBOARD.md)建立职责；随后统一五步：读[00](https://drive.google.com/file/d/1VYAe6GUlAPjjma-3LfloA9OFZyt1HxuB/view)→读[02](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)及适用[工程入口](docs/ENGINEERING_CORE.md)→执行→写01/02→登记候选。同版本已读项接续复用，不重复取件；动态状态按实际事件刷新。[固定SOP](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)按实际读到的版本/hash采用；[2.20候选](docs/sop/SOP-2.20-CORE-CANDIDATE.md)未发布，不代现行规则或机器grant。
 同Mission持续委托和已验成果复用；先查task/claim/lease/outbox/运行代与执行者，再动作。Main串行Hub/共享发布；Windows始终一写者，日常仅已授权签名维护，CodeBuddy应急，Harness只读应急。
 普通可逆工程自主；平台拒绝、Owner停止、权限/资源/范围与真钱边界分别核。UIA/自动UAC已拒绝，不换技术/Agent绕过；不自签、不伪造同意、不复活泄露凭据或过期票，不猜财务UNKNOWN、不代写受拒对象。
 变更前列核心跳、claim、PROFILE/pin、SDK/QQ/cron、Google、02/导航、Dot、rebuild与在途影响和恢复点。只测受影响范围；不执行全仓库测试发现或批量导入业务模块。

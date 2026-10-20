@@ -11,13 +11,13 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 2567,
-      "sha256": "ad10e7c4537ff1eae8445858ac3f1eccf01fed2a982bf707f4e5adc0a71d3c13"
+      "bytes": 2759,
+      "sha256": "185b2de13a97642af77086b9755a4ac3ecc87413309a2ecba96999e1f4462ccb"
     },
     {
       "path": "ROLES_SCOREBOARD.md",
-      "bytes": 3722,
-      "sha256": "f95e73b40037a09107813bf8c18fa0d31b7f6d94f4ad6c417c708466a2166bfd"
+      "bytes": 3877,
+      "sha256": "147a1d27e32af606e48ebd7f14e60c29c0f223bb761506a00db8096824017703"
     },
     {
       "path": "docs/CURRENT_STATE.md",
@@ -102,6 +102,6 @@
   "author_validation_only": true,
   "historical_baseline_verify": "REVIEWED_FAIL: old manifest incompatible with current evolved documents; 6 size/hash mismatches plus 2 archived paths missing, 14 issues; historical fully verified commit UNKNOWN; no old criteria changed",
   "cold_read_details": "24 real consumers UNKNOWN; author check is not a cold read",
-  "generated_utc": "2026-10-20T13:11:14.376086+00:00",
+  "generated_utc": "2026-10-20T13:59:42.747995+00:00",
   "independent_review": "Independent Source review completed; Main adopted minimal REBUILD recipe correction and reran 34-link validator, 10 functional tests and diff check successfully. Online CI and 24 cold reads remain unaccepted."
 }
