@@ -20,9 +20,9 @@ FIELD = '_d_finite_positive_registered_init_actual186_v4'
 SEAL = object()
 # Draft source identities are exact candidates, never an installed/native GO.
 # Root's final repair/freeze requires a new fixed literal, not a hash allowlist.
-WORKER_SHA = '3af6b57908dfa2c17f0dd6227202ea61ec4fba75c4be9348dc28329e2fd5bfec'
+WORKER_SHA = '5c0a3e76eda111ebdeb527c31c4a0b2b2144602b7d7fca48b98941bfcd566fe2'
 PROTOCOL_SHA = 'e8b76453a8ebf46f73a93fb1e0ad5db2b5528ea2bc071502d88a71f2fba15dcc'
-CONFIG_SHA = '2813b8a7ef1ce225a56f5aa11f2b27ee46a11ec3f2f3394244848dad3d630ca8'
+CONFIG_SHA = 'f706265eb8c5e1ad3ef92d7be4bcdad3a00b0b2540789bd3bab73f4cb0a8b1e5'
 CODES = frozenset(('actual_receiver_source_changed', 'actual_loaded_receiver_body_required',
     'actual_typed_maintenance_required', 'actual_component_capture_changed',
     'same_claim_component_capture_already_occupied', 'actual_registered_component_required',

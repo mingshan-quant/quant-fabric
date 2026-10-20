@@ -16,7 +16,7 @@ import time
 import types
 from qf_typed_engine_r1.source import need, read_source, nested
 
-SOURCE_SHA='016a06fa4ce87bbc40ae8b180aa015d9b58421d6494938961060dc659f71d2ef'
+SOURCE_SHA='f600557cf35d9235da853f1ab96f671499b08282468db417839a2b8e12b39feb'
 SOURCE_PATH=Path(__file__).absolute().parents[2]/'upstream/original_stock_profile_v6.py'
 READONLY_SHA='64033df225acfd4ec583584c8a07d4335d138b36a72685bbf1c8069db879702b'
 NATIVE_SHA='4657549fdd4c611a7418469a8580ef5859911ce52e7c0d5f919ce7974e6696aa'

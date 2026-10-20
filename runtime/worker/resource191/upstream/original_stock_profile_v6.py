@@ -62,7 +62,7 @@ PINS = {
     'qf_d_positive_control_writer_actual186_v4': '3bc90ba3c474341dadad60532574012d9dcd38684fd781f846e68e121ae9316c',
     'qf_d_claimed_owner_parent_window_actual186_v2': '09402a9a57ade1803a6cfbaba35ef3678c457a9872ba9b48de0ae59874357ced',
     'qf_d_ft2026_8_parent_control_window_actual186_v2': '6ef4478f07ea88e99220e2832074f2cc50f3cc04ab62cb18b4761cc156bd1dcd',
-    'qf_research_d_live': 'e82472aae0dcab528a52b1f6934091f45c5ed9f22a6aacd25cc4a91259a264ca',
+    'qf_research_d_live': '48d0b572411592ab80ce77052892401c4e15cfc2a16401343f04cf5dcfac7a0d',
     'qf_d_current_owner_domain': '5b35ff33551802d3317f45703db4fbb955b1c686d026e1420932d1c85325f7f6',
     'qf_d_resource_producer': 'a6c5cfb3555c18e803af663303d8f352a49d4f6f1b1a89c3b6a003bdedf1101c',
 }

@@ -157,6 +157,8 @@ class OnDemandStorageOwner(LocalStorageOwner):
 
     def request(self, task):
         original = self._original_task(task)
+        from qf_typed_migration_r2 import namespace
+        if namespace.selected(self.io): return namespace.original_request(self.io,original)
         spec = original["params"].get("D_storage_request")
         c.require(isinstance(spec, dict) and spec.get("schema") == "worker_D_storage_request_r2"
                   and spec.get("scope_sha256") == self.scope_hash, "original_task_storage_bounds_missing")
@@ -167,6 +169,8 @@ class OnDemandStorageOwner(LocalStorageOwner):
         return request
 
     def bounds_cover(self, task, request, binding):
+        from qf_typed_migration_r2 import namespace
+        if namespace.selected(self.io): return namespace.original_bounds_cover(self.io,self._original_task(task),request,binding)
         cover = self._original_task(task)["params"]["D_storage_request"].get("coverage") or {}
         return (cover.get("source") and cover.get("scope_sha256") == self.scope_hash
                 and cover.get("all_task_paths_and_control_overhead") is True

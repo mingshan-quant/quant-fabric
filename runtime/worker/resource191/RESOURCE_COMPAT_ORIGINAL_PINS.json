@@ -23,7 +23,7 @@
     "qf_d_claimed_owner_parent_window_actual186_v2": {
       "bytes": 6489,
       "path": "qf_d_claimed_owner_parent_window_actual186_v2.py",
-      "sha256": "6e6603ab91acf054cd382797ed3d21237b92eba5edaa90a019c1bfb8b6d7873c"
+      "sha256": "35111abc9d8ecbe3599674ae329ff3257df9547fdaa50f0bb858435c6d45c27e"
     },
     "qf_d_claimed_owner_scoped_history_v2": {
       "bytes": 10001,
@@ -83,27 +83,27 @@
     "qf_d_finite_effect_worker_v1": {
       "bytes": 11371,
       "path": "qf_d_finite_effect_worker_v1.py",
-      "sha256": "3af6b57908dfa2c17f0dd6227202ea61ec4fba75c4be9348dc28329e2fd5bfec"
+      "sha256": "5c0a3e76eda111ebdeb527c31c4a0b2b2144602b7d7fca48b98941bfcd566fe2"
     },
     "qf_d_finite_effect_worker_v2": {
       "bytes": 11377,
       "path": "qf_d_finite_effect_worker_v2.py",
-      "sha256": "a729c0b5ccc6932123814f517911142fef93e9e2f7abe2d0eb24dea41c806b3d"
+      "sha256": "a5fe1c4d26bf35727985c0a2e2ec40c63666f2b63f1cb931aee27b2c4667f978"
     },
     "qf_d_finite_positive_bootstrap_actual186_v4": {
       "bytes": 38530,
       "path": "qf_d_finite_positive_bootstrap_actual186_v4.py",
-      "sha256": "ba16ea910de6e054f599014c9a247bbcec24bf1ed1c68e4e77faa10a821050dd"
+      "sha256": "9ced8587a9d080eab49be11c5ffc9253382f7b37900a63db8e3604751ce0f506"
     },
     "qf_d_finite_positive_config_adoption_actual186_v3": {
       "bytes": 15882,
       "path": "qf_d_finite_positive_config_adoption_actual186_v3.py",
-      "sha256": "2813b8a7ef1ce225a56f5aa11f2b27ee46a11ec3f2f3394244848dad3d630ca8"
+      "sha256": "f706265eb8c5e1ad3ef92d7be4bcdad3a00b0b2540789bd3bab73f4cb0a8b1e5"
     },
     "qf_d_finite_positive_operational_bootstrap_v6": {
-      "bytes": 47114,
+      "bytes": 48832,
       "path": "qf_d_finite_positive_operational_bootstrap_v6.py",
-      "sha256": "7587facc969af3c968d564d0b40d6901c62da4560246d84fa8c94fb1c33a15be"
+      "sha256": "651b7c13f867f3bb7d1f9737de8059032f2f2f76277f17d4d3b3613d349b3374"
     },
     "qf_d_finite_positive_operational_config_v5": {
       "bytes": 16386,
@@ -111,9 +111,9 @@
       "sha256": "01b9a0b5d9722318da83e6089d76451a6df4b7473fbf83e692cabb012f9f2693"
     },
     "qf_d_finite_positive_operational_config_v6": {
-      "bytes": 27292,
+      "bytes": 28160,
       "path": "qf_d_finite_positive_operational_config_v6.py",
-      "sha256": "57d0f6e1e54c4f38514957c198369af20327c5940ddbc529dc26144b51bd7f01"
+      "sha256": "6776279a4412bc6feb7d89610559a6f31a4be9e74b301103ba4200f5fb626c22"
     },
     "qf_d_finite_positive_operational_cut_bridge_v2": {
       "bytes": 6438,
@@ -128,12 +128,12 @@
     "qf_d_finite_positive_registered_init_actual186_v4": {
       "bytes": 11326,
       "path": "qf_d_finite_positive_registered_init_actual186_v4.py",
-      "sha256": "e05ad40382304d6c82bc9bb6dfec592bad60c80a24b25b5b92ae6db0a688a10f"
+      "sha256": "bfc2b69618ff554295211b7d29cd2bcbce8ae7f2c92bc36552c6dfb27a143c17"
     },
     "qf_d_first_adopt": {
-      "bytes": 31736,
+      "bytes": 31921,
       "path": "qf_d_first_adopt.py",
-      "sha256": "2802242b168ddadc3324a55d37c1bec6dc4c38fce98baaa3e0ceef2abc29fd70"
+      "sha256": "ab50da69dafc7e684f2fd985ff6991789a0e5934da8a345c06657b2992ee0d4b"
     },
     "qf_d_forward_maintenance": {
       "bytes": 10363,
@@ -213,7 +213,7 @@
     "qf_d_operational_source_carrier_v1": {
       "bytes": 51414,
       "path": "qf_d_operational_source_carrier_v1.py",
-      "sha256": "c7bc0194733b5f83b6daf33e3787d4c3d4213a0f5aeb55d5a360b2dac36bbefb"
+      "sha256": "58dcadcdef847c037b7a2772388a635714712282aa05f6b4532c577b40612037"
     },
     "qf_d_owned_file_producer": {
       "bytes": 12722,
@@ -231,9 +231,9 @@
       "sha256": "36961b986c221bab24649af6c433fcdd213c4e046177ce676e8757670c7111d4"
     },
     "qf_d_positive_control_stage_actual186_v4": {
-      "bytes": 46698,
+      "bytes": 47398,
       "path": "qf_d_positive_control_stage_actual186_v4.py",
-      "sha256": "f6b4673be8b5d5efcdc3f1ea9435968cc0234d42f3ca8d9b46c98fe2ce9e0756"
+      "sha256": "18626376795c94c16027455867eabdf77c01eefa516e4256be3b3775879dba34"
     },
     "qf_d_positive_control_writer_actual186_v4": {
       "bytes": 21725,
@@ -328,7 +328,7 @@
     "qf_d_readonly_bootstrap": {
       "bytes": 27984,
       "path": "qf_d_readonly_bootstrap.py",
-      "sha256": "e0d64ee32e7c9550f9a8b0d1d1f800e59f2df2ee4befbe0081ac58977e577966"
+      "sha256": "11a2ea3c782ec37a6c2e7443a85796026ffd9e424c7edab65cab98d3b7f06b7f"
     },
     "qf_d_resource_producer": {
       "bytes": 11300,
@@ -403,7 +403,7 @@
     "qf_fixed_frame_facts_r2": {
       "bytes": 7770,
       "path": "qf_fixed_frame_facts_r2.py",
-      "sha256": "66acd86dfb139c53f69347a5a3018d74c059a48414e9811eb408e362d48c4666"
+      "sha256": "3ad07bd6321f4af3c5fd93cb320d003c34d40321cb48829c6c1649251f268f20"
     },
     "qf_freqtrade_adoption_probe": {
       "bytes": 12420,
@@ -561,9 +561,9 @@
       "sha256": "fc7156529ccd32cd8519ccdb4e1474b4245f8d6184f1a6da4af34c5258856337"
     },
     "qf_research_d_live": {
-      "bytes": 21082,
+      "bytes": 21408,
       "path": "qf_research_d_live.py",
-      "sha256": "e82472aae0dcab528a52b1f6934091f45c5ed9f22a6aacd25cc4a91259a264ca"
+      "sha256": "48d0b572411592ab80ce77052892401c4e15cfc2a16401343f04cf5dcfac7a0d"
     },
     "qf_research_d_owner": {
       "bytes": 11111,
@@ -628,7 +628,7 @@
     "qf_typed_migration_r2.day_usage": {
       "bytes": 9745,
       "path": "resource191/runtime/qf_typed_migration_r2/day_usage.py",
-      "sha256": "9a7fbe200d1455083b5f7c2984b436dcafa84f06b8350548f273f5eef19cb799"
+      "sha256": "e6b82c47426d30908e133ac03365f8812382d94efe582de95168f4fdce54e11c"
     },
     "qf_typed_migration_r2.grant_resources": {
       "bytes": 2251,
@@ -638,7 +638,12 @@
     "qf_typed_migration_r2.io": {
       "bytes": 12988,
       "path": "resource191/runtime/qf_typed_migration_r2/io.py",
-      "sha256": "f81ada9a0492dc17209f00e85568cd531b201a948758b0efc1ab42c3b68790f1"
+      "sha256": "6165b430fd07ba7bbdd21a963d9359ba6763b628a262e67b0a99708fc34798e4"
+    },
+    "qf_typed_migration_r2.namespace": {
+      "bytes": 35659,
+      "path": "resource191/runtime/qf_typed_migration_r2/namespace.py",
+      "sha256": "753468e97c1c4fb597572e46d8d28793b6465bbdde87704ee657f0a20a706139"
     },
     "qf_typed_migration_r2.native_source": {
       "bytes": 9814,
@@ -658,7 +663,7 @@
     "qf_typed_migration_r2.stock": {
       "bytes": 2834,
       "path": "resource191/runtime/qf_typed_migration_r2/stock.py",
-      "sha256": "85ce15bf4100ee4a98d56d34f439b9fa074ed56e7c2ab3e4cfb96251d64a49fa"
+      "sha256": "9fcae5db14341333c383b72dfaded28c50c29f9f1c9e1011bc9f2dce897783ef"
     },
     "qf_typed_migration_r2.validation": {
       "bytes": 1458,

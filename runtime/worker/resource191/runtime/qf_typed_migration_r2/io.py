@@ -18,7 +18,7 @@ from . import contract, runtime_binding, validation
 import qf_research_d_live as live
 import qf_research_d_io as original_io
 
-LIVE_SHA = 'e82472aae0dcab528a52b1f6934091f45c5ed9f22a6aacd25cc4a91259a264ca'
+LIVE_SHA = '48d0b572411592ab80ce77052892401c4e15cfc2a16401343f04cf5dcfac7a0d'
 IO_SHA='fc7156529ccd32cd8519ccdb4e1474b4245f8d6184f1a6da4af34c5258856337'
 
 def sources():

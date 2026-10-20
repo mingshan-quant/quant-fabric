@@ -15,7 +15,7 @@ import qf_current_eligible_common_r8 as common
 import qf_current_dispatch_selector_r8_r2 as selector
 import qf_current_reader_binding_r8_r2 as reader_binding
 
-API_SHA='9861abdc43e0042c0dcbfa2a2923dbef095164f05647ca7153e1dd534cc3beba'
+API_SHA='57e4be7f844a98661708aa3bd7411c5ec3e07670adbe376e05c963656275b413'
 # The actual loaded RUN reader/index binding has been requested internally.
 # No stale 16MiB reader or unreviewed current source is selected by default.
 READER_SHA=reader_binding.PINS[reader_binding.NAME+'.py']

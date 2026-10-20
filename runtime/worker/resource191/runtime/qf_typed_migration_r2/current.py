@@ -14,7 +14,7 @@ import qf_research_d_live as live
 import qf_research_d_io as original_io
 import qf_research_d_owner as owner
 from qf_typed_engine_r1.source import need, read_source, nested, checked_method
-LIVE_SHA='e82472aae0dcab528a52b1f6934091f45c5ed9f22a6aacd25cc4a91259a264ca'
+LIVE_SHA='48d0b572411592ab80ce77052892401c4e15cfc2a16401343f04cf5dcfac7a0d'
 IO_SHA='fc7156529ccd32cd8519ccdb4e1474b4245f8d6184f1a6da4af34c5258856337'
 OWNER_SHA='d79c32b9541e49692b2ef9962f0451b2ebca859d542764ec006eca6a0754ccfa'
 
@@ -49,7 +49,7 @@ def sources():
 
     return live
 
-COMPAT_SHA='5b24effab100dff591743fe66c58e063b83873b14b3920d77b1de81aea335906'
+COMPAT_SHA='1077354cc1dd30e914bc497aaf59bfc7f5c4e610ef95938f2167c77472b07550'
 
 def compatibility_references(module, raw):
     """Qualify helper dispatch from this caller, never through helper.need."""
@@ -126,7 +126,10 @@ def qualified_checkpoint(worker,io):
     return compatible_source().qualify_checkpoint(worker,io)
 
 def lineage(worker,io,state,head):
-    return compatible_source().lineage(worker,io,state,head)
+    result = compatible_source().lineage(worker,io,state,head)
+    from . import namespace
+    if namespace.selected(io): namespace.lineage(io,state,head)
+    return result
 
 def readonly_recovery_probe(worker):
     return compatible_source().probe_existing_head(worker)

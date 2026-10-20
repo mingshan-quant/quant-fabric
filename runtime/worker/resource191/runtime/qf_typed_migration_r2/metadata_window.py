@@ -39,7 +39,7 @@ class MetadataWindow:
                  'typed_metadata_existing_forward_decision_required')
             before=json.loads(io.checkpoint.read('sample-'+decision['original_sample_sha256']+'.json'))
             need(current.original_io.c.digest(before)==decision['original_sample_sha256'] and
-                 before['schema']=='typed_finite_project_pre_effect_sample_v3' and
+                 before['schema']==('r19_finite_namespace_pre_effect_sample_v1' if __import__('qf_typed_migration_r2.namespace',fromlist=['selected']).selected(io) else 'typed_finite_project_pre_effect_sample_v3') and
                  before['scope_sha256']==io.scope_hash,'typed_metadata_original_pre_sample_changed')
             self.before=before['day_usage'];self.record=deepcopy(record)
             # Original success ACK + custody already consumed ten fixed effects.
@@ -61,15 +61,16 @@ class MetadataWindow:
             need(acquired.get('stage')=='COMPLETE','typed_metadata_actual_resource_acquisition_required')
             wire=resources.project(self.worker,io,acquired['native'],acquired['usage'],acquired['day'],
                 acquired['canonical'],acquired['owned'],acquired['queues'],at=acquired['at'])
-            need(wire['d_project_net_growth_bytes']+wire['d_retained_growth_reservation_bytes']+
-                 RESERVATION<=2_000_000_000 and
+            from . import namespace
+            if namespace.selected(io): namespace.budget_check(io,wire,RESERVATION)
+            need((namespace.selected(io) or wire['d_project_net_growth_bytes']+wire['d_retained_growth_reservation_bytes']+RESERVATION<=2_000_000_000) and
                  wire['ram_available_bytes']-RAM_MARGIN>=(wire['ram_total_bytes']+3)//4 and
                  wire['d_free_bytes']>=max(20*1024**3,2*(wire['temporary_peak_bytes']+RESERVATION)),
                  'typed_metadata_current_pending_headroom_or_day_unknown')
             self.pre=acquired['usage']
             finite_execution.post_effect(self.before,self.pre,io.scope_hash,self.before['business_day'],self.reserved)
             need(max(0,self.pre['current_stock_upper_bytes']-self.before['current_stock_lower_bytes'])+
-                 RESERVATION<=self.reserved and self.pre['daily_net_growth_upper_bytes']+RESERVATION<=2_000_000_000,
+                 RESERVATION<=self.reserved and (self.pre['current_stock_upper_bytes']+RESERVATION<=namespace.PERSISTENT if namespace.selected(io) else self.pre['daily_net_growth_upper_bytes']+RESERVATION<=2_000_000_000),
                  'typed_metadata_retained_numeric_room_unknown')
             self.check();self.bind()
         except BaseException as error:
@@ -158,7 +159,8 @@ class MetadataWindow:
             need(cells=={key:original,'cp':cp,'window':self},'typed_metadata_writer_hook_closure_changed')
 
     def post(self):
-        self.check();post=day_usage.capture(self.worker,self.io)
+        from . import namespace
+        self.check();post=namespace.capture(self.worker,self.io) if namespace.selected(self.io) else day_usage.capture(self.worker,self.io)
         result=finite_execution.post_effect(self.before,post,self.io.scope_hash,
                                            self.before['business_day'],self.reserved)
         self.check();return post,result

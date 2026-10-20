@@ -14,7 +14,7 @@ import qf_d_controlled_parent_participants_v1 as gate
 import qf_d_current_owner_domain as source
 
 GATE_SHA = '660a0cb6a0b57c9e8413b348a78a246a6591c47348a1c5b4e0852b57e9705057'
-LIVE_SHA = 'e82472aae0dcab528a52b1f6934091f45c5ed9f22a6aacd25cc4a91259a264ca'
+LIVE_SHA = '48d0b572411592ab80ce77052892401c4e15cfc2a16401343f04cf5dcfac7a0d'
 OWNER_SHA = 'd79c32b9541e49692b2ef9962f0451b2ebca859d542764ec006eca6a0754ccfa'
 
 

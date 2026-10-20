@@ -115,7 +115,7 @@ def package_materials(worker, task):
          and str(manifest.get("worker_version", "")).removeprefix("V") == ref["worker_version"],
          "installed_package_identity_mismatch")
     rows = manifest.get("files")
-    need(type(rows) is list and 1 <= len(rows) <= 353, "installed_manifest_member_bound")
+    need(type(rows) is list and 1 <= len(rows) <= 354, "installed_manifest_member_bound")
     members, folded = {}, set()
     for row in rows:
         need(type(row) is dict, "installed_manifest_member_invalid")

@@ -21,7 +21,7 @@ import qf_d_finite_positive_bootstrap_actual186_v4 as positive
 import qf_d_positive_control_config_actual186_v2 as original_config
 
 MODE = positive.MODE
-POSITIVE_SHA = 'ba16ea910de6e054f599014c9a247bbcec24bf1ed1c68e4e77faa10a821050dd'
+POSITIVE_SHA = '9ced8587a9d080eab49be11c5ffc9253382f7b37900a63db8e3604751ce0f506'
 CONFIG_SHA = '36961b986c221bab24649af6c433fcdd213c4e046177ce676e8757670c7111d4'
 SEAL = object()
 MAX_MUTATIONS = original_config.MAX_MUTATIONS

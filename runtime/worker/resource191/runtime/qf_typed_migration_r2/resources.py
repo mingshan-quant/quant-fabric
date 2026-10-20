@@ -107,6 +107,9 @@ def project(worker,io,native,usage,day_observation,canonical,owned,queues,*,at):
     numerical projection. Numeric Hub reservations remain counted even when
     their status cannot currently be claimed or renewed.
     """
+    from . import namespace
+    if namespace.selected(io):
+        return namespace.project(worker,io,native,usage,day_observation,canonical,owned,queues,at=at)
     import qf_current_eligible_common_r8 as common
     import qf_current_eligible_worker_r8 as worker_join
     import qf_current_eligible_p_r8 as dispatch
@@ -203,7 +206,8 @@ def _acquire(worker,transport,*,metadata_task_id=None):
                 need(len(retained)<=256,'resource_retained_inventory_bound')
                 day_value=day.recovery_observation(io.checkpoint)
                 from .day_usage import capture
-                stage='NATIVE_DAY';usage=capture(worker,io)
+                from . import namespace
+                stage='NATIVE_DAY';usage=namespace.capture(worker,io) if namespace.selected(io) else capture(worker,io)
                 from .owned_domain import capture as read_queues
                 stage='DURABLE_QUEUES';queues=read_queues(worker,io,state)
                 stage='JOB';read_source(jobs.__file__,binding.PROCESS_SHA)
@@ -330,7 +334,7 @@ def produce(worker,transport=None):
         if owned is not None:
             try:c.close(owned)
             except (ValueError,OSError,KeyError,TypeError,ImportError,AttributeError) as error:
-                if value is None or value.get('schema_version') in ('worker_deterministic_resources_v3','worker_deterministic_resources_v5'):
+                if value is None or value.get('schema_version') in ('worker_deterministic_resources_v3','worker_deterministic_resources_v5','worker_deterministic_resources_v6_finite_namespace'):
                     value=dict(schema_version='worker_deterministic_resource_partial_v2',generation=worker._runtime_instance_id,
                         stage='SOURCE_CUSTODY_CLOSE',predicate='RESOURCE_TRANSPORT_CLOSE_UNPROVEN',exception_class=type(error).__name__,
                         first_failure_preserved=True,execution_eligible=False,d_project_net_growth_bytes=None,

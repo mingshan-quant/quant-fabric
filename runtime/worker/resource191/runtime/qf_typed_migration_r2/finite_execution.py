@@ -43,6 +43,8 @@ class Window:
         intent and head promotion. Additional original preparation/export day
         charges cannot silently consume space outside the initial projection.
         """
+        from . import namespace
+        if namespace.selected(self.io): return namespace.execution_budget(self)
         self.check()
         day=importlib.import_module('qf_d_day_charge')
         checked_function(day,DAY_SHA,'recovery_observation')
@@ -175,6 +177,9 @@ def post_effect(before,post,scope_sha256,business_day,reserved_growth):
     observation. A shared concurrent increase can therefore hold this task;
     it is never attributed away or disguised as a zero task contribution.
     """
+    from . import namespace
+    if before.get('schema')=='r19_finite_namespace_usage_v1':
+        return namespace.interval(before,post,scope_sha256,business_day,reserved_growth)
     need(type(reserved_growth) is int and reserved_growth>0,
          'finite_parent_actual_reserved_growth_required')
     need(post['scope_sha256']==before['scope_sha256']==scope_sha256 and
@@ -200,7 +205,8 @@ def post_effect(before,post,scope_sha256,business_day,reserved_growth):
 
 
 def numeric_decision(worker,io,task,request,acquired,sample):
-    result=decision.project(worker,io,task,request,acquired)
+    from . import namespace
+    result=namespace.numeric_decision(worker,io,task,request,acquired) if namespace.selected(io) else decision.project(worker,io,task,request,acquired)
     from . import metadata_window
     result['typed_metadata_effects']=dict(schema=metadata_window.SCHEMA,max_effects=metadata_window.MAX_EFFECTS,
         max_record_bytes=metadata_window.MAX_RECORD,reservation_bytes=metadata_window.RESERVATION)
@@ -253,7 +259,7 @@ def execution(io,task):
                  'finite_parent_request_does_not_cover_metadata_and_plan')
             # Pre-read accepted typed shape is stored as an explicit new sample,
             # never relabelled a legacy all-writer/boundary sample.
-            sample=dict(schema='typed_finite_project_pre_effect_sample_v3',scope_sha256=io.scope_hash,
+            sample=dict(schema='r19_finite_namespace_pre_effect_sample_v1' if __import__('qf_typed_migration_r2.namespace',fromlist=['selected']).selected(io) else 'typed_finite_project_pre_effect_sample_v3',scope_sha256=io.scope_hash,
                 observed_at=acquired['at'],business_day=acquired['usage']['business_day'],
                 volume=deepcopy(acquired['usage']['volume']),
                 day_usage=deepcopy(acquired['usage']),resource_wire=resources.project(io.worker,io,
@@ -307,7 +313,8 @@ def execution(io,task):
         with io._guard():
             window.check()
             from .day_usage import capture
-            post=capture(io.worker,io);window.post=post
+            from . import namespace
+            post=namespace.capture(io.worker,io) if namespace.selected(io) else capture(io.worker,io);window.post=post
             receipt=post_effect(acquired['usage'],post,io.scope_hash,sample['business_day'],
                                 request['persistent_growth_bound_bytes'])
             window.check()

@@ -5,9 +5,9 @@ import json
 from pathlib import Path, PurePosixPath
 import stat
 
-INVENTORY = "evidence/worker207-source-inventory.original.json"
-PROVENANCE = "evidence/worker207-source-provenance.json"
-INVENTORY_SHA = "9313b040f42738cba46474c0f734f74598e2eec693129cd32b263c439306f4a2"
+INVENTORY = "evidence/worker208-source-inventory.original.json"
+PROVENANCE = "evidence/worker208-source-provenance.json"
+INVENTORY_SHA = "bcc94bd8c5dfd06510afbea9f7d83f18d219ff57d379d131bb7272d9efbd8a22"
 SOURCE_EXTENSIONS = {".py", ".ps1", ".json", ".txt", ".mjs", ".patch", ".diff", ".md"}
 PROTECTED_INPUTS = {
     "D_readonly_binding.local-01.json", "d_drive_storage_policy.readonly.json",
@@ -26,6 +26,8 @@ PROTECTED_INPUTS = {
 HUB_NAMES = {
     "development_economic_interpretation.py", "qf_ft9_received_cost_r1.py",
     "ft9_original_qf_ft9_exact_r4_adapter_r2.py",
+    "qf_current_eligible_p_r8.py", "qf_current_eligible_issuer_r8.py",
+    "research_deterministic_grant.py", "qf_finite_namespace_issuer_r19.py",
 }
 
 
@@ -92,21 +94,21 @@ def validate(root):
     need(hashlib.sha256(raw_inventory).hexdigest() == INVENTORY_SHA, "original_inventory_pin")
     inventory = json.loads(raw_inventory)
     provenance = json.loads(checked(root, PROVENANCE, 262144))
-    need(inventory["worker_version"] == "1.1.23.207" and len(inventory["files"]) == 353,
-         "original_version_or353_inventory")
+    need(inventory["worker_version"] == "1.1.23.208" and len(inventory["files"]) == 354,
+         "original_version_or354_inventory")
     need(provenance.get("Source_only") is True and
          provenance.get("complete_package_rebuild_proven") is False and
          provenance.get("runtime_loaded_version_proven") is False and
          provenance.get("producer_or_runtime_authority_changed") is False,
          "source_candidate_cannot_claim_runtime_adoption")
     mapped = check_mapping(provenance["mapping"], inventory["files"])
-    need(mapped == 333, "source_mapping333_required")
+    need(mapped == 334, "source_mapping334_required")
     py_count, source_bytes = 0, 0
     rows = [r for r in provenance["mapping"] if "target" in r]
     hubs = provenance["Hub_pair"]
-    need(type(hubs) is list and len(hubs) == 3 and
+    need(type(hubs) is list and len(hubs) == 7 and
          {PurePosixPath(r["target"]).name for r in hubs} == HUB_NAMES,
-         "three_original_Hub_consumers_required")
+         "seven_original_Hub_Source_leaves_required")
     for row in hubs:
         need(row["target"] == "runtime/hub/" + PurePosixPath(row["source"]).name,
              "canonical_Hub_target")
@@ -125,9 +127,9 @@ def validate(root):
     for name, digest in provenance["historical_tests_unchanged"].items():
         need(hashlib.sha256(checked(root, name)).hexdigest() == digest,
              "historical_acceptance_test_changed")
-    return {"schema": "qf.worker207.source-contract-check.v1", "ok": True,
-            "original_inventory_entries": 353, "mapped_Worker_Source": mapped,
-            "excluded_external_inputs": 353 - mapped, "Hub_consumers": len(hubs),
+    return {"schema": "qf.worker208.source-contract-check.v1", "ok": True,
+            "original_inventory_entries": 354, "mapped_Worker_Source": mapped,
+            "excluded_external_inputs": 354 - mapped, "Hub_consumers": len(hubs),
             "Python_text_compiled_without_execution": py_count,
             "mapped_Source_bytes": source_bytes, "network_calls": 0,
             "business_module_imports": 0, "production_writes": 0,

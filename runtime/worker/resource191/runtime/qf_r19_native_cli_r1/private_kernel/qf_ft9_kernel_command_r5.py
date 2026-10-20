@@ -4,8 +4,8 @@ from pathlib import Path,PureWindowsPath
 
 MODE='typed-FT9-finite-backtesting-memory-r5'
 PROFILE='freqtrade-2026.9-staged-v1'
-INDEX_SHA='ddbcd43069298d4e74ac49499e1f1121c84c194b370b20308c3c4f37f4037913'
-ENTRY_SHA='63ae3429781a137a64ddb5347b555339130df5673657f8af38dbbc05fbd1ca93'
+INDEX_SHA='9cfc5348d1a92e6d2daf69dc61ae7d40da05a000f9014a133df646196a783c0f'
+ENTRY_SHA='22382d34d008e2c5ab965f8b9a005e994cd9b556894389675bf6384ca2731515'
 BOOTSTRAP_SHA='a1f7c3bb0baf9b0dbfc1817f8f56e742d31eb66c9037de5d0fbe2d4f6fd334bb'
 
 def need(ok,code):

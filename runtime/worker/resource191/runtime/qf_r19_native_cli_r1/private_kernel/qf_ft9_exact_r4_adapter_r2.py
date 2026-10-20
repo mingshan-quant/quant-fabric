@@ -33,7 +33,7 @@ BASELINE = json.loads('{"artifact_deploy_scope":"ephemeral_research_only","auto_
 
 ORIGINAL_PARAMS_SHA256 = 'f02e7ee9303a0c9dc48eb385b5036658b036679bd5f0ccead21e331bd16f14d1'
 
-CONTROL_EXTRAS = frozenset((CONTROL_KEY, 'D_ft_child_export', 'runtime_profile',
+CONTROL_EXTRAS = frozenset((CONTROL_KEY, 'D_finite_namespace', 'D_ft_child_export', 'runtime_profile',
  'deterministic_grant', 'deterministic_execution_inputs', 'research_d_io_binding_ref',
  'require_research_d_io_binding', 'native_execution_contract', 'source_revision', 'original_R4_task_ref'))
 CONTROL_FIELDS = frozenset(('schema', 'adapter_id', 'original_task_ref', 'original_params_sha256',
@@ -219,7 +219,60 @@ def derive_control(native_contract, native_profile_evidence_ref, original_task_p
    derived_cashflow_contract_sha256=digest(derive_cashflow_v2(native_contract)),
    runtime_control_forward=deepcopy(RUNTIME_CCXT_FORWARD))
 
+def _finite_namespace_authorization(params):
+ # Pure technical contract only. Actual original signed catalog, source,
+ # namespace/Job/claim/lease and physical qualification remain elsewhere.
+ need(type(params) is dict and params.get('D_ft_child_export')==
+      'typed-FT9-native-CLI-parent-capture-r19-v1','CONTROL')
+ value=params.get('D_finite_namespace')
+ fields={'schema','node_id','task_id','namespace_id','namespace_root',
+   'owner_source_sha256','Main_decision_sha256','persistent_limit_bytes',
+   'research_output_limit_bytes','temp_peak_limit_bytes','compute_seconds',
+   'ram_peak_bytes','api_calls','legacy_obligation_status','legacy_numeric_reserved_bytes_min'}
+ need(type(value) is dict and set(value)==fields and
+      value['schema']=='r19_finite_namespace_task_authorization_v1' and
+      value['node_id']=='local-01' and value['task_id']==ORIGINAL_TASK_ID and
+      value['owner_source_sha256']=='1a78825e89f5f883c326635f3859a27163012b2a305628a56f164014a067e9e4' and
+      value['Main_decision_sha256']=='7ec2cbdc0bc632e4ed72d5c0188f91915498ea98a93ff51dcbb0b1e916f1f73d','CONTROL')
+ identity=digest({key:value[key]for key in ('Main_decision_sha256','node_id','task_id')})
+ # Fixed canonical single separators; no caller path is normalized into an
+ # alternative identity or accepted as a task-selected filesystem override.
+ root='D:'+chr(92)+chr(92).join(('quant-fabric','workers','local-01','temp','r19-namespace-'+identity))
+ need(value['namespace_id']==identity and value['namespace_root']==root,'CONTROL')
+ caps={'persistent_limit_bytes':268435456,'research_output_limit_bytes':134217728,
+       'temp_peak_limit_bytes':536870912,'compute_seconds':1800,
+       'ram_peak_bytes':1073741824,'api_calls':0,'legacy_numeric_reserved_bytes_min':1342177280}
+ need(all(type(value[k]) is int and value[k]==v for k,v in caps.items()) and
+      value['legacy_obligation_status']=='UNKNOWN_RETAINED','CONTROL')
+ return value
+
+def _validate_finite_namespace(params):
+ _finite_namespace_authorization(params)
+ # Remove only this explicitly versioned technical field. The original
+ # BASELINE88 values, typed cost/strategy/data contracts and task metadata are
+ # checked by the original bodies; the claimed task object is never mutated.
+ view=dict(params);view.pop('D_finite_namespace')
+ return _validate_namespace_payload(view)
+
+def _validate_namespace_payload(params):
+ _base(params); c=params.get(CONTROL_KEY)
+ need(type(c) is dict and set(c)==CONTROL_FIELDS and c.get('schema')=='exact_original_R4_typed_execution_v2' and
+      c.get('adapter_id')==ADAPTER_ID and c.get('original_params_sha256')==digest(BASELINE),'CONTROL')
+ ref=c.get('original_task_ref');_reference(ref)
+ need(ref['bytes']==ORIGINAL_TASK_BYTES and ref['sha256']==ORIGINAL_TASK_SHA256 and ref['path'].endswith('/trial.task.json'),'CONTROL')
+ _reference(c.get('native_profile_evidence_ref'));actor_transport(c.get('actor_transport_binding'))
+ need(c.get('runtime_control_forward')==RUNTIME_CCXT_FORWARD,'NATIVE_PROFILE')
+ v2=derive_cashflow_v2(c.get('native_execution_contract'))
+ need(c.get('derived_cashflow_contract_sha256')==digest(v2),'COST')
+ need('native_execution_contract' not in params or params['native_execution_contract']==c['native_execution_contract'],'NATIVE_PROFILE')
+ need(params.get('D_ft_child_export')=='typed-FT9-native-CLI-parent-capture-r19-v1' and
+      params.get('runtime_profile')=='freqtrade-2026.9-staged-v1','CONTROL')
+ return c
+
+
 def validate(params):
+ if type(params) is dict and 'D_finite_namespace' in params:
+  return _validate_finite_namespace(params)
  _base(params); c=params.get(CONTROL_KEY)
  need(type(c) is dict and set(c)==CONTROL_FIELDS and c.get('schema')=='exact_original_R4_typed_execution_v2' and
       c.get('adapter_id')==ADAPTER_ID and c.get('original_params_sha256')==digest(BASELINE),'CONTROL')
@@ -317,7 +370,7 @@ def validate_projection_record(record):
 
 def actor_transport(value):
  need(type(value) is dict and set(value)=={'schema','worker_version','source_hash','package_hash','manifest_identity_hash'} and
-      value.get('schema')=='qf_actor_transport_binding_v1' and value.get('worker_version')=='1.1.23.207' and
+      value.get('schema')=='qf_actor_transport_binding_v1' and value.get('worker_version')=='1.1.23.208' and
       all(type(value.get(k)) is str and re.fullmatch('[0-9a-f]{64}',value[k]) is not None for k in ('source_hash','package_hash','manifest_identity_hash')),'CONTROL')
  return value
 

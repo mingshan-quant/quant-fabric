@@ -14,8 +14,8 @@ import threading
 import time
 import types
 
-RESOURCE_SHA='6f0bf1b7b1c290a88fe8a38f0b6109c858545d1a3ada8ba7dfe21a79d436247e'
-CURRENT_SHA='090742b3f0ef9ceaf7c2045dd79a2226d45faab402c08cdce1bc7200f0faeb33'
+RESOURCE_SHA='1bc8e2209884d0b227f98ead401fe6a2a3a4c9db1548b7125516ba348a256cad'
+CURRENT_SHA='f1250c90bfe7f447a840e8ceb80c67eb935c9adab1bf47c24d6e1332019f65f7'
 FIELD='_typed_resource_heartbeat_r1'
 _SLOT_LOCK=threading.Lock()
 MAX_QUEUE=8
@@ -149,7 +149,7 @@ def acquire(bridge):
   need(bridge.identity==identity(worker) and idle(worker),'OBSERVATION_IDLE_CHANGED')
   transport=begin(worker)
   value=producer().produce(worker,transport)
-  if value.get('schema_version') in ('worker_deterministic_resources_v3','worker_deterministic_resources_v5'):need(current(transport),'TRANSPORT_GENERATION_CHANGED')
+  if value.get('schema_version') in ('worker_deterministic_resources_v3','worker_deterministic_resources_v5','worker_deterministic_resources_v6_finite_namespace'):need(current(transport),'TRANSPORT_GENERATION_CHANGED')
   need(type(value) is dict,'PRODUCER_SHAPE')
   need(0<=time.monotonic()-started<=MAX_READ_SECONDS,'READ_WINDOW_EXCEEDED')
   need(bridge.identity==identity(worker) and idle(worker),'OBSERVATION_IDLE_CHANGED')
@@ -166,13 +166,13 @@ def acquire(bridge):
   # drain. Instance retirement also waits the thread itself, not just this token.
   try:drain(bridge)
   except Exception:
-   if value is None or value.get('schema_version') in ('worker_deterministic_resources_v3','worker_deterministic_resources_v5'):value=partial(worker,'RENEWAL_CALLBACK_UNPROVEN')
+   if value is None or value.get('schema_version') in ('worker_deterministic_resources_v3','worker_deterministic_resources_v5','worker_deterministic_resources_v6_finite_namespace'):value=partial(worker,'RENEWAL_CALLBACK_UNPROVEN')
    if fault is None:fault='RENEWAL_CALLBACK_UNPROVEN'
   generation=None if transport is None else transport.generation
   if transport is not None:
    try:close(transport)
    except Exception:
-    if value is None or value.get('schema_version') in ('worker_deterministic_resources_v3','worker_deterministic_resources_v5'):value=partial(worker,'OBSERVER_CLOSE_UNPROVEN')
+    if value is None or value.get('schema_version') in ('worker_deterministic_resources_v3','worker_deterministic_resources_v5','worker_deterministic_resources_v6_finite_namespace'):value=partial(worker,'OBSERVER_CLOSE_UNPROVEN')
     if fault is None:fault='OBSERVER_CLOSE_UNPROVEN'
   with bridge.lock:
    bridge.value=deepcopy(value);bridge.finished=time.monotonic();bridge.generation=generation
@@ -202,7 +202,7 @@ def projection(worker):
   elif bridge.finished is None or now<bridge.finished or now-bridge.finished>MAX_AGE_SECONDS:result=partial(worker,'RESOURCE_CACHE_STALE')
   else:
    result=deepcopy(bridge.value)
-   if result.get('schema_version') in ('worker_deterministic_resources_v3','worker_deterministic_resources_v5'):
+   if result.get('schema_version') in ('worker_deterministic_resources_v3','worker_deterministic_resources_v5','worker_deterministic_resources_v6_finite_namespace'):
     if bridge.generation is None or not generation_current(worker,bridge.generation):result=partial(worker,'TRANSPORT_GENERATION_CHANGED')
     if result.get('generation')!=bridge.identity[1] or result.get('source_identity')!=bridge.identity[2]:result=partial(worker,'RESOURCE_RUNTIME_CHANGED')
     try:age=(datetime.now(timezone.utc)-datetime.fromisoformat(result['observed_utc'].replace('Z','+00:00'))).total_seconds()

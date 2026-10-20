@@ -102,6 +102,10 @@ def validate_intent(intent, plan):
     c.require(set(allocation) == {'bytes', 'receipt'} and type(allocation['bytes']) is int
               and 0 < allocation['bytes'] <= 256 * 1024 * 1024, 'first_control_allocation_required')
     binding = deepcopy(intent['binding'])
+    _namespace = binding.pop('D_finite_namespace', None)
+    if _namespace is not None:
+        from qf_typed_migration_r2 import namespace
+        _namespace = namespace.authorization(_namespace)
     c.require(set(binding) == {'scope', 'scope_sha256', 'owner_source_sha256', 'base_worker_sha256',
         'policy_sha256', 'policy_source', 'source', 'adopted_at', 'artifact_root', 'task_root',
         'temp_root', 'evidence_root', 'checkpoint_root', 'runtime'}, 'first_binding_fields_required')
@@ -114,8 +118,15 @@ def validate_intent(intent, plan):
               and 'forward_scope' not in binding and FIELD not in binding,
               'first_source_scope_or_policy_changed')
     c.instant(binding['adopted_at'])
-    c.require(binding['checkpoint_root'] == ROOT and binding['temp_root'] == TEMP,
-              'first_fixed_control_path_required')
+    if _namespace is None:
+        c.require(binding['checkpoint_root'] == ROOT and binding['temp_root'] == TEMP,
+                  'first_fixed_control_path_required')
+    else:
+        binding['D_finite_namespace'] = _namespace
+        namespace.binding_layout(binding,_namespace)
+        c.require(binding['checkpoint_root'] == _namespace['namespace_root']
+                  and binding['temp_root'] == str(PureWindowsPath(_namespace['namespace_root'])/'scratch'),
+                  'first_fixed_namespace_control_path_required')
     for key in ('artifact_root', 'task_root', 'temp_root', 'evidence_root', 'checkpoint_root'):
         within(binding[key], plan['scope']['persistent_roots'])
     if binding['runtime'].get('version') == '2026.9':
@@ -314,7 +325,7 @@ class FirstResearchDIO(ForwardResearchDIO):
 
 def config_bytes(disk, binding):
     changed = deepcopy(disk)
-    changed['research_d_io_binding_ref'] = {'path': BINDING, 'sha256': c.digest(binding)}
+    changed['research_d_io_binding_ref'] = {'path': str(PureWindowsPath(binding['checkpoint_root'])/'binding.json') if 'D_finite_namespace' in binding else BINDING, 'sha256': c.digest(binding)}
     changed['research_d_io_required'] = True
     return c.encoded(changed)
 
