@@ -370,7 +370,7 @@ def validate_projection_record(record):
 
 def actor_transport(value):
  need(type(value) is dict and set(value)=={'schema','worker_version','source_hash','package_hash','manifest_identity_hash'} and
-      value.get('schema')=='qf_actor_transport_binding_v1' and value.get('worker_version')=='1.1.23.208' and
+      value.get('schema')=='qf_actor_transport_binding_v1' and value.get('worker_version')=='1.1.23.209' and
       all(type(value.get(k)) is str and re.fullmatch('[0-9a-f]{64}',value[k]) is not None for k in ('source_hash','package_hash','manifest_identity_hash')),'CONTROL')
  return value
 

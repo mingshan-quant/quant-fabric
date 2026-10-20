@@ -15,7 +15,7 @@ import time
 import types
 
 RESOURCE_SHA='1bc8e2209884d0b227f98ead401fe6a2a3a4c9db1548b7125516ba348a256cad'
-CURRENT_SHA='f1250c90bfe7f447a840e8ceb80c67eb935c9adab1bf47c24d6e1332019f65f7'
+CURRENT_SHA='e9656d0e4585a1234b71a12ed0ec8de71c7c309b398a70a1b397a08c3eccbc60'
 FIELD='_typed_resource_heartbeat_r1'
 _SLOT_LOCK=threading.Lock()
 MAX_QUEUE=8

@@ -183,7 +183,7 @@ class Window:
     def __init__(self,worker):
         self.worker=worker;self.identity=(worker._runtime_instance_id,worker._runtime_source_hash,worker.node_id)
         self.values=paths(worker);self.handlers=handlers(worker);self.pins=source(worker)
-        self.handles=[];self.native=Native();self.native_source=native_binding(self.native);self.closed=False;self.error=None
+        self.handles=[];self.native=Native();self.native_source=native_binding(self.native);self.closed=False;self.error=None;self.cleanup_complete=False
         self.started=datetime.now(timezone.utc);self.tick=time.monotonic();self.last=self.tick
         directories=set()
         directory_fields={'work_dir','evidence_dir','log_dir','outbox_dir','evidence_outbox_dir','result_outbox_dir'}
@@ -217,11 +217,15 @@ class Window:
         self.last=tick
     def close(self):
         if self.closed:return
-        for path,handle in reversed(self.handles):
-            try:self.native.close(handle)
+        for index in reversed(range(len(self.handles))):
+            path,handle=self.handles[index]
+            try:
+                self.native.close(handle)
+                self.handles.pop(index)  # Only confirmed CloseHandle removes custody.
             except BaseException as error:
                 if self.error is None:self.error=error
         self.closed=True
+        self.cleanup_complete=not self.handles
         if self.error is not None:raise self.error
     def __enter__(self):return self
     def __exit__(self,t,v,b):

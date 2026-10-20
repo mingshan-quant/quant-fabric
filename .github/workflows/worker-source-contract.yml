@@ -12,6 +12,7 @@ on:
       - 'runtime/hub/qf_finite_namespace_issuer_r19.py'
       - 'evidence/worker207-source-*.json'
       - 'evidence/worker208-source-*.json'
+      - 'evidence/worker209-source-*.json'
       - 'tools/validate_worker_source_candidate.py'
       - 'tests/test_worker_source_contract.py'
       - '.github/workflows/worker-source-contract.yml'

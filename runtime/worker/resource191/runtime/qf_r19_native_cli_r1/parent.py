@@ -20,10 +20,10 @@ from qf_ft9_kernel_parent_r7 import original_verifier_model_r4 as original_model
 from .private_kernel import qf_ft9_kernel_command_r5 as command_module
 from . import preparation
 
-COMMAND_SHA='9fb2f8a5cff9bcadd2fa1578b1344d83e79f1e1e534d4588a5c7183c172aae91'
+COMMAND_SHA='0d21340e1599a719303c127f49a50d7f62c314b0c3e8225acb97ec63bd257fa0'
 RUNTIME_SHA='6d95cd8004589c54a3ed24781fb0e1a9a410bef75688db64e7f1a15acbbb6bba'
 PHASE_SHA='9dea845af9a773940aa2564662901b03baf599321ab692fb5bcff55a956d9454'
-WINDOW_SHA='7d3475dd0df46feb35fcc62bc2ce27cb0c4b0f971dc54d8796dcc643b1c5f59c'
+WINDOW_SHA='154be9fc0020597b1441cc143d571beb17def6eae2b3c4943e540192e8384c48'
 MAX_SECONDS=120
 CLEANUP_SECONDS=2.0
 _SEAL=object()

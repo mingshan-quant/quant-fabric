@@ -53,7 +53,7 @@ if str(_RESOURCE191_RUNTIME) not in sys.path:
     sys.path.insert(0, str(_RESOURCE191_RUNTIME))
 
 # ── Constants ────────────────────────────────────────────
-VERSION='1.1.23.208'
+VERSION='1.1.23.209'
 BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
 RETRY_BASE_DELAY = 2
 RETRY_MAX_DELAY = 120
@@ -1405,6 +1405,10 @@ class LocalWorker:
         self._current_claim_context = {}
         self._write_runtime_identity("running")
         self._clear_active_task_state()
+        with self._research_d_state_lock:
+            from qf_d_finite_positive_operational_cut_bridge_v2 import retire_after_original_release
+            if not retire_after_original_release(self,task):
+                return False
         return True
 
     def _release_deferred_commit_if_ready(self) -> bool:
@@ -2749,6 +2753,9 @@ class LocalWorker:
         return io.outbox_for(task_id, kind, default) if io is not None else default
 
     def _research_note_ack(self, payload, response):
+        with self._research_d_state_lock:
+            from qf_d_finite_positive_operational_cut_bridge_v2 import note_original_result_ack
+            note_original_result_ack(self,payload,response)
         io = getattr(self, "_research_d_io", None)
         if io is not None:
             try:
@@ -3271,7 +3278,7 @@ class LocalWorker:
                             return task
                         self._write_active_task_state(task, "CLAIMED")
                         import qf_d_operational_source_carrier_v1 as _d_source_claim_only
-                        _d_source_claim_only.capture_claim(self, task, resp, '58dcadcdef847c037b7a2772388a635714712282aa05f6b4532c577b40612037')
+                        _d_source_claim_only.capture_claim(self, task, resp, '996203871c5952be9bb85099d03b1822d4ab20ad15d9a5e6c1b597400dac70a6')
                         return task
                 self._write_active_task_state(task, "CLAIMED")
                 return task
@@ -3424,11 +3431,11 @@ class LocalWorker:
                 with open(_d_source_only.__file__, "rb") as _d_source_file:
                     _d_source_raw = _d_source_file.read(262145)
                 _d_source_codes = compile(_d_source_raw, str(Path(_d_source_only.__file__)), "exec", dont_inherit=True)
-                if (len(_d_source_raw) > 262144 or __import__("hashlib").sha256(_d_source_raw).hexdigest() != '58dcadcdef847c037b7a2772388a635714712282aa05f6b4532c577b40612037'
+                if (len(_d_source_raw) > 262144 or __import__("hashlib").sha256(_d_source_raw).hexdigest() != '996203871c5952be9bb85099d03b1822d4ab20ad15d9a5e6c1b597400dac70a6'
                         or _d_source_only.run.__globals__ is not vars(_d_source_only)
                         or _d_source_only.run.__code__ != next((c for c in _d_source_codes.co_consts if getattr(c, "co_name", None) == "run"), None)):
                     return {"status": "failed", "summary": "D_source_carrier_loaded_source_held", "details": {"failure_reason": "D_SOURCE_DIAGNOSTIC_LOADED_SOURCE", "engine_started": False, "admission_issued": False, "automatic_retry": False, "raw_error_exported": False}, "evidence_count": 0}
-                return _d_source_only.run(self, task, '58dcadcdef847c037b7a2772388a635714712282aa05f6b4532c577b40612037')
+                return _d_source_only.run(self, task, '996203871c5952be9bb85099d03b1822d4ab20ad15d9a5e6c1b597400dac70a6')
             if (normalized_type in {"worker_system_observability", "system_observability"}
                     and params.get("D_effect_participant") == "original_D_finite_effect_participant_stage_v1"):
                 import qf_d_finite_effect_stage_v1 as _d_effect_stage
