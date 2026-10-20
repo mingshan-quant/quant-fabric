@@ -84,7 +84,7 @@ def scope(value):
     return {'project_id': PROJECT, 'persistent_roots': [value['namespace_root']],
             'source': 'R19_finite_namespace:' + value['Main_decision_sha256']}
 
-def native_headroom(native, *, legacy_peak=LEGACY_MIN, extra_peak=TEMP, ram=RAM):
+def native_headroom(native, *, legacy_peak=1342177280, extra_peak=536870912, ram=1073741824):
     keys = ('ram_total_bytes', 'ram_available_bytes', 'd_free_bytes', 'd_capacity_bytes')
     need(type(native) is dict and all(type(native.get(k)) is int and native[k] >= 0 for k in keys)
          and native['ram_total_bytes'] > 0 and native['d_free_bytes'] <= native['d_capacity_bytes'],

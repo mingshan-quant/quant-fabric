@@ -5,9 +5,9 @@ import json
 from pathlib import Path, PurePosixPath
 import stat
 
-INVENTORY = "evidence/worker209-source-inventory.original.json"
-PROVENANCE = "evidence/worker209-source-provenance.json"
-INVENTORY_SHA = "d88c109bc781ddbe68c236f4da5bed209ee291b448c8c36b4abfd6f4273ddaf1"
+INVENTORY = "evidence/worker210-source-inventory.original.json"
+PROVENANCE = "evidence/worker210-source-provenance.json"
+INVENTORY_SHA = "4fac8f4b834bf2e3239afe5156d24c27b1b155ca07978d70fc17155df389d742"
 SOURCE_EXTENSIONS = {".py", ".ps1", ".json", ".txt", ".mjs", ".patch", ".diff", ".md"}
 PROTECTED_INPUTS = {
     "D_readonly_binding.local-01.json", "d_drive_storage_policy.readonly.json",
@@ -94,7 +94,7 @@ def validate(root):
     need(hashlib.sha256(raw_inventory).hexdigest() == INVENTORY_SHA, "original_inventory_pin")
     inventory = json.loads(raw_inventory)
     provenance = json.loads(checked(root, PROVENANCE, 262144))
-    need(inventory["worker_version"] == "1.1.23.209" and len(inventory["files"]) == 354,
+    need(inventory["worker_version"] == "1.1.23.210" and len(inventory["files"]) == 354,
          "original_version_or354_inventory")
     need(provenance.get("Source_only") is True and
          provenance.get("complete_package_rebuild_proven") is False and
@@ -127,7 +127,7 @@ def validate(root):
     for name, digest in provenance["historical_tests_unchanged"].items():
         need(hashlib.sha256(checked(root, name)).hexdigest() == digest,
              "historical_acceptance_test_changed")
-    return {"schema": "qf.worker209.source-contract-check.v1", "ok": True,
+    return {"schema": "qf.worker210.source-contract-check.v1", "ok": True,
             "original_inventory_entries": 354, "mapped_Worker_Source": mapped,
             "excluded_external_inputs": 354 - mapped, "Hub_consumers": len(hubs),
             "Python_text_compiled_without_execution": py_count,
