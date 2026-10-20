@@ -1,0 +1,180 @@
+--- r3/runtime/worker/qf_freqtrade_backtesting_compare.py
++++ r4/runtime/worker/qf_freqtrade_backtesting_compare.py
+@@ -68,6 +68,7 @@
+         pairlists=[{'method':'StaticPairList'}],datadir=directory/'data',user_data_dir=directory/'user_data',
+         strategy_path=str(directory/'strategy'),strategy='SyntheticEngineeringStrategy',
+         dataformat_ohlcv='feather',dataformat_trades='feather',db_url='sqlite://',
++        logfile=str(directory/'logs'/'core.log'),
+         runmode=enums.RunMode.BACKTEST,trading_mode=enums.TradingMode.FUTURES,
+         margin_mode=enums.MarginMode.ISOLATED,candle_type_def=enums.CandleType.FUTURES,
+         enable_protections=False,position_stacking=False,
+@@ -100,22 +101,90 @@
+             'scope':'SYNTHETIC_FILLED_ORDER_DIAGNOSTIC_NOT_QUALIFIED_CASHFLOW'}
+ 
+ 
++def prepare_child_scratch(directory,q):
++    """Rebind this fresh child, including tempfile's cache, before imports."""
++    import tempfile
++    directory=Path(directory)
++    need(directory.is_absolute() and directory.resolve()==directory,'scratch_identity')
++    layout={'home':'home','temp':'tmp','cache':'cache','logs':'logs','appdata':'home/appdata','localappdata':'home/localappdata'}
++    for rel in layout.values():
++        p=directory/rel
++        for part in (p,*p.parents):
++            if part==directory.parent:break
++            if os.path.lexists(part):
++                need(not part.is_symlink() and not (getattr(part.lstat(),'st_file_attributes',0)&0x400),'scratch_link')
++        p.mkdir(mode=0o700,parents=True,exist_ok=True)
++        need(p.is_dir() and q.within(p,directory),'scratch_escape')
++    bindings={'HOME':'home','USERPROFILE':'home','APPDATA':'home/appdata','LOCALAPPDATA':'home/localappdata','TEMP':'tmp','TMP':'tmp','TMPDIR':'tmp','XDG_CACHE_HOME':'cache'}
++    for key,rel in bindings.items():os.environ[key]=str(directory/rel)
++    tempfile.tempdir=str(directory/'tmp')
++    need(Path(tempfile.gettempdir()).resolve()==directory/'tmp','tempfile_binding')
++    return {'profile':'FRESH_CHILD_FIXED_SCRATCH_V1','layout':layout,'environment_roles':bindings,'tempfile_cache_rebound':True,'scope':'ONLY_THIS_CHILD; not a Windows filesystem sandbox'}
++
++
++def _without_platform_shell_probe(system='',release='',version='',supported_platforms=('win32','win16','dos')):
++    # CPython 3.11 win32_ver uses its native getwindowsversion fallback when
++    # these defaults have no parseable version. No guessed OS version, shell,
++    # NUL device permission or subprocess guard relaxation is introduced.
++    return system,release,version
++
++
++def install_platform_metadata_probe(q):
++    if sys.platform!='win32':return None,{'profile':'NOT_WINDOWS','shell_probe_override':False}
++    import platform
++    from types import BuiltinFunctionType
++    need(isinstance(getattr(sys,'getwindowsversion',None),BuiltinFunctionType),'native_windows_metadata_api')
++    need(q.within(platform.__file__,sys.base_prefix),'platform_source_origin')
++    winver=sys.getwindowsversion();version=getattr(winver,'platform_version',None) or tuple(winver[:3])
++    need(len(version)==3 and all(type(x) is int and x>=0 for x in version),'native_windows_metadata_fields')
++    original=platform._syscmd_ver
++    platform._syscmd_ver=_without_platform_shell_probe
++    def restore():platform._syscmd_ver=original
++    return restore,{'profile':'CPYTHON_NATIVE_WINDOWS_METADATA_NO_SHELL_V1','platform_source_sha256':sha_file(platform.__file__),'native_platform_version':list(version),'shell_probe_override':True,'nested_process_permitted':False,'hostname_value_recorded':False}
++
++
++def boundary_path_metadata(value,record,directory,q):
++    """Relative roles for approved roots; no arbitrary outside path or secrets."""
++    text=os.fsdecode(value)
++    if text.startswith('<') and text.endswith('>'):
++        safe=text if re.fullmatch(r'<frozen [A-Za-z0-9_.]+>',text) else '<redacted-virtual>'
++        return {'role':'VIRTUAL_SOURCE','relative_path':safe[:96]}
++    p=Path(text);secret=p.name.lower() in ('.env','config.yaml','config.yml','config.json','credentials','id_rsa','id_ed25519') or any(c.lower() in ('.ssh','.aws','.codex') for c in p.parts)
++    if secret:return {'role':'PRIVATE_CONFIG','relative_path':'<redacted>'}
++    roots=[('SCRATCH',directory),('SOURCE_ROOT',record['source_root']),('VENV',sys.prefix),('BASE_PREFIX',sys.base_prefix),('RUNTIME_CLOSURE',Path(__file__).parent)]
++    if os.name=='nt' and os.environ.get('SystemRoot'):roots.append(('SYSTEM_ROOT',os.environ['SystemRoot']))
++    digest=hashlib.sha256(os.path.normcase(text).encode('utf-8',errors='replace')).hexdigest()
++    for role,root in roots:
++        if q.within(p,root):
++            rel=p.resolve().relative_to(Path(root).resolve()).as_posix()
++            if role in ('SCRATCH','SYSTEM_ROOT'):rel='/'.join(rel.split('/')[:-1]+['<redacted-leaf>'])
++            return {'role':role,'relative_path':rel[:160],'path_id':digest}
++    return {'role':'OUTSIDE_BOUND_ROOTS','relative_path':'<redacted>','path_id':digest}
++
++
++def boundary_event_metadata(event,args,record,directory,q):
++    row={'event':event[:96],'operation':'LOCAL_METADATA' if event=='socket.gethostname' else 'SOCKET_OR_PROCESS'}
++    if event=='open' and not isinstance(args[0],int):
++        mode=args[1];flags=args[2]
++        writing=(isinstance(mode,str) and any(c in mode for c in 'wax+')) or (isinstance(flags,int) and bool(flags&(os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_TRUNC|os.O_APPEND)))
++        row.update(operation='WRITE' if writing else 'READ',path=boundary_path_metadata(args[0],record,directory,q))
++    frame=sys._getframe(2);frames=[]
++    for _ in range(6):
++        if frame is None:break
++        frames.append({'source':boundary_path_metadata(frame.f_code.co_filename,record,directory,q),'function':frame.f_code.co_name[:96],'line':frame.f_lineno});frame=frame.f_back
++    row['callers']=frames
++    return row
++
++
+ def observe_boundary(record,directory,q):
+-    """Observe non-secret event/path/caller metadata before the strict hook."""
+-    observations=[];roots=[record['source_root'],sys.prefix,sys.base_prefix,Path(__file__).parent,directory]
+-    if os.name=='nt' and os.environ.get('SystemRoot'):roots.append(os.environ['SystemRoot'])
++    observations=[]
+     def audit(event,args):
+-        outside=False;path=None
++        relevant=event.startswith('socket.') or event in ('subprocess.Popen','os.system','os.exec','os.posix_spawn')
+         if event=='open' and not isinstance(args[0],int):
+-            path=os.fsdecode(args[0]);outside=not any(q.within(path,r) for r in roots)
+-        if (outside or event.startswith('socket.')) and len(observations)<32:
+-            frame=sys._getframe(1);frames=[]
+-            for _ in range(8):
+-                if frame is None:break
+-                frames.append({'file':frame.f_code.co_filename,'function':frame.f_code.co_name,'line':frame.f_lineno});frame=frame.f_back
+-            row={'event':event,'path':path,'frames':frames}
+-            if event=='socket.__new__':row['socket_family_type_protocol']=[int(x) for x in args[1:4]]
+-            observations.append(row)
++            mode=args[1];flags=args[2]
++            writing=(isinstance(mode,str) and any(c in mode for c in 'wax+')) or (isinstance(flags,int) and bool(flags&(os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_TRUNC|os.O_APPEND)))
++            relevant=writing and not q.within(args[0],directory)
++        if relevant and len(observations)<32:observations.append(boundary_event_metadata(event,args,record,directory,q))
+     sys.addaudithook(audit);return observations
+ 
+ 
+@@ -127,19 +196,22 @@
+     denied=[];observed=[]
+     def audit(event,args):
+         reason=None
+-        if event.startswith('socket.') or event in ('subprocess.Popen','os.system','os.exec','os.posix_spawn'):
++        if event=='socket.gethostname':
++            if len(observed)<32:observed.append({'event':event,'operation':'LOCAL_METADATA','hostname_value_recorded':False})
++        elif event.startswith('socket.') or event in ('subprocess.Popen','os.system','os.exec','os.posix_spawn'):
+             reason='network_or_nested_process'
+         if event=='open' and not isinstance(args[0],int):
+             p=Path(os.fsdecode(args[0]));mode=args[1];flags=args[2]
+             writing=(isinstance(mode,str) and any(c in mode for c in 'wax+')) or (isinstance(flags,int) and bool(flags & (os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_TRUNC|os.O_APPEND)))
+-            secret=p.name.lower() in ('.env','config.yaml','config.yml','config.json','credentials','id_rsa','id_ed25519') or any(c in ('.ssh','.aws','.codex') for c in p.parts)
++            secret=p.name.lower() in ('.env','config.yaml','config.yml','config.json','credentials','id_rsa','id_ed25519') or any(c.lower() in ('.ssh','.aws','.codex') for c in p.parts)
+             exact_probe=p.is_absolute() and str(p) in probes
+             if secret:reason='private_config_forbidden'
+             elif writing and not q.within(p,directory):reason='write_outside_scratch'
+             elif not writing and not exact_probe and not any(q.within(p,r) for r in roots):reason='read_outside_bound_roots'
+             elif not writing and exact_probe and len(observed)<32:observed.append({'event':'open','path':str(p),'mode':'READ_ONLY_IMPORT_SYSTEM_PROBE'})
+         if reason:
+-            if len(denied)<20:denied.append({'event':event,'reason':reason})
++            if len(denied)<20:
++                row=boundary_event_metadata(event,args,record,directory,q);row['reason']=reason;denied.append(row)
+             raise PermissionError('offline_core:'+reason)
+     sys.addaudithook(audit);return denied,observed
+ 
+@@ -190,8 +262,10 @@
+         try:result_file.write_bytes(canonical(partial)+b'\n')
+         except BaseException as exc:result_persistence_failure=type(exc).__name__;raise
+     save_partial()
+-    ipv6_before=None
++    ipv6_before=None;restore_platform=None
+     try:
++        partial['child_scratch']=prepare_child_scratch(directory,q)
++        restore_platform,partial['platform_metadata']=install_platform_metadata_probe(q)
+         partial['boundary_observations']=observe_boundary(record,directory,q)
+         denied,system_probes=install_core_boundary(record,directory,q)
+         partial['system_probes']=system_probes
+@@ -231,7 +305,7 @@
+                     run.update(rows=rows,repeat=repeat,input_sha256=hashlib.sha256(canonical(fixed)).hexdigest(),
+                                strategy_sha256=profiles()['strategy_sha256'],cache='none',economic_evidence=False)
+                     target=directory/'exports'/f'rows-{rows}-repeat-{repeat}.json';target.write_bytes(canonical(run)+b'\n')
+-                    partial['runs'].append({'path':str(target.relative_to(directory)),'size_bytes':target.stat().st_size,'sha256':sha_file(target),
++                    partial['runs'].append({'path':target.relative_to(directory).as_posix(),'size_bytes':target.stat().st_size,'sha256':sha_file(target),
+                                             'rows':rows,'repeat':repeat,'trades':len(run['native_trade_list']),'engine_seconds':run['engine_seconds'],
+                                             'process_peak_so_far':q.peak_memory()})
+                     save_partial() # Early preservation per complete native run.
+@@ -272,6 +346,7 @@
+         raise
+     finally:
+         if ipv6_before is not None:socket.has_ipv6=ipv6_before
++        if restore_platform is not None:restore_platform()
+ 
+ 
+ def validate_report(report,record,directory):
+--- r3/runtime/worker/qf_freqtrade_core_outer.py
++++ r4/runtime/worker/qf_freqtrade_core_outer.py
+@@ -15,7 +15,7 @@
+ import time
+ 
+ RUNTIME_PINS={
+- 'qf_freqtrade_backtesting_compare.py':'1e77a57daa60fb58bf0439bd9ae1d98c608c95688413bfa42208a91dd29e7ade',
++ 'qf_freqtrade_backtesting_compare.py':'a4db4306e0fa1c26375f96e20ad876fe7ee878fe023a177088ef1448551def7b',
+  'qf_freqtrade_backtesting_profiles.json':'199b9a17a74bcfe7d3997a58ec5e91a0b5d504754250f7206b26b9140d75e9ad',
+  'qf_freqtrade_engineering_compare.py':'a4f250e4edc0fc14e245177aa685b94f27882e98a2adb1f008be22fb0840ac7f',
+  'qf_freqtrade_engineering_profiles.json':'8d35fad6de702418920e4c683d85816c92fbfca40c4170558d7f1497c93604ce',

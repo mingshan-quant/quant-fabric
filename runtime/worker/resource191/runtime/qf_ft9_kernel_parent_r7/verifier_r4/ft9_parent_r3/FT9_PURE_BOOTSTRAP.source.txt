@@ -1,0 +1,29 @@
+import hashlib, importlib.metadata as metadata, importlib.util, json, pathlib, runpy, stat, sys
+p = json.loads(sys.argv[1])
+def need(ok, reason):
+    if not ok:
+        raise RuntimeError('freqtrade_runtime_binding:' + reason)
+def plain(path):
+    for item in list(reversed(path.parents)) + [path]:
+        info = item.lstat()
+        need(not stat.S_ISLNK(info.st_mode) and not (getattr(info, 'st_file_attributes', 0) & 0x400), 'reparse_path')
+        need(not stat.S_ISREG(info.st_mode) or info.st_nlink == 1, 'hardlink')
+for name, digest in p['checks'].items():
+    path = pathlib.Path(name)
+    plain(path)
+    need(hashlib.sha256(path.read_bytes()).hexdigest() == digest, 'launch_file_changed')
+need(sys.flags.isolated == 1 and sys.flags.no_site == 1 and sys.dont_write_bytecode, 'pure_isolation_required')
+plain(pathlib.Path(p['cwd']))
+need(pathlib.Path.cwd().resolve() == pathlib.Path(p['cwd']).resolve(), 'cwd_mismatch')
+e = p['loaded']
+need(pathlib.Path(sys.executable).resolve() == pathlib.Path(e['executable']).resolve(), 'executable_mismatch')
+need(pathlib.Path(sys.prefix).resolve() in {pathlib.Path(e['prefix']).resolve(), pathlib.Path(e['base_prefix']).resolve()} and sys.flags.no_site == 1, 'pure_nosite_prefix_mismatch')
+need(pathlib.Path(sys.base_prefix).resolve() == pathlib.Path(e['base_prefix']).resolve(), 'base_prefix_mismatch')
+need(list(sys.version_info[:3]) == e['python'], 'python_mismatch')
+need(len(sys.argv) == 3 and sys.argv[2] == 'typed-ft9-pure-verifier-r3', 'only_fixed_pure_verifier_mode')
+need(set(p) == {'checks', 'loaded', 'cwd', 'verifier_entry'}, 'fixed_pure_payload_fields')
+entry = pathlib.Path(p['verifier_entry'])
+plain(entry)
+need(str(entry) in p['checks'], 'entry_missing_fixed_pin')
+sys.argv = [str(entry)]
+runpy.run_path(str(entry), run_name='__main__')

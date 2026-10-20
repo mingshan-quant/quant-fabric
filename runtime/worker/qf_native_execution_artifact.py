@@ -242,3 +242,28 @@ def recompute_native_execution(capsule_raw, params, summary, expected_run_second
     report['conformant'] = (params.get('require_native_execution_contract_v1') is True and
         len(report['checks']) == 8 and all(value['quality'] == 'MATCH' for value in report['checks'].values()))
     return report
+
+
+def make_versioned_cost_capsule(*args, **kwargs):
+    """Explicit v2 source envelope; the strict v1 API above is unchanged."""
+    from qf_freqtrade_cost_consumer import make_capsule_v2
+    return make_capsule_v2(*args, **kwargs)
+
+
+def recompute_versioned_cost_capsule(raw, *, authority, receipt):
+    """Worker and Hub use this identical original-source consumer."""
+    from qf_freqtrade_cost_consumer import recompute_v2
+    return recompute_v2(raw, authority=authority, receipt=receipt)
+
+
+def recover_versioned_cost_capsule(raw, *, original_authority, original_receipt):
+    from qf_freqtrade_cost_consumer import recover_v2
+    return recover_v2(raw, original_authority=original_authority, original_receipt=original_receipt)
+
+
+def settle_versioned_cost_originals(capsule, report_raw, *, original_authority,
+                                   capsule_receipt, report_receipt):
+    """Same dual-original entry for Worker, Hub and recovery; no launcher."""
+    from qf_freqtrade_cost_consumer import settle_produced
+    return settle_produced(capsule, report_raw, authority=original_authority,
+                           capsule_receipt=capsule_receipt, report_receipt=report_receipt)

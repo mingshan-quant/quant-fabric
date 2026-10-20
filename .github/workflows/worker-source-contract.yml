@@ -1,0 +1,32 @@
+name: worker-source-contract
+on:
+  pull_request:
+    paths:
+      - 'runtime/worker/**'
+      - 'runtime/hub/development_economic_interpretation.py'
+      - 'runtime/hub/qf_ft9_received_cost_r1.py'
+      - 'runtime/hub/ft9_original_qf_ft9_exact_r4_adapter_r2.py'
+      - 'evidence/worker207-source-*.json'
+      - 'tools/validate_worker_source_candidate.py'
+      - 'tests/test_worker_source_contract.py'
+      - '.github/workflows/worker-source-contract.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: worker-source-contract-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  source-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Compile text and check fixed Source layout fixtures without runtime imports
+        run: |
+          python3 --version
+          python3 -I -B tools/validate_worker_source_candidate.py
+          python3 -I -B tests/test_worker_source_contract.py -v

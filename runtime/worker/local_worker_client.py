@@ -7,6 +7,8 @@ V1.1 新增: 负载阀门 · 大模型调用阀门 · 中枢承载阀门 · 自�
 功能: 注册 → 心跳(增强) → 领任务 → 执行 → 回传结果+证据 → 自省
 依赖: Python 3.8+ (标准库 only)
 """
+import sys as _qf_source_cache_sys
+_qf_source_cache_sys.dont_write_bytecode = True
 
 import argparse
 import base64
@@ -45,8 +47,13 @@ from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
 from urllib.parse import urlparse
 
+# Fixed immutable package-private resource namespace; no task/config-selected path.
+_RESOURCE191_RUNTIME = Path(__file__).resolve().parent / "resource191" / "runtime"
+if str(_RESOURCE191_RUNTIME) not in sys.path:
+    sys.path.insert(0, str(_RESOURCE191_RUNTIME))
+
 # ── Constants ────────────────────────────────────────────
-VERSION = "1.1.23.132"
+VERSION='1.1.23.207'
 BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
 RETRY_BASE_DELAY = 2
 RETRY_MAX_DELAY = 120
@@ -206,7 +213,132 @@ class ApiClient:
             self.ssl_context = ssl.create_default_context(cafile=self.ca_file)
 
     def open(self, request: Request, timeout: int):
-        return urlopen(request, timeout=timeout, context=self.ssl_context)
+        """Pair the original package consumer with node-bound private delivery.
+
+        Existing node credentials/CA stay in this ApiClient; none is exported to a
+        Harness or copied to a transport helper. There is exactly one open attempt.
+        """
+        import hashlib
+        import io
+        import math
+        import re
+        import ssl
+        import time
+        from urllib.parse import urlsplit
+        from urllib.request import Request, HTTPRedirectHandler, HTTPSHandler, ProxyHandler, build_opener
+
+        def refuse(code):
+            raise RuntimeError("private_package_" + code)
+
+        def origin(value):
+            try:
+                value = urlsplit(str(value))
+                port = value.port or (443 if value.scheme.lower() == "https" else 80)
+            except (TypeError, ValueError):
+                refuse("url_invalid")
+            if value.username is not None or value.password is not None or not value.hostname:
+                refuse("url_credentials_or_host")
+            return value, (value.scheme.lower(), value.hostname.lower(), port)
+
+        base, expected = origin(self.base_url)
+        actual, received = origin(request.full_url)
+        is_package = actual.path.startswith("/api/package/")
+        has_auth = any(k.lower() == "authorization" for k, _ in request.header_items())
+        if not is_package and not has_auth:
+            # Preserve existing unrelated unauthenticated transport behavior.
+            return urlopen(request, timeout=timeout, context=self.ssl_context)
+        if received != expected or actual.fragment or actual.username is not None or actual.password is not None:
+            refuse("origin_or_fragment")
+        if type(timeout) not in (int, float) or not math.isfinite(timeout) or timeout <= 0:
+            refuse("timeout_invalid")
+
+        class NoCredentialRedirect(HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                refuse("redirect_forbidden")
+
+        context = self.ssl_context
+        if expected[0] == "https" and (not isinstance(context, ssl.SSLContext) or context.verify_mode != ssl.CERT_REQUIRED or not context.check_hostname):
+            refuse("pinned_CA_required")
+        if not is_package:
+            # Existing JSON/evidence bearer calls retain their body/headers/status,
+            # timeout and original caller retry/lease semantics. Redirects cannot
+            # move those credentials to another request/authority.
+            opener = build_opener(HTTPSHandler(context=context), NoCredentialRedirect())
+            return opener.open(request, timeout=timeout)
+        if expected[0] != "https" or base.path not in ("", "/") or actual.query or actual.fragment:
+            refuse("HTTPS_origin_required")
+        name = actual.path[len("/api/package/"):]
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,179}", name):
+            refuse("basename_invalid")
+        if name.endswith(".zip"):
+            limit = 4 * 1024 * 1024
+        elif name.endswith(".json"):
+            limit = 1024 * 1024
+        elif name == "worker_admin_recovery_v112346.ps1":
+            limit = 65536
+        else:
+            refuse("kind_unsupported")
+        if not isinstance(self.token, str) or not 0 < len(self.token) <= 4096 or any(not 33 <= ord(c) <= 126 for c in self.token):
+            refuse("node_credential_missing")
+        if request.get_method() != "GET" or request.data is not None:
+            refuse("GET_only")
+        headers = {k:v for k,v in request.header_items() if k.lower() not in {"authorization", "proxy-authorization"}}
+        if has_auth and request.get_header("Authorization") != "Bearer " + self.token:
+            refuse("credential_override")
+        headers.update({"Authorization":"Bearer " + self.token, "Accept-Encoding":"identity", "Cache-Control":"no-cache"})
+        private_request = Request(request.full_url, headers=headers, method="GET")
+        opener = build_opener(ProxyHandler({}), HTTPSHandler(context=context), NoCredentialRedirect())
+        budget = min(float(timeout), 90.0)
+        began = time.monotonic()
+        with opener.open(private_request, timeout=min(budget, 10.0)) as response:
+            if response.status != 200 or response.geturl() != request.full_url:
+                refuse("response_or_redirect")
+            if response.headers.get("X-QF-Package-Access") != "node-bound-v1":
+                refuse("paired_server_required")
+            if response.headers.get("Transfer-Encoding") or response.headers.get("Content-Encoding", "identity").lower() not in ("", "identity"):
+                refuse("response_encoding")
+            length = response.headers.get("Content-Length", "")
+            if not re.fullmatch(r"[0-9]{1,10}", length) or not 0 < int(length) <= limit:
+                refuse("response_length_bound")
+            expected_hash = response.headers.get("X-Content-SHA256", "")
+            if not re.fullmatch(r"[0-9a-f]{64}", expected_hash):
+                refuse("response_hash_missing")
+            cache = response.headers.get("Cache-Control", "").lower()
+            vary = {item.strip().lower() for item in response.headers.get("Vary", "").split(",")}
+            if "private" not in cache or "no-store" not in cache or "authorization" not in vary:
+                refuse("private_cache_contract")
+            # HTTPResponse.read(amt) may wait until amt bytes accumulate while a
+            # drip-fed socket remains non-idle. read1 performs at most one
+            # underlying read; there is no unbounded fallback to read(amt).
+            read_once = getattr(response, "read1", None)
+            if not callable(read_once):
+                refuse("bounded_read1_required")
+            chunks = []; size = 0; digest = hashlib.sha256()
+            while True:
+                if time.monotonic() - began >= budget:
+                    refuse("read_time_bound")
+                chunk = read_once(min(65536, limit + 1 - size))
+                if time.monotonic() - began >= budget:
+                    refuse("read_time_bound")
+                if not chunk:
+                    break
+                size += len(chunk)
+                if size > limit or size > int(length):
+                    refuse("read_byte_bound")
+                digest.update(chunk); chunks.append(chunk)
+            if size != int(length) or digest.hexdigest() != expected_hash:
+                refuse("length_or_hash_mismatch")
+            data = b"".join(chunks)
+            response_headers = response.headers
+        # All package consumers, including metadata bundle callers, see only the
+        # already-bounded/verified snapshot; original downstream hash/claim/manifest
+        # checks remain necessary and unchanged.
+        class VerifiedPackageSnapshot(io.BytesIO):
+            status = 200
+            headers = response_headers
+            def geturl(self):
+                return request.full_url
+        return VerifiedPackageSnapshot(data)
 
     def _request(self, method: str, path: str, payload: Optional[dict] = None,
                  headers_extra: Optional[dict] = None, timeout: Optional[int] = None) -> dict:
@@ -725,6 +857,7 @@ class LocalWorker:
             os.environ.get("QUANT_FABRIC_ACTIVATION_NONCE") or ""
         ).strip()
         self._current_claim_context: dict = {}
+        self._research_d_state_lock = threading.RLock()
         self._startup_owner = str(
             os.environ.get("QUANT_FABRIC_STARTUP_OWNER") or "worker_process"
         ).strip()
@@ -740,6 +873,8 @@ class LocalWorker:
             "consecutive_failures": 0,
             "api_timeout_sec": int(self.config.get("api_timeout_sec", 15)),
         }
+        import qf_d_controlled_parent_participants_v1 as _d_parent_participants
+        _d_parent_participants.install_from_constructor(self)
 
     def _load_config(self, path):
         with open(path) as f: return json.load(f)
@@ -804,6 +939,8 @@ class LocalWorker:
         return True
 
     def _release_instance_lock(self) -> None:
+        from qf_typed_resource_heartbeat_r1 import retire_and_drain
+        retire_and_drain(self, final=True)
         handle = self._instance_lock_handle
         if not handle:
             return
@@ -978,9 +1115,152 @@ class LocalWorker:
         atomic_write_json(self._runtime_identity_path, payload)
         return payload
 
+    def _verify_existing_host_supervisor_readonly(self) -> dict:
+        """Verify the actual old Host; never move its Task during a child update.
+
+        The startup-owner string is only a required consistency field. Native
+        process, Task, held-file, config, pointer and package checks below are
+        the evidence. Failure never falls through to installer/Task repair.
+        An actual new Host body or a non-Host startup uses the original explicit
+        install/handoff route, not this existing-Host preservation branch.
+        """
+        try:
+            from contextlib import ExitStack
+            import xml.etree.ElementTree as ET
+            import qf_d_config_origin as origin
+            import qf_host_handoff as h
+            h.require(self.node_id == "local-01" and
+                      self._startup_owner == "task_scheduler_worker_host",
+                      "actual_existing_Host_owner_required")
+            identity = (self.node_id, self._runtime_instance_id, self._runtime_source_hash,
+                        self._startup_owner, self._activation_nonce, os.getpid(), sys.executable)
+            package = Path(__file__).resolve().parent
+            manifest, manifest_sha = h.package()
+            h.require(h.PACKAGE == package and Path(self.config_path) == h.CONFIG and
+                      Path(self.work_dir) == h.WORK and
+                      manifest["source_hash"] == self._runtime_source_hash and
+                      normalize_worker_version(manifest.get("worker_version") or
+                          manifest.get("current_worker_version")) == normalize_worker_version(VERSION),
+                      "current_startup_package_identity")
+            with ExitStack() as held:
+                chain = held.enter_context(origin.HostProcessChain())
+                proof = origin.host_metadata(self, chain)
+                native = h.Native()
+                snapshot = native.ps("snapshot", pid=os.getpid())
+                process = snapshot["process"]
+                parent = native.process(chain.host_pid)
+                h.require(snapshot["owner_sid"] == "S-1-5-18" and
+                          process["sid"] == parent["sid"] == "S-1-5-18" and
+                          process["session_id"] == parent["session_id"] == 0 and
+                          process["pid"] == os.getpid() and parent["pid"] == chain.host_pid and
+                          str(process["created"]) == str(chain.rows[0]["created_100ns"]) and
+                          str(parent["created"]) == str(chain.rows[-1]["created_100ns"]) and
+                          Path(process["image"]) == Path(chain.rows[0]["image"]),
+                          "actual_SYSTEM_session_and_chain_required")
+                args = native.argv(process)
+                h.require(len(args) == 4 and Path(args[1]) == package / "local_worker_client.py" and
+                          args[2] == "-c" and Path(args[3]) == h.CONFIG and
+                          Path(args[0]) in {Path(sys.executable),
+                              Path(getattr(sys, "_base_executable", sys.executable))},
+                          "actual_current_Worker_argv_required")
+                actual_host = native.host_source(parent)
+                h.require(actual_host == Path(proof["parent"]["host_path"]) ==
+                          Path(proof["scheduled"]["host_path"]),
+                          "actual_same_Host_path_required")
+                host_dir = actual_host.parent
+                task = snapshot["task"]
+                expected = '-NoProfile -ExecutionPolicy Bypass -File "%s" -NodeId "local-01" -ConfigPath "%s"' % (actual_host, h.CONFIG)
+                h.require(task["enabled"] is True and task["execute"].lower() in
+                          {"powershell.exe", h.SYSTEM_POWERSHELL.lower()} and
+                          task["arguments"] == expected and Path(task["working_directory"]) == host_dir and
+                          re.fullmatch("[0-9a-f]{64}", task["definition_sha256"]) is not None,
+                          "actual_existing_Task_binding_required")
+                xml = task["xml"]
+                h.require(type(xml) is str and len(xml.encode()) <= 65536 and
+                          "<!DOCTYPE" not in xml.upper() and "<!ENTITY" not in xml.upper(),
+                          "actual_existing_Task_XML_required")
+                tree = ET.fromstring(xml)
+                ns = "{http://schemas.microsoft.com/windows/2004/02/mit/task}"
+                h.require(tree.tag == ns + "Task" and
+                          len(tree.findall("./" + ns + "Principals/" + ns + "Principal")) == 1 and
+                          tree.findtext("./" + ns + "Principals/" + ns + "Principal/" + ns + "UserId") in
+                              {"SYSTEM", "S-1-5-18"} and
+                          tree.findtext("./" + ns + "Settings/" + ns + "MultipleInstancesPolicy") == "IgnoreNew" and
+                          tree.findtext("./" + ns + "Settings/" + ns + "ExecutionTimeLimit") == "PT0S" and
+                          not any(node.tag == ns + "Repetition" for node in tree.iter()),
+                          "actual_existing_Task_principal_settings_required")
+                rows = manifest["files"]
+                files = native.fs
+                observed = []
+                def hold(path, maximum):
+                    handle = held.enter_context(files.handle(path))
+                    before = files.facts(handle)
+                    raw = files.bytes_from(handle, maximum)
+                    h.require(before == files.facts(handle) and len(raw) == before["size"],
+                              "held_Host_source_changed")
+                    pin = hashlib.sha256(raw).hexdigest()
+                    observed.append((path, handle, before, pin, maximum))
+                    return before, pin
+                body_pin = None
+                for name in ("WorkerHost.ps1", "install_scheduled_task_local_01.ps1",
+                             "Install-WorkerHostScheduledTask.ps1"):
+                    selected = [row for row in rows if row["path"] == name]
+                    h.require(len(selected) == 1, "installed_source_nonunique")
+                    current, current_sha = hold(package / name, 65536)
+                    old, old_sha = hold(host_dir / name, 65536)
+                    h.require(current["size"] == old["size"] == selected[0]["size_bytes"] and
+                              current_sha == old_sha == selected[0]["sha256"],
+                              "existing_Host_and_installers_body_changed_explicit_handoff_required")
+                    if name == "WorkerHost.ps1":
+                        scheduled, scheduled_sha = hold(Path(proof["scheduled"]["host_path"]), 65536)
+                        h.require(old == scheduled and old_sha == scheduled_sha,
+                                  "actual_Host_physical_object_changed")
+                        body_pin = current_sha
+                origin.verify_host(proof, str(self.config_path), body_pin)
+                hold(h.CONFIG, 256 * 1024)
+                _, pointer_sha = hold(h.WORK / "active_worker_release.json", 524288)
+                pointer = h.decode(h.read(h.WORK / "active_worker_release.json", 524288))
+                h.require(Path(pointer["release_dir"]) == package and
+                          pointer["source_hash"] == self._runtime_source_hash and
+                          pointer["activation_nonce"] == self._activation_nonce and
+                          normalize_worker_version(pointer["worker_version"]) == normalize_worker_version(VERSION),
+                          "actual_current_release_pointer_required")
+                chain.recheck()
+                # Explicit arguments cannot re-enter this startup-only branch.
+                result = self._ensure_persistent_supervisor_contract(installer_dir=host_dir, verify_only=True)
+                h.require(result.get("status") == "installed", "original_VerifyOnly_failed")
+                after = native.ps("snapshot", pid=os.getpid())
+                h.require(after == snapshot and native.process(chain.host_pid) == parent and
+                          h.package()[1] == manifest_sha and
+                          hashlib.sha256(h.read(h.WORK / "active_worker_release.json", 524288)).hexdigest() == pointer_sha and
+                          identity == (self.node_id, self._runtime_instance_id, self._runtime_source_hash,
+                              self._startup_owner, self._activation_nonce, os.getpid(), sys.executable),
+                          "existing_Host_Task_or_current_Worker_changed")
+                again = origin.host_metadata(self, chain)
+                origin.verify_host(again, str(self.config_path), body_pin)
+                h.require(all(again.get(key) == proof.get(key) for key in
+                              ("parent", "scheduled", "task_binding_sha256", "parent_pid", "principal", "token_sid")) and
+                          all(files.facts(handle) == before and
+                              files.fingerprint(path, maximum) == {"object": before, "sha256": pin}
+                              for path, handle, before, pin, maximum in observed),
+                          "existing_Host_custody_changed")
+                chain.recheck()
+            result.update(existing_Host_strictly_preserved=True,
+                          new_Task_or_Host_requested=False,
+                          direct_signer_or_research_authority=False)
+            return result
+        except Exception as error:
+            return {"status": "failed", "durability_level": "HOLD_EXISTING_HOST_UNMODIFIED",
+                    "reason": "existing_Host_verification_failed_no_automatic_reinstall",
+                    "error_class": type(error).__name__, "raw_error_exported": False,
+                    "new_Task_or_Host_requested": False}
+
     def _ensure_persistent_supervisor_contract(self, installer_dir=None, verify_only=False) -> dict:
         if platform.system() != "Windows":
             return {"status": "skipped", "reason": "non_windows"}
+        if (installer_dir is None and not verify_only and self.node_id == "local-01"
+                and self._startup_owner == "task_scheduler_worker_host"):
+            return self._verify_existing_host_supervisor_readonly()
         package_dir = Path(installer_dir) if installer_dir else Path(__file__).resolve().parent
         installer = package_dir / f"install_scheduled_task_{self.node_id.replace('-', '_')}.ps1"
         if not installer.exists():
@@ -1042,18 +1322,28 @@ class LocalWorker:
         }
 
     def _write_active_task_state(self, task: dict, phase: str, **extra) -> None:
-        payload = {
-            "schema_version": "worker_active_task_state_v1",
-            "node_id": self.node_id,
-            "runtime_instance_id": self._runtime_instance_id,
-            "task": task,
-            "task_id": task.get("task_id", ""),
-            "task_type": task.get("task_type", ""),
-            "phase": phase,
-            "updated_at": now_iso(),
-        }
-        payload.update(extra)
-        atomic_write_json(self._active_task_state_path, payload)
+        with self._research_d_state_lock:
+            payload = {
+                "schema_version": "worker_active_task_state_v1",
+                "node_id": self.node_id,
+                "runtime_instance_id": self._runtime_instance_id,
+                "task": task,
+                "task_id": task.get("task_id", ""),
+                "task_type": task.get("task_type", ""),
+                "phase": phase,
+                "updated_at": now_iso(),
+            }
+            payload.update(extra)
+            io = getattr(self, "_research_d_io", None)
+            if io is not None and hasattr(io, "preserve_received_lease"):
+                payload = io.preserve_received_lease(payload)
+            self._research_d_atomic_active_state(payload)
+
+    def _research_d_atomic_active_state(self, payload):
+        with self._research_d_state_lock:
+            import qf_d_finite_positive_operational_bootstrap_v6 as _d_positive
+            payload = __import__('qf_active_state_results').prepare(self, payload, _d_positive.preserve_active_state)
+            __import__('qf_active_state_results').write(self, payload)
 
     def _claim_context_for_task(self, task_id: str) -> dict:
         context = dict(self._current_claim_context)
@@ -1074,13 +1364,21 @@ class LocalWorker:
         }
 
     def _clear_active_task_state(self) -> None:
-        try:
-            self._active_task_state_path.unlink(missing_ok=True)
-        except Exception as exc:
-            self.logger.warning(f"Failed to clear active task state: {exc}")
+        with self._research_d_state_lock:
+            import qf_d_finite_positive_operational_bootstrap_v6 as _d_positive
+            __import__('qf_active_state_results').guard_clear(self, _d_positive.require_active_state_clearable)
+            try:
+                self._active_task_state_path.unlink(missing_ok=True)
+            except Exception as exc:
+                self.logger.warning(f"Failed to clear active task state: {exc}")
 
     def _task_outbox_pending(self, task_id: str) -> bool:
-        for directory in (self.result_outbox_dir, self.evidence_outbox_dir):
+        directories = [self.result_outbox_dir, self.evidence_outbox_dir]
+        io = getattr(self, "_research_d_io", None)
+        if io is not None:
+            directories.extend(io.outbox_dirs("result"))
+            directories.extend(io.outbox_dirs("evidence"))
+        for directory in directories:
             for meta_path in directory.glob("*.json"):
                 try:
                     meta = json.loads(meta_path.read_text(encoding="utf-8"))
@@ -1094,6 +1392,13 @@ class LocalWorker:
     def _release_local_task_after_commit(self, task: dict) -> bool:
         task_id = str(task.get("task_id") or "")
         if not task_id or self._task_outbox_pending(task_id):
+            return False
+        io = getattr(self, "_research_d_io", None)
+        if io is not None:
+            # Storage settlement failure holds reservation, not unrelated work.
+            io.settle_before_release(task)
+        from qf_host_handoff import note_settled
+        if not note_settled(self, task):
             return False
         self._write_active_task_state(task, "ACKED", acknowledged_at=now_iso())
         self.config["current_task"] = ""
@@ -1117,12 +1422,18 @@ class LocalWorker:
 
     def _restore_durable_task_state(self) -> dict:
         try:
-            state = json.loads(self._active_task_state_path.read_text(encoding="utf-8"))
-        except Exception:
+            state = __import__('qf_active_state_results').restore_state(self)
+            state = __import__('qf_active_state_results').reconcile_recorded_ack_if_available(self, state)
+        except FileNotFoundError:
             return {"restored": False, "reason": "no_active_task_state"}
         phase = str(state.get("phase") or "")
         task = state.get("task") if isinstance(state.get("task"), dict) else {}
         task_id = str(state.get("task_id") or task.get("task_id") or "")
+        if phase == "ACKED" and __import__('qf_active_state_results').LEGACY_FIELD in state:
+            if not self._release_local_task_after_commit(task):
+                return {"restored": False, "reason": "legacy_ACKED_original_release_held"}
+            __import__('qf_active_state_results').finish_legacy_release(self, task)
+            return {"restored": False, "reason": "legacy_ACKED_original_release_complete"}
         if not task_id or phase in {"ACKED", "ABANDONED_BY_FENCE"}:
             self._clear_active_task_state()
             return {"restored": False, "reason": f"terminal_local_phase:{phase}"}
@@ -1133,6 +1444,7 @@ class LocalWorker:
             "COMMITTING",
             "RESULT_QUEUED",
             "WAITING_HANDOFF",
+            "WAITING_SUPERVISOR_RESTART",
         }:
             return {"restored": False, "reason": f"unsupported_phase:{phase}"}
         self.config["current_task"] = task_id
@@ -1144,17 +1456,18 @@ class LocalWorker:
         }
         state["restored_at"] = now_iso()
         state["restored_by_runtime_instance_id"] = self._runtime_instance_id
-        atomic_write_json(self._active_task_state_path, state)
+        self._research_d_atomic_active_state(state)
         return {"restored": True, "task_id": task_id, "phase": phase}
 
     def _resume_interrupted_commit(self) -> dict:
         try:
-            state = json.loads(self._active_task_state_path.read_text(encoding="utf-8"))
-        except Exception:
+            state = __import__('qf_active_state_results').read_state(self)
+        except FileNotFoundError:
             return {"resumed": False, "reason": "no_active_task_state"}
+        state = __import__('qf_active_state_results').recover_prepared(self, state)
         if state.get("phase") != "COMMITTING":
             return {"resumed": False, "reason": f"phase:{state.get('phase')}"}
-        result = state.get("result_record")
+        result = __import__('qf_active_state_results').result_record(self, state)
         task = state.get("task") if isinstance(state.get("task"), dict) else {}
         if not isinstance(result, dict) or not task.get("task_id"):
             return {"resumed": False, "reason": "commit_payload_missing"}
@@ -1166,7 +1479,9 @@ class LocalWorker:
             task=task,
         )
         self.flush_outbox()
-        if result.get("restart_after_result"):
+        if result.get("supervisor_restart_after_result"):
+            self._write_active_task_state(task, "WAITING_SUPERVISOR_RESTART", result_response=response or {})
+        elif result.get("restart_after_result"):
             self._write_active_task_state(
                 task,
                 "WAITING_HANDOFF",
@@ -1175,6 +1490,7 @@ class LocalWorker:
             )
         elif not self._release_local_task_after_commit(task):
             self._write_active_task_state(task, "RESULT_QUEUED", result_response=response or {})
+        __import__('qf_active_state_results').finish_legacy_release(self, task)
         return {"resumed": True, "task_id": task["task_id"], "response": response or {}}
 
     def _perform_update_handoff_if_ready(self) -> dict:
@@ -1187,6 +1503,8 @@ class LocalWorker:
         task_id = str(state.get("task_id") or "")
         if self._task_outbox_pending(task_id):
             return {"ok": False, "reason": "result_or_evidence_outbox_pending"}
+        from qf_typed_resource_heartbeat_r1 import retire_and_drain
+        retire_and_drain(self)
         handoff = self._activate_staged_release_and_handoff()
         self._write_active_task_state(
             state.get("task") if isinstance(state.get("task"), dict) else {"task_id": task_id},
@@ -1214,6 +1532,18 @@ class LocalWorker:
             return {"ok": False, "reason": "result_or_evidence_outbox_pending"}
         if self._startup_owner != "task_scheduler_worker_host":
             return {"ok": False, "reason": f"worker_host_not_owner:{self._startup_owner}"}
+        try:
+            from qf_host_handoff import note_settled, exit_decision
+            decision = exit_decision(self, task) if note_settled(self, task) else "HOLD"
+        except Exception:
+            decision = "HOLD"
+        if decision != "GO":
+            if decision == "HOLD":
+                self._write_active_task_state(task, "WAITING_SUPERVISOR_RESTART",
+                    result_response=state.get("result_response") or {}, original_result_settled=True)
+            return {"ok": False, "reason": "host_handoff_" + decision.lower()}
+        from qf_typed_resource_heartbeat_r1 import retire_and_drain
+        retire_and_drain(self)
         if not self._release_local_task_after_commit(task):
             return {"ok": False, "reason": "local_task_commit_not_released"}
         self._write_runtime_identity("supervisor_restart_requested")
@@ -1485,17 +1815,58 @@ class LocalWorker:
 
     def _fetch_worker_manifest(self, url=None, timeout=30):
         manifest_url = url or self._manifest_url()
+        from urllib.parse import urlsplit
+        value = urlsplit(str(manifest_url))
+        if not value.path.startswith("/api/package/") or not value.path.endswith(".json"):
+            raise RuntimeError("private_package_manifest_route_required")
         req = Request(manifest_url, headers={"User-Agent": f"quant-fabric-worker/{VERSION}"})
         with self.client.open(req, timeout=timeout) as response:
-            return json.loads(response.read().decode("utf-8"))
+            raw = response.read(1024 * 1024 + 1)
+        if not 0 < len(raw) <= 1024 * 1024:
+            raise RuntimeError("private_package_manifest_byte_bound")
+        value = json.loads(raw.decode("utf-8"))
+        if type(value) is not dict:
+            raise RuntimeError("private_package_manifest_object")
+        return value
 
     def _local_package_hash(self):
         return str(self._local_package_identity().get("package_hash") or "")
 
     def _download_url_to_file(self, url, dest, timeout=300):
+        from urllib.parse import urlsplit
+        from pathlib import Path
+        import hashlib
+        import os
+        import stat
+        value = urlsplit(str(url))
+        if not value.path.startswith("/api/package/") or not value.path.endswith(".zip"):
+            raise RuntimeError("private_package_ZIP_route_required")
         req = Request(url, headers={"User-Agent": f"quant-fabric-worker/{VERSION}"})
         with self.client.open(req, timeout=timeout) as response:
-            dest.write_bytes(response.read())
+            payload = response.read(4 * 1024 * 1024 + 1)
+        if not 0 < len(payload) <= 4 * 1024 * 1024:
+            raise RuntimeError("private_package_ZIP_byte_bound")
+        destination = Path(dest).absolute()
+        if destination.parent.resolve(strict=True) != destination.parent or destination.is_symlink():
+            raise RuntimeError("private_package_destination_alias")
+        if os.path.lexists(destination):
+            before = destination.lstat()
+            if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size != len(payload):
+                raise RuntimeError("private_package_destination_conflict")
+            with destination.open("rb") as handle:
+                existing = handle.read(len(payload) + 1)
+                after = os.fstat(handle.fileno())
+            signature = lambda s:(s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
+            if signature(before) != signature(after) or signature(before) != signature(destination.lstat()) or existing != payload:
+                raise RuntimeError("private_package_destination_conflict")
+            return dest  # Same immutable received bytes: no second write/download task.
+        # Payload already passed the transport length/hash bounds before a write.
+        # A disk failure retains the partial original destination for reconciliation;
+        # no overwrite/delete/retry/fallback of that evidence is performed here.
+        with destination.open("xb") as handle:
+            if handle.write(payload) != len(payload):
+                raise RuntimeError("private_package_destination_short_write")
+            handle.flush(); os.fsync(handle.fileno())
         return dest
 
     @staticmethod
@@ -1670,7 +2041,8 @@ class LocalWorker:
     def _research_artifact_compact_workspace(self, identity):
         """Full immutable identity selects a cache; attempts never name task IDs."""
         workspace_id = hashlib.sha256(self._research_artifact_canonical_json(identity)).hexdigest()
-        root = self.work_dir / ".qf_ra"
+        io = getattr(self, "_research_d_io", None)
+        root = io.active_path("artifact") if io is not None and io.active else self.work_dir / ".qf_ra"
         final = root / workspace_id
         stage = root / ("." + uuid.uuid4().hex + ".part")
         for path in (self.work_dir, root, final, stage):
@@ -2164,6 +2536,8 @@ class LocalWorker:
         handoff launcher is used only while migrating an older installation;
         launcher creation/health is proven before the current worker exits.
         """
+        import qf_worker_lifecycle as lifecycle
+
         pending_path = self.work_dir / "pending_worker_release.json"
         active_path = self.work_dir / "active_worker_release.json"
         try:
@@ -2184,29 +2558,22 @@ class LocalWorker:
                 "actual": actual_source_hash,
             }
         try:
-            previous = json.loads(active_path.read_text(encoding="utf-8"))
-        except Exception:
-            previous = {
+            active = lifecycle.activate_pointer(self.work_dir, pending, {
                 "release_dir": str(Path(__file__).resolve().parent),
                 "worker_version": VERSION,
                 "source_hash": self._runtime_source_hash,
-            }
-        activation_nonce = str(pending.get("activation_nonce") or uuid.uuid4().hex)
-        active = dict(pending)
-        active.update({
-            "schema_version": "worker_active_release_pointer_v1",
-            "status": "ACTIVATING",
-            "activation_nonce": activation_nonce,
-            "activated_at": now_iso(),
-            "previous_release": previous,
-        })
-        atomic_write_json(active_path, active)
+            }, now_iso())
+        except Exception as exc:
+            return {"ok": False, "reason": "release_pointer_custody_failed",
+                    "error_class": type(exc).__name__}
+        activation_nonce = active["activation_nonce"]
+        active_sha256 = hashlib.sha256(lifecycle._encoded(active)).hexdigest()
         pending["status"] = "ACTIVATING"
         pending["activated_at"] = active["activated_at"]
         atomic_write_json(pending_path, pending)
 
         def rollback_pointer(reason: str) -> dict:
-            atomic_write_json(active_path, previous)
+            lifecycle.rollback_pointer(self.work_dir, active_sha256)
             pending["status"] = "STAGED_HANDOFF_RETRY"
             pending["last_handoff_error"] = reason
             pending["last_handoff_attempt_at"] = now_iso()
@@ -2283,38 +2650,55 @@ class LocalWorker:
 
 
     def _queue_evidence_outbox(self, task_id, file_path, evidence_type, error):
+        import qf_d_controlled_parent_participants_v1 as _d_parent_participants
+        _d_parent_permit = _d_parent_participants.enter(self, '_queue_evidence_outbox')
+        if _d_parent_permit is None:
+            return _d_parent_participants.held_result('_queue_evidence_outbox')
         try:
-            src = Path(file_path)
-            queued_name = f"{task_id}_{int(time.time())}_{src.name}"
-            queued_file = self.evidence_outbox_dir / queued_name
-            shutil.copy2(src, queued_file)
-            meta = {
-                "kind": "evidence",
-                "task_id": task_id,
-                "node_id": self.node_id,
-                "evidence_type": evidence_type,
-                "source_path": str(src),
-                "queued_file": str(queued_file),
-                "error": str(error)[:500],
-                "queued_at": now_iso(),
-                "attempts": 0,
-                "claim_context": self._claim_context_for_task(task_id),
-            }
-            meta_path = self.evidence_outbox_dir / f"{queued_name}.json"
-            meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-            return {"status": "queued_outbox", "outbox_meta": str(meta_path), "queued_file": str(queued_file), "error": str(error)}
-        except Exception as exc:
-            return {"status": "failed", "error": f"queue_evidence_outbox_failed: {exc}; original={error}"}
+            try:
+                directory = self._research_outbox_for(task_id, "evidence", self.evidence_outbox_dir)
+                src = Path(file_path)
+                queued_name = f"{task_id}_{int(time.time())}_{src.name}"
+                queued_file = directory / queued_name
+                shutil.copy2(src, queued_file)
+                meta = {
+                    "kind": "evidence",
+                    "task_id": task_id,
+                    "node_id": self.node_id,
+                    "evidence_type": evidence_type,
+                    "source_path": str(src),
+                    "queued_file": str(queued_file),
+                    "error": str(error)[:500],
+                    "queued_at": now_iso(),
+                    "attempts": 0,
+                    "claim_context": self._claim_context_for_task(task_id),
+                }
+                meta_path = directory / f"{queued_name}.json"
+                meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+                return {"status": "queued_outbox", "outbox_meta": str(meta_path), "queued_file": str(queued_file), "error": str(error)}
+            except Exception as exc:
+                return {"status": "failed", "error": f"queue_evidence_outbox_failed: {exc}; original={error}"}
+        finally:
+            _d_parent_participants.leave(self, _d_parent_permit)
 
     def _queue_pending_result(self, payload, error):
+        import qf_d_controlled_parent_participants_v1 as _d_parent_participants
+        _d_parent_permit = _d_parent_participants.enter(self, '_queue_pending_result')
+        if _d_parent_permit is None:
+            return _d_parent_participants.held_result('_queue_pending_result')
         try:
-            task_id = payload.get("task_id", "unknown")
-            meta_path = self.result_outbox_dir / f"pending_result_{task_id}_{int(time.time())}.json"
-            meta = {"kind": "result", "payload": payload, "error": str(error)[:500], "queued_at": now_iso(), "attempts": 0}
-            meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-            return {"status": "queued_pending_result", "outbox_meta": str(meta_path), "task_id": task_id}
-        except Exception as exc:
-            return {"status": "failed", "error": f"queue_pending_result_failed: {exc}; original={error}"}
+            import qf_worker_lifecycle as lifecycle
+
+            try:
+                if type(error) is __import__('qf_active_state_results').PreparedRecord:
+                    return __import__('qf_active_state_results').stage_in_original_queue(self, payload, error)
+                directory = self._research_outbox_for(payload["task_id"], "result", self.result_outbox_dir)
+                return lifecycle.queue_result(directory, payload, error, now_iso())
+            except Exception as exc:
+                return {"status": "failed", "error": "queue_pending_result_failed",
+                        "error_class": type(exc).__name__}
+        finally:
+            _d_parent_participants.leave(self, _d_parent_permit)
 
     def _upload_evidence_once(
         self, task_id, file_path, evidence_type, claim_context: Optional[dict] = None,
@@ -2353,55 +2737,131 @@ class LocalWorker:
     def flush_outbox(self):
         self._flush_evidence_outbox()
         self._flush_result_outbox()
+        io = getattr(self, "_research_d_io", None)
+        if io is not None:
+            for directory in io.outbox_dirs("evidence"):
+                self._flush_evidence_outbox(directory)
+            for directory in io.outbox_dirs("result"):
+                self._flush_result_outbox(directory)
 
-    def _flush_evidence_outbox(self):
-        for meta_path in sorted(self.evidence_outbox_dir.glob("*.json")):
-            try:
-                meta = json.loads(meta_path.read_text(encoding="utf-8"))
-                queued_file = Path(meta.get("queued_file", ""))
-                if not queued_file.exists():
-                    meta_path.unlink(missing_ok=True)
-                    continue
-                result = self._upload_evidence_once(
-                    meta.get("task_id", ""),
-                    str(queued_file),
-                    meta.get("evidence_type", "generic"),
-                    claim_context=meta.get("claim_context") or None,
-                )
-                if result.get("status") == "stored" or result.get("file_id"):
-                    self.logger.info(f"Outbox evidence flushed: {meta.get('task_id')} -> {result.get('file_id')}")
-                    queued_file.unlink(missing_ok=True)
-                    meta_path.unlink(missing_ok=True)
-                    self.hub_valve.record_success()
-            except Exception as exc:
-                try:
-                    meta = json.loads(meta_path.read_text(encoding="utf-8"))
-                    meta["attempts"] = int(meta.get("attempts", 0)) + 1
-                    meta["last_error"] = str(exc)[:500]
-                    meta["last_attempt_at"] = now_iso()
-                    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-                except Exception:
-                    pass
-                self.logger.warning(f"Outbox evidence flush delayed: {meta_path.name}: {exc}")
+    def _research_outbox_for(self, task_id, kind, default):
+        io = getattr(self, "_research_d_io", None)
+        return io.outbox_for(task_id, kind, default) if io is not None else default
 
-    def _flush_result_outbox(self):
-        for meta_path in sorted(self.result_outbox_dir.glob("*.json")):
+    def _research_note_ack(self, payload, response):
+        io = getattr(self, "_research_d_io", None)
+        if io is not None:
             try:
-                meta = json.loads(meta_path.read_text(encoding="utf-8"))
-                payload = meta.get("payload") or {}
-                resp = retry_request(lambda: self.client.post("/api/task/result", payload), self.logger, max_retries=2)
-                self.logger.info(f"Outbox result flushed: {payload.get('task_id')} -> {resp.get('status')}")
-                meta_path.unlink(missing_ok=True)
-            except Exception as exc:
+                io.observe_ack(payload, response)
+            except Exception:
+                self.logger.warning("Research storage ACK checkpoint held; reservation unchanged")
+
+    def _flush_evidence_outbox(self, directory=None):
+        import qf_d_controlled_parent_participants_v1 as _d_parent_participants
+        _d_parent_permit = _d_parent_participants.enter(self, '_flush_evidence_outbox')
+        if _d_parent_permit is None:
+            return None
+        try:
+            directory = self.evidence_outbox_dir if directory is None else directory
+            for meta_path in sorted(directory.glob("*.json")):
+                meta_valid = False
                 try:
+                    if meta_path.is_symlink() or getattr(meta_path.lstat(), "st_file_attributes", 0) & 0x400:
+                        continue
+                    if meta_path.name.startswith(('source-capsule-', 'ft9-result-')) and meta_path.name.endswith(('.zip.json', '.evidence.json')):
+                        import qf_ft9_evidence_transport_r1 as _ft9_evidence
+                        from qf_typed_migration_r2 import loaded as _ft9_loaded
+                        _ft9_loaded.module(_ft9_evidence)
+                        _ft9_evidence.replay(self, meta_path, directory)
+                        continue
                     meta = json.loads(meta_path.read_text(encoding="utf-8"))
-                    meta["attempts"] = int(meta.get("attempts", 0)) + 1
-                    meta["last_error"] = str(exc)[:500]
-                    meta["last_attempt_at"] = now_iso()
-                    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-                except Exception:
-                    pass
-                self.logger.warning(f"Outbox result flush delayed: {meta_path.name}: {exc}")
+                    # Payload JSON and retry metadata share this directory. Only an
+                    # exact sibling sidecar may drive upload, mutation or deletion.
+                    if not isinstance(meta, dict) or meta.get("kind") != "evidence":
+                        continue
+                    queued_name = meta.get("queued_file")
+                    if not isinstance(queued_name, str) or not queued_name:
+                        continue
+                    queued_file = Path(queued_name)
+                    if (queued_file.parent.resolve() != directory.resolve()
+                            or meta_path.name != queued_file.name + ".json"
+                            or not isinstance(meta.get("task_id"), str) or not meta["task_id"]
+                            or not isinstance(meta.get("evidence_type"), str) or not meta["evidence_type"]):
+                        continue
+                    meta_valid = True
+                    if (not queued_file.is_file() or queued_file.is_symlink()
+                            or getattr(queued_file.lstat(), "st_file_attributes", 0) & 0x400):
+                        raise ValueError("outbox_payload_missing_or_not_plain")
+                    result = self._upload_evidence_once(
+                        meta.get("task_id", ""),
+                        str(queued_file),
+                        meta.get("evidence_type", "generic"),
+                        claim_context=meta.get("claim_context") or None,
+                    )
+                    if result.get("status") == "stored" or result.get("file_id"):
+                        self.logger.info(f"Outbox evidence flushed: {meta.get('task_id')} -> {result.get('file_id')}")
+                        queued_file.unlink(missing_ok=True)
+                        meta_path.unlink(missing_ok=True)
+                        self.hub_valve.record_success()
+                except Exception as exc:
+                    try:
+                        if meta_path.name.startswith(('source-capsule-', 'ft9-result-')) and meta_path.name.endswith(('.zip.json', '.evidence.json')):
+                            continue
+                        if not meta_valid:
+                            continue
+                        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                        meta["attempts"] = int(meta.get("attempts", 0)) + 1
+                        meta["last_error"] = type(exc).__name__
+                        meta["last_attempt_at"] = now_iso()
+                        meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+                    except Exception:
+                        pass
+                    self.logger.warning(f"Outbox evidence flush delayed: {meta_path.name}: {type(exc).__name__}")
+        finally:
+            _d_parent_participants.leave(self, _d_parent_permit)
+
+    def _flush_result_outbox(self, directory=None):
+        import qf_d_controlled_parent_participants_v1 as _d_parent_participants
+        _d_parent_permit = _d_parent_participants.enter(self, '_flush_result_outbox')
+        if _d_parent_permit is None:
+            return None
+        try:
+            import qf_worker_lifecycle as lifecycle
+
+            directory = self.result_outbox_dir if directory is None else directory
+            for meta_path in sorted(directory.glob("*.json")):
+                raw = None
+                try:
+                    if __import__('qf_active_state_results').flush_managed(self, meta_path):
+                        continue
+                    if lifecycle.result_is_held(meta_path):
+                        continue
+                    raw, meta = lifecycle.read_result(meta_path)
+                    payload = meta["payload"]
+                    resp = retry_request(lambda: lifecycle.post_result(self.client, payload), self.logger, max_retries=2)
+                    from qf_host_handoff import note_ack
+                    note_ack(self, payload, resp)
+                    self._research_note_ack(payload, resp)
+                    self.logger.info(f"Outbox result flushed: {payload.get('task_id')} -> {resp.get('status')}")
+                    lifecycle.remove_acked_result(meta_path, raw)
+                except __import__('qf_active_state_results').StateCustodyError:
+                    self._active_state_recovery_held = True
+                    self.logger.warning("Active result custody held; original result and state retained")
+                except lifecycle.ResultConflict as exc:
+                    try:
+                        lifecycle.hold_result(meta_path, raw, exc.reason, now_iso())
+                        self.logger.warning("Outbox result held for original Hub reconciliation; not accepted")
+                    except Exception as preservation_error:
+                        self.logger.error("Outbox result preservation incomplete: %s", type(preservation_error).__name__)
+                except Exception as exc:
+                    try:
+                        if raw is not None:
+                            lifecycle.record_retry(meta_path, raw, meta, exc, now_iso())
+                    except Exception:
+                        pass
+                    self.logger.warning("Outbox result flush delayed: %s", type(exc).__name__)
+        finally:
+            _d_parent_participants.leave(self, _d_parent_permit)
 
     # ── API Actions ──────────────────────────────────────
 
@@ -2434,28 +2894,30 @@ class LocalWorker:
         self, https_base_url: str, ca_file: Path, ca_sha256: str,
         client: ApiClient,
     ) -> None:
-        updated = dict(self.config)
-        updated["hub_api_url"] = https_base_url
-        updated["hub_ca_file"] = str(ca_file)
-        updated["hub_ca_sha256"] = ca_sha256
-        updated["hub_transport_scope"] = "tls_pinned_ca"
-        updated["hub_transport_migrated_at"] = now_iso()
-        temporary = self.config_path.with_name(
-            f".{self.config_path.name}.{os.getpid()}.transport.tmp"
-        )
-        temporary.write_text(
-            json.dumps(updated, ensure_ascii=False, indent=2) + "\n",
-            encoding="utf-8",
-        )
-        os.replace(str(temporary), str(self.config_path))
-        self.config = updated
-        self.api_url = https_base_url
-        self.ca_file = str(ca_file)
-        self.client = client
-        self.logger.info(
-            f"Pinned TLS Hub transport activated url={https_base_url} "
-            f"ca={ca_sha256[:16]}"
-        )
+        from qf_resource_observer_custody_r6 import publication
+        with publication(self):
+            updated = dict(self.config)
+            updated["hub_api_url"] = https_base_url
+            updated["hub_ca_file"] = str(ca_file)
+            updated["hub_ca_sha256"] = ca_sha256
+            updated["hub_transport_scope"] = "tls_pinned_ca"
+            updated["hub_transport_migrated_at"] = now_iso()
+            temporary = self.config_path.with_name(
+                f".{self.config_path.name}.{os.getpid()}.transport.tmp"
+            )
+            temporary.write_text(
+                json.dumps(updated, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            os.replace(str(temporary), str(self.config_path))
+            self.config = updated
+            self.api_url = https_base_url
+            self.ca_file = str(ca_file)
+            self.client = client
+            self.logger.info(
+                f"Pinned TLS Hub transport activated url={https_base_url} "
+                f"ca={ca_sha256[:16]}"
+            )
 
     def _migrate_secure_transport(
         self, response: dict, registration_payload: dict
@@ -2576,52 +3038,54 @@ class LocalWorker:
     def _activate_random_node_credential(
         self, response: dict, registration_payload: dict
     ) -> dict:
-        """Promote a TLS bootstrap session before task claiming can begin."""
-        activation = response.get("node_credential_activation")
-        if response.get("random_node_credential_required") is not True:
-            return response
-        if not isinstance(activation, dict) or activation.get("required") is not True:
-            raise RuntimeError("Hub requested random node credential without activation contract")
-        if activation.get("endpoint") != "/api/node/credential/activate":
-            raise RuntimeError("Hub node credential activation endpoint mismatch")
-        if not self.api_url.lower().startswith("https://"):
-            raise RuntimeError("Random node credential activation requires pinned HTTPS transport")
-        issued = retry_request(
-            lambda: self.client.post("/api/node/credential/activate", registration_payload),
-            self.logger,
-            max_retries=2,
-        )
-        token = str(issued.get("token") or "")
-        credential_id = str(issued.get("credential_id") or "")
-        if (
-            issued.get("status") != "issued"
-            or issued.get("node_id") != self.node_id
-            or issued.get("credential_scope") != "node_bound"
-            or len(token) < 32
-            or not credential_id
-        ):
-            raise RuntimeError("Hub random node credential activation proof was incomplete")
-        candidate_client = ApiClient(
-            self.api_url,
-            token,
-            self.logger,
-            default_timeout=int(self.config.get("api_timeout_sec", 15)),
-            ca_file=self.ca_file,
-        )
-        proof = retry_request(
-            lambda: candidate_client.post("/api/node/register", registration_payload),
-            self.logger,
-            max_retries=3,
-        )
-        if (
-            proof.get("credential_scope") != "node_bound"
-            or proof.get("credential_node_id") != self.node_id
-            or proof.get("credential_id") != credential_id
-        ):
-            raise RuntimeError("Hub rejected the newly issued node-bound credential")
-        self._commit_node_bound_credential(token, credential_id, "node_bound")
-        self.client = candidate_client
-        return proof
+        from qf_resource_observer_custody_r6 import publication
+        with publication(self):
+            """Promote a TLS bootstrap session before task claiming can begin."""
+            activation = response.get("node_credential_activation")
+            if response.get("random_node_credential_required") is not True:
+                return response
+            if not isinstance(activation, dict) or activation.get("required") is not True:
+                raise RuntimeError("Hub requested random node credential without activation contract")
+            if activation.get("endpoint") != "/api/node/credential/activate":
+                raise RuntimeError("Hub node credential activation endpoint mismatch")
+            if not self.api_url.lower().startswith("https://"):
+                raise RuntimeError("Random node credential activation requires pinned HTTPS transport")
+            issued = retry_request(
+                lambda: self.client.post("/api/node/credential/activate", registration_payload),
+                self.logger,
+                max_retries=2,
+            )
+            token = str(issued.get("token") or "")
+            credential_id = str(issued.get("credential_id") or "")
+            if (
+                issued.get("status") != "issued"
+                or issued.get("node_id") != self.node_id
+                or issued.get("credential_scope") != "node_bound"
+                or len(token) < 32
+                or not credential_id
+            ):
+                raise RuntimeError("Hub random node credential activation proof was incomplete")
+            candidate_client = ApiClient(
+                self.api_url,
+                token,
+                self.logger,
+                default_timeout=int(self.config.get("api_timeout_sec", 15)),
+                ca_file=self.ca_file,
+            )
+            proof = retry_request(
+                lambda: candidate_client.post("/api/node/register", registration_payload),
+                self.logger,
+                max_retries=3,
+            )
+            if (
+                proof.get("credential_scope") != "node_bound"
+                or proof.get("credential_node_id") != self.node_id
+                or proof.get("credential_id") != credential_id
+            ):
+                raise RuntimeError("Hub rejected the newly issued node-bound credential")
+            self._commit_node_bound_credential(token, credential_id, "node_bound")
+            self.client = candidate_client
+            return proof
 
     def _registration_payload(self) -> dict:
         runtime = self._write_runtime_identity("registering")
@@ -2716,10 +3180,15 @@ class LocalWorker:
             "hub_backlog_status": "ok" if self.hub_valve.backlog < 5 else "backlogged",
             "hub_http_health": dict(self._hub_http_health),
         }
+        from qf_typed_resource_heartbeat_r1 import projection, note_renewal
+        payload["deterministic_resources"] = projection(self)
         try:
             resp = retry_request(lambda: self.client.post("/api/node/heartbeat", payload), self.logger, max_retries=2)
             self._record_hub_http_success("/api/node/heartbeat")
             self.logger.debug(f"Heartbeat: {resp.get('status')}")
+            io = getattr(self, "_research_d_io", None)
+            if io is not None and hasattr(io, "note_original_lease_renewal"):
+                note_renewal(self, io, resp, payload)
             release_signal = bool(
                 resp.get("stale_current_task_recovered")
                 or resp.get("current_task_terminal_released")
@@ -2740,7 +3209,7 @@ class LocalWorker:
                     self.config["current_task"] = ""
                     self._current_claim_context = {}
                     self._clear_active_task_state()
-                elif resp.get("current_task_terminal_released"):
+                elif resp.get("current_task_terminal_released") and not __import__("qf_host_handoff_bridge_v1").hold_terminal_release(self, state):
                     # Hub has result/evidence truth for this task. Clear any
                     # handoff/queued local phase; retaining it would block
                     # every future claim after a successful update.
@@ -2753,16 +3222,24 @@ class LocalWorker:
             self.logger.warning(f"Heartbeat failed: {e}")
             try:
                 self._secure_transport_fallback(self._registration_payload())
-                retry_request(
+                fallback_reply = retry_request(
                     lambda: self.client.post("/api/node/heartbeat", payload),
                     self.logger,
                     max_retries=2,
                 )
                 self._record_hub_http_success("/api/node/heartbeat:tls_fallback")
+                io = getattr(self, "_research_d_io", None)
+                if io is not None and hasattr(io, "note_original_lease_renewal"):
+                    note_renewal(self, io, fallback_reply, payload)
             except Exception as fallback_exc:
                 self.logger.warning(f"TLS transport fallback delayed: {fallback_exc}")
 
     def claim_task(self) -> Optional[dict]:
+        if getattr(self, '_active_state_recovery_held', False):
+            return None
+        from qf_host_handoff import claim_allowed
+        if not claim_allowed(self):
+            return None
         if self.config.get("current_task"):
             self.logger.info(f"Skip claim: active current_task={self.config.get('current_task')}")
             return None
@@ -2786,6 +3263,16 @@ class LocalWorker:
                     "worker_generation": task.get("worker_generation") or self._runtime_instance_id,
                 }
                 self.logger.info(f"Task claimed: {task.get('task_id')} ({task.get('task_type')})")
+                if (str(task.get("task_type", "")).lower().replace("-", "_") in {"system_observability", "worker_system_observability"}
+                        and isinstance(task.get("params"), dict)
+                        and "D_operational_source_diagnostic" in task["params"]):
+                    with self._research_d_state_lock:
+                        if getattr(self, "_research_d_io", None) is not None:
+                            return task
+                        self._write_active_task_state(task, "CLAIMED")
+                        import qf_d_operational_source_carrier_v1 as _d_source_claim_only
+                        _d_source_claim_only.capture_claim(self, task, resp, 'c7bc0194733b5f83b6daf33e3787d4c3d4213a0f5aeb55d5a360b2dac36bbefb')
+                        return task
                 self._write_active_task_state(task, "CLAIMED")
                 return task
             return None
@@ -2835,6 +3322,11 @@ class LocalWorker:
         return details
 
     def submit_result(self, task_id: str, status: str, summary: str, details: dict = None, task: dict = None):
+        import qf_worker_lifecycle as lifecycle
+
+        managed = __import__('qf_active_state_results').submit_active(self, task_id, status, summary, details, task or {})
+        if managed is not None:
+            return managed
         details = self._ensure_autonomy_result_fields(task_id, status, summary, details or {})
         task = task or {}
         payload = {"node_id": self.node_id, "task_id": task_id, "status": status,
@@ -2844,13 +3336,16 @@ class LocalWorker:
                    "worker_generation": task.get("worker_generation") or self._runtime_instance_id}
         max_retries = int(self.config.get("result_max_retries", 6))
         try:
-            resp = retry_request(lambda: self.client.post("/api/task/result", payload), self.logger, max_retries=max_retries)
+            resp = retry_request(lambda: lifecycle.post_result(self.client, payload), self.logger, max_retries=max_retries)
+            from qf_host_handoff import note_ack
+            note_ack(self, payload, resp)
+            self._research_note_ack(payload, resp)
             self._record_hub_http_success("/api/task/result")
             self.logger.info(f"Result submitted: {task_id} -> {status}")
             return resp
         except Exception as e:
             self._record_hub_http_failure("/api/task/result", e)
-            self.logger.error(f"Failed to submit result for {task_id}; queued pending_result: {e}")
+            self.logger.error("Failed to submit result; preserving pending result: %s", type(e).__name__)
             return self._queue_pending_result(payload, e)
 
 
@@ -2912,6 +3407,10 @@ class LocalWorker:
         task_id = task.get("task_id", "unknown")
         task_type = task.get("task_type", "unknown")
         params = task.get("params", {})
+        if (str(task_type).lower().replace("-", "_") in {"worker_system_observability", "system_observability"}
+                and isinstance(params, dict) and "D_operational_source_diagnostic" in params
+                and getattr(self, "_research_d_io", None) is not None):
+            return {"status": "failed", "summary": "D_source_carrier_unadopted_parent_required", "details": {"schema": "bounded_operational_source_carrier_v1", "stage": "CUSTODY", "predicate": "CUSTODY", "failure_reason": "D_SOURCE_DIAGNOSTIC_CUSTODY", "first_failure_preserved": True, "source_probe": None, "D_initialization_effect_attempted": False, "engine_started": False, "admission_issued": False, "automatic_retry": False, "raw_error_exported": False}, "evidence_count": 0}
         self.config["current_task"] = task_id
         self._write_active_task_state(task, "RUNNING")
         self._write_runtime_identity("task_running")
@@ -2919,6 +3418,437 @@ class LocalWorker:
         self.logger.info(f"Executing {task_type} task: {task_id} (mode={self.load_valve.current_mode.value})")
         try:
             normalized_type = str(task_type).lower().replace("-", "_")
+            if (normalized_type in {"worker_system_observability", "system_observability"}
+                    and "D_operational_source_diagnostic" in params):
+                import qf_d_operational_source_carrier_v1 as _d_source_only
+                with open(_d_source_only.__file__, "rb") as _d_source_file:
+                    _d_source_raw = _d_source_file.read(262145)
+                _d_source_codes = compile(_d_source_raw, str(Path(_d_source_only.__file__)), "exec", dont_inherit=True)
+                if (len(_d_source_raw) > 262144 or __import__("hashlib").sha256(_d_source_raw).hexdigest() != 'c7bc0194733b5f83b6daf33e3787d4c3d4213a0f5aeb55d5a360b2dac36bbefb'
+                        or _d_source_only.run.__globals__ is not vars(_d_source_only)
+                        or _d_source_only.run.__code__ != next((c for c in _d_source_codes.co_consts if getattr(c, "co_name", None) == "run"), None)):
+                    return {"status": "failed", "summary": "D_source_carrier_loaded_source_held", "details": {"failure_reason": "D_SOURCE_DIAGNOSTIC_LOADED_SOURCE", "engine_started": False, "admission_issued": False, "automatic_retry": False, "raw_error_exported": False}, "evidence_count": 0}
+                return _d_source_only.run(self, task, 'c7bc0194733b5f83b6daf33e3787d4c3d4213a0f5aeb55d5a360b2dac36bbefb')
+            if (normalized_type in {"worker_system_observability", "system_observability"}
+                    and params.get("D_effect_participant") == "original_D_finite_effect_participant_stage_v1"):
+                import qf_d_finite_effect_stage_v1 as _d_effect_stage
+                return _d_effect_stage.run(self, task)
+            if (normalized_type in {"worker_system_observability", "system_observability"}
+                    and params.get("D_first_adopt") == "original_finite_positive_D_operational_bootstrap_v2"):
+                import qf_d_finite_positive_operational_config_v6 as _d_positive
+                try:
+                    return _d_positive.run(self, task)
+                except Exception as error:
+                    return _d_positive.held_result(error)
+            """Method insertion before actual182's v3 branch; this is not a Worker overlay.
+
+            The pinned runtime produces the nonsecret predicate from its sealed first-error
+            receipt. No exception string, traceback, task body or path is projected here.
+            """
+            if normalized_type in {'worker_system_observability', 'system_observability'} and params.get('D_source_preflight') == 'original_ft2026_8_claimed_source_preflight_v7_shared180':
+                run_D_source_preflight = None
+                D_preflight_failure_projection = None
+                D_preflight_projected_predicates = None
+                D_preflight_safe_classes = None
+                try:
+                    from qf_d_ft2026_8_unadopted_preflight_v7 import run as run_D_source_preflight, failure_projection as D_preflight_failure_projection, PROJECTED_PREDICATES as D_preflight_projected_predicates, SAFE_EXCEPTION_CLASSES as D_preflight_safe_classes
+                    return run_D_source_preflight(self, task)
+                except Exception as error:
+                    safe_classes = ('ValueError', 'OSError', 'FileNotFoundError', 'PermissionError', 'TimeoutError', 'KeyError', 'TypeError', 'RuntimeError', 'AttributeError', 'OverflowError', 'ModuleNotFoundError', 'ImportError')
+                    if type(D_preflight_safe_classes) is frozenset:
+                        safe_classes = D_preflight_safe_classes
+                    exception_class = type(error).__name__ if type(error).__name__ in safe_classes else 'OTHER'
+                    diagnostic = {
+                        'schema': 'bounded_claimed_preflight_first_failure_v4',
+                        'stage': 'ENTRY', 'predicate': 'UNAVAILABLE',
+                        'exception_class': exception_class,
+                        'first_failure_preserved': False, 'raw_error_exported': False,
+                        'admission_issued': False, 'engine_started': False,
+                        'native_child': None,
+                    }
+                    if D_preflight_failure_projection is not None:
+                        try:
+                            projected = D_preflight_failure_projection(self, task, error)
+                            def bounded_native_child(value):
+                                if value is None:
+                                    return True
+                                if type(value) is not dict or set(value) != {'schema', 'operation', 'root_ordinal', 'source_sha256', 'returncode', 'timeout', 'tree_exit_confirmed', 'process_outcome', 'child', 'source_recheck', 'raw_error_exported'}:
+                                    return False
+                                if not (value['schema'] == 'bounded_native_page_process_failure_v4'
+                                    and value['operation'] in ('head', 'changes', 'directory', 'verify_roots', 'UNAVAILABLE')
+                                    and (value['root_ordinal'] is None or type(value['root_ordinal']) is int and 0 <= value['root_ordinal'] <= 10)
+                                    and type(value['source_sha256']) is str and len(value['source_sha256']) == 64
+                                    and all(char in '0123456789abcdef' for char in value['source_sha256'])
+                                    and (value['returncode'] is None or type(value['returncode']) is int and -2**31 <= value['returncode'] < 2**32)
+                                    and (value['timeout'] is None or type(value['timeout']) is bool)
+                                    and (value['tree_exit_confirmed'] is None or type(value['tree_exit_confirmed']) is bool)
+                                    and value['process_outcome'] in ('UNAVAILABLE', 'RUNNER_EXCEPTION', 'TERMINAL_UNPROVEN', 'RESULT_SHAPE_UNKNOWN')
+                                    and value['source_recheck'] in ('UNOBSERVED', 'MATCH', 'CHANGED')
+                                    and value['raw_error_exported'] is False):
+                                    return False
+                                child = value['child']
+                                if child is None:
+                                    return True
+                                from qf_d_project_native_pages_diagnostic_v7 import NATIVE_FAILURE_CODES
+                                return (type(child) is dict and set(child) == {'schema', 'stage', 'operation', 'source_sha256', 'predicate', 'exception_class', 'raw_error_exported'}
+                                    and child['schema'] == 'bounded_native_page_child_failure_v4'
+                                    and child['stage'] in ('CHILD_ENTRY', 'CHILD_CONTRACT', 'CHILD_NATIVE', 'CHILD_TERMINAL')
+                                    and child['operation'] == value['operation']
+                                    and child['source_sha256'] == value['source_sha256']
+                                    and child['predicate'] in NATIVE_FAILURE_CODES | {'D_DIAGNOSTIC_UNCLASSIFIED_EXCEPTION'}
+                                    and child['exception_class'] in ('ValueError', 'ZoneInfoNotFoundError', 'FileNotFoundError', 'PermissionError', 'OSError', 'TimeoutError', 'KeyError', 'TypeError', 'ImportError', 'ModuleNotFoundError', 'JSONDecodeError', 'OTHER')
+                                    and child['raw_error_exported'] is False)
+                            # The runtime authenticates its own receipt/error identity and
+                            # selects static predicate tokens. This checks its finite wire
+                            # contract without reading a caller-supplied worker dictionary.
+                            if (type(projected) is dict and set(projected) == set(diagnostic)
+                                and projected['schema'] == diagnostic['schema']
+                                and projected['stage'] in ('ENTRY', 'ENTRY_CONTRACT', 'CUSTODY', 'PACKAGE', 'SOURCE_PINS', 'STATE_LOCK', 'NATIVE_PAGES', 'CHECKPOINT', 'RESOURCE_OBSERVATION', 'COMPUTE_OBSERVATION', 'RESOURCE_PROJECTION', 'TERMINAL', 'UNAVAILABLE')
+                                and type(D_preflight_projected_predicates) is frozenset
+                                and projected['predicate'] in D_preflight_projected_predicates | {'UNAVAILABLE', 'UNMAPPED'}
+                                and projected['exception_class'] == exception_class
+                                and type(projected['first_failure_preserved']) is bool
+                                and projected['raw_error_exported'] is False
+                                and projected['admission_issued'] is False
+                                and projected['engine_started'] is False):
+                                if bounded_native_child(projected['native_child']):
+                                    diagnostic = projected
+                        except Exception:
+                            # Projection failure cannot replace the original task failure.
+                            pass
+                    return {'status': 'failed', 'summary': 'D_claimed_source_preflight_held',
+                        'details': {'exception_class': exception_class, 'error_text_exported': False,
+                            'engine_started': False, 'admission_issued': False, 'automatic_retry': False,
+                            'D_preflight_failure': diagnostic}, 'evidence_count': 0}
+            """Method insertion before actual182's v3 branch; this is not a Worker overlay.
+
+            The pinned runtime produces the nonsecret predicate from its sealed first-error
+            receipt. No exception string, traceback, task body or path is projected here.
+            """
+            if normalized_type in {'worker_system_observability', 'system_observability'} and params.get('D_source_preflight') == 'original_ft2026_8_claimed_source_preflight_v6_shared180':
+                run_D_source_preflight = None
+                D_preflight_failure_projection = None
+                D_preflight_projected_predicates = None
+                D_preflight_safe_classes = None
+                try:
+                    from qf_d_ft2026_8_unadopted_preflight_v6 import run as run_D_source_preflight, failure_projection as D_preflight_failure_projection, PROJECTED_PREDICATES as D_preflight_projected_predicates, SAFE_EXCEPTION_CLASSES as D_preflight_safe_classes
+                    return run_D_source_preflight(self, task)
+                except Exception as error:
+                    safe_classes = ('ValueError', 'OSError', 'FileNotFoundError', 'PermissionError', 'TimeoutError', 'KeyError', 'TypeError', 'RuntimeError', 'AttributeError', 'OverflowError', 'ModuleNotFoundError', 'ImportError')
+                    if type(D_preflight_safe_classes) is frozenset:
+                        safe_classes = D_preflight_safe_classes
+                    exception_class = type(error).__name__ if type(error).__name__ in safe_classes else 'OTHER'
+                    diagnostic = {
+                        'schema': 'bounded_claimed_preflight_first_failure_v4',
+                        'stage': 'ENTRY', 'predicate': 'UNAVAILABLE',
+                        'exception_class': exception_class,
+                        'first_failure_preserved': False, 'raw_error_exported': False,
+                        'admission_issued': False, 'engine_started': False,
+                        'native_child': None,
+                    }
+                    if D_preflight_failure_projection is not None:
+                        try:
+                            projected = D_preflight_failure_projection(self, task, error)
+                            def bounded_native_child(value):
+                                if value is None:
+                                    return True
+                                if type(value) is not dict or set(value) != {'schema', 'operation', 'root_ordinal', 'source_sha256', 'returncode', 'timeout', 'tree_exit_confirmed', 'process_outcome', 'child', 'source_recheck', 'raw_error_exported'}:
+                                    return False
+                                if not (value['schema'] == 'bounded_native_page_process_failure_v4'
+                                    and value['operation'] in ('head', 'changes', 'directory', 'verify_roots', 'UNAVAILABLE')
+                                    and (value['root_ordinal'] is None or type(value['root_ordinal']) is int and 0 <= value['root_ordinal'] <= 10)
+                                    and type(value['source_sha256']) is str and len(value['source_sha256']) == 64
+                                    and all(char in '0123456789abcdef' for char in value['source_sha256'])
+                                    and (value['returncode'] is None or type(value['returncode']) is int and -2**31 <= value['returncode'] < 2**32)
+                                    and (value['timeout'] is None or type(value['timeout']) is bool)
+                                    and (value['tree_exit_confirmed'] is None or type(value['tree_exit_confirmed']) is bool)
+                                    and value['process_outcome'] in ('UNAVAILABLE', 'RUNNER_EXCEPTION', 'TERMINAL_UNPROVEN', 'RESULT_SHAPE_UNKNOWN')
+                                    and value['source_recheck'] in ('UNOBSERVED', 'MATCH', 'CHANGED')
+                                    and value['raw_error_exported'] is False):
+                                    return False
+                                child = value['child']
+                                if child is None:
+                                    return True
+                                from qf_d_project_native_pages_diagnostic_v6 import NATIVE_FAILURE_CODES
+                                return (type(child) is dict and set(child) == {'schema', 'stage', 'operation', 'source_sha256', 'predicate', 'exception_class', 'raw_error_exported'}
+                                    and child['schema'] == 'bounded_native_page_child_failure_v4'
+                                    and child['stage'] in ('CHILD_ENTRY', 'CHILD_CONTRACT', 'CHILD_NATIVE', 'CHILD_TERMINAL')
+                                    and child['operation'] == value['operation']
+                                    and child['source_sha256'] == value['source_sha256']
+                                    and child['predicate'] in NATIVE_FAILURE_CODES | {'D_DIAGNOSTIC_UNCLASSIFIED_EXCEPTION'}
+                                    and child['exception_class'] in ('ValueError', 'ZoneInfoNotFoundError', 'FileNotFoundError', 'PermissionError', 'OSError', 'TimeoutError', 'KeyError', 'TypeError', 'ImportError', 'ModuleNotFoundError', 'JSONDecodeError', 'OTHER')
+                                    and child['raw_error_exported'] is False)
+                            # The runtime authenticates its own receipt/error identity and
+                            # selects static predicate tokens. This checks its finite wire
+                            # contract without reading a caller-supplied worker dictionary.
+                            if (type(projected) is dict and set(projected) == set(diagnostic)
+                                and projected['schema'] == diagnostic['schema']
+                                and projected['stage'] in ('ENTRY', 'ENTRY_CONTRACT', 'CUSTODY', 'PACKAGE', 'SOURCE_PINS', 'STATE_LOCK', 'NATIVE_PAGES', 'CHECKPOINT', 'RESOURCE_OBSERVATION', 'COMPUTE_OBSERVATION', 'RESOURCE_PROJECTION', 'TERMINAL', 'UNAVAILABLE')
+                                and type(D_preflight_projected_predicates) is frozenset
+                                and projected['predicate'] in D_preflight_projected_predicates | {'UNAVAILABLE', 'UNMAPPED'}
+                                and projected['exception_class'] == exception_class
+                                and type(projected['first_failure_preserved']) is bool
+                                and projected['raw_error_exported'] is False
+                                and projected['admission_issued'] is False
+                                and projected['engine_started'] is False):
+                                if bounded_native_child(projected['native_child']):
+                                    diagnostic = projected
+                        except Exception:
+                            # Projection failure cannot replace the original task failure.
+                            pass
+                    return {'status': 'failed', 'summary': 'D_claimed_source_preflight_held',
+                        'details': {'exception_class': exception_class, 'error_text_exported': False,
+                            'engine_started': False, 'admission_issued': False, 'automatic_retry': False,
+                            'D_preflight_failure': diagnostic}, 'evidence_count': 0}
+            """Method insertion before actual182's v3 branch; this is not a Worker overlay.
+
+            The pinned runtime produces the nonsecret predicate from its sealed first-error
+            receipt. No exception string, traceback, task body or path is projected here.
+            """
+            if normalized_type in {'worker_system_observability', 'system_observability'} and params.get('D_source_preflight') == 'original_ft2026_8_claimed_source_preflight_v5_shared180':
+                run_D_source_preflight = None
+                D_preflight_failure_projection = None
+                D_preflight_projected_predicates = None
+                D_preflight_safe_classes = None
+                try:
+                    from qf_d_ft2026_8_unadopted_preflight_v5 import run as run_D_source_preflight, failure_projection as D_preflight_failure_projection, PROJECTED_PREDICATES as D_preflight_projected_predicates, SAFE_EXCEPTION_CLASSES as D_preflight_safe_classes
+                    return run_D_source_preflight(self, task)
+                except Exception as error:
+                    safe_classes = ('ValueError', 'OSError', 'FileNotFoundError', 'PermissionError', 'TimeoutError', 'KeyError', 'TypeError', 'RuntimeError', 'AttributeError', 'OverflowError', 'ModuleNotFoundError', 'ImportError')
+                    if type(D_preflight_safe_classes) is frozenset:
+                        safe_classes = D_preflight_safe_classes
+                    exception_class = type(error).__name__ if type(error).__name__ in safe_classes else 'OTHER'
+                    diagnostic = {
+                        'schema': 'bounded_claimed_preflight_first_failure_v4',
+                        'stage': 'ENTRY', 'predicate': 'UNAVAILABLE',
+                        'exception_class': exception_class,
+                        'first_failure_preserved': False, 'raw_error_exported': False,
+                        'admission_issued': False, 'engine_started': False,
+                        'native_child': None,
+                    }
+                    if D_preflight_failure_projection is not None:
+                        try:
+                            projected = D_preflight_failure_projection(self, task, error)
+                            def bounded_native_child(value):
+                                if value is None:
+                                    return True
+                                if type(value) is not dict or set(value) != {'schema', 'operation', 'root_ordinal', 'source_sha256', 'returncode', 'timeout', 'tree_exit_confirmed', 'process_outcome', 'child', 'source_recheck', 'raw_error_exported'}:
+                                    return False
+                                if not (value['schema'] == 'bounded_native_page_process_failure_v4'
+                                    and value['operation'] in ('head', 'changes', 'directory', 'verify_roots', 'UNAVAILABLE')
+                                    and (value['root_ordinal'] is None or type(value['root_ordinal']) is int and 0 <= value['root_ordinal'] <= 10)
+                                    and type(value['source_sha256']) is str and len(value['source_sha256']) == 64
+                                    and all(char in '0123456789abcdef' for char in value['source_sha256'])
+                                    and (value['returncode'] is None or type(value['returncode']) is int and -2**31 <= value['returncode'] < 2**32)
+                                    and (value['timeout'] is None or type(value['timeout']) is bool)
+                                    and (value['tree_exit_confirmed'] is None or type(value['tree_exit_confirmed']) is bool)
+                                    and value['process_outcome'] in ('UNAVAILABLE', 'RUNNER_EXCEPTION', 'TERMINAL_UNPROVEN', 'RESULT_SHAPE_UNKNOWN')
+                                    and value['source_recheck'] in ('UNOBSERVED', 'MATCH', 'CHANGED')
+                                    and value['raw_error_exported'] is False):
+                                    return False
+                                child = value['child']
+                                if child is None:
+                                    return True
+                                from qf_d_project_native_pages_diagnostic_v5 import NATIVE_FAILURE_CODES
+                                return (type(child) is dict and set(child) == {'schema', 'stage', 'operation', 'source_sha256', 'predicate', 'exception_class', 'raw_error_exported'}
+                                    and child['schema'] == 'bounded_native_page_child_failure_v4'
+                                    and child['stage'] in ('CHILD_ENTRY', 'CHILD_CONTRACT', 'CHILD_NATIVE', 'CHILD_TERMINAL')
+                                    and child['operation'] == value['operation']
+                                    and child['source_sha256'] == value['source_sha256']
+                                    and child['predicate'] in NATIVE_FAILURE_CODES | {'D_DIAGNOSTIC_UNCLASSIFIED_EXCEPTION'}
+                                    and child['exception_class'] in ('ValueError', 'ZoneInfoNotFoundError', 'FileNotFoundError', 'PermissionError', 'OSError', 'TimeoutError', 'KeyError', 'TypeError', 'ImportError', 'ModuleNotFoundError', 'JSONDecodeError', 'OTHER')
+                                    and child['raw_error_exported'] is False)
+                            # The runtime authenticates its own receipt/error identity and
+                            # selects static predicate tokens. This checks its finite wire
+                            # contract without reading a caller-supplied worker dictionary.
+                            if (type(projected) is dict and set(projected) == set(diagnostic)
+                                and projected['schema'] == diagnostic['schema']
+                                and projected['stage'] in ('ENTRY', 'ENTRY_CONTRACT', 'CUSTODY', 'PACKAGE', 'SOURCE_PINS', 'STATE_LOCK', 'NATIVE_PAGES', 'CHECKPOINT', 'RESOURCE_OBSERVATION', 'COMPUTE_OBSERVATION', 'RESOURCE_PROJECTION', 'TERMINAL', 'UNAVAILABLE')
+                                and type(D_preflight_projected_predicates) is frozenset
+                                and projected['predicate'] in D_preflight_projected_predicates | {'UNAVAILABLE', 'UNMAPPED'}
+                                and projected['exception_class'] == exception_class
+                                and type(projected['first_failure_preserved']) is bool
+                                and projected['raw_error_exported'] is False
+                                and projected['admission_issued'] is False
+                                and projected['engine_started'] is False):
+                                if bounded_native_child(projected['native_child']):
+                                    diagnostic = projected
+                        except Exception:
+                            # Projection failure cannot replace the original task failure.
+                            pass
+                    return {'status': 'failed', 'summary': 'D_claimed_source_preflight_held',
+                        'details': {'exception_class': exception_class, 'error_text_exported': False,
+                            'engine_started': False, 'admission_issued': False, 'automatic_retry': False,
+                            'D_preflight_failure': diagnostic}, 'evidence_count': 0}
+            """Method insertion before actual181's v3 branch; this is not a Worker overlay.
+
+            The pinned runtime produces the nonsecret predicate from its sealed first-error
+            receipt. No exception string, traceback, task body or path is projected here.
+            """
+            if normalized_type in {'worker_system_observability', 'system_observability'} and params.get('D_source_preflight') == 'original_ft2026_8_claimed_source_preflight_v4_shared180':
+                run_D_source_preflight = None
+                D_preflight_failure_projection = None
+                D_preflight_projected_predicates = None
+                D_preflight_safe_classes = None
+                try:
+                    from qf_d_ft2026_8_unadopted_preflight_v4 import run as run_D_source_preflight, failure_projection as D_preflight_failure_projection, PROJECTED_PREDICATES as D_preflight_projected_predicates, SAFE_EXCEPTION_CLASSES as D_preflight_safe_classes
+                    return run_D_source_preflight(self, task)
+                except Exception as error:
+                    safe_classes = ('ValueError', 'OSError', 'FileNotFoundError', 'PermissionError', 'TimeoutError', 'KeyError', 'TypeError', 'RuntimeError', 'AttributeError', 'OverflowError', 'ModuleNotFoundError', 'ImportError')
+                    if type(D_preflight_safe_classes) is frozenset:
+                        safe_classes = D_preflight_safe_classes
+                    exception_class = type(error).__name__ if type(error).__name__ in safe_classes else 'OTHER'
+                    diagnostic = {
+                        'schema': 'bounded_claimed_preflight_first_failure_v4',
+                        'stage': 'ENTRY', 'predicate': 'UNAVAILABLE',
+                        'exception_class': exception_class,
+                        'first_failure_preserved': False, 'raw_error_exported': False,
+                        'admission_issued': False, 'engine_started': False,
+                        'native_child': None,
+                    }
+                    if D_preflight_failure_projection is not None:
+                        try:
+                            projected = D_preflight_failure_projection(self, task, error)
+                            def bounded_native_child(value):
+                                if value is None:
+                                    return True
+                                if type(value) is not dict or set(value) != {'schema', 'operation', 'root_ordinal', 'source_sha256', 'returncode', 'timeout', 'tree_exit_confirmed', 'process_outcome', 'child', 'source_recheck', 'raw_error_exported'}:
+                                    return False
+                                if not (value['schema'] == 'bounded_native_page_process_failure_v4'
+                                    and value['operation'] in ('head', 'changes', 'directory', 'verify_roots', 'UNAVAILABLE')
+                                    and (value['root_ordinal'] is None or type(value['root_ordinal']) is int and 0 <= value['root_ordinal'] <= 10)
+                                    and type(value['source_sha256']) is str and len(value['source_sha256']) == 64
+                                    and all(char in '0123456789abcdef' for char in value['source_sha256'])
+                                    and (value['returncode'] is None or type(value['returncode']) is int and -2**31 <= value['returncode'] < 2**32)
+                                    and (value['timeout'] is None or type(value['timeout']) is bool)
+                                    and (value['tree_exit_confirmed'] is None or type(value['tree_exit_confirmed']) is bool)
+                                    and value['process_outcome'] in ('UNAVAILABLE', 'RUNNER_EXCEPTION', 'TERMINAL_UNPROVEN', 'RESULT_SHAPE_UNKNOWN')
+                                    and value['source_recheck'] in ('UNOBSERVED', 'MATCH', 'CHANGED')
+                                    and value['raw_error_exported'] is False):
+                                    return False
+                                child = value['child']
+                                if child is None:
+                                    return True
+                                from qf_d_project_native_pages_diagnostic_v4 import NATIVE_FAILURE_CODES
+                                return (type(child) is dict and set(child) == {'schema', 'stage', 'operation', 'source_sha256', 'predicate', 'exception_class', 'raw_error_exported'}
+                                    and child['schema'] == 'bounded_native_page_child_failure_v4'
+                                    and child['stage'] in ('CHILD_ENTRY', 'CHILD_CONTRACT', 'CHILD_NATIVE', 'CHILD_TERMINAL')
+                                    and child['operation'] == value['operation']
+                                    and child['source_sha256'] == value['source_sha256']
+                                    and child['predicate'] in NATIVE_FAILURE_CODES | {'D_DIAGNOSTIC_UNCLASSIFIED_EXCEPTION'}
+                                    and child['exception_class'] in ('ValueError', 'ZoneInfoNotFoundError', 'FileNotFoundError', 'PermissionError', 'OSError', 'TimeoutError', 'KeyError', 'TypeError', 'ImportError', 'ModuleNotFoundError', 'JSONDecodeError', 'OTHER')
+                                    and child['raw_error_exported'] is False)
+                            # The runtime authenticates its own receipt/error identity and
+                            # selects static predicate tokens. This checks its finite wire
+                            # contract without reading a caller-supplied worker dictionary.
+                            if (type(projected) is dict and set(projected) == set(diagnostic)
+                                and projected['schema'] == diagnostic['schema']
+                                and projected['stage'] in ('ENTRY', 'ENTRY_CONTRACT', 'CUSTODY', 'PACKAGE', 'SOURCE_PINS', 'STATE_LOCK', 'NATIVE_PAGES', 'CHECKPOINT', 'RESOURCE_OBSERVATION', 'COMPUTE_OBSERVATION', 'RESOURCE_PROJECTION', 'TERMINAL', 'UNAVAILABLE')
+                                and type(D_preflight_projected_predicates) is frozenset
+                                and projected['predicate'] in D_preflight_projected_predicates | {'UNAVAILABLE', 'UNMAPPED'}
+                                and projected['exception_class'] == exception_class
+                                and type(projected['first_failure_preserved']) is bool
+                                and projected['raw_error_exported'] is False
+                                and projected['admission_issued'] is False
+                                and projected['engine_started'] is False):
+                                if bounded_native_child(projected['native_child']):
+                                    diagnostic = projected
+                        except Exception:
+                            # Projection failure cannot replace the original task failure.
+                            pass
+                    return {'status': 'failed', 'summary': 'D_claimed_source_preflight_held',
+                        'details': {'exception_class': exception_class, 'error_text_exported': False,
+                            'engine_started': False, 'admission_issued': False, 'automatic_retry': False,
+                            'D_preflight_failure': diagnostic}, 'evidence_count': 0}
+            if normalized_type in {'worker_system_observability', 'system_observability'} and 'D_source_preflight' in params:
+                from qf_d_ft2026_8_unadopted_preflight_v3 import run as run_D_source_preflight
+                try:
+                    return run_D_source_preflight(self, task)
+                except Exception as error:
+                    return {'status': 'failed', 'summary': 'D_claimed_source_preflight_held', 'details': {'exception_class': type(error).__name__, 'error_text_exported': False, 'engine_started': False, 'admission_issued': False, 'automatic_retry': False}, 'evidence_count': 0}
+            if (normalized_type in {"worker_system_observability", "system_observability"}
+                    and "D_first_adopt" in params):
+                from qf_d_first_adopt import run as run_D_first, held_result as D_first_held
+                try:
+                    return run_D_first(self, task)
+                except Exception as error:
+                    return D_first_held(error)
+            if (normalized_type in {"worker_system_observability", "system_observability"}
+                    and "D_forward_maintenance" in params):
+                from qf_d_forward_maintenance import run as run_D_forward
+                try:
+                    return run_D_forward(self, task)
+                except Exception as error:
+                    return {"status": "failed", "summary": "D_forward_maintenance_held",
+                        "details": {"exception_class": type(error).__name__,
+                            "error_text_exported": False, "engine_started": False,
+                            "admission_issued": False, "automatic_retry": False}, "evidence_count": 0}
+            if (normalized_type in {"worker_system_observability", "system_observability"}
+                    and params.get("D_storage_readonly") == "worker_D_local_facts_r2"):
+                from qf_d_readonly_bootstrap import run as run_D_readonly
+                try:
+                    return run_D_readonly(self, task)
+                except Exception as error:
+                    return {"status": "failed", "summary": "D_readonly_bootstrap_held",
+                            "details": {"engine_started": False, "admission_issued": False,
+                                        "error_text_exported": False,
+                                        "exception_class": type(error).__name__},
+                            "evidence_count": 0}
+            # Only the fixed claimed child control route; no D writer exemption.
+            if (self.config.get("research_d_io_required")
+                    and normalized_type in {"worker_supervisor_recovery_canary", "supervisor_recovery_canary"}):
+                if (self.config.get("research_d_io_required") is True
+                        and getattr(self, "_research_d_io", None) is None
+                        and type(task) is dict
+                        and task_type == normalized_type == "worker_supervisor_recovery_canary"
+                        and task_id == "qf-r10r2-D-post-v6-child-recovery-20261015-001"
+                        and task.get("target_node") == self.node_id == "local-01"
+                        and self._startup_owner == "task_scheduler_worker_host"
+                        and task.get("require_worker_version") == VERSION
+                        and self.config.get("current_task") == task_id
+                        and type(params) is dict
+                        and set(params) == {"require_worker_version", "required_capabilities",
+                            "live_forbidden", "deploy_forbidden", "research_only", "dry_run_forbidden",
+                            "enforce_capabilities", "task_min_survival_seconds", "handler_schema"}
+                        and params["require_worker_version"] == VERSION
+                        and type(params["required_capabilities"]) is list
+                        and params["required_capabilities"] == [
+                            "worker_supervisor_recovery_canary_v1123_43",
+                            "worker_transactional_supervisor_install_v1123_44",
+                            "worker_preexit_host_handoff_v1123_44"]
+                        and all(params[key] is True for key in ("live_forbidden", "deploy_forbidden",
+                            "research_only", "dry_run_forbidden", "enforce_capabilities"))
+                        and type(params["task_min_survival_seconds"]) is int
+                        and params["task_min_survival_seconds"] == 900
+                        and params["handler_schema"] == "worker_supervisor_recovery_canary_v1"
+                        and type(getattr(self, "_current_claim_context", None)) is dict
+                        and self._current_claim_context.get("task_id") == task_id
+                        and type(self._runtime_instance_id) is str and bool(self._runtime_instance_id)
+                        and self._current_claim_context.get("worker_generation") == self._runtime_instance_id
+                        and task.get("worker_generation") == self._runtime_instance_id
+                        and all(type(task.get(key)) is str and bool(task[key])
+                            and type(self._current_claim_context.get(key)) is str
+                            and task[key] == self._current_claim_context[key]
+                            for key in ("claim_id", "lease_token"))):
+                    with self._research_d_state_lock:
+                        import qf_d_finite_positive_operational_bootstrap_v6 as _d_positive_control
+                        _d_positive_control.require_active_state_clearable(self)
+                    return self._execute_worker_supervisor_recovery_canary(task_id, params)
+                return {"status": "failed", "summary": "post_v6_child_control_contract_rejected",
+                        "details": {"automatic_retry": False, "engine_started": False,
+                                    "admission_issued": False}, "evidence_count": 0}
+            if self.config.get("research_d_io_required") and (
+                    params.get("research_only") is True or normalized_type in {
+                        "freqtrade_parameter_matrix", "parameter_matrix", "freqtrade_param_matrix",
+                        "freqtrade_fee_sensitivity", "fee_sensitivity", "freqtrade_fee_matrix",
+                        "freqtrade_bias_analysis", "freqtrade_walk_forward_validation",
+                        "research_paired_calibration", "research_paired_result_recovery",
+                        "deepseek_harness_real_research", "deepseek_harness_blind_hypothesis",
+                    }) and normalized_type not in {
+                        "freqtrade_min_backtest", "freqtrade_structured_backtest", "structured_backtest"}:
+                return {"status": "failed", "summary": "research_D_writer_branch_not_covered",
+                        "details": {"automatic_retry": False, "engine_started": False},
+                        "evidence_count": 0}
             if normalized_type == "smoke_test":
                 return self._execute_smoke_test(task_id, params)
             elif normalized_type in {"environment_check", "environmentcheck"}:
@@ -2938,6 +3868,14 @@ class LocalWorker:
             elif normalized_type in {"freqtrade_futures_data_continuity", "futures_data_continuity_check"}:
                 return self._execute_freqtrade_futures_data_continuity(task_id, params)
             elif normalized_type in {"freqtrade_min_backtest", "freqtrade_structured_backtest", "structured_backtest"}:
+                io = getattr(self, "_research_d_io", None)
+                if io is None and self.config.get("research_d_io_required"):
+                    raise RuntimeError("research_D_storage_consumer_not_bound")
+                if io is not None:
+                    with io.execution(task) as storage_decision:
+                        result = self._execute_freqtrade_min_backtest(task_id, params)
+                        result.setdefault("details", {})["D_storage_admission"] = storage_decision
+                        return result
                 return self._execute_freqtrade_min_backtest(task_id, params)
             elif normalized_type == "worker_paired_readiness":
                 from qf_paired_readiness import execute
@@ -2979,6 +3917,19 @@ class LocalWorker:
             elif normalized_type in {"worker_startup_governance_check", "startup_governance_check", "startup_check"}:
                 return self._execute_worker_startup_governance_check(task_id, params)
             elif normalized_type in {"worker_system_observability", "system_observability"}:
+                if params.get("D_storage_readonly") == "worker_D_local_facts_r2":
+                    io = getattr(self, "_research_d_io", None)
+                    if io is None or not hasattr(io, "run_local_readonly_diagnostic"):
+                        return {"status": "failed", "summary": "D_local_producer_binding_missing",
+                                "details": {"engine_started": False}, "evidence_count": 0}
+                    try:
+                        return io.run_local_readonly_diagnostic(task)
+                    except Exception as error:
+                        return {"status": "failed", "summary": "D_local_readonly_observation_held",
+                                "details": {"engine_started": False, "admission_issued": False,
+                                            "error_text_exported": False,
+                                            "exception_class": type(error).__name__},
+                                "evidence_count": 0}
                 return self._execute_worker_system_observability(task_id, params)
             elif normalized_type == "network_endpoint_p0_probe":
                 return self._execute_network_endpoint_p0_probe(task_id, params)
@@ -3006,6 +3957,16 @@ class LocalWorker:
                 return {"status": "failed", "summary": f"Unknown type '{task_type}' — no handler available",
                         "details": {"task_type": task_type, "handler_missing": True}, "evidence_count": 0}
         except Exception as e:
+            if (getattr(self, "_research_d_io", None) is not None
+                    or self.config.get("research_d_io_required")) and str(task_type).lower().replace("-", "_") in {
+                        "freqtrade_min_backtest", "freqtrade_structured_backtest", "structured_backtest"}:
+                io = getattr(self, "_research_d_io", None)
+                return {"status": "failed", "task_id": task_id,
+                        "summary": "D_research_io_held_or_execution_failed", "evidence_count": 0,
+                        "details": {"automatic_retry": False, "error_text_exported": False,
+                                    "exception_class": type(e).__name__,
+                                    "D_storage_admission": getattr(io, "last_decision", None),
+                                    "storage_reservation_not_refunded": True}}
             if str(task_type).lower().replace("-", "_") in {
                 "research_paired_calibration", "research_paired_result_recovery"
             }:
@@ -3189,6 +4150,12 @@ class LocalWorker:
         return self._run_process(command, cwd=helper.parent, timeout=timeout, capture_full=True)
 
     def _execute_deepseek_harness_attestation(self, task_id, params):
+        if "maintenance_contract" in params:
+            from qf_harness_maintenance import run_maintenance
+            evidence = run_maintenance(task_id, params, worker=self)
+            return self._finalize_light_evidence(
+                task_id, "deepseek_harness_attestation", evidence, "deepseek_harness_attestation"
+            )
         scope = params.get("attestation_scope", "legacy")
         if scope != "legacy":
             modes = {"effective_routing_v1": ("effective_routing", "qf_dsh_effective_routing_v1"),
@@ -3621,6 +4588,10 @@ class LocalWorker:
         return [sys.executable]
 
     def _run_process(self, command, cwd=None, timeout=120, env=None, capture_full=False):
+        io = getattr(self, "_research_d_io", None)
+        if io is not None and io.active:
+            env = io.child_environment(env)
+            cwd = io.active_path("task")
         started = now_iso()
         try:
             result = subprocess.run(command, cwd=str(cwd) if cwd else None, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
@@ -3866,6 +4837,19 @@ class LocalWorker:
         return expected in core and expected in client
 
     def _execute_install_freqtrade_native_windows(self, task_id, params):
+        if "versioned_upgrade" in params:
+            from qf_freqtrade_staged_upgrade import execute_staged_upgrade
+
+            evidence = execute_staged_upgrade(
+                task_id, params,
+                self.config.get("freqtrade_staged_upgrade", {}),
+                run_process=self._run_process,
+                worker=self,
+            )
+            return self._finalize_light_evidence(
+                task_id, "freqtrade_install", evidence, "freqtrade_install"
+            )
+
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         node_id = self.node_id
         install_base = Path(params.get("install_path") or r"C:\quant-fabric\freqtrade")
@@ -4154,7 +5138,143 @@ class LocalWorker:
             "trade_process_detection_rule": "only freqtrade trade/dry-run is treated as trading; setup/install/backtest/download/list/version are ignored",
         }
 
+    def _execute_freqtrade_core_maintenance(self, task_id, params):
+        from qf_freqtrade_core_maintenance import (
+            MAX_CAPSULE, _read, _write_once, canonical, maintenance_settlement_matches,
+            run_maintenance, upload_receipt_matches,
+        )
+
+        evidence = run_maintenance(task_id, params, worker=self)
+        capsule = evidence.get("artifact_capsule")
+        archive_ack = {}
+        archive_ok = False
+        if capsule:
+            path = Path(capsule["path"])
+            try:
+                before = _read(path, MAX_CAPSULE)
+                if len(before) != capsule["size_bytes"]:
+                    raise ValueError("original_archive_changed")
+                if hashlib.sha256(before).hexdigest() != capsule["sha256"]:
+                    raise ValueError("original_archive_changed")
+                archive_ack = self.upload_evidence(task_id, str(path), "freqtrade_core_originals")
+                archive_ok = upload_receipt_matches(
+                    archive_ack, sha256=capsule["sha256"], size_bytes=capsule["size_bytes"]
+                )
+                if _read(path, MAX_CAPSULE) != before:
+                    raise ValueError("original_archive_changed_after_upload")
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                archive_ok = False
+                evidence.setdefault("errors", []).append("ORIGINAL_TRANSFER:" + type(exc).__name__)
+        evidence["original_transfer_confirmed"] = archive_ok
+        evidence["archive_upload"] = archive_ack
+        compatible = bool(
+            evidence.get("execution_checks_passed") is True
+            and evidence.get("comparison_compatible") is True
+            and evidence.get("tree_exit_confirmed") is True
+            and evidence.get("inventory_complete") is True
+            and not evidence.get("errors")
+        )
+        evidence["status_ok"] = compatible and archive_ok
+        evidence.update(task_id=task_id, task_type="freqtrade_core_maintenance",
+                        node_id=self.node_id, created_at=now_iso())
+        path = self.evidence_dir / ("freqtrade_core_maintenance_" + uuid.uuid4().hex + ".json")
+        report_raw = canonical(evidence)
+        size, digest = len(report_raw), hashlib.sha256(report_raw).hexdigest()
+        report_ack = {}
+        report_ok = False
+        try:
+            _write_once(path, report_raw)
+            if _read(path) != report_raw:
+                raise ValueError("final_report_changed_before_upload")
+            report_ack = self.upload_evidence(task_id, str(path), "freqtrade_core_maintenance")
+            report_ok = upload_receipt_matches(report_ack, sha256=digest, size_bytes=size)
+            if _read(path) != report_raw:
+                raise ValueError("final_report_changed_after_upload")
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            report_ok = False
+            evidence.setdefault("errors", []).append("FINAL_REPORT_TRANSFER:" + type(exc).__name__)
+        settled = maintenance_settlement_matches(
+            evidence, archive_ack, report_ack, summary_sha256=digest, summary_size_bytes=size
+        ) and archive_ok and report_ok
+        status = "success" if settled else (
+            "partial" if compatible else "failed"
+        )
+        # ACKs belong to the result envelope, not to a second version of uploaded bytes.
+        return {"status": status, "task_id": task_id, "node_id": self.node_id,
+                "summary": "fixed synthetic core maintenance " + status,
+                "details": evidence, "evidence_file": str(path),
+                "evidence_id": report_ack.get("file_id", "") if report_ok else "",
+                "upload": report_ack, "final_report_transfer_confirmed": report_ok,
+                "engineering_settlement_confirmed": settled,
+                "final_report_sha256": digest, "final_report_bytes": size,
+                "evidence_count": int(archive_ok) + int(report_ok)}
+
     def _execute_verify_freqtrade_install(self, task_id, params):
+        if params.get("worker_lifecycle_maintenance") == "worker_host_handoff_readonly_d990_v1":
+            import qf_host_handoff as _d990_h
+            _d990_manifest, _ = _d990_h.package()
+            _d990_path = _d990_h.PACKAGE / "qf_host_handoff_readonly_d990.py"
+            _d990_raw = _d990_h.read(_d990_path, 131072)
+            _d990_h.require(len(_d990_raw) == 26394 and _d990_h.sha(_d990_raw) == "0cd2738046e8d230691006424dc883e620249cbbba8b481df8b836388e59adf0", "d990_observer_fixed_source")
+            # A fresh namespace executes only the already pinned fixed module bytes.
+            # No task value supplies a path, source, command or module name.
+            _d990_namespace = {"__file__": str(_d990_path), "__name__": "qf_host_handoff_readonly_d990"}
+            exec(compile(_d990_raw, str(_d990_path), "exec", dont_inherit=True), _d990_namespace)
+            evidence = _d990_namespace["observe"](self, task_id, params)
+            return {"status": "success" if evidence.get("status") == "OBSERVATION_COMPLETE_NOT_HANDOFF_QUALIFICATION" else "partial",
+                    "task_id": task_id, "node_id": self.node_id,
+                    "summary": "fixed d990 read-only observation, not handoff qualification",
+                    "details": evidence, "evidence_count": 0}
+        if params.get("worker_lifecycle_maintenance") == "worker_host_handoff_readonly_7953_v1":
+            from qf_host_handoff_readonly_7953 import observe
+            evidence = observe(self, task_id, params)
+            return {"status": "success" if evidence.get("status") == "OBSERVATION_COMPLETE_NOT_HANDOFF_QUALIFICATION" else "partial",
+                    "task_id": task_id, "node_id": self.node_id,
+                    "summary": "fixed old7953 read-only observation, not handoff qualification",
+                    "details": evidence, "evidence_count": 0}
+        if params.get("worker_lifecycle_maintenance") == "worker_host_handoff_local_v1":
+            from qf_host_handoff import prepare
+            evidence = prepare(self, task_id, params)
+            return self._finalize_light_evidence(task_id, "worker_host_handoff", evidence, "worker_host_handoff")
+        if "native_host_qualification" in params:
+            from qf_host_native_qualification import run_qualification
+            evidence = run_qualification(self, task_id, params)
+            return self._finalize_light_evidence(
+                task_id, "host_native_qualification", evidence, "host_native_qualification"
+            )
+        if "runtime_adoption" in params:
+            from qf_freqtrade_adoption_probe import collect
+
+            evidence = collect(task_id, params, worker=self)
+            return self._finalize_light_evidence(
+                task_id, "freqtrade_runtime_adoption", evidence, "freqtrade_runtime_adoption"
+            )
+        if "core_maintenance" in params:
+            return self._execute_freqtrade_core_maintenance(task_id, params)
+        if "worker_lifecycle_maintenance" in params:
+            from qf_worker_lifecycle_maintenance import run_maintenance
+
+            evidence = run_maintenance(task_id, params, worker=self)
+            return self._finalize_light_evidence(
+                task_id, "worker_lifecycle_maintenance", evidence, "worker_lifecycle_maintenance"
+            )
+        if "candidate_health" in params:
+            from qf_freqtrade_candidate_health import collect_candidate_health
+
+            evidence = collect_candidate_health(params, worker=self, run_process=self._run_process)
+            return self._finalize_light_evidence(
+                task_id, "freqtrade_candidate_health", evidence, "freqtrade_candidate_health"
+            )
+        if "candidate_observation" in params:
+            from qf_freqtrade_candidate_observation import collect_candidate_observation
+
+            evidence = collect_candidate_observation(
+                params, worker=self, run_process=self._run_process
+            )
+            return self._finalize_light_evidence(
+                task_id, "freqtrade_candidate_observation", evidence,
+                "freqtrade_candidate_observation"
+            )
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         node_id = self.node_id
         install_base = Path(params.get("install_path") or r"C:\quant-fabric\freqtrade")
@@ -4256,6 +5376,9 @@ class LocalWorker:
 
 
     def _freqtrade_layout(self, params):
+        io = getattr(self, "_research_d_io", None)
+        if io is not None and io.active:
+            return io.layout(params)
         install_base = Path(params.get("install_path") or r"C:\quant-fabric\freqtrade")
         repo_dir = install_base / "freqtrade"
         venv_path = Path(params.get("venv_path") or (repo_dir / ".venv"))
@@ -4292,7 +5415,7 @@ class LocalWorker:
             *[str(value) for value in arguments],
         ]
 
-    def _freqtrade_execution_command(self, layout, metadata_prepare, *arguments):
+    def _freqtrade_execution_command(self, layout, metadata_prepare, *arguments, cost_producer=None):
         """Use the hash-pinned offline launcher only for an admitted contract.
 
         Normal Worker tasks continue to use the official ``python -m
@@ -4300,6 +5423,9 @@ class LocalWorker:
         a mandatory metadata attestation, so an invalid bundle cannot silently
         fall through to CCXT's live market loader.
         """
+        if cost_producer is not None:
+            from qf_freqtrade_cost_consumer import producer_command
+            return producer_command(cost_producer, metadata_prepare, arguments)
         if not isinstance(metadata_prepare, dict) or not metadata_prepare.get("required"):
             return self._freqtrade_command(layout, *arguments)
         if not metadata_prepare.get("all_ready"):
@@ -4397,6 +5523,9 @@ class LocalWorker:
         ]
 
     def _ensure_freqtrade_dirs(self, layout):
+        io = getattr(self, "_research_d_io", None)
+        if io is not None and io.active:
+            return io.ensure_dirs(layout)
         for key in ["install_base", "user_data_path", "strategies_path", "data_path", "backtest_results_path", "logs_path", "reports_path"]:
             layout[key].mkdir(parents=True, exist_ok=True)
 
@@ -6476,7 +7605,11 @@ class QuantFabricSampleStrategy(IStrategy):
 
     def _finalize_light_evidence(self, task_id, task_type, evidence, evidence_type=None):
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        evidence_file = self.evidence_dir / f"{task_type}_{self.node_id}_{timestamp}.json"
+        io = getattr(self, "_research_d_io", None)
+        evidence_root = io.active_path("evidence") if io is not None and io.active else self.evidence_dir
+        evidence_file = evidence_root / f"{task_type}_{self.node_id}_{timestamp}.json"
+        if io is not None and io.active:
+            evidence["D_task_io_paths"] = {key: str(value) for key, value in io.active["paths"].items()}
         evidence["task_id"] = task_id
         evidence["task_type"] = task_type
         evidence["node_id"] = self.node_id
@@ -8757,11 +9890,12 @@ class {class_name}(IStrategy):
             "evidence_validated": False,
         }
 
-    def _extract_backtest_metrics(self, export_data, strategy_name, pair, timeframe, timerange, result_file, backtest, params):
+    def _extract_backtest_metrics(self, export_data, strategy_name, pair, timeframe, timerange, result_file, backtest, params, *, observed_cost_runtime=None):
         cashflow_report = None
-        if params.get("require_trade_cashflows"):
-            from qf_research_cashflow import build_cashflow_evidence
-            cashflow_report = build_cashflow_evidence(export_data, strategy_name, params)
+        from qf_freqtrade_cost_consumer import dispatch_cashflow, requested
+        if params.get("require_trade_cashflows") or requested(params):
+            cashflow_report = dispatch_cashflow(export_data, strategy_name, params,
+                                                runtime=observed_cost_runtime)
             if not cashflow_report["complete"]:
                 # Do not send malformed trades through the permissive legacy
                 # parser or turn an incomplete export into valid zero trades.
@@ -9128,7 +10262,9 @@ class {class_name}(IStrategy):
              "native_export_active_claim_required")
         window = execution_window(backtest)
         capsule = make_capsule(snapshot, audit_raw, window)
-        target = self.evidence_dir / ("native_execution_sources_" + sha(capsule) + ".zip")
+        io = getattr(self, "_research_d_io", None)
+        evidence_root = io.active_path("evidence") if io is not None and io.active else self.evidence_dir
+        target = evidence_root / ("native_execution_sources_" + sha(capsule) + ".zip")
         temporary = target.with_name(target.name + "." + uuid.uuid4().hex + ".partial")
         try:
             with temporary.open("xb") as handle:
@@ -9154,6 +10290,33 @@ class {class_name}(IStrategy):
         return result
 
     def _run_structured_backtest(self, task_id, params, strategy_name=None, strategy_path=None, parameter_set=None):
+        if params.get('freqtrade_version') == '2026.9' and params.get('D_ft_child_export') == 'typed-FT9-native-CLI-parent-capture-r19-v1':
+            from qf_r19_native_cli_r1.entry import execute
+            return execute(self, task_id, params)
+        if params.get("freqtrade_version") == "2026.9" and params.get("D_ft_child_export") == "typed-FT9-finite-backtesting-memory-r5":
+            from qf_ft9_kernel_parent_r7.entry import execute
+            return execute(self, task_id, params)
+        import qf_freqtrade_cost_consumer as cost
+        cost_producer = None
+        if cost.requested(params):
+            try:
+                # The legacy resolver can copy or fetch these task-supplied sources.
+                if any(key in params for key in (
+                        "strategy_file", "strategy_path", "strategy_file_url", "strategy_url",
+                        "strategy_file_content", "strategy_file_base64", "strategy_file_content_base64")):
+                    raise cost.CostSourceError("cost_strategy_source_override_forbidden")
+                if (strategy_path is not None or parameter_set is not None or
+                        strategy_name is not None and strategy_name != params.get("strategy_class")):
+                    raise ValueError("cost_original_request_only")
+                from qf_research_d_forward import prepare_cost
+                cost_producer = prepare_cost(self, task_id, params)
+            except Exception as exc:
+                held = cost.execution_held()
+                held["failure_reason"] = (str(exc) if isinstance(exc, cost.CostSourceError)
+                                          else "cost_producer_preparation_" + type(exc).__name__)
+                held["failure_stage"] = "prepare_producer"
+                held["missing_inputs"] = ["validated_package_claim_runtime_and_explicit_offline_inputs"]
+                return held
         initial_balance = params.get("initial_balance")
         if "initial_balance" in params:
             try:
@@ -9167,6 +10330,7 @@ class {class_name}(IStrategy):
         native_required = params.get("require_native_execution_contract_v1", False)
         if type(native_required) is not bool:
             raise ValueError("require_native_execution_contract_v1 must be boolean")
+        native_required = native_required or cost_producer is not None
         if native_required and not (
             params.get("require_trade_cashflows") is True and "initial_balance" in params
             and params.get("research_only") is True and params.get("candidate_stage") == "discovery"
@@ -9211,8 +10375,11 @@ class {class_name}(IStrategy):
             params["auto_download_missing_data"] = False
             if artifact_prepare.get("ok"):
                 params["data_path"] = artifact_prepare["data_root"]
-        layout = self._freqtrade_layout(params)
+        layout = ({key: Path(value) for key, value in cost_producer["route"]["layout"].items()}
+                  if cost_producer else self._freqtrade_layout(params))
         self._ensure_freqtrade_dirs(layout)
+        if cost_producer and artifact_prepare.get("ok"):
+            layout["data_path"] = Path(artifact_prepare["data_root"])
         strategy_name, strategy_path, strategy_precheck = self._resolve_backtest_strategy(layout, params, strategy_name=strategy_name, strategy_path=strategy_path)
         strategy_existed = strategy_precheck.get("strategy_existed_before", False)
         pair = params.get("pair") or "BTC/USDT"
@@ -9228,7 +10395,8 @@ class {class_name}(IStrategy):
         else:
             config_path = self._write_public_freqtrade_config(layout, pairs, params)
         config_effective = self._read_json_config_safe(config_path)
-        run_dir = layout["backtest_results_path"] / "quant_fabric_structured" / re.sub(r"[^A-Za-z0-9_.-]+", "_", task_id)
+        run_dir = (cost_producer["root"] / "exports" if cost_producer else
+                   layout["backtest_results_path"] / "quant_fabric_structured" / re.sub(r"[^A-Za-z0-9_.-]+", "_", task_id))
         run_dir.mkdir(parents=True, exist_ok=True)
         data_prepare = self._prepare_backtest_data(
             layout, pairs, timeframe, market_type, params
@@ -9262,7 +10430,12 @@ class {class_name}(IStrategy):
             and feature_sidecars.get("all_ready")
             and deterministic_metadata.get("all_ready")
         )
+        if cost_producer:
+            input_ready = input_ready and deterministic_metadata.get("required") is True and not freqai_profile.get("enabled")
         export_filename = f"backtest-result-{re.sub(r'[^A-Za-z0-9_.-]+', '_', task_id)}.zip"
+        if cost_producer:
+            export_filename = "backtest-result-" + cost.sha(
+                (task_id + cost_producer["context"][0]).encode())[:24] + ".zip"
         cache_policy_raw = str(
             params.get("backtest_cache_policy")
             or params.get("cache_policy")
@@ -9302,15 +10475,23 @@ class {class_name}(IStrategy):
         if params.get("max_open_trades") is not None:
             command_arguments.extend(["--max-open-trades", str(params.get("max_open_trades"))])
         if input_ready:
-            command = self._freqtrade_execution_command(
-                layout, deterministic_metadata, *command_arguments
-            )
-            backtest = self._run_process(
-                command,
-                cwd=layout["repo_dir"],
-                timeout=int(params.get("timeout_seconds", 1800)),
-                env=process_environment,
-            )
+            if cost_producer:
+                command = self._freqtrade_execution_command(
+                    layout, deterministic_metadata, *command_arguments, cost_producer=cost_producer)
+                backtest = cost.run_producer(self, cost_producer, command, {
+                    **(feature_sidecars.get("environment") or {}),
+                    **(deterministic_metadata.get("environment") or {}),
+                })
+            else:
+                command = self._freqtrade_execution_command(
+                    layout, deterministic_metadata, *command_arguments
+                )
+                backtest = self._run_process(
+                    command,
+                    cwd=layout["repo_dir"],
+                    timeout=int(params.get("timeout_seconds", 1800)),
+                    env=process_environment,
+                )
         else:
             # Preserve the preflight result as evidence and do not construct a
             # runnable Freqtrade command that could be mistaken for execution.
@@ -9374,7 +10555,13 @@ class {class_name}(IStrategy):
                         result_file, require_trade_cashflows=bool(params.get("require_trade_cashflows"))
                     )
                 native_parse_stage = "extract_metrics"
-                structured = self._extract_backtest_metrics(export_data, strategy_name, pair, timeframe, timerange, None if native_required else result_file, backtest, params)
+                if cost_producer:
+                    observed, _, _ = cost.produced_runtime(cost_producer, native_snapshot, backtest)
+                    structured = self._extract_backtest_metrics(
+                        export_data, strategy_name, pair, timeframe, timerange, None, backtest,
+                        cost_producer["params"], observed_cost_runtime=observed)
+                else:
+                    structured = self._extract_backtest_metrics(export_data, strategy_name, pair, timeframe, timerange, None if native_required else result_file, backtest, params)
                 if native_required:
                     native_parse_stage = "hash_export"
                     structured["export_file_hash"] = sha(native_snapshot["archive"])
@@ -9445,6 +10632,9 @@ class {class_name}(IStrategy):
             status_ok = status_ok and cashflow_ok
             if not cashflow_ok and not failure_reason:
                 failure_reason = "required_trade_cashflow_evidence_invalid"
+        if cost_producer:
+            return cost.finalize_producer(self, cost_producer, native_snapshot, native_audit_raw,
+                                          structured, backtest, status_ok and input_ready, failure_reason)
         if native_required:
             try:
                 native_result = self._native_execution_conformance(
@@ -10374,6 +11564,13 @@ class {class_name}(IStrategy):
 
     def _execute_freqtrade_min_backtest(self, task_id, params):
         evidence = self._run_structured_backtest(task_id, params)
+        if params.get("freqtrade_version") == "2026.9" and params.get("D_ft_child_export") == "typed-FT9-finite-backtesting-memory-r5":
+            return dict(evidence, task_id=task_id, status=evidence["result_status"])
+        from qf_freqtrade_cost_consumer import requested
+        if requested(params):
+            # Producer already stored both immutable originals through upload_evidence.
+            # The permissive legacy finalizer is not a confirmation for this branch.
+            return dict(evidence, task_id=task_id, status=evidence.get("result_status", "failed"))
         return self._finalize_light_evidence(task_id, "freqtrade_min_backtest", evidence)
 
     def _normalize_fee_sensitivity_samples(self, params):
@@ -12386,6 +13583,9 @@ class {class_name}(IStrategy):
         }
 
     def _execute_worker_supervisor_recovery_canary(self, task_id, params):
+        if "host_handoff_intent" in params:
+            from qf_host_handoff import claim_canary
+            claim_canary(self, task_id, params)
         evidence = {
             "schema_version": "worker_supervisor_recovery_evidence_v1",
             "task_id": task_id,
@@ -12577,6 +13777,17 @@ $Hash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().Comput
             "next_action": "install scheduled task if persistent background startup is desired" if status_ok else "repair package scripts before relying on background startup",
             "no_trading_started": True,
         }
+        from qf_host_handoff import readonly_binding_diagnostic
+        evidence["Host_binding_readonly_diagnostic"] = readonly_binding_diagnostic(self, task_id)
+        try:
+            from qf_d_temp_init import project_canary_receipt
+            evidence["D_temp_initialization"] = project_canary_receipt(self, task_id, params)
+        except Exception:
+            evidence["D_temp_initialization"] = {
+                "status": "UNKNOWN", "code": "RECEIPT_PROJECTION_UNAVAILABLE",
+                "read_only": True, "initialization_attempted_by_reader": False,
+                "retry_attempted_by_reader": False,
+            }
         return self._finalize_light_evidence(task_id, "worker_startup_governance_check", evidence)
 
     def _execute_worker_system_observability(self, task_id, params):
@@ -12586,6 +13797,26 @@ $Hash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().Comput
         repair must arrive as a separate signed package/task so a diagnostic can
         never create a new process, change a scheduled task, or touch trading.
         """
+        if "maintenance_contract" in params:
+            contract = params["maintenance_contract"]
+            if contract == 'qf-ft-adoption-handoff-observe-20261010-v1':
+                from qf_ft_adoption_handoff import run_handoff
+                evidence = run_handoff(task_id, params, worker=self)
+            elif contract == "qf-factory-maintenance-snapshot-20261009-v3":
+                from qf_factory_maintenance_snapshot import run_snapshot
+                evidence = run_snapshot(task_id, params, worker=self)
+            elif contract == "qf-windows-private-preflight-20261009-v10":
+                from qf_windows_private_maintenance import run_preflight
+                evidence = run_preflight(task_id, params, worker=self)
+            else:
+                evidence = {"status_ok": False, "phase": "MAINTENANCE_CONTRACT_HELD",
+                            "first_cause": "unknown_maintenance_contract",
+                            "legacy_fallthrough_allowed": False, "read_only": True,
+                            "no_model_call": True, "trading_forbidden": True}
+            evidence.update(runtime_instance_id=self._runtime_instance_id,
+                            worker_version=VERSION, source_sha256=self._runtime_source_hash,
+                            engine_started=False, economic_rerun=False)
+            return self._finalize_light_evidence(task_id, "worker_system_observability", evidence)
         if "claim_custody" in params:
             from qf_worker_host_observability import collect_claim_custody
             custody = collect_claim_custody(
@@ -12850,6 +14081,7 @@ $process_rows = @(
             time.sleep(self.config.get("heartbeat_interval_sec", 60))
 
     def run(self):
+        from qf_active_state_results import StateCustodyError
         self.logger.info(f"=== Local Worker Client V{VERSION} ===")
         self.logger.info(f"Node: {self.node_id} ({self.display_name})")
         self.logger.info(f"Hub: {self.api_url}")
@@ -12859,7 +14091,27 @@ $process_rows = @(
         if not self._acquire_instance_lock():
             self.logger.info("Healthy worker instance already owns the node lock; duplicate startup exits without replacement.")
             return
-        restored = self._restore_durable_task_state()
+        if self.config.get("research_d_io_binding_ref") or self.config.get("research_d_io_required"):
+            from qf_d_first_adopt import install_from_node_config
+            install_from_node_config(self)
+        try:
+            restored = self._restore_durable_task_state()
+        except StateCustodyError:
+            self._active_state_recovery_held = True
+            restored = {"restored": False, "reason": "ACTIVE_STATE_CUSTODY_HELD"}
+        # Explicit manifest maintenance, never an observability task side effect.
+        try:
+            from qf_d_temp_init import run_startup as initialize_fixed_D_temp
+            self._D_temp_lifecycle_receipt = initialize_fixed_D_temp(self)
+        except Exception:
+            self._D_temp_lifecycle_receipt = {
+                "status": "HELD", "code": "D_TEMP_LIFECYCLE_UNAVAILABLE",
+                "directory_ready": False, "research_admission": False,
+                "automatic_retry": False,
+            }
+        self.logger.info("D temp lifecycle status=%s code=%s",
+                         self._D_temp_lifecycle_receipt.get("status"),
+                         self._D_temp_lifecycle_receipt.get("code"))
         self.logger.info(f"Durable task state restore: {restored}")
         supervisor = self._ensure_persistent_supervisor_contract()
         self.logger.info(f"Persistent supervisor contract: {supervisor.get('status')} owner={self._startup_owner}")
@@ -12867,7 +14119,11 @@ $process_rows = @(
         if dedupe.get("status") != "skipped":
             self.logger.debug(f"Worker process dedupe result: {dedupe}")
         self.register()
-        resumed_commit = self._resume_interrupted_commit()
+        try:
+            resumed_commit = self._resume_interrupted_commit()
+        except StateCustodyError:
+            self._active_state_recovery_held = True
+            resumed_commit = {"resumed": False, "reason": "ACTIVE_RESULT_CUSTODY_HELD"}
         self.logger.info(f"Interrupted commit recovery: {resumed_commit}")
         self._running = True
         self._heartbeat_thread = threading.Thread(target=self._heartbeat_loop, daemon=True)
@@ -12879,6 +14135,12 @@ $process_rows = @(
 
         try:
             while self._running:
+                if getattr(self, '_active_state_recovery_held', False):
+                    time.sleep(self.config.get("task_poll_interval_sec", 30))
+                    continue
+                io = getattr(self, "_research_d_io", None)
+                if io is not None:
+                    io.tick_original_consumer()
                 self.load_valve.tick()
 
                 # Re-evaluate mode periodically
@@ -13004,18 +14266,40 @@ $process_rows = @(
                         self.load_valve.start_round(LoadMode.LIGHT)
                 else:
                     time.sleep(self.config.get("task_poll_interval_sec", 30))
+        except StateCustodyError:
+            self._active_state_recovery_held = True
+            self.logger.error("Active result custody HELD; no task claim or automatic replay")
+            while self._running:
+                time.sleep(self.config.get("task_poll_interval_sec", 30))
         except KeyboardInterrupt:
             self.logger.info("Shutdown requested")
         finally:
             self.shutdown()
 
     def shutdown(self):
+        from qf_resource_observer_custody_r6 import retire
+        retire(self)
         self._running = False
         if self._heartbeat_thread and self._heartbeat_thread.is_alive():
             self._heartbeat_thread.join(timeout=5)
         self._write_runtime_identity("stopped")
         self._release_instance_lock()
         self.logger.info("Worker stopped")
+
+    def _consume_versioned_cost_originals(self, capsule_raw, *, original_authority, stored_receipt,
+                                         settlement_raw=None, settlement_receipt=None):
+        """Trusted custody caller only, not a task-param or execution dispatch entry.
+
+        Hub authenticates the same original authority/receipt and calls the same
+        artifact consumer. Recovery never substitutes this Worker's new generation.
+        """
+        from qf_native_execution_artifact import recover_versioned_cost_capsule, settle_versioned_cost_originals
+        if settlement_raw is not None or settlement_receipt is not None:
+            return settle_versioned_cost_originals(capsule_raw, settlement_raw,
+                original_authority=original_authority, capsule_receipt=stored_receipt,
+                report_receipt=settlement_receipt)
+        return recover_versioned_cost_capsule(capsule_raw, original_authority=original_authority,
+                                             original_receipt=stored_receipt)
 
     def _execute_normal_run_source_recovery(self, task_id, params, task=None):
         from qf_normal_run_source_recovery import (

@@ -296,10 +296,16 @@ async function inspect(input) {
   const {anchor,launcher,installation}=input;
   stage='INSTALLATION_IDENTITY';
   if(installation) {
-    if(!Array.isArray(installation.files) || installation.files.length!==4)
+    const baseRoles=['launcher','package','entry','node'];
+    const roles=Array.isArray(installation.files)
+      ?installation.files.map(item=>map(item)?item.role:null):[];
+    const allowedRoles=roles.length===5 ? [...baseRoles,'delegate_launcher']:baseRoles;
+    if(!Array.isArray(installation.files) || ![4,5].includes(roles.length)
+       || new Set(roles).size!==roles.length
+       || allowedRoles.some(role=>!roles.includes(role)))
       fail('INSTALLATION_INPUT_CONTRACT_FAILED');
     for(const item of installation.files) {
-      if(!map(item) || !['launcher','package','entry','node'].includes(item.role)
+      if(!map(item) || !allowedRoles.includes(item.role)
          || !/^[a-f0-9]{64}$/.test(item.sha256)) fail('INSTALLATION_INPUT_CONTRACT_FAILED');
       // Node is streamed and revalidated by the parent, outside the config read budget.
       if(item.role!=='node' && digest(read(item.path))!==item.sha256)
