@@ -1,12 +1,12 @@
 # 工程接续
 
-先读[当前委托](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)、[工程核心](docs/ENGINEERING_CORE.md)、[CURRENT_STATE](docs/CURRENT_STATE.md)与[SOP2.19实读身份](docs/ENTRY_SOURCE_INDEX.json)。固定Drive是共享规则权威；[SOP2.19执行副本](docs/sop/OPERATING_PROFILE_SOP-2.19.md)同字节，当前委托不是机器grant或另一套SOP。短入口仅导航，同版本接续不每步全文加载；SOP2.16仅是历史快照。
-`codex/docs-current-factory-20261014`的仅文档写面属于已结束的入口制作任务，不是当前工程的永久禁令。Main保持未移交的现场集成责任，冻结包保持原字节；每次按最新明确任务、实际接收及排他核写面，不竞争他人在途实现。
-同范围持续委托不因换线程失效；普通可逆工程自主完成。真实平台权限、机器grant、资源/期限/范围及Owner撤销分别核；不可从可用key、消息或自由空间推出资格。
-不要全仓库测试发现或批量导入：脚本可能发送QQ/邮件、调用付费模型或交易。只验证受影响且副作用隔离的范围，已有效检查复用。
-不关闭安全检查、伪造同意、自动点批准或换工具/Agent绕拒绝；受拒02/403及Host拒绝保持。新增合法材料与受拒动作分开。
-秘密留受控配置，只报SET/MISSING；保全原件、失败、历史费用、UNKNOWN与恢复集。断线后先对账intent/lease/generation/结果，不盲重试或退款复活旧票。
-源码、测试、Git推送、暂存、独审、合并、安装、原生采用及经济结果分别留身份。Builder不自签；自身未来receipt不是源码审阅的循环前置。
-冻结评价不倒改，暴露样本不改名成OOS；费用/滑点/资金费/OPEX单计分列。真实资金由Owner控制并采用明确规则与限额的交易系统执行，通用Agent不自行交易或划转。
-文档显示JST并保留UTC；原Asia/Shanghai 06:00业务日/06:05投递保持，未用文档替代窗口迁移。
-有意义改动交独立PR、精确base/head、适用验证与剩余条件；不直接推main，不把PR9运行代码带入文档PR，不改固定Drive SOP。
+GPT/审阅者首次接手先读[角色/计分](ROLES_SCOREBOARD.md)建立职责；随后统一五步：读[00](https://drive.google.com/file/d/1VYAe6GUlAPjjma-3LfloA9OFZyt1HxuB/view)→读[02](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)及适用[工程入口](docs/ENGINEERING_CORE.md)→执行→写01/02→登记候选。同版本已读项接续复用，不重复取件；动态状态按实际事件刷新。[固定SOP](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)按实际读到的版本/hash采用；[2.20候选](docs/sop/SOP-2.20-CORE-CANDIDATE.md)未发布，不代现行规则或机器grant。
+同Mission持续委托和已验成果复用；先查task/claim/lease/outbox/运行代与执行者，再动作。Main串行Hub/共享发布；Windows始终一写者，日常仅已授权签名维护，CodeBuddy应急，Harness只读应急。
+普通可逆工程自主；平台拒绝、Owner停止、权限/资源/范围与真钱边界分别核。UIA/自动UAC已拒绝，不换技术/Agent绕过；不自签、不伪造同意、不复活泄露凭据或过期票，不猜财务UNKNOWN、不代写受拒对象。
+变更前列核心跳、claim、PROFILE/pin、SDK/QQ/cron、Google、02/导航、Dot、rebuild与在途影响和恢复点。只测受影响范围；不执行全仓库测试发现或批量导入业务模块。
+AST/依赖核验优先构建端冻结可信清单；运行核摘要/实际加载/动态边界，验证器和回测分别给预算、实测进程树峰值commit并留≥25%内存余量。源码GO、推送、暂存、独验、安装、加载和研究结果分证。
+秘密只在受控配置，不进入聊天/QQ/Git/Drive或日志。整包走授权文件/引用，本地完整hash；参数不内嵌整包或base64，不截断业务数据签完成。
+冻结研究输入/成本/样本不倒改；暴露样本不改名成OOS。负结果可淘汰，工程/日志/搬迁不计研究产能。真钱仅Owner规则系统，总开关保持关闭直到明确启用且所有门已过；LLM不决定买卖或划转。
+保健康服务、现役junction与最小恢复集；不reset/clean/强切main/盲杀。清理先核消费者、备份和净回收；源码变更独立PR，不直接推main，不混在途PR代码。
+01按新事件分片≤50KB，02串行替换≤8KiB，00≤2KiB；历史原话/反方与校订分存。候选01/02，验证采用03。文档改动核链接/原字节/消费者冷读；旧验收原字节保持，不当新验收。
+正文JST并保UTC；原Asia/Shanghai业务日06:00封口/06:05日报保持，T_run与旧窗不移。正常轮换先验新再撤旧；泄露先撤销再独立恢复。权限设置遵受管策略；不关闭防护或代点强制确认。

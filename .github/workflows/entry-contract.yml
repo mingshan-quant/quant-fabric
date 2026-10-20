@@ -1,0 +1,31 @@
+name: entry-contract
+on:
+  pull_request:
+    paths:
+      - 'README.md'
+      - 'AGENTS.md'
+      - 'ROLES_SCOREBOARD.md'
+      - 'docs/**'
+      - 'tools/validate_current_entry.py'
+      - 'tests/test_entry_contract.py'
+      - '.github/workflows/entry-contract.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: entry-contract-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  offline-entry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Record runtime and check exact offline entry contract
+        run: |
+          python3 --version
+          python3 -I -B tools/validate_current_entry.py
+          python3 -I -B tests/test_entry_contract.py -v

@@ -1,10 +1,12 @@
-# 版本与身份
+# 首次基线版本与身份（历史）
+
+此表是Oct02导入切面，不是当前已部署版本。当前规则读[固定SOP](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)，运行事实读[02](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)。
 
 | 身份域 | 本批事实 | 不可替代的证明 |
 | --- | --- | --- |
 | 工程源码 | 首次真实 Git 导入；Mac 项目根此前 master 无提交，Hub 项目根无 Git | 当前提交/文件树/来源 manifest |
 | 当前 GitHub 仓 | aba415319ming/quant-fabric，ID 1400728485，Private | 连接器元数据与实际 Git 推送/远端 clone；旧 ID 1400610610 仅历史 |
-| SOP | 同身份执行副本 `docs/SOP-2.15.md` | 原 Drive ID、实际内容 SHA256；不是 Root 变更 |
+| SOP | 同身份执行副本 `docs/archive/legacy-baseline-20261002/docs/SOP-2.15.md` | 原 Drive ID、实际内容 SHA256；不是 Root 变更 |
 | Hermes | 0.21.5，提交 f97608f178d1ffeca59860195ab7da295f7c8e5f | `evidence/hermes-upstream.json`、生产指针快照、上游锁；本批不重装 |
 | Freqtrade | Hub 2026.8 源码提交 9f10e357a93c1dcf10c2a2b367659214d89c073e | 上游元数据及 `third_party/freqtrade/project.patch`；不推断历史/Windows执行版本 |
 | Worker | Hub 当前发行源码 1.1.23.132 | 源码 VERSION/hash 与正式历史注册；不等于当前在线 |

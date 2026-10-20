@@ -1,0 +1,99 @@
+{
+  "schema": "qf.docs-archive-source-pins.v1",
+  "base_commit": "ccf383ae72b81acd4e3eba7f6f269e0ced70914e",
+  "original_historical_acceptance_files_unchanged": true,
+  "frozen_entries": [
+    {
+      "old_path": "AGENTS.md",
+      "archive_path": "docs/archive/entry-pre-r19-ccf383ae72b8/AGENTS.md",
+      "bytes": 2213,
+      "sha256": "fa6a0d6573bc6515a0788c4c271c25df40d6bdcdf99259f767fdb9902e2f9b85",
+      "git_blob": "1efc4f9c20b4d1301a82b8d12d7b9da0e70d710c"
+    },
+    {
+      "old_path": "README.md",
+      "archive_path": "docs/archive/entry-pre-r19-ccf383ae72b8/README.md",
+      "bytes": 1582,
+      "sha256": "18d454b8280bd060f87e9ea8ccf6de78767597a3a1cff88d0aa06cc59b59c02b",
+      "git_blob": "a28f265affc66467673b79478220369666d1df9c"
+    },
+    {
+      "old_path": "docs/CURRENT_STATE.md",
+      "archive_path": "docs/archive/entry-pre-r19-ccf383ae72b8/docs/CURRENT_STATE.md",
+      "bytes": 6731,
+      "sha256": "b15e3674f655da0b50860862125d5ebe45357fad0b3bdf25bc7bcdfd87e57b03",
+      "git_blob": "bd5f5c571851563963a4f89bf6d95b203f55e779"
+    },
+    {
+      "old_path": "docs/ENTRY_SOURCE_INDEX.json",
+      "archive_path": "docs/archive/entry-pre-r19-ccf383ae72b8/docs/ENTRY_SOURCE_INDEX.json",
+      "bytes": 6709,
+      "sha256": "8c1dc21687b057e521dec84951e6bdec5946f02f86bd0e005e48741c4a5a1167",
+      "git_blob": "9392e8bc187ce1ca7cfde1ccb5055a4eb28adccd"
+    },
+    {
+      "old_path": "docs/DOCS_ENTRY_VALIDATION.json",
+      "archive_path": "docs/archive/entry-pre-r19-ccf383ae72b8/docs/DOCS_ENTRY_VALIDATION.json",
+      "bytes": 2864,
+      "sha256": "57a8fb24dd80d24ddbe8ca9520372001d50e0c876941c20f5194a7c6373ddcee",
+      "git_blob": "ffa5b53bf78406f3a9fd6f9f8e95defadc9b5db1"
+    },
+    {
+      "old_path": "docs/ENGINEERING_CORE.md",
+      "archive_path": "docs/archive/entry-pre-r19-ccf383ae72b8/docs/ENGINEERING_CORE.md",
+      "bytes": 3258,
+      "sha256": "93bc3cb214e894ab8a12631d6bf78513e78209730ceea8afdaeb0a2335bb538f",
+      "git_blob": "15ac1fd09d559a59936751806b5d56b0fa74e05e"
+    },
+    {
+      "old_path": "docs/HANDOFF.md",
+      "archive_path": "docs/archive/entry-pre-r19-ccf383ae72b8/docs/HANDOFF.md",
+      "bytes": 5361,
+      "sha256": "dd9203a7f91eaa084ea8342643fa2add2b96f2fdb38c4e48e2c6a38fb297967d",
+      "git_blob": "652e386d7c167749b56b3f012b59dd7debb7dfcd"
+    },
+    {
+      "old_path": "docs/OPERATING_BOUNDARIES.md",
+      "archive_path": "docs/archive/entry-pre-r19-ccf383ae72b8/docs/OPERATING_BOUNDARIES.md",
+      "bytes": 1829,
+      "sha256": "2f540dc504b5bf2b76cd8c430776ba53b45f695ac2723e66557b84605513c0f8",
+      "git_blob": "8c119168e9285878a98f0c45b20d7d29810b786b"
+    },
+    {
+      "old_path": "docs/VERSION_RELATIONSHIP.md",
+      "archive_path": "docs/archive/entry-pre-r19-ccf383ae72b8/docs/VERSION_RELATIONSHIP.md",
+      "bytes": 1867,
+      "sha256": "7af31840037e1a6a5a33a77698db2a6795b1a6fc8ddf4df4f9053f3ed3b8e621",
+      "git_blob": "7eb7ac897d4d1a5d1035651c8aa4277cce2d6c75"
+    },
+    {
+      "old_path": "docs/REBUILD.md",
+      "archive_path": "docs/archive/entry-pre-r19-ccf383ae72b8/docs/REBUILD.md",
+      "bytes": 5616,
+      "sha256": "99687ca7b2396f667ff8fc7f488bedf041c1ad8293048e76015591896a6c05a0",
+      "git_blob": "a54192652a29310df3ccf13737d72ba6a4003a11"
+    },
+    {
+      "old_path": "docs/SOP-2.15.md",
+      "archive_path": "docs/archive/legacy-baseline-20261002/docs/SOP-2.15.md",
+      "bytes": 33418,
+      "sha256": "582ecc6d69852770baeb10d330ff627872e5837302527328d5b41cdf5b12094f",
+      "git_blob": "afc3a1c6ad0ae0f0ec77f86eee04fd3305281d86"
+    },
+    {
+      "old_path": "docs/STATUS_20261002_0324_BJT.md",
+      "archive_path": "docs/archive/legacy-baseline-20261002/docs/STATUS_20261002_0324_BJT.md",
+      "bytes": 4501,
+      "sha256": "9ff7ade975a83ebf353ace65ada37c088c88750a01578ad5a18d16134d1401c3",
+      "git_blob": "79df767cf3e14aa6593d94ed5e8e37f1fc343c34"
+    },
+    {
+      "old_path": "docs/sop/OPERATING_PROFILE_SOP-2.16.md",
+      "archive_path": "docs/archive/legacy-baseline-20261002/docs/sop/OPERATING_PROFILE_SOP-2.16.md",
+      "bytes": 37119,
+      "sha256": "f5675939c00903a0c6587a0e1ac1f459d36001d695f5881b67ea0626e93a854e",
+      "git_blob": "9d34005b9eb8caa31c5c4c025739c049c2e1b77b"
+    }
+  ],
+  "scope": "byte preservation only; no production or SOP adoption"
+}
