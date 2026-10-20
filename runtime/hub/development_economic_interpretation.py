@@ -154,6 +154,59 @@ def interpreted_percentage(structured):
         return {"status": "INVALID_NATIVE_SOURCE", "value": None}
 
 
+FT9_NATIVE_PROFILE = {'backtesting_sha256': '1b185dfe44e5b0cbab0f2e35fae8c6f545c9aa987d556cd019bea1bd8880bfd1', 'cashflow_schema': 'cashflow_evidence_v2', 'exchange_sha256': 'd37a2ed3eeb1b27ea20d154188f3098489e2f578a8143b54894d9929543dfbfb', 'freqtrade_version': '2026.9', 'freqtradebot_sha256': '74b5acdce9e60e94b00161c17d73813fb38b94b157c0caf4a03fb7cb86ca8294', 'schema': 'qf_native_execution_contract_v3', 'source_commit': '1f394eaebc2f46a83d26971388628707802f8602', 'trade_model_sha256': '0967c4702b0b57e8fdabeb915d205a7fcfca43b5a224708660b733b7260931c6'}
+FT9_CASH_PROFILE = {'backtesting_sha256': '1b185dfe44e5b0cbab0f2e35fae8c6f545c9aa987d556cd019bea1bd8880bfd1', 'exchange_sha256': 'd37a2ed3eeb1b27ea20d154188f3098489e2f578a8143b54894d9929543dfbfb', 'freqtrade_version': '2026.9', 'source_commit': '1f394eaebc2f46a83d26971388628707802f8602', 'trade_model_sha256': '0967c4702b0b57e8fdabeb915d205a7fcfca43b5a224708660b733b7260931c6'}
+FT9_LEGACY_ARITHMETIC_SHA = 'bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b'
+
+
+def exact_R4_cost_interpretation_view(params):
+    """Pure Source projection only; original task/claim remain untouched.
+
+    The controller authenticates bytes and canonical claim before cost replay.
+    This helper alone cannot certify custody/execution or grant authority.
+    """
+    if isinstance(params, dict) and 'typed_R4_execution' in params:
+        from qf_ft9_received_cost_r1 import cost
+        capsule, _ = cost()
+        return capsule.exact_r4.execution_view(params)
+    return params
+
+
+def ft9_cashflow_source_contract(cash, params):
+    """Explicit v2 semantics; upstream received-body/claim custody stays required.
+
+    Pure assertions/aggregate checks do not authenticate execution. Never rename
+    a v2 report to v1 or use FT9 task values as a missing runtime fallback.
+    """
+    exact_R4 = isinstance(params, dict) and 'typed_R4_execution' in params
+    params = exact_R4_cost_interpretation_view(params)
+    if (cash.get('source') != FT9_CASH_PROFILE or
+            cash.get('legacy_arithmetic_sha256') != FT9_LEGACY_ARITHMETIC_SHA or
+            cash.get('implementation_version') != '2.0.0-candidate' or
+            cash.get('export_order_profile') != 'native_bt_data_columns_minified' or
+            cash.get('legacy_contract_reinterpreted') is not False or
+            cash.get('formal_acceptance') is not False or
+            cash.get('qualification') != 'CANDIDATE_ARITHMETIC_ONLY_NOT_ECONOMIC_ADMISSION'):
+        raise ValueError('cashflow_v2_source_semantics')
+    contract = cash.get('contract')
+    expected = {'schema':'cashflow_evidence_v2','evidence_class':'development','freqtrade_version':'2026.9',
+        'source_commit':FT9_CASH_PROFILE['source_commit'],'amount_semantics':'freqtrade_base_currency',
+        'position_model':'single_entry_single_exit','export_order_profile':'native_bt_data_columns_minified',
+        'funding_basis':'native_signed_trade_aggregate_positive_income_added_once'}
+    fields = set(expected) | {'market_type','stake_currency','max_trades','fee_rate_per_leg','slippage','preregistered_stress'}
+    if (not isinstance(contract,dict) or set(contract) != fields or
+            any(contract.get(k) != v for k,v in expected.items()) or
+            contract.get('market_type') != 'futures' or contract.get('stake_currency') != 'USDT' or
+            type(contract.get('max_trades')) is not int or not 1 <= contract['max_trades'] <= 1000):
+        raise ValueError('cashflow_v2_contract_semantics')
+    if params is not None and (params.get('freqtrade_version') != '2026.9' or
+            params.get('native_execution_contract') != FT9_NATIVE_PROFILE or
+            params.get('runtime_profile') != 'freqtrade-2026.9-staged-v1' or
+            params.get('D_ft_child_export') not in ('typed-FT9-finite-backtesting-memory-r5','typed-FT9-native-CLI-parent-capture-r19-v1') or
+            (params.get('require_native_execution_contract_v1',False) is not False and not exact_R4)):
+        raise ValueError('cashflow_v2_task_source_contract')
+
+
 def validated_cashflow(structured, params=None):
     """Consume the exact producer contract, not a status-string-only assertion.
 
@@ -161,8 +214,13 @@ def validated_cashflow(structured, params=None):
     of per-trade native arithmetic and does not prove funding history completeness.
     """
     cash = structured.get("trade_cashflow_evidence")
-    if not isinstance(cash, dict) or cash.get("schema") != "cashflow_evidence_v1":
+    if not isinstance(cash, dict) or cash.get("schema") not in {"cashflow_evidence_v1", "cashflow_evidence_v2"}:
         raise ValueError("cashflow_missing_or_schema")
+    if cash["schema"] == "cashflow_evidence_v2":
+        ft9_cashflow_source_contract(cash, params)
+        params = exact_R4_cost_interpretation_view(params)
+    elif params is not None and params.get("freqtrade_version") == "2026.9":
+        raise ValueError("cashflow_v1_not_FT9_contract")
     if cash.get("status") != "VALID" or cash.get("valid") is not True or cash.get("complete") is not True:
         raise ValueError("cashflow_not_valid_complete")
     if cash.get("evidence_class") != "development" or cash.get("independent_acceptance") is not False:
@@ -216,9 +274,11 @@ def validated_cashflow(structured, params=None):
             if values[k] < 0:
                 raise ValueError("cashflow_negative_cost_or_notional")
         native = number(structured.get("profit_total_abs"))
+        cash_native_total = (totals.get("native_profit_abs") if cash["schema"] == "cashflow_evidence_v2"
+                             else cash.get("native_profit_total_abs"))
         if number(cash.get("native_profit_abs_tolerance")) != NATIVE_TOLERANCE:
             raise ValueError("cashflow_tolerance_contract")
-        for other in (number(cash.get("native_profit_total_abs")), values["native_profit_abs"],
+        for other in (number(cash_native_total), values["native_profit_abs"],
                       values["price_pnl"] + values["funding_pnl"] - values["fees"]):
             if abs(native - other) > NATIVE_TOLERANCE:
                 raise ValueError("cashflow_native_profit_mismatch")
@@ -244,14 +304,14 @@ def validated_cashflow(structured, params=None):
         if any(values[k] != expected for k, expected in expected_stress.items()):
             raise ValueError("cashflow_stress_contract_mismatch")
     return {"status": "VALID", "canonical_sha256": sha, "contract_sha256": cash["contract_sha256"],
-            "count": declared, "totals": deepcopy(totals), "native_profit_total_abs": cash["native_profit_total_abs"],
+            "count": declared, "totals": deepcopy(totals), "native_profit_total_abs": cash_native_total,
             "validity_scope": cash.get("validity_scope"), "independent_acceptance": False}
 
 
 def cashflow_branch(cash):
     summary = validated_cashflow({"trade_cashflow_evidence": cash,
         "total_trades": (cash.get("count") or {}).get("declared"),
-        "profit_total_abs": cash.get("native_profit_total_abs")})
+        "profit_total_abs": ((cash.get("totals") or {}).get("native_profit_abs") if cash.get("schema") == "cashflow_evidence_v2" else cash.get("native_profit_total_abs"))})
     with localcontext() as ctx:
         ctx.prec = 128
         t = summary["totals"]

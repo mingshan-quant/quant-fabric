@@ -1,0 +1,284 @@
+"""Actual186-compatible positive initialization and original guarded C config CAS.
+
+The actual186 Host object evidence implementation is preserved by the
+positive source profile. Original disk/loaded-required synchronization and
+partial/UNKNOWN behavior are unchanged from reviewed config v2.
+
+The original CP/head/256MiB charge is reused, never initialized twice. Private
+CodeType adapters preserve the reviewed C native body. This is a new maintenance
+semantic entry, not an old receipt/grant or research admission. Main alone
+assembles its exact method-preserving dispatch and may execute it.
+"""
+import ast
+import hashlib
+import sys
+from copy import deepcopy
+from datetime import datetime, timezone
+from pathlib import Path, PureWindowsPath
+from types import FunctionType
+
+import qf_d_finite_positive_operational_bootstrap_v6 as positive
+import qf_d_positive_control_config_actual186_v2 as original_config
+
+MODE = positive.MODE
+POSITIVE_SHA = '784bb29b08cd1cef5b26b9432951039399550488a4cd5240e20d077884c96167'
+CONFIG_SHA = '36961b986c221bab24649af6c433fcdd213c4e046177ce676e8757670c7111d4'
+SEAL = object()
+MAX_MUTATIONS = original_config.MAX_MUTATIONS
+FIELD = '_d_positive_operational_config_adoption_v5'
+
+
+def need(value, code):
+    positive.need(value, 'config_v2:' + code)
+
+
+def source_identity():
+    need(positive is sys.modules.get('qf_d_finite_positive_operational_bootstrap_v6')
+         and original_config is sys.modules.get('qf_d_positive_control_config_actual186_v2'),
+         'actual_loaded_source_modules_required')
+    need(positive.pin(positive) == POSITIVE_SHA
+         and positive.pin(original_config) == CONFIG_SHA,
+         'reviewed_positive_or_original_config_source_changed')
+    raw = positive.stage.b.read(Path(original_config.__file__), 128 * 1024)
+    compiled = compile(raw, str(Path(original_config.__file__)), 'exec', dont_inherit=True)
+    need(original_config.replace_config.__code__ ==
+         positive.methods.code_member(compiled, 'replace_config')
+         and original_config.replace_config.__globals__ is vars(original_config),
+         'actual_original_C_config_body_required')
+    return positive.pin(sys.modules[__name__])
+
+
+class ConfigPhase:
+    """Actual completed R3 control plus exact original C-only configuration.
+
+    The maintenance lifetime is the original positive session, actual renewed
+    claim and authenticated finite project/config windows. No expired research
+    write certificate/history receipt is extended or used here.
+    """
+    def __init__(self, phase, disk, changed):
+        need(type(phase) is positive.PositivePhase and phase.seal is positive.writer.SEAL
+             and phase.completed and phase.marker_removed and phase.first_error is None,
+             'actual_completed_positive_control_required')
+        completion = getattr(phase.worker, '_d_positive_bootstrap_completion', None)
+        need(type(completion) is positive.Completion and completion.phase is phase,
+             'actual_retained_positive_completion_required')
+        completion.check(phase.reservation)
+        need(type(disk) is dict and type(changed) is bytes
+             and 0 < len(changed) <= positive.stage.origin.MAX_CONFIG
+             and changed == positive.stage.config_bytes(disk, phase.binding)
+             and hashlib.sha256(changed).hexdigest() == phase.config_after,
+             'original_exact_changed_config_required')
+        self.seal = SEAL; self.control = phase; self.worker = phase.worker
+        self.disk = deepcopy(disk); self.raw = changed
+        self.path = Path(self.worker.config_path)
+        need(PureWindowsPath(str(self.path)) == PureWindowsPath(phase.C_window.values['config_path']),
+             'actual_original_C_config_path_required')
+        marker = phase.prepared_state[positive.stage.FIELD]
+        need(marker['expected_config_before_sha256'] == phase.config_before
+             and marker['expected_config_after_sha256'] == phase.config_after,
+             'actual_durable_config_CAS_identity_required')
+        self.before = phase.config_before; self.after = phase.config_after
+        self.transaction = positive.c.digest(phase.binding)
+        self.temp = self.path.with_name('.' + self.path.name + '.D-first-' + self.transaction + '.tmp')
+        self.backup = self.path.with_name('.' + self.path.name + '.D-first-' + self.transaction + '.before')
+        self.started = datetime.now(timezone.utc)
+        self.own_sha = source_identity()
+        self.binding_ref = positive.decode(changed).get('research_d_io_binding_ref')
+        need(self.binding_ref == {'path': positive.stage.BINDING,
+             'sha256': positive.c.digest(phase.binding)}
+             and positive.decode(changed).get('research_d_io_required') is True,
+             'original_exact_required_binding_postimage')
+        need(type(self.worker.config) is dict,
+             'actual_loaded_original_configuration_required')
+        self.memory_before = {key: deepcopy(self.worker.config.get(key)) for key in
+                              ('research_d_io_required', 'research_d_io_binding_ref')}
+        self.fail_closed = self.memory_synced = False
+        self.snapshot = (deepcopy(phase.binding), deepcopy(phase.prepared_state),
+            deepcopy(phase.prepared_reference), phase.expected_head_raw,
+            phase.expected_binding_raw, deepcopy(phase.context), deepcopy(phase.reservation))
+        self.attempted = False; self.mutations = 0; self.replaced = False; self.first_error = None
+        previous = getattr(self.worker, FIELD, None)
+        need(previous is None, 'previous_configuration_attempt_retained_no_retry')
+        setattr(self.worker, FIELD, self)
+        self.check()
+        # Once this explicit authorized adoption attempt is qualified, make
+        # the original loaded Worker required gate fail closed before C effects.
+        # A failed/ambiguous Replace cannot leave the old optional engine path.
+        # No IO/claim/admission or guessed binding reference is installed.
+        with self.worker._research_d_state_lock:
+            self.check(); self.clock()
+            self.worker.config['research_d_io_required'] = True
+            self.fail_closed = True
+
+    def check(self):
+        if self.first_error is not None: raise self.first_error
+        phase = self.control
+        try:
+            need(self.seal is SEAL and type(phase) is positive.PositivePhase
+                 and phase.seal is positive.writer.SEAL and phase.completed
+                 and phase.marker_removed and phase.first_error is None,
+                 'completed_positive_control_changed')
+            need(self.snapshot == (phase.binding, phase.prepared_state,
+                 phase.prepared_reference, phase.expected_head_raw, phase.expected_binding_raw,
+                 phase.context, phase.reservation), 'original_control_inputs_changed')
+            phase.window.observation(); phase.C_window.observation()
+            with self.worker._research_d_state_lock:
+                with phase.owner.guard(phase.task) as boundary:
+                    phase.host.recheck()
+                    inputs = {'pending': phase.cut_view['pending']}
+            phase.host.recheck()
+            positive.plain(phase.cp.path / 'pending.json')
+            need(not (phase.cp.path / 'pending.json').exists(), 'unknown_initial_pending_retained')
+            need(phase.cp.load() == (phase.prepared_state, positive.c.digest(phase.prepared_reference))
+                 and phase.cp.read('binding.json') == phase.expected_binding_raw,
+                 'original_completed_checkpoint_changed')
+            completion = getattr(self.worker, '_d_positive_bootstrap_completion', None)
+            need(type(completion) is positive.Completion and completion.phase is phase,
+                 'actual_retained_positive_completion_required')
+            completion.check(phase.reservation)
+            active = positive.decode(positive.stage.b.read(
+                Path(self.worker._active_task_state_path), positive.MAX_RECORD))
+            need(active.get(positive.FIELD) == phase.reservation, 'original_C_reservation_changed')
+            charge = phase.prepared_state[positive.stage.CONTROL_FIELD]
+            need(charge['used_bytes'] >= positive.TOTAL_CHARGE
+                 and charge['charged_bytes'] >= positive.TOTAL_CHARGE and charge['refund'] is False,
+                 'original256MiB_charge_must_remain')
+            physical = positive.resources.native_memory_and_D()
+            need(physical['ram_available_bytes'] - positive.PARENT_MEMORY_UPPER >=
+                 (physical['ram_total_bytes'] + 3) // 4, 'original_physical_RAM_25pct_margin')
+            peak = inputs['pending']['peak_bytes']
+            reserve = max(20 * 1024 ** 3, 2 * (peak + positive.TOTAL_CHARGE),
+                          10_000_000_000, (physical['d_capacity_bytes'] + 9) // 10)
+            need(physical['d_capacity_bytes'] == phase.stock.sample['volume']['capacity_bytes']
+                 and physical['d_free_bytes'] - peak - positive.TOTAL_CHARGE >= reserve,
+                 'original_and_Owner_D_headroom')
+            actual_raw = positive.stage.b.read(self.path, positive.stage.origin.MAX_CONFIG)
+            need(hashlib.sha256(actual_raw).hexdigest() == (self.after if self.replaced else self.before),
+                 'original_config_preimage_or_postimage_changed')
+            phase.daily_usage_upper = phase.day_usage.check(phase.stock.sample)['daily_net_growth_upper_bytes']
+            phase.pins()
+            need(source_identity() == self.own_sha, 'configuration_adapter_source_changed')
+            need(getattr(self.worker, FIELD, None) is self
+                 and phase.identity == (self.worker._runtime_instance_id,
+                     self.worker._runtime_source_hash, self.worker.node_id)
+                 and Path(self.worker.config_path) == self.path,
+                 'actual_worker_or_config_path_changed')
+            if self.fail_closed:
+                need(self.worker.config.get('research_d_io_required') is True
+                     and self.worker.config.get('research_d_io_binding_ref') ==
+                         (self.binding_ref if self.memory_synced else
+                          self.memory_before['research_d_io_binding_ref']),
+                     'original_loaded_required_or_binding_changed')
+            else:
+                need(all(self.worker.config.get(key) == value
+                         for key, value in self.memory_before.items()),
+                     'original_loaded_configuration_changed')
+            self.boundary = deepcopy(boundary); phase.boundary = deepcopy(boundary)
+            pending = phase.authority_check()['pending']['peak_bytes']
+            phase.check_headroom(physical, pending); self.clock()
+        except BaseException as error:
+            if self.first_error is None: self.first_error = error
+            raise self.first_error
+
+    def clock(self):
+        now = datetime.now(timezone.utc)
+        need(self.control.started <= self.started <= now, 'terminal_clock_rollback')
+        self.control.final_clock(now)
+
+    def effect(self):
+        need(self.mutations < MAX_MUTATIONS, 'finite_config_effect_limit')
+        self.check(); self.mutations += 1; self.clock()
+
+
+def replace_config(phase):
+    """Call the exact reviewed native C body with this explicit phase class."""
+    need(type(phase) is ConfigPhase and phase.seal is SEAL,
+         'actual_configuration_phase_required')
+    phase.check()
+    # Original body includes descriptor read, C CREATE_NEW, held-handle final
+    # path/volume, write/flush/close, preimage CAS, ReplaceFile and readback.
+    # Only the class/seal/finite guard selects the new maintenance contract.
+    namespace = dict(vars(original_config))
+    namespace.update(ConfigPhase=ConfigPhase, SEAL=SEAL)
+    body = FunctionType(original_config.replace_config.__code__, namespace,
+                        'replace_config', original_config.replace_config.__defaults__)
+    return body(phase)
+
+
+def _initialize_then_configure(phase, disk, changed):
+    initialization = phase.initialize()
+    config_phase = ConfigPhase(phase, disk, changed)
+    configuration = replace_config(config_phase)
+    with phase.worker._research_d_state_lock:
+        config_phase.check(); config_phase.clock()
+        # Synchronize only the exact original adopted binding after native
+        # Replace/readback succeeded. Actual IO remains absent and cannot run.
+        phase.worker.config['research_d_io_binding_ref'] = deepcopy(config_phase.binding_ref)
+        config_phase.memory_synced = True
+        config_phase.check(); config_phase.clock()
+    return dict(initialization=initialization, configuration=configuration,
+                config_adopted=True, research_IO_attached=False,
+                execution_eligible=False, admission_issued=False,
+                loaded_D_required=True, loaded_binding_synchronized=True,
+                refund=False, automatic_retry=False)
+
+
+def _terminal_configuration_check(phase):
+    actual = getattr(phase.worker, FIELD, None)
+    need(type(actual) is ConfigPhase and actual.control is phase and actual.replaced,
+         'actual_native_configuration_completion_required')
+    actual.check(); actual.clock()
+
+
+def _entry_body():
+    """Only two explicit insertion points in the real fixed R3 entry body."""
+    source_identity()
+    raw = positive.stage.b.read(Path(positive.__file__), 128 * 1024)
+    compiled = compile(raw, str(Path(positive.__file__)), 'exec', dont_inherit=True)
+    need(positive._run.__code__ == positive.methods.code_member(compiled, '_run')
+         and positive._run.__globals__ is vars(positive)
+         and positive.run.__code__ == positive.methods.code_member(compiled, 'run')
+         and positive.run.__globals__ is vars(positive), 'actual_original_R3_entry_body_required')
+    tree = ast.parse(raw)
+    entry = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == '_run')
+    init = [node for node in ast.walk(entry) if isinstance(node, ast.Assign)
+            and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id == 'result' and ast.unparse(node.value) == 'phase.initialize()']
+    need(len(init) == 1, 'single_original_initialization_hook_required')
+    init[0].value = ast.parse('_initialize_then_configure(phase, disk, changed)', mode='eval').body
+    # Preserve the original response contract but describe the new final action.
+    summaries = [node for node in ast.walk(entry) if isinstance(node, ast.Constant)
+                 and node.value == 'finite_positive_control_initialized_not_adopted']
+    need(len(summaries) == 1, 'single_original_response_summary_required')
+    summaries[0].value = 'finite_positive_control_config_adopted_no_research'
+    need(isinstance(entry.body[-1], ast.Return)
+         and ast.unparse(entry.body[-1].value) == 'response', 'original_terminal_return_required')
+    outer = next(n for n in entry.body if isinstance(n, ast.With))
+    inner = outer.body[0]
+    need(isinstance(inner, ast.With), 'original_held_custody_shape_required')
+    guards = [n for n in inner.body if isinstance(n, ast.Expr)
+              and ast.unparse(n.value) == 'phase.check()']
+    need(len(guards) == 1, 'single_held_terminal_guard_required')
+    guards[0].value = ast.parse('_terminal_configuration_check(phase)', mode='eval').body
+    private_tree = ast.fix_missing_locations(ast.Module(body=[entry], type_ignores=[]))
+    code = positive.methods.code_member(compile(private_tree, str(Path(__file__)), 'exec',
+        dont_inherit=True), '_run')
+    namespace = dict(vars(positive))
+    namespace.update(_initialize_then_configure=_initialize_then_configure,
+                     _terminal_configuration_check=_terminal_configuration_check)
+    return FunctionType(code, namespace, '_run')
+
+
+def run(worker, task):
+    """New method-preserving semantic dispatch; current P/fence remain required."""
+    source_identity()
+    entry = _entry_body()
+    namespace = dict(vars(positive)); namespace['_run'] = entry
+    guarded = FunctionType(positive.run.__code__, namespace, 'run')
+    return guarded(worker, task)
+
+
+def held_result(error):
+    # Unknown configuration errors use the original finite generic class token,
+    # never raw path/receipt/native text. Original first failure is retained.
+    return positive.held_result(error)
