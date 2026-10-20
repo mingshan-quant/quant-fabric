@@ -9,7 +9,7 @@ from pathlib import Path
 from qf_typed_engine_r1.source import need,read_source,nested
 from .native_source import constants,defaults
 
-INDEX_SHA='77d851b04761c3778b4c3c4951e14528fb42cd066b13c525f1ba133972ad78e9'
+INDEX_SHA='7a8d20d5f3ea2ad18746296322ce69f33813db5ccf8c78e1f8a86f27433dd3ef'
 INDEX_PATH=Path(__file__).absolute().parents[2]/'TYPED_IMPLEMENTATION_PINS.json'
 _MUTABLE_MODULE_STATE={
     'qf_typed_migration_r2.ft8_private':frozenset(('_LOADED','_LOADING','_ACCOUNTED')),

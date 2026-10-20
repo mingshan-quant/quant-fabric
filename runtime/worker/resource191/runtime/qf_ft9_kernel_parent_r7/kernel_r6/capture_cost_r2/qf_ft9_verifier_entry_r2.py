@@ -6,7 +6,7 @@ Actual source/Job/cwd/Python ownership must be qualified by the original parent.
 """
 import base64,hashlib,importlib.abc,importlib.util,json,os,stat,sys
 from pathlib import Path
-PINS={'qf_research_cashflow': 'bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b', 'qf_native_cashflow_v2': 'bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603', 'qf_native_execution_contract': 'bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b', 'qf_ft9_memory_export_r1': 'f70d98a5cf4bb6a6b3e932af1949a62235ee9034155f6de1ab73c9cd77d80ec0', 'qf_ft9_capsule_forward_r2': '906633aabf57594692ad9ef462c8a91831afb48139408312d0e912bf7723e72a', 'qf_ft9_exact_r4_adapter_r2': 'd8acc0ddce30a07c81effda6cf5cb15c5e143431dee7df3550356cb362ed08c2'}
+PINS={'qf_research_cashflow': 'bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b', 'qf_native_cashflow_v2': 'bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603', 'qf_native_execution_contract': 'bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b', 'qf_ft9_memory_export_r1': 'f70d98a5cf4bb6a6b3e932af1949a62235ee9034155f6de1ab73c9cd77d80ec0', 'qf_ft9_capsule_forward_r2': '906633aabf57594692ad9ef462c8a91831afb48139408312d0e912bf7723e72a', 'qf_ft9_exact_r4_adapter_r2': '247e75941a8e489df07363cb5b1614a65e39821f9ef348119dbebd17605b282d'}
 MAX_INPUT=12*1024*1024
 MAX_OUTPUT=2*1024*1024
 _STAGE="SOURCE"

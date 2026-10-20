@@ -303,7 +303,7 @@ class PositivePhase:
             sample = self.stock.check()
             self.unit = sample['volume']['allocation_unit_bytes']
             need(sample['namespace_scope_sha256'] == c.scope_identity(finite_namespace.scope(binding[finite_namespace.FIELD]))
-                 and sample['volume']['volume_id'] == self.C_window.D_volume
+                 and self.C_window.native.volume_name(sample['volume']['volume_id']) == self.C_window.D_volume
                  and sample['initial_absence_proven'] is True, 'actual_namespace_scope_or_absence_changed')
             inputs = self.authority_check()
             self.pre_budget = finite_namespace.control_budget(self, sample, inputs['pending'])
