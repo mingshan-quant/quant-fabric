@@ -13,7 +13,7 @@ from types import CodeType, ModuleType, TracebackType
 import qf_r19_code_fingerprint as fp
 
 ROOT = Path(__file__).absolute().parent
-FACTS_SHA = '40f77fa56e655b36c04f620c4896c5e68d559d65c37fa732e0143b5cbe1c2b11'
+FACTS_SHA = '2a7b0dc1c3449759ae5550585f1ed242cd0f7befb9d2b061b7e045be9a5ed607'
 FP_SHA = 'b8ad83b50819d44b07b551f85c367ef41f1ecedae96afbb40695a480a048df58'
 _FP, _FN, _CI = fp, fp.code_fingerprint, fp.compiler_identity
 _FN_CODE, _CI_CODE = _FN.__code__, _CI.__code__

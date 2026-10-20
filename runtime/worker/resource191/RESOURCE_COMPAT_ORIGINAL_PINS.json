@@ -403,7 +403,7 @@
     "qf_fixed_frame_facts_r2": {
       "bytes": 7770,
       "path": "qf_fixed_frame_facts_r2.py",
-      "sha256": "baf8b2a944f7b0ee47661a6472b1b38289d56253ae2db4b83b92390530a574b8"
+      "sha256": "ef07a46f34ddd9d6b91957034284b4dfeeee011f371cdc0c3ce97a8faf586709"
     },
     "qf_freqtrade_adoption_probe": {
       "bytes": 12420,
@@ -641,9 +641,9 @@
       "sha256": "6165b430fd07ba7bbdd21a963d9359ba6763b628a262e67b0a99708fc34798e4"
     },
     "qf_typed_migration_r2.namespace": {
-      "bytes": 35659,
+      "bytes": 35671,
       "path": "resource191/runtime/qf_typed_migration_r2/namespace.py",
-      "sha256": "753468e97c1c4fb597572e46d8d28793b6465bbdde87704ee657f0a20a706139"
+      "sha256": "727fec7c15b7c242a8c6170905d8435de2bd9ba49d5cd518dbaae1d42fae6c5d"
     },
     "qf_typed_migration_r2.native_source": {
       "bytes": 9814,

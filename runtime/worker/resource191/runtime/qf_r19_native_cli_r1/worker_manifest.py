@@ -7,7 +7,7 @@ import sys
 import types
 from . import code_fingerprint as fp
 
-MANIFEST_SHA256='c962c9abcb59b07f2699bab19be375d9c27ffec9f5e37bf0bb7a62aa34cc6787'
+MANIFEST_SHA256='2f3c43ae9a8c7b840d6971ba40dea41bbab08ffbb3de97f591eab24d4b545292'
 MANIFEST_BYTES=1034
 
 def verify(worker):

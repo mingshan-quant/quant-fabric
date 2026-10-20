@@ -6,8 +6,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 1571,
-      "sha256": "ef884cab5e7ba932096bf4f6ef06ce26f14ada48b6584e0c79b4ced4f3adfae0"
+      "bytes": 1589,
+      "sha256": "34d502ffa1d5af1b2834017a7f677246658f4919638f271f6625891a6775b655"
     },
     {
       "path": "AGENTS.md",
@@ -22,7 +22,7 @@
     {
       "path": "docs/CURRENT_STATE.md",
       "bytes": 576,
-      "sha256": "15f4c67d590a3bea9d28e96056a2753b636edc4d0f0eb7188c18b4e5005def6c"
+      "sha256": "8abb28a3e1a54d51941937399f1a6e11a3f0eaa5a636eb325c58b2fc9c93d003"
     },
     {
       "path": "docs/ENGINEERING_CORE.md",
@@ -67,7 +67,7 @@
     {
       "path": "docs/ENTRY_SOURCE_INDEX.json",
       "bytes": 3113,
-      "sha256": "d002470e0a34ea35b9b6bf1e69f137bbc791fa0627e4a24ab8a6d333639e1046"
+      "sha256": "de8d8b812a5368fb1d4750f857f20d84bbf27b787d78767fad4dba8a1f861fcf"
     },
     {
       "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",

@@ -9,7 +9,7 @@ from pathlib import Path,PureWindowsPath
 MODE='typed-ft9-pure-verifier-r3'
 PROFILE='freqtrade-2026.9-staged-v1'
 RELATIVE='ft9_verifier_r2'
-PINS={'qf_ft9_verifier_entry_r2.py': '3d97a1798983badc424dff8d4b6bd553b2e476c6ffe223d6282dd63f73bdc429', 'qf_ft9_capsule_forward_r2.py': '906633aabf57594692ad9ef462c8a91831afb48139408312d0e912bf7723e72a', 'qf_ft9_memory_export_r1.py': 'f70d98a5cf4bb6a6b3e932af1949a62235ee9034155f6de1ab73c9cd77d80ec0', 'qf_native_execution_contract.py': 'bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b', 'qf_native_cashflow_v2.py': 'bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603', 'qf_research_cashflow.py': 'bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b', 'qf_ft9_exact_r4_adapter_r2.py': 'f9340829659d0c3a2ec3c7675e2c4c9164612442bbce09f85f9d9dd61538e3ec'}
+PINS={'qf_ft9_verifier_entry_r2.py': 'c1745e57a00a055eccb39516c546d4033d02216b356328b98e9a164abc09cd45', 'qf_ft9_capsule_forward_r2.py': '906633aabf57594692ad9ef462c8a91831afb48139408312d0e912bf7723e72a', 'qf_ft9_memory_export_r1.py': 'f70d98a5cf4bb6a6b3e932af1949a62235ee9034155f6de1ab73c9cd77d80ec0', 'qf_native_execution_contract.py': 'bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b', 'qf_native_cashflow_v2.py': 'bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603', 'qf_research_cashflow.py': 'bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b', 'qf_ft9_exact_r4_adapter_r2.py': 'e390749a38f9d81c2f0d7ac757c5ffe73f855388852c51f0c9474d47a1a62cfd'}
 BOOTSTRAP_SHA='66caa918273bdd039934478c921a73a6335a8d85ddcb806943e9cfb5c7b72d93'
 
 def need(ok,code):
