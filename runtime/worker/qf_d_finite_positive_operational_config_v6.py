@@ -22,7 +22,7 @@ import qf_d_finite_positive_operational_bootstrap_v6 as positive
 import qf_d_positive_control_config_actual186_v2 as original_config
 
 MODE = positive.MODE
-POSITIVE_SHA='7587facc969af3c968d564d0b40d6901c62da4560246d84fa8c94fb1c33a15be'
+POSITIVE_SHA='651b7c13f867f3bb7d1f9737de8059032f2f2f76277f17d4d3b3613d349b3374'
 CONFIG_SHA = '36961b986c221bab24649af6c433fcdd213c4e046177ce676e8757670c7111d4'
 SEAL = object()
 MAX_MUTATIONS = original_config.MAX_MUTATIONS
@@ -48,6 +48,8 @@ def source_identity():
          'actual_original_C_config_body_required')
     return positive.pin(sys.modules[__name__])
 
+
+from qf_typed_migration_r2 import namespace as finite_namespace
 
 class ConfigPhase:
     """Actual completed R3 control plus exact original C-only configuration.
@@ -85,7 +87,7 @@ class ConfigPhase:
         self.started = datetime.now(timezone.utc)
         self.own_sha = source_identity()
         self.binding_ref = positive.decode(changed).get('research_d_io_binding_ref')
-        need(self.binding_ref == {'path': positive.stage.BINDING,
+        need(self.binding_ref == {'path': str(PureWindowsPath(phase.binding['checkpoint_root'])/'binding.json') if finite_namespace.FIELD in phase.binding else positive.stage.BINDING,
              'sha256': positive.c.digest(phase.binding)}
              and positive.decode(changed).get('research_d_io_required') is True,
              'original_exact_required_binding_postimage')
@@ -156,7 +158,8 @@ class ConfigPhase:
             actual_raw = positive.stage.b.read(self.path, positive.stage.origin.MAX_CONFIG)
             need(hashlib.sha256(actual_raw).hexdigest() == (self.after if self.replaced else self.before),
                  'original_config_preimage_or_postimage_changed')
-            phase.daily_usage_upper = phase.day_usage.check(phase.stock.sample)['daily_net_growth_upper_bytes']
+            if finite_namespace.FIELD not in phase.binding:
+                phase.daily_usage_upper = phase.day_usage.check(phase.stock.sample)['daily_net_growth_upper_bytes']
             phase.pins()
             need(source_identity() == self.own_sha, 'configuration_adapter_source_changed')
             need(getattr(self.worker, FIELD, None) is self
@@ -259,17 +262,27 @@ def _check_attached_ft9(phase, config_phase):
     need(io is config_phase.attached_ft9_io, 'actual_FT9_attached_IO_changed')
     current.qualified_io(phase.worker, io)
     state, head = io.checkpoint.load()
-    expected_type = typed_io.TypedResearchDIO if type(io) is typed_io.TypedResearchDIO else first.FirstResearchDIO
+    from qf_research_d_live import LiveResearchDIO, OnDemandStorageOwner
+    namespace_route = finite_namespace.FIELD in phase.binding
+    expected_type = typed_io.TypedResearchDIO if type(io) is typed_io.TypedResearchDIO else (LiveResearchDIO if namespace_route else first.FirstResearchDIO)
     if expected_type is typed_io.TypedResearchDIO:
         need(io._original_io is config_phase.attached_ft9_first_io,
              'actual_FT9_attached_IO_changed')
-    _ft9_attachment_identity(phase, io, expected_type, ForwardStorageOwner, state, head)
+    _ft9_attachment_identity(phase, io, expected_type, OnDemandStorageOwner if namespace_route else ForwardStorageOwner, state, head)
     current.lineage(phase.worker, io, state, head)
     config_phase.check(); config_phase.clock()
     return io
 
 
 def _attach_completed_ft9(phase, config_phase):
+    if finite_namespace.FIELD in phase.binding:
+        try:
+            finite_namespace.attach_completed(phase, config_phase)
+            return _check_attached_ft9(phase, config_phase)
+        except BaseException as error:
+            phase.worker._research_d_io = None
+            if config_phase.first_error is None: config_phase.first_error = error
+            raise config_phase.first_error
     import qf_d_first_adopt as first
     need(phase.binding['runtime']['version'] == '2026.9'
          and config_phase.replaced and config_phase.memory_synced

@@ -334,6 +334,9 @@ def install_from_node_config(worker, *, _filesystem=None):
     worker.config['research_d_io_required'] = True
     try:
         binding = read_reference(ref)
+        if 'D_finite_namespace' in binding:
+            from qf_typed_migration_r2.namespace import install_existing
+            return install_existing(worker,binding,ref,_filesystem)
         if FIELD not in binding:
             return previous.install_from_node_config(worker, _filesystem=_filesystem)
         plan, _ = package(worker)

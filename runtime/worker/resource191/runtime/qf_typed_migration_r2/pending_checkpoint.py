@@ -36,7 +36,7 @@ def plan(io,task,record):
     decision=read_value(io.checkpoint,record.get('decision'))
     need(decision.get('typed_metadata_effects')==dict(schema=META,max_effects=MAX_EFFECTS,
          max_record_bytes=MAX_RECORD,reservation_bytes=RESERVATION) and
-         decision.get('schema')=='typed_finite_positive_storage_decision_r2' and
+         decision.get('schema')==('r19_finite_namespace_storage_decision_v1' if __import__('qf_typed_migration_r2.namespace',fromlist=['selected']).selected(io) else 'typed_finite_positive_storage_decision_r2') and
          decision.get('scope_sha256')==io.scope_hash and
          decision.get('request_growth_bound_bytes')==request['persistent_growth_bound_bytes'] and
          decision.get('request_peak_bound_bytes')==request['peak_bound_bytes'] and
@@ -45,7 +45,7 @@ def plan(io,task,record):
          'typed_pending_owned_forward_decision_required')
     sample=read_value(io.checkpoint,dict(path='sample-'+decision['original_sample_sha256']+'.json',
                                        sha256=decision['original_sample_sha256']))
-    need(sample.get('schema')=='typed_finite_project_pre_effect_sample_v3' and
+    need(sample.get('schema')==('r19_finite_namespace_pre_effect_sample_v1' if __import__('qf_typed_migration_r2.namespace',fromlist=['selected']).selected(io) else 'typed_finite_project_pre_effect_sample_v3') and
          sample.get('scope_sha256')==io.scope_hash,'typed_pending_original_forward_sample_required')
     return sample['day_usage'],request
 

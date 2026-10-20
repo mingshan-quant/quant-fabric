@@ -12,7 +12,7 @@ import struct
 import time
 from qf_typed_engine_r1.source import need, read_source, checked_method, checked_class, checked_function
 
-PROFILE_SHA='016a06fa4ce87bbc40ae8b180aa015d9b58421d6494938961060dc659f71d2ef'
+PROFILE_SHA='f600557cf35d9235da853f1ab96f671499b08282468db417839a2b8e12b39feb'
 BASELINE_SHA='89d530288535b3444ec9416bbccc6cc04c63b23055b0c6db3904093534798456'
 READONLY_SHA='64033df225acfd4ec583584c8a07d4335d138b36a72685bbf1c8069db879702b'
 NATIVE_BASE_SHA='f3d80b1f028eeaf7f38ba91452012c549da4f91919a7a6a37d0ad2ff5c3ae09c'

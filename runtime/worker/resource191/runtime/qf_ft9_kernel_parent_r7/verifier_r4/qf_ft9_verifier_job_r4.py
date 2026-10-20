@@ -17,10 +17,10 @@ import sys
 from . import qf_ft9_verifier_model_r4 as model
 from .ft9_parent_r3 import qf_ft9_parent_verifier_r3 as parent
 
-PARENT_SHA='85c997e0acdd95a06c8191f23b0fc2e07a9e9e75df2a1f5d30ff8236d4e6c723'
+PARENT_SHA='de3b832d42d25492977f87b55e5ee9dedd33619973ab32a41cc8a1aa6a1c9854'
 RUNTIME_SHA='6d95cd8004589c54a3ed24781fb0e1a9a410bef75688db64e7f1a15acbbb6bba'
 PHASE_SHA='9dea845af9a773940aa2564662901b03baf599321ab692fb5bcff55a956d9454'
-WINDOW_SHA='af05995d27952cf57dc5a1b61e69903a606b76216813a6edfb395fd119aa414f'
+WINDOW_SHA='7d3475dd0df46feb35fcc62bc2ce27cb0c4b0f971dc54d8796dcc643b1c5f59c'
 MAX_SECONDS=120
 CLEANUP_SECONDS=2.0
 _SEAL=object()

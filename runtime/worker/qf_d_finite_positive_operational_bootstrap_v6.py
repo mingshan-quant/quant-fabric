@@ -14,6 +14,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
 from types import FunctionType
+from qf_typed_migration_r2 import namespace as finite_namespace
 import ast, hashlib, os, sys, time
 
 from qf_d_storage import consumer as c
@@ -52,7 +53,7 @@ PARENT_MEMORY_UPPER = 1024 ** 3  # bounded32MiB page index/copies/JSON plus nati
 STOCK_READONLY_SHA = '64033df225acfd4ec583584c8a07d4335d138b36a72685bbf1c8069db879702b'
 STOCK_NATIVE_SHA = '4657549fdd4c611a7418469a8580ef5859911ce52e7c0d5f919ce7974e6696aa'
 STOCK_ALIAS_SHA = 'a1b80e997250f9f939d2c09f2edb36f355be039891b53fd1d77d5e2e52e7f03b'
-PINS={'qf_d_ft9_first_native_profile_r1': '82a006a27308153cfd0372387c0b1e18181784db3b3140a13d0c6a3ff6c4cc00', 'qf_d_finite_effect_worker_v2': 'a729c0b5ccc6932123814f517911142fef93e9e2f7abe2d0eb24dea41c806b3d', 'qf_d_finite_positive_operational_cut_bridge_v2': 'ef2be82b24e0bdf6268c82eb4c0e7ad219538f8e27056fac7287461c9210db3a', 'qf_d_finite_positive_operational_day_evidence_v2': '89d530288535b3444ec9416bbccc6cc04c63b23055b0c6db3904093534798456', 'qf_d_config_origin': '4266723bf9cdb0c27e3608ec14353e8a6ee31bc266a25448877f5e8ba4ea8480', 'qf_d_first_adopt': '2802242b168ddadc3324a55d37c1bec6dc4c38fce98baaa3e0ceef2abc29fd70', 'qf_research_d_forward': '44c91ae4a31818b10d7c399ae5361a74be77e7d8011210620d5ffa4a39d8c373', 'qf_research_d_io': 'fc7156529ccd32cd8519ccdb4e1474b4245f8d6184f1a6da4af34c5258856337', 'qf_research_d_owner': 'd79c32b9541e49692b2ef9962f0451b2ebca859d542764ec006eca6a0754ccfa', 'qf_d_positive_control_stage_actual186_v4': 'f6b4673be8b5d5efcdc3f1ea9435968cc0234d42f3ca8d9b46c98fe2ce9e0756', 'qf_d_positive_control_writer_actual186_v4': '3bc90ba3c474341dadad60532574012d9dcd38684fd781f846e68e121ae9316c', 'qf_d_claimed_owner_parent_window_actual186_v2': '6e6603ab91acf054cd382797ed3d21237b92eba5edaa90a019c1bfb8b6d7873c', 'qf_d_ft2026_8_parent_control_window_actual186_v2': '6ef4478f07ea88e99220e2832074f2cc50f3cc04ab62cb18b4761cc156bd1dcd', 'qf_research_d_live': 'e82472aae0dcab528a52b1f6934091f45c5ed9f22a6aacd25cc4a91259a264ca', 'qf_d_current_owner_domain': '5b35ff33551802d3317f45703db4fbb955b1c686d026e1420932d1c85325f7f6', 'qf_d_resource_producer': 'a6c5cfb3555c18e803af663303d8f352a49d4f6f1b1a89c3b6a003bdedf1101c'}
+PINS={'qf_d_ft9_first_native_profile_r1': '82a006a27308153cfd0372387c0b1e18181784db3b3140a13d0c6a3ff6c4cc00', 'qf_d_finite_effect_worker_v2': 'a5fe1c4d26bf35727985c0a2e2ec40c63666f2b63f1cb931aee27b2c4667f978', 'qf_d_finite_positive_operational_cut_bridge_v2': 'ef2be82b24e0bdf6268c82eb4c0e7ad219538f8e27056fac7287461c9210db3a', 'qf_d_finite_positive_operational_day_evidence_v2': '89d530288535b3444ec9416bbccc6cc04c63b23055b0c6db3904093534798456', 'qf_d_config_origin': '4266723bf9cdb0c27e3608ec14353e8a6ee31bc266a25448877f5e8ba4ea8480', 'qf_d_first_adopt': 'ab50da69dafc7e684f2fd985ff6991789a0e5934da8a345c06657b2992ee0d4b', 'qf_research_d_forward': '44c91ae4a31818b10d7c399ae5361a74be77e7d8011210620d5ffa4a39d8c373', 'qf_research_d_io': 'fc7156529ccd32cd8519ccdb4e1474b4245f8d6184f1a6da4af34c5258856337', 'qf_research_d_owner': 'd79c32b9541e49692b2ef9962f0451b2ebca859d542764ec006eca6a0754ccfa', 'qf_d_positive_control_stage_actual186_v4': '18626376795c94c16027455867eabdf77c01eefa516e4256be3b3775879dba34', 'qf_d_positive_control_writer_actual186_v4': '3bc90ba3c474341dadad60532574012d9dcd38684fd781f846e68e121ae9316c', 'qf_d_claimed_owner_parent_window_actual186_v2': '35111abc9d8ecbe3599674ae329ff3257df9547fdaa50f0bb858435c6d45c27e', 'qf_d_ft2026_8_parent_control_window_actual186_v2': '6ef4478f07ea88e99220e2832074f2cc50f3cc04ab62cb18b4761cc156bd1dcd', 'qf_research_d_live': '48d0b572411592ab80ce77052892401c4e15cfc2a16401343f04cf5dcfac7a0d', 'qf_d_current_owner_domain': '5b35ff33551802d3317f45703db4fbb955b1c686d026e1420932d1c85325f7f6', 'qf_d_resource_producer': 'a6c5cfb3555c18e803af663303d8f352a49d4f6f1b1a89c3b6a003bdedf1101c'}
 
 
 def need(value, code):
@@ -290,32 +291,45 @@ class PositivePhase:
         self.atomic_identity = retention_methods(self.worker)
         # No Checkpoint constructor: its mkdir would precede the reservation.
         self.cp = object.__new__(Checkpoint)
-        self.cp.path = self.owner.fs.check(stage.d_path(stage.ROOT))
+        self.cp.path = self.owner.fs.check(stage.d_path(binding['checkpoint_root'] if finite_namespace.FIELD in binding else stage.ROOT))
         self.cp.scope = deepcopy(binding['scope']); self.cp.scope_hash = binding['scope_sha256']
         self.cp.guard = self._owned; self.cp.fault = lambda name: None
         need(not self.cp.path.exists() and self.cp.path.parent.is_dir(),
              'absent_single_root_existing_parent_required_no_recovery_fallback')
         self.worker._d_positive_bootstrap_phase = self
         self.check()
-        existing = getattr(self.worker, day_evidence.STOCK_FIELD, None)
-        if (type(existing) is day_evidence.Usage and existing.window is self.window
-                and existing.C_window is self.C_window):
-            self.stock = existing.stock
-            existing.check(self.stock.sample)
-            self.day_usage = existing
+        if finite_namespace.FIELD in binding:
+            self.stock = finite_namespace.ControlStock(self.owner, self.binding)
+            sample = self.stock.check()
+            self.unit = sample['volume']['allocation_unit_bytes']
+            need(sample['namespace_scope_sha256'] == c.scope_identity(finite_namespace.scope(binding[finite_namespace.FIELD]))
+                 and sample['volume']['volume_id'] == self.C_window.D_volume
+                 and sample['initial_absence_proven'] is True, 'actual_namespace_scope_or_absence_changed')
+            inputs = self.authority_check()
+            self.pre_budget = finite_namespace.control_budget(self, sample, inputs['pending'])
+            need(c.instant(self.cut_view['started_at']) <= c.instant(sample['started_at'])
+                 <= c.instant(sample['observed_at']) < c.instant(self.cut_view['window_end']),
+                 'actual_stock_interval_not_mediated')
         else:
-            self.stock = StockCapture(self.owner, self.binding)
-            self.day_usage = day_evidence.capture(self.stock, self.window, self.C_window)
-        sample = self.stock.check(); self.unit = sample['volume']['allocation_unit_bytes']
-        need(sample['scope_sha256'] == binding['scope_sha256']
-             and sample['volume']['volume_id'] == self.C_window.D_volume,
-             'actual_all11_scope_or_volume_changed')
-        inputs = self.authority_check()
-        self.pre_budget = budget(sample, inputs['pending'], self.unit, evidence=self.day_usage)
-        self.daily_usage_upper = self.pre_budget['preexisting_usage_upper_bytes'] - inputs['pending']['persistent_growth_bytes']
-        need(c.instant(self.cut_view['started_at']) <= c.instant(sample['started_at'])
-             <= c.instant(sample['observed_at']) < c.instant(self.cut_view['window_end']),
-             'actual_stock_interval_not_mediated')
+            existing = getattr(self.worker, day_evidence.STOCK_FIELD, None)
+            if (type(existing) is day_evidence.Usage and existing.window is self.window
+                    and existing.C_window is self.C_window):
+                self.stock = existing.stock
+                existing.check(self.stock.sample)
+                self.day_usage = existing
+            else:
+                self.stock = StockCapture(self.owner, self.binding)
+                self.day_usage = day_evidence.capture(self.stock, self.window, self.C_window)
+            sample = self.stock.check(); self.unit = sample['volume']['allocation_unit_bytes']
+            need(sample['scope_sha256'] == binding['scope_sha256']
+                 and sample['volume']['volume_id'] == self.C_window.D_volume,
+                 'actual_all11_scope_or_volume_changed')
+            inputs = self.authority_check()
+            self.pre_budget = budget(sample, inputs['pending'], self.unit, evidence=self.day_usage)
+            self.daily_usage_upper = self.pre_budget['preexisting_usage_upper_bytes'] - inputs['pending']['persistent_growth_bytes']
+            need(c.instant(self.cut_view['started_at']) <= c.instant(sample['started_at'])
+                 <= c.instant(sample['observed_at']) < c.instant(self.cut_view['window_end']),
+                 'actual_stock_interval_not_mediated')
         self._occupy_original_active_state()
 
     def authority_check(self):
@@ -330,6 +344,9 @@ class PositivePhase:
 
     def check_headroom(self, physical, peak):
         need(type(peak) is int and peak >= 0, 'current_effect_pending_exceeds_day_reservation')
+        if finite_namespace.FIELD in self.binding:
+            finite_namespace.native_headroom(physical, legacy_peak=max(peak, finite_namespace.LEGACY_MIN) + TOTAL_CHARGE)
+            return
         reserve = max(20 * 1024 ** 3, 2 * (peak + TOTAL_CHARGE),
                       10_000_000_000, (physical['d_capacity_bytes'] + 9) // 10)
         need(physical['d_free_bytes'] - peak - TOTAL_CHARGE >= reserve,
@@ -341,6 +358,9 @@ class PositivePhase:
             with self.owner.guard(self.task) as boundary: yield boundary
 
     def pins(self):
+        if finite_namespace.FIELD in self.binding:
+            from qf_typed_migration_r2 import loaded
+            loaded.module(finite_namespace)
         for name, sha in PINS.items():
             need(pin(sys.modules[name]) == sha, 'actual_original_source_changed')
         need(pin(sys.modules[__name__]) == self.own_sha, 'actual_bootstrap_source_changed')
@@ -464,6 +484,10 @@ class PositivePhase:
             api['cleanup_initial_pending'](self)
             # Cleanup completion is not budget success. Actual native accounting
             # must finish before this candidate can report initialized facts.
+            if finite_namespace.FIELD in self.binding:
+                result = finite_namespace.control_complete(self)
+                self.worker._d_positive_bootstrap_completion = Completion(self)
+                return result
             self.after_stock = StockCapture(self.owner, self.binding)
             post = self.after_stock.check()
             before_lower = self.stock.sample.get('allocated_lower_bound_bytes')
