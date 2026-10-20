@@ -1,70 +1,107 @@
 {
-  "schema": "docs_entry_author_validation_v2",
-  "scope": "docs_only_source_navigation_not_native_or_independent_acceptance",
-  "base_commit": "d2c32a38ead77a7671b15984ce6178fd3017841a",
-  "repair_parent_commit": "5734915080a7181ba51490ced7397dfb82385124",
+  "schema": "qf.r19-entry-author-validation.v1",
+  "ok": true,
+  "issues": [],
+  "local_link_targets_checked": 34,
   "files": [
     {
-      "path": "AGENTS.md",
-      "bytes": 2033,
-      "sha256": "a0b4a7f3ae5e088726180437835eca3432b79ea2d1fca8b066dccbe6084d5005",
-      "git_blob": "22719de188618273ad7687ec6664e7f4030c8d7b",
-      "nonempty_lines": 11
+      "path": "README.md",
+      "bytes": 1427,
+      "sha256": "699f6e8451870b701075bced79b32b88def17de58b7d006b2955ef1d7e6b1d50"
     },
     {
-      "path": "README.md",
-      "bytes": 1405,
-      "sha256": "f5f7acbb9ad68fab0ce03447493dd5d715aafa92396d41489c32dcacfc59384b",
-      "git_blob": "64a1e1523efc4f81558c807070f93c8a29411c97",
-      "nonempty_lines": 10
+      "path": "AGENTS.md",
+      "bytes": 2567,
+      "sha256": "ad10e7c4537ff1eae8445858ac3f1eccf01fed2a982bf707f4e5adc0a71d3c13"
+    },
+    {
+      "path": "ROLES_SCOREBOARD.md",
+      "bytes": 3722,
+      "sha256": "f95e73b40037a09107813bf8c18fa0d31b7f6d94f4ad6c417c708466a2166bfd"
     },
     {
       "path": "docs/CURRENT_STATE.md",
-      "bytes": 5698,
-      "sha256": "2b8d7db4d7007fe14896fce3834cca114876d881d283109f77ff96845cfd70d7",
-      "git_blob": "a7cf3656690385b4b77ed679c5fa4e88c2bab1bc",
-      "nonempty_lines": 31
+      "bytes": 475,
+      "sha256": "3d02413fb48369853fc0b40d5e8f3523ed2b17a42922d9f8e5b6cccf62e2c760"
     },
     {
       "path": "docs/ENGINEERING_CORE.md",
-      "bytes": 3212,
-      "sha256": "a4c94db86917b5b9750fdc5f8378001c90976612cc762c78920155501b2b4867",
-      "git_blob": "32939f8cd9b300edf22b8e3949610967441671a6",
-      "nonempty_lines": 24
+      "bytes": 1289,
+      "sha256": "b34658f08c0be01eb05aa93a77a9508bb66bb62b23093d6f4421fd22850694ef"
     },
     {
-      "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "bytes": 5950,
-      "sha256": "ecde8c7f7f4e3e13fd5c23662119745a66c571ef9fda6e397ed5ab3a5fafe9a2",
-      "git_blob": "724a53047f6ad22f276b1278b3af1a5b0e669bd9",
-      "nonempty_lines": 121
+      "path": "docs/HANDOFF.md",
+      "bytes": 1218,
+      "sha256": "c209783b9c6dd5611df64eb7e1acd516ef30b24839d65ed294d9e6428f2cb9e2"
     },
     {
       "path": "docs/OPERATING_BOUNDARIES.md",
-      "bytes": 1829,
-      "sha256": "2f540dc504b5bf2b76cd8c430776ba53b45f695ac2723e66557b84605513c0f8",
-      "git_blob": "8c119168e9285878a98f0c45b20d7d29810b786b",
-      "nonempty_lines": 8
+      "bytes": 1906,
+      "sha256": "23961220b999e95b648b74baa5f9d80942ffcb45e937d59e26b904b11e852ee5"
     },
     {
-      "path": "docs/sop/OPERATING_PROFILE_SOP-2.19.md",
-      "bytes": 52295,
-      "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
-      "git_blob": "05403e1fd8e96f23b39d645d68c33b6d4ccce722",
-      "nonempty_lines": 132
+      "path": "docs/REBUILD.md",
+      "bytes": 3057,
+      "sha256": "2b3aa111a1bf1067c62a0ad68ae2d244133965c23be28072b0e09ccc67d64bec"
+    },
+    {
+      "path": "docs/VERSION_RELATIONSHIP.md",
+      "bytes": 2185,
+      "sha256": "32bb324ecb4baa1f99c107954f8283e37a7a81350ea9dca0f57a45a74e5183a4"
+    },
+    {
+      "path": "docs/RELEASE_PROVENANCE_GAP_R19.md",
+      "bytes": 2709,
+      "sha256": "cadb287464612a3b8e89b66445575513d99f5b0b1fc31e9eb506d30145e08366"
+    },
+    {
+      "path": "docs/sop/SOP-2.20-CORE-CANDIDATE.md",
+      "bytes": 7499,
+      "sha256": "c59a132254b845ff78aec8e4e656cb50cf6c9fd02e9167b2dde96d82c840aee5"
+    },
+    {
+      "path": "docs/sop/SOP-2.20-APPENDIX-CANDIDATE.md",
+      "bytes": 7136,
+      "sha256": "8fe38e42f8f2b4f5475ac99174e7643c38d403303dbc83ae95c971ac4cb1c7d1"
+    },
+    {
+      "path": "docs/ENTRY_SOURCE_INDEX.json",
+      "bytes": 2707,
+      "sha256": "740dad55beae7416aeed7f224bab76af9a8698016de6332c02d61fc257e94444"
+    },
+    {
+      "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",
+      "bytes": 4317,
+      "sha256": "5445743573fb30172da31f0b9d2b724b9e423228b71415ad0951ae8ab35cb8bd"
+    },
+    {
+      "path": "tools/validate_current_entry.py",
+      "bytes": 9452,
+      "sha256": "1b5d14b5ade1ffb31a85fc04427fdb2088f4b3c89a26c5c3cf1d5b75358dec0a"
+    },
+    {
+      "path": "tests/test_entry_contract.py",
+      "bytes": 3567,
+      "sha256": "c6f3a51fe48a52c3e5f30fa0fad9d90c294c29402e1fc0a0ce99f8cda20ad703"
+    },
+    {
+      "path": ".github/workflows/entry-contract.yml",
+      "bytes": 900,
+      "sha256": "98decca61b8d584bf40a202b36beb4969bde981fbe4f4384a13ce381d7919eac"
     }
   ],
-  "local_link_targets_checked": 21,
-  "SOP2.19_execution_copy_exact_bytes_SHA_git_blob": "PASS",
-  "Main_reception_and_fresh_attributed_field_correction": "PASS",
-  "no_full_hash_inferred_from_prefixes": true,
-  "no_current_Hermes_version_inferred": true,
-  "byte_line_budgets": "PASS",
-  "runtime_changes": 0,
-  "production_calls": 0,
-  "Drive_writes": 0,
-  "legacy_test_scope": "tests/test_current_entry.py is unchanged SOP2.16/Oct02 historical contract; not claimed as SOP2.19 candidate acceptance",
+  "source_base_commit": "ccf383ae72b81acd4e3eba7f6f269e0ced70914e",
+  "scope": "offline_navigation_and_candidate_only",
+  "historical_test_bytes_unchanged": true,
+  "historical_tests_reclassified_as_current_acceptance": false,
+  "cold_reads_accepted": 0,
+  "SOP220_adopted": false,
+  "runtime_calls": 0,
+  "network_calls": 0,
+  "production_writes": 0,
   "author_validation_only": true,
-  "previous_author_check_failure_preserved_in_parent": "5734915080a7181ba51490ced7397dfb82385124/docs/DOCS_ENTRY_VALIDATION.json",
-  "repair_author_harness_initial_failure": "Chained Python comparison in no-stale-reception assertion rejected valid candidate; corrected to explicit not-in; no source/runtime change"
+  "historical_baseline_verify": "REVIEWED_FAIL: old manifest incompatible with current evolved documents; 6 size/hash mismatches plus 2 archived paths missing, 14 issues; historical fully verified commit UNKNOWN; no old criteria changed",
+  "cold_read_details": "24 real consumers UNKNOWN; author check is not a cold read",
+  "generated_utc": "2026-10-20T13:11:14.376086+00:00",
+  "independent_review": "Independent Source review completed; Main adopted minimal REBUILD recipe correction and reran 34-link validator, 10 functional tests and diff check successfully. Online CI and 24 cold reads remain unaccepted."
 }

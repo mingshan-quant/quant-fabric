@@ -1,13 +1,12 @@
 # quant-fabric
 
-明山的分布式量化研究与工程项目；私有仓库ID `1400728485`；同一Mission `CODEX-QUANT-ROOT-ASCENT-20260909 / g1g2-ascent-20260926`。
-G1：提升真实成本后盈利能力；G2：用新任务证据改进方法；O1：减少日常人工传话。开发、独立样本外、前向与实盘分证。
+私有仓库 `aba415319ming/quant-fabric`，ID `1400728485`。Mission `CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926`；G1成本后盈利能力、G2证据驱动改进、O1可验证自治持续，不重置旧账、期限或T_run。
 
-1. 读 [当前委托](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)、[AGENTS](AGENTS.md)与[工程核心](docs/ENGINEERING_CORE.md)，核当前写面；人读委托不代机器grant。
-2. 读 [CURRENT_STATE](docs/CURRENT_STATE.md)，按固定commit接棒；`main`不代未合并候选。
-3. 核 [SOP2.19执行副本](docs/sop/OPERATING_PROFILE_SOP-2.19.md)与 [固定Drive SOP2.19](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)；[实读身份](docs/ENTRY_SOURCE_INDEX.json)保留版本与SHA。
+1. 读[00导航](https://drive.google.com/file/d/1VYAe6GUlAPjjma-3LfloA9OFZyt1HxuB/view)→[02唯一当前](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)。
+2. 读[角色与计分](ROLES_SCOREBOARD.md)、[AGENTS](AGENTS.md)及[工程短入口](docs/ENGINEERING_CORE.md)，核在途与排他写面。
+3. 沿[固定SOP原ID](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)及[来源索引](docs/ENTRY_SOURCE_INDEX.json)读取实际版本。Git内2.19是历史已核副本；[2.20核心候选](docs/sop/SOP-2.20-CORE-CANDIDATE.md)尚未发布采用，不能冒现行规则。
+4. 执行→按事件保全01→串行替换02→登记候选；验证并被新任务采用才进03。
 
-瞬时版本、当前任务、已接受与未完范围见状态快照及其固定原件；首页不冻结易过期的版本目标。部署、正式接受、研究产量与经济优势分别取证。
-Main唯一现场生产集成；Cloud交付源码，Hermes沿原治理，Windows Worker/Harness/Freqtrade执行，无Hermes。
-复用API→claim/lease→计算→result/evidence→Hub消费。旧拒绝、旧费用、UNKNOWN、恢复与Owner停止权保持；源码/ACK不代grant。
-[来源与重建](docs/REBUILD.md)｜[交接](docs/HANDOFF.md)｜[外存](docs/EXTERNAL_STORAGE.md)｜[历史入口](https://github.com/aba415319ming/quant-fabric/tree/d2c32a38ead77a7671b15984ce6178fd3017841a/docs)。
+[CURRENT_STATE](docs/CURRENT_STATE.md)只给02指针与静态源码锚点，不复制动态运营正文。轻Hub供给/资源/队列/消费/后继；工蜂承担计算与D产物。部署、真实成本消费、持续有效产量各取实际证据。
+
+[来源与重建](docs/REBUILD.md)｜[交接](docs/HANDOFF.md)｜[边界](docs/OPERATING_BOUNDARIES.md)｜[旧入口原件](docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json)。
