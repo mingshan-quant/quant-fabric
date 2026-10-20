@@ -101,9 +101,9 @@
       "sha256": "17c4599fe307fb631916dfdd79e84b60379e8468522de9adb6b408ef82d0d6b4"
     },
     "qf_d_finite_positive_operational_bootstrap_v6": {
-      "bytes": 48832,
+      "bytes": 48866,
       "path": "qf_d_finite_positive_operational_bootstrap_v6.py",
-      "sha256": "715a33c99f0a8ce6d24e2b3e6fce272c8c46081d2565c39faa6099c6e6907706"
+      "sha256": "83a66250909b6f6ba347fa33d2f65e4b7e08dce5e89574b1428db0b05ee1c53d"
     },
     "qf_d_finite_positive_operational_config_v5": {
       "bytes": 16386,
@@ -113,7 +113,7 @@
     "qf_d_finite_positive_operational_config_v6": {
       "bytes": 28160,
       "path": "qf_d_finite_positive_operational_config_v6.py",
-      "sha256": "89fbe90dcb060e778d8eb6759909a67ea0bac576fa445e9f3bc3b00df34a2d06"
+      "sha256": "6498c3244013fe97f0152ae3e2f0fb546f9680df44f2def2af8b39422f57969a"
     },
     "qf_d_finite_positive_operational_cut_bridge_v2": {
       "bytes": 12101,
@@ -403,7 +403,7 @@
     "qf_fixed_frame_facts_r2": {
       "bytes": 7770,
       "path": "qf_fixed_frame_facts_r2.py",
-      "sha256": "ef07a46f34ddd9d6b91957034284b4dfeeee011f371cdc0c3ce97a8faf586709"
+      "sha256": "8e678abe42c62abb286c46f29e3d83d1d5f2e90ff3e29e9e2dac4dbf3fbda426"
     },
     "qf_freqtrade_adoption_probe": {
       "bytes": 12420,

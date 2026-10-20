@@ -20,7 +20,7 @@ from . import original_verifier_model_r4 as original_model
 from .kernel_r6 import qf_ft9_kernel_command_r5 as command_module
 from . import preparation
 
-COMMAND_SHA='76f9e5dd51310af306d7da23b1760366e49878061437a0702f2afe4c39624f50'
+COMMAND_SHA='5ed4ee850a667948f009e69b999f6fa3e0c6737e26eb7553d072c3ff69d9347b'
 RUNTIME_SHA='6d95cd8004589c54a3ed24781fb0e1a9a410bef75688db64e7f1a15acbbb6bba'
 PHASE_SHA='9dea845af9a773940aa2564662901b03baf599321ab692fb5bcff55a956d9454'
 WINDOW_SHA='154be9fc0020597b1441cc143d571beb17def6eae2b3c4943e540192e8384c48'
