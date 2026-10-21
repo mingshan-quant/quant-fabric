@@ -7,3 +7,5 @@
 原导航静态基线 `ccf383ae72b81acd4e3eba7f6f269e0ced70914e` 保留为历史入口锚点。
 
 当前Root源码：[RUN341/Native391及有限控制](ROOT341_SOURCE_CANDIDATE.md)，[原字节映射](../evidence/root101-owned-v2-combined341-source-forward.json)；加载和经营结果读02。
+
+[R11有限operator源码](../evidence/daemon-R11-source-forward.json)为候选；旧831b历史HOLD，运行仍读02。

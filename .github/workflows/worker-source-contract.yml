@@ -18,6 +18,10 @@ on:
       - 'evidence/root101-owned-v2-combined341-*.json'
       - 'evidence/owned-v2-combined341/**'
       - 'tools/validate_combined341_source.py'
+      - 'tools/validate_daemon_r11_source.py'
+      - 'evidence/daemon-R11*'
+      - 'evidence/daemon-R11/**'
+      - 'tests/test_daemon_R11_*.py'
       - 'tests/test_combined341_*.py'
       - 'tests/test_reader2_*.py'
       - 'evidence/owned-v2-builder900/**'
@@ -63,3 +67,5 @@ jobs:
           python3 -I -B -S tests/test_reader2_generation_negative.py
           python3 -I -B -S tests/test_combined341_loaded_source.py
           python3 -I -B -S tests/source_fixtures/owned_v2/R10-hook/test_bounded_child_real.Source.py
+          python3 -I -B -S tests/test_daemon_R11_supersede.py
+          python3 -I -B -S tests/test_daemon_R11_source_boundary.py -v

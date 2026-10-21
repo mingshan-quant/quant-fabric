@@ -424,6 +424,12 @@ def validate(root):
     current = combined.forward_map(root)
     forwards.update(current['overrides'])
     all_rows += current['extra']
+    spec = importlib.util.spec_from_file_location('R11_candidate_Source_contract',
+        root / 'tools/validate_daemon_r11_source.py')
+    r11 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(r11)
+    r11_source = r11.validate(root)
+    all_rows.append({k: r11_source[k] for k in ('target', 'bytes', 'sha256')})
     for historical_row in all_rows:
         row = forwards.get(historical_row["target"], historical_row)
         raw = checked(root, row["target"])
@@ -446,7 +452,8 @@ def validate(root):
             "Source_support_files": len(support), "Root_operation_Source_files": len(ops),
             "finite_maintenance_programs": 3, "maintenance_runtime_adoption_proven": False,
             "explicit_forward_Source_targets": len(forwards), "Root_Source_reused": 94, "Root_Source_comparison_parent": "A3",
-            "combined341_Source_targets": 7, "additional_operator_hook_Source": 2,
+            "combined341_Source_targets": 7, "additional_operator_hook_Source": 2, "R11_operator_Source_candidate": 1,
+            "legacy831b_disposition": "HISTORICAL_HOLD_NOT_CURRENT_ADOPTER",
             "Python_text_compiled_without_execution": py_count,
             "mapped_Source_bytes": source_bytes, "network_calls": 0,
             "business_module_imports": 0, "production_writes": 0,
