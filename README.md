@@ -12,3 +12,5 @@
 当前[213增量源码](docs/WORKER213_SOURCE_CANDIDATE.md)包含三币成本输入、受限原生CLI与Root101/原签发入口的同源映射；保留212及更早历史。实际部署、加载与研究消费仍读02。
 
 [来源与重建](docs/REBUILD.md)｜[交接](docs/HANDOFF.md)｜[边界](docs/OPERATING_BOUNDARIES.md)｜[旧入口原件](docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json)。
+
+Root owned-v2 local10、固定R4 IO及197/198终态工具的有限来源前向，见[213与恢复来源](docs/WORKER213_SOURCE_CANDIDATE.md)；Source推送不代运行接受。

@@ -81,12 +81,91 @@ def checked(root, name, bound=2 * 1024 * 1024):
     return raw
 
 
+FORWARD = 'evidence/root101-owned-v2-local10-source-forward.json'
+FORWARD_SHA = '9d3e81e9e008cfe5a7de95003a1c843f4a4db74b5dc8f5003f5645a3e399103c'
+FORWARD_PROGRAMS = {
+    'runtime/hub/qf_current_eligible_issuer_r8.py': (18243, '97dd5875133a04ce6d8a4d69a914300848e35b1b1b2797262695d572b63adaa0'),
+    'runtime/hub/qf_typed_migration_r2/loaded.py': (13142, '1106ff659520732cbb28571094622bed724769f2246e47565b696e5af40176c4'),
+    'runtime/maintenance/local01-forward213/windows_io.py': (26620, '665b72ad8fb2e62cbe812d948275201119d7337358bcb331e506f915a5d75be6'),
+    'tools/root_ops/worker213/fixed197_Root_activation_abort_once.Source.py': (16267, '7946e342d7344eab2f00173cb35bf7fb817c7061fa0f8cf39df93e6380e7631c'),
+}
+
+
+def forward_map(root, original_rows, provenance_raw, original_Root_manifest):
+    """One closed four-target forward map; historical receipts remain unchanged."""
+    raw = checked(root, FORWARD, 16384)
+    need(type(FORWARD_SHA) is str and hashlib.sha256(raw).hexdigest() == FORWARD_SHA,
+         'exact_four_target_forward_pin')
+    forward = json.loads(raw)
+    need(forward['schema'] == 'R19_exact_four_target_Source_forward_v1' and
+         forward['Source_only'] is True and forward['runtime_GO'] is False and
+         forward['publication_or_adoption_proven'] is False and
+         forward['old_originals_modified'] is False and
+         forward['Root_Source_count'] == 101 and forward['unchanged_Root_Source'] == 99 and
+         forward['unchanged_Worker_Source'] == 358 and
+         all(forward[k] is False for k in ('Native10_changed',
+             'strategy_FT_market_cost_math_recomputed', 'finance_or_task_rows_changed')),
+         'finite_forward_Source_scope')
+    need(forward['original_worker213_provenance'] == dict(path=PROVENANCE,
+         bytes=len(provenance_raw), sha256=hashlib.sha256(provenance_raw).hexdigest()),
+         'original_worker213_provenance_preserved')
+    historical = {row['target']: row for row in original_rows}
+    programs = forward['programs']
+    need(type(programs) is list and len(programs) == 4 and
+         {r['target'] for r in programs} == set(FORWARD_PROGRAMS), 'closed_forward_targets')
+    result = {}
+    for row in programs:
+        target = row['target']
+        need(set(row) == {'target', 'parent', 'current'} and
+             row['parent'] == {k: historical[target][k] for k in ('bytes', 'sha256')} and
+             (row['current']['bytes'], row['current']['sha256']) == FORWARD_PROGRAMS[target],
+             'exact_parent_and_forward_program')
+        result[target] = dict(target=target, **row['current'])
+    refs = forward['refs']
+    need(type(refs) is dict and set(refs) == {'root_freeze', 'root_build', 'root_profile',
+         'root_index', 'maintenance_freeze', 'maintenance_P1', 'fixed197_freeze', 'fixed197_P1'},
+         'closed_forward_evidence_refs')
+    ref_values = list(refs.values()) + [forward['Root_local10_independent_review']]
+    need(all(type(v) is dict and set(v) == {'path', 'bytes', 'sha256'} for v in ref_values),
+         'actual_forward_review_required')
+    need(len({v['path'] for v in ref_values}) == len(ref_values), 'duplicate_forward_evidence')
+    for ref in ref_values:
+        need(ref['path'].startswith('evidence/') and ref['path'].endswith('.json') and
+             type(ref['bytes']) is int and 0 < ref['bytes'] <= 65536,
+             'finite_forward_evidence_path_and_size')
+        body = checked(root, ref['path'], 65536)
+        need(len(body) == ref['bytes'] and hashlib.sha256(body).hexdigest() == ref['sha256'],
+             'forward_evidence_whole')
+    current_Root = json.loads(checked(root, refs['root_build']['path'], 65536))
+    need(set(current_Root['files']) == set(original_Root_manifest['files']) and
+         current_Root['source_files'] == 101 and current_Root['unchanged_sources'] == 99 and
+         current_Root['service_API_separate'] == original_Root_manifest['service_API_separate'] and
+         list(current_Root['immutable_data_artifacts'].values()) ==
+             list(original_Root_manifest['immutable_data_artifacts'].values()) and
+         current_Root['roles'] == original_Root_manifest['roles'] and
+         current_Root['new_grant'] is False and current_Root['runtime_GO'] is False,
+         'Root_original101_and_API_held')
+    changed = {name for name, ref in current_Root['files'].items()
+               if ref != original_Root_manifest['files'][name]}
+    need(changed == {'qf_current_eligible_issuer_r8.py', 'qf_typed_migration_r2/loaded.py'},
+         'exact_two_changed99_reused')
+    for name in changed:
+        need(current_Root['files'][name] == {k: result['runtime/hub/' + name][k]
+                                           for k in ('bytes', 'sha256')},
+             'Root_forward_current_pins')
+    for label, field in (('root_profile', 'profile'), ('root_index', 'index')):
+        need({k: refs[label][k] for k in ('bytes', 'sha256')} == current_Root[field],
+             'current_Root_profile_index_whole')
+    return result
+
+
 def validate(root):
     root = Path(root).resolve()
     raw_inventory = checked(root, INVENTORY, 131072)
     need(hashlib.sha256(raw_inventory).hexdigest() == INVENTORY_SHA, "original_inventory_pin")
     inventory = json.loads(raw_inventory)
-    provenance = json.loads(checked(root, PROVENANCE, 262144))
+    provenance_raw = checked(root, PROVENANCE, 262144)
+    provenance = json.loads(provenance_raw)
     need(inventory["worker_version"] == "1.1.23.213" and len(inventory["files"]) == 378,
          "original_version_or378_inventory")
     need(provenance.get("Source_only") is True and
@@ -256,7 +335,10 @@ def validate(root):
         need(row["target"] == "tools/root_ops/worker213/corrective-publication/" + row["source"],
              "corrective_publication_canonical_target")
         extra.append(dict(target=row["target"], **{k: programs[row["source"]][k] for k in ("bytes", "sha256")}))
-    for row in rows + hubs + support + ops + extra:
+    all_rows = rows + hubs + support + ops + extra
+    forwards = forward_map(root, all_rows, provenance_raw, root_manifest)
+    for historical_row in all_rows:
+        row = forwards.get(historical_row["target"], historical_row)
         raw = checked(root, row["target"])
         need(len(raw) == row["bytes"] and hashlib.sha256(raw).hexdigest() == row["sha256"],
              "mapped_Source_bytes_or_hash")
@@ -276,6 +358,7 @@ def validate(root):
             "excluded_external_inputs": 378 - mapped, "Hub_consumers": len(hubs), "native10_deduplicated": len(native_rows),
             "Source_support_files": len(support), "Root_operation_Source_files": len(ops),
             "finite_maintenance_programs": 3, "maintenance_runtime_adoption_proven": False,
+            "explicit_forward_Source_targets": len(forwards), "Root_Source_reused": 99,
             "Python_text_compiled_without_execution": py_count,
             "mapped_Source_bytes": source_bytes, "network_calls": 0,
             "business_module_imports": 0, "production_writes": 0,

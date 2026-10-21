@@ -70,6 +70,8 @@
     "inventory": "evidence/worker213-source-inventory.original.json",
     "Root101_original_manifest": "evidence/worker213-root101-build.original.json",
     "native10_original_manifest": "evidence/worker213-native10-build.original.json",
-    "runtime_acceptance": "READ_02_ACTUAL_RECEIPTS"
+    "runtime_acceptance": "READ_02_ACTUAL_RECEIPTS",
+    "Root_and_recovery_forward": "evidence/root101-owned-v2-local10-source-forward.json",
+    "Worker213_rebuilt_for_Root_forward": false
   }
 }

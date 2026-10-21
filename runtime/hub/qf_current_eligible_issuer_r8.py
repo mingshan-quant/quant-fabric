@@ -182,12 +182,34 @@ def read_resources(root,limits,node,generation,now,tasks,*,current_task=None,ret
     proof=dispatch.prove_api(api)
     path=issuer.physical(root,'14_ledgers/latest_node_state.json')
     reader=reader_binding.load()
+    owned_v2=(type(namespace_binding)is dict and
+              namespace_binding.get('schema')=='original_signed_catalog_owned_leaf_binding_v2')
+    def inventory():
+        if not owned_v2:
+            return reader_binding.inventory(root,include_legacy=api.READ_LEGACY_TASKS)
+        selected_reader=reader_binding.load()
+        need(selected_reader is reader and type(reader.MAX_LEDGER_SCAN_SECONDS)is float
+             and reader.MAX_LEDGER_SCAN_SECONDS==2.0,'owned_v2_original_two_second_reader_required')
+        original_seconds=reader.MAX_LEDGER_SCAN_SECONDS
+        try:
+            reader.MAX_LEDGER_SCAN_SECONDS=10.0
+            result=reader.inventory_current_dispatch_snapshot_evidence(root,include_legacy=api.READ_LEGACY_TASKS)
+        finally:
+            reader.MAX_LEDGER_SCAN_SECONDS=original_seconds
+        reader_binding.qualification(reader)
+        states,evidence=result
+        need(type(states)is dict and type(evidence)is dict
+             and evidence.get('accepted_projection_complete_eof')is True
+             and evidence.get('original_last_record_selection')is True
+             and evidence.get('dispatch_fields_backfilled')is False,
+             'owned_v2_complete_EOF_and_original_dispatch_required')
+        return states,evidence
     # Reuse the exact API snapshot consumer under its original shared claim
     # lock. The original issuer last-row-only view may end in a legal retirement
     # control, so it cannot replace this complete command/history fold.
     with issuer.physical(root,'14_ledgers/task_claim.lock').open('rb') as lock:
         fcntl.flock(lock.fileno(),fcntl.LOCK_SH|fcntl.LOCK_NB)
-        states,evidence=reader_binding.inventory(root,include_legacy=api.READ_LEGACY_TASKS)
+        states,evidence=inventory()
         initial=issuer.decode(issuer.raw_file(path,16777216));nodes=initial.get('workers',initial)
         need(type(nodes) is dict and type(nodes.get(node)) is dict and
              reader.node_snapshot(root,node)==nodes[node], 'eligible_issuer_original_node_missing_or_changed')
@@ -195,7 +217,7 @@ def read_resources(root,limits,node,generation,now,tasks,*,current_task=None,ret
         dispatch_view=selector.validate_reader_view(api,states,evidence,dispatch.read_API_source(dispatch.API_SOURCE_PATH),dispatch.api_function)
         result=validate_selected(nodes[node],limits,node,generation,now,states,proof,dispatch.READER_SHA,
                         current_task=current_task,retained_reply_token=retained_reply_token,dispatch_view=dispatch_view,namespace_binding=namespace_binding)
-        terminal_states,terminal_evidence=reader_binding.inventory(root,include_legacy=api.READ_LEGACY_TASKS)
+        terminal_states,terminal_evidence=inventory()
         need(terminal_states==states and terminal_evidence==evidence,
              'eligible_selector_terminal_last_record_changed')
         terminal_tasks=issuer.latest_tasks(root)
