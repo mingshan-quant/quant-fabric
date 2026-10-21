@@ -1,0 +1,42 @@
+{
+  "boundaries": "Actual unchanged Root reader3b6028 functions, original query body/Kernel/SQLite/projection lock and EOF. Clock/proc/auth/native/Root permissions engineering fixtures. No actual Root timing or10s production success inferred. Linux seccomp subprocess not run on Mac.",
+  "checks": [
+    {
+      "name": "whole10files_only_guard_task_clearance_publisher_pin",
+      "passed": true
+    },
+    {
+      "name": "old_two_with_original_fold_and_SQLite",
+      "passed": true
+    },
+    {
+      "name": "new_ten_with_original_fold_and_SQLite",
+      "passed": true
+    },
+    {
+      "name": "ten_timeout_with_original_fold_and_SQLite",
+      "passed": true
+    },
+    {
+      "name": "wrong_original_with_original_fold_and_SQLite",
+      "passed": true
+    },
+    {
+      "name": "row_with_original_fold_and_SQLite",
+      "passed": true
+    },
+    {
+      "name": "bytes_with_original_fold_and_SQLite",
+      "passed": true
+    },
+    {
+      "name": "count_with_original_fold_and_SQLite",
+      "passed": true
+    }
+  ],
+  "no_Root_Windows_API_or_reader_disk_write": true,
+  "original_R1_36_reused": true,
+  "passed": 8,
+  "schema": "independent_corrective213_R2_scoped_10s_Source_increment_v1",
+  "total": 8
+}

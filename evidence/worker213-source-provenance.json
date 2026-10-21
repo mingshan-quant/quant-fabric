@@ -3571,9 +3571,9 @@
   },
   "corrective_publication_Source": {
     "manifest": {
-      "path": "evidence/worker213-corrective-publication-freeze.original.json",
-      "bytes": 1721,
-      "sha256": "d83e5a659a1488ddf3bf417590b703317604cef1cb2c287dcc9eeeb870f80135"
+      "path": "evidence/worker213-corrective-publication-r2-freeze.original.json",
+      "bytes": 1717,
+      "sha256": "33462c1fcc2aaec8448f965cb9741fb6f1b65405242341bedb1108be06b2f17c"
     },
     "review": {
       "path": "evidence/worker213-corrective-publication-review.original.json",
@@ -3598,6 +3598,16 @@
         "target": "tools/root_ops/worker213/corrective-publication/bind_corrective213_source.Source.py"
       }
     ],
-    "actual_publication": false
+    "actual_publication": false,
+    "historical_r1_manifest": {
+      "path": "evidence/worker213-corrective-publication-freeze.original.json",
+      "bytes": 1721,
+      "sha256": "d83e5a659a1488ddf3bf417590b703317604cef1cb2c287dcc9eeeb870f80135"
+    },
+    "budget_review": {
+      "path": "evidence/worker213-corrective-publication-r2-budget-review.original.json",
+      "bytes": 1224,
+      "sha256": "b161ac65695804019fcdaf2f14cbed1ff57cd1ac65e44b32a70ceab51e28102d"
+    }
   }
 }
