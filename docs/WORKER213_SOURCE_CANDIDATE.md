@@ -17,3 +17,9 @@ The corrective publisher uses a fixed local 10-second scan allowance for the pin
 Root后续最小来源增量保留上述213冻结对照：只将原issuer的owned-v2扫描预算显式设为10秒并在finally恢复原2秒，生成loader同步新index；101件中99件whole复用，API f065、reader1b2、Native10、Worker213及策略/FT/行情/数学均不变。新profile/index与[独立前向来源](../evidence/root101-owned-v2-local10-source-forward.json)分存，旧冻结*.original不改。此来源条目不代新RUN实际加载或首研究消费。
 
 同一恢复来源补齐有限R4维修IO和固定197/198终态工具：R4仅接受固定已pin系统OpenSSH对象的实际2硬链接，普通项目文件仍限1链接，并仅公开固定错误码；197/198工具只识别既有真实tombstone，不给198补造params、不改旧任务、结果或财务。原R3及原工具冻结回证保留，实际采用仍读02。
+
+A3在上述local10切面前向改3个Root目标、复用98件：每次资源调用仅编译一次固定API，以不可变片段保存声明，每次callback仍fresh整件读取/hash并核动态CodeType/default/global；初末Source proof用同一strict-bool构造器，保留10秒、双EOF、pending与terminal canonical门。新[来源层](../evidence/root101-owned-v2-A3-source-forward.json)与旧local10验收分存，Worker213、API f065、owned reader1b2、Native10及数据/策略/数学均不变。
+
+仓内[有限重建器](../tools/source_build/owned_v2/rebuild_A3_RUN101.py)消费canonical101及固定父资料，复用原197的whole-pinned deps/compact和原profile验证器，在仓外create-only输出精确RUN451bb、profile745ac、index17db及17387B构建清单；不镜像生成RUN。另纳入原900秒构造器334e，范围仍为3次串行、CPU540秒、持久768MiB、API0。测试调用实际固定API CodeType与原loader/selector；SDK Header分支明确为合成边界，不代真实SDK或资源资格。
+
+[TLS实收](../evidence/owned-v2-A3/TLS-postchecks.actual.json)仅记录11:23:43的A3 argv/health，[Worker实收](../evidence/owned-v2-A3/accepted-HB.actual.json)仅记录11:24:38同213/GEN777心跳。这两条历史观察与本次Git来源分证，不能代新grant、任务消费、当前健康或研究产量。

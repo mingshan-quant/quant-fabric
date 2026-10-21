@@ -179,7 +179,7 @@ def read_resources(root,limits,node,generation,now,tasks,*,current_task=None,ret
     importlib.import_module('main')
     api=selector.loaded_api(dispatch.API_SOURCE_PATH)
     need(api.PROJECT_ROOT==root,'eligible_selector_loaded_API_same_root_required')
-    proof=dispatch.prove_api(api)
+    proof,api_checker=dispatch.prove_api_and_checker(api)
     path=issuer.physical(root,'14_ledgers/latest_node_state.json')
     reader=reader_binding.load()
     owned_v2=(type(namespace_binding)is dict and
@@ -214,7 +214,7 @@ def read_resources(root,limits,node,generation,now,tasks,*,current_task=None,ret
         need(type(nodes) is dict and type(nodes.get(node)) is dict and
              reader.node_snapshot(root,node)==nodes[node], 'eligible_issuer_original_node_missing_or_changed')
         canonical_compatible(tasks,states)
-        dispatch_view=selector.validate_reader_view(api,states,evidence,dispatch.read_API_source(dispatch.API_SOURCE_PATH),dispatch.api_function)
+        dispatch_view=selector.validate_reader_view(api,states,evidence,dispatch.read_API_source(dispatch.API_SOURCE_PATH),api_checker)
         result=validate_selected(nodes[node],limits,node,generation,now,states,proof,dispatch.READER_SHA,
                         current_task=current_task,retained_reply_token=retained_reply_token,dispatch_view=dispatch_view,namespace_binding=namespace_binding)
         terminal_states,terminal_evidence=inventory()
@@ -233,7 +233,7 @@ def read_resources(root,limits,node,generation,now,tasks,*,current_task=None,ret
         reader_binding.qualification(reader)
     for name in ('raw_file','physical','decode','latest_tasks'):
         checked_function(issuer,ISSUER_SHA,name)
-    need(dispatch.source_proof(dispatch.read_API_source(dispatch.API_SOURCE_PATH))==proof,
+    need(dispatch.source_proof_for_api(api,dispatch.read_API_source(dispatch.API_SOURCE_PATH))==proof,
          'eligible_issuer_dispatch_source_changed_during_read')
     for module in (sys.modules[__name__],dispatch,common):loaded.module(module)
     return result

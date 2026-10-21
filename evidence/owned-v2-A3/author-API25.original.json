@@ -1,0 +1,43 @@
+{
+  "API_initialization_or_business_body_executed": false,
+  "Root_execution": false,
+  "actual277265_API_sha256": "f06595d25f3e1120297629bbae5d63cc1a992bfea1f3627f14aaeb8e210f2456",
+  "backend": "UNKNOWN",
+  "checks": [
+    "actual277265B_API_factory_once_and_25_fresh_physical_fullhash_dynamic_checks",
+    "original_and_candidate_actual_CodeType_default_acceptance_agree",
+    "actual_dispatch_source_predicate_proof_unchanged",
+    "actual_unchanged_selector_callback_contract_and_global_binding_positive",
+    "actual_selector_foreign_JSON_global_rejected",
+    "changed_default_rejected_after_factory",
+    "changed_code_rejected_after_factory",
+    "undeclared_wrapper_rejected_after_factory",
+    "foreign_function_globals_rejected_after_factory",
+    "different_module_same_path_rejected",
+    "different_source_argument_rejected",
+    "bytearray_source_argument_rejected",
+    "changed_API_path_rejected",
+    "nonstring_name_rejected",
+    "same_size_changed_physical_bytes_rejected",
+    "symlink_API_rejected",
+    "new_hardlink_API_rejected",
+    "new_invocation_owns_new_facts_no_crosscall_cache",
+    "Depends_recursion_same_checker_SDK_Header_boundary_explicit_fixture",
+    "Depends_target_changed_rejected",
+    "Depends_cache_flag_changed_rejected",
+    "original_dynamic_checker_all_gates_AST_exact_after_only_fact_lookup_and_recursion",
+    "R1_shared_AST_counterexample_surface_absent_immutable_tuple_only",
+    "R1_changed_defaults_still_refused_without_mutable_expected_AST",
+    "all_actual_API_complete_function_fragments_full_AST_locations_and_decorators_exact"
+  ],
+  "configured_model": "gpt-6.1-sol/ultra inherited",
+  "counts_for_factory_plus25": {
+    "ast_parse": 26,
+    "compile": 27,
+    "physical_fullhash": 26
+  },
+  "fees": "UNKNOWN",
+  "fixtures": "Module namespace/SDK Header branch are explicit fixtures; CodeTypes/source/functions/selector checks and local physical/hash IO are actual. No Native authority or loaded Root proof.",
+  "passed": 25,
+  "schema": "candidate_A_original_API_compile_once_Source_checks_r2"
+}

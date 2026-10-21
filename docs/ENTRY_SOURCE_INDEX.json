@@ -72,6 +72,10 @@
     "native10_original_manifest": "evidence/worker213-native10-build.original.json",
     "runtime_acceptance": "READ_02_ACTUAL_RECEIPTS",
     "Root_and_recovery_forward": "evidence/root101-owned-v2-local10-source-forward.json",
-    "Worker213_rebuilt_for_Root_forward": false
+    "Worker213_rebuilt_for_Root_forward": false,
+    "Root_A3_Source_forward": "evidence/root101-owned-v2-A3-source-forward.json",
+    "Root_A3_Source_rebuild": "tools/source_build/owned_v2/rebuild_A3_RUN101.py",
+    "Root_A3_Source_rebuild_scope": "Exact Root101/profile/index/loader/manifest only; no Worker ZIP, service, grant or result",
+    "finite_900s_constructor": "tools/source_build/owned_v2/build_original_threeleaf_subject_R2.Source.py"
   }
 }

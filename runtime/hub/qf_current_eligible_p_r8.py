@@ -171,9 +171,46 @@ def _original_verify_token_Header_None(api,value,declaration,compiled):
     return value
 
 
+def api_function_factory(api,raw):
+    """Single-call immutable compiled facts; never a cached loaded verdict.
+
+    Every callback rechecks full physical bytes and parses only its original
+    complete function slice into a fresh AST. No mutable expected AST survives
+    factory return; all original locations/default/decorator checks remain.
+    """
+    need(type(api) is types.ModuleType and type(raw) is bytes and
+         read_API_source(api.__file__)==raw,'eligible_API_source_changed')
+    path=api.__file__
+    compiled=compile(raw,path,'exec',dont_inherit=True);tree=ast.parse(raw)
+    lines=raw.splitlines(keepends=True);offsets=[0]
+    for line in lines:offsets.append(offsets[-1]+len(line))
+    facts=[]
+    for node in tree.body:
+        if not isinstance(node,ast.FunctionDef):continue
+        first=min([node.lineno]+[decorator.lineno for decorator in node.decorator_list])
+        start,stop=offsets[first-1],offsets[node.end_lineno]
+        facts.append((node.name,first,start,stop,raw[start:stop]))
+    entries=tuple(facts)
+    def checker(selected_api,selected_raw,name):
+        need(selected_api is api and api.__file__==path and type(selected_raw) is bytes and
+             selected_raw==raw and read_API_source(path)==raw,'eligible_API_source_changed')
+        need(type(name) is str,'eligible_original_auth_function_changed')
+        row=next((item for item in entries if item[0]==name),None)
+        need(row is not None,'eligible_original_auth_function_changed')
+        _,first,start,stop,fragment=row
+        need(raw[start:stop]==fragment,'eligible_API_source_changed')
+        parsed=ast.parse(fragment)
+        declaration=next(node for node in parsed.body if isinstance(node,ast.FunctionDef) and node.name==name)
+        ast.increment_lineno(declaration,first-1)
+        return _api_function_from_facts(api,raw,name,compiled,declaration,checker)
+    return checker
+
+
 def api_function(api,raw,name):
-    compiled=compile(raw,api.__file__,'exec',dont_inherit=True);tree=ast.parse(raw)
-    declaration=next(node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name==name)
+    return api_function_factory(api,raw)(api,raw,name)
+
+
+def _api_function_from_facts(api,raw,name,compiled,declaration,checker):
     from qf_typed_engine_r1.source import nested
     value=vars(api).get(name)
     dependency_defaults=[node for node in declaration.args.defaults if isinstance(node,ast.Call) and
@@ -201,7 +238,7 @@ def api_function(api,raw,name):
                  actual.dependency is target and actual.use_cache is True and
                  set(vars(actual)) in ({'dependency','use_cache'},{'dependency','use_cache','scope'}) and
                  getattr(actual,'scope',None) is None,'eligible_original_auth_dependency_changed')
-            if type(target) is types.FunctionType:api_function(api,raw,node.args[0].id)
+            if type(target) is types.FunctionType:checker(api,raw,node.args[0].id)
             else:
                 need(node.args[0].id=='oauth2' and type(target) is vars(api).get('OAuth2PasswordBearer'),
                      'eligible_original_auth_security_dependency_changed')
@@ -249,7 +286,16 @@ def source_proof(raw):
         claim_allowed_status='pending',renew_allowed_statuses=['claimed','running'],
         expired_lease_is_renewable=False,new_grant=False,new_claim=False,canonical_write=False)
 
-def prove_api(api):
+def source_proof_for_api(api,raw):
+    """Same complete proof at initial and terminal Source cuts."""
+    proof=source_proof(raw)
+    legacy=api.READ_LEGACY_TASKS
+    need(type(legacy) is bool,'eligible_selector_original_namespace_type')
+    proof['selector_legacy_reader_enabled']=legacy
+    return proof
+
+
+def prove_api_and_checker(api):
     """Actual CodeTypes + pinned file + exact source predicates before reads.
 
     This checks source eligibility, not an executed claim or resource grant.
@@ -257,15 +303,19 @@ def prove_api(api):
     """
     loaded.module(sys.modules[__name__]);loaded.module(common)
     raw=read_API_source(api.__file__)
+    checker=api_function_factory(api,raw)
     for name in ('claim_task_atomically','renew_worker_task_lease','canonical_d_task_inventory','parse_iso'):
-        api_function(api,raw,name)
+        checker(api,raw,name)
     # The pinned source is a single original task/lease domain. Its expiry
     # refusal must be explicit, never inferred from elapsed sample duration.
     need(api.PROJECT_ROOT==Path('/opt/quant-fabric'),'eligible_selector_loaded_API_same_root_required')
-    selector.qualify(api,raw,api_function)
-    proof=source_proof(raw)
-    need(type(api.READ_LEGACY_TASKS) is bool,'eligible_selector_original_namespace_type')
-    proof['selector_legacy_reader_enabled']=api.READ_LEGACY_TASKS
+    selector.qualify(api,raw,checker)
+    proof=source_proof_for_api(api,raw)
+    return proof,checker
+
+
+def prove_api(api):
+    proof,checker=prove_api_and_checker(api)
     return proof
 
 def classify(task,*,at):

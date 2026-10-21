@@ -11,6 +11,14 @@
       "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"
     },
     {
+      "path": ".github/workflows/worker-source-contract.yml",
+      "sha256": "d903e3d8fa9bfa0c6660f5accbb75e2d9c4328bee01a1656b3860aae87b965cf",
+      "size_bytes": 2150,
+      "source": "R19/A3-exact-Root-three-Source-forward/.github/workflows/worker-source-contract.yml",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
       "path": ".gitignore",
       "sha256": "b50b9048d3c863c9e92d077e1a55fb48b92a42eed80e4b913f0e07da9a3afefb",
       "size_bytes": 175,
@@ -37739,6 +37747,22 @@
       "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"
     },
     {
+      "path": "docs/DOCS_ENTRY_VALIDATION.json",
+      "sha256": "209530acbf2ed1713a7ec992d9e102bf31532a2d8756178aefd9efb61b1443ec",
+      "size_bytes": 3412,
+      "source": "R19/A3-exact-Root-three-Source-forward/docs/DOCS_ENTRY_VALIDATION.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "docs/ENTRY_SOURCE_INDEX.json",
+      "sha256": "76b6a6d0cf31e301ecf1cd63775fbf8364db61307cdd9519af8bafa2c8a801f5",
+      "size_bytes": 3821,
+      "source": "R19/A3-exact-Root-three-Source-forward/docs/ENTRY_SOURCE_INDEX.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
       "path": "docs/EXTERNAL_STORAGE.md",
       "sha256": "a478102230434d15c439c0792258671595335acf5237a2a37ccf11fac4f43b3d",
       "size_bytes": 3172,
@@ -37772,11 +37796,19 @@
     },
     {
       "path": "docs/REBUILD.md",
-      "sha256": "99687ca7b2396f667ff8fc7f488bedf041c1ad8293048e76015591896a6c05a0",
-      "size_bytes": 5616,
-      "source": "baseline-import/docs/REBUILD.md",
+      "sha256": "f37f51f0ec9ca6b482c7a6f72285f63f5e90b959697b7f88c266808322db2274",
+      "size_bytes": 4257,
+      "source": "R19/A3-exact-Root-three-Source-forward/docs/REBUILD.md",
       "host": "MacBook",
-      "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "docs/RELEASE_PROVENANCE_GAP_R19.md",
+      "sha256": "cf2cb2e038add9a98b55b7336f545a00e9a3c0c8bf57cc99276af7c757a388de",
+      "size_bytes": 3861,
+      "source": "R19/A3-exact-Root-three-Source-forward/docs/RELEASE_PROVENANCE_GAP_R19.md",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
     },
     {
       "path": "docs/SOP-2.15.md",
@@ -37803,6 +37835,14 @@
       "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"
     },
     {
+      "path": "docs/WORKER213_SOURCE_CANDIDATE.md",
+      "sha256": "0de0ff3325bcb7b9de85b69d1fa0d2d218717e179e4129bd32843c014563367e",
+      "size_bytes": 4819,
+      "source": "R19/A3-exact-Root-three-Source-forward/docs/WORKER213_SOURCE_CANDIDATE.md",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
       "path": "evidence/freqtrade-upstream.json",
       "sha256": "d52de0faf318ef66ea66c87ec78286f9a09a5aeea6ce319158506467b887f7f4",
       "size_bytes": 298,
@@ -37827,6 +37867,110 @@
       "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"
     },
     {
+      "path": "evidence/owned-v2-A3/TLS-postchecks.actual.json",
+      "sha256": "7576789bdee443988db9f228850338fcee3367266c5ae5162e086b43485bb20d",
+      "size_bytes": 1180,
+      "source": "R19/A3-exact-Root-three-Source-forward/evidence/owned-v2-A3/TLS-postchecks.actual.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "evidence/owned-v2-A3/accepted-HB.actual.json",
+      "sha256": "e43e27bad509f5fed543b1e735b376a9f7c17ed70ec60e4bbcb5bb368e1d04b8",
+      "size_bytes": 1448,
+      "source": "R19/A3-exact-Root-three-Source-forward/evidence/owned-v2-A3/accepted-HB.actual.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "evidence/owned-v2-A3/author-API25.original.json",
+      "sha256": "455de35f3b67cae8c72cf2d86be04b8357c0b5c3eb89c6c189e011785689dd87",
+      "size_bytes": 2061,
+      "source": "R19/A3-exact-Root-three-Source-forward/evidence/owned-v2-A3/author-API25.original.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "evidence/owned-v2-A3/author-closure14.original.json",
+      "sha256": "c8c95ff2728611886d6ffe4e6bbaa81e14e085b5a2809084599bef3d2f578c28",
+      "size_bytes": 1326,
+      "source": "R19/A3-exact-Root-three-Source-forward/evidence/owned-v2-A3/author-closure14.original.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "evidence/owned-v2-A3/changed-paths-hygiene.json",
+      "sha256": "3da4daf33b223c1e944a6484b2960349f424637df890375bb1e9898cdfbd6c8d",
+      "size_bytes": 2214,
+      "source": "R19/A3-exact-Root-three-Source-forward/evidence/owned-v2-A3/changed-paths-hygiene.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "evidence/owned-v2-A3/freeze.original.json",
+      "sha256": "3d590c8bf41db79cc3e50c468fde56bae495677b4fff59e4ff6a5dc76df01fbc",
+      "size_bytes": 3679,
+      "source": "R19/A3-exact-Root-three-Source-forward/evidence/owned-v2-A3/freeze.original.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "evidence/owned-v2-A3/independent-A3.original.json",
+      "sha256": "2e4c89fe6acc27ceab5c240b06b1a978243b34ccbcdf360e51d00f5464062b0d",
+      "size_bytes": 2121,
+      "source": "R19/A3-exact-Root-three-Source-forward/evidence/owned-v2-A3/independent-A3.original.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "evidence/owned-v2-A3/lineage.original.json",
+      "sha256": "d97c35f174ce5bcf69d9dd8fe5eb9c21951a9e305697ead5f64eddbc16d7e014",
+      "size_bytes": 1785,
+      "source": "R19/A3-exact-Root-three-Source-forward/evidence/owned-v2-A3/lineage.original.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "evidence/owned-v2-A3/local-deterministic-checks.json",
+      "sha256": "34323ca410cd80a56aead1ea235c9b8df55ac4f4b5480a25098e300b27a8ecc3",
+      "size_bytes": 17019,
+      "source": "R19/A3-exact-Root-three-Source-forward/evidence/owned-v2-A3/local-deterministic-checks.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "evidence/owned-v2-builder900/author-checks.original.json",
+      "sha256": "25fdcaa184a6f2e9a9ec0200e113376237097f4b4425d8b23394a54c06dab67f",
+      "size_bytes": 3278,
+      "source": "R19/A3-exact-Root-three-Source-forward/evidence/owned-v2-builder900/author-checks.original.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "evidence/owned-v2-builder900/independent-P1.original.json",
+      "sha256": "676b31db85b9046eee1a876a9af751429082c4559b2841116fa85c3acd281ecc",
+      "size_bytes": 7678,
+      "source": "R19/A3-exact-Root-three-Source-forward/evidence/owned-v2-builder900/independent-P1.original.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "evidence/owned-v2-builder900/manifest.original.json",
+      "sha256": "97b16a7521d1c45bb2aecf325171443cbed0171adea7197803467d52ee0ad5df",
+      "size_bytes": 1689,
+      "source": "R19/A3-exact-Root-three-Source-forward/evidence/owned-v2-builder900/manifest.original.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "evidence/owned-v2-builder900/single-literal.original.diff",
+      "sha256": "374f120330d30ee728471c1c4626eedd4937ea71f5e44f63e0e21ec0fb552fed",
+      "size_bytes": 853,
+      "source": "R19/A3-exact-Root-three-Source-forward/evidence/owned-v2-builder900/single-literal.original.diff",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
       "path": "evidence/publication-quarantine.json",
       "sha256": "6ee616ed60694dc464abfd42aa59fd8cbcf72d4ed51905fe9b1fbbfd6cd76bfe",
       "size_bytes": 1127,
@@ -37841,6 +37985,38 @@
       "source": "baseline-import/evidence/publication-waivers.json",
       "host": "MacBook",
       "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"
+    },
+    {
+      "path": "evidence/root101-owned-v2-A3-build.original.json",
+      "sha256": "0586d784cf6512dd09a3531d7845904f8c5ddeb1314011fc552f5f686783d9b6",
+      "size_bytes": 17387,
+      "source": "R19/A3-exact-Root-three-Source-forward/evidence/root101-owned-v2-A3-build.original.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "evidence/root101-owned-v2-A3-index.original.json",
+      "sha256": "17db8a518e94489bac7861afe4447451836b7dcc987cea8c340ccd8cb7b5bca0",
+      "size_bytes": 20683,
+      "source": "R19/A3-exact-Root-three-Source-forward/evidence/root101-owned-v2-A3-index.original.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "evidence/root101-owned-v2-A3-profile.original.json",
+      "sha256": "745ac78a8b415d5c2dac6745267c6374072691ab68faf164413c1dab824c7f80",
+      "size_bytes": 26398,
+      "source": "R19/A3-exact-Root-three-Source-forward/evidence/root101-owned-v2-A3-profile.original.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "evidence/root101-owned-v2-A3-source-forward.json",
+      "sha256": "23a798522fa79a74b707a45fc466ce2634e66bc138b17af7975a2dcca84ce25d",
+      "size_bytes": 4928,
+      "source": "R19/A3-exact-Root-three-Source-forward/evidence/root101-owned-v2-A3-source-forward.json",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
     },
     {
       "path": "evidence/support-artifacts.json",
@@ -38963,6 +39139,22 @@
       "status": "SOURCE_SNAPSHOT_NOT_NEW_ACCEPTANCE"
     },
     {
+      "path": "runtime/hub/qf_current_eligible_issuer_r8.py",
+      "sha256": "c29ed3a5e88c2e82cee32642e83487dc0981aaaaa3b9e9b32fef90bb63287185",
+      "size_bytes": 18269,
+      "source": "R19/A3-exact-Root-three-Source-forward/runtime/hub/qf_current_eligible_issuer_r8.py",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "runtime/hub/qf_current_eligible_p_r8.py",
+      "sha256": "91397d1b25d9d7b702418a89cc619477dfe60ddc5e7e3664722ad2a4c1cb2c93",
+      "size_bytes": 67939,
+      "source": "R19/A3-exact-Root-three-Source-forward/runtime/hub/qf_current_eligible_p_r8.py",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
       "path": "runtime/hub/qf_knowledge_publication/__init__.py",
       "sha256": "d54628fcb81435a253f1a2a7645b17e0e2c687c07dcc52f745c828fff9e6bc50",
       "size_bytes": 77,
@@ -39065,6 +39257,14 @@
       "source": "/opt/quant-fabric/10_scripts/qf_snapshot_db.sh",
       "host": "cloud-hub-01",
       "status": "SOURCE_SNAPSHOT_NOT_NEW_ACCEPTANCE"
+    },
+    {
+      "path": "runtime/hub/qf_typed_migration_r2/loaded.py",
+      "sha256": "71eb91668f1076a13c704a037f7738bd575be98e969b21a2474792cbd5a5bca6",
+      "size_bytes": 13142,
+      "source": "R19/A3-exact-Root-three-Source-forward/runtime/hub/qf_typed_migration_r2/loaded.py",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
     },
     {
       "path": "runtime/hub/qq_soul_healthcheck.py",
@@ -40083,6 +40283,22 @@
       "status": "SOURCE_SNAPSHOT_NOT_NEW_ACCEPTANCE"
     },
     {
+      "path": "tests/source_fixtures/owned_v2/dispatch.before-A3.original.py",
+      "sha256": "a2cfa0c40f95200ca7563c5701c7e834e5052ad25c1dd31ced28f107a0dee255",
+      "size_bytes": 65804,
+      "source": "R19/A3-exact-Root-three-Source-forward/tests/source_fixtures/owned_v2/dispatch.before-A3.original.py",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "tests/source_fixtures/owned_v2/issuer.before-A3.original.py",
+      "sha256": "97dd5875133a04ce6d8a4d69a914300848e35b1b1b2797262695d572b63adaa0",
+      "size_bytes": 18243,
+      "source": "R19/A3-exact-Root-three-Source-forward/tests/source_fixtures/owned_v2/issuer.before-A3.original.py",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
       "path": "tests/test_baseline_guard.py",
       "sha256": "9de0375df126ebd54ddc3ca263c0939f0f97a52b634dbd96519bfc1d820aaf2b",
       "size_bytes": 25508,
@@ -40097,6 +40313,38 @@
       "source": "baseline-import/tests/test_import_mappings.py",
       "host": "MacBook",
       "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"
+    },
+    {
+      "path": "tests/test_owned_v2_A3_closure.py",
+      "sha256": "6aca9137a8be536be4ca6d1a393487c96c1e75d2d8a49e754d4ccb5c2fa6cb08",
+      "size_bytes": 5905,
+      "source": "R19/A3-exact-Root-three-Source-forward/tests/test_owned_v2_A3_closure.py",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "tests/test_owned_v2_A3_contract.py",
+      "sha256": "3d15320f91130624f75fa80267e8d08874a965bb48e78351f9b0cd89fdd6b328",
+      "size_bytes": 5664,
+      "source": "R19/A3-exact-Root-three-Source-forward/tests/test_owned_v2_A3_contract.py",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "tests/test_owned_v2_A3_rebuild.py",
+      "sha256": "362c5a69bde04688c7adc3871c1a6ecb067c2a871d16962351baedd8ae0bea9f",
+      "size_bytes": 5194,
+      "source": "R19/A3-exact-Root-three-Source-forward/tests/test_owned_v2_A3_rebuild.py",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "tests/test_owned_v2_api_compile_once.py",
+      "sha256": "61f8912d24b994e3353965400c76d8afdf0ef37227ffeaf651c881ac165cce8e",
+      "size_bytes": 10488,
+      "source": "R19/A3-exact-Root-three-Source-forward/tests/test_owned_v2_api_compile_once.py",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
     },
     {
       "path": "third_party/freqtrade/LICENSE",
@@ -40489,6 +40737,46 @@
       "source": "baseline-import/tools/offline_rebuild.py",
       "host": "MacBook",
       "status": "BASELINE_DOCUMENT_OR_VERIFIER_NOT_PRODUCTION_ACCEPTANCE"
+    },
+    {
+      "path": "tools/source_build/owned_v2/build_original_threeleaf_subject_R2.Source.py",
+      "sha256": "334e3b03e8870c9579262b0bc54d88929f40f089d2db07a4beeec9c2f142128a",
+      "size_bytes": 28145,
+      "source": "R19/A3-exact-Root-three-Source-forward/tools/source_build/owned_v2/build_original_threeleaf_subject_R2.Source.py",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "tools/source_build/owned_v2/original/prepare_final197_shared95_Source_only_r1.py",
+      "sha256": "935fb9df423461099df9d373a31bf57ab7cd581e5befe9d1c99a7a0076ad4671",
+      "size_bytes": 12174,
+      "source": "R19/A3-exact-Root-three-Source-forward/tools/source_build/owned_v2/original/prepare_final197_shared95_Source_only_r1.py",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "tools/source_build/owned_v2/rebuild_A3_RUN101.py",
+      "sha256": "ce2f6acbcdcdf8085f859e79ef60faef7345aefbe77d667ec815068de86c93f9",
+      "size_bytes": 11740,
+      "source": "R19/A3-exact-Root-three-Source-forward/tools/source_build/owned_v2/rebuild_A3_RUN101.py",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "tools/validate_worker_source_candidate.py",
+      "sha256": "fc273edb45633fba03355e162b067d8516eb2cdadcab69aa0d22e448d7464278",
+      "size_bytes": 27967,
+      "source": "R19/A3-exact-Root-three-Source-forward/tools/validate_worker_source_candidate.py",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY"
+    },
+    {
+      "path": "docs/CURRENT_STATE.md",
+      "source": "R19/A3-exact-Root-three-Source-forward/docs/CURRENT_STATE.md",
+      "host": "MacBook",
+      "status": "SOURCE_OR_BOUNDED_PUBLIC_EVIDENCE_NOT_RUNTIME_AUTHORITY",
+      "sha256": "d150c8e5ca78adc2f3bec2a769f7f990de55c6d6271cf6f8b563cd6ff2f09358",
+      "size_bytes": 886
     }
   ],
   "aliases": [
