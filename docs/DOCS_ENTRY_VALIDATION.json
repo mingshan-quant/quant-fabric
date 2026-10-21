@@ -2,7 +2,7 @@
   "schema": "qf.r19-entry-author-validation.v1",
   "ok": true,
   "issues": [],
-  "local_link_targets_checked": 55,
+  "local_link_targets_checked": 56,
   "files": [
     {
       "path": "README.md",
@@ -21,8 +21,8 @@
     },
     {
       "path": "docs/CURRENT_STATE.md",
-      "bytes": 851,
-      "sha256": "c27104e4dd4509029fcec8cdcd4d50205e4391e93877d57b01db425e210c7990"
+      "bytes": 852,
+      "sha256": "54e2f2ef2a16a364a34c81eca7b734c20df0b3d36c85b97324396f20381fb97e"
     },
     {
       "path": "docs/ENGINEERING_CORE.md",
@@ -51,8 +51,8 @@
     },
     {
       "path": "docs/K_PUBLISHED_SOURCE_CANDIDATE.md",
-      "bytes": 3604,
-      "sha256": "6a4a30eb3d6838e1e8cbad2ac04877ae4898a80b24d85eece3f8d69fd8b3ddd0"
+      "bytes": 4227,
+      "sha256": "5589d8e0aa7fd872b02a6f4469adadaef2ca9ec515b8d5707cf21a745fe9d6fd"
     },
     {
       "path": "docs/RELEASE_PROVENANCE_GAP_R19.md",
@@ -81,8 +81,8 @@
     },
     {
       "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "bytes": 5873,
-      "sha256": "db568a39e68903a115305b669cca3b9a17fc260952f6ca362223d7eff470742c"
+      "bytes": 6495,
+      "sha256": "23e15cd112f3dbf4f2f5723c8befcba9d6f3209558707a000d70a945fcf66575"
     },
     {
       "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",

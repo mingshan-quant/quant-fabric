@@ -20,6 +20,8 @@ on:
       - 'evidence/k-published-recovery*'
       - 'evidence/k-published-recovery/**'
       - 'tools/validate_k_published_source.py'
+      - 'tools/validate_thin_R4_source.py'
+      - 'evidence/thin-R4-source-forward.json'
       - 'tests/test_k_*.py'
       - 'tools/validate_combined341_source.py'
       - 'tools/validate_daemon_r11_source.py'
@@ -78,6 +80,9 @@ jobs:
           python3 -I -B -S tests/test_k_thin_bridge_build.py
           python3 -I -B -S tests/test_k_thin_bridge_binding.py
           python3 -I -B -S tests/test_k_loaded_source.py
+          python3 -I -B -S tests/test_k_thin_R4_control.py
+          python3 -I -B -S tests/test_k_thin_R4_kernel.py
+          python3 -I -B -S tests/test_k_thin_R4_full_qualification.py
           python3 -I -B -S tests/test_reader2_legal_sidecar.py
           python3 -I -B -S tests/test_reader2_generation_negative.py
           python3 -I -B -S tests/test_combined341_loaded_source.py

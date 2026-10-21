@@ -443,6 +443,10 @@ def validate(root):
     k_current = k_source.validate(root)
     forwards.update(k_current['overrides'])
     all_rows += k_current['extra']
+    spec = importlib.util.spec_from_file_location('thin_R4_Source_contract', root/'tools/validate_thin_R4_source.py')
+    r4_source = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(r4_source)
+    all_rows += r4_source.validate(root)['rows']
     for historical_row in all_rows:
         row = forwards.get(historical_row["target"], historical_row)
         raw = checked(root, row["target"])

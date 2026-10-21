@@ -98,12 +98,23 @@
       "source": "Main actual Root Sourcecheck original whole read; no raw Root output copied into Git",
       "first_rejection": "not_a_fixed_literal",
       "scope": "controller ROOT and gate DEFAULT_ROOT Path defaults rejected by literal subset; other four module gates PASS; R4 author fix pending",
-      "R4": "AUTHOR_FORWARD_FIX_PENDING",
+      "R4": "SOURCE_FORWARD_QUALIFIED_NOT_SCOPE_OR_RUNTIME_GO",
       "receipt": {
         "location": "R19/actual-Root-thin-bridge-R3-budgeted-Sourcecheck-once-r1/01-fixed-original-Sourcecheck-once.stdout.json",
         "bytes": 658,
         "sha256": "c6f95143cbfd88c99245e0ef9ab8b38daef0cae8c48a32d9c82c7e70d14500ac"
       }
+    },
+    "thin_R4_Source_forward": "evidence/thin-R4-source-forward.json",
+    "thin_R4_entry_sha256": "131c75b8b7acbd44c932b29ed08efaa0cb05893214fb5e192ea4efe614fe5580",
+    "thin_R4_actual_Sourcecheck": {
+      "status": "SOURCECHECK_QUALIFIED_NOT_SCOPE_NATIVE_TASK_OR_RESEARCH_GO",
+      "receipt": {
+        "location": "R19/actual-Root-thin-bridge-R4-budgeted-Sourcecheck-once-r1/01-fixed-original-R4-Sourcecheck-once.stdout.json",
+        "bytes": 678,
+        "sha256": "a3fe281a880a9fde3463e051ad9ed88d4e74b823523907bfaeaa7101ba2399c9"
+      },
+      "raw_Root_output_copied_to_Git": false
     }
   }
 }

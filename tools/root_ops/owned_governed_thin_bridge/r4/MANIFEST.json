@@ -1,0 +1,106 @@
+{
+  "R3_failure_and_spent_budget_preserved": true,
+  "RUN_or_Native_rebuilt": false,
+  "Root_network_service_business_actions": false,
+  "actual_local_python": "3.11.15",
+  "actual_qualification_test_fixtures": "only host/euid/entry marker/local physical root; actual modules/functions/Loader/profile/defaults unchanged",
+  "entry": {
+    "Root_relative_path": "04_reports/r19-owned-governed-thin-bridge-source-r4/observer_owned_governed_entry.py",
+    "bytes": 28902,
+    "path": "generated/observer_owned_governed_entry.Source.py",
+    "sha256": "131c75b8b7acbd44c932b29ed08efaa0cb05893214fb5e192ea4efe614fe5580"
+  },
+  "files": {
+    "AUTHOR_ACTUAL_COMPLETE_QUALIFIED.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "AUTHOR_ACTUAL_COMPLETE_QUALIFIED.stdout.txt": {
+      "bytes": 1163,
+      "sha256": "985ab9e4e5a4b4b1c2eb0e43de0565b185be68b442d4586f55ee3a2f95911e1a"
+    },
+    "AUTHOR_CONTROL21.stderr.txt": {
+      "bytes": 2546,
+      "sha256": "0ba9225af859d267fbb7f36102e2c011e12b10e727daab578cd55d7dadc53768"
+    },
+    "AUTHOR_CONTROL21.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "AUTHOR_ORIGINAL_KERNEL3.stderr.txt": {
+      "bytes": 536,
+      "sha256": "c88b01eb787061ea37e55f8785537f86d73760049a3851f59d3a5a118cfe317e"
+    },
+    "AUTHOR_ORIGINAL_KERNEL3.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "BRIDGE_SOURCE2_ONLY.tar.gz": {
+      "bytes": 9109,
+      "sha256": "af37a7f40ebe63c79d5d702e9231dbecf4cfdf139c20fa3555719e674f632429"
+    },
+    "FIXED_PATH_DEFAULT_BUILD_PROOF.json": {
+      "bytes": 3657,
+      "sha256": "9ac7ebea05f8e3ddcfdf7ff463528906a00e572d84da08ef47046e1ed6108e81"
+    },
+    "LOCAL_FIXTURE_CORRECTIONS.json": {
+      "bytes": 522,
+      "sha256": "4676beb5511a925140a064bbfc24d98a57b2a80066fe91efbc1fd3d7c766a172"
+    },
+    "MAIN_PLACEMENT.json": {
+      "bytes": 1156,
+      "sha256": "d4b68cd05678dc26b97471adc29fe73826db0c2415c73395dda22d6afd769a35"
+    },
+    "R3_TO_R4_QUALIFICATION_FIX.diff": {
+      "bytes": 5245,
+      "sha256": "6a5298f2f794b0e02837666b00fc304b5b6a2281e60e9e154320cdc6157b8a03"
+    },
+    "fixed_path_default_qualification.fragment.Source.py": {
+      "bytes": 3817,
+      "sha256": "a32806a81cedbb931b7750b6dd860f75d2c0ef5733fadcc200d00d2c9e1c5cb7"
+    },
+    "generated/RUN-owner-scope.json": {
+      "bytes": 459,
+      "sha256": "c52b6961981f3add134236f5f0feaaf2aab94a5c011c5e168d8b17ebd75fac4e"
+    },
+    "generated/observer_owned_governed_entry.Source.py": {
+      "bytes": 28902,
+      "sha256": "131c75b8b7acbd44c932b29ed08efaa0cb05893214fb5e192ea4efe614fe5580"
+    },
+    "test_actual_complete_qualified_sources.Source.py": {
+      "bytes": 6546,
+      "sha256": "dcb54a60919615933a71abedfb3b652a67a76dadc0cb6979199de229309750e3"
+    },
+    "test_original_ingestion_kernel.Source.py": {
+      "bytes": 5749,
+      "sha256": "16cea95c0f2eeba0bd4316471b22bbdf846921766d8b146040c16dfb225e74ee"
+    },
+    "test_owned_governed_entry.Source.py": {
+      "bytes": 16285,
+      "sha256": "d942e4a02f9ad8f33bef8efefd2e2037218c5a7468fd989df02dad4acdc5c10a"
+    }
+  },
+  "new_measurement_budget_ref": null,
+  "original_modules_modified": false,
+  "owner": {
+    "Root_relative_path": "04_reports/r19-owned-governed-thin-bridge-source-r4/RUN-owner-scope.json",
+    "bytes": 459,
+    "path": "generated/RUN-owner-scope.json",
+    "sha256": "c52b6961981f3add134236f5f0feaaf2aab94a5c011c5e168d8b17ebd75fac4e"
+  },
+  "profile": {
+    "bytes": 26526,
+    "path": "11_packages/research_supply/run-source-51788370f91bd93a8aa464787e331574fe01937cf34bd19588adc999b933906d/profile.json",
+    "sha256": "728f40156de256464fc389fe731d2b9b16a78757ab2d1b040806e28d98be1200"
+  },
+  "runtime_or_live_authority_proven": false,
+  "schema": "finite_original_governed_thin_bridge_fixed_Path_default_compatibility_r4",
+  "status": "AUTHOR_SOURCE_FROZEN_PENDING_CORE_P1_NEW_BUDGET_AND_ACTUAL_SOURCECHECK",
+  "tests": {
+    "actual_complete_Sourcecheck_and_negatives": 11,
+    "all_returncode": 0,
+    "existing_authority_fixture_controls": 21,
+    "original_Kernel_tempFS": 3
+  },
+  "typed_evaluator_or_Source_cap_extended": false
+}

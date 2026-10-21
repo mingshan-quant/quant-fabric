@@ -6,6 +6,6 @@
 
 原导航静态基线 `ccf383ae72b81acd4e3eba7f6f269e0ced70914e` 保留为历史入口锚点。
 
-本批[k恢复Source候选](K_PUBLISHED_SOURCE_CANDIDATE.md)：RUN517/Nativea9，g `cde44f…cff2f`，薄入口`d0cb88…5ce7b`；实际加载、授权及消费读02。
+本批[k恢复Source候选](K_PUBLISHED_SOURCE_CANDIDATE.md)：RUN517/Nativea9，g `cde44f…cff2f`，薄入口R4`131c75…5580`；实际加载、授权及消费读02。
 
 [R12源码候选](../evidence/daemon-R12-source-forward.json)：70244/c0ce/d92；旧R11缺re失败保留，采用读02。
