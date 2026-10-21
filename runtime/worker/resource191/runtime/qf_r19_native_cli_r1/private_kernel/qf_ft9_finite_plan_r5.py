@@ -1,4 +1,6 @@
 """Versioned finite supported computation plan, not a general Python sandbox."""
+import qf_owned_leaf_economics_v2 as owned_v2
+
 import ast
 from datetime import datetime
 import hashlib
@@ -26,6 +28,7 @@ def need(ok,code):
  if not ok:raise ValueError('FT9_finite_plan_r5:'+code)
 
 def strategy_source(params):
+ if owned_v2.selected(params):return owned_v2.strategy_source(params)
  if exact_r4.selected(params):return exact_r4.strategy_source(params)
  name=params.get('strategy_class');raw=params.get('strategy_file_content')
  need(type(name) is str and re.fullmatch('[A-Za-z_][A-Za-z0-9_]{0,79}',name) and type(raw) is str and raw.endswith('\n'),'strategy_shape')
@@ -69,7 +72,7 @@ def finite_plan(config,params,binding):
  start,end=params.get('timerange','').split('-') if type(params.get('timerange')) is str and params['timerange'].count('-')==1 else ('','')
  try:a=datetime.strptime(start,'%Y%m%d');b=datetime.strptime(end,'%Y%m%d')
  except ValueError:raise ValueError('FT9_finite_plan_r5:date_range') from None
- need(0<(b-a).total_seconds()<=2*86400 or exact_r4.selected(params) and (b-a).total_seconds()==exact_r4.duration_seconds(params),'finite_two_day_range')
+ need(0<(b-a).total_seconds()<=2*86400 or exact_r4.selected(params) and (b-a).total_seconds()==exact_r4.duration_seconds(params) or owned_v2.selected(params) and owned_v2.economic_data(params) and (b-a).total_seconds()==406*86400,'finite_two_day_range')
  need(config.get('exchange',{}).get('name')=='binanceusdm' and config.get('trading_mode')=='futures','exact_offline_exchange_family')
  need(config.get('runmode')=='backtest' and config.get('margin_mode')=='isolated','explicit_backtest_isolated_mode')
  exchange=config['exchange']

@@ -37,13 +37,14 @@ def fixed_strategy(params, exact_r4):
     # The versioned original adapter accepts MODE explicitly after Source
     # review; no hidden mutation back to LEGACY_MODE is performed here.
     exact_r4.validate(params)
+    preset = exact_r4.fixed_preset(params)
     need(selected(params), 'EXPLICIT_SELECTOR')
     raw = params.get('strategy_file_content')
     need(type(raw) is str, 'ORIGINAL_INLINE_SOURCE')
     raw = raw.encode()
-    need(len(raw) == STRATEGY_BYTES and hashlib.sha256(raw).hexdigest() == STRATEGY_SHA,
+    need(len(raw) == preset['strategy_bytes'] and hashlib.sha256(raw).hexdigest() == preset['strategy_sha256'],
          'ORIGINAL_FIXED_STRATEGY')
-    need(params.get('pairs') == ['BTC/USDT:USDT'] and params.get('timeframe') == '1h'
+    need(params.get('pairs') == [preset['pair']] and params.get('timeframe') == '1h'
          and params.get('timerange') == '20250601-20260712', 'ORIGINAL_FIXED_SAMPLE')
     return raw
 

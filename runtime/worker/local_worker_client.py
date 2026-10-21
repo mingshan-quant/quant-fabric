@@ -53,7 +53,7 @@ if str(_RESOURCE191_RUNTIME) not in sys.path:
     sys.path.insert(0, str(_RESOURCE191_RUNTIME))
 
 # ── Constants ────────────────────────────────────────────
-VERSION='1.1.23.211'
+VERSION = '1.1.23.212'
 BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
 RETRY_BASE_DELAY = 2
 RETRY_MAX_DELAY = 120
@@ -1342,7 +1342,11 @@ class LocalWorker:
     def _research_d_atomic_active_state(self, payload):
         with self._research_d_state_lock:
             import qf_d_finite_positive_operational_bootstrap_v6 as _d_positive
-            payload = __import__('qf_active_state_results').prepare(self, payload, _d_positive.preserve_active_state)
+            from qf_r19_owned_cli_v2 import control as _owned_control
+            payload = _owned_control.preserve(self, payload)
+            from qf_r19_owned_cli_v2.control import selected as _owned_selected
+            _preserve = _owned_control.preserve if _owned_selected((payload.get('task') or {}).get('params')) else _d_positive.preserve_active_state
+            payload = __import__('qf_active_state_results').prepare(self, payload, _preserve)
             __import__('qf_active_state_results').write(self, payload)
 
     def _claim_context_for_task(self, task_id: str) -> dict:
@@ -1365,6 +1369,9 @@ class LocalWorker:
 
     def _clear_active_task_state(self) -> None:
         with self._research_d_state_lock:
+            from qf_r19_owned_cli_v2.control import clear_after_original_ack as _owned_clear
+            if _owned_clear(self):
+                return
             import qf_d_finite_positive_operational_bootstrap_v6 as _d_positive
             __import__('qf_active_state_results').guard_clear(self, _d_positive.require_active_state_clearable)
             try:
@@ -1373,6 +1380,10 @@ class LocalWorker:
                 self.logger.warning(f"Failed to clear active task state: {exc}")
 
     def _task_outbox_pending(self, task_id: str) -> bool:
+        from qf_r19_owned_cli_v2.control import pending_original_result as _owned_pending
+        _owned_has_pending = _owned_pending(self, task_id)
+        if _owned_has_pending is not None:
+            return _owned_has_pending
         directories = [self.result_outbox_dir, self.evidence_outbox_dir]
         io = getattr(self, "_research_d_io", None)
         if io is not None:
@@ -1390,6 +1401,10 @@ class LocalWorker:
         return False
 
     def _release_local_task_after_commit(self, task: dict) -> bool:
+        from qf_r19_owned_cli_v2.control import release_original_result as _owned_release
+        _owned_released = _owned_release(self, task)
+        if _owned_released is not None:
+            return _owned_released
         task_id = str(task.get("task_id") or "")
         if not task_id or self._task_outbox_pending(task_id):
             return False
@@ -2686,6 +2701,10 @@ class LocalWorker:
             _d_parent_participants.leave(self, _d_parent_permit)
 
     def _queue_pending_result(self, payload, error):
+        from qf_r19_owned_cli_v2.control import queue_original_result as _owned_queue
+        _owned_queued = _owned_queue(self, payload, error)
+        if _owned_queued is not None:
+            return _owned_queued
         import qf_d_controlled_parent_participants_v1 as _d_parent_participants
         _d_parent_permit = _d_parent_participants.enter(self, '_queue_pending_result')
         if _d_parent_permit is None:
@@ -2753,6 +2772,9 @@ class LocalWorker:
         return io.outbox_for(task_id, kind, default) if io is not None else default
 
     def _research_note_ack(self, payload, response):
+        from qf_r19_owned_cli_v2.control import note_original_ack as _owned_note_ack
+        if _owned_note_ack(self, payload, response):
+            return
         with self._research_d_state_lock:
             from qf_d_finite_positive_operational_cut_bridge_v2 import note_original_result_ack
             note_original_result_ack(self,payload,response)
@@ -2828,6 +2850,9 @@ class LocalWorker:
             _d_parent_participants.leave(self, _d_parent_permit)
 
     def _flush_result_outbox(self, directory=None):
+        from qf_r19_owned_cli_v2.control import flush_original_results as _owned_flush
+        if _owned_flush(self, directory):
+            return
         import qf_d_controlled_parent_participants_v1 as _d_parent_participants
         _d_parent_permit = _d_parent_participants.enter(self, '_flush_result_outbox')
         if _d_parent_permit is None:
@@ -3190,6 +3215,11 @@ class LocalWorker:
         from qf_typed_resource_heartbeat_r1 import projection, note_renewal
         payload["deterministic_resources"] = projection(self)
         try:
+            from qf_r19_owned_cli_v2.entry import heartbeat_sample as _owned_v2_sample
+            payload["owned_leaf_native_sample"] = _owned_v2_sample()
+        except Exception:
+            payload["owned_leaf_native_sample"] = {"schema": "owned_leaf_native_resources_v1", "status": "UNKNOWN", "predicate": "SOURCE_OR_NATIVE_SAMPLE_UNPROVEN"}
+        try:
             resp = retry_request(lambda: self.client.post("/api/node/heartbeat", payload), self.logger, max_retries=2)
             self._record_hub_http_success("/api/node/heartbeat")
             self.logger.debug(f"Heartbeat: {resp.get('status')}")
@@ -3343,7 +3373,12 @@ class LocalWorker:
                    "worker_generation": task.get("worker_generation") or self._runtime_instance_id}
         max_retries = int(self.config.get("result_max_retries", 6))
         try:
-            resp = retry_request(lambda: lifecycle.post_result(self.client, payload), self.logger, max_retries=max_retries)
+            from qf_r19_owned_cli_v2.control import check_result_payload as _owned_result_check
+            if _owned_result_check(self, payload):
+                from qf_r19_owned_cli_v2.transport import result_once as _owned_result_once
+                resp = _owned_result_once(self, payload)
+            else:
+                resp = retry_request(lambda: lifecycle.post_result(self.client, payload), self.logger, max_retries=max_retries)
             from qf_host_handoff import note_ack
             note_ack(self, payload, resp)
             self._research_note_ack(payload, resp)
@@ -3414,6 +3449,13 @@ class LocalWorker:
         task_id = task.get("task_id", "unknown")
         task_type = task.get("task_type", "unknown")
         params = task.get("params", {})
+        from qf_r19_owned_cli_v2 import probe as _owned_probe
+        if _owned_probe.selected(task):
+            return _owned_probe.dispatch(self, task)
+        from qf_r19_owned_cli_v2.contract import selected as _owned_v2_selected
+        if _owned_v2_selected(params):
+            from qf_r19_owned_cli_v2.entry import dispatch as _owned_v2_dispatch
+            return _owned_v2_dispatch(self, task)
         if (str(task_type).lower().replace("-", "_") in {"worker_system_observability", "system_observability"}
                 and isinstance(params, dict) and "D_operational_source_diagnostic" in params
                 and getattr(self, "_research_d_io", None) is not None):

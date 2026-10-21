@@ -1,9 +1,11 @@
 """Pure layout/inventory fixtures; never import Worker, Hub or trading modules."""
 from copy import deepcopy
 import importlib.util
+import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 PATH = Path(__file__).resolve().parents[1] / "tools/validate_worker_source_candidate.py"
 SPEC = importlib.util.spec_from_file_location("worker_source_contract", PATH)
@@ -58,6 +60,47 @@ class SourceMapping(unittest.TestCase):
         for extra in ({"target": "runtime/worker/fixture.py"}, {"source_bytes": 9}):
             with self.assertRaises(ValueError):
                 MODULE.check_mapping([dict(row, **extra)], self.original)
+
+
+class Frozen212Closure(unittest.TestCase):
+    """Mutate only the validator's read view; production modules never execute."""
+    root = PATH.parents[1]
+
+    def reject_provenance_change(self, change):
+        checked = MODULE.checked
+        provenance = json.loads(checked(self.root, MODULE.PROVENANCE, 262144))
+        change(provenance)
+
+        def reader(root, name, bound=2 * 1024 * 1024):
+            if name == MODULE.PROVENANCE:
+                return json.dumps(provenance).encode()
+            return checked(root, name, bound)
+
+        with patch.object(MODULE, "checked", side_effect=reader):
+            with self.assertRaises(ValueError):
+                MODULE.validate(self.root)
+
+    def test_actual_frozen_Source_closure(self):
+        result = MODULE.validate(self.root)
+        self.assertEqual(result["mapped_Worker_Source"], 358)
+        self.assertEqual(result["Hub_consumers"], 101)
+        self.assertEqual(result["native10_deduplicated"], 10)
+        self.assertFalse(result["complete_rebuild_or_adoption_proven"])
+
+    def test_duplicate_native_role_cannot_hide_missing_input(self):
+        self.reject_provenance_change(lambda d: d["native10_same_Source_refs"].__setitem__(
+            0, deepcopy(d["native10_same_Source_refs"][1])))
+
+    def test_Root_source_cannot_be_mapped_to_shadow_tree(self):
+        self.reject_provenance_change(lambda d: d["Hub_pair"][0].__setitem__(
+            "target", "runtime/hub/shadow/active_root_contract.py"))
+
+    def test_support_cannot_substitute_unpinned_profile(self):
+        self.reject_provenance_change(lambda d: d["support"][2].__setitem__(
+            "sha256", "0" * 64))
+
+    def test_Source_receipt_cannot_claim_runtime_adoption(self):
+        self.reject_provenance_change(lambda d: d.__setitem__("runtime_loaded_version_proven", True))
 
 
 if __name__ == "__main__":

@@ -2,12 +2,12 @@
   "schema": "qf.r19-entry-author-validation.v1",
   "ok": true,
   "issues": [],
-  "local_link_targets_checked": 36,
+  "local_link_targets_checked": 39,
   "files": [
     {
       "path": "README.md",
-      "bytes": 1610,
-      "sha256": "e6a6dd64919501d775a2e9f6f1a87ad6af894795feb65a5cd7e55f47f8b58a1d"
+      "bytes": 1648,
+      "sha256": "e00b478b886aca07fefc4a14d642a5f462dc7003b9a4ce46c8e5eed6d2fe0770"
     },
     {
       "path": "AGENTS.md",
@@ -22,7 +22,7 @@
     {
       "path": "docs/CURRENT_STATE.md",
       "bytes": 576,
-      "sha256": "959b4dcc8e1443aa32c5d5d327b97431d65e41a5d1043d44738db7ce912d4e70"
+      "sha256": "3e78d1ba2cca30a4cecc52578c96641c04693ab39054c516bfb26b988a0a794b"
     },
     {
       "path": "docs/ENGINEERING_CORE.md",
@@ -55,6 +55,11 @@
       "sha256": "490e7a0fdb2bcb3fbc1f0479dbf2c5eda9bfb839bcb813aecb7136ba044c8af3"
     },
     {
+      "path": "docs/WORKER212_SOURCE_CANDIDATE.md",
+      "bytes": 2202,
+      "sha256": "fb8663a29c9f6c9d30496e42d01e1c561ebe63a8f4929afde0afbddbeb85b8c7"
+    },
+    {
       "path": "docs/sop/SOP-2.20-CORE-CANDIDATE.md",
       "bytes": 7499,
       "sha256": "c59a132254b845ff78aec8e4e656cb50cf6c9fd02e9167b2dde96d82c840aee5"
@@ -66,8 +71,8 @@
     },
     {
       "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "bytes": 3113,
-      "sha256": "39a1f5c64138fe7196fb8dd824a4194e0ac87cbfb97241c9a62798f2988581a4"
+      "bytes": 3281,
+      "sha256": "9c800fa0f368a6c249bfbb1fe8cd6c943265672b6f099c193818de8077bfaae1"
     },
     {
       "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",
@@ -76,8 +81,8 @@
     },
     {
       "path": "tools/validate_current_entry.py",
-      "bytes": 9452,
-      "sha256": "1b5d14b5ade1ffb31a85fc04427fdb2088f4b3c89a26c5c3cf1d5b75358dec0a"
+      "bytes": 9490,
+      "sha256": "34482ac1863a0514343ab20bf722347a1f349e3a44b91392136a79efb213fcbd"
     },
     {
       "path": "tests/test_entry_contract.py",

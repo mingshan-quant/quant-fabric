@@ -101,6 +101,10 @@ def policy_from_registry(root,now):
     ref=registry.get('development_supply')
     if not ref or ref.get('enabled') is not True:return None,registry
     policy=load(checked(root,ref))
+    if policy.get('schema_version') == 'deterministic_research_allocation_v1':
+        from research_deterministic_grant import verify_policy
+        verify_policy(root,policy,registry)
+        return policy,registry
     from research_supply_versions import require_live_policy
     require_live_policy(root, policy)
     validate_policy(policy,now)
@@ -559,6 +563,16 @@ def bind_prospective_request_grammar(root,policy,context,material_proof):
         context['request_grammar_projection']=copy.deepcopy(marker)
 
 
+def bind_prospective_initial_transport(root,policy,sequence,context):
+    """Only new initial-material reuse may acquire an authenticated v4 marker."""
+    if 'initial_transport' in context:
+        raise ValueError('supply_new_context_preexisting_transport')
+    from research_supply_migration import initial_transport_marker
+    marker=initial_transport_marker(root,policy,sequence,context)
+    if marker is not None:
+        context['initial_transport']=copy.deepcopy(marker)
+
+
 def verify_governance_format_negative(root,policy,request,original_decision):
     """Read-only v2 proof after signed-scope and original canonical authentication."""
     from research_supply_migration import resolve, PROMPT_CAPABILITY_SCHEMA
@@ -695,6 +709,9 @@ def validate_request(task,root=ROOT,*,for_admission=True,allow_resolved=False):
     if 'material_initial' in context:
         from research_development_material_reopen import verify_initial_context
         verify_initial_context(root,policy,context,for_admission=for_admission)
+        if for_admission:
+            from research_supply_migration import verify_initial_transport
+            verify_initial_transport(root,policy,seq,context)
         if for_admission and (registry.get('development_supply') or {}).get('initial_material') != context['material_initial']['descriptor_reference']:
             raise ValueError('supply_initial_material_revoked')
     elif 'material_reopen' in context or ('material_projection' in context and 'delegated_allocation' not in policy):
@@ -703,6 +720,8 @@ def validate_request(task,root=ROOT,*,for_admission=True,allow_resolved=False):
         if for_admission:admission_authority(registry,proof['context'])
         verify_material_predecessor(root,policy,proof)
     if for_admission:
+        from research_supply_migration import transport_admission
+        transport_admission(root,policy,seq)
         template=load(checked(root,policy['template']))
         build_request = _proposal_interface(policy, root).build_request
         if request.get('task')!=build_request(root,policy,seq,request['context'],template['model_observations']):
@@ -835,6 +854,9 @@ def visible_publication_for_recovery(root,directory,request):
 
 def observer_candidate(root=ROOT):
     """Called only by the existing serialized observer before program selection."""
+    from research_deterministic_grant import is_current, observe
+    if is_current(root):
+        return observe(root)
     from research_supply_versions import terminal_if_current
     with lock(root/'14_ledgers/.research_development_supply.lock'):
         terminal=terminal_if_current(root)
@@ -939,6 +961,15 @@ def observer_candidate(root=ROOT):
             publish_state(root,policy,choose.pop('status'),**choose)
             return None
         if choose['status']=='PREPARE_REQUEST':
+            from research_supply_migration import transport_admission
+            try:
+                transport_admission(root,policy,choose['sequence'])
+            except ValueError as error:
+                if str(error) != 'consumer_migration:transport_admission_held':
+                    raise
+                publish_state(root,policy,'WAIT_TRANSPORT_RUNTIME_QUALIFICATION',
+                    new_request_created=False,existing_history_preserved=True)
+                return None
             context=compact_context(program,selection,evidence,planning,root)
             if 'delegated_allocation' in policy:
                 from research_development_governance import bind_context
@@ -961,6 +992,7 @@ def observer_candidate(root=ROOT):
                     context['material_reuse_basis']={'previous_sequence':rounds[-1]['sequence'],
                         'previous_status':rounds[-1]['decision']['status'],
                         'material_role':'REUSED_FROZEN_INPUT_NOT_NEW_INFORMATION'}
+                    bind_prospective_initial_transport(root,policy,choose['sequence'],context)
             if material is not None:
                 context['material_reopen']=material['context']
                 context['material_projection']=material['projection']

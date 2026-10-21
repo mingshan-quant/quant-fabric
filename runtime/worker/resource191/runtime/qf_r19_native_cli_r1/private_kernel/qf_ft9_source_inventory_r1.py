@@ -1,5 +1,5 @@
 """Read-only bounded source identity producer; no loaded/runtime attestation."""
-import ast,hashlib,os,stat,time
+import ast,hashlib,json,os,stat,time
 from pathlib import Path
 
 FILES={
@@ -23,7 +23,7 @@ def physical(path):
  need(path.resolve(strict=True)==path,'source_physical')
 
 
-def observe_source_inventory(package_root):
+def observe_source_inventory(package_root, *, owned_leaf=False):
  """Bound exactly these original source files, not arbitrary caller paths.
 
  Root comes from the original runtime resolver/READY. This pure read does not
@@ -42,7 +42,9 @@ def observe_source_inventory(package_root):
    need(shape(os.fstat(stream.fileno()))==shape(before),'source_read_changed')
   need(len(raw)==size and hashlib.sha256(raw).hexdigest()==pin,'source_hash_'+field)
   total+=len(raw);need(total<=TOTAL_BYTES,'aggregate_source_bound')
-  if relative=='__init__.py':
+  if relative=='__init__.py' and owned_leaf:
+   owned_version_fact(raw)
+  elif relative=='__init__.py':
    tree=ast.parse(raw)
    versions=[n.value.value for n in tree.body if isinstance(n,ast.Assign) and
     any(isinstance(t,ast.Name) and t.id=='__version__' for t in n.targets) and
@@ -59,3 +61,25 @@ def observe_source_inventory(package_root):
   source_identity=identity,bytes_read=total,files=len(snapshots),elapsed_seconds=time.monotonic()-begin,
   loaded_source_proven=False,installation_proven=False,child_readonly_proven=False,
   grant=False,execution_eligible=False)
+
+# New owned mode uses offline actual31115 facts. Legacy AST remains unchanged.
+OWNED_VERSION_BUILD_FACT_REF = {'filename': 'OWNED_V2_FT_VERSION_BUILD_FACT.json', 'bytes': 457, 'sha256': 'ef43226423a2eb8ce2a392d184f9f618f8a172ba8fee7465dbbe1a5815edd64b'}
+
+def owned_version_fact(raw):
+ ref=OWNED_VERSION_BUILD_FACT_REF
+ need(type(ref)is dict and set(ref)=={'filename','bytes','sha256'},'owned_version_build_fact_missing')
+ name=ref['filename']
+ need(type(name)is str and name=='OWNED_V2_FT_VERSION_BUILD_FACT.json','owned_version_fixed_fact_path')
+ path=Path(__file__).absolute().parent/name;physical(path);before=path.lstat()
+ need(stat.S_ISREG(before.st_mode)and before.st_nlink==1 and before.st_size==ref['bytes'] and 0<ref['bytes']<=4096,'owned_version_fact_shape')
+ with path.open('rb')as stream:
+  need(shape(os.fstat(stream.fileno()))==shape(before),'owned_version_fact_open')
+  data=stream.read(ref['bytes']+1)
+  need(shape(os.fstat(stream.fileno()))==shape(before)and shape(path.lstat())==shape(before),'owned_version_fact_changed')
+ need(len(data)==ref['bytes']and hashlib.sha256(data).hexdigest()==ref['sha256'],'owned_version_fact_hash')
+ value=json.loads(data)
+ need(value['schema']=='r19_fixed_FT9_declared_version_build_fact_v1'and
+  value['compiler']=={'implementation':'cpython','version':[3,11,15]}and
+  value['source_bytes']==len(raw)and value['source_sha256']==hashlib.sha256(raw).hexdigest()and
+  value['declared_version']=='2026.9','owned_version_build_identity')
+ return True

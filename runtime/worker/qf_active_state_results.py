@@ -89,7 +89,8 @@ def filename(bound):
 def directory(worker, task_id, route=None):
     io = getattr(worker,'_research_d_io',None)
     if (worker.config.get('research_d_io_binding_ref') or worker.config.get('research_d_io_required')) and io is None:
-        need(False,'original_D_outbox_consumer_unavailable_no_C_fallback')
+        from qf_r19_owned_cli_v2.control import permits_result_directory
+        need(permits_result_directory(worker,task_id),'original_D_outbox_consumer_unavailable_no_C_fallback')
     default = Path(worker.result_outbox_dir)
     selected = Path(worker._research_outbox_for(task_id,'result',default))
     actual = 'default' if selected == default else 'original_bound_D'
@@ -146,6 +147,8 @@ def _stage_in_original_queue(worker,task,record):
     meta = dict(kind='result',payload=payload,result_record=record,identity=bound,active_state_schema=SCHEMA)
     raw = lifecycle._encoded(meta)
     need(len(raw)<=lifecycle.MAX_RESULT_BYTES,'original_result_16MiB_contract')
+    from qf_r19_owned_cli_v2.control import check_original_queue_raw
+    check_original_queue_raw(worker,task,raw)
     lifecycle._plain(store)
     store.mkdir(parents=True,exist_ok=True)
     lifecycle._plain(store)

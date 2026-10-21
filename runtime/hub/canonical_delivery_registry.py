@@ -505,6 +505,9 @@ def v9_r2_review_control_errors(
     payload: dict[str, Any], manifest_payload: dict[str, Any], identity: dict[str, Any]
 ) -> list[str]:
     """Validate V9-R2's frozen-criteria contract without claiming V10 trust."""
+    import deterministic_delegation_review as forward
+    if forward.selected(manifest_payload):
+        return forward.acceptance_errors(ROOT,payload,manifest_payload,identity)
     if manifest_payload.get("frozen_review_criteria_required") is not True:
         return []
     errors: list[str] = []
@@ -564,7 +567,7 @@ def mutable_snapshot_semantic_hash(payload: dict[str, Any]) -> str:
     return stable_hash(semantic_snapshot_value(payload))
 
 
-def append_event(event: dict[str, Any], *, known_ids: set[str]) -> bool:
+def append_event(event: dict[str, Any], *, known_ids: set[str], commit_check=None) -> bool:
     event = {
         "schema_version": SCHEMA_VERSION,
         "recorded_at": now_iso(),
@@ -589,8 +592,11 @@ def append_event(event: dict[str, Any], *, known_ids: set[str]) -> bool:
     if event["event_id"] in known_ids:
         return False
     LEDGER.parent.mkdir(parents=True, exist_ok=True)
+    serialized = json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n"
     with LEDGER.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n")
+        if commit_check is not None:
+            commit_check()
+        handle.write(serialized)
         handle.flush()
         os.fsync(handle.fileno())
     known_ids.add(event["event_id"])
@@ -1040,10 +1046,13 @@ def discover_new(known_ids: set[str], rows: list[dict[str, Any]]) -> int:
     return changed
 
 
-def consume_acceptances(known_ids: set[str]) -> int:
+def consume_acceptances(known_ids: set[str], *, only_paths=None, commit_check=None) -> int:
     changed = 0
     rows = read_jsonl(LEDGER)
-    for path in acceptance_paths():
+    paths = acceptance_paths() if only_paths is None else tuple(only_paths)
+    for path in paths:
+        if only_paths is not None and (path.resolve() != path or not path.is_file() or not path_is_within(path, HUB_ACCEPTANCE_DIR)):
+            raise ValueError('targeted_acceptance_authority_path')
         payload = read_json(path)
         acceptance_sha = sha256_file(path)
         if acceptance_already_consumed(payload, acceptance_sha, rows):
@@ -1124,8 +1133,25 @@ def consume_acceptances(known_ids: set[str]) -> int:
                 "acceptance_evidence_sha256": acceptance_sha,
                 "acceptance_contract_errors": contract_errors,
                 "source": "signed_hub_acceptance_v3",
-            }, known_ids=known_ids))
+            }, known_ids=known_ids, commit_check=commit_check))
             continue
+        import deterministic_delegation_review as forward
+        new_delegation = forward.selected(manifest_payload)
+        def final_acceptance_commit():
+            if commit_check is not None:
+                commit_check()
+            if new_delegation:
+                if (not callable(commit_check) or payload['decision'] != 'ACCEPTED' or sha256_file(path) != acceptance_sha or
+                    sha256_file(manifest) != identity['manifest_sha256'] or
+                    acceptance_contract_errors(read_json(path)) or
+                    v9_r2_review_control_errors(payload,read_json(manifest),identity)):
+                    raise ValueError('delegation_review:final_registry_controls_or_native_intake')
+            if new_delegation:
+                forward.native_intake(ROOT,manifest,identity['manifest_sha256'],review_hashes={
+                    **{n:payload[n+'_snapshot_sha256'] for n in ('p0','p1','p2')},
+                    'criteria':payload['criteria_sha256'],
+                    'judge_runtime_attestation':payload['judge_runtime_attestation_sha256']},
+                    control_paths={n:payload[n+'_path'] for n in ('criteria','judge_runtime_attestation')})
         changed += int(append_event({
             **identity,
             "event_type": "CANONICAL_ACCEPTED",
@@ -1148,7 +1174,7 @@ def consume_acceptances(known_ids: set[str]) -> int:
             "p1_snapshot_sha256": payload["p1_snapshot_sha256"],
             "p2_snapshot_sha256": payload["p2_snapshot_sha256"],
             "source": "signed_hub_acceptance_v3",
-        }, known_ids=known_ids))
+        }, known_ids=known_ids, commit_check=final_acceptance_commit))
     return changed
 
 

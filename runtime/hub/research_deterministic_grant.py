@@ -206,14 +206,15 @@ def run_profile_contract(value, primary):
     SCHEMA = 'deterministic_RUN_role_source_profile_v1'
     need(type(value) is dict and set(value) == {'schema_version', 'mission',
          'profiles', 'dependencies', 'source_directory'}, 'fields')
-    need(value['schema_version'] == SCHEMA and
+    need(value['schema_version'] in {SCHEMA,'deterministic_RUN_role_source_profile_v2_owned_leaf'} and
          value['mission'] == 'CODEX-QUANT-ROOT-ASCENT-20260909', 'scope')
     profiles = value['profiles']
     need(type(profiles) is dict and set(profiles) == set(ROLES), 'roles')
     pins = {}
     for role in ROLES:
         members = profiles[role]
-        need(type(members) is dict and 1 <= len(members) <= 32, 'role_bound:' + role)
+        bound=36 if value['schema_version']=='deterministic_RUN_role_source_profile_v2_owned_leaf' else 32
+        need(type(members) is dict and 1 <= len(members) <= bound, 'role_bound:' + role)
         for name, pin in members.items():
             need(type(name) is str and not name.startswith('/') and
                  1 <= len(name.split('/')) <= 2 and name.endswith('.py') and
@@ -345,7 +346,9 @@ def validate_intake_delegation(root, scope):
     """
     validate_delegation_scope(root, scope, live=False)
     pins=scope['source_pins']
-    require(type(pins) is dict and 1<=len(pins)<=32 and
+    profile = obj(root,scope['consumer_load_profile'],131072) if scope.get('schema_version')==RUN_ISSUER_SCHEMA else {}
+    bound = 36 if profile.get('schema_version')=='deterministic_RUN_role_source_profile_v2_owned_leaf' else 32
+    require(type(pins) is dict and 1<=len(pins)<=bound and
             all(Path(n).name==n and n.endswith('.py') and n[:-3].isidentifier()
                 and type(p) is str and SHA.fullmatch(p) for n,p in pins.items()),
             'future_consumer_source_contract')
@@ -629,6 +632,11 @@ def finite_namespace_binding(root, policy):
     # Only an already authenticated catalog can select the new finite branch.
     # Missing D_finite_namespace keeps the exact original v5 reader.
     from qf_typed_migration_r2 import loaded
+    import qf_owned_leaf_resource_v2 as owned
+    loaded.module(owned)
+    selected = owned.resolve(root, policy, sys.modules[__name__])
+    if selected is not None:
+        return selected
     import qf_finite_namespace_issuer_r19 as namespace
     loaded.module(namespace)
     return namespace.resolve(root, policy, sys.modules[__name__])
@@ -972,10 +980,16 @@ def admission(root, task, *, now=None, states=None, generation=None, node=None, 
     validate_policy(policy, final_now)
     if retained_reply_token is not None:
         require(final_now < timestamp(task['lease_expires_at']), 'retained_reply_lease_expired')
-    resource = value['deterministic_resources']
-    require(0 <= (final_now - timestamp(value['timestamp'])).total_seconds() <= 90
-            and 0 <= (final_now - timestamp(resource['observed_utc'])).total_seconds() <= 90
-            and resource['business_day'] == business_day(final_now), 'final_resource_time')
+    if type(namespace_binding)is dict and namespace_binding.get('schema')=='original_signed_catalog_owned_leaf_binding_v2':
+        import qf_owned_leaf_resource_v2 as owned
+        require(0 <= (final_now-timestamp(value['timestamp'])).total_seconds() <= 90,'final_resource_time')
+        owned.native_resources(value.get('owned_leaf_native_sample'),final_now,
+            namespace_binding['leaf']['resource_policy'])
+    else:
+        resource = value['deterministic_resources']
+        require(0 <= (final_now - timestamp(value['timestamp'])).total_seconds() <= 90
+                and 0 <= (final_now - timestamp(resource['observed_utc'])).total_seconds() <= 90
+                and resource['business_day'] == business_day(final_now), 'final_resource_time')
     return min(timestamp(policy['expires_at']), final_now + timedelta(seconds=limits['max_lease_seconds']))
 
 

@@ -19,7 +19,7 @@ import time
 MODE='typed-FT9-finite-backtesting-memory-r5'
 MAX_INPUT=1024*1024
 MAX_OUTPUT=9*1024*1024
-INDEX_SHA='a32244ca75f2858401279ac80f561be798ded0ed8940c5bf10af66c85b1794bb'
+INDEX_SHA='e62325bbac377d31964c464f9fe7027ea729ab951c56ceb75dd866bc37488e38'
 _KERNEL_STAGE='SOURCE'
 _KERNEL_EFFECT_ATTEMPTED=False
 
@@ -214,7 +214,8 @@ def run_kernel(value):
  # Actual on-disk original source facts + original loaded version, not a claim
  # that BOT (unused by Backtesting) was executed or every SDK helper is audited.
  from qf_ft9_source_inventory_r1 import observe_source_inventory
- observe_source_inventory(package_root)
+ from qf_owned_leaf_economics_v2 import selected as owned_leaf_selected
+ observe_source_inventory(package_root,owned_leaf=owned_leaf_selected(params))
  audit=offline.captured_audit()
  need(audit.get('bundle_sha256')==metadata['bundle_sha256'] and audit.get('contract_sha256')==metadata['execution_contract_sha256'],'ACTUAL_OFFLINE_AUDIT_ASSOCIATION')
  identity={k:v for k,v in PROFILE_CONTRACT.items() if k not in ('schema','cashflow_schema')}

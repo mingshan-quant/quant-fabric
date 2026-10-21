@@ -56,20 +56,23 @@ class VerifiedFinder(importlib.abc.MetaPathFinder):
                 submodule_search_locations=[str(file.parent)] if package else None)
         if name not in self.pins:
             return None
-        file = self.root / "10_scripts" / name
+        file = getattr(self,'source_directory',self.root/'10_scripts') / name
         checked(file, self.pins[name], 524288)
         return importlib.util.spec_from_file_location(fullname, file,
                     loader=VerifiedLoader(file, self.pins[name]))
 
 
-def install(root, pins, owners=None):
+def install(root, pins, owners=None, source_directory=None):
     root = Path(root)
     if root.resolve() != root or not 1 <= len(pins) <= 32:
         raise RuntimeError("research_bootstrap:closure_bound")
+    directory=root/'10_scripts' if source_directory is None else Path(source_directory)
+    if directory.resolve()!=directory or root not in directory.parents:
+        raise RuntimeError('research_bootstrap:source_directory')
     for name, pin in pins.items():
         if Path(name).name != name or not name.endswith(".py") or not name[:-3].isidentifier():
             raise RuntimeError("research_bootstrap:source_name")
-        checked(root / "10_scripts" / name, pin, 524288)
+        checked(directory / name, pin, 524288)
         if name[:-3] in sys.modules:
             raise RuntimeError("research_bootstrap:module_already_loaded:" + name)
     for name, ref in (owners or {}).items():
@@ -80,6 +83,7 @@ def install(root, pins, owners=None):
             raise RuntimeError('research_bootstrap:owner_path')
         checked(path, ref['sha256'], 1048576)
     finder = VerifiedFinder(root, dict(pins), owners)
+    finder.source_directory=directory
     sys.meta_path.insert(0, finder)
     return finder
 
@@ -92,10 +96,29 @@ def execute_entry(root, entry, owners, tail):
     if not pin:
         raise RuntimeError('research_bootstrap:entry_not_pinned')
     raw = checked(entry, pin, 1048576)
+    if entry.name == 'hermes_deterministic_intake.py':
+        # One compiled module owns both main() execution state and imports by
+        # the original signer/Registry. A separate __main__ dictionary would
+        # split this invocation's audit state from native_intake's imports.
+        matches=[f for f in sys.meta_path if isinstance(f,VerifiedFinder)
+                 and getattr(f,'source_directory',f.root/'10_scripts')==entry.parent
+                 and f.pins.get(entry.name)==pin and f.root==root]
+        if len(matches)!=1:
+            raise RuntimeError('research_bootstrap:intake_entry_finder_identity')
+        import importlib
+        module=importlib.import_module(entry.stem)
+        loader=getattr(module,'__loader__',None)
+        if (not isinstance(loader,VerifiedLoader) or loader.path!=entry or loader.pin!=pin
+            or Path(module.__file__)!=entry or getattr(module,'_QF_VERIFIED_SOURCE_SHA',None)!=pin):
+            raise RuntimeError('research_bootstrap:intake_entry_module_identity')
+        checked(entry,pin,1048576)
+        sys.argv=[str(entry),*tail]
+        raise SystemExit(module.main())
     sys.path.insert(0, str(entry.parent))
     sys.argv = [str(entry), *tail]
     namespace = {'__name__':'__main__','__file__':str(entry),
-                 '__package__':None,'__spec__':None,'__cached__':None}
+                 '__package__':None,'__spec__':None,'__cached__':None,
+                 '_QF_VERIFIED_SOURCE_SHA':pin}
     exec(compile(raw, str(entry), 'exec', dont_inherit=True), namespace)
 
 
@@ -119,7 +142,25 @@ def main():
         if args.root not in Path(path).parents:
             raise RuntimeError('research_bootstrap:entry_scope')
         checked(Path(path), pin, 1048576)
-    install(args.root, pins, owners['import_modules'])
+    directory=None
+    if scope.get('schema_version')in {'hermes_intake_source_publication_v1','hermes_intake_fixed_D_probe_source_publication_v1'}:
+        if set(scope)!={'schema_version','mission','source_directory','replacement_source_pins'} or scope['mission']!='CODEX-QUANT-ROOT-ASCENT-20260909':
+            raise RuntimeError('research_bootstrap:intake_publication_fields')
+        control_members={'active_root_contract.py','canonical_delivery_registry.py',
+            'deterministic_delegation_review.py','deterministic_intake_sources.py',
+            'hermes_deterministic_intake.py','hub_canonical_accept.py',
+            'research_consumer_bootstrap.py','research_deterministic_grant.py',
+            'research_development_supply.py','research_development_supply_contract.py'}
+        if scope['schema_version']=='hermes_intake_fixed_D_probe_source_publication_v1':
+            control_members|={'owned_D_interpreter_review_v1.py','deterministic_preengine_snapshot.py','deterministic_snapshot_query.py','deterministic_snapshot_sandbox.py'}
+        if type(pins) is not dict or set(pins)!=control_members:
+            raise RuntimeError('research_bootstrap:exact_control_closure')
+        digest=hashlib.sha256(json.dumps(pins,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+        expected='11_packages/research_supply/issuer-source-'+digest+'/runtime'
+        directory=args.root/expected
+        if scope['source_directory']!=expected or Path(__file__)!=directory/'research_consumer_bootstrap.py' or owners['import_modules'] or owners['entrypoints']!={str(directory/'hermes_deterministic_intake.py'):pins.get('hermes_deterministic_intake.py')}:
+            raise RuntimeError('research_bootstrap:isolated_intake_owner')
+    install(args.root, pins, owners['import_modules'],directory)
     tail = args.args[1:] if args.args[:1] == ["--"] else args.args
     execute_entry(args.root, args.entry, owners, tail)
 

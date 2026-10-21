@@ -15,7 +15,7 @@ import qf_current_eligible_common_r8 as common
 import qf_current_dispatch_selector_r8_r2 as selector
 import qf_current_reader_binding_r8_r2 as reader_binding
 
-API_SHA='57e4be7f844a98661708aa3bd7411c5ec3e07670adbe376e05c963656275b413'
+API_SHA='df5ac916d0684567d5b665ed69f83f3c8560b82c90ac9ed3df6f96d159e12566'
 # The actual loaded RUN reader/index binding has been requested internally.
 # No stale 16MiB reader or unreviewed current source is selected by default.
 READER_SHA=reader_binding.PINS[reader_binding.NAME+'.py']
@@ -287,10 +287,13 @@ def namespace_bindings(root,states):
     signature/catalog/registration verifier; never call admission/advance or
     issue here. The caller holds the original claim lock and double reads.
     """
+    import qf_owned_leaf_resource_v2 as owned
+    loaded.module(owned)
     rows=[task for task in states.values() if type(task) is dict and
-          type(task.get('params')) is dict and 'D_finite_namespace' in task['params']]
+           type(task.get('params')) is dict and
+           ('D_finite_namespace' in task['params'] or owned.selected(task))]
     if not rows:return {}
-    need(len(rows)==1,'eligible_namespace_single_original_task_required')
+    need(sum(not owned.selected(t) for t in rows)<=1 and sum(owned.selected(t) for t in rows)<=3,'eligible_namespace_single_original_task_required')
     import research_deterministic_grant as issuer
     import qf_current_eligible_issuer_r8 as consumer
     loaded.module(consumer)
@@ -311,9 +314,15 @@ def namespace_bindings(root,states):
         issuer.verify_policy(root,policy,registry,
                              live=task.get('status') in ('pending','claimed','running'))
         binding=issuer.finite_namespace_binding(root,policy)
-        need(type(binding) is dict and task.get('task_id')==binding['task_id'] and
-             task['params']['D_finite_namespace']==binding['authorization'],
-             'eligible_namespace_original_signed_task_binding_changed')
+        need(type(binding) is dict and task.get('task_id')==binding['task_id'],
+              'eligible_namespace_original_signed_task_binding_changed')
+        if owned.selected(task):
+            need(binding.get('schema')==owned.BINDING and
+                 task['params']['source_revision']==binding['leaf']['source_revision'],
+                 'eligible_namespace_original_signed_task_binding_changed')
+        else:
+            need(task['params']['D_finite_namespace']==binding['authorization'],
+                 'eligible_namespace_original_signed_task_binding_changed')
         result[task['task_id']]=binding
     return result
 
@@ -323,6 +332,10 @@ def namespace_request(task,binding):
     Parent CP scope is deliberately not asserted here: it is not present in
     the signed task/wire. Original Worker owner still checks that actual scope.
     """
+    if type(binding) is dict and binding.get('schema')=='original_signed_catalog_owned_leaf_binding_v2':
+        import qf_owned_leaf_resource_v2 as owned
+        loaded.module(owned)
+        return owned.request_projection(task,binding)
     need(type(binding) is dict and type(task.get('params')) is dict and
          task.get('task_id')==binding.get('task_id') and task.get('target_node')=='local-01' and
          task.get('task_type')=='freqtrade_min_backtest' and
