@@ -1,0 +1,61 @@
+{
+  "schema": "finite_thin_R4_Source_forward_v1",
+  "Source_only": true,
+  "runtime_GO": false,
+  "R3_history_modified": false,
+  "RUN_Native_changed": false,
+  "base_head": "e8a2e7db2f07dc4ed477ba0949a70b279be6eaa8",
+  "refs": {
+    "MANIFEST.json": {
+      "path": "tools/root_ops/owned_governed_thin_bridge/r4/MANIFEST.json",
+      "bytes": 4326,
+      "sha256": "6107f651a5922b39de71952ba172716e0dad481e85ac5198a976b1fe76e57c13"
+    },
+    "FIXED_PATH_DEFAULT_BUILD_PROOF.json": {
+      "path": "tools/root_ops/owned_governed_thin_bridge/r4/FIXED_PATH_DEFAULT_BUILD_PROOF.json",
+      "bytes": 3657,
+      "sha256": "9ac7ebea05f8e3ddcfdf7ff463528906a00e572d84da08ef47046e1ed6108e81"
+    },
+    "LOCAL_FIXTURE_CORRECTIONS.json": {
+      "path": "tools/root_ops/owned_governed_thin_bridge/r4/LOCAL_FIXTURE_CORRECTIONS.json",
+      "bytes": 522,
+      "sha256": "4676beb5511a925140a064bbfc24d98a57b2a80066fe91efbc1fd3d7c766a172"
+    },
+    "R3_TO_R4_QUALIFICATION_FIX.diff": {
+      "path": "tools/root_ops/owned_governed_thin_bridge/r4/R3_TO_R4_QUALIFICATION_FIX.diff",
+      "bytes": 5245,
+      "sha256": "6a5298f2f794b0e02837666b00fc304b5b6a2281e60e9e154320cdc6157b8a03"
+    },
+    "fixed_path_default_qualification.fragment.Source.py": {
+      "path": "tools/root_ops/owned_governed_thin_bridge/r4/fixed_path_default_qualification.fragment.Source.py",
+      "bytes": 3817,
+      "sha256": "a32806a81cedbb931b7750b6dd860f75d2c0ef5733fadcc200d00d2c9e1c5cb7"
+    },
+    "generated/observer_owned_governed_entry.Source.py": {
+      "path": "tools/root_ops/owned_governed_thin_bridge/r4/generated/observer_owned_governed_entry.Source.py",
+      "bytes": 28902,
+      "sha256": "131c75b8b7acbd44c932b29ed08efaa0cb05893214fb5e192ea4efe614fe5580"
+    },
+    "generated/RUN-owner-scope.json": {
+      "path": "tools/root_ops/owned_governed_thin_bridge/r4/generated/RUN-owner-scope.json",
+      "bytes": 459,
+      "sha256": "c52b6961981f3add134236f5f0feaaf2aab94a5c011c5e168d8b17ebd75fac4e"
+    },
+    "P1": {
+      "path": "evidence/k-published-recovery/bridge-R4-P1.original.json",
+      "bytes": 7999,
+      "sha256": "bcdc38991990b4c3e11e49a4c62328fbd330b8eb576b1206aadbb69aed997ce2"
+    },
+    "CI-adapters": {
+      "path": "tests/source_fixtures/owned_v2/k_published/R4_CI_ADAPTER_TRANSFORMS.json",
+      "bytes": 4619,
+      "sha256": "4e0c1d39580802c782d5243ef0062351090ee1a35959eeaeebe0d9b331ac3c98"
+    }
+  },
+  "actual_Root_sourcecheck_reference_only": {
+    "path": "R19/actual-Root-thin-bridge-R4-budgeted-Sourcecheck-once-r1/01-fixed-original-R4-Sourcecheck-once.stdout.json",
+    "bytes": 678,
+    "sha256": "a3fe281a880a9fde3463e051ad9ed88d4e74b823523907bfaeaa7101ba2399c9",
+    "status": "SOURCECHECK_RETURNED_QUALIFIED_NOT_RUNTIME_GO"
+  }
+}

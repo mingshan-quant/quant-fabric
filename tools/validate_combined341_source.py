@@ -15,6 +15,17 @@ EXPECTED_ROOT = {
 BUILDER = 'tools/source_build/owned_v2/build_original_threeleaf_subject_R2.h_recovery.Source.py'
 EXTRA = {'runtime/hub/self_operating_daemon.py',
          'tools/root_ops/original_daemon/Root_original_daemon_controlled_adoption.Source.py'}
+HISTORICAL_CURRENT_MEMBERS = {
+    'research_deterministic_grant.py', 'qf_current_eligible_issuer_r8.py',
+    'qf_typed_migration_r2/loaded.py',
+}
+
+
+def runtime_member(name):
+    """RUN341 remains frozen when a later Source layer owns canonical paths."""
+    prefix = ('tools/source_build/owned_v2/historical/combined341/'
+              if name in HISTORICAL_CURRENT_MEMBERS else 'runtime/hub/')
+    return prefix + name
 
 
 def need(ok, reason):
@@ -90,7 +101,9 @@ def forward_map(root):
             need(row['parent'] == prior['files'][name] and row['current'] == run['files'][name],
                  'PARENT_AND_NEW_WHOLE')
             overrides[target] = dict(target=target, **row['current'])
-        body = checked(root, target, row['current'])
+        source_path = (runtime_member(target.removeprefix('runtime/hub/'))
+                       if target.startswith('runtime/hub/') else target)
+        body = checked(root, source_path, row['current'])
         compile(body, '<frozen Source:' + target + '>', 'exec', dont_inherit=True)
     for label, field in (('RUN-profile.original.json', 'profile'), ('RUN-index.original.json', 'index')):
         need(pin(bodies[label]) == run[field], 'PROFILE_INDEX_JOIN')

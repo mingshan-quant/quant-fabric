@@ -37,6 +37,7 @@ class Combined341(unittest.TestCase):
             'tools/source_build/owned_v2/original/prepare_final197_shared95_Source_only_r1.py',
             'runtime/api/main.py', 'runtime/hub/OWNED_V2_STRATEGY_BUILD_FACTS.json'}
         names.update('runtime/hub/' + n for n in current['run']['files'])
+        names.update(self.contract.runtime_member(n) for n in current['run']['files'])
         names.update(v['path'] for v in current['refs'].values())
         names.update(v['target'] for v in current['value']['programs'] + current['value']['operational_Source'])
         names.add('tools/root_ops/original_daemon/historical/R10_hook_unadopted.Source.py')
@@ -62,7 +63,7 @@ class Combined341(unittest.TestCase):
 
     def test_current_source_profile_API_or_index_drift_refuses_before_output(self):
         fixture = self.fixture()
-        for i, name in enumerate(('runtime/hub/research_deterministic_grant.py',
+        for i, name in enumerate((self.contract.runtime_member('research_deterministic_grant.py'),
             'runtime/api/main.py', 'evidence/owned-v2-combined341/RUN-profile.original.json',
             'evidence/owned-v2-combined341/RUN-index.original.json')):
             path = fixture/name

@@ -1,0 +1,217 @@
+{
+  "schema": "R19_k_published_recovery_RUN517_Nativea9_Source_forward_v1",
+  "Source_only": true,
+  "runtime_GO": false,
+  "old_history_modified": false,
+  "Root_Windows_Drive_mutations": false,
+  "base_main": "8e897c236add1a3462606ee15b863b843b9d141b",
+  "programs": [
+    {
+      "target": "runtime/hub/qf_current_eligible_issuer_r8.py",
+      "parent": {
+        "bytes": 18269,
+        "sha256": "8274e70aa5eea72e70df05c7545861fce53026b1617581c7e82764ec93ea7152"
+      },
+      "current": {
+        "bytes": 18269,
+        "sha256": "d2ba7c37ca327ad6eb89af5f79ff3789af6135d76d1cb9aed051bc01d34c404c"
+      }
+    },
+    {
+      "target": "runtime/hub/qf_typed_migration_r2/loaded.py",
+      "parent": {
+        "bytes": 13142,
+        "sha256": "cec3e5db0627f6590db754ed4a396d0c3b1a141c28d39a1fb6d8037963d56278"
+      },
+      "current": {
+        "bytes": 13142,
+        "sha256": "f049e9fd7f36aefbe4d664d846d81b9efda80fd6fa38feb37332457974748532"
+      }
+    },
+    {
+      "target": "runtime/hub/research_deterministic_grant.py",
+      "parent": {
+        "bytes": 109455,
+        "sha256": "354a2ee3b6cf65e59351a5052fa9564d57d1cec7d5f4599120eb9c9818a531ec"
+      },
+      "current": {
+        "bytes": 129524,
+        "sha256": "cde44f264dedf57605fb36b083b98636e4ee3feed09b9677ec585653b53cff2f"
+      }
+    }
+  ],
+  "additional_source": [
+    {
+      "target": "tools/source_build/owned_v2/build_original_threeleaf_subject_R3.k_published.Source.py",
+      "current": {
+        "bytes": 39236,
+        "sha256": "bd5ac02986b12fc0e4b78ee23086585e38ba3752a8d452d160aea8a4035d5864"
+      }
+    },
+    {
+      "target": "tools/root_ops/owned_governed_thin_bridge/r2/build_entry_R2.Source.py",
+      "current": {
+        "bytes": 10606,
+        "sha256": "7188a59bf5b7628f0b97d8f5abb7056b93539293c6d43aadc53f8e2bc7480d17"
+      }
+    },
+    {
+      "target": "tools/root_ops/owned_governed_thin_bridge/r3/bind_actual_RUN517_profile.Source.py",
+      "current": {
+        "bytes": 4654,
+        "sha256": "60d5023ebcdcbef249e0846d51306d7d628a9dd1c1cc9b1c075aadfbedd0d7e9"
+      }
+    },
+    {
+      "target": "tools/root_ops/owned_governed_thin_bridge/r3/generated/observer_owned_governed_entry.Source.py",
+      "current": {
+        "bytes": 25013,
+        "sha256": "d0cb88c4eaa7026f11a0b036ff0a17d9214e694e72c46e097afe62296995ce7b"
+      }
+    }
+  ],
+  "refs": {
+    "RUN-build": {
+      "path": "evidence/k-published-recovery/RUN-build.original.json",
+      "bytes": 17408,
+      "sha256": "376b20aac07577bed94712d940c9fcffa97dcd974949e81f742e1ef6bb1ccfd5"
+    },
+    "RUN-profile": {
+      "path": "evidence/k-published-recovery/RUN-profile.original.json",
+      "bytes": 26526,
+      "sha256": "728f40156de256464fc389fe731d2b9b16a78757ab2d1b040806e28d98be1200"
+    },
+    "RUN-index": {
+      "path": "evidence/k-published-recovery/RUN-index.original.json",
+      "bytes": 20684,
+      "sha256": "ead10d3b0fccce33b3d61a9e25cb30bc0d2805d2eb31ca6125f87cb1591a3897"
+    },
+    "Native-build": {
+      "path": "evidence/k-published-recovery/Native-build.original.json",
+      "bytes": 3455,
+      "sha256": "8fc3e346997afe251ced5386ea79f194d0ed33ffdf9b75e3b087c342d7469a27"
+    },
+    "Native-publication": {
+      "path": "evidence/k-published-recovery/Native-publication.original.json",
+      "bytes": 1347,
+      "sha256": "374d1432c1ba16fd08956b03d24c6637dbc79d3eb62c36c9d615ce837db8656d"
+    },
+    "Native-owners": {
+      "path": "evidence/k-published-recovery/Native-owners.original.json",
+      "bytes": 345,
+      "sha256": "f8af4e9b1c25529bbb90499ae6ba870ddc3f4f49a720a2f0bcc580aa80fde9f9"
+    },
+    "Source-P1": {
+      "path": "evidence/k-published-recovery/Source-R3-P1.original.json",
+      "bytes": 4687,
+      "sha256": "0e0177bfff5f69318f215e538cbca989898d1a45b02d71d40fa4664682dabe07"
+    },
+    "Source-R3-manifest": {
+      "path": "evidence/k-published-recovery/Source-R3-manifest.original.json",
+      "bytes": 3959,
+      "sha256": "4c904d6b88ad0cd91166b05d055d4cb7baabb485c131dbc4204b633a5943a4e9"
+    },
+    "Source-R2-HOLD": {
+      "path": "evidence/k-published-recovery/Source-R2-HOLD.original.json",
+      "bytes": 5578,
+      "sha256": "a993a6f857fc80e15a86f69246097996939132fbb0178869fc9cce9ec0255a69"
+    },
+    "Source-R1-expiry": {
+      "path": "evidence/k-published-recovery/Source-R1-expiry-boundary.original.json",
+      "bytes": 2126,
+      "sha256": "e96687b89acae03308d3cec7a119ccabf2c8a92d57392e67fe76351a4f09a137"
+    },
+    "final-P1": {
+      "path": "evidence/k-published-recovery/final-combined-bridge-P1.original.json",
+      "bytes": 8778,
+      "sha256": "1868a04a270cb356d1fb654b41a2dd51d6ba309a015481e14207c538e984c8b3"
+    },
+    "RUN-Native-P1": {
+      "path": "evidence/k-published-recovery/RUN-Native-independent-qualification.original.json",
+      "bytes": 8286,
+      "sha256": "f9530ab4ec9601ac990ad65d9310c501152d1fd7ec27d56e37897e0dea4d4d88"
+    },
+    "RUN-Native-manifest": {
+      "path": "evidence/k-published-recovery/RUN-Native-combined-manifest.original.json",
+      "bytes": 5376,
+      "sha256": "005afc111fa73bb69ed6ceaef83fac62a84ad7a5c41ca5ab625393a34ec56985"
+    },
+    "mechanical-AST-cap": {
+      "path": "evidence/k-published-recovery/Source-R3-AST-cap.original.json",
+      "bytes": 1198,
+      "sha256": "f9855d35005c51c0b71b7d6b45b1893b29e1156c04bd2fc5fe869c7a937aa07f"
+    },
+    "Source-author-checks": {
+      "path": "evidence/k-published-recovery/Source-R3-author-checks.original.json",
+      "bytes": 1176,
+      "sha256": "aec21c0d06da1d371d1e086b4ea9e1980c04a93cdbcf5a2d956cf45cc72b633f"
+    },
+    "RUN-loader": {
+      "path": "evidence/k-published-recovery/RUN-loader-qualification.original.json",
+      "bytes": 784,
+      "sha256": "27c7356642a4a50990fe8d7ef110c55b7ad95b98d6b51f7754c71df24fe7719b"
+    },
+    "Native-loader": {
+      "path": "evidence/k-published-recovery/Native-loader-qualification.original.json",
+      "bytes": 1508,
+      "sha256": "b0d696ee9e497247ee8c56cbde2f665dc33b6e9e27b2685b868d9cac38d39fbb"
+    },
+    "bridge-build-P1": {
+      "path": "evidence/k-published-recovery/bridge-buildside-R2-P1.original.json",
+      "bytes": 7097,
+      "sha256": "ca274df7068f2160ed832315de37991c10f5add240206dda6839b61007792145"
+    },
+    "CI-adapter": {
+      "path": "tests/source_fixtures/owned_v2/k_published/CI_ADAPTER_TRANSFORMS.json",
+      "bytes": 2497,
+      "sha256": "201613cd93cd069da3a6254ef55fddd4492151718b0b3293986c5fc3703ad020"
+    },
+    "thin-CI-adapters": {
+      "path": "tests/source_fixtures/owned_v2/k_published/THIN_CI_ADAPTER_TRANSFORMS.json",
+      "bytes": 6105,
+      "sha256": "29a7e1c450f0f371dff3a5ce0734fd3b59bf83c6d5567b0e3dbc8f42e76f3376"
+    },
+    "bridge-R3-manifest": {
+      "path": "tools/root_ops/owned_governed_thin_bridge/r3/MANIFEST.json",
+      "bytes": 4384,
+      "sha256": "f536720c155dd04c329530307420b74a7bac7abc66a7dc813d912dc08a9f3e05"
+    },
+    "bridge-R2-manifest": {
+      "path": "tools/root_ops/owned_governed_thin_bridge/r2/MANIFEST.json",
+      "bytes": 4047,
+      "sha256": "5f4ef068bd846ec0417ba97dfc52dc778008f6cfb88a96aeac78bea029961aaa"
+    },
+    "bridge-binding-proof": {
+      "path": "tools/root_ops/owned_governed_thin_bridge/r3/generated/ACTUAL_PROFILE_LITERAL_BINDING_PROOF.json",
+      "bytes": 1679,
+      "sha256": "32e805bfe3c7302a31c44491c91e813c0656ee14d8fbe02595a3a968e092b29f"
+    },
+    "bridge-build-proof": {
+      "path": "tools/root_ops/owned_governed_thin_bridge/r2/generated/BUILD_HELPER_AST_GLOBALS_PROOF.json",
+      "bytes": 6415,
+      "sha256": "8c1776b77f2cf630f54c71ebd394d8b70361736476445129b71dcfb05bd6abb5"
+    }
+  },
+  "finite_accounting": {
+    "old_reserved_executions": 3,
+    "old_reserved_worker_seconds": 900,
+    "old_actual_worker_seconds": null,
+    "new_executions": 3,
+    "new_cpu_seconds": 540,
+    "new_wall_seconds": 900,
+    "new_persistent_bytes": 805306368,
+    "new_output_bytes": 402653184,
+    "cumulative_reserved_executions": 6,
+    "actual_new_execution_ceiling": 3,
+    "paid_API_calls": 0,
+    "parallel": 1,
+    "no_refund": true
+  },
+  "historical_failures": {
+    "R1": "ORIGINAL_CONTROLLER_REJECTS_EXPIRED_PROGRAM_NOT_QUIESCENT",
+    "R2": "SOURCE_MAX131072_REJECTED145248_NOT_RUNTIME_GO",
+    "old_R11": "ACTUAL_NAMEERROR_MISSING_RE_NOT_RESEARCH_SUCCESS"
+  },
+  "ordinary_scope_resource_or_source_caps_raised": false,
+  "Source_stage_or_push_not_runtime_acceptance": true
+}

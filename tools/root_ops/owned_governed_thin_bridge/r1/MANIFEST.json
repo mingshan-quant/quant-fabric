@@ -1,0 +1,91 @@
+{
+  "RUN_owner_ref": {
+    "bytes": 459,
+    "path": "04_reports/r19-owned-governed-thin-bridge-source-r1/RUN-owner-scope.json",
+    "sha256": "b802fcf86ca5d5efdccaf769978157188b17d0729323bf6648a92d0042ef4c18"
+  },
+  "Root_entry_relative_path": "04_reports/r19-owned-governed-thin-bridge-source-r1/observer_owned_governed_entry.py",
+  "Root_or_network_or_service_action": false,
+  "entry": {
+    "bytes": 14667,
+    "path": "observer_owned_governed_entry.Source.py",
+    "sha256": "6ea9870e06e1b5ac1114a318f6a942f131752ab999d4686353dc355d73fdb26b"
+  },
+  "files": {
+    "AUTHOR_ACTUAL_RESULTS.json": {
+      "bytes": 974,
+      "sha256": "0387d8b82ca9f61b86ad6ee9f7f81b458e63a51b864b7f7440558f78ca9d7527"
+    },
+    "AUTHOR_CONTROL21.stderr.txt": {
+      "bytes": 2546,
+      "sha256": "83986db72b3bc03ca2135d4c389d2f79ddf2b102ea12d948141f1b41545d3a66"
+    },
+    "AUTHOR_CONTROL21.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "AUTHOR_ORIGINAL_KERNEL3.stderr.txt": {
+      "bytes": 536,
+      "sha256": "c88b01eb787061ea37e55f8785537f86d73760049a3851f59d3a5a118cfe317e"
+    },
+    "AUTHOR_ORIGINAL_KERNEL3.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "CRON_CAS_PLAN.json": {
+      "bytes": 1433,
+      "sha256": "0a7dee8569c33e434e36d56b98a906414a7059a87c36aa4987ccd886a9678dc4"
+    },
+    "FIXED_CALL_CONTRACT.json": {
+      "bytes": 3229,
+      "sha256": "8ae36dcc6f8e344554f16b9d41c9354bd2b8dd13a9dad5fdd1bb482a4fc500cf"
+    },
+    "INITIAL_LOCAL_TEST_FIXTURE_CORRECTION.json": {
+      "bytes": 431,
+      "sha256": "a23644df46933e60eaa3355ec97d373e7e6eb51f1023235d510e5316e20120c3"
+    },
+    "ORIGINAL_AST_AND_RESPONSIBILITY_MAP.json": {
+      "bytes": 5611,
+      "sha256": "3f82a8b31641b8d3ac40a0a30830244e6656b4d614cd4a7c849c1a506c3ddc20"
+    },
+    "ORIGINAL_TO_SOURCE_TEMPLATE.diff": {
+      "bytes": 2308,
+      "sha256": "eac1779fec3730ae0a7ddd5ce1557c013019a9e8c49a652c06e08f016e65b4ac"
+    },
+    "RUN-owner-scope.json": {
+      "bytes": 459,
+      "sha256": "b802fcf86ca5d5efdccaf769978157188b17d0729323bf6648a92d0042ef4c18"
+    },
+    "cron.DIRECT_ARGV_UNBOUNDED_SOURCE_TEMPLATE.NOT_FOR_ROOT.txt": {
+      "bytes": 1036,
+      "sha256": "babf7532da75b7471e4dbb9a9ce82a58230b2b76222ebebd04ccb732e6f8f116"
+    },
+    "observer_owned_governed_entry.Source.py": {
+      "bytes": 14667,
+      "sha256": "6ea9870e06e1b5ac1114a318f6a942f131752ab999d4686353dc355d73fdb26b"
+    },
+    "test_original_ingestion_kernel.Source.py": {
+      "bytes": 5739,
+      "sha256": "b9bf09ded4f677425dd7c777f6102c3e05e692336ef959b8bd60ae9e18060dcb"
+    },
+    "test_owned_governed_entry.Source.py": {
+      "bytes": 16069,
+      "sha256": "b067d72bc31ec1824108f4fcda137b91a779d5a1e89f9b4154cf26aad7e39797"
+    }
+  },
+  "not_compatible_with_old_k_scope": true,
+  "profile_ref": {
+    "path": "11_packages/research_supply/run-source-341b36e4f95b64cd95fc8a971c63151d5b9cb221b9a4248526b47f2403b93ae7/profile.json",
+    "sha256": "1e8e9b06006927019b6868fc92b2d2fa7f9e0350f9ad185018259cde45b2fea6"
+  },
+  "remaining": [
+    "Core independent Source review",
+    "Separate Main measurement budget/wrapper exact refs",
+    "Actual fixed Source-only qualification",
+    "New Scope and Native accepting this new entry Source",
+    "Original cron single-entry protectedCAS with approved sameflock/minute cadence",
+    "Actual task/claim/result/semantic-cost-consumption; none proven by this candidate"
+  ],
+  "schema": "finite_original_governed_thin_bridge_Source_candidate_v1",
+  "status": "AUTHOR_SOURCE_FROZEN_PENDING_INDEPENDENT_P1_AND_NEW_AUTHORITY"
+}

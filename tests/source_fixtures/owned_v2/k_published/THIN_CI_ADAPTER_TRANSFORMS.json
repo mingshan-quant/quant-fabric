@@ -1,0 +1,147 @@
+{
+  "schema": "exact_thin_Source_CI_adapters_v1",
+  "adapters": [
+    {
+      "original_path": "tools/root_ops/owned_governed_thin_bridge/r3/test_owned_governed_entry.Source.py",
+      "original": {
+        "bytes": 16099,
+        "sha256": "878c93ae3e4a6b80c96a6b3bbad54d5e8ba81eecd31bed77921b573440119c4c"
+      },
+      "adapter_path": "tests/test_k_thin_bridge_control.py",
+      "adapter": {
+        "bytes": 15889,
+        "sha256": "517001da024ee4dd4090a0f78302efc538d4bb1119a826ee78a6556d46507519"
+      },
+      "replacements": [
+        {
+          "before": "D = Path(__file__).resolve().parent",
+          "after": "W = Path(__file__).resolve().parents[1]\nD = W/'tools/root_ops/owned_governed_thin_bridge/r3'",
+          "count": 1
+        },
+        {
+          "before": "R = D.parent.parent",
+          "after": "R = W",
+          "count": 1
+        },
+        {
+          "before": "U = D.parent/'combined-k-published-recovery-Source-preparation-r2/prepared-RUN101/11_packages/research_supply/run-source-51788370f91bd93a8aa464787e331574fe01937cf34bd19588adc999b933906d/runtime'",
+          "after": "U = W/'runtime/hub'",
+          "count": 1
+        },
+        {
+          "before": "ORIGINAL = R/'git-sop-entry-worktree/runtime/hub/observer_candidate_bridge.py'",
+          "after": "ORIGINAL = W/'runtime/hub/observer_candidate_bridge.py'",
+          "count": 1
+        },
+        {
+          "before": "D.parent/'combined-k-published-recovery-Source-preparation-r2/prepared-RUN101/profile.json'",
+          "after": "W/'evidence/k-published-recovery/RUN-profile.original.json'",
+          "count": 1
+        },
+        {
+          "before": "R/'git-sop-entry-worktree/runtime/api/main.py'",
+          "after": "W/'runtime/api/main.py'",
+          "count": 1
+        }
+      ],
+      "methods": 21
+    },
+    {
+      "original_path": "tools/root_ops/owned_governed_thin_bridge/r3/test_original_ingestion_kernel.Source.py",
+      "original": {
+        "bytes": 5749,
+        "sha256": "16cea95c0f2eeba0bd4316471b22bbdf846921766d8b146040c16dfb225e74ee"
+      },
+      "adapter_path": "tests/test_k_thin_bridge_kernel.py",
+      "adapter": {
+        "bytes": 5631,
+        "sha256": "d20446efeb8515171b9539fd47adf1f984c580a765f6a88ca93bdce15b991a85"
+      },
+      "replacements": [
+        {
+          "before": "D = Path(__file__).resolve().parent",
+          "after": "W = Path(__file__).resolve().parents[1]\nD = W/'tools/root_ops/owned_governed_thin_bridge/r3'",
+          "count": 1
+        },
+        {
+          "before": "U = D.parent/'combined-k-published-recovery-Source-preparation-r2/prepared-RUN101/11_packages/research_supply/run-source-51788370f91bd93a8aa464787e331574fe01937cf34bd19588adc999b933906d/runtime'",
+          "after": "U = W/'runtime/hub'",
+          "count": 1
+        }
+      ],
+      "methods": 3
+    },
+    {
+      "original_path": "tools/root_ops/owned_governed_thin_bridge/r2/test_build_entry_R2.Source.py",
+      "original": {
+        "bytes": 5121,
+        "sha256": "873e36de4c8684f84e735828044bb932ba9dddc595c50ae10f340cfb4863d60a"
+      },
+      "adapter_path": "tests/test_k_thin_bridge_build.py",
+      "adapter": {
+        "bytes": 5130,
+        "sha256": "71bf66f53d6ca2b0222f4d5217f043b57da486096917ce8ac0d1c55b21502b35"
+      },
+      "replacements": [
+        {
+          "before": "D = Path(__file__).resolve().parent",
+          "after": "W = Path(__file__).resolve().parents[1]\nD = W/'tools/root_ops/owned_governed_thin_bridge/r2'",
+          "count": 1
+        },
+        {
+          "before": "R = D.parent.parent",
+          "after": "R = W",
+          "count": 1
+        },
+        {
+          "before": "R1 = D.parent/'owned-governed-thin-bridge-Source-candidate-r1/observer_owned_governed_entry.Source.py'",
+          "after": "R1 = W/'tools/root_ops/owned_governed_thin_bridge/r1/observer_owned_governed_entry.Source.py'",
+          "count": 1
+        },
+        {
+          "before": "ORIGINAL = R/'git-sop-entry-worktree/runtime/hub/observer_candidate_bridge.py'",
+          "after": "ORIGINAL = W/'runtime/hub/observer_candidate_bridge.py'",
+          "count": 1
+        },
+        {
+          "before": "OLD = R/'actual-Root-original-observer-fixed-Source-transfer-r1/observer_candidate_bridge.old-cron-Source.py'",
+          "after": "OLD = W/'tools/root_ops/owned_governed_thin_bridge/historical/observer_candidate_bridge.old-cron.Source.py'",
+          "count": 1
+        }
+      ],
+      "methods": 4
+    },
+    {
+      "original_path": "tools/root_ops/owned_governed_thin_bridge/r3/test_actual_profile_literal_binding.Source.py",
+      "original": {
+        "bytes": 2555,
+        "sha256": "d98351e8d376868da9cf52865afa5b2e3112cee07895b850a192d48f551981b1"
+      },
+      "adapter_path": "tests/test_k_thin_bridge_binding.py",
+      "adapter": {
+        "bytes": 2993,
+        "sha256": "710a0b5813afd5688829190bd36cc8abbc42b2e9b9bfb11b5b9395dd4f1d92ba"
+      },
+      "replacements": [
+        {
+          "before": "D = Path(__file__).resolve().parent",
+          "after": "W = Path(__file__).resolve().parents[1]\nD = W/'tools/root_ops/owned_governed_thin_bridge/r3'",
+          "count": 1
+        },
+        {
+          "before": "R2 = D.parent/'owned-governed-thin-bridge-Source-candidate-r2/generated'",
+          "after": "R2 = W/'tools/root_ops/owned_governed_thin_bridge/r2/generated'",
+          "count": 1
+        },
+        {
+          "before": "spec.loader.exec_module(binder)",
+          "after": "spec.loader.exec_module(binder)\n# Explicit temporary Source-profile fixture; no Root configuration.\n_CI_profile = tempfile.TemporaryDirectory(prefix='qf-thin-profile-SYNTHETIC-only-')\n_CI_run = Path(_CI_profile.name).resolve()\n(_CI_run/'profile.json').write_bytes((W/'evidence/k-published-recovery/RUN-profile.original.json').read_bytes())\nbinder.R2 = W/'tools/root_ops/owned_governed_thin_bridge/r2'\nbinder.RUN = _CI_run",
+          "count": 1
+        }
+      ],
+      "methods": 2
+    }
+  ],
+  "Root_private_config_or_journal_copied": false,
+  "Source_profile_fixture_not_runtime_authority": true
+}

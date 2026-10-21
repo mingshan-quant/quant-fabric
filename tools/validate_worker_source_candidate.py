@@ -437,6 +437,16 @@ def validate(root):
     r12_source = r12.validate(root)
     all_rows += r12_source['rows']
     forwards.update(r12_source['overrides'])
+    spec = importlib.util.spec_from_file_location('k_published_Source_contract', root/'tools/validate_k_published_source.py')
+    k_source = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(k_source)
+    k_current = k_source.validate(root)
+    forwards.update(k_current['overrides'])
+    all_rows += k_current['extra']
+    spec = importlib.util.spec_from_file_location('thin_R4_Source_contract', root/'tools/validate_thin_R4_source.py')
+    r4_source = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(r4_source)
+    all_rows += r4_source.validate(root)['rows']
     for historical_row in all_rows:
         row = forwards.get(historical_row["target"], historical_row)
         raw = checked(root, row["target"])
@@ -460,6 +470,7 @@ def validate(root):
             "finite_maintenance_programs": 3, "maintenance_runtime_adoption_proven": False,
             "explicit_forward_Source_targets": len(forwards), "Root_Source_reused": 94, "Root_Source_comparison_parent": "A3",
             "combined341_Source_targets": 7, "additional_operator_hook_Source": 2, "R11_operator_Source_candidate": 1, "R12_operator_wrapper_Source_candidates": 2, "R12_full_hook_Source_candidate": 1,
+            "k_RUN517_changed": 3, "k_RUN517_reused": 98, "k_Source_only": True, "k_runtime_GO": False,
             "legacy831b_disposition": "HISTORICAL_HOLD_NOT_CURRENT_ADOPTER",
             "Python_text_compiled_without_execution": py_count,
             "mapped_Source_bytes": source_bytes, "network_calls": 0,

@@ -1,0 +1,58 @@
+{
+  "schema": "exact_k_recovery_Source_CI_adapter_v1",
+  "original_path": "tools/root_ops/k_published_recovery/test_k_published_recovery.Source.py",
+  "original": {
+    "bytes": 29625,
+    "sha256": "76a8161c3494aee60fe1d42ebb22169ef7192673399dbba6425d574550b91c9a"
+  },
+  "adapter_path": "tests/test_k_published_recovery.py",
+  "adapter": {
+    "bytes": 29580,
+    "sha256": "f979b9ab07890110dc875c948d9670f6575ddbed08b842b0d85392ffeeab3b47"
+  },
+  "replacements": [
+    {
+      "before": "D=Path(__file__).resolve().parent\nR=D.parents[1];W=R/'git-sop-entry-worktree'",
+      "after": "W=Path(__file__).resolve().parents[1]\nR=W;D=W/'tools/root_ops/k_published_recovery'",
+      "count": 1
+    },
+    {
+      "before": "G=D/'research_deterministic_grant.k_published.Source.py'",
+      "after": "G=W/'runtime/hub/research_deterministic_grant.py'",
+      "count": 1
+    },
+    {
+      "before": "B=D/'build_original_threeleaf_subject_R3.k_published.Source.py'",
+      "after": "B=W/'tools/source_build/owned_v2/build_original_threeleaf_subject_R3.k_published.Source.py'",
+      "count": 1
+    },
+    {
+      "before": "function_nodes(W/'runtime/hub/research_deterministic_grant.py')",
+      "after": "function_nodes(W/'tools/source_build/owned_v2/historical/combined341/research_deterministic_grant.py')",
+      "count": 1
+    },
+    {
+      "before": "old=(W/'runtime/hub/qf_current_eligible_issuer_r8.py').read_text()",
+      "after": "old=(W/'tools/source_build/owned_v2/historical/combined341/qf_current_eligible_issuer_r8.py').read_text()",
+      "count": 1
+    },
+    {
+      "before": "new=(D/'qf_current_eligible_issuer_r8.k_published.Source.py').read_text()",
+      "after": "new=(W/'runtime/hub/qf_current_eligible_issuer_r8.py').read_text()",
+      "count": 1
+    },
+    {
+      "before": "draft=json.loads((R/'Main-k-published-unmaterialized-recovery-decision-local-20261021-r1/Main-k-published-unmaterialized-recovery-decision.DRAFT.json').read_text())",
+      "after": "draft=json.loads((W/'tests/source_fixtures/owned_v2/k_published/Main_decision.synthetic.json').read_text())['Main_decision']",
+      "count": 2
+    },
+    {
+      "before": "old=D.parent/'k-published-recovery-Source-candidate-r2/research_deterministic_grant.k_published.Source.py'",
+      "after": "old=D/'historical/g-r2-unadopted.Source.py'",
+      "count": 1
+    }
+  ],
+  "fixtures_are_synthetic_not_actual_Root_authority": true,
+  "Root_journal_or_private_configuration_copied": false,
+  "method_count": 29
+}

@@ -1,0 +1,77 @@
+--- frozen-R1-6ea.Source.py
++++ R2.Source.py
+@@ -5,22 +5,19 @@
+ The original CLI loader and a separately approved measurement wrapper are
+ required. No business function is called while importing these definitions.
+ """
+-import ast
+-import builtins
+ import copy
+ import hashlib
+ import json
+ import os
+ import re
+ import socket
+-import symtable
+ import sys
+ import traceback
+ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ ROOT = Path('/opt/quant-fabric')
+-ENTRY_REL = '04_reports/r19-owned-governed-thin-bridge-source-r1/observer_owned_governed_entry.py'
++ENTRY_REL = '04_reports/r19-owned-governed-thin-bridge-source-r2/observer_owned_governed_entry.py'
+ PROFILE_REL = '11_packages/research_supply/run-source-341b36e4f95b64cd95fc8a971c63151d5b9cb221b9a4248526b47f2403b93ae7/profile.json'
+ PROFILE_SHA = '1e8e9b06006927019b6868fc92b2d2fa7f9e0350f9ad185018259cde45b2fea6'
+ ORIGINAL_REL = '10_scripts/observer_candidate_bridge.py'
+@@ -33,6 +30,10 @@
+ INGESTION = {'source': 'observer_candidate_bridge_v2', 'protect_hot': True,
+              'dry_run': False, 'payload_label': 'observer_candidate_bridge_in_process',
+              'write_evidence': True}
++
++
++# Build-extracted exact original helper Source; covered by this entry whole pin.
++ORIGINAL_HELPERS_SOURCE = 'def parse_ts(value):\n    try:\n        return datetime.fromisoformat(str(value or \'\').replace(\'Z\', \'+00:00\'))\n    except Exception:\n        return None\n\n\ndef worker_version_tuple(value):\n    parts = [int(part) for part in re.findall(r\'\\d+\', str(value or \'\'))]\n    return tuple((parts + [0, 0, 0, 0])[:4])\n\n\ndef active_hot_lane():\n    state = read_json_file(HOT_LANE_STATE, {}) or {}\n    if not isinstance(state, dict) or not state.get(\'active\'):\n        return {}\n    expires = parse_ts(state.get(\'expires_at\'))\n    if expires and expires <= datetime.now(timezone.utc):\n        return {}\n    return state\n\n\ndef read_json_file(path, default=None):\n    try:\n        if not os.path.exists(path):\n            return default\n        with open(path, encoding=\'utf-8\') as f:\n            return json.load(f)\n    except Exception:\n        return default\n\n\ndef worker_resource_gate(\n    node_id,\n    required_capability=None,\n    required_capabilities=None,\n    required_version=None,\n    task_risk_class=None,\n):\n    state = read_json_file(f\'{LEDGER}/latest_node_state.json\', {}) or {}\n    worker = ((state.get(\'workers\') or {}).get(node_id) or {})\n    if not worker:\n        return False, {\n            \'node_id\': node_id,\n            \'reason\': f\'{node_id} state missing\',\n            \'source\': f\'{LEDGER}/latest_node_state.json\',\n        }\n    required = set(required_capabilities or [])\n    if required_capability:\n        required.add(required_capability)\n    dispatch_gate = evaluate_worker_dispatch(\n        node_id,\n        required_capabilities=sorted(required),\n        required_version=required_version,\n        require_idle=True,\n        task_risk_class=task_risk_class,\n    )\n    cpu = worker.get(\'cpu_percent\')\n    mem_total = worker.get(\'memory_gb\')\n    mem_used = worker.get(\'memory_used_gb\')\n    disk_free = worker.get(\'disk_free_gb\')\n    current_task = str(worker.get(\'current_task\') or \'\')\n    heartbeat_age = dispatch_gate.get(\'canonical_runtime_age_seconds\')\n    manifest = read_json_file(WORKER_MANIFEST, {}) or {}\n    package_hash = str(worker.get(\'package_hash\') or \'\')\n    manifest_hash = str(manifest.get(\'package_hash\') or \'\')\n    capabilities = set(worker.get(\'capabilities\') or [])\n    missing_capabilities = sorted(required - capabilities)\n    worker_version = str(worker.get(\'worker_version\') or \'\')\n    version_ok = (\n        not required_version\n        or worker_version_tuple(worker_version)\n        >= worker_version_tuple(required_version)\n    )\n    try:\n        mem_avail = float(mem_total) - float(mem_used)\n    except Exception:\n        mem_avail = None\n    ok = bool(dispatch_gate.get(\'dispatch_eligible\'))\n    reasons = list(dispatch_gate.get(\'blockers\') or [])\n    try:\n        if cpu is not None and float(cpu) > 75:\n            ok = False; reasons.append(f\'cpu_high:{cpu}\')\n    except Exception:\n        pass\n    if mem_avail is not None and mem_avail < 2.0:\n        ok = False; reasons.append(f\'mem_avail_low:{mem_avail:.2f}GB\')\n    try:\n        if disk_free is not None and float(disk_free) < 20:\n            ok = False; reasons.append(f\'disk_free_low:{disk_free}\')\n    except Exception:\n        pass\n    return ok, {\n        \'node_id\': node_id,\n        \'cpu_percent\': cpu,\n        \'memory_gb\': mem_total,\n        \'memory_used_gb\': mem_used,\n        \'memory_available_gb_estimate\': mem_avail,\n        \'disk_free_gb\': disk_free,\n        \'current_task\': current_task,\n        \'heartbeat_age_seconds\': heartbeat_age,\n        \'worker_package_hash\': package_hash,\n        \'manifest_package_hash\': manifest_hash,\n        \'worker_version\': worker_version,\n        \'required_worker_version\': required_version,\n        \'worker_version_match\': version_ok,\n        \'required_capability\': required_capability,\n        \'required_capabilities\': sorted(required),\n        \'missing_capabilities\': missing_capabilities,\n        \'required_capability_present\': (\n            required_capability in capabilities\n            if required_capability\n            else None\n        ),\n        \'administrator_recovery_required\': \'administrator_recovery_required\' in reasons,\n        \'worker_runtime_blockers\': dispatch_gate.get(\'blockers\') or [],\n        \'dispatch_eligible\': ok,\n        \'dispatch_gate\': dispatch_gate,\n        \'reasons\': reasons,\n        \'source\': f\'{LEDGER}/latest_node_state.json\',\n    }\n\n\ndef validate_regime_adx_task(task):\n    """Dependency-free guard matching bnb_regime_adx_mtf_task_v1.schema.json."""\n    if task.get(\'source_metric\') not in {\n        \'bnb_entry_regime_adx_mtf\',\n        \'bnb_entry_regime_adx_mtf_repair\',\n        \'bnb_entry_regime_fee_aware\',\n        \'bnb_strategy_family_radar\',\n    }:\n        return True, []\n    errors = []\n    params = task.get(\'params\') if isinstance(task.get(\'params\'), dict) else {}\n    if task.get(\'task_type\') != \'freqtrade_parameter_matrix\':\n        errors.append(\'task_type\')\n    if task.get(\'target_node\') != ACTIVE_WORKER_DEFAULT:\n        errors.append(\'target_node\')\n    if params.get(\'pair\') != DEFAULT_HOT_ASSET:\n        errors.append(\'pair\')\n    if (\n        task.get(\'source_metric\') != \'bnb_strategy_family_radar\'\n        and params.get(\'timeframe\') != \'15m\'\n    ):\n        errors.append(\'timeframe\')\n    if (\n        task.get(\'source_metric\') == \'bnb_strategy_family_radar\'\n        and params.get(\'timeframe\') not in {\'15m\', \'1h\'}\n    ):\n        errors.append(\'timeframe\')\n    if task.get(\'source_metric\') == \'bnb_entry_regime_fee_aware\':\n        expected_axis = \'entry_regime_fee_aware_v1\'\n    elif task.get(\'source_metric\') == \'bnb_strategy_family_radar\':\n        expected_axis = {\n            \'discovery\': \'strategy_family_radar_discovery_v1\',\n            \'sample_expansion\': (\n                \'strategy_family_radar_sample_expansion_v1\'\n            ),\n            \'full_coverage_recheck\': (\n                \'strategy_family_radar_full_coverage_v1\'\n            ),\n            \'oos_validation\': \'strategy_family_radar_oos_v1\',\n            \'temporal_robustness\': (\n                \'strategy_family_temporal_robustness_v1\'\n            ),\n            \'temporal_exit_attribution\': (\n                \'strategy_family_radar_temporal_exit_attribution_v1\'\n            ),\n            \'temporal_regime_selector\': (\n                \'strategy_family_temporal_regime_selector_v1\'\n            ),\n        }.get(params.get(\'radar_stage\'))\n    else:\n        expected_axis = \'entry_regime_adx_mtf_v1\'\n    if params.get(\'research_axis\') != expected_axis:\n        errors.append(\'research_axis\')\n    for key in (\'research_only\', \'live_forbidden\', \'deploy_forbidden\', \'dry_run_forbidden\'):\n        if params.get(key) is not True:\n            errors.append(key)\n    parameter_sets = params.get(\'parameter_sets\')\n    expected_count = (\n        len(parameter_sets or [])\n        if task.get(\'source_metric\') == \'bnb_strategy_family_radar\'\n        and params.get(\'radar_stage\') in {\n            \'sample_expansion\',\n            \'full_coverage_recheck\',\n            \'oos_validation\',\n            \'temporal_robustness\',\n            \'temporal_exit_attribution\',\n            \'temporal_regime_selector\',\n        }\n        else 6\n        if task.get(\'source_metric\') == \'bnb_strategy_family_radar\'\n        else 4\n    )\n    if (\n        not isinstance(parameter_sets, list)\n        or not parameter_sets\n        or len(parameter_sets) != expected_count\n    ):\n        errors.append(\'parameter_sets\')\n    else:\n        identifiers = [\n            str(item.get(\'parameter_set_id\') or \'\')\n            for item in parameter_sets\n        ]\n        if len(identifiers) != len(set(identifiers)) or any(\n            not value for value in identifiers\n        ):\n            errors.append(\'parameter_set_ids\')\n    return not errors, errors\n\n\ndef validate_data_backfill_task(task):\n    """Dependency-free guard matching bnb_data_backfill_historical_task_v1."""\n    if task.get(\'source_metric\') != \'data_backfill_historical\':\n        return True, []\n    errors = []\n    params = task.get(\'params\') if isinstance(task.get(\'params\'), dict) else {}\n    if task.get(\'task_type\') != \'freqtrade_download_sample_data\':\n        errors.append(\'task_type\')\n    if task.get(\'target_node\') != ACTIVE_WORKER_DEFAULT:\n        errors.append(\'target_node\')\n    if int(params.get(\'priority\') or 0) < 90:\n        errors.append(\'priority\')\n    if params.get(\'pair\') != DEFAULT_HOT_ASSET:\n        errors.append(\'pair\')\n    if params.get(\'market_type\') != \'futures\':\n        errors.append(\'market_type\')\n    if set(params.get(\'timeframes\') or []) != {\'1h\', \'4h\'}:\n        errors.append(\'timeframes\')\n    expected_ranges = {\n        \'1h\': {\'start_date\': \'2025-06-01\', \'end_date\': \'2025-12-22\'},\n        \'4h\': {\'start_date\': \'2025-05-15\', \'end_date\': \'2026-04-21\'},\n    }\n    if params.get(\'historical_ranges\') != expected_ranges:\n        errors.append(\'historical_ranges\')\n    if params.get(\'backfill_mode\') != \'historical_prepend\':\n        errors.append(\'backfill_mode\')\n    if params.get(\'check_only\') is not False:\n        errors.append(\'check_only\')\n    for key in (\n        \'research_only\',\n        \'live_forbidden\',\n        \'deploy_forbidden\',\n        \'dry_run_forbidden\',\n    ):\n        if params.get(key) is not True:\n            errors.append(key)\n    if not re.fullmatch(r\'[0-9a-f]{64}\', str(\n        params.get(\'coverage_fingerprint\') or \'\'\n    )):\n        errors.append(\'coverage_fingerprint\')\n    if len(str(params.get(\'dedup_key\') or \'\')) < 24:\n        errors.append(\'dedup_key\')\n    return not errors, errors\n\n\ndef trusted_program_capacity_budget(tasks):\n    # Two bounded evidence copies plus receipt overhead, only for frozen programs.\n    if len(tasks) != 1:\n        return None\n    task = tasks[0]\n    params = task.get(\'params\') or {}\n    if not params.get(\'research_program_id\'):\n        return None\n    from research_program_controller import validate_registered_task\n    validate_registered_task(task)\n    if (task.get(\'task_type\') != \'freqtrade_min_backtest\' or task.get(\'target_node\') != \'local-01\'\n            or params.get(\'require_trade_cashflows\') is not True\n            or params.get(\'research_only\') is not True\n            or task.get(\'source_metric\') != \'governed_research_program\'\n            or len(json.dumps(task, ensure_ascii=True).encode(\'utf-8\')) > 1024**2):\n        raise ValueError(\'frozen_program_capacity_envelope_mismatch\')\n    return {\'requested_bytes\': 132*1024**2, \'requested_inodes\': 256}\n'
+ 
+ 
+ class ScopeWait(ValueError):
+@@ -123,17 +124,11 @@
+ 
+ 
+ def original_helpers(g, gate, topology):
+-    """Compile only eight exact original helpers; optional imports never load."""
++    """Load a build-verified fixed helper cut after fresh original whole check."""
+     path = g.physical(ROOT, ORIGINAL_REL)
+     raw = g.raw_file(path, 524288)
+     need(len(raw) == ORIGINAL_BYTES and hashlib.sha256(raw).hexdigest() == ORIGINAL_SHA,
+          'ORIGINAL_SOURCE_WHOLE')
+-    tree = ast.parse(raw, filename=str(path))
+-    functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
+-    need(set(HELPERS) <= set(functions), 'ORIGINAL_HELPER_SET')
+-    nodes = [functions[name] for name in HELPERS]
+-    # Original globals below have the same definitions/values. All project
+-    # functions come from qualified RUN modules or the exact selected body.
+     namespace = {'__name__': 'owned_governed_original_helper_cut', '__file__': str(path),
+         'datetime': datetime, 'timezone': timezone, 'json': json, 'os': os, 're': re,
+         'LEDGER': str(ROOT/'14_ledgers'), 'HOT_LANE_STATE': str(ROOT/'14_ledgers/asset_hot_lane_state.json'),
+@@ -141,17 +136,9 @@
+         'DEFAULT_HOT_ASSET': 'BNB/USDT:USDT',
+         'ACTIVE_WORKER_DEFAULT': (topology.active_worker_nodes() or ('local-01',))[0],
+         'evaluate_worker_dispatch': gate.evaluate_worker_dispatch}
+-    selection = ast.Module(body=nodes, type_ignores=[])
+-    table = symtable.symtable(ast.unparse(selection), str(path), 'exec')
+-    referenced = set()
+-    def visit(item):
+-        referenced.update(symbol.get_name() for symbol in item.get_symbols()
+-                          if symbol.is_global() and symbol.is_referenced())
+-        for child in item.get_children():
+-            visit(child)
+-    visit(table)
+-    need(not referenced - set(namespace) - set(HELPERS) - set(dir(builtins)), 'ORIGINAL_GLOBALS')
+-    exec(compile(selection, str(path), 'exec', dont_inherit=True), namespace)
++    # AST extraction, exact-source comparisons and global-closure proof run
++    # only in the whole-pinned local builder. This literal is in this Source.
++    exec(compile(ORIGINAL_HELPERS_SOURCE, str(path), 'exec', dont_inherit=True), namespace)
+     return namespace
+ 
+ 

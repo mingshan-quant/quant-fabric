@@ -15,7 +15,7 @@ import qf_current_eligible_p_r8 as dispatch
 import qf_current_dispatch_selector_r8_r2 as selector
 import qf_current_reader_binding_r8_r2 as reader_binding
 
-ISSUER_SHA='354a2ee3b6cf65e59351a5052fa9564d57d1cec7d5f4599120eb9c9818a531ec'
+ISSUER_SHA='cde44f264dedf57605fb36b083b98636e4ee3feed09b9677ec585653b53cff2f'
 SCHEMA='worker_deterministic_resources_v5'
 FIELDS=frozenset(('schema_version','generation','observed_utc','business_day',
     'ram_total_bytes','ram_available_bytes','d_free_bytes','d_project_net_growth_bytes',

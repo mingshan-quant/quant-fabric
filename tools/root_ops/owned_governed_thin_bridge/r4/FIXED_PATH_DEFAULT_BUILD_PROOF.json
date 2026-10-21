@@ -1,0 +1,136 @@
+{
+  "R3_functions_AST_changed_only": [
+    "qualified_sources"
+  ],
+  "Root_or_live_authority_proven": false,
+  "all_other_original_functions_and_class_AST_unchanged": [
+    "ScopeWait",
+    "context",
+    "guarded_governed_candidate",
+    "hot_lane",
+    "main",
+    "need",
+    "original_helpers",
+    "run",
+    "strict_object"
+  ],
+  "dynamic_function_body_globals_closure_contextmanager_checks": "Every top-level function invokes original loaded.function; catch only its last exact not_a_fixed_literal for listed cases, then every positional/keyword default validated",
+  "helper_literal_unchanged": true,
+  "module_cases": [
+    {
+      "all_functions": 22,
+      "bytes": 55439,
+      "classes": 0,
+      "module": "research_program_controller",
+      "path_default_functions": [
+        {
+          "decorators": [],
+          "first_line": 59,
+          "function": "resolve",
+          "root_default_positions": [
+            0
+          ]
+        },
+        {
+          "decorators": [],
+          "first_line": 250,
+          "function": "build_task",
+          "root_default_positions": [
+            0
+          ]
+        },
+        {
+          "decorators": [],
+          "first_line": 303,
+          "function": "validate_registered_task",
+          "root_default_positions": [
+            0
+          ]
+        },
+        {
+          "decorators": [
+            "contextmanager"
+          ],
+          "first_line": 389,
+          "function": "admission_guard",
+          "root_default_positions": [
+            0
+          ]
+        },
+        {
+          "decorators": [],
+          "first_line": 405,
+          "function": "registered_contract_paths",
+          "root_default_positions": [
+            0
+          ]
+        },
+        {
+          "decorators": [],
+          "first_line": 433,
+          "function": "canonical_program_rows",
+          "root_default_positions": [
+            0
+          ]
+        },
+        {
+          "decorators": [],
+          "first_line": 539,
+          "function": "compatibility_parent",
+          "root_default_positions": [
+            0
+          ]
+        },
+        {
+          "decorators": [],
+          "first_line": 575,
+          "function": "program_runtime",
+          "root_default_positions": [
+            0
+          ]
+        },
+        {
+          "decorators": [],
+          "first_line": 579,
+          "function": "observed_program_evidence",
+          "root_default_positions": [
+            0
+          ]
+        },
+        {
+          "decorators": [],
+          "first_line": 588,
+          "function": "_program_runtime",
+          "root_default_positions": [
+            0
+          ]
+        }
+      ],
+      "root_symbol": "ROOT",
+      "sha256": "a56afcee7c9c3e72196faa10f5e035c77863ecd9612ad5a05bd5f845ec563849"
+    },
+    {
+      "all_functions": 12,
+      "bytes": 18013,
+      "classes": 0,
+      "module": "worker_dispatch_gate",
+      "path_default_functions": [
+        {
+          "decorators": [],
+          "first_line": 255,
+          "function": "evaluate_worker_dispatch",
+          "root_default_positions": [
+            4
+          ]
+        }
+      ],
+      "root_symbol": "DEFAULT_ROOT",
+      "sha256": "e1065fcd55e2e4f7d4498cbc775c0adeb145c6ba3fcb7cb6589db52287324a87"
+    }
+  ],
+  "new_function": "fixed_path_default_module",
+  "original_typed_literal_evaluator_or_RUN_changed": false,
+  "runtime_AST_scope": "Only two original bounded module files, as original loaded.module; no repository scan or original261KB bridge parse",
+  "schema": "fixed_two_original_module_Path_default_Source_case_proof_v1",
+  "unrelated_functions_skipped": false
+}

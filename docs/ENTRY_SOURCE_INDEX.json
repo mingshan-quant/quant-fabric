@@ -75,15 +75,46 @@
     "Worker213_rebuilt_for_Root_forward": false,
     "Root_A3_Source_forward": "evidence/root101-owned-v2-A3-source-forward.json",
     "Root_A3_Source_rebuild": "tools/source_build/owned_v2/rebuild_A3_RUN101.py",
-    "Root_A3_Source_rebuild_scope": "Historical fixed A3 Source only; current canonical Source is RUN341; prior acceptance unchanged",
+    "Root_A3_Source_rebuild_scope": "Historical fixed A3 Source only; canonical Source candidate is RUN517; prior acceptance unchanged",
     "finite_900s_constructor": "tools/source_build/owned_v2/build_original_threeleaf_subject_R2.Source.py",
-    "Root_current_Source_forward": "evidence/root101-owned-v2-combined341-source-forward.json",
-    "Root_current_Source_rebuild": "tools/source_build/owned_v2/rebuild_combined341_RUN101.py",
-    "Root_current_Source_scope": "RUN341 +Native391 Source reconstruction only; operator/hook Source not service adoption",
+    "Root_current_Source_forward": "evidence/k-published-recovery-source-forward.json",
+    "Root_current_Source_rebuild": "tools/source_build/owned_v2/rebuild_k_published_RUN101.py",
+    "Root_current_Source_scope": "RUN517/Nativea9 and finite k recovery Source only; actual Scope/resource/loaded/runtime/cost consumption remain original02 receipts",
     "R11_operator_Source_forward": "evidence/daemon-R11-source-forward.json",
     "legacy831b_operator": "HISTORICAL_HOLD_NOT_CURRENT_ADOPTER",
     "R11_operator_Source_disposition": "HISTORICAL_SOURCE_P1_PRESERVED; actual j692 hook running then HOLD_PREFLIGHT NameError; no first grant",
     "R12_Source_forward": "evidence/daemon-R12-source-forward.json",
-    "R12_Source_scope": "70244 operator +c0ce wrapper +d92 full-hook Source candidates only; runtime adoption read02"
+    "R12_Source_scope": "70244 operator +c0ce wrapper +d92 full-hook Source candidates only; runtime adoption read02",
+    "Root_RUN341_historical_forward": "evidence/root101-owned-v2-combined341-source-forward.json",
+    "Root_RUN341_historical_rebuild": "tools/source_build/owned_v2/rebuild_combined341_RUN101.py",
+    "k_Source_candidate": "docs/K_PUBLISHED_SOURCE_CANDIDATE.md",
+    "k_Source_R3_g_sha256": "cde44f264dedf57605fb36b083b98636e4ee3feed09b9677ec585653b53cff2f",
+    "k_Source_old_reserved_executions": 3,
+    "k_Source_old_actual_worker_seconds": null,
+    "k_Source_cumulative_new_finite_ceiling": 6,
+    "k_Source_no_refund": true,
+    "thin_R3_runtime_status": {
+      "status": "HOLD_NOT_ADOPTED",
+      "source": "Main actual Root Sourcecheck original whole read; no raw Root output copied into Git",
+      "first_rejection": "not_a_fixed_literal",
+      "scope": "controller ROOT and gate DEFAULT_ROOT Path defaults rejected by literal subset; other four module gates PASS; R4 author fix pending",
+      "R4": "SOURCE_FORWARD_QUALIFIED_NOT_SCOPE_OR_RUNTIME_GO",
+      "receipt": {
+        "location": "R19/actual-Root-thin-bridge-R3-budgeted-Sourcecheck-once-r1/01-fixed-original-Sourcecheck-once.stdout.json",
+        "bytes": 658,
+        "sha256": "c6f95143cbfd88c99245e0ef9ab8b38daef0cae8c48a32d9c82c7e70d14500ac"
+      }
+    },
+    "thin_R4_Source_forward": "evidence/thin-R4-source-forward.json",
+    "thin_R4_entry_sha256": "131c75b8b7acbd44c932b29ed08efaa0cb05893214fb5e192ea4efe614fe5580",
+    "thin_R4_actual_Sourcecheck": {
+      "status": "SOURCECHECK_QUALIFIED_NOT_SCOPE_NATIVE_TASK_OR_RESEARCH_GO",
+      "receipt": {
+        "location": "R19/actual-Root-thin-bridge-R4-budgeted-Sourcecheck-once-r1/01-fixed-original-R4-Sourcecheck-once.stdout.json",
+        "bytes": 678,
+        "sha256": "a3fe281a880a9fde3463e051ad9ed88d4e74b823523907bfaeaa7101ba2399c9"
+      },
+      "raw_Root_output_copied_to_Git": false
+    }
   }
 }
