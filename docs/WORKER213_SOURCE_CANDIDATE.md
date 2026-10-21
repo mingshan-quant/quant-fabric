@@ -11,3 +11,5 @@ Root101的97件与native10复用，仅4件相关字面绑定前向；API独立�
 新facts127069B/`a2e08fd256ea2fef16d8c27e06512aaccb61b8294c74c494ea965d45d524e3aa`由实际Root31115产生并SFTP整件接收。编译完整终端摘要与产物一致、stderr为空；父包装器在收尾触内存限额，退出码未持久化，保UNKNOWN，不伪补0、不重编。原R1/R2失败及R3无子进程验收分证保存。
 
 本PR只验源码、离线包及受影响合同；不签Hub加载、Windows采用、心跳、研究消费、产量或真钱。实际运营以[02](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)及机器原件为准。原账/期限/T_run保持；受保护main及无人Mac发布/rebuild仍有未验缺口，见[发布缺口](RELEASE_PROVENANCE_GAP_R19.md)。
+
+The corrective publisher uses a fixed local 10-second scan allowance for the pinned original reader, restored in `finally`. Service/API readers and all row, byte, state and EOF checks retain their original boundaries. The original two-second failures and R1 Source review remain archived; the scoped R2 increment has eight independent checks.

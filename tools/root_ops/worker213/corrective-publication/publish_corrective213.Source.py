@@ -294,7 +294,7 @@ def corrective_entry(argv=None):
     return guard.run(sys.modules[__name__],arguments)
 
 
-CORRECTIVE_GUARD_SHA256 = '6db90672e333ca888d7bdbea6ba20933de7d2e0e3b1b94dbb8a2ab8f8837e10b'
+CORRECTIVE_GUARD_SHA256 = '4336db98656d521f6900c29ae166ae3279367c20ad0f3b9aae2f67a3264340db'
 if __name__ == "__main__":
     corrective_entry()
 

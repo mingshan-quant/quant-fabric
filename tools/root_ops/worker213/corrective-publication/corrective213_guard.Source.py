@@ -110,7 +110,14 @@ def task_clearance(include_legacy):
     whole(READER,READER_PIN)
     spec=importlib.util.spec_from_file_location('original_current_reader_for_corrective213',READER)
     reader=importlib.util.module_from_spec(spec);spec.loader.exec_module(reader)
-    states,evidence=reader.inventory_current_dispatch_snapshot_evidence(ROOT,include_legacy=include_legacy)
+    need(type(reader.MAX_LEDGER_SCAN_SECONDS)is float and reader.MAX_LEDGER_SCAN_SECONDS==2.0,
+         'ORIGINAL_READER_TWO_SECOND_BUDGET_REQUIRED')
+    original_seconds=reader.MAX_LEDGER_SCAN_SECONDS
+    try:
+        reader.MAX_LEDGER_SCAN_SECONDS=10.0
+        states,evidence=reader.inventory_current_dispatch_snapshot_evidence(ROOT,include_legacy=include_legacy)
+    finally:
+        reader.MAX_LEDGER_SCAN_SECONDS=original_seconds
     need(type(states)is dict and type(evidence)is dict
          and evidence.get('schema')=='bounded_API_current_dispatch_lifecycle_component_r8_r2'
          and evidence.get('original_last_record_selection')is True

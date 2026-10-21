@@ -224,9 +224,9 @@ def validate(root):
     publication = provenance["corrective_publication_Source"]
     pref = publication["manifest"]
     praw = checked(root, pref["path"], 8192)
-    need(pref["path"] == "evidence/worker213-corrective-publication-freeze.original.json" and
+    need(pref["path"] == "evidence/worker213-corrective-publication-r2-freeze.original.json" and
          (len(praw), hashlib.sha256(praw).hexdigest()) == (pref["bytes"], pref["sha256"]) ==
-         (1721, "d83e5a659a1488ddf3bf417590b703317604cef1cb2c287dcc9eeeb870f80135"),
+         (1717, "33462c1fcc2aaec8448f965cb9741fb6f1b65405242341bedb1108be06b2f17c"),
          "corrective_publication_frozen_Source")
     pr = publication["review"]
     raw = checked(root, pr["path"], 16384)
@@ -235,6 +235,18 @@ def validate(root):
          (6394, "32b1483ab0d8d35322267d3d7abc56ec14eb496ad19bca1abd9929551fb85097"),
          "corrective_publication_independent_review")
     programs = json.loads(praw)["files"]
+    br = publication["budget_review"]
+    raw = checked(root, br["path"], 4096)
+    need(br["path"] == "evidence/worker213-corrective-publication-r2-budget-review.original.json" and
+         (len(raw), hashlib.sha256(raw).hexdigest()) == (br["bytes"], br["sha256"]) ==
+         (1224, "b161ac65695804019fcdaf2f14cbed1ff57cd1ac65e44b32a70ceab51e28102d"),
+         "fixed_publication_budget_review")
+    original = publication["historical_r1_manifest"]
+    raw = checked(root, original["path"], 4096)
+    need(original["path"] == "evidence/worker213-corrective-publication-freeze.original.json" and
+         (len(raw), hashlib.sha256(raw).hexdigest()) == (original["bytes"], original["sha256"]) ==
+         (1721, "d83e5a659a1488ddf3bf417590b703317604cef1cb2c287dcc9eeeb870f80135"),
+         "original_publication_Source_preserved")
     prows = publication["programs"]
     need(len(prows) == 4 and {r["source"] for r in prows} == {
          "publish_corrective213.Source.py", "corrective213_guard.Source.py",
