@@ -30,7 +30,8 @@ READ_CODES = frozenset(('preengine_snapshot_helper_bound_or_alias',
     'preengine_snapshot_ledger_changed', 'preengine_snapshot_helper_source_drift',
     'preengine_snapshot_query_identity', 'preengine_snapshot_root',
     'preengine_snapshot_task_projection_unknown', 'preengine_snapshot_task_id',
-    'preengine_snapshot_database_changed','STREAM_HISTORY_SCAN_BOUND',
+    'preengine_snapshot_database_changed','preengine_snapshot_task_frontier_unknown',
+    'preengine_snapshot_task_frontier_changed','STREAM_HISTORY_SCAN_BOUND',
     'STREAM_CURRENT_STATE_BOUND','STREAM_SCAN_TIME_BOUND','COMMITMENT_METADATA_BOUND',
     'QUARANTINE_INDEX_BOUND','QUARANTINE_INDEX_SHAPE','QUARANTINE_LEDGER_BINDING',
     'QUARANTINE_DIGEST_OR_DUPLICATE','QUARANTINE_INDEX_CHANGED',
@@ -39,7 +40,8 @@ READ_CODES = frozenset(('preengine_snapshot_helper_bound_or_alias',
 CHILD_STAGES = frozenset(('QUERY_SOURCE','SANDBOX_INSTALL','SQLITE_OPEN','SQLITE_READONLY_QUERY'))
 CHILD_CODES = frozenset(('snapshot_query_source_bound','snapshot_query_physical_file',
     'snapshot_query_database_unknown','snapshot_query_WAL_index_unknown',
-    'snapshot_query_database_changed','snapshot_query_root','snapshot_query_compiled_source_identity',
+    'snapshot_query_database_changed','snapshot_query_frontier_shape',
+    'snapshot_query_frontier_anchor_unknown','snapshot_query_frontier_delta_bound','snapshot_query_root','snapshot_query_compiled_source_identity',
     'snapshot_linux_x86_64_required','SQLITE_ERROR','SQLITE_INTERNAL','SQLITE_PERM','SQLITE_BUSY',
     'SQLITE_LOCKED','SQLITE_NOMEM','SQLITE_READONLY','SQLITE_INTERRUPT','SQLITE_IOERR',
     'SQLITE_CORRUPT','SQLITE_FULL','SQLITE_CANTOPEN','SQLITE_PROTOCOL','SQLITE_SCHEMA',
@@ -73,7 +75,7 @@ def helper_bytes(path):
     if len(raw)>524288:raise ValueError('preengine_snapshot_helper_bound_or_alias')
     return raw
 
-_HELPER_PINS={'deterministic_snapshot_query.py': '24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5', 'deterministic_snapshot_sandbox.py': '0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e'}
+_HELPER_PINS={'deterministic_snapshot_query.py': 'cc6c5e1d42cc87de0c90058d03e04fc299df56311ef5bd0359f4bf7a9d5cced5', 'deterministic_snapshot_sandbox.py': '0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e'}
 _HELPERS={name:helper_bytes(Path(__file__).parent/name) for name in _HELPER_PINS}
 if any(hashlib.sha256(raw).hexdigest()!=_HELPER_PINS[name] for name,raw in _HELPERS.items()):
     raise ValueError('preengine_snapshot_unapproved_helper_source')
@@ -132,7 +134,7 @@ def rows(path):
         raise ValueError('preengine_snapshot_ledger_changed')
     return result
 
-def pending_query(root, *, include_legacy=False):
+def pending_query(root, *, include_legacy=False, task_frontier=None):
     # Compile exactly the source bytes captured by this qualified reader, not
     # a second unpinned filesystem import. Both disk identities are rechecked.
     for name,raw in _HELPERS.items():
@@ -141,6 +143,8 @@ def pending_query(root, *, include_legacy=False):
     query_path=str(Path(__file__).parent/'deterministic_snapshot_query.py')
     guard_path=str(Path(__file__).parent/'deterministic_snapshot_sandbox.py')
     argv=[query_path,'--root',str(root)]+(['--include-legacy'] if include_legacy else [])
+    if task_frontier is not None:
+        argv+=['--task-frontier',json.dumps(task_frontier,sort_keys=True,separators=(',',':'),allow_nan=False)]
     source=('import sys,types\n'
             + 'm=types.ModuleType("deterministic_snapshot_sandbox")\n'
             + 'm.__file__='+repr(guard_path)+'\n'
@@ -373,6 +377,34 @@ def fold_current_stream(path, states, state_sizes, *, quarantine_evidence=False,
         retirement_control_rows=control_rows if lifecycle_events else [])
 
 
+def task_frontier_value(value):
+    frontier=value.get('task_frontier_anchor')
+    if (type(frontier) is not dict or set(frontier)!={'writer_epoch','head_seq','head_sha256'}
+        or type(frontier['writer_epoch']) is not str or len(frontier['writer_epoch'])!=32
+        or any(c not in '0123456789abcdef' for c in frontier['writer_epoch'])
+        or type(frontier['head_seq']) is not int or frontier['head_seq']<0):
+        raise ValueError('preengine_snapshot_task_frontier_unknown')
+    seq=frontier['head_seq'];pin=frontier['head_sha256']
+    if ((seq==0 and pin is not None) or (seq>0 and (type(pin) is not str or len(pin)!=64
+        or any(c not in '0123456789abcdef' for c in pin)))):
+        raise ValueError('preengine_snapshot_task_frontier_unknown')
+    return frontier
+
+
+def source_physical_identities(value):
+    files=value.get('source_files')
+    if type(files) is not list or len(files)!=4 or files[0] is None:
+        raise ValueError('preengine_snapshot_database_changed')
+    for item in files:
+        if item is not None and (type(item) is not list or len(item)!=4 or
+            any(type(v) is not int or v<0 for v in item)):
+            raise ValueError('preengine_snapshot_database_changed')
+    # The durable generation is the main database dev/inode. WAL/SHM are
+    # legitimate short-lived SQLite sidecars; each query still qualifies their
+    # physical shape and complete metadata inside its real readonly snapshot.
+    return files[0][:2]
+
+
 def _task_snapshot(root, *, include_legacy=False, quarantine_evidence=False, commitment_fields=False, lifecycle_events=False, current_task_id=None, history_query=None, dispatch_states=None):
     root=Path(root)
     if not root.is_absolute() or root.resolve()!=root:
@@ -383,10 +415,14 @@ def _task_snapshot(root, *, include_legacy=False, quarantine_evidence=False, com
     except (ValueError,OSError) as error:raise RoutedFailure('PROJECTION_LOCK_SOURCE',classify(error)) from error
     try:database=regular(directory/'v8_canonical_core.sqlite3')
     except (ValueError,OSError) as error:raise RoutedFailure('SQLITE_SOURCE',classify(error)) from error
+    lock_before=file_identity(lock)
     with lock.open('rb') as handle:
-        # This is the original projection writer's lock, not a claimed global
-        # SQL writer fence. Stable DB/WAL identities exclude concurrent commits;
-        # transient changes deny this read and leave reconciliation to its owner.
+        opened=os.fstat(handle.fileno())
+        if lock_before!=(opened.st_dev,opened.st_ino,opened.st_size,opened.st_mtime_ns):
+            raise ValueError('preengine_snapshot_database_changed')
+        # Original SH projection lock holds physical task append. Individual
+        # queries retain full real-WAL guards; a canonical anchor/range cut
+        # distinguishes unrelated commits across the complete physical fold.
         try:fcntl.flock(handle.fileno(),fcntl.LOCK_SH|fcntl.LOCK_NB)
         except OSError as error:raise RoutedFailure('PROJECTION_LOCK',classify(error)) from error
         observed=[database,Path(str(database)+'-wal'),Path(str(database)+'-shm'),Path(str(database)+'-journal')]
@@ -405,7 +441,16 @@ def _task_snapshot(root, *, include_legacy=False, quarantine_evidence=False, com
                 raise RoutedFailure('LEGACY_LEDGER' if path==root/'02_tasks/tasks.jsonl'
                     else 'CANONICAL_LEDGER',classify(error),
                     scan_context=error.scan_context if isinstance(error,ScanTimeFailure) else None) from error
-        if value['source_files']!=[list(v) if v else None for v in map(file_identity,observed)]:
+        frontier=task_frontier_value(value)
+        terminal=pending_query(root,include_legacy=include_legacy,task_frontier=frontier)
+        if terminal.get('pending') is not False:
+            raise RoutedFailure('TASK_PROJECTION','preengine_snapshot_task_projection_unknown')
+        if task_frontier_value(terminal)!=frontier or terminal.get('task_delta_present') is not False:
+            raise ValueError('preengine_snapshot_task_frontier_changed')
+        first_files=source_physical_identities(value)
+        if first_files!=source_physical_identities(terminal):
+            raise ValueError('preengine_snapshot_database_changed')
+        if lock_before!=file_identity(lock):
             raise ValueError('preengine_snapshot_database_changed')
         for path,identity in identities:
             st=regular(path).stat()
@@ -415,6 +460,8 @@ def _task_snapshot(root, *, include_legacy=False, quarantine_evidence=False, com
             for path,proof in zip(paths,proofs):
                 _,_,_,current=quarantine_source(path)
                 if current!=proof['quarantine_source']:raise ValueError('QUARANTINE_INDEX_CHANGED')
+        if terminal['source_files']!=[list(v) if v else None for v in map(file_identity,observed)] or lock_before!=file_identity(lock):
+            raise ValueError('preengine_snapshot_database_changed')
         if lifecycle_events:
             # Marker-only identities remain explicit unknown obligations, not an
             # empty state or an invented terminal task. Last real lifecycle wins.

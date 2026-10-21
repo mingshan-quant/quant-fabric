@@ -7,8 +7,8 @@ from qf_typed_migration_r2.native_source import constants
 
 NAME='qf_current_reader_r8_r2'
 PINS={
- NAME+'.py':'3b60282a951c8846ce9ffae680972a91056c44f25ca7dbdd6edb5e9386605e24',
- 'deterministic_snapshot_query.py':'24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5',
+ NAME+'.py':'b4c4336a0f35be460a45eb11217d7cd1b5761ab77f5246bbde4f975a0e69ee96',
+ 'deterministic_snapshot_query.py':'cc6c5e1d42cc87de0c90058d03e04fc299df56311ef5bd0359f4bf7a9d5cced5',
  'deterministic_snapshot_sandbox.py':'0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e',
 }
 SOURCE_R7='21ba603c9db4b152c1927eb94a023a045fa5a277859c2e406d8a83edb9df3c32'

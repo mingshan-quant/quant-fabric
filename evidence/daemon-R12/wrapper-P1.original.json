@@ -1,0 +1,71 @@
+{
+  "Root_preflight_pass": false,
+  "Source": {
+    "bytes": 21886,
+    "path": "r19-update-handoff-race-independent-r1/daemon-R12-finalstage-binding-Main-preparation-Source-r1/Main_R12_original_daemon_finalstage_binding.Source.py",
+    "sha256": "c0ce2429b4957c6a2559b892256cd1221801e4f46ed9438af8a92f2f81ce1504"
+  },
+  "actual_backend_usage_fees": "UNKNOWN",
+  "checks": {
+    "author13_methods_independent_exit0": true,
+    "custody3_AST_exact_original_a055_and_approved": true,
+    "extra_assertions": 47,
+    "manifest9_whole": true
+  },
+  "configured_model": "inherited gpt-6.1-sol/ultra",
+  "decision": "PASS_FINITE_R12_THIN_WRAPPER_SOURCE_ONLY_NOT_MAIN_APPROVAL_OR_ROOT_GO",
+  "extra": {
+    "bytes": 2356,
+    "path": "r19-update-handoff-race-independent-r1/daemon-R12-running-Source-independent-RO-r1/WRAPPER_INDEPENDENT_EXTRA_CHECKS.json",
+    "sha256": "42aa4f41ab3a84c2024cf1a9a1f38ff3fadb5b85ea944408f3f2379c823a175a"
+  },
+  "extra_driver": {
+    "bytes": 5555,
+    "path": "r19-update-handoff-race-independent-r1/daemon-R12-running-Source-independent-RO-r1/independent_R12_wrapper_checks.Source.py",
+    "sha256": "cbae8b8143517e880d195d54b8f5f37bb7c72259a1798b6f7c07f66c71d49e60"
+  },
+  "findings": [
+    "Default plan has no SSH and all Root transport branches require explicit Main --execute-root. Local bind requires explicit Main running-Source decision, real new finite baseline and reviewed operator whole31169/70244. Local template/compile/P1 success is not authority.",
+    "Finite R12 targets only protected Source/owner and exact binding/Main decision pairs. Root relative destinations are restricted to PUB and four fixed filenames. A malicious extra filename is refused before remote stub invocation in local negative.",
+    "Fresh code requires original Root identity/budget, no R12 attempt, actual old running-case success, old restart record, static four-service equivalence, actual old2020156/birth124801366/pid/cmd/exe and twice identical service cut plus exact861-byte dropin preimage. Result is120sec finite baseline, not permission.",
+    "Actual operator invoked via -I -B -S real __main__/CLI with exact whole70244 both parent and child and new --adoption-decision-sha256. Prior unstarted decision flag is absent. No generic command or host surface added.",
+    "Three original custody functions AST-identical to reviewed a055/approved source. Captures only newly owned Popen/session, default reaper,90s deadline,32KiB stdout/16KiB stderr, own-session kill/reap and final cleanup. Real local tiny child normal/overflow/deadline regressions pass.",
+    "Original R2 stream contract retained precisely: safe existing Root0700 parent guard before spawn; bounded capture/reap; parent recheck; post-capture OEXCL/NOFOLLOW0600 file write and fsync for both raw streams; only then assert child exit/status, stderr absence and JSON. This is not prefork raw persistence.",
+    "Independent local tail tests use actual emitted AST and unchanged original Main BASE create function with synthetic captured nonzero/stderr/invalidJSON/empty-custody/valid cases; both raw streams, including zero-byte stderr, persist before result assertions. Public diagnostics contain only paths/sizes/hashes and no synthetic secret.",
+    "Existing Main Root transport source and fixed SSH remain unchanged. No Root/network/Windows/02/service action executed by reviewer. Root protected preflight/CAS/reload/restart and first real hook/consumption remain Main evidence gates."
+  ],
+  "manifest": {
+    "bytes": 1720,
+    "path": "r19-update-handoff-race-independent-r1/daemon-R12-finalstage-binding-Main-preparation-Source-r1/MANIFEST.json",
+    "sha256": "5d0f5e1b0a6670ea0028740bc94995118e96658f196d7fc358da70efecd06fa9"
+  },
+  "nonblocking_label_debt": [
+    "Wrapper opening docstring retains operator3be5 historical label while executable OP_SHA is70244; assertion code FIXED_UNSTARTED_PREIMAGE remains historical label but checks running-case facts. Neither grants unstarted authority; do not call labels current proof."
+  ],
+  "operator_P1": {
+    "bytes": 4407,
+    "path": "r19-update-handoff-race-independent-r1/daemon-R12-running-Source-independent-RO-r1/INDEPENDENT_R12_RUNNING_OPERATOR_SOURCE_P1_R1.json",
+    "sha256": "46761a8ac060cc3b08963e28f0749fec65cdcfb0850697ede6e29c1e99cc6f91"
+  },
+  "parent_unchanged_top_level_functions": [
+    "create",
+    "enc",
+    "info",
+    "prepare_sources",
+    "sha"
+  ],
+  "parent_wrapper": {
+    "bytes": 21857,
+    "path": "r19-update-handoff-race-independent-r1/daemon-R11-finalstage-binding-Main-preparation-Source-r2/Main_R11_original_daemon_finalstage_binding.Source.py",
+    "sha256": "9f941e841b15d4de80ea7e031b90f0d97532e71b6373cbc02f726e89d40c8f49"
+  },
+  "rerun": {
+    "bytes": 1070,
+    "path": "r19-update-handoff-race-independent-r1/daemon-R12-running-Source-independent-RO-r1/WRAPPER_WHOLE_AND_13_RERUN.json",
+    "sha256": "0590894a3b8844a2c0fff2873f73a3f73ea6ff5839f434e581327925d79cae05"
+  },
+  "reviewed_at": "2026-10-21T17:39:13.797580+00:00",
+  "reviewer": "/root/r19_212_git_source_release",
+  "runtime_adoption_proven": false,
+  "schema": "R12_Main_thin_wrapper_nonauthor_P1_v1"
+}

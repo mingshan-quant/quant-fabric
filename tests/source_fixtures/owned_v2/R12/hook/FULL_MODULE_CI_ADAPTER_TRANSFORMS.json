@@ -1,0 +1,72 @@
+{
+  "schema": "R12_complete_module_CI_exact_adaptations_v1",
+  "original_tests_preserved": true,
+  "stdlib_or_hook_globals_injected": false,
+  "project_imports_are_explicit_fixtures": true,
+  "Root_actual_journal_or_private_configuration_copied": false,
+  "scope_build_and_budget_author_actual_whole_checks_replaced_only_in_CI": true,
+  "adapters": [
+    {
+      "original_path": "tests/source_fixtures/owned_v2/R12/hook/test_complete_namespace_67.Source.py",
+      "adapter_path": "tests/test_daemon_R12_full_namespace.py",
+      "replacements": [
+        {
+          "before": "D=Path(__file__).resolve().parent;R=D.parent.parent",
+          "after": "R=Path(__file__).resolve().parents[1];D=R/'tests/source_fixtures/owned_v2/R12/hook'",
+          "count": 1
+        },
+        {
+          "before": "D/'self_operating_daemon.fixed-r12.Source.py'",
+          "after": "R/'runtime/hub/self_operating_daemon.py'",
+          "count": 2
+        },
+        {
+          "before": "buildpath=R/'actual-Root-threeleaf-unissued-forward-r12-construction-20261021-r1/scope.BUILD.actual.json'",
+          "after": "buildpath=D/'SYNTHETIC-minimal-build.fixture.json'",
+          "count": 1
+        },
+        {
+          "before": "hashlib.sha256(buildpath.read_bytes()).hexdigest()==ns['_R9_BUILD_SHA'],'actual_R12_build_whole'",
+          "after": "hashlib.sha256(buildpath.read_bytes()).hexdigest()=='8e7d7d5ccc0d279974bd4559ac9b6c1d45efddd70942af4803179de732f50576','synthetic_minimal_build_fixture_whole_not_Root_proof'",
+          "count": 1
+        },
+        {
+          "before": "'actual_original24argv'",
+          "after": "'synthetic24argv_shape_only'",
+          "count": 1
+        },
+        {
+          "before": "budgetraw=(R/'Main-R10-single-issuer-measurement-budget-r2/MAIN_R10_SINGLE_ISSUER_MEASUREMENT_BUDGET_R2.json').read_bytes();ok(hashlib.sha256(budgetraw).hexdigest()==ns['_R9_BUDGET_SHA'],'actual_Main_budget_whole')",
+          "after": "ok(ns['_R9_BUDGET_SHA']=='ed4f1f6b83662953ac9fd51f151101853e5c01241d4aac887fd2deb03590cd4c','frozen_Source_budget_hash_only_not_actual_private_budget_read')",
+          "count": 1
+        },
+        {
+          "before": "'R10 ScopeBuild bytes','Main budget bytes'",
+          "after": "'Explicit synthetic ScopeBuild input, not Root config','Frozen Source budget hash only, not private budget read'",
+          "count": 1
+        },
+        {
+          "before": "# Actual h ScopeBuild/receipt and budget whole bytes, registry/policy are explicit\n# status fixtures. Production protected-file reader is not asserted qualified here.",
+          "after": "# CI minimal build/status/registry inputs are explicit synthetic fixtures.\n# Production protected configuration, budget and Native reader are not qualified here.",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "original_path": "tests/source_fixtures/owned_v2/R12/hook/test_complete_namespace_real19.Source.py",
+      "adapter_path": "tests/test_daemon_R12_full_namespace_real_children.py",
+      "replacements": [
+        {
+          "before": "D=Path(__file__).resolve().parent",
+          "after": "R=Path(__file__).resolve().parents[1];D=R/'tests/source_fixtures/owned_v2/R12/hook'",
+          "count": 1
+        },
+        {
+          "before": "D/'self_operating_daemon.fixed-r12.Source.py'",
+          "after": "R/'runtime/hub/self_operating_daemon.py'",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

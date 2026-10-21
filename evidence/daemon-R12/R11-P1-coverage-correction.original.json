@@ -1,0 +1,62 @@
+{
+  "Root_writes": false,
+  "Source_refs_all_whole_match": true,
+  "actual_Root_RO_ref": {
+    "bytes": 4991,
+    "path": "actual-Root-r11-first-hook-independent-RO-r1/01-actual-j-e1-hook-state-Source-and-Worker-RO.stdout.json",
+    "sha256": "157bef218d366256d76ae5bceb83486f37194c7d866a11870855b798acd9694b"
+  },
+  "actual_Root_utc": "2026-10-21T17:15:20.576651+00:00",
+  "actual_hook_public": {
+    "advance_attempts": null,
+    "attempts": null,
+    "child_capture_status": null,
+    "exception_class": null,
+    "last_attempt_unix": null,
+    "last_observe_unix": null,
+    "last_successful_observe_epoch": null,
+    "observe_attempts": null,
+    "observed_epoch": null,
+    "observed_status": "HOLD_PREFLIGHT",
+    "operation": null,
+    "outcome": null,
+    "owned_child_pid": null,
+    "phase": null,
+    "public_code": "NameError",
+    "returncode": null,
+    "stderr_sha256": null,
+    "stdout_sha256": null,
+    "target_epoch": null
+  },
+  "actual_j_e1_files": {
+    "issued-grant.json": {
+      "exists": false
+    },
+    "policy.json": {
+      "exists": false
+    },
+    "publication.json": {
+      "exists": false
+    },
+    "registration-intent.json": {
+      "exists": false
+    }
+  },
+  "actual_new_daemon_identity": {
+    "argv_count": 17,
+    "cmdline_sha256": "119dbf406ffc158ccf11fbb2d9001c1f5bf1f2192b14292f96172835f38d212a",
+    "pid": 2020156,
+    "start_ticks": 124801366
+  },
+  "boundary": "Root observed NameError class only. Local actual imports prove constructible missing-re NameError at fullSource3548; not a Root traceback assertion. Prior independent tests injected re in fragment namespace and missed full-global integration. No elapsed-window grant or old Source repair performed.",
+  "decision": "HOLD_FOR_FULL_DAEMON_GLOBAL_BINDING_SOURCE_FIX",
+  "fees_backend": "UNKNOWN",
+  "local_counterexample_ref": {
+    "bytes": 694,
+    "path": "r19-update-handoff-race-independent-r1/R11-hook-mechanical-independent-RO-r1/ACTUAL_MISSING_GLOBAL_RE_SOURCE_FIRST_FAILURE_R2.json",
+    "sha256": "f6b6381e628ac38b2869f720daa2ef6fd9b4b1de487a46c5be0c79fe3e268455"
+  },
+  "previous_P1_preserved_sha256": "45ad8f29e7fd3fe4d8ad16d5414dfd6d0974d7005cb929d924060e6380c4c0ad",
+  "reviewer": "/root/r19_root_v2_core_functional_review",
+  "schema": "R11_mechanical_P1_runtime_coverage_correction_v1"
+}

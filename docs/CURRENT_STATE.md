@@ -6,6 +6,6 @@
 
 原导航静态基线 `ccf383ae72b81acd4e3eba7f6f269e0ced70914e` 保留为历史入口锚点。
 
-Root有限来源前向：[local10与恢复映射](../evidence/root101-owned-v2-local10-source-forward.json)；Worker213字节保持，实际采用读02。
+当前Root源码：[RUN341/Native391及有限控制](ROOT341_SOURCE_CANDIDATE.md)，[原字节映射](../evidence/root101-owned-v2-combined341-source-forward.json)；加载和经营结果读02。
 
-A3构建：[完整来源与重建](../evidence/root101-owned-v2-A3-source-forward.json)；Root三件前向、其余98件复用。生产状态仍读02。
+[R12源码候选](../evidence/daemon-R12-source-forward.json)：70244/c0ce/d92；旧R11缺re失败保留，采用读02。

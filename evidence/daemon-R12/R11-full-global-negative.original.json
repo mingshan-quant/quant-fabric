@@ -1,0 +1,25 @@
+{
+  "Root_actions": false,
+  "Root_actual_trace_not_observed": true,
+  "Source_sha256": "692ac6ef8134750b92f3ed01af73c2970f8557d84ee13985cc412c635154bf4c",
+  "after_stdlib_re_added_only_in_local_fixture": {
+    "epoch": 1,
+    "operation": "advance",
+    "phase": "PREPARE",
+    "status": "DUE_ORIGINAL_ADVANCE"
+  },
+  "before": {
+    "class": "NameError",
+    "full_Source_frames": [
+      {
+        "function": "_r9_choose_action",
+        "line": 3548
+      }
+    ],
+    "name": "re"
+  },
+  "fixture_snapshot_and_clock": true,
+  "fragment_line_numbers_restored": true,
+  "full_namespace_top_imports_from_actual_daemon": true,
+  "schema": "R11_full_Source_global_binding_counterexample_v2"
+}

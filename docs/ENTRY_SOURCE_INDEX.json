@@ -75,7 +75,15 @@
     "Worker213_rebuilt_for_Root_forward": false,
     "Root_A3_Source_forward": "evidence/root101-owned-v2-A3-source-forward.json",
     "Root_A3_Source_rebuild": "tools/source_build/owned_v2/rebuild_A3_RUN101.py",
-    "Root_A3_Source_rebuild_scope": "Exact Root101/profile/index/loader/manifest only; no Worker ZIP, service, grant or result",
-    "finite_900s_constructor": "tools/source_build/owned_v2/build_original_threeleaf_subject_R2.Source.py"
+    "Root_A3_Source_rebuild_scope": "Historical fixed A3 Source only; current canonical Source is RUN341; prior acceptance unchanged",
+    "finite_900s_constructor": "tools/source_build/owned_v2/build_original_threeleaf_subject_R2.Source.py",
+    "Root_current_Source_forward": "evidence/root101-owned-v2-combined341-source-forward.json",
+    "Root_current_Source_rebuild": "tools/source_build/owned_v2/rebuild_combined341_RUN101.py",
+    "Root_current_Source_scope": "RUN341 +Native391 Source reconstruction only; operator/hook Source not service adoption",
+    "R11_operator_Source_forward": "evidence/daemon-R11-source-forward.json",
+    "legacy831b_operator": "HISTORICAL_HOLD_NOT_CURRENT_ADOPTER",
+    "R11_operator_Source_disposition": "HISTORICAL_SOURCE_P1_PRESERVED; actual j692 hook running then HOLD_PREFLIGHT NameError; no first grant",
+    "R12_Source_forward": "evidence/daemon-R12-source-forward.json",
+    "R12_Source_scope": "70244 operator +c0ce wrapper +d92 full-hook Source candidates only; runtime adoption read02"
   }
 }

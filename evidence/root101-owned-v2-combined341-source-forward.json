@@ -1,0 +1,219 @@
+{
+  "schema": "R19_combined341_ReaderR2_g354a_Source_forward_v1",
+  "Source_only": true,
+  "runtime_GO": false,
+  "old_history_modified": false,
+  "Root_Source_count": 101,
+  "changed_Root_vs_A3": 7,
+  "unchanged_Root_vs_A3": 94,
+  "Native10_deduplicated_current_sources": 10,
+  "Worker213_changed": false,
+  "API_changed": false,
+  "strategy_or_market_or_costfacts_recomputed": false,
+  "parent_A3_forward": {
+    "path": "evidence/root101-owned-v2-A3-source-forward.json",
+    "bytes": 4928,
+    "sha256": "23a798522fa79a74b707a45fc466ce2634e66bc138b17af7975a2dcca84ce25d"
+  },
+  "programs": [
+    {
+      "target": "runtime/hub/deterministic_preengine_snapshot.py",
+      "parent": {
+        "bytes": 7649,
+        "sha256": "5d18c2e31e9a110f7d5fee740e6669fce7713fb849e89d96a52d9b7074b709d0"
+      },
+      "current": {
+        "bytes": 7649,
+        "sha256": "a1797c470a9090289b171e722cdf4fa692d2d572f2b4f35773ab9d634b62795e"
+      }
+    },
+    {
+      "target": "runtime/hub/deterministic_snapshot_query.py",
+      "parent": {
+        "bytes": 5580,
+        "sha256": "24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5"
+      },
+      "current": {
+        "bytes": 8884,
+        "sha256": "cc6c5e1d42cc87de0c90058d03e04fc299df56311ef5bd0359f4bf7a9d5cced5"
+      }
+    },
+    {
+      "target": "runtime/hub/qf_current_eligible_issuer_r8.py",
+      "parent": {
+        "bytes": 18269,
+        "sha256": "c29ed3a5e88c2e82cee32642e83487dc0981aaaaa3b9e9b32fef90bb63287185"
+      },
+      "current": {
+        "bytes": 18269,
+        "sha256": "8274e70aa5eea72e70df05c7545861fce53026b1617581c7e82764ec93ea7152"
+      }
+    },
+    {
+      "target": "runtime/hub/qf_current_reader_binding_r8_r2.py",
+      "parent": {
+        "bytes": 7732,
+        "sha256": "96d0dc7c969159e4c885dfd86a8e8878bac8987ad93f4502e49fd7594f22586f"
+      },
+      "current": {
+        "bytes": 7732,
+        "sha256": "acaa00a302d73800739e3a0588bec1665167c61efbd22be1d9cf93278d12cf7c"
+      }
+    },
+    {
+      "target": "runtime/hub/qf_current_reader_r8_r2.py",
+      "parent": {
+        "bytes": 40244,
+        "sha256": "3b60282a951c8846ce9ffae680972a91056c44f25ca7dbdd6edb5e9386605e24"
+      },
+      "current": {
+        "bytes": 43106,
+        "sha256": "b4c4336a0f35be460a45eb11217d7cd1b5761ab77f5246bbde4f975a0e69ee96"
+      }
+    },
+    {
+      "target": "runtime/hub/qf_typed_migration_r2/loaded.py",
+      "parent": {
+        "bytes": 13142,
+        "sha256": "71eb91668f1076a13c704a037f7738bd575be98e969b21a2474792cbd5a5bca6"
+      },
+      "current": {
+        "bytes": 13142,
+        "sha256": "cec3e5db0627f6590db754ed4a396d0c3b1a141c28d39a1fb6d8037963d56278"
+      }
+    },
+    {
+      "target": "runtime/hub/research_deterministic_grant.py",
+      "parent": {
+        "bytes": 72221,
+        "sha256": "5cbf050471b06eefb41d420c1c590a5eb6b43af7e42b8507e34c8bb14f5017e6"
+      },
+      "current": {
+        "bytes": 109455,
+        "sha256": "354a2ee3b6cf65e59351a5052fa9564d57d1cec7d5f4599120eb9c9818a531ec"
+      }
+    },
+    {
+      "target": "tools/source_build/owned_v2/build_original_threeleaf_subject_R2.h_recovery.Source.py",
+      "parent": null,
+      "current": {
+        "bytes": 34985,
+        "sha256": "f66ac070f4bcd16dcb803d60bd5617e55a5aa03ce4b6102fa99e30659af77b53"
+      }
+    }
+  ],
+  "operational_Source": [
+    {
+      "target": "tools/root_ops/original_daemon/Root_original_daemon_controlled_adoption.Source.py",
+      "parent": null,
+      "current": {
+        "bytes": 22336,
+        "sha256": "831b9d20aa187eefb90f22d0bda4e8facb4c6a2ba3bc7d23dcd603d6cfd6edb0"
+      }
+    },
+    {
+      "target": "runtime/hub/self_operating_daemon.py",
+      "parent": {
+        "bytes": 153778,
+        "sha256": "b0253199c1f6b63d905e8954403512bfe9242e4abf07924bdba06ecf582b5c39"
+      },
+      "current": {
+        "bytes": 191734,
+        "sha256": "a0557a7b5cf07f7c0b161e3dac47d6f16a262977e780ad6fa0ccf7fdcbeb724c"
+      }
+    }
+  ],
+  "refs": {
+    "RUN-build.original.json": {
+      "path": "evidence/owned-v2-combined341/RUN-build.original.json",
+      "bytes": 17398,
+      "sha256": "694919b80610d15fe04dd52ee328a4182f2f6c1629ae301e98b63c73d1c37dde"
+    },
+    "RUN-profile.original.json": {
+      "path": "evidence/owned-v2-combined341/RUN-profile.original.json",
+      "bytes": 26442,
+      "sha256": "1e8e9b06006927019b6868fc92b2d2fa7f9e0350f9ad185018259cde45b2fea6"
+    },
+    "RUN-index.original.json": {
+      "path": "evidence/owned-v2-combined341/RUN-index.original.json",
+      "bytes": 20684,
+      "sha256": "4d20ac795311da601c793e70110b5ee72b6ab0ce48f3432316075c9dbf18d2c9"
+    },
+    "Native-build.original.json": {
+      "path": "evidence/owned-v2-combined341/Native-build.original.json",
+      "bytes": 3445,
+      "sha256": "7bb2bf6aff76d52c8801ecf2a51b6393a333e4d1cf386788e3e48462db0584f4"
+    },
+    "Native-publication.original.json": {
+      "path": "evidence/owned-v2-combined341/Native-publication.original.json",
+      "bytes": 1347,
+      "sha256": "89ff3822320d20741ca90cb8828f6b260e89ea564af96e4d3f7bb146fc46ffce"
+    },
+    "Native-owners.original.json": {
+      "path": "evidence/owned-v2-combined341/Native-owners.original.json",
+      "bytes": 345,
+      "sha256": "2709627dd694beac8ca9993e79b685092f9538b1aa2b02e40ead82ba822258cb"
+    },
+    "combined-freeze.original.json": {
+      "path": "evidence/owned-v2-combined341/combined-freeze.original.json",
+      "bytes": 4632,
+      "sha256": "a7f2b70190b42add2d65543a495dfa0181c70f5503885c9aedbcc5d835aa37b5"
+    },
+    "independent-closure-P1.original.json": {
+      "path": "evidence/owned-v2-combined341/independent-closure-P1.original.json",
+      "bytes": 6851,
+      "sha256": "d7679bd79ec6ab9e78ace1a754f99dd47d1bc293b9081833311a4ec656aa4f89"
+    },
+    "grant-builder-freeze.original.json": {
+      "path": "evidence/owned-v2-combined341/grant-builder-freeze.original.json",
+      "bytes": 3725,
+      "sha256": "65f09085332d52dd138d759fa51d6cbf6d6746e70a6f27571f573f378a330f8b"
+    },
+    "operator-freeze.original.json": {
+      "path": "evidence/owned-v2-combined341/operator-freeze.original.json",
+      "bytes": 1314,
+      "sha256": "966451387d7706630d4356684f3e71be6cfe2f5e0d2d9e4c0e12dfe7559607ed"
+    },
+    "operator-Main-review.original.json": {
+      "path": "evidence/owned-v2-combined341/operator-Main-review.original.json",
+      "bytes": 1570,
+      "sha256": "cd06f9d7a9824282c83ba56b8d3d69c2a95684215f87527178f3650dcf221df9"
+    },
+    "hook-freeze.original.json": {
+      "path": "evidence/owned-v2-combined341/hook-freeze.original.json",
+      "bytes": 3327,
+      "sha256": "fa61d411eff94f78a014973e68c7133f0f396a1b38a231e9423f2328e2fb390f"
+    },
+    "hook-independent-P1.original.json": {
+      "path": "evidence/owned-v2-combined341/hook-independent-P1.original.json",
+      "bytes": 3599,
+      "sha256": "1ed7726d5d042d6fc850ffcdda177af7de50bf4430eda74488cddf49fe836d76"
+    },
+    "hook-fragment.Source.py": {
+      "path": "tests/source_fixtures/owned_v2/R10-hook/fixed_r10_tick.fragment.Source.py",
+      "bytes": 37917,
+      "sha256": "9cad76230c7bb97810118d0d6400402b6eddcbec90d9dfe0569aa21cfadc6883"
+    },
+    "hook-real19.original.py": {
+      "path": "tests/source_fixtures/owned_v2/R10-hook/test_bounded_child_real.Source.py",
+      "bytes": 10915,
+      "sha256": "30a121127a3f7e340c19f49c9afff4041979f16db1a83d5c0369ae6b0fa4e5ad"
+    },
+    "grant-builder-P1.original.json": {
+      "path": "evidence/owned-v2-combined341/grant-builder-P1.original.json",
+      "bytes": 4104,
+      "sha256": "18818d2f38f889e780c06b9b2eea4ec5ae2826d920b9bdc29f6b720ef1c22e04"
+    },
+    "ReaderR2-independent.original.json": {
+      "path": "evidence/owned-v2-combined341/ReaderR2-independent.original.json",
+      "bytes": 5042,
+      "sha256": "62a7e98b99cdbce96ebd4d55e69cf85361f05c800c25cf0fe6946ca214f5f6a3"
+    }
+  },
+  "new_RUN_directory": "11_packages/research_supply/run-source-341b36e4f95b64cd95fc8a971c63151d5b9cb221b9a4248526b47f2403b93ae7/runtime",
+  "new_Native_directory": "11_packages/research_supply/issuer-source-391172a7be240478540e0f5d80f404ae77c54f7760228e81de6cc7f2006b7520/runtime",
+  "source_publication_not_runtime_or_research_acceptance": true,
+  "cost_backend_response_model": "UNKNOWN",
+  "configured_model": "inherited gpt-6.1-sol/ultra",
+  "original_Mission_deadlines_costs_T_run_preserved": true
+}

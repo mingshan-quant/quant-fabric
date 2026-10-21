@@ -15,6 +15,19 @@ on:
       - 'evidence/root101-owned-v2-local10-*.json'
       - 'evidence/root101-owned-v2-A3-*.json'
       - 'evidence/owned-v2-A3/**'
+      - 'evidence/root101-owned-v2-combined341-*.json'
+      - 'evidence/owned-v2-combined341/**'
+      - 'tools/validate_combined341_source.py'
+      - 'tools/validate_daemon_r11_source.py'
+      - 'tools/validate_daemon_r12_source.py'
+      - 'evidence/daemon-R12*'
+      - 'evidence/daemon-R12/**'
+      - 'tests/test_daemon_R12_*.py'
+      - 'evidence/daemon-R11*'
+      - 'evidence/daemon-R11/**'
+      - 'tests/test_daemon_R11_*.py'
+      - 'tests/test_combined341_*.py'
+      - 'tests/test_reader2_*.py'
       - 'evidence/owned-v2-builder900/**'
       - 'tools/source_build/owned_v2/**'
       - 'tools/root_ops/**'
@@ -42,14 +55,26 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Compile text and check fixed Source layout fixtures without runtime imports
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # official v5.6.0
+        with:
+          python-version: '3.11.15'
+      - name: Whole Source contracts and isolated temporary-fixture regressions
         run: |
           python3 --version
           python3 -I -B tools/validate_worker_source_candidate.py
           python3 -I -B tests/test_worker_source_contract.py -v
           python3 -I -B -S tests/test_parent_participant_boot.py
           python3 -I -B -S tests/test_owned_v2_inventory_budget.py -v
-          python3 -I -B -S tests/test_owned_v2_A3_contract.py -v
-          python3 -I -B -S tests/test_owned_v2_A3_rebuild.py -v
-          python3 -I -B -S tests/test_owned_v2_api_compile_once.py
-          python3 -I -B -S tests/test_owned_v2_A3_closure.py
+          python3 -I -B -S tests/test_owned_v2_A3_contract.py Fixed900Constructor -v
+          python3 -I -B -S tests/test_combined341_source.py -v
+          python3 -I -B -S tests/test_reader2_legal_sidecar.py
+          python3 -I -B -S tests/test_reader2_generation_negative.py
+          python3 -I -B -S tests/test_combined341_loaded_source.py
+          python3 -I -B -S tests/source_fixtures/owned_v2/R10-hook/test_bounded_child_real.Source.py
+          python3 -I -B -S tests/test_daemon_R11_supersede.py
+          python3 -I -B -S tests/test_daemon_R11_source_boundary.py -v
+          python3 -I -B -S tests/test_daemon_R12_running.py
+          python3 -I -B -S tests/test_daemon_R12_transport.py
+          python3 -I -B -S tests/test_daemon_R12_full_namespace.py
+          python3 -I -B -S tests/test_daemon_R12_full_namespace_real_children.py
+          python3 -I -B -S tests/test_daemon_R12_source_boundary.py

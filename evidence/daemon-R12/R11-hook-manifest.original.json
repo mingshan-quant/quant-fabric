@@ -1,0 +1,87 @@
+{
+  "Root_or_business_actions": false,
+  "actual_Native_receipt": {
+    "bytes": 491,
+    "path": "11_packages/research_supply/intake-f0586fdb9bb14077995ccd70b89159b73312bc984f159fd926888238f1dc76c7/delegation-receipt.json",
+    "sha256": "72d82345dd3b8ab1c3a68cac761713b7ce8c39fadedda0dbf1a15d20733deabf"
+  },
+  "actual_R10_budget": {
+    "bytes": 2357,
+    "path": "MAIN_R10_SINGLE_ISSUER_MEASUREMENT_BUDGET_R2.json",
+    "sha256": "ed4f1f6b83662953ac9fd51f151101853e5c01241d4aac887fd2deb03590cd4c"
+  },
+  "actual_build": {
+    "bytes": 9354,
+    "sha256": "49f60e88dc4cda1ddd48038e641095a99668151ea70a8b0d589a93ebbe457321"
+  },
+  "actual_daemon_loaded_Source": "UNKNOWN",
+  "actual_scope": {
+    "bytes": 6005,
+    "sha256": "a51b24f9b372cb0dade8b16730df09c7dff7a16ef47faaf5e6a239969ed2d52a"
+  },
+  "decision": "AUTHOR_ACTUAL_BINDINGS_AND67_PLUS19_LOCAL_TESTS_PENDING_INDEPENDENT_REVIEW",
+  "files": {
+    "ACTUAL_NATIVE_BINDING_PROOF.json": {
+      "bytes": 1140,
+      "sha256": "857a67497c7c33b747b7cae59f8372e3eae76210bd57c7a9ab1f1083ba51b367"
+    },
+    "AST_MECHANICAL_BINDING_CHECKS.json": {
+      "bytes": 629,
+      "sha256": "1eade741defbd4db9bed39efe0d8b879d6b9b81276e54cc9995eac0f5d3b1885"
+    },
+    "AUTHOR_R11_67_CONTROLS.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "AUTHOR_R11_67_CONTROLS.stdout.txt": {
+      "bytes": 6105,
+      "sha256": "63be72e335daec8ee6efdb092c6604d8563e63f106353734e5b58389be6737d7"
+    },
+    "AUTHOR_R11_REAL19_PIPE_CUSTODY_AND_WAIT.stderr.txt": {
+      "bytes": 2706,
+      "sha256": "878d81c37366fe84596727bc6738842b682a5fd97eb641393621de631c1f055c"
+    },
+    "AUTHOR_R11_REAL19_PIPE_CUSTODY_AND_WAIT.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "INITIAL_WT_DRIFT_AUTHOR_R11_67_CONTROLS.stderr.txt": {
+      "bytes": 896,
+      "sha256": "6bb850f85413bd0d8fd664500fd24114337e9eed0b2c0c038d7a61cd2946a734"
+    },
+    "INITIAL_WT_DRIFT_AUTHOR_R11_67_CONTROLS.stdout.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "R10_TO_R11_EXACT_BINDING.diff": {
+      "bytes": 4466,
+      "sha256": "06675df9dd15e9332d5b492b481eaeba7e181500e8bfd226c37caf516d5d5d72"
+    },
+    "SOURCE_FREEZE_CARD.md": {
+      "bytes": 778,
+      "sha256": "b1247deaccb83aab4d194e76fa529937e6debf98754adc91c06ad698a7404b8d"
+    },
+    "fixed_r11_tick.fragment.Source.py": {
+      "bytes": 37915,
+      "sha256": "d353cefaf26c4fc7b257127d3daa159ce7cb04e02986a084ad4676b2d95010cf"
+    },
+    "original-b025-reconstructed-whole.Source.py": {
+      "bytes": 153778,
+      "sha256": "b0253199c1f6b63d905e8954403512bfe9242e4abf07924bdba06ecf582b5c39"
+    },
+    "self_operating_daemon.fixed-r11.Source.py": {
+      "bytes": 191732,
+      "sha256": "692ac6ef8134750b92f3ed01af73c2970f8557d84ee13985cc412c635154bf4c"
+    },
+    "test_bounded_child_real.Source.py": {
+      "bytes": 10915,
+      "sha256": "8ff6ba6584a3243b9e79527321f694bdd415fa3482f555837c40d9ff367673e5"
+    },
+    "test_fixed_r11_hook.Source.py": {
+      "bytes": 11491,
+      "sha256": "a6082c396109bbe1c61549bb7794e68188872ec29157d95f876973eeee349380"
+    }
+  },
+  "model_cost": "UNKNOWN",
+  "schema": "actual_R11_original_daemon_single_hook_Source_freeze_v1"
+}

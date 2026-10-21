@@ -38,6 +38,41 @@ TERMINAL = {'completed', 'success', 'failed', 'partial', 'rejected', 'cancelled'
 SHA = re.compile('[0-9a-f]{64}')
 _IMPORTED_SELF_SHA = sha(Path(__file__).read_bytes())
 _PROSPECTIVE_REGISTRY = ContextVar('deterministic_prospective_registry',default=None)
+RECOVERY_DECISION = '04_reports/r19-owned-v2-r8e1-unmaterialized-recovery-r1/Main-expired-unstarted-recovery-decision.json'
+RECOVERY_OLD_GRANT = {'path':'11_packages/research_supply/economic-loop-c01-finite-det-r19v2-r19ft921f-e1/issued-grant.json',
+    'sha256':'21f8b0b17c8ae2803930f53d973d7a0c24e430d4e161d703930aae10e27754d7'}
+RECOVERY_OLD_POLICY = {'path':'11_packages/research_supply/economic-loop-c01-finite-det-r19v2-r19ft921f-e1/policy.json',
+    'sha256':'7c38d09719204dd85329e84b5205977055c7a620685c8bf3cb5931e46523b393'}
+RECOVERY_LIMITS = {'cumulative_reserved_executions':4,'old_reserved_executions':1,
+    'old_reserved_worker_seconds':300,'old_actual_worker_seconds':None,
+    'new_executions':3,'new_wall_seconds':900,'new_cpu_seconds':540,
+    'new_persistent_bytes':805306368,'new_output_bytes':402653184,
+    'actual_execution_ceiling':3,'parallel':1,'paid_API_calls':0}
+RECOVERY_TASK_IDS = ('ft9-first-real-research-20261018-r1-owned-v2-bnb-001',
+    'ft9-first-real-research-20261018-r1-owned-v2-btc-001',
+    'ft9-first-real-research-20261018-r1-owned-v2-eth-001')
+RECOVERY_CUT_SPEC = {'schema_version':'hermes_deterministic_unmaterialized_recovery_cut_v1',
+    'location':'new_epoch1_policy_dir/recovery-unmaterialized-cut.json',
+    'signer':'original_qualified_issuer_same_key_DOMAIN',
+    'history':'verify_frozen_only_no_current_TaskID_absence'}
+EXPIRED_RECOVERY_DECISION = '04_reports/r19-owned-v2-h-expired-unmaterialized-recovery-r2/Main-expired-unmaterialized-recovery-decision.json'
+EXPIRED_OLD_GRANT = {'path':'11_packages/research_supply/economic-loop-c01-finite-det-r19v2-r19ft921h-e1/issued-grant.json',
+    'sha256':'7be0f51bba44f853dc204b09f56962cda63aedafc722f423f101b54a6dcb5018'}
+EXPIRED_OLD_POLICY = {'path':'11_packages/research_supply/economic-loop-c01-finite-det-r19v2-r19ft921h-e1/policy.json',
+    'sha256':'db432962f55c810ab51050b2f81f96a74bfe48e8b435b3f5f3e23c77f3757fe9'}
+EXPIRED_OLD_INTENT = {'path':'11_packages/research_supply/economic-loop-c01-finite-det-r19v2-r19ft921h-e1/registration-intent.json',
+    'sha256':'c07913b980affd7049a9e5f848e09d197363849bcc90bd81b8a2e243e69a007a'}
+EXPIRED_OLD_DELEGATION = {'path':'11_packages/research_supply/intake-3e46c59071edc5bf48e1402d5aabb108afcb5de27938228ce9a5c75ec937d3fc/delegation-receipt.json',
+    'sha256':'d1e25594c690f8e7f8050012f935f1d30096a234eaf411ffdfb15f58110f3244'}
+EXPIRED_OLD_REVOCATION = {'path':'11_packages/research_supply/economic-loop-c01-finite-det-r19v2-r19ft921h-e1/revocation.json',
+    'sha256':'739e3431fd57abafeae8fdaf8da35a770a54d177cd741b4f03d890597944a735'}
+EXPIRED_DISPOSITION = {'status':'EXPIRED_UNMATERIALIZED','actual_worker_seconds':None,
+    'no_refund':True,'not_success':True}
+EXPIRED_RECOVERY_LIMITS = {'cumulative_reserved_executions':5,'old_reserved_executions':2,
+    'old_reserved_worker_seconds':600,'old_actual_worker_seconds':None,
+    'new_executions':3,'new_wall_seconds':900,'new_cpu_seconds':540,
+    'new_persistent_bytes':805306368,'new_output_bytes':402653184,
+    'actual_execution_ceiling':3,'parallel':1,'paid_API_calls':0}
 
 
 def require(ok, reason):
@@ -487,6 +522,462 @@ def epoch_predecessor(root, scope_ref, scope, prior, pointer, registry):
             for t in states.values()), 'predecessor_unknown_work')
 
 
+def recovery_authority(root, scope_ref, scope, prior, pointer, registry, policy=None):
+    """One fixed revoked R8e1 bridge; a reviewed dependency is not caller authority."""
+    if scope.get('max_total_executions') == 5:
+        return expired_unmaterialized_authority(root,scope_ref,scope,prior,pointer,registry,policy)
+    require(prior.get('delegation') != scope_ref and scope.get('schema_version') == RUN_ISSUER_SCHEMA,
+            'recovery_new_RUN_scope_only')
+    plan = epoch_plan(root, scope)
+    require(scope['max_epochs'] == 3 and scope['max_total_executions'] == 4 and
+            type(scope['revocation_generation']) is int and scope['revocation_generation'] > 8,
+            'recovery_explicit_cumulative_four')
+    refs = [r for row in plan['epochs'] for item in row['catalog'] for r in item['dependencies']
+            if r.get('path') == RECOVERY_DECISION]
+    require(len(refs) == 1 and refs[0] in plan['epochs'][0]['catalog'][0]['dependencies'],
+            'recovery_unique_reviewed_dependency')
+    decision_ref = refs[0]; decision = obj(root, decision_ref)
+    fields = {'schema_version','mission','batch','owner_source','Main_scope_ref','initial_budget_ref',
+        'decided_by','decided_at','old_grant','old_policy','old_delegation','old_registration_intent',
+        'old_revocation','old_publication_intent','old_active_program','new_profile','new_generation',
+        'limits','absence_cut','original_T_run_and_deadlines_unchanged','old_unknown_not_refunded',
+        'old_failed_tasks_not_retried'}
+    require(set(decision) == fields and decision['schema_version'] == 'Main_R8e1_unmaterialized_recovery_v1'
+            and decision['mission'] == MISSION and decision['batch'] == BATCH
+            and decision['owner_source'] == scope['owner_source'] and decision['decided_by'] == 'Main'
+            and all(decision[k] is True for k in ('original_T_run_and_deadlines_unchanged',
+                'old_unknown_not_refunded','old_failed_tasks_not_retried')),
+            'recovery_finite_Main_decision')
+    require(decision['Main_scope_ref'] == {'path':'MAIN_FINITE_OWNED_OBJECT_POLICY_SCOPE_DECISION_R1.json',
+        'sha256':'2eb8481427ae222de083c9a35124f31b2d114083f0b7141c80901b0da59ebf7c'} and
+        decision['initial_budget_ref'] == {'path':'MAIN_OWNED_V2_FIRST_COST_BUDGET_AND_INITIAL_CAPTURE_R1.json',
+        'sha256':'e01d4a0bf763d6e3070099281f7275a531ccdb2baa9d42abdf857eba2cf2eee1'} and
+        encoded(decision['limits']) == encoded(RECOVERY_LIMITS) and
+        decision['absence_cut'] == RECOVERY_CUT_SPEC, 'recovery_exact_Main_bounds')
+    ref(root, decision['Main_scope_ref']); ref(root, decision['initial_budget_ref'])
+    require(decision['new_profile'] == scope['consumer_load_profile'] and
+            type(decision['new_generation']) is int and
+            decision['new_generation'] == scope['revocation_generation'] and
+            timestamp(decision['decided_at']) <= timestamp(plan['epochs'][0]['not_before']),
+            'recovery_reviewed_successor')
+    require(decision['old_grant'] == RECOVERY_OLD_GRANT and decision['old_policy'] == RECOVERY_OLD_POLICY
+            and decision['old_delegation'] == prior['delegation'] and
+            sha(encoded(prior)) == RECOVERY_OLD_POLICY['sha256'] and
+            prior['epoch'] == 1 and prior['revocation_generation'] == 8,
+            'recovery_fixed_old_R8e1')
+    old_grant, old_scope = signed_grant(root, RECOVERY_OLD_GRANT, live=False)
+    require(old_grant['policy'] == prior and old_scope['revocation_generation'] == 8 and
+            old_scope['consumer_load_profile']['sha256'] ==
+            '745ac78a8b415d5c2dac6745267c6374072691ab68faf164413c1dab824c7f80',
+            'recovery_original_old_scope')
+    require(scope['consumer_owners']['main'] == old_scope['consumer_owners']['main'] ==
+            {'path':'06_services/cloud-hub-api/main.py',
+             'sha256':'f06595d25f3e1120297629bbae5d63cc1a992bfea1f3627f14aaeb8e210f2456'} and
+            scope['source_pins']['v8_canonical_kernel.py'] == old_scope['source_pins']['v8_canonical_kernel.py'] ==
+            '20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97' and
+            scope['limits'] == old_scope['limits'], 'recovery_original_acceptance_pairing_and_caps')
+    old_epochs = epoch_plan(root,old_scope)['epochs']
+    for index,(old_row,new_row) in enumerate(zip(old_epochs,plan['epochs'])):
+        require(len(old_row['catalog']) == len(new_row['catalog']) == 1 and
+                old_row['limits'] == new_row['limits'], 'recovery_three_original_leaf_limits')
+        old_item,new_item = old_row['catalog'][0],new_row['catalog'][0]
+        old_program,new_program = obj(root,old_item['program']),obj(root,new_item['program'])
+        require({k:v['sha256'] for k,v in old_item['execution_inputs'].items()} ==
+                {k:v['sha256'] for k,v in new_item['execution_inputs'].items()} and
+                old_program['cost_model'] == new_program['cost_model'] and
+                old_program['budget'] == new_program['budget'] and
+                old_program['trials'][0]['research_identity'] == new_program['trials'][0]['research_identity'],
+                'recovery_same_three_economic_computations')
+        for program in (old_program,new_program):
+            trial = program['trials'][0]
+            task = obj(root,{'path':trial['task_payload_path'],'sha256':trial['task_payload_sha256']})
+            require(task['task_id'] == RECOVERY_TASK_IDS[index], 'recovery_same_three_task_ids')
+    old_plan = verify_policy(root, prior, registry, live=False)
+    require(old_plan['grant'] == RECOVERY_OLD_GRANT and old_plan['total_reserved_executions'] == 1
+            and old_plan['receipt']['reserved_executions'] == 1
+            and old_plan['receipt']['reserved_worker_seconds'] == 300
+            and old_plan['receipt']['actual_worker_seconds'] is None,
+            'recovery_old_reservation_retained')
+    old_base = policy_dir(prior)
+    require(decision['old_registration_intent']['path'] == str(old_base/'registration-intent.json') and
+            obj(root, decision['old_registration_intent'],16777216) == old_plan and
+            decision['old_revocation']['path'] == str(old_base/'revocation.json'),
+            'recovery_original_history_refs')
+    revoke_record = obj(root, decision['old_revocation'],16777216)
+    unsigned = {k:v for k,v in revoke_record.items() if k != 'signature'}
+    expected = hmac.new(key(root),DOMAIN+encoded(unsigned),hashlib.sha256).hexdigest()
+    require(type(revoke_record.get('signature')) is str and
+            hmac.compare_digest(revoke_record['signature'],expected) and
+            set(unsigned) == {'schema_version','grant','delegation','registry_before',
+                'registry_after','at_utc','no_refund'} and
+            revoke_record['schema_version'] == 'hermes_deterministic_revoke_v1' and
+            revoke_record['grant'] == RECOVERY_OLD_GRANT and revoke_record['delegation'] == prior['delegation']
+            and revoke_record['no_refund'] is True, 'recovery_original_revoke_HMAC')
+    before = decode(revoke_record['registry_before']); after = copy.deepcopy(before)
+    require(before['development_supply'] == decode(old_plan['registry_after'])['development_supply'],
+            'recovery_revoke_original_preimage')
+    after['development_supply']['enabled'] = False
+    after['development_supply']['revocation_path'] = str(old_base/'revocation.json')
+    require(encoded(after).decode() == revoke_record['registry_after'] and
+            encoded(registry) == encoded(after) and pointer == after['development_supply'] and
+            timestamp(prior['expires_at']) <= timestamp(revoke_record['at_utc']),
+            'recovery_exact_disabled_preimage')
+    folder = old_base/'requests/001'
+    require(decision['old_publication_intent']['path'] == str(folder/'publication-intent.json') and
+            decision['old_active_program']['path'] == str(folder/'active-program.json') and
+            not physical(root,folder/'prepublication-validation.json').exists() and
+            not physical(root,folder/'publication.json').exists(), 'recovery_uncommitted_partial_only')
+    tx = obj(root,decision['old_publication_intent'],16777216)
+    program = obj(root,prior['catalog'][0]['program'])
+    program.update(enabled=True,registered=True,deterministic_grant=RECOVERY_OLD_POLICY)
+    require(obj(root,decision['old_active_program']) == program and
+            tx['catalog'] == prior['catalog'][0] and tx['grant'] == RECOVERY_OLD_GRANT and
+            tx['program'] == decision['old_active_program'] and
+            tx['before'] == revoke_record['registry_before'] and
+            tx['task_write'] is False and tx['economic_acceptance'] is False and
+            type(tx['new_model_calls']) is int and tx['new_model_calls'] == 0,
+            'recovery_original_partial_intent')
+    visible = decode(tx['before'])
+    for row in visible['programs']:
+        if row.get('enabled'):
+            row.update(enabled=False,historical_economic_result_preserved=True,
+                       completed_followed_by=decision['old_active_program'])
+    require(not any(r['path'] == decision['old_active_program']['path'] for r in visible['programs']),
+            'recovery_old_program_not_already_visible')
+    visible['programs'].append(dict(enabled=True,**decision['old_active_program']))
+    require(encoded(visible).decode() == tx['after'], 'recovery_exact_partial_CAS_formula')
+    row = plan['epochs'][0]
+    if policy is not None:
+        require(policy['epoch'] == 1 and all(policy[k] == row[k] for k in row) and
+                policy['delegation'] == scope_ref and policy['predecessor'] == RECOVERY_OLD_POLICY,
+                'recovery_new_BNB_local_epoch_one')
+    require(row['epoch'] == 1 and len(row['catalog']) == 1 and
+            obj(root,row['catalog'][0]['program'])['trials'][0]['research_identity'] ==
+            obj(root,prior['catalog'][0]['program'])['trials'][0]['research_identity'],
+            'recovery_same_first_computation')
+    trial = program['trials'][0]
+    task_ref = {'path':trial['task_payload_path'],'sha256':trial['task_payload_sha256']}
+    require(not Path(task_ref['path']).is_absolute(), 'recovery_relative_task_ref')
+    task_id = obj(root,task_ref)['task_id']
+    require(task_id == 'ft9-first-real-research-20261018-r1-owned-v2-bnb-001',
+            'recovery_fixed_BNB_task')
+    return dict(decision_ref=decision_ref,decision=decision,old_plan=old_plan,
+                old_revoke=revoke_record,task_id=task_id,new_scope=scope_ref)
+
+
+def expired_unmaterialized_authority(root, scope_ref, scope, prior, pointer, registry, policy=None):
+    """New reviewed authority for one fixed registered, revoked, unmaterialized h1.
+
+    This is a disposition, never economic consumption or a reservation refund.
+    The new signed Scope/profile is required; no old Scope or deadline is edited.
+    """
+    require(prior.get('delegation') != scope_ref and scope.get('schema_version') == RUN_ISSUER_SCHEMA,
+            'expired_recovery_new_RUN_scope_only')
+    plan = epoch_plan(root,scope)
+    require(scope['max_epochs'] == 3 and scope['max_total_executions'] == 5 and
+            type(scope['revocation_generation']) is int and scope['revocation_generation'] > 9,
+            'expired_recovery_explicit_cumulative_five')
+    refs = [r for row in plan['epochs'] for item in row['catalog'] for r in item['dependencies']
+            if r.get('path') in {RECOVERY_DECISION,EXPIRED_RECOVERY_DECISION}]
+    require(len(refs) == 1 and refs[0].get('path') == EXPIRED_RECOVERY_DECISION and
+            refs[0] in plan['epochs'][0]['catalog'][0]['dependencies'],
+            'expired_recovery_unique_reviewed_dependency')
+    decision_ref=refs[0]; decision=obj(root,decision_ref)
+    fields={'schema_version','mission','batch','owner_source','Main_scope_ref','initial_budget_ref',
+        'decided_by','decided_at','old_grant','old_policy','old_delegation','old_registration_intent',
+        'old_revocation','new_profile','new_generation','limits','absence_cut','disposition',
+        'original_T_run_and_deadlines_unchanged','old_unknown_not_refunded','old_failed_tasks_not_retried'}
+    require(set(decision) == fields and decision['schema_version'] == 'Main_expired_unmaterialized_recovery_v2'
+            and decision['mission'] == MISSION and decision['batch'] == BATCH
+            and decision['owner_source'] == scope['owner_source'] and decision['decided_by'] == 'Main'
+            and all(decision[k] is True for k in ('original_T_run_and_deadlines_unchanged',
+                'old_unknown_not_refunded','old_failed_tasks_not_retried')),
+            'expired_recovery_finite_Main_decision')
+    limits=decision['limits']
+    require(type(limits) is dict and set(limits) == set(EXPIRED_RECOVERY_LIMITS)|{'epoch_window_seconds'}
+            and encoded({k:limits[k] for k in EXPIRED_RECOVERY_LIMITS}) == encoded(EXPIRED_RECOVERY_LIMITS)
+            and type(limits['epoch_window_seconds']) is int and 900 <= limits['epoch_window_seconds'] <= 28800
+            and decision['disposition'] == EXPIRED_DISPOSITION and
+            encoded(decision['disposition']) == encoded(EXPIRED_DISPOSITION)
+            and decision['absence_cut'] == RECOVERY_CUT_SPEC,
+            'expired_recovery_exact_Main_bounds')
+    require(decision['Main_scope_ref'] == {'path':'MAIN_FINITE_OWNED_OBJECT_POLICY_SCOPE_DECISION_R1.json',
+        'sha256':'2eb8481427ae222de083c9a35124f31b2d114083f0b7141c80901b0da59ebf7c'} and
+        decision['initial_budget_ref'] == {'path':'MAIN_OWNED_V2_FIRST_COST_BUDGET_AND_INITIAL_CAPTURE_R1.json',
+        'sha256':'e01d4a0bf763d6e3070099281f7275a531ccdb2baa9d42abdf857eba2cf2eee1'},
+        'expired_recovery_original_Main_refs')
+    ref(root,decision['Main_scope_ref']); ref(root,decision['initial_budget_ref'])
+    require(decision['new_profile'] == scope['consumer_load_profile'] and
+            type(decision['new_generation']) is int and decision['new_generation'] == scope['revocation_generation']
+            and timestamp(decision['decided_at']) <= timestamp(plan['epochs'][0]['not_before']),
+            'expired_recovery_reviewed_successor')
+    require(decision['old_grant'] == EXPIRED_OLD_GRANT and decision['old_policy'] == EXPIRED_OLD_POLICY
+            and decision['old_delegation'] == EXPIRED_OLD_DELEGATION == prior['delegation']
+            and decision['old_registration_intent'] == EXPIRED_OLD_INTENT
+            and decision['old_revocation'] == EXPIRED_OLD_REVOCATION
+            and sha(encoded(prior)) == EXPIRED_OLD_POLICY['sha256'] and
+            prior['epoch'] == 1 and prior['revocation_generation'] == 9,
+            'expired_recovery_fixed_h1_refs')
+    old_grant,old_scope=signed_grant(root,EXPIRED_OLD_GRANT,live=False)
+    require(old_grant['policy'] == prior and old_scope['revocation_generation'] == 9
+            and old_scope['consumer_load_profile']['sha256'] ==
+            '26857ca8c76f385ee65e0504a6b7baeada69ed0ba4ccdc804a6c527f50c52e69',
+            'expired_recovery_original_h_scope')
+    require(scope['consumer_owners']['main'] == old_scope['consumer_owners']['main'] ==
+            {'path':'06_services/cloud-hub-api/main.py',
+             'sha256':'f06595d25f3e1120297629bbae5d63cc1a992bfea1f3627f14aaeb8e210f2456'} and
+            scope['source_pins']['v8_canonical_kernel.py'] == old_scope['source_pins']['v8_canonical_kernel.py'] ==
+            '20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97',
+            'expired_recovery_original_acceptance_pairing')
+    def same_limits(old,new):
+        return set(old) == set(new) and all(old[k] == new[k] for k in old if k != 'max_epoch_seconds')
+    require(same_limits(old_scope['limits'],scope['limits']) and
+            scope['limits']['max_epoch_seconds'] == limits['epoch_window_seconds'] and
+            (timestamp(scope['expires_at'])-timestamp(scope['not_before'])).total_seconds() <= 86400,
+            'expired_recovery_original_caps_only_allocation_window_changes')
+    old_rows=epoch_plan(root,old_scope)['epochs']
+    require(len(old_rows) == len(plan['epochs']) == 3,'expired_recovery_three_serial_epochs')
+    for index,(old_row,new_row) in enumerate(zip(old_rows,plan['epochs'])):
+        require(len(old_row['catalog']) == len(new_row['catalog']) == 1 and
+                same_limits(old_row['limits'],new_row['limits']) and
+                new_row['limits']['max_epoch_seconds'] == limits['epoch_window_seconds'] and
+                (timestamp(new_row['expires_at'])-timestamp(new_row['not_before'])).total_seconds() ==
+                limits['epoch_window_seconds'],'expired_recovery_three_original_leaf_limits')
+        old_item,new_item=old_row['catalog'][0],new_row['catalog'][0]
+        old_program,new_program=obj(root,old_item['program']),obj(root,new_item['program'])
+        require({k:v['sha256'] for k,v in old_item['execution_inputs'].items()} ==
+                {k:v['sha256'] for k,v in new_item['execution_inputs'].items()} and
+                encoded(old_program['cost_model']) == encoded(new_program['cost_model']) and
+                encoded(old_program['budget']) == encoded(new_program['budget']) and
+                encoded(old_program['trials'][0]['research_identity']) == encoded(new_program['trials'][0]['research_identity']),
+                'expired_recovery_same_three_economic_computations')
+        for program in (old_program,new_program):
+            trial=program['trials'][0]
+            require(obj(root,{'path':trial['task_payload_path'],'sha256':trial['task_payload_sha256']})['task_id'] ==
+                    RECOVERY_TASK_IDS[index],'expired_recovery_same_three_task_ids')
+    old_plan=verify_policy(root,prior,registry,live=False)
+    require(old_plan['grant'] == EXPIRED_OLD_GRANT and old_plan['total_reserved_executions'] == 2
+            and old_plan['receipt']['reserved_executions'] == 1 and
+            old_plan['receipt']['reserved_worker_seconds'] == 300 and
+            old_plan['receipt']['actual_worker_seconds'] is None and
+            obj(root,EXPIRED_OLD_INTENT,16777216) == old_plan,
+            'expired_recovery_two_reservations_retained')
+    revoke_record=obj(root,EXPIRED_OLD_REVOCATION,16777216)
+    unsigned={k:v for k,v in revoke_record.items() if k != 'signature'}
+    expected=hmac.new(key(root),DOMAIN+encoded(unsigned),hashlib.sha256).hexdigest()
+    require(type(revoke_record.get('signature')) is str and
+            hmac.compare_digest(revoke_record['signature'],expected) and
+            set(unsigned) == {'schema_version','grant','delegation','registry_before','registry_after','at_utc','no_refund'}
+            and revoke_record['schema_version'] == 'hermes_deterministic_revoke_v1' and
+            revoke_record['grant'] == EXPIRED_OLD_GRANT and revoke_record['delegation'] == EXPIRED_OLD_DELEGATION
+            and revoke_record['no_refund'] is True,'expired_recovery_original_revoke_HMAC')
+    before=decode(revoke_record['registry_before']);after=copy.deepcopy(before)
+    require(before['development_supply'] == decode(old_plan['registry_after'])['development_supply'],
+            'expired_recovery_revoke_original_preimage')
+    after['development_supply']['enabled']=False
+    after['development_supply']['revocation_path']=EXPIRED_OLD_REVOCATION['path']
+    require(encoded(after).decode() == revoke_record['registry_after'] and
+            encoded(registry) == encoded(after) and pointer == after['development_supply'] and
+            timestamp(prior['expires_at']) <= timestamp(revoke_record['at_utc']) <= timestamp(decision['decided_at']),
+            'expired_recovery_exact_disabled_expired_preimage')
+    folder=policy_dir(prior)/'requests/001'
+    require(all(not physical(root,folder/name).exists() for name in
+                ('publication-intent.json','active-program.json','prepublication-validation.json','publication.json')),
+            'expired_recovery_no_materialization_files')
+    row=plan['epochs'][0]
+    if policy is not None:
+        require(policy['epoch'] == 1 and all(policy[k] == row[k] for k in row) and
+                policy['delegation'] == scope_ref and policy['predecessor'] == EXPIRED_OLD_POLICY,
+                'expired_recovery_new_BNB_local_epoch_one')
+    return dict(decision_ref=decision_ref,decision=decision,old_plan=old_plan,old_revoke=revoke_record,
+        task_id=RECOVERY_TASK_IDS[0],new_scope=scope_ref,old_grant_ref=EXPIRED_OLD_GRANT,
+        old_policy_ref=EXPIRED_OLD_POLICY,disposition=copy.deepcopy(EXPIRED_DISPOSITION))
+
+
+def recovery_unmaterialized_cut(root, recovery, policy):
+    """First-bridge cut under original project SH and bounded SQLite snapshots.
+
+    Only the original append-only Kernel/API protocol is proved. The result
+    writer atomically pairs TASKS; evidence has its own outbox ledger. No result
+    file scan, legacy result refund or privileged historical SQL claim is made.
+    """
+    import fcntl
+    import sqlite3
+    import stat
+    import time
+    from qf_typed_migration_r2 import loaded
+    import qf_current_reader_binding_r8_r2 as binding
+    loaded.module(binding)
+    reader = binding.load()
+    task_id = recovery['task_id']; directory = physical(root,'14_ledgers')
+    lock_path = physical(root,'14_ledgers/v8_canonical_core.project.lock')
+    database = physical(root,'14_ledgers/v8_canonical_core.sqlite3')
+    def metadata():
+        values = {}
+        for suffix in ('','-wal','-shm','-journal'):
+            path = Path(str(database)+suffix)
+            if not path.exists():
+                values[suffix or 'database'] = None
+                continue
+            st = path.lstat()
+            require(stat.S_ISREG(st.st_mode) and path.resolve() == path,
+                    'recovery_physical_SQLite_file')
+            require(suffix != '-journal' or st.st_size == 0, 'recovery_hot_journal_unknown')
+            values[suffix or 'database'] = [st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns]
+        require(values['database'] is not None, 'recovery_database_missing')
+        return values
+    observed = [metadata()]
+    database_id = observed[0]['database'][:2]
+    count = 0; total = 0; vm_steps = 0; sql_seconds = 0.0
+    tasks = {}; generation = None
+    with lock_path.open('rb') as held:
+        fcntl.flock(held.fileno(),fcntl.LOCK_SH|fcntl.LOCK_NB)
+        lock_identity = (os.fstat(held.fileno()).st_dev,os.fstat(held.fileno()).st_ino)
+        require(lock_identity == (lock_path.stat().st_dev,lock_path.stat().st_ino),
+                'recovery_physical_project_lock')
+        seconds = reader.MAX_LEDGER_SCAN_SECONDS
+        require(type(seconds) is float and seconds == 2.0, 'recovery_original_reader_limit')
+        try:
+            reader.MAX_LEDGER_SCAN_SECONDS = 10.0
+            states = {}; sizes = {}
+            proof = reader.fold_current_stream(directory/'tasks.jsonl',states,sizes,
+                quarantine_evidence=True,commitment_fields=True)
+            require(proof['complete_eof'] is True and not set(RECOVERY_TASK_IDS)&set(states),
+                    'recovery_old_task_or_result_in_ledger')
+        finally:
+            reader.MAX_LEDGER_SCAN_SECONDS = seconds
+        binding.qualification(reader)
+        db = sqlite3.connect(database.as_uri()+'?mode=ro',uri=True,timeout=0.05,isolation_level=None)
+        deadline = time.monotonic()+5.0
+        def progress():
+            nonlocal vm_steps
+            vm_steps += 1000
+            return int(vm_steps > 50000000 or time.monotonic() > deadline)
+        def snapshot(after):
+            nonlocal generation,count,total
+            db.execute('BEGIN')
+            current = dict(db.execute('SELECT key,value FROM kernel_meta WHERE key IN (?,?)',
+                                     ('writer_epoch','schema_version')))
+            require(set(current) == {'writer_epoch','schema_version'} and
+                    type(current['writer_epoch']) is str and bool(current['writer_epoch']) and
+                    current['schema_version'] == 'v8.0.1', 'recovery_original_kernel_generation')
+            require(generation is None or current == generation, 'recovery_kernel_generation_changed')
+            generation = current
+            head = db.execute('SELECT COALESCE(MAX(commit_seq),0) FROM commits').fetchone()[0]
+            require(type(head) is int and head >= after, 'recovery_canonical_head')
+            # Existing UNIQUE(commit_seq,ordinal) supplies an ordered bounded
+            # cursor; no new index, JSON predicate or results payload scan.
+            cursor = db.execute('SELECT ledger_path,payload_json,projected_at FROM outbox '
+                'INDEXED BY sqlite_autoindex_outbox_2 WHERE commit_seq>? AND commit_seq<=? '
+                'AND ledger_path IN (?,?) ORDER BY commit_seq,ordinal LIMIT 1000001',
+                (after,head,str(directory/'tasks.jsonl'),str(directory/'evidence_index.jsonl')))
+            for ledger,raw,projected_at in cursor:
+                length = len(raw.encode()); count += 1; total += length
+                require(count <= 1000000 and total <= 134217728 and length <= 1048576,
+                        'recovery_canonical_history_bound')
+                value = decode(raw)
+                require(type(value) is dict and value.get('task_id') not in RECOVERY_TASK_IDS and
+                        projected_at is not None, 'recovery_old_task_result_evidence_or_pending')
+                if ledger == str(directory/'tasks.jsonl') and value.get('task_id'):
+                    tasks[value['task_id']] = value
+            for selected in RECOVERY_TASK_IDS:
+                prefix = 'task_result:local-01:' + selected + ':'
+                hit = db.execute('SELECT command_id FROM commands INDEXED BY sqlite_autoindex_commands_1 '
+                    'WHERE command_id>=? AND command_id<? LIMIT 1',(prefix,prefix[:-1]+';')).fetchone()
+                require(hit is None, 'recovery_exact_accepted_result_command')
+            db.execute('COMMIT')
+            return head
+        try:
+            db.set_progress_handler(progress,1000)
+            db.execute('PRAGMA query_only=ON');db.execute('PRAGMA mmap_size=0')
+            db.execute('PRAGMA cache_size=-4096')
+            began = time.monotonic()
+            first_head = snapshot(0)
+            sql_seconds += time.monotonic()-began
+            observed.append(metadata())
+            # Original resource reader retains its canonical pending checks,
+            # complete EOFs and fresh node custody; no cached resource result.
+            node = runtime_resources(root,policy,tasks=tasks)
+            require(node.get('current_task') in (None,'') and node.get('current_claim_id') in (None,'') and
+                    type(node.get('runtime_instance_id')) is str and node.get('canonical_authoritative') is True,
+                    'recovery_current_idle_custody')
+            # A legal writer can COMMIT pending outbox under project SH. Fresh
+            # second SQL snapshot checks only the PK-bounded delta, not history.
+            deadline = time.monotonic()+max(0.0,5.0-sql_seconds)
+            began = time.monotonic()
+            head = snapshot(first_head)
+            sql_seconds += time.monotonic()-began
+            require(sql_seconds <= 5.0 and vm_steps <= 50000000,
+                    'recovery_SQLite_time_or_VM_bound')
+        finally:
+            db.close()
+        observed.append(metadata())
+        st = (directory/'tasks.jsonl').stat()
+        require(proof['ledger_identity'] == [st.st_dev,st.st_ino,st.st_size,st.st_mtime_ns,st.st_ctime_ns],
+                'recovery_final_ledger_changed')
+        _,_,_,current = reader.quarantine_source(directory/'tasks.jsonl')
+        require(current == proof['quarantine_source'], 'recovery_quarantine_changed')
+        require(all(item['database'][:2] == database_id for item in observed) and
+                lock_identity == (lock_path.stat().st_dev,lock_path.stat().st_ino),
+                'recovery_final_canonical_or_lock_changed')
+        binding.qualification(reader)
+    return dict(at_utc=datetime.now(timezone.utc).isoformat(),task_id=task_id,
+        canonical_commit_watermark=head,canonical_first_watermark=first_head,
+        canonical_rows=count,canonical_bytes=total,SQLite_VM_steps=vm_steps,SQLite_seconds=sql_seconds,
+        kernel_generation=generation,database_identity=database_id,SQLite_file_observations=observed,
+        ledgers=[dict(name='tasks.jsonl',proof=proof)],node_sha256=digest(node),
+        generation=node['runtime_instance_id'],node_timestamp=node['timestamp'],
+        fixed_task_ids=list(RECOVERY_TASK_IDS),
+        accepted_result_scope='f065_atomic_task_lifecycle_and_exact_local01_command_prefix',
+        accepted_evidence_scope='original_canonical_evidence_index_history_and_final_delta',
+        actual_worker_seconds=None,no_refund=True)
+
+
+def recovery_proof(root, recovery, policy, *, create=False, fresh=False, grant=None):
+    """Freeze once with original HMAC; history verifies this cut, never live absence."""
+    from research_development_supply import frozen
+    path = physical(root,policy_dir(policy)/'recovery-unmaterialized-cut.json')
+    created = False
+    expected = dict(schema_version='hermes_deterministic_unmaterialized_recovery_cut_v1',
+        recovery_decision=recovery['decision_ref'],old_grant=recovery.get('old_grant_ref',RECOVERY_OLD_GRANT),
+        old_policy=recovery.get('old_policy_ref',RECOVERY_OLD_POLICY),new_delegation=recovery['new_scope'],
+        new_policy_sha256=digest(policy),registry_before_sha256=policy['registry_before_sha256'],
+        old_registration_intent=recovery['decision']['old_registration_intent'],
+        old_revocation=recovery['decision']['old_revocation'],
+        old_publication_intent=recovery['decision'].get('old_publication_intent'),
+        old_active_program=recovery['decision'].get('old_active_program'))
+    if 'disposition' in recovery:
+        require(recovery['disposition'] == EXPIRED_DISPOSITION,'expired_recovery_disposition')
+        expected.update(schema_version='hermes_deterministic_expired_unmaterialized_disposition_v2',
+                        disposition=copy.deepcopy(EXPIRED_DISPOSITION))
+    if not path.exists():
+        require(create, 'recovery_frozen_cut_missing')
+        value = dict(expected,cut=recovery_unmaterialized_cut(root,recovery,policy))
+        value['signature'] = hmac.new(key(root),DOMAIN+encoded(value),hashlib.sha256).hexdigest()
+        frozen(path,encoded(value))
+        created = True
+    value = decode(raw_file(path,16777216))
+    unsigned = {k:v for k,v in value.items() if k != 'signature'}
+    signature = hmac.new(key(root),DOMAIN+encoded(unsigned),hashlib.sha256).hexdigest()
+    require(set(value) == set(expected)|{'cut','signature'} and
+            type(value['signature']) is str and hmac.compare_digest(value['signature'],signature) and
+            all(value[k] == v for k,v in expected.items()), 'recovery_frozen_cut_identity_or_HMAC')
+    cut = value['cut']
+    require(type(cut) is dict and cut.get('task_id') == recovery['task_id'] and
+            cut.get('actual_worker_seconds') is None and cut.get('no_refund') is True and
+            cut.get('fixed_task_ids') == list(RECOVERY_TASK_IDS) and
+            cut.get('accepted_result_scope') == 'f065_atomic_task_lifecycle_and_exact_local01_command_prefix' and
+            cut.get('accepted_evidence_scope') == 'original_canonical_evidence_index_history_and_final_delta' and
+            timestamp(recovery['decision']['decided_at']) <= timestamp(cut['at_utc']) and
+            timestamp(recovery['old_revoke']['at_utc']) <= timestamp(cut['at_utc']) <= timestamp(policy['not_before']),
+            'recovery_frozen_cut_time')
+    if grant is not None:
+        require(timestamp(cut['at_utc']) <= timestamp(grant['issued_at']), 'recovery_cut_before_issuance')
+    if fresh and not created:
+        recovery_unmaterialized_cut(root,recovery,policy)
+    return value
+
+
 def advance_epoch(root):
     """One finite original issuer invocation; no scheduler or paid gate.
 
@@ -506,16 +997,20 @@ def advance_epoch(root):
     predecessor = {k:pointer[k] for k in ('path','sha256')}
     prior = obj(root, predecessor)
     if prior.get('schema_version') == SCHEMA:
-        require(prior.get('delegation') == scope_ref and pointer.get('enabled') is True,
-                'epoch_plan_predecessor_authority')
-        # CAS may have committed before original publication. Recover only that
-        # same signed grant; register enforces exact immutable intent/readback.
-        if not physical(root, policy_dir(prior)/'publication.json').exists():
-            recovered = register(root, pointer['grant'])
-            return {'status':'FINITE_EPOCH_REGISTRATION_RECOVERED','epoch':prior['epoch'],
-                    'registration':recovered,'new_grant':False,'task_write':False}
-        epoch_predecessor(root,scope_ref,scope,prior,pointer,registry)
-        number = prior['epoch'] + 1
+        if prior.get('delegation') != scope_ref:
+            recovery_authority(root,scope_ref,scope,prior,pointer,registry)
+            number = 1
+        else:
+            require(prior.get('delegation') == scope_ref and pointer.get('enabled') is True,
+                    'epoch_plan_predecessor_authority')
+            # CAS may have committed before original publication. Recover only that
+            # same signed grant; register enforces exact immutable intent/readback.
+            if not physical(root, policy_dir(prior)/'publication.json').exists():
+                recovered = register(root, pointer['grant'])
+                return {'status':'FINITE_EPOCH_REGISTRATION_RECOVERED','epoch':prior['epoch'],
+                        'registration':recovered,'new_grant':False,'task_write':False}
+            epoch_predecessor(root,scope_ref,scope,prior,pointer,registry)
+            number = prior['epoch'] + 1
     else:
         require(timestamp(prior['expires_at']) <= datetime.now(timezone.utc),
                 'legacy_predecessor_not_expired')
@@ -755,7 +1250,8 @@ def issue(root, policy_ref):
     """Actual issuer program entry, not a caller actor field or source review."""
     from research_development_supply import lock, frozen
     root = Path(root)
-    with lock(physical(root, '14_ledgers/.research_development_supply.lock')):
+    with lock(physical(root, '14_ledgers/.research_development_supply.lock')), \
+            lock(physical(root, '14_ledgers/.research_program_admission.lock')):
         scope_ref, scope = delegation(root)
         issuer_process(root, scope)
         policy = obj(root, policy_ref)
@@ -777,11 +1273,17 @@ def issue(root, policy_ref):
         require(policy['predecessor'] == {k: prior[k] for k in ('path', 'sha256')}, 'issuer_predecessor')
         prior_policy = obj(root, policy['predecessor'])
         total = policy['limits']['max_executions']
+        recovery = None
         if prior_policy.get('schema_version') == SCHEMA:
-            if scope.get('schema_version') in {EPOCH_ISSUER_SCHEMA, RUN_ISSUER_SCHEMA}:
-                epoch_predecessor(root,scope_ref,scope,prior_policy,prior,registry)
-            require(policy['epoch'] == prior_policy['epoch'] + 1, 'epoch_successor')
-            prior_plan = obj(root, reference(root, physical(root, policy_dir(prior_policy) / 'registration-intent.json')))
+            if prior_policy.get('delegation') != scope_ref:
+                recovery = recovery_authority(root,scope_ref,scope,prior_policy,prior,registry,policy)
+                prior_plan = recovery['old_plan']
+                recovery_proof(root,recovery,policy,create=True,fresh=True)
+            else:
+                if scope.get('schema_version') in {EPOCH_ISSUER_SCHEMA, RUN_ISSUER_SCHEMA}:
+                    epoch_predecessor(root,scope_ref,scope,prior_policy,prior,registry)
+                require(policy['epoch'] == prior_policy['epoch'] + 1, 'epoch_successor')
+                prior_plan = obj(root, reference(root, physical(root, policy_dir(prior_policy) / 'registration-intent.json')))
             total += prior_plan['total_reserved_executions']
             require(not any(t.get('status') not in TERMINAL and
                     (t.get('params') or {}).get('deterministic_grant', {}).get('path') == prior['path']
@@ -797,14 +1299,22 @@ def issue(root, policy_ref):
                     'issue_replay_changed_policy')
             signed_grant(root, reference(root, path), live=False)
             return reference(root, path)
+        # Recovery freezes its fresh cut after entry. Timestamp this signature
+        # after that cut; ordinary same-Scope issuance retains the original now.
+        issued_at = datetime.now(timezone.utc) if recovery is not None else now
         payload = {'schema_version': 'hermes_deterministic_finite_grant_v1', 'policy': policy,
-                   'issued_at': now.isoformat(), 'issuer_delegation': scope_ref}
+                   'issued_at': issued_at.isoformat(), 'issuer_delegation': scope_ref}
         # A bounded future start is fixed before signing; registration waits for it.
-        require(timestamp(policy['not_before']) >= now, 'issuance_before_policy_start')
+        require(timestamp(policy['not_before']) >= issued_at, 'issuance_before_policy_start')
         payload['signature'] = hmac.new(key(root), DOMAIN + encoded(payload), hashlib.sha256).hexdigest()
         delegation(root); issuer_process(root, scope)
         if scope.get('schema_version') in {EPOCH_ISSUER_SCHEMA, RUN_ISSUER_SCHEMA} and prior_policy.get('schema_version') == SCHEMA:
-            epoch_predecessor(root,scope_ref,scope,prior_policy,prior,registry)
+            if recovery is None:
+                epoch_predecessor(root,scope_ref,scope,prior_policy,prior,registry)
+            else:
+                recovery_authority(root,scope_ref,scope,prior_policy,prior,
+                    decode(raw_file(physical(root,REGISTRY),16777216)),policy)
+                recovery_proof(root,recovery,policy)
         require(datetime.now(timezone.utc) <= timestamp(policy['not_before']), 'issuance_before_policy_start')
         frozen(path, encoded(payload))
         signed_grant(root, reference(root, path), live=False)
@@ -821,12 +1331,17 @@ def registration_plan(root, grant_ref, grant, scope, before, *, depth=0):
     total = policy['limits']['max_executions']
     predecessor = obj(root, policy['predecessor'])
     if predecessor.get('schema_version') == SCHEMA:
-        require(policy['epoch'] == predecessor['epoch'] + 1, 'epoch_successor')
-        old_plan = decode(raw_file(physical(root, policy_dir(predecessor) / 'registration-intent.json'),16777216))
-        old_grant, old_scope = signed_grant(root, old_plan['grant'], live=False)
-        expected_old = registration_plan(root, old_plan['grant'], old_grant, old_scope,
-                                        old_plan['registry_before'].encode(), depth=depth+1)
-        require(old_plan == expected_old and old_grant['policy'] == predecessor, 'predecessor_intent_identity')
+        if predecessor.get('delegation') != policy['delegation']:
+            recovery = recovery_authority(root,policy['delegation'],scope,predecessor,prior,decode(before),policy)
+            recovery_proof(root,recovery,policy,grant=grant)
+            expected_old = recovery['old_plan']
+        else:
+            require(policy['epoch'] == predecessor['epoch'] + 1, 'epoch_successor')
+            old_plan = decode(raw_file(physical(root, policy_dir(predecessor) / 'registration-intent.json'),16777216))
+            old_grant, old_scope = signed_grant(root, old_plan['grant'], live=False)
+            expected_old = registration_plan(root, old_plan['grant'], old_grant, old_scope,
+                                            old_plan['registry_before'].encode(), depth=depth+1)
+            require(old_plan == expected_old and old_grant['policy'] == predecessor, 'predecessor_intent_identity')
         total += expected_old['total_reserved_executions']
     else:
         require(policy['epoch'] == 1 and timestamp(predecessor['expires_at']) <= timestamp(grant['issued_at']),
@@ -876,7 +1391,11 @@ def register(root, grant_ref):
             if scope.get('schema_version') in {EPOCH_ISSUER_SCHEMA, RUN_ISSUER_SCHEMA}:
                 pointer = decode(before)['development_supply']; prior = obj(root,policy['predecessor'])
                 if prior.get('schema_version') == SCHEMA:
-                    epoch_predecessor(root,policy['delegation'],scope,prior,pointer,decode(before))
+                    if prior.get('delegation') != policy['delegation']:
+                        recovery = recovery_authority(root,policy['delegation'],scope,prior,pointer,decode(before),policy)
+                        recovery_proof(root,recovery,policy,grant=grant)
+                    else:
+                        epoch_predecessor(root,policy['delegation'],scope,prior,pointer,decode(before))
             frozen(intent, encoded(plan))
         before, after = plan['registry_before'].encode(), plan['registry_after'].encode()
         current = raw_file(physical(root, REGISTRY), 16777216)
@@ -890,7 +1409,13 @@ def register(root, grant_ref):
             if scope.get('schema_version') in {EPOCH_ISSUER_SCHEMA, RUN_ISSUER_SCHEMA}:
                 pointer = decode(before)['development_supply']; prior = obj(root,policy['predecessor'])
                 if prior.get('schema_version') == SCHEMA:
-                    epoch_predecessor(root,policy['delegation'],scope,prior,pointer,decode(before))
+                    if prior.get('delegation') != policy['delegation']:
+                        recovery = recovery_authority(root,policy['delegation'],scope,prior,pointer,decode(before),policy)
+                        recovery_proof(root,recovery,policy,grant=grant)
+                    else:
+                        epoch_predecessor(root,policy['delegation'],scope,prior,pointer,decode(before))
+                if prior.get('schema_version') == SCHEMA and prior.get('delegation') != policy['delegation']:
+                    recovery_proof(root,recovery,policy,fresh=True,grant=grant)
                 delegation(root)
             validate_policy(policy,datetime.now(timezone.utc))
             replace_checked(physical(root, REGISTRY), before, after)

@@ -1,0 +1,132 @@
+{
+  "FINAL_manifest": {
+    "bytes": 4632,
+    "sha256": "a7f2b70190b42add2d65543a495dfa0181c70f5503885c9aedbcc5d835aa37b5"
+  },
+  "FINAL_manifest_all_files_whole_verified": 24,
+  "actual_independent_tests": {
+    "additional_whole_RUN_guard_negative_cases": 18,
+    "all_four_entrypoints_exit": 0,
+    "all_four_stderr_empty": true,
+    "flags": "-I -B -S",
+    "historical_RO_Source_synthetic_audit_negative_cases": 16,
+    "interpreter_path": "/Users/dengmingshan/.local/share/uv/python/cpython-3.11.15-macos-aarch64-none/bin/python3.11",
+    "interpreter_version": "3.11.15 (main, Jun  2 2026, 22:36:57) [Clang 22.1.3 ]",
+    "original_Native10_Loader_projection_rerun_checks": 18,
+    "original_Native10_negative_subset": [
+      "four actual critical modules wrong_QF rejected",
+      "old g Source pin rejected",
+      "inactive Native execution rejected"
+    ],
+    "original_RUN101_qualification_rerun_checks": 11,
+    "positive_guard_denials": [],
+    "whole_and_original_RUN_Loader_positive_groups": 8
+  },
+  "backend": "UNKNOWN",
+  "closure": {
+    "Native10": "all10 whole hashes, only g updated and nine exact prior bytes; publication and owners mechanically joined; original Loader and _QF; original _sources four critical actual loaded Source joins under declared local metadata and Source projection fixtures",
+    "RUN101": "exact g whole update plus issuer one hash literal plus loaded one INDEX literal; all other98 exact c62 baseline bytes",
+    "RUN_Loader": "original actual Finder/RunLoader paths and pins, 95 public +6 cost-private Sources, _QF and verify loaded=True all101; ReaderR2 binding and loaded.module(g,issuer,binding); four issuer function bindings",
+    "Root_placement117": "all117 exact local-source-path/whole-pin/archive byte joins, unique canonical relative paths, no link or omitted/extra members, RUN104+Native12+builder1; total2465470 bytes",
+    "historical_RO": "whole entry4718/e6a2738de2787bbaa6850a59eb9b61aa038617bc7fd974f172ed71656a532619 + owner307/66928498b4d9a99528a911a4299e61b2a8d1d4f97539ce61525324337b227cd8 + exact argv/profile/owner/entry pins + separate tar2/placement join; original signed_grant and verify_policy live=False only; no entry main executed",
+    "preserved": "ReaderR2/query/BPF/preengine/Kernel/economic Sources all exact unchanged98; immutable data exact c62 bytes; role memberships/dependencies unchanged",
+    "profile_index": "all whole hashes, schema/role memberships35/32/34, independently recomputed AST dependencies and canonical content address341b36e4f95b64cd95fc8a971c63151d5b9cb221b9a4248526b47f2403b93ae7 and exact100-member INDEX"
+  },
+  "decision": "PASS_FINITE_SOURCE117_MECHANICAL_CLOSURE_ONLY_NOT_ROOT_NATIVE_AUTHORIZATION_OR_RUNTIME_GO",
+  "explicit_fixtures": [
+    "TAR uid/gid0 mode0600 mtime0 are archive metadata fixtures, not proof of deployed Root ownership or permissions",
+    "Native10 actual Loader run uses temporary local activation with source_pins/source_directory, explicit os.stat Root UID/protection fixture, and engineering Source projection, not actual delegation/Scope authority",
+    "Historical audit tests call extracted original audit node with synthetic events only; no Root execution, key opening, fake HMAC key or fabricated historical grant"
+  ],
+  "fees": "UNKNOWN",
+  "g_business_P1": {
+    "bytes": 4104,
+    "sha256": "18818d2f38f889e780c06b9b2eea4ec5ae2826d920b9bdc29f6b720ef1c22e04"
+  },
+  "g_business_semantics": "Relies on separately non-author frozen P1; no duplicate full g business qualification",
+  "not_proved": [
+    "Actual Root stage/readback, protected real filesystem owner metadata and full-tree runtime resources",
+    "Actual old-h signed_grant(live=False)/verify_policy(live=False) result under qualified Root Loader; this remains Main read-only work",
+    "External outer-wall90 wrapper enforcement; Source binds CPU60/AS672MiB/singleCPU, invocation must impose outer wall",
+    "Effective signed Main authority/new Scope/Native enrollment, resource or research execution GO"
+  ],
+  "receipt_files": {
+    "INDEPENDENT_HISTORICAL_RO_SOURCE.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "INDEPENDENT_HISTORICAL_RO_SOURCE.stdout.json": {
+      "bytes": 2059,
+      "sha256": "2a2328c8a5347f4a66130ee179b28109f30ebad84fe515fae4c8957ee9733b41"
+    },
+    "INDEPENDENT_RERUN_NATIVE10.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "INDEPENDENT_RERUN_NATIVE10.stdout.json": {
+      "bytes": 1508,
+      "sha256": "b0d696ee9e497247ee8c56cbde2f665dc33b6e9e27b2685b868d9cac38d39fbb"
+    },
+    "INDEPENDENT_RERUN_RUN101.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "INDEPENDENT_RERUN_RUN101.stdout.json": {
+      "bytes": 784,
+      "sha256": "27c7356642a4a50990fe8d7ef110c55b7ad95b98d6b51f7754c71df24fe7719b"
+    },
+    "INDEPENDENT_WHOLE_RUN_NEGATIVES.stderr.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "INDEPENDENT_WHOLE_RUN_NEGATIVES.stdout.json": {
+      "bytes": 4323,
+      "sha256": "76645eebad71eacc67f91186ff40e1f101fdc5027f06f393577fb46521745008"
+    },
+    "independent_historical_RO_controls.Source.py": {
+      "bytes": 5299,
+      "sha256": "7e44f39ef9cb9e08aa553e6cca70a96d5e79deefd0bdebf37451ef38f2347244"
+    },
+    "independent_whole_and_RUN_negatives.Source.py": {
+      "bytes": 21323,
+      "sha256": "04d4adf352e82ddd6497a143cbda8f3ed1c3de00c5dcd344e3ea163810cb7736"
+    }
+  },
+  "reviewer_actions": {
+    "Root": false,
+    "Windows": false,
+    "external_messages": false,
+    "g_or_author_Source_edits": false,
+    "network": false,
+    "production_writes": false,
+    "services": false
+  },
+  "reviewer_role": "NON_AUTHOR_INDEPENDENT_LOCAL_SOURCE_REVIEW",
+  "schema": "independent_combined_h_recovery_RUN101_Native10_whole_Source_P1_r1",
+  "whole_inputs": {
+    "Native_manifest": {
+      "bytes": 3445,
+      "sha256": "7bb2bf6aff76d52c8801ecf2a51b6393a333e4d1cf386788e3e48462db0584f4"
+    },
+    "RUN_manifest": {
+      "bytes": 17398,
+      "sha256": "694919b80610d15fe04dd52ee328a4182f2f6c1629ae301e98b63c73d1c37dde"
+    },
+    "RUN_profile": {
+      "bytes": 26442,
+      "sha256": "1e8e9b06006927019b6868fc92b2d2fa7f9e0350f9ad185018259cde45b2fea6"
+    },
+    "archive": {
+      "bytes": 597843,
+      "sha256": "98567fcc7e8a3c370114037403aa1810e203616113da3494dfde30ff9827e246"
+    },
+    "baseline_manifest": {
+      "bytes": 2124,
+      "sha256": "d88e503fc116089680f0dc575587bca89e10b5638e831e3a172e53539f679ff5"
+    },
+    "placement": {
+      "bytes": 83914,
+      "sha256": "2c28eb1380a7f4628d182934341a571a00065a425de2a01ba59c07df0ec76c77"
+    }
+  }
+}
