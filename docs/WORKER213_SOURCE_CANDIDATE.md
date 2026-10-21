@@ -13,3 +13,7 @@ Root101的97件与native10复用，仅4件相关字面绑定前向；API独立�
 本PR只验源码、离线包及受影响合同；不签Hub加载、Windows采用、心跳、研究消费、产量或真钱。实际运营以[02](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)及机器原件为准。原账/期限/T_run保持；受保护main及无人Mac发布/rebuild仍有未验缺口，见[发布缺口](RELEASE_PROVENANCE_GAP_R19.md)。
 
 The corrective publisher uses a fixed local 10-second scan allowance for the pinned original reader, restored in `finally`. Service/API readers and all row, byte, state and EOF checks retain their original boundaries. The original two-second failures and R1 Source review remain archived; the scoped R2 increment has eight independent checks.
+
+Root后续最小来源增量保留上述213冻结对照：只将原issuer的owned-v2扫描预算显式设为10秒并在finally恢复原2秒，生成loader同步新index；101件中99件whole复用，API f065、reader1b2、Native10、Worker213及策略/FT/行情/数学均不变。新profile/index与[独立前向来源](../evidence/root101-owned-v2-local10-source-forward.json)分存，旧冻结*.original不改。此来源条目不代新RUN实际加载或首研究消费。
+
+同一恢复来源补齐有限R4维修IO和固定197/198终态工具：R4仅接受固定已pin系统OpenSSH对象的实际2硬链接，普通项目文件仍限1链接，并仅公开固定错误码；197/198工具只识别既有真实tombstone，不给198补造params、不改旧任务、结果或财务。原R3及原工具冻结回证保留，实际采用仍读02。

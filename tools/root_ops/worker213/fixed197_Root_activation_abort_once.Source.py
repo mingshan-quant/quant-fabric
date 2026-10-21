@@ -147,6 +147,69 @@ def api_functions(source, state):
     return namespace
 
 
+def current_fixed197_plan(functions, state):
+    """Only canonical already-superseded198 is an explicit typed no-op."""
+    duplicate=state['duplicate']
+    if type(duplicate)is not dict or duplicate.get('status')!='superseded':
+        return functions['fixed197_activation_abort_plan'](state['task'],duplicate,
+            duplicate_has_result=state['duplicate_has_result'])
+    task=state['task']
+    authority,ref=functions['fixed197_activation_abort_authority'](task)
+    binding=functions['self_update_activation_binding'](task)
+    need(not functions['worker_activation_forward_proof'](task),'ALREADY_ACTIVATED212')
+    need(state['duplicate_has_result']is False,'TERMINAL198_REAL_RESULT_OR_UNKNOWN')
+    params=duplicate.get('params')
+    complete_target=(type(params)is dict
+        and functions['self_update_task_target'](duplicate)==(binding['target_worker_version'],binding['target_package_hash'])
+        and params.get('source_hash')==binding['target_source_hash']
+        and params.get('manifest_identity_hash')==binding['target_manifest_identity_hash'])
+    # The actual latest canonical198 is a minimal tombstone, not a complete
+    # old212 task. These are the observed original command/seq/payload identity;
+    # snapshot() verifies its original raw command/commit/outbox before here.
+    tombstone_hash='f6426c3716b92e627098316c26b668efb65f90c9d274edf6c70676df1b0233af'
+    fixed_tombstone=(params is None
+        and functions['self_update_task_target'](duplicate)==('','')
+        and duplicate.get('task_type')=='worker_self_update'
+        and duplicate.get('_v8_command_id')=='implicit:tasks.jsonl:'+tombstone_hash
+        and type(duplicate.get('_v8_commit_seq'))is int and duplicate['_v8_commit_seq']==8634
+        and duplicate.get('_v8_payload_sha256')==tombstone_hash)
+    need(duplicate.get('task_id')==TASK198 and duplicate.get('target_node')=='local-01'
+        and type(duplicate.get('task_type'))is str
+        and duplicate['task_type'].lower().replace('-','_')=='worker_self_update'
+        and (complete_target or fixed_tombstone),'TERMINAL198_EXACT_SAME212_OR_FIXED_TOMBSTONE_REQUIRED')
+    absent=lambda key:key not in duplicate or duplicate[key]is None or(type(duplicate[key])is str and duplicate[key]=='')
+    need(all(absent(k)for k in('claim_id','claimed_by','worker_generation','result_id',
+        'claimed_at','running_at','running_by','lease_token_sha256','lease_expires_at')),
+        'TERMINAL198_CLAIM_LEASE_OR_RESULT_ID')
+    need(not fixed_tombstone or absent('lease_id'),'FIXED_TOMBSTONE_LEASE_ID')
+    need(absent('result_status')or(type(duplicate['result_status'])is str and duplicate['result_status']=='superseded'),
+        'TERMINAL198_RESULT_STATUS_MARKER_ONLY')
+    need(type(duplicate.get('_v8_command_id'))is str and duplicate['_v8_command_id']
+        and type(duplicate.get('_v8_commit_seq'))is int and duplicate['_v8_commit_seq']>0
+        and type(duplicate.get('_v8_payload_sha256'))is str
+        and re.fullmatch('[0-9a-f]{64}',duplicate['_v8_payload_sha256']),
+        'TERMINAL198_CANONICAL_SNAPSHOT_REQUIRED')
+    timestamp=functions['now_iso']()
+    event={'event':'worker_package_activation_aborted_for_approved_forward_replacement',
+        'schema':'fixed197_approved213_activation_abort_receipt_v1',
+        'activation_state':'ABORTED_FOR_APPROVED_FORWARD_REPLACEMENT','timestamp':timestamp,
+        **binding,'approval_ref':ref,'replacement':authority['replacement'],
+        'canonical_manifest_ref':authority['canonical_manifest_ref'],
+        'failure_review_ref':authority['failure_review_ref'],
+        'replacement_review_ref':authority['replacement_review_ref'],
+        'historical_task_status_preserved':'completed','historical_result_or_finance_write':False}
+    return {'command_id':'fixed197_approved213_abort:'+ref['sha256'],
+        'command_type':'fixed197_approved213_activation_abort','event':event,
+        'duplicate_update':None,'approval_ref':ref,'duplicate_terminal_noop':{
+            'schema':('canonical198_fixed_superseded_tombstone_explicit_noop_v1'if fixed_tombstone
+                else 'canonical198_already_superseded_explicit_noop_v1'),'task_id':TASK198,
+            'canonical_command_id':duplicate['_v8_command_id'],
+            'canonical_commit_seq':duplicate['_v8_commit_seq'],
+            'canonical_payload_sha256':duplicate['_v8_payload_sha256'],
+            'observed_status':'superseded','task198_write':False,
+            'historical_target_not_present':fixed_tombstone}}
+
+
 def operate(action, kernel, source):
     need(action in {'preflight','execute'}, 'FIXED_ACTION')
     # No lock creation or projection occurs in preflight.
@@ -163,11 +226,11 @@ def operate(action, kernel, source):
         functions=api_functions(source,state)
         if functions['worker_activation_abort_disposition'](state['task']):
             raise ValueError('fixed197_operator:REPLAY_REFUSED_ALREADY_CANONICAL')
-        plan=functions['fixed197_activation_abort_plan'](state['task'],state['duplicate'],
-            duplicate_has_result=state['duplicate_has_result'])
+        plan=current_fixed197_plan(functions,state)
         if action=='preflight':
             return {'status':'READ_ONLY_FIXED197_READY_NOT_COMMITTED','command_id':plan['command_id'],
-                    'replacement_version':'1.1.23.213','projection_count':1+(plan['duplicate_update'] is not None)}
+                    'replacement_version':'1.1.23.213','projection_count':1+(plan['duplicate_update'] is not None),
+                    'duplicate_terminal_noop':plan.get('duplicate_terminal_noop')}
         before=encoded(state)
         original_authority=plan['approval_ref']
         projections=[(PACKAGE_LEDGER,plan['event'])]
@@ -189,7 +252,8 @@ def operate(action, kernel, source):
         need(bool(functions['worker_activation_abort_disposition'](state['task'])),'CANONICAL_CONSUMPTION_NOT_PROVEN')
         return {'status':'FIXED197_ABORT_ACCEPTED_NOT_ACTIVE_VERIFIED','command_id':commit['command_id'],
             'commit_seq':commit['commit_seq'],'commit_sha256':commit['commit_sha256'],
-            'historical197_or_finance_write':False,'projection_count':len(projections)}
+            'historical197_or_finance_write':False,'projection_count':len(projections),
+            'duplicate_terminal_noop':plan.get('duplicate_terminal_noop')}
 
 
 def main():

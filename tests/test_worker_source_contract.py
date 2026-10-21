@@ -107,5 +107,50 @@ class Frozen213Closure(unittest.TestCase):
             "sha256", "0" * 64))
 
 
+class FiniteForward(unittest.TestCase):
+    root = PATH.parents[1]
+
+    def rejected_forward(self, change):
+        checked = MODULE.checked
+        forward = json.loads(checked(self.root, MODULE.FORWARD, 16384))
+        change(forward)
+        raw = json.dumps(forward, sort_keys=True).encode()
+
+        def reader(root, name, bound=2 * 1024 * 1024):
+            return raw if name == MODULE.FORWARD else checked(root, name, bound)
+
+        with patch.object(MODULE, 'checked', side_effect=reader), \
+             patch.object(MODULE, 'FORWARD_SHA', MODULE.hashlib.sha256(raw).hexdigest()):
+            with self.assertRaises(ValueError):
+                MODULE.validate(self.root)
+
+    def test_four_current_sources_still_require_whole_bytes(self):
+        checked = MODULE.checked
+        for target in MODULE.FORWARD_PROGRAMS:
+            with self.subTest(target=target):
+                def reader(root, name, bound=2 * 1024 * 1024):
+                    raw = checked(root, name, bound)
+                    return raw + b'\n' if name == target else raw
+                with patch.object(MODULE, 'checked', side_effect=reader):
+                    with self.assertRaises(ValueError):
+                        MODULE.validate(self.root)
+
+    def test_finite_source_receipt_cannot_claim_runtime_or_mutate_history(self):
+        for field in ('runtime_GO', 'publication_or_adoption_proven', 'old_originals_modified'):
+            with self.subTest(field=field):
+                self.rejected_forward(lambda value: value.__setitem__(field, True))
+
+    def test_parent_identity_and_closed_targets_survive_manifest_repin(self):
+        self.rejected_forward(lambda value: value['programs'][0]['parent'].__setitem__(
+            'sha256', '0' * 64))
+        self.rejected_forward(lambda value: value['programs'][0].__setitem__(
+            'target', 'runtime/hub/unapproved.py'))
+        self.rejected_forward(lambda value: value['programs'].append(
+            deepcopy(value['programs'][0])))
+
+    def test_missing_independent_review_is_not_a_source_pass(self):
+        self.rejected_forward(lambda value: value.__setitem__('Root_local10_independent_review', None))
+
+
 if __name__ == "__main__":
     unittest.main()

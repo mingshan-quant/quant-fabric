@@ -1,0 +1,76 @@
+{
+  "schema": "independent_ownedv2_firstissue_local10_final_Source_P1_v1",
+  "decision": "PASS_INCREMENTAL_SOURCE_NOT_RUNTIME_OR_GRANT_GO",
+  "reviewed_utc": "2026-10-21T06:38:07.656267Z",
+  "identity": {
+    "configured_model": "gpt-6.1-sol",
+    "configured_effort": "ultra",
+    "backend_build_response_model_fees": "UNKNOWN",
+    "Astra_used_in_this_slice": false
+  },
+  "manifest": {
+    "path": "r19-v2-root-contract-source-r1/first-cost-ownedv2-local-reader10-source-r1/MANIFEST.json",
+    "bytes": 3571,
+    "sha256": "9a7dd2a10bc89a43bc08764a0fd672168a15c826d40f7812972204421a8c9a7c"
+  },
+  "independent_checks": {
+    "new_count": 30,
+    "path": "INDEPENDENT_OWNEDV2_LOCAL10_FIRSTISSUE_SOURCE_CHECKS_R1.json",
+    "bytes": 2061,
+    "sha256": "dcc6f3250d6494fe2be04f16713de30fc4012c56569da802e60c53c7a4e44727",
+    "author14_not_counted_as_independent": true,
+    "local_original_verify_python": "3.13.3"
+  },
+  "exact_Source_delta": {
+    "business_module": {
+      "name": "qf_current_eligible_issuer_r8.py",
+      "bytes": 18243,
+      "old_sha256": "e6006c9e659f67e724fefdd538c0d37c156947b335da6cedf4826afad670c1a9",
+      "new_sha256": "97dd5875133a04ce6d8a4d69a914300848e35b1b1b2797262695d572b63adaa0"
+    },
+    "derived_loader": {
+      "name": "qf_typed_migration_r2/loaded.py",
+      "sha256": "1106ff659520732cbb28571094622bed724769f2246e47565b696e5af40176c4",
+      "only_change": "single implementation-index hash literal"
+    },
+    "unchanged_Source_count": 99,
+    "files": 101,
+    "roles": {
+      "control": 35,
+      "material": 32,
+      "result": 34
+    },
+    "source_bytes": 2008139
+  },
+  "closed_profile": {
+    "run_base": "11_packages/research_supply/run-source-0fc83603e37430fc573e63225872cb42c2d272c315020b99e55b994e828a3764",
+    "profile_bytes": 26398,
+    "profile_sha256": "c38871faa0947b2e46361bcc7747c9e738de02dc4973b601ee063283f0971845",
+    "index_bytes": 20683,
+    "index_sha256": "77447858b13633f73e2d4627be2e0a5982fb6db09f43580bce99413454aae3fc",
+    "original_verify_loaded_false": "INDEPENDENT_ACTUAL_PASS",
+    "immutable_strategyfacts": "1487B/7dcf898efcaeccee1e2a5bc04fe02acb2de801b951b749b577ad5484c3f268eb exact prior bytes"
+  },
+  "functional_scope": [
+    "Only exact dict namespace_binding.schema original_signed_catalog_owned_leaf_binding_v2 uses bounded direct reader10. Binding selection does not issue authority or accept caller JSON as signed/native proof.",
+    "Original reader load/qualification first requires same reader and exact float2.0; scan is temporarily10.0; finally restores2.0; success requalifies then demands typed completeEOF/original-last-record/no-backfill. ValueError and KeyboardInterrupt restore2.0; malformed budgets/alias/EOF refuse.",
+    "Legacy branches call original reader_binding.inventory at2.0. Other4 global functions/all import-global AST unchanged; original doublecut/claimSH/selector/canonical_compatible/final node reads and total10 cutoff retained.",
+    "Profile/index all101 files actual whole-verified; 99 unchanged Source reused without repeating old mathematics. API f065, Worker213, owned resource1b2, original Native10, strategy/data/cost functions unchanged. No new modulefacts/Worker package build."
+  ],
+  "TLS_only_forward": {
+    "operator_bytes": 21883,
+    "operator_sha256": "e33de7c69ca23e2849699bd926ba347963d86ddb436a2f63e69578ef5a7bb26b",
+    "mechanism": "24 non-main functions AST unchanged; whole operator literal inverse equals prior7427. Forward only currentTLS PID1946825/old a2e80/archive/new journal literals. Original CAS/recovery behavior retained.",
+    "startup_bytes": 1552,
+    "startup_sha256": "e22ed054740a7456ea35a095aa032ad5d380d588133042ddb07f1bcaec6b04f9",
+    "startup_delta": "RUN twice/profile SHA once",
+    "plain": "No disk or running-process change; old plain disk d7bb/running168 retained",
+    "placement": "104 Source/data/profile targets and2 support targets all local whole checked. verify_RUN itself reads101Source+profile+index=103; strategyfacts belongs separate real staging/semantic-consumer assurance."
+  },
+  "not_certified": [
+    "Actual complete resource-read runtime fits original total10 seconds: UNKNOWN until qualified RUN measurement. Per-scan10 is not a runtime success guarantee.",
+    "Root runtime adoption/restart/grant/claim, Windows computation, cost consumption and successor are not certified by Source P1. Parent-reported06:26:52 readonly preflight is separate actual evidence, not reviewer execution."
+  ],
+  "own_check_fixture_correction": "First local verify invocation passed relative root and was correctly rejected; final absolute-root verify passed. No Source/Root repair or repeated production action.",
+  "Root_Windows_service_ledger_or_resource_mutation_by_reviewer": false
+}

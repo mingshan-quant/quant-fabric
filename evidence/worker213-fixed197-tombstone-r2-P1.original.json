@@ -1,0 +1,52 @@
+{
+  "schema": "independent_fixed197_actual677_tombstone_P1_v1",
+  "decision": "PASS_SOURCE_NOT_PRODUCTION",
+  "count": 21,
+  "checks": [
+    "operatorwhole",
+    "manifestwhole",
+    "only plan helper changed other9 exact",
+    "actual677 original raw whole",
+    "actual params absent not backfilled",
+    "original Kernel generated actual8634",
+    "original snapshot verifies derived canonical actualraw",
+    "preflight no write explicit historical target missing",
+    "puregate refuses:wrongseq",
+    "puregate refuses:boolseq",
+    "puregate refuses:wronghash",
+    "puregate refuses:wrongcommand",
+    "puregate refuses:unknownparams",
+    "puregate refuses:leasebool",
+    "puregate refuses:claimzero",
+    "puregate refuses:realresult",
+    "old197198result all raw unchanged",
+    "only original package ledger projection",
+    "actual f065 consumer strictcanonical accepted",
+    "replay refused",
+    "replay no commit"
+  ],
+  "operator_sha256": "7946e342d7344eab2f00173cb35bf7fb817c7061fa0f8cf39df93e6380e7631c",
+  "actual_tombstone": {
+    "bytes": 677,
+    "sha256": "f6426c3716b92e627098316c26b668efb65f90c9d274edf6c70676df1b0233af",
+    "parameters_or_historical_target_fabricated": false
+  },
+  "unchanged_scope_reused": "R1 independent17 and original R6 actualKernel53; unchanged9 functions including raw precommit. No old status/accepted result/finance write.",
+  "real": [
+    "actual677 raw public record",
+    "new operator",
+    "f065 canonical consumer",
+    "unchanged original Kernel and tempSQLite/projector"
+  ],
+  "synthetic": [
+    "197 accepted result fixture and nonce",
+    "new approval and reviewdocuments",
+    "Root UID/protection",
+    "only sqlite_sequence preset8633 so actualKernel produces8634"
+  ],
+  "permission": "expired real9c45 approval NOT submitted; a new actual Main decision and valid submit window remain required",
+  "configured_model": "gpt-6.1-sol",
+  "configured_effort": "ultra",
+  "backend_cost": "UNKNOWN",
+  "Root_Windows_network_or_signature_execution": false
+}

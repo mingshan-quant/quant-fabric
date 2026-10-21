@@ -12,11 +12,13 @@ on:
       - 'evidence/worker211-source-*.json'
       - 'evidence/worker212-*.json'
       - 'evidence/worker213-*.json'
+      - 'evidence/root101-owned-v2-local10-*.json'
       - 'tools/root_ops/**'
       - 'runtime/maintenance/**'
       - 'tools/validate_worker_source_candidate.py'
       - 'tests/test_worker_source_contract.py'
       - 'tests/test_parent_participant_boot.py'
+      - 'tests/test_owned_v2_inventory_budget.py'
       - '.github/workflows/worker-source-contract.yml'
   workflow_dispatch:
 permissions:
@@ -39,3 +41,4 @@ jobs:
           python3 -I -B tools/validate_worker_source_candidate.py
           python3 -I -B tests/test_worker_source_contract.py -v
           python3 -I -B -S tests/test_parent_participant_boot.py
+          python3 -I -B -S tests/test_owned_v2_inventory_budget.py -v

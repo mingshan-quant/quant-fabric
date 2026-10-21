@@ -1,0 +1,112 @@
+{
+  "actual_SSH_stat": {
+    "bytes": 861184,
+    "ctime_ns": 1791962186722683900,
+    "dev": 3264763419,
+    "ino": 2814749767618560,
+    "mode": "0o100777",
+    "mtime_ns": 1791962186770568000,
+    "nlink": 2,
+    "path": "C:/Windows/System32/OpenSSH/ssh-keygen.exe",
+    "regular": true,
+    "sha256": "c9dc170cd161db87e75eb6cf282f1325005b9e35628b9a36cb19883a8be1a34f",
+    "stable_shape": true
+  },
+  "actual_metadata_basis": "Main actual Windows read-only sample 2026-10-21T05:18:15.731Z; not locally remeasured",
+  "author": "/root/r19_cost210_readiness",
+  "author_checks": {
+    "actual_Mac_CPython": "3.11.15",
+    "count": 25,
+    "fixture": "FakePath actual stat values plus explicit synthetic body/hash; no actual Windows binary/ABI execution",
+    "status": "PASS"
+  },
+  "delta": [
+    "Only fixed SSH path accepts exact2 links plus regular and original whole pin; all other project plain calls still require1",
+    "Only frozen AST-derived Held codes may be exported; nonwhite/foreign/extra arguments ->UNKNOWN; no raw exception",
+    "All WindowsIO methods AST unchanged; core/lifecycle whole unchanged; oldGO never reused"
+  ],
+  "files": [
+    {
+      "bytes": 26620,
+      "path": "windows_io.py",
+      "sha256": "665b72ad8fb2e62cbe812d948275201119d7337358bcb331e506f915a5d75be6"
+    },
+    {
+      "bytes": 11520,
+      "path": "fixed_forward213.py",
+      "sha256": "9f44e28fb5bc89f27c7351d14625582e6962f8dcd827d8c2ff9f8aa373d5c8dd"
+    },
+    {
+      "bytes": 18832,
+      "path": "lifecycle.original.py",
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe"
+    },
+    {
+      "bytes": 19280,
+      "path": "local01-fixed-forward213-source-r1.zip",
+      "sha256": "b2fcd3755cbfefd6bcbb2eeb2b68c22a28210a4cc10bbcf057f388dd72176303"
+    },
+    {
+      "bytes": 6848,
+      "path": "test_fixed_ssh_metadata_R4.Source.py",
+      "sha256": "14af6060697b46b2672e2313fe437302c913a6fb5438f90e6bd7f3d7c91eae42"
+    },
+    {
+      "bytes": 1171,
+      "path": "AUTHOR_PURE_CHECKS_R4.json",
+      "sha256": "5b24ffe239102391aa823875bad3214fc2fd6689a4af71f7e28b71357efca995"
+    },
+    {
+      "bytes": 0,
+      "path": "AUTHOR_PURE_CHECKS_R4.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 610,
+      "path": "AUTHOR_PURE_CHECKS_R4_EXECUTION.json",
+      "sha256": "ca87ef517cb37b8ee86e6f056d54e66727c909411141942e0c92046200b417fc"
+    },
+    {
+      "bytes": 3874,
+      "path": "R3_TO_R4_EXACT.diff",
+      "sha256": "fdb3e3c292b040c9dfc018788ec6a41b2ae74bf87d6d67f07daf52403822d505"
+    },
+    {
+      "bytes": 2898,
+      "path": "R4_FINITE_ADOPTION_CARD_R1.md",
+      "sha256": "2c77a8500fd302822f612dbae9ad1407366db3683a636758740669f64006b4e7"
+    }
+  ],
+  "frozen_utc": "2026-10-21T05:28:31.246785+00:00",
+  "input_R3": {
+    "bootstrap_fixed_forward213.ps1": {
+      "bytes": 7421,
+      "path": "bootstrap_fixed_forward213.ps1",
+      "sha256": "d8e5660b830f048259d0e1ba3b0339b410cf9dea2d93cd82566abe0378934187"
+    },
+    "fixed_forward213.py": {
+      "bytes": 11520,
+      "path": "fixed_forward213.py",
+      "sha256": "9f44e28fb5bc89f27c7351d14625582e6962f8dcd827d8c2ff9f8aa373d5c8dd"
+    },
+    "lifecycle.original.py": {
+      "bytes": 18832,
+      "path": "lifecycle.original.py",
+      "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe"
+    },
+    "local01-fixed-forward213-source-r1.zip": {
+      "bytes": 18679,
+      "path": "local01-fixed-forward213-source-r1.zip",
+      "sha256": "5ecadfba41c53b3794604d2ef88ea4dbb3ab8396b16f74f122043b9aeb90369d"
+    },
+    "windows_io.py": {
+      "bytes": 23820,
+      "path": "windows_io.py",
+      "sha256": "7f13cf6714eb4ad4c97b9ef7cadc4fbd6ce249d5deefb3a8e88631769ff1fc11"
+    }
+  },
+  "public_Held_codes": 88,
+  "runtime_GO": false,
+  "schema": "fixed_forward213_R4_source_freeze_v1",
+  "scope": "LOCAL_SOURCE_ONLY_NO_ROOT_WINDOWS_SIGNING_OR_ADOPTION"
+}
