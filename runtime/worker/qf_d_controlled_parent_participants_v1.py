@@ -37,6 +37,33 @@ def identity(worker):
     return value
 
 
+def original_callback_body(kind, body):
+    """Keep the original four-statement gate after only the fixed owned shim.
+
+    These two source-owned branches select the independently bounded owned-v2
+    C-control path. They do not change the original callback's enter/leave
+    contract. Other prefixes, aliases, extra statements and return shapes fail.
+    """
+    if len(body) == 4:
+        return body
+    prefixes = {
+        '_queue_pending_result': (
+            'from qf_r19_owned_cli_v2.control import queue_original_result as _owned_queue',
+            '_owned_queued = _owned_queue(self, payload, error)',
+            'if _owned_queued is not None:\n    return _owned_queued',
+        ),
+        '_flush_result_outbox': (
+            'from qf_r19_owned_cli_v2.control import flush_original_results as _owned_flush',
+            'if _owned_flush(self, directory):\n    return',
+        ),
+    }
+    prefix = prefixes.get(kind)
+    need(prefix is not None and len(body) == len(prefix) + 4 and
+         tuple(ast.unparse(node) for node in body[:len(prefix)]) == prefix,
+         'fixed_owned_callback_prefix:' + kind)
+    return body[len(prefix):]
+
+
 def methods(worker):
     """Actual bound receiver/code/globals and exact installed gate shapes."""
     raw, _ = original.read(Path(original.__file__).absolute(), 1024*1024)
@@ -57,7 +84,7 @@ def methods(worker):
         and ast.unparse(init.body[-1]) ==
         '_d_parent_participants.install_from_constructor(self)', 'fresh_constructor_hook_required')
     for kind in KINDS:
-        body = members[kind].body
+        body = original_callback_body(kind, members[kind].body)
         need(len(body) == 4 and ast.unparse(body[0]) ==
             'import qf_d_controlled_parent_participants_v1 as _d_parent_participants'
             and ast.unparse(body[1]) ==

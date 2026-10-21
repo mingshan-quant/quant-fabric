@@ -9,7 +9,7 @@ import types
 import qf_r19_code_fingerprint as fp
 from .contract import need
 
-FACTS_REF = {'basename': 'OWNED_V2_MODULE_BUILD_FACTS.json', 'bytes': 127069, 'sha256': '7447f2199b6851983fea3837bd7531d1d9f35fe85adc188b324295bbe567ad48'}
+FACTS_REF = {'basename': 'OWNED_V2_MODULE_BUILD_FACTS.json', 'bytes': 127069, 'sha256': 'a2e08fd256ea2fef16d8c27e06512aaccb61b8294c74c494ea965d45d524e3aa'}
 _FP, _FN, _CI = fp, fp.code_fingerprint, fp.compiler_identity
 _FN_CODE, _CI_CODE = _FN.__code__, _CI.__code__
 

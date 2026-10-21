@@ -62,7 +62,7 @@ class SourceMapping(unittest.TestCase):
                 MODULE.check_mapping([dict(row, **extra)], self.original)
 
 
-class Frozen212Closure(unittest.TestCase):
+class Frozen213Closure(unittest.TestCase):
     """Mutate only the validator's read view; production modules never execute."""
     root = PATH.parents[1]
 
@@ -101,6 +101,10 @@ class Frozen212Closure(unittest.TestCase):
 
     def test_Source_receipt_cannot_claim_runtime_adoption(self):
         self.reject_provenance_change(lambda d: d.__setitem__("runtime_loaded_version_proven", True))
+
+    def test_original_fact_receipt_pin_cannot_be_relabelled(self):
+        self.reject_provenance_change(lambda d: d["original_manifests"][-1].__setitem__(
+            "sha256", "0" * 64))
 
 
 if __name__ == "__main__":

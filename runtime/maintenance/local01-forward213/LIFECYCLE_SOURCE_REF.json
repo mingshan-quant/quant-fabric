@@ -1,0 +1,7 @@
+{
+  "source": "runtime/worker/qf_worker_lifecycle.py",
+  "bytes": 18832,
+  "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe",
+  "package_member": "qf_worker_lifecycle.py",
+  "duplicate_source_committed": false
+}

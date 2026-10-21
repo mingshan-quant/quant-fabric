@@ -1,0 +1,44 @@
+{
+  "Source_API_adoption_separate": true,
+  "actual_source_loaded": false,
+  "actual_startup_capture": {
+    "basis": "MAIN_REPORTED_PIDS_AND_PRIOR_WHOLE_SOURCE; ACTUAL_RO_PREFLIGHT_REQUIRED",
+    "old_plain": {
+      "bytes": 1446,
+      "sha256": "1688592657f20879814753168c7234ba48e9f04588a40e1d073aa88998723dc5"
+    },
+    "old_tls": {
+      "bytes": 1552,
+      "sha256": "80e1d95377915805db67f162f1e2de7e5b9420569952a6c6b74a149ed384c781"
+    }
+  },
+  "backends": {
+    "plain": {
+      "new_bytes": 1446,
+      "new_sha256": "d7bb440e9a31fe2b49741d17991c9b4d5560c520764117f7e21a95c01b4fa868",
+      "old_bytes": 1446,
+      "old_sha256": "1688592657f20879814753168c7234ba48e9f04588a40e1d073aa88998723dc5",
+      "path": "06_services/cloud-hub-api/run.sh",
+      "port": 18081,
+      "script": "run.sh",
+      "unit": "cloud-hub-api.service"
+    },
+    "tls": {
+      "new_bytes": 1552,
+      "new_sha256": "a2e80dc189b97768eff43dd0458cec481cc7e2b47b5333054e74cbeda37d73df",
+      "old_bytes": 1552,
+      "old_sha256": "80e1d95377915805db67f162f1e2de7e5b9420569952a6c6b74a149ed384c781",
+      "path": "06_services/cloud-hub-api/run-tls.sh",
+      "port": 18443,
+      "script": "run-tls.sh",
+      "unit": "cloud-hub-api-tls.service"
+    }
+  },
+  "implementation_index_sha256": "024fb56f30496c8ad9f4a0c995de1d11d8035f94089d7931f418966c1898b482",
+  "only_changed": "TLS RUN/profile/owner; plain next-start only five Source literals with entry and environment preserved; no plain/mux/daemon restart",
+  "plain_second_step": "CAS_NEXT_START_COMPAT_ONLY_NO_PLAIN_RESTART; ORIGINAL_PLAIN_LIVE_PROCESS_NOT_NEWLY_LOADED",
+  "profile_sha256": "8cdbfcadeab107494f8a044d48f8fd6892b8c9a3254758d06daca77bffa04790",
+  "run_base": "11_packages/research_supply/run-source-c9b3a1822dff5308250eb03b136a61333b343b452628a73297b0f425eb8c3110",
+  "safe_task_ingestion_sha256": "d32f71b8c0fa620dd70577b28cccb32e46c0a90dc331d4de1334ed59b463ffec",
+  "schema": "qf.original-TLS.formal101-owned-v2-fixed-Source-binding.v1"
+}

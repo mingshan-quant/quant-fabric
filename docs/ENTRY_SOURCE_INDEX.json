@@ -63,13 +63,13 @@
   "release_provenance": "docs/RELEASE_PROVENANCE_GAP_R19.md",
   "author_validation": "docs/DOCS_ENTRY_VALIDATION.json",
   "current_source_candidate": {
-    "worker_version": "1.1.23.212",
-    "Source_hash": "5992b2caf40c5298e1ad2f020529d4bc1ebbd70771c45f28bc39b47e94c8dd04",
-    "base_main": "c77e70f0e9b0babc3eac151d5e4dd2e32423eff4",
-    "provenance": "evidence/worker212-source-provenance.json",
-    "inventory": "evidence/worker212-source-inventory.original.json",
-    "Root101_original_manifest": "evidence/worker212-root101-build.original.json",
-    "native10_original_manifest": "evidence/worker212-native10-build.original.json",
+    "worker_version": "1.1.23.213",
+    "Source_hash": "1bf0c33fcbca1e3503efcaff168e115078689a64dc0a66227a908c3e4b2b35ae",
+    "base_main": "0274c2c21dfd2f73a79568f5998dc3e23d8ef07e",
+    "provenance": "evidence/worker213-source-provenance.json",
+    "inventory": "evidence/worker213-source-inventory.original.json",
+    "Root101_original_manifest": "evidence/worker213-root101-build.original.json",
+    "native10_original_manifest": "evidence/worker213-native10-build.original.json",
     "runtime_acceptance": "READ_02_ACTUAL_RECEIPTS"
   }
 }
