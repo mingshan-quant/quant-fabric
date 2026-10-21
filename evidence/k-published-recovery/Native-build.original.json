@@ -1,0 +1,75 @@
+{
+  "Root_Windows_or_business_actions": false,
+  "Source_only": true,
+  "native_authority_or_Hermes_parent_assumed": false,
+  "new_scope_criteria_manifest_and_original_Native_qualification_required": true,
+  "only_changed_source": "research_deterministic_grant.py",
+  "owners": {
+    "bytes": 345,
+    "sha256": "f8af4e9b1c25529bbb90499ae6ba870ddc3f4f49a720a2f0bcc580aa80fde9f9"
+  },
+  "publication": {
+    "bytes": 1347,
+    "sha256": "374d1432c1ba16fd08956b03d24c6637dbc79d3eb62c36c9d615ce837db8656d"
+  },
+  "runtime_GO": false,
+  "schema": "original_Native10_k_published_recovery_one_g_Source_build_v1",
+  "source_bytes": 346549,
+  "source_directory": "11_packages/research_supply/issuer-source-a9f7635a6088e7729400379c47ce65daabc5a92cb551f238f7ff8c29bc6a692d/runtime",
+  "source_file_records": {
+    "active_root_contract.py": {
+      "bytes": 2298,
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68"
+    },
+    "canonical_delivery_registry.py": {
+      "bytes": 55178,
+      "sha256": "9ae2a39c44a8734cb2fe2cfaef35b8b1f127c32938982ce06291b5140040a67a"
+    },
+    "deterministic_delegation_review.py": {
+      "bytes": 9963,
+      "sha256": "bd0188d43c909a384fc48960467305c58045d35f6bbc3dedca9d843cc445165a"
+    },
+    "deterministic_intake_sources.py": {
+      "bytes": 3067,
+      "sha256": "bb18c43c934492a63683b89f98c2ede4b0b0b5c11aa5229479b1a7aaea390cbc"
+    },
+    "hermes_deterministic_intake.py": {
+      "bytes": 28159,
+      "sha256": "1368fcb1681c2906bdf246b705ea7eef37325676fe3e0eee3ff0f12e178a39ec"
+    },
+    "hub_canonical_accept.py": {
+      "bytes": 16668,
+      "sha256": "b11ad4802e98a58cfb30af747884af9207dca6773a0a8374e28203ed21663170"
+    },
+    "research_consumer_bootstrap.py": {
+      "bytes": 8608,
+      "sha256": "7744fc6a1c844e5fdc31b4db9fa8c09ad1b40df047082a70343c665251a127f5"
+    },
+    "research_deterministic_grant.py": {
+      "bytes": 129524,
+      "sha256": "cde44f264dedf57605fb36b083b98636e4ee3feed09b9677ec585653b53cff2f"
+    },
+    "research_development_supply.py": {
+      "bytes": 68671,
+      "sha256": "094eb47dab05eef538ccf70f826c9f20fc77f5fa52f0144ebc4f63d2c1dbe374"
+    },
+    "research_development_supply_contract.py": {
+      "bytes": 24413,
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    }
+  },
+  "source_files": 10,
+  "source_pins": {
+    "active_root_contract.py": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68",
+    "canonical_delivery_registry.py": "9ae2a39c44a8734cb2fe2cfaef35b8b1f127c32938982ce06291b5140040a67a",
+    "deterministic_delegation_review.py": "bd0188d43c909a384fc48960467305c58045d35f6bbc3dedca9d843cc445165a",
+    "deterministic_intake_sources.py": "bb18c43c934492a63683b89f98c2ede4b0b0b5c11aa5229479b1a7aaea390cbc",
+    "hermes_deterministic_intake.py": "1368fcb1681c2906bdf246b705ea7eef37325676fe3e0eee3ff0f12e178a39ec",
+    "hub_canonical_accept.py": "b11ad4802e98a58cfb30af747884af9207dca6773a0a8374e28203ed21663170",
+    "research_consumer_bootstrap.py": "7744fc6a1c844e5fdc31b4db9fa8c09ad1b40df047082a70343c665251a127f5",
+    "research_deterministic_grant.py": "cde44f264dedf57605fb36b083b98636e4ee3feed09b9677ec585653b53cff2f",
+    "research_development_supply.py": "094eb47dab05eef538ccf70f826c9f20fc77f5fa52f0144ebc4f63d2c1dbe374",
+    "research_development_supply_contract.py": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+  },
+  "unchanged_sources": 9
+}

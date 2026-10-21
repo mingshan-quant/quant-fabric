@@ -1,0 +1,95 @@
+{
+  "schema": "original_k_published_recovery_Source_candidate_r3",
+  "frozen_at": "2026-10-21T19:10:54.329284+00:00",
+  "author": "/root/r19_212_git_source_release",
+  "configured_model": "gpt-6.1-sol",
+  "configured_effort": "ultra",
+  "actual_backend": "UNKNOWN",
+  "cost": "UNKNOWN",
+  "status": "SOURCE_CANDIDATE_PENDING_INDEPENDENT_P1_NOT_RUNTIME_ADOPTED",
+  "sources": [
+    {
+      "filename": "research_deterministic_grant.k_published.Source.py",
+      "bytes": 129524,
+      "sha256": "cde44f264dedf57605fb36b083b98636e4ee3feed09b9677ec585653b53cff2f"
+    },
+    {
+      "filename": "qf_current_eligible_issuer_r8.k_published.Source.py",
+      "bytes": 18269,
+      "sha256": "d2ba7c37ca327ad6eb89af5f79ff3789af6135d76d1cb9aed051bc01d34c404c"
+    },
+    {
+      "filename": "build_original_threeleaf_subject_R3.k_published.Source.py",
+      "bytes": 39236,
+      "sha256": "bd5ac02986b12fc0e4b78ee23086585e38ba3752a8d452d160aea8a4035d5864"
+    }
+  ],
+  "test": {
+    "filename": "test_k_published_recovery.Source.py",
+    "bytes": 29625,
+    "sha256": "76a8161c3494aee60fe1d42ebb22169ef7192673399dbba6425d574550b91c9a"
+  },
+  "author_checks": {
+    "filename": "AUTHOR_CHECKS.json",
+    "bytes": 1176,
+    "sha256": "aec21c0d06da1d371d1e086b4ea9e1980c04a93cdbcf5a2d956cf45cc72b633f"
+  },
+  "base_g": "354a2ee3b6cf65e59351a5052fa9564d57d1cec7d5f4599120eb9c9818a531ec",
+  "base_builder": "f66ac070f4bcd16dcb803d60bd5617e55a5aa03ce4b6102fa99e30659af77b53",
+  "base_qualifier": "8274e70aa5eea72e70df05c7545861fce53026b1617581c7e82764ec93ea7152",
+  "old_functions_changed_only": [
+    "recovery_authority new-six dispatch",
+    "recovery_proof new-k dispatch",
+    "activate_next exact typed retired-k branch",
+    "main bounded prepare-k-recovery operation"
+  ],
+  "new_RUN_runtime_replacements": [
+    "research_deterministic_grant.py",
+    "qf_current_eligible_issuer_r8.py ISSUER_SHA only"
+  ],
+  "builder_schema": "Main_original_threeleaf_scope_k_published_unmaterialized_recovery_v3",
+  "decision_schema": "Main_k_published_unmaterialized_recovery_v3",
+  "decision_Root_path": "04_reports/r19-owned-v2-k-published-unmaterialized-recovery-r1/Main-k-published-unmaterialized-recovery-decision.json",
+  "decision_status": "FINITE_REVIEWED_NOT_RUNTIME_ACCEPTANCE",
+  "budget_schema": "Main_k_published_recovery_finite_measurement_budget_v1",
+  "budget_status": "MEASURED_FINITE_BOUNDS_NOT_RUNTIME_ACCEPTANCE",
+  "budget_Source_keys": [
+    "issuer_entry",
+    "run_profile",
+    "observer_candidate_bridge",
+    "Native_Source",
+    "main_API"
+  ],
+  "limits": {
+    "old_reserved_executions": 3,
+    "old_reserved_worker_seconds": 900,
+    "old_actual_worker_seconds": null,
+    "new_executions": 3,
+    "new_cpu_seconds": 540,
+    "new_wall_seconds": 900,
+    "new_persistent_bytes": 805306368,
+    "new_output_bytes": 402653184,
+    "cumulative_reserved_executions": 6,
+    "actual_execution_ceiling": 3,
+    "paid_API_calls": 0,
+    "parallel": 1,
+    "no_refund": true
+  },
+  "not_yet_proven": [
+    "independent P1",
+    "new RUN/index/profile/modulefacts/Native closure",
+    "final measured budget/decision",
+    "bridge-r3 profile binding and actual load",
+    "actual ReaderR2 Root performance/canonical absence",
+    "prepared retirement or new grant/task/claim/cost/consumption"
+  ],
+  "R1_known_failure": "Original expired oldk program raises program_expired in Controller; R2 uses explicit signed retirement disposition only for exact new-k path; R1 files preserved unchanged.",
+  "no_Git_Root_Windows_Drive_write": true,
+  "mechanical_AST_cap_receipt": {
+    "filename": "MECHANICAL_AST_CAP_RECEIPT.json",
+    "bytes": 1198,
+    "sha256": "f9855d35005c51c0b71b7d6b45b1893b29e1156c04bd2fc5fe869c7a937aa07f"
+  },
+  "R2_known_failure": "Actual qualified module original MAX_SOURCE131072 rejected R2 g145248; R3 g129524 has identical complete AST including docstrings; original cap unchanged.",
+  "new_source_capacity_headroom_bytes": 1548
+}

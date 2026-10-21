@@ -1,0 +1,112 @@
+{
+  "build_proof": {
+    "bytes": 6415,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/owned-governed-thin-bridge-Source-candidate-r2/generated/BUILD_HELPER_AST_GLOBALS_PROOF.json",
+    "sha256": "8c1776b77f2cf630f54c71ebd394d8b70361736476445129b71dcfb05bd6abb5"
+  },
+  "builder": {
+    "bytes": 10606,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/owned-governed-thin-bridge-Source-candidate-r2/build_entry_R2.Source.py",
+    "sha256": "7188a59bf5b7628f0b97d8f5abb7056b93539293c6d43aadc53f8e2bc7480d17"
+  },
+  "complete_entry_globals_missing": [],
+  "decision": "SOURCE_PASS_BUILD_SIDE_EXTRACTION_ONLY_FINAL_RUN_PROFILE_BINDING_PENDING",
+  "entry": {
+    "bytes": 25013,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/owned-governed-thin-bridge-Source-candidate-r2/generated/observer_owned_governed_entry.Source.py",
+    "sha256": "048567c7bad9db3886d22a6baca63e1f9d9cf5672e0145c9ff6134c3512912dd"
+  },
+  "exact_original_8helper_AST_c6_and_f657": true,
+  "exact_same_literal_is_executed": true,
+  "fresh_c6_whole_check_before_compile_preserved": true,
+  "helper_literal_bytes": 10364,
+  "independent_deterministic_rebuild_generated4_byte_equal": true,
+  "limitations": [
+    "RUN341/profile1e8 currently historical constants; final newRUN/Profile/owner must be mechanically rebound and checked",
+    "No Root/network/service/cron/task/registry operation executed",
+    "No Native/runtime/research permission/resource/performance/financial acceptance proven",
+    "Cron direct template remains unbounded NOT_FOR_ROOT; final budget wrapper and approved60s originalcron CAS separate"
+  ],
+  "manifest": {
+    "bytes": 4047,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/owned-governed-thin-bridge-Source-candidate-r2/MANIFEST.json",
+    "sha256": "5f4ef068bd846ec0417ba97dfc52dc778008f6cfb88a96aeac78bea029961aaa"
+  },
+  "manifest_files_whole_checked": 16,
+  "only_changed_function": "original_helpers",
+  "original_6ea_gate_review": {
+    "bytes": 5652,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/owned-governed-thin-bridge-independent-RO-r1/REUSABLE_6EA_ORIGINAL_DISPATCH_GATES_REVIEW_R1.json",
+    "sha256": "22f11f71ebd8c1b71408cf3cfc9c68024b04b14c244d4fb153f4502b6aac05be"
+  },
+  "original_qualified_RUN_dynamic_checks_not_removed": true,
+  "raw_refs": [
+    {
+      "bytes": 640,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/owned-governed-thin-bridge-buildside-R2-independent-RO-r1/test_build_entry_R2.Source.py.stderr.txt",
+      "sha256": "7ea2c3da260a3712ab506d88fca9482ae01f09094ae117069ae746aa58b1ac14"
+    },
+    {
+      "bytes": 0,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/owned-governed-thin-bridge-buildside-R2-independent-RO-r1/test_build_entry_R2.Source.py.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 536,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/owned-governed-thin-bridge-buildside-R2-independent-RO-r1/test_original_ingestion_kernel.Source.py.stderr.txt",
+      "sha256": "c88b01eb787061ea37e55f8785537f86d73760049a3851f59d3a5a118cfe317e"
+    },
+    {
+      "bytes": 0,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/owned-governed-thin-bridge-buildside-R2-independent-RO-r1/test_original_ingestion_kernel.Source.py.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 2546,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/owned-governed-thin-bridge-buildside-R2-independent-RO-r1/test_owned_governed_entry.Source.py.stderr.txt",
+      "sha256": "e0e200ef48097da01d06c54ca8b4e4d76cc89552fcab0333da38308b06e49de7"
+    },
+    {
+      "bytes": 0,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/owned-governed-thin-bridge-buildside-R2-independent-RO-r1/test_owned_governed_entry.Source.py.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "reviewer": "/root/r19_root_v2_core_functional_review",
+  "runtime_newentry_full_original_AST_symtable_removed": true,
+  "same_function_ASTs_reused": [
+    "context",
+    "guarded_governed_candidate",
+    "hot_lane",
+    "main",
+    "need",
+    "qualified_sources",
+    "run",
+    "strict_object"
+  ],
+  "schema": "independent_buildside_R2_thin_bridge_source_P1_v1",
+  "source_check_no_live_Scope_controller_ingestion_main_import_unchanged": true,
+  "tests": [
+    {
+      "name": "test_build_entry_R2.Source.py",
+      "rc": 0,
+      "stderr_bytes": 640,
+      "stderr_tail": "k\n\n----------------------------------------------------------------------\nRan 4 tests in 0.437s\n\nOK\n",
+      "stdout_bytes": 0
+    },
+    {
+      "name": "test_owned_governed_entry.Source.py",
+      "rc": 0,
+      "stderr_bytes": 2546,
+      "stderr_tail": "\n\n----------------------------------------------------------------------\nRan 21 tests in 0.076s\n\nOK\n",
+      "stdout_bytes": 0
+    },
+    {
+      "name": "test_original_ingestion_kernel.Source.py",
+      "rc": 0,
+      "stderr_bytes": 536,
+      "stderr_tail": "k\n\n----------------------------------------------------------------------\nRan 3 tests in 0.023s\n\nOK\n",
+      "stdout_bytes": 0
+    }
+  ]
+}

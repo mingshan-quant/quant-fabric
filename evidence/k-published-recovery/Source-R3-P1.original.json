@@ -1,0 +1,65 @@
+{
+  "R2_HOLD_preserved": {
+    "bytes": 5578,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/k-published-recovery-R2-independent-RO-r1/INDEPENDENT_K_RECOVERY_R2_SOURCE_CAP_HOLD_R1.json",
+    "sha256": "a993a6f857fc80e15a86f69246097996939132fbb0178869fc9cce9ec0255a69"
+  },
+  "R2_entire_module_AST_including_docstrings_equal": true,
+  "R2_semantic28_plus_extra6_reused_via_wholeAST": true,
+  "actual_original_read_source_correct_pin_returned": true,
+  "actual_original_read_source_wrong_pin_rejected": true,
+  "actual_source_bytes": 129524,
+  "builder_identical_R2": true,
+  "decision": "SOURCE_SEMANTICS_AND_ORIGINAL_SOURCE_CAP_PASS_COMBINED_RUN_QUALIFICATION_SEPARATE",
+  "headroom_bytes": 1548,
+  "independent_29_methods_rc": 0,
+  "limits": [
+    "Local Source and originalsource reader only; no Root/network/business calls",
+    "No increase originalMAX_SOURCE/reader/runtimebudget/API authorization or interface",
+    "Old3 reservations/900seconds/actualNULL/no_refund retained; new3 cumulative6 is separate finite Main decision",
+    "Final combinedRUN loadedqualification, Native10closure, bridgeprofilebinding, actualbudget/Scope and Rootreadperformance still separate required evidence"
+  ],
+  "manifest": {
+    "bytes": 3959,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/k-published-recovery-Source-candidate-r3/MANIFEST.json",
+    "sha256": "4c904d6b88ad0cd91166b05d055d4cb7baabb485c131dbc4204b633a5943a4e9"
+  },
+  "original_expiry_boundary_preserved": {
+    "bytes": 2126,
+    "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/k-published-expired-oldprogram-boundary-independent-RO-r1/INDEPENDENT_ORIGINAL_K_PROGRAM_EXPIRY_SOURCE_BOUNDARY_R1.json",
+    "sha256": "e96687b89acae03308d3cec7a119ccabf2c8a92d57392e67fe76351a4f09a137"
+  },
+  "original_source_cap": 131072,
+  "qualifier_only_exact_ISSUER_SHA_change": true,
+  "raw_run_refs": [
+    {
+      "bytes": 0,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/k-published-recovery-R3-independent-RO-r1/INDEPENDENT_29_METHODS.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 4012,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/k-published-recovery-R3-independent-RO-r1/INDEPENDENT_29_METHODS.stderr",
+      "sha256": "1464719fbb1a9143c601d9c2c58bc32824b08113edd5b5b0c7f6adc4d42a6d5f"
+    }
+  ],
+  "reviewer": "/root/r19_root_v2_core_functional_review",
+  "schema": "independent_k_recovery_R3_Source_semantics_and_cap_review_v1",
+  "sources": [
+    {
+      "bytes": 129524,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/k-published-recovery-Source-candidate-r3/research_deterministic_grant.k_published.Source.py",
+      "sha256": "cde44f264dedf57605fb36b083b98636e4ee3feed09b9677ec585653b53cff2f"
+    },
+    {
+      "bytes": 18269,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/k-published-recovery-Source-candidate-r3/qf_current_eligible_issuer_r8.k_published.Source.py",
+      "sha256": "d2ba7c37ca327ad6eb89af5f79ff3789af6135d76d1cb9aed051bc01d34c404c"
+    },
+    {
+      "bytes": 39236,
+      "path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/k-published-recovery-Source-candidate-r3/build_original_threeleaf_subject_R3.k_published.Source.py",
+      "sha256": "bd5ac02986b12fc0e4b78ee23086585e38ba3752a8d452d160aea8a4035d5864"
+    }
+  ]
+}

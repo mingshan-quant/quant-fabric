@@ -32,7 +32,7 @@ def rebuild(root, output):
         sha256='ce2f6acbcdcdf8085f859e79ef60faef7345aefbe77d667ec815068de86c93f9'))
     original = load(helper_path, '_original_A3_algorithm_helpers_only')
     run, native = closure['run'], closure['native']
-    sources = {n: current.checked(root, 'runtime/hub/' + n, ref) for n, ref in run['files'].items()}
+    sources = {n: current.checked(root, current.runtime_member(n), ref) for n, ref in run['files'].items()}
     for name, raw in sources.items():
         compile(raw, '<Source syntax only:' + name + '>', 'exec', dont_inherit=True)
     need(sum(map(len, sources.values())) == run['source_bytes'] == 2053700, 'SOURCE_TOTAL')

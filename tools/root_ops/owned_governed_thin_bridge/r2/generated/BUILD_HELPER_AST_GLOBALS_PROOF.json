@@ -1,0 +1,227 @@
+{
+  "helper_count": 8,
+  "helper_source": {
+    "bytes": 10364,
+    "sha256": "67ed554a07333f4b1b7ea481287a75e774fd413201719f8224ce8705c5f81bd3"
+  },
+  "helpers": [
+    {
+      "ast_without_locations_sha256": "e44ef07f986d15cc06818f96213ea844de75a6e8680ec12ee0a7ec8084924ee7",
+      "name": "parse_ts",
+      "old_cron_first_line": 261,
+      "original_first_line": 261,
+      "original_last_line": 265,
+      "referenced_globals": [
+        "Exception",
+        "datetime",
+        "str"
+      ],
+      "source_fragment_bytes": 150,
+      "source_fragment_sha256": "33b08f6d20c3b7b44c248854140c9a94d5d4300bdab3a3657fedcda430690b22"
+    },
+    {
+      "ast_without_locations_sha256": "d476905a3fcc95778ee034dc37deef8a7491e2fc3ac5d5f349e1eb7364159b13",
+      "name": "worker_version_tuple",
+      "old_cron_first_line": 278,
+      "original_first_line": 278,
+      "original_last_line": 280,
+      "referenced_globals": [
+        "int",
+        "re",
+        "str",
+        "tuple"
+      ],
+      "source_fragment_bytes": 150,
+      "source_fragment_sha256": "9377d40be1e8b3d7213def3fa06b90c5ef79200100e236cd9741f475b64942cc"
+    },
+    {
+      "ast_without_locations_sha256": "7f98ef30b7e69bdbdfc2e988255ed31452d01775579cff2b0356759f31904ec0",
+      "name": "active_hot_lane",
+      "old_cron_first_line": 282,
+      "original_first_line": 282,
+      "original_last_line": 289,
+      "referenced_globals": [
+        "HOT_LANE_STATE",
+        "datetime",
+        "dict",
+        "isinstance",
+        "parse_ts",
+        "read_json_file",
+        "timezone"
+      ],
+      "source_fragment_bytes": 297,
+      "source_fragment_sha256": "1190ef2b3e0e9c4002a8d61214f7353d7af06016cf8796c209f3941d4a219036"
+    },
+    {
+      "ast_without_locations_sha256": "ef4c48c257c98bd3202f8b4d6007104c8722ae7185513c3f46056f3432ad7c4d",
+      "name": "read_json_file",
+      "old_cron_first_line": 343,
+      "original_first_line": 343,
+      "original_last_line": 350,
+      "referenced_globals": [
+        "Exception",
+        "json",
+        "open",
+        "os"
+      ],
+      "source_fragment_bytes": 237,
+      "source_fragment_sha256": "cbbe275d4273221e28d65180eb92757eae42f333c754f087e3496109c0a45918"
+    },
+    {
+      "ast_without_locations_sha256": "27ac4a1c285ba345334e736847a57fc18bcc3e4ef7989c52e2ac47e3284d91ae",
+      "name": "worker_resource_gate",
+      "old_cron_first_line": 3189,
+      "original_first_line": 3189,
+      "original_last_line": 3277,
+      "referenced_globals": [
+        "Exception",
+        "LEDGER",
+        "WORKER_MANIFEST",
+        "bool",
+        "evaluate_worker_dispatch",
+        "float",
+        "list",
+        "read_json_file",
+        "set",
+        "sorted",
+        "str",
+        "worker_version_tuple"
+      ],
+      "source_fragment_bytes": 3471,
+      "source_fragment_sha256": "4df2ab68ddec9a3b7b6238fda130449dfeac9b856f490669eb8d955f0a63e9c6"
+    },
+    {
+      "ast_without_locations_sha256": "6a415f86a3aae2638db7f627016b6d3911eb28bcd2d4fd63ca098f9f910d7333",
+      "name": "validate_regime_adx_task",
+      "old_cron_first_line": 5004,
+      "original_first_line": 5004,
+      "original_last_line": 5091,
+      "referenced_globals": [
+        "ACTIVE_WORKER_DEFAULT",
+        "DEFAULT_HOT_ASSET",
+        "any",
+        "dict",
+        "isinstance",
+        "len",
+        "list",
+        "set",
+        "str"
+      ],
+      "source_fragment_bytes": 3368,
+      "source_fragment_sha256": "87e505bff05653b9efffcedfed55d92c628a8d4edb11905f97224ded04d0597f"
+    },
+    {
+      "ast_without_locations_sha256": "a7e754629e230592adcce792bed0706a9efdfcd62b8b74bff03608fc20db2ba0",
+      "name": "validate_data_backfill_task",
+      "old_cron_first_line": 5094,
+      "original_first_line": 5094,
+      "original_last_line": 5136,
+      "referenced_globals": [
+        "ACTIVE_WORKER_DEFAULT",
+        "DEFAULT_HOT_ASSET",
+        "dict",
+        "int",
+        "isinstance",
+        "len",
+        "re",
+        "set",
+        "str"
+      ],
+      "source_fragment_bytes": 1757,
+      "source_fragment_sha256": "72c9e77a0271042cc3cf1f44156044592c906b0bab439bc7ea3c079a30707be0"
+    },
+    {
+      "ast_without_locations_sha256": "3782f7c5de932df8aa20e5a547ad6f8fc9f031580c8983dadcb21f6ca14453c2",
+      "name": "trusted_program_capacity_budget",
+      "old_cron_first_line": 5204,
+      "original_first_line": 5204,
+      "original_last_line": 5220,
+      "referenced_globals": [
+        "ValueError",
+        "json",
+        "len"
+      ],
+      "source_fragment_bytes": 912,
+      "source_fragment_sha256": "0e3c926241ad5f68f4ae24f9b270af06d0f965c0a5aaf67d23225cc685c26c68"
+    }
+  ],
+  "inputs": {
+    "R1_entry": {
+      "bytes": 14667,
+      "sha256": "6ea9870e06e1b5ac1114a318f6a942f131752ab999d4686353dc355d73fdb26b"
+    },
+    "actual_old_cron_f657": {
+      "bytes": 261294,
+      "sha256": "f6576697b47c1ad76480c9e6875c63e1836b3748d0db91180c8e7dd79788ddd8"
+    },
+    "original_c6e": {
+      "bytes": 260981,
+      "sha256": "c6e06a5da0b6383f21b677155541bf512074018da103914e3c1cb4be9afe5a77"
+    }
+  },
+  "namespace_keys": [
+    "ACTIVE_WORKER_DEFAULT",
+    "DEFAULT_HOT_ASSET",
+    "HOT_LANE_STATE",
+    "LEDGER",
+    "WORKER_MANIFEST",
+    "__file__",
+    "__name__",
+    "datetime",
+    "evaluate_worker_dispatch",
+    "json",
+    "os",
+    "re",
+    "timezone"
+  ],
+  "only_changed_function": "original_helpers",
+  "profile_binding": "HISTORICAL_RUN341_PENDING_ACTUAL_NEW_PROFILE_MECHANICAL_BINDING",
+  "referenced_globals": [
+    "ACTIVE_WORKER_DEFAULT",
+    "DEFAULT_HOT_ASSET",
+    "Exception",
+    "HOT_LANE_STATE",
+    "LEDGER",
+    "ValueError",
+    "WORKER_MANIFEST",
+    "any",
+    "bool",
+    "datetime",
+    "dict",
+    "evaluate_worker_dispatch",
+    "float",
+    "int",
+    "isinstance",
+    "json",
+    "len",
+    "list",
+    "open",
+    "os",
+    "parse_ts",
+    "re",
+    "read_json_file",
+    "set",
+    "sorted",
+    "str",
+    "timezone",
+    "tuple",
+    "worker_version_tuple"
+  ],
+  "runtime_compile_fixed_small_literal": true,
+  "runtime_full_original_AST_parse": false,
+  "runtime_or_authority_proven": false,
+  "runtime_original_whole_hash": true,
+  "runtime_symtable": false,
+  "schema": "build_time_exact_original_helper_cut_v1",
+  "unbound_globals": [],
+  "unchanged_function_ASTs": [
+    "context",
+    "guarded_governed_candidate",
+    "hot_lane",
+    "main",
+    "need",
+    "qualified_sources",
+    "run",
+    "strict_object"
+  ]
+}
