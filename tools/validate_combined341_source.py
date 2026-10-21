@@ -105,8 +105,11 @@ def forward_map(root):
     need(len(operational) == 2 and {r['target'] for r in operational} == EXTRA, 'CLOSED_OPERATOR_HOOK')
     extra = []
     for row in operational:
-        body = checked(root, row['target'], row['current'])
-        compile(body, '<frozen operational Source>', 'exec', dont_inherit=True)
+        # R10 remains an immutable historical Source receipt; R12 owns the current canonical hook.
+        source_path = ('tools/root_ops/original_daemon/historical/R10_hook_unadopted.Source.py'
+                       if row['target'] == 'runtime/hub/self_operating_daemon.py' else row['target'])
+        body = checked(root, source_path, row['current'])
+        compile(body, '<historical operational Source>', 'exec', dont_inherit=True)
         extra.append(dict(target=row['target'], **row['current']))
     p1 = json.loads(bodies['hook-independent-P1.original.json'])
     need(p1['decision'] == 'LIMITED_SOURCE_PASS_FOR_FIXED_ACTUAL_R10_CONTROLLED_ADOPTION' and

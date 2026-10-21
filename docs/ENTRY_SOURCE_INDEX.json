@@ -81,6 +81,9 @@
     "Root_current_Source_rebuild": "tools/source_build/owned_v2/rebuild_combined341_RUN101.py",
     "Root_current_Source_scope": "RUN341 +Native391 Source reconstruction only; operator/hook Source not service adoption",
     "R11_operator_Source_forward": "evidence/daemon-R11-source-forward.json",
-    "legacy831b_operator": "HISTORICAL_HOLD_NOT_CURRENT_ADOPTER"
+    "legacy831b_operator": "HISTORICAL_HOLD_NOT_CURRENT_ADOPTER",
+    "R11_operator_Source_disposition": "HISTORICAL_SOURCE_P1_PRESERVED; actual j692 hook running then HOLD_PREFLIGHT NameError; no first grant",
+    "R12_Source_forward": "evidence/daemon-R12-source-forward.json",
+    "R12_Source_scope": "70244 operator +c0ce wrapper +d92 full-hook Source candidates only; runtime adoption read02"
   }
 }

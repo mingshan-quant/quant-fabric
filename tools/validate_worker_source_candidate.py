@@ -430,6 +430,13 @@ def validate(root):
     spec.loader.exec_module(r11)
     r11_source = r11.validate(root)
     all_rows.append({k: r11_source[k] for k in ('target', 'bytes', 'sha256')})
+    spec = importlib.util.spec_from_file_location('R12_candidate_Source_contract',
+        root / 'tools/validate_daemon_r12_source.py')
+    r12 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(r12)
+    r12_source = r12.validate(root)
+    all_rows += r12_source['rows']
+    forwards.update(r12_source['overrides'])
     for historical_row in all_rows:
         row = forwards.get(historical_row["target"], historical_row)
         raw = checked(root, row["target"])
@@ -452,7 +459,7 @@ def validate(root):
             "Source_support_files": len(support), "Root_operation_Source_files": len(ops),
             "finite_maintenance_programs": 3, "maintenance_runtime_adoption_proven": False,
             "explicit_forward_Source_targets": len(forwards), "Root_Source_reused": 94, "Root_Source_comparison_parent": "A3",
-            "combined341_Source_targets": 7, "additional_operator_hook_Source": 2, "R11_operator_Source_candidate": 1,
+            "combined341_Source_targets": 7, "additional_operator_hook_Source": 2, "R11_operator_Source_candidate": 1, "R12_operator_wrapper_Source_candidates": 2, "R12_full_hook_Source_candidate": 1,
             "legacy831b_disposition": "HISTORICAL_HOLD_NOT_CURRENT_ADOPTER",
             "Python_text_compiled_without_execution": py_count,
             "mapped_Source_bytes": source_bytes, "network_calls": 0,

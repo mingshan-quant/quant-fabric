@@ -19,6 +19,10 @@ on:
       - 'evidence/owned-v2-combined341/**'
       - 'tools/validate_combined341_source.py'
       - 'tools/validate_daemon_r11_source.py'
+      - 'tools/validate_daemon_r12_source.py'
+      - 'evidence/daemon-R12*'
+      - 'evidence/daemon-R12/**'
+      - 'tests/test_daemon_R12_*.py'
       - 'evidence/daemon-R11*'
       - 'evidence/daemon-R11/**'
       - 'tests/test_daemon_R11_*.py'
@@ -69,3 +73,8 @@ jobs:
           python3 -I -B -S tests/source_fixtures/owned_v2/R10-hook/test_bounded_child_real.Source.py
           python3 -I -B -S tests/test_daemon_R11_supersede.py
           python3 -I -B -S tests/test_daemon_R11_source_boundary.py -v
+          python3 -I -B -S tests/test_daemon_R12_running.py
+          python3 -I -B -S tests/test_daemon_R12_transport.py
+          python3 -I -B -S tests/test_daemon_R12_full_namespace.py
+          python3 -I -B -S tests/test_daemon_R12_full_namespace_real_children.py
+          python3 -I -B -S tests/test_daemon_R12_source_boundary.py

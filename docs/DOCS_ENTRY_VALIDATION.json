@@ -2,7 +2,7 @@
   "schema": "qf.r19-entry-author-validation.v1",
   "ok": true,
   "issues": [],
-  "local_link_targets_checked": 53,
+  "local_link_targets_checked": 54,
   "files": [
     {
       "path": "README.md",
@@ -21,8 +21,8 @@
     },
     {
       "path": "docs/CURRENT_STATE.md",
-      "bytes": 893,
-      "sha256": "f522a9c9dd007e5c8af06abfdaa99edef534646cba38750d306f611ac558d5aa"
+      "bytes": 896,
+      "sha256": "361d83b06eaeba2a976af369a86bc370bdbc3c9ba2ae3dc20488abbd3f370505"
     },
     {
       "path": "docs/ENGINEERING_CORE.md",
@@ -56,8 +56,8 @@
     },
     {
       "path": "docs/ROOT341_SOURCE_CANDIDATE.md",
-      "bytes": 3187,
-      "sha256": "824d2a404557d349074ad0a4c047c680ffa9569b30f3ce8c94faa4cf062bc8ee"
+      "bytes": 4059,
+      "sha256": "db6ef4448f5deaa4ca3cb2e3348ee8767ab9b21de097e3061e8c19cfa3564651"
     },
     {
       "path": "docs/WORKER213_SOURCE_CANDIDATE.md",
@@ -76,8 +76,8 @@
     },
     {
       "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "bytes": 4287,
-      "sha256": "3f581bcc392698328ea32a9d1af9d5f1aad77b0b8236dcad898dd8168b925c60"
+      "bytes": 4620,
+      "sha256": "524915ed165fd93ae347915c00ddf2dd7df79913026990a71dfec08cb3f72329"
     },
     {
       "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",

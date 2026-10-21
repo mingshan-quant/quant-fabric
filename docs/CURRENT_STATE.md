@@ -8,4 +8,4 @@
 
 当前Root源码：[RUN341/Native391及有限控制](ROOT341_SOURCE_CANDIDATE.md)，[原字节映射](../evidence/root101-owned-v2-combined341-source-forward.json)；加载和经营结果读02。
 
-[R11有限operator源码](../evidence/daemon-R11-source-forward.json)为候选；旧831b历史HOLD，运行仍读02。
+[R12源码候选](../evidence/daemon-R12-source-forward.json)：70244/c0ce/d92；旧R11缺re失败保留，采用读02。

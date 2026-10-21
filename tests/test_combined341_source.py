@@ -39,6 +39,7 @@ class Combined341(unittest.TestCase):
         names.update('runtime/hub/' + n for n in current['run']['files'])
         names.update(v['path'] for v in current['refs'].values())
         names.update(v['target'] for v in current['value']['programs'] + current['value']['operational_Source'])
+        names.add('tools/root_ops/original_daemon/historical/R10_hook_unadopted.Source.py')
         names.add(current['value']['parent_A3_forward']['path'])
         a3 = json.loads((ROOT/current['value']['parent_A3_forward']['path']).read_bytes())
         names.add(a3['refs']['root_build']['path'])

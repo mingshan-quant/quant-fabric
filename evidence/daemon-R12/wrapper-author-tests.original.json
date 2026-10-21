@@ -1,0 +1,55 @@
+{
+  "Root_actions": false,
+  "Source": {
+    "bytes": 21886,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/daemon-R12-finalstage-binding-Main-preparation-Source-r1/Main_R12_original_daemon_finalstage_binding.Source.py",
+    "sha256": "c0ce2429b4957c6a2559b892256cd1221801e4f46ed9438af8a92f2f81ce1504"
+  },
+  "actual_small_children": [
+    "normal stdout/stderr",
+    "stdout over32KiB stopped/owned session terminated",
+    "short explicit collector deadline owned child terminated"
+  ],
+  "approved_custody_parent": {
+    "bytes": 191734,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/fixed-r10-original-daemon-advance-candidate-Source-r1/self_operating_daemon.fixed-r10.Source.py",
+    "sha256": "a0557a7b5cf07f7c0b161e3dac47d6f16a262977e780ad6fa0ccf7fdcbeb724c"
+  },
+  "at": "2026-10-21T17:34:50.530363+00:00",
+  "custody3_AST_unchanged": true,
+  "decision": "SOURCE_CANDIDATE_FOR_NONAUTHOR_REVIEW_NOT_ROOT_GO",
+  "errors": 0,
+  "failures": 0,
+  "fixtures": [
+    "Synthetic fresh baseline and review only in local tempFS; not Root/Main authority",
+    "Actual Root CLI/budget/IMDS not executed; only strings and bytecode compiled"
+  ],
+  "limits": {
+    "aggregate_reservation_MiB": 928,
+    "child_AS_MiB": 672,
+    "child_CPU_seconds": 60,
+    "child_wall_seconds": 90,
+    "fresh_disk_min_MiB": 64,
+    "headroom_fraction": 0.25,
+    "stderr_bytes": 16384,
+    "stdout_bytes": 32768,
+    "transport_timeout_seconds": 100
+  },
+  "methods": 13,
+  "schema": "R11_Thin_Main_transport_source_checks_v1",
+  "stderr": {
+    "bytes": 1515,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/daemon-R12-finalstage-binding-Main-preparation-Source-r1/AUTHOR_TESTS_INITIAL.stderr.txt",
+    "sha256": "36cb55e78da37b7dc911ffe465ecc080911248f6a0f982cf7f0d269358bc21c9"
+  },
+  "stdout": {
+    "bytes": 169,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/daemon-R12-finalstage-binding-Main-preparation-Source-r1/AUTHOR_TESTS_INITIAL.stdout.json",
+    "sha256": "77c24b8b9a9abd8bd2f7d6ae2fed7473024530de3289506a6bf598adef5dfec2"
+  },
+  "tests": {
+    "bytes": 10131,
+    "path": "/Users/dengmingshan/Documents/\u963f\u91cc\u4e91\u5206\u5e03\u5f0f\u91cf\u5316\u9879\u76ee\u7ec4/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/daemon-R12-finalstage-binding-Main-preparation-Source-r1/test_Main_R12_transport.Source.py",
+    "sha256": "86de156bc58a999068caf93ef525aed70e0a92981c8dd8b103f54f136dc8f86c"
+  }
+}

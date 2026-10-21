@@ -14,6 +14,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 import sys
 import shutil
 import sqlite3
@@ -3424,27 +3425,26 @@ def due(state: dict[str, Any], key: str, interval: int, force: bool = False) -> 
     return (now() - last).total_seconds() >= interval
 
 
-"""Source-only fixed r10 hook, appended to the existing daemon; no generic CLI."""
-_R9_SCOPE_SHA = '6b599632e3724ee634e93fcde8ea10366d86eb4ba17e096b5d96e1de53472ebe'
-_R9_BUILD = '04_reports/r19-owned-v2-threeleaf-a3-900s-scope-20261021-r10/SCOPE_BUILD.json'
-_R9_BUILD_SHA = '64fedcca950514209f009c0bb236a134ea4058c49bfecbcc49198a7a7884a429'
-_R9_FIRST = '2026-10-21T16:30:00+00:00'
-_R9_SCOPE_END = '2026-10-21T18:00:00+00:00'
-_R9_POLICY_PREFIX = 'economic-loop-c01-finite-det-r19v2-r19ft921i-e'
-_R9_KEY = 'fixed_r10_original_advance'
+"""Source-only fixed r12 hook, appended to the existing daemon; no generic CLI."""
+_R9_SCOPE_SHA = 'aceda9ac017f389aa3bf5d9e073334f613417f6798652be3692a0819cf286536'
+_R9_BUILD = '04_reports/r19-owned-v2-threeleaf-a3-900s-scope-20261021-r12/SCOPE_BUILD.json'
+_R9_BUILD_SHA = 'e0b11e12f37085db0238ce24a229da9e6e6a4f8d2ca2471286af4afdda9f6dca'
+_R9_FIRST = '2026-10-21T18:00:00+00:00'
+_R9_SCOPE_END = '2026-10-21T19:30:00+00:00'
+_R9_POLICY_PREFIX = 'economic-loop-c01-finite-det-r19v2-r19ft921k-e'
+_R9_KEY = 'fixed_r12_original_advance'
 _R9_EPOCH_SECONDS = 1800
 # Only an exact revoked predecessor can represent pre-registration epoch0.
 _R9_PREDECESSOR_REF = {'path':'11_packages/research_supply/economic-loop-c01-finite-det-r19v2-r19ft921h-e1/policy.json',
     'sha256':'db432962f55c810ab51050b2f81f96a74bfe48e8b435b3f5f3e23c77f3757fe9'}
 _R9_PREDECESSOR_REGISTRY_SHA = 'bd2530dda7e1a2d9be7d7e3c1e46ec6f2f41f108b73fb1c969c5758f19aec428'
 # Exact actual Root receipts; a later Scope requires a new whole-pinned freeze.
-_R9_RECEIPT_REF = {'path':'11_packages/research_supply/intake-09fc2139a09230b7cf7ce692314824f0225573df0d0bad122c54bd8132e66a0f/delegation-receipt.json',
-    'sha256':'c66c5689119e8117125b617a2bea383ea898562b0e8561a7435cdb4b3f7ed14c'}
+_R9_RECEIPT_REF = {'path': '11_packages/research_supply/intake-53daaa2e2d622e9dd49cba3eb3aeb6eb0e2fd83e99361c488cc3e109d6e21b1e/delegation-receipt.json', 'sha256': '7aa5e512d752305ad89bbc5d21ca7da1e4b6dadbf47ad95a8019c5a8132f8422'}
 _R9_BUDGET_REF = {'path':'MAIN_R10_SINGLE_ISSUER_MEASUREMENT_BUDGET_R2.json',
     'sha256':'ed4f1f6b83662953ac9fd51f151101853e5c01241d4aac887fd2deb03590cd4c'}
 _R9_BUDGET_SHA = 'ed4f1f6b83662953ac9fd51f151101853e5c01241d4aac887fd2deb03590cd4c'
-_R9_SCOPE_REF = {'path':'04_reports/r19-owned-v2-threeleaf-a3-900s-scope-20261021-r10/scope.json',
-    'sha256':'6b599632e3724ee634e93fcde8ea10366d86eb4ba17e096b5d96e1de53472ebe'}
+_R9_SCOPE_REF = {'path':'04_reports/r19-owned-v2-threeleaf-a3-900s-scope-20261021-r12/scope.json',
+    'sha256':'aceda9ac017f389aa3bf5d9e073334f613417f6798652be3692a0819cf286536'}
 
 
 def _r9_need(ok, code):
@@ -3633,8 +3633,8 @@ def _r9_target_cut(epoch):
     paths = ['09_configs/deterministic_research_issuer.json', '09_configs/research_programs_v1.json']
     paths += [base + n for n in ('epoch-policy-input.json', 'issued-grant.json',
                                'registration-intent.json', 'policy.json', 'publication.json')]
-    for kind, ident in [('decision', 'r19v2-r19ft921i-g' + str(epoch)),
-                        ('resource', 'r19v2-r19ft921i-r' + str(epoch))]:
+    for kind, ident in [('decision', 'r19v2-r19ft921k-g' + str(epoch)),
+                        ('resource', 'r19v2-r19ft921k-r' + str(epoch))]:
         paths.append('11_packages/research_supply/.finite-consumed/' + kind + '-' +
                      hashlib.sha256(ident.encode()).hexdigest() + '.json')
     result = {}
@@ -3682,7 +3682,7 @@ def _r9_status_snapshot():
     policy, _ = _r9_read_json(pointer['path'], 131072, pointer['sha256'])
     _r9_need(policy['schema_version'] == 'deterministic_research_allocation_v1' and
              policy['epoch'] == epoch and policy['delegation'] == current and
-             policy['revocation_generation'] == 10, 'CURRENT_POLICY_JOIN')
+             policy['revocation_generation'] == 12, 'CURRENT_POLICY_JOIN')
     publication = ROOT / base / 'publication.json'
     registered = False
     if publication.exists():
@@ -3939,7 +3939,7 @@ def run_fixed_r9_advance_tick(state):
     if os.geteuid() != 0:
         state[_R9_KEY] = dict(state.get(_R9_KEY, {}), observed_status='HOLD', public_code='ROOT_ISSUER_UID_REQUIRED')
         return
-    lockpath = DAEMON_DIR / 'fixed-r10-original-advance.lock'
+    lockpath = DAEMON_DIR / 'fixed-r12-original-advance.lock'
     fd = os.open(lockpath, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     try:
         lockstat = os.fstat(fd)
