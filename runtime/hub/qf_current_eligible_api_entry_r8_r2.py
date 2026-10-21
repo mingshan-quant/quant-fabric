@@ -15,7 +15,7 @@ import ft9_original_qf_ft9_exact_r4_adapter_r2 as exact
 import research_program_controller as controller
 
 BASE_API=Path('/opt/quant-fabric/06_services/cloud-hub-api/main.py')
-BASE_SHA='df5ac916d0684567d5b665ed69f83f3c8560b82c90ac9ed3df6f96d159e12566'
+BASE_SHA='f06595d25f3e1120297629bbae5d63cc1a992bfea1f3627f14aaeb8e210f2456'
 ROOT=Path('/opt/quant-fabric')
 FROZEN_PATH='11_packages/research_programs/ft9-first-real-research-20261018-r1/registration-r4-complete-data/trial.task.json'
 FROZEN_SHA='ab12118623f3678742431b0539f21864003368976e86993f9352b0afcf265b9a'

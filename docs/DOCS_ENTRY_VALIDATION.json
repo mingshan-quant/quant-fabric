@@ -7,7 +7,7 @@
     {
       "path": "README.md",
       "bytes": 1648,
-      "sha256": "e00b478b886aca07fefc4a14d642a5f462dc7003b9a4ce46c8e5eed6d2fe0770"
+      "sha256": "86d37bdc0c2f4eaf412e96632999224851b74b836c7f9c847755265971068a14"
     },
     {
       "path": "AGENTS.md",
@@ -22,7 +22,7 @@
     {
       "path": "docs/CURRENT_STATE.md",
       "bytes": 576,
-      "sha256": "3e78d1ba2cca30a4cecc52578c96641c04693ab39054c516bfb26b988a0a794b"
+      "sha256": "b649a7ba4ed62f008a70452ce0e3002ab1edaa532bee103ba2e6fafdb3f6227f"
     },
     {
       "path": "docs/ENGINEERING_CORE.md",
@@ -55,9 +55,9 @@
       "sha256": "490e7a0fdb2bcb3fbc1f0479dbf2c5eda9bfb839bcb813aecb7136ba044c8af3"
     },
     {
-      "path": "docs/WORKER212_SOURCE_CANDIDATE.md",
-      "bytes": 2202,
-      "sha256": "fb8663a29c9f6c9d30496e42d01e1c561ebe63a8f4929afde0afbddbeb85b8c7"
+      "path": "docs/WORKER213_SOURCE_CANDIDATE.md",
+      "bytes": 2287,
+      "sha256": "2364d422a3b7384a54c85f3cca86355029042e9711cc9f5f1eb64e0f36cf565e"
     },
     {
       "path": "docs/sop/SOP-2.20-CORE-CANDIDATE.md",
@@ -72,7 +72,7 @@
     {
       "path": "docs/ENTRY_SOURCE_INDEX.json",
       "bytes": 3281,
-      "sha256": "9c800fa0f368a6c249bfbb1fe8cd6c943265672b6f099c193818de8077bfaae1"
+      "sha256": "41af5e8c91c9009e858d4e7331160003cdde01773808b42504f47f854efa1411"
     },
     {
       "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",
@@ -82,7 +82,7 @@
     {
       "path": "tools/validate_current_entry.py",
       "bytes": 9490,
-      "sha256": "34482ac1863a0514343ab20bf722347a1f349e3a44b91392136a79efb213fcbd"
+      "sha256": "07908b7e465ceedbfc844ed185f4bee06033f8d7849ccb7b9be28e0a9639c5e7"
     },
     {
       "path": "tests/test_entry_contract.py",

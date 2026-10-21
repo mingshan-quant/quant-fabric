@@ -2368,7 +2368,12 @@ def claim_task_atomically(task_id: str, node_id: str, worker_generation: str) ->
     TASK_CLAIM_LOCK.parent.mkdir(parents=True, exist_ok=True)
     with TASK_CLAIM_LOCK.open("a+b") as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        v8_project_pending(root=PROJECT_ROOT)
         states = latest_task_states()
+        if any(task.get("target_node") == node_id and worker_activation_obligation(task)
+               for task in states.values()):
+            return {"status": "no_task", "message": "worker_activation_pending",
+                    "can_claim_task": False, "new_claim_created": False}
         current = states.get(task_id, {})
         # A concurrent request cannot issue a second execution while an earlier
         # reply is in flight. A later poll recovers that exact reply instead.
@@ -2949,7 +2954,7 @@ def _ensure_worker_upgrade_task_locked(node_id: str, reason: str):
     # Never supersede its accepted activation receipt or queue a second installer.
     activation_tasks = []
     for task_id, task in states.items():
-        if task.get("target_node") != node_id or task.get("status") != "pending_activation":
+        if task.get("target_node") != node_id or not worker_activation_obligation(task):
             continue
         task_type = str(task.get("task_type") or "").lower().replace("-", "_")
         if task_type not in {"worker_self_update", "self_update", "worker_update", "upgrade_worker"}:
@@ -3142,26 +3147,575 @@ def renew_worker_task_lease(body: HeartbeatRequest) -> dict:
 
 
 
+def self_update_activation_kind(task: dict) -> str:
+    """Classify activation custody without changing an existing lifecycle row."""
+    task_type = str(task.get("task_type") or "").lower().replace("-", "_")
+    if task_type not in {"worker_self_update", "self_update", "worker_update", "upgrade_worker"}:
+        return ""
+    if task.get("activation_state") == "ACTIVE_VERIFIED":
+        return ""
+    if task.get("status") == "pending_activation":
+        return "pending_activation"
+    if task.get("status") in {"claimed", "running"}:
+        result = task_latest_result(str(task.get("task_id") or ""), task)
+        details = result.get("details") if isinstance(result.get("details"), dict) else {}
+        # Holding custody is not accepting identity. Missing/mismatched receipt
+        # proof must never fall back to ordinary success/completed. Only a real
+        # False retains the legacy no-activation completion; malformed flags hold.
+        if (result.get("status") == "success" and "activation_pending" in details
+                and details["activation_pending"] is not False):
+            return "staging_result_activation_pending"
+    if (task.get("status") == "completed"
+            and task.get("previous_status") == "pending_activation"
+            and task.get("current_task_cleanup_owner") == "results_first_recovery_guard"
+            and task.get("current_task_release_status") == "current_task_released_result_evidence_truth"
+            and task.get("result_status") == "success"
+            and task.get("activation_result_received_at")):
+        return "recovery_terminal_activation_pending"
+    return ""
+
+
+def self_update_activation_binding(task: dict, *, require_result: bool = True) -> dict:
+    """Join the original accepted staging receipt, claim and exact target tuple."""
+    result = task_latest_result(str(task.get("task_id") or ""), task) if require_result else {}
+    details = result.get("details") if isinstance(result.get("details"), dict) else {}
+    attestation = result.get("producer_attestation")
+    lineage = attestation.get("lineage", {}) if isinstance(attestation, dict) else {}
+    attested_identity = attestation.get("runtime_identity", {}) if isinstance(attestation, dict) else {}
+    params = task.get("params") if isinstance(task.get("params"), dict) else {}
+    version, package_hash = self_update_task_target(task)
+    source_hash = task.get("activation_target_source_hash")
+    manifest_hash = task.get("activation_target_manifest_identity_hash") or params.get("manifest_identity_hash")
+    nonce = task.get("activation_nonce")
+    hashes = (package_hash, source_hash, manifest_hash, task.get("result_details_hash"))
+    if not all(isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) for v in hashes):
+        return {}
+    if not (isinstance(nonce, str) and len(nonce) >= 16
+            and isinstance(task.get("claim_id"), str) and task["claim_id"]
+            and isinstance(task.get("worker_generation"), str) and task["worker_generation"]
+            and re.fullmatch(r"[0-9a-f]{32}", task["worker_generation"])
+            and task.get("lease_fencing_required") is True
+            and task.get("result_fence_status") == "lease_fence_match"
+            and task.get("producer_attestation_status") == "VERIFIED"
+            and isinstance(task.get("result_id"), str) and task["result_id"]
+            and version == normalize_worker_version(task.get("activation_target_version"))
+            and package_hash == task.get("activation_target_package_hash") == params.get("package_hash")
+            and ("activation_target_manifest_identity_hash" not in task
+                 or task["activation_target_manifest_identity_hash"] == params.get("manifest_identity_hash"))
+            and source_hash == params.get("source_hash")):
+        return {}
+    if require_result and not (
+            result.get("node_id") == task.get("target_node")
+            and result.get("task_id") == task.get("task_id")
+            and result.get("status") == "success"
+            and result.get("result_id") == task.get("result_id")
+            and result.get("details_hash") == task.get("result_details_hash")
+            and result.get("producer_attestation_status") == "VERIFIED"
+            and isinstance(lineage, dict)
+            and lineage.get("task_id") == task.get("task_id")
+            and lineage.get("claim_id") == task.get("claim_id")
+            and lineage.get("result_id") == result.get("result_id")
+            and isinstance(attested_identity, dict)
+            and attested_identity.get("runtime_instance_id") == task["worker_generation"]
+            and attested_identity.get("worker_generation") == task["worker_generation"]
+            and result_details_hash(details) == task["result_details_hash"]
+            and details.get("activation_pending") is True
+            and details.get("activation_nonce") == nonce
+            and normalize_worker_version(details.get("target_version")) == version
+            and normalize_worker_version(task.get("activation_target_version")) == version
+            and details.get("actual_package_hash") == package_hash == params.get("package_hash")
+            and details.get("actual_source_hash") == source_hash == params.get("source_hash")):
+        return {}
+    return {"task_id": task["task_id"], "node_id": task["target_node"],
+            "claim_id": task["claim_id"], "previous_worker_generation": task["worker_generation"],
+            "source_result_id": task["result_id"], "source_result_details_hash": task["result_details_hash"],
+            "target_worker_version": version, "target_package_hash": package_hash,
+            "target_source_hash": source_hash, "target_manifest_identity_hash": manifest_hash,
+            "activation_nonce_sha256": hashlib.sha256(nonce.encode("utf-8")).hexdigest()}
+
+
+def package_activation_canonical_record(row: dict, command_type: str) -> bool:
+    """Verify one typed package event against the original accepted V8 batch."""
+    command_id = row.get('_v8_command_id')
+    if not (type(command_id) is str and len(command_id) <= 160
+            and command_type in {'worker_activation_forward_verification', 'fixed197_approved213_activation_abort'}
+            and command_id.startswith('worker_activation_forward:' if command_type == 'worker_activation_forward_verification'
+                                      else 'fixed197_approved213_abort:')):
+        return False
+    path = PROJECT_ROOT / '14_ledgers' / 'v8_canonical_core.sqlite3'
+    connection = None
+    try:
+        if path.resolve(strict=True) != path or not stat.S_ISREG(path.lstat().st_mode):
+            return False
+        connection = sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=3)
+        connection.row_factory = sqlite3.Row
+        connection.execute('PRAGMA query_only=ON')
+        connection.execute('BEGIN')
+        command = connection.execute('SELECT c.command_type,c.payload_sha256,c.payload_json,c.status,'
+            'k.commit_seq,k.commit_sha256 FROM commands c JOIN commits k USING(command_id) '
+            'WHERE c.command_id=?', (command_id,)).fetchone()
+        if not (command and command['command_type'] == command_type and command['status'] in {'accepted', 'projected'}
+                and type(command['commit_seq']) is int and command['commit_seq'] > 0
+                and type(command['commit_sha256']) is str and re.fullmatch(r'[0-9a-f]{64}',command['commit_sha256'])
+                and type(command['payload_sha256']) is str and re.fullmatch(r'[0-9a-f]{64}',command['payload_sha256'])):
+            return False
+        encoded = lambda value: json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False)
+        document = json.loads(command['payload_json'])
+        if (set(document) != {'command_type','metadata','projections'}
+                or command['payload_json'] != encoded(document)
+                or hashlib.sha256(command['payload_json'].encode()).hexdigest() != command['payload_sha256']
+                or document.get('command_type') != command_type):
+            return False
+        projections = document.get('projections')
+        outbox = connection.execute('SELECT ordinal,ledger_path,payload_sha256,payload_json FROM outbox '
+            'WHERE commit_seq=? ORDER BY ordinal', (command['commit_seq'],)).fetchall()
+        if type(projections) is not list or len(outbox) != len(projections) or not projections:
+            return False
+        if type(document['metadata']) is not dict:
+            return False
+        if command_type == 'fixed197_approved213_activation_abort':
+            if type(row.get('approval_ref')) is not dict or type(row['approval_ref'].get('sha256')) is not str:
+                return False
+            expected_metadata={'node_id':'local-01','task_id':'worker-self-update-local-01-001-197',
+                'Root_local_admin':True,'approval_sha256':row['approval_ref']['sha256'],
+                'historical_status_write':False}
+            if (command_id != 'fixed197_approved213_abort:'+row['approval_ref']['sha256']
+                    or len(projections) not in {1,2} or encoded(document['metadata']) != encoded(expected_metadata)):
+                return False
+        else:
+            identity={key:row.get(key) for key in ('task_id','node_id','claim_id','previous_worker_generation',
+                'source_result_id','source_result_details_hash','target_worker_version','target_package_hash',
+                'target_source_hash','target_manifest_identity_hash','activation_nonce_sha256','activated_runtime_instance_id')}
+            expected_metadata={'node_id':row.get('node_id'),'task_id':row.get('task_id'),
+                'source_result_id':row.get('source_result_id'),'historical_status_write':False}
+            if (command_id != 'worker_activation_forward:'+hashlib.sha256(encoded(identity).encode()).hexdigest()
+                    or encoded(document['metadata']) != encoded(expected_metadata)):
+                return False
+        found = False
+        writer_epoch = None
+        for ordinal, (projection, accepted) in enumerate(zip(projections, outbox)):
+            if type(projection) is not dict or set(projection) != {'ledger_path','payload_sha256','record'}:
+                return False
+            record = projection.get('record')
+            if type(record) is not dict:
+                return False
+            record_hash = hashlib.sha256(encoded(record).encode()).hexdigest()
+            projected = json.loads(accepted['payload_json'])
+            expected = dict(record, _v8_command_id=command_id, _v8_commit_seq=command['commit_seq'],
+                _v8_commit_sha256=command['commit_sha256'], _v8_projection_ordinal=ordinal,
+                _v8_payload_sha256=record_hash, _v8_writer_epoch=projected.get('_v8_writer_epoch'))
+            if not (type(accepted['ordinal']) is int and accepted['ordinal'] == ordinal
+                    and projection.get('ledger_path') == accepted['ledger_path']
+                    and accepted['ledger_path'] in {str(PROJECT_ROOT / '14_ledgers' / 'root_package_events.jsonl'), str(TASKS_LEDGER)}
+                    and projection.get('payload_sha256') == accepted['payload_sha256'] == record_hash
+                    and type(projected.get('_v8_writer_epoch')) is str
+                    and re.fullmatch(r'[0-9a-f]{32}', projected['_v8_writer_epoch'])
+                    and accepted['payload_json'] == encoded(expected)):
+                return False
+            if writer_epoch is None:
+                writer_epoch=projected['_v8_writer_epoch']
+            elif projected['_v8_writer_epoch'] != writer_epoch:
+                return False
+            if (accepted['ledger_path'] == str(PROJECT_ROOT / '14_ledgers' / 'root_package_events.jsonl')
+                    and encoded(projected) == encoded(row)):
+                if found or ordinal != 0:
+                    return False
+                found = True
+            else:
+                params=record.get('params') if type(record.get('params')) is dict else {}
+                if not (accepted['ledger_path'] == str(TASKS_LEDGER) and ordinal > 0
+                        and record.get('event') == 'task_lifecycle' and record.get('status') == 'superseded'
+                        and record.get('result_status') == 'superseded'
+                        and record.get('target_node') == row.get('node_id')
+                        and record.get('task_id') != row.get('task_id')
+                        and record.get('superseded_by') == row.get('task_id')
+                        and record.get('timestamp') == row.get('timestamp')
+                        and normalize_worker_version(params.get('target_worker_version')) == row.get('target_worker_version')
+                        and params.get('package_hash') == row.get('target_package_hash')
+                        and params.get('source_hash') == row.get('target_source_hash')
+                        and params.get('manifest_identity_hash') == row.get('target_manifest_identity_hash')):
+                    return False
+                if command_type == 'fixed197_approved213_activation_abort' and (
+                        record.get('task_id') != 'worker-self-update-local-01-001-198'
+                        or not all(k not in record or record[k] is None or (type(record[k]) is str and record[k]=='')
+                            for k in ('claim_id','claimed_by','worker_generation','result_id',
+                            'claimed_at','running_at','running_by','lease_token_sha256','lease_expires_at'))):
+                    return False
+        derived_commit=hashlib.sha256(encoded({'command_id':command_id,'payload_sha256':command['payload_sha256'],
+                                               'writer_epoch':writer_epoch}).encode()).hexdigest()
+        return found and derived_commit == command['commit_sha256']
+    except (OSError, ValueError, TypeError, KeyError, sqlite3.Error):
+        return False
+    finally:
+        if connection is not None:
+            connection.close()
+
+
+def fixed197_activation_read_json(name: str) -> tuple[dict, dict]:
+    """Fixed protected public decision files only; never a task-selected path."""
+    if name not in {'approval.json', 'failure-source-review.json', 'replacement-source-review.json'}:
+        raise ValueError('fixed197:fixed_filename_required')
+    directory = PROJECT_ROOT / '04_reports' / 'r19-fixed197-approved213-abort-20261021-r1'
+    if directory.resolve(strict=True) != directory:
+        raise ValueError('fixed197:decision_directory_alias')
+    parent = directory.lstat()
+    if not (stat.S_ISDIR(parent.st_mode) and parent.st_uid == 0 and not parent.st_mode & 0o077):
+        raise ValueError('fixed197:decision_directory_protection')
+    path = directory / name
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        before = os.fstat(fd)
+        if not (stat.S_ISREG(before.st_mode) and before.st_uid == 0 and before.st_nlink == 1
+                and not before.st_mode & 0o077 and 0 < before.st_size <= 32768):
+            raise ValueError('fixed197:decision_file_protection')
+        raw = b''
+        while len(raw) <= 32768:
+            block = os.read(fd, min(4096, 32769-len(raw)))
+            if not block:
+                break
+            raw += block
+        after = os.fstat(fd)
+        identity = lambda value: (value.st_dev,value.st_ino,value.st_mode,value.st_uid,value.st_nlink,
+                                  value.st_size,value.st_mtime_ns,value.st_ctime_ns)
+        if (len(raw) != before.st_size or identity(before) != identity(after)
+                or identity(after) != identity(path.lstat()) or path.resolve(strict=True) != path):
+            raise ValueError('fixed197:decision_file_changed')
+    finally:
+        os.close(fd)
+    value = json.loads(raw)
+    if type(value) is not dict:
+        raise ValueError('fixed197:decision_object_required')
+    return value, {'path':str(path.relative_to(PROJECT_ROOT)), 'bytes':len(raw),
+                   'sha256':hashlib.sha256(raw).hexdigest()}
+
+
+def fixed197_activation_abort_authority(task: dict, *, accepted_at=None) -> tuple[dict, dict]:
+    """Main Root's one fixed disposition; no research/credential/active claim authority."""
+    if (task.get('task_id') != 'worker-self-update-local-01-001-197'
+            or task.get('target_node') != 'local-01'
+            or self_update_activation_kind(task) != 'recovery_terminal_activation_pending'):
+        raise ValueError('fixed197:original_obligation_required')
+    binding = self_update_activation_binding(task, require_result=accepted_at is None)
+    fixed = {'task_id':'worker-self-update-local-01-001-197', 'node_id':'local-01',
+        'claim_id':'bd423ec81f934216980d777e7574ff81',
+        'previous_worker_generation':'321eea4225f14d6fbb79ccde2b7c5971',
+        'source_result_id':'result:84be60c8202fd6514b85647d3bc3e41009e6b0ff73fcd705103dc5acb03e14b2',
+        'target_worker_version':'1.1.23.212',
+        'target_package_hash':'9d8bbff7645ad10d7af551913e6c833c535a5acfce7ac3e7f32c80fd6eb1d584',
+        'target_source_hash':'5992b2caf40c5298e1ad2f020529d4bc1ebbd70771c45f28bc39b47e94c8dd04',
+        'target_manifest_identity_hash':'4e0518ccf2cb82cf9fd018c255c64fa81b780e0117932b91922e407c0dd02747'}
+    if not binding or any(type(binding.get(k)) is not type(v) or binding[k] != v for k,v in fixed.items()):
+        raise ValueError('fixed197:original_identity_mismatch')
+    authority, ref = fixed197_activation_read_json('approval.json')
+    expected_keys = {'schema','decision','authority','node_id','original_binding','replacement',
+        'canonical_manifest_ref','failure_review_ref','replacement_review_ref','not_before','expires',
+        'runtime_abort_GO','rewrite_historical_status','research_authority','restore_old_credential'}
+    if not (set(authority) == expected_keys
+            and authority['schema'] == 'fixed197_approved213_activation_abort_authorization_v1'
+            and authority['decision'] == 'ABORTED_FOR_APPROVED_FORWARD_REPLACEMENT'
+            and authority['authority'] == 'Main_existing_Root_local_admin'
+            and authority['node_id'] == 'local-01'
+            and authority['runtime_abort_GO'] is True
+            and authority['rewrite_historical_status'] is False
+            and authority['research_authority'] is False
+            and authority['restore_old_credential'] is False
+            and json.dumps(authority['original_binding'],sort_keys=True,separators=(',',':'),allow_nan=False)
+                == json.dumps(binding,sort_keys=True,separators=(',',':'),allow_nan=False)):
+        raise ValueError('fixed197:Main_authorization_shape_or_binding')
+    replacement = authority['replacement']
+    if not (type(replacement) is dict and set(replacement) == {'worker_version','package_hash','source_hash',
+            'runtime_source_hash','manifest_identity_hash'}
+            and replacement['worker_version'] == '1.1.23.213'
+            and all(type(replacement[k]) is str and re.fullmatch(r'[0-9a-f]{64}',replacement[k])
+                    for k in set(replacement)-{'worker_version'})
+            and replacement['runtime_source_hash'] == replacement['source_hash']
+            and all(replacement[k] != '0'*64 for k in set(replacement)-{'worker_version'})):
+        raise ValueError('fixed197:frozen213_identity_required')
+    for name,key in [('failure-source-review.json','failure_review_ref'),
+                     ('replacement-source-review.json','replacement_review_ref')]:
+        review, actual_ref = fixed197_activation_read_json(name)
+        # Main's protected decision binds the actual independent documents by
+        # whole bytes; their original schemas/content are preserved, not recast
+        # as a new reviewer's PASS or as evidence of native runtime success.
+        if (json.dumps(authority[key],sort_keys=True,separators=(',',':'),allow_nan=False)
+                != json.dumps(actual_ref,sort_keys=True,separators=(',',':'),allow_nan=False) or not review):
+            raise ValueError('fixed197:actual_Source_review_required')
+    if type(authority['not_before']) is not str or type(authority['expires']) is not str:
+        raise ValueError('fixed197:typed_submission_window')
+    start, end = parse_iso(authority['not_before']), parse_iso(authority['expires'])
+    checked = accepted_at if accepted_at is not None else datetime.now(timezone.utc)
+    if not (start and end and checked and start.tzinfo and end.tzinfo and checked.tzinfo
+            and 0 < (end-start).total_seconds() <= 1800 and start <= checked < end):
+        raise ValueError('fixed197:submission_window')
+    # Current manifest is a write-time condition only. An accepted historical
+    # disposition must not revive when 214 is later adopted or its submit TTL ends.
+    if accepted_at is None:
+        manifest_path = PACKAGE_DIR / 'local-worker-client_windows_v1_manifest.json'
+        if manifest_path.resolve(strict=True) != manifest_path:
+            raise ValueError('fixed197:manifest_alias')
+        fd=os.open(manifest_path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        try:
+            before=os.fstat(fd)
+            if not (stat.S_ISREG(before.st_mode) and before.st_uid==0 and before.st_nlink==1
+                    and not before.st_mode&0o022 and 0<before.st_size<=1048576):
+                raise ValueError('fixed197:manifest_protection_or_1MiB_bound')
+            raw=b''
+            while len(raw)<=1048576:
+                block=os.read(fd,min(65536,1048577-len(raw)))
+                if not block:break
+                raw+=block
+            after=os.fstat(fd)
+            identity=lambda s:(s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
+            if (len(raw)!=before.st_size or identity(before)!=identity(after)
+                    or identity(after)!=identity(manifest_path.lstat())):
+                raise ValueError('fixed197:manifest_changed')
+        finally:
+            os.close(fd)
+        manifest=json.loads(raw)
+        manifest_identity=hashlib.sha256(json.dumps(manifest,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
+        if not (normalize_worker_version(manifest.get('worker_version') or manifest.get('current_worker_version'))
+                == replacement['worker_version']
+                and manifest.get('package_hash') == replacement['package_hash']
+                and manifest.get('source_hash') == replacement['source_hash']
+                and manifest_identity == replacement['manifest_identity_hash']):
+            raise ValueError('fixed197:current_canonical213_manifest_required')
+        actual_ref = {'path':str(manifest_path.relative_to(PROJECT_ROOT)), 'bytes':len(raw),
+                      'sha256':hashlib.sha256(raw).hexdigest()}
+        if (json.dumps(authority['canonical_manifest_ref'],sort_keys=True,separators=(',',':'),allow_nan=False)
+                != json.dumps(actual_ref,sort_keys=True,separators=(',',':'),allow_nan=False)):
+            raise ValueError('fixed197:manifest_whole_ref')
+    elif (type(authority['canonical_manifest_ref']) is not dict
+            or set(authority['canonical_manifest_ref']) != {'path','bytes','sha256'}
+            or authority['canonical_manifest_ref']['path'] != '11_packages/local-worker-client_windows_v1_manifest.json'
+            or type(authority['canonical_manifest_ref']['bytes']) is not int
+            or not 0 < authority['canonical_manifest_ref']['bytes'] <= 1048576
+            or type(authority['canonical_manifest_ref']['sha256']) is not str
+            or not re.fullmatch(r'[0-9a-f]{64}',authority['canonical_manifest_ref']['sha256'])):
+        raise ValueError('fixed197:accepted_manifest_ref_shape')
+    return authority, ref
+
+
+def fixed197_activation_abort_plan(task: dict, duplicate: dict, *, duplicate_has_result: bool) -> dict:
+    """Pure plan from original canonical objects; original lock/writer owns commit."""
+    authority, ref = fixed197_activation_abort_authority(task)
+    if type(duplicate_has_result) is not bool:
+        raise ValueError('fixed197:typed_duplicate_result_state')
+    binding = self_update_activation_binding(task)
+    if worker_activation_forward_proof(task):
+        raise ValueError('fixed197:already_activated212')
+    duplicate_update = None
+    if duplicate:
+        p = duplicate.get('params') if type(duplicate.get('params')) is dict else {}
+        if not (duplicate.get('task_id') == 'worker-self-update-local-01-001-198'
+                and duplicate.get('target_node') == 'local-01'
+                and str(duplicate.get('task_type') or '').lower().replace('-','_') == 'worker_self_update'
+                and duplicate.get('status') == 'pending'
+                and all(k not in duplicate or duplicate[k] is None or (type(duplicate[k]) is str and duplicate[k]=='')
+                    for k in ('claim_id','claimed_by','worker_generation','result_id','result_status',
+                    'claimed_at','running_at','running_by','lease_token_sha256','lease_expires_at'))
+                and not duplicate_has_result
+                and self_update_task_target(duplicate) == (binding['target_worker_version'],binding['target_package_hash'])
+                and p.get('source_hash') == binding['target_source_hash']
+                and p.get('manifest_identity_hash') == binding['target_manifest_identity_hash']):
+            raise ValueError('fixed197:198_not_unclaimed_same_target_pending')
+        duplicate_update = dict(duplicate)
+    elif duplicate_has_result:
+        raise ValueError('fixed197:198_result_without_canonical_task')
+    timestamp = now_iso()
+    if duplicate_update is not None:
+        duplicate_update.update(event='task_lifecycle', timestamp=timestamp, status='superseded',
+            result_status='superseded', superseded_by=task['task_id'],
+            superseded_reason='fixed Root-approved failed212 activation aborted for separately approved213 replacement')
+    event = {'event':'worker_package_activation_aborted_for_approved_forward_replacement',
+        'schema':'fixed197_approved213_activation_abort_receipt_v1',
+        'activation_state':'ABORTED_FOR_APPROVED_FORWARD_REPLACEMENT', 'timestamp':timestamp,
+        **binding, 'approval_ref':ref, 'replacement':authority['replacement'],
+        'canonical_manifest_ref':authority['canonical_manifest_ref'],
+        'failure_review_ref':authority['failure_review_ref'],
+        'replacement_review_ref':authority['replacement_review_ref'],
+        'historical_task_status_preserved':'completed', 'historical_result_or_finance_write':False}
+    command_id = 'fixed197_approved213_abort:' + ref['sha256']
+    return {'command_id':command_id, 'command_type':'fixed197_approved213_activation_abort',
+        'event':event, 'duplicate_update':duplicate_update, 'approval_ref':ref}
+
+
+def worker_activation_abort_disposition(task: dict) -> dict:
+    """Consume only the one Root-authorized accepted package abort, not a HB."""
+    if task.get('task_id') != 'worker-self-update-local-01-001-197':
+        return {}
+    try:
+        for row in reversed(read_jsonl(PROJECT_ROOT / '14_ledgers' / 'root_package_events.jsonl', limit=0)):
+            if not (row.get('event') == 'worker_package_activation_aborted_for_approved_forward_replacement'
+                    and row.get('schema') == 'fixed197_approved213_activation_abort_receipt_v1'
+                    and row.get('activation_state') == 'ABORTED_FOR_APPROVED_FORWARD_REPLACEMENT'
+                    and row.get('historical_task_status_preserved') == 'completed'):
+                continue
+            accepted = parse_iso(row.get('timestamp'))
+            if not accepted or not accepted.tzinfo or accepted > datetime.now(timezone.utc):
+                continue
+            authority, ref = fixed197_activation_abort_authority(task, accepted_at=accepted)
+            binding = self_update_activation_binding(task, require_result=False)
+            expected = {'event':'worker_package_activation_aborted_for_approved_forward_replacement',
+                'schema':'fixed197_approved213_activation_abort_receipt_v1',
+                'activation_state':'ABORTED_FOR_APPROVED_FORWARD_REPLACEMENT',
+                'timestamp':row['timestamp'], **binding, 'approval_ref':ref,
+                'replacement':authority['replacement'], 'canonical_manifest_ref':authority['canonical_manifest_ref'],
+                'failure_review_ref':authority['failure_review_ref'],
+                'replacement_review_ref':authority['replacement_review_ref'],
+                'historical_task_status_preserved':'completed', 'historical_result_or_finance_write':False}
+            actual = {k:v for k,v in row.items() if not k.startswith('_v8_')}
+            if (json.dumps(actual,sort_keys=True,separators=(',',':'),allow_nan=False)
+                    == json.dumps(expected,sort_keys=True,separators=(',',':'),allow_nan=False)
+                    and package_activation_canonical_record(row,'fixed197_approved213_activation_abort')):
+                return row
+    except (OSError,ValueError,TypeError,KeyError,sqlite3.Error):
+        pass
+    return {}
+
+
+def worker_activation_forward_proof(task: dict) -> dict:
+    # An already canonical verification must survive the hot result-tail cache
+    # rotating; its original result ID/hash remain bound by the canonical task.
+    binding = self_update_activation_binding(task, require_result=False)
+    if not binding:
+        return {}
+    for row in reversed(read_jsonl(PROJECT_ROOT / '14_ledgers' / 'root_package_events.jsonl', limit=0)):
+        expected_checks = {"accepted_staging_receipt", "node_bound", "authoritative", "canonical_current",
+            "node_id", "version", "package_hash", "source_hash", "runtime_source_hash",
+            "manifest_identity_hash", "activation_nonce", "new_generation", "worker_generation", "runtime_pid", "fresh_new_process"}
+        checks = row.get("activation_checks")
+        if not (row.get("event") == "worker_activation_forward_verified"
+                and row.get("activation_state") == "ACTIVE_VERIFIED_FORWARD"
+                and row.get("schema") == "canonical_self_update_activation_forward_verification_v1"
+                and all(type(row.get(k)) is type(v) and row.get(k) == v for k, v in binding.items())
+                and isinstance(checks, dict) and set(checks) == expected_checks
+                and all(v is True for v in checks.values())
+                and isinstance(row.get("activated_runtime_instance_id"), str)
+                and re.fullmatch(r"[0-9a-f]{32}", row["activated_runtime_instance_id"])
+                and row["activated_runtime_instance_id"] != binding["previous_worker_generation"]
+                and type(row.get("activated_runtime_pid")) is int and row["activated_runtime_pid"] > 0
+                and row.get("historical_task_status_preserved") == "completed"
+                and package_activation_canonical_record(row, "worker_activation_forward_verification")):
+            continue
+        started = parse_iso(row.get("activated_process_started_at") or "")
+        heartbeat = parse_iso(row.get("canonical_heartbeat_timestamp") or "")
+        verified = parse_iso(row.get("activation_verified_at") or "")
+        staged = parse_iso(task.get("activation_result_received_at") or "")
+        if (started and heartbeat and verified and staged
+                and all(v.tzinfo for v in (started, heartbeat, verified, staged))
+                and staged <= started <= heartbeat <= verified <= datetime.now(timezone.utc)
+                and row.get("timestamp") == row.get("activation_verified_at")):
+            return row
+    return {}
+
+
+def worker_activation_obligation(task: dict) -> bool:
+    kind = self_update_activation_kind(task)
+    return bool(kind and not (kind == "recovery_terminal_activation_pending"
+                             and (worker_activation_forward_proof(task) or worker_activation_abort_disposition(task))))
+
+
+def worker_activation_record_checks(record: dict, task: dict, binding: dict) -> dict:
+    """A new transport observation must also be the fresh canonical generation."""
+    current = latest_node_record(str(record.get("node_id") or ""))
+    keys = ("node_id", "worker_version", "package_hash", "source_hash", "runtime_source_hash",
+            "manifest_identity_hash", "runtime_instance_id", "worker_generation", "runtime_pid", "process_started_at",
+            "activation_nonce", "timestamp", "credential_scope")
+    observed = parse_iso(record.get("timestamp") or "")
+    started = parse_iso(record.get("process_started_at") or "")
+    staged = parse_iso(task.get("activation_result_received_at") or "")
+    now = datetime.now(timezone.utc)
+    clock_ok = bool(observed and started and staged and observed.tzinfo and started.tzinfo and staged.tzinfo
+                    and staged <= started <= observed <= now
+                    and (now - observed).total_seconds() <= HEARTBEAT_STALE_SECONDS)
+    authoritative, _ = heartbeat_identity_authority(record)
+    return {
+        "accepted_staging_receipt": bool(binding),
+        "node_bound": record.get("credential_scope") == "node_bound",
+        "authoritative": authoritative and record.get("canonical_authoritative") is True,
+        "canonical_current": current.get("canonical_authoritative") is True
+            and current.get("identity_conflict") is not True
+            and all(type(current.get(k)) is type(record.get(k)) and current.get(k) == record.get(k) for k in keys),
+        "node_id": record.get("node_id") == task.get("target_node"),
+        "version": normalize_worker_version(record.get("worker_version")) == binding.get("target_worker_version"),
+        "package_hash": record.get("package_hash") == binding.get("target_package_hash"),
+        "source_hash": record.get("source_hash") == binding.get("target_source_hash"),
+        "runtime_source_hash": record.get("runtime_source_hash") == binding.get("target_source_hash"),
+        "manifest_identity_hash": record.get("manifest_identity_hash") == binding.get("target_manifest_identity_hash"),
+        "activation_nonce": bool(binding) and record.get("activation_nonce") == task.get("activation_nonce"),
+        "new_generation": isinstance(record.get("runtime_instance_id"), str)
+            and bool(re.fullmatch(r"[0-9a-f]{32}", record["runtime_instance_id"]))
+            and record["runtime_instance_id"] != task.get("worker_generation"),
+        "worker_generation": record.get("worker_generation") == record.get("runtime_instance_id"),
+        "runtime_pid": type(record.get("runtime_pid")) is int and record["runtime_pid"] > 0,
+        "fresh_new_process": clock_ok,
+    }
+
+
 def complete_pending_worker_activation(record: dict) -> list[str]:
+    # Serialize activation with result acceptance, recovery, dedupe and claims.
+    with TASK_CLAIM_LOCK.open("a+b") as lifecycle_lock:
+        fcntl.flock(lifecycle_lock.fileno(), fcntl.LOCK_EX)
+        v8_project_pending(root=PROJECT_ROOT)
+        return _complete_pending_worker_activation_locked(record)
+
+
+def _complete_pending_worker_activation_locked(record: dict) -> list[str]:
     completed = []
     for task_id, task in latest_task_states().items():
-        if task.get("status") != "pending_activation":
+        kind = self_update_activation_kind(task)
+        if not kind or not worker_activation_obligation(task):
             continue
         if task.get("target_node") != record.get("node_id"):
             continue
         task_type = str(task.get("task_type") or "").lower().replace("-", "_")
         if task_type != "worker_self_update":
             continue
-        checks = {
-            "version": normalize_worker_version(record.get("worker_version"))
-            == normalize_worker_version(task.get("activation_target_version")),
-            "package_hash": record.get("package_hash") == task.get("activation_target_package_hash"),
-            "source_hash": record.get("runtime_source_hash") == task.get("activation_target_source_hash"),
-            "activation_nonce": record.get("activation_nonce") == task.get("activation_nonce"),
-            "new_generation": bool(record.get("runtime_instance_id"))
-            and record.get("runtime_instance_id") != task.get("worker_generation"),
-        }
+        binding = self_update_activation_binding(task)
+        checks = worker_activation_record_checks(record, task, binding)
         if not all(checks.values()):
+            continue
+        if worker_activation_record_checks(record, task, binding) != checks:
+            continue
+        if kind == "recovery_terminal_activation_pending":
+            # The historical recovery-completed lifecycle, lease and finance stay
+            # untouched. This distinct canonical event closes only activation.
+            verified_at = now_iso()
+            proof = {"event": "worker_activation_forward_verified", "timestamp": verified_at,
+                     "schema": "canonical_self_update_activation_forward_verification_v1",
+                     "activation_state": "ACTIVE_VERIFIED_FORWARD", **binding,
+                     "activation_verified_at": verified_at, "activation_checks": checks,
+                     "activated_runtime_instance_id": record["runtime_instance_id"],
+                     "activated_runtime_pid": record["runtime_pid"],
+                     "activated_process_started_at": record["process_started_at"],
+                     "canonical_heartbeat_timestamp": record["timestamp"],
+                     "historical_task_status_preserved": task["status"]}
+            projections = [(PROJECT_ROOT / '14_ledgers' / 'root_package_events.jsonl', proof)]
+            for other_id, other in latest_task_states().items():
+                if (other_id == task_id or other.get("target_node") != record["node_id"]
+                        or other.get("status") not in {"pending", "claimed", "running"}
+                        or str(other.get("task_type") or "").lower().replace("-", "_") not in
+                            {"worker_self_update", "self_update", "worker_update", "upgrade_worker"}):
+                    continue
+                other_params = other.get("params") if isinstance(other.get("params"), dict) else {}
+                if (self_update_task_target(other) != (binding["target_worker_version"], binding["target_package_hash"])
+                        or other_params.get("source_hash") != binding["target_source_hash"]
+                        or other_params.get("manifest_identity_hash") != binding["target_manifest_identity_hash"]):
+                    continue
+                update = dict(other)
+                update.update(event="task_lifecycle", timestamp=verified_at, status="superseded",
+                    result_status="superseded", superseded_by=task_id,
+                    superseded_reason="worker activation separately verified after historical results-first recovery")
+                projections.append((TASKS_LEDGER, update))
+            identity = json.dumps({**binding, "activated_runtime_instance_id": record["runtime_instance_id"]},
+                                  ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            v8_submit_command("worker_activation_forward:" + hashlib.sha256(identity.encode()).hexdigest(),
+                "worker_activation_forward_verification", projections, root=PROJECT_ROOT,
+                metadata={"node_id": record["node_id"], "task_id": task_id,
+                          "source_result_id": binding["source_result_id"], "historical_status_write": False})
+            # No retry/rematerialization of historical business or finance occurs
+            # in this distinct forward-only acceptance of an already terminal task.
+            completed.append(task_id)
             continue
         update = dict(task)
         update.update({
@@ -3343,6 +3897,19 @@ def task_completion_truth(task_id: str, task_state: dict | None = None) -> dict:
     task_status = str(state.get("status") or "").lower()
     result = task_latest_result(task_id, state)
     evidence = latest_evidence_by_task().get(task_id, {})
+
+    if worker_activation_obligation(state):
+        return {
+            "release_current_task": False,
+            "truth_source": "self_update_activation_still_required",
+            "release_status": task_status,
+            "task_status": task_status,
+            "result_status": str(result.get("status") or "").lower(),
+            "result_timestamp": result.get("timestamp") or result.get("submitted_at") or "",
+            "evidence_timestamp": evidence.get("timestamp") or "",
+            "has_result": bool(result), "has_evidence": bool(evidence),
+            "activation_pending": True,
+        }
 
     if result:
         result_status = str(result.get("status") or "").lower()
@@ -3546,6 +4113,8 @@ def recover_stale_current_task_if_needed(node_id: str, state: dict | None = None
         task_type = str(task_state.get("task_type") or "").lower().replace("_", "-")
         normalized_type = str(task_state.get("task_type") or "").lower().replace("-", "_")
         completion_truth = task_completion_truth(current_task, task_state)
+        if completion_truth.get("activation_pending") is True:
+            return None
         since_text = task_state.get("running_at") or task_state.get("claimed_at") or task_state.get("timestamp") or state.get("last_heartbeat")
         since_dt = parse_iso(since_text)
         age_seconds = max(0.0, (datetime.now(timezone.utc) - since_dt).total_seconds()) if since_dt else 0.0
@@ -3669,8 +4238,13 @@ def latest_completed_reset_by_event(node_id: str) -> dict[str, dict]:
 def worker_state_info(node_id: str) -> dict:
     node = latest_node_record(node_id)
     raw_current_task = node.get("current_task") or ""
+    task_states = latest_task_states()
+    activation_pending_ids = sorted(task_id for task_id, task in task_states.items()
+        if task.get("target_node") == node_id and worker_activation_obligation(task))
     release_record = latest_current_task_release(node_id, raw_current_task) if raw_current_task else {}
-    task_state = latest_task_states().get(raw_current_task, {}) if raw_current_task else {}
+    task_state = task_states.get(raw_current_task, {}) if raw_current_task else {}
+    if raw_current_task in activation_pending_ids:
+        release_record = {}  # Historical premature release is retained, not reused as activation.
     completion_truth = task_completion_truth(raw_current_task, task_state) if raw_current_task else {"release_current_task": False}
     result_or_evidence_released = bool(completion_truth.get("release_current_task"))
     current_task = "" if release_record or result_or_evidence_released else raw_current_task
@@ -3695,7 +4269,7 @@ def worker_state_info(node_id: str) -> dict:
     completed_resets = latest_completed_reset_by_event(node_id)
     reset_completed = bool(event_id and event_id in completed_resets)
     state_stale = bool(current_task and status in STATE_STALE_TASK_STATUSES and not is_maintenance_current and not reset_completed)
-    can_claim_task = bool(heartbeat_ok and not current_task and not state_stale)
+    can_claim_task = bool(heartbeat_ok and not current_task and not state_stale and not activation_pending_ids)
     return {
         "node_id": node_id,
         "worker_status": worker_status,
@@ -3727,6 +4301,8 @@ def worker_state_info(node_id: str) -> dict:
         "current_task_release_id": release_record.get("release_id", ""),
         "current_task_recovery_evidence": release_record.get("recovery_evidence", ""),
         "current_task_completion_truth": completion_truth,
+        "worker_activation_pending": bool(activation_pending_ids),
+        "worker_activation_pending_task_ids": activation_pending_ids,
     }
 
 
@@ -4238,6 +4814,12 @@ def task_claim(body: TaskClaimRequest, request: Request, auth: dict = Depends(au
     if state.get("state_stale"):
         record_worker_state(body.node_id, state, "heartbeat current_task points to terminal/stale task")
         ensure_worker_state_reset_task(body.node_id, f"state_stale current_task={state.get('current_task')} status={state.get('current_task_status')}", state)
+    elif state.get("worker_activation_pending"):
+        return {
+            "status": "no_task", "message": "worker_activation_pending",
+            "activation_task_ids": state["worker_activation_pending_task_ids"],
+            "can_claim_task": False,
+        }
     elif state.get("current_task"):
         return {
             "status": "no_task",
@@ -4612,12 +5194,16 @@ def task_result(body: TaskResultRequest, request: Request, auth: dict = Depends(
             record["producer_attestation_status"] = producer_attestation["attestation_status"]
             unknown_handler = "unknown type" in body.summary.lower() and ("acknowledged" in body.summary.lower() or "no handler" in body.summary.lower())
             result_status = "worker_version_mismatch" if unknown_handler else body.status
+            if (result_status == "success" and current.get("task_type") == "worker_self_update"
+                    and "activation_pending" in body.details
+                    and type(body.details["activation_pending"]) is not bool):
+                raise HTTPException(status_code=422, detail="activation_pending_must_be_boolean")
             if unknown_handler:
                 lifecycle_status = "need_worker_upgrade"
             elif (
                 result_status == "success"
                 and current.get("task_type") == "worker_self_update"
-                and body.details.get("activation_pending")
+                and body.details.get("activation_pending") is True
             ):
                 lifecycle_status = "pending_activation"
             elif result_status == "success":
@@ -4647,6 +5233,7 @@ def task_result(body: TaskResultRequest, request: Request, auth: dict = Depends(
                     "activation_target_version": normalize_worker_version(body.details.get("target_version", "")),
                     "activation_target_package_hash": body.details.get("actual_package_hash", ""),
                     "activation_target_source_hash": body.details.get("actual_source_hash", ""),
+                    "activation_target_manifest_identity_hash": (current.get("params") or {}).get("manifest_identity_hash", ""),
                     "activation_result_received_at": now_iso(),
                 })
                 classification = self_update_admin_failure(body.details)

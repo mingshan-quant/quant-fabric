@@ -1,0 +1,48 @@
+{
+  "schema": "fixed_dead212_corrective213_publication_Source_r1",
+  "Source_only": true,
+  "files": {
+    "SOURCE_LINEAGE.json": {
+      "bytes": 994,
+      "sha256": "96b68d9eb59239d1c6146406c5a0c329862ca0c4e9827e5711ff81e75a783c12"
+    },
+    "AUTHOR_FIXTURE_REFUSALS.json": {
+      "bytes": 413,
+      "sha256": "0dcad5c9e8bf9e6fb3682ae2bc532f2ff7975540862b12d20bc8407576ae6494"
+    },
+    "APPROVAL_TEMPLATE_NOT_AUTHORITY.json": {
+      "bytes": 3387,
+      "sha256": "c2e01c20eaf44aebdb52c0866806645b8ce1fd078c6d508388bb7a4d5dec7c52"
+    },
+    "bind_corrective213_source.Source.py": {
+      "bytes": 2551,
+      "sha256": "55f379b57cb13db244a0a4831425c5afd9d47770d74860a3ac0523935a93dcd7"
+    },
+    "test_corrective_publisher.Source.py": {
+      "bytes": 9459,
+      "sha256": "fb079e0dab922f312c76873c66d50459700a4963c6aa75defb25deb5e534663e"
+    },
+    "CALLCARD.json": {
+      "bytes": 3788,
+      "sha256": "d6b623038a64ce13f366df543060f6029ef616a1f56115be5fb9df07af6026ab"
+    },
+    "publish_corrective213.Source.py": {
+      "bytes": 15495,
+      "sha256": "1518893e624638609ee0e11090de405c687497f9e5336fe8f6c726b99dbfeee0"
+    },
+    "corrective213_guard.Source.py": {
+      "bytes": 15172,
+      "sha256": "6db90672e333ca888d7bdbea6ba20933de7d2e0e3b1b94dbb8a2ab8f8837e10b"
+    },
+    "original197_binding_readonly.Source.py": {
+      "bytes": 9199,
+      "sha256": "cbf4b5af4d3600a7aeeaf3c263e5ced34fd3759847c07e0dffc392a6938bb3f1"
+    },
+    "AUTHOR_CHECKS.json": {
+      "bytes": 4563,
+      "sha256": "af68a386db21954bc737e98aed35591a4eee098fe48ffd3456d42935174b36d2"
+    }
+  },
+  "actual_Root_Windows_or_publication_executed": false,
+  "Root_authority_and_git_ci_tag_missing_default_refusal": true
+}

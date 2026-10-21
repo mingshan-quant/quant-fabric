@@ -1,0 +1,99 @@
+{
+  "Root_publication_not_executed": true,
+  "Windows_adoption_not_executed": true,
+  "actual_followup_gates": [
+    "Main actual protected approval and exact11 original197 canonical preflight values",
+    "fresh actual57e TLS PID/start selector and complete original EOF clearance under lock",
+    "actual CI/merge/tag provenance receipt",
+    "fixed actual delta plus source-review and independent bound review",
+    "Root actual original publisher transaction/receipt",
+    "independent Windows adoption/signature/heartbeat/claim/result-consumer chain"
+  ],
+  "bound_review_not_issued": true,
+  "created_utc": "2026-10-21T03:55:00.467356+00:00",
+  "current_Source_first_failure": "NONE_EVIDENCED_IN_REVIEWED_SCOPE",
+  "decision": "PASS_REVIEWED_SOURCE_INCREMENT_ONLY_NOT_ROOT_PUBLICATION_OR_WINDOWS_GO",
+  "findings": [
+    "Original publisher has nine top-level functions, all AST-identical after fixed version/path/scope literals; normal fresh route and original two-lock transaction remain. Prior shorthand fourteen was not the actual function count.",
+    "Explicit opt-in fixed corrective provider does not fabricate heartbeat: baseline fields labelled HISTORICAL197_ACCEPTED_RECEIPT_NOT_HEARTBEAT and worker_fresh_heartbeat_asserted=False. Normal path keeps fresh identity requirement.",
+    "Fixed original197 readonly binding uses original six helper functions, same accepted task/result/claim/GEN/nonce hash and producer lineage joins. Fixture production-nonce mismatch correctly refuses; no actual nonce read or displayed.",
+    "Real canonical commands/commit/outbox corruption and accepted result wrong GEN/details refuse. SQLite readonly query rejects writes.",
+    "Existing claim SH|NB lock encloses original dual-lock publication; contention rejects before provider/body, provider references restore and lock releases after return. No second lock file or task created by guard.",
+    "Actual original Root EOF reader wholepin40244/3b60282a is selected; Worker legacy reader was not substituted. include_legacy false follows actual57e default expression; local claimed/running denied and last terminal row honored.",
+    "Root0700/approval0600 Source boundaries require exact212/213 tuple/Source/API PID-birth/constructor proof and referenced Git-CI evidence. First-start window is positive and at most1800s; expired/future first start refuse.",
+    "Only exact same durable publication approval hash and existing original phases permit reconciliation beyond start TTL; original publisher still joins immutable review/delta/preimage/phase. Actual tempFS interruption and paired canonical swaps passed.",
+    "Actual 3293886B/426293c7 ZIP and111957B/a45897e7 manifest were consumed in isolated transaction. Original212 pair archived, original named no-replace and canonical pairedCAS algorithm retained.",
+    "Unbound BINDING_DELTA_MANIFEST=None and missing protected approval refuse before publication work. No root actual authority or packet delivery inferred from Source pass."
+  ],
+  "frozen_manifest": {
+    "bytes": 1721,
+    "path": "r19-owned-worker-cli-v2-source-r3/fixed-corrective213-publication-source-r1/MANIFEST.json",
+    "sha256": "d83e5a659a1488ddf3bf417590b703317604cef1cb2c287dcc9eeeb870f80135"
+  },
+  "identity": {
+    "Astra_used": false,
+    "backend_build_response_model": "UNKNOWN",
+    "configured_model": "gpt-6.1-sol",
+    "configured_reasoning": "ultra",
+    "fees": "UNKNOWN",
+    "role": "independent_functional_review",
+    "task": "/root/r19_root_v2_core_functional_review"
+  },
+  "independent_checks": {
+    "evidence": [
+      {
+        "bytes": 2704,
+        "path": "r19-update-handoff-race-independent-r1/INDEPENDENT_CORRECTIVE213_ACTUAL_KERNEL_SOURCE_CHECKS_R1.json",
+        "sha256": "8081810916a2e3b00e45aa383ba6cc89d4e0ebe9d76faa9de8a9163ebe01a4e1"
+      },
+      {
+        "bytes": 3003,
+        "path": "r19-update-handoff-race-independent-r1/INDEPENDENT_CORRECTIVE213_ACTUAL_SELECTOR_LOCKS_CHECKS_R1.json",
+        "sha256": "6c2907eec715755046ee17ea4dfc6fe128699616825eb1547de7a66422a1f8fa"
+      }
+    ],
+    "explicit_doubles": [
+      "UID0/Root ownership protection facade",
+      "Root Main approval and Git/CI receipt fixtures",
+      "Linux proc stat/environment current PID lifecycle",
+      "provider authority and heartbeat replaced only for isolated transaction test"
+    ],
+    "not_executed": [
+      "Linux seccomp subprocess wrapper (actual original query body executed in-process)",
+      "Root/Hub/Windows/Git/network/credential/production writes"
+    ],
+    "passed": 36,
+    "real_IO": [
+      "unchanged original Kernel20ae SQLite transaction/accepted commands/commits/outbox",
+      "query_only SQLite snapshot and fixed original197 binding",
+      "original Root reader3b6028 EOF fold/projection lock/last-record selector with actual query body",
+      "claim SH versus EX OS file lock",
+      "original publisher dual-lock and paired-CAS tempFS with actual212/213 full ZIP and manifest bytes",
+      "interrupted manifest intent reconciliation and byte-identical FINAL replay"
+    ],
+    "total": 36,
+    "whole_manifest_references": 10
+  },
+  "next_event": "Main may carry frozen Source to Git. Bind protected actual approval/delta/review to current observations, obtain final bound review, then Main alone may execute original controlled publisher; this card is not the runnable original results.json ticket.",
+  "original_kernel_sha256": "20ae057b03146f5b00bf870acd3a7e87dd048faacb48ba5def4a84725c67fb97",
+  "programs": [
+    {
+      "bytes": 15495,
+      "path": "r19-owned-worker-cli-v2-source-r3/fixed-corrective213-publication-source-r1/publish_corrective213.Source.py",
+      "sha256": "1518893e624638609ee0e11090de405c687497f9e5336fe8f6c726b99dbfeee0"
+    },
+    {
+      "bytes": 15172,
+      "path": "r19-owned-worker-cli-v2-source-r3/fixed-corrective213-publication-source-r1/corrective213_guard.Source.py",
+      "sha256": "6db90672e333ca888d7bdbea6ba20933de7d2e0e3b1b94dbb8a2ab8f8837e10b"
+    },
+    {
+      "bytes": 9199,
+      "path": "r19-owned-worker-cli-v2-source-r3/fixed-corrective213-publication-source-r1/original197_binding_readonly.Source.py",
+      "sha256": "cbf4b5af4d3600a7aeeaf3c263e5ced34fd3759847c07e0dffc392a6938bb3f1"
+    }
+  ],
+  "research_or_money_GO": false,
+  "resource_grant": false,
+  "schema": "independent_fixed_dead212_corrective213_publication_Source_review_v1"
+}

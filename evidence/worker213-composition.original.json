@@ -1,0 +1,60 @@
+{
+  "Root4_copied_to_Worker_historical_branch": false,
+  "actual_Main_decision_ref": {
+    "bytes": 2810,
+    "path": "MAIN_LOCAL213_BUILD_DECISION_R1.json",
+    "sha256": "2a5c2e602b9f3460724c22c3b851e186108548df48fda9b6497c03b102106ed9"
+  },
+  "base_identity": {
+    "manifest_bytes": 111957,
+    "manifest_identity_hash": "4e0518ccf2cb82cf9fd018c255c64fa81b780e0117932b91922e407c0dd02747",
+    "manifest_name": "local-worker-client_windows_v1.1.23.212_manifest.json",
+    "manifest_sha256": "535a404f716c672072af17a64ccd237b8eda98d219daf482f5dc0afcd3295cd8",
+    "members": 378,
+    "native_acceptance": false,
+    "package_bytes": 3293528,
+    "package_name": "local-worker-client_windows_v1.1.23.212.zip",
+    "package_sha256": "9d8bbff7645ad10d7af551913e6c833c535a5acfce7ac3e7f32c80fd6eb1d584",
+    "publication": false,
+    "schema": "worker_original206_offline_successor_identity_v1",
+    "signature": null,
+    "source_hash": "5992b2caf40c5298e1ad2f020529d4bc1ebbd70771c45f28bc39b47e94c8dd04",
+    "source_only": true,
+    "version_reserved": false,
+    "worker_version": "1.1.23.212"
+  },
+  "build_seed_utc": "2026-10-21T03:05:46Z",
+  "changed_members": 5,
+  "explicit_overlay_targets": [
+    "local_worker_client.py",
+    "qf_d_controlled_parent_participants_v1.py",
+    "qf_r19_owned_cli_v2/OWNED_V2_MODULE_BUILD_FACTS.json",
+    "qf_r19_owned_cli_v2/contract.py",
+    "qf_r19_owned_cli_v2/qualified.py"
+  ],
+  "fixture_only": false,
+  "generated_facts_or_compiler_called": false,
+  "member_count_final": 378,
+  "members_current": 378,
+  "native_or_research_executed": false,
+  "parent_member_count": 378,
+  "profile_integrated": true,
+  "publication": false,
+  "qualification_input": {
+    "actual_root": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/actual-Root213-artifact-adoption-view-r1",
+    "artifact_receipt": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/actual-Root213-artifact-adoption-view-r1/ACTUAL_ARTIFACT_VALIDATION_R3.json",
+    "facts_bytes": 127069,
+    "facts_path": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/actual-Root213-artifact-adoption-view-r1/facts/OWNED_V2_MODULE_BUILD_FACTS.json",
+    "facts_sha256": "a2e08fd256ea2fef16d8c27e06512aaccb61b8294c74c494ea965d45d524e3aa",
+    "receipt_bytes": 1563,
+    "receipt_sha256": "a85a0d8a51338af974e33c7200229209c6695c47eea23a0fc5ad4d2653d6b5d1"
+  },
+  "release_build_eligible": true,
+  "schema": "R19_actual212_finite213_composition_v1",
+  "source_only": true,
+  "strategy_FT_datafacts_rebuilt": false,
+  "typed_transition_source_integrated": true,
+  "unchanged_members": 373,
+  "unresolved_original_task_claims_or_old_obligations_changed": false,
+  "worker_version": "1.1.23.213"
+}

@@ -53,7 +53,7 @@ if str(_RESOURCE191_RUNTIME) not in sys.path:
     sys.path.insert(0, str(_RESOURCE191_RUNTIME))
 
 # ── Constants ────────────────────────────────────────────
-VERSION = '1.1.23.212'
+VERSION = '1.1.23.213'
 BOOTSTRAP_REGRESSION_MARKER = "v56_n_to_n_plus_1_system_workerhost_proof"
 RETRY_BASE_DELAY = 2
 RETRY_MAX_DELAY = 120
