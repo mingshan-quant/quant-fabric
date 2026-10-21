@@ -1,0 +1,20 @@
+{
+  "Main_initial_capture_ref": {
+    "bytes": 3574,
+    "path": "MAIN_OWNED_V2_FIRST_COST_BUDGET_AND_INITIAL_CAPTURE_R1.json",
+    "sha256": "e01d4a0bf763d6e3070099281f7275a531ccdb2baa9d42abdf857eba2cf2eee1"
+  },
+  "Main_owned_object_scope_ref": {
+    "bytes": 3765,
+    "path": "MAIN_FINITE_OWNED_OBJECT_POLICY_SCOPE_DECISION_R1.json",
+    "sha256": "2eb8481427ae222de083c9a35124f31b2d114083f0b7141c80901b0da59ebf7c"
+  },
+  "commit": "same_claim_held_input_identity_hash_owned_namespace_quota",
+  "global_OS_ACL_or_total_mutation_proof": "NOT_ESTABLISHED",
+  "host_factory": "runner.sealed_current_SYSTEM_worker_claim",
+  "input_custody": "native_no_alias_shareREAD_whole_hash",
+  "job_output": "pipes_only_actual_owned_job_capture_after_active_zero",
+  "old_actor_policy": "UNCHANGED",
+  "output_custody": "create_only_owned_handles_fixed_role_parent_writer",
+  "schema": "owned_leaf_native_writer_policy_v2"
+}

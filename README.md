@@ -9,6 +9,6 @@
 
 [CURRENT_STATE](docs/CURRENT_STATE.md)只给02指针与静态源码锚点，不复制动态运营正文。轻Hub供给/资源/队列/消费/后继；工蜂承担计算与D产物。部署、真实成本消费、持续有效产量各取实际证据。
 
-当前[211功能源码](docs/WORKER211_SOURCE_CANDIDATE.md)仅将namespace卷身份比较交给已绑定原生解析器；保留210默认值修法。部署与研究验收仍读02。
+当前[212封闭源码](docs/WORKER212_SOURCE_CANDIDATE.md)包含三币成本输入、受限原生CLI与Root101/原签发入口的同源映射；保留211及更早历史。实际部署、加载与研究消费仍读02。
 
 [来源与重建](docs/REBUILD.md)｜[交接](docs/HANDOFF.md)｜[边界](docs/OPERATING_BOUNDARIES.md)｜[旧入口原件](docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json)。

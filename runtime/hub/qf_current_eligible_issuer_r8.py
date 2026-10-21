@@ -15,7 +15,7 @@ import qf_current_eligible_p_r8 as dispatch
 import qf_current_dispatch_selector_r8_r2 as selector
 import qf_current_reader_binding_r8_r2 as reader_binding
 
-ISSUER_SHA='fe100f08ff5185d9c204733b304144b7547f45927ed9960d90e7ffea1789ac0a'
+ISSUER_SHA='5cbf050471b06eefb41d420c1c590a5eb6b43af7e42b8507e34c8bb14f5017e6'
 SCHEMA='worker_deterministic_resources_v5'
 FIELDS=frozenset(('schema_version','generation','observed_utc','business_day',
     'ram_total_bytes','ram_available_bytes','d_free_bytes','d_project_net_growth_bytes',
@@ -136,6 +136,12 @@ def bind_original_API_dependencies():
 
 
 def validate_selected(value,limits,node,generation,now,tasks,proof,reader_sha,*,current_task=None,retained_reply_token=None,dispatch_view=None,namespace_binding=None):
+    if type(namespace_binding) is dict and namespace_binding.get('schema') == 'original_signed_catalog_owned_leaf_binding_v2':
+        import qf_owned_leaf_resource_v2 as owned
+        loaded.module(owned)
+        return owned.validate(value,limits,node,generation,now,tasks,proof,reader_sha,
+            namespace_binding,current_task=current_task,retained_reply_token=retained_reply_token,
+            dispatch_view=dispatch_view,dispatch=dispatch,selector=selector)
     if namespace_binding is None:
         return validate(value,limits,node,generation,now,tasks,proof,reader_sha,
             current_task=current_task,retained_reply_token=retained_reply_token,dispatch_view=dispatch_view)

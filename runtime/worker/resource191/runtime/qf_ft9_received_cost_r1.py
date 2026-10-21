@@ -22,7 +22,7 @@ MAX_DOCUMENT=256*1024
 MAX_RECOMPUTED=16*1024*1024
 MAX_ROWS=1000
 MAX_REPLAYS=4
-PINS={'qf_research_cashflow': 'bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b', 'qf_native_cashflow_v2': 'bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603', 'qf_native_execution_contract': 'bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b', 'qf_ft9_memory_export_r1': 'f70d98a5cf4bb6a6b3e932af1949a62235ee9034155f6de1ab73c9cd77d80ec0', 'qf_ft9_capsule_forward_r2': '906633aabf57594692ad9ef462c8a91831afb48139408312d0e912bf7723e72a', 'qf_ft9_exact_r4_adapter_r2': '8b5ab84e0fd7440cb799f6f3d0ffc626b0778e186ffd8a946e3c6e1a87acc1ab'}
+PINS = {'qf_research_cashflow': 'bd4d0960a2b93b692e20adf639c263fc1b561ad25475e51530a2e9a9a124ba5b', 'qf_native_cashflow_v2': 'bbcbf592c293724ced013d6cbce243e949ec30c61d61959e24da6939eabe4603', 'qf_native_execution_contract': 'bb584ea7505a29cb6429768f7f41c285b841c94c9f97cc49beeee5d16cbd558b', 'qf_ft9_memory_export_r1': '4aa405b41b0970542ed6208b9d33d469887102816b15672cdb64ac606e4fa741', 'qf_ft9_capsule_forward_r2': '906633aabf57594692ad9ef462c8a91831afb48139408312d0e912bf7723e72a', 'qf_ft9_exact_r4_adapter_r2': '2c4f890f6eaeeb63daaea033609d02e0975d4fdfaff355bc374fe078b2c89e8e', 'qf_owned_leaf_economics_v2': '48273d30e9e409be1405d0486983a3930f8f3541a243144971ba2b19e338e15d'}
 
 
 def need(ok,code):
@@ -68,7 +68,7 @@ def cost():
         def importer(target,globals=None,locals=None,fromlist=(),level=0):
             need(level==0,'COST_RELATIVE_IMPORT')
             if target in PINS:return get(target)
-            need(target.split('.')[0] in standard,'COST_IMPORT')
+            need(target.split('.')[0] in standard or(name=='qf_owned_leaf_economics_v2'and target.split('.')[0]=='os'),'COST_IMPORT')
             return builtins.__import__(target,globals,locals,fromlist,level)
         module.__dict__['__builtins__']=dict(vars(builtins),__import__=importer)
         exec(compile(raw,module.__file__,'exec',dont_inherit=True),module.__dict__)

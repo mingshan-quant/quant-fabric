@@ -1,0 +1,827 @@
+{
+  "schema": "independent_actual_final212_interface_r1",
+  "actual_returned_bytes": true,
+  "no_compilation_or_strategy_FT_rerun": true,
+  "Compiler_backend_proof": "Main actual Root execution receipt and Source-bound facts; reviewer does not independently execute Root/Windows",
+  "Source_only_not_published_or_adopted": true,
+  "changed_module_facts": [
+    "ft9_original_qf_owned_leaf_economics_v2",
+    "qf_ft9_received_cost_r1",
+    "qf_owned_leaf_economics_v2",
+    "qf_r19_native_cli_r1.private_kernel.qf_ft9_kernel_command_r5",
+    "qf_r19_native_cli_r1.private_kernel.qf_ft9_kernel_entry_r5"
+  ],
+  "total": 190,
+  "passed": 190,
+  "cases": [
+    {
+      "name": "actual5_takeback_receipt_whole_pins",
+      "passed": true
+    },
+    {
+      "name": "actual_final3_Main_pins",
+      "passed": true
+    },
+    {
+      "name": "actual_CP31115_fingerprint_schema",
+      "passed": true
+    },
+    {
+      "name": "actual_bounded_compiler_receipt_not_job_authority",
+      "passed": true
+    },
+    {
+      "name": "actual_qualified_anchor_exact_newfacts_ref",
+      "passed": true
+    },
+    {
+      "name": "actual_view86_bytes",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_ft9_original_qf_ft9_exact_r4_adapter_r2.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_ft9_original_qf_ft9_memory_export_r1.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_ft9_original_qf_owned_leaf_economics_v2.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_local_worker_client.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_active_state_results.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_d_storage/sampler.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_deterministic_preengine.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_ft9_kernel_parent_r7/model.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_ft9_kernel_parent_r7/original_verifier_model_r4.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_ft9_kernel_parent_r7/qf_ft9_exact_r4_adapter_r2.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_ft9_received_cost_r1.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_owned_leaf_economics_v2.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_code_fingerprint.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_native_cli_r1/contract.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_native_cli_r1/preparation.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_native_cli_r1/private_kernel/capture_cost_r2/qf_ft9_memory_export_r1.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_native_cli_r1/private_kernel/qf_ft9_finite_plan_r5.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_native_cli_r1/private_kernel/qf_ft9_kernel_command_r5.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_native_cli_r1/private_kernel/qf_ft9_kernel_entry_r5.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_native_cli_r1/private_kernel/qf_ft9_source_inventory_r1.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_native_cli_r1/private_kernel/qf_r19_cli_contract.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_owned_cli_v2/contract.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_owned_cli_v2/control.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_owned_cli_v2/entry.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_owned_cli_v2/inputs.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_owned_cli_v2/native.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_owned_cli_v2/owned_leaf_native_writer_policy_v2.json",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_owned_cli_v2/probe.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_owned_cli_v2/qualified.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_owned_cli_v2/runner.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_r19_owned_cli_v2/transport.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_resource_observer_custody_r6.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_typed_engine_r1/process_scope.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_Source_pin_qf_worker_lifecycle.py",
+      "passed": true
+    },
+    {
+      "name": "actual_view_fact_pin_OWNED_V2_MODULE_BUILD_FACTS.json",
+      "passed": true
+    },
+    {
+      "name": "actual_view_fact_pin_data/OWNED_V2_FT_VERSION_BUILD_FACT.json",
+      "passed": true
+    },
+    {
+      "name": "actual_view_fact_pin_data/OWNED_V2_STRATEGY_BUILD_FACTS.json",
+      "passed": true
+    },
+    {
+      "name": "actual_new3_exact_in_view",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_ft9_original_qf_ft9_exact_r4_adapter_r2",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_ft9_original_qf_ft9_memory_export_r1",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_ft9_original_qf_owned_leaf_economics_v2",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_local_worker_client",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_active_state_results",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_d_storage.sampler",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_deterministic_preengine",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_ft9_kernel_parent_r7.model",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_ft9_kernel_parent_r7.original_verifier_model_r4",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_ft9_kernel_parent_r7.qf_ft9_exact_r4_adapter_r2",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_ft9_received_cost_r1",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_owned_leaf_economics_v2",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_r19_code_fingerprint",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_r19_native_cli_r1.contract",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_r19_native_cli_r1.preparation",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_r19_native_cli_r1.private_kernel.capture_cost_r2.qf_ft9_memory_export_r1",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_r19_native_cli_r1.private_kernel.qf_ft9_finite_plan_r5",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_r19_native_cli_r1.private_kernel.qf_ft9_kernel_command_r5",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_r19_native_cli_r1.private_kernel.qf_ft9_kernel_entry_r5",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_r19_native_cli_r1.private_kernel.qf_ft9_source_inventory_r1",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_r19_native_cli_r1.private_kernel.qf_r19_cli_contract",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_r19_owned_cli_v2.contract",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_r19_owned_cli_v2.control",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_r19_owned_cli_v2.entry",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_r19_owned_cli_v2.inputs",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_r19_owned_cli_v2.native",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_r19_owned_cli_v2.probe",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_r19_owned_cli_v2.runner",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_r19_owned_cli_v2.transport",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_resource_observer_custody_r6",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_typed_engine_r1.process_scope",
+      "passed": true
+    },
+    {
+      "name": "32actual_fact_Source_module_qf_worker_lifecycle",
+      "passed": true
+    },
+    {
+      "name": "new_controller_helper_compiled_in_both_econ_modules",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_ft9_original_qf_ft9_exact_r4_adapter_r2.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_ft9_original_qf_ft9_memory_export_r1.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_ft9_original_qf_owned_leaf_economics_v2.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_local_worker_client.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_active_state_results.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_d_storage/sampler.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_deterministic_preengine.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_ft9_kernel_parent_r7/model.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_ft9_kernel_parent_r7/original_verifier_model_r4.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_ft9_kernel_parent_r7/qf_ft9_exact_r4_adapter_r2.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_ft9_received_cost_r1.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_owned_leaf_economics_v2.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_code_fingerprint.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_native_cli_r1/contract.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_native_cli_r1/preparation.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_native_cli_r1/private_kernel/capture_cost_r2/qf_ft9_memory_export_r1.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_native_cli_r1/private_kernel/qf_ft9_finite_plan_r5.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_native_cli_r1/private_kernel/qf_ft9_kernel_command_r5.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_native_cli_r1/private_kernel/qf_ft9_kernel_entry_r5.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_native_cli_r1/private_kernel/qf_ft9_source_inventory_r1.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_native_cli_r1/private_kernel/qf_r19_cli_contract.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_owned_cli_v2/contract.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_owned_cli_v2/control.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_owned_cli_v2/entry.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_owned_cli_v2/inputs.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_owned_cli_v2/native.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_owned_cli_v2/owned_leaf_native_writer_policy_v2.json",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_owned_cli_v2/probe.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_owned_cli_v2/runner.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_r19_owned_cli_v2/transport.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_resource_observer_custody_r6.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_typed_engine_r1/process_scope.py",
+      "passed": true
+    },
+    {
+      "name": "R9_input_unchanged_in_final_qf_worker_lifecycle.py",
+      "passed": true
+    },
+    {
+      "name": "original_strategy_FT_facts_preserved",
+      "passed": true
+    },
+    {
+      "name": "actual_Rootbound_matches_formal_R16",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_canonical_delivery_registry.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_deterministic_delegation_review.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_deterministic_intake_sources.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_deterministic_preengine_snapshot.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_deterministic_snapshot_query.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_deterministic_snapshot_sandbox.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_ft9_original_qf_ft9_capsule_forward_r2.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_ft9_original_qf_ft9_exact_r4_adapter_r2.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_ft9_original_qf_ft9_memory_export_r1.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_ft9_original_qf_native_cashflow_v2.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_ft9_original_qf_native_execution_contract.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_ft9_original_qf_research_cashflow.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_hermes_deterministic_intake.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_hub_canonical_accept.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_main.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_owned_D_interpreter_review_v1.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_qf_current_eligible_api_entry_r8_r2.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_qf_current_eligible_issuer_r8.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_qf_current_eligible_p_r8.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_qf_ft9_received_cost_r1.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_qf_owned_leaf_economics_v2.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_qf_owned_leaf_received_v2.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_qf_owned_leaf_resource_v2.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_qf_owned_leaf_source_v2.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_research_consumer_bootstrap.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_research_deterministic_grant.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_research_program_controller.py",
+      "passed": true
+    },
+    {
+      "name": "actual_Root28_research_run_profile.py",
+      "passed": true
+    },
+    {
+      "name": "actual_common_econ_and_Root101",
+      "passed": true
+    },
+    {
+      "name": "actual_transport_zip_Main_pin",
+      "passed": true
+    },
+    {
+      "name": "actual_manifest_Main_pin",
+      "passed": true
+    },
+    {
+      "name": "semantic_manifest_full_content_hash",
+      "passed": true
+    },
+    {
+      "name": "all378_ZIP_members_whole_manifest_identity_safe_paths",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_local_worker_client.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_qf_active_state_results.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_qf_deterministic_preengine.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_qf_owned_leaf_economics_v2.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_qf_r19_owned_cli_v2/contract.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_qf_r19_owned_cli_v2/control.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_qf_r19_owned_cli_v2/entry.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_qf_r19_owned_cli_v2/inputs.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_qf_r19_owned_cli_v2/native.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_qf_r19_owned_cli_v2/owned_leaf_native_writer_policy_v2.json",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_qf_r19_owned_cli_v2/probe.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_qf_r19_owned_cli_v2/qualified.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_qf_r19_owned_cli_v2/runner.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_qf_r19_owned_cli_v2/transport.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_resource191/runtime/ft9_original_qf_ft9_exact_r4_adapter_r2.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_resource191/runtime/ft9_original_qf_ft9_memory_export_r1.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_resource191/runtime/ft9_original_qf_owned_leaf_economics_v2.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_resource191/runtime/qf_ft9_kernel_parent_r7/qf_ft9_exact_r4_adapter_r2.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_resource191/runtime/qf_ft9_received_cost_r1.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_resource191/runtime/qf_r19_native_cli_r1/contract.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_resource191/runtime/qf_r19_native_cli_r1/private_kernel/capture_cost_r2/qf_ft9_memory_export_r1.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_resource191/runtime/qf_r19_native_cli_r1/private_kernel/capture_cost_r2/qf_ft9_source_inventory_r1.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_ft9_exact_r4_adapter_r2.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_ft9_finite_plan_r5.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_ft9_kernel_command_r5.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_ft9_kernel_entry_r5.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_ft9_source_inventory_r1.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_owned_leaf_economics_v2.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_r19_cli_contract.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_original_overlay_exact_resource191/runtime/qf_typed_engine_r1/process_scope.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_actual_support_OWNED_V2_STRATEGY_BUILD_FACTS.json",
+      "passed": true
+    },
+    {
+      "name": "ZIP_actual_support_qf_r19_owned_cli_v2/OWNED_V2_MODULE_BUILD_FACTS.json",
+      "passed": true
+    },
+    {
+      "name": "ZIP_actual_support_qf_r19_owned_cli_v2/owned_leaf_native_writer_policy_v2.json",
+      "passed": true
+    },
+    {
+      "name": "ZIP_actual_support_resource191/runtime/OWNED_V2_STRATEGY_BUILD_FACTS.json",
+      "passed": true
+    },
+    {
+      "name": "ZIP_actual_support_resource191/runtime/qf_r19_native_cli_r1/private_kernel/OWNED_V2_STRATEGY_BUILD_FACTS.json",
+      "passed": true
+    },
+    {
+      "name": "ZIP_actual_support_resource191/runtime/qf_r19_native_cli_r1/private_kernel/capture_cost_r2/OWNED_V2_FT_VERSION_BUILD_FACT.json",
+      "passed": true
+    },
+    {
+      "name": "ZIP_native_target_qf_r19_owned_cli_v2/support/bnb/QFDevelopment02c69f57e5f3da9be6ce42e4.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_native_target_qf_r19_owned_cli_v2/support/bnb/metadata.json",
+      "passed": true
+    },
+    {
+      "name": "ZIP_native_target_qf_r19_owned_cli_v2/support/btc/QFDevelopmentb898269feb1621e1cdeb381f.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_native_target_qf_r19_owned_cli_v2/support/btc/metadata.json",
+      "passed": true
+    },
+    {
+      "name": "ZIP_native_target_qf_r19_owned_cli_v2/support/eth/QFDevelopment5333db4fe2a5386c8c3b91d0.py",
+      "passed": true
+    },
+    {
+      "name": "ZIP_native_target_qf_r19_owned_cli_v2/support/eth/metadata.json",
+      "passed": true
+    },
+    {
+      "name": "ZIP_private_index_resource191/runtime/qf_r19_native_cli_r1/private_kernel/SOURCE_INDEX.json",
+      "passed": true
+    },
+    {
+      "name": "ZIP_actual_qualified_anchor_and_facts",
+      "passed": true
+    },
+    {
+      "name": "ZIP_actual212_SOURCE_version_and_hash",
+      "passed": true
+    }
+  ],
+  "identity": {
+    "final_pin": {
+      "bytes": 13459,
+      "sha256": "2832e505f6689ef3d905ed89b4307c0fcf15d38c7f41a884d4e24a9f80f75796"
+    },
+    "facts_pin": {
+      "bytes": 127069,
+      "sha256": "7447f2199b6851983fea3837bd7531d1d9f35fe85adc188b324295bbe567ad48"
+    },
+    "anchor_pin": {
+      "bytes": 4122,
+      "sha256": "efb8486b507aa380bd3c6fd43ea6853e4d6e325afc4197f070669e5a1e95b56e"
+    },
+    "identity": {
+      "manifest_bytes": 111957,
+      "manifest_identity_hash": "4e0518ccf2cb82cf9fd018c255c64fa81b780e0117932b91922e407c0dd02747",
+      "manifest_name": "local-worker-client_windows_v1.1.23.212_manifest.json",
+      "manifest_sha256": "535a404f716c672072af17a64ccd237b8eda98d219daf482f5dc0afcd3295cd8",
+      "members": 378,
+      "native_acceptance": false,
+      "package_bytes": 3293528,
+      "package_name": "local-worker-client_windows_v1.1.23.212.zip",
+      "package_sha256": "9d8bbff7645ad10d7af551913e6c833c535a5acfce7ac3e7f32c80fd6eb1d584",
+      "publication": false,
+      "schema": "worker_original206_offline_successor_identity_v1",
+      "signature": null,
+      "source_hash": "5992b2caf40c5298e1ad2f020529d4bc1ebbd70771c45f28bc39b47e94c8dd04",
+      "source_only": true,
+      "version_reserved": false,
+      "worker_version": "1.1.23.212"
+    },
+    "build_receipt": {
+      "address_space_cap_bytes": 536870912,
+      "cpu_seconds_cap": 30,
+      "first_failure": null,
+      "formal_Worker_or_research_GO": false,
+      "input_bytes": 2753674,
+      "native_memory_before": {
+        "MemAvailable:": 2239393792,
+        "MemTotal:": 3736576000
+      },
+      "returncode": 0,
+      "schema": "actual_offline_facts_finite_child_receipt_v1",
+      "stderr_bound": 16384,
+      "stdout_bound": 4096,
+      "wall_seconds": 0.875143381068483,
+      "wall_seconds_cap": 60
+    }
+  }
+}

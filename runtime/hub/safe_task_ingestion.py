@@ -350,6 +350,253 @@ def normalize_priority(v, protected=False):
     if isinstance(v, (int,float)): return int(v)
     return PRIO.get(str(v or '').lower(), 30)
 
+def validate_fixed_d990_readonly_task(rec):
+    """One installed, manifest-pinned readonly contract; caller risk is ignored."""
+    import stat
+    # Root binds these two literals only after the actual reviewed release build.
+    required_version = '1.1.23.202'
+    release_manifest_sha256 = '8ca53e2179b736c664d156e91d246df67438dea4c77b92b1fb9fb0069b822167'
+    readonly_module_sha256 = '0cd2738046e8d230691006424dc883e620249cbbba8b481df8b836388e59adf0'
+    readonly_module_bytes = 26394
+    if (type(required_version) is not str
+            or re.fullmatch(r'1\.1\.23\.[0-9]{3,5}', required_version) is None
+            or type(release_manifest_sha256) is not str
+            or re.fullmatch('[0-9a-f]{64}', release_manifest_sha256) is None):
+        raise ValueError('fixed_d990_readonly_release_UNBOUND')
+    keys = {'task_id', 'task_type', 'target_node', 'priority', 'require_worker_version', 'params'}
+    p = rec.get('params') if type(rec) is dict else None
+    if (type(rec) is not dict or set(rec) != keys
+            or rec.get('task_id') != 'qf-host-handoff-d9902ff3d0b4448294bc7956e601857f-readonly-r1'
+            or rec.get('task_type') != 'verify_freqtrade_install'
+            or rec.get('target_node') != 'local-01'
+            or type(rec.get('priority')) is not int or rec['priority'] != 90
+            or rec.get('require_worker_version') != required_version
+            or type(p) is not dict
+            or set(p) != {'worker_lifecycle_maintenance', 'read_only', 'no_model_call', 'live_forbidden', 'deploy_forbidden'}
+            or p.get('worker_lifecycle_maintenance') != 'worker_host_handoff_readonly_d990_v1'
+            or any(p.get(k) is not True for k in ('read_only', 'no_model_call', 'live_forbidden', 'deploy_forbidden'))):
+        raise ValueError('fixed_d990_readonly_contract_invalid')
+    def read_public(path, maximum):
+        info = path.lstat()
+        key = lambda s: (s.st_dev, s.st_ino, s.st_uid, s.st_mode, s.st_nlink, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+        if (path.resolve(strict=True) != path or not stat.S_ISREG(info.st_mode)
+                or info.st_uid != os.geteuid() or info.st_mode & 0o022
+                or info.st_nlink != 1 or not 0 < info.st_size <= maximum):
+            raise ValueError('fixed_d990_readonly_public_file_invalid')
+        raw = path.read_bytes()
+        if len(raw) != info.st_size or key(path.lstat()) != key(info):
+            raise ValueError('fixed_d990_readonly_public_file_changed')
+        return raw
+    raw = read_public(WORKER_MANIFEST, 131072)
+    if hashlib.sha256(raw).hexdigest() != release_manifest_sha256:
+        raise ValueError('fixed_d990_readonly_manifest_identity_invalid')
+    m = json.loads(raw)
+    expected = {'worker_supervisor_recovery_canary_v1123_43',
+        'worker_transactional_supervisor_install_v1123_44', 'worker_preexit_host_handoff_v1123_44'}
+    if (type(m) is not dict or type(m.get('worker_version')) is not str
+            or m['worker_version'].lstrip('Vv') != required_version
+            or m.get('host_handoff_contract') != 'worker_host_handoff_local_v1'
+            or type(m.get('capabilities')) is not list
+            or not all(type(x) is str for x in m['capabilities'])
+            or not expected <= set(m['capabilities'])
+            or type(m.get('files')) is not list or len(m['files']) != 312):
+        raise ValueError('fixed_d990_readonly_installed_contract_invalid')
+    files = m['files']
+    if (not all(type(x) is dict and type(x.get('path')) is str for x in files)
+            or len({x['path'] for x in files}) != len(files)):
+        raise ValueError('fixed_d990_readonly_manifest_members_invalid')
+    for name, size, digest in (
+            ('qf_host_handoff_readonly_d990.py', readonly_module_bytes, readonly_module_sha256),
+            ('qf_host_handoff.py', 65919, '4736f3c23677766cb73545333afe87bd06421c5b19e190beb6303f060a3f1795')):
+        rows = [x for x in files if x['path'] == name]
+        if (len(rows) != 1 or type(rows[0].get('size_bytes')) is not int
+                or rows[0]['size_bytes'] != size or rows[0].get('sha256') != digest):
+            raise ValueError('fixed_d990_readonly_member_pin_invalid')
+    for name in ('source_hash', 'package_hash'):
+        if type(m.get(name)) is not str or re.fullmatch('[0-9a-f]{64}', m[name]) is None:
+            raise ValueError('fixed_d990_readonly_manifest_tuple_invalid')
+    semantic = hashlib.sha256(json.dumps(m, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    node_raw = read_public(LATEST_NODE_STATE, 131072)
+    data = json.loads(node_raw)
+    if type(data) is not dict:
+        raise ValueError('fixed_d990_readonly_current_node_shape')
+    candidates = []
+    if data.get('node_id') == 'local-01': candidates.append(data)
+    for name in ('nodes', 'workers'):
+        if type(data.get(name)) is dict and 'local-01' in data[name]: candidates.append(data[name]['local-01'])
+    if 'local-01' in data: candidates.append(data['local-01'])
+    if len(candidates) != 1 or type(candidates[0]) is not dict:
+        raise ValueError('fixed_d990_readonly_current_node_shape')
+    node = candidates[0]
+    if (node.get('worker_version') != required_version
+            or node.get('runtime_source_hash') != m['source_hash']
+            or node.get('package_hash') != m['package_hash']
+            or node.get('manifest_identity_hash') != semantic
+            or node.get('canonical_authoritative') is not True
+            or node.get('identity_conflict') is True
+            or node.get('startup_owner') != 'task_scheduler_worker_host'
+            or type(node.get('runtime_instance_id')) is not str
+            or re.fullmatch('[0-9a-f]{32}', node['runtime_instance_id']) is None
+            or type(node.get('runtime_pid')) is not int or node['runtime_pid'] <= 0
+            or node.get('current_task') not in (None, '')
+            or node.get('current_claim_id') not in (None, '')):
+        raise ValueError('fixed_d990_readonly_current_identity_or_idle_invalid')
+    now = datetime.now(timezone.utc)
+    try:
+        stamps = [datetime.fromisoformat(node[k].replace('Z', '+00:00'))
+                  for k in ('timestamp', 'canonical_runtime_observed_at')]
+        if not all(x.tzinfo is not None and 0 <= (now-x).total_seconds() <= 180 for x in stamps):
+            raise ValueError('fixed_d990_readonly_current_node_stale')
+    except (KeyError, TypeError, AttributeError, ValueError):
+        raise ValueError('fixed_d990_readonly_current_node_stale') from None
+    if read_public(LATEST_NODE_STATE, 131072) != node_raw:
+        raise ValueError('fixed_d990_readonly_current_node_changed')
+
+
+def validate_worker_host_handoff_reconcile_task(rec):
+    """One original failed intent cleanup; never new admission or caller authority."""
+    import sqlite3
+    import time
+    p = rec.get('params') or {}
+    nonce = '2f7292468a2041e3af5e5fd2ea9b8416'
+    generation = '10ef9e7a5f324b3bb3de8ababa6bab6b'
+    old_deadline = 1792432253
+    if (set(rec) != {'task_id', 'task_type', 'target_node', 'priority',
+                    'require_worker_version', 'params'}
+            or rec.get('target_node') != 'local-01'
+            or _task_type_slug(rec.get('task_type')) != 'verify_freqtrade_install'
+            or str(rec.get('require_worker_version') or '').lstrip('Vv') != '1.1.23.200'
+            or type(rec.get('priority')) is not int or rec['priority'] != 90
+            or type(p) is not dict or set(p) != {'worker_lifecycle_maintenance',
+                'operation', 'intent_id', 'admit_until', 'live_forbidden',
+                'deploy_forbidden', 'reconcile_attempt'}
+            or p.get('worker_lifecycle_maintenance') != 'worker_host_handoff_local_v1'
+            or p.get('operation') != 'reconcile' or p.get('intent_id') != nonce
+            or p.get('live_forbidden') is not True or p.get('deploy_forbidden') is not True
+            or type(p.get('admit_until')) is not int or p['admit_until'] != old_deadline
+            or type(p.get('reconcile_attempt')) is not int
+            or not 1 <= p['reconcile_attempt'] <= 3
+            or rec.get('task_id') != 'qf-host-handoff-' + nonce + '-reconcile-%02d' % p['reconcile_attempt']):
+        raise ValueError('worker_host_handoff_reconcile_contract_invalid')
+    raw = WORKER_MANIFEST.read_bytes()
+    if not (0 < len(raw) <= 131072 and hashlib.sha256(raw).hexdigest()
+            == 'e287dbc6a67287c2def325cd91e91dd846f366247d5a964dd145fd337749e09f'):
+        raise ValueError('worker_host_handoff_reconcile_manifest_identity_invalid')
+    manifest = json.loads(raw)
+    expected_caps = {'worker_supervisor_recovery_canary_v1123_43',
+        'worker_transactional_supervisor_install_v1123_44', 'worker_preexit_host_handoff_v1123_44'}
+    if (manifest.get('host_handoff_contract') != 'worker_host_handoff_local_v1'
+            or not expected_caps <= set(manifest.get('capabilities') or [])):
+        raise ValueError('worker_host_handoff_reconcile_installed_contract_invalid')
+    # Use only the original public canonical node snapshot, never caller fields.
+    node_raw = LATEST_NODE_STATE.read_bytes()
+    if not 0 < len(node_raw) <= 131072:
+        raise ValueError('worker_host_handoff_reconcile_node_bound')
+    snapshot = json.loads(node_raw)
+    candidates = []
+    if type(snapshot) is dict:
+        if snapshot.get('node_id') == 'local-01':
+            candidates.append(snapshot)
+        for name in ('nodes', 'workers'):
+            value = snapshot.get(name)
+            if type(value) is dict and 'local-01' in value:
+                candidates.append(value['local-01'])
+        if 'local-01' in snapshot:
+            candidates.append(snapshot['local-01'])
+    if len(candidates) != 1 or type(candidates[0]) is not dict:
+        raise ValueError('worker_host_handoff_reconcile_node_schema_invalid')
+    node = candidates[0]
+    expected = {'worker_version': '1.1.23.200', 'runtime_instance_id': generation,
+        'package_hash': '1c4e99d74e447024eb18d805811cf21399bac5a859804ac5b7b8cb95db6ac6d1',
+        'runtime_source_hash': '0e331df98282b91ae400966536c225b043ebc19eabbda60bf75d345e234c9138',
+        'manifest_identity_hash': '19e551644521a6f9b8f855b6dfa36ba52674eaa853d7b2b574fdedbecc00a62e',
+        'startup_owner': 'task_scheduler_worker_host', 'canonical_authoritative': True}
+    if (any(type(node.get(k)) is not type(v) or node.get(k) != v for k, v in expected.items())
+            or node.get('identity_conflict') is True or node.get('current_task')
+            or node.get('current_claim_id') or not expected_caps <= set(node.get('capabilities') or [])):
+        raise ValueError('worker_host_handoff_reconcile_current_identity_or_idle_invalid')
+    for key in ('canonical_runtime_observed_at', 'last_seen'):
+        try:
+            stamp = datetime.fromisoformat(str(node.get(key) or '').replace('Z', '+00:00'))
+            age = (datetime.now(timezone.utc) - stamp).total_seconds()
+        except (TypeError, ValueError):
+            raise ValueError('worker_host_handoff_reconcile_current_identity_stale') from None
+        if stamp.tzinfo is None or not 0 <= age <= 180:
+            raise ValueError('worker_host_handoff_reconcile_current_identity_stale')
+    # The two immutable original canonical rows, not an uploaded receipt or ACK,
+    # bind the failed preparation and its generation/fence. Never project/write.
+    db = ROOT / '14_ledgers/v8_canonical_core.sqlite3'
+    if db.resolve(strict=True) != db:
+        raise ValueError('worker_host_handoff_reconcile_canonical_path_invalid')
+    end = time.monotonic() + 12
+    with sqlite3.connect(db.as_uri() + '?mode=ro', uri=True, timeout=3) as conn:
+        conn.execute('PRAGMA query_only=ON')
+        conn.set_progress_handler(lambda: int(time.monotonic() > end), 1000)
+        conn.execute('BEGIN')
+        rows = []
+        for ledger in ('tasks.jsonl', 'results.jsonl'):
+            row = conn.execute("SELECT commit_seq,ordinal,projected_at,payload_json FROM outbox WHERE ledger_path=? AND json_extract(payload_json,'$.task_id')=? ORDER BY commit_seq DESC,ordinal DESC LIMIT 1",
+                (str(ROOT / '14_ledgers' / ledger), 'qf-host-handoff-' + nonce + '-prepare')).fetchone()
+            rows.append(row)
+        conn.rollback()
+    pins = ((8164, 0, '7f93e0995e50dc5bf53304a56a469c3d1466e2207ed354a99d62dc3daeb885a6'),
+            (8162, 0, '5192e37eb11dd48c33f2ed65936934448d55a29866cb673939e6048a7a21f963'))
+    for row, (seq, ordinal, pin) in zip(rows, pins):
+        if (row is None or row[:2] != (seq, ordinal) or row[2] is None
+                or not 0 < len(row[3].encode()) <= 262144
+                or hashlib.sha256(row[3].encode()).hexdigest() != pin):
+            raise ValueError('worker_host_handoff_reconcile_original_terminal_changed')
+    task, result = (json.loads(row[3]) for row in rows)
+    details = result.get('details') or {}
+    if (task.get('status') != 'failed' or result.get('status') != 'failed'
+            or task.get('worker_generation') != generation
+            or task.get('claim_id') != 'e242f1fd70864242ad57abf5703e7ab5'
+            or task.get('result_fence_status') != 'lease_fence_match'
+            or task.get('producer_attestation_status') != 'VERIFIED'
+            or task.get('result_id') != result.get('result_id')
+            or task.get('result_details_hash') != result.get('details_hash')
+            or details.get('phase') != 'READY_READBACK'
+            or details.get('failure_code') != 'READY_timeout_no_canary_authority'
+            or details.get('Host_adopted') is not False
+            or details.get('automatic_retry') is not False):
+        raise ValueError('worker_host_handoff_reconcile_original_failure_invalid')
+    if LATEST_NODE_STATE.read_bytes() != node_raw:
+        raise ValueError('worker_host_handoff_reconcile_node_changed')
+
+
+def validate_worker_host_handoff_prepare_task(rec):
+    """Only the installed finite original Host handoff, not generic verify work."""
+    p = rec.get('params') or {}
+    if p.get('operation') == 'reconcile':
+        return validate_worker_host_handoff_reconcile_task(rec)
+    if (rec.get('target_node') != 'local-01'
+            or _task_type_slug(rec.get('task_type')) != 'verify_freqtrade_install'
+            or str(rec.get('require_worker_version') or '').lstrip('Vv') != '1.1.23.211'
+            or set(p) != {'worker_lifecycle_maintenance', 'operation', 'intent_id',
+                'admit_until', 'live_forbidden', 'deploy_forbidden'}
+            or p.get('worker_lifecycle_maintenance') != 'worker_host_handoff_local_v1'
+            or p.get('operation') != 'prepare'
+            or p.get('live_forbidden') is not True or p.get('deploy_forbidden') is not True
+            or type(p.get('intent_id')) is not str
+            or re.fullmatch('[0-9a-f]{32}', p['intent_id']) is None
+            or rec.get('task_id') != 'qf-host-handoff-' + p['intent_id'] + '-prepare'
+            or type(p.get('admit_until')) is not int):
+        raise ValueError('worker_host_handoff_prepare_contract_invalid')
+    stamp = datetime.now(timezone.utc).timestamp()
+    if not stamp < p['admit_until'] <= stamp + 600:
+        raise ValueError('worker_host_handoff_prepare_admission_window_invalid')
+    raw = WORKER_MANIFEST.read_bytes()
+    if not (0 < len(raw) <= 131072 and hashlib.sha256(raw).hexdigest()
+            == '1f310f429fe8a6d9635ec9235f217fdfdc8c83adcbb456b5ec0c099a32ab87a1'):
+        raise ValueError('worker_host_handoff_prepare_manifest_identity_invalid')
+    manifest = json.loads(raw)
+    expected = {'worker_supervisor_recovery_canary_v1123_43',
+        'worker_transactional_supervisor_install_v1123_44', 'worker_preexit_host_handoff_v1123_44'}
+    if (manifest.get('host_handoff_contract') != 'worker_host_handoff_local_v1'
+            or not expected <= set(manifest.get('capabilities') or [])):
+        raise ValueError('worker_host_handoff_prepare_installed_contract_invalid')
+
+
 def normalize_task(raw, source, protect_hot=False):
     if not isinstance(raw, dict): raise ValueError('task_not_object')
     p=dict(raw.get('params') or {})
@@ -364,6 +611,35 @@ def normalize_task(raw, source, protect_hot=False):
     if protected and not lease:
         lease = (datetime.now(timezone.utc)+timedelta(minutes=45)).isoformat()
     target = raw.get('target_node') or raw.get('target') or p.get('worker_target') or p.get('target')
+    # A desired-version pointer repair cannot require its own post-switch
+    # durable proof. Keep arbitrary config deployment UNKNOWN; admit only the
+    # existing manifest-bound, single-file release-pointer recovery schema.
+    if (target == ACTIVE_WORKER_DEFAULT
+            and _task_type_slug(typ) == 'config_file_deploy'
+            and p.get('bootstrap_pointer_activation') is True):
+        pointer_repair = {
+            'target_node': target, 'task_type': typ, 'params': dict(p),
+        }
+        validate_worker_release_pointer_task(pointer_repair)
+        validated = pointer_repair['params']
+        if (validated.get('handler_schema') != 'worker_release_pointer_activation_v1'
+                or validated.get('mutation_scope') != 'active_worker_release_pointer_only'):
+            raise ValueError('bootstrap_pointer_recovery_scope_invalid')
+        if (p.get('backup') is True
+                and p.get('merge_existing') is False
+                and p.get('patch_mode') is False
+                and p.get('preflight_list_strategies') is False):
+            task_risk_class = 'RECOVERY_SAFE'
+    # Derive recovery risk only after the exact installed finite Host contract.
+    # The original handler still verifies claim, source, helper READY and settlement.
+    if (_task_type_slug(typ) == 'verify_freqtrade_install'
+            and p.get('worker_lifecycle_maintenance') == 'worker_host_handoff_local_v1'):
+        validate_worker_host_handoff_prepare_task(raw)
+        task_risk_class = 'RECOVERY_SAFE'
+    # One fixed read-only task; derive risk only after installed Source and current identity validation.
+    if p.get('worker_lifecycle_maintenance') == 'worker_host_handoff_readonly_d990_v1':
+        validate_fixed_d990_readonly_task(raw)
+        task_risk_class = 'OBSERVABILITY_READ_ONLY'
     dispatch_gate = (
         evaluate_worker_dispatch(
             str(target),

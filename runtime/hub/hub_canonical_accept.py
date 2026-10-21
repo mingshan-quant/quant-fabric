@@ -68,6 +68,10 @@ def review_controls(
     active_root_sha256: str,
 ) -> dict[str, Any]:
     """Require pre-registered review criteria for V9-R2 without claiming V10 trust."""
+    import deterministic_delegation_review as forward
+    if forward.selected(manifest_payload):
+        return forward.controls(ROOT,manifest_payload,Path(str(args.criteria or "")),
+            Path(str(args.judge_runtime_attestation or "")),active_root_sha256)
     if manifest_payload.get("frozen_review_criteria_required") is not True:
         return {
             "required": False,
@@ -134,9 +138,20 @@ def review_controls(
     }
 
 
-def copy_snapshot(source: Path, destination: Path) -> None:
+def copy_snapshot(source: Path, destination: Path, immutable: bool = False) -> None:
     read_object(source)
     destination.parent.mkdir(parents=True, exist_ok=True)
+    if immutable:
+        import research_deterministic_grant as g
+        raw=g.raw_file(source,131072)
+        if destination.exists():
+            if destination.resolve()!=destination or g.raw_file(destination,131072)!=raw:
+                raise ValueError('delegation_review:existing_snapshot_conflict')
+            return
+        descriptor=os.open(destination,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o640)
+        with os.fdopen(descriptor,'wb') as handle:
+            handle.write(raw);handle.flush();os.fsync(handle.fileno())
+        return
     temporary = destination.with_name(f".{destination.name}.{os.getpid()}.tmp")
     shutil.copyfile(source, temporary)
     os.chmod(temporary, 0o640)
@@ -179,7 +194,7 @@ def worker_release_preflight(manifest_payload: dict):
     except Exception as exc:  # fail closed: an unverifiable package is not acceptable
         return {"status": "FAIL", "failures": [{"id": "preflight_tool_error", "detail": str(exc)}]}
 
-def main() -> int:
+def main(*, commit_check=None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--p0", required=True)
@@ -221,6 +236,13 @@ def main() -> int:
     })
     controls = review_controls(manifest_payload, args, root_sha)
 
+    import deterministic_delegation_review as forward
+    new_delegation = forward.selected(manifest_payload)
+    if new_delegation and not args.validate_only and not callable(commit_check):
+        raise ValueError("delegation_review:native_intake_commit_required")
+    if new_delegation and args.decision != 'ACCEPTED':
+        raise ValueError('delegation_review:fixed_intake_decision')
+
     sources = {layer: Path(getattr(args, layer)).resolve() for layer in ("p0", "p1", "p2")}
     for layer, source in sources.items():
         if not source.is_file():
@@ -255,8 +277,15 @@ def main() -> int:
         }, ensure_ascii=False, sort_keys=True))
         return 0
 
+    if new_delegation:
+        forward.native_intake(ROOT,manifest,manifest_sha,review_hashes={
+            **{n:sha256_file(sources[n]) for n in ('p0','p1','p2')},
+            'criteria':controls['criteria_sha256'],
+            'judge_runtime_attestation':controls['judge_runtime_attestation_sha256']},
+            control_paths={n:controls[n+'_path'] for n in ('criteria','judge_runtime_attestation')})
     for layer, source in sources.items():
-        copy_snapshot(source, destinations[layer])
+        if new_delegation:copy_snapshot(source,destinations[layer],True)
+        else:copy_snapshot(source,destinations[layer])
 
     try:
         key = KEY_FILE.read_text(encoding="utf-8").strip()
@@ -304,11 +333,36 @@ def main() -> int:
         key.encode("utf-8"), signing_payload(payload), hashlib.sha256
     ).hexdigest()
     destination = AUTHORITY / f"{delivery_identity}.{payload['review_id']}.json"
+    serialized = json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
     AUTHORITY.mkdir(parents=True, exist_ok=True)
+    def final_commit():
+        if commit_check is not None:
+            commit_check()
+        if new_delegation:
+            if (sha256_file(manifest) != manifest_sha or
+                review_controls(read_object(manifest),args,root_sha) != controls or
+                any(sha256_file(sources[n]) != payload[n+"_snapshot_sha256"] for n in sources)):
+                raise ValueError("delegation_review:final_source_or_controls_drift")
+        if new_delegation:
+            forward.native_intake(ROOT,manifest,manifest_sha,review_hashes={
+                **{n:payload[n+"_snapshot_sha256"] for n in ('p0','p1','p2')},
+                'criteria':controls['criteria_sha256'],
+                'judge_runtime_attestation':controls['judge_runtime_attestation_sha256']},
+                control_paths={n:controls[n+'_path'] for n in ('criteria','judge_runtime_attestation')})
+    final_commit()
     descriptor = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o640)
+    # The authority adapter revalidates after all snapshot/key/hash/serialization
+    # work and after opening this new file, immediately before its first write.
+    # A refused check leaves no apparent acceptance file; existing records are
+    # never removed or rewritten.
+    try:
+        final_commit()
+    except BaseException:
+        os.close(descriptor)
+        destination.unlink()
+        raise
     with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-        json.dump(payload, handle, ensure_ascii=False, indent=2, sort_keys=True)
-        handle.write("\n")
+        handle.write(serialized)
         handle.flush()
         os.fsync(handle.fileno())
     print(json.dumps({

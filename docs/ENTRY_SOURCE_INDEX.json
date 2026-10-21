@@ -63,11 +63,13 @@
   "release_provenance": "docs/RELEASE_PROVENANCE_GAP_R19.md",
   "author_validation": "docs/DOCS_ENTRY_VALIDATION.json",
   "current_source_candidate": {
-    "worker_version": "1.1.23.211",
-    "Source_hash": "e950f133ae4a4280f9312b2432ed025a52d02049eac6bfc0bf7a2e03791b8204",
-    "base_main": "1bbfe7bb4b869f77312e57c2d110a826a4cef7b2",
-    "provenance": "evidence/worker211-source-provenance.json",
-    "inventory": "evidence/worker211-source-inventory.original.json",
+    "worker_version": "1.1.23.212",
+    "Source_hash": "5992b2caf40c5298e1ad2f020529d4bc1ebbd70771c45f28bc39b47e94c8dd04",
+    "base_main": "c77e70f0e9b0babc3eac151d5e4dd2e32423eff4",
+    "provenance": "evidence/worker212-source-provenance.json",
+    "inventory": "evidence/worker212-source-inventory.original.json",
+    "Root101_original_manifest": "evidence/worker212-root101-build.original.json",
+    "native10_original_manifest": "evidence/worker212-native10-build.original.json",
     "runtime_acceptance": "READ_02_ACTUAL_RECEIPTS"
   }
 }

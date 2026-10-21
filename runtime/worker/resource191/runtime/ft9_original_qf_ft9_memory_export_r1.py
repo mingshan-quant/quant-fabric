@@ -4,6 +4,8 @@ This changes no FT8 route and launches no engine, CLI, network or writer.
 The parent must obtain results and runtime identity from a source-qualified,
 actually owned child. These pure functions neither acquire nor attest them.
 """
+import qf_owned_leaf_economics_v2 as owned_v2
+
 import ast
 from copy import deepcopy
 import hashlib
@@ -34,6 +36,9 @@ def need(ok,code):
 
 
 def strategy(params):
+    if owned_v2.selected(params):
+        raw=owned_v2.strategy_source(params)
+        return params["strategy_class"],params["strategy_file_name"],raw
     """The original materializer's exact basename/inline-source semantics."""
     name=params.get('strategy_class');leaf=params.get('strategy_file_name')
     need(type(name) is str and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,79}',name) and

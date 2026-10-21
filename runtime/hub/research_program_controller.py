@@ -25,6 +25,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from development_economic_interpretation import (
     cashflow_branch, development_scope, interpretation, validated_cashflow,
+    exact_R4_cost_interpretation_view,
 )
 
 ROOT = Path(os.environ.get("QF_ROOT", "/opt/quant-fabric"))
@@ -143,13 +144,25 @@ def validate_program(program, now):
 
 
 def evidence_outcome(evidence, params=None):
+    # The old receiver invokes native recompute_received only for its v1 flag.
+    # FT9 has a different D_FT9_kernel/capsule-reference return. Until its
+    # original received capsule and claim context are actually wired, do NOT
+    # turn a schema-compatible aggregate into an accepted program outcome.
+    if isinstance(params, dict) and params.get("freqtrade_version") == "2026.9":
+        return None
+    return source_candidate_evidence_outcome(evidence, params)
+
+
+def source_candidate_evidence_outcome(evidence, params=None):
     """Read only this program's development result, never protected outcomes."""
     if evidence.get("status_ok") is not True or not development_scope(params):
         return None
     structured = evidence.get("structured_backtest_result") or {}
     cash = structured.get("trade_cashflow_evidence") or {}
     if (cash.get("status") != "VALID" or cash.get("valid") is not True or
-            cash.get("complete") is not True or cash.get("schema") != "cashflow_evidence_v1"):
+            cash.get("complete") is not True or cash.get("schema") != (
+                "cashflow_evidence_v2" if isinstance(params, dict) and params.get("freqtrade_version") == "2026.9"
+                else "cashflow_evidence_v1")):
         return None
     if cash.get("canonical_sha256") != digest({key: value for key, value in cash.items() if key != "canonical_sha256"}):
         raise ValueError("cashflow_report_hash_mismatch")
@@ -275,6 +288,15 @@ def build_task(program, selection, root=ROOT):
         authorize(task, program, trial, root)
     if selection.get("transport_retry_attempt"):
         task = retry_task(task, selection["transport_retry_attempt"], selection["retry_evidence_sha256"])
+    if 'deterministic_grant' in program:
+        from research_deterministic_grant import obj, SCHEMA as GRANT_SCHEMA
+        policy = obj(root,program['deterministic_grant'])
+        if policy.get('schema_version') != GRANT_SCHEMA:
+            raise ValueError('deterministic_program_grant_schema')
+        task['params'].update(deterministic_grant=program['deterministic_grant'],
+            deterministic_resource_reservation={
+                'output_bytes':policy['limits']['max_output_bytes_per_execution'],
+                'worker_seconds':task['params']['timeout_seconds'],'model_calls':0})
     return task
 
 
@@ -302,6 +324,9 @@ def validate_registered_task(task, root=ROOT, *, pending_claim=False):
     if file_sha(path) != refs[0]["sha256"]:
         raise ValueError("program_admission_hash")
     program = validate_program(load(path), datetime.now(timezone.utc))
+    if 'deterministic_grant' in program or 'deterministic_grant' in params:
+        from research_deterministic_grant import admission
+        admission(root,task)
     if program["program_id"] != params.get("research_program_id"):
         raise ValueError("program_admission_identity")
     trial = next((trial for trial in program["trials"]
@@ -475,6 +500,36 @@ def canonical_program_rows(program, root=ROOT, *, deadline_monotonic=None):
             evidence.append(row)
         if len(evidence) > 1000:
             raise ValueError("program_evidence_budget_exceeded")
+        # New v2 only: final namespace custody is bound by the original generic
+        # TaskResult acceptance, in this same existing read-only transaction.
+        owned_ids=sorted({task['task_id']for task in tasks if
+            ((task.get('params')or{}).get('source_revision')or{}).get('schema')==
+                'r19_owned_worker_leaf_execution_contract_v2'})
+        if owned_ids:
+            marks=','.join('?'for _ in owned_ids);results={task_id:[]for task_id in owned_ids}
+            for payload,seq,committed_at in connection.execute(
+                'SELECT o.payload_json,o.commit_seq,c.created_at FROM outbox o NOT INDEXED '
+                'LEFT JOIN commits c ON c.commit_seq=o.commit_seq WHERE o.ledger_path=? AND '
+                f"json_extract(payload_json,'$.task_id') IN ({marks}) "
+                'ORDER BY o.commit_seq,o.ordinal LIMIT 1001',
+                (str(root/'14_ledgers/results.jsonl'),*owned_ids)):
+                deadline_check(deadline)
+                if sum(map(len,results.values()))>=1000 or len(payload.encode('utf-8'))>65536:
+                    raise ValueError('owned_final_result_snapshot_budget_exceeded')
+                record=json.loads(payload)
+                if any(k in record for k in ('kernel_commit_seq','kernel_committed_at')):
+                    raise ValueError('owned_result_reserved_projection_field')
+                record['kernel_commit_seq']=seq;record['kernel_committed_at']=committed_at
+                results[record['task_id']].append(record)
+            latest={task['task_id']:task for task in tasks if task['task_id']in results}
+            for row in evidence:
+                if row.get('task_id')in results:
+                    if '_owned_final_result_context'in row:
+                        raise ValueError('owned_result_reserved_snapshot_field')
+                    row['_owned_final_result_context']={'schema':'original_canonical_owned_final_result_snapshot_v2',
+                        'results':results[row['task_id']],'latest_task':latest[row['task_id']],
+                        'accepted_task_projections':[t for t in tasks if t['task_id']==row['task_id'] and
+                            t.get('result_id')and t.get('result_details_hash')]}
         deadline_check(deadline)
         return tasks, evidence
     finally:
@@ -564,10 +619,26 @@ def _program_runtime(program, root=ROOT, *, deadline_monotonic=None, evidence_on
         if Path(stored_as).name != stored_as or "/" in stored_as or "\\" in stored_as:
             raise ValueError("evidence_path_scope")
         ep = resolve(stored_as, inbox)
-        if file_sha(ep) != row.get("content_sha256"):
+        ft9_received = params.get('freqtrade_version') == '2026.9'
+        def received_file_bytes():
+            if ft9_received:
+                from qf_ft9_received_cost_r1 import read_received, MAX_DOCUMENT
+                return read_received(root, row, MAX_DOCUMENT)
+            return ep.read_bytes()
+        def received_file_sha():
+            if ft9_received:
+                from qf_ft9_received_cost_r1 import read_received, sha, MAX_DOCUMENT
+                return sha(read_received(root, row, MAX_DOCUMENT))
+            return file_sha(ep)
+        if received_file_sha() != row.get("content_sha256"):
             raise ValueError("received_evidence_hash_mismatch")
-        ev = load(ep)
-        ev = ev.get("evidence", ev)
+        if ft9_received:
+            from qf_ft9_received_cost_r1 import read_received, cost, MAX_DOCUMENT
+            capsule, _ = cost()
+            ev = capsule.decode(read_received(root, row, MAX_DOCUMENT), MAX_DOCUMENT)
+        else:
+            ev = load(ep)
+            ev = ev.get("evidence", ev)
         if ev.get("task_id") != row["task_id"] or ev.get("node_id") != "local-01":
             raise ValueError("result_lineage_mismatch")
         task_history = [task for task in tasks if task["task_id"] == row["task_id"]]
@@ -586,16 +657,21 @@ def _program_runtime(program, root=ROOT, *, deadline_monotonic=None, evidence_on
         claim = next(task for task in claims if task["claim_id"] == claim_id)
         if int(row["kernel_commit_seq"]) <= int(claim.get("_v8_commit_seq", 0)):
             raise ValueError("evidence_precedes_execution_claim")
-        runtime = attestation.get("runtime_identity") or {}
-        if runtime.get("worker_version", "").lstrip("Vv") != params["require_cashflow_worker_identity"]["version"]:
-            raise ValueError("result_worker_version_mismatch")
-        for key in ("package_hash", "source_hash", "manifest_identity_hash"):
-            if runtime.get(key) != params["require_cashflow_worker_identity"][key]:
-                raise ValueError("result_worker_identity_mismatch:" + key)
+        if ft9_received and 'typed_R4_execution' in params:
+            # Original canonical claim/evidence and complete receipt custody.
+            from qf_ft9_received_cost_r1 import authenticate
+            authenticate(row, claim, params)
+        else:
+            runtime = attestation.get("runtime_identity") or {}
+            if runtime.get("worker_version", "").lstrip("Vv") != params["require_cashflow_worker_identity"]["version"]:
+                raise ValueError("result_worker_version_mismatch")
+            for key in ("package_hash", "source_hash", "manifest_identity_hash"):
+                if runtime.get(key) != params["require_cashflow_worker_identity"][key]:
+                    raise ValueError("result_worker_identity_mismatch:" + key)
         predecessor = predecessor_map.get(row['task_id']) or {}
         if predecessor.get('reason') == 'pre_execution_local_materialization_repair':
             if (not pre_execution_local_materialization_failure(ev)
-                    or file_sha(ep) != predecessor.get('evidence_sha256')):
+                    or received_file_sha() != predecessor.get('evidence_sha256')):
                 raise ValueError('engineering_predecessor_exposed_or_unproven_failure')
             if row['task_id'] in failures and failures[row['task_id']].get('claim_id') != claim_id:
                 raise ValueError('engineering_predecessor_conflicting_claim')
@@ -604,7 +680,7 @@ def _program_runtime(program, root=ROOT, *, deadline_monotonic=None, evidence_on
             if any(failed_artifact.get(k) != params["research_input_artifact"].get(k)
                    for k in ("artifact_id", "artifact_version", "bundle_sha256", "manifest_sha256")):
                 raise ValueError("failed_transport_artifact_identity")
-            failures[row["task_id"]] = {"sha256": file_sha(ep), "path": str(ep),
+            failures[row["task_id"]] = {"sha256": received_file_sha(), "path": str(ep),
                                         "kernel_commit_seq": row["kernel_commit_seq"],
                                         "reason": "pre_execution_transport_repair"}
         elif row['task_id'] in predecessor_map and pre_execution_local_materialization_failure(ev):
@@ -612,22 +688,37 @@ def _program_runtime(program, root=ROOT, *, deadline_monotonic=None, evidence_on
             if any(failed_artifact.get(k) != params['research_input_artifact'].get(k)
                    for k in ('artifact_id', 'artifact_version', 'bundle_sha256', 'manifest_sha256')):
                 raise ValueError('failed_local_materialization_artifact_identity')
-            failures[row['task_id']] = {'sha256': file_sha(ep), 'path': str(ep),
+            failures[row['task_id']] = {'sha256': received_file_sha(), 'path': str(ep),
                                        'kernel_commit_seq': row['kernel_commit_seq'],
                                        'claim_id': claim_id,
                                        'reason': 'pre_execution_local_materialization_repair'}
-        elif compat_parent is not None and legacy_indicator_failure(ep.read_bytes()):
+        elif compat_parent is not None and legacy_indicator_failure(received_file_bytes()):
             related = [r for r in received_evidence if r.get("task_id") in predecessor_map
                        and r.get("evidence_type") == "freqtrade_min_backtest"]
-            legacy_custody(ep.read_bytes(), row, claim, latest, related, history_complete=True)
-            failures[row["task_id"]] = {"sha256": file_sha(ep), "path": str(ep),
+            legacy_custody(received_file_bytes(), row, claim, latest, related, history_complete=True)
+            failures[row["task_id"]] = {"sha256": received_file_sha(), "path": str(ep),
                                         "kernel_commit_seq": row["kernel_commit_seq"],
                                         "reason": "exact_legacy_indicator_timeunit_compatibility"}
         if row["task_id"] in predecessor_map:
             if row["task_id"] not in failures:
                 raise ValueError("engineering_predecessor_exposed_or_unproven_failure")
             continue
-        cash = evidence_outcome(ev, params)
+        revision=params.get('source_revision')or{}
+        if revision.get('schema')=='r19_owned_worker_leaf_execution_contract_v2' and ev.get('status_ok')is True:
+            from qf_owned_leaf_received_v2 import commit_ready
+            if not commit_ready(row,claim):
+                return ({'status':'WAIT_RESULT_CUSTODY','dependencies':[row['task_id']],
+                    'reason':'owned_leaf_original_TaskResult_not_yet_canonically_accepted'},evidence_refs)
+        ft9_native_reference = None
+        if params.get('freqtrade_version') == '2026.9' and ev.get('status_ok') is True:
+            from qf_ft9_received_cost_r1 import recompute_received as recompute_ft9_received
+            ft9_native_reference = recompute_ft9_received(ev, row, received_evidence, params, claim, root)
+            ev = dict(ev, structured_backtest_result=ft9_native_reference.pop('structured'))
+            cash = source_candidate_evidence_outcome(ev, params)
+            if cash is None:
+                raise ValueError('FT9_received_cost_not_development_candidate')
+        else:
+            cash = evidence_outcome(ev, params)
         if cash is None:
             # A fully authenticated, reviewed single-trial failure needs no
             # source-recovery attempt before its unchanged terminal gate.
@@ -671,7 +762,7 @@ def _program_runtime(program, root=ROOT, *, deadline_monotonic=None, evidence_on
                     evidence_refs.setdefault(trial_id, reference)
                     continue
         if cash is not None:
-            if cash.get("strategy") != params["strategy_class"] or cash.get("contract_sha256") != digest(params["cashflow_evidence_contract"]):
+            if cash.get("strategy") != params["strategy_class"] or cash.get("contract_sha256") != digest(exact_R4_cost_interpretation_view(params)["cashflow_evidence_contract"]):
                 raise ValueError("cashflow_strategy_cost_identity")
             artifact = ev.get("research_input_artifact") or {}
             expected_artifact = params["research_input_artifact"]
@@ -685,8 +776,8 @@ def _program_runtime(program, root=ROOT, *, deadline_monotonic=None, evidence_on
                 raise ValueError("result_validator_identity")
             if ev.get("timerange") != params["timerange"] or ev.get("external_fetch_allowed") is not False:
                 raise ValueError("result_window_or_network_scope")
-            native_reference = None
-            if params.get('require_native_execution_contract_v1') is True:
+            native_reference = ft9_native_reference
+            if params.get('require_native_execution_contract_v1') is True and not (ft9_native_reference is not None and 'typed_R4_execution' in params):
                 from native_execution_result_custody import recompute_received
                 native_reference = recompute_received(ev, row, received_evidence, params, claim, root)
             trial_id = task_ids[row["task_id"]]
@@ -694,7 +785,7 @@ def _program_runtime(program, root=ROOT, *, deadline_monotonic=None, evidence_on
                 raise ValueError("conflicting_result_for_trial")
             branch_class(cash)
             outcomes[trial_id] = cash
-            evidence_refs[trial_id] = {"path": str(ep), "sha256": file_sha(ep),
+            evidence_refs[trial_id] = {"path": str(ep), "sha256": received_file_sha(),
                                       "kernel_commit_seq": row["kernel_commit_seq"],
                                       "evidence_id": row.get("evidence_id") or ev.get("evidence_id"),
                                       "development_interpretation": interpretation(
@@ -824,6 +915,9 @@ def observer_candidate():
                                    "next_consumer": program["review_consumer"]})
         if selection["status"] == "READY":
             task = build_task(program, selection)
+            if 'deterministic_grant' in program:
+                from research_deterministic_grant import admission
+                admission(ROOT,task)
             candidate = {"candidate": "governed_research_program", "planned_task": task,
                          "target_pair": task["params"]["pair"], "program_id": program["program_id"]}
         elif selection["status"] == "RESULT_RECOVERY_READY":

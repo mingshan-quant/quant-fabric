@@ -6,6 +6,7 @@ from datetime import datetime,timezone
 import hashlib,json
 from pathlib import Path
 from dataclasses import dataclass
+from copy import deepcopy
 
 ENGINE2_LIMITS = "deterministic_engine_limits_v2"
 _ENGINE2_SEAL = object()
@@ -196,3 +197,112 @@ def prepare_launch_guard(worker, task_id, params):
 
     before_launch()
     return _engine2_guard(before_launch, budget)
+
+
+class _OwnedLeafV2Custody:
+    """Actual original readback/custody. No typed-DIO or self-issued budget."""
+    def __init__(self, worker, task):
+        from qf_r19_owned_cli_v2 import contract, qualified
+        import sys
+        qualified.module(sys.modules[__name__])
+        self.worker, self.task = worker, deepcopy(task)
+        self.leaf = contract.validate_task_data(task)
+        self.last_readback = None
+        self.last_readback_monotonic = None
+        self.reply = None
+        self.budget = None
+        self.refresh()
+
+    def current(self):
+        from qf_active_state_results import read_state
+        from qf_r19_owned_cli_v2.contract import need
+        state = read_state(self.worker)
+        actual = state.get('task') or {}
+        task = self.task
+        context = self.worker._claim_context_for_task(task['task_id'])
+        need(state.get('phase') in {'CLAIMED','RUNNING','RUNNING_CHECKPOINT'} and
+             self.worker.config.get('current_task') == task['task_id'] and
+             self.worker.node_id == 'local-01' and
+             actual.get('params') == task['params'] and
+             all(actual.get(k) == task.get(k) == context.get(k) for k in
+                 ('task_id','claim_id','worker_generation','lease_token')) and
+             bool(context.get('lease_token')) and
+             self.worker._runtime_instance_id == task['worker_generation'],
+             'ACTUAL_ORIGINAL_ACTIVE_CUSTODY')
+        return state, context
+
+    def refresh(self):
+        from qf_r19_owned_cli_v2 import contract, native, qualified
+        import time
+        self.current()
+        task, worker = self.task, self.worker
+        qualified.module(native)
+        from qf_d_storage import sampler
+        qualified.module(sampler)
+        snapshot = native.machine_resources()
+        request = {'node_id':worker.node_id,'current_task':task['task_id'],
+            'current_claim_id':task['claim_id'],'lease_token':task['lease_token'],
+            'worker_generation':worker._runtime_instance_id,
+            'runtime_instance_id':worker._runtime_instance_id,
+            'runtime_source_hash':worker._runtime_source_hash,
+            'params_sha256':contract.digest(task['params']),
+            'execution_contract_version':contract.SCHEMA,
+            'leaf_source_sha256':self.leaf['sealed_source_sha256'],
+            'owned_leaf_native_sample':snapshot}
+        # Same authorized transport and endpoint. This call reads existing
+        # canonical authority; it cannot create a grant, lease or reservation.
+        from qf_r19_owned_cli_v2 import transport
+        reply = transport.readback(worker,request)
+        identity = {'runtime_source_hash':worker._runtime_source_hash,
+                    'runtime_instance_id':worker._runtime_instance_id}
+        contract.validate_readback_data(reply,task,identity,datetime.now(timezone.utc))
+        budget = reply['engine_limits']
+        fields = {'schema_version','task_id','claim_id','worker_generation',
+            'runtime_source_hash','params_sha256','grant','checked_at','expires_at',
+            'ram_peak_bytes','compute_slot_limit','job_compute_slots',
+            'helper_process_limit','job_active_process_limit','memory_accounting',
+            'leaf_source_sha256','resource_policy'}
+        if self.leaf['resource_policy']['schema']==contract.RESOURCE:
+            fields.add('canonical_runtime_pid')
+            contract.need(type(budget.get('canonical_runtime_pid')) is int and
+                budget['canonical_runtime_pid']==reply['canonical_runtime_pid'],
+                'ACTUAL_SIGNED_RUNTIME_PID_BUDGET')
+        contract.need(type(budget) is dict and set(budget)==fields and
+            budget['schema_version']==contract.engine_schema(self.leaf['resource_policy']) and
+            all(budget[k]==reply[k] for k in ('task_id','claim_id','worker_generation',
+                'runtime_source_hash','params_sha256','grant','checked_at')) and
+            budget['expires_at']==reply['lease_expires_at'] and
+            budget['leaf_source_sha256']==self.leaf['sealed_source_sha256'] and
+            contract.encoded(budget['resource_policy'])==contract.encoded(self.leaf['resource_policy']) and
+            type(budget['ram_peak_bytes']) is int and
+            budget['ram_peak_bytes']==self.leaf['resource_policy']['ram_peak_bytes'] and
+            budget['compute_slot_limit']==2 and budget['job_compute_slots']==self.leaf['resource_policy']['job_active_process_limit'] and
+            budget['helper_process_limit']==0 and budget['job_active_process_limit']==self.leaf['resource_policy']['job_active_process_limit'] and
+            all(type(budget[k]) is int for k in ('compute_slot_limit','job_compute_slots',
+                'helper_process_limit','job_active_process_limit')) and
+            budget['memory_accounting']=='windows_job_committed_bytes','ACTUAL_V3_ENGINE_BUDGET')
+        if self.budget is not None:
+            ignored={'checked_at','expires_at'}
+            contract.need({k:v for k,v in budget.items()if k not in ignored}==
+                          {k:v for k,v in self.budget.items()if k not in ignored},
+                          'ORIGINAL_V3_BUDGET_CHANGED')
+        self.current()
+        self.reply, self.budget = deepcopy(reply), deepcopy(budget)
+        self.last_readback_monotonic = time.monotonic()
+
+    def __call__(self):
+        import time
+        self.current()
+        if self.last_readback_monotonic is None or time.monotonic()-self.last_readback_monotonic>=2:
+            self.refresh()
+        require(datetime.now(timezone.utc)<instant(self.reply['lease_expires_at']),
+                'owned_leaf_actual_lease_expired')
+        return True
+
+
+def prepare_owned_leaf_v2_launch_guard(worker, task):
+    """Only this actual-readback factory mints the existing sealed Job guard."""
+    from copy import deepcopy
+    from qf_r19_owned_cli_v2 import contract
+    custody = _OwnedLeafV2Custody(worker,task)
+    return _engine2_guard(custody,custody.budget)

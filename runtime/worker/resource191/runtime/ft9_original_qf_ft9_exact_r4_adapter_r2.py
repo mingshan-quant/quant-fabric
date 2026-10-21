@@ -8,6 +8,7 @@ the unchanged original runtime resolver, source inventory and owned process are
 still mandatory. This module never reads the ref or manufactures observed facts.
 """
 import ast
+import qf_owned_leaf_economics_v2 as owned_v2
 from copy import deepcopy
 from datetime import datetime
 import hashlib
@@ -271,6 +272,9 @@ def _validate_namespace_payload(params):
 
 
 def validate(params):
+ if owned_v2.selected(params):
+  return owned_v2.r4_control(params,CONTROL_FIELDS,ADAPTER_ID,EXPECTED_NATIVE,
+      RUNTIME_CCXT_FORWARD,derive_cashflow_v2,_reference)
  if type(params) is dict and 'D_finite_namespace' in params:
   return _validate_finite_namespace(params)
  _base(params); c=params.get(CONTROL_KEY)
@@ -288,6 +292,7 @@ def validate(params):
  return c
 
 def strategy_source(params):
+ if owned_v2.selected(params):return owned_v2.strategy_source(params)
  validate(params);raw=params['strategy_file_content'].encode('utf-8')
  need(len(raw)==10128 and hashlib.sha256(raw).hexdigest()==STRATEGY_SHA256,'STRATEGY')
  tree=ast.parse(raw)  # DATA ONLY. Never compile/exec/import this strategy.
@@ -315,6 +320,12 @@ def duration_seconds(params):
  return seconds
 
 def execution_view(params):
+ if owned_v2.selected(params):
+  c=validate(params);out=deepcopy(params)
+  out['native_execution_contract']=deepcopy(c['native_execution_contract'])
+  out['cashflow_evidence_contract']=owned_v2.applicable_cashflow_v2(
+      owned_v2.preset(params)['baseline'],c['native_execution_contract'],derive_cashflow_v2)
+  return out
  # Never mutate original task/claim/spec/capsule params. This copy goes only to
  # existing v3/v2 contract and arithmetic validators, not IO/STARTED/settlement.
  if not selected(params):return params
@@ -328,6 +339,18 @@ def envelope_task(task):
  out=deepcopy(task);out['params']=execution_view(task['params']);return out
 
 def cost_projection_record(params):
+ if owned_v2.selected(params):
+  c=validate(params);baseline=owned_v2.preset(params)['baseline']
+  return dict(schema='exact_R4_explicit_cost_projection_v2',adapter_id=ADAPTER_ID,
+    original_task_ref=deepcopy(c['original_task_ref']), original_params_sha256=digest(baseline),
+    original_cashflow_contract_sha256=digest(baseline['cashflow_evidence_contract']),
+    original_cost_model_sha256=digest(baseline['cost_model']),
+    derived_cashflow_contract_sha256=c['derived_cashflow_contract_sha256'],
+    preserved_fields=sorted(set(baseline['cashflow_evidence_contract'])-{'schema'}),
+    added_format_fields=['source_commit','export_order_profile','funding_basis'],
+    actor_transport_binding=deepcopy(c['actor_transport_binding']),
+    runtime_control_forward=deepcopy(c['runtime_control_forward']),
+    original_params_mutated=False, native_profile_observed=False, authority_or_resource_granted=False)
  c=validate(params)
  return dict(schema='exact_R4_explicit_cost_projection_v2',adapter_id=ADAPTER_ID,
    original_task_ref=deepcopy(c['original_task_ref']), original_params_sha256=digest(BASELINE),
@@ -351,6 +374,20 @@ def add_public_pricing_defaults(config, params):
 
 
 def validate_projection_record(record):
+ if type(record)is dict and (record.get('actor_transport_binding')or{}).get('schema')=='qf_actor_transport_binding_v2_owned_leaf':
+  ref=record['original_task_ref'];_reference(ref);actor_transport(record['actor_transport_binding'])
+  baseline=owned_v2.by_reference(ref)['baseline']
+  expected=dict(schema='exact_R4_explicit_cost_projection_v2',adapter_id=ADAPTER_ID,
+    original_task_ref=deepcopy(ref),original_params_sha256=digest(baseline),
+    original_cashflow_contract_sha256=digest(baseline['cashflow_evidence_contract']),
+    original_cost_model_sha256=digest(baseline['cost_model']),
+    derived_cashflow_contract_sha256=digest(owned_v2.applicable_cashflow_v2(baseline,EXPECTED_NATIVE,derive_cashflow_v2)),
+    preserved_fields=sorted(set(baseline['cashflow_evidence_contract'])-{'schema'}),
+    added_format_fields=['source_commit','export_order_profile','funding_basis'],
+    actor_transport_binding=deepcopy(record['actor_transport_binding']),
+    runtime_control_forward=None,
+    original_params_mutated=False,native_profile_observed=False,authority_or_resource_granted=False)
+  need(record==expected,'CONTROL');return True
  need(type(record) is dict and type(record.get('original_task_ref')) is dict,'CONTROL')
  ref=record['original_task_ref'];_reference(ref);actor_transport(record.get('actor_transport_binding'))
  need(ref['bytes']==ORIGINAL_TASK_BYTES and ref['sha256']==ORIGINAL_TASK_SHA256 and ref['path'].endswith('/trial.task.json'),'CONTROL')
@@ -369,6 +406,8 @@ def validate_projection_record(record):
 
 
 def actor_transport(value):
+ if type(value)is dict and value.get('schema')=='qf_actor_transport_binding_v2_owned_leaf':
+  return owned_v2.actor_transport(value)
  need(type(value) is dict and set(value)=={'schema','worker_version','source_hash','package_hash','manifest_identity_hash'} and
       value.get('schema')=='qf_actor_transport_binding_v1' and value.get('worker_version')=='1.1.23.211' and
       all(type(value.get(k)) is str and re.fullmatch('[0-9a-f]{64}',value[k]) is not None for k in ('source_hash','package_hash','manifest_identity_hash')),'CONTROL')

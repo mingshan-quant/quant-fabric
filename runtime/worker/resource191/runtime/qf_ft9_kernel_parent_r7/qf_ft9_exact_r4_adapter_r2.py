@@ -7,6 +7,8 @@ this branch. A task-declared native profile/evidence ref is not runtime proof;
 the unchanged original runtime resolver, source inventory and owned process are
 still mandatory. This module never reads the ref or manufactures observed facts.
 """
+import qf_owned_leaf_economics_v2 as owned_v2
+
 import ast
 from copy import deepcopy
 from datetime import datetime
@@ -130,12 +132,125 @@ EXPECTED_PRE_EMIT = {'applicable': True,
  'gate_version': 'hypothesis_pre_emit_gate_v1',
  'status': 'PASS',
  'strategy_artifact_id': 'strategy_02f0e2797d4a60f7c2dc'}
+
+# Source-only closed selection. Missing real BNB/ETH whole-source bindings are
+# intentionally None, never synthesized by changing BTC symbols or data hashes.
+CLOSED_PRESET_PAIRS = ('BNB/USDT:USDT', 'BTC/USDT:USDT', 'ETH/USDT:USDT')
+BNB_PRESET_BINDING = None
+ETH_PRESET_BINDING = None
+BTC_PRESET_BINDING = {
+ 'schema':'r19_closed_three_preset_leaf_v1', 'pair':'BTC/USDT:USDT',
+ 'task_id':ORIGINAL_TASK_ID, 'task_ref':{'bytes': 34467,
+ 'path': '11_packages/research_programs/ft9-first-real-research-20261018-r1/registration-r4-complete-data/trial.task.json',
+ 'sha256': 'ab12118623f3678742431b0539f21864003368976e86993f9352b0afcf265b9a'},
+ 'params_sha256':ORIGINAL_PARAMS_SHA256, 'baseline':BASELINE,
+ 'strategy_bytes':10128, 'strategy_sha256':STRATEGY_SHA256,
+ 'identity_v7':EXPECTED_IDENTITY_V7, 'pre_emit':EXPECTED_PRE_EMIT,
+ 'namespace_authorization':{'Main_decision_sha256': '7ec2cbdc0bc632e4ed72d5c0188f91915498ea98a93ff51dcbb0b1e916f1f73d',
+ 'api_calls': 0,
+ 'compute_seconds': 1800,
+ 'legacy_numeric_reserved_bytes_min': 1342177280,
+ 'legacy_obligation_status': 'UNKNOWN_RETAINED',
+ 'namespace_id': '3a6932660617d22f56ea752aa4f6a614e9b2782eb506cc4877ec054349f301d4',
+ 'namespace_root': 'D:\\quant-fabric\\workers\\local-01\\temp\\r19-namespace-3a6932660617d22f56ea752aa4f6a614e9b2782eb506cc4877ec054349f301d4',
+ 'node_id': 'local-01',
+ 'owner_source_sha256': '1a78825e89f5f883c326635f3859a27163012b2a305628a56f164014a067e9e4',
+ 'persistent_limit_bytes': 268435456,
+ 'ram_peak_bytes': 1073741824,
+ 'research_output_limit_bytes': 134217728,
+ 'schema': 'r19_finite_namespace_task_authorization_v1',
+ 'task_id': 'ft9-first-real-research-20261018-r1-trial-ft9-v1',
+ 'temp_peak_limit_bytes': 536870912}, 'owner_ref':{'bytes': 8499,
+ 'path': '04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/owner-direct-source-r1/OWNER_R19_VERBATIM_UTF8.txt',
+ 'sha256': '1a78825e89f5f883c326635f3859a27163012b2a305628a56f164014a067e9e4'}, 'Main_ref':{'bytes': 4465,
+ 'path': '04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/first-finite-namespace-main-decision-r1/MAIN_FINITE_NAMESPACE_DECISION.json',
+ 'sha256': '7ec2cbdc0bc632e4ed72d5c0188f91915498ea98a93ff51dcbb0b1e916f1f73d'},
+ 'sealed_leaf_sha256':'b26a801e3aedce7bf2ea51f79f7371444149e7e90f547d0f293fc0d18aa7e5fa'}
+CLOSED_PRESET_BINDINGS = {'BNB/USDT:USDT':BNB_PRESET_BINDING,
+ 'BTC/USDT:USDT':BTC_PRESET_BINDING, 'ETH/USDT:USDT':ETH_PRESET_BINDING}
+
+def preset_by_pair(pair):
+ need(type(pair) is str and pair in CLOSED_PRESET_PAIRS,'PRESET_PAIR')
+ need(set(CLOSED_PRESET_BINDINGS)==set(CLOSED_PRESET_PAIRS),'PRESET_CLOSED_KEYS')
+ leaf=CLOSED_PRESET_BINDINGS[pair]
+ need(type(leaf) is dict,'PRESET_UNBOUND')
+ fields={'schema','pair','task_id','task_ref','params_sha256','baseline',
+  'strategy_bytes','strategy_sha256','identity_v7','pre_emit',
+  'namespace_authorization','owner_ref','Main_ref','sealed_leaf_sha256'}
+ need(set(leaf)==fields and leaf['schema']=='r19_closed_three_preset_leaf_v1' and
+      leaf['pair']==pair and digest({k:v for k,v in leaf.items() if k!='sealed_leaf_sha256'})==leaf['sealed_leaf_sha256'],'PRESET_WHOLE_SOURCE')
+ baseline=leaf['baseline'];ref=leaf['task_ref'];auth=leaf['namespace_authorization']
+ need(type(baseline) is dict and len(baseline)==88 and
+      set(baseline)==set(BASELINE) and digest(baseline)==leaf['params_sha256'],'PRESET_BASELINE88')
+ _reference(ref);_reference(leaf['owner_ref']);_reference(leaf['Main_ref'])
+ need(not ref['path'].startswith(('/','\\')) and ':' not in ref['path'] and
+      ref['path'].startswith('11_packages/research_programs/') and
+      ref['path'].endswith('/trial.task.json') and len(ref['path'].split('/'))>=5,'PRESET_FIXED_SOURCE_PATH')
+ need(type(leaf['task_id']) is str and baseline['candidate_id']==leaf['task_id'] and
+      baseline['pair']==pair and all(baseline[k]==[pair] for k in ('pairs','data_pairs')) and
+      all(baseline[k]==pair for k in ('execution_asset','hot_asset')) and
+      baseline['data_requirements']['execution_pairs']==[pair],'PRESET_ASSET_IDENTITY')
+ need(baseline['timeframe']=='1h' and baseline['timerange']=='20250601-20260712' and
+      baseline['required_components']==['ohlcv','mark','funding'] and
+      all(baseline[k]==BASELINE[k] for k in ('cost_model','cashflow_evidence_contract',
+       'fee','slippage_assumption','stress_slippage_assumption','leverage','stake_amount',
+       'initial_balance','max_open_trades','research_only','live_forbidden','dry_run_forbidden')),
+      'PRESET_FROZEN_WINDOW_COST_AND_SAFETY')
+ data=baseline['research_input_artifact'];metadata=baseline['deterministic_validator_metadata']
+ need(type(data) is dict and all(type(data.get(k)) is str and re.fullmatch('[0-9a-f]{64}',data[k])
+      for k in ('bundle_sha256','manifest_sha256','research_identity_sha256')) and
+      data.get('research_identity',{}).get('pairs')==[pair] and
+      metadata.get('required_symbols')==[pair],'PRESET_REAL_DATA_METADATA_PINS')
+ strategy=baseline['strategy_file_content'].encode('utf-8')
+ need(type(leaf['strategy_bytes']) is int and len(strategy)==leaf['strategy_bytes'] and
+      hashlib.sha256(strategy).hexdigest()==leaf['strategy_sha256']==baseline['strategy_file_sha256'],
+      'PRESET_STRATEGY_WHOLE_SOURCE')
+ need(type(auth) is dict and len(auth)==15 and auth.get('task_id')==leaf['task_id'] and
+      auth.get('node_id')=='local-01' and auth.get('owner_source_sha256')==leaf['owner_ref']['sha256'] and
+      auth.get('Main_decision_sha256')==leaf['Main_ref']['sha256'],'PRESET_BOUND_NAMESPACE_AUTHORITY')
+ return leaf
+
+def fixed_preset(params):
+ if owned_v2.selected(params):
+  value=owned_v2.preset(params)
+  return dict(value,pair=value['baseline']['pairs'][0])
+ need(type(params) is dict and type(params.get('pairs')) is list and len(params['pairs'])==1,'PRESET_SINGLE_PAIR')
+ return preset_by_pair(params['pairs'][0])
+
+def preset_for_authorization(value):
+ need(type(value) is dict,'PRESET_AUTHORIZATION')
+ matches=[pair for pair in CLOSED_PRESET_PAIRS if type(CLOSED_PRESET_BINDINGS[pair]) is dict and
+          CLOSED_PRESET_BINDINGS[pair].get('task_id')==value.get('task_id')]
+ need(len(matches)==1,'PRESET_AUTHORIZATION_UNBOUND')
+ leaf=preset_by_pair(matches[0])
+ need(encoded(value)==encoded(leaf['namespace_authorization']),'PRESET_AUTHORIZATION_WHOLE_SOURCE')
+ return leaf
+
+def preset_for_reference(ref):
+ if any(type(v)is dict and encoded(v.get("task_ref"))==encoded(ref) for v in owned_v2.PRESETS.values()):return owned_v2.by_reference(ref)
+ matches=[pair for pair in CLOSED_PRESET_PAIRS if type(CLOSED_PRESET_BINDINGS[pair]) is dict and
+          CLOSED_PRESET_BINDINGS[pair].get('task_ref')==ref]
+ need(len(matches)==1,'PRESET_TASK_REFERENCE')
+ return preset_by_pair(matches[0])
+
+def derive_preset_control(native_contract,native_profile_evidence_ref,original_task_path,actor_transport_binding,pair):
+ leaf=preset_by_pair(pair)
+ need(original_task_path==leaf['task_ref']['path'],'PRESET_TASK_REFERENCE')
+ _reference(native_profile_evidence_ref);actor_transport(actor_transport_binding)
+ return dict(schema='exact_original_R4_typed_execution_v2',adapter_id=ADAPTER_ID,
+  original_task_ref=deepcopy(leaf['task_ref']),original_params_sha256=leaf['params_sha256'],
+  native_execution_contract=deepcopy(native_contract),native_profile_evidence_ref=deepcopy(native_profile_evidence_ref),
+  actor_transport_binding=deepcopy(actor_transport_binding),
+  derived_cashflow_contract_sha256=digest(derive_cashflow_v2(native_contract)),
+  runtime_control_forward=deepcopy(RUNTIME_CCXT_FORWARD))
+
 def _pre_emit_metadata(params):
+ preset=fixed_preset(params)
  if 'pre_emit_gate' not in params:return
  need(OBSERVATIONAL_METADATA<=set(params),'CONTROL')
  value=params['pre_emit_gate']
- need(type(value) is dict and set(value)==set(EXPECTED_PRE_EMIT)|{'checked_at','research_identity_v7'}, 'CONTROL')
- need(all(encoded(value[k])==encoded(v) for k,v in EXPECTED_PRE_EMIT.items()), 'CONTROL')
+ need(type(value) is dict and set(value)==set(preset['pre_emit'])|{'checked_at','research_identity_v7'}, 'CONTROL')
+ need(all(encoded(value[k])==encoded(v) for k,v in preset['pre_emit'].items()), 'CONTROL')
  checked=value['checked_at']
  need(type(checked) is str and 0<len(checked)<=64, 'CONTROL')
  try:
@@ -148,28 +263,29 @@ def _pre_emit_metadata(params):
  keys=('status','mechanism_lineage_id','artifact_instance_id','experiment_id',
        'validation_window_id','evidence_instance_id')
  need(type(identity) is dict and set(identity)==set(keys) and
-      all(encoded(identity[k])==encoded(EXPECTED_IDENTITY_V7[k]) for k in keys), 'CONTROL')
+      all(encoded(identity[k])==encoded(preset['identity_v7'][k]) for k in keys), 'CONTROL')
 
 def _program_metadata(params):
+ preset=fixed_preset(params)
  _pre_emit_metadata(params)
  observed=set(params)&OBSERVATIONAL_METADATA
  if observed:
   need(observed==OBSERVATIONAL_METADATA and type(params['research_identity_v7']) is dict and
-       encoded(params['research_identity_v7'])==encoded(EXPECTED_IDENTITY_V7) and
-       all(type(params[k]) is str and params[k]==EXPECTED_IDENTITY_V7[k]
+       encoded(params['research_identity_v7'])==encoded(preset['identity_v7']) and
+       all(type(params[k]) is str and params[k]==preset['identity_v7'][k]
            for k in OBSERVATIONAL_METADATA-{'research_identity_v7'}), 'CONTROL')
  present=set(params)&PROGRAM_METADATA
  if not present:return
  need({'research_program_sha256','dedup_key'}<=present,'CONTROL')
  need(type(params['research_program_sha256']) is str and
       re.fullmatch('[0-9a-f]{64}',params['research_program_sha256']) is not None and
-      type(params['dedup_key']) is str and params['dedup_key']==ORIGINAL_TASK_ID,
+      type(params['dedup_key']) is str and params['dedup_key']==preset['task_id'],
       'CONTROL')
  if 'deterministic_resource_reservation' not in present:return
  reservation=params['deterministic_resource_reservation'];grant=params.get('deterministic_grant')
  need(type(reservation) is dict and set(reservation)=={'output_bytes','worker_seconds','model_calls'} and
       type(reservation['output_bytes']) is int and 0<reservation['output_bytes']<=2**63-1 and
-      type(reservation['worker_seconds']) is int and reservation['worker_seconds']==BASELINE['timeout_seconds'] and
+      type(reservation['worker_seconds']) is int and reservation['worker_seconds']==preset['baseline']['timeout_seconds'] and
       type(reservation['model_calls']) is int and reservation['model_calls']==0,
       'CONTROL')
  # The original controller emits a relative {path,sha256} grant reference.
@@ -182,10 +298,12 @@ def _program_metadata(params):
       'CONTROL')
 
 def _base(params):
- need(digest(BASELINE)==ORIGINAL_PARAMS_SHA256,'BASELINE')
- need(type(params) is dict and set(BASELINE)<=set(params) and
-      set(params)-set(BASELINE)<=CONTROL_EXTRAS|PROGRAM_METADATA|OBSERVATIONAL_METADATA|PRE_EMIT_METADATA, 'BASELINE')
- need(all(encoded(params[k])==encoded(v) for k,v in BASELINE.items()), 'BASELINE')
+ if owned_v2.selected(params):return owned_v2.economic_data(params)
+ preset=fixed_preset(params)
+ need(digest(preset['baseline'])==preset['params_sha256'],'BASELINE')
+ need(type(params) is dict and set(preset['baseline'])<=set(params) and
+      set(params)-set(preset['baseline'])<=CONTROL_EXTRAS|PROGRAM_METADATA|OBSERVATIONAL_METADATA|PRE_EMIT_METADATA, 'BASELINE')
+ need(all(encoded(params[k])==encoded(v) for k,v in preset['baseline'].items()), 'BASELINE')
  _program_metadata(params)
  return params
 
@@ -220,30 +338,11 @@ def derive_control(native_contract, native_profile_evidence_ref, original_task_p
    runtime_control_forward=deepcopy(RUNTIME_CCXT_FORWARD))
 
 def _finite_namespace_authorization(params):
- # Pure technical contract only. Actual original signed catalog, source,
- # namespace/Job/claim/lease and physical qualification remain elsewhere.
  need(type(params) is dict and params.get('D_ft_child_export')==
       'typed-FT9-native-CLI-parent-capture-r19-v1','CONTROL')
- value=params.get('D_finite_namespace')
- fields={'schema','node_id','task_id','namespace_id','namespace_root',
-   'owner_source_sha256','Main_decision_sha256','persistent_limit_bytes',
-   'research_output_limit_bytes','temp_peak_limit_bytes','compute_seconds',
-   'ram_peak_bytes','api_calls','legacy_obligation_status','legacy_numeric_reserved_bytes_min'}
- need(type(value) is dict and set(value)==fields and
-      value['schema']=='r19_finite_namespace_task_authorization_v1' and
-      value['node_id']=='local-01' and value['task_id']==ORIGINAL_TASK_ID and
-      value['owner_source_sha256']=='1a78825e89f5f883c326635f3859a27163012b2a305628a56f164014a067e9e4' and
-      value['Main_decision_sha256']=='7ec2cbdc0bc632e4ed72d5c0188f91915498ea98a93ff51dcbb0b1e916f1f73d','CONTROL')
- identity=digest({key:value[key]for key in ('Main_decision_sha256','node_id','task_id')})
- # Fixed canonical single separators; no caller path is normalized into an
- # alternative identity or accepted as a task-selected filesystem override.
- root='D:'+chr(92)+chr(92).join(('quant-fabric','workers','local-01','temp','r19-namespace-'+identity))
- need(value['namespace_id']==identity and value['namespace_root']==root,'CONTROL')
- caps={'persistent_limit_bytes':268435456,'research_output_limit_bytes':134217728,
-       'temp_peak_limit_bytes':536870912,'compute_seconds':1800,
-       'ram_peak_bytes':1073741824,'api_calls':0,'legacy_numeric_reserved_bytes_min':1342177280}
- need(all(type(value[k]) is int and value[k]==v for k,v in caps.items()) and
-      value['legacy_obligation_status']=='UNKNOWN_RETAINED','CONTROL')
+ leaf=fixed_preset(params);value=params.get('D_finite_namespace')
+ need(encoded(value)==encoded(leaf['namespace_authorization']),'CONTROL')
+ preset_for_authorization(value)
  return value
 
 def _validate_finite_namespace(params):
@@ -255,11 +354,12 @@ def _validate_finite_namespace(params):
  return _validate_namespace_payload(view)
 
 def _validate_namespace_payload(params):
+ preset=fixed_preset(params)
  _base(params); c=params.get(CONTROL_KEY)
  need(type(c) is dict and set(c)==CONTROL_FIELDS and c.get('schema')=='exact_original_R4_typed_execution_v2' and
-      c.get('adapter_id')==ADAPTER_ID and c.get('original_params_sha256')==digest(BASELINE),'CONTROL')
+      c.get('adapter_id')==ADAPTER_ID and c.get('original_params_sha256')==digest(preset['baseline']),'CONTROL')
  ref=c.get('original_task_ref');_reference(ref)
- need(ref['bytes']==ORIGINAL_TASK_BYTES and ref['sha256']==ORIGINAL_TASK_SHA256 and ref['path'].endswith('/trial.task.json'),'CONTROL')
+ need(ref['bytes']==preset['task_ref']['bytes'] and ref['sha256']==preset['task_ref']['sha256'] and ref['path']==preset['task_ref']['path'],'CONTROL')
  _reference(c.get('native_profile_evidence_ref'));actor_transport(c.get('actor_transport_binding'))
  need(c.get('runtime_control_forward')==RUNTIME_CCXT_FORWARD,'NATIVE_PROFILE')
  v2=derive_cashflow_v2(c.get('native_execution_contract'))
@@ -271,13 +371,17 @@ def _validate_namespace_payload(params):
 
 
 def validate(params):
+ if owned_v2.selected(params):
+  return owned_v2.r4_control(params,CONTROL_FIELDS,ADAPTER_ID,EXPECTED_NATIVE,
+      RUNTIME_CCXT_FORWARD,derive_cashflow_v2,_reference)
+ preset=fixed_preset(params)
  if type(params) is dict and 'D_finite_namespace' in params:
   return _validate_finite_namespace(params)
  _base(params); c=params.get(CONTROL_KEY)
  need(type(c) is dict and set(c)==CONTROL_FIELDS and c.get('schema')=='exact_original_R4_typed_execution_v2' and
-      c.get('adapter_id')==ADAPTER_ID and c.get('original_params_sha256')==digest(BASELINE),'CONTROL')
+      c.get('adapter_id')==ADAPTER_ID and c.get('original_params_sha256')==digest(preset['baseline']),'CONTROL')
  ref=c.get('original_task_ref');_reference(ref)
- need(ref['bytes']==ORIGINAL_TASK_BYTES and ref['sha256']==ORIGINAL_TASK_SHA256 and ref['path'].endswith('/trial.task.json'),'CONTROL')
+ need(ref['bytes']==preset['task_ref']['bytes'] and ref['sha256']==preset['task_ref']['sha256'] and ref['path']==preset['task_ref']['path'],'CONTROL')
  _reference(c.get('native_profile_evidence_ref'));actor_transport(c.get('actor_transport_binding'))
  need(c.get('runtime_control_forward')==RUNTIME_CCXT_FORWARD,'NATIVE_PROFILE')
  v2=derive_cashflow_v2(c.get('native_execution_contract'))
@@ -288,11 +392,15 @@ def validate(params):
  return c
 
 def strategy_source(params):
+ if owned_v2.selected(params):
+  validate(params)
+  return owned_v2.strategy_source(params)
+ preset=fixed_preset(params)
  validate(params);raw=params['strategy_file_content'].encode('utf-8')
- need(len(raw)==10128 and hashlib.sha256(raw).hexdigest()==STRATEGY_SHA256,'STRATEGY')
+ need(len(raw)==preset['strategy_bytes'] and hashlib.sha256(raw).hexdigest()==preset['strategy_sha256'],'STRATEGY')
  tree=ast.parse(raw)  # DATA ONLY. Never compile/exec/import this strategy.
  imports=[ast.dump(n,include_attributes=False) for n in tree.body if type(n) in (ast.Import,ast.ImportFrom)]
- sealed=ast.parse(BASELINE['strategy_file_content'])
+ sealed=ast.parse(preset['baseline']['strategy_file_content'])
  need(imports==[ast.dump(n,include_attributes=False) for n in sealed.body if type(n) in (ast.Import,ast.ImportFrom)],'STRATEGY')
  klass=next(n for n in tree.body if type(n) is ast.ClassDef)
  assign=next(n for n in klass.body if type(n) is ast.Assign and any(type(t) is ast.Name and t.id=='DSL_CONTRACT' for t in n.targets))
@@ -300,7 +408,7 @@ def strategy_source(params):
       type(assign.value.func.value) is ast.Name and assign.value.func.value.id=='json' and assign.value.func.attr=='loads' and
       len(assign.value.args)==1 and type(assign.value.args[0]) is ast.Constant and type(assign.value.args[0].value) is str,'DSL')
  dsl=json.loads(assign.value.args[0].value)
- need(digest(dsl)==BASELINE['parameter_set']['dsl_contract_sha256'] and
+ need(digest(dsl)==preset['baseline']['parameter_set']['dsl_contract_sha256'] and
       dsl['runtime_inputs']['sidecar_fields']==[] and params['feature_sidecars']==[],'DSL')
  need(all(f['source']['kind'] in ('informative','candle','feature') for f in dsl['features']),'DSL')
  methods=[n for n in klass.body if type(n) is ast.FunctionDef and n.decorator_list]
@@ -315,6 +423,12 @@ def duration_seconds(params):
  return seconds
 
 def execution_view(params):
+ if owned_v2.selected(params):
+  c=validate(params);out=deepcopy(params)
+  out['native_execution_contract']=deepcopy(c['native_execution_contract'])
+  out['cashflow_evidence_contract']=owned_v2.applicable_cashflow_v2(
+      owned_v2.preset(params)['baseline'],c['native_execution_contract'],derive_cashflow_v2)
+  return out
  # Never mutate original task/claim/spec/capsule params. This copy goes only to
  # existing v3/v2 contract and arithmetic validators, not IO/STARTED/settlement.
  if not selected(params):return params
@@ -328,13 +442,14 @@ def envelope_task(task):
  out=deepcopy(task);out['params']=execution_view(task['params']);return out
 
 def cost_projection_record(params):
+ preset=fixed_preset(params)
  c=validate(params)
  return dict(schema='exact_R4_explicit_cost_projection_v2',adapter_id=ADAPTER_ID,
-   original_task_ref=deepcopy(c['original_task_ref']), original_params_sha256=digest(BASELINE),
-   original_cashflow_contract_sha256=digest(BASELINE['cashflow_evidence_contract']),
-   original_cost_model_sha256=digest(BASELINE['cost_model']),
+   original_task_ref=deepcopy(c['original_task_ref']), original_params_sha256=digest(preset['baseline']),
+   original_cashflow_contract_sha256=digest(preset['baseline']['cashflow_evidence_contract']),
+   original_cost_model_sha256=digest(preset['baseline']['cost_model']),
    derived_cashflow_contract_sha256=c['derived_cashflow_contract_sha256'],
-   preserved_fields=sorted(set(BASELINE['cashflow_evidence_contract'])-{'schema'}),
+   preserved_fields=sorted(set(preset['baseline']['cashflow_evidence_contract'])-{'schema'}),
    added_format_fields=['source_commit','export_order_profile','funding_basis'],
    actor_transport_binding=deepcopy(c['actor_transport_binding']),
    runtime_control_forward=deepcopy(c['runtime_control_forward']),
@@ -353,22 +468,27 @@ def add_public_pricing_defaults(config, params):
 def validate_projection_record(record):
  need(type(record) is dict and type(record.get('original_task_ref')) is dict,'CONTROL')
  ref=record['original_task_ref'];_reference(ref);actor_transport(record.get('actor_transport_binding'))
- need(ref['bytes']==ORIGINAL_TASK_BYTES and ref['sha256']==ORIGINAL_TASK_SHA256 and ref['path'].endswith('/trial.task.json'),'CONTROL')
+ preset=preset_for_reference(ref)
+ need(ref['bytes']==preset['task_ref']['bytes'] and ref['sha256']==preset['task_ref']['sha256'] and ref['path']==preset['task_ref']['path'],'CONTROL')
  expected=dict(schema='exact_R4_explicit_cost_projection_v2',adapter_id=ADAPTER_ID,
-   original_task_ref=deepcopy(ref),original_params_sha256=digest(BASELINE),
-   original_cashflow_contract_sha256=digest(BASELINE['cashflow_evidence_contract']),
-   original_cost_model_sha256=digest(BASELINE['cost_model']),
-   derived_cashflow_contract_sha256=digest(derive_cashflow_v2(EXPECTED_NATIVE)),
-   preserved_fields=sorted(set(BASELINE['cashflow_evidence_contract'])-{'schema'}),
+   original_task_ref=deepcopy(ref),original_params_sha256=digest(preset['baseline']),
+   original_cashflow_contract_sha256=digest(preset['baseline']['cashflow_evidence_contract']),
+   original_cost_model_sha256=digest(preset['baseline']['cost_model']),
+   derived_cashflow_contract_sha256=digest(owned_v2.applicable_cashflow_v2(
+       preset['baseline'],EXPECTED_NATIVE,derive_cashflow_v2)) if
+       (record.get('actor_transport_binding')or{}).get('schema')=='qf_actor_transport_binding_v2_owned_leaf'
+       else digest(derive_cashflow_v2(EXPECTED_NATIVE)),
+   preserved_fields=sorted(set(preset['baseline']['cashflow_evidence_contract'])-{'schema'}),
    added_format_fields=['source_commit','export_order_profile','funding_basis'],
    actor_transport_binding=deepcopy(record['actor_transport_binding']),
-   runtime_control_forward=deepcopy(RUNTIME_CCXT_FORWARD),
+    runtime_control_forward=None if ref in [v.get('task_ref') for v in owned_v2.PRESETS.values() if type(v)is dict] else deepcopy(RUNTIME_CCXT_FORWARD),
    original_params_mutated=False,native_profile_observed=False,authority_or_resource_granted=False)
  need(record==expected,'CONTROL')
  return True
 
 
 def actor_transport(value):
+ if type(value)is dict and value.get("schema")=="qf_actor_transport_binding_v2_owned_leaf":return owned_v2.actor_transport(value)
  need(type(value) is dict and set(value)=={'schema','worker_version','source_hash','package_hash','manifest_identity_hash'} and
       value.get('schema')=='qf_actor_transport_binding_v1' and value.get('worker_version')=='1.1.23.211' and
       all(type(value.get(k)) is str and re.fullmatch('[0-9a-f]{64}',value[k]) is not None for k in ('source_hash','package_hash','manifest_identity_hash')),'CONTROL')

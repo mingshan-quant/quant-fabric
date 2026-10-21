@@ -703,10 +703,16 @@ def annotate_task(task: dict[str, Any]) -> dict[str, Any]:
     result = validate_task(task)
     if result["status"] == "PASS" and result.get("applicable"):
         params = task.setdefault("params", {})
+        if "typed_R4_execution" in params:
+            import ft9_original_qf_ft9_exact_r4_adapter_r2 as exact_R4
+            exact_R4.validate(params)
+            # Keep the whole-pinned historical R4 fields. The real current
+            # artifact remains explicit in pre_emit_gate, not a silent rewrite.
+        else:
+            params["strategy_artifact_id"] = result.get("strategy_artifact_id")
+            if result.get("baseline_lineage_id"):
+                params["baseline_lineage_id"] = result["baseline_lineage_id"]
         params["pre_emit_gate"] = result
-        params["strategy_artifact_id"] = result.get("strategy_artifact_id")
-        if result.get("baseline_lineage_id"):
-            params["baseline_lineage_id"] = result["baseline_lineage_id"]
         identity = attach_research_identity(task)
         if identity:
             result["research_identity_v7"] = {

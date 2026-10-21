@@ -5,9 +5,9 @@ import json
 from pathlib import Path, PurePosixPath
 import stat
 
-INVENTORY = "evidence/worker211-source-inventory.original.json"
-PROVENANCE = "evidence/worker211-source-provenance.json"
-INVENTORY_SHA = "c1061f20aa6b45ea9c57b54d75f0a0065328030d86a9d59306d06f28034d3c5f"
+INVENTORY = "evidence/worker212-source-inventory.original.json"
+PROVENANCE = "evidence/worker212-source-provenance.json"
+INVENTORY_SHA = "83b3ddb772d926cd7019a56d7a3b922b30473f8ae80a6121c2032f426a46b185"
 SOURCE_EXTENSIONS = {".py", ".ps1", ".json", ".txt", ".mjs", ".patch", ".diff", ".md"}
 PROTECTED_INPUTS = {
     "D_readonly_binding.local-01.json", "d_drive_storage_policy.readonly.json",
@@ -23,13 +23,6 @@ PROTECTED_INPUTS = {
     "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/REAL_AUDIT_EVIDENCE.json",
     "freqtrade-core-r2/tests/freqtrade_core_child_bridge_r4/TEST_RESULT.json",
 }
-HUB_NAMES = {
-    "development_economic_interpretation.py", "qf_ft9_received_cost_r1.py",
-    "ft9_original_qf_ft9_exact_r4_adapter_r2.py",
-    "qf_current_eligible_p_r8.py", "qf_current_eligible_issuer_r8.py",
-    "research_deterministic_grant.py", "qf_finite_namespace_issuer_r19.py",
-}
-
 
 def need(ok, reason):
     if not ok:
@@ -94,25 +87,75 @@ def validate(root):
     need(hashlib.sha256(raw_inventory).hexdigest() == INVENTORY_SHA, "original_inventory_pin")
     inventory = json.loads(raw_inventory)
     provenance = json.loads(checked(root, PROVENANCE, 262144))
-    need(inventory["worker_version"] == "1.1.23.211" and len(inventory["files"]) == 354,
-         "original_version_or354_inventory")
+    need(inventory["worker_version"] == "1.1.23.212" and len(inventory["files"]) == 378,
+         "original_version_or378_inventory")
     need(provenance.get("Source_only") is True and
          provenance.get("complete_package_rebuild_proven") is False and
          provenance.get("runtime_loaded_version_proven") is False and
          provenance.get("producer_or_runtime_authority_changed") is False,
          "source_candidate_cannot_claim_runtime_adoption")
+    review_ref = provenance["independent_final_interface_review"]
+    review_raw = checked(root, review_ref["path"], 32768)
+    need(review_ref["path"] == "evidence/worker212-final-interface-review.original.json" and
+         len(review_raw) == review_ref["bytes"] == 24208 and
+         hashlib.sha256(review_raw).hexdigest() == review_ref["sha256"] ==
+         "04e83d65d8c58b1e6a041e6a62ea6b53a04e2518065b3737de23fdab0a9eebf4",
+         "actual_final212_independent_review_pin")
+    review = json.loads(review_raw)
+    need(review["total"] == review["passed"] == 190 and
+         review["Source_only_not_published_or_adopted"] is True,
+         "review_scope_is_Source_not_runtime")
     mapped = check_mapping(provenance["mapping"], inventory["files"])
-    need(mapped == 334, "source_mapping334_required")
+    need(mapped == 358, "source_mapping358_required")
     py_count, source_bytes = 0, 0
     rows = [r for r in provenance["mapping"] if "target" in r]
+    root_raw = checked(root, "evidence/worker212-root101-build.original.json", 65536)
+    need(hashlib.sha256(root_raw).hexdigest() ==
+         "2dfa149f20aefe1312b299db8c412b2f243184bf5ccf732ce5b5f1e1afcf5e94",
+         "original_Root101_manifest_pin")
+    root_manifest = json.loads(root_raw)
     hubs = provenance["Hub_pair"]
-    need(type(hubs) is list and len(hubs) == 7 and
-         {PurePosixPath(r["target"]).name for r in hubs} == HUB_NAMES,
-         "seven_original_Hub_Source_leaves_required")
+    need(type(hubs) is list and len(hubs) == 101 and
+         len(root_manifest["files"]) == 101, "original101_Root_Source_required")
+    expected_hubs = {"runtime/hub/" + n: ref for n, ref in root_manifest["files"].items()}
+    need(len({r["target"] for r in hubs}) == 101, "duplicate_Root_Source_target")
     for row in hubs:
-        need(row["target"] == "runtime/hub/" + PurePosixPath(row["source"]).name,
-             "canonical_Hub_target")
-    for row in rows + hubs:
+        ref = expected_hubs.get(row["target"])
+        need(ref is not None and row["bytes"] == ref["bytes"] and
+             row["sha256"] == ref["sha256"] and
+             row["source"] == root_manifest["source_directory"] + "/" +
+             row["target"].removeprefix("runtime/hub/"), "canonical_Root101_identity")
+    native_raw = checked(root, "evidence/worker212-native10-build.original.json", 8192)
+    need(hashlib.sha256(native_raw).hexdigest() ==
+         "4abaf66d9951b43eedc492030ac3e59a113dc62da9c06807f30094f44ff7f619",
+         "original_native10_manifest_pin")
+    native = json.loads(native_raw)
+    native_rows = provenance["native10_same_Source_refs"]
+    need(len(native_rows) == 10 and len({r["target"] for r in native_rows}) == 10,
+         "native10_Source_coverage")
+    for row in native_rows:
+        name = row["target"].removeprefix("runtime/hub/")
+        need(row["target"] in expected_hubs and
+             row["sha256"] == native["source_pins"].get(name) == expected_hubs[row["target"]]["sha256"] and
+             row["bytes"] == expected_hubs[row["target"]]["bytes"] and
+             row["source"] == native["source_directory"] + "/" + name,
+             "native10_deduplicated_exact_Source")
+    support = provenance["support"]
+    expected_support = {
+        "runtime/api/main.py": root_manifest["service_API_separate"],
+        "runtime/hub/OWNED_V2_STRATEGY_BUILD_FACTS.json":
+            next(iter(root_manifest["immutable_data_artifacts"].values())),
+        "evidence/worker212-run-profile.original.json": root_manifest["profile"],
+        "evidence/worker212-typed-index.original.json": root_manifest["index"],
+        "evidence/worker212-native10-publication.original.json": native["publication"],
+        "evidence/worker212-native10-owners.original.json": native["owners"],
+    }
+    need(type(support) is list and len(support) == len(expected_support) and
+         len({r["target"] for r in support}) == len(expected_support), "Source_support_coverage")
+    for row in support:
+        need({k: row[k] for k in ("bytes", "sha256")} == expected_support.get(row["target"]),
+             "Source_support_original_identity")
+    for row in rows + hubs + support:
         raw = checked(root, row["target"])
         need(len(raw) == row["bytes"] and hashlib.sha256(raw).hexdigest() == row["sha256"],
              "mapped_Source_bytes_or_hash")
@@ -127,9 +170,10 @@ def validate(root):
     for name, digest in provenance["historical_tests_unchanged"].items():
         need(hashlib.sha256(checked(root, name)).hexdigest() == digest,
              "historical_acceptance_test_changed")
-    return {"schema": "qf.worker211.source-contract-check.v1", "ok": True,
-            "original_inventory_entries": 354, "mapped_Worker_Source": mapped,
-            "excluded_external_inputs": 354 - mapped, "Hub_consumers": len(hubs),
+    return {"schema": "qf.worker212.source-contract-check.v1", "ok": True,
+            "original_inventory_entries": 378, "mapped_Worker_Source": mapped,
+            "excluded_external_inputs": 378 - mapped, "Hub_consumers": len(hubs), "native10_deduplicated": len(native_rows),
+            "Source_support_files": len(support),
             "Python_text_compiled_without_execution": py_count,
             "mapped_Source_bytes": source_bytes, "network_calls": 0,
             "business_module_imports": 0, "production_writes": 0,

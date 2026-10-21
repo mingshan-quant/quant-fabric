@@ -15,6 +15,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
+def _unknown_job_usage(registry_id, query_error=None):
+    return {"schema": "owned_windows_job_usage_v2", "status": "UNKNOWN",
+        "scope": "OWNED_JOB_ONLY", "job_registry_id": registry_id,
+        "observed_utc": datetime.now(timezone.utc).isoformat(),
+        "query_method": "QueryInformationJobObject:ExtendedLimitInformation+BasicAccountingInformation",
+        "memory_accounting": "windows_job_committed_bytes",
+        "peak_process_commit_bytes": None, "peak_job_commit_bytes": None,
+        "total_user_cpu_100ns": None, "total_kernel_cpu_100ns": None,
+        "total_cpu_100ns": None, "total_processes": None,
+        "active_processes": None, "terminated_processes": None,
+        "wall_time_substituted": False, "query_error": query_error}
+
+
 class _JobAccountingInfo(ctypes.Structure):
     # Fixed Win32 widths also let non-Windows tests check the actual ABI layout.
     _fields_ = [(name, ctypes.c_int64) for name in
@@ -211,6 +224,7 @@ def read_live_job_snapshot(*, worker_generation, worker_source_sha256):
         if _REGISTRY_OVERFLOW:
             result["blockers"].append("LIVE_JOB_REGISTRY_OVERFLOW_UNKNOWN")
         roots, live_roots, helpers, prepared = set(), set(), 0, 0
+        owned_v4_slots, owned_v4_jobs = 0, 0
         for scope in _LIVE_JOBS.values():
             row = deepcopy(scope._registry_record)
             row.update(status="UNKNOWN", active_processes=None, active_pids=None, member_identities=None)
@@ -231,6 +245,10 @@ def read_live_job_snapshot(*, worker_generation, worker_source_sha256):
                 if (not row["typed_engine2"] or binding.get("worker_generation") != worker_generation
                     or binding.get("runtime_source_hash") != worker_source_sha256):
                     raise ValueError("live_job_untyped_or_foreign_binding")
+                owned_v4 = _owned_v4_budget(binding)
+                if owned_v4:
+                    owned_v4_slots += binding['job_compute_slots']
+                    owned_v4_jobs += 1
                 if row["root"] is None:
                     if members or row["lifecycle"] != "CREATED_NO_ROOT":
                         raise ValueError("live_job_root_missing")
@@ -253,7 +271,8 @@ def read_live_job_snapshot(*, worker_generation, worker_source_sha256):
                         roots.add(identity)
                         if root["pid"] in row["active_pids"]:
                             live_roots.add(identity)
-                        helpers += len(members) - int(root["pid"] in row["active_pids"])
+                        if not owned_v4:
+                            helpers += len(members) - int(root["pid"] in row["active_pids"])
                     # Root exit alone leaves the budget's slot occupied until
                     # finish validates actual owned tree exit and closes Job.
                     else:
@@ -267,10 +286,14 @@ def read_live_job_snapshot(*, worker_generation, worker_source_sha256):
         result["bound_compute_job_root_count"] = len(roots)
         result["active_compute_root_count"] = len(live_roots)
         result["prepared_compute_slot_reservations"] = prepared
-        if len(roots) + prepared > 1:
+        source_slot_limit = 2 if owned_v4_jobs else 1
+        if owned_v4_jobs and (owned_v4_jobs != 1 or len(_LIVE_JOBS) != 1 or owned_v4_slots > 2):
+            result["blockers"].append("LIVE_JOB_V4_EXCLUSIVE_TYPED_SCOPE_REQUIRED")
+        if len(roots) + prepared > source_slot_limit:
             result["blockers"].append("LIVE_JOB_SINGLE_COMPUTE_SLOT_EXCEEDED")
         if not result["blockers"]:
-            result.update(status="MATCH", active_compute_slot_upper_bound=len(roots) + prepared,
+            result.update(status="MATCH", active_compute_slot_upper_bound=(owned_v4_slots
+                          if owned_v4_jobs else len(roots) + prepared),
                           active_helper_processes=helpers)
         # Native owner I/O precedes the terminal source stat/read/hash. Only
         # in-memory comparisons and clock reads follow that source boundary.
@@ -280,7 +303,7 @@ def read_live_job_snapshot(*, worker_generation, worker_source_sha256):
                           active_helper_processes=None)
             result["blockers"].append("LIVE_JOB_FINAL_OWNER_OR_SOURCE_CHANGED")
         # A read may report two observed roots; it never grants two compute slots.
-        result["single_compute_slot_limit"] = 1
+        result["single_compute_slot_limit"] = source_slot_limit
         finished = datetime.now(timezone.utc)
         if finished < started or not 0 <= time.monotonic() - monotonic_started <= 2:
             result.update(status="UNKNOWN", active_compute_slot_upper_bound=None,
@@ -295,6 +318,37 @@ def read_live_job_snapshot(*, worker_generation, worker_source_sha256):
         result["observed_utc"] = datetime.now(timezone.utc).isoformat()
         _REGISTRY_LOCK.release()
     return result
+
+
+def _owned_v4_budget(budget):
+    if type(budget) is not dict or budget.get('schema_version') != 'deterministic_engine_limits_v4_owned_leaf':
+        return False
+    resource=budget.get('resource_policy')
+    if (type(resource) is not dict or resource.get('schema') not in
+            ('owned_interpreter_probe_resources_v2','owned_worker_job_fixed_leaf_namespace_resources_v3') or
+            type(budget.get('job_active_process_limit')) is not int or
+            budget['job_active_process_limit'] not in (1,2) or
+            type(budget.get('ram_peak_bytes')) is not int or not 0 < budget['ram_peak_bytes'] <= 2*1024**3 or
+            any(type(budget.get(k)) is not int for k in ('compute_slot_limit','job_compute_slots','helper_process_limit')) or
+            budget['compute_slot_limit'] != 2 or budget['job_compute_slots'] != budget['job_active_process_limit'] or
+            budget['helper_process_limit'] != 0 or
+            type(resource.get('job_active_process_limit')) is not int or
+            resource['job_active_process_limit'] != budget['job_active_process_limit'] or
+            type(resource.get('ram_peak_bytes')) is not int or resource['ram_peak_bytes'] != budget['ram_peak_bytes']):
+        raise ValueError('owned_v4_explicit_typed_budget_required')
+    return True
+
+
+def _process_memory_limit(budget):
+    if _owned_v4_budget(budget):
+        return budget['ram_peak_bytes']
+    if budget is not None and budget.get('schema_version') == 'deterministic_engine_limits_v3_owned_leaf':
+        if (type(budget.get('ram_peak_bytes')) is not int or
+                not 0 < budget['ram_peak_bytes'] <= 2*1024**3 or
+                budget.get('job_active_process_limit') != 1):
+            raise ValueError('owned_leaf_process_memory_budget')
+        return budget['ram_peak_bytes']
+    return 1024**3 if budget is None else min(1024**3,budget['ram_peak_bytes'])
 
 
 class ProcessScope:
@@ -364,7 +418,7 @@ class ProcessScope:
                 limits.basic.flags |= 0x200
                 limits.basic.active_limit = self.engine2_limits["job_active_process_limit"]
                 limits.job_memory = ram
-                limits.process_memory = min(1024 ** 3, ram)
+                limits.process_memory = _process_memory_limit(self.engine2_limits)
             if not self.kernel.SetInformationJobObject(self.job, 9, ctypes.byref(limits), ctypes.sizeof(limits)):
                 self.close()
                 raise OSError("job_limits_failed")
@@ -389,7 +443,7 @@ class ProcessScope:
         if (returned.value != ctypes.sizeof(info) or info.basic.flags != 0x2308
             or info.basic.active_limit != expected["job_active_process_limit"]
             or info.job_memory != expected["ram_peak_bytes"]
-            or info.process_memory != min(1024 ** 3, expected["ram_peak_bytes"])):
+            or info.process_memory != _process_memory_limit(expected)):
             raise ValueError("engine2_job_limits_readback_mismatch")
         self.engine2_limit_readback = {
             "schema_version": "engine2_windows_job_limits_readback_v2",
@@ -409,7 +463,7 @@ class ProcessScope:
         flags = 0x2108 if budget is None else 0x2308
         active = 8 if budget is None else budget["job_active_process_limit"]
         memory = 0 if budget is None else budget["ram_peak_bytes"]
-        process_memory = 1024 ** 3 if budget is None else min(1024 ** 3, memory)
+        process_memory = _process_memory_limit(budget)
         if (info.basic.flags != flags or info.basic.active_limit != active
             or info.job_memory != memory or info.process_memory != process_memory):
             raise ValueError("live_job_limits_changed_or_untyped")
@@ -598,7 +652,44 @@ class ProcessScope:
         # Existence proves nonempty, not an exact POSIX member count.
         return None
 
-    def finish(self, timeout=2.0):
+    def sample_usage(self):
+        """Actual owned-Job high-water commit and accumulated CPU; no wall proxy.
+
+        Query before closing the Job. Kernel totals include exited descendants;
+        no per-PID polling, root-process RSS or configured cap is called a peak.
+        An unavailable native query remains UNKNOWN rather than a zero sample.
+        """
+        value = _unknown_job_usage(self._registry_id)
+        if self.platform != "windows_job" or self.job is None or self._closed:
+            value["query_error"] = "WINDOWS_JOB_HANDLE_NOT_LIVE"
+            return value
+        try:
+            extended = _JobExtendedLimitInfo()
+            accounting = _JobAccountingInfo()
+            for info_class, native in ((9, extended), (1, accounting)):
+                returned = ctypes.c_uint32()
+                if not self.kernel.QueryInformationJobObject(self.job, info_class,
+                        ctypes.byref(native), ctypes.sizeof(native), ctypes.byref(returned)):
+                    raise OSError("native_query_failed")
+                if returned.value != ctypes.sizeof(native):
+                    raise ValueError("native_query_size")
+            user, kernel = int(accounting.TotalUserTime), int(accounting.TotalKernelTime)
+            peak_process, peak_job = int(extended.peak_process), int(extended.peak_job)
+            total, active, terminated = (int(accounting.TotalProcesses),
+                int(accounting.ActiveProcesses), int(accounting.TotalTerminatedProcesses))
+            if (min(user, kernel, peak_process, peak_job, total, active, terminated) < 0
+                    or peak_job < peak_process or active > total or terminated > total):
+                raise ValueError("native_query_values")
+            value.update(status="MEASURED", peak_process_commit_bytes=peak_process,
+                peak_job_commit_bytes=peak_job, total_user_cpu_100ns=user,
+                total_kernel_cpu_100ns=kernel, total_cpu_100ns=user+kernel,
+                total_processes=total, active_processes=active,
+                terminated_processes=terminated)
+        except (OSError, ValueError, TypeError, AttributeError, OverflowError, ctypes.ArgumentError):
+            value["query_error"] = "OWNED_JOB_USAGE_QUERY_UNPROVEN"
+        return value
+
+    def finish(self, timeout=2.0, *, include_usage=False):
         """Terminate and observe the owned Job/group before closing its handle.
 
         A zero count is scoped to this Job/group, not an OS sandbox or proof that
@@ -608,7 +699,11 @@ class ProcessScope:
         if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not (
                 math.isfinite(timeout) and 0 <= timeout <= 3):
             raise ValueError("cleanup_timeout_out_of_range")
+        if type(include_usage) is not bool:
+            raise ValueError("include_usage_boolean_required")
         if self.exit_receipt is not None:
+            if include_usage and "resource_usage" not in self.exit_receipt:
+                raise ValueError("resource_usage_not_captured_before_close")
             return dict(self.exit_receipt)
         _registry_update(self, lifecycle="TERMINATING_UNKNOWN")
         started = time.monotonic()
@@ -652,14 +747,23 @@ class ProcessScope:
                 and receipt["query_error"] is None and receipt["termination_error"] is None
                 and time.monotonic() >= deadline)
         finally:
-            # close() is resource release only; it cannot upgrade the proof.
             try:
-                self.close()
+                if include_usage:
+                    try:
+                        receipt["resource_usage"] = self.sample_usage()
+                    except Exception:
+                        receipt["resource_usage"] = _unknown_job_usage(
+                            self._registry_id, "MEASUREMENT_PRODUCER_UNPROVEN")
             finally:
-                receipt.update(close_succeeded=self.close_succeeded, close_error=self.close_error,
-                               cleanup_elapsed_seconds=round(time.monotonic() - started, 6))
-                self.exit_receipt = dict(receipt)
-                _registry_finish(self, receipt)
+                # Measurement is subordinate to original native cleanup even
+                # on interruption. It cannot skip close or upgrade exit proof.
+                try:
+                    self.close()
+                finally:
+                    receipt.update(close_succeeded=self.close_succeeded, close_error=self.close_error,
+                                   cleanup_elapsed_seconds=round(time.monotonic() - started, 6))
+                    self.exit_receipt = dict(receipt)
+                    _registry_finish(self, receipt)
         return dict(receipt)
 
     def close(self):
