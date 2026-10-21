@@ -1,0 +1,143 @@
+{
+  "schema": "R19_m_original_runtime_Source_archive_v1",
+  "Source_only": true,
+  "runtime_GO": false,
+  "base_main": "20f542fd23425aa578c62d55c7e415bf51f9e9e5",
+  "configured_model": "gpt-6.1-sol/ultra",
+  "actual_backend_and_cost": "UNKNOWN",
+  "expired_m_authority_is_default": false,
+  "runtime_default_changed": false,
+  "Root_journals_private_config_or_ledger_copied": false,
+  "archive_scope": "One historical finite m/gen13 case. No new Scope, grant, credential, scheduler, deployment or business acceptance.",
+  "daemon": {
+    "bytes": 196774,
+    "sha256": "938615d47d063f44cfeb30fb998a1223f6e33233ad644d80699b8ee601df71fa",
+    "reconstruction": "Exact single old-fragment replacement in frozen d92; no duplicate full source stored.",
+    "first_utc": "2026-10-21T21:30:00Z",
+    "expires_utc": "2026-10-21T23:00:00Z",
+    "historical_not_future_authority": true
+  },
+  "original_apply_HOLD": {
+    "code": "FIXED_PYTHON_EXECUTABLE",
+    "phase": "SINGLE_RESTART_RETURNED",
+    "failure_time_exe": "UNKNOWN",
+    "replay_authorized": false,
+    "meaning": "Original apply outcome remains HOLD. Later process/loading observations are separate; none establishes research consumption."
+  },
+  "runtime_observations_reference_only": {
+    "reporter": "Main actual Root receipts; not independently executed by this Git slice",
+    "current_authority": "02 and original machine ledger",
+    "source_archive_does_not_sign_adoption": true
+  },
+  "original_Source_reviews": [
+    {
+      "location": "O/daemon-gen13-m-preparation-independent-RO-r1/INDEPENDENT_ACTUAL_BOUND_M_DAEMON_SOURCE_P1_R1.json",
+      "bytes": 8450,
+      "sha256": "c711051f5bc71629a2d4745d64d69319ff3963dcf8e6f9ccc5bc330e2129dc73",
+      "decision": "FINITE_BOUND_SOURCE_PASS_NOT_ROOT_ADOPTION",
+      "original_copied_to_Git": false
+    },
+    {
+      "location": "O/daemon-gen13-m-single-adoption-independent-RO-r1/INDEPENDENT_GEN13_M_SINGLE_DAEMON_ADOPTER_SOURCE_P1_R1.json",
+      "bytes": 7130,
+      "sha256": "7ca5ded3a8a3d081b1e2fa335d8c0ae97232d66260ad53d11d95fb1e97f7ddaf",
+      "decision": "FINITE_SOURCE_PASS_FOR_MAIN_FRESH_INPUT_PREFLIGHT_SINGLE_ADOPTION",
+      "original_copied_to_Git": false
+    },
+    {
+      "location": "O/original-cron-R4-business-wrapper-independent-RO-r1/INDEPENDENT_R2_BUSINESS_WRAPPER_FINAL_SOURCE_P1_R1.json",
+      "bytes": 7912,
+      "sha256": "d12ad9650fed59496b9a38937221a15a5aab85d21603ae86e1b264a4bfca7af8",
+      "decision": "SOURCE_PASS_FOR_MAIN_FRESH_PREFLIGHT_AND_CONTROLLED_SAME_CRON_CAS_NOT_RUNTIME_GO",
+      "original_copied_to_Git": false
+    }
+  ],
+  "CI_scope": {
+    "constructor_checks": 130,
+    "real_child_methods": 19,
+    "adopter_tempFS_methods": 19,
+    "cron_control_methods": 9,
+    "cron_readiness_methods": 12,
+    "actual_Root_or_Windows_calls": 0,
+    "synthetic_fixtures_not_authority": true,
+    "Root_private_results_not_copied": true
+  },
+  "refs": {
+    "runtime/hub/self_operating_daemon.py": {
+      "bytes": 191742,
+      "sha256": "d92ddf6e370056018fca705c60fc8b3d59584ab4fd7af3936545b3dbc262db2a"
+    },
+    "tests/source_fixtures/owned_v2/R12/hook/fixed_r12_tick.fragment.Source.py": {
+      "bytes": 37915,
+      "sha256": "cebbf4f236f1e56f5b83495915fdc178b1406dd3c1dbf58b6340d7c7a84cdb76"
+    },
+    "tests/source_fixtures/owned_v2/gen13_m/CI_ADAPTER_TRANSFORMS.json": {
+      "bytes": 8019,
+      "sha256": "18aed484295ef16e5f00be89b38b7221ce2dde1293aa32d2780ac1a2bd862e24"
+    },
+    "tests/source_fixtures/owned_v2/gen13_m/adopter-author19.original.py": {
+      "bytes": 13991,
+      "sha256": "198748f4b45c4d98b6c5ec607edeba994729ddffb09e065c1782b360a855c571"
+    },
+    "tests/source_fixtures/owned_v2/gen13_m/constructor-author.original.py": {
+      "bytes": 14151,
+      "sha256": "56268e83a631f527f70cf8a1c2edf104882956ae5eed75d6b079638a05630194"
+    },
+    "tests/source_fixtures/owned_v2/gen13_m/cron-author9.original.py": {
+      "bytes": 8019,
+      "sha256": "21bb1a7172c1a39043aa19256fc1918eadd0e3066427ff6fc51ce4e4cab143e4"
+    },
+    "tests/source_fixtures/owned_v2/gen13_m/cron-readiness12.original.py": {
+      "bytes": 12322,
+      "sha256": "7fa739dd3d35addbf6652a5c0c95007a657ff968791be64e2cfca37f84b6e26e"
+    },
+    "tests/source_fixtures/owned_v2/gen13_m/synthetic_support.py": {
+      "bytes": 6217,
+      "sha256": "3b353ac50393658ca84690f8a9ecdf52238232327688fc9b9bacfde35c501d09"
+    },
+    "tests/test_m_cron_control.py": {
+      "bytes": 8270,
+      "sha256": "ac87b96c902cebacd0d30f5cf3f55a31cc64a98b70bb05301c6d9cc6ea186a2f"
+    },
+    "tests/test_m_cron_readiness.py": {
+      "bytes": 12580,
+      "sha256": "6291db3738cc974226c8c5d5f26b1a7130871ca445d3dea57815faad72dc5976"
+    },
+    "tests/test_m_source_adopter.py": {
+      "bytes": 14178,
+      "sha256": "3f478949f15af2b158c69e5ac4d1e2d0b6bcfd8989440c3c50fefc976bfbcfaf"
+    },
+    "tests/test_m_source_constructor.py": {
+      "bytes": 15010,
+      "sha256": "647afc9b11e12affc40313a8d55eaf909a0f666b4ecc19e6c8c170d545253592"
+    },
+    "tools/root_ops/original_cron/R4/Main_original_cron_budgeted_bridge_R2.Source.py": {
+      "bytes": 27718,
+      "sha256": "5625c3909c35e41116f7451fa3e41fbbbe51f3a43b7e73a96c320c0aca2186b7"
+    },
+    "tools/root_ops/original_daemon/gen13_m/Root_gen13_m_daemon_single_adoption.Source.py": {
+      "bytes": 37169,
+      "sha256": "1401155ac134fd127e97ff67bd4eb15a6a0f694d13549f8ef3923156d7b92ecf"
+    },
+    "tools/root_ops/original_daemon/gen13_m/build_fixed_m_daemon.Source.py": {
+      "bytes": 16722,
+      "sha256": "628e17a164190b0935a892aa1d07753fc66571c3fa9d7bb86fe7dd5144536bd3"
+    },
+    "tools/root_ops/original_daemon/gen13_m/fixed_m_budget.fragment.Source.py": {
+      "bytes": 2543,
+      "sha256": "524d4013b08829060a0dd52a9ee07f9e4ddd355fb04aa69ef30b6f8ea04d7ee0"
+    },
+    "tools/root_ops/original_daemon/gen13_m/historical_bound/daemon-owner.json": {
+      "bytes": 446,
+      "sha256": "c7f5fc12d70996757a9f7595fd2ffa1f0fd8e4f0933f8f7156b4f994f2114e4b"
+    },
+    "tools/root_ops/original_daemon/gen13_m/historical_bound/fixed_m_tick.fragment.Source.py": {
+      "bytes": 42947,
+      "sha256": "d94718b5f16d2d929c4f71bd49094c891dc1f43bf3275919557f4f263de50732"
+    },
+    "tools/source_build/owned_v2/rebuild_historical_m_daemon.py": {
+      "bytes": 2664,
+      "sha256": "b18fd9a3cc4651e4967841d859119e82254c6e2679cd831cc0cd249d675e8a5a"
+    }
+  }
+}

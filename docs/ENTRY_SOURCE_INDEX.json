@@ -115,6 +115,16 @@
         "sha256": "a3fe281a880a9fde3463e051ad9ed88d4e74b823523907bfaeaa7101ba2399c9"
       },
       "raw_Root_output_copied_to_Git": false
+    },
+    "m_original_Source_archive": {
+      "index": "evidence/m-original-source-forward.json",
+      "guide": "docs/M_ORIGINAL_SOURCE_ARCHIVE.md",
+      "daemon_sha256": "938615d47d063f44cfeb30fb998a1223f6e33233ad644d80699b8ee601df71fa",
+      "adopter_sha256": "1401155ac134fd127e97ff67bd4eb15a6a0f694d13549f8ef3923156d7b92ecf",
+      "original_cron_sha256": "5625c3909c35e41116f7451fa3e41fbbbe51f3a43b7e73a96c320c0aca2186b7",
+      "historical_finite_m_not_default_authority": true,
+      "runtime_default_unchanged": true,
+      "runtime_acceptance": "READ_02_ORIGINAL_RECEIPTS_NOT_SOURCE_PUBLISH"
     }
   }
 }
