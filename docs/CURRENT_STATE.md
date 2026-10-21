@@ -8,4 +8,4 @@
 
 本批[k恢复Source候选](K_PUBLISHED_SOURCE_CANDIDATE.md)：RUN517/Nativea9，g `cde44f…cff2f`，薄入口R4`131c75…5580`；实际加载、授权及消费读02。
 
-[R12源码候选](../evidence/daemon-R12-source-forward.json)：70244/c0ce/d92；旧R11缺re失败保留，采用读02。
+[R12源码候选](../evidence/daemon-R12-source-forward.json)：70244/c0ce/d92，旧R11缺re失败保留。[m历史源码](M_ORIGINAL_SOURCE_ARCHIVE.md)：9386/1401/cron5625，非默认授权；采用读02。

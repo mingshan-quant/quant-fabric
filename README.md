@@ -16,3 +16,5 @@
 Root owned-v2 local10、固定R4 IO及197/198终态工具的有限来源前向，见[213与恢复来源](docs/WORKER213_SOURCE_CANDIDATE.md)；Source推送不代运行接受。
 
 Root新Source候选为[k恢复/RUN517/Nativea9](docs/K_PUBLISHED_SOURCE_CANDIDATE.md)，包含原有限operator/hook来源；源码发布与服务加载、研究消费分证。
+
+[m单次daemon与原cron源码归档](docs/M_ORIGINAL_SOURCE_ARCHIVE.md)补齐9386/1401/5625来源及离线重建；历史m绑定不设默认，不代研究接受。

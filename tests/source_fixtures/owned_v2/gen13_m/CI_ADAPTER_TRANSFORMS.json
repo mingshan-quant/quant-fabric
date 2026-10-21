@@ -1,0 +1,160 @@
+{
+  "schema": "explicit_m_Source_test_adapters_v1",
+  "Root_actual_journal_or_private_configuration_copied": false,
+  "fixtures_are_synthetic_not_authority": true,
+  "source_bytes_modified": false,
+  "adapters": [
+    {
+      "kind": "constructor130_real19",
+      "original_path": "tests/source_fixtures/owned_v2/gen13_m/constructor-author.original.py",
+      "adapter_path": "tests/test_m_source_constructor.py",
+      "prefix": "",
+      "replacements": [
+        {
+          "before": "D = Path(__file__).resolve().parent\nB = runpy.run_path(str(D/'build_fixed_m_daemon.Source.py'),run_name='local_Source_constructor_not_main')\nOLD = B['OLD']\nR = B['R']",
+          "after": "D=Path(__file__).resolve().parents[1]\n_ci_values=__import__('runpy').run_path(str(Path(__file__).resolve().parents[1]/'tests/source_fixtures/owned_v2/gen13_m/synthetic_support.py'))\nclass _Support:\n def __getattr__(self,k):return _ci_values[k]\n_ci=_Support()\nB=runpy.run_path(str(D/'tools/root_ops/original_daemon/gen13_m/build_fixed_m_daemon.Source.py'),run_name='Source_constructor_not_main')\n_ci_temp=tempfile.TemporaryDirectory(prefix='EXPLICIT_CI_SOURCE_ONLY_')\n_ci_folder=Path(_ci_temp.name);_ci_old=_ci_folder/'old';_ci_old.mkdir()\nfor _name in ('full_module_test_loader.Source.py','test_complete_namespace_67.Source.py','test_complete_namespace_real19.Source.py','fixed_r12_tick.fragment.Source.py'):\n (_ci_old/_name).write_bytes((D/'tests/source_fixtures/owned_v2/R12/hook'/_name).read_bytes())\n(_ci_old/'self_operating_daemon.fixed-r12.Source.py').write_bytes((D/'runtime/hub/self_operating_daemon.py').read_bytes())\nB['construct'].__globals__['OLD']=_ci_old\nB['construct'].__globals__['baseline']=lambda:((D/'runtime/hub/self_operating_daemon.py').read_bytes(),(_ci_old/'fixed_r12_tick.fragment.Source.py').read_bytes(),_ci.budget())\nOLD=_ci_old;R=D\n",
+          "count": 1
+        },
+        {
+          "before": "B['baseline']()",
+          "after": "B['construct'].__globals__['baseline']()",
+          "count": 1
+        },
+        {
+          "before": "scope=forward(json.loads((actual/'root-generated-files/scope.json').read_bytes()))\n    plan=forward(json.loads((actual/'root-generated-files/epoch-plan.json').read_bytes()))\n    build=forward(json.loads((actual/'scope.BUILD.root.json').read_bytes()))",
+          "after": "scope,plan,build=map(forward,_ci.constructor_inputs(B))",
+          "count": 1
+        },
+        {
+          "before": "(D/'AUTHOR_REAL19.stdout.txt')",
+          "after": "(folder/'AUTHOR_REAL19.stdout.txt')",
+          "count": 1
+        },
+        {
+          "before": "(D/'AUTHOR_REAL19.stderr.txt')",
+          "after": "(folder/'AUTHOR_REAL19.stderr.txt')",
+          "count": 1
+        },
+        {
+          "before": "(D/'DECLARED_TEST_ADAPTERS.json')",
+          "after": "(folder/'DECLARED_TEST_ADAPTERS.json')",
+          "count": 1
+        },
+        {
+          "before": "print(json.dumps({'schema':'fixed_m_original_daemon_author_Source_tests_v1'",
+          "after": "_ci_temp.cleanup()\nprint(json.dumps({'schema':'fixed_m_original_daemon_author_Source_tests_v1'",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "kind": "adopter19",
+      "original_path": "tests/source_fixtures/owned_v2/gen13_m/adopter-author19.original.py",
+      "adapter_path": "tests/test_m_source_adopter.py",
+      "prefix": "",
+      "replacements": [
+        {
+          "before": "D=Path(__file__).resolve().parent;R=D.parent.parent",
+          "after": "D=Path(__file__).resolve().parents[1];R=D\n_ci_values=__import__('runpy').run_path(str(Path(__file__).resolve().parents[1]/'tests/source_fixtures/owned_v2/gen13_m/synthetic_support.py'))\nclass _Support:\n def __getattr__(self,k):return _ci_values[k]\n_ci=_Support()\n",
+          "count": 1
+        },
+        {
+          "before": "SOURCE=D/'Root_gen13_m_daemon_single_adoption.Source.py'",
+          "after": "SOURCE=D/'tools/root_ops/original_daemon/gen13_m/Root_gen13_m_daemon_single_adoption.Source.py'",
+          "count": 1
+        },
+        {
+          "before": " exec(compile(SOURCE.read_bytes(),str(SOURCE),'exec',dont_inherit=True),m.__dict__);return m",
+          "after": " exec(compile(SOURCE.read_bytes(),str(SOURCE),'exec',dont_inherit=True),m.__dict__)\n m.DROPIN_SHA=m.sha(b'x'*861)\n m.OLD_BINDING_SHA=m.sha(m.enc(_ci.old_binding(m)))\n _raw=m.enc(_ci.old_result(m));m.OLD_RESULT_PIN=(len(_raw),m.sha(_raw))\n return m",
+          "count": 1
+        },
+        {
+          "before": "original=json.loads(FRESH.read_bytes())",
+          "after": "original=_ci.fresh_units(m)",
+          "count": 1
+        },
+        {
+          "before": "self.old=json.loads(OLD_BINDING.read_bytes())",
+          "after": "self.old=_ci.old_binding(m)",
+          "count": 1
+        },
+        {
+          "before": "OLD_BINDING.read_bytes()",
+          "after": "m.enc(self.old)",
+          "count": 1
+        },
+        {
+          "before": "result=json.loads(OLD_RESULT.read_bytes())['operator_result']",
+          "after": "result=_ci.old_result(m)",
+          "count": 1
+        },
+        {
+          "before": "oldSource=D.parent/'fixed-r12-original-daemon-advance-candidate-Source-r1/self_operating_daemon.fixed-r12.Source.py'",
+          "after": "oldSource=D/'runtime/hub/self_operating_daemon.py'",
+          "count": 1
+        },
+        {
+          "before": "2037073)",
+          "after": "40002)",
+          "count": 1
+        },
+        {
+          "before": "test_actual_R12_history_expected_whole",
+          "after": "test_synthetic_R12_history_expected_whole",
+          "count": 1
+        },
+        {
+          "before": "# Historical result/binding stay actual original bytes. Only filesystem metadata\n  # is an explicit fixture; this does not claim Root private custody was fetched.",
+          "after": "# Explicit synthetic binding/history/units. No Root records or current state copied.",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "kind": "cron9",
+      "original_path": "tests/source_fixtures/owned_v2/gen13_m/cron-author9.original.py",
+      "adapter_path": "tests/test_m_cron_control.py",
+      "prefix": "",
+      "replacements": [
+        {
+          "before": "D=Path(__file__).resolve().parent",
+          "after": "D=Path(__file__).resolve().parents[1]\n_ci_values=__import__('runpy').run_path(str(Path(__file__).resolve().parents[1]/'tests/source_fixtures/owned_v2/gen13_m/synthetic_support.py'))\nclass _Support:\n def __getattr__(self,k):return _ci_values[k]\n_ci=_Support()\n",
+          "count": 1
+        },
+        {
+          "before": "P=D/'Main_original_cron_budgeted_bridge_R2.Source.py'",
+          "after": "P=D/'tools/root_ops/original_cron/R4/Main_original_cron_budgeted_bridge_R2.Source.py'",
+          "count": 1
+        },
+        {
+          "before": "b=json.loads(BUDGET.read_bytes())",
+          "after": "b=_ci.budget()",
+          "count": 1
+        },
+        {
+          "before": "test_actual_budget_five_sources_limits_and_fixed19args",
+          "after": "test_synthetic_budget_contract_five_sources_limits_and_fixed19args",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "kind": "cron12",
+      "original_path": "tests/source_fixtures/owned_v2/gen13_m/cron-readiness12.original.py",
+      "adapter_path": "tests/test_m_cron_readiness.py",
+      "prefix": "",
+      "replacements": [
+        {
+          "before": "D=Path(__file__).resolve().parent",
+          "after": "D=Path(__file__).resolve().parents[1]\n_ci_values=__import__('runpy').run_path(str(Path(__file__).resolve().parents[1]/'tests/source_fixtures/owned_v2/gen13_m/synthetic_support.py'))\nclass _Support:\n def __getattr__(self,k):return _ci_values[k]\n_ci=_Support()\n",
+          "count": 1
+        },
+        {
+          "before": "P=D/'Main_original_cron_budgeted_bridge_R2.Source.py'",
+          "after": "P=D/'tools/root_ops/original_cron/R4/Main_original_cron_budgeted_bridge_R2.Source.py'",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}
