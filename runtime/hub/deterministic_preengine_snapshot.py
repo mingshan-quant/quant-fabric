@@ -25,7 +25,7 @@ def helper_bytes(path):
     if len(raw)>524288:raise ValueError('preengine_snapshot_helper_bound_or_alias')
     return raw
 
-_HELPER_PINS={'deterministic_snapshot_query.py': '24604cf9f24fb7f703eae87d42885d0a966c42ce512d88a9febfbbf06f99c4f5', 'deterministic_snapshot_sandbox.py': '0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e'}
+_HELPER_PINS={'deterministic_snapshot_query.py': 'cc6c5e1d42cc87de0c90058d03e04fc299df56311ef5bd0359f4bf7a9d5cced5', 'deterministic_snapshot_sandbox.py': '0ce4e6940cabbd168c96268c71c32167cf8b9fbbd3c15ddc0339057c301b8e8e'}
 _HELPERS={name:helper_bytes(Path(__file__).parent/name) for name in _HELPER_PINS}
 if any(hashlib.sha256(raw).hexdigest()!=_HELPER_PINS[name] for name,raw in _HELPERS.items()):
     raise ValueError('preengine_snapshot_unapproved_helper_source')

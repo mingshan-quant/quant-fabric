@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check the R19 Source mapping and compile Python text without importing it."""
 import hashlib
+import importlib.util
 import json
 from pathlib import Path, PurePosixPath
 import stat
@@ -416,6 +417,13 @@ def validate(root):
     all_rows = rows + hubs + support + ops + extra
     forwards = forward_map(root, all_rows, provenance_raw, root_manifest)
     forwards.update(a3_forward_map(root))
+    spec = importlib.util.spec_from_file_location('current_combined341_contract',
+        root / 'tools/validate_combined341_source.py')
+    combined = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(combined)
+    current = combined.forward_map(root)
+    forwards.update(current['overrides'])
+    all_rows += current['extra']
     for historical_row in all_rows:
         row = forwards.get(historical_row["target"], historical_row)
         raw = checked(root, row["target"])
@@ -437,7 +445,8 @@ def validate(root):
             "excluded_external_inputs": 378 - mapped, "Hub_consumers": len(hubs), "native10_deduplicated": len(native_rows),
             "Source_support_files": len(support), "Root_operation_Source_files": len(ops),
             "finite_maintenance_programs": 3, "maintenance_runtime_adoption_proven": False,
-            "explicit_forward_Source_targets": len(forwards), "Root_Source_reused": 98,
+            "explicit_forward_Source_targets": len(forwards), "Root_Source_reused": 94, "Root_Source_comparison_parent": "A3",
+            "combined341_Source_targets": 7, "additional_operator_hook_Source": 2,
             "Python_text_compiled_without_execution": py_count,
             "mapped_Source_bytes": source_bytes, "network_calls": 0,
             "business_module_imports": 0, "production_writes": 0,

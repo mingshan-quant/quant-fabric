@@ -1,0 +1,27 @@
+{
+  "schema": "Main_non_author_daemon_operator_Source_review_v1",
+  "at_utc": "2026-10-21T15:17:10.348332+00:00",
+  "source_sha256": "831b9d20aa187eefb90f22d0bda4e8facb4c6a2ba3bc7d23dcd603d6cfd6edb0",
+  "all_manifest_whole": true,
+  "actual_command": [
+    "/Users/dengmingshan/.local/share/uv/python/cpython-3.11.15-macos-aarch64-none/bin/python3.11",
+    "-I",
+    "-B",
+    "-S",
+    "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/r19-update-handoff-race-independent-r1/daemon-controlled-adoption-Source-candidate-r1/test_daemon_controlled_adoption_final_r3.Source.py"
+  ],
+  "returncode": 0,
+  "stdout_sha256": "afdbb6e38da3bd1b6eb64da772d83f215222e0e19c9b79d3a84a476786bc5ff7",
+  "stderr_sha256": "f00e6739f36ce8b6805fab1e16417967d4b98f52072437433f2cf7b8121cd66e",
+  "review": "SOURCE_ONLY_PASS_PENDING_NON_AUTHOR_P1_AND_FINAL_RUN_DAEMON_BINDINGS",
+  "semantics": [
+    "same original unit/dropin-only CAS; preserve old metadata and complete bytes",
+    "fresh finite120s service baseline; PID birth+unit argv must be actual",
+    "no API Top or daemon --once during preflight",
+    "fixed reload then one original-service restart; incomplete attempt status-only",
+    "no automatic rollback/ledger/Worker/credential write"
+  ],
+  "fixture_boundary": "Root_UID_IMDS_TLS_systemd_are_fixtures; actual original101/Finder/import and tempFS transactions are local real execution",
+  "Root_or_Windows_invocations": 0,
+  "production_GO": false
+}
