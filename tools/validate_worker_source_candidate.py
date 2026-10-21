@@ -89,6 +89,84 @@ FORWARD_PROGRAMS = {
     'runtime/maintenance/local01-forward213/windows_io.py': (26620, '665b72ad8fb2e62cbe812d948275201119d7337358bcb331e506f915a5d75be6'),
     'tools/root_ops/worker213/fixed197_Root_activation_abort_once.Source.py': (16267, '7946e342d7344eab2f00173cb35bf7fb817c7061fa0f8cf39df93e6380e7631c'),
 }
+A3_FORWARD = 'evidence/root101-owned-v2-A3-source-forward.json'
+A3_FORWARD_SHA = '23a798522fa79a74b707a45fc466ce2634e66bc138b17af7975a2dcca84ce25d'
+A3_PROGRAMS = {
+    'runtime/hub/qf_current_eligible_p_r8.py': (67939, '91397d1b25d9d7b702418a89cc619477dfe60ddc5e7e3664722ad2a4c1cb2c93'),
+    'runtime/hub/qf_current_eligible_issuer_r8.py': (18269, 'c29ed3a5e88c2e82cee32642e83487dc0981aaaaa3b9e9b32fef90bb63287185'),
+    'runtime/hub/qf_typed_migration_r2/loaded.py': (13142, '71eb91668f1076a13c704a037f7738bd575be98e969b21a2474792cbd5a5bca6'),
+}
+
+
+def a3_forward_map(root):
+    """A separate three-Source layer; the frozen local10 receipt stays intact."""
+    raw = checked(root, A3_FORWARD, 16384)
+    need(hashlib.sha256(raw).hexdigest() == A3_FORWARD_SHA, 'exact_A3_forward_pin')
+    value = json.loads(raw)
+    need(value['schema'] == 'R19_exact_A3_three_Root_Source_forward_v1' and
+         value['Source_only'] is True and value['runtime_GO'] is False and
+         value['production_actions_by_this_change'] is False and
+         value['Root_Source_count'] == 101 and value['unchanged_Root_Source'] == 98 and
+         value['unchanged_Worker_Source'] == 358 and
+         all(value[k] is False for k in ('old_originals_modified', 'Native10_changed',
+             'strategy_FT_market_cost_math_recomputed', 'finance_or_task_rows_changed')),
+         'finite_A3_Source_scope')
+    parent_ref = value['original_local10_forward']
+    parent_raw = checked(root, FORWARD, 16384)
+    need(parent_ref == dict(path=FORWARD, bytes=len(parent_raw), sha256=FORWARD_SHA),
+         'local10_forward_original_unchanged')
+    parent = json.loads(parent_raw)
+    prior = json.loads(checked(root, parent['refs']['root_build']['path'], 65536))
+    refs = value['refs']
+    need(set(refs) == {'root_freeze', 'root_build', 'root_profile', 'root_index',
+         'independent_Source_review', 'lineage', 'author_API_boundary', 'author_closure',
+         'builder_freeze', 'builder_P1'}, 'closed_A3_evidence')
+    for evidence in list(refs.values()) + [value['runtime_observations'][k] for k in
+            ('TLS_A3_argv_and_health', 'Worker213_same_generation_HB')]:
+        need(type(evidence) is dict and set(evidence) == {'path', 'bytes', 'sha256'} and
+             evidence['path'].startswith('evidence/') and
+             type(evidence['bytes']) is int and 0 < evidence['bytes'] <= 65536,
+             'A3_evidence_shape_bound')
+        body = checked(root, evidence['path'], 65536)
+        need((len(body), hashlib.sha256(body).hexdigest()) ==
+             (evidence['bytes'], evidence['sha256']), 'A3_evidence_whole')
+    current = json.loads(checked(root, refs['root_build']['path'], 65536))
+    need(set(current['files']) == set(prior['files']) and current['source_files'] == 101 and
+         current['unchanged_sources'] == 98 and current['roles'] == prior['roles'] and
+         current['service_API_separate'] == prior['service_API_separate'] and
+         list(current['immutable_data_artifacts'].values()) == list(prior['immutable_data_artifacts'].values()) and
+         current['runtime_GO'] is False and current['new_grant'] is False,
+         'A3_same101_API_data_roles')
+    changed = {n for n in current['files'] if current['files'][n] != prior['files'][n]}
+    need({'runtime/hub/' + n for n in changed} == set(A3_PROGRAMS) and
+         set(current['changed']) == changed, 'A3_exact_three_changed98_reused')
+    rows = value['programs']
+    need(type(rows) is list and len(rows) == 3 and {r['target'] for r in rows} == set(A3_PROGRAMS),
+         'A3_closed_targets')
+    result = {}
+    for row in rows:
+        name = row['target'].removeprefix('runtime/hub/')
+        need(set(row) == {'target', 'parent', 'current'} and row['parent'] == prior['files'][name] and
+             row['current'] == current['files'][name] and
+             (row['current']['bytes'], row['current']['sha256']) == A3_PROGRAMS[row['target']],
+             'A3_exact_parent_current')
+        result[row['target']] = dict(target=row['target'], **row['current'])
+    for label, field in (('root_profile', 'profile'), ('root_index', 'index')):
+        need({k: refs[label][k] for k in ('bytes', 'sha256')} == current[field],
+             'A3_profile_index_whole')
+    need(value['A3_RUN'] == current['source_directory'] and
+         value['API_Source_sha256'] == prior['service_API_separate']['sha256'] and
+         value['resource_reader_Source_sha256'] == prior['files']['qf_owned_leaf_resource_v2.py']['sha256'],
+         'A3_API_resource_unchanged')
+    builder = value['builder900']
+    need(builder['path'] == 'tools/source_build/owned_v2/build_original_threeleaf_subject_R2.Source.py' and
+         (builder['bytes'], builder['sha256']) ==
+         (28145, '334e3b03e8870c9579262b0bc54d88929f40f089d2db07a4beeec9c2f142128a'),
+         'fixed_builder900_Source')
+    body = checked(root, builder['path'])
+    need((len(body), hashlib.sha256(body).hexdigest()) == (builder['bytes'], builder['sha256']),
+         'builder900_whole')
+    return result
 
 
 def forward_map(root, original_rows, provenance_raw, original_Root_manifest):
@@ -337,6 +415,7 @@ def validate(root):
         extra.append(dict(target=row["target"], **{k: programs[row["source"]][k] for k in ("bytes", "sha256")}))
     all_rows = rows + hubs + support + ops + extra
     forwards = forward_map(root, all_rows, provenance_raw, root_manifest)
+    forwards.update(a3_forward_map(root))
     for historical_row in all_rows:
         row = forwards.get(historical_row["target"], historical_row)
         raw = checked(root, row["target"])
@@ -358,7 +437,7 @@ def validate(root):
             "excluded_external_inputs": 378 - mapped, "Hub_consumers": len(hubs), "native10_deduplicated": len(native_rows),
             "Source_support_files": len(support), "Root_operation_Source_files": len(ops),
             "finite_maintenance_programs": 3, "maintenance_runtime_adoption_proven": False,
-            "explicit_forward_Source_targets": len(forwards), "Root_Source_reused": 99,
+            "explicit_forward_Source_targets": len(forwards), "Root_Source_reused": 98,
             "Python_text_compiled_without_execution": py_count,
             "mapped_Source_bytes": source_bytes, "network_calls": 0,
             "business_module_imports": 0, "production_writes": 0,

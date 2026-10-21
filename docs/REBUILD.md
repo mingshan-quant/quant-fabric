@@ -25,3 +25,18 @@ python3 -I -B tests/test_entry_contract.py -v
 ## 新制品与实际采用
 
 当前206/Hub确切运行Source到Git/tag的缺口见[发布来源对账](RELEASE_PROVENANCE_GAP_R19.md)。新构建须绑定受保护main不可变tag/commit、依赖锁、可信清单及适用独审，沿原授权发布和消费者完成金丝雀、冒烟、实际加载与研究链回证。推送、静态编译、依赖安装或历史恢复均不代生产接受；生产秘密不进Agent。本页不启服务、模型调用或真钱。
+
+
+## A3有限Root源码重建
+
+当前A3层以[原local10资料](../evidence/root101-owned-v2-local10-source-forward.json)为父，输入只来自仓内canonical101、API f065、固定数据事实及原197依赖算法。输出目录须不存在，父目录必须是真实物理路径，且输出必须位于仓库外；脚本不部署或导入服务/Worker/签发入口。
+
+```sh
+python3 -I -B -S tools/source_build/owned_v2/rebuild_A3_RUN101.py --root . --output /absolute/physical/parent/new-A3-output
+python3 -I -B -S tests/test_owned_v2_A3_rebuild.py -v
+python3 -I -B -S tests/test_owned_v2_A3_contract.py -v
+python3 -I -B -S tests/test_owned_v2_api_compile_once.py
+python3 -I -B -S tests/test_owned_v2_A3_closure.py
+```
+
+实际离线对照锁定105个输出文件：101件源码、原策略事实、index、profile与构建清单，精确RUN451bb/profile745ac/index17db/manifest0586；构建端不产生新策略/FT事实、完整Worker包或运行采用证明。API测试使用固定源码的真实CodeType和原loader/selector，SDK Header以明确fixture覆盖。900秒构造器只有原下界1800→900，类型、上界与总预算门由独立纯负例核对，命令不生成实际Scope。

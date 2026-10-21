@@ -13,12 +13,19 @@ on:
       - 'evidence/worker212-*.json'
       - 'evidence/worker213-*.json'
       - 'evidence/root101-owned-v2-local10-*.json'
+      - 'evidence/root101-owned-v2-A3-*.json'
+      - 'evidence/owned-v2-A3/**'
+      - 'evidence/owned-v2-builder900/**'
+      - 'tools/source_build/owned_v2/**'
       - 'tools/root_ops/**'
       - 'runtime/maintenance/**'
       - 'tools/validate_worker_source_candidate.py'
       - 'tests/test_worker_source_contract.py'
       - 'tests/test_parent_participant_boot.py'
       - 'tests/test_owned_v2_inventory_budget.py'
+      - 'tests/test_owned_v2_A3_*.py'
+      - 'tests/test_owned_v2_api_compile_once.py'
+      - 'tests/source_fixtures/owned_v2/**'
       - '.github/workflows/worker-source-contract.yml'
   workflow_dispatch:
 permissions:
@@ -42,3 +49,7 @@ jobs:
           python3 -I -B tests/test_worker_source_contract.py -v
           python3 -I -B -S tests/test_parent_participant_boot.py
           python3 -I -B -S tests/test_owned_v2_inventory_budget.py -v
+          python3 -I -B -S tests/test_owned_v2_A3_contract.py -v
+          python3 -I -B -S tests/test_owned_v2_A3_rebuild.py -v
+          python3 -I -B -S tests/test_owned_v2_api_compile_once.py
+          python3 -I -B -S tests/test_owned_v2_A3_closure.py

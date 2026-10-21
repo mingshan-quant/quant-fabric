@@ -2,7 +2,7 @@
   "schema": "qf.r19-entry-author-validation.v1",
   "ok": true,
   "issues": [],
-  "local_link_targets_checked": 42,
+  "local_link_targets_checked": 49,
   "files": [
     {
       "path": "README.md",
@@ -21,8 +21,8 @@
     },
     {
       "path": "docs/CURRENT_STATE.md",
-      "bytes": 732,
-      "sha256": "5295cfaf866449ca6e712a7739a6608444d6dedc1016aaac13fc9c7cbe2fe051"
+      "bytes": 886,
+      "sha256": "d150c8e5ca78adc2f3bec2a769f7f990de55c6d6271cf6f8b563cd6ff2f09358"
     },
     {
       "path": "docs/ENGINEERING_CORE.md",
@@ -41,8 +41,8 @@
     },
     {
       "path": "docs/REBUILD.md",
-      "bytes": 3057,
-      "sha256": "2b3aa111a1bf1067c62a0ad68ae2d244133965c23be28072b0e09ccc67d64bec"
+      "bytes": 4257,
+      "sha256": "f37f51f0ec9ca6b482c7a6f72285f63f5e90b959697b7f88c266808322db2274"
     },
     {
       "path": "docs/VERSION_RELATIONSHIP.md",
@@ -51,13 +51,13 @@
     },
     {
       "path": "docs/RELEASE_PROVENANCE_GAP_R19.md",
-      "bytes": 3245,
-      "sha256": "490e7a0fdb2bcb3fbc1f0479dbf2c5eda9bfb839bcb813aecb7136ba044c8af3"
+      "bytes": 3861,
+      "sha256": "cf2cb2e038add9a98b55b7336f545a00e9a3c0c8bf57cc99276af7c757a388de"
     },
     {
       "path": "docs/WORKER213_SOURCE_CANDIDATE.md",
-      "bytes": 3475,
-      "sha256": "260ba81e4c7de9f42183e017373d7ec8b4251408eb812ee98dcadb165c3181d3"
+      "bytes": 4819,
+      "sha256": "0de0ff3325bcb7b9de85b69d1fa0d2d218717e179e4129bd32843c014563367e"
     },
     {
       "path": "docs/sop/SOP-2.20-CORE-CANDIDATE.md",
@@ -71,8 +71,8 @@
     },
     {
       "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "bytes": 3420,
-      "sha256": "25f8ac6dcfbfe88e919fbe62ea7d6946d64b5f66e3a851ba8099d9e432d6a2fb"
+      "bytes": 3821,
+      "sha256": "76b6a6d0cf31e301ecf1cd63775fbf8364db61307cdd9519af8bafa2c8a801f5"
     },
     {
       "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",

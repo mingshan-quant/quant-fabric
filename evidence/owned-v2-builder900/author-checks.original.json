@@ -1,0 +1,103 @@
+{
+  "schema": "r19_builder_900s_constructor_only_checks_r1",
+  "executed_at": "2026-10-21T11:10:10.938798+00:00",
+  "python": "3.11.15 (main, Jun  2 2026, 22:36:57) [Clang 22.1.3 ]",
+  "actual_guard_cases": [
+    {
+      "value": 898,
+      "type": "int",
+      "parent": "original_threeleaf_subject:EXPLICIT_FINITE_EPOCH_TIME",
+      "candidate": "original_threeleaf_subject:EXPLICIT_FINITE_EPOCH_TIME"
+    },
+    {
+      "value": 899,
+      "type": "int",
+      "parent": "original_threeleaf_subject:EXPLICIT_FINITE_EPOCH_TIME",
+      "candidate": "original_threeleaf_subject:EXPLICIT_FINITE_EPOCH_TIME"
+    },
+    {
+      "value": 900,
+      "type": "int",
+      "parent": "original_threeleaf_subject:EXPLICIT_FINITE_EPOCH_TIME",
+      "candidate": "ACCEPT"
+    },
+    {
+      "value": 1799,
+      "type": "int",
+      "parent": "original_threeleaf_subject:EXPLICIT_FINITE_EPOCH_TIME",
+      "candidate": "ACCEPT"
+    },
+    {
+      "value": 1800,
+      "type": "int",
+      "parent": "ACCEPT",
+      "candidate": "ACCEPT"
+    },
+    {
+      "value": 28800,
+      "type": "int",
+      "parent": "ACCEPT",
+      "candidate": "ACCEPT"
+    },
+    {
+      "value": 28801,
+      "type": "int",
+      "parent": "original_threeleaf_subject:EXPLICIT_FINITE_EPOCH_TIME",
+      "candidate": "original_threeleaf_subject:EXPLICIT_FINITE_EPOCH_TIME"
+    },
+    {
+      "value": true,
+      "type": "bool",
+      "parent": "original_threeleaf_subject:EXPLICIT_FINITE_EPOCH_TIME",
+      "candidate": "original_threeleaf_subject:EXPLICIT_FINITE_EPOCH_TIME"
+    },
+    {
+      "value": 900.0,
+      "type": "float",
+      "parent": "original_threeleaf_subject:EXPLICIT_FINITE_EPOCH_TIME",
+      "candidate": "original_threeleaf_subject:EXPLICIT_FINITE_EPOCH_TIME"
+    },
+    {
+      "value": null,
+      "type": "NoneType",
+      "parent": "original_threeleaf_subject:EXPLICIT_FINITE_EPOCH_TIME",
+      "candidate": "original_threeleaf_subject:EXPLICIT_FINITE_EPOCH_TIME"
+    },
+    {
+      "seconds": 900,
+      "fixture_start_offset_seconds": -301,
+      "candidate": "original_threeleaf_subject:EXPLICIT_FINITE_EPOCH_TIME"
+    },
+    {
+      "seconds": 900,
+      "fixture_start_offset_seconds": -300,
+      "candidate": "ACCEPT"
+    },
+    {
+      "seconds": 900,
+      "fixture_start_offset_seconds": 3600,
+      "candidate": "ACCEPT"
+    },
+    {
+      "seconds": 900,
+      "fixture_start_offset_seconds": 3601,
+      "candidate": "original_threeleaf_subject:EXPLICIT_FINITE_EPOCH_TIME"
+    }
+  ],
+  "one_numeric_AST_delta_and_other_AST_equal": true,
+  "actual_original_runtime_validate_limits_900": true,
+  "runtime_epoch_plan_Source_constraints": "g399-403 preserves monotone finite windows and row limits<=scope; max_epoch900 is within original60..86400. No Root plan/grant constructed.",
+  "Owner_upper_ref": {
+    "bytes": 14122,
+    "sha256": "4acbb2e7b3787e9f4af4e0cd7fd5083316d3925fb9e969c57b66a8a9ac9d9b99",
+    "minimum1800_or_epoch_minimum_found": false
+  },
+  "unchanged_total_caps": {
+    "executions": 3,
+    "CPU_seconds": 540,
+    "persistent_bytes": 805306368,
+    "paid_API": 0
+  },
+  "Source_parent_unchanged": true,
+  "qualification": "AUTHOR_CONSTRUCTION_CHECKS_ONLY; independent review and actual adoption PENDING; no Root/Native/Worker/clock/oldticket change"
+}
