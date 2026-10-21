@@ -3568,5 +3568,36 @@
       "sha256": "dfbf496ae9913d3ae0a1ef88ca286f3f0405090844a3f2fe04d920d9341baae4"
     },
     "actual_windows_execution": false
+  },
+  "corrective_publication_Source": {
+    "manifest": {
+      "path": "evidence/worker213-corrective-publication-freeze.original.json",
+      "bytes": 1721,
+      "sha256": "d83e5a659a1488ddf3bf417590b703317604cef1cb2c287dcc9eeeb870f80135"
+    },
+    "review": {
+      "path": "evidence/worker213-corrective-publication-review.original.json",
+      "bytes": 6394,
+      "sha256": "32b1483ab0d8d35322267d3d7abc56ec14eb496ad19bca1abd9929551fb85097"
+    },
+    "programs": [
+      {
+        "source": "publish_corrective213.Source.py",
+        "target": "tools/root_ops/worker213/corrective-publication/publish_corrective213.Source.py"
+      },
+      {
+        "source": "corrective213_guard.Source.py",
+        "target": "tools/root_ops/worker213/corrective-publication/corrective213_guard.Source.py"
+      },
+      {
+        "source": "original197_binding_readonly.Source.py",
+        "target": "tools/root_ops/worker213/corrective-publication/original197_binding_readonly.Source.py"
+      },
+      {
+        "source": "bind_corrective213_source.Source.py",
+        "target": "tools/root_ops/worker213/corrective-publication/bind_corrective213_source.Source.py"
+      }
+    ],
+    "actual_publication": false
   }
 }

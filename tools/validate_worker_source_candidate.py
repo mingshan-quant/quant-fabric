@@ -221,6 +221,29 @@ def validate(root):
          (len(raw), hashlib.sha256(raw).hexdigest()) == (mr["bytes"], mr["sha256"]) ==
          (6129, "dfbf496ae9913d3ae0a1ef88ca286f3f0405090844a3f2fe04d920d9341baae4"),
          "maintenance_independent_Source_review")
+    publication = provenance["corrective_publication_Source"]
+    pref = publication["manifest"]
+    praw = checked(root, pref["path"], 8192)
+    need(pref["path"] == "evidence/worker213-corrective-publication-freeze.original.json" and
+         (len(praw), hashlib.sha256(praw).hexdigest()) == (pref["bytes"], pref["sha256"]) ==
+         (1721, "d83e5a659a1488ddf3bf417590b703317604cef1cb2c287dcc9eeeb870f80135"),
+         "corrective_publication_frozen_Source")
+    pr = publication["review"]
+    raw = checked(root, pr["path"], 16384)
+    need(pr["path"] == "evidence/worker213-corrective-publication-review.original.json" and
+         (len(raw), hashlib.sha256(raw).hexdigest()) == (pr["bytes"], pr["sha256"]) ==
+         (6394, "32b1483ab0d8d35322267d3d7abc56ec14eb496ad19bca1abd9929551fb85097"),
+         "corrective_publication_independent_review")
+    programs = json.loads(praw)["files"]
+    prows = publication["programs"]
+    need(len(prows) == 4 and {r["source"] for r in prows} == {
+         "publish_corrective213.Source.py", "corrective213_guard.Source.py",
+         "original197_binding_readonly.Source.py", "bind_corrective213_source.Source.py"} and
+         publication["actual_publication"] is False, "corrective_publication_Source_scope")
+    for row in prows:
+        need(row["target"] == "tools/root_ops/worker213/corrective-publication/" + row["source"],
+             "corrective_publication_canonical_target")
+        extra.append(dict(target=row["target"], **{k: programs[row["source"]][k] for k in ("bytes", "sha256")}))
     for row in rows + hubs + support + ops + extra:
         raw = checked(root, row["target"])
         need(len(raw) == row["bytes"] and hashlib.sha256(raw).hexdigest() == row["sha256"],
