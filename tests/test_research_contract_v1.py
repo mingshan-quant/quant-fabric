@@ -1,5 +1,6 @@
 """Named isolated tests; synthetic keys/samples, no live imports or credentials."""
 import copy
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 import importlib.util
 import io
@@ -14,7 +15,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from producer.contract_v1 import (ContractError, canonical, identity_hash, sha256,
-    sign, strict_json, validate_manifest, validate_summary)
+    sign, strict_json, validate_manifest, validate_summary, verify)
 from executor.intake_v1 import Intake, unpack, validate_contents
 from producer.package_v1 import build
 
@@ -106,6 +107,16 @@ class Canonical(unittest.TestCase):
         with self.assertRaises(ContractError): unpack(b"x" * 2_000_001)
 
 
+    def test_shared_additional_raw_json_encoding_rejects(self):
+        vectors = json.loads((ROOT / "producer/contract_vectors_v1.json").read_bytes())
+        for row in vectors["reject_json_additional"]:
+            with self.subTest(name=row["name"]):
+                raw = bytes.fromhex(row["raw_hex"]) if "raw_hex" in row else row["raw_utf8"].encode()
+                with self.assertRaises(ContractError) as e:
+                    strict_json(raw)
+                self.assertEqual(str(e.exception), row["expected_error"])
+
+
 @unittest.skipUnless(CRYPTO, "existing cryptography unavailable; no installation; signing UNVERIFIED")
 class SignedIntake(unittest.TestCase):
     def setUp(self):
@@ -140,6 +151,22 @@ class SignedIntake(unittest.TestCase):
         self.assertEqual(result["checks"]["code_isolation"], "NOT_LOADED")
         self.assertFalse(result["checks"]["profitability_accepted"])
         self.assertFalse(hasattr(self.store, "mark_live"))
+
+    def test_retention_count_bytes_and_free_space_do_not_poison_identity(self):
+        from types import SimpleNamespace
+        self.register()
+        for field, limit in (("MAX_STORED_PACKAGES", 0), ("MAX_STORED_ARCHIVE_BYTES", len(self.raw)-1)):
+            with patch("executor.intake_v1." + field, limit), self.assertRaisesRegex(ContractError, "intake_capacity_reached"):
+                self.store.package(self.raw)
+        with patch("executor.intake_v1.os.statvfs", return_value=SimpleNamespace(f_bavail=0, f_frsize=4096)):
+            with self.assertRaisesRegex(ContractError, "intake_capacity_reached"): self.store.package(self.raw)
+        accepted = self.store.package(self.raw)
+        with patch("executor.intake_v1.MAX_STORED_PACKAGES", 0):
+            duplicate = self.store.package(self.raw)
+        self.assertTrue(duplicate["duplicate"])
+        self.assertEqual(accepted["receipt_id"], duplicate["receipt_id"])
+        with self.store.connect() as c:
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM packages").fetchone()[0], 1)
 
     def test_same_package_once_and_restart_preserves_receipt(self):
         self.register(); first = self.store.package(self.raw)
@@ -215,6 +242,77 @@ class SignedIntake(unittest.TestCase):
     def test_no_dryrun_promotion_without_isolation_and_execution(self):
         self.register(); self.store.package(self.raw)
         with self.assertRaises(ContractError): self.store.mark_dryrun(identity_hash(self.m), {"isolation": "UNKNOWN"})
+
+
+
+@unittest.skipUnless(CRYPTO, "existing cryptography unavailable; no installation; fixed signatures UNVERIFIED")
+class SharedSignedVectors(unittest.TestCase):
+    def setUp(self):
+        self.v = json.loads((ROOT / "producer/contract_vectors_v1.json").read_bytes())
+        self.row = self.v["signed_manifest"]
+        self.now = datetime.fromisoformat(self.row["verification_time"].replace("Z", "+00:00"))
+        self.pub = self.v["test_key"]["public_key_hex"]
+
+    def assert_contract_result(self, expected, operation):
+        if expected == "PASS":
+            operation()
+        else:
+            with self.assertRaises(ContractError) as e:
+                operation()
+            self.assertEqual(str(e.exception), expected)
+
+    def test_public_test_seed_full_canonical_bytes_and_signature(self):
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+        key = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(self.v["test_key"]["seed_hex"]))
+        self.assertEqual(key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex(), self.pub)
+        m = self.row["manifest"]
+        body = canonical({k:v for k,v in m.items() if k != "signature"})
+        self.assertEqual(body.decode(), self.row["unsigned_canonical_utf8"])
+        self.assertEqual(body.hex(), self.row["unsigned_canonical_hex"])
+        self.assertEqual(sha256(body), self.row["unsigned_sha256"])
+        self.assertEqual(key.sign(body).hex(), self.row["signature_hex"])
+        self.assertEqual(m["signature"], self.row["signature_hex"])
+        validate_manifest(m, now=self.now)
+        verify(m, self.pub)
+
+    def test_shared_signature_encoding_tamper_key_and_expiry_counterexamples(self):
+        for row in self.v["signed_manifest_negative"]:
+            with self.subTest(name=row["name"]):
+                m = copy.deepcopy(self.row["manifest"])
+                m.update(row["manifest_changes"])
+                self.assertEqual(identity_hash(m), row["expected_unsigned_sha256"])
+                self.assert_contract_result(row["expected_validate"], lambda: validate_manifest(m, now=self.now))
+                self.assert_contract_result(row["expected_verify"], lambda: verify(m, row.get("public_key_hex", self.pub)))
+
+    def test_fixed_package_raw_evidence_and_duplicate_one_receipt(self):
+        m = self.row["manifest"]
+        files = {k:v.encode() for k,v in self.v["package_fixture"]["files_utf8"].items()}
+        self.assertIn(b'"profit": -0.125', files["evidence.json"])
+        self.assertEqual(validate_contents(m, files)["qualification"], "UNKNOWN")
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w") as z:
+            for name, raw in files.items():
+                z.writestr(name, raw)
+            z.writestr("manifest.json", canonical(m))
+        with tempfile.TemporaryDirectory() as d:
+            store = Intake(Path(d).resolve() / "intake")
+            # Only offline fixture clock is frozen; no production clock override.
+            with patch("executor.intake_v1.validate_manifest", side_effect=lambda x: validate_manifest(x, now=self.now)):
+                store.register(m["producer_id"], self.pub, m,
+                               trusted_receipt_sha256="a" * 64, receiver="Main")
+                first = store.package(out.getvalue())
+                second = Intake(store.directory).package(out.getvalue())
+            expected = self.v["package_fixture"]
+            self.assertEqual(first["receipt_id"], expected["expected_receipt_id"])
+            self.assertEqual(first["receipt_id"], second["receipt_id"])
+            self.assertEqual(first["status"], expected["expected_first_status"])
+            self.assertEqual(second["status"], expected["expected_duplicate_status"])
+            self.assertFalse(first["duplicate"])
+            self.assertTrue(second["duplicate"])
+            with store.connect() as c:
+                self.assertEqual(c.execute("SELECT COUNT(*) FROM packages").fetchone()[0], expected["expected_package_rows"])
+                self.assertEqual(c.execute("SELECT status FROM events ORDER BY id").fetchall(), [("RECEIVED",), ("VERIFIED",)])
 
 
 if __name__ == "__main__": unittest.main()

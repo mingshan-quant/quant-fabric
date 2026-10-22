@@ -37,5 +37,724 @@
     "{\"中\":1}",
     "{\"a\":\"\\ud800\"}",
     "{\"a\":\"\\uffff\"}"
-  ]
+  ],
+  "test_key": {
+    "purpose": "PUBLIC FIXED TEST KEY ONLY; RFC8032 section 7.1 first-vector seed; NEVER production",
+    "algorithm": "Ed25519",
+    "seed_hex": "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
+    "public_key_hex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+    "pkcs8_prefix_hex": "302e020100300506032b657004220420"
+  },
+  "signed_manifest": {
+    "name": "complete-authentic-manifest",
+    "verification_time": "2026-10-22T00:30:00Z",
+    "manifest": {
+      "schema_version": 1,
+      "producer_id": "PUBLIC-vector-only",
+      "package_version": "vector-1",
+      "test": true,
+      "strategy_class": "VectorTestStrategy",
+      "generated_at": "2026-10-22T00:00:00Z",
+      "expires_at": "2026-10-22T01:00:00Z",
+      "files": {
+        "strategy.py": {
+          "bytes": 82,
+          "sha256": "78cdc8b0864162db273c88d0209720bafd027c65920e73c6e4318d497614a4f6"
+        },
+        "params.json": {
+          "bytes": 3,
+          "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+        },
+        "config_fragment.json": {
+          "bytes": 111,
+          "sha256": "efbd7e06649be06d5254acb9929f8c3597c0792e30ef01625d3cc6d602202de5"
+        },
+        "evidence.json": {
+          "bytes": 505,
+          "sha256": "2295db6b2504c6920b8c02c54c7b90636a569e5716933c020678061fd2116237"
+        }
+      },
+      "signature": "6a090631bd6d3b3e8e9193eafd89ec404cb4f0105d8b65aae9edf76e1bc68985882906eb3cfd06bb5560979b8048f1fa57bb5d8cf73921b9b31aac4e7f0b0c09"
+    },
+    "unsigned_canonical_utf8": "{\"expires_at\":\"2026-10-22T01:00:00Z\",\"files\":{\"config_fragment.json\":{\"bytes\":111,\"sha256\":\"efbd7e06649be06d5254acb9929f8c3597c0792e30ef01625d3cc6d602202de5\"},\"evidence.json\":{\"bytes\":505,\"sha256\":\"2295db6b2504c6920b8c02c54c7b90636a569e5716933c020678061fd2116237\"},\"params.json\":{\"bytes\":3,\"sha256\":\"ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356\"},\"strategy.py\":{\"bytes\":82,\"sha256\":\"78cdc8b0864162db273c88d0209720bafd027c65920e73c6e4318d497614a4f6\"}},\"generated_at\":\"2026-10-22T00:00:00Z\",\"package_version\":\"vector-1\",\"producer_id\":\"PUBLIC-vector-only\",\"schema_version\":1,\"strategy_class\":\"VectorTestStrategy\",\"test\":true}",
+    "unsigned_canonical_hex": "7b22657870697265735f6174223a22323032362d31302d32325430313a30303a30305a222c2266696c6573223a7b22636f6e6669675f667261676d656e742e6a736f6e223a7b226279746573223a3131312c22736861323536223a2265666264376530363634396265303664353235346163623939323966386333353937633037393265333065663031363235643363633664363032323032646535227d2c2265766964656e63652e6a736f6e223a7b226279746573223a3530352c22736861323536223a2232323935646236623235303463363932306238633032633534633762393036333661353639653537313639333363303230363738303631666432313136323337227d2c22706172616d732e6a736f6e223a7b226279746573223a332c22736861323536223a2263613364313633626162303535333831383237323236313430353638663362656637656161633138376365626437363837386530623633653965343432333536227d2c2273747261746567792e7079223a7b226279746573223a38322c22736861323536223a2237386364633862303836343136326462323733633838643032303937323062616664303237633635393230653733633665343331386434393736313461346636227d7d2c2267656e6572617465645f6174223a22323032362d31302d32325430303a30303a30305a222c227061636b6167655f76657273696f6e223a22766563746f722d31222c2270726f64756365725f6964223a225055424c49432d766563746f722d6f6e6c79222c22736368656d615f76657273696f6e223a312c2273747261746567795f636c617373223a22566563746f72546573745374726174656779222c2274657374223a747275657d",
+    "unsigned_sha256": "52f45916f81e7e29d55b142144fa3db00f29e86d00ca101f942a5be736aaa683",
+    "signature_hex": "6a090631bd6d3b3e8e9193eafd89ec404cb4f0105d8b65aae9edf76e1bc68985882906eb3cfd06bb5560979b8048f1fa57bb5d8cf73921b9b31aac4e7f0b0c09",
+    "expected_validate": "PASS",
+    "expected_verify": "PASS"
+  },
+  "signed_manifest_negative": [
+    {
+      "name": "tampered-package-version",
+      "manifest_changes": {
+        "package_version": "vector-TAMPERED"
+      },
+      "expected_validate": "PASS",
+      "expected_verify": "signature_invalid",
+      "expected_unsigned_sha256": "034de35328dbff9cb5a3f09cd5f402b16212f016caa6929ee2b46c8f066c0afb"
+    },
+    {
+      "name": "expired-authentic-manifest",
+      "manifest_changes": {
+        "expires_at": "2026-10-22T00:29:59Z",
+        "signature": "2081e41f9ec0218538dfb5a66fc3dc8b73040f1e4c63718967bf7430e519ade5d8e6ff701cdca7bc418bcf9085b508805bb5509471a65ae8ce39b83cbf8bea08"
+      },
+      "expected_validate": "manifest_expired_or_future",
+      "expected_verify": "PASS",
+      "expected_unsigned_sha256": "8fc85c3037843e29b6312c10e2ae49405906fbd031b1d355a670919fbadcb6cb"
+    },
+    {
+      "name": "test-boolean-encoded-as-string",
+      "manifest_changes": {
+        "test": "true",
+        "signature": "a2bb9955cd95642f231859f162a70e38a8c417adc719f5e5bc349234358f4e4791d04ced0c27d07488c0e3b4f834115969610d228f28a26384dc1318750f200a"
+      },
+      "expected_validate": "manifest_class_or_test",
+      "expected_verify": "PASS",
+      "expected_unsigned_sha256": "530e7912bfd76a71f7450576ff812a40a067763d91fadacb9fadd70cdd1582b1"
+    },
+    {
+      "name": "schema-version-encoded-as-string",
+      "manifest_changes": {
+        "schema_version": "1",
+        "signature": "7b1659d236a6804c22f897d60595a2595de5a56065c1ce9ff9a2b001c6429676c20e48afff86f061814efed769828a94792fe02762c6d684f5e33ecb5e386c0f"
+      },
+      "expected_validate": "manifest_schema",
+      "expected_verify": "PASS",
+      "expected_unsigned_sha256": "61041315a12a69513caed50207e29a11e32e3be1cd3b6a7ef20defdd303ae09f"
+    },
+    {
+      "name": "utc-offset-instead-of-z",
+      "manifest_changes": {
+        "generated_at": "2026-10-22T00:00:00+00:00",
+        "signature": "d329fef5116c6123907f03c8132ddbb99d4c3c69bbbf277276a3b531187a329e47f70ce7aa517e98749ba558f5ce05d615312a9e303a05fbeba9ed60bfb03606"
+      },
+      "expected_validate": "utc_z_required",
+      "expected_verify": "PASS",
+      "expected_unsigned_sha256": "2b8171a31616f560dc28931c43fb2692942af0050e2f4cef7d66f8bdb223e6ac"
+    },
+    {
+      "name": "future-authentic-manifest",
+      "manifest_changes": {
+        "generated_at": "2026-10-22T00:31:01Z",
+        "signature": "a9ce396a8dfb01cd2eaaf0162937a494b6d91634ed9ddac9153b2fa769132a0a632b2caa5e456aa8e49df0d2701da93d80d4b8faae0c8f21ba2325db940aad0b"
+      },
+      "expected_validate": "manifest_expired_or_future",
+      "expected_verify": "PASS",
+      "expected_unsigned_sha256": "70fa78bb6f7148f8da05029246d25206f5b102f1f4b18c59350e110acb875a8a"
+    },
+    {
+      "name": "wrong-public-key",
+      "manifest_changes": {},
+      "public_key_hex": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+      "expected_validate": "PASS",
+      "expected_verify": "signature_invalid",
+      "expected_unsigned_sha256": "52f45916f81e7e29d55b142144fa3db00f29e86d00ca101f942a5be736aaa683"
+    },
+    {
+      "name": "uppercase-public-key",
+      "manifest_changes": {},
+      "public_key_hex": "D75A980182B10AB7D54BFED3C964073A0EE172F3DAA62325AF021A68F707511A",
+      "expected_validate": "PASS",
+      "expected_verify": "public_key_format",
+      "expected_unsigned_sha256": "52f45916f81e7e29d55b142144fa3db00f29e86d00ca101f942a5be736aaa683"
+    },
+    {
+      "name": "base64url-public-key",
+      "manifest_changes": {},
+      "public_key_hex": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+      "expected_validate": "PASS",
+      "expected_verify": "public_key_format",
+      "expected_unsigned_sha256": "52f45916f81e7e29d55b142144fa3db00f29e86d00ca101f942a5be736aaa683"
+    },
+    {
+      "name": "uppercase-signature",
+      "manifest_changes": {
+        "signature": "6A090631BD6D3B3E8E9193EAFD89EC404CB4F0105D8B65AAE9EDF76E1BC68985882906EB3CFD06BB5560979B8048F1FA57BB5D8CF73921B9B31AAC4E7F0B0C09"
+      },
+      "public_key_hex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "expected_validate": "PASS",
+      "expected_verify": "signature_format",
+      "expected_unsigned_sha256": "52f45916f81e7e29d55b142144fa3db00f29e86d00ca101f942a5be736aaa683"
+    },
+    {
+      "name": "base64url-signature",
+      "manifest_changes": {
+        "signature": "agkGMb1tOz6OkZPq_YnsQEy08BBdi2Wq6e33bhvGiYWIKQbrPP0Gu1Vgl5uASPH6V7tdjPc5IbmzGqxOfwsMCQ"
+      },
+      "public_key_hex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "expected_validate": "PASS",
+      "expected_verify": "signature_format",
+      "expected_unsigned_sha256": "52f45916f81e7e29d55b142144fa3db00f29e86d00ca101f942a5be736aaa683"
+    }
+  ],
+  "package_fixture": {
+    "files_utf8": {
+      "strategy.py": "# PUBLIC SYNTHETIC VECTOR; NEVER IMPORT OR EXECUTE\nclass VectorTestStrategy: pass\n",
+      "params.json": "{}\n",
+      "config_fragment.json": "{\"leverage_max\":3,\"margin_mode\":\"isolated\",\"pairs\":[\"BNB/USDT:USDT\"],\"timeframe\":\"5m\",\"trading_mode\":\"futures\"}",
+      "evidence.json": "{\n  \"data_interval\": \"SYNTHETIC_FIXED_VECTOR_ONLY\",\n  \"data_sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\",\n  \"freqtrade_version\": \"2026.9\",\n  \"fee_basis\": \"SYNTHETIC_FIXED_VECTOR_ONLY\",\n  \"funding_basis\": \"SYNTHETIC_FIXED_VECTOR_ONLY\",\n  \"trade_count\": 0,\n  \"profit\": -0.125,\n  \"max_drawdown\": 0.125,\n  \"walk_forward\": \"UNKNOWN\",\n  \"double_cost\": \"UNKNOWN\",\n  \"lookahead\": \"UNKNOWN\",\n  \"recursive\": \"UNKNOWN\",\n  \"decision\": \"TEST\",\n  \"generated_at\": \"2026-10-22T00:00:00Z\"\n}\n"
+    },
+    "expected_receipt_id": "package-52f45916f81e7e29d55b142144fa3db00f29e86d00ca101f942a5be736aaa683",
+    "expected_first_status": "VERIFIED",
+    "expected_duplicate_status": "VERIFIED",
+    "expected_package_rows": 1,
+    "note": "Fixed verification_time is for offline vectors only. Production must use current UTC. Raw evidence decimal bytes are hash-bound, never canonicalized."
+  },
+  "reject_json_additional": [
+    {
+      "name": "utf8-bom",
+      "raw_hex": "efbbbf7b7d",
+      "expected_error": "json_bytes_or_limit"
+    },
+    {
+      "name": "invalid-utf8",
+      "raw_hex": "7b2261223a22ff227d",
+      "expected_error": "invalid_json"
+    },
+    {
+      "name": "negative-zero-float",
+      "raw_utf8": "{\"a\":-0.0}",
+      "expected_error": "float_or_constant_forbidden"
+    },
+    {
+      "name": "nested-duplicate-key",
+      "raw_utf8": "{\"a\":{\"x\":1,\"x\":2}}",
+      "expected_error": "duplicate_key"
+    }
+  ],
+  "source_provenance": {
+    "previous_vectors_sha256": "419e18f883f34325aa9397e4f2fa83ccfb2745ebb177e18368ed69a8c816d322",
+    "original_positive_count": 2,
+    "original_reject_json_count": 9,
+    "generator": "agent-vectors/generate_candidate.py",
+    "signer": "installed Node standard node:crypto; no npm or pip"
+  },
+  "summary_v2": {
+    "schema_version": 2,
+    "test_key_ref": "test_key",
+    "purpose": "PUBLIC deterministic offline vectors only; production uses actual UTC and registered keys",
+    "business_window": "business_date closes at JST07:00; [previous JST07:00,current JST07:00); risk day stays UTC00",
+    "envelopes": [
+      {
+        "name": "normal-jst-window",
+        "envelope": {
+          "schema_version": 2,
+          "producer_id": "PUBLIC-vector-only",
+          "report": {
+            "business_date": "2026-10-23",
+            "window_start": "2026-10-21T22:00:00Z",
+            "window_end": "2026-10-22T22:00:00Z",
+            "event_at": "2026-10-22T22:00:00Z",
+            "revision": 1,
+            "previous_report_sha256": "",
+            "summary": {
+              "research_count": 3,
+              "keep_count": 0,
+              "reject_count": 3,
+              "effective_bytes": 1234,
+              "first_blocker": "UNKNOWN",
+              "next_step": "WAIT_NEW_CLOSE"
+            }
+          },
+          "body_sha256": "cb37d01daad3bd41749a13aff181ca27b6e88abea3c3540d00e4ebd351c4a84d",
+          "sent_at": "2026-10-22T22:05:00Z",
+          "nonce": "v2-normal",
+          "signature": "3f5fcdedd4a8df4ca1c1cbc68d1a71f78ed304c185e24600276c82fd4cad229e5a489aa62310d1dbf03f84ca0d6d1edac1b603ea4bcf47073db7624732818703"
+        },
+        "unsigned_canonical_utf8": "{\"body_sha256\":\"cb37d01daad3bd41749a13aff181ca27b6e88abea3c3540d00e4ebd351c4a84d\",\"nonce\":\"v2-normal\",\"producer_id\":\"PUBLIC-vector-only\",\"report\":{\"business_date\":\"2026-10-23\",\"event_at\":\"2026-10-22T22:00:00Z\",\"previous_report_sha256\":\"\",\"revision\":1,\"summary\":{\"effective_bytes\":1234,\"first_blocker\":\"UNKNOWN\",\"keep_count\":0,\"next_step\":\"WAIT_NEW_CLOSE\",\"reject_count\":3,\"research_count\":3},\"window_end\":\"2026-10-22T22:00:00Z\",\"window_start\":\"2026-10-21T22:00:00Z\"},\"schema_version\":2,\"sent_at\":\"2026-10-22T22:05:00Z\"}",
+        "unsigned_sha256": "b3cd147053ac97d70665032c16c1b8bcf4cf44b90e47c127d906873fed1604f6",
+        "expected_validate": "PASS",
+        "expected_verify": "PASS",
+        "expected_receipt_id": "daily-v2-48c6b156e50ef144a1a32382763c7f7e34c75b3cd9f19b1316b462c1e258d712"
+      },
+      {
+        "name": "late-new-transport",
+        "envelope": {
+          "schema_version": 2,
+          "producer_id": "PUBLIC-vector-only",
+          "report": {
+            "business_date": "2026-10-23",
+            "window_start": "2026-10-21T22:00:00Z",
+            "window_end": "2026-10-22T22:00:00Z",
+            "event_at": "2026-10-22T22:00:00Z",
+            "revision": 1,
+            "previous_report_sha256": "",
+            "summary": {
+              "research_count": 3,
+              "keep_count": 0,
+              "reject_count": 3,
+              "effective_bytes": 1234,
+              "first_blocker": "UNKNOWN",
+              "next_step": "WAIT_NEW_CLOSE"
+            }
+          },
+          "body_sha256": "cb37d01daad3bd41749a13aff181ca27b6e88abea3c3540d00e4ebd351c4a84d",
+          "sent_at": "2026-10-25T22:05:00Z",
+          "nonce": "v2-late-fresh",
+          "signature": "d17793984de81817015fdaa5ff42c9fa1cb64e04dec2cedc605c53686f963b2e91577d4e81a7e3b24561685f708a0aea876fc67f66a5237cecbbc3a837154901"
+        },
+        "unsigned_canonical_utf8": "{\"body_sha256\":\"cb37d01daad3bd41749a13aff181ca27b6e88abea3c3540d00e4ebd351c4a84d\",\"nonce\":\"v2-late-fresh\",\"producer_id\":\"PUBLIC-vector-only\",\"report\":{\"business_date\":\"2026-10-23\",\"event_at\":\"2026-10-22T22:00:00Z\",\"previous_report_sha256\":\"\",\"revision\":1,\"summary\":{\"effective_bytes\":1234,\"first_blocker\":\"UNKNOWN\",\"keep_count\":0,\"next_step\":\"WAIT_NEW_CLOSE\",\"reject_count\":3,\"research_count\":3},\"window_end\":\"2026-10-22T22:00:00Z\",\"window_start\":\"2026-10-21T22:00:00Z\"},\"schema_version\":2,\"sent_at\":\"2026-10-25T22:05:00Z\"}",
+        "unsigned_sha256": "2e0c9e69773e15594ebae97d0bb527d2a1271f15f7db1b31c03c2af99c1f196a",
+        "expected_validate": "PASS",
+        "expected_verify": "PASS",
+        "expected_receipt_id": "daily-v2-48c6b156e50ef144a1a32382763c7f7e34c75b3cd9f19b1316b462c1e258d712"
+      },
+      {
+        "name": "correction-revision-2",
+        "envelope": {
+          "schema_version": 2,
+          "producer_id": "PUBLIC-vector-only",
+          "report": {
+            "business_date": "2026-10-23",
+            "window_start": "2026-10-21T22:00:00Z",
+            "window_end": "2026-10-22T22:00:00Z",
+            "event_at": "2026-10-22T22:06:00Z",
+            "revision": 2,
+            "previous_report_sha256": "cb37d01daad3bd41749a13aff181ca27b6e88abea3c3540d00e4ebd351c4a84d",
+            "summary": {
+              "research_count": 3,
+              "keep_count": 0,
+              "reject_count": 3,
+              "effective_bytes": 2345,
+              "first_blocker": "UNKNOWN",
+              "next_step": "WAIT_NEW_CLOSE"
+            }
+          },
+          "body_sha256": "c93bb4871c8cc3453202207bc8d4c055103706c16a09b69d3af2367ee67f710b",
+          "sent_at": "2026-10-22T22:07:00Z",
+          "nonce": "v2-correction",
+          "signature": "985bcae9ba1ecf1accd8fdce067d5e9159dd6724f92228912555b8d16afa341ebadd62572f4de05036de2916c2c753bbd6656c172b46ce0a4a7ea76158b1ab0f"
+        },
+        "unsigned_canonical_utf8": "{\"body_sha256\":\"c93bb4871c8cc3453202207bc8d4c055103706c16a09b69d3af2367ee67f710b\",\"nonce\":\"v2-correction\",\"producer_id\":\"PUBLIC-vector-only\",\"report\":{\"business_date\":\"2026-10-23\",\"event_at\":\"2026-10-22T22:06:00Z\",\"previous_report_sha256\":\"cb37d01daad3bd41749a13aff181ca27b6e88abea3c3540d00e4ebd351c4a84d\",\"revision\":2,\"summary\":{\"effective_bytes\":2345,\"first_blocker\":\"UNKNOWN\",\"keep_count\":0,\"next_step\":\"WAIT_NEW_CLOSE\",\"reject_count\":3,\"research_count\":3},\"window_end\":\"2026-10-22T22:00:00Z\",\"window_start\":\"2026-10-21T22:00:00Z\"},\"schema_version\":2,\"sent_at\":\"2026-10-22T22:07:00Z\"}",
+        "unsigned_sha256": "d309e6764f207a90901d8647733e24f260ddbb8398cf251653de6b64dc693621",
+        "expected_validate": "PASS",
+        "expected_verify": "PASS",
+        "expected_receipt_id": "daily-v2-523484de3e82496b5a08541e6d21e53c22b2c71ebd91bc84b447547ac02a5bd4"
+      },
+      {
+        "name": "next-business-window",
+        "envelope": {
+          "schema_version": 2,
+          "producer_id": "PUBLIC-vector-only",
+          "report": {
+            "business_date": "2026-10-24",
+            "window_start": "2026-10-22T22:00:00Z",
+            "window_end": "2026-10-23T22:00:00Z",
+            "event_at": "2026-10-23T22:00:00Z",
+            "revision": 1,
+            "previous_report_sha256": "",
+            "summary": {
+              "research_count": 3,
+              "keep_count": 0,
+              "reject_count": 3,
+              "effective_bytes": 1234,
+              "first_blocker": "UNKNOWN",
+              "next_step": "WAIT_NEW_CLOSE"
+            }
+          },
+          "body_sha256": "6d3c9b5f46dee39525cd3cd8d46e9a1283e77d64ed2b3e831a4a2304f864247b",
+          "sent_at": "2026-10-23T22:05:00Z",
+          "nonce": "v2-next-window",
+          "signature": "aeea437592df150a6cbff8d07cbd38fe86fae52c7ce4c90f72b3d9cda500c03a988f96f6042639530ad2770183bd9162783aabdd29132ea62a7720f0bfd47602"
+        },
+        "unsigned_canonical_utf8": "{\"body_sha256\":\"6d3c9b5f46dee39525cd3cd8d46e9a1283e77d64ed2b3e831a4a2304f864247b\",\"nonce\":\"v2-next-window\",\"producer_id\":\"PUBLIC-vector-only\",\"report\":{\"business_date\":\"2026-10-24\",\"event_at\":\"2026-10-23T22:00:00Z\",\"previous_report_sha256\":\"\",\"revision\":1,\"summary\":{\"effective_bytes\":1234,\"first_blocker\":\"UNKNOWN\",\"keep_count\":0,\"next_step\":\"WAIT_NEW_CLOSE\",\"reject_count\":3,\"research_count\":3},\"window_end\":\"2026-10-23T22:00:00Z\",\"window_start\":\"2026-10-22T22:00:00Z\"},\"schema_version\":2,\"sent_at\":\"2026-10-23T22:05:00Z\"}",
+        "unsigned_sha256": "aa291bd2de6a07274a1801eb5fdea2418670b419f9e7820f546c38e98c64af05",
+        "expected_validate": "PASS",
+        "expected_verify": "PASS",
+        "expected_receipt_id": "daily-v2-002d1d12e457d67089b96714c7b2fbdec5b1a3cf5217d916020512c6d03b2419"
+      },
+      {
+        "name": "unseen-old-transport",
+        "envelope": {
+          "schema_version": 2,
+          "producer_id": "PUBLIC-vector-only",
+          "report": {
+            "business_date": "2026-10-23",
+            "window_start": "2026-10-21T22:00:00Z",
+            "window_end": "2026-10-22T22:00:00Z",
+            "event_at": "2026-10-22T22:00:00Z",
+            "revision": 1,
+            "previous_report_sha256": "",
+            "summary": {
+              "research_count": 3,
+              "keep_count": 0,
+              "reject_count": 3,
+              "effective_bytes": 1234,
+              "first_blocker": "UNKNOWN",
+              "next_step": "WAIT_NEW_CLOSE"
+            }
+          },
+          "body_sha256": "cb37d01daad3bd41749a13aff181ca27b6e88abea3c3540d00e4ebd351c4a84d",
+          "sent_at": "2026-10-22T22:05:00Z",
+          "nonce": "v2-unseen-old",
+          "signature": "1b8f8ff63457a7968049a3bf3bf7ad216097ccce9d9a63bf8ca08a03ee58b7ad9cfe245f6ecc56d91586fcac8eefe0f46faeaf68a768204a97ad953b3f3e7602"
+        },
+        "unsigned_canonical_utf8": "{\"body_sha256\":\"cb37d01daad3bd41749a13aff181ca27b6e88abea3c3540d00e4ebd351c4a84d\",\"nonce\":\"v2-unseen-old\",\"producer_id\":\"PUBLIC-vector-only\",\"report\":{\"business_date\":\"2026-10-23\",\"event_at\":\"2026-10-22T22:00:00Z\",\"previous_report_sha256\":\"\",\"revision\":1,\"summary\":{\"effective_bytes\":1234,\"first_blocker\":\"UNKNOWN\",\"keep_count\":0,\"next_step\":\"WAIT_NEW_CLOSE\",\"reject_count\":3,\"research_count\":3},\"window_end\":\"2026-10-22T22:00:00Z\",\"window_start\":\"2026-10-21T22:00:00Z\"},\"schema_version\":2,\"sent_at\":\"2026-10-22T22:05:00Z\"}",
+        "unsigned_sha256": "637a51c4921e396e0de1fbbb41ec22430665debb1111d4262a1a3203dc20a4e1",
+        "expected_validate": "PASS",
+        "expected_verify": "PASS",
+        "expected_receipt_id": "daily-v2-48c6b156e50ef144a1a32382763c7f7e34c75b3cd9f19b1316b462c1e258d712"
+      },
+      {
+        "name": "same-revision-fork",
+        "envelope": {
+          "schema_version": 2,
+          "producer_id": "PUBLIC-vector-only",
+          "report": {
+            "business_date": "2026-10-23",
+            "window_start": "2026-10-21T22:00:00Z",
+            "window_end": "2026-10-22T22:00:00Z",
+            "event_at": "2026-10-22T22:00:00Z",
+            "revision": 1,
+            "previous_report_sha256": "",
+            "summary": {
+              "research_count": 3,
+              "keep_count": 0,
+              "reject_count": 3,
+              "effective_bytes": 9999,
+              "first_blocker": "UNKNOWN",
+              "next_step": "WAIT_NEW_CLOSE"
+            }
+          },
+          "body_sha256": "056410c7322b30b657a3cc15e19787992c85cb3a03587060f430237d7767a3b5",
+          "sent_at": "2026-10-22T22:06:00Z",
+          "nonce": "v2-fork",
+          "signature": "26f565dba0f05fed31c2cd45b5a8e78d428c0724265e26ef126363bb8859daf4ae95797681b81fad8fed71440bdda164b00e248805a1c84b06ff0ce29622b602"
+        },
+        "unsigned_canonical_utf8": "{\"body_sha256\":\"056410c7322b30b657a3cc15e19787992c85cb3a03587060f430237d7767a3b5\",\"nonce\":\"v2-fork\",\"producer_id\":\"PUBLIC-vector-only\",\"report\":{\"business_date\":\"2026-10-23\",\"event_at\":\"2026-10-22T22:00:00Z\",\"previous_report_sha256\":\"\",\"revision\":1,\"summary\":{\"effective_bytes\":9999,\"first_blocker\":\"UNKNOWN\",\"keep_count\":0,\"next_step\":\"WAIT_NEW_CLOSE\",\"reject_count\":3,\"research_count\":3},\"window_end\":\"2026-10-22T22:00:00Z\",\"window_start\":\"2026-10-21T22:00:00Z\"},\"schema_version\":2,\"sent_at\":\"2026-10-22T22:06:00Z\"}",
+        "unsigned_sha256": "c12ad5093521ec154c1fadd2d17541bd04a4ec342904cdf94c42f61ef074ad52",
+        "expected_validate": "PASS",
+        "expected_verify": "PASS",
+        "expected_receipt_id": "daily-v2-76503101e076c62389487624e38384e7f4b5183f4ee0431d62f4f4cb5d583a8e"
+      },
+      {
+        "name": "wrong-previous-hash",
+        "envelope": {
+          "schema_version": 2,
+          "producer_id": "PUBLIC-vector-only",
+          "report": {
+            "business_date": "2026-10-23",
+            "window_start": "2026-10-21T22:00:00Z",
+            "window_end": "2026-10-22T22:00:00Z",
+            "event_at": "2026-10-22T22:06:00Z",
+            "revision": 2,
+            "previous_report_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "summary": {
+              "research_count": 3,
+              "keep_count": 0,
+              "reject_count": 3,
+              "effective_bytes": 1234,
+              "first_blocker": "UNKNOWN",
+              "next_step": "WAIT_NEW_CLOSE"
+            }
+          },
+          "body_sha256": "fda5af576fe7d9446a7e3acc7140135e59f26bcbf49f4564cba9efb9ba0bed80",
+          "sent_at": "2026-10-22T22:07:00Z",
+          "nonce": "v2-bad-previous",
+          "signature": "6e1124faafa04654ba4e8afc8d537298a5695f8ffff4f0b6630eac3799483f31199b197dc9b8766f1384e0f2fba5faf12f90223656d31c246a5c1d998ae82e02"
+        },
+        "unsigned_canonical_utf8": "{\"body_sha256\":\"fda5af576fe7d9446a7e3acc7140135e59f26bcbf49f4564cba9efb9ba0bed80\",\"nonce\":\"v2-bad-previous\",\"producer_id\":\"PUBLIC-vector-only\",\"report\":{\"business_date\":\"2026-10-23\",\"event_at\":\"2026-10-22T22:06:00Z\",\"previous_report_sha256\":\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"revision\":2,\"summary\":{\"effective_bytes\":1234,\"first_blocker\":\"UNKNOWN\",\"keep_count\":0,\"next_step\":\"WAIT_NEW_CLOSE\",\"reject_count\":3,\"research_count\":3},\"window_end\":\"2026-10-22T22:00:00Z\",\"window_start\":\"2026-10-21T22:00:00Z\"},\"schema_version\":2,\"sent_at\":\"2026-10-22T22:07:00Z\"}",
+        "unsigned_sha256": "ee75e7d7150ec484f6a571913b2819a5714ed621e42b5c4253fe972dc48f7fb9",
+        "expected_validate": "PASS",
+        "expected_verify": "PASS",
+        "expected_receipt_id": "daily-v2-68e62959450379f9e77e1b4fbdbc48aad7d32f8ccddcf8a3b1b7f8913f3409de"
+      },
+      {
+        "name": "nonce-reused-cross-window",
+        "envelope": {
+          "schema_version": 2,
+          "producer_id": "PUBLIC-vector-only",
+          "report": {
+            "business_date": "2026-10-24",
+            "window_start": "2026-10-22T22:00:00Z",
+            "window_end": "2026-10-23T22:00:00Z",
+            "event_at": "2026-10-23T22:00:00Z",
+            "revision": 1,
+            "previous_report_sha256": "",
+            "summary": {
+              "research_count": 3,
+              "keep_count": 0,
+              "reject_count": 3,
+              "effective_bytes": 1234,
+              "first_blocker": "UNKNOWN",
+              "next_step": "WAIT_NEW_CLOSE"
+            }
+          },
+          "body_sha256": "6d3c9b5f46dee39525cd3cd8d46e9a1283e77d64ed2b3e831a4a2304f864247b",
+          "sent_at": "2026-10-23T22:05:00Z",
+          "nonce": "v2-normal",
+          "signature": "23cd38968c0627549cd5afe878da03f7e16887962b3e026127e9aaaa582dad8387bc00b0a83d1c5ac95bac06dacc7548f1d921f45b614822a4bad49b2f50e707"
+        },
+        "unsigned_canonical_utf8": "{\"body_sha256\":\"6d3c9b5f46dee39525cd3cd8d46e9a1283e77d64ed2b3e831a4a2304f864247b\",\"nonce\":\"v2-normal\",\"producer_id\":\"PUBLIC-vector-only\",\"report\":{\"business_date\":\"2026-10-24\",\"event_at\":\"2026-10-23T22:00:00Z\",\"previous_report_sha256\":\"\",\"revision\":1,\"summary\":{\"effective_bytes\":1234,\"first_blocker\":\"UNKNOWN\",\"keep_count\":0,\"next_step\":\"WAIT_NEW_CLOSE\",\"reject_count\":3,\"research_count\":3},\"window_end\":\"2026-10-23T22:00:00Z\",\"window_start\":\"2026-10-22T22:00:00Z\"},\"schema_version\":2,\"sent_at\":\"2026-10-23T22:05:00Z\"}",
+        "unsigned_sha256": "7af98b0c7ac20424111eb7c391ae98d0a561fefc9a69bf2e67d348ec364fba09",
+        "expected_validate": "PASS",
+        "expected_verify": "PASS",
+        "expected_receipt_id": "daily-v2-002d1d12e457d67089b96714c7b2fbdec5b1a3cf5217d916020512c6d03b2419"
+      },
+      {
+        "name": "tampered-report-with-original-signature",
+        "envelope": {
+          "schema_version": 2,
+          "producer_id": "PUBLIC-vector-only",
+          "report": {
+            "business_date": "2026-10-23",
+            "window_start": "2026-10-21T22:00:00Z",
+            "window_end": "2026-10-22T22:00:00Z",
+            "event_at": "2026-10-22T22:00:00Z",
+            "revision": 1,
+            "previous_report_sha256": "",
+            "summary": {
+              "research_count": 3,
+              "keep_count": 0,
+              "reject_count": 3,
+              "effective_bytes": 9876,
+              "first_blocker": "UNKNOWN",
+              "next_step": "WAIT_NEW_CLOSE"
+            }
+          },
+          "body_sha256": "2a9a870d3cfb82cae3200388eb0f77742ba43ada7fa2c285b29b253e007d0723",
+          "sent_at": "2026-10-22T22:05:00Z",
+          "nonce": "v2-normal",
+          "signature": "3f5fcdedd4a8df4ca1c1cbc68d1a71f78ed304c185e24600276c82fd4cad229e5a489aa62310d1dbf03f84ca0d6d1edac1b603ea4bcf47073db7624732818703"
+        },
+        "unsigned_canonical_utf8": "{\"body_sha256\":\"2a9a870d3cfb82cae3200388eb0f77742ba43ada7fa2c285b29b253e007d0723\",\"nonce\":\"v2-normal\",\"producer_id\":\"PUBLIC-vector-only\",\"report\":{\"business_date\":\"2026-10-23\",\"event_at\":\"2026-10-22T22:00:00Z\",\"previous_report_sha256\":\"\",\"revision\":1,\"summary\":{\"effective_bytes\":9876,\"first_blocker\":\"UNKNOWN\",\"keep_count\":0,\"next_step\":\"WAIT_NEW_CLOSE\",\"reject_count\":3,\"research_count\":3},\"window_end\":\"2026-10-22T22:00:00Z\",\"window_start\":\"2026-10-21T22:00:00Z\"},\"schema_version\":2,\"sent_at\":\"2026-10-22T22:05:00Z\"}",
+        "unsigned_sha256": "69a84d77d5d1d0a825027acac42745cfa6d6769a9564d6c15afb0668c03b0328",
+        "expected_validate": "PASS",
+        "expected_verify": "signature_invalid",
+        "expected_receipt_id": "daily-v2-56c8747c1ffa551b8267d4004a7b8a8ba68d97384db3d4513a9206e1d70e58a3"
+      }
+    ],
+    "flows": [
+      {
+        "name": "normal_then_original_accepted_transport_after_three_days",
+        "steps": [
+          {
+            "vector": "normal-jst-window",
+            "verification_time": "2026-10-22T22:05:00Z",
+            "expected_status": "VERIFIED",
+            "expected_duplicate": false
+          },
+          {
+            "vector": "normal-jst-window",
+            "verification_time": "2026-10-25T22:05:00Z",
+            "expected_status": "VERIFIED",
+            "expected_duplicate": true
+          }
+        ],
+        "documents": 1,
+        "transports": 1,
+        "heads": 1,
+        "head_revision": 1
+      },
+      {
+        "name": "late_first_delivery_fresh_transport_preserves_old_event",
+        "steps": [
+          {
+            "vector": "late-new-transport",
+            "verification_time": "2026-10-25T22:05:00Z",
+            "expected_status": "VERIFIED",
+            "expected_duplicate": false
+          }
+        ],
+        "documents": 1,
+        "transports": 1,
+        "heads": 1,
+        "head_revision": 1
+      },
+      {
+        "name": "known_report_new_fresh_transport_same_receipt",
+        "steps": [
+          {
+            "vector": "normal-jst-window",
+            "verification_time": "2026-10-22T22:05:00Z",
+            "expected_status": "VERIFIED",
+            "expected_duplicate": false
+          },
+          {
+            "vector": "late-new-transport",
+            "verification_time": "2026-10-25T22:05:00Z",
+            "expected_status": "VERIFIED",
+            "expected_duplicate": true
+          }
+        ],
+        "documents": 1,
+        "transports": 2,
+        "heads": 1,
+        "head_revision": 1
+      },
+      {
+        "name": "unknown_stale_original_transport_not_exempt",
+        "steps": [
+          {
+            "vector": "normal-jst-window",
+            "verification_time": "2026-10-22T22:10:01Z",
+            "expected_error": "summary_v2_transport_time_window"
+          }
+        ],
+        "documents": 0,
+        "transports": 0,
+        "heads": 0
+      },
+      {
+        "name": "known_report_does_not_exempt_unseen_stale_transport",
+        "steps": [
+          {
+            "vector": "normal-jst-window",
+            "verification_time": "2026-10-22T22:05:00Z",
+            "expected_status": "VERIFIED",
+            "expected_duplicate": false
+          },
+          {
+            "vector": "unseen-old-transport",
+            "verification_time": "2026-10-22T22:10:01Z",
+            "expected_error": "summary_v2_transport_time_window"
+          }
+        ],
+        "documents": 1,
+        "transports": 1,
+        "heads": 1,
+        "head_revision": 1
+      },
+      {
+        "name": "correction_retains_original_and_late_old_duplicate_never_rewinds_head",
+        "steps": [
+          {
+            "vector": "normal-jst-window",
+            "verification_time": "2026-10-22T22:05:00Z",
+            "expected_status": "VERIFIED",
+            "expected_duplicate": false
+          },
+          {
+            "vector": "correction-revision-2",
+            "verification_time": "2026-10-22T22:07:00Z",
+            "expected_status": "VERIFIED",
+            "expected_duplicate": false
+          },
+          {
+            "vector": "normal-jst-window",
+            "verification_time": "2026-10-25T22:05:00Z",
+            "expected_status": "VERIFIED",
+            "expected_duplicate": true
+          }
+        ],
+        "documents": 2,
+        "transports": 2,
+        "heads": 1,
+        "head_revision": 2
+      },
+      {
+        "name": "out_of_order_does_not_reserve_revision_then_continuous_retry",
+        "steps": [
+          {
+            "vector": "correction-revision-2",
+            "verification_time": "2026-10-22T22:07:00Z",
+            "expected_error": "summary_v2_missing_or_conflicting_previous"
+          },
+          {
+            "vector": "normal-jst-window",
+            "verification_time": "2026-10-22T22:07:00Z",
+            "expected_status": "VERIFIED",
+            "expected_duplicate": false
+          },
+          {
+            "vector": "correction-revision-2",
+            "verification_time": "2026-10-22T22:07:00Z",
+            "expected_status": "VERIFIED",
+            "expected_duplicate": false
+          }
+        ],
+        "documents": 2,
+        "transports": 2,
+        "heads": 1,
+        "head_revision": 2
+      },
+      {
+        "name": "cross_business_day_independent_documents",
+        "steps": [
+          {
+            "vector": "normal-jst-window",
+            "verification_time": "2026-10-22T22:05:00Z",
+            "expected_status": "VERIFIED",
+            "expected_duplicate": false
+          },
+          {
+            "vector": "next-business-window",
+            "verification_time": "2026-10-23T22:05:00Z",
+            "expected_status": "VERIFIED",
+            "expected_duplicate": false
+          }
+        ],
+        "documents": 2,
+        "transports": 2,
+        "heads": 2,
+        "head_revision": 1
+      },
+      {
+        "name": "same_revision_fork_and_wrong_previous_rejected",
+        "steps": [
+          {
+            "vector": "normal-jst-window",
+            "verification_time": "2026-10-22T22:05:00Z",
+            "expected_status": "VERIFIED",
+            "expected_duplicate": false
+          },
+          {
+            "vector": "same-revision-fork",
+            "verification_time": "2026-10-22T22:06:00Z",
+            "expected_error": "summary_v2_revision_conflict"
+          },
+          {
+            "vector": "wrong-previous-hash",
+            "verification_time": "2026-10-22T22:07:00Z",
+            "expected_error": "summary_v2_missing_or_conflicting_previous"
+          }
+        ],
+        "documents": 1,
+        "transports": 1,
+        "heads": 1,
+        "head_revision": 1
+      },
+      {
+        "name": "nonce_reuse_across_business_windows_rejected",
+        "steps": [
+          {
+            "vector": "normal-jst-window",
+            "verification_time": "2026-10-22T22:05:00Z",
+            "expected_status": "VERIFIED",
+            "expected_duplicate": false
+          },
+          {
+            "vector": "nonce-reused-cross-window",
+            "verification_time": "2026-10-23T22:05:00Z",
+            "expected_error": "summary_v2_nonce_replay"
+          }
+        ],
+        "documents": 1,
+        "transports": 1,
+        "heads": 1,
+        "head_revision": 1
+      },
+      {
+        "name": "tampered_known_transport_still_requires_signature",
+        "steps": [
+          {
+            "vector": "normal-jst-window",
+            "verification_time": "2026-10-22T22:05:00Z",
+            "expected_status": "VERIFIED",
+            "expected_duplicate": false
+          },
+          {
+            "vector": "tampered-report-with-original-signature",
+            "verification_time": "2026-10-25T22:05:00Z",
+            "expected_error": "signature_invalid"
+          }
+        ],
+        "documents": 1,
+        "transports": 1,
+        "heads": 1,
+        "head_revision": 1
+      }
+    ]
+  }
 }

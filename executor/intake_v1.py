@@ -19,8 +19,12 @@ from datetime import datetime, timezone
 
 from producer.contract_v1 import (ContractError, FILES, HEX64, IDENTIFIER, canonical,
     identity_hash, sha256, strict_json, validate_manifest, validate_summary, verify)
+from producer.summary_v2 import ensure_summary_v2_tables, receive_summary_v2, validate_summary_v2
 
 MAX_UPLOAD = 2_000_000
+MAX_STORED_PACKAGES = 32
+MAX_STORED_ARCHIVE_BYTES = 64_000_000
+MIN_FREE_BYTES = 512 * 1024 * 1024
 CONFIG_KEYS = {"pairs", "timeframe", "trading_mode", "margin_mode", "leverage_max"}
 EVIDENCE_KEYS = {"data_interval", "data_sha256", "freqtrade_version", "fee_basis",
     "funding_basis", "trade_count", "profit", "max_drawdown", "walk_forward",
@@ -123,6 +127,14 @@ def validate_contents(manifest, files):
             "profitability_accepted": False}
 
 
+class _ClosingConnection(sqlite3.Connection):
+    def __exit__(self, *args):
+        try:
+            return super().__exit__(*args)
+        finally:
+            self.close()
+
+
 class Intake:
     def __init__(self, directory: Path):
         self.directory = Path(directory)
@@ -149,9 +161,10 @@ class Intake:
                     PRIMARY KEY(producer,date), UNIQUE(producer,nonce));
             ''')
         os.chmod(self.db, 0o600)
+        ensure_summary_v2_tables(self.connect)
 
     def connect(self):
-        c = sqlite3.connect(self.db, timeout=5)
+        c = sqlite3.connect(self.db, timeout=5, factory=_ClosingConnection)
         c.execute("PRAGMA foreign_keys=ON")
         return c
 
@@ -198,6 +211,11 @@ class Intake:
                 # Signed file bindings were rechecked before this lookup.
                 return {"receipt_id": receipt, "manifest_sha256": digest, "status": old[0],
                         "reason": old[1], "checks": json.loads(old[2]), "duplicate": True}
+            count, size = c.execute("SELECT COUNT(*),COALESCE(SUM(length(archive)),0) FROM packages").fetchone()
+            space = os.statvfs(self.directory)
+            if (count >= MAX_STORED_PACKAGES or size + len(raw) > MAX_STORED_ARCHIVE_BYTES
+                    or space.f_bavail * space.f_frsize - 2 * len(raw) < MIN_FREE_BYTES):
+                raise ContractError("intake_capacity_reached")
             self.event(c, receipt, "RECEIVED")
             try:
                 checks = validate_contents(manifest, files)
@@ -213,6 +231,9 @@ class Intake:
 
     def summary(self, raw):
         value = strict_json(raw)
+        if type(value) is dict and type(value.get("schema_version")) is int and value["schema_version"] == 2:
+            validate_summary_v2(value)
+            return receive_summary_v2(self.connect, raw, self.key(value["producer_id"]))
         validate_summary(value)
         verify(value, self.key(value["producer_id"]))
         digest = identity_hash(value)

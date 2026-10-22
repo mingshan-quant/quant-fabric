@@ -1,12 +1,16 @@
 """Two routes attached to the original FastAPI app. No worker Bearer reuse."""
 import os
+import json
+from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from producer.contract_v1 import ContractError
 from executor.intake_v1 import Intake, MAX_UPLOAD
+from executor.pairing_v1 import Pairing
 
 
 def router(store: Intake) -> APIRouter:
     routes = APIRouter()
+    pairing = Pairing(store)
 
     async def body(request, limit):
         if request.url.scheme != "https":
@@ -40,6 +44,33 @@ def router(store: Intake) -> APIRouter:
             raise HTTPException(status_code=415, detail="application_json_required")
         return safe(store.summary, await body(request, 50_000))
 
+    @routes.get("/api/research/pairing")
+    async def pairing_info(request: Request):
+        if request.url.scheme != "https":
+            raise HTTPException(status_code=400, detail="https_required")
+        file = Path(__file__).resolve().parents[1] / "producer/contract_vectors_v1.json"
+        raw = file.read_bytes()
+        if len(raw) > 50_000:
+            raise HTTPException(status_code=503, detail="shared_vector_byte_limit")
+        from producer.contract_v1 import sha256
+        result = pairing.info()
+        result.update(contract_vectors=json.loads(raw), contract_vectors_sha256=sha256(raw),
+                      canonical_contract="RFC8785_ASCII_KEYS_SAFE_INTEGER_SUBSET",
+                      public_key_format="32_bytes_lowercase_hex", signature_format="64_bytes_lowercase_hex",
+                      handoff_keys=["phase", "domain", "producer_id", "public_key", "handoff_utf8",
+                                    "handoff_sha256", "generated_at", "nonce", "signature"],
+                      proof_keys=["phase", "domain", "producer_id", "public_key", "challenge",
+                                  "sample_manifest", "generated_at", "signature"],
+                      domains={"handoff": "qf.research.pairing.handoff.v1", "proof": "qf.research.pairing.proof.v1"},
+                      proxy_guidance="Use existing 214 public CA; Hub direct/no-proxy separate from exchange proxy; never read Worker Bearer or disable TLS verification")
+        return result
+
+    @routes.post("/api/research/pairing")
+    async def pairing_receive(request: Request):
+        if request.headers.get("content-type", "").split(";", 1)[0] != "application/json":
+            raise HTTPException(status_code=415, detail="application_json_required")
+        return safe(pairing.receive, await body(request, 50_000))
+
     return routes
 
 
@@ -48,7 +79,7 @@ def attach(app, project_root):
     # Use the public flattened schema: recent FastAPI keeps included routers as
     # lazy objects without a .path attribute. This also sees nested collisions.
     paths = set(app.openapi().get("paths", {}))
-    if paths & {"/api/research/package", "/api/research/daily_summary"}:
+    if paths & {"/api/research/package", "/api/research/daily_summary", "/api/research/pairing"}:
         raise RuntimeError("research_routes_already_present")
     app.include_router(router(Intake(project_root / "14_ledgers/research_intake_v1")))
     app.openapi_schema = None
