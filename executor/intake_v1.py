@@ -65,7 +65,8 @@ def unpack(raw: bytes) -> tuple[dict, dict[str, bytes]]:
                 raise ContractError("zip_expanded_limit")
             for x in rows:
                 mode = x.external_attr >> 16
-                if (x.is_dir() or x.flag_bits & 1 or stat.S_ISLNK(mode)
+                if (x.orig_filename != x.filename or '\x00' in x.orig_filename
+                        or x.is_dir() or x.flag_bits & 1 or stat.S_ISLNK(mode)
                         or stat.S_IFMT(mode) not in (0, stat.S_IFREG)
                         or x.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
                         or not 0 < x.file_size <= 1_000_000

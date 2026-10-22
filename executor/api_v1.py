@@ -45,10 +45,13 @@ def router(store: Intake) -> APIRouter:
 
 def attach(app, project_root):
     # Deployment calls once; a second attachment would make routes ambiguous.
-    paths = {r.path for r in app.routes}
+    # Use the public flattened schema: recent FastAPI keeps included routers as
+    # lazy objects without a .path attribute. This also sees nested collisions.
+    paths = set(app.openapi().get("paths", {}))
     if paths & {"/api/research/package", "/api/research/daily_summary"}:
         raise RuntimeError("research_routes_already_present")
     app.include_router(router(Intake(project_root / "14_ledgers/research_intake_v1")))
+    app.openapi_schema = None
 
 
 def application():

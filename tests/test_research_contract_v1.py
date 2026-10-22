@@ -57,6 +57,20 @@ class Canonical(unittest.TestCase):
         struct.pack_into('<H',raw,central+8,struct.unpack_from('<H',raw,central+8)[0]|0x800)
         raw[30]=255;raw[central+46]=255
         with self.assertRaises(ContractError): unpack(bytes(raw))
+
+    def test_nul_physical_zip_filename_is_contract_error(self):
+        data={n:b'x'for n in ('strategy.py','params.json','config_fragment.json','evidence.json','manifest.json')}
+        data['manifest.json']=b'{}'
+        out=io.BytesIO()
+        with zipfile.ZipFile(out,'w')as z:
+            for name,raw in data.items():
+                info=zipfile.ZipInfo(name)
+                if name=='strategy.py':
+                    info.filename=name+'\x00';info.orig_filename=info.filename
+                z.writestr(info,raw)
+        with zipfile.ZipFile(io.BytesIO(out.getvalue()))as z:
+            self.assertNotEqual(z.infolist()[0].filename,z.infolist()[0].orig_filename)
+        with self.assertRaisesRegex(ContractError,'zip_entry_boundary'): unpack(out.getvalue())
     def test_shared_positive_vectors(self):
         vectors = json.loads((ROOT / "producer/contract_vectors_v1.json").read_bytes())
         for row in vectors["positive"]:

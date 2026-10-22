@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 try:
-    from fastapi import FastAPI
+    from fastapi import APIRouter, FastAPI
     from executor.api_v1 import application, attach
 except ImportError:
     FastAPI = None
@@ -57,10 +57,17 @@ class Routes(unittest.TestCase):
             self.assertEqual(asyncio.run(request(self.app, "/api/research/daily_summary", raw, content_type="application/json"))[0], code)
 
     def test_no_registration_or_live_endpoint_and_no_duplicate_attachment(self):
-        paths = {x.path for x in self.app.routes}
+        paths = set(self.app.openapi()['paths'])
         self.assertNotIn("/api/research/register", paths)
         self.assertNotIn("/api/research/live", paths)
         with self.assertRaises(RuntimeError): attach(self.app, Path(self.tmp.name).resolve())
+
+    def test_preexisting_nested_research_path_rejected_and_schema_refreshed(self):
+        original=FastAPI(); routes=APIRouter()
+        routes.post('/api/research/package')(lambda: {'existing': True})
+        original.include_router(routes)
+        with self.assertRaises(RuntimeError): attach(original,Path(self.tmp.name).resolve())
+        self.assertIn('/api/research/daily_summary',self.app.openapi()['paths'])
 
     def test_factory_is_explicit_and_reuses_original_application(self):
         with patch.dict('os.environ', {}, clear=True), self.assertRaisesRegex(RuntimeError, 'enablement'):
@@ -70,7 +77,7 @@ class Routes(unittest.TestCase):
         module = SimpleNamespace(app=original, PROJECT_ROOT=Path(self.tmp.name).resolve())
         with patch.dict('os.environ', {'QF_RESEARCH_INTAKE_V1': '1'}), patch.dict(sys.modules, {'main': module}):
             self.assertIs(application(), original)
-        self.assertIn('/original-health', {r.path for r in original.routes})
+        self.assertIn('/original-health', original.openapi()['paths'])
 
 
 if __name__ == "__main__": unittest.main()
