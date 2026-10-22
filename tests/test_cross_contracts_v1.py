@@ -131,7 +131,6 @@ class CrossContracts(unittest.TestCase):
             with self.subTest(domain=row["envelope"].get("domain", "summary_v1")):
                 raw = canonical(unsigned(row["envelope"]))
                 self.assertEqual(raw.decode(), row["unsigned_canonical_utf8"])
-                self.assertEqual(raw.hex(), row["unsigned_canonical_hex"])
                 self.assertEqual(sha256(raw), row["unsigned_sha256"])
                 self.assertEqual(self.key.sign(raw).hex(), row["signature_hex"])
                 self.assertEqual(row["envelope"]["signature"], row["signature_hex"])

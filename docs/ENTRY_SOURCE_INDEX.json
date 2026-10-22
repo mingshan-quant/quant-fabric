@@ -208,8 +208,8 @@
     },
     "vectors": {
       "path": "producer/cross_contract_vectors_v1.json",
-      "bytes": 48208,
-      "sha256": "b0b38f8f20a985022d99c3bd4a50f4194d0898df64b1ec2b037dfabb01ac117a"
+      "bytes": 42272,
+      "sha256": "9e47e1bdee9751cd197dfdd5462652ac5a4438ec9384854933dc0daff7079abf"
     },
     "activity_policy": "producer/research_activity_v1.py",
     "current_runtime_registration_and_business_evidence": "fixed02_and_original_01_only"
