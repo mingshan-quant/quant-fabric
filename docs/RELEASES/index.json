@@ -1,0 +1,29 @@
+{
+  "releases": [
+    {
+      "Native_acceptance_evidence": {
+        "bytes": 14322,
+        "external_reference": "actual-Root-R25-daily-parent-accepted-HMAC-whole-RO-r1/01-original-Parent-HMAC-and-whole-acceptance-RO.stdout.json",
+        "sha256": "054bf6bd538a3217845252a2c8e7cec15534518828221c4373b900429bc72199"
+      },
+      "Native_acceptance_observed_utc": "2026-10-22T08:41:48.086952+00:00",
+      "Native_acceptance_status": "ORIGINAL_PARENT_HMAC_EXACT_REGISTRY_EVENT_INDEPENDENT_RO_PASS",
+      "Parent_receipt_sha256": "4f0ab906740c9d51c3f365fd0ceddb2b1070288eaf662bf4eca38bd810b601cc",
+      "new_Git_Source_members": 7,
+      "original_publication": {
+        "bytes": 1566,
+        "path": "evidence/native12/publication.original.json",
+        "sha256": "c7e72795359eb5b6b5ea1850ab85d2fce712a53d0809856ca8549fb92e9c9b72"
+      },
+      "release": "Native12-c298",
+      "reused_existing_Git_members": 5,
+      "scope": "Original Parent Native Source12 whole reference only; no child issuer/daily RUN103/Worker214/Task/cost/result/economic adoption proof",
+      "source_bytes": 470206,
+      "source_files": 12,
+      "source_forward": "evidence/native12-c298-source-forward.json",
+      "source_rebuild": "tools/source_build/owned_v2/rebuild_native12_c298.py"
+    }
+  ],
+  "schema": "qf.release-source-index.v1",
+  "scope": "Static Source publication index; separate original Native acceptance reference, no runtime status projection"
+}

@@ -1,0 +1,156 @@
+{
+  "base_main": "95887c8e093406a6b4a1371f1939b869c97bbbae",
+  "boundaries": {
+    "Task_Scope_Registry_or_dynamic_01_02_copied": false,
+    "archive_performs_deployment_or_Native": false,
+    "business_RUN103_or_Worker214_adoption_claimed": false,
+    "raw_Root_logs_or_signatures_copied": false,
+    "real_money_enabled": false,
+    "research_consumption_proven": false
+  },
+  "members": {
+    "active_root_contract.py": {
+      "bytes": 2298,
+      "kind": "reuse_existing",
+      "path": "runtime/hub/active_root_contract.py",
+      "sha256": "d6ec83c00de2e072b4b185a974f7a92222e83847d9934627354f61df6a0eef68"
+    },
+    "canonical_delivery_registry.py": {
+      "bytes": 55178,
+      "kind": "reuse_existing",
+      "path": "runtime/hub/canonical_delivery_registry.py",
+      "sha256": "9ae2a39c44a8734cb2fe2cfaef35b8b1f127c32938982ce06291b5140040a67a"
+    },
+    "deterministic_delegation_review.py": {
+      "bytes": 10681,
+      "kind": "exact_adopted_delta",
+      "path": "tools/source_build/owned_v2/native12/overrides/deterministic_delegation_review.py",
+      "sha256": "d0a0f2c1722207619a6471c0b4e053a4bd2a8f21a91709c56cf8193681713a38"
+    },
+    "deterministic_intake_sources.py": {
+      "bytes": 3273,
+      "kind": "exact_adopted_delta",
+      "path": "tools/source_build/owned_v2/native12/overrides/deterministic_intake_sources.py",
+      "sha256": "d2fda347d8e2c28f66f4d0e1d4d3654b7f75c9752989c0b19d418426696b4a40"
+    },
+    "hermes_deterministic_intake.py": {
+      "bytes": 29367,
+      "kind": "exact_adopted_delta",
+      "path": "tools/source_build/owned_v2/native12/overrides/hermes_deterministic_intake.py",
+      "sha256": "40b853977a7051effd633e7b94efb33979b18bbaac8b81d3a2220ce5ed5cd32b"
+    },
+    "hub_canonical_accept.py": {
+      "bytes": 16668,
+      "kind": "reuse_existing",
+      "path": "runtime/hub/hub_canonical_accept.py",
+      "sha256": "b11ad4802e98a58cfb30af747884af9207dca6773a0a8374e28203ed21663170"
+    },
+    "research_consumer_bootstrap.py": {
+      "bytes": 8840,
+      "kind": "exact_adopted_delta",
+      "path": "tools/source_build/owned_v2/native12/overrides/research_consumer_bootstrap.py",
+      "sha256": "526f4e4e38dd8227dc6e94ea545295d8e8116e162ffc23b59e64938a3a016d9c"
+    },
+    "research_daily_envelope_v1.py": {
+      "bytes": 112454,
+      "kind": "exact_adopted_delta",
+      "path": "tools/source_build/owned_v2/native12/overrides/research_daily_envelope_v1.py",
+      "sha256": "f456c5bb1ebb0a59d96607b426b9d7aa28aa6b85d64465c06bb0681189fda349"
+    },
+    "research_deterministic_grant.py": {
+      "bytes": 125876,
+      "kind": "exact_adopted_delta",
+      "path": "tools/source_build/owned_v2/native12/overrides/research_deterministic_grant.py",
+      "sha256": "6b84c6a4d4503dea469fb4ce13a0b2a22994513cea6d3aa2880ea9f4e5924d75"
+    },
+    "research_development_supply.py": {
+      "bytes": 68671,
+      "kind": "reuse_existing",
+      "path": "runtime/hub/research_development_supply.py",
+      "sha256": "094eb47dab05eef538ccf70f826c9f20fc77f5fa52f0144ebc4f63d2c1dbe374"
+    },
+    "research_development_supply_contract.py": {
+      "bytes": 24413,
+      "kind": "reuse_existing",
+      "path": "runtime/hub/research_development_supply_contract.py",
+      "sha256": "e5f2131c0579caa3cfd62c67500d225ffe01c44f1c6776154935933580812259"
+    },
+    "research_run_profile.py": {
+      "bytes": 12487,
+      "kind": "exact_adopted_delta",
+      "path": "tools/source_build/owned_v2/native12/overrides/research_run_profile.py",
+      "sha256": "69a9f476c24b3669338bc538ec2101b6ed53e6f477804db85e410672e4818b70"
+    }
+  },
+  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909",
+  "model": {
+    "actual_backend_response_model_build_fees": "UNKNOWN",
+    "requested_configured": "inherited parent session"
+  },
+  "new_Git_source_members": 7,
+  "original_Source_reviews": [
+    {
+      "bytes": 11560,
+      "external_reference": "r19-update-handoff-race-independent-r1/R25-daily-envelope-original-entry-gap-Source-r1/INDEPENDENT_R11_R8_STOP_AND_ADMISSION_SOURCE_P1_R1.json",
+      "sha256": "ea9c4f57b2a9a1b41c58fe6e04bfc98512d54061e4551ea0b3ec1f1b2e07b784"
+    },
+    {
+      "bytes": 8203,
+      "external_reference": "r19-update-handoff-race-independent-r1/R25-daily-Native-load-order-independent-P1-r1/INDEPENDENT_NATIVE_QUALIFIED_ORDER_R2_SOURCE_P1_R1.json",
+      "sha256": "213c831f3885bedf05eb60ed4f369c30cfece07d8ec28515d8448a6a904d5fe5"
+    }
+  ],
+  "original_native_acceptance_reference": {
+    "Parent_sha256": "9de23c9b3011fbd7ad7ba780b598ef707c0a687e9310baf18631d1b4d983c1d6",
+    "Registry_event_id": "a77423e8ba84db2508a47abb5c85ce38e639cd7aa1248911052a38ab3c4d5bb4",
+    "Source12_whole": true,
+    "Task_write": false,
+    "authority": "Main independent original HMAC and exact Registry-event read-only verification; archive does not recreate a Native acceptance",
+    "child_issuer_pointer_exists_at_observation": false,
+    "evidence": {
+      "bytes": 14322,
+      "external_reference": "actual-Root-R25-daily-parent-accepted-HMAC-whole-RO-r1/01-original-Parent-HMAC-and-whole-acceptance-RO.stdout.json",
+      "sha256": "054bf6bd538a3217845252a2c8e7cec15534518828221c4373b900429bc72199"
+    },
+    "new_grant": false,
+    "observed_utc": "2026-10-22T08:41:48.086952+00:00",
+    "pointer_sha256": "10583906958b1cce539ee983408f4e17a887f11be6b726fdb1299ac4b10ebf78",
+    "receipt_sha256": "4f0ab906740c9d51c3f365fd0ceddb2b1070288eaf662bf4eca38bd810b601cc",
+    "recorded_at": "2026-10-22T08:36:34.561196+00:00",
+    "reviewed_at": "2026-10-22T08:36:27.572985+00:00",
+    "status": "ORIGINAL_PARENT_HMAC_EXACT_REGISTRY_EVENT_INDEPENDENT_RO_PASS"
+  },
+  "refs": {
+    "owners": {
+      "bytes": 345,
+      "path": "evidence/native12/owners.original.json",
+      "sha256": "e8a77625f2f9e4e5aa9bbac32c24e2b2b3722d4caa0191a96a0ee3394b1ad66e"
+    },
+    "publication": {
+      "bytes": 1566,
+      "path": "evidence/native12/publication.original.json",
+      "sha256": "c7e72795359eb5b6b5ea1850ab85d2fce712a53d0809856ca8549fb92e9c9b72"
+    },
+    "stop_transition_test": {
+      "bytes": 16517,
+      "path": "tests/source_fixtures/native12/test_daily_stop_transition_R11.R8.Source.py",
+      "sha256": "e41db51059944e953023390bf12ccbae52e0a2f3715b7e10a2b7b2b259460036"
+    }
+  },
+  "repository": {
+    "full_name": "aba415319ming/quant-fabric",
+    "id": 1400728485,
+    "private": true
+  },
+  "reused_Git_sources": 5,
+  "schema": "qf.native12-c298-source-forward.v1",
+  "source_build": {
+    "create_only_external_output": true,
+    "runtime_imports": false,
+    "scope": "Native12 only; no RUN103 business profile, Worker214 or economic adoption",
+    "source_inputs_are_exact_original_bytes": true
+  },
+  "source_bytes": 470206,
+  "source_directory": "11_packages/research_supply/issuer-source-c2982e605555cb1fd6e6fec3df0bae3ea88e145929fbd28a613d97b64b537e76/runtime",
+  "source_files": 12
+}
