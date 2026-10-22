@@ -138,14 +138,31 @@ class PairingTests(unittest.TestCase):
     def test_bounds_duplicates_unicode_and_secret_original_rejected(self):
         for raw in [b'x'*50001,b'{"phase":"handoff","phase":"proof"}',b'{"x":"\\ud800"}']:
             with self.assertRaises(ContractError):self.pairing.receive(raw)
-        secret=json.dumps({'producer_id':'SYNTHETIC-test-producer','private_key':'SYNTHETIC-NOT-A-SECRET'})
+        secret=json.dumps({'producer_id':'SYNTHETIC-test-producer','public_key':self.pub,'private_key':'SYNTHETIC-NOT-A-SECRET'})
         self.config['handoff_sha256']=sha256(secret.encode());self.authorize()
         with self.assertRaisesRegex(ContractError,'secret_field'):self.receive(self.handoff(handoff_utf8=secret,handoff_sha256=sha256(secret.encode())))
         for value in [['PUBLIC-SYNTHETIC'], {'value':'PUBLIC-SYNTHETIC'}, 123]:
-            original=json.dumps({'producer_id':'SYNTHETIC-test-producer','api_token':value})
+            original=json.dumps({'producer_id':'SYNTHETIC-test-producer','public_key':self.pub,'api_token':value})
             self.config['handoff_sha256']=sha256(original.encode());self.authorize()
             with self.subTest(value_type=type(value).__name__),self.assertRaisesRegex(ContractError,'secret_field'):
                 self.receive(self.handoff(handoff_utf8=original,handoff_sha256=sha256(original.encode())))
+
+    def test_original_handoff_public_key_object_and_private_path_metadata(self):
+        import base64
+        original={'producer_id':'SYNTHETIC-test-producer','public_key':{
+            'algorithm':'Ed25519','raw_b64u':base64.urlsafe_b64encode(bytes.fromhex(self.pub)).rstrip(b'=').decode(),
+            'fingerprint_sha256':sha256(bytes.fromhex(self.pub))},'private_key':{
+            'path':'D:/qf_thin/handoff/keys/synthetic.pem','stored_on_host':True,'transmitted':False,
+            'note':'private key stays on this host; only the public key above is handed off'}}
+        def submit(value):
+            raw=json.dumps(value,indent=2)+'\n';self.config['handoff_sha256']=sha256(raw.encode());self.authorize()
+            return self.receive(self.handoff(handoff_utf8=raw,handoff_sha256=sha256(raw.encode())))
+        for field,value in [('stored_on_host',1),('transmitted',True),('path','PUBLIC-SYNTHETIC-MATERIAL'),('material','PUBLIC-SYNTHETIC')]:
+            bad=copy.deepcopy(original);bad['private_key'][field]=value
+            with self.subTest(field=field),self.assertRaisesRegex(ContractError,'secret_field'):submit(bad)
+        bad=copy.deepcopy(original);bad['public_key']['fingerprint_sha256']='0'*64
+        with self.assertRaisesRegex(ContractError,'public_key_mismatch'):submit(bad)
+        self.assertEqual(submit(original)['status'],'CHALLENGED')
 
     def test_crash_after_producer_commit_recovers_after_authority_and_sample_expire(self):
         self.receive(self.proof(self.challenged()))

@@ -4,9 +4,11 @@ No credentials, arbitrary paths, commands, strategy execution or anonymous key
 registration. The authority file is a local Main action and defaults closed.
 """
 from datetime import datetime, timedelta, timezone
+import base64
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import stat
 
@@ -118,9 +120,28 @@ class Pairing:
         original = _json_data(raw)
         if type(original) is not dict or original.get("producer_id") != v["producer_id"]:
             raise ContractError("pairing_handoff_producer_mismatch")
+        original_key = original.get("public_key")
+        if type(original_key) is dict:
+            expected_b64u = base64.urlsafe_b64encode(bytes.fromhex(config["public_key"])).rstrip(b"=").decode()
+            if (original_key.get("algorithm") != "Ed25519"
+                    or original_key.get("raw_b64u") != expected_b64u
+                    or original_key.get("fingerprint_sha256") != sha256(bytes.fromhex(config["public_key"]))):
+                raise ContractError("pairing_handoff_public_key_mismatch")
+        elif original_key != config["public_key"]:
+            raise ContractError("pairing_handoff_public_key_mismatch")
+        def private_path_metadata(value):
+            # Public custody metadata observed in the Owner-hashed HANDOFF.
+            # No file at this path is ever opened; no key material is allowed.
+            return (type(value) is dict and set(value) == {"path", "stored_on_host", "transmitted", "note"}
+                    and type(value["path"]) is str
+                    and re.fullmatch(r"[A-Za-z]:[\\/][^\r\n]{1,240}\.pem", value["path"]) is not None
+                    and value["stored_on_host"] is True and value["transmitted"] is False
+                    and value["note"] == "private key stays on this host; only the public key above is handed off")
         def public_only(item):
             if type(item) is dict:
                 for key, value in item.items():
+                    if item is original and key == "private_key" and private_path_metadata(value):
+                        continue
                     sensitive = any(word in key.lower() for word in ("private_key", "password", "api_key", "token", "secret", "seed"))
                     if sensitive and value not in (None, "", False, 0, [], {}):
                         raise ContractError("pairing_handoff_secret_field")
