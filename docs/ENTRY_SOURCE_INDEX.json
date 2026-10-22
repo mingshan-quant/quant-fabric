@@ -146,7 +146,10 @@
     "Native12_Source_forward": "evidence/native12-c298-source-forward.json",
     "Native12_Source_rebuild": "tools/source_build/owned_v2/rebuild_native12_c298.py",
     "Native12_adopted_Source_directory": "11_packages/research_supply/issuer-source-c2982e605555cb1fd6e6fec3df0bae3ea88e145929fbd28a613d97b64b537e76/runtime",
-    "Native12_original_Parent_acceptance": "Main independent original HMAC + exact Registry event, observed 2026-10-22T08:41:48Z; external hashed reference only. No child issuer, business RUN103/Worker214, Task or economic adoption claimed."
+    "Native12_original_Parent_acceptance": "Main independent original HMAC + exact Registry event, observed 2026-10-22T08:41:48Z; external hashed reference only. No child issuer, business RUN103/Worker214, Task or economic adoption claimed.",
+    "Worker214_Source_forward": "evidence/worker214-source-forward.json",
+    "Worker214_Source_rebuild": "tools/source_build/owned_v2/rebuild_worker214.py",
+    "Worker214_Source_scope": "Source candidate final14 task-page and exact received/private cost pin chain; original213 remains frozen. Actual Root33 facts, qualified anchor, release/tag, runtime GEN and economic consumption are separate required evidence."
   },
   "shared_agent_entry_contract": {
     "agents": "AGENTS.md",

@@ -12,6 +12,9 @@ on:
       - 'evidence/worker211-source-*.json'
       - 'evidence/worker212-*.json'
       - 'evidence/worker213-*.json'
+      - 'evidence/worker214-*.json'
+      - 'evidence/worker214/**'
+      - 'tests/test_worker214_source_contract.py'
       - 'evidence/root101-owned-v2-local10-*.json'
       - 'evidence/root101-owned-v2-A3-*.json'
       - 'evidence/owned-v2-A3/**'
@@ -119,3 +122,4 @@ jobs:
           python3 -I -B -S tests/test_RUN73_author_regressions.py held_claim
           python3 -I -B -S tests/test_RUN73_author_regressions.py forward_prepare
           python3 -I -B -S tests/test_RUN73_author_regressions.py Controller
+          python3 -I -B -S tests/test_worker214_source_contract.py -v

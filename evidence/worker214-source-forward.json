@@ -1,0 +1,1425 @@
+{
+  "Source_scope": "Versioned Source overlay/reconstruction and original build tools only. Original213 remains frozen. Actual Root facts, qualified anchor, immutable release provenance, ZIP/WR build, deployment, GEN and economic consumption require separate evidence.",
+  "actual_Root_facts_required_separately": true,
+  "base_main": "78156d1c96e99afac20fdfd6f7580ae6d500fd7e",
+  "compiler_map_original": {
+    "bytes": 47205,
+    "external_R19_reference": "r19-update-handoff-race-independent-r1/R25-worker213-daily-catalog-Source-r3/frozen-review-r5/ROOT214_FACTS_EXACT_SOURCE_INPUTS_R5.json",
+    "sha256": "69f5e7bd540fab6e2bc97016752215a2844d5649df3ff91092a57ec52a33576d"
+  },
+  "compiler_sources": [
+    {
+      "compiled": true,
+      "functions": [
+        "_base",
+        "_finite_namespace_authorization",
+        "_pre_emit_metadata",
+        "_program_metadata",
+        "_reference",
+        "_validate_finite_namespace",
+        "_validate_namespace_payload",
+        "actor_transport",
+        "add_public_pricing_defaults",
+        "ccxt_runtime_forward",
+        "cost_projection_record",
+        "derive_cashflow_v2",
+        "derive_control",
+        "digest",
+        "duration_seconds",
+        "encoded",
+        "envelope_task",
+        "execution_view",
+        "need",
+        "selected",
+        "strategy_source",
+        "validate",
+        "validate_actor_runtime",
+        "validate_projection_record"
+      ],
+      "module": "ft9_original_qf_ft9_exact_r4_adapter_r2",
+      "package_path": "resource191/runtime/ft9_original_qf_ft9_exact_r4_adapter_r2.py",
+      "result": {
+        "bytes": 58168,
+        "sha256": "2c4f890f6eaeeb63daaea033609d02e0975d4fdfaff355bc374fe078b2c89e8e"
+      },
+      "source": {
+        "bytes": 58168,
+        "path": "runtime/worker/resource191/runtime/ft9_original_qf_ft9_exact_r4_adapter_r2.py",
+        "sha256": "2c4f890f6eaeeb63daaea033609d02e0975d4fdfaff355bc374fe078b2c89e8e"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "bounded_json",
+        "finite_config",
+        "need",
+        "recompute_v3",
+        "result_payloads",
+        "strategy"
+      ],
+      "module": "ft9_original_qf_ft9_memory_export_r1",
+      "package_path": "resource191/runtime/ft9_original_qf_ft9_memory_export_r1.py",
+      "result": {
+        "bytes": 10642,
+        "sha256": "4aa405b41b0970542ed6208b9d33d469887102816b15672cdb64ac606e4fa741"
+      },
+      "source": {
+        "bytes": 10642,
+        "path": "runtime/worker/resource191/runtime/ft9_original_qf_ft9_memory_export_r1.py",
+        "sha256": "4aa405b41b0970542ed6208b9d33d469887102816b15672cdb64ac606e4fa741"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": null,
+      "module": "ft9_original_qf_owned_leaf_economics_v2",
+      "package_path": "resource191/runtime/ft9_original_qf_owned_leaf_economics_v2.py",
+      "result": {
+        "bytes": 114027,
+        "sha256": "c47a0fae09863859e2a05a6e805f5a487632bd81fd53edb1a2e5746feb43077f"
+      },
+      "source": null
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "ApiClient.__init__",
+        "ApiClient._request",
+        "ApiClient.get",
+        "ApiClient.open",
+        "ApiClient.post",
+        "HubBackpressureValve.__init__",
+        "HubBackpressureValve.dequeue_evidence",
+        "HubBackpressureValve.enqueue_evidence",
+        "HubBackpressureValve.record_failure",
+        "HubBackpressureValve.record_success",
+        "HubBackpressureValve.should_push",
+        "LoadValve.__init__",
+        "LoadValve._get_cpu",
+        "LoadValve._get_memory",
+        "LoadValve.current_task_count",
+        "LoadValve.evaluate",
+        "LoadValve.max_round_minutes",
+        "LoadValve.rest_minutes",
+        "LoadValve.round_exceeded",
+        "LoadValve.start_round",
+        "LoadValve.tick",
+        "LocalWorker.__init__",
+        "LocalWorker._acquire_instance_lock",
+        "LocalWorker._activate_random_node_credential",
+        "LocalWorker._activate_staged_release_and_handoff",
+        "LocalWorker._analyze_kline_zip",
+        "LocalWorker._apply_freqtrade_2026_required_config_defaults",
+        "LocalWorker._archive_period_specs",
+        "LocalWorker._autonomy_fields",
+        "LocalWorker._backtest_export_diagnostics",
+        "LocalWorker._backtest_input_dataset_manifest",
+        "LocalWorker._backtest_result_patterns",
+        "LocalWorker._base_freqtrade_checks",
+        "LocalWorker._binance_symbol",
+        "LocalWorker._binance_vision_endpoints",
+        "LocalWorker._check_docker",
+        "LocalWorker._check_wsl",
+        "LocalWorker._claim_context_for_task",
+        "LocalWorker._classify_backtest_failure",
+        "LocalWorker._classify_process_failure_text",
+        "LocalWorker._cleanup_ephemeral_strategy_artifact",
+        "LocalWorker._clear_active_task_state",
+        "LocalWorker._collect_backtest_result_files",
+        "LocalWorker._commit_node_bound_credential",
+        "LocalWorker._commit_secure_transport",
+        "LocalWorker._config_hash",
+        "LocalWorker._consume_versioned_cost_originals",
+        "LocalWorker._conversion_window_check",
+        "LocalWorker._convert_binance_vision_raw_to_freqtrade_json",
+        "LocalWorker._copy_update_tree",
+        "LocalWorker._cpu_model",
+        "LocalWorker._date_list_for_days",
+        "LocalWorker._date_list_for_range",
+        "LocalWorker._decision_from_structured_backtest",
+        "LocalWorker._decode_config_file_payload",
+        "LocalWorker._dedupe_legacy_worker_processes",
+        "LocalWorker._deep_merge_config_payload",
+        "LocalWorker._deep_merge_preserve",
+        "LocalWorker._deepseek_harness_probe",
+        "LocalWorker._deploy_strategy_payload_file",
+        "LocalWorker._download_binance_vision_klines",
+        "LocalWorker._download_checked_archive",
+        "LocalWorker._download_freqtrade_zip",
+        "LocalWorker._download_funding_history",
+        "LocalWorker._download_futures_component_archives",
+        "LocalWorker._download_mark_price_gap_rows",
+        "LocalWorker._download_metadata_bundle_atomically",
+        "LocalWorker._download_small_probe",
+        "LocalWorker._download_url_to_file",
+        "LocalWorker._dryrun_db_summary",
+        "LocalWorker._dryrun_default_config_name",
+        "LocalWorker._dryrun_fatal_log_reason",
+        "LocalWorker._dryrun_paths",
+        "LocalWorker._dryrun_process_match_hints",
+        "LocalWorker._dryrun_processes",
+        "LocalWorker._dryrun_status_snapshot",
+        "LocalWorker._encode_multipart",
+        "LocalWorker._ensure_autonomy_result_fields",
+        "LocalWorker._ensure_dryrun_proxy_dependency",
+        "LocalWorker._ensure_freqtrade_dirs",
+        "LocalWorker._ensure_persistent_supervisor_contract",
+        "LocalWorker._ensure_python_dependency",
+        "LocalWorker._execute_config_file_deploy",
+        "LocalWorker._execute_deepseek_harness_attestation",
+        "LocalWorker._execute_deepseek_harness_blind_hypothesis",
+        "LocalWorker._execute_deepseek_harness_profile_repair",
+        "LocalWorker._execute_deepseek_harness_real_research",
+        "LocalWorker._execute_deepseek_harness_research_canary",
+        "LocalWorker._execute_download_package",
+        "LocalWorker._execute_environment_check",
+        "LocalWorker._execute_freqai_capability_check",
+        "LocalWorker._execute_freqtrade_basic_doctor",
+        "LocalWorker._execute_freqtrade_bias_analysis",
+        "LocalWorker._execute_freqtrade_core_maintenance",
+        "LocalWorker._execute_freqtrade_create_sample_strategy",
+        "LocalWorker._execute_freqtrade_dependency_check",
+        "LocalWorker._execute_freqtrade_download_sample_data",
+        "LocalWorker._execute_freqtrade_dry_run_lifecycle",
+        "LocalWorker._execute_freqtrade_fee_sensitivity",
+        "LocalWorker._execute_freqtrade_futures_data_continuity",
+        "LocalWorker._execute_freqtrade_list_strategies",
+        "LocalWorker._execute_freqtrade_min_backtest",
+        "LocalWorker._execute_freqtrade_original_export_recovery",
+        "LocalWorker._execute_freqtrade_parameter_matrix",
+        "LocalWorker._execute_freqtrade_walk_forward_validation",
+        "LocalWorker._execute_install_freqtrade_native_windows",
+        "LocalWorker._execute_network_endpoint_p0_probe",
+        "LocalWorker._execute_normal_run_source_recovery",
+        "LocalWorker._execute_placeholder",
+        "LocalWorker._execute_smoke_test",
+        "LocalWorker._execute_verify_freqtrade_install",
+        "LocalWorker._execute_worker_evidence_freshness_probe",
+        "LocalWorker._execute_worker_lease_continuity_canary",
+        "LocalWorker._execute_worker_node_credential_activate",
+        "LocalWorker._execute_worker_self_update",
+        "LocalWorker._execute_worker_startup_governance_check",
+        "LocalWorker._execute_worker_state_reset",
+        "LocalWorker._execute_worker_supervisor_recovery_canary",
+        "LocalWorker._execute_worker_system_observability",
+        "LocalWorker._extract_backtest_metrics",
+        "LocalWorker._extract_exit_reason_from_trade",
+        "LocalWorker._extract_exit_summary_item",
+        "LocalWorker._extract_export_paths_from_text",
+        "LocalWorker._fee_sensitivity_failure_summary",
+        "LocalWorker._fetch_worker_manifest",
+        "LocalWorker._finalize_light_evidence",
+        "LocalWorker._find_python_launcher",
+        "LocalWorker._five_dimension_score",
+        "LocalWorker._flush_evidence_outbox",
+        "LocalWorker._flush_result_outbox",
+        "LocalWorker._freqai_backtest_profile",
+        "LocalWorker._freqtrade_2026_required_config_defaults",
+        "LocalWorker._freqtrade_api_server_block",
+        "LocalWorker._freqtrade_aux_json_path",
+        "LocalWorker._freqtrade_command",
+        "LocalWorker._freqtrade_execution_command",
+        "LocalWorker._freqtrade_layout",
+        "LocalWorker._freqtrade_ohlcv_json_path",
+        "LocalWorker._freqtrade_pair_filename",
+        "LocalWorker._freqtrade_process_flags",
+        "LocalWorker._freqtrade_process_snapshot",
+        "LocalWorker._freqtrade_proxy_block",
+        "LocalWorker._freqtrade_versions_match",
+        "LocalWorker._funding_month_specs",
+        "LocalWorker._funding_series_continuity",
+        "LocalWorker._futures_risk_evidence",
+        "LocalWorker._get_cpu",
+        "LocalWorker._get_disk_free",
+        "LocalWorker._get_memory_full",
+        "LocalWorker._get_memory_total",
+        "LocalWorker._get_network_status",
+        "LocalWorker._get_power_status",
+        "LocalWorker._heartbeat_loop",
+        "LocalWorker._identity_from_manifest",
+        "LocalWorker._is_backtest_result_file",
+        "LocalWorker._is_command_available",
+        "LocalWorker._is_example_or_template_config",
+        "LocalWorker._is_placeholder_secret_value",
+        "LocalWorker._json_has_real_exchange_secret",
+        "LocalWorker._latest_backtest_result_file",
+        "LocalWorker._light_task_allows_coexisting_dry_run",
+        "LocalWorker._light_task_process_gate",
+        "LocalWorker._list_strategies_command",
+        "LocalWorker._load_backtest_export_json",
+        "LocalWorker._load_config",
+        "LocalWorker._local_package_hash",
+        "LocalWorker._local_package_identity",
+        "LocalWorker._looks_like_config_file_deploy",
+        "LocalWorker._manifest_identity_hash",
+        "LocalWorker._manifest_url",
+        "LocalWorker._merge_write_freqtrade_rows",
+        "LocalWorker._migrate_node_bound_credential",
+        "LocalWorker._migrate_secure_transport",
+        "LocalWorker._missing_regular_timestamps",
+        "LocalWorker._native_execution_conformance",
+        "LocalWorker._network_p0_curl_probe",
+        "LocalWorker._network_p0_dns",
+        "LocalWorker._network_p0_https_get",
+        "LocalWorker._network_p0_proxy_state",
+        "LocalWorker._normalize_exchange_name",
+        "LocalWorker._normalize_exchange_timestamp_ms",
+        "LocalWorker._normalize_exit_reason_value",
+        "LocalWorker._normalize_fee_sensitivity_samples",
+        "LocalWorker._normalize_market_type",
+        "LocalWorker._normalize_pairs_for_market",
+        "LocalWorker._original_export_recovery_claim",
+        "LocalWorker._parse_box_table_cells",
+        "LocalWorker._parse_kline_archive_rows",
+        "LocalWorker._parse_percent_decimal",
+        "LocalWorker._parse_process_snapshot_rows",
+        "LocalWorker._perform_supervisor_restart_if_ready",
+        "LocalWorker._perform_update_handoff_if_ready",
+        "LocalWorker._powershell_version",
+        "LocalWorker._prepare_backtest_data",
+        "LocalWorker._prepare_binance_metrics_sidecar",
+        "LocalWorker._prepare_deterministic_validator_metadata",
+        "LocalWorker._prepare_feature_sidecars",
+        "LocalWorker._prepare_research_input_artifact",
+        "LocalWorker._probe_binance_vision_samples",
+        "LocalWorker._probe_http_endpoint",
+        "LocalWorker._python_module_available",
+        "LocalWorker._queue_evidence_outbox",
+        "LocalWorker._queue_pending_result",
+        "LocalWorker._read_json_config_safe",
+        "LocalWorker._read_text_tail",
+        "LocalWorker._real_runtime_config_candidates",
+        "LocalWorker._recent_timerange",
+        "LocalWorker._recommend_freqtrade_method",
+        "LocalWorker._record_hub_http_failure",
+        "LocalWorker._record_hub_http_success",
+        "LocalWorker._recover_exit_reason_counts_from_stdout",
+        "LocalWorker._registration_payload",
+        "LocalWorker._regular_series_continuity",
+        "LocalWorker._release_deferred_commit_if_ready",
+        "LocalWorker._release_instance_lock",
+        "LocalWorker._release_local_task_after_commit",
+        "LocalWorker._research_artifact_compact_workspace",
+        "LocalWorker._research_artifact_identity_from_params",
+        "LocalWorker._research_artifact_load_rows",
+        "LocalWorker._research_artifact_prepared_result",
+        "LocalWorker._research_artifact_url_allowed",
+        "LocalWorker._research_d_atomic_active_state",
+        "LocalWorker._research_note_ack",
+        "LocalWorker._research_outbox_for",
+        "LocalWorker._resolve_backtest_strategy",
+        "LocalWorker._resolve_config_path",
+        "LocalWorker._resolve_strategy_file_hint",
+        "LocalWorker._restore_durable_task_state",
+        "LocalWorker._resume_interrupted_commit",
+        "LocalWorker._roi_dict_from_params",
+        "LocalWorker._run_command",
+        "LocalWorker._run_process",
+        "LocalWorker._run_process_full_capture",
+        "LocalWorker._run_structured_backtest",
+        "LocalWorker._runtime_identity",
+        "LocalWorker._safe_identifier",
+        "LocalWorker._safe_strategy_filename",
+        "LocalWorker._safe_write_json",
+        "LocalWorker._secure_transport_fallback",
+        "LocalWorker._setup_logging",
+        "LocalWorker._sqlite_url",
+        "LocalWorker._start_dryrun_process",
+        "LocalWorker._started_epoch_floor",
+        "LocalWorker._stop_dryrun_processes",
+        "LocalWorker._strategy_analysis_context",
+        "LocalWorker._strategy_file_contains_class",
+        "LocalWorker._strategy_is_listed",
+        "LocalWorker._sync_packaged_strategies",
+        "LocalWorker._task_outbox_pending",
+        "LocalWorker._text_has_real_exchange_secret",
+        "LocalWorker._timeframe_milliseconds",
+        "LocalWorker._timerange_bounds_ms",
+        "LocalWorker._trading_key_scan",
+        "LocalWorker._trading_keys_configured",
+        "LocalWorker._truthy_param",
+        "LocalWorker._upload_evidence_once",
+        "LocalWorker._url_available",
+        "LocalWorker._validate_freqai_futures_config_payload",
+        "LocalWorker._verified_release_manifest_runtime_capabilities",
+        "LocalWorker._verify_existing_host_supervisor_readonly",
+        "LocalWorker._verify_manifest_files",
+        "LocalWorker._vision_data_prefix",
+        "LocalWorker._vision_zip_url",
+        "LocalWorker._vpn_status_probe",
+        "LocalWorker._windows_memory",
+        "LocalWorker._write_active_task_state",
+        "LocalWorker._write_dryrun_config",
+        "LocalWorker._write_json_config_preserve",
+        "LocalWorker._write_parameter_strategy",
+        "LocalWorker._write_public_freqtrade_config",
+        "LocalWorker._write_runtime_identity",
+        "LocalWorker._write_sample_strategy",
+        "LocalWorker._write_strategy_variant_wrapper",
+        "LocalWorker.capabilities",
+        "LocalWorker.claim_task",
+        "LocalWorker.execute_task",
+        "LocalWorker.flush_outbox",
+        "LocalWorker.heartbeat",
+        "LocalWorker.register",
+        "LocalWorker.run",
+        "LocalWorker.shutdown",
+        "LocalWorker.submit_result",
+        "LocalWorker.supported_task_types",
+        "LocalWorker.upload_evidence",
+        "ModelCallValve.__init__",
+        "ModelCallValve.calls_for_task",
+        "ModelCallValve.daily_summary",
+        "ModelCallValve.detect_idle_calls",
+        "ModelCallValve.enter_model_cooldown",
+        "ModelCallValve.evidence_from_calls",
+        "ModelCallValve.exit_model_cooldown",
+        "ModelCallValve.may_call",
+        "ModelCallValve.record_call",
+        "SelfImmunity.__init__",
+        "SelfImmunity.archive_error",
+        "SelfImmunity.can_accept_task",
+        "SelfImmunity.is_duplicate_evidence",
+        "SelfImmunity.mark_evidence_submitted",
+        "SelfImmunity.validate_evidence",
+        "SelfReflection.__init__",
+        "SelfReflection._build_recommendation",
+        "SelfReflection.reflect",
+        "_float_or",
+        "atomic_write_json",
+        "derive_node_bound_token",
+        "file_hash",
+        "get_hostname",
+        "get_local_ip",
+        "get_system_info",
+        "main",
+        "normalize_worker_version",
+        "now_iso",
+        "reliable_memory_gb",
+        "retry_request"
+      ],
+      "module": "local_worker_client",
+      "package_path": "local_worker_client.py",
+      "result": {
+        "bytes": 756308,
+        "sha256": "26f20e478e4cd0554d3462fe772be637e187befd7d77cdd04ca2c873eba7c5f3"
+      },
+      "source": null
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "PreparedRecord.__init__",
+        "_LegacyLatch.__init__",
+        "_canonical_binding",
+        "_envelope_hash",
+        "_flush_managed",
+        "_invalidate_legacy_latch",
+        "_legacy_backup",
+        "_legacy_cas",
+        "_legacy_deliver",
+        "_legacy_evidence",
+        "_legacy_hold",
+        "_legacy_prepare",
+        "_legacy_reconciled_shape",
+        "_legacy_record_matches",
+        "_legacy_resume",
+        "_legacy_shape",
+        "_legacy_state_matches",
+        "_legacy_verified_ack",
+        "_migrate_legacy_inline",
+        "_prepare",
+        "_recover_prepared",
+        "_stage_in_original_queue",
+        "_submit_active",
+        "decode",
+        "deliver",
+        "digest",
+        "directory",
+        "encoded",
+        "filename",
+        "finish_legacy_release",
+        "flush_managed",
+        "guard_clear",
+        "identity",
+        "need",
+        "original",
+        "paths",
+        "prepare",
+        "read",
+        "read_state",
+        "reconcile_recorded_ack_if_available",
+        "recover_prepared",
+        "reference",
+        "require_clearable",
+        "restore_state",
+        "result_record",
+        "stage",
+        "stage_in_original_queue",
+        "submit_active",
+        "write"
+      ],
+      "module": "qf_active_state_results",
+      "package_path": "qf_active_state_results.py",
+      "result": {
+        "bytes": 41010,
+        "sha256": "199a5eabfc50611942551c44b158187eb46e227d5e5fae9fef318df6e6c3c66c"
+      },
+      "source": {
+        "bytes": 41010,
+        "path": "runtime/worker/qf_active_state_results.py",
+        "sha256": "199a5eabfc50611942551c44b158187eb46e227d5e5fae9fef318df6e6c3c66c"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "WindowsHandles.__init__",
+        "WindowsHandles.close",
+        "WindowsHandles.entries",
+        "WindowsHandles.info",
+        "WindowsHandles.open_child",
+        "WindowsHandles.open_volume",
+        "WindowsHandles.query",
+        "WindowsHandles.raw_info",
+        "WindowsHandles.verify_unchanged",
+        "WindowsHandles.volume",
+        "bounded_native_sample",
+        "public_error",
+        "reject_named_streams",
+        "utc"
+      ],
+      "module": "qf_d_storage.sampler",
+      "package_path": "qf_d_storage/sampler.py",
+      "result": {
+        "bytes": 21963,
+        "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865"
+      },
+      "source": {
+        "bytes": 21963,
+        "path": "runtime/worker/qf_d_storage/sampler.py",
+        "sha256": "4da46949a21967e830396814dff0ecc6c3e68640554f15595b268576886a4865"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "_Engine2LaunchGuard.__call__",
+        "_OwnedLeafV2Custody.__call__",
+        "_OwnedLeafV2Custody.__init__",
+        "_OwnedLeafV2Custody.current",
+        "_OwnedLeafV2Custody.refresh",
+        "_bound_engine2_limits",
+        "_engine2_guard",
+        "check",
+        "compose_launch_guard",
+        "digest",
+        "engine2_budget",
+        "instant",
+        "is_engine2_launch_guard",
+        "prepare_launch_guard",
+        "prepare_owned_leaf_v2_launch_guard",
+        "require"
+      ],
+      "module": "qf_deterministic_preengine",
+      "package_path": "qf_deterministic_preengine.py",
+      "result": {
+        "bytes": 16629,
+        "sha256": "249386e5826c6aa987ad2f1c82ed17a00abfe75fed632be37eb03ca4cfef8f85"
+      },
+      "source": {
+        "bytes": 16629,
+        "path": "runtime/worker/qf_deterministic_preengine.py",
+        "sha256": "249386e5826c6aa987ad2f1c82ed17a00abfe75fed632be37eb03ca4cfef8f85"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "decode",
+        "digest",
+        "encoded",
+        "finite_tree",
+        "input_bound",
+        "intent",
+        "need",
+        "output",
+        "parent_failure",
+        "request",
+        "sha",
+        "strict",
+        "terminal"
+      ],
+      "module": "qf_ft9_kernel_parent_r7.model",
+      "package_path": "resource191/runtime/qf_ft9_kernel_parent_r7/model.py",
+      "result": {
+        "bytes": 22709,
+        "sha256": "77be8759842ba9144ec244a834a9a2434bfb4f7a3af07c60cf79b27482765dc1"
+      },
+      "source": {
+        "bytes": 22709,
+        "path": "runtime/worker/resource191/runtime/qf_ft9_kernel_parent_r7/model.py",
+        "sha256": "77be8759842ba9144ec244a834a9a2434bfb4f7a3af07c60cf79b27482765dc1"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "context",
+        "decode",
+        "digest",
+        "encoded",
+        "intent",
+        "need",
+        "output",
+        "request",
+        "sha",
+        "started",
+        "strict",
+        "terminal"
+      ],
+      "module": "qf_ft9_kernel_parent_r7.original_verifier_model_r4",
+      "package_path": "resource191/runtime/qf_ft9_kernel_parent_r7/original_verifier_model_r4.py",
+      "result": {
+        "bytes": 6629,
+        "sha256": "dd5e761e1f274b5f109d571ced2bb6c7fa79581eb929bfe9d2ef34f478b24fef"
+      },
+      "source": {
+        "bytes": 6629,
+        "path": "runtime/worker/resource191/runtime/qf_ft9_kernel_parent_r7/original_verifier_model_r4.py",
+        "sha256": "dd5e761e1f274b5f109d571ced2bb6c7fa79581eb929bfe9d2ef34f478b24fef"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "_base",
+        "_finite_namespace_authorization",
+        "_pre_emit_metadata",
+        "_program_metadata",
+        "_reference",
+        "_validate_finite_namespace",
+        "_validate_namespace_payload",
+        "actor_transport",
+        "add_public_pricing_defaults",
+        "ccxt_runtime_forward",
+        "cost_projection_record",
+        "derive_cashflow_v2",
+        "derive_control",
+        "derive_preset_control",
+        "digest",
+        "duration_seconds",
+        "encoded",
+        "envelope_task",
+        "execution_view",
+        "fixed_preset",
+        "need",
+        "preset_by_pair",
+        "preset_for_authorization",
+        "preset_for_reference",
+        "selected",
+        "strategy_source",
+        "validate",
+        "validate_actor_runtime",
+        "validate_projection_record"
+      ],
+      "module": "qf_ft9_kernel_parent_r7.qf_ft9_exact_r4_adapter_r2",
+      "package_path": "resource191/runtime/qf_ft9_kernel_parent_r7/qf_ft9_exact_r4_adapter_r2.py",
+      "result": {
+        "bytes": 63038,
+        "sha256": "50e7aaff1abed288054ed3120bd5fb454d9fb520ffea6c6ed531ff4876ca0a5d"
+      },
+      "source": {
+        "bytes": 63038,
+        "path": "runtime/worker/resource191/runtime/qf_ft9_kernel_parent_r7/qf_ft9_exact_r4_adapter_r2.py",
+        "sha256": "50e7aaff1abed288054ed3120bd5fb454d9fb520ffea6c6ed531ff4876ca0a5d"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "authenticate",
+        "capsule_params_equal",
+        "cost",
+        "development",
+        "digest",
+        "encoded",
+        "need",
+        "plain_read",
+        "process",
+        "project_worker_summary",
+        "read_received",
+        "recompute_received",
+        "seconds",
+        "sha",
+        "summary"
+      ],
+      "module": "qf_ft9_received_cost_r1",
+      "package_path": "resource191/runtime/qf_ft9_received_cost_r1.py",
+      "result": {
+        "bytes": 17221,
+        "sha256": "6046c0176c5157a2eb98ecb305464d4a2040d8b50700a61408119bc51e40e446"
+      },
+      "source": null
+    },
+    {
+      "compiled": true,
+      "functions": null,
+      "module": "qf_owned_leaf_economics_v2",
+      "package_path": "qf_owned_leaf_economics_v2.py",
+      "result": {
+        "bytes": 114027,
+        "sha256": "c47a0fae09863859e2a05a6e805f5a487632bd81fd53edb1a2e5746feb43077f"
+      },
+      "source": null
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "_emit",
+        "_finite",
+        "_preflight",
+        "code_fingerprint",
+        "compiler_identity",
+        "dependencies"
+      ],
+      "module": "qf_r19_code_fingerprint",
+      "package_path": "qf_r19_code_fingerprint.py",
+      "result": {
+        "bytes": 7797,
+        "sha256": "b8ad83b50819d44b07b551f85c367ef41f1ecedae96afbb40695a480a048df58"
+      },
+      "source": {
+        "bytes": 7797,
+        "path": "runtime/worker/qf_r19_code_fingerprint.py",
+        "sha256": "b8ad83b50819d44b07b551f85c367ef41f1ecedae96afbb40695a480a048df58"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "canonical",
+        "cli_arguments",
+        "cli_config",
+        "fixed_strategy",
+        "forward_parent_plan",
+        "need",
+        "selected"
+      ],
+      "module": "qf_r19_native_cli_r1.contract",
+      "package_path": "resource191/runtime/qf_r19_native_cli_r1/contract.py",
+      "result": {
+        "bytes": 4185,
+        "sha256": "dceb59f261ae64f9e07bf1bb9a79369d96ab3df42f76567d80ee470cb0712be2"
+      },
+      "source": {
+        "bytes": 4185,
+        "path": "runtime/worker/resource191/runtime/qf_r19_native_cli_r1/contract.py",
+        "sha256": "dceb59f261ae64f9e07bf1bb9a79369d96ab3df42f76567d80ee470cb0712be2"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "WritePhase.__init__",
+        "WritePhase.check",
+        "config",
+        "environment",
+        "fetch_bundle",
+        "metadata_contract",
+        "persist_capture",
+        "prepare_inputs",
+        "write_new"
+      ],
+      "module": "qf_r19_native_cli_r1.preparation",
+      "package_path": "resource191/runtime/qf_r19_native_cli_r1/preparation.py",
+      "result": {
+        "bytes": 11266,
+        "sha256": "87bdcc8abb6a3a566cb98c3879597891339caa624757d860cbc394df6a39cf25"
+      },
+      "source": {
+        "bytes": 11266,
+        "path": "runtime/worker/resource191/runtime/qf_r19_native_cli_r1/preparation.py",
+        "sha256": "87bdcc8abb6a3a566cb98c3879597891339caa624757d860cbc394df6a39cf25"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "bounded_json",
+        "finite_config",
+        "need",
+        "recompute_v3",
+        "result_payloads",
+        "strategy"
+      ],
+      "module": "qf_r19_native_cli_r1.private_kernel.capture_cost_r2.qf_ft9_memory_export_r1",
+      "package_path": "resource191/runtime/qf_r19_native_cli_r1/private_kernel/capture_cost_r2/qf_ft9_memory_export_r1.py",
+      "result": {
+        "bytes": 10642,
+        "sha256": "4aa405b41b0970542ed6208b9d33d469887102816b15672cdb64ac606e4fa741"
+      },
+      "source": {
+        "bytes": 10642,
+        "path": "runtime/worker/resource191/runtime/qf_r19_native_cli_r1/private_kernel/capture_cost_r2/qf_ft9_memory_export_r1.py",
+        "sha256": "4aa405b41b0970542ed6208b9d33d469887102816b15672cdb64ac606e4fa741"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "finite_plan",
+        "need",
+        "strategy_source"
+      ],
+      "module": "qf_r19_native_cli_r1.private_kernel.qf_ft9_finite_plan_r5",
+      "package_path": "resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_ft9_finite_plan_r5.py",
+      "result": {
+        "bytes": 8224,
+        "sha256": "df166b6c78e5969086e09d95006d2c264f510e54b9c3451d2a318cc6038f6413"
+      },
+      "source": {
+        "bytes": 8224,
+        "path": "runtime/worker/resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_ft9_finite_plan_r5.py",
+        "sha256": "df166b6c78e5969086e09d95006d2c264f510e54b9c3451d2a318cc6038f6413"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "_owned_command",
+        "command",
+        "need",
+        "read"
+      ],
+      "module": "qf_r19_native_cli_r1.private_kernel.qf_ft9_kernel_command_r5",
+      "package_path": "resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_ft9_kernel_command_r5.py",
+      "result": {
+        "bytes": 15810,
+        "sha256": "18dbb16b9ca84344846a9bcfc0cf43080f7d9252c92af3958c6d9e0422466c5c"
+      },
+      "source": null
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "DiagnosticSink.__init__",
+        "DiagnosticSink.flush",
+        "DiagnosticSink.isatty",
+        "DiagnosticSink.write",
+        "FixedFinder.__init__",
+        "FixedFinder.find_spec",
+        "FixedLoader.__init__",
+        "FixedLoader.create_module",
+        "FixedLoader.exec_module",
+        "Refusal.__init__",
+        "candle_rows",
+        "data_inputs",
+        "install_private",
+        "main",
+        "need",
+        "run_kernel",
+        "single_strategy_name",
+        "specification",
+        "unchanged_inputs"
+      ],
+      "module": "qf_r19_native_cli_r1.private_kernel.qf_ft9_kernel_entry_r5",
+      "package_path": "resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_ft9_kernel_entry_r5.py",
+      "result": {
+        "bytes": 17869,
+        "sha256": "c635c98e8e857f4a8529d373a23d181f3b42f29575cc5bdfc8e2f607057c1456"
+      },
+      "source": null
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "need",
+        "observe_source_inventory",
+        "owned_version_fact",
+        "physical",
+        "shape"
+      ],
+      "module": "qf_r19_native_cli_r1.private_kernel.qf_ft9_source_inventory_r1",
+      "package_path": "resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_ft9_source_inventory_r1.py",
+      "result": {
+        "bytes": 4998,
+        "sha256": "4a8938ebc42ed36de1506c795f7593eae2b1ed2d1fe05f43bca57c7d8ca9c759"
+      },
+      "source": {
+        "bytes": 4998,
+        "path": "runtime/worker/resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_ft9_source_inventory_r1.py",
+        "sha256": "4a8938ebc42ed36de1506c795f7593eae2b1ed2d1fe05f43bca57c7d8ca9c759"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "canonical",
+        "cli_arguments",
+        "cli_config",
+        "fixed_strategy",
+        "forward_parent_plan",
+        "need",
+        "selected"
+      ],
+      "module": "qf_r19_native_cli_r1.private_kernel.qf_r19_cli_contract",
+      "package_path": "resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_r19_cli_contract.py",
+      "result": {
+        "bytes": 4185,
+        "sha256": "dceb59f261ae64f9e07bf1bb9a79369d96ab3df42f76567d80ee470cb0712be2"
+      },
+      "source": {
+        "bytes": 4185,
+        "path": "runtime/worker/resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_r19_cli_contract.py",
+        "sha256": "dceb59f261ae64f9e07bf1bb9a79369d96ab3df42f76567d80ee470cb0712be2"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": null,
+      "module": "qf_r19_owned_cli_v2.contract",
+      "package_path": "qf_r19_owned_cli_v2/contract.py",
+      "result": {
+        "bytes": 26676,
+        "sha256": "840bac9652b9af8e61ac915bb2b3e4b2fe71c86011ac8ed6099b1c014b7f1390"
+      },
+      "source": null
+    },
+    {
+      "compiled": true,
+      "functions": null,
+      "module": "qf_r19_owned_cli_v2.control",
+      "package_path": "qf_r19_owned_cli_v2/control.py",
+      "result": {
+        "bytes": 16517,
+        "sha256": "21f76824ba61dfb49a9d2aa334092e4e1c3a7803c10bdb9bd3c7d956d15c115b"
+      },
+      "source": {
+        "bytes": 16517,
+        "path": "runtime/worker/qf_r19_owned_cli_v2/control.py",
+        "sha256": "21f76824ba61dfb49a9d2aa334092e4e1c3a7803c10bdb9bd3c7d956d15c115b"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": null,
+      "module": "qf_r19_owned_cli_v2.daily_catalog",
+      "package_path": "qf_r19_owned_cli_v2/daily_catalog.py",
+      "result": {
+        "bytes": 17098,
+        "sha256": "c513d54bbf7476f3067ac92146562235f8b2670e9313c22cd1c225978cdb8e19"
+      },
+      "source": null
+    },
+    {
+      "compiled": true,
+      "functions": null,
+      "module": "qf_r19_owned_cli_v2.entry",
+      "package_path": "qf_r19_owned_cli_v2/entry.py",
+      "result": {
+        "bytes": 15479,
+        "sha256": "6bce86cdc1f5c4306511de577d6ebc8de0b274567f05d1dbe7e7d438bf820390"
+      },
+      "source": null
+    },
+    {
+      "compiled": true,
+      "functions": null,
+      "module": "qf_r19_owned_cli_v2.inputs",
+      "package_path": "qf_r19_owned_cli_v2/inputs.py",
+      "result": {
+        "bytes": 4210,
+        "sha256": "f74198de9cbbcd307e34fa081fca56b41782acd6e3647a1a3d86910f0808728e"
+      },
+      "source": null
+    },
+    {
+      "compiled": true,
+      "functions": null,
+      "module": "qf_r19_owned_cli_v2.native",
+      "package_path": "qf_r19_owned_cli_v2/native.py",
+      "result": {
+        "bytes": 46843,
+        "sha256": "479a4bc8c558a868fe43d67a0a89bc7464acfc04f5a7cfbf3daa954f60d91689"
+      },
+      "source": null
+    },
+    {
+      "compiled": true,
+      "functions": null,
+      "module": "qf_r19_owned_cli_v2.probe",
+      "package_path": "qf_r19_owned_cli_v2/probe.py",
+      "result": {
+        "bytes": 25303,
+        "sha256": "9fd0d803ffaa690989a39810c2557cff08dd11f48eea55eb3f8e1b63a6435d5f"
+      },
+      "source": {
+        "bytes": 25303,
+        "path": "runtime/worker/qf_r19_owned_cli_v2/probe.py",
+        "sha256": "9fd0d803ffaa690989a39810c2557cff08dd11f48eea55eb3f8e1b63a6435d5f"
+      }
+    },
+    {
+      "compiled": false,
+      "functions": null,
+      "module": "qf_r19_owned_cli_v2.qualified",
+      "package_path": "qf_r19_owned_cli_v2/qualified.py",
+      "result": {
+        "bytes": 4122,
+        "sha256": "7317b4de346d6f35e07b70a46271f3665e84172fd24bfa2ab63a527cee284cb1"
+      },
+      "source": {
+        "bytes": 4122,
+        "path": "runtime/worker/qf_r19_owned_cli_v2/qualified.py",
+        "sha256": "7317b4de346d6f35e07b70a46271f3665e84172fd24bfa2ab63a527cee284cb1"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": null,
+      "module": "qf_r19_owned_cli_v2.runner",
+      "package_path": "qf_r19_owned_cli_v2/runner.py",
+      "result": {
+        "bytes": 128366,
+        "sha256": "237e218dd614b74e464f0cc65937c9c66a2007e56adfddea100d693a450d6b41"
+      },
+      "source": null
+    },
+    {
+      "compiled": true,
+      "functions": null,
+      "module": "qf_r19_owned_cli_v2.transport",
+      "package_path": "qf_r19_owned_cli_v2/transport.py",
+      "result": {
+        "bytes": 9307,
+        "sha256": "7d97bd064d306d2e581d1281d135338e153ae36d74274caf7dda620d8e55d697"
+      },
+      "source": {
+        "bytes": 9307,
+        "path": "runtime/worker/qf_r19_owned_cli_v2/transport.py",
+        "sha256": "7d97bd064d306d2e581d1281d135338e153ae36d74274caf7dda620d8e55d697"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "FrozenClient.__getattr__",
+        "FrozenClient.__init__",
+        "FrozenClient.__setattr__",
+        "FrozenClient._request",
+        "FrozenClient.get",
+        "FrozenClient.open",
+        "FrozenClient.post",
+        "Snapshot.__init__",
+        "State.__init__",
+        "begin",
+        "close",
+        "code_shape",
+        "complete_callback",
+        "current",
+        "drained",
+        "generation_current",
+        "need",
+        "qualified_client",
+        "retain_callback",
+        "retire",
+        "retiring",
+        "seal_release",
+        "state"
+      ],
+      "module": "qf_resource_observer_custody_r6",
+      "package_path": "resource191/runtime/qf_resource_observer_custody_r6.py",
+      "result": {
+        "bytes": 7590,
+        "sha256": "9d2da32f1a4a41e17295ccebdd58bdd421a015d204bc3484ffc9e347eb771f55"
+      },
+      "source": {
+        "bytes": 7590,
+        "path": "runtime/worker/resource191/runtime/qf_resource_observer_custody_r6.py",
+        "sha256": "9d2da32f1a4a41e17295ccebdd58bdd421a015d204bc3484ffc9e347eb771f55"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "ProcessScope.__init__",
+        "ProcessScope._active_processes",
+        "ProcessScope._engine2_before_resume",
+        "ProcessScope._read_registered_job",
+        "ProcessScope._recheck_engine2_limits",
+        "ProcessScope._registered_limits",
+        "ProcessScope._registered_pids",
+        "ProcessScope._resume_primary_thread",
+        "ProcessScope.close",
+        "ProcessScope.finish",
+        "ProcessScope.launch",
+        "ProcessScope.sample_usage",
+        "ProcessScope.stop",
+        "_current_process_identity",
+        "_identity_api",
+        "_owned_v4_budget",
+        "_process_identity",
+        "_process_memory_limit",
+        "_register_job",
+        "_registry_finish",
+        "_registry_update",
+        "_source_sha256",
+        "_unknown_job_usage",
+        "current_process_identity",
+        "read_live_job_snapshot"
+      ],
+      "module": "qf_typed_engine_r1.process_scope",
+      "package_path": "resource191/runtime/qf_typed_engine_r1/process_scope.py",
+      "result": {
+        "bytes": 41358,
+        "sha256": "0d4ba57f48994c71bf476f3fdbc85ec4445f1bbc9771a502354aaa554ae0dbf5"
+      },
+      "source": {
+        "bytes": 41358,
+        "path": "runtime/worker/resource191/runtime/qf_typed_engine_r1/process_scope.py",
+        "sha256": "0d4ba57f48994c71bf476f3fdbc85ec4445f1bbc9771a502354aaa554ae0dbf5"
+      }
+    },
+    {
+      "compiled": true,
+      "functions": [
+        "ResultConflict.__init__",
+        "_archive",
+        "_atomic",
+        "_compact",
+        "_encoded",
+        "_hold_dir",
+        "_immutable",
+        "_json",
+        "_key",
+        "_need",
+        "_plain",
+        "_post_result",
+        "_read",
+        "_reference",
+        "_result_name",
+        "_select",
+        "_sha",
+        "_sync_dir",
+        "_validate_reference",
+        "activate_pointer",
+        "hold_result",
+        "migrate_active_pointer",
+        "post_result",
+        "queue_result",
+        "read_result",
+        "record_retry",
+        "recover_held_result",
+        "remove_acked_result",
+        "require_result_ack",
+        "result_is_held",
+        "rollback_pointer"
+      ],
+      "module": "qf_worker_lifecycle",
+      "package_path": "qf_worker_lifecycle.py",
+      "result": {
+        "bytes": 18832,
+        "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe"
+      },
+      "source": {
+        "bytes": 18832,
+        "path": "runtime/worker/qf_worker_lifecycle.py",
+        "sha256": "2175dad24c8d4f2995e9ce844618459f9d09e3baa861d186a56356b3fe34bdbe"
+      }
+    }
+  ],
+  "correction_lineage": "Final14 adds received-cost PINS.econ and the exact private Source-index/entry/command hash chain. Function ASTs and 19 Source-index paths remain unchanged; 33 compiled modules and 34 Source inputs remain bounded. The two historical exact_R4 verifier functions were determined inapplicable to the current native chain and were not changed.",
+  "members": {
+    "local_worker_client.py": {
+      "after": "VERSION = '1.1.23.214'",
+      "baseline": {
+        "bytes": 756308,
+        "path": "runtime/worker/local_worker_client.py",
+        "sha256": "1bf0c33fcbca1e3503efcaff168e115078689a64dc0a66227a908c3e4b2b35ae"
+      },
+      "before": "VERSION = '1.1.23.213'",
+      "kind": "one_version_literal",
+      "occurrences": 1,
+      "result": {
+        "bytes": 756308,
+        "sha256": "26f20e478e4cd0554d3462fe772be637e187befd7d77cdd04ca2c873eba7c5f3"
+      }
+    },
+    "qf_owned_leaf_economics_v2.py": {
+      "baseline": {
+        "bytes": 105684,
+        "path": "runtime/worker/qf_owned_leaf_economics_v2.py",
+        "sha256": "48273d30e9e409be1405d0486983a3930f8f3541a243144971ba2b19e338e15d"
+      },
+      "kind": "exact_override",
+      "result": {
+        "bytes": 114027,
+        "sha256": "c47a0fae09863859e2a05a6e805f5a487632bd81fd53edb1a2e5746feb43077f"
+      },
+      "source": {
+        "bytes": 114027,
+        "path": "tools/source_build/owned_v2/worker214/overrides/qf_owned_leaf_economics_v2.py",
+        "sha256": "c47a0fae09863859e2a05a6e805f5a487632bd81fd53edb1a2e5746feb43077f"
+      }
+    },
+    "qf_r19_owned_cli_v2/contract.py": {
+      "baseline": {
+        "bytes": 26407,
+        "path": "runtime/worker/qf_r19_owned_cli_v2/contract.py",
+        "sha256": "e253c211c89e14650a8369ca5e6d68fe1472a09ae323ea04c96d27cb4381e3db"
+      },
+      "kind": "exact_override",
+      "result": {
+        "bytes": 26676,
+        "sha256": "840bac9652b9af8e61ac915bb2b3e4b2fe71c86011ac8ed6099b1c014b7f1390"
+      },
+      "source": {
+        "bytes": 26676,
+        "path": "tools/source_build/owned_v2/worker214/overrides/qf_r19_owned_cli_v2/contract.py",
+        "sha256": "840bac9652b9af8e61ac915bb2b3e4b2fe71c86011ac8ed6099b1c014b7f1390"
+      }
+    },
+    "qf_r19_owned_cli_v2/daily_catalog.py": {
+      "baseline": null,
+      "kind": "exact_override",
+      "result": {
+        "bytes": 17098,
+        "sha256": "c513d54bbf7476f3067ac92146562235f8b2670e9313c22cd1c225978cdb8e19"
+      },
+      "source": {
+        "bytes": 17098,
+        "path": "tools/source_build/owned_v2/worker214/overrides/qf_r19_owned_cli_v2/daily_catalog.py",
+        "sha256": "c513d54bbf7476f3067ac92146562235f8b2670e9313c22cd1c225978cdb8e19"
+      }
+    },
+    "qf_r19_owned_cli_v2/entry.py": {
+      "baseline": {
+        "bytes": 15032,
+        "path": "runtime/worker/qf_r19_owned_cli_v2/entry.py",
+        "sha256": "49dbb16d4194d6259194803c7fb8035c450dcdcb051aaba9d923d637f91c9941"
+      },
+      "kind": "exact_override",
+      "result": {
+        "bytes": 15479,
+        "sha256": "6bce86cdc1f5c4306511de577d6ebc8de0b274567f05d1dbe7e7d438bf820390"
+      },
+      "source": {
+        "bytes": 15479,
+        "path": "tools/source_build/owned_v2/worker214/overrides/qf_r19_owned_cli_v2/entry.py",
+        "sha256": "6bce86cdc1f5c4306511de577d6ebc8de0b274567f05d1dbe7e7d438bf820390"
+      }
+    },
+    "qf_r19_owned_cli_v2/inputs.py": {
+      "baseline": {
+        "bytes": 4186,
+        "path": "runtime/worker/qf_r19_owned_cli_v2/inputs.py",
+        "sha256": "e2f28d7c9b7ea516b9821e2737b2c845ed002a865992f717a627dd853d658e00"
+      },
+      "kind": "exact_override",
+      "result": {
+        "bytes": 4210,
+        "sha256": "f74198de9cbbcd307e34fa081fca56b41782acd6e3647a1a3d86910f0808728e"
+      },
+      "source": {
+        "bytes": 4210,
+        "path": "tools/source_build/owned_v2/worker214/overrides/qf_r19_owned_cli_v2/inputs.py",
+        "sha256": "f74198de9cbbcd307e34fa081fca56b41782acd6e3647a1a3d86910f0808728e"
+      }
+    },
+    "qf_r19_owned_cli_v2/native.py": {
+      "baseline": {
+        "bytes": 46631,
+        "path": "runtime/worker/qf_r19_owned_cli_v2/native.py",
+        "sha256": "810040991c260c24e589458d896e58fb00d3984e8256b7d830097863646552c7"
+      },
+      "kind": "exact_override",
+      "result": {
+        "bytes": 46843,
+        "sha256": "479a4bc8c558a868fe43d67a0a89bc7464acfc04f5a7cfbf3daa954f60d91689"
+      },
+      "source": {
+        "bytes": 46843,
+        "path": "tools/source_build/owned_v2/worker214/overrides/qf_r19_owned_cli_v2/native.py",
+        "sha256": "479a4bc8c558a868fe43d67a0a89bc7464acfc04f5a7cfbf3daa954f60d91689"
+      }
+    },
+    "qf_r19_owned_cli_v2/runner.py": {
+      "baseline": {
+        "bytes": 128139,
+        "path": "runtime/worker/qf_r19_owned_cli_v2/runner.py",
+        "sha256": "30b26324e3a009e257a66b6a801354ae823f01d0d704cfcc6b1688699c75fcd0"
+      },
+      "kind": "exact_override",
+      "result": {
+        "bytes": 128366,
+        "sha256": "237e218dd614b74e464f0cc65937c9c66a2007e56adfddea100d693a450d6b41"
+      },
+      "source": {
+        "bytes": 128366,
+        "path": "tools/source_build/owned_v2/worker214/overrides/qf_r19_owned_cli_v2/runner.py",
+        "sha256": "237e218dd614b74e464f0cc65937c9c66a2007e56adfddea100d693a450d6b41"
+      }
+    },
+    "resource191/runtime/ft9_original_qf_owned_leaf_economics_v2.py": {
+      "baseline": {
+        "bytes": 105684,
+        "path": "runtime/worker/resource191/runtime/ft9_original_qf_owned_leaf_economics_v2.py",
+        "sha256": "48273d30e9e409be1405d0486983a3930f8f3541a243144971ba2b19e338e15d"
+      },
+      "kind": "exact_override",
+      "result": {
+        "bytes": 114027,
+        "sha256": "c47a0fae09863859e2a05a6e805f5a487632bd81fd53edb1a2e5746feb43077f"
+      },
+      "source": {
+        "bytes": 114027,
+        "path": "tools/source_build/owned_v2/worker214/overrides/qf_owned_leaf_economics_v2.py",
+        "sha256": "c47a0fae09863859e2a05a6e805f5a487632bd81fd53edb1a2e5746feb43077f"
+      }
+    },
+    "resource191/runtime/qf_ft9_received_cost_r1.py": {
+      "baseline": {
+        "bytes": 17221,
+        "path": "runtime/worker/resource191/runtime/qf_ft9_received_cost_r1.py",
+        "sha256": "92a8e44966898bbfdd86480e8934bf7ab8133974c7151a52f0fa3622567f2faf"
+      },
+      "kind": "exact_override",
+      "result": {
+        "bytes": 17221,
+        "sha256": "6046c0176c5157a2eb98ecb305464d4a2040d8b50700a61408119bc51e40e446"
+      },
+      "source": {
+        "bytes": 17221,
+        "path": "tools/source_build/owned_v2/worker214/overrides/resource191/runtime/qf_ft9_received_cost_r1.py",
+        "sha256": "6046c0176c5157a2eb98ecb305464d4a2040d8b50700a61408119bc51e40e446"
+      }
+    },
+    "resource191/runtime/qf_r19_native_cli_r1/private_kernel/SOURCE_INDEX.json": {
+      "baseline": {
+        "bytes": 3057,
+        "path": "runtime/worker/resource191/runtime/qf_r19_native_cli_r1/private_kernel/SOURCE_INDEX.json",
+        "sha256": "e62325bbac377d31964c464f9fe7027ea729ab951c56ceb75dd866bc37488e38"
+      },
+      "kind": "exact_override",
+      "result": {
+        "bytes": 3057,
+        "sha256": "16e0930db3620f2a76d9bfe394a1f5b0b32ea30f7b9aa2fb2ba3ec27bb047176"
+      },
+      "source": {
+        "bytes": 3057,
+        "path": "tools/source_build/owned_v2/worker214/overrides/resource191/runtime/qf_r19_native_cli_r1/private_kernel/SOURCE_INDEX.json",
+        "sha256": "16e0930db3620f2a76d9bfe394a1f5b0b32ea30f7b9aa2fb2ba3ec27bb047176"
+      }
+    },
+    "resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_ft9_kernel_command_r5.py": {
+      "baseline": {
+        "bytes": 15810,
+        "path": "runtime/worker/resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_ft9_kernel_command_r5.py",
+        "sha256": "286a831e8ff1f0580f9619d625c1aa962c5f5c80d848a8e523549b171adf8f52"
+      },
+      "kind": "exact_override",
+      "result": {
+        "bytes": 15810,
+        "sha256": "18dbb16b9ca84344846a9bcfc0cf43080f7d9252c92af3958c6d9e0422466c5c"
+      },
+      "source": {
+        "bytes": 15810,
+        "path": "tools/source_build/owned_v2/worker214/overrides/resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_ft9_kernel_command_r5.py",
+        "sha256": "18dbb16b9ca84344846a9bcfc0cf43080f7d9252c92af3958c6d9e0422466c5c"
+      }
+    },
+    "resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_ft9_kernel_entry_r5.py": {
+      "baseline": {
+        "bytes": 17869,
+        "path": "runtime/worker/resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_ft9_kernel_entry_r5.py",
+        "sha256": "8bd481c4eff2c593c1ea6ef894650fa01619c6f896a9fd03fd24e4f870eb516f"
+      },
+      "kind": "exact_override",
+      "result": {
+        "bytes": 17869,
+        "sha256": "c635c98e8e857f4a8529d373a23d181f3b42f29575cc5bdfc8e2f607057c1456"
+      },
+      "source": {
+        "bytes": 17869,
+        "path": "tools/source_build/owned_v2/worker214/overrides/resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_ft9_kernel_entry_r5.py",
+        "sha256": "c635c98e8e857f4a8529d373a23d181f3b42f29575cc5bdfc8e2f607057c1456"
+      }
+    },
+    "resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_owned_leaf_economics_v2.py": {
+      "baseline": {
+        "bytes": 105684,
+        "path": "runtime/worker/resource191/runtime/qf_r19_native_cli_r1/private_kernel/qf_owned_leaf_economics_v2.py",
+        "sha256": "48273d30e9e409be1405d0486983a3930f8f3541a243144971ba2b19e338e15d"
+      },
+      "kind": "exact_override",
+      "result": {
+        "bytes": 114027,
+        "sha256": "c47a0fae09863859e2a05a6e805f5a487632bd81fd53edb1a2e5746feb43077f"
+      },
+      "source": {
+        "bytes": 114027,
+        "path": "tools/source_build/owned_v2/worker214/overrides/qf_owned_leaf_economics_v2.py",
+        "sha256": "c47a0fae09863859e2a05a6e805f5a487632bd81fd53edb1a2e5746feb43077f"
+      }
+    }
+  },
+  "model_backend_build_fees": "UNKNOWN",
+  "nonauthor_Source_P1": {
+    "bytes": 15286,
+    "external_R19_reference": "r19-update-handoff-race-independent-r1/R25-daily-envelope-original-entry-gap-Source-r1/independent-sdk-task-page-review-r3/CORE_FINAL14_AND_ROOT214_EXACT_INPUT_JOINT_SOURCE_P1_R1.json",
+    "sha256": "6f0a3d68245c14d3ffa45c73e54d3964a60775e9af1ebfef1fefe4cbb8aed11b"
+  },
+  "refs": {
+    "old32facts": {
+      "bytes": 127069,
+      "path": "runtime/worker/qf_r19_owned_cli_v2/OWNED_V2_MODULE_BUILD_FACTS.json",
+      "sha256": "a2e08fd256ea2fef16d8c27e06512aaccb61b8294c74c494ea965d45d524e3aa"
+    },
+    "original213_inventory": {
+      "bytes": 72364,
+      "path": "evidence/worker213-source-inventory.original.json",
+      "sha256": "cb340225066265cd286a4d2014c88a1a87dabc5a0bcd6a1bfaf7d0b081f8c720"
+    },
+    "original_compiler": {
+      "bytes": 6407,
+      "path": "tools/source_build/owned_v2/build_owned_v2_facts.Source.py",
+      "sha256": "99b9a17d294a1c97ccc75b7d6ebff9d3b25146de89e047a4446ab8ddb5e84fe0"
+    },
+    "packager_source": {
+      "bytes": 20137,
+      "path": "tools/source_build/owned_v2/worker214/original/forward214_original_build_adapter.R3.Source.py",
+      "sha256": "40d4d258efdea9216b45e6849d13061e337aebda04a0d01d99f33d1f5149c17b"
+    },
+    "source_overlay": {
+      "bytes": 6684,
+      "path": "evidence/worker214/source-overlay.original.json",
+      "sha256": "9e3a8b1818ec725e81b6659654aa529f8f642eac23b3e7920df8e9ae8e6f7543"
+    },
+    "source_review": {
+      "bytes": 5513,
+      "path": "evidence/worker214/source-review.original.json",
+      "sha256": "67c6ce46f29558a083fbfb8689e350c03a2c3f5b34530418abbcafca22e5fe8d"
+    },
+    "union_source": {
+      "bytes": 7650,
+      "path": "tools/source_build/owned_v2/worker214/original/prepare_final_union214_R5.Source.py",
+      "sha256": "afbb140d6dcb611427356c60c1e41e2d49067cbcfcbf529a7f2fd961e4229db7"
+    }
+  },
+  "release_built_or_adopted": false,
+  "repository": {
+    "full_name": "aba415319ming/quant-fabric",
+    "id": 1400728485,
+    "private": true
+  },
+  "schema": "qf.worker214-source-forward.v1",
+  "source_bytes": 1391018,
+  "source_members": 14,
+  "unbound_qualified": {
+    "bytes": 3983,
+    "sha256": "ddcbc2a465d55968fbcc4b366103470108fb6a19021ea7e3b2a64537101421ba"
+  },
+  "version": "1.1.23.214"
+}

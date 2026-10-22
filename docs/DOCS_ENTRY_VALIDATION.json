@@ -2,12 +2,12 @@
   "schema": "qf.r19-entry-author-validation.v1",
   "ok": true,
   "issues": [],
-  "local_link_targets_checked": 74,
+  "local_link_targets_checked": 75,
   "files": [
     {
       "path": "README.md",
-      "bytes": 2866,
-      "sha256": "8d634363555632be871ad97de015f720f1bc471b09b1274392957c9bcbfb06a1"
+      "bytes": 3071,
+      "sha256": "6ca419fd831031ca6c164570449d74286cb7c8c5fe5bb6035ec8e811a556c50d"
     },
     {
       "path": "AGENTS.md",
@@ -101,8 +101,8 @@
     },
     {
       "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "bytes": 9294,
-      "sha256": "552080de4ef08e9f4109598783ff10e9bc266e4af7a824e3c05fe3f3dcad44dc"
+      "bytes": 9712,
+      "sha256": "1f7b874b659317ab1d5ca776d16dcb7b6ea04a8f89d9395da24f59c30c70feb8"
     },
     {
       "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",
