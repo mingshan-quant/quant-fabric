@@ -52,7 +52,8 @@ class Routes(unittest.TestCase):
         self.assertEqual(asyncio.run(request(self.app, "/api/research/package", b"x"))[0], 422)
 
     def test_daily_duplicate_json_and_oversize_rejected(self):
-        for raw, code in ((b'{"a":1,"a":2}', 422), (b"x" * 50_001, 413)):
+        for raw, code in ((b'{"a":1,"a":2}', 422),
+                          (b'{"n":'+b'9'*5000+b'}', 422), (b"x" * 50_001, 413)):
             self.assertEqual(asyncio.run(request(self.app, "/api/research/daily_summary", raw, content_type="application/json"))[0], code)
 
     def test_no_registration_or_live_endpoint_and_no_duplicate_attachment(self):

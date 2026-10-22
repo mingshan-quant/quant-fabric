@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import io
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -37,9 +38,17 @@ def _json_data(raw):
         return d
     def nonfinite(_):
         raise ContractError("nonfinite_data_number")
+    def finite_float(raw):
+        value = float(raw)
+        if not math.isfinite(value):
+            raise ContractError("nonfinite_data_number")
+        return value
     try:
-        return json.loads(raw.decode("utf-8"), object_pairs_hook=pairs, parse_constant=nonfinite)
-    except (UnicodeError, json.JSONDecodeError, RecursionError) as e:
+        return json.loads(raw.decode("utf-8"), object_pairs_hook=pairs,
+                          parse_float=finite_float, parse_constant=nonfinite)
+    except ContractError:
+        raise
+    except (UnicodeError, ValueError, RecursionError) as e:
         raise ContractError("invalid_data_json") from e
 
 
@@ -63,16 +72,23 @@ def unpack(raw: bytes) -> tuple[dict, dict[str, bytes]]:
                         or x.file_size > max(1, x.compress_size) * 1000):
                     raise ContractError("zip_entry_boundary")
             data = {x.filename: z.read(x) for x in rows}
-    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, zlib.error, EOFError) as e:
+    except ContractError:
+        raise
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, zlib.error,
+            EOFError, UnicodeError, ValueError) as e:
         raise ContractError("zip_invalid") from e
     manifest = strict_json(data.pop("manifest.json"))
     return manifest, data
 
 
-def validate_contents(manifest, files):
+def validate_file_bindings(manifest, files):
     for name, row in manifest["files"].items():
         if len(files[name]) != row["bytes"] or sha256(files[name]) != row["sha256"]:
             raise ContractError("file_bytes_or_hash")
+
+
+def validate_contents(manifest, files):
+    validate_file_bindings(manifest, files)
     if len(files["strategy.py"]) > 50_000:
         raise ContractError("strategy_size")
     # This is a config check, not a claim that untrusted Python is isolated.
@@ -169,16 +185,16 @@ class Intake:
         manifest, files = unpack(raw)
         validate_manifest(manifest)
         verify(manifest, self.key(manifest["producer_id"]))
+        # A corrupt/unbound transport cannot reserve a valid signed identity.
+        # Only bytes matching the signed manifest enter the idempotent ledger.
+        validate_file_bindings(manifest, files)
         digest = identity_hash(manifest)
         receipt = "package-" + digest
         with self.connect() as c:
             c.execute("BEGIN IMMEDIATE")
             old = c.execute("SELECT status,reason,checks FROM packages WHERE digest=?", (digest,)).fetchone()
             if old:
-                # An altered ZIP cannot use an existing signed manifest as a bypass.
-                for name, row in manifest["files"].items():
-                    if sha256(files[name]) != row["sha256"] or len(files[name]) != row["bytes"]:
-                        raise ContractError("duplicate_file_bytes_or_hash")
+                # Signed file bindings were rechecked before this lookup.
                 return {"receipt_id": receipt, "manifest_sha256": digest, "status": old[0],
                         "reason": old[1], "checks": json.loads(old[2]), "duplicate": True}
             self.event(c, receipt, "RECEIVED")

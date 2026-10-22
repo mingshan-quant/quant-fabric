@@ -74,12 +74,23 @@ def _forbid_number(_):
     raise ContractError("float_or_constant_forbidden")
 
 
+def _safe_integer(raw):
+    # Bound before int(): Python's own digit guard otherwise raises ValueError
+    # outside the contract and may become an HTTP 500.
+    if len(raw.lstrip('-')) > 16:
+        raise ContractError("unsafe_integer")
+    value = int(raw)
+    if abs(value) > SAFE_INT:
+        raise ContractError("unsafe_integer")
+    return value
+
+
 def strict_json(raw: bytes, *, limit=50_000):
     if type(raw) is not bytes or len(raw) > limit or raw.startswith(b"\xef\xbb\xbf"):
         raise ContractError("json_bytes_or_limit")
     try:
         value = json.loads(raw.decode("utf-8", errors="strict"), object_pairs_hook=_pairs,
-                           parse_float=_forbid_number, parse_constant=_forbid_number)
+                           parse_int=_safe_integer, parse_float=_forbid_number, parse_constant=_forbid_number)
         validate_subset(value)
         return value
     except (UnicodeError, json.JSONDecodeError, RecursionError) as e:

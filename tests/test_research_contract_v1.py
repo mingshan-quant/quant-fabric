@@ -6,6 +6,7 @@ import io
 import json
 from pathlib import Path
 import sys
+import struct
 import tempfile
 import unittest
 import zipfile
@@ -45,6 +46,17 @@ def sample_files(directory):
 
 
 class Canonical(unittest.TestCase):
+    def test_excessive_integer_is_contract_error(self):
+        with self.assertRaises(ContractError): strict_json(b'{"n":'+b'9'*5000+b'}')
+
+    def test_invalid_zip_utf8_is_contract_error(self):
+        b=io.BytesIO()
+        with zipfile.ZipFile(b,'w') as z: z.writestr('x',b'x')
+        raw=bytearray(b.getvalue());central=raw.find(b'PK\x01\x02')
+        struct.pack_into('<H',raw,6,struct.unpack_from('<H',raw,6)[0]|0x800)
+        struct.pack_into('<H',raw,central+8,struct.unpack_from('<H',raw,central+8)[0]|0x800)
+        raw[30]=255;raw[central+46]=255
+        with self.assertRaises(ContractError): unpack(bytes(raw))
     def test_shared_positive_vectors(self):
         vectors = json.loads((ROOT / "producer/contract_vectors_v1.json").read_bytes())
         for row in vectors["positive"]:
@@ -131,10 +143,35 @@ class SignedIntake(unittest.TestCase):
         out = io.BytesIO()
         with zipfile.ZipFile(out, "w") as z:
             for n, raw in data.items(): z.writestr(n, raw)
-        self.assertEqual(self.store.package(out.getvalue())["status"], "REJECTED")
+        with self.assertRaises(ContractError): self.store.package(out.getvalue())
         m = copy.deepcopy(self.m); m["strategy_class"] = "Tampered"
         from producer.contract_v1 import verify
         with self.assertRaises(ContractError): verify(m, self.pub)
+
+    def test_bad_transport_does_not_poison_signed_manifest(self):
+        self.register()
+        with zipfile.ZipFile(io.BytesIO(self.raw)) as z: data={n:z.read(n)for n in z.namelist()}
+        data['evidence.json']+=b' ';out=io.BytesIO()
+        with zipfile.ZipFile(out,'w')as z:
+            for n,raw in data.items(): z.writestr(n,raw)
+        with self.assertRaises(ContractError): self.store.package(out.getvalue())
+        with self.store.connect()as c:
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM packages').fetchone()[0],0)
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM events').fetchone()[0],0)
+        first=self.store.package(self.raw);again=self.store.package(self.raw)
+        self.assertEqual(first['status'],'VERIFIED');self.assertFalse(first['duplicate'])
+        self.assertTrue(again['duplicate']);self.assertEqual(first['receipt_id'],again['receipt_id'])
+
+    def test_nonfinite_and_excessive_data_numbers_rejected(self):
+        self.register()
+        for index,number in enumerate((b'1e309',b'NaN',b'9'*5000)):
+            with self.subTest(number_kind=index):
+                sample_files(self.src);p=self.src/'evidence.json';raw=p.read_bytes()
+                self.assertIn(b'"profit": -0.125',raw)
+                p.write_bytes(raw.replace(b'"profit": -0.125',b'"profit": '+number))
+                meta=metadata();meta['package_version']='bad-number-'+str(index)
+                result=self.store.package(build(self.src,meta,self.key))
+                self.assertEqual(result['status'],'REJECTED')
 
     def test_config_secret_and_test_false_rejected_independently(self):
         for which in ("secret_config", "test_false"):
