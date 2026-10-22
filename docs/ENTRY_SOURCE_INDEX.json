@@ -77,9 +77,9 @@
     "Root_A3_Source_rebuild": "tools/source_build/owned_v2/rebuild_A3_RUN101.py",
     "Root_A3_Source_rebuild_scope": "Historical fixed A3 Source only; canonical Source candidate is RUN517; prior acceptance unchanged",
     "finite_900s_constructor": "tools/source_build/owned_v2/build_original_threeleaf_subject_R2.Source.py",
-    "Root_current_Source_forward": "evidence/RUN73-source-forward.json",
-    "Root_current_Source_rebuild": "tools/source_build/owned_v2/rebuild_RUN73.py",
-    "Root_current_Source_scope": "Frozen RUN73/profile806d and Native5d40 Source identity; five overrides reuse96Git members. Source push/rebuild is not current runtime, resource authority, or research acceptance; read02.",
+    "Root_current_Source_forward": "evidence/R25-RUN102-source-forward.json",
+    "Root_current_Source_rebuild": "tools/source_build/owned_v2/rebuild_RUN102_R25.py",
+    "Root_current_Source_scope": "Frozen R25 RUN102/profilea194 and Native6c15 code identity only; six replacements and one helper reuse95RUN73 members. Sourcecheck/build/custody is not Native or runtime authority/result acceptance; read02.",
     "R11_operator_Source_forward": "evidence/daemon-R11-source-forward.json",
     "legacy831b_operator": "HISTORICAL_HOLD_NOT_CURRENT_ADOPTER",
     "R11_operator_Source_disposition": "HISTORICAL_SOURCE_P1_PRESERVED; actual j692 hook running then HOLD_PREFLIGHT NameError; no first grant",
@@ -133,6 +133,14 @@
     "RUN73_source_overrides": 5,
     "RUN73_source_reused": 96,
     "R7_source_only": "tools/root_ops/owned_governed_thin_bridge/r7/generated/observer_owned_governed_entry.Source.py",
-    "R7_live_cron_adoption": "NOT_CLAIMED_READ_02"
+    "R7_live_cron_adoption": "NOT_CLAIMED_READ_02",
+    "Root_RUN73_historical_forward": "evidence/RUN73-source-forward.json",
+    "Root_RUN73_historical_rebuild": "tools/source_build/owned_v2/rebuild_RUN73.py",
+    "R25_static_main_base": "8dc6e9c910193113ab0ffd125569f46793a76675",
+    "R25_Source_archive": "docs/R25_RUN102_SOURCE_ARCHIVE.md",
+    "R25_delta_members": 7,
+    "R25_source_reused": 95,
+    "R25_thin_source_only": "tools/root_ops/owned_governed_thin_bridge/R25/generated/observer_owned_governed_entry.Source.py",
+    "R25_Native_adoption": "NOT_CLAIMED_READ_02"
   }
 }

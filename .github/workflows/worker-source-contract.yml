@@ -23,6 +23,10 @@ on:
       - 'tools/validate_thin_R4_source.py'
       - 'evidence/thin-R4-source-forward.json'
       - 'evidence/RUN73-source-forward.json'
+      - 'evidence/R25-RUN102-source-forward.json'
+      - 'evidence/R25/**'
+      - 'tools/validate_R25_RUN102_source.py'
+      - 'tests/test_R25_RUN102_source_contract.py'
       - 'evidence/run73/**'
       - 'tools/validate_RUN73_source.py'
       - 'tests/test_RUN73_*.py'
@@ -108,6 +112,8 @@ jobs:
           python3 -I -B -S tests/test_m_source_adopter.py
           python3 -I -B -S tests/test_m_cron_control.py
           python3 -I -B -S tests/test_m_cron_readiness.py
+          python3 -I -B -S tools/validate_R25_RUN102_source.py
+          python3 -I -B -S tests/test_R25_RUN102_source_contract.py -v
           python3 -I -B -S tools/validate_RUN73_source.py
           python3 -I -B -S tests/test_RUN73_source_contract.py -v
           python3 -I -B -S tests/test_RUN73_author_regressions.py held_claim

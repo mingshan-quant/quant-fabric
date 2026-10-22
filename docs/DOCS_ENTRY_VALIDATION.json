@@ -2,12 +2,12 @@
   "schema": "qf.r19-entry-author-validation.v1",
   "ok": true,
   "issues": [],
-  "local_link_targets_checked": 64,
+  "local_link_targets_checked": 68,
   "files": [
     {
       "path": "README.md",
-      "bytes": 2234,
-      "sha256": "b50de881c55f3e9cd7aa477b22038e19be547593452b61d394ae4f665bab4d5a"
+      "bytes": 2314,
+      "sha256": "0bc037b11ed53464b7d7ef48f4b2a5444200293126087ff494af1f7b6ffc8ec0"
     },
     {
       "path": "AGENTS.md",
@@ -21,8 +21,8 @@
     },
     {
       "path": "docs/CURRENT_STATE.md",
-      "bytes": 842,
-      "sha256": "d74021b394c9b798a09f5c35d733ce553415c797d991422170e9f77e36a4fd94"
+      "bytes": 875,
+      "sha256": "c04aa7d6cb9cbf7796d7bcaa4a23d47f8cafc5fabf2d024cae8487d96f637404"
     },
     {
       "path": "docs/ENGINEERING_CORE.md",
@@ -65,6 +65,11 @@
       "sha256": "043ece24e266b51808bd8f680725ad2fb7e0b5c89a8095e7351a8d25c5e728c5"
     },
     {
+      "path": "docs/R25_RUN102_SOURCE_ARCHIVE.md",
+      "bytes": 2584,
+      "sha256": "9bb62a7edf8dfb99c1556184f14ba9e642c957307419781dfc044951cf9470fe"
+    },
+    {
       "path": "docs/RELEASE_PROVENANCE_GAP_R19.md",
       "bytes": 3861,
       "sha256": "cf2cb2e038add9a98b55b7336f545a00e9a3c0c8bf57cc99276af7c757a388de"
@@ -91,8 +96,8 @@
     },
     {
       "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "bytes": 7689,
-      "sha256": "15310b8a5dce33a9a9b4965030548d83fb55879935f0fab81d884e896e73cc5f"
+      "bytes": 8247,
+      "sha256": "fe54a08fdaa030707eb7d6a78f735afd0fe021db086acb688ad985f794cb724a"
     },
     {
       "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",
@@ -101,8 +106,8 @@
     },
     {
       "path": "tools/validate_current_entry.py",
-      "bytes": 9635,
-      "sha256": "24f36f2cefb9605c1bf90c7313fb2f0c55ce358fa72c02e6ed935194fe8189c6"
+      "bytes": 9672,
+      "sha256": "dd9f5ad1a5a56efd241be3f67146bd0634ac14e6ff2bd4e91f29735186ae9733"
     },
     {
       "path": "tests/test_entry_contract.py",
