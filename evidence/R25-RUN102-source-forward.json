@@ -1,0 +1,201 @@
+{
+  "Native_only_new_g": "93732ffc4ce58977f10fa08af9729cc5ef1e0c7c0a72b21b592a86d1d87714e3",
+  "Root_API_unmodified": "f06595d25f3e1120297629bbae5d63cc1a992bfea1f3627f14aaeb8e210f2456",
+  "Source_only": true,
+  "Task_Scope_or_ledger_copied": false,
+  "acceptance": "Frozen Source/build/Native code identity only. Original Native/consumer deployment/resource delegation/result acceptance are separate Main receipts, not asserted by this archive.",
+  "base73_Source_forward": {
+    "bytes": 8344,
+    "path": "evidence/RUN73-source-forward.json",
+    "sha256": "9e025a6518c230790af90886d02e371f1b40bda19927f314500f63739e6a955a"
+  },
+  "base73_builder": {
+    "bytes": 10221,
+    "path": "tools/source_build/owned_v2/rebuild_RUN73.py",
+    "sha256": "d9f3bf97bb21bef57e59281e5712c670238ebd82357b273958d3244fa09acb92"
+  },
+  "base_main": "8dc6e9c910193113ab0ffd125569f46793a76675",
+  "base_tree": "76e0f60b03f5467a2e7f299749f1c56b85871446",
+  "changed_vs_RUN73": 6,
+  "deltas": {
+    "qf_current_eligible_api_entry_r8_r2.py": {
+      "current": {
+        "bytes": 14647,
+        "sha256": "b0f833f0051c931eb93d77e5c0495db98302537295aa04cca53ae65c527676d1"
+      },
+      "kind": "replacement",
+      "path": "tools/source_build/owned_v2/R25/overrides/qf_current_eligible_api_entry_r8_r2.py",
+      "previous_RUN73_sha256": "c448d6e26a25695bb954962b3908abb9fd80d8b17daa067bc96c5dacb781152a"
+    },
+    "qf_current_eligible_issuer_r8.py": {
+      "current": {
+        "bytes": 36699,
+        "sha256": "8b37d47ae4c29e0f18372456ddbf95701335cc34164fb5f4d43dd58e0f9d5c20"
+      },
+      "kind": "replacement",
+      "path": "tools/source_build/owned_v2/R25/overrides/qf_current_eligible_issuer_r8.py",
+      "previous_RUN73_sha256": "7d48e9a3163e8ac1ba1413e65e6e525106747580972d5c61503ba950837c7977"
+    },
+    "qf_typed_migration_r2/loaded.py": {
+      "current": {
+        "bytes": 13142,
+        "sha256": "5f01a784c549778217abf1271acc399f9170b68f27c509735f64b818277a0dc4"
+      },
+      "kind": "replacement",
+      "path": "tools/source_build/owned_v2/R25/overrides/qf_typed_migration_r2/loaded.py",
+      "previous_RUN73_sha256": "2c60c139bcdda8233b16830c5674387bfe1f5f47ada02f0d6d5acfadea080899"
+    },
+    "research_deterministic_grant.py": {
+      "current": {
+        "bytes": 131067,
+        "sha256": "93732ffc4ce58977f10fa08af9729cc5ef1e0c7c0a72b21b592a86d1d87714e3"
+      },
+      "kind": "replacement",
+      "path": "tools/source_build/owned_v2/R25/overrides/research_deterministic_grant.py",
+      "previous_RUN73_sha256": "694d81726a2c980224946d999351b997194776140f94c29b804aea84fe1b9cd3"
+    },
+    "research_expired_unemitted.py": {
+      "current": {
+        "bytes": 32177,
+        "sha256": "9a9666aef059b0abf0fc3782dbdead34b350003bba827b812886f8b5182e435b"
+      },
+      "kind": "new_helper",
+      "path": "tools/source_build/owned_v2/R25/overrides/research_expired_unemitted.py",
+      "previous_RUN73_sha256": null
+    },
+    "research_program_controller.py": {
+      "current": {
+        "bytes": 66493,
+        "sha256": "813b9aa7e288caf042eb6dec792b039a98e93ba56b2ca60a075f5079b9893434"
+      },
+      "kind": "replacement",
+      "path": "tools/source_build/owned_v2/R25/overrides/research_program_controller.py",
+      "previous_RUN73_sha256": "0c207cf2af1ebd83984863c6ac12077424e5f5c8d505a00aab38b31b5d0617c4"
+    },
+    "safe_task_ingestion.py": {
+      "current": {
+        "bytes": 92973,
+        "sha256": "2b9756531192a5cb9a0eb0e5f924a004fd376a867739ebffa80d9e3b5f01ed35"
+      },
+      "kind": "replacement",
+      "path": "tools/source_build/owned_v2/R25/overrides/safe_task_ingestion.py",
+      "previous_RUN73_sha256": "d32f71b8c0fa620dd70577b28cccb32e46c0a90dc331d4de1334ed59b463ffec"
+    }
+  },
+  "model": {
+    "R25_difficult_Source_requested": "Astra Ultra per frozen author manifest",
+    "actual_provider_response_model_build_fees": "UNKNOWN",
+    "archive_requested_configured": "inherited gpt-6.1-sol/ultra"
+  },
+  "new_Native10_input_Source_copies": 0,
+  "new_grant": false,
+  "new_helper": 1,
+  "production_or_Windows_actions": false,
+  "refs": {
+    "Native-P1": {
+      "bytes": 3135,
+      "external_Source_reference_only": true,
+      "file_name": "CORE_NONAUTHOR_NATIVE10_FORWARD_P1_R1.json",
+      "sha256": "f7099b67d77bf0b7e5e6ef049b1a00d6a4a43f7770d750fc7b180eff635c1599"
+    },
+    "Native-build": {
+      "bytes": 3451,
+      "path": "evidence/R25/Native-build.original.json",
+      "sha256": "f428710dce033d77ea447c4a4c4bb0442a00673244f75d02ebcb17291b968cd9"
+    },
+    "Native-owners": {
+      "bytes": 345,
+      "path": "evidence/R25/Native-owners.original.json",
+      "sha256": "a83d47d570b6718968978a2ce87ce28d0e52db95c3777ba0c82d7ac7c616401e"
+    },
+    "Native-publication": {
+      "bytes": 1347,
+      "path": "evidence/R25/Native-publication.original.json",
+      "sha256": "1c7329bca06edc92b5e69b2265c048310233941d33abbed3c1825fd08f6d6b9d"
+    },
+    "RUN-build": {
+      "bytes": 18452,
+      "path": "evidence/R25/RUN-build.original.json",
+      "sha256": "6ce1553ec87b58770a66c99a16d251d7fd02f0501de7f93e1335d79f404f7459"
+    },
+    "RUN-index": {
+      "bytes": 20887,
+      "path": "evidence/R25/RUN-index.original.json",
+      "sha256": "b3797936ee1911f986abcd0d98d7598eacb87910c9d3dda800d4ffa9ed9b6716"
+    },
+    "RUN-profile": {
+      "bytes": 26924,
+      "path": "evidence/R25/RUN-profile.original.json",
+      "sha256": "a194925f4e51f49d7ecb12670e7c95c39f7c2afaee39ece4def7c89fbfe13349"
+    },
+    "Source:qf_current_eligible_api_entry_r8_r2.py": {
+      "bytes": 14647,
+      "path": "tools/source_build/owned_v2/R25/overrides/qf_current_eligible_api_entry_r8_r2.py",
+      "sha256": "b0f833f0051c931eb93d77e5c0495db98302537295aa04cca53ae65c527676d1"
+    },
+    "Source:qf_current_eligible_issuer_r8.py": {
+      "bytes": 36699,
+      "path": "tools/source_build/owned_v2/R25/overrides/qf_current_eligible_issuer_r8.py",
+      "sha256": "8b37d47ae4c29e0f18372456ddbf95701335cc34164fb5f4d43dd58e0f9d5c20"
+    },
+    "Source:qf_typed_migration_r2/loaded.py": {
+      "bytes": 13142,
+      "path": "tools/source_build/owned_v2/R25/overrides/qf_typed_migration_r2/loaded.py",
+      "sha256": "5f01a784c549778217abf1271acc399f9170b68f27c509735f64b818277a0dc4"
+    },
+    "Source:research_deterministic_grant.py": {
+      "bytes": 131067,
+      "path": "tools/source_build/owned_v2/R25/overrides/research_deterministic_grant.py",
+      "sha256": "93732ffc4ce58977f10fa08af9729cc5ef1e0c7c0a72b21b592a86d1d87714e3"
+    },
+    "Source:research_expired_unemitted.py": {
+      "bytes": 32177,
+      "path": "tools/source_build/owned_v2/R25/overrides/research_expired_unemitted.py",
+      "sha256": "9a9666aef059b0abf0fc3782dbdead34b350003bba827b812886f8b5182e435b"
+    },
+    "Source:research_program_controller.py": {
+      "bytes": 66493,
+      "path": "tools/source_build/owned_v2/R25/overrides/research_program_controller.py",
+      "sha256": "813b9aa7e288caf042eb6dec792b039a98e93ba56b2ca60a075f5079b9893434"
+    },
+    "Source:safe_task_ingestion.py": {
+      "bytes": 92973,
+      "path": "tools/source_build/owned_v2/R25/overrides/safe_task_ingestion.py",
+      "sha256": "2b9756531192a5cb9a0eb0e5f924a004fd376a867739ebffa80d9e3b5f01ed35"
+    },
+    "author-Source-P1": {
+      "bytes": 3957,
+      "external_Source_reference_only": true,
+      "file_name": "INDEPENDENT_R25_THREE_SOURCE_P1.json",
+      "sha256": "655ca73b8f755631286e0ceb6bce60f7a47474706712b40d236748ba587d1950"
+    },
+    "author-final": {
+      "bytes": 5382,
+      "external_Source_reference_only": true,
+      "file_name": "FINAL_R25_AUTHOR_MANIFEST.json",
+      "sha256": "0beb79bc77b9c0b4ddcc0f12bc535491d3d7fc05379161223cb3cdee61c5b293"
+    },
+    "thin-entry": {
+      "bytes": 29672,
+      "path": "tools/root_ops/owned_governed_thin_bridge/R25/generated/observer_owned_governed_entry.Source.py",
+      "sha256": "1cb86761093246c4b58d728dc9447357f1938ae8e200cd32f8bb70b3f863e154"
+    },
+    "thin-owner": {
+      "bytes": 464,
+      "path": "tools/root_ops/owned_governed_thin_bridge/R25/generated/RUN-owner-scope.json",
+      "sha256": "4a39aa67a51d9075d74e873082bcd8e2e1ca08d6abdade531bd10ab4f7e8c910"
+    }
+  },
+  "roles": {
+    "control": 36,
+    "material": 32,
+    "result": 34
+  },
+  "root_sourcecheck_is_not_Native_adoption": true,
+  "runtime_GO": false,
+  "schema": "R25_RUN102_seven_delta_Source_forward_v1",
+  "source_bytes": 2144769,
+  "source_count": 102,
+  "source_directory": "11_packages/research_supply/run-source-82eabb9cb6513ff0c572dced7af2c12e34ff4e95cf23b8856f968af87758a84d/runtime",
+  "unchanged_from_RUN73": 95
+}

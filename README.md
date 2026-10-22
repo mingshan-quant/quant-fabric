@@ -15,6 +15,6 @@
 
 Root owned-v2 local10、固定R4 IO及197/198终态工具的有限来源前向，见[213与恢复来源](docs/WORKER213_SOURCE_CANDIDATE.md)；Source推送不代运行接受。
 
-Root [RUN73五件差额与精确重建](docs/RUN73_SOURCE_ARCHIVE.md)复用96件已有Source，保留[k恢复/RUN517/Nativea9](docs/K_PUBLISHED_SOURCE_CANDIDATE.md)历史；源码托管与服务加载、资源授权、研究消费分证。
+Root [R25 RUN102七件差额与精确重建](docs/R25_RUN102_SOURCE_ARCHIVE.md)沿用[RUN73五件差额与精确重建](docs/RUN73_SOURCE_ARCHIVE.md)复用96件已有Source，保留[k恢复/RUN517/Nativea9](docs/K_PUBLISHED_SOURCE_CANDIDATE.md)历史；源码托管与服务加载、资源授权、研究消费分证。
 
 [m单次daemon与原cron源码归档](docs/M_ORIGINAL_SOURCE_ARCHIVE.md)补齐9386/1401/5625来源及离线重建；历史m绑定不设默认，不代研究接受。
