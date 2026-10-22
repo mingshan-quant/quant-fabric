@@ -4,6 +4,7 @@ on:
     paths:
       - 'README.md'
       - 'AGENTS.md'
+      - 'CLAUDE.md'
       - 'ROLES_SCOREBOARD.md'
       - 'docs/**'
       - 'tools/validate_current_entry.py'

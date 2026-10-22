@@ -1,0 +1,63 @@
+{
+  "schema": "qf.git-file-policy.v1",
+  "state": "PR_CANDIDATE_PENDING_NONAUTHOR_REVIEW",
+  "source": "R25 Owner supplement A1/A2/B1/B2",
+  "consumer": "repository-budget/changed-files",
+  "allowed_roots": [
+    ".github",
+    "runtime",
+    "tools",
+    "tests",
+    "docs",
+    "evidence",
+    "fixtures",
+    "schemas",
+    "deploy",
+    "governance"
+  ],
+  "allowed_root_files": [
+    "README.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "ROLES_SCOREBOARD.md",
+    ".gitignore",
+    ".env.example"
+  ],
+  "extensions": [
+    ".py",
+    ".ps1",
+    ".sh",
+    ".js",
+    ".mjs",
+    ".ts",
+    ".json",
+    ".md",
+    ".yml",
+    ".yaml",
+    ".toml",
+    ".lock",
+    ".service",
+    ".txt",
+    ".diff",
+    ".patch"
+  ],
+  "max_file_bytes": 262144,
+  "max_document_bytes": 32768,
+  "max_changed_files": 80,
+  "max_changed_bytes": 2097152,
+  "max_root_navigation": 12,
+  "max_runtime_views": 4,
+  "runtime_view_paths": [
+    "docs/CURRENT_STATE.md"
+  ],
+  "entry_caps": {
+    "AGENTS.md": 2048,
+    "CLAUDE.md": 2048,
+    "docs/CURRENT_STATE.md": 1024,
+    "docs/sop/SOP-2.20-CORE-CANDIDATE.md": 8192
+  },
+  "new_root_doc_name_pattern": "^(?:WORKER[0-9]|ROOT[0-9]|K_|M_)",
+  "semantic_source_state_consumer": "Non-author review required; CI only checks mechanical fields and bytes.",
+  "legacy_rule": "Untouched history is not certified. Existing root-doc overage may remain only without increase; new root docs above cap fail. Changed files meet current limits.",
+  "required_check_configuration": "UNKNOWN; workflow is supplied, repository required-check settings need Main verification."
+}

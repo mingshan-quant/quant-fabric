@@ -142,5 +142,16 @@
     "R25_source_reused": 95,
     "R25_thin_source_only": "tools/root_ops/owned_governed_thin_bridge/R25/generated/observer_owned_governed_entry.Source.py",
     "R25_Native_adoption": "NOT_CLAIMED_READ_02"
+  },
+  "shared_agent_entry_contract": {
+    "agents": "AGENTS.md",
+    "claude": "CLAUDE.md",
+    "byte_cap_each": 2048,
+    "manual": "docs/ENGINEERING_CORE.md",
+    "current_file_id": "1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl",
+    "git_policy": "governance/git-file-policy.json",
+    "drive_policy": "governance/drive-publication-policy.json",
+    "drive_gate_installed": false,
+    "candidate_manual_is_current": false
   }
 }
