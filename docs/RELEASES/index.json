@@ -22,6 +22,64 @@
       "source_files": 12,
       "source_forward": "evidence/native12-c298-source-forward.json",
       "source_rebuild": "tools/source_build/owned_v2/rebuild_native12_c298.py"
+    },
+    {
+      "Root_facts_and_final_qualified_anchor": "REQUIRED_SEPARATE_ORIGINAL_ACTUAL_RECEIPT; CI does not establish Root execution",
+      "Source_archive_performs_build_or_runtime_adoption": false,
+      "Source_bytes": 1391018,
+      "Worker_version_change": "one exact literal on whole-pinned committed213; no large duplicate file",
+      "actual_Root33_code793_independent_review_reference": {
+        "bytes": 11678,
+        "external_R19_reference": "r19-update-handoff-race-independent-r1/R25-daily-envelope-original-entry-gap-Source-r1/independent-sdk-task-page-review-r3/INDEPENDENT_ACTUAL_ROOT214_33_SOURCE_793_CODE_FACTS_R1.json",
+        "sha256": "b4b1f5524f0c5678fc28fca3ce71dc7b991cb29aeaa809cbbb876d99ad3f8c29"
+      },
+      "actual_Root33_facts_reference_only": {
+        "bytes": 130324,
+        "external_R19_reference": "actual-Root214-modulefacts-once-r2/whole-build-output/OWNED_V2_MODULE_BUILD_FACTS.json",
+        "sha256": "62c751f7282a4b4c733aa04952dfe404e7a128732d209458279fe7bd77f90d22"
+      },
+      "compiled_modules_required": 33,
+      "compiler_Source_inputs": 34,
+      "current_packaging_Source": {
+        "bytes": 20343,
+        "path": "tools/source_build/owned_v2/worker214/original/forward214_original_build_adapter.R4.Source.py",
+        "sha256": "3691a887f0c9575e9a1204e46811617c22032233b90d583281b7d0f4f5e28c9b"
+      },
+      "offline_build_candidate_reference_only": {
+        "manifest": {
+          "bytes": 111613,
+          "external_R19_reference": "r19-update-handoff-race-independent-r1/R25-worker213-daily-catalog-Source-r3/actual214-release-r1/local-worker-client_windows_v1.1.23.214_manifest.json",
+          "sha256": "79fd09d57e6ab4d33a87db212d9939cb29eff5b5a4ed50a933327757cc2083b5"
+        },
+        "manifest_identity": "4f2ca4fade35f79cbd5e0cabee06e2109e82555aa7969c1f69de485100928f5e",
+        "not_published_or_runtime_adopted": true,
+        "product_review_and_Main_final_release_gate_required": true,
+        "zip": {
+          "bytes": 3307032,
+          "external_R19_reference": "r19-update-handoff-race-independent-r1/R25-worker213-daily-catalog-Source-r3/actual214-release-r1/local-worker-client_windows_v1.1.23.214.zip",
+          "sha256": "d88897c79d35c886dd38bd1fc76beed35e52855f1d15bf3d17b320530399df32"
+        }
+      },
+      "original_213_history_preserved": true,
+      "original_overlay": {
+        "bytes": 6684,
+        "path": "evidence/worker214/source-overlay.original.json",
+        "sha256": "9e3a8b1818ec725e81b6659654aa529f8f642eac23b3e7920df8e9ae8e6f7543"
+      },
+      "original_review": {
+        "bytes": 5513,
+        "path": "evidence/worker214/source-review.original.json",
+        "sha256": "67c6ce46f29558a083fbfb8689e350c03a2c3f5b34530418abbcafca22e5fe8d"
+      },
+      "published_release_or_runtime_economic_adoption": false,
+      "release": "Worker214-task-scoped-Source-R5",
+      "source_forward": "evidence/worker214-source-forward.json",
+      "source_members": 14,
+      "source_rebuild": "tools/source_build/owned_v2/rebuild_worker214.py",
+      "state": "SOURCE_PR_CANDIDATE_EXTERNAL_BUILD_EXISTS_NOT_PUBLISHED_OR_ADOPTED",
+      "unique_new_Source_bytes": 406656,
+      "unique_new_Source_files": 11,
+      "version": "1.1.23.214"
     }
   ],
   "schema": "qf.release-source-index.v1",
