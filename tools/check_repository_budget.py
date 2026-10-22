@@ -25,11 +25,12 @@ DENIED_PARTS = {".git", ".env", "node_modules", "__pycache__", "14_ledgers", "le
 DENIED_NAMES = {"active_task_state.json", "worker_node_credentials.json", "id_rsa", "id_ed25519"}
 ALLOWED_ROOTS = {".github", "runtime", "tools", "tests", "docs", "evidence",
                  "fixtures", "schemas", "deploy", "governance", "producer", "executor"}
-ALLOWED_ROOT_FILES = {"README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.md",
+ALLOWED_ROOT_FILES = {"README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.md", "PIPELINE.md",
                       ".gitignore", ".env.example"}
 ALLOWED_EXTENSIONS = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md",
                       ".yml", ".yaml", ".toml", ".lock", ".service", ".txt", ".diff", ".patch"}
 HARD_ENTRY_CAPS = {"AGENTS.md": 2048, "CLAUDE.md": 2048,
+                   "PIPELINE.md": 3000,
                    "docs/CURRENT_STATE.md": 1024,
                    "docs/sop/SOP-2.20-CORE-CANDIDATE.md": 8192}
 # These are code boundaries, not policy exceptions. Expanding them needs reviewed

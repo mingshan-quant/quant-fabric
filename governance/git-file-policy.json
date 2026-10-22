@@ -22,6 +22,7 @@
     "AGENTS.md",
     "CLAUDE.md",
     "ROLES_SCOREBOARD.md",
+    "PIPELINE.md",
     ".gitignore",
     ".env.example"
   ],
@@ -53,6 +54,7 @@
     "docs/CURRENT_STATE.md"
   ],
   "entry_caps": {
+    "PIPELINE.md": 3000,
     "AGENTS.md": 2048,
     "CLAUDE.md": 2048,
     "docs/CURRENT_STATE.md": 1024,

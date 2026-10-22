@@ -176,5 +176,20 @@
     "current_delta": "OWNER_ULTRA_UNBOUNDED_RESOURCE_GOVERNED_PRODUCTION_FOUR_TECH_THEN_CAPABILITIES",
     "pairing": "SOURCE_CANDIDATE_OWNER_PINNED_ONE_SLOT_MAIN_LOCAL_REGISTER",
     "summary": "V1_COMPATIBLE_EXPLICIT_V2_JST07_WINDOW"
+  },
+  "pipeline_and_status_v1": {
+    "definition": "PIPELINE.md",
+    "definition_sha256": "16cfdad9123dd7bf187db00e2e34b503f3258243cb7623de71fcebe445944f90",
+    "definition_bytes": 2993,
+    "projection_module": "producer/status_v1.py",
+    "schema": "producer/status_v1.schema.json",
+    "actual_sanitized_fixture": "producer/status_v1.sample.json",
+    "fixture_source_at": "2026-10-22T20:09:32.322701Z",
+    "counterexamples": "producer/status_v1.counterexamples.json",
+    "source_base": "8c41e176d4e0f1d6fe3d628ed5a0d2675ed7075c",
+    "runtime_adoption": "NOT_CLAIMED_READ_FIXED_02",
+    "CodeBuddy_ACK": "NOT_RECEIVED",
+    "floor_passed": 0,
+    "floor_total": 5
   }
 }

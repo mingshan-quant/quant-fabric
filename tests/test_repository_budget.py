@@ -29,6 +29,15 @@ class RepositoryBudget(unittest.TestCase):
     def test_small_source_positive(self):
         self.assertTrue(self.run_case({"tools/example.py": b"print('public source')\n"})["ok"])
 
+    def test_owner_pipeline_definition_is_narrow_and_capped(self):
+        self.assertTrue(self.run_case({"PIPELINE.md": b"# Stations\n"})["ok"])
+        self.assertIn("file_byte_cap", self.codes(self.run_case({"PIPELINE.md": b"#\n" * 1501})))
+        self.assertIn("path_not_allowed", self.codes(self.run_case({"PIPELINE_2.md": b"second authority"})))
+        altered = copy.deepcopy(POLICY)
+        altered["entry_caps"]["PIPELINE.md"] = 3001
+        with self.assertRaises(ValueError):
+            budget.evaluate({}, {}, [], lambda _: b"", altered)
+
     def test_explicit_producer_executor_roots_keep_all_other_boundaries(self):
         for name in ("producer/contract_v1.py", "executor/intake_v1.py"):
             self.assertTrue(self.run_case({name: b"# small public source\n"})["ok"])

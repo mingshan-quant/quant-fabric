@@ -1,5 +1,7 @@
 # quant-fabric
 
+[两条流水线与唯一工位定义](PIPELINE.md)；当前读数仍读固定02，同源投影只观察。
+
 私有仓库 `aba415319ming/quant-fabric`，ID `1400728485`。Mission `CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926`；G1成本后盈利能力、G2证据驱动改进、O1可验证自治持续，不重置旧账、期限或T_run。
 
 1. 读[00导航](https://drive.google.com/file/d/1VYAe6GUlAPjjma-3LfloA9OFZyt1HxuB/view)→[02唯一当前](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)。

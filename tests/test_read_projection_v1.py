@@ -1,0 +1,381 @@
+"""Synthetic readonly ledgers; real Ed25519, no network/listener/production DB.
+
+Missing installed dependencies are explicit UNVERIFIED skips, never mocked
+signature successes. All times, keys, packages, orders and commits here are
+test fixtures and do not claim any actual simulation or delivery receipt.
+"""
+import asyncio
+from datetime import datetime, timedelta, timezone
+import json
+import os
+from pathlib import Path
+import sqlite3
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from producer.contract_v1 import ContractError, canonical, sha256, sign
+from executor.read_projection_v1 import (ARTIFACT_PATH, DOMAIN, HEADER, STATUS_PATH,
+    ReadProjection, _file_snapshot, _readonly, attach_read_routes)
+
+try:
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+except ImportError:
+    Ed25519PrivateKey = None
+try:
+    from fastapi import FastAPI
+except ImportError:
+    FastAPI = None
+
+NOW = datetime(2026, 10, 23, 12, tzinfo=timezone.utc)
+PRODUCER = "SYNTHETIC-read-producer"
+COMMIT = "1" * 40
+DIGEST = "a" * 64
+OTHER = "b" * 64
+
+
+def encoded(value):
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
+
+
+class Fixtures:
+    def setup_fixture(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name).resolve()
+        self.db = self.root / "intake.sqlite3"
+        self.consumer = self.root / "consumer.sqlite3"
+        self.key = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
+        self.pub = self.key.public_key().public_bytes(serialization.Encoding.Raw,
+            serialization.PublicFormat.Raw).hex()
+        with sqlite3.connect(self.db) as c:
+            c.executescript("""CREATE TABLE producers(producer TEXT PRIMARY KEY,pubkey TEXT,evidence TEXT);
+                CREATE TABLE packages(digest TEXT PRIMARY KEY,producer TEXT,receipt TEXT,status TEXT,
+                    reason TEXT,checks TEXT,manifest BLOB,archive BLOB);
+                CREATE TABLE events(id INTEGER PRIMARY KEY,receipt TEXT,status TEXT,at TEXT,evidence TEXT);""")
+            c.execute("INSERT INTO producers VALUES(?,?,?)", (PRODUCER, self.pub, "SYNTHETIC"))
+        self.projection = ReadProjection(self.db, producer_id=PRODUCER,
+            consumer_db=self.consumer, clock=lambda: NOW)
+
+    def envelope(self, path=STATUS_PATH, *, signing_key=None, **changes):
+        value = {"schema_version": 1, "domain": DOMAIN, "method": "GET", "path": path,
+            "query": "", "producer_id": PRODUCER, "generated_at": "2026-10-23T12:00:00Z",
+            "nonce": "c" * 32}
+        value.update(changes)
+        return canonical(sign(value, signing_key or self.key))
+
+    def add_package(self, digest=DIGEST, producer=PRODUCER):
+        receipt = "package-" + digest
+        manifest = {"strategy_class": "SYNTHETICDiagnosticStrategy", "test": True,
+            "generated_at": "2026-10-23T11:00:00Z", "expires_at": "2026-10-24T11:00:00Z",
+            "signature": "d" * 128, "private_key": "SYNTHETIC-MUST-NOT-LEAK"}
+        checks = {"signature": "PASS", "code_isolation": "NOT_LOADED",
+            "qualification": "UNKNOWN", "private_key": "SYNTHETIC-MUST-NOT-LEAK"}
+        with sqlite3.connect(self.db) as c:
+            c.execute("INSERT INTO packages VALUES(?,?,?,?,?,?,?,?)", (digest, producer, receipt,
+                "VERIFIED", "awaiting_isolated_dryrun", encoded(checks), encoded(manifest), b"NEVER-RETURN-ARCHIVE"))
+            for state, at in (("RECEIVED", "2026-10-23T11:01:00+00:00"),
+                              ("VERIFIED", "2026-10-23T11:02:00+00:00")):
+                c.execute("INSERT INTO events(receipt,status,at,evidence) VALUES(?,?,?,?)", (receipt,state,at,"SYNTHETIC"))
+
+    def add_consumer(self):
+        record = {"schema_version": 1, "producer_id": PRODUCER, "package_sha256": DIGEST,
+            "run_id": "SYNTHETIC-run", "strategy_class": "SYNTHETICDiagnosticStrategy",
+            "mode": "DRYRUN", "isolation": "NOT_RUN", "loaded_runtime": "UNKNOWN",
+            "risk_guardian": "NOT_IMPLEMENTED", "local_secret": "SYNTHETIC-MUST-NOT-LEAK"}
+        order = {"package_sha256": DIGEST, "run_id": "SYNTHETIC-run",
+            "strategy_class": "SYNTHETICDiagnosticStrategy", "pair": "BNB/USDT:USDT",
+            "order_id": "SYNTHETIC-order", "trade_id": 1, "status": "closed", "signal_at": "UNKNOWN",
+            "order_at": "2026-10-23T11:05:00Z", "snapshot_sha256": "e" * 64,
+            "mode": "DRYRUN", "account_key": "SYNTHETIC-MUST-NOT-LEAK"}
+        with sqlite3.connect(self.consumer) as c:
+            c.executescript("""CREATE TABLE runs(digest TEXT PRIMARY KEY,run_id TEXT,status TEXT,prepared_at TEXT,record BLOB);
+                CREATE TABLE order_events(event_id TEXT PRIMARY KEY,run_id TEXT,body BLOB);""")
+            c.execute("INSERT INTO runs VALUES(?,?,?,?,?)", (DIGEST, "SYNTHETIC-run", "PREPARED",
+                "2026-10-23T11:03:00Z", encoded(record)))
+            c.execute("INSERT INTO order_events VALUES(?,?,?)", ("e" * 64, "SYNTHETIC-run", encoded(order)))
+            c.execute("INSERT INTO order_events VALUES(?,?,?)", ("f" * 64, "SYNTHETIC-other-run", encoded(order)))
+
+
+@unittest.skipIf(Ed25519PrivateKey is None, "cryptography unavailable; real signed reads UNVERIFIED")
+class SignedReads(Fixtures, unittest.TestCase):
+    def setUp(self): self.setup_fixture()
+    def tearDown(self): self.tmp.cleanup()
+
+    def test_order_must_match_its_own_run_package_and_class(self):
+        self.add_package(); self.add_package(OTHER); self.add_consumer()
+        with sqlite3.connect(self.consumer) as c:
+            original = json.loads(c.execute('SELECT body FROM order_events WHERE event_id=?', ('e'*64,)).fetchone()[0])
+        for changes in ({'package_sha256':OTHER}, {'strategy_class':'OtherReceivedClass'}):
+            with self.subTest(changes=changes), sqlite3.connect(self.consumer) as c:
+                c.execute('UPDATE order_events SET body=? WHERE event_id=?', (encoded({**original, **changes}), 'e'*64))
+            value = self.projection.snapshot(self.envelope())
+            self.assertEqual(value['simulation']['consumer_source'], 'UNKNOWN')
+            self.assertEqual(value['orders']['events'], [])
+
+    def test_prepared_class_must_match_received_manifest(self):
+        self.add_package(); self.add_consumer()
+        with sqlite3.connect(self.consumer) as c:
+            record = json.loads(c.execute('SELECT record FROM runs').fetchone()[0])
+            record['strategy_class'] = 'WrongPreparedClass'
+            c.execute('UPDATE runs SET record=?', (encoded(record),))
+        value = self.projection.snapshot(self.envelope())
+        self.assertEqual(value['simulation']['consumer_source'], 'UNKNOWN')
+        self.assertEqual(value['simulation']['prepared_runs'], [])
+
+    def test_empty_sources_unknown_and_no_database_created(self):
+        value = self.projection.snapshot(self.envelope())
+        self.assertEqual(value["intake"]["state"], "UNKNOWN")
+        for name in ("simulation", "orders", "reconcile"):
+            self.assertEqual(value[name]["state"], "UNKNOWN")
+        self.assertTrue(all(x["source_at"] is None for x in value["source_list"]))
+        self.assertFalse(self.consumer.exists())
+
+    def test_real_signature_scope_source_times_and_no_secrets(self):
+        self.add_package(); self.add_package(OTHER, "SYNTHETIC-other")
+        value = self.projection.snapshot(self.envelope())
+        self.assertEqual(len(value["intake"]["packages"]), 1)
+        self.assertEqual(value["intake"]["packages"][0]["package_sha256"], DIGEST)
+        self.assertEqual(value["intake"]["source_at"], "2026-10-23T11:02:00Z")
+        self.assertEqual(value["simulation"]["state"], "UNKNOWN")
+        raw = encoded(value)
+        for forbidden in (b"MUST-NOT-LEAK", b"NEVER-RETURN-ARCHIVE", self.pub.encode(), b'"signature":"dddd'):
+            self.assertNotIn(forbidden, raw)
+
+    def test_request_replay_is_readonly_does_not_refresh_evidence(self):
+        self.add_package()
+        before = {p.name: p.read_bytes() for p in self.root.iterdir() if p.is_file()}
+        signed = self.envelope()
+        first = self.projection.snapshot(signed)
+        second = self.projection.snapshot(signed)
+        self.assertEqual(first, second)
+        after = {p.name: p.read_bytes() for p in self.root.iterdir() if p.is_file()}
+        self.assertEqual(before, after)
+        self.projection.clock = lambda: NOW + timedelta(seconds=100)
+        refreshed = self.projection.snapshot(signed)
+        self.assertNotEqual(refreshed["generated_at"], first["generated_at"])
+        self.assertEqual(refreshed["source_list"], first["source_list"])
+
+    def test_missing_registration_pending_and_never_registers(self):
+        with sqlite3.connect(self.db) as c: c.execute("DELETE FROM producers")
+        with self.assertRaisesRegex(ContractError, "registration_pending"):
+            self.projection.snapshot(self.envelope())
+        missing = ReadProjection(self.root / "absent.sqlite3", producer_id=PRODUCER, clock=lambda: NOW)
+        with self.assertRaisesRegex(ContractError, "registration_pending"): missing.snapshot(self.envelope())
+        self.assertFalse(missing.intake_db.exists())
+
+    def test_forgery_and_all_bound_fields_rejected(self):
+        other = Ed25519PrivateKey.from_private_bytes(bytes(reversed(range(32))))
+        bad = [self.envelope(signing_key=other), self.envelope(producer_id="SYNTHETIC-other"),
+            self.envelope(domain="other.domain"), self.envelope(path="/api/research/other"),
+            self.envelope(query="x=1"), self.envelope(method="POST"), self.envelope(nonce="old-pairing-nonce"),
+            self.envelope(schema_version=True), self.envelope(extra="unbound")]
+        for raw in bad:
+            with self.subTest(raw=raw), self.assertRaises(ContractError): self.projection.snapshot(raw)
+        for kw in ({"query":b"x=1"}, {"method":"POST"}, {"path":"/other"}):
+            with self.subTest(kw=kw), self.assertRaises(ContractError): self.projection.snapshot(self.envelope(), **kw)
+
+    def test_expired_and_future_windows_rejected_including_bad_time(self):
+        for stamp in ("2026-10-23T11:54:59Z", "2026-10-23T12:00:01Z", "2026-10-23T12:05:01Z", "2026-10-23T12:00:00+00:00", "invalid"):
+            with self.subTest(stamp=stamp), self.assertRaises(ContractError):
+                self.projection.snapshot(self.envelope(generated_at=stamp))
+        for stamp in ("2026-10-23T11:55:00Z", "2026-10-23T12:00:00Z"):
+            self.projection.snapshot(self.envelope(generated_at=stamp))
+
+    def test_only_exact_canonical_envelope_no_duplicate_keys(self):
+        raw = self.envelope()
+        bad = [b" " + raw, json.dumps(json.loads(raw), indent=2).encode(),
+            raw.replace(b'{', b'{"nonce":"'+b"c"*32+b'",', 1), b"x" * 4097]
+        for item in bad:
+            with self.subTest(raw=item), self.assertRaises(ContractError): self.projection.snapshot(item)
+
+    def test_preparation_never_claims_actual_simulation_and_orders_separate(self):
+        self.add_package(); self.add_consumer()
+        value = self.projection.snapshot(self.envelope())
+        self.assertEqual(value["simulation"]["state"], "UNKNOWN")
+        self.assertEqual(value["simulation"]["prepared_runs"][0]["status"], "PREPARED")
+        self.assertIsNone(value["simulation"]["source_at"])
+        self.assertEqual(len(value["orders"]["events"]), 1)
+        self.assertEqual(value["orders"]["source_at"], "2026-10-23T11:05:00Z")
+        self.assertEqual(value["reconcile"]["state"], "UNKNOWN")
+        self.assertNotIn(b"MUST-NOT-LEAK", encoded(value))
+
+    def test_dryrun_event_keeps_real_receipt_hash_no_reconcile_inference(self):
+        self.add_package()
+        with sqlite3.connect(self.db) as c:
+            c.execute("INSERT INTO events(receipt,status,at,evidence) VALUES(?,?,?,?)",
+                ("package-"+DIGEST, "DRYRUN", "2026-10-23T11:06:00Z", "f" * 64))
+        value = self.projection.snapshot(self.envelope())
+        self.assertEqual(value["simulation"]["execution_events"][0]["evidence"], "f" * 64)
+        self.assertEqual(value["simulation"]["source_at"], "2026-10-23T11:06:00Z")
+        self.assertEqual(value["reconcile"]["state"], "UNKNOWN")
+
+    def test_corrupt_optional_source_isolated_and_intake_still_readable(self):
+        self.add_package(); self.consumer.write_bytes(b"SYNTHETIC-corrupt")
+        value = self.projection.snapshot(self.envelope())
+        self.assertEqual(value["intake"]["state"], "RECORDED")
+        self.assertEqual(value["simulation"]["consumer_source"], "UNKNOWN")
+
+    def test_sql_connection_cannot_write_and_symlink_sources_rejected(self):
+        with _readonly(self.db) as conn:
+            with self.assertRaises(sqlite3.OperationalError): conn.execute("DELETE FROM producers")
+        link = self.root / "linked.sqlite3"; link.symlink_to(self.db)
+        projection = ReadProjection(link, producer_id=PRODUCER, clock=lambda: NOW)
+        with self.assertRaisesRegex(ContractError, "file_boundary"): projection.snapshot(self.envelope())
+
+    def test_row_limits_are_explicit(self):
+        self.add_package()
+        with sqlite3.connect(self.db) as c:
+            c.executemany("INSERT INTO events(receipt,status,at,evidence) VALUES(?,?,?,?)", [
+                ("package-" + DIGEST, "VERIFIED", "2026-10-23T11:02:00Z", "SYNTHETIC") for _ in range(40)])
+        value = self.projection.snapshot(self.envelope())
+        self.assertEqual(len(value["intake"]["events"]), 32)
+        self.assertTrue(value["intake"]["truncated"])
+
+
+class FileBoundaries(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.root = Path(self.tmp.name).resolve()
+    def tearDown(self): self.tmp.cleanup()
+
+    def test_finite_regular_file_exact_bytes(self):
+        path = self.root / "PIPELINE.md"; path.write_bytes(b"SYNTHETIC" * 100)
+        self.assertEqual(_file_snapshot(path), path.read_bytes())
+        path.write_bytes(b"x" * 50_000); self.assertEqual(len(_file_snapshot(path)), 50_000)
+        for value in (b"", b"x" * 50_001):
+            path.write_bytes(value)
+            with self.assertRaisesRegex(ContractError, "file_boundary"): _file_snapshot(path)
+
+    def test_symlink_parent_directory_hardlink_and_fifo_rejected(self):
+        target = self.root / "target"; target.mkdir()
+        file = target / "PIPELINE.md"; file.write_bytes(b"SYNTHETIC")
+        link = self.root / "linked"; link.symlink_to(target, target_is_directory=True)
+        with self.assertRaisesRegex(ContractError, "symlink"): _file_snapshot(link / file.name)
+        direct = self.root / "direct"; direct.symlink_to(file)
+        with self.assertRaisesRegex(ContractError, "symlink"): _file_snapshot(direct)
+        hard = self.root / "hard"; os.link(file, hard)
+        with self.assertRaisesRegex(ContractError, "file_boundary"): _file_snapshot(hard)
+        fifo = self.root / "fifo"; os.mkfifo(fifo)
+        with self.assertRaisesRegex(ContractError, "file_boundary"): _file_snapshot(fifo)
+
+
+async def http(app, path=STATUS_PATH, *, envelope=None, scheme="https", query=b"", raw=b"", method="GET", extra_headers=(), more_body=False):
+    sent = []; delivered = False
+    async def receive():
+        nonlocal delivered
+        if not delivered:
+            delivered = True
+            return {"type":"http.request", "body":raw, "more_body":more_body}
+        return {"type":"http.disconnect"}
+    async def send(message): sent.append(message)
+    headers = list(extra_headers)
+    if envelope is not None: headers.append((HEADER.encode(), envelope))
+    scope = {"type":"http", "asgi":{"version":"3.0"}, "http_version":"1.1", "method":method,
+        "scheme":scheme, "path":path, "raw_path":path.encode(), "query_string":query,
+        "headers":headers, "client":("127.0.0.1",1234), "server":("synthetic",443)}
+    await app(scope, receive, send)
+    start = next(x for x in sent if x["type"] == "http.response.start")
+    body = b"".join(x.get("body",b"") for x in sent if x["type"] == "http.response.body")
+    return start["status"], body, dict(start["headers"])
+
+
+@unittest.skipIf(FastAPI is None or Ed25519PrivateKey is None,
+                 "FastAPI/cryptography unavailable; real signed HTTP reads UNVERIFIED")
+class ReadRoutes(Fixtures, unittest.TestCase):
+    def setUp(self):
+        self.setup_fixture()
+        self.file = self.root / "PIPELINE.md"; self.file.write_bytes(b"SYNTHETIC pipeline")
+        self.app = FastAPI()
+        self.app.get("/original-health")(lambda: {"preserved":True})
+        attach_read_routes(self.app, self.db, producer_id=PRODUCER, artifact_files={"PIPELINE.md":self.file},
+            source_commit=COMMIT, clock=lambda: NOW)
+        self.file_url = f"{ARTIFACT_PATH}/{COMMIT}/PIPELINE.md"
+    def tearDown(self): self.tmp.cleanup()
+
+    def test_status_real_signed_get_and_original_routes(self):
+        code, raw, headers = asyncio.run(http(self.app, envelope=self.envelope()))
+        self.assertEqual(code, 200); self.assertEqual(json.loads(raw)["orders"]["state"], "UNKNOWN")
+        self.assertEqual(headers[b"cache-control"], b"no-store")
+        self.assertIn("/original-health", self.app.openapi()["paths"])
+
+    def test_original_api_attachment_passes_existing_consumer_source(self):
+        from executor.api_v1 import attach
+        self.add_package(); self.add_consumer()
+        # Real fixture tables, signing key and HTTP path; only artifact snapshot
+        # IO is replaced because this tests the original API's DB wiring.
+        fixed_producer = 'local-01-qfthin'
+        ledger = self.root / '14_ledgers/research_intake_v1'
+        ledger.mkdir(parents=True)
+        db = ledger / 'intake.sqlite3'
+        self.db.rename(db)
+        consumer = self.root / '14_ledgers/adopted-consumer/consumer.sqlite3'
+        consumer.parent.mkdir()
+        self.consumer.rename(consumer)
+        with sqlite3.connect(db) as c:
+            c.execute('UPDATE producers SET producer=?', (fixed_producer,))
+            c.execute('UPDATE packages SET producer=?', (fixed_producer,))
+        with sqlite3.connect(consumer) as c:
+            record = json.loads(c.execute('SELECT record FROM runs').fetchone()[0])
+            record['producer_id'] = fixed_producer
+            c.execute('UPDATE runs SET record=?', (encoded(record),))
+        # This is the original Intake initialization path, not a second store.
+        original = FastAPI()
+        with patch.dict(os.environ, {'QF_RESEARCH_READ_V1':'1',
+                'QF_RESEARCH_READ_SOURCE_COMMIT':COMMIT,
+                'QF_RESEARCH_CONSUMER_DB':str(consumer)}), patch(
+                'executor.read_projection_v1._file_snapshot', return_value=b'SYNTHETIC fixed artifact'), patch(
+                'executor.read_projection_v1.datetime') as dt:
+            dt.now.return_value = NOW
+            # _source_time still needs the actual datetime parser.
+            dt.fromisoformat = datetime.fromisoformat
+            attach(original, self.root)
+            code, raw, _ = asyncio.run(http(original, envelope=self.envelope(producer_id=fixed_producer)))
+        self.assertEqual(original.state.research_read_status, 'READY')
+        self.assertEqual(code, 200)
+        result = json.loads(raw)
+        self.assertEqual(result['simulation']['prepared_runs'][0]['run_id'], 'SYNTHETIC-run')
+        self.assertEqual(len(result['orders']['events']), 1)
+        self.assertEqual(result['simulation']['state'], 'UNKNOWN')
+
+    def test_http_query_body_missing_or_duplicate_header_rejected(self):
+        cases = [(400,{"scheme":"http"}), (400,{"query":b"x=1"}), (400,{"raw":b"x"}),
+            (400,{"more_body":True}), (400,{"extra_headers":[(b"content-length",b"1")]}),
+            (400,{"extra_headers":[(b"transfer-encoding",b"chunked")]}),
+            (401,{"envelope":None}), (401,{"extra_headers":[(HEADER.encode(),self.envelope())]})]
+        for code, changes in cases:
+            kw = {"envelope":self.envelope()}; kw.update(changes)
+            self.assertEqual(asyncio.run(http(self.app, **kw))[0], code)
+        self.assertEqual(asyncio.run(http(self.app, envelope=self.envelope(), method="POST"))[0],405)
+
+    def test_public_index_does_not_publish_module_content_and_files_require_signature(self):
+        code, raw, _ = asyncio.run(http(self.app, ARTIFACT_PATH))
+        self.assertEqual(code, 200); value = json.loads(raw)
+        self.assertEqual(value["files"]["PIPELINE.md"]["sha256"], sha256(self.file.read_bytes()))
+        self.assertNotIn(b"SYNTHETIC pipeline", raw)
+        self.assertEqual(asyncio.run(http(self.app, self.file_url))[0], 401)
+        self.assertEqual(asyncio.run(http(self.app, self.file_url, envelope=self.envelope()))[0], 401)
+        self.file.write_bytes(b"SYNTHETIC changed after attach")
+        code, raw, _ = asyncio.run(http(self.app, self.file_url, envelope=self.envelope(self.file_url)))
+        self.assertEqual((code, raw), (200, b"SYNTHETIC pipeline"))
+
+    def test_registration_pending_allows_metadata_only(self):
+        with sqlite3.connect(self.db) as conn: conn.execute("DELETE FROM producers")
+        self.assertEqual(asyncio.run(http(self.app, ARTIFACT_PATH))[0],200)
+        for path in (STATUS_PATH, self.file_url):
+            code, body, _ = asyncio.run(http(self.app, path, envelope=self.envelope(path)))
+            self.assertEqual(code,401); self.assertIn(b"producer_registration_pending",body)
+
+    def test_exact_allowlist_no_arbitrary_filename_route_or_second_attachment(self):
+        for path in (f"{ARTIFACT_PATH}/{COMMIT}/.env", f"{ARTIFACT_PATH}/{COMMIT}/strategy.py",
+                     f"{ARTIFACT_PATH}/{COMMIT}/../intake.sqlite3", f"{ARTIFACT_PATH}/"+"2"*40+"/PIPELINE.md"):
+            self.assertEqual(asyncio.run(http(self.app, path, envelope=self.envelope(path)))[0],404)
+        with self.assertRaises(RuntimeError):
+            attach_read_routes(self.app, self.db, artifact_files={"PIPELINE.md":self.file}, source_commit=COMMIT)
+        for name in (".env", "../PIPELINE.md", "strategy.py", "/PIPELINE.md"):
+            with self.assertRaisesRegex(ContractError,"allowlist"):
+                attach_read_routes(FastAPI(), self.db, artifact_files={name:self.file}, source_commit=COMMIT)
+
+
+if __name__ == "__main__": unittest.main()

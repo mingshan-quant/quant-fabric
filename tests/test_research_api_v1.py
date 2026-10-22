@@ -96,5 +96,17 @@ class Routes(unittest.TestCase):
         self.assertNotIn('/api/research/package',bare.openapi()['paths'])
         self.assertIn('/original-health', original.openapi()['paths'])
 
+    def test_observation_initialization_failure_preserves_original_intake(self):
+        original = FastAPI()
+        original.get('/original-health')(lambda: {'preserved': True})
+        with patch.dict('os.environ', {'QF_RESEARCH_READ_V1': '1'}), patch(
+                'executor.read_projection_v1.attach_read_routes', side_effect=RuntimeError('fixture unavailable')):
+            attach(original, Path(self.tmp.name).resolve())
+        self.assertEqual(original.state.research_read_status, 'UNAVAILABLE_CHECK_FIXED_RELEASE')
+        self.assertEqual(asyncio.run(request(original, '/original-health', b'', method='GET')),
+                         (200, {'preserved': True}))
+        self.assertEqual(asyncio.run(request(original, '/api/research/package', b'x'))[0], 422)
+        self.assertNotIn('/api/research/status', original.openapi()['paths'])
+
 
 if __name__ == "__main__": unittest.main()
