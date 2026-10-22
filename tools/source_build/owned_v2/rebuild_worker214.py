@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 import stat
 
 FORWARD = 'evidence/worker214-source-forward.json'
-FORWARD_PIN = {'bytes': 52417, 'sha256': 'f74c2ee25aced69293f1195d9abde4ec1fd56bdf448b019f05957052f9092988'}
+FORWARD_PIN = {'bytes': 55063, 'sha256': '70430ae39e9a1e392b9c599d08c75c80b71674425e8fced1822e2c34c23113cd'}
 OVERRIDES = 'tools/source_build/owned_v2/worker214/overrides/'
 
 
@@ -53,7 +53,8 @@ def make_plan(root):
     root = Path(root).resolve(strict=True)
     f = json.loads(checked(root, dict(path=FORWARD, **FORWARD_PIN)))
     need(f['schema'] == 'qf.worker214-source-forward.v1' and f['version'] == '1.1.23.214' and
-         f['release_built_or_adopted'] is False and f['actual_Root_facts_required_separately'] is True,
+         f['archive_performs_release_build_or_adoption'] is False and
+         f['actual_Root_facts_required_separately'] is True,
          'SOURCE_NOT_RELEASE')
     required = {FORWARD}
     refs = f['refs']

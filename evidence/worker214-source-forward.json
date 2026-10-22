@@ -1,6 +1,17 @@
 {
   "Source_scope": "Versioned Source overlay/reconstruction and original build tools only. Original213 remains frozen. Actual Root facts, qualified anchor, immutable release provenance, ZIP/WR build, deployment, GEN and economic consumption require separate evidence.",
+  "actual_Root_facts_independent33_and793_review": {
+    "bytes": 11678,
+    "external_R19_reference": "r19-update-handoff-race-independent-r1/R25-daily-envelope-original-entry-gap-Source-r1/independent-sdk-task-page-review-r3/INDEPENDENT_ACTUAL_ROOT214_33_SOURCE_793_CODE_FACTS_R1.json",
+    "sha256": "b4b1f5524f0c5678fc28fca3ce71dc7b991cb29aeaa809cbbb876d99ad3f8c29"
+  },
+  "actual_Root_facts_reference": {
+    "bytes": 130324,
+    "external_R19_reference": "actual-Root214-modulefacts-once-r2/whole-build-output/OWNED_V2_MODULE_BUILD_FACTS.json",
+    "sha256": "62c751f7282a4b4c733aa04952dfe404e7a128732d209458279fe7bd77f90d22"
+  },
   "actual_Root_facts_required_separately": true,
+  "archive_performs_release_build_or_adoption": false,
   "base_main": "78156d1c96e99afac20fdfd6f7580ae6d500fd7e",
   "compiler_map_original": {
     "bytes": 47205,
@@ -1371,6 +1382,35 @@
     "external_R19_reference": "r19-update-handoff-race-independent-r1/R25-daily-envelope-original-entry-gap-Source-r1/independent-sdk-task-page-review-r3/CORE_FINAL14_AND_ROOT214_EXACT_INPUT_JOINT_SOURCE_P1_R1.json",
     "sha256": "6f0a3d68245c14d3ffa45c73e54d3964a60775e9af1ebfef1fefe4cbb8aed11b"
   },
+  "offline_build_candidate_exists_separately": true,
+  "offline_build_candidate_reference_only": {
+    "manifest": {
+      "bytes": 111613,
+      "external_R19_reference": "r19-update-handoff-race-independent-r1/R25-worker213-daily-catalog-Source-r3/actual214-release-r1/local-worker-client_windows_v1.1.23.214_manifest.json",
+      "sha256": "79fd09d57e6ab4d33a87db212d9939cb29eff5b5a4ed50a933327757cc2083b5"
+    },
+    "manifest_identity": "4f2ca4fade35f79cbd5e0cabee06e2109e82555aa7969c1f69de485100928f5e",
+    "not_published_or_runtime_adopted": true,
+    "product_review_and_Main_final_release_gate_required": true,
+    "zip": {
+      "bytes": 3307032,
+      "external_R19_reference": "r19-update-handoff-race-independent-r1/R25-worker213-daily-catalog-Source-r3/actual214-release-r1/local-worker-client_windows_v1.1.23.214.zip",
+      "sha256": "d88897c79d35c886dd38bd1fc76beed35e52855f1d15bf3d17b320530399df32"
+    }
+  },
+  "offline_build_not_published_or_adopted": true,
+  "offline_candidate_build_delivery_reference": {
+    "bytes": 10451,
+    "external_R19_reference": "r19-update-handoff-race-independent-r1/R25-worker213-daily-catalog-Source-r3/ACTUAL214_OFFLINE_RELEASE_DELIVERY_R1.json",
+    "sha256": "67a155e67527da23170cce3d3fd89343d0a557b0c6405ff0971492f872e9266e"
+  },
+  "packager_R4_actual_facts_controls": {
+    "bytes": 1578,
+    "external_R19_reference": "r19-update-handoff-race-independent-r1/R25-daily-envelope-original-entry-gap-Source-r1/independent-sdk-task-page-review-r3/INDEPENDENT_ACTUAL_R4_SIXFIELD_COMPILER_DTO_CONTROLS_R1.json",
+    "sha256": "8265e67a96495a3d53abc1ece48f43086e3f2f901400969b30261013194ed2b0"
+  },
+  "packager_R4_reason": "Real original FP compiler_identity has six fields. Preserve original facts/compiler; R4 validates exact six fields and optimize exact int. First archive CI/test two-field expectation is corrected, with prior failure preserved externally.",
+  "prior_PR38_head_preserved": "c8c4d43d4a70bd0bf76e3b7311c6d8de4aca1973",
   "refs": {
     "old32facts": {
       "bytes": 127069,
@@ -1388,9 +1428,9 @@
       "sha256": "99b9a17d294a1c97ccc75b7d6ebff9d3b25146de89e047a4446ab8ddb5e84fe0"
     },
     "packager_source": {
-      "bytes": 20137,
-      "path": "tools/source_build/owned_v2/worker214/original/forward214_original_build_adapter.R3.Source.py",
-      "sha256": "40d4d258efdea9216b45e6849d13061e337aebda04a0d01d99f33d1f5149c17b"
+      "bytes": 20343,
+      "path": "tools/source_build/owned_v2/worker214/original/forward214_original_build_adapter.R4.Source.py",
+      "sha256": "3691a887f0c9575e9a1204e46811617c22032233b90d583281b7d0f4f5e28c9b"
     },
     "source_overlay": {
       "bytes": 6684,
@@ -1408,7 +1448,6 @@
       "sha256": "afbb140d6dcb611427356c60c1e41e2d49067cbcfcbf529a7f2fd961e4229db7"
     }
   },
-  "release_built_or_adopted": false,
   "repository": {
     "full_name": "aba415319ming/quant-fabric",
     "id": 1400728485,

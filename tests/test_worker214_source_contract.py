@@ -88,7 +88,11 @@ class Worker214Source(unittest.TestCase):
             raw = facts_path.read_bytes()
             self.assertEqual(json.loads(result.stdout), b.pin(raw))
             facts = json.loads(raw)
-            self.assertEqual(facts['compiler'], {'implementation': 'cpython', 'version': [3, 11, 15]})
+            self.assertEqual(facts['compiler'], {
+                'implementation': 'cpython', 'version': [3, 11, 15],
+                'cache_tag': 'cpython-311', 'magic_number': 'a70d0d0a',
+                'optimize': 0, 'fingerprint_schema': 'cpython311_finite_exact_code_graph_v2'})
+            self.assertIs(type(facts['compiler']['optimize']), int)
             self.assertEqual(set(facts['modules']), set(plan['compiler_sources']) -
                              {'qf_r19_owned_cli_v2.qualified'})
             self.assertEqual(len(facts['modules']), 33)
