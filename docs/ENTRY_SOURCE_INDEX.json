@@ -141,7 +141,12 @@
     "R25_delta_members": 7,
     "R25_source_reused": 95,
     "R25_thin_source_only": "tools/root_ops/owned_governed_thin_bridge/R25/generated/observer_owned_governed_entry.Source.py",
-    "R25_Native_adoption": "NOT_CLAIMED_READ_02"
+    "R25_Native_adoption": "NOT_CLAIMED_READ_02",
+    "Native12_source_release_index": "docs/RELEASES/index.json",
+    "Native12_Source_forward": "evidence/native12-c298-source-forward.json",
+    "Native12_Source_rebuild": "tools/source_build/owned_v2/rebuild_native12_c298.py",
+    "Native12_adopted_Source_directory": "11_packages/research_supply/issuer-source-c2982e605555cb1fd6e6fec3df0bae3ea88e145929fbd28a613d97b64b537e76/runtime",
+    "Native12_original_Parent_acceptance": "Main independent original HMAC + exact Registry event, observed 2026-10-22T08:41:48Z; external hashed reference only. No child issuer, business RUN103/Worker214, Task or economic adoption claimed."
   },
   "shared_agent_entry_contract": {
     "agents": "AGENTS.md",

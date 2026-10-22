@@ -20,3 +20,5 @@ Root [R25 RUN102七件差额与精确重建](docs/R25_RUN102_SOURCE_ARCHIVE.md)�
 [m单次daemon与原cron源码归档](docs/M_ORIGINAL_SOURCE_ARCHIVE.md)补齐9386/1401/5625来源及离线重建；历史m绑定不设默认，不代研究接受。
 
 PR新增文件受[Git字节/路径门禁](governance/git-file-policy.json)与固定反例检查；[预算基线](governance/STATUS_BASELINE.json)单列旧债/未知，[分支计划](governance/branch-retirement-plan.md)不代已删除。Drive候选合同独立，Git CI不代Drive执法；检查器须非作者审阅，Main串行合并。
+
+[Native12 c298 来源发布索引](docs/RELEASES/index.json)复用5件既有Source、归档7件精确差额；原Parent Native接纳引用与Source重建分证，不代child、日运行、Task或经济消费。
