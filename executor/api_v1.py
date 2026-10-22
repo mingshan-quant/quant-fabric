@@ -8,9 +8,25 @@ from executor.intake_v1 import Intake, MAX_UPLOAD
 from executor.pairing_v1 import Pairing
 
 
-def router(store: Intake) -> APIRouter:
+def router(store: Intake, discovery=None) -> APIRouter:
     routes = APIRouter()
     pairing = Pairing(store)
+    # Freeze discovery once. Optional read delivery later supplies the exact same
+    # metadata object as its frozen index; live disk edits cannot rewrite a version.
+    if discovery is None:
+        discovery = {}
+    try:
+        from executor.read_projection_v1 import _file_snapshot
+        from producer.contract_v1 import sha256
+        base = Path(__file__).resolve().parents[1] / "producer"
+        legacy = _file_snapshot(base / "contract_vectors_v1.json")
+        shared = _file_snapshot(base / "cross_contract_vectors_v1.json")
+        discovery.update(legacy=legacy, cross={
+            "file": "cross_contract_vectors_v1.json", "bytes": len(shared),
+            "sha256": sha256(shared),
+            "source_commit": os.environ.get("QF_RESEARCH_READ_SOURCE_COMMIT", "UNKNOWN")})
+    except (OSError, ContractError, ValueError):
+        discovery["unavailable"] = True
 
     async def body(request, limit):
         if request.url.scheme != "https":
@@ -48,21 +64,16 @@ def router(store: Intake) -> APIRouter:
     async def pairing_info(request: Request):
         if request.url.scheme != "https":
             raise HTTPException(status_code=400, detail="https_required")
-        file = Path(__file__).resolve().parents[1] / "producer/contract_vectors_v1.json"
-        raw = file.read_bytes()
-        if len(raw) > 50_000:
-            raise HTTPException(status_code=503, detail="shared_vector_byte_limit")
+        if discovery.get("unavailable"):
+            raise HTTPException(status_code=503, detail="shared_vector_unavailable")
+        raw = discovery["legacy"]
         from producer.contract_v1 import sha256
         result = pairing.info()
-        result.update(contract_vectors=json.loads(raw), contract_vectors_sha256=sha256(raw),
-                      canonical_contract="RFC8785_ASCII_KEYS_SAFE_INTEGER_SUBSET",
-                      public_key_format="32_bytes_lowercase_hex", signature_format="64_bytes_lowercase_hex",
-                      handoff_keys=["phase", "domain", "producer_id", "public_key", "handoff_utf8",
-                                    "handoff_sha256", "generated_at", "nonce", "signature"],
-                      proof_keys=["phase", "domain", "producer_id", "public_key", "challenge",
-                                  "sample_manifest", "generated_at", "signature"],
-                      domains={"handoff": "qf.research.pairing.handoff.v1", "proof": "qf.research.pairing.proof.v1"},
+        from producer.pairing_client_v1 import pairing_description
+        result.update(**pairing_description(), contract_vectors=json.loads(raw),
+                      contract_vectors_sha256=sha256(raw),
                       proxy_guidance="Use existing 214 public CA; Hub direct/no-proxy separate from exchange proxy; never read Worker Bearer or disable TLS verification")
+        result["cross_contract_vectors"] = dict(discovery["cross"])
         return result
 
     @routes.post("/api/research/pairing")
@@ -82,7 +93,8 @@ def attach(app, project_root):
     if paths & {"/api/research/package", "/api/research/daily_summary", "/api/research/pairing"}:
         raise RuntimeError("research_routes_already_present")
     store = Intake(project_root / "14_ledgers/research_intake_v1")
-    app.include_router(router(store))
+    discovery = {}
+    app.include_router(router(store, discovery))
     app.openapi_schema = None
     # Observation/delivery are optional and cannot stop original intake startup.
     # Only Main's fixed release files are eligible; no request supplies a path.
@@ -103,6 +115,9 @@ def attach(app, project_root):
                 "manifest_v1.schema.json": release / "producer/manifest_v1.schema.json",
                 "INTERFACE.md": release / "producer/INTERFACE.md",
                 "git-index.json": release / "git-index.json",
+                "pairing_client_v1.py": release / "producer/pairing_client_v1.py",
+                "cross_contract_vectors_v1.json": release / "producer/cross_contract_vectors_v1.json",
+                "research_activity_v1.py": release / "producer/research_activity_v1.py",
             }
             consumer_db = None
             configured = os.environ.get("QF_RESEARCH_CONSUMER_DB", "")
@@ -112,8 +127,11 @@ def attach(app, project_root):
                         or not consumer_db.is_relative_to(project_root / "14_ledgers")
                         or ".." in consumer_db.parts):
                     raise ValueError("consumer_read_path_boundary")
-            attach_read_routes(app, store.db, artifact_files=artifacts, consumer_db=consumer_db,
+            index = attach_read_routes(app, store.db, artifact_files=artifacts, consumer_db=consumer_db,
                                source_commit=os.environ.get("QF_RESEARCH_READ_SOURCE_COMMIT", ""))
+            row = index["files"]["cross_contract_vectors_v1.json"]
+            discovery["cross"] = {**row, "file": "cross_contract_vectors_v1.json",
+                                  "source_commit": index["source_commit"]}
             app.state.research_read_status = "READY"
         except Exception:
             # Keep an explicit unavailable state; do not log source contents,

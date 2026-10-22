@@ -32,7 +32,8 @@ ARTIFACT_NAMES = frozenset({
     "PIPELINE.md", "status_v1.py", "status_v1.schema.json", "status_v1.sample.json",
     "status_v1.counterexamples.json", "contract_v1.py", "summary_v2.py",
     "contract_vectors_v1.json", "manifest_v1.schema.json", "INTERFACE.md",
-    "git-index.json",
+    "git-index.json", "pairing_client_v1.py", "cross_contract_vectors_v1.json",
+    "research_activity_v1.py",
 })
 ENVELOPE_KEYS = frozenset({"schema_version", "domain", "method", "path", "query",
                            "producer_id", "generated_at", "nonce", "signature"})
@@ -344,14 +345,15 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
         return Response(json.dumps(result, ensure_ascii=False, allow_nan=False), media_type="application/json",
                         headers={"Cache-Control": "no-store"})
 
+    index = {"schema_version": 1, "source_commit": source_commit,
+        "file_authentication": "registered_producer_signed_GET",
+        "files": {name: {"bytes": len(raw), "sha256": sha256(raw), "url": urls[name]}
+                  for name, raw in frozen.items()}}
+
     @routes.get(ARTIFACT_PATH)
     async def artifact_index(request: Request):
         await guard(request, authenticate=False)
-        result = {"schema_version": 1, "source_commit": source_commit,
-            "file_authentication": "registered_producer_signed_GET",
-            "files": {name: {"bytes": len(raw), "sha256": sha256(raw), "url": urls[name]}
-                      for name, raw in frozen.items()}}
-        return Response(json.dumps(result), media_type="application/json", headers={"Cache-Control": "no-cache"})
+        return Response(json.dumps(index), media_type="application/json", headers={"Cache-Control": "no-cache"})
 
     def file_view(name):
         async def view(request: Request):
@@ -367,3 +369,4 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
         routes.add_api_route(urls[name], file_view(name), methods=["GET"], name="read_artifact_" + name)
     app.include_router(routes)
     app.openapi_schema = None
+    return index

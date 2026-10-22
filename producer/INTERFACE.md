@@ -86,3 +86,16 @@ B页面消费现有JSONL、Hub投影和Main固定Git索引，每60秒增量、�
 ## 四技术项后才接入的2026.9能力矩阵
 
 逐项交中枢实际收到的精简结果：`--timeframe-detail`细周期；protections；Hyperopt至少两种loss同预算比较；lookahead/recursive结构化结论及原输出hash；`--export signals`与backtesting-analysis标签；钱包口径与p值；funding/mark/OI信息对；LightGBM或XGBoost滚动重训。缺失项写不可用原因，未盈利不伪装优势。recursive无虚构export选项；OI需交易所提供历史，缺值不填0；模型未在五文件合同内传输时不得冒标可部署。重数据/模型留D，先复用2026.9，不以扩展挡首圈。
+
+
+## R34共用样例与采用差额
+
+四类共用向量见`cross_contract_vectors_v1.json`（单件≤50KB）；按原文件SHA+JSON Pointer复用旧15项和v2/status固定样例，不复制或刷新历史。配对GET说明与客户端`pairing_description()`同源；新向量单独固定文件交付，不与37KB旧样例内嵌合为一件。GET仅发布新向量文件名/长度/hash/source_commit；注册后的producer签名GET原制品索引相应版本文件。测试key/clock与生产授权隔离，离线回执不代实际采用。
+
+配对四对象分清：HANDOFF内公钥元数据保原字节；外层handoff/proof公钥64位小写hex；challenge原对象回显且按现场nonce/时刻；九键manifest不含public_key。Main登记REGISTERED后关闭引导；先核公开登记回执，再由producer上传原包获VERIFIED，随后同包重传验同receipt/无新增消费。422重复拒绝不计幂等成功，不重算旧研究。
+
+停摆只用`research_activity_v1.evaluate_research_activity`同一输出供本机页面与现有日报；调用者传UTC now、原source_at/来源、实际进展/有界等待和previous完整结果。默认严格超过120分钟、源缺陈旧待核、无证等待不免责；长任务新鲜实际进度不误红，心跳非研究进度。previous未解除故障须传递，漏采不能清红，显式带证恢复才解除；transition_key用于原通道去重，不新增定时器。Windows投影仍B独写；Hub只消费投影，不恢复研究派发。
+
+原五项中文统一：自动续研／策略包成功接收／真实策略模拟开平仓／中枢脱离上传独立运行／本人真实交易回执。历史通过与当前健康分列，经济结果另列。原ID映射沿PIPELINE，生产回测/质量裁决为cost_verdict两个视图，管理五组保原七ID；不另建编号。
+
+01机器回证前三行“做了什么／结果／下一步”，随后原证时刻、来源/对象及必要hash/回执。机器原件保持原字节放原受控制品位置，01只放可读摘要/hash/可达指针；可读JSON允许，不堆转义字符串/二进制。样稿和自然日报分证，原封口/发送任务不改。

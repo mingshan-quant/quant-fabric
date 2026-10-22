@@ -69,12 +69,32 @@ class Routes(unittest.TestCase):
         source = Path(__file__).resolve().parents[1] / "producer/contract_vectors_v1.json"
         self.assertEqual(value["contract_vectors_sha256"], sha256(source.read_bytes()))
         self.assertEqual(value["contract_vectors"], json.loads(source.read_bytes()))
+        from producer.pairing_client_v1 import pairing_description
+        for key, expected in pairing_description().items():
+            self.assertEqual(value[key], expected)
+        cross = source.with_name("cross_contract_vectors_v1.json")
+        self.assertEqual(value["cross_contract_vectors"], {
+            "file": cross.name, "bytes": cross.stat().st_size,
+            "sha256": sha256(cross.read_bytes()), "source_commit": "UNKNOWN"})
+        self.assertNotIn("pairing", value["cross_contract_vectors"])
         self.assertFalse(value["pairing_enabled"])
         self.assertEqual(asyncio.run(request(self.app, "/api/research/pairing", b"", scheme="http", method="GET"))[0], 400)
         self.assertEqual(asyncio.run(request(self.app, "/api/research/pairing", b"{}", content_type="application/json"))[0], 422)
         self.assertEqual(asyncio.run(request(self.app, "/api/research/pairing", b"x" * 50001, content_type="application/json"))[0], 413)
         self.assertEqual(asyncio.run(request(self.app, "/api/research/pairing", b"{}", content_type="text/plain"))[0], 415)
         self.assertFalse((Path(self.tmp.name) / "14_ledgers/research_intake_v1/pairing_authority.json").exists())
+
+    def test_pairing_discovery_is_fixed_after_initialization_not_live_disk(self):
+        source = Path(__file__).resolve().parents[1] / "producer/cross_contract_vectors_v1.json"
+        from producer.contract_v1 import sha256
+        original = Path.read_bytes
+        def changed(path):
+            return b'{"changed":true}' if path == source else original(path)
+        with patch.object(Path, "read_bytes", changed):
+            code, value = asyncio.run(request(self.app, "/api/research/pairing", b"", method="GET"))
+        self.assertEqual(code, 200)
+        self.assertEqual(value["cross_contract_vectors"]["sha256"], sha256(original(source)))
+        self.assertNotEqual(value["cross_contract_vectors"]["sha256"], sha256(b'{"changed":true}'))
 
     def test_preexisting_nested_research_path_rejected_and_schema_refreshed(self):
         original=FastAPI(); routes=APIRouter()
