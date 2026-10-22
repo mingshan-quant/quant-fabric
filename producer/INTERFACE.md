@@ -1,10 +1,10 @@
 # 研究工蜂 → 交易中枢合同 v1
 
-本轮只迁研究计算到Windows `D:\qf_thin\`；Hub不派新研究，旧任务/lease/outbox与214、心跳、日报保留。CodeBuddy独写D目录；Main独写Hub/共享接口；Harness只读应急。此合同代码与测试是Source，实际登记、加载、接收和执行另取回证。
+研究计算在Windows `D:\qf_thin\`；Hub不派新研究，旧任务/lease/outbox与214、心跳、日报保留。CodeBuddy独写D目录及本轮批准的`dashboard\`本地只读页；Main独写Hub/共享接口和共同status_v1，不去工蜂争写页面；Harness只读应急。此合同代码与测试是Source，实际登记、加载、接收和执行另取回证。本轮只补有界读数/固定工件交付，不新建调度、数据库或控制面。
 
 ## 身份和签名
 
-CodeBuddy在本机生成Ed25519密钥，私钥不外传；`handoff/HANDOFF.json`含producer_id、公钥（32B小写hex）、本机/账户、版本、HANDOFF时刻和签名样包路径/hash。Main从既有获准QQ/Harness实读原件，以独立通道身份回执授权，再用样包验持钥；PoP本身不登记。注册只能是Main本地管理动作，没有匿名注册HTTP。换钥必须新有源事件，不隐式覆盖。
+CodeBuddy在本机生成Ed25519密钥，私钥不外传；`handoff/HANDOFF.json`含producer_id、公钥（32B小写hex）、本机/账户、版本、HANDOFF时刻和签名样包路径/hash。Main从原已证Windows应用会话/机器入口及可信HTTPS核原件和独立来源授权，再用样包验持钥；PoP本身不登记。QQ只在下述真实绑定及逐次核验齐备后可作允许的AI支路，不以简称/历史聊天代来源。注册只能是Main本地管理动作，没有匿名注册HTTP。换钥必须新有源事件，不隐式覆盖。
 
 `contract_v1.py`是两端同一实现；`contract_vectors_v1.json`是固定向量。仅ASCII键；值为字符串、安全整数`abs(x)≤2^53-1`、布尔、数组和对象；拒绝浮点、null、重复键、非法Unicode、BOM和深度>16。不做Unicode规范化、不改原值。标准库`json.dumps(ensure_ascii=False,sort_keys=True,separators=(',',':'))`在此子集兼容[RFC8785](https://www.rfc-editor.org/rfc/rfc8785.html)。签名为去signature后规范JSON的Ed25519签名（64B小写hex）；manifest幂等键为同一无签名规范字节的SHA256。evidence按原字节hash绑定，指标可为小数，绝不重新序列化代原件。
 
@@ -34,20 +34,44 @@ CodeBuddy在本机生成Ed25519密钥，私钥不外传；`handoff/HANDOFF.json`
 
 Harness唯一写例外：`D:\qf_thin\inbox\endpoints.json`、`cloud_hub_ca.pem`、`schema_v1.json`、`producer_registration.json`；每件≤50KB。分别只含端点URL、CA、schema/固定向量样例、登记回执；不含脚本、私钥、令牌。核真实目录/重解析点、文件名/长度/hash，写同目录临时文件后完整替换并读回；CodeBuddy实际轮询ACK才算接收。目录存在、QQ已发或CLI退出0均不代实际接收。只停失效交接支路，不停本机研究。端点若未部署，明确enabled=false，不把地址当上线。
 
+QQ语义白名单仅“工蜂DeepSeek Harness的QQ窗口”“阿里云中枢Hermes的QQ窗口”，不是已核标题。两条逐字标题/账号或可核会话ID/机器/核验时刻绑定目前缺证，零发送；将来每次发送前重取必要标题区域，逐字标题、可信会话身份与焦点均一致才可发送，任缺证/不符只停QQ支路。[01纠正源](https://drive.google.com/file/d/1UW7DmV2yG18bwivMMqP22LVL0y2U2UzR/view)已明确“万美橞”为真人，该支路停用；历史reported incident“万美惠”原文保留并关联纠正。04:00/04:26 JST原消息不计CodeBuddy接收/执行，不循环试发、不向真人探路或请转交、不绕UIA拒绝。真正CodeBuddy身份、载荷hash接收ACK和实际执行分证；未送达明确记未送达，B依本轮授权可直接开始。
+
 Git只留代码/小测试/接口/模板，不保整包；D保候选绑定、去重可复现且消费/淘汰的标准研究。新下载≤2GB，另账不计研究。研究24小时持续、产量不设上下限；CPU持续约70%起试、内存余量≥25%，降频/换页激增/盘余量告警即减并发。日报只报实际有效字节，不凑数、不压产；旧失败账/T_run保留。01只留本次决定/载荷与关键回执；02替换一页地图；03待下一任务复验再入。
 
 ## 执行与资金
 
 `executor/paper_bot.py`是无密钥固定规则纸面执行探针，实时行情独立于producer，可在停止上传后继续观测。其测试信号不证盈利，也不代收到策略的Freqtrade隔离加载。纸面库禁止live命名，LIVE模板另库、默认关闭。取消验证须从已登记挂单到CANCELED，空单取消不签通过。故障注入停新开仓但继续平仓/撤单/对账；重启与幂等不重复开仓。
 
-持续真钱准入：至少五折walk-forward、双倍成本仍正、lookahead/recursive通过、多重检验校正；资格、适用状态、信号分开，可空仓。资本≤500USDT、单策略保证金≤分配资本20%、杠杆≤3；日亏≥5%或峰值回撤≥20%停新开仓并管理存量。权益=资本+已实现净损益-费用+资金费+未实现损益；日界UTC00:00，日初权益冻结为日损分母，启动后峰值权益为回撤分母。Owner独控资金开关，API禁提现且限实际出口IP，LLM不临场决定交易。
+持续真钱准入：至少五折walk-forward、双倍成本仍正、lookahead/recursive通过、多重检验校正；成本后正且完整去重开平数/冻结验证期全部自然日≥1笔/天，优先15m/1h，回测/模拟分列，不按活跃日/拆单/重复币对凑频率。平均不保证每天成交，无合格信号不强开；资格、适用状态、信号分开，可空仓。资本≤500USDT、单策略保证金≤分配资本20%、单币≤40%、单笔≤10%、杠杆≤3；日亏≥5%或峰值回撤≥20%停新开仓并管理存量。权益=资本+已实现净损益-费用+资金费+未实现损益；日界UTC00:00，日初权益冻结为日损分母，启动后峰值权益为回撤分母。Owner独控资金开关，API禁提现且限实际出口IP，LLM不临场决定交易。
 
 实盘材料在`executor/`，只供用户在Hub终端显式选择；Main不读取交易密钥、不运行真钱脚本。单次测试与持续启用分开；超时先按客户订单ID/仓位对账，不盲重下，平仓reduceOnly且不反向开仓。模拟/真实回执必须分列。[Freqtrade官方REST](https://www.freqtrade.io/en/stable/rest-api/)与实际安装版本schema同核后采用。
+
+## R33只读投影与固定工件交付候选
+
+此节是新增源码合同候选；Main集成、固定发布/部署与B接收/离线校验ACK分别取证。既有manifest顶层仍恰为`schema_version,producer_id,package_version,test,strategy_class,generated_at,expires_at,files,signature`；原`contract_v1.py`/`contract_vectors_v1.json`和严格签名/幂等语义不因状态展示改变，不向manifest塞监控字段。
+
+共同`status_v1`顶层含整数`schema_version=1`、`generated_at`、`source_list`、`stations`、`dispatch`、`floor`。站点定义只取根[PIPELINE](../PIPELINE.md)，从同一原字节派生清单并携commit/hash。每站至少含`station_id,station_name,line,color,color_kind,owner,last_evidence_at,evidence_ref,blocker,next_action,stale_after_minutes,activity`；`line=生产/管理`、`color=green/yellow/red/gray`、`color_kind=tech/econ`、`activity=running/idle/unknown`；时间UTC/Z，无证时证据时刻/引用为null，无阻塞为空。各源记source_id/source_at/ref，原指令记已发/ACK/执行，一楼仍原五项0/1及回执。它是观测合同，不适用禁止null的签名manifest子集；其签名读请求仍用下述严格子集。
+
+`generated_at`仅采集时刻，刷新不改原证source_at/as_of；重复原事件ID只计一次，旧绿不盖新故障，陈旧转黄，未显式解除的故障保红并标陈旧。缺模拟/对账源为UNKNOWN，不填0或用prepared运行计划代实际订单；技术完成与经济晋级分列，经济REJECT不冒技术失败。只有有效且未终结/未陈旧的真实开始事件才施工中；commit只算代码变化，工程事件不计研究/有效字节。投影失效不阻研究、收包、退出或对账。
+
+复用原可信TLS/API，显式集成只读路由，不另起端口或绕原鉴权：
+
+| 有界GET | 认证、数据及消费证据 |
+|---|---|
+| `/api/research/artifacts` | 只公开必要非秘密索引：固定文件名、bytes、sha256、source_commit与固定版本URL；不公开私仓模块正文或机器目录 |
+| `/api/research/artifacts/<40hex-commit>/<固定filename>` | 仅精确登记的固定版本文件，已登记producer签名读取；每件≤50,000B，装载时冻结原字节/hash，不能任意路径/模块读取 |
+| `/api/research/status` | 仅该已登记producer签名读取既有收包/验签、prepared记录和真实模拟/订单/对账摘要，各源时刻分列；只读打开已有账，不创建表/策略进程或写账 |
+
+签名GET用`X-QF-Read-Envelope`头携严格规范JSON，恰为`schema_version,domain,method,path,query,producer_id,generated_at,nonce,signature`；整数`schema_version=1`、`domain=qf.research.read.v1`、`method=GET`、`query=''`，`path`逐字绑定实际完整路径（工件含固定commit及文件名），nonce为32位小写hex，UTC/Z时刻须`0≤server_now-generated_at≤300秒`，未来时刻拒绝。以已登记producer公钥复用`contract_v1.canonical/verify`，不借214/Worker Bearer，不消耗或复用配对nonce。只读签名在时窗内可重复读取，不产生登记/派工/消费；注册未完成回`producer_registration_pending`，本地页面与公开索引交付不等待注册。私钥/账户密钥不进页面/URL/索引；GET响应不代B文件hash及离线校验ACK。新增`executor/read_projection_v1.py`只读路由须显式接原工厂，投影构造/配置失败仅使观测不可用，原生产工厂继续。
+
+B页面消费现有JSONL、Hub投影和Main固定Git索引，每60秒增量、超时/退避、单实例、临时文件后替换；坏源隔离并保最后快照/原证时间，页面每次刷新重查陈旧。服务仅`127.0.0.1`且只白名单`index.html/status.json/固定静态资源`，核越界与链接跳出、HTML转义；不得把qf_thin/handoff/keys作网站根，不能发令/下单。停展示进程不应停止生产，实际本机URL/桌面入口/停启方式/截图、反例/独立冷读及资源开销由B回证；页面通过不计一楼通过。
+
+节点公开配置只记逻辑角色/实例身份、路径/解释器、Hub/CA及密钥位置引用、端口/刷新期，秘密留原私密文件。Windows启动适配隔离；本轮只交迁移清单。将来Mini只迁已验源码、必要数据/裁决账/策略包和脱敏配置，重建固定arm64环境/独立身份配对/同输入回归，不复制Windows `.venv`、junction、私钥或缓存整树。
 
 
 ## 本次可信配对与兼容摘要
 
-若原只读交接不可达，复用同一TLS/API的`GET/POST /api/research/pairing`。默认关闭；只有Main本地0600授权文件可启用一个Owner已给定公钥/HANDOFF原字节hash的槽，不能匿名登记。GET提供同文件固定向量与SHA256、阶段字段及公开状态；不输出凭据。POST≤50KB，只接签名HANDOFF和600秒有界challenge响应、原签名样包。来源授权与持钥各验；HTTP仅RECEIVED，Main核原件/Owner来源后本地登记并关闭临时写入口；重复证明不得重新注册或延长挑战。producer_id不猜填，原HANDOFF改变须另核来源。214公开CA可只读复用，Hub直连代理与交易所代理分开；不读Bearer、不禁TLS验证。公钥64hex、签名128hex、hash64hex、UTC Z、bool编码固定。
+若原只读交接不可达，复用同一TLS/API的`GET/POST /api/research/pairing`。默认关闭；只有Main本地0600授权文件可启用一个Owner已给定公钥/HANDOFF原字节hash的槽，不能匿名登记。GET提供同文件固定向量与SHA256、阶段字段及公开状态；不输出凭据。POST≤50KB，只接签名HANDOFF和600秒有界challenge响应、原签名样包。来源授权与持钥各验；HTTP仅RECEIVED，Main核原件/Owner来源后本地登记并关闭临时写入口；重复证明不得重新注册或延长挑战。已有配对先核实际有效期，过期仅据真实接收就绪/原授权建新有限挑战，不复活旧nonce/凭据。producer_id不猜填，原HANDOFF改变须另核来源。214公开CA可只读复用，Hub直连代理与交易所代理分开；不读Bearer、不禁TLS验证。公钥64hex、签名128hex、hash64hex、UTC Z、bool编码固定。
 
 同一`daily_summary`显式兼容`schema_version=2`，v1原语义不改。v2含producer_id、report、body_sha256、sent_at、nonce、signature；report含business_date、window_start/end、event_at、revision、previous_report_sha256及summary。business_date是JST07:00封口日期，窗口为前一JST07:00至当日JST07:00；风险日界仍UTC00。event_at为该修订形成时刻，sent_at为运输时刻；已验原运输超时重送保持同回执，未知陈旧运输拒绝；迟到正文可新鲜签名运输，旧业务时刻不刷新。修订连续且绑定前版hash，同版冲突拒绝，跨日nonce重放拒绝。原07:05日报不可因缺源延后，缺源UNKNOWN、后续有源更正。同文件包含公开RFC8032测试seed/公钥、包及v2完整签名向量/离线时刻/反例；生产不用测试key，两端实际同hash/同测试才验采用。
 
