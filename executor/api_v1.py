@@ -62,6 +62,10 @@ def application():
     """
     if os.environ.get("QF_RESEARCH_INTAKE_V1") != "1":
         raise RuntimeError("explicit_research_intake_enablement_required")
-    from main import app, PROJECT_ROOT
+    # Preserve the actual production factory and all its existing auth/gates.
+    # Importing only main.app would silently drop the current qualified wrapper.
+    from qf_current_eligible_api_entry_r8_r2 import create_app
+    from main import PROJECT_ROOT
+    app = create_app()
     attach(app, PROJECT_ROOT)
     return app

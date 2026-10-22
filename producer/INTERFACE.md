@@ -24,7 +24,7 @@ CodeBuddy在本机生成Ed25519密钥，私钥不外传；`handoff/HANDOFF.json`
 
 回执：`receipt_id`、`manifest_sha256`、`status`、`reason`、`checks`、`duplicate`。事务内记录RECEIVED→VERIFIED或REJECTED；同包一次入库，重复返回同receipt，仍核所带文件hash。传输字节不匹配签名文件表时返回拒绝原因、不占manifest幂等身份，随后正确原包仍可首次接收；签名与原字节匹配后才登记语义REJECTED。隔离执行器交实际开/平/撤/对账/熔断及独立行情证据后才DRYRUN。TEST永不自动LIVE；此版无LIVE路由/自动晋级方法，LIVE只接Owner自控系统的真实回执，未运行写未验。
 
-部署候选为`executor.api_v1:application`工厂：显式`QF_RESEARCH_INTAKE_V1=1`后复用原`main.app`及同一监听/TLS；先由原受保护启动器核来源/pin后选择该工厂，不另起服务或端口。当前只在隔离测试加载，生产OpenAPI尚无这两路；未有合法接收与受信登记前不启上传。
+部署候选为`executor.api_v1:application`工厂：显式`QF_RESEARCH_INTAKE_V1=1`后调用现役`qf_current_eligible_api_entry_r8_r2:create_app`并加两路，保其原鉴权/门控及同一监听/TLS；不能仅取裸`main.app`丢掉现役包装。先由原受保护启动器核来源/pin后选择该工厂，不另起服务或端口。当前只在隔离测试加载，生产OpenAPI尚无这两路；未有合法接收与受信登记前不启上传。
 
 ## 每日简报
 

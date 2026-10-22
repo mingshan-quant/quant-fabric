@@ -74,9 +74,12 @@ class Routes(unittest.TestCase):
             application()
         original = FastAPI()
         original.get('/original-health')(lambda: {'preserved': True})
-        module = SimpleNamespace(app=original, PROJECT_ROOT=Path(self.tmp.name).resolve())
-        with patch.dict('os.environ', {'QF_RESEARCH_INTAKE_V1': '1'}), patch.dict(sys.modules, {'main': module}):
+        bare=FastAPI()
+        module = SimpleNamespace(app=bare, PROJECT_ROOT=Path(self.tmp.name).resolve())
+        wrapper=SimpleNamespace(create_app=lambda: original)
+        with patch.dict('os.environ', {'QF_RESEARCH_INTAKE_V1': '1'}), patch.dict(sys.modules, {'main': module,'qf_current_eligible_api_entry_r8_r2':wrapper}):
             self.assertIs(application(), original)
+        self.assertNotIn('/api/research/package',bare.openapi()['paths'])
         self.assertIn('/original-health', original.openapi()['paths'])
 
 
