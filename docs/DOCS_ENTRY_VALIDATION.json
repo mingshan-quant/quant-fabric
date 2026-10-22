@@ -2,12 +2,12 @@
   "schema": "qf.r19-entry-author-validation.v1",
   "ok": true,
   "issues": [],
-  "local_link_targets_checked": 86,
+  "local_link_targets_checked": 90,
   "files": [
     {
       "path": "README.md",
-      "bytes": 3389,
-      "sha256": "6c4988c6f6498666f25de11f70a9e5525e61a26c0a51b4938b409a8884dc2657"
+      "bytes": 3498,
+      "sha256": "fcddaa9282e2818dd497c2a1ed8e8e6757a13452a3e64f322f71582755744e13"
     },
     {
       "path": "AGENTS.md",
@@ -21,8 +21,8 @@
     },
     {
       "path": "ROLES_SCOREBOARD.md",
-      "bytes": 4647,
-      "sha256": "be9e60697ba57230871b98ff72487cd4be106bbd454dcb2fe8ff5aabf8b9a37d"
+      "bytes": 9618,
+      "sha256": "8fb1256531e513ad42c27a857f15e17eb062fe62ef985c0637363525ca04a6a5"
     },
     {
       "path": "docs/CURRENT_STATE.md",
@@ -91,8 +91,8 @@
     },
     {
       "path": "docs/sop/SOP-2.20-CORE-CANDIDATE.md",
-      "bytes": 7499,
-      "sha256": "c59a132254b845ff78aec8e4e656cb50cf6c9fd02e9167b2dde96d82c840aee5"
+      "bytes": 8146,
+      "sha256": "8d148910f4daa68d930b1e88215998185b259cb9da07215aa71688970fc9e4ba"
     },
     {
       "path": "docs/sop/SOP-2.20-APPENDIX-CANDIDATE.md",
@@ -101,8 +101,8 @@
     },
     {
       "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "bytes": 10577,
-      "sha256": "781691fa3090460eea4e3c7245cebfabd2ff4cf14009e6287d54907fbec03a3e"
+      "bytes": 11251,
+      "sha256": "25e4c60f22cb1d900a7f80546ece88c30c112f8fa62c67b5ca59529ef9d75088"
     },
     {
       "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",

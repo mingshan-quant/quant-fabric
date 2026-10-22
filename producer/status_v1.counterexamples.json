@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "classification": "SYNTHETIC_OFFLINE_ONLY_NOT_ACCEPTANCE",
+  "generated_at": "2026-10-22T21:02:01Z",
+  "cases": [
+    {
+      "name": "stale_refresh",
+      "events": [
+        {
+          "event_id": "synthetic-green",
+          "station_id": "hub_intake",
+          "source_id": "SYNTHETIC_TEST_ONLY",
+          "source_at": "2026-10-22T20:00:00Z",
+          "ref": "synthetic:green",
+          "type": "task",
+          "outcome": "success",
+          "ids": {
+            "task_id": "SYNTHETIC_TASK"
+          }
+        }
+      ],
+      "expected_color": "yellow",
+      "expected_evidence_at": "2026-10-22T20:00:00Z"
+    },
+    {
+      "name": "unresolved_fault_beats_old_and_new_green",
+      "events": [
+        {
+          "event_id": "synthetic-green",
+          "station_id": "hub_intake",
+          "source_id": "SYNTHETIC_TEST_ONLY",
+          "source_at": "2026-10-22T20:00:00Z",
+          "ref": "synthetic:green",
+          "type": "task",
+          "outcome": "success",
+          "ids": {
+            "task_id": "SYNTHETIC_TASK"
+          }
+        },
+        {
+          "event_id": "synthetic-fault",
+          "station_id": "hub_intake",
+          "source_id": "SYNTHETIC_TEST_ONLY",
+          "source_at": "2026-10-22T20:01:00Z",
+          "ref": "synthetic:fault",
+          "type": "task",
+          "outcome": "fault",
+          "ids": {
+            "task_id": "SYNTHETIC_TASK"
+          },
+          "blocker": "SYNTHETIC_UNRESOLVED"
+        },
+        {
+          "event_id": "synthetic-new-success",
+          "station_id": "hub_intake",
+          "source_id": "SYNTHETIC_TEST_ONLY",
+          "source_at": "2026-10-22T20:02:00Z",
+          "ref": "synthetic:green",
+          "type": "task",
+          "outcome": "success",
+          "ids": {
+            "task_id": "SYNTHETIC_TASK"
+          }
+        }
+      ],
+      "expected_color": "red",
+      "expected_stale": true
+    },
+    {
+      "name": "duplicate_event_id",
+      "events": [
+        {
+          "event_id": "synthetic-green",
+          "station_id": "hub_intake",
+          "source_id": "SYNTHETIC_TEST_ONLY",
+          "source_at": "2026-10-22T20:00:00Z",
+          "ref": "synthetic:green",
+          "type": "task",
+          "outcome": "success",
+          "ids": {
+            "task_id": "SYNTHETIC_TASK"
+          }
+        },
+        {
+          "event_id": "synthetic-green",
+          "station_id": "hub_intake",
+          "source_id": "SYNTHETIC_TEST_ONLY",
+          "source_at": "2026-10-22T20:00:00Z",
+          "ref": "synthetic:green",
+          "type": "task",
+          "outcome": "success",
+          "ids": {
+            "task_id": "SYNTHETIC_TASK"
+          }
+        }
+      ],
+      "expected_event_count": 1
+    },
+    {
+      "name": "empty",
+      "events": [],
+      "expected_color": "yellow",
+      "expected_evidence_at": null
+    },
+    {
+      "name": "economic_reject_not_technical_fault",
+      "events": [
+        {
+          "event_id": "synthetic-economic-reject",
+          "station_id": "hub_intake",
+          "source_id": "SYNTHETIC_TEST_ONLY",
+          "source_at": "2026-10-22T21:02:00Z",
+          "ref": "synthetic:green",
+          "type": "research_result",
+          "outcome": "reject",
+          "ids": {
+            "task_id": "SYNTHETIC_TASK"
+          }
+        }
+      ],
+      "expected_color": "green",
+      "expected_verdict": "REJECT"
+    },
+    {
+      "name": "commit_not_business",
+      "events": [
+        {
+          "event_id": "synthetic-commit",
+          "station_id": "hub_intake",
+          "source_id": "SYNTHETIC_TEST_ONLY",
+          "source_at": "2026-10-22T21:02:00Z",
+          "ref": "synthetic:green",
+          "type": "engineering_change",
+          "outcome": "code_changed",
+          "ids": {
+            "task_id": "SYNTHETIC_TASK"
+          }
+        }
+      ],
+      "expected_activity": "idle",
+      "expected_research_count": null,
+      "expected_floor_passed": 0
+    }
+  ]
+}

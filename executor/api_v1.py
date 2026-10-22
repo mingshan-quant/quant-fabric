@@ -81,8 +81,36 @@ def attach(app, project_root):
     paths = set(app.openapi().get("paths", {}))
     if paths & {"/api/research/package", "/api/research/daily_summary", "/api/research/pairing"}:
         raise RuntimeError("research_routes_already_present")
-    app.include_router(router(Intake(project_root / "14_ledgers/research_intake_v1")))
+    store = Intake(project_root / "14_ledgers/research_intake_v1")
+    app.include_router(router(store))
     app.openapi_schema = None
+    # Observation/delivery are optional and cannot stop original intake startup.
+    # Only Main's fixed release files are eligible; no request supplies a path.
+    app.state.research_read_status = "DISABLED"
+    if os.environ.get("QF_RESEARCH_READ_V1") == "1":
+        try:
+            from executor.read_projection_v1 import attach_read_routes
+            release = Path(__file__).resolve().parents[1]
+            artifacts = {
+                "PIPELINE.md": release / "PIPELINE.md",
+                "status_v1.py": release / "producer/status_v1.py",
+                "status_v1.schema.json": release / "producer/status_v1.schema.json",
+                "status_v1.sample.json": release / "producer/status_v1.sample.json",
+                "status_v1.counterexamples.json": release / "producer/status_v1.counterexamples.json",
+                "contract_v1.py": release / "producer/contract_v1.py",
+                "summary_v2.py": release / "producer/summary_v2.py",
+                "contract_vectors_v1.json": release / "producer/contract_vectors_v1.json",
+                "manifest_v1.schema.json": release / "producer/manifest_v1.schema.json",
+                "INTERFACE.md": release / "producer/INTERFACE.md",
+                "git-index.json": release / "git-index.json",
+            }
+            attach_read_routes(app, store.db, artifact_files=artifacts,
+                               source_commit=os.environ.get("QF_RESEARCH_READ_SOURCE_COMMIT", ""))
+            app.state.research_read_status = "READY"
+        except Exception:
+            # Keep an explicit unavailable state; do not log source contents,
+            # exception arguments, environment values, or credentials.
+            app.state.research_read_status = "UNAVAILABLE_CHECK_FIXED_RELEASE"
 
 
 def application():
