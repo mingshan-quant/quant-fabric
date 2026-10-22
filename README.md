@@ -7,7 +7,7 @@
 3. 沿[固定SOP原ID](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)及[来源索引](docs/ENTRY_SOURCE_INDEX.json)读取实际版本。Git内2.19是历史已核副本；[2.20核心候选](docs/sop/SOP-2.20-CORE-CANDIDATE.md)尚未发布采用，不能冒现行规则。
 4. 执行→按事件保全01→串行替换02→登记候选；验证并被新任务采用才进03。
 
-[CURRENT_STATE](docs/CURRENT_STATE.md)只给02指针与静态源码锚点，不复制动态运营正文。轻Hub供给/资源/队列/消费/后继；工蜂承担计算与D产物。部署、真实成本消费、持续有效产量各取实际证据。
+[CURRENT_STATE](docs/CURRENT_STATE.md)只给02指针与静态源码锚点，不复制动态运营正文。本轮研究在工蜂Windows本机自主循环；Hub停止新研究派发，负责签名收包/验收、独立行情/执行与风控对账。部署、真实成本消费、持续有效产量各取实际证据。
 
 当前[213增量源码](docs/WORKER213_SOURCE_CANDIDATE.md)包含三币成本输入、受限原生CLI与Root101/原签发入口的同源映射；保留212及更早历史。实际部署、加载与研究消费仍读02。
 
@@ -24,3 +24,5 @@ PR新增文件受[Git字节/路径门禁](governance/git-file-policy.json)与固
 [Native12 c298 来源发布索引](docs/RELEASES/index.json)复用5件既有Source、归档7件精确差额；原Parent Native接纳引用与Source重建分证，不代child、日运行、Task或经济消费。
 
 [214 单任务数据页来源候选](evidence/worker214-source-forward.json)保留原213硬钉，以14件精确差额和原编译器输入重建；CI、Root新facts、发行、GEN与消费分别回证。
+
+本轮[producer→交易中枢合同v1](producer/INTERFACE.md)与[用户自行运行材料](executor/USER_RUN.md)是Source候选；[职责/SOP差额](docs/sop/LOCAL_PRODUCER_EXECUTOR_V1_DELTA.md)和02同PR对齐，实际登记/加载/消费另验。

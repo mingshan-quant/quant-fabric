@@ -24,7 +24,7 @@ BULK_INLINE = re.compile(r"[A-Za-z0-9+/]{2048,}={0,2}")
 DENIED_PARTS = {".git", ".env", "node_modules", "__pycache__", "14_ledgers", "ledgers", "outbox"}
 DENIED_NAMES = {"active_task_state.json", "worker_node_credentials.json", "id_rsa", "id_ed25519"}
 ALLOWED_ROOTS = {".github", "runtime", "tools", "tests", "docs", "evidence",
-                 "fixtures", "schemas", "deploy", "governance"}
+                 "fixtures", "schemas", "deploy", "governance", "producer", "executor"}
 ALLOWED_ROOT_FILES = {"README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.md",
                       ".gitignore", ".env.example"}
 ALLOWED_EXTENSIONS = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md",

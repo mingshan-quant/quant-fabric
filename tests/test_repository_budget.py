@@ -29,6 +29,12 @@ class RepositoryBudget(unittest.TestCase):
     def test_small_source_positive(self):
         self.assertTrue(self.run_case({"tools/example.py": b"print('public source')\n"})["ok"])
 
+    def test_explicit_producer_executor_roots_keep_all_other_boundaries(self):
+        for name in ("producer/contract_v1.py", "executor/intake_v1.py"):
+            self.assertTrue(self.run_case({name: b"# small public source\n"})["ok"])
+        for name in ("producer/id_ed25519", "executor/14_ledgers/state.json", "producer/package.zip"):
+            self.assertFalse(self.run_case({name: b"SYNTHETIC rejected artifact"})["ok"])
+
     def test_both_common_entry_points_positive_and_bounded(self):
         for name in ("AGENTS.md", "CLAUDE.md"):
             data = (ROOT / name).read_bytes()

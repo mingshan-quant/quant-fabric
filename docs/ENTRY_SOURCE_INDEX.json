@@ -161,5 +161,17 @@
     "drive_policy": "governance/drive-publication-policy.json",
     "drive_gate_installed": false,
     "candidate_manual_is_current": false
+  },
+  "local_producer_executor_v1": {
+    "source_base": "9f3e6311be1a920071bf07eac81d559744007e10",
+    "contract": "producer/INTERFACE.md",
+    "shared_vectors": "producer/contract_vectors_v1.json",
+    "roles": "ROLES_SCOREBOARD.md",
+    "legacy_gate_archive": "docs/archive/C0-C8-R19-legacy.md",
+    "sop_delta": "docs/sop/LOCAL_PRODUCER_EXECUTOR_V1_DELTA.md",
+    "deployment": "NOT_CLAIMED_READ_FIXED_02",
+    "producer_registration": "NOT_RECEIVED",
+    "old_dispatch": "ORIGINAL_REGISTRY_DISABLED_AFTER_DRAIN_2026-10-22T14:40:14.818943Z",
+    "drive_publication": "BLOCKED_CONNECTOR_UNAVAILABLE_EXISTING_PROFILE_401_REFRESH400"
   }
 }

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "source": "RFC8785 ASCII-key/safe-integer subset; shared producer and executor vectors",
+  "positive": [
+    {
+      "name": "ascii-order",
+      "value": {
+        "z": false,
+        "a": 1
+      },
+      "canonical": "{\"a\":1,\"z\":false}",
+      "sha256": "7d80ab9fe63bfaeedc616500f94cf35a97163114dd6f9197931d0ca8c15156cf"
+    },
+    {
+      "name": "unicode-control-safe-integers",
+      "value": {
+        "unicode": "😀é",
+        "a": "中文",
+        "b": [
+          true,
+          -9007199254740991,
+          9007199254740991
+        ],
+        "ctrl": "\b\t\n\f\r\u0001"
+      },
+      "canonical": "{\"a\":\"中文\",\"b\":[true,-9007199254740991,9007199254740991],\"ctrl\":\"\\b\\t\\n\\f\\r\\u0001\",\"unicode\":\"😀é\"}",
+      "sha256": "6cb1b4ac10765acb2776f10a0f0d3cead9493edeb4cc88cc4bae6fc5fa86b856"
+    }
+  ],
+  "reject_json": [
+    "{\"a\":1,\"a\":2}",
+    "{\"a\":1.0}",
+    "{\"a\":1e0}",
+    "{\"a\":NaN}",
+    "{\"a\":null}",
+    "{\"a\":9007199254740992}",
+    "{\"中\":1}",
+    "{\"a\":\"\\ud800\"}",
+    "{\"a\":\"\\uffff\"}"
+  ]
+}

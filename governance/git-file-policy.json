@@ -13,7 +13,9 @@
     "fixtures",
     "schemas",
     "deploy",
-    "governance"
+    "governance",
+    "producer",
+    "executor"
   ],
   "allowed_root_files": [
     "README.md",

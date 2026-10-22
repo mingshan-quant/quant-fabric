@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "enable_once": false,
+  "enable_continuous": false,
+  "capital_usdt": "100",
+  "notional_usdt": "5",
+  "max_leverage": 1,
+  "withdrawal_disabled_confirmed": false,
+  "allowed_egress_ip": "USER_MUST_SET_ACTUAL_IP",
+  "day_utc": "USER_MUST_SET_YYYY-MM-DD",
+  "day_start_equity_usdt": "USER_MUST_SET",
+  "peak_equity_usdt": "USER_MUST_SET",
+  "owner_rule_system_receipt": "USER_MUST_SET",
+  "simulated_chain_receipt": "USER_MUST_SET"
+}

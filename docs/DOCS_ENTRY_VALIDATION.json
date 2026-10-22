@@ -1,137 +1,137 @@
 {
-  "schema": "qf.r19-entry-author-validation.v1",
-  "ok": true,
-  "issues": [],
-  "local_link_targets_checked": 75,
+  "SOP220_adopted": false,
+  "cold_reads_accepted": 0,
   "files": [
     {
+      "bytes": 3389,
       "path": "README.md",
-      "bytes": 3071,
-      "sha256": "6ca419fd831031ca6c164570449d74286cb7c8c5fe5bb6035ec8e811a556c50d"
+      "sha256": "6c4988c6f6498666f25de11f70a9e5525e61a26c0a51b4938b409a8884dc2657"
     },
     {
+      "bytes": 1847,
       "path": "AGENTS.md",
-      "bytes": 1747,
-      "sha256": "a4eb2fde8504c5f82af3830ce6acaca9c600038398eddc5ae86f62f5c2d3709c"
+      "sha256": "51ac154a3c1d6de33a1d63760e5e8e567f98f9987617d2f2698ca2c3907bdbc9"
     },
     {
+      "bytes": 1438,
       "path": "CLAUDE.md",
-      "bytes": 1270,
-      "sha256": "4937d2c0fe17d15c105bc2d99babac0c0c298f1a9cf04d03700147b553d1f681"
+      "sha256": "4ab322cbd323a79ee20a04c65a7cb73a9f40d61bc97a3229e5adeb89b31e1e7a"
     },
     {
+      "bytes": 4466,
       "path": "ROLES_SCOREBOARD.md",
-      "bytes": 4436,
-      "sha256": "74c2254a8cbeb3c348b10abfd443a48ce4478609f2f5a134cbd5201e8888816f"
+      "sha256": "b7275a6dc80f366a35ffb5cbf304ff87513b8f3b8ce83ec1cef70b52b6420454"
     },
     {
+      "bytes": 915,
       "path": "docs/CURRENT_STATE.md",
-      "bytes": 875,
-      "sha256": "c04aa7d6cb9cbf7796d7bcaa4a23d47f8cafc5fabf2d024cae8487d96f637404"
+      "sha256": "307202bc0a956b9c750e371e513e4a27fb03ff945f584a9208e0807e57d12617"
     },
     {
+      "bytes": 1501,
       "path": "docs/ENGINEERING_CORE.md",
-      "bytes": 1289,
-      "sha256": "b34658f08c0be01eb05aa93a77a9508bb66bb62b23093d6f4421fd22850694ef"
+      "sha256": "63472a16f514e083d41d998eb7a0bbd125bdd69d1bee20ed85fa455340694034"
     },
     {
-      "path": "docs/HANDOFF.md",
       "bytes": 1218,
+      "path": "docs/HANDOFF.md",
       "sha256": "c209783b9c6dd5611df64eb7e1acd516ef30b24839d65ed294d9e6428f2cb9e2"
     },
     {
-      "path": "docs/OPERATING_BOUNDARIES.md",
       "bytes": 1906,
+      "path": "docs/OPERATING_BOUNDARIES.md",
       "sha256": "23961220b999e95b648b74baa5f9d80942ffcb45e937d59e26b904b11e852ee5"
     },
     {
-      "path": "docs/REBUILD.md",
       "bytes": 4257,
+      "path": "docs/REBUILD.md",
       "sha256": "f37f51f0ec9ca6b482c7a6f72285f63f5e90b959697b7f88c266808322db2274"
     },
     {
-      "path": "docs/VERSION_RELATIONSHIP.md",
       "bytes": 2185,
+      "path": "docs/VERSION_RELATIONSHIP.md",
       "sha256": "32bb324ecb4baa1f99c107954f8283e37a7a81350ea9dca0f57a45a74e5183a4"
     },
     {
-      "path": "docs/K_PUBLISHED_SOURCE_CANDIDATE.md",
       "bytes": 4227,
+      "path": "docs/K_PUBLISHED_SOURCE_CANDIDATE.md",
       "sha256": "5589d8e0aa7fd872b02a6f4469adadaef2ca9ec515b8d5707cf21a745fe9d6fd"
     },
     {
-      "path": "docs/M_ORIGINAL_SOURCE_ARCHIVE.md",
       "bytes": 2763,
+      "path": "docs/M_ORIGINAL_SOURCE_ARCHIVE.md",
       "sha256": "17142bb4485728f9185b8d9c5c707775d8110d99ac05f767dad1fbfac9032892"
     },
     {
-      "path": "docs/RUN73_SOURCE_ARCHIVE.md",
       "bytes": 2834,
+      "path": "docs/RUN73_SOURCE_ARCHIVE.md",
       "sha256": "043ece24e266b51808bd8f680725ad2fb7e0b5c89a8095e7351a8d25c5e728c5"
     },
     {
-      "path": "docs/R25_RUN102_SOURCE_ARCHIVE.md",
       "bytes": 2584,
+      "path": "docs/R25_RUN102_SOURCE_ARCHIVE.md",
       "sha256": "9bb62a7edf8dfb99c1556184f14ba9e642c957307419781dfc044951cf9470fe"
     },
     {
-      "path": "docs/RELEASE_PROVENANCE_GAP_R19.md",
       "bytes": 3861,
+      "path": "docs/RELEASE_PROVENANCE_GAP_R19.md",
       "sha256": "cf2cb2e038add9a98b55b7336f545a00e9a3c0c8bf57cc99276af7c757a388de"
     },
     {
-      "path": "docs/ROOT341_SOURCE_CANDIDATE.md",
       "bytes": 4059,
+      "path": "docs/ROOT341_SOURCE_CANDIDATE.md",
       "sha256": "db6ef4448f5deaa4ca3cb2e3348ee8767ab9b21de097e3061e8c19cfa3564651"
     },
     {
-      "path": "docs/WORKER213_SOURCE_CANDIDATE.md",
       "bytes": 4819,
+      "path": "docs/WORKER213_SOURCE_CANDIDATE.md",
       "sha256": "0de0ff3325bcb7b9de85b69d1fa0d2d218717e179e4129bd32843c014563367e"
     },
     {
-      "path": "docs/sop/SOP-2.20-CORE-CANDIDATE.md",
       "bytes": 7499,
+      "path": "docs/sop/SOP-2.20-CORE-CANDIDATE.md",
       "sha256": "c59a132254b845ff78aec8e4e656cb50cf6c9fd02e9167b2dde96d82c840aee5"
     },
     {
-      "path": "docs/sop/SOP-2.20-APPENDIX-CANDIDATE.md",
       "bytes": 7136,
+      "path": "docs/sop/SOP-2.20-APPENDIX-CANDIDATE.md",
       "sha256": "8fe38e42f8f2b4f5475ac99174e7643c38d403303dbc83ae95c971ac4cb1c7d1"
     },
     {
+      "bytes": 10349,
       "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "bytes": 9712,
-      "sha256": "1f7b874b659317ab1d5ca776d16dcb7b6ea04a8f89d9395da24f59c30c70feb8"
+      "sha256": "20d4213a2f081aea7dfaebcd81780d14a790d8ae68e7f4e4fb3fac40071479b5"
     },
     {
-      "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",
       "bytes": 4317,
+      "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",
       "sha256": "5445743573fb30172da31f0b9d2b724b9e423228b71415ad0951ae8ab35cb8bd"
     },
     {
-      "path": "tools/validate_current_entry.py",
       "bytes": 9766,
+      "path": "tools/validate_current_entry.py",
       "sha256": "b4082e610f4e871fb2c8dae77fddc47e615ab4bd209b0c67e7fd5050975e0514"
     },
     {
-      "path": "tests/test_entry_contract.py",
       "bytes": 3567,
+      "path": "tests/test_entry_contract.py",
       "sha256": "c6f3a51fe48a52c3e5f30fa0fad9d90c294c29402e1fc0a0ce99f8cda20ad703"
     },
     {
-      "path": ".github/workflows/entry-contract.yml",
       "bytes": 920,
+      "path": ".github/workflows/entry-contract.yml",
       "sha256": "7844806018cd58801897f05c5920ff99059499cd4cc59ac60f0cff110bc28b8b"
     }
   ],
-  "source_base_commit": "ccf383ae72b81acd4e3eba7f6f269e0ced70914e",
-  "scope": "offline_navigation_and_candidate_only",
   "historical_test_bytes_unchanged": true,
   "historical_tests_reclassified_as_current_acceptance": false,
-  "cold_reads_accepted": 0,
-  "SOP220_adopted": false,
-  "runtime_calls": 0,
+  "issues": [],
+  "local_link_targets_checked": 86,
   "network_calls": 0,
-  "production_writes": 0
+  "ok": true,
+  "production_writes": 0,
+  "runtime_calls": 0,
+  "schema": "qf.r19-entry-author-validation.v1",
+  "scope": "offline_navigation_and_candidate_only",
+  "source_base_commit": "ccf383ae72b81acd4e3eba7f6f269e0ced70914e"
 }
