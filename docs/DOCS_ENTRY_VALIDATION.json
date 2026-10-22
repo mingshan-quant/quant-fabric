@@ -2,22 +2,27 @@
   "schema": "qf.r19-entry-author-validation.v1",
   "ok": true,
   "issues": [],
-  "local_link_targets_checked": 68,
+  "local_link_targets_checked": 73,
   "files": [
     {
       "path": "README.md",
-      "bytes": 2314,
-      "sha256": "0bc037b11ed53464b7d7ef48f4b2a5444200293126087ff494af1f7b6ffc8ec0"
+      "bytes": 2654,
+      "sha256": "b47395d254b480e36a7a811ea6ab325ce1dec3f1ba1157970176b0f26927e1c4"
     },
     {
       "path": "AGENTS.md",
-      "bytes": 2759,
-      "sha256": "185b2de13a97642af77086b9755a4ac3ecc87413309a2ecba96999e1f4462ccb"
+      "bytes": 1747,
+      "sha256": "a4eb2fde8504c5f82af3830ce6acaca9c600038398eddc5ae86f62f5c2d3709c"
+    },
+    {
+      "path": "CLAUDE.md",
+      "bytes": 1270,
+      "sha256": "4937d2c0fe17d15c105bc2d99babac0c0c298f1a9cf04d03700147b553d1f681"
     },
     {
       "path": "ROLES_SCOREBOARD.md",
-      "bytes": 3877,
-      "sha256": "147a1d27e32af606e48ebd7f14e60c29c0f223bb761506a00db8096824017703"
+      "bytes": 4436,
+      "sha256": "74c2254a8cbeb3c348b10abfd443a48ce4478609f2f5a134cbd5201e8888816f"
     },
     {
       "path": "docs/CURRENT_STATE.md",
@@ -96,8 +101,8 @@
     },
     {
       "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "bytes": 8247,
-      "sha256": "fe54a08fdaa030707eb7d6a78f735afd0fe021db086acb688ad985f794cb724a"
+      "bytes": 8663,
+      "sha256": "58fb58802031f21adbbdbf5d50d536b4b49c7b0133625718da9f6429fe9c83ee"
     },
     {
       "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",
@@ -106,8 +111,8 @@
     },
     {
       "path": "tools/validate_current_entry.py",
-      "bytes": 9672,
-      "sha256": "dd9f5ad1a5a56efd241be3f67146bd0634ac14e6ff2bd4e91f29735186ae9733"
+      "bytes": 9766,
+      "sha256": "b4082e610f4e871fb2c8dae77fddc47e615ab4bd209b0c67e7fd5050975e0514"
     },
     {
       "path": "tests/test_entry_contract.py",
@@ -116,8 +121,8 @@
     },
     {
       "path": ".github/workflows/entry-contract.yml",
-      "bytes": 900,
-      "sha256": "98decca61b8d584bf40a202b36beb4969bde981fbe4f4384a13ce381d7919eac"
+      "bytes": 920,
+      "sha256": "7844806018cd58801897f05c5920ff99059499cd4cc59ac60f0cff110bc28b8b"
     }
   ],
   "source_base_commit": "ccf383ae72b81acd4e3eba7f6f269e0ced70914e",

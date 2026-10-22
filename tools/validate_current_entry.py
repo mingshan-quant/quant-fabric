@@ -14,7 +14,7 @@ BASE = "ccf383ae72b81acd4e3eba7f6f269e0ced70914e"
 ARCHIVE = "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json"
 LEGACY_TEST_SHA = "e78e6fdf8dbd6ec25be53ebc7f0fa19aaae8574cdafcc7e631e088ce322c41d2"
 ACTIVE_DOCS = (
-    "README.md", "AGENTS.md", "ROLES_SCOREBOARD.md", "docs/CURRENT_STATE.md",
+    "README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.md", "docs/CURRENT_STATE.md",
     "docs/ENGINEERING_CORE.md", "docs/HANDOFF.md", "docs/OPERATING_BOUNDARIES.md",
     "docs/REBUILD.md", "docs/VERSION_RELATIONSHIP.md",
     "docs/K_PUBLISHED_SOURCE_CANDIDATE.md", "docs/M_ORIGINAL_SOURCE_ARCHIVE.md", "docs/RUN73_SOURCE_ARCHIVE.md", "docs/R25_RUN102_SOURCE_ARCHIVE.md", "docs/RELEASE_PROVENANCE_GAP_R19.md", "docs/ROOT341_SOURCE_CANDIDATE.md", "docs/WORKER213_SOURCE_CANDIDATE.md",
@@ -92,14 +92,15 @@ def validate(root, check_record=True):
             if not path.resolve().is_relative_to(root) or not path.is_file():
                 issues.append("local_link_target:" + name + ":" + target)
             link_count += 1
-    limits = {"docs/CURRENT_STATE.md": (1024, None),
+    limits = {"AGENTS.md": (2048, None), "CLAUDE.md": (2048, None),
+              "docs/CURRENT_STATE.md": (1024, None),
               "docs/ENGINEERING_CORE.md": (2048, None),
               "docs/sop/SOP-2.20-CORE-CANDIDATE.md": (8192, 40)}
     for name, (byte_cap, line_cap) in limits.items():
         raw = source_file(root, name)
         if len(raw) > byte_cap or (line_cap and len(raw.splitlines()) > line_cap):
             issues.append("entry_budget:" + name)
-    for name in ("README.md", "AGENTS.md"):
+    for name in ("README.md", "AGENTS.md", "CLAUDE.md"):
         if CURRENT_ID not in texts[name] or SOP_ID not in texts[name]:
             issues.append("fixed_authority_missing:" + name)
     for name in ("docs/sop/SOP-2.20-CORE-CANDIDATE.md",

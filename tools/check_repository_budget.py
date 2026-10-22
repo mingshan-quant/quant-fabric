@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Bounded PR delta checks; no business imports, network, live state or writes.
+
+An unchanged historical file is not certified by this check. Git and Drive have
+separate contracts; this program cannot enforce a Drive writer or GitHub ruleset.
+"""
+import argparse
+import json
+from pathlib import Path, PurePosixPath
+import re
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+CURRENT_ID = "1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl"
+SOP_ID = "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m"
+SECRET_PATTERNS = (
+    re.compile(r"-----BEGIN (?:[A-Z0-9]+ )?PRIVATE KEY-----"),
+    re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,})\b"),
+    re.compile(r"\bAKIA[A-Z0-9]{16}\b"),
+    re.compile(r"(?i)\bbearer\s+[A-Za-z0-9_.~+/-]{24,}"),
+    re.compile(r"(?i)[\"']?(?:api[_-]?key|worker[_-]?api[_-]?token|access[_-]?token|password)[\"']?\s*[:=]\s*[\"'][A-Za-z0-9_./+=-]{24,}[\"']"),
+)
+BULK_INLINE = re.compile(r"[A-Za-z0-9+/]{2048,}={0,2}")
+DENIED_PARTS = {".git", ".env", "node_modules", "__pycache__", "14_ledgers", "ledgers", "outbox"}
+DENIED_NAMES = {"active_task_state.json", "worker_node_credentials.json", "id_rsa", "id_ed25519"}
+
+
+def validate_policy(policy):
+    # Owner ceilings cannot be raised by editing only the declarative policy.
+    if policy.get("schema") != "qf.git-file-policy.v1":
+        raise ValueError("policy_schema")
+    ceilings = {"max_file_bytes": 262144, "max_document_bytes": 32768,
+                "max_changed_files": 80, "max_changed_bytes": 2097152,
+                "max_root_navigation": 12, "max_runtime_views": 4}
+    for key, ceiling in ceilings.items():
+        value = policy.get(key)
+        if type(value) is not int or not 0 < value <= ceiling:
+            raise ValueError("policy_ceiling")
+    for name, ceiling in (("AGENTS.md", 2048), ("CLAUDE.md", 2048),
+                          ("docs/CURRENT_STATE.md", 1024)):
+        value = policy.get("entry_caps", {}).get(name)
+        if type(value) is not int or not 0 < value <= ceiling:
+            raise ValueError("entry_policy_ceiling")
+    allowed_extensions = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md",
+                          ".yml", ".yaml", ".toml", ".lock", ".service", ".txt", ".diff", ".patch"}
+    if not set(policy.get("extensions", [])).issubset(allowed_extensions):
+        raise ValueError("artifact_type_policy")
+    if policy.get("runtime_view_paths") != ["docs/CURRENT_STATE.md"]:
+        raise ValueError("runtime_view_registry_requires_reviewed_code_change")
+    if policy.get("new_root_doc_name_pattern") != "^(?:WORKER[0-9]|ROOT[0-9]|K_|M_)":
+        raise ValueError("status_name_policy")
+
+
+def safe_path(name):
+    p = PurePosixPath(name)
+    return (not p.is_absolute() and all(x not in ("", ".", "..") for x in name.split("/"))
+            and re.fullmatch(r"[A-Za-z0-9_.+/-]+", name) is not None)
+
+
+def root_navigation(tree):
+    # Count every physical docs-root Markdown file, including old status names.
+    # Moving a label or calling a file an archive does not remove its count.
+    return sorted(p for p in tree if re.fullmatch(r"docs/[^/]+\.md", p))
+
+
+def evaluate(base, head, changes, read_bytes, policy):
+    """Trees map path to {mode, bytes}; reader is called only after byte bounds."""
+    validate_policy(policy)
+    issues, changed_bytes, checked = [], 0, []
+    names = sorted(set(changes))
+    if len(names) > policy["max_changed_files"]:
+        issues.append({"code": "changed_file_count", "path": "<PR>"})
+    roots = set(policy["allowed_roots"])
+    root_files = set(policy["allowed_root_files"])
+    for name in names:
+        if name not in head:  # Deletion never reads deleted historical bytes.
+            continue
+        row, parts = head[name], PurePosixPath(name).parts
+        if not safe_path(name):
+            issues.append({"code": "unsafe_path", "path": name})
+            continue
+        if (len(parts) == 1 and name not in root_files) or (len(parts) > 1 and parts[0] not in roots):
+            issues.append({"code": "path_not_allowed", "path": name})
+        if (any(x in DENIED_PARTS for x in parts) or parts[-1] in DENIED_NAMES
+                or parts[-1].startswith(".env.") and name != ".env.example"):
+            issues.append({"code": "sensitive_or_live_state_path", "path": name})
+        if row["mode"] not in ("100644", "100755"):
+            issues.append({"code": "non_regular_git_entry", "path": name})
+            continue
+        suffix = PurePosixPath(name).suffix.lower()
+        if name not in (".gitignore", ".env.example") and suffix not in policy["extensions"]:
+            issues.append({"code": "type_not_allowed", "path": name})
+        cap = policy["entry_caps"].get(name, policy["max_document_bytes"] if suffix == ".md" else policy["max_file_bytes"])
+        changed_bytes += row["bytes"]
+        if row["bytes"] > cap:
+            issues.append({"code": "file_byte_cap", "path": name})
+            continue
+        if (name not in base and len(parts) == 2 and parts[0] == "docs"
+                and re.match(policy["new_root_doc_name_pattern"], parts[-1], re.I)):
+            issues.append({"code": "new_root_status_name", "path": name})
+        raw = read_bytes(name)
+        if len(raw) != row["bytes"]:
+            issues.append({"code": "blob_length_mismatch", "path": name})
+            continue
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeError:
+            issues.append({"code": "non_utf8_artifact", "path": name})
+            continue
+        if raw.startswith(b"\xef\xbb\xbf") or b"\0" in raw:
+            issues.append({"code": "bom_or_binary", "path": name})
+        if any(pattern.search(text) for pattern in SECRET_PATTERNS):
+            # No matching value, content, line or command is printed.
+            issues.append({"code": "possible_secret", "path": name})
+        if BULK_INLINE.search(text):
+            issues.append({"code": "bulk_inline_payload", "path": name})
+        if name in ("AGENTS.md", "CLAUDE.md"):
+            if not all(x in text for x in ("docs/ENGINEERING_CORE.md", CURRENT_ID, SOP_ID, "候选")):
+                issues.append({"code": "shared_entry_authority", "path": name})
+        checked.append({"path": name, "bytes": len(raw)})
+    if changed_bytes > policy["max_changed_bytes"]:
+        issues.append({"code": "changed_byte_cap", "path": "<PR>"})
+    before, after = root_navigation(base), root_navigation(head)
+    if len(after) > policy["max_root_navigation"] and (set(after) - set(before)):
+        issues.append({"code": "new_root_navigation_over_budget", "path": "docs/"})
+    views = [x for x in policy["runtime_view_paths"] if x in head]
+    if len(views) > policy["max_runtime_views"]:
+        issues.append({"code": "declared_runtime_views_over_budget", "path": "<views>"})
+    return {"schema": "qf.pr-budget-result.v1", "ok": not issues, "issues": issues,
+            "changed_files": len(names), "changed_bytes": changed_bytes, "checked": checked,
+            "docs_root_navigation_before": len(before), "docs_root_navigation_after": len(after),
+            "docs_root_navigation_cap": policy["max_root_navigation"],
+            "legacy_root_navigation_debt": max(0, len(after) - policy["max_root_navigation"]),
+            "declared_repo_02_views": views, "drive_02_view_count": "UNKNOWN",
+            "current_sop_counted_separately": True, "untouched_history_secret_scanned": False,
+            "drive_gate_enforced": False, "github_required_check_setting_verified": False,
+            "semantic_review_or_deployment_accepted": False}
+
+
+def git(root, *args):
+    return subprocess.run(["git", "-C", str(root), *args], check=True,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout
+
+
+def git_tree(root, ref):
+    if not re.fullmatch(r"[0-9a-f]{40}", ref):
+        raise ValueError("full_commit_sha_required")
+    rows = {}
+    for raw in git(root, "ls-tree", "-r", "-l", "-z", ref).split(b"\0"):
+        if not raw:
+            continue
+        info, name = raw.split(b"\t", 1)
+        mode, kind, sha, size = info.decode("ascii").split()
+        rows[name.decode("utf-8")] = {"mode": mode, "bytes": int(size) if size != "-" else 0}
+    return rows
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--root", type=Path, default=ROOT)
+    p.add_argument("--base", required=True)
+    p.add_argument("--head", required=True)
+    args = p.parse_args()
+    try:
+        base, head = git_tree(args.root, args.base), git_tree(args.root, args.head)
+        policy_raw = git(args.root, "show", args.head + ":governance/git-file-policy.json")
+        if len(policy_raw) > 8192:
+            raise ValueError("policy_byte_bound")
+        policy = json.loads(policy_raw)
+        changes = git(args.root, "diff", "--no-renames", "--name-only", "-z", args.base, args.head).decode("utf-8").split("\0")
+        result = evaluate(base, head, [x for x in changes if x],
+                          lambda n: git(args.root, "show", args.head + ":" + n), policy)
+        result.update(base_commit=args.base, head_commit=args.head,
+                      checkout_logical_bytes=sum(x["bytes"] for x in head.values()),
+                      weekly_growth="UNKNOWN_REQUIRES_WEEK_BASELINE",
+                      routine_01_per_day="UNKNOWN_REQUIRES_ORIGINAL_DAILY_INDEX")
+    except (OSError, ValueError, KeyError, TypeError, UnicodeError, subprocess.CalledProcessError) as exc:
+        result = {"ok": False, "issues": [{"code": "budget_input_error", "path": "<input>"}],
+                  "error_type": type(exc).__name__}
+    print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+    return 0 if result["ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
