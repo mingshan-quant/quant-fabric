@@ -1,0 +1,81 @@
+{
+  "Controller": {
+    "baseline": "Existing frozen Git Controller a56afc instead of pre-adapter67c64. In addition to _program_runtime, admission_guard differs only because the separately qualified held-FD guard was already composed before the author Controller test. All other baseline functions remain exact; full original negative/legacy cases still execute.",
+    "configured_proofs": "FT9 recomputation/resource/canonical/economic success are original explicit fixtures, not real cost acceptance.",
+    "replacements": [
+      {
+        "after": "BASE = FIXTURE_RUN_ROOT",
+        "before": "BASE = O / 'factory-controller-pin-forward-Source-preparation-r1/prepared-RUN101'",
+        "count": 1
+      },
+      {
+        "after": "candidate.__file__ = str(RUN / 'research_program_controller.py')",
+        "before": "candidate.__file__ = str(D / 'research_program_controller.Source.WORKING.py')",
+        "count": 1
+      },
+      {
+        "after": "before_tree=ast.parse(FIXTURE_GIT_BASELINE_CONTROLLER.read_bytes())",
+        "before": "before_tree=ast.parse((RUN/'research_program_controller.py').read_bytes())",
+        "count": 1
+      },
+      {
+        "after": "{n for n in old if old[n]!=new[n]}=={'_program_runtime','admission_guard'}",
+        "before": "[n for n in old if old[n]!=new[n]]==['_program_runtime']",
+        "count": 1
+      },
+      {
+        "after": "'all_original_functions_except_program_runtime_and_admission_guard_exact_AST'",
+        "before": "'all_original_functions_except_program_runtime_exact_AST'",
+        "count": 1
+      }
+    ],
+    "source_ref": "Controller-author-test"
+  },
+  "author_sources_unmodified": true,
+  "forward_prepare": {
+    "method_count": 8,
+    "old_R1_derived_from_current_R2": {
+      "bytes": 130359,
+      "reverse_replacements": [
+        {
+          "after": "policy=None, *, before_retirement=False):",
+          "before": "policy=None, *, before_retirement=False, preparing=False):",
+          "count": 1
+        },
+        {
+          "after": " if not before_retirement:\n",
+          "before": " if not before_retirement and not preparing:\n",
+          "count": 1
+        },
+        {
+          "after": "before_retirement=current == before)",
+          "before": "before_retirement=current == before, preparing=True)",
+          "count": 1
+        }
+      ],
+      "sha256": "5333b5ee4d7baf7f99b1405108ff16b5ca69747bf611ca248a7d71ecebac047d"
+    },
+    "replacements": [
+      {
+        "after": "D=FIXTURE_ROOT",
+        "before": "D=Path(__file__).resolve().parent",
+        "count": 1
+      }
+    ],
+    "source_ref": "forward-prepare-author-test"
+  },
+  "held_claim": {
+    "method_count": 20,
+    "replacements": [
+      {
+        "after": "D=FIXTURE_ROOT",
+        "before": "D=Path(__file__).resolve().parent",
+        "count": 1
+      }
+    ],
+    "runtime_fixture": "Fresh physical temporary directory with current exact g/helper/Controller and original author fragment. UID/fdinfo/API are explicit original synthetic fixtures; local flock remains real.",
+    "source_ref": "held-claim-author-test"
+  },
+  "schema": "RUN73_explicit_Source_CI_fixture_transforms_v1",
+  "synthetic_fixtures_not_production_authority": true
+}

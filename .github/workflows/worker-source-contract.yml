@@ -22,6 +22,11 @@ on:
       - 'tools/validate_k_published_source.py'
       - 'tools/validate_thin_R4_source.py'
       - 'evidence/thin-R4-source-forward.json'
+      - 'evidence/RUN73-source-forward.json'
+      - 'evidence/run73/**'
+      - 'tools/validate_RUN73_source.py'
+      - 'tests/test_RUN73_*.py'
+      - 'tests/source_fixtures/run73/**'
       - 'tests/test_k_*.py'
       - 'tools/validate_combined341_source.py'
       - 'tools/validate_daemon_r11_source.py'
@@ -103,3 +108,8 @@ jobs:
           python3 -I -B -S tests/test_m_source_adopter.py
           python3 -I -B -S tests/test_m_cron_control.py
           python3 -I -B -S tests/test_m_cron_readiness.py
+          python3 -I -B -S tools/validate_RUN73_source.py
+          python3 -I -B -S tests/test_RUN73_source_contract.py -v
+          python3 -I -B -S tests/test_RUN73_author_regressions.py held_claim
+          python3 -I -B -S tests/test_RUN73_author_regressions.py forward_prepare
+          python3 -I -B -S tests/test_RUN73_author_regressions.py Controller
