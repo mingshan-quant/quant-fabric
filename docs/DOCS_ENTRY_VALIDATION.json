@@ -21,8 +21,8 @@
     },
     {
       "path": "ROLES_SCOREBOARD.md",
-      "bytes": 9618,
-      "sha256": "8fb1256531e513ad42c27a857f15e17eb062fe62ef985c0637363525ca04a6a5"
+      "bytes": 9588,
+      "sha256": "c729ac11f08a64d230429d3af863aa1b8e660b85b98a55b1061749e0e5c1d41a"
     },
     {
       "path": "docs/CURRENT_STATE.md",
@@ -101,8 +101,8 @@
     },
     {
       "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "bytes": 11251,
-      "sha256": "25e4c60f22cb1d900a7f80546ece88c30c112f8fa62c67b5ca59529ef9d75088"
+      "bytes": 11996,
+      "sha256": "d4b2312ec00e649ead3aa3f434ca1ef0a132f15fa4ef65dded61b1940bcde886"
     },
     {
       "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",

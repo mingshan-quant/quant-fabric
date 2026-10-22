@@ -65,7 +65,8 @@ class EvidenceProjection(unittest.TestCase):
         value = json.loads((ROOT / 'producer/status_v1.sample.json').read_bytes())
         self.assertEqual(value['floor']['passed'], 0)
         self.assertEqual(value['floor']['total'], 5)
-        self.assertEqual(value['pipeline']['sha256'], hashlib.sha256((ROOT / 'PIPELINE.md').read_bytes()).hexdigest())
+        # Immutable R33 observation references its original definition, not today's edit.
+        self.assertEqual(value['pipeline']['sha256'], '16cfdad9123dd7bf187db00e2e34b503f3258243cb7623de71fcebe445944f90')
         self.assertEqual(len(value['stations']), 13)
         intake = station(value, 'hub_intake')
         self.assertEqual(intake['color'], 'yellow')

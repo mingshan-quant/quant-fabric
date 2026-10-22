@@ -191,5 +191,27 @@
     "CodeBuddy_ACK": "NOT_RECEIVED",
     "floor_passed": 0,
     "floor_total": 5
+  },
+  "R34_shared_contracts": {
+    "state": "SOURCE_CANDIDATE_NOT_B_ADOPTION",
+    "four_categories": [
+      "pairing",
+      "package_receipt",
+      "daily_summary_receipt",
+      "status_v1_read"
+    ],
+    "pipeline": {
+      "path": "PIPELINE.md",
+      "bytes": 2994,
+      "sha256": "4f08f12dfcf2e438b3167875b5742f44b909902a4764b4dbf332ce39ffbd22ba",
+      "stable_station_ids_preserved": true
+    },
+    "vectors": {
+      "path": "producer/cross_contract_vectors_v1.json",
+      "bytes": 42272,
+      "sha256": "9e47e1bdee9751cd197dfdd5462652ac5a4438ec9384854933dc0daff7079abf"
+    },
+    "activity_policy": "producer/research_activity_v1.py",
+    "current_runtime_registration_and_business_evidence": "fixed02_and_original_01_only"
   }
 }
