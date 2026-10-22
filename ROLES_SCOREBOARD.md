@@ -14,19 +14,19 @@
 | 应急通道 / DeepSeek Harness | QQ协同只读取HANDOFF/公钥/样包；唯一写例外为固定inbox数据文件，每件≤50KB、校路径/hash、临时后完整替换 | CodeBuddy实际轮询接收；其余路径只读，不写脚本/秘密、不用UIA/UAC旁路 |
 | 巡检 / Dot原两任务 | 查真实定义与旧提示，能控才原位停旧工程续工；业务心跳/日报保留 | 原ID`6abf6770960c8191b28b1205f1274efb`、`6abf6872ccc481918cb19a69c9d39586`；不可见不重建 |
 | 原Cloud | 旧总任务保持暂停；仅明确、可达且不重叠的测试/PR切片 | 主工程师串行合入；任务卡不代接收 |
-| Claude | 独立审执行结果、证据与缺陷；不写代码、不派工、不碰资金 | GO/NO_GO/NEEDS_EVIDENCE附版本与原证 |
+| Claude·独立审计 | 独立审执行结果、证据与缺陷；不写代码、不派工、不碰资金 | GO/NO_GO/NEEDS_EVIDENCE附版本与原证 |
 | Mini | 待接替方案 | 未接入，不增二号机 |
 
 签名与接口：共享[合同](producer/INTERFACE.md)；包、每日简报和回执双向一致。私钥只在工蜂；PoP不代独立授权，旧Worker token不用于producer。配置白名单、验签、ZIP约束、代码隔离分验，UNKNOWN不假签；首TEST不先求盈利。LIVE只记录Owner自控系统真实回执，无自动晋级。
 
-模型四层：Owner请求`gpt-6.1-sol/high`；实际会话`turn_context`于2026-10-22T15:08:02.657Z记录`gpt-6.1-sol/xhigh`。本机配置文件`ultra`仅为配置线索，不能代实际档位；本轮未证High生效。provider/base_url独立回显、response.model/不可变build及费用UNKNOWN。Main thread `01a14520-813b-7662-b1e1-e2402d68a126`接续原Main `019e40ff-ce83-7791-9a83-5768cfa08586`，不冒旧会话身份。
+模型四层：Owner请求`gpt-6.1-sol/ultra`，实际会话`turn_context`于2026-10-22T18:12:55.096Z记录`gpt-6.1-sol/ultra`。provider/base_url、response.model/不可变build及费用UNKNOWN；配置不代活跃档位。Main thread `01a14520-813b-7662-b1e1-e2402d68a126`接续原Main `019e40ff-ce83-7791-9a83-5768cfa08586`，不冒旧身份。子任务各占私有写面，共享文件由Main串行合入。
 
-[原C0—C8及原期限历史表](docs/archive/C0-C8-R19-legacy.md)保留；原十二目标地址/D1—D7定义见[原附录](docs/sop/SOP-2.20-APPENDIX-CANDIDATE.md)，原失败账不改。本令验收独立列研究x/3、包/模拟/真钱回执、D有效字节、首阻点与下一事件。下载、日志、工程、复制不计研究；先测`100000000B/日`，未来2GB另测，不回洗旧窗。
+[原C0—C8及原期限历史表](docs/archive/C0-C8-R19-legacy.md)保留；原十二目标地址/D1—D7定义见[原附录](docs/sop/SOP-2.20-APPENDIX-CANDIDATE.md)，原失败账不改。本令验收独立列研究x/3、包/模拟/真钱回执、D有效字节、首阻点与下一事件。下载、日志、工程、复制不计研究；24小时持续研究，产量不设上下限；CPU持续约70%起试、内存余量≥25%，降频/换页激增/盘余量告警减并发；日报报实际有效字节，不回洗旧失败窗。
 
 费用沿原Mission/共享帽；未决占用和财务HELD/UNKNOWN不退款或签零。Mac动作与Owner介入只按真实事件统计。
 
-## Claude审计约定
+## Claude审计角色卡
 
 Claude=独立证据审计与缺陷跟踪：读00→手册/02→最新01与日索引→相关Git；结论GO/NO_GO/NEEDS_EVIDENCE附对象/版本/证据；断言必然/超期前先算或给证据；每次让步须写明哪条新证据改变立场并入'立场变更账'，事后以执行结果核对；不写代码、不派任务、不碰资金；计分记证实缺陷/误报/校准；GPT可审计本约定。 新证据含已证明的推理错误或范围变化，记原事件不另建账、不按让步数罚分；职责非产品能力。
 
-审执行结果不派工。楼层闸。接口合同双向一致。
+审执行结果不派工。楼层闸区分四项技术闭环与Owner真钱验收。合同双向一致且编码固定。

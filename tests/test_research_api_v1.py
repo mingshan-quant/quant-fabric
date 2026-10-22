@@ -16,7 +16,7 @@ except ImportError:
     FastAPI = None
 
 
-async def request(app, path, raw, *, scheme="https", content_type="application/zip"):
+async def request(app, path, raw, *, scheme="https", content_type="application/zip", method="POST"):
     sent = []; delivered = False
     async def receive():
         nonlocal delivered
@@ -25,7 +25,7 @@ async def request(app, path, raw, *, scheme="https", content_type="application/z
             return {"type": "http.request", "body": raw, "more_body": False}
         return {"type": "http.disconnect"}
     async def send(message): sent.append(message)
-    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "POST",
+    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": method,
              "scheme": scheme, "path": path, "raw_path": path.encode(), "query_string": b"",
              "headers": [(b"content-type", content_type.encode())], "client": ("127.0.0.1", 1234),
              "server": ("isolated-test", 443)}
@@ -61,6 +61,20 @@ class Routes(unittest.TestCase):
         self.assertNotIn("/api/research/register", paths)
         self.assertNotIn("/api/research/live", paths)
         with self.assertRaises(RuntimeError): attach(self.app, Path(self.tmp.name).resolve())
+
+    def test_pairing_discovery_shared_vectors_and_closed_default(self):
+        from producer.contract_v1 import sha256
+        code, value = asyncio.run(request(self.app, "/api/research/pairing", b"", method="GET"))
+        self.assertEqual(code, 200)
+        source = Path(__file__).resolve().parents[1] / "producer/contract_vectors_v1.json"
+        self.assertEqual(value["contract_vectors_sha256"], sha256(source.read_bytes()))
+        self.assertEqual(value["contract_vectors"], json.loads(source.read_bytes()))
+        self.assertFalse(value["pairing_enabled"])
+        self.assertEqual(asyncio.run(request(self.app, "/api/research/pairing", b"", scheme="http", method="GET"))[0], 400)
+        self.assertEqual(asyncio.run(request(self.app, "/api/research/pairing", b"{}", content_type="application/json"))[0], 422)
+        self.assertEqual(asyncio.run(request(self.app, "/api/research/pairing", b"x" * 50001, content_type="application/json"))[0], 413)
+        self.assertEqual(asyncio.run(request(self.app, "/api/research/pairing", b"{}", content_type="text/plain"))[0], 415)
+        self.assertFalse((Path(self.tmp.name) / "14_ledgers/research_intake_v1/pairing_authority.json").exists())
 
     def test_preexisting_nested_research_path_rejected_and_schema_refreshed(self):
         original=FastAPI(); routes=APIRouter()

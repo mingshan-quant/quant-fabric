@@ -6,6 +6,9 @@ on:
       - 'executor/**'
       - 'tests/test_research_contract_v1.py'
       - 'tests/test_research_api_v1.py'
+      - 'tests/test_pairing_v1.py'
+      - 'tests/test_research_summary_v2.py'
+      - 'tests/test_freqtrade_consumer.py'
       - 'tests/test_paper_bot.py'
       - 'tests/test_live_once_offline.py'
       - 'runtime/api/main.py'
@@ -27,6 +30,11 @@ jobs:
         run: /usr/bin/python3 -I -c 'from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey; k=Ed25519PrivateKey.generate(); k.public_key().verify(k.sign(b"ci-v1"), b"ci-v1")'
       - name: Canonicalization, signatures, replay and package limits
         run: /usr/bin/python3 -I -B tests/test_research_contract_v1.py -v
+      - name: Owner-pinned pairing, compatible business-day summaries and consumer bindings
+        run: |
+          /usr/bin/python3 -I -B tests/test_pairing_v1.py -v
+          /usr/bin/python3 -I -B tests/test_research_summary_v2.py -v
+          /usr/bin/python3 -I -B tests/test_freqtrade_consumer.py -v
       - name: Paper state and user-run LIVE preparation with fake exchange
         run: |
           /usr/bin/python3 -I -B tests/test_paper_bot.py -v
