@@ -212,7 +212,8 @@ class ReadProjection:
         except FileNotFoundError:
             raise ContractError("producer_registration_pending") from None
         intake_at = _latest([x["at"] for x in event_rows])
-        prepared, order_rows, consumer_state = self._consumer({x["package_sha256"] for x in rows})
+        prepared, order_rows, consumer_state = self._consumer(
+            {x["package_sha256"]: x.get("strategy_class") for x in rows})
         dryrun = [x for x in event_rows if x["status"] == "DRYRUN"]
         simulation_at = _latest([x["at"] for x in dryrun])
         orders_at = _latest([x.get("order_at") for x in order_rows])
@@ -251,10 +252,12 @@ class ReadProjection:
                 for digest, rid, state, at, record in runs:
                     r = _fields(_json(record), RUN_FIELDS)
                     if (r.get("producer_id") != self.producer_id or r.get("run_id") != rid
-                            or r.get("package_sha256") != digest):
+                            or r.get("package_sha256") != digest
+                            or r.get("strategy_class") != digests[digest]):
                         raise ContractError("read_run_binding")
                     prepared.append({**r, "status": state, "prepared_at": _source_time(at)})
-                run_ids = [x["run_id"] for x in prepared]
+                bindings = {x["run_id"]: (x["package_sha256"], x["strategy_class"]) for x in prepared}
+                run_ids = list(bindings)
                 if not run_ids:
                     return prepared, [], "AVAILABLE"
                 marks = ",".join("?" for _ in run_ids)
@@ -264,7 +267,8 @@ class ReadProjection:
                 rows = []
                 for eid, rid, raw in orders:
                     row = _fields(_json(raw), ORDER_FIELDS)
-                    if (row.get("run_id") != rid or row.get("package_sha256") not in digests
+                    if (row.get("run_id") != rid
+                            or (row.get("package_sha256"), row.get("strategy_class")) != bindings[rid]
                             or row.get("mode") != "DRYRUN"):
                         raise ContractError("read_order_binding")
                     row["order_at"] = _source_time(row["order_at"])

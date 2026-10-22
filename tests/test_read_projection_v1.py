@@ -13,6 +13,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from producer.contract_v1 import ContractError, canonical, sha256, sign
@@ -102,6 +103,27 @@ class Fixtures:
 class SignedReads(Fixtures, unittest.TestCase):
     def setUp(self): self.setup_fixture()
     def tearDown(self): self.tmp.cleanup()
+
+    def test_order_must_match_its_own_run_package_and_class(self):
+        self.add_package(); self.add_package(OTHER); self.add_consumer()
+        with sqlite3.connect(self.consumer) as c:
+            original = json.loads(c.execute('SELECT body FROM order_events WHERE event_id=?', ('e'*64,)).fetchone()[0])
+        for changes in ({'package_sha256':OTHER}, {'strategy_class':'OtherReceivedClass'}):
+            with self.subTest(changes=changes), sqlite3.connect(self.consumer) as c:
+                c.execute('UPDATE order_events SET body=? WHERE event_id=?', (encoded({**original, **changes}), 'e'*64))
+            value = self.projection.snapshot(self.envelope())
+            self.assertEqual(value['simulation']['consumer_source'], 'UNKNOWN')
+            self.assertEqual(value['orders']['events'], [])
+
+    def test_prepared_class_must_match_received_manifest(self):
+        self.add_package(); self.add_consumer()
+        with sqlite3.connect(self.consumer) as c:
+            record = json.loads(c.execute('SELECT record FROM runs').fetchone()[0])
+            record['strategy_class'] = 'WrongPreparedClass'
+            c.execute('UPDATE runs SET record=?', (encoded(record),))
+        value = self.projection.snapshot(self.envelope())
+        self.assertEqual(value['simulation']['consumer_source'], 'UNKNOWN')
+        self.assertEqual(value['simulation']['prepared_runs'], [])
 
     def test_empty_sources_unknown_and_no_database_created(self):
         value = self.projection.snapshot(self.envelope())
@@ -277,6 +299,45 @@ class ReadRoutes(Fixtures, unittest.TestCase):
         self.assertEqual(code, 200); self.assertEqual(json.loads(raw)["orders"]["state"], "UNKNOWN")
         self.assertEqual(headers[b"cache-control"], b"no-store")
         self.assertIn("/original-health", self.app.openapi()["paths"])
+
+    def test_original_api_attachment_passes_existing_consumer_source(self):
+        from executor.api_v1 import attach
+        self.add_package(); self.add_consumer()
+        # Real fixture tables, signing key and HTTP path; only artifact snapshot
+        # IO is replaced because this tests the original API's DB wiring.
+        fixed_producer = 'local-01-qfthin'
+        ledger = self.root / '14_ledgers/research_intake_v1'
+        ledger.mkdir(parents=True)
+        db = ledger / 'intake.sqlite3'
+        self.db.rename(db)
+        consumer = self.root / '14_ledgers/adopted-consumer/consumer.sqlite3'
+        consumer.parent.mkdir()
+        self.consumer.rename(consumer)
+        with sqlite3.connect(db) as c:
+            c.execute('UPDATE producers SET producer=?', (fixed_producer,))
+            c.execute('UPDATE packages SET producer=?', (fixed_producer,))
+        with sqlite3.connect(consumer) as c:
+            record = json.loads(c.execute('SELECT record FROM runs').fetchone()[0])
+            record['producer_id'] = fixed_producer
+            c.execute('UPDATE runs SET record=?', (encoded(record),))
+        # This is the original Intake initialization path, not a second store.
+        original = FastAPI()
+        with patch.dict(os.environ, {'QF_RESEARCH_READ_V1':'1',
+                'QF_RESEARCH_READ_SOURCE_COMMIT':COMMIT,
+                'QF_RESEARCH_CONSUMER_DB':str(consumer)}), patch(
+                'executor.read_projection_v1._file_snapshot', return_value=b'SYNTHETIC fixed artifact'), patch(
+                'executor.read_projection_v1.datetime') as dt:
+            dt.now.return_value = NOW
+            # _source_time still needs the actual datetime parser.
+            dt.fromisoformat = datetime.fromisoformat
+            attach(original, self.root)
+            code, raw, _ = asyncio.run(http(original, envelope=self.envelope(producer_id=fixed_producer)))
+        self.assertEqual(original.state.research_read_status, 'READY')
+        self.assertEqual(code, 200)
+        result = json.loads(raw)
+        self.assertEqual(result['simulation']['prepared_runs'][0]['run_id'], 'SYNTHETIC-run')
+        self.assertEqual(len(result['orders']['events']), 1)
+        self.assertEqual(result['simulation']['state'], 'UNKNOWN')
 
     def test_http_query_body_missing_or_duplicate_header_rejected(self):
         cases = [(400,{"scheme":"http"}), (400,{"query":b"x=1"}), (400,{"raw":b"x"}),

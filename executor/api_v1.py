@@ -104,7 +104,15 @@ def attach(app, project_root):
                 "INTERFACE.md": release / "producer/INTERFACE.md",
                 "git-index.json": release / "git-index.json",
             }
-            attach_read_routes(app, store.db, artifact_files=artifacts,
+            consumer_db = None
+            configured = os.environ.get("QF_RESEARCH_CONSUMER_DB", "")
+            if configured:
+                consumer_db = Path(configured)
+                if (not consumer_db.is_absolute()
+                        or not consumer_db.is_relative_to(project_root / "14_ledgers")
+                        or ".." in consumer_db.parts):
+                    raise ValueError("consumer_read_path_boundary")
+            attach_read_routes(app, store.db, artifact_files=artifacts, consumer_db=consumer_db,
                                source_commit=os.environ.get("QF_RESEARCH_READ_SOURCE_COMMIT", ""))
             app.state.research_read_status = "READY"
         except Exception:
