@@ -77,9 +77,9 @@
     "Root_A3_Source_rebuild": "tools/source_build/owned_v2/rebuild_A3_RUN101.py",
     "Root_A3_Source_rebuild_scope": "Historical fixed A3 Source only; canonical Source candidate is RUN517; prior acceptance unchanged",
     "finite_900s_constructor": "tools/source_build/owned_v2/build_original_threeleaf_subject_R2.Source.py",
-    "Root_current_Source_forward": "evidence/k-published-recovery-source-forward.json",
-    "Root_current_Source_rebuild": "tools/source_build/owned_v2/rebuild_k_published_RUN101.py",
-    "Root_current_Source_scope": "RUN517/Nativea9 and finite k recovery Source only; actual Scope/resource/loaded/runtime/cost consumption remain original02 receipts",
+    "Root_current_Source_forward": "evidence/RUN73-source-forward.json",
+    "Root_current_Source_rebuild": "tools/source_build/owned_v2/rebuild_RUN73.py",
+    "Root_current_Source_scope": "Frozen RUN73/profile806d and Native5d40 Source identity; five overrides reuse96Git members. Source push/rebuild is not current runtime, resource authority, or research acceptance; read02.",
     "R11_operator_Source_forward": "evidence/daemon-R11-source-forward.json",
     "legacy831b_operator": "HISTORICAL_HOLD_NOT_CURRENT_ADOPTER",
     "R11_operator_Source_disposition": "HISTORICAL_SOURCE_P1_PRESERVED; actual j692 hook running then HOLD_PREFLIGHT NameError; no first grant",
@@ -125,6 +125,14 @@
       "historical_finite_m_not_default_authority": true,
       "runtime_default_unchanged": true,
       "runtime_acceptance": "READ_02_ORIGINAL_RECEIPTS_NOT_SOURCE_PUBLISH"
-    }
+    },
+    "Root_RUN517_historical_forward": "evidence/k-published-recovery-source-forward.json",
+    "Root_RUN517_historical_rebuild": "tools/source_build/owned_v2/rebuild_k_published_RUN101.py",
+    "RUN73_static_main_base": "b60faee9af4a8b1bfce82ee5e76adc73d696d118",
+    "RUN73_source_archive": "docs/RUN73_SOURCE_ARCHIVE.md",
+    "RUN73_source_overrides": 5,
+    "RUN73_source_reused": 96,
+    "R7_source_only": "tools/root_ops/owned_governed_thin_bridge/r7/generated/observer_owned_governed_entry.Source.py",
+    "R7_live_cron_adoption": "NOT_CLAIMED_READ_02"
   }
 }
