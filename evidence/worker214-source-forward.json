@@ -1142,6 +1142,7 @@
     }
   ],
   "correction_lineage": "Final14 adds received-cost PINS.econ and the exact private Source-index/entry/command hash chain. Function ASTs and 19 Source-index paths remain unchanged; 33 compiled modules and 34 Source inputs remain bounded. The two historical exact_R4 verifier functions were determined inapplicable to the current native chain and were not changed.",
+  "from_tag_build_tool_closure": "Original197 four-function Source, original WR/package Source and manifest-layout mapper are explicitly archived. Core actual product review used identical original algorithm whole pins. From-tag rebuild must still be performed by Main after merge/tag; pre-tag candidate not represented as tag-built.",
   "members": {
     "local_worker_client.py": {
       "after": "VERSION = '1.1.23.214'",
@@ -1417,15 +1418,35 @@
       "path": "runtime/worker/qf_r19_owned_cli_v2/OWNED_V2_MODULE_BUILD_FACTS.json",
       "sha256": "a2e08fd256ea2fef16d8c27e06512aaccb61b8294c74c494ea965d45d524e3aa"
     },
+    "original197_algorithm": {
+      "bytes": 8650,
+      "path": "tools/source_build/owned_v2/worker214/original/build_release_197_once.py",
+      "sha256": "87550e1113c3a3b2bacc25b2a260b026ac2933092072c7d6b5ddf21149666539"
+    },
     "original213_inventory": {
       "bytes": 72364,
       "path": "evidence/worker213-source-inventory.original.json",
       "sha256": "cb340225066265cd286a4d2014c88a1a87dabc5a0bcd6a1bfaf7d0b081f8c720"
     },
+    "original_WR_algorithm": {
+      "bytes": 19905,
+      "path": "tools/source_build/owned_v2/worker214/original/algorithms/wr/build_definition.py",
+      "sha256": "ee269de88b82a87bb2e92b0a43e9a859d9aaf75874892704bb1752d0a0c3cfab"
+    },
     "original_compiler": {
       "bytes": 6407,
       "path": "tools/source_build/owned_v2/build_owned_v2_facts.Source.py",
       "sha256": "99b9a17d294a1c97ccc75b7d6ebff9d3b25146de89e047a4446ab8ddb5e84fe0"
+    },
+    "original_layout_mapper": {
+      "bytes": 1960,
+      "path": "tools/source_build/owned_v2/worker214/stage_original_overlay_layout.py",
+      "sha256": "54c96e36f1b2b6828ff3102208c61f21837b308f661325d7c960309a185d2e26"
+    },
+    "original_package_algorithm": {
+      "bytes": 24509,
+      "path": "tools/source_build/owned_v2/worker214/original/algorithms/wr/inputs/build_fixed193.py",
+      "sha256": "ed15a3ea39b3ac3075a8f9114ce8210b597777702e27c03168ff5732e77f864f"
     },
     "packager_source": {
       "bytes": 20343,

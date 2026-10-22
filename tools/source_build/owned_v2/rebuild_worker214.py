@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 import stat
 
 FORWARD = 'evidence/worker214-source-forward.json'
-FORWARD_PIN = {'bytes': 55063, 'sha256': '70430ae39e9a1e392b9c599d08c75c80b71674425e8fced1822e2c34c23113cd'}
+FORWARD_PIN = {'bytes': 56354, 'sha256': 'cfc5693edc03a3a12bcad2915f14c8ef38cd38d689c422b7a22f51643f022841'}
 OVERRIDES = 'tools/source_build/owned_v2/worker214/overrides/'
 
 

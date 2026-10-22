@@ -17,6 +17,24 @@ spec.loader.exec_module(b)
 
 
 class Worker214Source(unittest.TestCase):
+    def test_original_union_manifest_layout_from_tagged_Source(self):
+        plan = b.make_plan(ROOT)
+        ref = plan['forward']['refs']['original_layout_mapper']
+        code = b.checked(ROOT, ref)
+        module = {'__name__': '_tagged_layout_mapper'}
+        exec(compile(code, '<whole-pinned original overlay layout mapper>', 'exec'), module)
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp).resolve() / 'original-layout'
+            result = module['stage'](ROOT, output)
+            self.assertEqual(result['Source_bytes_changed'], 0)
+            manifest = json.loads((output / 'SOURCE_OVERLAY_MANIFEST.json').read_bytes())
+            self.assertEqual(len(list(p for p in output.rglob('*') if p.is_file())), 15)
+            for row in manifest['files']:
+                self.assertEqual((output / row['path']).read_bytes(),
+                                 plan['overlay'][row['package_path']])
+            with self.assertRaisesRegex(ValueError, 'CREATE_ONLY_LAYOUT_OUTPUT'):
+                module['stage'](ROOT, output)
+
     def test_original213_worker_only_one_version_literal_changes(self):
         plan = b.make_plan(ROOT)
         old = (ROOT / 'runtime/worker/local_worker_client.py').read_bytes()
