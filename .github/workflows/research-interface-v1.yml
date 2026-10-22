@@ -1,0 +1,37 @@
+name: research-interface-v1
+on:
+  pull_request:
+    paths:
+      - 'producer/**'
+      - 'executor/**'
+      - 'tests/test_research_contract_v1.py'
+      - 'tests/test_research_api_v1.py'
+      - 'tests/test_paper_bot.py'
+      - 'tests/test_live_once_offline.py'
+      - 'runtime/api/main.py'
+      - '.github/workflows/research-interface-v1.yml'
+permissions:
+  contents: read
+concurrency:
+  group: research-interface-v1-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  isolated-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Existing system crypto; no dependency installation
+        run: /usr/bin/python3 -I -c 'from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey; k=Ed25519PrivateKey.generate(); k.public_key().verify(k.sign(b"ci-v1"), b"ci-v1")'
+      - name: Canonicalization, signatures, replay and package limits
+        run: /usr/bin/python3 -I -B tests/test_research_contract_v1.py -v
+      - name: Paper state and user-run LIVE preparation with fake exchange
+        run: |
+          /usr/bin/python3 -I -B tests/test_paper_bot.py -v
+          /usr/bin/python3 -I -B tests/test_live_once_offline.py -v
+      - name: Compile the affected API only
+        run: /usr/bin/python3 -I -B -c 'import ast,pathlib; ast.parse(pathlib.Path("runtime/api/main.py").read_bytes())'
+      # ASGI tests additionally run in Hub's existing FastAPI environment.
+      # CI does not claim that runtime deployment or received strategy passed.

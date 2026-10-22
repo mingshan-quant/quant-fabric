@@ -2,7 +2,7 @@
 
 先读[职责](ROLES_SCOREBOARD.md)，按五步：读[00](https://drive.google.com/file/d/1VYAe6GUlAPjjma-3LfloA9OFZyt1HxuB/view)→读[工程手册](docs/ENGINEERING_CORE.md)与固定[02](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)→执行→写01/02→登记候选。[现行SOP](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)按实读版本/hash；Git手册与[2.20](docs/sop/SOP-2.20-CORE-CANDIDATE.md)候选不冒现役。
 
-接续同Mission、原账/期限/T_run；先核执行者、task/claim/lease/outbox与在途。Main串行集成/发布；Cloud在功能分支交PR；Windows单写，CodeBuddy应急，Harness只读应急。职责可合法交接，应用/CLI成功不代实际接收。
+接续同Mission、原账/期限/T_run；先核执行者、task/claim/lease/outbox与在途。Main串行集成/发布；Cloud在功能分支交PR；CodeBuddy独写`D:\qf_thin\`本机研究；Hub停派新研究只收包/执行。Harness只读，唯一inbox数据例外见[合同](producer/INTERFACE.md)。职责可合法交接，应用/CLI成功不代实际接收。
 
 普通工程自主。Owner停止、平台拒绝、秘密、资源及真钱边界保持；不绕UIA/自动UAC拒绝，不复活泄露凭据或过期票。秘密不入聊天/QQ/Git/Drive/日志，整包用授权文件引用、本地完整核验。
 

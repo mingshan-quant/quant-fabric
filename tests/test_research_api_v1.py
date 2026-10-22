@@ -1,0 +1,75 @@
+"""Actual ASGI requests in memory. No listener, worker credential, or live app."""
+import asyncio
+import json
+from pathlib import Path
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+try:
+    from fastapi import FastAPI
+    from executor.api_v1 import application, attach
+except ImportError:
+    FastAPI = None
+
+
+async def request(app, path, raw, *, scheme="https", content_type="application/zip"):
+    sent = []; delivered = False
+    async def receive():
+        nonlocal delivered
+        if not delivered:
+            delivered = True
+            return {"type": "http.request", "body": raw, "more_body": False}
+        return {"type": "http.disconnect"}
+    async def send(message): sent.append(message)
+    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "POST",
+             "scheme": scheme, "path": path, "raw_path": path.encode(), "query_string": b"",
+             "headers": [(b"content-type", content_type.encode())], "client": ("127.0.0.1", 1234),
+             "server": ("isolated-test", 443)}
+    await app(scope, receive, send)
+    status = next(x["status"] for x in sent if x["type"] == "http.response.start")
+    body = b"".join(x.get("body", b"") for x in sent if x["type"] == "http.response.body")
+    return status, json.loads(body)
+
+
+@unittest.skipIf(FastAPI is None, "existing FastAPI missing; no install; HTTP tests UNVERIFIED")
+class Routes(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.app = FastAPI(); attach(self.app, Path(self.tmp.name).resolve())
+
+    def tearDown(self): self.tmp.cleanup()
+
+    def test_http_and_wrong_content_types_rejected(self):
+        self.assertEqual(asyncio.run(request(self.app, "/api/research/package", b"x", scheme="http"))[0], 400)
+        self.assertEqual(asyncio.run(request(self.app, "/api/research/package", b"x", content_type="text/plain"))[0], 415)
+
+    def test_stream_body_limit_and_invalid_zip_rejected(self):
+        self.assertEqual(asyncio.run(request(self.app, "/api/research/package", b"x" * 2_000_001))[0], 413)
+        self.assertEqual(asyncio.run(request(self.app, "/api/research/package", b"x"))[0], 422)
+
+    def test_daily_duplicate_json_and_oversize_rejected(self):
+        for raw, code in ((b'{"a":1,"a":2}', 422), (b"x" * 50_001, 413)):
+            self.assertEqual(asyncio.run(request(self.app, "/api/research/daily_summary", raw, content_type="application/json"))[0], code)
+
+    def test_no_registration_or_live_endpoint_and_no_duplicate_attachment(self):
+        paths = {x.path for x in self.app.routes}
+        self.assertNotIn("/api/research/register", paths)
+        self.assertNotIn("/api/research/live", paths)
+        with self.assertRaises(RuntimeError): attach(self.app, Path(self.tmp.name).resolve())
+
+    def test_factory_is_explicit_and_reuses_original_application(self):
+        with patch.dict('os.environ', {}, clear=True), self.assertRaisesRegex(RuntimeError, 'enablement'):
+            application()
+        original = FastAPI()
+        original.get('/original-health')(lambda: {'preserved': True})
+        module = SimpleNamespace(app=original, PROJECT_ROOT=Path(self.tmp.name).resolve())
+        with patch.dict('os.environ', {'QF_RESEARCH_INTAKE_V1': '1'}), patch.dict(sys.modules, {'main': module}):
+            self.assertIs(application(), original)
+        self.assertIn('/original-health', {r.path for r in original.routes})
+
+
+if __name__ == "__main__": unittest.main()

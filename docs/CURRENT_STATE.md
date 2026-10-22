@@ -2,8 +2,8 @@
 
 唯一人读当前：[02](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)。工蜂、研究、产量、阻塞与下一门读02及机器原件。
 
-源码：Worker1.1.23.213／`1bf0c33fcbca1e3503efcaff168e115078689a64dc0a66227a908c3e4b2b35ae`；[R25 RUN102薄来源](R25_RUN102_SOURCE_ARCHIVE.md)／profile`a194925f…`／Native6c15／thin1cb8。构建、Sourcecheck和暂存不代Native采用、资源授权或结果消费；实际读02。[来源索引](ENTRY_SOURCE_INDEX.json)。
+本轮源码候选：[本机producer→Hub executor合同](../producer/INTERFACE.md)、[职责](../ROLES_SCOREBOARD.md)、[SOP差额](sop/LOCAL_PRODUCER_EXECUTOR_V1_DELTA.md)。源基线`9f3e6311be1a920071bf07eac81d559744007e10`；API候选默认关闭。214沿原运行代保留；具体心跳、实际加载、包接收与研究计数以02及机器原件为准，源码不代部署。
 
-本层main基线`8dc6e9c910193113ab0ffd125569f46793a76675`；原导航基线`ccf383ae72b81acd4e3eba7f6f269e0ced70914e`保留。静态tag不比02时刻；动态投影同源滞后2小时告警。
+历史导航基线`ccf383ae72b81acd4e3eba7f6f269e0ced70914e`保留。[来源索引](ENTRY_SOURCE_INDEX.json)。固定02未发布时本页不冒已同步；静态tag不比02时刻。
 
 [RUN73历史](RUN73_SOURCE_ARCHIVE.md)、[k历史](K_PUBLISHED_SOURCE_CANDIDATE.md)与[m/原cron历史](M_ORIGINAL_SOURCE_ARCHIVE.md)均不重放旧绑定。

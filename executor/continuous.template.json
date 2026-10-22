@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "state": "PREPARATION_ONLY_NOT_BOUND_OR_ENABLED",
+  "live_enabled": false,
+  "test_package_can_enable_live": false,
+  "owner_fixed_rule_executor_binding": "UNKNOWN",
+  "owner_enablement_receipt": "UNKNOWN",
+  "qualification": {
+    "frozen_package_sha256": "UNKNOWN",
+    "walk_forward_minimum_folds": 5,
+    "walk_forward_receipt": "UNKNOWN",
+    "double_cost_net_positive": "UNKNOWN",
+    "lookahead": "UNKNOWN",
+    "recursive": "UNKNOWN",
+    "multiple_testing_correction": "UNKNOWN"
+  },
+  "risk": {
+    "capital_usdt_max": "500",
+    "strategy_margin_fraction_max": "0.20",
+    "single_order_notional_fraction_max": "0.10",
+    "leverage_max": 3,
+    "daily_loss_stop_entries_fraction": "0.05",
+    "peak_drawdown_stop_entries_fraction": "0.20",
+    "day_boundary": "UTC00:00",
+    "equity_basis": "capital+realized-fees+funding+unrealized",
+    "daily_denominator": "frozen_day_start_equity",
+    "drawdown_denominator": "running_peak_equity",
+    "halt_keeps_close_cancel_reconciliation": true
+  },
+  "api": {
+    "withdrawal_disabled_verified": false,
+    "actual_egress_ip": "UNKNOWN",
+    "exchange_ip_allowlist_verified": false
+  },
+  "databases": {
+    "paper": "paper/paper.sqlite3",
+    "live": "owner-live/live.sqlite3"
+  },
+  "enablement": "Owner controlled system only; single-order test does not enable continuous mode; LLM never supplies live signals"
+}
