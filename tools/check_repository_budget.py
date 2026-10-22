@@ -18,11 +18,30 @@ SECRET_PATTERNS = (
     re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,})\b"),
     re.compile(r"\bAKIA[A-Z0-9]{16}\b"),
     re.compile(r"(?i)\bbearer\s+[A-Za-z0-9_.~+/-]{24,}"),
-    re.compile(r"(?i)[\"']?(?:api[_-]?key|worker[_-]?api[_-]?token|access[_-]?token|password)[\"']?\s*[:=]\s*[\"'][A-Za-z0-9_./+=-]{24,}[\"']"),
+    re.compile(r"(?im)\b[\"']?(?:api[_-]?key|worker[_-]?api[_-]?token|access[_-]?token|password)[\"']?\s*[:=]\s*(?:[\"'][A-Za-z0-9_./+=-]{24,}[\"']|[A-Za-z0-9_./+=-]{24,}(?=$|[\s,#;}]))"),
 )
 BULK_INLINE = re.compile(r"[A-Za-z0-9+/]{2048,}={0,2}")
 DENIED_PARTS = {".git", ".env", "node_modules", "__pycache__", "14_ledgers", "ledgers", "outbox"}
 DENIED_NAMES = {"active_task_state.json", "worker_node_credentials.json", "id_rsa", "id_ed25519"}
+ALLOWED_ROOTS = {".github", "runtime", "tools", "tests", "docs", "evidence",
+                 "fixtures", "schemas", "deploy", "governance"}
+ALLOWED_ROOT_FILES = {"README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.md",
+                      ".gitignore", ".env.example"}
+ALLOWED_EXTENSIONS = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md",
+                      ".yml", ".yaml", ".toml", ".lock", ".service", ".txt", ".diff", ".patch"}
+HARD_ENTRY_CAPS = {"AGENTS.md": 2048, "CLAUDE.md": 2048,
+                   "docs/CURRENT_STATE.md": 1024,
+                   "docs/sop/SOP-2.20-CORE-CANDIDATE.md": 8192}
+# These are code boundaries, not policy exceptions. Expanding them needs reviewed
+# code + contract + fixed negatives, with explicit source/consumer/expiry.
+
+
+def policy_subset(policy, name, boundary):
+    values = policy.get(name)
+    if (type(values) is not list or not values
+            or any(type(x) is not str for x in values)
+            or len(set(values)) != len(values) or not set(values).issubset(boundary)):
+        raise ValueError("policy_allowlist_boundary")
 
 
 def validate_policy(policy):
@@ -36,15 +55,28 @@ def validate_policy(policy):
         value = policy.get(key)
         if type(value) is not int or not 0 < value <= ceiling:
             raise ValueError("policy_ceiling")
-    for name, ceiling in (("AGENTS.md", 2048), ("CLAUDE.md", 2048),
-                          ("docs/CURRENT_STATE.md", 1024)):
-        value = policy.get("entry_caps", {}).get(name)
+    for name, boundary in (("allowed_roots", ALLOWED_ROOTS),
+                           ("allowed_root_files", ALLOWED_ROOT_FILES),
+                           ("extensions", ALLOWED_EXTENSIONS)):
+        policy_subset(policy, name, boundary)
+    entries = policy.get("entry_caps")
+    if type(entries) is not dict or not set(HARD_ENTRY_CAPS).issubset(entries):
+        raise ValueError("required_entry_policy")
+    normalized = set()
+    hard = {k.casefold(): v for k, v in HARD_ENTRY_CAPS.items()}
+    for name, value in entries.items():
+        if type(name) is not str or not safe_path(name) or name.casefold() in normalized:
+            raise ValueError("entry_policy_path")
+        normalized.add(name.casefold())
+        parts = name.split("/")
+        if ((len(parts) == 1 and name not in ALLOWED_ROOT_FILES)
+                or (len(parts) > 1 and parts[0] not in ALLOWED_ROOTS)):
+            raise ValueError("entry_policy_allowlist")
+        ceiling = min(policy["max_file_bytes"],
+                      policy["max_document_bytes"] if PurePosixPath(name).suffix.casefold() == ".md"
+                      else policy["max_file_bytes"], hard.get(name.casefold(), policy["max_file_bytes"]))
         if type(value) is not int or not 0 < value <= ceiling:
             raise ValueError("entry_policy_ceiling")
-    allowed_extensions = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md",
-                          ".yml", ".yaml", ".toml", ".lock", ".service", ".txt", ".diff", ".patch"}
-    if not set(policy.get("extensions", [])).issubset(allowed_extensions):
-        raise ValueError("artifact_type_policy")
     if policy.get("runtime_view_paths") != ["docs/CURRENT_STATE.md"]:
         raise ValueError("runtime_view_registry_requires_reviewed_code_change")
     if policy.get("new_root_doc_name_pattern") != "^(?:WORKER[0-9]|ROOT[0-9]|K_|M_)":
@@ -54,13 +86,28 @@ def validate_policy(policy):
 def safe_path(name):
     p = PurePosixPath(name)
     return (not p.is_absolute() and all(x not in ("", ".", "..") for x in name.split("/"))
+            and not any(x.endswith(".") for x in name.split("/"))
             and re.fullmatch(r"[A-Za-z0-9_.+/-]+", name) is not None)
 
 
 def root_navigation(tree):
     # Count every physical docs-root Markdown file, including old status names.
     # Moving a label or calling a file an archive does not remove its count.
-    return sorted(p for p in tree if re.fullmatch(r"docs/[^/]+\.md", p))
+    return sorted(p for p in tree if re.fullmatch(r"docs/[^/]+\.md", p.replace("\\", "/").casefold()))
+
+
+def path_aliases(tree):
+    # POSIX/ASCII spellings only; reject ambiguous case at files or directories.
+    # Unicode/backslash/trailing-dot spellings are rejected, never transliterated.
+    aliases = {}
+    for name in tree:
+        if not safe_path(name):
+            continue
+        parts = name.split("/")
+        for i in range(1, len(parts) + 1):
+            prefix = "/".join(parts[:i])
+            aliases.setdefault(prefix.casefold(), set()).add(prefix)
+    return aliases
 
 
 def evaluate(base, head, changes, read_bytes, policy):
@@ -71,7 +118,10 @@ def evaluate(base, head, changes, read_bytes, policy):
     if len(names) > policy["max_changed_files"]:
         issues.append({"code": "changed_file_count", "path": "<PR>"})
     roots = set(policy["allowed_roots"])
-    root_files = set(policy["allowed_root_files"])
+    root_files = {x.casefold() for x in policy["allowed_root_files"]}
+    entry_caps = {k.casefold(): v for k, v in policy["entry_caps"].items()}
+    hard_caps = {k.casefold(): v for k, v in HARD_ENTRY_CAPS.items()}
+    aliases = path_aliases(head)
     for name in names:
         if name not in head:  # Deletion never reads deleted historical bytes.
             continue
@@ -79,23 +129,30 @@ def evaluate(base, head, changes, read_bytes, policy):
         if not safe_path(name):
             issues.append({"code": "unsafe_path", "path": name})
             continue
-        if (len(parts) == 1 and name not in root_files) or (len(parts) > 1 and parts[0] not in roots):
+        canonical = name.casefold()
+        normalized_parts = canonical.split("/")
+        if (len(parts) == 1 and canonical not in root_files) or (len(parts) > 1 and normalized_parts[0] not in roots):
             issues.append({"code": "path_not_allowed", "path": name})
-        if (any(x in DENIED_PARTS for x in parts) or parts[-1] in DENIED_NAMES
-                or parts[-1].startswith(".env.") and name != ".env.example"):
+        if any(len(aliases.get("/".join(parts[:i]).casefold(), ())) > 1 for i in range(1, len(parts) + 1)):
+            issues.append({"code": "case_alias_collision", "path": name})
+        if (any(x in DENIED_PARTS for x in normalized_parts) or normalized_parts[-1] in DENIED_NAMES
+                or normalized_parts[-1].startswith(".env.") and canonical != ".env.example"):
             issues.append({"code": "sensitive_or_live_state_path", "path": name})
         if row["mode"] not in ("100644", "100755"):
             issues.append({"code": "non_regular_git_entry", "path": name})
             continue
         suffix = PurePosixPath(name).suffix.lower()
-        if name not in (".gitignore", ".env.example") and suffix not in policy["extensions"]:
+        if canonical not in (".gitignore", ".env.example") and suffix not in policy["extensions"]:
             issues.append({"code": "type_not_allowed", "path": name})
-        cap = policy["entry_caps"].get(name, policy["max_document_bytes"] if suffix == ".md" else policy["max_file_bytes"])
+        cap = min(policy["max_file_bytes"],
+                  policy["max_document_bytes"] if suffix == ".md" else policy["max_file_bytes"],
+                  hard_caps.get(canonical, policy["max_file_bytes"]),
+                  entry_caps.get(canonical, policy["max_file_bytes"]))
         changed_bytes += row["bytes"]
         if row["bytes"] > cap:
             issues.append({"code": "file_byte_cap", "path": name})
             continue
-        if (name not in base and len(parts) == 2 and parts[0] == "docs"
+        if (name not in base and len(parts) == 2 and normalized_parts[0] == "docs"
                 and re.match(policy["new_root_doc_name_pattern"], parts[-1], re.I)):
             issues.append({"code": "new_root_status_name", "path": name})
         raw = read_bytes(name)
@@ -114,7 +171,7 @@ def evaluate(base, head, changes, read_bytes, policy):
             issues.append({"code": "possible_secret", "path": name})
         if BULK_INLINE.search(text):
             issues.append({"code": "bulk_inline_payload", "path": name})
-        if name in ("AGENTS.md", "CLAUDE.md"):
+        if canonical in ("agents.md", "claude.md"):
             if not all(x in text for x in ("docs/ENGINEERING_CORE.md", CURRENT_ID, SOP_ID, "候选")):
                 issues.append({"code": "shared_entry_authority", "path": name})
         checked.append({"path": name, "bytes": len(raw)})
@@ -133,6 +190,7 @@ def evaluate(base, head, changes, read_bytes, policy):
             "legacy_root_navigation_debt": max(0, len(after) - policy["max_root_navigation"]),
             "declared_repo_02_views": views, "drive_02_view_count": "UNKNOWN",
             "current_sop_counted_separately": True, "untouched_history_secret_scanned": False,
+            "path_contract": "ASCII_POSIX; casefold comparison; no backslash/Unicode/trailing-dot aliases",
             "drive_gate_enforced": False, "github_required_check_setting_verified": False,
             "semantic_review_or_deployment_accepted": False}
 
