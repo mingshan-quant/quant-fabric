@@ -2,12 +2,12 @@
   "schema": "qf.r19-entry-author-validation.v1",
   "ok": true,
   "issues": [],
-  "local_link_targets_checked": 91,
+  "local_link_targets_checked": 108,
   "files": [
     {
       "path": "README.md",
-      "bytes": 5364,
-      "sha256": "6a0d08e3b2b541be788272ad6788d9667fc3ca4d54c6b08b90cc9df5a25e3941"
+      "bytes": 2926,
+      "sha256": "14d18a614f2836f28068e8e4c1021bc33436e97a8db5aa3bff0cd4ef6a764bbc"
     },
     {
       "path": "AGENTS.md",
@@ -21,13 +21,13 @@
     },
     {
       "path": "ROLES_SCOREBOARD.md",
-      "bytes": 11085,
-      "sha256": "9d429e65baf7fc086ef88f7b48d16933c1147bc805847ae1a590bb3f703ccbdf"
+      "bytes": 11516,
+      "sha256": "eaf181418500d3a3c26b708b156d3907c04e3706c56033a5837fd6c3c9597561"
     },
     {
       "path": "docs/CURRENT_STATE.md",
-      "bytes": 915,
-      "sha256": "307202bc0a956b9c750e371e513e4a27fb03ff945f584a9208e0807e57d12617"
+      "bytes": 1011,
+      "sha256": "90cebebabf029092a7a744ecd62380be1d462c6b0875d899d131edb3841dbea7"
     },
     {
       "path": "docs/ENGINEERING_CORE.md",
@@ -55,39 +55,19 @@
       "sha256": "32bb324ecb4baa1f99c107954f8283e37a7a81350ea9dca0f57a45a74e5183a4"
     },
     {
-      "path": "docs/K_PUBLISHED_SOURCE_CANDIDATE.md",
-      "bytes": 4227,
-      "sha256": "5589d8e0aa7fd872b02a6f4469adadaef2ca9ec515b8d5707cf21a745fe9d6fd"
-    },
-    {
-      "path": "docs/M_ORIGINAL_SOURCE_ARCHIVE.md",
-      "bytes": 2763,
-      "sha256": "17142bb4485728f9185b8d9c5c707775d8110d99ac05f767dad1fbfac9032892"
-    },
-    {
-      "path": "docs/RUN73_SOURCE_ARCHIVE.md",
-      "bytes": 2834,
-      "sha256": "043ece24e266b51808bd8f680725ad2fb7e0b5c89a8095e7351a8d25c5e728c5"
+      "path": "docs/HISTORY.md",
+      "bytes": 8046,
+      "sha256": "4f362263756fb0fbaf7b2497e858b9e6d31a01a6e7de0ac2375ef2b36680bda8"
     },
     {
       "path": "docs/R25_RUN102_SOURCE_ARCHIVE.md",
-      "bytes": 2584,
-      "sha256": "9bb62a7edf8dfb99c1556184f14ba9e642c957307419781dfc044951cf9470fe"
+      "bytes": 2616,
+      "sha256": "1a77bff6713cc5db65257f5bce15e602eb2d1c2899ececa3361732792c7ec9b4"
     },
     {
       "path": "docs/RELEASE_PROVENANCE_GAP_R19.md",
-      "bytes": 3861,
-      "sha256": "cf2cb2e038add9a98b55b7336f545a00e9a3c0c8bf57cc99276af7c757a388de"
-    },
-    {
-      "path": "docs/ROOT341_SOURCE_CANDIDATE.md",
-      "bytes": 4059,
-      "sha256": "db6ef4448f5deaa4ca3cb2e3348ee8767ab9b21de097e3061e8c19cfa3564651"
-    },
-    {
-      "path": "docs/WORKER213_SOURCE_CANDIDATE.md",
-      "bytes": 4819,
-      "sha256": "0de0ff3325bcb7b9de85b69d1fa0d2d218717e179e4129bd32843c014563367e"
+      "bytes": 3893,
+      "sha256": "e31d025d883dc2b2ffe7ffaf788b1793bd22514cb227e3001142abbb57dfcbd6"
     },
     {
       "path": "docs/sop/SOP-2.20-CORE-CANDIDATE.md",
@@ -100,9 +80,69 @@
       "sha256": "8fe38e42f8f2b4f5475ac99174e7643c38d403303dbc83ae95c971ac4cb1c7d1"
     },
     {
+      "path": "docs/archive/source-pre-r39-559bb725/K_PUBLISHED_SOURCE_CANDIDATE.md",
+      "bytes": 4227,
+      "sha256": "5589d8e0aa7fd872b02a6f4469adadaef2ca9ec515b8d5707cf21a745fe9d6fd"
+    },
+    {
+      "path": "docs/archive/source-pre-r39-559bb725/M_ORIGINAL_SOURCE_ARCHIVE.md",
+      "bytes": 2763,
+      "sha256": "17142bb4485728f9185b8d9c5c707775d8110d99ac05f767dad1fbfac9032892"
+    },
+    {
+      "path": "docs/archive/source-pre-r39-559bb725/ROOT341_SOURCE_CANDIDATE.md",
+      "bytes": 4059,
+      "sha256": "db6ef4448f5deaa4ca3cb2e3348ee8767ab9b21de097e3061e8c19cfa3564651"
+    },
+    {
+      "path": "docs/archive/source-pre-r39-559bb725/RUN73_SOURCE_ARCHIVE.md",
+      "bytes": 2834,
+      "sha256": "043ece24e266b51808bd8f680725ad2fb7e0b5c89a8095e7351a8d25c5e728c5"
+    },
+    {
+      "path": "docs/archive/source-pre-r39-559bb725/WORKER207_SOURCE_CANDIDATE.md",
+      "bytes": 4161,
+      "sha256": "505b1551321344da39e3aa49784c4d38b391504b9795b0ae2da25ce9542685f3"
+    },
+    {
+      "path": "docs/archive/source-pre-r39-559bb725/WORKER208_SOURCE_CANDIDATE.md",
+      "bytes": 1934,
+      "sha256": "1facc758723801b6632b0dcccc9e6c348113995f9108d4341366722eac81fe4f"
+    },
+    {
+      "path": "docs/archive/source-pre-r39-559bb725/WORKER209_SOURCE_CANDIDATE.md",
+      "bytes": 1215,
+      "sha256": "6d65318bb7c906a3d1b343ad1ddf3c412fd859d710033213daa322bcfcd147bb"
+    },
+    {
+      "path": "docs/archive/source-pre-r39-559bb725/WORKER210_SOURCE_CANDIDATE.md",
+      "bytes": 1132,
+      "sha256": "2000f5b857b782a2e66abb4ba5e3a3766046a7e512f5dd23933f794584e3b3a4"
+    },
+    {
+      "path": "docs/archive/source-pre-r39-559bb725/WORKER211_SOURCE_CANDIDATE.md",
+      "bytes": 879,
+      "sha256": "d0f13c52290e7a6046e28340fbefef1e8173a02d8c2113fecd3f1e4533042e43"
+    },
+    {
+      "path": "docs/archive/source-pre-r39-559bb725/WORKER212_SOURCE_CANDIDATE.md",
+      "bytes": 2202,
+      "sha256": "fb8663a29c9f6c9d30496e42d01e1c561ebe63a8f4929afde0afbddbeb85b8c7"
+    },
+    {
+      "path": "docs/archive/source-pre-r39-559bb725/WORKER213_SOURCE_CANDIDATE.md",
+      "bytes": 4819,
+      "sha256": "0de0ff3325bcb7b9de85b69d1fa0d2d218717e179e4129bd32843c014563367e"
+    },
+    {
+      "path": "docs/archive/source-pre-r39-559bb725/DOCS_ENTRY_VALIDATION.original.json",
+      "bytes": 4395,
+      "sha256": "0ac1b735cc616669f8f78143d00eeffa712bbcce034dc585f5fb8511672cf6e5"
+    },
+    {
       "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "bytes": 13053,
-      "sha256": "994d8c91fd94d174ed70ba4304dd88d44dd753bbcdb72d5036485f30f65a9f1f"
+      "bytes": 17023,
+      "sha256": "2caa826c3bbf49fee03bbd3331afb949a1c21b2ca107f8eb06e0b9e3d0d05992"
     },
     {
       "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",
@@ -111,13 +151,13 @@
     },
     {
       "path": "tools/validate_current_entry.py",
-      "bytes": 9766,
-      "sha256": "b4082e610f4e871fb2c8dae77fddc47e615ab4bd209b0c67e7fd5050975e0514"
+      "bytes": 11727,
+      "sha256": "70ce7b18c4d24261ee53ae334f80c663638d58598e263ce940b333d30c5695d6"
     },
     {
       "path": "tests/test_entry_contract.py",
-      "bytes": 3567,
-      "sha256": "c6f3a51fe48a52c3e5f30fa0fad9d90c294c29402e1fc0a0ce99f8cda20ad703"
+      "bytes": 8406,
+      "sha256": "a3b221ef799c0d92e910bf3040240eea83d5fe3f45b1708de9bf5ac74331afc5"
     },
     {
       "path": ".github/workflows/entry-contract.yml",
@@ -129,6 +169,9 @@
   "scope": "offline_navigation_and_candidate_only",
   "historical_test_bytes_unchanged": true,
   "historical_tests_reclassified_as_current_acceptance": false,
+  "historical_source_documents": 11,
+  "historical_source_bytes_preserved": true,
+  "historical_author_record_preserved": true,
   "cold_reads_accepted": 0,
   "SOP220_adopted": false,
   "runtime_calls": 0,

@@ -431,7 +431,7 @@ def project_research_operating_v1(view, *, as_of):
     return result
 
 
-def render_research_operating_v1(report, *, test_draft=False):
+def render_research_operating_v1(report, *, test_draft=False, frontpage=False):
     """One screen, six blocks from exactly the persisted new snapshot, no sender."""
     view = report["research_operating_v1"]
     if view.get("schema") != RI_SCHEMA:
@@ -483,7 +483,85 @@ def render_research_operating_v1(report, *, test_draft=False):
         "   首阻塞：" + text(view["first_blocker"], 230) + "；下一步：" + text(view["next_action"], 160),
         "详情：" + text(report.get("report_id"), 65) + " 同源JSON；来源投影SHA256="
             + text(view["projection_sha256"], 64) + "。"]
+    if frontpage:
+        lines[:0] = frontpage_research_operating_v1(report)["lines"] + [""]
     rendered = "\n".join(lines) + "\n"
     if len(rendered) > 3900:
         raise ValueError("RI_RENDER_BOUND")
     return rendered
+
+
+def frontpage_research_operating_v1(report):
+    """Six display lines from the same persisted daily JSON; never a ledger.
+
+    The original collector does not bind R39 completion receipts, automatic-new
+    task classification, independently qualified round trips or Owner actions.
+    Keep these UNKNOWN even when a supplied status/floor or order count is
+    positive. This function cannot accept extra receipts or turn CI into passes.
+    Main must separately adopt this renderer in the original five-file closure.
+    """
+    view = _ri_json(_ri_dump(report["research_operating_v1"]), limit=2_000_000)
+    if view.get("schema") != RI_SCHEMA:
+        raise ValueError("RI_FRONT_SCHEMA")
+    digest = view.pop("projection_sha256", None)
+    if type(digest) is not str or hashlib.sha256(_ri_dump(view)).hexdigest() != digest:
+        raise ValueError("RI_FRONT_SOURCE_HASH")
+    observed = _ri_time(view["observed_at"])
+    start, end = (_ri_time(view["window"][key]) for key in ("start", "end"))
+    if end > observed or (end - start).total_seconds() != 86400:
+        raise ValueError("RI_FRONT_WINDOW")
+
+    def text(value, limit=130):
+        value = "UNKNOWN" if value in (None, "") else str(value)
+        return "".join(" " if ord(c) < 32 or c in "\u2028\u2029" else c
+                       for c in value)[:limit]
+
+    activity, counts = view["research_activity"], view["counts"]
+    effective = counts.get("effective_bytes")
+    if effective is not None:
+        _ri_count(effective)
+    # This is time since a known observation transition, not proven fault onset.
+    dwell = None
+    transition = activity.get("transition_started_at")
+    if (transition and activity.get("transition_key")
+            and view.get("first_blocker") == activity.get("first_blocker")
+            and view.get("first_blocker")):
+        began, activity_at = _ri_time(transition), _ri_time(activity["as_of"])
+        if began > activity_at or activity_at > observed:
+            raise ValueError("RI_FRONT_TRANSITION_TIME")
+        dwell = int((activity_at - began).total_seconds())
+    retry = (activity.get("retry_at") if activity.get("state") == "waiting"
+             and activity.get("waiting_valid") is True else None)
+    if retry and _ri_time(retry) <= _ri_time(activity["as_of"]):
+        raise ValueError("RI_FRONT_RETRY_TIME")
+    metrics = {
+        "round_completion": None, "floor_completion": None,
+        "automatic_new_research_24h": None, "simulated_round_trips": None,
+        "real_round_trips": None, "owner_interventions": None,
+        "blocker_dwell_seconds": None,
+        "blocker_observed_dwell_seconds": dwell,
+        "unknown_reason": "ORIGINAL_DAILY_JSON_HAS_NO_INDEPENDENT_RECEIPT_BINDING",
+    }
+    health = view["intake"].get("current_health") or {}
+    lines = [
+        "工蜂：" + text(view.get("producer_id"), 48) + "；收包" + text(health.get("state"), 12)
+            + "；本轮交付UNKNOWN/5，一楼UNKNOWN/5",
+        "研究：" + text(activity.get("state"), 16)
+            + "；24h自动新研究UNKNOWN；模拟／真单回合UNKNOWN／UNKNOWN",
+        "今日有效产出：" + text(effective, 24) + "B（签收摘要；独立复现／经济资格UNKNOWN）"
+            + "；原日窗" + text(view["window"]["start"], 30) + "→" + text(view["window"]["end"], 30),
+        "首阻塞：" + text(view.get("first_blocker"), 180)
+            + "；停留UNKNOWN秒；状态已观测" + text(dwell, 16) + "秒",
+        "下一事件与时间：" + text(view.get("next_action"), 140) + "；时间" + text(retry, 30),
+        "负责者：" + text(activity.get("owner"), 80)
+            + "；Owner介入UNKNOWN次；事实观察" + text(view["observed_at"], 30),
+    ]
+    if len(("\n".join(lines) + "\n").encode("utf-8")) > 8192:
+        raise ValueError("RI_FRONT_BYTE_CAP")
+    return {
+        "lines": lines, "metrics": metrics, "source_report_id": report.get("report_id"),
+        "source_projection_sha256": digest, "observed_at": view["observed_at"],
+        "window": view["window"],
+        "window_knowledge_cutoff": view.get("window_knowledge_cutoff"),
+        "scope": "DISPLAY_OF_ORIGINAL_DAILY_JSON_NOT_NEW_AUTHORITY",
+    }

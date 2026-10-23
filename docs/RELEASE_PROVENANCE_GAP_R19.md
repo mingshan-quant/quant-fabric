@@ -2,7 +2,7 @@
 
 本页保留CP148及`ccf383ae72b81acd4e3eba7f6f269e0ced70914e`的固定Git基线对账；表内“main”均指该历史切面，不能当作当前main树或运行状态。仓库ID1400728485/Private由原连接器实核。
 
-后续已合的Worker207文本来源、353项清单、排除项及确定性CI范围见[Worker207源码候选与原件映射](WORKER207_SOURCE_CANDIDATE.md)。Source入Git不代完整可重建、签名、加载或研究采用；当前实际机器与CI回证读02及原事件。
+后续已合的Worker207文本来源、353项清单、排除项及确定性CI范围见[Worker207源码候选与原件映射](archive/source-pre-r39-559bb725/WORKER207_SOURCE_CANDIDATE.md)。Source入Git不代完整可重建、签名、加载或研究采用；当前实际机器与CI回证读02及原事件。
 
 | 对象 | 有源字节与身份 | 来源差额 |
 |---|---|---|
