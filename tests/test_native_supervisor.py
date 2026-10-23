@@ -74,6 +74,27 @@ class Fixture(unittest.TestCase):
             return self.supervisor.plan(self.record)
 
 
+class StderrBoundary(unittest.TestCase):
+    def test_normal_file_stays_in_state(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(n.os, "dup2") as duplicate:
+            n._sandbox_stderr(Path(directory), os.getuid())
+            self.assertEqual((Path(directory)/"native_stderr.log").stat().st_mode & 0o777, 0o600)
+            self.assertEqual(duplicate.call_args.args[1], 2)
+
+    def test_symlink_fifo_and_hardlink_are_rejected_before_dup(self):
+        for kind in ("symlink", "fifo", "hardlink"):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as directory, patch.object(n.os, "dup2") as duplicate:
+                base = Path(directory); target = base/"native_stderr.log"
+                original = base/"original"; original.write_bytes(b"preserve")
+                if kind == "symlink": target.symlink_to(original)
+                elif kind == "fifo": os.mkfifo(target, 0o600)
+                else: os.link(original, target)
+                with self.assertRaises((OSError, n.ContractError)):
+                    n._sandbox_stderr(base, os.getuid())
+                duplicate.assert_not_called()
+                self.assertEqual(original.read_bytes(), b"preserve")
+
+
 class Plans(Fixture):
     def test_plan_has_hard_limits_and_only_one_writable_bind(self):
         plan = self.plan(); args = plan["argv"]; bw = plan["bwrap_argv"]
@@ -87,6 +108,8 @@ class Plans(Fixture):
         self.assertFalse(any("RestrictSUIDSGID=" in arg for arg in args))
         self.assertIn("--property=NoNewPrivileges=yes", args)
         self.assertFalse(any("--property=IPAddress" in arg for arg in args))
+        self.assertIn("--property=RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK", args)
+        self.assertIn("--property=StandardError=journal", args)
         self.assertFalse(any("ProtectKernelTunables=" in arg for arg in args))
         self.assertEqual(bw.count("--bind"), 1)
         self.assertEqual(bw[bw.index("--bind")+2], "/state")
