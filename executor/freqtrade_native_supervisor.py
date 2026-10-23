@@ -234,11 +234,15 @@ class NativeSupervisor:
             "MemoryAccounting": "yes", "MemoryMax": str(l.memory_bytes), "MemoryLimit": str(l.memory_bytes), "MemorySwapMax": "0",
             "CPUAccounting": "yes", "CPUQuota": f"{l.cpu_millis/10:g}%", "TasksAccounting": "yes",
             "TasksMax": str(l.pids), "NoNewPrivileges": "yes", "CapabilityBoundingSet": "CAP_SETUID CAP_SETGID CAP_NET_ADMIN",
-            "RestrictSUIDSGID": "yes", "ProtectHome": "yes",
+            # The deployed systemd D-Bus API rejects RestrictSUIDSGID. The
+            # permanent UID/capability drop, NNP and read-only mounts are
+            # mandatory independent checks below, not an optional property.
+            "ProtectHome": "yes",
             "RestrictAddressFamilies": "AF_INET AF_INET6 AF_UNIX",
             "UMask": "0077", "LimitCORE": "0", "LimitNOFILE": "1024", "StandardInput": "null",
-            "StandardOutput": "null", "StandardError": "null", "IPAddressDeny": "any",
-            "IPAddressAllow": " ".join(l.allowed_binance_ips)}
+            # Host canaries proved systemd IP filters ineffective here. The
+            # exact owner-UID firewall and six live denials are mandatory.
+            "StandardOutput": "null", "StandardError": "null"}
         argv = ["/usr/bin/systemd-run", "--quiet", "--unit="+unit]
         argv += ["--property="+k+"="+v for k, v in properties.items()]
         argv += ["--", "/usr/bin/env", "-i"] + [k+"="+v for k, v in ENVIRONMENT.items()]
