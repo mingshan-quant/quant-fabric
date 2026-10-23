@@ -135,10 +135,14 @@ class Client(unittest.TestCase):
         with self.assertRaisesRegex(ContractError,"file_boundary"):c.stable_read(self.site,"requirements.txt",2)
 
     def test_opaque_sensitive_literals_private_keys_and_credential_url_rejected(self):
+        # Build public synthetic negative strings at runtime; no real secret or
+        # private-key header is kept as repository material.
+        synthetic = b'SYNTHETIC-BUT-' + b'NOT-A-PLACEHOLDER'
+        key_header = b'-----BEGIN ' + b'PRIVATE KEY-----'
         for raw in (b"\x00binary",b"\xff",b'\xef\xbb\xbfprint(1)',
-                    b'api_key="SYNTHETIC-BUT-NOT-A-PLACEHOLDER"',
+                    b'api_key="' + synthetic + b'"',
                     b'password = "do-not-log"',b"https://username:password@example.test/",
-                    b"-----BEGIN PRIVATE KEY-----"):
+                    key_header):
             with self.subTest(raw=raw[:20]),self.assertRaises(ContractError):c.text_only(raw)
         for raw in (b'api_key="CHANGEME"',b'api_key=""',b'api_key="<LOCAL>"',b'api_key="ENV:PRIVATE"'):
             c.text_only(raw)
