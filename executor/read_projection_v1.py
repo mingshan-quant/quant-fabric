@@ -260,6 +260,13 @@ class ReadProjection:
             "reconcile": {"state": current["reconcile_state"] if current else "UNKNOWN",
                 "source_at": reconcile_at, "scope": "RUN_LOCAL_ACCOUNTING_NOT_LIVE_ACCOUNT",
                 "events": [current] if current else []}}
+        # Preserve the published no-consumer contract byte shape. Native
+        # extensions exist only for an explicitly bound consumer ledger.
+        if self.consumer_db is None:
+            for key in ("native_observations", "result_events", "result_sources",
+                        "result_truncated", "historical_dryrun_event_recorded"):
+                result["simulation"].pop(key)
+            result["reconcile"].pop("scope")
         if len(json.dumps(result, ensure_ascii=False, allow_nan=False).encode()) > MAX_BYTES:
             raise ContractError("read_projection_byte_limit")
         return result
