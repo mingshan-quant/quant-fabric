@@ -2,7 +2,7 @@
 
 本层仅归档冻结的 R25 RUN102、Native10 和薄入口代码身份。Source构建、全角色校验、暂存、Native接纳、活消费者加载、任务执行与成本消费分别取证；本层不签发、部署或改变原账。实际运行、资源和下一门始终读[02唯一当前](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)。
 
-[来源清单](../evidence/R25-RUN102-source-forward.json)基于main `8dc6e9c9`／tree `76e0f60b`，叠加于[RUN73](RUN73_SOURCE_ARCHIVE.md)的101件原Source。只保存6件替换和1件新helper `research_expired_unemitted.py`，95件复用；不再复制整102树。冻结角色为36/32/34，总Source2144769B；profile `a194925f…`、implementation index `b3797936…`、RUN目录 `82eabb9c…`。新g `93732ffc…`仍受原131072B源码帽约束。原API f065、Worker、行情与策略facts未重建。
+[来源清单](../evidence/R25-RUN102-source-forward.json)基于main `8dc6e9c9`／tree `76e0f60b`，叠加于[RUN73](archive/source-pre-r39-559bb725/RUN73_SOURCE_ARCHIVE.md)的101件原Source。只保存6件替换和1件新helper `research_expired_unemitted.py`，95件复用；不再复制整102树。冻结角色为36/32/34，总Source2144769B；profile `a194925f…`、implementation index `b3797936…`、RUN目录 `82eabb9c…`。新g `93732ffc…`仍受原131072B源码帽约束。原API f065、Worker、行情与策略facts未重建。
 
 Native10仅替换g，另外9件同Source复用，代码目录 `6c15ed19…`，publication `1c7329bc…`、owners `a83d47d5…`。薄入口 `1cb86761…`与owner `4a39aa67…`为冻结Source；它们不证明新Native已接纳或原cron已切换。清单只含代码/构建身份及外部Source评审摘要引用，不含业务Task、Scope、Registry、签名、凭据或运行账本原件。
 

@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "policy_state": "AWAITING_INVENTORY",
+  "producer_id": "local-01-qfthin",
+  "source_commit": "BUILD_MATERIALIZES_ACTUAL_COMMIT",
+  "inventory_sha256": "",
+  "generated_at": "2026-10-23T11:42:06Z",
+  "expires_at": "2026-10-30T11:42:06Z",
+  "files": {},
+  "entrypoints": []
+}

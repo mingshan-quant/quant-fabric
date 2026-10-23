@@ -17,7 +17,7 @@ def definition(path):
     if not 0 < len(raw) <= 3000:
         raise ValueError("pipeline_byte_limit")
     text = raw.decode("utf-8")
-    stations, section, views, edges = {}, None, [], []
+    stations, section, views, edges, bridges = {}, None, [], [], []
     for row in text.splitlines():
         if row in ("## 生产", "## 管理"):
             section = row[3:]
@@ -58,6 +58,11 @@ def definition(path):
                 if not edge or edge[3] and not SAFE.fullmatch(edge[3]):
                     raise ValueError("edge_syntax")
                 edges.append((edge[1], edge[2], edge[3]))
+        match = re.fullmatch(r"<!-- bridges (.+) -->", row)
+        if match:
+            if bridges:
+                raise ValueError("duplicate_bridge_block")
+            bridges = match[1].split(",")
     if [sum(line == name for line in stations.values()) for name in ("生产", "管理")] != [6, 7]:
         raise ValueError("machine_count")
     if [sum(view["line"] == name for view in views) for name in ("生产", "管理")] != [7, 5]:
@@ -65,6 +70,13 @@ def definition(path):
     by_id = {view["id"]: view for view in views}
     if len(by_id) != len(views):
         raise ValueError("duplicate_view")
+    # Conditional cross-line paths are defined once in PIPELINE. They do not
+    # assert that every station is affected by a particular release.
+    if bridges != ["p*>m1:首断点", "m4>p*:受影响复验"]:
+        raise ValueError("required_cross_line_mapping")
+    production = [view["id"] for view in views if view["line"] == "生产"]
+    edges.extend((key, "m1", "首断点") for key in production)
+    edges.extend(("m4", key, "受影响复验") for key in production)
     usage = {}
     for view in views:
         for station, facet in view["members"]:
@@ -93,10 +105,22 @@ def definition(path):
     return raw, stations, views, edges
 
 
+def affected_views(path, station_ids):
+    """Map an original change's actual 13-ID impact set; absent stays UNKNOWN."""
+    _, stations, views, _ = definition(path)
+    if station_ids is None:
+        return None
+    if (type(station_ids) is not list or any(type(key) is not str for key in station_ids)
+            or len(set(station_ids)) != len(station_ids) or not set(station_ids) <= set(stations)):
+        raise ValueError("invalid_affected_station_ids")
+    return [view["id"] for view in views if any(key in station_ids for key, _ in view["members"])]
+
+
 def render(path):
     raw, _, views, edges = definition(path)
     output = [START, "", "[唯一工位源](PIPELINE.md) · SHA256 `" + hashlib.sha256(raw).hexdigest() + "`。",
-              "图示7生产/5管理展示组；status_v1仍为13条原机器记录。图存在不证明运行。", "", "```mermaid", "flowchart LR"]
+              "图示7生产/5管理展示组；status_v1仍为13条原机器记录。图存在不证明运行。",
+              "跨线边为首断点上报与条件复验；实际影响取原change/receipt的工位ID，未列UNKNOWN。", "", "```mermaid", "flowchart LR"]
     for line, group in (("生产", "production"), ("管理", "management")):
         output.append('  subgraph ' + group + '["' + line + '"]')
         for view in views:

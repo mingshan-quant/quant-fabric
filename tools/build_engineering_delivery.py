@@ -1,0 +1,72 @@
+"""Build fixed nonsecret engineering artifacts from an exact committed tree.
+
+No server, signing key, installation or runtime pointer mutation. The Main
+release controller separately verifies CI and supplies the compatibility facts.
+"""
+import argparse
+import io
+import json
+from pathlib import Path
+import re
+import subprocess
+import zipfile
+import hashlib
+
+CLIENT_FILES = ("producer/__init__.py", "producer/contract_v1.py",
+    "producer/pairing_client_v1.py", "producer/engineering_inventory_v1.py",
+    "producer/engineering_client_v1.py", "producer/market_compatibility_v1.py",
+    "producer/ENGINEERING_HANDOFF.md", "producer/engineering_inventory_spec.example.json")
+
+
+def raw_json(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+
+
+def build(repo, out, commit, compatibility_raw):
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("fixed_commit_required")
+    repo, out = Path(repo).resolve(), Path(out).absolute()
+    if out.exists() or out.parent.resolve(strict=True) != out.parent:
+        raise ValueError("create_only_real_parent")
+    def source(name):
+        raw = subprocess.check_output(["git", "show", commit + ":" + name], cwd=repo)
+        if len(raw) > 50_000:
+            raise ValueError("artifact_byte_limit")
+        return raw
+    files = {n: source(n) for n in CLIENT_FILES}
+    manifest = {"schema_version": 1, "source_commit": commit,
+        "files": {n: {"bytes": len(v), "sha256": hashlib.sha256(v).hexdigest()}
+                  for n, v in files.items()}, "stage": "PUBLISHED_CLIENT_NOT_B_ADOPTION"}
+    blob = io.BytesIO()
+    with zipfile.ZipFile(blob, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        for n, raw in sorted({**files, "CLIENT_MANIFEST.json": raw_json(manifest)}.items()):
+            info = zipfile.ZipInfo(n, date_time=(1980, 1, 1, 0, 0, 0))
+            info.external_attr = 0o100600 << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(info, raw)
+    policy = json.loads(source("producer/source_file_policy.template.json"))
+    policy["source_commit"] = commit
+    compat = json.loads(compatibility_raw)
+    if compat.get("schema_version") != 1 or compat.get("no_order_sent") is not True:
+        raise ValueError("compatibility_facts_required")
+    compat["source_commit"] = commit
+    assets = {"engineering_client_v1.zip": blob.getvalue(),
+              "source_file_policy.json": raw_json(policy),
+              "execution_compatibility_v1.json": raw_json(compat),
+              "CLIENT_MANIFEST.json": raw_json(manifest)}
+    if any(not 0 < len(raw) <= 50_000 for raw in assets.values()):
+        raise ValueError("artifact_byte_limit")
+    out.mkdir(mode=0o700)
+    for n, raw in assets.items():
+        with (out / n).open("xb") as f:
+            f.write(raw)
+    return {n: {"bytes": len(v), "sha256": hashlib.sha256(v).hexdigest()}
+            for n, v in assets.items()}
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--repo", required=True); p.add_argument("--out", required=True)
+    p.add_argument("--source-commit", required=True); p.add_argument("--compatibility", required=True)
+    a = p.parse_args()
+    print(json.dumps(build(a.repo, a.out, a.source_commit, Path(a.compatibility).read_bytes())))

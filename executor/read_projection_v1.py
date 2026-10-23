@@ -34,6 +34,8 @@ ARTIFACT_NAMES = frozenset({
     "contract_vectors_v1.json", "manifest_v1.schema.json", "INTERFACE.md",
     "git-index.json", "pairing_client_v1.py", "cross_contract_vectors_v1.json",
     "research_activity_v1.py",
+    "engineering_inventory_v1.py", "engineering_client_v1.py", "engineering_client_v1.zip",
+    "source_file_policy.json", "execution_compatibility_v1.json", "ENGINEERING_HANDOFF.md",
 })
 ENVELOPE_KEYS = frozenset({"schema_version", "domain", "method", "path", "query",
                            "producer_id", "generated_at", "nonce", "signature"})
@@ -279,8 +281,46 @@ class ReadProjection:
             return [], [], "UNKNOWN"
 
 
+def engineering_receipts(directory, producer_id):
+    """Only bounded review receipts from two fixed stores; never source bodies."""
+    empty = {"state": "NOT_INITIALIZED", "inventories": [], "sources": []}
+    root = Path(directory).absolute() / producer_id
+    if not root.exists():
+        return empty
+    try:
+        if root.resolve(strict=True) != root or not root.is_dir():
+            raise ContractError("read_source_engineering_boundary")
+        output = {"state": "AVAILABLE", "inventories": [], "sources": []}
+        for kind, fields, digest_key in (
+                ("inventories", {"receipt_id", "inventory_sha256", "status"}, "inventory_sha256"),
+                ("sources", {"receipt_id", "archive_sha256", "manifest_sha256", "status"}, "archive_sha256")):
+            parent = root / kind
+            if not parent.exists():
+                continue
+            if parent.resolve(strict=True) != parent or not parent.is_dir():
+                raise ContractError("read_source_engineering_boundary")
+            children = []
+            for child in parent.iterdir():
+                children.append(child)
+                if len(children) > 8:
+                    raise ContractError("read_source_engineering_count")
+            for child in sorted(children):
+                if (not re.fullmatch(r"[0-9a-f]{64}", child.name)
+                        or child.resolve(strict=True) != child or not child.is_dir()):
+                    raise ContractError("read_source_engineering_boundary")
+                row = _json(_file_snapshot(child / "receipt.json"))
+                if (set(row) != fields or row.get(digest_key) != child.name
+                        or row.get("status") != "RECEIVED_FOR_REVIEW"
+                        or any(type(x) is not str or len(x) > 128 for x in row.values())):
+                    raise ContractError("read_source_engineering_receipt")
+                output[kind].append(row)
+        return output
+    except (OSError, ContractError, ValueError):
+        return {**empty, "state": "UNAVAILABLE"}
+
+
 def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
-                       producer_id="local-01-qfthin", consumer_db=None, clock=None):
+                       producer_id="local-01-qfthin", consumer_db=None, engineering_root=None, clock=None):
     """Main opts into its original app; freeze only exact approved artifact names.
 
     Artifact index is public metadata. File bytes require the same registered
@@ -342,6 +382,10 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
     async def status_view(request: Request):
         raw = await guard(request)
         result = safe(lambda: projection.snapshot(raw))
+        if engineering_root is not None:
+            result["engineering_receipts"] = engineering_receipts(engineering_root, producer_id)
+            if len(json.dumps(result, ensure_ascii=False, allow_nan=False).encode()) > MAX_BYTES:
+                raise HTTPException(status_code=503, detail="read_projection_byte_limit")
         return Response(json.dumps(result, ensure_ascii=False, allow_nan=False), media_type="application/json",
                         headers={"Cache-Control": "no-store"})
 

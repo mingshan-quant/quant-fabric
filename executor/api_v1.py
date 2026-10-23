@@ -96,6 +96,28 @@ def attach(app, project_root):
     discovery = {}
     app.include_router(router(store, discovery))
     app.openapi_schema = None
+    engineering_root = None
+    app.state.research_engineering_status = "DISABLED"
+    if os.environ.get("QF_RESEARCH_ENGINEERING_V1") == "1":
+        try:
+            from executor.engineering_policy_v1 import PolicySourceReceiver, PRODUCER
+            from executor.engineering_inventory_v1 import InventoryReviewReceiver
+            from executor.engineering_source_v1 import source_router
+            from executor.read_projection_v1 import _file_snapshot
+            release = Path(__file__).resolve().parents[1]
+            directory = project_root / "14_ledgers/research_engineering_v1"
+            source_receiver = PolicySourceReceiver(directory, store.key,
+                _file_snapshot(release / "source_file_policy.json"),
+                source_commit=os.environ.get("QF_RESEARCH_READ_SOURCE_COMMIT", ""))
+            inventory_receiver = InventoryReviewReceiver(directory, store.key, producer_id=PRODUCER)
+            app.include_router(source_router(source_receiver, inventory_receiver=inventory_receiver))
+            app.openapi_schema = None
+            engineering_root = directory
+            app.state.research_engineering_status = source_receiver.policy["policy_state"]
+        except Exception:
+            # An unavailable engineering handoff cannot take down original intake.
+            # No exception values, paths, source text or credentials are logged.
+            app.state.research_engineering_status = "UNAVAILABLE_CHECK_FIXED_RELEASE"
     # Observation/delivery are optional and cannot stop original intake startup.
     # Only Main's fixed release files are eligible; no request supplies a path.
     app.state.research_read_status = "DISABLED"
@@ -119,6 +141,15 @@ def attach(app, project_root):
                 "cross_contract_vectors_v1.json": release / "producer/cross_contract_vectors_v1.json",
                 "research_activity_v1.py": release / "producer/research_activity_v1.py",
             }
+            if os.environ.get("QF_RESEARCH_ENGINEERING_V1") == "1":
+                artifacts.update({
+                    "engineering_inventory_v1.py": release / "producer/engineering_inventory_v1.py",
+                    "engineering_client_v1.py": release / "producer/engineering_client_v1.py",
+                    "engineering_client_v1.zip": release / "engineering_client_v1.zip",
+                    "source_file_policy.json": release / "source_file_policy.json",
+                    "execution_compatibility_v1.json": release / "execution_compatibility_v1.json",
+                    "ENGINEERING_HANDOFF.md": release / "producer/ENGINEERING_HANDOFF.md",
+                })
             consumer_db = None
             configured = os.environ.get("QF_RESEARCH_CONSUMER_DB", "")
             if configured:
@@ -128,6 +159,7 @@ def attach(app, project_root):
                         or ".." in consumer_db.parts):
                     raise ValueError("consumer_read_path_boundary")
             index = attach_read_routes(app, store.db, artifact_files=artifacts, consumer_db=consumer_db,
+                               engineering_root=engineering_root,
                                source_commit=os.environ.get("QF_RESEARCH_READ_SOURCE_COMMIT", ""))
             row = index["files"]["cross_contract_vectors_v1.json"]
             discovery["cross"] = {**row, "file": "cross_contract_vectors_v1.json",

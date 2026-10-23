@@ -10,6 +10,7 @@ on:
       - 'tests/test_cross_contracts_v1.py'
       - 'tests/test_research_activity_v1.py'
       - 'tests/test_reporting_intake_v1.py'
+      - 'tests/test_reporting_frontpage_v1.py'
       - 'tests/test_research_summary_v2.py'
       - 'tests/test_freqtrade_consumer.py'
       - 'tests/test_freqtrade_runtime_candidate.py'
@@ -22,6 +23,12 @@ on:
       - 'tests/test_read_projection_v1.py'
       - 'tests/test_engineering_source_v1.py'
       - 'tests/test_engineering_inventory_v1.py'
+      - 'tests/test_engineering_client_v1.py'
+      - 'tests/test_engineering_handoff_gate_v1.py'
+      - 'tests/test_compatibility_refresh_v1.py'
+      - 'tests/test_engineering_client_e2e.py'
+      - 'tests/test_engineering_delivery_build.py'
+      - 'tools/build_engineering_delivery.py'
       - 'PIPELINE.md'
       - 'tests/test_paper_bot.py'
       - 'tests/test_live_once_offline.py'
@@ -50,6 +57,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_cross_contracts_v1.py -v
           /usr/bin/python3 -I -B tests/test_research_activity_v1.py -v
           /usr/bin/python3 -I -B tests/test_reporting_intake_v1.py -v
+          /usr/bin/python3 -I -B tests/test_reporting_frontpage_v1.py -v
           /usr/bin/python3 -I -B tests/test_research_summary_v2.py -v
           /usr/bin/python3 -I -B tests/test_freqtrade_consumer.py -v
           /usr/bin/python3 -I -B tests/test_freqtrade_runtime_candidate.py -v
@@ -63,6 +71,11 @@ jobs:
         run: |
           /usr/bin/python3 -I -B tests/test_engineering_source_v1.py -v
           /usr/bin/python3 -I -B tests/test_engineering_inventory_v1.py -v
+          /usr/bin/python3 -I -B tests/test_engineering_client_v1.py -v
+          /usr/bin/python3 -I -B tests/test_engineering_handoff_gate_v1.py -v
+          /usr/bin/python3 -I -B tests/test_compatibility_refresh_v1.py -v
+          /usr/bin/python3 -I -B tests/test_engineering_client_e2e.py -v
+          /usr/bin/python3 -I -B tests/test_engineering_delivery_build.py -v
       - name: Paper state and user-run LIVE preparation with fake exchange
         run: |
           /usr/bin/python3 -I -B tests/test_paper_bot.py -v

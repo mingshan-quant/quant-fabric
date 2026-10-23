@@ -50,8 +50,23 @@ class PipelineProjection(unittest.TestCase):
         self.assertEqual(views[2]["members"], [("cost_verdict", "verdict")])
         self.assertEqual(views[10]["members"], [("release_regression", None), ("evidence_followup", None)])
         self.assertEqual(views[11]["members"], [("knowledge_adoption", None), ("next_improvement", None)])
-        self.assertEqual({edge for edge in edges if edge[2]},
-            {("p3", "p1", "淘汰"), ("p7", "p1", "反馈"), ("p7", "p6", "独立运行")})
+        self.assertTrue({("p3", "p1", "淘汰"), ("p7", "p1", "反馈"), ("p7", "p6", "独立运行")} <= set(edges))
+        self.assertTrue({(f"p{i}", "m1", "首断点") for i in range(1, 8)} <= set(edges))
+        self.assertTrue({("m4", f"p{i}", "受影响复验") for i in range(1, 8)} <= set(edges))
+
+    def test_release_impacts_map_actual_machine_ids_and_absence_stays_unknown(self):
+        self.assertIsNone(diagram.affected_views(ROOT / "PIPELINE.md", None))
+        self.assertEqual(diagram.affected_views(ROOT / "PIPELINE.md", ["cost_verdict", "hub_intake"]), ["p2", "p3", "p5"])
+        self.assertEqual(diagram.affected_views(ROOT / "PIPELINE.md", ["release_regression"]), ["m4"])
+        for ids in (["p2"], ["unknown"], ["hub_intake", "hub_intake"], "hub_intake"):
+            with self.subTest(ids=ids), self.assertRaises(ValueError):
+                diagram.affected_views(ROOT / "PIPELINE.md", ids)
+
+    def test_required_cross_line_mapping_cannot_be_missing_or_renamed(self):
+        for before, after in (("<!-- bridges p*>m1:首断点,m4>p*:受影响复验 -->", ""),
+                              ("p*>m1:首断点", "p*>m2:首断点"), ("m4>p*:受影响复验", "m3>p*:受影响复验")):
+            with self.subTest(after=after), self.assertRaisesRegex(ValueError, "cross_line"):
+                self.mutated(before, after)
 
     def test_status_remains_strict_original_top_level_and_does_not_invent_business_passes(self):
         value = status.project_status([], generated_at="2026-10-23T02:00:00Z",
@@ -95,7 +110,7 @@ class PipelineProjection(unittest.TestCase):
 
     def test_dropped_link_ambiguous_split_and_missing_metadata_fail(self):
         for before, after in (("p1>p2,", ""), ("cost_verdict/verdict", "cost_verdict/backtest"),
-                              ("| 生成/去重/两次耗尽与自然触发/恢复 |", "| |")):
+                              ("| 去重/两次耗尽与自然触发/恢复 |", "| |")):
             with self.subTest(after=after), self.assertRaises(ValueError):
                 self.mutated(before, after)
 

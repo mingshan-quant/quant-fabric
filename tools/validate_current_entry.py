@@ -17,10 +17,13 @@ ACTIVE_DOCS = (
     "README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.md", "docs/CURRENT_STATE.md",
     "docs/ENGINEERING_CORE.md", "docs/HANDOFF.md", "docs/OPERATING_BOUNDARIES.md",
     "docs/REBUILD.md", "docs/VERSION_RELATIONSHIP.md",
-    "docs/K_PUBLISHED_SOURCE_CANDIDATE.md", "docs/M_ORIGINAL_SOURCE_ARCHIVE.md", "docs/RUN73_SOURCE_ARCHIVE.md", "docs/R25_RUN102_SOURCE_ARCHIVE.md", "docs/RELEASE_PROVENANCE_GAP_R19.md", "docs/ROOT341_SOURCE_CANDIDATE.md", "docs/WORKER213_SOURCE_CANDIDATE.md",
+    "docs/HISTORY.md", "docs/R25_RUN102_SOURCE_ARCHIVE.md", "docs/RELEASE_PROVENANCE_GAP_R19.md",
     "docs/sop/SOP-2.20-CORE-CANDIDATE.md",
     "docs/sop/SOP-2.20-APPENDIX-CANDIDATE.md",
 )
+
+# One reviewed move set: source custody only, never new operating acceptance.
+HISTORY_ARCHIVE_SHA = "40a9f4aa0c4fdb05c1d9f670e93628660d33cd5820f6c41209159723861ca048"
 
 
 def source_file(root, name, bound=65536):
@@ -39,6 +42,40 @@ def source_file(root, name, bound=65536):
     if len(raw) != st.st_size:
         raise ValueError("changed_while_reading")
     return raw
+
+
+def historical_sources(root, index):
+    """Bind all eleven moved originals and the old author record, byte for byte.
+
+    Historical bodies keep their original docs-root link context; current
+    HISTORY supplies explicit reachable mappings. Only ACTIVE_DOCS are read as
+    present navigation. The prior acceptance test/record is never reclassified.
+    """
+    archive = index.get("historical_document_archive")
+    encoded = json.dumps(archive, ensure_ascii=False, sort_keys=True,
+                         separators=(",", ":"), allow_nan=False).encode("utf-8")
+    if hashlib.sha256(encoded).hexdigest() != HISTORY_ARCHIVE_SHA:
+        raise ValueError("history_archive_manifest_identity")
+    rows = archive["frozen_entries"]
+    if len(rows) != 11:
+        raise ValueError("history_archive_cardinality")
+    pins = []
+    for row in rows:
+        original = root / row["old_path"]
+        if original.exists() or original.is_symlink():
+            raise ValueError("historical_doc_still_at_current_root")
+        raw = source_file(root, row["archive_path"])
+        if len(raw) != row["bytes"] or hashlib.sha256(raw).hexdigest() != row["sha256"]:
+            raise ValueError("historical_document_identity")
+        pins.append({"path": row["archive_path"], "bytes": len(raw),
+                     "sha256": hashlib.sha256(raw).hexdigest()})
+    record = archive["prior_author_validation"]
+    raw = source_file(root, record["archive_path"])
+    if len(raw) != record["bytes"] or hashlib.sha256(raw).hexdigest() != record["sha256"]:
+        raise ValueError("historical_author_record_identity")
+    pins.append({"path": record["archive_path"], "bytes": len(raw),
+                 "sha256": hashlib.sha256(raw).hexdigest()})
+    return pins
 
 
 def utc(value):
@@ -129,6 +166,7 @@ def validate(root, check_record=True):
             or index.get("authority", {}).get("sop_file_id") != SOP_ID
             or index.get("sop220_candidate", {}).get("adopted") is not False):
         issues.append("source_index_contract")
+    pins.extend(historical_sources(root, index))
     sop = source_file(root, "docs/sop/OPERATING_PROFILE_SOP-2.19.md")
     if (len(sop) != 52295 or hashlib.sha256(sop).hexdigest()
             != "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"):
@@ -151,6 +189,9 @@ def validate(root, check_record=True):
             "scope": "offline_navigation_and_candidate_only",
             "historical_test_bytes_unchanged": legacy_unchanged,
             "historical_tests_reclassified_as_current_acceptance": False,
+            "historical_source_documents": 11,
+            "historical_source_bytes_preserved": True,
+            "historical_author_record_preserved": True,
             "cold_reads_accepted": 0, "SOP220_adopted": False,
             "runtime_calls": 0, "network_calls": 0, "production_writes": 0}
 

@@ -6,4 +6,4 @@
 
 历史导航基线`ccf383ae72b81acd4e3eba7f6f269e0ced70914e`保留。[来源索引](ENTRY_SOURCE_INDEX.json)。固定02未发布时本页不冒已同步；静态tag不比02时刻。
 
-[RUN73历史](RUN73_SOURCE_ARCHIVE.md)、[k历史](K_PUBLISHED_SOURCE_CANDIDATE.md)与[m/原cron历史](M_ORIGINAL_SOURCE_ARCHIVE.md)均不重放旧绑定。
+[RUN73历史](archive/source-pre-r39-559bb725/RUN73_SOURCE_ARCHIVE.md)、[k历史](archive/source-pre-r39-559bb725/K_PUBLISHED_SOURCE_CANDIDATE.md)与[m/原cron历史](archive/source-pre-r39-559bb725/M_ORIGINAL_SOURCE_ARCHIVE.md)均不重放旧绑定。
