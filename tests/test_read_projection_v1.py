@@ -5,6 +5,7 @@ signature successes. All times, keys, packages, orders and commits here are
 test fixtures and do not claim any actual simulation or delivery receipt.
 """
 import asyncio
+import ast
 from datetime import datetime, timedelta, timezone
 import json
 import os
@@ -18,7 +19,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from producer.contract_v1 import ContractError, canonical, sha256, sign
 from executor.read_projection_v1 import (ARTIFACT_PATH, DOMAIN, HEADER, STATUS_PATH,
-    ReadProjection, _file_snapshot, _readonly, attach_read_routes)
+    ARTIFACT_NAMES, ReadProjection, _file_snapshot, _readonly, attach_read_routes)
 
 try:
     from cryptography.hazmat.primitives import serialization
@@ -240,6 +241,21 @@ class FileBoundaries(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(); self.root = Path(self.tmp.name).resolve()
     def tearDown(self): self.tmp.cleanup()
 
+    def test_API_fixed_artifact_names_match_receiver_allowlist(self):
+        source=Path(__file__).resolve().parents[1]/'executor/api_v1.py'
+        tree=ast.parse(source.read_bytes());names=set()
+        for node in ast.walk(tree):
+            if isinstance(node,ast.Assign):
+                for target in node.targets:
+                    if isinstance(target,ast.Name) and target.id=='artifacts' and isinstance(node.value,ast.Dict):
+                        names.update(ast.literal_eval(k) for k in node.value.keys)
+                    elif isinstance(target,ast.Subscript) and isinstance(target.value,ast.Name) and target.value.id=='artifacts':
+                        names.add(ast.literal_eval(target.slice))
+            elif isinstance(node,ast.Call) and isinstance(node.func,ast.Attribute) and isinstance(node.func.value,ast.Name) and node.func.value.id=='artifacts' and node.func.attr=='update':
+                names.update(ast.literal_eval(k) for k in node.args[0].keys)
+        self.assertIn('eth_test_short_v3.py',names)
+        self.assertEqual(names,ARTIFACT_NAMES)
+
     def test_finite_regular_file_exact_bytes(self):
         path = self.root / "PIPELINE.md"; path.write_bytes(b"SYNTHETIC" * 100)
         self.assertEqual(_file_snapshot(path), path.read_bytes())
@@ -342,6 +358,7 @@ class ReadRoutes(Fixtures, unittest.TestCase):
         # This is the original Intake initialization path, not a second store.
         original = FastAPI()
         with patch.dict(os.environ, {'QF_RESEARCH_READ_V1':'1',
+                'QF_PRODUCER_CORE_DELIVERY_V1':'1',
                 'QF_RESEARCH_READ_SOURCE_COMMIT':COMMIT,
                 'QF_RESEARCH_CONSUMER_DB':str(consumer)}), patch(
                 'executor.read_projection_v1._file_snapshot', return_value=b'SYNTHETIC fixed artifact'), patch(

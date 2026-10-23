@@ -37,7 +37,7 @@ ARTIFACT_NAMES = frozenset({
     "research_activity_v1.py",
     "engineering_inventory_v1.py", "engineering_client_v1.py", "engineering_client_v1.zip",
     "source_file_policy.json", "execution_compatibility_v1.json", "ENGINEERING_HANDOFF.md",
-    "producer_core_v1.zip",
+    "producer_core_v1.zip", "eth_test_short_v3.py",
 })
 ENVELOPE_KEYS = frozenset({"schema_version", "domain", "method", "path", "query",
                            "producer_id", "generated_at", "nonce", "signature"})
