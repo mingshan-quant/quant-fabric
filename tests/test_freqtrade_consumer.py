@@ -32,6 +32,51 @@ from producer.contract_v1 import ContractError, canonical, identity_hash, sha256
 NOW = datetime(2026, 10, 23, 0, 0, tzinfo=timezone.utc)
 
 
+class WriteModeTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+
+    def tearDown(self): self.tmp.cleanup()
+
+    def private_write(self, path, raw, **kwargs):
+        old = os.umask(0o077)
+        try: return mod._write(path, raw, **kwargs)
+        finally: os.umask(old)
+
+    def test_default_mode_survives_real_umask(self):
+        path = self.root / "bootstrap.py"
+        self.private_write(path, b"original")
+        self.assertEqual(path.stat().st_mode & 0o777, 0o444)
+        self.assertEqual(path.read_bytes(), b"original")
+
+    def test_explicit_private_mode_stays_private(self):
+        path = self.root / "private.json"
+        self.private_write(path, b"{}", mode=0o600)
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+
+    def test_existing_file_is_never_replaced_or_repermissioned(self):
+        path = self.root / "existing"
+        path.write_bytes(b"preserve"); path.chmod(0o600)
+        with self.assertRaises(FileExistsError): self.private_write(path, b"new")
+        self.assertEqual(path.read_bytes(), b"preserve")
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+
+    def test_existing_symlink_target_is_never_changed(self):
+        path = self.root / "target"; path.write_bytes(b"preserve")
+        link = self.root / "link"; link.symlink_to(path)
+        with self.assertRaises(FileExistsError): self.private_write(link, b"new")
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(path.read_bytes(), b"preserve")
+
+    def test_existing_hardlink_target_is_never_changed(self):
+        path = self.root / "target"; path.write_bytes(b"preserve"); path.chmod(0o600)
+        link = self.root / "link"; os.link(path, link)
+        with self.assertRaises(FileExistsError): self.private_write(link, b"new")
+        self.assertEqual(path.read_bytes(), b"preserve")
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+
+
 class IntakeFixture:
     """Local synthetic ledger; no registration/authentication assertion."""
     def __init__(self, path):
@@ -177,7 +222,8 @@ class ConsumerTests(unittest.TestCase):
         self.assertTrue(config["dry_run"])
         self.assertEqual(config["exchange"]["key"], "")
         self.assertEqual(config["exchange"]["secret"], "")
-        self.assertFalse(config["api_server"]["enabled"])
+        self.assertNotIn("api_server", config)
+        self.assertNotIn("telegram", config)
 
     def test_unpinned_image_or_broad_mount_rejected(self):
         record, _, _ = self.prepare()

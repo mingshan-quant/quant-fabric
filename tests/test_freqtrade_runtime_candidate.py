@@ -29,6 +29,71 @@ boot = load("candidate_ft_bootstrap", HERE / "executor/freqtrade_bootstrap.py")
 sup = load("candidate_ft_supervisor", HERE / "executor/freqtrade_supervisor.py")
 
 
+class RevisionCommitStateTests(unittest.TestCase):
+    def test_durable_state_wins_over_a_lost_commit_ack(self):
+        import ast
+        path = HERE / "tools/root_ops/research_executor/disabled_service_config_revision.Source.py"
+        tree = ast.parse(path.read_bytes())
+        function = next(x for x in tree.body if isinstance(x, ast.FunctionDef) and x.name == "commit_state")
+        namespace = {}
+        exec(compile(ast.Module(body=[function], type_ignores=[]), "commit-state-only", "exec"), namespace)
+        c = sqlite3.connect(":memory:")
+        try:
+            c.execute("CREATE TABLE runs(digest TEXT,record BLOB,status TEXT,prepared_at TEXT)")
+            c.execute("INSERT INTO runs VALUES(?,?,?,?)", ("p", b"old", "UNVERIFIED", "at")); c.commit()
+            observe = lambda: namespace["commit_state"](c, b"old", b"new", "at", "p")
+            self.assertEqual(observe(), "OLD")
+            c.execute("UPDATE runs SET record=?", (b"new",)); c.commit()
+            self.assertEqual(observe(), "NEW")
+            c.execute("UPDATE runs SET record=?", (b"foreign",)); c.commit()
+            self.assertEqual(observe(), "UNKNOWN")
+            c.execute("UPDATE runs SET record=?,prepared_at=?", (b"new", "changed")); c.commit()
+            self.assertEqual(observe(), "UNKNOWN")
+            c.execute("DELETE FROM runs"); c.commit()
+            self.assertEqual(observe(), "UNKNOWN")
+        finally: c.close()
+
+
+class LoadedSourceTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name).resolve()
+        self.path = self.root / "strategies/strategy.py"
+        self.path.parent.mkdir()
+        self.path.write_text("class Fresh:\n    def populate_indicators(self, frame, metadata):\n        return frame\n")
+        spec = importlib.util.spec_from_file_location("unregistered_strategy_fixture", self.path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.kind = module.Fresh
+        self.kind.__file__ = str(self.path)
+        self.binding = {"strategy_class": "Fresh", "strategy_sha256": boot.hashlib.sha256(self.path.read_bytes()).hexdigest()}
+
+    def tearDown(self): self.tmp.cleanup()
+
+    def test_real_dynamic_module_without_sys_modules_is_bound(self):
+        self.assertNotIn(self.kind.__module__, sys.modules)
+        with self.assertRaises(TypeError): boot.inspect.getfile(self.kind)
+        self.assertEqual(boot.loaded_strategy_source(self.binding, self.kind(), input_root=self.root), self.path)
+
+    def test_resolver_location_cannot_select_another_file(self):
+        self.kind.__file__ = str(self.root / "other.py")
+        with self.assertRaises(RuntimeError): boot.loaded_strategy_source(self.binding, self.kind(), input_root=self.root)
+
+    def test_method_from_another_file_is_rejected(self):
+        self.kind.populate_indicators = lambda *args: None
+        with self.assertRaises(RuntimeError): boot.loaded_strategy_source(self.binding, self.kind(), input_root=self.root)
+
+    def test_source_hash_and_class_name_remain_mandatory(self):
+        for change in ({"strategy_sha256": "0"*64}, {"strategy_class": "Other"}):
+            with self.subTest(change=change), self.assertRaises(RuntimeError):
+                boot.loaded_strategy_source(dict(self.binding, **change), self.kind(), input_root=self.root)
+
+    def test_source_symlink_is_rejected(self):
+        outside = self.root / "outside.py"
+        self.path.rename(outside); self.path.symlink_to(outside)
+        with self.assertRaises(RuntimeError): boot.loaded_strategy_source(self.binding, self.kind(), input_root=self.root)
+
+
 class GuardTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(dir=HERE)
