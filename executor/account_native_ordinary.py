@@ -71,7 +71,7 @@ class OrdinaryAccount:
     def returned(self,client,result):self.account.returned(client,result)
     def unknown(self,client):self.account.unknown(client)
 
-def prepare_ordinary_bridge(binding,guard,lock,*,input_root=Path('/input')):
-    cfg=read_protected(input_root/'account_gate_config.json')
+def prepare_ordinary_bridge(binding,guard,lock,*,input_root=Path('/input'),control_owner=0):
+    cfg=read_protected(input_root/'account_gate_config.json',owner=control_owner)
     need(h(cfg)==binding['account_gate_config_sha256'] and cfg==binding['account_gate_scope'],'ordinary_config_hash_binding')
-    return OrdinaryAccount(binding,guard,lock)
+    return OrdinaryAccount(binding,guard,lock,control_owner=control_owner)

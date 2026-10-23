@@ -594,16 +594,16 @@ class DailyNativeRuntime:
         return result.get('state') in ('ORDER_RETURNED','BOUND')
 
 
-def prepare_test_bridge(binding, guard, worker_lock, *, input_root=Path('/input'), control_root=Path('/control')):
+def prepare_test_bridge(binding, guard, worker_lock, *, input_root=Path('/input'), control_root=Path('/control'), control_owner=0):
     """Missing opt-in is exactly no-op. Existing A1 binding remains untouched."""
     if 'daily_config_sha256' not in binding:
         return None
-    config = read_protected(input_root/'daily_config.json')
+    config = read_protected(input_root/'daily_config.json',owner=control_owner)
     if 'account_gate_scope' in binding:
-        scope = read_protected(input_root/'account_gate_config.json')
+        scope = read_protected(input_root/'account_gate_config.json',owner=control_owner)
         need(scope==binding['account_gate_scope'] and hashlib.sha256(encoded(scope).encode()).hexdigest()==binding['account_gate_config_sha256'], 'account_input_hash_or_scope')
     need(hashlib.sha256(encoded(config).encode()).hexdigest() == binding['daily_config_sha256'], 'daily_input_hash')
-    return DailyNativeRuntime(config,binding,guard,worker_lock,command_path=control_root/'daily_enable.json')
+    return DailyNativeRuntime(config,binding,guard,worker_lock,command_path=control_root/'daily_enable.json',control_owner=control_owner)
 
 
 def install_before_original_hooks(runtime, exchange_class, bot_class):

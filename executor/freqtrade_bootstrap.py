@@ -52,6 +52,40 @@ def read_json(path):
                       parse_constant=lambda _: (_ for _ in ()).throw(ValueError("nonfinite")))
 
 
+def native_control_owner():
+    """Return this fixed bwrap mapping's view of host-Root owned read-only files.
+
+    The Root launcher checks original ownership and hashes before dropping UID.
+    This is a namespace consistency check, not a claim that an overflow UID by
+    itself proves Root ownership. Only the observed native mapping is accepted.
+    """
+    def text(path, maximum=16384):
+        raw = Path(path).read_bytes()
+        if len(raw) > maximum:
+            raise RuntimeError('native_mapping_bound')
+        return raw.decode('ascii')
+    if os.getuid() != 65532 or os.getgid() != 65532:
+        raise RuntimeError('native_mapping_worker_uid')
+    for kind in ('uid', 'gid'):
+        rows = [line.split() for line in text('/proc/self/' + kind + '_map', 4096).splitlines()]
+        if rows != [['65532', '0', '1']]:
+            raise RuntimeError('native_mapping_unexpected')
+    owner = int(text('/proc/sys/kernel/overflowuid', 64).strip())
+    group = int(text('/proc/sys/kernel/overflowgid', 64).strip())
+    if owner != 65534 or group != owner:
+        raise RuntimeError('native_mapping_overflow_changed')
+    mounts = {}
+    for line in text('/proc/self/mountinfo', 65536).splitlines():
+        fields = line.split(' - ', 1)[0].split()
+        if len(fields) < 6:
+            raise RuntimeError('native_mount_record')
+        mounts[fields[4]] = fields[5].split(',')
+    if not all('ro' in mounts.get(path, []) and 'rw' not in mounts[path]
+               for path in ('/input', '/control')):
+        raise RuntimeError('native_mapping_readonly_mounts_required')
+    return owner
+
+
 class EntryGuard:
     """Final order gate plus persistent same-signal suppression.
 
@@ -371,6 +405,31 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
     Exchange.create_order = order
 
 
+def native_support(binding):
+    """Check only fixed trusted code; no strategy import or state mutation."""
+    import stat
+    control_owner = native_control_owner()
+    support = Path('/input/qf_daily_support')
+    manifest = binding.get('daily_support_sha256')
+    expected = {'executor/__init__.py','executor/daily_probe_ctl.py',
+                'executor/daily_native_intents.py','executor/daily_native_bridge.py',
+                'qf_daily_readonly_support.py'}
+    if 'account_gate_scope' in binding:
+        expected.add('executor/account_native_client.py')
+        if binding['account_gate_scope'].get('adapter_status')=='TEST_NATIVE_SHARED_BRIDGE_V2':
+            expected.add('executor/account_native_ordinary.py')
+    if type(manifest) is not dict or set(manifest) != expected:
+        raise RuntimeError('daily_support_manifest_required')
+    for relative,digest in manifest.items():
+        path = support / relative
+        st = path.lstat()
+        if (path.resolve() != path or not stat.S_ISREG(st.st_mode) or st.st_uid != control_owner
+                or st.st_nlink != 1 or st.st_mode & 0o022 or st.st_size > 100_000
+                or hashlib.sha256(path.read_bytes()).hexdigest() != digest):
+            raise RuntimeError('daily_support_source_changed')
+    return support, control_owner
+
+
 def main():
     # Singleton lock persists for the entire worker lifetime, including restart.
     Path("/state/user_data").mkdir(exist_ok=True)
@@ -383,36 +442,18 @@ def main():
         # This opt-in requires a newly reviewed prepared run. Never inject it
         # into the healthy current A1 run or alter a producer's signed bytes.
         import sys
-        import stat
-        support = Path('/input/qf_daily_support')
-        manifest = binding.get('daily_support_sha256')
-        expected = {'executor/__init__.py','executor/daily_probe_ctl.py',
-                    'executor/daily_native_intents.py','executor/daily_native_bridge.py',
-                    'qf_daily_readonly_support.py'}
-        if 'account_gate_scope' in binding:
-            expected.add('executor/account_native_client.py')
-            if binding['account_gate_scope'].get('adapter_status')=='TEST_NATIVE_SHARED_BRIDGE_V2':
-                expected.add('executor/account_native_ordinary.py')
-        if type(manifest) is not dict or set(manifest) != expected:
-            raise RuntimeError('daily_support_manifest_required')
-        for relative,digest in manifest.items():
-            path = support / relative
-            st = path.lstat()
-            if (path.resolve() != path or not stat.S_ISREG(st.st_mode) or st.st_uid != 0
-                    or st.st_nlink != 1 or st.st_mode & 0o022 or st.st_size > 100_000
-                    or hashlib.sha256(path.read_bytes()).hexdigest() != digest):
-                raise RuntimeError('daily_support_source_changed')
+        support,control_owner = native_support(binding)
         sys.path.insert(0,str(support))
         from executor.daily_native_bridge import prepare_test_bridge, install_before_original_hooks, install_after_original_hooks
         from freqtrade.freqtradebot import FreqtradeBot
         from freqtrade.exchange import Exchange
         from freqtrade.exceptions import DependencyException
         if 'daily_config_sha256' in binding:
-            daily = prepare_test_bridge(binding,guard,lock)
+            daily = prepare_test_bridge(binding,guard,lock,control_owner=control_owner)
             install_before_original_hooks(daily,Exchange,FreqtradeBot)
         else:
             from executor.account_native_ordinary import prepare_ordinary_bridge
-            ordinary=prepare_ordinary_bridge(binding,guard,lock)
+            ordinary=prepare_ordinary_bridge(binding,guard,lock,control_owner=control_owner)
     install_hooks(binding, guard, daily=daily, ordinary=ordinary)
     if daily is not None:
         install_after_original_hooks(daily,FreqtradeBot,blocked_error=DependencyException)
