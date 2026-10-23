@@ -6,13 +6,13 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 5017,
-      "sha256": "6307a46cc1476c08a813d5db914293168e1e38cfd75e08753e7dfea7e25903dd"
+      "bytes": 5364,
+      "sha256": "6a0d08e3b2b541be788272ad6788d9667fc3ca4d54c6b08b90cc9df5a25e3941"
     },
     {
       "path": "AGENTS.md",
-      "bytes": 1847,
-      "sha256": "51ac154a3c1d6de33a1d63760e5e8e567f98f9987617d2f2698ca2c3907bdbc9"
+      "bytes": 2035,
+      "sha256": "145cd2ab460d22417e382d6bb2b360d580866fb4421868926ed94bb983506528"
     },
     {
       "path": "CLAUDE.md",
@@ -21,8 +21,8 @@
     },
     {
       "path": "ROLES_SCOREBOARD.md",
-      "bytes": 11023,
-      "sha256": "9c6ec130ce7a659e7f9dce82e7488515564854bd5d3d1c84e8d578987d3c2291"
+      "bytes": 11085,
+      "sha256": "9d429e65baf7fc086ef88f7b48d16933c1147bc805847ae1a590bb3f703ccbdf"
     },
     {
       "path": "docs/CURRENT_STATE.md",
@@ -101,8 +101,8 @@
     },
     {
       "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "bytes": 12695,
-      "sha256": "de59a24d8a1cb1e1ae0e393caeaa0440cf3027fd4880a2a2315b8b162e0eb760"
+      "bytes": 13053,
+      "sha256": "994d8c91fd94d174ed70ba4304dd88d44dd753bbcdb72d5036485f30f65a9f1f"
     },
     {
       "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",

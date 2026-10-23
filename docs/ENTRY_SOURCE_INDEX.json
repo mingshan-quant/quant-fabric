@@ -232,5 +232,15 @@
     "frozen_params": "executor/source_frozen_parameters.py",
     "actual_business": "fixed02_and_original_01_only",
     "original_deadlines_and_failed_windows": "PRESERVED"
+  },
+  "producer_core_handoff_contract": {
+    "definition": "PIPELINE.md",
+    "roles": "ROLES_SCOREBOARD.md",
+    "interface": "producer/INTERFACE.md",
+    "Core_Git_integrator": "Main",
+    "Windows_site_writer": "CodeBuddy",
+    "source_acceptance_and_deployment_state": "READ_FIXED_02",
+    "old_Cloud_total": "PAUSED",
+    "automatic_main_pull": false
   }
 }

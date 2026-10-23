@@ -45,7 +45,9 @@ class Registry(unittest.TestCase):
         self.assertEqual(registry["floor_mapping"][5], ["strategy_simulation"])
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "PIPELINE.md"
-            path.write_bytes(raw.replace("工蜂/Freqtrade".encode(), "实验负责者".encode()))
+            owner_cell = ("| " + registry["stations"][0]["owner"] + " |").encode()
+            self.assertIn(owner_cell, raw)
+            path.write_bytes(raw.replace(owner_cell, "| 实验负责者 |".encode(), 1))
             derived = status.parse_pipeline(path, "c" * 40)
             self.assertEqual(derived["stations"][0]["owner"], "实验负责者")
             self.assertNotEqual(derived["sha256"], registry["sha256"])
