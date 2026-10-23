@@ -262,15 +262,21 @@ def main():
     args = ap.parse_args()
     if not args.item.isdigit() or not re.fullmatch(r"[A-Za-z0-9_]{1,80}", args.param):
         raise ValueError("item_identity")
-    global DATA_DIR, INPUT_BINDING
-    cfg = S.load(BASE_CFG)
-    DATA_DIR = cfg["datadir"]
-    rules = S.load(Path(ROOT)/"freeze/rules.json")
-    strategy_path = Path(ROOT)/("strategies/qfthin_%s.py" % args.param.lower())
-    INPUT_BINDING = {"strategy_sha256": S.file_hash(strategy_path), "data_sha256": S.data_identity(ROOT, rules),
-                     "config_sha256": S.file_hash(BASE_CFG), "evaluation_sha256": S.digest(rules)}
+    global DATA_DIR, INPUT_BINDING, BASE_CFG, CFG_2X
+    import input_versions as I
     reserved = next((j for j in S.jobs(ROOT) if j["item"] == args.item), None)
-    if reserved and (reserved["param_id"] != args.param or reserved["timerange"] != args.timerange
+    context = I.resolve(ROOT, reserved)
+    BASE_CFG = str(context["config_path"])
+    # Per-item derivative configuration cannot overwrite another input's double-cost basis.
+    CFG_2X = str(Path(ROOT)/"items"/args.item/"config_cost2x.json") if context["input_version"] else str(Path(ROOT)/"config/qfthin_bt_2x.json")
+    cfg, rules = context["config"], context["rules"]
+    DATA_DIR = cfg["datadir"]
+    strategy_path = Path(ROOT)/("strategies/qfthin_%s.py" % args.param.lower())
+    INPUT_BINDING = {"strategy_sha256": S.file_hash(strategy_path), "data_sha256": context["data_sha256"],
+                     "config_sha256": S.file_hash(BASE_CFG), "evaluation_sha256": S.digest(rules)}
+    if context["input_version"]:
+        INPUT_BINDING["input_version"] = context["input_version"]
+    if reserved and (reserved["param_id"] != args.param or reserved["timerange"] != args.timerange or reserved["stage"] != args.stage
                      or reserved["strategy_sha256"] != INPUT_BINDING["strategy_sha256"]
                      or any(reserved.get(k) != INPUT_BINDING[k] for k in ("data_sha256", "evaluation_sha256", "config_sha256"))):
         raise ValueError("reservation_mismatch")

@@ -115,6 +115,29 @@ class ProducerCoreBuild(unittest.TestCase):
             for row in manifest["runtime_files"]:
                 self.assertEqual(hashlib.sha256(z.read(row["deployment_relative_path"])).hexdigest(), row["new_sha256"])
 
+    def test_input_helper_is_the_only_allowed_ninth_member(self):
+        import copy, hashlib
+        manifest, names = self.core_fixture()
+        name = "producer/input_versions.py"
+        raw = b"# SYNTHETIC bounded input helper\n"
+        path = "producer/windows_runtime/" + name
+        (self.repo / path).write_bytes(raw)
+        row = {"deployment_relative_path": name, "git_relative_path": path,
+               "new_bytes": len(raw), "new_sha256": hashlib.sha256(raw).hexdigest(),
+               "old_bytes": None, "old_sha256": None, "operation": "create_if_absent"}
+        manifest["runtime_files"].append(row)
+        commit = self.commit_manifest(manifest)
+        with zipfile.ZipFile(io.BytesIO(module.producer_core(self.repo, commit))) as z:
+            self.assertEqual(set(z.namelist()), names | {name, "CORE_MANIFEST.json", "STARTUP_ADOPTION.json", "ADOPTION.md"})
+            self.assertEqual(z.read(name), raw)
+        for extra in (row, dict(row, deployment_relative_path="producer/extra.py")):
+            changed = copy.deepcopy(manifest); changed["runtime_files"].append(extra)
+            with self.assertRaisesRegex(ValueError, "core_exact_paths"):
+                module.producer_core(self.repo, self.commit_manifest(changed))
+        row["old_sha256"] = "f"*64
+        with self.assertRaisesRegex(ValueError, "core_cas_operation"):
+            module.producer_core(self.repo, self.commit_manifest(manifest))
+
     def test_core_tree_object_and_floating_ref_refused(self):
         manifest, _ = self.core_fixture(); commit = self.commit_manifest(manifest)
         tree = self.git("rev-parse", commit + "^{tree}").strip()
@@ -137,7 +160,7 @@ class ProducerCoreBuild(unittest.TestCase):
         for changed in variants:
             with self.subTest(paths=[r["deployment_relative_path"] for r in changed["runtime_files"]]):
                 commit = self.commit_manifest(changed)
-                with self.assertRaisesRegex(ValueError, "core_exact_eight_paths"):
+                with self.assertRaisesRegex(ValueError, "core_exact_paths"):
                     module.producer_core(self.repo, commit)
 
     def test_core_cas_operations_and_old_identity_required(self):

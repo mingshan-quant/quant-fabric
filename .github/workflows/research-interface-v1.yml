@@ -29,6 +29,7 @@ on:
       - 'tests/test_r40_native_projection.py'
       - 'tests/test_windows_supply_core.py'
       - 'tests/test_windows_supply_crypto.py'
+      - 'tests/test_windows_input_versions.py'
       - 'tests/test_upload_recovery.py'
       - 'tests/test_successor_pending.py'
       - 'tests/test_keep_oos_successor.py'
@@ -112,6 +113,7 @@ jobs:
         run: |
           /usr/bin/python3 -I -B tests/test_windows_supply_core.py -v
           /usr/bin/python3 -I -B tests/test_windows_supply_crypto.py
+          /usr/bin/python3 -I -B tests/test_windows_input_versions.py -v
           /usr/bin/python3 -I -B tests/test_upload_recovery.py -v
           PYTHONPATH=.:tests /usr/bin/python3 -B -m unittest -v test_successor_pending test_keep_oos_successor
       - name: Read-only projection, immutable delivery and status counterexamples
