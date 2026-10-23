@@ -190,7 +190,8 @@
     "runtime_adoption": "NOT_CLAIMED_READ_FIXED_02",
     "CodeBuddy_ACK": "NOT_RECEIVED",
     "floor_passed": 0,
-    "floor_total": 5
+    "floor_total": 5,
+    "state": "HISTORICAL_SOURCE_FIXTURE_NOT_CURRENT_STATE"
   },
   "R34_shared_contracts": {
     "state": "SOURCE_CANDIDATE_NOT_B_ADOPTION",
@@ -213,5 +214,23 @@
     },
     "activity_policy": "producer/research_activity_v1.py",
     "current_runtime_registration_and_business_evidence": "fixed02_and_original_01_only"
+  },
+  "R36_native_consumer_source": {
+    "stage": "SOURCE_CANDIDATE_NOT_RUNTIME_ACCEPTANCE",
+    "pipeline": {
+      "path": "PIPELINE.md",
+      "bytes": 2964,
+      "sha256": "793f7024975d62d64a9eaa6dad38c6edb8a19626238ba73f2ce6ef09e280e2e4"
+    },
+    "machine_stations": 13,
+    "display_groups": {
+      "production": 7,
+      "management": 5
+    },
+    "native": "executor/freqtrade_native_supervisor.py",
+    "bootstrap": "executor/freqtrade_bootstrap.py",
+    "frozen_params": "executor/source_frozen_parameters.py",
+    "actual_business": "fixed02_and_original_01_only",
+    "original_deadlines_and_failed_windows": "PRESERVED"
   }
 }

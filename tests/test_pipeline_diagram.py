@@ -1,0 +1,107 @@
+"""Freeze R36's compatibility boundary and test graph drift/corruption, offline."""
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = Path(os.environ.get("QF_PIPELINE_BASE", ROOT))
+
+
+def module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    result = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(result)
+    return result
+
+
+diagram = module("pipeline_diagram", ROOT / "tools/pipeline_diagram.py")
+status = module("pipeline_status", BASE / "producer/status_v1.py")
+PRODUCTION = {"candidate_generation", "cost_verdict", "package_signing", "hub_intake",
+              "strategy_simulation", "reconciliation_feedback"}
+MANAGEMENT = {"intake_feedback", "gpt_claude_review", "engineering_claim", "release_regression",
+              "evidence_followup", "knowledge_adoption", "next_improvement"}
+
+
+class PipelineProjection(unittest.TestCase):
+    def test_thirteen_original_machine_records_and_five_metadata_columns_survive(self):
+        raw, stations, _, _ = diagram.definition(ROOT / "PIPELINE.md")
+        self.assertEqual(set(stations), PRODUCTION | MANAGEMENT)
+        self.assertLessEqual(len(raw), 3000)
+        registry = status.parse_pipeline(ROOT / "PIPELINE.md", "b" * 40)
+        self.assertEqual([row["station_id"] for row in registry["stations"]], ["candidate_generation", "cost_verdict",
+            "package_signing", "hub_intake", "strategy_simulation", "reconciliation_feedback", "intake_feedback",
+            "gpt_claude_review", "engineering_claim", "release_regression", "evidence_followup", "knowledge_adoption", "next_improvement"])
+        self.assertEqual(registry["sha256"], hashlib.sha256(raw).hexdigest())
+        self.assertEqual(len(registry["stations"]), 13)
+        self.assertEqual(registry["floor_mapping"], {1: ["candidate_generation"], 2: ["hub_intake"],
+            3: ["strategy_simulation"], 4: ["reconciliation_feedback"], 5: ["strategy_simulation"]})
+        for row in registry["stations"]:
+            self.assertTrue(all(row[key] for key in ("owner", "input", "output", "done", "source")))
+
+    def test_exact_chinese_display_mapping_and_three_required_back_edges(self):
+        _, _, views, edges = diagram.definition(ROOT / "PIPELINE.md")
+        self.assertEqual([view["name"] for view in views], ["数据与假说", "成本回测", "验证裁决", "策略封装",
+            "中枢验收", "执行与风控", "对账与反馈", "需求立项", "施工联调", "独立审计", "发布上线", "知识沉淀"])
+        self.assertEqual(views[1]["members"], [("cost_verdict", "backtest")])
+        self.assertEqual(views[2]["members"], [("cost_verdict", "verdict")])
+        self.assertEqual(views[10]["members"], [("release_regression", None), ("evidence_followup", None)])
+        self.assertEqual(views[11]["members"], [("knowledge_adoption", None), ("next_improvement", None)])
+        self.assertEqual({edge for edge in edges if edge[2]},
+            {("p3", "p1", "淘汰"), ("p7", "p1", "反馈"), ("p7", "p6", "独立运行")})
+
+    def test_status_remains_strict_original_top_level_and_does_not_invent_business_passes(self):
+        value = status.project_status([], generated_at="2026-10-23T02:00:00Z",
+            pipeline_path=ROOT / "PIPELINE.md", pipeline_commit="b" * 40)
+        self.assertEqual(set(value), {"schema_version", "generated_at", "source_list", "stations", "dispatch", "floor", "pipeline"})
+        self.assertEqual(len(value["stations"]), 13)
+        self.assertEqual(value["floor"]["passed"], 0)
+        self.assertTrue(all(row["last_evidence_at"] is None for row in value["stations"]))
+        if importlib.util.find_spec("jsonschema"):
+            import jsonschema
+            schema = json.loads((BASE / "producer/status_v1.schema.json").read_text())
+            validator = jsonschema.Draft202012Validator(schema)
+            validator.validate(value)
+            value["resources"] = {}
+            self.assertTrue(list(validator.iter_errors(value)))
+
+    def test_regeneration_is_deterministic_and_every_node_has_a_local_source_link(self):
+        fragment = diagram.render(ROOT / "PIPELINE.md")
+        self.assertEqual(fragment, diagram.render(ROOT / "PIPELINE.md"))
+        self.assertEqual(fragment.count("  click "), 12)
+        self.assertEqual(fragment.count('"PIPELINE.md#生产"'), 7)
+        self.assertEqual(fragment.count('"PIPELINE.md#管理"'), 5)
+        readme = (ROOT / "README.md").read_text()
+        self.assertEqual(readme, diagram.replace_block(readme, fragment))
+        corrupt = readme.replace("flowchart LR", "flowchart TD")
+        self.assertNotEqual(corrupt, diagram.replace_block(corrupt, fragment))
+
+    def mutated(self, before, after):
+        raw = (ROOT / "PIPELINE.md").read_text().replace(before, after)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "PIPELINE.md"
+            path.write_text(raw)
+            return diagram.definition(path)
+
+    def test_unknown_member_and_graph_node_fail_before_regeneration(self):
+        for before, after in (("cost_verdict/backtest", "unknown_id/backtest"), ("p3>p1:淘汰", "p3>p9:淘汰")):
+            with self.subTest(after=after), self.assertRaises(ValueError):
+                self.mutated(before, after)
+
+    def test_dropped_link_ambiguous_split_and_missing_metadata_fail(self):
+        for before, after in (("p1>p2,", ""), ("cost_verdict/verdict", "cost_verdict/backtest"),
+                              ("| 去重/自动后继 |", "| |")):
+            with self.subTest(after=after), self.assertRaises(ValueError):
+                self.mutated(before, after)
+
+    def test_missing_or_duplicate_managed_markers_fail(self):
+        for text in ("", diagram.START + diagram.END + diagram.END):
+            with self.assertRaisesRegex(ValueError, "markers"):
+                diagram.replace_block(text, "candidate")
+
+
+if __name__ == "__main__":
+    unittest.main()

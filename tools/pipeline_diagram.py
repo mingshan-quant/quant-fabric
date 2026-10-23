@@ -1,0 +1,145 @@
+"""Deterministic README projection from PIPELINE only; standard library, no IO hooks."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+from pathlib import Path
+import re
+
+START = "<!-- pipeline-diagram:start -->"
+END = "<!-- pipeline-diagram:end -->"
+ROOT = Path(__file__).resolve().parents[1]
+SAFE = re.compile(r"[^\s\"\[\]<>|,:+]+\Z")
+
+
+def definition(path):
+    raw = Path(path).read_bytes()
+    if not 0 < len(raw) <= 3000:
+        raise ValueError("pipeline_byte_limit")
+    text = raw.decode("utf-8")
+    stations, section, views, edges = {}, None, [], []
+    for row in text.splitlines():
+        if row in ("## 生产", "## 管理"):
+            section = row[3:]
+        if row.startswith("| `"):
+            cols = [part.strip() for part in row.strip("|").split("|")]
+            key = re.fullmatch(r"`([a-z][a-z0-9_]*)` (.+)", cols[0])
+            if section is None or len(cols) != 6 or not key or not all(cols):
+                raise ValueError("station_table")
+            if key[1] in stations:
+                raise ValueError("duplicate_station")
+            stations[key[1]] = section
+        elif row.lstrip().startswith("|") and row not in (
+                "| 工位键/展示名 | 负责者 | 输入 | 输出 | 完成标准 | 状态来源 |",
+                "|---|---|---|---|---|---|"):
+            raise ValueError("noncanonical_station_table_row")
+        match = re.fullmatch(r"<!-- views (生产|管理) (.+) -->", row)
+        if match:
+            for item in match[2].split(","):
+                parts = item.split(":")
+                if len(parts) != 3:
+                    raise ValueError("view_syntax")
+                key, label, refs = parts
+                if not re.fullmatch(r"[pm][1-9][0-9]*", key) or not SAFE.fullmatch(label):
+                    raise ValueError("view_syntax")
+                members = []
+                for member in refs.split("+"):
+                    pair = member.split("/")
+                    if len(pair) > 2 or not all(re.fullmatch(r"[a-z][a-z0-9_]*", p) for p in pair):
+                        raise ValueError("view_member")
+                    members.append((pair[0], pair[1] if len(pair) == 2 else None))
+                views.append({"id": key, "name": label, "line": match[1], "members": members})
+        match = re.fullmatch(r"<!-- edges (.+) -->", row)
+        if match:
+            if edges:
+                raise ValueError("duplicate_edge_block")
+            for item in match[1].split(","):
+                edge = re.fullmatch(r"([pm][1-9][0-9]*)>([pm][1-9][0-9]*)(?::(.+))?", item)
+                if not edge or edge[3] and not SAFE.fullmatch(edge[3]):
+                    raise ValueError("edge_syntax")
+                edges.append((edge[1], edge[2], edge[3]))
+    if [sum(line == name for line in stations.values()) for name in ("生产", "管理")] != [6, 7]:
+        raise ValueError("machine_count")
+    if [sum(view["line"] == name for view in views) for name in ("生产", "管理")] != [7, 5]:
+        raise ValueError("display_count")
+    by_id = {view["id"]: view for view in views}
+    if len(by_id) != len(views):
+        raise ValueError("duplicate_view")
+    usage = {}
+    for view in views:
+        for station, facet in view["members"]:
+            if stations.get(station) != view["line"]:
+                raise ValueError("unknown_or_wrong_line_member")
+            usage.setdefault(station, []).append(facet)
+    if set(usage) != set(stations):
+        raise ValueError("unmapped_machine")
+    if any(len(facets) > 1 and (None in facets or len(set(facets)) != len(facets))
+           for facets in usage.values()):
+        raise ValueError("ambiguous_machine_facets")
+    if len(set((a, b) for a, b, _ in edges)) != len(edges):
+        raise ValueError("duplicate_edge")
+    if any(a not in by_id or b not in by_id for a, b, _ in edges):
+        raise ValueError("unknown_edge_node")
+    pairs = {(a, b) for a, b, _ in edges}
+    if not {("p3", "p1", "淘汰"), ("p7", "p1", "反馈"),
+            ("p7", "p6", "独立运行")} <= set(edges):
+        raise ValueError("missing_required_feedback_edge")
+    for line in ("生产", "管理"):
+        ordered = [view["id"] for view in views if view["line"] == line]
+        if any(pair not in pairs for pair in zip(ordered, ordered[1:])):
+            raise ValueError("missing_forward_edge")
+        if "## " + line not in text.splitlines():
+            raise ValueError("link_anchor")
+    return raw, stations, views, edges
+
+
+def render(path):
+    raw, _, views, edges = definition(path)
+    output = [START, "", "[唯一工位源](PIPELINE.md) · SHA256 `" + hashlib.sha256(raw).hexdigest() + "`。",
+              "图示7生产/5管理展示组；status_v1仍为13条原机器记录。图存在不证明运行。", "", "```mermaid", "flowchart LR"]
+    for line, group in (("生产", "production"), ("管理", "management")):
+        output.append('  subgraph ' + group + '["' + line + '"]')
+        for view in views:
+            if view["line"] == line:
+                output.append('    ' + view["id"] + '["' + view["name"] + '"]')
+        output.append("  end")
+    for first, second, label in edges:
+        arrow = " -->|" + label + "| " if label else " --> "
+        output.append("  " + first + arrow + second)
+    for view in views:
+        members = "+".join(key + ("/" + facet if facet else "") for key, facet in view["members"])
+        output.append('  click ' + view["id"] + ' "PIPELINE.md#' + view["line"] + '" "' + members + '"')
+    output.extend(("```", "", END))
+    return "\n".join(output)
+
+
+def replace_block(text, generated):
+    if text.count(START) != 1 or text.count(END) != 1:
+        raise ValueError("readme_markers")
+    before, rest = text.split(START)
+    middle, after = rest.split(END)
+    return before + generated + after
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pipeline", type=Path, default=ROOT / "PIPELINE.md")
+    parser.add_argument("--readme", type=Path, default=ROOT / "README.md")
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--check", action="store_true", help="Default: fail if managed fragment differs")
+    args = parser.parse_args()
+    if args.write and args.check:
+        parser.error("choose --write or --check")
+    try:
+        old = args.readme.read_text(encoding="utf-8")
+        new = replace_block(old, render(args.pipeline))
+        if args.write:
+            args.readme.write_text(new, encoding="utf-8")
+        elif old != new:
+            parser.exit(1, "README pipeline fragment differs; run tools/pipeline_diagram.py --write\n")
+    except (ValueError, OSError, UnicodeError) as error:
+        parser.exit(2, str(error) + "\n")
+
+
+if __name__ == "__main__":
+    main()
