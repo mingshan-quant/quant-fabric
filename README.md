@@ -4,7 +4,7 @@
 
 <!-- pipeline-diagram:start -->
 
-[唯一工位源](PIPELINE.md) · SHA256 `793f7024975d62d64a9eaa6dad38c6edb8a19626238ba73f2ce6ef09e280e2e4`。
+[唯一工位源](PIPELINE.md) · SHA256 `512a03f51ae37240f185efea3590c9ec951c281a8f252d4c6922cb545c4b913e`。
 图示7生产/5管理展示组；status_v1仍为13条原机器记录。图存在不证明运行。
 
 ```mermaid
@@ -61,9 +61,11 @@ flowchart LR
 3. 沿[固定SOP原ID](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)及[来源索引](docs/ENTRY_SOURCE_INDEX.json)读取实际版本。Git内2.19是历史已核副本；[2.20核心候选](docs/sop/SOP-2.20-CORE-CANDIDATE.md)尚未发布采用，不能冒现行规则。
 4. 执行→按事件保全01→串行替换02→登记候选；验证并被新任务采用才进03。
 
-[CURRENT_STATE](docs/CURRENT_STATE.md)只给02指针与静态源码锚点，不复制动态运营正文。本轮研究在工蜂Windows本机自主循环；Hub停止新研究派发，负责签名收包/验收、独立行情/执行与风控对账。部署、真实成本消费、持续有效产量各取实际证据。
+[CURRENT_STATE](docs/CURRENT_STATE.md)只给02指针与静态源码锚点，不复制动态运营正文。本轮研究在工蜂Windows本机自主循环；Hub停止新研究派发，负责签名收包/验收、独立行情/执行与风控对账。部署、真实成本消费、持续有效产量各取实际证据。 Core研究/自动供给/必要展示源码由Main集成Git；B独写现场安装、适配、运行与回证。先核现役源码清单/差异并实收基线，未接收不签移交；固定commit核包、任务边界单实例采用，不自动pull main。
 
-当前[213增量源码](docs/WORKER213_SOURCE_CANDIDATE.md)包含三币成本输入、受限原生CLI与Root101/原签发入口的同源映射；保留212及更早历史。实际部署、加载与研究消费仍读02。
+## 历史源码与恢复来源
+
+历史[213增量源码](docs/WORKER213_SOURCE_CANDIDATE.md)包含三币成本输入、受限原生CLI与Root101/原签发入口的同源映射；保留212及更早历史。实际部署、加载与研究消费仍读02。
 
 [来源与重建](docs/REBUILD.md)｜[交接](docs/HANDOFF.md)｜[边界](docs/OPERATING_BOUNDARIES.md)｜[旧入口原件](docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json)。
 
