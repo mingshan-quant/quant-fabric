@@ -49,11 +49,15 @@ class OrdinaryBridge(unittest.TestCase):
         self.peer=NativeAccountRoot(self.consumer,self.record,worker_uid=os.getuid(),clock=lambda:self.now)
         owner=self
         class Exchange:
-            def __init__(self):self._config={'dry_run':True};self.calls=[];self.fault=False;self.fill=1;self.pending=False
+            def __init__(self):self._config={'dry_run':True};self.calls=[];self.fault=False;self.fill=1;self.pending=False;self.cache={}
             def create_order(self,*,pair,ordertype,side,amount,rate,leverage,time_in_force='GTC',reduceOnly=False,initial_order=True):
                 self.calls.append(dict(pair=pair,side=side,amount=amount,rate=rate,reduceOnly=reduceOnly))
                 if self.fault and not reduceOnly:raise TimeoutError('SYNTHETIC_UNKNOWN_AFTER_ATTEMPT')
-                return dict(id='dry_run_'+str(uuid4()),filled=str(Decimal(str(amount))*Decimal(str(self.fill))),amount=str(amount),status='open' if self.pending and not reduceOnly else 'closed')
+                out=dict(id='dry_run_'+str(uuid4()),symbol=pair,side=side,filled=str(Decimal(str(amount))*Decimal(str(self.fill))),amount=str(amount),remaining=str(Decimal(str(amount))*(1-Decimal(str(self.fill)))),status='open' if self.pending and not reduceOnly else 'closed')
+                self.cache[out['id']]=out;return out
+            def fetch_dry_run_order(self,order_id):return self.cache[order_id]
+            def cancel_order(self,order_id,pair,params=None):
+                out=self.fetch_dry_run_order(order_id);out.update(status='canceled',filled=0.0,remaining=out['amount']);return out
         class Bot:
             def __init__(self,config):pass
             def process(self):self.management_ticks+=1
@@ -156,7 +160,7 @@ class OrdinaryBridge(unittest.TestCase):
         self.poll();self.assertFalse(self.enter());self.assertEqual(self.exchange.calls,[])
     def test_ordinary_mode_does_not_create_daily_control_tables(self):
         with sqlite3.connect(self.guard.db) as c:tables={r[0] for r in c.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
-        self.assertEqual(tables,{'signals','order_bindings','account_native_requests'})
+        self.assertEqual(tables,{'signals','order_bindings','account_native_requests','account_native_cancel_terminal'})
         self.assertEqual(self.peer.entry_mode,'STRATEGY')
     def test_missing_original_entry_context_cannot_place_order(self):
         with self.assertRaises(Exception):self.exchange.create_order(pair=PAIR,ordertype='market',side='buy',amount=.01,rate=2400,leverage=1)

@@ -65,6 +65,7 @@ class WorkerPermit:
             if self.cfg.get('entry_mode','DAILY')=='DAILY':required.add('daily_native_intents')
             need(required<=tables,'account_original_daily_schema_required')
             c.execute('CREATE TABLE IF NOT EXISTS account_native_requests(client_id TEXT PRIMARY KEY,body TEXT NOT NULL,phase TEXT NOT NULL,order_id TEXT UNIQUE,reason TEXT NOT NULL)')
+            c.execute('CREATE TABLE IF NOT EXISTS account_native_cancel_terminal(order_id TEXT PRIMARY KEY,client_id TEXT UNIQUE NOT NULL,body TEXT NOT NULL)')
     def row(self,c,key):
         r=c.execute('SELECT body,phase,order_id,reason FROM account_native_requests WHERE client_id=?',(key,)).fetchone()
         return None if r is None else {'body':json.loads(r[0]),'phase':r[1],'order_id':r[2],'reason':r[3]}
@@ -144,3 +145,96 @@ class WorkerPermit:
     def unknown(self,client_id):
         with closing(sqlite3.connect(self.db)) as c,c:
             c.execute("UPDATE account_native_requests SET phase='UNKNOWN',reason='ORIGINAL_ORDER_UNKNOWN_NO_RESUBMIT' WHERE client_id=? AND phase='CREATE_ATTEMPTED'",(client_id,))
+
+    def cancel_return(self,order_id,pair,before,after):
+        # A missing/partial/unknown return never creates proof or releases an intent.
+        if not cancel_pair(before,after,order_id,pair):return False
+        with closing(sqlite3.connect(self.db)) as c,c:
+            c.execute('PRAGMA synchronous=FULL');c.execute('BEGIN IMMEDIATE')
+            rows=c.execute('SELECT client_id,body,phase FROM account_native_requests WHERE order_id=?',(order_id,)).fetchall()
+            if not rows:return False  # Exits and unrelated orders keep their original path.
+            need(len(rows)==1,'account_cancel_client_ambiguous')
+            client,raw,phase=rows[0];body=json.loads(raw)
+            need(phase in ('ORDER_RETURNED','UNKNOWN') and body['pair']==pair
+                 and body['run_id']==self.binding['run_id']
+                 and body['package_sha256']==self.binding['package_sha256'],
+                 'account_cancel_original_identity')
+            proof={'schema_version':1,'source':'ORIGINAL_TEST_CANCEL_WITH_PRE_FETCH',
+                'scope':self.scope,'client_order_id':client,'order_id':order_id,
+                'run_id':body['run_id'],'package_sha256':body['package_sha256'],
+                'execution_version':body['execution_version'],'signal_at':body['signal_at'],
+                'pair':pair,'side':'buy','observed_at':stamp(self.clock()),
+                'before':before,'after':after,'before_sha256':h(before),'after_sha256':h(after)}
+            receipt=encoded(proof);need(len(receipt.encode())<=14000,'account_cancel_receipt_bound')
+            old=c.execute('SELECT client_id,body FROM account_native_cancel_terminal WHERE order_id=?',(order_id,)).fetchone()
+            if old:
+                previous=json.loads(old[1])
+                need(old[0]==client and all(previous[k]==proof[k] for k in (
+                    'scope','client_order_id','order_id','run_id','package_sha256',
+                    'execution_version','signal_at','pair','side'))
+                    and cancel_pair(previous['before'],previous['after'],order_id,pair),
+                    'account_cancel_receipt_conflict')
+                return True  # Preserve original bytes and fact time on replay.
+            need(c.execute('SELECT COUNT(*) FROM account_native_cancel_terminal').fetchone()[0]<128,
+                 'account_cancel_history_bound')
+            c.execute('INSERT INTO account_native_cancel_terminal VALUES(?,?,?)',(order_id,client,receipt))
+        return True
+
+# Terminal receipts stay in the original EntryGuard SQLite. No new service or
+# order client. A post-cancel dict alone is insufficient: 2026.9 overwrites
+# filled and can fabricate a fallback in cancel_order_with_result.
+def cancel_pair(before,after,order_id,pair):
+    try:
+        for row in (before,after):
+            if (type(row) is not dict or row.get('id')!=order_id
+                or row.get('symbol')!=pair or row.get('side')!='buy'
+                or any(k not in row for k in ('filled','amount','remaining'))
+                or dec(row['filled'])!=0 or dec(row['amount'])<=0
+                or dec(row['remaining'])!=dec(row['amount'])):return False
+        return (before.get('status')=='open' and after.get('status')=='canceled'
+                and dec(before['amount'])==dec(after['amount']))
+    except (ValueError,TypeError,ArithmeticError):return False
+
+
+def bounded_order_copy(value):
+    raw=encoded(value)
+    need(len(raw.encode())<=6000,'account_cancel_order_bound')
+    return json.loads(raw)
+
+
+def install_cancel_terminal_hooks(exchange_type,account):
+    """Observe the same original fetch/cancel call, never make a second fetch.
+
+    The fetch return is copied BEFORE cancel_order mutates that dict. A fake
+    cancel_order_with_result fallback never passes through this receipt path.
+    """
+    import inspect
+    from contextvars import ContextVar
+    fetch=exchange_type.fetch_dry_run_order;cancel=exchange_type.cancel_order
+    need(list(inspect.signature(fetch).parameters)==['self','order_id']
+         and list(inspect.signature(cancel).parameters)==['self','order_id','pair','params'],
+         'account_original_cancel_signature_changed')
+    pending=ContextVar('qf_original_cancel_fetch',default=None)
+    def observed_fetch(exchange,order_id):
+        value=fetch(exchange,order_id)
+        context=pending.get()
+        if context is not None:
+            need(context['order_id']==order_id and context['before'] is None,
+                 'account_cancel_fetch_identity_or_count')
+            if type(value) is dict and value.get('side')=='buy':
+                context['before']=bounded_order_copy(value)
+        return value
+    def observed_cancel(exchange,order_id,pair,params=None):
+        if exchange._config.get('dry_run') is not True:
+            raise Blocked('account_cancel_live_forbidden')
+        context={'order_id':order_id,'before':None}
+        token=pending.set(context)
+        try:
+            result=cancel(exchange,order_id,pair,params)
+            if context['before'] is not None:
+                account.cancel_return(order_id,pair,context['before'],bounded_order_copy(result))
+            return result
+        finally:pending.reset(token)
+    exchange_type.fetch_dry_run_order=observed_fetch
+    exchange_type.cancel_order=observed_cancel
+    return {'fetch_dry_run_order':observed_fetch,'cancel_order':observed_cancel}
