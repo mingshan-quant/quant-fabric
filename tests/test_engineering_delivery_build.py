@@ -71,4 +71,105 @@ class Build(unittest.TestCase):
         self.assertFalse((self.root / "out").exists())
 
 
+class ProducerCoreBuild(unittest.TestCase):
+    setUp = Build.setUp
+    git = Build.git
+
+    def core_fixture(self):
+        import hashlib
+        names = ("producer/loop.py", "producer/consume_feedback.py", "producer/pack_new.py",
+                 "producer/refresh_hub_status.py", "producer/supply_core.py", "runner/research_item.py",
+                 "runner/loop_once.cmd", "runner/run-loop-hidden.vbs")
+        rows = []
+        for name in names:
+            raw = ("# SYNTHETIC " + name + "\n").encode()
+            path = "producer/windows_runtime/" + name
+            dest = self.repo / path; dest.parent.mkdir(parents=True, exist_ok=True); dest.write_bytes(raw)
+            create = name == "producer/supply_core.py"
+            rows.append({"deployment_relative_path": name, "git_relative_path": path,
+                         "new_bytes": len(raw), "new_sha256": hashlib.sha256(raw).hexdigest(),
+                         "old_bytes": None if create else 1, "old_sha256": None if create else "a"*64,
+                         "operation": "create_if_absent" if create else "replace_cas"})
+        base = self.repo / "producer/windows_runtime"
+        (base / "STARTUP_ADOPTION.json").write_text("{}")
+        (base / "README.md").write_text("# SYNTHETIC adoption\n")
+        return {"schema_version": 1, "runtime_files": rows}, set(names)
+
+    def commit_manifest(self, manifest):
+        (self.repo / "producer/windows_runtime/release_template.json").write_text(json.dumps(manifest))
+        self.git("add", "."); self.git("commit", "-qm", "SYNTHETIC core", "--allow-empty")
+        return self.git("rev-parse", "HEAD").strip()
+
+    def test_core_exact_commit_eight_members_and_reproducibility(self):
+        import hashlib
+        manifest, names = self.core_fixture(); commit = self.commit_manifest(manifest)
+        first = module.producer_core(self.repo, commit)
+        (self.repo / manifest["runtime_files"][0]["git_relative_path"]).write_text("DIRTY NOT RELEASED")
+        self.assertEqual(first, module.producer_core(self.repo, commit))
+        self.assertLessEqual(len(first), 50000)
+        with zipfile.ZipFile(io.BytesIO(first)) as z:
+            self.assertEqual(set(z.namelist()), names | {"CORE_MANIFEST.json", "STARTUP_ADOPTION.json", "ADOPTION.md"})
+            frozen = json.loads(z.read("CORE_MANIFEST.json"))
+            self.assertEqual(frozen["source_commit"], commit)
+            self.assertEqual(frozen["stage"], "FIXED_RELEASE_NOT_FIELD_ADOPTION")
+            for row in manifest["runtime_files"]:
+                self.assertEqual(hashlib.sha256(z.read(row["deployment_relative_path"])).hexdigest(), row["new_sha256"])
+
+    def test_core_tree_object_and_floating_ref_refused(self):
+        manifest, _ = self.core_fixture(); commit = self.commit_manifest(manifest)
+        tree = self.git("rev-parse", commit + "^{tree}").strip()
+        with self.assertRaisesRegex(ValueError, "commit_object_required"):
+            module.producer_core(self.repo, tree)
+        with self.assertRaisesRegex(ValueError, "fixed_commit_required"):
+            module.producer_core(self.repo, "main")
+
+    def test_core_missing_ninth_duplicate_and_outside_path_refused(self):
+        import copy
+        manifest, _ = self.core_fixture()
+        variants = []
+        missing = copy.deepcopy(manifest); missing["runtime_files"].pop(); variants.append(missing)
+        ninth = copy.deepcopy(manifest); extra = dict(ninth["runtime_files"][0],
+            deployment_relative_path="state/research_control.json",
+            git_relative_path="producer/windows_runtime/state/research_control.json")
+        ninth["runtime_files"].append(extra); variants.append(ninth)
+        duplicate = copy.deepcopy(manifest); duplicate["runtime_files"][-1] = duplicate["runtime_files"][0]; variants.append(duplicate)
+        outside = copy.deepcopy(manifest); outside["runtime_files"][0]["deployment_relative_path"] = "../outside.py"; variants.append(outside)
+        for changed in variants:
+            with self.subTest(paths=[r["deployment_relative_path"] for r in changed["runtime_files"]]):
+                commit = self.commit_manifest(changed)
+                with self.assertRaisesRegex(ValueError, "core_exact_eight_paths"):
+                    module.producer_core(self.repo, commit)
+
+    def test_core_cas_operations_and_old_identity_required(self):
+        import copy
+        manifest, _ = self.core_fixture()
+        for index, changes in ((0, {"operation":"overwrite"}), (0, {"old_sha256":None}),
+                               (0, {"old_bytes":True}), (0, {"old_bytes":0}),
+                               (4, {"operation":"replace_cas"}), (4, {"old_bytes":1})):
+            changed=copy.deepcopy(manifest);changed["runtime_files"][index].update(changes)
+            commit=self.commit_manifest(changed)
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, "core_cas_operation"):
+                module.producer_core(self.repo,commit)
+
+    def test_core_wrong_git_mapping_or_source_hash_refused(self):
+        import copy
+        manifest,_=self.core_fixture()
+        for key,value,code in (("git_relative_path","tools/other.py","core_fixed_path"),
+                               ("new_sha256","f"*64,"core_source_hash"),("new_bytes",999,"core_source_hash")):
+            changed=copy.deepcopy(manifest);changed["runtime_files"][0][key]=value
+            commit=self.commit_manifest(changed)
+            with self.subTest(key=key),self.assertRaisesRegex(ValueError,code):
+                module.producer_core(self.repo,commit)
+
+    def test_core_compressed_artifact_cap(self):
+        import hashlib,random
+        manifest,_=self.core_fixture()
+        raw=random.Random(9040).randbytes(60000)
+        row=manifest["runtime_files"][0];row.update(new_bytes=len(raw),new_sha256=hashlib.sha256(raw).hexdigest())
+        (self.repo/row["git_relative_path"]).write_bytes(raw)
+        commit=self.commit_manifest(manifest)
+        with self.assertRaisesRegex(ValueError,"core_artifact_byte_limit"):
+            module.producer_core(self.repo,commit)
+
+
 if __name__ == "__main__": unittest.main()

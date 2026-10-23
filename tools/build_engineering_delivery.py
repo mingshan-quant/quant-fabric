@@ -27,14 +27,28 @@ def producer_core(repo, commit):
     """Eight explicit CAS replacements; no state, signing key or arbitrary path."""
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("fixed_commit_required")
+    if subprocess.check_output(["git", "cat-file", "-t", commit], cwd=repo).strip() != b"commit":
+        raise ValueError("commit_object_required")
     def source(name):
         return subprocess.check_output(["git", "show", commit + ":" + name], cwd=repo)
     manifest = json.loads(source("producer/windows_runtime/release_template.json"))
+    expected = {"producer/loop.py", "producer/consume_feedback.py", "producer/pack_new.py",
+                "producer/refresh_hub_status.py", "producer/supply_core.py", "runner/research_item.py",
+                "runner/loop_once.cmd", "runner/run-loop-hidden.vbs"}
+    rows = manifest.get("runtime_files", [])
+    if len(rows) != len(expected) or {r.get("deployment_relative_path") for r in rows} != expected:
+        raise ValueError("core_exact_eight_paths")
     manifest["source_commit"] = commit
     manifest["stage"] = "FIXED_RELEASE_NOT_FIELD_ADOPTION"
     files = {}
     for row in manifest["runtime_files"]:
         name = row["deployment_relative_path"]
+        create = name == "producer/supply_core.py"
+        if (row.get("operation") != ("create_if_absent" if create else "replace_cas")
+                or (create and (row.get("old_bytes") is not None or row.get("old_sha256") is not None))
+                or (not create and (type(row.get("old_bytes")) is not int or row["old_bytes"] <= 0
+                    or not re.fullmatch(r"[0-9a-f]{64}", str(row.get("old_sha256")))))):
+            raise ValueError("core_cas_operation")
         if (PurePosixPath(name).is_absolute() or ".." in PurePosixPath(name).parts
                 or name in files or row["git_relative_path"] != "producer/windows_runtime/" + name):
             raise ValueError("core_fixed_path")
