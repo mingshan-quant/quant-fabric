@@ -11,6 +11,7 @@ on:
       - 'tests/test_cross_contracts_v1.py'
       - 'tests/test_research_activity_v1.py'
       - 'tests/test_reporting_intake_v1.py'
+      - 'tests/test_rejected_retention.py'
       - 'tests/test_reporting_frontpage_v1.py'
       - 'tests/test_research_summary_v2.py'
       - 'tests/test_freqtrade_consumer.py'
@@ -63,6 +64,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_cross_contracts_v1.py -v
           /usr/bin/python3 -I -B tests/test_research_activity_v1.py -v
           /usr/bin/python3 -I -B tests/test_reporting_intake_v1.py -v
+          /usr/bin/python3 -I -B tests/test_rejected_retention.py -v
           /usr/bin/python3 -I -B tests/test_reporting_frontpage_v1.py -v
           /usr/bin/python3 -I -B tests/test_research_summary_v2.py -v
           /usr/bin/python3 -I -B tests/test_freqtrade_consumer.py -v

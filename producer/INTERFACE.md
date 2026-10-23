@@ -87,6 +87,8 @@ B页面消费现有JSONL、Hub投影和Main固定Git索引，每60秒增量、�
 
 中枢初始保留上限32包、压缩原件64MB、盘可用至少512MiB（另计SQLite/WAL峰值），满则拒新包并告警，不删唯一原件；同包回执仍幂等。这是Hub留存护栏，不是D研究产量帽。清理须有原件与消费者证据。
 
+R40前向落实：32指接收库仍保留的可加载整包，累计包身份另计。仅本次固定`3836f67b…fb43519`、`069fe049…8bd3e`两个REJECTED可由Main核全消费者无引用后本地处置：先原字节副本耐久写入、hash读回，再同库原子记录`payload_retirements`并置空其载荷。完整摘要白名单在`executor/rejected_retention_v1.py`；不开放HTTP处置入口。身份、裁决、幂等回执和业务events原样保留，维护不刷新业务时刻。活动及恢复/未提交副本合计仍≤64,000,000B，不能移目录绕帽；SQLite/WAL物理量另报，不宣称磁盘回收。VERIFIED/在途/未知对象不适用，恢复原件至少14完整日且无引用后才另审清理；本实现无自动删除。
+
 ## 四技术项后才接入的2026.9能力矩阵
 
 逐项交中枢实际收到的精简结果：`--timeframe-detail`细周期；protections；Hyperopt至少两种loss同预算比较；lookahead/recursive结构化结论及原输出hash；`--export signals`与backtesting-analysis标签；钱包口径与p值；funding/mark/OI信息对；LightGBM或XGBoost滚动重训。缺失项写不可用原因，未盈利不伪装优势。recursive无虚构export选项；OI需交易所提供历史，缺值不填0；模型未在五文件合同内传输时不得冒标可部署。重数据/模型留D，先复用2026.9，不以扩展挡首圈。
