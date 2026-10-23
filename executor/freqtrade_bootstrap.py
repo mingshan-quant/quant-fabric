@@ -209,7 +209,7 @@ def verify_loaded_parameters(binding, strategy, source, *, input_root=Path("/inp
         raise RuntimeError("loaded_strategy_parameters_mismatch")
 
 
-def install_hooks(binding, guard):
+def install_hooks(binding, guard, daily=None, ordinary=None):
     """Exact 2026.9 engine hooks, not strategy self-attestation."""
     import freqtrade
     if freqtrade.__version__ != "2026.9":
@@ -218,6 +218,8 @@ def install_hooks(binding, guard):
     from freqtrade.exchange import Exchange, timeframe_to_seconds
     from freqtrade.enums import State
     from freqtrade.exceptions import DependencyException
+    if daily is not None and ordinary is not None:
+        raise RuntimeError('single_original_entry_mode_required')
 
     original_init = FreqtradeBot.__init__
     original_entry = FreqtradeBot.execute_entry
@@ -252,14 +254,44 @@ def install_hooks(binding, guard):
                    "pid": os.getpid(), "process_start_ticks": process_start_ticks(),
                    "started_at": stamp(), "dry_run": True,
                    "exchange_credentials_present": False, "os_isolation": "EXTERNAL_PROOF_REQUIRED"}
+        if daily is not None:
+            daily.attach_bot(bot)
+            receipt['daily_config_sha256'] = daily.journal.config_sha256
+            receipt['daily_support_sha256'] = binding['daily_support_sha256']
+            if daily.account is not None:
+                receipt['account_gate_config_sha256'] = binding['account_gate_config_sha256']
+                receipt['account_gate_source_commit'] = binding['account_gate_scope']['source_commit']
+        if ordinary is not None:
+            receipt['account_gate_config_sha256'] = binding['account_gate_config_sha256']
+            receipt['account_gate_source_commit'] = binding['account_gate_scope']['source_commit']
+            receipt['daily_support_sha256'] = binding['daily_support_sha256']
+            receipt['account_execution_role'] = binding['account_execution_role']
+        if 'account_execution_role' in binding:
+            receipt['account_execution_role'] = binding['account_execution_role']
         atomic("/state/loaded_runtime.json", receipt)
 
     def process(bot):
         allowed, reason = guard.allow()
+        if ordinary is not None:
+            try:ordinary.expire_precreate()
+            except Exception:
+                allowed,reason=False,'account_precreate_recovery_unavailable'
         # PAUSED continues order management/exits in official 2026.9 process().
-        bot.state = State.RUNNING if allowed else State.PAUSED
+        bot.state = State.RUNNING if allowed and daily is None else State.PAUSED
         try:
-            return original_process(bot)
+            result = original_process(bot)
+            if daily is not None:
+                try:
+                    value = daily.step()
+                    atomic('/state/daily_runtime.json', {'at':stamp(),'run_id':binding['run_id'],
+                           'daily_config_sha256':daily.journal.config_sha256,'result':value,'live':False})
+                except Exception as e:
+                    # Existing native management already ran. A daily fault is
+                    # a closed entry path, never permission to replay an intent.
+                    daily.controller.disable()
+                    atomic('/state/daily_runtime.json', {'at':stamp(),'run_id':binding['run_id'],
+                           'status':'UNKNOWN_NO_RESUBMIT','reason':type(e).__name__,'live':False})
+            return result
         finally:
             atomic("/state/guardian_heartbeat.json", {"at": stamp(), "run_id": binding["run_id"],
                    "process_start_ticks": process_start_ticks(),
@@ -271,16 +303,23 @@ def install_hooks(binding, guard):
             return False
         last = frame.iloc[-1]["date"]
         signal_at = (last.to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))).isoformat().replace("+00:00", "Z")
-        allowed, key = guard.reserve_signal(pair, signal_at, "short" if kw.get("is_short") else "long")
+        direction="short" if kw.get("is_short") else "long"
+        client=None
+        if ordinary is not None:
+            try:allowed,key,client=ordinary.begin_entry(pair,signal_at,direction)
+            except Exception:return False  # new entries close; original exits continue
+        else:allowed,key=guard.reserve_signal(pair,signal_at,direction)
         if not allowed:
             return False
         atomic("/state/last_entry_attempt.json", {"run_id": binding["run_id"], "pair": pair,
                "signal_at": signal_at, "signal_key": key, "at": stamp()})
-        token = guard.context.set({"signal_at": signal_at, "kind": "ENTRY"})
+        token = guard.context.set({"signal_at": signal_at, "kind": "ENTRY", "client_id":client})
         try:
             return original_entry(bot, pair, stake_amount, price, **kw)
         finally:
-            guard.context.reset(token)
+            try:
+                if ordinary is not None:ordinary.finish_entry(client)
+            finally:guard.context.reset(token)
 
     def exit_trade(bot, trade, limit, exit_check, **kw):
         frame, _ = bot.dataprovider.get_analyzed_dataframe(trade.pair, bot.strategy.timeframe)
@@ -313,9 +352,18 @@ def install_hooks(binding, guard):
             same = sum((Decimal(str(t.amount)) * Decimal(str(t.open_rate)) for t in opened if t.pair == kw["pair"]), Decimal(0))
             if margin + proposed / Decimal(str(kw["leverage"])) > 100 or same + proposed > 200:
                 raise DependencyException("qf_guard:aggregate_position_limit")
-        result = original_order(exchange, **kw)
-        guard.note_order(kw, result)
-        return result
+        client=None
+        if ordinary is not None and kw.get('reduceOnly') is not True:
+            try:client=ordinary.before_create(kw)
+            except Exception as exc:raise DependencyException('qf_account:'+type(exc).__name__) from None
+        try:
+            result = original_order(exchange, **kw)
+            guard.note_order(kw, result)
+            if client is not None:ordinary.returned(client,result)
+            return result
+        except Exception:
+            if client is not None:ordinary.unknown(client)
+            raise
 
     FreqtradeBot.__init__, FreqtradeBot.process = init, process
     FreqtradeBot.execute_entry, FreqtradeBot.get_valid_enter_price_and_stake = enter, price
@@ -330,7 +378,44 @@ def main():
     fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     binding = read_json("/input/binding.json")
     guard = EntryGuard(binding, "/control/entry_gate.json", "/state")
-    install_hooks(binding, guard)
+    daily,ordinary = None,None
+    if 'daily_config_sha256' in binding or 'account_gate_scope' in binding:
+        # This opt-in requires a newly reviewed prepared run. Never inject it
+        # into the healthy current A1 run or alter a producer's signed bytes.
+        import sys
+        import stat
+        support = Path('/input/qf_daily_support')
+        manifest = binding.get('daily_support_sha256')
+        expected = {'executor/__init__.py','executor/daily_probe_ctl.py',
+                    'executor/daily_native_intents.py','executor/daily_native_bridge.py',
+                    'qf_daily_readonly_support.py'}
+        if 'account_gate_scope' in binding:
+            expected.add('executor/account_native_client.py')
+            if binding['account_gate_scope'].get('adapter_status')=='TEST_NATIVE_SHARED_BRIDGE_V2':
+                expected.add('executor/account_native_ordinary.py')
+        if type(manifest) is not dict or set(manifest) != expected:
+            raise RuntimeError('daily_support_manifest_required')
+        for relative,digest in manifest.items():
+            path = support / relative
+            st = path.lstat()
+            if (path.resolve() != path or not stat.S_ISREG(st.st_mode) or st.st_uid != 0
+                    or st.st_nlink != 1 or st.st_mode & 0o022 or st.st_size > 100_000
+                    or hashlib.sha256(path.read_bytes()).hexdigest() != digest):
+                raise RuntimeError('daily_support_source_changed')
+        sys.path.insert(0,str(support))
+        from executor.daily_native_bridge import prepare_test_bridge, install_before_original_hooks, install_after_original_hooks
+        from freqtrade.freqtradebot import FreqtradeBot
+        from freqtrade.exchange import Exchange
+        from freqtrade.exceptions import DependencyException
+        if 'daily_config_sha256' in binding:
+            daily = prepare_test_bridge(binding,guard,lock)
+            install_before_original_hooks(daily,Exchange,FreqtradeBot)
+        else:
+            from executor.account_native_ordinary import prepare_ordinary_bridge
+            ordinary=prepare_ordinary_bridge(binding,guard,lock)
+    install_hooks(binding, guard, daily=daily, ordinary=ordinary)
+    if daily is not None:
+        install_after_original_hooks(daily,FreqtradeBot,blocked_error=DependencyException)
     from freqtrade.main import main as official_main
     official_main(["trade", "--dry-run", "--config", "/input/config.json",
         "--userdir", "/state/user_data", "--strategy-path", "/input/strategies",

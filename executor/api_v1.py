@@ -154,6 +154,7 @@ def attach(app, project_root):
             # producer GET. Downloading does not install or execute its contents.
             if os.environ.get("QF_PRODUCER_CORE_DELIVERY_V1") == "1":
                 artifacts["producer_core_v1.zip"] = release / "producer_core_v1.zip"
+                artifacts["eth_test_short_v3.py"] = release / "producer/eth_test_short_v3.py"
             consumer_db = None
             configured = os.environ.get("QF_RESEARCH_CONSUMER_DB", "")
             if configured:

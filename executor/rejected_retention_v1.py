@@ -1,8 +1,8 @@
-"""Local Main-only retirement of two already-rejected originals; no HTTP route.
+"""Local Main-only fixed incident retirement; no HTTP route.
 
 Forward policy: 32 loadable retained packages, NOT 32 lifetime identities.
 Active plus recovery compressed originals remain inside the same 64 MB cap.
-A recovery file is not reclaimed space. No automatic deletion or VERIFIED GC.
+A recovery file is not reclaimed space. No automatic deletion or general VERIFIED GC.
 """
 from __future__ import annotations
 from contextlib import closing
@@ -19,6 +19,10 @@ ALLOWED_REJECTED = frozenset({
     "3836f67bc2d3a6b00463e9190d1538ddede2c2a85ae560687b27dcfdfeb43519",
     "069fe04929ae1cdcef441e3a4ff892316cebc8e4998f1ee4cf5026b866e8bd3e",
 })
+# R40 exact six evidence-only superseded originals, authorized forward by Main.
+# Not general VERIFIED garbage collection. Replacement or consumer-bound bytes stay active.
+ALLOWED_SUPERSEDED = {'dace66c91a848eac71fcd32727c0efc93e22f47ddd33766f90c217d3da3ca39f': {'replacement': '293bc2ac226f632d1848b12a508a780d56cf00d3622caa61a11b1b7559e8c379', 'old_archive_sha256': '3a69b77b2938506db5d125fbc97d2617f0d84a29ebc5d74c903837cd0b6d1f9b', 'new_archive_sha256': 'acafa9925929ddb89471f7a110d8ab576e18aa63b9b20c236b77b2875cff3157'}, '4f5693e8871e0f4c43f565eb1c77514730e9ed8cca15cd4f00a6c136c74a5884': {'replacement': '39ff494e5942f11bc8c030d125ae1d62d75f9c0c99af7a5dcacf539183314ab1', 'old_archive_sha256': '137d1b06bd9af0e25e6bfb29ed6da149222f3048c9cd056bb787b9a13f0c1558', 'new_archive_sha256': '2a0b526360b3306e62ee768245ff4c3c7f2c388c6ac13c4ac578a82e1938d9ac'}, '254544fb531bb729b24524ea136ab8bf5ad721cc8f9ba27b8c999c0d4c2dd1a3': {'replacement': '2f15b75f1147490b47bff800375a69a330d6231f50ee8f4130fd3ceaa6349101', 'old_archive_sha256': '9f307eefa2db8771760e5f4d4794fc3281c5c80af9ae06d9fba6ea204b076ae6', 'new_archive_sha256': '940b575661ee62264f4097c7dcefab05885cb95faa80bc5a8859ad2a0a7f2150'}, 'b8fe33e97c77f50d2e0339d691d62a12ad41234b2e0d5a15f2d7d71dcf1be499': {'replacement': '434a33f24dc1bb82c54affaff8815603d5de1119c4521a42a426745c3cfb08d5', 'old_archive_sha256': 'b968e30d40c6bf1de320267d183f16d5e17513dcbbfdbfab345f67bc6a65e487', 'new_archive_sha256': '12e56bf512983259b6f2bb3e0dc2e73ea8bbaeec9bd8dae2cea5019cb380158c'}, '5c0adfd099f07d67ce4153fbe3de076e3bab5b76da5de1d3d58e6dd84a19220d': {'replacement': 'de25090549c9aa82214b95b9d5a3be9273935b763d07c7c860ac90c2f07c5a4d', 'old_archive_sha256': '459d3217709a8ae06944d9da909bcf1116f0f8ee539131c243db6843360a90df', 'new_archive_sha256': '1fa6c4d8f33d7670c02d7fd45029f5ecfdfe40d0049e94e82c750bde00cec1de'}, '4c54545d0b0e1b459bc9e5e78151407b8408208f79b5a48a5432c190aca966d9': {'replacement': 'd8d20c679f1dc6469837d8c28bb2ccf9968028cf3691578b9b48e016ed8a3990', 'old_archive_sha256': '8ac469fb10dfa8f8b785a3a4073222b0cd6548ce520064e8ea7a96cbd62e6cac', 'new_archive_sha256': 'f6a8dc71a7e0d92e32a2bcda2c66346fc385670919ddab0cf4739ce40ac6a2b2'}}
+
 PRODUCER = "local-01-qfthin"
 RECOVERY_DIR = "rejected_payload_recovery"
 TABLE = "payload_retirements"
@@ -46,8 +50,9 @@ def retention_usage(c):
             active_count += 1
             active_bytes += n
             continue
-        if (n != 0 or digest not in ALLOWED_REJECTED or producer != PRODUCER
-                or state != "REJECTED" or type(h) is not str or not HEX64.fullmatch(h)
+        if (n != 0 or not ((digest in ALLOWED_REJECTED and state == "REJECTED")
+                         or (digest in ALLOWED_SUPERSEDED and state == "VERIFIED"))
+                or producer != PRODUCER or type(h) is not str or not HEX64.fullmatch(h)
                 or type(size) is not int or size <= 0 or name != digest + ".zip"
                 or type(event) is not bytes):
             raise ContractError("retention_ledger_inconsistent")
@@ -64,7 +69,7 @@ def retention_usage(c):
     entries = {}
     physical = 0
     seen_inodes = set()
-    allowed_names = {d + suffix for d in ALLOWED_REJECTED for suffix in (".zip", ".zip.pending")}
+    allowed_names = {d + suffix for d in (ALLOWED_REJECTED | frozenset(ALLOWED_SUPERSEDED)) for suffix in (".zip", ".zip.pending")}
     if recovery_root.exists() or recovery_root.is_symlink():
         _safe_path(recovery_root, directory=True)
         for path in recovery_root.iterdir():
@@ -198,8 +203,8 @@ def _commit_retirement(c, row, event):
     c.execute("INSERT INTO payload_retirements VALUES(?,?,?,?,?,?)",
         (digest, event["archive_sha256"], event["archive_bytes"], digest + ".zip",
          event["record_sha256"], canonical(event)))
-    changed = c.execute("UPDATE packages SET archive=? WHERE digest=? AND status='REJECTED' AND archive=?",
-                        (b"", digest, row[7])).rowcount
+    changed = c.execute("UPDATE packages SET archive=? WHERE digest=? AND status=? AND archive=?",
+                        (b"", digest, row[3], row[7])).rowcount
     if changed != 1:
         raise ContractError("retention_compare_and_swap")
 
@@ -266,3 +271,112 @@ def retire_rejected(intake, digest, *, expected_archive_sha256,
         _commit_retirement(c, row, event)
         usage = retention_usage(c)
     return {**event, "duplicate": False, "usage": usage}
+
+
+def _superseded_pair(intake, old, replacement, pins):
+    """Exact approved original bytes and semantic relation, not just class/name."""
+    from executor.intake_v1 import unpack, validate_file_bindings
+    from producer.contract_v1 import strict_json, verify, utc
+    if (old[1] != PRODUCER or replacement[1] != PRODUCER
+            or old[3] != 'VERIFIED' or replacement[3] not in ('VERIFIED', 'DRYRUN')
+            or not old[7] or not replacement[7]
+            or sha256(old[7]) != pins['old_archive_sha256']
+            or sha256(replacement[7]) != pins['new_archive_sha256']):
+        raise ContractError('retention_superseded_original_hash_or_state')
+    om, of = unpack(old[7]); nm, nf = unpack(replacement[7])
+    if (identity_hash(om) != old[0] or identity_hash(nm) != replacement[0]
+            or canonical(om) != old[6] or canonical(nm) != replacement[6]):
+        raise ContractError('retention_superseded_original_identity')
+    key = intake.key(PRODUCER)
+    verify(om, key); verify(nm, key)
+    validate_file_bindings(om, of); validate_file_bindings(nm, nf)
+    if (om.get('test') is not True or nm.get('test') is not True
+            or set(of) != set(nf)
+            or any(of[n] != nf[n] for n in ('strategy.py', 'params.json', 'config_fragment.json'))
+            or {k for k in set(om) | set(nm) if om.get(k) != nm.get(k)}
+               != {'expires_at', 'files', 'signature'}
+            or utc(nm['expires_at']) <= utc(om['expires_at'])):
+        raise ContractError('retention_superseded_semantics_not_exact')
+    oe, ne = strict_json(of['evidence.json']), strict_json(nf['evidence.json'])
+    if (type(oe) is not dict or type(ne) is not dict
+            or set(oe) != set(ne)
+            or {k for k in oe if oe[k] != ne[k]} != {'data_sha256', 'funding_basis'}):
+        raise ContractError('retention_superseded_evidence_delta')
+    return {'strategy_class': om['strategy_class'], 'package_version': om['package_version'],
+            'same_bytes': ['strategy.py', 'params.json', 'config_fragment.json'],
+            'changed_evidence_fields': ['data_sha256', 'funding_basis'],
+            'changed_manifest_fields': ['expires_at', 'files', 'signature'],
+            'economic_rejection_claimed': False}
+
+
+def retire_superseded(intake, digest, *, consumer_directory, evidence_sha256, actor):
+    """Main local fixed-six handoff; consumer DB lock precedes intake lock.
+
+    Uses Consumer.prepare's lock ordering to prevent checking zero references
+    while another producer prepares the same old payload. No HTTP/auto GC.
+    Existing receipt/status/events remain byte-identical; payload only moves to
+    retained recovery under the same total cap, with a separate forward event.
+    """
+    from executor.intake_v1 import MAX_UPLOAD, MAX_STORED_ARCHIVE_BYTES, MIN_FREE_BYTES
+    if (actor != 'Main' or digest not in ALLOWED_SUPERSEDED
+            or type(evidence_sha256) is not str or not HEX64.fullmatch(evidence_sha256)):
+        raise ContractError('retention_local_authority_or_scope')
+    pins = ALLOWED_SUPERSEDED[digest]
+    root = _safe_path(intake.directory, directory=True); _safe_path(intake.db)
+    cr = _safe_path(consumer_directory, directory=True)
+    cdb = _safe_path(cr / 'consumer.sqlite3')
+    # Explicitly open existing DB; lock only, never create/migrate/clear it.
+    with closing(sqlite3.connect(cdb.as_uri()+'?mode=rw', uri=True, timeout=5,
+                                isolation_level=None)) as cc:
+        cc.execute('PRAGMA trusted_schema=OFF'); cc.execute('BEGIN IMMEDIATE')
+        try:
+            with intake.connect() as c:
+                c.execute('BEGIN IMMEDIATE')
+                row = c.execute('SELECT * FROM packages WHERE digest=?', (digest,)).fetchone()
+                replacement = c.execute('SELECT * FROM packages WHERE digest=?',
+                                        (pins['replacement'],)).fetchone()
+                if not row or not replacement or row[1] != PRODUCER or row[3] != 'VERIFIED':
+                    raise ContractError('retention_superseded_original_hash_or_state')
+                usage = retention_usage(c)
+                previous = c.execute('SELECT event FROM payload_retirements WHERE digest=?',
+                                     (digest,)).fetchone()
+                if previous:
+                    event = json.loads(previous[0])
+                    if (row[7] != b'' or event.get('kind') != 'SUPERSEDED_VERIFIED_PAYLOAD_RETIRED'
+                            or event.get('replacement_digest') != pins['replacement']
+                            or event.get('archive_sha256') != pins['old_archive_sha256']
+                            or event.get('record_sha256') != sha256(canonical(_record(row)))):
+                        raise ContractError('retention_ledger_inconsistent')
+                    return {**event, 'duplicate': True, 'usage': usage}
+                relation = _superseded_pair(intake, row, replacement, pins)
+                raw = row[7]
+                if not 0 < len(raw) <= MAX_UPLOAD:
+                    raise ContractError('retention_backup_size')
+                absent = _consumer_absence(cr, digest)
+                backup_root = root / RECOVERY_DIR
+                copy_exists = any((backup_root / (digest + suffix)).exists()
+                                  for suffix in ('.zip', '.zip.pending'))
+                if usage['total_retained_archive_bytes'] + (0 if copy_exists else len(raw)) > MAX_STORED_ARCHIVE_BYTES:
+                    raise ContractError('intake_capacity_reached')
+                free = os.statvfs(root)
+                if free.f_bavail * free.f_frsize - 2*len(raw) < MIN_FREE_BYTES:
+                    raise ContractError('intake_capacity_reached')
+                target = _write_recovery(backup_root, digest, raw, pins['old_archive_sha256'])
+                now = datetime.now(timezone.utc)
+                event = {'schema_version': 1, 'kind': 'SUPERSEDED_VERIFIED_PAYLOAD_RETIRED',
+                    'digest': digest, 'receipt_id': row[2], 'status_preserved': 'VERIFIED',
+                    'actor': 'Main', 'archive_sha256': pins['old_archive_sha256'],
+                    'archive_bytes': len(raw), 'recovery_path': str(target),
+                    'record_sha256': sha256(canonical(_record(row))),
+                    'replacement_digest': pins['replacement'],
+                    'replacement_archive_sha256': pins['new_archive_sha256'],
+                    'replacement_record_sha256': sha256(canonical(_record(replacement))),
+                    'relation': relation, 'consumer_evidence_sha256': evidence_sha256,
+                    'consumer_probe': absent, 'retired_at': now.isoformat(),
+                    'delete_not_before': (now+timedelta(days=14)).isoformat(),
+                    'physical_bytes_reclaimed_claimed': 0}
+                _commit_retirement(c, row, event)
+                usage = retention_usage(c)
+            return {**event, 'duplicate': False, 'usage': usage}
+        finally:
+            cc.rollback()
