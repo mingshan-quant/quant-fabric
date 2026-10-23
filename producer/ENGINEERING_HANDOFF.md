@@ -22,11 +22,11 @@ Hermes保原巡查/日报；Claude·独立审计审结果不派工；Cloud旧总
 
 工蜂16:20:10Z自报：IDLE_QUEUE_EXHAUSTED，pending空、active_task/state_lock/run_lock不存在，board_lock存在；研究账21条、最后14:03:57Z，27,737B，SHA8bbc8779fd4660353bd0fb06182c895ffb5b88beb67e8d1047935dcda8ac7fdb。8批batch2..9；目录数22items/23outbox/67packages不能当唯一研究数。CodeBuddy进程0；四Python PID4152/5992/13904/13172用途仍按路径核，禁止据旧PID停进程。HKCU Run未见相关条目不等于计划任务不存在，须核原producer任务/监督器。
 
-先读本机TODO.md（自报7,000B/64行，源05:51:29Z）与遗留说明；1/2/5自报完成、3/4/6/7未完按原证复核。首断点是耗尽后等待人声明新批次，不能称合法候选充足时的空转为自主完成。Main已核收43件清单ad9bb7eae4aca89165b75a6dc7030e9bcbff954292034d8cd51b5e6e94fd1e23、201,631B源码声明；回执inventory-b92b42e485814c053d74f943d32fec8cc5a125bca8149e9f16dd35c2b492aa28。待源码实件，108baseline/43件/后续补丁不能混为已收全部。
+先读本机TODO.md（自报7,000B/64行，源05:51:29Z）与遗留说明；1/2/5自报完成、3/4/6/7未完按原证复核。首断点是耗尽后等待人声明新批次，不能称合法候选充足时的空转为自主完成。Main已核收43件清单ad9bb7eae4aca89165b75a6dc7030e9bcbff954292034d8cd51b5e6e94fd1e23、201,631B源码声明；回执inventory-b92b42e485814c053d74f943d32fec8cc5a125bca8149e9f16dd35c2b492aa28。此为旧采样；较新实收见下，108baseline不能混为已收全部。
 
 ## 17:00Z 前向收件差额
 
-Harness在16:50:53Z完成全文复述，Main核同并放行原受限现场写面。17:00:21Z原中枢账实收新清单06ca79478f42171254f1ce0b076ef20ea03b21dd8ad5f5a3ccded199646fd5cc：47件、217660B；receipt inventory-d18fb74f1f91f91163ddae06d9207c156a4d113a9932141d1d8340442c66868a。原43件42未变、B8真实前向变更；新增research_item、B9、双倍成本配置、P1策略。旧清单保全。本版政策冻结此47件；源码正文仍待实际收审，清单不代源码。128B的run-loop-hidden.vbs在现合同后缀之外，原启动包装保持，不改名绕行；依赖缺口如实留待合同适用修订，不能延后本版核心收件。Core改动仍由Main固定发布，现场不得手写batch冒自治。
+Harness在16:50:53Z完成全文复述，Main核同并放行原受限现场写面。47件清单digest=06ca79478f42171254f1ce0b076ef20ea03b21dd8ad5f5a3ccded199646fd5cc；17:16:08Z实收源码receipt=source-f023c0ff4ca39455de83a953f06040b412fe859ccac130d6a1b59f349eeb6138，ZIP230251B/30303a17a500e26350b423c058e7a6b020345f11ac1fb920b90855bc7ded1955。Main已完整接收并逐件核hash/文本/AST；RECEIVED_FOR_REVIEW不代采用。旧43件、B8变化与B9保原件。17:44:38Z驻场实测原Python3.11.15/FT2026.9/psutil7.2.2/cryptography50.0.1可用；原Task→128B VBS→267B cmd→loop.py --once，异步包装不证明实际退出码。本轮固定Core含原任务resident/退出码薄适配，CAS/恢复规则随包；不改214、FT或另建调度。
 
 ## 执行与恢复
 

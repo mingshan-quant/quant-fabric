@@ -11,6 +11,7 @@ registration, package, order or task. No writable nonce ledger is introduced.
 """
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from decimal import Decimal
 import asyncio
 import json
 import os
@@ -36,6 +37,7 @@ ARTIFACT_NAMES = frozenset({
     "research_activity_v1.py",
     "engineering_inventory_v1.py", "engineering_client_v1.py", "engineering_client_v1.zip",
     "source_file_policy.json", "execution_compatibility_v1.json", "ENGINEERING_HANDOFF.md",
+    "producer_core_v1.zip",
 })
 ENVELOPE_KEYS = frozenset({"schema_version", "domain", "method", "path", "query",
                            "producer_id", "generated_at", "nonce", "signature"})
@@ -216,49 +218,170 @@ class ReadProjection:
             raise ContractError("producer_registration_pending") from None
         intake_at = _latest([x["at"] for x in event_rows])
         prepared, order_rows, consumer_state = self._consumer(
-            {x["package_sha256"]: x.get("strategy_class") for x in rows})
+            {x["package_sha256"]: (x.get("strategy_class"), x["status"]) for x in rows})
         dryrun = [x for x in event_rows if x["status"] == "DRYRUN"]
-        simulation_at = _latest([x["at"] for x in dryrun])
+        native = [self._native_observation(run) for run in prepared]
+        native = [row for row in native if row is not None]
+        active = [row for row in native if row["run_status"] in ("RUNNING", "STARTING", "UNVERIFIED")]
+        current = active[0] if active else None
+        if len(active) > 1:
+            current = {**current, "runtime_state": "FAULT_MULTIPLE_ACTIVE_RUNS",
+                       "reconcile_state": "UNKNOWN_OR_FAILED"}
+        simulation_at = current["source_at"] if current else _latest([x["at"] for x in dryrun])
+        reconcile_at = current["source_at"] if current else None
+        simulation_state = (current["runtime_state"] if current else "RECORDED" if dryrun else "UNKNOWN")
         orders_at = _latest([x.get("order_at") for x in order_rows])
         runs_at = _latest([x["prepared_at"] for x in prepared])
+        observations = {row["run_id"]: row for row in native}
+        results = [self._native_results(run, observations.get(run["run_id"])) for run in prepared]
+        result_events = sorted([event for row in results for event in row["events"]],
+                               key=lambda event: (event["closed_at"], event["event_id"]), reverse=True)
         result = {"schema_version": 1, "projection_kind": "hub_receipts_v1",
             "producer_id": self.producer_id, "generated_at": _stamp(self.clock()),
             "source_list": [{"source_id": sid, "source_at": at, "ref": ref} for sid, at, ref in (
                 ("hub_intake", intake_at, "research_intake_v1:events"),
                 ("hub_prepared_runs", runs_at, "freqtrade_consumer:runs"),
-                ("hub_simulation", simulation_at, "research_intake_v1:DRYRUN_events"),
+                ("hub_simulation", simulation_at, "native:entry_gate" if current else "research_intake_v1:DRYRUN_events"),
                 ("hub_orders", orders_at, "freqtrade_consumer:order_events"),
-                ("hub_reconcile", None, "UNKNOWN"))],
+                ("hub_reconcile", reconcile_at, "native:entry_gate" if current else "UNKNOWN"))],
             "intake": {"state": "RECORDED" if rows else "UNKNOWN", "source_at": intake_at,
                 "packages": rows, "events": event_rows,
                 "truncated": total > len(rows) or len(events) > MAX_ROWS},
-            "simulation": {"state": "RECORDED" if dryrun else "UNKNOWN", "source_at": simulation_at,
+            "simulation": {"state": simulation_state, "source_at": simulation_at,
                 "prepared_runs": prepared, "execution_events": dryrun,
+                "native_observations": native,
+                "result_events": result_events[:MAX_ROWS],
+                "result_sources": [{k: v for k, v in row.items() if k != "events"} for row in results],
+                "result_truncated": len(result_events) > MAX_ROWS,
+                "historical_dryrun_event_recorded": bool(dryrun),
                 "consumer_source": consumer_state},
             "orders": {"state": "RECORDED_NOT_INDEPENDENTLY_VERIFIED" if order_rows else "UNKNOWN",
                 "source_at": orders_at, "events": order_rows},
-            "reconcile": {"state": "UNKNOWN", "source_at": None, "events": []}}
+            "reconcile": {"state": current["reconcile_state"] if current else "UNKNOWN",
+                "source_at": reconcile_at, "scope": "RUN_LOCAL_ACCOUNTING_NOT_LIVE_ACCOUNT",
+                "events": [current] if current else []}}
         if len(json.dumps(result, ensure_ascii=False, allow_nan=False).encode()) > MAX_BYTES:
             raise ContractError("read_projection_byte_limit")
         return result
 
+    def _native_results(self, run, observation):
+        """Read completed positions, bound to the original Root observer hash.
+
+        A closed entry order is not a closed position. The exact SQLite rows
+        must match the protected observer's reconciled snapshot before a result
+        can feed research. No native/consumer DB or cursor is written here.
+        """
+        unknown = {"run_id": run["run_id"], "state": "UNKNOWN", "source_at": None, "events": []}
+        snapshot_hash = observation.get("snapshot_sha256") if observation else None
+        if (not observation or observation.get("reconciliation") != "PASS"
+                or run.get("intake_status") not in ("VERIFIED", "DRYRUN")
+                or not isinstance(snapshot_hash, str)
+                or not re.fullmatch(r"[0-9a-f]{64}", snapshot_hash)):
+            return unknown
+        try:
+            db = self.consumer_db.parent / run["package_sha256"] / "state/trades.dryrun.sqlite"
+            st = db.stat()
+            if st.st_nlink != 1 or st.st_size > 160_000_000:
+                raise ContractError("read_native_result_file")
+            with _readonly(db) as conn:
+                conn.row_factory = sqlite3.Row
+                conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 65536)
+                tables = {}
+                for name in ("trades", "orders"):
+                    schema = conn.execute("SELECT type,rootpage,sql FROM sqlite_schema WHERE name=?", (name,)).fetchone()
+                    if (schema is None or schema[0] != "table" or schema[1] <= 0
+                            or not schema[2].lstrip().upper().startswith("CREATE TABLE")):
+                        raise ContractError("read_native_result_table")
+                    rows = [dict(row) for row in conn.execute("SELECT * FROM " + name + " LIMIT 257")]
+                    if len(rows) > 256:
+                        raise ContractError("read_native_result_capacity")
+                    tables[name] = rows
+            encoded = json.dumps(tables, ensure_ascii=False, sort_keys=True,
+                                 separators=(",", ":"), allow_nan=False).encode()
+            if len(encoded) > 2_000_000 or sha256(encoded) != snapshot_hash:
+                raise ContractError("read_native_result_snapshot_changed")
+            def number(value):
+                value = Decimal(str(value if value is not None else 0))
+                if not value.is_finite() or value < 0:
+                    raise ContractError("read_native_result_amount")
+                return value
+            def at(value):
+                value = datetime.fromisoformat(str(value))
+                # Freqtrade 2026.9 attaches UTC to its timezone-less SQLite dates.
+                return _stamp(value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value)
+            events = []
+            for trade in tables["trades"]:
+                tid = trade["id"]
+                if (type(tid) is not int or not 0 < tid <= 2**53-1
+                        or trade["strategy"] != run["strategy_class"]
+                        or trade["pair"] not in ("ETH/USDT:USDT", "BNB/USDT:USDT", "BTC/USDT:USDT")
+                        or trade["is_open"] not in (0, 1)):
+                    raise ContractError("read_native_result_trade_binding")
+                relevant = [order for order in tables["orders"] if order["ft_trade_id"] == tid]
+                if any(order["ft_pair"] != trade["pair"] or not str(order["order_id"]).startswith("dry_run_")
+                       for order in relevant):
+                    raise ContractError("read_native_result_order_binding")
+                entry_side = "sell" if trade.get("is_short") else "buy"
+                entries = [order for order in relevant if order["ft_order_side"] == entry_side and number(order.get("filled")) > 0]
+                exits = [order for order in relevant if order["ft_order_side"] != entry_side and number(order.get("filled")) > 0]
+                entered = sum((number(order["filled"]) for order in entries), Decimal(0))
+                exited = sum((number(order["filled"]) for order in exits), Decimal(0))
+                if trade["is_open"] or not entries or not exits:
+                    continue
+                if abs(entered-exited) > max(Decimal("0.00000001"), entered * Decimal("0.000001")):
+                    raise ContractError("read_native_result_position_mismatch")
+                if any(order["status"] not in ("closed", "canceled", "expired") or order.get("ft_is_open") for order in relevant):
+                    raise ContractError("read_native_result_order_unresolved")
+                closed = at(trade["close_date"])
+                if utc(closed) > utc(observation["source_at"]):
+                    raise ContractError("read_native_result_future_close")
+                entries.sort(key=lambda order: (str(order["order_date"]), str(order["order_id"])))
+                exits.sort(key=lambda order: (str(order["order_date"]), str(order["order_id"])))
+                eid = sha256(canonical({"run_id": run["run_id"], "event_type": "ROUND_CLOSED", "sequence": tid}))
+                events.append({"event_id": "round-"+eid, "result_type": "ROUND_CLOSED", "event_type": "ROUND_CLOSED",
+                    "sequence": tid, "trade_id": tid, "run_id": run["run_id"], "package_sha256": run["package_sha256"],
+                    "strategy_class": run["strategy_class"], "pair": trade["pair"], "mode": "DRYRUN",
+                    "entry_order_id": str(entries[0]["order_id"]), "exit_order_id": str(exits[-1]["order_id"]),
+                    "entry_order_ids": [str(order["order_id"]) for order in entries],
+                    "exit_order_ids": [str(order["order_id"]) for order in exits],
+                    "closed_at": closed, "observed_at": observation["source_at"],
+                    "reconcile": "PASS", "snapshot_sha256": observation["snapshot_sha256"],
+                    "qualification": "NOT_EVALUATED"})
+            return {"run_id": run["run_id"], "state": "OBSERVED", "source_at": observation["source_at"], "events": events}
+        except (OSError, ValueError, ArithmeticError, sqlite3.Error, ContractError, KeyError, TypeError):
+            return unknown
+
     def _consumer(self, digests):
-        if self.consumer_db is None or not digests:
+        if self.consumer_db is None:
             return [], [], "UNKNOWN"
         try:
             with _readonly(self.consumer_db) as conn:
-                placeholders = ",".join("?" for _ in digests)
-                runs = conn.execute(f"""SELECT digest,run_id,status,prepared_at,record FROM runs
-                    WHERE digest IN ({placeholders}) AND length(record)<=8192
-                    ORDER BY prepared_at DESC LIMIT ?""", (*sorted(digests), MAX_ROWS)).fetchall()
+                # Receipt pagination is not a runtime filter: an active run can
+                # be older than the newest 32 received package revisions.
+                runs = conn.execute("""SELECT digest,run_id,status,prepared_at,record FROM runs
+                    WHERE length(record)<=8192
+                    ORDER BY CASE WHEN status IN ('RUNNING','STARTING','UNVERIFIED') THEN 0 ELSE 1 END,
+                    prepared_at DESC LIMIT ?""", (MAX_ROWS,)).fetchall()
+                received = dict(digests)
+                missing = sorted({row[0] for row in runs} - set(received))
+                if missing:
+                    with _readonly(self.intake_db) as intake:
+                        marks = ",".join("?" for _ in missing)
+                        for digest, manifest, status_ in intake.execute(f"""SELECT digest,manifest,status FROM packages
+                                WHERE producer=? AND digest IN ({marks}) AND length(manifest)<=8192""",
+                                (self.producer_id, *missing)):
+                            received[digest] = (_fields(_json(manifest), {"strategy_class"}).get("strategy_class"), status_)
                 prepared = []
                 for digest, rid, state, at, record in runs:
+                    if digest not in received:
+                        continue  # Never expose another producer's runtime.
                     r = _fields(_json(record), RUN_FIELDS)
                     if (r.get("producer_id") != self.producer_id or r.get("run_id") != rid
                             or r.get("package_sha256") != digest
-                            or r.get("strategy_class") != digests[digest]):
+                            or r.get("strategy_class") != received[digest][0]):
                         raise ContractError("read_run_binding")
-                    prepared.append({**r, "status": state, "prepared_at": _source_time(at)})
+                    prepared.append({**r, "status": state, "prepared_at": _source_time(at),
+                                     "intake_status": received[digest][1]})
                 bindings = {x["run_id"]: (x["package_sha256"], x["strategy_class"]) for x in prepared}
                 run_ids = list(bindings)
                 if not run_ids:
@@ -279,6 +402,58 @@ class ReadProjection:
                 return prepared, rows, "AVAILABLE"
         except (FileNotFoundError, sqlite3.Error, ContractError, KeyError):
             return [], [], "UNKNOWN"
+
+    def _native_observation(self, run):
+        """Project the existing protected observer gate, never infer fills.
+
+        RUNNING in the SQL ledger alone is not fresh runtime proof. The gate is
+        written by the existing native observer only after process identity,
+        loaded-source, heartbeat, native SQLite and independent market checks.
+        A stale confirmed failure remains a failure; collection time is not its
+        source time. Missing/corrupt optional files preserve UNKNOWN.
+        """
+        digest = run["package_sha256"]
+        if not re.fullmatch(r"[0-9a-f]{64}", digest) or run.get("mode") != "DRYRUN":
+            return None
+        path = self.consumer_db.parent / digest / "control/entry_gate.json"
+        try:
+            st = path.stat()
+            owner = self.consumer_db.stat().st_uid
+            if st.st_uid != owner or st.st_mode & 0o022:
+                raise ContractError("read_native_control_owner")
+            raw = _file_snapshot(path)
+            gate = _json(raw)
+            if (gate.get("schema_version") != 1 or type(gate.get("schema_version")) is not int
+                    or gate.get("package_sha256") != digest or gate.get("run_id") != run["run_id"]
+                    or type(gate.get("new_entries_allowed")) is not bool
+                    or gate.get("reconciliation") not in ("PASS", "UNKNOWN_OR_FAILED")):
+                raise ContractError("read_native_control_binding")
+            observed, until = _source_time(gate["observed_at"]), _source_time(gate["valid_until"])
+            age = (self.clock() - utc(observed)).total_seconds()
+            if age < 0 or not 0 < (utc(until) - utc(observed)).total_seconds() <= 20:
+                raise ContractError("read_native_control_time")
+            fresh = age <= 20 and self.clock() < utc(until)
+            fault = (gate["reconciliation"] != "PASS" or run["status"] == "UNVERIFIED"
+                     or run.get("intake_status") not in ("VERIFIED", "DRYRUN"))
+            runtime_state = ("FAULT_RECORDED" if fault else "RUNNING_OBSERVED"
+                if run["status"] == "RUNNING" and fresh else "STALE" if not fresh else "NOT_RUNNING")
+            fields = _fields(gate, {"reconciliation", "new_entries_allowed", "snapshot_sha256",
+                "market_sha256", "reason", "capacity_blocker", "day_halt", "drawdown_halt", "risk_date"})
+            return {"package_sha256": digest, "run_id": run["run_id"],
+                "strategy_class": run["strategy_class"], "run_status": run["status"],
+                "source_at": observed, "valid_until": until, "fresh": fresh,
+                "runtime_state": runtime_state,
+                "reconcile_state": "UNKNOWN_OR_FAILED" if fault else "PASS" if fresh else "STALE",
+                "source_sha256": sha256(raw), **fields}
+        except (OSError, ValueError, ContractError, KeyError, TypeError):
+            # A current SQL state must not disappear and expose a historical
+            # DRYRUN as the current green state just because a file is missing.
+            return {"package_sha256": digest, "run_id": run["run_id"],
+                "strategy_class": run["strategy_class"], "run_status": run["status"],
+                "source_at": None, "valid_until": None, "fresh": False,
+                "runtime_state": "FAULT_RECORDED" if run["status"] == "UNVERIFIED" else "UNKNOWN",
+                "reconcile_state": "UNKNOWN_OR_FAILED" if run["status"] == "UNVERIFIED" else "UNKNOWN",
+                "source_sha256": None, "reason": "native_control_unavailable"}
 
 
 def engineering_receipts(directory, producer_id):

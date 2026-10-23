@@ -11,6 +11,7 @@ import re
 import subprocess
 import zipfile
 import hashlib
+from pathlib import PurePosixPath
 
 CLIENT_FILES = ("producer/__init__.py", "producer/contract_v1.py",
     "producer/pairing_client_v1.py", "producer/engineering_inventory_v1.py",
@@ -20,6 +21,40 @@ CLIENT_FILES = ("producer/__init__.py", "producer/contract_v1.py",
 
 def raw_json(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+
+
+def producer_core(repo, commit):
+    """Eight explicit CAS replacements; no state, signing key or arbitrary path."""
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("fixed_commit_required")
+    def source(name):
+        return subprocess.check_output(["git", "show", commit + ":" + name], cwd=repo)
+    manifest = json.loads(source("producer/windows_runtime/release_template.json"))
+    manifest["source_commit"] = commit
+    manifest["stage"] = "FIXED_RELEASE_NOT_FIELD_ADOPTION"
+    files = {}
+    for row in manifest["runtime_files"]:
+        name = row["deployment_relative_path"]
+        if (PurePosixPath(name).is_absolute() or ".." in PurePosixPath(name).parts
+                or name in files or row["git_relative_path"] != "producer/windows_runtime/" + name):
+            raise ValueError("core_fixed_path")
+        raw = source(row["git_relative_path"])
+        if len(raw) != row["new_bytes"] or hashlib.sha256(raw).hexdigest() != row["new_sha256"]:
+            raise ValueError("core_source_hash")
+        files[name] = raw
+    files["CORE_MANIFEST.json"] = raw_json(manifest)
+    files["STARTUP_ADOPTION.json"] = source("producer/windows_runtime/STARTUP_ADOPTION.json")
+    files["ADOPTION.md"] = source("producer/windows_runtime/README.md")
+    blob = io.BytesIO()
+    with zipfile.ZipFile(blob, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        for name, raw in sorted(files.items()):
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.external_attr = 0o100600 << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(info, raw)
+    if not 0 < len(blob.getvalue()) <= 50_000:
+        raise ValueError("core_artifact_byte_limit")
+    return blob.getvalue()
 
 
 def build(repo, out, commit, compatibility_raw):

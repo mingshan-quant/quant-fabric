@@ -22,6 +22,9 @@ on:
       - 'README.md'
       - 'tests/test_status_v1.py'
       - 'tests/test_read_projection_v1.py'
+      - 'tests/test_r40_native_projection.py'
+      - 'tests/test_windows_supply_core.py'
+      - 'tests/test_windows_supply_crypto.py'
       - 'tests/test_engineering_source_v1.py'
       - 'tests/test_engineering_inventory_v1.py'
       - 'tests/test_engineering_client_v1.py'
@@ -83,10 +86,15 @@ jobs:
         run: |
           /usr/bin/python3 -I -B tests/test_paper_bot.py -v
           /usr/bin/python3 -I -B tests/test_live_once_offline.py -v
+      - name: Autonomous frozen supply, crash recovery and real synthetic signatures
+        run: |
+          /usr/bin/python3 -I -B tests/test_windows_supply_core.py -v
+          /usr/bin/python3 -I -B tests/test_windows_supply_crypto.py
       - name: Read-only projection, immutable delivery and status counterexamples
         run: |
           /usr/bin/python3 -I -B tests/test_status_v1.py -v
           /usr/bin/python3 -I -B tests/test_read_projection_v1.py -v
+          /usr/bin/python3 -I -B tests/test_r40_native_projection.py -v
       - name: Compile the affected API only
         run: /usr/bin/python3 -I -B -c 'import ast,pathlib; ast.parse(pathlib.Path("runtime/api/main.py").read_bytes())'
       # ASGI tests additionally run in Hub's existing FastAPI environment.
