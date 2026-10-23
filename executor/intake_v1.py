@@ -20,6 +20,7 @@ from datetime import datetime, timezone
 from producer.contract_v1 import (ContractError, FILES, HEX64, IDENTIFIER, canonical,
     identity_hash, sha256, strict_json, validate_manifest, validate_summary, verify)
 from producer.summary_v2 import ensure_summary_v2_tables, receive_summary_v2, validate_summary_v2
+from executor.rejected_retention_v1 import ensure_retention_table, retention_usage
 
 MAX_UPLOAD = 2_000_000
 MAX_STORED_PACKAGES = 32
@@ -163,6 +164,7 @@ class Intake:
                     digest TEXT NOT NULL, body BLOB NOT NULL,
                     PRIMARY KEY(producer,date), UNIQUE(producer,nonce));
             ''')
+            ensure_retention_table(c)
         os.chmod(self.db, 0o600)
         ensure_summary_v2_tables(self.connect)
 
@@ -214,7 +216,8 @@ class Intake:
                 # Signed file bindings were rechecked before this lookup.
                 return {"receipt_id": receipt, "manifest_sha256": digest, "status": old[0],
                         "reason": old[1], "checks": json.loads(old[2]), "duplicate": True}
-            count, size = c.execute("SELECT COUNT(*),COALESCE(SUM(length(archive)),0) FROM packages").fetchone()
+            usage = retention_usage(c)
+            count, size = usage["active_packages"], usage["total_retained_archive_bytes"]
             space = os.statvfs(self.directory)
             if (count >= MAX_STORED_PACKAGES or size + len(raw) > MAX_STORED_ARCHIVE_BYTES
                     or space.f_bavail * space.f_frsize - 2 * len(raw) < MIN_FREE_BYTES):
