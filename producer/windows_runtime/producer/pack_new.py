@@ -15,6 +15,176 @@ import supply_core as S
 
 ROOT = Path(r"D:\qf_thin")
 FILES = ("strategy.py", "params.json", "config_fragment.json", "evidence.json")
+ERROR_BODY_LIMIT = 4096
+ERROR_HISTORY_LIMIT = 64
+RECOVERY_HISTORY_LIMIT = 8
+# Exact server literals only. Never store a reflected detail, URL, header or body.
+ERROR_REASONS = frozenset("""
+illegal_unicode json_depth unsafe_integer ascii_object_keys_required unsupported_json_value
+duplicate_key float_or_constant_forbidden json_bytes_or_limit invalid_json signed_object_required
+public_key_format signature_format signature_invalid utc_z_required invalid_utc
+manifest_object_required manifest_schema manifest_identity manifest_class_or_test
+manifest_expired_or_future manifest_file_set manifest_file_entry manifest_file_hash manifest_file_size
+duplicate_data_key nonfinite_data_number invalid_data_json upload_limit zip_fixed_file_set
+zip_expanded_limit zip_entry_boundary zip_invalid file_bytes_or_hash strategy_size
+config_allowlist config_market_mode config_leverage config_timeframe config_pairs
+evidence_required_fields test_must_be_true freqtrade_version_not_accepted evidence_trade_count
+params_object producer_not_registered intake_capacity_reached https_required
+content_encoding_not_supported request_byte_limit application_zip_required
+ed25519_dependency_unavailable retention_ledger_inconsistent retention_database_path_unknown
+retention_recovery_unknown_entry retention_backup_size retention_backup_missing retention_backup_hash
+retention_path_or_symlink retention_path_unavailable retention_path_owner_or_mode
+""".split())
+
+
+def _unique_pairs(pairs):
+    value = {}
+    for key, item in pairs:
+        if key in value:
+            raise ValueError("duplicate_key")
+        value[key] = item
+    return value
+
+
+def safe_upload_error(exc):
+    """Bounded diagnostics, not a copy of an untrusted response or exception."""
+    if not isinstance(exc, urllib.error.HTTPError):
+        kind = type(exc).__name__
+        reason, category = "UNKNOWN_EXCEPTION", "TRANSPORT_OR_RECEIPT"
+        if kind in ("TimeoutError", "URLError", "ConnectionError", "ConnectionResetError", "OSError"):
+            reason = kind
+        elif isinstance(exc, ValueError) and str(exc) in ("receipt_size", "receipt_schema", "receipt_identity"):
+            reason = str(exc)
+            category = "RECEIPT_INVALID"
+        elif isinstance(exc, json.JSONDecodeError):
+            reason, category = "invalid_receipt_json", "RECEIPT_INVALID"
+        return {"http_status": 0, "reason": reason, "category": category,
+                "body_bytes_read": 0, "body_truncated": False}
+    code = exc.code if type(exc.code) is int and 100 <= exc.code <= 599 else 0
+    raw, reason, truncated = b"", "UNKNOWN", False
+    try:
+        raw = exc.read(ERROR_BODY_LIMIT + 1)
+        truncated = len(raw) > ERROR_BODY_LIMIT
+        if not truncated:
+            obj = json.loads(raw, object_pairs_hook=_unique_pairs)
+            if type(obj) is dict and set(obj) == {"detail"} and type(obj["detail"]) is str and obj["detail"] in ERROR_REASONS:
+                reason = obj["detail"]
+    except Exception:
+        pass  # No exception text or response bytes escape this boundary.
+    finally:
+        try:
+            exc.close()
+        except Exception:
+            pass
+    if code == 422 and reason == "intake_capacity_reached":
+        category = "CAPACITY"
+    elif code in (408, 425, 429) or code >= 500:
+        category = "TRANSIENT_HTTP"
+    elif code in (401, 403):
+        category = "AUTH"
+    elif 400 <= code < 500:
+        category = "CONTRACT_OR_REQUEST"
+    else:
+        category = "HTTP_UNKNOWN"
+    return {"http_status": code, "reason": reason, "category": category,
+            "body_bytes_read": min(len(raw), ERROR_BODY_LIMIT + 1), "body_truncated": truncated}
+
+
+def _preserve_outbox(path):
+    """Local recovery original only; never uploaded or printed."""
+    raw = path.read_bytes()
+    identity = S.digest(raw)
+    name = path.stem + "." + identity + ".json"
+    recovery = path.parent / "recovery"
+    if recovery.is_symlink() or recovery.resolve().parent != path.parent.resolve():
+        raise ValueError("recovery_backup_path")
+    S.exclusive(recovery / name, raw)
+    return {"sha256": identity, "filename": name}
+
+
+def _archive_identity(root, row):
+    archive = Path(row["zip"])
+    if (archive.is_symlink() or archive.parent.resolve() != (root / "packages").resolve()
+            or archive.name != row["package_id"] + ".zip" or not archive.is_file()
+            or S.file_hash(archive) != row["archive_sha256"]):
+        raise ValueError("outbox_archive_identity")
+    if archive.stat().st_size > 4_000_000:
+        raise ValueError("outbox_archive_size")
+    return archive
+
+
+def requeue_one(root, package_id, *, expected_outbox_sha256, expected_archive_sha256,
+                expected_manifest_sha256, expected_attempts, evidence_sha256, mode):
+    """Local authorized maintenance only: one exact item, no wildcard or HTTP entry.
+
+    The evidence hash references Main's reviewed receipt; a hash is not authority.
+    Legacy unknown 422 permits one diagnostic attempt, never a bulk retry reset.
+    """
+    root = Path(root)
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,179}", package_id):
+        raise ValueError("recovery_package_id")
+    hashes = (expected_outbox_sha256, expected_archive_sha256, expected_manifest_sha256, evidence_sha256)
+    if any(type(v) is not str or not re.fullmatch(r"[0-9a-f]{64}", v) for v in hashes):
+        raise ValueError("recovery_hash")
+    if type(expected_attempts) is not int or expected_attempts < 0 or mode not in ("capacity_released", "diagnose_legacy_422"):
+        raise ValueError("recovery_request")
+    path = root / "outbox" / (package_id + ".queued")
+    rid = S.digest({"outbox": expected_outbox_sha256, "archive": expected_archive_sha256,
+                    "manifest": expected_manifest_sha256, "mode": mode, "evidence": evidence_sha256})
+    with S.lock(root / "state/.core-upload.lock", wait=False):
+        row = S.load(path)
+        if not row or row.get("schema_version") != 1 or row.get("package_id") != package_id:
+            raise ValueError("recovery_outbox_identity")
+        if row.get("archive_sha256") != expected_archive_sha256 or row.get("manifest_sha256") != expected_manifest_sha256:
+            raise ValueError("recovery_package_identity")
+        archive = _archive_identity(root, row)
+        with zipfile.ZipFile(archive) as z:
+            if sorted(z.namelist()) != sorted(FILES + ("manifest.json",)) or z.getinfo("manifest.json").file_size > 50000:
+                raise ValueError("recovery_archive_members")
+            manifest = json.loads(z.read("manifest.json"), object_pairs_hook=_unique_pairs)
+        unsigned = {k: v for k, v in manifest.items() if k != "signature"}
+        if S.digest(C.canonical_bytes(unsigned)) != expected_manifest_sha256:
+            raise ValueError("recovery_manifest_identity")
+        history = row.get("recovery_history", [])
+        if any(x.get("recovery_id") == rid for x in history):
+            return {"state": row["status"], "recovery_id": rid, "duplicate": True}
+        if S.file_hash(path) != expected_outbox_sha256 or row.get("attempts") != expected_attempts or row.get("status") != "NEEDS_REPAIR":
+            raise ValueError("recovery_compare_and_swap")
+        if len(history) >= RECOVERY_HISTORY_LIMIT:
+            raise ValueError("recovery_history_bound")
+        if mode == "capacity_released":
+            detail = row.get("last_error_detail", {})
+            if detail.get("http_status") != 422 or detail.get("reason") != "intake_capacity_reached":
+                raise ValueError("recovery_capacity_not_proven")
+        elif (row.get("last_error") != "422" or row.get("error_history")
+              or any(x.get("mode") == mode for x in history)):
+            raise ValueError("recovery_legacy_probe_not_eligible")
+        backup = _preserve_outbox(path)
+        entry = {"recovery_id": rid, "mode": mode, "evidence_sha256": evidence_sha256,
+                 "at": S.now(), "attempts_before": expected_attempts, "original": backup}
+        row["recovery_history"] = history + [entry]
+        row.update(status="RETRY", next_attempt_epoch=0)
+        if mode == "diagnose_legacy_422":
+            row["recovery_probe"] = rid
+        S.atomic(path, row)
+        return {"state": "RETRY", "recovery_id": rid, "duplicate": False}
+
+
+def _record_upload_error(row, exc, attempt, probe):
+    detail = safe_upload_error(exc)
+    fault = "%s:%s:%s" % (detail["http_status"], detail["category"], detail["reason"])
+    repeats = row.get("same_error_count", 0) + 1 if row.get("last_error") == fault else 1
+    history = row.setdefault("error_history", [])
+    entry = next((x for x in history if x["signature"] == fault), None)
+    at = S.now()
+    if entry is None:
+        entry = {"signature": fault, "first_attempt": attempt, "first_at": at, "count": 0}
+        history.append(entry)
+    entry.update(last_attempt=attempt, last_at=at, count=entry["count"] + 1, detail=detail)
+    permanent = detail["category"] in ("AUTH", "CONTRACT_OR_REQUEST", "RECEIPT_INVALID")
+    row.update(status="NEEDS_REPAIR" if probe or (permanent and repeats >= 2) else "RETRY",
+               last_error=fault, last_error_detail=detail, same_error_count=repeats, attempts=attempt,
+               next_attempt_epoch=int(time.time() + min(3600, 60 * 2 ** min(attempt - 1, 6))))
 
 
 def encode(value):
@@ -163,31 +333,39 @@ def upload_once(root=ROOT):
                 continue
             if row.get("next_attempt_epoch", 0) > time.time():
                 continue
-            archive = Path(row["zip"])
-            if archive.parent.resolve() != (root / "packages").resolve() or not archive.is_file() or S.file_hash(archive) != row["archive_sha256"]:
-                raise ValueError("outbox_archive_identity")
-            if archive.stat().st_size > 4_000_000:
-                raise ValueError("outbox_archive_size")
+            if len(row.get("error_history", [])) >= ERROR_HISTORY_LIMIT:
+                row.update(status="NEEDS_REPAIR", hold_reason="upload_error_history_bound")
+                S.atomic(path, row)
+                return {"state": row["status"], "package_sha256": row["manifest_sha256"]}
+            archive = _archive_identity(root, row)
+            if row.get("last_error") and not row.get("error_history") and not row.get("legacy_error_snapshot"):
+                row["legacy_error_snapshot"] = _preserve_outbox(path)
+            attempt = row.get("attempts", 0) + 1
+            probe = row.pop("recovery_probe", None)
+            if probe:
+                # Persist the one-shot intent before any network operation. A crash
+                # leaves this item held for receipt lookup, never another blind probe.
+                row.update(status="NEEDS_REPAIR", attempts=attempt, probe_started_at=S.now(),
+                           probe_recovery_id=probe)
+                S.atomic(path, row)
             req = urllib.request.Request(HUB + "/api/research/package", data=archive.read_bytes(), method="POST", headers={"Content-Type": "application/zip"})
             try:
                 with opener().open(req, timeout=20) as response:
                     raw = response.read(50001)
                     if len(raw) > 50000:
                         raise ValueError("receipt_size")
-                    receipt = json.loads(raw)
-                if not receipt.get("receipt_id") or receipt.get("status") not in ("RECEIVED", "VERIFIED", "DRYRUN", "LIVE", "REJECTED"):
+                    try:
+                        receipt = json.loads(raw, object_pairs_hook=_unique_pairs)
+                    except (ValueError, RecursionError):
+                        raise ValueError("receipt_schema") from None
+                if type(receipt) is not dict or receipt.get("status") not in ("RECEIVED", "VERIFIED", "DRYRUN", "LIVE", "REJECTED"):
                     raise ValueError("receipt_schema")
-                rh = receipt.get("package_sha256", receipt.get("manifest_sha256", receipt.get("digest")))
-                if rh is not None and rh != row["manifest_sha256"]:
+                if (receipt.get("manifest_sha256") != row["manifest_sha256"]
+                        or receipt.get("receipt_id") != "package-" + row["manifest_sha256"]):
                     raise ValueError("receipt_identity")
-                row.update(status=receipt["status"], receipt=receipt, received_at=S.now(), attempts=row.get("attempts", 0)+1, next_attempt_epoch=int(time.time()+60))
+                row.update(status=receipt["status"], receipt=receipt, received_at=S.now(), attempts=attempt, next_attempt_epoch=int(time.time()+60))
             except Exception as exc:
-                code = exc.code if isinstance(exc, urllib.error.HTTPError) else None
-                fault = str(code) if code is not None else type(exc).__name__
-                repeats = row.get("same_error_count", 0)+1 if row.get("last_error") == fault else 1
-                row.update(status="NEEDS_REPAIR" if repeats >= 2 and code in (400, 401, 403, 422) else "RETRY",
-                           last_error=fault, same_error_count=repeats, attempts=row.get("attempts", 0)+1,
-                           next_attempt_epoch=int(time.time()+min(3600, 30*2**min(row.get("attempts", 0), 7))))
+                _record_upload_error(row, exc, attempt, probe)
             S.atomic(path, row)
             return {"state": row["status"], "package_sha256": row["manifest_sha256"]}
         return {"state": "NO_DUE_OUTBOX"}
