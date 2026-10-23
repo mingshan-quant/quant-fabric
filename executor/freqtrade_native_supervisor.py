@@ -611,6 +611,11 @@ def _sandbox_stderr(state, uid):
 class _PreparedReadOnly:
     """Reuse Consumer's prepared-file checks without constructing intake/DBs."""
     directory = ROOT/"14_ledgers/research_consumer_v1"
+
+    @property
+    def db(self):
+        return self.directory / "consumer.sqlite3"
+
     _authoritative = Consumer._authoritative
     _check_prepared = Consumer._check_prepared
 

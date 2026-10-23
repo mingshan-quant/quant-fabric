@@ -43,7 +43,7 @@ def build(source, output):
     (output/'executor').mkdir(mode=0o755)
     (output/'executor').chmod(0o755)
     for name in ('__init__.py','daily_probe_ctl.py','daily_native_intents.py','daily_native_bridge.py','account_native_client.py','account_native_ordinary.py'):
-        (output/'executor'/name).write_bytes((Path(__file__).parent/'executor'/name).read_bytes())
+        (output/'executor'/name).write_bytes((Path(__file__).resolve().parents[1]/'executor'/name).read_bytes())
     (output/'qf_daily_readonly_support.py').write_text(''.join(parts).rstrip()+'\n')
     for path in output.rglob('*.py'):
         path.chmod(0o444)  # readable by the original low UID despite umask0077

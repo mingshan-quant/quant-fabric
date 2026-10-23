@@ -347,7 +347,7 @@ finally:
             self.assertEqual(result['observation'],'UNKNOWN');self.assertEqual(self.exchange.calls,[])
             self.exchange.markets[PAIR][field]=original
     def test_input_builder_explicit_low_UID_modes_under_umask0077_and_no_overwrite(self):
-        import build_input_support as builder
+        from tools import build_input_support as builder
         src=self.root/'SYNTHETIC_SOURCE';src.mkdir()
         pins={}
         for relative,names in builder.SELECT.items():

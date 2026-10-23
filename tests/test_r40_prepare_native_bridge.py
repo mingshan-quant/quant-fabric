@@ -23,7 +23,7 @@ class PrepareBridge(unittest.TestCase):
             z.writestr('manifest.json',canonical(m))
         self.digest=identity_hash(m)
         with self.intake.connect() as c:c.execute('INSERT INTO packages VALUES(?,?,?,?)',(self.digest,'VERIFIED',canonical(m),out.getvalue()))
-        from build_input_support import build
+        from tools.build_input_support import build
         support=self.root/'staged_support'
         build(HERE, support)
         hashes=json.loads((support/'BUILD_RECEIPT.json').read_bytes())['daily_support_sha256']
