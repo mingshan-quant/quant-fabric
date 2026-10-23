@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "source_archive_sha256": "30303a17a500e26350b423c058e7a6b020345f11ac1fb920b90855bc7ded1955",
+  "runtime_files": [
+    {
+      "deployment_relative_path": "producer/loop.py",
+      "git_relative_path": "producer/windows_runtime/producer/loop.py",
+      "old_bytes": 8307,
+      "old_sha256": "0aea792b90403acf7d3c1857b047410abfaf1147de7ed3228e045b2e624cf1b5",
+      "new_bytes": 9005,
+      "new_sha256": "dedcdd8fcb62d091468d654121ca97146b3551dad30548f05c0a7455ea2c5142",
+      "operation": "replace_cas"
+    },
+    {
+      "deployment_relative_path": "producer/consume_feedback.py",
+      "git_relative_path": "producer/windows_runtime/producer/consume_feedback.py",
+      "old_bytes": 3492,
+      "old_sha256": "25509bfc07b86708ae27d0cc8afd86dab90d8d1943cff5e7a8889f94c8299cb5",
+      "new_bytes": 4009,
+      "new_sha256": "28d265e829d84ebbe38880f33228e83d545b70892a342e42ec8bbd11893a7c8f",
+      "operation": "replace_cas"
+    },
+    {
+      "deployment_relative_path": "producer/pack_new.py",
+      "git_relative_path": "producer/windows_runtime/producer/pack_new.py",
+      "old_bytes": 11399,
+      "old_sha256": "5996e36c439a3e0e9086da53d7a37f570c63d914d4c9a76274d9cb5b0f72055d",
+      "new_bytes": 13085,
+      "new_sha256": "bb4f42c62324db493fe7d5e5508a38661588e13ecdf745c0c25d9c03204cf270",
+      "operation": "replace_cas"
+    },
+    {
+      "deployment_relative_path": "producer/refresh_hub_status.py",
+      "git_relative_path": "producer/windows_runtime/producer/refresh_hub_status.py",
+      "old_bytes": 2230,
+      "old_sha256": "02ff26a9fc86e1028b804201490ab5c37c3183e21add58c9bb2e1fe3ad234266",
+      "new_bytes": 2810,
+      "new_sha256": "2116aa443236314771342d05da944f64bbebc1a9c7cdf3f086e521e77a4816e5",
+      "operation": "replace_cas"
+    },
+    {
+      "deployment_relative_path": "producer/supply_core.py",
+      "git_relative_path": "producer/windows_runtime/producer/supply_core.py",
+      "old_bytes": null,
+      "old_sha256": null,
+      "new_bytes": 21857,
+      "new_sha256": "36658e272464b79fe5d2233fa25fdf5368d82f7679a04890d09a93230787273f",
+      "operation": "create_if_absent"
+    },
+    {
+      "deployment_relative_path": "runner/research_item.py",
+      "git_relative_path": "producer/windows_runtime/runner/research_item.py",
+      "old_bytes": 11712,
+      "old_sha256": "1eddb0b329709a3730fe7b6f0910459dbe5893feff7a05cd50dd53933712e39b",
+      "new_bytes": 15184,
+      "new_sha256": "47e11cf9b5b23bce0c7bb2710a8182d2351a09e39e4d7aa004758fceb7a1ee5a",
+      "operation": "replace_cas"
+    },
+    {
+      "deployment_relative_path": "runner/loop_once.cmd",
+      "git_relative_path": "producer/windows_runtime/runner/loop_once.cmd",
+      "old_bytes": 267,
+      "old_sha256": "a94cf14aa1810ae9b38cdff2c150bc2a916f8e51beb8060e05f4375a94fabc37",
+      "new_bytes": 281,
+      "new_sha256": "b72eb3b55bb2b6fed601608978f8a1df65dc204673232f2c97b95a10bae34809",
+      "operation": "replace_cas"
+    },
+    {
+      "deployment_relative_path": "runner/run-loop-hidden.vbs",
+      "git_relative_path": "producer/windows_runtime/runner/run-loop-hidden.vbs",
+      "old_bytes": 128,
+      "old_sha256": "acfaa20c20dacf6b8e10d47b15ca97ee54ecdf752b835c39702f345124379303",
+      "new_bytes": 189,
+      "new_sha256": "7297902c36676ec1d7ffc3840c33db5b16de173f2ef2190df0898fde12378a88",
+      "operation": "replace_cas"
+    }
+  ],
+  "unchanged_required_dependencies": [
+    {
+      "path": "producer/contract_v1.py",
+      "bytes": 6622,
+      "sha256": "bf3b4ede2f5a63541e737a58f4af533fa169b4bbaec9bec1f26de12066707972"
+    },
+    {
+      "path": "freeze/rules.json",
+      "bytes": 2784,
+      "sha256": "a55b65e1bc34f6c142b3e7169d9059a99bb1d6a4aa3e87700cec354f1c85d637"
+    },
+    {
+      "path": "freeze/freeze_manifest.json",
+      "bytes": 1910,
+      "sha256": "ab33748e66d7d6c025b1e4cfa6633f0cfccd7e2f2aad947a34bfd715c6b754d5"
+    },
+    {
+      "path": "config/qfthin_bt.json",
+      "bytes": 1412,
+      "sha256": "335ac76823462f481bc3a926be9b539e9bbd7b93e85e2236362fc979a82f8e1f"
+    },
+    {
+      "path": "freeze/batch2.json",
+      "bytes": 1856,
+      "sha256": "4bb7f5ae4ee99fb3af3d1242a2f0eb7ddd67b0f36dac369129b13c52c19fbadd"
+    },
+    {
+      "path": "freeze/batch3.json",
+      "bytes": 1592,
+      "sha256": "c868e772bc04ffc066e4a4644c7381cce0e6c736607689ebe8ffa12bcdd0b3fc"
+    },
+    {
+      "path": "freeze/batch4.json",
+      "bytes": 1640,
+      "sha256": "1e45cf5e456a96ddd2657df30ce594278e8ad5034bbbee474951d1afbde29929"
+    },
+    {
+      "path": "freeze/batch5.json",
+      "bytes": 1314,
+      "sha256": "5e78cee7fb1ad978ea7ba78f109a5ddafa2a9688fd48bc98c7ad5585f52c1258"
+    },
+    {
+      "path": "freeze/batch6.json",
+      "bytes": 971,
+      "sha256": "90b5d592b60ace1d182a7585c1d72fa865ec411e7d7f1a8840ae2ea79611b7fa"
+    },
+    {
+      "path": "freeze/batch7.json",
+      "bytes": 910,
+      "sha256": "63273afabcb2a447cda96072dd23e8b4a79b4ce35bd07ce17f56b75c3bbf59d9"
+    },
+    {
+      "path": "freeze/batch8.json",
+      "bytes": 1335,
+      "sha256": "4c7f96744d80d8d733e0368e3462812a5460d4df51b6ab061a67646d174394b2"
+    },
+    {
+      "path": "freeze/batch9.json",
+      "bytes": 1357,
+      "sha256": "32292604de41a5081d5aefbc2a7aa1442263c5853f3aa196ec1310df11445e8e"
+    }
+  ],
+  "source_commit": "FILLED_FROM_FIXED_GIT_COMMIT_AT_BUILD",
+  "adoption": "ORIGINAL_TASK_BOUNDARY_CAS_NO_STATE_ROLLBACK"
+}

@@ -1,0 +1,335 @@
+"""qf_thin research item driver (local research self-loop).
+
+One item = one frozen (param, stage, timerange) evaluation:
+  * main backtest (declared fee)
+  * 2x cost backtest (fee doubled)
+  * walk-forward folds (2 folds, chronological split of the item range)
+  * lookahead-analysis and recursive-analysis (best effort, UNKNOWN on failure)
+
+Only writes inside D:\\qf_thin. Data is read-only from the frozen datadir.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "producer"))
+import supply_core as S
+import subprocess
+import time
+import zipfile
+from datetime import datetime, timedelta, timezone
+
+ROOT = os.environ.get("QF_THIN_ROOT", r"D:\qf_thin")
+PY = os.environ.get("QF_THIN_PYTHON", r"C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe")
+BASE_CFG = os.path.join(ROOT, "config", "qfthin_bt.json")
+CFG_2X = os.path.join(ROOT, "config", "qfthin_bt_2x.json")
+DATA_DIR = r"D:\quant-fabric\userdata\data"
+
+try:
+    import psutil  # type: ignore
+    HAVE_PSUTIL = True
+except Exception:  # noqa: BLE001
+    HAVE_PSUTIL = False
+
+NUM = re.compile(r"-?\d+(?:\.\d+)?")
+
+
+def utcnow():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def sha256_bytes(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def make_2x_config():
+    with open(BASE_CFG, encoding="utf-8") as fh:
+        cfg = json.load(fh)
+    base_fee = cfg.get("fee", 0.0005)
+    cfg["fee"] = round(base_fee * 2, 6)
+    with open(CFG_2X, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(cfg, fh, indent=2)
+    return cfg["fee"], base_fee
+
+
+def parse_metrics(stdout):
+    """Parse the freqtrade SUMMARY METRICS table into a dict."""
+    out = {}
+    for line in stdout.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) != 2:
+            continue
+        key, val = cells
+        if not key or key.startswith("-"):
+            continue
+        m = NUM.search(val.replace(",", ""))
+        if key in (
+            "Absolute profit", "Total profit %", "CAGR %", "Sharpe (closed trades)",
+            "Sortino (closed trades)", "Calmar (closed trades)", "SQN", "Profit factor",
+            "Expectancy (Ratio)", "Market change", "Total trade volume",
+            "Avg. stake amount", "Absolute drawdown", "Max % of account underwater",
+            "Starting balance", "Final balance",
+        ):
+            out[key] = float(m.group(0)) if m else val
+        elif key in ("Total/Daily Avg Trades",):
+            out["trades"] = int(val.split("/")[0].strip())
+        elif key in ("Backtesting from", "Backtesting to", "Trading Mode"):
+            out[key] = val
+    return out
+
+
+def run_freqtrade(args, tag, item_dir):
+    """Checkpoint each exact invocation; uncertain spawn state is never blindly rerun."""
+    path = Path(item_dir) / (tag + ".execution.json")
+    binding = S.digest({"argv": args, "python": PY, "input_binding": INPUT_BINDING})
+    old = S.load(path, {})
+    if old:
+        if old.get("binding") != binding:
+            raise ValueError("stage_input_changed")
+        if old.get("status") == "EXITED":
+            for art in old["result"].get("artifacts", []):
+                if S.file_hash(art["path"]) != art["sha256"]:
+                    raise ValueError("stage_artifact_changed")
+            return old["result"]
+        if old.get("pid") and old.get("born"):
+            alive = S.process_alive(old["pid"], old["born"])
+            if alive is not False:
+                raise BlockingIOError("prior_stage_alive_or_unverifiable")
+        raise RuntimeError("prior_stage_exit_unknown_requires_reconciliation")
+    if not HAVE_PSUTIL:
+        raise RuntimeError("resource_sampler_unavailable")
+    env = dict(os.environ)
+    env.update(TMP=os.path.join(ROOT, "tmp"), TEMP=os.path.join(ROOT, "tmp"),
+               PYTHONPYCACHEPREFIX=os.path.join(ROOT, "tmp", "pycache"), MPLCONFIGDIR=os.path.join(ROOT, "tmp", "mpl"))
+    Path(env["TMP"]).mkdir(parents=True, exist_ok=True)
+    stdout_path, stderr_path = Path(item_dir)/(tag+".stdout.txt"), Path(item_dir)/(tag+".stderr.txt")
+    before = snapshot_results()
+    started, wall = utcnow(), time.monotonic()
+    receipt = {"status": "STARTING", "binding": binding, "started_at": started}
+    S.atomic(path, receipt)
+    peak_rss, peak_commit, cpu_by_pid = 0, 0, {}
+    timed_out, resource_stop = False, None
+    with stdout_path.open("wb") as out, stderr_path.open("wb") as err:
+        child = subprocess.Popen([PY] + args, stdout=out, stderr=err, cwd=ROOT, env=env,
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        process = psutil.Process(child.pid)
+        receipt.update(status="RUNNING", pid=child.pid, born=process.create_time())
+        S.atomic(path, receipt)
+        while child.poll() is None:
+            try:
+                tree = [process] + process.children(recursive=True)
+                rss, committed = 0, 0
+                for member in tree:
+                    try:
+                        mi, ct = member.memory_info(), member.cpu_times()
+                        rss += mi.rss
+                        committed += getattr(mi, "private", mi.vms)
+                        cpu_by_pid[(member.pid, member.create_time())] = ct.user + ct.system
+                    except (psutil.NoSuchProcess, psutil.AccessDenied):
+                        pass
+                peak_rss, peak_commit = max(peak_rss, rss), max(peak_commit, committed)
+                memory = psutil.virtual_memory()
+                if memory.available / memory.total < 0.25:
+                    resource_stop = "memory_headroom_below_25pct"
+            except psutil.NoSuchProcess:
+                pass
+            timed_out = time.monotonic() - wall > 300
+            if timed_out or resource_stop:
+                # Only descendants of this freshly created process; never historical PIDs.
+                children = process.children(recursive=True) if process.is_running() else []
+                for member in children[::-1]:
+                    try: member.terminate()
+                    except psutil.NoSuchProcess: pass
+                child.terminate()
+                _, still = psutil.wait_procs(children, timeout=3)
+                for member in still:
+                    try: member.kill()
+                    except psutil.NoSuchProcess: pass
+                try: child.wait(timeout=3)
+                except subprocess.TimeoutExpired: child.kill(); child.wait()
+                break
+            time.sleep(0.25)
+    code = child.wait()
+    raw = stdout_path.read_text(encoding="utf-8", errors="replace")
+    artifacts = [{"path": p, "bytes": os.path.getsize(p), "sha256": sha256_file(p)} for p in newest_artifact(before)]
+    result = {"tag": tag, "argv": " ".join(args), "exit_code": code,
+              "timed_out": timed_out, "resource_stop": resource_stop,
+              "wall_seconds": round(time.monotonic()-wall, 3),
+              "cpu_seconds": round(sum(cpu_by_pid.values()), 3), "peak_rss_bytes": peak_rss,
+              "peak_commit_bytes": peak_commit if os.name == "nt" else None,
+              "memory_note": "sampled process tree; commit only Windows private bytes; short-lived children may be missed",
+              "stdout_path": str(stdout_path), "stderr_path": str(stderr_path),
+              "metrics": parse_metrics(raw), "artifacts": artifacts}
+    receipt.update(status="EXITED", exited_at=utcnow(), result=result)
+    S.atomic(path, receipt)
+    return result
+
+
+def newest_artifact(before):
+    res = os.path.join(ROOT, "user_data", "backtest_results")
+    cands = []
+    for name in os.listdir(res):
+        p = os.path.join(res, name)
+        if os.path.isfile(p) and p not in before:
+            cands.append((os.path.getmtime(p), p))
+    cands.sort()
+    return [p for _, p in cands]
+
+
+def snapshot_results():
+    res = os.path.join(ROOT, "user_data", "backtest_results")
+    if not os.path.isdir(res):
+        return set()
+    return {os.path.join(res, n) for n in os.listdir(res)}
+
+
+def trades_fingerprint(zip_path):
+    """Hash the canonicalised per-trade payload, ignoring zip/compression metadata."""
+    if not zip_path or not zip_path.lower().endswith(".zip") or not os.path.exists(zip_path):
+        return None
+    try:
+        with zipfile.ZipFile(zip_path) as zf:
+            names = [n for n in zf.namelist() if n.lower().endswith((".json", ".csv"))]
+            if not names:
+                return {"files": zf.namelist(), "hash": None}
+            names.sort()
+            buf = []
+            for n in names:
+                data = zf.read(n)
+                if n.lower().endswith(".json"):
+                    try:
+                        obj = json.loads(data.decode("utf-8"))
+                        buf.append(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+                        continue
+                    except Exception:  # noqa: BLE001
+                        pass
+                buf.append(data)
+            return {"files": names, "hash": sha256_bytes(b"\x00".join(buf))}
+    except Exception as exc:  # noqa: BLE001
+        return {"error": "%s: %s" % (type(exc).__name__, exc)}
+
+
+def split_timerange(tr):
+    a, b = tr.split("-")
+    fmt = "%Y%m%d"
+    start = datetime.strptime(a, fmt)
+    end = datetime.strptime(b, fmt)
+    mid = start + (end - start) / 2
+    mid = mid.replace(hour=0, minute=0)
+    return [
+        (start.strftime(fmt) + "-" + mid.strftime(fmt)),
+        (mid.strftime(fmt) + "-" + end.strftime(fmt)),
+    ]
+
+
+def bt_args(cfg, strategy, timerange):
+    return [
+        "-m", "freqtrade", "backtesting",
+        "--config", cfg,
+        "--datadir", DATA_DIR,
+        "--userdir", os.path.join(ROOT, "user_data"),
+        "--strategy-path", os.path.join(ROOT, "strategies"),
+        "--strategy", strategy,
+        "--timeframe", "1h",
+        "--timerange", timerange,
+        "--export", "trades",
+        "--cache", "none",
+    ]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--item", required=True)
+    ap.add_argument("--param", required=True)
+    ap.add_argument("--stage", required=True)
+    ap.add_argument("--timerange", required=True)
+    ap.add_argument("--replay", action="store_true")
+    ap.add_argument("--skip-extra", action="store_true")
+    args = ap.parse_args()
+    if not args.item.isdigit() or not re.fullmatch(r"[A-Za-z0-9_]{1,80}", args.param):
+        raise ValueError("item_identity")
+    global DATA_DIR, INPUT_BINDING
+    cfg = S.load(BASE_CFG)
+    DATA_DIR = cfg["datadir"]
+    rules = S.load(Path(ROOT)/"freeze/rules.json")
+    strategy_path = Path(ROOT)/("strategies/qfthin_%s.py" % args.param.lower())
+    INPUT_BINDING = {"strategy_sha256": S.file_hash(strategy_path), "data_sha256": S.data_identity(ROOT, rules),
+                     "config_sha256": S.file_hash(BASE_CFG), "evaluation_sha256": S.digest(rules)}
+    reserved = next((j for j in S.jobs(ROOT) if j["item"] == args.item), None)
+    if reserved and (reserved["param_id"] != args.param or reserved["timerange"] != args.timerange
+                     or reserved["strategy_sha256"] != INPUT_BINDING["strategy_sha256"]
+                     or any(reserved.get(k) != INPUT_BINDING[k] for k in ("data_sha256", "evaluation_sha256", "config_sha256"))):
+        raise ValueError("reservation_mismatch")
+    item_id = args.item + ("-replay" if args.replay else "")
+    item_dir = Path(ROOT)/"items"/item_id
+    item_dir.mkdir(parents=True, exist_ok=True)
+    with S.lock(Path(ROOT)/"state/.core-research.lock", wait=False):
+        # Actual interpreter import, never version inferred from install path.
+        check = subprocess.run([PY, "-c", "import freqtrade; print(freqtrade.__version__)"], capture_output=True, text=True, timeout=20)
+        version = check.stdout.strip()
+        if check.returncode != 0 or version != "2026.9":
+            raise ValueError("engine_version_mismatch")
+        fee2, fee1 = make_2x_config()
+        result_path = item_dir/"result.json"
+        existing = S.load(result_path, {})
+        if existing:
+            if existing.get("input_binding") != INPUT_BINDING:
+                raise ValueError("existing_result_input_changed")
+            return 0 if existing.get("research_status") == "COMPLETE" else 1
+        strategy = "QFThin"+args.param
+        rec = {"item": args.item, "item_id": item_id, "param_id": args.param, "stage": args.stage,
+               "timerange": args.timerange, "strategy_class": strategy, "replay": args.replay,
+               "generated_at_utc": utcnow(), "input_binding": INPUT_BINDING, "engine_version": version,
+               "candidate_hash": reserved["candidate_hash"] if reserved else None,
+               "fees": {"declared": fee1, "doubled": fee2}, "runs": [], "walk_forward": []}
+        stages = [("main", BASE_CFG, args.timerange), ("cost2x", CFG_2X, args.timerange)]
+        stages += [("wf%d" % i, BASE_CFG, interval) for i, interval in enumerate(split_timerange(args.timerange), 1)]
+        for tag, config, interval in stages:
+            r = run_freqtrade(bt_args(config, strategy, interval), tag, str(item_dir))
+            r["timerange"] = interval
+            rec["runs"].append(r)
+            if tag.startswith("wf"):
+                rec["walk_forward"].append(r)
+            else:
+                rec[tag] = r
+            if r["exit_code"] != 0 or r["timed_out"] or r.get("resource_stop"):
+                rec.update(research_status="FAILED", failed_stage=tag, completed_at=utcnow())
+                S.atomic(result_path, rec)
+                return 1
+        if not args.skip_extra:
+            rec["lookahead"] = run_freqtrade(["-m", "freqtrade", "lookahead-analysis",
+                "--config", BASE_CFG, "--datadir", DATA_DIR, "--userdir", os.path.join(ROOT,"user_data"),
+                "--strategy-path", os.path.join(ROOT,"strategies"), "--strategy",strategy,
+                "--timeframe","1h","--timerange",args.timerange,"--cache","none"], "lookahead", str(item_dir))
+            rec["recursive"] = run_freqtrade(["-m", "freqtrade", "recursive-analysis",
+                "--config",BASE_CFG,"--userdir",os.path.join(ROOT,"user_data"),
+                "--strategy-path",os.path.join(ROOT,"strategies"),"--strategy",strategy], "recursive", str(item_dir))
+        else:
+            rec["lookahead"] = {"status": "UNKNOWN", "reason": "skipped_by_original_loop_flag"}
+            rec["recursive"] = {"status": "UNKNOWN", "reason": "skipped_by_original_loop_flag"}
+        rec.update(research_status="COMPLETE", completed_at=utcnow())
+        S.atomic(result_path, rec)
+        print("RESEARCH_COMPLETE", args.item, args.param)
+        return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        print("research_error", type(exc).__name__)
+        raise SystemExit(1)

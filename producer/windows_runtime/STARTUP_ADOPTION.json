@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "task_name": "\\qfthin-research-loop",
+  "task_identity": "v1784",
+  "policy": "original_task_only_no_second_scheduler",
+  "source_at": "2026-10-23T17:44:38Z",
+  "files": [
+    {
+      "path": "runner/loop_once.cmd",
+      "old_bytes": 267,
+      "old_sha256": "a94cf14aa1810ae9b38cdff2c150bc2a916f8e51beb8060e05f4375a94fabc37"
+    },
+    {
+      "path": "runner/run-loop-hidden.vbs",
+      "old_bytes": 128,
+      "old_sha256": "acfaa20c20dacf6b8e10d47b15ca97ee54ecdf752b835c39702f345124379303"
+    }
+  ],
+  "preconditions": [
+    "fresh_process_identity_and_no_previous_core_child_inflight",
+    "original_files_backed_up_and_hash_readback",
+    "compare_all_before_hashes_before_any_replace",
+    "same_task_instance_policy_and_runtime_limit_read_back",
+    "no_214_host_guard_ft_or_other_task_change"
+  ],
+  "verify": [
+    "vbs_waits_for_real_cmd_and_propagates_exit",
+    "cmd_preserves_real_python_exit_code",
+    "only_one_resident_core_with_original_interpreter_and_source_hash",
+    "original_task_natural_trigger_and_controlled_recovery_are_separate_receipts"
+  ],
+  "rollback": "restore_exact_backups_at_safe_task_boundary_preserve_all_research_state"
+}

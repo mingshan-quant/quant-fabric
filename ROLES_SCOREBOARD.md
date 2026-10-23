@@ -10,9 +10,9 @@
 | GPT归并与审议接续 | 归并Owner目标、机器异常和研究反馈，交Claude一次独立审议；按原授权组织必要施工、回证与下一事件 | Main/可达执行者；能力须由真实调用与接收回执证明，不把草稿、任务卡或发往真人的QQ记为已委派 |
 | 主工程师 / Mac Codex Main | 独写Hub/共享及producer Core Git集成：研究核心、供给循环和必要展示源码；串行PR/CI/固定版本发布与01/02/SOP | 先实收B现役必要源码/清单并核字节再接基线；移交状态进02。Core版本化不代现场安装，不去Windows争写；共享文件Main串行合入 |
 | Codex Cloud | 旧总任务保持暂停；只接明确、可达且不重叠的功能分支测试/PR切片，独立工作树与私有写面 | Main串行集成；实际可达、接收和结果均需原任务回执，不以Cloud产品能力代现场权限 |
-| 工蜂驻场工程师 / CodeBuddy | 独写`D:\qf_thin\`现场安装/适配/运行/取证、私钥保护及必要止血；交现役源码差异/清单，按固定commit核包、冒烟、任务边界单实例切换 | 不独立扩建整套Core；移交期间保健康运行与可恢复旧版，数据/私钥/账/去重/outbox不随代码回退。应用、消息与程序接收分证；缺聊天ACK不冻结研究 |
+| 原驻场 / CodeBuddy | R40退出新工程指挥与写入；现有健康业务程序保留，遗留源码/差额/在途交Main核收 | 进程消失不单独证明排空；正式退出ACK、进程与锁分别记证，不借接管清账或停健康业务 |
 | 中枢管家 / Hermes | 中枢巡查、既有日报与适用独验；旧研究派发/续工及技能自改封存，不替自身实现自签 | Main/巡检；服务运行从原实际服务名、PID/心跳核，简称查不到不代服务停机。QQ逐次核已授权AI身份及原业务接收者 |
-| 应急只读 / DeepSeek Harness | B不在时现场只读诊断；唯一写例外仍为[合同](producer/INTERFACE.md)四个固定inbox非秘密数据文件，每件≤50KB、路径/hash核同后替换 | CodeBuddy实际消费；已落盘不代消费者存在。其余路径只读，不写脚本/秘密，不用UIA/UAC旁路；QQ逐次核机器人标题与焦点，不向真人派工程 |
+| 工蜂驻场工程师 / DeepSeek Harness | R40身份/交接复述/写面核同后，独写`D:\qf_thin\`及本producer自启项；按Main固定Core安装/适配/运行/取证/看板，必要自身升级仅已核安装配置目录 | Main核源与固定发布，Harness回交实际采用；不独立扩Core，保护214/Host/Guard/现役FT及数据/私钥/账/outbox。不绕UIA/UAC；QQ逐次核原AI会话，不向真人派工程 |
 | 巡检 / Dot原两任务 | 两旧任务保停，核真实定义/原ID；不重建研究调度，不因角色覆盖启用 | 原ID`6abf6770960c8191b28b1205f1274efb`、`6abf6872ccc481918cb19a69c9d39586`；不可见写待核，原业务心跳/日报保留 |
 | Claude·独立审计 | 独立审执行结果、证据与缺陷；每轮逐站读状态并指出首断点；不写代码、不派工、不碰资金 | GPT/Main；GO/NO_GO/NEEDS_EVIDENCE附版本、证据时刻和原证。角色卡见下，不另起手册；角色约定不证明本轮已实际调用Claude |
 
@@ -23,7 +23,7 @@
 | 研究工蜂·一号 / `local-01-qfthin` | Windows `D:\qf_thin\`候选生成、三族冻结网格、成本裁决、签名包和简报；消费者为Hub | 本机账/父子任务/自然触发与消费回执才证明自治；214原代心跳不代qf_thin研究。B报告与Main独验分证；研究/五项/当前健康只据新回执更新02 |
 | Freqtrade / 工蜂与Hub运行节点 | 复用2026.9，分别核解释器、版本、数据、成本、策略类及run/订单链；重计算留D，Hub先一bot | 包字段与能力矩阵不代活进程版本；`executor/freqtrade_consumer.py`只准备收到策略的运行输入/计划，不启动bot。固定纸面探针不代实际策略模拟 |
 | 交易中枢 / `cloud-hub-01`程序 | 停派新研究，保旧在途/账；收包验签/幂等、独立行情、规则执行/风控/对账；向producer交收件及运行回执 | `executor/intake_v1.py`与现场服务/账为证。源码/现场固定版本由02及发布索引逐项记录；既有配对/准备器不代实际策略已加载。TEST只到模拟，VERIFIED不代盈利/实盘资格 |
-| 工蜂只读仪表盘 / 本轮B实现 | B独写`D:\qf_thin\dashboard\`，每60秒增量读已有账、Hub与Git索引，输出同源`status_v1`；消费者为本机浏览器 | 本轮授权、源码/实际URL/采集器/停展示后生产仍正常分别取证；仅`127.0.0.1`、固定静态白名单，不含控制/交易接口；Main不实施或代签B页面 |
+| 工蜂只读仪表盘 / 现役程序 | Harness接替`D:\qf_thin\dashboard\`现场；Main集成固定源码，每60秒增量读原账/Hub/固定索引，输出同源`status_v1` | 实际URL/进程/响应hash/定义版本及消费者采用分证；仅`127.0.0.1`、静态白名单，不含控制接口；Main不代签现场 |
 | Jev / 待对照工具 | 本轮不安装；四技术项后才在同候选/数据/预算比较“成绩分配”与“成绩分配＋Jev排序” | 实际接口/费用/单位算力合格率待试；胜出才接入。不是首包、模拟或研究前置；密钥届时仅工蜂私密配置 |
 | Git / `aba415319ming/quant-fabric` | 定义、运行代码、合同、测试、模板及指针；PR/CI/固定版本供Main发布和两端消费 | commit/PR/CI/部署/消费分证；B无私仓凭据，通过可信HTTPS取固定非秘密工件，不要求B连GitHub，不自动pull main |
 | Drive / 固定00、01、02、03、SOP | 来源/原话、当前投影与验证采用经验；Main串行必要替换及消费者回读 | 连接器可读不代Main OAuth已修。02发布缺回执即缺陷；不每60秒写Drive、不镜像全量日志或每检查点复制02前像 |
@@ -32,9 +32,9 @@
 
 签名与接口：共享[合同](producer/INTERFACE.md)；包、每日简报和回执双向一致。私钥只在工蜂；PoP不代独立授权，旧Worker token不用于producer。配置白名单、验签、ZIP约束、代码隔离分验，UNKNOWN不假签；首TEST不先求盈利。LIVE只记录Owner自控系统真实回执，无自动晋级。
 
-模型四层：Owner请求`gpt-6.1-sol/ultra`；Main实际`turn_context`于`2026-10-23T04:11:20.197Z`记录`gpt-6.1-sol/ultra`。provider/base_url、response.model/不可变build及实际费用均UNKNOWN。其余角色取各自调用原证；角色名、标签或历史型号不代本轮能力，实际调用Claude才记Claude审计。
+模型四层：R40 Owner请求`gpt-6-astra/ultra`；Main实际`turn_context`于`2026-10-23T17:10:50.696Z`记录`gpt-6-astra/xhigh`，不冒称Ultra。provider/base_url、response.model/不可变build及费用均UNKNOWN。其余角色取各自调用原证；角色名、标签或历史型号不代本轮能力，实际调用Claude才记Claude审计。
 
-QQ身份：每次发送重核可信AI会话、逐字标题与当前焦点；不符只停该支路，健康HTTPS/本机研究继续。[旧误发纠正源](https://drive.google.com/file/d/1UW7DmV2yG18bwivMMqP22LVL0y2U2UzR/view)保留：“万美橞”为普通真人，不发送工程指令；Owner转贴另以程序原证核验。Harness只读及四件inbox例外、UIA/UAC拒绝保持。历史CLI启动或缺ACK不覆盖更新的生产者收包证据。
+QQ身份：发送前核原AI会话、逐字标题与焦点；不符只停该支路，HTTPS/研究继续。[旧误发纠正源](https://drive.google.com/file/d/1UW7DmV2yG18bwivMMqP22LVL0y2U2UzR/view)保留：“万美橞”为真人，不发送工程指令。R40 Harness写面按上表接班；Windows UIA/UAC拒绝保持。数字QQ ID未知不编造，消息ACK不代程序采用。
 
 [原C0—C8及原期限历史表](docs/archive/C0-C8-R19-legacy.md)保留；原十二目标地址/D1—D7定义见[原附录](docs/sop/SOP-2.20-APPENDIX-CANDIDATE.md)，原失败账不改。本令验收独立列研究x/3、包/模拟/真钱回执、D有效字节、首阻点与下一事件。下载、日志、工程、复制不计研究；24小时持续研究，产量不设上下限；CPU持续约70%起试、内存余量≥25%，降频/换页激增/盘余量告警减并发；日报报实际有效字节，不回洗旧失败窗。
 

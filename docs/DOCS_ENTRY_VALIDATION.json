@@ -2,17 +2,17 @@
   "schema": "qf.r19-entry-author-validation.v1",
   "ok": true,
   "issues": [],
-  "local_link_targets_checked": 108,
+  "local_link_targets_checked": 107,
   "files": [
     {
       "path": "README.md",
-      "bytes": 2926,
-      "sha256": "14d18a614f2836f28068e8e4c1021bc33436e97a8db5aa3bff0cd4ef6a764bbc"
+      "bytes": 3003,
+      "sha256": "09ae12b3204cc2d0d7294469b0808d69acd502ed27e6e7c9b55e122a52d2d38c"
     },
     {
       "path": "AGENTS.md",
-      "bytes": 2035,
-      "sha256": "145cd2ab460d22417e382d6bb2b360d580866fb4421868926ed94bb983506528"
+      "bytes": 2024,
+      "sha256": "8be424bb827702fe92e11dd269766a9e7094c431f9210953013b7c221ca05447"
     },
     {
       "path": "CLAUDE.md",
@@ -21,8 +21,8 @@
     },
     {
       "path": "ROLES_SCOREBOARD.md",
-      "bytes": 11516,
-      "sha256": "eaf181418500d3a3c26b708b156d3907c04e3706c56033a5837fd6c3c9597561"
+      "bytes": 11308,
+      "sha256": "ea32777e54cb61d533ae59e185b82c066f084279bdcc91f16d3f7e1215979e27"
     },
     {
       "path": "docs/CURRENT_STATE.md",

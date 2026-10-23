@@ -6,14 +6,14 @@ G1成本后盈利能力、G2证据改进、O1可验证自治；原Mission、旧�
 
 [两线工位](PIPELINE.md) · [职责/计分](ROLES_SCOREBOARD.md) · [工程手册](docs/ENGINEERING_CORE.md) · [来源索引](docs/ENTRY_SOURCE_INDEX.json) · [交件合同](producer/INTERFACE.md) · [历史/恢复](docs/HISTORY.md)。
 
-Main集成Core Git与共享发布；B独写Windows现场安装、运行与取证。Hub收包/执行，停派新研究。源码、CI、发布、现场采用分证；当前载荷状态与原回证从02定位。
+Main集成Core Git与共享发布；R40核同接班后的Harness独写Windows授权现场，CodeBuddy退出新工程写入，健康业务保留。Hub收包/执行，停派新研究。源码、CI、发布、现场采用分证；当前载荷状态与原回证从02定位。
 
 <details>
 <summary>流水线图（同源生成；图不证明运行）</summary>
 
 <!-- pipeline-diagram:start -->
 
-[唯一工位源](PIPELINE.md) · SHA256 `8892f2e4c08e042b636851411ef003a2ab59a087ec8b62259ffde7ba55c80336`。
+[唯一工位源](PIPELINE.md) · SHA256 `40931b27e7d16f79bdc71a95b6d903074cce0e0c698349c82342fb4cf2373173`。
 图示7生产/5管理展示组；status_v1仍为13条原机器记录。图存在不证明运行。
 跨线边为首断点上报与条件复验；实际影响取原change/receipt的工位ID，未列UNKNOWN。
 
@@ -39,7 +39,7 @@ flowchart LR
   p2 --> p3
   p3 --> p4
   p4 --> p5
-  p5 --> p6
+  p5 -->|中枢闸门| p6
   p6 --> p7
   m1 --> m2
   m2 --> m3

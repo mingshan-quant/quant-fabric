@@ -150,6 +150,10 @@ def attach(app, project_root):
                     "execution_compatibility_v1.json": release / "execution_compatibility_v1.json",
                     "ENGINEERING_HANDOFF.md": release / "producer/ENGINEERING_HANDOFF.md",
                 })
+            # A fixed, bounded release is delivered through the same registered
+            # producer GET. Downloading does not install or execute its contents.
+            if os.environ.get("QF_PRODUCER_CORE_DELIVERY_V1") == "1":
+                artifacts["producer_core_v1.zip"] = release / "producer_core_v1.zip"
             consumer_db = None
             configured = os.environ.get("QF_RESEARCH_CONSUMER_DB", "")
             if configured:

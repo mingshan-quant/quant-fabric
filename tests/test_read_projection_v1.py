@@ -294,6 +294,25 @@ class ReadRoutes(Fixtures, unittest.TestCase):
         self.file_url = f"{ARTIFACT_PATH}/{COMMIT}/PIPELINE.md"
     def tearDown(self): self.tmp.cleanup()
 
+    def test_core_release_uses_existing_signed_get_and_immutable_byte_limit(self):
+        name = "producer_core_v1.zip"
+        bundle = self.root / name
+        bundle.write_bytes(b"SYNTHETIC-NOT-AN-INSTALLER")
+        app = FastAPI()
+        attach_read_routes(app, self.db, producer_id=PRODUCER,
+            artifact_files={name: bundle}, source_commit=COMMIT, clock=lambda: NOW)
+        url = f"{ARTIFACT_PATH}/{COMMIT}/{name}"
+        self.assertEqual(asyncio.run(http(app, url))[0], 401)
+        envelope = self.envelope(path=url)
+        code, raw, _ = asyncio.run(http(app, url, envelope=envelope))
+        self.assertEqual((code, raw), (200, b"SYNTHETIC-NOT-AN-INSTALLER"))
+        bundle.write_bytes(b"CHANGED-AFTER-ATTACH")
+        self.assertEqual(asyncio.run(http(app, url, envelope=envelope))[1], raw)
+        bundle.write_bytes(b"x" * 50_001)
+        with self.assertRaisesRegex(ContractError, "file_boundary"):
+            attach_read_routes(FastAPI(), self.db, producer_id=PRODUCER,
+                artifact_files={name: bundle}, source_commit=COMMIT, clock=lambda: NOW)
+
     def test_status_real_signed_get_and_original_routes(self):
         code, raw, headers = asyncio.run(http(self.app, envelope=self.envelope()))
         self.assertEqual(code, 200); self.assertEqual(json.loads(raw)["orders"]["state"], "UNKNOWN")

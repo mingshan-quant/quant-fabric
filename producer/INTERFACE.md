@@ -1,6 +1,6 @@
 # 研究工蜂 → 交易中枢合同 v1
 
-研究计算在Windows `D:\qf_thin\`；Hub不派新研究，旧任务/lease/outbox与214、心跳、日报保留。Main独写Hub/共享及producer Core Git集成；B独写现场安装/适配/运行/取证及必要止血，不同时修改同一版本。先实收现役必要源码、模板、依赖/启动声明、最小测试和完整清单再接基线，保现场差异；排除私钥/令牌/账号配置/venv/行情/日志/缓存，不塞策略包。缺交件仅补现认证服务有界工程收件，未部署不得报可用。Harness仍只读及原四件inbox数据例外；代码/发布/现场采用/业务分证，不自动pull main、不新建调度/数据库/服务。
+研究计算在Windows `D:\qf_thin\`；Hub不派新研究，旧任务/lease/outbox与214、心跳、日报保留。Main独写Hub/共享及producer Core Git集成；R40核同接班后的Harness独写现场安装/适配/运行/取证及本producer自启项，CodeBuddy退出新工程写入，保健康业务。先实收必要源码、模板、依赖/启动声明、最小测试和清单再接基线，不覆盖差异或同时改同版；排除私钥/令牌/账号配置/venv/行情/日志/缓存，不塞策略包。复用认证服务有界工程收件；代码/发布/现场采用/业务分证，不自动pull main、不新建调度/数据库/服务。Harness自身升级仅限已核合法安装/配置目录，214/Host/Guard/现役FT受保护。
 
 ## 身份和签名
 
@@ -36,9 +36,9 @@ TEST未测交易数可用精确字符串`UNKNOWN`，只限已验签`manifest.tes
 
 ## 窄收件和留存
 
-Harness唯一写例外：`D:\qf_thin\inbox\endpoints.json`、`cloud_hub_ca.pem`、`schema_v1.json`、`producer_registration.json`；每件≤50KB。分别只含端点URL、CA、schema/固定向量样例、登记回执；不含脚本、私钥、令牌。核真实目录/重解析点、文件名/长度/hash，写同目录临时文件后完整替换并读回；CodeBuddy实际轮询ACK才算接收。目录存在、QQ已发或CLI退出0均不代实际接收。只停失效交接支路，不停本机研究。端点若未部署，明确enabled=false，不把地址当上线。
+原四件inbox数据合同保留：`D:\qf_thin\inbox\endpoints.json`、`cloud_hub_ca.pem`、`schema_v1.json`、`producer_registration.json`；每件≤50KB，只含端点URL、CA、schema/向量、登记回执，不含脚本或秘密。核路径/重解析点/长度/hash，同目录完整替换后读回；现役程序实际消费才算采用。R40独立授权Harness接班后的Core安装走下述固定认证工件，不把源码塞入四件数据合同。目录存在、QQ已发或CLI退出0均不代实际接收；失效只停交接支路。未部署端点标enabled=false。
 
-QQ语义白名单仅“工蜂DeepSeek Harness的QQ窗口”“阿里云中枢Hermes的QQ窗口”，不是已核标题。两条逐字标题/账号或可核会话ID/机器/核验时刻绑定目前缺证，零发送；将来每次发送前重取必要标题区域，逐字标题、可信会话身份与焦点均一致才可发送，任缺证/不符只停QQ支路。[01纠正源](https://drive.google.com/file/d/1UW7DmV2yG18bwivMMqP22LVL0y2U2UzR/view)已明确“万美橞”为真人，该支路停用；历史reported incident“万美惠”原文保留并关联纠正。04:00/04:26 JST原消息不计CodeBuddy接收/执行，不循环试发、不向真人探路或请转交、不绕UIA拒绝。真正CodeBuddy身份、载荷hash接收ACK和实际执行分证；未送达明确记未送达，B依本轮授权可直接开始。
+QQ仅复用已核Mac原AI会话；工蜂逐字标题为`DeepSeek Harness`、机器人类型与原会话连续性，结合可信HTTPS producer/机器绑定；数字QQ ID不可见保UNKNOWN。发送前重核截图、标题和焦点，任不符只停QQ支路。中枢通道另核，不能由工蜂身份外推。[01纠正源](https://drive.google.com/file/d/1UW7DmV2yG18bwivMMqP22LVL0y2U2UzR/view)明确“万美橞”为真人，禁止工程派工；历史reported incident“万美惠”原文保留。旧04:00/04:26 JST消息不计CodeBuddy执行，不循环试发或向真人请转交，不绕Windows UIA/UAC拒绝。消息发送、语义接收与程序采用分证；R40本机写授权须先有交接复述核同。
 
 Git只留代码/小测试/接口/模板，不保整包；D保候选绑定、去重可复现且消费/淘汰的标准研究。新下载≤2GB，另账不计研究。研究24小时持续、产量不设上下限；CPU持续约70%起试、内存余量≥25%，降频/换页激增/盘余量告警即减并发。日报只报实际有效字节，不凑数、不压产；旧失败账/T_run保留。01只留本次决定/载荷与关键回执；02替换一页地图；03待下一任务复验再入。
 
@@ -125,3 +125,25 @@ Main 核真实清单后在本地冻结 exact 文件政策，才可构造 Source 
 到帽拒新件，不删除未知原件。完整收件与代码审查、Git 基线、发布、
 B 现场采用各自验收。原 router 不自动挂载本候选；尚无 B 客户端采用、
 真实清单或源码回执，不能以组件测试替代这些证据。
+
+
+### R40 原生模拟结果回流差额
+
+现有 `/api/research/status` 的 `simulation.result_events` 只发布 `ROUND_CLOSED`：
+原 Freqtrade 仓位 `is_open=0`、入出实际成交量对平，且完整只读 SQLite 快照
+hash 与原 Root observer 的 `PASS` 控制证据一致。单个 `closed` 入场订单、
+`PREPARED`、`RUNNING` 均不是结果，不触发研究后继。
+事件绑定 `event_id`、`event_type/result_type=ROUND_CLOSED`、`sequence=trade_id`、
+`run_id`、`package_sha256`、`strategy_class`、`trade_id`、完整入出订单 ID 列表，
+以及 `entry_order_id`、`exit_order_id`、`closed_at`、`observed_at`、`snapshot_sha256`、
+`reconcile=PASS`；`mode=DRYRUN`，`qualification=NOT_EVALUATED`。
+事件 ID 由 run／类型／序号稳定生成，重新采集不制造新完成事件。
+源时刻保留，历史结果不把陈旧运行变健康。`result_sources` 标明待核来源；
+`result_truncated=true` 时不得猜测遗漏结果或把游标跳到未消费序号。
+生产者先持久保存消费及后继，再更新游标；同一事件只消费一次。
+
+Core 固定发布包 `producer_core_v1.zip` 复用同一已登记 producer 签名 GET，
+必须在 Main 显式启用 `QF_PRODUCER_CORE_DELIVERY_V1=1` 的固定版本中存在。
+单件仍不超过 50,000B，不接受任意文件名／路径；下载、核包、现场采用分证，
+下载不会执行包内代码。现场仅在原任务边界单实例切换，逐文件核基线并保回退；
+数据、密钥、去重、outbox、原研究账不覆盖。

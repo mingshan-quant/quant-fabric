@@ -9,6 +9,7 @@ import json
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
+from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[1]
 CURRENT_ID = "1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl"
@@ -29,6 +30,10 @@ ALLOWED_ROOT_FILES = {"README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.m
                       ".gitignore", ".env.example"}
 ALLOWED_EXTENSIONS = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md",
                       ".yml", ".yaml", ".toml", ".lock", ".service", ".txt", ".diff", ".patch"}
+FIXED_STARTUP_TYPES = {
+    "producer/windows_runtime/runner/loop_once.cmd": 1024,
+    "producer/windows_runtime/runner/run-loop-hidden.vbs": 1024,
+}
 HARD_ENTRY_CAPS = {"AGENTS.md": 2048, "CLAUDE.md": 2048,
                    "PIPELINE.md": 3000,
                    "docs/CURRENT_STATE.md": 1024,
@@ -82,6 +87,19 @@ def validate_policy(policy):
         raise ValueError("runtime_view_registry_requires_reviewed_code_change")
     if policy.get("new_root_doc_name_pattern") != "^(?:WORKER[0-9]|ROOT[0-9]|K_|M_)":
         raise ValueError("status_name_policy")
+    startup = policy.get("fixed_startup_types", {})
+    if startup and (startup.get("files") != FIXED_STARTUP_TYPES
+            or startup.get("source") != "R40 original producer startup takeover"
+            or startup.get("consumer") != "qfthin-research-loop"
+            or startup.get("expires_at") != "2026-11-07T00:00:00Z"):
+        raise ValueError("fixed_startup_type_boundary")
+
+
+def startup_type_allowed(name, policy, as_of=None):
+    row = policy.get("fixed_startup_types", {})
+    return (name in FIXED_STARTUP_TYPES and row.get("files") == FIXED_STARTUP_TYPES
+            and (as_of or datetime.now(timezone.utc)) <
+            datetime.fromisoformat(row["expires_at"].replace("Z", "+00:00")))
 
 
 def safe_path(name):
@@ -143,11 +161,13 @@ def evaluate(base, head, changes, read_bytes, policy):
             issues.append({"code": "non_regular_git_entry", "path": name})
             continue
         suffix = PurePosixPath(name).suffix.lower()
-        if canonical not in (".gitignore", ".env.example") and suffix not in policy["extensions"]:
+        startup = startup_type_allowed(name, policy)
+        if canonical not in (".gitignore", ".env.example") and suffix not in policy["extensions"] and not startup:
             issues.append({"code": "type_not_allowed", "path": name})
         cap = min(policy["max_file_bytes"],
                   policy["max_document_bytes"] if suffix == ".md" else policy["max_file_bytes"],
                   hard_caps.get(canonical, policy["max_file_bytes"]),
+                  FIXED_STARTUP_TYPES.get(name, policy["max_file_bytes"]),
                   entry_caps.get(canonical, policy["max_file_bytes"]))
         changed_bytes += row["bytes"]
         if row["bytes"] > cap:
