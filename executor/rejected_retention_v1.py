@@ -23,6 +23,11 @@ ALLOWED_REJECTED = frozenset({
 # Not general VERIFIED garbage collection. Replacement or consumer-bound bytes stay active.
 ALLOWED_SUPERSEDED = {'dace66c91a848eac71fcd32727c0efc93e22f47ddd33766f90c217d3da3ca39f': {'replacement': '293bc2ac226f632d1848b12a508a780d56cf00d3622caa61a11b1b7559e8c379', 'old_archive_sha256': '3a69b77b2938506db5d125fbc97d2617f0d84a29ebc5d74c903837cd0b6d1f9b', 'new_archive_sha256': 'acafa9925929ddb89471f7a110d8ab576e18aa63b9b20c236b77b2875cff3157'}, '4f5693e8871e0f4c43f565eb1c77514730e9ed8cca15cd4f00a6c136c74a5884': {'replacement': '39ff494e5942f11bc8c030d125ae1d62d75f9c0c99af7a5dcacf539183314ab1', 'old_archive_sha256': '137d1b06bd9af0e25e6bfb29ed6da149222f3048c9cd056bb787b9a13f0c1558', 'new_archive_sha256': '2a0b526360b3306e62ee768245ff4c3c7f2c388c6ac13c4ac578a82e1938d9ac'}, '254544fb531bb729b24524ea136ab8bf5ad721cc8f9ba27b8c999c0d4c2dd1a3': {'replacement': '2f15b75f1147490b47bff800375a69a330d6231f50ee8f4130fd3ceaa6349101', 'old_archive_sha256': '9f307eefa2db8771760e5f4d4794fc3281c5c80af9ae06d9fba6ea204b076ae6', 'new_archive_sha256': '940b575661ee62264f4097c7dcefab05885cb95faa80bc5a8859ad2a0a7f2150'}, 'b8fe33e97c77f50d2e0339d691d62a12ad41234b2e0d5a15f2d7d71dcf1be499': {'replacement': '434a33f24dc1bb82c54affaff8815603d5de1119c4521a42a426745c3cfb08d5', 'old_archive_sha256': 'b968e30d40c6bf1de320267d183f16d5e17513dcbbfdbfab345f67bc6a65e487', 'new_archive_sha256': '12e56bf512983259b6f2bb3e0dc2e73ea8bbaeec9bd8dae2cea5019cb380158c'}, '5c0adfd099f07d67ce4153fbe3de076e3bab5b76da5de1d3d58e6dd84a19220d': {'replacement': 'de25090549c9aa82214b95b9d5a3be9273935b763d07c7c860ac90c2f07c5a4d', 'old_archive_sha256': '459d3217709a8ae06944d9da909bcf1116f0f8ee539131c243db6843360a90df', 'new_archive_sha256': '1fa6c4d8f33d7670c02d7fd45029f5ecfdfe40d0049e94e82c750bde00cec1de'}, '4c54545d0b0e1b459bc9e5e78151407b8408208f79b5a48a5432c190aca966d9': {'replacement': 'd8d20c679f1dc6469837d8c28bb2ccf9968028cf3691578b9b48e016ed8a3990', 'old_archive_sha256': '8ac469fb10dfa8f8b785a3a4073222b0cd6548ce520064e8ea7a96cbd62e6cac', 'new_archive_sha256': 'f6a8dc71a7e0d92e32a2bcda2c66346fc385670919ddab0cf4739ce40ac6a2b2'}}
 
+# Main reviewed 2026-10-23T22:20:09Z; exact eight old unselected TEST packages.
+# Source receipt SHA256: efe1ec4ac7231159ca44d6e915a0577721b786393f1e5a1ccca98c22b009e496
+# Not caller-supplied; all superseded replacement and native-run objects excluded.
+ALLOWED_NOT_SELECTED = {'f685f01316e476619c62b9ae1dc6c9ebf95d7330bddd6809789ebe1c70a8ef67': {'archive_sha256': '1c18b4d8e4badfa5dd108962186b0e85d59a0b6acd19110a3b4e2037aec4cecc', 'archive_bytes': 2730, 'record_sha256': 'c182b9ecb24c604cdb5930b0c7f28b30e276c9d07b9f58aa3986c2e7b19e52d4', 'consumer_evidence_sha256': 'efe1ec4ac7231159ca44d6e915a0577721b786393f1e5a1ccca98c22b009e496'}, 'e28ac759c544f7e0c32ac5702ee7d27b13ef5159a3de16e5f5bb182314158da1': {'archive_sha256': 'd4a9fe684704b74ffa475bebb4f311b2e6ab69cf31e0f2d3d5783f69e2a41fe5', 'archive_bytes': 2733, 'record_sha256': 'e785990bf20255ae94713f3d8ee88a5d46b598baa7413f8eebb21f1b86e89ee1', 'consumer_evidence_sha256': 'efe1ec4ac7231159ca44d6e915a0577721b786393f1e5a1ccca98c22b009e496'}, '8f933df495e5a09def7b4dac1a3b63b7d2a0d204d9748c55472d2144a454888a': {'archive_sha256': 'b6db8da6f4c3f562efd54d342234ea9fbdda844f5535c28c2afdf6c6b1520f1b', 'archive_bytes': 2577, 'record_sha256': 'e4c90f647fad7b3fe91a2b01464b77967ee4cf501a5b51bbc3a5a1d02b88ece9', 'consumer_evidence_sha256': 'efe1ec4ac7231159ca44d6e915a0577721b786393f1e5a1ccca98c22b009e496'}, '51a958fe1ebb6ac3bb06d3e60bc3cd0fc7ebce6457e6ffdd0e194c979e68f0d3': {'archive_sha256': '201d9a33f3266bd11adc7d5c7f50114171569b33d52994e9307daafce30f8f7d', 'archive_bytes': 2549, 'record_sha256': 'ceeb25696c08d0af5aed686e727f477a9dfda3fee1831a8b793b137ccd784dbe', 'consumer_evidence_sha256': 'efe1ec4ac7231159ca44d6e915a0577721b786393f1e5a1ccca98c22b009e496'}, '6582ec4cde56f91c85b40c706ae65581a93582af2fff45b946a03e065071c414': {'archive_sha256': 'f56066314c09a52c419b6966e197b1c8e1e23cee1179734680d53b11afeeff00', 'archive_bytes': 2734, 'record_sha256': '7b82189e096c69ff08e7eaa7c0d1579d5e1918532fa5e3e249f814884dafa1d8', 'consumer_evidence_sha256': 'efe1ec4ac7231159ca44d6e915a0577721b786393f1e5a1ccca98c22b009e496'}, '57bb2142cd8d71f3c85014c63180207a5f35d61533ac31b5c581d7ae9b3c483a': {'archive_sha256': '9e8347b9522ac4893bd4a3edd7cd728481a37dbbd65254f4af586cd6fefeb942', 'archive_bytes': 2576, 'record_sha256': '65b52d12c8ce33c10ae9c85fea26a40acf1148f15bcb72829fcacb9b5e9bdb87', 'consumer_evidence_sha256': 'efe1ec4ac7231159ca44d6e915a0577721b786393f1e5a1ccca98c22b009e496'}, '424b9f4908ce29cc5206e0675fb5ba2277753898c1bbe9bf55a559aea04e11d5': {'archive_sha256': 'cf01d47a1e27b617a1dc40481edb3ff6dfb2ec3f9bdd7437e1782466200f872c', 'archive_bytes': 2546, 'record_sha256': '108874624300d4781f6190fbad42b00df854ee3d12066ca33e7d2febe870af5a', 'consumer_evidence_sha256': 'efe1ec4ac7231159ca44d6e915a0577721b786393f1e5a1ccca98c22b009e496'}, 'af4fa8e762c17954017771e6be6cf4b5e1ba074017620410241ad63aa89e11c2': {'archive_sha256': '3bd7d2d5636838db90fc1d0292134fedc286f11241ad1b96bd8dc998f21e7476', 'archive_bytes': 2568, 'record_sha256': 'bbeb29f123c67723d38dfcd11351f499b7fd868c462f0e097c13b561b52dbcae', 'consumer_evidence_sha256': 'efe1ec4ac7231159ca44d6e915a0577721b786393f1e5a1ccca98c22b009e496'}}
+
 PRODUCER = "local-01-qfthin"
 RECOVERY_DIR = "rejected_payload_recovery"
 TABLE = "payload_retirements"
@@ -51,11 +56,21 @@ def retention_usage(c):
             active_bytes += n
             continue
         if (n != 0 or not ((digest in ALLOWED_REJECTED and state == "REJECTED")
-                         or (digest in ALLOWED_SUPERSEDED and state == "VERIFIED"))
+                         or (digest in ALLOWED_SUPERSEDED and state == "VERIFIED")
+                         or (digest in ALLOWED_NOT_SELECTED and state == "VERIFIED"))
                 or producer != PRODUCER or type(h) is not str or not HEX64.fullmatch(h)
                 or type(size) is not int or size <= 0 or name != digest + ".zip"
                 or type(event) is not bytes):
             raise ContractError("retention_ledger_inconsistent")
+        if digest in ALLOWED_NOT_SELECTED:
+            pins = _not_selected_pins(digest)
+            try:
+                disposition = json.loads(event)
+            except (ValueError, UnicodeError):
+                raise ContractError("retention_ledger_inconsistent")
+            if (h != pins['archive_sha256'] or size != pins['archive_bytes']
+                    or not _not_selected_event(disposition, digest, pins)):
+                raise ContractError("retention_ledger_inconsistent")
         recovery_count += 1
         recovery_bytes += size
     if c.execute("SELECT COUNT(*) FROM payload_retirements").fetchone()[0] != recovery_count:
@@ -69,7 +84,7 @@ def retention_usage(c):
     entries = {}
     physical = 0
     seen_inodes = set()
-    allowed_names = {d + suffix for d in (ALLOWED_REJECTED | frozenset(ALLOWED_SUPERSEDED)) for suffix in (".zip", ".zip.pending")}
+    allowed_names = {d + suffix for d in (ALLOWED_REJECTED | frozenset(ALLOWED_SUPERSEDED) | frozenset(ALLOWED_NOT_SELECTED)) for suffix in (".zip", ".zip.pending")}
     if recovery_root.exists() or recovery_root.is_symlink():
         _safe_path(recovery_root, directory=True)
         for path in recovery_root.iterdir():
@@ -392,6 +407,105 @@ def retire_superseded(intake, digest, *, consumer_directory, evidence_sha256, ac
                     'replacement_record_sha256': sha256(canonical(_record(replacement))),
                     'relation': relation, 'consumer_evidence_sha256': evidence_sha256,
                     'consumer_probe': absent, 'retired_at': now.isoformat(),
+                    'delete_not_before': (now+timedelta(days=14)).isoformat(),
+                    'physical_bytes_reclaimed_claimed': 0}
+                _commit_retirement(c, row, event)
+                usage = retention_usage(c)
+            return {**event, 'duplicate': False, 'usage': usage}
+        finally:
+            cc.rollback()
+
+
+def _not_selected_pins(digest):
+    pins = ALLOWED_NOT_SELECTED.get(digest)
+    keys = {'archive_sha256', 'archive_bytes', 'record_sha256', 'consumer_evidence_sha256'}
+    if (type(digest) is not str or not HEX64.fullmatch(digest)
+            or digest in ALLOWED_REJECTED or digest in ALLOWED_SUPERSEDED
+            or any(p.get('replacement') == digest for p in ALLOWED_SUPERSEDED.values())
+            or type(pins) is not dict or set(pins) != keys
+            or type(pins['archive_bytes']) is not int or not 0 < pins['archive_bytes'] <= 2_000_000
+            or any(type(pins[k]) is not str or not HEX64.fullmatch(pins[k]) for k in keys - {'archive_bytes'})):
+        raise ContractError('retention_local_authority_or_scope')
+    return pins
+
+
+def _not_selected_event(event, digest, pins):
+    return (type(event) is dict
+        and event.get('kind') == 'NOT_SELECTED_TEST_PAYLOAD_RETIRED'
+        and event.get('disposition') == 'ARCHIVED_NOT_SELECTED'
+        and event.get('economic_rejection_claimed') is False
+        and event.get('digest') == digest and event.get('receipt_id') == 'package-' + digest
+        and event.get('status_preserved') == 'VERIFIED' and event.get('actor') == 'Main'
+        and event.get('archive_sha256') == pins['archive_sha256']
+        and event.get('archive_bytes') == pins['archive_bytes']
+        and event.get('record_sha256') == pins['record_sha256']
+        and event.get('consumer_evidence_sha256') == pins['consumer_evidence_sha256'])
+
+
+def retire_not_selected(intake, digest, *, consumer_directory, evidence_sha256, actor):
+    """Local Main-only exact-list cold archive. Not an economic rejection.
+
+    Main's fixed evidence pin covers ALL deployed consumers and the reviewed
+    not-selected decision. Actor text or proof-of-hash is not authorization.
+    The original consumer ledger is locked and rechecked; any historical run
+    protects the package. No automatic selection, upload route or deletion.
+    """
+    from executor.intake_v1 import (MAX_UPLOAD, MAX_STORED_ARCHIVE_BYTES,
+        MIN_FREE_BYTES, unpack, validate_file_bindings)
+    from producer.contract_v1 import validate_manifest, verify
+    pins = _not_selected_pins(digest)
+    if actor != 'Main' or evidence_sha256 != pins['consumer_evidence_sha256']:
+        raise ContractError('retention_local_authority_or_scope')
+    root = _safe_path(intake.directory, directory=True); _safe_path(intake.db)
+    cr = _safe_path(consumer_directory, directory=True)
+    cdb = _safe_path(cr / 'consumer.sqlite3')
+    with closing(sqlite3.connect(cdb.as_uri()+'?mode=rw', uri=True, timeout=5,
+                                isolation_level=None)) as cc:
+        cc.execute('PRAGMA trusted_schema=OFF'); cc.execute('BEGIN IMMEDIATE')
+        try:
+            with intake.connect() as c:
+                c.execute('BEGIN IMMEDIATE')
+                row = c.execute('SELECT * FROM packages WHERE digest=?', (digest,)).fetchone()
+                if (not row or row[1] != PRODUCER or row[3] != 'VERIFIED'
+                        or sha256(canonical(_record(row))) != pins['record_sha256']):
+                    raise ContractError('retention_not_selected_original_hash_or_state')
+                usage = retention_usage(c)
+                absent = _consumer_absence(cr, digest)
+                previous = c.execute('SELECT event FROM payload_retirements WHERE digest=?',
+                                     (digest,)).fetchone()
+                if previous:
+                    event = json.loads(previous[0])
+                    if row[7] != b'' or not _not_selected_event(event, digest, pins):
+                        raise ContractError('retention_ledger_inconsistent')
+                    return {**event, 'duplicate': True, 'usage': usage}
+                raw = row[7]
+                if (not 0 < len(raw) <= MAX_UPLOAD or len(raw) != pins['archive_bytes']
+                        or sha256(raw) != pins['archive_sha256']):
+                    raise ContractError('retention_original_hash')
+                manifest, files = unpack(raw)
+                validate_manifest(manifest); verify(manifest, intake.key(PRODUCER))
+                validate_file_bindings(manifest, files)
+                if (identity_hash(manifest) != digest or canonical(manifest) != row[6]
+                        or manifest.get('test') is not True or manifest.get('producer_id') != PRODUCER):
+                    raise ContractError('retention_not_selected_test_identity')
+                backup_root = root / RECOVERY_DIR
+                copy_exists = any((backup_root / (digest + suffix)).exists()
+                                  for suffix in ('.zip', '.zip.pending'))
+                if usage['total_retained_archive_bytes'] + (0 if copy_exists else len(raw)) > MAX_STORED_ARCHIVE_BYTES:
+                    raise ContractError('intake_capacity_reached')
+                free = os.statvfs(root)
+                if free.f_bavail * free.f_frsize - 2*len(raw) < MIN_FREE_BYTES:
+                    raise ContractError('intake_capacity_reached')
+                target = _write_recovery(backup_root, digest, raw, pins['archive_sha256'])
+                now = datetime.now(timezone.utc)
+                event = {'schema_version': 1, 'kind': 'NOT_SELECTED_TEST_PAYLOAD_RETIRED',
+                    'disposition': 'ARCHIVED_NOT_SELECTED', 'economic_rejection_claimed': False,
+                    'digest': digest, 'receipt_id': row[2], 'status_preserved': 'VERIFIED',
+                    'actor': 'Main', 'archive_sha256': pins['archive_sha256'],
+                    'archive_bytes': len(raw), 'recovery_path': str(target),
+                    'record_sha256': pins['record_sha256'],
+                    'consumer_evidence_sha256': evidence_sha256, 'consumer_probe': absent,
+                    'retired_at': now.isoformat(),
                     'delete_not_before': (now+timedelta(days=14)).isoformat(),
                     'physical_bytes_reclaimed_claimed': 0}
                 _commit_retirement(c, row, event)
