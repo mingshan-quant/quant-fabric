@@ -61,7 +61,7 @@ flowchart LR
 3. 沿[固定SOP原ID](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)及[来源索引](docs/ENTRY_SOURCE_INDEX.json)读取实际版本。Git内2.19是历史已核副本；[2.20核心候选](docs/sop/SOP-2.20-CORE-CANDIDATE.md)尚未发布采用，不能冒现行规则。
 4. 执行→按事件保全01→串行替换02→登记候选；验证并被新任务采用才进03。
 
-[CURRENT_STATE](docs/CURRENT_STATE.md)只给02指针与静态源码锚点，不复制动态运营正文。本轮研究在工蜂Windows本机自主循环；Hub停止新研究派发，负责签名收包/验收、独立行情/执行与风控对账。部署、真实成本消费、持续有效产量各取实际证据。 Core研究/自动供给/必要展示源码由Main集成Git；B独写现场安装、适配、运行与回证。先核现役源码清单/差异并实收基线，未接收不签移交；固定commit核包、任务边界单实例采用，不自动pull main。
+[CURRENT_STATE](docs/CURRENT_STATE.md)只给02指针与静态源码锚点，不复制动态运营正文。目标由工蜂Windows本机程序持续研究，自主生成/续研是否过门仍按02与PIPELINE验收；Hub停止新研究派发，负责签名收包/验收、独立行情/执行与风控对账。部署、真实成本消费、持续有效产量各取实际证据。 Core研究/自动供给/必要展示源码由Main集成Git；B独写现场安装、适配、运行与回证。先核现役源码清单/差异并实收基线，未接收不签移交；固定commit核包、任务边界单实例采用，不自动pull main。
 
 ## 历史源码与恢复来源
 
