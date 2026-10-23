@@ -571,6 +571,24 @@ def _configuration():
     return cfg
 
 
+def _sandbox_stderr(state, uid):
+    """After UID drop, keep untrusted stderr inside the existing quota mount."""
+    directory = os.open(state, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        _need(os.fstat(directory).st_uid == uid, "native_stderr_state_owner")
+        fd = os.open("native_stderr.log", os.O_WRONLY | os.O_APPEND | os.O_CREAT |
+                     os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, 0o600, dir_fd=directory)
+        try:
+            value = os.fstat(fd)
+            _need(stat.S_ISREG(value.st_mode) and value.st_uid == uid and value.st_nlink == 1
+                  and not value.st_mode & 0o022, "native_stderr_file_boundary")
+            os.dup2(fd, 2)
+        finally:
+            os.close(fd)
+    finally:
+        os.close(directory)
+
+
 class _PreparedReadOnly:
     """Reuse Consumer's prepared-file checks without constructing intake/DBs."""
     directory = ROOT/"14_ledgers/research_consumer_v1"
@@ -641,6 +659,7 @@ def launch_fixed():
           and dropped["NoNewPrivs"].strip() == "1", "native_launcher_capability_drop_failed")
     os.umask(0o077)
     os.chdir("/")
+    _sandbox_stderr(consumer.directory/record["package_sha256"]/"state", uid)
     os.execve(plan["bwrap_argv"][0], plan["bwrap_argv"], ENVIRONMENT)
 
 
