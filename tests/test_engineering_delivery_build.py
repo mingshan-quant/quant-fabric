@@ -161,6 +161,75 @@ class ProducerCoreBuild(unittest.TestCase):
             with self.subTest(key=key),self.assertRaisesRegex(ValueError,code):
                 module.producer_core(self.repo,commit)
 
+    def test_adopted_supply_core_can_use_explicit_replace_cas(self):
+        manifest, _ = self.core_fixture()
+        row = next(r for r in manifest["runtime_files"]
+                   if r["deployment_relative_path"] == "producer/supply_core.py")
+        row.update(operation="replace_cas", old_bytes=21857, old_sha256="b"*64)
+        commit = self.commit_manifest(manifest)
+        with zipfile.ZipFile(io.BytesIO(module.producer_core(self.repo, commit))) as z:
+            frozen = json.loads(z.read("CORE_MANIFEST.json"))
+        self.assertEqual(frozen["runtime_files"], manifest["runtime_files"])
+        self.assertEqual(frozen["source_commit"], commit)
+
+    def test_same_pins_keep_verified_for_only_the_fixed_eight_paths(self):
+        manifest, names = self.core_fixture()
+        for row in manifest["runtime_files"]:
+            row.update(operation="keep_verified", old_bytes=row["new_bytes"],
+                       old_sha256=row["new_sha256"])
+        commit = self.commit_manifest(manifest)
+        with zipfile.ZipFile(io.BytesIO(module.producer_core(self.repo, commit))) as z:
+            frozen = json.loads(z.read("CORE_MANIFEST.json"))
+            self.assertEqual(frozen["runtime_files"], manifest["runtime_files"])
+            self.assertEqual(set(z.namelist()), names | {
+                "CORE_MANIFEST.json", "STARTUP_ADOPTION.json", "ADOPTION.md"})
+
+    def test_keep_requires_equal_byte_and_hash_pins_and_replace_requires_old_pin(self):
+        import copy
+        manifest, _ = self.core_fixture()
+        row = manifest["runtime_files"][4]
+        row.update(operation="keep_verified", old_bytes=row["new_bytes"],
+                   old_sha256=row["new_sha256"])
+        for changed_values in (
+                {"old_bytes": row["new_bytes"] + 1}, {"old_sha256": "f"*64},
+                {"old_bytes": None}, {"old_sha256": None},
+                {"old_sha256": int("1"*64)}, {"old_bytes": True},
+                {"operation": "replace_cas", "old_bytes": None},
+                {"operation": "create_if_absent"}, {"operation": "overwrite"}):
+            changed = copy.deepcopy(manifest)
+            changed["runtime_files"][4].update(changed_values)
+            commit = self.commit_manifest(changed)
+            with self.subTest(changed_values=changed_values), self.assertRaisesRegex(
+                    ValueError, "core_cas_operation"):
+                module.producer_core(self.repo, commit)
+
+    def test_new_pins_require_strict_types_before_build(self):
+        import copy
+        manifest, _ = self.core_fixture()
+        for changed_values in ({"new_bytes": True}, {"new_bytes": 0},
+                               {"new_bytes": "50"}, {"new_sha256": int("1"*64)},
+                               {"new_sha256": None}, {"new_sha256": "A"*64}):
+            changed = copy.deepcopy(manifest)
+            changed["runtime_files"][4].update(changed_values)
+            commit = self.commit_manifest(changed)
+            with self.subTest(changed_values=changed_values), self.assertRaisesRegex(
+                    ValueError, "core_source_hash"):
+                module.producer_core(self.repo, commit)
+
+    def test_create_if_absent_remains_supply_only_and_cannot_map_to_state(self):
+        manifest, _ = self.core_fixture()
+        row = manifest["runtime_files"][0]
+        row.update(operation="create_if_absent", old_bytes=None, old_sha256=None)
+        commit = self.commit_manifest(manifest)
+        with self.assertRaisesRegex(ValueError, "core_cas_operation"):
+            module.producer_core(self.repo, commit)
+        row.update(operation="keep_verified", old_bytes=row["new_bytes"],
+                   old_sha256=row["new_sha256"],
+                   git_relative_path="producer/windows_runtime/state/research_control.json")
+        commit = self.commit_manifest(manifest)
+        with self.assertRaisesRegex(ValueError, "core_fixed_path"):
+            module.producer_core(self.repo, commit)
+
     def test_core_compressed_artifact_cap(self):
         import hashlib,random
         manifest,_=self.core_fixture()

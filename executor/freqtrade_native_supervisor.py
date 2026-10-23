@@ -203,6 +203,8 @@ class NativeSupervisor:
               for line in resolv.decode("ascii").splitlines()), "native_no_dynamic_dns_required")
 
     def plan(self, record):
+        from executor.native_prepare_profile import require_runtime_adapter
+        require_runtime_adapter(record)
         l = self.limits
         l.validate()
         record = self.consumer._authoritative(record)
@@ -444,6 +446,14 @@ class NativeSupervisor:
             self._verify_unit(row, self.plan(record))
             stage = "loaded_receipt_read"
             loaded = json.loads(_read(base/"state/loaded_runtime.json", owner=self.limits.uid))
+            if 'account_gate_scope' in record:
+                _need(loaded.get('account_gate_config_sha256')==record['account_gate_config_sha256']
+                      and loaded.get('account_gate_source_commit')==record['account_gate_scope']['source_commit']
+                      and loaded.get('daily_support_sha256')==record['daily_support_sha256'],
+                      'native_loaded_account_support_not_bound')
+                if 'account_execution_role' in record:
+                    _need(loaded.get('account_execution_role')==record['account_execution_role'],
+                          'native_loaded_account_entry_role_not_bound')
             stage = "heartbeat_receipt_read"
             heartbeat = json.loads(_read(base/"state/guardian_heartbeat.json", owner=self.limits.uid))
             _need(all(loaded.get(k) == record[k] for k in ("run_id", "package_sha256", "strategy_class",
@@ -477,7 +487,8 @@ class NativeSupervisor:
             stage = "native_sqlite_read"
             snapshot = collector(base/"state", record)
             stage = "risk_control"
-            value = controller(snapshot, quote_source(record["pairs"]), record, prior)
+            quotes = quote_source(record["pairs"])
+            value = controller(snapshot, quotes, record, prior)
             for event in snapshot["events"]:
                 at = datetime.fromisoformat(event["order_at"])
                 at = at.replace(tzinfo=timezone.utc) if at.tzinfo is None else at.astimezone(timezone.utc)
@@ -489,6 +500,14 @@ class NativeSupervisor:
             if fs.f_bavail*fs.f_frsize < max(8000000, self.limits.state_bytes//4) or available < total//4:
                 value["new_entries_allowed"] = False
                 value["capacity_blocker"] = "native_state_or_host_memory_reserve"
+            if 'account_gate_scope' in record:
+                stage = "original_account_scope"
+                from executor.account_native_root import NativeAccountRoot
+                account = NativeAccountRoot(self.consumer,record,worker_uid=self.limits.uid).update(
+                    snapshot,value,quote_source,collector=collector,quotes=quotes)
+                value['account_gate'] = account
+                value['new_entries_allowed'] = (value['new_entries_allowed']
+                    and not account['day_halt'] and not account['drawdown_halt'])
         except Exception as exc:
             now = datetime.now(timezone.utc)
             reason = str(exc) if isinstance(exc, ContractError) and re.fullmatch(r"[a-z0-9_]{1,90}", str(exc)) else (
@@ -592,6 +611,11 @@ def _sandbox_stderr(state, uid):
 class _PreparedReadOnly:
     """Reuse Consumer's prepared-file checks without constructing intake/DBs."""
     directory = ROOT/"14_ledgers/research_consumer_v1"
+
+    @property
+    def db(self):
+        return self.directory / "consumer.sqlite3"
+
     _authoritative = Consumer._authoritative
     _check_prepared = Consumer._check_prepared
 

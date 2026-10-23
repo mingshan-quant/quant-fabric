@@ -1,7 +1,8 @@
 """R40: finite supply inside the existing producer loop; no service or database.
 
 Only the original IS interval and existing B1..B9 coordinates/subintervals are
-used. Reserved OOS is never selected for tuning. State is an added namespace in
+used for search. Frozen IS KEEP may advance once to unchanged-parameter OOS
+validation under the original rule; OOS never selects parameters. State is an added namespace in
 the original continuation.json; batch intent precedes exclusive publication.
 """
 import ast
@@ -9,6 +10,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -237,6 +239,90 @@ def data_identity(root, rules):
     base = Path(cfg["datadir"]) / "futures"
     return {name: file_hash(base / name) for name in DATA_NAMES}
 
+def unresolved_feedback(root):
+    """Read the existing atomically replaced state; never invert feedback/core locks."""
+    state = load(Path(root) / "state/feedback_consumed.json", {})
+    if state.get("pending_result"):
+        return True
+    followups = state.get("successor_followups", {})
+    return any(e.get("result") == "NO_UNTRIED_FROZEN_IS_CANDIDATE"
+               and followups.get(k, {}).get("status") != "SUCCESSOR_RESERVED"
+               for k, e in state.get("result_events", {}).items())
+
+def keep_validation_options(root, state, rules, data):
+    """Original frozen KEEP -> same-parameter reserved OOS, once. Never tune OOS."""
+    root = Path(root)
+    if "KEEP -> same param promoted to reserved out-of-sample" not in rules.get("params", {}).get("consumption", ""):
+        return []
+    interval = rules["ranges"]["out_of_sample_reserved"]
+    left, right = interval.split("-")
+    is_end = rules["ranges"]["in_sample"].split("-")[1]
+    if not re.fullmatch(r"\d{8}-\d{8}", interval) or not is_end <= left < right:
+        raise ValueError("reserved_oos_range")
+    keep, config_hash = rules["keep_rules"], file_hash(root / "config/qfthin_bt.json")
+    current = {"data_sha256": data, "config_sha256": config_hash, "evaluation_sha256": digest(rules)}
+    options = []
+    for job in sorted(state["supply"]["jobs"], key=lambda j: int(j["item"])):
+        if job.get("stage") != "IS" or job.get("status") != "PACKAGED":
+            continue
+        path = root / "items" / job["item"] / "result.json"
+        result = load(path)
+        if (not result or result.get("research_status") != "COMPLETE" or result.get("replay")
+                or result.get("stage") != "IS" or result.get("item") != job["item"]
+                or result.get("param_id") != job["param_id"] or result.get("timerange") != job["timerange"]
+                or result.get("candidate_hash") != job["candidate_hash"]
+                or result.get("strategy_class") != "QFThin" + job["param_id"]
+                or result.get("engine_version") != rules["engine"]["version_expected"]):
+            continue
+        bound = result.get("input_binding", {})
+        if any(bound.get(k) != v or job.get(k) != v for k, v in current.items()):
+            continue
+        stages = [result.get("main", {}), result.get("cost2x", {})] + result.get("walk_forward", [])
+        if len(stages) != 4 or any(s.get("exit_code") != 0 or s.get("timed_out") or s.get("resource_stop") for s in stages):
+            continue
+        m = result["main"].get("metrics", {})
+        values = [m.get(k) for k in ("trades", "Absolute profit", "Profit factor", "Absolute drawdown")]
+        if type(values[0]) is not int or not all(type(v) in (int, float) and math.isfinite(v) for v in values):
+            continue
+        trades, profit, pf, dd = values
+        if not (trades >= keep.get("min_trades", 20) and profit > keep.get("min_profit_total_abs_usdt", 0)
+                and pf >= keep.get("min_profit_factor", 1.05) and dd <= keep.get("max_drawdown_abs_usdt", 50)):
+            continue
+        if not re.fullmatch(r"B\d+", job.get("batch_id", "")):
+            raise ValueError("keep_source_batch_identity")
+        batch = load(root / "freeze" / (job["batch_id"].lower().replace("b", "batch", 1) + ".json"))
+        candidates = [c for c in batch["candidates"] if c.get("param_id") == job["param_id"]
+                      and c.get("candidate_hash") == job["candidate_hash"]]
+        if len(candidates) != 1:
+            raise ValueError("keep_frozen_candidate_identity")
+        source = candidates[0]
+        text = render(source["frozen_row"], job["param_id"]).encode()
+        strategy = root / ("strategies/qfthin_%s.py" % job["param_id"].lower())
+        identity = digest(text)
+        if (identity != file_hash(strategy) or identity != bound.get("strategy_sha256")
+                or identity != job["strategy_sha256"] or identity != source["strategy_sha256"]):
+            raise ValueError("keep_strategy_changed")
+        options.append({"legacy_param_id": job["param_id"], "reuse_param_id": job["param_id"],
+            "family": source["family"], "timerange": interval, "stage": "OOS",
+            "row": source["frozen_row"], "source_is_item": job["item"],
+            "source_is_result_sha256": file_hash(path), "source_is_candidate_hash": job["candidate_hash"],
+            "timed_out_coverage": [s.get("timed_out", "UNKNOWN") for s in stages]})
+    return options
+
+def attempted_oos_semantics(root, attempted, jobs, interval):
+    """A changed alias or whole-file tail must not replay the same OOS test."""
+    params = {param for param, stage, window in attempted if stage == "OOS" and window == interval}
+    params.update(j["param_id"] for j in jobs if j.get("stage") == "OOS" and j.get("timerange") == interval)
+    result = set()
+    for param in params:
+        if not isinstance(param, str) or not re.fullmatch(r"[A-Za-z0-9_]{1,80}", param):
+            raise ValueError("prior_oos_identity_unknown")
+        path = Path(root) / ("strategies/qfthin_%s.py" % param.lower())
+        if not path.is_file() or path.is_symlink():
+            raise ValueError("prior_oos_strategy_unknown")
+        result.add(semantic_hash(path.read_text(encoding="utf-8")))
+    return result
+
 def state_locked(root):
     state = load(Path(root) / "state/continuation.json", {})
     state.setdefault("supply", {"version": VERSION, "jobs": [], "last_batch": None})
@@ -286,19 +372,38 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None):
         data = data_identity(root, rules) if identity is None else identity
         attempted = legacy_attempts(root)
         seen = {j["candidate_hash"] for j in supply["jobs"]}
-        options = {}
-        for spec in specs:
-            row, interval = spec["row"], spec["timerange"]
-            if (spec["legacy_param_id"], "IS", interval) in attempted:
-                continue
-            sem = semantic_hash(render(row, "FrozenIdentity"))
-            binding = {"strategy_semantic_sha256": sem, "stage": "IS", "timerange": interval,
-                       "data_sha256": data, "costs": rules["costs"], "evaluation": rules["keep_rules"],
-                       "engine": rules["engine"]["version_expected"], "family": spec["family"]}
-            key = digest(binding)
-            if key in seen or key in options:
-                continue
-            options[key] = (spec, binding)
+        oos_seen = None
+        def untried(catalog):
+            options = {}
+            for spec in catalog:
+                row, interval, stage = spec["row"], spec["timerange"], spec["stage"]
+                if (spec["legacy_param_id"], stage, interval) in attempted:
+                    continue
+                sem = semantic_hash(render(row, "FrozenIdentity"))
+                if stage == "OOS" and sem in (oos_seen or set()):
+                    continue
+                binding = {"strategy_semantic_sha256": sem, "stage": stage, "timerange": interval,
+                           "data_sha256": data, "costs": rules["costs"], "evaluation": rules["keep_rules"],
+                           "engine": rules["engine"]["version_expected"], "family": spec["family"]}
+                key = digest(binding)
+                if key in seen or key in options:
+                    continue
+                options[key] = (spec, binding)
+            return options
+        options = untried(specs)
+        validation = False
+        if not options:
+            oos_seen = attempted_oos_semantics(root, attempted, supply["jobs"], rules["ranges"]["out_of_sample_reserved"])
+            options = untried(keep_validation_options(root, state, rules, data))
+            validation = bool(options)
+            if validation and parent_feedback is None and unresolved_feedback(root):
+                state.update(action="WAITING_FEEDBACK_BINDING", checked_at=now(),
+                    wait_reason="An unresolved actual result owns the first legal OOS successor.",
+                    release_condition="Original feedback poll reserves the unchanged-parameter OOS job",
+                    next_check_utc=datetime.fromtimestamp(time.time()+30, timezone.utc).isoformat().replace("+00:00", "Z"),
+                    waiting_owner="producer.loop.SideWork")
+                save_state(root, state)
+                return []
         # One coordinate from each family first; deterministic remainder thereafter.
         ordered = sorted(options, key=lambda key: (options[key][0]["family"], key))
         selected, families = [], set()
@@ -310,8 +415,8 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None):
         selected = selected[:max(1, min(limit, 3))]
         if not selected:
             state.update(action="IDLE_FROZEN_RANGE_EXHAUSTED", checked_at=now(),
-                wait_reason="Frozen IS coordinates/intervals already tried or reserved; no OOS tuning.",
-                release_condition="Verified new frozen input/range version, or resource guard release",
+                wait_reason="Frozen IS exhausted; no untried same-parameter OOS validation qualified by original KEEP rule.",
+                release_condition="Qualified completed IS KEEP or separately verified new frozen input/range version",
                 next_check_utc=datetime.fromtimestamp(time.time()+60, timezone.utc).isoformat().replace("+00:00", "Z"),
                 waiting_owner="producer.loop")
             save_state(root, state)
@@ -325,23 +430,28 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None):
         candidates, jobs = [], []
         for offset, key in enumerate(selected):
             spec, binding = options[key]
-            param = "R40" + {"trend":"T", "mean_reversion":"M", "breakout":"B"}[spec["family"]] + key[:12]
+            param = spec.get("reuse_param_id") or "R40" + {"trend":"T", "mean_reversion":"M", "breakout":"B"}[spec["family"]] + key[:12]
             text = render(spec["row"], param).encode()
             candidate = {"param_id": param, "strategy": "QFThin" + param, "family": spec["family"],
                 "timerange": spec["timerange"], "candidate_hash": key, "binding": binding,
                 "frozen_row": spec["row"], "strategy_sha256": digest(text),
                 "legacy_coordinate_source": spec["legacy_param_id"]}
+            lineage = {k: spec[k] for k in ("source_is_item", "source_is_result_sha256",
+                       "source_is_candidate_hash", "timed_out_coverage") if k in spec}
+            candidate.update(lineage)
             candidates.append(candidate)
-            jobs.append({"item": str(start+offset), "param_id": param, "stage": "IS",
+            jobs.append({"item": str(start+offset), "param_id": param, "stage": spec["stage"],
                 "timerange": spec["timerange"], "candidate_hash": key, "batch_id": "B"+str(number),
                 "status": "RESERVED", "reserved_at": now(), "strategy_sha256": digest(text),
                 "data_sha256": binding["data_sha256"], "evaluation_sha256": digest(rules),
                 "config_sha256": file_hash(root / "config/qfthin_bt.json"),
-                "parent_feedback": parent_feedback})
+                "parent_feedback": parent_feedback, **lineage})
         batch = {"batch_id": "B"+str(number), "declared_before_execution": True,
                  "declared_at_utc": now(), "generator": VERSION, "parent_batch": supply["last_batch"] or "B9",
                  "parent_feedback": parent_feedback, "baseline_sources": sources,
-                 "frozen_range": rules["ranges"]["in_sample"], "candidates": candidates,
+                 "frozen_range": rules["ranges"]["out_of_sample_reserved" if validation else "in_sample"],
+                 "selection_rule": "ORIGINAL_KEEP_TO_UNCHANGED_OOS" if validation else "FROZEN_IS_UNTRIED",
+                 "candidates": candidates,
                  "budget": {"single_job": True, "max_items_per_batch": len(candidates)}}
         supply["pending_batch"] = {"number": number, "batch": batch, "jobs": jobs}
         save_state(root, state)  # durable reservation before any emitted batch

@@ -12,6 +12,7 @@ on:
       - 'tests/test_research_activity_v1.py'
       - 'tests/test_reporting_intake_v1.py'
       - 'tests/test_rejected_retention.py'
+      - 'tests/test_superseded_retention.py'
       - 'tests/test_reporting_frontpage_v1.py'
       - 'tests/test_research_summary_v2.py'
       - 'tests/test_freqtrade_consumer.py'
@@ -27,6 +28,16 @@ on:
       - 'tests/test_windows_supply_core.py'
       - 'tests/test_windows_supply_crypto.py'
       - 'tests/test_upload_recovery.py'
+      - 'tests/test_successor_pending.py'
+      - 'tests/test_keep_oos_successor.py'
+      - 'tests/test_r40_account_native_bridge.py'
+      - 'tests/test_r40_ordinary_account_bridge.py'
+      - 'tests/test_r40_prepare_native_bridge.py'
+      - 'tests/test_r40_readonly_probe.py'
+      - 'tests/r39_bridge_fixture.py'
+      - 'tests/fixtures/r40_native_daily.TEST.json'
+      - 'tools/build_input_support.py'
+      - 'tools/probe_existing_scope.py'
       - 'tests/test_engineering_source_v1.py'
       - 'tests/test_engineering_inventory_v1.py'
       - 'tests/test_engineering_client_v1.py'
@@ -66,6 +77,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_research_activity_v1.py -v
           /usr/bin/python3 -I -B tests/test_reporting_intake_v1.py -v
           /usr/bin/python3 -I -B tests/test_rejected_retention.py -v
+          /usr/bin/python3 -I -B tests/test_superseded_retention.py -v
           /usr/bin/python3 -I -B tests/test_reporting_frontpage_v1.py -v
           /usr/bin/python3 -I -B tests/test_research_summary_v2.py -v
           /usr/bin/python3 -I -B tests/test_freqtrade_consumer.py -v
@@ -76,6 +88,10 @@ jobs:
         run: |
           /usr/bin/python3 -I -B tools/pipeline_diagram.py --check
           /usr/bin/python3 -I -B tests/test_pipeline_diagram.py -v
+      - name: Shared TEST account gate and original native entry bridge
+        # Synthetic orders and actual temporary SQLite/flock; not live adoption.
+        # The pandas strategy-slot test also runs in the existing Freqtrade runtime.
+        run: PYTHONPATH=.:tests /usr/bin/python3 -B -m unittest -v test_r40_account_native_bridge test_r40_ordinary_account_bridge test_r40_prepare_native_bridge test_r40_readonly_probe
       - name: Optional bounded engineering handoff; no source execution or approval
         run: |
           /usr/bin/python3 -I -B tests/test_engineering_source_v1.py -v
@@ -94,6 +110,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_windows_supply_core.py -v
           /usr/bin/python3 -I -B tests/test_windows_supply_crypto.py
           /usr/bin/python3 -I -B tests/test_upload_recovery.py -v
+          PYTHONPATH=.:tests /usr/bin/python3 -B -m unittest -v test_successor_pending test_keep_oos_successor
       - name: Read-only projection, immutable delivery and status counterexamples
         run: |
           /usr/bin/python3 -I -B tests/test_status_v1.py -v

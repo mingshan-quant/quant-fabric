@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "pair": "ETH/USDT:USDT",
+  "direction": "long",
+  "slot_jst": "09:00",
+  "entry_window_s": 120,
+  "max_hold_s": 120,
+  "capital_usdt": "500",
+  "leverage": 1,
+  "account_id": "TEST_DAILY_R39",
+  "writer_id": "original-native-worker",
+  "native_run_id": "OWNER_BOUND_NATIVE_RUN_REQUIRED",
+  "mode": "TEST",
+  "window": {
+    "first_date_jst": "2026-10-24",
+    "last_date_jst": "2026-10-30",
+    "slot_jst": "09:00",
+    "slot_utc": "00:00",
+    "timezone": "Asia/Tokyo",
+    "entry_window_s": 120,
+    "max_hold_s": 120,
+    "valid_from": "2026-10-24T00:00:00Z",
+    "valid_until": "2026-10-31T00:00:00Z"
+  },
+  "default_enabled": false
+}

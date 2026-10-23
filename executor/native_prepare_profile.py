@@ -1,0 +1,133 @@
+"""Main-only protected input for the original TEST native daily/account bridge.
+
+The worker retains only its run state; Root account DB is never mounted. This
+profile binds the fixed support bytes and requires the original native observer
+and daily single writer. Existing unprofiled runs retain their prior behavior.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+
+from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc
+
+SUPPORT = frozenset(('executor/__init__.py', 'executor/daily_probe_ctl.py',
+    'executor/daily_native_intents.py', 'executor/daily_native_bridge.py',
+    'qf_daily_readonly_support.py','executor/account_native_client.py','executor/account_native_ordinary.py'))
+WINDOW = {'first_date_jst':'2026-10-24','last_date_jst':'2026-10-30',
+    'slot_jst':'09:00','slot_utc':'00:00','timezone':'Asia/Tokyo',
+    'entry_window_s':120,'max_hold_s':120,
+    'valid_from':'2026-10-24T00:00:00Z','valid_until':'2026-10-31T00:00:00Z'}
+ADAPTER = 'TEST_NATIVE_SHARED_BRIDGE_V2'
+
+
+def need(ok, reason):
+    if not ok: raise ContractError(reason)
+
+
+def protected(path, *, owner, maximum):
+    path=Path(path)
+    need(path.is_absolute() and path.resolve()==path, 'native_profile_physical_path')
+    fd=os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        st=os.fstat(fd)
+        need(stat.S_ISREG(st.st_mode) and st.st_uid==owner and st.st_nlink==1
+             and not st.st_mode & 0o022 and 0<=st.st_size<=maximum,
+             'native_profile_protected_source')
+        raw=os.read(fd, maximum+1)
+        need(len(raw)==st.st_size and len(raw)<=maximum, 'native_profile_source_size_changed')
+        return raw
+    finally: os.close(fd)
+
+
+def prepare_profile(path, *, owner, record, manifest, now):
+    """No HTTP request or producer field supplies this protected local path."""
+    raw=protected(path,owner=owner,maximum=16384)
+    cfg=strict_json(raw)
+    required={'schema_version','environment','exchange','account_id','source_commit',
+        'signal_ttl_seconds','daily_diagnostic','legacy_run_ids','support_directory','support_sha256'}
+    need(type(cfg) is dict and set(cfg)==required, 'native_profile_exact_fields')
+    need(type(cfg['schema_version']) is int and cfg['schema_version']==1
+         and cfg['environment']=='TEST' and cfg['exchange']=='binance'
+         and re.fullmatch(r'[A-Za-z0-9_-]{1,80}',str(cfg['account_id']))
+         and type(cfg['account_id']) is str
+         and type(cfg['source_commit']) is str
+         and re.fullmatch(r'[0-9a-f]{40}',cfg['source_commit']), 'native_profile_test_scope_required')
+    need(type(cfg['signal_ttl_seconds']) is int and 1<=cfg['signal_ttl_seconds']<=120
+         and type(cfg['daily_diagnostic']) is bool, 'native_profile_bounded_ttl_required')
+    legacy=cfg['legacy_run_ids']
+    need(type(legacy) is list and len(legacy)<=128
+         and all(type(v) is str and re.fullmatch(r'dry-[0-9a-f]{32}',v) for v in legacy)
+         and len(set(legacy))==len(legacy),
+         'native_profile_legacy_scope_required')
+    need(manifest.get('test') is True and record['mode']=='DRYRUN'
+         and record['freqtrade_version_required']=='2026.9', 'native_profile_TEST_package_required')
+    files={}
+    scope={k:cfg[k] for k in ('environment','exchange','account_id','source_commit',
+        'signal_ttl_seconds','legacy_run_ids')}
+    scope.update(schema_version=1,run_id=record['run_id'],package_sha256=record['package_sha256'],
+        max_order_notional='50',leverage='1',adapter_status=ADAPTER,live_enabled=False,
+        entry_mode='DAILY' if cfg['daily_diagnostic'] else 'STRATEGY')
+    files['account_gate_config.json']=canonical(scope)
+    fields={'native_profile_sha256':sha256(raw),'account_gate_config_sha256':sha256(files['account_gate_config.json']),
+            'account_gate_scope':scope,'native_account_adapter_status':ADAPTER,
+            'account_execution_role':'OWNER_DAILY_DIAGNOSTIC' if cfg['daily_diagnostic'] else 'ORIGINAL_STRATEGY'}
+    need(type(cfg['support_sha256']) is dict and set(cfg['support_sha256'])==SUPPORT,
+         'daily_fixed_support_manifest_required')
+    root=Path(cfg['support_directory'])
+    need(root.is_absolute() and root.resolve()==root and root.is_dir(), 'daily_physical_support_directory_required')
+    for relative in sorted(SUPPORT):
+        expected=cfg['support_sha256'][relative]
+        need(type(expected) is str and re.fullmatch(r'[0-9a-f]{64}',expected), 'daily_support_hash_required')
+        data=protected(root/relative,owner=owner,maximum=100000)
+        need(sha256(data)==expected, 'daily_support_hash_mismatch')
+        files['qf_daily_support/'+relative]=data
+    fields['daily_support_sha256']=cfg['support_sha256']
+    if cfg['daily_diagnostic']:
+        need('ETH/USDT:USDT' in record['pairs'], 'daily_signed_ETH_pair_required')
+        need(now<utc(WINDOW['valid_until']) and utc(record['expires_at'])>=utc(WINDOW['valid_until']),
+             'daily_signed_package_does_not_cover_frozen_window')
+        daily={'schema_version':1,'pair':'ETH/USDT:USDT','direction':'long',
+            'slot_jst':WINDOW['slot_jst'],'entry_window_s':WINDOW['entry_window_s'],
+            'max_hold_s':WINDOW['max_hold_s'],'capital_usdt':'500','leverage':1,
+            'account_id':cfg['account_id'],'writer_id':'original-native-worker',
+            'native_run_id':record['run_id'],'mode':'TEST','window':dict(WINDOW),'default_enabled':False}
+        files['daily_config.json']=canonical(daily)
+        fields.update(daily_config_sha256=sha256(files['daily_config.json']),
+            daily_support_sha256=cfg['support_sha256'],daily_execution_role='OWNER_DAILY_DIAGNOSTIC')
+    fields['native_prepared_files']={k:sha256(v) for k,v in files.items()}
+    return fields,files
+
+
+def check_profile(inp, record, *, owner):
+    """All trusted derived bytes are bound to the original SQLite record."""
+    if 'native_profile_sha256' not in record: return
+    need(record.get('native_account_adapter_status')==ADAPTER, 'native_adapter_candidate_status_changed')
+    need(type(record.get('native_prepared_files')) is dict and 1<=len(record['native_prepared_files'])<=9,
+         'native_prepared_manifest_required')
+    expected={'account_gate_config.json'}|{'qf_daily_support/'+x for x in SUPPORT}
+    if 'daily_config_sha256' in record:
+        expected.add('daily_config.json')
+    need(set(record['native_prepared_files'])==expected, 'native_prepared_fixed_files_required')
+    for name,digest in record['native_prepared_files'].items():
+        need(sha256(protected(inp/name,owner=owner,maximum=100000))==digest,
+             'native_prepared_source_changed')
+    need(sha256(canonical(record['account_gate_scope']))==record['account_gate_config_sha256'],
+         'native_scope_binding_changed')
+
+
+def require_runtime_adapter(record):
+    if 'native_profile_sha256' in record:
+        mode=record.get('account_gate_scope',{}).get('entry_mode')
+        role_ok=(mode=='DAILY' and record.get('daily_execution_role')=='OWNER_DAILY_DIAGNOSTIC'
+            and record.get('account_execution_role')=='OWNER_DAILY_DIAGNOSTIC' and 'daily_config_sha256' in record
+            or mode=='STRATEGY' and record.get('account_execution_role')=='ORIGINAL_STRATEGY'
+            and 'daily_config_sha256' not in record)
+        need(record.get('native_account_adapter_status')==ADAPTER
+             and role_ok
+             and record.get('account_gate_scope',{}).get('environment')=='TEST'
+             and record['account_gate_scope'].get('adapter_status')==ADAPTER
+             and set(record.get('daily_support_sha256',{}))==SUPPORT,
+             'account_bridge_fixed_TEST_native_daily_required')

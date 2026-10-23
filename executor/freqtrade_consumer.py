@@ -168,7 +168,7 @@ class Consumer:
     def connect(self):
         return sqlite3.connect(self.db, timeout=5, factory=_ClosingConnection)
 
-    def prepare(self, digest, *, now=None):
+    def prepare(self, digest, *, now=None, native_profile=None):
         """Reverify stored ZIP/key, then exclusive prepare or resume same run.
 
         Expired new packages fail. A previously prepared expired run remains
@@ -185,6 +185,8 @@ class Consumer:
                 row = ic.execute("SELECT status,manifest,archive FROM packages WHERE digest=?", (digest,)).fetchone()
             if row is None or row[0] not in ("VERIFIED", "DRYRUN"):
                 raise ContractError("verified_package_required")
+            if row[2] == b"":
+                raise ContractError("package_payload_retired_requires_local_restore")
             manifest, files = unpack(row[2])
             # Existing runs may manage positions after expiry; never refresh times.
             validate_manifest(manifest, now=utc(old[0]) if old else now)
@@ -195,6 +197,10 @@ class Consumer:
             new_entries = utc(manifest["expires_at"]) > now
             if old:
                 record = json.loads(old[1])
+                if native_profile is not None:
+                    from executor.native_prepare_profile import protected
+                    if sha256(protected(native_profile, owner=self.db.stat().st_uid, maximum=16384)) != record.get("native_profile_sha256"):
+                        raise ContractError("existing_run_native_profile_immutable")
                 self._check_prepared(record)
                 return {**record, "resumed": True, "new_entries_allowed": new_entries}
             cls = manifest["strategy_class"]
@@ -204,6 +210,14 @@ class Consumer:
             if frozen and frozen["timeframe"] != fragment["timeframe"]:
                 raise ContractError("source_frozen_config_timeframe_mismatch")
             run_id = "dry-" + sha256((digest + ":freqtrade2026.9:v1").encode())[:32]
+            profile_extra, profile_artifacts = {}, {}
+            if native_profile is not None:
+                from executor.native_prepare_profile import prepare_profile
+                profile_extra, profile_artifacts = prepare_profile(native_profile,
+                    owner=self.db.stat().st_uid, record={"run_id":run_id,"package_sha256":digest,
+                        "mode":"DRYRUN","freqtrade_version_required":"2026.9",
+                        "expires_at":manifest["expires_at"],"pairs":fragment["pairs"]},
+                    manifest=manifest, now=now)
             run = self.directory / digest
             if run.exists():
                 # Interrupted filesystem preparation is not silently adopted.
@@ -239,6 +253,13 @@ class Consumer:
             if mode == FROZEN_MODE:
                 record.update(source_frozen_metadata=frozen,
                               source_frozen_validator_sha256=validator_hash)
+            if native_profile is not None:
+                # Already validated before creating this run's filesystem.
+                for name, data in profile_artifacts.items():
+                    (inp / name).parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+                    (inp / name).parent.chmod(0o755)
+                    _write(inp / name, data)
+                record.update(profile_extra)
             _write(inp / "binding.json", canonical(record))
             stamp = now.isoformat().replace("+00:00", "Z")
             c.execute("INSERT INTO runs VALUES(?,?,?,?,?)", (digest, run_id, "PREPARED", stamp, canonical(record)))
@@ -246,6 +267,8 @@ class Consumer:
 
     def _check_prepared(self, r):
         inp = self.directory / r["package_sha256"] / "input"
+        from executor.native_prepare_profile import check_profile
+        check_profile(inp, r, owner=self.db.stat().st_uid)
         for name, h in (("strategies/strategy.py", r["strategy_sha256"]),
                         ("config.json", r["config_sha256"])):
             p = inp / name
@@ -290,6 +313,10 @@ class Consumer:
         >=25% host memory reserve and runtime leverage/expiry/reconcile guardian.
         A file/hash saying PASS does not prove those properties.
         """
+        from executor.native_prepare_profile import require_runtime_adapter
+        require_runtime_adapter(record)
+        if 'native_profile_sha256' in record:
+            raise ContractError('account_bridge_requires_original_native_observer')
         limits.validate()
         record = self._authoritative(record)
         base = self.directory / record["package_sha256"]

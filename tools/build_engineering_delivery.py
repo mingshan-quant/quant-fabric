@@ -24,7 +24,7 @@ def raw_json(value):
 
 
 def producer_core(repo, commit):
-    """Eight explicit CAS replacements; no state, signing key or arbitrary path."""
+    """Eight fixed paths with explicit source/CAS pins; no state or signing key."""
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("fixed_commit_required")
     if subprocess.check_output(["git", "cat-file", "-t", commit], cwd=repo).strip() != b"commit":
@@ -43,11 +43,23 @@ def producer_core(repo, commit):
     files = {}
     for row in manifest["runtime_files"]:
         name = row["deployment_relative_path"]
-        create = name == "producer/supply_core.py"
-        if (row.get("operation") != ("create_if_absent" if create else "replace_cas")
-                or (create and (row.get("old_bytes") is not None or row.get("old_sha256") is not None))
-                or (not create and (type(row.get("old_bytes")) is not int or row["old_bytes"] <= 0
-                    or not re.fullmatch(r"[0-9a-f]{64}", str(row.get("old_sha256")))))):
+        operation = row.get("operation")
+        if (type(row.get("new_bytes")) is not int or row["new_bytes"] <= 0
+                or type(row.get("new_sha256")) is not str
+                or not re.fullmatch(r"[0-9a-f]{64}", row["new_sha256"])):
+            raise ValueError("core_source_hash")
+        if operation == "create_if_absent":
+            if (name != "producer/supply_core.py"
+                    or row.get("old_bytes") is not None or row.get("old_sha256") is not None):
+                raise ValueError("core_cas_operation")
+        elif operation in ("replace_cas", "keep_verified"):
+            if (type(row.get("old_bytes")) is not int or row["old_bytes"] <= 0
+                    or type(row.get("old_sha256")) is not str
+                    or not re.fullmatch(r"[0-9a-f]{64}", row["old_sha256"])
+                    or (operation == "keep_verified" and
+                        (row["old_bytes"] != row["new_bytes"] or row["old_sha256"] != row["new_sha256"]))):
+                raise ValueError("core_cas_operation")
+        else:
             raise ValueError("core_cas_operation")
         if (PurePosixPath(name).is_absolute() or ".." in PurePosixPath(name).parts
                 or name in files or row["git_relative_path"] != "producer/windows_runtime/" + name):
