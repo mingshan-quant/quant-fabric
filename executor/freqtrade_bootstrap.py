@@ -261,6 +261,11 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
     original_price = FreqtradeBot.get_valid_enter_price_and_stake
     original_order = Exchange.create_order
     original_exit = FreqtradeBot.execute_trade_exit
+    account = ordinary.account if ordinary is not None else getattr(daily, 'account', None)
+    cancel_hooks = {}
+    if account is not None:
+        from executor.account_native_client import install_cancel_terminal_hooks
+        cancel_hooks = install_cancel_terminal_hooks(Exchange, account)
     if list(inspect.signature(original_order).parameters) != [
             "self", "pair", "ordertype", "side", "amount", "rate", "leverage",
             "time_in_force", "reduceOnly", "initial_order"]:
@@ -272,6 +277,9 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         original_init(bot, config)
         if getattr(bot.exchange.create_order, "__func__", None) is not order:
             raise RuntimeError("uncovered_exchange_order_override")
+        if any(getattr(getattr(bot.exchange, name), '__func__', None) is not hook
+               for name, hook in cancel_hooks.items()):
+            raise RuntimeError('uncovered_exchange_cancel_override')
         source = loaded_strategy_source(binding, bot.strategy)
         verify_loaded_parameters(binding, bot.strategy, source)
         if config["exchange"].get("pair_whitelist") != binding["pairs"]:

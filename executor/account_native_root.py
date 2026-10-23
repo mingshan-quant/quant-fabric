@@ -6,7 +6,7 @@ import json,os,re,sqlite3,stat
 from pathlib import Path
 from producer.contract_v1 import ContractError
 from executor.account_gate_v1 import AccountGate,POLICY,HELD,encoded,digest,stamp,utc,number
-from executor.account_native_client import read_fixed,atomic,h
+from executor.account_native_client import read_fixed,atomic,h,cancel_pair
 from executor.freqtrade_supervisor import collect_native,risk_control
 
 
@@ -72,7 +72,8 @@ class NativeAccountRoot:
             need(has_db,'account_retained_native_ledger_missing')
             snap=current_snapshot if rid==self.record['run_id'] else collector(state,r)
             need(snap.get('source')=='native_freqtrade_sqlite_readonly','account_original_collector_required')
-            need(snap['trades'] or snap['orders'] or rid not in root_events,'account_native_history_missing')
+            if not (snap['trades'] or snap['orders']) and rid in root_events:
+                self.cancelled_empty_history(r,state)
             if rid==self.record['run_id']:prior=current_control
             else:
                 path=base/'control/entry_gate.json'
@@ -147,9 +148,62 @@ class NativeAccountRoot:
                 native=('ORDINARY_BOUND',str(bound[0][0])) if bound else None
             else:native=None
         return (None if row is None else {'body':json.loads(row[0]),'phase':row[1],'order_id':row[2]}),native
+    def terminal_cancel(self,item,local,native):
+        if local is None or local['phase'] not in ('ORDER_RETURNED','UNKNOWN') or not local['order_id']:
+            return None
+        body=local['body'];oid=local['order_id'];client=body['client_order_id']
+        with closing(connect_ro(item['state_path']/'entry_attempts.sqlite3',self.uid)) as c:
+            if not c.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='account_native_cancel_terminal'").fetchone():
+                return None  # Existing run: no retroactive evidence manufactured.
+            row=c.execute('SELECT client_id,body FROM account_native_cancel_terminal WHERE order_id=?',(oid,)).fetchone()
+        if row is None:return None
+        need(len(row[1].encode())<=14000,'account_cancel_proof_bound')
+        proof=json.loads(row[1]);r=item['record'];cfg=r.get('account_gate_scope',{})
+        fields={'schema_version','source','scope','client_order_id','order_id','run_id','package_sha256',
+                'execution_version','signal_at','pair','side','observed_at','before','after','before_sha256','after_sha256'}
+        need(type(proof) is dict and set(proof)==fields and type(proof['schema_version']) is int
+             and proof['schema_version']==1 and proof['source']=='ORIGINAL_TEST_CANCEL_WITH_PRE_FETCH'
+             and proof['scope']==self.gate.scope and row[0]==client
+             and proof['client_order_id']==client and proof['order_id']==oid
+             and all(proof[k]==body[k] for k in ('run_id','package_sha256','execution_version','signal_at','pair'))
+             and proof['run_id']==r['run_id'] and proof['package_sha256']==r['package_sha256']
+             and proof['execution_version']==cfg.get('source_commit') and proof['pair'] in r['pairs']
+             and proof['side']=='buy' and native is not None and native[1]==oid,
+             'account_cancel_original_binding')
+        need(h(proof['before'])==proof['before_sha256'] and h(proof['after'])==proof['after_sha256']
+             and cancel_pair(proof['before'],proof['after'],oid,body['pair']),
+             'account_cancel_zero_fill_original_required')
+        need(utc(body['signal_at'])<=utc(proof['observed_at'])<=self.clock(),'account_cancel_fact_time')
+        return proof
+    def cancelled_empty_history(self,record,state):
+        # FT deletes a wholly unfilled entry. Permit that exact omission only
+        # when EVERY historical Root order is covered by an original durable
+        # cancel proof; an unrelated disappeared closed/filled order still fails.
+        with closing(connect_ro(self.consumer.db,self.owner)) as c:
+            events=c.execute('SELECT body FROM order_events WHERE run_id=? LIMIT 4097',(record['run_id'],)).fetchall()
+            roots=[json.loads(r[0]) for r in c.execute('SELECT body FROM account_gate_intents WHERE scope=?',(self.gate.scope,))]
+        need(0<len(events)<=4096,'account_native_history_missing')
+        item={'state_path':state,'record':record};covered={}
+        for body in roots:
+            if body['run_id']!=record['run_id']:continue
+            local,native=self.worker_row(item,body['client_order_id'])
+            if local is None:continue
+            need(local['body']=={k:body[k] for k in local['body']},'account_local_intent_conflict')
+            proof=self.terminal_cancel(item,local,native)
+            if proof is not None:covered[proof['order_id']]=proof
+        for row in events:
+            e=json.loads(row[0]);proof=covered.get(e.get('order_id'))
+            need(proof is not None and e.get('run_id')==record['run_id']
+                 and e.get('package_sha256')==record['package_sha256']
+                 and e.get('strategy_class')==record['strategy_class'] and e.get('mode')=='DRYRUN'
+                 and e.get('pair')==proof['pair'] and e.get('signal_at')==proof['signal_at']
+                 and e.get('status') in ('open','canceled'), 'account_native_history_missing')
     def reconcile(self,bundle):
         with self.gate.tx() as c:
             held=[json.loads(r[0]) for r in c.execute("SELECT body FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(self.gate.scope,))]
+        scope_flat=all(not any(bool(t['is_open']) for t in item['snapshot']['trades'])
+                       and not any(bool(o['ft_is_open']) for o in item['snapshot']['orders'])
+                       for item in bundle.values())
         for body in held:
             item=bundle.get(body['run_id'])
             if item is None:continue
@@ -174,7 +228,19 @@ class NativeAccountRoot:
                     worker_phase=local['phase'],native_dispatch_state='ABSENT' if native is None else native[0],native_matching_orders=0))
                 continue
             if not trades:
-                if local['phase'] in ('UNKNOWN','CREATE_ATTEMPTED','ORDER_RETURNED'):self.gate.unknown(body['intent_id'])
+                proof=self.terminal_cancel(item,local,native)
+                if proof is not None and scope_flat:
+                    need(not any(str(o['order_id'])==proof['order_id'] for o in snap['orders']),
+                         'account_cancel_order_still_present')
+                    scope_source={rid:x['snapshot']['snapshot_sha256'] for rid,x in bundle.items()}
+                    self.gate.settle(body['intent_id'],dict(source='ORIGINAL_NATIVE_ORDER_RECONCILIATION',
+                        source_sha256=digest({'kind':'CANCELED_ZERO_FILL_RECONCILIATION',
+                            'cancel_proof':proof,'scope_snapshots':scope_source,'local':local,'native':native}),
+                        scope=self.gate.scope,intent_id=body['intent_id'],client_order_id=client,
+                        order_id=proof['order_id'],run_id=body['run_id'],package_sha256=body['package_sha256'],
+                        observed_at=stamp(self.clock()),terminal=True,position_flat=True,pending_orders=0,reconciled=True))
+                elif local['phase'] in ('UNKNOWN','CREATE_ATTEMPTED','ORDER_RETURNED'):
+                    self.gate.unknown(body['intent_id'])
                 continue
             t=trades[0];orders=[o for o in snap['orders'] if o['ft_trade_id']==t['id']]
             entries=[o for o in orders if o['ft_order_side']=='buy']
