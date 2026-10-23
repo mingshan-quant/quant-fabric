@@ -31,8 +31,8 @@
     },
     {
       "path": "docs/ENGINEERING_CORE.md",
-      "bytes": 1501,
-      "sha256": "63472a16f514e083d41d998eb7a0bbd125bdd69d1bee20ed85fa455340694034"
+      "bytes": 1809,
+      "sha256": "9669d5880e64652fc68f13f0c58714d4893dff7ec40c0b40517d8ec994b20e76"
     },
     {
       "path": "docs/HANDOFF.md",
@@ -71,13 +71,13 @@
     },
     {
       "path": "docs/sop/SOP-2.20-CORE-CANDIDATE.md",
-      "bytes": 8146,
-      "sha256": "8d148910f4daa68d930b1e88215998185b259cb9da07215aa71688970fc9e4ba"
+      "bytes": 8110,
+      "sha256": "7ec1052723cdfbe5ce82d88a69360e8c271982c06da49d8cc77e21030299b5e6"
     },
     {
       "path": "docs/sop/SOP-2.20-APPENDIX-CANDIDATE.md",
-      "bytes": 7136,
-      "sha256": "8fe38e42f8f2b4f5475ac99174e7643c38d403303dbc83ae95c971ac4cb1c7d1"
+      "bytes": 7364,
+      "sha256": "59cf384f6324d625d3cfb79bb567074cf21a5e1e1472d05ff410d130ac229f45"
     },
     {
       "path": "docs/archive/source-pre-r39-559bb725/K_PUBLISHED_SOURCE_CANDIDATE.md",
