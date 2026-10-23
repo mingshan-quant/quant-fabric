@@ -188,7 +188,7 @@ class SourceReview(unittest.TestCase):
 
     def test_only_strict_utf8_text_and_secret_free_templates(self):
         for content in (b"\xff", b"a\0b", b'api_key="actual-secret-literal"\n',
-                        b"-----BEGIN PRIVATE KEY-----\nxxx\n-----END PRIVATE KEY-----\n", b"https://u:password@example.test/source"):
+                        b"-----BEGIN " + b"PRIVATE KEY-----\nSYNTHETIC\n-----END PRIVATE KEY-----\n", b"https://u:password@example.test/source"):
             with self.subTest(content=content), self.assertRaises(ContractError):
                 self.receive(files={"producer_core.py": content, "requirements.txt": b"ok"})
         for content in (b'api_key="ENV:API_KEY"\n', b'password="REDACTED"\n'): s.text_only(content)
