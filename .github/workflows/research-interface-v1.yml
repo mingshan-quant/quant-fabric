@@ -20,6 +20,8 @@ on:
       - 'README.md'
       - 'tests/test_status_v1.py'
       - 'tests/test_read_projection_v1.py'
+      - 'tests/test_engineering_source_v1.py'
+      - 'tests/test_engineering_inventory_v1.py'
       - 'PIPELINE.md'
       - 'tests/test_paper_bot.py'
       - 'tests/test_live_once_offline.py'
@@ -57,6 +59,10 @@ jobs:
         run: |
           /usr/bin/python3 -I -B tools/pipeline_diagram.py --check
           /usr/bin/python3 -I -B tests/test_pipeline_diagram.py -v
+      - name: Optional bounded engineering handoff; no source execution or approval
+        run: |
+          /usr/bin/python3 -I -B tests/test_engineering_source_v1.py -v
+          /usr/bin/python3 -I -B tests/test_engineering_inventory_v1.py -v
       - name: Paper state and user-run LIVE preparation with fake exchange
         run: |
           /usr/bin/python3 -I -B tests/test_paper_bot.py -v

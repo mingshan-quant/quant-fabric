@@ -1,0 +1,42 @@
+{
+  "usage": "SYNTHETIC_ONLY_NOT_A_REGISTERED_PRODUCER_OR_REAL_INVENTORY",
+  "canonical_contract": "RFC8785_ASCII_KEYS_SAFE_INTEGER_SUBSET",
+  "public_key_hex": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+  "fixed_server_time": "2026-10-23T06:00:00Z",
+  "accepted": {
+    "method": "POST",
+    "path": "/api/research/source/inventory",
+    "body_utf8": "{\"entrypoints\":[{\"path\":\"start.cmd\",\"requires\":[\"producer_core.py\",\"requirements.txt\"]}],\"files\":[{\"bytes\":11,\"path\":\"producer_core.py\",\"role\":\"code\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"version\":\"SYNTHETIC\"},{\"bytes\":10,\"path\":\"requirements.txt\",\"role\":\"dependency\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"version\":\"SYNTHETIC\"},{\"bytes\":12,\"path\":\"start.cmd\",\"role\":\"startup\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":\"SYNTHETIC\"}],\"inventory_kind\":\"producer_core\",\"runtime_dependencies\":[{\"name\":\"python\",\"version\":\"3.11.15\"},{\"name\":\"freqtrade\",\"version\":\"2026.9\"}],\"schema_version\":1,\"source_version\":\"SYNTHETIC-1\"}",
+    "body_sha256": "42a12e7c7e1c98430b65d116641e46048b6273fab61184e9cab57c86600e3564",
+    "envelope_utf8": "{\"domain\":\"qf.engineering.inventory.v1\",\"generated_at\":\"2026-10-23T06:00:00Z\",\"inventory_bytes\":740,\"inventory_sha256\":\"42a12e7c7e1c98430b65d116641e46048b6273fab61184e9cab57c86600e3564\",\"method\":\"POST\",\"nonce\":\"11111111111111111111111111111111\",\"path\":\"/api/research/source/inventory\",\"producer_id\":\"SYNTHETIC-only\",\"schema_version\":1,\"signature\":\"9e4b18d9255a823b302dd2a4300d10c015e412494a654d3fce8ee5964285f34909e5d000b3ef43539dd6ee404c4ea69227b769d90e69aa0f1ea81f9757994c07\"}",
+    "receipt_id": "inventory-b0ed93021710d12c72577182a5c85b26135333e1e8da58c77c4084f28322617b",
+    "status": "RECEIVED_FOR_REVIEW"
+  },
+  "rejected": [
+    {
+      "name": "source_domain_replay",
+      "body_utf8": "{\"entrypoints\":[{\"path\":\"start.cmd\",\"requires\":[\"producer_core.py\",\"requirements.txt\"]}],\"files\":[{\"bytes\":11,\"path\":\"producer_core.py\",\"role\":\"code\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"version\":\"SYNTHETIC\"},{\"bytes\":10,\"path\":\"requirements.txt\",\"role\":\"dependency\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"version\":\"SYNTHETIC\"},{\"bytes\":12,\"path\":\"start.cmd\",\"role\":\"startup\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":\"SYNTHETIC\"}],\"inventory_kind\":\"producer_core\",\"runtime_dependencies\":[{\"name\":\"python\",\"version\":\"3.11.15\"},{\"name\":\"freqtrade\",\"version\":\"2026.9\"}],\"schema_version\":1,\"source_version\":\"SYNTHETIC-1\"}",
+      "envelope_utf8": "{\"domain\":\"qf.engineering.source.v1\",\"generated_at\":\"2026-10-23T06:00:00Z\",\"inventory_bytes\":740,\"inventory_sha256\":\"42a12e7c7e1c98430b65d116641e46048b6273fab61184e9cab57c86600e3564\",\"method\":\"POST\",\"nonce\":\"11111111111111111111111111111111\",\"path\":\"/api/research/source/inventory\",\"producer_id\":\"SYNTHETIC-only\",\"schema_version\":1,\"signature\":\"94ad307f86a191ccc622a72e10268006312aeb065a21bc073525f1e4bda6a8315293229ba5a1714b2305caf2b52c28868e6317c19740a3902a522f77961b8606\"}",
+      "expected_contract_error": "inventory_auth_rejected"
+    },
+    {
+      "name": "source_body_field",
+      "body_utf8": "{\"entrypoints\":[{\"path\":\"start.cmd\",\"requires\":[\"producer_core.py\",\"requirements.txt\"]}],\"files\":[{\"bytes\":11,\"path\":\"producer_core.py\",\"role\":\"code\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"version\":\"SYNTHETIC\"},{\"bytes\":10,\"path\":\"requirements.txt\",\"role\":\"dependency\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"version\":\"SYNTHETIC\"},{\"bytes\":12,\"path\":\"start.cmd\",\"role\":\"startup\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":\"SYNTHETIC\"}],\"inventory_kind\":\"producer_core\",\"runtime_dependencies\":[{\"name\":\"python\",\"version\":\"3.11.15\"},{\"name\":\"freqtrade\",\"version\":\"2026.9\"}],\"schema_version\":1,\"source_body\":\"MUST_NOT_ACCEPT\",\"source_version\":\"SYNTHETIC-1\"}",
+      "envelope_utf8": "{\"domain\":\"qf.engineering.inventory.v1\",\"generated_at\":\"2026-10-23T06:00:00Z\",\"inventory_bytes\":772,\"inventory_sha256\":\"fbb03650b51509794f3b82f6cecd3e9560bb3b64bf921f154b37d65632ab125b\",\"method\":\"POST\",\"nonce\":\"11111111111111111111111111111111\",\"path\":\"/api/research/source/inventory\",\"producer_id\":\"SYNTHETIC-only\",\"schema_version\":1,\"signature\":\"b45ebbee227b6d1583527d7f850aaad70b53c45c5dc7a2c0a8bdcca331dcd3652cd996f386a739f37db8c4866e21399fe93dd44a8a5a7ab1105ac6a4ebe6b300\"}",
+      "expected_contract_error": "inventory_document_schema"
+    },
+    {
+      "name": "account_path",
+      "body_utf8": "{\"entrypoints\":[{\"path\":\"start.cmd\",\"requires\":[\"producer_core.py\",\"requirements.txt\"]}],\"files\":[{\"bytes\":11,\"path\":\"accounts/producer_core.py\",\"role\":\"code\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"version\":\"SYNTHETIC\"},{\"bytes\":10,\"path\":\"requirements.txt\",\"role\":\"dependency\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"version\":\"SYNTHETIC\"},{\"bytes\":12,\"path\":\"start.cmd\",\"role\":\"startup\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":\"SYNTHETIC\"}],\"inventory_kind\":\"producer_core\",\"runtime_dependencies\":[{\"name\":\"python\",\"version\":\"3.11.15\"},{\"name\":\"freqtrade\",\"version\":\"2026.9\"}],\"schema_version\":1,\"source_version\":\"SYNTHETIC-1\"}",
+      "envelope_utf8": "{\"domain\":\"qf.engineering.inventory.v1\",\"generated_at\":\"2026-10-23T06:00:00Z\",\"inventory_bytes\":749,\"inventory_sha256\":\"ab7cb1fc5d4b49362dd5b617dca0d243a5fcc34857990aaf85450ba0b4e8d010\",\"method\":\"POST\",\"nonce\":\"11111111111111111111111111111111\",\"path\":\"/api/research/source/inventory\",\"producer_id\":\"SYNTHETIC-only\",\"schema_version\":1,\"signature\":\"8d8c104f811e10a93a5788eba1ac3cac4d8469090fd9049f8c060db17235c9063cbf5b9366be9b64903acd03bf3ea8bd1bdd929b5554c03e8d524b9c838ced02\"}",
+      "expected_contract_error": "inventory_forbidden_path"
+    },
+    {
+      "name": "same_nonce_changed_document_after_accepted",
+      "body_utf8": "{\"entrypoints\":[{\"path\":\"start.cmd\",\"requires\":[\"producer_core.py\",\"requirements.txt\"]}],\"files\":[{\"bytes\":11,\"path\":\"producer_core.py\",\"role\":\"code\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"version\":\"SYNTHETIC\"},{\"bytes\":10,\"path\":\"requirements.txt\",\"role\":\"dependency\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"version\":\"SYNTHETIC\"},{\"bytes\":12,\"path\":\"start.cmd\",\"role\":\"startup\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"version\":\"SYNTHETIC\"}],\"inventory_kind\":\"producer_core\",\"runtime_dependencies\":[{\"name\":\"python\",\"version\":\"3.11.15\"},{\"name\":\"freqtrade\",\"version\":\"2026.9\"}],\"schema_version\":1,\"source_version\":\"SYNTHETIC-2\"}",
+      "envelope_utf8": "{\"domain\":\"qf.engineering.inventory.v1\",\"generated_at\":\"2026-10-23T06:00:00Z\",\"inventory_bytes\":740,\"inventory_sha256\":\"e88891d72e15363cd33ac93e9b98d826320abec3f46b3748e7068eba3d6efb82\",\"method\":\"POST\",\"nonce\":\"11111111111111111111111111111111\",\"path\":\"/api/research/source/inventory\",\"producer_id\":\"SYNTHETIC-only\",\"schema_version\":1,\"signature\":\"487d4c17c22b8ed50a7456f8ee8a39181868a3a99eb8346d44fba95f1193e8886bc81b238af6612e6dde6549b307d90710ff4f879655b8d21d4ec93b1153460f\"}",
+      "expected_contract_error": "inventory_nonce_replay_or_corrupt",
+      "requires_prior_accepted_vector": true
+    }
+  ]
+}
