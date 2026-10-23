@@ -55,6 +55,9 @@ def _write(path, raw, mode=0o444):
     # Exclusive file creation: never overwrite a prior run's inputs or DB.
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
     with os.fdopen(fd, "wb") as f:
+        # The service's private umask must not hide trusted read-only inputs
+        # from the sandbox UID. Only this exclusively created inode changes.
+        os.fchmod(f.fileno(), mode)
         f.write(raw)
         f.flush()
         os.fsync(f.fileno())
@@ -102,7 +105,8 @@ def config_for(fragment):
         "exit_pricing": {"price_side": "same", "use_order_book": True,
                          "order_book_top": 1},
         "unfilledtimeout": {"entry": 1, "exit": 1, "unit": "minutes"},
-        "telegram": {"enabled": False}, "api_server": {"enabled": False},
+        # Omit disabled optional services: 2026.9 requires their credential/
+        # listen fields whenever a partial block is present, even when disabled.
         "internals": {"process_throttle_secs": 5},
     }
 

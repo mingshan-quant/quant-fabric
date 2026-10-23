@@ -145,6 +145,28 @@ class EntryGuard:
             c.close()
 
 
+def loaded_strategy_source(binding, strategy, *, input_root=Path("/input")):
+    """Use the official resolver location, also bound to loaded method code.
+
+    Freqtrade's resolver execs a module without registering it in sys.modules;
+    inspect.getfile(class) therefore reports a built-in even for Python source.
+    """
+    declared = getattr(strategy, "__file__", None)
+    if type(declared) is not str:
+        raise RuntimeError("loaded_strategy_source_mismatch")
+    source = Path(declared)
+    expected = input_root / "strategies/strategy.py"
+    function = inspect.unwrap(type(strategy).populate_indicators)
+    code = getattr(function, "__code__", None)
+    if (source != expected or source.is_symlink() or source.resolve() != source
+            or not source.is_file() or code is None
+            or Path(code.co_filename).resolve() != source
+            or type(strategy).__name__ != binding["strategy_class"]
+            or hashlib.sha256(source.read_bytes()).hexdigest() != binding["strategy_sha256"]):
+        raise RuntimeError("loaded_strategy_source_mismatch")
+    return source
+
+
 def verify_loaded_parameters(binding, strategy, source, *, input_root=Path("/input")):
     """Verify exact prepared parameter mode after official StrategyResolver.
 
@@ -214,11 +236,7 @@ def install_hooks(binding, guard):
         original_init(bot, config)
         if getattr(bot.exchange.create_order, "__func__", None) is not order:
             raise RuntimeError("uncovered_exchange_order_override")
-        source = Path(inspect.getfile(type(bot.strategy)))
-        if (type(bot.strategy).__name__ != binding["strategy_class"]
-                or hashlib.sha256(source.read_bytes()).hexdigest() != binding["strategy_sha256"]
-                or not source.resolve().is_relative_to(Path("/input/strategies"))):
-            raise RuntimeError("loaded_strategy_source_mismatch")
+        source = loaded_strategy_source(binding, bot.strategy)
         verify_loaded_parameters(binding, bot.strategy, source)
         if config["exchange"].get("pair_whitelist") != binding["pairs"]:
             raise RuntimeError("loaded_pairs_mismatch")
