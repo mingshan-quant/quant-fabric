@@ -26,6 +26,7 @@ on:
       - 'tests/test_r40_native_projection.py'
       - 'tests/test_windows_supply_core.py'
       - 'tests/test_windows_supply_crypto.py'
+      - 'tests/test_upload_recovery.py'
       - 'tests/test_engineering_source_v1.py'
       - 'tests/test_engineering_inventory_v1.py'
       - 'tests/test_engineering_client_v1.py'
@@ -92,6 +93,7 @@ jobs:
         run: |
           /usr/bin/python3 -I -B tests/test_windows_supply_core.py -v
           /usr/bin/python3 -I -B tests/test_windows_supply_crypto.py
+          /usr/bin/python3 -I -B tests/test_upload_recovery.py -v
       - name: Read-only projection, immutable delivery and status counterexamples
         run: |
           /usr/bin/python3 -I -B tests/test_status_v1.py -v
