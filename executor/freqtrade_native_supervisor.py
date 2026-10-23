@@ -238,11 +238,13 @@ class NativeSupervisor:
             # permanent UID/capability drop, NNP and read-only mounts are
             # mandatory independent checks below, not an optional property.
             "ProtectHome": "yes",
-            "RestrictAddressFamilies": "AF_INET AF_INET6 AF_UNIX",
+            # nft-backed iptables needs Netlink for the trusted Root read.
+            # All capabilities are permanently dropped before strategy exec.
+            "RestrictAddressFamilies": "AF_INET AF_INET6 AF_UNIX AF_NETLINK",
             "UMask": "0077", "LimitCORE": "0", "LimitNOFILE": "1024", "StandardInput": "null",
             # Host canaries proved systemd IP filters ineffective here. The
             # exact owner-UID firewall and six live denials are mandatory.
-            "StandardOutput": "null", "StandardError": "null"}
+            "StandardOutput": "null", "StandardError": "journal"}
         argv = ["/usr/bin/systemd-run", "--quiet", "--unit="+unit]
         argv += ["--property="+k+"="+v for k, v in properties.items()]
         argv += ["--", "/usr/bin/env", "-i"] + [k+"="+v for k, v in ENVIRONMENT.items()]

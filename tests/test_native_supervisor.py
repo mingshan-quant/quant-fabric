@@ -87,6 +87,8 @@ class Plans(Fixture):
         self.assertFalse(any("RestrictSUIDSGID=" in arg for arg in args))
         self.assertIn("--property=NoNewPrivileges=yes", args)
         self.assertFalse(any("--property=IPAddress" in arg for arg in args))
+        self.assertIn("--property=RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK", args)
+        self.assertIn("--property=StandardError=journal", args)
         self.assertFalse(any("ProtectKernelTunables=" in arg for arg in args))
         self.assertEqual(bw.count("--bind"), 1)
         self.assertEqual(bw[bw.index("--bind")+2], "/state")
