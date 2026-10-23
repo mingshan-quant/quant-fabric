@@ -1,9 +1,9 @@
 # SOP-2.20核心候选
-状态：候选，未发布采用；固定Drive未更新，24项真实冷读未完成。旧SOP原ID仍为规则权威，实际版本/hash优先。
+状态：历史候选，未采用、24项冷读未完成；固定ID现已发布R40短正文，旧条款不授旧派发/写面。
 权威入口：https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view 。R19来源及附录见[SOP2.20附录候选](SOP-2.20-APPENDIX-CANDIDATE.md)。
 目标：同Mission G1成本后盈利能力、G2证据驱动递归改进、O1可验证自治；原责任、期限、账目和固定T_run不重开。
 五步：①00→[PIPELINE](../../PIPELINE.md)；②02/职责/实源；③首断点/积压施工；④01留源、02替换；⑤候选待新任务复验采用才03。
-角色：Hub收包/执行/风控/对账，停派研究；Worker/Freqtrade重计算留D。Main独写Hub/共享；CodeBuddy独写工蜂/本轮只读页；Harness只读及四件inbox例外。GPT归并；Claude独审执行结果、每轮逐站读状态指出首断点，不为覆盖启用Agent。
+角色：现行以固定SOP/ROLES为准。Main独写Core/Hub/共享；Harness已接班独写D:\qf_thin现场，CodeBuddy退出新写。工蜂原loop自产/计算/回传，Hub收包/行情/执行/风控/反馈，不派研究；Claude独审执行结果不派工。
 骨架：两线工位仅PIPELINE定义；TEST止模拟，经济REJECT有效。管理经GPT归并/Claude一次审议→原授权施工→PR/CI/发布/回归→01/02/03后效；转贴非每批前置，未接收不冒派发。
 身份：记录node/任务/claim/运行代/UTC；模型四层及当前原证见ROLES_SCOREBOARD，未知保留。普通工程自主；升档须实际支持并记费用。
 开工：先核最后调用、进程、在途/副作用/消费者和当前机器源，未明结果先查状态；不盲重试部署/发送/注册/研究，不拿旧锁屏或旧离线盖过新现场。

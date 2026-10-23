@@ -155,6 +155,9 @@ def attach(app, project_root):
             if os.environ.get("QF_PRODUCER_CORE_DELIVERY_V1") == "1":
                 artifacts["producer_core_v1.zip"] = release / "producer_core_v1.zip"
                 artifacts["eth_test_short_v3.py"] = release / "producer/eth_test_short_v3.py"
+                artifacts["OPERATING_SOP.md"] = release / "OPERATING_SOP.md"
+                artifacts["START_HERE.md"] = release / "START_HERE.md"
+                artifacts["PROJECT_EXPERIENCE.md"] = release / "PROJECT_EXPERIENCE.md"
             consumer_db = None
             configured = os.environ.get("QF_RESEARCH_CONSUMER_DB", "")
             if configured:

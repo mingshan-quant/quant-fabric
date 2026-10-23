@@ -1,0 +1,244 @@
+"""Synthetic Ed25519 identities and real SQLite, no production archive calls."""
+from pathlib import Path
+from datetime import datetime, timedelta, timezone
+from contextlib import closing
+import io, json, os, sqlite3, tempfile, unittest, zipfile, sys
+from unittest.mock import patch
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from producer.contract_v1 import canonical, identity_hash, sha256, sign, ContractError
+from executor.intake_v1 import Intake, unpack
+from executor.freqtrade_consumer import Consumer
+from executor import rejected_retention_v1 as R
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+
+class NotSelected(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name).resolve()
+        self.store = Intake(self.root/'intake')
+        self.consumer = Consumer(self.store, self.root/'consumer')
+        self.key = Ed25519PrivateKey.generate()
+        self.now = datetime.now(timezone.utc).replace(microsecond=0)
+        self.raw = self.make('initial')
+        self.manifest, _ = unpack(self.raw)
+        self.digest = identity_hash(self.manifest)
+        pub = self.key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+        self.store.register(R.PRODUCER, pub, self.manifest,
+                            trusted_receipt_sha256='a'*64, receiver='Main')
+        self.store.package(self.raw)
+        self.production_mapping = dict(R.ALLOWED_NOT_SELECTED)
+        with self.store.connect() as c:
+            row = c.execute('SELECT * FROM packages WHERE digest=?',(self.digest,)).fetchone()
+        self.pins = {self.digest: dict(archive_sha256=sha256(self.raw), archive_bytes=len(self.raw),
+                      record_sha256=sha256(canonical(R._record(row))), consumer_evidence_sha256='b'*64)}
+        self.allow = patch.object(R, 'ALLOWED_NOT_SELECTED', self.pins)
+        self.allow.start()
+
+    def tearDown(self):
+        self.allow.stop(); self.tmp.cleanup()
+
+    def make(self, version, test=True):
+        at = self.now.isoformat().replace('+00:00','Z')
+        evidence = dict(data_interval='SYNTHETIC', data_sha256='1'*64, freqtrade_version='2026.9',
+            fee_basis='SYNTHETIC', funding_basis='SYNTHETIC', trade_count=0, profit=-1.25,
+            max_drawdown=2.5, walk_forward='UNKNOWN', double_cost='UNKNOWN', lookahead='UNKNOWN',
+            recursive='UNKNOWN', decision='TEST' if test else 'KEEP', generated_at=at)
+        files = {'strategy.py':b'class SyntheticArchive: pass\n', 'params.json':b'{}',
+            'config_fragment.json':canonical(dict(pairs=['ETH/USDT:USDT'], timeframe='1h',
+                trading_mode='futures', margin_mode='isolated', leverage_max=1)),
+            'evidence.json':json.dumps(evidence,separators=(',',':')).encode()}
+        manifest = dict(schema_version=1, producer_id=R.PRODUCER, package_version=version,
+            test=test, strategy_class='SyntheticArchive', generated_at=at,
+            expires_at=(self.now+timedelta(days=1)).isoformat().replace('+00:00','Z'),
+            files={k:dict(bytes=len(v),sha256=sha256(v)) for k,v in files.items()})
+        manifest = sign(manifest,self.key); out=io.BytesIO()
+        with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
+            for k,v in files.items():z.writestr(k,v)
+            z.writestr('manifest.json',canonical(manifest))
+        return out.getvalue()
+
+    def archive(self, **changes):
+        return R.retire_not_selected(self.store,self.digest,**(dict(
+            consumer_directory=self.consumer.directory,evidence_sha256='b'*64,actor='Main')|changes))
+
+    def rows(self):
+        with self.store.connect() as c:
+            return (c.execute('SELECT * FROM packages ORDER BY digest').fetchall(),
+                    c.execute('SELECT * FROM events ORDER BY id').fetchall(),
+                    c.execute('SELECT * FROM payload_retirements ORDER BY digest').fetchall())
+
+    def test_production_scope_is_exact_eight_main_pins_not_synthetic_or_replacement(self):
+        self.assertEqual(len(self.production_mapping),8)
+        self.assertNotIn(self.digest,self.production_mapping)
+        self.assertFalse(set(self.production_mapping)&{p['replacement'] for p in R.ALLOWED_SUPERSEDED.values()})
+        for pins in self.production_mapping.values():
+            self.assertEqual(pins['consumer_evidence_sha256'],
+                'efe1ec4ac7231159ca44d6e915a0577721b786393f1e5a1ccca98c22b009e496')
+        self.allow.stop()
+        try:
+            with self.assertRaisesRegex(ContractError,'authority_or_scope'):self.archive()
+        finally:self.allow.start()
+
+    def test_superseded_replacement_reference_is_protected_even_without_native_run(self):
+        protected=dict(R.ALLOWED_SUPERSEDED)
+        protected['e'*64]={'replacement':self.digest}
+        before=self.rows()
+        with patch.object(R,'ALLOWED_SUPERSEDED',protected):
+            with self.assertRaisesRegex(ContractError,'authority_or_scope'):self.archive()
+        self.assertEqual(before,self.rows())
+
+    def test_neutral_archive_preserves_original_receipt_evidence_and_business_times(self):
+        before=self.rows(); old_reply=self.store.package(self.raw)
+        event=self.archive();after=self.rows()
+        self.assertEqual(before[0][0][:-1],after[0][0][:-1]);self.assertEqual(after[0][0][-1],b'')
+        self.assertEqual(before[1],after[1]);self.assertEqual(len(after[2]),1)
+        self.assertEqual(event['disposition'],'ARCHIVED_NOT_SELECTED')
+        self.assertIs(event['economic_rejection_claimed'],False)
+        self.assertEqual(event['status_preserved'],'VERIFIED')
+        self.assertEqual(Path(event['recovery_path']).read_bytes(),self.raw)
+        self.assertEqual(event['physical_bytes_reclaimed_claimed'],0)
+        self.assertEqual(event['usage']['total_retained_archive_bytes'],len(self.raw))
+        self.assertEqual(event['usage']['active_packages'],0)
+        self.assertGreaterEqual(datetime.fromisoformat(event['delete_not_before'])-
+            datetime.fromisoformat(event['retired_at']),timedelta(days=14))
+        with patch('executor.intake_v1.MAX_STORED_PACKAGES',0):
+            self.assertEqual(self.store.package(self.raw),old_reply)
+        self.assertEqual(self.rows(),after)
+
+    def test_duplicate_after_restart_keeps_same_event(self):
+        one=self.archive();before=self.rows();self.store=Intake(self.root/'intake');two=self.archive()
+        self.assertTrue(two['duplicate']);self.assertFalse(one['duplicate'])
+        self.assertEqual({k:v for k,v in one.items() if k!='duplicate'},
+                         {k:v for k,v in two.items() if k!='duplicate'})
+        self.assertEqual(before,self.rows())
+
+    def test_any_consumer_history_or_directory_refuses(self):
+        for status in ['PREPARED','RUNNING','STOPPED','UNKNOWN']:
+            with self.consumer.connect() as c:
+                c.execute('INSERT INTO runs VALUES(?,?,?,?,?)',(self.digest,'dry-synthetic',status,'t',b'{}'))
+            before=self.rows()
+            with self.assertRaisesRegex(ContractError,'consumer_reference'):self.archive()
+            self.assertEqual(before,self.rows())
+            with self.consumer.connect() as c:c.execute('DELETE FROM runs') # synthetic fixture only
+        (self.consumer.directory/self.digest).mkdir()
+        with self.assertRaisesRegex(ContractError,'directory_reference'):self.archive()
+
+    def test_consumer_lock_then_zero_payload_is_explicitly_unloadable(self):
+        original=R._write_recovery;checked=[]
+        def race(*a,**kw):
+            with closing(sqlite3.connect(self.consumer.db,timeout=0,isolation_level=None)) as c:
+                with self.assertRaises(sqlite3.OperationalError):c.execute('BEGIN IMMEDIATE')
+                checked.append(True)
+            return original(*a,**kw)
+        with patch.object(R,'_write_recovery',race):self.archive()
+        self.assertEqual(checked,[True])
+        with self.assertRaisesRegex(ContractError,'payload_retired_requires_local_restore'):
+            self.consumer.prepare(self.digest)
+        self.assertFalse((self.consumer.directory/self.digest).exists())
+
+    def test_bad_pins_actor_evidence_and_original_state_refuse(self):
+        for change in [dict(actor='Harness'),dict(evidence_sha256='c'*64)]:
+            with self.assertRaisesRegex(ContractError,'authority_or_scope'):self.archive(**change)
+        pin=self.pins[self.digest];before=self.rows()
+        for key,value in [('archive_sha256','0'*64),('archive_bytes',len(self.raw)+1),('record_sha256','0'*64)]:
+            old=pin[key];pin[key]=value
+            with self.assertRaises(ContractError):self.archive()
+            pin[key]=old;self.assertEqual(before,self.rows())
+        pin['archive_bytes']=True
+        with self.assertRaisesRegex(ContractError,'authority_or_scope'):self.archive()
+        pin['archive_bytes']=len(self.raw)
+        with self.store.connect() as c:c.execute("UPDATE packages SET status='DRYRUN' WHERE digest=?",(self.digest,))
+        with self.assertRaisesRegex(ContractError,'original_hash_or_state'):self.archive()
+
+    def test_non_test_package_cannot_be_archived_even_with_pinned_record(self):
+        raw=self.make('not-test',test=False);m,_=unpack(raw);d=identity_hash(m);reply=self.store.package(raw)
+        self.assertEqual(reply['status'],'VERIFIED')
+        with self.store.connect() as c:row=c.execute('SELECT * FROM packages WHERE digest=?',(d,)).fetchone()
+        self.pins[d]=dict(archive_sha256=sha256(raw),archive_bytes=len(raw),
+            record_sha256=sha256(canonical(R._record(row))),consumer_evidence_sha256='b'*64)
+        with self.assertRaisesRegex(ContractError,'test_identity'):
+            R.retire_not_selected(self.store,d,consumer_directory=self.consumer.directory,
+                                 evidence_sha256='b'*64,actor='Main')
+
+    def test_crash_after_fsync_counts_orphan_and_resumes_without_duplicate(self):
+        original=R._write_recovery;before=self.rows()
+        def crash(*a,**kw):original(*a,**kw);raise RuntimeError('synthetic loss after fsync')
+        with patch.object(R,'_write_recovery',crash),self.assertRaises(RuntimeError):self.archive()
+        self.assertEqual(before,self.rows())
+        with self.store.connect() as c:u=R.retention_usage(c)
+        self.assertEqual(u['total_retained_archive_bytes'],2*len(self.raw))
+        self.assertEqual(u['uncommitted_or_extra_recovery_bytes'],len(self.raw))
+        self.assertFalse(self.archive()['duplicate']);self.assertEqual(len(self.rows()[2]),1)
+
+    def test_crash_after_sql_before_commit_rolls_back_original(self):
+        original=R._commit_retirement;before=self.rows()
+        def crash(*a,**kw):original(*a,**kw);raise RuntimeError('synthetic loss before commit')
+        with patch.object(R,'_commit_retirement',crash),self.assertRaises(RuntimeError):self.archive()
+        self.assertEqual(before,self.rows());self.assertFalse(self.archive()['duplicate'])
+
+    def _process_loss(self, function_name, exit_code):
+        before=self.rows();pid=os.fork()
+        if pid == 0:
+            original=getattr(R,function_name)
+            def crash(*a,**kw):
+                original(*a,**kw);os._exit(exit_code)
+            setattr(R,function_name,crash)
+            try:self.archive()
+            except BaseException:os._exit(99)
+            os._exit(98)
+        _,status=os.waitpid(pid,0)
+        self.assertEqual(os.waitstatus_to_exitcode(status),exit_code)
+        self.assertEqual(before,self.rows())
+        with self.store.connect() as c:u=R.retention_usage(c)
+        self.assertEqual(u['active_packages'],1)
+        self.assertEqual(u['total_retained_archive_bytes'],2*len(self.raw))
+        self.assertFalse(self.archive()['duplicate']);self.assertEqual(len(self.rows()[2]),1)
+
+    def test_actual_process_exit_after_fsync_preserves_original_and_resume(self):
+        self._process_loss('_write_recovery',81)
+
+    def test_actual_process_exit_after_sql_preserves_original_and_resume(self):
+        self._process_loss('_commit_retirement',82)
+
+    def test_total_bytes_and_transient_copy_stay_inside_existing_cap(self):
+        with patch('executor.intake_v1.MAX_STORED_ARCHIVE_BYTES',len(self.raw)):
+            with self.assertRaisesRegex(ContractError,'capacity_reached'):self.archive()
+        self.assertEqual(self.archive()['usage']['total_retained_archive_bytes'],len(self.raw))
+        raw=self.make('next')
+        with patch('executor.intake_v1.MAX_STORED_ARCHIVE_BYTES',len(self.raw)):
+            with self.assertRaisesRegex(ContractError,'capacity_reached'):self.store.package(raw)
+
+    def test_actual_32_active_boundary_then_archive_one_allows_exactly_one(self):
+        for n in range(31):self.store.package(self.make('fill-'+str(n)))
+        extra=self.make('boundary')
+        with self.assertRaisesRegex(ContractError,'capacity_reached'):self.store.package(extra)
+        self.assertEqual(self.archive()['usage']['active_packages'],31)
+        self.assertEqual(self.store.package(extra)['status'],'VERIFIED')
+        with self.assertRaisesRegex(ContractError,'capacity_reached'):self.store.package(self.make('beyond'))
+
+    def test_missing_recovery_or_changed_disposition_fails_closed(self):
+        event=self.archive();recovery=Path(event['recovery_path']);original=recovery.read_bytes()
+        recovery.unlink()
+        with self.store.connect() as c:
+            with self.assertRaisesRegex(ContractError,'backup_missing'):R.retention_usage(c)
+        recovery.write_bytes(original)
+        with self.store.connect() as c:
+            e=json.loads(c.execute('SELECT event FROM payload_retirements').fetchone()[0]);e['economic_rejection_claimed']=True
+            c.execute('UPDATE payload_retirements SET event=?',(canonical(e),))
+        with self.store.connect() as c:
+            with self.assertRaisesRegex(ContractError,'ledger_inconsistent'):R.retention_usage(c)
+
+    def test_unknown_list_member_and_backup_symlink_refuse_without_external_write(self):
+        with self.assertRaisesRegex(ContractError,'authority_or_scope'):
+            R.retire_not_selected(self.store,'f'*64,consumer_directory=self.consumer.directory,
+                                  evidence_sha256='b'*64,actor='Main')
+        root=self.store.directory/R.RECOVERY_DIR;root.mkdir(mode=0o700)
+        target=self.root/'outside';target.write_bytes(self.raw)
+        (root/(self.digest+'.zip')).symlink_to(target)
+        with self.assertRaisesRegex(ContractError,'symlink'):self.archive()
+        self.assertEqual(target.read_bytes(),self.raw)
+
+
+if __name__ == '__main__':unittest.main(verbosity=2)
