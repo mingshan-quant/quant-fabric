@@ -13,7 +13,7 @@ Main集成Core Git与共享发布；B独写Windows现场安装、运行与取证
 
 <!-- pipeline-diagram:start -->
 
-[唯一工位源](PIPELINE.md) · SHA256 `6712e51d592e2cca312c7eb5b6c1e79c147a57866295478a4a2fae09df8dc1fd`。
+[唯一工位源](PIPELINE.md) · SHA256 `8892f2e4c08e042b636851411ef003a2ab59a087ec8b62259ffde7ba55c80336`。
 图示7生产/5管理展示组；status_v1仍为13条原机器记录。图存在不证明运行。
 跨线边为首断点上报与条件复验；实际影响取原change/receipt的工位ID，未列UNKNOWN。
 
