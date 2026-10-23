@@ -118,7 +118,10 @@ def validate_contents(manifest, files):
         raise ContractError("test_must_be_true")
     if e["freqtrade_version"] != "2026.9":
         raise ContractError("freqtrade_version_not_accepted")
-    if type(e["trade_count"]) is not int or e["trade_count"] < 0:
+    count = e["trade_count"]
+    unknown_test = (manifest["test"] is True and e["decision"] == "TEST"
+                    and type(count) is str and count == "UNKNOWN")
+    if not unknown_test and (type(count) is not int or count < 0):
         raise ContractError("evidence_trade_count")
     if type(_json_data(files["params.json"])) is not dict:
         raise ContractError("params_object")

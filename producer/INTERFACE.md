@@ -10,6 +10,10 @@ CodeBuddy在本机生成Ed25519密钥，私钥不外传；`handoff/HANDOFF.json`
 
 ## 包与回执
 
+TEST未测交易数可用精确字符串`UNKNOWN`，只限已验签`manifest.test=true`且`evidence.decision=TEST`；资格仍UNKNOWN，不升真钱。KEEP、非TEST、布尔、负数、小数和近似未知字符串仍拒。旧REJECTED回执不倒改，同身份重传返回原回执；修正后由B前向新签版本，不代签。
+
+2026-10-23T12:28Z的QFDiagPulse原包`069fe04929ae1cdcef441e3a4ff892316cebc8e4998f1ee4cf5026b866e8bd3e`首拒为`evidence_trade_count`。其flat params十个3小时槽与源码`slots_utc=(17,1,9)`、最长持有6小时不一致，不能默默忽略参数或称已采用。B新签源须固化真实规则并用`params={}`（DEFAULTS），或真正使用已有OFFICIAL_SIDECAR加载机制；不能只套格式便声称槽生效。实际首次两轮时窗、最长持有、参数与源码须核同；旧包和失败保历史，不要求编造ETH回测或先盈利。
+
 `POST /api/research/package`，HTTPS、`Content-Type: application/zip`；首版上限2,000,000B压缩/展开总量。ZIP根恰含五件、不可重复/目录/链接/加密/路径跳转：
 
 | 文件 | 内容 |

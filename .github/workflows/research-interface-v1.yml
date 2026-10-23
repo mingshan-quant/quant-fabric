@@ -5,6 +5,7 @@ on:
       - 'producer/**'
       - 'executor/**'
       - 'tests/test_research_contract_v1.py'
+      - 'tests/test_test_unknown_trade_count.py'
       - 'tests/test_research_api_v1.py'
       - 'tests/test_pairing_v1.py'
       - 'tests/test_cross_contracts_v1.py'
@@ -50,7 +51,9 @@ jobs:
       - name: Existing system crypto; no dependency installation
         run: /usr/bin/python3 -I -c 'from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey; k=Ed25519PrivateKey.generate(); k.public_key().verify(k.sign(b"ci-v1"), b"ci-v1")'
       - name: Canonicalization, signatures, replay and package limits
-        run: /usr/bin/python3 -I -B tests/test_research_contract_v1.py -v
+        run: |
+          /usr/bin/python3 -I -B tests/test_research_contract_v1.py -v
+          /usr/bin/python3 -I -B tests/test_test_unknown_trade_count.py -v
       - name: Owner-pinned pairing, compatible business-day summaries and consumer bindings
         run: |
           /usr/bin/python3 -I -B tests/test_pairing_v1.py -v
