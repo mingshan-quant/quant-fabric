@@ -113,7 +113,7 @@ R36自主供给验收：扫描batch只证取件；程序须依已试集/评价/�
 
 清单签名有效仅产生 `RECEIVED_FOR_REVIEW`，不会批准源码或生成允许清单。
 Main 核真实清单后在本地冻结 exact 文件政策，才可构造 Source 收件器；
-默认政策缺失即拒绝。`POST /api/research/source` 只收签名 ZIP，至多 2MB、
+默认政策缺失即拒绝。`POST /api/research/source` 只收签名 ZIP_STORED（不压缩）ZIP，至多 2MB、
 63 个必要文本文件，独立域 `qf.engineering.source.v1`。不接秘密、账号配置、
 环境、行情或日志；不执行、导入、部署或解压为运行源码。
 

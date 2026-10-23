@@ -49,12 +49,12 @@ class SourceReview(unittest.TestCase):
         manifest_raw = canonical(manifest) if manifest_raw is None else manifest_raw
         members = [(s.MANIFEST, manifest_raw), *files.items(), *extra]
         output = io.BytesIO()
-        with warnings.catch_warnings(), zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        with warnings.catch_warnings(), zipfile.ZipFile(output, "w", compression=zipfile.ZIP_STORED) as archive:
             warnings.simplefilter("ignore", UserWarning)
             for name, raw in members:
                 info = zipfile.ZipInfo(name, date_time=(2026, 10, 23, 0, 0, 0))
                 info.external_attr = (stat.S_IFREG | 0o644) << 16
-                info.compress_type = zipfile.ZIP_DEFLATED
+                info.compress_type = zipfile.ZIP_STORED
                 if info_change: info_change(info)
                 archive.writestr(info, raw)
         return output.getvalue(), manifest_raw
@@ -162,11 +162,10 @@ class SourceReview(unittest.TestCase):
                 yield b"y"*1_000_001
         with self.assertRaisesRegex(ContractError, "archive_limit"): asyncio.run(s.bounded_body(Request()))
 
-    def test_only_stored_and_deflated_zip_members_are_allowed(self):
-        for compression in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
-            raw, manifest = self.bundle(info_change=lambda i: setattr(i, "compress_type", compression))
-            self.receiver.validate_archive(raw, self.receiver.authenticate(self.envelope(raw, manifest)))
-        for compression in (zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA):
+    def test_only_uncompressed_zip_members_are_allowed(self):
+        raw, manifest = self.bundle()
+        self.receiver.validate_archive(raw, self.receiver.authenticate(self.envelope(raw, manifest)))
+        for compression in (zipfile.ZIP_DEFLATED, zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA):
             # Unsupported methods must fail on metadata, before any decoder.
             # Do not allocate an LZMA encoder merely to test that boundary.
             raw, manifest = self.bundle()
@@ -184,6 +183,37 @@ class SourceReview(unittest.TestCase):
                     patch.object(zipfile.ZipFile, "open", side_effect=AssertionError("decoder_must_not_run")), \
                     self.assertRaisesRegex(ContractError, "zip_member"):
                 self.receiver.receive(self.envelope(changed, manifest), changed)
+        self.assertFalse(list(self.receiver.nonces.iterdir()))
+
+    def test_stored_member_with_forged_size_is_rejected_before_read(self):
+        raw, manifest = self.bundle()
+        changed = bytearray(raw)
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            item = archive.infolist()[1]
+            position = archive.start_dir
+            while changed[position+46:position+46+len(item.filename)] != item.filename.encode():
+                name, extra, comment = struct.unpack_from("<HHH", changed, position + 28)
+                position += 46 + name + extra + comment
+            struct.pack_into("<I", changed, position + 24, 1)
+            struct.pack_into("<I", changed, item.header_offset + 22, 1)
+        changed = bytes(changed)
+        with patch.object(zipfile.ZipFile, "open", side_effect=AssertionError("reader_must_not_run")), \
+                self.assertRaisesRegex(ContractError, "source_zip_member"):
+            self.receiver.receive(self.envelope(changed, manifest), changed)
+        self.assertFalse(list(self.receiver.nonces.iterdir()))
+
+    def test_raw_zip_nul_name_cannot_alias_frozen_path(self):
+        # ZipInfo.filename truncates at NUL; policy must inspect orig_filename.
+        raw, manifest = self.bundle(files={"producer_core.pyXX": b"# SYNTHETIC\n",
+                                           "requirements.txt": b"ok"},
+                                    row_change=lambda m: m["files"][0].update(path="producer_core.py"))
+        self.assertEqual(raw.count(b"producer_core.pyXX"), 2)
+        changed = raw.replace(b"producer_core.pyXX", b"producer_core.py\0X")
+        with zipfile.ZipFile(io.BytesIO(changed)) as archive:
+            member = archive.getinfo("producer_core.py")
+            self.assertNotEqual(member.orig_filename, member.filename)
+        with self.assertRaisesRegex(ContractError, "source_zip_member"):
+            self.receiver.receive(self.envelope(changed, manifest), changed)
         self.assertFalse(list(self.receiver.nonces.iterdir()))
 
     def test_only_strict_utf8_text_and_secret_free_templates(self):

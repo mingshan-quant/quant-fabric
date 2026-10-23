@@ -18,7 +18,6 @@ import struct
 import tempfile
 import unicodedata
 import zipfile
-import zlib
 
 from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc, verify
 
@@ -172,13 +171,16 @@ class SourceReviewReceiver:
                 need(not archive.comment and 1 < len(infos) <= MAX_ENTRIES, "source_zip_count")
                 names, normal, total = set(), set(), 0
                 for item in infos:
+                    need(item.orig_filename == item.filename and "\x00" not in item.orig_filename,
+                         "source_zip_member")
                     name = item.filename
                     if name != MANIFEST:
                         path_name(name)
                     kind = stat.S_IFMT(item.external_attr >> 16)
                     need(not item.is_dir() and kind in (0, stat.S_IFREG) and not item.flag_bits & 1
                          and not item.extra and not item.comment
-                         and item.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED), "source_zip_member")
+                         and item.compress_type == zipfile.ZIP_STORED
+                         and item.compress_size == item.file_size, "source_zip_member")
                     folded = unicodedata.normalize("NFC", name).casefold()
                     need(name not in names and folded not in normal, "source_zip_duplicate")
                     names.add(name); normal.add(folded)
@@ -209,7 +211,7 @@ class SourceReviewReceiver:
                     need(len(body) == row["bytes"] and sha256(body) == row["sha256"], "source_file_hash")
                     text_only(body); listed.add(name)
                 return manifest_raw
-        except (zipfile.BadZipFile, RuntimeError, NotImplementedError, UnicodeError, struct.error, zlib.error, EOFError):
+        except (zipfile.BadZipFile, RuntimeError, NotImplementedError, UnicodeError, struct.error, EOFError):
             raise ContractError("source_zip_invalid") from None
 
     def receive(self, raw_envelope, raw):
