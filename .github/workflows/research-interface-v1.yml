@@ -11,6 +11,8 @@ on:
       - 'tests/test_cross_contracts_v1.py'
       - 'tests/test_research_activity_v1.py'
       - 'tests/test_reporting_intake_v1.py'
+      - 'tests/test_daily_consumer_binding.py'
+      - 'runtime/hub/daily_report.sh'
       - 'tests/test_rejected_retention.py'
       - 'tests/test_superseded_retention.py'
       - 'tests/test_not_selected_retention.py'
@@ -84,6 +86,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_cross_contracts_v1.py -v
           /usr/bin/python3 -I -B tests/test_research_activity_v1.py -v
           /usr/bin/python3 -I -B tests/test_reporting_intake_v1.py -v
+          /usr/bin/python3 -I -B tests/test_daily_consumer_binding.py -v
           /usr/bin/python3 -I -B tests/test_rejected_retention.py -v
           /usr/bin/python3 -I -B tests/test_superseded_retention.py -v
           /usr/bin/python3 -I -B tests/test_not_selected_retention.py -v

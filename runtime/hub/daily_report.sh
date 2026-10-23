@@ -3,6 +3,7 @@
 set -u
 export TZ=Asia/Shanghai
 ROOT=/opt/quant-fabric
+export QF_RESEARCH_CONSUMER_DB="$ROOT/14_ledgers/research_consumer_v1/consumer.sqlite3"
 PY="$ROOT/06_services/cloud-hub-api/venv/bin/python"
 LOGS="$ROOT/05_logs/cron"
 LOCK=/run/lock/quant-fabric-daily-report-v6.lock
