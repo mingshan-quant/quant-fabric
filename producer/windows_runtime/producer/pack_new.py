@@ -204,8 +204,10 @@ def validate_result(result, item, param):
 
 
 def build_files(root, result, param):
-    rules = S.load(root / "freeze/rules.json")
-    cfg = S.load(root / "config/qfthin_bt.json")
+    import input_versions as I
+    context = I.resolve(root, {"input_version": result.get("input_binding", {}).get("input_version"),
+                               "timerange": result["timerange"]})
+    rules, cfg = context["rules"], context["config"]
     data = result.get("input_binding", {}).get("data_sha256")
     if not data:
         raise ValueError("result_input_binding_missing")
@@ -225,6 +227,8 @@ def build_files(root, result, param):
          "research_result_sha256": S.file_hash(root / "items" / result["item"] / "result.json"),
          "candidate_hash": result.get("candidate_hash", "UNKNOWN"),
          "qualification": "NOT_QUALIFIED_TWO_FOLDS_ONLY", "source_frozen_parameters": True}
+    if context["input_version"]:
+        e["input_version"] = context["input_version"]
     # The complete strategy source freezes each family's actual parameters. Never label MR/BO as EMA.
     config = {"pairs": cfg["exchange"]["pair_whitelist"], "timeframe": cfg.get("timeframe", "1h"),
               "trading_mode": "futures", "margin_mode": "isolated", "leverage_max": 1}
@@ -239,8 +243,10 @@ def package(root, item, param, signer=None):
     result = S.load(root / "items" / item / "result.json")
     validate_result(result, item, param)
     bound = result.get("input_binding", {})
-    if (bound.get("config_sha256") != S.file_hash(root / "config/qfthin_bt.json")
-            or bound.get("evaluation_sha256") != S.digest(S.load(root / "freeze/rules.json"))):
+    import input_versions as I
+    context = I.resolve(root, {"input_version": bound.get("input_version"), "timerange": result["timerange"]})
+    if (bound.get("config_sha256") != S.file_hash(context["config_path"])
+            or bound.get("evaluation_sha256") != S.digest(context["rules"])):
         raise ValueError("research_configuration_or_rules_changed")
     producer = S.load(root / "handoff/HANDOFF.json")["producer_id"]
     pid = producer + "-item" + item + "-" + param + "-r40v1"
@@ -294,7 +300,7 @@ def package(root, item, param, signer=None):
                      "status": "QUEUED", "attempts": 0, "next_attempt_epoch": 0, "created_at": S.now()})
         # Research record is published only after immutable outbox exists.
         metrics, costs = result["main"].get("metrics", {}), result["cost2x"].get("metrics", {})
-        rule = S.load(root/"freeze/rules.json")["keep_rules"]
+        rule = context["rules"]["keep_rules"]
         keep = (isinstance(metrics.get("trades"), int) and metrics["trades"] >= rule.get("min_trades", 20)
                 and isinstance(metrics.get("Absolute profit"), (int,float)) and metrics["Absolute profit"] > rule.get("min_profit_total_abs_usdt", 0)
                 and isinstance(metrics.get("Profit factor"), (int,float)) and metrics["Profit factor"] >= rule.get("min_profit_factor", 1.05)
@@ -313,6 +319,8 @@ def package(root, item, param, signer=None):
                   "wall_seconds_main": result["main"].get("wall_seconds"),
                   "manifest_idempotency_hash": mh, "package_zip": str(archive),
                   "package_zip_bytes": archive.stat().st_size, "upload_status": "QUEUED"}
+        if context["input_version"]:
+            record["input_version"] = context["input_version"]
         S.append_once(root / "records/qfthin_research.jsonl", record, "package_id", pid)
         return S.load(outpath)
 

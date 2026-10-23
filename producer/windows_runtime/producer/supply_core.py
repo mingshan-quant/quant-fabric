@@ -263,7 +263,7 @@ def keep_validation_options(root, state, rules, data):
     current = {"data_sha256": data, "config_sha256": config_hash, "evaluation_sha256": digest(rules)}
     options = []
     for job in sorted(state["supply"]["jobs"], key=lambda j: int(j["item"])):
-        if job.get("stage") != "IS" or job.get("status") != "PACKAGED":
+        if job.get("input_version") or job.get("stage") != "IS" or job.get("status") != "PACKAGED":
             continue
         path = root / "items" / job["item"] / "result.json"
         result = load(path)
@@ -392,6 +392,8 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None):
             return options
         options = untried(specs)
         validation = False
+        new_input = None
+        config_hash = file_hash(root / "config/qfthin_bt.json")
         if not options:
             oos_seen = attempted_oos_semantics(root, attempted, supply["jobs"], rules["ranges"]["out_of_sample_reserved"])
             options = untried(keep_validation_options(root, state, rules, data))
@@ -404,6 +406,18 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None):
                     waiting_owner="producer.loop.SideWork")
                 save_state(root, state)
                 return []
+        if not options:
+            import input_versions as I
+            new_input = I.current(root)
+            if new_input:
+                rules, data = new_input["rules"], new_input["data_sha256"]
+                config_hash = file_hash(new_input["config_path"])
+                interval = new_input["manifest"]["identity"]["timerange"]
+                # The coordinate set remains B1..B9; only a verified unused input range is new.
+                fresh_specs = [dict(spec, timerange=interval, input_version=new_input["input_version"])
+                               for spec in specs]
+                options = untried(fresh_specs)
+                sources = dict(sources, new_input_manifest=file_hash(new_input["config_path"].parent/"MANIFEST.json"))
         # One coordinate from each family first; deterministic remainder thereafter.
         ordered = sorted(options, key=lambda key: (options[key][0]["family"], key))
         selected, families = [], set()
@@ -437,20 +451,21 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None):
                 "frozen_row": spec["row"], "strategy_sha256": digest(text),
                 "legacy_coordinate_source": spec["legacy_param_id"]}
             lineage = {k: spec[k] for k in ("source_is_item", "source_is_result_sha256",
-                       "source_is_candidate_hash", "timed_out_coverage") if k in spec}
+                       "source_is_candidate_hash", "timed_out_coverage", "input_version") if k in spec}
             candidate.update(lineage)
             candidates.append(candidate)
             jobs.append({"item": str(start+offset), "param_id": param, "stage": spec["stage"],
                 "timerange": spec["timerange"], "candidate_hash": key, "batch_id": "B"+str(number),
                 "status": "RESERVED", "reserved_at": now(), "strategy_sha256": digest(text),
                 "data_sha256": binding["data_sha256"], "evaluation_sha256": digest(rules),
-                "config_sha256": file_hash(root / "config/qfthin_bt.json"),
+                "config_sha256": config_hash,
                 "parent_feedback": parent_feedback, **lineage})
         batch = {"batch_id": "B"+str(number), "declared_before_execution": True,
                  "declared_at_utc": now(), "generator": VERSION, "parent_batch": supply["last_batch"] or "B9",
                  "parent_feedback": parent_feedback, "baseline_sources": sources,
                  "frozen_range": rules["ranges"]["out_of_sample_reserved" if validation else "in_sample"],
-                 "selection_rule": "ORIGINAL_KEEP_TO_UNCHANGED_OOS" if validation else "FROZEN_IS_UNTRIED",
+                 "selection_rule": "ORIGINAL_KEEP_TO_UNCHANGED_OOS" if validation else
+                                   "R40_NEW_UNUSED_CLOSED_IS" if new_input else "FROZEN_IS_UNTRIED",
                  "candidates": candidates,
                  "budget": {"single_job": True, "max_items_per_batch": len(candidates)}}
         supply["pending_batch"] = {"number": number, "batch": batch, "jobs": jobs}

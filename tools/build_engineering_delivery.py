@@ -24,7 +24,7 @@ def raw_json(value):
 
 
 def producer_core(repo, commit):
-    """Eight fixed paths with explicit source/CAS pins; no state or signing key."""
+    """Fixed original paths plus the input helper; no state or signing key."""
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("fixed_commit_required")
     if subprocess.check_output(["git", "cat-file", "-t", commit], cwd=repo).strip() != b"commit":
@@ -36,8 +36,10 @@ def producer_core(repo, commit):
                 "producer/refresh_hub_status.py", "producer/supply_core.py", "runner/research_item.py",
                 "runner/loop_once.cmd", "runner/run-loop-hidden.vbs"}
     rows = manifest.get("runtime_files", [])
-    if len(rows) != len(expected) or {r.get("deployment_relative_path") for r in rows} != expected:
-        raise ValueError("core_exact_eight_paths")
+    names = {r.get("deployment_relative_path") for r in rows}
+    # Preserve original releases for recovery; only the named helper may extend them.
+    if names not in (expected, expected | {"producer/input_versions.py"}) or len(rows) != len(names):
+        raise ValueError("core_exact_paths")
     manifest["source_commit"] = commit
     manifest["stage"] = "FIXED_RELEASE_NOT_FIELD_ADOPTION"
     files = {}
@@ -49,7 +51,7 @@ def producer_core(repo, commit):
                 or not re.fullmatch(r"[0-9a-f]{64}", row["new_sha256"])):
             raise ValueError("core_source_hash")
         if operation == "create_if_absent":
-            if (name != "producer/supply_core.py"
+            if (name not in {"producer/supply_core.py", "producer/input_versions.py"}
                     or row.get("old_bytes") is not None or row.get("old_sha256") is not None):
                 raise ValueError("core_cas_operation")
         elif operation in ("replace_cas", "keep_verified"):

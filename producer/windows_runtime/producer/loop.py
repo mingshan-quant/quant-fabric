@@ -147,7 +147,20 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
     if not pending:
         pending = S.replenish(root)
     if not pending:
-        return "WAIT_FROZEN_RANGE"
+        if S.load(root/"state/continuation.json", {}).get("action") != "IDLE_FROZEN_RANGE_EXHAUSTED":
+            return "WAIT_FROZEN_RANGE"
+        import input_versions as I
+        try:
+            incoming = I.advance(root, PY)
+            S.observe(root, input_update_observation=incoming)
+            if incoming.get("state") == "PUBLISHED":
+                pending = S.replenish(root)
+        except Exception as exc:
+            # A data failure never stops existing feedback/upload/control or rewrites old jobs.
+            S.observe(root, input_update_observation={"state": "DATA_REJECTED", "error": type(exc).__name__,
+                          "checked_at": S.now(), "next_check_seconds": 900})
+        if not pending:
+            return "WAIT_FROZEN_RANGE"
     job = pending[0]
     S.observe(root, action="RUN", next=[job["param_id"], job["stage"], job["timerange"]], active_item=job["item"])
     code = run(root, job)

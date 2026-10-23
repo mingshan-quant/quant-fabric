@@ -29,6 +29,7 @@ on:
       - 'tests/test_r40_native_projection.py'
       - 'tests/test_windows_supply_core.py'
       - 'tests/test_windows_supply_crypto.py'
+      - 'tests/test_windows_input_versions.py'
       - 'tests/test_upload_recovery.py'
       - 'tests/test_successor_pending.py'
       - 'tests/test_keep_oos_successor.py'
@@ -36,6 +37,7 @@ on:
       - 'tests/test_r40_ordinary_account_bridge.py'
       - 'tests/test_r40_prepare_native_bridge.py'
       - 'tests/test_r40_readonly_probe.py'
+      - 'tests/test_native_userns_owner.py'
       - 'tests/r39_bridge_fixture.py'
       - 'tests/fixtures/r40_native_daily.TEST.json'
       - 'tools/build_input_support.py'
@@ -94,7 +96,7 @@ jobs:
       - name: Shared TEST account gate and original native entry bridge
         # Synthetic orders and actual temporary SQLite/flock; not live adoption.
         # The pandas strategy-slot test also runs in the existing Freqtrade runtime.
-        run: PYTHONPATH=.:tests /usr/bin/python3 -B -m unittest -v test_r40_account_native_bridge test_r40_ordinary_account_bridge test_r40_prepare_native_bridge test_r40_readonly_probe
+        run: PYTHONPATH=.:tests /usr/bin/python3 -B -m unittest -v test_r40_account_native_bridge test_r40_ordinary_account_bridge test_r40_prepare_native_bridge test_r40_readonly_probe test_native_userns_owner
       - name: Optional bounded engineering handoff; no source execution or approval
         run: |
           /usr/bin/python3 -I -B tests/test_engineering_source_v1.py -v
@@ -112,6 +114,7 @@ jobs:
         run: |
           /usr/bin/python3 -I -B tests/test_windows_supply_core.py -v
           /usr/bin/python3 -I -B tests/test_windows_supply_crypto.py
+          /usr/bin/python3 -I -B tests/test_windows_input_versions.py -v
           /usr/bin/python3 -I -B tests/test_upload_recovery.py -v
           PYTHONPATH=.:tests /usr/bin/python3 -B -m unittest -v test_successor_pending test_keep_oos_successor
       - name: Read-only projection, immutable delivery and status counterexamples
