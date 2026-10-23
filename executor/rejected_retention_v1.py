@@ -273,10 +273,29 @@ def retire_rejected(intake, digest, *, expected_archive_sha256,
     return {**event, "duplicate": False, "usage": usage}
 
 
+def _evidence_data(raw):
+    """Evidence is hash-bound data, not the RFC8785 signed-object subset."""
+    from executor.intake_v1 import _json_data
+    from producer.contract_v1 import _valid_string
+    value = _json_data(raw)  # Duplicate keys, nonfinite numbers and bad UTF-8 reject.
+    pending = [value]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, str):
+            _valid_string(item)
+        elif isinstance(item, dict):
+            for key, child in item.items():
+                _valid_string(key)
+                pending.append(child)
+        elif isinstance(item, list):
+            pending.extend(item)
+    return value
+
+
 def _superseded_pair(intake, old, replacement, pins):
     """Exact approved original bytes and semantic relation, not just class/name."""
     from executor.intake_v1 import unpack, validate_file_bindings
-    from producer.contract_v1 import strict_json, verify, utc
+    from producer.contract_v1 import verify, utc
     if (old[1] != PRODUCER or replacement[1] != PRODUCER
             or old[3] != 'VERIFIED' or replacement[3] not in ('VERIFIED', 'DRYRUN')
             or not old[7] or not replacement[7]
@@ -297,7 +316,7 @@ def _superseded_pair(intake, old, replacement, pins):
                != {'expires_at', 'files', 'signature'}
             or utc(nm['expires_at']) <= utc(om['expires_at'])):
         raise ContractError('retention_superseded_semantics_not_exact')
-    oe, ne = strict_json(of['evidence.json']), strict_json(nf['evidence.json'])
+    oe, ne = _evidence_data(of['evidence.json']), _evidence_data(nf['evidence.json'])
     if (type(oe) is not dict or type(ne) is not dict
             or set(oe) != set(ne)
             or {k for k in oe if oe[k] != ne[k]} != {'data_sha256', 'funding_basis'}):

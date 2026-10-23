@@ -1,0 +1,22 @@
+{
+  "economic_funding_assertion_verified": false,
+  "files": [
+    {
+      "archive_sha256": "137d1b06bd9af0e25e6bfb29ed6da149222f3048c9cd056bb787b9a13f0c1558",
+      "digest": "4f5693e8871e0f4c43f565eb1c77514730e9ed8cca15cd4f00a6c136c74a5884",
+      "evidence_bytes": 1231,
+      "evidence_sha256": "8d550923e998e4a46749cdeb2e63738e568f0a4d2b1e7cb7499a07b9b59b3b24",
+      "fixture": "evidence-old.json"
+    },
+    {
+      "archive_sha256": "2a0b526360b3306e62ee768245ff4c3c7f2c388c6ac13c4ac578a82e1938d9ac",
+      "digest": "39ff494e5942f11bc8c030d125ae1d62d75f9c0c99af7a5dcacf539183314ab1",
+      "evidence_bytes": 1077,
+      "evidence_sha256": "8c859b6b934761df70e26616d0d0f5fb7a37ffe173a5b80a846ec1d00c46f3b5",
+      "fixture": "evidence-new.json"
+    }
+  ],
+  "source": "r40-78-fixed-evidence-original-read.stdout.json",
+  "source_at": "2026-10-23T20:21:20.753238+00:00",
+  "source_sha256": "ad5a8d61ef0f9d28e12590949fa4e75391b4241fa13ee57e540742098d8b1a5c"
+}

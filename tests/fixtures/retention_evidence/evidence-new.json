@@ -1,0 +1,30 @@
+{
+  "data_interval": "2025-06-01T00:00:00Z/2026-02-28T00:00:00Z",
+  "data_sha256": {},
+  "freqtrade_version": "2026.9",
+  "fee_basis": "taker 0.0005 declared per side; doubled-cost rerun at 0.0010",
+  "funding_basis": "funding file is 8h-spaced; engine DOES charge funding: trade 2025-06-01T01:00Z..10:00Z recorded funding_fees=-0.00243379385 vs independent would_be=+0.002438 on notional 104.4087 (delta 0.17%); sign correct for a long at rate>0; funding is inside profit_abs",
+  "trade_count": 170,
+  "profit": -75.258,
+  "max_drawdown": 86.571,
+  "walk_forward": [
+    {
+      "interval": "20250601-20251015",
+      "trade_count": 82,
+      "profit": -11.368
+    },
+    {
+      "interval": "20251015-20260228",
+      "trade_count": 88,
+      "profit": -64.26
+    }
+  ],
+  "double_cost": {
+    "trade_count": 164,
+    "profit": -97.6
+  },
+  "lookahead": "UNKNOWN: engine reported too few trades caught (0/10) to judge bias",
+  "recursive": "NO_SIGNIFICANT_RECURSION: max indicator deviation 0.090% at 2 folds",
+  "decision": "TEST",
+  "generated_at": "2026-10-23T04:12:10Z"
+}
