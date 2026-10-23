@@ -2,12 +2,12 @@
   "schema": "qf.r19-entry-author-validation.v1",
   "ok": true,
   "issues": [],
-  "local_link_targets_checked": 90,
+  "local_link_targets_checked": 91,
   "files": [
     {
       "path": "README.md",
-      "bytes": 3498,
-      "sha256": "fcddaa9282e2818dd497c2a1ed8e8e6757a13452a3e64f322f71582755744e13"
+      "bytes": 5017,
+      "sha256": "6307a46cc1476c08a813d5db914293168e1e38cfd75e08753e7dfea7e25903dd"
     },
     {
       "path": "AGENTS.md",
@@ -21,8 +21,8 @@
     },
     {
       "path": "ROLES_SCOREBOARD.md",
-      "bytes": 9588,
-      "sha256": "c729ac11f08a64d230429d3af863aa1b8e660b85b98a55b1061749e0e5c1d41a"
+      "bytes": 11023,
+      "sha256": "9c6ec130ce7a659e7f9dce82e7488515564854bd5d3d1c84e8d578987d3c2291"
     },
     {
       "path": "docs/CURRENT_STATE.md",
@@ -101,8 +101,8 @@
     },
     {
       "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "bytes": 11996,
-      "sha256": "d4b2312ec00e649ead3aa3f434ca1ef0a132f15fa4ef65dded61b1940bcde886"
+      "bytes": 12695,
+      "sha256": "de59a24d8a1cb1e1ae0e393caeaa0440cf3027fd4880a2a2315b8b162e0eb760"
     },
     {
       "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",

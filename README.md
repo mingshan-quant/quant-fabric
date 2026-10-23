@@ -2,6 +2,58 @@
 
 [两条流水线与唯一工位定义](PIPELINE.md)；当前读数仍读固定02，同源投影只观察。
 
+<!-- pipeline-diagram:start -->
+
+[唯一工位源](PIPELINE.md) · SHA256 `793f7024975d62d64a9eaa6dad38c6edb8a19626238ba73f2ce6ef09e280e2e4`。
+图示7生产/5管理展示组；status_v1仍为13条原机器记录。图存在不证明运行。
+
+```mermaid
+flowchart LR
+  subgraph production["生产"]
+    p1["数据与假说"]
+    p2["成本回测"]
+    p3["验证裁决"]
+    p4["策略封装"]
+    p5["中枢验收"]
+    p6["执行与风控"]
+    p7["对账与反馈"]
+  end
+  subgraph management["管理"]
+    m1["需求立项"]
+    m2["施工联调"]
+    m3["独立审计"]
+    m4["发布上线"]
+    m5["知识沉淀"]
+  end
+  p1 --> p2
+  p2 --> p3
+  p3 --> p4
+  p4 --> p5
+  p5 --> p6
+  p6 --> p7
+  m1 --> m2
+  m2 --> m3
+  m3 --> m4
+  m4 --> m5
+  p3 -->|淘汰| p1
+  p7 -->|反馈| p1
+  p7 -->|独立运行| p6
+  click p1 "PIPELINE.md#生产" "candidate_generation"
+  click p2 "PIPELINE.md#生产" "cost_verdict/backtest"
+  click p3 "PIPELINE.md#生产" "cost_verdict/verdict"
+  click p4 "PIPELINE.md#生产" "package_signing"
+  click p5 "PIPELINE.md#生产" "hub_intake"
+  click p6 "PIPELINE.md#生产" "strategy_simulation"
+  click p7 "PIPELINE.md#生产" "reconciliation_feedback"
+  click m1 "PIPELINE.md#管理" "intake_feedback"
+  click m2 "PIPELINE.md#管理" "engineering_claim"
+  click m3 "PIPELINE.md#管理" "gpt_claude_review"
+  click m4 "PIPELINE.md#管理" "release_regression+evidence_followup"
+  click m5 "PIPELINE.md#管理" "knowledge_adoption+next_improvement"
+```
+
+<!-- pipeline-diagram:end -->
+
 私有仓库 `aba415319ming/quant-fabric`，ID `1400728485`。Mission `CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926`；G1成本后盈利能力、G2证据驱动改进、O1可验证自治持续，不重置旧账、期限或T_run。
 
 1. 读[00导航](https://drive.google.com/file/d/1VYAe6GUlAPjjma-3LfloA9OFZyt1HxuB/view)→[02唯一当前](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)。

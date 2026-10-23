@@ -12,6 +12,12 @@ on:
       - 'tests/test_reporting_intake_v1.py'
       - 'tests/test_research_summary_v2.py'
       - 'tests/test_freqtrade_consumer.py'
+      - 'tests/test_freqtrade_runtime_candidate.py'
+      - 'tests/test_source_frozen_compat.py'
+      - 'tests/test_native_supervisor.py'
+      - 'tests/test_pipeline_diagram.py'
+      - 'tools/pipeline_diagram.py'
+      - 'README.md'
       - 'tests/test_status_v1.py'
       - 'tests/test_read_projection_v1.py'
       - 'PIPELINE.md'
@@ -44,6 +50,13 @@ jobs:
           /usr/bin/python3 -I -B tests/test_reporting_intake_v1.py -v
           /usr/bin/python3 -I -B tests/test_research_summary_v2.py -v
           /usr/bin/python3 -I -B tests/test_freqtrade_consumer.py -v
+          /usr/bin/python3 -I -B tests/test_freqtrade_runtime_candidate.py -v
+          /usr/bin/python3 -I -B tests/test_source_frozen_compat.py -v
+          /usr/bin/python3 -I -B tests/test_native_supervisor.py -v
+      - name: Single pipeline source and required feedback edges
+        run: |
+          /usr/bin/python3 -I -B tools/pipeline_diagram.py --check
+          /usr/bin/python3 -I -B tests/test_pipeline_diagram.py -v
       - name: Paper state and user-run LIVE preparation with fake exchange
         run: |
           /usr/bin/python3 -I -B tests/test_paper_bot.py -v

@@ -19,6 +19,10 @@ import zipfile
 HERE = Path(__file__).resolve().parents[1]
 SOURCE = Path(os.environ.get("QF_SOURCE_ROOT", str(HERE)))
 sys.path.insert(0, str(SOURCE))
+helper_spec = importlib.util.spec_from_file_location("executor.source_frozen_parameters", HERE / "executor/source_frozen_parameters.py")
+helper_mod = importlib.util.module_from_spec(helper_spec)
+sys.modules[helper_spec.name] = helper_mod
+helper_spec.loader.exec_module(helper_mod)
 spec = importlib.util.spec_from_file_location("candidate_ft_consumer", HERE / "executor/freqtrade_consumer.py")
 mod = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = mod
@@ -71,7 +75,7 @@ class IntakeFixture:
 
 class ConsumerTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = tempfile.TemporaryDirectory(dir=HERE)
         self.root = Path(self.tmp.name).resolve()
         self.intake = IntakeFixture(self.root / "intake.sqlite3")
         self.consumer = mod.Consumer(self.intake, self.root / "consumer")

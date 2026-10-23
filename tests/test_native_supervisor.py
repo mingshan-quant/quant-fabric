@@ -1,0 +1,248 @@
+"""Private deterministic tests; no systemd/firewall/Root/strategy execution."""
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+import importlib
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import types
+import unittest
+from unittest.mock import Mock, patch
+
+HERE = Path(__file__).resolve()
+sys.path.insert(0, str(HERE.parents[1]))
+n = importlib.import_module("executor.freqtrade_native_supervisor")
+
+
+def limits(**changes):
+    return replace(n.NativeLimits(memory_bytes=768*1024**2, cpu_millis=500, pids=64,
+        state_bytes=128*1024**2, uid=65532,
+        python_entry="/opt/quant-fabric/06_services/freqtrade/venv-2026.9/bin/python",
+        host_python_entry="/opt/quant-fabric/06_services/python/cpython/bin/python3.11",
+        release_root="/opt/quant-fabric/06_services/research-executor/releases/fixed",
+        readonly_runtime_mounts=(("/opt/quant-fabric/06_services/freqtrade/venv-2026.9",
+                                  "/opt/quant-fabric/06_services/freqtrade/venv-2026.9"),),
+        hosts_path="/opt/quant-fabric/09_configs/research_executor_v1/hosts",
+        hosts_sha256="a"*64, resolv_path="/opt/quant-fabric/09_configs/research_executor_v1/resolv.conf",
+        resolv_sha256="b"*64, ca_path="/opt/quant-fabric/06_services/freqtrade/venv-2026.9/cacert.pem",
+        allowed_binance_ips=("1.2.3.4",), ipv4_chain="QF_NATIVE_4", ipv6_chain="QF_NATIVE_6",
+        local_preflight_sha256="c"*64, collector_source_sha256="d"*64), **changes)
+
+
+class Fixture(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name).resolve()
+        self.record = {"package_sha256": "1"*64, "run_id": "dry-"+"2"*32, "mode": "DRYRUN",
+                       "strategy_class": "Fixed", "strategy_sha256": "3"*64, "params_sha256": "4"*64,
+                       "pairs": ["BTC/USDT:USDT"]}
+        self.base = self.root/self.record["package_sha256"]
+        for name in ("input", "state", "control"): (self.base/name).mkdir(parents=True)
+        class FakeConsumer:
+            directory = self.root
+            def _authoritative(inner, r): return r
+            def connect(inner):
+                class Closing(sqlite3.Connection):
+                    def __exit__(conn, *args):
+                        try: return super().__exit__(*args)
+                        finally: conn.close()
+                return sqlite3.connect(self.root/"consumer.sqlite3", factory=Closing)
+            bind_order = Mock()
+        self.consumer = FakeConsumer()
+        with self.consumer.connect() as c:
+            c.execute("CREATE TABLE runs (digest TEXT, run_id TEXT, status TEXT)")
+            c.execute("INSERT INTO runs VALUES (?,?,?)", (self.record["package_sha256"], self.record["run_id"], "PREPARED"))
+        self.supervisor = n.NativeSupervisor(self.consumer, limits(), runner=Mock())
+
+    def tearDown(self): self.tmp.cleanup()
+
+    def plan(self):
+        real_stat = Path.stat
+        state = self.base/"state"
+        def fake_stat(path, *args, **kwargs):
+            row = real_stat(path, *args, **kwargs)
+            if path == state:
+                values = list(row); values[4] = 65532
+                return os.stat_result(values)
+            return row
+        with patch.object(n, "_physical", side_effect=lambda p, **_: Path(p)), \
+             patch.object(self.supervisor, "_network_files"), patch.object(Path, "stat", fake_stat):
+            return self.supervisor.plan(self.record)
+
+
+class Plans(Fixture):
+    def test_plan_has_hard_limits_and_only_one_writable_bind(self):
+        plan = self.plan(); args = plan["argv"]; bw = plan["bwrap_argv"]
+        self.assertIn("--property=MemoryLimit=805306368", args)
+        self.assertIn("--property=MemoryMax=805306368", args)
+        self.assertIn("--property=MemorySwapMax=0", args)
+        self.assertIn("--property=CPUQuota=50%", args)
+        self.assertIn("--property=TasksMax=64", args)
+        self.assertIn("--property=Type=simple", args)
+        self.assertIn("--property=CapabilityBoundingSet=CAP_SETUID CAP_SETGID CAP_NET_ADMIN", args)
+        self.assertFalse(any("ProtectKernelTunables=" in arg for arg in args))
+        self.assertEqual(bw.count("--bind"), 1)
+        self.assertEqual(bw[bw.index("--bind")+2], "/state")
+        self.assertIn("--unshare-user", bw); self.assertIn("--unshare-pid", bw)
+        self.assertNotIn("--unshare-user-try", bw)
+        self.assertNotIn("--clearenv", bw)
+        self.assertIn("-i", args)
+        self.assertIn("/etc/qf-public-ca.pem", bw)
+        self.assertEqual(n.ENVIRONMENT["SSL_CERT_FILE"], "/etc/qf-public-ca.pem")
+        self.assertNotIn("--die-with-parent", bw)
+        self.assertEqual(args[-1], "--launch-fixed")
+
+    def test_plan_hash_has_no_preflight_self_reference(self):
+        a = self.plan()["plan_sha256"]
+        self.supervisor.limits = replace(self.supervisor.limits, local_preflight_sha256="f"*64)
+        self.assertEqual(a, self.plan()["plan_sha256"])
+
+    def test_root_and_metadata_ip_rejected(self):
+        for address in ("127.0.0.1", "169.254.169.254", "10.0.0.1", "::1"):
+            with self.subTest(address=address), patch.object(n, "_physical"), self.assertRaises(Exception):
+                limits(allowed_binance_ips=(address,)).validate()
+
+    def test_broad_runtime_or_secret_mount_rejected(self):
+        for source in ("/", "/opt/quant-fabric", "/root", "/opt/quant-fabric/09_configs"):
+            with self.subTest(source=source), patch.object(n, "_physical"), self.assertRaises(n.ContractError):
+                limits(readonly_runtime_mounts=((source, source),)).validate()
+
+    def test_only_two_exact_public_lib_directories_are_allowed(self):
+        with patch.object(n, "_physical"):
+            limits(readonly_runtime_mounts=(("/usr/lib64", "/lib64"),
+                                            ("/usr/lib64", "/usr/lib64"))).validate()
+            for broad in ("/usr", "/usr/lib", "/lib", "/etc"):
+                with self.subTest(broad=broad), self.assertRaises(n.ContractError):
+                    limits(readonly_runtime_mounts=((broad, broad),)).validate()
+
+    def test_memory_limit_cannot_silently_expand(self):
+        with patch.object(n, "_physical"), self.assertRaises(n.ContractError):
+            limits(memory_bytes=1024**3).validate()
+
+    def test_timeout_is_not_a_network_denial(self):
+        plan = self.plan(); now = datetime.now(timezone.utc)
+        proof = dict(schema="native_freqtrade_preflight_v1", run_id=self.record["run_id"],
+            plan_sha256=plan["plan_sha256"], uid=65532, network_mode=plan["network_mode"],
+            observed_at=now.isoformat().replace("+00:00", "Z"),
+            valid_until=(now+timedelta(minutes=5)).isoformat().replace("+00:00", "Z"),
+            proofs={k: "e"*64 for k in n.PROOFS}, network_negatives={k:"DENIED" for k in n.NEGATIVES},
+            binance_public_https="TLS_VERIFIED_PUBLIC_DATA")
+        self.supervisor.limits = replace(self.supervisor.limits, local_preflight_sha256=n.sha256(n._json(proof)))
+        self.supervisor._preflight(self.record, plan, proof)
+        proof["network_negatives"]["metadata"] = "TIMEOUT"
+        self.supervisor.limits = replace(self.supervisor.limits, local_preflight_sha256=n.sha256(n._json(proof)))
+        with self.assertRaises(n.ContractError): self.supervisor._preflight(self.record, plan, proof)
+
+
+class Network(Fixture):
+    def run_rules(self, *, prepend=False, broad=False, ipv6_allow=False):
+        def command(argv):
+            chain = argv[-1]; v6 = argv[0].endswith("ip6tables")
+            name = "QF_NATIVE_6" if v6 else "QF_NATIVE_4"
+            if chain == "OUTPUT":
+                text = "-P OUTPUT ACCEPT\n"+("-A OUTPUT -j ACCEPT\n" if prepend else "")
+                text += f"-A OUTPUT -m owner --uid-owner 65532 -j {name}\n"
+            else:
+                text = f"-N {name}\n"
+                if not v6 or ipv6_allow:
+                    text += f"-A {name} -d 1.2.3.4/32 -p tcp -m tcp --dport {80 if broad else 443} -j ACCEPT\n"
+                text += f"-A {name} -j REJECT\n"
+            return subprocess.CompletedProcess(argv, 0, text.encode(), b"")
+        with patch.object(self.supervisor, "_command", side_effect=command): self.supervisor._firewall()
+
+    def test_exact_first_jump_and_https_only_pass(self): self.run_rules()
+    def test_earlier_accept_rejected(self):
+        with self.assertRaises(n.ContractError): self.run_rules(prepend=True)
+    def test_extra_port_rejected(self):
+        with self.assertRaises(n.ContractError): self.run_rules(broad=True)
+    def test_ipv6_must_remain_closed(self):
+        with self.assertRaises(n.ContractError): self.run_rules(ipv6_allow=True)
+
+
+class Kernel(Fixture):
+    def kernel(self, *, cap=805306368, memsw=805306368, quota=50000):
+        expected = "/system.slice/qf-native-"+self.record["run_id"]+".service"
+        def text(path):
+            path = str(path)
+            if path.endswith("/cgroup"):
+                return "1:cpuset:/\n2:memory:"+expected+"\n3:cpu,cpuacct:"+expected+"\n4:pids:"+expected
+            if path == "/proc/meminfo": return "SwapTotal: 2097152 kB\n"
+            return str({"memory.limit_in_bytes":cap, "memory.memsw.limit_in_bytes":memsw,
+                        "cpu.cfs_quota_us":quota, "cpu.cfs_period_us":100000, "pids.max":64}[Path(path).name])
+        with patch.object(Path, "read_text", text), patch.object(Path, "is_file", return_value=True):
+            self.supervisor._cgroup(100, expected)
+
+    def test_actual_legacy_caps_pass(self): self.kernel()
+    def test_accepted_property_with_infinite_actual_memory_fails(self):
+        with self.assertRaises(n.ContractError): self.kernel(cap=2**63-4096)
+    def test_swap_infinity_fails_even_if_property_zero(self):
+        with self.assertRaises(n.ContractError): self.kernel(memsw=2**63-4096)
+    def test_actual_cpu_quota_must_be_bounded(self):
+        with self.assertRaises(n.ContractError): self.kernel(quota=-1)
+
+
+class Receipts(Fixture):
+    def test_symlink_fifo_and_large_receipt_rejected(self):
+        regular = self.root/"regular"; regular.write_text("{}")
+        link = self.root/"link"; link.symlink_to(regular)
+        fifo = self.root/"fifo"; os.mkfifo(fifo)
+        large = self.root/"large"; large.write_bytes(b"x"*50001)
+        for item in (link, fifo, large):
+            with self.subTest(item=item), self.assertRaises(Exception): n._read(item, owner=os.getuid())
+
+    def test_missing_live_unit_does_not_report_running_or_open_gate(self):
+        with patch.object(self.supervisor, "_inspect", return_value=None), \
+             patch.object(self.supervisor, "plan", return_value={}), \
+             patch.object(self.supervisor, "_verify_unit", side_effect=n.ContractError("native_unit_not_running")):
+            value = self.supervisor.observe_once(self.record)
+        self.assertIsNone(value["native_snapshot"])
+        self.assertFalse(value["control"]["new_entries_allowed"])
+        self.assertEqual(value["stage_promotion"], "NOT_PERFORMED")
+        self.assertEqual(value["control"]["reason"], "native_unit_not_running")
+        with self.consumer.connect() as conn:
+            self.assertEqual(conn.execute("SELECT status FROM runs").fetchone()[0], "UNVERIFIED")
+
+    def test_only_two_start_attempts_then_keep_observing(self):
+        class Stop:
+            count = 0
+            def is_set(inner): return inner.count >= 6
+            def wait(inner, seconds): inner.count += 1
+        writes = []
+        with patch.object(self.supervisor, "_inspect", return_value=None), \
+             patch.object(self.supervisor, "start_or_resume", side_effect=n.ContractError("native_start_failed")) as start, \
+             patch.object(self.supervisor, "observe_once") as observe, \
+             patch.object(n, "_atomic", side_effect=lambda path, value: writes.append((path.name, value))):
+            self.supervisor.serve(self.record, Stop(), local_preflight={})
+        self.assertEqual(start.call_count, 2)
+        self.assertGreaterEqual(observe.call_count, 1)
+        faults = [v for name,v in writes if name == "native_supervisor_fault.json"]
+        self.assertTrue(faults[-1]["start_branch_paused"])
+        self.assertEqual(faults[-1]["start_failures"], 2)
+        self.assertFalse(any(any(x in str(call) for x in ("kill", "restart", " stop "))
+                             for call in self.supervisor.runner.call_args_list))
+
+    def test_known_unbounded_collector_is_explicitly_not_adoptable(self):
+        self.assertEqual(n.UNBOUNDED_COLLECTOR_V2, "8aca66ae403a1d891f750a3e66f1731871f5d93b63b17beda26edbdd8d3506e3")
+
+
+class ProcessBirth(unittest.TestCase):
+    def host_stat(self, tick):
+        return "7 (python) " + " ".join(["S"] + ["0"] * 18 + [str(tick)])
+
+    def test_reused_inner_pid_does_not_adopt_previous_process_receipt(self):
+        old = {"pid": 2, "process_start_ticks": 100}
+        self.assertFalse(n._same_birth(old, old, self.host_stat(101)))
+        self.assertFalse(n._same_birth(old, {"pid": 2, "process_start_ticks": 101}, self.host_stat(101)))
+        self.assertTrue(n._same_birth(old, old, self.host_stat(100)))
+
+    def test_missing_malformed_or_boolean_birth_cannot_pass(self):
+        for row in ({}, {"process_start_ticks": True}, {"process_start_ticks": "100"}):
+            self.assertFalse(n._same_birth(row, row, self.host_stat(100)))
+        self.assertFalse(n._same_birth({"process_start_ticks": 100}, {"process_start_ticks": 100}, "invalid"))
+
+
+if __name__ == "__main__": unittest.main(verbosity=2)

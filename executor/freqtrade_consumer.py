@@ -18,6 +18,8 @@ import sqlite3
 from producer.contract_v1 import (ContractError, canonical, identity_hash, sha256,
                                   strict_json, utc, validate_manifest, verify)
 from executor.intake_v1 import unpack, validate_contents, _json_data
+from executor.source_frozen_parameters import (MODE as FROZEN_MODE, KEYS as FROZEN_KEYS,
+                                               projection, FrozenMetadataError)
 
 HEX = re.compile(r"[0-9a-f]{64}\Z")
 CLASS = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,95}\Z")
@@ -58,11 +60,17 @@ def _write(path, raw, mode=0o444):
         os.fsync(f.fileno())
 
 
-def parameter_mode(raw, strategy_class):
+def parameter_mode(raw, strategy_class, strategy_source=None):
     """Do not reinterpret a producer's flat dict or silently skip parameters."""
     value = _json_data(raw)
     if value == {}:
         return "DEFAULTS"
+    if type(value) is dict and (set(value) == FROZEN_KEYS or "param_id" in value):
+        try:
+            projection(raw, strategy_source, strategy_class)
+        except FrozenMetadataError as e:
+            raise ContractError("source_frozen_" + str(e)) from None
+        return FROZEN_MODE
     if (type(value) is not dict or value.get("strategy_name") != strategy_class
             or type(value.get("params")) is not dict
             or set(value) - {"strategy_name", "params", "ft_stratparam_v", "export_time"}):
@@ -82,6 +90,7 @@ def config_for(fragment):
     return {
         "dry_run": True, "dry_run_wallet": 500, "stake_currency": "USDT",
         "stake_amount": 20, "max_open_trades": 1, "tradable_balance_ratio": 1,
+        "position_adjustment_enable": False,
         "trading_mode": "futures", "margin_mode": "isolated",
         "timeframe": fragment["timeframe"], "initial_state": "running",
         "cancel_open_orders_on_exit": True,
@@ -185,7 +194,11 @@ class Consumer:
                 self._check_prepared(record)
                 return {**record, "resumed": True, "new_entries_allowed": new_entries}
             cls = manifest["strategy_class"]
-            mode = parameter_mode(files["params.json"], cls)
+            mode = parameter_mode(files["params.json"], cls, files["strategy.py"])
+            frozen = projection(files["params.json"], files["strategy.py"], cls) if mode == FROZEN_MODE else None
+            fragment = strict_json(files["config_fragment.json"])
+            if frozen and frozen["timeframe"] != fragment["timeframe"]:
+                raise ContractError("source_frozen_config_timeframe_mismatch")
             run_id = "dry-" + sha256((digest + ":freqtrade2026.9:v1").encode())[:32]
             run = self.directory / digest
             if run.exists():
@@ -197,7 +210,14 @@ class Consumer:
             _write(inp / "strategies/strategy.py", files["strategy.py"])
             if mode == "OFFICIAL_SIDECAR":
                 _write(inp / "strategies/strategy.json", files["params.json"])
-            fragment = strict_json(files["config_fragment.json"])
+            validator_hash = None
+            if mode == FROZEN_MODE:
+                # Flat metadata is not official Hyperopt params. Keep its exact
+                # original bytes outside the strategy sidecar discovery path.
+                _write(inp / "params.json", files["params.json"])
+                helper = Path(__file__).with_name("source_frozen_parameters.py").read_bytes()
+                validator_hash = sha256(helper)
+                _write(inp / "qf_source_frozen_params.py", helper)
             conf = _json(config_for(fragment))
             _write(inp / "config.json", conf)
             _write(inp / "manifest.json", canonical(manifest))
@@ -212,6 +232,9 @@ class Consumer:
                 "pairs": fragment["pairs"], "isolation": "NOT_RUN",
                 "loaded_runtime": "UNKNOWN", "risk_guardian": "NOT_IMPLEMENTED",
             }
+            if mode == FROZEN_MODE:
+                record.update(source_frozen_metadata=frozen,
+                              source_frozen_validator_sha256=validator_hash)
             _write(inp / "binding.json", canonical(record))
             stamp = now.isoformat().replace("+00:00", "Z")
             c.execute("INSERT INTO runs VALUES(?,?,?,?,?)", (digest, run_id, "PREPARED", stamp, canonical(record)))
@@ -230,6 +253,19 @@ class Consumer:
                 raise ContractError("prepared_parameters_changed")
         elif side.exists():
             raise ContractError("unexpected_parameter_sidecar")
+        if r["params_mode"] == FROZEN_MODE:
+            for name, expected in (("params.json", r["params_sha256"]),
+                                   ("qf_source_frozen_params.py", r["source_frozen_validator_sha256"])):
+                p = inp / name
+                if p.is_symlink() or not p.is_file() or sha256(p.read_bytes()) != expected:
+                    raise ContractError("source_frozen_input_changed")
+            try:
+                frozen = projection((inp / "params.json").read_bytes(),
+                                    (inp / "strategies/strategy.py").read_bytes(), r["strategy_class"])
+            except FrozenMetadataError as e:
+                raise ContractError("source_frozen_" + str(e)) from None
+            if frozen != r["source_frozen_metadata"]:
+                raise ContractError("source_frozen_binding_changed")
 
     def _authoritative(self, record):
         with self.connect() as c:

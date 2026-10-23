@@ -77,7 +77,7 @@ B页面消费现有JSONL、Hub投影和Main固定Git索引，每60秒增量、�
 
 ## 真正消费者与四项技术门
 
-消费者仅从VERIFIED包重核签名、文件hash、strategy_class与既有2026.9，绑定manifest hash/run_id/策略hash/params hash/config hash；API绝不导入策略。`params.json={}`表示源码默认，不造sidecar；官方参数导出须strategy_name一致，原字节保存为strategy.json；不识别的扁平参数拒绝重新封包，不重算研究。候选准备器/容器计划不等实际启动或隔离通过；低权、只读根、无密钥、有限内存/CPU/PID/盘及独立行情须实测。包失效/对账异常停新开仓但管理存量，不以租约代活跃身份。
+消费者仅从VERIFIED包重核签名、文件hash、strategy_class与既有2026.9，绑定manifest hash/run_id/策略hash/params hash/config hash；API绝不导入策略。`params.json={}`表示源码默认；官方导出须strategy_name一致，原字节存strategy.json。R36增加严格`SOURCE_FROZEN_METADATA`：已收QFThinP1–P5的11键元数据与完整已知EMA策略AST及加载常量逐项核同，保原params字节/hash，不造sidecar或静默覆盖；其余未知扁平格式仍拒绝，不重算已成研究。准备/启动/加载/实际订单分证；低权、只读根、无密钥、有限内存/CPU/PID/持久盘及隔离网络须实际正反例。旧systemd接受IP/内存参数不代内核生效；原生薄执行器复用现役2026.9，独立核低权UID、cgroup和专用出站规则。包失效/对账异常停新开仓但管理存量。
 
 四项分别验：工蜂≥3真实研究及无提示后继；可信TLS首TEST包VERIFIED；实际收到类的隔离Freqtrade运行、两轮完整模拟开平、有效挂撤、重复不重开及故障停新开仓；停止上传≥60分钟时行情/模拟/仓位管理继续，恢复不重复。第五项是Owner自控系统真钱测试，未跑仍未验，不阻四技术项后的能力扩展。固定纸面组件与七跳测试不代实际策略消费者。
 
