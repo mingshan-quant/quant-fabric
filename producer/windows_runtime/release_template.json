@@ -5,11 +5,11 @@
     {
       "deployment_relative_path": "producer/loop.py",
       "git_relative_path": "producer/windows_runtime/producer/loop.py",
-      "old_bytes": 10283,
-      "old_sha256": "e782a5d01ecaae80055d601c479aa0dd52db749788f8237832ccd47e1db0047d",
+      "old_bytes": 12752,
+      "old_sha256": "8206dd2ab2d7897eb6d1ccbdf8bed8b5690907ced536ce0d6fa09e9a23965092",
       "new_bytes": 12752,
       "new_sha256": "8206dd2ab2d7897eb6d1ccbdf8bed8b5690907ced536ce0d6fa09e9a23965092",
-      "operation": "replace_cas"
+      "operation": "keep_verified"
     },
     {
       "deployment_relative_path": "producer/consume_feedback.py",
@@ -23,11 +23,11 @@
     {
       "deployment_relative_path": "producer/pack_new.py",
       "git_relative_path": "producer/windows_runtime/producer/pack_new.py",
-      "old_bytes": 26156,
-      "old_sha256": "68abdd55bea9773e32894c084f2faf6bf1e24c400b2265b04a6a6a3c87e8789c",
+      "old_bytes": 26871,
+      "old_sha256": "8e9861de526ba32c4522336215a5f4ffec08a18b93c7cf5013f0ab4ac0bdbda0",
       "new_bytes": 26871,
       "new_sha256": "8e9861de526ba32c4522336215a5f4ffec08a18b93c7cf5013f0ab4ac0bdbda0",
-      "operation": "replace_cas"
+      "operation": "keep_verified"
     },
     {
       "deployment_relative_path": "producer/refresh_hub_status.py",
@@ -41,20 +41,20 @@
     {
       "deployment_relative_path": "producer/supply_core.py",
       "git_relative_path": "producer/windows_runtime/producer/supply_core.py",
-      "old_bytes": 31296,
-      "old_sha256": "53c1528ad8063cdf3a42ef90f9a4e1851dcadf8a59ec2df5598d178c74d94b7d",
-      "new_bytes": 32147,
-      "new_sha256": "574966ffcba0cd5f2e49869a3f7a3a43f59b3949b4ce6cf1c576f009a28f1c11",
+      "old_bytes": 32147,
+      "old_sha256": "574966ffcba0cd5f2e49869a3f7a3a43f59b3949b4ce6cf1c576f009a28f1c11",
+      "new_bytes": 32468,
+      "new_sha256": "e7452b58d77f609f1d1cd2169e68ee3b9a194cf1be15d080ac436da0066100da",
       "operation": "replace_cas"
     },
     {
       "deployment_relative_path": "runner/research_item.py",
       "git_relative_path": "producer/windows_runtime/runner/research_item.py",
-      "old_bytes": 15655,
-      "old_sha256": "6ccfbc9c9d80c4d8188ed361f0adac6e3999fe0f60a3da47c01823582633f807",
+      "old_bytes": 17622,
+      "old_sha256": "c6869e7d43f94797eb92696aa66035f4c84f57714f4f8f4789a1976d22e1359c",
       "new_bytes": 17622,
       "new_sha256": "c6869e7d43f94797eb92696aa66035f4c84f57714f4f8f4789a1976d22e1359c",
-      "operation": "replace_cas"
+      "operation": "keep_verified"
     },
     {
       "deployment_relative_path": "runner/loop_once.cmd",
