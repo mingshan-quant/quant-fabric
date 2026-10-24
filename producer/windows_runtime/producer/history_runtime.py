@@ -409,6 +409,16 @@ def admission(root, job):
     return {"ok":True}
 
 
+def recover_exited_stage(root, job):
+    """Caller has proven the original runner PID+birth is no longer alive."""
+    reservation=job["history_stage_reservation"]
+    receipt=S.load(Path(root)/"items"/job["item"]/(reservation["tag"]+".execution.json"),{})
+    if receipt.get("status")!="EXITED" or receipt.get("binding")!=reservation["binding"]:
+        return False
+    settle_stage(root,job,reservation["tag"],reservation["binding"],receipt["result"])
+    return True
+
+
 def settle_stage(root, job, tag, binding, result):
     with S.lock(Path(root)/"state/.core-write.lock"):
         state=S.state_locked(root)

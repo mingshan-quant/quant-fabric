@@ -124,10 +124,8 @@ def recover(root, job):
             return job
         reservation = job.get("history_stage_reservation") if job.get("historical_version") else None
         if reservation:
-            receipt = S.load(Path(root)/"items"/job["item"]/(reservation["tag"]+".execution.json"), {})
-            if receipt.get("status") == "EXITED" and receipt.get("binding") == reservation["binding"]:
-                import history_runtime as H
-                H.settle_stage(root, job, reservation["tag"], reservation["binding"], receipt["result"])
+            import history_runtime as H
+            if H.recover_exited_stage(root, job):
                 return S.update_job(root, job["candidate_hash"], status="RESERVED",
                     recovery="EXACT_EXIT_RECEIPT_SETTLED_NO_RECOMPUTE", recovered_at=S.now())
     return S.update_job(root, job["candidate_hash"], status="RECONCILE_REQUIRED", reason="previous_runner_exit_unknown_no_recompute", observed_at=S.now())
