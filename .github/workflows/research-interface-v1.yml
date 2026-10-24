@@ -31,6 +31,7 @@ on:
       - 'tests/test_r40_windows_board.py'
       - 'tests/test_r40_account_projection.py'
       - 'tests/test_r40_status_writer_roundtrip.py'
+      - 'tests/test_readonly_board_delivery.py'
       - 'deploy/requirements-api-snapshot.txt'
       - 'tests/test_read_projection_v1.py'
       - 'tests/test_r40_native_projection.py'
@@ -135,6 +136,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_r40_windows_board.py -v
           /usr/bin/python3 -I -B tests/test_r40_account_projection.py -v
           /usr/bin/python3 -I -B tests/test_r40_status_writer_roundtrip.py -v
+          /usr/bin/python3 -I -B tests/test_readonly_board_delivery.py -v
           /usr/bin/python3 -I -B tests/test_read_projection_v1.py -v
           /usr/bin/python3 -I -B tests/test_r40_native_projection.py -v
       - name: Compile the affected API only
@@ -171,3 +173,4 @@ jobs:
         run: |
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -c 'import fastapi, starlette; from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey'
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r40_status_writer_roundtrip.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_readonly_board_delivery.py -v
