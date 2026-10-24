@@ -182,6 +182,10 @@ def attach(app, project_root):
             # producer GET. Downloading does not install or execute its contents.
             if os.environ.get("QF_PRODUCER_CORE_DELIVERY_V1") == "1":
                 artifacts["producer_core_v1.zip"] = release / "producer_core_v1.zip"
+                # Fixed prerequisite only; the existing authenticated GET
+                # never installs or executes it. Old releases remain readable.
+                if (release / "feedback_state_component_v1.zip").is_file():
+                    artifacts["feedback_state_component_v1.zip"] = release / "feedback_state_component_v1.zip"
                 artifacts["r41_runtime_policy_v1.json"] = release / "r41_runtime_policy_v1.json"
                 artifacts["eth_test_short_v3.py"] = release / "producer/eth_test_short_v3.py"
                 artifacts["OPERATING_SOP.md"] = release / "OPERATING_SOP.md"

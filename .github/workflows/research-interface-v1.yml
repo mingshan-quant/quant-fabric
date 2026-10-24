@@ -122,6 +122,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_compatibility_refresh_v1.py -v
           /usr/bin/python3 -I -B tests/test_engineering_client_e2e.py -v
           /usr/bin/python3 -I -B tests/test_engineering_delivery_build.py -v
+          /usr/bin/python3 -I -B tests/test_feedback_state_component_build.py -v
       - name: Paper state and user-run LIVE preparation with fake exchange
         run: |
           /usr/bin/python3 -I -B tests/test_paper_bot.py -v
@@ -189,3 +190,4 @@ jobs:
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r41_result_api.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_projection_byte_budget.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_readonly_board_delivery.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r41_feedback_gzip_bridge.py -v

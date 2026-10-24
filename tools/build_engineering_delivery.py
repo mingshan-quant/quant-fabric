@@ -18,6 +18,8 @@ CLIENT_FILES = ("producer/__init__.py", "producer/contract_v1.py",
     "producer/engineering_client_v1.py", "producer/market_compatibility_v1.py",
     "producer/ENGINEERING_HANDOFF.md", "producer/engineering_inventory_spec.example.json")
 
+FEEDBACK_STATE_COMPONENT_ARTIFACT = "feedback_state_component_v1.zip"
+
 
 def raw_json(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
@@ -84,6 +86,60 @@ def producer_core(repo, commit):
     if not 0 < len(blob.getvalue()) <= 50_000:
         raise ValueError("core_artifact_byte_limit")
     return blob.getvalue()
+
+
+def feedback_state_component(repo, commit):
+    """One fixed helper from a real commit; not an installer or module loader.
+
+    The separate component keeps the existing Core paths/cap unchanged. Source
+    bytes are never imported or executed, and Git replacement refs cannot
+    silently substitute a different tree for the reviewed commit.
+    """
+    if type(commit) is not str or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("fixed_commit_required")
+    repo = Path(repo).resolve(strict=True)
+    def git(*arguments, data=None):
+        return subprocess.check_output(["git", "--no-replace-objects", *arguments],
+                                       cwd=repo, input=data, stderr=subprocess.PIPE)
+    if git("cat-file", "-t", commit).strip() != b"commit":
+        raise ValueError("feedback_component_commit_object_required")
+    source = "producer/windows_runtime/producer/feedback_state.py"
+    target = "producer/feedback_state.py"
+    tree = git("ls-tree", "--full-tree", "-z", commit, "--", source)
+    rows = tree.split(b"\0")
+    if len(rows) != 2 or rows[-1] != b"" or b"\t" not in rows[0]:
+        raise ValueError("feedback_component_regular_blob_required")
+    identity, name = rows[0].split(b"\t", 1)
+    fields = identity.split()
+    if (len(fields) != 3 or fields[0] not in (b"100644", b"100755")
+            or fields[1] != b"blob" or not re.fullmatch(rb"[0-9a-f]{40}", fields[2])
+            or name != source.encode("ascii")):
+        raise ValueError("feedback_component_regular_blob_required")
+    blob_id = fields[2].decode("ascii")
+    size = git("cat-file", "-s", blob_id).strip()
+    if not re.fullmatch(rb"[0-9]{1,6}", size) or not 0 < int(size) <= 50_000:
+        raise ValueError("feedback_component_source_byte_limit")
+    raw = git("cat-file", "blob", blob_id)
+    if (len(raw) != int(size)
+            or git("hash-object", "--stdin", data=raw).strip() != fields[2]):
+        raise ValueError("feedback_component_source_identity")
+    manifest = {"schema_version": 1, "component_id": "feedback_state_v1",
+        "artifact_name": FEEDBACK_STATE_COMPONENT_ARTIFACT,
+        "source_commit": commit, "stage": "FIXED_COMPONENT_NOT_FIELD_ADOPTION",
+        "files": {target: {"git_relative_path": source, "bytes": len(raw),
+                           "sha256": hashlib.sha256(raw).hexdigest()}}}
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, body in sorted({target: raw, "COMPONENT_MANIFEST.json": raw_json(manifest)}.items()):
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = 0o100600 << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, body)
+    result = output.getvalue()
+    if not 0 < len(result) <= 50_000:
+        raise ValueError("feedback_component_artifact_byte_limit")
+    return result
 
 
 def build(repo, out, commit, compatibility_raw):

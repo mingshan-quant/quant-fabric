@@ -14,7 +14,7 @@ import io
 import zipfile
 import zlib
 import supply_core as S
-from feedback_state import Store as FeedbackStore
+from feedback_state import Store as FeedbackStore, status_source as _source, original_document, row_evidence as _row_evidence
 
 ROOT = Path(r"D:\qf_thin")
 MAX_SOURCE = 50000
@@ -106,29 +106,6 @@ def valid_result(row):
 
 def result_key(row):
     return S.digest([row["run_id"], "ROUND_CLOSED", row["trade_id"]])
-
-
-def _source(root, hub):
-    path = root / "inbox/hub_status.json"
-    raw = None
-    if path.exists():
-        if path.is_symlink() or path.stat().st_size > MAX_SOURCE:
-            raise ValueError("feedback_source_boundary")
-        raw = path.read_bytes()
-        import json
-        document = json.loads(raw)
-        if hub is None:
-            hub = document
-        elif document != hub:
-            raise ValueError("feedback_source_changed_retry_full_get")
-    hub = {} if hub is None else hub
-    if type(hub) is not dict or type(hub.get("simulation", {})) is not dict:
-        raise ValueError("feedback_source_schema")
-    representation = "HTTP_BODY_AS_RECEIVED" if raw is not None else "CANONICAL_CALLER_INPUT_NOT_WIRE"
-    raw = S.canonical(hub) if raw is None else raw
-    if len(raw) > MAX_SOURCE:
-        raise ValueError("feedback_source_boundary")
-    return hub, raw, representation
 
 
 def _source_inventory(root):
@@ -326,44 +303,6 @@ def rejection_key(row, reason):
     return S.digest(["INVALID_UNIDENTIFIED_CLASS", reason]), "REJECTION_CLASS_NOT_BUSINESS_IDENTITY"
 
 
-def _row_evidence(hub, raw, representation, row):
-    """A parsed row witness, explicitly NOT the later HTTP body or signature.
-
-    The first complete GET remains immutable separately. Later observations
-    bind this actual parsed row to the exact GET hash/as_of and published
-    logical ledger references, without copying unrelated whole-status bytes.
-    Logical refs require Main's existing authorized Hub-ledger reader; they do
-    not invent a public historical GET or guarantee an old snapshot survives.
-    """
-    rows=hub.get("simulation",{}).get("result_events",[])
-    try:
-        index=rows.index(row)
-        refs=[]
-        for ref in hub.get("source_list",[]):
-            if type(ref) is dict and ref.get("source_id") in (
-                    "hub_prepared_runs","hub_orders","hub_simulation","hub_reconcile"):
-                if type(ref.get("ref")) is not str or len(ref["ref"])>512:
-                    raise ValueError("feedback_source_ledger_ref_boundary")
-                refs.append({k:ref[k] for k in ("source_id","ref","source_at") if k in ref})
-        witness={"schema_version":1, "evidence_kind":"STATUS_RESULT_ROW_CANONICAL_V1",
-            "event":row, "event_canonical_sha256":S.digest(row),
-            "source_get":{"path":"/api/research/status", "body_sha256":S.digest(raw),
-                "body_bytes":len(raw), "body_representation":representation,
-                "as_of":hub.get("generated_at","UNKNOWN"),
-                "producer_id":hub.get("producer_id","UNKNOWN"),
-                "row_pointer":"/simulation/result_events/"+str(index),
-                "response_signature":"NOT_PROVIDED_BY_STATUS_V1",
-                "retained_form":"PARSED_ROW_ONLY_NOT_ORIGINAL_HTTP_BODY"},
-            "hub_ledger_refs":refs,
-            "ledger_resolution":"MAIN_AUTHORIZED_HUB_LEDGER_ACCESS_REQUIRED" if refs else "UNKNOWN_NOT_PROVIDED",
-            "historical_snapshot_replay":"NOT_GUARANTEED_BY_STATUS_V1"}
-        return S.canonical(witness)
-    except (TypeError,ValueError) as exc:
-        if str(exc).startswith("feedback_source_"):
-            raise
-        raise ValueError("feedback_source_row_evidence_encoding") from None
-
-
 def _migrate_rejection_index(root, state):
     """Index old rejection originals in place; never erase/rewrite their proof."""
     if state.get("rejection_identity_version") == 2:
@@ -377,7 +316,7 @@ def _migrate_rejection_index(root, state):
         if record.get("reason") in ("SOURCE_BOUND_UNRESOLVED", "source_identity_conflict", "historical_identity_conflict"):
             continue
         try:
-            original = json.loads(read_source(root, record["source_ref"]))
+            original = original_document(read_source(root, record["source_ref"]),record["source_ref"])
             if type(original) is dict and original.get("evidence_kind")=="STATUS_RESULT_ROW_CANONICAL_V1":
                 rows=[original["event"]]
             else:
@@ -387,7 +326,8 @@ def _migrate_rejection_index(root, state):
                     key,_ = rejection_key(row,record["reason"])
                     index.setdefault(key,old_key)
                     break
-        except (ValueError, OSError, KeyError, TypeError):
+        except (ValueError, OSError, KeyError, TypeError) as exc:
+            state.setdefault("rejection_migration_errors",{})[old_key] = (str(exc) if isinstance(exc,ValueError) else type(exc).__name__)
             # Missing old evidence stays untouched/unresolved. Do not fabricate
             # an old identity from current rows or rewrite the original hash.
             state["rejection_migration_unresolved"] = True
@@ -417,10 +357,10 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
     root = Path(root)
     source_fault = None
     try:
-        hub, raw, representation = _source(root, hub)
+        hub, raw, representation, source_identity = _source(root, hub)
     except (ValueError, OSError) as exc:
         source_fault = str(exc) if str(exc).startswith("feedback_") else "feedback_source_unavailable"
-        hub, raw, representation = {}, None, None
+        hub, raw, representation, source_identity = {}, None, None, {}
     sim = hub.get("simulation") or {}
     rows = sim.get("result_events") or []
     if type(rows) is not list:
@@ -485,7 +425,7 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
             nonlocal snapshot_ref, snapshot_error
             if snapshot_ref is None and snapshot_error is None:
                 try:
-                    snapshot_ref = _save_source(root, raw, representation, state)
+                    snapshot_ref = {**_save_source(root, raw, representation, state),**source_identity}
                 except (ValueError,OSError) as exc:
                     error = str(exc) if isinstance(exc,ValueError) else "feedback_source_io"
                     if not error.startswith("feedback_source_"):
@@ -523,7 +463,7 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
                 if origin=='LEGACY_PENDING':source={'reference':legacy_refs[S.digest(row)]}
                 elif state.get('first_full_get',{}).get('sha256')==S.digest(raw):
                     source={'reference':state['first_full_get']}
-                else:source={'document':__import__('json').loads(_row_evidence(hub,raw,representation,row)),
+                else:source={'document':__import__('json').loads(_row_evidence(hub,raw,representation,row,source_identity)),
                              'representation':'CANONICAL_PARSED_RESULT_ROW_NOT_HTTP_BODY'}
                 plan=store.prepare_ack(key,{'kind':kind,'record':record,'source':source})
                 if plan is None:
