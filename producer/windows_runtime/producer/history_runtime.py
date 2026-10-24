@@ -320,6 +320,10 @@ def source(root, version, candidate_hash):
 
 def replenish_locked(root, state, *, parent_feedback=None, limit=3):
     """Caller owns original core write lock; original intent publishes every job."""
+    # History is independent research, not application of a result's content.
+    # Leave actual feedback pending for its legal unchanged-parameter successor.
+    if parent_feedback is not None:
+        return []
     choices,m=available(root,state)
     if not choices: return []
     ordered=[]

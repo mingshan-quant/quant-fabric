@@ -340,6 +340,70 @@ print("| Absolute profit | -1.2 USDT |")
         self.assertEqual(before,(self.root/"synthetic_child_calls.json").read_bytes())
         self.assertEqual(len(S.jobs(self.root)[0]["history_stage_charges"]),7)
 
+    def test_loop_resumes_exact_exited_receipt_after_settlement_failure(self):
+        import loop
+        self.activate();job=self.replenish()[0]
+        with patch.object(R,"settle_stage",side_effect=BlockingIOError("core_lock_held")):
+            with self.assertRaisesRegex(BlockingIOError,"core_lock_held"):self.run_main(job)
+        S.update_job(self.root,job["candidate_hash"],pid=123,born=1)
+        ended=loop.finish_research(self.root,job,1)
+        self.assertEqual(ended["status"],"RECONCILE_REQUIRED")
+        with patch.object(S,"process_alive",return_value=False), \
+             patch.object(R,"settle_stage",side_effect=BlockingIOError("core_lock_held")):
+            self.assertEqual(loop.iteration(self.root,guard=lambda _: {"ok":True}),"WAIT_RECOVERY")
+        self.assertEqual(len(json.loads((self.root/"synthetic_child_calls.json").read_bytes())),1)
+        with patch.object(S,"process_alive",return_value=False):
+            recovered=loop.recover(self.root,ended)
+        self.assertEqual(recovered["status"],"RESERVED")
+        self.assertEqual(len(json.loads((self.root/"synthetic_child_calls.json").read_bytes())),1)
+        self.assertEqual(self.run_main(job),0)
+        self.assertEqual(len(json.loads((self.root/"synthetic_child_calls.json").read_bytes())),7)
+        self.assertEqual(len(S.jobs(self.root)[0]["history_stage_charges"]),7)
+
+    def test_unsettled_failed_job_stops_before_other_candidates_are_burned(self):
+        import loop
+        self.activate();jobs=self.replenish();job=jobs[0]
+        R.reserve_stage(self.root,job,"main","a"*64)
+        S.update_job(self.root,job["candidate_hash"],status="FAILED")
+        run=unittest.mock.Mock()
+        self.assertEqual(loop.iteration(self.root,guard=lambda _: {"ok":True},run=run),"WAIT_RECONCILIATION")
+        run.assert_not_called()
+        self.assertEqual([j["status"] for j in S.jobs(self.root)],
+                         ["RECONCILE_REQUIRED","RESERVED","RESERVED"])
+        self.assertEqual(loop.iteration(self.root,guard=lambda _: {"ok":True},run=run),"WAIT_RECOVERY")
+        self.assertIn("history_stage_reservation",S.jobs(self.root)[0])
+
+    def test_transient_history_admission_is_retried_without_process_crash(self):
+        import loop
+        self.activate();self.replenish()
+        for fault in (ValueError("history_loaded_source_changed"),OSError("temporary"),KeyError("temporary")):
+            with patch.object(R,"admission",side_effect=fault):
+                self.assertEqual(loop.iteration(self.root,guard=lambda _: {"ok":True}),"WAIT_HISTORY_BINDING")
+            self.assertEqual({j["status"] for j in S.jobs(self.root)},{"RESERVED"})
+        run=unittest.mock.Mock(return_value=0)
+        self.assertEqual(loop.iteration(self.root,guard=lambda _: {"ok":True},run=run),"PROGRESS")
+        run.assert_called_once()
+
+    def test_restored_resource_rechecks_but_exhausted_budget_stays_terminal(self):
+        import loop
+        self.activate();self.replenish()
+        with patch.object(R,"admission",return_value={"ok":False,"reason":"HISTORY_RESOURCE_CHANGED"}):
+            self.assertEqual(loop.iteration(self.root,guard=lambda _: {"ok":True}),"WAIT_HISTORY_BINDING")
+        run=unittest.mock.Mock(return_value=0)
+        self.assertEqual(loop.iteration(self.root,guard=lambda _: {"ok":True},run=run),"PROGRESS")
+        run.assert_called_once()
+        with patch.object(R,"admission",return_value={"ok":False,"reason":"HISTORY_BUDGET_EXHAUSTED"}):
+            self.assertEqual(loop.iteration(self.root,guard=lambda _: {"ok":True}),"WAIT_HISTORY_BINDING")
+        self.assertEqual({j["status"] for j in S.jobs(self.root)},{"WAIT_HISTORY_BUDGET"})
+
+    def test_historical_work_does_not_consume_actual_feedback_as_lineage(self):
+        self.activate()
+        with patch.object(I,"make_plan",return_value={"ready":False,"reason":"WAIT_TWO_UNUSED_CLOSED_UTC_DAYS"}), \
+             patch.object(S,"catalogue",return_value=([],self.rules,{})):
+            self.assertEqual(S.replenish(self.root,parent_feedback={"result_key":"actual-waiting-result"}),[])
+        self.assertEqual(S.jobs(self.root),[])
+        self.assertEqual(len(self.replenish()),3)
+
     def test_legacy_runner_still_four_stages_and_original_source(self):
         param="Legacy";raw=S.render(H.frozen_row("trend"),param).encode()
         (self.root/"strategies/qfthin_legacy.py").write_bytes(raw)

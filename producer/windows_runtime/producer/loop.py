@@ -96,8 +96,15 @@ def run_research(root, job, python=PY, control_poll=None):
                 last_control, last_write = dict(control), time.monotonic()
             time.sleep(1)
         code = proc.wait()
-    S.update_job(root, key, status="RESULT_READY" if code == 0 else "FAILED", research_exit=code, ended_at=S.now())
+    finish_research(root, job, code)
     return code
+
+
+def finish_research(root, job, code):
+    current = next(j for j in S.jobs(root) if j["candidate_hash"] == job["candidate_hash"])
+    unresolved = bool(current.get("historical_version") and current.get("history_stage_reservation"))
+    status = "RECONCILE_REQUIRED" if unresolved else "RESULT_READY" if code == 0 else "FAILED"
+    return S.update_job(root, job["candidate_hash"], status=status, research_exit=code, ended_at=S.now())
 
 
 def recover(root, job):
@@ -107,11 +114,22 @@ def recover(root, job):
         matches = (result.get("candidate_hash") == job["candidate_hash"] and result.get("param_id") == job["param_id"])
         if not matches:
             raise ValueError("recovery_result_identity")
+        if job.get("history_stage_reservation"):
+            return S.update_job(root, job["candidate_hash"], status="RECONCILE_REQUIRED",
+                                reason="result_present_with_unsettled_history_stage")
         return S.update_job(root, job["candidate_hash"], status="RESULT_READY" if result.get("research_status") == "COMPLETE" else "FAILED", recovered_at=S.now())
     if job.get("pid") and job.get("born"):
         alive = S.process_alive(job["pid"], job["born"])
         if alive is not False:
             return job
+        reservation = job.get("history_stage_reservation") if job.get("historical_version") else None
+        if reservation:
+            receipt = S.load(Path(root)/"items"/job["item"]/(reservation["tag"]+".execution.json"), {})
+            if receipt.get("status") == "EXITED" and receipt.get("binding") == reservation["binding"]:
+                import history_runtime as H
+                H.settle_stage(root, job, reservation["tag"], reservation["binding"], receipt["result"])
+                return S.update_job(root, job["candidate_hash"], status="RESERVED",
+                    recovery="EXACT_EXIT_RECEIPT_SETTLED_NO_RECOMPUTE", recovered_at=S.now())
     return S.update_job(root, job["candidate_hash"], status="RECONCILE_REQUIRED", reason="previous_runner_exit_unknown_no_recompute", observed_at=S.now())
 
 
@@ -122,12 +140,18 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
     current = S.jobs(root)
     # Recovery precedes generation, resource gates, and upload work.
     for job in current:
-        if job["status"] in ("STARTING", "RESEARCHING"):
-            updated = recover(root, job)
+        if job.get("history_stage_reservation") and job["status"] == "FAILED":
+            S.update_job(root, job["candidate_hash"], status="RECONCILE_REQUIRED",
+                         reason="historical_reservation_preserved_no_recompute")
+            return "WAIT_RECONCILIATION"
+        if job["status"] in ("STARTING", "RESEARCHING", "RECONCILE_REQUIRED"):
+            try:
+                updated = recover(root, job)
+            except (ValueError, OSError, KeyError, BlockingIOError) as exc:
+                S.observe(root, action="WAIT_RECONCILIATION", recovery_error=str(exc), checked_at=S.now())
+                return "WAIT_RECOVERY"
             if updated["status"] in ("STARTING", "RESEARCHING", "RECONCILE_REQUIRED"):
                 return "WAIT_RECOVERY"
-        if job["status"] == "RECONCILE_REQUIRED":
-            return "WAIT_RECONCILIATION"
     for job in S.jobs(root):
         if job["status"] == "RESULT_READY" or (job["status"] == "PACK_ERROR" and job.get("next_pack_attempt_epoch", 0) <= time.time()):
             try:
@@ -151,7 +175,8 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
     if not resources["ok"]:
         S.observe(root, action="IDLE_RESOURCE_GUARD", next_check_seconds=30)
         return "WAIT_RESOURCE"
-    pending = [j for j in S.jobs(root) if j["status"] == "RESERVED"]
+    pending = [j for j in S.jobs(root) if j["status"] == "RESERVED" or
+        (j["status"] == "WAIT_HISTORY_BUDGET" and j.get("history_wait", {}).get("reason") != "HISTORY_BUDGET_EXHAUSTED")]
     if not pending:
         pending = S.replenish(root)
     if not pending:
@@ -169,14 +194,25 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
                           "checked_at": S.now(), "next_check_seconds": 900})
         if not pending:
             return "WAIT_FROZEN_RANGE"
-    job = pending[0]
-    if job.get("historical_version"):
-        import history_runtime as H
-        admission = H.admission(root, job)
-        if not admission["ok"]:
-            S.update_job(root, job["candidate_hash"], status="WAIT_HISTORY_BUDGET",
-                         history_wait=admission, next_check_seconds=60, observed_at=S.now())
-            return "PROGRESS"
+    job = None
+    for candidate in pending:
+        if candidate.get("historical_version"):
+            try:
+                import history_runtime as H
+                admission = H.admission(root, candidate)
+            except (ValueError, OSError, KeyError, ImportError) as exc:
+                admission = {"ok":False, "reason":str(exc), "error":type(exc).__name__}
+            if not admission["ok"]:
+                terminal = admission.get("reason") == "HISTORY_BUDGET_EXHAUSTED"
+                S.update_job(root, candidate["candidate_hash"],
+                    status="WAIT_HISTORY_BUDGET" if terminal else "RESERVED",
+                    history_wait=admission, next_check_seconds=60, observed_at=S.now())
+                continue
+        job = candidate
+        break
+    if job is None:
+        S.observe(root, action="WAIT_HISTORY_BINDING", checked_at=S.now(), next_check_seconds=60)
+        return "WAIT_HISTORY_BINDING"
     S.observe(root, action="RUN", next=[job["param_id"], job["stage"], job["timerange"]], active_item=job["item"])
     code = run(root, job)
     if code != 0:

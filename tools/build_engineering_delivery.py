@@ -83,7 +83,7 @@ def producer_core(repo, commit):
             info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
             info.external_attr = 0o100600 << 16
             info.compress_type = zipfile.ZIP_DEFLATED
-            z.writestr(info, raw)
+            z.writestr(info, raw, compresslevel=9)
     if not 0 < len(blob.getvalue()) <= 50_000:
         raise ValueError("core_artifact_byte_limit")
     return blob.getvalue()

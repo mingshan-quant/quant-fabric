@@ -460,10 +460,10 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None):
         selected.extend(k for k in ordered if k not in selected)
         selected = selected[:max(1, min(limit, 3))]
         if not selected:
-            import history_runtime as H
             try:
+                import history_runtime as H
                 historical = H.replenish_locked(root, state, parent_feedback=parent_feedback, limit=limit)
-            except (ValueError, OSError, KeyError) as exc:
+            except (ValueError, OSError, KeyError, ImportError) as exc:
                 # One invalid historical branch must not stop original I/O or
                 # silently clear its evidence. The existing loop retries later.
                 state["historical_wait"] = {"state":"WAIT_HISTORY_BINDING","reason":str(exc),
