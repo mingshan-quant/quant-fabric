@@ -158,6 +158,14 @@ def attach(app, project_root):
                 artifacts["OPERATING_SOP.md"] = release / "OPERATING_SOP.md"
                 artifacts["START_HERE.md"] = release / "START_HERE.md"
                 artifacts["PROJECT_EXPERIENCE.md"] = release / "PROJECT_EXPERIENCE.md"
+            # A separate opt-in component uses the same signed, fixed GETs.
+            # Installing this read-only board never reinstalls producer Core.
+            if os.environ.get("QF_READONLY_BOARD_DELIVERY_V1") == "1":
+                artifacts.update({
+                    "board.py": release / "producer/windows_runtime/dashboard/board.py",
+                    "view_contract.py": release / "producer/windows_runtime/dashboard/view_contract.py",
+                    "board_release_v1.json": release / "board_release_v1.json",
+                })
             consumer_db = None
             configured = os.environ.get("QF_RESEARCH_CONSUMER_DB", "")
             if configured:
