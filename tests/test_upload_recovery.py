@@ -106,6 +106,17 @@ class UploadRecoveryTests(unittest.TestCase):
             self.due(); result, _ = self.send(http_error(reason="manifest_schema")[0])
             self.assertEqual(result["state"], "RETRY" if index == 0 else "NEEDS_REPAIR")
         self.assertEqual(self.current()["last_error_detail"]["reason"], "manifest_schema")
+
+    def test_actual_turnover_and_environment_reasons_remain_retryable(self):
+        for reason in sorted(P.CAPACITY_REASONS | P.SERVER_STATE_REASONS):
+            with self.subTest(reason=reason):
+                for _ in range(3):
+                    self.due(); result, calls = self.send(http_error(reason=reason)[0])
+                    self.assertEqual((result["state"], len(calls)), ("RETRY", 1))
+                row = self.current()
+                self.assertEqual(row["last_error_detail"]["reason"], reason)
+                self.assertIn(row["last_error_detail"]["category"], ("CAPACITY", "SERVER_STATE_WAIT"))
+                self.assertLessEqual(row["next_attempt_epoch"] - int(P.time.time()), 3600)
     def test_different_reason_does_not_inherit_previous_same_count(self):
         self.send(http_error(reason="manifest_schema")[0]); self.due()
         self.send(http_error(reason="producer_not_registered")[0])

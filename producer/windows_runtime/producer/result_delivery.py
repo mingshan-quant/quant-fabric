@@ -79,10 +79,21 @@ def queue(root, item, param, result, original_decision):
             or any(c not in "0123456789abcdef" for c in evaluation)
             or not binding.get("data_sha256") or not result.get("completed_at", result.get("ended_at"))):
         raise ValueError("result_input_evaluation_or_time")
+    # The runner writes ISO UTC +00:00; the signed transport contract uses Z.
+    # Preserve the original result bytes/hash and normalize only this transport
+    # timestamp, rejecting naive or non-UTC originals rather than guessing.
+    completed = result.get("completed_at", result.get("ended_at"))
+    try:
+        stamp = datetime.fromisoformat(completed.replace("Z", "+00:00"))
+        if stamp.tzinfo is None or stamp.utcoffset() != timedelta(0):
+            raise ValueError("utc_required")
+        completed_z = stamp.isoformat().replace("+00:00", "Z")
+    except (TypeError, AttributeError, ValueError):
+        raise ValueError("result_completed_time_utc") from None
     doc = {"candidate_sha256": candidate, "input_sha256": S.digest(binding["data_sha256"]),
            "evaluation_sha256": evaluation, "original_decision": original_decision,
            "result_file_sha256": S.file_hash(source),
-           "completed_at": result.get("completed_at", result.get("ended_at")),
+           "completed_at": completed_z,
            "original_ref": "items/"+item+"/result.json"}
     identity = S.digest(C.canonical_bytes(doc))
     path = root/"outbox"/("result-"+identity+".result-queued")

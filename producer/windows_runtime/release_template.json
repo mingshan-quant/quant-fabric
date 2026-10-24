@@ -16,8 +16,8 @@
       "git_relative_path": "producer/windows_runtime/producer/consume_feedback.py",
       "old_bytes": 7834,
       "old_sha256": "a4690093f91a928d552777bdf90c9cbea2c531928e347a8bc330df954a7ea129",
-      "new_bytes": 23943,
-      "new_sha256": "f4e38a4bac1c55ba2103e1d50c572fb78d528a99365e15b0622c59f0bc39dbfb",
+      "new_bytes": 42412,
+      "new_sha256": "d45518525adc08fe5f548e5616023b5a65479ae45f7658a8b5b9e2aed00af5bd",
       "operation": "replace_cas"
     },
     {
@@ -25,8 +25,8 @@
       "git_relative_path": "producer/windows_runtime/producer/pack_new.py",
       "old_bytes": 23116,
       "old_sha256": "04c8fcf6f37fc67ae2c8e584ec971e703126c212cb0aae14e62d505566b8e1ca",
-      "new_bytes": 24224,
-      "new_sha256": "e8ecbfd37434618a1df40d524f3a2b43e6078f5665056e71b2c811812729c661",
+      "new_bytes": 25007,
+      "new_sha256": "1efd8e2bce512b006ebcbdde48aba9df763ce83ec80745b69fcd07912569e503",
       "operation": "replace_cas"
     },
     {
@@ -43,8 +43,8 @@
       "git_relative_path": "producer/windows_runtime/producer/supply_core.py",
       "old_bytes": 29846,
       "old_sha256": "d140906d84d5640f87ae514289907157c98022d486ee49e175dd59762581afe3",
-      "new_bytes": 30484,
-      "new_sha256": "e52d49366937b2126c9359635f375d41d8400e5148225627576ec1ce0276e716",
+      "new_bytes": 30919,
+      "new_sha256": "2c97773d04b6f36eac67529c63be3a6198f25d7c37cd1eeb0006c51fef15c600",
       "operation": "replace_cas"
     },
     {
@@ -79,8 +79,8 @@
       "git_relative_path": "producer/windows_runtime/producer/result_delivery.py",
       "old_bytes": null,
       "old_sha256": null,
-      "new_bytes": 10224,
-      "new_sha256": "335c5ff7d7163a8b8d88ef18feed57ccf87d42a35526474598b0f609a23a56cc",
+      "new_bytes": 10862,
+      "new_sha256": "8e2954dc53804f1e5cf776b0fd8d75c21aa6a62b0e392a378d693a1d9252ea78",
       "operation": "create_if_absent"
     }
   ],

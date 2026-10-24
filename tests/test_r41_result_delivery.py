@@ -86,6 +86,26 @@ class Delivery(unittest.TestCase):
         lines = (self.root/'records/qfthin_research.jsonl').read_text().splitlines()
         self.assertEqual(sum(json.loads(x).get('delivery_kind')=='RESEARCH_RESULT' for x in lines),1)
 
+    def test_actual_runner_iso_utc_is_accepted_without_changing_original(self):
+        self.ready()
+        self.result['completed_at'] = '2026-10-23T00:01:00.123456+00:00'
+        source = self.root/'items'/self.job['item']/'result.json'
+        put(source, self.result)
+        before = source.read_bytes()
+        row = self.queue()
+        self.assertEqual(row['result']['completed_at'], '2026-10-23T00:01:00.123456Z')
+        self.assertEqual(row['result']['result_file_sha256'], S.digest(before))
+        self.assertEqual(D.upload_once(self.root, opener=self.opener([]), signer=self.key)['state'], 'VERIFIED')
+        self.assertEqual(source.read_bytes(), before)
+
+    def test_naive_or_non_utc_runner_time_is_not_guessed(self):
+        self.ready()
+        for value in ('2026-10-23T00:01:00', '2026-10-23T00:01:00+09:00', 'not-time'):
+            self.result['completed_at'] = value
+            put(self.root/'items'/self.job['item']/'result.json', self.result)
+            with self.assertRaisesRegex(ValueError, 'result_completed_time_utc'):
+                self.queue()
+
     def test_old_signed_package_not_migrated_and_policy_opt_in(self):
         old = self.ready(); archive = Path(old['zip']).read_bytes()
         self.assertEqual(P.package(self.root,self.job['item'],self.job['param_id'],self.key),old)

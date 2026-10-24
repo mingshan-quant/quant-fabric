@@ -10,12 +10,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 import time
 import re
+import io
+import zipfile
+import zlib
 import supply_core as S
 
 ROOT = Path(r"D:\qf_thin")
 MAX_SOURCE = 50000
 MAX_SOURCES = 64
 MAX_SOURCE_BYTES = 4 * 1024 * 1024
+MAX_SOURCE_DOCUMENTS = 4096
+MAX_REJECTIONS = 128
 IDENTITY_FIELDS = ("event_id", "run_id", "result_type", "sequence", "trade_id",
                    "package_sha256", "strategy_class", "entry_order_id", "exit_order_id", "closed_at",
                    "entry_order_ids", "exit_order_ids", "pair", "mode")
@@ -125,24 +130,264 @@ def _source(root, hub):
     return hub, raw, representation
 
 
-def _save_source(root, raw, representation):
-    if type(raw) is not bytes or not 0 < len(raw) <= MAX_SOURCE:
-        raise ValueError("feedback_source_boundary")
+def _source_inventory(root):
+    """Bounded immutable originals, raw or losslessly consolidated; no DB."""
     folder = root / "state/feedback_sources"
     folder.mkdir(parents=True, exist_ok=True)
     if folder.is_symlink():
         raise ValueError("feedback_source_directory")
-    digest = S.digest(raw)
-    path = folder / (digest + ".json")
-    if not path.exists():
-        files = list(folder.iterdir())
-        if any(p.is_symlink() or not p.is_file() for p in files):
+    files = list(folder.iterdir())
+    if len(files) > MAX_SOURCES + 2:  # one interrupted consolidation, not growth permission
+        raise ValueError("feedback_source_budget")
+    documents, locations, file_hashes = {}, {}, {}
+    for path in files:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_SOURCE_BYTES:
             raise ValueError("feedback_source_directory")
-        if len(files) >= MAX_SOURCES or sum(p.stat().st_size for p in files) + len(raw) > MAX_SOURCE_BYTES:
+        data = path.read_bytes()
+        file_hashes[path] = S.digest(data)
+        if re.fullmatch(r"[0-9a-f]{64}\.json", path.name):
+            entries = [(path.name, data, None)]
+        elif re.fullmatch(r"pack-[0-9a-f]{64}\.zip", path.name):
+            if path.name != "pack-"+S.digest(data)+".zip":
+                raise ValueError("feedback_source_archive_hash")
+            try:
+                with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                    infos = archive.infolist()
+                    if (len(infos) > MAX_SOURCE_DOCUMENTS or len({i.filename for i in infos}) != len(infos)
+                            or sum(i.file_size for i in infos) > MAX_SOURCE_BYTES
+                            or any(not re.fullmatch(r"[0-9a-f]{64}\.json", i.filename)
+                                or not 0 < i.file_size <= MAX_SOURCE or i.flag_bits & 1
+                                or i.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                                or ((i.external_attr >> 16) & 0o170000) not in (0, 0o100000)
+                                for i in infos)):
+                        raise ValueError("feedback_source_archive_boundary")
+                    entries = [(i.filename, archive.read(i), S.digest(data)) for i in infos]
+            except (zipfile.BadZipFile, RuntimeError, EOFError, zlib.error):
+                raise ValueError("feedback_source_archive_integrity") from None
+        else:
+            raise ValueError("feedback_source_directory")
+        for name, raw, container in entries:
+            digest = name[:-5]
+            if not 0 < len(raw) <= MAX_SOURCE or S.digest(raw) != digest:
+                raise ValueError("feedback_source_archive_integrity")
+            if digest in documents and documents[digest] != raw:
+                raise ValueError("feedback_source_archive_integrity")
+            documents[digest] = raw
+            if len(documents)>MAX_SOURCE_DOCUMENTS or sum(map(len,documents.values()))>MAX_SOURCE_BYTES:
+                raise ValueError("feedback_source_budget")
+            locations[digest] = {"path": str(path.relative_to(root)), "sha256": digest, "bytes": len(raw)}
+            # Pack hash is in the fixed filename; entry is original_sha+.json.
+            # New refs need not repeat both64-byte identities in control state.
+    if len(documents) > MAX_SOURCE_DOCUMENTS or sum(map(len, documents.values())) > MAX_SOURCE_BYTES:
+        raise ValueError("feedback_source_budget")
+    return documents, locations, file_hashes
+
+
+def read_source(root, reference):
+    """Read old raw refs and consolidated refs by original content hash.
+
+    Frozen old pointers remain recoverable after compaction: the original
+    digest is authoritative, not a now-retired container filename.
+    """
+    root = Path(root)
+    digest = reference.get("sha256")
+    size = reference.get("bytes")
+    if type(digest) is not str or not re.fullmatch(r"[0-9a-f]{64}",digest) or type(size) is not int or not 0<size<=MAX_SOURCE:
+        raise ValueError("feedback_source_reference_unavailable")
+    folder = root/"state/feedback_sources"
+    path = folder/(digest+".json")
+    if path.is_file() and not path.is_symlink():
+        if path.stat().st_size>MAX_SOURCE:
+            raise ValueError("feedback_source_archive_integrity")
+        raw = path.read_bytes()
+        if len(raw)==size and S.digest(raw)==digest:
+            return raw
+        raise ValueError("feedback_source_archive_integrity")
+    # The old container may have been superseded. Resolve the immutable
+    # original hash in bounded packs, independently of unrelated unknown files.
+    packs = list(folder.glob("pack-*.zip"))
+    if folder.is_symlink() or len(packs)>MAX_SOURCES+2:
+        raise ValueError("feedback_source_reference_unavailable")
+    for pack in packs:
+        if pack.is_symlink() or not pack.is_file() or pack.stat().st_size>MAX_SOURCE_BYTES:
+            continue
+        data=pack.read_bytes()
+        if pack.name!="pack-"+S.digest(data)+".zip":
+            continue
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                infos=archive.infolist()
+                if len(infos)>MAX_SOURCE_DOCUMENTS or len({i.filename for i in infos})!=len(infos):
+                    continue
+                matches=[i for i in infos if i.filename==digest+".json"]
+                if (not matches or matches[0].file_size!=size or matches[0].flag_bits&1
+                        or matches[0].compress_type not in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED)):
+                    continue
+                raw=archive.read(matches[0])
+                if len(raw)==size and S.digest(raw)==digest:
+                    return raw
+        except (zipfile.BadZipFile, RuntimeError, EOFError, zlib.error):
+            continue
+    raise ValueError("feedback_source_reference_unavailable")
+
+
+def _consolidate_sources(root, state, documents, old_files):
+    """Publish lossless pack, commit live refs, then remove redundant copies.
+
+    Logical originals and retained bytes remain bounded. Transient duplication
+    during atomic replacement is at most twice MAX_SOURCE_BYTES. Real capacity
+    exhaustion is explicit backpressure, never silent deletion of originals.
+    """
+    blob = io.BytesIO()
+    with zipfile.ZipFile(blob, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for digest, raw in sorted(documents.items()):
+            info = zipfile.ZipInfo(digest+".json", date_time=(1980,1,1,0,0,0))
+            info.external_attr = 0o100600 << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, raw)
+    data = blob.getvalue()
+    if len(data) > MAX_SOURCE_BYTES:
+        raise ValueError("feedback_source_budget")
+    container = S.digest(data)
+    target = root/"state/feedback_sources"/("pack-"+container+".zip")
+    S.exclusive(target, data)
+    if target.is_symlink() or target.read_bytes()!=data:
+        raise ValueError("feedback_source_archive_integrity")
+    def migrate(value):
+        if isinstance(value, dict):
+            if (type(value.get("path")) is str and value["path"].startswith("state/feedback_sources/")
+                    and value.get("sha256") in documents):
+                digest = value["sha256"]
+                if value.get("bytes") != len(documents[digest]):
+                    raise ValueError("feedback_source_archive_integrity")
+                value.update(path=str(target.relative_to(root)))
+                # Preserve v5 reference fields if already present, without
+                # adding redundant derived fields to new compact references.
+                if "entry" in value:
+                    value["entry"]=digest+".json"
+                if "container_sha256" in value:
+                    value["container_sha256"]=container
+            for child in list(value.values()):
+                migrate(child)
+        elif isinstance(value, list):
+            for child in value:
+                migrate(child)
+    migrate(state)
+    # No old file is removed before the durable state points at the complete,
+    # hash-verified immutable pack. Interrupted old+pack duplicates are resumable.
+    S.atomic(root/"state/feedback_consumed.json", state)
+    for path, before_hash in old_files.items():
+        if path != target:
+            if path.is_symlink() or S.file_hash(path) != before_hash:
+                raise ValueError("feedback_source_changed_during_consolidation")
+            path.unlink()
+    return {d:{"path":str(target.relative_to(root)), "sha256":d, "bytes":len(raw)}
+            for d,raw in documents.items()}
+
+
+def _save_source(root, raw, representation, state=None):
+    if type(raw) is not bytes or not 0 < len(raw) <= MAX_SOURCE:
+        raise ValueError("feedback_source_boundary")
+    documents, locations, files = _source_inventory(root)
+    digest = S.digest(raw)
+    if digest in documents and len(files)>MAX_SOURCES and state is not None:
+        locations = _consolidate_sources(root,state,documents,files)
+    if digest not in documents:
+        if len(documents) >= MAX_SOURCE_DOCUMENTS or sum(map(len, documents.values()))+len(raw) > MAX_SOURCE_BYTES:
             raise ValueError("feedback_source_budget")
-    S.exclusive(path, raw)
-    return {"path": "state/feedback_sources/" + path.name, "sha256": digest,
-            "bytes": len(raw), "representation": representation}
+        if len(files) >= MAX_SOURCES or sum(p.stat().st_size for p in files)+len(raw) > MAX_SOURCE_BYTES:
+            if state is None:
+                raise ValueError("feedback_source_budget")
+            documents[digest] = raw
+            locations = _consolidate_sources(root, state, documents, files)
+        else:
+            path = root/"state/feedback_sources"/(digest+".json")
+            S.exclusive(path, raw)
+            locations[digest] = {"path":str(path.relative_to(root)), "sha256":digest, "bytes":len(raw)}
+    return {**locations[digest], "representation":representation}
+
+
+def rejection_key(row, reason):
+    """Volatile observations never create another invalid business event.
+
+    No complete run/trade identity means an explicit rejection-class bucket,
+    not a claimed business event. This is finite even for malicious changing IDs.
+    """
+    if (type(row) is dict and type(row.get("run_id")) is str
+            and 0 < len(row["run_id"]) <= 256 and row["run_id"].isascii()
+            and type(row.get("trade_id")) is int and 0 < row["trade_id"] <= 2**53-1
+            and row.get("event_id") == "round-"+S.digest({"run_id":row["run_id"],
+                "event_type":"ROUND_CLOSED", "sequence":row["trade_id"]})):
+        return S.digest(["INVALID_ROUND", row["run_id"], row["trade_id"]]), "BOUND_RUN_TRADE"
+    return S.digest(["INVALID_UNIDENTIFIED_CLASS", reason]), "REJECTION_CLASS_NOT_BUSINESS_IDENTITY"
+
+
+def _row_evidence(hub, raw, representation, row):
+    """A parsed row witness, explicitly NOT the later HTTP body or signature.
+
+    The first complete GET remains immutable separately. Later observations
+    bind this actual parsed row to the exact GET hash/as_of and published
+    logical ledger references, without copying unrelated whole-status bytes.
+    Logical refs require Main's existing authorized Hub-ledger reader; they do
+    not invent a public historical GET or guarantee an old snapshot survives.
+    """
+    rows=hub.get("simulation",{}).get("result_events",[])
+    try:
+        index=rows.index(row)
+        refs=[]
+        for ref in hub.get("source_list",[]):
+            if type(ref) is dict and ref.get("source_id") in (
+                    "hub_prepared_runs","hub_orders","hub_simulation","hub_reconcile"):
+                if type(ref.get("ref")) is not str or len(ref["ref"])>512:
+                    raise ValueError("feedback_source_ledger_ref_boundary")
+                refs.append({k:ref[k] for k in ("source_id","ref","source_at") if k in ref})
+        witness={"schema_version":1, "evidence_kind":"STATUS_RESULT_ROW_CANONICAL_V1",
+            "event":row, "event_canonical_sha256":S.digest(row),
+            "source_get":{"path":"/api/research/status", "body_sha256":S.digest(raw),
+                "body_bytes":len(raw), "body_representation":representation,
+                "as_of":hub.get("generated_at","UNKNOWN"),
+                "producer_id":hub.get("producer_id","UNKNOWN"),
+                "row_pointer":"/simulation/result_events/"+str(index),
+                "response_signature":"NOT_PROVIDED_BY_STATUS_V1",
+                "retained_form":"PARSED_ROW_ONLY_NOT_ORIGINAL_HTTP_BODY"},
+            "hub_ledger_refs":refs,
+            "ledger_resolution":"MAIN_AUTHORIZED_HUB_LEDGER_ACCESS_REQUIRED" if refs else "UNKNOWN_NOT_PROVIDED",
+            "historical_snapshot_replay":"NOT_GUARANTEED_BY_STATUS_V1"}
+        return S.canonical(witness)
+    except (TypeError,ValueError) as exc:
+        if str(exc).startswith("feedback_source_"):
+            raise
+        raise ValueError("feedback_source_row_evidence_encoding") from None
+
+
+def _migrate_rejection_index(root, state):
+    """Index old rejection originals in place; never erase/rewrite their proof."""
+    if state.get("rejection_identity_version") == 2:
+        return
+    import json
+    index = state.setdefault("rejection_identity_index", {})
+    for old_key, record in state.get("rejected_results",{}).items():
+        if type(record) is not dict:
+            state["rejection_migration_unresolved"] = True
+            continue
+        if record.get("reason") in ("SOURCE_BOUND_UNRESOLVED", "source_identity_conflict", "historical_identity_conflict"):
+            continue
+        try:
+            original = json.loads(read_source(root, record["source_ref"]))
+            if type(original) is dict and original.get("evidence_kind")=="STATUS_RESULT_ROW_CANONICAL_V1":
+                rows=[original["event"]]
+            else:
+                rows = original.get("simulation",{}).get("result_events",[]) if type(original) is dict and "simulation" in original else [original]
+            for row in rows:
+                if S.digest(row) == record.get("raw_sha256"):
+                    key,_ = rejection_key(row,record["reason"])
+                    index.setdefault(key,old_key)
+                    break
+        except (ValueError, OSError, KeyError, TypeError):
+            # Missing old evidence stays untouched/unresolved. Do not fabricate
+            # an old identity from current rows or rewrite the original hash.
+            state["rejection_migration_unresolved"] = True
+    state["rejection_identity_version"] = 2
 
 
 def _diagnostic_policy(root, row):
@@ -166,15 +411,23 @@ def _diagnostic_policy(root, row):
 
 def consume(root=ROOT, hub=None, replenish=S.replenish):
     root = Path(root)
-    hub, raw, representation = _source(root, hub)
+    source_fault = None
+    try:
+        hub, raw, representation = _source(root, hub)
+    except (ValueError, OSError) as exc:
+        source_fault = str(exc) if str(exc).startswith("feedback_") else "feedback_source_unavailable"
+        hub, raw, representation = {}, None, None
     sim = hub.get("simulation") or {}
     rows = sim.get("result_events") or []
     if type(rows) is not list:
-        raise ValueError("feedback_results_schema")
+        source_fault, rows = "feedback_results_schema", []
     path = root / "state/feedback_consumed.json"
     report = {"checked_at": S.now(), "result_events": len(rows), "new_results": 0,
               "durably_received": 0, "received_from_current_get": 0, "received_from_legacy_pending": 0,
               "invalid_results": 0, "resumed_results": 0, "source_bound_unresolved": [],
+              "source_unavailable_results": 0, "source_fault": source_fault,
+              "legacy_pending_unresolved": None,
+              "invalid_unretained": 0,
               "applied_results": 0, "diagnostic_no_action": 0, "successors": [],
               "source_identity_conflicts": [], "prepared_runs_are_observations": True}
     with S.lock(root / "state/.core-feedback.lock"):
@@ -186,22 +439,63 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
         receptions = state.setdefault("receptions", {})
         rejected = state.setdefault("rejected_results", {})
         followups = state.setdefault("successor_followups", {})
+        _migrate_rejection_index(root,state)
         state["cursor_semantics"] = "LEGACY_PRESERVED_NOT_A_TRANSPORT_WATERMARK"
-        pending = state.get("pending_result")
+        pending_value = state.get("pending_result")
+        pending = pending_value if type(pending_value) is dict and type(pending_value.get("event")) is dict else None
+        blocked_legacy = set()
+        if pending_value is not None and pending is None:
+            report["legacy_pending_unresolved"] = {"state":"LEGACY_PENDING_TYPE_UNRESOLVED",
+                "type":type(pending_value).__name__, "value_sha256":S.digest(pending_value)}
+        if pending and pending.get("parent") is not None and type(pending["parent"]) is not dict:
+            report["legacy_pending_unresolved"] = {"state":"LEGACY_PENDING_PARENT_TYPE_UNRESOLVED",
+                "type":type(pending["parent"]).__name__, "value_sha256":S.digest(pending["parent"])}
+            if valid_result(pending["event"]):
+                blocked_legacy.add(result_key(pending["event"]))
+            pending = {**pending, "parent":{}}  # original pending_result is never overwritten
+        if report["legacy_pending_unresolved"]:
+            state["legacy_pending_migration"] = report["legacy_pending_unresolved"]
         legacy_rows = [pending["event"]] if pending and type(pending.get("event")) is dict else []
         snapshot_ref = None
+        snapshot_error = source_fault
         legacy_refs = {}
         def source_ref():
-            nonlocal snapshot_ref
-            if snapshot_ref is None:
-                snapshot_ref = _save_source(root, raw, representation)
+            nonlocal snapshot_ref, snapshot_error
+            if snapshot_ref is None and snapshot_error is None:
+                try:
+                    snapshot_ref = _save_source(root, raw, representation, state)
+                except (ValueError,OSError) as exc:
+                    error = str(exc) if isinstance(exc,ValueError) else "feedback_source_io"
+                    if not error.startswith("feedback_source_"):
+                        raise
+                    snapshot_error = error
+            if snapshot_error:
+                report["source_fault"] = snapshot_error
             return snapshot_ref
         def row_ref(row, origin):
-            return (source_ref() if origin == "CURRENT_GET" else
-                    legacy_refs[S.digest(row)])
+            if origin != "CURRENT_GET":
+                return legacy_refs[S.digest(row)]
+            if snapshot_error:
+                report["source_fault"]=snapshot_error
+                return None
+            # All rows of the retained first complete GET reuse its actual
+            # original bytes. Other new rows get only a typed canonical witness.
+            if state.get("first_full_get",{}).get("sha256")==S.digest(raw):
+                return source_ref()
+            try:
+                return _save_source(root,_row_evidence(hub,raw,representation,row),
+                    "CANONICAL_PARSED_RESULT_ROW_NOT_HTTP_BODY",state)
+            except (ValueError,OSError) as exc:
+                error=str(exc) if isinstance(exc,ValueError) else "feedback_source_io"
+                if not error.startswith("feedback_source_"):
+                    raise
+                report["source_fault"]=error
+                return None
         if "first_full_get" not in state:
-            state["first_full_get"] = source_ref()
-            S.atomic(path, state)
+            first = source_ref()
+            if first is not None:
+                state["first_full_get"] = first
+                S.atomic(path, state)
         # Phase 1 is durable reception of ALL rows, independent of available work.
         for row, origin in [(r, "LEGACY_PENDING") for r in legacy_rows] + [(r, "CURRENT_GET") for r in rows]:
             if origin == "LEGACY_PENDING":
@@ -209,9 +503,10 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
                 legacy_hash = S.digest(legacy_raw)
                 try:
                     legacy_refs[legacy_hash] = _save_source(
-                        root, legacy_raw, "CANONICAL_LEGACY_PENDING_EVENT_NOT_HTTP")
-                except ValueError as exc:
-                    if str(exc) not in ("feedback_source_boundary", "feedback_source_budget"):
+                        root, legacy_raw, "CANONICAL_LEGACY_PENDING_EVENT_NOT_HTTP", state)
+                except (ValueError,OSError) as exc:
+                    error = str(exc) if isinstance(exc,ValueError) else "feedback_source_io"
+                    if not error.startswith("feedback_source_"):
                         raise
                     # Keep the existing pending field intact. It remains the
                     # recoverable original, but is NOT an immutable source copy
@@ -225,24 +520,35 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
                             "bytes": len(legacy_raw),
                             "representation": "PRESERVED_PENDING_FIELD_NOT_IMMUTABLE_SOURCE_COPY"}})
                     old.update(attempts=old.get("attempts", 0)+1, last_seen_at=S.now(),
-                               source_error=str(exc), acknowledged=False)
+                               source_error=error, acknowledged=False)
                     report["source_bound_unresolved"].append({
                         "raw_sha256": legacy_hash, "origin": origin,
-                        "reason": "SOURCE_BOUND_UNRESOLVED", "source_error": str(exc)})
+                        "reason": "SOURCE_BOUND_UNRESOLVED", "source_error": error})
                     S.atomic(path, state)
                     continue
             reason = current_result_error(row) if origin == "CURRENT_GET" else result_error(row)
             if reason:
-                key = S.digest(row)
+                key, rejection_scope = rejection_key(row, reason)
+                key = state.get("rejection_identity_index",{}).get(key,key)
                 report["invalid_results"] += 1
                 old = rejected.get(key)
                 if old is None:
+                    if len(rejected) >= MAX_REJECTIONS:
+                        report["invalid_unretained"] += 1
+                        continue
+                    ref = row_ref(row, origin)
+                    if ref is None:
+                        report["source_unavailable_results"] += 1
+                        continue
                     rejected[key] = {"reason": reason, "first_seen_at": S.now(), "attempts": 1,
-                        "raw_sha256": key, "origin": origin,
-                        "source_ref": row_ref(row, origin)}
+                        "raw_sha256": S.digest(row), "origin": origin, "identity_version":2,
+                        "rejection_scope":rejection_scope,
+                        "source_ref": ref}
                 else:
-                    old["attempts"] += 1
+                    old["attempts"] = old.get("attempts",1)+1
                     old["last_seen_at"] = S.now()
+                    old["last_observed_sha256"] = S.digest(row)
+                    old["last_reason"] = reason
                 S.atomic(path, state)
                 continue
             key = result_key(row)
@@ -254,9 +560,17 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
                     conflict_key = S.digest(stable)
                     old = rejected.get(conflict_key)
                     if old is None:
+                        if len(rejected)>=MAX_REJECTIONS:
+                            report["invalid_unretained"]+=1
+                            report["source_identity_conflicts"].append({"result_key":key,"fields":conflicts})
+                            continue
+                        ref = row_ref(row, origin)
+                        if ref is None:
+                            report["source_unavailable_results"] += 1
+                            continue
                         rejected[conflict_key] = {"reason": "source_identity_conflict", "fields": conflicts,
                             "result_key": key, "first_seen_at": S.now(), "raw_sha256": S.digest(row),
-                            "source_ref": row_ref(row, origin), "attempts": 1}
+                            "source_ref": ref, "attempts": 1}
                     else:
                         old.update(attempts=old.get("attempts", 1)+1, last_seen_at=S.now())
                     report["source_identity_conflicts"].append({"result_key": key, "fields": conflicts})
@@ -271,17 +585,29 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
                 conflict_key = S.digest(stable)
                 old = rejected.get(conflict_key)
                 if old is None:
+                    if len(rejected)>=MAX_REJECTIONS:
+                        report["invalid_unretained"]+=1
+                        report["source_identity_conflicts"].append({"result_key":key,"fields":conflicts})
+                        continue
+                    ref = row_ref(row, origin)
+                    if ref is None:
+                        report["source_unavailable_results"] += 1
+                        continue
                     rejected[conflict_key] = {"reason": "historical_identity_conflict", "fields": conflicts,
                         "result_key": key, "first_seen_at": S.now(), "raw_sha256": S.digest(row),
-                        "source_ref": row_ref(row, origin), "attempts": 1}
+                        "source_ref": ref, "attempts": 1}
                 else:
                     old.update(attempts=old.get("attempts", 1)+1, last_seen_at=S.now())
                 report["source_identity_conflicts"].append({"result_key": key, "fields": conflicts})
                 S.atomic(path, state)
                 continue
+            ref = row_ref(row, origin)
+            if ref is None:
+                report["source_unavailable_results"] += 1
+                continue
             receptions[key] = {"identity": stable, "event": row, "received_at": S.now(),
                 "origin": origin, "first_event_sha256": S.digest(row),
-                "source_ref": row_ref(row, origin),
+                "source_ref": ref,
                 "status": "DURABLY_RECEIVED", "application": "NOT_APPLIED"}
             S.atomic(path, state)
             report["durably_received"] += 1
@@ -296,13 +622,16 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
                     and {r["run_id"] for r in rows if valid_result(r)} <= {s.get("run_id") for s in sources}
                     and type(hub.get("generated_at")) is str
                     and not report["invalid_results"] and not report["source_identity_conflicts"]
-                    and not report["source_bound_unresolved"])
+                    and not report["source_bound_unresolved"] and not report["source_fault"]
+                    and not report["source_unavailable_results"] and not report["legacy_pending_unresolved"])
         transport = state.setdefault("transport", {})
         transport.update(mode="FULL_PROJECTION_RESCAN_NO_SEQUENCE_SKIP",
-                         last_checked_at=S.now(), last_snapshot_sha256=S.digest(raw),
+                         last_checked_at=S.now(), last_snapshot_sha256=S.digest(raw) if raw is not None else None,
                          needs_rescan=True, global_coverage="UNKNOWN_NO_FULL_STREAM_PAGINATION_V1",
                          visible_snapshot_complete=complete)
-        report["reception_status"] = ("SOURCE_BOUND_UNRESOLVED" if report["source_bound_unresolved"]
+        report["reception_status"] = ("SOURCE_BOUND_UNRESOLVED" if (report["source_bound_unresolved"]
+                                      or report["source_fault"] or report["source_unavailable_results"]
+                                      or report["legacy_pending_unresolved"] or report["invalid_unretained"])
                                       else "VISIBLE_ROWS_DURABLY_CLASSIFIED")
         if complete:
             try:
@@ -323,6 +652,11 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
         for key, received in receptions.items():
             row = received["event"]
             advance_cursor(state, row["run_id"])
+            if key in blocked_legacy:
+                followups[key] = {**followups.get(key,{}), "status":"WAITING_IDENTITY_EVIDENCE",
+                    "reason":"legacy_pending_parent_type", "checked_at":S.now()}
+                S.atomic(path,state)
+                continue
             original = state["result_events"].get(key)
             historical_wait = bool(original and original.get("result") == "NO_UNTRIED_FROZEN_IS_CANDIDATE")
             if original and not historical_wait:

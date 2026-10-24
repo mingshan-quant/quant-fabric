@@ -38,9 +38,18 @@ research_result_schema research_result_identity research_result_fields research_
 research_result_decision_or_reference research_result_time_order research_result_body_hash
 research_result_aware_now research_result_nonce_replay research_result_receipt_integrity
 research_result_transport_time_window research_result_capacity_reached
-retention_protected_set_full retention_selection_writer_inventory_required
+intake_capacity_protected_set_full retention_selection_writer_inventory_required
 retention_selection_writer_inventory_changed retention_selection_writer_inventory_unknown
+retention_selection_writer_source_changed retention_consumer_unreadable retention_selection_changed
 """.split())
+CAPACITY_REASONS = frozenset(("intake_capacity_reached", "research_result_capacity_reached",
+                              "intake_capacity_protected_set_full"))
+# These fixed server-side state failures do not make the signed package invalid.
+# Retry with the existing bounded backoff; no automatic ledger repair or reset.
+SERVER_STATE_REASONS = frozenset(("retention_selection_writer_inventory_required",
+    "retention_selection_writer_inventory_changed", "retention_selection_writer_inventory_unknown",
+    "retention_selection_writer_source_changed", "retention_consumer_unreadable",
+    "retention_selection_changed", "research_result_transport_time_window"))
 
 
 def _unique_pairs(pairs):
@@ -82,8 +91,10 @@ def safe_upload_error(exc):
             exc.close()
         except Exception:
             pass
-    if code == 422 and reason in ("intake_capacity_reached", "research_result_capacity_reached", "retention_protected_set_full"):
+    if code == 422 and reason in CAPACITY_REASONS:
         category = "CAPACITY"
+    elif code == 422 and reason in SERVER_STATE_REASONS:
+        category = "SERVER_STATE_WAIT"
     elif code in (408, 425, 429) or code >= 500:
         category = "TRANSIENT_HTTP"
     elif code in (401, 403):
@@ -160,7 +171,7 @@ def requeue_one(root, package_id, *, expected_outbox_sha256, expected_archive_sh
             raise ValueError("recovery_history_bound")
         if mode == "capacity_released":
             detail = row.get("last_error_detail", {})
-            if detail.get("http_status") != 422 or detail.get("reason") != "intake_capacity_reached":
+            if detail.get("http_status") != 422 or detail.get("reason") not in CAPACITY_REASONS:
                 raise ValueError("recovery_capacity_not_proven")
         elif (row.get("last_error") != "422" or row.get("error_history")
               or any(x.get("mode") == mode for x in history)):

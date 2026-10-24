@@ -245,19 +245,30 @@ def data_identity(root, rules):
 def unresolved_feedback(root):
     """Read the existing atomically replaced state; never invert feedback/core locks."""
     state = load(Path(root) / "state/feedback_consumed.json", {})
+    if type(state) is not dict:
+        return True
     followups = state.get("successor_followups", {})
+    if type(followups) is not dict or any(type(f) is not dict for f in followups.values()):
+        return True
     pending = state.get("pending_result")
     if pending:
+        if type(pending) is not dict:
+            return True
         event = pending.get("event", {})
+        if type(event) is not dict:
+            return True
         key = digest([event.get("run_id"), "ROUND_CLOSED", event.get("trade_id")])
         if followups.get(key, {}).get("status") not in {"SUCCESSOR_RESERVED", "NO_ACTION_DIAGNOSTIC"}:
             return True
-    if any(f.get("status") in {"RESERVATION_INTENT", "WAITING_LEGAL_CANDIDATE", "WAITING_READY_CAPACITY"}
+    if any(type(f) is not dict or f.get("status") in {"RESERVATION_INTENT", "WAITING_LEGAL_CANDIDATE", "WAITING_READY_CAPACITY"}
            for f in followups.values()):
+        return True
+    events = state.get("result_events", {})
+    if type(events) is not dict or any(type(e) is not dict for e in events.values()):
         return True
     return any(e.get("result") == "NO_UNTRIED_FROZEN_IS_CANDIDATE"
                and followups.get(k, {}).get("status") not in {"SUCCESSOR_RESERVED", "NO_ACTION_DIAGNOSTIC"}
-               for k, e in state.get("result_events", {}).items())
+               for k, e in events.items())
 
 def keep_validation_options(root, state, rules, data):
     """Original frozen KEEP -> same-parameter reserved OOS, once. Never tune OOS."""

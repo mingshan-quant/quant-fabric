@@ -236,9 +236,11 @@ class ReceptionTests(unittest.TestCase):
 
     def test_replaced_raw_source_is_retry_not_invented_wire_provenance(self):
         S.atomic_bytes(self.root/'inbox/hub_status.json', S.canonical(document([result_event(2)])), 50000)
-        with self.assertRaisesRegex(ValueError,'feedback_source_changed_retry_full_get'):
-            F.consume(self.root, document([result_event(1)]), self.wait)
-        self.assertFalse((self.root/'state/feedback_consumed.json').exists())
+        report=F.consume(self.root, document([result_event(1)]), self.wait)
+        self.assertEqual(report['source_fault'],'feedback_source_changed_retry_full_get')
+        self.assertEqual(report['durably_received'],0)
+        self.assertFalse(self.state()['receptions'])
+        self.assertNotIn('first_full_get',self.state())
 
     def test_current_get_rejects_forged_contract_fields_without_starvation(self):
         changes = [dict(mode='LIVE'), dict(event_type='WRONG'), dict(pair='DOGE/USDT:USDT'),
@@ -327,17 +329,18 @@ class ReceptionTests(unittest.TestCase):
         self.assertEqual(len(self.state()['rejected_results']),2)
         self.assertEqual(self.state()['pending_result']['event'],event)
 
-    def test_legacy_source_archive_capacity_cannot_starve_already_saved_current_get(self):
+    def test_legacy_source_at_file_capacity_is_consolidated_without_starving_current_get(self):
         folder = self.root/'state/feedback_sources';folder.mkdir()
         for n in range(F.MAX_SOURCES-1):
-            (folder/(str(n)+'.json')).write_bytes(b'{}')
+            raw=S.canonical({'fixture':n})
+            (folder/(S.digest(raw)+'.json')).write_bytes(raw)
         event = result_event(88,'older')
         put(self.root/'state/feedback_consumed.json',{'pending_result':{'event':event}})
         report = F.consume(self.root,document([result_event(1),result_event(2)]),self.wait)
         self.assertEqual(report['received_from_current_get'],2)
-        self.assertEqual(report['received_from_legacy_pending'],0)
-        self.assertEqual(report['source_bound_unresolved'][0]['source_error'],'feedback_source_budget')
-        self.assertEqual(len(list(folder.iterdir())),F.MAX_SOURCES)
+        self.assertEqual(report['received_from_legacy_pending'],1)
+        self.assertFalse(report['source_bound_unresolved'])
+        self.assertLess(len(list(folder.iterdir())),F.MAX_SOURCES)
         self.assertEqual(self.state()['pending_result']['event'],event)
 
     def test_control_state_write_and_restore_share_the_actual_524288_boundary(self):
@@ -366,14 +369,15 @@ class ReceptionTests(unittest.TestCase):
             S.atomic_bytes(path,b'too large',5)
         self.assertEqual(path.read_bytes(),b'old')
 
-    def test_source_budget_backpressures_without_ack_or_deleting_originals(self):
+    def test_unknown_source_inventory_backpressures_without_ack_or_deleting_originals(self):
         folder = self.root/'state/feedback_sources';folder.mkdir()
         for n in range(F.MAX_SOURCES):
             (folder/(str(n)+'.json')).write_bytes(b'{}')
-        with self.assertRaisesRegex(ValueError,'feedback_source_budget'):
-            F.consume(self.root,document([result_event()]),self.wait)
+        report=F.consume(self.root,document([result_event()]),self.wait)
+        self.assertEqual(report['source_fault'],'feedback_source_directory')
+        self.assertEqual(report['durably_received'],0)
         self.assertEqual(len(list(folder.iterdir())),F.MAX_SOURCES)
-        self.assertFalse((self.root/'state/feedback_consumed.json').exists())
+        self.assertFalse(self.state()['receptions'])
 
 if __name__ == '__main__':
     unittest.main()
