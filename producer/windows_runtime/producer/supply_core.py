@@ -471,6 +471,12 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None):
                 historical = []
             if historical:
                 return historical
+            if pending:
+                # A feedback-specific wait is not a factory-wide idle event.
+                # Existing jobs remain owned by the original loop; their RUN
+                # projection must survive SideWork checking another lineage.
+                save_state(root, state)
+                return []
             state.update(action="IDLE_FROZEN_RANGE_EXHAUSTED", checked_at=now(),
                 wait_reason="Frozen IS exhausted; no untried same-parameter OOS validation qualified by original KEEP rule.",
                 release_condition="Qualified completed IS KEEP or separately verified new frozen input/range version",

@@ -457,6 +457,31 @@ print("| Absolute profit | -1.2 USDT |")
         self.assertEqual(S.jobs(self.root),[])
         self.assertEqual(len(self.replenish()),3)
 
+    def test_waiting_feedback_does_not_overwrite_active_historical_projection(self):
+        self.activate()
+        jobs = self.replenish()
+        S.update_job(self.root, jobs[0]["candidate_hash"], status="RESEARCHING")
+        state = S.load(self.root/"state/continuation.json")
+        state.update(action="RUN", current_item=jobs[0]["item"])
+        S.atomic(self.root/"state/continuation.json", state)
+        before = S.jobs(self.root)
+        with patch.object(I,"make_plan",return_value={"ready":False,"reason":"WAIT_TWO_UNUSED_CLOSED_UTC_DAYS"}), \
+             patch.object(S,"catalogue",return_value=([],self.rules,{})):
+            self.assertEqual(S.replenish(self.root,parent_feedback={"result_key":"actual-waiting-result"}),[])
+        after = S.load(self.root/"state/continuation.json")
+        self.assertEqual(after["action"], "RUN")
+        self.assertEqual(after["current_item"], jobs[0]["item"])
+        self.assertEqual(S.jobs(self.root), before)
+        self.assertTrue(all(job.get("parent_feedback") is None for job in S.jobs(self.root)))
+
+    def test_waiting_feedback_without_active_jobs_keeps_real_idle_projection(self):
+        self.activate()
+        with patch.object(I,"make_plan",return_value={"ready":False,"reason":"WAIT_TWO_UNUSED_CLOSED_UTC_DAYS"}), \
+             patch.object(S,"catalogue",return_value=([],self.rules,{})):
+            self.assertEqual(S.replenish(self.root,parent_feedback={"result_key":"actual-waiting-result"}),[])
+        self.assertEqual(S.jobs(self.root), [])
+        self.assertEqual(S.load(self.root/"state/continuation.json")["action"], "IDLE_FROZEN_RANGE_EXHAUSTED")
+
     def test_legacy_runner_still_four_stages_and_original_source(self):
         param="Legacy";raw=S.render(H.frozen_row("trend"),param).encode()
         (self.root/"strategies/qfthin_legacy.py").write_bytes(raw)
