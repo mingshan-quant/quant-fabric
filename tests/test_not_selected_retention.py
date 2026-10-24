@@ -69,11 +69,13 @@ class NotSelected(unittest.TestCase):
                     c.execute('SELECT * FROM events ORDER BY id').fetchall(),
                     c.execute('SELECT * FROM payload_retirements ORDER BY digest').fetchall())
 
-    def test_production_scope_is_exact_eight_plus_one_main_pins(self):
+    def test_production_scope_is_exact_eight_plus_two_main_pins(self):
         original = {'e28ac759c544f7e0c32ac5702ee7d27b13ef5159a3de16e5f5bb182314158da1', '57bb2142cd8d71f3c85014c63180207a5f35d61533ac31b5c581d7ae9b3c483a', '8f933df495e5a09def7b4dac1a3b63b7d2a0d204d9748c55472d2144a454888a', 'f685f01316e476619c62b9ae1dc6c9ebf95d7330bddd6809789ebe1c70a8ef67', '51a958fe1ebb6ac3bb06d3e60bc3cd0fc7ebce6457e6ffdd0e194c979e68f0d3', '6582ec4cde56f91c85b40c706ae65581a93582af2fff45b946a03e065071c414', 'af4fa8e762c17954017771e6be6cf4b5e1ba074017620410241ad63aa89e11c2', '424b9f4908ce29cc5206e0675fb5ba2277753898c1bbe9bf55a559aea04e11d5'}
         added_digest = 'cbb60b434f5536b4f25b60b83624014f49b54d6e117640eba8490154aa84b2c1'
-        self.assertEqual(set(self.production_mapping), original | {added_digest})
-        self.assertEqual(len(self.production_mapping), 9)
+        p11_digest = 'f0b349da37e63e7eb2d48e7b283f83e5768ff46cbc60f7a03c2644963c22d118'
+        self.assertEqual(set(self.production_mapping), original | {added_digest, p11_digest})
+        self.assertEqual(len(self.production_mapping), 10)
+        self.assertEqual(self.production_mapping[p11_digest], {'archive_sha256': 'a7e0b1c6c62f0138b803aa3334e8b05ebfd1ed60fba39352dc7a5ffc814a2148', 'archive_bytes': 2726, 'record_sha256': '27a1a8e16d7777bd3e7da44c61aa00167f34182c5132eac6c49831abf0ef07d6', 'consumer_evidence_sha256': '67c9c1cb12ae58d5c544d2c3588b69b7ad56f5c9b3de12c5aff903d78f7a90d8'})
         self.assertNotIn(self.digest, self.production_mapping)
         self.assertFalse(set(self.production_mapping) & {p['replacement'] for p in R.ALLOWED_SUPERSEDED.values()})
         for digest in original:

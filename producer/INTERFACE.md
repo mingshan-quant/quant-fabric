@@ -68,6 +68,10 @@ Git只留代码/小测试/接口/模板，不保整包；D保候选绑定、去�
 
 签名GET用`X-QF-Read-Envelope`头携严格规范JSON，恰为`schema_version,domain,method,path,query,producer_id,generated_at,nonce,signature`；整数`schema_version=1`、`domain=qf.research.read.v1`、`method=GET`、`query=''`，`path`逐字绑定实际完整路径（工件含固定commit及文件名），nonce为32位小写hex，UTC/Z时刻须`0≤server_now-generated_at≤300秒`，未来时刻拒绝。以已登记producer公钥复用`contract_v1.canonical/verify`，不借214/Worker Bearer，不消耗或复用配对nonce。只读签名在时窗内可重复读取，不产生登记/派工/消费；注册未完成回`producer_registration_pending`，本地页面与公开索引交付不等待注册。私钥/账户密钥不进页面/URL/索引；GET响应不代B文件hash及离线校验ACK。新增`executor/read_projection_v1.py`只读路由须显式接原工厂，投影构造/配置失败仅使观测不可用，原生产工厂继续。
 
+绑定consumer账时，`orders.events`是最多16条最近订单状态修订，不是总订单数；同对象另列`view_kind=RECENT_ORDER_STATE_REVISIONS`、`limit/returned/truncated`、原`total_state_revisions`及`unique_order_count`。计数只涵盖已绑定本producer的本次投影run，按run/订单ID去重；严格原账扫描上限4096修订，越界/坏源计数保持UNKNOWN，不从列表长度推总数。完整原账、原生平仓结果和风险/未知源保留。50,000B帽按实际排序紧凑UTF-8加单LF计算，最终含工程回执的响应仍受同帽约束，超限503，不删业务结果强行成功。
+
+仅consumer绑定状态响应附`api_source_commit`，取该路由与工件索引共用的固定加载闭包值；它表示此API声明的发布来源，不单独证明Root进程实际加载代码。源时刻不因版本字段或采集刷新；未绑定consumer的已发布小样保持原形状，缺版本字段不得猜填。
+
 B页面消费现有JSONL、Hub投影和Main固定Git索引，每60秒增量、超时/退避、单实例、临时文件后替换；坏源隔离并保最后快照/原证时间，页面每次刷新重查陈旧。服务仅`127.0.0.1`且只白名单`index.html/status.json/固定静态资源`，核越界与链接跳出、HTML转义；不得把qf_thin/handoff/keys作网站根，不能发令/下单。停展示进程不应停止生产，实际本机URL/桌面入口/停启方式/截图、反例/独立冷读及资源开销由B回证；页面通过不计一楼通过。
 
 节点公开配置只记逻辑角色/实例身份、路径/解释器、Hub/CA及密钥位置引用、端口/刷新期，秘密留原私密文件。Windows启动适配隔离；本轮只交迁移清单。将来Mini只迁已验源码、必要数据/裁决账/策略包和脱敏配置，重建固定arm64环境/独立身份配对/同输入回归，不复制Windows `.venv`、junction、私钥或缓存整树。
