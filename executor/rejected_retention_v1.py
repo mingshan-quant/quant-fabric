@@ -575,13 +575,20 @@ def _selection_refs(policy):
 
 
 @contextmanager
-def turnover_consumer_lock(policy):
+def turnover_consumer_lock(policy, *, nonblocking=False):
     """Exact same consumer-before-intake order as Consumer.prepare."""
     root = _safe_path(policy['consumer_directory'], directory=True)
     db = _safe_path(root / 'consumer.sqlite3')
-    with closing(sqlite3.connect(db.as_uri()+'?mode=rw', uri=True, timeout=5,
+    with closing(sqlite3.connect(db.as_uri()+'?mode=rw', uri=True, timeout=0 if nonblocking else 5,
                                 isolation_level=None)) as c:
-        c.execute('PRAGMA trusted_schema=OFF'); c.execute('BEGIN IMMEDIATE')
+        c.execute('PRAGMA trusted_schema=OFF')
+        try:
+            c.execute('BEGIN IMMEDIATE')
+        except sqlite3.OperationalError as exc:
+            code = getattr(exc, 'sqlite_errorcode', None)
+            if nonblocking and type(code) is int and code & 255 in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                raise ContractError('retention_consumer_busy_retry') from None
+            raise
         try:
             columns = {r[1] for r in c.execute('PRAGMA table_info(runs)')}
             if not {'digest', 'run_id', 'status', 'prepared_at', 'record'}.issubset(columns):

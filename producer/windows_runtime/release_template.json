@@ -25,8 +25,8 @@
       "git_relative_path": "producer/windows_runtime/producer/pack_new.py",
       "old_bytes": 23116,
       "old_sha256": "04c8fcf6f37fc67ae2c8e584ec971e703126c212cb0aae14e62d505566b8e1ca",
-      "new_bytes": 25007,
-      "new_sha256": "1efd8e2bce512b006ebcbdde48aba9df763ce83ec80745b69fcd07912569e503",
+      "new_bytes": 26156,
+      "new_sha256": "68abdd55bea9773e32894c084f2faf6bf1e24c400b2265b04a6a6a3c87e8789c",
       "operation": "replace_cas"
     },
     {

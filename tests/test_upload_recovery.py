@@ -127,6 +127,24 @@ class UploadRecoveryTests(unittest.TestCase):
             self.due(); self.send(http_error(reason="possibly-full-unknown")[0])
         self.assertEqual(self.current()["status"], "NEEDS_REPAIR")
         self.assertEqual(self.current()["last_error_detail"]["reason"], "UNKNOWN")
+
+    def test_audited_server_state_literals_do_not_invalidate_the_signed_package(self):
+        # Fixed server literals from rejected_retention_v1/research_result_v1,
+        # not a loop over the implementation's classification set.
+        for reason in ("retention_ledger_inconsistent", "retention_backup_missing",
+                       "retention_backup_hash", "retention_backup_size",
+                       "retention_backup_extra_pending", "retention_backup_conflict",
+                       "retention_consumer_schema_unknown", "retention_selection_schema_unknown",
+                       "retention_inventory_bound", "research_result_storage_unknown",
+                       "research_result_storage_schema_unknown", "research_result_storage_integrity"):
+            with self.subTest(reason=reason):
+                original = Path(self.row['zip']).read_bytes()
+                for _ in range(3):
+                    self.due()
+                    result, _ = self.send(http_error(reason=reason)[0])
+                    self.assertEqual(result['state'], 'RETRY')
+                self.assertEqual(self.current()['last_error_detail']['category'], 'SERVER_STATE_WAIT')
+                self.assertEqual(Path(self.row['zip']).read_bytes(), original)
     def test_status_classification(self):
         for code, category in ((401, "AUTH"), (403, "AUTH"), (429, "TRANSIENT_HTTP"),
                                (408, "TRANSIENT_HTTP"), (425, "TRANSIENT_HTTP"),

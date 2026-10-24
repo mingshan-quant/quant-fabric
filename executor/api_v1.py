@@ -44,6 +44,8 @@ def router(store: Intake, discovery=None) -> APIRouter:
         try:
             return operation(raw)
         except ContractError as e:
+            if str(e) in ('intake_admission_busy_retry', 'retention_consumer_busy_retry', 'intake_turnover_busy_retry'):
+                raise HTTPException(status_code=503, detail=str(e), headers={'Retry-After': '5'}) from None
             raise HTTPException(status_code=422, detail=str(e)) from None
         except ImportError:
             raise HTTPException(status_code=503, detail="ed25519_dependency_unavailable") from None

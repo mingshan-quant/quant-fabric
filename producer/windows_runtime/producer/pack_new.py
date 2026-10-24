@@ -41,6 +41,10 @@ research_result_transport_time_window research_result_capacity_reached
 intake_capacity_protected_set_full retention_selection_writer_inventory_required
 retention_selection_writer_inventory_changed retention_selection_writer_inventory_unknown
 retention_selection_writer_source_changed retention_consumer_unreadable retention_selection_changed
+retention_backup_extra_pending retention_backup_conflict retention_consumer_directory_reference
+retention_consumer_schema_unknown retention_consumer_reference retention_consumer_inventory_required
+retention_selection_inventory_required retention_selection_schema_unknown retention_inventory_bound
+research_result_storage_unknown research_result_storage_schema_unknown research_result_storage_integrity
 """.split())
 CAPACITY_REASONS = frozenset(("intake_capacity_reached", "research_result_capacity_reached",
                               "intake_capacity_protected_set_full"))
@@ -49,7 +53,16 @@ CAPACITY_REASONS = frozenset(("intake_capacity_reached", "research_result_capaci
 SERVER_STATE_REASONS = frozenset(("retention_selection_writer_inventory_required",
     "retention_selection_writer_inventory_changed", "retention_selection_writer_inventory_unknown",
     "retention_selection_writer_source_changed", "retention_consumer_unreadable",
-    "retention_selection_changed", "research_result_transport_time_window"))
+    "retention_selection_changed", "research_result_transport_time_window",
+    "retention_ledger_inconsistent", "retention_database_path_unknown",
+    "retention_recovery_unknown_entry", "retention_backup_size", "retention_backup_missing",
+    "retention_backup_hash", "retention_backup_extra_pending", "retention_backup_conflict",
+    "retention_path_or_symlink", "retention_path_unavailable", "retention_path_owner_or_mode",
+    "retention_consumer_directory_reference", "retention_consumer_schema_unknown",
+    "retention_consumer_reference", "retention_consumer_inventory_required",
+    "retention_selection_inventory_required", "retention_selection_schema_unknown",
+    "retention_inventory_bound", "research_result_storage_unknown",
+    "research_result_storage_schema_unknown", "research_result_storage_integrity"))
 
 
 def _unique_pairs(pairs):

@@ -165,5 +165,30 @@ class Delivery(unittest.TestCase):
         self.assertNotIn('receipt',row)
         self.assertEqual(row['last_error_detail']['reason'],'receipt_schema')
 
+    def test_repeated_hub_storage_fault_retries_same_result_with_fresh_transport(self):
+        from test_upload_recovery import http_error
+        self.ready(); queued=self.queue()
+        path=next((self.root/'outbox').glob('*.result-queued'))
+        original=(self.root/'items'/self.job['item']/'result.json').read_bytes()
+        requests=[]
+        for reason in ('research_result_storage_unknown', 'research_result_storage_schema_unknown',
+                       'research_result_storage_integrity'):
+            class Fault:
+                def open(inner, request, timeout):
+                    requests.append(request.data)
+                    raise http_error(reason=reason)[0]
+            for _ in range(3):
+                row=S.load(path);row['next_attempt_epoch']=0;S.atomic(path,row)
+                result=D.upload_once(self.root,opener=Fault,signer=self.key)
+                self.assertEqual(result['state'],'RETRY')
+                self.assertEqual(S.load(path)['result_sha256'],queued['result_sha256'])
+        self.assertEqual(len(requests),len(set(requests)))
+        self.assertEqual((self.root/'items'/self.job['item']/'result.json').read_bytes(),original)
+        row=S.load(path);row['next_attempt_epoch']=0;S.atomic(path,row)
+        result=D.upload_once(self.root,opener=self.opener([]),signer=self.key)
+        self.assertEqual(result['state'],'VERIFIED')
+        with self.hub.connect() as conn:
+            self.assertEqual(conn.execute('SELECT COUNT(*) FROM research_results_v1').fetchone()[0],1)
+
 
 if __name__=='__main__': unittest.main(verbosity=2)
