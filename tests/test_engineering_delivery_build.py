@@ -20,6 +20,10 @@ class Build(unittest.TestCase):
         self.root = Path(self.tmp.name).resolve(); self.repo = self.root / "repo"; self.repo.mkdir()
         self.git("init", "-q"); self.git("config", "user.name", "Synthetic")
         self.git("config", "user.email", "synthetic@example.invalid")
+        # This disposable fixture must not leave background Git maintenance
+        # writing objects while TemporaryDirectory performs its final cleanup.
+        self.git("config", "gc.auto", "0")
+        self.git("config", "maintenance.auto", "false")
         for name in module.CLIENT_FILES:
             p = self.repo / name; p.parent.mkdir(parents=True, exist_ok=True); p.write_text("# SYNTHETIC\n")
         p = self.repo / "producer/source_file_policy.template.json"
