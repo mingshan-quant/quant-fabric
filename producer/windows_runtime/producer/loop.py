@@ -39,7 +39,7 @@ class SideWork:
         from consume_feedback import consume
         from pack_new import upload_once
         try:
-            hub = refresh(self.root)
+            hub = refresh(self.root, accept_gzip=True)
             report = consume(self.root, hub)
             S.observe(self.root, hub_feedback=report)
         except Exception as exc:

@@ -232,7 +232,7 @@ class RealASGI(Bridge):
             serialization.PrivateFormat.PKCS8,serialization.NoEncryption()))
         put(self.root/'handoff/HANDOFF.json',{'producer_id':PRODUCER})
 
-    def refresh_actual(self):
+    def refresh_actual(self, action=None):
         owner=self
         class Reply:
             def __init__(self,status,wire,headers):
@@ -251,7 +251,21 @@ class RealASGI(Bridge):
             @staticmethod
             def now(tz):return NOW
         with patch.object(refresh,'opener',return_value=Opener()),patch.object(refresh,'datetime',Clock):
-            return refresh.refresh(self.root,accept_gzip=True)
+            return action() if action is not None else refresh.refresh(self.root,accept_gzip=True)
+
+    def test_actual_sidework_opts_in_and_consumes_original_gzip_wire(self):
+        from types import SimpleNamespace
+        actual_consume=F.consume
+        with patch.dict(sys.modules,{'supply_core':S,'refresh_hub_status':refresh,'consume_feedback':F,
+                'pack_new':SimpleNamespace(upload_once=lambda root: {'state':'TEST_NO_UPLOAD'}),
+                'result_delivery':SimpleNamespace(upload_once=lambda root: {'state':'TEST_NO_UPLOAD'})}):
+            loop=module('gzip_bridge_actual_loop',ROOT/'producer/windows_runtime/producer/loop.py')
+            with patch.object(F,'consume',side_effect=lambda root,hub:actual_consume(root,hub,self.wait)):
+                self.refresh_actual(lambda:loop.SideWork(self.root).tick())
+        self.assertEqual(len(self.state()['receptions']),7)
+        original=self.state()['first_full_get']
+        self.assertEqual(original['representation'],J.GZIP_REP)
+        self.assertEqual(F.read_source(self.root,original),(self.root/J.WIRE_REF).read_bytes())
 
     def test_signed_real_asgi_refresh_consume_seven_and_exact_wire_source(self):
         doc=self.refresh_actual();wire=(self.root/J.WIRE_REF).read_bytes();logical=(self.root/J.LOGICAL_REF).read_bytes()
