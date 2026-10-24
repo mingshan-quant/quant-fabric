@@ -147,6 +147,11 @@ class WorkerPermit:
             c.execute("UPDATE account_native_requests SET phase='UNKNOWN',reason='ORIGINAL_ORDER_UNKNOWN_NO_RESUBMIT' WHERE client_id=? AND phase='CREATE_ATTEMPTED'",(client_id,))
 
     def cancel_return(self,order_id,pair,before,after):
+        lifecycle=getattr(self,'_model_delete_context',None)
+        active=lifecycle.get() if lifecycle is not None else None
+        if active is not None and active['order_id']==order_id and active['pair']==pair:
+            need(active['cancel'] is None,'account_model_cancel_ambiguous')
+            active['cancel']={'before':bounded_order_copy(before),'after':bounded_order_copy(after)}
         # A missing/partial/unknown return never creates proof or releases an intent.
         if not cancel_pair(before,after,order_id,pair):return False
         with closing(sqlite3.connect(self.db)) as c,c:
@@ -180,6 +185,52 @@ class WorkerPermit:
             c.execute('INSERT INTO account_native_cancel_terminal VALUES(?,?,?)',(order_id,client,receipt))
         return True
 
+    def model_delete_terminal(self,context,current,sdk_pins):
+        """Durable model evidence BEFORE the same original Trade.delete.
+
+        Raw prefetch values are preserved, including a nonzero value. This
+        attests no economic posting in the pinned TEST model, never venue fill.
+        """
+        before=context['model_before'];cancel=context['cancel'];oid=context['order_id']
+        need(self.cfg.get('terminal_model_delete_v2') is True
+             and self.cfg['environment']=='TEST' and self.binding['mode']=='DRYRUN'
+             and context['replacing'] is False and before==current
+             and unposted_model(before,oid,context['pair'])
+             and cancel is not None and cancel_model_pair(cancel['before'],cancel['after'],oid,context['pair'])
+             and sdk_pins==MODEL_DELETE_SDK_FILES,'account_original_model_delete_required')
+        with closing(sqlite3.connect(self.db)) as c,c:
+            c.execute('PRAGMA synchronous=FULL');c.execute('BEGIN IMMEDIATE')
+            rows=c.execute('SELECT client_id,body,phase FROM account_native_requests WHERE order_id=?',(oid,)).fetchall()
+            need(len(rows)==1,'account_model_original_client_required')
+            client,raw,phase=rows[0];body=json.loads(raw)
+            bindings=c.execute("SELECT order_id FROM order_bindings WHERE pair=? AND signal_at=? AND kind='ENTRY' LIMIT 3",(body['pair'],body['signal_at'])).fetchall()
+            need(phase in ('ORDER_RETURNED','UNKNOWN') and bindings==[(oid,)]
+                 and body['pair']==context['pair'] and body['run_id']==self.binding['run_id']
+                 and body['package_sha256']==self.binding['package_sha256'], 'account_model_original_binding')
+            old=c.execute('SELECT client_id,body FROM account_native_cancel_terminal WHERE order_id=?',(oid,)).fetchone()
+            if old:
+                # Keep an already valid v1 or v2 fact byte-for-byte; never
+                # rewrite history merely to upgrade this proof representation.
+                previous=json.loads(old[1])
+                need(old[0]==client and previous['order_id']==oid
+                     and previous['client_order_id']==client and previous['run_id']==body['run_id']
+                     and previous['package_sha256']==body['package_sha256'], 'account_model_proof_conflict')
+                return True
+            proof={'schema_version':2,'source':'ORIGINAL_TEST_MODEL_DELETE',
+                'scope':self.scope,'client_order_id':client,'order_id':oid,
+                'run_id':body['run_id'],'package_sha256':body['package_sha256'],
+                'execution_version':body['execution_version'],'signal_at':body['signal_at'],
+                'pair':body['pair'],'side':'buy','observed_at':stamp(self.clock()),
+                'before':cancel['before'],'after':cancel['after'],
+                'before_sha256':h(cancel['before']),'after_sha256':h(cancel['after']),
+                'model_before':before,'model_delete':current,'model_sha256':h(current),
+                'sdk_sha256':sdk_pins,'delete_route':'FreqtradeBot.handle_cancel_enter/Trade.delete',
+                'phase':'BEFORE_ORIGINAL_DELETE'}
+            raw=encoded(proof);need(len(raw.encode())<=14000,'account_model_proof_bound')
+            need(c.execute('SELECT COUNT(*) FROM account_native_cancel_terminal').fetchone()[0]<128,'account_model_history_bound')
+            c.execute('INSERT INTO account_native_cancel_terminal VALUES(?,?,?)',(oid,client,raw))
+        return True
+
 # Terminal receipts stay in the original EntryGuard SQLite. No new service or
 # order client. A post-cancel dict alone is insufficient: 2026.9 overwrites
 # filled and can fabricate a fallback in cancel_order_with_result.
@@ -200,6 +251,95 @@ def bounded_order_copy(value):
     raw=encoded(value)
     need(len(raw.encode())<=6000,'account_cancel_order_bound')
     return json.loads(raw)
+
+
+MODEL_DELETE_SDK_FILES={'exchange/binance.py': '22e7176a1edaae626fa818c9d295a0e01eaa10cc7f35f7c7a33e6c420f6907ea', 'exchange/exchange.py': 'd37a2ed3eeb1b27ea20d154188f3098489e2f578a8143b54894d9929543dfbfb', 'freqtradebot.py': '74b5acdce9e60e94b00161c17d73813fb38b94b157c0caf4a03fb7cb86ca8294', 'persistence/trade_model.py': '0967c4702b0b57e8fdabeb915d205a7fcfca43b5a224708660b733b7260931c6', 'persistence/wallet_history.py': '5973dbb7aa483015034b3a04a083b6b8ec553066d89bb23239b2315cf875d0a5', 'rpc/rpc_manager.py': 'c60e2178ace29ec3efaad057a30b75adaa057a74cd250f34b8bb09d02527d1fe', 'strategy/interface.py': '5d0faa6da85bd223bcea2281bd173c7ffc54c3a9647ae136e4ebc7d5685dea02', 'wallets.py': '6a4809524fbb3ed44afba98ba8bdc7f4d8b79627c25210585ef86165ae263370', 'worker.py': '9c5a046404f69e061ead72595f8a48f84eb19d9025331f8ff91f3bfebf767f65'}
+
+
+def model_projection(trade,order):
+    def val(v):return None if v is None else str(v)
+    need(len(trade.orders)==1 and trade.orders[0] is order,'account_model_single_original_order')
+    return {'trade_id':trade.id,'pair':trade.pair,'is_open':bool(trade.is_open),
+        'is_short':bool(trade.is_short),'amount':val(trade.amount),
+        'realized_profit':val(trade.realized_profit),'fee_open_cost':val(trade.fee_open_cost),
+        'fee_close_cost':val(trade.fee_close_cost),'successful_entries':trade.nr_of_successful_entries,
+        'order_id':order.order_id,'order_trade_id':order.ft_trade_id,'order_pair':order.ft_pair,
+        'order_side':order.ft_order_side,'order_filled':val(order.filled),
+        'order_is_open':bool(order.ft_is_open),'order_status':order.status}
+
+
+def unposted_model(m,oid,pair):
+    try:
+        fields={'trade_id','pair','is_open','is_short','amount','realized_profit','fee_open_cost',
+                'fee_close_cost','successful_entries','order_id','order_trade_id','order_pair',
+                'order_side','order_filled','order_is_open','order_status'}
+        return (type(m) is dict and set(m)==fields and m['order_id']==oid and m['pair']==m['order_pair']==pair
+            and type(m['trade_id']) is int and type(m['order_trade_id']) is int
+            and m['trade_id']>0 and m['trade_id']==m['order_trade_id'] and m['is_open'] is True and m['is_short'] is False
+            and m['order_side']=='buy' and m['order_is_open'] is True and m['order_status']=='open'
+            and type(m['successful_entries']) is int and m['successful_entries']==0
+            and dec(m['amount'])==dec(m['order_filled'])==dec(m['realized_profit'])==0
+            and m['fee_open_cost'] is None and m['fee_close_cost'] is None)
+    except (KeyError,ValueError,TypeError,ArithmeticError):return False
+
+
+def cancel_model_pair(before,after,oid,pair):
+    try:
+        return (type(before) is dict and type(after) is dict
+            and all(x['id']==oid and x['symbol']==pair and x['side']=='buy' for x in (before,after))
+            and before['status'] in ('open','closed') and after['status']=='canceled'
+            and dec(before['amount'])==dec(after['amount'])>0
+            and 0<=dec(before['filled'])<=dec(before['amount'])
+            and dec(before['filled'])+dec(before['remaining'])==dec(before['amount'])
+            and dec(after['filled'])==0 and dec(after['remaining'])==dec(after['amount']))
+    except (KeyError,ValueError,TypeError,ArithmeticError):return False
+
+
+def model_sdk_identity(bot_type,trade_type):
+    import inspect
+    root=Path(inspect.getfile(bot_type)).resolve().parent
+    need(Path(inspect.getfile(trade_type)).resolve()==root/'persistence/trade_model.py', 'account_model_SDK_class_source')
+    pins={}
+    for rel in MODEL_DELETE_SDK_FILES:
+        p=root/rel;need(p.is_file() and p.resolve()==p and p.stat().st_size<500000,'account_model_SDK_file')
+        pins[rel]=hashlib.sha256(p.read_bytes()).hexdigest()
+    need(pins==MODEL_DELETE_SDK_FILES,'account_model_SDK_source_changed')
+    return pins
+
+
+def install_model_delete_terminal_hooks(bot_type,trade_type,account):
+    """TEST opt-in; observe the exact model delete route without economic edits."""
+    import inspect
+    from contextvars import ContextVar
+    need(account.cfg.get('terminal_model_delete_v2') is True and account.cfg['environment']=='TEST'
+         and account.binding['mode']=='DRYRUN','account_model_TEST_opt_in_required')
+    original=bot_type.handle_cancel_enter;delete=trade_type.delete
+    need(list(inspect.signature(original).parameters)==['self','trade','order','order_obj','reason','replacing']
+         and list(inspect.signature(delete).parameters)==['self'],'account_model_original_signature_changed')
+    pins=model_sdk_identity(bot_type,trade_type)
+    pending=ContextVar('qf_original_model_delete',default=None)
+    need(not hasattr(account,'_model_delete_context'),'account_model_hooks_already_installed')
+    account._model_delete_context=pending
+    def observed_enter(bot,trade,order,order_obj,reason,replacing=False):
+        need(bot.config.get('dry_run') is True and bot.exchange._config.get('dry_run') is True,'account_model_live_forbidden')
+        if (replacing is not False or len(trade.orders)!=1 or trade.orders[0] is not order_obj
+                or trade.pair not in account.binding['pairs']):
+            return original(bot,trade,order,order_obj,reason,replacing)
+        model=model_projection(trade,order_obj)
+        if not unposted_model(model,order_obj.order_id,trade.pair):
+            return original(bot,trade,order,order_obj,reason,replacing)
+        context={'trade':trade,'order':order_obj,'order_id':order_obj.order_id,
+                 'pair':trade.pair,'replacing':replacing,'model_before':model,'cancel':None}
+        token=pending.set(context)
+        try:return original(bot,trade,order,order_obj,reason,replacing)
+        finally:pending.reset(token)
+    def observed_delete(trade):
+        context=pending.get()
+        if context is not None and context['trade'] is trade:
+            account.model_delete_terminal(context,model_projection(trade,context['order']),pins)
+        return delete(trade)
+    bot_type.handle_cancel_enter=observed_enter;trade_type.delete=observed_delete
+    return {'handle_cancel_enter':observed_enter,'Trade.delete':observed_delete,'sdk_sha256':pins}
 
 
 def install_cancel_terminal_hooks(exchange_type,account):

@@ -6,7 +6,8 @@ import json,os,re,sqlite3,stat
 from pathlib import Path
 from producer.contract_v1 import ContractError
 from executor.account_gate_v1 import AccountGate,POLICY,HELD,encoded,digest,stamp,utc,number
-from executor.account_native_client import read_fixed,atomic,h,cancel_pair
+from executor.account_native_client import (read_fixed,atomic,h,cancel_pair,
+    cancel_model_pair,unposted_model,MODEL_DELETE_SDK_FILES)
 from executor.freqtrade_supervisor import collect_native,risk_control
 
 
@@ -161,8 +162,11 @@ class NativeAccountRoot:
         proof=json.loads(row[1]);r=item['record'];cfg=r.get('account_gate_scope',{})
         fields={'schema_version','source','scope','client_order_id','order_id','run_id','package_sha256',
                 'execution_version','signal_at','pair','side','observed_at','before','after','before_sha256','after_sha256'}
+        model_v2=type(proof) is dict and proof.get('source')=='ORIGINAL_TEST_MODEL_DELETE'
+        if model_v2:fields|={'model_before','model_delete','model_sha256','sdk_sha256','delete_route','phase'}
         need(type(proof) is dict and set(proof)==fields and type(proof['schema_version']) is int
-             and proof['schema_version']==1 and proof['source']=='ORIGINAL_TEST_CANCEL_WITH_PRE_FETCH'
+             and (model_v2 and proof['schema_version']==2 or not model_v2 and proof['schema_version']==1
+                  and proof['source']=='ORIGINAL_TEST_CANCEL_WITH_PRE_FETCH')
              and proof['scope']==self.gate.scope and row[0]==client
              and proof['client_order_id']==client and proof['order_id']==oid
              and all(proof[k]==body[k] for k in ('run_id','package_sha256','execution_version','signal_at','pair'))
@@ -170,9 +174,25 @@ class NativeAccountRoot:
              and proof['execution_version']==cfg.get('source_commit') and proof['pair'] in r['pairs']
              and proof['side']=='buy' and native is not None and native[1]==oid,
              'account_cancel_original_binding')
-        need(h(proof['before'])==proof['before_sha256'] and h(proof['after'])==proof['after_sha256']
-             and cancel_pair(proof['before'],proof['after'],oid,body['pair']),
-             'account_cancel_zero_fill_original_required')
+        need(h(proof['before'])==proof['before_sha256'] and h(proof['after'])==proof['after_sha256'],
+             'account_original_model_delete_required' if model_v2 else 'account_cancel_zero_fill_original_required')
+        if model_v2:
+            loaded=read_fixed(item['state_path']/'loaded_runtime.json',self.uid)
+            need(cfg.get('terminal_model_delete_v2') is True and cfg.get('environment')=='TEST'
+                 and r['mode']=='DRYRUN' and proof['sdk_sha256']==MODEL_DELETE_SDK_FILES
+                 and proof['delete_route']=='FreqtradeBot.handle_cancel_enter/Trade.delete'
+                 and proof['phase']=='BEFORE_ORIGINAL_DELETE'
+                 and loaded.get('model_delete_terminal_v2')=={'sdk_sha256':MODEL_DELETE_SDK_FILES}
+                 and loaded.get('account_gate_source_commit')==cfg['source_commit']
+                 and loaded.get('run_id')==r['run_id'] and loaded.get('package_sha256')==r['package_sha256']
+                 and proof['model_before']==proof['model_delete']
+                 and h(proof['model_delete'])==proof['model_sha256']
+                 and unposted_model(proof['model_delete'],oid,body['pair'])
+                 and cancel_model_pair(proof['before'],proof['after'],oid,body['pair']),
+                 'account_original_model_delete_required')
+        else:
+            need(cancel_pair(proof['before'],proof['after'],oid,body['pair']),
+                 'account_cancel_zero_fill_original_required')
         need(utc(body['signal_at'])<=utc(proof['observed_at'])<=self.clock(),'account_cancel_fact_time')
         return proof
     def cancelled_empty_history(self,record,state):
@@ -230,11 +250,14 @@ class NativeAccountRoot:
             if not trades:
                 proof=self.terminal_cancel(item,local,native)
                 if proof is not None and scope_flat:
+                    if proof['schema_version']==2:
+                        need(not any(t['id']==proof['model_delete']['trade_id'] for t in snap['trades']),
+                             'account_model_original_trade_still_present')
                     need(not any(str(o['order_id'])==proof['order_id'] for o in snap['orders']),
                          'account_cancel_order_still_present')
                     scope_source={rid:x['snapshot']['snapshot_sha256'] for rid,x in bundle.items()}
                     self.gate.settle(body['intent_id'],dict(source='ORIGINAL_NATIVE_ORDER_RECONCILIATION',
-                        source_sha256=digest({'kind':'CANCELED_ZERO_FILL_RECONCILIATION',
+                        source_sha256=digest({'kind':('TEST_MODEL_TERMINAL_NO_POSTING' if proof['schema_version']==2 else 'CANCELED_ZERO_FILL_RECONCILIATION'),
                             'cancel_proof':proof,'scope_snapshots':scope_source,'local':local,'native':native}),
                         scope=self.gate.scope,intent_id=body['intent_id'],client_order_id=client,
                         order_id=proof['order_id'],run_id=body['run_id'],package_sha256=body['package_sha256'],

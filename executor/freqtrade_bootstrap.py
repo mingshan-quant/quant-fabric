@@ -263,9 +263,14 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
     original_exit = FreqtradeBot.execute_trade_exit
     account = ordinary.account if ordinary is not None else getattr(daily, 'account', None)
     cancel_hooks = {}
+    model_hooks = {}
     if account is not None:
         from executor.account_native_client import install_cancel_terminal_hooks
         cancel_hooks = install_cancel_terminal_hooks(Exchange, account)
+        if account.cfg.get('terminal_model_delete_v2') is True:
+            from freqtrade.persistence import Trade
+            from executor.account_native_client import install_model_delete_terminal_hooks
+            model_hooks=install_model_delete_terminal_hooks(FreqtradeBot,Trade,account)
     if list(inspect.signature(original_order).parameters) != [
             "self", "pair", "ordertype", "side", "amount", "rate", "leverage",
             "time_in_force", "reduceOnly", "initial_order"]:
@@ -280,6 +285,11 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         if any(getattr(getattr(bot.exchange, name), '__func__', None) is not hook
                for name, hook in cancel_hooks.items()):
             raise RuntimeError('uncovered_exchange_cancel_override')
+        if model_hooks:
+            from freqtrade.persistence import Trade
+            if (getattr(bot.handle_cancel_enter,'__func__',None) is not model_hooks['handle_cancel_enter']
+                    or Trade.delete is not model_hooks['Trade.delete']):
+                raise RuntimeError('uncovered_native_model_delete_override')
         source = loaded_strategy_source(binding, bot.strategy)
         verify_loaded_parameters(binding, bot.strategy, source)
         if config["exchange"].get("pair_whitelist") != binding["pairs"]:
@@ -296,6 +306,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                    "pid": os.getpid(), "process_start_ticks": process_start_ticks(),
                    "started_at": stamp(), "dry_run": True,
                    "exchange_credentials_present": False, "os_isolation": "EXTERNAL_PROOF_REQUIRED"}
+        if model_hooks:
+            receipt['model_delete_terminal_v2']={'sdk_sha256':model_hooks['sdk_sha256']}
         if daily is not None:
             daily.attach_bot(bot)
             receipt['daily_config_sha256'] = daily.journal.config_sha256

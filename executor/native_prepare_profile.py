@@ -48,7 +48,10 @@ def prepare_profile(path, *, owner, record, manifest, now):
     cfg=strict_json(raw)
     required={'schema_version','environment','exchange','account_id','source_commit',
         'signal_ttl_seconds','daily_diagnostic','legacy_run_ids','support_directory','support_sha256'}
-    need(type(cfg) is dict and set(cfg)==required, 'native_profile_exact_fields')
+    need(type(cfg) is dict and set(cfg) in (required,required|{'terminal_model_delete_v2'}),
+         'native_profile_exact_fields')
+    need('terminal_model_delete_v2' not in cfg or type(cfg['terminal_model_delete_v2']) is bool,
+         'native_profile_model_delete_bool_required')
     need(type(cfg['schema_version']) is int and cfg['schema_version']==1
          and cfg['environment']=='TEST' and cfg['exchange']=='binance'
          and re.fullmatch(r'[A-Za-z0-9_-]{1,80}',str(cfg['account_id']))
@@ -67,6 +70,8 @@ def prepare_profile(path, *, owner, record, manifest, now):
     files={}
     scope={k:cfg[k] for k in ('environment','exchange','account_id','source_commit',
         'signal_ttl_seconds','legacy_run_ids')}
+    if 'terminal_model_delete_v2' in cfg:
+        scope['terminal_model_delete_v2']=cfg['terminal_model_delete_v2']
     scope.update(schema_version=1,run_id=record['run_id'],package_sha256=record['package_sha256'],
         max_order_notional='50',leverage='1',adapter_status=ADAPTER,live_enabled=False,
         entry_mode='DAILY' if cfg['daily_diagnostic'] else 'STRATEGY')
