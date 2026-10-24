@@ -17,6 +17,7 @@ on:
       - 'tests/test_superseded_retention.py'
       - 'tests/test_not_selected_retention.py'
       - 'tests/test_retention_evidence.py'
+      - 'tests/test_retention_candidate_compatibility.py'
       - 'tests/fixtures/retention_evidence/**'
       - 'tests/test_reporting_frontpage_v1.py'
       - 'tests/test_research_summary_v2.py'
@@ -133,6 +134,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_windows_supply_crypto.py
           /usr/bin/python3 -I -B tests/test_windows_input_versions.py -v
           /usr/bin/python3 -I -B tests/test_r41_capacity.py -v
+          /usr/bin/python3 -I -B tests/test_retention_candidate_compatibility.py -v
           /usr/bin/python3 -I -B tests/test_r41_turnover_contention.py -v
           /usr/bin/python3 -I -B tests/test_r41_future_reader_entry.py -v
           /usr/bin/python3 -I -B tests/test_r41_feedback_reception.py -v

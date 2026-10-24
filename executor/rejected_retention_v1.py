@@ -682,26 +682,62 @@ def retire_one_unreferenced(intake, c, policy):
     rows = c.execute('SELECT * FROM packages WHERE length(archive)>0 ORDER BY rowid LIMIT 4097').fetchall()
     if len(rows) > 4096:
         raise ContractError('retention_inventory_bound')
-    protected = []
+    protected, protected_count = [], 0
+    def protect(digest, reason):
+        nonlocal protected_count
+        protected_count += 1
+        if len(protected) < 32:
+            protected.append({'package_sha256': digest if type(digest) is str and HEX64.fullmatch(digest) else 'UNKNOWN',
+                              'reason': reason})
+    def protection_summary(complete):
+        return {'protected_candidate_count': protected_count, 'protected_candidates': protected,
+                'protected_candidates_truncated': protected_count > len(protected),
+                'protection_scan_complete': complete}
     for row in rows:
         digest, raw = row[0], row[7]
-        if row[1] != PRODUCER or row[3] != 'VERIFIED' or digest in selected | replacements:
-            protected.append(digest); continue
+        if row[1] != PRODUCER or row[3] != 'VERIFIED':
+            protect(digest, 'producer_or_state_not_eligible'); continue
+        if digest in selected | replacements:
+            protect(digest, 'selection_or_recovery_reference'); continue
         try:
             absent = _consumer_absence(policy['consumer_directory'], digest)
         except ContractError as exc:
             if str(exc) in ('retention_consumer_reference', 'retention_consumer_directory_reference'):
-                protected.append(digest); continue
+                protect(digest, str(exc)); continue
             raise
-        manifest, files = unpack(raw)
-        validate_manifest(manifest, now=utc(manifest['generated_at']))
-        verify(manifest, intake.key(PRODUCER)); validate_file_bindings(manifest, files)
-        if identity_hash(manifest) != digest or canonical(manifest) != row[6]:
-            raise ContractError('retention_original_identity')
-        evidence = _evidence_data(files['evidence.json'])
+        # Registration/key errors are global, not a candidate's ineligibility.
+        key = intake.key(PRODUCER)
+        if type(key) is not str or not HEX64.fullmatch(key):
+            raise ContractError('public_key_format')
+        stage = 'archive'
+        try:
+            manifest, files = unpack(raw)
+            stage = 'manifest'
+            if type(manifest) is not dict:
+                raise ContractError('manifest_object_required')
+            validate_manifest(manifest, now=utc(manifest.get('generated_at')))
+            stage = 'signature'
+            verify(manifest, key)
+            stage = 'files'
+            validate_file_bindings(manifest, files)
+            stage = 'identity'
+            if identity_hash(manifest) != digest or canonical(manifest) != row[6]:
+                raise ContractError('retention_original_identity')
+            stage = 'evidence'
+            evidence = _evidence_data(files['evidence.json'])
+        except ContractError as exc:
+            # Old admitted data is not necessarily eligible under the stricter
+            # retirement reader. Keep its bytes/receipt and try the next row.
+            # No DB/selector/consumer/custody operations are inside this catch.
+            code = str(exc)
+            if code not in ('illegal_unicode', 'signature_invalid', 'signature_format',
+                            'file_bytes_or_hash', 'retention_original_identity'):
+                code = 'candidate_' + stage + '_invalid'
+            protect(digest, code)
+            continue
         if (manifest.get('test') is not True or type(evidence) is not dict
                 or evidence.get('decision') != 'TEST'):
-            protected.append(digest); continue
+            protect(digest, 'not_unreferenced_test_verdict'); continue
         usage = retention_usage(c)
         backup_root = root / RECOVERY_DIR
         copy_exists = any((backup_root/(digest+suffix)).exists() for suffix in ('.zip', '.zip.pending'))
@@ -727,9 +763,14 @@ def retire_one_unreferenced(intake, c, policy):
             'original_decision': 'TEST', 'economic_rejection_claimed': False,
             'retired_at': now.isoformat(), 'delete_not_before': (now+timedelta(days=14)).isoformat(),
             'physical_bytes_reclaimed_claimed': 0}
+        event.update(protection_summary(False))
         _commit_retirement(c, row, event)
         return event
-    raise ContractError('intake_capacity_protected_set_full')
+    failure = ContractError('intake_capacity_protected_set_full')
+    # Same fixed remote reason; bounded local diagnostic survives transaction
+    # rollback. Do not append maintenance to business events or add a new table.
+    failure.retention_protection = protection_summary(True)
+    raise failure
 
 
 def read_retired_payload(intake, c, digest):
