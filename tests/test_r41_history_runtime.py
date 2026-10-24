@@ -156,6 +156,24 @@ class HistoryRuntimeTests(unittest.TestCase):
         self.assertEqual((b["rows"],b["raw_offset_min_ms"],b["raw_offset_max_ms"],b["raw_offset_nonzero_rows"]),(846,-1,16,3))
         self.assertIs(b["raw_timestamps_modified"],False)
 
+    def test_unconsumed_funding_26ms_does_not_block_frozen_slice(self):
+        name="BTC_USDT_USDT-1h-funding_rate.json"
+        path=self.root/"data/original/futures"/name
+        original=json.loads(path.read_bytes())
+        # Actual field source row at 2026-08-28, outside the frozen old IS.
+        rows=original+[[1787875200026,0.0001]]
+        raw=S.canonical(rows)+b"\n";path.write_bytes(raw)
+        self.request["pairs"][H.PAIRS[0]][name]={"sha256":S.digest(raw),"bytes":len(raw)}
+        output,binding=R.selected_data(self.root,H.PAIRS[0],self.request["pairs"][H.PAIRS[0]],self.cfg)
+        self.assertEqual(json.loads(output[name]),original)
+        self.assertEqual(path.read_bytes(),raw)
+        self.assertEqual(binding["funding_rate"]["rows"],846)
+        # Outside rows still must have valid numeric schema and source order.
+        rows[-1][1]=float("nan");raw=json.dumps(rows,separators=(",", ":")).encode()+b"\n";path.write_bytes(raw)
+        self.request["pairs"][H.PAIRS[0]][name]={"sha256":S.digest(raw),"bytes":len(raw)}
+        with self.assertRaisesRegex(ValueError,"history_data_schema"):
+            R.selected_data(self.root,H.PAIRS[0],self.request["pairs"][H.PAIRS[0]],self.cfg)
+
     def test_funding_tolerance_does_not_accept_gaps_duplicates_or_large_offsets(self):
         name="BTC_USDT_USDT-1h-funding_rate.json";path=self.root/"data/original/futures"/name
         original=json.loads(path.read_bytes())

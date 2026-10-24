@@ -164,10 +164,13 @@ def selected_data(root, pair, expected, cfg):
             previous = row[0]
             slot = ((row[0]+step//2)//step)*step if kind=="funding_rate" else row[0]
             offset = row[0]-slot
-            if ((kind=="funding_rate" and abs(offset)>FUNDING_TIMESTAMP_JITTER_MS)
-                    or (kind!="funding_rate" and row[0]%step)):
-                raise ValueError("history_data_timestamp_alignment")
             if left <= slot < right:
+                # The full source stays hash-pinned/schema-checked. Alignment
+                # qualifies only rows consumed by this frozen historical slice;
+                # e.g. the observed 26 ms August row is outside this study.
+                if ((kind=="funding_rate" and abs(offset)>FUNDING_TIMESTAMP_JITTER_MS)
+                        or (kind!="funding_rate" and row[0]%step)):
+                    raise ValueError("history_data_timestamp_alignment")
                 selected.append(row)
                 selected_slots.append(slot)
                 offsets.append(offset)

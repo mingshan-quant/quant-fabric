@@ -187,8 +187,8 @@
           "sha256": "08fabde7123a2d0e312414fe900a3ecbc402594b39d3d8bd86ce1e714269ed92"
         },
         "producer/history_runtime.py": {
-          "bytes": 24958,
-          "sha256": "f2be432d8d4bad375e03d3f1645ff2a51f78ebc41c94d8151fce0f1a07994db4"
+          "bytes": 25204,
+          "sha256": "f99e80278e269844ef34c485bfd8eab18e4c6a0e9a370f5c7cbb5a8e5cb09cab"
         },
         "producer/historical_research_v1.py": {
           "bytes": 13695,
