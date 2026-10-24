@@ -18,6 +18,7 @@ from producer import contract_v1 as C
 WORK=Path(__file__).resolve().parents[1]
 ENTRY=WORK/'tools/root_ops/research_executor/future_reader_entry_v1.py'
 SUPPORT_MANIFEST=WORK/'tests/fixtures/r41_future_reader/SUPPORT_MANIFEST.json'
+FROZEN_RETENTION=Path('tests/source_fixtures/r41/rejected_retention_f5830a84.py')
 MANIFEST='92ad049da7167b79e52f0e22e6b4ffe187fa5d7fd8d304a8c9045961a4db1b0c'
 
 
@@ -31,7 +32,11 @@ def support_fixture(repo,destination):
         raise ValueError('fixture_exact_ten_modules_required')
     verified={}
     for name,pin in pins.items():
-        relative=Path(name);source=repo/relative
+        relative=Path(name)
+        # This fixture deliberately tests the deployed f583 reader closure.
+        # Keep its exact original module when the current scanner advances;
+        # never relabel HEAD bytes as that already audited fixed release.
+        source=repo/(FROZEN_RETENTION if name=='executor/rejected_retention_v1.py' else relative)
         if relative.is_absolute()or'..'in relative.parts or source.is_symlink():
             raise ValueError('fixture_source_path')
         data=source.read_bytes()
@@ -248,6 +253,20 @@ class Entry(unittest.TestCase):
 
 
 class FixturePortability(unittest.TestCase):
+    def test_frozen_retention_source_remains_pinned_when_current_scanner_changes(self):
+        with tempfile.TemporaryDirectory()as temporary:
+            root=Path(temporary);repo=root/'repo';repo.mkdir()
+            pins=json.loads(SUPPORT_MANIFEST.read_bytes())['files']
+            for name in pins:
+                relative=FROZEN_RETENTION if name=='executor/rejected_retention_v1.py'else Path(name)
+                path=repo/relative;path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_bytes((WORK/relative).read_bytes())
+            support_fixture(repo,root/'valid-support')
+            source=repo/FROZEN_RETENTION;source.write_bytes(source.read_bytes()+b'\n')
+            with self.assertRaisesRegex(ValueError,'fixture_committed_source_pin_changed:executor/rejected_retention_v1.py'):
+                support_fixture(repo,root/'changed-support')
+            self.assertFalse((root/'changed-support').exists())
+
     def test_committed_files_generate_complete_fixture_without_private_archive(self):
         with tempfile.TemporaryDirectory()as temporary:
             out=Path(temporary)/'support';support_fixture(WORK,out)
