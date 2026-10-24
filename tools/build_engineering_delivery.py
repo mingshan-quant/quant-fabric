@@ -24,7 +24,7 @@ def raw_json(value):
 
 
 def producer_core(repo, commit):
-    """Fixed original paths plus the input helper; no state or signing key."""
+    """Fixed runtime paths and explicitly reviewed helpers; no state or key."""
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("fixed_commit_required")
     if subprocess.check_output(["git", "cat-file", "-t", commit], cwd=repo).strip() != b"commit":
@@ -37,8 +37,9 @@ def producer_core(repo, commit):
                 "runner/loop_once.cmd", "runner/run-loop-hidden.vbs"}
     rows = manifest.get("runtime_files", [])
     names = {r.get("deployment_relative_path") for r in rows}
-    # Preserve original releases for recovery; only the named helper may extend them.
-    if names not in (expected, expected | {"producer/input_versions.py"}) or len(rows) != len(names):
+    # Preserve old releases; R41 adds only this named result transport helper.
+    optional = {"producer/input_versions.py", "producer/result_delivery.py"}
+    if not expected <= names <= expected | optional or len(rows) != len(names):
         raise ValueError("core_exact_paths")
     manifest["source_commit"] = commit
     manifest["stage"] = "FIXED_RELEASE_NOT_FIELD_ADOPTION"
@@ -51,7 +52,7 @@ def producer_core(repo, commit):
                 or not re.fullmatch(r"[0-9a-f]{64}", row["new_sha256"])):
             raise ValueError("core_source_hash")
         if operation == "create_if_absent":
-            if (name not in {"producer/supply_core.py", "producer/input_versions.py"}
+            if (name not in {"producer/supply_core.py", "producer/input_versions.py", "producer/result_delivery.py"}
                     or row.get("old_bytes") is not None or row.get("old_sha256") is not None):
                 raise ValueError("core_cas_operation")
         elif operation in ("replace_cas", "keep_verified"):

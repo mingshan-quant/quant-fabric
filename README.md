@@ -13,7 +13,7 @@ Main集成Core Git与共享发布；R40核同接班后的Harness独写Windows授
 
 <!-- pipeline-diagram:start -->
 
-[唯一工位源](PIPELINE.md) · SHA256 `40931b27e7d16f79bdc71a95b6d903074cce0e0c698349c82342fb4cf2373173`。
+[唯一工位源](PIPELINE.md) · SHA256 `b07fbc04a7b890a62f8ecb74670301ed57b59a688579ba9b2ac13063073cd679`。
 图示7生产/5管理展示组；status_v1仍为13条原机器记录。图存在不证明运行。
 跨线边为首断点上报与条件复验；实际影响取原change/receipt的工位ID，未列UNKNOWN。
 

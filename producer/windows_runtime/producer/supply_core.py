@@ -42,9 +42,12 @@ def load(path, default=None):
     return json.loads(path.read_bytes())
 
 def atomic(path, value):
+    atomic_bytes(path, canonical(value) + b"\n")
+
+def atomic_bytes(path, raw, maximum=MAX_STATE):
+    """Preserve bounded raw transport bytes with the existing fsync/replace path."""
     path = Path(path)
-    raw = canonical(value) + b"\n"
-    if len(raw) > MAX_STATE or path.is_symlink():
+    if type(raw) is not bytes or len(raw) > min(MAX_STATE, maximum) or path.is_symlink():
         raise ValueError("control_state_bound")
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=".core-", dir=path.parent)
@@ -242,11 +245,18 @@ def data_identity(root, rules):
 def unresolved_feedback(root):
     """Read the existing atomically replaced state; never invert feedback/core locks."""
     state = load(Path(root) / "state/feedback_consumed.json", {})
-    if state.get("pending_result"):
-        return True
     followups = state.get("successor_followups", {})
+    pending = state.get("pending_result")
+    if pending:
+        event = pending.get("event", {})
+        key = digest([event.get("run_id"), "ROUND_CLOSED", event.get("trade_id")])
+        if followups.get(key, {}).get("status") not in {"SUCCESSOR_RESERVED", "NO_ACTION_DIAGNOSTIC"}:
+            return True
+    if any(f.get("status") in {"RESERVATION_INTENT", "WAITING_LEGAL_CANDIDATE", "WAITING_READY_CAPACITY"}
+           for f in followups.values()):
+        return True
     return any(e.get("result") == "NO_UNTRIED_FROZEN_IS_CANDIDATE"
-               and followups.get(k, {}).get("status") != "SUCCESSOR_RESERVED"
+               and followups.get(k, {}).get("status") not in {"SUCCESSOR_RESERVED", "NO_ACTION_DIAGNOSTIC"}
                for k, e in state.get("result_events", {}).items())
 
 def keep_validation_options(root, state, rules, data):

@@ -39,6 +39,7 @@ on:
       - 'tests/test_windows_supply_core.py'
       - 'tests/test_windows_supply_crypto.py'
       - 'tests/test_windows_input_versions.py'
+      - 'tests/test_r41_*.py'
       - 'tests/test_upload_recovery.py'
       - 'tests/test_successor_pending.py'
       - 'tests/test_keep_oos_successor.py'
@@ -130,6 +131,9 @@ jobs:
           /usr/bin/python3 -I -B tests/test_windows_supply_core.py -v
           /usr/bin/python3 -I -B tests/test_windows_supply_crypto.py
           /usr/bin/python3 -I -B tests/test_windows_input_versions.py -v
+          /usr/bin/python3 -I -B tests/test_r41_capacity.py -v
+          /usr/bin/python3 -I -B tests/test_r41_feedback_reception.py -v
+          /usr/bin/python3 -I -B tests/test_r41_result_delivery.py -v
           /usr/bin/python3 -I -B tests/test_upload_recovery.py -v
           PYTHONPATH=.:tests /usr/bin/python3 -B -m unittest -v test_successor_pending test_keep_oos_successor
       - name: Read-only projection, immutable delivery and status counterexamples
@@ -176,5 +180,6 @@ jobs:
         run: |
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -c 'import fastapi, starlette; from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey'
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r40_status_writer_roundtrip.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r41_result_api.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_projection_byte_budget.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_readonly_board_delivery.py -v

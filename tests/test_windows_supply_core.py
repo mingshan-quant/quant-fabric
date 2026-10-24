@@ -43,10 +43,15 @@ def fixture(root):
 
 
 def result_event(n=1, run="r1"):
-    return {"event_id": "e-"+run+"-"+str(n), "run_id": run, "package_sha256": "a"*64,
-            "strategy_class": "QFThinP1", "result_type": "ROUND_CLOSED", "reconcile": "PASS",
-            "trade_id": n, "sequence": n, "entry_order_id": "entry-"+str(n),
-            "exit_order_id": "exit-"+str(n), "closed_at": "2026-10-23T00:00:00Z"}
+    entry, exit_ = "dry_run_entry-"+str(n), "dry_run_exit-"+str(n)
+    return {"event_id": "round-"+S.digest({"run_id":run,"event_type":"ROUND_CLOSED","sequence":n}),
+            "run_id": run, "package_sha256": "a"*64, "strategy_class": "QFThinP1",
+            "result_type": "ROUND_CLOSED", "event_type": "ROUND_CLOSED", "reconcile": "PASS",
+            "trade_id": n, "sequence": n, "entry_order_id": entry, "exit_order_id": exit_,
+            "entry_order_ids": [entry], "exit_order_ids": [exit_], "mode": "DRYRUN",
+            "pair": "BTC/USDT:USDT", "closed_at": "2026-10-23T00:00:00Z",
+            "observed_at": "2026-10-24T00:00:00Z", "snapshot_sha256":"b"*64,
+            "qualification":"NOT_EVALUATED"}
 
 
 class FakeSigner:
@@ -111,7 +116,7 @@ class CoreTests(unittest.TestCase):
         report = F.consume(self.root, {"simulation":{"result_events":[result_event(2), result_event(1)]}})
         self.assertEqual(report["new_results"], 2)
         state = S.load(self.root/"state/feedback_consumed.json")
-        self.assertEqual(state["cursor_by_run"]["r1"], 2)
+        self.assertEqual(state["cursor_by_run"]["r1"], 0)  # R41 preserves legacy cursor; no trade-ID transport inference
         changed_observation = dict(result_event(1), event_id="new-snapshot-hash")
         self.assertEqual(F.consume(self.root, {"simulation":{"result_events":[changed_observation]}})["new_results"], 0)
         self.assertEqual(len(S.jobs(self.root)), 2)
@@ -244,7 +249,7 @@ class CoreTests(unittest.TestCase):
         self.assertTrue(report["truncated_source"])
         self.assertEqual(S.load(self.root/"state/feedback_consumed.json")["cursor_by_run"]["r1"],0)
         F.consume(self.root,{"simulation":{"result_events":[result_event(1)]}})
-        self.assertEqual(S.load(self.root/"state/feedback_consumed.json")["cursor_by_run"]["r1"],1)
+        self.assertEqual(S.load(self.root/"state/feedback_consumed.json")["cursor_by_run"]["r1"],0)  # full projection rescan, not a sequence watermark
 
     def test_research_then_configuration_or_rules_change_rejects_pack(self):
         job,result=self.make_result()

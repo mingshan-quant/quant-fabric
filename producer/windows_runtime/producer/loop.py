@@ -48,6 +48,11 @@ class SideWork:
             S.observe(self.root, upload=upload_once(self.root))
         except Exception as exc:
             S.observe(self.root, upload={"state": "UNKNOWN", "error": type(exc).__name__})
+        try:
+            from result_delivery import upload_once as upload_result
+            S.observe(self.root, result_upload=upload_result(self.root))
+        except Exception as exc:
+            S.observe(self.root, result_upload={"state": "UNKNOWN", "error": type(exc).__name__})
 
     def start(self):
         def work():
@@ -127,7 +132,10 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
         if job["status"] == "RESULT_READY" or (job["status"] == "PACK_ERROR" and job.get("next_pack_attempt_epoch", 0) <= time.time()):
             try:
                 receipt = package_fn(root, job["item"], job["param_id"])
-                S.update_job(root, job["candidate_hash"], status="PACKAGED", packaged_at=S.now(), manifest_sha256=receipt["manifest_sha256"])
+                identity = ({"delivery_kind": "RESEARCH_RESULT", "result_sha256": receipt["result_sha256"]}
+                            if receipt.get("delivery_kind") == "RESEARCH_RESULT"
+                            else {"manifest_sha256": receipt["manifest_sha256"]})
+                S.update_job(root, job["candidate_hash"], status="PACKAGED", packaged_at=S.now(), **identity)
             except Exception as exc:
                 attempts = job.get("pack_attempts", 0) + 1
                 S.update_job(root, job["candidate_hash"], status="PACK_ERROR", pack_error=type(exc).__name__,

@@ -43,7 +43,7 @@ def refresh(root=ROOT):
     doc = json.loads(raw.decode("utf-8"))
     if type(doc) is not dict or not isinstance(doc.get("simulation"), dict):
         raise ValueError("status_schema")
-    S.atomic(root / "inbox/hub_status.json", doc)
+    S.atomic_bytes(root / "inbox/hub_status.json", raw, MAX_RESPONSE)
     S.atomic(root / "state/hub_feedback.json", {"collected_at": S.now(), "state": "RECEIVED",
              "source_sha256": S.digest(raw), "source_generated_at": doc.get("generated_at", "UNKNOWN")})
     return doc

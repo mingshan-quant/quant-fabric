@@ -23,7 +23,9 @@
     "semantic_read_utc_anchor": "2026-10-20T12:47:51Z",
     "read_scope": "goals/roles/Git/delegation/permissions/knowledge/reporting/acceptance applicable paragraphs; not an all-consumer receipt",
     "execution_copy_path": "docs/sop/OPERATING_PROFILE_SOP-2.19.md",
-    "execution_copy_same_bytes": true
+    "execution_copy_same_bytes": true,
+    "status": "HISTORICAL_R19_SOURCE_PIN_NOT_CURRENT_FIXED_DRIVE",
+    "current_authority_file_id": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m"
   },
   "R19_original": {
     "file_id": "1i6O8kdPXRjbNDFOhaPkzaeGgqsd66IJA",
@@ -238,10 +240,13 @@
     "roles": "ROLES_SCOREBOARD.md",
     "interface": "producer/INTERFACE.md",
     "Core_Git_integrator": "Main",
-    "Windows_site_writer": "CodeBuddy",
+    "Windows_site_writer": "DeepSeek Harness",
     "source_acceptance_and_deployment_state": "READ_FIXED_02",
     "old_Cloud_total": "PAUSED",
-    "automatic_main_pull": false
+    "automatic_main_pull": false,
+    "Main_core_and_shared_writer": "Main",
+    "CodeBuddy_status": "NO_NEW_ENGINEERING",
+    "adoption_authority": "fixed02 actual field receipts; source is not loaded version"
   },
   "navigation_semantics": {
     "runtime_authority_file_id": "1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl",
@@ -326,5 +331,15 @@
       "bytes": 4395,
       "sha256": "0ac1b735cc616669f8f78143d00eeffa712bbcce034dc585f5fb8511672cf6e5"
     }
+  },
+  "R41_role_correction": {
+    "scope": "source entry only, not deployment acceptance",
+    "GPT": "Drive read-only; mandate and cross-review",
+    "Main": "Core/Hub integration and 01/02/SOP sole writer",
+    "Harness": "D:\\qf_thin and producer original self-start field writer",
+    "Hub": "independent market/frozen execution/shared risk/reconciliation/feedback; no research dispatch",
+    "Hermes": "existing machine daily/patrol and applicable independent verification continue",
+    "Claude": "independent evidence audit; no signature without actual call",
+    "Dot": "original engineering continuation paused"
   }
 }

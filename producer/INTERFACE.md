@@ -91,7 +91,7 @@ B页面消费现有JSONL、Hub投影和Main固定Git索引，每60秒增量、�
 
 中枢初始保留上限32包、压缩原件64MB、盘可用至少512MiB（另计SQLite/WAL峰值），满则拒新包并告警，不删唯一原件；同包回执仍幂等。这是Hub留存护栏，不是D研究产量帽。清理须有原件与消费者证据。
 
-R40前向落实：32指接收库仍保留的可加载整包，累计包身份另计。仅本次固定`3836f67b…fb43519`、`069fe049…8bd3e`两个REJECTED可由Main核全消费者无引用后本地处置：先原字节副本耐久写入、hash读回，再同库原子记录`payload_retirements`并置空其载荷。完整摘要白名单在`executor/rejected_retention_v1.py`；不开放HTTP处置入口。身份、裁决、幂等回执和业务events原样保留，维护不刷新业务时刻。活动及恢复/未提交副本合计仍≤64,000,000B，不能移目录绕帽；SQLite/WAL物理量另报，不宣称磁盘回收。VERIFIED/在途/未知对象不适用，恢复原件至少14完整日且无引用后才另审清理；本实现无自动删除。
+R40历史处置包括两件REJECTED及后续固定保管范围；原回证、原裁决和恢复副本保持，不能将早期两个对象的范围误作现役全部能力。32指活动可加载整包，累计身份另计。R41源码增加有界自动退驻留候选：所有历史run、selected、在途、消费者/恢复依赖、经济及未知对象保护；只处理无依赖的VERIFIED TEST载荷。必须先证明读者可从核签归档恢复，全部selection写者与原consumer共用排他事务并核固定源码清单，才能启用；未采用或保护集满则背压新整包。先原件耐久保全并hash回读，再原子记账、置空载荷，身份/裁决/幂等回执/events不改。活动、恢复/未提交副本及轻量结果/传输总量共计≤64,000,000B；SQLite/WAL物理峰值另报，不宣称磁盘回收。恢复至少14完整日，届期不自动删；ROUND_CLOSED不代完整run终结。实际部署/采用只据固定02与原回证。
 
 ## 四技术项后才接入的2026.9能力矩阵
 
@@ -129,8 +129,9 @@ Main 核真实清单后在本地冻结 exact 文件政策，才可构造 Source 
 
 两入口有新鲜度、nonce、防重放、内容寻址幂等、数量与盘余量上限；
 到帽拒新件，不删除未知原件。完整收件与代码审查、Git 基线、发布、
-B 现场采用各自验收。原 router 不自动挂载本候选；尚无 B 客户端采用、
-真实清单或源码回执，不能以组件测试替代这些证据。
+B 现场采用各自验收。原router为显式启用；R40已有真实清单、源码核收及
+固定Core采用回证，沿固定02追溯，不再标成从未挂载。新inventory仍只待审，
+不会自动扩大旧政策，未到的新源码或采用不得沿用旧回执冒签。
 
 
 ### R40 原生模拟结果回流差额
@@ -146,7 +147,15 @@ hash 与原 Root observer 的 `PASS` 控制证据一致。单个 `closed` 入场
 事件 ID 由 run／类型／序号稳定生成，重新采集不制造新完成事件。
 源时刻保留，历史结果不把陈旧运行变健康。`result_sources` 标明待核来源；
 `result_truncated=true` 时不得猜测遗漏结果或把游标跳到未消费序号。
-生产者先持久保存消费及后继，再更新游标；同一事件只消费一次。
+R41接收与应用分开：先逐条持久接收或记拒因/原件引用，再独立处置、资格等待及后继保留；旧pending不阻新件。保旧游标历史，`sequence=trade_id`不能当从1连续的传输号或skip条件；当前有界v1始终重扫，只能证明可见投影，缺全流补取仍写UNKNOWN。观测hash/时刻改变不制造新成交；重复冲突只留首原件，不每轮复制。诊断有据无动作不计经济应用，parent_id或RESERVED不代真正改变决定/完成后继。
+
+### R41逐候选轻量结果（兼容版本实际采用后启用）
+
+`POST /api/research/result`，原producer Ed25519，JSON≤12,000B；签名沿RFC8785子集。
+信封键恰为`schema_version=1,kind=RESEARCH_RESULT,producer_id,result,result_sha256,sent_at,nonce,signature`。
+result键恰为`candidate_sha256,input_sha256,evaluation_sha256,original_decision,result_file_sha256,completed_at,original_ref`；原裁决仅KEEP/TEST/REJECT，不改写非KEEP为REJECT。
+result_sha256绑定规范result；每次传输新nonce和±300秒时间窗，稳定幂等身份为producer+result hash，旧精确回执先于容量。回执11键为`schema_version,receipt_id,status,purpose,result_sha256,candidate_sha256,original_decision,first_received_at,duplicate,execution_qualification,live`，固定VERIFIED/RESEARCH_RESULT_ONLY/NOT_GRANTED/false，类型严格。研究KEEP仍不授经济资格或启动权。
+同SQLite最多4096结果/8192传输/8,000,000B子帽，并计入原64MB总帽/512MiB盘余量。重结果留D，只交hash和可追原件引用。原旧ZIP身份不迁移不重签；固定诊断/经济晋级仍用原全包路径，现场启用与唯一收件另验。
 
 Core 固定发布包 `producer_core_v1.zip` 复用同一已登记 producer 签名 GET，
 必须在 Main 显式启用 `QF_PRODUCER_CORE_DELIVERY_V1=1` 的固定版本中存在。

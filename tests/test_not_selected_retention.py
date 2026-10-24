@@ -131,7 +131,7 @@ class NotSelected(unittest.TestCase):
         (self.consumer.directory/self.digest).mkdir()
         with self.assertRaisesRegex(ContractError,'directory_reference'):self.archive()
 
-    def test_consumer_lock_then_zero_payload_is_explicitly_unloadable(self):
+    def test_consumer_lock_then_original_consumer_reads_verified_recovery(self):
         original=R._write_recovery;checked=[]
         def race(*a,**kw):
             with closing(sqlite3.connect(self.consumer.db,timeout=0,isolation_level=None)) as c:
@@ -140,9 +140,11 @@ class NotSelected(unittest.TestCase):
             return original(*a,**kw)
         with patch.object(R,'_write_recovery',race):self.archive()
         self.assertEqual(checked,[True])
-        with self.assertRaisesRegex(ContractError,'payload_retired_requires_local_restore'):
-            self.consumer.prepare(self.digest)
-        self.assertFalse((self.consumer.directory/self.digest).exists())
+        prepared = self.consumer.prepare(self.digest)
+        self.assertEqual(prepared['package_sha256'], self.digest)
+        self.assertTrue((self.consumer.directory/self.digest).is_dir())
+        with self.store.connect() as c:
+            self.assertEqual(c.execute('SELECT archive FROM packages WHERE digest=?',(self.digest,)).fetchone()[0],b'')
 
     def test_bad_pins_actor_evidence_and_original_state_refuse(self):
         for change in [dict(actor='Harness'),dict(evidence_sha256='c'*64)]:
