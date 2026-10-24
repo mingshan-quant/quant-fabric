@@ -69,17 +69,21 @@ class NotSelected(unittest.TestCase):
                     c.execute('SELECT * FROM events ORDER BY id').fetchall(),
                     c.execute('SELECT * FROM payload_retirements ORDER BY digest').fetchall())
 
-    def test_production_scope_is_exact_eight_main_pins_not_synthetic_or_replacement(self):
-        self.assertEqual(len(self.production_mapping),8)
-        self.assertNotIn(self.digest,self.production_mapping)
-        self.assertFalse(set(self.production_mapping)&{p['replacement'] for p in R.ALLOWED_SUPERSEDED.values()})
-        for pins in self.production_mapping.values():
-            self.assertEqual(pins['consumer_evidence_sha256'],
+    def test_production_scope_is_exact_eight_plus_one_main_pins(self):
+        original = {'e28ac759c544f7e0c32ac5702ee7d27b13ef5159a3de16e5f5bb182314158da1', '57bb2142cd8d71f3c85014c63180207a5f35d61533ac31b5c581d7ae9b3c483a', '8f933df495e5a09def7b4dac1a3b63b7d2a0d204d9748c55472d2144a454888a', 'f685f01316e476619c62b9ae1dc6c9ebf95d7330bddd6809789ebe1c70a8ef67', '51a958fe1ebb6ac3bb06d3e60bc3cd0fc7ebce6457e6ffdd0e194c979e68f0d3', '6582ec4cde56f91c85b40c706ae65581a93582af2fff45b946a03e065071c414', 'af4fa8e762c17954017771e6be6cf4b5e1ba074017620410241ad63aa89e11c2', '424b9f4908ce29cc5206e0675fb5ba2277753898c1bbe9bf55a559aea04e11d5'}
+        added_digest = 'cbb60b434f5536b4f25b60b83624014f49b54d6e117640eba8490154aa84b2c1'
+        self.assertEqual(set(self.production_mapping), original | {added_digest})
+        self.assertEqual(len(self.production_mapping), 9)
+        self.assertNotIn(self.digest, self.production_mapping)
+        self.assertFalse(set(self.production_mapping) & {p['replacement'] for p in R.ALLOWED_SUPERSEDED.values()})
+        for digest in original:
+            self.assertEqual(self.production_mapping[digest]['consumer_evidence_sha256'],
                 'efe1ec4ac7231159ca44d6e915a0577721b786393f1e5a1ccca98c22b009e496')
+        self.assertEqual(self.production_mapping[added_digest], {'archive_sha256': '6bc75697f654f3f0de0c68906e58073574540f961bdec04dd1e0b3a9f6089ec0', 'archive_bytes': 2730, 'record_sha256': '8968cf83921154a988c7092b719db9fbed916f08bb018aad139433a6ced85be5', 'consumer_evidence_sha256': 'b72e7cd5db40aaf3f8153df4d19384ac547387409717b1b5021dae31e4c7a2ae'})
         self.allow.stop()
         try:
-            with self.assertRaisesRegex(ContractError,'authority_or_scope'):self.archive()
-        finally:self.allow.start()
+            with self.assertRaisesRegex(ContractError, 'authority_or_scope'): self.archive()
+        finally: self.allow.start()
 
     def test_superseded_replacement_reference_is_protected_even_without_native_run(self):
         protected=dict(R.ALLOWED_SUPERSEDED)
