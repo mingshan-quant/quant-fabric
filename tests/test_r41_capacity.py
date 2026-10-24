@@ -73,7 +73,12 @@ class Capacity(unittest.TestCase):
         old_reply=self.store.package(self.raw)
         self.assertTrue(old_reply['duplicate'])
         self.assertEqual(old_reply['receipt_id'],'package-'+self.digest)
-        self.assertEqual(self.rows()[0][0][:-1],before[0][0][:-1])
+        # A new random signed digest may sort before any historical row.
+        # Bind by immutable digest, rather than treating row position as identity.
+        after = {row[0]: row for row in self.rows()[0]}
+        self.assertEqual(len(after), len(before[0]) + 1)
+        for historical in before[0]:
+            self.assertEqual(after[historical[0]][:-1], historical[:-1])
 
     def test_selected_historical_run_package_directory_and_keep_are_protected(self):
         self.configure(self.digest)
