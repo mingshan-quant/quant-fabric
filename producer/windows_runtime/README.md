@@ -1,15 +1,15 @@
-# 工蜂固定 Core（R41 候选）
+# 工蜂固定Core：R41历史支路候选
 
-Main 独写 Core；Harness 仅按认证 HTTPS 固定包在 `D:\qf_thin` 任务边界采用。本候选接已采用 `a3d32aab`，不是采用回执。214、Host、Guard、现役交易链与原任务保持。
+接已采用878320ac；Main写Core，Harness在D:\qf_thin采用。固定commit/完整hash、CI与下载均不代现场验收；214/Host/Guard/交易链和原单实例任务不改。
 
-先核 `CORE_MANIFEST.json` 的固定 commit、完整 hash、全部旧文件 CAS 和不变依赖，再核同 commit 的 `feedback_state_component_v1.zip`：仅 `producer/feedback_state.py` 与 `COMPONENT_MANIFEST.json`。helper 只在不存在时新增，或已有字节完全相同时保留；其他已有版本拒绝。先备可恢复原件并完成 helper hash 回读，再替换九件 Core；任一旧 hash 不符就停止本次采用，不覆盖现场差额。50KB 工件帽保持，取件不代安装。
+无研究子进程边界重采身份与state可恢复快照，保原字节，禁止沿用旧时刻hash。先检查全部Core旧CAS、组件目标和不变依赖；任一未知差额拒绝。同事务先装组件再换九件Core，首tick前齐备；核新PID/出生/入口/源码hash/真实退出码，空档如实报。
 
-原 `qfthin-research-loop` 单实例常驻；原15分钟任务只唤醒/恢复。确认无研究子进程在途，保旧 pending、游标、数据、keys、账与 outbox，短空档如实记录。VBS 等待 cmd，cmd 返回真实 Python 退出码；不由任务返回0推研究成功。新进程必须核 PID、出生、路径及实际源码 hash。
+仅依据CORE_MANIFEST/COMPONENT_MANIFEST及Main补充。feedback_state仅缺失创建/同字节；history_runtime固定input_versions旧CAS及两个缺失/同字节helper。每件≤50000B，无安装器。两freeze政策由同版runtime_policy对象规范JSON无LF落盘：缺失创建/相同保留/冲突拒绝。
 
-反馈根控制/单记录仍≤524288B、总预留≤4MiB；按 key 小记录留存，已接收处置与新增接收分开。源库≤4MiB，首完整 GET 只保一次，后续逐事件保有类型的不可变见证；有限预算耗尽不冒无限持续。sequence 仍为 trade_id，整流覆盖 UNKNOWN，原游标不跳缺口。无候选/队列满不能阻后续接收；拒绝原因有账，接收不代应用。
+历史默认未激活。Main冻结请求须核实际数据hash/旧全部试验/已见OOS/有限预算；原date-only两完整UTC日支路保持。固定IS+240h预热+五折，旧OOS不冒盲留出；资金费保原时间戳，核有界偏移及完整结算槽，偏移明列。
 
-SideWork 显式协商 gzip；线字节≤50000，逻辑缓存≤262144、解压比≤64，单成员/CRC/双 hash/缓存代际核同。原始线字节与解码 JSON 分列，错误只阻新增 ACK，旧已接事件继续处置；不截断响应冒完成。
+反馈在state/feedback_records_v1逐key落账；根指针不代处置，诊断无动作不代G2。根/单记录≤524288B、总预留4MiB、源4MiB；gzip线≤50000、逻辑≤262144、比≤64且完整校验，不截断。sequence=trade_id，传输覆盖与应用分列；旧等待不阻接收。
 
-普通未晋级结果走有界轻量结果，同候选原判决不改；旧整包不重签，容量背压只退避上传。原新数据支路仍要求未用的两个完整 UTC 日；历史支路未包含在本候选，不把等待扩成全厂禁研。资源起试 CPU<70%、可用内存≥25%、盘至少5GiB且5%，一并发；温度/换页未知。
+CPU<70%、可用内存≥25%、盘≥5GiB且5%，一并发；温度/换页未知。普通未晋级走有界轻量结果，旧包不重签，上传独立退避。两次耗尽/自然触发/在途恢复/唯一收件及24h业务另验，TEST不晋LIVE。
 
-恢复只在任务安全边界前向或相容回退。新 journal 一旦写入，禁止旧 `a469` 消费者写该状态；保 helper、原件、账及去重，不回倒 root 或重算。错误退出 UNKNOWN 时先对账，不盲重启原任务。两次耗尽、自然触发、受控恢复、七件真实处置和下一任务后效另交回执；CI/构建不代现场采用或24h验收，TEST 不晋 LIVE。
+只允许安全边界前向或相容代码回退；新journal后禁a469写新状态。不倒账/回倒root/重算，保数据/密钥/去重/outbox。未知退出先对账，原VBS/cmd传播真实退出码，原任务仅唤醒恢复。

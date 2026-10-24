@@ -170,6 +170,13 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
         if not pending:
             return "WAIT_FROZEN_RANGE"
     job = pending[0]
+    if job.get("historical_version"):
+        import history_runtime as H
+        admission = H.admission(root, job)
+        if not admission["ok"]:
+            S.update_job(root, job["candidate_hash"], status="WAIT_HISTORY_BUDGET",
+                         history_wait=admission, next_check_seconds=60, observed_at=S.now())
+            return "PROGRESS"
     S.observe(root, action="RUN", next=[job["param_id"], job["stage"], job["timerange"]], active_item=job["item"])
     code = run(root, job)
     if code != 0:

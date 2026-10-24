@@ -11,6 +11,7 @@ Only writes inside D:\\qf_thin. Data is read-only from the frozen datadir.
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -36,6 +37,7 @@ except Exception:  # noqa: BLE001
     HAVE_PSUTIL = False
 
 NUM = re.compile(r"-?\d+(?:\.\d+)?")
+HISTORICAL_JOB = None
 
 
 def utcnow():
@@ -104,6 +106,9 @@ def run_freqtrade(args, tag, item_dir):
             for art in old["result"].get("artifacts", []):
                 if S.file_hash(art["path"]) != art["sha256"]:
                     raise ValueError("stage_artifact_changed")
+            if HISTORICAL_JOB:
+                import history_runtime as H
+                H.settle_stage(ROOT, HISTORICAL_JOB, tag, binding, old["result"])
             return old["result"]
         if old.get("pid") and old.get("born"):
             alive = S.process_alive(old["pid"], old["born"])
@@ -112,6 +117,10 @@ def run_freqtrade(args, tag, item_dir):
         raise RuntimeError("prior_stage_exit_unknown_requires_reconciliation")
     if not HAVE_PSUTIL:
         raise RuntimeError("resource_sampler_unavailable")
+    allowance = None
+    if HISTORICAL_JOB:
+        import history_runtime as H
+        allowance = H.reserve_stage(ROOT, HISTORICAL_JOB, tag, binding)
     env = dict(os.environ)
     env.update(TMP=os.path.join(ROOT, "tmp"), TEMP=os.path.join(ROOT, "tmp"),
                PYTHONPYCACHEPREFIX=os.path.join(ROOT, "tmp", "pycache"), MPLCONFIGDIR=os.path.join(ROOT, "tmp", "mpl"))
@@ -147,7 +156,10 @@ def run_freqtrade(args, tag, item_dir):
                     resource_stop = "memory_headroom_below_25pct"
             except psutil.NoSuchProcess:
                 pass
-            timed_out = time.monotonic() - wall > 300
+            elapsed = time.monotonic() - wall
+            timed_out = elapsed > (allowance["wall_seconds"] if allowance else 300)
+            if allowance and elapsed * max(1, os.cpu_count() or 1) > allowance["cpu_seconds"]:
+                resource_stop = "historical_conservative_cpu_budget"
             if timed_out or resource_stop:
                 # Only descendants of this freshly created process; never historical PIDs.
                 children = process.children(recursive=True) if process.is_running() else []
@@ -175,7 +187,14 @@ def run_freqtrade(args, tag, item_dir):
               "stdout_path": str(stdout_path), "stderr_path": str(stderr_path),
               "metrics": parse_metrics(raw), "artifacts": artifacts}
     receipt.update(status="EXITED", exited_at=utcnow(), result=result)
+    if allowance:
+        # A wall*logical-core upper bound prevents missed short-lived samples
+        # from creating free CPU. Keep observed CPU separate from charged budget.
+        result["cpu_seconds_budget_charge"] = max(result["cpu_seconds"],
+            math.ceil(result["wall_seconds"] * max(1, os.cpu_count() or 1) * 1000) / 1000)
     S.atomic(path, receipt)
+    if HISTORICAL_JOB:
+        H.settle_stage(ROOT, HISTORICAL_JOB, tag, binding, result)
     return result
 
 
@@ -262,13 +281,16 @@ def main():
     args = ap.parse_args()
     if not args.item.isdigit() or not re.fullmatch(r"[A-Za-z0-9_]{1,80}", args.param):
         raise ValueError("item_identity")
-    global DATA_DIR, INPUT_BINDING, BASE_CFG, CFG_2X
+    global DATA_DIR, INPUT_BINDING, BASE_CFG, CFG_2X, HISTORICAL_JOB
     import input_versions as I
     reserved = next((j for j in S.jobs(ROOT) if j["item"] == args.item), None)
+    HISTORICAL_JOB = reserved if reserved and reserved.get("historical_version") else None
+    if HISTORICAL_JOB and args.replay:
+        raise ValueError("historical_replay_not_a_new_candidate")
     context = I.resolve(ROOT, reserved)
     BASE_CFG = str(context["config_path"])
     # Per-item derivative configuration cannot overwrite another input's double-cost basis.
-    CFG_2X = str(Path(ROOT)/"items"/args.item/"config_cost2x.json") if context["input_version"] else str(Path(ROOT)/"config/qfthin_bt_2x.json")
+    CFG_2X = str(Path(ROOT)/"items"/args.item/"config_cost2x.json") if context["input_version"] or HISTORICAL_JOB else str(Path(ROOT)/"config/qfthin_bt_2x.json")
     cfg, rules = context["config"], context["rules"]
     DATA_DIR = cfg["datadir"]
     strategy_path = Path(ROOT)/("strategies/qfthin_%s.py" % args.param.lower())
@@ -276,6 +298,9 @@ def main():
                      "config_sha256": S.file_hash(BASE_CFG), "evaluation_sha256": S.digest(rules)}
     if context["input_version"]:
         INPUT_BINDING["input_version"] = context["input_version"]
+    if HISTORICAL_JOB:
+        INPUT_BINDING["historical_version"] = HISTORICAL_JOB["historical_version"]
+        INPUT_BINDING["history_protocol"] = "R41-history-v1"
     if reserved and (reserved["param_id"] != args.param or reserved["timerange"] != args.timerange or reserved["stage"] != args.stage
                      or reserved["strategy_sha256"] != INPUT_BINDING["strategy_sha256"]
                      or any(reserved.get(k) != INPUT_BINDING[k] for k in ("data_sha256", "evaluation_sha256", "config_sha256"))):
@@ -303,12 +328,21 @@ def main():
                "candidate_hash": reserved["candidate_hash"] if reserved else None,
                "fees": {"declared": fee1, "doubled": fee2}, "runs": [], "walk_forward": []}
         stages = [("main", BASE_CFG, args.timerange), ("cost2x", CFG_2X, args.timerange)]
-        stages += [("wf%d" % i, BASE_CFG, interval) for i, interval in enumerate(split_timerange(args.timerange), 1)]
+        history_folds = None
+        if HISTORICAL_JOB:
+            import historical_research_v1 as HR
+            history_folds = HR.folds(args.timerange)
+            rec.update(historical_version=HISTORICAL_JOB["historical_version"],history_protocol="R41-history-v1",
+                       formal_qualification="NOT_EVALUATED",new_forward_evidence=False)
+        intervals = [f["validation_interval"] for f in history_folds] if history_folds else split_timerange(args.timerange)
+        stages += [("wf%d" % i, BASE_CFG, interval) for i, interval in enumerate(intervals, 1)]
         for tag, config, interval in stages:
             r = run_freqtrade(bt_args(config, strategy, interval), tag, str(item_dir))
             r["timerange"] = interval
             rec["runs"].append(r)
             if tag.startswith("wf"):
+                if history_folds:
+                    r.update(history_folds[int(tag[2:])-1])
                 rec["walk_forward"].append(r)
             else:
                 rec[tag] = r

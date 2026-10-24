@@ -367,7 +367,11 @@ def _finish_intent(root, state):
     if not intent:
         return
     for c in intent["batch"]["candidates"]:
-        text = render(c["frozen_row"], c["param_id"]).encode()
+        if c.get("historical_version"):
+            import history_runtime as H
+            text = H.source(root, c["historical_version"], c["candidate_hash"])
+        else:
+            text = render(c["frozen_row"], c["param_id"]).encode()
         if digest(text) != c["strategy_sha256"]:
             raise ValueError("intent_template_changed")
         exclusive(Path(root) / ("strategies/qfthin_%s.py" % c["param_id"].lower()), text)
@@ -456,6 +460,17 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None):
         selected.extend(k for k in ordered if k not in selected)
         selected = selected[:max(1, min(limit, 3))]
         if not selected:
+            import history_runtime as H
+            try:
+                historical = H.replenish_locked(root, state, parent_feedback=parent_feedback, limit=limit)
+            except (ValueError, OSError, KeyError) as exc:
+                # One invalid historical branch must not stop original I/O or
+                # silently clear its evidence. The existing loop retries later.
+                state["historical_wait"] = {"state":"WAIT_HISTORY_BINDING","reason":str(exc),
+                    "checked_at":now(),"next_check_seconds":60,"owner":"producer.loop"}
+                historical = []
+            if historical:
+                return historical
             state.update(action="IDLE_FROZEN_RANGE_EXHAUSTED", checked_at=now(),
                 wait_reason="Frozen IS exhausted; no untried same-parameter OOS validation qualified by original KEEP rule.",
                 release_condition="Qualified completed IS KEEP or separately verified new frozen input/range version",

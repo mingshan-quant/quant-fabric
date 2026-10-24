@@ -67,6 +67,9 @@ def managed_bytes(root):
 def resolve(root, job=None):
     """Only an explicit version binding changes a job's inputs; old paths stay."""
     root = Path(root)
+    if (job or {}).get("historical_version"):
+        import history_runtime as H
+        return H.context(root, job)
     version = (job or {}).get("input_version")
     if version is None:
         config = root / "config/qfthin_bt.json"

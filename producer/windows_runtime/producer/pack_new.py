@@ -227,7 +227,8 @@ def validate_result(result, item, param):
     if result.get("item") != item or result.get("param_id") != param:
         raise ValueError("result_identity")
     stages = [result.get("main", {}), result.get("cost2x", {})] + result.get("walk_forward", [])
-    if len(stages) != 4 or any(r.get("exit_code") != 0 or r.get("timed_out") or r.get("resource_stop") for r in stages):
+    expected = 7 if result.get("history_protocol") == "R41-history-v1" and result.get("historical_version") else 4
+    if len(stages) != expected or any(r.get("exit_code") != 0 or r.get("timed_out") or r.get("resource_stop") for r in stages):
         raise ValueError("research_incomplete_or_failed")
     if result.get("strategy_class") != "QFThin" + param:
         raise ValueError("strategy_identity")
@@ -236,6 +237,8 @@ def validate_result(result, item, param):
 def build_files(root, result, param):
     import input_versions as I
     context = I.resolve(root, {"input_version": result.get("input_binding", {}).get("input_version"),
+                               "historical_version": result.get("input_binding", {}).get("historical_version"),
+                               "candidate_hash": result.get("candidate_hash"),
                                "timerange": result["timerange"]})
     rules, cfg = context["rules"], context["config"]
     data = result.get("input_binding", {}).get("data_sha256")
@@ -256,9 +259,12 @@ def build_files(root, result, param):
          "decision": "TEST", "generated_at": result["generated_at_utc"],
          "research_result_sha256": S.file_hash(root / "items" / result["item"] / "result.json"),
          "candidate_hash": result.get("candidate_hash", "UNKNOWN"),
-         "qualification": "NOT_QUALIFIED_TWO_FOLDS_ONLY", "source_frozen_parameters": True}
+         "qualification": "NOT_EVALUATED_COMPLETE_ORIGINAL_QUALIFICATION" if result.get("historical_version") else "NOT_QUALIFIED_TWO_FOLDS_ONLY", "source_frozen_parameters": True}
     if context["input_version"]:
         e["input_version"] = context["input_version"]
+    if context.get("historical_version"):
+        e["historical_version"] = context["historical_version"]
+        e["new_forward_evidence"] = False
     # The complete strategy source freezes each family's actual parameters. Never label MR/BO as EMA.
     config = {"pairs": cfg["exchange"]["pair_whitelist"], "timeframe": cfg.get("timeframe", "1h"),
               "trading_mode": "futures", "margin_mode": "isolated", "leverage_max": 1}
@@ -274,7 +280,9 @@ def package(root, item, param, signer=None):
     validate_result(result, item, param)
     bound = result.get("input_binding", {})
     import input_versions as I
-    context = I.resolve(root, {"input_version": bound.get("input_version"), "timerange": result["timerange"]})
+    context = I.resolve(root, {"input_version": bound.get("input_version"),
+                               "historical_version": bound.get("historical_version"),
+                               "candidate_hash": result.get("candidate_hash"), "timerange": result["timerange"]})
     if (bound.get("config_sha256") != S.file_hash(context["config_path"])
             or bound.get("evaluation_sha256") != S.digest(context["rules"])):
         raise ValueError("research_configuration_or_rules_changed")
