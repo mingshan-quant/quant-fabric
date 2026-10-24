@@ -13,9 +13,10 @@ import historical_research_v1 as H
 
 VERSION = "R41-history-v1"
 CAP = 64 * 1024**2
-# Actual fixed-source funding observations contain offsets of at most 3 ms.
+# Field scan 2026-10-24T21:34:47Z found a 16 ms maximum in the frozen slice.
 # Validate one-to-one UTC settlement slots without rewriting source timestamps.
-FUNDING_TIMESTAMP_JITTER_MS = 3
+# A larger offset still fails closed; this is not a general data repair rule.
+FUNDING_TIMESTAMP_JITTER_MS = 16
 # Exact original received R41 Owner command; this is a scope/provenance anchor,
 # not a credential. Only Main's existing trusted local maintenance/release path
 # may call activate(); there is no new remote authorization entry.
@@ -175,7 +176,7 @@ def selected_data(root, pair, expected, cfg):
         output[name] = S.canonical(selected)+b"\n"
         binding[kind] = {"interval_sha256":S.digest(output[name]), "rows":len(selected),
                          "complete":True,"closed":True,"fabricated":False,
-                         "timestamp_policy":"RAW_MS_3MS_SETTLEMENT_SLOT" if kind=="funding_rate" else "EXACT_UTC_GRID",
+                         "timestamp_policy":"RAW_MS_16MS_SETTLEMENT_SLOT" if kind=="funding_rate" else "EXACT_UTC_GRID",
                          "raw_timestamps_modified":False,"raw_offset_min_ms":min(offsets),
                          "raw_offset_max_ms":max(offsets),"raw_offset_nonzero_rows":sum(x!=0 for x in offsets)}
     return output, binding

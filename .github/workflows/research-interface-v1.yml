@@ -124,6 +124,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_engineering_client_e2e.py -v
           /usr/bin/python3 -I -B tests/test_engineering_delivery_build.py -v
           /usr/bin/python3 -I -B tests/test_feedback_state_component_build.py -v
+          /usr/bin/python3 -I -B tests/test_history_runtime_component_build.py -v
       - name: Paper state and user-run LIVE preparation with fake exchange
         run: |
           /usr/bin/python3 -I -B tests/test_paper_bot.py -v
@@ -133,6 +134,8 @@ jobs:
           /usr/bin/python3 -I -B tests/test_windows_supply_core.py -v
           /usr/bin/python3 -I -B tests/test_windows_supply_crypto.py
           /usr/bin/python3 -I -B tests/test_windows_input_versions.py -v
+          /usr/bin/python3 -I -B tests/test_r41_historical_plan.py -v
+          /usr/bin/python3 -I -B tests/test_r41_history_runtime.py -v
           /usr/bin/python3 -I -B tests/test_r41_capacity.py -v
           /usr/bin/python3 -I -B tests/test_retention_candidate_compatibility.py -v
           /usr/bin/python3 -I -B tests/test_r41_turnover_contention.py -v

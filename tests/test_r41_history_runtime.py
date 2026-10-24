@@ -146,23 +146,23 @@ class HistoryRuntimeTests(unittest.TestCase):
         name="BTC_USDT_USDT-1h-funding_rate.json"
         path=self.root/"data/original/futures"/name
         rows=json.loads(path.read_bytes())
-        rows[0][0]+=3;rows[1][0]-=1;rows[-1][0]+=1
+        rows[0][0]+=16;rows[1][0]-=1;rows[-1][0]+=1
         raw=S.canonical(rows)+b"\n";path.write_bytes(raw)
         self.request["pairs"][H.PAIRS[0]][name]={"sha256":S.digest(raw),"bytes":len(raw)}
         output,binding=R.selected_data(self.root,H.PAIRS[0],self.request["pairs"][H.PAIRS[0]],self.cfg)
         self.assertEqual(json.loads(output[name]),rows)
         self.assertEqual(path.read_bytes(),raw)
         b=binding["funding_rate"]
-        self.assertEqual((b["rows"],b["raw_offset_min_ms"],b["raw_offset_max_ms"],b["raw_offset_nonzero_rows"]),(846,-1,3,3))
+        self.assertEqual((b["rows"],b["raw_offset_min_ms"],b["raw_offset_max_ms"],b["raw_offset_nonzero_rows"]),(846,-1,16,3))
         self.assertIs(b["raw_timestamps_modified"],False)
 
     def test_funding_tolerance_does_not_accept_gaps_duplicates_or_large_offsets(self):
         name="BTC_USDT_USDT-1h-funding_rate.json";path=self.root/"data/original/futures"/name
         original=json.loads(path.read_bytes())
         from copy import deepcopy
-        for mode in ("4ms","minute","duplicate_slot","missing_slot","hourly_jitter"):
+        for mode in ("17ms","minute","duplicate_slot","missing_slot","hourly_jitter"):
             rows=deepcopy(original)
-            if mode=="4ms":rows[2][0]+=4
+            if mode=="17ms":rows[2][0]+=17
             elif mode=="minute":rows[2][0]+=60000
             elif mode=="duplicate_slot":rows[2][0]=rows[1][0]+1
             elif mode=="missing_slot":rows.pop(2)
