@@ -7,8 +7,8 @@
       "git_relative_path": "producer/windows_runtime/producer/loop.py",
       "old_bytes": 10283,
       "old_sha256": "e782a5d01ecaae80055d601c479aa0dd52db749788f8237832ccd47e1db0047d",
-      "new_bytes": 12756,
-      "new_sha256": "09cc0cbd3350ef441cb18329680b6e1e0acf67a8096dbaf641483bc019058d1a",
+      "new_bytes": 12752,
+      "new_sha256": "8206dd2ab2d7897eb6d1ccbdf8bed8b5690907ced536ce0d6fa09e9a23965092",
       "operation": "replace_cas"
     },
     {

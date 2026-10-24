@@ -131,6 +131,23 @@ def recover(root, job):
     return S.update_job(root, job["candidate_hash"], status="RECONCILE_REQUIRED", reason="previous_runner_exit_unknown_no_recompute", observed_at=S.now())
 
 
+def ready_job(root, pending):
+    for candidate in pending:
+        if candidate.get("historical_version"):
+            try:
+                import history_runtime as H
+                admission = H.admission(root, candidate)
+            except (ValueError, OSError, KeyError, ImportError) as exc:
+                admission = {"ok":False, "reason":str(exc), "error":type(exc).__name__}
+            if not admission["ok"]:
+                terminal = admission.get("reason") == "HISTORY_BUDGET_EXHAUSTED"
+                S.update_job(root, candidate["candidate_hash"],
+                    status="WAIT_HISTORY_BUDGET" if terminal else "WAIT_HISTORY_BINDING",
+                    history_wait=admission, next_check_seconds=60, observed_at=S.now())
+                continue
+        return candidate
+
+
 def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
     root = Path(root)
     if package_fn is None:
@@ -173,44 +190,25 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
     if not resources["ok"]:
         S.observe(root, action="IDLE_RESOURCE_GUARD", next_check_seconds=30)
         return "WAIT_RESOURCE"
-    pending = [j for j in S.jobs(root) if j["status"] == "RESERVED" or
+    pending = [j for j in S.jobs(root) if j["status"] in ("RESERVED", "WAIT_HISTORY_BINDING") or
         (j["status"] == "WAIT_HISTORY_BUDGET" and j.get("history_wait", {}).get("reason") != "HISTORY_BUDGET_EXHAUSTED")]
-    if not pending:
-        pending = S.replenish(root)
-    if not pending:
-        if S.load(root/"state/continuation.json", {}).get("action") != "IDLE_FROZEN_RANGE_EXHAUSTED":
-            return "WAIT_FROZEN_RANGE"
-        import input_versions as I
-        try:
-            incoming = I.advance(root, PY)
-            S.observe(root, input_update_observation=incoming)
-            if incoming.get("state") == "PUBLISHED":
-                pending = S.replenish(root)
-        except Exception as exc:
-            # A data failure never stops existing feedback/upload/control or rewrites old jobs.
-            S.observe(root, input_update_observation={"state": "DATA_REJECTED", "error": type(exc).__name__,
-                          "checked_at": S.now(), "next_check_seconds": 900})
-        if not pending:
-            return "WAIT_FROZEN_RANGE"
-    job = None
-    for candidate in pending:
-        if candidate.get("historical_version"):
-            try:
-                import history_runtime as H
-                admission = H.admission(root, candidate)
-            except (ValueError, OSError, KeyError, ImportError) as exc:
-                admission = {"ok":False, "reason":str(exc), "error":type(exc).__name__}
-            if not admission["ok"]:
-                terminal = admission.get("reason") == "HISTORY_BUDGET_EXHAUSTED"
-                S.update_job(root, candidate["candidate_hash"],
-                    status="WAIT_HISTORY_BUDGET" if terminal else "RESERVED",
-                    history_wait=admission, next_check_seconds=60, observed_at=S.now())
-                continue
-        job = candidate
-        break
+    job = ready_job(root, pending)
     if job is None:
-        S.observe(root, action="WAIT_HISTORY_BINDING", checked_at=S.now(), next_check_seconds=60)
-        return "WAIT_HISTORY_BINDING"
+        pending = S.replenish(root)
+        if not pending and S.load(root/"state/continuation.json", {}).get("action") == "IDLE_FROZEN_RANGE_EXHAUSTED":
+            import input_versions as I
+            try:
+                incoming = I.advance(root, PY)
+                S.observe(root, input_update_observation=incoming)
+                if incoming.get("state") == "PUBLISHED":
+                    pending = S.replenish(root)
+            except Exception as exc:
+                S.observe(root, input_update_observation={"state": "DATA_REJECTED", "error": type(exc).__name__,
+                              "checked_at": S.now(), "next_check_seconds": 900})
+        job = ready_job(root, pending)
+    if job is None:
+        waiting = any(j["status"] in ("WAIT_HISTORY_BINDING", "WAIT_HISTORY_BUDGET") for j in S.jobs(root))
+        return "WAIT_HISTORY_BINDING" if waiting else "WAIT_FROZEN_RANGE"
     S.observe(root, action="RUN", next=[job["param_id"], job["stage"], job["timerange"]], active_item=job["item"])
     code = run(root, job)
     if code != 0:

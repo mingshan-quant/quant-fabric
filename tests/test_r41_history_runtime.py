@@ -377,9 +377,9 @@ print("| Absolute profit | -1.2 USDT |")
         import loop
         self.activate();self.replenish()
         for fault in (ValueError("history_loaded_source_changed"),OSError("temporary"),KeyError("temporary")):
-            with patch.object(R,"admission",side_effect=fault):
+            with patch.object(R,"admission",side_effect=fault), patch.object(S,"replenish",return_value=[]):
                 self.assertEqual(loop.iteration(self.root,guard=lambda _: {"ok":True}),"WAIT_HISTORY_BINDING")
-            self.assertEqual({j["status"] for j in S.jobs(self.root)},{"RESERVED"})
+            self.assertEqual({j["status"] for j in S.jobs(self.root)},{"WAIT_HISTORY_BINDING"})
         run=unittest.mock.Mock(return_value=0)
         self.assertEqual(loop.iteration(self.root,guard=lambda _: {"ok":True},run=run),"PROGRESS")
         run.assert_called_once()
@@ -387,14 +387,67 @@ print("| Absolute profit | -1.2 USDT |")
     def test_restored_resource_rechecks_but_exhausted_budget_stays_terminal(self):
         import loop
         self.activate();self.replenish()
-        with patch.object(R,"admission",return_value={"ok":False,"reason":"HISTORY_RESOURCE_CHANGED"}):
+        with patch.object(R,"admission",return_value={"ok":False,"reason":"HISTORY_RESOURCE_CHANGED"}), \
+             patch.object(S,"replenish",return_value=[]):
             self.assertEqual(loop.iteration(self.root,guard=lambda _: {"ok":True}),"WAIT_HISTORY_BINDING")
         run=unittest.mock.Mock(return_value=0)
         self.assertEqual(loop.iteration(self.root,guard=lambda _: {"ok":True},run=run),"PROGRESS")
         run.assert_called_once()
-        with patch.object(R,"admission",return_value={"ok":False,"reason":"HISTORY_BUDGET_EXHAUSTED"}):
+        with patch.object(R,"admission",return_value={"ok":False,"reason":"HISTORY_BUDGET_EXHAUSTED"}), \
+             patch.object(S,"replenish",return_value=[]):
             self.assertEqual(loop.iteration(self.root,guard=lambda _: {"ok":True}),"WAIT_HISTORY_BINDING")
         self.assertEqual({j["status"] for j in S.jobs(self.root)},{"WAIT_HISTORY_BUDGET"})
+
+    def assert_history_wait_preserves_original_supply(self, fault):
+        import loop
+        self.activate();self.replenish()
+        state=S.load(self.root/"state/continuation.json")
+        if fault=="disabled":
+            state["historical_research"]["enabled"]=False
+            S.save_state(self.root,state)
+        elif fault=="expired":
+            # Existing pinned authority can expire naturally without rewriting its bytes.
+            self.request["expires_at"]="2000-01-01T00:00:00Z"
+            old_manifest=R.manifest
+            def manifest(root, version):
+                value=old_manifest(root,version)
+                value["identity"]["request"]["expires_at"]=self.request["expires_at"]
+                return value
+        spec={"row":H.frozen_row("trend"),"timerange":H.IS_RANGE,"stage":"IS",
+              "legacy_param_id":"P1","family":"trend"}
+        incoming={"input_version":"new-frozen-input","rules":self.rules,"config_path":self.root/"config/qfthin_bt.json",
+                  "data_sha256":S.data_identity(self.root,self.rules),"manifest":{"identity":{"timerange":"20261023-20261025"}}}
+        S.atomic(self.root/"config/MANIFEST.json",incoming["manifest"])
+        published=[]
+        def advance(*args):published.append(True);return {"state":"PUBLISHED"}
+        run=unittest.mock.Mock(return_value=0)
+        from contextlib import ExitStack
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(S,"catalogue",return_value=([spec],self.rules,{})))
+            stack.enter_context(patch.object(S,"legacy_attempts",return_value={("P1","IS",H.IS_RANGE)}))
+            stack.enter_context(patch.object(S,"keep_validation_options",return_value=[]))
+            stack.enter_context(patch.object(S,"attempted_oos_semantics",return_value=set()))
+            stack.enter_context(patch.object(I,"current",side_effect=lambda _:incoming if published else None))
+            stack.enter_context(patch.object(I,"make_plan",return_value={"ready":True}))
+            advance_mock=stack.enter_context(patch.object(I,"advance",side_effect=advance))
+            if fault=="expired":stack.enter_context(patch.object(R,"manifest",side_effect=manifest))
+            if fault=="module_changed":stack.enter_context(patch.object(R,"admission",side_effect=ValueError("history_loaded_source_changed")))
+            self.assertEqual(loop.iteration(self.root,guard=lambda _: {"ok":True},run=run),"PROGRESS")
+        advance_mock.assert_called_once();run.assert_called_once()
+        selected=run.call_args.args[1]
+        self.assertNotIn("historical_version",selected)
+        self.assertEqual(selected["input_version"],"new-frozen-input")
+        self.assertEqual([j["status"] for j in S.jobs(self.root)[:3]],["WAIT_HISTORY_BINDING"]*3)
+        self.assertEqual(len(S.jobs(self.root)),4)
+
+    def test_disabled_history_does_not_freeze_new_input_supply(self):
+        self.assert_history_wait_preserves_original_supply("disabled")
+
+    def test_expired_history_does_not_freeze_new_input_supply(self):
+        self.assert_history_wait_preserves_original_supply("expired")
+
+    def test_changed_history_module_does_not_freeze_new_input_supply(self):
+        self.assert_history_wait_preserves_original_supply("module_changed")
 
     def test_historical_work_does_not_consume_actual_feedback_as_lineage(self):
         self.activate()
