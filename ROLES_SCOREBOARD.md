@@ -32,7 +32,7 @@
 
 签名与接口：共享[合同](producer/INTERFACE.md)；包、每日简报和回执双向一致。私钥只在工蜂；PoP不代独立授权，旧Worker token不用于producer。配置白名单、验签、ZIP约束、代码隔离分验，UNKNOWN不假签；首TEST不先求盈利。LIVE只记录Owner自控系统真实回执，无自动晋级。
 
-模型四层：R40 Owner请求`gpt-6-astra/ultra`；Main实际`turn_context`于`2026-10-23T17:10:50.696Z`记录`gpt-6-astra/xhigh`，不冒称Ultra。provider/base_url、response.model/不可变build及费用均UNKNOWN。其余角色取各自调用原证；角色名、标签或历史型号不代本轮能力，实际调用Claude才记Claude审计。
+模型四层：R41 Owner请求`gpt-6.1-sol/ultra`；Main实际`turn_context`于`2026-10-24T19:01:47.818Z`记录`gpt-6.1-sol/xhigh`，不冒称Ultra；R40旧身份留原01/账。provider/base_url、response.model/不可变build及费用均UNKNOWN。其余角色取各自调用原证；角色名、标签或历史型号不代本轮能力，实际调用Claude才记Claude审计。
 
 QQ身份：发送前核原AI会话、逐字标题与焦点；不符只停该支路，HTTPS/研究继续。[旧误发纠正源](https://drive.google.com/file/d/1UW7DmV2yG18bwivMMqP22LVL0y2U2UzR/view)保留：“万美橞”为真人，不发送工程指令。R40 Harness写面按上表接班；Windows UIA/UAC拒绝保持。数字QQ ID未知不编造，消息ACK不代程序采用。
 
