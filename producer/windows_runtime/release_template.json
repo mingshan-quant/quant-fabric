@@ -163,8 +163,8 @@
   ],
   "source_commit": "FILLED_FROM_FIXED_GIT_COMMIT_AT_BUILD",
   "adoption": "ORIGINAL_TASK_BOUNDARY_CAS_NO_STATE_ROLLBACK",
-  "previous_adopted_source_commit": "878320acd2227917825ff75d8b84e748ef3af0c5",
-  "source_base_git_commit": "878320acd2227917825ff75d8b84e748ef3af0c5",
+  "previous_adopted_source_commit": "2c4894913609ce8fd9d9c82ff29ad69170ce155f",
+  "source_base_git_commit": "2c4894913609ce8fd9d9c82ff29ad69170ce155f",
   "required_fixed_components": [
     {
       "artifact_name": "feedback_state_component_v1.zip",
