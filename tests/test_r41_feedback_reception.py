@@ -1,10 +1,12 @@
 """R41 synthetic reception/disposition boundaries; no Windows/business adoption."""
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from tests.test_windows_supply_core import fixture, put, result_event
+sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parent)]
+from test_windows_supply_core import fixture, put, result_event
 import consume_feedback as F
 import supply_core as S
 
