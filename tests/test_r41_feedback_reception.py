@@ -125,7 +125,7 @@ class ReceptionTests(unittest.TestCase):
         hit = [False]
         def atomic(path, state):
             original(path, state)
-            if Path(path).name == 'feedback_consumed.json' and state.get('receptions') and not hit[0]:
+            if Path(path).name.startswith('key-') and state.get('receptions') and not hit[0]:
                 hit[0] = True
                 raise RuntimeError('after durable reception')
         with patch.object(S, 'atomic', atomic):
@@ -152,8 +152,8 @@ class ReceptionTests(unittest.TestCase):
         original = S.atomic
         hit = [False]
         def atomic(path, state):
-            if Path(path).name == 'feedback_consumed.json' and any(
-                    x.get('status') == 'SUCCESSOR_RESERVED' for x in state.get('successor_followups',{}).values()) and not hit[0]:
+            if (Path(path).name.startswith('key-') and
+                    (state.get('successor_followups') or {}).get('status') == 'SUCCESSOR_RESERVED' and not hit[0]):
                 hit[0] = True
                 raise RuntimeError('before feedback completion commit')
             original(path, state)

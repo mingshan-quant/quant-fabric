@@ -137,6 +137,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_r41_feedback_reception.py -v
           /usr/bin/python3 -I -B tests/test_r41_feedback_source_retention.py -v
           /usr/bin/python3 -I -B tests/test_r41_feedback_state_guard.py -v
+          /usr/bin/python3 -I -B tests/test_r41_feedback_record_budget.py -v
           /usr/bin/python3 -I -B tests/test_r41_result_delivery.py -v
           /usr/bin/python3 -I -B tests/test_upload_recovery.py -v
           PYTHONPATH=.:tests /usr/bin/python3 -B -m unittest -v test_successor_pending test_keep_oos_successor

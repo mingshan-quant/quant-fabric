@@ -14,6 +14,7 @@ import io
 import zipfile
 import zlib
 import supply_core as S
+from feedback_state import Store as FeedbackStore
 
 ROOT = Path(r"D:\qf_thin")
 MAX_SOURCE = 50000
@@ -275,7 +276,10 @@ def _consolidate_sources(root, state, documents, old_files):
     migrate(state)
     # No old file is removed before the durable state points at the complete,
     # hash-verified immutable pack. Interrupted old+pack duplicates are resumable.
-    S.atomic(root/"state/feedback_consumed.json", state)
+    try:
+        FeedbackStore(root).commit_all(state)
+    except (ValueError,OSError):
+        raise ValueError("feedback_source_reference_commit_failed") from None
     for path, before_hash in old_files.items():
         if path != target:
             if path.is_symlink() or S.file_hash(path) != before_hash:
@@ -427,11 +431,29 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
               "invalid_results": 0, "resumed_results": 0, "source_bound_unresolved": [],
               "source_unavailable_results": 0, "source_fault": source_fault,
               "legacy_pending_unresolved": None,
-              "invalid_unretained": 0,
+              "invalid_unretained": 0, "record_write_failures":[], "record_capacity_waits":0,
+              "metadata_write_failed":False,
               "applied_results": 0, "diagnostic_no_action": 0, "successors": [],
               "source_identity_conflicts": [], "prepared_runs_are_observations": True}
     with S.lock(root / "state/.core-feedback.lock"):
+        store=FeedbackStore(root)
         state = S.load(path, {"consumed": []})
+        def metadata():
+            try:store.commit_metadata(state);return True
+            except (ValueError,OSError):
+                report["metadata_write_failed"]=True;return False
+        def commit(key):
+            try:store.commit_key(state,key)
+            except (ValueError,OSError) as exc:
+                try:store.restore_key(state,key)
+                except (ValueError,OSError):
+                    for name in ('receptions','successor_followups','result_events','rejected_results'):
+                        state.get(name,{}).pop(key,None)
+                report["record_write_failures"].append({"result_key":key,"stage":"KEY_COMMIT",
+                    "reason":str(exc) if isinstance(exc,ValueError) else "feedback_record_io"})
+                return False
+            metadata()
+            return True
         state.setdefault("result_events", {})
         state.setdefault("cursor_by_run", {})
         if any(type(c) is not int or c < 0 for c in state["cursor_by_run"].values()):
@@ -472,30 +494,57 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
             if snapshot_error:
                 report["source_fault"] = snapshot_error
             return snapshot_ref
-        def row_ref(row, origin):
-            if origin != "CURRENT_GET":
-                return legacy_refs[S.digest(row)]
-            if snapshot_error:
-                report["source_fault"]=snapshot_error
-                return None
-            # All rows of the retained first complete GET reuse its actual
-            # original bytes. Other new rows get only a typed canonical witness.
-            if state.get("first_full_get",{}).get("sha256")==S.digest(raw):
-                return source_ref()
+        def finish_plan(key,plan):
             try:
-                return _save_source(root,_row_evidence(hub,raw,representation,row),
-                    "CANONICAL_PARSED_RESULT_ROW_NOT_HTTP_BODY",state)
+                source=plan['source']
+                if 'reference' in source:
+                    ref=source['reference'];read_source(root,ref)
+                else:
+                    ref=_save_source(root,S.canonical(source['document']),source['representation'],state)
             except (ValueError,OSError) as exc:
-                error=str(exc) if isinstance(exc,ValueError) else "feedback_source_io"
-                if not error.startswith("feedback_source_"):
-                    raise
-                report["source_fault"]=error
-                return None
+                report['source_fault']=str(exc) if isinstance(exc,ValueError) else 'feedback_source_io'
+                report['source_unavailable_results']+=1
+                return False
+            record={**plan['record'],'source_ref':ref}
+            target='receptions' if plan['kind']=='RECEPTION' else 'rejected_results'
+            state[target][key]=record
+            if not commit(key):return False
+            state.get('_feedback_ack_plans',{}).pop(key,None)
+            if plan['kind']=='RECEPTION':
+                report['durably_received']+=1
+                report['received_from_current_get' if plan['record']['origin']=='CURRENT_GET'
+                       else 'received_from_legacy_pending']+=1
+            return True
+        attempted_ack_keys=set()
+        def stage(key,row,origin,record,kind='RECEPTION'):
+            if key in attempted_ack_keys:return False
+            attempted_ack_keys.add(key)
+            try:
+                if origin=='LEGACY_PENDING':source={'reference':legacy_refs[S.digest(row)]}
+                elif state.get('first_full_get',{}).get('sha256')==S.digest(raw):
+                    source={'reference':state['first_full_get']}
+                else:source={'document':__import__('json').loads(_row_evidence(hub,raw,representation,row)),
+                             'representation':'CANONICAL_PARSED_RESULT_ROW_NOT_HTTP_BODY'}
+                plan=store.prepare_ack(key,{'kind':kind,'record':record,'source':source})
+                if plan is None:
+                    store.restore_key(state,key);return True
+                state.setdefault('_feedback_ack_plans',{})[key]=plan
+            except (ValueError,OSError) as exc:
+                report['record_capacity_waits']+=1
+                report['record_write_failures'].append({'result_key':key,'stage':'ACK_PREPARE',
+                    'reason':str(exc) if isinstance(exc,ValueError) else 'feedback_record_io'})
+                return False
+            return finish_plan(key,plan)
         if "first_full_get" not in state:
             first = source_ref()
             if first is not None:
                 state["first_full_get"] = first
-                S.atomic(path, state)
+                metadata()
+        # A failed ACK retains its exact first row/source plan. Resume it even
+        # with an empty/new GET, before observing a changed row of the same key.
+        for key,plan in list(state.get('_feedback_ack_plans',{}).items()):
+            attempted_ack_keys.add(key)
+            finish_plan(key,plan)
         # Phase 1 is durable reception of ALL rows, independent of available work.
         for row, origin in [(r, "LEGACY_PENDING") for r in legacy_rows] + [(r, "CURRENT_GET") for r in rows]:
             if origin == "LEGACY_PENDING":
@@ -524,7 +573,7 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
                     report["source_bound_unresolved"].append({
                         "raw_sha256": legacy_hash, "origin": origin,
                         "reason": "SOURCE_BOUND_UNRESOLVED", "source_error": error})
-                    S.atomic(path, state)
+                    commit(legacy_hash)
                     continue
             reason = current_result_error(row) if origin == "CURRENT_GET" else result_error(row)
             if reason:
@@ -536,20 +585,16 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
                     if len(rejected) >= MAX_REJECTIONS:
                         report["invalid_unretained"] += 1
                         continue
-                    ref = row_ref(row, origin)
-                    if ref is None:
-                        report["source_unavailable_results"] += 1
-                        continue
-                    rejected[key] = {"reason": reason, "first_seen_at": S.now(), "attempts": 1,
+                    record = {"reason": reason, "first_seen_at": S.now(), "attempts": 1,
                         "raw_sha256": S.digest(row), "origin": origin, "identity_version":2,
-                        "rejection_scope":rejection_scope,
-                        "source_ref": ref}
+                        "rejection_scope":rejection_scope}
+                    stage(key,row,origin,record,'REJECTION')
                 else:
                     old["attempts"] = old.get("attempts",1)+1
                     old["last_seen_at"] = S.now()
                     old["last_observed_sha256"] = S.digest(row)
                     old["last_reason"] = reason
-                S.atomic(path, state)
+                    commit(key)
                 continue
             key = result_key(row)
             stable = {k: row.get(k) for k in IDENTITY_FIELDS}
@@ -564,17 +609,14 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
                             report["invalid_unretained"]+=1
                             report["source_identity_conflicts"].append({"result_key":key,"fields":conflicts})
                             continue
-                        ref = row_ref(row, origin)
-                        if ref is None:
-                            report["source_unavailable_results"] += 1
-                            continue
-                        rejected[conflict_key] = {"reason": "source_identity_conflict", "fields": conflicts,
+                        record = {"reason": "source_identity_conflict", "fields": conflicts,
                             "result_key": key, "first_seen_at": S.now(), "raw_sha256": S.digest(row),
-                            "source_ref": ref, "attempts": 1}
+                            "attempts": 1}
+                        stage(conflict_key,row,origin,record,'REJECTION')
                     else:
                         old.update(attempts=old.get("attempts", 1)+1, last_seen_at=S.now())
+                        commit(conflict_key)
                     report["source_identity_conflicts"].append({"result_key": key, "fields": conflicts})
-                    S.atomic(path, state)
                 continue
             legacy_parent = (pending.get("parent", {}) if pending and valid_result(pending.get("event"))
                              and result_key(pending["event"]) == key else {})
@@ -589,29 +631,19 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
                         report["invalid_unretained"]+=1
                         report["source_identity_conflicts"].append({"result_key":key,"fields":conflicts})
                         continue
-                    ref = row_ref(row, origin)
-                    if ref is None:
-                        report["source_unavailable_results"] += 1
-                        continue
-                    rejected[conflict_key] = {"reason": "historical_identity_conflict", "fields": conflicts,
+                    record = {"reason": "historical_identity_conflict", "fields": conflicts,
                         "result_key": key, "first_seen_at": S.now(), "raw_sha256": S.digest(row),
-                        "source_ref": ref, "attempts": 1}
+                        "attempts": 1}
+                    stage(conflict_key,row,origin,record,'REJECTION')
                 else:
                     old.update(attempts=old.get("attempts", 1)+1, last_seen_at=S.now())
+                    commit(conflict_key)
                 report["source_identity_conflicts"].append({"result_key": key, "fields": conflicts})
-                S.atomic(path, state)
                 continue
-            ref = row_ref(row, origin)
-            if ref is None:
-                report["source_unavailable_results"] += 1
-                continue
-            receptions[key] = {"identity": stable, "event": row, "received_at": S.now(),
+            record = {"identity": stable, "event": row, "received_at": S.now(),
                 "origin": origin, "first_event_sha256": S.digest(row),
-                "source_ref": ref,
                 "status": "DURABLY_RECEIVED", "application": "NOT_APPLIED"}
-            S.atomic(path, state)
-            report["durably_received"] += 1
-            report["received_from_current_get" if origin == "CURRENT_GET" else "received_from_legacy_pending"] += 1
+            stage(key,row,origin,record)
         # Existing status v1 bounds both runs and results without a full-stream
         # coverage proof/pagination. This records only VISIBLE projection receipt;
         # it is never a no-loss transport watermark or a per-run trade cursor.
@@ -623,7 +655,8 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
                     and type(hub.get("generated_at")) is str
                     and not report["invalid_results"] and not report["source_identity_conflicts"]
                     and not report["source_bound_unresolved"] and not report["source_fault"]
-                    and not report["source_unavailable_results"] and not report["legacy_pending_unresolved"])
+                    and not report["source_unavailable_results"] and not report["legacy_pending_unresolved"]
+                    and not report['record_write_failures'] and not state.get('_feedback_record_errors'))
         transport = state.setdefault("transport", {})
         transport.update(mode="FULL_PROJECTION_RESCAN_NO_SEQUENCE_SKIP",
                          last_checked_at=S.now(), last_snapshot_sha256=S.digest(raw) if raw is not None else None,
@@ -647,15 +680,15 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
                     "sha256": S.digest(raw), "event_ids": sorted({S.event_identity(r) for r in rows})}
             else:
                 transport["visible_snapshot_complete"] = False
-        S.atomic(path, state)
+        metadata()
         # Phase 2: retry durable per-event intents; no wait breaks this traversal.
-        for key, received in receptions.items():
+        for key, received in list(receptions.items()):
             row = received["event"]
             advance_cursor(state, row["run_id"])
             if key in blocked_legacy:
                 followups[key] = {**followups.get(key,{}), "status":"WAITING_IDENTITY_EVIDENCE",
                     "reason":"legacy_pending_parent_type", "checked_at":S.now()}
-                S.atomic(path,state)
+                commit(key)
                 continue
             original = state["result_events"].get(key)
             historical_wait = bool(original and original.get("result") == "NO_UNTRIED_FROZEN_IS_CANDIDATE")
@@ -664,8 +697,13 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
                                       else "HISTORICAL_DISPOSITION_PRESERVED")
                 received["historical_result_key"] = key
                 received["application"] = original.get("application", "HISTORICAL_APPLICATION_UNKNOWN")
+                if commit(key) and pending and valid_result(pending.get('event')) and result_key(pending['event'])==key:
+                    if original.get('result')=='SUCCESSOR_RESERVED':
+                        state.pop('pending_result',None);metadata()
                 continue
             if followups.get(key, {}).get("status") in ("SUCCESSOR_RESERVED", "NO_ACTION_DIAGNOSTIC"):
+                if pending and valid_result(pending.get('event')) and result_key(pending['event'])==key:
+                    state.pop('pending_result',None);metadata()
                 continue
             binding = _diagnostic_policy(root, row)
             parent = {"event_id": S.event_identity(row), "result_key": key, "run_id": row["run_id"],
@@ -687,21 +725,20 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
                         "release_condition": "Original evidence corroborates missing legacy identity; no source substitution."}
                     report["source_identity_conflicts"].append({"result_key": key,
                         "reason": "historical_identity_missing", "fields": missing})
-                    S.atomic(path, state)
+                    commit(key)
                     continue
             if binding:
                 followups[key] = {**previous, "status": "NO_ACTION_DIAGNOSTIC", "parent": parent,
                     "reason": binding["reason"], "evidence_ref": binding["evidence_ref"],
                     "disposed_at": S.now(), "application": "NO_RESEARCH_ACTION", "G2_improvement": False}
                 received["status"] = "DISPOSED_NO_ACTION"
-                report["diagnostic_no_action"] += 1
-                S.atomic(path, state)
+                if commit(key):report["diagnostic_no_action"] += 1
                 continue
             intent = {**previous, "status": "RESERVATION_INTENT", "parent": parent,
                       "intent_at": previous.get("intent_at", S.now()),
                       "historical_consumption_preserved": historical_wait}
             followups[key] = intent
-            S.atomic(path, state)  # intent before the separately idempotent supply transaction
+            if not commit(key):continue  # durable intent before original supply side effect
             try:
                 created = replenish(root, parent_feedback=parent, limit=1)
                 wait = "WAITING_LEGAL_CANDIDATE" if not created else None
@@ -714,7 +751,7 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
                     "responsible_program": "producer.loop.SideWork",
                     "release_condition": "Original finite replenish returns an untried authorized candidate; no replay or OOS tuning."}
                 report["waiting"] = "NO_UNTRIED_FROZEN_IS_CANDIDATE" if wait == "WAITING_LEGAL_CANDIDATE" else "bounded_ready_queue_full"
-                S.atomic(path, state)
+                commit(key)
                 continue
             entry = {"event_id": S.event_identity(row), "run_id": row["run_id"], "sequence": row["sequence"],
                      "trade_id": row["trade_id"], "package_sha256": row["package_sha256"],
@@ -726,9 +763,9 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
             if not historical_wait:
                 state["result_events"][key] = entry
             received["status"] = "SUCCESSOR_RESERVED"
+            if not commit(key):continue
             if pending and valid_result(pending.get("event")) and result_key(pending["event"]) == key:
-                state.pop("pending_result", None)
-            S.atomic(path, state)
+                state.pop("pending_result", None);metadata()
             report["resumed_results" if historical_wait else "new_results"] += 1
             report["successors"].extend(entry["successor_batches"])
         report["truncated_source"] = bool(sim.get("result_truncated"))
@@ -745,7 +782,12 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
         report["reserved_total"] = sum(f.get("status") == "SUCCESSOR_RESERVED" for f in followups.values())
         report["application_state"] = "RESERVATION_OR_NO_ACTION_ONLY_NOT_G2_EVIDENCE"
         report["cursor_semantics"] = state["cursor_semantics"]
-        S.atomic(path, state)
+        metadata()
+        try:report['record_store']=store.usage()
+        except (ValueError,OSError):report['record_store']={'state':'UNKNOWN_BLOCK_NEW_ACK'}
+        report['record_read_failures']=state.get('_feedback_record_errors',[])
+        if report['record_write_failures'] or report['record_read_failures']:
+            report['reception_status']='CONTROL_RECORD_WAIT'
     return report
 
 

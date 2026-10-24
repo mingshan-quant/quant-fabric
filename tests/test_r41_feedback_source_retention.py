@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import tempfile
 import sys
+import shutil
 import unittest
 from unittest.mock import patch
 
@@ -60,7 +61,8 @@ class SourceRetention(unittest.TestCase):
         originals,frozen=self.seed64()
         original=S.atomic
         def fail_commit(path,state):
-            if any(r['path'].endswith('.zip') for r in state.get('fixture_references',[])):
+            view=state.get('metadata',state)
+            if any(r['path'].endswith('.zip') for r in view.get('fixture_references',[])):
                 raise RuntimeError('synthetic_before_pointer_commit')
             return original(path,state)
         with patch.object(S,'atomic',fail_commit),self.assertRaisesRegex(RuntimeError,'before_pointer_commit'):
@@ -170,12 +172,11 @@ class SourceRetention(unittest.TestCase):
         self.assertEqual(F.read_source(self.root,ref),raw)
 
     def test_bad_legacy_pending_types_survive_and_cannot_starve_other_durable_events(self):
-        for bad in ('bad',['bad'],123,True,{'event':'not-an-object'}):
+        for n,bad in enumerate(('bad',['bad'],123,True,{'event':'not-an-object'})):
             with self.subTest(bad=bad):
+                self.root=fixture(Path(self.tmp.name)/('independent-'+str(n)))
                 F.consume(self.root,document([result_event()]),self.wait)
                 state=self.state();state['pending_result']=bad
-                state.get('successor_followups',{}).pop(F.result_key(result_event()),None)
-                state.get('result_events',{}).pop(F.result_key(result_event()),None)
                 S.atomic(self.root/'state/feedback_consumed.json',state)
                 report=F.consume(self.root,document([]),self.ready)
                 self.assertEqual(self.state()['pending_result'],bad)
@@ -342,6 +343,11 @@ class RowEvidence(unittest.TestCase):
         state=self.state();record=next(iter(state['rejected_results'].values()))
         raw_key=S.digest(row);state['rejected_results']={raw_key:record}
         state.pop('rejection_identity_version',None);state.pop('rejection_identity_index',None)
+        # A fresh legacy root models the pre-journal old hash key. Rewriting a
+        # live journal root must not erase its already authoritative stable key.
+        previous=self.root;self.root=fixture(Path(self.tmp.name)/'legacy-rejection')
+        shutil.copytree(previous/'state/feedback_sources',self.root/'state/feedback_sources')
+        state={k:v for k,v in state.items() if not k.startswith('_feedback_')}
         S.atomic(self.root/'state/feedback_consumed.json',state)
         changed=dict(row,observed_at='2026-10-24T16:10:00Z')
         doc,raw=self.wire([changed]);self.poll(doc,raw)

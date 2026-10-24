@@ -39,7 +39,12 @@ def load(path, default=None):
         return default
     if path.is_symlink() or path.stat().st_size > MAX_STATE:
         raise ValueError("control_file_boundary")
-    return json.loads(path.read_bytes())
+    value = json.loads(path.read_bytes())
+    if (path.name == "feedback_consumed.json" and type(value) is dict
+            and value.get("feedback_layout") == "QF_FEEDBACK_RECORDS_V1"):
+        from feedback_state import load as load_feedback_state
+        return load_feedback_state(path.parent.parent, value)
+    return value
 
 def atomic(path, value):
     atomic_bytes(path, canonical(value) + b"\n")
@@ -245,6 +250,8 @@ def data_identity(root, rules):
 def unresolved_feedback(root):
     """Read the existing atomically replaced state; never invert feedback/core locks."""
     state = load(Path(root) / "state/feedback_consumed.json", {})
+    if type(state) is dict and state.get("_feedback_record_errors"):
+        return True
     if type(state) is not dict:
         return True
     followups = state.get("successor_followups", {})
