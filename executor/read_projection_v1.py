@@ -29,6 +29,8 @@ DOMAIN = "qf.research.read.v1"
 HEADER = "x-qf-read-envelope"
 MAX_BYTES = 50_000
 MAX_ROWS = 32
+MAX_ORDER_STATE_ROWS = 16
+MAX_ORDER_COUNT_ROWS = 4096
 ARTIFACT_NAMES = frozenset({
     "PIPELINE.md", "status_v1.py", "status_v1.schema.json", "status_v1.sample.json",
     "status_v1.counterexamples.json", "contract_v1.py", "summary_v2.py",
@@ -227,8 +229,9 @@ class ReadProjection:
         except FileNotFoundError:
             raise ContractError("producer_registration_pending") from None
         intake_at = _latest([x["at"] for x in event_rows])
-        prepared, order_rows, consumer_state = self._consumer(
-            {x["package_sha256"]: (x.get("strategy_class"), x["status"]) for x in rows})
+        prepared, order_rows, consumer_state, order_summary = self._consumer(
+            {x["package_sha256"]: (x.get("strategy_class"), x["status"]) for x in rows},
+            include_order_summary=True)
         dryrun = [x for x in event_rows if x["status"] == "DRYRUN"]
         native = [self._native_observation(run) for run in prepared]
         native = [row for row in native if row is not None]
@@ -277,7 +280,9 @@ class ReadProjection:
                         "result_truncated", "historical_dryrun_event_recorded"):
                 result["simulation"].pop(key)
             result["reconcile"].pop("scope")
-        if len(json.dumps(result, ensure_ascii=False, allow_nan=False).encode()) > MAX_BYTES:
+        else:
+            result["orders"].update(order_summary)
+        if len(_status_response_bytes(result)) > MAX_BYTES:
             raise ContractError("read_projection_byte_limit")
         return result
 
@@ -368,9 +373,53 @@ class ReadProjection:
         except (OSError, ValueError, ArithmeticError, sqlite3.Error, ContractError, KeyError, TypeError):
             return unknown
 
-    def _consumer(self, digests):
+    def _order_summary(self, conn, bindings, returned):
+        """Count original revisions/orders, not the bounded recent-state view.
+
+        Only the already producer-bound projected runs are in scope. A bounded
+        strict scan verifies identities; incomplete counts stay UNKNOWN. This
+        does not replace native closed-position result events or risk sources.
+        """
+        summary = {"view_kind": "RECENT_ORDER_STATE_REVISIONS", "limit": MAX_ORDER_STATE_ROWS,
+            "returned": returned, "truncated": None, "total_state_revisions": None,
+            "unique_order_count": None, "count_state": "UNKNOWN",
+            "count_scope": "PROJECTED_PRODUCER_RUNS", "unique_order_identity": ["run_id", "order_id"],
+            "source": "freqtrade_consumer:order_events", "count_scan_limit": MAX_ORDER_COUNT_ROWS}
+        if not bindings:
+            return {**summary, "truncated": False, "total_state_revisions": 0,
+                    "unique_order_count": 0, "count_state": "AVAILABLE"}
+        ids = list(bindings); marks = ",".join("?" for _ in ids)
+        try:
+            total = conn.execute(f"SELECT COUNT(*) FROM order_events WHERE run_id IN ({marks})", ids).fetchone()[0]
+            summary.update(total_state_revisions=total, truncated=total > returned)
+            if total > MAX_ORDER_COUNT_ROWS:
+                return summary
+            identities = set()
+            for rid, raw in conn.execute(f"SELECT run_id,body FROM order_events WHERE run_id IN ({marks})", ids):
+                row = _fields(_json(raw), ORDER_FIELDS)
+                if (row.get("run_id") != rid or row.get("mode") != "DRYRUN"
+                        or (row.get("package_sha256"), row.get("strategy_class")) != bindings[rid]
+                        or type(row.get("order_id")) not in (str, int)
+                        or type(row.get("order_id")) is str and not row["order_id"]):
+                    raise ContractError("read_order_count_binding")
+                identities.add((rid, str(row["order_id"])))
+            return {**summary, "unique_order_count": len(identities), "count_state": "AVAILABLE"}
+        except (sqlite3.Error, ContractError, KeyError, TypeError):
+            return summary
+
+    def _consumer(self, digests, *, include_order_summary=False):
+        def finish(prepared, rows, state, summary=None):
+            if include_order_summary:
+                if summary is None:
+                    summary = {"view_kind": "RECENT_ORDER_STATE_REVISIONS", "limit": MAX_ORDER_STATE_ROWS,
+                        "returned": len(rows), "truncated": None, "total_state_revisions": None,
+                        "unique_order_count": None, "count_state": "UNKNOWN",
+                        "count_scope": "PROJECTED_PRODUCER_RUNS", "unique_order_identity": ["run_id", "order_id"],
+                        "source": "freqtrade_consumer:order_events", "count_scan_limit": MAX_ORDER_COUNT_ROWS}
+                return prepared, rows, state, summary
+            return prepared, rows, state
         if self.consumer_db is None:
-            return [], [], "UNKNOWN"
+            return finish([], [], "UNKNOWN")
         try:
             with _readonly(self.consumer_db) as conn:
                 # Receipt pagination is not a runtime filter: an active run can
@@ -402,11 +451,11 @@ class ReadProjection:
                 bindings = {x["run_id"]: (x["package_sha256"], x["strategy_class"]) for x in prepared}
                 run_ids = list(bindings)
                 if not run_ids:
-                    return prepared, [], "AVAILABLE"
+                    return finish(prepared, [], "AVAILABLE", self._order_summary(conn, bindings, 0))
                 marks = ",".join("?" for _ in run_ids)
                 orders = conn.execute(f"""SELECT event_id,run_id,body FROM order_events
                     WHERE run_id IN ({marks}) AND length(body)<=8192
-                    ORDER BY rowid DESC LIMIT ?""", (*run_ids, MAX_ROWS)).fetchall()
+                    ORDER BY rowid DESC LIMIT ?""", (*run_ids, MAX_ORDER_STATE_ROWS)).fetchall()
                 rows = []
                 for eid, rid, raw in orders:
                     row = _fields(_json(raw), ORDER_FIELDS)
@@ -416,9 +465,10 @@ class ReadProjection:
                         raise ContractError("read_order_binding")
                     row["order_at"] = _source_time(row["order_at"])
                     rows.append({**row, "event_id": eid})
-                return prepared, rows, "AVAILABLE"
+                summary = self._order_summary(conn, bindings, len(rows)) if include_order_summary else None
+                return finish(prepared, rows, "AVAILABLE", summary)
         except (FileNotFoundError, sqlite3.Error, ContractError, KeyError):
-            return [], [], "UNKNOWN"
+            return finish([], [], "UNKNOWN")
 
     def _native_observation(self, run):
         """Project the existing protected observer gate, never infer fills.
@@ -680,6 +730,10 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
     async def status_view(request: Request):
         raw = await guard(request)
         result = safe(lambda: projection.snapshot(raw))
+        if consumer_db is not None:
+            # Same immutable attach-time source as the artifact index. This
+            # binding alone is not proof of the loaded Root process/code.
+            result["api_source_commit"] = source_commit
         if engineering_root is not None:
             result["engineering_receipts"] = engineering_receipts(engineering_root, producer_id)
         body = _status_response_bytes(result)
