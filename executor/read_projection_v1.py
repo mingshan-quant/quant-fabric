@@ -55,6 +55,14 @@ def _stamp(value):
     return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+def _status_response_bytes(value):
+    # The adopted producer refresh stores parsed responses through S.atomic:
+    # UTF-8, sorted compact JSON plus one LF. Preserve those exact HTTP bytes
+    # so its original-response digest still binds the local status file.
+    return (json.dumps(value, ensure_ascii=False, sort_keys=True,
+                       separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
+
+
 def _source_time(value):
     if type(value) is not str:
         raise ContractError("read_source_timestamp")
@@ -452,7 +460,8 @@ class ReadProjection:
                 "source_at": observed, "valid_until": until, "fresh": fresh,
                 "runtime_state": runtime_state,
                 "reconcile_state": "UNKNOWN_OR_FAILED" if fault else "PASS" if fresh else "STALE",
-                "source_sha256": sha256(raw), **fields}
+                "source_sha256": sha256(raw),
+                "account_reconciliation": self._account_reconciliation(run, gate), **fields}
         except (OSError, ValueError, ContractError, KeyError, TypeError):
             # A current SQL state must not disappear and expose a historical
             # DRYRUN as the current green state just because a file is missing.
@@ -461,7 +470,112 @@ class ReadProjection:
                 "source_at": None, "valid_until": None, "fresh": False,
                 "runtime_state": "FAULT_RECORDED" if run["status"] == "UNVERIFIED" else "UNKNOWN",
                 "reconcile_state": "UNKNOWN_OR_FAILED" if run["status"] == "UNVERIFIED" else "UNKNOWN",
-                "source_sha256": None, "reason": "native_control_unavailable"}
+                "source_sha256": None, "reason": "native_control_unavailable",
+                "account_reconciliation": self._account_reconciliation(run, None)}
+
+    def _account_reconciliation(self, run, gate):
+        """Read the ORIGINAL shared TEST scope; WAIT is not an unknown order.
+
+        Run-local PASS remains run-local. The extra observation lets display
+        consumers combine it with the original account ledger without reading
+        a worker token, constructing AccountGate, or changing any intent.
+        ledger_observed_at is this SQL observation, never an intent creation or
+        settlement timestamp. source_at remains the original scope observation.
+        """
+        result = {"state": "UNKNOWN", "scope": None, "source_at": None,
+            "source_sha256": None, "ledger_observed_at": _stamp(self.clock()),
+            "ledger_snapshot_sha256": None, "fresh": False, "unknown_intents": None,
+            "held_intents": None, "run_id": run["run_id"],
+            "package_sha256": run["package_sha256"], "reason": "account_source_unavailable"}
+        try:
+            st = self.consumer_db.lstat()
+            if st.st_uid != self.intake_db.stat().st_uid or st.st_nlink != 1 or st.st_mode & 0o022:
+                raise ContractError("read_account_database_owner")
+            with _readonly(self.consumer_db) as conn:
+                conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 65536)
+                for name in ("runs", "account_gate_scope", "account_gate_intents"):
+                    table = conn.execute("SELECT type,rootpage,sql FROM sqlite_schema WHERE name=?", (name,)).fetchone()
+                    if (table is None or table[0] != "table" or table[1] <= 0
+                            or not table[2].lstrip().upper().startswith("CREATE TABLE")):
+                        raise ContractError("read_account_table")
+                records = conn.execute("SELECT record FROM runs WHERE digest=? AND run_id=? LIMIT 2",
+                    (run["package_sha256"], run["run_id"])).fetchall()
+                if len(records) != 1:
+                    raise ContractError("read_account_current_run")
+                record = _json(records[0][0])
+                if any(record.get(k) != run.get(k) for k in ("run_id", "package_sha256", "strategy_class", "mode")) or record.get("producer_id") != self.producer_id:
+                    raise ContractError("read_account_run_binding")
+                cfg = record.get("account_gate_scope")
+                if (type(cfg) is not dict or cfg.get("environment") != "TEST"
+                        or cfg.get("adapter_status") not in ("TEST_DAILY_NATIVE_BRIDGE_V1", "TEST_NATIVE_SHARED_BRIDGE_V2")
+                        or any(type(cfg.get(k)) is not str or not IDENTIFIER.fullmatch(cfg[k]) for k in ("exchange", "account_id"))
+                        or not re.fullmatch(r"[0-9a-f]{40}", cfg.get("source_commit", ""))):
+                    raise ContractError("read_account_scope_binding")
+                scope = canonical([cfg[k] for k in ("environment", "exchange", "account_id")]).decode()
+                result["scope"] = scope
+                scopes = conn.execute("SELECT policy_hash,body FROM account_gate_scope WHERE scope=? LIMIT 2", (scope,)).fetchall()
+                if len(scopes) != 1 or not re.fullmatch(r"[0-9a-f]{64}", scopes[0][0]):
+                    raise ContractError("read_account_scope_row")
+                policy_hash, scope_raw = scopes[0]
+                scope_state = _json(scope_raw)
+                held = conn.execute("""SELECT intent_id,state,reason,order_id,body FROM account_gate_intents
+                    WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')
+                    ORDER BY intent_id LIMIT 129""", (scope,)).fetchall()
+                if len(held) > 128:
+                    raise ContractError("read_account_held_limit")
+                rows = []
+                for intent, state, reason, order, raw in held:
+                    body = _json(raw)
+                    if (body.get("scope") != scope or body.get("policy_sha256") != policy_hash
+                            or body.get("intent_id") != intent
+                            or any(type(body.get(k)) is not str or not IDENTIFIER.fullmatch(body[k])
+                                   for k in ("run_id", "strategy_id", "signal_id"))
+                            or not re.fullmatch(r"[0-9a-f]{64}", body.get("package_sha256", ""))):
+                        raise ContractError("read_account_intent_binding")
+                    rows.append({"intent_id": intent, "state": state, "body_sha256": sha256(raw.encode() if isinstance(raw, str) else raw)})
+                result.update(held_intents=len(rows), unknown_intents=sum(r["state"] == "UNKNOWN" for r in rows),
+                    ledger_snapshot_sha256=sha256(canonical({"run_record_sha256": sha256(records[0][0].encode() if isinstance(records[0][0], str) else records[0][0]),
+                        "scope": scope, "policy_hash": policy_hash, "scope_body_sha256": sha256(scope_raw.encode() if isinstance(scope_raw, str) else scope_raw), "held": rows})))
+                observation = scope_state.get("observation")
+                if type(observation) is dict:
+                    try:
+                        result["source_at"] = _source_time(observation["observed_at"])
+                    except (ContractError, KeyError):
+                        pass
+                    if type(observation.get("source_sha256")) is str and re.fullmatch(r"[0-9a-f]{64}", observation["source_sha256"]):
+                        result["source_sha256"] = observation["source_sha256"]
+                # A current protected UNKNOWN is a confirmed unresolved fault,
+                # even if the independent market/account observation is stale.
+                if result["unknown_intents"]:
+                    return {**result, "state": "UNKNOWN_HELD", "reason": "UNKNOWN_ORDER_RESERVATION_HELD"}
+                if (type(observation) is not dict or any(observation.get(k) != cfg[k] for k in ("environment", "exchange", "account_id"))
+                        or observation.get("execution_version") != cfg["source_commit"]
+                        or observation.get("source_kind") != "SIMULATOR_ALL_RUNS"
+                        or not re.fullmatch(r"[0-9a-f]{64}", observation.get("source_sha256", ""))
+                        or type(observation.get("reconciled")) is not bool
+                        or type(observation.get("unknown_orders")) is not int or observation["unknown_orders"] < 0):
+                    raise ContractError("read_account_observation_binding")
+                nested = gate.get("account_gate") if type(gate) is dict else None
+                if (type(nested) is not dict or nested.get("scope") != scope
+                        or nested.get("observed_at") != observation["observed_at"]
+                        or nested.get("source_sha256") != observation["source_sha256"]):
+                    raise ContractError("read_account_gate_binding")
+                age = (self.clock() - utc(result["source_at"])).total_seconds()
+                if age < 0:
+                    raise ContractError("read_account_future_observation")
+                result["fresh"] = age <= 20
+                if not observation["reconciled"]:
+                    return {**result, "state": "UNRECONCILED", "reason": "ACCOUNT_OBSERVATION_UNRECONCILED"}
+                if not result["fresh"]:
+                    return {**result, "state": "STALE", "reason": "ACCOUNT_OBSERVATION_STALE"}
+                if held or observation["unknown_orders"]:
+                    return {**result, "state": "PENDING", "reason": "ACCOUNT_HAS_UNSETTLED_INTENTS_OR_ORDERS"}
+                return {**result, "state": "PASS", "reason": "ORIGINAL_ACCOUNT_SCOPE_RECONCILED"}
+        except ContractError as exc:
+            reason = str(exc)
+            return {**result, "reason": reason if re.fullmatch(r"[a-z0-9_]{1,90}", reason) else "account_source_unavailable"}
+        except (OSError, ValueError, sqlite3.Error, KeyError, TypeError):
+            return result
 
 
 def engineering_receipts(directory, producer_id):
@@ -567,9 +681,10 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
         result = safe(lambda: projection.snapshot(raw))
         if engineering_root is not None:
             result["engineering_receipts"] = engineering_receipts(engineering_root, producer_id)
-            if len(json.dumps(result, ensure_ascii=False, allow_nan=False).encode()) > MAX_BYTES:
-                raise HTTPException(status_code=503, detail="read_projection_byte_limit")
-        return Response(json.dumps(result, ensure_ascii=False, allow_nan=False), media_type="application/json",
+        body = _status_response_bytes(result)
+        if len(body) > MAX_BYTES:
+            raise HTTPException(status_code=503, detail="read_projection_byte_limit")
+        return Response(body, media_type="application/json",
                         headers={"Cache-Control": "no-store"})
 
     index = {"schema_version": 1, "source_commit": source_commit,

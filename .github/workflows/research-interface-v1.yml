@@ -28,6 +28,10 @@ on:
       - 'tools/pipeline_diagram.py'
       - 'README.md'
       - 'tests/test_status_v1.py'
+      - 'tests/test_r40_windows_board.py'
+      - 'tests/test_r40_account_projection.py'
+      - 'tests/test_r40_status_writer_roundtrip.py'
+      - 'deploy/requirements-api-snapshot.txt'
       - 'tests/test_read_projection_v1.py'
       - 'tests/test_r40_native_projection.py'
       - 'tests/test_windows_supply_core.py'
@@ -128,9 +132,42 @@ jobs:
       - name: Read-only projection, immutable delivery and status counterexamples
         run: |
           /usr/bin/python3 -I -B tests/test_status_v1.py -v
+          /usr/bin/python3 -I -B tests/test_r40_windows_board.py -v
+          /usr/bin/python3 -I -B tests/test_r40_account_projection.py -v
+          /usr/bin/python3 -I -B tests/test_r40_status_writer_roundtrip.py -v
           /usr/bin/python3 -I -B tests/test_read_projection_v1.py -v
           /usr/bin/python3 -I -B tests/test_r40_native_projection.py -v
       - name: Compile the affected API only
         run: /usr/bin/python3 -I -B -c 'import ast,pathlib; ast.parse(pathlib.Path("runtime/api/main.py").read_bytes())'
       # ASGI tests additionally run in Hub's existing FastAPI environment.
       # CI does not claim that runtime deployment or received strategy passed.
+
+  status-writer-asgi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Isolated test runtime from the existing API dependency snapshot
+        run: |
+          /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/qf-status-asgi"
+          /usr/bin/python3 -I - <<'PY'
+          from pathlib import Path
+          import os
+          names = {"annotated-doc", "annotated-types", "anyio", "fastapi", "idna",
+                   "pydantic", "pydantic_core", "starlette", "typing-inspection", "typing_extensions"}
+          lines = Path("deploy/requirements-api-snapshot.txt").read_text().splitlines()
+          pins = {line.split("==")[0]: line for line in lines if "==" in line}
+          if not names <= pins.keys():
+              raise SystemExit("existing API snapshot missing required exact ASGI pins")
+          Path(os.environ["RUNNER_TEMP"], "qf-status-asgi-pins.txt").write_text(
+              "\n".join(pins[name] for name in sorted(names)) + "\n")
+          PY
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -m pip install --no-deps -r "$RUNNER_TEMP/qf-status-asgi-pins.txt"
+      - name: Required real ASGI response and actual adopted writer roundtrip
+        env:
+          QF_REQUIRE_ASGI: '1'
+        run: |
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -c 'import fastapi, starlette; from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey'
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r40_status_writer_roundtrip.py -v
