@@ -92,6 +92,22 @@ jobs:
           "$RUNNER_TEMP/qf-l0/bin/python" -I -c 'import numpy; assert numpy.__version__ == "2.3.5"'
           "$RUNNER_TEMP/qf-l0/bin/python" -B -m unittest -v tests.test_r41_l0_vectorized tests.test_r41_l0_refinement tests.test_r41_l0_run_files tests.test_r41_continuing_l0_hook
           "$RUNNER_TEMP/qf-l0/bin/python" -B -m unittest -v tests.test_r41_closed_jobs_v1 tests.test_r41_l0_legacy_science tests.test_r41_closed_jobs_integration
+  l0-downstream:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Same isolated numerical dependency and fixed bound
+        run: |
+          /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/qf-l0-downstream"
+          "$RUNNER_TEMP/qf-l0-downstream/bin/python" -m pip install --no-deps numpy==2.3.5
+      - name: Required downstream selection and safe-loader regressions
+        run: |
+          "$RUNNER_TEMP/qf-l0-downstream/bin/python" -I -c 'import numpy; assert numpy.__version__ == "2.3.5"'
+          "$RUNNER_TEMP/qf-l0-downstream/bin/python" -I -B tests/test_r41_l0_downstream_selector_v2.py -v
+          "$RUNNER_TEMP/qf-l0-downstream/bin/python" -I -B tests/test_r41_l0_downstream_hook.py -v
   isolated-contract:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -143,6 +159,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_history_runtime_component_build.py -v
           /usr/bin/python3 -I -B tests/test_r41_l0_component_build.py -v
           /usr/bin/python3 -I -B tests/test_r41_fixed_runtime_builders.py -v
+          /usr/bin/python3 -I -B tests/test_r41_l0_downstream_component_build.py -v
       - name: Paper state and user-run LIVE preparation with fake exchange
         run: |
           /usr/bin/python3 -I -B tests/test_paper_bot.py -v

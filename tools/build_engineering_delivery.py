@@ -389,6 +389,12 @@ STATE_RUNTIME_ARTIFACT = "state_runtime_v1.zip"
 COST_RUNTIME_ARTIFACT = "cost_runtime_v1.zip"
 STATE_RUNTIME_BASE = "71f60fd6518e446e675c2393dd81a8aa553638b7"
 COST_RUNTIME_BASE = STATE_RUNTIME_BASE
+L0_DOWNSTREAM_RUNTIME_BASE = "d1fcf7eb3272a1682fc969bea0921bdf2114e726"
+L0_DOWNSTREAM_RUNTIME_ARTIFACT = "l0_downstream_runtime_v1.zip"
+L0_DOWNSTREAM_RUNTIME_FILES = {
+    "producer/continuing_l0.py": "producer/windows_runtime/producer/continuing_l0.py",
+    "producer/l0_downstream_selector_v2.py": "producer/l0_downstream_selector_v2.py",
+}
 STATE_RUNTIME_FILES = {
     "producer/supply_core.py": "producer/windows_runtime/producer/supply_core.py",
     "producer/closed_jobs_v1.py": "producer/closed_jobs_v1.py",
@@ -428,12 +434,21 @@ def _bounded_runtime_component(repo, commit, *, kind):
     """
     if type(commit) is not str or not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("fixed_commit_required")
+    dependencies = _RUNTIME_SHARED_DEPS
     if kind == "state_runtime_v1":
         base, artifact, mapping = STATE_RUNTIME_BASE, STATE_RUNTIME_ARTIFACT, STATE_RUNTIME_FILES
         creates = {"producer/closed_jobs_v1.py"}
     elif kind == "cost_runtime_v1":
         base, artifact, mapping = COST_RUNTIME_BASE, COST_RUNTIME_ARTIFACT, COST_RUNTIME_FILES
         creates = {"producer/cost_feedback_v1.py", "producer/consume_cost_observation.py"}
+    elif kind == "l0_downstream_runtime_v1":
+        base = L0_DOWNSTREAM_RUNTIME_BASE
+        artifact, mapping = L0_DOWNSTREAM_RUNTIME_ARTIFACT, L0_DOWNSTREAM_RUNTIME_FILES
+        creates = {"producer/l0_downstream_selector_v2.py"}
+        dependencies = {**_RUNTIME_SHARED_DEPS,
+            **{target:path for target,path in STATE_RUNTIME_FILES.items()
+               if target not in mapping},
+            "producer/loop.py": COST_RUNTIME_FILES["producer/loop.py"]}
     else:
         raise ValueError("runtime_component_fixed_kind")
     if type(base) is not str or not re.fullmatch(r"[0-9a-f]{40}", base):
@@ -475,7 +490,7 @@ def _bounded_runtime_component(repo, commit, *, kind):
             "old_bytes": len(old) if old is not None else None,
             "old_sha256": hashlib.sha256(old).hexdigest() if old is not None else None}
     unchanged = {}
-    for target, path in _RUNTIME_SHARED_DEPS.items():
+    for target, path in dependencies.items():
         raw, old = source(commit, path), source(base, path)
         if raw != old:
             raise ValueError("runtime_component_dependency_changed:" + target)
@@ -525,6 +540,11 @@ def state_runtime_component(repo, commit):
 def cost_runtime_component(repo, commit):
     """Fixed loop CAS plus two new receive-only cost helpers; no cost adoption."""
     return _bounded_runtime_component(repo, commit, kind="cost_runtime_v1")
+
+
+def l0_downstream_runtime_component(repo, commit):
+    """Two fixed files; original science/state/loop remain exact-base pins."""
+    return _bounded_runtime_component(repo, commit, kind="l0_downstream_runtime_v1")
 
 
 def build(repo, out, commit, compatibility_raw):
