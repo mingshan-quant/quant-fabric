@@ -185,6 +185,20 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
     if not resources["ok"]:
         S.observe(root, action="IDLE_RESOURCE_GUARD", next_check_seconds=30)
         return "WAIT_RESOURCE"
+    input_states = {"DOWNLOAD_STARTING", "DOWNLOAD_RUNNING", "DOWNLOAD_RECONCILE_REQUIRED"}
+    input_checked = False
+    if S.load(root/"state/continuation.json", {}).get("input_update", {}).get("state") in input_states:
+        import input_versions as I
+        try:
+            incoming = I.advance(root, PY)
+            input_checked = True
+            S.observe(root, input_update_observation=incoming)
+        except Exception as exc:
+            S.observe(root, action="WAIT_INPUT_RECOVERY", input_recovery_error=type(exc).__name__, checked_at=S.now())
+            return "WAIT_INPUT_RECOVERY"
+        if incoming.get("state") in input_states:
+            S.observe(root, action="WAIT_INPUT_RECOVERY", checked_at=S.now())
+            return "WAIT_INPUT_RECOVERY"
     pending = [j for j in S.jobs(root) if j["status"] in ("RESERVED", "WAIT_HISTORY_BINDING") or
         (j["status"] == "WAIT_HISTORY_BUDGET" and j.get("history_wait", {}).get("reason") != "HISTORY_BUDGET_EXHAUSTED")]
     job = ready_job(root, pending)
@@ -194,7 +208,7 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
         # catalogue could indefinitely starve I.advance at the next UTC boundary.
         pending = S.replenish(root, limit=resources.get("batch_size", 2), include_continuing=False)
         incoming = {}
-        if not pending and S.load(root/"state/continuation.json", {}).get("action") == "IDLE_FROZEN_RANGE_EXHAUSTED":
+        if not pending and not input_checked and S.load(root/"state/continuation.json", {}).get("action") == "IDLE_FROZEN_RANGE_EXHAUSTED":
             import input_versions as I
             try:
                 incoming = I.advance(root, PY)
@@ -212,6 +226,10 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
     if job is None:
         waiting = any(j["status"] in ("WAIT_HISTORY_BINDING", "WAIT_HISTORY_BUDGET") for j in S.jobs(root))
         return "WAIT_HISTORY_BINDING" if waiting else "WAIT_FROZEN_RANGE"
+    # A ready job is not permission to overlap an unresolved input transaction.
+    if S.load(root/"state/continuation.json", {}).get("input_update", {}).get("state") in input_states:
+        S.observe(root, action="WAIT_INPUT_RECOVERY", checked_at=S.now())
+        return "WAIT_INPUT_RECOVERY"
     S.observe(root, action="RUN", next=[job["param_id"], job["stage"], job["timerange"]], active_item=job["item"])
     code = run(root, job)
     if code != 0:

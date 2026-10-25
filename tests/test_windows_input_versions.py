@@ -199,6 +199,16 @@ class InputTests(unittest.TestCase):
             result=I.advance(self.root,"synthetic",at=utc("2026-10-25T02:00:00Z"),run=lambda *a:self.fail("second child"))
         self.assertEqual(result["state"],"DOWNLOAD_RUNNING");self.assertEqual(result["plan_id"],plan["plan_id"])
 
+    def test_missing_previous_spawn_receipt_never_starts_second_child(self):
+        plan=self.plan();directory=self.root/"state/input_download"
+        S.atomic(directory/(plan["execution_id"]+".plan.json"),plan)
+        for state in ("DOWNLOAD_STARTING","DOWNLOAD_RUNNING","DOWNLOAD_RECONCILE_REQUIRED"):
+            S.observe(self.root,input_update={"state":state,"plan_id":plan["plan_id"],"execution_id":plan["execution_id"]})
+            result=I.advance(self.root,"synthetic",at=utc("2026-10-25T02:00:00Z"),run=lambda *a:self.fail("unknown original spawn must not be repeated"))
+            self.assertEqual(result["state"],"DOWNLOAD_RECONCILE_REQUIRED")
+            self.assertEqual(result["plan_id"],plan["plan_id"])
+            self.assertEqual(result["reason"],"previous_spawn_receipt_missing_no_recompute")
+
     def test_download_wait_does_not_stop_existing_sidework_thread(self):
         worker=L.SideWork(self.root);observed=threading.Event()
         worker.tick=lambda:observed.set()

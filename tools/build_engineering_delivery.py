@@ -223,6 +223,7 @@ CONTINUING_RUNTIME_ARTIFACT = "continuing_runtime_component_v1.zip"
 CONTINUING_RUNTIME_BASE = "cfb6321201f53260faa2a65f35f1b4d2e3e3d722"
 CONTINUING_RUNTIME_TARGETS = (
     "producer/loop.py", "producer/supply_core.py",
+    "producer/input_versions.py",
     "producer/continuing_plan.py", "producer/throughput.py",
     "dashboard/board.py")
 
