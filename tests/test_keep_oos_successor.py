@@ -140,7 +140,8 @@ class KeepOOSTests(unittest.TestCase):
         self.assertEqual(saved["result_events"][key],old)
         self.assertEqual(saved["cursor_by_run"][row["run_id"]],1)
         self.assertEqual(saved["successor_followups"][key]["application"],"RESERVED_NOT_YET_APPLIED")
-        self.assertEqual(saved["successor_followups"][key]["successor_completion"],"NOT_YET_OBSERVED")
+        self.assertEqual(saved["successor_followups"][key]["successor_completion"],"INCOMPLETE")
+        self.assertEqual(saved["successor_followups"][key]["successor_observation"]["candidates"][0]["state"],"NOT_YET_COMPLETED")
         self.assertFalse(saved["successor_followups"][key]["G2_improvement"])
         oos=[j for j in S.jobs(self.root) if j["stage"]=="OOS"]
         self.assertEqual(len(oos),1);self.assertEqual(oos[0]["parent_feedback"]["event_id"],row["event_id"])

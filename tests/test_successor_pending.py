@@ -76,7 +76,10 @@ class PendingSuccessorTests(unittest.TestCase):
         self.assertEqual(self.read()["cursor_by_run"][self.row["run_id"]], 0)
         reserved=self.read()["successor_followups"][self.key]
         self.assertEqual(reserved["application"],"RESERVED_NOT_YET_APPLIED")
-        self.assertEqual(reserved["successor_completion"],"NOT_YET_OBSERVED")
+        # This callback returns a synthetic reservation without a real job.
+        # The new observer must keep it unknown rather than claim execution.
+        self.assertEqual(reserved["successor_completion"],"UNKNOWN")
+        self.assertEqual(reserved["successor_observation"]["state"],"UNKNOWN")
         self.assertFalse(reserved["G2_improvement"])
         self.assertEqual(report["applied_results"],0)
         self.assertNotIn("pending_result", self.read())
