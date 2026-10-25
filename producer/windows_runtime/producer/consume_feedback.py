@@ -14,7 +14,7 @@ import io
 import zipfile
 import zlib
 import supply_core as S
-from feedback_state import Store as FeedbackStore, status_source as _source, original_document, row_evidence as _row_evidence
+from feedback_state import Store as FeedbackStore, status_source as _source, original_document, row_evidence as _row_evidence, successor_observation
 
 ROOT = Path(r"D:\qf_thin")
 MAX_SOURCE = 50000
@@ -708,6 +708,36 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
                 state.pop("pending_result", None);metadata()
             report["resumed_results" if historical_wait else "new_results"] += 1
             report["successors"].extend(entry["successor_batches"])
+        # Independently observe reserved successors, including when the current
+        # Hub projection no longer contains their parent. Original ownership and
+        # disposition stay unchanged; an accepted result does not prove effect.
+        reserved = [(k, f) for k, f in followups.items() if f.get("status") == "SUCCESSOR_RESERVED"]
+        report["successor_hub_verified_total"] = 0
+        if reserved:
+            jobs_fault = None
+            try:
+                # S.jobs() also finishes a pending batch intent. Observation
+                # must leave that recovery to the original supply executor.
+                with S.lock(root / "state/.core-write.lock"):
+                    jobs = [dict(j) for j in S.state_locked(root)["supply"]["jobs"]]
+            except (ValueError, OSError, KeyError, TypeError):
+                jobs = []
+                jobs_fault = {"state": "UNKNOWN", "reason": "successor_supply_state_unavailable"}
+            for key, followup in reserved:
+                try:
+                    observed = jobs_fault or successor_observation(root, followup, jobs)
+                except (ValueError, OSError, KeyError, TypeError):
+                    observed = {"state": "UNKNOWN", "reason": "successor_evidence_unavailable"}
+                if followup.get("successor_observation") != observed:
+                    followup["successor_observation"] = observed
+                    followup["successor_completion"] = observed["state"]
+                    followup["completion_observed_at"] = S.now()
+                    if observed["state"] == "ALL_HUB_VERIFIED" and "first_verified_successor" not in followup:
+                        followup["first_verified_successor"] = {
+                            "observed_at": followup["completion_observed_at"], "evidence": observed}
+                    if not commit(key):
+                        continue
+                report["successor_hub_verified_total"] += observed["state"] == "ALL_HUB_VERIFIED"
         report["truncated_source"] = bool(sim.get("result_truncated"))
         report["unverified_observations"] = len(sim.get("prepared_runs") or [])
         report["unresolved_historical_results"] = sum(

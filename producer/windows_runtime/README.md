@@ -1,15 +1,11 @@
-# 工蜂固定Core：R41投影与诊断处置候选
+# 工蜂固定Core：R41后继完成观察候选
 
-接已采用2c489491；Main写Core，Harness在D:\qf_thin采用。固定commit/hash、CI与下载不代现场验收；保214/Host/Guard/交易链和原单实例任务。
+基线/回退207615d2；Main写Core，Harness采用；保214/Host/Guard。
 
-在原任务无研究子进程的边界停loop，再取原字节state快照；不沿用停前hash。写前预检全部Core旧CAS、组件、依赖及两freeze政策，未知差额拒绝。首tick前齐备，核PID/出生/入口/hash/退出，空档如实报。
+无研究子进程时停原loop，保state及两政策原字节；核CORE_MANIFEST旧CAS、COMPONENT_MANIFEST和依赖。feedback组件仅精确旧hash替换或同字节保持；其余按清单。全预检后同边界写入，回读核同才启原单实例；核账户/PID/出生/入口及空档。每工件≤50000B；未知差额拒绝，不重装政策。
 
-按CORE_MANIFEST/COMPONENT_MANIFEST及Main补充；已有组件同字节保持，每件≤50000B。两政策规范JSON无LF：feedback仅replace_cas旧356B/289f2cac4ad767fd6be26dbff10c5e7ce5cdf231eefa12913fd2523bc21f7c25→720B/f4cbfa6887da2d910968e7fbec7bbc62e9d92d8318e3840e163e74d7503280d2；result_delivery仅replace_cas旧254B/44dc542bc2bb0c7467c86ec0e188492aa204a65ecbb949e177e5700e97ab060b→本版runtime_policy.result_delivery完整hash；均写前比对、写后回读，冲突拒绝。
+原研究资格、预算、试验与OOS账保持，不激活/退款/重签/倒账；诊断不代经济应用。
 
-feedback模板只保c521并增cd9b/QFDiagShort1mV3固定时槽诊断绑定，依据原Claude回复28及原签包/运行链。验54a1无动作、a712原保留不变；不倒改原事件，不签G2。政策独立于Core安装，首tick前齐备。
+反馈组件只关联预留parent/candidate/batch、实跑result原字节和既有轻量Hub回执；区分未完成/失败/已收件，首次证明保留，当前失效UNKNOWN。整包旧路径不冒轻量接受；观察不改队列/预算或完成pending intent，接收不代决定改变或G2。
 
-已有历史支路和预算保留，不重激活。新请求须核数据/全部旧试验/已见OOS/预算；date-only两完整UTC日支路保持。固定IS+240h预热+五折，已见OOS不冒盲留出；资金费原时间戳与有界偏移保留。
-
-沿现役资源/反馈/上传护栏；不重签旧包。诊断不代G2，TEST不晋LIVE；现场自然耗尽/触发/恢复及24h另验。
-
-回退至已采用2c相容代码/组件，保历史任务和未决账；不单撤依赖、不倒账/重算，保数据/密钥/去重/outbox。新journal禁a469写。未知退出保持RECONCILE_REQUIRED；精确EXITED可续结算、不重跑。原任务仅唤醒恢复。
+失败只在原边界回退相容代码/组件，保state/账/数据/密钥/去重/outbox，不单撤依赖、不倒账或重跑。新journal禁a469写；未知退出RECONCILE_REQUIRED。自然耗尽/触发/恢复、24h另验；TEST不晋LIVE。

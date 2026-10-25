@@ -412,3 +412,90 @@ class Store:
         return {'records':len(records),'reserved_bytes':MAX_RECORD+sum(p.stat().st_size for p in self.folder.glob('legacy-*.json'))
                 +sum(r['reserved_bytes'] for r in records.values()),'total_limit':MAX_TOTAL,
                 'root_bytes':self.path.stat().st_size}
+
+
+def successor_observation(root, followup, jobs):
+    """Join the original reservation, result and authenticated receipt; never G2.
+
+    This observes the light-result route only. Old whole-package reservations
+    remain incomplete rather than acquiring a new receipt.
+    No execution, queue mutation, re-signing or qualification occurs here.
+    """
+    import supply_core as S
+    import contract_v1 as C
+    import result_delivery as D
+    candidates = followup.get("successor_candidates")
+    batches = followup.get("successor_batches")
+    if (type(candidates) is not list or not 1 <= len(candidates) <= 3
+            or any(type(k) is not str or not re.fullmatch(r"[0-9a-f]{64}", k) for k in candidates)
+            or len(set(candidates)) != len(candidates)):
+        return {"state": "UNKNOWN", "reason": "reservation_candidates"}
+    if (type(batches) is not list or not batches
+            or any(type(b) is not str or not b for b in batches)):
+        return {"state": "UNKNOWN", "reason": "reservation_batches"}
+    progress = []
+    for candidate in candidates:
+        matches = [j for j in jobs if j.get("candidate_hash") == candidate]
+        if (len(matches) != 1 or matches[0].get("parent_feedback") != followup.get("parent")
+                or matches[0].get("batch_id") not in batches):
+            return {"state": "UNKNOWN", "reason": "reservation_job_binding"}
+        job = matches[0]
+        item = job.get("item")
+        if type(item) is not str or not item.isdigit():
+            return {"state": "UNKNOWN", "reason": "reservation_item"}
+        proof = {"candidate_sha256": candidate, "item": item, "job_status": job.get("status")}
+        if job.get("status") == "FAILED":
+            proof["state"] = "EXECUTION_FAILED"
+        elif job.get("status") not in ("RESULT_READY", "PACK_ERROR", "PACKAGED"):
+            proof["state"] = "NOT_YET_COMPLETED"
+        else:
+            result_path = root / "items" / item / "result.json"
+            result = S.load(result_path, {})
+            if type(result) is not dict:
+                return {"state": "UNKNOWN", "reason": "successor_result_not_object"}
+            if (result.get("research_status") != "COMPLETE"
+                    or any(result.get(k) != job.get(k) for k in
+                           ("item", "param_id", "candidate_hash", "stage", "timerange"))):
+                return {"state": "UNKNOWN", "reason": "successor_result_binding"}
+            proof.update(state="RESULT_PRESENT_RECEIPT_UNVERIFIED", result_file_sha256=S.file_hash(result_path))
+            identity = job.get("result_sha256")
+            if job.get("delivery_kind") == "RESEARCH_RESULT" and type(identity) is str and re.fullmatch(r"[0-9a-f]{64}", identity):
+                row = S.load(root / "outbox" / ("result-" + identity + ".result-queued"), {})
+                if type(row) is not dict:
+                    return {"state": "UNKNOWN", "reason": "successor_outbox_not_object"}
+                doc = row.get("result", {})
+                handoff = S.load(root / "handoff/HANDOFF.json", {})
+                if type(handoff) is not dict:
+                    return {"state": "UNKNOWN", "reason": "successor_handoff_not_object"}
+                if type(doc) is not dict:
+                    return {"state": "UNKNOWN", "reason": "successor_document_not_object"}
+                producer = handoff.get("producer_id")
+                if (type(producer) is not str or not producer
+                        or row.get("schema_version") != 1 or row.get("delivery_kind") != "RESEARCH_RESULT"
+                        or row.get("producer_id") != producer or row.get("item") != item
+                        or row.get("param_id") != job.get("param_id")
+                        or row.get("result_sha256") != identity or S.digest(C.canonical_bytes(doc)) != identity
+                        or doc.get("candidate_sha256") != candidate
+                        or doc.get("result_file_sha256") != proof["result_file_sha256"]
+                        or doc.get("original_ref") != "items/" + item + "/result.json"):
+                    return {"state": "UNKNOWN", "reason": "successor_outbox_binding"}
+                if row.get("status") == "VERIFIED":
+                    receipt_hash = row.get("receipt_sha256")
+                    if type(receipt_hash) is not str or not re.fullmatch(r"[0-9a-f]{64}", receipt_hash):
+                        return {"state": "UNKNOWN", "reason": "successor_receipt_reference"}
+                    ref = "outbox/result_receipts/" + receipt_hash + ".json"
+                    receipt_path = root / ref
+                    receipt = S.load(receipt_path, {})
+                    if type(receipt) is not dict:
+                        return {"state": "UNKNOWN", "reason": "successor_receipt_not_object"}
+                    if (row.get("receipt_ref") not in (ref, ref.replace("/", "\\")) or receipt != row.get("receipt")
+                            or S.file_hash(receipt_path) != receipt_hash):
+                        return {"state": "UNKNOWN", "reason": "successor_receipt_bytes"}
+                    D.validate_receipt(receipt, row)
+                    proof.update(state="HUB_VERIFIED", result_sha256=identity,
+                                 receipt_id=receipt["receipt_id"], receipt_sha256=receipt_hash)
+        progress.append(proof)
+    states = {p["state"] for p in progress}
+    state = ("ALL_HUB_VERIFIED" if states == {"HUB_VERIFIED"} else
+             "EXECUTION_FAILED" if "EXECUTION_FAILED" in states else "INCOMPLETE")
+    return {"state": state, "candidates": progress, "G2_improvement": False}

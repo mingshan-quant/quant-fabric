@@ -16,9 +16,9 @@
       "git_relative_path": "producer/windows_runtime/producer/consume_feedback.py",
       "old_bytes": 42490,
       "old_sha256": "d44a27e4174dab7c9103f9a9ea051a74a9bbe8faa94bd5e2784798c27fddd3fa",
-      "new_bytes": 42490,
-      "new_sha256": "d44a27e4174dab7c9103f9a9ea051a74a9bbe8faa94bd5e2784798c27fddd3fa",
-      "operation": "keep_verified"
+      "new_bytes": 44498,
+      "new_sha256": "b657a4aec122bcf6ad04ca9f07781039b8aa038f8ec72cea0711e15a8dc09dad",
+      "operation": "replace_cas"
     },
     {
       "deployment_relative_path": "producer/pack_new.py",
@@ -41,11 +41,11 @@
     {
       "deployment_relative_path": "producer/supply_core.py",
       "git_relative_path": "producer/windows_runtime/producer/supply_core.py",
-      "old_bytes": 32147,
-      "old_sha256": "574966ffcba0cd5f2e49869a3f7a3a43f59b3949b4ce6cf1c576f009a28f1c11",
+      "old_bytes": 32468,
+      "old_sha256": "e7452b58d77f609f1d1cd2169e68ee3b9a194cf1be15d080ac436da0066100da",
       "new_bytes": 32468,
       "new_sha256": "e7452b58d77f609f1d1cd2169e68ee3b9a194cf1be15d080ac436da0066100da",
-      "operation": "replace_cas"
+      "operation": "keep_verified"
     },
     {
       "deployment_relative_path": "runner/research_item.py",
@@ -154,28 +154,25 @@
       "path": "config/qfthin_dl.json",
       "bytes": 504,
       "sha256": "a9b59e5e7bb93b1485ec51b76858db9c52a743b8054937fb550a3cdfe54bdf13"
-    },
-    {
-      "path": "producer/feedback_state.py",
-      "bytes": 21386,
-      "sha256": "c98aaa47662d0fad98bf961e5f1a13f724ec858752fff2fef1176f83883f94d9"
     }
   ],
   "source_commit": "FILLED_FROM_FIXED_GIT_COMMIT_AT_BUILD",
   "adoption": "ORIGINAL_TASK_BOUNDARY_CAS_NO_STATE_ROLLBACK",
-  "previous_adopted_source_commit": "2c4894913609ce8fd9d9c82ff29ad69170ce155f",
-  "source_base_git_commit": "2c4894913609ce8fd9d9c82ff29ad69170ce155f",
+  "previous_adopted_source_commit": "207615d2b050f5d7277c1fb2605a9e5b652a87b0",
+  "source_base_git_commit": "207615d2b050f5d7277c1fb2605a9e5b652a87b0",
   "required_fixed_components": [
     {
       "artifact_name": "feedback_state_component_v1.zip",
       "component_id": "feedback_state_v1",
       "source_binding": "SAME_AS_CORE_MANIFEST.source_commit",
       "path": "producer/feedback_state.py",
-      "bytes": 21386,
-      "sha256": "c98aaa47662d0fad98bf961e5f1a13f724ec858752fff2fef1176f83883f94d9",
-      "install": "CREATE_IF_ABSENT_OR_KEEP_IDENTICAL_BEFORE_CORE_CAS",
+      "bytes": 26985,
+      "sha256": "0ecd860bada0b2b0f5e9138c159d3ecf139743256ffbec7c6e263ed54782f39b",
+      "install": "REPLACE_EXACT_OLD_HASH_OR_KEEP_IDENTICAL_AT_SAME_STOPPED_TASK_BOUNDARY",
       "unknown_existing": "REFUSE",
-      "rollback": "NO_LEGACY_CONSUMER_WITH_NEW_JOURNAL; preserve state, data, keys and outbox"
+      "rollback": "NO_LEGACY_CONSUMER_WITH_NEW_JOURNAL; preserve state, data, keys and outbox",
+      "old_bytes": 21386,
+      "old_sha256": "c98aaa47662d0fad98bf961e5f1a13f724ec858752fff2fef1176f83883f94d9"
     },
     {
       "artifact_name": "history_runtime_component_v1.zip",
