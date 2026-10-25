@@ -43,6 +43,10 @@ METADATA_PIN = {
     "sha256": "19fc48e0c4a564e267cc4a47f0703cf9433a92bd54ebe1254418d20c979f1d85",
     "observed_at": "2026-10-25T16:12:02.743873Z",
 }
+# Canonical provenance stays above. ProtectHome hides /root in the actual
+# observer; only this exact protected, hash-identical replica is read there.
+# Neither config nor the portable attestation can select a physical location.
+METADATA_CUSTODY = "/opt/quant-fabric/14_ledgers/research_cost_source_v2/r41-203-binance-futures-exchangeInfo.raw.json"
 PAIRS = {base + "/USDT:USDT": base for base in ("ETH", "BNB", "BTC")}
 
 
@@ -141,6 +145,8 @@ def validate_summary(summary, run, window):
 # Private deterministic fixture seams only. No public API/config accepts paths,
 # expected digests, owner identities, URLs or commands to replace fixed evidence.
 def _physical_path(logical):
+    if str(logical) == METADATA_PIN["path"]:
+        return Path(METADATA_CUSTODY)
     return Path(logical)
 
 
@@ -239,8 +245,9 @@ def load_price_only_units(base, run, window):
         for pin in SOURCE_PINS:
             content, _ = _read_protected(pin["path"], MAX_SOURCE, source=True)
             _need(len(content) == pin["bytes"] and _sha(content) == pin["sha256"])
-        original, _ = _read_protected(METADATA_PIN["path"], MAX_METADATA)
+        original, metadata_witness = _read_protected(METADATA_PIN["path"], MAX_METADATA)
         _need(len(original) == METADATA_PIN["bytes"] and _sha(original) == METADATA_PIN["sha256"])
+        _need(metadata_witness.st_mtime_ns < start and metadata_witness.st_ctime_ns < start)
         metadata = _json(original, metadata=True)
         _need(type(metadata) is dict and type(metadata.get("symbols")) is list
               and 3 <= len(metadata["symbols"]) <= 10000)
