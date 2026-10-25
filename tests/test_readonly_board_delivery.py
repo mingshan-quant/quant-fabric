@@ -30,7 +30,8 @@ BOARD = {"board.py": "producer/windows_runtime/dashboard/board.py",
 
 class FixedBoardNames(unittest.TestCase):
     def test_exact_three_names_no_private_or_arbitrary_path(self):
-        self.assertEqual(len(read.ARTIFACT_NAMES), 35)
+        self.assertEqual(len(read.ARTIFACT_NAMES), 36)
+        self.assertIn("l0_downstream_runtime_v1.zip", read.ARTIFACT_NAMES)
         self.assertIn("state_runtime_v1.zip", read.ARTIFACT_NAMES)
         self.assertIn("cost_runtime_v1.zip", read.ARTIFACT_NAMES)
         self.assertIn("l0_runtime_component_v1.zip", read.ARTIFACT_NAMES)
