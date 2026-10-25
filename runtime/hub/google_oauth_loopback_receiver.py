@@ -6,7 +6,9 @@ Pair with an SSH local forward from the owner's machine (same SSH as usual):
 Then open the printed AUTH_URL in that machine's browser. The loopback
 callback lands here via the tunnel, the OAuth state is verified, and the
 official skill exchange (setup.py --auth-code) stores the token. Nothing is
-printed except non-secret status; the code never leaves this process.
+printed from exchange output. --auth-only verifies the saved token without
+running the historical consumer/publisher chain. The original setup CLI still
+receives the one-use code in its argv; use only the original trusted host.
 """
 import argparse, base64, datetime, hashlib, json, os, secrets, subprocess, sys, time, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -118,13 +120,22 @@ class H(BaseHTTPRequestHandler):
         if not q:
             self._page(200, 'OAuth 接收端等待中：请从授权链接完成同意后自动回到本页。'); return
         if error:
-            self._page(400, '授权被拒绝（' + error + '）'); self.server.result = ('error', error); return
+            self._page(400, '授权被拒绝；未输出授权响应细节。'); self.server.result = ('error', None); return
         if not code:
             self._page(400, '缺少 code；未消耗授权机会，可继续用原链接重试。'); return
         if state != self.server.expected_state:
             self._page(400, 'state 校验失败；未消耗授权机会（请使用唯一有效链接重试）。'); return
-        proc = subprocess.run([PY, str(SETUP), '--auth-code', code], capture_output=True, text=True, timeout=240, cwd=str(ROOT))
+        try:
+            proc = subprocess.run([PY, str(SETUP), '--auth-code', code], capture_output=True, text=True, timeout=240, cwd=str(ROOT))
+        except Exception:
+            # TimeoutExpired/CalledProcessError may contain argv, including the
+            # one-use code. Never let their text reach the HTTPServer traceback.
+            self._page(500, '兑换未完成；请由 Hub 核对脱敏状态，不重复兑换未知结果。')
+            self.server.result = ('exchange_failed', None); return
         if proc.returncode == 0 and verify_token():
+            if getattr(self.server, 'auth_only', False):
+                self._page(200, '授权完成：令牌已保存并通过只读验证；未执行知识消费、历史修订发布或发布后校验。')
+                self.server.result = ('ok_auth_only', None); return
             chain = run_post_auth_chain()
             if chain.get('status') == 'COMPLETED':
                 self._page(200, '授权完成：令牌已验证，待发修订已发布并读回。可关闭本页并结束 SSH 隧道。')
@@ -132,12 +143,15 @@ class H(BaseHTTPRequestHandler):
                 self._page(200, '授权完成：令牌已验证；发布链已尝试（部分待 Hub 接续复核）。可关闭本页并结束 SSH 隧道。')
             self.server.result = ('ok', None)
         elif proc.returncode == 0:
-            self._page(200, '令牌已保存，但即时验证未通过（请通知 Hub 复核）。'); self.server.result = ('ok_unverified', None)
+            auth_only = getattr(self.server, 'auth_only', False)
+            self._page(502 if auth_only else 200, '令牌已保存，但即时验证未通过（请通知 Hub 复核）。')
+            self.server.result = ('auth_unverified' if auth_only else 'ok_unverified', None)
         else:
-            self._page(500, '兑换失败；细节仅留在 Hub 侧处理，请通知 Hub。'); self.server.result = ('exchange_failed', (proc.stdout or '')[-200:])
+            self._page(500, '兑换失败；请由 Hub 核对脱敏状态。'); self.server.result = ('exchange_failed', None)
     def _page(self, status, text):
         body = ('<!doctype html><meta charset="utf-8"><body style="font-family:sans-serif;padding:2em"><h2>' + text + '</h2></body>').encode()
         self.send_response(status); self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store'); self.send_header('Referrer-Policy', 'no-referrer')
         self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
     def log_message(self, *a):
         pass
@@ -165,6 +179,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--port', type=int, default=18090)
     ap.add_argument('--prepare-only', action='store_true')
+    ap.add_argument('--auth-only', action='store_true',
+                    help='save/verify the original credential only; do not run any post-auth publication chain')
     ap.add_argument('--fresh', action='store_true', help='force a new state/PKCE instead of reusing pending')
     ap.add_argument('--timeout', type=int, default=900)
     a = ap.parse_args()
@@ -177,13 +193,13 @@ def main():
     if a.prepare_only:
         return 0
     server = HTTPServer(('127.0.0.1', a.port), H)
-    server.expected_state = state; server.result = None; server.timeout = 5
+    server.expected_state = state; server.result = None; server.timeout = 5; server.auth_only = a.auth_only
     deadline = time.time() + a.timeout
     while time.time() < deadline:
         server.handle_request()
         if server.result:
             kind, detail = server.result
-            print('RESULT:', kind, ('| ' + str(detail)[:200] if detail else ''))
+            print('RESULT:', kind)  # Details may contain provider/setup secrets.
             return 0 if kind.startswith('ok') else (2 if kind == 'state_mismatch' else 3)
     print('RESULT: timeout'); return 4
 
