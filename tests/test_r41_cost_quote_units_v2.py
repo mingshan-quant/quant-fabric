@@ -9,6 +9,7 @@ spec=importlib.util.spec_from_file_location('private_cost_quote_units_v2',HERE.p
 U=importlib.util.module_from_spec(spec);spec.loader.exec_module(U)
 ROOT208_AUDIT={}
 PRODUCTION_SOURCES=copy.deepcopy(U.SOURCE_PINS);PRODUCTION_METADATA=copy.deepcopy(U.METADATA_PIN)
+PRODUCTION_PHYSICAL_PATH=U._physical_path
 def at(t):return t.isoformat().replace('+00:00','Z')
 def js(v):return json.dumps(v,sort_keys=True,separators=(',',':')).encode()+b'\n'
 class Units(unittest.TestCase):
@@ -130,6 +131,37 @@ class Units(unittest.TestCase):
   got=self.load();self.assertEqual(got['provenance']['evidence_source']['bytes'],8192)
   self.file.write_bytes(raw+b' ');self.assertIsNone(self.load())
 
+ def test_28_runtime_custody_is_one_fixed_mapping_not_a_path_override(self):
+  self.assertEqual(PRODUCTION_PHYSICAL_PATH(PRODUCTION_METADATA['path']),Path(U.METADATA_CUSTODY))
+  for path in ['/root/other.json','/tmp/metadata.json',PRODUCTION_SOURCES[0]['path']]:
+   self.assertEqual(PRODUCTION_PHYSICAL_PATH(path),Path(path))
+  self.assertEqual(PRODUCTION_METADATA['path'],'/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/r41-203-binance-futures-exchangeInfo.raw.json')
+
+ def test_29_runtime_replica_must_exist_before_window_not_backdated(self):
+  future=U._stamp(self.body['starts_at']).timestamp()+1
+  os.utime(self.rawpath,(future,future));self.assertIsNone(self.load())
+  now=datetime.now(timezone.utc)
+  self.body.update(frozen_at=at(now-timedelta(minutes=5)),starts_at=at(now-timedelta(minutes=1)),ends_at=at(now+timedelta(minutes=5)))
+  self.window['policy_sha256']=U._sha(U._canonical(self.body));self.evidence['binding']=U._binding(self.run,self.window)
+  self.evidence['frozen_at']=at(now-timedelta(minutes=4));self.save()
+  back=(now-timedelta(minutes=3)).timestamp()
+  os.utime(self.file,(back,back));os.utime(self.rawpath,(back,back));self.assertIsNone(self.load())
+
+ def test_30_replica_ctime_gate_is_independent_of_valid_control_witness(self):
+  original=U._read_protected;start=U._ns(U._stamp(self.body['starts_at']))
+  def reader(mtime,ctime):
+   def read(logical,*a,**kw):
+    raw,witness=original(logical,*a,**kw)
+    if str(logical)==U.METADATA_PIN['path']:
+     witness=types.SimpleNamespace(st_mtime_ns=mtime,st_ctime_ns=ctime)
+    return raw,witness
+   return read
+  with patch.object(U,'_read_protected',side_effect=reader(start-1,start-1)):
+   self.assertEqual(self.load()['units'],U.PRICE_ONLY)
+  for mtime,ctime in [(start-1,start),(start-1,start+1),(start,start-1)]:
+   with self.subTest(mtime=mtime,ctime=ctime),patch.object(U,'_read_protected',side_effect=reader(mtime,ctime)):
+    self.assertIsNone(self.load())
+
  def root208_window(self):
   declared_ns=1792946359030123000;secs,ns=divmod(declared_ns,1000000000);frozen=datetime.fromtimestamp(secs,timezone.utc).replace(microsecond=ns//1000)
   self.body.update(window_id='ROOT_ORIGINALS_READ_ONLY_NOT_PRODUCTION',run_id='synthetic-root-unit-read-only',strategy_class='SyntheticRootUnits',frozen_at='2026-10-25T16:39:19.029982Z',starts_at='2026-10-25T16:44:19.029982Z',ends_at='2026-10-25T16:54:19.029982Z')
@@ -142,6 +174,11 @@ class Units(unittest.TestCase):
   def read(logical,*a,**kw):
    raw,witness=original(logical,*a,**kw)
    if str(logical)==str(self.file):witness=types.SimpleNamespace(st_mtime_ns=mtime_ns,st_ctime_ns=ctime_ns)
+   # These old control-time vectors now have an explicitly SYNTHETIC earlier
+   # replica witness. They do not claim Root208 had the new runtime custody.
+   elif str(logical)==U.METADATA_PIN['path']:
+    earlier=U._ns(U._stamp(self.body['starts_at']))-60_000_000_000
+    witness=types.SimpleNamespace(st_mtime_ns=earlier,st_ctime_ns=earlier)
    return raw,witness
   return read
 
