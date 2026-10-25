@@ -112,6 +112,6 @@ source实际发送前会重新认证下载index及同一政策原字节，与本
 ETH优先，仅明确数量/名义不相容才查BNB；网络未知或陈旧报价不授权切币。规则取得时刻与交易所serverTime分别保留，报价以bookTicker.time为源时刻，超过30秒拒新入场。PUBLIC_RULES_COMPATIBLE_ONLY不代原生加载、实际订单或真钱资格；完整现装引擎结论和参数形式见同版execution_compatibility_v1.json。
 
     & $Py -m producer.engineering_client_v1 feedback --outbox $Out --key-file $KeyFile --key-format $KeyFormat --ca-file $CA
-原HTTP响应字节原样存内容寻址feedback文件（每件<=50000B）；不会声称B研究已用反馈。engineering_receipts为AVAILABLE才按digest核回执；旧服务缺字段显示UNKNOWN，不猜远端失败。
+状态GET显式请求gzip：wire仍≤50000B，解压后≤262144B且≤wire的64倍；重复编码、多成员、截断、CRC和尾随数据均拒绝。feedback内容寻址文件保存解压后的规范JSON原字节（identity时保存原响应字节），不是压缩HTTP原包；不会声称B研究已用反馈。工件/index及POST回执仍只接identity≤50000B，工件hash按原字节核验。engineering_receipts为AVAILABLE才按digest核回执；旧服务缺字段显示UNKNOWN，不猜远端失败。压缩损坏/超限不降级为网络未知或触发POST；真实HTTP503仍沿原UNKNOWN及同正文幂等语义。
 输出仅固定状态/原因、公开完整hash、receipt_id和有限状态，不回显HTTP错误正文、源文件正文、私钥、异常路径或服务器任意额外字段；stderr不打印traceback。退出0表示本命令限定成功，3表示政策等待/过期，2表示未成。UNKNOWN不是通过；上传研究不受此交件支路失败影响。
 
