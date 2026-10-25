@@ -288,5 +288,18 @@ class ProducerCoreBuild(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"core_artifact_byte_limit"):
             module.producer_core(self.repo,commit)
 
+    def test_explicit_overlay_retains_exact_base_core_identity(self):
+        manifest,_=self.core_fixture();base=self.commit_manifest(manifest)
+        original=module.producer_core(self.repo,base)
+        manifest["core_base_source_commit"]=base
+        (self.repo/manifest["runtime_files"][0]["git_relative_path"]).write_bytes(b"NEW OVERLAY ONLY")
+        overlay=self.commit_manifest(manifest)
+        self.assertEqual(original,module.producer_core(self.repo,overlay))
+        with zipfile.ZipFile(io.BytesIO(module.producer_core(self.repo,overlay)))as archive:
+            self.assertEqual(json.loads(archive.read("CORE_MANIFEST.json"))["source_commit"],base)
+        manifest["core_base_source_commit"]="main"
+        with self.assertRaisesRegex(ValueError,"core_base_reference"):
+            module.producer_core(self.repo,self.commit_manifest(manifest))
+
 
 if __name__ == "__main__": unittest.main()

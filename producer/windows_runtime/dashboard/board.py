@@ -5,6 +5,7 @@ dashboard/PIPELINE.md only; original machine IDs and display groups stay separat
 """
 import hashlib
 import http.server
+import importlib.util
 import json
 import os
 import socketserver
@@ -26,6 +27,64 @@ CFG = os.path.join(DASH, "board_config.json")
 ITEMS = os.path.join(ROOT, "items")
 HOST, PORT = "127.0.0.1", 8787
 IDLE_MIN = 120
+_SOURCE_HELPER = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "producer", "feedback_state.py"))
+_SOURCE_READER = None
+
+
+def hub_source(root):
+    """Same full logical JSON/hash; modern caches use the fixed Core reader.
+
+    This named Core helper must be an explicit fixed release dependency,
+    never resolved from the data root or sys.path. Its read does not create a
+    Store. The legacy identity path keeps its original 50KB/source-time rules.
+    """
+    global _SOURCE_READER
+    feedback_path = os.path.join(root, "state", "hub_feedback.json")
+    try:
+        if os.path.islink(feedback_path) or os.path.islink(os.path.dirname(feedback_path)):
+            raise OSError("feedback_cache_link")
+        with open(feedback_path, "rb") as fh:
+            meta_raw = fh.read(50001)
+        if len(meta_raw) > 50000:
+            return {}, {}, None
+        feedback = json.loads(meta_raw)
+        feedback = feedback if type(feedback) is dict else {}
+    except (OSError, ValueError):
+        meta_raw, feedback = None, {}
+    modern = any(k in feedback for k in ("source_representation", "http_content_encoding",
+        "http_wire_ref", "http_wire_bytes", "http_wire_sha256", "logical_bytes", "logical_sha256"))
+    try:
+        if modern:
+            if _SOURCE_READER is None:
+                if (os.path.islink(_SOURCE_HELPER) or os.path.islink(os.path.dirname(_SOURCE_HELPER))
+                        or not os.path.isfile(_SOURCE_HELPER) or os.path.getsize(_SOURCE_HELPER) > 50000):
+                    return {}, feedback, None
+                spec = importlib.util.spec_from_file_location("_qf_board_feedback_source_v1", _SOURCE_HELPER)
+                module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(module)
+                _SOURCE_READER = module.status_source
+            doc, wire, representation, identity = _SOURCE_READER(root)
+            with open(feedback_path, "rb") as fh:
+                latest = fh.read(50001)
+            if latest != meta_raw:
+                current = json.loads(latest) if len(latest) <= 50000 else {}
+                return {}, current if type(current) is dict else {}, None
+            digest = (identity["logical_sha256"] if representation == "HTTP_BODY_AS_RECEIVED_GZIP"
+                      else hashlib.sha256(wire).hexdigest())
+            return doc, feedback, digest
+        # Original pre-transport identity observations remain readable even
+        # when the separate auth observation records 401/403 or REVOKED.
+        path = os.path.join(root, "inbox", "hub_status.json")
+        if os.path.islink(path) or os.path.islink(os.path.dirname(path)):
+            return {}, feedback, None
+        with open(path, "rb") as fh:
+            raw = fh.read(50001)
+        if not 0 < len(raw) <= 50000:
+            return {}, feedback, None
+        doc = json.loads(raw)
+        return (doc, feedback, hashlib.sha256(raw).hexdigest()) if type(doc) is dict else ({}, feedback, None)
+    except (OSError, ValueError, KeyError, AttributeError, ImportError, TypeError, SyntaxError):
+        return {}, feedback, None
 
 
 def z(dt):
@@ -203,9 +262,7 @@ def build():
                                "sampled_at": z(now), "note": "psutil unavailable"},
                      "hub": {"state": "待核"}}
 
-    hub_status = read_json(os.path.join(ROOT, "inbox", "hub_status.json"), {}) or {}
-    if type(hub_status) is not dict:
-        hub_status = {}
+    hub_status, _hb, _source_sha = hub_source(ROOT)
     eng = {"last_at": None, "count": 0}
     _eng_p = os.path.join(ROOT, "records", "engineering_events.jsonl")
     if os.path.exists(_eng_p):
@@ -425,13 +482,6 @@ def build():
         {"id": 5, "name": "本人真实交易回执", "history": 0, "health": "gray", "note": "不下真单"},
     ]
 
-    _hb = read_json(os.path.join(ROOT, "state", "hub_feedback.json"), {}) or {}
-    try:
-        with open(os.path.join(ROOT, "inbox", "hub_status.json"), "rb") as fh:
-            _raw = fh.read(50001)
-        _source_sha = hashlib.sha256(_raw).hexdigest() if len(_raw) <= 50000 else None
-    except OSError:
-        _source_sha = None
     previous_current = state.get("current", {})
     live_reg = current_registration(_hb, _source_sha, now, previous_current.get("registration"))
     live_execution = current_execution(hub_status, now, previous_current.get("execution"))

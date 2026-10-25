@@ -495,6 +495,11 @@ def advance(root, python, *, at=None, run=None):
         receipt_path = plan_path.with_name(plan["execution_id"]+".receipt.json")
         S.exclusive(plan_path, S.canonical(plan)+b"\n")
         receipt = S.load(receipt_path)
+        if receipt is None and previous.get("state") in ("DOWNLOAD_STARTING", "DOWNLOAD_RUNNING", "DOWNLOAD_RECONCILE_REQUIRED"):
+            result = {"state": "DOWNLOAD_RECONCILE_REQUIRED", "reason": "previous_spawn_receipt_missing_no_recompute",
+                      "plan_id": plan["plan_id"], "execution_id": plan["execution_id"]}
+            S.observe(root, input_update=result)
+            return result
         if receipt and receipt.get("status") != "EXITED":
             alive = S.process_alive(receipt.get("pid"), receipt.get("born"))
             result = {"state": "DOWNLOAD_RUNNING" if alive is not False else "DOWNLOAD_RECONCILE_REQUIRED",

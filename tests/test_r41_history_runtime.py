@@ -67,7 +67,9 @@ class HistoryRuntimeTests(unittest.TestCase):
         # Synthetic legal wait, never a production assertion about current UTC.
         with patch.object(I,"make_plan",return_value={"ready":False,"reason":"WAIT_TWO_UNUSED_CLOSED_UTC_DAYS"}), \
              patch.object(S,"catalogue",return_value=([],self.rules,{})):
-            return S.replenish(self.root)
+            # This suite isolates the original finite historical protocol.
+            # R41 continuing plans are covered by test_r41_continuing_plan.
+            return S.replenish(self.root, include_continuing=False)
 
     def test_default_inactive_and_real_data_pin_gap_reject(self):
         self.assertEqual(self.replenish(),[])

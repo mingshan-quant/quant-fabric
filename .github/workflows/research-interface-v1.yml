@@ -147,6 +147,12 @@ jobs:
           /usr/bin/python3 -I -B tests/test_r41_feedback_record_budget.py -v
           /usr/bin/python3 -I -B tests/test_r41_status_gzip.py -v
           /usr/bin/python3 -I -B tests/test_r41_result_delivery.py -v
+          /usr/bin/python3 -I -B tests/test_r41_continuing_plan.py -v
+          /usr/bin/python3 -I -B tests/test_r41_throughput.py -v
+          /usr/bin/python3 -I -B tests/test_r41_loop_priority.py -v
+          /usr/bin/python3 -I -B tests/test_r41_continuing_delivery.py -v
+          /usr/bin/python3 -I -B tests/test_r41_board_logical_source.py -v
+          /usr/bin/python3 -I -B tests/test_r41_cost_observation.py -v
           /usr/bin/python3 -I -B tests/test_upload_recovery.py -v
           PYTHONPATH=.:tests /usr/bin/python3 -B -m unittest -v test_successor_pending test_keep_oos_successor
       - name: Read-only projection, immutable delivery and status counterexamples
