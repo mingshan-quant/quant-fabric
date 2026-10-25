@@ -11,6 +11,9 @@ from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parents[1] / "producer/windows_runtime"
 sys.path.insert(0, str(HERE / "producer"))
+# -I script execution omits the repository/cwd. The reviewed storage helper
+# lives in repo producer/, while the installed Windows runtime puts it beside S.
+sys.path.insert(1, str(HERE.parent))
 import supply_core as S
 import consume_feedback as F
 import pack_new as P

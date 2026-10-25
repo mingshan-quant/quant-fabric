@@ -91,6 +91,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/qf-l0/bin/python" -I -c 'import numpy; assert numpy.__version__ == "2.3.5"'
           "$RUNNER_TEMP/qf-l0/bin/python" -B -m unittest -v tests.test_r41_l0_vectorized tests.test_r41_l0_refinement tests.test_r41_l0_run_files tests.test_r41_continuing_l0_hook
+          "$RUNNER_TEMP/qf-l0/bin/python" -B -m unittest -v tests.test_r41_closed_jobs_v1 tests.test_r41_l0_legacy_science tests.test_r41_closed_jobs_integration
   isolated-contract:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -141,6 +142,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_feedback_state_component_build.py -v
           /usr/bin/python3 -I -B tests/test_history_runtime_component_build.py -v
           /usr/bin/python3 -I -B tests/test_r41_l0_component_build.py -v
+          /usr/bin/python3 -I -B tests/test_r41_fixed_runtime_builders.py -v
       - name: Paper state and user-run LIVE preparation with fake exchange
         run: |
           /usr/bin/python3 -I -B tests/test_paper_bot.py -v
@@ -169,6 +171,10 @@ jobs:
           /usr/bin/python3 -I -B tests/test_r41_continuing_delivery.py -v
           /usr/bin/python3 -I -B tests/test_r41_board_logical_source.py -v
           /usr/bin/python3 -I -B tests/test_r41_cost_observation.py -v
+          /usr/bin/python3 -I -B tests/test_r41_cost_feedback_v1.py -v
+          /usr/bin/python3 -I -B tests/test_r41_consume_cost_observation.py -v
+          /usr/bin/python3 -I -B tests/test_r41_cost_status_v1.py -v
+          /usr/bin/python3 -I -B tests/test_r41_cost_sidework.py -v
           /usr/bin/python3 -I -B tests/test_upload_recovery.py -v
           PYTHONPATH=.:tests /usr/bin/python3 -B -m unittest -v test_successor_pending test_keep_oos_successor
       - name: Read-only projection, immutable delivery and status counterexamples
@@ -220,3 +226,4 @@ jobs:
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_projection_byte_budget.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_readonly_board_delivery.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r41_feedback_gzip_bridge.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r41_cost_http.py -v

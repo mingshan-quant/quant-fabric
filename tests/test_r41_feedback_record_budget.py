@@ -87,10 +87,10 @@ class RecordBudget(unittest.TestCase):
 
     def test_two_actual_processes_same_feedback_create_one_original_job(self):
         producer=Path(S.__file__).parent
-        script=('import sys,json\nfrom pathlib import Path\nsys.path.insert(0,'+repr(str(producer))+')\n'
+        script=('import sys,json\nfrom pathlib import Path\nsys.path[:0]='+repr([str(producer),str(Path(__file__).resolve().parents[1]/'producer')])+'\n'
             'import consume_feedback as F\nF.consume(Path('+repr(str(self.root))+'),json.loads('
             +repr(json.dumps(document([result_event()])))+'))\n')
-        processes=[subprocess.Popen([sys.executable,'-B','-c',script],stdout=subprocess.PIPE,stderr=subprocess.PIPE) for _ in range(2)]
+        processes=[subprocess.Popen([sys.executable,'-I','-B','-c',script],stdout=subprocess.PIPE,stderr=subprocess.PIPE) for _ in range(2)]
         for process in processes:
             out,err=process.communicate(timeout=15);self.assertEqual(process.returncode,0,err.decode())
         self.assertEqual(len(S.jobs(self.root)),1)

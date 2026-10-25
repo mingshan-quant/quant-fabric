@@ -6,7 +6,7 @@ validation under the original rule; OOS never selects parameters. State is an ad
 the original continuation.json; batch intent precedes exclusive publication.
 """
 import ast
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -39,7 +39,10 @@ def load(path, default=None):
         return default
     if path.is_symlink() or path.stat().st_size > MAX_STATE:
         raise ValueError("control_file_boundary")
-    value = json.loads(path.read_bytes())
+    raw = path.read_bytes()
+    if path.name == "continuation.json" and path.parent.name == "state":
+        return _job_store().load(path.parent.parent, raw)
+    value = json.loads(raw)
     if (path.name == "feedback_consumed.json" and type(value) is dict
             and value.get("feedback_layout") == "QF_FEEDBACK_RECORDS_V1"):
         from feedback_state import load as load_feedback_state
@@ -362,8 +365,31 @@ def state_locked(root):
         raise ValueError("supply_state_version")
     return state
 
+def _job_store():
+    try:
+        import closed_jobs_v1 as store
+    except ModuleNotFoundError as error:
+        if error.name != "closed_jobs_v1":
+            raise
+        from producer import closed_jobs_v1 as store
+    return store
+
+
 def save_state(root, state):
-    atomic(Path(root) / "state/continuation.json", state)
+    """Caller retains original core-write ownership; upload lock is try-only."""
+    store = _job_store()
+    with ExitStack() as stack:
+        try:
+            stack.enter_context(lock(Path(root)/"state/.core-result-upload.lock", wait=False))
+        except BlockingIOError:
+            eligible = None
+        else:
+            def eligible(job):
+                import result_delivery as delivery
+                import contract_v1 as contract
+                return store.accepted_light_result(root, job, process_alive=process_alive,
+                    receipt_validator=delivery.validate_receipt, canonical_bytes=contract.canonical_bytes)
+        return store.save(root, state, atomic=atomic, exclusive=exclusive, eligible=eligible)
 
 def _finish_intent(root, state):
     supply = state["supply"]

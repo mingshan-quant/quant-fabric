@@ -385,6 +385,148 @@ def l0_runtime_component(repo, commit):
     return raw
 
 
+STATE_RUNTIME_ARTIFACT = "state_runtime_v1.zip"
+COST_RUNTIME_ARTIFACT = "cost_runtime_v1.zip"
+STATE_RUNTIME_BASE = "71f60fd6518e446e675c2393dd81a8aa553638b7"
+COST_RUNTIME_BASE = STATE_RUNTIME_BASE
+STATE_RUNTIME_FILES = {
+    "producer/supply_core.py": "producer/windows_runtime/producer/supply_core.py",
+    "producer/closed_jobs_v1.py": "producer/closed_jobs_v1.py",
+    "producer/l0_refinement_v1.py": "producer/l0_refinement_v1.py",
+    "producer/l0_run_files_v1.py": "producer/l0_run_files_v1.py",
+    "producer/continuing_l0.py": "producer/windows_runtime/producer/continuing_l0.py",
+}
+COST_RUNTIME_FILES = {
+    "producer/loop.py": "producer/windows_runtime/producer/loop.py",
+    "producer/cost_feedback_v1.py": "producer/windows_runtime/producer/cost_feedback_v1.py",
+    "producer/consume_cost_observation.py": "producer/windows_runtime/producer/consume_cost_observation.py",
+}
+_RUNTIME_SHARED_DEPS = {
+    "producer/historical_research_v1.py": "producer/windows_runtime/producer/historical_research_v1.py",
+    "producer/throughput.py": "producer/windows_runtime/producer/throughput.py",
+    "producer/continuing_plan.py": "producer/windows_runtime/producer/continuing_plan.py",
+    "producer/input_versions.py": "producer/windows_runtime/producer/input_versions.py",
+    "producer/history_runtime.py": "producer/windows_runtime/producer/history_runtime.py",
+    "producer/feedback_state.py": "producer/windows_runtime/producer/feedback_state.py",
+    "producer/contract_v1.py": "producer/windows_runtime/producer/contract_v1.py",
+    "producer/consume_feedback.py": "producer/windows_runtime/producer/consume_feedback.py",
+    "producer/refresh_hub_status.py": "producer/windows_runtime/producer/refresh_hub_status.py",
+    "producer/pack_new.py": "producer/windows_runtime/producer/pack_new.py",
+    "producer/result_delivery.py": "producer/windows_runtime/producer/result_delivery.py",
+    "producer/l0_vectorized_v1.py": "producer/l0_vectorized_v1.py",
+    "runner/research_item.py": "producer/windows_runtime/runner/research_item.py",
+}
+
+
+def _bounded_runtime_component(repo, commit, *, kind):
+    """Private fixed-map builder; no source evaluation or installation path.
+
+    Runtime source hashes are measured from the fixed Git tree, not frozen in
+    this builder. Existing scientific/contract files are exact-base dependencies.
+    Target file review, CI, cross-component dependency adoption and actual
+    layout-aware recovery still belong to the original release controller.
+    """
+    if type(commit) is not str or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("fixed_commit_required")
+    if kind == "state_runtime_v1":
+        base, artifact, mapping = STATE_RUNTIME_BASE, STATE_RUNTIME_ARTIFACT, STATE_RUNTIME_FILES
+        creates = {"producer/closed_jobs_v1.py"}
+    elif kind == "cost_runtime_v1":
+        base, artifact, mapping = COST_RUNTIME_BASE, COST_RUNTIME_ARTIFACT, COST_RUNTIME_FILES
+        creates = {"producer/cost_feedback_v1.py", "producer/consume_cost_observation.py"}
+    else:
+        raise ValueError("runtime_component_fixed_kind")
+    if type(base) is not str or not re.fullmatch(r"[0-9a-f]{40}", base):
+        raise ValueError("fixed_base_commit_required")
+    repo = Path(repo).resolve(strict=True)
+    def git(*args):
+        return subprocess.check_output(["git", "--no-replace-objects", *args],
+                                       cwd=repo, stderr=subprocess.PIPE)
+    for identity in (commit, base):
+        if git("cat-file", "-t", identity).strip() != b"commit":
+            raise ValueError("runtime_component_commit_required")
+    if subprocess.run(["git", "--no-replace-objects", "merge-base", "--is-ancestor", base, commit],
+                      cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.PIPE).returncode:
+        raise ValueError("runtime_component_base_not_ancestor")
+    def source(identity, path):
+        tree = git("ls-tree", "--full-tree", "-z", identity, "--", path).split(b"\0")
+        if len(tree) != 2 or tree[1] or b"\t" not in tree[0]:
+            raise ValueError("runtime_component_regular_blob")
+        header, name = tree[0].split(b"\t", 1); fields = header.split()
+        if (len(fields) != 3 or fields[0] not in (b"100644", b"100755")
+                or fields[1] != b"blob" or name != path.encode()):
+            raise ValueError("runtime_component_regular_blob")
+        raw = git("cat-file", "blob", fields[2].decode())
+        if not 0 < len(raw) <= 50_000:
+            raise ValueError("runtime_component_source_bound")
+        if hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest().encode() != fields[2]:
+            raise ValueError("runtime_component_source_identity")
+        return raw
+    files, pins = {}, {}
+    for target, path in mapping.items():
+        raw = source(commit, path)
+        old = None if target in creates else source(base, path)
+        if target in creates and git("ls-tree", "--full-tree", "-z", base, "--", path):
+            raise ValueError("runtime_component_new_path_already_exists")
+        files[target] = raw
+        pins[target] = {"git_relative_path": path, "bytes": len(raw),
+            "sha256": hashlib.sha256(raw).hexdigest(), "allow_same_bytes": True,
+            "operation": "create_if_absent" if old is None else "replace_cas",
+            "old_bytes": len(old) if old is not None else None,
+            "old_sha256": hashlib.sha256(old).hexdigest() if old is not None else None}
+    unchanged = {}
+    for target, path in _RUNTIME_SHARED_DEPS.items():
+        raw, old = source(commit, path), source(base, path)
+        if raw != old:
+            raise ValueError("runtime_component_dependency_changed:" + target)
+        unchanged[target] = {"git_relative_path": path, "bytes": len(raw),
+                             "sha256": hashlib.sha256(raw).hexdigest()}
+    companions = {}
+    if kind == "cost_runtime_v1":
+        # The separate state component legitimately replaces S. Never label its
+        # new bytes unchanged, include them as code, or let the installer infer
+        # compatibility from the old base pin instead of this exact current pin.
+        path = STATE_RUNTIME_FILES["producer/supply_core.py"]
+        raw = source(commit, path)
+        companions["producer/supply_core.py"] = {"git_relative_path": path,
+            "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+    manifest = {"schema_version": 1, "component_id": kind, "artifact_name": artifact,
+        "source_commit": commit, "previous_source_commit": base,
+        "stage": "FIXED_COMPONENT_NOT_FIELD_ADOPTION", "files": pins,
+        "unchanged_dependencies": unchanged, "required_companion_dependencies": companions,
+        "adoption": "ORIGINAL_SINGLE_WRITER_NO_CHILD_ALL_PINS_CAS",
+        "default_runtime_effect": "NONE_BUILD_ONLY_NO_AUTOINSTALL",
+        "rollback": ("LAYOUT_AWARE_CODE_ONLY; no return to layout-unaware71 after shards; preserve "
+                     "all business/feedback/cost records, plans/jobs/data/keys/charges/outbox and unknown exits; "
+                     "compatible reader or separately verified bounded reverse migration required"),
+        "protected": ["214", "Host", "Guard", "native_bot", "all_financial_switches"]}
+    body = raw_json(manifest)
+    if not 0 < len(body) <= 50_000:
+        raise ValueError("runtime_component_manifest_bound")
+    files["COMPONENT_MANIFEST.json"] = body
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, raw in sorted(files.items()):
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.create_system = 3; info.external_attr = 0o100600 << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, raw)
+    raw = output.getvalue()
+    if not 0 < len(raw) <= 50_000:
+        raise ValueError("runtime_component_artifact_bound")
+    return raw
+
+
+def state_runtime_component(repo, commit):
+    """Five fixed state-reader files; custody only, never an installer."""
+    return _bounded_runtime_component(repo, commit, kind="state_runtime_v1")
+
+
+def cost_runtime_component(repo, commit):
+    """Fixed loop CAS plus two new receive-only cost helpers; no cost adoption."""
+    return _bounded_runtime_component(repo, commit, kind="cost_runtime_v1")
+
+
 def build(repo, out, commit, compatibility_raw):
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("fixed_commit_required")

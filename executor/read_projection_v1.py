@@ -24,6 +24,8 @@ import stat
 from producer.contract_v1 import (ContractError, IDENTIFIER, canonical, sha256,
                                   strict_json, utc, verify)
 
+from executor.cost_status_v1 import collect, attach
+
 STATUS_PATH = "/api/research/status"
 ARTIFACT_PATH = "/api/research/artifacts"
 DOMAIN = "qf.research.read.v1"
@@ -47,6 +49,7 @@ ARTIFACT_NAMES = frozenset({
     "history_runtime_component_v1.zip",
     "continuing_runtime_component_v1.zip",
     "l0_runtime_component_v1.zip",
+    "state_runtime_v1.zip", "cost_runtime_v1.zip",
     "OPERATING_SOP.md", "START_HERE.md", "PROJECT_EXPERIENCE.md",
     "board.py", "view_contract.py", "board_release_v1.json",
 })
@@ -274,7 +277,8 @@ class ReadProjection:
         orders_at = _latest([x.get("order_at") for x in order_rows])
         runs_at = _latest([x["prepared_at"] for x in prepared])
         observations = {row["run_id"]: row for row in native}
-        results = [self._native_results(run, observations.get(run["run_id"])) for run in prepared]
+        costs = {}
+        results = [self._native_results(run, observations.get(run["run_id"]), costs) for run in prepared]
         result_events = sorted([event for row in results for event in row["events"]],
                                key=lambda event: (event["closed_at"], event["event_id"]), reverse=True)
         result = {"schema_version": 1, "projection_kind": "hub_receipts_v1",
@@ -310,11 +314,12 @@ class ReadProjection:
             result["reconcile"].pop("scope")
         else:
             result["orders"].update(order_summary)
+        attach(result,costs,gzip_transport)
         if len(_status_response_bytes(result)) > (MAX_GZIP_LOGICAL_BYTES if gzip_transport else MAX_BYTES):
             raise ContractError("read_projection_byte_limit")
         return result
 
-    def _native_results(self, run, observation):
+    def _native_results(self, run, observation, costs=None):
         """Read completed positions, bound to the original Root observer hash.
 
         A closed entry order is not a closed position. The exact SQLite rows
@@ -403,6 +408,7 @@ class ReadProjection:
                     "closed_at": closed, "observed_at": observation["source_at"],
                     "reconcile": "PASS", "snapshot_sha256": observation["snapshot_sha256"],
                     "qualification": "NOT_EVALUATED"})
+            collect(costs,self,run,observation,tables,events)
             return {"run_id": run["run_id"], "state": "OBSERVED", "source_at": observation["source_at"], "events": events}
         except (OSError, ValueError, ArithmeticError, sqlite3.Error, ContractError, KeyError, TypeError):
             return unknown
@@ -779,6 +785,7 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
             result["api_source_commit"] = source_commit
         if engineering_root is not None:
             result["engineering_receipts"] = engineering_receipts(engineering_root, producer_id)
+        attach(result,None,use_gzip)
         body = _status_response_bytes(result)
         headers = {'Cache-Control': 'no-store', 'Vary': 'Accept-Encoding'}
         if use_gzip:
