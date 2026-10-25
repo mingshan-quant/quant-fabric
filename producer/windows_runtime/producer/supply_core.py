@@ -291,6 +291,10 @@ def keep_validation_options(root, state, rules, data):
     current = {"data_sha256": data, "config_sha256": config_hash, "evaluation_sha256": digest(rules)}
     options = []
     for job in sorted(state["supply"]["jobs"], key=lambda j: int(j["item"])):
+        # Continuing development feedback may not select against the original
+        # final holdout. Qualification needs its own untouched validation.
+        if job.get("continuing_plan_id") or job.get("research_purpose") == "DEVELOPMENT_ONLY":
+            continue
         if job.get("input_version") or job.get("stage") != "IS" or job.get("status") != "PACKAGED":
             continue
         path = root / "items" / job["item"] / "result.json"
@@ -471,19 +475,46 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None):
                 historical = []
             if historical:
                 return historical
+            if not pending and parent_feedback is None:
+                # A sealed historical experiment is not a permanent factory
+                # budget. The continuing Owner scope permits the next distinct,
+                # finite, predeclared development plan under this original lock.
+                import continuing_plan as C
+                try:
+                    continuing_specs, continuing_rules, continuing_sources = C.options(root, state)
+                except (ValueError, OSError, KeyError, TypeError) as exc:
+                    state["continuing_wait"] = {"reason": str(exc), "error": type(exc).__name__,
+                        "checked_at": now(), "next_check_seconds": 30, "owner": "producer.loop"}
+                    continuing_specs, continuing_rules, continuing_sources = [], {}, {}
+                if continuing_specs:
+                    rules = continuing_rules
+                    data = data_identity(root, rules)
+                    config_hash = file_hash(root / "config/qfthin_bt.json")
+                    sources = continuing_sources
+                    validation, new_input = False, None
+                    options = untried(continuing_specs)
+                    ordered = sorted(options, key=lambda key: (options[key][0]["family"], key))
+                    selected, families = [], set()
+                    for key in ordered:
+                        fam = options[key][0]["family"]
+                        if fam not in families:
+                            selected.append(key); families.add(fam)
+                    selected.extend(k for k in ordered if k not in selected)
+                    selected = selected[:max(1, min(limit, 3))]
             if pending:
                 # A feedback-specific wait is not a factory-wide idle event.
                 # Existing jobs remain owned by the original loop; their RUN
                 # projection must survive SideWork checking another lineage.
                 save_state(root, state)
                 return []
-            state.update(action="IDLE_FROZEN_RANGE_EXHAUSTED", checked_at=now(),
-                wait_reason="Frozen IS exhausted; no untried same-parameter OOS validation qualified by original KEEP rule.",
-                release_condition="Qualified completed IS KEEP or separately verified new frozen input/range version",
-                next_check_utc=datetime.fromtimestamp(time.time()+60, timezone.utc).isoformat().replace("+00:00", "Z"),
-                waiting_owner="producer.loop")
-            save_state(root, state)
-            return []
+            if not selected:
+                state.update(action="IDLE_FROZEN_RANGE_EXHAUSTED", checked_at=now(),
+                    wait_reason="No untried frozen development mechanism or qualified unchanged holdout candidate.",
+                    release_condition="New predeclared unseen mechanism or independently verified new input",
+                    next_check_utc=datetime.fromtimestamp(time.time()+60, timezone.utc).isoformat().replace("+00:00", "Z"),
+                    waiting_owner="producer.loop")
+                save_state(root, state)
+                return []
         numbers = [int(m[1]) for p in (root / "freeze").glob("batch*.json")
                    if (m := re.fullmatch(r"batch(\d+)\.json", p.name))]
         number = max(numbers + [9]) + 1
@@ -500,7 +531,8 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None):
                 "frozen_row": spec["row"], "strategy_sha256": digest(text),
                 "legacy_coordinate_source": spec["legacy_param_id"]}
             lineage = {k: spec[k] for k in ("source_is_item", "source_is_result_sha256",
-                       "source_is_candidate_hash", "timed_out_coverage", "input_version") if k in spec}
+                       "source_is_candidate_hash", "timed_out_coverage", "input_version",
+                       "continuing_plan_id", "research_purpose", "mechanism_semantic_sha256") if k in spec}
             candidate.update(lineage)
             candidates.append(candidate)
             jobs.append({"item": str(start+offset), "param_id": param, "stage": spec["stage"],
@@ -514,7 +546,9 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None):
                  "parent_feedback": parent_feedback, "baseline_sources": sources,
                  "frozen_range": rules["ranges"]["out_of_sample_reserved" if validation else "in_sample"],
                  "selection_rule": "ORIGINAL_KEEP_TO_UNCHANGED_OOS" if validation else
-                                   "R40_NEW_UNUSED_CLOSED_IS" if new_input else "FROZEN_IS_UNTRIED",
+                                   "R40_NEW_UNUSED_CLOSED_IS" if new_input else
+                                   "R41_CONTINUING_PREDECLARED_DEVELOPMENT" if any(c.get("continuing_plan_id") for c in candidates)
+                                   else "FROZEN_IS_UNTRIED",
                  "candidates": candidates,
                  "budget": {"single_job": True, "max_items_per_batch": len(candidates)}}
         supply["pending_batch"] = {"number": number, "batch": batch, "jobs": jobs}

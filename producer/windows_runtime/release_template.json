@@ -1,5 +1,14 @@
 {
   "schema_version": 1,
+  "core_base_source_commit": "be88cedf0384829c9a7ca63877a67daebfa0e39f",
+  "runtime_overlay": {
+    "artifact_name": "continuing_runtime_component_v1.zip",
+    "component_id": "continuing_runtime_v1",
+    "source_binding": "FIXED_OVERLAY_COMMIT_SEPARATE_FROM_BASE_CORE",
+    "install": "ALL_DECLARED_OLD_PINS_CAS_AT_ORIGINAL_NO_CHILD_BOUNDARY; preserve state/data/keys/charges/outbox",
+    "unknown_existing": "REFUSE",
+    "source_of_loaded_files": "COMPONENT_MANIFEST.files; base ZIP retains original source_commit"
+  },
   "source_archive_sha256": "cbe40409b84ef26fc7754d920f0f0f25daf6f9cd9b835a16a21cd6cbde88184d",
   "runtime_files": [
     {

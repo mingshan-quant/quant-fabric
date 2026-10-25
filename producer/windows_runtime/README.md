@@ -1,4 +1,8 @@
-# 工蜂固定Core：R41后继完成观察候选
+# 工蜂固定Core与R41持续研究组件
+
+现役基础Core保留be88的原字节与source_commit；本轮固定持续研究组件单独列原loop/supply、continuing_plan、throughput和看板的实际版本及旧hash。两份身份不混写；新组件不改214/Host/Guard、旧历史模块、账或私钥。按COMPONENT_MANIFEST核全部路径、完整hash及原feedback_state纯读依赖，任务边界一次CAS替换；新增文件只可不存在或同字节。
+
+低/中/满分别为CPU目标40/70/70%、批大小1/2/3，安全并发均为1；未验并行领取/租约/恢复前不加进程。请求与生效档位、资源源时刻分别记录，资源压力降档，三次安全采样再恢复；温度/真实换页不可得保UNKNOWN。新开发小计划不占旧36/7200已封试验、不退款，且不得进入旧最终OOS；正式五折/经济资格未验。
 
 基线/回退207615d2；Main写Core，Harness采用；保214/Host/Guard。
 

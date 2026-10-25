@@ -35,6 +35,16 @@ def producer_core(repo, commit):
     def source(name):
         return subprocess.check_output(["git", "show", commit + ":" + name], cwd=repo)
     manifest = json.loads(source("producer/windows_runtime/release_template.json"))
+    base = manifest.get("core_base_source_commit")
+    if base is not None:
+        if (type(base) is not str or not re.fullmatch(r"[0-9a-f]{40}", base) or base == commit
+                or subprocess.run(["git", "merge-base", "--is-ancestor", base, commit],
+                                  cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.PIPE).returncode != 0):
+            raise ValueError("core_base_reference")
+        # Preserve the exact already-adopted Core bytes/identity. The explicit
+        # continuation component separately records the new effective files.
+        # Never relabel an old ZIP as if its contents came from the overlay.
+        return producer_core(repo, base)
     expected = {"producer/loop.py", "producer/consume_feedback.py", "producer/pack_new.py",
                 "producer/refresh_hub_status.py", "producer/supply_core.py", "runner/research_item.py",
                 "runner/loop_once.cmd", "runner/run-loop-hidden.vbs"}
@@ -204,6 +214,83 @@ def history_runtime_component(repo, commit):
     result = output.getvalue()
     if not 0 < len(result) <= 50_000:
         raise ValueError("history_component_artifact_byte_limit")
+    return result
+
+
+
+
+CONTINUING_RUNTIME_ARTIFACT = "continuing_runtime_component_v1.zip"
+CONTINUING_RUNTIME_BASE = "cfb6321201f53260faa2a65f35f1b4d2e3e3d722"
+CONTINUING_RUNTIME_TARGETS = (
+    "producer/loop.py", "producer/supply_core.py",
+    "producer/continuing_plan.py", "producer/throughput.py",
+    "dashboard/board.py")
+
+
+def continuing_runtime_component(repo, commit):
+    """Finite known-file CAS component; preserves the existing Core contract.
+
+    No installer, state, secret, policy override or caller-selected path. The
+    original field writer verifies every old pin before one task-boundary swap.
+    """
+    if type(commit) is not str or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("fixed_commit_required")
+    repo = Path(repo).resolve(strict=True)
+    def git(*args):
+        return subprocess.check_output(["git", "--no-replace-objects", *args],
+                                       cwd=repo, stderr=subprocess.PIPE)
+    for identity in (commit, CONTINUING_RUNTIME_BASE):
+        if git("cat-file", "-t", identity).strip() != b"commit":
+            raise ValueError("continuing_component_commit_required")
+    files, pins = {}, {}
+    for target in CONTINUING_RUNTIME_TARGETS:
+        source = "producer/windows_runtime/" + target
+        row = git("ls-tree", "--full-tree", "-z", commit, "--", source).split(b"\0")
+        if len(row) != 2 or row[1] or b"\t" not in row[0]:
+            raise ValueError("continuing_component_regular_blob")
+        header, path = row[0].split(b"\t",1); fields=header.split()
+        if len(fields)!=3 or fields[0] not in (b"100644",b"100755") or fields[1]!=b"blob" or path!=source.encode():
+            raise ValueError("continuing_component_regular_blob")
+        raw=git("cat-file","blob",fields[2].decode())
+        if not 0 < len(raw) <= 50_000:
+            raise ValueError("continuing_component_source_bound")
+        files[target]=raw
+        old_tree=git("ls-tree","--full-tree","-z",CONTINUING_RUNTIME_BASE,"--",source)
+        if old_tree:
+            old=git("show",CONTINUING_RUNTIME_BASE+":"+source)
+            operation="keep_verified" if old==raw else "replace_cas"
+            old_pin={"old_bytes":len(old),"old_sha256":hashlib.sha256(old).hexdigest()}
+        else:
+            if target not in ("producer/continuing_plan.py","producer/throughput.py"):
+                raise ValueError("continuing_component_missing_old")
+            operation="create_if_absent"; old_pin={"old_bytes":None,"old_sha256":None}
+        pins[target]={"git_relative_path":source,"bytes":len(raw),
+                      "sha256":hashlib.sha256(raw).hexdigest(),"operation":operation,
+                      "allow_same_bytes":True,**old_pin}
+    dependency="producer/windows_runtime/producer/feedback_state.py"
+    helper=git("show",commit+":"+dependency)
+    unchanged=git("show",CONTINUING_RUNTIME_BASE+":"+dependency)
+    if helper!=unchanged:
+        raise ValueError("continuing_component_feedback_dependency_changed")
+    manifest={"schema_version":1,"component_id":"continuing_runtime_v1",
+              "artifact_name":CONTINUING_RUNTIME_ARTIFACT,"source_commit":commit,
+              "previous_source_commit":CONTINUING_RUNTIME_BASE,
+              "stage":"FIXED_COMPONENT_NOT_FIELD_ADOPTION","files":pins,
+              "unchanged_dependencies":{"producer/feedback_state.py":
+                  {"bytes":len(helper),"sha256":hashlib.sha256(helper).hexdigest()}},
+              "adoption":"ORIGINAL_SINGLE_WRITER_NO_CHILD_ALL_PINS_CAS",
+              "rollback":"CODE_ONLY; preserve plans/jobs/data/keys/charges/outbox and uncertain exits",
+              "protected":["214","Host","Guard","native_bot","all_financial_switches"]}
+    files["COMPONENT_MANIFEST.json"]=raw_json(manifest)
+    output=io.BytesIO()
+    with zipfile.ZipFile(output,"w",compression=zipfile.ZIP_DEFLATED)as archive:
+        for name,raw in sorted(files.items()):
+            info=zipfile.ZipInfo(name,date_time=(1980,1,1,0,0,0));info.create_system=3
+            info.external_attr=0o100600<<16;info.compress_type=zipfile.ZIP_DEFLATED
+            archive.writestr(info,raw)
+    result=output.getvalue()
+    if not 0<len(result)<=50_000:
+        raise ValueError("continuing_component_artifact_bound")
     return result
 
 

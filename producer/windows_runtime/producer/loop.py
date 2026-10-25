@@ -18,15 +18,8 @@ PY = r"C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe"
 
 
 def guardrails(root):
-    try:
-        import psutil
-        cpu, mem = psutil.cpu_percent(interval=0.5), psutil.virtual_memory()
-        disk = psutil.disk_usage(str(root))
-        ok = cpu < 70 and mem.available / mem.total >= 0.25 and disk.free >= max(5*1024**3, disk.total*0.05)
-        return {"ok": bool(ok), "cpu_pct": cpu, "memory_available_fraction": mem.available/mem.total,
-                "disk_free_bytes": disk.free, "temperature": "UNKNOWN", "paging_rate": "UNKNOWN"}
-    except Exception as exc:
-        return {"ok": False, "error": type(exc).__name__, "memory_available_fraction": "UNKNOWN"}
+    from throughput import guard
+    return guard(root)
 
 
 class SideWork:
@@ -76,6 +69,8 @@ def run_research(root, job, python=PY, control_poll=None):
     key = job["candidate_hash"]
     S.update_job(root, key, status="STARTING", starting_at=S.now())
     env = dict(os.environ, QF_THIN_ROOT=str(root), QF_THIN_PYTHON=python)
+    from throughput import child_environment
+    env.update(child_environment(root))
     logdir = root/"items"/job["item"]
     logdir.mkdir(parents=True, exist_ok=True)
     with (logdir/"runner.stdout.txt").open("ab") as out, (logdir/"runner.stderr.txt").open("ab") as err:
@@ -194,14 +189,14 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
         (j["status"] == "WAIT_HISTORY_BUDGET" and j.get("history_wait", {}).get("reason") != "HISTORY_BUDGET_EXHAUSTED")]
     job = ready_job(root, pending)
     if job is None:
-        pending = S.replenish(root)
+        pending = S.replenish(root, limit=resources.get("batch_size", 2))
         if not pending and S.load(root/"state/continuation.json", {}).get("action") == "IDLE_FROZEN_RANGE_EXHAUSTED":
             import input_versions as I
             try:
                 incoming = I.advance(root, PY)
                 S.observe(root, input_update_observation=incoming)
                 if incoming.get("state") == "PUBLISHED":
-                    pending = S.replenish(root)
+                    pending = S.replenish(root, limit=resources.get("batch_size", 2))
             except Exception as exc:
                 S.observe(root, input_update_observation={"state": "DATA_REJECTED", "error": type(exc).__name__,
                               "checked_at": S.now(), "next_check_seconds": 900})
