@@ -1,6 +1,7 @@
 """Tiny synthetic Git fixture, real fixed-map ZIP and clean installed imports."""
 from pathlib import Path
 import hashlib, importlib.util, io, json, subprocess, sys, tempfile, unittest, zipfile
+import ast
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('cost_delivery_builder',ROOT/'tools/build_engineering_delivery.py')
@@ -49,6 +50,15 @@ def installed_fixture(parent):
     return target,manifest,blob,repo,head,base
 
 class Delivery(unittest.TestCase):
+    def test_same_authenticated_entry_fixed_name_not_arbitrary_file(self):
+        tree=ast.parse((ROOT/'executor/read_projection_v1.py').read_text())
+        assignment=next(n for n in tree.body if isinstance(n,ast.Assign)
+            and any(isinstance(t,ast.Name)and t.id=='ARTIFACT_NAMES' for t in n.targets))
+        names=ast.literal_eval(assignment.value.args[0])
+        self.assertIn(B.COST_QUOTE_RUNTIME_ARTIFACT,names)
+        api=(ROOT/'executor/api_v1.py').read_text()
+        self.assertIn('artifacts["cost_quote_runtime_v2.zip"] = release / "cost_quote_runtime_v2.zip"',api)
+        self.assertNotIn('any-file.zip',names)
     def test_fixed_mapping_exact_bytes_and_clean_import(self):
         with tempfile.TemporaryDirectory()as tmp:
             target,manifest,blob,repo,head,base=installed_fixture(Path(tmp)/'case')
