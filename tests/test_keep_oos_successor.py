@@ -46,9 +46,13 @@ def result_for(root,job):
     return value
 
 def event():
-    return {"event_id":"synthetic-round","run_id":"synthetic-run","sequence":1,"trade_id":1,
-        "result_type":"ROUND_CLOSED","reconcile":"PASS","package_sha256":"a"*64,
-        "strategy_class":"DiagSynthetic","entry_order_id":"synthetic-entry","exit_order_id":"synthetic-exit",
+    return {"event_id":"round-"+S.digest({"run_id":"synthetic-run","event_type":"ROUND_CLOSED","sequence":1}),
+        "run_id":"synthetic-run","sequence":1,"trade_id":1,
+        "result_type":"ROUND_CLOSED","event_type":"ROUND_CLOSED","reconcile":"PASS","package_sha256":"a"*64,
+        "strategy_class":"DiagSynthetic","entry_order_id":"dry_run_synthetic-entry","exit_order_id":"dry_run_synthetic-exit",
+        "entry_order_ids":["dry_run_synthetic-entry"],"exit_order_ids":["dry_run_synthetic-exit"],
+        "pair":"ETH/USDT:USDT","mode":"DRYRUN","qualification":"NOT_EVALUATED",
+        "snapshot_sha256":"b"*64,"observed_at":"2026-10-23T19:03:00Z",
         "closed_at":"2026-10-23T19:02:56.100000Z"}
 
 class KeepOOSTests(unittest.TestCase):
@@ -131,9 +135,14 @@ class KeepOOSTests(unittest.TestCase):
         self.assertEqual(S.replenish(self.root),[])
         report=F.consume(self.root,{"simulation":{"result_events":[row]}})
         self.assertEqual(report["resumed_results"],1)
+        self.assertEqual((report["durably_received"],report["applied_results"]),(1,0))
         saved=S.load(self.root/"state/feedback_consumed.json")
         self.assertEqual(saved["result_events"][key],old)
         self.assertEqual(saved["cursor_by_run"][row["run_id"]],1)
+        self.assertEqual(saved["successor_followups"][key]["application"],"RESERVED_NOT_YET_APPLIED")
+        self.assertEqual(saved["successor_followups"][key]["successor_completion"],"INCOMPLETE")
+        self.assertEqual(saved["successor_followups"][key]["successor_observation"]["candidates"][0]["state"],"NOT_YET_COMPLETED")
+        self.assertFalse(saved["successor_followups"][key]["G2_improvement"])
         oos=[j for j in S.jobs(self.root) if j["stage"]=="OOS"]
         self.assertEqual(len(oos),1);self.assertEqual(oos[0]["parent_feedback"]["event_id"],row["event_id"])
         self.assertEqual(F.consume(self.root,{"simulation":{"result_events":[row]}})["resumed_results"],0)

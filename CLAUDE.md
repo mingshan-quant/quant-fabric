@@ -8,4 +8,4 @@
 
 保同Mission、原账/期限/T_run、健康服务、秘密/平台边界及Windows单写；不绕拒绝、不复活泄露凭据。缓存不代持久规则/状态/制品；原两Dot任务按影响核触发→接收→执行→回证，不另调度。
 
-本轮只审执行结果不派工；核四项技术闭环与Owner真钱验收分列的楼层闸及[接口双向一致](producer/INTERFACE.md)。CodeBuddy独写工蜂；Main独写Hub，共享状态只进固定02。
+本轮只审执行结果不派工；核四项技术闭环与Owner真钱验收分列的楼层闸及[接口双向一致](producer/INTERFACE.md)。Harness按固定包独写工蜂授权现场；CodeBuddy不恢复新工程写入。Main独写Hub/Core与共享01/02/SOP；Hermes原巡查和机器日报照常。读受影响核心源码、实际加载及真实跨机链，未实际审计不挂Claude签名。

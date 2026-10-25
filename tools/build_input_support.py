@@ -12,7 +12,7 @@ from pathlib import Path
 
 PIN = {
  'executor/freqtrade_supervisor.py':'1dc5efafb35ef0de380c6fcbb6e850ff5d0c6e4b5f26a51c126edd0574b20e64',
- 'executor/freqtrade_consumer.py':'12db5505f3d1d59ec038f934e3d6b57dc5f71365e8d19ea7f44ea7267a7c6293',
+ 'executor/freqtrade_consumer.py':'b0b4a8af421eccfe44af9f019fa0fd848a92428cb4c1c0653f355337c2a97d61',
  'producer/contract_v1.py':'859b0dece2108637ddfbdeed438a68f32d14291a387953e4fbedc249d46c4103'}
 SELECT = {'executor/freqtrade_supervisor.py':('_decimal','collect_native','public_quotes'),
           'executor/freqtrade_consumer.py':('_json',),

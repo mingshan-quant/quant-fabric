@@ -21,10 +21,22 @@ from producer.contract_v1 import (ContractError, FILES, HEX64, IDENTIFIER, canon
     identity_hash, sha256, strict_json, validate_manifest, validate_summary, verify)
 from producer.summary_v2 import ensure_summary_v2_tables, receive_summary_v2, validate_summary_v2
 from executor.rejected_retention_v1 import ensure_retention_table, retention_usage
+from executor.research_result_v1 import ensure_tables as ensure_result_tables, receive as receive_result
 
 MAX_UPLOAD = 2_000_000
 MAX_STORED_PACKAGES = 32
 MAX_STORED_ARCHIVE_BYTES = 64_000_000
+
+
+class _TurnoverRequired(Exception):
+    """Internal retry signal after the intake-only transaction has closed."""
+
+
+def _sqlite_busy(exc):
+    code = getattr(exc, 'sqlite_errorcode', None)
+    return type(code) is int and code & 255 in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED)
+
+
 MIN_FREE_BYTES = 512 * 1024 * 1024
 CONFIG_KEYS = {"pairs", "timeframe", "trading_mode", "margin_mode", "leverage_max"}
 EVIDENCE_KEYS = {"data_interval", "data_sha256", "freqtrade_version", "fee_basis",
@@ -167,9 +179,20 @@ class Intake:
             ensure_retention_table(c)
         os.chmod(self.db, 0o600)
         ensure_summary_v2_tables(self.connect)
+        ensure_result_tables(self.connect)
+        # Main installs this only after all deployed archive readers are compatible.
+        # No request body or producer identity can enable a retention writer.
+        self.turnover_policy = None
 
-    def connect(self):
-        c = sqlite3.connect(self.db, timeout=5, factory=_ClosingConnection)
+    def enable_turnover(self, *, consumer_directory, consumer_inventory_sha256, selection_files,
+                        selection_writer_inventory=None, selection_writer_inventory_sha256=None):
+        from executor.rejected_retention_v1 import checked_turnover_policy
+        self.turnover_policy = checked_turnover_policy(
+            consumer_directory, consumer_inventory_sha256, selection_files,
+            selection_writer_inventory, selection_writer_inventory_sha256)
+
+    def connect(self, *, nonblocking=False):
+        c = sqlite3.connect(self.db, timeout=0 if nonblocking else 5, factory=_ClosingConnection)
         c.execute("PRAGMA foreign_keys=ON")
         return c
 
@@ -209,7 +232,53 @@ class Intake:
         validate_file_bindings(manifest, files)
         digest = identity_hash(manifest)
         receipt = "package-" + digest
-        with self.connect() as c:
+        # An immutable known identity requires no retirement/selection writer.
+        # Preserve idempotency even if later writer-source verification blocks
+        # new admissions. The transaction below repeats this lookup for races.
+        nonblocking = self.turnover_policy is not None
+        try:
+            with self.connect(nonblocking=nonblocking) as c:
+                old = c.execute("SELECT status,reason,checks FROM packages WHERE digest=?", (digest,)).fetchone()
+        except sqlite3.OperationalError as exc:
+            if nonblocking and _sqlite_busy(exc):
+                raise ContractError('intake_admission_busy_retry') from None
+            raise
+        if old:
+            return {"receipt_id": receipt, "manifest_sha256": digest, "status": old[0],
+                    "reason": old[1], "checks": json.loads(old[2]), "duplicate": True}
+        # Pure validation precedes either write-lock. Its immutable result is
+        # reused; a bad new package can never cause retirement.
+        try:
+            prepared = ('VERIFIED', 'awaiting_isolated_dryrun', validate_contents(manifest, files))
+        except ContractError as exc:
+            prepared = ('REJECTED', str(exc), {})
+        if nonblocking:
+            try:
+                # Ordinary admission never acquires the consumer write-lock.
+                return self._receive_package(raw, manifest, files, digest, receipt,
+                    prepared=prepared, defer_turnover=True, nonblocking=True)
+            except _TurnoverRequired:
+                pass  # the first intake transaction has rolled back and closed
+            from executor.rejected_retention_v1 import turnover_consumer_lock
+            with turnover_consumer_lock(self.turnover_policy, nonblocking=True):
+                return self._receive_package(raw, manifest, files, digest, receipt,
+                    prepared=prepared, turnover=self.turnover_policy, nonblocking=True)
+        return self._receive_package(raw, manifest, files, digest, receipt, prepared=prepared)
+
+    def _receive_package(self, raw, manifest, files, digest, receipt, *, prepared,
+                         turnover=None, defer_turnover=False, nonblocking=False):
+        try:
+            return self._receive_transaction(raw, manifest, files, digest, receipt, prepared=prepared,
+                turnover=turnover, defer_turnover=defer_turnover, nonblocking=nonblocking)
+        except sqlite3.OperationalError as exc:
+            if nonblocking and _sqlite_busy(exc):
+                code = 'intake_turnover_busy_retry' if turnover is not None else 'intake_admission_busy_retry'
+                raise ContractError(code) from None
+            raise
+
+    def _receive_transaction(self, raw, manifest, files, digest, receipt, *, prepared,
+                             turnover, defer_turnover, nonblocking):
+        with self.connect(nonblocking=nonblocking) as c:
             c.execute("BEGIN IMMEDIATE")
             old = c.execute("SELECT status,reason,checks FROM packages WHERE digest=?", (digest,)).fetchone()
             if old:
@@ -217,23 +286,38 @@ class Intake:
                 return {"receipt_id": receipt, "manifest_sha256": digest, "status": old[0],
                         "reason": old[1], "checks": json.loads(old[2]), "duplicate": True}
             usage = retention_usage(c)
-            count, size = usage["active_packages"], usage["total_retained_archive_bytes"]
+            count, size = usage["active_packages"], usage["total_retained_bytes"]
+            if count >= MAX_STORED_PACKAGES and (turnover is not None or defer_turnover):
+                space = os.statvfs(self.directory)
+                if (size + len(raw) > MAX_STORED_ARCHIVE_BYTES
+                        or space.f_bavail * space.f_frsize - 2 * len(raw) < MIN_FREE_BYTES):
+                    raise ContractError("intake_capacity_reached")
+                # Full validation happens before any retirement. Invalid incoming
+                # ZIPs cannot force eviction; the old signed identity stays intact.
+                if prepared[0] != 'VERIFIED':
+                    raise ContractError(prepared[1])
+                if defer_turnover:
+                    raise _TurnoverRequired()
+                from executor.rejected_retention_v1 import retire_one_unreferenced
+                retire_one_unreferenced(self, c, turnover)
+                usage = retention_usage(c)
+                count, size = usage["active_packages"], usage["total_retained_bytes"]
             space = os.statvfs(self.directory)
             if (count >= MAX_STORED_PACKAGES or size + len(raw) > MAX_STORED_ARCHIVE_BYTES
                     or space.f_bavail * space.f_frsize - 2 * len(raw) < MIN_FREE_BYTES):
                 raise ContractError("intake_capacity_reached")
             self.event(c, receipt, "RECEIVED")
-            try:
-                checks = validate_contents(manifest, files)
-                status, reason = "VERIFIED", "awaiting_isolated_dryrun"
-            except ContractError as e:
-                status, reason, checks = "REJECTED", str(e), {}
+            status, reason, checks = prepared
             c.execute("INSERT INTO packages VALUES(?,?,?,?,?,?,?,?)",
                       (digest, manifest["producer_id"], receipt, status, reason,
                        json.dumps(checks), canonical(manifest), raw))
             self.event(c, receipt, status, reason)
         return {"receipt_id": receipt, "manifest_sha256": digest, "status": status,
                 "reason": reason, "checks": checks, "duplicate": False}
+
+    def research_result(self, raw):
+        return receive_result(self.connect, raw, self.key,
+            full_retained_usage=retention_usage, full_retained_limit=MAX_STORED_ARCHIVE_BYTES)
 
     def summary(self, raw):
         value = strict_json(raw)

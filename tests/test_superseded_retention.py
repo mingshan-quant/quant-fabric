@@ -73,7 +73,7 @@ class Superseded(unittest.TestCase):
  def test_replacement_consumer_stopped_remains_untouched(self):
   with self.consumer.connect() as c:c.execute('INSERT INTO runs VALUES(?,?,?,?,?)',(self.nd,'dry-new','STOPPED','t',b'{}'))
   before=(self.consumer.db).read_bytes();self.retire();self.assertEqual(self.consumer.db.read_bytes(),before)
- def test_consumer_prepare_race_is_locked_then_retired_rejected_explicitly(self):
+ def test_consumer_prepare_race_is_locked_then_verified_recovery_is_read(self):
   original=R._write_recovery;checks=[]
   def raced(*a,**kw):
    with closing(sqlite3.connect(self.consumer.db,timeout=0,isolation_level=None)) as c:
@@ -83,8 +83,9 @@ class Superseded(unittest.TestCase):
    return original(*a,**kw)
   with patch.object(R,'_write_recovery',raced):self.retire()
   self.assertEqual(checks,[True])
-  with self.assertRaisesRegex(ContractError,'payload_retired_requires_local_restore'):self.consumer.prepare(self.od)
-  self.assertFalse((self.consumer.directory/self.od).exists())
+  self.assertEqual(self.consumer.prepare(self.od)['package_sha256'],self.od)
+  self.assertTrue((self.consumer.directory/self.od).is_dir())
+  with self.store.connect() as c:self.assertEqual(c.execute('SELECT archive FROM packages WHERE digest=?',(self.od,)).fetchone()[0],b'')
  def test_bad_hash_or_other_status_never_clears(self):
   self.pins[self.od]['old_archive_sha256']='0'*64;before=self.rows()
   with self.assertRaisesRegex(ContractError,'original_hash_or_state'):self.retire()

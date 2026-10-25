@@ -13,6 +13,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal
 import asyncio
+import gzip
 import json
 import os
 from pathlib import Path
@@ -28,6 +29,8 @@ ARTIFACT_PATH = "/api/research/artifacts"
 DOMAIN = "qf.research.read.v1"
 HEADER = "x-qf-read-envelope"
 MAX_BYTES = 50_000
+MAX_GZIP_LOGICAL_BYTES = 256 * 1024  # candidate, separate from the wire ceiling
+MAX_GZIP_RATIO = 64
 MAX_ROWS = 32
 MAX_ORDER_STATE_ROWS = 16
 MAX_ORDER_COUNT_ROWS = 4096
@@ -39,7 +42,9 @@ ARTIFACT_NAMES = frozenset({
     "research_activity_v1.py",
     "engineering_inventory_v1.py", "engineering_client_v1.py", "engineering_client_v1.zip",
     "source_file_policy.json", "execution_compatibility_v1.json", "ENGINEERING_HANDOFF.md",
-    "producer_core_v1.zip", "eth_test_short_v3.py",
+    "producer_core_v1.zip", "eth_test_short_v3.py", "r41_runtime_policy_v1.json",
+    "feedback_state_component_v1.zip",
+    "history_runtime_component_v1.zip",
     "OPERATING_SOP.md", "START_HERE.md", "PROJECT_EXPERIENCE.md",
     "board.py", "view_contract.py", "board_release_v1.json",
 })
@@ -64,6 +69,25 @@ def _status_response_bytes(value):
     # so its original-response digest still binds the local status file.
     return (json.dumps(value, ensure_ascii=False, sort_keys=True,
                        separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
+
+
+def _explicit_gzip(headers):
+    """Only an explicit positive gzip token; '*' never opts a client in."""
+    values = [value for key, value in headers if key.lower() == b'accept-encoding']
+    if sum(len(value) for value in values) > 256:
+        raise ValueError('accept_encoding_limit')
+    selected = None
+    for token in b','.join(values).split(b','):
+        pieces = [part.strip().lower() for part in token.split(b';')]
+        if pieces[0] != b'gzip':
+            continue
+        if selected is not None or len(pieces) > 2:
+            raise ValueError('accept_encoding_ambiguous')
+        quality = pieces[1] if len(pieces) == 2 else b'q=1'
+        if not re.fullmatch(rb'q=(?:0(?:\.[0-9]{0,3})?|1(?:\.0{0,3})?)', quality):
+            raise ValueError('accept_encoding_quality')
+        selected = Decimal(quality[2:].decode('ascii')) > 0
+    return selected is True
 
 
 def _source_time(value):
@@ -202,7 +226,9 @@ class ReadProjection:
         except FileNotFoundError:
             raise ContractError("producer_registration_pending") from None
 
-    def snapshot(self, raw, *, path=STATUS_PATH, query=b"", method="GET"):
+    def snapshot(self, raw, *, path=STATUS_PATH, query=b"", method="GET", gzip_transport=False):
+        if type(gzip_transport) is not bool:
+            raise ContractError('read_response_transport')
         value = self._envelope(raw, path, query, method)
         try:
             with _readonly(self.intake_db) as conn:
@@ -282,7 +308,7 @@ class ReadProjection:
             result["reconcile"].pop("scope")
         else:
             result["orders"].update(order_summary)
-        if len(_status_response_bytes(result)) > MAX_BYTES:
+        if len(_status_response_bytes(result)) > (MAX_GZIP_LOGICAL_BYTES if gzip_transport else MAX_BYTES):
             raise ContractError("read_projection_byte_limit")
         return result
 
@@ -322,6 +348,12 @@ class ReadProjection:
                                  separators=(",", ":"), allow_nan=False).encode()
             if len(encoded) > 2_000_000 or sha256(encoded) != snapshot_hash:
                 raise ContractError("read_native_result_snapshot_changed")
+            # A closed, zero-TTL control is an immutable terminal observation,
+            # never a runtime permit. Its original flatness must still hold.
+            if (run.get("status") == "STOPPED"
+                    and observation.get("valid_until") == observation.get("source_at")
+                    and any(trade.get("is_open") != 0 for trade in tables["trades"])):
+                raise ContractError("read_native_terminal_not_flat")
             def number(value):
                 value = Decimal(str(value if value is not None else 0))
                 if not value.is_finite() or value < 0:
@@ -497,13 +529,18 @@ class ReadProjection:
                 raise ContractError("read_native_control_binding")
             observed, until = _source_time(gate["observed_at"]), _source_time(gate["valid_until"])
             age = (self.clock() - utc(observed)).total_seconds()
-            if age < 0 or not 0 < (utc(until) - utc(observed)).total_seconds() <= 20:
+            lifetime = (utc(until) - utc(observed)).total_seconds()
+            terminal = (run["status"] == "STOPPED" and lifetime == 0
+                        and gate["new_entries_allowed"] is False
+                        and gate["reconciliation"] == "PASS")
+            if age < 0 or not (terminal or 0 < lifetime <= 20):
                 raise ContractError("read_native_control_time")
-            fresh = age <= 20 and self.clock() < utc(until)
+            fresh = not terminal and age <= 20 and self.clock() < utc(until)
             fault = (gate["reconciliation"] != "PASS" or run["status"] == "UNVERIFIED"
                      or run.get("intake_status") not in ("VERIFIED", "DRYRUN"))
             runtime_state = ("FAULT_RECORDED" if fault else "RUNNING_OBSERVED"
-                if run["status"] == "RUNNING" and fresh else "STALE" if not fresh else "NOT_RUNNING")
+                if run["status"] == "RUNNING" and fresh else "NOT_RUNNING" if terminal
+                else "STALE" if not fresh else "NOT_RUNNING")
             fields = _fields(gate, {"reconciliation", "new_entries_allowed", "snapshot_sha256",
                 "market_sha256", "reason", "capacity_blocker", "day_halt", "drawdown_halt", "risk_date"})
             return {"package_sha256": digest, "run_id": run["run_id"],
@@ -729,7 +766,11 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
     @routes.get(STATUS_PATH)
     async def status_view(request: Request):
         raw = await guard(request)
-        result = safe(lambda: projection.snapshot(raw))
+        try:
+            use_gzip = _explicit_gzip(request.scope['headers'])
+        except ValueError:
+            raise HTTPException(status_code=400, detail='read_accept_encoding') from None
+        result = safe(lambda: projection.snapshot(raw, gzip_transport=use_gzip))
         if consumer_db is not None:
             # Same immutable attach-time source as the artifact index. This
             # binding alone is not proof of the loaded Root process/code.
@@ -737,10 +778,18 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
         if engineering_root is not None:
             result["engineering_receipts"] = engineering_receipts(engineering_root, producer_id)
         body = _status_response_bytes(result)
+        headers = {'Cache-Control': 'no-store', 'Vary': 'Accept-Encoding'}
+        if use_gzip:
+            if len(body) > MAX_GZIP_LOGICAL_BYTES:
+                raise HTTPException(status_code=503, detail='read_projection_byte_limit')
+            logical_size = len(body)
+            body = gzip.compress(body, compresslevel=6, mtime=0)
+            if logical_size > len(body) * MAX_GZIP_RATIO:
+                raise HTTPException(status_code=503, detail='read_projection_compression_ratio')
+            headers['Content-Encoding'] = 'gzip'
         if len(body) > MAX_BYTES:
             raise HTTPException(status_code=503, detail="read_projection_byte_limit")
-        return Response(body, media_type="application/json",
-                        headers={"Cache-Control": "no-store"})
+        return Response(body, media_type="application/json", headers=headers)
 
     index = {"schema_version": 1, "source_commit": source_commit,
         "file_authentication": "registered_producer_signed_GET",

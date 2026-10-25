@@ -44,6 +44,8 @@ def router(store: Intake, discovery=None) -> APIRouter:
         try:
             return operation(raw)
         except ContractError as e:
+            if str(e) in ('intake_admission_busy_retry', 'retention_consumer_busy_retry', 'intake_turnover_busy_retry'):
+                raise HTTPException(status_code=503, detail=str(e), headers={'Retry-After': '5'}) from None
             raise HTTPException(status_code=422, detail=str(e)) from None
         except ImportError:
             raise HTTPException(status_code=503, detail="ed25519_dependency_unavailable") from None
@@ -59,6 +61,13 @@ def router(store: Intake, discovery=None) -> APIRouter:
         if request.headers.get("content-type", "").split(";", 1)[0] != "application/json":
             raise HTTPException(status_code=415, detail="application_json_required")
         return safe(store.summary, await body(request, 50_000))
+
+    @routes.post("/api/research/result")
+    async def research_result(request: Request):
+        if request.headers.get("content-type", "").split(";", 1)[0] != "application/json":
+            raise HTTPException(status_code=415, detail="application_json_required")
+        from executor.research_result_v1 import MAX_RESULT_BYTES
+        return safe(store.research_result, await body(request, MAX_RESULT_BYTES))
 
     @routes.get("/api/research/pairing")
     async def pairing_info(request: Request):
@@ -90,9 +99,28 @@ def attach(app, project_root):
     # Use the public flattened schema: recent FastAPI keeps included routers as
     # lazy objects without a .path attribute. This also sees nested collisions.
     paths = set(app.openapi().get("paths", {}))
-    if paths & {"/api/research/package", "/api/research/daily_summary", "/api/research/pairing"}:
+    if paths & {"/api/research/package", "/api/research/daily_summary", "/api/research/result", "/api/research/pairing"}:
         raise RuntimeError("research_routes_already_present")
     store = Intake(project_root / "14_ledgers/research_intake_v1")
+    # Deployment opt-in only after Main has independently checked the reader
+    # inventory and adopted compatible archived-payload readers. Missing or
+    # unknown policy leaves only the full-package branch backpressured.
+    app.state.research_turnover_status = "DISABLED"
+    if os.environ.get("QF_RESEARCH_TURNOVER_V1") == "1":
+        try:
+            consumer = Path(os.environ.get("QF_RESEARCH_CONSUMER_DB", ""))
+            if (not consumer.is_absolute()
+                    or not consumer.is_relative_to(project_root / "14_ledgers")
+                    or consumer.name != "consumer.sqlite3" or ".." in consumer.parts):
+                raise ValueError("turnover_consumer_path_boundary")
+            store.enable_turnover(consumer_directory=consumer.parent,
+                consumer_inventory_sha256=os.environ.get("QF_RESEARCH_CONSUMER_INVENTORY_SHA256", ""),
+                selection_files=[project_root / "09_configs/research_executor_v1/native_runtime.json"],
+                selection_writer_inventory=Path(os.environ.get("QF_RESEARCH_SELECTION_WRITER_INVENTORY", "")),
+                selection_writer_inventory_sha256=os.environ.get("QF_RESEARCH_SELECTION_WRITER_INVENTORY_SHA256", ""))
+            app.state.research_turnover_status = "READY"
+        except (ContractError, OSError, ValueError):
+            app.state.research_turnover_status = "UNAVAILABLE_CHECK_READER_AND_WRITER_ADOPTION"
     discovery = {}
     app.include_router(router(store, discovery))
     app.openapi_schema = None
@@ -154,6 +182,13 @@ def attach(app, project_root):
             # producer GET. Downloading does not install or execute its contents.
             if os.environ.get("QF_PRODUCER_CORE_DELIVERY_V1") == "1":
                 artifacts["producer_core_v1.zip"] = release / "producer_core_v1.zip"
+                # Fixed prerequisite only; the existing authenticated GET
+                # never installs or executes it. Old releases remain readable.
+                if (release / "feedback_state_component_v1.zip").is_file():
+                    artifacts["feedback_state_component_v1.zip"] = release / "feedback_state_component_v1.zip"
+                if (release / "history_runtime_component_v1.zip").is_file():
+                    artifacts["history_runtime_component_v1.zip"] = release / "history_runtime_component_v1.zip"
+                artifacts["r41_runtime_policy_v1.json"] = release / "r41_runtime_policy_v1.json"
                 artifacts["eth_test_short_v3.py"] = release / "producer/eth_test_short_v3.py"
                 artifacts["OPERATING_SOP.md"] = release / "OPERATING_SOP.md"
                 artifacts["START_HERE.md"] = release / "START_HERE.md"

@@ -39,7 +39,7 @@ class SideWork:
         from consume_feedback import consume
         from pack_new import upload_once
         try:
-            hub = refresh(self.root)
+            hub = refresh(self.root, accept_gzip=True)
             report = consume(self.root, hub)
             S.observe(self.root, hub_feedback=report)
         except Exception as exc:
@@ -48,6 +48,11 @@ class SideWork:
             S.observe(self.root, upload=upload_once(self.root))
         except Exception as exc:
             S.observe(self.root, upload={"state": "UNKNOWN", "error": type(exc).__name__})
+        try:
+            from result_delivery import upload_once as upload_result
+            S.observe(self.root, result_upload=upload_result(self.root))
+        except Exception as exc:
+            S.observe(self.root, result_upload={"state": "UNKNOWN", "error": type(exc).__name__})
 
     def start(self):
         def work():
@@ -91,8 +96,15 @@ def run_research(root, job, python=PY, control_poll=None):
                 last_control, last_write = dict(control), time.monotonic()
             time.sleep(1)
         code = proc.wait()
-    S.update_job(root, key, status="RESULT_READY" if code == 0 else "FAILED", research_exit=code, ended_at=S.now())
+    finish_research(root, job, code)
     return code
+
+
+def finish_research(root, job, code):
+    current = next(j for j in S.jobs(root) if j["candidate_hash"] == job["candidate_hash"])
+    unresolved = bool(current.get("historical_version") and current.get("history_stage_reservation"))
+    status = "RECONCILE_REQUIRED" if unresolved else "RESULT_READY" if code == 0 else "FAILED"
+    return S.update_job(root, job["candidate_hash"], status=status, research_exit=code, ended_at=S.now())
 
 
 def recover(root, job):
@@ -102,12 +114,38 @@ def recover(root, job):
         matches = (result.get("candidate_hash") == job["candidate_hash"] and result.get("param_id") == job["param_id"])
         if not matches:
             raise ValueError("recovery_result_identity")
+        if job.get("history_stage_reservation"):
+            return S.update_job(root, job["candidate_hash"], status="RECONCILE_REQUIRED",
+                                reason="result_present_with_unsettled_history_stage")
         return S.update_job(root, job["candidate_hash"], status="RESULT_READY" if result.get("research_status") == "COMPLETE" else "FAILED", recovered_at=S.now())
     if job.get("pid") and job.get("born"):
         alive = S.process_alive(job["pid"], job["born"])
         if alive is not False:
             return job
+        reservation = job.get("history_stage_reservation") if job.get("historical_version") else None
+        if reservation:
+            import history_runtime as H
+            if H.recover_exited_stage(root, job):
+                return S.update_job(root, job["candidate_hash"], status="RESERVED",
+                    recovery="EXACT_EXIT_RECEIPT_SETTLED_NO_RECOMPUTE", recovered_at=S.now())
     return S.update_job(root, job["candidate_hash"], status="RECONCILE_REQUIRED", reason="previous_runner_exit_unknown_no_recompute", observed_at=S.now())
+
+
+def ready_job(root, pending):
+    for candidate in pending:
+        if candidate.get("historical_version"):
+            try:
+                import history_runtime as H
+                admission = H.admission(root, candidate)
+            except (ValueError, OSError, KeyError, ImportError) as exc:
+                admission = {"ok":False, "reason":str(exc), "error":type(exc).__name__}
+            if not admission["ok"]:
+                terminal = admission.get("reason") == "HISTORY_BUDGET_EXHAUSTED"
+                S.update_job(root, candidate["candidate_hash"],
+                    status="WAIT_HISTORY_BUDGET" if terminal else "WAIT_HISTORY_BINDING",
+                    history_wait=admission, next_check_seconds=60, observed_at=S.now())
+                continue
+        return candidate
 
 
 def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
@@ -117,17 +155,26 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
     current = S.jobs(root)
     # Recovery precedes generation, resource gates, and upload work.
     for job in current:
-        if job["status"] in ("STARTING", "RESEARCHING"):
-            updated = recover(root, job)
+        if job.get("history_stage_reservation") and job["status"] == "FAILED":
+            S.update_job(root, job["candidate_hash"], status="RECONCILE_REQUIRED",
+                         reason="historical_reservation_preserved_no_recompute")
+            return "WAIT_RECONCILIATION"
+        if job["status"] in ("STARTING", "RESEARCHING", "RECONCILE_REQUIRED"):
+            try:
+                updated = recover(root, job)
+            except (ValueError, OSError, KeyError, BlockingIOError) as exc:
+                S.observe(root, action="WAIT_RECONCILIATION", recovery_error=str(exc), checked_at=S.now())
+                return "WAIT_RECOVERY"
             if updated["status"] in ("STARTING", "RESEARCHING", "RECONCILE_REQUIRED"):
                 return "WAIT_RECOVERY"
-        if job["status"] == "RECONCILE_REQUIRED":
-            return "WAIT_RECONCILIATION"
     for job in S.jobs(root):
         if job["status"] == "RESULT_READY" or (job["status"] == "PACK_ERROR" and job.get("next_pack_attempt_epoch", 0) <= time.time()):
             try:
                 receipt = package_fn(root, job["item"], job["param_id"])
-                S.update_job(root, job["candidate_hash"], status="PACKAGED", packaged_at=S.now(), manifest_sha256=receipt["manifest_sha256"])
+                identity = ({"delivery_kind": "RESEARCH_RESULT", "result_sha256": receipt["result_sha256"]}
+                            if receipt.get("delivery_kind") == "RESEARCH_RESULT"
+                            else {"manifest_sha256": receipt["manifest_sha256"]})
+                S.update_job(root, job["candidate_hash"], status="PACKAGED", packaged_at=S.now(), **identity)
             except Exception as exc:
                 attempts = job.get("pack_attempts", 0) + 1
                 S.update_job(root, job["candidate_hash"], status="PACK_ERROR", pack_error=type(exc).__name__,
@@ -143,25 +190,25 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
     if not resources["ok"]:
         S.observe(root, action="IDLE_RESOURCE_GUARD", next_check_seconds=30)
         return "WAIT_RESOURCE"
-    pending = [j for j in S.jobs(root) if j["status"] == "RESERVED"]
-    if not pending:
+    pending = [j for j in S.jobs(root) if j["status"] in ("RESERVED", "WAIT_HISTORY_BINDING") or
+        (j["status"] == "WAIT_HISTORY_BUDGET" and j.get("history_wait", {}).get("reason") != "HISTORY_BUDGET_EXHAUSTED")]
+    job = ready_job(root, pending)
+    if job is None:
         pending = S.replenish(root)
-    if not pending:
-        if S.load(root/"state/continuation.json", {}).get("action") != "IDLE_FROZEN_RANGE_EXHAUSTED":
-            return "WAIT_FROZEN_RANGE"
-        import input_versions as I
-        try:
-            incoming = I.advance(root, PY)
-            S.observe(root, input_update_observation=incoming)
-            if incoming.get("state") == "PUBLISHED":
-                pending = S.replenish(root)
-        except Exception as exc:
-            # A data failure never stops existing feedback/upload/control or rewrites old jobs.
-            S.observe(root, input_update_observation={"state": "DATA_REJECTED", "error": type(exc).__name__,
-                          "checked_at": S.now(), "next_check_seconds": 900})
-        if not pending:
-            return "WAIT_FROZEN_RANGE"
-    job = pending[0]
+        if not pending and S.load(root/"state/continuation.json", {}).get("action") == "IDLE_FROZEN_RANGE_EXHAUSTED":
+            import input_versions as I
+            try:
+                incoming = I.advance(root, PY)
+                S.observe(root, input_update_observation=incoming)
+                if incoming.get("state") == "PUBLISHED":
+                    pending = S.replenish(root)
+            except Exception as exc:
+                S.observe(root, input_update_observation={"state": "DATA_REJECTED", "error": type(exc).__name__,
+                              "checked_at": S.now(), "next_check_seconds": 900})
+        job = ready_job(root, pending)
+    if job is None:
+        waiting = any(j["status"] in ("WAIT_HISTORY_BINDING", "WAIT_HISTORY_BUDGET") for j in S.jobs(root))
+        return "WAIT_HISTORY_BINDING" if waiting else "WAIT_FROZEN_RANGE"
     S.observe(root, action="RUN", next=[job["param_id"], job["stage"], job["timerange"]], active_item=job["item"])
     code = run(root, job)
     if code != 0:

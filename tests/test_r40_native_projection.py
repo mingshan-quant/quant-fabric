@@ -176,4 +176,56 @@ class NativeRoundResults(Fixtures, unittest.TestCase):
         other=self.native.with_name('moved.sqlite');self.native.rename(other);self.native.symlink_to(other)
         self.assertEqual(self.events(),[])
 
+    def terminal(self):
+        with sqlite3.connect(self.consumer) as c:c.execute("UPDATE runs SET status='STOPPED'")
+        self.gate.update(new_entries_allowed=False, observed_at='2026-10-23T11:50:00Z',
+                         valid_until='2026-10-23T11:50:00Z')
+        self.write()
+
+    def test_terminal_zero_ttl_retains_feedback_not_runtime_permission(self):
+        self.close(); original=self.events()[0]; self.terminal()
+        before={str(p):p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+        result=self.read(); event=result['simulation']['result_events'][0]
+        self.assertEqual(event['event_id'],original['event_id'])
+        self.assertEqual(event['observed_at'],'2026-10-23T11:50:00Z')
+        observation=result['simulation']['native_observations'][0]
+        self.assertFalse(observation['fresh']); self.assertFalse(observation['new_entries_allowed'])
+        self.assertEqual(observation['runtime_state'],'NOT_RUNNING')
+        self.assertEqual(result['simulation']['state'],'UNKNOWN')
+        self.assertEqual(result['reconcile']['state'],'UNKNOWN')
+        self.assertEqual(before,{str(p):p.read_bytes() for p in self.root.rglob('*') if p.is_file()})
+
+    def test_zero_ttl_is_not_accepted_for_active_or_unverified_run(self):
+        self.close();self.terminal()
+        for state in ('RUNNING','STARTING','UNVERIFIED'):
+            with self.subTest(state=state):
+                with sqlite3.connect(self.consumer) as c:c.execute('UPDATE runs SET status=?',(state,))
+                self.assertEqual(self.events(),[])
+
+    def test_terminal_zero_ttl_requires_closed_permission_and_pass(self):
+        self.close();self.terminal();original=dict(self.gate)
+        for changes in ({'new_entries_allowed':True},{'reconciliation':'UNKNOWN_OR_FAILED'},
+                        {'observed_at':'2026-10-23T12:00:01Z','valid_until':'2026-10-23T12:00:01Z'},
+                        {'valid_until':'2026-10-23T11:49:59Z'}):
+            with self.subTest(changes=changes):
+                self.gate={**original,**changes};self.write();self.assertEqual(self.events(),[])
+
+    def test_terminal_zero_ttl_rechecks_exact_native_snapshot(self):
+        self.close();self.terminal()
+        with sqlite3.connect(self.native) as c:c.execute("UPDATE orders SET order_id='dry_run_CHANGED' WHERE ft_order_side='sell'")
+        self.assertEqual(self.events(),[])
+        self.assertEqual(self.read()['simulation']['result_sources'][0]['state'],'UNKNOWN')
+
+    def test_terminal_zero_ttl_cannot_hide_open_position(self):
+        self.close()
+        with sqlite3.connect(self.native) as c:c.execute("INSERT INTO trades VALUES(2,'SYNTHETICDiagnosticStrategy','ETH/USDT:USDT',1,0,NULL)")
+        self.pin();self.terminal();self.assertEqual(self.events(),[])
+        self.assertEqual(self.read()['simulation']['result_sources'][0]['state'],'UNKNOWN')
+
+    def test_terminal_zero_ttl_does_not_override_revocation(self):
+        self.close();self.terminal()
+        with sqlite3.connect(self.db) as c:c.execute("UPDATE packages SET status='REJECTED'")
+        self.assertEqual(self.events(),[])
+        self.assertEqual(self.read()['simulation']['native_observations'][0]['runtime_state'],'FAULT_RECORDED')
+
 if __name__=='__main__':unittest.main()

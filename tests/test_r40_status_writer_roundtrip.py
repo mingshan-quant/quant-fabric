@@ -55,7 +55,7 @@ class StatusWriterRoundtrip(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
+        self.root = Path(self.tmp.name).resolve()
         self.now = datetime.now(timezone.utc)
         self.source_at = self.now.isoformat().replace("+00:00", "Z")
         self.key = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
@@ -121,8 +121,15 @@ class StatusWriterRoundtrip(unittest.TestCase):
         self.assertEqual(current["source_at"], self.source_at)
 
     def test_old_serializer_real_writer_mismatch_remains_unknown(self):
-        old = json.dumps(self.doc, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        # The current refresh preserves exact wire bytes on every platform.
+        # Reproduce the former reserialization separately with the real atomic
+        # writer, rather than relying on Windows newline translation.
+        old = json.dumps(self.doc, ensure_ascii=True, allow_nan=False,
+            separators=(",", ":")).encode("utf-8")
         local, feedback, now = self.actual_refresh(old)
+        self.assertEqual(old, local)
+        supply.atomic(self.root / "inbox/hub_status.json", json.loads(old))
+        local = (self.root / "inbox/hub_status.json").read_bytes()
         self.assertNotEqual(old, local)
         self.assertEqual(json.loads(old), json.loads(local))
         current = view.current_registration(feedback, hashlib.sha256(local).hexdigest(), now)

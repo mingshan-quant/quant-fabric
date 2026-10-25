@@ -20,6 +20,10 @@ class Build(unittest.TestCase):
         self.root = Path(self.tmp.name).resolve(); self.repo = self.root / "repo"; self.repo.mkdir()
         self.git("init", "-q"); self.git("config", "user.name", "Synthetic")
         self.git("config", "user.email", "synthetic@example.invalid")
+        # This disposable fixture must not leave background Git maintenance
+        # writing objects while TemporaryDirectory performs its final cleanup.
+        self.git("config", "gc.auto", "0")
+        self.git("config", "maintenance.auto", "false")
         for name in module.CLIENT_FILES:
             p = self.repo / name; p.parent.mkdir(parents=True, exist_ok=True); p.write_text("# SYNTHETIC\n")
         p = self.repo / "producer/source_file_policy.template.json"
@@ -145,6 +149,27 @@ class ProducerCoreBuild(unittest.TestCase):
             module.producer_core(self.repo, tree)
         with self.assertRaisesRegex(ValueError, "fixed_commit_required"):
             module.producer_core(self.repo, "main")
+
+    def test_named_result_helper_and_unchanged_input_dependency(self):
+        import hashlib
+        manifest, names = self.core_fixture()
+        name = "producer/result_delivery.py"
+        raw = b"# SYNTHETIC finite result transport\n"
+        path = "producer/windows_runtime/" + name
+        (self.repo / path).write_bytes(raw)
+        manifest["runtime_files"].append({"deployment_relative_path": name,
+            "git_relative_path": path, "new_bytes": len(raw),
+            "new_sha256": hashlib.sha256(raw).hexdigest(), "old_bytes": None,
+            "old_sha256": None, "operation": "create_if_absent"})
+        manifest["unchanged_required_dependencies"] = [{"path": "producer/input_versions.py",
+            "bytes": 42, "sha256": "b"*64}]
+        commit = self.commit_manifest(manifest)
+        with zipfile.ZipFile(io.BytesIO(module.producer_core(self.repo, commit))) as z:
+            self.assertEqual(set(z.namelist()), names | {name, "CORE_MANIFEST.json",
+                "STARTUP_ADOPTION.json", "ADOPTION.md"})
+            frozen = json.loads(z.read("CORE_MANIFEST.json"))
+            self.assertEqual(frozen["unchanged_required_dependencies"],
+                             manifest["unchanged_required_dependencies"])
 
     def test_core_missing_ninth_duplicate_and_outside_path_refused(self):
         import copy

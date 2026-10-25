@@ -5,7 +5,7 @@ Active plus recovery compressed originals remain inside the same 64 MB cap.
 A recovery file is not reclaimed space. No automatic deletion or general VERIFIED GC.
 """
 from __future__ import annotations
-from contextlib import closing
+from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
 import json
 import os
@@ -33,6 +33,29 @@ RECOVERY_DIR = "rejected_payload_recovery"
 TABLE = "payload_retirements"
 
 
+def _automatic_event(raw, digest, producer, state, h, size):
+    if type(raw) is not bytes:
+        return False
+    try:
+        e = json.loads(raw)
+        at = datetime.fromisoformat(e['retired_at'])
+        until = datetime.fromisoformat(e['delete_not_before'])
+        return (e.get('schema_version') == 2 and e.get('kind') == 'UNREFERENCED_TEST_PAYLOAD_RETIRED'
+            and e.get('actor') == 'Intake.bounded_turnover' and producer == PRODUCER
+            and state in ('VERIFIED', 'DRYRUN') and e.get('status_preserved') == 'VERIFIED'
+            and e.get('digest') == digest and e.get('receipt_id') == 'package-' + digest
+            and e.get('archive_sha256') == h and e.get('archive_bytes') == size
+            and e.get('economic_rejection_claimed') is False
+            and e.get('original_decision') == 'TEST'
+            and e.get('physical_bytes_reclaimed_claimed') == 0
+            and type(e.get('consumer_inventory_sha256')) is str
+            and HEX64.fullmatch(e['consumer_inventory_sha256'])
+            and type(e.get('record_sha256')) is str and HEX64.fullmatch(e['record_sha256'])
+            and at.tzinfo is not None and until >= at + timedelta(days=14))
+    except (ValueError, KeyError, TypeError):
+        return False
+
+
 def ensure_retention_table(c):
     # An append-only local disposition event, deliberately NOT intake.events:
     # maintenance must not refresh the last business-receipt timestamp.
@@ -46,6 +69,7 @@ def ensure_retention_table(c):
 
 
 def retention_usage(c):
+    from executor.research_result_v1 import retained_usage as result_retained_usage
     rows = c.execute("""SELECT p.digest,p.producer,p.status,length(p.archive),
         r.archive_sha256,r.archive_bytes,r.recovery_name,r.event
         FROM packages p LEFT JOIN payload_retirements r ON r.digest=p.digest""").fetchall()
@@ -55,14 +79,22 @@ def retention_usage(c):
             active_count += 1
             active_bytes += n
             continue
-        if (n != 0 or not ((digest in ALLOWED_REJECTED and state == "REJECTED")
-                         or (digest in ALLOWED_SUPERSEDED and state == "VERIFIED")
-                         or (digest in ALLOWED_NOT_SELECTED and state == "VERIFIED"))
+        auto = _automatic_event(event, digest, producer, state, h, size)
+        if (n != 0 or not (auto or (digest in ALLOWED_REJECTED and state == "REJECTED")
+                         or (digest in ALLOWED_SUPERSEDED and state in ("VERIFIED", "DRYRUN"))
+                         or (digest in ALLOWED_NOT_SELECTED and state in ("VERIFIED", "DRYRUN")))
                 or producer != PRODUCER or type(h) is not str or not HEX64.fullmatch(h)
                 or type(size) is not int or size <= 0 or name != digest + ".zip"
                 or type(event) is not bytes):
             raise ContractError("retention_ledger_inconsistent")
-        if digest in ALLOWED_NOT_SELECTED:
+        row = c.execute('SELECT * FROM packages WHERE digest=?', (digest,)).fetchone()
+        try:
+            disposition = json.loads(event)
+        except (ValueError, UnicodeError):
+            raise ContractError('retention_ledger_inconsistent')
+        if not _retired_record_matches(c, row, disposition):
+            raise ContractError('retention_ledger_inconsistent')
+        if digest in ALLOWED_NOT_SELECTED and not auto:
             pins = _not_selected_pins(digest)
             try:
                 disposition = json.loads(event)
@@ -84,7 +116,10 @@ def retention_usage(c):
     entries = {}
     physical = 0
     seen_inodes = set()
-    allowed_names = {d + suffix for d in (ALLOWED_REJECTED | frozenset(ALLOWED_SUPERSEDED) | frozenset(ALLOWED_NOT_SELECTED)) for suffix in (".zip", ".zip.pending")}
+    # Crash-before-commit files may belong to a still-active, verified row.
+    # Their bytes are rechecked below and count against the same 64 MB cap.
+    known = {row[0] for row in rows}
+    allowed_names = {d + suffix for d in known for suffix in (".zip", ".zip.pending")}
     if recovery_root.exists() or recovery_root.is_symlink():
         _safe_path(recovery_root, directory=True)
         for path in recovery_root.iterdir():
@@ -99,6 +134,12 @@ def retention_usage(c):
                 physical += info.st_size
                 seen_inodes.add(inode)
             entries[path.name] = path
+            d = path.name.split(".", 1)[0]
+            owner = next(row for row in rows if row[0] == d)
+            if owner[4] is None:
+                original = c.execute("SELECT archive FROM packages WHERE digest=?", (d,)).fetchone()[0]
+                if _read_original(path, 2_000_000) != original:
+                    raise ContractError("retention_backup_hash")
     for digest, producer, state, n, h, size, name, event in rows:
         if h is None:
             continue
@@ -107,12 +148,15 @@ def retention_usage(c):
         saved = _read_original(entries[name], size)
         if len(saved) != size or sha256(saved) != h:
             raise ContractError("retention_backup_hash")
+    result_usage = result_retained_usage(c)
     return {"active_packages": active_count, "active_archive_bytes": active_bytes,
             "recovery_packages": recovery_count, "recovery_archive_bytes": physical,
             "retired_archive_bytes": recovery_bytes,
             "uncommitted_or_extra_recovery_bytes": physical - recovery_bytes,
             "total_package_identities": len(rows),
-            "total_retained_archive_bytes": active_bytes + physical}
+            "total_retained_archive_bytes": active_bytes + physical,
+            **result_usage,
+            "total_retained_bytes": active_bytes + physical + result_usage['total_research_result_bytes']}
 
 
 def _safe_path(path, *, directory=False):
@@ -213,6 +257,21 @@ def _record(row):
             "manifest_sha256": sha256(manifest)}
 
 
+def _retired_record_matches(c, row, event):
+    current = _record(row)
+    expected = event.get('record_sha256') if type(event) is dict else None
+    if sha256(canonical(current)) == expected:
+        return True
+    # The existing intake can later accept a real DRYRUN receipt. That forward
+    # state transition does not change the archived signature or original event.
+    if row[3] != 'DRYRUN' or row[4] != '' or event.get('status_preserved') != 'VERIFIED':
+        return False
+    if not c.execute("SELECT 1 FROM events WHERE receipt=? AND status='DRYRUN' LIMIT 1", (row[2],)).fetchone():
+        return False
+    original = {**current, 'status': 'VERIFIED', 'reason': 'awaiting_isolated_dryrun'}
+    return sha256(canonical(original)) == expected
+
+
 def _commit_retirement(c, row, event):
     digest = row[0]
     c.execute("INSERT INTO payload_retirements VALUES(?,?,?,?,?,?)",
@@ -266,7 +325,7 @@ def retire_rejected(intake, digest, *, expected_archive_sha256,
         copy_exists = any((backup_root / (digest + suffix)).exists()
                           for suffix in (".zip", ".zip.pending"))
         additional_copy_bytes = 0 if copy_exists else len(raw)
-        if usage["total_retained_archive_bytes"] + additional_copy_bytes > MAX_STORED_ARCHIVE_BYTES:
+        if usage["total_retained_bytes"] + additional_copy_bytes > MAX_STORED_ARCHIVE_BYTES:
             raise ContractError("intake_capacity_reached")
         free = os.statvfs(root)
         if free.f_bavail * free.f_frsize - 2 * len(raw) < MIN_FREE_BYTES:
@@ -390,7 +449,7 @@ def retire_superseded(intake, digest, *, consumer_directory, evidence_sha256, ac
                 backup_root = root / RECOVERY_DIR
                 copy_exists = any((backup_root / (digest + suffix)).exists()
                                   for suffix in ('.zip', '.zip.pending'))
-                if usage['total_retained_archive_bytes'] + (0 if copy_exists else len(raw)) > MAX_STORED_ARCHIVE_BYTES:
+                if usage['total_retained_bytes'] + (0 if copy_exists else len(raw)) > MAX_STORED_ARCHIVE_BYTES:
                     raise ContractError('intake_capacity_reached')
                 free = os.statvfs(root)
                 if free.f_bavail * free.f_frsize - 2*len(raw) < MIN_FREE_BYTES:
@@ -427,6 +486,311 @@ def _not_selected_pins(digest):
             or any(type(pins[k]) is not str or not HEX64.fullmatch(pins[k]) for k in keys - {'archive_bytes'})):
         raise ContractError('retention_local_authority_or_scope')
     return pins
+
+
+SELECTION_LOCK_PROTOCOL = 'CONSUMER_SQLITE_SELECTION_CAS_V1'
+
+
+def _selection_writer_inventory(policy):
+    """Verify Main's deployed writer closure, not a producer authorization claim.
+
+    Main must audit that every listed entrypoint actually takes the same lock,
+    and that this list includes ALL legitimate writers. A source hash or a
+    protocol string alone cannot prove that property. Missing/changed sources
+    fail closed; no automatic inventory repair or acceptance is provided.
+    """
+    from producer.contract_v1 import strict_json
+    path = policy['selection_writer_inventory']
+    raw = _read_original(path, 50_000)
+    if sha256(raw) != policy['selection_writer_inventory_sha256']:
+        raise ContractError('retention_selection_writer_inventory_changed')
+    value = strict_json(raw)
+    keys = {'schema_version', 'lock_protocol', 'consumer_db', 'selection_files',
+            'writers', 'review_ref'}
+    if (type(value) is not dict or set(value) != keys
+            or type(value['schema_version']) is not int or value['schema_version'] != 1
+            or value['lock_protocol'] != SELECTION_LOCK_PROTOCOL
+            or value['consumer_db'] != str(policy['consumer_directory'] / 'consumer.sqlite3')
+            or value['selection_files'] != [str(p) for p in policy['selection_files']]
+            or type(value['review_ref']) is not str or not 1 <= len(value['review_ref']) <= 512
+            or type(value['writers']) is not list or not 1 <= len(value['writers']) <= 16):
+        raise ContractError('retention_selection_writer_inventory_unknown')
+    seen = set()
+    for writer in value['writers']:
+        if (type(writer) is not dict or set(writer) != {'source_path', 'source_sha256', 'entrypoint'}
+                or type(writer['source_path']) is not str or not Path(writer['source_path']).is_absolute()
+                or type(writer['source_sha256']) is not str or not HEX64.fullmatch(writer['source_sha256'])
+                or type(writer['entrypoint']) is not str or not 1 <= len(writer['entrypoint']) <= 128
+                or not writer['entrypoint'].isascii()
+                or any(not (ch.isalnum() or ch in '._') for ch in writer['entrypoint'])):
+            raise ContractError('retention_selection_writer_inventory_unknown')
+        identity = (writer['source_path'], writer['entrypoint'])
+        if identity in seen:
+            raise ContractError('retention_selection_writer_inventory_unknown')
+        seen.add(identity)
+        if sha256(_read_original(writer['source_path'], 256_000)) != writer['source_sha256']:
+            raise ContractError('retention_selection_writer_source_changed')
+    return value
+
+
+def checked_turnover_policy(consumer_directory, inventory_sha256, selection_files,
+                            selection_writer_inventory=None,
+                            selection_writer_inventory_sha256=None):
+    """Main-only deployment policy, never a producer-supplied object list.
+
+    Main must first attest that all deployed readers support archived payloads
+    and this is their complete consumer inventory. Fresh references are still
+    re-read on every operation; the inventory hash is not a liveness lease.
+    """
+    if type(inventory_sha256) is not str or not HEX64.fullmatch(inventory_sha256):
+        raise ContractError('retention_consumer_inventory_required')
+    root = _safe_path(consumer_directory, directory=True)
+    _safe_path(root / 'consumer.sqlite3')
+    if type(selection_files) not in (list, tuple) or not 1 <= len(selection_files) <= 8:
+        raise ContractError('retention_selection_inventory_required')
+    if (selection_writer_inventory is None or type(selection_writer_inventory_sha256) is not str
+            or not HEX64.fullmatch(selection_writer_inventory_sha256)):
+        raise ContractError('retention_selection_writer_inventory_required')
+    policy = {'consumer_directory': root, 'inventory_sha256': inventory_sha256,
+              'selection_files': tuple(_safe_path(p) for p in selection_files),
+              'selection_writer_inventory': _safe_path(selection_writer_inventory),
+              'selection_writer_inventory_sha256': selection_writer_inventory_sha256}
+    _selection_writer_inventory(policy)
+    _selection_refs(policy)
+    return policy
+
+
+def _selection_refs(policy):
+    from producer.contract_v1 import strict_json
+    selected, snapshots = set(), []
+    for path in policy['selection_files']:
+        raw = _read_original(path, 50_000)
+        value = strict_json(raw)
+        if (type(value) is not dict or type(value.get('selected_package_sha256')) is not str
+                or not HEX64.fullmatch(value['selected_package_sha256'])):
+            raise ContractError('retention_selection_schema_unknown')
+        selected.add(value['selected_package_sha256'])
+        snapshots.append({'path': str(path), 'sha256': sha256(raw)})
+    return selected, snapshots
+
+
+@contextmanager
+def turnover_consumer_lock(policy, *, nonblocking=False):
+    """Exact same consumer-before-intake order as Consumer.prepare."""
+    root = _safe_path(policy['consumer_directory'], directory=True)
+    db = _safe_path(root / 'consumer.sqlite3')
+    with closing(sqlite3.connect(db.as_uri()+'?mode=rw', uri=True, timeout=0 if nonblocking else 5,
+                                isolation_level=None)) as c:
+        c.execute('PRAGMA trusted_schema=OFF')
+        try:
+            c.execute('BEGIN IMMEDIATE')
+        except sqlite3.OperationalError as exc:
+            code = getattr(exc, 'sqlite_errorcode', None)
+            if nonblocking and type(code) is int and code & 255 in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                raise ContractError('retention_consumer_busy_retry') from None
+            raise
+        try:
+            columns = {r[1] for r in c.execute('PRAGMA table_info(runs)')}
+            if not {'digest', 'run_id', 'status', 'prepared_at', 'record'}.issubset(columns):
+                raise ContractError('retention_consumer_schema_unknown')
+            # Every legitimate selection writer must take this SAME transaction
+            # before changing a selection file, including its atomic replace.
+            _selection_writer_inventory(policy)
+            yield
+        finally:
+            c.rollback()
+
+
+def selection_compare_and_swap(policy, *, selection_file, expected_sha256,
+                               selected_package_sha256):
+    """Local Main-only, fixed-file/fixed-field selection update under the lock.
+
+    This is not an HTTP endpoint, a command runner, or a general file writer.
+    Full native-config writers retain their existing schema/CAS and must wrap
+    their original write with turnover_consumer_lock. They cannot use this
+    single-field operation to silently change run/config identity.
+
+    A crash after atomic replace can leave the new file with no returned
+    receipt. The caller must read/reconcile the actual hash; a stale expected
+    hash is never silently retried or reported as a completed transaction.
+    """
+    from producer.contract_v1 import strict_json
+    path = Path(selection_file).absolute()
+    if (path not in policy['selection_files'] or type(expected_sha256) is not str
+            or not HEX64.fullmatch(expected_sha256)
+            or type(selected_package_sha256) is not str or not HEX64.fullmatch(selected_package_sha256)):
+        raise ContractError('retention_selection_cas_scope')
+    with turnover_consumer_lock(policy):
+        raw = _read_original(path, 50_000)
+        if sha256(raw) != expected_sha256:
+            raise ContractError('retention_selection_cas_conflict')
+        value = strict_json(raw)
+        if (type(value) is not dict or type(value.get('selected_package_sha256')) is not str
+                or not HEX64.fullmatch(value['selected_package_sha256'])):
+            raise ContractError('retention_selection_schema_unknown')
+        previous = value['selected_package_sha256']
+        value['selected_package_sha256'] = selected_package_sha256
+        new = canonical(value)
+        if len(new) > 50_000:
+            raise ContractError('retention_selection_cas_size')
+        if new != raw:
+            # Existing originals remain authoritative until one atomic replace.
+            temporary = path.with_name(path.name + '.selection-cas-' + os.urandom(12).hex())
+            fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                         stat.S_IMODE(path.stat().st_mode))
+            try:
+                with os.fdopen(fd, 'wb', closefd=False) as f:
+                    f.write(new); f.flush(); os.fsync(f.fileno())
+                os.replace(temporary, path); _fsync_dir(path.parent)
+            finally:
+                os.close(fd)
+                if temporary.exists():
+                    temporary.unlink(); _fsync_dir(path.parent)
+        observed = _read_original(path, 50_000)
+        if observed != new:
+            raise ContractError('retention_selection_cas_readback')
+        return {'schema_version': 1, 'kind': 'SELECTION_CAS_APPLIED',
+                'lock_protocol': SELECTION_LOCK_PROTOCOL, 'selection_file': str(path),
+                'before_sha256': expected_sha256, 'after_sha256': sha256(observed),
+                'previous_selected_package_sha256': previous,
+                'selected_package_sha256': selected_package_sha256,
+                'writer_inventory_sha256': policy['selection_writer_inventory_sha256'],
+                'applied_at': datetime.now(timezone.utc).isoformat(), 'changed': raw != new}
+
+
+def retire_one_unreferenced(intake, c, policy):
+    """Called under both existing locks; at most one payload, no history deletion.
+
+    Every historical run, selected object, unknown state, package directory and
+    known recovery dependency is protected. No run-terminal inference is made
+    from ROUND_CLOSED or STOPPED. Full protected inventory causes backpressure.
+    """
+    from executor.intake_v1 import (MAX_UPLOAD, MAX_STORED_ARCHIVE_BYTES,
+        MIN_FREE_BYTES, unpack, validate_file_bindings)
+    from producer.contract_v1 import validate_manifest, verify, utc
+    root = _safe_path(intake.directory, directory=True)
+    selected, selection_snapshots = _selection_refs(policy)
+    replacements = {v['replacement'] for v in ALLOWED_SUPERSEDED.values()}
+    prior = c.execute('SELECT event FROM payload_retirements LIMIT 4097').fetchall()
+    if len(prior) > 4096:
+        raise ContractError('retention_inventory_bound')
+    for (raw_event,) in prior:
+        event = json.loads(raw_event)
+        replacement = event.get('replacement_digest')
+        if replacement:
+            replacements.add(replacement)
+    rows = c.execute('SELECT * FROM packages WHERE length(archive)>0 ORDER BY rowid LIMIT 4097').fetchall()
+    if len(rows) > 4096:
+        raise ContractError('retention_inventory_bound')
+    protected, protected_count = [], 0
+    def protect(digest, reason):
+        nonlocal protected_count
+        protected_count += 1
+        if len(protected) < 32:
+            protected.append({'package_sha256': digest if type(digest) is str and HEX64.fullmatch(digest) else 'UNKNOWN',
+                              'reason': reason})
+    def protection_summary(complete):
+        return {'protected_candidate_count': protected_count, 'protected_candidates': protected,
+                'protected_candidates_truncated': protected_count > len(protected),
+                'protection_scan_complete': complete}
+    for row in rows:
+        digest, raw = row[0], row[7]
+        if row[1] != PRODUCER or row[3] != 'VERIFIED':
+            protect(digest, 'producer_or_state_not_eligible'); continue
+        if digest in selected | replacements:
+            protect(digest, 'selection_or_recovery_reference'); continue
+        try:
+            absent = _consumer_absence(policy['consumer_directory'], digest)
+        except ContractError as exc:
+            if str(exc) in ('retention_consumer_reference', 'retention_consumer_directory_reference'):
+                protect(digest, str(exc)); continue
+            raise
+        # Registration/key errors are global, not a candidate's ineligibility.
+        key = intake.key(PRODUCER)
+        if type(key) is not str or not HEX64.fullmatch(key):
+            raise ContractError('public_key_format')
+        stage = 'archive'
+        try:
+            manifest, files = unpack(raw)
+            stage = 'manifest'
+            if type(manifest) is not dict:
+                raise ContractError('manifest_object_required')
+            validate_manifest(manifest, now=utc(manifest.get('generated_at')))
+            stage = 'signature'
+            verify(manifest, key)
+            stage = 'files'
+            validate_file_bindings(manifest, files)
+            stage = 'identity'
+            if identity_hash(manifest) != digest or canonical(manifest) != row[6]:
+                raise ContractError('retention_original_identity')
+            stage = 'evidence'
+            evidence = _evidence_data(files['evidence.json'])
+        except ContractError as exc:
+            # Old admitted data is not necessarily eligible under the stricter
+            # retirement reader. Keep its bytes/receipt and try the next row.
+            # No DB/selector/consumer/custody operations are inside this catch.
+            code = str(exc)
+            if code not in ('illegal_unicode', 'signature_invalid', 'signature_format',
+                            'file_bytes_or_hash', 'retention_original_identity'):
+                code = 'candidate_' + stage + '_invalid'
+            protect(digest, code)
+            continue
+        if (manifest.get('test') is not True or type(evidence) is not dict
+                or evidence.get('decision') != 'TEST'):
+            protect(digest, 'not_unreferenced_test_verdict'); continue
+        usage = retention_usage(c)
+        backup_root = root / RECOVERY_DIR
+        copy_exists = any((backup_root/(digest+suffix)).exists() for suffix in ('.zip', '.zip.pending'))
+        if usage['total_retained_bytes'] + (0 if copy_exists else len(raw)) > MAX_STORED_ARCHIVE_BYTES:
+            raise ContractError('intake_capacity_reached')
+        free = os.statvfs(root)
+        if free.f_bavail*free.f_frsize - 2*len(raw) < MIN_FREE_BYTES:
+            raise ContractError('intake_capacity_reached')
+        target = _write_recovery(backup_root, digest, raw, sha256(raw))
+        # The audited writer closure shares the consumer lock. This comparison
+        # is additional corruption detection, NOT the source of atomicity.
+        if _selection_refs(policy) != (selected, selection_snapshots):
+            raise ContractError('retention_selection_changed')
+        _consumer_absence(policy['consumer_directory'], digest)
+        now = datetime.now(timezone.utc)
+        event = {'schema_version': 2, 'kind': 'UNREFERENCED_TEST_PAYLOAD_RETIRED',
+            'digest': digest, 'receipt_id': row[2], 'status_preserved': row[3],
+            'actor': 'Intake.bounded_turnover', 'archive_sha256': sha256(raw),
+            'archive_bytes': len(raw), 'recovery_path': str(target),
+            'record_sha256': sha256(canonical(_record(row))),
+            'consumer_inventory_sha256': policy['inventory_sha256'],
+            'selection_snapshots': selection_snapshots, 'consumer_probe': absent,
+            'original_decision': 'TEST', 'economic_rejection_claimed': False,
+            'retired_at': now.isoformat(), 'delete_not_before': (now+timedelta(days=14)).isoformat(),
+            'physical_bytes_reclaimed_claimed': 0}
+        event.update(protection_summary(False))
+        _commit_retirement(c, row, event)
+        return event
+    failure = ContractError('intake_capacity_protected_set_full')
+    # Same fixed remote reason; bounded local diagnostic survives transaction
+    # rollback. Do not append maintenance to business events or add a new table.
+    failure.retention_protection = protection_summary(True)
+    raise failure
+
+
+def read_retired_payload(intake, c, digest):
+    """Original consumer's hash-verified archive read; never re-admits a slot.
+
+    Consumer.prepare already owns the consumer lock. It subsequently rechecks
+    signature, manifest, file bindings, expiry and configuration as normal.
+    """
+    row = c.execute('SELECT * FROM packages WHERE digest=?', (digest,)).fetchone()
+    if not row or row[7] != b'':
+        raise ContractError('retention_retired_payload_required')
+    retention_usage(c)  # Original ledger/recovery integrity, including all caps.
+    old = c.execute('SELECT archive_sha256,archive_bytes,recovery_name,record_sha256 '
+                    'FROM payload_retirements WHERE digest=?', (digest,)).fetchone()
+    if not old or old[2] != digest+'.zip':
+        raise ContractError('retention_restore_record_binding')
+    raw = _read_original(intake.directory / RECOVERY_DIR / old[2], old[1])
+    if len(raw) != old[1] or sha256(raw) != old[0]:
+        raise ContractError('retention_backup_hash')
+    return raw
 
 
 def _not_selected_event(event, digest, pins):
@@ -491,7 +855,7 @@ def retire_not_selected(intake, digest, *, consumer_directory, evidence_sha256, 
                 backup_root = root / RECOVERY_DIR
                 copy_exists = any((backup_root / (digest + suffix)).exists()
                                   for suffix in ('.zip', '.zip.pending'))
-                if usage['total_retained_archive_bytes'] + (0 if copy_exists else len(raw)) > MAX_STORED_ARCHIVE_BYTES:
+                if usage['total_retained_bytes'] + (0 if copy_exists else len(raw)) > MAX_STORED_ARCHIVE_BYTES:
                     raise ContractError('intake_capacity_reached')
                 free = os.statvfs(root)
                 if free.f_bavail * free.f_frsize - 2*len(raw) < MIN_FREE_BYTES:

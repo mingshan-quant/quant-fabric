@@ -183,10 +183,11 @@ class Consumer:
             old = c.execute("SELECT prepared_at,record FROM runs WHERE digest=?", (digest,)).fetchone()
             with closing(self.intake.connect()) as ic:
                 row = ic.execute("SELECT status,manifest,archive FROM packages WHERE digest=?", (digest,)).fetchone()
+                if row is not None and row[2] == b"":
+                    from executor.rejected_retention_v1 import read_retired_payload
+                    row = (row[0], row[1], read_retired_payload(self.intake, ic, digest))
             if row is None or row[0] not in ("VERIFIED", "DRYRUN"):
                 raise ContractError("verified_package_required")
-            if row[2] == b"":
-                raise ContractError("package_payload_retired_requires_local_restore")
             manifest, files = unpack(row[2])
             # Existing runs may manage positions after expiry; never refresh times.
             validate_manifest(manifest, now=utc(old[0]) if old else now)

@@ -30,7 +30,10 @@ BOARD = {"board.py": "producer/windows_runtime/dashboard/board.py",
 
 class FixedBoardNames(unittest.TestCase):
     def test_exact_three_names_no_private_or_arbitrary_path(self):
-        self.assertEqual(len(read.ARTIFACT_NAMES), 28)
+        self.assertEqual(len(read.ARTIFACT_NAMES), 31)
+        self.assertIn("history_runtime_component_v1.zip", read.ARTIFACT_NAMES)
+        self.assertIn("feedback_state_component_v1.zip", read.ARTIFACT_NAMES)
+        self.assertIn("r41_runtime_policy_v1.json", read.ARTIFACT_NAMES)
         self.assertTrue(set(BOARD) <= read.ARTIFACT_NAMES)
         self.assertTrue({"PIPELINE.md", "producer_core_v1.zip"} <= read.ARTIFACT_NAMES)
         self.assertFalse({"board_config.json", "board_state.json", "keys", "../board.py"} & read.ARTIFACT_NAMES)
@@ -84,13 +87,15 @@ class FixedBoardGET(Fixtures, unittest.TestCase):
             api.attach(app, self.root)
         return app
 
-    def test_default_retains_25_and_enabled_adds_only_three_signed_frozen_gets(self):
+    def test_r41_policy_keeps_board_separate_and_adds_only_three_board_gets(self):
         for enabled in (False, True):
             app = self.app(enabled)
             code, raw, _ = asyncio.run(http(app, "/api/research/artifacts"))
             self.assertEqual(code, 200)
             index = json.loads(raw)
-            self.assertEqual(len(index["files"]), 28 if enabled else 25)
+            # The bounded R41 Core policy is not a fourth board file.
+            self.assertEqual(len(index["files"]), 29 if enabled else 26)
+            self.assertIn("r41_runtime_policy_v1.json", index["files"])
             self.assertEqual(set(index["files"]) & set(BOARD), set(BOARD) if enabled else set())
             for name in BOARD if enabled else ():
                 row = index["files"][name]

@@ -39,12 +39,20 @@ def load(path, default=None):
         return default
     if path.is_symlink() or path.stat().st_size > MAX_STATE:
         raise ValueError("control_file_boundary")
-    return json.loads(path.read_bytes())
+    value = json.loads(path.read_bytes())
+    if (path.name == "feedback_consumed.json" and type(value) is dict
+            and value.get("feedback_layout") == "QF_FEEDBACK_RECORDS_V1"):
+        from feedback_state import load as load_feedback_state
+        return load_feedback_state(path.parent.parent, value)
+    return value
 
 def atomic(path, value):
+    atomic_bytes(path, canonical(value) + b"\n")
+
+def atomic_bytes(path, raw, maximum=MAX_STATE):
+    """Preserve bounded raw transport bytes with the existing fsync/replace path."""
     path = Path(path)
-    raw = canonical(value) + b"\n"
-    if len(raw) > MAX_STATE or path.is_symlink():
+    if type(raw) is not bytes or len(raw) > min(MAX_STATE, maximum) or path.is_symlink():
         raise ValueError("control_state_bound")
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=".core-", dir=path.parent)
@@ -242,12 +250,32 @@ def data_identity(root, rules):
 def unresolved_feedback(root):
     """Read the existing atomically replaced state; never invert feedback/core locks."""
     state = load(Path(root) / "state/feedback_consumed.json", {})
-    if state.get("pending_result"):
+    if type(state) is dict and state.get("_feedback_record_errors"):
+        return True
+    if type(state) is not dict:
         return True
     followups = state.get("successor_followups", {})
+    if type(followups) is not dict or any(type(f) is not dict for f in followups.values()):
+        return True
+    pending = state.get("pending_result")
+    if pending:
+        if type(pending) is not dict:
+            return True
+        event = pending.get("event", {})
+        if type(event) is not dict:
+            return True
+        key = digest([event.get("run_id"), "ROUND_CLOSED", event.get("trade_id")])
+        if followups.get(key, {}).get("status") not in {"SUCCESSOR_RESERVED", "NO_ACTION_DIAGNOSTIC"}:
+            return True
+    if any(type(f) is not dict or f.get("status") in {"RESERVATION_INTENT", "WAITING_LEGAL_CANDIDATE", "WAITING_READY_CAPACITY"}
+           for f in followups.values()):
+        return True
+    events = state.get("result_events", {})
+    if type(events) is not dict or any(type(e) is not dict for e in events.values()):
+        return True
     return any(e.get("result") == "NO_UNTRIED_FROZEN_IS_CANDIDATE"
-               and followups.get(k, {}).get("status") != "SUCCESSOR_RESERVED"
-               for k, e in state.get("result_events", {}).items())
+               and followups.get(k, {}).get("status") not in {"SUCCESSOR_RESERVED", "NO_ACTION_DIAGNOSTIC"}
+               for k, e in events.items())
 
 def keep_validation_options(root, state, rules, data):
     """Original frozen KEEP -> same-parameter reserved OOS, once. Never tune OOS."""
@@ -339,7 +367,11 @@ def _finish_intent(root, state):
     if not intent:
         return
     for c in intent["batch"]["candidates"]:
-        text = render(c["frozen_row"], c["param_id"]).encode()
+        if c.get("historical_version"):
+            import history_runtime as H
+            text = H.source(root, c["historical_version"], c["candidate_hash"])
+        else:
+            text = render(c["frozen_row"], c["param_id"]).encode()
         if digest(text) != c["strategy_sha256"]:
             raise ValueError("intent_template_changed")
         exclusive(Path(root) / ("strategies/qfthin_%s.py" % c["param_id"].lower()), text)
@@ -428,6 +460,23 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None):
         selected.extend(k for k in ordered if k not in selected)
         selected = selected[:max(1, min(limit, 3))]
         if not selected:
+            try:
+                import history_runtime as H
+                historical = H.replenish_locked(root, state, parent_feedback=parent_feedback, limit=limit)
+            except (ValueError, OSError, KeyError, ImportError) as exc:
+                # One invalid historical branch must not stop original I/O or
+                # silently clear its evidence. The existing loop retries later.
+                state["historical_wait"] = {"state":"WAIT_HISTORY_BINDING","reason":str(exc),
+                    "checked_at":now(),"next_check_seconds":60,"owner":"producer.loop"}
+                historical = []
+            if historical:
+                return historical
+            if pending:
+                # A feedback-specific wait is not a factory-wide idle event.
+                # Existing jobs remain owned by the original loop; their RUN
+                # projection must survive SideWork checking another lineage.
+                save_state(root, state)
+                return []
             state.update(action="IDLE_FROZEN_RANGE_EXHAUSTED", checked_at=now(),
                 wait_reason="Frozen IS exhausted; no untried same-parameter OOS validation qualified by original KEEP rule.",
                 release_condition="Qualified completed IS KEEP or separately verified new frozen input/range version",
