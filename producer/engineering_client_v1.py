@@ -14,6 +14,7 @@ import stat
 import sys
 import tempfile
 import zipfile
+import zlib
 from producer.contract_v1 import ContractError, canonical, sha256, sign, strict_json, utc
 from producer import engineering_inventory_v1 as inv
 from producer.pairing_client_v1 import build_read_envelope, encode_read_header
@@ -26,6 +27,7 @@ SOURCE_PATH, SOURCE_DOMAIN = "/api/research/source", "qf.engineering.source.v1"
 STATUS_PATH, INDEX_PATH = "/api/research/status", "/api/research/artifacts"
 POLICY_NAME = "source_file_policy.json"
 LIMIT, SOURCE_LIMIT, KEY_LIMIT = 50_000, 2_000_000, 8192
+STATUS_LOGICAL_LIMIT, STATUS_GZIP_RATIO = 256 * 1024, 64
 REPARSE = 0x400
 HASH = re.compile(r"[0-9a-f]{64}\Z")
 COMMIT = re.compile(r"[0-9a-f]{40}\Z")
@@ -94,6 +96,8 @@ SAFE_ERRORS = frozenset(('ascii_object_keys_required',
  'client_response_encoding',
  'client_response_json',
  'client_response_limit',
+ 'client_status_gzip_invalid',
+ 'client_status_gzip_limit',
  'client_resume_file_hash',
  'client_resume_manifest',
  'client_resume_zip',
@@ -439,6 +443,35 @@ def response_json(raw):
     except (UnicodeError, ValueError, RecursionError):
         raise ContractError("client_response_json") from None
 
+def _decode_status_gzip(wire):
+    """Same bounded stdlib decoder as the adopted resident status reader.
+
+    Kept in this fixed eight-file client closure: runtime helpers are not an
+    installation dependency. Artifacts and POST responses never use this path.
+    """
+    limit = min(STATUS_LOGICAL_LIMIT, len(wire) * STATUS_GZIP_RATIO)
+    decoded = bytearray(); stream = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    try:
+        for start in range(0, len(wire), 4096):
+            chunk = wire[start:start + 4096]
+            while chunk:
+                decoded.extend(stream.decompress(chunk, limit - len(decoded) + 1))
+                need(len(decoded) <= limit, "client_status_gzip_limit")
+                need(not stream.unused_data, "client_status_gzip_invalid")
+                chunk = stream.unconsumed_tail
+        need(stream.eof, "client_status_gzip_invalid")
+    except zlib.error:
+        raise ContractError("client_status_gzip_invalid") from None
+    raw = bytes(decoded)
+    value = response_json(raw)
+    try:
+        expected = (json.dumps(value, ensure_ascii=False, sort_keys=True,
+                    separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
+    except (UnicodeError, ValueError):
+        raise ContractError("client_response_json") from None
+    need(raw == expected, "client_status_gzip_invalid")
+    return raw
+
 class FixedHTTPS:
     def __init__(self, ca_file, signer):
         raw = local_read(ca_file, LIMIT); need(sha256(raw) == CA_SHA256, "client_ca_hash")
@@ -454,14 +487,23 @@ class FixedHTTPS:
         need(allowed and method in ("GET", "POST") and ((method == "GET" and not body)
              or (method == "POST" and path in (inv.PATH, SOURCE_PATH))), "client_request_scope")
         need(len(body) <= (SOURCE_LIMIT if path == SOURCE_PATH else LIMIT), "client_request_limit")
+        status_get = method == "GET" and path == STATUS_PATH
+        headers = dict(headers or {})
+        if status_get:
+            headers = {k:v for k,v in headers.items() if k.lower() != "accept-encoding"}
+            headers["Accept-Encoding"] = "gzip"
         connection = http.client.HTTPSConnection(HOST, PORT, timeout=30, context=self.context)
         try:
-            connection.request(method, path, body=body or None, headers=headers or {})
+            connection.request(method, path, body=body or None, headers=headers)
             response = connection.getresponse()
             need(200 <= response.status < 300, "client_http_rejected")
-            need(response.getheader("content-encoding", "identity") == "identity", "client_response_encoding")
+            encodings = [v.strip().lower() for k,v in response.getheaders()
+                         if k.lower() == "content-encoding"]
+            need(len(encodings) <= 1, "client_response_encoding")
+            encoding = encodings[0] if encodings else "identity"
+            need(encoding == "identity" or status_get and encoding == "gzip", "client_response_encoding")
             raw = response.read(LIMIT + 1); need(len(raw) <= LIMIT, "client_response_limit")
-            return raw
+            return _decode_status_gzip(raw) if encoding == "gzip" else raw
         except (OSError, http.client.HTTPException):
             raise ContractError("client_transport_unknown") from None
         finally: connection.close()

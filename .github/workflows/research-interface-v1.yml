@@ -192,6 +192,7 @@ jobs:
           QF_REQUIRE_ASGI: '1'
         run: |
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -c 'import fastapi, starlette; from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey'
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_engineering_client_v1.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r40_status_writer_roundtrip.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r41_result_api.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_projection_byte_budget.py -v

@@ -1,11 +1,14 @@
 """Synthetic keys/files/transports only. No network, Worker, or production key."""
 from datetime import datetime, timezone
+import asyncio
 import contextlib
+import gzip
 import io
 import json
 import os
 from pathlib import Path
 import sys
+import sqlite3
 import tempfile
 import unittest
 from unittest.mock import patch, MagicMock
@@ -288,7 +291,8 @@ class Transport(unittest.TestCase):
     def transport(self):
         value=object.__new__(c.FixedHTTPS);value.context=object();value.signer=Ed25519PrivateKey.from_private_bytes(bytes(range(32)));return value
     def response(self,status=200,body=b"{}",encoding="identity"):
-        x=MagicMock();x.status=status;x.getheader.return_value=encoding;x.read.return_value=body;return x
+        x=MagicMock();x.status=status;x.getheader.return_value=encoding
+        x.getheaders.return_value=[("Content-Encoding",encoding)];x.read.return_value=body;return x
 
     def test_fixed_host_port_no_redirect_no_proxy_or_arbitrary_url(self):
         t=self.transport();conn=MagicMock();conn.getresponse.return_value=self.response()
@@ -319,6 +323,122 @@ class Transport(unittest.TestCase):
             factory.assert_called_once_with(c.ssl.PROTOCOL_TLS_CLIENT)
             self.assertTrue(context.check_hostname);self.assertEqual(context.verify_mode,c.ssl.CERT_REQUIRED)
             context.load_verify_locations.assert_called_once_with(cadata="SYNTHETIC")
+
+    def gzip_wire(self, raw, size=None):
+        wire=gzip.compress(raw,mtime=0)
+        if size is not None:
+            self.assertGreater(size,len(wire))
+            wire=wire[:3]+b'\x08'+wire[4:10]+b'n'*(size-len(wire)-1)+b'\0'+wire[10:]
+            self.assertEqual(len(wire),size)
+        return wire
+
+    def logical(self, length, **fields):
+        value={**fields,"padding":""}
+        raw=(json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":"))+"\n").encode()
+        value["padding"]="x"*(length-len(raw))
+        raw=(json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":"))+"\n").encode()
+        self.assertEqual(len(raw),length)
+        return raw
+
+    def test_signed_status_large_gzip_and_existing_receipt_prevents_post(self):
+        digest=sha256(b"SYNTHETIC");receipt={"receipt_id":"inventory-"+sha256((c.PRODUCER+":"+digest).encode()),
+            "inventory_sha256":digest,"status":"RECEIVED_FOR_REVIEW"}
+        raw=self.logical(54414,engineering_receipts={"state":"AVAILABLE","inventories":[receipt]})
+        response=self.response(body=self.gzip_wire(raw,1024),encoding="gzip")
+        conn=MagicMock();conn.getresponse.return_value=response;t=self.transport()
+        with patch.object(c.http.client,"HTTPSConnection",return_value=conn):
+            result=c.submit(t,{"body":b"SYNTHETIC","method":"POST","path":inventory.PATH,"headers":{}},"inventory")
+        self.assertFalse(result["posted"])
+        self.assertEqual(conn.request.call_count,1)
+        self.assertEqual(conn.request.call_args.args[0],"GET")
+
+    def test_status_gzip_wire_logical_ratio_boundaries(self):
+        t=self.transport();conn=MagicMock()
+        for length,size in ((54414,50000),(262144,4096),(65536,1024)):
+            raw=self.logical(length);response=self.response(body=self.gzip_wire(raw,size),encoding="gzip")
+            conn.getresponse.return_value=response
+            with self.subTest(length=length,size=size),patch.object(c.http.client,"HTTPSConnection",return_value=conn):
+                self.assertEqual(t.read(c.STATUS_PATH),raw)
+                self.assertEqual(conn.request.call_args.kwargs['headers']['Accept-Encoding'],'gzip')
+                signed=json.loads(conn.request.call_args.kwargs['headers']['x-qf-read-envelope'])
+                pub=t.signer.public_key().public_bytes(serialization.Encoding.Raw,serialization.PublicFormat.Raw).hex()
+                verify(signed,pub);self.assertEqual(signed['path'],c.STATUS_PATH)
+                response.read.assert_called_once_with(50001)
+        for length,size,error in ((54414,50001,'client_response_limit'),
+                                  (262145,5000,'client_status_gzip_limit'),
+                                  (65537,1024,'client_status_gzip_limit')):
+            conn.getresponse.return_value=self.response(body=self.gzip_wire(self.logical(length),size),encoding='gzip')
+            with self.subTest(length=length,size=size),patch.object(c.http.client,'HTTPSConnection',return_value=conn),self.assertRaisesRegex(ContractError,error):
+                t.read(c.STATUS_PATH)
+
+    def test_status_gzip_crc_truncation_members_trailing_and_duplicate_encoding_rejected(self):
+        t=self.transport();conn=MagicMock();good=self.gzip_wire(b'{}\n')
+        bad_crc=good[:-8]+bytes([good[-8]^1])+good[-7:]
+        for bad in (b'',b'bad',good[:8],good[:-1],bad_crc,good+good,good+b'\0',self.gzip_wire(b'{}'),self.gzip_wire(b'{"x":1,"x":2}\n')):
+            conn.getresponse.return_value=self.response(body=bad,encoding='gzip')
+            with self.subTest(kind=bad[:12]),patch.object(c.http.client,'HTTPSConnection',return_value=conn),self.assertRaises(ContractError):t.read(c.STATUS_PATH)
+        for headers in ([('Content-Encoding','gzip'),('content-encoding','gzip')],
+                        [('Content-Encoding','gzip, identity')],[('Content-Encoding','br')]):
+            response=self.response(body=good);response.getheaders.return_value=headers
+            conn.getresponse.return_value=response
+            with self.subTest(headers=headers),patch.object(c.http.client,'HTTPSConnection',return_value=conn),self.assertRaisesRegex(ContractError,'client_response_encoding'):t.read(c.STATUS_PATH)
+
+    def test_gzip_is_status_only_and_artifact_raw_bytes_keep_identity(self):
+        t=self.transport();conn=MagicMock();path='/api/research/artifacts/'+'a'*40+'/source_file_policy.json'
+        for method,target in [('GET',c.INDEX_PATH),('GET',path),('POST',inventory.PATH)]:
+            conn.getresponse.return_value=self.response(body=self.gzip_wire(b'{}\n'),encoding='gzip')
+            with self.subTest(target=target),patch.object(c.http.client,'HTTPSConnection',return_value=conn),self.assertRaisesRegex(ContractError,'client_response_encoding'):t.request(method,target)
+            self.assertNotIn('Accept-Encoding',conn.request.call_args.kwargs['headers'])
+        raw=b'RAW-ARTIFACT\n';conn.getresponse.return_value=self.response(body=raw)
+        with patch.object(c.http.client,'HTTPSConnection',return_value=conn):self.assertEqual(t.read(path),raw)
+
+    def test_invalid_compressed_status_never_falls_back_to_post(self):
+        t=self.transport();conn=MagicMock();conn.getresponse.return_value=self.response(body=b'bad',encoding='gzip')
+        with patch.object(c.http.client,'HTTPSConnection',return_value=conn),self.assertRaisesRegex(ContractError,'client_status_invalid'):
+            c.submit(t,{'body':b'SYNTHETIC','method':'POST','path':inventory.PATH,'headers':{}},'inventory')
+        self.assertEqual(conn.request.call_count,1);self.assertEqual(conn.request.call_args.args[0],'GET')
+
+    def test_real_signed_asgi_large_status_receipt_precheck_without_post(self):
+        try:
+            from fastapi import FastAPI
+        except ImportError:
+            if os.environ.get('QF_REQUIRE_ASGI')=='1':self.fail('required_ASGI_runtime_unavailable')
+            self.skipTest('UNVERIFIED: existing FastAPI unavailable; no installation')
+        sys.path.insert(0,str(HERE/'tests'))
+        from test_read_projection_v1 import http
+        from executor.read_projection_v1 import ReadProjection, attach_read_routes
+        t=self.transport();pub=t.signer.public_key().public_bytes(serialization.Encoding.Raw,serialization.PublicFormat.Raw).hex()
+        digest=sha256(b'SYNTHETIC');receipt={'receipt_id':'inventory-'+sha256((c.PRODUCER+':'+digest).encode()),
+            'inventory_sha256':digest,'status':'RECEIVED_FOR_REVIEW'}
+        doc={'engineering_receipts':{'state':'AVAILABLE','inventories':[receipt]},'padding':''}
+        base=(json.dumps(doc,sort_keys=True,separators=(',',':'))+'\n').encode()
+        # Deterministic varied bytes also satisfy the server's 64x ceiling.
+        doc['padding']=''.join(sha256(str(i).encode())for i in range(900))[:54414-len(base)]
+        expected=(json.dumps(doc,sort_keys=True,separators=(',',':'))+'\n').encode();self.assertEqual(len(expected),54414)
+        original=ReadProjection.snapshot
+        def snapshot(instance,raw,**kwargs):
+            original(instance,raw,**kwargs)  # real signature, identity/time and SQLite authorization
+            return doc
+        with tempfile.TemporaryDirectory()as td:
+            root=Path(td).resolve();db=root/'intake.sqlite3'
+            with sqlite3.connect(db)as dbconn:
+                dbconn.executescript('CREATE TABLE producers(producer TEXT PRIMARY KEY,pubkey TEXT,evidence TEXT); CREATE TABLE packages(digest TEXT PRIMARY KEY,producer TEXT,receipt TEXT,status TEXT,reason TEXT,checks TEXT,manifest BLOB,archive BLOB); CREATE TABLE events(id INTEGER PRIMARY KEY,receipt TEXT,status TEXT,at TEXT,evidence TEXT);')
+                dbconn.execute('INSERT INTO producers VALUES(?,?,?)',(c.PRODUCER,pub,'SYNTHETIC'))
+            app=FastAPI();attach_read_routes(app,db,producer_id=c.PRODUCER,artifact_files={},source_commit=COMMIT,clock=lambda:NOW)
+            conn=MagicMock()
+            def send(method,path,*,body,headers):
+                self.assertEqual(method,'GET')
+                code,wire,response_headers=asyncio.run(http(app,path,envelope=headers['x-qf-read-envelope'].encode(),
+                    extra_headers=[(b'accept-encoding',headers['Accept-Encoding'].encode())]))
+                response=self.response(status=code,body=wire)
+                response.getheaders.return_value=[(k.decode(),v.decode())for k,v in response_headers.items()]
+                conn.getresponse.return_value=response
+                self.assertEqual(code,200);self.assertEqual(response_headers[b'content-encoding'],b'gzip')
+                self.assertLessEqual(len(wire),50000)
+            conn.request.side_effect=send
+            with patch.object(ReadProjection,'snapshot',snapshot),patch.object(c,'now',return_value=NOW),patch.object(c.http.client,'HTTPSConnection',return_value=conn):
+                value=c.submit(t,{'body':b'SYNTHETIC','method':'POST','path':inventory.PATH,'headers':{}},'inventory')
+            self.assertFalse(value['posted']);self.assertEqual(value['receipt'],receipt);self.assertEqual(conn.request.call_count,1)
 
 if __name__=="__main__":unittest.main()
 
