@@ -234,12 +234,23 @@ def validate_result(result, item, param):
         raise ValueError("strategy_identity")
 
 
+def _pair_ref(result):
+    """Carry an explicit new context through both original packaging reads."""
+    bound = result.get("input_binding", {})
+    keys = ("pair", "pair_context_id", "pair_context_manifest_sha256")
+    if not any(k in bound or k in result for k in keys[1:]):
+        return {}
+    if any(k not in bound or (k in result and result[k] != bound[k]) for k in keys):
+        raise ValueError("result_pair_context_binding")
+    return {**{k:bound[k] for k in keys}, "stage":result["stage"]}
+
+
 def build_files(root, result, param):
     import input_versions as I
     context = I.resolve(root, {"input_version": result.get("input_binding", {}).get("input_version"),
                                "historical_version": result.get("input_binding", {}).get("historical_version"),
                                "candidate_hash": result.get("candidate_hash"),
-                               "timerange": result["timerange"]})
+                               "timerange": result["timerange"], **_pair_ref(result)})
     rules, cfg = context["rules"], context["config"]
     data = result.get("input_binding", {}).get("data_sha256")
     if not data:
@@ -262,6 +273,8 @@ def build_files(root, result, param):
          "qualification": "NOT_EVALUATED_COMPLETE_ORIGINAL_QUALIFICATION" if result.get("historical_version") else "NOT_QUALIFIED_TWO_FOLDS_ONLY", "source_frozen_parameters": True}
     if context["input_version"]:
         e["input_version"] = context["input_version"]
+    if context.get("pair_context_id"):
+        e.update({key: context[key] for key in ("pair", "pair_context_id", "pair_context_manifest_sha256")})
     if context.get("historical_version"):
         e["historical_version"] = context["historical_version"]
         e["new_forward_evidence"] = False
@@ -282,7 +295,7 @@ def package(root, item, param, signer=None):
     import input_versions as I
     context = I.resolve(root, {"input_version": bound.get("input_version"),
                                "historical_version": bound.get("historical_version"),
-                               "candidate_hash": result.get("candidate_hash"), "timerange": result["timerange"]})
+                               "candidate_hash": result.get("candidate_hash"), "timerange": result["timerange"], **_pair_ref(result)})
     if (bound.get("config_sha256") != S.file_hash(context["config_path"])
             or bound.get("evaluation_sha256") != S.digest(context["rules"])):
         raise ValueError("research_configuration_or_rules_changed")
@@ -366,6 +379,8 @@ def package(root, item, param, signer=None):
                   "package_zip_bytes": archive.stat().st_size, "upload_status": "QUEUED"}
         if context["input_version"]:
             record["input_version"] = context["input_version"]
+        if context.get("pair_context_id"):
+            record.update({key: context[key] for key in ("pair", "pair_context_id", "pair_context_manifest_sha256")})
         S.append_once(root / "records/qfthin_research.jsonl", record, "package_id", pid)
         return S.load(outpath)
 

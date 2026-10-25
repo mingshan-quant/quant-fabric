@@ -67,9 +67,13 @@ def managed_bytes(root):
 def resolve(root, job=None):
     """Only an explicit version binding changes a job's inputs; old paths stay."""
     root = Path(root)
+    if any(k in (job or {}) for k in ("pair_context_id", "pair_context_manifest_sha256")):
+        return _pair_context(root, job)
     if (job or {}).get("historical_version"):
         import history_runtime as H
         return H.context(root, job)
+    if (job or {}).get("pair") not in (None, "BTC/USDT:USDT"):
+        raise ValueError("explicit_pair_context_required")
     version = (job or {}).get("input_version")
     if version is None:
         config = root / "config/qfthin_bt.json"
@@ -105,6 +109,98 @@ def resolve(root, job=None):
     return {"config_path": config, "config": cfg, "rules": rules,
             "data_sha256": {n: manifest["identity"]["files"][n]["sha256"] for n in S.DATA_NAMES},
             "input_version": version, "manifest": manifest}
+
+
+def _context_bytes(root, relative, maximum):
+    """Fixed context reader, not an arbitrary export or file download entry."""
+    path = safe(root, relative)
+    if not path.is_file() or not 0 < path.stat().st_size <= maximum:
+        raise ValueError("pair_context_file_bound")
+    before = path.stat(); raw = path.read_bytes()
+    if (len(raw) != before.st_size or path.stat().st_mtime_ns != before.st_mtime_ns
+            or len(raw) > maximum):
+        raise ValueError("pair_context_file_changed")
+    return raw
+
+
+def _pair_context(root, job):
+    import historical_research_v1 as H
+    import pair_context_v1 as P
+    version, pair = job.get("pair_context_id"), job.get("pair")
+    if type(version) is not str or not re.fullmatch(r"[0-9a-f]{64}", version) or pair not in H.PAIRS[1:]:
+        raise ValueError("pair_context_explicit_nonbtc_identity")
+    base = "data/pair_contexts/" + version + "/" + pair.split("/")[0]
+    manifest = _context_bytes(root, base + "/MANIFEST.json", P.META_LIMIT)
+    names = ["config.json", "rules.json"] + ["futures/" + n for n in P._names(pair, H).values()]
+    files = {name:_context_bytes(root, base + "/" + name,
+                P.DATA_FILE_LIMIT if name.startswith("futures/") else P.META_LIMIT) for name in names}
+    result = P.resolve_context(root=str(Path(root).resolve()), manifest_raw=manifest, files=files, job=job, history=H)
+    result["config_path"] = safe(root, base + "/config.json")
+    return result
+
+
+def freeze_pair_context_locked(root, state, pair, lineage):
+    """Original Core owner only: freeze existing H inputs, not its old budget.
+
+    No new scan/download/issuer. Caller already owns .core-write.lock. The
+    original C authority is checked; only immutable selected inputs are reused.
+    Actual free-space/resource admission remains the original loop's guard.
+    """
+    import continuing_plan as C
+    import historical_research_v1 as H
+    import history_runtime as R
+    import pair_context_v1 as P
+    root = Path(root).resolve()
+    if pair not in H.PAIRS[1:] or not C._authorized(root, state):
+        raise ValueError("pair_context_original_authority")
+    lineage = P._lineage(lineage)
+    pointer = state.get("l0_refinement", {})
+    parents = {state.get("continuing_research", {}).get("plan_id"), pointer.get("active_proposal")}
+    if (lineage["parent_scope_sha256"] != S.digest(C.RULE)
+            or lineage["parent_plan_id"] not in parents or lineage["l0_run_id"] != pointer.get("run_id")):
+        raise ValueError("pair_context_original_lineage")
+    refs = state.setdefault("pair_contexts", {})
+    if type(refs) is not dict or len(refs) > 2 or set(refs) - set(H.PAIRS[1:]):
+        raise ValueError("pair_context_pointer_bound")
+    if pair in refs:
+        result = resolve(root, dict(refs[pair], stage="IS", timerange=H.IS_RANGE))
+        old = result["manifest"]["identity"]
+        if (old["config_source_sha256"] != S.file_hash(root/"config/qfthin_bt.json")
+                or old["rules_file_sha256"] != S.file_hash(root/"freeze/rules.json")
+                or any(old["lineage"][key] != lineage[key] for key in
+                       ("parent_scope_sha256", "l0_run_id", "selector_version", "selector_sha256"))):
+            raise ValueError("pair_context_frozen_basis_changed")
+        return result
+    historical = state.get("historical_research", {}).get("version")
+    manifest = R.manifest(root, historical)  # Read proof only, never available/reserve/activate.
+    source = manifest["contexts"].get(pair)
+    binding = manifest["identity"].get("data", {}).get(pair)
+    if type(source) is not dict or type(binding) is not dict:
+        raise ValueError("pair_context_original_data_unavailable")
+    relative = source["relative"]
+    for name, key in (("config.json","config_sha256"),("rules.json","rules_sha256")):
+        if S.digest(_context_bytes(root, relative + "/" + name, S.MAX_STATE)) != source[key]:
+            raise ValueError("pair_context_original_basis_changed")
+    names = set(P._names(pair, H).values())
+    if set(source["data_sha256"]) != names:
+        raise ValueError("pair_context_original_data_files")
+    data = {name:_context_bytes(root, relative + "/futures/" + name, P.DATA_FILE_LIMIT) for name in names}
+    if any(S.digest(data[name]) != source["data_sha256"][name] for name in names):
+        raise ValueError("pair_context_original_data_changed")
+    plan = P.prepare_context(root=str(root), pair=pair,
+        config_raw=_context_bytes(root, "config/qfthin_bt.json", P.META_LIMIT),
+        rules_raw=_context_bytes(root, "freeze/rules.json", P.META_LIMIT),
+        selected_data=data, data_binding=binding, lineage=lineage, history=H,
+        input_provenance={"kind":"HISTORY_SELECTED_INPUTS_V1", "history_manifest_version":historical,
+            "manifest_ref":"freeze/history/"+historical+".json", "manifest_sha256":S.file_hash(
+                safe(root,"freeze/history/"+historical+".json")), "context_relative":relative})
+    for name, raw in plan["files"].items():
+        S.exclusive(safe(root, plan["relative"] + "/" + name), raw)
+    S.exclusive(safe(root, plan["relative"] + "/MANIFEST.json"), plan["manifest_raw"])
+    result = resolve(root, dict(plan["job_context"], stage="IS", timerange=H.IS_RANGE))
+    refs[pair] = plan["job_context"]
+    S.save_state(root, state)  # Only small refs; a crash reuses exact frozen files.
+    return result
 
 
 def current(root):

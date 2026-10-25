@@ -76,6 +76,40 @@ concurrency:
   group: research-interface-v1-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
+  paired-context:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Same isolated numerical fixture dependency
+        run: |
+          /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/qf-paired-context"
+          "$RUNNER_TEMP/qf-paired-context/bin/python" -m pip install --no-deps numpy==2.3.5
+      - name: Pair identity, retained legacy accounting and original-loop hooks
+        run: |
+          "$RUNNER_TEMP/qf-paired-context/bin/python" -I -B tests/test_r41_pair_context_v1.py -v
+          "$RUNNER_TEMP/qf-paired-context/bin/python" -I -B tests/test_r41_pair_context_runtime.py -v
+          "$RUNNER_TEMP/qf-paired-context/bin/python" -I -B tests/test_r41_pair_legacy_seen.py -v
+          "$RUNNER_TEMP/qf-paired-context/bin/python" -I -B tests/test_r41_l0_pair_selector_v1.py -v
+          "$RUNNER_TEMP/qf-paired-context/bin/python" -I -B tests/test_r41_l0_pair_hook.py -v
+          "$RUNNER_TEMP/qf-paired-context/bin/python" -I -B tests/test_r41_pair_unicode_canonical.py -v
+  cost-quote-v2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Frozen quotes, risk-before-observer, restart and bounded receiver
+        run: |
+          /usr/bin/python3 -I -B tests/test_r41_cost_quote_window_v2.py -v
+          /usr/bin/python3 -I -B tests/test_r41_cost_quote_wiring_v2.py -v
+          /usr/bin/python3 -I -B tests/test_r41_cost_quote_wiring_edges.py -v
+          /usr/bin/python3 -I -B tests/test_r41_cost_quote_units_v2.py -v
+          /usr/bin/python3 -I -B tests/test_r41_cost_quote_price_units.py -v
+          /usr/bin/python3 -I -B tests/test_r41_cost_quote_delivery.py -v
   l0-refinement:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -145,7 +179,9 @@ jobs:
       - name: Shared TEST account gate and original native entry bridge
         # Synthetic orders and actual temporary SQLite/flock; not live adoption.
         # The pandas strategy-slot test also runs in the existing Freqtrade runtime.
-        run: PYTHONPATH=.:tests /usr/bin/python3 -B -m unittest -v test_r40_account_native_bridge test_r40_ordinary_account_bridge test_r40_cancel_terminal test_r40_model_delete_terminal test_r40_cancel_terminal_counterexample test_r40_prepare_native_bridge test_r40_readonly_probe test_native_userns_owner
+        run: |
+          /usr/bin/python3 -I -B tests/test_r41_input_support_closure.py -v
+          PYTHONPATH=.:tests /usr/bin/python3 -B -m unittest -v test_r40_account_native_bridge test_r40_ordinary_account_bridge test_r40_cancel_terminal test_r40_model_delete_terminal test_r40_cancel_terminal_counterexample test_r40_prepare_native_bridge test_r40_readonly_probe test_native_userns_owner
       - name: Optional bounded engineering handoff; no source execution or approval
         run: |
           /usr/bin/python3 -I -B tests/test_engineering_source_v1.py -v

@@ -29,7 +29,7 @@ VERSION = "R41-L0-file-adapter-v1"
 BLOCK_SIZE = 32
 MAX_FILE_BYTES = 16 * 1024**2
 FT_LAUNCHER = r"C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe"
-PINS = {"supply_core.py": "3fd15864fa516e5825b07ed9d9f605350114c33271f1a4798ffc8c183fb4f7a7",
+PINS = {"supply_core.py": "ca821b885eb95001b21f20f6098cafdeabdce042feb2536dd5391725874117b9",
         "historical_research_v1.py": "997d6d1e0e5c0c20f313478822c31140cfdda9e7f3ffd75e84d37531f7cc2c09",
         "throughput.py": "ddd64655a7a213cc793fea91f37e4b12a70f1d638608c6d7ca4937941a411b52"}
 LEGACY_71_RUN = "12b2dd539828c312f768488a039d53b7706b7b6712dab3d5c8aa65bb40607d97"

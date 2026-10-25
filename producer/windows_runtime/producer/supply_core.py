@@ -16,6 +16,7 @@ from pathlib import Path
 import re
 import tempfile
 import time
+import sys
 
 VERSION = "R40-existing-is-cross-v1"
 MAX_STATE = 524288
@@ -397,6 +398,9 @@ def _finish_intent(root, state):
     if not intent:
         return
     for c in intent["batch"]["candidates"]:
+        if "pair_context_id" in c or "pair_context_manifest_sha256" in c:
+            import input_versions as I
+            I.resolve(root, dict(c, stage="IS"))
         if c.get("historical_version"):
             import history_runtime as H
             text = H.source(root, c["historical_version"], c["candidate_hash"])
@@ -435,10 +439,53 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
         attempted = legacy_attempts(root)
         seen = {j["candidate_hash"] for j in supply["jobs"]}
         oos_seen = None
+        pair_options = {}
         def untried(catalog):
             options = {}
             for spec in catalog:
                 row, interval, stage = spec["row"], spec["timerange"], spec["stage"]
+                if "pair_context_id" in spec or "pair_context_manifest_sha256" in spec:
+                    import input_versions as I
+                    import historical_research_v1 as H
+                    import pair_context_v1 as P
+                    try:
+                        context = I.resolve(root, spec)
+                    except (ValueError, OSError, KeyError, TypeError) as error:
+                        pair = spec.get("pair")
+                        waits = state.setdefault("pair_context_wait", {})
+                        if pair not in H.PAIRS[1:] or type(waits) is not dict or set(waits)-set(H.PAIRS[1:]):
+                            raise ValueError("pair_context_wait_identity") from None
+                        reason = str(error)
+                        waits[pair] = {"state":"WAIT_PAIR_CONTEXT", "reason":reason if
+                            re.fullmatch(r"[A-Za-z0-9_.:-]{1,120}", reason) else "PAIR_INPUT_CONTEXT_INVALID",
+                            "error_type":type(error).__name__, "checked_at":now(), "owner":"producer.loop",
+                            "release_condition":"restore this pair's exact frozen input context"}
+                        continue
+                    state.get("pair_context_wait", {}).pop(context["pair"], None)
+                    param = spec.get("reuse_param_id") or spec["legacy_param_id"]
+                    raw = render(row, param).encode()
+                    meta = P.candidate_binding(spec, context, raw, supply=sys.modules[__name__], history=H)
+                    prior = set()
+                    for job in supply["jobs"]:
+                        recorded = job.get("candidate_identity_key")
+                        if recorded is not None:
+                            if type(recorded) is not str or not re.fullmatch(r"[0-9a-f]{64}", recorded):
+                                raise ValueError("pair_prior_candidate_identity_unknown")
+                            prior.add(recorded)
+                        semantic = job.get("mechanism_semantic_sha256")
+                        if semantic is not None:
+                            if type(semantic) is not str or not re.fullmatch(r"[0-9a-f]{64}", semantic):
+                                raise ValueError("pair_prior_mechanism_unknown")
+                            prior.add(H.candidate_identity_key(job.get("pair", H.PAIRS[0]), semantic))
+                    key = meta["candidate_hash"]
+                    if meta["candidate_identity_key"] not in prior and key not in seen and key not in options:
+                        pair_options[key] = meta
+                        options[key] = (spec, meta["binding"])
+                    continue
+                if spec.get("source_sha256") is not None:
+                    param = spec.get("reuse_param_id") or spec["legacy_param_id"]
+                    if digest(render(row, param).encode()) != spec["source_sha256"]:
+                        raise ValueError("frozen_candidate_source_changed")
                 if (spec["legacy_param_id"], stage, interval) in attempted:
                     continue
                 sem = semantic_hash(render(row, "FrozenIdentity"))
@@ -559,14 +606,22 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
             lineage = {k: spec[k] for k in ("source_is_item", "source_is_result_sha256",
                        "source_is_candidate_hash", "timed_out_coverage", "input_version",
                        "continuing_plan_id", "research_purpose", "mechanism_semantic_sha256") if k in spec}
+            if key in pair_options:
+                meta = pair_options[key]
+                lineage.update({k: meta["job_fields"][k] for k in
+                    ("pair", "pair_context_id", "pair_context_manifest_sha256")})
+                lineage["candidate_identity_key"] = meta["candidate_identity_key"]
             candidate.update(lineage)
             candidates.append(candidate)
-            jobs.append({"item": str(start+offset), "param_id": param, "stage": spec["stage"],
+            job = {"item": str(start+offset), "param_id": param, "stage": spec["stage"],
                 "timerange": spec["timerange"], "candidate_hash": key, "batch_id": "B"+str(number),
                 "status": "RESERVED", "reserved_at": now(), "strategy_sha256": digest(text),
                 "data_sha256": binding["data_sha256"], "evaluation_sha256": digest(rules),
                 "config_sha256": config_hash,
-                "parent_feedback": parent_feedback, **lineage})
+                "parent_feedback": parent_feedback, **lineage}
+            if key in pair_options:
+                job.update(pair_options[key]["job_fields"])
+            jobs.append(job)
         batch = {"batch_id": "B"+str(number), "declared_before_execution": True,
                  "declared_at_utc": now(), "generator": VERSION, "parent_batch": supply["last_batch"] or "B9",
                  "parent_feedback": parent_feedback, "baseline_sources": sources,

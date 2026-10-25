@@ -63,7 +63,7 @@ def _host_memory():
     return values["MemTotal"], values["MemAvailable"]
 
 
-def public_quotes(pairs):
+def public_quotes(pairs, *, observation_sink=None):
     """Independent fixed Binance public endpoint; never account credentials."""
     op = urllib.request.build_opener(urllib.request.ProxyHandler({}),
                                     urllib.request.HTTPSHandler(context=ssl.create_default_context()))
@@ -73,8 +73,10 @@ def public_quotes(pairs):
             raise ContractError("quote_pair")
         symbol = pair.split("/")[0] + "USDT"
         url = "https://fapi.binance.com/fapi/v1/ticker/bookTicker?symbol=" + symbol
+        request_started = datetime.now(timezone.utc) if observation_sink is not None else None
         with op.open(url, timeout=10) as response:
             raw = response.read(50_001)
+        received = datetime.now(timezone.utc) if observation_sink is not None else None
         if len(raw) > 50_000:
             raise ContractError("quote_size")
         value = json.loads(raw)
@@ -87,6 +89,12 @@ def public_quotes(pairs):
         exchange_at = datetime.fromtimestamp(value["time"] / 1000, timezone.utc)
         if not 0 <= (collected - exchange_at).total_seconds() <= 20:
             raise ContractError("quote_exchange_stale_or_future")
+        if observation_sink is not None:
+            try:
+                observation_sink(pair, raw, request_started.isoformat().replace("+00:00", "Z"),
+                                 received.isoformat().replace("+00:00", "Z"))
+            except Exception:
+                pass  # Optional source faults never replace the original market result.
         result[pair] = {"mark": (bid + ask) / 2, "source": url,
                         "observed_at": exchange_at.isoformat().replace("+00:00", "Z"),
                         "collected_at": collected.isoformat().replace("+00:00", "Z"),

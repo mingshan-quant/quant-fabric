@@ -47,6 +47,11 @@ class SideWork:
             except Exception:
                 pass  # Optional cost persistence cannot prevent original uploads.
         try:
+            from consume_cost_quote_v2 import consume as receive_quote
+            S.observe(self.root, cost_quote_v2=receive_quote(self.root))
+        except Exception:
+            pass  # This separate optional reception cannot starve original upload/research.
+        try:
             S.observe(self.root, upload=upload_once(self.root))
         except Exception as exc:
             S.observe(self.root, upload={"state": "UNKNOWN", "error": type(exc).__name__})
