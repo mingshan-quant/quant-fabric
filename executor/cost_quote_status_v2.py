@@ -83,10 +83,16 @@ def attach(doc,bucket,compressed,fits,previous=None):
         return "OPTIONAL_NOT_PRESENT"
     else:
         rows = list(bucket.get("quote_v2_items",{}).values())
+        proven = [type(r) is dict and type(r.get("reference")) is dict
+            and r["reference"].get("units") == {"amount_unit":"UNKNOWN",
+            "price_unit":"QUOTE_PER_BASE","quote_currency":"USDT"}
+            and "unit_evidence" in r["reference"].get("evidence",{}) for r in rows]
         optional = {KEYS[0]:rows,KEYS[1]:{
             "state":bucket["quote_v2_state"],"events":len(rows),
             "coverage":"FROZEN_WINDOW_REFERENCES_ONLY_COMPLETE_STREAM_UNKNOWN",
-            "cost_application":"NOT_APPLIED","source_units":"UNKNOWN",
+            "cost_application":"NOT_APPLIED","source_units":
+                "PRICE_ONLY_PER_REFERENCE" if proven and all(proven) else
+                "MIXED_SEE_PER_REFERENCE" if any(proven) else "UNKNOWN",
             "failed":bool(bucket.get("quote_v2_failed"))}}
     if not optional: return "OPTIONAL_NOT_PRESENT"
     candidate = {**doc,**optional}

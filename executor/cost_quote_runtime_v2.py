@@ -2,8 +2,9 @@
 
 No request, service, cron, order, v1 result or research mutation. The existing
 observer supplies its SAME HTTP response and verified native snapshot. Missing
-units intentionally stay UNKNOWN in this first wiring; config cannot assert
-native price/amount authority. All writes are inside the fixed control branch.
+units stay UNKNOWN unless separate protected native/source evidence verifies
+price-only authority. Config cannot assert units. Amount remains UNKNOWN.
+All writes are inside the fixed control branch, after the original risk gate.
 """
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -254,6 +255,13 @@ class Observer:
         need(snapshot.get("snapshot_sha256") == Q.raw_hash(Q.canonical(tables)),"native_hash")
         received,conflicts,failed = 0,0,0
         with self.locked():
+            from producer import cost_quote_units_v2 as U
+            unit_source = U.load_price_only_units(self.base,self.run,self.config["window"])
+            units = None if unit_source is None else unit_source["units"]
+            unit_evidence = None if unit_source is None else unit_source["provenance"]
+            if unit_evidence is not None:
+                need(U.validate_summary(unit_evidence,self.run,self.config["window"]) == units,
+                     "unit_evidence")
             rows = self.samples()
             if not rows: return {"state":"WAIT_NO_CAUSAL_SAMPLE","received":0}
             by_trade = {t["id"]:t for t in tables["trades"]}
@@ -262,12 +270,14 @@ class Observer:
                 try:
                     trade = by_trade[order["ft_trade_id"]]
                     selection = Q.freeze_asof_selection(window=self.config["window"],samples=rows,
-                        order=order,trade=trade,units=None)
+                        order=order,trade=trade,units=units)
                     chosen = selection["body"]["selected_quote"]
                     matched = next(r for r in rows if Q._selected_quote(r["sample"]["body"]) == chosen)
                     ref = Q.bind_fill(window=self.config["window"],sample=matched["sample"],raw=matched["raw"],
-                        selection=selection,order=order,trade=trade,units=None,
+                        selection=selection,order=order,trade=trade,units=units,
                         native_snapshot_sha256=snapshot["snapshot_sha256"],snapshot_at=snapshot_at)
+                    if unit_evidence is not None:
+                        ref["evidence"]["unit_evidence"] = unit_evidence
                     key = ref["cost_sample_key"].removeprefix("cost-order-")
                     path = self.window_dir/"events"/(key+".json")
                     event = {"schema_version":2,"kind":"ROOT_COST_REFERENCE_SOURCE_V2",

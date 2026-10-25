@@ -6,6 +6,7 @@ count another economic sample. Missing/corrupt/full costs do not stop research.
 """
 from copy import deepcopy
 from datetime import timedelta
+from decimal import Context, localcontext
 from pathlib import Path
 import json
 import re
@@ -81,6 +82,64 @@ def _check_get(value):
         need(value["http_content_encoding"]=="identity" and value["representation"]=="HTTP_BODY_AS_RECEIVED"
              and value["wire_bytes"]==value["logical_bytes"] and value["wire_sha256"]==value["logical_sha256"],"source_get")
 
+def _price_only(item):
+    """Check a Root-attested typed subset; D does NOT read the Root raw file.
+
+    Authenticity still comes from the existing verified HTTPS status cache.
+    A checksum/typed summary alone is never independent source authentication.
+    """
+    import cost_quote_units_v2 as U
+    ref=item["reference"];w=Q._window(item["window"]);e=ref["evidence"]
+    need(type(ref["schema_version"]) is int and ref["schema_version"]==2
+         and type(ref["contract_revision"]) is int and ref["contract_revision"]==2,
+         "price_only_reference_schema")
+    need(U.validate_summary(e.get("unit_evidence"),w,item["window"])==ref["units"],"unit_evidence")
+    native=dict(ref["native_order"])
+    native.update(order_id=ref["order_id"],ft_trade_id=ref["trade_id"],ft_pair=ref["pair"],
+        ft_order_side=ref["side"],order_type=ref["order_type"],
+        order_filled_date=ref["filled_at"])
+    trade={"id":ref["trade_id"],"pair":ref["pair"],"strategy":ref["strategy_class"],
+           "is_open":e["trade_is_open"]}
+    c=Q._context(item["window"],native,trade,ref["units"])
+    selection=item["selection"]["body"];chosen=selection["selected_quote"]
+    need(set(selection)=={"schema_version","contract_revision","kind","cost_sample_key",
+             "economic_sha256","selection_rule","selected_quote"}
+         and type(selection["schema_version"]) is int and selection["schema_version"]==2
+         and type(selection["contract_revision"]) is int and selection["contract_revision"]==2
+         and selection["kind"]=="FROZEN_ASOF_SELECTION_V2"
+         and selection["selection_rule"]=="LATEST_ELIGIBLE_EXCHANGE_TIME_THEN_RAW_SHA256"
+         and type(chosen) is dict and set(chosen)=={"raw_sha256","raw_bytes","exchange_at","bid","ask"}
+         and type(chosen["raw_bytes"]) is int and 0<chosen["raw_bytes"]<=Q.MAX_RAW
+         and type(chosen["raw_sha256"]) is str and HEX.fullmatch(chosen["raw_sha256"])
+         and Q.number(chosen["bid"],positive=True)<=Q.number(chosen["ask"],positive=True),
+         "price_only_selection")
+    need(ref["economic_sha256"]==c["economic_sha256"]
+         and ref["native_order"]==c["native_order"]
+         and ref["filled_quantity"]==Q.text(c["filled"])
+         and ref["average_fill_price"]==Q.text(c["average"])
+         and ref["raw_sha256"]==chosen["raw_sha256"]
+         and ref["exchange_at"]==chosen["exchange_at"],"price_only_native")
+    reference=Q.number(chosen["ask"] if ref["side"]=="buy" else chosen["bid"],positive=True)
+    with localcontext(Context(prec=80)):
+        deviation=Q.text((c["average"]-reference)*(1 if ref["side"]=="buy" else -1)/reference*10000)
+    ready=c["closed_sample_ready"]
+    need(ref["reference_price"]==Q.text(reference)
+         and ref["fill_basis"]=="NATIVE_AGGREGATE_AVERAGE_AT_ORDER_FILLED_DATE_NOT_PER_FILL_EXECUTIONS"
+         and ref["native_fill_event_count"]=="UNKNOWN"
+         and ref["reference_basis"]=="ASOF_ASK_BUY_BID_SELL_NOT_EXACT_FILL_QUOTE"
+         and ref["signed_adverse_deviation_bps"]==(deviation if ready else "UNKNOWN")
+         and ref["price_notional_quote"]==ref["signed_adverse_deviation_quote"]=="UNKNOWN"
+         and ref["readiness"]=={"closed_sample":ready,"reason":c["readiness_reason"],
+             "price_comparable":True,"amount_comparable":False,"per_fill_causality_proven":False,
+             "profile_use":"FROZEN_COMPLETION_BENCHMARK_RULES_ONLY" if ready else "NOT_ELIGIBLE",
+             "level":"PRICE_ONLY" if ready else "DIAGNOSTIC_ONLY"}
+         and ref["diagnostic"]=={"signed_benchmark_deviation_bps":deviation,"usable_for_profile":False}
+         and ref["qualification"]=="DRYRUN_ASOF_BENCHMARK_NOT_LIVE_SLIPPAGE"
+         and ref["sources"]=={"fill":"SIMULATED_NATIVE_SQLITE_AVERAGE",
+             "reference":"INDEPENDENT_PUBLIC_MARKET_OBSERVATION",
+             "fees":"NOT_INCLUDED_CONFIGURATION_RATE_IS_SEPARATE","live_execution":"NOT_OBSERVED"},
+         "price_only_derived")
+
 def validate(item):
     need(type(item) is dict and set(item)=={"schema_version","kind","representation","window","reference","selection","root_source"}
          and type(item["schema_version"]) is int and item["schema_version"]==2
@@ -104,7 +163,8 @@ def validate(item):
          and type(selection["candidate_count"]) is int and 0<selection["candidate_count"]<=Q.MAX_SAMPLES
          and type(selection["inventory_sha256"]) is str and HEX.fullmatch(selection["inventory_sha256"]),"selection")
     e=ref["evidence"]
-    need(type(e) is dict and set(e)=={"native_snapshot_sha256","snapshot_at","sample_sha256","trade_is_open","request_started_at","received_at","selection_inventory"},"evidence")
+    evidence_keys={"native_snapshot_sha256","snapshot_at","sample_sha256","trade_is_open","request_started_at","received_at","selection_inventory"}
+    need(type(e) is dict and set(e) in (evidence_keys,evidence_keys|{"unit_evidence"}),"evidence")
     inv=e["selection_inventory"]
     need(type(inv) is dict and set(inv)=={"inventory_sha256","candidate_count","retained_form"}
          and inv["inventory_sha256"]==selection["inventory_sha256"]
@@ -117,12 +177,14 @@ def validate(item):
          and 0<=(fill-exchange).total_seconds()<=w["max_pre_fill_age_ms"]/1000
          and type(ref["age_microseconds"]) is int
          and ref["age_microseconds"]==(fill-exchange)//timedelta(microseconds=1),"time")
-    # Initial wiring has NO native unit authority. It may not turn a producer's
-    # pair string or a market source label into known nominal/slippage costs.
-    need(ref["units"]=={"amount_unit":"UNKNOWN","price_unit":"UNKNOWN","quote_currency":"UNKNOWN"}
-         and all(ref[k]=="UNKNOWN" for k in ("signed_adverse_deviation_bps","price_notional_quote","signed_adverse_deviation_quote"))
-         and ref["readiness"]["profile_use"]=="NOT_ELIGIBLE"
-         and ref["readiness"]["closed_sample"] is False,"unknown_units")
+    if "unit_evidence" in e:
+        _price_only(item)
+    else:
+        # Legacy unknown-unit sources remain valid and cannot self-promote.
+        need(ref["units"]=={"amount_unit":"UNKNOWN","price_unit":"UNKNOWN","quote_currency":"UNKNOWN"}
+             and all(ref[k]=="UNKNOWN" for k in ("signed_adverse_deviation_bps","price_notional_quote","signed_adverse_deviation_quote"))
+             and ref["readiness"]["profile_use"]=="NOT_ELIGIBLE"
+             and ref["readiness"]["closed_sample"] is False,"unknown_units")
     source=item["root_source"]
     need(type(source) is dict and set(source)=={"ref","sha256","bytes","representation"}
          and source["representation"]=="IMMUTABLE_ROOT_FULL_SELECTION_AND_REFERENCE_V2"

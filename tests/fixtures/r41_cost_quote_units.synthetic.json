@@ -1,0 +1,143 @@
+{
+  "kind": "SYNTHETIC_INTERFACE_FIXTURE_NOT_ROOT_ATTESTATION",
+  "root_load_executed": false,
+  "run": {
+    "mode": "DRYRUN",
+    "run_id": "dry-synthetic-units",
+    "package_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "strategy_class": "SyntheticStrategy",
+    "pairs": [
+      "ETH/USDT:USDT"
+    ]
+  },
+  "window": {
+    "body": {
+      "schema_version": 2,
+      "contract_revision": 2,
+      "kind": "COST_QUOTE_WINDOW_V2",
+      "window_id": "SYNTHETIC_UNITS_INTERFACE_ONLY",
+      "run_id": "dry-synthetic-units",
+      "package_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "strategy_class": "SyntheticStrategy",
+      "pair": "ETH/USDT:USDT",
+      "mode": "DRYRUN",
+      "frozen_at": "2026-10-25T17:02:01.743873Z",
+      "starts_at": "2026-10-25T17:12:02.743873Z",
+      "ends_at": "2026-10-25T17:22:02.743873Z",
+      "clock": "PRE_FILL_RECEIVED_ASOF_EXCHANGE_TIME_V2",
+      "max_pre_fill_age_ms": 5000,
+      "max_http_elapsed_ms": 2000,
+      "source": "BINANCE_FUTURES_PUBLIC_BOOK_TICKER",
+      "fill_clock": "NATIVE_ORDER_FILLED_DATE_UTC",
+      "qualification": "ASOF_SIMULATED_FILL_REFERENCE_NOT_LIVE_SLIPPAGE"
+    },
+    "policy_sha256": "15bfce522ba3625a632e76ca8cc92da7399784d9c5a98e0d5cb94bc8c977f432"
+  },
+  "control_evidence_template": {
+    "schema_version": 2,
+    "kind": "MAIN_PROTECTED_PRICE_UNIT_EVIDENCE_V2",
+    "binding": {
+      "window_id": "SYNTHETIC_UNITS_INTERFACE_ONLY",
+      "run_id": "dry-synthetic-units",
+      "package_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "strategy_class": "SyntheticStrategy",
+      "pair": "ETH/USDT:USDT",
+      "policy_sha256": "15bfce522ba3625a632e76ca8cc92da7399784d9c5a98e0d5cb94bc8c977f432"
+    },
+    "frozen_at": "2026-10-25T17:02:02.743873Z",
+    "metadata": {
+      "url": "https://fapi.binance.com/fapi/v1/exchangeInfo",
+      "path": "/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/r41-203-binance-futures-exchangeInfo.raw.json",
+      "bytes": 1157265,
+      "sha256": "19fc48e0c4a564e267cc4a47f0703cf9433a92bd54ebe1254418d20c979f1d85",
+      "observed_at": "2026-10-25T16:12:02.743873Z"
+    },
+    "sources": [
+      {
+        "path": "/opt/quant-fabric/06_services/freqtrade/freqtrade-2026.9-20261007-candidate/freqtrade/exchange/exchange.py",
+        "bytes": 185300,
+        "sha256": "d37a2ed3eeb1b27ea20d154188f3098489e2f578a8143b54894d9929543dfbfb"
+      },
+      {
+        "path": "/opt/quant-fabric/06_services/freqtrade/freqtrade-2026.9-20261007-candidate/freqtrade/persistence/trade_model.py",
+        "bytes": 87445,
+        "sha256": "0967c4702b0b57e8fdabeb915d205a7fcfca43b5a224708660b733b7260931c6"
+      },
+      {
+        "path": "/opt/quant-fabric/06_services/freqtrade/freqtrade-2026.9-20261007-candidate/freqtrade/__init__.py",
+        "bytes": 972,
+        "sha256": "95845714fc8f4a97c0379e2d2980181e3aac0d81398b89ff134254fe69d5c817"
+      }
+    ]
+  },
+  "template_encoding": "UTF-8 canonical sorted compact JSON plus LF",
+  "synthetic_result": {
+    "units": {
+      "amount_unit": "UNKNOWN",
+      "price_unit": "QUOTE_PER_BASE",
+      "quote_currency": "USDT"
+    },
+    "provenance": {
+      "schema_version": 2,
+      "kind": "PROTECTED_ROOT_PRICE_ONLY_UNITS_V2",
+      "representation": "PROTECTED_ROOT_ATTESTED_SUBSET_NOT_RAW",
+      "binding": {
+        "window_id": "SYNTHETIC_UNITS_INTERFACE_ONLY",
+        "run_id": "dry-synthetic-units",
+        "package_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "strategy_class": "SyntheticStrategy",
+        "pair": "ETH/USDT:USDT",
+        "policy_sha256": "15bfce522ba3625a632e76ca8cc92da7399784d9c5a98e0d5cb94bc8c977f432"
+      },
+      "frozen_at": "2026-10-25T17:02:02.743873Z",
+      "evidence_source": {
+        "ref": "native:control/cost_quote_v2_unit_evidence.json",
+        "bytes": 1369,
+        "sha256": "16a77dff5e88e1e0bb35b592c78fe12e00f4cd5bc9a69a1afa9e42c001d5a010"
+      },
+      "metadata": {
+        "url": "https://fapi.binance.com/fapi/v1/exchangeInfo",
+        "path": "/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/r41-203-binance-futures-exchangeInfo.raw.json",
+        "bytes": 1157265,
+        "sha256": "19fc48e0c4a564e267cc4a47f0703cf9433a92bd54ebe1254418d20c979f1d85",
+        "observed_at": "2026-10-25T16:12:02.743873Z"
+      },
+      "sources": [
+        {
+          "path": "/opt/quant-fabric/06_services/freqtrade/freqtrade-2026.9-20261007-candidate/freqtrade/exchange/exchange.py",
+          "bytes": 185300,
+          "sha256": "d37a2ed3eeb1b27ea20d154188f3098489e2f578a8143b54894d9929543dfbfb"
+        },
+        {
+          "path": "/opt/quant-fabric/06_services/freqtrade/freqtrade-2026.9-20261007-candidate/freqtrade/persistence/trade_model.py",
+          "bytes": 87445,
+          "sha256": "0967c4702b0b57e8fdabeb915d205a7fcfca43b5a224708660b733b7260931c6"
+        },
+        {
+          "path": "/opt/quant-fabric/06_services/freqtrade/freqtrade-2026.9-20261007-candidate/freqtrade/__init__.py",
+          "bytes": 972,
+          "sha256": "95845714fc8f4a97c0379e2d2980181e3aac0d81398b89ff134254fe69d5c817"
+        }
+      ],
+      "symbol": {
+        "symbol": "ETHUSDT",
+        "pair": "ETHUSDT",
+        "baseAsset": "ETH",
+        "quoteAsset": "USDT",
+        "marginAsset": "USDT",
+        "contractType": "PERPETUAL",
+        "status": "TRADING"
+      },
+      "units": {
+        "amount_unit": "UNKNOWN",
+        "price_unit": "QUOTE_PER_BASE",
+        "quote_currency": "USDT"
+      }
+    }
+  },
+  "summary_validate_expected": {
+    "amount_unit": "UNKNOWN",
+    "price_unit": "QUOTE_PER_BASE",
+    "quote_currency": "USDT"
+  }
+}

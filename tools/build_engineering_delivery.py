@@ -391,6 +391,14 @@ STATE_RUNTIME_BASE = "71f60fd6518e446e675c2393dd81a8aa553638b7"
 COST_RUNTIME_BASE = STATE_RUNTIME_BASE
 L0_DOWNSTREAM_RUNTIME_BASE = "d1fcf7eb3272a1682fc969bea0921bdf2114e726"
 L0_DOWNSTREAM_RUNTIME_ARTIFACT = "l0_downstream_runtime_v1.zip"
+COST_QUOTE_RUNTIME_BASE = "318beb8bd468d455e1685d60920764e6116fc78a"
+COST_QUOTE_RUNTIME_ARTIFACT = "cost_quote_runtime_v2.zip"
+COST_QUOTE_RUNTIME_FILES = {
+    "producer/loop.py": "producer/windows_runtime/producer/loop.py",
+    "producer/consume_cost_quote_v2.py": "producer/windows_runtime/producer/consume_cost_quote_v2.py",
+    "producer/cost_quote_window_v2.py": "producer/cost_quote_window_v2.py",
+    "producer/cost_quote_units_v2.py": "producer/cost_quote_units_v2.py",
+}
 L0_DOWNSTREAM_RUNTIME_FILES = {
     "producer/continuing_l0.py": "producer/windows_runtime/producer/continuing_l0.py",
     "producer/l0_downstream_selector_v2.py": "producer/l0_downstream_selector_v2.py",
@@ -449,6 +457,14 @@ def _bounded_runtime_component(repo, commit, *, kind):
             **{target:path for target,path in STATE_RUNTIME_FILES.items()
                if target not in mapping},
             "producer/loop.py": COST_RUNTIME_FILES["producer/loop.py"]}
+    elif kind == "cost_quote_runtime_v2":
+        base, artifact, mapping = COST_QUOTE_RUNTIME_BASE, COST_QUOTE_RUNTIME_ARTIFACT, COST_QUOTE_RUNTIME_FILES
+        creates = set(mapping)-{"producer/loop.py"}
+        dependencies = {k:v for k,v in _RUNTIME_SHARED_DEPS.items() if k in {
+            "producer/feedback_state.py","producer/contract_v1.py","producer/consume_feedback.py",
+            "producer/refresh_hub_status.py","producer/pack_new.py","producer/result_delivery.py"}}
+        dependencies.update({"producer/supply_core.py": STATE_RUNTIME_FILES["producer/supply_core.py"],
+                             **{k:v for k,v in COST_RUNTIME_FILES.items() if k != "producer/loop.py"}})
     else:
         raise ValueError("runtime_component_fixed_kind")
     if type(base) is not str or not re.fullmatch(r"[0-9a-f]{40}", base):
@@ -491,7 +507,10 @@ def _bounded_runtime_component(repo, commit, *, kind):
             "old_sha256": hashlib.sha256(old).hexdigest() if old is not None else None}
     unchanged = {}
     for target, path in dependencies.items():
-        raw, old = source(commit, path), source(base, path)
+        # This optional component must not silently install pending paired-Core
+        # changes in the same PR. Its required companions are the deployed base.
+        dependency_commit = base if kind == "cost_quote_runtime_v2" else commit
+        raw, old = source(dependency_commit, path), source(base, path)
         if raw != old:
             raise ValueError("runtime_component_dependency_changed:" + target)
         unchanged[target] = {"git_relative_path": path, "bytes": len(raw),
@@ -515,6 +534,9 @@ def _bounded_runtime_component(repo, commit, *, kind):
                      "all business/feedback/cost records, plans/jobs/data/keys/charges/outbox and unknown exits; "
                      "compatible reader or separately verified bounded reverse migration required"),
         "protected": ["214", "Host", "Guard", "native_bot", "all_financial_switches"]}
+    if kind == "cost_quote_runtime_v2":
+        manifest["dependency_source_commit"] = base
+        manifest["scope"] = "OPTIONAL_RECEPTION_ONLY_NOT_COST_APPLICATION_OR_PAIRED_CORE_ADOPTION"
     body = raw_json(manifest)
     if not 0 < len(body) <= 50_000:
         raise ValueError("runtime_component_manifest_bound")
@@ -545,6 +567,11 @@ def cost_runtime_component(repo, commit):
 def l0_downstream_runtime_component(repo, commit):
     """Two fixed files; original science/state/loop remain exact-base pins."""
     return _bounded_runtime_component(repo, commit, kind="l0_downstream_runtime_v1")
+
+
+def cost_quote_runtime_component(repo, commit):
+    """Four fixed paths, exact-base companions; no installer or auto-adoption."""
+    return _bounded_runtime_component(repo, commit, kind="cost_quote_runtime_v2")
 
 
 def build(repo, out, commit, compatibility_raw):
