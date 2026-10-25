@@ -424,7 +424,9 @@ class Transport(unittest.TestCase):
             with sqlite3.connect(db)as dbconn:
                 dbconn.executescript('CREATE TABLE producers(producer TEXT PRIMARY KEY,pubkey TEXT,evidence TEXT); CREATE TABLE packages(digest TEXT PRIMARY KEY,producer TEXT,receipt TEXT,status TEXT,reason TEXT,checks TEXT,manifest BLOB,archive BLOB); CREATE TABLE events(id INTEGER PRIMARY KEY,receipt TEXT,status TEXT,at TEXT,evidence TEXT);')
                 dbconn.execute('INSERT INTO producers VALUES(?,?,?)',(c.PRODUCER,pub,'SYNTHETIC'))
-            app=FastAPI();attach_read_routes(app,db,producer_id=c.PRODUCER,artifact_files={},source_commit=COMMIT,clock=lambda:NOW)
+            artifact=root/'PIPELINE.md';artifact.write_bytes(b'SYNTHETIC artifact')
+            app=FastAPI();attach_read_routes(app,db,producer_id=c.PRODUCER,
+                artifact_files={'PIPELINE.md':artifact},source_commit=COMMIT,clock=lambda:NOW)
             conn=MagicMock()
             def send(method,path,*,body,headers):
                 self.assertEqual(method,'GET')
