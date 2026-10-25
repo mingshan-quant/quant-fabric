@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 PIN = {
- 'executor/freqtrade_supervisor.py':'1dc5efafb35ef0de380c6fcbb6e850ff5d0c6e4b5f26a51c126edd0574b20e64',
+ 'executor/freqtrade_supervisor.py':'8fe3bcf2723f33e9f8aad3659f563916dae7e1a4c277691a08dfeb8267969b33',
  'executor/freqtrade_consumer.py':'b0b4a8af421eccfe44af9f019fa0fd848a92428cb4c1c0653f355337c2a97d61',
  'producer/contract_v1.py':'859b0dece2108637ddfbdeed438a68f32d14291a387953e4fbedc249d46c4103'}
 SELECT = {'executor/freqtrade_supervisor.py':('_decimal','collect_native','public_quotes'),
@@ -25,7 +25,7 @@ def build(source, output):
         raise ValueError('absolute_source_and_new_staging_directory_required')
     parts=['"""Exact pinned original read-only functions; no order writer."""\n',
         'from contextlib import closing\nfrom datetime import datetime, timezone\nfrom decimal import Decimal\n',
-        'import hashlib\nimport json\nfrom pathlib import Path\nimport sqlite3\nimport ssl\nimport stat\nimport urllib.request\n',
+        'import hashlib\nimport json\nfrom pathlib import Path\nimport re\nimport sqlite3\nimport ssl\nimport stat\nimport urllib.request\n',
         'class ContractError(ValueError): pass\n']
     methods={}
     for relative,digest in PIN.items():

@@ -176,7 +176,9 @@ jobs:
       - name: Shared TEST account gate and original native entry bridge
         # Synthetic orders and actual temporary SQLite/flock; not live adoption.
         # The pandas strategy-slot test also runs in the existing Freqtrade runtime.
-        run: PYTHONPATH=.:tests /usr/bin/python3 -B -m unittest -v test_r40_account_native_bridge test_r40_ordinary_account_bridge test_r40_cancel_terminal test_r40_model_delete_terminal test_r40_cancel_terminal_counterexample test_r40_prepare_native_bridge test_r40_readonly_probe test_native_userns_owner
+        run: |
+          /usr/bin/python3 -I -B tests/test_r41_input_support_closure.py -v
+          PYTHONPATH=.:tests /usr/bin/python3 -B -m unittest -v test_r40_account_native_bridge test_r40_ordinary_account_bridge test_r40_cancel_terminal test_r40_model_delete_terminal test_r40_cancel_terminal_counterexample test_r40_prepare_native_bridge test_r40_readonly_probe test_native_userns_owner
       - name: Optional bounded engineering handoff; no source execution or approval
         run: |
           /usr/bin/python3 -I -B tests/test_engineering_source_v1.py -v
