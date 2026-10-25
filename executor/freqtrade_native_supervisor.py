@@ -439,6 +439,14 @@ class NativeSupervisor:
         record = self.consumer._authoritative(record)
         base = self.consumer.directory/record["package_sha256"]
         gate, snapshot = base/"control/entry_gate.json", None
+        cost_optional, cost_samples, snapshot_at, cost_buffer_bad = None, [], None, False
+        def remember_cost_response(*row):
+            nonlocal cost_buffer_bad
+            if (len(row) != 4 or type(row[1]) is not bytes or not 0 < len(row[1]) <= 50000
+                    or len(cost_samples) >= 3):
+                cost_buffer_bad = True  # Entire optional batch waits; never truncate an ACKed source.
+                return
+            cost_samples.append(row)
         prior = json.loads(_read(gate)) if gate.exists() else None
         stage = "runtime_inspect"
         try:
@@ -486,8 +494,13 @@ class NativeSupervisor:
             _need(alive, "native_actual_bootstrap_process_not_alive")
             stage = "native_sqlite_read"
             snapshot = collector(base/"state", record)
+            snapshot_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
             stage = "risk_control"
-            quotes = quote_source(record["pairs"])
+            # This sink only buffers the very same bounded raw HTTP response.
+            # Cost filesystem I/O is deferred until AFTER the old gate is saved.
+            quotes = (public_quotes(record["pairs"], observation_sink=remember_cost_response)
+                      if quote_source is public_quotes
+                      else quote_source(record["pairs"]))
             value = controller(snapshot, quotes, record, prior)
             for event in snapshot["events"]:
                 at = datetime.fromisoformat(event["order_at"])
@@ -520,6 +533,22 @@ class NativeSupervisor:
             with self.consumer.connect() as c:
                 c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?", (record["package_sha256"],))
         _atomic(gate, value)
+        if snapshot is not None and value.get("reconciliation") == "PASS" and not cost_buffer_bad:
+            try:
+                from executor.cost_quote_runtime_v2 import open_observer
+                cost_optional = open_observer(base, record)
+            except Exception:
+                pass  # ALL optional import/config/stat/open I/O follows the original saved gate.
+        if cost_optional is not None and snapshot is not None and value.get("reconciliation") == "PASS":
+            for row in cost_samples:
+                try:
+                    cost_optional.capture(*row)
+                except Exception:
+                    pass
+            try:
+                cost_optional.observe(snapshot, snapshot_at)
+            except Exception:
+                pass  # Cost cap/corruption cannot change the already saved risk gate.
         return {"control": value, "native_snapshot": snapshot, "live": False,
                 "stage_promotion": "NOT_PERFORMED"}
 

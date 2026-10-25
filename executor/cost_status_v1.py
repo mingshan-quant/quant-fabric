@@ -41,6 +41,11 @@ def collect(bucket, reader, run, observation, tables, events):
                 or type(events) is not list or len(events) > 256):
             _fault(bucket, 'COST_SOURCE_SCOPE_UNREADY')
             return
+        try:
+            from executor.cost_quote_status_v2 import collect as quote_collect
+            quote_collect(bucket, reader, run, observation, tables)
+        except Exception:
+            bucket['quote_v2_state'] = 'WAIT_OPTIONAL_HELPER'
         rows = list(bucket.get('items', []))
         seen = {x['event']['event_id'] for x in rows}
         for event in events:
@@ -104,7 +109,7 @@ def _fit(doc, compressed):
     return 'COST_BRANCH_CAPACITY_WAIT'
 
 
-def attach(doc, bucket, compressed=False):
+def _attach_v1(doc, bucket, compressed=False):
     """Optional top-level list, no changes to ROUND/signed package contracts.
 
     bucket=None only refits already attached costs after final route metadata.
@@ -152,3 +157,17 @@ def attach(doc, bucket, compressed=False):
         for key in KEYS:
             doc.pop(key, None)
         return 'COST_SOURCE_UNREADY'
+
+
+def attach(doc, bucket, compressed=False):
+    # Refit v1 FIRST even after route metadata. A larger v2 appendix must not
+    # consume v1's old byte allowance or cause its rows to be removed.
+    keys = ('cost_quote_observations_v2', 'cost_quote_status_v2')
+    previous = {k:doc.pop(k) for k in keys if k in doc}
+    state = _attach_v1(doc, bucket, compressed)
+    try:
+        from executor.cost_quote_status_v2 import attach as quote_attach
+        quote_attach(doc, bucket, compressed, _fits, previous)
+    except Exception:
+        pass  # Absence/UNKNOWN costs cannot alter old source or response behavior.
+    return state

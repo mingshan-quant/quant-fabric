@@ -5,6 +5,7 @@ with its existing batch intent. This module does not execute, upload, allocate
 funds, change the old history plan, or declare economic/holdout qualification.
 """
 from copy import deepcopy
+import json
 from pathlib import Path
 import re
 
@@ -109,25 +110,124 @@ def _source_key(root, param, expected=None):
     return semantic
 
 
+def _legacy_alias_seen(root, aliases, jobs, contexts):
+    """Classify each original row; one paired alias never erases old BTC rows.
+
+    Old unversioned rows with an independently identified old item retain the
+    original BTC-default contract. A row that could be a new paired item but
+    lacks its ref is unresolved, not permission to guess BTC or forget it.
+    """
+    if not aliases:
+        return set()
+    seen, covered = set(), set()
+    by_item = {}
+    for job in jobs:
+        by_item.setdefault(job.get("item"), []).append(job)
+    def consume(row, item=None):
+        if type(row) is not dict or row.get("param_id") not in aliases:
+            return
+        param = row["param_id"]
+        if item is None:
+            item = row.get("item")
+        if (type(item) is not str or not item.isdigit()
+                or row.get("item", item) != item):
+            raise ValueError("continuing_legacy_pair_item_unknown")
+        bound = row.get("input_binding", {})
+        if type(bound) is not dict:
+            raise ValueError("continuing_legacy_pair_binding_unknown")
+        ref = {}
+        for name in ("pair", "pair_context_id", "pair_context_manifest_sha256", "input_version", "historical_version"):
+            if name in row and name in bound and row[name] != bound[name]:
+                raise ValueError("continuing_legacy_pair_reference_conflict")
+            if name in row or name in bound:
+                ref[name] = row.get(name, bound.get(name))
+        versioned = (any(k in ref for k in ("pair_context_id", "pair_context_manifest_sha256"))
+                     or any(ref.get(k) for k in ("input_version", "historical_version")))
+        known_paired = [j for j in by_item.get(item, [])
+                        if "pair_context_id" in j or "pair_context_manifest_sha256" in j]
+        if known_paired and not versioned:
+            raise ValueError("continuing_legacy_pair_reference_missing")
+        pair = H.PAIRS[0]
+        if versioned:
+            import input_versions as I
+            request = dict(ref, stage=row.get("stage"), timerange=row.get("timerange"),
+                           candidate_hash=row.get("candidate_hash"))
+            identity = tuple(request.get(k) for k in ("pair", "pair_context_id", "pair_context_manifest_sha256",
+                "input_version", "historical_version", "stage", "timerange", "candidate_hash"))
+            if identity not in contexts:
+                contexts[identity] = I.resolve(root, request)
+            context = contexts[identity]
+            pairs = context["config"].get("exchange", {}).get("pair_whitelist")
+            if type(pairs) is not list or len(pairs) != 1 or pairs[0] not in H.PAIRS:
+                raise ValueError("continuing_legacy_pair_context_unknown")
+            pair = pairs[0]
+            if ref.get("pair", pair) != pair:
+                raise ValueError("continuing_legacy_pair_reference_conflict")
+            current = {"data_sha256": context["data_sha256"],
+                       "config_sha256": S.file_hash(context["config_path"]),
+                       "evaluation_sha256": S.digest(context["rules"])}
+            if any(k in bound and bound[k] != value for k, value in current.items()):
+                raise ValueError("continuing_legacy_pair_context_binding")
+            if any(any(j.get(k) != ref.get(k) for k in ("pair", "pair_context_id", "pair_context_manifest_sha256"))
+                   for j in known_paired):
+                raise ValueError("continuing_legacy_pair_reference_conflict")
+        elif ref.get("pair") not in (None, H.PAIRS[0]) or row.get("stage") not in {"IS", "OOS"}:
+            raise ValueError("continuing_legacy_pair_unresolved")
+        semantic = _source_key(root, param, bound.get("strategy_sha256", row.get("strategy_sha256")))
+        seen.add(H.candidate_identity_key(pair, semantic))
+        covered.add((param, row.get("stage"), row.get("timerange")))
+    for path in sorted(_safe(root, "items").glob("*/result.json")):
+        consume(S.load(_safe(root, str(path.relative_to(root)))), path.parent.name)
+    ledger = _safe(root, "records/qfthin_research.jsonl")
+    if ledger.exists():
+        with ledger.open(encoding="utf-8") as stream:
+            for line in stream:
+                row = json.loads(line)
+                if row.get("classification") == "RESEARCH_ITEM":
+                    consume(row)
+    expected = {row for row in S.legacy_attempts(root) if row[0] in aliases}
+    if covered != expected:
+        raise ValueError("continuing_legacy_pair_source_coverage_unknown")
+    return seen
+
+
 def _seen(root, jobs):
     seen = set()
     by_param = {}
+    paired_params, contexts = set(), {}
     for job in jobs:
         param = job["param_id"]
         expected = job.get("strategy_sha256")
         semantic = _source_key(root, param, expected)
-        key = H.candidate_identity_key(H.PAIRS[0], semantic)
-        if param in by_param and by_param[param] != key:
+        pair, index = H.PAIRS[0], param
+        if "pair_context_id" in job or "pair_context_manifest_sha256" in job:
+            import input_versions as I
+            identity = (job.get("pair_context_id"), job.get("pair_context_manifest_sha256"), job.get("pair"),
+                        job.get("stage"), job.get("timerange"))
+            if identity not in contexts:
+                contexts[identity] = I.resolve(root, job)
+            context = contexts[identity]
+            if (job.get("data_sha256") != context["data_sha256"]
+                    or job.get("config_sha256") != S.file_hash(context["config_path"])
+                    or job.get("evaluation_sha256") != S.digest(context["rules"])):
+                raise ValueError("continuing_prior_pair_context_binding")
+            pair, index = context["pair"], (param, context["pair"])
+            paired_params.add(param)
+        key = H.candidate_identity_key(pair, semantic)
+        if index != param and job.get("candidate_identity_key") not in (None, key):
+            raise ValueError("continuing_prior_pair_identity_conflict")
+        if index in by_param and by_param[index] != key:
             raise ValueError("continuing_prior_identity_conflict")
-        by_param[param] = key
+        by_param[index] = key
         seen.add(key)
         # An arbitrary lineage string never substitutes for the actual source.
         supplied = job.get("mechanism_semantic_sha256")
         if supplied is not None and supplied != semantic:
             raise ValueError("continuing_prior_semantic_binding")
     for param, _, _ in S.legacy_attempts(root):
-        if param not in by_param:
+        if param not in by_param and param not in paired_params:
             seen.add(H.candidate_identity_key(H.PAIRS[0], _source_key(root, param)))
+    seen.update(_legacy_alias_seen(root, paired_params, jobs, contexts))
     return seen
 
 

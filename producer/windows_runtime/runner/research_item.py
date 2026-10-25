@@ -315,7 +315,7 @@ def main():
     context = I.resolve(ROOT, reserved)
     BASE_CFG = str(context["config_path"])
     # Per-item derivative configuration cannot overwrite another input's double-cost basis.
-    CFG_2X = str(Path(ROOT)/"items"/args.item/"config_cost2x.json") if context["input_version"] or HISTORICAL_JOB else str(Path(ROOT)/"config/qfthin_bt_2x.json")
+    CFG_2X = str(Path(ROOT)/"items"/args.item/"config_cost2x.json") if context["input_version"] or HISTORICAL_JOB or context.get("pair_context_id") else str(Path(ROOT)/"config/qfthin_bt_2x.json")
     cfg, rules = context["config"], context["rules"]
     DATA_DIR = cfg["datadir"]
     strategy_path = Path(ROOT)/("strategies/qfthin_%s.py" % args.param.lower())
@@ -323,6 +323,9 @@ def main():
                      "config_sha256": S.file_hash(BASE_CFG), "evaluation_sha256": S.digest(rules)}
     if context["input_version"]:
         INPUT_BINDING["input_version"] = context["input_version"]
+    if context.get("pair_context_id"):
+        INPUT_BINDING.update({key: context[key] for key in
+            ("pair", "pair_context_id", "pair_context_manifest_sha256")})
     if HISTORICAL_JOB:
         INPUT_BINDING["historical_version"] = HISTORICAL_JOB["historical_version"]
         INPUT_BINDING["history_protocol"] = "R41-history-v1"
@@ -352,6 +355,8 @@ def main():
                "generated_at_utc": utcnow(), "input_binding": INPUT_BINDING, "engine_version": version,
                "candidate_hash": reserved["candidate_hash"] if reserved else None,
                "fees": {"declared": fee1, "doubled": fee2}, "runs": [], "walk_forward": []}
+        if context.get("pair_context_id"):
+            rec.update({key: context[key] for key in ("pair", "pair_context_id", "pair_context_manifest_sha256")})
         stages = [("main", BASE_CFG, args.timerange), ("cost2x", CFG_2X, args.timerange)]
         history_folds = None
         if HISTORICAL_JOB:

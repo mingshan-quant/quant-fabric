@@ -20,8 +20,9 @@ import l0_run_files_v1 as F
 
 VERSION = "R41-original-loop-L0-v1"
 LIMITS = {"wall_seconds": 300, "cpu_seconds": 400}
-RUNNER_SHA256 = "2d7bb268f1dc31441f355bc0c727ebae38b93b2fa08c670f11e89c578f4ced4f"
+RUNNER_SHA256 = "0efb90b5c2c242fa76fdc66dadde329b0dd122b4e6d03fe902240a7caa670e8e"
 DOWNSTREAM_SELECTOR_SHA256 = "34fd4931b4e049f1ae61edf4a8b670a08f506e28561d30b7e2f9ff04af4fa8aa"
+PAIR_SELECTOR_SHA256 = "b7ab03736859b41e174b7caa43bc7dfc83050e4e2e4545c08fcf1466b559c0ed"
 DATA = {
     "BTC/USDT:USDT": (725101, "fa4c7658a976515cc5bed023d5d5329942544e0f1a93e47ea3f54065d2e346c5"),
     "ETH/USDT:USDT": (717342, "892cb5401c5d6605ee71a53852d981bec8065472525001a5e34c0a129266bc95"),
@@ -274,6 +275,14 @@ def _specs(proposal, seen):
     body = proposal["proposal"]
     values = []
     for item in body["candidates"]:
+        pair = item.get("pair", H.PAIRS[0])
+        explicit = any(k in item for k in ("pair_context_id", "pair_context_manifest_sha256"))
+        if pair not in H.PAIRS or (pair != H.PAIRS[0] and not explicit):
+            raise ValueError("l0_pair_context_not_frozen")
+        if explicit and (pair not in H.PAIRS[1:] or any(type(item.get(k)) is not str
+                or not H.HEX.fullmatch(item[k]) for k in ("pair_context_id", "pair_context_manifest_sha256", "source_sha256"))
+                or item["native_mechanism_pair_key"] != H.candidate_identity_key(pair, item["native_mechanism_semantic_sha256"])):
+            raise ValueError("l0_pair_context_identity")
         if item["native_mechanism_pair_key"] in seen:
             continue
         row = deepcopy(item["frozen_row"])
@@ -283,7 +292,21 @@ def _specs(proposal, seen):
                            str(row["minimal_roi"]), str(row["stoploss"])],
             "continuing_plan_id": proposal["proposal_sha256"], "research_purpose": "DEVELOPMENT_ONLY",
             "mechanism_semantic_sha256": item["native_mechanism_semantic_sha256"]})
+        if explicit:
+            values[-1].update({k:item[k] for k in
+                ("pair", "pair_context_id", "pair_context_manifest_sha256", "source_sha256")})
+        elif body.get("kind") not in (None, "L0_INFORMED_BTC_DEVELOPMENT_PROPOSAL"):
+            values[-1]["source_sha256"] = item["source_sha256"]
     return values
+
+
+def _terminal_pair_key(job):
+    pair = H.PAIRS[0]
+    if any(k in job for k in ("pair_context_id", "pair_context_manifest_sha256")):
+        pair = job.get("pair")
+        if pair not in H.PAIRS[1:]:
+            raise ValueError("l0_terminal_pair_identity")
+    return H.candidate_identity_key(pair, job.get("mechanism_semantic_sha256", ""))
 
 
 def _downstream_module(root):
@@ -345,6 +368,100 @@ def _downstream_sources(root, pointer, proposal, original_selector, sources):
     return dict(sources, l0_downstream_policy_manifest=S.file_hash(path))
 
 
+def _pair_selector_module(root):
+    """Load one fixed installed extension; its V2 import is pinned beforehand."""
+    path = F._path(root, "producer/l0_pair_selector_v1.py")
+    if not path.is_file():
+        return None
+    raw = F._file(path)
+    if L._hash(raw) != PAIR_SELECTOR_SHA256:
+        raise ValueError("l0_pair_selector_source_pin")
+    if _downstream_module(root) is None:
+        raise ValueError("l0_pair_selector_BTC_V2_missing")
+    name = "l0_pair_selector_v1"
+    if name in sys.modules:
+        module = sys.modules[name]
+        origin = getattr(getattr(module, "__spec__", None), "origin", None)
+        if (not getattr(module, "__file__", None) or not origin
+                or Path(module.__file__).resolve() != path.resolve()
+                or Path(origin).resolve() != path.resolve()):
+            raise ValueError("l0_pair_selector_installed_origin")
+        return module
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ValueError("l0_pair_selector_installed_origin")
+    module = importlib.util.module_from_spec(spec)
+    exec(compile(raw, str(path), "exec"), module.__dict__)
+    sys.modules[name] = module
+    return module
+
+
+def _pair_policy(root, original_selector):
+    module = _pair_selector_module(root)
+    if module is None:
+        return None, None, None
+    v2 = _downstream_module(root)
+    policy = module.freeze_policy(original_selector, v2.freeze_policy(original_selector))
+    relative = "freeze/l0/selectors/pairs-v1/" + policy["policy_sha256"] + ".json"
+    _freeze(root, policy, relative)
+    return module, policy, relative
+
+
+def _pair_sources(root, proposal, original_selector, sources):
+    if proposal.get("kind") != "L0_PAIR_SELECTOR_V1_PROPOSAL":
+        return _downstream_sources(root, None, proposal, original_selector, sources)
+    module = _pair_selector_module(root)
+    if module is None:
+        raise ValueError("l0_active_pair_policy_identity")
+    v2 = _downstream_module(root)
+    policy = module.freeze_policy(original_selector, v2.freeze_policy(original_selector))
+    relative = "freeze/l0/selectors/pairs-v1/" + policy["policy_sha256"] + ".json"
+    if (proposal.get("policy_sha256") != policy["policy_sha256"]
+            or F._file(F._path(root, relative)) != L._raw(policy) + b"\n"):
+        raise ValueError("l0_active_pair_policy_identity")
+    return dict(sources, l0_pair_policy_manifest=S.file_hash(F._path(root, relative)))
+
+
+def _pair_next(root, state, original_selector, *, parent, basis, seen):
+    """Forward switch at a closed plan, under the original Core transaction."""
+    if not F._path(root, "producer/l0_pair_selector_v1.py").is_file():
+        return None, None
+    import input_versions as I
+    import continuing_plan as C
+    if not C._authorized(root, state):
+        raise ValueError("l0_pair_original_authority")
+    module, policy, relative = _pair_policy(root, original_selector)
+    if module is None:
+        return None, None
+    lineage = {"parent_scope_sha256": S.digest(C.RULE), "parent_plan_id": parent,
+        "l0_run_id": state["l0_refinement"]["run_id"], "selector_version": module.VERSION,
+        "selector_sha256": policy["policy_sha256"]}
+    bases, refs, waiting = {H.PAIRS[0]: basis}, {}, {}
+    for pair in H.PAIRS[1:]:
+        try:
+            context = I.freeze_pair_context_locked(root, state, pair, lineage)
+            refs[pair] = {k: context[k] for k in
+                ("pair", "pair_context_id", "pair_context_manifest_sha256")}
+            rules = context["rules"]
+            bases[pair] = {"pair": pair, "timeframe": "1h", "timerange": H.IS_RANGE,
+                "engine_version": rules["engine"]["version_expected"],
+                "data_sha256": context["data_sha256"],
+                "config_sha256": context["manifest"]["config_sha256"],
+                "evaluation_sha256": S.digest(rules), "costs_sha256": S.digest(rules["costs"])}
+        except (ValueError, FileNotFoundError) as exc:
+            # A missing/invalid pair stays unavailable, never borrows BTC inputs.
+            reason = str(exc)
+            waiting[pair] = reason if len(reason) <= 160 else type(exc).__name__
+    if waiting:
+        state["pair_context_wait"] = waiting
+    else:
+        state.pop("pair_context_wait", None)
+    result = module.propose(root, state, policy, actual_parent_plan_id=parent,
+        seen_native_pair_keys=seen, supply=S, history=H,
+        basis_by_pair=bases, pair_context_refs=refs)
+    return result, relative
+
+
 def options(root, state, *, basis, rules, sources, seen):
     """Called only after original C grid is exhausted, under its existing lock."""
     parent = state.get("continuing_research", {}).get("plan_id")
@@ -362,15 +479,27 @@ def options(root, state, *, basis, rules, sources, seen):
         previous = F._json(F._path(root, "freeze/l0/plans/" + last + ".json"))
         if previous.get("proposal_sha256") != last or L._hash(previous.get("proposal")) != last:
             raise ValueError("l0_active_proposal_identity")
-        if previous["proposal"].get("basis") != basis or previous["proposal"].get("l0_run_id") != run_id:
+        paired = previous["proposal"].get("kind") == "L0_PAIR_SELECTOR_V1_PROPOSAL"
+        previous_basis = previous["proposal"].get("basis")
+        if paired:
+            previous_basis = previous["proposal"].get("basis_by_pair", {}).get(H.PAIRS[0])
+            if previous_basis is not None:
+                module = _pair_selector_module(root)
+                if module is None or module._basis(H.PAIRS[0], basis, H) != previous_basis:
+                    raise ValueError("l0_active_BTC_basis_changed")
+        if (not paired and previous_basis != basis) or previous["proposal"].get("l0_run_id") != run_id:
             raise ValueError("l0_active_basis_changed")
+        if paired:
+            # Completion does not erase the old policy's provenance requirement.
+            # Verify before any next-plan helper could create a policy file.
+            _pair_sources(root, previous["proposal"], selector, sources)
         remaining = _specs(previous, seen)
         if remaining:
             projected_sources = dict(sources, l0_plan_manifest=S.file_hash(
                 F._path(root, "freeze/l0/plans/" + last + ".json")))
-            return remaining, rules, _downstream_sources(root, pointer, previous["proposal"], selector, projected_sources)
+            return remaining, rules, _pair_sources(root, previous["proposal"], selector, projected_sources)
         expected = {row["native_mechanism_pair_key"] for row in previous["proposal"]["candidates"]}
-        terminal = {H.candidate_identity_key(H.PAIRS[0], job.get("mechanism_semantic_sha256", ""))
+        terminal = {_terminal_pair_key(job)
             for job in state["supply"]["jobs"] if job.get("continuing_plan_id") == last
             and job.get("status") in {"PACKAGED", "FAILED"}}
         if not expected <= terminal:
@@ -379,9 +508,15 @@ def options(root, state, *, basis, rules, sources, seen):
             pointer.update(closed_plan_count=int(pointer.get("closed_plan_count", 0)) + 1,
                            last_closed_plan=last)
         parent = last
-    proposed = R.select_next(F.result_rows(root, run_id,legacy_proof=pointer,supply=S), selector, seen_native_pair_keys=seen,
-        supply=S, history=H, actual_parent_plan_id=parent, basis=basis,
-        l0_run_id=run_id, source_kind="PRODUCTION_HISTORY")
+    pair_policy = None
+    proposed = None
+    if last:
+        proposed, pair_policy = _pair_next(root, state, selector,
+            parent=parent, basis=basis, seen=seen)
+    if proposed is None:
+        proposed = R.select_next(F.result_rows(root, run_id,legacy_proof=pointer,supply=S), selector, seen_native_pair_keys=seen,
+            supply=S, history=H, actual_parent_plan_id=parent, basis=basis,
+            l0_run_id=run_id, source_kind="PRODUCTION_HISTORY")
     downstream_policy = None
     if proposed.get("state") == "INSUFFICIENT_UNTRIED_BTC_L0_SIGNALS":
         # This is a new, explicit selection hypothesis; never alter the old
@@ -403,4 +538,6 @@ def options(root, state, *, basis, rules, sources, seen):
     updated_sources = dict(sources, l0_plan_manifest=S.file_hash(F._path(root, rel)))
     if downstream_policy is not None:
         updated_sources["l0_downstream_policy_manifest"] = S.file_hash(F._path(root, downstream_policy))
+    if pair_policy is not None:
+        updated_sources["l0_pair_policy_manifest"] = S.file_hash(F._path(root, pair_policy))
     return _specs(proposed, seen), rules, updated_sources
