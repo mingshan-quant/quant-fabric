@@ -295,6 +295,96 @@ def continuing_runtime_component(repo, commit):
     return result
 
 
+L0_RUNTIME_ARTIFACT = "l0_runtime_component_v1.zip"
+L0_RUNTIME_BASE = "3e24563e2249b0027dd6cf2db8460a5cb7230a04"
+L0_RUNTIME_FILES = {
+    "producer/continuing_plan.py": "producer/windows_runtime/producer/continuing_plan.py",
+    "runner/research_item.py": "producer/windows_runtime/runner/research_item.py",
+    "producer/continuing_l0.py": "producer/windows_runtime/producer/continuing_l0.py",
+    "producer/l0_vectorized_v1.py": "producer/l0_vectorized_v1.py",
+    "producer/l0_refinement_v1.py": "producer/l0_refinement_v1.py",
+    "producer/l0_run_files_v1.py": "producer/l0_run_files_v1.py",
+}
+
+
+def l0_runtime_component(repo, commit):
+    """Six named files, two exact CAS replacements and four new helpers.
+
+    This is custody only. The original writer must stop its own old loop at a
+    no-child boundary, verify all old pins, smoke and retain code-only rollback.
+    There is no caller-selected path, state rewrite or automatic installation.
+    """
+    if type(commit) is not str or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("fixed_commit_required")
+    repo = Path(repo).resolve(strict=True)
+    def git(*args):
+        return subprocess.check_output(["git", "--no-replace-objects", *args],
+                                       cwd=repo, stderr=subprocess.PIPE)
+    for identity in (commit, L0_RUNTIME_BASE):
+        if git("cat-file", "-t", identity).strip() != b"commit":
+            raise ValueError("l0_component_commit_required")
+    if subprocess.run(["git", "--no-replace-objects", "merge-base", "--is-ancestor", L0_RUNTIME_BASE, commit],
+                      cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.PIPE).returncode:
+        raise ValueError("l0_component_base_not_ancestor")
+    def source(identity, path):
+        tree = git("ls-tree", "--full-tree", "-z", identity, "--", path).split(b"\0")
+        if len(tree) != 2 or tree[1] or b"\t" not in tree[0]:
+            raise ValueError("l0_component_regular_blob")
+        header, name = tree[0].split(b"\t", 1)
+        fields = header.split()
+        if len(fields) != 3 or fields[0] not in (b"100644", b"100755") or fields[1] != b"blob" or name != path.encode():
+            raise ValueError("l0_component_regular_blob")
+        raw = git("cat-file", "blob", fields[2].decode())
+        if not 0 < len(raw) <= 50_000:
+            raise ValueError("l0_component_source_bound")
+        if hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest().encode() != fields[2]:
+            raise ValueError("l0_component_source_identity")
+        return raw
+    files, pins = {}, {}
+    for target, path in L0_RUNTIME_FILES.items():
+        raw = source(commit, path)
+        old = source(L0_RUNTIME_BASE, path) if target in {
+            "producer/continuing_plan.py", "runner/research_item.py"} else None
+        if old is None and git("ls-tree", "--full-tree", "-z", L0_RUNTIME_BASE, "--", path):
+            raise ValueError("l0_component_new_path_already_exists")
+        files[target] = raw
+        pins[target] = {"git_relative_path": path, "bytes": len(raw),
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "operation": "create_if_absent" if old is None else "replace_cas",
+            "old_bytes": len(old) if old else None,
+            "old_sha256": hashlib.sha256(old).hexdigest() if old else None,
+            "allow_same_bytes": True}
+    dependencies = {}
+    for name in ("supply_core.py", "historical_research_v1.py", "throughput.py"):
+        path = "producer/windows_runtime/producer/" + name
+        raw, old = source(commit, path), source(L0_RUNTIME_BASE, path)
+        if raw != old:
+            raise ValueError("l0_component_native_dependency_changed:" + name)
+        dependencies["producer/" + name] = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+    manifest = {"schema_version": 1, "component_id": "l0_runtime_v1",
+        "artifact_name": L0_RUNTIME_ARTIFACT, "source_commit": commit,
+        "previous_source_commit": L0_RUNTIME_BASE, "stage": "FIXED_COMPONENT_NOT_FIELD_ADOPTION",
+        "files": pins, "unchanged_dependencies": dependencies,
+        "adoption": "ORIGINAL_SINGLE_WRITER_NO_CHILD_ALL_PINS_CAS",
+        "calibration": {"wall_seconds": 300, "conservative_cpu_seconds": 400,
+            "minimum_memory_headroom_percent": 25, "windows_job_hard_cap": "NOT_YET_MEASURED_OR_ADOPTED"},
+        "rollback": "CODE_ONLY; preserve all D results/state/charges/keys/outbox and unknown exits",
+        "protected": ["214", "Host", "Guard", "native_bot", "all_financial_switches"]}
+    files["COMPONENT_MANIFEST.json"] = raw_json(manifest)
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, raw in sorted(files.items()):
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = 0o100600 << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, raw)
+    raw = output.getvalue()
+    if not 0 < len(raw) <= 50_000:
+        raise ValueError("l0_component_artifact_bound")
+    return raw
+
+
 def build(repo, out, commit, compatibility_raw):
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("fixed_commit_required")

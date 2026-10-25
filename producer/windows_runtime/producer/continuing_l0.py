@@ -1,0 +1,325 @@
+"""L0 refinement in the original C/core-lock transaction; no second dispatcher.
+
+The FT child calculates bounded D records. This parent alone owns state and
+lets the existing replenish intent reserve native jobs after a complete chain.
+Unknown exits stop this branch; old history, charges and outbox remain intact.
+"""
+from copy import deepcopy
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+
+import supply_core as S
+import historical_research_v1 as H
+import l0_vectorized_v1 as L
+import l0_refinement_v1 as R
+import l0_run_files_v1 as F
+
+VERSION = "R41-original-loop-L0-v1"
+LIMITS = {"wall_seconds": 300, "cpu_seconds": 400}
+RUNNER_SHA256 = "2d7bb268f1dc31441f355bc0c727ebae38b93b2fa08c670f11e89c578f4ced4f"
+DATA = {
+    "BTC/USDT:USDT": (725101, "fa4c7658a976515cc5bed023d5d5329942544e0f1a93e47ea3f54065d2e346c5"),
+    "ETH/USDT:USDT": (717342, "892cb5401c5d6605ee71a53852d981bec8065472525001a5e34c0a129266bc95"),
+    "BNB/USDT:USDT": (594028, "6a0b973b3ce320c560815db1af28fb2fcb25f03b09a91c3e4b17b3952e99eb10"),
+}
+
+
+def _put(root, state):
+    if len(S.canonical(state.get("l0_refinement", {}))) > 2048:
+        raise ValueError("l0_pointer_bound")
+    R.check_state_bound(state)
+    S.save_state(root, state)
+
+
+def _freeze(root, value, relative):
+    path = F._path(root, relative)
+    raw = L._raw(value) + b"\n"
+    if len(raw) > 50_000:
+        raise ValueError("l0_freeze_bound")
+    S.exclusive(path, raw)
+    return relative
+
+
+def _inputs(plan):
+    value = {"schema_version": 1, "plan_sha256": plan["plan_sha256"],
+             "source_kind": "PRODUCTION_HISTORY", "as_of_ms": L.IS_END, "data": {}}
+    for pair, (size, digest) in DATA.items():
+        value["data"][pair] = {"storage": "FT_USERDATA", "format": "JSON",
+            "path": "futures/" + pair.split("/")[0] + "_USDT_USDT-1h-futures.json",
+            "bytes": size, "sha256": digest}
+    return F.manifest(value, plan)
+
+
+def _runtime(python):
+    """One bounded metadata probe of the already installed FT interpreter."""
+    if os.name != "nt":
+        raise ValueError("l0_windows_runtime_not_verified")
+    import psutil
+    code = ("import json,sys,psutil,freqtrade;"
+            "print(json.dumps({'version':freqtrade.__version__,'executable':sys.executable,"
+            "'base_executable':sys._base_executable,'actual_executable':psutil.Process().exe()}))")
+    probe = subprocess.run([python, "-c", code], capture_output=True, timeout=8,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if probe.returncode != 0 or len(probe.stdout) > 4096:
+        raise ValueError("l0_ft_metadata_probe_failed")
+    value = json.loads(probe.stdout)
+    if (value.get("version") != "2026.9"
+            or not os.path.samefile(value["executable"], F.FT_LAUNCHER)
+            or not os.path.samefile(value["base_executable"], value["actual_executable"])):
+        raise ValueError("l0_ft_metadata_identity")
+    return {"owner_executable": psutil.Process().exe(),
+            "launcher_executable": python, "base_executable": value["actual_executable"]}
+
+
+def _runner(root):
+    path = F._path(root, "runner/research_item.py")
+    if RUNNER_SHA256 is None or L._hash(F._file(path)) != RUNNER_SHA256:
+        raise ValueError("l0_runner_source_pin")
+    spec = importlib.util.spec_from_file_location("qf_l0_original_runner", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.ROOT = str(root)
+    module.HISTORICAL_JOB = None
+    return module
+
+
+def _settled_blocks(directory):
+    header = F._json(directory / "RUN.json")
+    if type(header) is not dict:
+        raise ValueError("l0_wait_run_identity")
+    expected = F.experiment(header["plan"], header["inputs"], header["selector"])
+    if header.get("run_id") != directory.name or {k: header[k] for k in ("run_id", "identity")} != expected:
+        raise ValueError("l0_wait_run_identity")
+    intents, results = list(directory.glob("block-*.intent.json")), list(directory.glob("block-*.result.json"))
+    count = len(intents)
+    if ({p.name for p in intents} != {"block-%05d.intent.json" % i for i in range(count)}
+            or {p.name for p in results} != {"block-%05d.result.json" % i for i in range(count)}):
+        raise ValueError("l0_unknown_or_gapped_blocks_no_recompute")
+    import itertools
+    chain, index, processed = L._hash(header), 0, 0
+    for pair in L.PAIRS:
+        stream = (row for row in L.candidates(header["plan"]) if row["pair"] == pair)
+        while True:
+            chunk = list(itertools.islice(stream, F.BLOCK_SIZE))
+            if not chunk or index == count:
+                break
+            a = F._json(directory / ("block-%05d.intent.json" % index))
+            b = F._json(directory / ("block-%05d.result.json" % index))
+            target = {"run_id": directory.name, "block_index": index, "previous_sha256": chain,
+                      "candidate_ids": [row["candidate_id"] for row in chunk]}
+            if (type(b) is not dict or a != target or b.get("intent_sha256") != L._hash(a)
+                    or b.get("result_sha256") != L._hash(b.get("result"))
+                    or type(b.get("result")) is not dict
+                    or [row["candidate_id"] for row in b["result"]["results"]] != target["candidate_ids"]):
+                raise ValueError("l0_committed_block_binding")
+            chain = b["result_sha256"]
+            processed += len(chunk)
+            index += 1
+        if index == count:
+            break
+    if index != count:
+        raise ValueError("l0_wait_block_count")
+    return processed
+
+
+def _log(path):
+    path = Path(path)
+    stat = path.lstat()
+    if path.is_symlink() or not path.is_file() or stat.st_nlink != 1 or not 0 <= stat.st_size <= 65_536:
+        raise ValueError("l0_attempt_log_bound")
+    raw = path.read_bytes()
+    if len(raw) != stat.st_size or path.stat().st_mtime_ns != stat.st_mtime_ns:
+        raise ValueError("l0_attempt_log_changed")
+    return raw
+
+
+def _wait_status(path, run_id):
+    try:
+        value = json.loads(_log(path).decode("utf-8").splitlines()[-1])
+    except (IndexError, ValueError):
+        raise ValueError("l0_explicit_wait_missing")
+    if (type(value) is not dict or value.get("state") != "WAIT_RESOURCE"
+            or value.get("run_id") != run_id or type(value.get("processed")) is not int):
+        raise ValueError("l0_explicit_wait_missing")
+    return value
+
+
+def _archive_safe_wait(root, path, receipt):
+    """Only an explicit settled WAIT may resume remaining blocks, never unknown work."""
+    result = receipt.get("result", {})
+    if (receipt.get("status") != "EXITED" or result.get("exit_code") != 0
+            or result.get("timed_out") or result.get("resource_stop")
+            or not receipt.get("pid") or not receipt.get("born")
+            or S.process_alive(receipt["pid"], receipt["born"]) is not False):
+        raise ValueError("l0_prior_exit_unknown_or_failed_no_recompute")
+    last = _wait_status(path.parent / "l0.stdout.txt", path.parent.name)
+    if last["processed"] != _settled_blocks(path.parent):
+        raise ValueError("l0_wait_processed_prefix_changed")
+    raw = F._file(path)
+    archive = path.parent / "attempts" / L._hash(raw)
+    for name in ("l0.execution.json", "l0.stdout.txt", "l0.stderr.txt"):
+        source = path.parent / name
+        data = _log(source)
+        S.exclusive(archive / name, data)
+    if F._file(path) != raw:
+        raise ValueError("l0_wait_receipt_changed")
+    return L._hash(raw)
+
+
+def _calibrate(root, state, plan, inputs, selector):
+    exp = F.experiment(plan, inputs, selector)
+    run_id = exp["run_id"]
+    directory = F._path(root, "items/l0/" + run_id)
+    directory.mkdir(parents=True, exist_ok=True)
+    pointer = state.setdefault("l0_refinement", {})
+    if pointer.get("run_id") not in (None, run_id):
+        raise ValueError("l0_previous_run_identity_changed")
+    runner = _runner(root)
+    runner.INPUT_BINDING = {"kind": VERSION, "run_id": run_id}
+    prefix = "freeze/l0/" + run_id + "/"
+    files = [_freeze(root, obj, prefix + name) for obj, name in
+             ((plan, "plan.json"), (inputs, "inputs.json"), (selector, "selector.json"))]
+    args = [str(F._path(root, "producer/l0_run_files_v1.py")), "--root", str(root),
+            "--plan", files[0], "--inputs", files[1], "--selector", files[2], "--delegated"]
+    binding = S.digest({"argv": args, "python": runner.PY,
+                        "input_binding": runner.INPUT_BINDING, "auxiliary_limits": LIMITS})
+    path = directory / "l0.execution.json"
+    old = S.load(path, {})
+    summary_path = directory / "SUMMARY.json"
+    if summary_path.exists():
+        # A scientific summary is not a process-exit receipt. Preserve an
+        # unknown/live invocation rather than scheduling beside its old child.
+        if (old.get("binding") != binding or old.get("status") != "EXITED"
+                or old.get("result", {}).get("exit_code") != 0
+                or old["result"].get("resource_stop") or old["result"].get("timed_out")
+                or not old.get("pid") or not old.get("born")
+                or S.process_alive(old["pid"], old["born"]) is not False):
+            raise ValueError("l0_complete_summary_without_confirmed_exit")
+        for _ in F.result_rows(root, run_id):
+            pass
+        pointer.update(run_id=run_id, state="COMPLETE", summary_sha256=S.file_hash(summary_path),
+                       execution_sha256=S.file_hash(path))
+        _put(root, state)
+        return run_id
+    if old:
+        if old.get("binding") != binding:
+            raise ValueError("l0_invocation_changed")
+        saved = _archive_safe_wait(root, path, old)
+        pointer.update(state="RESUME_SETTLED_WAIT", resume_receipt_sha256=saved)
+        _put(root, state)  # Durable transition before replacing the receipt pointer.
+        if S.file_hash(path) != saved:
+            raise ValueError("l0_wait_receipt_changed")
+        path.unlink()
+    elif pointer.get("attempt") or pointer.get("execution_receipt"):
+        # A lost STARTING/RUNNING receipt is uncertain work, not first launch.
+        saved = pointer.get("resume_receipt_sha256")
+        if pointer.get("state") != "RESUME_SETTLED_WAIT" or not R._hex(saved):
+            raise ValueError("l0_missing_prior_receipt_no_recompute")
+        archived = directory / "attempts" / saved / "l0.execution.json"
+        prior = F._json(archived)
+        if (S.file_hash(archived) != saved or prior.get("binding") != binding
+                or prior.get("status") != "EXITED" or prior.get("result", {}).get("exit_code") != 0
+                or prior["result"].get("timed_out") or prior["result"].get("resource_stop")
+                or not prior.get("pid") or not prior.get("born")
+                or S.process_alive(prior["pid"], prior["born"]) is not False):
+            raise ValueError("l0_resume_archive_identity")
+        status = _wait_status(archived.parent/"l0.stdout.txt", run_id)
+        if status["processed"] != _settled_blocks(directory):
+            raise ValueError("l0_wait_processed_prefix_changed")
+    import psutil
+    pointer.update(run_id=run_id, state="CHILD_STARTING", parent_pid=os.getpid(),
+        parent_born=psutil.Process().create_time(), runtime_identity=_runtime(runner.PY),
+        execution_receipt={"relative": "items/l0/" + run_id + "/l0.execution.json",
+                           "binding": binding, "sha256": None},
+        attempt=int(pointer.get("attempt", 0)) + 1)
+    pointer.pop("resume_receipt_sha256", None)
+    _put(root, state)  # Before any Popen; original owner holds both original locks.
+    def running(receipt_path, receipt):
+        if receipt_path != path or receipt.get("binding") != binding:
+            raise ValueError("l0_spawn_receipt_wrong_binding")
+        pointer["execution_receipt"]["sha256"] = S.file_hash(path)
+        _put(root, state)
+    result = runner.run_freqtrade(args, "l0", str(directory),
+        auxiliary_limits=LIMITS, on_running=running)
+    pointer["execution_sha256"] = S.file_hash(path)
+    if result.get("exit_code") != 0 or result.get("resource_stop") or result.get("timed_out"):
+        pointer.update(state="RECONCILE_REQUIRED", reason="l0_failed_or_unknown_no_recompute")
+        _put(root, state)
+        raise ValueError("l0_failed_or_unknown_no_recompute")
+    if not summary_path.exists():
+        # Valid WAIT can resume only via the explicitly checked archive above.
+        pointer.update(state="WAIT_RESOURCE", reason="l0_no_complete_summary")
+        _put(root, state)
+        return None
+    for _ in F.result_rows(root, run_id):
+        pass
+    pointer.update(state="COMPLETE", summary_sha256=S.file_hash(summary_path))
+    _put(root, state)
+    return run_id
+
+
+def _specs(proposal, seen):
+    body = proposal["proposal"]
+    values = []
+    for item in body["candidates"]:
+        if item["native_mechanism_pair_key"] in seen:
+            continue
+        row = deepcopy(item["frozen_row"])
+        values.append({"legacy_param_id": item["param_id"], "reuse_param_id": item["param_id"],
+            "family": item["family"], "row": row, "stage": "IS", "timerange": H.IS_RANGE,
+            "coordinate": [item["family"], str(row["ema_fast"]), str(row["ema_slow"]),
+                           str(row["minimal_roi"]), str(row["stoploss"])],
+            "continuing_plan_id": proposal["proposal_sha256"], "research_purpose": "DEVELOPMENT_ONLY",
+            "mechanism_semantic_sha256": item["native_mechanism_semantic_sha256"]})
+    return values
+
+
+def options(root, state, *, basis, rules, sources, seen):
+    """Called only after original C grid is exhausted, under its existing lock."""
+    parent = state.get("continuing_research", {}).get("plan_id")
+    R.check_parent_terminal(state, actual_parent_plan_id=parent)
+    F.load_native(root)  # Actual unchanged S/H/T, not caller-provided replacements.
+    import continuing_plan as C
+    plan = L.freeze_plan(limit=10_000, mode="PRODUCTION_HISTORY")
+    selector = R.freeze_selector(S.digest(C.RULE))
+    run_id = _calibrate(root, state, plan, _inputs(plan), selector)
+    if run_id is None:
+        return [], rules, sources
+    pointer = state["l0_refinement"]
+    last = pointer.get("active_proposal")
+    if last:
+        previous = F._json(F._path(root, "freeze/l0/plans/" + last + ".json"))
+        if previous.get("proposal_sha256") != last or L._hash(previous.get("proposal")) != last:
+            raise ValueError("l0_active_proposal_identity")
+        if previous["proposal"].get("basis") != basis or previous["proposal"].get("l0_run_id") != run_id:
+            raise ValueError("l0_active_basis_changed")
+        remaining = _specs(previous, seen)
+        if remaining:
+            return remaining, rules, dict(sources, l0_plan_manifest=S.file_hash(
+                F._path(root, "freeze/l0/plans/" + last + ".json")))
+        expected = {row["native_mechanism_pair_key"] for row in previous["proposal"]["candidates"]}
+        terminal = {H.candidate_identity_key(H.PAIRS[0], job.get("mechanism_semantic_sha256", ""))
+            for job in state["supply"]["jobs"] if job.get("continuing_plan_id") == last
+            and job.get("status") in {"PACKAGED", "FAILED"}}
+        if not expected <= terminal:
+            raise ValueError("l0_current_plan_not_terminal")
+        if pointer.get("last_closed_plan") != last:
+            pointer.update(closed_plan_count=int(pointer.get("closed_plan_count", 0)) + 1,
+                           last_closed_plan=last)
+        parent = last
+    proposed = R.select_next(F.result_rows(root, run_id), selector, seen_native_pair_keys=seen,
+        supply=S, history=H, actual_parent_plan_id=parent, basis=basis,
+        l0_run_id=run_id, source_kind="PRODUCTION_HISTORY")
+    if proposed.get("state") != "PROPOSAL_ONLY_NOT_RESERVED":
+        pointer.update(state="WAIT_L0_SCOPE_EXHAUSTED", reason=proposed["state"])
+        _put(root, state)
+        return [], rules, sources
+    rel = "freeze/l0/plans/" + proposed["proposal_sha256"] + ".json"
+    _freeze(root, proposed, rel)
+    pointer.update(active_proposal=proposed["proposal_sha256"], state="NATIVE_PLAN_ACTIVE")
+    state.pop("continuing_wait", None)
+    _put(root, state)
+    return _specs(proposed, seen), rules, dict(sources, l0_plan_manifest=S.file_hash(F._path(root, rel)))

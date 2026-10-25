@@ -46,6 +46,7 @@ ARTIFACT_NAMES = frozenset({
     "feedback_state_component_v1.zip",
     "history_runtime_component_v1.zip",
     "continuing_runtime_component_v1.zip",
+    "l0_runtime_component_v1.zip",
     "OPERATING_SOP.md", "START_HERE.md", "PROJECT_EXPERIENCE.md",
     "board.py", "view_contract.py", "board_release_v1.json",
 })

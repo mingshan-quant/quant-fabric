@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location(
@@ -17,6 +18,126 @@ spec.loader.exec_module(entry)
 
 
 class EntryContract(unittest.TestCase):
+    def withdrawal_fixture(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name).resolve()
+        index = json.loads((ROOT / "docs/ENTRY_SOURCE_INDEX.json").read_bytes())
+        for row in index["sop220_candidate"]["frozen_entries"]:
+            destination = root / row["archive_path"]
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / row["archive_path"], destination)
+        return root, index
+
+    def test_sop220_withdrawal_preserves_two_exact_originals_not_current_acceptance(self):
+        root, index = self.withdrawal_fixture()
+        pins = entry.withdrawn_sop220_sources(root, index)
+        self.assertEqual(len(pins), 2)
+        self.assertEqual({r["path"] for r in pins}, set(entry.SOP220_ARCHIVE_PATHS))
+        self.assertEqual(index["sop220_candidate"]["status"], "WITHDRAWN")
+        self.assertEqual(index["sop220_candidate"]["adoption"], "NOT_ADOPTED")
+        self.assertFalse(index["sop220_candidate"]["adopted"])
+        self.assertEqual(index["sop220_candidate"]["real_cold_reads_accepted"], 0)
+        self.assertFalse(set(entry.SOP220_ARCHIVE_PATHS) & set(entry.ACTIVE_DOCS))
+        self.assertFalse(set(entry.SOP220_OLD_PATHS) & set(entry.ACTIVE_DOCS))
+
+    def test_sop220_withdrawal_cannot_claim_publication_cold_reads_or_relabel_source(self):
+        root, index = self.withdrawal_fixture()
+        for operation in ("current", "adopt", "int_bool", "cold_reads", "Drive", "omit", "hash", "path"):
+            changed = copy.deepcopy(index)
+            value = changed["sop220_candidate"]
+            if operation == "current": value["status"] = "CURRENT"
+            elif operation == "adopt": value["adopted"] = True
+            elif operation == "int_bool": value["adopted"] = 0
+            elif operation == "cold_reads": value["real_cold_reads_accepted"] = 24
+            elif operation == "Drive": value["fixed_Drive_updated"] = True
+            elif operation == "omit": value["frozen_entries"].pop()
+            elif operation == "hash": value["frozen_entries"][0]["sha256"] = "0" * 64
+            else: value["core"] = entry.SOP220_OLD_PATHS[0]
+            with self.subTest(operation=operation), self.assertRaisesRegex(ValueError, "withdrawn_sop220_manifest_identity"):
+                entry.withdrawn_sop220_sources(root, changed)
+
+    def test_sop220_missing_changed_or_symlink_original_is_not_a_valid_withdrawal(self):
+        for number in (0, 1):
+            for operation in ("missing", "changed", "symlink"):
+                root, index = self.withdrawal_fixture()
+                row = index["sop220_candidate"]["frozen_entries"][number]
+                path = root / row["archive_path"]
+                raw = path.read_bytes()
+                if operation == "missing": path.unlink()
+                elif operation == "changed": path.write_bytes(raw + b"\n")
+                else:
+                    other = path.with_suffix(".recovery")
+                    other.write_bytes(raw)
+                    path.unlink()
+                    path.symlink_to(other)
+                with self.subTest(number=number, operation=operation), self.assertRaises((ValueError, OSError)):
+                    entry.withdrawn_sop220_sources(root, index)
+
+    def test_sop220_old_active_path_stub_or_alias_cannot_revive_candidate(self):
+        for number in (0, 1):
+            for operation in ("stub", "symlink"):
+                root, index = self.withdrawal_fixture()
+                row = index["sop220_candidate"]["frozen_entries"][number]
+                old = root / row["old_path"]
+                old.parent.mkdir(parents=True, exist_ok=True)
+                if operation == "stub": old.write_bytes(b"active redirect")
+                else: old.symlink_to(root / row["archive_path"])
+                with self.subTest(number=number, operation=operation), self.assertRaisesRegex(ValueError, "still_at_active_path"):
+                    entry.withdrawn_sop220_sources(root, index)
+
+    def test_sop220_archived_links_cannot_be_presented_as_current_sop(self):
+        root, index = self.withdrawal_fixture()
+        archived = entry.SOP220_ARCHIVE_PATHS[0]
+        old = entry.SOP220_OLD_PATHS[0]
+        for label in ("现行SOP2.20", "SOP2.20核心", "历史已发布SOP"):
+            for target in (archived, "https://github.com/aba415319ming/quant-fabric/blob/main/" + archived,
+                           "https://github.com/aba415319ming/quant-fabric/blob/codex/sop-slice/" + archived):
+                issues = entry.withdrawn_sop220_reference_issues(root, "README.md", "[" + label + "](" + target + ")")
+                self.assertIn("withdrawn_sop220_promoted_reference:README.md", issues)
+        self.assertEqual(entry.withdrawn_sop220_reference_issues(root, "README.md", "[已撤回历史](" + archived + ")"), [])
+        self.assertIn("withdrawn_sop220_active_reference:README.md",
+            entry.withdrawn_sop220_reference_issues(root, "README.md", "[历史](" + old + ")"))
+
+    def test_roles_six_thousand_byte_cap_is_checked_without_changing_old_acceptance(self):
+        original = entry.source_file
+        def read(root, name, bound=65536):
+            return b"x" * 6001 if name == "ROLES_SCOREBOARD.md" else original(root, name, bound)
+        with patch.object(entry, "source_file", side_effect=read):
+            result = entry.validate(ROOT, check_record=False)
+        self.assertIn("entry_budget:ROLES_SCOREBOARD.md", result["issues"])
+        self.assertTrue(result["historical_test_bytes_unchanged"])
+        self.assertFalse(result["SOP220_adopted"])
+
+    def test_full_validation_normalizes_github_query_fragment_angles_and_encoded_path(self):
+        original = entry.source_file
+        prefix = "https://github.com/aba415319ming/quant-fabric/blob/main/"
+        archive = prefix + entry.SOP220_ARCHIVE_PATHS[0]
+        old = prefix + entry.SOP220_OLD_PATHS[0]
+        cases = [("现行SOP2.20", archive + "?plain=1", "promoted_reference"),
+                 ("历史", old + "?raw=1", "active_reference"),
+                 ("现行SOP2.20", "<" + archive + ">", "promoted_reference"),
+                 ("现行SOP2.20", "<" + archive + "?plain=1#source>", "promoted_reference"),
+                 ("现行SOP2.20", prefix + entry.SOP220_ARCHIVE_PATHS[0].replace("docs/", "%64ocs/", 1)
+                  + "?plain=1", "promoted_reference")]
+        for label, target, code in cases:
+            extra = ("\n[" + label + "](" + target + ")\n").encode()
+            def read(root, name, bound=65536):
+                body = original(root, name, bound)
+                return body + extra if name == "README.md" else body
+            with self.subTest(target=target), patch.object(entry, "source_file", side_effect=read):
+                result = entry.validate(ROOT, check_record=False)
+            self.assertFalse(result["ok"])
+            self.assertIn("withdrawn_sop220_" + code + ":README.md", result["issues"])
+        for target in (archive + "?plain=1", "<" + archive + "?plain=1#source>"):
+            extra = ("\n[已撤回历史](" + target + ")\n").encode()
+            def read(root, name, bound=65536):
+                body = original(root, name, bound)
+                return body + extra if name == "README.md" else body
+            with self.subTest(historical=target), patch.object(entry, "source_file", side_effect=read):
+                result = entry.validate(ROOT, check_record=False)
+            self.assertTrue(result["ok"], result["issues"])
+
     def history_fixture(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -92,6 +213,8 @@ class EntryContract(unittest.TestCase):
         self.assertTrue(result["historical_test_bytes_unchanged"])
         self.assertFalse(result["historical_tests_reclassified_as_current_acceptance"])
         self.assertEqual(result["cold_reads_accepted"], 0)
+        self.assertEqual(result["SOP220_candidate_state"], "WITHDRAWN")
+        self.assertTrue(result["withdrawn_SOP220_originals_preserved"])
         self.assertEqual(result["scope"], "offline_navigation_and_candidate_only")
         self.assertNotIn("docs/K_PUBLISHED_SOURCE_CANDIDATE.md", entry.ACTIVE_DOCS)
         self.assertIn("docs/HISTORY.md", entry.ACTIVE_DOCS)

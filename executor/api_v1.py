@@ -190,6 +190,8 @@ def attach(app, project_root):
                     artifacts["history_runtime_component_v1.zip"] = release / "history_runtime_component_v1.zip"
                 if (release / "continuing_runtime_component_v1.zip").is_file():
                     artifacts["continuing_runtime_component_v1.zip"] = release / "continuing_runtime_component_v1.zip"
+                if (release / "l0_runtime_component_v1.zip").is_file():
+                    artifacts["l0_runtime_component_v1.zip"] = release / "l0_runtime_component_v1.zip"
                 artifacts["r41_runtime_policy_v1.json"] = release / "r41_runtime_policy_v1.json"
                 artifacts["eth_test_short_v3.py"] = release / "producer/eth_test_short_v3.py"
                 artifacts["OPERATING_SOP.md"] = release / "OPERATING_SOP.md"

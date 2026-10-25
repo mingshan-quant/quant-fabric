@@ -94,10 +94,17 @@ def parse_metrics(stdout):
     return out
 
 
-def run_freqtrade(args, tag, item_dir):
+def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None):
     """Checkpoint each exact invocation; uncertain spawn state is never blindly rerun."""
     path = Path(item_dir) / (tag + ".execution.json")
-    binding = S.digest({"argv": args, "python": PY, "input_binding": INPUT_BINDING})
+    invocation = {"argv": args, "python": PY, "input_binding": INPUT_BINDING}
+    if auxiliary_limits is not None:
+        if (HISTORICAL_JOB or auxiliary_limits != {"wall_seconds": 300, "cpu_seconds": 400}
+                or type(auxiliary_limits.get("wall_seconds")) is not int
+                or type(auxiliary_limits.get("cpu_seconds")) is not int):
+            raise ValueError("auxiliary_calibration_limits")
+        invocation["auxiliary_limits"] = auxiliary_limits
+    binding = S.digest(invocation)
     old = S.load(path, {})
     if old:
         if old.get("binding") != binding:
@@ -117,7 +124,7 @@ def run_freqtrade(args, tag, item_dir):
         raise RuntimeError("prior_stage_exit_unknown_requires_reconciliation")
     if not HAVE_PSUTIL:
         raise RuntimeError("resource_sampler_unavailable")
-    allowance = None
+    allowance = auxiliary_limits
     if HISTORICAL_JOB:
         import history_runtime as H
         allowance = H.reserve_stage(ROOT, HISTORICAL_JOB, tag, binding)
@@ -138,6 +145,24 @@ def run_freqtrade(args, tag, item_dir):
         process = psutil.Process(child.pid)
         receipt.update(status="RUNNING", pid=child.pid, born=process.create_time())
         S.atomic(path, receipt)
+        if on_running is not None:
+            try:
+                on_running(path, dict(receipt))
+            except BaseException:
+                # Only the just-created root and its current descendants; a
+                # venv launcher can have a distinct real Python child.
+                children = process.children(recursive=True) if process.is_running() else []
+                for member in children[::-1]:
+                    try: member.terminate()
+                    except psutil.NoSuchProcess: pass
+                child.terminate()
+                _, still = psutil.wait_procs(children, timeout=3)
+                for member in still:
+                    try: member.kill()
+                    except psutil.NoSuchProcess: pass
+                try: child.wait(timeout=3)
+                except subprocess.TimeoutExpired: child.kill(); child.wait()
+                raise
         while child.poll() is None:
             try:
                 tree = [process] + process.children(recursive=True)

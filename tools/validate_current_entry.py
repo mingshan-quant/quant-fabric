@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline R19 navigation contract. No business imports, network or writes."""
+"""Offline navigation/source-withdrawal contract. No business imports, network or writes."""
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -7,6 +7,7 @@ import json
 from pathlib import Path, PurePosixPath
 import re
 import stat
+from urllib.parse import unquote, urlsplit
 
 CURRENT_ID = "1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl"
 SOP_ID = "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m"
@@ -18,12 +19,16 @@ ACTIVE_DOCS = (
     "docs/ENGINEERING_CORE.md", "docs/HANDOFF.md", "docs/OPERATING_BOUNDARIES.md",
     "docs/REBUILD.md", "docs/VERSION_RELATIONSHIP.md",
     "docs/HISTORY.md", "docs/R25_RUN102_SOURCE_ARCHIVE.md", "docs/RELEASE_PROVENANCE_GAP_R19.md",
-    "docs/sop/SOP-2.20-CORE-CANDIDATE.md",
-    "docs/sop/SOP-2.20-APPENDIX-CANDIDATE.md",
 )
 
 # One reviewed move set: source custody only, never new operating acceptance.
 HISTORY_ARCHIVE_SHA = "40a9f4aa0c4fdb05c1d9f670e93628660d33cd5820f6c41209159723861ca048"
+# Exact administrative withdrawal, not a new SOP release or cold-read receipt.
+SOP220_WITHDRAWAL_SHA = "d769ada8d4e87740952a2dd2bdc521c34f0ac74db6eb530f6bfad9e52a56c3c4"
+SOP220_OLD_PATHS = ("docs/sop/SOP-2.20-CORE-CANDIDATE.md",
+                   "docs/sop/SOP-2.20-APPENDIX-CANDIDATE.md")
+SOP220_ARCHIVE_PATHS = tuple("docs/archive/sop220-withdrawn-20261025/" + PurePosixPath(p).name
+                           for p in SOP220_OLD_PATHS)
 
 
 def source_file(root, name, bound=65536):
@@ -78,6 +83,66 @@ def historical_sources(root, index):
     return pins
 
 
+def withdrawn_sop220_sources(root, index):
+    """Both exact originals must survive; old active paths must remain absent."""
+    withdrawn = index.get("sop220_candidate")
+    raw = json.dumps(withdrawn, ensure_ascii=False, sort_keys=True,
+                     separators=(",", ":"), allow_nan=False).encode("utf-8")
+    if hashlib.sha256(raw).hexdigest() != SOP220_WITHDRAWAL_SHA:
+        raise ValueError("withdrawn_sop220_manifest_identity")
+    pins = []
+    for row in withdrawn["frozen_entries"]:
+        old = root / row["old_path"]
+        if old.exists() or old.is_symlink():
+            raise ValueError("withdrawn_sop220_still_at_active_path")
+        body = source_file(root, row["archive_path"])
+        if len(body) != row["bytes"] or hashlib.sha256(body).hexdigest() != row["sha256"]:
+            raise ValueError("withdrawn_sop220_original_identity")
+        pins.append({"path": row["archive_path"], "bytes": len(body),
+                     "sha256": hashlib.sha256(body).hexdigest()})
+    return pins
+
+
+def withdrawn_sop220_reference_issues(root, name, text):
+    """Archived source may be linked as history, never labelled current SOP."""
+    issues = []
+    for label, target in re.findall(r"\[([^\]]+)\]\(([^)]+)\)", text):
+        # Markdown permits <URL>; query/fragment are not repository paths.
+        if target.startswith("<") and target.endswith(">"):
+            target = target[1:-1]
+        if not target:
+            continue
+        if "://" in target:
+            try:
+                url = urlsplit(target)
+                if url.scheme.lower() not in ("http", "https") or url.hostname != "github.com":
+                    continue
+                decoded_path = unquote(url.path, encoding="utf-8", errors="strict")
+            except (ValueError, UnicodeError):
+                issues.append("withdrawn_sop220_invalid_url:" + name)
+                continue
+            own_repo = re.fullmatch(r"/aba415319ming/quant-fabric/(?:blob|raw)/(.+)", decoded_path)
+            if not own_repo:
+                continue
+            # Refs may contain '/'; only these exact retired source paths matter.
+            relative = next((p for p in (*SOP220_OLD_PATHS, *SOP220_ARCHIVE_PATHS)
+                             if own_repo[1].endswith("/" + p)), "")
+        else:
+            target = target.split("#", 1)[0]
+            if not target:
+                continue
+            resolved = ((root / name).parent / target).resolve()
+            if not resolved.is_relative_to(root.resolve()):
+                continue  # The general navigation check reports the boundary.
+            relative = str(resolved.relative_to(root.resolve()))
+        if relative in SOP220_OLD_PATHS:
+            issues.append("withdrawn_sop220_active_reference:" + name)
+        if relative in SOP220_ARCHIVE_PATHS and (not re.search(r"历史|撤回|未采用", label)
+                or re.search(r"现役|现行|已采用|已发布|正式SOP", label)):
+            issues.append("withdrawn_sop220_promoted_reference:" + name)
+    return issues
+
+
 def utc(value):
     if not isinstance(value, str):
         raise ValueError("missing_utc")
@@ -119,6 +184,7 @@ def validate(root, check_record=True):
             issues.append("utf8_bom:" + name)
         text = raw.decode("utf-8")
         texts[name] = text
+        issues.extend(withdrawn_sop220_reference_issues(root, name, text))
         pins.append({"path": name, "bytes": len(raw),
                      "sha256": hashlib.sha256(raw).hexdigest()})
         for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", text):
@@ -130,9 +196,9 @@ def validate(root, check_record=True):
                 issues.append("local_link_target:" + name + ":" + target)
             link_count += 1
     limits = {"AGENTS.md": (2048, None), "CLAUDE.md": (2048, None),
+              "ROLES_SCOREBOARD.md": (6000, None),
               "docs/CURRENT_STATE.md": (1024, None),
-              "docs/ENGINEERING_CORE.md": (2048, None),
-              "docs/sop/SOP-2.20-CORE-CANDIDATE.md": (8192, 40)}
+              "docs/ENGINEERING_CORE.md": (2048, None)}
     for name, (byte_cap, line_cap) in limits.items():
         raw = source_file(root, name)
         if len(raw) > byte_cap or (line_cap and len(raw.splitlines()) > line_cap):
@@ -140,10 +206,6 @@ def validate(root, check_record=True):
     for name in ("README.md", "AGENTS.md", "CLAUDE.md"):
         if CURRENT_ID not in texts[name] or SOP_ID not in texts[name]:
             issues.append("fixed_authority_missing:" + name)
-    for name in ("docs/sop/SOP-2.20-CORE-CANDIDATE.md",
-                 "docs/sop/SOP-2.20-APPENDIX-CANDIDATE.md"):
-        if "候选" not in texts[name] or "未发布" not in texts[name]:
-            issues.append("candidate_status_missing:" + name)
     state = texts["docs/CURRENT_STATE.md"]
     if CURRENT_ID not in state or BASE not in state:
         issues.append("current_state_pointer_or_source_base")
@@ -167,6 +229,7 @@ def validate(root, check_record=True):
             or index.get("sop220_candidate", {}).get("adopted") is not False):
         issues.append("source_index_contract")
     pins.extend(historical_sources(root, index))
+    pins.extend(withdrawn_sop220_sources(root, index))
     sop = source_file(root, "docs/sop/OPERATING_PROFILE_SOP-2.19.md")
     if (len(sop) != 52295 or hashlib.sha256(sop).hexdigest()
             != "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9"):
@@ -193,6 +256,7 @@ def validate(root, check_record=True):
             "historical_source_bytes_preserved": True,
             "historical_author_record_preserved": True,
             "cold_reads_accepted": 0, "SOP220_adopted": False,
+            "SOP220_candidate_state": "WITHDRAWN", "withdrawn_SOP220_originals_preserved": True,
             "runtime_calls": 0, "network_calls": 0, "production_writes": 0}
 
 
