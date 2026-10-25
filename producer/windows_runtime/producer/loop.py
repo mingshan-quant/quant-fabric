@@ -189,17 +189,25 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
         (j["status"] == "WAIT_HISTORY_BUDGET" and j.get("history_wait", {}).get("reason") != "HISTORY_BUDGET_EXHAUSTED")]
     job = ready_job(root, pending)
     if job is None:
-        pending = S.replenish(root, limit=resources.get("batch_size", 2))
+        # Give the existing closed-data branch its original opportunity before
+        # falling back to another development plan. Otherwise a continuing
+        # catalogue could indefinitely starve I.advance at the next UTC boundary.
+        pending = S.replenish(root, limit=resources.get("batch_size", 2), include_continuing=False)
+        incoming = {}
         if not pending and S.load(root/"state/continuation.json", {}).get("action") == "IDLE_FROZEN_RANGE_EXHAUSTED":
             import input_versions as I
             try:
                 incoming = I.advance(root, PY)
                 S.observe(root, input_update_observation=incoming)
                 if incoming.get("state") == "PUBLISHED":
-                    pending = S.replenish(root, limit=resources.get("batch_size", 2))
+                    pending = S.replenish(root, limit=resources.get("batch_size", 2), include_continuing=False)
             except Exception as exc:
+                incoming = S.load(root/"state/continuation.json", {}).get("input_update", {})
                 S.observe(root, input_update_observation={"state": "DATA_REJECTED", "error": type(exc).__name__,
                               "checked_at": S.now(), "next_check_seconds": 900})
+        if not pending and incoming.get("state") not in {
+                "DOWNLOAD_STARTING", "DOWNLOAD_RUNNING", "DOWNLOAD_RECONCILE_REQUIRED"}:
+            pending = S.replenish(root, limit=resources.get("batch_size", 2), include_continuing=True)
         job = ready_job(root, pending)
     if job is None:
         waiting = any(j["status"] in ("WAIT_HISTORY_BINDING", "WAIT_HISTORY_BUDGET") for j in S.jobs(root))

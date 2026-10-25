@@ -388,7 +388,7 @@ def _finish_intent(root, state):
     supply.pop("pending_batch")
     save_state(root, state)
 
-def replenish(root, *, parent_feedback=None, limit=3, identity=None):
+def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_continuing=True):
     """Called by original loop; locked intent → frozen batch → original jobs."""
     root = Path(root)
     with lock(root / "state/.core-write.lock"):
@@ -475,7 +475,7 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None):
                 historical = []
             if historical:
                 return historical
-            if not pending and parent_feedback is None:
+            if not pending and parent_feedback is None and include_continuing:
                 # A sealed historical experiment is not a permanent factory
                 # budget. The continuing Owner scope permits the next distinct,
                 # finite, predeclared development plan under this original lock.
