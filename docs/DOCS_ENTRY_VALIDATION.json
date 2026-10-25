@@ -141,8 +141,8 @@
     },
     {
       "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "bytes": 19401,
-      "sha256": "36ec96d42e3eea296ed8d4b1ab4b6aa0f35a144f551f3121b0eb3ee37b59739c"
+      "bytes": 19913,
+      "sha256": "1d29c3d44cd4c49e89b03d307face4ee0e471e98a4c959f9cbe41462c2930954"
     },
     {
       "path": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",

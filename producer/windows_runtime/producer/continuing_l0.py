@@ -30,7 +30,7 @@ DATA = {
 def _put(root, state):
     if len(S.canonical(state.get("l0_refinement", {}))) > 2048:
         raise ValueError("l0_pointer_bound")
-    R.check_state_bound(state)
+    R.check_state_bound(state,root=root)
     S.save_state(root, state)
 
 
@@ -172,11 +172,18 @@ def _archive_safe_wait(root, path, receipt):
 def _calibrate(root, state, plan, inputs, selector):
     exp = F.experiment(plan, inputs, selector)
     run_id = exp["run_id"]
+    pointer = state.setdefault("l0_refinement", {})
+    prior = pointer.get("run_id")
+    if prior not in (None, run_id):
+        # A storage-reader release changes adapter source hashes, not the old
+        # completed scientific request. No new run directory/receipt/Popen.
+        return F.completed_legacy(root, prior, plan=plan, inputs=inputs, selector=selector,
+            proof=pointer, supply=S)
+    if prior is None and F._path(root,"items/l0/"+F.LEGACY_71_RUN+"/RUN.json").exists():
+        F.legacy_header(root,F.LEGACY_71_RUN,plan=plan,inputs=inputs,selector=selector)
+        raise ValueError("l0_orphan_legacy_science_no_recompute")
     directory = F._path(root, "items/l0/" + run_id)
     directory.mkdir(parents=True, exist_ok=True)
-    pointer = state.setdefault("l0_refinement", {})
-    if pointer.get("run_id") not in (None, run_id):
-        raise ValueError("l0_previous_run_identity_changed")
     runner = _runner(root)
     runner.INPUT_BINDING = {"kind": VERSION, "run_id": run_id}
     prefix = "freeze/l0/" + run_id + "/"
@@ -198,7 +205,7 @@ def _calibrate(root, state, plan, inputs, selector):
                 or not old.get("pid") or not old.get("born")
                 or S.process_alive(old["pid"], old["born"]) is not False):
             raise ValueError("l0_complete_summary_without_confirmed_exit")
-        for _ in F.result_rows(root, run_id):
+        for _ in F.result_rows(root, run_id,legacy_proof=pointer,supply=S):
             pass
         pointer.update(run_id=run_id, state="COMPLETE", summary_sha256=S.file_hash(summary_path),
                        execution_sha256=S.file_hash(path))
@@ -254,7 +261,7 @@ def _calibrate(root, state, plan, inputs, selector):
         pointer.update(state="WAIT_RESOURCE", reason="l0_no_complete_summary")
         _put(root, state)
         return None
-    for _ in F.result_rows(root, run_id):
+    for _ in F.result_rows(root, run_id,legacy_proof=pointer,supply=S):
         pass
     pointer.update(state="COMPLETE", summary_sha256=S.file_hash(summary_path))
     _put(root, state)
@@ -310,7 +317,7 @@ def options(root, state, *, basis, rules, sources, seen):
             pointer.update(closed_plan_count=int(pointer.get("closed_plan_count", 0)) + 1,
                            last_closed_plan=last)
         parent = last
-    proposed = R.select_next(F.result_rows(root, run_id), selector, seen_native_pair_keys=seen,
+    proposed = R.select_next(F.result_rows(root, run_id,legacy_proof=pointer,supply=S), selector, seen_native_pair_keys=seen,
         supply=S, history=H, actual_parent_plan_id=parent, basis=basis,
         l0_run_id=run_id, source_kind="PRODUCTION_HISTORY")
     if proposed.get("state") != "PROPOSAL_ONLY_NOT_RESERVED":

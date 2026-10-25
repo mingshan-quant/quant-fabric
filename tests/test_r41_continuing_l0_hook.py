@@ -24,10 +24,14 @@ SOURCE = Path(os.environ.get("QF_R41_HOOK_SOURCE_ROOT", Path(__file__).resolve()
 NATIVE = SOURCE / "producer/windows_runtime/producer"
 NAMES = ("supply_core", "historical_research_v1", "throughput", "l0_vectorized_v1",
          "l0_refinement_v1", "l0_run_files_v1", "continuing_plan", "continuing_l0")
+# S.save_state's strict closed-job path must use this installed closure, never
+# accidentally a repository fallback left by another suite in sys.modules.
+STORE_NAMES = ("closed_jobs_v1", "result_delivery", "contract_v1")
+ALL_NAMES = NAMES + STORE_NAMES
 # One in-memory byte snapshot per test run, so concurrent Main edits cannot mix
 # candidate revisions between individual fixtures. No source files are changed.
 SOURCE_BYTES = {}
-for _name in NAMES:
+for _name in ALL_NAMES:
     _path = (NATIVE if (NATIVE / (_name + ".py")).exists() else SOURCE / "producer") / (_name + ".py")
     SOURCE_BYTES[_name] = _path.read_bytes()
 RUNNER_BYTES = (SOURCE / "producer/windows_runtime/runner/research_item.py").read_bytes()
@@ -38,12 +42,12 @@ class HookIntegration(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         installed = self.root / "producer"; installed.mkdir()
-        for name in NAMES:
+        for name in ALL_NAMES:
             (installed / (name + ".py")).write_bytes(SOURCE_BYTES[name])
         (self.root / "runner").mkdir()
         (self.root / "runner/research_item.py").write_bytes(RUNNER_BYTES)
-        previous = {name: sys.modules.get(name) for name in NAMES}
-        for name in NAMES: sys.modules.pop(name, None)
+        previous = {name: sys.modules.get(name) for name in ALL_NAMES}
+        for name in ALL_NAMES: sys.modules.pop(name, None)
         sys.path.insert(0, str(installed))
         def restore():
             sys.path.remove(str(installed))
@@ -88,7 +92,12 @@ class HookIntegration(unittest.TestCase):
         component.write_bytes(raw)
         row = self.H.frozen_row("trend"); source = self.S.render(row, "OldBudget").encode()
         (self.root / "strategies/qfthin_oldbudget.py").write_bytes(source)
-        self.old_job = {"item": "900", "param_id": "OldBudget", "strategy_sha256": self.S.digest(source),
+        # Synthetic old-budget job, not a repair to an actual legacy record.
+        # Original S/HR publish candidate_hash before appending every job.
+        old_candidate = self.S.digest({"fixture": "SYNTHETIC_OLD_BUDGET_ONLY",
+            "param_id": "OldBudget", "row": row, "source_sha256": self.S.digest(source)})
+        self.old_job = {"item": "900", "param_id": "OldBudget", "candidate_hash": old_candidate,
+            "strategy_sha256": self.S.digest(source),
             "status": "WAIT_HISTORY_BUDGET", "stage": "HISTORICAL_IS", "timerange": self.H.IS_RANGE,
             "history_stage_charges": {"main": {"cpu_seconds": 7200}},
             "history_wait": {"reason": "HISTORY_BUDGET_EXHAUSTED"}}
@@ -116,6 +125,14 @@ class HookIntegration(unittest.TestCase):
         exp = self.F.experiment(plan, inputs, selector)
         header = {**exp, "plan": plan, "inputs": inputs, "selector": selector}
         self.S.exclusive(directory / "RUN.json", self.L._raw(header) + b"\n")
+        body = self.L._plan(plan)
+        evaluation_bars = (body["end_ms"] - body["start_ms"]) // self.L.HOUR_MS
+        receipts = {pair: {"original_file_sha256": entry["sha256"],
+            "original_file_bytes": entry["bytes"],
+            "selected_json_sha256": self.L._hash(["SYNTHETIC_COUNTS_NOT_D", pair]),
+            "selected_rows": evaluation_bars + body["warmup_bars"],
+            "selection_start_ms": body["start_ms"] - body["warmup_bars"] * self.L.HOUR_MS,
+            "selection_end_ms": body["end_ms"]} for pair, entry in inputs["data"].items()}
         chain, index, processed = self.L._hash(header), 0, 0
         for pair in self.L.PAIRS:
             stream = (r for r in self.L.candidates(plan) if r["pair"] == pair)
@@ -125,7 +142,19 @@ class HookIntegration(unittest.TestCase):
                 if blocks is not None and index >= blocks: return processed
                 intent = {"run_id": exp["run_id"], "block_index": index, "previous_sha256": chain,
                           "candidate_ids": [r["candidate_id"] for r in chunk]}
-                result = {"results": [{**r, "entry_signal_bars": 20 + r["first"] % 9,
+                entry = inputs["data"][pair]
+                # The actual C caller resolves ROOT before passing it to the
+                # child. Use that exact invocation path, not tempfile's /var
+                # alias for the same /private/var location on macOS.
+                child_root = Path(directory).parents[2]
+                base = (child_root / "data" if entry["storage"] == "QF_THIN_DATA"
+                        else child_root.parent / "quant-fabric/userdata/data")
+                result = {"state": "L0_BLOCK_CALCULATED", "plan_sha256": plan["plan_sha256"],
+                          "source_kind": body["mode"], "processed_before_block": processed,
+                          "raw_source_sha256": receipts[pair]["selected_json_sha256"],
+                          "source_ref": str(self.F._path(base, entry["path"])),
+                          "evaluation_bars": evaluation_bars,
+                          "results": [{**r, "entry_signal_bars": 20 + r["first"] % 9,
                            "exit_signal_bars": 12 + r["second"] % 7} for r in chunk],
                           "fixture": "SYNTHETIC_COUNTS_NOT_D_OR_NATIVE_RESEARCH"}
                 wrapped = {"intent_sha256": self.L._hash(intent), "result": result,
@@ -139,7 +168,8 @@ class HookIntegration(unittest.TestCase):
                 "selector_sha256": selector["policy_sha256"], "inputs_sha256": self.L._hash(inputs),
                 "source_kind": plan["plan"]["mode"], "candidate_count": processed,
                 "block_count": index, "last_result_sha256": chain, "native_research_runs": 0,
-                "qualification": "NOT_GRANTED", "fixture": "SYNTHETIC_COUNTS_NO_REAL_D_READ"}
+                "qualification": "NOT_GRANTED", "fixture": "SYNTHETIC_COUNTS_NO_REAL_D_READ",
+                "data_receipts": receipts}
             self.S.exclusive(directory / "SUMMARY.json", self.L._raw(summary) + b"\n")
         return processed
 
@@ -199,6 +229,54 @@ class HookIntegration(unittest.TestCase):
         self.assertEqual(self.state["continuing_research"]["state"], "EXHAUSTED")
         self.assert_old_preserved()
 
+    def test_closed_store_and_receipt_validator_use_installed_complete_closure(self):
+        store = self.S._job_store()
+        modules = {"closed_jobs_v1": store, **{name: importlib.import_module(name)
+                   for name in ("result_delivery", "contract_v1")}}
+        for name, module in modules.items():
+            self.assertEqual(Path(module.__file__).resolve(),
+                             (self.root / "producer" / (name + ".py")).resolve())
+            self.assertEqual(Path(module.__file__).read_bytes(), SOURCE_BYTES[name])
+        self.assert_old_preserved()
+
+    def test_unknown_legacy_missing_candidate_identity_is_not_repaired_or_erased(self):
+        # J must not manufacture a historical business identity to fit storage.
+        # The original S/HR consumers also require candidate_hash unconditionally.
+        path = self.root / "state/continuation.json"
+        raw = self.F._json(path)
+        old = next(job for job in raw["supply"]["jobs"] if job["item"] == "900")
+        del old["candidate_hash"]
+        self.S.atomic(path, raw)
+        before = path.read_bytes()
+        with self.assertRaisesRegex(ValueError, "closed_jobs_job_identity"):
+            self.S.load(path, {})
+        self.assertEqual(path.read_bytes(), before)
+        original = json.loads(before)
+        self.assertEqual(original["historical_research"]["used_cpu_seconds"], 7200)
+        self.assertEqual(original["financial_unknown"], self.old_finance)
+        self.assertEqual(len(original["supply"]["jobs"]), 83)
+        self.assertNotIn("candidate_hash", original["supply"]["jobs"][-1])
+        self.assertFalse((self.root / "state/closed_jobs_v1").exists())
+
+    def test_complete_child_missing_data_receipt_rejected_without_relaunch(self):
+        runner = self.runner_double()
+        original = self.publish_l0
+        def incomplete(*args, **kwargs):
+            count = original(*args, **kwargs)
+            summary_path = args[3] / "SUMMARY.json"
+            if summary_path.exists():
+                summary = self.F._json(summary_path)
+                summary.pop("data_receipts")
+                self.S.atomic(summary_path, summary)
+            return count
+        with self.native_boundary(runner), patch.object(self, "publish_l0", incomplete):
+            with self.assertRaisesRegex(ValueError, "l0_complete_data_receipts"):
+                self.options()
+            with self.assertRaisesRegex(ValueError, "l0_complete_data_receipts"):
+                self.options()
+        self.assertEqual(runner.calls, 1)
+        self.assert_old_preserved()
+
     def test_installed_component_must_be_actual_import_origin(self):
         with patch.object(self.CL, "__file__", str(self.root / "other/continuing_l0.py")):
             with self.assertRaisesRegex(ValueError, "installed_component_origin"):
@@ -242,9 +320,15 @@ class HookIntegration(unittest.TestCase):
         self.assert_old_preserved()
 
     def test_real_state_bound_blocks_child_before_spawn_without_clearing(self):
-        self.state["large_unknown"] = "x" * (524288 - len(self.S.canonical(self.state)) - 70)
+        # Measure the original writer's physical projection, including bounded
+        # storage diagnostic fields; the logical view has a nonpersistent CAS
+        # context and is deliberately not the physical-size oracle.
+        self.state["large_unknown"] = "x" * 196608
+        first = self.S.save_state(self.root, self.state)
+        self.state["large_unknown"] += "x" * (524288 - first["control_bytes"] - 70)
         self.S.save_state(self.root, self.state)
         before = (self.root / "state/continuation.json").read_bytes()
+        self.assertEqual(len(before), 524288 - 70)
         runner = self.runner_double()
         with self.native_boundary(runner):
             with self.assertRaisesRegex(ValueError, "STATE_HEADROOM"):

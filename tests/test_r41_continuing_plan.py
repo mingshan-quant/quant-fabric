@@ -13,6 +13,8 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 PRODUCER = ROOT / "producer/windows_runtime/producer"
 sys.path.insert(0, str(PRODUCER))
+# Explicit reviewed helper source for the CI -I per-file entry point.
+sys.path.insert(1, str(ROOT / "producer"))
 import continuing_plan as C
 import historical_research_v1 as H
 import input_versions as I

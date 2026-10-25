@@ -375,5 +375,16 @@
     "Hermes": "existing machine daily/patrol and applicable independent verification continue",
     "Claude": "independent evidence audit; no signature without actual call",
     "Dot": "original engineering continuation paused"
+  },
+  "current_sop_version_pointer": {
+    "fixed_Drive_file_id": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m",
+    "version": "R41-minimal-v3",
+    "bytes": 8183,
+    "sha256": "dc32b5f6d92c1d8943d5a112079c89d4a4487214716338b6002131113cd7cc78",
+    "published_at": "2026-10-25T10:55:06.315Z",
+    "Main_raw_readback_exact": true,
+    "meaning": "FIXED_VERSION_SOURCE_POINTER_NOT_RUNTIME_STATE",
+    "SOP2.20_candidate": "WITHDRAWN_NOT_ADOPTED",
+    "consumer_adoption_and_24_coldreads": "READ_FIXED_02_ACTUAL_RECEIPTS"
   }
 }

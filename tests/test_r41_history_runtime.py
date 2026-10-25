@@ -18,6 +18,8 @@ sys.dont_write_bytecode=True
 ROOT=Path(__file__).resolve().parents[1]
 PRODUCER=ROOT/"producer/windows_runtime/producer"
 sys.path.insert(0,str(PRODUCER))
+# Explicit reviewed helper source for the CI -I per-file entry point.
+sys.path.insert(1,str(ROOT/"producer"))
 import supply_core as S
 import input_versions as I
 import historical_research_v1 as H
@@ -465,7 +467,10 @@ print("| Absolute profit | -1.2 USDT |")
         S.update_job(self.root, jobs[0]["candidate_hash"], status="RESEARCHING")
         state = S.load(self.root/"state/continuation.json")
         state.update(action="RUN", current_item=jobs[0]["item"])
-        S.atomic(self.root/"state/continuation.json", state)
+        # Use the same state writer/lock as the actual producer. S.load may
+        # return a validated logical view with a nonpersistent CAS context.
+        with S.lock(self.root/"state/.core-write.lock"):
+            S.save_state(self.root, state)
         before = S.jobs(self.root)
         with patch.object(I,"make_plan",return_value={"ready":False,"reason":"WAIT_TWO_UNUSED_CLOSED_UTC_DAYS"}), \
              patch.object(S,"catalogue",return_value=([],self.rules,{})):

@@ -6,6 +6,7 @@ binding in the original small state pointer. Standalone use takes that lock.
 Missing intent results reconcile; committed results replay without calculation.
 """
 import importlib
+import ast
 import io
 import json
 import math
@@ -28,9 +29,31 @@ VERSION = "R41-L0-file-adapter-v1"
 BLOCK_SIZE = 32
 MAX_FILE_BYTES = 16 * 1024**2
 FT_LAUNCHER = r"C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe"
-PINS = {"supply_core.py": "735ebc4afc4e4119072eccf054e2b43cdd9b889d4a6fc89635012e2ffb0f2ee0",
+PINS = {"supply_core.py": "3fd15864fa516e5825b07ed9d9f605350114c33271f1a4798ffc8c183fb4f7a7",
         "historical_research_v1.py": "997d6d1e0e5c0c20f313478822c31140cfdda9e7f3ffd75e84d37531f7cc2c09",
         "throughput.py": "ddd64655a7a213cc793fea91f37e4b12a70f1d638608c6d7ca4937941a411b52"}
+LEGACY_71_RUN = "12b2dd539828c312f768488a039d53b7706b7b6712dab3d5c8aa65bb40607d97"
+LEGACY_71_HEADER_SHA256 = "f923449c33d78d61c78c48a2b283a0433f01c3feab741cf4d483dab907a13515"
+LEGACY_71_IDENTITY = {
+    "version":"R41-L0-file-adapter-v1",
+    "plan_sha256":"be71c524177bce9b576f3b9c3c5107dd79c93c95145fd284b9cc991374c04b2b",
+    "inputs_sha256":"2c9daa411c4749a7c05b85ab4cfafac5d8c30d13b2f84c2fc135bbcded298da3",
+    "selector_sha256":"31270ccb991e222bd2372b71b38d56ffa0b9aab1f0aa2c05875da27862d6c55e",
+    "runtime_sources":{
+        "supply_core.py":"735ebc4afc4e4119072eccf054e2b43cdd9b889d4a6fc89635012e2ffb0f2ee0",
+        "historical_research_v1.py":"997d6d1e0e5c0c20f313478822c31140cfdda9e7f3ffd75e84d37531f7cc2c09",
+        "throughput.py":"ddd64655a7a213cc793fea91f37e4b12a70f1d638608c6d7ca4937941a411b52"},
+    "l0_sources":{
+        "l0_vectorized_v1.py":"f4c048c190f1733661b01307e4c9cfa461d1791f661a803a98eb74d1a88e0f55",
+        "l0_refinement_v1.py":"38d92572d10cab84f1c827ab64839140d4461bbbb90cb3081ebc5ed263130e11",
+        "l0_run_files_v1.py":"916e589f4fd6350c54e4f6287dd1a61de6a9faff5cdace328e2e3212895f855e"},
+    "block_size":32}
+_S_FUNCTIONS={"canonical","digest","family","render","semantic_hash"}
+_S_CONSTANTS={"DATA_NAMES","MAX_STATE","TEMPLATES","VERSION"}
+_R_FUNCTIONS={"_hex","_policy","freeze_selector","native_identity","select_next"}
+_R_CONSTANTS={"EXECUTABLE_PAIR","HEX","MAX_STATE","VERSION"}
+_SCIENCE_S="8a80c1c1229201527c4d4ee827250d038cf7d42f68f02917850d636e7f4d9510"
+_SCIENCE_R="0979226f2213d0b010edcc95798c09cb1dcf34bf8ddb7f1c05b9563c73e60416"
 
 
 def _path(base, relative):
@@ -162,6 +185,92 @@ def experiment(plan, inputs, policy):
     return {"run_id": L._hash(body), "identity": body}
 
 
+def _science_ast(source,functions,constants):
+    nodes=[];found_functions=set();found_constants=set()
+    for node in ast.parse(source).body:
+        if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) and node.name in functions:
+            if node.name in found_functions:raise ValueError("l0_science_duplicate_definition")
+            found_functions.add(node.name);nodes.append(node)
+        elif isinstance(node,ast.Assign):
+            names={target.id for target in node.targets if isinstance(target,ast.Name)}&constants
+            if names:
+                if names&found_constants:raise ValueError("l0_science_duplicate_definition")
+                found_constants.update(names);nodes.append(node)
+    if found_functions!=functions or found_constants!=constants:raise ValueError("l0_science_definition_missing")
+    def normalize(value):
+        if isinstance(value,ast.AST):
+            return {"node":type(value).__name__,"fields":{key:normalize(item)
+                for key,item in ast.iter_fields(value) if key!="type_params" or item}}
+        if isinstance(value,list):return [normalize(item) for item in value]
+        return value
+    return L._hash(normalize(ast.Module(body=nodes,type_ignores=[])))
+
+
+def _legacy_science(root):
+    """Storage-only changes cannot silently alter old numeric/native meaning."""
+    source=_file(_path(root,"producer/supply_core.py"))
+    if L._hash(source)!=PINS["supply_core.py"] or _science_ast(source,_S_FUNCTIONS,_S_CONSTANTS)!=_SCIENCE_S:
+        raise ValueError("l0_legacy_native_mapping_changed")
+    for name in ("historical_research_v1.py","throughput.py"):
+        if L._hash(_file(_path(root,"producer/"+name)))!=LEGACY_71_IDENTITY["runtime_sources"][name]:
+            raise ValueError("l0_legacy_native_dependency_changed")
+    if L._hash(_file(Path(L.__file__)))!=LEGACY_71_IDENTITY["l0_sources"]["l0_vectorized_v1.py"]:
+        raise ValueError("l0_legacy_numeric_source_changed")
+    if _science_ast(_file(Path(R.__file__)),_R_FUNCTIONS,_R_CONSTANTS)!=_SCIENCE_R:
+        raise ValueError("l0_legacy_selector_or_mapping_changed")
+
+
+def legacy_header(root,run_id,*,plan=None,inputs=None,selector=None):
+    """Only the exact frozen71 scientific request, never an arbitrary old tuple."""
+    if run_id!=LEGACY_71_RUN:raise ValueError("l0_legacy_run_not_allowed")
+    raw=_file(_path(root,"items/l0/"+run_id+"/RUN.json"));header=_decode(raw)
+    if (L._hash(raw)!=LEGACY_71_HEADER_SHA256 or type(header) is not dict
+        or set(header)!={"run_id","identity","plan","inputs","selector"}
+        or header["run_id"]!=run_id or header["identity"]!=LEGACY_71_IDENTITY
+        or L._hash(header["identity"])!=run_id):raise ValueError("l0_legacy_header_not_allowed")
+    L._plan(header["plan"]);manifest(header["inputs"],header["plan"]);R._policy(header["selector"])
+    for key,value in (("plan",plan),("inputs",inputs),("selector",selector)):
+        if value is not None and L._raw(header[key])!=L._raw(value):
+            raise ValueError("l0_legacy_scientific_request_changed")
+    _legacy_science(root)
+    return header
+
+
+def legacy_binding(root,run_id):
+    prefix="freeze/l0/"+run_id+"/"
+    args=[str(_path(root,"producer/l0_run_files_v1.py")),"--root",str(Path(root)),
+        "--plan",prefix+"plan.json","--inputs",prefix+"inputs.json","--selector",prefix+"selector.json","--delegated"]
+    return L._hash({"argv":args,"python":FT_LAUNCHER,
+        "input_binding":{"kind":"R41-original-loop-L0-v1","run_id":run_id},
+        "auxiliary_limits":{"wall_seconds":300,"cpu_seconds":400}})
+
+
+def _legacy_exit(root,run_id,proof,supply):
+    if (type(proof) is not dict or proof.get("run_id")!=run_id
+        or proof.get("state") not in {"COMPLETE","NATIVE_PLAN_ACTIVE","WAIT_L0_SCOPE_EXHAUSTED"}
+        or not R._hex(proof.get("summary_sha256")) or not R._hex(proof.get("execution_sha256"))
+        or supply is None):raise ValueError("l0_legacy_completed_proof_required")
+    directory=_path(root,"items/l0/"+run_id)
+    raw=_file(directory/"l0.execution.json");receipt=_decode(raw)
+    if L._hash(raw)!=proof["execution_sha256"] or L._hash(_file(directory/"SUMMARY.json"))!=proof["summary_sha256"]:
+        raise ValueError("l0_legacy_completed_proof_hash")
+    result=receipt.get("result",{})
+    if (receipt.get("binding")!=legacy_binding(root,run_id) or receipt.get("status")!="EXITED"
+        or type(result.get("exit_code")) is not int or result["exit_code"]!=0
+        or result.get("timed_out") is not False or result.get("resource_stop","UNKNOWN") is not None
+        or type(receipt.get("pid")) is not int or receipt["pid"]<=0 or not _birth(receipt.get("born"))
+        or supply.process_alive(receipt["pid"],receipt["born"]) is not False):
+        raise ValueError("l0_legacy_exit_not_confirmed")
+
+
+def completed_legacy(root,run_id,*,plan,inputs,selector,proof,supply):
+    legacy_header(root,run_id,plan=plan,inputs=inputs,selector=selector)
+    _legacy_exit(root,run_id,proof,supply)
+    # Exhaust every block now, before a parent changes its pointer or reserves.
+    for _ in result_rows(root,run_id,legacy_proof=proof,supply=supply):pass
+    return run_id
+
+
 def _pointer(root, supply, run_id, **updates):
     with supply.lock(Path(root)/"state/.core-write.lock"):
         state = supply.load(Path(root)/"state/continuation.json", {})
@@ -171,7 +280,7 @@ def _pointer(root, supply, run_id, **updates):
         pointer = dict(old) if old.get("run_id") == run_id else {"run_id": run_id}
         pointer.update(updates); state["l0_refinement"] = pointer
         if len(L._raw(pointer)) > 2048: raise ValueError("l0_pointer_bound")
-        R.check_state_bound(state); supply.save_state(root, state)
+        R.check_state_bound(state,root=root); supply.save_state(root, state)
 
 
 def _admission_state(root, supply):
@@ -191,7 +300,7 @@ def _admission_state(root, supply):
     if state.get("input_update", {}).get("state") in {
             "DOWNLOAD_STARTING", "DOWNLOAD_RUNNING", "DOWNLOAD_RECONCILE_REQUIRED"}:
         raise BlockingIOError("l0_original_input_unresolved")
-    R.check_state_bound(state)
+    R.check_state_bound(state,root=root)
     return True
 
 
@@ -352,7 +461,13 @@ def run_files(root, plan, inputs, policy, *, supply, history, admit, state_owner
     No jobs/charges are removed. Core's actual state size remains checked before
     every small-pointer replace. Completed D blocks are the scientific records.
     """
-    root = Path(root); exp = experiment(plan, inputs, policy); run_id = exp["run_id"]
+    root = Path(root)
+    prior=_path(root,"items/l0/"+LEGACY_71_RUN+"/RUN.json")
+    if prior.exists():
+        old=legacy_header(root,LEGACY_71_RUN)
+        if all(L._raw(old[key])==L._raw(value) for key,value in (("plan",plan),("inputs",inputs),("selector",policy))):
+            raise ValueError("l0_legacy_run_read_only_no_recompute")
+    exp = experiment(plan, inputs, policy); run_id = exp["run_id"]
     if state_owner not in {"SELF", "PARENT"}: raise ValueError("l0_state_owner")
     def check():
         return verify_parent(root, supply, run_id) if state_owner == "PARENT" else admission(root, supply)
@@ -438,10 +553,15 @@ def run_files(root, plan, inputs, policy, *, supply, history, admit, state_owner
     return summary
 
 
-def result_rows(root, run_id):
+def result_rows(root, run_id, *, legacy_proof=None, supply=None):
     if not R._hex(run_id): raise ValueError("l0_run_identity")
     directory = _path(root, "items/l0/"+run_id); header = _json(directory/"RUN.json"); summary = _json(directory/"SUMMARY.json")
-    expected = experiment(header["plan"],header["inputs"],header["selector"])
+    if run_id==LEGACY_71_RUN:
+        legacy_header(root,run_id)
+        _legacy_exit(root,run_id,legacy_proof,supply)
+        expected={"run_id":run_id,"identity":LEGACY_71_IDENTITY}
+    else:
+        expected = experiment(header["plan"],header["inputs"],header["selector"])
     body = L._plan(header["plan"])
     expected_blocks = sum((sum(row["pair"] == pair for row in L.candidates(header["plan"])) + BLOCK_SIZE-1)//BLOCK_SIZE for pair in L.PAIRS)
     if (header.get("run_id") != run_id or summary.get("run_id") != run_id
@@ -454,14 +574,50 @@ def result_rows(root, run_id):
             or summary.get("inputs_sha256") != L._hash(header["inputs"])
             or summary.get("selector_sha256") != header["selector"]["policy_sha256"]):
         raise ValueError("l0_summary_identity")
+    wanted={"block-%05d"%i for i in range(expected_blocks)}
+    if ({p.name[:-12] for p in directory.glob("block-*.intent.json")}!=wanted
+        or {p.name[:-12] for p in directory.glob("block-*.result.json")}!=wanted):
+        raise ValueError("l0_complete_block_set_identity")
+    receipts=summary.get("data_receipts")
+    if type(receipts) is not dict or set(receipts)!=set(L.PAIRS):raise ValueError("l0_complete_data_receipts")
+    for pair,data in receipts.items():
+        source=header["inputs"]["data"][pair]
+        if (type(data) is not dict or data.get("original_file_sha256")!=source["sha256"]
+            or data.get("original_file_bytes")!=source["bytes"] or not R._hex(data.get("selected_json_sha256"))
+            or data.get("selected_rows")!=(body["end_ms"]-body["start_ms"])//L.HOUR_MS+body["warmup_bars"]
+            or data.get("selection_start_ms")!=body["start_ms"]-body["warmup_bars"]*L.HOUR_MS
+            or data.get("selection_end_ms")!=body["end_ms"]):raise ValueError("l0_complete_data_receipts")
+    import itertools
+    expected_chunks=[]
+    for pair in L.PAIRS:
+        source=(row for row in L.candidates(header["plan"]) if row["pair"]==pair)
+        while True:
+            chunk=list(itertools.islice(source,BLOCK_SIZE))
+            if not chunk:break
+            expected_chunks.append(chunk)
     chain, count = L._hash(header), 0
     for index in range(summary["block_count"]):
         intent = _json(directory/("block-%05d.intent.json"%index)); result = _json(directory/("block-%05d.result.json"%index))
-        if (intent.get("run_id") != run_id or intent.get("previous_sha256") != chain
+        chunk=expected_chunks[index]
+        expected_intent={"run_id":run_id,"block_index":index,"previous_sha256":chain,
+            "candidate_ids":[row["candidate_id"] for row in chunk]}
+        if (intent!=expected_intent
                 or result.get("intent_sha256") != L._hash(intent) or result.get("result_sha256") != L._hash(result.get("result"))):
             raise ValueError("l0_block_chain_identity")
-        rows = result["result"]["results"]
+        block=result["result"];rows = block["results"]
         if [r["candidate_id"] for r in rows] != intent["candidate_ids"]: raise ValueError("l0_block_candidate_identity")
+        pair=chunk[0]["pair"];data=header["inputs"]["data"][pair]
+        base=Path(root)/"data" if data["storage"]=="QF_THIN_DATA" else Path(root).parent/"quant-fabric/userdata/data"
+        if (block.get("state")!="L0_BLOCK_CALCULATED" or block.get("plan_sha256")!=header["plan"]["plan_sha256"]
+            or block.get("source_kind")!=body["mode"] or block.get("processed_before_block")!=count
+            or block.get("raw_source_sha256")!=receipts[pair]["selected_json_sha256"]
+            or block.get("source_ref")!=str(_path(base,data["path"]))
+            or block.get("evaluation_bars")!=(body["end_ms"]-body["start_ms"])//L.HOUR_MS):
+            raise ValueError("l0_block_data_binding")
+        for expected_row,row in zip(chunk,rows):
+            if (any(row.get(key)!=value for key,value in expected_row.items())
+                or any(type(row.get(key)) is not int or not 0<=row[key]<=block["evaluation_bars"]
+                    for key in ("entry_signal_bars","exit_signal_bars"))):raise ValueError("l0_result_row_identity")
         yield from rows; count += len(rows); chain = result["result_sha256"]
     if count != summary["candidate_count"] or chain != summary["last_result_sha256"]:
         raise ValueError("l0_complete_chain_identity")

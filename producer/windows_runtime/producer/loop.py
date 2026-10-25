@@ -38,6 +38,15 @@ class SideWork:
         except Exception as exc:
             S.observe(self.root, hub_feedback={"state": "UNKNOWN", "error": type(exc).__name__, "checked_at": S.now()})
         try:
+            from consume_cost_observation import consume as receive_cost
+            S.observe(self.root, cost_feedback=receive_cost(self.root))
+        except Exception as exc:
+            try:
+                S.observe(self.root, cost_feedback={"state": "COST_BRANCH_WAIT", "applied": 0,
+                    "blocks_original_research": False, "error": type(exc).__name__, "checked_at": S.now()})
+            except Exception:
+                pass  # Optional cost persistence cannot prevent original uploads.
+        try:
             S.observe(self.root, upload=upload_once(self.root))
         except Exception as exc:
             S.observe(self.root, upload={"state": "UNKNOWN", "error": type(exc).__name__})

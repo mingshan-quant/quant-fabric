@@ -71,9 +71,19 @@ def native_identity(candidate, *, supply, history, cache=None):
             "native_strategy_semantic_sha256": strategy, "frozen_row": deepcopy(row)}
 
 
-def check_state_bound(projected_state):
+def check_state_bound(projected_state, *, root=None):
     """Use on the REAL pending/final intent, not an estimated job count."""
-    size = len(L._raw(projected_state)) + 1
+    if "__closed_jobs_control_sha256" in projected_state:
+        if root is None:
+            raise ValueError("closed_jobs_root_required_for_state_bound")
+        if __package__ in (None, ""):
+            import closed_jobs_v1 as store
+        else:
+            from producer import closed_jobs_v1 as store
+        projected = store.projected(root, projected_state)
+        size = projected["bytes"]
+    else:
+        size = len(L._raw(projected_state)) + 1
     if size > MAX_STATE:
         raise ValueError("STATE_HEADROOM_REQUIRES_COMPATIBLE_CLOSED_RECORD_READER")
     return {"bytes": size, "limit_bytes": MAX_STATE, "remaining_bytes": MAX_STATE-size}

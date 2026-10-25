@@ -115,7 +115,10 @@ class Completion(unittest.TestCase):
         path = self.root / 'state/continuation.json'
         state = S.load(path)
         state['supply']['pending_batch'] = {'synthetic_unfinished': True}
-        put(path, state)
+        # Publish through the actual continuation writer; a logical load view
+        # carries a nonpersistent storage CAS context, never business payload.
+        with S.lock(self.root / 'state/.core-write.lock'):
+            S.save_state(self.root, state)
         before = path.read_bytes()
         self.assertEqual(self.observe()['successor_hub_verified_total'], 1)
         self.assertEqual(path.read_bytes(), before)
