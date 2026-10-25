@@ -221,6 +221,28 @@ class CostObservation(unittest.TestCase):
         with self.assertRaises(ContractError): self.observe(quotes=[quote, quote])
         with self.assertRaises(ContractError): self.observe(quotes=[{**quote, "order_id": "foreign"}])
 
+    def test_native_pair_bearing_order_ids_and_quotes_are_supported(self):
+        for i, order in enumerate(self.orders):
+            order["order_id"] = "dry_run_" + order["ft_order_side"] + "_ETH/USDT:USDT_" + str(i)
+        body = self.observe(quotes=[self.quote(o) for o in self.orders])["body"]
+        self.assertEqual(len(body["orders"]), 2)
+        self.assertTrue(all("ETH/USDT:USDT" in o["order_id"] for o in body["orders"]))
+
+    def test_order_id_bounds_do_not_relax_source_identity(self):
+        for bad in ("dry_run_" + "x" * 249, "dry_run_a\n", "dry_run_秘密", "real_order_a"):
+            orders = deepcopy(self.orders); orders[0]["order_id"] = bad
+            with self.assertRaises(ContractError): self.observe(orders=orders)
+        with self.assertRaises(ContractError): self.observe(round_event_id="round-ETH/USDT")
+
+    def test_order_type_is_native_metadata_not_inferred_from_fill(self):
+        self.orders[0]["order_type"] = "limit"
+        self.orders[1]["order_type"] = "market"
+        rows = self.observe()["body"]["orders"]
+        self.assertEqual({r["order_type"] for r in rows}, {"limit", "market"})
+        del self.orders[0]["order_type"]
+        self.orders[1]["order_type"] = "unknown_algorithm"
+        self.assertTrue(all(r["order_type"] == UNKNOWN for r in self.observe()["body"]["orders"]))
+
     def test_bounds_reject_instead_of_truncating(self):
         many = [self.order(str(i), "buy", "1", "100") for i in range(MAX_ORDERS + 1)]
         with self.assertRaisesRegex(ContractError, "capacity_no_truncation"): self.observe(orders=many)

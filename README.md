@@ -6,7 +6,7 @@ G1成本后盈利能力、G2证据改进、O1可验证自治；原Mission、旧�
 
 [两线工位](PIPELINE.md) · [职责/计分](ROLES_SCOREBOARD.md) · [工程手册](docs/ENGINEERING_CORE.md) · [来源索引](docs/ENTRY_SOURCE_INDEX.json) · [交件合同](producer/INTERFACE.md) · [历史/恢复](docs/HISTORY.md)。
 
-Main集成Core Git与共享发布；R40核同接班后的Harness独写Windows授权现场，CodeBuddy退出新工程写入，健康业务保留。Hub收包/执行，停派新研究。源码、CI、发布、现场采用分证；当前载荷状态与原回证从02定位。
+研究工蜂·一号在Windows `D:\qf_thin\`自主供给；交易中枢收包/行情/执行/风控/反馈，不派研究。Main独写Core Git/Hub/共享；Cloud满足职责中的能力与租约条件后接班，此前隔离施工。Harness按固定工件独写现场，CodeBuddy退出新工程；真钱关闭。源码、CI、发布、采用分证；当前载荷/原证读02，旧源只从历史链接进入。
 
 <details>
 <summary>流水线图（同源生成；图不证明运行）</summary>

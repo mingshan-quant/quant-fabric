@@ -22,6 +22,7 @@ QUOTE_KEYS = frozenset({"order_id", "pair", "side", "source_at", "raw_sha256",
                         "bid", "ask", "source", "reference"})
 UNIT_KEYS = frozenset({"amount_unit", "price_unit", "quote_currency", "funding_currency"})
 _ID = re.compile(r"[A-Za-z0-9_.:-]{1,128}\Z")
+_ORDER_ID = re.compile(r"dry_run_[A-Za-z0-9_./:-]{1,248}\Z")
 _CURRENCY = re.compile(r"[A-Z0-9]{1,16}\Z")
 _PAIR = re.compile(r"[A-Z0-9]{1,16}/([A-Z0-9]{1,16})(?::[A-Z0-9]{1,16})?\Z")
 
@@ -70,6 +71,12 @@ def _at(value, *, native=False):
 
 def _identity(value):
     return type(value) is str and _ID.fullmatch(value) is not None
+
+
+def _order_identity(value):
+    # Native dry-run IDs contain the futures pair, including '/'. This is a
+    # bound ledger value, never a filename; run/source identities stay strict.
+    return type(value) is str and _ORDER_ID.fullmatch(value) is not None
 
 
 def _quote(raw, row, *, unit_ready, source_at):
@@ -158,7 +165,7 @@ def build_cost_observation_v1(*, round_event_id, native_snapshot_sha256, trade, 
     seen = set()
     quote_map = {}
     for quote in quotes:
-        if type(quote) is not dict or not _identity(quote.get("order_id")):
+        if type(quote) is not dict or not _order_identity(quote.get("order_id")):
             raise ContractError("cost_observation_quote_binding")
         if quote["order_id"] in quote_map:
             raise ContractError("cost_observation_duplicate_quote")
@@ -170,7 +177,7 @@ def build_cost_observation_v1(*, round_event_id, native_snapshot_sha256, trade, 
     with localcontext(Context(prec=80)):
         open_rate, close_rate = _number(trade.get("fee_open")), _number(trade.get("fee_close"))
         for order in orders:
-            if (type(order) is not dict or not _identity(order.get("order_id"))
+            if (type(order) is not dict or not _order_identity(order.get("order_id"))
                     or not order["order_id"].startswith("dry_run_")
                     or type(order.get("ft_trade_id")) is not int or order["ft_trade_id"] != trade["id"]
                     or order.get("ft_pair") != trade["pair"] or order["order_id"] in seen):
@@ -179,6 +186,8 @@ def build_cost_observation_v1(*, round_event_id, native_snapshot_sha256, trade, 
             side = order.get("ft_order_side")
             side = side if side in ("buy", "sell") else UNKNOWN
             row = {"order_id": order["order_id"], "pair": trade["pair"], "side": side,
+                   "order_type": order.get("order_type") if type(order.get("order_type")) is str
+                                 and order["order_type"] in ("limit", "market") else UNKNOWN,
                    "leg": "ENTRY" if side == entry_side and side != UNKNOWN else "EXIT" if side != UNKNOWN and entry_side != UNKNOWN else UNKNOWN,
                    "filled_quantity": _text(_number(order.get("filled"))),
                    "average_fill_price": _text(_number(order.get("average"), positive=True)),

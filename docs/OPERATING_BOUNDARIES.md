@@ -1,6 +1,6 @@
 # 当前操作边界
 
-先读[工程核心](ENGINEERING_CORE.md)、[SOP来源身份](ENTRY_SOURCE_INDEX.json)、[2.20未采用候选](sop/SOP-2.20-CORE-CANDIDATE.md)、[固定Drive权威](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)、[AGENTS](../AGENTS.md)与[当前状态](CURRENT_STATE.md)。SOP-2.16/2.15及首次基线已[原字节归档](archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json)，保留为历史来源，不是永久规则。
+先读[工程核心](ENGINEERING_CORE.md)、[SOP来源身份](ENTRY_SOURCE_INDEX.json)、[已撤回2.20历史](HISTORY.md#withdrawn-sop220)、[固定Drive权威](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)、[AGENTS](../AGENTS.md)与[当前状态](CURRENT_STATE.md)。SOP-2.16/2.15及首次基线已[原字节归档](archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json)，保留为历史来源，不是永久规则。
 
 G1真实成本后盈利能力、G2递归改进和O1减少人工依赖保留。同范围持续委托与有限任务grant区别，实际资源、期限、范围、平台检查和Owner撤销仍有效；旧spent65/H65不续杯、不退款、不重置，不复活旧票。
 

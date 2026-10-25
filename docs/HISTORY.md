@@ -69,3 +69,18 @@ PR新增文件受[Git字节/路径门禁](../governance/git-file-policy.json)与
 - 原引用 `M_ORIGINAL_SOURCE_ARCHIVE.md` → [现仓库目标](archive/source-pre-r39-559bb725/M_ORIGINAL_SOURCE_ARCHIVE.md).
 - 原引用 `RELEASE_PROVENANCE_GAP_R19.md` → [现仓库目标](RELEASE_PROVENANCE_GAP_R19.md).
 - 原引用 `ROOT341_SOURCE_CANDIDATE.md` → [现仓库目标](archive/source-pre-r39-559bb725/ROOT341_SOURCE_CANDIDATE.md).
+
+<a id="withdrawn-sop220"></a>
+
+## 已撤回的SOP2.20候选
+
+旧核心与附录撤回、未采用；不是SOP2.20发布成功或24项冷读通过。唯一现役仍是[固定SOP原ID](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)，当前版本/hash从02及Main发布回读定位，不另设Git状态正本。
+
+| 历史原件 | 原路径 | 原UTF-8B / SHA256 |
+|---|---|---|
+| [已撤回核心](archive/sop220-withdrawn-20261025/SOP-2.20-CORE-CANDIDATE.md) | `docs/sop/SOP-2.20-CORE-CANDIDATE.md` | 8110 / `7ec1052723cdfbe5ce82d88a69360e8c271982c06da49d8cc77e21030299b5e6` |
+| [已撤回附录](archive/sop220-withdrawn-20261025/SOP-2.20-APPENDIX-CANDIDATE.md) | `docs/sop/SOP-2.20-APPENDIX-CANDIDATE.md` | 7364 / `59cf384f6324d625d3cfb79bb567074cf21a5e1e1472d05ff410d130ac229f45` |
+
+原件字节不改，原文的“候选/未发布”是旧状态文字，当前撤回状态以来源索引为准。它们原以`docs/sop/`为相对链接上下文，迁移不重写原文；现仓库导航为[工位定义](../PIPELINE.md)、[职责](../ROLES_SCOREBOARD.md)及固定SOP。
+
+恢复仅在隔离目录按原路径还原并核完整bytes/hash，不在活动路径补stub或软链，不恢复旧派发/权限/业务入口。Main先核`archive-20261025`远端及精确源引用；tag/恢复回执未到不冒已保全。未来若需重新采用，必须新候选、独审与同版消费者核验，不能把历史恢复签成现役。
