@@ -1,0 +1,17 @@
+{
+  "diagnostic_packages": [
+    {
+      "evidence_ref": "R40 verified native ten rounds dry-264bf5da5fac5a28d52ca5359cd4b69b; R41 exact Main binding",
+      "package_sha256": "c52157ffaba11dab6330f5734334e55675d805a8b7b922c423784cb24bc84eb5",
+      "reason": "Frozen TEST diagnostic slots; no economic research decision is implied",
+      "strategy_class": "QFDiagShort1mV3"
+    },
+    {
+      "package_sha256": "cd9b98566d46b166f0020fc32e539c34a87d8b584b03362a162a2bf749af0651",
+      "strategy_class": "QFDiagShort1mV3",
+      "reason": "Predeclared fixed-clock TEST slots; no economic research decision",
+      "evidence_ref": "R41 Claude reply28 c7cef25ca953603a76a6786ed3a3483e8ab61233f41b0146c60f097243f6941c; original manifest cd9b/run dry-2588afb264d723864da7a0ce8ee031fc"
+    }
+  ],
+  "schema_version": 1
+}
