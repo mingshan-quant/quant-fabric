@@ -5,9 +5,8 @@ X-QF-Read-Envelope is the exact canonical JSON produced by contract_v1.sign:
  query:"", producer_id:<fixed producer>, generated_at:<UTC/Z>, nonce:<32hex>,
  signature:<128hex>}. Existing Ed25519 verification and registered keys apply.
 
-The nonce identifies a read request, not a one-use pairing challenge. A signed
-read can replay for at most five minutes; it cannot mutate/consume any nonce,
-registration, package, order or task. No writable nonce ledger is introduced.
+Signed reads replay for five minutes without mutating registrations,
+nonces, packages, orders or tasks. No writable read ledger is introduced.
 """
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -50,6 +49,7 @@ ARTIFACT_NAMES = frozenset({
     "continuing_runtime_component_v1.zip",
     "l0_runtime_component_v1.zip",
     "state_runtime_v1.zip", "cost_runtime_v1.zip",
+    "l0_downstream_runtime_v1.zip",
     "OPERATING_SOP.md", "START_HERE.md", "PROJECT_EXPERIENCE.md",
     "board.py", "view_contract.py", "board_release_v1.json",
 })

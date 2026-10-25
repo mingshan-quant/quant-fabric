@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 import supply_core as S
 import historical_research_v1 as H
@@ -20,6 +21,7 @@ import l0_run_files_v1 as F
 VERSION = "R41-original-loop-L0-v1"
 LIMITS = {"wall_seconds": 300, "cpu_seconds": 400}
 RUNNER_SHA256 = "2d7bb268f1dc31441f355bc0c727ebae38b93b2fa08c670f11e89c578f4ced4f"
+DOWNSTREAM_SELECTOR_SHA256 = "34fd4931b4e049f1ae61edf4a8b670a08f506e28561d30b7e2f9ff04af4fa8aa"
 DATA = {
     "BTC/USDT:USDT": (725101, "fa4c7658a976515cc5bed023d5d5329942544e0f1a93e47ea3f54065d2e346c5"),
     "ETH/USDT:USDT": (717342, "892cb5401c5d6605ee71a53852d981bec8065472525001a5e34c0a129266bc95"),
@@ -284,6 +286,65 @@ def _specs(proposal, seen):
     return values
 
 
+def _downstream_module(root):
+    """Only the fixed installed helper, never a repo/cwd fallback or hot swap."""
+    path = F._path(root, "producer/l0_downstream_selector_v2.py")
+    if not path.is_file():
+        return None
+    raw = F._file(path)
+    if L._hash(raw) != DOWNSTREAM_SELECTOR_SHA256:
+        raise ValueError("l0_downstream_selector_source_pin")
+    name = "l0_downstream_selector_v2"
+    if name in sys.modules:
+        module = sys.modules[name]
+        origin = getattr(getattr(module, "__spec__", None), "origin", None)
+        if (not getattr(module, "__file__", None) or not origin
+                or Path(module.__file__).resolve() != path.resolve()
+                or Path(origin).resolve() != path.resolve()):
+            raise ValueError("l0_downstream_selector_installed_origin")
+        return module
+    # Do not ask sys.path to find or execute a same-named module. Compile the
+    # exact pinned bytes above rather than re-opening a loader/bytecode path.
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ValueError("l0_downstream_selector_installed_origin")
+    module = importlib.util.module_from_spec(spec)
+    exec(compile(raw, str(path), "exec"), module.__dict__)
+    sys.modules[name] = module
+    return module
+
+
+def _downstream(root, state, original_selector, *, parent, basis, seen):
+    """Optional fixed BTC-only hypothesis in the original C/S transaction."""
+    module = _downstream_module(root)
+    if module is None:
+        return None, None
+    policy = module.freeze_policy(original_selector)
+    rel = "freeze/l0/selectors/v2/" + policy["policy_sha256"] + ".json"
+    _freeze(root, policy, rel)  # Freeze the new hypothesis before V2 selection.
+    result = module.propose(root, state, policy, seen_native_pair_keys=seen,
+        supply=S, history=H, actual_parent_plan_id=parent, basis=basis)
+    return result, rel
+
+
+def _downstream_sources(root, pointer, proposal, original_selector, sources):
+    """An active V2 plan reuses its frozen policy, never silently changes it."""
+    if proposal.get("kind") != "L0_DOWNSTREAM_SELECTOR_V2_PROPOSAL":
+        return sources
+    module = _downstream_module(root)
+    if module is None:
+        raise ValueError("l0_active_downstream_selector_missing")
+    policy = module.freeze_policy(original_selector)
+    rel = "freeze/l0/selectors/v2/" + policy["policy_sha256"] + ".json"
+    path = F._path(root, rel)
+    # Existing active_proposal already anchors this body's policy hash. Do not
+    # duplicate policy/hash objects in the original 2KiB control pointer.
+    if (proposal.get("policy_sha256") != policy["policy_sha256"]
+            or F._file(path) != L._raw(policy) + b"\n"):
+        raise ValueError("l0_active_downstream_policy_identity")
+    return dict(sources, l0_downstream_policy_manifest=S.file_hash(path))
+
+
 def options(root, state, *, basis, rules, sources, seen):
     """Called only after original C grid is exhausted, under its existing lock."""
     parent = state.get("continuing_research", {}).get("plan_id")
@@ -305,8 +366,9 @@ def options(root, state, *, basis, rules, sources, seen):
             raise ValueError("l0_active_basis_changed")
         remaining = _specs(previous, seen)
         if remaining:
-            return remaining, rules, dict(sources, l0_plan_manifest=S.file_hash(
+            projected_sources = dict(sources, l0_plan_manifest=S.file_hash(
                 F._path(root, "freeze/l0/plans/" + last + ".json")))
+            return remaining, rules, _downstream_sources(root, pointer, previous["proposal"], selector, projected_sources)
         expected = {row["native_mechanism_pair_key"] for row in previous["proposal"]["candidates"]}
         terminal = {H.candidate_identity_key(H.PAIRS[0], job.get("mechanism_semantic_sha256", ""))
             for job in state["supply"]["jobs"] if job.get("continuing_plan_id") == last
@@ -320,6 +382,15 @@ def options(root, state, *, basis, rules, sources, seen):
     proposed = R.select_next(F.result_rows(root, run_id,legacy_proof=pointer,supply=S), selector, seen_native_pair_keys=seen,
         supply=S, history=H, actual_parent_plan_id=parent, basis=basis,
         l0_run_id=run_id, source_kind="PRODUCTION_HISTORY")
+    downstream_policy = None
+    if proposed.get("state") == "INSUFFICIENT_UNTRIED_BTC_L0_SIGNALS":
+        # This is a new, explicit selection hypothesis; never alter the old
+        # RUN.selector or scientific identity to make old results appear new.
+        pointer.update(state="WAIT_L0_SCOPE_EXHAUSTED", reason=proposed["state"])
+        next_proposal, downstream_policy = _downstream(root, state, selector,
+            parent=parent, basis=basis, seen=seen)
+        if next_proposal is not None:
+            proposed = next_proposal
     if proposed.get("state") != "PROPOSAL_ONLY_NOT_RESERVED":
         pointer.update(state="WAIT_L0_SCOPE_EXHAUSTED", reason=proposed["state"])
         _put(root, state)
@@ -329,4 +400,7 @@ def options(root, state, *, basis, rules, sources, seen):
     pointer.update(active_proposal=proposed["proposal_sha256"], state="NATIVE_PLAN_ACTIVE")
     state.pop("continuing_wait", None)
     _put(root, state)
-    return _specs(proposed, seen), rules, dict(sources, l0_plan_manifest=S.file_hash(F._path(root, rel)))
+    updated_sources = dict(sources, l0_plan_manifest=S.file_hash(F._path(root, rel)))
+    if downstream_policy is not None:
+        updated_sources["l0_downstream_policy_manifest"] = S.file_hash(F._path(root, downstream_policy))
+    return _specs(proposed, seen), rules, updated_sources
