@@ -348,6 +348,12 @@ class ReadProjection:
                                  separators=(",", ":"), allow_nan=False).encode()
             if len(encoded) > 2_000_000 or sha256(encoded) != snapshot_hash:
                 raise ContractError("read_native_result_snapshot_changed")
+            # A closed, zero-TTL control is an immutable terminal observation,
+            # never a runtime permit. Its original flatness must still hold.
+            if (run.get("status") == "STOPPED"
+                    and observation.get("valid_until") == observation.get("source_at")
+                    and any(trade.get("is_open") != 0 for trade in tables["trades"])):
+                raise ContractError("read_native_terminal_not_flat")
             def number(value):
                 value = Decimal(str(value if value is not None else 0))
                 if not value.is_finite() or value < 0:
@@ -523,13 +529,18 @@ class ReadProjection:
                 raise ContractError("read_native_control_binding")
             observed, until = _source_time(gate["observed_at"]), _source_time(gate["valid_until"])
             age = (self.clock() - utc(observed)).total_seconds()
-            if age < 0 or not 0 < (utc(until) - utc(observed)).total_seconds() <= 20:
+            lifetime = (utc(until) - utc(observed)).total_seconds()
+            terminal = (run["status"] == "STOPPED" and lifetime == 0
+                        and gate["new_entries_allowed"] is False
+                        and gate["reconciliation"] == "PASS")
+            if age < 0 or not (terminal or 0 < lifetime <= 20):
                 raise ContractError("read_native_control_time")
-            fresh = age <= 20 and self.clock() < utc(until)
+            fresh = not terminal and age <= 20 and self.clock() < utc(until)
             fault = (gate["reconciliation"] != "PASS" or run["status"] == "UNVERIFIED"
                      or run.get("intake_status") not in ("VERIFIED", "DRYRUN"))
             runtime_state = ("FAULT_RECORDED" if fault else "RUNNING_OBSERVED"
-                if run["status"] == "RUNNING" and fresh else "STALE" if not fresh else "NOT_RUNNING")
+                if run["status"] == "RUNNING" and fresh else "NOT_RUNNING" if terminal
+                else "STALE" if not fresh else "NOT_RUNNING")
             fields = _fields(gate, {"reconciliation", "new_entries_allowed", "snapshot_sha256",
                 "market_sha256", "reason", "capacity_blocker", "day_halt", "drawdown_halt", "risk_date"})
             return {"package_sha256": digest, "run_id": run["run_id"],
