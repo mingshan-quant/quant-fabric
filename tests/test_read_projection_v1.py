@@ -311,7 +311,8 @@ class ReadRoutes(Fixtures, unittest.TestCase):
     def tearDown(self): self.tmp.cleanup()
 
     def test_core_release_uses_existing_signed_get_and_immutable_byte_limit(self):
-        for name in ("producer_core_v1.zip", "feedback_state_component_v1.zip"):
+        for name in ("producer_core_v1.zip", "feedback_state_component_v1.zip",
+                     "outbox_fairness_v1.zip", "outbox_fairness_v1.json"):
             bundle = self.root / name
             bundle.write_bytes(b"SYNTHETIC-NOT-AN-INSTALLER")
             app = FastAPI()
@@ -328,6 +329,60 @@ class ReadRoutes(Fixtures, unittest.TestCase):
             with self.assertRaisesRegex(ContractError, "file_boundary"):
                 attach_read_routes(FastAPI(), self.db, producer_id=PRODUCER,
                     artifact_files={name: bundle}, source_commit=COMMIT, clock=lambda: NOW)
+
+    def test_outbox_patch_preserves_old_cost_bytes_and_signed_path_scope(self):
+        payloads = {"cost_runtime_v1.zip": b"SYNTHETIC-OLD-PAIRED22",
+                    "outbox_fairness_v1.zip": b"SYNTHETIC-ONE-FILE-CAS",
+                    "outbox_fairness_v1.json": b'{"synthetic":true}'}
+        files = {}
+        for name, raw in payloads.items():
+            path = self.root / name; path.write_bytes(raw); files[name] = path
+        app = FastAPI()
+        attach_read_routes(app, self.db, producer_id=PRODUCER, artifact_files=files,
+                           source_commit=COMMIT, clock=lambda: NOW)
+        code, raw, _ = asyncio.run(http(app, ARTIFACT_PATH))
+        self.assertEqual(code, 200)
+        index = json.loads(raw)
+        self.assertEqual(set(index["files"]), set(payloads))
+        for name, expected in payloads.items():
+            row = index["files"][name]
+            self.assertEqual((row["bytes"], row["sha256"]), (len(expected), sha256(expected)))
+            self.assertEqual(asyncio.run(http(app, row["url"]))[0], 401)
+            self.assertEqual(asyncio.run(http(app, row["url"],
+                envelope=self.envelope(path=row["url"])))[1], expected)
+        target = index["files"]["outbox_fairness_v1.zip"]["url"]
+        wrong_path = self.envelope(path=index["files"]["cost_runtime_v1.zip"]["url"])
+        self.assertEqual(asyncio.run(http(app, target, envelope=wrong_path))[0], 401)
+        wrong_key = Ed25519PrivateKey.from_private_bytes(bytes(reversed(range(32))))
+        self.assertEqual(asyncio.run(http(app, target,
+            envelope=self.envelope(path=target, signing_key=wrong_key)))[0], 401)
+        self.assertEqual(asyncio.run(http(app, target,
+            envelope=self.envelope(path=target), scheme="http"))[0], 400)
+
+    def test_api_mounts_patch_pair_only_when_complete(self):
+        from executor.api_v1 import attach
+        names = ("outbox_fairness_v1.zip", "outbox_fairness_v1.json")
+        is_file = Path.is_file
+        for index, present in enumerate((set(), {names[0]}, {names[1]}, set(names))):
+            with self.subTest(present=present):
+                root = self.root / ("patch-case-" + str(index)); root.mkdir()
+                app = FastAPI()
+                app.get("/original-health")(lambda: {"preserved": True})
+                def presence(path):
+                    return path.name in present if path.name in names else is_file(path)
+                with patch.dict(os.environ, {"QF_RESEARCH_READ_V1": "1",
+                        "QF_PRODUCER_CORE_DELIVERY_V1": "1",
+                        "QF_RESEARCH_READ_SOURCE_COMMIT": COMMIT}, clear=True), patch(
+                        "executor.read_projection_v1._file_snapshot", return_value=b"SYNTHETIC"), patch.object(
+                        Path, "is_file", presence):
+                    attach(app, root)
+                expected = "READY" if not present or present == set(names) else "UNAVAILABLE_CHECK_FIXED_RELEASE"
+                self.assertEqual(app.state.research_read_status, expected)
+                self.assertEqual(asyncio.run(http(app, "/original-health"))[0], 200)
+                if expected == "READY":
+                    code, raw, _ = asyncio.run(http(app, ARTIFACT_PATH))
+                    self.assertEqual(code, 200)
+                    self.assertEqual(set(json.loads(raw)["files"]) & set(names), present)
 
     def test_status_real_signed_get_and_original_routes(self):
         code, raw, headers = asyncio.run(http(self.app, envelope=self.envelope()))

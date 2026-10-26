@@ -49,6 +49,7 @@ ARTIFACT_NAMES = frozenset({
     "continuing_runtime_component_v1.zip",
     "l0_runtime_component_v1.zip",
     "state_runtime_v1.zip", "cost_runtime_v1.zip",
+    "outbox_fairness_v1.zip", "outbox_fairness_v1.json",
     "l0_downstream_runtime_v1.zip",
     "cost_quote_runtime_v2.zip",
     "OPERATING_SOP.md", "START_HERE.md", "PROJECT_EXPERIENCE.md",
