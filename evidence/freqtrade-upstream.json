@@ -1,9 +1,0 @@
-{
-  "commit": "9f10e357a93c1dcf10c2a2b367659214d89c073e",
-  "source": "https://github.com/freqtrade/freqtrade.git",
-  "path": "/opt/quant-fabric/06_services/freqtrade/freqtrade-2026.8-20260902T001001+0800",
-  "tracked_delta": [
-    "freqtrade/freqtradebot.py"
-  ],
-  "install_date": "NOT_PROVEN"
-}
