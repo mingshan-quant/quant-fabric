@@ -143,9 +143,57 @@ class EntryGuard:
         finally:
             c.close()
 
-    def validate_order(self, kwargs, *, now=None):
+    def validate_exit_order(self, kwargs, exchange):
+        """Read the SAME native ORM object after cancel/replace, before create.
+
+        No refresh/commit, quantity rewrite or retry. Entry halts still do not
+        block a proven reduction; reduceOnly alone is not dry-run protection.
+        """
+        context = self.context.get()
+        if (type(context) is not dict or context.get("kind") != "EXIT"
+                or exchange is None or context.get("exchange") is not exchange):
+            return False, "exit_context_required"
+        try:
+            trade = context["trade"]
+            if (type(trade.id) is not int or trade.id <= 0 or trade.id != context["trade_id"]
+                    or trade.pair != context["pair"] or trade.pair != kwargs["pair"]
+                    or trade.pair not in self.binding["pairs"]
+                    or trade.strategy != self.binding["strategy_class"]
+                    or trade.is_open is not True or kwargs.get("initial_order") is not False
+                    or kwargs["side"] != trade.exit_side):
+                return False, "exit_trade_binding_or_closed"
+            amount, current, rate, leverage = (Decimal(str(v)) for v in
+                (kwargs["amount"], trade.amount, kwargs["rate"], kwargs["leverage"]))
+            if (not all(v.is_finite() and v > 0 for v in (amount,current,rate,leverage))
+                    or leverage != Decimal(str(trade.leverage))):
+                return False, "exit_order_fields"
+            orders = list(trade.orders)
+            if not 0 < len(orders) <= 5000:
+                return False, "exit_native_orders_unavailable"
+            entered, exited = Decimal(0), Decimal(0)
+            for order in orders:
+                filled = Decimal(str(order.filled))
+                if (order.ft_trade_id != trade.id or order.ft_pair != trade.pair
+                        or order.ft_is_open is not False
+                        or order.status not in ("closed","canceled","cancelled","expired","rejected")
+                        or order.ft_order_side not in (trade.entry_side,trade.exit_side,"stoploss")
+                        or not filled.is_finite() or filled < 0):
+                    return False, "exit_native_orders_unresolved"
+                if order.ft_order_side == trade.entry_side: entered += filled
+                else: exited += filled
+            remaining = entered - exited
+            # Same consistency tolerance as collect_native; never permits an
+            # amount above either current native amount or filled remainder.
+            tolerance = max(Decimal("0.00000001"), entered * Decimal("0.000001"))
+            if remaining <= 0 or abs(current-remaining) > tolerance or amount > min(current,remaining):
+                return False, "exit_stale_amount_or_remaining"
+        except (ValueError,KeyError,TypeError,AttributeError,InvalidOperation):
+            return False, "exit_native_fields_unavailable"
+        return True, "REDUCING_ORDER"
+
+    def validate_order(self, kwargs, *, now=None, exchange=None):
         if kwargs.get("reduceOnly") is True:
-            return True, "REDUCING_ORDER"
+            return self.validate_exit_order(kwargs, exchange)
         if kwargs.get("initial_order") is False:
             return False, "position_addition_not_enabled"
         allowed, reason = self.allow(now=now)
@@ -379,7 +427,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         frame, _ = bot.dataprovider.get_analyzed_dataframe(trade.pair, bot.strategy.timeframe)
         signal_at = ((frame.iloc[-1]["date"].to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))).isoformat().replace("+00:00", "Z")
                      if frame is not None and not frame.empty else "UNKNOWN")
-        token = guard.context.set({"signal_at": signal_at, "kind": "EXIT"})
+        token = guard.context.set({"signal_at": signal_at, "kind": "EXIT", "trade": trade,
+            "trade_id": getattr(trade,"id",None), "pair": trade.pair, "exchange": bot.exchange})
         try:
             return original_exit(bot, trade, limit, exit_check, **kw)
         finally:
@@ -395,7 +444,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
     def order(exchange, **kw):
         if exchange._config.get("dry_run") is not True:
             raise DependencyException("live_path_forbidden")
-        allowed, reason = guard.validate_order(kw)
+        allowed, reason = guard.validate_order(kw, exchange=exchange)
         if not allowed:
             raise DependencyException("qf_guard:" + reason)
         if kw.get("reduceOnly") is not True:

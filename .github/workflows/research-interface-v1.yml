@@ -171,6 +171,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_research_summary_v2.py -v
           /usr/bin/python3 -I -B tests/test_freqtrade_consumer.py -v
           /usr/bin/python3 -I -B tests/test_freqtrade_runtime_candidate.py -v
+          /usr/bin/python3 -I -B tests/test_r41_native_exit_guard.py -v
           /usr/bin/python3 -I -B tests/test_source_frozen_compat.py -v
           /usr/bin/python3 -I -B tests/test_native_supervisor.py -v
       - name: Single pipeline source and required feedback edges
