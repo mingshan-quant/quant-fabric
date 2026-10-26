@@ -143,10 +143,24 @@ def upload_once(root, *, opener=None, signer=None):
     if not enabled(root):
         return {"state": "RESULT_DELIVERY_NOT_ENABLED"}
     with S.lock(root/"state/.core-result-upload.lock", wait=False):
-        for path in sorted((root/"outbox").glob("*.result-queued")):
+        due = None
+        for path in (root/"outbox").glob("*.result-queued"):
             row = S.load(path)
             if row.get("status") in ("VERIFIED", "NEEDS_REPAIR") or row.get("next_attempt_epoch", 0)>time.time():
                 continue
+            try:
+                created = datetime.fromisoformat(row["created_at"].replace("Z", "+00:00"))
+                if created.tzinfo is None or created.utcoffset() != timedelta(0):
+                    raise ValueError("utc_required")
+            except (KeyError, TypeError, AttributeError, ValueError):
+                raise ValueError("result_outbox_created_time_utc") from None
+            # Retries preserve created_at. New small hashes cannot overtake an
+            # older due result; filenames give equal timestamps a stable tie.
+            key = (created, path.name)
+            if due is None or key < due[0]:
+                due = (key, path, row)
+        if due is not None:
+            _, path, row = due
             from pack_new import ERROR_HISTORY_LIMIT
             if len(row.get("error_history", [])) >= ERROR_HISTORY_LIMIT:
                 row.update(status="NEEDS_REPAIR", hold_reason="result_error_history_bound")
