@@ -17,6 +17,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from producer.contract_v1 import ContractError, canonical, sha256, sign
 from executor.read_projection_v1 import (ARTIFACT_PATH, DOMAIN, HEADER, STATUS_PATH,
     ARTIFACT_NAMES, ReadProjection, _file_snapshot, _readonly, attach_read_routes)
