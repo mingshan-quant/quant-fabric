@@ -1,0 +1,45 @@
+{
+  "files": {
+    "executor/__init__.py": {
+      "bytes": 78,
+      "sha256": "db08d1038dbd7310d138fa87192eb9417da93179ab1806888b930b984072de67",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r44-pr85-independent-review/executor/__init__.py"
+    },
+    "executor/account_gate_v1.py": {
+      "bytes": 23211,
+      "sha256": "bc8bbab907f3834a2ecfd2489fe65c56097c7fc5374f587315ee06ca59d143ac",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r44-pr85-independent-review/executor/account_gate_v1.py"
+    },
+    "original_authority_builder.py": {
+      "bytes": 12027,
+      "sha256": "ca147da751e46ba5c30d445f2e9cbf4acff55471e33908e9e088859512e421a7",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r44-098-prepare-staging-candidate/authority_builder.py"
+    },
+    "original_bootstrap.py": {
+      "bytes": 28081,
+      "sha256": "726c608661f6eb4e46cb8b71bc1dc171649f73d710c8404e3c84efed6fd0b51a",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r44-native-fixed-396002b063ee7462e8be576241185dae22d2efd8/DELTA.tar.gz::executor/freqtrade_bootstrap.py"
+    },
+    "original_prepare.py": {
+      "bytes": 31576,
+      "sha256": "916fe3d5ee6e0d6223b1d4d773ac6150898386301b09e9b42c96da114c044aef",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r44-098-prepare-staging-candidate/prepare_483c.py"
+    },
+    "original_r5.py": {
+      "bytes": 22713,
+      "sha256": "b0b06eab14479996cbe1b28c2b0bb497dc5279b876b181d0287ae70d97ac9c17",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r44-native-recovery-astra-complete/original/keyless_test_incident_v1.py"
+    },
+    "producer/__init__.py": {
+      "bytes": 74,
+      "sha256": "1d05bb43d7299a04d2f349a4b5c1c6533fba1c97485fbfab2201af7fab17d07d",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r44-pr85-independent-review/producer/__init__.py"
+    },
+    "producer/contract_v1.py": {
+      "bytes": 7895,
+      "sha256": "859b0dece2108637ddfbdeed438a68f32d14291a387953e4fbedc249d46c4103",
+      "source": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r44-pr85-independent-review/producer/contract_v1.py"
+    }
+  },
+  "purpose": "TEST_FIXTURES_ONLY_NOT_RUNTIME_DEPLOYMENT"
+}

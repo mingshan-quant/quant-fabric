@@ -1,0 +1,537 @@
+"""Trusted 2026.9 keyless bootstrap. Execute ONLY inside the OS sandbox.
+
+The parent prepares /input, /control (read-only) and /state (bounded persistent).
+No package Python is imported until official Worker loads it inside that sandbox.
+This is not a Python security boundary; the external OS sandbox is mandatory.
+"""
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
+from contextvars import ContextVar
+import fcntl
+import hashlib
+import inspect
+import importlib.util
+import json
+import os
+from pathlib import Path
+import sqlite3
+
+
+def stamp():
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def process_start_ticks():
+    return int(Path("/proc/self/stat").read_text().rsplit(")", 1)[1].split()[19])
+
+
+def parsed(value):
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def atomic(path, value):
+    p = Path(path)
+    raw = json.dumps(value, sort_keys=True, allow_nan=False).encode()
+    with open(str(p) + ".tmp", "wb") as f:
+        f.write(raw); f.flush(); os.fsync(f.fileno())
+    os.replace(str(p) + ".tmp", p)
+
+
+def read_json(path):
+    def pairs(rows):
+        out = {}
+        for k, v in rows:
+            if k in out:
+                raise ValueError("duplicate_key")
+            out[k] = v
+        return out
+    raw = Path(path).read_bytes()
+    if len(raw) > 50_000:
+        raise ValueError("bounded_control_required")
+    return json.loads(raw, object_pairs_hook=pairs,
+                      parse_constant=lambda _: (_ for _ in ()).throw(ValueError("nonfinite")))
+
+
+def native_control_owner():
+    """Return this fixed bwrap mapping's view of host-Root owned read-only files.
+
+    The Root launcher checks original ownership and hashes before dropping UID.
+    This is a namespace consistency check, not a claim that an overflow UID by
+    itself proves Root ownership. Only the observed native mapping is accepted.
+    """
+    def text(path, maximum=16384):
+        raw = Path(path).read_bytes()
+        if len(raw) > maximum:
+            raise RuntimeError('native_mapping_bound')
+        return raw.decode('ascii')
+    if os.getuid() != 65532 or os.getgid() != 65532:
+        raise RuntimeError('native_mapping_worker_uid')
+    for kind in ('uid', 'gid'):
+        rows = [line.split() for line in text('/proc/self/' + kind + '_map', 4096).splitlines()]
+        if rows != [['65532', '0', '1']]:
+            raise RuntimeError('native_mapping_unexpected')
+    owner = int(text('/proc/sys/kernel/overflowuid', 64).strip())
+    group = int(text('/proc/sys/kernel/overflowgid', 64).strip())
+    if owner != 65534 or group != owner:
+        raise RuntimeError('native_mapping_overflow_changed')
+    mounts = {}
+    for line in text('/proc/self/mountinfo', 65536).splitlines():
+        fields = line.split(' - ', 1)[0].split()
+        if len(fields) < 6:
+            raise RuntimeError('native_mount_record')
+        mounts[fields[4]] = fields[5].split(',')
+    if not all('ro' in mounts.get(path, []) and 'rw' not in mounts[path]
+               for path in ('/input', '/control')):
+        raise RuntimeError('native_mapping_readonly_mounts_required')
+    return owner
+
+
+class EntryGuard:
+    """Final order gate plus persistent same-signal suppression.
+
+    Control is produced by the protected external DB/market reconciler, NOT by
+    strategy code. Missing, expired or mismatched control denies new exposure.
+    Reducing orders bypass entry halts so stored positions are still managed.
+    """
+    def __init__(self, binding, control, state):
+        self.binding, self.control, self.state = binding, Path(control), Path(state)
+        self.db = self.state / "entry_attempts.sqlite3"
+        self.context = ContextVar("qf_order_signal", default=None)
+        c = sqlite3.connect(self.db)
+        try:
+            with c:
+                c.execute("CREATE TABLE IF NOT EXISTS signals (key TEXT PRIMARY KEY, at TEXT NOT NULL)")
+                c.execute("CREATE TABLE IF NOT EXISTS order_bindings (pair TEXT, order_id TEXT, signal_at TEXT, kind TEXT, at TEXT, PRIMARY KEY(pair,order_id))")
+        finally:
+            c.close()
+
+    def allow(self, *, now=None):
+        now = now or datetime.now(timezone.utc)
+        try:
+            c = read_json(self.control)
+            if (c["package_sha256"] != self.binding["package_sha256"]
+                    or c["run_id"] != self.binding["run_id"]
+                    or not c["observed_at"].endswith("Z") or not c["valid_until"].endswith("Z")
+                    or parsed(c["observed_at"]) > now
+                    or (now - parsed(c["observed_at"])).total_seconds() > 20
+                    or parsed(c["valid_until"]) <= now
+                    or parsed(self.binding["expires_at"]) <= now
+                    or c["reconciliation"] != "PASS" or c["new_entries_allowed"] is not True):
+                return False, "entry_control_closed"
+            equity, day, peak = (Decimal(c[k]) for k in ("equity", "day_start_equity", "peak_equity"))
+            if not all(x.is_finite() and x > 0 for x in (equity, day, peak)):
+                return False, "risk_basis_invalid"
+            if equity <= day * Decimal("0.95") or equity <= peak * Decimal("0.80"):
+                return False, "loss_limit"
+            return True, "PASS"
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, InvalidOperation):
+            return False, "entry_control_unavailable"
+
+    def reserve_signal(self, pair, signal_at, direction, *, now=None):
+        allowed, reason = self.allow(now=now)
+        if not allowed:
+            return False, reason
+        raw = f'{self.binding["run_id"]}|{pair}|{signal_at}|{direction}'.encode()
+        key = hashlib.sha256(raw).hexdigest()
+        c = sqlite3.connect(self.db, timeout=5)
+        try:
+            with c:
+                c.execute("INSERT INTO signals VALUES(?,?)", (key, stamp()))
+            return True, key
+        except sqlite3.IntegrityError:
+            return False, "signal_already_attempted"
+        finally:
+            c.close()
+
+    def validate_exit_order(self, kwargs, exchange):
+        """Read the SAME native ORM object after cancel/replace, before create.
+
+        No refresh/commit, quantity rewrite or retry. Entry halts still do not
+        block a proven reduction; reduceOnly alone is not dry-run protection.
+        """
+        context = self.context.get()
+        if (type(context) is not dict or context.get("kind") != "EXIT"
+                or exchange is None or context.get("exchange") is not exchange):
+            return False, "exit_context_required"
+        try:
+            trade = context["trade"]
+            if (type(trade.id) is not int or trade.id <= 0 or trade.id != context["trade_id"]
+                    or trade.pair != context["pair"] or trade.pair != kwargs["pair"]
+                    or trade.pair not in self.binding["pairs"]
+                    or trade.strategy != self.binding["strategy_class"]
+                    or trade.is_open is not True or kwargs.get("initial_order") is not False
+                    or kwargs["side"] != trade.exit_side):
+                return False, "exit_trade_binding_or_closed"
+            amount, current, rate, leverage = (Decimal(str(v)) for v in
+                (kwargs["amount"], trade.amount, kwargs["rate"], kwargs["leverage"]))
+            if (not all(v.is_finite() and v > 0 for v in (amount,current,rate,leverage))
+                    or leverage != Decimal(str(trade.leverage))):
+                return False, "exit_order_fields"
+            orders = list(trade.orders)
+            if not 0 < len(orders) <= 5000:
+                return False, "exit_native_orders_unavailable"
+            entered, exited = Decimal(0), Decimal(0)
+            for order in orders:
+                filled = Decimal(str(order.filled))
+                if (order.ft_trade_id != trade.id or order.ft_pair != trade.pair
+                        or order.ft_is_open is not False
+                        or order.status not in ("closed","canceled","cancelled","expired","rejected")
+                        or order.ft_order_side not in (trade.entry_side,trade.exit_side,"stoploss")
+                        or not filled.is_finite() or filled < 0):
+                    return False, "exit_native_orders_unresolved"
+                if order.ft_order_side == trade.entry_side: entered += filled
+                else: exited += filled
+            remaining = entered - exited
+            # Same consistency tolerance as collect_native; never permits an
+            # amount above either current native amount or filled remainder.
+            tolerance = max(Decimal("0.00000001"), entered * Decimal("0.000001"))
+            if remaining <= 0 or abs(current-remaining) > tolerance or amount > min(current,remaining):
+                return False, "exit_stale_amount_or_remaining"
+        except (ValueError,KeyError,TypeError,AttributeError,InvalidOperation):
+            return False, "exit_native_fields_unavailable"
+        return True, "REDUCING_ORDER"
+
+    def validate_order(self, kwargs, *, now=None, exchange=None):
+        if kwargs.get("reduceOnly") is True:
+            return self.validate_exit_order(kwargs, exchange)
+        if kwargs.get("initial_order") is False:
+            return False, "position_addition_not_enabled"
+        allowed, reason = self.allow(now=now)
+        if not allowed:
+            return False, reason
+        try:
+            amount, rate, leverage = (Decimal(str(kwargs[k])) for k in ("amount", "rate", "leverage"))
+            cap = Decimal(str(self.binding["leverage_max"]))
+            if (kwargs["pair"] not in self.binding["pairs"]
+                    or not all(x.is_finite() and x > 0 for x in (amount, rate, leverage))
+                    or not Decimal(1) <= leverage <= min(cap, Decimal(3))
+                    or amount * rate > Decimal("50")
+                    or amount * rate / leverage > Decimal("100")):
+                return False, "entry_order_limit"
+        except (ValueError, KeyError, TypeError, InvalidOperation):
+            return False, "entry_order_fields"
+        return True, "PASS"
+
+    def note_order(self, kwargs, result):
+        signal = self.context.get()
+        pair, order_id = kwargs["pair"], str(result["id"])
+        if not order_id.startswith("dry_run_"):
+            raise RuntimeError("non_dryrun_order_id")
+        c = sqlite3.connect(self.db)
+        try:
+            with c:
+                c.execute("INSERT OR IGNORE INTO order_bindings VALUES(?,?,?,?,?)",
+                    (pair, order_id, signal["signal_at"] if signal else "UNKNOWN",
+                     signal["kind"] if signal else "UNKNOWN", stamp()))
+        finally:
+            c.close()
+
+
+def loaded_strategy_source(binding, strategy, *, input_root=Path("/input")):
+    """Use the official resolver location, also bound to loaded method code.
+
+    Freqtrade's resolver execs a module without registering it in sys.modules;
+    inspect.getfile(class) therefore reports a built-in even for Python source.
+    """
+    declared = getattr(strategy, "__file__", None)
+    if type(declared) is not str:
+        raise RuntimeError("loaded_strategy_source_mismatch")
+    source = Path(declared)
+    expected = input_root / "strategies/strategy.py"
+    function = inspect.unwrap(type(strategy).populate_indicators)
+    code = getattr(function, "__code__", None)
+    if (source != expected or source.is_symlink() or source.resolve() != source
+            or not source.is_file() or code is None
+            or Path(code.co_filename).resolve() != source
+            or type(strategy).__name__ != binding["strategy_class"]
+            or hashlib.sha256(source.read_bytes()).hexdigest() != binding["strategy_sha256"]):
+        raise RuntimeError("loaded_strategy_source_mismatch")
+    return source
+
+
+def verify_loaded_parameters(binding, strategy, source, *, input_root=Path("/input")):
+    """Verify exact prepared parameter mode after official StrategyResolver.
+
+    Flat source-frozen metadata must never enter the official sidecar branch.
+    The standalone trusted AST helper is pinned by the prepared binding.
+    """
+    mode = binding["params_mode"]
+    side = input_root / "strategies/strategy.json"
+    if mode == "SOURCE_FROZEN_METADATA":
+        if side.exists():
+            raise RuntimeError("unexpected_parameter_sidecar")
+        raw_path = input_root / "params.json"
+        helper = input_root / "qf_source_frozen_params.py"
+        for path, expected in ((raw_path, binding["params_sha256"]),
+                               (helper, binding["source_frozen_validator_sha256"])):
+            if path.is_symlink() or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+                raise RuntimeError("source_frozen_input_hash_mismatch")
+        spec = importlib.util.spec_from_file_location("qf_pinned_source_frozen_params", helper)
+        validator = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(validator)
+        try:
+            metadata = validator.projection(raw_path.read_bytes(), source.read_bytes(), binding["strategy_class"])
+            if metadata != binding["source_frozen_metadata"]:
+                raise RuntimeError("source_frozen_binding_mismatch")
+            validator.check_loaded(strategy, metadata)
+        except validator.FrozenMetadataError as e:
+            raise RuntimeError("source_frozen_" + str(e)) from None
+        return
+    if mode == "OFFICIAL_SIDECAR":
+        if side.is_symlink() or hashlib.sha256(side.read_bytes()).hexdigest() != binding["params_sha256"]:
+            raise RuntimeError("loaded_sidecar_hash_mismatch")
+        params = read_json(side)
+    elif mode == "DEFAULTS":
+        if side.exists():
+            raise RuntimeError("unexpected_parameter_sidecar")
+        params = {}
+    else:
+        raise RuntimeError("unknown_parameter_mode")
+    if getattr(strategy, "_ft_params_from_file", {}) != params.get("params", {}):
+        raise RuntimeError("loaded_strategy_parameters_mismatch")
+
+
+def install_hooks(binding, guard, daily=None, ordinary=None):
+    """Exact 2026.9 engine hooks, not strategy self-attestation."""
+    import freqtrade
+    if freqtrade.__version__ != "2026.9":
+        raise RuntimeError("freqtrade_2026_9_required")
+    from freqtrade.freqtradebot import FreqtradeBot
+    from freqtrade.exchange import Exchange, timeframe_to_seconds
+    from freqtrade.enums import State
+    from freqtrade.exceptions import DependencyException
+    if daily is not None and ordinary is not None:
+        raise RuntimeError('single_original_entry_mode_required')
+
+    original_init = FreqtradeBot.__init__
+    original_entry = FreqtradeBot.execute_entry
+    original_process = FreqtradeBot.process
+    original_price = FreqtradeBot.get_valid_enter_price_and_stake
+    original_order = Exchange.create_order
+    original_exit = FreqtradeBot.execute_trade_exit
+    account = ordinary.account if ordinary is not None else getattr(daily, 'account', None)
+    cancel_hooks = {}
+    model_hooks = {}
+    if account is not None:
+        from executor.account_native_client import install_cancel_terminal_hooks
+        cancel_hooks = install_cancel_terminal_hooks(Exchange, account)
+        if account.cfg.get('terminal_model_delete_v2') is True:
+            from freqtrade.persistence import Trade
+            from executor.account_native_client import install_model_delete_terminal_hooks
+            model_hooks=install_model_delete_terminal_hooks(FreqtradeBot,Trade,account)
+    if list(inspect.signature(original_order).parameters) != [
+            "self", "pair", "ordertype", "side", "amount", "rate", "leverage",
+            "time_in_force", "reduceOnly", "initial_order"]:
+        raise RuntimeError("create_order_signature_changed")
+
+    def init(bot, config):
+        if config.get("dry_run") is not True or any(config.get("exchange", {}).get(k) for k in ("key", "secret", "password", "uid")):
+            raise RuntimeError("keyless_dryrun_required")
+        original_init(bot, config)
+        if getattr(bot.exchange.create_order, "__func__", None) is not order:
+            raise RuntimeError("uncovered_exchange_order_override")
+        if any(getattr(getattr(bot.exchange, name), '__func__', None) is not hook
+               for name, hook in cancel_hooks.items()):
+            raise RuntimeError('uncovered_exchange_cancel_override')
+        if model_hooks:
+            from freqtrade.persistence import Trade
+            if (getattr(bot.handle_cancel_enter,'__func__',None) is not model_hooks['handle_cancel_enter']
+                    or Trade.delete is not model_hooks['Trade.delete']):
+                raise RuntimeError('uncovered_native_model_delete_override')
+        source = loaded_strategy_source(binding, bot.strategy)
+        verify_loaded_parameters(binding, bot.strategy, source)
+        if config["exchange"].get("pair_whitelist") != binding["pairs"]:
+            raise RuntimeError("loaded_pairs_mismatch")
+        for name, expected in (("config.json", binding["config_sha256"]),
+                               ("strategies/strategy.py", binding["strategy_sha256"])):
+            if hashlib.sha256((Path("/input") / name).read_bytes()).hexdigest() != expected:
+                raise RuntimeError("input_source_hash_mismatch")
+        bot._qf_guard = guard
+        receipt = {"schema_version": 1, "package_sha256": binding["package_sha256"],
+                   "run_id": binding["run_id"], "strategy_class": binding["strategy_class"],
+                   "strategy_sha256": binding["strategy_sha256"], "params_sha256": binding["params_sha256"],
+                   "params_mode": binding["params_mode"], "freqtrade_version": freqtrade.__version__,
+                   "pid": os.getpid(), "process_start_ticks": process_start_ticks(),
+                   "started_at": stamp(), "dry_run": True,
+                   "exchange_credentials_present": False, "os_isolation": "EXTERNAL_PROOF_REQUIRED"}
+        if model_hooks:
+            receipt['model_delete_terminal_v2']={'sdk_sha256':model_hooks['sdk_sha256']}
+        if daily is not None:
+            daily.attach_bot(bot)
+            receipt['daily_config_sha256'] = daily.journal.config_sha256
+            receipt['daily_support_sha256'] = binding['daily_support_sha256']
+            if daily.account is not None:
+                receipt['account_gate_config_sha256'] = binding['account_gate_config_sha256']
+                receipt['account_gate_source_commit'] = binding['account_gate_scope']['source_commit']
+        if ordinary is not None:
+            receipt['account_gate_config_sha256'] = binding['account_gate_config_sha256']
+            receipt['account_gate_source_commit'] = binding['account_gate_scope']['source_commit']
+            receipt['daily_support_sha256'] = binding['daily_support_sha256']
+            receipt['account_execution_role'] = binding['account_execution_role']
+        if 'account_execution_role' in binding:
+            receipt['account_execution_role'] = binding['account_execution_role']
+        atomic("/state/loaded_runtime.json", receipt)
+
+    def process(bot):
+        allowed, reason = guard.allow()
+        if ordinary is not None:
+            try:ordinary.expire_precreate()
+            except Exception:
+                allowed,reason=False,'account_precreate_recovery_unavailable'
+        # PAUSED continues order management/exits in official 2026.9 process().
+        bot.state = State.RUNNING if allowed and daily is None else State.PAUSED
+        try:
+            result = original_process(bot)
+            if daily is not None:
+                try:
+                    value = daily.step()
+                    atomic('/state/daily_runtime.json', {'at':stamp(),'run_id':binding['run_id'],
+                           'daily_config_sha256':daily.journal.config_sha256,'result':value,'live':False})
+                except Exception as e:
+                    # Existing native management already ran. A daily fault is
+                    # a closed entry path, never permission to replay an intent.
+                    daily.controller.disable()
+                    atomic('/state/daily_runtime.json', {'at':stamp(),'run_id':binding['run_id'],
+                           'status':'UNKNOWN_NO_RESUBMIT','reason':type(e).__name__,'live':False})
+            return result
+        finally:
+            atomic("/state/guardian_heartbeat.json", {"at": stamp(), "run_id": binding["run_id"],
+                   "process_start_ticks": process_start_ticks(),
+                   "new_entries_allowed": allowed, "reason": reason, "pid": os.getpid()})
+
+    def enter(bot, pair, stake_amount, price=None, **kw):
+        frame, _ = bot.dataprovider.get_analyzed_dataframe(pair, bot.strategy.timeframe)
+        if frame is None or frame.empty:
+            return False
+        last = frame.iloc[-1]["date"]
+        signal_at = (last.to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))).isoformat().replace("+00:00", "Z")
+        direction="short" if kw.get("is_short") else "long"
+        client=None
+        if ordinary is not None:
+            try:allowed,key,client=ordinary.begin_entry(pair,signal_at,direction)
+            except Exception:return False  # new entries close; original exits continue
+        else:allowed,key=guard.reserve_signal(pair,signal_at,direction)
+        if not allowed:
+            return False
+        atomic("/state/last_entry_attempt.json", {"run_id": binding["run_id"], "pair": pair,
+               "signal_at": signal_at, "signal_key": key, "at": stamp()})
+        token = guard.context.set({"signal_at": signal_at, "kind": "ENTRY", "client_id":client})
+        try:
+            return original_entry(bot, pair, stake_amount, price, **kw)
+        finally:
+            try:
+                if ordinary is not None:ordinary.finish_entry(client)
+            finally:guard.context.reset(token)
+
+    def exit_trade(bot, trade, limit, exit_check, **kw):
+        frame, _ = bot.dataprovider.get_analyzed_dataframe(trade.pair, bot.strategy.timeframe)
+        signal_at = ((frame.iloc[-1]["date"].to_pydatetime() + timedelta(seconds=timeframe_to_seconds(bot.strategy.timeframe))).isoformat().replace("+00:00", "Z")
+                     if frame is not None and not frame.empty else "UNKNOWN")
+        token = guard.context.set({"signal_at": signal_at, "kind": "EXIT", "trade": trade,
+            "trade_id": getattr(trade,"id",None), "pair": trade.pair, "exchange": bot.exchange})
+        try:
+            return original_exit(bot, trade, limit, exit_check, **kw)
+        finally:
+            guard.context.reset(token)
+
+    def price(bot, *args, **kw):
+        rate, stake, leverage = original_price(bot, *args, **kw)
+        leverage = min(float(leverage), float(binding["leverage_max"]), 3.0)
+        # Original exchange min-stake validation preceded clamping; a lower
+        # notional can be refused by native order validation, never raised here.
+        return rate, min(float(stake), 50.0 / leverage, 100.0), leverage
+
+    def order(exchange, **kw):
+        if exchange._config.get("dry_run") is not True:
+            raise DependencyException("live_path_forbidden")
+        allowed, reason = guard.validate_order(kw, exchange=exchange)
+        if not allowed:
+            raise DependencyException("qf_guard:" + reason)
+        if kw.get("reduceOnly") is not True:
+            from freqtrade.persistence import Trade
+            opened = Trade.get_open_trades()
+            proposed = Decimal(str(kw["amount"])) * Decimal(str(kw["rate"]))
+            margin = sum((Decimal(str(t.stake_amount)) for t in opened), Decimal(0))
+            same = sum((Decimal(str(t.amount)) * Decimal(str(t.open_rate)) for t in opened if t.pair == kw["pair"]), Decimal(0))
+            if margin + proposed / Decimal(str(kw["leverage"])) > 100 or same + proposed > 200:
+                raise DependencyException("qf_guard:aggregate_position_limit")
+        client=None
+        if ordinary is not None and kw.get('reduceOnly') is not True:
+            try:client=ordinary.before_create(kw)
+            except Exception as exc:raise DependencyException('qf_account:'+type(exc).__name__) from None
+        try:
+            result = original_order(exchange, **kw)
+            guard.note_order(kw, result)
+            if client is not None:ordinary.returned(client,result)
+            return result
+        except Exception:
+            if client is not None:ordinary.unknown(client)
+            raise
+
+    FreqtradeBot.__init__, FreqtradeBot.process = init, process
+    FreqtradeBot.execute_entry, FreqtradeBot.get_valid_enter_price_and_stake = enter, price
+    FreqtradeBot.execute_trade_exit = exit_trade
+    Exchange.create_order = order
+
+
+def native_support(binding):
+    """Check only fixed trusted code; no strategy import or state mutation."""
+    import stat
+    control_owner = native_control_owner()
+    support = Path('/input/qf_daily_support')
+    manifest = binding.get('daily_support_sha256')
+    expected = {'executor/__init__.py','executor/daily_probe_ctl.py',
+                'executor/daily_native_intents.py','executor/daily_native_bridge.py',
+                'qf_daily_readonly_support.py'}
+    if 'account_gate_scope' in binding:
+        expected.add('executor/account_native_client.py')
+        if binding['account_gate_scope'].get('adapter_status')=='TEST_NATIVE_SHARED_BRIDGE_V2':
+            expected.add('executor/account_native_ordinary.py')
+    if type(manifest) is not dict or set(manifest) != expected:
+        raise RuntimeError('daily_support_manifest_required')
+    for relative,digest in manifest.items():
+        path = support / relative
+        st = path.lstat()
+        if (path.resolve() != path or not stat.S_ISREG(st.st_mode) or st.st_uid != control_owner
+                or st.st_nlink != 1 or st.st_mode & 0o022 or st.st_size > 100_000
+                or hashlib.sha256(path.read_bytes()).hexdigest() != digest):
+            raise RuntimeError('daily_support_source_changed')
+    return support, control_owner
+
+
+def main():
+    # Singleton lock persists for the entire worker lifetime, including restart.
+    Path("/state/user_data").mkdir(exist_ok=True)
+    lock = open("/state/worker.lock", "a")
+    fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    binding = read_json("/input/binding.json")
+    guard = EntryGuard(binding, "/control/entry_gate.json", "/state")
+    daily,ordinary = None,None
+    if 'daily_config_sha256' in binding or 'account_gate_scope' in binding:
+        # This opt-in requires a newly reviewed prepared run. Never inject it
+        # into the healthy current A1 run or alter a producer's signed bytes.
+        import sys
+        support,control_owner = native_support(binding)
+        sys.path.insert(0,str(support))
+        from executor.daily_native_bridge import prepare_test_bridge, install_before_original_hooks, install_after_original_hooks
+        from freqtrade.freqtradebot import FreqtradeBot
+        from freqtrade.exchange import Exchange
+        from freqtrade.exceptions import DependencyException
+        if 'daily_config_sha256' in binding:
+            daily = prepare_test_bridge(binding,guard,lock,control_owner=control_owner)
+            install_before_original_hooks(daily,Exchange,FreqtradeBot)
+        else:
+            from executor.account_native_ordinary import prepare_ordinary_bridge
+            ordinary=prepare_ordinary_bridge(binding,guard,lock,control_owner=control_owner)
+    install_hooks(binding, guard, daily=daily, ordinary=ordinary)
+    if daily is not None:
+        install_after_original_hooks(daily,FreqtradeBot,blocked_error=DependencyException)
+    from freqtrade.main import main as official_main
+    official_main(["trade", "--dry-run", "--config", "/input/config.json",
+        "--userdir", "/state/user_data", "--strategy-path", "/input/strategies",
+        "--strategy", binding["strategy_class"], "--db-url", "sqlite:////state/trades.dryrun.sqlite",
+        "--logfile", "/state/freqtrade.log"])
+
+
+if __name__ == "__main__":
+    main()

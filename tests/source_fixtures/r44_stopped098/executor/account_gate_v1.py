@@ -1,0 +1,319 @@
+"""Candidate account gate inside the EXISTING protected consumer.sqlite3.
+
+No service, scheduler, trade API, trading key, new database or implicit install.
+Main-owned supervisor supplies independently validated account observations;
+the sole native writer must bind reserve -> begin_submit -> original order.
+A TEST run wallet is never accepted as a LIVE account source. Until that real
+source and every writer are verified, LIVE submissions remain hard disabled.
+"""
+from contextlib import contextmanager
+from datetime import datetime, timezone, timedelta
+from decimal import Decimal, InvalidOperation
+import hashlib
+import json
+from pathlib import Path
+import re
+import sqlite3
+import stat
+
+
+class GateError(ValueError): pass
+
+
+def need(ok, why):
+    if not ok: raise GateError(why)
+
+
+def number(v):
+    need(type(v) is str and 0 < len(v) <= 80, 'decimal_string_required')
+    try: d=Decimal(v)
+    except InvalidOperation: raise GateError('invalid_decimal') from None
+    need(d.is_finite(), 'finite_decimal_required')
+    return d
+
+
+def utc(v):
+    need(type(v) is str and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z',v), 'UTC_Z_required')
+    return datetime.fromisoformat(v[:-1]+'+00:00')
+
+
+def encoded(v):return json.dumps(v,sort_keys=True,separators=(',',':'),allow_nan=False)
+def digest(v):return hashlib.sha256(encoded(v).encode()).hexdigest()
+def stamp(v):return v.astimezone(timezone.utc).isoformat().replace('+00:00','Z')
+def ident(v):return type(v) is str and bool(re.fullmatch(r'[A-Za-z0-9_.:-]{1,128}',v))
+def sha(v):return type(v) is str and bool(re.fullmatch(r'[0-9a-f]{64}',v))
+
+POLICY={'schema_version':1,'capital_usdt':'500','max_total_margin':'100',
+    'max_pair_notional':'200','max_order_notional':'50','max_leverage':'1',
+    'daily_loss_fraction':'0.05','drawdown_fraction':'0.20','risk_day':'UTC',
+    'signal_ttl_seconds':60,'max_pending_intents':1,'max_execution_concurrency':1}
+HELD=('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')
+
+
+class AccountGate:
+    def __init__(self, existing_db, *, environment, exchange, account_id, policy, clock=None, incident=None):
+        self.path=Path(existing_db).absolute()
+        need(self.path.is_file() and self.path.resolve()==self.path and not self.path.is_symlink(), 'existing_consumer_database_required')
+        st=self.path.stat()
+        need(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and not st.st_mode & 0o022,'protected_consumer_database_required')
+        need(environment in ('TEST','LIVE') and ident(exchange) and ident(account_id), 'account_scope_required')
+        self.scope=encoded([environment,exchange,account_id]);self.mode=environment;self.incident=incident
+        need(type(policy) is dict and set(policy)==set(POLICY),'complete_finite_policy_required')
+        need(type(policy['schema_version']) is int and policy['schema_version']==1
+             and policy['risk_day']=='UTC','frozen_risk_day_required')
+        caps={k:number(policy[k]) for k in ('capital_usdt','max_total_margin','max_pair_notional','max_order_notional','max_leverage','daily_loss_fraction','drawdown_fraction')}
+        need(all(x>0 for x in caps.values()) and caps['capital_usdt']<=500
+             and caps['max_total_margin']<=caps['capital_usdt']*Decimal('.20')
+             and caps['max_pair_notional']<=caps['capital_usdt']*Decimal('.40')
+             and caps['max_order_notional']<=min(Decimal(50),caps['capital_usdt']*Decimal('.10'))
+             and caps['max_leverage']==1 and caps['daily_loss_fraction']<=Decimal('.05')
+             and caps['drawdown_fraction']<=Decimal('.20'),'existing_financial_boundary_required')
+        need(type(policy['signal_ttl_seconds']) is int and 1<=policy['signal_ttl_seconds']<=120
+             and type(policy['max_pending_intents']) is int and policy['max_pending_intents']==1
+             and type(policy['max_execution_concurrency']) is int and policy['max_execution_concurrency']==1,
+             'bounded_single_slot_required')
+        self.policy=json.loads(encoded(policy));self.policy_hash=digest(policy);self.caps=caps
+        self.clock=clock or (lambda:datetime.now(timezone.utc))
+        with self.tx() as c:
+            tables={r[0] for r in c.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
+            need({'runs','order_events'}<=tables,'existing_consumer_schema_required')
+            c.execute('CREATE TABLE IF NOT EXISTS account_gate_scope(scope TEXT PRIMARY KEY,policy_hash TEXT NOT NULL,body TEXT NOT NULL)')
+            c.execute('CREATE TABLE IF NOT EXISTS account_gate_intents(scope TEXT,intent_id TEXT,body TEXT NOT NULL,state TEXT NOT NULL,reason TEXT NOT NULL,order_id TEXT,receipt TEXT,client_order_id TEXT NOT NULL,strategy_id TEXT NOT NULL,signal_id TEXT NOT NULL,PRIMARY KEY(scope,intent_id),UNIQUE(scope,client_order_id),UNIQUE(scope,strategy_id,signal_id))')
+            c.execute('CREATE UNIQUE INDEX IF NOT EXISTS account_gate_order_identity ON account_gate_intents(scope,order_id)')
+            c.execute('CREATE INDEX IF NOT EXISTS account_gate_held ON account_gate_intents(scope,state)')
+            old=c.execute('SELECT policy_hash FROM account_gate_scope WHERE scope=?',(self.scope,)).fetchone()
+            need(old is None or old[0]==self.policy_hash,'policy_change_requires_explicit_migration')
+            if old is None:
+                c.execute('INSERT INTO account_gate_scope VALUES(?,?,?)',(self.scope,self.policy_hash,encoded({'observation':None,'risk_day':None,'day_start_equity':None,'peak_equity':None,'day_halt':False,'drawdown_halt':False})))
+
+    @contextmanager
+    def tx(self):
+        # mode=rw forbids creating a typo-path database. This is not exposed as
+        # a remotely callable transaction or an untrusted worker file mount.
+        c=sqlite3.connect(self.path.as_uri()+'?mode=rw',uri=True,timeout=5,isolation_level=None)
+        try:
+            c.execute('PRAGMA trusted_schema=OFF');c.execute('PRAGMA synchronous=FULL');c.execute('BEGIN IMMEDIATE')
+            yield c;c.commit()
+        except BaseException:c.rollback();raise
+        finally:c.close()
+
+    def _state(self,c):return json.loads(c.execute('SELECT body FROM account_gate_scope WHERE scope=?',(self.scope,)).fetchone()[0])
+    def _save(self,c,state):c.execute('UPDATE account_gate_scope SET body=? WHERE scope=?',(encoded(state),self.scope))
+    def _row(self,c,key):
+        r=c.execute('SELECT body,state,reason,order_id,receipt FROM account_gate_intents WHERE scope=? AND intent_id=?',(self.scope,key)).fetchone()
+        return None if r is None else dict(body=json.loads(r[0]),state=r[1],reason=r[2],order_id=r[3],receipt=None if r[4] is None else json.loads(r[4]))
+
+    def _expire_never_dispatched(self,c):
+        # Only RESERVED is proven never submitted. SUBMITTING/UNKNOWN remains
+        # held across expiry, restart and new package adoption.
+        rows=c.execute("SELECT intent_id,body FROM account_gate_intents WHERE scope=? AND state='RESERVED'",(self.scope,)).fetchall()
+        for key,raw in rows:
+            if utc(json.loads(raw)['expires_at'])<=self.clock():
+                c.execute("UPDATE account_gate_intents SET state='EXPIRED',reason='SIGNAL_EXPIRED' WHERE scope=? AND intent_id=? AND state='RESERVED'",(self.scope,key))
+
+    def initialize_observed_basis(self, observation, basis):
+        """Root whole-scope adapter supplies retained ledger/risk evidence once.
+
+        Do not erase a historical loss by starting a new run's 500-USDT wallet.
+        Existing scope state is never replaced by this bootstrap operation.
+        """
+        need(encoded([observation[k] for k in ('environment','exchange','account_id')])==self.scope
+             and observation['source_kind']==('SIMULATOR_ALL_RUNS' if self.mode=='TEST' else 'OWNER_ACCOUNT_ALL_WRITERS')
+             and 0<=(self.clock()-utc(observation['observed_at'])).total_seconds()<=20,
+             'fresh_whole_scope_basis_observation_required')
+        required={'source_sha256','risk_day','day_start_equity','peak_equity','day_halt','drawdown_halt'}
+        need(type(basis) is dict and set(basis)==required
+             and basis['source_sha256']==observation['source_sha256']
+             and basis['risk_day']==utc(observation['observed_at']).date().isoformat()
+             and type(basis['day_halt']) is bool and type(basis['drawdown_halt']) is bool,
+             'whole_scope_risk_basis_required')
+        day,peak=number(basis['day_start_equity']),number(basis['peak_equity'])
+        need(day>0 and peak>=max(number(observation['equity']),self.caps['capital_usdt']),
+             'conservative_historical_risk_basis_required')
+        with self.tx() as c:
+            state=self._state(c)
+            if state['observation'] is not None:return False
+            state.update(risk_day=basis['risk_day'],day_start_equity=str(day),peak_equity=str(peak),
+                day_halt=basis['day_halt'],drawdown_halt=basis['drawdown_halt'])
+            self._save(c,state)
+            return True
+
+    def observe_account(self, observation):
+        """Protected executor caller only; observation must cover the whole scope.
+
+        Deliberately rejects native_run_wallet. A simulator adapter must retain
+        all run deltas and pending/unknown orders before calling this method;
+        this core must not turn one 500-USDT wallet into a claimed total account.
+        """
+        req={'environment','exchange','account_id','source_kind','source_sha256','observed_at',
+             'equity','position_margin','pair_notionals','unknown_orders','reconciled','execution_version'}
+        need(type(observation) is dict and set(observation)==req,'complete_account_observation_required')
+        need(encoded([observation[k] for k in ('environment','exchange','account_id')])==self.scope,'account_observation_scope_mismatch')
+        need(observation['source_kind']==('SIMULATOR_ALL_RUNS' if self.mode=='TEST' else 'OWNER_ACCOUNT_ALL_WRITERS'), 'whole_account_source_required')
+        need(sha(observation['source_sha256']) and ident(observation['execution_version'])
+             and type(observation['unknown_orders']) is int and observation['unknown_orders']>=0
+             and type(observation['reconciled']) is bool,'account_observation_fields')
+        now=self.clock();at=utc(observation['observed_at'])
+        need(0<=(now-at).total_seconds()<=20,'fresh_account_observation_required')
+        eq=number(observation['equity']);margin=number(observation['position_margin'])
+        need(eq>0 and margin>=0 and type(observation['pair_notionals']) is dict and len(observation['pair_notionals'])<=32,'account_exposure_fields')
+        need(all(type(k) is str and re.fullmatch(r'[A-Z0-9]{1,16}/USDT:USDT',k) and number(v)>=0 for k,v in observation['pair_notionals'].items()),'pair_exposure_fields')
+        with self.tx() as c:
+            state=self._state(c);old=state['observation']
+            if old:
+                need(at>=utc(old['observed_at']),'out_of_order_account_observation')
+                if at==utc(old['observed_at']):
+                    need(old==observation,'conflicting_account_observation');return state
+            day=at.date().isoformat()
+            if state['risk_day']!=day:
+                state.update(risk_day=day,day_start_equity=str(eq),day_halt=False)
+            peak=max(eq,number(state['peak_equity']) if state['peak_equity'] is not None else self.caps['capital_usdt'])
+            state['peak_equity']=str(peak)
+            state['day_halt']=state['day_halt'] or eq<=number(state['day_start_equity'])*(1-self.caps['daily_loss_fraction'])
+            state['drawdown_halt']=state['drawdown_halt'] or eq<=peak*(1-self.caps['drawdown_fraction'])
+            state['observation']=json.loads(encoded(observation));self._save(c,state);return state
+
+    def reserve_intent(self, intent):
+        req={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256','execution_version','strategy_id','pair','notional','leverage'}
+        need(type(intent) is dict and set(intent)==req,'complete_intent_required')
+        need(all(ident(intent[k]) for k in ('intent_id','signal_id','run_id','execution_version','strategy_id'))
+             and type(intent['client_order_id']) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',intent['client_order_id'])
+             and sha(intent['package_sha256']) and re.fullmatch(r'[A-Z0-9]{1,16}/USDT:USDT',intent['pair']), 'intent_identity_required')
+        amount,leverage=number(intent['notional']),number(intent['leverage']);utc(intent['signal_at'])
+        body={**intent,'expires_at':stamp(utc(intent['signal_at'])+timedelta(seconds=self.policy['signal_ttl_seconds'])),
+              'policy_sha256':self.policy_hash,'scope':self.scope}
+        with self.tx() as c:
+            self._expire_never_dispatched(c)
+            old=self._row(c,intent['intent_id'])
+            if old:
+                need(old['body']==body,'intent_id_binding_conflict');return old
+            # Same signal or client ID must never get a second order identity.
+            duplicate=c.execute('SELECT 1 FROM account_gate_intents WHERE scope=? AND (client_order_id=? OR (strategy_id=? AND signal_id=?)) LIMIT 1',
+                (self.scope,intent['client_order_id'],intent['strategy_id'],intent['signal_id'])).fetchone()
+            need(duplicate is None,'signal_or_client_id_already_attempted')
+            reason=self._entry_reason(c,body,amount,leverage)
+            c.execute('INSERT INTO account_gate_intents VALUES(?,?,?,?,?,NULL,NULL,?,?,?)',
+                      (self.scope,intent['intent_id'],encoded(body),'REJECTED' if reason else 'RESERVED',reason or 'PASS',intent['client_order_id'],intent['strategy_id'],intent['signal_id']))
+            return self._row(c,intent['intent_id'])
+
+    def _entry_reason(self,c,body,notional,leverage,*,executing=False,checkpoint=None):
+        now=self.clock();state=self._state(c);obs=state['observation']
+        if self.mode=='LIVE':return 'LIVE_ACCOUNT_WRITER_NOT_ESTABLISHED'
+        if self.incident is not None:return self.incident.entry_reason(self,c,body,notional,leverage,executing,checkpoint or 'reserve')
+        current=c.execute('SELECT run_id,status,record FROM runs WHERE digest=?',(body['package_sha256'],)).fetchone()
+        if not current or current[0]!=body['run_id'] or current[1]!='RUNNING':return 'RUN_NOT_CURRENT_AUTHORITATIVE'
+        r=json.loads(current[2])
+        if (r.get('run_id')!=body['run_id'] or r.get('package_sha256')!=body['package_sha256']
+                or r.get('strategy_class')!=body['strategy_id'] or r.get('mode')!='DRYRUN'
+                or body['pair'] not in r.get('pairs',[]) or utc(r['expires_at'])<=now):return 'RUN_BINDING_OR_EXPIRY_CHANGED'
+        if not 0<notional<=self.caps['max_order_notional'] or leverage!=1:return 'ORDER_LIMIT'
+        if utc(body['signal_at'])>now:return 'SIGNAL_FUTURE'
+        if utc(body['expires_at'])<=now:return 'SIGNAL_EXPIRED'
+        if not obs or not 0<=(now-utc(obs['observed_at'])).total_seconds()<=20:return 'ACCOUNT_SOURCE_STALE_OR_UNKNOWN'
+        if obs['execution_version']!=body['execution_version']:return 'EXECUTION_VERSION_CHANGED'
+        if not obs['reconciled'] or obs['unknown_orders']>0:return 'UNRECONCILED_OR_UNKNOWN_ORDER'
+        if state['day_halt']:return 'DAILY_LOSS_HALT'
+        if state['drawdown_halt']:return 'DRAWDOWN_HALT'
+        held=[json.loads(r[0]) for r in c.execute("SELECT body FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(self.scope,)) if json.loads(r[0])['intent_id']!=body['intent_id']]
+        if len(held)>=self.policy['max_pending_intents']:return 'EXECUTION_SLOT_FULL'
+        # Conservative: unknown/unsettled reservations stay in addition to
+        # independently observed positions. No apparent timeout refunds them.
+        margin=number(obs['position_margin'])+sum((number(r['notional'])/number(r['leverage']) for r in held),Decimal(0))+notional/leverage
+        same=number(obs['pair_notionals'].get(body['pair'],'0'))+sum((number(r['notional']) for r in held if r['pair']==body['pair']),Decimal(0))+notional
+        if margin>self.caps['max_total_margin'] or same>self.caps['max_pair_notional']:return 'ACCOUNT_OR_PAIR_CAP'
+        return None
+
+    def begin_submit(self, intent_id):
+        """Durable transition before the sole original writer's order call.
+
+        Caller may submit ONLY when submit_once is true. Crash before/after the
+        call remains SUBMITTING; repeated calls query the same clientOrderId.
+        """
+        with self.tx() as c:
+            row=self._row(c,intent_id);need(row is not None,'intent_not_reserved')
+            if row['state']!='RESERVED':return {**row,'submit_once':False}
+            reason=self._entry_reason(c,row['body'],number(row['body']['notional']),number(row['body']['leverage']),executing=True,checkpoint='begin_submit')
+            c.execute('UPDATE account_gate_intents SET state=?,reason=? WHERE scope=? AND intent_id=?',
+                      ('EXPIRED' if reason=='SIGNAL_EXPIRED' else 'REJECTED' if reason else 'SUBMITTING',reason or 'AWAITING_ORIGINAL_ORDER_RECEIPT',self.scope,intent_id))
+            return {**self._row(c,intent_id),'submit_once':reason is None}
+
+    def revalidate_unconsumed_permit(self,intent_id):
+        """Recheck a still-held pre-dispatch grant; never creates another send.
+
+        Root must separately prove original worker REQUESTED + no native
+        dispatch. This does not refund, re-arm, or alter an UNKNOWN intent.
+        """
+        with self.tx() as c:
+            row=self._row(c,intent_id)
+            need(row and row['state']=='SUBMITTING' and row['order_id'] is None,
+                 'unconsumed_original_permit_only')
+            reason=self._entry_reason(c,row['body'],number(row['body']['notional']),number(row['body']['leverage']),executing=True,checkpoint='revalidate')
+            return {'allowed':reason is None,'reason':reason or 'PASS','reservation_held':True}
+
+    def order_returned(self,intent_id,order_id):
+        if self.incident is not None:self.incident.assert_mutable_intent(intent_id)
+        need(type(order_id) is str and 0<len(order_id)<=128,'original_order_id_required')
+        with self.tx() as c:
+            row=self._row(c,intent_id);need(row and row['state'] in ('SUBMITTING','UNKNOWN','ORDER_KNOWN'),'order_not_dispatched')
+            need(row['order_id'] in (None,order_id),'original_order_id_changed')
+            c.execute("UPDATE account_gate_intents SET state='ORDER_KNOWN',order_id=?,reason='AWAITING_RECONCILIATION' WHERE scope=? AND intent_id=?",(order_id,self.scope,intent_id))
+
+    def unknown(self,intent_id):
+        if self.incident is not None:self.incident.assert_mutable_intent(intent_id)
+        with self.tx() as c:
+            row=self._row(c,intent_id);need(row and row['state'] in ('SUBMITTING','UNKNOWN','ORDER_KNOWN'),'unknown_without_dispatch')
+            c.execute("UPDATE account_gate_intents SET state='UNKNOWN',reason='UNKNOWN_ORDER_RESERVATION_HELD' WHERE scope=? AND intent_id=?",(self.scope,intent_id))
+
+    def settle(self,intent_id,receipt):
+        if self.incident is not None:self.incident.assert_mutable_intent(intent_id)
+        """Trusted original order/reconciliation adapter only; no timeout release."""
+        req={'source','source_sha256','scope','intent_id','client_order_id','order_id','run_id','package_sha256',
+             'observed_at','terminal','position_flat','pending_orders','reconciled'}
+        need(type(receipt) is dict and set(receipt)==req and receipt['source']=='ORIGINAL_NATIVE_ORDER_RECONCILIATION'
+             and sha(receipt['source_sha256']) and receipt['scope']==self.scope,'original_reconciliation_required')
+        need(0<=(self.clock()-utc(receipt['observed_at'])).total_seconds()<=20,'fresh_reconciliation_required')
+        need(receipt['terminal'] is True and receipt['position_flat'] is True and receipt['reconciled'] is True
+             and type(receipt['pending_orders']) is int and receipt['pending_orders']==0,'unknown_or_open_reservation_retained')
+        with self.tx() as c:
+            row=self._row(c,intent_id);need(row and row['state'] in ('SUBMITTING','UNKNOWN','ORDER_KNOWN','SETTLED'),'no_original_intent')
+            need(all(receipt[k]==row['body'][k] for k in ('intent_id','client_order_id','run_id','package_sha256'))
+                 and type(receipt['order_id']) is str and receipt['order_id']
+                 and row['order_id'] in (None,receipt['order_id']),'reconciliation_identity_changed')
+            if row['state']=='SETTLED':return row
+            c.execute("UPDATE account_gate_intents SET state='SETTLED',reason='ORIGINAL_TERMINAL_FLAT',order_id=?,receipt=? WHERE scope=? AND intent_id=?",
+                      (receipt['order_id'],encoded(receipt),self.scope,intent_id))
+            return self._row(c,intent_id)
+
+    def settle_confirmed_no_create(self,intent_id,proof):
+        if self.incident is not None:self.incident.assert_mutable_intent(intent_id)
+        """Root verified original local journals + native ledger; never timeout."""
+        req={'source','source_sha256','scope','intent_id','client_order_id','run_id','package_sha256',
+             'observed_at','worker_phase','native_dispatch_state','native_matching_orders'}
+        need(type(proof) is dict and set(proof)==req
+             and proof['source']=='ORIGINAL_NATIVE_CONFIRMED_NO_CREATE' and sha(proof['source_sha256'])
+             and proof['scope']==self.scope and proof['worker_phase']=='ABORTED_BEFORE_CREATE'
+             and proof['native_dispatch_state'] in ('ABSENT','NO_CREATE')
+             and type(proof['native_matching_orders']) is int and proof['native_matching_orders']==0
+             and 0<=(self.clock()-utc(proof['observed_at'])).total_seconds()<=20,
+             'explicit_original_no_create_proof_required')
+        with self.tx() as c:
+            row=self._row(c,intent_id)
+            need(row and row['state'] in ('RESERVED','SUBMITTING','UNKNOWN','NO_CREATE')
+                 and row['order_id'] is None and all(proof[k]==row['body'][k] for k in
+                 ('intent_id','client_order_id','run_id','package_sha256')),'no_create_identity_or_order_conflict')
+            if row['state']=='NO_CREATE':return row
+            c.execute("UPDATE account_gate_intents SET state='NO_CREATE',reason='ORIGINAL_CONFIRMED_NO_CREATE',receipt=? WHERE scope=? AND intent_id=?",
+                      (encoded(proof),self.scope,intent_id))
+            return self._row(c,intent_id)
+
+    def reducing_allowed(self):
+        # This gate never takes authority away from existing reduce/cancel/read
+        # paths. They still validate position, original order and reduce-only.
+        return True
+
+    def snapshot(self):
+        with self.tx() as c:
+            rows=c.execute('SELECT state,reason,COUNT(*) FROM account_gate_intents WHERE scope=? GROUP BY state,reason',(self.scope,)).fetchall()
+            return {'scope':self.scope,'policy_sha256':self.policy_hash,'account':self._state(c),
+                    'intent_counts':[{'state':r[0],'reason':r[1],'count':r[2]} for r in rows],
+                    'live_enabled':False,'deployment':'NOT_INSTALLED'}

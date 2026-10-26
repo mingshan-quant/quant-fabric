@@ -13,12 +13,13 @@ from executor.account_gate_v1 import POLICY,HELD,encoded,digest,number,utc,stamp
 
 SCOPE='["TEST","binance","qfthin-binance-test"]'
 OLD_RUN='dry-d1e7d07a8095bf19bd6b7429699bae85'
+STOPPED098_RUN='dry-ac32f847c3bac35c295d131eb651bb25'
 OLD_PACKAGE='11def540aa512938586b2680fa6f8d01f529f279d97b2a82eac640fa4bbf02a7'
 OLD_HELD='qf-cc54b20b955c6c6794ff0c55d242'
 BASELINE_SHA='b063689a515b7ef64b685acf04ac2899f8a8169d83a8e6df1ad7b510fba7be78'
 STOP_SHA='bf48037662136d0543db409fa4a7413941ce76d1c520120ed3a3eab5ff29b784'
 ACTIVATION_PIN_NAME='keyless_test_incident_r3.sha256'  # Future reviewed source may name only the fixed Root pin file, not embed its hash.
-ROOT_PROVIDER_SHA256='ccaa36dd9feea11b99291bc804febf115319315ff3cbba9f947edd18f0217b8b'
+ROOT_PROVIDER_SHA256='c403592b03530b677807fcf1655f7bf13ff4415c639a5dd7070b6bf989fa6c61'
 BASE_POLICY_SOURCE='5759cbc94d5a63ab80e925f89b687e5f70f23731'
 EFFECTIVE_FILES=frozenset({'executor/keyless_test_incident_v1.py','executor/account_gate_v1.py','executor/account_native_root.py',
  'executor/freqtrade_native_supervisor.py','executor/freqtrade_bootstrap.py','executor/account_native_client.py','executor/account_native_ordinary.py'})
@@ -110,6 +111,9 @@ class IncidentContract:
             if r['run_id']=='dry-922591aa0b526f186e1bdec352af78f6':
                 skip=getattr(self.provider,'inactive_row',None)
                 if callable(skip)and skip(c,r,root_events):continue
+            if r['run_id']==STOPPED098_RUN:
+                stopped=getattr(self.provider,'stopped098_row',None)
+                if callable(stopped)and stopped(c,r,root_events):continue
             if r['run_id'] in self.hids or scope==SCOPE:assigned.append(r)
             elif scope is None:
                 state=root/package/'state'
@@ -179,6 +183,10 @@ class IncidentContract:
 
     def native_slot(self,c,record,other_rows):
         self.check(c,record,'native_slot')
+        if len(other_rows)==2 and sorted(tuple(r)for r in other_rows)==sorted(((OLD_RUN,),(STOPPED098_RUN,))):
+            stopped=getattr(self.provider,'stopped098_slot',None)
+            need(callable(stopped)and stopped(c,record)is True,'incident_stopped098_exact_slot_proof')
+            return
         need(len(other_rows)==1 and other_rows[0][0]==OLD_RUN,'incident_exact_native_slot_exception')
 
     def entry_reason(self,gate,c,body,notional,leverage,executing,checkpoint):

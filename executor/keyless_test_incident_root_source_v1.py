@@ -314,6 +314,304 @@ def inactive_projection(logical,oldroot):
     return _inactive_bridge(logical,ref,oldroot)
 
 
+# Exactly one stopped, executed, unreconciled run. Not inactive PREPARED.
+STOPPED098_PACKAGE='098a8cd45eab703dc76383428ecb19b70ff4e85be6f0698193ad6fbb5f86d0a1'
+STOPPED098_RUN='dry-ac32f847c3bac35c295d131eb651bb25'
+STOPPED098_RECORD_PIN={'bytes':3503,'sha256':'63c447df108212375ca2e2c0f47f02434a80c9b22622946ac14095dfe4bd9e67'}
+STOPPED098_PREPARED='2026-10-26T13:41:34.201968Z'
+STOPPED098_WORK=Path('/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/R44_098_EXACT_CHILD_STOP_UNRECONCILED_ONCE')
+STOPPED098_CERTIFICATE={
+ 'PRE.json':{'bytes':8723537,'sha256':'51d3d7b71d8809b120fc2e37bf2be18ae3f6a050e45df92f27e4fb1e74c4c623'},
+ 'POST.json':{'bytes':8719806,'sha256':'a4a04f5f4a2e8d8bc7f86bcacc46561bee3bd629f5fa42886efda5a6b5e79141'},
+ 'RESULT.json':{'bytes':219,'sha256':'f916b0e27f01879b24b49eda5519a3073e93c0be40aca9de71b1070d234e6241'},
+ 'STOP_INTENT.json':{'bytes':402,'sha256':'0f3c11830339cbebdd96210ab4d755d4ea6809821e529600a6086cfe15f0b9c1'},
+ 'SUBMITTED.json':{'bytes':211,'sha256':'459615197fb5740bd065b0ad2a82e7b2e06d547e877788c8dc3df7f7d344d9ba'}}
+STOPPED098_REFERENCE_NAME='keyless_test_incident_stopped098.reference.json'
+STOPPED098_REFERENCE_SHA_NAME='keyless_test_incident_stopped098.reference.sha256'
+STOPPED098_REFERENCE_PIN={'bytes': 25507, 'sha256': 'eba6046352d8fa6ee0c63125e1a79a98e8c8068cdc2cc76f7b9130baeda00981'}  # Main derives from fixed Root originals, then seals reviewed source.
+STOPPED098_JOURNAL=frozenset(('signals','order_bindings','account_native_requests','account_native_cancel_terminal'))
+
+def _stopped098_record(row):
+    need(type(row)is dict and set(row)=={'digest','run_id','status','prepared_at','record'},'source_stopped098_exact_row_schema')
+    need((row['digest'],row['run_id'],row['status'],row['prepared_at'])==
+      (STOPPED098_PACKAGE,STOPPED098_RUN,'UNVERIFIED',STOPPED098_PREPARED),'source_stopped098_original_UNVERIFIED')
+    value=row['record'];need(type(value)is dict and set(value)=={'sqlite_blob_hex'},'source_stopped098_original_BLOB')
+    raw=bytes.fromhex(value['sqlite_blob_hex'])
+    need(len(raw)==STOPPED098_RECORD_PIN['bytes']and sha(raw)==STOPPED098_RECORD_PIN['sha256'],'source_stopped098_record_pin')
+    record=parse(raw);need(canonical(record)==raw and record['package_sha256']==STOPPED098_PACKAGE
+      and record['run_id']==STOPPED098_RUN,'source_stopped098_record_binding')
+    return record
+
+def _stopped098_no_events(logical):
+    for table in('order_events','account_gate_intents'):
+        need(table in logical['tables'],'source_stopped098_complete_Root_tables')
+        for row in logical['tables'][table]:
+            body=_json_sql(row['body']);need(type(body)is dict,'source_stopped098_Root_body')
+            need(row.get('run_id')!=STOPPED098_RUN and body.get('run_id')!=STOPPED098_RUN
+              and body.get('package_sha256')!=STOPPED098_PACKAGE,'source_stopped098_any_execution_forbidden')
+
+def _stopped098_empty(trades,journal):
+    need(set(journal['tables'])==STOPPED098_JOURNAL and all(v==[]for v in journal['tables'].values()),
+      'source_stopped098_complete_empty_four_table_journal')
+    need({'trades','orders'}<=set(trades['tables'])and trades['tables']['trades']==trades['tables']['orders']==[],
+      'source_stopped098_no_native_execution')
+
+def _stopped098_remove(logical,row):
+    _stopped098_record(row);_stopped098_no_events(logical)
+    out={'schema':logical['schema'],'tables':{k:list(v)for k,v in logical['tables'].items()}}
+    hits=[r for r in out['tables']['runs']if r.get('digest')==STOPPED098_PACKAGE or r.get('run_id')==STOPPED098_RUN]
+    need(hits==[row],'source_stopped098_exact_sole_retained_row')
+    out['tables']['runs'].remove(hits[0]);return out
+
+def stopped098_reference():
+    a=CONTROL/STOPPED098_REFERENCE_NAME;b=CONTROL/STOPPED098_REFERENCE_SHA_NAME
+    if not os.path.lexists(a)and not os.path.lexists(b):return None
+    need(STOPPED098_REFERENCE_PIN is not None,'source_stopped098_reference_NOT_SEALED')
+    root_tree(CONTROL);need(os.path.lexists(a)and os.path.lexists(b),'source_stopped098_reference_partial')
+    _pin_row(STOPPED098_REFERENCE_PIN)
+    need(protected(b,65,private=True)==(STOPPED098_REFERENCE_PIN['sha256']+'\n').encode(),'source_stopped098_root_pin')
+    ref=parse(protected(a,100000,pin=STOPPED098_REFERENCE_PIN,private=True))
+    needed={'schema_version','kind','row','certificate','root_after','root_without098','databases','history',
+      'original_files','original_profile_hex','original_native_config','original_authority','closure_receipts','pid_births','backups','reference386','inactive_reference','financial_reconciliation',
+      'restore_authorized','admission_authorized','LIVE'}
+    need(set(ref)==needed and ref['schema_version']==1 and ref['kind']=='R44_FIXED_STOPPED098_UNVERIFIED_REFERENCE_V1'
+      and ref['certificate']==STOPPED098_CERTIFICATE and ref['reference386']==REFERENCE_PIN
+      and ref['inactive_reference']==INACTIVE_REFERENCE_PIN and ref['financial_reconciliation']=='UNVERIFIED'
+      and ref['restore_authorized']is False and ref['admission_authorized']is False and ref['LIVE']is False,
+      'source_stopped098_fixed_reference_schema')
+    _stopped098_record(ref['row']);return ref
+
+def _stopped098_certificate():
+    # Never accept RESULT booleans without their exact Root originals.
+    need(os.geteuid()==0 and STOPPED098_WORK.resolve(strict=True)==STOPPED098_WORK,'source_stopped098_Root_originals')
+    st=STOPPED098_WORK.lstat();need(stat.S_ISDIR(st.st_mode)and st.st_uid==0 and stat.S_IMODE(st.st_mode)==0o700,
+      'source_stopped098_original_work_protection')
+    need(not os.path.lexists(STOPPED098_WORK/'FAILURE.json'),'source_stopped098_failure_present')
+    return {n:parse(protected(STOPPED098_WORK/n,10000000,pin=p,private=True))for n,p in STOPPED098_CERTIFICATE.items()}
+
+def _stopped098_certificate_semantics(docs):
+    pre,post,result,intent,submitted=(docs[n]for n in('PRE.json','POST.json','RESULT.json','STOP_INTENT.json','SUBMITTED.json'))
+    need(result=={'disposition':'STOP_UNRECONCILED','target_status':'UNVERIFIED','entire_original_child_quiet':True,
+      'old_history_and_financial_ledger_unchanged':True,'restore_authorized':False,'admission_authorized':False,'LIVE':False},
+      'source_stopped098_complete_result')
+    need(pre['business']==post['business']and pre['protected']==post['protected']and pre['healthy']==post['healthy'],
+      'source_stopped098_pre_post_complete_preservation')
+    unit='qf-native-'+STOPPED098_RUN+'.service';members=pre['runtime']['members']
+    need(intent['unit']==unit and intent['argv']==['/usr/bin/systemctl','stop','--no-block',unit]
+      and intent['members']==members and intent['pre_sha256']==sha(canonical(pre))
+      and intent['disposition']=='ONE_EXACT_CHILD_STOP_UNRECONCILED'and intent['restore_authorized']is False
+      and submitted['returncode']==0,'source_stopped098_exact_one_stop_intent')
+    r=pre['runtime'];need(r['pid']==3062013 and r['birth']==167102000 and members.get('3062013')==167102000
+      and members.get(str(r['bootstrap']))==167102025 and r['bootstrap_inner_pid']==2
+      and r['uid_processes']==members and 0<len(members)<=16 and r['parent_quiet']is True
+      and r['account_request_exists']is False,'source_stopped098_original_kernel_identity')
+    g,h=r['gate'],r['heartbeat']
+    need(g['run_id']==h['run_id']==STOPPED098_RUN and g['package_sha256']==STOPPED098_PACKAGE
+      and g['new_entries_allowed']is False and h['new_entries_allowed']is False,'source_stopped098_closed_receipts')
+    business=post['business'];root=business['root']
+    rows=[v for v in root['tables']['runs']if v['digest']==STOPPED098_PACKAGE or v['run_id']==STOPPED098_RUN]
+    need(len(rows)==1,'source_stopped098_exact_post_row');_stopped098_record(rows[0]);_stopped098_no_events(root)
+    _stopped098_empty(business['trades'],business['journal'])
+    return rows[0]
+
+def _stopped098_signed(record,profile_raw):
+    consumer_path=Path(__file__).with_name('freqtrade_consumer.py')
+    protected(consumer_path,100000,pin={'bytes':21369,'sha256':'75802551c9c9241d2425d960da3d13179e0c6089c5047f0ca1f3c7a2560c1b64'})
+    module=importlib.import_module('executor.freqtrade_consumer')
+    need(Path(module.__file__).resolve()==consumer_path.resolve(),'source_stopped098_consumer_identity')
+    Consumer=module.Consumer
+    K=importlib.import_module('producer.contract_v1');intake=importlib.import_module('executor.intake_v1')
+    Consumer._check_prepared(SimpleNamespace(directory=BASE,db=BASE/'consumer.sqlite3'),record)
+    with readonly_db(ROOT/'14_ledgers/research_intake_v1/intake.sqlite3',0)as c:
+        rows=_rows(c,'SELECT status,manifest,archive FROM packages WHERE digest=?',(STOPPED098_PACKAGE,))
+        keys=c.execute('SELECT pubkey FROM producers WHERE producer=?',(record['producer_id'],)).fetchall()
+    need(len(rows)==len(keys)==1 and rows[0]['status']in('VERIFIED','DRYRUN'),'source_stopped098_verified_intake')
+    archive=rows[0]['archive'];need(type(archive)is bytes and len(archive)==2579
+      and sha(archive)=='cb15b14c0167948c2ebe4d7962dbfc1a0f10ed8e8aff259fcdd74f18c6869f4b','source_stopped098_original_archive')
+    public=keys[0][0];need(public=='75607c604ad5b866e0a0bb035b05f08fe2d6c81727d646c5a21319d414a5bd26',
+      'source_stopped098_registered_original_key')
+    manifest,files=intake.unpack(archive);K.validate_manifest(manifest,now=utc(STOPPED098_PREPARED))
+    need(K.canonical(manifest)==rows[0]['manifest']and K.identity_hash(manifest)==STOPPED098_PACKAGE
+      and manifest.get('test')is True,'source_stopped098_signed_manifest')
+    K.verify(manifest,public);intake.validate_contents(manifest,files)
+    need(protected(BASE/STOPPED098_PACKAGE/'input/manifest.json',16384)==K.canonical(manifest),
+      'source_stopped098_input_manifest_signed_bytes')
+    need(sha(files['strategy.py'])==record['strategy_sha256']and sha(files['params.json'])==record['params_sha256']
+      and manifest['expires_at']==record['expires_at'],'source_stopped098_signed_payload')
+    need(sha(profile_raw)==record['native_profile_sha256'],'source_stopped098_original_profile')
+    profile=parse(profile_raw)
+    need(all(profile[k]==record['account_gate_scope'][k]for k in
+      ('environment','exchange','account_id','source_commit','signal_ttl_seconds','legacy_run_ids'))
+      and profile['support_sha256']==record['daily_support_sha256']and profile['environment']=='TEST'
+      and profile['daily_diagnostic']is False,'source_stopped098_profile_scope')
+
+def _stopped098_preserved_certificate(ref):
+    # Like original386, runtime trusts only the exact Main-sealed CONTROL
+    # reference. Root builder verifies PRE/POST and all thirty backup files.
+    # Parent namespace still exposes ONLY its old e1 profile, never /root/work.
+    receipts=ref['closure_receipts']
+    need(set(receipts)=={'RESULT.json','STOP_INTENT.json','SUBMITTED.json'},'source_stopped098_complete_small_receipts')
+    for name,value in receipts.items():
+        raw=post_bytes(value);expected=STOPPED098_CERTIFICATE[name]
+        need(len(raw)==expected['bytes']and sha(raw)==expected['sha256'],'source_stopped098_original_small_receipt_pin')
+    need(ref['certificate']==STOPPED098_CERTIFICATE and set(ref['backups'])=={'sqlite','sqlite_post'},
+      'source_stopped098_original_provenance')
+    for phase in('sqlite','sqlite_post'):
+        need(len(ref['backups'][phase])==15 and {v['file']for v in ref['backups'][phase].values()}==
+          {str(i)+'.sqlite3'for i in range(15)},'source_stopped098_complete15_backup_provenance')
+        for value in ref['backups'][phase].values():_pin_row(value['pin']);_pin_row(value['logical'])
+    need({k:v['logical']for k,v in ref['backups']['sqlite'].items()}==
+      {k:v['logical']for k,v in ref['backups']['sqlite_post'].items()},'source_stopped098_15_preserved_logical_provenance')
+
+def _stopped098_backup_expected(business,baseline):
+    paths={str(BASE/'consumer.sqlite3'):business['root'],
+      str(BASE/STOPPED098_PACKAGE/'state/trades.dryrun.sqlite'):business['trades'],
+      str(BASE/STOPPED098_PACKAGE/'state/entry_attempts.sqlite3'):business['journal']}
+    for value in baseline['runs'].values():
+        state=BASE/value['run']['record']['package_sha256']/'state'
+        for name in STATE_NAMES:paths[str(state/name)]=None
+    need(len(paths)==15,'source_stopped098_exact15_backup_sources');return paths
+
+def stopped098_build_reference():
+    """Root read-only builder. No new target, no writer, no activation.
+    Main must custody returned bytes, seal STOPPED098_REFERENCE_PIN, and review.
+    """
+    docs=_stopped098_certificate();row=_stopped098_certificate_semantics(docs)
+    business=docs['POST.json']['business'];baseline=parse(read_original_baseline(BASELINE_SHA))
+    inactive=inactive_reference();need(inactive is not None,'source_stopped098_original_e1_reference_required')
+    oldroot=parse(fixed_copy(REFERENCE_NAME,REFERENCE_PIN))['root_consumer_database']
+    without=_stopped098_remove(business['root'],row)
+    need(len(post_bytes(without))==inactive['root_after']['bytes']and sha(post_bytes(without))==inactive['root_after']['sha256'],
+      'source_stopped098_post_to_original_e1_bridge')
+    _inactive_bridge(without,inactive,oldroot)
+    expected=_stopped098_backup_expected(business,baseline);backups={}
+    for phase in('sqlite','sqlite_post'):
+        folder=STOPPED098_WORK/phase;need(folder.resolve(strict=True)==folder,'source_stopped098_backup_physical')
+        need({p.name for p in folder.iterdir()}=={str(i)+suffix for i in range(15)for suffix in('.json','.sqlite3')},
+          'source_stopped098_complete15_backup_files')
+        got={}
+        for i in range(15):
+            meta=parse(protected(folder/(str(i)+'.json'),5000,private=True));path=meta['source']
+            need(set(meta)=={'source','backup','pin','logical_sha256','restore_authorized'}and path in expected
+              and path not in got and meta['backup']==str(i)+'.sqlite3'and meta['restore_authorized']is False,
+              'source_stopped098_backup_manifest')
+            protected(folder/meta['backup'],MAX_DB,pin=meta['pin'],private=True)
+            with readonly_db(folder/meta['backup'],0,historical_quiet=True)as c:
+                need(c.execute('PRAGMA integrity_check').fetchall()==[('ok',)],'source_stopped098_backup_integrity')
+                logical=dump_connection(c)
+            need(sha(canonical(logical))==meta['logical_sha256'],'source_stopped098_backup_logical_no_newline')
+            if expected[path]is not None:need(logical==expected[path],'source_stopped098_complete_target_backup')
+            got[path]={'file':meta['backup'],'pin':meta['pin'],'logical':{'bytes':len(post_bytes(logical)),'sha256':sha(post_bytes(logical))}}
+        need(set(got)==set(expected),'source_stopped098_complete15_backup_set');backups[phase]=got
+    need({k:v['logical']for k,v in backups['sqlite'].items()}=={k:v['logical']for k,v in backups['sqlite_post'].items()},
+      'source_stopped098_all15_backups_preserved')
+    # Historical source facts are separately fixed by the original386 reader.
+    historical={str(v['source']):v for v in parse(fixed_copy(REFERENCE_NAME,REFERENCE_PIN))['history_databases']}
+    need(len(historical)==12 and set(historical)==set(expected)-{str(BASE/'consumer.sqlite3'),
+      str(BASE/STOPPED098_PACKAGE/'state/trades.dryrun.sqlite'),str(BASE/STOPPED098_PACKAGE/'state/entry_attempts.sqlite3')},
+      'source_stopped098_original12_history_sources')
+    for path,item in historical.items():
+        need(backups['sqlite'][path]['logical']['sha256']==item['logical_sha256'],
+          'source_stopped098_original_history_backup_changed')
+    state=BASE/STOPPED098_PACKAGE/'state';record=_stopped098_record(row)
+    profile_path=STOPPED098_WORK.parent/('R44_PREPARE_TEST_ONCE_'+STOPPED098_PACKAGE)/'NATIVE_PROFILE.json'
+    profile_raw=protected(profile_path,16384,private=True);_stopped098_signed(record,profile_raw)
+    files={}
+    names={'input/binding.json','input/config.json','input/manifest.json','input/strategies/strategy.py',
+      'input/qf_runtime_bootstrap.py','state/loaded_runtime.json','control/entry_gate.json'}
+    for name in sorted(names):
+        raw=protected(BASE/STOPPED098_PACKAGE/name,100000,owner=65532 if name.startswith('state/')else 0)
+        files[name]={'bytes':len(raw),'sha256':sha(raw)}
+    need(files['input/qf_runtime_bootstrap.py']=={'bytes':28081,'sha256':'726c608661f6eb4e46cb8b71bc1dc171649f73d710c8404e3c84efed6fd0b51a'},
+      'source_stopped098_original396_bootstrap')
+    need(files['input/binding.json']==STOPPED098_RECORD_PIN and files['input/config.json']['sha256']==record['config_sha256']
+      and files['input/strategies/strategy.py']['sha256']==record['strategy_sha256'],'source_stopped098_prepared_files')
+    for name in('state/loaded_runtime.json','control/entry_gate.json'):
+        need(files[name]==docs['POST.json']['protected'][str(BASE/STOPPED098_PACKAGE/name)],'source_stopped098_original_closed_files')
+    out={'schema_version':1,'kind':'R44_FIXED_STOPPED098_UNVERIFIED_REFERENCE_V1','row':row,
+      'certificate':STOPPED098_CERTIFICATE,'root_after':{'bytes':len(post_bytes(business['root'])),'sha256':sha(post_bytes(business['root']))},
+      'root_without098':inactive['root_after'],'databases':{n:{'bytes':len(post_bytes(business[k])),'sha256':sha(post_bytes(business[k]))}
+        for n,k in(('trades.dryrun.sqlite','trades'),('entry_attempts.sqlite3','journal'))},
+      'history':business['history'],'original_files':files,'original_profile_hex':profile_raw.hex(),
+      'original_native_config':docs['POST.json']['protected'][str(NATIVE_CONFIG)],
+      'original_authority':{n:docs['POST.json']['protected'][str(CONTROL/n)]for n in
+        ('keyless_test_incident_r3.json','keyless_test_incident_r3.sha256','keyless_test_incident_provider_descriptor_v1.json',
+         'keyless_test_incident_provider_descriptor_v1.sha256','keyless_test_incident_target_profile.json')},
+      'closure_receipts':{n:docs[n]for n in('RESULT.json','STOP_INTENT.json','SUBMITTED.json')},'pid_births':docs['PRE.json']['runtime']['members'],
+      'backups':backups,'reference386':REFERENCE_PIN,'inactive_reference':INACTIVE_REFERENCE_PIN,
+      'financial_reconciliation':'UNVERIFIED','restore_authorized':False,'admission_authorized':False,'LIVE':False}
+    need(len(post_bytes(out))<=100000,'source_stopped098_reference_bound')
+    return out
+
+def _stopped098_bridge(logical,ref):
+    raw=post_bytes(logical);need(len(raw)==ref['root_after']['bytes']and sha(raw)==ref['root_after']['sha256'],
+      'source_stopped098_full_root_preimage')
+    out=_stopped098_remove(logical,ref['row']);raw=post_bytes(out)
+    need(len(raw)==ref['root_without098']['bytes']and sha(raw)==ref['root_without098']['sha256'],
+      'source_stopped098_to_e1_exact_preimage')
+    return out
+
+def stopped098_fresh_guard(ref,c=None):
+    need(stopped098_reference()==ref and ref is not None,'source_stopped098_reference_changed')
+    _stopped098_preserved_certificate(ref)
+    if c is None:
+        with readonly_db(BASE/'consumer.sqlite3',0,historical_quiet=True)as own:return stopped098_fresh_guard(ref,own)
+    rows=_rows(c,'SELECT digest,run_id,status,prepared_at,record FROM runs WHERE digest=? OR run_id=?',
+      (STOPPED098_PACKAGE,STOPPED098_RUN))
+    need(len(rows)==1 and {k:typed(v)for k,v in rows[0].items()}==ref['row'],'source_stopped098_retained_SQL_row')
+    _stopped098_no_events(dump_connection(c))
+    record=_stopped098_record(ref['row']);_stopped098_signed(record,bytes.fromhex(ref['original_profile_hex']))
+    base=BASE/STOPPED098_PACKAGE
+    for name,expected in ref['original_files'].items():
+        need(name in {'input/binding.json','input/config.json','input/manifest.json','input/strategies/strategy.py',
+          'input/qf_runtime_bootstrap.py','state/loaded_runtime.json','control/entry_gate.json'},'source_stopped098_fixed_file_name')
+        protected(base/name,100000,owner=65532 if name.startswith('state/')else 0,pin=expected)
+    need(set(ref['original_files'])=={'input/binding.json','input/config.json','input/manifest.json','input/strategies/strategy.py',
+      'input/qf_runtime_bootstrap.py','state/loaded_runtime.json','control/entry_gate.json'},'source_stopped098_all_fixed_files')
+    need(not os.path.lexists(base/'state/account_request.json'),'source_stopped098_request_file_reappeared')
+    state={}
+    for name in STATE_NAMES:
+        with readonly_db(base/'state'/name,65532,historical_quiet=True)as own:state[name]=dump_connection(own)
+        raw=post_bytes(state[name]);need(len(raw)==ref['databases'][name]['bytes']and sha(raw)==ref['databases'][name]['sha256'],
+          'source_stopped098_full_DB_changed')
+    _stopped098_empty(state[STATE_NAMES[0]],state[STATE_NAMES[1]])
+    for pid,tick in {**ref['pid_births'],'3063039':167162753}.items():
+        try:need(_birth(int(pid))!=tick,'source_stopped098_old_kernel_reappeared')
+        except FileNotFoundError:pass
+    name='qf-native-'+STOPPED098_RUN+'.service';u=_unit(name)
+    need(u.get('LoadState')in('not-found','loaded')and u.get('ActiveState')in('inactive','failed')
+      and u.get('MainPID')=='0'and u.get('ControlPID')=='0'and not _cgroup_members(name),'source_stopped098_child_not_quiet')
+    if u['LoadState']=='loaded':
+        need(u.get('Restart')=='no'and u.get('Transient')=='yes'and all(u.get(k)==''for k in
+          ('SourcePath','DropInPaths','Triggers','TriggeredBy','OnFailure','PartOf','BindsTo','BoundBy','RequiredBy','WantedBy')),
+          'source_stopped098_restart_source')
+    for name in('qf-r44-cold-'+STOPPED098_RUN[4:]+'.service','qf-r44-live-gen3-'+STOPPED098_RUN[4:]+'.service'):
+        q=subprocess.run(['/usr/bin/systemctl','show',name,'--property=LoadState,ActiveState,MainPID,ControlPID','--no-pager'],
+          capture_output=True,timeout=4,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'},close_fds=True)
+        need(q.returncode==0 and not q.stderr and len(q.stdout)<10000,'source_stopped098_probe_unknown')
+        u=dict(x.split('=',1)for x in q.stdout.decode().splitlines()if'='in x)
+        need(u.get('LoadState')=='not-found'and not _cgroup_members(name),'source_stopped098_probe_reappeared')
+    cfgraw=protected(NATIVE_CONFIG,50000,private=True);cfg=parse(cfgraw)
+    if cfg['selected_package_sha256']==STOPPED098_PACKAGE:
+        need(len(cfgraw)==ref['original_native_config']['bytes']and sha(cfgraw)==ref['original_native_config']['sha256']
+          and cfg['preflight']['run_id']==STOPPED098_RUN and utc(cfg['preflight']['valid_until'])<now(),
+          'source_stopped098_only_original_expired_config_allowed')
+    paths=[p for p in Path('/proc').iterdir()if p.name.isdigit()];need(len(paths)<=8192,'source_stopped098_proc_bound')
+    for p in paths:
+        try:cmd=_proc_read(p/'cmdline');group=_proc_read(p/'cgroup')
+        except FileNotFoundError:continue
+        need(not any(t in cmd or t in group for t in(STOPPED098_PACKAGE.encode(),STOPPED098_RUN.encode())),
+          'source_stopped098_new_process_or_restart')
+    return True
+
+
+def stopped098_projection(logical):
+    ref=stopped098_reference()
+    if ref is None:return logical
+    stopped098_fresh_guard(ref)
+    return _stopped098_bridge(logical,ref)
+
+
 class RootProvider:
     def __init__(self,consumer,doc,descriptor,baseline):
         self.consumer=consumer;self.doc=doc;self.d=descriptor;self.old=baseline;self.clock=now
@@ -352,6 +650,9 @@ class RootProvider:
           and result['at']==doc['stop_completed_at'],'source_actual_stop_result')
         self.stop_at=utc(result['at'])
         self.inactive=inactive_reference()
+        self.stopped098=stopped098_reference()
+        need(self.record['run_id']!=STOPPED098_RUN and self.record['package_sha256']!=STOPPED098_PACKAGE,
+          'source_stopped098_cannot_be_target_again')
         need(self.inactive is None or self.record['run_id']!=INACTIVE_RUN,'source_inactive_cannot_be_target')
     def inactive_row(self,c,row,root_events):
         if row['run_id']!=INACTIVE_RUN or self.inactive is None:return False
@@ -359,6 +660,18 @@ class RootProvider:
         need(_inactive_typed_row(value)==self.inactive['row']and INACTIVE_RUN not in root_events,
           'source_inactive_SQL_row_or_event')
         inactive_fresh_guard(self.inactive,c);return True
+    def stopped098_row(self,c,row,root_events):
+        if row['run_id']!=STOPPED098_RUN or self.stopped098 is None:return False
+        value={k:typed(v)for k,v in dict(row,digest=_json_sql(row['record'])['package_sha256']).items()}
+        need(value==self.stopped098['row']and STOPPED098_RUN not in root_events,'source_stopped098_R5_exact_row')
+        stopped098_fresh_guard(self.stopped098,c);return True
+    def stopped098_slot(self,c,record):
+        need(record==self.record and record['run_id']!=STOPPED098_RUN,'source_stopped098_slot_target_binding')
+        if self.stopped098 is None:return False
+        stopped098_fresh_guard(self.stopped098,c);return True
+    def verify_stopped098(self,c):
+        need(stopped098_reference()==self.stopped098,'source_stopped098_generation_changed')
+        if self.stopped098 is not None:stopped098_fresh_guard(self.stopped098,c)
     def verify_inactive(self,c):
         need(inactive_reference()==self.inactive,'source_inactive_reference_generation_changed')
         if self.inactive is not None:inactive_fresh_guard(self.inactive,c)
@@ -424,6 +737,7 @@ class RootProvider:
         # Signed package expiry remains its original November date.
     def inventory_processes(self,allowed):
         tokens=[v['run']['record']['package_sha256'].encode()for v in self.old['runs'].values()]
+        tokens+=[STOPPED098_PACKAGE.encode(),STOPPED098_RUN.encode()]
         paths=[p for p in Path('/proc').iterdir()if p.name.isdigit()]
         need(len(paths)<=8192,'source_process_scan_bound')
         for p in paths:
@@ -447,6 +761,7 @@ class RootProvider:
         # Deliberately stricter finite incident: no unknown/unassigned eighth run.
         expected=self.hids|{self.record['run_id']}
         if self.inactive is not None:expected=expected|{INACTIVE_RUN}
+        if self.stopped098 is not None:expected=expected|{STOPPED098_RUN}
         need(set(current)==expected,'source_complete_H_union_T')
         if self.inactive is not None:need(current[INACTIVE_RUN]==self.inactive['row'],'source_inactive_root_row')
         filtered={}
@@ -463,6 +778,9 @@ class RootProvider:
             filtered[table]=values
         logical['tables']=filtered
         ref=self.ref['root_consumer_database']
+        if self.stopped098 is not None:
+            stopped098_fresh_guard(self.stopped098,c)
+            logical=_stopped098_bridge(logical,self.stopped098)
         if self.inactive is not None:
             inactive_fresh_guard(self.inactive,c)
             logical=_inactive_bridge(logical,self.inactive,ref)
@@ -627,11 +945,11 @@ class RootProvider:
         started=self.clock();begin=time.monotonic()
         need(stage in STAGES and record==self.record and self.stop_at<=started,'source_capture_binding')
         if stage in('reserve','begin_submit','revalidate'):need(c.in_transaction,'source_existing_Root_transaction')
-        files=self.verify_sources();self.verify_inactive(c);self.old_quiet();self.root_projection(c);before=self.historical()
+        files=self.verify_sources();self.verify_inactive(c);self.verify_stopped098(c);self.old_quiet();self.root_projection(c);before=self.historical()
         runtime=self.target_runtime(c,stage)
         journal=({'local_phase':'NOT_STARTED','local_request_body':None,'local_order_id':None,
           'signal_consumed':False,'native_dispatches':[]}if stage=='native_slot'and not runtime['loaded']else self.target_journal())
-        self.old_quiet();after=self.historical();self.root_projection(c);self.verify_inactive(c)
+        self.old_quiet();after=self.historical();self.root_projection(c);self.verify_inactive(c);self.verify_stopped098(c)
         final_runtime=self.target_runtime(c,stage)
         need(final_runtime['identity']==runtime['identity']and final_runtime['config']==runtime['config'],'source_runtime_changed_during_capture')
         if runtime['loaded']:

@@ -1,0 +1,10 @@
+--- prepare_483c.py
++++ prepare_483c.py
+@@ -197,6 +197,7 @@
+         need(len(targets)==1 and targets[0]['digest']==PACKAGE and targets[0]['run_id']==RUN and targets[0]['status']=='PREPARED','EXACT_NEW_PREPARED_ROW')
+         need(targets[0]==prepared,'NEW_ROW_CHANGED')
+         out['tables']['runs'].remove(targets[0])
++    if ROOT_SOURCE is not None and hasattr(ROOT_SOURCE,'stopped098_projection'):out=ROOT_SOURCE.stopped098_projection(out)
+     if ROOT_SOURCE is not None and hasattr(ROOT_SOURCE,'inactive_projection'):out=ROOT_SOURCE.inactive_projection(out,ref)
+     need(sha(encoded(out))==ref['POST_logical_sha256'],'ORIGINAL_FULL_ROOT_CHANGED')
+     return targets[0]if targets else None
