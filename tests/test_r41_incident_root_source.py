@@ -9,6 +9,17 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from executor import keyless_test_incident_root_source_v1 as P
 class ProviderTests(unittest.TestCase):
+ def test_00_entry_loader_requires_actual_provider_bytes(self):
+  from executor import keyless_test_incident_v1 as K
+  self.assertEqual(P.sha(Path(P.__file__).read_bytes()),K.ROOT_PROVIDER_SHA256)
+ def test_00_real_SQLite_BLOB_record_is_decoded(self):
+  from executor import keyless_test_incident_v1 as K
+  value={'package_sha256':'098a8cd45eab703dc76383428ecb19b70ff4e85be6f0698193ad6fbb5f86d0a1','mode':'DRYRUN'}
+  with sqlite3.connect(':memory:')as c:
+   c.execute('CREATE TABLE source(record BLOB)')
+   c.execute('INSERT INTO source VALUES(?)',(json.dumps(value,separators=(',',':')).encode(),))
+   raw=c.execute('SELECT record FROM source').fetchone()[0]
+  self.assertIsInstance(raw,bytes);self.assertEqual(K.parsed(raw),value)
  def setUp(self):
   self.temp=tempfile.TemporaryDirectory(dir=os.environ.get("R41_PROVIDER_TEST_TMPDIR"));self.addCleanup(self.temp.cleanup);self.base=Path(self.temp.name).resolve()
   self.stack=ExitStack();self.addCleanup(self.stack.close);self.stack.enter_context(patch.object(P,'BASE',self.base))
@@ -81,7 +92,7 @@ class ProviderTests(unittest.TestCase):
   oldids={'dry-'+str(i)*32 for i in range(6)}
   for i,r in enumerate(sorted(oldids)):c.execute('INSERT INTO runs VALUES(?,?,?,?,?)',(str(i)*64,r,'STOPPED','2026-10-26T01:00:00Z','{}'))
   c.execute('INSERT INTO account_gate_scope VALUES(?,?)',('TEST','{"held":50,"day_halt":true}'));c.commit()
-  before=P.dump_connection(c);provider=P.RootProvider.__new__(P.RootProvider)
+  before=P.dump_connection(c);provider=P.RootProvider.__new__(P.RootProvider);provider.inactive=None
   provider.hids=oldids;provider.record={'run_id':'dry-'+'a'*32,'package_sha256':'a'*64}
   provider.ref={'root_consumer_database':{'schema':before['schema'],'POST_logical_sha256':P.sha(P.post_bytes(before))}}
   c.execute('INSERT INTO runs VALUES(?,?,?,?,?)',('a'*64,provider.record['run_id'],'RUNNING','2026-10-26T02:00:00Z','{}'));c.commit()
@@ -103,7 +114,7 @@ class ProviderTests(unittest.TestCase):
   with closing(sqlite3.connect(':memory:'))as other,other:
    with self.assertRaisesRegex(P.SourceError,'caller_root_connection'):p.root_projection(other)
  def capture_fixture(self):
-  p=P.RootProvider.__new__(P.RootProvider);p.record={'run_id':'synthetic'};p.doc={'effective_source_commit':'a'*40,'effective_code_hashes':{}}
+  p=P.RootProvider.__new__(P.RootProvider);p.inactive=None;p.record={'run_id':'synthetic'};p.doc={'effective_source_commit':'a'*40,'effective_code_hashes':{}}
   at=datetime(2026,10,26,4,tzinfo=timezone.utc);p.stop_at=at-timedelta(hours=1);p.clock=lambda:at
   p.verify_sources=lambda:{};p.old_quiet=lambda:None;p.root_projection=lambda c:None;p.historical=lambda:{'fixture':'UNCHANGED'}
   p.target_runtime=lambda c,stage:{'identity':None,'loaded':False,'prepared':True,'config':{'dry_run':True,'order_types':{'stoploss_on_exchange':False}}}
@@ -127,7 +138,7 @@ class ProviderTests(unittest.TestCase):
   p.target_runtime=runtime
   with self.assertRaisesRegex(P.SourceError,'runtime_changed'):p.capture(c,p.record,'native_slot')
  def journal_fixture(self):
-  p=P.RootProvider.__new__(P.RootProvider)
+  p=P.RootProvider.__new__(P.RootProvider);p.inactive=None
   p.record={'run_id':'dry-'+'a'*32,'package_sha256':'a'*64}
   p.target={'client_order_id':'qf-synthetic','signal_at':'2026-10-26T04:00:00Z','pair':'ETH/USDT:USDT'}
   state=self.base/('a'*64)/'state';state.mkdir(parents=True)
