@@ -9,6 +9,7 @@ on:
       - 'tests/test_final_sample.py'
       - 'tests/test_warm_compat.py'
       - 'tests/test_warm_authority.py'
+      - 'tests/test_warm_health_only_authority.py'
       - 'tests/r44_linux_engine_smoke.py'
       - 'tests/fixtures/r44/**'
       - 'tests/test_research_contract_v1.py'
@@ -215,6 +216,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_final_sample.py -v
           /usr/bin/python3 -I -B tests/test_warm_compat.py -v
           /usr/bin/python3 -I -B tests/test_warm_authority.py -v
+          /usr/bin/python3 -I -B tests/test_warm_health_only_authority.py -v
       - name: Optional bounded engineering handoff; no source execution or approval
         run: |
           /usr/bin/python3 -I -B tests/test_engineering_source_v1.py -v

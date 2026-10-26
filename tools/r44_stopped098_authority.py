@@ -222,7 +222,7 @@ def _warm_live_witness(baseline_raw,doc,descriptor,nonce):
 def build_warm(*, baseline_raw,reference_raw,stop_raw,manifest_raw,custody_raw,record_raw,
           prepared_at,profile_raw,native_config_raw,archive_pin,sdk_facts,signal_at,
           strategy_window,proof_objects,created_at,ordinary_raw,execution_manifest_raw,
-          warm_reference_raw,failure_gate_raw,prior_document_raw,prior_descriptor_raw,nonce):
+          warm_reference_raw,failure_gate_raw,prior_document_raw,prior_descriptor_raw,nonce,health_only=False):
     """Return v2 candidate bytes only after fixed read-only Root sampling.
 
     Unknown target/head/slot/pins are rejected, never substituted with 483c/695.
@@ -231,7 +231,10 @@ def build_warm(*, baseline_raw,reference_raw,stop_raw,manifest_raw,custody_raw,r
     for unchanged identity bytes. No cold probe or fresh cold authority is
     obtained here. The fixed sampler reads current Root/SDK/kernel/source facts
     and uses bounded read-only systemctl/iptables subprocess calls.
+    Explicit health_only preserves the expired original intent in full; it
+    does not create a new signal or authorize entry, cold start or day change.
     """
+    need(type(health_only)is bool,'explicit_health_only_boolean')
     need(type(nonce)is str and re.fullmatch('[0-9a-f]{32}',nonce),'new_Main_nonce_required')
     need(pin(execution_manifest_raw)==EXECUTION_MANIFEST and pin(warm_reference_raw)==WARM_REFERENCE
       and pin(failure_gate_raw)==FAILURE_GATE,'exact_original_execution_and_health_reference')
@@ -301,15 +304,23 @@ def build_warm(*, baseline_raw,reference_raw,stop_raw,manifest_raw,custody_raw,r
       and all(valid_pin(v)for v in sdk_facts['sdk_files'].values()),'actual12_SDK_pins')
     sdk=PurePosixPath(sdk_facts['sdk_root']);need(sdk.is_relative_to(ROOT+'/06_services/freqtrade')and sdk.name=='freqtrade','fixed_SDK_path')
     prepared=utc(prepared_at);signal=utc(signal_at);expiry=utc(record['expires_at'])
-    need(prepared<=now<signal<expiry and(signal-now).total_seconds()>=120,'future_slot_no_backfill_or_expiry_change')
-    need(type(strategy_window)is dict and set(strategy_window)=={'start','end','interval_seconds','signal_offset_seconds'}
-      and strategy_window['interval_seconds']==300 and strategy_window['signal_offset_seconds']==60,'verified_V3_slot_contract')
-    start,end=utc(strategy_window['start']),utc(strategy_window['end']);offset=(signal-start).total_seconds()-60
-    need(start<end and start+timedelta(seconds=60)<=signal<end and offset%300==0,'signed_strategy_window_no_extension')
-    client='qf-'+sha((rid+'|ETH/USDT:USDT|'+signal_at+'|long').encode())[:28]
-    intent={'intent_id':client,'client_order_id':client,'signal_id':'sig-'+sha(canonical([client,signal_at])),
-      'signal_at':signal_at,'run_id':rid,'package_sha256':pkg,'execution_version':execution_head,
-      'strategy_id':record['strategy_class'],'pair':'ETH/USDT:USDT','notional':'50','leverage':'1'}
+    if health_only:
+        # Keep the COMPLETE original frozen intent. Never construct a future
+        # signal then edit its timestamp/identity after a successful build.
+        intent=parse(canonical(prior_doc['target_intent']))
+        need(signal_at==intent['signal_at']=='2026-10-26T20:06:00Z'
+          and prepared<=signal<expiry and signal+timedelta(seconds=scope['signal_ttl_seconds'])<=now,
+          'health_only_original_expired_intent_required')
+    else:
+        need(prepared<=now<signal<expiry and(signal-now).total_seconds()>=120,'future_slot_no_backfill_or_expiry_change')
+        need(type(strategy_window)is dict and set(strategy_window)=={'start','end','interval_seconds','signal_offset_seconds'}
+          and strategy_window['interval_seconds']==300 and strategy_window['signal_offset_seconds']==60,'verified_V3_slot_contract')
+        start,end=utc(strategy_window['start']),utc(strategy_window['end']);offset=(signal-start).total_seconds()-60
+        need(start<end and start+timedelta(seconds=60)<=signal<end and offset%300==0,'signed_strategy_window_no_extension')
+        client='qf-'+sha((rid+'|ETH/USDT:USDT|'+signal_at+'|long').encode())[:28]
+        intent={'intent_id':client,'client_order_id':client,'signal_id':'sig-'+sha(canonical([client,signal_at])),
+          'signal_at':signal_at,'run_id':rid,'package_sha256':pkg,'execution_version':execution_head,
+          'strategy_id':record['strategy_class'],'pair':'ETH/USDT:USDT','notional':'50','leverage':'1'}
     doc={'schema_version':2,'kind':'SINGLE_KEYLESS_TEST_INCIDENT_R44_WARM_V2','scope':SCOPE,
       'baseline_sha256':BASELINE_PIN['sha256'],'stop_result_sha256':STOP_PIN['sha256'],
       'stop_completed_at':stop['at'],'target_record':record,'target_prepared_at':prepared_at,
@@ -329,8 +340,12 @@ def build_warm(*, baseline_raw,reference_raw,stop_raw,manifest_raw,custody_raw,r
     # all original live Root reads through the reviewed fixed Provider below.
     witness=_warm_live_witness(baseline_raw,doc,descriptor,nonce)
     ended=utc(witness['sampled_at'])
-    need(utc(created_at)<=ended and(utc(signal_at)-ended).total_seconds()>=120,
-      'future_slot_after_actual_warm_sample_120s')
+    if health_only:
+        need(utc(created_at)<=ended and utc(intent['signal_at'])+timedelta(seconds=scope['signal_ttl_seconds'])<=ended,
+          'health_only_actual_sample_after_original_expiry')
+    else:
+        need(utc(created_at)<=ended and(utc(signal_at)-ended).total_seconds()>=120,
+          'future_slot_after_actual_warm_sample_120s')
     need(ended.date().isoformat()=='2026-10-26','original_risk_day26')
     data={'keyless_test_incident_warm7ef_health_v2.json':warm_reference_raw,
       'keyless_test_incident_warm7ef_original_gate.json':failure_gate_raw,
@@ -339,7 +354,7 @@ def build_warm(*, baseline_raw,reference_raw,stop_raw,manifest_raw,custody_raw,r
       'keyless_test_incident_r3.json':encoded(doc)}
     data['keyless_test_incident_provider_descriptor_v1.sha256']=(sha(data['keyless_test_incident_provider_descriptor_v1.json'])+'\n').encode()
     data['keyless_test_incident_r3.sha256']=(sha(data['keyless_test_incident_r3.json'])+'\n').encode()
-    return {'kind':'CANDIDATE_BYTES_ONLY_NOT_INSTALLED_OR_ADMISSION','actor':'Main_ROOT_only',
+    return {'kind':('HEALTH_ONLY_CLOSED_NOT_ENTRY_AUTHORITY' if health_only else 'CANDIDATE_BYTES_ONLY_NOT_INSTALLED_OR_ADMISSION'),'actor':'Main_ROOT_only',
       'execution_authorized':False,'root_control':BASE+'/'+OLD+'/control',
       'files':data,'file_pins':{n:pin(b)for n,b in data.items()},'native_config_pin':pin(native_config_raw),
       'journal_schema_claim':'EXPECTED_UNCHANGED_CLIENT_PLUS386; actual_new_database_not_observed',
