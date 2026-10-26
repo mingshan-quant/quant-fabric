@@ -1,0 +1,25 @@
+{
+  "credentials_included": false,
+  "files": {
+    "install.sh": {
+      "bytes": 2500,
+      "sha256": "e8fb5c2b1b4228a35993ff8a9d3057b6aed771254b595f7b7f1cea9b14c54a19"
+    },
+    "start.md": {
+      "bytes": 5149,
+      "sha256": "126b5ed8de601e9b141bd93a1fb031eaf4ff5fb10918c2863ea81d8f67514ce2"
+    },
+    "validate-dev.sh": {
+      "bytes": 1093,
+      "sha256": "3a6ebb43afd8b39d302508182847dc10cdc22278fe41327e8d2b67b70eb13847"
+    }
+  },
+  "kind": "EXACT_ORIGINAL_CONFIGURATION_SOURCES_NOT_RECONSTRUCTED",
+  "origin_repository_head": "2fc240846206526e8a5460e1d84ebb2723e7d8f4",
+  "origin_thread": "01a17705-40ee-7264-82e1-82ce193ec0b0",
+  "original_paths_prefix": "/workspace/.quant-fabric-cloud/",
+  "production_adoption_claimed": false,
+  "schema": "qf.cloud-original-config-source.v1",
+  "source_config_id": "414d2c83-b077-4196-b059-c212b5ef0d7f~cecfg_6adefb2e09788193ad0566ac8caaf60f",
+  "source_config_version_id": "414d2c83-b077-4196-b059-c212b5ef0d7f~cecfgver_6adf0680fa788193b613fd0c3c0b5444"
+}

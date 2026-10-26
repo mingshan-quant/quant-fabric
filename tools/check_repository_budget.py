@@ -24,10 +24,10 @@ SECRET_PATTERNS = (
 BULK_INLINE = re.compile(r"[A-Za-z0-9+/]{2048,}={0,2}")
 DENIED_PARTS = {".git", ".env", "node_modules", "__pycache__", "14_ledgers", "ledgers", "outbox"}
 DENIED_NAMES = {"active_task_state.json", "worker_node_credentials.json", "id_rsa", "id_ed25519"}
-ALLOWED_ROOTS = {".github", "runtime", "tools", "tests", "docs", "evidence",
+ALLOWED_ROOTS = {".github", "runtime", "tools", "tests", "docs",
                  "fixtures", "schemas", "deploy", "governance", "producer", "executor"}
 ALLOWED_ROOT_FILES = {"README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.md", "PIPELINE.md",
-                      ".gitignore", ".env.example"}
+                      "SOP.md", ".gitignore", ".env.example"}
 ALLOWED_EXTENSIONS = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md",
                       ".yml", ".yaml", ".toml", ".lock", ".service", ".txt", ".diff", ".patch"}
 FIXED_STARTUP_TYPES = {
@@ -37,7 +37,7 @@ FIXED_STARTUP_TYPES = {
 HARD_ENTRY_CAPS = {"AGENTS.md": 2048, "CLAUDE.md": 2048,
                    "PIPELINE.md": 3000,
                    "docs/CURRENT_STATE.md": 1024,
-                   "docs/sop/SOP-2.20-CORE-CANDIDATE.md": 8192}
+                   "SOP.md": 16384}
 # These are code boundaries, not policy exceptions. Expanding them needs reviewed
 # code + contract + fixed negatives, with explicit source/consumer/expiry.
 
@@ -129,12 +129,17 @@ def path_aliases(tree):
     return aliases
 
 
-def evaluate(base, head, changes, read_bytes, policy):
+def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
     """Trees map path to {mode, bytes}; reader is called only after byte bounds."""
     validate_policy(policy)
     issues, changed_bytes, checked = [], 0, []
     names = sorted(set(changes))
-    if len(names) > policy["max_changed_files"]:
+    retired = set(retired_paths)
+    if any(n not in base or n in head or n.split("/")[0] not in {"archive", "candidates", "evidence"}
+           for n in retired):
+        raise ValueError("retirement_delta_scope")
+    budgeted_names = set(names) - retired
+    if len(budgeted_names) > policy["max_changed_files"]:
         issues.append({"code": "changed_file_count", "path": "<PR>"})
     roots = set(policy["allowed_roots"])
     root_files = {x.casefold() for x in policy["allowed_root_files"]}
@@ -192,8 +197,11 @@ def evaluate(base, head, changes, read_bytes, policy):
             issues.append({"code": "possible_secret", "path": name})
         if BULK_INLINE.search(text):
             issues.append({"code": "bulk_inline_payload", "path": name})
-        if canonical in ("agents.md", "claude.md"):
-            if not all(x in text for x in ("docs/ENGINEERING_CORE.md", CURRENT_ID, SOP_ID, "候选")):
+        if canonical == "agents.md":
+            if not all(x in text for x in ("docs/ENTRY_SOURCE_INDEX.json", "SOP.md", "ROLES_SCOREBOARD.md", "PIPELINE.md")):
+                issues.append({"code": "shared_entry_authority", "path": name})
+        elif canonical == "claude.md":
+            if not all(x in text for x in ("AGENTS.md", "ROLES_SCOREBOARD.md")):
                 issues.append({"code": "shared_entry_authority", "path": name})
         checked.append({"path": name, "bytes": len(raw)})
     if changed_bytes > policy["max_changed_bytes"]:
@@ -205,7 +213,9 @@ def evaluate(base, head, changes, read_bytes, policy):
     if len(views) > policy["max_runtime_views"]:
         issues.append({"code": "declared_runtime_views_over_budget", "path": "<views>"})
     return {"schema": "qf.pr-budget-result.v1", "ok": not issues, "issues": issues,
-            "changed_files": len(names), "changed_bytes": changed_bytes, "checked": checked,
+            "changed_files": len(names), "budgeted_changed_files": len(budgeted_names),
+            "exact_archived_deletions": len(retired),
+            "changed_bytes": changed_bytes, "checked": checked,
             "docs_root_navigation_before": len(before), "docs_root_navigation_after": len(after),
             "docs_root_navigation_cap": policy["max_root_navigation"],
             "legacy_root_navigation_debt": max(0, len(after) - policy["max_root_navigation"]),
@@ -234,6 +244,40 @@ def git_tree(root, ref):
     return rows
 
 
+ARCHIVE_RETIREMENT_COMMIT = "953039b6d9741f0029e42eed7b3328ba97aabf25"
+ARCHIVE_RETIREMENT_ROOTS = ("archive", "candidates", "evidence")
+
+
+def exact_archived_deletions(root, base_ref, head_ref, changes):
+    """Only the complete, original three-tree withdrawal has a file-count exemption.
+
+    Every mode/blob/byte value is compared with the immutable archive commit.
+    Ordinary edits, partial removals, extra paths and a moved tag get no exemption.
+    This verifies custody; it does not authorize production or physical deletion.
+    """
+    def objects(ref):
+        result = {}
+        for row in git(root, "ls-tree", "-r", "-l", "-z", ref, "--", *ARCHIVE_RETIREMENT_ROOTS).split(b"\0"):
+            if not row:
+                continue
+            header, name = row.split(b"\t", 1)
+            mode, kind, oid, size = header.decode("ascii").split()
+            result[name.decode("utf-8")] = (mode, kind, oid, int(size))
+        return result
+    before, after = objects(base_ref), objects(head_ref)
+    deleted = {n for n in changes if n in before and n not in after}
+    if not deleted:
+        return set()
+    tag = git(root, "rev-parse", "archive-20261025^{}").decode("ascii").strip()
+    if tag != ARCHIVE_RETIREMENT_COMMIT:
+        raise ValueError("retirement_archive_tag_identity")
+    archived = objects(ARCHIVE_RETIREMENT_COMMIT)
+    if (after or not archived or before != archived or deleted != set(archived)
+            or len(archived) != 5077 or sum(row[3] for row in archived.values()) != 155865829):
+        raise ValueError("retirement_exact_three_tree_custody")
+    return deleted
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--root", type=Path, default=ROOT)
@@ -247,8 +291,11 @@ def main():
             raise ValueError("policy_byte_bound")
         policy = json.loads(policy_raw)
         changes = git(args.root, "diff", "--no-renames", "--name-only", "-z", args.base, args.head).decode("utf-8").split("\0")
-        result = evaluate(base, head, [x for x in changes if x],
-                          lambda n: git(args.root, "show", args.head + ":" + n), policy)
+        changed = [x for x in changes if x]
+        retired = exact_archived_deletions(args.root, args.base, args.head, changed)
+        result = evaluate(base, head, changed,
+                          lambda n: git(args.root, "show", args.head + ":" + n), policy,
+                          retired_paths=retired)
         result.update(base_commit=args.base, head_commit=args.head,
                       checkout_logical_bytes=sum(x["bytes"] for x in head.values()),
                       weekly_growth="UNKNOWN_REQUIRES_WEEK_BASELINE",

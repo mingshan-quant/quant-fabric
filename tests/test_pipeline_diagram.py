@@ -110,7 +110,7 @@ class PipelineProjection(unittest.TestCase):
 
     def test_dropped_link_ambiguous_split_and_missing_metadata_fail(self):
         for before, after in (("p1>p2,", ""), ("cost_verdict/verdict", "cost_verdict/backtest"),
-                              ("| 去重/两次耗尽与自然触发/恢复 |", "| |")):
+                              ("| 去重/耗尽/触发/恢复 |", "| |")):
             with self.subTest(after=after), self.assertRaises(ValueError):
                 self.mutated(before, after)
 

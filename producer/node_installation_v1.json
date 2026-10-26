@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "consumer": "producer/node_runtime_v1.py",
+  "source_directories": [
+    "producer/windows_runtime/producer/"
+  ],
+  "source_files": [
+    "producer/closed_jobs_v1.py",
+    "producer/cost_quote_units_v2.py",
+    "producer/cost_quote_window_v2.py",
+    "producer/l0_downstream_selector_v2.py",
+    "producer/l0_pair_selector_v1.py",
+    "producer/l0_refinement_v1.py",
+    "producer/l0_run_files_v1.py",
+    "producer/l0_vectorized_v1.py",
+    "producer/node_installation_v1.json",
+    "producer/node_runtime_v1.py",
+    "producer/windows_runtime/runner/research_item.py"
+  ],
+  "excluded": [
+    "runtime/worker/",
+    "Worker214",
+    "Host",
+    "Guard",
+    ".venv",
+    "private_keys",
+    "tokens",
+    "account_configs",
+    "logs",
+    "outbox",
+    "*.cmd",
+    "*.vbs",
+    "*.ps1"
+  ],
+  "separate_required_inputs": [
+    "frozen_research_config_with_matching_datadir",
+    "data_identity_and_required_files",
+    "minimal_research_ledger_and_dedup_state",
+    "new_producer_pairing_receipt"
+  ],
+  "adoption": "fixed_tag_then_new_identity_then_same_input_48h_shadow_without_duplicate_production_publish_then_serial_switch_then_Windows_research_backup14_complete_days",
+  "arm64_engine_choice": "REAL_NATIVE_OR_DOCKER_INSTALL_RUN_AND_RECOVERY_RESULTS_REQUIRED_NOT_PRESELECTED",
+  "migration_completed": false
+}

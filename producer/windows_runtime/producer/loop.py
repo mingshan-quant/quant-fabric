@@ -14,7 +14,7 @@ import time
 import supply_core as S
 
 ROOT = Path(r"D:\qf_thin")
-PY = r"C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe"
+PY = os.getenv("QF_THIN_PYTHON", r"C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe")
 
 
 def guardrails(root):
