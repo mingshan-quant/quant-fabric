@@ -361,6 +361,10 @@ class ReadRoutes(Fixtures, unittest.TestCase):
 
     def test_api_mounts_patch_pair_only_when_complete(self):
         from executor.api_v1 import attach
+        from executor.intake_v1 import Intake, unpack
+        from producer.package_v1 import build
+        from test_research_contract_v1 import metadata, sample_files
+        from test_research_api_v1 import request
         names = ("outbox_fairness_v1.zip", "outbox_fairness_v1.json")
         is_file = Path.is_file
         for index, present in enumerate((set(), {names[0]}, {names[1]}, set(names))):
@@ -383,6 +387,23 @@ class ReadRoutes(Fixtures, unittest.TestCase):
                     code, raw, _ = asyncio.run(http(app, ARTIFACT_PATH))
                     self.assertEqual(code, 200)
                     self.assertEqual(set(json.loads(raw)["files"]) & set(names), present)
+                else:
+                    paths = app.openapi()["paths"]
+                    self.assertNotIn(STATUS_PATH, paths)
+                    self.assertNotIn(ARTIFACT_PATH, paths)
+                    self.assertEqual(asyncio.run(http(app, STATUS_PATH))[0], 404)
+                # Exercise the original registered-producer intake, not only
+                # an unrelated health endpoint. These keys/data are synthetic.
+                source = root / "synthetic-source"; source.mkdir()
+                sample_files(source)
+                meta = metadata(); meta["producer_id"] = PRODUCER
+                archive = build(source, meta, self.key)
+                manifest, _ = unpack(archive)
+                store = Intake(root / "14_ledgers/research_intake_v1")
+                store.register(PRODUCER, self.pub, manifest,
+                    trusted_receipt_sha256="a" * 64, receiver="Main")
+                code, receipt = asyncio.run(request(app, "/api/research/package", archive))
+                self.assertEqual((code, receipt["status"]), (200, "VERIFIED"))
 
     def test_status_real_signed_get_and_original_routes(self):
         code, raw, headers = asyncio.run(http(self.app, envelope=self.envelope()))
