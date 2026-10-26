@@ -125,7 +125,11 @@ def queue(root, item, param, result, original_decision):
             "candidate_hash": candidate, "stage": result["stage"], "timerange": result["timerange"],
             "verdict": original_decision, "result_sha256": identity,
             "result_file_sha256": doc["result_file_sha256"], "recorded_at_utc": S.now(),
-            "economic_qualification": "UNKNOWN", "upload_status": "QUEUED"}, "package_id", "result-"+identity)
+            "economic_qualification": "UNKNOWN", "upload_status": "QUEUED",
+            **({"research_purpose":"COST_ONLY_REEVALUATION",
+                "original_candidate_hash":result["original_candidate_hash"],
+                "reevaluation_id":result["cost_context"]["reevaluation_id"],"applied":0,"G2":"UNPROVEN"}
+               if result.get("cost_context") else {})}, "package_id", "result-"+identity)
         return row
 
 

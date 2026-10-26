@@ -416,9 +416,16 @@ class NativeSupervisor:
         with open(self.consumer.directory/"single_bot.lock", "a") as lock:
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
             with self.consumer.connect() as c:
-                other = c.execute("SELECT run_id FROM runs WHERE status IN ('RUNNING','STARTING','UNVERIFIED') AND run_id<>?",
-                                  (record["run_id"],)).fetchone()
-                _need(other is None, "single_bot_slot_occupied")
+                from executor.keyless_test_incident_v1 import load_optional
+                incident = load_optional(self.consumer, record)
+                if incident is None:
+                    other = c.execute("SELECT run_id FROM runs WHERE status IN ('RUNNING','STARTING','UNVERIFIED') AND run_id<>?",
+                                      (record["run_id"],)).fetchone()
+                    _need(other is None, "single_bot_slot_occupied")
+                else:
+                    others = c.execute("SELECT run_id FROM runs WHERE status IN ('RUNNING','STARTING','UNVERIFIED') AND run_id<>? LIMIT 3",
+                                       (record["run_id"],)).fetchall()
+                    incident.native_slot(c, record, others)
             row = self._inspect(plan["unit"])
             if row is None:
                 result = self._command(plan["argv"])
@@ -516,11 +523,14 @@ class NativeSupervisor:
             if 'account_gate_scope' in record:
                 stage = "original_account_scope"
                 from executor.account_native_root import NativeAccountRoot
-                account = NativeAccountRoot(self.consumer,record,worker_uid=self.limits.uid).update(
+                account_adapter = NativeAccountRoot(self.consumer,record,worker_uid=self.limits.uid)
+                account = account_adapter.update(
                     snapshot,value,quote_source,collector=collector,quotes=quotes)
                 value['account_gate'] = account
+                from executor.keyless_test_incident_v1 import native_incident_entry_allowed
                 value['new_entries_allowed'] = (value['new_entries_allowed']
-                    and not account['day_halt'] and not account['drawdown_halt'])
+                    and not account['day_halt'] and not account['drawdown_halt']
+                    and native_incident_entry_allowed(account_adapter, account))
         except Exception as exc:
             now = datetime.now(timezone.utc)
             reason = str(exc) if isinstance(exc, ContractError) and re.fullmatch(r"[a-z0-9_]{1,90}", str(exc)) else (

@@ -309,13 +309,15 @@ def main():
     global DATA_DIR, INPUT_BINDING, BASE_CFG, CFG_2X, HISTORICAL_JOB
     import input_versions as I
     reserved = next((j for j in S.jobs(ROOT) if j["item"] == args.item), None)
-    HISTORICAL_JOB = reserved if reserved and reserved.get("historical_version") else None
-    if HISTORICAL_JOB and args.replay:
+    historical_context_job = reserved if reserved and reserved.get("historical_version") else None
+    # Old H is input provenance only for cost jobs; never reopen/charge its study.
+    HISTORICAL_JOB = historical_context_job if historical_context_job and not reserved.get("cost_context") else None
+    if historical_context_job and args.replay:
         raise ValueError("historical_replay_not_a_new_candidate")
     context = I.resolve(ROOT, reserved)
     BASE_CFG = str(context["config_path"])
     # Per-item derivative configuration cannot overwrite another input's double-cost basis.
-    CFG_2X = str(Path(ROOT)/"items"/args.item/"config_cost2x.json") if context["input_version"] or HISTORICAL_JOB or context.get("pair_context_id") else str(Path(ROOT)/"config/qfthin_bt_2x.json")
+    CFG_2X = str(Path(ROOT)/"items"/args.item/"config_cost2x.json") if context["input_version"] or historical_context_job or context.get("pair_context_id") or context.get("cost_context") else str(Path(ROOT)/"config/qfthin_bt_2x.json")
     cfg, rules = context["config"], context["rules"]
     DATA_DIR = cfg["datadir"]
     strategy_path = Path(ROOT)/("strategies/qfthin_%s.py" % args.param.lower())
@@ -326,8 +328,10 @@ def main():
     if context.get("pair_context_id"):
         INPUT_BINDING.update({key: context[key] for key in
             ("pair", "pair_context_id", "pair_context_manifest_sha256")})
-    if HISTORICAL_JOB:
-        INPUT_BINDING["historical_version"] = HISTORICAL_JOB["historical_version"]
+    if context.get("cost_context"):
+        INPUT_BINDING["cost_context"] = context["cost_context"]
+    if historical_context_job:
+        INPUT_BINDING["historical_version"] = historical_context_job["historical_version"]
         INPUT_BINDING["history_protocol"] = "R41-history-v1"
     if reserved and (reserved["param_id"] != args.param or reserved["timerange"] != args.timerange or reserved["stage"] != args.stage
                      or reserved["strategy_sha256"] != INPUT_BINDING["strategy_sha256"]
@@ -359,10 +363,10 @@ def main():
             rec.update({key: context[key] for key in ("pair", "pair_context_id", "pair_context_manifest_sha256")})
         stages = [("main", BASE_CFG, args.timerange), ("cost2x", CFG_2X, args.timerange)]
         history_folds = None
-        if HISTORICAL_JOB:
+        if historical_context_job:
             import historical_research_v1 as HR
             history_folds = HR.folds(args.timerange)
-            rec.update(historical_version=HISTORICAL_JOB["historical_version"],history_protocol="R41-history-v1",
+            rec.update(historical_version=historical_context_job["historical_version"],history_protocol="R41-history-v1",
                        formal_qualification="NOT_EVALUATED",new_forward_evidence=False)
         intervals = [f["validation_interval"] for f in history_folds] if history_folds else split_timerange(args.timerange)
         stages += [("wf%d" % i, BASE_CFG, interval) for i, interval in enumerate(intervals, 1)]
@@ -392,6 +396,9 @@ def main():
             rec["lookahead"] = {"status": "UNKNOWN", "reason": "skipped_by_original_loop_flag"}
             rec["recursive"] = {"status": "UNKNOWN", "reason": "skipped_by_original_loop_flag"}
         rec.update(research_status="COMPLETE", completed_at=utcnow())
+        if context.get("cost_context"):
+            import cost_application_runtime_v1 as Cost
+            Cost.attach(rec, context)
         S.atomic(result_path, rec)
         print("RESEARCH_COMPLETE", args.item, args.param)
         return 0

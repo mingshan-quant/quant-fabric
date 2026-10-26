@@ -5,11 +5,26 @@ No second order client, loop, account database, signal mutation or trade tag.
 """
 from contextlib import contextmanager
 from datetime import datetime,timedelta,timezone
-import hashlib,json,sqlite3
+from decimal import Decimal,InvalidOperation
+import hashlib,json,re,sqlite3
 from pathlib import Path
-from executor.account_native_client import WorkerPermit,need,h
+from executor.account_native_client import WorkerPermit,need,h,read_fixed
 from executor.daily_probe_ctl import Blocked,utc,stamp
 from executor.daily_native_bridge import WorkerLease,read_protected
+
+# Filled only in Main's fixed, reviewed release after the real signed TEST
+# package arrives. Not a request/control/config flag. None enables no incident.
+INCIDENT_TARGET_PACKAGE_SHA256='483cd0c1b739862a346a4dc7d10336b9815166583dc714e53f1936a5af2ee0e3'
+
+def fixed_incident_target(binding):
+    package=INCIDENT_TARGET_PACKAGE_SHA256
+    if package is None:return False
+    need(type(package) is str and re.fullmatch('[0-9a-f]{64}',package),'ordinary_incident_source_pin_invalid')
+    # Same existing Consumer.prepare identity, no source_commit/hash cycle.
+    run='dry-'+hashlib.sha256((package+':freqtrade2026.9:v1').encode()).hexdigest()[:32]
+    package_match=binding['package_sha256']==package;run_match=binding['run_id']==run
+    need(package_match==run_match,'ordinary_incident_fixed_target_binding_mismatch')
+    return package_match
 
 class OrdinaryAccount:
     def __init__(self,binding,guard,worker_lock,*,control_owner=0,clock=None):
@@ -17,6 +32,7 @@ class OrdinaryAccount:
         need(binding.get('account_execution_role')=='ORIGINAL_STRATEGY'
              and binding['account_gate_scope'].get('entry_mode')=='STRATEGY'
              and 'daily_config_sha256' not in binding,'ordinary_explicit_role_required')
+        self._fixed_incident_target=fixed_incident_target(self.binding)
         self.lease=WorkerLease(worker_lock,Path(guard.state)/'worker.lock')
         self.account=WorkerPermit(binding,guard,control_owner=control_owner,clock=self.clock)
     @contextmanager
@@ -42,6 +58,8 @@ class OrdinaryAccount:
         if direction!='long':return False,'ordinary_short_not_authorized',None
         allowed,reason=self.guard.allow()
         if not allowed:return False,reason,None
+        try:self._incident_request_filter(pair,signal_at)
+        except (Blocked,KeyError,TypeError,ValueError,AttributeError,OverflowError,InvalidOperation,OSError) as exc:return False,'ordinary_incident_request_rejected:'+str(exc),None
         key=hashlib.sha256(f'{self.binding["run_id"]}|{pair}|{signal_at}|{direction}'.encode()).hexdigest()
         client='qf-'+key[:28]
         with self.tx() as c:
@@ -56,6 +74,50 @@ class OrdinaryAccount:
             # Same transaction: permit ARMED and the ORIGINAL signal reservation.
             c.execute('INSERT INTO signals VALUES(?,?)',(key,stamp(self.clock())))
         return True,key,client
+    def _incident_request_filter(self,pair,signal_at):
+        """Finite Root offer permits REQUESTED creation, never create_order.
+        Consumes existing protected entry control, before any request/signal write.
+        Mode is selected by the fixed SOURCE pin and protected input binding,
+        never by whether this mutable projection happens to retain markers.
+        Genuine non-target v1 follows its original flow unchanged.
+        """
+        control=read_fixed(self.guard.control,self.account.owner,50000)
+        account=control.get('account_gate',{})
+        if not self._fixed_incident_target:
+            need(type(account) is dict and not
+              {'risk_kind','incident_request_offer','incident_new_entries_allowed'}&set(account),
+              'ordinary_incident_fixed_source_target_required')
+            return
+        need(type(account) is dict,'ordinary_incident_complete_account_projection')
+        need(account.get('risk_kind')=='KEYLESS_TEST_SINGLE_INCIDENT_R3','ordinary_incident_projection_version')
+        # G0 guard.allow() is not proof about this independently read G1.
+        # Recheck the ORIGINAL entry conditions on the SAME protected object
+        # whose finite offer is consumed below; never re-read a different G2.
+        now=utc(self.clock());binding=self.guard.binding
+        need(control['package_sha256']==binding['package_sha256'] and control['run_id']==binding['run_id']
+          and control['observed_at'].endswith('Z') and control['valid_until'].endswith('Z')
+          and utc(control['observed_at'])<=now
+          and (now-utc(control['observed_at'])).total_seconds()<=20
+          and now<utc(control['valid_until']) and now<utc(binding['expires_at'])
+          and control['reconciliation']=='PASS' and control['new_entries_allowed'] is True
+          and type(account['incident_new_entries_allowed']) is bool and account['incident_new_entries_allowed'] is True,
+          'ordinary_incident_current_entry_control_closed')
+        equity,day,peak=(Decimal(control[k]) for k in ('equity','day_start_equity','peak_equity'))
+        need(all(x.is_finite() and x>0 for x in (equity,day,peak))
+          and equity>day*Decimal('.95') and equity>peak*Decimal('.80'),
+          'ordinary_incident_current_risk_basis_or_loss_limit')
+        offer=account.get('incident_request_offer')
+        need(type(offer) is dict and set(offer)=={'schema_version','kind','scope','intent','intent_sha256','expires_at','effective_source_commit'}
+          and type(offer['schema_version']) is int and offer['schema_version']==1
+          and offer['kind']=='ONE_FROZEN_REQUEST_NOT_ORDER_PERMISSION' and offer['scope']==self.account.scope,
+          'ordinary_incident_offer_schema')
+        key=hashlib.sha256(f'{self.binding["run_id"]}|{pair}|{signal_at}|long'.encode()).hexdigest()
+        expected=self.account.expected('qf-'+key[:28],signal_at,pair)
+        deadline=utc(signal_at)+timedelta(seconds=self.account.cfg['signal_ttl_seconds'])
+        need(offer['intent']==expected and offer['intent_sha256']==h(expected)
+          and offer['effective_source_commit']==self.account.cfg['source_commit']
+          and offer['expires_at']==stamp(deadline) and utc(signal_at)<=now<deadline,
+          'ordinary_incident_only_frozen_signal')
     def finish_entry(self,client):
         # The original method returned/raised, and this sole thread is back.
         # ARMED proves the protected before_create hook was never crossed.

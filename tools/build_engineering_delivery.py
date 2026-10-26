@@ -4,6 +4,7 @@ No server, signing key, installation or runtime pointer mutation. The Main
 release controller separately verifies CI and supplies the compatibility facts.
 """
 import argparse
+import ast
 import io
 import json
 from pathlib import Path
@@ -28,6 +29,8 @@ def raw_json(value):
 
 def producer_core(repo, commit):
     """Fixed runtime paths and explicitly reviewed helpers; no state or key."""
+    if _cost_application_template(repo, commit) is not None:
+        return _cost_application_component(repo, commit, "core")
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("fixed_commit_required")
     if subprocess.check_output(["git", "cat-file", "-t", commit], cwd=repo).strip() != b"commit":
@@ -320,6 +323,10 @@ def l0_runtime_component(repo, commit):
     def git(*args):
         return subprocess.check_output(["git", "--no-replace-objects", *args],
                                        cwd=repo, stderr=subprocess.PIPE)
+    if git("cat-file", "-t", commit).strip() != b"commit":
+        raise ValueError("l0_component_commit_required")
+    if _cost_application_template(repo, commit) is not None:
+        return _cost_application_component(repo, commit, "paired")
     for identity in (commit, L0_RUNTIME_BASE):
         if git("cat-file", "-t", identity).strip() != b"commit":
             raise ValueError("l0_component_commit_required")
@@ -561,6 +568,14 @@ def state_runtime_component(repo, commit):
 
 def cost_runtime_component(repo, commit):
     """Fixed loop CAS plus two new receive-only cost helpers; no cost adoption."""
+    if type(commit) is not str or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("fixed_commit_required")
+    repo = Path(repo).resolve(strict=True)
+    if subprocess.check_output(["git", "--no-replace-objects", "cat-file", "-t", commit],
+                               cwd=repo, stderr=subprocess.PIPE).strip() != b"commit":
+        raise ValueError("runtime_component_commit_required")
+    if _cost_application_template(repo, commit) is not None:
+        return _cost_application_component(repo, commit, "cost")
     return _bounded_runtime_component(repo, commit, kind="cost_runtime_v1")
 
 
@@ -615,6 +630,286 @@ def build(repo, out, commit, compatibility_raw):
     return {n: {"bytes": len(v), "sha256": hashlib.sha256(v).hexdigest()}
             for n, v in assets.items()}
 
+
+
+# One reviewed R41 release set through three ALREADY REGISTERED artifacts.
+# Old committed templates retain their old builders and exact Core identity.
+COST_APPLICATION_RELEASE_KIND = "R41_COST_APPLICATION_PAIRED_FIXED_SET_V1"
+COST_APPLICATION_MAPS = {
+    "core": {p: "producer/windows_runtime/"+p for p in (
+        "producer/loop.py", "producer/supply_core.py", "producer/pack_new.py",
+        "runner/research_item.py", "producer/consume_feedback.py",
+        "producer/refresh_hub_status.py", "runner/loop_once.cmd",
+        "runner/run-loop-hidden.vbs")},
+    "cost": {p: "producer/windows_runtime/"+p for p in (
+        "producer/cost_application_preparer_v1.py", "producer/cost_application_proposal_v1.py",
+        "producer/cost_application_runtime_v1.py", "producer/cost_application_target_v1.py",
+        "producer/input_versions.py", "producer/result_delivery.py",
+        "producer/cost_feedback_v1.py", "producer/consume_cost_observation.py")},
+    "paired": {
+        "producer/continuing_plan.py": "producer/windows_runtime/producer/continuing_plan.py",
+        "producer/continuing_l0.py": "producer/windows_runtime/producer/continuing_l0.py",
+        "producer/pair_context_v1.py": "producer/windows_runtime/producer/pair_context_v1.py",
+        "producer/l0_pair_selector_v1.py": "producer/l0_pair_selector_v1.py",
+        "producer/l0_run_files_v1.py": "producer/l0_run_files_v1.py",
+        "producer/cost_quote_units_v2.py": "producer/cost_quote_units_v2.py"},
+}
+COST_APPLICATION_ARTIFACTS = {
+    "core": "producer_core_v1.zip", "cost": "cost_runtime_v1.zip",
+    "paired": "l0_runtime_component_v1.zip"}
+COST_APPLICATION_CREATES = {
+    "producer/cost_application_preparer_v1.py", "producer/cost_application_proposal_v1.py",
+    "producer/cost_application_runtime_v1.py", "producer/cost_application_target_v1.py",
+    "producer/pair_context_v1.py", "producer/l0_pair_selector_v1.py"}
+COST_APPLICATION_UNCHANGED = {
+    **{p: "producer/windows_runtime/"+p for p in (
+        "producer/feedback_state.py", "producer/history_runtime.py",
+        "producer/historical_research_v1.py", "producer/throughput.py",
+        "producer/contract_v1.py", "producer/consume_cost_quote_v2.py")},
+    **{p:p for p in (
+        "producer/closed_jobs_v1.py", "producer/l0_vectorized_v1.py",
+        "producer/l0_refinement_v1.py",
+        "producer/l0_downstream_selector_v2.py", "producer/cost_quote_window_v2.py")},
+}
+
+
+def _cost_application_blob(repo, commit, path, *, optional=False):
+    if type(commit) is not str or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("fixed_commit_required")
+    def git(*args):
+        return subprocess.check_output(["git", "--no-replace-objects", *args],
+                                       cwd=repo, stderr=subprocess.PIPE)
+    if git("cat-file", "-t", commit).strip() != b"commit":
+        raise ValueError("cost_application_commit_object_required")
+    tree = git("ls-tree", "--full-tree", "-z", commit, "--", path)
+    if not tree and optional:
+        return None
+    rows = tree.split(b"\0")
+    if len(rows) != 2 or rows[-1] or b"\t" not in rows[0]:
+        raise ValueError("cost_application_regular_blob")
+    header, name = rows[0].split(b"\t", 1); fields = header.split()
+    if (len(fields) != 3 or fields[0] not in (b"100644", b"100755")
+            or fields[1] != b"blob" or name != path.encode()):
+        raise ValueError("cost_application_regular_blob")
+    raw = git("cat-file", "blob", fields[2].decode())
+    if not 0 < len(raw) <= 50_000:
+        raise ValueError("cost_application_source_bound")
+    if hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest().encode() != fields[2]:
+        raise ValueError("cost_application_blob_identity")
+    return raw
+
+
+def _cost_application_template(repo, commit):
+    raw = _cost_application_blob(repo, commit, "producer/windows_runtime/release_template.json", optional=True)
+    if raw is None:
+        return None
+    value = json.loads(raw)
+    kind = value.get("core_release_kind")
+    if kind is None:
+        return None
+    if kind != COST_APPLICATION_RELEASE_KIND:
+        raise ValueError("cost_application_fixed_release_kind")
+    if "core_base_source_commit" in value:
+        raise ValueError("cost_application_must_not_fallback_to_old_core")
+    return value
+
+
+def _cost_application_hardpins(closure):
+    # Exact finite loader graph; literal inspection never executes source.
+    def literal(path, name):
+        found = [n.value for n in ast.parse(closure[path]).body
+                 if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in n.targets)]
+        if len(found) != 1:
+            raise ValueError("cost_application_hardpin_definition:"+path+":"+name)
+        return ast.literal_eval(found[0])
+    def sha(path):return hashlib.sha256(closure[path]).hexdigest()
+    cl = "producer/continuing_l0.py"
+    expected = {"RUNNER_SHA256":"runner/research_item.py",
+                "DOWNSTREAM_SELECTOR_SHA256":"producer/l0_downstream_selector_v2.py",
+                "PAIR_SELECTOR_SHA256":"producer/l0_pair_selector_v1.py"}
+    for name,path in expected.items():
+        if literal(cl,name) != sha(path):
+            raise ValueError("cost_application_hardpin_mismatch:"+cl+":"+name)
+    if literal("producer/l0_pair_selector_v1.py","BTC_V2_SHA256") != sha("producer/l0_downstream_selector_v2.py"):
+        raise ValueError("cost_application_hardpin_mismatch:pair_selector")
+    wanted = {n:sha("producer/"+n) for n in ("supply_core.py","historical_research_v1.py","throughput.py")}
+    if literal("producer/l0_run_files_v1.py","PINS") != wanted:
+        raise ValueError("cost_application_hardpin_mismatch:l0_run_files")
+
+
+def _cost_application_component(repo, commit, kind):
+    if kind not in COST_APPLICATION_MAPS:
+        raise ValueError("cost_application_fixed_component")
+    template = _cost_application_template(repo, commit)
+    if template is None or template.get("schema_version") != 2:
+        raise ValueError("cost_application_explicit_template_required")
+    expected = {t:p for mapping in COST_APPLICATION_MAPS.values() for t,p in mapping.items()}
+    rows = template.get("files")
+    if type(rows) is not dict or set(rows) != set(expected):
+        raise ValueError("cost_application_exact_file_set")
+    deps = template.get("unchanged_dependencies")
+    if type(deps) is not dict or set(deps) != set(COST_APPLICATION_UNCHANGED):
+        raise ValueError("cost_application_exact_dependency_set")
+    source, pins = {}, {}
+    for target, path in expected.items():
+        row = rows[target]
+        required = {"git_relative_path", "bytes", "sha256", "operation",
+                    "old_bytes", "old_sha256", "allow_same_bytes"}
+        if type(row) is not dict or set(row) != required or row["git_relative_path"] != path or row["allow_same_bytes"] is not True:
+            raise ValueError("cost_application_fixed_file_policy")
+        raw = _cost_application_blob(repo, commit, path)
+        if (type(row["bytes"]) is not int or len(raw) != row["bytes"]
+                or hashlib.sha256(raw).hexdigest() != row["sha256"]):
+            raise ValueError("cost_application_source_pin")
+        op = row["operation"]
+        if op == "create_if_absent":
+            if target not in COST_APPLICATION_CREATES or row["old_bytes"] is not None or row["old_sha256"] is not None:
+                raise ValueError("cost_application_create_policy")
+        elif op in ("replace_cas", "keep_verified"):
+            if (type(row["old_bytes"]) is not int or row["old_bytes"] <= 0
+                    or type(row["old_sha256"]) is not str
+                    or not re.fullmatch(r"[0-9a-f]{64}", row["old_sha256"])):
+                raise ValueError("cost_application_unknown_old_preimage")
+            if op == "keep_verified" and (row["old_bytes"] != len(raw) or row["old_sha256"] != row["sha256"]):
+                raise ValueError("cost_application_keep_policy")
+        else:
+            raise ValueError("cost_application_fixed_operation")
+        source[target], pins[target] = raw, dict(row)
+    unchanged, dependency_source = {}, {}
+    for target, path in COST_APPLICATION_UNCHANGED.items():
+        raw = _cost_application_blob(repo, commit, path)
+        value = {"git_relative_path":path, "bytes":len(raw), "sha256":hashlib.sha256(raw).hexdigest()}
+        if deps[target] != value:
+            raise ValueError("cost_application_unchanged_dependency_pin:"+target)
+        unchanged[target] = value
+        dependency_source[target] = raw
+    _cost_application_hardpins({**source, **dependency_source})
+    # The original CL loader must accept exactly this Core runner, never a
+    # historical runner pin paired with a new delivery ZIP.
+    runner = hashlib.sha256(source["runner/research_item.py"]).hexdigest()
+    match = re.search(rb'^RUNNER_SHA256 = "([0-9a-f]{64})"$',
+                      source["producer/continuing_l0.py"], re.MULTILINE)
+    if match is None or match[1].decode() != runner:
+        raise ValueError("cost_application_runner_companion_pin")
+    manifest = {
+        "schema_version":2, "release_kind":COST_APPLICATION_RELEASE_KIND,
+        "source_commit":commit, "artifact_name":COST_APPLICATION_ARTIFACTS[kind],
+        "component_id":kind, "stage":"FULL_CAPABILITY_SOURCE_READY_NOT_FIELD_ADOPTED",
+        "files":{t:pins[t] for t in COST_APPLICATION_MAPS[kind]},
+        "required_companion_dependencies":{
+            t:{"git_relative_path":expected[t],"bytes":pins[t]["bytes"],"sha256":pins[t]["sha256"],
+               "artifact_name":COST_APPLICATION_ARTIFACTS[owner],"source_commit":commit}
+            for owner,mapping in COST_APPLICATION_MAPS.items() if owner != kind for t in mapping},
+        "unchanged_dependencies":unchanged,
+        "old_pins_are_CAS_preconditions_not_field_attestation":True,
+        "adoption":"ORIGINAL_SINGLE_WRITER_NO_CHILD_VERIFY_ALL_THREE_BEFORE_ANY_SWAP",
+        "default_runtime_effect":"NONE_BUILD_ONLY_NO_AUTOINSTALL",
+        "paired_behavior":"EXPLICIT_REVIEWED_PAIRED_ROUTE; source readiness is not observed research success",
+        "rollback":"CODE_ONLY_COMPATIBLE_READER_SET; preserve journals/jobs/state/data/keys/charges/outbox; no uncertain-exit replay",
+        "protected":["214","Host","Guard","native_bot","all_financial_switches"],
+    }
+    files = {t:source[t] for t in COST_APPLICATION_MAPS[kind]}
+    files["CORE_MANIFEST.json" if kind == "core" else "COMPONENT_MANIFEST.json"] = raw_json(manifest)
+    if kind == "core":
+        for target,path in (("ADOPTION.md","producer/windows_runtime/README.md"),
+                            ("STARTUP_ADOPTION.json","producer/windows_runtime/STARTUP_ADOPTION.json")):
+            files[target] = _cost_application_blob(repo, commit, path)
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for target, body in sorted(files.items()):
+            info = zipfile.ZipInfo(target, date_time=(1980,1,1,0,0,0))
+            info.create_system = 3; info.external_attr = 0o100600 << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, body, compresslevel=9)
+    raw = output.getvalue()
+    if not 0 < len(raw) <= 50_000:
+        raise ValueError("cost_application_artifact_bound")
+    return raw
+
+
+def cost_application_install_view(artifacts, observed):
+    """Pure preimage validator, NOT a field reader, installer or authorization.
+
+    Main supplies already authenticated fixed ZIP bytes and a complete protected
+    field view under the ORIGINAL no-child writer boundary. This performs no I/O.
+    """
+    if type(artifacts) is not dict or set(artifacts) != set(COST_APPLICATION_ARTIFACTS.values()):
+        raise ValueError("cost_application_all_three_artifacts_required")
+    files, manifests, commit = {}, {}, None
+    for kind,name in COST_APPLICATION_ARTIFACTS.items():
+        raw = artifacts[name]
+        if type(raw) is not bytes or not 0 < len(raw) <= 50_000:
+            raise ValueError("cost_application_artifact_bound")
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            meta = "CORE_MANIFEST.json" if kind == "core" else "COMPONENT_MANIFEST.json"
+            extra = {"ADOPTION.md","STARTUP_ADOPTION.json"} if kind == "core" else set()
+            expected = set(COST_APPLICATION_MAPS[kind]) | {meta} | extra
+            if len(z.infolist()) != len(expected) or set(z.namelist()) != expected:
+                raise ValueError("cost_application_zip_members")
+            if any(not 0 < i.file_size <= 50_000 or i.flag_bits & 1
+                   or i.create_system != 3 or i.external_attr >> 16 != 0o100600
+                   for i in z.infolist()):
+                raise ValueError("cost_application_zip_member_bound_or_mode")
+            m = json.loads(z.read(meta))
+            if (m.get("schema_version") != 2 or m.get("release_kind") != COST_APPLICATION_RELEASE_KIND
+                    or m.get("artifact_name") != name or set(m.get("files",{})) != set(COST_APPLICATION_MAPS[kind])):
+                raise ValueError("cost_application_manifest_identity")
+            if type(m.get("source_commit")) is not str or not re.fullmatch(r"[0-9a-f]{40}",m["source_commit"]):
+                raise ValueError("cost_application_fixed_commit_required")
+            if commit is None:commit = m["source_commit"]
+            if m["source_commit"] != commit:
+                raise ValueError("cost_application_mixed_commit")
+            for target,row in m["files"].items():
+                if (set(row) != {"git_relative_path","bytes","sha256","operation","old_bytes","old_sha256","allow_same_bytes"}
+                        or row["git_relative_path"] != COST_APPLICATION_MAPS[kind][target]
+                        or type(row["bytes"]) is not int or not 0 < row["bytes"] <= 50_000
+                        or row["allow_same_bytes"] is not True):
+                    raise ValueError("cost_application_fixed_file_policy")
+                if row["operation"] == "create_if_absent":
+                    if target not in COST_APPLICATION_CREATES or row["old_bytes"] is not None or row["old_sha256"] is not None:
+                        raise ValueError("cost_application_create_policy")
+                elif row["operation"] in ("replace_cas","keep_verified"):
+                    if (type(row["old_bytes"]) is not int or row["old_bytes"] <= 0
+                            or type(row["old_sha256"]) is not str or not re.fullmatch(r"[0-9a-f]{64}",row["old_sha256"])):
+                        raise ValueError("cost_application_unknown_old_preimage")
+                    if row["operation"] == "keep_verified" and (row["old_bytes"],row["old_sha256"]) != (row["bytes"],row["sha256"]):
+                        raise ValueError("cost_application_keep_policy")
+                else:
+                    raise ValueError("cost_application_fixed_operation")
+                body = z.read(target)
+                if len(body) != row["bytes"] or hashlib.sha256(body).hexdigest() != row["sha256"]:
+                    raise ValueError("cost_application_payload_pin")
+                files[target] = (body,row)
+            manifests[kind] = m
+    unchanged = manifests["core"]["unchanged_dependencies"]
+    if set(unchanged) != set(COST_APPLICATION_UNCHANGED):
+        raise ValueError("cost_application_exact_dependency_set")
+    for kind,m in manifests.items():
+        wanted = {t for k,mapping in COST_APPLICATION_MAPS.items() if k != kind for t in mapping}
+        if m["unchanged_dependencies"] != unchanged or set(m["required_companion_dependencies"]) != wanted:
+            raise ValueError("cost_application_dependency_identity")
+        for target,row in m["required_companion_dependencies"].items():
+            owner=next(k for k,mp in COST_APPLICATION_MAPS.items()if target in mp)
+            if row != {"git_relative_path":COST_APPLICATION_MAPS[owner][target],"bytes":files[target][1]["bytes"],
+                       "sha256":files[target][1]["sha256"],"artifact_name":COST_APPLICATION_ARTIFACTS[owner],
+                       "source_commit":commit}:
+                raise ValueError("cost_application_required_companion_pin")
+    if type(observed) is not dict or set(observed) != set(files)|set(unchanged):
+        raise ValueError("cost_application_complete_field_view_required")
+    def matches(raw,row):return type(raw)is bytes and len(raw)==row["bytes"] and hashlib.sha256(raw).hexdigest()==row["sha256"]
+    for target,row in unchanged.items():
+        if not matches(observed[target],row):
+            raise ValueError("cost_application_field_dependency_changed:"+target)
+    _cost_application_hardpins({**{t:v[0] for t,v in files.items()}, **{t:observed[t] for t in unchanged}})
+    actions={}
+    for target,(new,row) in files.items():
+        old=observed[target]
+        if old==new:actions[target]="KEEP_IDENTICAL";continue
+        if row["operation"]=="create_if_absent" and old is None:actions[target]="CREATE";continue
+        if row["operation"]=="replace_cas" and matches(old,{"bytes":row["old_bytes"],"sha256":row["old_sha256"]}):
+            actions[target]="REPLACE_CAS";continue
+        raise ValueError("cost_application_unknown_field_preimage:"+target)
+    return {"validation_only":True,"field_adoption_authorized":False,"source_commit":commit,"actions":actions}
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()

@@ -67,6 +67,9 @@ def managed_bytes(root):
 def resolve(root, job=None):
     """Only an explicit version binding changes a job's inputs; old paths stay."""
     root = Path(root)
+    if (job or {}).get("cost_context") is not None:
+        import cost_application_runtime_v1 as Cost
+        return Cost.resolve(root, job)
     if any(k in (job or {}) for k in ("pair_context_id", "pair_context_manifest_sha256")):
         return _pair_context(root, job)
     if (job or {}).get("historical_version"):

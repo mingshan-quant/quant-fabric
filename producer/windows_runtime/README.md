@@ -1,15 +1,9 @@
-# 工蜂固定Core与R41持续研究组件
+# R41成本应用固定源码集合
 
-现役基础Core保留be88的原字节与source_commit；本轮固定持续研究组件单独列原loop/supply/input_versions、continuing_plan、throughput和看板的实际版本及旧hash。两份身份不混写；新组件不改214/Host/Guard、旧历史模块、账或私钥。按COMPONENT_MANIFEST核全部路径、完整hash及原feedback_state纯读依赖，任务边界一次CAS替换；新增文件只可不存在或同字节。
+使用原有producer_core_v1.zip、cost_runtime_v1.zip、l0_runtime_component_v1.zip。Core独占loop/runner，成本包拥有application四模块及input_versions/result_delivery，第三包拥有continuing_plan/continuing_l0/pair_context/l0_pair_selector/l0_run_files及原cost_quote_units_v2依赖。三包同一精确Git commit、每包≤50000B。旧be88工件身份保留，本版禁止回退旧Core冒新source。
 
-低/中/满分别为CPU目标40/70/70%、批大小1/2/3，安全并发均为1；未验并行领取/租约/恢复前不加进程。请求与生效档位、资源源时刻分别记录，资源压力降档，三次安全采样再恢复；温度/真实换页不可得保UNKNOWN。新开发小计划不占旧36/7200已封试验、不退款，且不得进入旧最终OOS；正式五折/经济资格未验。
+FULL_CAPABILITY_SOURCE_READY不是FIELD_ADOPTED。Main冻结D完整前像后，原单写者在自然无子进程边界校三包签名通道/完整hash、全部新旧CAS与companion/unchanged依赖、数据身份、原任务及资源门；全预检后同一边界替换、回读、再启原实例。新增仅不存在或同字节，未知即拒；不得先启loop后补依赖。install_view无现场授权。
 
-基线/回退207615d2；Main写Core，Harness采用；保214/Host/Guard。
+STARTUP_ADOPTION仅历史参考，任务/PID须实核。保214/Host/Guard/native；不增服务/调度/loader。保H36/7200封账及历史身份、费用、预算、OOS、state/jobs/data/keys/outbox/去重；CPU/RAM/并发帽不变，LIVE关闭。
 
-无研究子进程时停原loop，保state及两政策原字节；核CORE_MANIFEST旧CAS、COMPONENT_MANIFEST和依赖。feedback组件仅精确旧hash替换或同字节保持；其余按清单。全预检后同边界写入，回读核同才启原单实例；核账户/PID/出生/入口及空档。每工件≤50000B；未知差额拒绝，不重装政策。
-
-原研究资格、预算、试验与OOS账保持，不激活/退款/重签/倒账；诊断不代经济应用。
-
-反馈组件只关联预留parent/candidate/batch、实跑result原字节和既有轻量Hub回执；区分未完成/失败/已收件，首次证明保留，当前失效UNKNOWN。整包旧路径不冒轻量接受；观察不改队列/预算或完成pending intent，接收不代决定改变或G2。
-
-失败只在原边界回退相容代码/组件，保state/账/数据/密钥/去重/outbox，不单撤依赖、不倒账或重跑。新journal禁a469写；未知退出RECONCILE_REQUIRED。自然耗尽/触发/恢复、24h另验；TEST不晋LIVE。
+已审三币paired路线仍须数据/任务边界实证；缺币数据沿原分支等待，不冒研究成功、不阻其他合格币，不开Hyperopt/FreqAI。无完整有效成本源时应用仍0。失败只在原安全边界回退相容代码集合，保账与未知退出，不退款、不重跑、不单撤companion或倒退journal reader。

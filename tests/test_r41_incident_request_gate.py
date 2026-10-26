@@ -1,0 +1,141 @@
+"""R41 fixed TEST request gates; synthetic SQLite/SDK fixture, no production authorization."""
+import copy
+import hashlib
+import json
+import os
+import unittest
+from datetime import timedelta
+from unittest.mock import patch
+
+from executor import account_native_ordinary as ordinary
+from executor.account_native_client import atomic, h
+from executor.daily_probe_ctl import Blocked, stamp
+from executor.freqtrade_bootstrap import EntryGuard
+import test_r40_ordinary_account_bridge as ordinary_fixture
+
+PUBLIC_PACKAGE = '483cd0c1b739862a346a4dc7d10336b9815166583dc714e53f1936a5af2ee0e3'
+PUBLIC_RUN = 'dry-d8208623e2ce07edd105216606c765db'
+
+
+class FixedRequestGate(unittest.TestCase):
+    def setUp(self):
+        self.t = ordinary_fixture.OrdinaryBridge()
+        self.t.setUp()
+        self.addCleanup(self.t.tearDown)
+        self.original_control = json.loads((self.t.control / 'entry_gate.json').read_bytes())
+
+    def target(self):
+        self.assertEqual(ordinary.INCIDENT_TARGET_PACKAGE_SHA256, PUBLIC_PACKAGE)
+        binding = copy.deepcopy(self.t.record)
+        binding.update(package_sha256=PUBLIC_PACKAGE, run_id=PUBLIC_RUN)
+        binding['account_gate_scope'].update(package_sha256=PUBLIC_PACKAGE, run_id=PUBLIC_RUN)
+        binding['account_gate_config_sha256'] = h(binding['account_gate_scope'])
+        guard = EntryGuard(binding, self.t.control / 'entry_gate.json', self.t.state)
+        allow = guard.allow
+        guard.allow = lambda **kw: allow(now=self.t.now)
+        client = ordinary.OrdinaryAccount(binding, guard, self.t.lock,
+            control_owner=os.getuid(), clock=lambda: self.t.now)
+        signal = stamp(self.t.signal_at)
+        key = hashlib.sha256(f'{PUBLIC_RUN}|{binding["pairs"][0]}|{signal}|long'.encode()).hexdigest()
+        intent = client.account.expected('qf-' + key[:28], signal, binding['pairs'][0])
+        control = copy.deepcopy(self.original_control)
+        control.update(package_sha256=PUBLIC_PACKAGE, run_id=PUBLIC_RUN)
+        control['account_gate'] = {
+            'risk_kind': 'KEYLESS_TEST_SINGLE_INCIDENT_R3',
+            'incident_new_entries_allowed': True,
+            'incident_request_offer': {
+                'schema_version': 1, 'kind': 'ONE_FROZEN_REQUEST_NOT_ORDER_PERMISSION',
+                'scope': client.account.scope, 'intent': intent, 'intent_sha256': h(intent),
+                'expires_at': stamp(self.t.signal_at + timedelta(seconds=client.account.cfg['signal_ttl_seconds'])),
+                'effective_source_commit': client.account.cfg['source_commit'],
+            },
+        }
+        atomic(self.t.control / 'entry_gate.json', control, mode=0o444)
+        return client, control, signal
+
+    def no_request(self):
+        self.assertEqual(self.t.local(), [])
+        self.assertFalse((self.t.state / 'account_request.json').exists())
+        self.assertEqual(self.t.exchange.calls, [])
+
+    def test_public_pin_matches_existing_consumer_run_formula_and_partial_bindings_reject(self):
+        self.assertEqual(ordinary.INCIDENT_TARGET_PACKAGE_SHA256, PUBLIC_PACKAGE)
+        self.assertEqual('dry-' + hashlib.sha256((PUBLIC_PACKAGE + ':freqtrade2026.9:v1').encode()).hexdigest()[:32], PUBLIC_RUN)
+        good = {'package_sha256': PUBLIC_PACKAGE, 'run_id': PUBLIC_RUN}
+        self.assertTrue(ordinary.fixed_incident_target(good))
+        for changed in ({'package_sha256': 'f' * 64}, {'run_id': 'dry-' + 'f' * 32}):
+            with self.subTest(changed=changed), self.assertRaisesRegex(Blocked, 'fixed_target_binding_mismatch'):
+                ordinary.fixed_incident_target({**good, **changed})
+        self.no_request()
+
+    def test_fixed_target_complete_offer_creates_only_one_request_and_no_order(self):
+        client, _, signal = self.target()
+        self.assertTrue(client._fixed_incident_target)
+        for _ in range(2):
+            okay, why, _ = client.begin_entry(client.binding['pairs'][0], signal, 'long')
+            self.assertFalse(okay)
+            self.assertEqual(why, 'WAIT_ROOT_ACCOUNT_PERMIT')
+        self.assertEqual(len(self.t.local()), 1)
+        self.assertEqual(self.t.local()[0][1], 'REQUESTED')
+        self.assertEqual(self.t.exchange.calls, [])
+
+    def test_G1_missing_projection_markers_or_flag_never_downgrades_even_when_open(self):
+        client, good, signal = self.target()
+        allow = client.guard.allow
+        for top_open in (False, True):
+            for missing in ('account_gate', 'risk_kind', 'incident_request_offer', 'incident_new_entries_allowed', 'both_markers'):
+                with self.subTest(top_open=top_open, missing=missing):
+                    atomic(self.t.control / 'entry_gate.json', good, mode=0o444)
+                    def interleave(**kw):
+                        result = allow(**kw)
+                        changed = copy.deepcopy(good)
+                        changed['new_entries_allowed'] = top_open
+                        if missing == 'account_gate':
+                            del changed['account_gate']
+                        else:
+                            keys = ('risk_kind', 'incident_request_offer') if missing == 'both_markers' else (missing,)
+                            for key in keys:
+                                del changed['account_gate'][key]
+                        atomic(self.t.control / 'entry_gate.json', changed, mode=0o444)
+                        return result
+                    with patch.object(client.guard, 'allow', side_effect=interleave):
+                        okay, why, _ = client.begin_entry(client.binding['pairs'][0], signal, 'long')
+                    self.assertFalse(okay)
+                    self.assertIn('ordinary_incident_request_rejected:', why)
+                    self.no_request()
+
+    def test_fixed_mode_is_chosen_once_at_construction_not_reselected_by_G1_or_global(self):
+        client, control, signal = self.target()
+        del control['account_gate']
+        atomic(self.t.control / 'entry_gate.json', control, mode=0o444)
+        with patch.object(ordinary, 'INCIDENT_TARGET_PACKAGE_SHA256', None):
+            okay, why, _ = client.begin_entry(client.binding['pairs'][0], signal, 'long')
+        self.assertTrue(client._fixed_incident_target)
+        self.assertFalse(okay)
+        self.assertIn('incident_request_rejected', why)
+        self.no_request()
+
+    def test_non_target_cannot_opt_in_via_current_projection(self):
+        self.assertFalse(self.t.ordinary._fixed_incident_target)
+        changed = copy.deepcopy(self.original_control)
+        changed['account_gate']['risk_kind'] = 'KEYLESS_TEST_SINGLE_INCIDENT_R3'
+        atomic(self.t.control / 'entry_gate.json', changed, mode=0o444)
+        okay, why, _ = self.t.ordinary.begin_entry(self.t.record['pairs'][0], stamp(self.t.signal_at), 'long')
+        self.assertFalse(okay)
+        self.assertIn('fixed_source_target_required', why)
+        self.no_request()
+
+    def test_true_v1_keeps_original_root_request_permit_and_single_create_path(self):
+        self.assertFalse(self.t.ordinary._fixed_incident_target)
+        self.assertNotIn('risk_kind', self.original_control['account_gate'])
+        self.assertFalse(self.t.enter())
+        self.assertEqual(self.t.local()[0][1], 'REQUESTED')
+        self.assertEqual(self.t.exchange.calls, [])
+        self.t.poll()
+        self.assertTrue(self.t.enter())
+        self.assertFalse(self.t.enter())
+        self.assertEqual(len(self.t.exchange.calls), 1)
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

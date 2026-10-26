@@ -51,13 +51,13 @@ HELD=('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')
 
 
 class AccountGate:
-    def __init__(self, existing_db, *, environment, exchange, account_id, policy, clock=None):
+    def __init__(self, existing_db, *, environment, exchange, account_id, policy, clock=None, incident=None):
         self.path=Path(existing_db).absolute()
         need(self.path.is_file() and self.path.resolve()==self.path and not self.path.is_symlink(), 'existing_consumer_database_required')
         st=self.path.stat()
         need(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and not st.st_mode & 0o022,'protected_consumer_database_required')
         need(environment in ('TEST','LIVE') and ident(exchange) and ident(account_id), 'account_scope_required')
-        self.scope=encoded([environment,exchange,account_id]);self.mode=environment
+        self.scope=encoded([environment,exchange,account_id]);self.mode=environment;self.incident=incident
         need(type(policy) is dict and set(policy)==set(POLICY),'complete_finite_policy_required')
         need(type(policy['schema_version']) is int and policy['schema_version']==1
              and policy['risk_day']=='UTC','frozen_risk_day_required')
@@ -196,9 +196,10 @@ class AccountGate:
                       (self.scope,intent['intent_id'],encoded(body),'REJECTED' if reason else 'RESERVED',reason or 'PASS',intent['client_order_id'],intent['strategy_id'],intent['signal_id']))
             return self._row(c,intent['intent_id'])
 
-    def _entry_reason(self,c,body,notional,leverage,*,executing=False):
+    def _entry_reason(self,c,body,notional,leverage,*,executing=False,checkpoint=None):
         now=self.clock();state=self._state(c);obs=state['observation']
         if self.mode=='LIVE':return 'LIVE_ACCOUNT_WRITER_NOT_ESTABLISHED'
+        if self.incident is not None:return self.incident.entry_reason(self,c,body,notional,leverage,executing,checkpoint or 'reserve')
         current=c.execute('SELECT run_id,status,record FROM runs WHERE digest=?',(body['package_sha256'],)).fetchone()
         if not current or current[0]!=body['run_id'] or current[1]!='RUNNING':return 'RUN_NOT_CURRENT_AUTHORITATIVE'
         r=json.loads(current[2])
@@ -231,7 +232,7 @@ class AccountGate:
         with self.tx() as c:
             row=self._row(c,intent_id);need(row is not None,'intent_not_reserved')
             if row['state']!='RESERVED':return {**row,'submit_once':False}
-            reason=self._entry_reason(c,row['body'],number(row['body']['notional']),number(row['body']['leverage']),executing=True)
+            reason=self._entry_reason(c,row['body'],number(row['body']['notional']),number(row['body']['leverage']),executing=True,checkpoint='begin_submit')
             c.execute('UPDATE account_gate_intents SET state=?,reason=? WHERE scope=? AND intent_id=?',
                       ('EXPIRED' if reason=='SIGNAL_EXPIRED' else 'REJECTED' if reason else 'SUBMITTING',reason or 'AWAITING_ORIGINAL_ORDER_RECEIPT',self.scope,intent_id))
             return {**self._row(c,intent_id),'submit_once':reason is None}
@@ -246,10 +247,11 @@ class AccountGate:
             row=self._row(c,intent_id)
             need(row and row['state']=='SUBMITTING' and row['order_id'] is None,
                  'unconsumed_original_permit_only')
-            reason=self._entry_reason(c,row['body'],number(row['body']['notional']),number(row['body']['leverage']),executing=True)
+            reason=self._entry_reason(c,row['body'],number(row['body']['notional']),number(row['body']['leverage']),executing=True,checkpoint='revalidate')
             return {'allowed':reason is None,'reason':reason or 'PASS','reservation_held':True}
 
     def order_returned(self,intent_id,order_id):
+        if self.incident is not None:self.incident.assert_mutable_intent(intent_id)
         need(type(order_id) is str and 0<len(order_id)<=128,'original_order_id_required')
         with self.tx() as c:
             row=self._row(c,intent_id);need(row and row['state'] in ('SUBMITTING','UNKNOWN','ORDER_KNOWN'),'order_not_dispatched')
@@ -257,11 +259,13 @@ class AccountGate:
             c.execute("UPDATE account_gate_intents SET state='ORDER_KNOWN',order_id=?,reason='AWAITING_RECONCILIATION' WHERE scope=? AND intent_id=?",(order_id,self.scope,intent_id))
 
     def unknown(self,intent_id):
+        if self.incident is not None:self.incident.assert_mutable_intent(intent_id)
         with self.tx() as c:
             row=self._row(c,intent_id);need(row and row['state'] in ('SUBMITTING','UNKNOWN','ORDER_KNOWN'),'unknown_without_dispatch')
             c.execute("UPDATE account_gate_intents SET state='UNKNOWN',reason='UNKNOWN_ORDER_RESERVATION_HELD' WHERE scope=? AND intent_id=?",(self.scope,intent_id))
 
     def settle(self,intent_id,receipt):
+        if self.incident is not None:self.incident.assert_mutable_intent(intent_id)
         """Trusted original order/reconciliation adapter only; no timeout release."""
         req={'source','source_sha256','scope','intent_id','client_order_id','order_id','run_id','package_sha256',
              'observed_at','terminal','position_flat','pending_orders','reconciled'}
@@ -281,6 +285,7 @@ class AccountGate:
             return self._row(c,intent_id)
 
     def settle_confirmed_no_create(self,intent_id,proof):
+        if self.incident is not None:self.incident.assert_mutable_intent(intent_id)
         """Root verified original local journals + native ledger; never timeout."""
         req={'source','source_sha256','scope','intent_id','client_order_id','run_id','package_sha256',
              'observed_at','worker_phase','native_dispatch_state','native_matching_orders'}
