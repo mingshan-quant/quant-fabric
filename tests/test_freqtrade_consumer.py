@@ -90,10 +90,11 @@ class IntakeFixture:
     def key(self, producer):
         return "a" * 64
 
-    def add(self, *, params=b"{}", status="VERIFIED", strategy=None):
+    def add(self, *, params=b"{}", status="VERIFIED", strategy=None, fragment=None):
         strategy = strategy or b"raise RuntimeError('MUST_NOT_IMPORT_IN_PREPARER')\n"
-        fragment = {"pairs": ["BNB/USDT:USDT"], "timeframe": "1m", "trading_mode": "futures",
-                    "margin_mode": "isolated", "leverage_max": 3}
+        if fragment is None:
+            fragment = {"pairs": ["BNB/USDT:USDT"], "timeframe": "1m", "trading_mode": "futures",
+                        "margin_mode": "isolated", "leverage_max": 3}
         evidence = {"data_interval": "SYNTHETIC", "data_sha256": "0" * 64,
                     "freqtrade_version": "2026.9", "fee_basis": "SYNTHETIC",
                     "funding_basis": "SYNTHETIC", "trade_count": 1, "profit": -0.1,
@@ -150,6 +151,32 @@ class ConsumerTests(unittest.TestCase):
         self.assertEqual(side.read_bytes(), raw)
         self.assertEqual(sha256(raw), record["params_sha256"])
 
+    def test_prepared_config_pins_complete_keyless_order_types(self):
+        record, _, _ = self.prepare()
+        path = self.consumer.directory / record["package_sha256"] / "input/config.json"
+        raw = path.read_bytes()
+        orders = json.loads(raw)["order_types"]
+        self.assertEqual(orders, {"entry": "limit", "exit": "limit", "stoploss": "limit",
+                                  "stoploss_on_exchange": False,
+                                  "stoploss_on_exchange_interval": 60})
+        self.assertIs(orders["stoploss_on_exchange"], False)
+        self.assertIs(type(orders["stoploss_on_exchange_interval"]), int)
+        self.assertEqual(record["config_sha256"], sha256(raw))
+
+    def test_producer_order_type_overrides_rejected_before_preparation(self):
+        fragment = {"pairs": ["BNB/USDT:USDT"], "timeframe": "1m", "trading_mode": "futures",
+                    "margin_mode": "isolated", "leverage_max": 3}
+        for orders in ({"entry": "market", "exit": "market", "stoploss": "market",
+                        "stoploss_on_exchange": True, "stoploss_on_exchange_interval": 1},
+                       {"stoploss_on_exchange": True}, {"entry": "market"}, {}):
+            with self.subTest(order_types=orders):
+                digest, _, _ = self.intake.add(fragment={**fragment, "order_types": orders})
+                with self.assertRaisesRegex(ContractError, "^config_allowlist$"):
+                    self.consumer.prepare(digest, now=NOW)
+                self.assertFalse((self.consumer.directory / digest).exists())
+                with self.consumer.connect() as c:
+                    self.assertEqual(c.execute("SELECT COUNT(*) FROM runs").fetchone()[0], 0)
+
     def test_flat_or_wrong_class_parameters_rejected(self):
         for raw in (b'{"threshold":1.2}', b'{"strategy_name":"Wrong","params":{}}'):
             with self.subTest(raw=raw), self.assertRaisesRegex(ContractError, "params_official_format_required"):
@@ -161,12 +188,16 @@ class ConsumerTests(unittest.TestCase):
 
     def test_same_package_same_run_and_preserved_state(self):
         record, _, _ = self.prepare()
+        config = self.consumer.directory / record["package_sha256"] / "input/config.json"
+        original_config = config.read_bytes()
         sentinel = self.consumer.directory / record["package_sha256"] / "state/positions.keep"
         sentinel.write_bytes(b"not_reset")
-        resumed = mod.Consumer(self.intake, self.consumer.directory).prepare(record["package_sha256"], now=NOW)
+        with patch.object(mod, "config_for", side_effect=AssertionError("prepared config must not be regenerated")):
+            resumed = mod.Consumer(self.intake, self.consumer.directory).prepare(record["package_sha256"], now=NOW)
         self.assertEqual(record["run_id"], resumed["run_id"])
         self.assertTrue(resumed["resumed"])
         self.assertEqual(sentinel.read_bytes(), b"not_reset")
+        self.assertEqual(config.read_bytes(), original_config)
 
     def test_expired_new_refused_existing_exit_only(self):
         record, _, _ = self.prepare()

@@ -104,6 +104,10 @@ def config_for(fragment):
                           "order_book_top": 1},
         "exit_pricing": {"price_side": "same", "use_order_book": True,
                          "order_book_top": 1},
+        # Config overrides strategy defaults in 2026.9; keep all orders keyless.
+        "order_types": {"entry": "limit", "exit": "limit", "stoploss": "limit",
+                        "stoploss_on_exchange": False,
+                        "stoploss_on_exchange_interval": 60},
         "unfilledtimeout": {"entry": 1, "exit": 1, "unit": "minutes"},
         # Omit disabled optional services: 2026.9 requires their credential/
         # listen fields whenever a partial block is present, even when disabled.

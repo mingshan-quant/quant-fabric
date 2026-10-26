@@ -14,11 +14,13 @@ from unittest.mock import patch
 sys.path[:0]=[str(Path(__file__).resolve().parents[1]),str(Path(__file__).resolve().parent)]
 import test_r41_capacity as F
 from producer import contract_v1 as C
+from tools.build_input_support import consumer_source
 
 WORK=Path(__file__).resolve().parents[1]
 ENTRY=WORK/'tools/root_ops/research_executor/future_reader_entry_v1.py'
 SUPPORT_MANIFEST=WORK/'tests/fixtures/r41_future_reader/SUPPORT_MANIFEST.json'
 FROZEN_RETENTION=Path('tests/source_fixtures/r41/rejected_retention_f5830a84.py')
+FROZEN_CONSUMER=Path('tests/source_fixtures/r41/freqtrade_consumer_f5830a84.py')
 MANIFEST='92ad049da7167b79e52f0e22e6b4ffe187fa5d7fd8d304a8c9045961a4db1b0c'
 
 
@@ -36,8 +38,12 @@ def support_fixture(repo,destination):
         # This fixture deliberately tests the deployed f583 reader closure.
         # Keep its exact original module when the current scanner advances;
         # never relabel HEAD bytes as that already audited fixed release.
-        source=repo/(FROZEN_RETENTION if name=='executor/rejected_retention_v1.py' else relative)
-        if relative.is_absolute()or'..'in relative.parts or source.is_symlink():
+        if name=='executor/freqtrade_consumer.py':
+            consumer_source(repo)  # Current-source guard; the closure remains frozen f583.
+            source=repo/FROZEN_CONSUMER
+        else:
+            source=repo/(FROZEN_RETENTION if name=='executor/rejected_retention_v1.py' else relative)
+        if relative.is_absolute()or'..'in relative.parts or source.is_symlink()or source.resolve()!=source:
             raise ValueError('fixture_source_path')
         data=source.read_bytes()
         if len(data)!=pin['bytes']or hashlib.sha256(data).hexdigest()!=pin['sha256']:
@@ -253,14 +259,19 @@ class Entry(unittest.TestCase):
 
 
 class FixturePortability(unittest.TestCase):
+    def repository(self,root):
+        repo=root/'repo';repo.mkdir()
+        for name in json.loads(SUPPORT_MANIFEST.read_bytes())['files']:
+            relative=FROZEN_RETENTION if name=='executor/rejected_retention_v1.py'else Path(name)
+            path=repo/relative;path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_bytes((WORK/relative).read_bytes())
+        path=repo/FROZEN_CONSUMER;path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_bytes((WORK/FROZEN_CONSUMER).read_bytes())
+        return repo
+
     def test_frozen_retention_source_remains_pinned_when_current_scanner_changes(self):
         with tempfile.TemporaryDirectory()as temporary:
-            root=Path(temporary);repo=root/'repo';repo.mkdir()
-            pins=json.loads(SUPPORT_MANIFEST.read_bytes())['files']
-            for name in pins:
-                relative=FROZEN_RETENTION if name=='executor/rejected_retention_v1.py'else Path(name)
-                path=repo/relative;path.parent.mkdir(parents=True,exist_ok=True)
-                path.write_bytes((WORK/relative).read_bytes())
+            root=Path(temporary).resolve();repo=self.repository(root)
             support_fixture(repo,root/'valid-support')
             source=repo/FROZEN_RETENTION;source.write_bytes(source.read_bytes()+b'\n')
             with self.assertRaisesRegex(ValueError,'fixture_committed_source_pin_changed:executor/rejected_retention_v1.py'):
@@ -269,20 +280,63 @@ class FixturePortability(unittest.TestCase):
 
     def test_committed_files_generate_complete_fixture_without_private_archive(self):
         with tempfile.TemporaryDirectory()as temporary:
-            out=Path(temporary)/'support';support_fixture(WORK,out)
+            out=Path(temporary).resolve()/'support';support_fixture(WORK,out)
             raw=SUPPORT_MANIFEST.read_bytes();doc=json.loads(raw)
             self.assertEqual(hashlib.sha256(raw).hexdigest(),MANIFEST)
             self.assertEqual({p.relative_to(out).as_posix()for p in out.rglob('*')if p.is_file()},
                              set(doc['files'])|{'SUPPORT_MANIFEST.json'})
+            for name,pin in doc['files'].items():
+                data=(out/name).read_bytes()
+                self.assertEqual(len(data),pin['bytes'])
+                self.assertEqual(hashlib.sha256(data).hexdigest(),pin['sha256'])
+
+    def test_old_and_reviewed_current_consumer_generate_identical_f583_closure(self):
+        with tempfile.TemporaryDirectory()as temporary:
+            root=Path(temporary).resolve();repo=self.repository(root)
+            support_fixture(repo,root/'reviewed-support')
+            (repo/'executor/freqtrade_consumer.py').write_bytes((repo/FROZEN_CONSUMER).read_bytes())
+            support_fixture(repo,root/'old-support')
+            def contents(directory):
+                return {p.relative_to(directory).as_posix():p.read_bytes()
+                        for p in directory.rglob('*')if p.is_file()}
+            self.assertEqual(contents(root/'reviewed-support'),contents(root/'old-support'))
+
+    def test_frozen_consumer_corruption_is_rejected_for_old_and_reviewed_current(self):
+        for old_current in (False,True):
+            with self.subTest(old_current=old_current),tempfile.TemporaryDirectory()as temporary:
+                root=Path(temporary).resolve();repo=self.repository(root);frozen=repo/FROZEN_CONSUMER
+                if old_current:
+                    (repo/'executor/freqtrade_consumer.py').write_bytes(frozen.read_bytes())
+                frozen.write_bytes(frozen.read_bytes()+b'\n')
+                error=('fixture_committed_source_pin_changed:executor/freqtrade_consumer.py'
+                       if old_current else 'frozen_consumer_source_changed')
+                with self.assertRaisesRegex(ValueError,'^'+error+'$'):
+                    support_fixture(repo,root/'support')
+                self.assertFalse((root/'support').exists())
+
+    def test_frozen_consumer_symlink_is_rejected_for_old_and_reviewed_current(self):
+        for old_current in (False,True):
+            for parent_link in (False,True):
+                with self.subTest(old_current=old_current,parent_link=parent_link),tempfile.TemporaryDirectory()as temporary:
+                    root=Path(temporary).resolve();repo=self.repository(root);frozen=repo/FROZEN_CONSUMER
+                    if old_current:
+                        (repo/'executor/freqtrade_consumer.py').write_bytes(frozen.read_bytes())
+                    if parent_link:
+                        target=root/'original-sources';frozen.parent.rename(target)
+                        frozen.parent.symlink_to(target,target_is_directory=True)
+                    else:
+                        target=root/'original-consumer.py';target.write_bytes(frozen.read_bytes())
+                        frozen.unlink();frozen.symlink_to(target)
+                    error='fixture_source_path'if old_current else'physical_source_required'
+                    with self.assertRaisesRegex(ValueError,'^'+error+'$'):
+                        support_fixture(repo,root/'support')
+                    self.assertFalse((root/'support').exists())
 
     def test_changed_same_version_source_cannot_silently_repin_fixture(self):
         with tempfile.TemporaryDirectory()as temporary:
-            root=Path(temporary);repo=root/'repo';repo.mkdir()
-            pins=json.loads(SUPPORT_MANIFEST.read_bytes())['files']
-            for name in pins:
-                path=repo/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes((WORK/name).read_bytes())
+            root=Path(temporary).resolve();repo=self.repository(root)
             path=repo/'executor/freqtrade_consumer.py';path.write_bytes(path.read_bytes()+b'\n')
-            with self.assertRaisesRegex(ValueError,'fixture_committed_source_pin_changed'):
+            with self.assertRaisesRegex(ValueError,'^pinned_source_changed:executor/freqtrade_consumer.py$'):
                 support_fixture(repo,root/'support')
             self.assertFalse((root/'support').exists())
 
