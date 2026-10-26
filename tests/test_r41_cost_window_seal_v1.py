@@ -335,5 +335,51 @@ class Seal(unittest.TestCase):
             return self.ns_witness(result,boundary-1,boundary+23) if p==cfg else result
         with patch.object(Path,'stat',changed),patch.object(R,'read_raw',side_effect=lambda p,*a:p.read_bytes()):
             self.assertIsNotNone(R.configuration(self.base,self.run))
+    def test_protected_0555_and_0700_control_read_without_permission_changes(self):
+        control=self.base/'control';rule=control/Z.RULE;cfg=control/R.CONFIG
+        original={p:p.read_bytes()for p in (rule,cfg)}
+        try:
+            for mode in (0o555,0o700):
+                with self.subTest(mode=oct(mode)):
+                    control.chmod(mode)
+                    witness=Z.rule(self.observer)
+                    self.assertEqual(witness['sha256'],self.config['decision_rule_sha256'])
+                    self.assertEqual(control.stat().st_mode&0o777,mode)
+                    for p,expected in original.items():self.assertEqual(p.read_bytes(),expected)
+        finally:control.chmod(0o700)
+    def test_control_group_or_world_write_rejected(self):
+        control=self.base/'control'
+        try:
+            for mode in (0o720,0o702,0o777):
+                with self.subTest(mode=oct(mode)):
+                    control.chmod(mode)
+                    with self.assertRaisesRegex(R.CostError,'owner_or_type'):Z.rule(self.observer)
+        finally:control.chmod(0o700)
+    def test_non_root_control_owner_is_not_asserted_by_config(self):
+        with patch.object(Z,'_root_uid',return_value=os.getuid()+1):
+            with self.assertRaisesRegex(R.CostError,'rule_control_owner'):Z.rule(self.observer)
+    def test_rule_stays_exact0600_under_traversable_control(self):
+        control=self.base/'control';rule=control/Z.RULE
+        try:
+            control.chmod(0o555)
+            for mode in (0o640,0o644):
+                with self.subTest(mode=oct(mode)):
+                    rule.chmod(mode)
+                    with self.assertRaisesRegex(R.CostError,'rule_mode'):Z.rule(self.observer)
+        finally:
+            control.chmod(0o700);rule.chmod(0o600)
+    def test_config_stays_exact0600_under_traversable_control(self):
+        control=self.base/'control';cfg=control/R.CONFIG
+        try:
+            control.chmod(0o555);cfg.chmod(0o644)
+            with self.assertRaisesRegex(R.CostError,'rule_control_custody'):Z.rule(self.observer)
+        finally:
+            control.chmod(0o700);cfg.chmod(0o600)
+    def test_symlink_control_is_not_protected_root_custody(self):
+        control=self.base/'control';saved=self.base/'control-original'
+        control.rename(saved);control.symlink_to(saved,target_is_directory=True)
+        try:
+            with self.assertRaisesRegex(R.CostError,'symlink'):Z.rule(self.observer)
+        finally:control.unlink();saved.rename(control)
 
 if __name__=='__main__':unittest.main(verbosity=2)
