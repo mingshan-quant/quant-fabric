@@ -39,6 +39,7 @@ class Independent(unittest.TestCase):
         def collect(*a):sequence.append('sqlite');return snapshot
         def controller(*a):sequence.append('risk');return {'reconciliation':'PASS','new_entries_allowed':False}
         class Account:
+            incident=None  # Ordinary adapter fixture; no incident contract.
             def __init__(inner,*a,**kw):pass
             def update(inner,*a,**kw):sequence.append('account');return {'day_halt':False,'drawdown_halt':False}
         text,rawread=Path.read_text,Path.read_bytes
