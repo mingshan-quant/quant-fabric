@@ -49,6 +49,20 @@ PROPS=('LoadState','ActiveState','SubState','MainPID','ControlPID','ControlGroup
 'Transient','FragmentPath','SourcePath','DropInPaths','Triggers','TriggeredBy','OnFailure',
 'PartOf','BindsTo','BoundBy','RequiredBy','WantedBy','ExecStart','Environment','User','Group',
 'MemoryMax','MemoryLimit','MemorySwapMax','TasksMax','NoNewPrivileges')
+WARM_PACKAGE='7ef78b4d8f343bdf0ca0b4d2dfab7d28577f44cbc1c318bb1f3c63df62fd31fe'
+WARM_RUN='dry-2fb8de446a2c0d00ea8ef5245642c9cf'
+EXECUTION_SOURCE='89e20756a30d27443376825cf159ec69c0c97a81'
+EXECUTION_MANIFEST={'bytes':5952,'sha256':'b64bf696a19af08dea6fecca038aa23473aadf7d2a17f3b84ee9f51de82729bc'}
+WARM_REFERENCE_NAME='keyless_test_incident_warm7ef_health_v2.json'
+WARM_FAILURE_GATE='keyless_test_incident_warm7ef_original_gate.json'
+WARM_FAILURE_FAULT='keyless_test_incident_warm7ef_original_fault.json'
+WARM_CHILD=(3090099,168926207,168926237)
+WARM_LOADED='f6dbe55a0706f07ce8191e3c3e9698eb291699d1e7c9e36b1575f2c7964dbc71'
+WARM_TYPED_ROW_SHA='db7f0525961d022d6d5629f3961944fa9e3a824aee3eb17d5eb766bc0238d53a'
+WARM_ROOT_LOGICAL_SHA='49ab751900f4deb9e3b03b04b864c650708be94a6f0b2fb65154082eaafcea7a'
+WARM_TARGET_LOGICAL_SHA={'entry_attempts.sqlite3':'a7496beed3005650dd06b461f434b591d9a1cc8a0efdab0ec2a8b80d2c1a3642','trades.dryrun.sqlite':'f66d4a20b3d98bd4ec436a9c52988554833276d86231e8fe6741e40ed3192fd8'}
+WARM_FAILURE_GATE_PIN={'bytes':1694,'sha256':'050f34461bd7a23887a327f68eba0f4db0e12c492f031f3a7832909ad79982bc'}
+
 class SourceError(ValueError): pass
 def need(ok,why):
     if not ok:raise SourceError(why)
@@ -619,8 +633,37 @@ class RootProvider:
         need(len(self.hids)==6 and OLD_RUN in self.hids,'source_six_history')
         required={'schema_version','kind','reference386_sha256',
           'release_manifest','effective_source_commit','native_config','target','intake_db','sdk_root','sdk_files'}
-        need(type(descriptor)is dict and set(descriptor)==required and descriptor['schema_version']==1
-          and descriptor['kind']=='R41_SINGLE_KEYLESS_TEST_ROOT_DESCRIPTOR_V1','source_descriptor_schema')
+        self.warm=doc.get('schema_version')==2
+        extra={'execution_source_commit','execution_manifest','warm_health_reference'} if self.warm else set()
+        need(type(descriptor)is dict and set(descriptor)==required|extra
+          and descriptor['schema_version']==(2 if self.warm else 1)
+          and descriptor['kind']==('R44_SAME_CHILD_ROOT_DESCRIPTOR_V2' if self.warm else 'R41_SINGLE_KEYLESS_TEST_ROOT_DESCRIPTOR_V1'),
+          'source_descriptor_schema')
+        if self.warm:
+            need(all(descriptor[k]==doc[k] for k in extra)
+              and doc['execution_source_commit']==EXECUTION_SOURCE and doc['execution_manifest']==EXECUTION_MANIFEST
+              and doc['effective_source_commit']!=EXECUTION_SOURCE
+              and self.record['package_sha256']==WARM_PACKAGE and self.record['run_id']==WARM_RUN,
+              'source_warm_exact_execution')
+            need(_pin_row(doc['warm_health_reference'])['bytes']<=50000,'source_warm_reference_bound')
+            self.warm_ref=parse(fixed_copy(WARM_REFERENCE_NAME,doc['warm_health_reference']))
+            ref=self.warm_ref
+            need(set(ref)=={'schema_version','kind','run_id','package_sha256','record_sha256','row','root_logical_sha256',
+              'failure_gate','failure_fault','failure_cause'} and ref['schema_version']==2
+              and ref['kind']=='R44_EXACT_UNVERIFIED_SAME_CHILD_HEALTH_ONLY'
+              and ref['run_id']==WARM_RUN and ref['package_sha256']==WARM_PACKAGE
+              and ref['record_sha256']==sha(canonical(self.record)) and ref['failure_cause']=='NOT_RECLASSIFIED'
+              and ref['row']['status']=='UNVERIFIED' and _json_sql(ref['row']['record'])==self.record
+              and sha(canonical(ref['row']))==WARM_TYPED_ROW_SHA
+              and ref['root_logical_sha256']==WARM_ROOT_LOGICAL_SHA, 'source_warm_reference')
+            need(ref['failure_gate']==WARM_FAILURE_GATE_PIN and ref['failure_fault']is None,'source_warm_original_failure_only')
+            gate=parse(fixed_copy(WARM_FAILURE_GATE,ref['failure_gate']))
+            need(gate.get('run_id')==WARM_RUN and gate.get('package_sha256')==WARM_PACKAGE
+              and gate.get('new_entries_allowed')is False,'source_warm_failure_preserved')
+            if ref['failure_fault'] is not None:
+                need(_pin_row(ref['failure_fault'])['bytes']<=50000,'source_warm_fault_bound')
+                fixed_copy(WARM_FAILURE_FAULT,ref['failure_fault'])
+            else:need(not (CONTROL/WARM_FAILURE_FAULT).exists(),'source_warm_fault_absence')
         need(descriptor['effective_source_commit']==doc['effective_source_commit'],'source_descriptor_commit')
         need(descriptor['reference386_sha256']==REFERENCE_PIN['sha256'],'source_fixed386_binding')
         self.ref=parse(fixed_copy(REFERENCE_NAME,REFERENCE_PIN))
@@ -707,7 +750,25 @@ class RootProvider:
         for rel,row in self.d['sdk_files'].items():
             protected(sdk/rel,2000000,pin=_pin_row(row))
             if rel in client.MODEL_DELETE_SDK_FILES:need(row['sha256']==client.MODEL_DELETE_SDK_FILES[rel],'source_original_SDK_pin')
+        if self.warm:self._verify_execution_release(files)
         return files
+    def _verify_execution_release(self,files):
+        need(self.warm and self.doc['effective_source_commit']!=EXECUTION_SOURCE,'source_warm_distinct_controller')
+        execution=RELEASES/EXECUTION_SOURCE;root_tree(execution)
+        original=parse(protected(execution/'SOURCE_MANIFEST.json',100000,pin=EXECUTION_MANIFEST))
+        exfiles=original.get('files')
+        need(original.get('target_source_commit_label')==EXECUTION_SOURCE and type(exfiles)is dict
+          and set(exfiles)==SOURCE_MEMBERS,'source_execution_exact27')
+        for name,row in exfiles.items():
+            root_tree((execution/name).parent)
+            protected(execution/name,100000,pin={'bytes':row['bytes'],'sha256':row['sha256']})
+        # Worker-side inputs must remain exact execution89 bytes. Controller
+        # identities differ only where this separately reviewed source allows.
+        fixed=SOURCE_MEMBERS-{'executor/account_gate_v1.py','executor/account_native_root.py',
+          'executor/keyless_test_incident_v1.py','executor/keyless_test_incident_root_source_v1.py',
+          'executor/freqtrade_native_supervisor.py'}
+        need(all(files[n]['sha256']==exfiles[n]['sha256'] and files[n]['bytes']==exfiles[n]['bytes'] for n in fixed),
+          'source_warm_unchanged_execution_dependencies')
     def old_quiet(self):
         """Project writer scope only. Never claims global exchange/account absence."""
         for pid,tick in OLD_KERNEL:
@@ -837,10 +898,11 @@ class RootProvider:
           and original_profile['environment']=='TEST'and original_profile['daily_diagnostic']is False,'source_profile_scope')
         return record
     def target_runtime(self,c,stage):
+        need(not self.warm or stage!='native_slot','source_warm_no_cold_or_start')
         r=self.record;base=BASE/r['package_sha256'];self.authority(c,r)
         cfgraw=protected(NATIVE_CONFIG,50000,pin=self.d['native_config'],private=True);cfg=parse(cfgraw)
         need(set(cfg)=={'selected_package_sha256','limits','preflight'}and cfg['selected_package_sha256']==r['package_sha256']
-          and cfg['limits']['release_root']==str(RELEASES/self.doc['effective_source_commit']),'source_new_config_only_T')
+          and cfg['limits']['release_root']==str(RELEASES/(EXECUTION_SOURCE if self.warm else self.doc['effective_source_commit'])),'source_new_config_only_T')
         proxy=SimpleNamespace(directory=BASE,_authoritative=lambda record:self.authority(c,record))
         supervisor=self.N.NativeSupervisor(proxy,self.N.NativeLimits(**cfg['limits']),runner=_native_read_command)
         plan=supervisor.plan(r);need(plan['plan_sha256']==self.d['target']['plan_sha256'],'source_frozen_new_plan')
@@ -886,6 +948,10 @@ class RootProvider:
         need(len(matches)==1 and hb.get('run_id')==r['run_id']and 0<=(self.clock()-utc(hb['at'])).total_seconds()<=30,'source_bootstrap_heartbeat')
         self.inventory_processes(members)
         need(_birth(pid)==birth and supervisor._inspect(plan['unit'])==unit,'source_target_identity_changed')
+        if self.warm:
+            need((pid,birth,loaded['process_start_ticks'])==WARM_CHILD and sha(loaded_raw)==WARM_LOADED,
+              'source_warm_same_loaded_child')
+            self.warm_parent(supervisor)
         return {'allowed_pids':members,'config':config,'prepared':True,'loaded':True,'heartbeat_at':hb['at'],
           'identity':{'unit':unit,'pid':pid,'birth':birth,'bootstrap':matches[0],
             'bootstrap_birth':loaded['process_start_ticks'],'loaded_sha256':sha(loaded_raw)}}
@@ -970,8 +1036,79 @@ class RootProvider:
           'effective_source_commit':self.doc['effective_source_commit'],
           'effective_code_hashes':{k:files[k]['sha256']for k in self.doc['effective_code_hashes']},
           'target_prepared_source_verified':runtime['prepared'],'target_record_config_loaded':runtime['loaded'],
-          'target_stoploss_on_exchange':runtime['config']['order_types']['stoploss_on_exchange'],**journal}
+          'target_stoploss_on_exchange':runtime['config']['order_types']['stoploss_on_exchange'],
+          'target_runtime_identity':final_runtime['identity'],
+          'target_runtime_config_sha256':sha(canonical(final_runtime['config'])),**journal}
+        if self.warm:
+            status=c.execute('SELECT status FROM runs WHERE run_id=?',(WARM_RUN,)).fetchone()
+            facts['warm_recovery_pending']=status==('UNVERIFIED',)
+            if facts['warm_recovery_pending']:self.warm_health(c,final_runtime,journal,allow_running=False)
         return facts
+
+    def warm_parent(self,supervisor):
+        from dataclasses import replace
+        unit='qf-native-supervisor.service';row=_unit(unit)
+        need(row.get('ActiveState')=='active' and row.get('MainPID')==str(os.getpid())
+          and row.get('ControlPID')=='0' and row.get('Restart')=='no'
+          and row.get('NoNewPrivileges')=='yes','source_warm_original_parent')
+        parent=self.N.NativeSupervisor(self.consumer,replace(supervisor.limits,memory_bytes=128*1024**2,cpu_millis=250,pids=32),runner=_native_read_command)
+        parent._cgroup(os.getpid(),'/system.slice/'+unit)
+        root=Path('/sys/fs/cgroup');mem=root/'memory/system.slice'/unit;cpu=root/'cpu/system.slice'/unit;pids=root/'pids/system.slice'/unit
+        number=lambda path:int(path.read_text().strip())
+        cap=number(mem/'memory.limit_in_bytes');quota=number(cpu/'cpu.cfs_quota_us');period=number(cpu/'cpu.cfs_period_us')
+        need(0<cap<=128*1024**2 and number(mem/'memory.memsw.limit_in_bytes')<=cap
+          and number(mem/'memory.failcnt')==0 and 0<quota*1000<=period*250
+          and 0<number(pids/'pids.max')<=32,'source_warm_parent_kernel_exact_caps')
+        total,available=self.N._host_memory();fs=os.statvfs(BASE/WARM_PACKAGE/'state')
+        need(available>=total//4 and fs.f_bavail*fs.f_frsize>=max(8000000,supervisor.limits.state_bytes//4),
+          'source_warm_capacity_reserve')
+
+    def warm_row(self,c,record,stage):
+        need(self.warm and stage=='view' and record==self.record,'source_warm_view_only')
+        self.warm_root(c,allow_running=False)
+        return True
+
+    def warm_root(self,c,*,allow_running):
+        need(self.warm,'source_warm_v2_required')
+        logical=dump_connection(c);rr=[r for r in logical['tables']['runs'] if r.get('run_id')==WARM_RUN]
+        need(len(rr)==1 and rr[0]['status'] in (('UNVERIFIED','RUNNING') if allow_running else ('UNVERIFIED',)),
+          'source_warm_exact_health_status')
+        row=dict(rr[0],status='UNVERIFIED')
+        need(row==self.warm_ref['row'],'source_warm_exact_original_row')
+        rr[0]['status']='UNVERIFIED'
+        logical['tables']['runs']=sorted(logical['tables']['runs'],key=post_bytes)
+        need(sha(post_bytes(logical))==self.warm_ref['root_logical_sha256'],'source_warm_full_root_preimage')
+        for table in ('account_gate_intents','order_events'):
+            need(not any(_json_sql(r['body']).get('run_id')==WARM_RUN for r in logical['tables'][table]),
+              'source_warm_no_target_root_execution')
+        return row
+
+    def warm_health(self,c,runtime,journal,*,allow_running):
+        self.warm_root(c,allow_running=allow_running)
+        need((runtime['identity']['pid'],runtime['identity']['birth'],runtime['identity']['bootstrap_birth'])==WARM_CHILD
+          and runtime['identity']['loaded_sha256']==WARM_LOADED,'source_warm_same_loaded_child')
+        need(journal['local_phase']is None and journal['local_request_body']is None
+          and journal['local_order_id']is None and journal['signal_consumed']is False
+          and journal['native_dispatches']==[],'source_warm_zero_dispatch')
+        state=BASE/WARM_PACKAGE/'state'
+        for name in STATE_NAMES:
+            with readonly_db(state/name,65532)as db:logical=dump_connection(db)
+            required={'trades','orders','pairlocks','trade_custom_data','wallet_history'} if name=='trades.dryrun.sqlite' else {'signals','order_bindings','account_native_requests','account_native_cancel_terminal'}
+            need(required<=set(logical['tables']) and all(not logical['tables'][t] for t in required),
+              'source_warm_complete_empty_journals')
+            need(sha(post_bytes(logical))==WARM_TARGET_LOGICAL_SHA[name],'source_warm_exact_target_preimage')
+        need(not (state.parent/'control/native_supervisor_fault.json').exists(),'source_warm_no_new_parent_fault')
+        need(not (state/'account_request.json').exists() and not (state.parent/'control/account_permit.json').exists(),
+          'source_warm_no_pending_file_or_permit')
+        gate=parse(protected(state.parent/'control/entry_gate.json',50000))
+        need(gate.get('run_id')==WARM_RUN and gate.get('package_sha256')==WARM_PACKAGE
+          and gate.get('new_entries_allowed')is False,'source_warm_gate_closed')
+        return True
+
+    def warm_promotion_tail(self,c):
+        runtime=self.target_runtime(c,'view');journal=self.target_journal()
+        self.warm_health(c,runtime,journal,allow_running=True)
+        need(0<=(self.clock()-utc(runtime['heartbeat_at'])).total_seconds()<=30,'source_warm_final_heartbeat')
 
 def build_root_provider(consumer,doc):
     need(DESCRIPTOR_PIN_NAME==PIN_NAME and os.geteuid()==0,'source_provider_NOT_FROZEN')

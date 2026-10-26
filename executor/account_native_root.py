@@ -281,7 +281,57 @@ class NativeAccountRoot:
                     scope=self.gate.scope,intent_id=body['intent_id'],client_order_id=client,order_id=oid,
                     run_id=body['run_id'],package_sha256=body['package_sha256'],observed_at=stamp(self.clock()),
                     terminal=True,position_flat=True,pending_orders=0,reconciled=True))
+    def _incident_request(self,body,control,quote_source,collector):
+        outcome=self.gate.authorize_incident_request(body,self,control,quote_source,collector)
+        # No publication before the original Root transaction has committed.
+        now=self.incident.final_sample_fresh();frame=self.incident.frame
+        deadline=utc(body['signal_at'])+timedelta(seconds=self.cfg['signal_ttl_seconds'])
+        allowed=outcome['allowed'] and utc(body['signal_at'])<=now<deadline
+        account=self.incident.risk_view({'local_phase':'REQUESTED','local_request_body':body,
+          'local_order_id':None,'signal_consumed':False,'native_dispatches':[]})
+        state=self._incident_projection(account,frame)
+        permit={'schema_version':1,'scope':self.gate.scope,'intent_sha256':h(body),'intent_id':body['intent_id'],
+          'run_id':body['run_id'],'package_sha256':body['package_sha256'],'execution_version':body['execution_version'],
+          'expires_at':stamp(deadline),'observed_at':stamp(now),
+          'valid_until':stamp(min(now+timedelta(seconds=15),utc(frame['deadline']),deadline)),
+          'risk_day':account['risk_day'],'state':'AUTHORIZED' if allowed else 'REJECTED',
+          'reason':outcome['reason'],'source_sha256':state['source_sha256']}
+        self.incident.final_sample_fresh()
+        atomic(self.base/'control/account_permit.json',permit,mode=0o444)
+        try:
+            self.incident.final_sample_fresh()
+            need(not allowed or self.clock()<utc(permit['valid_until']),'incident_permit_write_expired')
+        except Exception:
+            atomic(self.base/'control/account_permit.json',{**permit,'state':'REJECTED','reason':'FINAL_SAMPLE_EXPIRED_DURING_WRITE'},mode=0o444)
+            from executor.keyless_test_incident_v1 import FinalSampleExpired
+            raise FinalSampleExpired('incident_final_sample_expired') from None
+        state.update(last_intent_id=body['intent_id'],permit_state=permit['state'])
+        return state
+
+    def _incident_projection(self,account,frame):
+        result={k:account[k] for k in ('equity','day_start_equity','peak_equity','day_halt','drawdown_halt','live_enabled',
+          'risk_kind','historical_reconciliation','native_history_reconciled','incident_held_notional',
+          'base_policy_source_commit','effective_source_commit','target_dispatch_state','incident_new_entries_allowed','incident_request_offer')}
+        result.update(scope=self.gate.scope,observed_at=frame['at'],source_sha256=digest({'history':self.incident.doc['baseline_sha256'],'frame':frame}),
+          scope_run_ids=sorted(self.incident.hids|{self.record['run_id']}),risk_day_utc=account['risk_day'])
+        return result
+
+    def final_incident_control(self):
+        need(self.incident is not None,'incident_final_control_only')
+        self.incident.final_sample_fresh()
+        return json.loads(json.dumps(self.incident.frame['target_view']))
+
     def update(self,current_snapshot,current_control,quote_source,*,collector=collect_native,quotes=None):
+        if self.incident is not None:
+            pending=self.base/'state/account_request.json'
+            if pending.exists():
+                req=read_fixed(pending,self.uid)
+                need(set(req)=={'schema_version','intent'} and type(req['schema_version']) is int and req['schema_version']==1,'account_request_schema')
+                need(req['intent']==self.incident.target,'incident_one_frozen_signal_only')
+                local,native=self.worker_row({'record':self.record,'state_path':self.base/'state'},req['intent']['client_order_id'])
+                if (local is not None and local['phase']=='REQUESTED' and native is None
+                  and current_control.get('new_entries_allowed') is True and not current_control.get('capacity_blocker')):
+                    return self._incident_request(req['intent'],current_control,quote_source,collector)
         observation,account,bundle=self.full_scope(current_snapshot,current_control,quote_source,collector=collector,quotes=quotes)
         self.reconcile(bundle)
         request_path=self.base/'state/account_request.json'

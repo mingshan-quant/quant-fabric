@@ -183,18 +183,29 @@ class AccountGate:
         body={**intent,'expires_at':stamp(utc(intent['signal_at'])+timedelta(seconds=self.policy['signal_ttl_seconds'])),
               'policy_sha256':self.policy_hash,'scope':self.scope}
         with self.tx() as c:
-            self._expire_never_dispatched(c)
-            old=self._row(c,intent['intent_id'])
-            if old:
-                need(old['body']==body,'intent_id_binding_conflict');return old
-            # Same signal or client ID must never get a second order identity.
-            duplicate=c.execute('SELECT 1 FROM account_gate_intents WHERE scope=? AND (client_order_id=? OR (strategy_id=? AND signal_id=?)) LIMIT 1',
-                (self.scope,intent['client_order_id'],intent['strategy_id'],intent['signal_id'])).fetchone()
-            need(duplicate is None,'signal_or_client_id_already_attempted')
-            reason=self._entry_reason(c,body,amount,leverage)
-            c.execute('INSERT INTO account_gate_intents VALUES(?,?,?,?,?,NULL,NULL,?,?,?)',
-                      (self.scope,intent['intent_id'],encoded(body),'REJECTED' if reason else 'RESERVED',reason or 'PASS',intent['client_order_id'],intent['strategy_id'],intent['signal_id']))
-            return self._row(c,intent['intent_id'])
+            return self._reserve_intent_in(c,intent)
+
+    def _reserve_intent_in(self,c,intent):
+        req={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256','execution_version','strategy_id','pair','notional','leverage'}
+        need(type(intent) is dict and set(intent)==req,'complete_intent_required')
+        need(all(ident(intent[k]) for k in ('intent_id','signal_id','run_id','execution_version','strategy_id'))
+             and type(intent['client_order_id']) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',intent['client_order_id'])
+             and sha(intent['package_sha256']) and re.fullmatch(r'[A-Z0-9]{1,16}/USDT:USDT',intent['pair']), 'intent_identity_required')
+        amount,leverage=number(intent['notional']),number(intent['leverage']);utc(intent['signal_at'])
+        body={**intent,'expires_at':stamp(utc(intent['signal_at'])+timedelta(seconds=self.policy['signal_ttl_seconds'])),
+              'policy_sha256':self.policy_hash,'scope':self.scope}
+        self._expire_never_dispatched(c)
+        old=self._row(c,intent['intent_id'])
+        if old:
+            need(old['body']==body,'intent_id_binding_conflict');return old
+        # Same signal or client ID must never get a second order identity.
+        duplicate=c.execute('SELECT 1 FROM account_gate_intents WHERE scope=? AND (client_order_id=? OR (strategy_id=? AND signal_id=?)) LIMIT 1',
+            (self.scope,intent['client_order_id'],intent['strategy_id'],intent['signal_id'])).fetchone()
+        need(duplicate is None,'signal_or_client_id_already_attempted')
+        reason=self._entry_reason(c,body,amount,leverage)
+        c.execute('INSERT INTO account_gate_intents VALUES(?,?,?,?,?,NULL,NULL,?,?,?)',
+                  (self.scope,intent['intent_id'],encoded(body),'REJECTED' if reason else 'RESERVED',reason or 'PASS',intent['client_order_id'],intent['strategy_id'],intent['signal_id']))
+        return self._row(c,intent['intent_id'])
 
     def _entry_reason(self,c,body,notional,leverage,*,executing=False,checkpoint=None):
         now=self.clock();state=self._state(c);obs=state['observation']
@@ -230,12 +241,15 @@ class AccountGate:
         call remains SUBMITTING; repeated calls query the same clientOrderId.
         """
         with self.tx() as c:
-            row=self._row(c,intent_id);need(row is not None,'intent_not_reserved')
-            if row['state']!='RESERVED':return {**row,'submit_once':False}
-            reason=self._entry_reason(c,row['body'],number(row['body']['notional']),number(row['body']['leverage']),executing=True,checkpoint='begin_submit')
-            c.execute('UPDATE account_gate_intents SET state=?,reason=? WHERE scope=? AND intent_id=?',
-                      ('EXPIRED' if reason=='SIGNAL_EXPIRED' else 'REJECTED' if reason else 'SUBMITTING',reason or 'AWAITING_ORIGINAL_ORDER_RECEIPT',self.scope,intent_id))
-            return {**self._row(c,intent_id),'submit_once':reason is None}
+            return self._begin_submit_in(c,intent_id)
+
+    def _begin_submit_in(self,c,intent_id):
+        row=self._row(c,intent_id);need(row is not None,'intent_not_reserved')
+        if row['state']!='RESERVED':return {**row,'submit_once':False}
+        reason=self._entry_reason(c,row['body'],number(row['body']['notional']),number(row['body']['leverage']),executing=True,checkpoint='begin_submit')
+        c.execute('UPDATE account_gate_intents SET state=?,reason=? WHERE scope=? AND intent_id=?',
+                  ('EXPIRED' if reason=='SIGNAL_EXPIRED' else 'REJECTED' if reason else 'SUBMITTING',reason or 'AWAITING_ORIGINAL_ORDER_RECEIPT',self.scope,intent_id))
+        return {**self._row(c,intent_id),'submit_once':reason is None}
 
     def revalidate_unconsumed_permit(self,intent_id):
         """Recheck a still-held pre-dispatch grant; never creates another send.
@@ -244,11 +258,39 @@ class AccountGate:
         dispatch. This does not refund, re-arm, or alter an UNKNOWN intent.
         """
         with self.tx() as c:
-            row=self._row(c,intent_id)
-            need(row and row['state']=='SUBMITTING' and row['order_id'] is None,
-                 'unconsumed_original_permit_only')
-            reason=self._entry_reason(c,row['body'],number(row['body']['notional']),number(row['body']['leverage']),executing=True,checkpoint='revalidate')
-            return {'allowed':reason is None,'reason':reason or 'PASS','reservation_held':True}
+            return self._revalidate_unconsumed_permit_in(c,intent_id)
+
+    def _revalidate_unconsumed_permit_in(self,c,intent_id):
+        row=self._row(c,intent_id)
+        need(row and row['state']=='SUBMITTING' and row['order_id'] is None,
+             'unconsumed_original_permit_only')
+        reason=self._entry_reason(c,row['body'],number(row['body']['notional']),number(row['body']['leverage']),executing=True,checkpoint='revalidate')
+        return {'allowed':reason is None,'reason':reason or 'PASS','reservation_held':True}
+
+    def authorize_incident_request(self,intent,adapter,control,quote_source,collector):
+        """One original Root transaction; no nested tx override or worker API."""
+        need(self.incident is not None and adapter.gate is self
+          and adapter.incident is self.incident and Path(adapter.consumer.db)==self.path
+          and intent==self.incident.target,'incident_batch_original_adapter_only')
+        need(control.get('new_entries_allowed') is True and not control.get('capacity_blocker'),
+          'incident_batch_original_control_closed')
+        try:
+            with self.tx() as c:
+                with self.incident.request_batch(c,adapter,control,quote_source,collector):
+                    row=self._reserve_intent_in(c,intent)
+                    if row['state']=='RESERVED':row=self._begin_submit_in(c,intent['intent_id'])
+                    fresh=(self._revalidate_unconsumed_permit_in(c,intent['intent_id'])
+                           if row['state']=='SUBMITTING' else {'allowed':False,'reason':row['reason']})
+                    if fresh['allowed']:
+                        self.incident.refresh_request_batch(c,adapter,control,quote_source,collector)
+                        fresh=self._revalidate_unconsumed_permit_in(c,intent['intent_id'])
+                    self.incident.finish_request_batch(c,fresh['allowed'])
+                    result={'row':row,'allowed':fresh['allowed'],'reason':fresh['reason']}
+        except BaseException:
+            self.incident.frame=None;self.incident._frame_mono=None
+            raise
+        # tx has COMMITTED before the caller can mint or publish a permit.
+        return result
 
     def order_returned(self,intent_id,order_id):
         if self.incident is not None:self.incident.assert_mutable_intent(intent_id)

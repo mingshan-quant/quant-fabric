@@ -3,10 +3,10 @@ This source candidate has NO activation document/provider pin. Root evidence
 provider remains a separate required seam; tests inject it only in private DBs.
 No endpoint, scheduler, secondary ledger, LIVE, history rewrite or auto-enable.
 """
-from contextlib import closing
+from contextlib import closing, contextmanager
 from datetime import datetime,timedelta,timezone
 from decimal import Decimal
-import hashlib,json,os,re,stat,types
+import hashlib,json,os,re,stat,types,time,threading,sqlite3
 from pathlib import Path
 from producer.contract_v1 import ContractError
 from executor.account_gate_v1 import POLICY,HELD,encoded,digest,number,utc,stamp
@@ -19,12 +19,19 @@ OLD_HELD='qf-cc54b20b955c6c6794ff0c55d242'
 BASELINE_SHA='b063689a515b7ef64b685acf04ac2899f8a8169d83a8e6df1ad7b510fba7be78'
 STOP_SHA='bf48037662136d0543db409fa4a7413941ce76d1c520120ed3a3eab5ff29b784'
 ACTIVATION_PIN_NAME='keyless_test_incident_r3.sha256'  # Future reviewed source may name only the fixed Root pin file, not embed its hash.
-ROOT_PROVIDER_SHA256='c403592b03530b677807fcf1655f7bf13ff4415c639a5dd7070b6bf989fa6c61'
+ROOT_PROVIDER_SHA256='6adbc4539da627a9ebd49d05132d755a80a8cf863e8790861bc43fbe3d7098b8'
 BASE_POLICY_SOURCE='5759cbc94d5a63ab80e925f89b687e5f70f23731'
 EFFECTIVE_FILES=frozenset({'executor/keyless_test_incident_v1.py','executor/account_gate_v1.py','executor/account_native_root.py',
  'executor/freqtrade_native_supervisor.py','executor/freqtrade_bootstrap.py','executor/account_native_client.py','executor/account_native_ordinary.py'})
+EXECUTION_SOURCE='89e20756a30d27443376825cf159ec69c0c97a81'
+EXECUTION_MANIFEST={'bytes':5952,'sha256':'b64bf696a19af08dea6fecca038aa23473aadf7d2a17f3b84ee9f51de82729bc'}
+WARM_RUN='dry-2fb8de446a2c0d00ea8ef5245642c9cf'
+WARM_PACKAGE='7ef78b4d8f343bdf0ca0b4d2dfab7d28577f44cbc1c318bb1f3c63df62fd31fe'
 INTENT_KEYS={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256','execution_version','strategy_id','pair','notional','leverage'}
 INTENT_COLUMNS='body,client_order_id,intent_id,order_id,reason,receipt,scope,signal_id,state,strategy_id'
+
+class FinalSampleExpired(ContractError):
+    """Freshness wait only; no incident-health or financial reset."""
 
 def need(ok,reason):
     if not ok:raise ContractError(reason)
@@ -56,16 +63,27 @@ class IncidentContract:
     def __init__(self,baseline_raw,document,provider,clock=None):
         need(len(baseline_raw)==214559 and hashed(baseline_raw)==BASELINE_SHA,'incident_complete_baseline')
         self.old=json.loads(baseline_raw);self.doc=document;self.provider=provider
-        self.clock=clock or (lambda:datetime.now(timezone.utc));self.frame=None
+        self.clock=clock or (lambda:datetime.now(timezone.utc));self.frame=None;self._batch=None
         required={'schema_version','kind','scope','baseline_sha256','stop_result_sha256','stop_completed_at','target_record','target_prepared_at','target_intent',
           'base_policy_source_commit','effective_source_commit','effective_code_hashes'}
-        need(type(document) is dict and set(document)==required and type(document['schema_version']) is int and document['schema_version']==1
-          and document['kind']=='SINGLE_KEYLESS_TEST_INCIDENT_R3' and document['scope']==SCOPE
+        self.warm=type(document)is dict and document.get('schema_version')==2
+        extra={'execution_source_commit','execution_manifest','warm_health_reference'} if self.warm else set()
+        need(type(document) is dict and set(document)==required|extra and type(document['schema_version']) is int
+          and document['schema_version']==(2 if self.warm else 1)
+          and document['kind']==('SINGLE_KEYLESS_TEST_INCIDENT_R44_WARM_V2' if self.warm else 'SINGLE_KEYLESS_TEST_INCIDENT_R3') and document['scope']==SCOPE
           and document['baseline_sha256']==BASELINE_SHA and document['stop_result_sha256']==STOP_SHA,'incident_document')
         need(document['base_policy_source_commit']==BASE_POLICY_SOURCE and type(document['effective_source_commit']) is str
           and re.fullmatch('[0-9a-f]{40}',document['effective_source_commit']) and document['effective_source_commit']!=BASE_POLICY_SOURCE
           and type(document['effective_code_hashes']) is dict and set(document['effective_code_hashes'])==EFFECTIVE_FILES
           and all(type(v) is str and re.fullmatch('[0-9a-f]{64}',v) for v in document['effective_code_hashes'].values()),'incident_new_effective_source_required')
+        if self.warm:
+            need(document['execution_source_commit']==EXECUTION_SOURCE and document['execution_manifest']==EXECUTION_MANIFEST
+              and document['effective_source_commit']!=EXECUTION_SOURCE and provider.warm is True
+              and type(document['warm_health_reference'])is dict
+              and set(document['warm_health_reference'])=={'bytes','sha256'}
+              and type(document['warm_health_reference']['bytes'])is int and 0<document['warm_health_reference']['bytes']<=100000
+              and re.fullmatch('[0-9a-f]{64}',document['warm_health_reference']['sha256']), 'incident_exact_warm_document')
+        self.execution_source=document['execution_source_commit'] if self.warm else document['effective_source_commit']
         utc(document['stop_completed_at']);utc(document['target_prepared_at'])
         self.record=document['target_record'];self.target=document['target_intent']
         self.history=self.old['runs'];self.hids=frozenset(self.history)
@@ -76,7 +94,8 @@ class IncidentContract:
           and self.record.get('account_execution_role')=='ORIGINAL_STRATEGY' and cfg.get('entry_mode')=='STRATEGY'
           and type(cfg.get('legacy_run_ids')) is list and len(cfg['legacy_run_ids'])==6 and set(cfg['legacy_run_ids'])==self.hids
           and type(cfg.get('signal_ttl_seconds')) is int and 1<=cfg['signal_ttl_seconds']<=120
-          and cfg.get('source_commit')==document['effective_source_commit']
+          and cfg.get('source_commit')==self.execution_source
+          and (not self.warm or self.record.get('package_sha256')==WARM_PACKAGE and self.record.get('run_id')==WARM_RUN)
           and self.record.get('run_id') not in self.hids and re.fullmatch(r'dry-[0-9a-f]{32}',self.record.get('run_id',''))
           and re.fullmatch('[0-9a-f]{64}',self.record.get('package_sha256','')) and len(self.record.get('pairs',[]))==1,'incident_target_record')
         need(type(self.target) is dict and set(self.target)==INTENT_KEYS
@@ -94,6 +113,7 @@ class IncidentContract:
 
     def _db(self,c,record,stage):
         need(record==self.record,'incident_exact_record')
+        need(not self.warm or stage!='native_slot','incident_warm_no_cold_or_start')
         rr=rows(c,'SELECT run_id,status,prepared_at,record FROM runs ORDER BY run_id LIMIT 129')
         need(len(rr)<=128,'incident_scope_bound');assigned=[]
         database=Path(c.execute('PRAGMA database_list').fetchone()[2]);root=database.parent
@@ -132,7 +152,9 @@ class IncidentContract:
                 # loaded child/provider facts. Transaction checkpoints stay RUNNING.
                 allowed=(('PREPARED','STARTING','RUNNING') if stage=='native_slot'
                          else ('STARTING','RUNNING') if stage=='view' else ('RUNNING',))
-                need(r['status'] in allowed and r['prepared_at']==self.doc['target_prepared_at'] and parsed(r['record'])==record,'incident_target_authoritative')
+                recovering=(self.warm and stage=='view' and r['status']=='UNVERIFIED')
+                if recovering:need(self.provider.warm_row(c,record,stage)is True,'incident_exact_warm_row')
+                need((r['status'] in allowed or recovering) and r['prepared_at']==self.doc['target_prepared_at'] and parsed(r['record'])==record,'incident_target_authoritative')
         scopes=rows(c,'SELECT body,policy_hash,scope FROM account_gate_scope WHERE scope=?',(SCOPE,))
         need(scopes==[self.scope_row],'incident_original_basis_unchanged')
         all_intents=rows(c,'SELECT '+INTENT_COLUMNS+' FROM account_gate_intents WHERE scope=? ORDER BY intent_id',(SCOPE,))
@@ -151,7 +173,9 @@ class IncidentContract:
           'policy_sha256':self.scope_row['policy_hash'],'scope':SCOPE}
 
     def check(self,c,record,stage):
-        target=self._db(c,record,stage);f=self.provider.capture(c,record,stage)
+        target=self._db(c,record,stage)
+        if self._batch is None:f=self.provider.capture(c,record,stage)
+        else:f=self._batch_facts(c,record,stage)
         now=self.clock();at=utc(f['sampled_at'])
         need(utc(self.doc['stop_completed_at'])<=at<=now and (now-at).total_seconds()<=20,'incident_fresh_after_real_stop')
         need(f['stop_result_sha256']==STOP_SHA and f['old_kernel_reappeared']==[] and f['old_run_cgroup_members']==[]
@@ -166,6 +190,9 @@ class IncidentContract:
         need(now.date().isoformat()==self.basis['risk_day'],'incident_no_day_reset')
         self.target_root_state=target[0]['state'] if target else None
         self._local_facts(f)
+        if self.warm:
+            need(type(f.get('warm_recovery_pending'))is bool,'incident_warm_complete_health_fact')
+            self.recovering=f['warm_recovery_pending']
         return f,target
 
     def _local_facts(self,f):
@@ -211,7 +238,8 @@ class IncidentContract:
         except (ContractError,KeyError,ValueError) as exc:return str(exc) if isinstance(exc,ContractError) else 'incident_source_wait'
 
     def risk_view(self,f):
-        need(self.frame is not None and (self.clock()-utc(self.frame['at'])).total_seconds()<=20,'incident_frame_stale')
+        need(self.frame is not None and 0<=(self.clock()-utc(self.frame['at'])).total_seconds()<=20,'incident_frame_stale')
+        if 'deadline' in self.frame:self.final_sample_fresh()
         target=self.frame['target_view'];eq=Decimal(500)+self.historical_pnl+number(target['equity'])-500
         peak=max(number(self.basis['peak_equity']),eq,number(target['peak_equity'])+self.historical_pnl)
         day=number(self.basis['day_start_equity']);b=self.basis
@@ -223,9 +251,9 @@ class IncidentContract:
         requested=(phase=='REQUESTED' and body==self.target)
         request_only=(self.target_root_state is None and (empty or requested))
         reserved=(self.target_root_state in ('RESERVED','SUBMITTING') and requested)
-        allowed=request_window and clean and (request_only or reserved)
+        allowed=request_window and clean and (request_only or reserved) and not getattr(self,'recovering',False)
         offer={'schema_version':1,'kind':'ONE_FROZEN_REQUEST_NOT_ORDER_PERMISSION','scope':SCOPE,'intent':self.target,
-          'intent_sha256':digest(self.target),'expires_at':stamp(deadline),'effective_source_commit':self.doc['effective_source_commit']}
+          'intent_sha256':digest(self.target),'expires_at':stamp(deadline),'effective_source_commit':self.execution_source}
         return {'equity':str(eq),'day_start_equity':str(day),'peak_equity':str(peak),'risk_day':b['risk_day'],
             'day_halt':b['day_halt'] or eq<=day*Decimal('.95'),'drawdown_halt':b['drawdown_halt'] or eq<=peak*Decimal('.8'),
             'position_margin':self.frame['position_margin'],'pair_notionals':self.frame['pair_notionals'],
@@ -237,25 +265,166 @@ class IncidentContract:
             'incident_request_offer':offer if allowed else None}
 
     def full_scope(self,adapter,snapshot,control,quote_source,collector,quotes):
-        from executor.freqtrade_supervisor import risk_control
         from executor.account_native_root import connect_ro
+        began=self.clock();mono=time.monotonic()
         with closing(connect_ro(adapter.consumer.db,adapter.owner)) as c:f,_=self.check(c,adapter.record,'view')
         need(snapshot.get('source')=='native_freqtrade_sqlite_readonly' and control['reconciliation']=='PASS','incident_target_strict_collector')
         need(f['target_snapshot_sha256']==snapshot['snapshot_sha256'],'incident_target_snapshot_changed')
-        quotes=dict(quotes or quote_source(adapter.record['pairs']))
-        target=risk_control(snapshot,quotes,adapter.record,control,now=self.clock())
-        need(target['reconciliation']=='PASS','incident_target_controller')
-        margin=sum((Decimal(str(t['stake_amount'])) for t in snapshot['trades'] if t['is_open']),Decimal(0));notionals={}
-        for t in snapshot['trades']:
-            if t['is_open']:notionals[t['pair']]=str(Decimal(str(t['amount']))*Decimal(str(quotes[t['pair']]['mark'])))
-        self.frame={'at':stamp(self.clock()),'target_view':target,'position_margin':str(margin),'pair_notionals':notionals,'snapshot_sha256':snapshot['snapshot_sha256']}
+        snapshot=self._fresh_frame(adapter,f,control,quote_source,collector,began,mono)
         account=self.risk_view(f)
         observation={'observed_at':self.frame['at'],'source_sha256':digest({'history':BASELINE_SHA,'target':snapshot['snapshot_sha256'],'frame':self.frame}),
           'equity':account['equity'],'source_kind':'KEYLESS_TEST_INCIDENT_RISK_NOT_RECONCILIATION','reconciled':False}
-        # Deliberately only strict target enters original automatic reconcile.
         bundle={adapter.record['run_id']:{'record':adapter.record,'snapshot':snapshot,'prior':control,
           'state_path':adapter.base/'state','status':'RUNNING'}}
         return observation,account,bundle
+
+    def _fresh_frame(self,adapter,f,control,quote_source,collector,began,mono):
+        from executor.freqtrade_supervisor import risk_control
+        # Actual new DB/HTTP reads after the complete original capture. Never
+        # relabel the incoming snapshot or quote timestamps.
+        sampled_begin=self.clock();sampled_mono=time.monotonic()
+        snapshot=collector(adapter.base/'state',adapter.record)
+        need(snapshot.get('source')=='native_freqtrade_sqlite_readonly'
+          and snapshot['snapshot_sha256']==f['target_snapshot_sha256'],'incident_final_snapshot_changed')
+        quotes=quote_source(adapter.record['pairs']);sampled=self.clock()
+        need(set(quotes)==set(adapter.record['pairs']),'incident_final_quote_pairs')
+        frozen={}
+        for pair,q in quotes.items():
+            need(type(q.get('raw_sha256')) is str and re.fullmatch('[0-9a-f]{64}',q['raw_sha256'])
+              and utc(q['observed_at'])<=utc(q['collected_at'])<=sampled,'incident_final_quote_source')
+            frozen[pair]={k:str(v) for k,v in q.items()}
+        target=risk_control(snapshot,quotes,adapter.record,control,now=sampled)
+        target['new_entries_allowed'] = target['new_entries_allowed'] and control.get('new_entries_allowed') is True
+        if control.get('capacity_blocker'):target['capacity_blocker']=control['capacity_blocker'];target['new_entries_allowed']=False
+        margin=sum((Decimal(str(t['stake_amount'])) for t in snapshot['trades'] if t['is_open']),Decimal(0));notionals={}
+        for t in snapshot['trades']:
+            if t['is_open']:notionals[t['pair']]=str(Decimal(str(t['amount']))*Decimal(str(quotes[t['pair']]['mark'])))
+        deadline=min([utc(target['valid_until']),utc(f['sampled_at'])+timedelta(seconds=20),utc(adapter.record['expires_at'])]
+                     +[utc(q['observed_at'])+timedelta(seconds=20) for q in quotes.values()])
+        target['valid_until']=stamp(min(utc(target['valid_until']),deadline))
+        self.frame={'at':stamp(sampled),'target_view':target,'position_margin':str(margin),'pair_notionals':notionals,
+          'snapshot_sha256':snapshot['snapshot_sha256'],'quotes':frozen,'sample_started_at':stamp(sampled_begin),'facts_sampled_at':f['sampled_at'],'deadline':stamp(deadline)}
+        if getattr(self,'recovering',False):target['new_entries_allowed']=False;target['warm_health_pending']=True
+        self._frame_mono=sampled_mono
+        self.final_sample_fresh()
+        return snapshot
+
+    def final_sample_fresh(self):
+        f=self.frame;now=self.clock()
+        if not(f and 'deadline' in f and 0<=(now-utc(f['sample_started_at'])).total_seconds()<=20
+          and 0<=(now-utc(f['facts_sampled_at'])).total_seconds()<=20
+          and 0<=time.monotonic()-self._frame_mono<=20 and utc(f['at'])<=now<utc(f['deadline'])
+          and all(0<=(now-utc(q['observed_at'])).total_seconds()<=20 for q in f['quotes'].values())):
+            raise FinalSampleExpired('incident_final_sample_expired')
+        return now
+
+    def _batch_facts(self,c,record,stage):
+        b=self._batch
+        try:
+            need(b is not None and c is b['connection'] and c.in_transaction
+              and threading.get_ident()==b['thread'] and record==self.record and not b['poison'],
+              'incident_batch_scope')
+            need(b['cursor']<len(b['stages']) and stage==b['stages'][b['cursor']],'incident_batch_stage')
+            self.final_sample_fresh();b['cursor']+=1
+            return json.loads(encoded(b['facts']))
+        except BaseException:
+            if b is not None:b['poison']=True
+            raise
+
+    @contextmanager
+    def request_batch(self,c,adapter,control,quote_source,collector):
+        need(self._batch is None and c.in_transaction and adapter.incident is self,
+          'incident_batch_nested_or_unlocked')
+        began=self.clock();mono=time.monotonic();self.frame=None
+        # Only a never-dispatched REQUESTED target uses this path. Reconcile
+        # and all other worker phases stay on the original update path.
+        target=self._db(c,self.record,'reserve')
+        state=target[0]['state'] if target else None
+        stages={None:['reserve','begin_submit','revalidate'],
+          'RESERVED':['begin_submit','revalidate'],'SUBMITTING':['revalidate']}
+        need(state in stages,'incident_batch_unknown_query_only')
+        facts,_=self.check(c,self.record,'reserve')
+        anchor={'identity':facts['target_runtime_identity'],'config_sha256':facts['target_runtime_config_sha256']}
+        need(type(anchor['identity']) is dict and type(anchor['config_sha256']) is str,'incident_batch_runtime_anchor')
+        need(self._local_facts(facts)==('REQUESTED',self.target,None,False,[]),'incident_batch_requested_only')
+        snapshot=self._fresh_frame(adapter,facts,control,quote_source,collector,began,mono)
+        need(not snapshot['trades'] and not snapshot['orders'],'incident_batch_no_execution')
+        self._batch={'connection':c,'thread':threading.get_ident(),'stages':stages[state],'cursor':0,
+          'facts':json.loads(encoded(facts)),'runtime':anchor,'poison':False,'finished':False}
+        batch=self._batch
+        def no_transaction_change(action,*unused):
+            if action in (sqlite3.SQLITE_TRANSACTION,sqlite3.SQLITE_SAVEPOINT):
+                batch['poison']=True;return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+        c.set_authorizer(no_transaction_change)
+        try:
+            yield
+            need(not self._batch['poison'] and self._batch['finished'],'incident_batch_not_finalized')
+        except BaseException:
+            self.frame=None;self._frame_mono=None
+            raise
+        finally:
+            c.set_authorizer(None);self._batch=None
+
+    def refresh_request_batch(self,c,adapter,control,quote_source,collector):
+        b=self._batch
+        need(b is not None and c is b['connection'] and c.in_transaction and not b['poison']
+          and threading.get_ident()==b['thread'] and b['cursor']==len(b['stages']),
+          'incident_batch_refresh_scope')
+        # Real complete original capture again, not a renewed timestamp on b.
+        # Original Provider bounds this individual scan and repeats ALL facts.
+        self._batch=None
+        try:fresh,_=self.check(c,self.record,'revalidate')
+        finally:self._batch=b
+        need(not b['poison'] and c.in_transaction,'incident_batch_refresh_scope')
+        need(fresh['target_runtime_identity']==b['runtime']['identity']
+          and fresh['target_runtime_config_sha256']==b['runtime']['config_sha256'],
+          'incident_batch_runtime_changed')
+        fields=('target_snapshot_sha256','local_phase','local_request_body','local_order_id','signal_consumed','native_dispatches')
+        need(all(fresh[k]==b['facts'][k] for k in fields),'incident_batch_journal_changed')
+        self._fresh_frame(adapter,fresh,control,quote_source,collector,self.clock(),time.monotonic())
+        b['facts']=json.loads(encoded(fresh));b['stages']=['revalidate'];b['cursor']=0
+
+    def finish_request_batch(self,c,allowed):
+        b=self._batch
+        need(b is not None and c is b['connection'] and c.in_transaction and not b['poison']
+          and threading.get_ident()==b['thread'],'incident_batch_finish_scope')
+        if allowed:need(b['cursor']==len(b['stages']),'incident_batch_missing_checkpoint')
+        # A complete second capture just revalidated histories/sources/restarts;
+        # mutable target/kernel facts are reread after final actual DB/HTTP reads.
+        runtime=self.provider.target_runtime(c,'revalidate')
+        need(runtime['identity']==b['runtime']['identity'] and digest(runtime['config'])==b['runtime']['config_sha256'],
+          'incident_batch_runtime_changed')
+        journal=self.provider.target_journal()
+        need(all(journal[k]==b['facts'][k] for k in journal),'incident_batch_journal_changed')
+        final=self._db(c,self.record,'revalidate')
+        self.target_root_state=final[0]['state'] if final else None
+        self.final_sample_fresh()
+        b['finished']=True
+
+    @contextmanager
+    def health_promotion(self,c,record):
+        need(self.warm and getattr(self,'recovering',False) and c.in_transaction,'incident_warm_promotion_scope')
+        began=self.clock();mono=time.monotonic();poison=[False]
+        def original_transaction_only(action,*unused):
+            if action in (sqlite3.SQLITE_TRANSACTION,sqlite3.SQLITE_SAVEPOINT):
+                poison[0]=True;return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+        c.set_authorizer(original_transaction_only)
+        try:
+            self.check(c,record,'view')
+            need(self.recovering,'incident_warm_original_unverified_required')
+            self.provider.warm_root(c,allow_running=False)
+            yield
+            need(c.in_transaction and not poison[0],'incident_warm_transaction_changed')
+            self.provider.warm_root(c,allow_running=True)
+            self.check(c,record,'view')
+            need(not self.recovering,'incident_warm_original_serve_status_required')
+            self.provider.warm_promotion_tail(c)
+            need(c.in_transaction and not poison[0]
+              and 0<=(self.clock()-began).total_seconds()<=60 and 0<=time.monotonic()-mono<=60,
+              'incident_warm_promotion_tail_expired')
+        finally:c.set_authorizer(None)
 
     def reconcile_targets(self,adapter,held,bundle):
         need(set(bundle)=={self.record['run_id']},'incident_reconcile_target_only')
