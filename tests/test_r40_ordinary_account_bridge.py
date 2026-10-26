@@ -72,7 +72,7 @@ class OrdinaryBridge(unittest.TestCase):
                     c.execute('INSERT INTO orders VALUES(?,?,?,?,?,?,?,?,?)',(out['id'],tid,pair,'buy',out['filled'],out['amount'],out['status'],int(out['status']=='open'),owner.now.isoformat()))
                 return True
             def execute_trade_exit(self,trade,limit,exit_check,**kw):
-                out=self.exchange.create_order(pair=trade.pair,ordertype='market',side='sell',amount=float(trade.amount),rate=limit,leverage=1,reduceOnly=True)
+                out=self.exchange.create_order(pair=trade.pair,ordertype='market',side='sell',amount=float(trade.amount),rate=limit,leverage=1,reduceOnly=True,initial_order=False)
                 remaining=Decimal(trade.amount)-Decimal(out['filled'])
                 with sqlite3.connect(owner.db) as c:
                     c.execute('INSERT INTO orders VALUES(?,?,?,?,?,?,?,?,?)',(out['id'],trade.id,trade.pair,'sell',out['filled'],out['amount'],out['status'],0,owner.now.isoformat()))
@@ -96,7 +96,19 @@ class OrdinaryBridge(unittest.TestCase):
     def trades(self,open_only=False):
         with closing(sqlite3.connect(self.db)) as c:
             c.row_factory=sqlite3.Row
-            return [NS(**dict(r)) for r in c.execute('SELECT * FROM trades'+(' WHERE is_open=1' if open_only else ''))]
+            # Synthetic ORM hydration, including the native order relationship.
+            trades=[]
+            for row in c.execute('SELECT * FROM trades'+(' WHERE is_open=1' if open_only else '')):
+                trade=NS(**dict(row));self.assertIn(trade.is_open,(0,1));self.assertIn(trade.is_short,(0,1))
+                trade.is_open=bool(trade.is_open);trade.is_short=bool(trade.is_short)
+                trade.entry_side='sell' if trade.is_short else 'buy'
+                trade.exit_side='buy' if trade.is_short else 'sell'
+                trade.orders=[]
+                for order_row in c.execute('SELECT * FROM orders WHERE ft_trade_id=?',(trade.id,)):
+                    order=NS(**dict(order_row));self.assertIn(order.ft_is_open,(0,1))
+                    order.ft_is_open=bool(order.ft_is_open);trade.orders.append(order)
+                trades.append(trade)
+            return trades
     def quotes(self,pairs):return {p:dict(mark='2400',observed_at=self.now.isoformat().replace('+00:00','Z'),raw_sha256='f'*64) for p in pairs}
     def poll(self):
         snapshot=collect_native(self.state,self.record);view=risk_control(snapshot,self.quotes([PAIR]),self.record,self.last,now=self.now);self.last=view

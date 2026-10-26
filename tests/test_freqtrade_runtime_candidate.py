@@ -129,7 +129,25 @@ class GuardTests(unittest.TestCase):
 
     def test_fault_keeps_reducing_orders_possible(self):
         self.control.write_text(json.dumps({**self.good, "reconciliation": "FAILED"}))
-        self.assertEqual(self.guard.validate_order({"reduceOnly": True}, now=NOW), (True, "REDUCING_ORDER"))
+        self.assertEqual(self.guard.validate_order({"reduceOnly": True}, now=NOW),
+                         (False, "exit_context_required"))
+        # Synthetic ORM fields: a proven reduction stays available under an entry fault.
+        self.binding["strategy_class"] = "SyntheticGuardStrategy"
+        pair = self.binding["pairs"][0]
+        trade = SimpleNamespace(id=1, pair=pair, strategy=self.binding["strategy_class"],
+            is_open=True, amount="0.02", leverage=3, entry_side="buy", exit_side="sell",
+            orders=[SimpleNamespace(ft_trade_id=1, ft_pair=pair, ft_is_open=False,
+                                    status="closed", ft_order_side="buy", filled="0.02")])
+        exchange = object()
+        token = self.guard.context.set({"kind": "EXIT", "trade": trade, "trade_id": 1,
+                                        "pair": pair, "exchange": exchange})
+        try:
+            order = dict(pair=pair, side="sell", amount="0.02", rate="700", leverage=3,
+                         reduceOnly=True, initial_order=False)
+            self.assertEqual(self.guard.validate_order(order, now=NOW, exchange=exchange),
+                             (True, "REDUCING_ORDER"))
+        finally:
+            self.guard.context.reset(token)
         self.assertFalse(self.guard.validate_order({"reduceOnly": False}, now=NOW)[0])
 
     def test_leverage_notional_and_nonfinite_final_gate(self):
