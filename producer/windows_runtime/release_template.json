@@ -104,12 +104,12 @@
     },
     "producer/loop.py": {
       "allow_same_bytes": true,
-      "bytes": 15905,
+      "bytes": 16272,
       "git_relative_path": "producer/windows_runtime/producer/loop.py",
       "old_bytes": 14923,
       "old_sha256": "63014b03478ebfd4337037c816242a572db1ad1f19df44ee2b37f5742c262b7f",
       "operation": "replace_cas",
-      "sha256": "0dc805b1608dfa165366a565dbf587757a3f833f2a611951e7f5f78702d88dd7"
+      "sha256": "21a1f5a99a4fe0e55bb6fd50572a3a0844196f03178214cafb97f2a5c5285e95"
     },
     "producer/pack_new.py": {
       "allow_same_bytes": true,

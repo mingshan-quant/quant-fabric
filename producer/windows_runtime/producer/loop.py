@@ -22,6 +22,17 @@ def guardrails(root):
     return guard(root)
 
 
+def cost_source_present(root):
+    from feedback_state import LOGICAL_REF, WIRE_REF
+    for relative in ("state/hub_feedback.json", LOGICAL_REF, WIRE_REF):
+        try:
+            (Path(root) / relative).lstat()
+        except FileNotFoundError:
+            continue
+        return True
+    return False
+
+
 class SideWork:
     """A bounded control/feedback/upload thread within this same loop process."""
     def __init__(self, root):
@@ -209,14 +220,15 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
     if not resources["ok"]:
         S.observe(root, action="IDLE_RESOURCE_GUARD", next_check_seconds=30)
         return "WAIT_RESOURCE"
-    # Only the fixed status-source preparer may form a future cost request.
-    # Input validation failure is optional; I/O/state failures are not hidden.
-    import cost_application_runtime_v1 as Cost
-    try:
-        cost_report=Cost.poll(root)
-    except Cost.SourceError as exc:
-        cost_report={"state":"COST_BRANCH_WAIT","applied":0,
-            "error":type(exc).__name__,"reason":str(exc),"checked_at":S.now()}
+    cost_report={"state":"COST_SOURCE_WAIT","reason":"WAIT_EXISTING_MODERN_STATUS_ACQUISITION",
+        "applied":0,"reserve_allowed":False,"G2":"UNPROVEN"}
+    if cost_source_present(root):
+        import cost_application_runtime_v1 as Cost
+        try:
+            cost_report=Cost.poll(root)
+        except Cost.SourceError as exc:
+            cost_report={"state":"COST_BRANCH_WAIT","applied":0,
+                "error":type(exc).__name__,"reason":str(exc),"checked_at":S.now()}
     S.observe(root,cost_application=cost_report)
     input_states = {"DOWNLOAD_STARTING", "DOWNLOAD_RUNNING", "DOWNLOAD_RECONCILE_REQUIRED"}
     input_checked = False
