@@ -142,6 +142,14 @@ def recover(root, job):
 
 def ready_job(root, pending):
     for candidate in pending:
+        if candidate.get("cost_context"):
+            import cost_application_runtime_v1 as Cost
+            try:admission=Cost.admission(root,candidate)
+            except Cost.SourceError as exc:admission={"ok":False,"reason":str(exc)}
+            if not admission["ok"]:
+                S.observe(root,cost_application={"state":"COST_BRANCH_WAIT","applied":0,"admission":admission})
+                continue
+            return candidate
         if candidate.get("historical_version"):
             try:
                 import history_runtime as H
@@ -185,6 +193,8 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
                             else {"manifest_sha256": receipt["manifest_sha256"]})
                 S.update_job(root, job["candidate_hash"], status="PACKAGED", packaged_at=S.now(), **identity)
             except Exception as exc:
+                if job.get("cost_context"):
+                    raise
                 attempts = job.get("pack_attempts", 0) + 1
                 S.update_job(root, job["candidate_hash"], status="PACK_ERROR", pack_error=type(exc).__name__,
                              pack_attempts=attempts, next_pack_attempt_epoch=int(time.time()+min(3600,30*2**min(attempts,7))))
@@ -199,6 +209,15 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
     if not resources["ok"]:
         S.observe(root, action="IDLE_RESOURCE_GUARD", next_check_seconds=30)
         return "WAIT_RESOURCE"
+    # Only the fixed status-source preparer may form a future cost request.
+    # Input validation failure is optional; I/O/state failures are not hidden.
+    import cost_application_runtime_v1 as Cost
+    try:
+        cost_report=Cost.poll(root)
+    except Cost.SourceError as exc:
+        cost_report={"state":"COST_BRANCH_WAIT","applied":0,
+            "error":type(exc).__name__,"reason":str(exc),"checked_at":S.now()}
+    S.observe(root,cost_application=cost_report)
     input_states = {"DOWNLOAD_STARTING", "DOWNLOAD_RUNNING", "DOWNLOAD_RECONCILE_REQUIRED"}
     input_checked = False
     if S.load(root/"state/continuation.json", {}).get("input_update", {}).get("state") in input_states:

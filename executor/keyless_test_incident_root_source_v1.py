@@ -1,0 +1,526 @@
+"""Fixed one-incident Root fact reader; default OFF, no CLI or writer.
+Missing Main descriptor/provider pins are not facts. Tests inject only private
+filesystem/kernel fixtures. This module imports no live Freqtrade ORM/Wallet.
+"""
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from types import SimpleNamespace
+import hashlib, importlib, json, os, re, sqlite3, stat, subprocess, sys, time
+
+ROOT=Path('/opt/quant-fabric')
+BASE=ROOT/'14_ledgers/research_consumer_v1'
+RELEASES=ROOT/'06_services/research-executor-v1/releases'
+NATIVE_CONFIG=ROOT/'09_configs/research_executor_v1/native_runtime.json'
+OLD_PACKAGE='11def540aa512938586b2680fa6f8d01f529f279d97b2a82eac640fa4bbf02a7'
+OLD_RUN='dry-d1e7d07a8095bf19bd6b7429699bae85'
+CONTROL=BASE/OLD_PACKAGE/'control'
+BASELINE_SHA='b063689a515b7ef64b685acf04ac2899f8a8169d83a8e6df1ad7b510fba7be78'
+RESULT_SHA='bf48037662136d0543db409fa4a7413941ce76d1c520120ed3a3eab5ff29b784'
+# Forward reviewed source may set only this fixed NAME, not caller paths or flags.
+# Root-owned pin bytes are separate to avoid descriptor <-> provider hash cycles.
+DESCRIPTOR_PIN_NAME='keyless_test_incident_provider_descriptor_v1.sha256'
+DESCRIPTOR_NAME='keyless_test_incident_provider_descriptor_v1.json'
+PIN_NAME='keyless_test_incident_provider_descriptor_v1.sha256'
+BASELINE_NAME='keyless_test_incident_baseline351.json'
+RESULT_NAME='keyless_test_incident_stop380_RESULT.json'
+OLD_CONFIG_NAME='keyless_test_incident_old_native_config.json'
+TARGET_PROFILE_NAME='keyless_test_incident_target_profile.json'
+REFERENCE_NAME='keyless_test_incident_reference386.json'
+REFERENCE_PIN={'bytes':73254,'sha256':'49c13d458f4ee1faed4a046b2088ca8e72fe451977ba36616515b2cb9af9da16'}
+OLD_KERNEL={(2977837,161995952),(2967628,161686019),(2967636,161686044),(2967637,161686050)}
+SOURCE_MEMBERS=frozenset((
+'executor/__init__.py','executor/account_gate_v1.py','executor/account_native_client.py',
+'executor/account_native_ordinary.py','executor/account_native_root.py','executor/cost_quote_runtime_v2.py',
+'executor/cost_window_seal_v1.py','executor/daily_native_bridge.py','executor/daily_native_ctl.py',
+'executor/daily_native_intents.py','executor/daily_probe_ctl.py','executor/freqtrade_bootstrap.py',
+'executor/freqtrade_consumer.py','executor/freqtrade_native_supervisor.py','executor/freqtrade_supervisor.py',
+'executor/intake_v1.py','executor/native_prepare_profile.py','executor/rejected_retention_v1.py',
+'executor/source_frozen_parameters.py','producer/__init__.py','producer/contract_v1.py',
+'producer/cost_quote_units_v2.py','producer/cost_quote_window_v2.py','producer/summary_v2.py',
+'tools/build_input_support.py','executor/keyless_test_incident_v1.py',
+'executor/keyless_test_incident_root_source_v1.py'))
+SDK_EXTRA=frozenset(('main.py','configuration/configuration.py','enums/runmode.py'))
+STAGES=frozenset(('native_slot','view','reserve','begin_submit','revalidate'))
+STATE_NAMES=('trades.dryrun.sqlite','entry_attempts.sqlite3')
+SCOPE='["TEST","binance","qfthin-binance-test"]'
+MAX_DB=160000000
+PROPS=('LoadState','ActiveState','SubState','MainPID','ControlPID','ControlGroup','Restart',
+'Transient','FragmentPath','SourcePath','DropInPaths','Triggers','TriggeredBy','OnFailure',
+'PartOf','BindsTo','BoundBy','RequiredBy','WantedBy','ExecStart','Environment','User','Group',
+'MemoryMax','MemoryLimit','MemorySwapMax','TasksMax','NoNewPrivileges')
+class SourceError(ValueError): pass
+def need(ok,why):
+    if not ok:raise SourceError(why)
+def now():return datetime.now(timezone.utc)
+def utc(v):
+    need(type(v)is str and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z',v),'source_UTC')
+    return datetime.fromisoformat(v[:-1]+'+00:00')
+def stamp(v):return v.isoformat().replace('+00:00','Z')
+def sha(b):return hashlib.sha256(b).hexdigest()
+def canonical(v):return json.dumps(v,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+def post_bytes(v):return canonical(v)+b'\n'
+def parse(raw):
+    def pairs(v):
+        d={}
+        for k,x in v:need(k not in d,'source_duplicate_JSON');d[k]=x
+        return d
+    return json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda _:(_ for _ in()).throw(SourceError('source_nonfinite')))
+def _stat(s):return (s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
+def protected(path,cap=50000,owner=0,pin=None,private=False,empty=False):
+    p=Path(path);need(p.is_absolute() and p.resolve(strict=True)==p,'source_physical')
+    fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    try:
+        s=os.fstat(fd)
+        need(stat.S_ISREG(s.st_mode)and s.st_uid==owner and s.st_nlink==1 and not s.st_mode&0o022
+          and int(not empty)<=s.st_size<=cap and(not private or stat.S_IMODE(s.st_mode)==0o600),'source_protection')
+        chunks=[];left=cap+1
+        while left:
+            b=os.read(fd,min(left,65536))
+            if not b:break
+            chunks.append(b);left-=len(b)
+        raw=b''.join(chunks)
+        need(len(raw)==s.st_size and _stat(s)==_stat(os.fstat(fd))==_stat(p.lstat()),'source_read_changed')
+        if pin is not None:
+            need(type(pin)is dict and set(pin)=={'bytes','sha256'} and len(raw)==pin['bytes'] and sha(raw)==pin['sha256'],'source_pin')
+        return raw
+    finally:os.close(fd)
+def root_tree(path):
+    p=Path(path);need(p.resolve(strict=True)==p and p.is_relative_to(ROOT),'source_Root_tree')
+    for q in(p,*p.parents):
+        if not q.is_relative_to(ROOT):break
+        s=q.lstat();need(stat.S_ISDIR(s.st_mode)and s.st_uid==0 and not s.st_mode&0o022,'source_Root_directory')
+def fixed_copy(name,pin):
+    root_tree(CONTROL)
+    return protected(CONTROL/name,16000000,pin=pin,private=True)
+def read_original_baseline(expected_sha):
+    need(expected_sha==BASELINE_SHA,'source_fixed_baseline_only')
+    return fixed_copy(BASELINE_NAME,{'bytes':214559,'sha256':BASELINE_SHA})
+def _rows(c,sql,args=()):
+    cur=c.execute(sql,args);names=[v[0]for v in cur.description]
+    return [dict(zip(names,v))for v in cur.fetchall()]
+def typed(v):
+    if isinstance(v,bytes):return {'sqlite_blob_hex':v.hex()}
+    if isinstance(v,float):need(v==v and abs(v)!=float('inf'),'source_nonfinite_SQL')
+    return v
+def dump_connection(c):
+    # Same canonical algorithm as the already executed R3 POST; no coercion.
+    schema=_rows(c,'SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name')
+    need(len(schema)<=128,'source_schema_bound');tables={}
+    for row in schema:
+        if row['type']!='table':continue
+        n=row['name'];need(re.fullmatch('[A-Za-z_][A-Za-z0-9_]*',n),'source_table_name')
+        data=_rows(c,'SELECT * FROM "'+n+'" LIMIT 8193');need(len(data)<=8192,'source_table_bound')
+        tables[n]=sorted([{k:typed(v)for k,v in r.items()}for r in data],key=post_bytes)
+    value={'schema':schema,'tables':tables};need(len(post_bytes(value))<=16000000,'source_logical_bound')
+    return value
+def logical_pins(value):
+    return {'schema_sha256':sha(post_bytes(value['schema'])),
+            'tables_sha256':{k:sha(post_bytes(v))for k,v in value['tables'].items()}}
+@contextmanager
+def readonly_db(path,owner,*,historical_quiet=False):
+    """No new DB/sidecar. Immutable only for proved quiet history with no WAL."""
+    p=Path(path);protected(p,MAX_DB,owner=owner)
+    with p.open('rb')as f:header=f.read(32)
+    need(header[:16]==b'SQLite format 3\0' and header[18:20]in(b'\1\1',b'\2\2'),'source_SQLite_header')
+    wal=Path(str(p)+'-wal');shm=Path(str(p)+'-shm');immutable=False;before=None
+    if header[18:20]==b'\2\2':
+        if wal.exists():
+            need(shm.exists(),'source_WAL_requires_existing_SHM')
+            protected(wal,MAX_DB,owner=owner,empty=True);protected(shm,MAX_DB,owner=owner,empty=True)
+        else:
+            need(historical_quiet,'source_live_WAL_missing_no_creation')
+            immutable=True;before=(protected(p,MAX_DB,owner=owner),_stat(p.stat()))
+    else:
+        need(not wal.exists()and not shm.exists()and not Path(str(p)+'-journal').exists(),'source_DELETE_sidecar_unknown')
+    c=sqlite3.connect(p.as_uri()+('?mode=ro&immutable=1'if immutable else'?mode=ro'),uri=True,timeout=2)
+    try:
+        c.execute('PRAGMA query_only=ON');c.execute('PRAGMA trusted_schema=OFF')
+        c.set_progress_handler(lambda:1,2000000);c.execute('BEGIN')
+        yield c
+    finally:
+        c.close()
+        if immutable:
+            need(not wal.exists()and protected(p,MAX_DB,owner=owner)==before[0]
+                 and _stat(p.stat())==before[1],'source_quiet_immutable_changed')
+def _json_sql(v):
+    if type(v)is dict and set(v)=={'sqlite_blob_hex'}:v=bytes.fromhex(v['sqlite_blob_hex'])
+    return parse(v)if isinstance(v,(str,bytes))else v
+def _pin_row(row):
+    need(type(row)is dict and set(row)=={'bytes','sha256'}and type(row['bytes'])is int and row['bytes']>0
+         and type(row['sha256'])is str and re.fullmatch('[0-9a-f]{64}',row['sha256']),'source_pin_schema')
+    return row
+def _unit(name):
+    need(re.fullmatch(r'qf-native-(?:supervisor|dry-[0-9a-f]{32})\.service',name),'source_fixed_unit')
+    q=subprocess.run(['/usr/bin/systemctl','show',name,'--all','--no-pager','--property='+','.join(PROPS)],
+      capture_output=True,timeout=4,check=False,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'},close_fds=True)
+    need(q.returncode==0 and not q.stderr and len(q.stdout)<=100000,'source_unit_query')
+    return dict(line.split('=',1)for line in q.stdout.decode().splitlines()if '='in line)
+def _native_read_command(argv,**kwargs):
+    show=(len(argv)==5 and argv[:2]==['/usr/bin/systemctl','show']
+      and re.fullmatch(r'qf-native-dry-[0-9a-f]{32}\.service',argv[2])
+      and argv[3].startswith('--property=')and argv[4]=='--no-pager')
+    rules=(len(argv)==5 and argv[0]in('/usr/sbin/iptables','/usr/sbin/ip6tables')
+      and argv[1:4]==['-w','3','-S']and re.fullmatch(r'OUTPUT|QF_[A-Z0-9_]{1,20}',argv[4]))
+    need(show or rules,'source_read_command_only')
+    kwargs['timeout']=min(kwargs.get('timeout',4),4)
+    return subprocess.run(argv,**kwargs)
+def _birth(pid,proc=Path('/proc')):
+    return int((proc/str(pid)/'stat').read_text().rsplit(')',1)[1].split()[19])
+def _proc_read(p,cap=50000):
+    with p.open('rb')as f:b=f.read(cap+1)
+    need(len(b)<=cap,'source_proc_bound');return b
+def _cgroup_members(unit,sysroot=Path('/sys/fs/cgroup')):
+    # Missing unit cgroup may mean GC; missing/masked hierarchy is UNKNOWN.
+    hierarchies=[]
+    if (sysroot/'pids').is_dir():hierarchies.append(sysroot/'pids')
+    if (sysroot/'cgroup.controllers').is_file():hierarchies.append(sysroot)
+    need(hierarchies,'source_cgroup_hierarchy_unknown')
+    for hierarchy in hierarchies:
+        need((hierarchy/'cgroup.procs').is_file(),'source_cgroup_hierarchy_unknown')
+        values=_proc_read(hierarchy/'cgroup.procs',100000).split()
+        need(len(values)<=8192 and all(v.isdigit()for v in values),'source_cgroup_hierarchy_unknown')
+    roots=[p/'system.slice'/unit for p in hierarchies]
+    present=[p for p in roots if p.exists()];members=set()
+    for root in present:
+        need((root/'cgroup.procs').is_file(),'source_cgroup_members_unknown')
+        paths=list(root.rglob('cgroup.procs'));need(len(paths)<=128,'source_cgroup_bound')
+        for p in paths:
+            vals=p.read_text().split();need(len(vals)<=512 and all(v.isdigit()for v in vals),'source_cgroup_PID')
+            members.update(map(int,vals))
+    return members
+
+class RootProvider:
+    def __init__(self,consumer,doc,descriptor,baseline):
+        self.consumer=consumer;self.doc=doc;self.d=descriptor;self.old=baseline;self.clock=now
+        self.hids=set(baseline['runs']);self.record=doc['target_record'];self.target=doc['target_intent']
+        need(len(self.hids)==6 and OLD_RUN in self.hids,'source_six_history')
+        required={'schema_version','kind','reference386_sha256',
+          'release_manifest','effective_source_commit','native_config','target','intake_db','sdk_root','sdk_files'}
+        need(type(descriptor)is dict and set(descriptor)==required and descriptor['schema_version']==1
+          and descriptor['kind']=='R41_SINGLE_KEYLESS_TEST_ROOT_DESCRIPTOR_V1','source_descriptor_schema')
+        need(descriptor['effective_source_commit']==doc['effective_source_commit'],'source_descriptor_commit')
+        need(descriptor['reference386_sha256']==REFERENCE_PIN['sha256'],'source_fixed386_binding')
+        self.ref=parse(fixed_copy(REFERENCE_NAME,REFERENCE_PIN))
+        need(self.ref['kind']=='ROOT_POSTSTOP_HISTORICAL_REFERENCE_ONLY_NOT_ADMISSION_OR_FRESH_SAMPLE'
+          and self.ref['financial_admission']is False and self.ref['restore_authorized']is False
+          and self.ref['baseline351']=={'bytes':214559,'sha256':BASELINE_SHA},'source_reference386_kind')
+        target=descriptor['target']
+        need(set(target)=={'record_sha256','intent_sha256','prepared_at','archive','public_key_sha256','profile','plan_sha256','journal_schema_sha256'}
+          and target['record_sha256']==sha(canonical(self.record))and target['intent_sha256']==sha(canonical(self.target))
+          and target['prepared_at']==doc['target_prepared_at'],'source_descriptor_target')
+        original_runs=self.ref['all_original_runs']
+        need(len(original_runs)==6 and {v['run_id']for v in original_runs}==self.hids,'source_complete_root_runs')
+        expected={str(BASE/v['run']['record']['package_sha256']/'state'/n)for v in baseline['runs'].values()for n in STATE_NAMES}
+        self.history_refs={v['source']:v for v in self.ref['history_databases']}
+        need(len(self.history_refs)==len(self.ref['history_databases'])==12 and set(self.history_refs)==expected
+          and self.ref['root_consumer_database']['source']==str(BASE/'consumer.sqlite3'),'source_exact13_db')
+        births={(int(pid),tick)for v in self.ref['old_exact_known_pid_births'].values()for pid,tick in v['known_pid_births'].items()}
+        need(births==OLD_KERNEL,'source_actual_four_births')
+        for entry in self.ref['old_units'].values():
+            need(entry['unit']['Restart']=='no'and entry['unit']['Transient']=='yes'
+              and sha(entry['fragment'].encode())==entry['fragment_sha256'],'source_original_transient_restart_no')
+        for name in ('release_manifest','native_config'):_pin_row(descriptor[name])
+        _pin_row(target['archive']);_pin_row(target['profile'])
+        need(target['archive']['bytes']<=50000 and target['profile']['bytes']<=16384,'source_original_intake_profile_bounds')
+        result=parse(fixed_copy(RESULT_NAME,{'bytes':421,'sha256':RESULT_SHA}))
+        need(result['disposition']=='STOP_UNRECONCILED'and result['restore_authorized']is False
+          and result['at']==doc['stop_completed_at'],'source_actual_stop_result')
+        self.stop_at=utc(result['at'])
+    def verify_sources(self):
+        release=RELEASES/self.doc['effective_source_commit']
+        root_tree(release)
+        need(Path(__file__).resolve()==release/'executor/keyless_test_incident_root_source_v1.py','source_provider_exact_release')
+        value=parse(protected(release/'SOURCE_MANIFEST.json',100000,pin=self.d['release_manifest']))
+        files=value.get('files')
+        need(type(files)is dict and set(files)==SOURCE_MEMBERS,'source_exact27_release')
+        for name,row in files.items():
+            root_tree((release/name).parent)
+            protected(release/name,100000,pin={'bytes':row['bytes'],'sha256':row['sha256']})
+        for name,pin in self.doc['effective_code_hashes'].items():
+            need(name in files and files[name]['sha256']==pin,'source_effective_component')
+        # Already imported project modules must be the verified files, not an old alias.
+        for name,module in tuple(sys.modules.items()):
+            if name.split('.')[0]not in('executor','producer'):continue
+            file=getattr(module,'__file__',None)
+            if not file:continue
+            p=Path(file).resolve();rel=p.relative_to(release)if p.is_relative_to(release)else None
+            need(rel is not None and str(rel)in SOURCE_MEMBERS,'source_import_identity')
+        self.N=importlib.import_module('executor.freqtrade_native_supervisor')
+        self.Consumer=importlib.import_module('executor.freqtrade_consumer').Consumer
+        self.contract=importlib.import_module('producer.contract_v1')
+        self.intake=importlib.import_module('executor.intake_v1')
+        client=importlib.import_module('executor.account_native_client')
+        expected=set(client.MODEL_DELETE_SDK_FILES)|SDK_EXTRA
+        need(set(self.d['sdk_files'])==expected,'source_exact_SDK_set')
+        sdk=Path(self.d['sdk_root'])
+        need(sdk.is_relative_to(ROOT/'06_services/freqtrade')and sdk.name=='freqtrade','source_fixed_SDK_root')
+        root_tree(sdk)
+        for rel,row in self.d['sdk_files'].items():
+            protected(sdk/rel,2000000,pin=_pin_row(row))
+            if rel in client.MODEL_DELETE_SDK_FILES:need(row['sha256']==client.MODEL_DELETE_SDK_FILES[rel],'source_original_SDK_pin')
+        return files
+    def old_quiet(self):
+        """Project writer scope only. Never claims global exchange/account absence."""
+        for pid,tick in OLD_KERNEL:
+            try:need(_birth(pid)!=tick,'source_old_PID_reappeared')
+            except FileNotFoundError:pass
+        for rid in self.hids:
+            name='qf-native-'+rid+'.service';u=_unit(name)
+            need(u.get('LoadState')in('not-found','loaded'),'source_old_unit_unknown')
+            need(u.get('ActiveState')in('inactive','failed')and u.get('MainPID')=='0'and u.get('ControlPID')=='0'
+              and not _cgroup_members(name),'source_old_cgroup_not_quiet')
+            if u['LoadState']=='loaded':
+                need(u.get('Restart')=='no'and u.get('Transient')=='yes'and
+                  all(u.get(k)==''for k in('SourcePath','DropInPaths','Triggers','TriggeredBy','OnFailure','PartOf','BindsTo','BoundBy','RequiredBy','WantedBy')),'source_old_restart_source')
+        row=self.ref['old_objects']['old_native_config']
+        oldcfg=parse(fixed_copy(OLD_CONFIG_NAME,{k:row[k]for k in('bytes','sha256')}))
+        need(oldcfg==self.ref['old_native_config_reference'],'source_old_config_reference')
+        need(oldcfg['selected_package_sha256']==OLD_PACKAGE and utc(oldcfg['preflight']['valid_until'])<self.clock()
+          and oldcfg['preflight']['run_id']==OLD_RUN,'source_old_proof_expiry')
+        w=self.ref['expiry_distinctions']['strategy_static_time_literals'];r=self.old['runs'][OLD_RUN]['run']['record']
+        need(w==['2026-10-25T23:10:00Z','2026-10-26T01:10:00Z']and utc(w[1])<self.clock()
+          and self.ref['expiry_distinctions']['package_record_expires_at']==r['expires_at'],'source_old_strategy_window')
+        row=self.ref['old_objects']['old_strategy']
+        raw=protected(BASE/OLD_PACKAGE/'input/strategies/strategy.py',100000,pin={k:row[k]for k in('bytes','sha256')})
+        need(sha(raw)==r['strategy_sha256']and all(v.encode()in raw for v in w),'source_old_strategy_bytes')
+        row=self.ref['old_objects']['old_loaded']
+        protected(BASE/OLD_PACKAGE/'state/loaded_runtime.json',50000,owner=65532,pin={k:row[k]for k in('bytes','sha256')})
+        # Signed package expiry remains its original November date.
+    def inventory_processes(self,allowed):
+        tokens=[v['run']['record']['package_sha256'].encode()for v in self.old['runs'].values()]
+        paths=[p for p in Path('/proc').iterdir()if p.name.isdigit()]
+        need(len(paths)<=8192,'source_process_scan_bound')
+        for p in paths:
+            try:
+                cmd=_proc_read(p/'cmdline');status=(p/'status').read_text()
+                group=(p/'cgroup').read_text()
+            except FileNotFoundError:continue # vanished process is not a live writer
+            uid=next((line.split()[1:]for line in status.splitlines()if line.startswith('Uid:')),None)
+            need(uid is not None,'source_process_UID_unknown')
+            need(not any(t in cmd for t in tokens)and not any(rid in group for rid in self.hids),'source_old_run_new_PID')
+            if uid==['65532']*4:need(int(p.name)in allowed,'source_project_UID_extra_writer')
+            if b'executor.freqtrade_native_supervisor'in cmd:
+                need(int(p.name)in allowed or int(p.name)==os.getpid(),'source_extra_native_supervisor')
+    def root_projection(self,c):
+        dbs=c.execute('PRAGMA database_list').fetchall()
+        need(any(r[1]=='main'and Path(r[2])==BASE/'consumer.sqlite3'for r in dbs),'source_caller_root_connection')
+        logical=dump_connection(c);current={}
+        for row in logical['tables'].get('runs',[]):
+            need(type(row.get('run_id'))is str and row['run_id']not in current,'source_run_identity')
+            current[row['run_id']]=row
+        # Deliberately stricter finite incident: no unknown/unassigned eighth run.
+        need(set(current)==self.hids|{self.record['run_id']},'source_complete_H_union_T')
+        filtered={}
+        for table,rows in logical['tables'].items():
+            values=[]
+            for row in rows:
+                belongs=False
+                if table=='runs':belongs=row['run_id']==self.record['run_id']
+                elif table in('account_gate_intents','order_events'):
+                    body=_json_sql(row['body'])
+                    if body.get('run_id')==self.record['run_id']:
+                        need(body.get('package_sha256')==self.record['package_sha256'],'source_target_root_event_binding');belongs=True
+                if not belongs:values.append(row)
+            filtered[table]=values
+        logical['tables']=filtered
+        ref=self.ref['root_consumer_database']
+        need(logical['schema']==ref['schema']and sha(post_bytes(logical))==ref['POST_logical_sha256'],'source_original_root_preimage_changed')
+        return current
+    def historical(self):
+        result={}
+        for rid,item in self.old['runs'].items():
+            pkg=item['run']['record']['package_sha256']
+            for n in STATE_NAMES:
+                rel=pkg+'/state/'+n;desc=self.history_refs[str(BASE/rel)]
+                need(desc['owner']==65532,'source_historical_owner')
+                with readonly_db(BASE/rel,desc['owner'],historical_quiet=True)as c:data=dump_connection(c)
+                need(data['schema']==desc['schema']and sha(post_bytes(data))==desc['logical_sha256']
+                  and {k:len(v)for k,v in data['tables'].items()}==desc['table_row_counts'],'source_historical_full_logical_changed')
+                if n=='trades.dryrun.sqlite':
+                    want={name:sorted([{k:typed(v)for k,v in r.items()}for r in rows],key=post_bytes)for name,rows in item['tables'].items()}
+                    need(all(data['tables'].get(name)==rows for name,rows in want.items()),'source_baseline_history_changed')
+                    result[rid]=item['tables_sha256']
+        return result
+    def authority(self,c,record):
+        rows=_rows(c,'SELECT run_id,status,prepared_at,record FROM runs WHERE digest=?',(record['package_sha256'],))
+        need(len(rows)==1 and rows[0]['run_id']==record['run_id']and _json_sql(rows[0]['record'])==record
+          and rows[0]['prepared_at']==self.doc['target_prepared_at'],'source_original_authoritative_row')
+        proxy=SimpleNamespace(directory=BASE,db=BASE/'consumer.sqlite3')
+        self.Consumer._check_prepared(proxy,record)
+        intake_path=Path(self.d['intake_db'])
+        need(intake_path==ROOT/'14_ledgers/research_intake_v1/intake.sqlite3','source_fixed_intake')
+        with readonly_db(intake_path,0)as ic:
+            p=_rows(ic,'SELECT status,manifest,archive FROM packages WHERE digest=?',(record['package_sha256'],))
+            key=ic.execute('SELECT pubkey FROM producers WHERE producer=?',(record['producer_id'],)).fetchall()
+        need(len(p)==len(key)==1 and p[0]['status']in('VERIFIED','DRYRUN'),'source_registered_verified_intake')
+        archive=p[0]['archive'];need(isinstance(archive,bytes)and len(archive)==self.d['target']['archive']['bytes']
+          and sha(archive)==self.d['target']['archive']['sha256'],'source_actual_archive')
+        public=key[0][0];need(sha(bytes.fromhex(public))==self.d['target']['public_key_sha256'],'source_registered_public_key')
+        manifest,files=self.intake.unpack(archive);K=self.contract
+        K.validate_manifest(manifest,now=utc(rows[0]['prepared_at']))
+        need(K.canonical(manifest)==p[0]['manifest']and K.identity_hash(manifest)==record['package_sha256']
+          and manifest.get('test')is True,'source_original_manifest')
+        K.verify(manifest,public);self.intake.validate_contents(manifest,files)
+        # Match signed source, never re-sign/change expiry or synthesize prepared bytes.
+        need(sha(files['strategy.py'])==record['strategy_sha256']and sha(files['params.json'])==record['params_sha256']
+          and manifest['expires_at']==record['expires_at'],'source_signed_prepared_binding')
+        # Consumer does not retain the raw profile in /input. Main must custody
+        # the exact original profile here; never invent an input file/path.
+        profile=fixed_copy(TARGET_PROFILE_NAME,self.d['target']['profile'])
+        need(sha(profile)==record['native_profile_sha256'],'source_prepared_profile')
+        original_profile=parse(profile)
+        need(all(original_profile[k]==record['account_gate_scope'][k]for k in
+          ('environment','exchange','account_id','source_commit','signal_ttl_seconds','legacy_run_ids'))
+          and original_profile['support_sha256']==record['daily_support_sha256']
+          and original_profile['legacy_run_ids']==record['account_gate_scope']['legacy_run_ids']
+          and original_profile['signal_ttl_seconds']==record['account_gate_scope']['signal_ttl_seconds']
+          and original_profile['environment']=='TEST'and original_profile['daily_diagnostic']is False,'source_profile_scope')
+        return record
+    def target_runtime(self,c,stage):
+        r=self.record;base=BASE/r['package_sha256'];self.authority(c,r)
+        cfgraw=protected(NATIVE_CONFIG,50000,pin=self.d['native_config'],private=True);cfg=parse(cfgraw)
+        need(set(cfg)=={'selected_package_sha256','limits','preflight'}and cfg['selected_package_sha256']==r['package_sha256']
+          and cfg['limits']['release_root']==str(RELEASES/self.doc['effective_source_commit']),'source_new_config_only_T')
+        proxy=SimpleNamespace(directory=BASE,_authoritative=lambda record:self.authority(c,record))
+        supervisor=self.N.NativeSupervisor(proxy,self.N.NativeLimits(**cfg['limits']),runner=_native_read_command)
+        plan=supervisor.plan(r);need(plan['plan_sha256']==self.d['target']['plan_sha256'],'source_frozen_new_plan')
+        need(sha(canonical(cfg['preflight']))==cfg['limits']['local_preflight_sha256']
+          and cfg['preflight']['run_id']==r['run_id']and cfg['preflight']['plan_sha256']==plan['plan_sha256'],'source_new_proof_binding')
+        if stage=='native_slot':supervisor._preflight(r,plan,cfg['preflight'])
+        inp=base/'input';raw=protected(inp/'config.json',50000,pin={'bytes':(inp/'config.json').stat().st_size,'sha256':r['config_sha256']})
+        config=parse(raw);keys=[k for k in('key','secret','password','uid')if config.get('exchange',{}).get(k)]
+        need(config.get('dry_run')is True and not keys and config.get('order_types',{}).get('stoploss_on_exchange')is False,'source_keyless_actual_config')
+        need(config.get('exchange',{}).get('pair_whitelist')==r['pairs'],'source_actual_pair')
+        unit=supervisor._inspect(plan['unit'])
+        if stage=='native_slot'and unit is None:
+            status=c.execute('SELECT status FROM runs WHERE run_id=?',(r['run_id'],)).fetchone()
+            need(status is not None and status[0]=='PREPARED'and all(not(base/'state'/name).exists()for name in
+              ('loaded_runtime.json','trades.dryrun.sqlite','entry_attempts.sqlite3','account_request.json')),'source_slot_never_started')
+            for table in('order_events','account_gate_intents'):
+                need(not any(_json_sql(x[0]).get('run_id')==r['run_id']for x in c.execute('SELECT body FROM '+table)),
+                  'source_slot_root_execution_exists')
+            self.inventory_processes(set());return {'allowed_pids':set(),'config':config,'prepared':True,'loaded':False,'identity':None}
+        supervisor._verify_unit(unit,plan)
+        pid=int(unit['MainPID']);birth=_birth(pid)
+        members=_cgroup_members(plan['unit']);need(pid in members and len(members)<=supervisor.limits.pids,'source_target_members')
+        loaded_raw=protected(base/'state/loaded_runtime.json',50000,owner=65532);loaded=parse(loaded_raw)
+        hb=parse(protected(base/'state/guardian_heartbeat.json',50000,owner=65532))
+        need(all(loaded.get(k)==r[k]for k in('run_id','package_sha256','strategy_class','strategy_sha256','params_sha256','params_mode'))
+          and loaded.get('freqtrade_version')=='2026.9'and loaded.get('dry_run')is True
+          and loaded.get('exchange_credentials_present')is False
+          and loaded.get('account_gate_config_sha256')==r['account_gate_config_sha256']
+          and loaded.get('account_gate_source_commit')==r['account_gate_scope']['source_commit']
+          and loaded.get('daily_support_sha256')==r['daily_support_sha256']
+          and loaded.get('account_execution_role')==r['account_execution_role'],'source_loaded_binding')
+        matches=[]
+        for member in members:
+            p=Path('/proc')/str(member);status=dict(x.split(':',1)for x in(p/'status').read_text().splitlines()if ':'in x)
+            cmd=_proc_read(p/'cmdline').rstrip(b'\0').split(b'\0')
+            if cmd==[supervisor.limits.python_entry.encode(),b'-B',b'/input/qf_runtime_bootstrap.py']:
+                need([int(v)for v in status['Uid'].split()]==[65532]*4 and int(status['CapEff'],16)==0
+                  and int(status['CapPrm'],16)==0 and status['NoNewPrivs'].strip()=='1'
+                  and int(status['NSpid'].split()[-1])==loaded['pid']==hb['pid']
+                  and _birth(member)==loaded['process_start_ticks']==hb['process_start_ticks']
+                  and os.readlink(p/'ns/pid')!=os.readlink('/proc/1/ns/pid'),'source_bootstrap_kernel_binding')
+                matches.append(member)
+        need(len(matches)==1 and hb.get('run_id')==r['run_id']and 0<=(self.clock()-utc(hb['at'])).total_seconds()<=30,'source_bootstrap_heartbeat')
+        self.inventory_processes(members)
+        need(_birth(pid)==birth and supervisor._inspect(plan['unit'])==unit,'source_target_identity_changed')
+        return {'allowed_pids':members,'config':config,'prepared':True,'loaded':True,'heartbeat_at':hb['at'],
+          'identity':{'unit':unit,'pid':pid,'birth':birth,'bootstrap':matches[0],
+            'bootstrap_birth':loaded['process_start_ticks'],'loaded_sha256':sha(loaded_raw)}}
+    def target_journal(self):
+        r=self.record;state=BASE/r['package_sha256']/'state'
+        with readonly_db(state/'trades.dryrun.sqlite',65532)as c:
+            # Unsorted SELECT order matches original collect_native's snapshot encoding.
+            tables={n:_rows(c,'SELECT * FROM '+n+' LIMIT 5001')for n in('trades','orders')}
+        need(all(len(v)<=5000 for v in tables.values()),'source_native_table_bound')
+        snapshot=sha(json.dumps(tables,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode())
+        with readonly_db(state/'entry_attempts.sqlite3',65532)as c:journal=dump_connection(c)
+        need(sha(post_bytes(journal['schema']))==self.d['target']['journal_schema_sha256'],'source_target_journal_schema')
+        need(set(journal['tables'])=={'signals','order_bindings','account_native_requests','account_native_cancel_terminal'},'source_target_exact_journal_tables')
+        requests=journal['tables']['account_native_requests'];signals=journal['tables']['signals'];bindings=journal['tables']['order_bindings']
+        need(len(requests)<=1 and len(signals)<=1 and len(bindings)<=64,'source_target_finite_journal')
+        req=requests[0]if requests else None
+        expected_key=sha((r['run_id']+'|'+self.target['pair']+'|'+self.target['signal_at']+'|long').encode())
+        need(all(s['key']==expected_key for s in signals),'source_other_signal')
+        if req:
+            need(req['client_id']==self.target['client_order_id']and _json_sql(req['body'])==self.target
+              and req['phase']in('REQUESTED','ARMED','CREATE_ATTEMPTED','ORDER_RETURNED','UNKNOWN','ABORTED_BEFORE_CREATE')
+              and(req['order_id']is None or str(req['order_id']).startswith('dry_run_')),'source_unique_worker_request')
+        else:need(not signals and not bindings and not tables['trades']and not tables['orders'],'source_absent_request_has_execution')
+        entries=[]
+        for b in bindings:
+            need(b['pair']==self.target['pair']and b['kind']in('ENTRY','EXIT')and str(b['order_id']).startswith('dry_run_'),'source_worker_order_binding')
+            if b['kind']=='ENTRY':
+                need(b['signal_at']==self.target['signal_at'],'source_entry_signal_binding');entries.append(b)
+        need(len(entries)<=1,'source_multiple_entry_dispatch')
+        # New exposure may only originate from this one journal. Native rows
+        # before REQUESTED, an unbound extra order, or a second trade are UNKNOWN.
+        need(len(tables['trades'])<=1,'source_multiple_target_trades')
+        native_ids=[]
+        for order in tables['orders']:
+            need(len(tables['trades'])==1 and order['ft_trade_id']==tables['trades'][0]['id']
+              and order['ft_pair']==self.target['pair']and str(order['order_id']).startswith('dry_run_'),'source_target_native_order')
+            native_ids.append(str(order['order_id']))
+        need(len(native_ids)==len(set(native_ids))and set(native_ids)<={str(b['order_id'])for b in bindings},'source_unbound_native_order')
+        if req and req['phase']=='REQUESTED':
+            need(not signals and not bindings and not tables['trades']and not tables['orders']and req['order_id']is None,
+              'source_REQUESTED_already_executed')
+        for cancel in journal['tables']['account_native_cancel_terminal']:
+            need(req is not None and cancel['client_id']==self.target['client_order_id']and cancel['order_id']==req['order_id'],'source_cancel_target')
+        p=state/'account_request.json'
+        local_body=None if req is None else _json_sql(req['body']);phase=None if req is None else req['phase']
+        if p.exists():
+            body=parse(protected(p,16384,owner=65532))
+            need(set(body)=={'schema_version','intent'}and body['schema_version']==1 and body['intent']==self.target,'source_request_file_binding')
+            # Preserve the original file-before-SQL-commit boundary. This is
+            # neither absent nor REQUESTED and can never authorize a permit.
+            if req is None:local_body=body['intent'];phase='WAIT_LOCAL_COMMIT'
+        else:need(req is None,'source_journal_request_file_missing')
+        return {'target_snapshot_sha256':snapshot,'local_request_body':local_body,
+          'local_phase':phase,'local_order_id':None if req is None else req['order_id'],
+          'signal_consumed':bool(signals),'native_dispatches':entries}
+    def capture(self,c,record,stage):
+        started=self.clock();begin=time.monotonic()
+        need(stage in STAGES and record==self.record and self.stop_at<=started,'source_capture_binding')
+        if stage in('reserve','begin_submit','revalidate'):need(c.in_transaction,'source_existing_Root_transaction')
+        files=self.verify_sources();self.old_quiet();self.root_projection(c);before=self.historical()
+        runtime=self.target_runtime(c,stage)
+        journal=({'local_phase':'NOT_STARTED','local_request_body':None,'local_order_id':None,
+          'signal_consumed':False,'native_dispatches':[]}if stage=='native_slot'and not runtime['loaded']else self.target_journal())
+        self.old_quiet();after=self.historical();self.root_projection(c)
+        final_runtime=self.target_runtime(c,stage)
+        need(final_runtime['identity']==runtime['identity']and final_runtime['config']==runtime['config'],'source_runtime_changed_during_capture')
+        if runtime['loaded']:
+            final_journal=self.target_journal()
+            committed=(journal['local_phase']=='WAIT_LOCAL_COMMIT'and final_journal['local_phase']=='REQUESTED'
+              and journal['local_order_id']is None and journal['signal_consumed']is False and journal['native_dispatches']==[]
+              and {**journal,'local_phase':'REQUESTED'}==final_journal)
+            need(final_journal==journal or committed,'source_target_changed_during_capture')
+            journal=final_journal
+        need(before==after,'source_history_double_read')
+        ended=self.clock();need(started<=ended and(ended-started).total_seconds()<=20 and time.monotonic()-begin<=20,'source_capture_age')
+        if final_runtime['loaded']:
+            need(0<=(ended-utc(final_runtime['heartbeat_at'])).total_seconds()<=30,'source_final_heartbeat_age')
+        facts={'sampled_at':stamp(ended),'stop_result_sha256':RESULT_SHA,'old_kernel_reappeared':[],
+          'old_run_cgroup_members':[],'old_restart_sources':[],'history_tables':after,
+          'actual_config_dry_run':runtime['config']['dry_run'],'actual_runmode':'DRY_RUN',
+          'credential_keys_present':[],'external_order_sources':[],'sdk_pins_verified':True,
+          'effective_source_commit':self.doc['effective_source_commit'],
+          'effective_code_hashes':{k:files[k]['sha256']for k in self.doc['effective_code_hashes']},
+          'target_prepared_source_verified':runtime['prepared'],'target_record_config_loaded':runtime['loaded'],
+          'target_stoploss_on_exchange':runtime['config']['order_types']['stoploss_on_exchange'],**journal}
+        return facts
+
+def build_root_provider(consumer,doc):
+    need(DESCRIPTOR_PIN_NAME==PIN_NAME and os.geteuid()==0,'source_provider_NOT_FROZEN')
+    need(Path(consumer.directory)==BASE and Path(consumer.db)==BASE/'consumer.sqlite3','source_original_consumer_only')
+    d=CONTROL.lstat();need(CONTROL.resolve(strict=True)==CONTROL and stat.S_ISDIR(d.st_mode)and d.st_uid==0 and not d.st_mode&0o022,'source_old_control')
+    pin=protected(CONTROL/PIN_NAME,65,private=True).decode().strip()
+    need(re.fullmatch('[0-9a-f]{64}',pin),'source_descriptor_pin')
+    raw=protected(CONTROL/DESCRIPTOR_NAME,100000,private=True);need(sha(raw)==pin,'source_descriptor_changed')
+    descriptor=parse(raw);baseline=parse(read_original_baseline(BASELINE_SHA))
+    return RootProvider(consumer,doc,descriptor,baseline)
+

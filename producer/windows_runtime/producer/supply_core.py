@@ -297,7 +297,7 @@ def keep_validation_options(root, state, rules, data):
     for job in sorted(state["supply"]["jobs"], key=lambda j: int(j["item"])):
         # Continuing development feedback may not select against the original
         # final holdout. Qualification needs its own untouched validation.
-        if job.get("continuing_plan_id") or job.get("research_purpose") == "DEVELOPMENT_ONLY":
+        if job.get("cost_context") or job.get("continuing_plan_id") or job.get("research_purpose") == "DEVELOPMENT_ONLY":
             continue
         if job.get("input_version") or job.get("stage") != "IS" or job.get("status") != "PACKAGED":
             continue
@@ -398,6 +398,12 @@ def _finish_intent(root, state):
     if not intent:
         return
     for c in intent["batch"]["candidates"]:
+        if c.get("cost_context"):
+            import cost_application_runtime_v1 as Cost
+            text = Cost.emit(root, c)
+            if digest(text) != c["strategy_sha256"]:
+                raise ValueError("cost_original_strategy_changed")
+            continue
         if "pair_context_id" in c or "pair_context_manifest_sha256" in c:
             import input_versions as I
             I.resolve(root, dict(c, stage="IS"))

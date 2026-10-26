@@ -33,6 +33,8 @@ class NativeAccountRoot:
     def __init__(self,consumer,record,*,worker_uid=65532,clock=None):
         self.consumer,self.record=consumer,record;self.cfg=record['account_gate_scope']
         self.uid=worker_uid;self.clock=clock or (lambda:datetime.now(timezone.utc))
+        from executor.keyless_test_incident_v1 import load_optional
+        self.incident=load_optional(consumer,record)
         self.entry_mode=self.cfg.get('entry_mode','DAILY')
         role_ok=(self.entry_mode=='DAILY' and record.get('daily_execution_role')=='OWNER_DAILY_DIAGNOSTIC'
             or self.entry_mode=='STRATEGY' and record.get('account_execution_role')=='ORIGINAL_STRATEGY' and 'daily_config_sha256' not in record)
@@ -41,13 +43,14 @@ class NativeAccountRoot:
              and self.cfg['adapter_status'] in ('TEST_DAILY_NATIVE_BRIDGE_V1','TEST_NATIVE_SHARED_BRIDGE_V2'),'account_original_TEST_daily_only')
         policy={**POLICY,'signal_ttl_seconds':self.cfg['signal_ttl_seconds']}
         self.gate=AccountGate(consumer.db,environment='TEST',exchange=self.cfg['exchange'],
-                              account_id=self.cfg['account_id'],policy=policy,clock=self.clock)
+                              account_id=self.cfg['account_id'],policy=policy,clock=self.clock,incident=self.incident)
         self.owner=Path(consumer.db).stat().st_uid
         self.base=Path(consumer.directory)/record['package_sha256']
     def _record_scope(self,r):
         cfg=r.get('account_gate_scope')
         return None if cfg is None else encoded([cfg[k] for k in ('environment','exchange','account_id')])
     def full_scope(self,current_snapshot,current_control,quote_source,*,collector=collect_native,quotes=None):
+        if self.incident is not None:return self.incident.full_scope(self,current_snapshot,current_control,quote_source,collector,quotes)
         now=self.clock();day=now.date().isoformat();root=Path(self.consumer.directory)
         with closing(connect_ro(self.consumer.db,self.owner)) as c:
             rows=c.execute('SELECT run_id,status,record FROM runs ORDER BY run_id LIMIT 129').fetchall()
@@ -221,6 +224,7 @@ class NativeAccountRoot:
     def reconcile(self,bundle):
         with self.gate.tx() as c:
             held=[json.loads(r[0]) for r in c.execute("SELECT body FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(self.gate.scope,))]
+        if self.incident is not None:held=self.incident.reconcile_targets(self,held,bundle)
         scope_flat=all(not any(bool(t['is_open']) for t in item['snapshot']['trades'])
                        and not any(bool(o['ft_is_open']) for o in item['snapshot']['orders'])
                        for item in bundle.values())
@@ -282,14 +286,21 @@ class NativeAccountRoot:
         self.reconcile(bundle)
         request_path=self.base/'state/account_request.json'
         state={'scope':self.gate.scope,'observed_at':observation['observed_at'],'source_sha256':observation['source_sha256'],
-            'scope_run_ids':list(bundle),'equity':observation['equity'],'day_start_equity':account['day_start_equity'],
+            'scope_run_ids':(sorted(self.incident.hids|{self.record['run_id']}) if self.incident is not None else list(bundle)),'equity':observation['equity'],'day_start_equity':account['day_start_equity'],
             'peak_equity':account['peak_equity'],'risk_day_utc':account['risk_day'],
             'day_halt':account['day_halt'],'drawdown_halt':account['drawdown_halt'],'live_enabled':False}
+        if self.incident is not None:
+            required={'risk_kind','historical_reconciliation','native_history_reconciled','incident_held_notional',
+              'base_policy_source_commit','effective_source_commit','target_dispatch_state','incident_new_entries_allowed','incident_request_offer'}
+            need(required<=set(account) and account['risk_kind']=='KEYLESS_TEST_SINGLE_INCIDENT_R3'
+              and type(account['incident_new_entries_allowed']) is bool,'incident_complete_account_projection')
+            state.update({k:account[k] for k in required})
         if not request_path.exists():return state
         req=read_fixed(request_path,self.uid);need(set(req)=={'schema_version','intent'} and type(req['schema_version']) is int and req['schema_version']==1,'account_request_schema')
         body=req['intent'];need(type(body) is dict and body.get('run_id')==self.record['run_id']
             and body.get('package_sha256')==self.record['package_sha256'] and body.get('execution_version')==self.cfg['source_commit'],
             'account_request_runtime_binding')
+        if self.incident is not None:need(body==self.incident.target,'incident_one_frozen_signal_only')
         local,native=self.worker_row(bundle[self.record['run_id']],body['client_order_id'])
         if local is None:
             # Request file can become visible before the original SQLite

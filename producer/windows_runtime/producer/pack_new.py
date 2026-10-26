@@ -247,10 +247,11 @@ def _pair_ref(result):
 
 def build_files(root, result, param):
     import input_versions as I
+    import cost_application_runtime_v1 as Cost
     context = I.resolve(root, {"input_version": result.get("input_binding", {}).get("input_version"),
                                "historical_version": result.get("input_binding", {}).get("historical_version"),
                                "candidate_hash": result.get("candidate_hash"),
-                               "timerange": result["timerange"], **_pair_ref(result)})
+                               "timerange": result["timerange"], **_pair_ref(result), **Cost.result_context(result)})
     rules, cfg = context["rules"], context["config"]
     data = result.get("input_binding", {}).get("data_sha256")
     if not data:
@@ -293,9 +294,10 @@ def package(root, item, param, signer=None):
     validate_result(result, item, param)
     bound = result.get("input_binding", {})
     import input_versions as I
+    import cost_application_runtime_v1 as Cost
     context = I.resolve(root, {"input_version": bound.get("input_version"),
                                "historical_version": bound.get("historical_version"),
-                               "candidate_hash": result.get("candidate_hash"), "timerange": result["timerange"], **_pair_ref(result)})
+                               "candidate_hash": result.get("candidate_hash"), "timerange": result["timerange"], **_pair_ref(result), **Cost.result_context(result)})
     if (bound.get("config_sha256") != S.file_hash(context["config_path"])
             or bound.get("evaluation_sha256") != S.digest(context["rules"])):
         raise ValueError("research_configuration_or_rules_changed")
@@ -312,6 +314,15 @@ def package(root, item, param, signer=None):
                 and isinstance(metrics.get("Profit factor"), (int,float)) and metrics["Profit factor"] >= rule.get("min_profit_factor", 1.05)
                 and isinstance(metrics.get("Absolute drawdown"), (int,float)) and metrics["Absolute drawdown"] <= rule.get("max_drawdown_abs_usdt", 50))
         import result_delivery as D
+        if bound.get("cost_context"):
+            import copy
+            expected = copy.deepcopy(result)
+            Cost.attach(expected, context)
+            if expected != result:
+                raise ValueError("cost_result_comparison_changed")
+            if pdir.exists() or outpath.exists() or not D.use_light(root,result["candidate_hash"]):
+                raise BlockingIOError("cost_only_original_result_delivery_required_no_trading_package")
+            return D.queue(root,item,param,result,"KEEP" if keep else "TEST")
         # Old signed packages/outboxes always take their original recovery path.
         if not pdir.exists() and not outpath.exists() and D.use_light(root, result.get("candidate_hash")):
             return D.queue(root, item, param, result, "KEEP" if keep else "TEST")
