@@ -568,6 +568,12 @@ def state_runtime_component(repo, commit):
 
 def cost_runtime_component(repo, commit):
     """Fixed loop CAS plus two new receive-only cost helpers; no cost adoption."""
+    if type(commit) is not str or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("fixed_commit_required")
+    repo = Path(repo).resolve(strict=True)
+    if subprocess.check_output(["git", "--no-replace-objects", "cat-file", "-t", commit],
+                               cwd=repo, stderr=subprocess.PIPE).strip() != b"commit":
+        raise ValueError("runtime_component_commit_required")
     if _cost_application_template(repo, commit) is not None:
         return _cost_application_component(repo, commit, "cost")
     return _bounded_runtime_component(repo, commit, kind="cost_runtime_v1")
