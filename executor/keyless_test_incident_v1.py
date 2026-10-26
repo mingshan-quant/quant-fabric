@@ -120,7 +120,11 @@ class IncidentContract:
                 old=self.history[r['run_id']]['run']
                 need(parsed(r['record'])==parsed(old['record']) and r['status']==old['status'] and r['prepared_at']==old['prepared_at'],'incident_history_run_unchanged')
             else:
-                allowed=('PREPARED','STARTING','RUNNING') if stage=='native_slot' else ('RUNNING',)
+                # First real observe occurs before serve promotes STARTING to RUNNING.
+                # Only view may inspect STARTING; check() still requires the full
+                # loaded child/provider facts. Transaction checkpoints stay RUNNING.
+                allowed=(('PREPARED','STARTING','RUNNING') if stage=='native_slot'
+                         else ('STARTING','RUNNING') if stage=='view' else ('RUNNING',))
                 need(r['status'] in allowed and r['prepared_at']==self.doc['target_prepared_at'] and parsed(r['record'])==record,'incident_target_authoritative')
         scopes=rows(c,'SELECT body,policy_hash,scope FROM account_gate_scope WHERE scope=?',(SCOPE,))
         need(scopes==[self.scope_row],'incident_original_basis_unchanged')
