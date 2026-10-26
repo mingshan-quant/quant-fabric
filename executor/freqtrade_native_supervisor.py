@@ -443,6 +443,7 @@ class NativeSupervisor:
     def observe_once(self, record, *, quote_source=public_quotes, collector=collect_native,
                      controller=risk_control):
         """No unbounded JSON read; a fresh file alone cannot sign RUNNING."""
+        self._warm_health_pending=None
         record = self.consumer._authoritative(record)
         base = self.consumer.directory/record["package_sha256"]
         gate, snapshot = base/"control/entry_gate.json", None
@@ -526,11 +527,20 @@ class NativeSupervisor:
                 account_adapter = NativeAccountRoot(self.consumer,record,worker_uid=self.limits.uid)
                 account = account_adapter.update(
                     snapshot,value,quote_source,collector=collector,quotes=quotes)
+                if account_adapter.incident is not None:
+                    capacity=value.get('capacity_blocker')
+                    value=account_adapter.final_incident_control()
+                    if capacity:
+                        value['capacity_blocker']=capacity;value['new_entries_allowed']=False
+                if account_adapter.incident is not None and getattr(account_adapter.incident,'recovering',False):
+                    self._warm_health_pending=account_adapter.incident
                 value['account_gate'] = account
                 from executor.keyless_test_incident_v1 import native_incident_entry_allowed
                 value['new_entries_allowed'] = (value['new_entries_allowed']
                     and not account['day_halt'] and not account['drawdown_halt']
                     and native_incident_entry_allowed(account_adapter, account))
+            if 'account_gate_scope' in record and account_adapter.incident is not None:
+                account_adapter.incident.final_sample_fresh()
         except Exception as exc:
             now = datetime.now(timezone.utc)
             reason = str(exc) if isinstance(exc, ContractError) and re.fullmatch(r"[a-z0-9_]{1,90}", str(exc)) else (
@@ -540,8 +550,10 @@ class NativeSupervisor:
                 valid_until=(now+timedelta(seconds=15)).isoformat().replace("+00:00", "Z"),
                 reconciliation="UNKNOWN_OR_FAILED", new_entries_allowed=False, reason=reason)
             snapshot = None
-            with self.consumer.connect() as c:
-                c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?", (record["package_sha256"],))
+            from executor.keyless_test_incident_v1 import FinalSampleExpired
+            if not isinstance(exc,FinalSampleExpired):
+                with self.consumer.connect() as c:
+                    c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?", (record["package_sha256"],))
         _atomic(gate, value)
         if snapshot is not None and value.get("reconciliation") == "PASS" and not cost_buffer_bad:
             try:
@@ -568,6 +580,12 @@ class NativeSupervisor:
         No stop/kill/restart command exists here. Supervisor exit lets the original
         15s gate expire while the bot keeps native exits/reconciliation running.
         """
+        from executor.keyless_test_incident_v1 import load_optional
+        original_record=self.consumer._authoritative(record)
+        warm_contract=load_optional(self.consumer,original_record)
+        warm_mode=warm_contract is not None and getattr(warm_contract,'warm',False)
+        if warm_mode:record=original_record
+        warm_health_attempted=False
         base = self.consumer.directory/record["package_sha256"]
         fault = base/"control/native_supervisor_fault.json"
         proof_hash = sha256(_json(local_preflight))
@@ -577,6 +595,7 @@ class NativeSupervisor:
             try:
                 row = self._inspect("qf-native-"+record["run_id"]+".service")
                 if row is None or row.get("ActiveState") != "active":
+                    _need(not warm_mode,"native_warm_same_child_missing_no_start")
                     if failures >= 2:
                         self.observe_once(record)  # still closes gate / reads retained ledger
                         stop_event.wait(5)
@@ -591,8 +610,28 @@ class NativeSupervisor:
                 result = self.observe_once(record)
                 if (result["native_snapshot"] is not None
                         and result["control"]["reconciliation"] == "PASS"):
-                    with self.consumer.connect() as c:
-                        c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (record["package_sha256"],))
+                    pending=getattr(self,'_warm_health_pending',None)
+                    if warm_mode and pending is not None:
+                        _need(not warm_health_attempted,'native_warm_health_attempt_already_used')
+                        warm_health_attempted=True
+                        # The existing serve writer is the sole status transition.
+                        # No start, proof refresh, journal write or money mutation.
+                        lock_path=self.consumer.directory/"single_bot.lock"
+                        _need(lock_path.resolve(strict=True)==lock_path,'native_warm_original_lock')
+                        with os.fdopen(os.open(lock_path,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC),'rb')as lock:
+                            lock_stat=os.fstat(lock.fileno())
+                            _need(stat.S_ISREG(lock_stat.st_mode) and lock_stat.st_uid==os.geteuid()
+                              and lock_stat.st_nlink==1 and not lock_stat.st_mode&0o022,'native_warm_original_lock')
+                            fcntl.flock(lock.fileno(),fcntl.LOCK_EX)
+                            with self.consumer.connect()as c:
+                                c.execute("BEGIN IMMEDIATE")
+                                with pending.health_promotion(c,record):
+                                    changed=c.execute("UPDATE runs SET status='RUNNING' WHERE digest=? AND status='UNVERIFIED'",
+                                      (record['package_sha256'],)).rowcount
+                                    _need(changed==1,'native_warm_exact_status_CAS')
+                    elif not warm_mode:
+                        with self.consumer.connect() as c:
+                            c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (record["package_sha256"],))
             except Exception as exc:
                 # Sanitized fixed fault, no command output or credentials.
                 reason = str(exc) if isinstance(exc, ContractError) and re.fullmatch(r"[a-z0-9_]{1,90}", str(exc)) else "native_supervisor_exception"

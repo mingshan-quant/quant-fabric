@@ -5,6 +5,10 @@ on:
       - 'producer/**'
       - 'executor/**'
       - 'tests/test_r44_node_runtime.py'
+      - 'tools/r44_stopped098_authority.py'
+      - 'tests/test_final_sample.py'
+      - 'tests/test_warm_compat.py'
+      - 'tests/test_warm_authority.py'
       - 'tests/r44_linux_engine_smoke.py'
       - 'tests/fixtures/r44/**'
       - 'tests/test_research_contract_v1.py'
@@ -208,6 +212,9 @@ jobs:
           /usr/bin/python3 -I -B tests/test_r41_input_support_closure.py -v
           PYTHONPATH=.:tests /usr/bin/python3 -B -m unittest -v test_r41_incident_request_gate test_r41_incident_root_source test_r41_incident_starting_view
           PYTHONPATH=.:tests /usr/bin/python3 -B -m unittest -v test_r40_account_native_bridge test_r40_ordinary_account_bridge test_r40_cancel_terminal test_r40_model_delete_terminal test_r40_cancel_terminal_counterexample test_r40_prepare_native_bridge test_r40_readonly_probe test_native_userns_owner
+          /usr/bin/python3 -I -B tests/test_final_sample.py -v
+          /usr/bin/python3 -I -B tests/test_warm_compat.py -v
+          /usr/bin/python3 -I -B tests/test_warm_authority.py -v
       - name: Optional bounded engineering handoff; no source execution or approval
         run: |
           /usr/bin/python3 -I -B tests/test_engineering_source_v1.py -v

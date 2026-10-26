@@ -99,7 +99,8 @@ class Fixture(unittest.TestCase):
         with patch.object(I,'BASELINE_SHA',self.doc['baseline_sha256']):
             self.contract=I.IncidentContract(self.raw,self.doc,self.provider,clock=self.clock)
         self.consumer=types.SimpleNamespace(db=self.db,directory=self.base)
-        self.quotes={'ETH/USDT:USDT':{'mark':'2320','observed_at':stamp(self.now)}}
+        self.quotes={'ETH/USDT:USDT':{'mark':'2320','observed_at':stamp(self.now),
+            'collected_at':stamp(self.now),'raw_sha256':hashlib.sha256(b'SYNTHETIC_ETH_QUOTE_NO_HTTP').hexdigest()}}
 
     def tearDown(self):self.tmp.cleanup()
 
