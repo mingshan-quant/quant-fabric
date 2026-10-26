@@ -70,6 +70,12 @@ def collect(bucket, reader, run, observation, tables):
                 R.need(len(R.encoded(compact)) <= MAX_COMPACT,"projection_compact_bound")
                 bucket["quote_v2_items"].setdefault(ref["reference_id"],compact)
         bucket["quote_v2_state"] = "SOURCE_ONLY_NOT_APPLIED" if counts else "WAIT_NO_CAUSAL_SAMPLE"
+        # The original reader already verified this exact current native
+        # snapshot. A complete Root seal is separate from every row's readiness.
+        from executor.cost_window_seal_v1 import project
+        closed = project(store,run,observation,tables)
+        if closed is not None:
+            bucket.setdefault("quote_v2_closed_windows",{})[store.policy] = closed
     except Exception:
         # Preserve old v1 bucket/results even when this source has a bad row.
         bucket["quote_v2_state"] = "WAIT_SOURCE_OR_CAPACITY"
@@ -78,7 +84,7 @@ def collect(bucket, reader, run, observation, tables):
 def attach(doc,bucket,compressed,fits,previous=None):
     for key in KEYS: doc.pop(key,None)
     if bucket is None:
-        optional = previous or {}
+        optional = deepcopy(previous or {})
     elif "quote_v2_state" not in bucket:
         return "OPTIONAL_NOT_PRESENT"
     else:
@@ -95,9 +101,24 @@ def attach(doc,bucket,compressed,fits,previous=None):
                 "MIXED_SEE_PER_REFERENCE" if any(proven) else "UNKNOWN",
             "failed":bool(bucket.get("quote_v2_failed"))}}
     if not optional: return "OPTIONAL_NOT_PRESENT"
+    closed = list(bucket.get("quote_v2_closed_windows",{}).values()) if bucket is not None else optional.get(KEYS[1],{}).pop("closed_windows",[])
+    optional.get(KEYS[1],{}).pop("closed_window_state",None)
     candidate = {**doc,**optional}
     if len(optional.get(KEYS[0],[])) <= R.MAX_EVENTS and fits(candidate,compressed):
-        doc.update(optional);return "V2_SOURCE_FITS"
+        doc.update(optional)
+        if closed:
+            augmented = deepcopy(optional)
+            augmented[KEYS[1]]["closed_windows"] = closed
+            augmented[KEYS[1]]["closed_window_state"] = "ROOT_SEALED_SOURCE_ONLY_NOT_AUTHORIZATION"
+            if len(closed) <= R.MAX_WINDOWS and fits({**doc,**augmented},compressed):
+                doc.update(augmented)
+            else:
+                # No subset of seal members and no lost old v2/v1 rows.
+                wait = deepcopy(optional)
+                wait[KEYS[1]]["closed_windows"] = []
+                wait[KEYS[1]]["closed_window_state"] = "WAIT_CLOSED_WINDOW_RESPONSE_CAPACITY"
+                if fits({**doc,**wait},compressed): doc.update(wait)
+        return "V2_SOURCE_FITS"
     wait = {KEYS[0]:[],KEYS[1]:{"state":"WAIT_STATUS_RESPONSE_CAPACITY",
         "cost_application":"NOT_APPLIED","coverage":"NOT_DELIVERED_NO_TRUNCATION"}}
     if fits({**doc,**wait},compressed): doc.update(wait)

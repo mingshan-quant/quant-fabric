@@ -39,6 +39,12 @@ def need(ok, reason):
     if not ok:
         raise CostError("cost_quote_store_" + reason)
 
+def utc_epoch_ns(value):
+    """Exact UTC microseconds to nanoseconds; never float timestamp math."""
+    delta = value.astimezone(timezone.utc) - datetime(1970,1,1,tzinfo=timezone.utc)
+    return ((delta.days*86400 + delta.seconds)*1_000_000 + delta.microseconds)*1000
+
+
 def encoded(value):
     return Q.canonical(value) + b"\n"
 
@@ -109,16 +115,28 @@ def configuration(base, run, *, require_pairs=True):
         need(not cfg.is_symlink(), "config_symlink")
         return None
     value, raw = read_json(cfg, uid, MAX_CONFIG)
-    need(type(value) is dict and set(value) == {"schema_version","enabled","window","units"}
+    original_keys = {"schema_version","enabled","window","units"}
+    need(type(value) is dict and set(value) in (original_keys, original_keys | {"decision_rule_sha256"})
          and type(value["schema_version"]) is int and value["schema_version"] == 2
          and type(value["enabled"]) is bool and value["units"] is None, "config")
+    if "decision_rule_sha256" in value:
+        need(type(value["decision_rule_sha256"]) is str and HEX.fullmatch(value["decision_rule_sha256"]),"config_rule_hash")
     if not value["enabled"]:
         return None
     w = Q._window(value["window"])
     # Filesystem witness is local protected-config evidence, not a market clock
     # or a signed source. A late-created policy cannot authorize old fills.
-    written = datetime.fromtimestamp(cfg.stat().st_mtime, timezone.utc)
-    need(Q.stamp(w["frozen_at"]) <= written <= Q.stamp(w["starts_at"]), "config_not_future_frozen")
+    if "decision_rule_sha256" in value:
+        # Only the new Rule experiment adds physical creation/change custody;
+        # original four-key configurations retain their exact prior semantics.
+        custody = cfg.stat()
+        frozen_ns = utc_epoch_ns(Q.stamp(w["frozen_at"]))
+        start_ns = utc_epoch_ns(Q.stamp(w["starts_at"]))
+        need(frozen_ns <= custody.st_mtime_ns < start_ns
+             and frozen_ns <= custody.st_ctime_ns < start_ns,"config_rule_not_physically_pre_window")
+    else:
+        written = datetime.fromtimestamp(cfg.stat().st_mtime, timezone.utc)
+        need(Q.stamp(w["frozen_at"]) <= written <= Q.stamp(w["starts_at"]), "config_not_future_frozen")
     need(run.get("mode") == "DRYRUN" and all(w[k] == run.get(k) for k in
         ("run_id","package_sha256","strategy_class")), "run_binding")
     if require_pairs:
@@ -177,6 +195,10 @@ class Observer:
                 if path.name in ("policy.json", "policy.json.tmp"):
                     s = checked(path,self.uid); need(s.st_size <= MAX_CONFIG,"policy_bound");total += s.st_size
                     continue
+                if path.name in ("seal.json", "seal.json.tmp"):
+                    from executor.cost_window_seal_v1 import MAX_SEAL
+                    s = checked(path,self.uid); need(0 < s.st_size <= MAX_SEAL,"seal_bound");total += s.st_size
+                    continue
                 need(path.name in PARTS,"partition")
                 checked(path,self.uid,directory=True)
                 limit,count,suffix = PARTS[path.name]
@@ -202,6 +224,9 @@ class Observer:
                 return
             if old == raw:
                 return
+        # Identical immutable reads above may resume normal observation;
+        # a seal permits no changed/new cost bytes, including pending writes.
+        need(not (self.window_dir/"seal.json").exists(),"sealed_window_no_writes")
         total,counts = self.inventory()
         target = path.with_name(path.name+".tmp")
         pending = target.exists()
@@ -232,6 +257,7 @@ class Observer:
         sample = Q.capture_existing_response(raw=raw,window=self.config["window"],
             request_started_at=request_started_at,received_at=received_at)
         with self.locked():
+            need(not (self.window_dir/"seal.json").exists(),"sealed_window_no_capture")
             self.write(self.window_dir/"raw"/(Q.raw_hash(raw)+".bin"),raw,MAX_RAW,immutable=True)
             self.write(self.window_dir/"samples"/(sample["sample_sha256"]+".json"),
                        encoded(sample),MAX_SAMPLE,immutable=True)
@@ -249,12 +275,18 @@ class Observer:
 
     def observe(self,snapshot,snapshot_at):
         if Q.stamp(snapshot_at) > Q.stamp(self.config["window"]["body"]["ends_at"]) + timedelta(seconds=20):
+            # The new source seal is explicitly opted in by the fixed Rule.
+            # Existing ended windows without one retain their exact old path.
+            if "decision_rule_sha256" in self.config:
+                from executor.cost_window_seal_v1 import finalize
+                return finalize(self,snapshot,snapshot_at)
             return {"state":"WAIT_WINDOW_ENDED_IMMUTABLE_SOURCES_RETAINED","received":0}
         tables = {k:snapshot[k] for k in ("trades","orders")}
         need(all(type(tables[k]) is list and len(tables[k]) <= 256 for k in tables),"native_bound")
         need(snapshot.get("snapshot_sha256") == Q.raw_hash(Q.canonical(tables)),"native_hash")
         received,conflicts,failed = 0,0,0
         with self.locked():
+            need(not (self.window_dir/"seal.json").exists(),"sealed_window_no_observe")
             from producer import cost_quote_units_v2 as U
             unit_source = U.load_price_only_units(self.base,self.run,self.config["window"])
             units = None if unit_source is None else unit_source["units"]

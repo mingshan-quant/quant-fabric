@@ -110,6 +110,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_r41_cost_quote_units_v2.py -v
           /usr/bin/python3 -I -B tests/test_r41_cost_quote_price_units.py -v
           /usr/bin/python3 -I -B tests/test_r41_cost_quote_delivery.py -v
+          /usr/bin/python3 -I -B tests/test_r41_cost_window_seal_v1.py -v
   l0-refinement:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
