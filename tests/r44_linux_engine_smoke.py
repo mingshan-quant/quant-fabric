@@ -43,6 +43,9 @@ def main():
  from freqtrade.enums import RunMode,TradingMode,MarginMode,CandleType
  if freqtrade.__version__!='2026.9':raise RuntimeError('fixed Freqtrade version mismatch')
  pair='ETH/USDT';exchange=MagicMock(spec=Exchange)
+ # Match Exchange.__init__ instance modes; keep the real spot liquidation branch.
+ exchange.trading_mode=TradingMode.SPOT;exchange.margin_mode=MarginMode.NONE
+ exchange.get_liquidation_price=Exchange.get_liquidation_price.__get__(exchange,Exchange)
  market={'symbol':pair,'base':'ETH','quote':'USDT','active':True,'spot':True,'swap':False,'type':'spot','contract':False,'contractSize':1.0,'precision':{'amount':6,'price':4},'limits':{'amount':{'min':0.000001,'max':100000},'cost':{'min':1.0,'max':1000000}}}
  exchange.id='binance';exchange.name='Binance';exchange.precisionMode=2;exchange.precision_mode_price=2;exchange.markets={pair:market}
  for method,result in {'get_markets':{pair:market},'market_is_tradable':True,'get_fee':0.001,'get_precision_price':4,'get_precision_amount':6,'get_pair_base_currency':'ETH','get_pair_quote_currency':'USDT','get_contract_size':1.0,'get_min_pair_stake_amount':1.0,'get_max_pair_stake_amount':1000000.0,'get_max_leverage':1.0,'get_proxy_coin':'USDT','exchange_has':False}.items():getattr(exchange,method).return_value=result
