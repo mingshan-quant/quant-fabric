@@ -94,4 +94,55 @@ class HealthOnlyBuilder(unittest.TestCase):
         with self.assertRaises(ValueError):self.A.build_warm(**{**self.kw,'native_config_raw':self.A.canonical(cfg)})
         self.sample.assert_not_called()
 
+class DonorInterpreterIdentity(unittest.TestCase):
+    """Execute the real donor's identity prefix, without pretending Root health."""
+    def setUp(self):
+        import ast
+        from types import SimpleNamespace
+        self.S=SimpleNamespace;self.venv='/opt/quant-fabric/06_services/freqtrade/venv/bin/python'
+        self.host='/opt/quant-fabric/06_services/python/cpython-3.11.15-sqlite-3.53.1-hermes-v0205/bin/python3.11'
+        self.argv=[self.venv,'-B','-m','executor.freqtrade_native_supervisor','--supervise-fixed']
+        self.exe=self.host;self.born=B.A.DONOR_PARENT[1]
+        self.source=('PYTHONPATH='+B.A.RELEASES+'/'+B.A.EXECUTION_SOURCE).encode()
+        tree=ast.parse(Path(B.A.__file__).read_text())
+        fn=next(n for n in ast.walk(tree)if isinstance(n,ast.FunctionDef)and n.name=='donor')
+        body=[]
+        for n in fn.body:
+            if isinstance(n,ast.Assign)and any(isinstance(t,ast.Name)and t.id=='limits'for t in n.targets):break
+            body.append(n)
+        fn=copy.deepcopy(fn);fn.body=body+[ast.Return(value=ast.Constant(value=True))]
+        module=ast.fix_missing_locations(ast.Module(body=[fn],type_ignores=[]))
+        def need(ok,reason):
+            if not ok:raise ValueError(reason)
+        def proc(p):
+            if p.name=='cmdline':return b'\0'.join(x.encode()for x in self.argv)+b'\0'
+            if p.name=='environ':return self.source+b'\0'
+            raise AssertionError('unexpected proc read')
+        P=self.S(Path=Path,need=need,_unit=lambda u:{'ActiveState':'active','MainPID':str(B.A.DONOR_PARENT[0]),'ControlPID':'0','Restart':'no'},
+                 _birth=lambda p:self.born,_proc_read=proc,NATIVE_CONFIG='synthetic-pinned-config',
+                 protected=lambda *a,**k:b'{}',parse=lambda b:{'limits':{'host_python_entry':self.host,'python_entry':self.venv}})
+        env={'P':P,'DONOR_PARENT':B.A.DONOR_PARENT,'RELEASES':B.A.RELEASES,'EXECUTION_SOURCE':B.A.EXECUTION_SOURCE,
+             'os':self.S(readlink=lambda p:self.exe)}
+        exec(compile(module,'<real donor identity prefix>','exec'),env)
+        self.call=lambda:env['donor'](self.S(d={'native_config':{'synthetic':True}}))
+    def test_observed_venv_argv_and_physical_executable_both_match(self):
+        self.assertTrue(self.call())
+    def test_same_physical_executable_does_not_authorize_another_argv(self):
+        for argv in ([self.host,*self.argv[1:]],['/tmp/other-python',*self.argv[1:]],self.argv[:-1],
+                     [self.venv,'-B','-m','other.module','--supervise-fixed']):
+            with self.subTest(argv=argv):
+                old=self.argv;self.argv=argv
+                with self.assertRaisesRegex(ValueError,'warm_builder_original_parent_command'):self.call()
+                self.argv=old
+    def test_right_argv_does_not_authorize_another_or_deleted_executable(self):
+        for exe in (self.venv,'/tmp/other-python',self.host+' (deleted)'):
+            with self.subTest(exe=exe):
+                self.exe=exe
+                with self.assertRaisesRegex(ValueError,'warm_builder_original_parent_executable'):self.call()
+    def test_birth_and_source_checks_are_still_required(self):
+        self.born+=1
+        with self.assertRaisesRegex(ValueError,'warm_builder_exact_old_parent'):self.call()
+        self.born-=1;self.source=b'PYTHONPATH=/tmp/other-release'
+        with self.assertRaisesRegex(ValueError,'warm_builder_original_parent_source'):self.call()
+
 if __name__=='__main__':unittest.main(verbosity=2)

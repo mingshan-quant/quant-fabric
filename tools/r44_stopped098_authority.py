@@ -179,9 +179,11 @@ def _warm_live_witness(baseline_raw,doc,descriptor,nonce):
               and row.get('ControlPID')=='0'and row.get('Restart')=='no'and P._birth(pid)==birth,
               'warm_builder_exact_old_parent')
             cfg=P.parse(P.protected(P.NATIVE_CONFIG,50000,pin=self.d['native_config'],private=True))
-            expected=[cfg['limits']['host_python_entry'].encode(),b'-B',b'-m',b'executor.freqtrade_native_supervisor',b'--supervise-fixed']
+            expected=[cfg['limits']['python_entry'].encode(),b'-B',b'-m',b'executor.freqtrade_native_supervisor',b'--supervise-fixed']
             P.need(P._proc_read(P.Path('/proc')/str(pid)/'cmdline').rstrip(b'\0').split(b'\0')==expected,
               'warm_builder_original_parent_command')
+            P.need(os.readlink(P.Path('/proc')/str(pid)/'exe')==cfg['limits']['host_python_entry'],
+              'warm_builder_original_parent_executable')
             env=P._proc_read(P.Path('/proc')/str(pid)/'environ').split(b'\0')
             P.need([v for v in env if v.startswith(b'PYTHONPATH=')]==[('PYTHONPATH='+RELEASES+'/'+EXECUTION_SOURCE).encode()],
               'warm_builder_original_parent_source')
