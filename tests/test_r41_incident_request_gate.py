@@ -13,8 +13,8 @@ from executor.daily_probe_ctl import Blocked, stamp
 from executor.freqtrade_bootstrap import EntryGuard
 import test_r40_ordinary_account_bridge as ordinary_fixture
 
-PUBLIC_PACKAGE = '483cd0c1b739862a346a4dc7d10336b9815166583dc714e53f1936a5af2ee0e3'
-PUBLIC_RUN = 'dry-d8208623e2ce07edd105216606c765db'
+PUBLIC_PACKAGE = 'e1a8e484876a0c35147989d41d267f6c1ba29eb913fdd42ff210cd3dc5e86c14'
+PUBLIC_RUN = 'dry-922591aa0b526f186e1bdec352af78f6'
 
 
 class FixedRequestGate(unittest.TestCase):
