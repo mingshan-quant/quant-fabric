@@ -41,8 +41,10 @@ def rule(store):
     from executor import cost_quote_runtime_v2 as R
     path = store.base / "control" / RULE
     control = R.checked(path.parent, store.uid, directory=True)
-    R.need(control.st_uid == store.uid == _root_uid()
-           and stat.S_IMODE(control.st_mode) == 0o700, "rule_control_owner")
+    # Original native control is Root-owned 0555 for child traversal.
+    # R.checked already enforces owner/type/no group/world writes; preserve
+    # that boundary rather than changing permissions or assuming exact0700.
+    R.need(control.st_uid == store.uid == _root_uid(), "rule_control_owner")
     before = R.checked(path, store.uid)
     R.need(stat.S_IMODE(before.st_mode) == 0o600, "rule_mode")
     doc, raw = R.read_json(path, store.uid, MAX_RULE)
