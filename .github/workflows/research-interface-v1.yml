@@ -93,9 +93,12 @@ jobs:
         run: |
           image='freqtradeorg/freqtrade@sha256:31080def69ea9d2eac51949fee7818ffed737a0e619776229eede0fb62122d5f'
           docker pull "$image"
-          mkdir -p "$RUNNER_TEMP/qf-r44-engine"
-          docker run --rm --network none --read-only --cpus=1 --memory=1g --pids-limit=128 --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" --tmpfs /tmp:rw,nosuid,size=128m -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/qf-r44-engine:/out:rw" --entrypoint python "$image" -I -B /src/tests/r44_linux_engine_smoke.py --output /out/receipt.json
-          /usr/bin/python3 -c 'import json,os; p=os.path.join(os.environ["RUNNER_TEMP"],"qf-r44-engine/receipt.json"); r=json.load(open(p)); assert r["engine_version"]=="2026.9" and r["closed"]>=2 and not r["mini_arrived_or_adopted"]; print(r)'
+          output_dir="$(mktemp -d "$RUNNER_TEMP/qf-r44-engine.XXXXXX")"
+          # Official image ftuser is UID1000; grant only this fresh output directory.
+          sudo chown 1000:"$(id -g)" "$output_dir"
+          sudo chmod 0750 "$output_dir"
+          docker run --rm --network none --read-only --cpus=1 --memory=1g --pids-limit=128 --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,nosuid,size=128m -e PYTHONDONTWRITEBYTECODE=1 -v "$GITHUB_WORKSPACE:/src:ro" -v "$output_dir:/out:rw" --entrypoint python "$image" -I -B /src/tests/r44_linux_engine_smoke.py --output /out/receipt.json
+          R44_ENGINE_OUTPUT="$output_dir" /usr/bin/python3 -c 'import json,os; p=os.path.join(os.environ["R44_ENGINE_OUTPUT"],"receipt.json"); r=json.load(open(p)); assert r["engine_version"]=="2026.9" and r["closed"]>=2 and not r["mini_arrived_or_adopted"]; print(r)'
   paired-context:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

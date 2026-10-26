@@ -9,16 +9,33 @@ mocked. This checks Linux ABI/core portability, not futures/data/profit validity
 from pathlib import Path
 from unittest.mock import MagicMock
 from datetime import datetime,timezone
-import json,hashlib,platform,tempfile,sys,time,resource,argparse,site
+import json,hashlib,platform,tempfile,sys,time,resource,argparse,os,sysconfig,stat,errno
 
 def main():
  a=argparse.ArgumentParser();a.add_argument('--output',type=Path,required=True);v=a.parse_args()
  if platform.system()!='Linux':raise RuntimeError('Linux fixture required; Mini ARM64 adoption remains untested')
- # The pinned upstream Dockerfile installs dependencies as ftuser with --user.
- # Keep -I and add only that read-only image path, never the runner HOME site.
- deps=Path('/home/ftuser/.local/lib')/f'python{sys.version_info.major}.{sys.version_info.minor}'/'site-packages'
- if not deps.is_dir():raise RuntimeError('fixed official image dependency path missing')
- site.addsitedir(str(deps))
+ # Fixed image config f3cd2fa6... and official 2026.9 Dockerfile use ftuser UID1000.
+ # Keep -I: derive only the vendor's user scheme, never HOME or the runner site.
+ vendor='/home/ftuser/.local'
+ deps=Path(sysconfig.get_path('purelib',scheme='posix_user',vars={'userbase':vendor}))
+ def path_fact(path):
+  row={'path':str(path),'readable':os.access(path,os.R_OK),'searchable':os.access(path,os.X_OK)}
+  try:
+   st=path.stat();row.update(mode=oct(stat.S_IMODE(st.st_mode)),uid=st.st_uid,gid=st.st_gid,is_dir=stat.S_ISDIR(st.st_mode))
+  except OSError as exc:row.update(stat_errno=exc.errno,stat_error=str(exc)[:256])
+  return row
+ pandas_path=deps/'pandas';source=Path('/freqtrade')
+ census={'kind':'PINNED_IMAGE_DEPENDENCY_CENSUS','uid':os.getuid(),'gid':os.getgid(),'python':sys.version.split()[0],'executable':sys.executable,'isolated':bool(sys.flags.isolated),'vendor_userbase':vendor,'purelib':str(deps),'parents_and_purelib':[path_fact(p)for p in list(reversed(deps.parents))+[deps]],'pandas':path_fact(pandas_path),'freqtrade_source':path_fact(source)}
+ census_raw=json.dumps(census,sort_keys=True)
+ if len(census_raw)>8192:raise AssertionError('bounded runtime census')
+ print(census_raw,flush=True)
+ if not sys.flags.isolated or os.getuid()!=1000:raise RuntimeError('fixed image requires isolated Python and original ftuser UID1000')
+ if not deps.is_relative_to(Path(vendor)):raise RuntimeError('vendor purelib escaped fixed image userbase')
+ # Native stat errors retain exact errno/path; never treat EACCES as ENOENT.
+ for path in (deps,pandas_path,source):
+  if not stat.S_ISDIR(path.stat().st_mode):raise NotADirectoryError(errno.ENOTDIR,'fixed image directory required',str(path))
+ # Explicit roots only: addsitedir would also execute every .pth in the directory.
+ sys.path[:0]=[str(deps),str(source)]
  import pandas as pd
  import freqtrade
  from freqtrade.optimize.backtesting import Backtesting
