@@ -9,11 +9,16 @@ mocked. This checks Linux ABI/core portability, not futures/data/profit validity
 from pathlib import Path
 from unittest.mock import MagicMock
 from datetime import datetime,timezone
-import json,hashlib,platform,tempfile,sys,time,resource,argparse
+import json,hashlib,platform,tempfile,sys,time,resource,argparse,site
 
 def main():
  a=argparse.ArgumentParser();a.add_argument('--output',type=Path,required=True);v=a.parse_args()
  if platform.system()!='Linux':raise RuntimeError('Linux fixture required; Mini ARM64 adoption remains untested')
+ # The pinned upstream Dockerfile installs dependencies as ftuser with --user.
+ # Keep -I and add only that read-only image path, never the runner HOME site.
+ deps=Path('/home/ftuser/.local/lib')/f'python{sys.version_info.major}.{sys.version_info.minor}'/'site-packages'
+ if not deps.is_dir():raise RuntimeError('fixed official image dependency path missing')
+ site.addsitedir(str(deps))
  import pandas as pd
  import freqtrade
  from freqtrade.optimize.backtesting import Backtesting
