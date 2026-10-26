@@ -317,14 +317,16 @@ def l0_runtime_component(repo, commit):
     no-child boundary, verify all old pins, smoke and retain code-only rollback.
     There is no caller-selected path, state rewrite or automatic installation.
     """
-    if _cost_application_template(repo, commit) is not None:
-        return _cost_application_component(repo, commit, "paired")
     if type(commit) is not str or not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("fixed_commit_required")
     repo = Path(repo).resolve(strict=True)
     def git(*args):
         return subprocess.check_output(["git", "--no-replace-objects", *args],
                                        cwd=repo, stderr=subprocess.PIPE)
+    if git("cat-file", "-t", commit).strip() != b"commit":
+        raise ValueError("l0_component_commit_required")
+    if _cost_application_template(repo, commit) is not None:
+        return _cost_application_component(repo, commit, "paired")
     for identity in (commit, L0_RUNTIME_BASE):
         if git("cat-file", "-t", identity).strip() != b"commit":
             raise ValueError("l0_component_commit_required")
