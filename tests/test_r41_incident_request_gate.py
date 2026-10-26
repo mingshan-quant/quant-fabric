@@ -13,8 +13,8 @@ from executor.daily_probe_ctl import Blocked, stamp
 from executor.freqtrade_bootstrap import EntryGuard
 import test_r40_ordinary_account_bridge as ordinary_fixture
 
-PUBLIC_PACKAGE = '098a8cd45eab703dc76383428ecb19b70ff4e85be6f0698193ad6fbb5f86d0a1'
-PUBLIC_RUN = 'dry-ac32f847c3bac35c295d131eb651bb25'
+PUBLIC_PACKAGE = '7ef78b4d8f343bdf0ca0b4d2dfab7d28577f44cbc1c318bb1f3c63df62fd31fe'
+PUBLIC_RUN = 'dry-2fb8de446a2c0d00ea8ef5245642c9cf'
 
 
 class FixedRequestGate(unittest.TestCase):
@@ -63,6 +63,9 @@ class FixedRequestGate(unittest.TestCase):
         self.assertEqual('dry-' + hashlib.sha256((PUBLIC_PACKAGE + ':freqtrade2026.9:v1').encode()).hexdigest()[:32], PUBLIC_RUN)
         good = {'package_sha256': PUBLIC_PACKAGE, 'run_id': PUBLIC_RUN}
         self.assertTrue(ordinary.fixed_incident_target(good))
+        self.assertFalse(ordinary.fixed_incident_target({
+            'package_sha256': '098a8cd45eab703dc76383428ecb19b70ff4e85be6f0698193ad6fbb5f86d0a1',
+            'run_id': 'dry-ac32f847c3bac35c295d131eb651bb25'}))
         for changed in ({'package_sha256': 'f' * 64}, {'run_id': 'dry-' + 'f' * 32}):
             with self.subTest(changed=changed), self.assertRaisesRegex(Blocked, 'fixed_target_binding_mismatch'):
                 ordinary.fixed_incident_target({**good, **changed})
