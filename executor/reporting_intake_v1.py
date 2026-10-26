@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+import re
 import sqlite3
 import stat
 import time
@@ -144,6 +145,92 @@ def _ri_unknown(reason):
     return {"status": "UNKNOWN", "reason": reason, "source_at": None}
 
 
+def _ri_research_result_receipts(connection, *, start, end, observed):
+    """Accepted immutable result identities, on the existing read transaction.
+
+    Transport retries, worker heartbeat and payload byte length are not output.
+    A producer completion may be ahead of the server receipt under the original
+    transport clock tolerance; first_received_at alone determines receipt time.
+    """
+    result = {"schema": "research_result_receipts_v1", "status": "UNKNOWN",
+        "reason": "RESEARCH_RESULT_SOURCE_NOT_READ", "source_at": None,
+        "observed_at": _ri_z(observed), "accepted_total_as_of_observed": None,
+        "window_first_received": None, "window_original_decisions": None,
+        "last_first_received_at": None, "last_receipt": None,
+        "coverage_complete": False, "ledger_projection_sha256": None,
+        "evidence_level": "REGISTERED_PRODUCER_RESULT_ACCEPTED_BY_EXISTING_INTAKE",
+        "execution_qualification": "NOT_GRANTED",
+        "reproducibility_and_economic_qualification": "UNKNOWN",
+        "effective_research_bytes": None}
+    try:
+        if connection is None:
+            raise ValueError("RI_RESULT_DATABASE_UNAVAILABLE")
+        kind = connection.execute("SELECT type FROM sqlite_master WHERE name='research_results_v1'").fetchall()
+        if kind != [("table",)] or connection.execute(
+                "SELECT producer FROM producers WHERE producer=?", (RI_PRODUCER,)).fetchall() != [(RI_PRODUCER,)]:
+            raise ValueError("RI_RESULT_SOURCE_IDENTITY")
+        columns = {r[1] for r in connection.execute("PRAGMA table_info(research_results_v1)")}
+        if columns != {"producer", "digest", "receipt", "result", "first_received_at"}:
+            raise ValueError("RI_RESULT_SCHEMA")
+        count, size = connection.execute("""SELECT COUNT(*),COALESCE(SUM(length(result)),0)
+            FROM research_results_v1 WHERE producer=?""", (RI_PRODUCER,)).fetchone()
+        if (type(count) is not int or not 0 <= count <= RI_MAX_ROWS
+                or type(size) is not int or not 0 <= size <= 8_000_000):
+            raise ValueError("RI_RESULT_COVERAGE_BOUND")
+        rows = connection.execute("""SELECT producer,digest,receipt,result,first_received_at
+            FROM research_results_v1 WHERE producer=? AND typeof(result)='blob'
+            AND length(result)>0 AND length(result)<=12000
+            ORDER BY digest LIMIT ?""", (RI_PRODUCER, RI_MAX_ROWS + 1)).fetchall()
+        if len(rows) != count:
+            raise ValueError("RI_RESULT_BODY_COVERAGE")
+        fields = {"candidate_sha256", "input_sha256", "evaluation_sha256",
+                  "original_decision", "result_file_sha256", "completed_at", "original_ref"}
+        hash_fields = ("candidate_sha256", "input_sha256", "evaluation_sha256", "result_file_sha256")
+        hashes, receipts, known = set(), set(), []
+        for producer, digest, receipt, raw, received in rows:
+            body = _ri_json(raw, limit=12000)
+            if (type(body) is not dict or set(body) != fields
+                    or any(type(body[k]) is not str or len(body[k]) != 64
+                           or any(c not in "0123456789abcdef" for c in body[k]) for k in hash_fields)
+                    or body["original_decision"] not in ("KEEP", "TEST", "REJECT")
+                    or type(body["original_ref"]) is not str or not 1 <= len(body["original_ref"]) <= 512
+                    or any(0xD800 <= ord(c) <= 0xDFFF or 0xFDD0 <= ord(c) <= 0xFDEF
+                           or ord(c) & 0xFFFF in (0xFFFE, 0xFFFF) for c in body["original_ref"])
+                    or type(body["completed_at"]) is not str
+                    or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z", body["completed_at"])):
+                raise ValueError("RI_RESULT_BODY_FIELDS")
+            _ri_time(body["completed_at"])
+            if (producer != RI_PRODUCER or raw != _ri_dump(body)
+                    or digest != hashlib.sha256(_ri_dump(body)).hexdigest()
+                    or receipt != "research-result-" + hashlib.sha256(_ri_dump([producer, digest])).hexdigest()
+                    or digest in hashes or receipt in receipts):
+                raise ValueError("RI_RESULT_RECEIPT_BINDING")
+            hashes.add(digest)
+            receipts.add(receipt)
+            received_at = _ri_time(received)
+            if received_at <= observed:
+                known.append({"producer_id": producer, "result_sha256": digest,
+                    "receipt_id": receipt, "first_received_at": _ri_z(received_at),
+                    "original_decision": body["original_decision"],
+                    "original_completed_at": body["completed_at"],
+                    "completion_is_producer_claim": True})
+        window = [row for row in known if start <= _ri_time(row["first_received_at"]) < end]
+        last = max(known, key=lambda row: (_ri_time(row["first_received_at"]),
+                   row["result_sha256"])) if known else None
+        result.update(status="READ", reason=None, coverage_complete=True,
+            accepted_total_as_of_observed=len(known), window_first_received=len(window),
+            window_original_decisions={decision: sum(row["original_decision"] == decision for row in window)
+                                       for decision in ("KEEP", "TEST", "REJECT")},
+            last_first_received_at=last["first_received_at"] if last else None,
+            source_at=last["first_received_at"] if last else None, last_receipt=last,
+            ledger_projection_sha256=hashlib.sha256(_ri_dump(known)).hexdigest())
+    except (OSError, ValueError, TypeError, KeyError, sqlite3.Error, UnicodeError) as exc:
+        result.update(reason="RESEARCH_RESULT_READ_OR_INTEGRITY_FAILED",
+                      error_class=type(exc).__name__)
+    result["projection_sha256"] = hashlib.sha256(_ri_dump(result)).hexdigest()
+    return result
+
+
 def _ri_intake(path, *, start, end, observed):
     result = {"status": "UNKNOWN", "source_at": None,
         "producer_registered": None, "package_total": None,
@@ -271,6 +358,8 @@ def _ri_intake(path, *, start, end, observed):
             error_class=type(exc).__name__, window_received=None, window_verified=None,
             window_rejected=None, summary=None, summary_history=[])
     finally:
+        result["research_result_receipts"] = _ri_research_result_receipts(
+            connection, start=start, end=end, observed=observed)
         if connection is not None:
             connection.close()
     return result
@@ -351,6 +440,7 @@ def collect_research_operating_v1(root, *, window_start, window_end, observed_at
         raise ValueError("RI_WINDOW")
     db = root / "14_ledgers/research_intake_v1/intake.sqlite3"
     intake = _ri_intake(db, start=start, end=end, observed=observed)
+    result_receipts = intake.pop("research_result_receipts")
     source = {"path": str(db), "status": intake["status"],
         "source_at": intake["source_at"], "source_observed_at": _ri_z(observed),
         "semantics": "READ_TIME_IS_NOT_WORKER_PROGRESS_OR_NEW_BUSINESS_EVIDENCE"}
@@ -360,6 +450,16 @@ def collect_research_operating_v1(root, *, window_start, window_end, observed_at
     activity = evaluate_research_activity(supplied, now=_ri_z(observed),
         policy=activity_policy, previous=previous_activity)
     freshness_limit = (activity_policy or {}).get("source_stale_after_seconds", 900)
+    result_at = result_receipts.get("source_at")
+    result_age = int((observed - _ri_time(result_at)).total_seconds()) if result_at else None
+    result_receipts["current_health"] = {
+        "state": ("UNKNOWN" if result_receipts["status"] != "READ" or result_age is None
+                  else "STALE" if result_age > freshness_limit else "FRESH"),
+        "source_at": result_at, "age_seconds": result_age,
+        "stale_after_seconds": freshness_limit, "observed_at": _ri_z(observed),
+        "semantics": "RECEIPT_RECENCY_ONLY_NOT_WORKER_LIVENESS_OR_QUALIFICATION"}
+    result_receipts.pop("projection_sha256", None)
+    result_receipts["projection_sha256"] = hashlib.sha256(_ri_dump(result_receipts)).hexdigest()
     source_at = intake.get("source_at")
     age = int((observed - _ri_time(source_at)).total_seconds()) if source_at else None
     intake["current_health"] = {
@@ -401,7 +501,15 @@ def collect_research_operating_v1(root, *, window_start, window_end, observed_at
         "last_worker_supply_semantics": "FIRST_ACCEPTED_PACKAGE_RECEIPT_NOT_HEARTBEAT_OR_SUMMARY_CREATION",
         "first_blocker": first_blocker,
         "next_action": activity["next_action"], "floor": {"items": floor, "total": 5},
-        "status_v1_source": status_source, "sources": {"research_intake": source},
+        "status_v1_source": status_source, "research_result_receipts": result_receipts,
+        "last_research_result_received_at": result_receipts["last_first_received_at"],
+        "sources": {"research_intake": source, "research_result_receipts": {
+            "path": str(db), "table": "research_results_v1", "status": result_receipts["status"],
+            "source_at": result_receipts["source_at"], "source_observed_at": _ri_z(observed),
+            "coverage_complete": result_receipts["coverage_complete"],
+            "ledger_projection_sha256": result_receipts["ledger_projection_sha256"],
+            "projection_sha256": result_receipts["projection_sha256"],
+            "semantics": "FIRST_ACCEPTED_RESEARCH_RESULT_RECEIPT_NOT_TRANSPORT_OR_HEARTBEAT"}},
         "scope": "NEW_ARCHITECTURE_READ_ONLY_NOT_CONTROL_OR_ECONOMIC_ACCEPTANCE"}
     result["projection_sha256"] = hashlib.sha256(_ri_dump(result)).hexdigest()
     return result
@@ -485,6 +593,16 @@ def render_research_operating_v1(report, *, test_draft=False, frontpage=False):
             + text(view["projection_sha256"], 64) + "。"]
     if frontpage:
         lines[:0] = frontpage_research_operating_v1(report)["lines"] + [""]
+    if "research_result_receipts" in view:
+        receipts = view["research_result_receipts"]
+        decisions = receipts.get("window_original_decisions") or {}
+        lines.append("研究结果回执：来源=" + text(receipts.get("status"), 12)
+            + "/" + text((receipts.get("current_health") or {}).get("state"), 12)
+            + "；本窗首收=" + text(receipts.get("window_first_received"), 16)
+            + "；原裁决KEEP/TEST/REJECT=" + "/".join(text(decisions.get(k), 16)
+                for k in ("KEEP", "TEST", "REJECT"))
+            + "；最后首收=" + text(receipts.get("last_first_received_at"), 30)
+            + "；已收结果不代策略包、有效研究字节或经济/交易资格。")
     rendered = "\n".join(lines) + "\n"
     if len(rendered) > 3900:
         raise ValueError("RI_RENDER_BOUND")
