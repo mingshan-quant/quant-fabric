@@ -1,390 +1,47 @@
 {
-  "schema": "qf.entry-source-index.v3",
-  "mission": "CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926",
-  "repository": {
-    "full_name": "aba415319ming/quant-fabric",
-    "id": 1400728485,
-    "private": true
-  },
-  "base_main_commit": "ccf383ae72b81acd4e3eba7f6f269e0ced70914e",
-  "scope": "Source candidate; no runtime/Drive/production adoption",
   "authority": {
+    "candidate": {
+      "kind": "GIT_ROOT_FILE",
+      "path": "SOP.md"
+    },
+    "current": {
+      "file_id": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m",
+      "kind": "DRIVE_FIXED_ID"
+    },
+    "cutover_receipt": "NOT_EXECUTED",
+    "order": "fixed_source_then_consumer_readback_then_Drive_fixed_ID_pointer_last",
+    "phase": "TRANSITION_READY"
+  },
+  "history": {
+    "previous_entry_index": "https://github.com/aba415319ming/quant-fabric/blob/6959856e05ef37fe73bd5867a85218bdd028ccdd/docs/ENTRY_SOURCE_INDEX.json",
+    "previous_validation": "https://github.com/aba415319ming/quant-fabric/blob/6959856e05ef37fe73bd5867a85218bdd028ccdd/docs/DOCS_ENTRY_VALIDATION.json",
+    "prior_current_SOP": {
+      "bytes": 8183,
+      "fixed_file_id": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m",
+      "sha256": "dc32b5f6d92c1d8943d5a112079c89d4a4487214716338b6002131113cd7cc78",
+      "version": "R41-minimal-v3"
+    },
+    "root_archive_commit": "953039b6d9741f0029e42eed7b3328ba97aabf25",
+    "withdrawn_sop220": "WITHDRAWN_NOT_ADOPTED"
+  },
+  "navigation": {
+    "ai": "AGENTS.md",
+    "current_file_id": "1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl",
     "navigation_file_id": "1VYAe6GUlAPjjma-3LfloA9OFZyt1HxuB",
-    "current_file_id": "1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl",
-    "sop_file_id": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m",
-    "event_library_id": "1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn"
+    "pipeline": "PIPELINE.md",
+    "roles": "ROLES_SCOREBOARD.md"
   },
-  "SOP_actual_source": {
-    "version": "2.19",
-    "bytes": 52295,
-    "sha256": "dddd8c78958e8fc13a6aaaac093fb6818c855b40dc91cabce44d9c0c3c0506b9",
-    "actual_download_by": "Main",
-    "semantic_read_by": "r19_git_sop_entry",
-    "semantic_read_utc_anchor": "2026-10-20T12:47:51Z",
-    "read_scope": "goals/roles/Git/delegation/permissions/knowledge/reporting/acceptance applicable paragraphs; not an all-consumer receipt",
-    "execution_copy_path": "docs/sop/OPERATING_PROFILE_SOP-2.19.md",
-    "execution_copy_same_bytes": true,
-    "status": "HISTORICAL_R19_SOURCE_PIN_NOT_CURRENT_FIXED_DRIVE",
-    "current_authority_file_id": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m"
+  "projection_contract": {
+    "human_current_file_id": "1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl",
+    "kind": "static_rules_not_runtime_state",
+    "state_source": "original_machine_ledgers_and_Hub_projection"
   },
-  "R19_original": {
-    "file_id": "1i6O8kdPXRjbNDFOhaPkzaeGgqsd66IJA",
-    "bytes": 8499,
-    "sha256": "1a78825e89f5f883c326635f3859a27163012b2a305628a56f164014a067e9e4",
-    "T0_source_utc": "2026-10-20T12:34:51.283Z",
-    "source_session_id": "01a14520-813b-7662-b1e1-e2402d68a126",
-    "Main_reported_full_readback": true
+  "rules": {
+    "path": "SOP.md",
+    "rule_count": 37,
+    "sha256": "a1d432cde770b80e4bfa56a08653a59ee55f70ef94d67760d423cf37c9c1472f",
+    "version": "R44-root-v1"
   },
-  "sop220_candidate": {
-    "status": "WITHDRAWN",
-    "adoption": "NOT_ADOPTED",
-    "core": "docs/archive/sop220-withdrawn-20261025/SOP-2.20-CORE-CANDIDATE.md",
-    "appendix": "docs/archive/sop220-withdrawn-20261025/SOP-2.20-APPENDIX-CANDIDATE.md",
-    "adopted": false,
-    "real_cold_reads_accepted": 0,
-    "fixed_Drive_updated": false,
-    "current_authority_file_id": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m",
-    "restore_scope": "IMMUTABLE_HISTORICAL_SOURCE_ONLY_NOT_CURRENT_AUTHORITY",
-    "frozen_entries": [
-      {
-        "old_path": "docs/sop/SOP-2.20-CORE-CANDIDATE.md",
-        "archive_path": "docs/archive/sop220-withdrawn-20261025/SOP-2.20-CORE-CANDIDATE.md",
-        "bytes": 8110,
-        "sha256": "7ec1052723cdfbe5ce82d88a69360e8c271982c06da49d8cc77e21030299b5e6"
-      },
-      {
-        "old_path": "docs/sop/SOP-2.20-APPENDIX-CANDIDATE.md",
-        "archive_path": "docs/archive/sop220-withdrawn-20261025/SOP-2.20-APPENDIX-CANDIDATE.md",
-        "bytes": 7364,
-        "sha256": "59cf384f6324d625d3cfb79bb567074cf21a5e1e1472d05ff410d130ac229f45"
-      }
-    ]
-  },
-  "archives": {
-    "source_pin_manifest": "docs/archive/entry-pre-r19-ccf383ae72b8/ARCHIVE_SOURCE_PINS.json",
-    "historical_test_path": "tests/test_current_entry.py",
-    "historical_test_sha256": "e78e6fdf8dbd6ec25be53ebc7f0fa19aaae8574cdafcc7e631e088ce322c41d2",
-    "historical_tests_not_claimed_current_acceptance": true
-  },
-  "dynamic_projection_contract": {
-    "authority_file_id": "1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl",
-    "max_lag_seconds": 7200,
-    "same_authority_required": true,
-    "static_commit_pins_exempt_from_current_time_comparison": true,
-    "runtime_polling_or_second_scheduler_added": false
-  },
-  "model_identity": {
-    "requested": "gpt-6.1-sol/ultra",
-    "configured_Main_source_utc": "2026-10-20T12:34:51.269Z",
-    "subtask": "inherited Sol/Ultra",
-    "backend_baseurl_response_model_build": "UNKNOWN",
-    "cost": "UNKNOWN"
-  },
-  "release_provenance": "docs/RELEASE_PROVENANCE_GAP_R19.md",
-  "author_validation": "docs/DOCS_ENTRY_VALIDATION.json",
-  "current_source_candidate": {
-    "worker_version": "1.1.23.213",
-    "Source_hash": "1bf0c33fcbca1e3503efcaff168e115078689a64dc0a66227a908c3e4b2b35ae",
-    "base_main": "0274c2c21dfd2f73a79568f5998dc3e23d8ef07e",
-    "provenance": "evidence/worker213-source-provenance.json",
-    "inventory": "evidence/worker213-source-inventory.original.json",
-    "Root101_original_manifest": "evidence/worker213-root101-build.original.json",
-    "native10_original_manifest": "evidence/worker213-native10-build.original.json",
-    "runtime_acceptance": "READ_02_ACTUAL_RECEIPTS",
-    "Root_and_recovery_forward": "evidence/root101-owned-v2-local10-source-forward.json",
-    "Worker213_rebuilt_for_Root_forward": false,
-    "Root_A3_Source_forward": "evidence/root101-owned-v2-A3-source-forward.json",
-    "Root_A3_Source_rebuild": "tools/source_build/owned_v2/rebuild_A3_RUN101.py",
-    "Root_A3_Source_rebuild_scope": "Historical fixed A3 Source only; canonical Source candidate is RUN517; prior acceptance unchanged",
-    "finite_900s_constructor": "tools/source_build/owned_v2/build_original_threeleaf_subject_R2.Source.py",
-    "Root_current_Source_forward": "evidence/R25-RUN102-source-forward.json",
-    "Root_current_Source_rebuild": "tools/source_build/owned_v2/rebuild_RUN102_R25.py",
-    "Root_current_Source_scope": "Frozen R25 RUN102/profilea194 and Native6c15 code identity only; six replacements and one helper reuse95RUN73 members. Sourcecheck/build/custody is not Native or runtime authority/result acceptance; read02.",
-    "R11_operator_Source_forward": "evidence/daemon-R11-source-forward.json",
-    "legacy831b_operator": "HISTORICAL_HOLD_NOT_CURRENT_ADOPTER",
-    "R11_operator_Source_disposition": "HISTORICAL_SOURCE_P1_PRESERVED; actual j692 hook running then HOLD_PREFLIGHT NameError; no first grant",
-    "R12_Source_forward": "evidence/daemon-R12-source-forward.json",
-    "R12_Source_scope": "70244 operator +c0ce wrapper +d92 full-hook Source candidates only; runtime adoption read02",
-    "Root_RUN341_historical_forward": "evidence/root101-owned-v2-combined341-source-forward.json",
-    "Root_RUN341_historical_rebuild": "tools/source_build/owned_v2/rebuild_combined341_RUN101.py",
-    "k_Source_candidate": "docs/archive/source-pre-r39-559bb725/K_PUBLISHED_SOURCE_CANDIDATE.md",
-    "k_Source_R3_g_sha256": "cde44f264dedf57605fb36b083b98636e4ee3feed09b9677ec585653b53cff2f",
-    "k_Source_old_reserved_executions": 3,
-    "k_Source_old_actual_worker_seconds": null,
-    "k_Source_cumulative_new_finite_ceiling": 6,
-    "k_Source_no_refund": true,
-    "thin_R3_runtime_status": {
-      "status": "HOLD_NOT_ADOPTED",
-      "source": "Main actual Root Sourcecheck original whole read; no raw Root output copied into Git",
-      "first_rejection": "not_a_fixed_literal",
-      "scope": "controller ROOT and gate DEFAULT_ROOT Path defaults rejected by literal subset; other four module gates PASS; R4 author fix pending",
-      "R4": "SOURCE_FORWARD_QUALIFIED_NOT_SCOPE_OR_RUNTIME_GO",
-      "receipt": {
-        "location": "R19/actual-Root-thin-bridge-R3-budgeted-Sourcecheck-once-r1/01-fixed-original-Sourcecheck-once.stdout.json",
-        "bytes": 658,
-        "sha256": "c6f95143cbfd88c99245e0ef9ab8b38daef0cae8c48a32d9c82c7e70d14500ac"
-      }
-    },
-    "thin_R4_Source_forward": "evidence/thin-R4-source-forward.json",
-    "thin_R4_entry_sha256": "131c75b8b7acbd44c932b29ed08efaa0cb05893214fb5e192ea4efe614fe5580",
-    "thin_R4_actual_Sourcecheck": {
-      "status": "SOURCECHECK_QUALIFIED_NOT_SCOPE_NATIVE_TASK_OR_RESEARCH_GO",
-      "receipt": {
-        "location": "R19/actual-Root-thin-bridge-R4-budgeted-Sourcecheck-once-r1/01-fixed-original-R4-Sourcecheck-once.stdout.json",
-        "bytes": 678,
-        "sha256": "a3fe281a880a9fde3463e051ad9ed88d4e74b823523907bfaeaa7101ba2399c9"
-      },
-      "raw_Root_output_copied_to_Git": false
-    },
-    "m_original_Source_archive": {
-      "index": "evidence/m-original-source-forward.json",
-      "guide": "docs/archive/source-pre-r39-559bb725/M_ORIGINAL_SOURCE_ARCHIVE.md",
-      "daemon_sha256": "938615d47d063f44cfeb30fb998a1223f6e33233ad644d80699b8ee601df71fa",
-      "adopter_sha256": "1401155ac134fd127e97ff67bd4eb15a6a0f694d13549f8ef3923156d7b92ecf",
-      "original_cron_sha256": "5625c3909c35e41116f7451fa3e41fbbbe51f3a43b7e73a96c320c0aca2186b7",
-      "historical_finite_m_not_default_authority": true,
-      "runtime_default_unchanged": true,
-      "runtime_acceptance": "READ_02_ORIGINAL_RECEIPTS_NOT_SOURCE_PUBLISH"
-    },
-    "Root_RUN517_historical_forward": "evidence/k-published-recovery-source-forward.json",
-    "Root_RUN517_historical_rebuild": "tools/source_build/owned_v2/rebuild_k_published_RUN101.py",
-    "RUN73_static_main_base": "b60faee9af4a8b1bfce82ee5e76adc73d696d118",
-    "RUN73_source_archive": "docs/archive/source-pre-r39-559bb725/RUN73_SOURCE_ARCHIVE.md",
-    "RUN73_source_overrides": 5,
-    "RUN73_source_reused": 96,
-    "R7_source_only": "tools/root_ops/owned_governed_thin_bridge/r7/generated/observer_owned_governed_entry.Source.py",
-    "R7_live_cron_adoption": "NOT_CLAIMED_READ_02",
-    "Root_RUN73_historical_forward": "evidence/RUN73-source-forward.json",
-    "Root_RUN73_historical_rebuild": "tools/source_build/owned_v2/rebuild_RUN73.py",
-    "R25_static_main_base": "8dc6e9c910193113ab0ffd125569f46793a76675",
-    "R25_Source_archive": "docs/R25_RUN102_SOURCE_ARCHIVE.md",
-    "R25_delta_members": 7,
-    "R25_source_reused": 95,
-    "R25_thin_source_only": "tools/root_ops/owned_governed_thin_bridge/R25/generated/observer_owned_governed_entry.Source.py",
-    "R25_Native_adoption": "NOT_CLAIMED_READ_02",
-    "Native12_source_release_index": "docs/RELEASES/index.json",
-    "Native12_Source_forward": "evidence/native12-c298-source-forward.json",
-    "Native12_Source_rebuild": "tools/source_build/owned_v2/rebuild_native12_c298.py",
-    "Native12_adopted_Source_directory": "11_packages/research_supply/issuer-source-c2982e605555cb1fd6e6fec3df0bae3ea88e145929fbd28a613d97b64b537e76/runtime",
-    "Native12_original_Parent_acceptance": "Main independent original HMAC + exact Registry event, observed 2026-10-22T08:41:48Z; external hashed reference only. No child issuer, business RUN103/Worker214, Task or economic adoption claimed.",
-    "Worker214_Source_forward": "evidence/worker214-source-forward.json",
-    "Worker214_Source_rebuild": "tools/source_build/owned_v2/rebuild_worker214.py",
-    "Worker214_Source_scope": "Source candidate final14 task-page and exact received/private cost pin chain; original213 remains frozen. Actual Root33 facts, qualified anchor, release/tag, runtime GEN and economic consumption are separate required evidence."
-  },
-  "shared_agent_entry_contract": {
-    "agents": "AGENTS.md",
-    "claude": "CLAUDE.md",
-    "byte_cap_each": 2048,
-    "manual": "docs/ENGINEERING_CORE.md",
-    "current_file_id": "1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl",
-    "git_policy": "governance/git-file-policy.json",
-    "drive_policy": "governance/drive-publication-policy.json",
-    "drive_gate_installed": false,
-    "candidate_manual_is_current": false
-  },
-  "local_producer_executor_v1": {
-    "source_base": "709f19de0925b0cec30cb82eb87cd161258c6097",
-    "contract": "producer/INTERFACE.md",
-    "shared_vectors": "producer/contract_vectors_v1.json",
-    "roles": "ROLES_SCOREBOARD.md",
-    "legacy_gate_archive": "docs/archive/C0-C8-R19-legacy.md",
-    "sop_delta": "docs/sop/LOCAL_PRODUCER_EXECUTOR_V1_DELTA.md",
-    "deployment": "NOT_CLAIMED_READ_FIXED_02",
-    "producer_registration": "NOT_RECEIVED",
-    "old_dispatch": "ORIGINAL_REGISTRY_DISABLED_AFTER_DRAIN_2026-10-22T14:40:14.818943Z",
-    "drive_publication": "FIXED_02_R59_READBACK_EXACT_2026-10-22T18:42:27.704Z",
-    "current_delta": "OWNER_ULTRA_UNBOUNDED_RESOURCE_GOVERNED_PRODUCTION_FOUR_TECH_THEN_CAPABILITIES",
-    "pairing": "SOURCE_CANDIDATE_OWNER_PINNED_ONE_SLOT_MAIN_LOCAL_REGISTER",
-    "summary": "V1_COMPATIBLE_EXPLICIT_V2_JST07_WINDOW"
-  },
-  "pipeline_and_status_v1": {
-    "definition": "PIPELINE.md",
-    "definition_sha256": "16cfdad9123dd7bf187db00e2e34b503f3258243cb7623de71fcebe445944f90",
-    "definition_bytes": 2993,
-    "projection_module": "producer/status_v1.py",
-    "schema": "producer/status_v1.schema.json",
-    "actual_sanitized_fixture": "producer/status_v1.sample.json",
-    "fixture_source_at": "2026-10-22T20:09:32.322701Z",
-    "counterexamples": "producer/status_v1.counterexamples.json",
-    "source_base": "8c41e176d4e0f1d6fe3d628ed5a0d2675ed7075c",
-    "runtime_adoption": "NOT_CLAIMED_READ_FIXED_02",
-    "CodeBuddy_ACK": "NOT_RECEIVED",
-    "floor_passed": 0,
-    "floor_total": 5,
-    "state": "HISTORICAL_SOURCE_FIXTURE_NOT_CURRENT_STATE"
-  },
-  "R34_shared_contracts": {
-    "state": "SOURCE_CANDIDATE_NOT_B_ADOPTION",
-    "four_categories": [
-      "pairing",
-      "package_receipt",
-      "daily_summary_receipt",
-      "status_v1_read"
-    ],
-    "pipeline": {
-      "path": "PIPELINE.md",
-      "bytes": 2994,
-      "sha256": "4f08f12dfcf2e438b3167875b5742f44b909902a4764b4dbf332ce39ffbd22ba",
-      "stable_station_ids_preserved": true
-    },
-    "vectors": {
-      "path": "producer/cross_contract_vectors_v1.json",
-      "bytes": 42272,
-      "sha256": "9e47e1bdee9751cd197dfdd5462652ac5a4438ec9384854933dc0daff7079abf"
-    },
-    "activity_policy": "producer/research_activity_v1.py",
-    "current_runtime_registration_and_business_evidence": "fixed02_and_original_01_only"
-  },
-  "R36_native_consumer_source": {
-    "stage": "SOURCE_CANDIDATE_NOT_RUNTIME_ACCEPTANCE",
-    "pipeline": {
-      "path": "PIPELINE.md",
-      "bytes": 2964,
-      "sha256": "793f7024975d62d64a9eaa6dad38c6edb8a19626238ba73f2ce6ef09e280e2e4"
-    },
-    "machine_stations": 13,
-    "display_groups": {
-      "production": 7,
-      "management": 5
-    },
-    "native": "executor/freqtrade_native_supervisor.py",
-    "bootstrap": "executor/freqtrade_bootstrap.py",
-    "frozen_params": "executor/source_frozen_parameters.py",
-    "actual_business": "fixed02_and_original_01_only",
-    "original_deadlines_and_failed_windows": "PRESERVED"
-  },
-  "producer_core_handoff_contract": {
-    "definition": "PIPELINE.md",
-    "roles": "ROLES_SCOREBOARD.md",
-    "interface": "producer/INTERFACE.md",
-    "Core_Git_integrator": "Main",
-    "Windows_site_writer": "DeepSeek Harness",
-    "source_acceptance_and_deployment_state": "READ_FIXED_02",
-    "old_Cloud_total": "PAUSED",
-    "automatic_main_pull": false,
-    "Main_core_and_shared_writer": "Main",
-    "CodeBuddy_status": "NO_NEW_ENGINEERING",
-    "adoption_authority": "fixed02 actual field receipts; source is not loaded version",
-    "conditional_Main_transfer": {
-      "Main_role_not_permanently_Mac": true,
-      "preconditions": [
-        "source_read",
-        "execution",
-        "independent_review_path",
-        "fixed_publication",
-        "deployment",
-        "field_adoption_verification",
-        "governance_write_and_full_readback"
-      ],
-      "handoff": "single_Main_lease_after_inflight_and_recovery_check",
-      "before_transfer": "isolated_reachable_acknowledged_slice_only",
-      "actual_host_and_receipts": "READ_FIXED_02",
-      "legacy_Cloud_total_not_resumed": true
-    }
-  },
-  "navigation_semantics": {
-    "runtime_authority_file_id": "1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl",
-    "history": "docs/HISTORY.md",
-    "existing_source_and_fixture_statuses": "HISTORICAL_OR_SOURCE_SNAPSHOT_NOT_CURRENT_RUNTIME_STATE",
-    "current_payload_and_original_receipts": "FOLLOW_FIXED_02",
-    "same_source_02_front": "READ_EXISTING_DAILY_JSON_NOT_A_SECOND_LEDGER"
-  },
-  "historical_document_archive": {
-    "source_base_commit": "559bb725ce176239ee5e99c03d5ecc9de2d84bd9",
-    "scope": "HISTORICAL_SOURCE_CUSTODY_NOT_CURRENT_RULES_RUNTIME_OR_ACCEPTANCE",
-    "frozen_entries": [
-      {
-        "old_path": "docs/K_PUBLISHED_SOURCE_CANDIDATE.md",
-        "archive_path": "docs/archive/source-pre-r39-559bb725/K_PUBLISHED_SOURCE_CANDIDATE.md",
-        "bytes": 4227,
-        "sha256": "5589d8e0aa7fd872b02a6f4469adadaef2ca9ec515b8d5707cf21a745fe9d6fd"
-      },
-      {
-        "old_path": "docs/M_ORIGINAL_SOURCE_ARCHIVE.md",
-        "archive_path": "docs/archive/source-pre-r39-559bb725/M_ORIGINAL_SOURCE_ARCHIVE.md",
-        "bytes": 2763,
-        "sha256": "17142bb4485728f9185b8d9c5c707775d8110d99ac05f767dad1fbfac9032892"
-      },
-      {
-        "old_path": "docs/ROOT341_SOURCE_CANDIDATE.md",
-        "archive_path": "docs/archive/source-pre-r39-559bb725/ROOT341_SOURCE_CANDIDATE.md",
-        "bytes": 4059,
-        "sha256": "db6ef4448f5deaa4ca3cb2e3348ee8767ab9b21de097e3061e8c19cfa3564651"
-      },
-      {
-        "old_path": "docs/RUN73_SOURCE_ARCHIVE.md",
-        "archive_path": "docs/archive/source-pre-r39-559bb725/RUN73_SOURCE_ARCHIVE.md",
-        "bytes": 2834,
-        "sha256": "043ece24e266b51808bd8f680725ad2fb7e0b5c89a8095e7351a8d25c5e728c5"
-      },
-      {
-        "old_path": "docs/WORKER207_SOURCE_CANDIDATE.md",
-        "archive_path": "docs/archive/source-pre-r39-559bb725/WORKER207_SOURCE_CANDIDATE.md",
-        "bytes": 4161,
-        "sha256": "505b1551321344da39e3aa49784c4d38b391504b9795b0ae2da25ce9542685f3"
-      },
-      {
-        "old_path": "docs/WORKER208_SOURCE_CANDIDATE.md",
-        "archive_path": "docs/archive/source-pre-r39-559bb725/WORKER208_SOURCE_CANDIDATE.md",
-        "bytes": 1934,
-        "sha256": "1facc758723801b6632b0dcccc9e6c348113995f9108d4341366722eac81fe4f"
-      },
-      {
-        "old_path": "docs/WORKER209_SOURCE_CANDIDATE.md",
-        "archive_path": "docs/archive/source-pre-r39-559bb725/WORKER209_SOURCE_CANDIDATE.md",
-        "bytes": 1215,
-        "sha256": "6d65318bb7c906a3d1b343ad1ddf3c412fd859d710033213daa322bcfcd147bb"
-      },
-      {
-        "old_path": "docs/WORKER210_SOURCE_CANDIDATE.md",
-        "archive_path": "docs/archive/source-pre-r39-559bb725/WORKER210_SOURCE_CANDIDATE.md",
-        "bytes": 1132,
-        "sha256": "2000f5b857b782a2e66abb4ba5e3a3766046a7e512f5dd23933f794584e3b3a4"
-      },
-      {
-        "old_path": "docs/WORKER211_SOURCE_CANDIDATE.md",
-        "archive_path": "docs/archive/source-pre-r39-559bb725/WORKER211_SOURCE_CANDIDATE.md",
-        "bytes": 879,
-        "sha256": "d0f13c52290e7a6046e28340fbefef1e8173a02d8c2113fecd3f1e4533042e43"
-      },
-      {
-        "old_path": "docs/WORKER212_SOURCE_CANDIDATE.md",
-        "archive_path": "docs/archive/source-pre-r39-559bb725/WORKER212_SOURCE_CANDIDATE.md",
-        "bytes": 2202,
-        "sha256": "fb8663a29c9f6c9d30496e42d01e1c561ebe63a8f4929afde0afbddbeb85b8c7"
-      },
-      {
-        "old_path": "docs/WORKER213_SOURCE_CANDIDATE.md",
-        "archive_path": "docs/archive/source-pre-r39-559bb725/WORKER213_SOURCE_CANDIDATE.md",
-        "bytes": 4819,
-        "sha256": "0de0ff3325bcb7b9de85b69d1fa0d2d218717e179e4129bd32843c014563367e"
-      }
-    ],
-    "prior_author_validation": {
-      "archive_path": "docs/archive/source-pre-r39-559bb725/DOCS_ENTRY_VALIDATION.original.json",
-      "bytes": 4395,
-      "sha256": "0ac1b735cc616669f8f78143d00eeffa712bbcce034dc585f5fb8511672cf6e5"
-    }
-  },
-  "R41_role_correction": {
-    "scope": "source entry only, not deployment acceptance",
-    "GPT": "Drive read-only; mandate and cross-review",
-    "Main": "Core/Hub integration and 01/02/SOP sole writer",
-    "Harness": "D:\\qf_thin and producer original self-start field writer",
-    "Hub": "independent market/frozen execution/shared risk/reconciliation/feedback; no research dispatch",
-    "Hermes": "existing machine daily/patrol and applicable independent verification continue",
-    "Claude": "independent evidence audit; no signature without actual call",
-    "Dot": "original engineering continuation paused"
-  },
-  "current_sop_version_pointer": {
-    "fixed_Drive_file_id": "1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m",
-    "version": "R41-minimal-v3",
-    "bytes": 8183,
-    "sha256": "dc32b5f6d92c1d8943d5a112079c89d4a4487214716338b6002131113cd7cc78",
-    "published_at": "2026-10-25T10:55:06.315Z",
-    "Main_raw_readback_exact": true,
-    "meaning": "FIXED_VERSION_SOURCE_POINTER_NOT_RUNTIME_STATE",
-    "SOP2.20_candidate": "WITHDRAWN_NOT_ADOPTED",
-    "consumer_adoption_and_24_coldreads": "READ_FIXED_02_ACTUAL_RECEIPTS"
-  }
+  "schema": "qf.current-entry.v4",
+  "source_baseline": "2fc240846206526e8a5460e1d84ebb2723e7d8f4"
 }

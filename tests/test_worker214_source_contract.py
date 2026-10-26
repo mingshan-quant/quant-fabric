@@ -74,7 +74,7 @@ class Worker214Source(unittest.TestCase):
             for name in plan['required_paths']:
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(ROOT / name, path)
+                path.write_bytes(b.required_bytes(ROOT,name))
             for name in plan['required_paths']:
                 with self.subTest(name=name):
                     path = root / name

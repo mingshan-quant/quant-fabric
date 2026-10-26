@@ -1,19 +1,18 @@
 # quant-fabric
 
-G1成本后盈利能力、G2证据改进、O1可验证自治；原Mission、旧账与期限接续。
+研究工蜂持续筛选成本后候选，交易中枢独立验收、模拟与对账，目标是有证据的盈利能力、改进和自治。
 
-[00导航](https://drive.google.com/file/d/1VYAe6GUlAPjjma-3LfloA9OFZyt1HxuB/view) → [02唯一当前](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view) → [现役SOP原ID](https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view)。
-
-[两线工位](PIPELINE.md) · [职责/计分](ROLES_SCOREBOARD.md) · [工程手册](docs/ENGINEERING_CORE.md) · [来源索引](docs/ENTRY_SOURCE_INDEX.json) · [交件合同](producer/INTERFACE.md) · [历史/恢复](docs/HISTORY.md)。
-
-研究工蜂·一号在Windows `D:\qf_thin\`自主供给；交易中枢收包/行情/执行/风控/反馈，不派研究。Main独写Core Git/Hub/共享；Cloud满足职责中的能力与租约条件后接班，此前隔离施工。Harness按固定工件独写现场，CodeBuddy退出新工程；真钱关闭。源码、CI、发布、采用分证；当前载荷/原证读02，旧源只从历史链接进入。
+- 看现在：[02唯一当前](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)；入口：[00](https://drive.google.com/file/d/1VYAe6GUlAPjjma-3LfloA9OFZyt1HxuB/view)。
+- 做工程：[AGENTS](AGENTS.md) → [规则生效索引](docs/ENTRY_SOURCE_INDEX.json)／[SOP](SOP.md) → [职责](ROLES_SCOREBOARD.md)。
+- 看合同：[生产接口](producer/INTERFACE.md)；资金操作材料：[USER_RUN](executor/USER_RUN.md)。
+- 找恢复：[历史](docs/HISTORY.md)／[重建](docs/REBUILD.md)。
 
 <details>
-<summary>流水线图（同源生成；图不证明运行）</summary>
+<summary>同源工位图</summary>
 
 <!-- pipeline-diagram:start -->
 
-[唯一工位源](PIPELINE.md) · SHA256 `b07fbc04a7b890a62f8ecb74670301ed57b59a688579ba9b2ac13063073cd679`。
+[唯一工位源](PIPELINE.md) · SHA256 `f0e8f2ed0293f0f43f78573d88394bf9789e7a85eee403ccad39deeefd839158`。
 图示7生产/5管理展示组；status_v1仍为13条原机器记录。图存在不证明运行。
 跨线边为首断点上报与条件复验；实际影响取原change/receipt的工位ID，未列UNKNOWN。
 

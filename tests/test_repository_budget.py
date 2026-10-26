@@ -75,7 +75,7 @@ class RepositoryBudget(unittest.TestCase):
             self.assertLessEqual(len(data), 2048)
             self.assertTrue(self.run_case({name: data})["ok"])
 
-    def test_missing_fixed_authority_negative(self):
+    def test_missing_root_authority_navigation_negative(self):
         self.assertIn("shared_entry_authority", self.codes(self.run_case({"CLAUDE.md": b"not an authority"})))
 
     def test_new_root_numbered_or_letter_status_names_negative(self):
@@ -189,14 +189,14 @@ class RepositoryBudget(unittest.TestCase):
 
     def test_extra_entry_caps_cannot_raise_global_document_or_core_limits(self):
         for name, cap in (("tools/large.py", 300000), ("docs/note.MD", 32769),
-                          ("docs/sop/SOP-2.20-CORE-CANDIDATE.md", 8193)):
+                          ("SOP.md", 16385)):
             altered = copy.deepcopy(POLICY)
             altered["entry_caps"][name] = cap
             with self.subTest(name=name), self.assertRaises(ValueError):
                 budget.evaluate({}, {"tools/large.py": {"mode": "100644", "bytes": 270000}},
                                 ["tools/large.py"], lambda _: b"#\n" * 135000, altered)
         altered = copy.deepcopy(POLICY)
-        del altered["entry_caps"]["docs/sop/SOP-2.20-CORE-CANDIDATE.md"]
+        del altered["entry_caps"]["SOP.md"]
         with self.assertRaises(ValueError):
             budget.evaluate({}, {}, [], lambda _: b"", altered)
 
@@ -262,7 +262,7 @@ class RepositoryBudget(unittest.TestCase):
     def test_core_caps_apply_to_case_aliases_without_existing_collision(self):
         for name, size in (("agents.MD", 2049), ("claude.MD", 2049),
                            ("DOCS/current_STATE.MD", 1025),
-                           ("docs/sop/sop-2.20-core-candidate.MD", 8193)):
+                           ("sop.MD", 16385)):
             with self.subTest(name=name):
                 self.assertIn("file_byte_cap", self.codes(self.run_case({name: b"#" * size})))
 

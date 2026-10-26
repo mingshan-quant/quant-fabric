@@ -4,6 +4,9 @@ on:
     paths:
       - 'producer/**'
       - 'executor/**'
+      - 'tests/test_r44_node_runtime.py'
+      - 'tests/r44_linux_engine_smoke.py'
+      - 'tests/fixtures/r44/**'
       - 'tests/test_research_contract_v1.py'
       - 'tests/test_test_unknown_trade_count.py'
       - 'tests/test_research_api_v1.py'
@@ -77,6 +80,25 @@ concurrency:
   group: research-interface-v1-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
+  r44-linux-engine-portability:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Node paths, frozen sources and original-loop environment compatibility
+        run: /usr/bin/python3 -I -B tests/test_r44_node_runtime.py -v
+      - name: Fixed official Linux engine, no production credentials or market network
+        run: |
+          image='freqtradeorg/freqtrade@sha256:31080def69ea9d2eac51949fee7818ffed737a0e619776229eede0fb62122d5f'
+          docker pull "$image"
+          output_dir="$(mktemp -d "$RUNNER_TEMP/qf-r44-engine.XXXXXX")"
+          # Official image ftuser is UID1000; grant only this fresh output directory.
+          sudo chown 1000:"$(id -g)" "$output_dir"
+          sudo chmod 0750 "$output_dir"
+          docker run --rm --network none --read-only --cpus=1 --memory=1g --pids-limit=128 --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,nosuid,size=128m -e PYTHONDONTWRITEBYTECODE=1 -v "$GITHUB_WORKSPACE:/src:ro" -v "$output_dir:/out:rw" --entrypoint python "$image" -I -B /src/tests/r44_linux_engine_smoke.py --output /out/receipt.json
+          R44_ENGINE_OUTPUT="$output_dir" /usr/bin/python3 -c 'import json,os; p=os.path.join(os.environ["R44_ENGINE_OUTPUT"],"receipt.json"); r=json.load(open(p)); assert r["engine_version"]=="2026.9" and r["closed"]>=2 and not r["mini_arrived_or_adopted"]; print(r)'
   paired-context:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

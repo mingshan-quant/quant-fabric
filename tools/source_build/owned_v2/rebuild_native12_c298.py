@@ -19,11 +19,30 @@ def pin(raw):
     return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
 
 
+def archived_input(root,name):
+    import importlib.util
+    p=Path(__file__).with_name('archived_recovery_inputs_v1.py')
+    spec=importlib.util.spec_from_file_location('_fixed_recovery_inputs',p)
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    return module.read_archived(root,name)
+
+def required_bytes(root,name):
+    # Test/rebuild fixtures retain original paths and bytes. A present bad input
+    # is never replaced from archive; normal make_plan still validates all pins.
+    import os
+    path=Path(root)/name
+    return path.read_bytes()if os.path.lexists(path)else archived_input(root,name)
+
 def read_exact(root, name, expected):
     rel = PurePosixPath(name)
     need(type(name) is str and not rel.is_absolute() and '\\' not in name and
          all(p not in ('', '.', '..') for p in name.split('/')), 'RELATIVE_MEMBER')
     path = root / name
+    import os
+    if not os.path.lexists(path):
+        raw=archived_input(root,name)
+        need(pin(raw)==expected,'WHOLE_SOURCE:'+name)
+        return raw
     before = path.lstat()
     ident = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
     need(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode) and

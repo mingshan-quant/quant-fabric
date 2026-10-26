@@ -34,7 +34,7 @@ class NativeSourceContract(unittest.TestCase):
         for name in plan['required_paths']:
             target = path / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / name, target)
+            target.write_bytes(b.required_bytes(ROOT,name))
         return plan
 
     def test_each_input_whole_hash_refuses_changed_bytes(self):
