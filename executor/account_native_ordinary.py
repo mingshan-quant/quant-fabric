@@ -14,7 +14,7 @@ from executor.daily_native_bridge import WorkerLease,read_protected
 
 # Filled only in Main's fixed, reviewed release after the real signed TEST
 # package arrives. Not a request/control/config flag. None enables no incident.
-INCIDENT_TARGET_PACKAGE_SHA256='483cd0c1b739862a346a4dc7d10336b9815166583dc714e53f1936a5af2ee0e3'
+INCIDENT_TARGET_PACKAGE_SHA256='e1a8e484876a0c35147989d41d267f6c1ba29eb913fdd42ff210cd3dc5e86c14'
 
 def fixed_incident_target(binding):
     package=INCIDENT_TARGET_PACKAGE_SHA256
