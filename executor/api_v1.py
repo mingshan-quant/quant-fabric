@@ -196,6 +196,15 @@ def attach(app, project_root):
                     artifacts["state_runtime_v1.zip"] = release / "state_runtime_v1.zip"
                 if (release / "cost_runtime_v1.zip").is_file():
                     artifacts["cost_runtime_v1.zip"] = release / "cost_runtime_v1.zip"
+                patch_names = ("outbox_fairness_v1.zip", "outbox_fairness_v1.json")
+                patch_present = [(release / name).is_file() for name in patch_names]
+                if any(patch_present):
+                    if not all(patch_present):
+                        raise ValueError("outbox_patch_pair_required")
+                    artifacts.update({
+                        "outbox_fairness_v1.zip": release / "outbox_fairness_v1.zip",
+                        "outbox_fairness_v1.json": release / "outbox_fairness_v1.json",
+                    })
                 if (release / "l0_downstream_runtime_v1.zip").is_file():
                     artifacts["l0_downstream_runtime_v1.zip"] = release / "l0_downstream_runtime_v1.zip"
                 if (release / "cost_quote_runtime_v2.zip").is_file():
