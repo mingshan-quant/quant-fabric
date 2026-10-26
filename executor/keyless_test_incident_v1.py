@@ -18,7 +18,7 @@ OLD_HELD='qf-cc54b20b955c6c6794ff0c55d242'
 BASELINE_SHA='b063689a515b7ef64b685acf04ac2899f8a8169d83a8e6df1ad7b510fba7be78'
 STOP_SHA='bf48037662136d0543db409fa4a7413941ce76d1c520120ed3a3eab5ff29b784'
 ACTIVATION_PIN_NAME='keyless_test_incident_r3.sha256'  # Future reviewed source may name only the fixed Root pin file, not embed its hash.
-ROOT_PROVIDER_SHA256='5d2176c3d1f8bbefc0292de84be5bcc67e8befb976f9d9487a2845c769d26bd3'
+ROOT_PROVIDER_SHA256='ccaa36dd9feea11b99291bc804febf115319315ff3cbba9f947edd18f0217b8b'
 BASE_POLICY_SOURCE='5759cbc94d5a63ab80e925f89b687e5f70f23731'
 EFFECTIVE_FILES=frozenset({'executor/keyless_test_incident_v1.py','executor/account_gate_v1.py','executor/account_native_root.py',
  'executor/freqtrade_native_supervisor.py','executor/freqtrade_bootstrap.py','executor/account_native_client.py','executor/account_native_ordinary.py'})
@@ -28,7 +28,7 @@ INTENT_COLUMNS='body,client_order_id,intent_id,order_id,reason,receipt,scope,sig
 def need(ok,reason):
     if not ok:raise ContractError(reason)
 def hashed(raw):return hashlib.sha256(raw).hexdigest()
-def parsed(v):return json.loads(v) if isinstance(v,str) else v
+def parsed(v):return json.loads(v) if isinstance(v,(str,bytes)) else v
 def rows(c,query,args=()):
     cur=c.execute(query,args);names=[x[0] for x in cur.description]
     return [dict(zip(names,r)) for r in cur.fetchall()]
@@ -107,6 +107,9 @@ class IncidentContract:
                 need(type(cfg) is dict and cfg.get('environment') in ('TEST','LIVE')
                   and all(type(cfg.get(k)) is str and re.fullmatch(r'[A-Za-z0-9_.:-]{1,128}',cfg[k]) for k in ('exchange','account_id')),
                   'incident_retained_scope_invalid')
+            if r['run_id']=='dry-922591aa0b526f186e1bdec352af78f6':
+                skip=getattr(self.provider,'inactive_row',None)
+                if callable(skip)and skip(c,r,root_events):continue
             if r['run_id'] in self.hids or scope==SCOPE:assigned.append(r)
             elif scope is None:
                 state=root/package/'state'

@@ -190,6 +190,130 @@ def _cgroup_members(unit,sysroot=Path('/sys/fs/cgroup')):
             members.update(map(int,vals))
     return members
 
+# Fixed forward retention only: original H6/54/HELD and 351/386 are unchanged.
+INACTIVE_PACKAGE='e1a8e484876a0c35147989d41d267f6c1ba29eb913fdd42ff210cd3dc5e86c14'
+INACTIVE_RUN='dry-922591aa0b526f186e1bdec352af78f6'
+INACTIVE_REFERENCE_NAME='keyless_test_incident_inactive_e1a8.reference.json'
+INACTIVE_REFERENCE_SHA_NAME='keyless_test_incident_inactive_e1a8.reference.sha256'
+INACTIVE_REFERENCE_PIN={'bytes':10936,'sha256':'4b43339575e96b10d4e7e95d270fcdb9c581f0e68aedc07616bfb789892e3904'}
+
+def inactive_reference():
+    a=CONTROL/INACTIVE_REFERENCE_NAME;b=CONTROL/INACTIVE_REFERENCE_SHA_NAME
+    if not os.path.lexists(a)and not os.path.lexists(b):return None
+    root_tree(CONTROL)
+    need(os.path.lexists(a)and os.path.lexists(b),'source_inactive_reference_partial')
+    rawpin=protected(b,65,private=True)
+    need(rawpin==(INACTIVE_REFERENCE_PIN['sha256']+'\n').encode(),'source_inactive_reference_pin')
+    ref=parse(protected(a,50000,pin=INACTIVE_REFERENCE_PIN,private=True))
+    need(ref['kind']=='R44_FIXED_E1A8_INACTIVE_PREPARED_REFERENCE_ONLY'
+      and ref['row']['digest']==INACTIVE_PACKAGE and ref['row']['run_id']==INACTIVE_RUN
+      and ref['row']['status']=='PREPARED'and ref['row']['prepared_at']=='2026-10-26T09:03:14.119090Z'
+      and ref['reference386']==REFERENCE_PIN and ref['research_completed']is False
+      and ref['financial_reconciliation']=='UNVERIFIED'and ref['restore_authorized']is False
+      and ref['LIVE']is False,'source_fixed_inactive_reference')
+    return ref
+
+def _inactive_typed_row(row):
+    return {k:typed(v)for k,v in row.items()}
+
+def _inactive_bridge(logical,ref,oldroot):
+    need(logical['schema']==oldroot['schema']and sha(post_bytes(logical))==ref['root_after']['sha256']
+      and len(post_bytes(logical))==ref['root_after']['bytes'],'source_inactive_forward_preimage')
+    out={'schema':logical['schema'],'tables':{k:list(v)for k,v in logical['tables'].items()}}
+    hits=[r for r in out['tables']['runs']if r['run_id']==INACTIVE_RUN or r['digest']==INACTIVE_PACKAGE]
+    need(len(hits)==1 and hits[0]==ref['row'],'source_inactive_row_changed')
+    out['tables']['runs'].remove(hits[0])
+    need(sha(post_bytes(out))==oldroot['POST_logical_sha256']==ref['original386_root_sha256'],
+      'source_inactive_original386_bridge')
+    return out
+
+def inactive_fresh_guard(ref,c=None):
+    """Every hop rereads both protected Root reference files, then real facts."""
+    need(inactive_reference()==ref,'source_inactive_reference_changed_or_removed')
+    return _inactive_facts(ref,c)
+
+def _inactive_facts(ref,c=None):
+    """Private installer precheck and fresh facts; no bypass flags or IO writes."""
+    need(os.geteuid()==0 and sha(post_bytes(ref))==INACTIVE_REFERENCE_PIN['sha256'],
+      'source_inactive_Root_reference_only')
+    need(utc(ref['source_at'])<=now()and utc('2026-10-26T12:00:00Z')<now(),
+      'source_inactive_original_inner_window')
+    if c is None:
+        with readonly_db(BASE/'consumer.sqlite3',0,historical_quiet=True)as own:
+            return _inactive_facts(ref,own)
+    got=_rows(c,'SELECT digest,run_id,status,prepared_at,record FROM runs WHERE digest=? OR run_id=?',
+      (INACTIVE_PACKAGE,INACTIVE_RUN))
+    need(len(got)==1 and _inactive_typed_row(got[0])==ref['row'],'source_inactive_exact_PREPARED_row')
+    for table in('order_events','account_gate_intents'):
+        rows=_rows(c,'SELECT * FROM '+table+' LIMIT 8193')
+        need(len(rows)<=8192,'source_inactive_root_event_bound')
+        for row in rows:
+            body=_json_sql(row['body']);need(type(body)is dict,'source_inactive_root_event_body')
+            need(row.get('run_id')!=INACTIVE_RUN and body.get('run_id')!=INACTIVE_RUN
+              and body.get('package_sha256')!=INACTIVE_PACKAGE,'source_inactive_root_execution')
+    record=_json_sql(ref['row']['record']);base=BASE/INACTIVE_PACKAGE;root_tree(base)
+    paths=list(base.rglob('*'));need(len(paths)<=128 and {str(p.relative_to(base))for p in paths}==set(ref['paths']),
+      'source_inactive_paths_changed')
+    need(all(p.resolve(strict=True)==p and not p.is_symlink()for p in paths),'source_inactive_physical_paths')
+    consumer=importlib.import_module('executor.freqtrade_consumer')
+    need(Path(consumer.__file__).resolve()==Path(__file__).with_name('freqtrade_consumer.py').resolve(),
+      'source_inactive_consumer_import_identity')
+    consumer.Consumer._check_prepared(SimpleNamespace(directory=BASE,db=BASE/'consumer.sqlite3'),record)
+    need(sha(protected(base/'input/binding.json',50000))==sha(canonical(record)),'source_inactive_binding_changed')
+    protected(base/'input/manifest.json',16384,pin=ref['manifest_pin'])
+    profile=ref['profile'];expected_profile='/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/R44_PREPARE_TEST_ONCE_'+INACTIVE_PACKAGE+'/NATIVE_PROFILE.json'
+    need(profile['full_original_path']==expected_profile,'source_inactive_profile_path')
+    rawprofile=protected(Path(expected_profile),16384,pin={k:profile[k]for k in('bytes','sha256')},private=True)
+    need(sha(rawprofile)==record['native_profile_sha256'],'source_inactive_profile_changed')
+    rawgate=protected(base/'control/entry_gate.json',50000,pin=ref['gate']);gate=parse(rawgate)
+    need(gate.get('run_id')==INACTIVE_RUN and gate.get('package_sha256')==INACTIVE_PACKAGE
+      and gate.get('new_entries_allowed')is False,'source_inactive_gate_changed')
+    image=base/'state.ext4';s=image.lstat()
+    need(stat.S_ISREG(s.st_mode)and s.st_uid==0 and s.st_nlink==1 and stat.S_IMODE(s.st_mode)==0o600
+      and s.st_size==134217728,'source_inactive_original_image')
+    state=base/'state';s=state.lstat()
+    need(stat.S_ISDIR(s.st_mode)and s.st_uid==65532 and stat.S_IMODE(s.st_mode)==0o700
+      and {p.name for p in state.iterdir()}=={'lost+found'},'source_inactive_state_not_empty')
+    fs=os.statvfs(state);need(os.path.ismount(state)and 0<fs.f_blocks*fs.f_frsize<=134217728,'source_inactive_quota')
+    rows=[line for line in _proc_read(Path('/proc/self/mountinfo'),1000000).decode().splitlines()
+      if line.split(' - ',1)[0].split()[4]==str(state)]
+    need(len(rows)==1,'source_inactive_mount')
+    left,right=rows[0].split(' - ',1);opts=set(left.split()[5].split(','));kind,device=right.split()[:2]
+    need(kind=='ext4'and {'nosuid','nodev','noexec'}<=opts and re.fullmatch(r'/dev/loop[0-9]+',device),
+      'source_inactive_original_ext4')
+    backing=_proc_read(Path('/sys/block')/Path(device).name/'loop/backing_file',1024).decode().strip()
+    need(backing==str(image),'source_inactive_loop_backing')
+    u=_unit('qf-native-'+INACTIVE_RUN+'.service')
+    need(u.get('LoadState')=='not-found'and not _cgroup_members('qf-native-'+INACTIVE_RUN+'.service'),
+      'source_inactive_native_unit_exists')
+    probe='qf-r44-cold-'+INACTIVE_RUN[4:]+'.service'
+    q=subprocess.run(['/usr/bin/systemctl','show',probe,'--property=LoadState,ActiveState,MainPID,ControlPID','--no-pager'],
+      capture_output=True,timeout=4,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'},close_fds=True)
+    need(q.returncode==0 and not q.stderr and len(q.stdout)<10000,'source_inactive_probe_unknown')
+    u=dict(line.split('=',1)for line in q.stdout.decode().splitlines()if'='in line)
+    need(u.get('LoadState')=='not-found'and not _cgroup_members(probe),'source_inactive_probe_exists')
+    event=Path('/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1')
+    need(not os.path.lexists(event/('R44_CLOSED_PROBE_ONCE_'+INACTIVE_RUN[4:]))
+      and not os.path.lexists(event/('R44_NATIVE_ADOPTION_ONCE_'+INACTIVE_RUN[4:])),'source_inactive_actuator_work_exists')
+    cfg=parse(protected(NATIVE_CONFIG,50000,private=True))
+    need(cfg['selected_package_sha256']!=INACTIVE_PACKAGE,'source_inactive_selected_config')
+    procs=[p for p in Path('/proc').iterdir()if p.name.isdigit()]
+    need(len(procs)<=8192,'source_inactive_proc_bound')
+    for p in procs:
+        try:cmd=_proc_read(p/'cmdline');group=_proc_read(p/'cgroup')
+        except FileNotFoundError:continue
+        need(not any(token in cmd or token in group for token in (INACTIVE_PACKAGE.encode(),INACTIVE_RUN.encode())),
+          'source_inactive_live_process')
+    return ref
+
+def inactive_projection(logical,oldroot):
+    """Private prepare projection: same fresh Root guard, immutable row bridge."""
+    ref=inactive_reference()
+    if ref is None:return logical
+    inactive_fresh_guard(ref)
+    return _inactive_bridge(logical,ref,oldroot)
+
+
 class RootProvider:
     def __init__(self,consumer,doc,descriptor,baseline):
         self.consumer=consumer;self.doc=doc;self.d=descriptor;self.old=baseline;self.clock=now
@@ -227,6 +351,17 @@ class RootProvider:
         need(result['disposition']=='STOP_UNRECONCILED'and result['restore_authorized']is False
           and result['at']==doc['stop_completed_at'],'source_actual_stop_result')
         self.stop_at=utc(result['at'])
+        self.inactive=inactive_reference()
+        need(self.inactive is None or self.record['run_id']!=INACTIVE_RUN,'source_inactive_cannot_be_target')
+    def inactive_row(self,c,row,root_events):
+        if row['run_id']!=INACTIVE_RUN or self.inactive is None:return False
+        value=dict(row,digest=_json_sql(row['record'])['package_sha256'])
+        need(_inactive_typed_row(value)==self.inactive['row']and INACTIVE_RUN not in root_events,
+          'source_inactive_SQL_row_or_event')
+        inactive_fresh_guard(self.inactive,c);return True
+    def verify_inactive(self,c):
+        need(inactive_reference()==self.inactive,'source_inactive_reference_generation_changed')
+        if self.inactive is not None:inactive_fresh_guard(self.inactive,c)
     def verify_sources(self):
         release=RELEASES/self.doc['effective_source_commit']
         root_tree(release)
@@ -310,7 +445,10 @@ class RootProvider:
             need(type(row.get('run_id'))is str and row['run_id']not in current,'source_run_identity')
             current[row['run_id']]=row
         # Deliberately stricter finite incident: no unknown/unassigned eighth run.
-        need(set(current)==self.hids|{self.record['run_id']},'source_complete_H_union_T')
+        expected=self.hids|{self.record['run_id']}
+        if self.inactive is not None:expected=expected|{INACTIVE_RUN}
+        need(set(current)==expected,'source_complete_H_union_T')
+        if self.inactive is not None:need(current[INACTIVE_RUN]==self.inactive['row'],'source_inactive_root_row')
         filtered={}
         for table,rows in logical['tables'].items():
             values=[]
@@ -325,6 +463,9 @@ class RootProvider:
             filtered[table]=values
         logical['tables']=filtered
         ref=self.ref['root_consumer_database']
+        if self.inactive is not None:
+            inactive_fresh_guard(self.inactive,c)
+            logical=_inactive_bridge(logical,self.inactive,ref)
         need(logical['schema']==ref['schema']and sha(post_bytes(logical))==ref['POST_logical_sha256'],'source_original_root_preimage_changed')
         return current
     def historical(self):
@@ -486,11 +627,11 @@ class RootProvider:
         started=self.clock();begin=time.monotonic()
         need(stage in STAGES and record==self.record and self.stop_at<=started,'source_capture_binding')
         if stage in('reserve','begin_submit','revalidate'):need(c.in_transaction,'source_existing_Root_transaction')
-        files=self.verify_sources();self.old_quiet();self.root_projection(c);before=self.historical()
+        files=self.verify_sources();self.verify_inactive(c);self.old_quiet();self.root_projection(c);before=self.historical()
         runtime=self.target_runtime(c,stage)
         journal=({'local_phase':'NOT_STARTED','local_request_body':None,'local_order_id':None,
           'signal_consumed':False,'native_dispatches':[]}if stage=='native_slot'and not runtime['loaded']else self.target_journal())
-        self.old_quiet();after=self.historical();self.root_projection(c)
+        self.old_quiet();after=self.historical();self.root_projection(c);self.verify_inactive(c)
         final_runtime=self.target_runtime(c,stage)
         need(final_runtime['identity']==runtime['identity']and final_runtime['config']==runtime['config'],'source_runtime_changed_during_capture')
         if runtime['loaded']:
