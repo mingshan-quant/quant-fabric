@@ -1,3 +1,0 @@
-from qf_freqtrade_offline_metadata import install_from_env
-
-install_from_env()

@@ -1,7 +1,0 @@
-{
-  "entrypoints": {
-    "/opt/quant-fabric/11_packages/research_supply/issuer-source-c2982e605555cb1fd6e6fec3df0bae3ea88e145929fbd28a613d97b64b537e76/runtime/hermes_deterministic_intake.py": "40b853977a7051effd633e7b94efb33979b18bbaac8b81d3a2220ce5ed5cd32b"
-  },
-  "import_modules": {},
-  "schema_version": "research_consumer_owner_scope_v1"
-}

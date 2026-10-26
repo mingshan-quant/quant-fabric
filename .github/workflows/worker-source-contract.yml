@@ -2,6 +2,9 @@ name: worker-source-contract
 on:
   pull_request:
     paths:
+      - 'archive/**'
+      - 'candidates/**'
+      - 'evidence/**'
       - 'runtime/worker/**'
       - 'runtime/hub/**'
       - 'runtime/api/main.py'

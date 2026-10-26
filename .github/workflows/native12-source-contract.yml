@@ -2,6 +2,9 @@ name: native12-source-contract
 on:
   pull_request:
     paths:
+      - 'archive/**'
+      - 'candidates/**'
+      - 'evidence/**'
       - 'tools/source_build/owned_v2/native12/**'
       - 'tools/source_build/owned_v2/rebuild_native12_c298.py'
       - 'tools/source_build/owned_v2/archived_recovery_inputs_v1.py'

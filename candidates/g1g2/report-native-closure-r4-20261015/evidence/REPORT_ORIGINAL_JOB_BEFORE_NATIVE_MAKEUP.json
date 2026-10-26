@@ -1,6 +1,0 @@
-{
-  "rc": 0,
-  "stdout": "{\"utc\": \"2026-10-15T05:13:41.744687+00:00\", \"source_bytes\": 66388, \"source_sha256\": \"0259ae5869f33bc5c4fbaa7597b68c6b98ff5f926c504432f586a96f4e17a47f\", \"job\": {\"id\": \"fa3182fe5911\", \"name\": \"daily-report-v6-bj-0605-delivery\", \"enabled\": true, \"no_agent\": true, \"script\": \"daily_report_deliver_existing.sh\", \"schedule\": {\"display\": \"5 6 * * *\", \"expr\": \"5 6 * * *\", \"kind\": \"cron\"}, \"last_run_at\": \"2026-10-15T06:05:28.298893+08:00\", \"last_status\": \"error\", \"next_run_at\": \"2026-10-16T06:05:00+08:00\"}}\n",
-  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
-  "stderr_bytes": 222
-}

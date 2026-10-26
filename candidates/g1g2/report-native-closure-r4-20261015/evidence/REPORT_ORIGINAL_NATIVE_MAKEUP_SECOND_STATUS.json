@@ -1,6 +1,0 @@
-{
-  "rc": 0,
-  "stdout": "{\"utc\": \"2026-10-15T05:15:38.835494+00:00\", \"exit\": {\"automatic_retry\": false, \"exit_is_not_delivery_acceptance\": true, \"native_exit_code\": 0, \"private_log_not_exported\": true, \"utc\": \"2026-10-15T05:15:32.223467+00:00\"}, \"log_bytes\": 123, \"unit\": \"MainPID=0\\nResult=success\\nExecMainStatus=0\\nLoadState=not-found\\nActiveState=inactive\\nSubState=dead\\n\"}\n",
-  "stderr_sha256": "048e2ba89ae430962e02f5341cf60c694fb7e131cb417790075a56b32ca09992",
-  "stderr_bytes": 222
-}
