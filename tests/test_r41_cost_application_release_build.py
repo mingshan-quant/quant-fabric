@@ -159,4 +159,19 @@ class ActualRunnerCoupling(unittest.TestCase):
    self.assertIs(ns['_runner'](root),module);opened.assert_called_once_with('qf_l0_original_runner',root/'runner/research_item.py')
   self.assertEqual(module.ROOT,str(root));self.assertIsNone(module.HISTORICAL_JOB)
 
+class ActualCommittedArtifacts(unittest.TestCase):
+ def test_current_commit_builds_all_three_coherent_artifacts(self):
+  # A synthetic template alone did not catch the real delivery-module pin
+  # becoming stale after its implementation changed. Exercise the real Git
+  # blobs without executing any producer or claiming field adoption.
+  head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT).decode().strip()
+  builders=(B.producer_core,B.cost_runtime_component,B.l0_runtime_component)
+  for build in builders:
+   first=build(ROOT,head)
+   self.assertEqual(first,build(ROOT,head))
+   self.assertLessEqual(len(first),50000)
+   with zipfile.ZipFile(io.BytesIO(first)) as z:
+    name='CORE_MANIFEST.json' if 'CORE_MANIFEST.json' in z.namelist() else 'COMPONENT_MANIFEST.json'
+    self.assertEqual(json.loads(z.read(name))['source_commit'],head)
+
 if __name__=='__main__':unittest.main(verbosity=2)

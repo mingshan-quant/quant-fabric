@@ -634,6 +634,27 @@ def _isolated_7ef_ledger_pin(name,logical):
     return got
 
 
+def _isolated_stop_certificate675(p,certificate):
+    old={'PRE.json','POST.json','RESULT.json','STOP_INTENT.json','SUBMITTED.json'}
+    if set(certificate)==old:return True
+    if set(certificate)!=(old-{'RESULT.json'})|{'POSTSTOP_COMPLETION.json'}:return False
+    work=Path('/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/R44_7EF_EXACT_CHILD_STOP_UNRECONCILED_ONCE')
+    need(not os.path.lexists(work/'RESULT.json')and not os.path.lexists(work/'RESUME_SUCCESS.json'),'isolated675_original_success_must_remain_absent')
+    raw=p.protected(work/'POSTSTOP_COMPLETION.json',100000,pin=certificate['POSTSTOP_COMPLETION.json'],private=True)
+    d=p.parse(raw)
+    need(d.get('kind')=='R44_675_INDEPENDENT_POSTCLOSE_COMPLETION'and d.get('original_close_check')=='UNKNOWN'
+      and d.get('original_result_absent')is d.get('resume_success_absent')is True
+      and d.get('actuators')is d.get('additional_retry_authorized')is False
+      and d.get('conclusion')=={'disposition':'STOP_UNRECONCILED','target_status':'UNVERIFIED','entire_original_child_quiet':True,
+        'old_history_and_financial_ledger_unchanged':True,'restore_authorized':False,'admission_authorized':False,'LIVE':False},
+      'isolated675_independent_completion_only')
+    exact={'FAILURE.json':{'bytes': 112, 'sha256': 'c58c9b187280c235275ead720737fde6ef928c7185d1ae69e53d6461ec726cb1'},'RESUME_FAILURE.json':{'bytes': 228, 'sha256': 'b2a56521df705bb4fca8ba4cfcddfd5d29c0f1615323dc2ac8dc6ea629005c96'}}
+    need(all(d['original_event'].get(n)==v for n,v in exact.items()),'isolated675_exact_preserved_failures')
+    for n,v in exact.items():p.protected(work/n,1000,pin=v,private=True)
+    need(all(d['original_event'].get(n)==certificate[n]for n in old-{'RESULT.json'}),'isolated675_original_four_members')
+    return True
+
+
 def _isolated_reference(consumer,record):
     p=_isolated_source();a=p.CONTROL/_ISOLATED_NAME;b=p.CONTROL/_ISOLATED_PIN_NAME
     if not os.path.lexists(a) and not os.path.lexists(b):return None
@@ -685,7 +706,7 @@ def _isolated_reference(consumer,record):
     need(set(ref['certificate'])=={'old380','stopped098','stopped7ef'}
       and ref['certificate']['old380']=={'reference':p.REFERENCE_PIN,'result_sha256':p.RESULT_SHA}
       and ref['certificate']['stopped098']==p.STOPPED098_CERTIFICATE
-      and set(ref['certificate']['stopped7ef'])=={'PRE.json','POST.json','RESULT.json','STOP_INTENT.json','SUBMITTED.json'},
+      and _isolated_stop_certificate675(p,ref['certificate']['stopped7ef']),
       'isolated_complete_stop_provenance')
     for pin in ref['certificate']['stopped7ef'].values():p._pin_row(pin)
     need(type(ref['pid_births']) is dict and 0<len(ref['pid_births'])<=32
