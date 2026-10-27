@@ -516,4 +516,248 @@ class DefaultAndPureTests(unittest.TestCase):
                 Consumer._authoritative(instance,{'package_sha256':'a'*64,'mode':'LIVE'})
 
 
+class Known662ResumeCertificateTests(unittest.TestCase):
+ def setUp(self):
+  import tempfile
+  from types import SimpleNamespace as NS
+  self.tmp=tempfile.TemporaryDirectory(dir=HERE);self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name);self.work=self.root/'work';self.work.mkdir();self.stage=self.root/'stage';self.stage.mkdir()
+  (self.work/'sqlite').mkdir();(self.work/'sqlite_post').mkdir()
+  self.p=NS(**{n:getattr(P,n)for n in ('need','parse','post_bytes','canonical','sha','_pin_row')})
+  self.p.protected=lambda path,*a,**kw:P.protected(path,*a,owner=os.getuid(),**kw)
+  def save(path,value):
+   raw=P.post_bytes(value);path.write_bytes(raw);path.chmod(0o600);return F.pin(raw)
+  self.save=save
+  self.sources={}
+  for n in ('closure7ef.py','root_primitives.py','root_backend7ef.py','resume662.py'):
+   raw=('synthetic-fixed-source:'+n+'\n').encode();(self.stage/n).write_bytes(raw);(self.stage/n).chmod(0o600);self.sources[n]=F.pin(raw)
+  ready=self.save(self.stage/'MAIN_NON_B_READINESS.json',{'ready':'synthetic'});fresh=self.save(self.stage/'MAIN_FRESH_STOP_INPUTS.json',{'fresh':'synthetic'})
+  seal={'new_package_sha256':'a'*64,'new_record_pin':F.pin(b'record'),'readiness_pin':ready,'fresh_pin':fresh,'driver_pins':{k:v for k,v in self.sources.items()if k!='resume662.py'}}
+  oldinputs={'kind':'synthetic','seal':seal,'fresh':{'old':True}};newinputs=dict(oldinputs,fresh={'fresh':'synthetic'})
+  self.original={
+   'FAILURE.json':{'phase':'PARENT_SUBMIT','reason':'Refused','disposition':'STATUS_ONLY_NO_RESUBMIT','restore_authorized':False},
+   'INPUTS.json':oldinputs,'PARENT_PRE.json':{'before':'synthetic'},'PARENT_STOP_INTENT.json':{'members':{str(B.PARENT_BIRTH[0]):B.PARENT_BIRTH[1]},'semantics':{'old':True}}}
+  self.prior={str(self.work/n):save(self.work/n,v)for n,v in self.original.items()}
+  for i in range(8):
+   path=self.root/('original'+str(i));raw=b''if i==0 else str(i).encode();path.write_bytes(raw);path.chmod(0o600);self.prior[str(path)]=F.pin(raw)
+  self.backups=[{'source':'/synthetic/'+str(i),'backup':str(i)+'.sqlite3','pin':F.pin(str(i).encode()),'logical_sha256':P.sha(str(i).encode())}for i in range(17)]
+  observations=[[{'elapsed_seconds':0,'members':{str(B.PARENT_BIRTH[0]):B.PARENT_BIRTH[1]}}]]
+  self.attempt={'kind':'R44_662_EXACT_PARENT_PRESUBMIT_RESUME_ONCE','original_files':self.prior,'original_backups':self.backups,'current_backup_logical':{x['source']:x['pin']for x in self.backups},
+   'source_pins':self.sources,'backend_inputs':newinputs,'parent':self.original['PARENT_STOP_INTENT.json'],'cause':'UNKNOWN','parent_observations':observations,
+   'parent_stop_intent':self.prior[str(self.work/'PARENT_STOP_INTENT.json')],'restore_authorized':False,'additional_retry_authorized':False}
+  ap=save(self.work/'ONE_RESUME.json',self.attempt)
+  pre={'runtime':{'quiet':True},'business':{'same':True},'protected':{'same':True},'healthy':{'same':True}}
+  docs={'PRE.json':pre,'PARENT_SUBMITTED.json':{'returncode':0,'stdout':F.pin(b''),'stderr':F.pin(b'')},'PARENT_POST.json':{'parent':{'quiet':True},'child_runtime':pre['runtime'],'business_sha256':P.sha(P.canonical(pre['business'])),'protected':pre['protected'],'healthy':pre['healthy']}}
+  for n in ('POST.json','RESULT.json','STOP_INTENT.json','SUBMITTED.json'):docs[n]={'original_format_verified_later':True}
+  outputs={n:save(self.work/n,v)for n,v in docs.items()};post={}
+  for i in range(17):
+   for suffix in ('.json','.sqlite3'):
+    name=str(i)+suffix;raw=str(i).encode();p=self.work/'sqlite_post'/name;p.write_bytes(raw);p.chmod(0o600);post[name]=F.pin(raw)
+  self.success={'kind':'R44_662_EXISTING_PARENT_INTENT_FULFILLED','one_resume':ap,'original_files':self.prior,'original_backups':self.backups,'source_pins':self.sources,
+   'evidence':outputs,'post_backups':post,'parent_observations':observations,'cause':'UNKNOWN','restore_authorized':False,'additional_retry_authorized':False}
+  save(self.work/'RESUME_SUCCESS.json',self.success)
+  for n,v in [('WORK7EF',self.work),('_RESUME662_STAGE',self.stage),('_RESUME662_PRIOR',self.prior),('_RESUME662_BACKUPS',self.backups),('_RESUME662_SOURCES',self.sources)]:
+   q=patch.object(B,n,v);q.start();self.addCleanup(q.stop)
+ def call(self):return B._resume662_certificate(self.p)
+ def resave(self):
+  self.success['one_resume']=self.save(self.work/'ONE_RESUME.json',self.attempt);self.save(self.work/'RESUME_SUCCESS.json',self.success)
+ def test_complete_synthetic_chain_accepts_and_preserves_failure(self):
+  before=(self.work/'FAILURE.json').read_bytes();self.assertEqual(self.call(),self.attempt);self.assertEqual((self.work/'FAILURE.json').read_bytes(),before)
+ def test_real_protected_supports_original_empty_stdout_only_with_empty_true(self):
+  p=self.root/'original0';self.assertEqual(self.p.protected(p,1,pin=F.pin(b''),empty=True),b'')
+  with self.assertRaises(P.SourceError):self.p.protected(p,1,pin=F.pin(b''))
+ def test_original_failure_bytes_changed_reject(self):
+  (self.work/'FAILURE.json').write_bytes(b'{}')
+  with self.assertRaises(P.SourceError):self.call()
+ def test_generic_resume_kind_even_repin_refuses(self):
+  self.attempt['kind']='generic';self.resave()
+  with self.assertRaisesRegex(P.SourceError,'exact_one662'):self.call()
+ def test_resume_failure_even_result_present_refuses(self):
+  self.save(self.work/'RESUME_FAILURE.json',{'unknown':True})
+  with self.assertRaisesRegex(P.SourceError,'completed_event'):self.call()
+ def test_partial_result_missing_refuses(self):
+  (self.work/'RESULT.json').unlink()
+  with self.assertRaises(P.SourceError):self.call()
+ def test_source_changed_refuses(self):
+  (self.stage/'resume662.py').write_bytes(b'changed')
+  with self.assertRaises(P.SourceError):self.call()
+ def test_unknown_parent_submission_even_repin_refuses(self):
+  self.success['evidence']['PARENT_SUBMITTED.json']=self.save(self.work/'PARENT_SUBMITTED.json',{'returncode':1,'stdout':F.pin(b''),'stderr':F.pin(b'')});self.save(self.work/'RESUME_SUCCESS.json',self.success)
+  with self.assertRaisesRegex(P.SourceError,'submission_unknown'):self.call()
+ def test_boolean_parent_returncode_not_integer_refuses(self):
+  self.success['evidence']['PARENT_SUBMITTED.json']=self.save(self.work/'PARENT_SUBMITTED.json',{'returncode':False,'stdout':F.pin(b''),'stderr':F.pin(b'')});self.save(self.work/'RESUME_SUCCESS.json',self.success)
+  with self.assertRaisesRegex(P.SourceError,'submission_unknown'):self.call()
+ def test_post_backup_bytes_changed_refuses(self):
+  (self.work/'sqlite_post/16.sqlite3').write_bytes(b'changed')
+  with self.assertRaises(P.SourceError):self.call()
+ def test_extra_parent_returned_members_refuses(self):
+  self.success['parent_observations']=[[{'elapsed_seconds':1,'members':{'unexpected':4}}]];self.save(self.work/'RESUME_SUCCESS.json',self.success)
+  with self.assertRaisesRegex(P.SourceError,'exact_parent_return'):self.call()
+ def test_slow_parent_acquisition_refuses(self):
+  self.success['parent_observations']=[[{'elapsed_seconds':2.1,'members':{str(B.PARENT_BIRTH[0]):B.PARENT_BIRTH[1]}}]];self.save(self.work/'RESUME_SUCCESS.json',self.success)
+  with self.assertRaisesRegex(P.SourceError,'acquisition_bound'):self.call()
+ def test_original_no_failure_branch_does_not_read_resume_proof(self):
+  with patch.object(B.os.path,'lexists',return_value=False),patch.object(self.p,'protected',side_effect=AssertionError('unexpected reader')):
+   self.assertIsNone(B._resume662_certificate(self.p))
+ def test_orphan_resume_cannot_replace_missing_original_failure(self):
+  (self.work/'FAILURE.json').unlink()
+  with self.assertRaisesRegex(P.SourceError,'without_original_failure'):self.call()
+
+
+
+# Independent675 completion regressions with synthetic metadata evidence.
+import ast
+import hashlib
+import tempfile
+import time
+from types import SimpleNamespace
+Q=SimpleNamespace(canonical=P.canonical,parse=P.parse,pin=lambda raw:{'bytes':len(raw),'sha256':P.sha(raw)},
+  PACKAGE=P.WARM_PACKAGE,FACTS=B._POSTSTOP675_FACTS,
+  CONCLUSION={'disposition':'STOP_UNRECONCILED','target_status':'UNVERIFIED','entire_original_child_quiet':True,
+    'old_history_and_financial_ledger_unchanged':True,'restore_authorized':False,'admission_authorized':False,'LIVE':False})
+def need(ok,reason):
+ if not ok:raise ValueError(reason)
+class Poststop675CertificateTests(unittest.TestCase):
+ def setUp(self):
+  self.tmp=tempfile.TemporaryDirectory(dir=HERE);self.addCleanup(self.tmp.cleanup);self.base=Path(self.tmp.name).resolve();self.work=self.base/'work';self.work.mkdir();self.stage=self.base/'stage';self.stage.mkdir();self.event=self.base/'event';self.event.mkdir();self.out=self.work/'POSTSTOP675';self.out.mkdir();(self.out/'replicas').mkdir();(self.work/'sqlite').mkdir();post=self.work/'sqlite_post';post.mkdir();(self.event/'R44_RESUME675_MAIN_ONCE').mkdir()
+  self.protected_calls=[]
+  def protected(path,cap,pin=None,**kwargs):
+   self.protected_calls.append(str(path));raw=Path(path).read_bytes();need(len(raw)<=cap,'cap')
+   if pin is not None:need(Q.pin(raw)==pin,'pin')
+   return raw
+  self.p=SimpleNamespace(WARM_PACKAGE=Q.PACKAGE,protected=protected,need=need,parse=Q.parse,canonical=Q.canonical,post_bytes=lambda v:Q.canonical(v)+b'\n',sha=lambda v:hashlib.sha256(v).hexdigest(),_pin_row=lambda v:need(set(v)=={'bytes','sha256'},'pinrow'),utc=lambda s:datetime.fromisoformat(s),now=lambda:datetime(2026,10,28,tzinfo=timezone.utc))
+  current={};physical={}
+  for i in range(17):
+   path=self.base/(str(i)+'.db');path.write_bytes(b'data'+str(i).encode());s=path.stat();current[str(path)]=Q.pin(path.read_bytes());physical[str(path)]={'':dict(current[str(path)],exists=True,dev=s.st_dev,inode=s.st_ino,mtime_ns=s.st_mtime_ns,ctime_ns=s.st_ctime_ns),'-wal':{'exists':False},'-shm':{'exists':False},'-journal':{'exists':False}}
+  gate=str(B.BASE/Q.PACKAGE/'control/entry_gate.json')
+  body={'business':{'root':'unchanged'},'protected':{'control':'same',gate:Q.pin(b'new closed gate')},'healthy':{'service':'same'}}
+  pre=dict(body,runtime={'pid':3090099,'birth':168926207,'gate':{'observed_at':'2026-10-27T03:54:00Z'},'heartbeat':{},'parent_quiet':True})
+  parent=copy.deepcopy(pre);parent['protected'][gate]=Q.pin(b'old closed gate');parent['runtime']['gate']['observed_at']='2026-10-27T03:16:00Z';parent['runtime']['parent_quiet']=False
+  self.eventdocs={'FAILURE.json':{'failed':True},'RESUME_FAILURE.json':{'memory':True},'PARENT_PRE.json':parent,'PRE.json':pre,'POST.json':body,'STOP_INTENT.json':{'one':True},'SUBMITTED.json':{'returncode':0},'ONE_RESUME.json':{'current_backup_logical':current}}
+  eventpins={n:self.write(self.work/n,v)for n,v in self.eventdocs.items()}
+  postpins={}
+  for i in range(17):
+   for suffix in('.json','.sqlite3'):
+    n=str(i)+suffix;(post/n).write_bytes(b'snapshot');postpins[n]=Q.pin(b'snapshot')
+  trace=self.event/'R44_RESUME675_MAIN_ONCE/stderr.private';trace.write_bytes(b'MemoryError')
+  (self.stage/'finalize675.py').write_bytes(b'fixed finalizer');(self.stage/'facts675.py').write_bytes(b'fixed facts')
+  self.source=Q.pin(b'fixed finalizer');self.factpin=Q.pin(b'fixed facts')
+  self.facts={'event':eventpins,'prior':{},'sources':{},'physical':physical,'trace':Q.pin(b'MemoryError'),'partial':{'14.sqlite3':postpins['14.sqlite3']}}
+  seal={'source_pin':self.source,'facts_pin':self.factpin,'observed_at':'2026-10-27T04:00:00+00:00'}
+  ap=self.write(self.out/'ATTEMPT.json',{'kind':'R44_675_POSTSTOP_EVIDENCE_ONCE','seal':seal,'original_event':eventpins,'original_close_check':'UNKNOWN','actuators':False})
+  self.doc={'kind':'R44_675_INDEPENDENT_POSTCLOSE_COMPLETION','conclusion':Q.CONCLUSION,'original_close_check':'UNKNOWN','original_result_absent':True,'resume_success_absent':True,'original_event':eventpins,'original_sources':{},'trace':self.facts['trace'],'source_pin':self.source,'facts_pin':self.factpin,'attempt':ap,'current17':current,'post_backups':postpins,'physical678':physical,'sections':{'parent_pre':{k:Q.pin(Q.canonical(parent[k]))for k in body},'pre_post':{k:Q.pin(Q.canonical(v))for k,v in body.items()},'parent_transition':{'business':Q.pin(Q.canonical(body['business'])),'healthy':body['healthy'],'static_protected':{'control':'same'},'runtime':{'pid':3090099,'birth':168926207}}},'quiet':{'parent_quiet':True,'child_quiet':True,'uid_empty':True,'healthy':body['healthy'],'protected':body['protected']},'observed_at':'2026-10-27T04:01:00+00:00','actuators':False,'additional_retry_authorized':False}
+  # Synthetic fixed protection evidence and forty actual-stat observations.
+  self.meta={}
+  for name in list(physical)[:5]:
+   for suffix in('-shm','-wal'):
+    path=Path(name+suffix);path.write_bytes(b'sidecar'+suffix.encode());path.chmod(0o600);s=path.stat()
+    legacy={'exists':True,'bytes':s.st_size,'sha256':Q.pin(path.read_bytes())['sha256'],'dev':s.st_dev,'inode':s.st_ino,'mtime_ns':s.st_mtime_ns,'ctime_ns':s.st_ctime_ns}
+    physical[name][suffix]=legacy
+    self.meta[str(path)]=dict(legacy,uid=s.st_uid,gid=s.st_gid,mode=s.st_mode,nlink=s.st_nlink)
+  old=self.event/'R44_7EF_POSTSTOP675_FINALIZER_R1';old.mkdir()
+  self.sources690={}
+  for name in('finalize675.py','facts675.py','MAIN_INVOKE.py','MAIN_SOURCE_REVIEW.json'):
+   raw=('synthetic '+name).encode();(old/name).write_bytes(raw);self.sources690[name]=Q.pin(raw)
+  (old/'MAIN690.stderr.private').write_bytes(b'fixed pre-attempt refusal');self.trace690=Q.pin(b'fixed pre-attempt refusal')
+  (old/'MAIN690.stdout.json').write_bytes(b'')
+  marker=self.event/'R44_FINALIZER690_CALL_ONCE.json';self.write(marker,{'at':'2026-10-27T04:28:50+00:00','sources':self.sources690,'kind':'NO_ACTUATOR_EVIDENCE_ONLY'})
+  prior690={str(old/name):value for name,value in self.sources690.items()};prior690[str(old/'MAIN690.stderr.private')]=self.trace690;prior690[str(old/'MAIN690.stdout.json')]=Q.pin(b'');prior690[str(marker)]=Q.pin(marker.read_bytes())
+  trajectory=[]
+  for phase in('initial','clone','post_backup','commit'):
+   for name,value in self.meta.items():trajectory.append({'path':name,'phase':phase,'observed_ns':time.time_ns(),'value':dict(value)})
+  self.meta_pin=Q.pin(b'synthetic fixed metadata693')
+  self.doc['metadata_compatibility']={'kind':'EXACT_TEN_FORWARD_METADATA_NOT_RETROACTIVE_PROTECTION','basis693':self.meta_pin,'origin':'UNKNOWN','trajectory':trajectory,'prior690':prior690}
+  self.doc['observed_at']=datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
+  self.write(self.work/'POSTSTOP_COMPLETION.json',self.doc)
+  stack=contextlib.ExitStack();self.addCleanup(stack.close)
+  for name,value in {'WORK7EF':self.work,'EVENT':self.event,'_POSTSTOP675_FACTS':self.facts,'_POSTSTOP675_SOURCE':self.source,'_POSTSTOP675_FACTS_PIN':self.factpin,'_POSTSTOP675_STAGE':self.stage,'_RESUME662_STAGE':self.stage,'METADATA693':self.meta,'METADATA693_PIN':self.meta_pin,'SOURCES690':self.sources690,'TRACE690':self.trace690}.items():stack.enter_context(patch.object(B,name,value))
+ def write(self,path,value):path.write_bytes(Q.canonical(value)+b'\n');return Q.pin(path.read_bytes())
+ def test_complete_current_evidence_accepted(self):self.assertEqual(B._poststop675_certificate(self.p),self.eventdocs['ONE_RESUME.json'])
+ def test_entry_dispatch_exact_failure_branch(self):self.assertEqual(B._resume662_certificate(self.p),self.eventdocs['ONE_RESUME.json'])
+ def test_unknown_close_cannot_be_promoted(self):
+  self.doc['original_close_check']='PASS';self.write(self.work/'POSTSTOP_COMPLETION.json',self.doc)
+  with self.assertRaisesRegex(ValueError,'exact_independent'):B._poststop675_certificate(self.p)
+ def test_normal_result_must_remain_absent(self):
+  self.write(self.work/'RESULT.json',Q.CONCLUSION)
+  with self.assertRaisesRegex(ValueError,'exact_event'):B._poststop675_certificate(self.p)
+ def test_original_resume_success_must_remain_absent(self):
+  self.write(self.work/'RESUME_SUCCESS.json',{})
+  with self.assertRaisesRegex(ValueError,'exact_event'):B._poststop675_certificate(self.p)
+ def test_partial_finalizer_refused(self):
+  self.write(self.out/'FINALIZER_FAILURE.json',{})
+  with self.assertRaisesRegex(ValueError,'partial_or_failure'):B._poststop675_certificate(self.p)
+ def test_deleted_original_failure_refused(self):
+  (self.work/'FAILURE.json').unlink()
+  with self.assertRaisesRegex(ValueError,'exact_event'):B._poststop675_certificate(self.p)
+ def test_current17_changed_refused(self):
+  self.doc['current17']=dict(self.doc['current17']);self.doc['current17'].pop(next(iter(self.doc['current17'])));self.write(self.work/'POSTSTOP_COMPLETION.json',self.doc)
+  with self.assertRaisesRegex(ValueError,'original17'):B._poststop675_certificate(self.p)
+ def test_original_full_business_mismatch_refused(self):
+  self.doc['sections']['pre_post']['business']=Q.pin(b'changed');self.write(self.work/'POSTSTOP_COMPLETION.json',self.doc)
+  with self.assertRaisesRegex(ValueError,'full_preservation'):B._poststop675_certificate(self.p)
+ def test_source_bytes_changed_refused(self):
+  (self.stage/'finalize675.py').write_bytes(b'other')
+  with self.assertRaisesRegex(ValueError,'pin'):B._poststop675_certificate(self.p)
+ def test_existing_backup_bytes_changed_refused(self):
+  (self.work/'sqlite_post/14.sqlite3').write_bytes(b'changed')
+  with self.assertRaisesRegex(ValueError,'pin'):B._poststop675_certificate(self.p)
+ def test_new_original_journal_refused(self):
+  name=next(iter(self.facts['physical']));Path(name+'-journal').write_bytes(b'new')
+  with self.assertRaisesRegex(ValueError,'new_sidecar'):B._poststop675_certificate(self.p)
+ def test_physical_replacement_same_bytes_refused(self):
+  name=next(iter(self.facts['physical']));path=Path(name);raw=path.read_bytes();path.unlink();path.write_bytes(raw)
+  with self.assertRaisesRegex(ValueError,'POST678_PHYSICAL_CHANGED'):B._poststop675_certificate(self.p)
+
+ def test_forward_current_shm_metadata_same_content_accepted(self):
+  path=Path(next(n for n in self.meta if n.endswith('-shm')));s=path.stat();os.utime(path,ns=(s.st_atime_ns,s.st_mtime_ns+1))
+  self.assertEqual(B._poststop675_certificate(self.p),self.eventdocs['ONE_RESUME.json'])
+ def test_forward_current_wal_ctime_same_mtime_accepted(self):
+  path=Path(next(n for n in self.meta if n.endswith('-wal')));s=path.stat();os.chmod(path,0o600)
+  self.assertEqual(path.stat().st_mtime_ns,s.st_mtime_ns)
+  self.assertEqual(B._poststop675_certificate(self.p),self.eventdocs['ONE_RESUME.json'])
+ def test_current_sidecar_protection_change_refused(self):
+  Path(next(iter(self.meta))).chmod(0o644)
+  with self.assertRaisesRegex(ValueError,'PROTECTION_CHANGED'):B._poststop675_certificate(self.p)
+ def test_incomplete_trajectory_refused(self):
+  self.doc['metadata_compatibility']['trajectory'].pop();self.write(self.work/'POSTSTOP_COMPLETION.json',self.doc)
+  with self.assertRaisesRegex(ValueError,'complete_metadata_trajectory'):B._poststop675_certificate(self.p)
+ def test_metadata_origin_must_remain_unknown(self):
+  self.doc['metadata_compatibility']['origin']='SQLITE_READ_PROVED';self.write(self.work/'POSTSTOP_COMPLETION.json',self.doc)
+  with self.assertRaisesRegex(ValueError,'metadata_contract'):B._poststop675_certificate(self.p)
+ def test_original690_marker_missing_refused(self):
+  (self.event/'R44_FINALIZER690_CALL_ONCE.json').unlink()
+  with self.assertRaises(FileNotFoundError):B._poststop675_certificate(self.p)
+
+class Poststop675RuntimeTests(unittest.TestCase):
+ def setUp(self):
+  source=Path(A.__file__).read_text();node=next(n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef)and n.name=='_isolated_stop_certificate675');self.ns={'Path':Path,'os':os,'need':need};exec(compile(ast.Module(body=[node],type_ignores=[]),'actual_runtime_helper','exec'),self.ns);self.fn=self.ns[node.name]
+ def test_original_five_no_new_io(self):
+  p=SimpleNamespace(protected=lambda *a,**k:(_ for _ in()).throw(AssertionError('new IO')))
+  self.assertTrue(self.fn(p,{n:{}for n in('PRE.json','POST.json','RESULT.json','STOP_INTENT.json','SUBMITTED.json')}))
+ def test_missing_member_refused(self):self.assertFalse(self.fn(None,{'PRE.json':{}}))
+ def test_unknown_alias_refused(self):self.assertFalse(self.fn(None,{n:{}for n in('PRE.json','POST.json','FAKE_COMPLETION.json','STOP_INTENT.json','SUBMITTED.json')}))
+ def runtime_input(self):
+  names={'PRE.json','POST.json','STOP_INTENT.json','SUBMITTED.json'}
+  cert={n:Q.FACTS['event'][n]for n in names}
+  d={'kind':'R44_675_INDEPENDENT_POSTCLOSE_COMPLETION','original_close_check':'UNKNOWN','original_result_absent':True,
+    'resume_success_absent':True,'actuators':False,'additional_retry_authorized':False,'conclusion':Q.CONCLUSION,'original_event':dict(Q.FACTS['event'])}
+  return cert,d
+ def call_runtime(self,cert,d):
+  raw=Q.canonical(d);cert=dict(cert,**{'POSTSTOP_COMPLETION.json':Q.pin(raw)})
+  def protected(path,cap,pin=None,**kwargs):
+   if path.name=='POSTSTOP_COMPLETION.json':need(pin==Q.pin(raw),'pin');return raw
+   need(pin==Q.FACTS['event'][path.name],'failure pin');return b'fixed original'
+  with patch('os.path.lexists',return_value=False):return self.fn(SimpleNamespace(protected=protected,parse=Q.parse),cert)
+ def test_exact_alternate_member_with_unknown_close(self):
+  cert,d=self.runtime_input();self.assertTrue(self.call_runtime(cert,d))
+ def test_alternate_cannot_claim_historical_close_pass(self):
+  cert,d=self.runtime_input();d['original_close_check']='PASS'
+  with self.assertRaisesRegex(ValueError,'independent_completion_only'):self.call_runtime(cert,d)
+ def test_alternate_preserves_exact_memory_failure(self):
+  cert,d=self.runtime_input();d['original_event']['RESUME_FAILURE.json']=Q.pin(b'other')
+  with self.assertRaisesRegex(ValueError,'exact_preserved_failures'):self.call_runtime(cert,d)
+ def test_alternate_binds_original_four_pins(self):
+  cert,d=self.runtime_input();cert['PRE.json']=Q.pin(b'other')
+  with self.assertRaisesRegex(ValueError,'original_four_members'):self.call_runtime(cert,d)
+
+
 if __name__=='__main__':unittest.main()
