@@ -35,6 +35,7 @@ class NativeAccountRoot:
         self.uid=worker_uid;self.clock=clock or (lambda:datetime.now(timezone.utc))
         from executor.keyless_test_incident_v1 import load_optional
         self.incident=load_optional(consumer,record)
+        self.retired_history=(_isolated_reference(consumer,record) if self.incident is None else None)
         self.entry_mode=self.cfg.get('entry_mode','DAILY')
         role_ok=(self.entry_mode=='DAILY' and record.get('daily_execution_role')=='OWNER_DAILY_DIAGNOSTIC'
             or self.entry_mode=='STRATEGY' and record.get('account_execution_role')=='ORIGINAL_STRATEGY' and 'daily_config_sha256' not in record)
@@ -52,9 +53,14 @@ class NativeAccountRoot:
     def full_scope(self,current_snapshot,current_control,quote_source,*,collector=collect_native,quotes=None):
         if self.incident is not None:return self.incident.full_scope(self,current_snapshot,current_control,quote_source,collector,quotes)
         now=self.clock();day=now.date().isoformat();root=Path(self.consumer.directory)
+        retired=getattr(self,'retired_history',None)
         with closing(connect_ro(self.consumer.db,self.owner)) as c:
+            if retired is not None:
+                c.execute('BEGIN')
+                _isolated_history_guard(self.consumer,self.record,c,retired,stage='view',uid=self.uid)
             rows=c.execute('SELECT run_id,status,record FROM runs ORDER BY run_id LIMIT 129').fetchall()
             root_events={r[0] for r in c.execute('SELECT DISTINCT run_id FROM order_events')}
+        if retired is not None:now=self.clock();day=now.date().isoformat()
         need(len(rows)<=128,'account_scope_run_bound')
         legacy=set(self.cfg['legacy_run_ids']);ids={r[0] for r in rows}
         need(legacy<=ids,'account_legacy_scope_ID_missing')
@@ -64,6 +70,7 @@ class NativeAccountRoot:
             need(type(r.get('package_sha256')) is str and re.fullmatch('[0-9a-f]{64}',r['package_sha256']), 'account_retained_package_path')
             base=root/r['package_sha256'];state=base/'state'
             scope=self._record_scope(r)
+            if scope is None and retired is not None:scope=retired['ownership'].get(rid)
             assigned=scope==self.gate.scope or rid in legacy
             has_db=(state/'trades.dryrun.sqlite').exists()
             never_started=status=='PREPARED' and not has_db and not (state/'loaded_runtime.json').exists() and rid not in root_events
@@ -380,3 +387,353 @@ class NativeAccountRoot:
         atomic(self.base/'control/account_permit.json',permit,mode=0o444)
         state['last_intent_id']=body['intent_id'];state['permit_state']=permit['state']
         return state
+
+
+# Read-only, fixed-root stopped-history facts for a separately prepared TEST.
+# This is not an authority/intent/proof replacement. Missing files keep v1.
+_ISOLATED_NAME = 'isolated_test_stopped_history_v1.json'
+_ISOLATED_PIN_NAME = 'isolated_test_stopped_history_v1.sha256'
+_ISOLATED_PROFILE_NAME = 'isolated_test_legacy11def_profile.json'
+_ISOLATED_ROOT_NAME = 'isolated_test_original573.json'
+_ISOLATED_TABLES = {
+    'runs': ('digest',), 'order_events': ('event_id',),
+    'account_gate_scope': ('scope',), 'account_gate_intents': ('scope', 'intent_id')}
+_ISOLATED_FILES = {}  # Only stopped immutable files; never a live DB/checkpoint.
+_ISOLATED_KIND = 'R44_STOPPED_HISTORY_FACTS_V1'
+_ISOLATED_UID = 65532
+
+
+def _isolated_source():
+    from executor import keyless_test_incident_root_source_v1 as p
+    return p
+
+
+def _isolated_scope(record):
+    cfg = record.get('account_gate_scope')
+    return None if cfg is None else encoded([cfg[k] for k in ('environment','exchange','account_id')])
+
+
+def _isolated_target(record, old_scope):
+    p=_isolated_source()
+    cfg=record.get('account_gate_scope', {})
+    need(record.get('mode')=='DRYRUN' and record.get('account_execution_role')=='ORIGINAL_STRATEGY'
+      and 'daily_config_sha256' not in record and cfg.get('entry_mode')=='STRATEGY'
+      and cfg.get('environment')=='TEST' and cfg.get('exchange')=='binance'
+      and cfg.get('live_enabled') is False and cfg.get('legacy_run_ids')==[]
+      and cfg.get('adapter_status')=='TEST_NATIVE_SHARED_BRIDGE_V2'
+      and cfg.get('max_order_notional')=='50' and cfg.get('leverage')=='1'
+      and type(cfg.get('signal_ttl_seconds')) is int and 1<=cfg['signal_ttl_seconds']<=120
+      and type(cfg.get('account_id')) is str
+      and re.fullmatch(r'[A-Za-z0-9_-]{1,80}',cfg['account_id'])
+      and re.fullmatch(r'[0-9a-f]{40}',cfg.get('source_commit',''))
+      and re.fullmatch(r'[0-9a-f]{64}',record.get('package_sha256',''))
+      and record.get('run_id')=='dry-'+p.sha((record['package_sha256']+':freqtrade2026.9:v1').encode())[:32]
+      and _isolated_scope(record)!=old_scope, 'isolated_distinct_prepared_TEST_scope_required')
+    need(record.get('account_gate_config_sha256')==digest(cfg),'isolated_target_config_binding')
+
+
+def _isolated_old_ownership(baseline, profile_raw, old_rows):
+    """Derive missing scope from original protected 11def profile, not caller IDs."""
+    p=_isolated_source();history=baseline['runs'];old=history[p.OLD_RUN]['run']['record']
+    need(len(history)==6 and p.sha(profile_raw)==old['native_profile_sha256'],'isolated_original_profile_pin')
+    profile=p.parse(profile_raw);cfg=old['account_gate_scope']
+    keys=('environment','exchange','account_id','source_commit','signal_ttl_seconds','legacy_run_ids')
+    need(all(profile[k]==cfg[k] for k in keys) and profile['daily_diagnostic'] is False
+      and profile['support_sha256']==old['daily_support_sha256']
+      and _isolated_scope(old)==p.SCOPE
+      and set(profile['legacy_run_ids'])==set(history)-{p.OLD_RUN},
+      'isolated_original_unique_legacy_ownership')
+    rows={r['run_id']:r for r in old_rows};need(set(history)<=set(rows),'isolated_history_row_missing')
+    owners={}
+    for rid,item in history.items():
+        original=item['run'];row=rows[rid];rec=p._json_sql(row['record'])
+        need(rec==original['record'] and row['status']==original['status']
+          and row['prepared_at']==original['prepared_at'],'isolated_H6_record_changed')
+        scope=_isolated_scope(rec)
+        if scope is None:
+            need(rid in profile['legacy_run_ids'],'isolated_unassigned_history')
+            owners[rid]=p.SCOPE
+        else:
+            need(scope==p.SCOPE,'isolated_conflicting_history_scope')
+        for target in rec.get('account_gate_scope',{}).get('legacy_run_ids',[]):
+            need(target in history and scope==p.SCOPE,'isolated_conflicting_legacy_claim')
+    need(len(owners)==2,'isolated_exact_two_legacy_rows')
+    return owners
+
+
+def _isolated_new_delta(table,row,record):
+    """Only full native identities may be removed from the old-root projection."""
+    p=_isolated_source();rid,pkg=record['run_id'],record['package_sha256'];scope=_isolated_scope(record)
+    cfg=record['account_gate_scope'];policy=digest({**POLICY,'signal_ttl_seconds':cfg['signal_ttl_seconds']})
+    if table=='runs':
+        touches=row.get('run_id')==rid or row.get('digest')==pkg
+        if touches:
+            need(row['run_id']==rid and row['digest']==pkg
+              and p._json_sql(row['record'])==record
+              and row['status'] in ('PREPARED','STARTING','RUNNING'),
+              'isolated_new_run_binding_or_status')
+        return touches
+    if table=='account_gate_scope':
+        if row['scope']!=scope:return False
+        body=p._json_sql(row['body'])
+        need(row['policy_hash']==policy and type(body) is dict and set(body)=={
+          'observation','risk_day','day_start_equity','peak_equity','day_halt','drawdown_halt'},
+          'isolated_new_scope_policy')
+        return True
+    body=p._json_sql(row['body'])
+    need(type(body) is dict,'isolated_Root_body_object')
+    touches=(row.get('run_id')==rid or body.get('run_id')==rid or body.get('package_sha256')==pkg
+      or row.get('scope')==scope or body.get('scope')==scope)
+    if not touches:return False
+    need(body.get('run_id')==rid and body.get('package_sha256')==pkg,
+      'isolated_cross_target_delta')
+    if table=='order_events':
+        need(set(body)=={'package_sha256','run_id','strategy_class','pair','order_id','trade_id',
+          'status','signal_at','order_at','snapshot_sha256','mode'}
+          and row['run_id']==rid and row['event_id']==p.sha(p.canonical(body))
+          and body['strategy_class']==record['strategy_class'] and body['mode']=='DRYRUN'
+          and body['pair'] in record['pairs'],'isolated_event_identity')
+    else:
+        need(set(body)=={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256',
+          'execution_version','strategy_id','pair','notional','leverage','expires_at','policy_sha256','scope'}
+          and row['scope']==body['scope']==scope and body['policy_sha256']==policy
+          and body['strategy_id']==record['strategy_class'] and body['pair'] in record['pairs']
+          and body['execution_version']==cfg['source_commit']
+          and all(row[k]==body[k] for k in ('intent_id','client_order_id','strategy_id','signal_id')),
+          'isolated_intent_identity')
+    return True
+
+
+def _isolated_summary(schema, table_rows, record=None):
+    """Typed, length-framed SHA256 in unique PK order; all tables/rows covered."""
+    import hashlib
+    p=_isolated_source()
+    names={r['name'] for r in schema if r['type']=='table'}
+    need(names==set(_ISOLATED_TABLES) and len(schema)<=128,'isolated_root_schema')
+    result={'encoding':'typed-canonical-length-u64-PK-v1','schema_sha256':p.sha(p.post_bytes(schema)),'tables':{}}
+    # Preserve dump_connection's complete JSON+LF bound, including framing.
+    size=len(p.post_bytes({'schema':schema,'tables':{name:[] for name in names}}))
+    need(size<=16000000,'isolated_original_logical_bound')
+    for name,keys in _ISOLATED_TABLES.items():
+        digestor=hashlib.sha256();count=0;seen=0;last=None
+        for row in table_rows(name):
+            seen+=1;need(seen<=8192,'isolated_original_table_bound')
+            typed={k:p.typed(v) for k,v in row.items()}
+            identity=tuple(row[k] for k in keys)
+            need(all(type(x) is str for x in identity) and (last is None or last<identity),
+              'isolated_PK_order_or_duplicate')
+            last=identity
+            raw=p.canonical(typed);size+=len(raw)+int(seen>1)
+            need(size<=16000000,'isolated_original_logical_bound')
+            if record is not None and _isolated_new_delta(name,typed,record):continue
+            digestor.update(len(raw).to_bytes(8,'big'));digestor.update(raw);count+=1
+        result['tables'][name]={'rows':count,'sha256':digestor.hexdigest()}
+    return result
+
+
+def _isolated_logical_summary(logical):
+    return _isolated_summary(logical['schema'],lambda name:iter(sorted(logical['tables'][name],
+      key=lambda row:tuple(row[k] for k in _ISOLATED_TABLES[name]))))
+
+
+def _isolated_stream_root(c,record,ref):
+    p=_isolated_source()
+    need(c.in_transaction,'isolated_consistent_transaction_required')
+    need(any(x[1]=='main' and Path(x[2])==p.BASE/'consumer.sqlite3'
+      for x in c.execute('PRAGMA database_list')),'isolated_original_consumer_database')
+    schema=p._rows(c,'SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name')
+    def rows(name):
+        cursor=c.execute('SELECT * FROM "'+name+'" ORDER BY '+','.join(_ISOLATED_TABLES[name]))
+        columns=[x[0] for x in cursor.description]
+        for row in cursor:yield dict(zip(columns,row))
+    actual=_isolated_summary(schema,rows,record)
+    need(actual==ref['root_summary'],'isolated_old_root_projection_changed')
+    rows=p._rows(c,'SELECT digest,run_id,status,prepared_at,record FROM runs ORDER BY digest LIMIT 129')
+    need(len(rows)==len(ref['rows'])+1 and len(rows)<=128,'isolated_unknown_run')
+    target=[r for r in rows if r['run_id']==record['run_id']]
+    need(len(target)==1 and target[0]['prepared_at']==ref['target_prepared_at'],
+      'isolated_target_preparation_changed')
+    old=[{k:p.typed(v) for k,v in r.items()} for r in rows if r['run_id']!=record['run_id']]
+    need(old==ref['rows'],'isolated_old_rows_changed')
+
+
+def _isolated_file_pin(pin,allow_empty=False):
+    need(type(pin) is dict and set(pin)=={'bytes','sha256'}
+      and type(pin['bytes']) is int and int(not allow_empty)<=pin['bytes']<=160000000
+      and type(pin['sha256']) is str and re.fullmatch('[0-9a-f]{64}',pin['sha256']),
+      'isolated_file_pin')
+    return pin
+
+
+def _isolated_file(path,expected,owner):
+    """One streaming rehash per stopped-file physical identity. No live caches."""
+    import hashlib
+    p=_isolated_source();path=Path(path)
+    _isolated_file_pin(expected,allow_empty=True)
+    need(path.resolve(strict=True)==path,'isolated_stopped_physical_file')
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    try:
+        st=os.fstat(fd);identity=p._stat(st)
+        need(stat.S_ISREG(st.st_mode) and st.st_uid==owner and st.st_nlink==1
+          and not st.st_mode&0o022 and st.st_size==expected['bytes'] and st.st_size<=160000000,
+          'isolated_stopped_file_protection')
+        key=(str(path),expected['bytes'],expected['sha256'],owner)
+        if _ISOLATED_FILES.get(key)!=identity:
+            digestor=hashlib.sha256();count=0
+            while True:
+                raw=os.read(fd,65536)
+                if not raw:break
+                count+=len(raw);need(count<=expected['bytes'],'isolated_stopped_file_growth');digestor.update(raw)
+            need(count==expected['bytes'] and digestor.hexdigest()==expected['sha256'],
+              'isolated_stopped_file_changed')
+            need(len(_ISOLATED_FILES)<128 or key in _ISOLATED_FILES,'isolated_cache_bound')
+            _ISOLATED_FILES[key]=identity
+        need(identity==p._stat(os.fstat(fd))==p._stat(path.lstat()),'isolated_stopped_file_race')
+    finally:os.close(fd)
+
+
+def _isolated_reference(consumer,record):
+    p=_isolated_source();a=p.CONTROL/_ISOLATED_NAME;b=p.CONTROL/_ISOLATED_PIN_NAME
+    if not os.path.lexists(a) and not os.path.lexists(b):return None
+    need(Path(consumer.directory)==p.BASE and Path(consumer.db)==p.BASE/'consumer.sqlite3'
+      and os.geteuid()==0,'isolated_fixed_Root_consumer')
+    p.root_tree(p.CONTROL)
+    need(os.path.lexists(a) and os.path.lexists(b),'isolated_partial_reference')
+    pin=p.protected(b,65,private=True)
+    need(re.fullmatch(rb'[0-9a-f]{64}\n',pin),'isolated_reference_pin')
+    raw=p.protected(a,200000,private=True)
+    need(p.sha(raw)==pin.decode().strip(),'isolated_reference_bytes')
+    ref=p.parse(raw)
+    required={'schema_version','kind','baseline','reference386','root573','ownership_profile',
+      'rows','ownership','scope','root_summary','target_record','target_prepared_at',
+      'databases','certificate','pid_births','financial_reconciliation','admission_authorized','restore_authorized','LIVE'}
+    need(set(ref)==required and type(ref['schema_version']) is int and ref['schema_version']==1 and ref['kind']==_ISOLATED_KIND
+      and ref['scope']==p.SCOPE and ref['baseline']=={'bytes':214559,'sha256':p.BASELINE_SHA}
+      and ref['reference386']==p.REFERENCE_PIN
+      and ref['root573']=={'bytes':8714890,'sha256':p.WARM_ROOT_LOGICAL_SHA}
+      and ref['target_record']==record and ref['financial_reconciliation']=='UNVERIFIED'
+      and ref['admission_authorized'] is False and ref['restore_authorized'] is False
+      and ref['LIVE'] is False,'isolated_fact_reference_schema')
+    _isolated_target(record,p.SCOPE)
+    baseline=p.parse(p.read_original_baseline(p.BASELINE_SHA))
+    profile=p.protected(p.CONTROL/_ISOLATED_PROFILE_NAME,16384,private=True,pin=ref['ownership_profile'])
+    need(ref['ownership']==_isolated_old_ownership(baseline,profile,ref['rows']),
+      'isolated_ownership_reference')
+    oldids=set(baseline['runs'])|{p.STOPPED098_RUN,p.WARM_RUN,p.INACTIVE_RUN}
+    need(len(ref['rows'])==9 and {r['run_id'] for r in ref['rows']}==oldids
+      and all(r['status'] in ('STOPPED','UNVERIFIED','PREPARED') for r in ref['rows']),
+      'isolated_exact_retained_history')
+    need(record['run_id'] not in oldids,'isolated_new_target_required')
+    original=p.parse(p.fixed_copy(p.REFERENCE_NAME,p.REFERENCE_PIN))
+    byid={r['run_id']:r for r in ref['rows']}
+    for item in original['all_original_runs']:
+        row=byid[item['run_id']];blob=row['record']
+        need(type(blob) is dict and set(blob)=={'sqlite_blob_hex'}
+          and p.sha(bytes.fromhex(blob['sqlite_blob_hex']))==item['record_sha256']
+          and (row['digest'],row['status'],row['prepared_at'])==
+            (item['package_sha256'],item['status'],item['prepared_at']),
+          'isolated_original_H6_typed_rows')
+    inactive=p.inactive_reference();stopped=p.stopped098_reference()
+    need(inactive is not None and stopped is not None
+      and byid[p.INACTIVE_RUN]==inactive['row'] and byid[p.STOPPED098_RUN]==stopped['row'],
+      'isolated_original_retained_references')
+    p._stopped098_record(byid[p.STOPPED098_RUN])
+    need(p.sha(p.canonical(byid[p.WARM_RUN]))==p.WARM_TYPED_ROW_SHA,
+      'isolated_original_7ef_UNVERIFIED')
+    need(set(ref['certificate'])=={'old380','stopped098','stopped7ef'}
+      and ref['certificate']['old380']=={'reference':p.REFERENCE_PIN,'result_sha256':p.RESULT_SHA}
+      and ref['certificate']['stopped098']==p.STOPPED098_CERTIFICATE
+      and set(ref['certificate']['stopped7ef'])=={'PRE.json','POST.json','RESULT.json','STOP_INTENT.json','SUBMITTED.json'},
+      'isolated_complete_stop_provenance')
+    for pin in ref['certificate']['stopped7ef'].values():p._pin_row(pin)
+    need(type(ref['pid_births']) is dict and 0<len(ref['pid_births'])<=32
+      and all(type(k) is str and k.isdigit() and type(v) is int and v>0 for k,v in ref['pid_births'].items()),
+      'isolated_old_kernel_identities')
+    known={str(pid):birth for pid,birth in p.OLD_KERNEL}
+    known.update(stopped['pid_births']);known.update({'3063039':167162753,
+      '3091492':169006111,'3090099':168926207})
+    need(all(ref['pid_births'].get(pid)==birth for pid,birth in known.items()),
+      'isolated_complete_known_births')
+    packages={r['run_id']:r['digest'] for r in ref['rows']}
+    expected={rid+'/'+name for rid in oldids-{p.INACTIVE_RUN} for name in p.STATE_NAMES}
+    need(set(ref['databases'])==expected,'isolated_complete16_stopped_databases')
+    for key,info in ref['databases'].items():
+        rid,name=key.split('/');need(set(info)=={'logical','files'},'isolated_stopped_database_metadata')
+        p._pin_row(info['logical'])
+        need(name in info['files'] and set(info['files'])<={name,name+'-wal',name+'-shm',name+'-journal'},
+          'isolated_stopped_sidecar_set')
+        for member,fp in info['files'].items():_isolated_file_pin(fp,allow_empty=member!=name)
+    original_dbs={v['run_id']+'/'+Path(v['source']).name:v['logical_sha256']
+      for v in original['history_databases']}
+    original_dbs.update({p.STOPPED098_RUN+'/'+name:v['sha256'] for name,v in stopped['databases'].items()})
+    original_dbs.update({p.WARM_RUN+'/'+name:value for name,value in p.WARM_TARGET_LOGICAL_SHA.items()})
+    need(set(original_dbs)==expected and all(ref['databases'][k]['logical']['sha256']==v
+      for k,v in original_dbs.items()),'isolated_all16_original_logical_pins')
+    return ref
+
+
+def _isolated_kernel(ref,record,stage,uid):
+    """Fresh unit/cgroup/whole-UID inventory; no stop/start/kill command."""
+    p=_isolated_source()
+    need(uid==_ISOLATED_UID and stage in ('native_slot','after_start','view'),
+      'isolated_kernel_scope')
+    for pid,tick in ref['pid_births'].items():
+        try:need(p._birth(int(pid))!=tick,'isolated_old_birth_live')
+        except FileNotFoundError:pass
+    oldids={r['run_id'] for r in ref['rows']}
+    for rid in oldids:
+        unit='qf-native-'+rid+'.service';u=p._unit(unit)
+        need(u.get('LoadState') in ('not-found','loaded') and u.get('ActiveState') in ('inactive','failed')
+          and u.get('MainPID')=='0' and u.get('ControlPID')=='0' and not p._cgroup_members(unit),
+          'isolated_old_unit_live_or_unknown')
+        if u['LoadState']=='loaded':
+            need(u.get('Restart')=='no' and u.get('Transient')=='yes'
+              and all(u.get(k)=='' for k in ('SourcePath','DropInPaths','Triggers','TriggeredBy',
+                'OnFailure','PartOf','BindsTo','BoundBy','RequiredBy','WantedBy')),
+              'isolated_old_restart_source')
+    target='qf-native-'+record['run_id']+'.service';members=p._cgroup_members(target)
+    if stage in ('view','after_start'):
+        need(0<len(members)<=128,'isolated_current_child_missing')
+    need(len(members)<=128,'isolated_current_member_bound')
+    tokens=[r['digest'].encode() for r in ref['rows']]+[r.encode() for r in oldids]
+    procs=[v for v in Path('/proc').iterdir() if v.name.isdigit()]
+    need(len(procs)<=8192,'isolated_process_inventory_bound')
+    actual=set()
+    for proc in procs:
+        try:
+            cmd=p._proc_read(proc/'cmdline');group=p._proc_read(proc/'cgroup')
+            status=p._proc_read(proc/'status').decode()
+        except FileNotFoundError:continue
+        need(not any(t in cmd or t in group for t in tokens),'isolated_old_process_reappeared')
+        uids=next((line.split()[1:] for line in status.splitlines() if line.startswith('Uid:')),None)
+        need(uids is not None and len(uids)==4 and all(v.isdigit() for v in uids),'isolated_process_UID_unknown')
+        if str(uid) in uids:
+            need(uids==[str(uid)]*4 and int(proc.name) in members,'isolated_extra_UID_writer')
+            actual.add(int(proc.name))
+        if b'executor.freqtrade_native_supervisor' in cmd:
+            need(int(proc.name) in members or int(proc.name)==os.getpid(),'isolated_extra_supervisor')
+    # Root bootstrap may coexist briefly before UID drop only at the slot check;
+    # Native's original strict verifier still proves final all-UID membership.
+    if stage in ('view','after_start'):need(actual==members,'isolated_child_UID_membership')
+    return members
+
+
+def _isolated_history_guard(consumer,record,c,ref,*,stage,uid):
+    p=_isolated_source()
+    need(_isolated_reference(consumer,record)==ref and ref is not None,'isolated_reference_changed')
+    _isolated_stream_root(c,record,ref)
+    inactive=p.inactive_reference();p.inactive_fresh_guard(inactive,c)
+    byid={r['run_id']:r for r in ref['rows']};identities={}
+    for key,item in ref['databases'].items():
+        rid,name=key.split('/');base=p.BASE/byid[rid]['digest']/'state'
+        names={name+suffix for suffix in ('','-wal','-shm','-journal') if os.path.lexists(base/(name+suffix))}
+        need(names==set(item['files']),'isolated_stopped_sidecar_changed')
+        for member,pin in item['files'].items():
+            path=base/member;_isolated_file(path,pin,uid);identities[path]=p._stat(path.lstat())
+    current=_isolated_kernel(ref,record,stage,uid)
+    p.inactive_fresh_guard(inactive,c)
+    # Close the read/slow-unit-query seam without caching writable checkpoints.
+    need(all(p._stat(path.lstat())==identity for path,identity in identities.items()),
+      'isolated_stopped_file_changed_at_tail')
+    need(_isolated_reference(consumer,record)==ref,'isolated_reference_changed_at_tail')
+    return current

@@ -35,6 +35,9 @@ on:
       - 'tests/test_freqtrade_runtime_candidate.py'
       - 'tests/test_source_frozen_compat.py'
       - 'tests/test_native_supervisor.py'
+      - 'tests/test_isolated_history.py'
+      - 'tests/test_builder_only.py'
+      - 'tools/r44_isolated_history_reference.py'
       - 'tests/test_pipeline_diagram.py'
       - 'tools/pipeline_diagram.py'
       - 'README.md'
@@ -205,6 +208,8 @@ jobs:
           /usr/bin/python3 -I -B tests/test_r41_native_exit_guard.py -v
           /usr/bin/python3 -I -B tests/test_source_frozen_compat.py -v
           /usr/bin/python3 -I -B tests/test_native_supervisor.py -v
+          /usr/bin/python3 -I -B tests/test_isolated_history.py -v
+          /usr/bin/python3 -I -B tests/test_builder_only.py -v
       - name: Single pipeline source and required feedback edges
         run: |
           /usr/bin/python3 -I -B tools/pipeline_diagram.py --check
