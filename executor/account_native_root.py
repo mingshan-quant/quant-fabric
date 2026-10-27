@@ -461,8 +461,9 @@ def _isolated_old_ownership(baseline, profile_raw, old_rows):
     return owners
 
 
-def _isolated_new_delta(table,row,record):
+def _isolated_new_delta(table,row,record,*,recheck_current=False):
     """Only full native identities may be removed from the old-root projection."""
+    need(type(recheck_current)is bool,'isolated_recheck_mode')
     p=_isolated_source();rid,pkg=record['run_id'],record['package_sha256'];scope=_isolated_scope(record)
     cfg=record['account_gate_scope'];policy=digest({**POLICY,'signal_ttl_seconds':cfg['signal_ttl_seconds']})
     if table=='runs':
@@ -470,7 +471,8 @@ def _isolated_new_delta(table,row,record):
         if touches:
             need(row['run_id']==rid and row['digest']==pkg
               and p._json_sql(row['record'])==record
-              and row['status'] in ('PREPARED','STARTING','RUNNING'),
+              and row['status'] in (('PREPARED','STARTING','RUNNING','UNVERIFIED')
+                if recheck_current else ('PREPARED','STARTING','RUNNING')),
               'isolated_new_run_binding_or_status')
         return touches
     if table=='account_gate_scope':
@@ -504,9 +506,10 @@ def _isolated_new_delta(table,row,record):
     return True
 
 
-def _isolated_summary(schema, table_rows, record=None):
+def _isolated_summary(schema, table_rows, record=None,*,recheck_current=False):
     """Typed, length-framed SHA256 in unique PK order; all tables/rows covered."""
     import hashlib
+    need(type(recheck_current)is bool,'isolated_recheck_mode')
     p=_isolated_source()
     names={r['name'] for r in schema if r['type']=='table'}
     need(names==set(_ISOLATED_TABLES) and len(schema)<=128,'isolated_root_schema')
@@ -525,7 +528,10 @@ def _isolated_summary(schema, table_rows, record=None):
             last=identity
             raw=p.canonical(typed);size+=len(raw)+int(seen>1)
             need(size<=16000000,'isolated_original_logical_bound')
-            if record is not None and _isolated_new_delta(name,typed,record):continue
+            if record is not None:
+                own=(_isolated_new_delta(name,typed,record,recheck_current=True) if recheck_current
+                  else _isolated_new_delta(name,typed,record))
+                if own:continue
             digestor.update(len(raw).to_bytes(8,'big'));digestor.update(raw);count+=1
         result['tables'][name]={'rows':count,'sha256':digestor.hexdigest()}
     return result
@@ -536,7 +542,7 @@ def _isolated_logical_summary(logical):
       key=lambda row:tuple(row[k] for k in _ISOLATED_TABLES[name]))))
 
 
-def _isolated_stream_root(c,record,ref):
+def _isolated_stream_root(c,record,ref,*,recheck_current=False):
     p=_isolated_source()
     need(c.in_transaction,'isolated_consistent_transaction_required')
     need(any(x[1]=='main' and Path(x[2])==p.BASE/'consumer.sqlite3'
@@ -546,7 +552,9 @@ def _isolated_stream_root(c,record,ref):
         cursor=c.execute('SELECT * FROM "'+name+'" ORDER BY '+','.join(_ISOLATED_TABLES[name]))
         columns=[x[0] for x in cursor.description]
         for row in cursor:yield dict(zip(columns,row))
-    actual=_isolated_summary(schema,rows,record)
+    need(type(recheck_current)is bool,'isolated_recheck_mode')
+    actual=(_isolated_summary(schema,rows,record,recheck_current=True) if recheck_current
+      else _isolated_summary(schema,rows,record))
     need(actual==ref['root_summary'],'isolated_old_root_projection_changed')
     rows=p._rows(c,'SELECT digest,run_id,status,prepared_at,record FROM runs ORDER BY digest LIMIT 129')
     need(len(rows)==len(ref['rows'])+1 and len(rows)<=128,'isolated_unknown_run')
@@ -948,7 +956,12 @@ def _isolated_kernel(ref,record,stage,uid):
 def _isolated_history_guard(consumer,record,c,ref,*,stage,uid):
     p=_isolated_source()
     need(_isolated_reference(consumer,record)==ref and ref is not None,'isolated_reference_changed')
-    _isolated_stream_root(c,record,ref)
+    # A current live child's observer may recheck an UNVERIFIED target. This is
+    # only removal from the immutable OLD-history projection: it grants no entry
+    # and writes no status. All history/kernel/risk checks still have to pass;
+    # only the original serve writer can promote after a fresh PASS. Start-slot
+    # and after-start checks deliberately keep the original status restriction.
+    _isolated_stream_root(c,record,ref,recheck_current=stage=='view')
     inactive=p.inactive_reference();p.inactive_fresh_guard(inactive,c)
     if ref.get('schema_version')==2:_isolated_af5_fresh_guard(record,c)
     byid={r['run_id']:r for r in ref['rows']};identities={}
