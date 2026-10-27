@@ -40,6 +40,7 @@ on:
       - 'tests/test_af5_retained.py'
       - 'tests/test_af5_builder.py'
       - 'tests/test_reader_metadata_four.py'
+      - 'tests/test_isolated_view_recheck.py'
       - 'tools/r44_isolated_history_reference.py'
       - 'tests/test_pipeline_diagram.py'
       - 'tools/pipeline_diagram.py'
@@ -216,6 +217,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_af5_retained.py -v
           /usr/bin/python3 -I -B tests/test_af5_builder.py -v
           /usr/bin/python3 -I -B tests/test_reader_metadata_four.py -v
+          /usr/bin/python3 -I -B tests/test_isolated_view_recheck.py -v
       - name: Single pipeline source and required feedback edges
         run: |
           /usr/bin/python3 -I -B tools/pipeline_diagram.py --check
