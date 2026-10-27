@@ -279,7 +279,63 @@ def metadata_match(check,path,baseline,current,observed_ns,previous=None):
         floor=max(baseline[key],fixed[key],previous[key]if previous else fixed[key])
         check(type(current[key])is int and floor<=current[key]<=observed_ns,'SIDECAR_TIME_BACKWARD_OR_FUTURE')
 
-def _poststop675_metadata(p,d,f):
+def _af5_originals(a,p,record):
+    """Root builder checks the source originals before accepting namespace copies."""
+    ref=a._isolated_af5_reference()
+    for name,want in zip(a._ISOLATED_AF5_NAMES[:2],(a._ISOLATED_AF5_700,a._ISOLATED_AF5_702)):
+        p.need(p.protected(EVENT/name,20000,pin=want,private=True)
+          ==p.protected(p.CONTROL/name,20000,pin=want,private=True),'isolated_builder_af5_original_copy')
+    p.need(p.protected(Path(ref['profile']['path']),2000,pin=a._ISOLATED_AF5_PROFILE,private=True)
+      ==p.protected(p.CONTROL/a._ISOLATED_AF5_NAMES[2],2000,pin=a._ISOLATED_AF5_PROFILE,private=True),
+      'isolated_builder_af5_original_profile')
+    p.need(record['run_id']!=a._ISOLATED_AF5_RUN and record['package_sha256']!=a._ISOLATED_AF5_PACKAGE
+      and a._isolated_scope(record) not in(None,ref['scope'],p.SCOPE),'isolated_builder_af5_new_scope')
+    paths=[EVENT/('R44_CLOSED_PROBE_ONCE_'+a._ISOLATED_AF5_RUN[4:]),
+      EVENT/('R44_NATIVE_ADOPTION_ONCE_'+a._ISOLATED_AF5_RUN[4:]),
+      EVENT/('R44_ORDINARY_AF5_ADOPTION_ONCE_'+a._ISOLATED_AF5_RUN[4:])]
+    p.need(ref['absent_work']==list(map(str,paths))and not any(os.path.lexists(x)for x in paths),
+      'isolated_builder_af5_actuator_work_exists')
+    return ref
+
+
+def _af5_root10_bridge(a,p,logical,ref):
+    """Only exact unused AF5 can project the original Root10 back to Root573."""
+    p.need(_logical_pin(p,logical)==a._ISOLATED_AF5_ROOT10,'isolated_builder_af5_original_Root10')
+    out={'schema':logical['schema'],'tables':{k:list(v)for k,v in logical['tables'].items()}}
+    hits=[r for r in out['tables']['runs']if r.get('run_id')==a._ISOLATED_AF5_RUN or r.get('digest')==a._ISOLATED_AF5_PACKAGE]
+    p.need(len(hits)==1 and hits[0]==ref['row'],'isolated_builder_af5_exact_old_row')
+    out['tables']['runs'].remove(hits[0]);_no_events(p,logical,a._ISOLATED_AF5_RUN,a._ISOLATED_AF5_PACKAGE)
+    p.need(all(row['scope']!=ref['scope']for name in('account_gate_scope','account_gate_intents')for row in logical['tables'][name]),
+      'isolated_builder_af5_unused_scope')
+    p.need(_logical_pin(p,out)==ROOT573_PIN,'isolated_builder_af5_to573_lossless_bridge')
+    return out
+
+
+def _af5_current_root_bridge(p,record):
+    """Full typed current Root minus only exact new PREPARED equals original Root10."""
+    a,actual,_=_components();p.need(actual is p,'isolated_builder_af5_provider_identity')
+    ref=_af5_originals(a,p,record);root=BASE/'consumer.sqlite3'
+    original=_POSTSTOP675_FACTS['physical'][str(root)]
+    for suffix in('-wal','-shm','-journal'):
+        p.need(original[suffix]=={'exists':False}and not os.path.lexists(Path(str(root)+suffix)),
+          'isolated_builder_af5_current_Root_sidecar')
+    st=root.lstat();p.need((st.st_dev,st.st_ino)==(original['']['dev'],original['']['inode']),
+      'isolated_builder_af5_current_Root_identity')
+    # Whole bytes may legally change for one Consumer.prepare INSERT. Current
+    # file protection/stability stays mandatory; no old physical hash is faked.
+    physical=_physical_files(p,root,0);identity=p._stat(st)
+    with p.readonly_db(root,0,historical_quiet=True)as db:
+        p.need(db.execute('PRAGMA integrity_check').fetchall()==[('ok',)],'isolated_builder_af5_current_Root_integrity')
+        logical=p.dump_connection(db);without,prepared=_strip_target(p,logical,record,required=True)
+        p.need(prepared is not None and _logical_pin(p,without)==a._ISOLATED_AF5_ROOT10,
+          'isolated_builder_af5_only_new_PREPARED_delta')
+        _af5_root10_bridge(a,p,without,ref);a._isolated_af5_fresh_guard(record,db)
+    p.need(_physical_files(p,root,0)==physical and p._stat(root.lstat())==identity,
+      'isolated_builder_af5_current_Root_race')
+    return {'current_physical':physical,'retained_root':a._ISOLATED_AF5_ROOT10}
+
+
+def _poststop675_metadata(p,d,f,prepared_record=None):
     value=d['metadata_compatibility']
     p.need(set(value)=={'kind','basis693','origin','trajectory','prior690'}
       and value['kind']=='EXACT_TEN_FORWARD_METADATA_NOT_RETROACTIVE_PROTECTION'
@@ -312,6 +368,8 @@ def _poststop675_metadata(p,d,f):
     p.need(len(seen)==40,'isolated675_exact_ten_each_phase')
     def key(s):return(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_mode,s.st_uid,s.st_gid,s.st_nlink)
     for name,row in f['physical'].items():
+        if name==str(BASE/'consumer.sqlite3')and prepared_record is not None:
+            _af5_current_root_bridge(p,prepared_record);continue
         for suffix,want in row.items():
             path=Path(name+suffix)
             if not want['exists']:p.need(not os.path.lexists(path),'isolated_poststop675_new_sidecar');continue
@@ -325,7 +383,7 @@ def _poststop675_metadata(p,d,f):
             metadata_match(p.need,path,want,current,time.time_ns(),latest.get(str(path)))
 
 
-def _poststop675_certificate(p):
+def _poststop675_certificate(p,prepared_record=None):
     """Independent present-state closure; original675 close remains UNKNOWN."""
     f=_POSTSTOP675_FACTS
     names=set(f['event'])|{'sqlite','sqlite_post','POSTSTOP675','POSTSTOP_COMPLETION.json'}
@@ -378,14 +436,14 @@ def _poststop675_certificate(p):
     p.need(set(d['post_backups'])==names,'isolated_poststop675_complete_post17')
     for name,want in d['post_backups'].items():p.protected(WORK7EF/'sqlite_post'/name,160000000,pin=want)
     p.need(all(d['post_backups'][n]==v for n,v in f['partial'].items()),'isolated_poststop675_prior_backups_unchanged')
-    _poststop675_metadata(p,d,f)
+    _poststop675_metadata(p,d,f,prepared_record)
     return resume
 
 
-def _resume662_certificate(p):
+def _resume662_certificate(p,prepared_record=None):
     """Only the exact preserved662 pre-submit failure may use this fixed bridge."""
     if os.path.lexists(WORK7EF/'RESUME_FAILURE.json') and os.path.lexists(WORK7EF/'POSTSTOP_COMPLETION.json'):
-        return _poststop675_certificate(p)
+        return _poststop675_certificate(p,prepared_record)
     failure=WORK7EF/'FAILURE.json'
     if not os.path.lexists(failure):
         p.need(not any(os.path.lexists(WORK7EF/n)for n in ('ONE_RESUME.json','RESUME_SUCCESS.json','RESUME_FAILURE.json')),
@@ -461,9 +519,9 @@ def _resume662_certificate(p):
     return attempt
 
 
-def _closure7ef(p,record,root573_pin,baseline,ref098):
+def _closure7ef(p,record,root573_pin,baseline,ref098,retained_af5=None):
     _directory(p,WORK7EF)
-    _resume662_certificate(p)
+    _resume662_certificate(p,record if retained_af5 is not None else None)
     docs={};pins={}
     names=tuple('POSTSTOP_COMPLETION.json'if n=='RESULT.json'and os.path.lexists(WORK7EF/'RESUME_FAILURE.json')else n for n in CERT_NAMES)
     for name in names:docs[name],pins[name]=_document(p,WORK7EF/name,32000000)
@@ -508,6 +566,8 @@ def _closure7ef(p,record,root573_pin,baseline,ref098):
         d=submitted[n];p.need(d=={'bytes':0,'sha256':p.sha(b'')},'isolated_builder_7ef_stop_output_changed')
     _stop_semantics7ef(p,pre['stop_semantics']);_empty7ef(p,post['business'])
     stripped,_=_strip_target(p,post['business']['root'],record,required=False)
+    if retained_af5 is not None:
+        a,_,_=_components();stripped=_af5_root10_bridge(a,p,stripped,retained_af5)
     p.need(_logical_pin(p,stripped)==root573_pin,'isolated_builder_7ef_Root573_bridge')
     history={rid:v['tables_sha256'] for rid,v in baseline['runs'].items()}
     history[p.STOPPED098_RUN]=ref098['databases']
@@ -612,9 +672,11 @@ def _verified_target(a,p,c,consumer,record):
     return original
 
 
-def build(consumer,record):
+def build(consumer,record,*,retain_expired_af5=False):
     """Read fixed originals and fresh quiet state; return facts without saving."""
     a,p,c=_components();record=_verified_target(a,p,c,consumer,record)
+    p.need(type(retain_expired_af5)is bool,'isolated_builder_af5_explicit_mode')
+    af5=_af5_originals(a,p,record)if retain_expired_af5 else None
     inactive=p.inactive_reference()
     p.need(inactive is not None,'isolated_builder_inactive_reference_required')
     baseline=p.parse(p.read_original_baseline(p.BASELINE_SHA))
@@ -635,9 +697,13 @@ def build(consumer,record):
     without={'schema':root573['schema'],'tables':{k:list(v) for k,v in root573['tables'].items()}}
     without['tables']['runs'].remove(warm);_no_events(p,root573,p.WARM_RUN,p.WARM_PACKAGE)
     p.need(_logical_pin(p,without)==ref098['root_after'],'isolated_builder_573_to098_complete_bridge')
+    if af5 is not None:
+        root573['tables']['runs'].append(af5['row']);root573['tables']['runs'].sort(key=p.post_bytes)
+        _af5_root10_bridge(a,p,root573,af5)
+        rows=sorted(root573['tables']['runs'],key=lambda r:r['digest'])
     summary=a._isolated_logical_summary(root573)
     del root573,without
-    closure,certificate,members=_closure7ef(p,record,ROOT573_PIN,baseline,ref098)
+    closure,certificate,members=_closure7ef(p,record,ROOT573_PIN,baseline,ref098,af5)
     births.update({str(k):v for k,v in ref098['pid_births'].items()})
     births['3063039']=167162753
     for key,value in dict(members,**{str(PARENT_BIRTH[0]):PARENT_BIRTH[1]}).items():
@@ -650,7 +716,7 @@ def build(consumer,record):
     databases={}
     for row in rows:
         rid,pkg=row['run_id'],row['digest']
-        if rid==p.INACTIVE_RUN:continue
+        if rid==p.INACTIVE_RUN or(af5 is not None and rid==a._ISOLATED_AF5_RUN):continue
         for name in p.STATE_NAMES:
             path=BASE/pkg/'state'/name
             if rid in baseline['runs']:
@@ -666,7 +732,7 @@ def build(consumer,record):
             p.need(all(lp[k]==v for k,v in want.items()) and before==_physical_files(p,path,65532),
                    'isolated_builder_stopped_DB_changed')
             expected[str(path)]=lp;databases[rid+'/'+name]={'logical':lp,'files':before}
-    resume=_resume662_certificate(p)
+    resume=_resume662_certificate(p,record if af5 is not None else None)
     if resume is not None:p.need(resume['current_backup_logical']==expected,'isolated_builder_resume17_current_bridge')
     _backups7ef(p,expected)
     ref={'schema_version':1,'kind':a._ISOLATED_KIND,'baseline':{'bytes':214559,'sha256':p.BASELINE_SHA},
@@ -677,6 +743,7 @@ def build(consumer,record):
                        'stopped098':p.STOPPED098_CERTIFICATE,'stopped7ef':certificate},
         'pid_births':births,'financial_reconciliation':'UNVERIFIED','admission_authorized':False,
         'restore_authorized':False,'LIVE':False}
+    if af5 is not None:ref.update(schema_version=2,retained_prepared=a._isolated_af5_retention(af5))
     # Same read transaction for complete current projection and final immutable bytes.
     with p.readonly_db(BASE/'consumer.sqlite3',0,historical_quiet=True) as db:
         target=p._rows(db,'SELECT digest,run_id,status,prepared_at,record FROM runs WHERE run_id=? OR digest=?',
@@ -688,7 +755,7 @@ def build(consumer,record):
         _,prepared=_strip_target(p,small,record,required=True);ref['target_prepared_at']=prepared
         a._isolated_stream_root(db,record,ref)
         for row in rows:
-            if row['run_id']==p.INACTIVE_RUN:continue
+            if row['run_id']==p.INACTIVE_RUN or(af5 is not None and row['run_id']==a._ISOLATED_AF5_RUN):continue
             for name in p.STATE_NAMES:
                 key=row['run_id']+'/'+name
                 p.need(_physical_files(p,BASE/row['digest']/'state'/name,65532)==databases[key]['files'],
@@ -697,6 +764,9 @@ def build(consumer,record):
         p.protected(p.CONTROL/a._ISOLATED_ROOT_NAME,16000000,pin=ROOT573_PIN,private=True)
         p.protected(p.CONTROL/a._ISOLATED_PROFILE_NAME,16384,pin=ref['ownership_profile'],private=True)
         p.inactive_fresh_guard(inactive,db)
+        if af5 is not None:
+            a._isolated_af5_fresh_guard(record,db)
+            p.need(_af5_originals(a,p,record)==af5,'isolated_builder_af5_reference_tail')
         _fresh_quiet(a,p,ref,record)
     p.need(len(p.post_bytes(ref))<=200000,'isolated_builder_reference_bound')
     return ref
