@@ -19,11 +19,42 @@ class RootRules(F.Fixture):
   self.write('ROLES_SCOREBOARD.md',self.text('ROLES_SCOREBOARD.md')+'\n## Claude·独立审计\n');self.assertIn('claude_role_header',self.check()['issues'])
  def test_active_requires_receipt_and_no_second_candidate(self):
   v=self.index();v['authority']['phase']='GIT_ACTIVE';self.index_write(v);self.assertIn('active_authority_receipt',self.check()['issues'])
+ def receipt(self,v,commit):
+  # Entirely synthetic originals. Offline validation never signs adoption.
+  ref={'path':'https://drive.google.com/file/d/SYNTHETIC_RECEIPT_ONLY/view','bytes':100,'sha256':'c'*64}
+  def document(fid,payload,attempt,readback):
+   return {'status':'VERIFIED','before':{'file_id':fid,'sha256':'d'*64,'bytes':100,'version':'1','full_readback_verified':True},
+    'payload':payload,'attempted_at':attempt,'readback_at':readback,
+    'after':dict(payload,file_id=fid,version='2',full_readback_verified=True),'original':dict(ref)}
+  pointer=('https://github.com/aba415319ming/quant-fabric/blob/'+commit+'/SOP.md\n').encode()
+  payload={'bytes':len(pointer),'sha256':hashlib.sha256(pointer).hexdigest()}
+  return {'event_id':'SYNTHETIC_CUTOVER_ONLY','source_commit':commit,'fixed_drive_id':E.SOP_ID,
+   'full_readback_sha256':payload['sha256'],'consumer_readback':'VERIFIED',
+   'consumer_scope':{'required_ids':['fixture-main','fixture-harness'],'original':dict(ref)},
+   'consumer_receipts':[{'consumer_id':n,'reader_identity':'SYNTHETIC '+n,'source_commit':commit,'rules_sha256':v['rules']['sha256'],
+    'read_at':'2020-01-02T00:00:00Z','content_readback':'VERIFIED','wiring_adoption':'VERIFIED','original':dict(ref)}for n in('fixture-main','fixture-harness')],
+   'attempt':dict(ref),'started_at':'2020-01-03T00:00:00Z','observed_at':'2020-01-03T00:00:10Z','outcome':'COMPLETE','publication_order':['00_update','SOP_update'],
+   '00_update':document(E.NAV_ID,{'bytes':100,'sha256':'e'*64},'2020-01-03T00:00:00Z','2020-01-03T00:00:01Z'),
+   'SOP_update':document(E.SOP_ID,payload,'2020-01-03T00:00:02Z','2020-01-03T00:00:03Z'),
+   'remote_atomic_CAS':'NOT_AVAILABLE_NOT_CLAIMED','legacy_publication_state_modified':False}
+ def fixed(self,v,commit):
+  return {'kind':'GIT_FIXED_RULES','path':'SOP.md','commit':commit,'bytes':len(self.text('SOP.md').encode()),'sha256':v['rules']['sha256'],'version':v['rules']['version']}
  def activate(self):
   subprocess.run(['git','init','-q',str(self.root)],check=True);subprocess.run(['git','-C',str(self.root),'add','SOP.md'],check=True)
-  env=dict(os.environ,GIT_AUTHOR_NAME='Synthetic entry test',GIT_AUTHOR_EMAIL='test@invalid',GIT_COMMITTER_NAME='Synthetic entry test',GIT_COMMITTER_EMAIL='test@invalid')
-  subprocess.run(['git','-C',str(self.root),'commit','-q','-m','Synthetic fixed rules'],env=env,check=True);commit=subprocess.check_output(['git','-C',str(self.root),'rev-parse','HEAD'],text=True).strip();v=self.index()
-  v['authority']={'phase':'GIT_ACTIVE','current':{'kind':'GIT_FIXED_RULES','path':'SOP.md','commit':commit,'sha256':v['rules']['sha256']},'candidate':None,'cutover_receipt':{'fixed_drive_id':E.SOP_ID,'full_readback_sha256':'b'*64,'consumer_readback':'VERIFIED'}};self.index_write(v);return v
+  env=dict(os.environ,GIT_AUTHOR_NAME='Synthetic entry test',GIT_AUTHOR_EMAIL='test@invalid',GIT_COMMITTER_NAME='Synthetic entry test',GIT_COMMITTER_EMAIL='test@invalid',GIT_AUTHOR_DATE='2020-01-01T00:00:00Z',GIT_COMMITTER_DATE='2020-01-01T00:00:00Z')
+  subprocess.run(['git','-C',str(self.root),'commit','-q','--allow-empty','-m','Synthetic fixed rules C'],env=env,check=True)
+  commit=subprocess.check_output(['git','-C',str(self.root),'rev-parse','HEAD'],text=True).strip();v=self.index()
+  v['authority']={'phase':'GIT_ACTIVE','current':self.fixed(v,commit),'candidate':None,'cutover_receipt':self.receipt(v,commit),'order':'fixed_source_then_consumer_readback_then_Drive_fixed_ID_pointer_last'}
+  self.index_write(v);return v
+ def pending(self,kind):
+  v=self.activate();a=v['authority'];c=a['current'];a['candidate']=c;a['current']={'kind':'DRIVE_FIXED_ID','file_id':E.SOP_ID};a['phase']='CUTOVER_PENDING_READBACK'
+  r=a['cutover_receipt']
+  if kind=='UNKNOWN':
+   r['00_update'].update(status='OUTCOME_UNKNOWN',readback_at=None,after=None)
+   r['SOP_update'].update(status='NOT_STARTED',attempted_at=None,readback_at=None,after=None)
+  elif kind=='PARTIAL':r['SOP_update'].update(status='READBACK_UNKNOWN',readback_at=None,after=None)
+  else:raise AssertionError(kind)
+  r['outcome']=kind;r['full_readback_sha256']=None;self.index_write(v);return v
  def test_shallow_missing_fixed_blob_refuses_and_full_history_fetch_passes(self):
   v=self.activate();env=dict(os.environ,GIT_AUTHOR_NAME='Synthetic entry test',GIT_AUTHOR_EMAIL='test@invalid',GIT_COMMITTER_NAME='Synthetic entry test',GIT_COMMITTER_EMAIL='test@invalid')
   subprocess.run(['git','-C',str(self.root),'add','.'],check=True);subprocess.run(['git','-C',str(self.root),'commit','-q','-m','Synthetic cutover receipt fixture'],env=env,check=True)
@@ -57,4 +88,61 @@ class RootRules(F.Fixture):
   self.write('AGENTS.md',self.text('AGENTS.md')+'\n[当前生效规则](https://github.com/aba415319ming/quant-fabric/blob/main/SOP.md)\n');self.assertTrue(any('rule_authority_fixed_reference'in i for i in self.check()['issues']))
  def test_reserved_invalid_external_host_is_not_validated(self):
   self.write('README.md',self.text('README.md')+'\n[无效](https://fixture.invalid/path)\n');self.assertTrue(any('external_link_unverified'in i for i in self.check()['issues']))
+ def test_unknown_attempt_is_visible_not_not_executed(self):
+  self.pending('UNKNOWN');r=self.check();self.assertTrue(r['ok'],r['issues']);self.assertEqual(r['authority_phase'],'CUTOVER_PENDING_READBACK');self.assertFalse(r['business_or_consumer_adoption'])
+  v=self.index();v['authority']['cutover_receipt']='NOT_EXECUTED';self.index_write(v);self.assertIn('pending_authority_receipt',self.check()['issues'])
+ def test_partial00_done_SOP_readback_unknown_not_active(self):
+  self.pending('PARTIAL');r=self.check();self.assertTrue(r['ok'],r['issues'])
+  v=self.index();v['authority']['phase']='GIT_ACTIVE';self.index_write(v);self.assertIn('active_authority_receipt',self.check()['issues'])
+ def test_verified_word_without_actual_original_pin_rejected(self):
+  v=self.activate();v['authority']['cutover_receipt']['consumer_receipts'][0]['original']=None;self.index_write(v)
+  self.assertIn('active_authority_receipt',self.check()['issues'])
+ def test_consumer_old_rule_pin_and_duplicate_id_rejected(self):
+  for kind in('old','duplicate'):
+   with self.subTest(kind=kind):
+    v=self.activate();rows=v['authority']['cutover_receipt']['consumer_receipts']
+    if kind=='old':rows[0]['rules_sha256']='f'*64
+    else:rows[1]['consumer_id']=rows[0]['consumer_id']
+    self.index_write(v);self.assertIn('active_authority_receipt',self.check()['issues'])
+ def test_disabled_or_paused_reader_is_not_verified(self):
+  for status in('NOT_RUN_OWNER_PROHIBITED','PAUSED'):
+   with self.subTest(status=status):
+    v=self.activate();r=v['authority']['cutover_receipt'];row=r['consumer_receipts'][0]
+    row.update(content_readback=status,wiring_adoption='UNKNOWN',original=None,read_at=None);r['consumer_readback']='PENDING';self.index_write(v)
+    self.assertIn('active_authority_receipt',self.check()['issues'])
+ def test_original_location_unsafe_and_wrong_readback_refuse(self):
+  for kind in('path','pointer','version'):
+   with self.subTest(kind=kind):
+    v=self.activate();r=v['authority']['cutover_receipt']
+    if kind=='path':r['attempt']['path']='https://user:secret@github.com/path'
+    elif kind=='pointer':r['SOP_update']['payload']['sha256']='0'*64
+    else:r['00_update']['after']['version']='1'
+    self.index_write(v);self.assertIn('active_authority_receipt',self.check()['issues'])
+ def test_future_and_second_write_before_first_readback_refuse(self):
+  for kind in('future','order'):
+   with self.subTest(kind=kind):
+    v=self.activate();r=v['authority']['cutover_receipt']
+    if kind=='future':r['observed_at']='2099-01-01T00:00:00Z'
+    else:r['SOP_update']['attempted_at']='2020-01-03T00:00:00Z'
+    self.index_write(v);self.assertIn('active_authority_receipt',self.check()['issues'])
+ def test_C_precedes_D_and_rules_do_not_need_D_self_hash(self):
+  v=self.activate();c=v['authority']['current']['commit']
+  env=dict(os.environ,GIT_AUTHOR_NAME='Synthetic entry test',GIT_AUTHOR_EMAIL='test@invalid',GIT_COMMITTER_NAME='Synthetic entry test',GIT_COMMITTER_EMAIL='test@invalid')
+  subprocess.run(['git','-C',str(self.root),'add','.'],check=True);subprocess.run(['git','-C',str(self.root),'commit','-q','-m','Synthetic receipt D after fixed C'],env=env,check=True)
+  d=subprocess.check_output(['git','-C',str(self.root),'rev-parse','HEAD'],text=True).strip();self.assertNotEqual(c,d)
+  self.assertEqual(self.index()['authority']['current']['commit'],c);self.assertIn(E.INDEX_LOCATOR,self.text('SOP.md'));self.assertTrue(self.check()['ok'],self.check()['issues'])
+  v['authority']['cutover_receipt']['self_commit']=d;self.index_write(v);self.assertIn('active_authority_receipt',self.check()['issues'])
+ def test_fixed_C_relative_historical_index_not_current_locator(self):
+  self.write('SOP.md',self.text('SOP.md').replace(E.INDEX_LOCATOR,'docs/ENTRY_SOURCE_INDEX.json'))
+  v=self.index();v['rules']['sha256']=hashlib.sha256(self.text('SOP.md').encode()).hexdigest();self.index_write(v)
+  self.assertIn('rules_current_index_locator',self.check()['issues'])
+ def test_transition_can_pin_published_C_without_claiming_cutover(self):
+  v=self.activate();c=v['authority']['current'];v['authority'].update(phase='TRANSITION_READY',current={'kind':'DRIVE_FIXED_ID','file_id':E.SOP_ID},candidate=c,cutover_receipt='NOT_EXECUTED');self.index_write(v)
+  self.assertTrue(self.check()['ok'],self.check()['issues'])
+  v['authority']['candidate']['commit']='f'*40;self.index_write(v);self.assertIn('candidate_rules_fixed_git_blob',self.check()['issues'])
+ def test_moving_index_or_current_projection_is_not_receipt_original(self):
+  for path in(E.INDEX_LOCATOR,'https://drive.google.com/file/d/'+E.CURRENT_ID+'/view','https://github.com/aba415319ming/quant-fabric/blob/'+'a'*40+'/docs/ENTRY_SOURCE_INDEX.json'):
+   with self.subTest(path=path):
+    v=self.activate();v['authority']['cutover_receipt']['attempt']['path']=path;self.index_write(v)
+    self.assertIn('active_authority_receipt',self.check()['issues'])
 if __name__=='__main__':unittest.main(verbosity=2)

@@ -4,7 +4,17 @@
   "external_links": [
     {
       "source": "SOP.md",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/main/docs/ENTRY_SOURCE_INDEX.json",
+      "verification": "OFFLINE_URL_SHAPE_ONLY_NOT_ONLINE_READBACK"
+    },
+    {
+      "source": "SOP.md",
       "url": "https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view",
+      "verification": "OFFLINE_URL_SHAPE_ONLY_NOT_ONLINE_READBACK"
+    },
+    {
+      "source": "AGENTS.md",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/main/docs/ENTRY_SOURCE_INDEX.json",
       "verification": "OFFLINE_URL_SHAPE_ONLY_NOT_ONLINE_READBACK"
     },
     {
@@ -55,14 +65,14 @@
   ],
   "files": [
     {
-      "bytes": 10042,
+      "bytes": 10125,
       "path": "SOP.md",
-      "sha256": "a1d432cde770b80e4bfa56a08653a59ee55f70ef94d67760d423cf37c9c1472f"
+      "sha256": "758f17bd78f9895357adc392d7d616e9c759847a0070685580944e868adddecc"
     },
     {
-      "bytes": 509,
+      "bytes": 632,
       "path": "AGENTS.md",
-      "sha256": "7d76997898ef4ad2196e703ae5550b3456c5fa37297735ca135090f35cdc601e"
+      "sha256": "1efd60817943b46334f94c5769788681b0ce43ba0c27d80de2a3c80667aceeef"
     },
     {
       "bytes": 239,
@@ -122,22 +132,22 @@
     {
       "bytes": 1766,
       "path": "docs/ENTRY_SOURCE_INDEX.json",
-      "sha256": "cc0b275d9cc7fad723765133151a58cbf97627fd3f9ca98a49da205c8357e1fa"
+      "sha256": "287d600c0521dda4172ae833278d2a5f06e9821092485c1120766bbdc188cb81"
     },
     {
-      "bytes": 14393,
+      "bytes": 22865,
       "path": "tools/validate_current_entry.py",
-      "sha256": "3669db7fcce5ad31073ddb2a4ca21061e08d61cbd28d957b74a643eb10d5c452"
+      "sha256": "f30ff826a1aff8f98c6718db0cd9662adb7770709cf00bfd952b9622ff895313"
     },
     {
       "bytes": 5526,
       "path": "tests/test_entry_contract.py",
-      "sha256": "0ea47e92d97a8ce3296945052fbc9fa358c02e4d36bf942e6eb0e360485beea5"
+      "sha256": "1dbbd2e47661567f985149ebd4361a1c8e23ab61ab03b995e96906ecf5d044ac"
     },
     {
-      "bytes": 7343,
+      "bytes": 14872,
       "path": "tests/test_r44_entry_contract.py",
-      "sha256": "c341c5be1c0295dc89b599db859531b378342fed609b64a811bb26a572914dcf"
+      "sha256": "5b45b347b65ed9e4d0153191e209c697f0a200ef72375647924460ae43954086"
     },
     {
       "bytes": 1186,
@@ -147,7 +157,7 @@
   ],
   "historical_acceptance_reclassified": false,
   "issues": [],
-  "local_link_targets_checked": 53,
+  "local_link_targets_checked": 51,
   "ok": true,
   "online_link_readback_verified": false,
   "rules": 37,

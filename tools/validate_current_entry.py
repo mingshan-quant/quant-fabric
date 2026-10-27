@@ -85,6 +85,99 @@ def authority_link_issues(name,label,target,index):
             elif m[1]!=index.get('authority',{}).get('current',{}).get('commit'):out.append('rule_authority_fixed_reference:'+name)
     return out
 
+INDEX_LOCATOR='https://github.com/aba415319ming/quant-fabric/blob/main/docs/ENTRY_SOURCE_INDEX.json'
+NAV_ID='1VYAe6GUlAPjjma-3LfloA9OFZyt1HxuB'
+
+def _need(ok,reason):
+    if not ok:raise ValueError(reason)
+
+def _shape(value,keys,reason):
+    _need(type(value)is dict and set(value)==set(keys),reason)
+
+def _pin(value):
+    _shape(value,('path','bytes','sha256'),'original_pin_fields')
+    path=value['path'];_need(type(path)is str and 0<len(path)<=1024 and '\0'not in path and '\\'not in path,'original_path')
+    u=urlsplit(path)
+    if u.scheme:
+        _need(u.scheme=='https'and u.hostname in('drive.google.com','github.com','47.239.19.85')and not u.username and not u.password and not u.query and not u.fragment,'original_origin')
+        if u.hostname=='drive.google.com':
+            m=re.fullmatch('/file/d/([A-Za-z0-9_-]{10,100})/view',u.path)
+            _need(m is not None and m[1]not in(SOP_ID,NAV_ID,CURRENT_ID),'original_not_current_projection')
+        if u.hostname=='github.com':
+            _need(re.fullmatch('/aba415319ming/quant-fabric/blob/[0-9a-f]{40}/.+',u.path)is not None
+              and not u.path.endswith(('/ENTRY_SOURCE_INDEX.json','/DOCS_ENTRY_VALIDATION.json','/SOP.md')),'original_not_moving_or_self_index')
+    else:_need(path.startswith(('/opt/quant-fabric/04_reports/','/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/'))and'..'not in PurePosixPath(path).parts,'original_location')
+    _need(type(value['bytes'])is int and 0<value['bytes']<=50000 and re.fullmatch('[0-9a-f]{64}',value['sha256']or''),'original_pin')
+
+def _time(value,latest):
+    at=utc(value);_need(at<=latest and at<=datetime.now(timezone.utc),'receipt_future_or_order');return at
+
+def _fixed_rules(value,rules,sop):
+    _shape(value,('kind','path','commit','bytes','sha256','version'),'fixed_rule_fields')
+    _need(value['kind']=='GIT_FIXED_RULES'and value['path']=='SOP.md'and re.fullmatch('[0-9a-f]{40}',value['commit']or'')
+      and value['bytes']==len(sop)and value['sha256']==rules['sha256']and value['version']==rules['version'],'fixed_rule_identity')
+
+def _file_receipt(value,file_id,maximum):
+    _shape(value,('file_id','sha256','bytes','version','full_readback_verified'),'file_receipt_fields')
+    _need(value['file_id']==file_id and type(value['bytes'])is int and 0<value['bytes']<=maximum
+      and re.fullmatch('[0-9a-f]{64}',value['sha256']or'')and type(value['version'])is str
+      and re.fullmatch('[1-9][0-9]*',value['version'])and value['full_readback_verified']is True,'file_receipt_identity')
+
+def _cutover_receipt(receipt,source,active):
+    # Original once event/file receipt names stay intact. All originals remain
+    # in existing 01/publication custody; this is only their compact index view.
+    _shape(receipt,('event_id','source_commit','fixed_drive_id','full_readback_sha256','consumer_readback',
+      'consumer_scope','consumer_receipts','attempt','started_at','observed_at','outcome','publication_order',
+      'SOP_update','00_update','remote_atomic_CAS','legacy_publication_state_modified'),'cutover_fields')
+    _need(type(receipt['event_id'])is str and re.fullmatch('[A-Za-z0-9_.-]{1,160}',receipt['event_id'])
+      and receipt['source_commit']==source['commit']and receipt['fixed_drive_id']==SOP_ID,'cutover_identity')
+    _need(receipt['remote_atomic_CAS']=='NOT_AVAILABLE_NOT_CLAIMED'and receipt['legacy_publication_state_modified']is False,'cutover_existing_semantics')
+    _pin(receipt['attempt']);observed=_time(receipt['observed_at'],datetime.now(timezone.utc));started=_time(receipt['started_at'],observed)
+    scope=receipt['consumer_scope'];_shape(scope,('required_ids','original'),'consumer_scope_fields');_pin(scope['original'])
+    ids=scope['required_ids'];_need(type(ids)is list and 0<len(ids)<=24 and all(type(i)is str and re.fullmatch('[A-Za-z0-9_.:-]{1,120}',i)for i in ids)and len(set(ids))==len(ids),'consumer_scope_ids')
+    rows=receipt['consumer_receipts'];_need(type(rows)is list and len(rows)==len(ids),'consumer_receipt_count');seen=set();complete=True
+    for row in rows:
+        _shape(row,('consumer_id','reader_identity','source_commit','rules_sha256','read_at','content_readback','wiring_adoption','original'),'consumer_receipt_fields')
+        _need(row['consumer_id']in ids and row['consumer_id']not in seen,'consumer_receipt_identity');seen.add(row['consumer_id'])
+        _need(type(row['reader_identity'])is str and 0<len(row['reader_identity'])<=512
+          and row['source_commit']==source['commit']and row['rules_sha256']==source['sha256'],'consumer_source_or_reader')
+        if row['content_readback']==row['wiring_adoption']=='VERIFIED':
+            _pin(row['original']);_time(row['read_at'],started)
+            _need(row['reader_identity']!='UNKNOWN','consumer_unknown_reader')
+        else:
+            _need(row['content_readback']in('UNKNOWN','NOT_RUN_OWNER_PROHIBITED','PAUSED')and row['wiring_adoption']=='UNKNOWN'
+              and row['original']is None and row['read_at']is None,'consumer_unverified_shape');complete=False
+    _need(receipt['consumer_readback']==('VERIFIED'if complete else'PENDING'),'consumer_verified_without_receipts')
+    order=receipt['publication_order'];_need(order in(['00_update','SOP_update'],['SOP_update','00_update']),'publication_order')
+    count=0;unknown=False;last=started
+    for name in order:
+        row=receipt[name];fid=SOP_ID if name=='SOP_update'else NAV_ID
+        _shape(row,('status','before','payload','attempted_at','readback_at','after','original'),'document_fields')
+        _file_receipt(row['before'],fid,50000);_pin(row['original'])
+        payload=row['payload'];_shape(payload,('bytes','sha256'),'payload_fields')
+        _need(type(payload['bytes'])is int and 0<payload['bytes']<=(16384 if name=='SOP_update'else 2048)
+          and re.fullmatch('[0-9a-f]{64}',payload['sha256']or''),'payload_pin')
+        if name=='SOP_update':
+            body=('https://github.com/aba415319ming/quant-fabric/blob/'+source['commit']+'/SOP.md\n').encode()
+            _need(payload=={'bytes':len(body),'sha256':hashlib.sha256(body).hexdigest()},'SOP_pointer_not_fixed_C')
+        status=row['status'];_need(status in('NOT_STARTED','OUTCOME_UNKNOWN','READBACK_UNKNOWN','VERIFIED'),'document_status')
+        if status=='NOT_STARTED':
+            _need(row['attempted_at']is row['readback_at']is row['after']is None,'document_not_started_fields')
+            continue
+        _need(not unknown and count==order.index(name),'second_write_before_first_verified')
+        attempt=_time(row['attempted_at'],observed);_need(attempt>=last,'document_attempt_order')
+        if name=='SOP_update':_need(complete,'SOP_write_before_consumer_evidence')
+        if status=='VERIFIED':
+            readback=_time(row['readback_at'],observed);_need(readback>=attempt,'document_readback_order')
+            _file_receipt(row['after'],fid,16384 if name=='SOP_update'else 2048)
+            _need(int(row['after']['version'])>int(row['before']['version'])and all(row['after'][k]==payload[k]for k in('bytes','sha256')),'document_readback_payload_or_version')
+            count+=1;last=readback
+        else:_need(row['readback_at']is row['after']is None,'unknown_document_has_readback');unknown=True
+    outcome='COMPLETE'if count==2 else'PARTIAL'if count else'UNKNOWN'if unknown else'IN_PROGRESS'
+    _need(receipt['outcome']==outcome and (not active or outcome=='COMPLETE'and complete),'cutover_outcome')
+    full=receipt['SOP_update']['payload']['sha256']if receipt['SOP_update']['status']=='VERIFIED'else None
+    _need(receipt['full_readback_sha256']==full,'SOP_readback_not_actual_status')
+
 def authority_issues(index,sop):
     issues=[];rules=index.get('rules',{});a=index.get('authority',{});navigation=index.get('navigation',{})
     if index.get('schema')!='qf.current-entry.v4':issues.append('index_schema')
@@ -93,26 +186,32 @@ def authority_issues(index,sop):
         or rules.get('sha256')!=hashlib.sha256(sop).hexdigest()):issues.append('rules_version_or_hash')
     try:
         if rules.get('rule_count')!=len(rule_sentences(sop.decode('utf-8'))):issues.append('rules_count_index')
-    except (ValueError,UnicodeError):issues.append('rules_invalid')
-    phase=a.get('phase');current=a.get('current',{})
-    if phase=='TRANSITION_READY':
-        if (current!={'kind':'DRIVE_FIXED_ID','file_id':SOP_ID}or a.get('candidate')!={'kind':'GIT_ROOT_FILE','path':'SOP.md'}
-            or a.get('cutover_receipt')!='NOT_EXECUTED'):issues.append('transition_authority')
-    elif phase=='GIT_ACTIVE':
-        if (current.get('kind')!='GIT_FIXED_RULES'or current.get('path')!='SOP.md'
-            or not re.fullmatch('[0-9a-f]{40}',current.get('commit',''))
-            or current.get('sha256')!=rules.get('sha256')or a.get('candidate') is not None
-            or type(a.get('cutover_receipt'))is not dict
-            or a['cutover_receipt'].get('fixed_drive_id')!=SOP_ID
-            or a['cutover_receipt'].get('full_readback_sha256')is None
-            or not re.fullmatch('[0-9a-f]{64}',a['cutover_receipt'].get('full_readback_sha256',''))
-            or a['cutover_receipt'].get('consumer_readback')!='VERIFIED'):issues.append('active_authority_receipt')
-    else:issues.append('authority_phase')
+    except(ValueError,UnicodeError):issues.append('rules_invalid')
+    if ('[切换记录导航（非规则正文版本）]('+INDEX_LOCATOR+')')not in sop.decode('utf-8'):
+        issues.append('rules_current_index_locator')
+    phase=a.get('phase');current=a.get('current',{});candidate=a.get('candidate')
+    try:
+        _shape(a,('phase','current','candidate','cutover_receipt','order'),'authority_fields')
+        _need(a['order']=='fixed_source_then_consumer_readback_then_Drive_fixed_ID_pointer_last','authority_order')
+        if phase=='TRANSITION_READY':
+            _need(current=={'kind':'DRIVE_FIXED_ID','file_id':SOP_ID}and a['cutover_receipt']=='NOT_EXECUTED','transition_authority')
+            if candidate!={'kind':'GIT_ROOT_FILE','path':'SOP.md'}:_fixed_rules(candidate,rules,sop)
+        elif phase=='CUTOVER_PENDING_READBACK':
+            _need(current=={'kind':'DRIVE_FIXED_ID','file_id':SOP_ID},'pending_entry_locator');_fixed_rules(candidate,rules,sop)
+            _cutover_receipt(a['cutover_receipt'],candidate,False)
+            _need(a['cutover_receipt']['outcome']!='COMPLETE','pending_complete_requires_post_receipt_D')
+        elif phase=='GIT_ACTIVE':
+            _fixed_rules(current,rules,sop);_need(candidate is None,'active_has_second_candidate');_cutover_receipt(a['cutover_receipt'],current,True)
+        else:raise ValueError('authority_phase')
+    except(ValueError,KeyError,TypeError,AttributeError)as e:
+        issues.append('active_authority_receipt'if phase=='GIT_ACTIVE'else'pending_authority_receipt'if phase=='CUTOVER_PENDING_READBACK'else'transition_authority')
+        issues.append('authority_contract:'+str(e))
     if navigation.get('ai')!='AGENTS.md'or navigation.get('current_file_id')!=CURRENT_ID:issues.append('navigation_authority')
     history=index.get('history',{})
     if history.get('withdrawn_sop220')!='WITHDRAWN_NOT_ADOPTED':issues.append('withdrawn_sop_promoted')
     if not re.fullmatch('[0-9a-f]{40}',index.get('source_baseline','')):issues.append('source_baseline_not_fixed')
     return issues
+
 
 def validate(root,check_record=True):
     root=Path(root).resolve();issues=[];pins=[];texts={};links=0
@@ -161,16 +260,20 @@ def validate(root,check_record=True):
     try:
         index=json.loads(source_file(root,'docs/ENTRY_SOURCE_INDEX.json',16384));issues.extend(authority_issues(index,texts['SOP.md'].encode()))
     except (OSError,ValueError,UnicodeError,KeyError,TypeError)as exc:index={};issues.append('index_read:'+type(exc).__name__)
-    if index.get('authority',{}).get('phase')=='GIT_ACTIVE':
-        fixed=index['authority'].get('current',{}).get('commit','')
+    active=index.get('authority',{}).get('phase')=='GIT_ACTIVE'
+    candidate=index.get('authority',{}).get('candidate')
+    fixed_ref=index.get('authority',{}).get('current',{})if active else candidate if type(candidate)is dict and candidate.get('kind')=='GIT_FIXED_RULES'else None
+    if fixed_ref is not None:
+        fixed=fixed_ref.get('commit','')
+        fixed_issue='active_rules_fixed_git_blob'if active else'candidate_rules_fixed_git_blob'
         try:
             def git(*args):return subprocess.check_output(['git','-C',str(root),'--no-replace-objects',*args],stderr=subprocess.DEVNULL,timeout=5)
             if git('cat-file','-t',fixed).strip()!=b'commit':raise ValueError('active_rules_commit_object')
             if not 0<int(git('cat-file','-s',fixed+':SOP.md'))<=16384:raise ValueError('active_rules_blob_bound')
             row=git('ls-tree','-z',fixed,'--','SOP.md').split(b'\0')
             if len(row)!=2 or not row[0].startswith((b'100644 blob ',b'100755 blob ')):raise ValueError('active_rules_regular_blob')
-            if git('show',fixed+':SOP.md')!=texts['SOP.md'].encode('utf-8'):issues.append('active_rules_fixed_git_blob')
-        except (OSError,ValueError,subprocess.SubprocessError):issues.append('active_rules_fixed_git_blob')
+            if git('show',fixed+':SOP.md')!=texts['SOP.md'].encode('utf-8'):issues.append(fixed_issue)
+        except (OSError,ValueError,subprocess.SubprocessError):issues.append(fixed_issue)
     for name in ('AGENTS.md','README.md','CLAUDE.md'):
         text=texts.get(name,'')
         if not re.search(r'\]\((?:SOP\.md|AGENTS\.md|docs/ENTRY_SOURCE_INDEX\.json)',text):issues.append('current_entry_navigation:'+name)
