@@ -210,12 +210,12 @@ def _empty7ef(p,business):
     journal=business['journal'];trades=business['trades']
     p.need(set(journal['tables'])==p.STOPPED098_JOURNAL and all(v==[] for v in journal['tables'].values()),
            'isolated_builder_7ef_complete_empty_journal')
-    zero={'trades','orders','pairlocks','trade_custom_data','wallet_history'}
-    p.need(set(trades['tables'])==zero|{'KeyValueStore'} and all(trades['tables'][n]==[] for n in zero)
-           and len(trades['tables']['KeyValueStore'])==4,'isolated_builder_7ef_complete_empty_SDK')
-    p.need(_logical_pin(p,trades)['sha256']==p.WARM_TARGET_LOGICAL_SHA['trades.dryrun.sqlite']
-           and _logical_pin(p,journal)['sha256']==p.WARM_TARGET_LOGICAL_SHA['entry_attempts.sqlite3'],
-           'isolated_builder_7ef_original_full_target_DB')
+    a,_,_=_components()
+    try:
+        a._isolated_7ef_ledger_pin('trades.dryrun.sqlite',trades)
+        a._isolated_7ef_ledger_pin('entry_attempts.sqlite3',journal)
+    except a.ContractError as exc:
+        raise p.SourceError('isolated_builder_7ef_original_full_target_DB') from exc
     _no_events(p,business['root'],p.WARM_RUN,p.WARM_PACKAGE)
 
 
@@ -444,6 +444,7 @@ def build(consumer,record):
                 p.need(db.execute('PRAGMA integrity_check').fetchall()==[('ok',)],'isolated_builder_stopped_database_integrity')
                 logical=p.dump_connection(db)
             lp=_logical_pin(p,logical)
+            if rid==p.WARM_RUN:want=a._isolated_7ef_ledger_pin(name,logical)
             p.need(all(lp[k]==v for k,v in want.items()) and before==_physical_files(p,path,65532),
                    'isolated_builder_stopped_DB_changed')
             expected[str(path)]=lp;databases[rid+'/'+name]={'logical':lp,'files':before}

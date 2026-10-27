@@ -592,6 +592,48 @@ def _isolated_file(path,expected,owner):
     finally:os.close(fd)
 
 
+# Proposed insertion in executor/account_native_root.py, existing isolated facts.
+# Full original provider constants and Root financial state remain unchanged.
+_ISOLATED_7EF_WALLET_PIN = {'bytes':6907,'sha256':'0414de13d7ebae30ed18721644f52f703cbff94d682be1901279f77d25fa2874'}
+_ISOLATED_7EF_OLD_TRADE_PIN = {'bytes':6692,'sha256':'f66d4a20b3d98bd4ec436a9c52988554833276d86231e8fe6741e40ed3192fd8'}
+_ISOLATED_7EF_WALLET_ROW = {'id':1,'timestamp':'2026-10-27 00:00:00.000000','currency':'USDT',
+    'rate':1.0,'quote_currency':'USDT','balance':500.0,'total_quote':500.0,
+    'total_position_value':None,'collateral':None,'leverage':1.0,'bot_managed':1}
+
+
+def _isolated_7ef_ledger_pin(name,logical):
+    """Exact retained 7ef fact only; never reconcile or rewrite a database.
+
+    The sole admitted forward delta is the already observed SDK daily wallet
+    row. Its complete current hash and its lossless old-preimage projection are
+    both required. The projection is an in-memory comparison, never a DB write.
+    """
+    p=_isolated_source()
+    need(name in p.STATE_NAMES and type(logical)is dict and set(logical)=={'schema','tables'},
+      'isolated_7ef_exact_logical_shape')
+    raw=p.post_bytes(logical);got={'bytes':len(raw),'sha256':p.sha(raw)}
+    if name=='entry_attempts.sqlite3':
+        need(set(logical['tables'])==p.STOPPED098_JOURNAL
+          and all(rows==[]for rows in logical['tables'].values())
+          and got['sha256']==p.WARM_TARGET_LOGICAL_SHA[name],
+          'isolated_7ef_complete_original_journal')
+        return got
+    zero={'trades','orders','pairlocks','trade_custom_data'};tables=logical['tables']
+    need(set(tables)==zero|{'KeyValueStore','wallet_history'} and all(tables[n]==[]for n in zero)
+      and len(tables['KeyValueStore'])==4,'isolated_7ef_zero_transactional_tables')
+    if tables['wallet_history']==[]:
+        need(got['sha256']==p.WARM_TARGET_LOGICAL_SHA[name],'isolated_7ef_original_full_SDK')
+    else:
+        need(p.canonical(tables['wallet_history'])==p.canonical([_ISOLATED_7EF_WALLET_ROW])
+          and got==_ISOLATED_7EF_WALLET_PIN,'isolated_7ef_exact_observed_daily_wallet')
+        before={'schema':logical['schema'],'tables':dict(tables,wallet_history=[])}
+        old=p.post_bytes(before)
+        need({'bytes':len(old),'sha256':p.sha(old)}==_ISOLATED_7EF_OLD_TRADE_PIN
+          and p.sha(old)==p.WARM_TARGET_LOGICAL_SHA[name],
+          'isolated_7ef_daily_wallet_preserves_original_preimage')
+    return got
+
+
 def _isolated_reference(consumer,record):
     p=_isolated_source();a=p.CONTROL/_ISOLATED_NAME;b=p.CONTROL/_ISOLATED_PIN_NAME
     if not os.path.lexists(a) and not os.path.lexists(b):return None
@@ -667,6 +709,11 @@ def _isolated_reference(consumer,record):
       for v in original['history_databases']}
     original_dbs.update({p.STOPPED098_RUN+'/'+name:v['sha256'] for name,v in stopped['databases'].items()})
     original_dbs.update({p.WARM_RUN+'/'+name:value for name,value in p.WARM_TARGET_LOGICAL_SHA.items()})
+    # The only forward SDK fact is the exact643 daily wallet snapshot.
+    # Builder verifies its lossless original preimage; original Root/H6 stay pinned.
+    warm_trade=p.WARM_RUN+'/trades.dryrun.sqlite'
+    if ref['databases'][warm_trade]['logical']==_ISOLATED_7EF_WALLET_PIN:
+        original_dbs[warm_trade]=_ISOLATED_7EF_WALLET_PIN['sha256']
     need(set(original_dbs)==expected and all(ref['databases'][k]['logical']['sha256']==v
       for k,v in original_dbs.items()),'isolated_all16_original_logical_pins')
     return ref
