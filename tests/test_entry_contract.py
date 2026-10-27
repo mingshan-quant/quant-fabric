@@ -28,7 +28,7 @@ class CurrentEntries(Fixture):
   v=self.index();v['authority']['current']={'kind':'GIT_FIXED_RULES','path':'SOP.md','commit':'a'*40};self.index_write(v)
   self.assertIn('transition_authority',self.check()['issues'])
  def test_changed_rule_bytes_or_version_reject(self):
-  self.write('SOP.md',self.text('SOP.md').replace('R44-root-v1','R44-root-v2'));self.assertIn('rules_version_or_hash',self.check()['issues'])
+  self.write('SOP.md',self.text('SOP.md').replace('R44-root-v2','R44-root-v3'));self.assertIn('rules_version_or_hash',self.check()['issues'])
  def test_hash_drift_cannot_be_refreshed_by_collection_time(self):
   v=self.index();v['rules']['sha256']='a'*64;v['collected_at']='2099-01-01T00:00:00Z';self.index_write(v);self.assertIn('rules_version_or_hash',self.check()['issues'])
  def test_duplicate_rule_id_or_over40_reject(self):

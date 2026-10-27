@@ -39,8 +39,8 @@
   "rules": {
     "path": "SOP.md",
     "rule_count": 37,
-    "sha256": "a1d432cde770b80e4bfa56a08653a59ee55f70ef94d67760d423cf37c9c1472f",
-    "version": "R44-root-v1"
+    "sha256": "758f17bd78f9895357adc392d7d616e9c759847a0070685580944e868adddecc",
+    "version": "R44-root-v2"
   },
   "schema": "qf.current-entry.v4",
   "source_baseline": "2fc240846206526e8a5460e1d84ebb2723e7d8f4"
