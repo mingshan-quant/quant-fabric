@@ -669,6 +669,9 @@ class Poststop675CertificateTests(unittest.TestCase):
   self.doc['observed_at']=datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
   self.write(self.work/'POSTSTOP_COMPLETION.json',self.doc)
   stack=contextlib.ExitStack();self.addCleanup(stack.close)
+  # Legacy fixture models only the original ten; new four-reader facts are
+  # covered by test_reader_metadata_four's actual loader and current-read loop.
+  stack.enter_context(patch.object(B,'_reader_metadata_basis',return_value={}))
   for name,value in {'WORK7EF':self.work,'EVENT':self.event,'_POSTSTOP675_FACTS':self.facts,'_POSTSTOP675_SOURCE':self.source,'_POSTSTOP675_FACTS_PIN':self.factpin,'_POSTSTOP675_STAGE':self.stage,'_RESUME662_STAGE':self.stage,'METADATA693':self.meta,'METADATA693_PIN':self.meta_pin,'SOURCES690':self.sources690,'TRACE690':self.trace690}.items():stack.enter_context(patch.object(B,name,value))
  def write(self,path,value):path.write_bytes(Q.canonical(value)+b'\n');return Q.pin(path.read_bytes())
  def test_complete_current_evidence_accepted(self):self.assertEqual(B._poststop675_certificate(self.p),self.eventdocs['ONE_RESUME.json'])
