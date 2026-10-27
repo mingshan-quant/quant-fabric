@@ -655,6 +655,156 @@ def _isolated_stop_certificate675(p,certificate):
     return True
 
 
+# Exact never-started AF5 fact; no general retired-run whitelist.
+_ISOLATED_AF5_PACKAGE='af5f71a98711c74bded211fae5c4a6f8bc3928952a2c24f4347e24a2d7127003'
+_ISOLATED_AF5_RUN='dry-7370a9306bdcab6b9926a7c41a3f62e9'
+_ISOLATED_AF5_PREPARED='2026-10-27T01:40:53.896479Z'
+_ISOLATED_AF5_RECORD={'bytes':3276,'sha256':'0cbe623cf16ac5560897ea458817fa55bb391022005e437f89d0b7df9dcb2f42'}
+_ISOLATED_AF5_ROW={'bytes':6773,'sha256':'df483a69c19cb73e6de850cc886dd02b6858a299d793b2cfe09f8a1e21ee8483'}
+_ISOLATED_AF5_700={'bytes':4001,'sha256':'996801ebf293e5b2f6aaf91f077f9296490a5716a47178ac30fe70e83b4bf768'}
+_ISOLATED_AF5_702={'bytes':12359,'sha256':'feac59e6e85f3bcbecf49e882ec69276ed5a8b0640be470f8d22a11f031ce8b6'}
+_ISOLATED_AF5_PROFILE={'bytes':1117,'sha256':'e506ed9fe2582416585dea481cff9f49aac809e09482ad4891825ca31cf7b6da'}
+_ISOLATED_AF5_ROOT10={'bytes':8721664,'sha256':'4eeafa2c082569252bde551c3bb9cec7dca4cdd3cb5a95a53e1591d7eae26977'}
+_ISOLATED_AF5_NAMES=('R44_AF5_EXPIRED_UNUSED_PREPARED700.json','R44_AF5_UNUSED_PREPARED_FULL702.json','R44_AF5_ORIGINAL_PROFILE626.json')
+
+
+def _isolated_af5_reference():
+    """Fixed Root copies of original facts, never an authorization or expiry extension."""
+    p=_isolated_source();p.root_tree(p.CONTROL)
+    aux=p.parse(p.protected(p.CONTROL/_ISOLATED_AF5_NAMES[0],20000,pin=_ISOLATED_AF5_700,private=True))
+    ref=p.parse(p.protected(p.CONTROL/_ISOLATED_AF5_NAMES[1],20000,pin=_ISOLATED_AF5_702,private=True))
+    raw=p.protected(p.CONTROL/_ISOLATED_AF5_NAMES[2],2000,pin=_ISOLATED_AF5_PROFILE,private=True)
+    row=ref['row'];blob=row['record'];need(type(blob)is dict and set(blob)=={'sqlite_blob_hex'},'isolated_af5_BLOB_required')
+    original=bytes.fromhex(blob['sqlite_blob_hex']);record=p.parse(original)
+    need(set(row)=={'digest','run_id','status','prepared_at','record'}
+      and (row['digest'],row['run_id'],row['status'],row['prepared_at'])==
+        (_ISOLATED_AF5_PACKAGE,_ISOLATED_AF5_RUN,'PREPARED',_ISOLATED_AF5_PREPARED)
+      and {'bytes':len(original),'sha256':p.sha(original)}==_ISOLATED_AF5_RECORD
+      and {'bytes':len(p.canonical(row)),'sha256':p.sha(p.canonical(row))}==_ISOLATED_AF5_ROW
+      and p.canonical(record)==original,'isolated_af5_exact_typed_row')
+    need(ref['kind']=='R44_EXACT_AF5_UNUSED_PREPARED_FULL_READONLY_FACTS'and ref['storage_type']=='blob'
+      and ref['record_pin']==_ISOLATED_AF5_RECORD and ref['financial_reconciliation']=='UNVERIFIED'
+      and ref['research_completed']is ref['restore_authorized']is ref['LIVE']is False
+      and ref['zero_events']=={'account_gate_scope':0,'account_gate_intents':0,'order_events':0}
+      and ref['proc_token_absent']is True and ref['scope']==_isolated_scope(record)
+      and ref['profile']==dict(_ISOLATED_AF5_PROFILE,path='/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/R44_ISOLATED62_PREPARE_PREREQUISITES/NATIVE_PROFILE.json')
+      and p.sha(raw)==record['native_profile_sha256'],'isolated_af5_fixed702_contract')
+    need(aux['row']['record']==record and aux['row']['record_pin']==_ISOLATED_AF5_RECORD
+      and all(aux['row'][k]==row[k]for k in('digest','run_id','status','prepared_at'))
+      and aux['counts']==ref['zero_events']and aux['state_files']=={}and aux['read_only']is True and aux['LIVE']is False,
+      'isolated_af5_aux700_bridge')
+    # Original700 uses +00:00. Parse that fixed original as-is; never rewrite it.
+    t=datetime.fromisoformat(aux['at']);need(t.tzinfo is not None and t.utcoffset()==timedelta(0)
+      and t<=p.utc(ref['at'])<=p.now()and p.utc('2026-10-27T05:00:00Z')<p.now(),
+      'isolated_af5_original_window_ended')
+    return ref
+
+
+def _isolated_af5_retention(ref):
+    return {'kind':'EXACT_AF5_UNUSED_PREPARED_RETAINED','facts702':_ISOLATED_AF5_702,
+      'aux700':_ISOLATED_AF5_700,'profile626':_ISOLATED_AF5_PROFILE}
+
+
+def _isolated_af5_no_events(p,c):
+    ref=_isolated_af5_reference();scope=ref['scope']
+    for table in('order_events','account_gate_intents'):
+        rows=p._rows(c,'SELECT * FROM '+table+' LIMIT 8193');need(len(rows)<=8192,'isolated_af5_event_bound')
+        for row in rows:
+            body=p._json_sql(row['body']);need(type(body)is dict,'isolated_af5_event_body')
+            need(row.get('run_id')!=_ISOLATED_AF5_RUN and body.get('run_id')!=_ISOLATED_AF5_RUN
+              and body.get('package_sha256')!=_ISOLATED_AF5_PACKAGE
+              and row.get('scope')!=scope and body.get('scope')!=scope,'isolated_af5_execution_or_scope_changed')
+    need(not c.execute('SELECT 1 FROM account_gate_scope WHERE scope=?',(scope,)).fetchall(),
+      'isolated_af5_scope_initialized')
+
+
+def _isolated_af5_fresh_guard(target,c):
+    """Same current Root transaction plus exact inactive files/kernel, no DB writes."""
+    import importlib,subprocess
+    from types import SimpleNamespace
+    p=_isolated_source();ref=_isolated_af5_reference();base=p.BASE/_ISOLATED_AF5_PACKAGE
+    need(c.in_transaction and target['run_id']!=_ISOLATED_AF5_RUN
+      and target['package_sha256']!=_ISOLATED_AF5_PACKAGE
+      and _isolated_scope(target) not in (None,ref['scope'],p.SCOPE),'isolated_af5_distinct_target_scope')
+    rows=p._rows(c,'SELECT digest,run_id,status,prepared_at,record FROM runs WHERE digest=? OR run_id=?',
+      (_ISOLATED_AF5_PACKAGE,_ISOLATED_AF5_RUN))
+    need(len(rows)==1 and type(rows[0]['record'])is bytes
+      and {k:p.typed(v)for k,v in rows[0].items()}==ref['row'],'isolated_af5_retained_row_changed')
+    _isolated_af5_no_events(p,c);p.root_tree(base)
+    paths=list(base.rglob('*'));need(len(paths)==21 and {str(x.relative_to(base))for x in paths}==set(ref['paths']),
+      'isolated_af5_paths_changed')
+    identities={}
+    for path in paths:
+        name=str(path.relative_to(base));want=ref['paths'][name];s=path.lstat()
+        need(path.resolve(strict=True)==path and not path.is_symlink()
+          and (stat.S_ISDIR(s.st_mode)if want['directory']else stat.S_ISREG(s.st_mode))
+          and (s.st_mode,s.st_uid,s.st_nlink,s.st_size)==(want['mode'],want['uid'],want['nlink'],want['bytes']),
+          'isolated_af5_path_identity')
+        identities[path]=p._stat(s)
+        if want['sha256']is not None:p.protected(path,200000,owner=want['uid'],pin={k:want[k]for k in('bytes','sha256')})
+    consumer=importlib.import_module('executor.freqtrade_consumer')
+    need(Path(consumer.__file__).resolve()==Path(p.__file__).with_name('freqtrade_consumer.py').resolve(),
+      'isolated_af5_consumer_source')
+    record=p._json_sql(ref['row']['record'])
+    consumer.Consumer._check_prepared(SimpleNamespace(directory=p.BASE,db=p.BASE/'consumer.sqlite3'),record)
+    gate=p.parse(p.protected(base/'control/entry_gate.json',2000,pin=ref['gate_pin']))
+    need(gate.get('run_id')==_ISOLATED_AF5_RUN and gate.get('package_sha256')==_ISOLATED_AF5_PACKAGE
+      and gate.get('new_entries_allowed')is False,'isolated_af5_closed_gate')
+    state=base/'state';need({v.name for v in state.iterdir()}=={'lost+found'},'isolated_af5_state_not_empty')
+    fs=os.statvfs(state);need(os.path.ismount(state)and fs.f_blocks*fs.f_frsize==ref['quota']['fs_bytes']
+      and 0<fs.f_blocks*fs.f_frsize<=134217728,'isolated_af5_quota')
+    def mount_view():
+        mounts=[line for line in p._proc_read(Path('/proc/self/mountinfo'),1000000).decode().splitlines()
+          if line.split(' - ',1)[0].split()[4]==str(state)]
+        need(len(mounts)==1,'isolated_af5_mount_changed')
+        return mounts[0]
+    def mount_semantics(line):
+        parts=line.split(' - ',1);need(len(parts)==2,'isolated_af5_mount_changed')
+        left,right=parts[0].split(),parts[1].split()
+        need(len(left)>=6 and len(right)>=3 and left[0].isdigit()and left[1].isdigit(),
+          'isolated_af5_mount_changed')
+        # Mount IDs and propagation labels belong to the current namespace.
+        # Device, root, mountpoint and all protection/superblock options do not.
+        return(tuple(left[2:5]),frozenset(left[5].split(',')),tuple(right[:2]),frozenset(right[2].split(',')))
+    current_mount=mount_view()
+    need(mount_semantics(current_mount)==mount_semantics(ref['quota']['mount']),
+      'isolated_af5_mount_changed')
+    _,right=current_mount.split(' - ',1);kind,device=right.split()[:2]
+    need(kind=='ext4'and re.fullmatch(r'/dev/loop[0-9]+',device)
+      and {'rw','nosuid','nodev','noexec'}<=set(current_mount.split(' - ',1)[0].split()[5].split(',')),
+      'isolated_af5_mount_flags')
+    backing_path=Path('/sys/block')/Path(device).name/'loop/backing_file'
+    current_backing=p._proc_read(backing_path,1024).decode().strip()
+    need(current_backing==ref['quota']['backing']==str(base/'state.ext4'),'isolated_af5_loop_backing')
+    current_quota=(fs.f_blocks,fs.f_frsize)
+    native='qf-native-'+_ISOLATED_AF5_RUN+'.service';probe='qf-r44-cold-'+_ISOLATED_AF5_RUN[4:]+'.service'
+    u=p._unit(native);need(u.get('LoadState')=='not-found'and u.get('MainPID')==u.get('ControlPID')=='0'
+      and not p._cgroup_members(native),'isolated_af5_native_exists')
+    q=subprocess.run(['/usr/bin/systemctl','show',probe,'--property=LoadState,ActiveState,MainPID,ControlPID','--no-pager'],
+      capture_output=True,timeout=4,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'},close_fds=True)
+    need(q.returncode==0 and not q.stderr and len(q.stdout)<10000,'isolated_af5_probe_unknown')
+    u=dict(line.split('=',1)for line in q.stdout.decode().splitlines()if'='in line)
+    need(u.get('LoadState')=='not-found'and u.get('MainPID')==u.get('ControlPID')=='0'
+      and not p._cgroup_members(probe),'isolated_af5_probe_exists')
+    # These Root-only work paths are builder evidence. Runtime cannot infer
+    # their absence through ProtectHome; immutable copies plus live guards bind it.
+    cfg=p.parse(p.protected(p.NATIVE_CONFIG,50000,private=True))
+    need(cfg.get('selected_package_sha256')!=_ISOLATED_AF5_PACKAGE,'isolated_af5_selected_config')
+    procs=[x for x in Path('/proc').iterdir()if x.name.isdigit()];need(len(procs)<=8192,'isolated_af5_proc_bound')
+    for proc in procs:
+        try:cmd=p._proc_read(proc/'cmdline');group=p._proc_read(proc/'cgroup')
+        except FileNotFoundError:continue
+        need(not any(token in cmd or token in group for token in(_ISOLATED_AF5_RUN.encode(),_ISOLATED_AF5_PACKAGE.encode())),
+          'isolated_af5_live_process')
+    tail_fs=os.statvfs(state)
+    need(mount_view()==current_mount and (tail_fs.f_blocks,tail_fs.f_frsize)==current_quota
+      and p._proc_read(backing_path,1024).decode().strip()==current_backing,
+      'isolated_af5_mount_changed_at_tail')
+    need(all(p._stat(path.lstat())==identity for path,identity in identities.items()),'isolated_af5_files_changed_at_tail')
+    need(_isolated_af5_reference()==ref,'isolated_af5_reference_changed_at_tail')
+    return ref
+
+
 def _isolated_reference(consumer,record):
     p=_isolated_source();a=p.CONTROL/_ISOLATED_NAME;b=p.CONTROL/_ISOLATED_PIN_NAME
     if not os.path.lexists(a) and not os.path.lexists(b):return None
@@ -670,7 +820,13 @@ def _isolated_reference(consumer,record):
     required={'schema_version','kind','baseline','reference386','root573','ownership_profile',
       'rows','ownership','scope','root_summary','target_record','target_prepared_at',
       'databases','certificate','pid_births','financial_reconciliation','admission_authorized','restore_authorized','LIVE'}
-    need(set(ref)==required and type(ref['schema_version']) is int and ref['schema_version']==1 and ref['kind']==_ISOLATED_KIND
+    retained=ref.get('schema_version')==2
+    af5=_isolated_af5_reference()if retained else None
+    if retained:
+        required.add('retained_prepared')
+        need(ref.get('retained_prepared')==_isolated_af5_retention(af5),'isolated_af5_retention_schema')
+        need(_isolated_scope(record)not in(None,af5['scope'],p.SCOPE),'isolated_af5_distinct_target_scope')
+    need(set(ref)==required and type(ref['schema_version']) is int and ref['schema_version']==(2 if retained else 1)and ref['kind']==_ISOLATED_KIND
       and ref['scope']==p.SCOPE and ref['baseline']=={'bytes':214559,'sha256':p.BASELINE_SHA}
       and ref['reference386']==p.REFERENCE_PIN
       and ref['root573']=={'bytes':8714890,'sha256':p.WARM_ROOT_LOGICAL_SHA}
@@ -683,12 +839,14 @@ def _isolated_reference(consumer,record):
     need(ref['ownership']==_isolated_old_ownership(baseline,profile,ref['rows']),
       'isolated_ownership_reference')
     oldids=set(baseline['runs'])|{p.STOPPED098_RUN,p.WARM_RUN,p.INACTIVE_RUN}
-    need(len(ref['rows'])==9 and {r['run_id'] for r in ref['rows']}==oldids
+    if retained:oldids.add(_ISOLATED_AF5_RUN)
+    need(len(ref['rows'])==(10 if retained else 9)and {r['run_id'] for r in ref['rows']}==oldids
       and all(r['status'] in ('STOPPED','UNVERIFIED','PREPARED') for r in ref['rows']),
       'isolated_exact_retained_history')
     need(record['run_id'] not in oldids,'isolated_new_target_required')
     original=p.parse(p.fixed_copy(p.REFERENCE_NAME,p.REFERENCE_PIN))
     byid={r['run_id']:r for r in ref['rows']}
+    if retained:need(byid[_ISOLATED_AF5_RUN]==af5['row'],'isolated_af5_retained_row_changed')
     for item in original['all_original_runs']:
         row=byid[item['run_id']];blob=row['record']
         need(type(blob) is dict and set(blob)=={'sqlite_blob_hex'}
@@ -718,7 +876,8 @@ def _isolated_reference(consumer,record):
     need(all(ref['pid_births'].get(pid)==birth for pid,birth in known.items()),
       'isolated_complete_known_births')
     packages={r['run_id']:r['digest'] for r in ref['rows']}
-    expected={rid+'/'+name for rid in oldids-{p.INACTIVE_RUN} for name in p.STATE_NAMES}
+    inactive_ids={p.INACTIVE_RUN}|({_ISOLATED_AF5_RUN}if retained else set())
+    expected={rid+'/'+name for rid in oldids-inactive_ids for name in p.STATE_NAMES}
     need(set(ref['databases'])==expected,'isolated_complete16_stopped_databases')
     for key,info in ref['databases'].items():
         rid,name=key.split('/');need(set(info)=={'logical','files'},'isolated_stopped_database_metadata')
@@ -791,6 +950,7 @@ def _isolated_history_guard(consumer,record,c,ref,*,stage,uid):
     need(_isolated_reference(consumer,record)==ref and ref is not None,'isolated_reference_changed')
     _isolated_stream_root(c,record,ref)
     inactive=p.inactive_reference();p.inactive_fresh_guard(inactive,c)
+    if ref.get('schema_version')==2:_isolated_af5_fresh_guard(record,c)
     byid={r['run_id']:r for r in ref['rows']};identities={}
     for key,item in ref['databases'].items():
         rid,name=key.split('/');base=p.BASE/byid[rid]['digest']/'state'
@@ -800,6 +960,7 @@ def _isolated_history_guard(consumer,record,c,ref,*,stage,uid):
             path=base/member;_isolated_file(path,pin,uid);identities[path]=p._stat(path.lstat())
     current=_isolated_kernel(ref,record,stage,uid)
     p.inactive_fresh_guard(inactive,c)
+    if ref.get('schema_version')==2:_isolated_af5_fresh_guard(record,c)
     # Close the read/slow-unit-query seam without caching writable checkpoints.
     need(all(p._stat(path.lstat())==identity for path,identity in identities.items()),
       'isolated_stopped_file_changed_at_tail')

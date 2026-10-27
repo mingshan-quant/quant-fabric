@@ -37,6 +37,8 @@ on:
       - 'tests/test_native_supervisor.py'
       - 'tests/test_isolated_history.py'
       - 'tests/test_builder_only.py'
+      - 'tests/test_af5_retained.py'
+      - 'tests/test_af5_builder.py'
       - 'tools/r44_isolated_history_reference.py'
       - 'tests/test_pipeline_diagram.py'
       - 'tools/pipeline_diagram.py'
@@ -210,6 +212,8 @@ jobs:
           /usr/bin/python3 -I -B tests/test_native_supervisor.py -v
           /usr/bin/python3 -I -B tests/test_isolated_history.py -v
           /usr/bin/python3 -I -B tests/test_builder_only.py -v
+          /usr/bin/python3 -I -B tests/test_af5_retained.py -v
+          /usr/bin/python3 -I -B tests/test_af5_builder.py -v
       - name: Single pipeline source and required feedback edges
         run: |
           /usr/bin/python3 -I -B tools/pipeline_diagram.py --check
