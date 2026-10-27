@@ -279,6 +279,67 @@ def metadata_match(check,path,baseline,current,observed_ns,previous=None):
         floor=max(baseline[key],fixed[key],previous[key]if previous else fixed[key])
         check(type(current[key])is int and floor<=current[key]<=observed_ns,'SIDECAR_TIME_BACKWARD_OR_FUTURE')
 
+# Current read-only evidence for four literal sidecars, not a historical rewrite.
+READER730_PATH = EVENT/'R44_EXACT_FOUR_READER_METADATA730.json'
+READER730_PIN = {'bytes':2276,'sha256':'00db5edbb6e14043845d677de39c7dbd8c93d23f94b2354bccb1f86c858a4298'}
+READER730_PATHS = frozenset(str(BASE/pkg/'state'/('trades.dryrun.sqlite'+suffix))
+    for pkg in ('11def540aa512938586b2680fa6f8d01f529f279d97b2a82eac640fa4bbf02a7',
+                '7ef78b4d8f343bdf0ca0b4d2dfab7d28577f44cbc1c318bb1f3c63df62fd31fe')
+    for suffix in ('-wal','-shm'))
+
+
+def reader_metadata_match(check,path,baseline,current,observed_ns,basis=None,previous=None):
+    """Keep original ten unchanged; only four explicit730 rows have this branch."""
+    path=str(path)
+    if path not in READER730_PATHS:
+        return metadata_match(check,path,baseline,current,observed_ns,previous)
+    check(type(basis)is dict and set(basis)==READER730_PATHS,'READER730_FIXED_BASIS_REQUIRED')
+    fixed=basis[path];extra={'uid','gid','mode','nlink'}
+    allowed={'ctime_ns','mtime_ns'}if path.endswith('-shm')else{'ctime_ns'}
+    fields={'exists','bytes','sha256','dev','inode','mtime_ns','ctime_ns'}
+    check(set(baseline)==fields and set(fixed)==set(current)==fields|extra,'READER730_EXACT_FIELDS')
+    check(baseline['exists']is fixed['exists']is current['exists']is True,'READER730_MISSING_FILE')
+    check(all(type(row[k])is int and row[k]>=0 for row in (fixed,current)
+      for k in ('bytes','dev','inode','mtime_ns','ctime_ns','uid','gid','mode','nlink')),'READER730_TYPED_STAT')
+    immutable=lambda row:{k:v for k,v in row.items()if k not in extra|allowed}
+    check(immutable(fixed)==immutable(baseline)==immutable(current),'READER730_CONTENT_OR_IDENTITY_CHANGED')
+    check({k:fixed[k]for k in extra}=={'uid':65532,'gid':65532,'mode':33152,'nlink':1}
+      and all(current[k]==fixed[k]for k in extra),'READER730_PROTECTION_CHANGED')
+    check(type(observed_ns)is int and observed_ns>0,'READER730_REAL_OBSERVATION_CLOCK')
+    for key in allowed:
+        floor=max(baseline[key],fixed[key],previous[key]if previous else fixed[key])
+        check(baseline[key]<=fixed[key]<=observed_ns and floor<=current[key]<=observed_ns,
+          'READER730_TIME_BACKWARD_OR_FUTURE')
+
+
+def _reader_metadata_basis(p,f):
+    want=READER730_PIN
+    p.need(type(want)is dict and set(want)=={'bytes','sha256'}and type(want['bytes'])is int
+      and 0<want['bytes']<=20000 and type(want['sha256'])is str and re.fullmatch('[0-9a-f]{64}',want['sha256']),
+      'READER730_PROTECTED_BASIS_REQUIRED_DEFAULT_OFF')
+    raw=p.protected(READER730_PATH,20000,pin=want,private=True);doc=p.parse(raw)
+    p.need(p.post_bytes(doc)==raw and set(doc)=={'kind','observed_at','observed_ns','rows','old_units','uid65532_empty',
+      'origin','source_sqlite_opens','financial_reconciliation','admission_authorized','restore_authorized','LIVE'}
+      and doc['kind']=='R44_EXACT_FOUR_READER_METADATA730_ONLY_NOT_AUTHORITY'
+      and doc['origin']=='UNKNOWN'and doc['financial_reconciliation']=='UNVERIFIED'
+      and doc['uid65532_empty']is True and all(doc[k]is False for k in
+      ('source_sqlite_opens','admission_authorized','restore_authorized','LIVE')),'READER730_EXACT_FACT_CONTRACT')
+    at=p.utc(doc['observed_at']);at_ns=int(at.timestamp())*1000000000+at.microsecond*1000
+    p.need(type(doc['observed_ns'])is int and 0<at_ns<=doc['observed_ns']<=time.time_ns(),
+      'READER730_ACTUAL_OBSERVATION_CLOCK')
+    units=doc['old_units'];names={'qf-native-supervisor.service',
+      'qf-native-dry-d1e7d07a8095bf19bd6b7429699bae85.service',
+      'qf-native-dry-2fb8de446a2c0d00ea8ef5245642c9cf.service'}
+    p.need(type(units)is dict and set(units)==names and all(type(u)is dict and
+      set(u)=={'LoadState','ActiveState','MainPID','ControlPID'}and u['ActiveState']in('inactive','failed')
+      and u['MainPID']==u['ControlPID']=='0'for u in units.values()),'READER730_ORIGINAL_QUIET_FACT')
+    basis=doc['rows'];p.need(type(basis)is dict and set(basis)==READER730_PATHS,'READER730_EXACT_FOUR_PATHS')
+    for name,current in basis.items():
+        baseline=f['physical'][name[:-4]][name[-4:]]
+        reader_metadata_match(p.need,name,baseline,current,doc['observed_ns'],basis)
+    return basis
+
+
 def _af5_originals(a,p,record):
     """Root builder checks the source originals before accepting namespace copies."""
     ref=a._isolated_af5_reference()
@@ -366,6 +427,7 @@ def _poststop675_metadata(p,d,f,prepared_record=None):
         metadata_match(p.need,name,baseline,item['value'],item['observed_ns'],latest.get(name))
         latest[name]=item['value'];previous_observed=item['observed_ns'];seen.add((item['phase'],name))
     p.need(len(seen)==40,'isolated675_exact_ten_each_phase')
+    basis730=_reader_metadata_basis(p,f);reader_samples=[]
     def key(s):return(s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns,s.st_mode,s.st_uid,s.st_gid,s.st_nlink)
     for name,row in f['physical'].items():
         if name==str(BASE/'consumer.sqlite3')and prepared_record is not None:
@@ -379,8 +441,12 @@ def _poststop675_metadata(p,d,f,prepared_record=None):
             s=path.lstat();p.need(key(initial)==key(s),'isolated675_stream_stat_changed')
             current={'exists':True,'bytes':s.st_size,'sha256':want['sha256'],'dev':s.st_dev,'inode':s.st_ino,
               'mtime_ns':s.st_mtime_ns,'ctime_ns':s.st_ctime_ns}
-            if str(path)in METADATA693:current.update(uid=s.st_uid,gid=s.st_gid,mode=s.st_mode,nlink=s.st_nlink)
-            metadata_match(p.need,path,want,current,time.time_ns(),latest.get(str(path)))
+            if str(path)in METADATA693 or str(path)in READER730_PATHS:current.update(uid=s.st_uid,gid=s.st_gid,mode=s.st_mode,nlink=s.st_nlink)
+            observed_ns=time.time_ns()
+            reader_metadata_match(p.need,path,want,current,observed_ns,basis730,latest.get(str(path)))
+            if str(path)in READER730_PATHS:reader_samples.append({'path':str(path),'observed_ns':observed_ns,'value':current})
+    return {'kind':'FOUR_CURRENT_READER_OBSERVATIONS_NOT_AUTHORITY','basis730':READER730_PIN,
+      'origin':'UNKNOWN','samples':reader_samples}
 
 
 def _poststop675_certificate(p,prepared_record=None):
