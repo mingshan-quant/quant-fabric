@@ -464,6 +464,16 @@ class LoaderTests(Fixture):
         ref['admission_authorized']=False;ref['signal_at']='2030-01-01T00:00:00Z';save()
         with self.assertRaisesRegex(ContractError,'fact_reference_schema'):REAL_REFERENCE(self.c,self.record)
 
+    def test_precise_new_reference_pin_is_only_forward_metadata(self):
+      ref,_,save=self.loader();key=P.WARM_RUN+'/trades.dryrun.sqlite';ref['databases'][key]['logical']=A._ISOLATED_7EF_WALLET_PIN.copy();save()
+      self.assertEqual(REAL_REFERENCE(self.c,self.record),ref);self.assertEqual(ref['financial_reconciliation'],'UNVERIFIED');self.assertFalse(ref['admission_authorized'])
+    def test_wrong_new_reference_size_rejected(self):
+      ref,_,save=self.loader();key=P.WARM_RUN+'/trades.dryrun.sqlite';ref['databases'][key]['logical']=dict(A._ISOLATED_7EF_WALLET_PIN,bytes=6908);save()
+      with self.assertRaises(Exception):REAL_REFERENCE(self.c,self.record)
+    def test_new_pin_cannot_cover098(self):
+      ref,_,save=self.loader();key=P.STOPPED098_RUN+'/trades.dryrun.sqlite';ref['databases'][key]['logical']=A._ISOLATED_7EF_WALLET_PIN.copy();save()
+      with self.assertRaises(Exception):REAL_REFERENCE(self.c,self.record)
+
 class KernelTests(Fixture):
     def kernel(self,*,extra=None,unit_active=False,revived=False,child_missing=False):
         procs=self.root/'proc';procs.mkdir(exist_ok=True)
@@ -516,5 +526,48 @@ class AccountStateTests(Fixture):
         result=x.gate.reserve_intent(body)
         self.assertEqual(result['state'],'REJECTED');self.assertEqual(result['reason'],'EXECUTION_SLOT_FULL')
         self.assertEqual(self.old_dump(),self.ref['root_summary'])
+
+
+CURRENT=json.loads((HERE/'tests/fixtures/r44_7ef_wallet_snapshot.json').read_bytes())
+OLD={'schema':CURRENT['schema'],'tables':dict(CURRENT['tables'],wallet_history=[])}
+class ForwardWalletSnapshotTests(unittest.TestCase):
+ def test_actual643_reconstructs_exact_full_current(self):self.assertEqual(pin(P.post_bytes(CURRENT)),A._ISOLATED_7EF_WALLET_PIN)
+ def test_actual643_projection_is_exact573_preimage(self):
+  before={'schema':CURRENT['schema'],'tables':dict(CURRENT['tables'],wallet_history=[])}
+  self.assertEqual(before,OLD);self.assertEqual(pin(P.post_bytes(before)),A._ISOLATED_7EF_OLD_TRADE_PIN)
+ def test_original_empty_still_accepted(self):self.assertEqual(A._isolated_7ef_ledger_pin('trades.dryrun.sqlite',OLD),A._ISOLATED_7EF_OLD_TRADE_PIN)
+ def test_exact_current_accepted_without_mutating(self):
+  before=P.post_bytes(CURRENT);self.assertEqual(A._isolated_7ef_ledger_pin('trades.dryrun.sqlite',CURRENT),A._ISOLATED_7EF_WALLET_PIN);self.assertEqual(P.post_bytes(CURRENT),before)
+ def test_wallet_each_field_change_rejected(self):
+  for key,value in CURRENT['tables']['wallet_history'][0].items():
+   v=copy.deepcopy(CURRENT);v['tables']['wallet_history'][0][key]='changed'
+   with self.subTest(key=key),self.assertRaises(Exception):A._isolated_7ef_ledger_pin('trades.dryrun.sqlite',v)
+ def test_float_to_integer_rejected_despite_python_equality(self):
+  v=copy.deepcopy(CURRENT);v['tables']['wallet_history'][0]['balance']=500
+  with self.assertRaises(Exception):A._isolated_7ef_ledger_pin('trades.dryrun.sqlite',v)
+ def test_second_wallet_or_next_day_rejected(self):
+  for typ in ('append','next_day'):
+   v=copy.deepcopy(CURRENT)
+   if typ=='append':v['tables']['wallet_history'].append(dict(v['tables']['wallet_history'][0],id=2))
+   else:v['tables']['wallet_history'][0]['timestamp']='2026-10-28 00:00:00.000000'
+   with self.assertRaises(Exception):A._isolated_7ef_ledger_pin('trades.dryrun.sqlite',v)
+ def test_new_order_trade_lock_custom_rejected(self):
+  for n in ('orders','trades','pairlocks','trade_custom_data'):
+   v=copy.deepcopy(CURRENT);v['tables'][n]=[{'id':1}]
+   with self.assertRaises(Exception):A._isolated_7ef_ledger_pin('trades.dryrun.sqlite',v)
+ def test_schema_or_kv_change_rejected(self):
+  for typ in ('schema','KV'):
+   v=copy.deepcopy(CURRENT)
+   if typ=='schema':v['schema'][0]['sql']+=' '
+   else:v['tables']['KeyValueStore'][0]['datetime_value']='changed'
+   with self.assertRaises(Exception):A._isolated_7ef_ledger_pin('trades.dryrun.sqlite',v)
+ def test_unknown_table_or_db_rejected(self):
+  v=copy.deepcopy(CURRENT);v['tables']['unknown']=[]
+  with self.assertRaises(Exception):A._isolated_7ef_ledger_pin('trades.dryrun.sqlite',v)
+  with self.assertRaises(Exception):A._isolated_7ef_ledger_pin('other.sqlite',CURRENT)
+ def test_original_stop_comparison_correctly_refused(self):
+  self.assertNotEqual(pin(P.post_bytes(CURRENT))['sha256'],P.WARM_TARGET_LOGICAL_SHA['trades.dryrun.sqlite'])
+ def test_no_source_constant_rewrite(self):
+  self.assertEqual(P.WARM_TARGET_LOGICAL_SHA['trades.dryrun.sqlite'],A._ISOLATED_7EF_OLD_TRADE_PIN['sha256'])
 
 if __name__=='__main__':unittest.main()
