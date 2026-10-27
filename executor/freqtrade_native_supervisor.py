@@ -419,6 +419,48 @@ class NativeSupervisor:
                 from executor.keyless_test_incident_v1 import load_optional
                 incident = load_optional(self.consumer, record)
                 if incident is None:
+                    from executor.account_native_root import _isolated_reference, _isolated_history_guard
+                    history = _isolated_reference(self.consumer, record)
+                    if history is not None:
+                        # The original lock spans proof, launch, and status CAS.
+                        # This read-only history reference never reconciles money.
+                        c.execute('BEGIN IMMEDIATE')
+                        _isolated_history_guard(self.consumer, record, c, history,
+                                                stage='native_slot', uid=self.limits.uid)
+                        self._preflight(record, plan, local_preflight)
+                        attempt = base/'control/native_isolated_start_attempt.json'
+                        attempt_raw = _json({'schema_version':1,'kind':'ISOLATED_NATIVE_START_ATTEMPT',
+                            'run_id':record['run_id'],'package_sha256':record['package_sha256'],
+                            'plan_sha256':plan['plan_sha256'],
+                            'preflight_sha256':sha256(_json(local_preflight))})
+                        row = self._inspect(plan['unit'])
+                        if row is None:
+                            _need(not os.path.lexists(attempt), 'isolated_start_attempt_status_only')
+                            # Durable fact, not new authority: unknown sends are
+                            # queried across restart and never sent a second time.
+                            _write(attempt, attempt_raw, mode=0o600)
+                            directory_fd=os.open(base/'control',os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+                            try:os.fsync(directory_fd)
+                            finally:os.close(directory_fd)
+                            _isolated_history_guard(self.consumer, record, c, history,
+                                                    stage='native_slot', uid=self.limits.uid)
+                            self._preflight(record, plan, local_preflight)
+                            started = self._command(plan['argv'])
+                            _need(started.returncode == 0, 'native_start_failed')
+                            row = self._inspect(plan['unit'])
+                        elif row.get('ActiveState') != 'active':
+                            raise ContractError('native_inactive_unit_requires_local_reconcile')
+                        else:
+                            _need(_read(attempt)==attempt_raw, 'isolated_same_start_attempt_required')
+                        result = self._verify_unit(row, plan)
+                        _isolated_history_guard(self.consumer, record, c, history,
+                                                stage='after_start', uid=self.limits.uid)
+                        changed = c.execute("UPDATE runs SET status='STARTING' WHERE digest=? AND status IN ('PREPARED','STARTING','RUNNING')",
+                                            (record['package_sha256'],)).rowcount
+                        _need(changed == 1, 'isolated_exact_starting_CAS')
+                        _isolated_history_guard(self.consumer, record, c, history,
+                                                stage='after_start', uid=self.limits.uid)
+                        return result
                     other = c.execute("SELECT run_id FROM runs WHERE status IN ('RUNNING','STARTING','UNVERIFIED') AND run_id<>?",
                                       (record["run_id"],)).fetchone()
                     _need(other is None, "single_bot_slot_occupied")
