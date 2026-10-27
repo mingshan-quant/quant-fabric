@@ -604,10 +604,11 @@ class Known662ResumeCertificateTests(unittest.TestCase):
 
 
 
-# Independent675 completion component regressions; all files below are synthetic.
+# Independent675 completion regressions with synthetic metadata evidence.
 import ast
 import hashlib
 import tempfile
+import time
 from types import SimpleNamespace
 Q=SimpleNamespace(canonical=P.canonical,parse=P.parse,pin=lambda raw:{'bytes':len(raw),'sha256':P.sha(raw)},
   PACKAGE=P.WARM_PACKAGE,FACTS=B._POSTSTOP675_FACTS,
@@ -644,9 +645,31 @@ class Poststop675CertificateTests(unittest.TestCase):
   seal={'source_pin':self.source,'facts_pin':self.factpin,'observed_at':'2026-10-27T04:00:00+00:00'}
   ap=self.write(self.out/'ATTEMPT.json',{'kind':'R44_675_POSTSTOP_EVIDENCE_ONCE','seal':seal,'original_event':eventpins,'original_close_check':'UNKNOWN','actuators':False})
   self.doc={'kind':'R44_675_INDEPENDENT_POSTCLOSE_COMPLETION','conclusion':Q.CONCLUSION,'original_close_check':'UNKNOWN','original_result_absent':True,'resume_success_absent':True,'original_event':eventpins,'original_sources':{},'trace':self.facts['trace'],'source_pin':self.source,'facts_pin':self.factpin,'attempt':ap,'current17':current,'post_backups':postpins,'physical678':physical,'sections':{'parent_pre':{k:Q.pin(Q.canonical(parent[k]))for k in body},'pre_post':{k:Q.pin(Q.canonical(v))for k,v in body.items()},'parent_transition':{'business':Q.pin(Q.canonical(body['business'])),'healthy':body['healthy'],'static_protected':{'control':'same'},'runtime':{'pid':3090099,'birth':168926207}}},'quiet':{'parent_quiet':True,'child_quiet':True,'uid_empty':True,'healthy':body['healthy'],'protected':body['protected']},'observed_at':'2026-10-27T04:01:00+00:00','actuators':False,'additional_retry_authorized':False}
+  # Synthetic fixed protection evidence and forty actual-stat observations.
+  self.meta={}
+  for name in list(physical)[:5]:
+   for suffix in('-shm','-wal'):
+    path=Path(name+suffix);path.write_bytes(b'sidecar'+suffix.encode());path.chmod(0o600);s=path.stat()
+    legacy={'exists':True,'bytes':s.st_size,'sha256':Q.pin(path.read_bytes())['sha256'],'dev':s.st_dev,'inode':s.st_ino,'mtime_ns':s.st_mtime_ns,'ctime_ns':s.st_ctime_ns}
+    physical[name][suffix]=legacy
+    self.meta[str(path)]=dict(legacy,uid=s.st_uid,gid=s.st_gid,mode=s.st_mode,nlink=s.st_nlink)
+  old=self.event/'R44_7EF_POSTSTOP675_FINALIZER_R1';old.mkdir()
+  self.sources690={}
+  for name in('finalize675.py','facts675.py','MAIN_INVOKE.py','MAIN_SOURCE_REVIEW.json'):
+   raw=('synthetic '+name).encode();(old/name).write_bytes(raw);self.sources690[name]=Q.pin(raw)
+  (old/'MAIN690.stderr.private').write_bytes(b'fixed pre-attempt refusal');self.trace690=Q.pin(b'fixed pre-attempt refusal')
+  (old/'MAIN690.stdout.json').write_bytes(b'')
+  marker=self.event/'R44_FINALIZER690_CALL_ONCE.json';self.write(marker,{'at':'2026-10-27T04:28:50+00:00','sources':self.sources690,'kind':'NO_ACTUATOR_EVIDENCE_ONLY'})
+  prior690={str(old/name):value for name,value in self.sources690.items()};prior690[str(old/'MAIN690.stderr.private')]=self.trace690;prior690[str(old/'MAIN690.stdout.json')]=Q.pin(b'');prior690[str(marker)]=Q.pin(marker.read_bytes())
+  trajectory=[]
+  for phase in('initial','clone','post_backup','commit'):
+   for name,value in self.meta.items():trajectory.append({'path':name,'phase':phase,'observed_ns':time.time_ns(),'value':dict(value)})
+  self.meta_pin=Q.pin(b'synthetic fixed metadata693')
+  self.doc['metadata_compatibility']={'kind':'EXACT_TEN_FORWARD_METADATA_NOT_RETROACTIVE_PROTECTION','basis693':self.meta_pin,'origin':'UNKNOWN','trajectory':trajectory,'prior690':prior690}
+  self.doc['observed_at']=datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
   self.write(self.work/'POSTSTOP_COMPLETION.json',self.doc)
   stack=contextlib.ExitStack();self.addCleanup(stack.close)
-  for name,value in {'WORK7EF':self.work,'EVENT':self.event,'_POSTSTOP675_FACTS':self.facts,'_POSTSTOP675_SOURCE':self.source,'_POSTSTOP675_FACTS_PIN':self.factpin,'_POSTSTOP675_STAGE':self.stage,'_RESUME662_STAGE':self.stage}.items():stack.enter_context(patch.object(B,name,value))
+  for name,value in {'WORK7EF':self.work,'EVENT':self.event,'_POSTSTOP675_FACTS':self.facts,'_POSTSTOP675_SOURCE':self.source,'_POSTSTOP675_FACTS_PIN':self.factpin,'_POSTSTOP675_STAGE':self.stage,'_RESUME662_STAGE':self.stage,'METADATA693':self.meta,'METADATA693_PIN':self.meta_pin,'SOURCES690':self.sources690,'TRACE690':self.trace690}.items():stack.enter_context(patch.object(B,name,value))
  def write(self,path,value):path.write_bytes(Q.canonical(value)+b'\n');return Q.pin(path.read_bytes())
  def test_complete_current_evidence_accepted(self):self.assertEqual(B._poststop675_certificate(self.p),self.eventdocs['ONE_RESUME.json'])
  def test_entry_dispatch_exact_failure_branch(self):self.assertEqual(B._resume662_certificate(self.p),self.eventdocs['ONE_RESUME.json'])
@@ -682,7 +705,27 @@ class Poststop675CertificateTests(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,'new_sidecar'):B._poststop675_certificate(self.p)
  def test_physical_replacement_same_bytes_refused(self):
   name=next(iter(self.facts['physical']));path=Path(name);raw=path.read_bytes();path.unlink();path.write_bytes(raw)
-  with self.assertRaisesRegex(ValueError,'physical_identity'):B._poststop675_certificate(self.p)
+  with self.assertRaisesRegex(ValueError,'POST678_PHYSICAL_CHANGED'):B._poststop675_certificate(self.p)
+
+ def test_forward_current_shm_metadata_same_content_accepted(self):
+  path=Path(next(n for n in self.meta if n.endswith('-shm')));s=path.stat();os.utime(path,ns=(s.st_atime_ns,s.st_mtime_ns+1))
+  self.assertEqual(B._poststop675_certificate(self.p),self.eventdocs['ONE_RESUME.json'])
+ def test_forward_current_wal_ctime_same_mtime_accepted(self):
+  path=Path(next(n for n in self.meta if n.endswith('-wal')));s=path.stat();os.chmod(path,0o600)
+  self.assertEqual(path.stat().st_mtime_ns,s.st_mtime_ns)
+  self.assertEqual(B._poststop675_certificate(self.p),self.eventdocs['ONE_RESUME.json'])
+ def test_current_sidecar_protection_change_refused(self):
+  Path(next(iter(self.meta))).chmod(0o644)
+  with self.assertRaisesRegex(ValueError,'PROTECTION_CHANGED'):B._poststop675_certificate(self.p)
+ def test_incomplete_trajectory_refused(self):
+  self.doc['metadata_compatibility']['trajectory'].pop();self.write(self.work/'POSTSTOP_COMPLETION.json',self.doc)
+  with self.assertRaisesRegex(ValueError,'complete_metadata_trajectory'):B._poststop675_certificate(self.p)
+ def test_metadata_origin_must_remain_unknown(self):
+  self.doc['metadata_compatibility']['origin']='SQLITE_READ_PROVED';self.write(self.work/'POSTSTOP_COMPLETION.json',self.doc)
+  with self.assertRaisesRegex(ValueError,'metadata_contract'):B._poststop675_certificate(self.p)
+ def test_original690_marker_missing_refused(self):
+  (self.event/'R44_FINALIZER690_CALL_ONCE.json').unlink()
+  with self.assertRaises(FileNotFoundError):B._poststop675_certificate(self.p)
 
 class Poststop675RuntimeTests(unittest.TestCase):
  def setUp(self):
