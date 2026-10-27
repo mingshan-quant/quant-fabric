@@ -458,6 +458,46 @@ class BuilderTests(BuilderFixture):
         with self.assertRaisesRegex(P.SourceError,'stopped_DB_changed'):self.build()
 
 
+class LegacyDocumentFormatTests(unittest.TestCase):
+    def read_document(self,raw,*,status=True,pinned=True,wrong_pin=False):
+        name=Path('/synthetic/STATUS380.json')
+        path=name if status else Path('/synthetic/other.json')
+        exact=F.pin(raw)
+        supplied=({'bytes':len(raw),'sha256':'0'*64}if wrong_pin else exact)if pinned else None
+        def protected(actual,cap,pin=None,private=False):
+            self.assertEqual(Path(actual),path);self.assertTrue(private)
+            P.need(len(raw)<=cap,'synthetic_bound')
+            if pin is not None:P.need(F.pin(raw)==pin,'synthetic_pin_changed')
+            return raw
+        with patch.object(B,'STATUS380',name),patch.object(B,'STATUS380_PIN',exact),patch.object(P,'protected',protected):
+            return B._document(P,path,10000,supplied)
+
+    def test_pinned_original_whitespace_preserves_exact_bytes(self):
+        raw=b'{\n  "original": true, "value": 7\n}\n'
+        value,pin=self.read_document(raw)
+        self.assertEqual(value,{'original':True,'value':7});self.assertEqual(pin,F.pin(raw))
+
+    def test_unpinned_status_still_requires_canonical(self):
+        with self.assertRaisesRegex(P.SourceError,'canonical_document'):
+            self.read_document(b'{ "original": true }\n',pinned=False)
+
+    def test_other_original_does_not_gain_format_exception(self):
+        with self.assertRaisesRegex(P.SourceError,'canonical_document'):
+            self.read_document(b'{ "original": true }\n',status=False)
+
+    def test_changed_pin_refuses_before_format_or_parse(self):
+        with self.assertRaisesRegex(P.SourceError,'pin_changed'):
+            self.read_document(b'{ "original": true }\n',wrong_pin=True)
+
+    def test_duplicate_keys_in_exact_status_still_refuse(self):
+        with self.assertRaisesRegex(P.SourceError,'duplicate_JSON'):
+            self.read_document(b'{ "original": true, "original": false }\n')
+
+    def test_other_canonical_document_unchanged(self):
+        raw=P.post_bytes({'original':True})
+        self.assertEqual(self.read_document(raw,status=False),({'original':True},F.pin(raw)))
+
+
 class DefaultAndPureTests(unittest.TestCase):
     def test_wrong_consumer_never_reaches_original_reader(self):
         from executor import freqtrade_consumer as c

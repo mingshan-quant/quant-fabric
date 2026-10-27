@@ -56,7 +56,11 @@ def _directory(p,path):
 def _document(p,path,cap=16000000,pin=None):
     raw=p.protected(path,cap,pin=pin,private=True)
     value=p.parse(raw)
-    p.need(type(value)is dict and p.post_bytes(value)==raw,'isolated_builder_canonical_document')
+    # STATUS380 is an immutable, already pinned legacy JSON original with
+    # whitespace. Preserve its bytes; every other document remains canonical.
+    original_status=(Path(path)==STATUS380 and pin==STATUS380_PIN)
+    p.need(type(value)is dict and (p.post_bytes(value)==raw or original_status),
+           'isolated_builder_canonical_document')
     return value,_pin(p,raw)
 
 
