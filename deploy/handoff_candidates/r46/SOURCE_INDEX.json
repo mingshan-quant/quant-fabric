@@ -1,0 +1,132 @@
+{
+  "kind": "SOURCE_ONLY_PRESERVATION_NOT_DEPLOYED_RELEASE",
+  "baseline": "4009364a32a8be88dccf0b76695eb43c5caa42b5",
+  "files": {
+    "r44-stop639-diagnostic/af6-same-child-parent-only-handoff-r2/HANDOFF.md": {
+      "bytes": 2198,
+      "sha256": "524f6f2441fbe5ec334ca9340a85b89df4d8b6f1fccadba364f9ae81f04623e7"
+    },
+    "r44-stop639-diagnostic/af6-same-child-parent-only-handoff-r2/driver.py": {
+      "bytes": 2914,
+      "sha256": "62a825520243cc99ee3e028004b97cf37a646baf0654776e19d4a1917faa728a"
+    },
+    "r44-stop639-diagnostic/af6-same-child-parent-only-handoff-r2/generate_fixed.py": {
+      "bytes": 4580,
+      "sha256": "1d795bee53216b2ccba0dbeef9f67c0cf6711f3bf3fd2d9a70d61b677d6bdb6c"
+    },
+    "r44-stop639-diagnostic/af6-same-child-parent-only-handoff-r2/source/ordinary_context.py": {
+      "bytes": 14528,
+      "sha256": "d44bbc0aa2d5f3196a172d602226338ca779aced85f8b97a667ab81673140817"
+    },
+    "r44-stop639-diagnostic/af6-same-child-parent-only-handoff-r2/source/ordinary_stages.py": {
+      "bytes": 22840,
+      "sha256": "3daeb4c2d4df010d6819c1d6d18fa4ce6a621ba3a8b5b74e3f84f8f94f793ee9"
+    },
+    "r44-stop639-diagnostic/af6-same-child-parent-only-handoff-r2/source/original_adopt.py": {
+      "bytes": 23479,
+      "sha256": "5a6ff620caeec23ae30e2de9da31e206b68c658582df188dbab2d2bc7c02d20e"
+    },
+    "r44-stop639-diagnostic/af6-same-child-parent-only-handoff-r2/source/original_prepare_483c.py": {
+      "bytes": 31576,
+      "sha256": "916fe3d5ee6e0d6223b1d4d773ac6150898386301b09e9b42c96da114c044aef"
+    },
+    "r44-stop639-diagnostic/af6-same-child-parent-only-handoff-r2/source/parent_handoff.py": {
+      "bytes": 14591,
+      "sha256": "10f6f3fb85140dc0cb2029140a49380eb8b568f5b5e8d10ca67e4e9178366922"
+    },
+    "r44-stop639-diagnostic/af6-same-child-parent-only-handoff-r2/tests/test_parent_handoff.py": {
+      "bytes": 14993,
+      "sha256": "69eaea3438ee0cfc56ca2975c2aabb7f1666d07eb8a5860411bebdcaf0371e96"
+    },
+    "r44-stop639-diagnostic/af6-fixed-stage-candidate-r2/HANDOFF.md": {
+      "bytes": 3124,
+      "sha256": "17021f2fb72cc0ef9b5075c3011ca6af21e4f03e7d95c205e4577b18d6cb0a6c"
+    },
+    "r44-stop639-diagnostic/af6-fixed-stage-candidate-r2/generate_fixed.py": {
+      "bytes": 9939,
+      "sha256": "b2df978f32caefffb8c29a38340106a9a9962b70b19362a1dbe97a01b089c989"
+    },
+    "r44-stop639-diagnostic/af6-fixed-stage-candidate-r2/run_regressions.py": {
+      "bytes": 3152,
+      "sha256": "cb23a6e12a6132be5accf872cdffd62f620feff430d9c8135e28ad4550386517"
+    },
+    "r44-stop639-diagnostic/af6-fixed-stage-candidate-r2/source/driver.py": {
+      "bytes": 2979,
+      "sha256": "c31fdecbbdf484fb4c7dc52405908ffe8d0fc585ff985c8faa3f33c0f3238732"
+    },
+    "r44-stop639-diagnostic/af6-fixed-stage-candidate-r2/source/ordinary_context.py": {
+      "bytes": 14528,
+      "sha256": "d44bbc0aa2d5f3196a172d602226338ca779aced85f8b97a667ab81673140817"
+    },
+    "r44-stop639-diagnostic/af6-fixed-stage-candidate-r2/source/ordinary_stages.py": {
+      "bytes": 22840,
+      "sha256": "3daeb4c2d4df010d6819c1d6d18fa4ce6a621ba3a8b5b74e3f84f8f94f793ee9"
+    },
+    "r44-stop639-diagnostic/af6-fixed-stage-candidate-r2/source/original_adopt.py": {
+      "bytes": 23479,
+      "sha256": "5a6ff620caeec23ae30e2de9da31e206b68c658582df188dbab2d2bc7c02d20e"
+    },
+    "r44-stop639-diagnostic/af6-fixed-stage-candidate-r2/source/original_cold.py": {
+      "bytes": 41450,
+      "sha256": "adbab0f5a03f93b1a0beb23f1d1d650e8762d64d83c37ee59e39cd429d4a19d7"
+    },
+    "r44-stop639-diagnostic/af6-fixed-stage-candidate-r2/source/original_prepare_483c.py": {
+      "bytes": 31576,
+      "sha256": "916fe3d5ee6e0d6223b1d4d773ac6150898386301b09e9b42c96da114c044aef"
+    },
+    "r44-stop639-diagnostic/af6-fixed-stage-candidate-r2/source/prepare_once.py": {
+      "bytes": 17725,
+      "sha256": "d57dc188096c63a84debaf31c3f44b1fc7888c7070c4c286f06a393d990ab9c2"
+    },
+    "r44-stop639-diagnostic/af6-fixed-stage-candidate-r2/source/probe_adapter.py": {
+      "bytes": 14228,
+      "sha256": "e6fc2b27f7abb9efe06b00aaaca1d45a38d16c32932a563923946877d1589530"
+    },
+    "r44-stop639-diagnostic/af6-fixed-stage-candidate-r2/tests/test_af6_candidate.py": {
+      "bytes": 14282,
+      "sha256": "5433a84512d5b4f0a8db02f85a1e0e9301574de5123072f3d7485657bd7db240"
+    },
+    "r44-stop639-diagnostic/af6-fixed-stage-candidate-r2/tests/test_r2_contract.py": {
+      "bytes": 4671,
+      "sha256": "ede2c3c123d1212305b9ed9c8f6715212164ceb93e856da9e793cb7047f34c4c"
+    },
+    "r44-stop639-diagnostic/r44-af6-future-cost-window-r1/HANDOFF.md": {
+      "bytes": 5934,
+      "sha256": "f3c701be7837c8ed5158155b0fd3653789a644b2180fcd9773c0adc8069d994a"
+    },
+    "r44-stop639-diagnostic/r44-af6-future-cost-window-r1/freeze_candidate.py": {
+      "bytes": 3917,
+      "sha256": "a786450ae002b43bf33cb316f347f9c9c4d7f9ff87b7506e2c8433ea5fb3893c"
+    },
+    "r44-stop639-diagnostic/r44-af6-future-cost-window-r1/run_tests.py": {
+      "bytes": 1744,
+      "sha256": "ea0cc4e2a0b350ef19867747b7eca69ad0bd95f5ce0f3ede9dea11316f2fe8d8"
+    },
+    "r44-stop639-diagnostic/r44-af6-future-cost-window-r1/tests/test_future_candidate.py": {
+      "bytes": 8071,
+      "sha256": "72f383619ce8a723d5791f2f69b113b080f526196c6efb540c98e186cb196446"
+    },
+    "r44-hermes-actual-resource-preflight/r5-fast-canonical-measure/HANDOFF.md": {
+      "bytes": 5666,
+      "sha256": "5866702f75d2fb17948b0ffc5f28a11ee927481470f26f9667f8a08cd663875e"
+    },
+    "r44-hermes-actual-resource-preflight/r5-fast-canonical-measure/benchmark.py": {
+      "bytes": 5675,
+      "sha256": "ad34a7d73fcc7935ffcb48a89a3d6183931cb47ec72c7deaed6562416f7bc403"
+    },
+    "r44-hermes-actual-resource-preflight/r5-fast-canonical-measure/fast_codec.py": {
+      "bytes": 2942,
+      "sha256": "6c3786d6373a9fe66675d8c9a91594d08ac283a283fd169c91f6e3d5102db8c0"
+    },
+    "r44-hermes-actual-resource-preflight/r5-fast-canonical-measure/measured_envelope_fast.py": {
+      "bytes": 6852,
+      "sha256": "74b508b35daf8315fd0138a9c09cf533e1c54ed8eb05facca5ed6335db286fa1"
+    },
+    "r44-hermes-actual-resource-preflight/r5-fast-canonical-measure/test_fast_codec.py": {
+      "bytes": 5206,
+      "sha256": "25050dda8a23f49359373aed58a56b17f8839f539ea9a8f2acc37d1fd8d108e3"
+    }
+  },
+  "missing_fixture_policy": "Original runtime/ledger/custody fixtures remain in controlled evidence storage, never reconstructed or put into Git. Tests are preserved source; historical results do not certify relocation.",
+  "no_auto_execute": true
+}
