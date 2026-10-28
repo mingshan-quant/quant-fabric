@@ -43,6 +43,16 @@
       "verification": "OFFLINE_URL_SHAPE_ONLY_NOT_ONLINE_READBACK"
     },
     {
+      "source": "docs/HANDOFF.md",
+      "url": "https://github.com/aba415319ming/quant-fabric/tree/32e40cb488ea6537ef7606a99c50ac1045f5fb27/deploy/handoff_candidates/r46",
+      "verification": "OFFLINE_URL_SHAPE_ONLY_NOT_ONLINE_READBACK"
+    },
+    {
+      "source": "docs/HANDOFF.md",
+      "url": "https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view",
+      "verification": "OFFLINE_URL_SHAPE_ONLY_NOT_ONLINE_READBACK"
+    },
+    {
       "source": "docs/HISTORY.md",
       "url": "https://github.com/aba415319ming/quant-fabric/tree/953039b6d9741f0029e42eed7b3328ba97aabf25",
       "verification": "OFFLINE_URL_SHAPE_ONLY_NOT_ONLINE_READBACK"
@@ -110,9 +120,9 @@
       "sha256": "7a5c0e9820743a027152b0fa36da3aba4a354e91ebe79921aa098195702d4dff"
     },
     {
-      "bytes": 364,
+      "bytes": 2979,
       "path": "docs/HANDOFF.md",
-      "sha256": "d577c22bcac66c3a92c18f455d0ceb029ff92f3fe4c9b24c2add490097ec1eb7"
+      "sha256": "5e41f45ece27288acc263500bdafe0b520484487ff7535246eb712677f8f1f9f"
     },
     {
       "bytes": 1253,
@@ -157,7 +167,7 @@
   ],
   "historical_acceptance_reclassified": false,
   "issues": [],
-  "local_link_targets_checked": 51,
+  "local_link_targets_checked": 46,
   "ok": true,
   "online_link_readback_verified": false,
   "rules": 37,
