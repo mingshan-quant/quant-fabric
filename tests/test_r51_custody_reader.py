@@ -23,10 +23,12 @@ class CustodyReadTests(unittest.TestCase):
         self.index = self.root / reader.OBJECTS['index']
         self.index.parent.mkdir(parents=True, mode=0o700)
         self.index.write_bytes(b'{"immutable":true}\n')
+        self.index.chmod(0o600)
         self.digest = hashlib.sha256(self.index.read_bytes()).hexdigest()
         self.target = self.root / reader.OBJECTS['ledger229']
         self.raw = '{"revision":229,"note":"原字节"}\n'.encode()
         self.target.write_bytes(self.raw)
+        self.target.chmod(0o600)
 
     def tearDown(self):
         self.temp.cleanup()
