@@ -1,10 +1,10 @@
 # R46工程交接｜2026-10-28
 
-状态：迁移准备；Windows仍为生产节点，Mini待接班。Main仍由原MacBook持有，未释放；不是机器CAS租约。规则现役来源仍按ENTRY_SOURCE_INDEX判定。
+状态：迁移准备；Windows仍为生产节点，Mini待接班。Main仍由原MacBook持有，未释放；不是机器CAS租约。规则仍按入口索引。
 
 ## 固定源码与未完
 原Mission/T_run/账/失败不重置。已合main：4009364a32a8be88dccf0b76695eb43c5caa42b5（PR101）；原工作树干净。
-未合候选已保全到私有分支codex/r46-preserved-candidates-20261028，固定commit [32e40cb488ea6537ef7606a99c50ac1045f5fb27](https://github.com/aba415319ming/quant-fabric/tree/32e40cb488ea6537ef7606a99c50ac1045f5fb27/deploy/handoff_candidates/r46)。SOURCE_INDEX.json核31件源码/测试原字节；无账、秘密、缓存或大原件。候选不自动执行，历史fixture须从受控原证取。
+未合候选已保全到私有分支codex/r46-preserved-candidates-20261028，固定commit [32e40cb488ea6537ef7606a99c50ac1045f5fb27](https://github.com/aba415319ming/quant-fabric/tree/32e40cb488ea6537ef7606a99c50ac1045f5fb27/deploy/handoff_candidates/r46)。SOURCE_INDEX.json绑定31件原字节；候选不自动执行，账与恢复原件在受控位置。
 
 ## 当前切面与恢复
 10-28 07:54Z：API/TLS/mux、214心跳正常；07:59Z核Hermes/daemon均active。Hub保留3347唯一轻量结果；最近收件03:58Z，不代当前研究进度。
