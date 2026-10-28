@@ -1,0 +1,232 @@
+"""Two routes attached to the original FastAPI app. No worker Bearer reuse."""
+import os
+import json
+from pathlib import Path
+from fastapi import APIRouter, HTTPException, Request
+from producer.contract_v1 import ContractError
+from executor.intake_v1 import Intake, MAX_UPLOAD
+from executor.pairing_v1 import Pairing
+
+
+def router(store: Intake, discovery=None) -> APIRouter:
+    routes = APIRouter()
+    pairing = Pairing(store)
+    # Freeze discovery once. Optional read delivery later supplies the exact same
+    # metadata object as its frozen index; live disk edits cannot rewrite a version.
+    if discovery is None:
+        discovery = {}
+    try:
+        from executor.read_projection_v1 import _file_snapshot
+        from producer.contract_v1 import sha256
+        base = Path(__file__).resolve().parents[1] / "producer"
+        legacy = _file_snapshot(base / "contract_vectors_v1.json")
+        shared = _file_snapshot(base / "cross_contract_vectors_v1.json")
+        discovery.update(legacy=legacy, cross={
+            "file": "cross_contract_vectors_v1.json", "bytes": len(shared),
+            "sha256": sha256(shared),
+            "source_commit": os.environ.get("QF_RESEARCH_READ_SOURCE_COMMIT", "UNKNOWN")})
+    except (OSError, ContractError, ValueError):
+        discovery["unavailable"] = True
+
+    async def body(request, limit):
+        if request.url.scheme != "https":
+            raise HTTPException(status_code=400, detail="https_required")
+        if request.headers.get("content-encoding", "identity") != "identity":
+            raise HTTPException(status_code=415, detail="content_encoding_not_supported")
+        data = bytearray()
+        async for chunk in request.stream():
+            if len(data) + len(chunk) > limit:
+                raise HTTPException(status_code=413, detail="request_byte_limit")
+            data.extend(chunk)
+        return bytes(data)
+
+    def safe(operation, raw):
+        try:
+            return operation(raw)
+        except ContractError as e:
+            if str(e) in ('intake_admission_busy_retry', 'retention_consumer_busy_retry', 'intake_turnover_busy_retry'):
+                raise HTTPException(status_code=503, detail=str(e), headers={'Retry-After': '5'}) from None
+            raise HTTPException(status_code=422, detail=str(e)) from None
+        except ImportError:
+            raise HTTPException(status_code=503, detail="ed25519_dependency_unavailable") from None
+
+    @routes.post("/api/research/package")
+    async def package(request: Request):
+        if request.headers.get("content-type", "").split(";", 1)[0] != "application/zip":
+            raise HTTPException(status_code=415, detail="application_zip_required")
+        return safe(store.package, await body(request, MAX_UPLOAD))
+
+    @routes.post("/api/research/daily_summary")
+    async def summary(request: Request):
+        if request.headers.get("content-type", "").split(";", 1)[0] != "application/json":
+            raise HTTPException(status_code=415, detail="application_json_required")
+        return safe(store.summary, await body(request, 50_000))
+
+    @routes.post("/api/research/result")
+    async def research_result(request: Request):
+        if request.headers.get("content-type", "").split(";", 1)[0] != "application/json":
+            raise HTTPException(status_code=415, detail="application_json_required")
+        from executor.research_result_v1 import MAX_RESULT_BYTES
+        return safe(store.research_result, await body(request, MAX_RESULT_BYTES))
+
+    @routes.get("/api/research/pairing")
+    async def pairing_info(request: Request):
+        if request.url.scheme != "https":
+            raise HTTPException(status_code=400, detail="https_required")
+        if discovery.get("unavailable"):
+            raise HTTPException(status_code=503, detail="shared_vector_unavailable")
+        raw = discovery["legacy"]
+        from producer.contract_v1 import sha256
+        result = pairing.info()
+        from producer.pairing_client_v1 import pairing_description
+        result.update(**pairing_description(), contract_vectors=json.loads(raw),
+                      contract_vectors_sha256=sha256(raw),
+                      proxy_guidance="Use existing 214 public CA; Hub direct/no-proxy separate from exchange proxy; never read Worker Bearer or disable TLS verification")
+        result["cross_contract_vectors"] = dict(discovery["cross"])
+        return result
+
+    @routes.post("/api/research/pairing")
+    async def pairing_receive(request: Request):
+        if request.headers.get("content-type", "").split(";", 1)[0] != "application/json":
+            raise HTTPException(status_code=415, detail="application_json_required")
+        return safe(pairing.receive, await body(request, 50_000))
+
+    return routes
+
+
+def attach(app, project_root):
+    # Deployment calls once; a second attachment would make routes ambiguous.
+    # Use the public flattened schema: recent FastAPI keeps included routers as
+    # lazy objects without a .path attribute. This also sees nested collisions.
+    paths = set(app.openapi().get("paths", {}))
+    if paths & {"/api/research/package", "/api/research/daily_summary", "/api/research/result", "/api/research/pairing"}:
+        raise RuntimeError("research_routes_already_present")
+    store = Intake(project_root / "14_ledgers/research_intake_v1")
+    # Deployment opt-in only after Main has independently checked the reader
+    # inventory and adopted compatible archived-payload readers. Missing or
+    # unknown policy leaves only the full-package branch backpressured.
+    app.state.research_turnover_status = "DISABLED"
+    if os.environ.get("QF_RESEARCH_TURNOVER_V1") == "1":
+        try:
+            consumer = Path(os.environ.get("QF_RESEARCH_CONSUMER_DB", ""))
+            if (not consumer.is_absolute()
+                    or not consumer.is_relative_to(project_root / "14_ledgers")
+                    or consumer.name != "consumer.sqlite3" or ".." in consumer.parts):
+                raise ValueError("turnover_consumer_path_boundary")
+            store.enable_turnover(consumer_directory=consumer.parent,
+                consumer_inventory_sha256=os.environ.get("QF_RESEARCH_CONSUMER_INVENTORY_SHA256", ""),
+                selection_files=[project_root / "09_configs/research_executor_v1/native_runtime.json"],
+                selection_writer_inventory=Path(os.environ.get("QF_RESEARCH_SELECTION_WRITER_INVENTORY", "")),
+                selection_writer_inventory_sha256=os.environ.get("QF_RESEARCH_SELECTION_WRITER_INVENTORY_SHA256", ""))
+            app.state.research_turnover_status = "READY"
+        except (ContractError, OSError, ValueError):
+            app.state.research_turnover_status = "UNAVAILABLE_CHECK_READER_AND_WRITER_ADOPTION"
+    discovery = {}
+    app.include_router(router(store, discovery))
+    app.openapi_schema = None
+    engineering_root = None
+    app.state.research_engineering_status = "DISABLED"
+    if os.environ.get("QF_RESEARCH_ENGINEERING_V1") == "1":
+        try:
+            from executor.engineering_policy_v1 import PolicySourceReceiver, PRODUCER
+            from executor.engineering_inventory_v1 import InventoryReviewReceiver
+            from executor.engineering_source_v1 import source_router
+            from executor.read_projection_v1 import _file_snapshot
+            release = Path(__file__).resolve().parents[1]
+            directory = project_root / "14_ledgers/research_engineering_v1"
+            source_receiver = PolicySourceReceiver(directory, store.key,
+                _file_snapshot(release / "source_file_policy.json"),
+                source_commit=os.environ.get("QF_RESEARCH_READ_SOURCE_COMMIT", ""))
+            inventory_receiver = InventoryReviewReceiver(directory, store.key, producer_id=PRODUCER)
+            app.include_router(source_router(source_receiver, inventory_receiver=inventory_receiver))
+            app.openapi_schema = None
+            engineering_root = directory
+            app.state.research_engineering_status = source_receiver.policy["policy_state"]
+        except Exception:
+            # An unavailable engineering handoff cannot take down original intake.
+            # No exception values, paths, source text or credentials are logged.
+            app.state.research_engineering_status = "UNAVAILABLE_CHECK_FIXED_RELEASE"
+    # Observation/delivery are optional and cannot stop original intake startup.
+    # Only Main's fixed release files are eligible; no request supplies a path.
+    app.state.research_read_status = "DISABLED"
+    if os.environ.get("QF_RESEARCH_READ_V1") == "1":
+        try:
+            from executor.read_projection_v1 import attach_read_routes
+            release = Path(__file__).resolve().parents[1]
+            artifacts = {
+                "PIPELINE.md": release / "PIPELINE.md",
+                "status_v1.py": release / "producer/status_v1.py",
+                "status_v1.schema.json": release / "producer/status_v1.schema.json",
+                "status_v1.sample.json": release / "producer/status_v1.sample.json",
+                "status_v1.counterexamples.json": release / "producer/status_v1.counterexamples.json",
+                "contract_v1.py": release / "producer/contract_v1.py",
+                "summary_v2.py": release / "producer/summary_v2.py",
+                "contract_vectors_v1.json": release / "producer/contract_vectors_v1.json",
+                "manifest_v1.schema.json": release / "producer/manifest_v1.schema.json",
+                "INTERFACE.md": release / "producer/INTERFACE.md",
+                "git-index.json": release / "git-index.json",
+                "pairing_client_v1.py": release / "producer/pairing_client_v1.py",
+                "cross_contract_vectors_v1.json": release / "producer/cross_contract_vectors_v1.json",
+                "research_activity_v1.py": release / "producer/research_activity_v1.py",
+            }
+            if os.environ.get("QF_RESEARCH_ENGINEERING_V1") == "1":
+                artifacts.update({
+                    "engineering_inventory_v1.py": release / "producer/engineering_inventory_v1.py",
+                    "engineering_client_v1.py": release / "producer/engineering_client_v1.py",
+                    "engineering_client_v1.zip": release / "engineering_client_v1.zip",
+                    "source_file_policy.json": release / "source_file_policy.json",
+                    "execution_compatibility_v1.json": release / "execution_compatibility_v1.json",
+                    "ENGINEERING_HANDOFF.md": release / "producer/ENGINEERING_HANDOFF.md",
+                })
+            # A fixed, bounded release is delivered through the same registered
+            # producer GET. Downloading does not install or execute its contents.
+            if os.environ.get("QF_PRODUCER_CORE_DELIVERY_V1") == "1":
+                artifacts["producer_core_v1.zip"] = release / "producer_core_v1.zip"
+                artifacts["eth_test_short_v3.py"] = release / "producer/eth_test_short_v3.py"
+                artifacts["OPERATING_SOP.md"] = release / "OPERATING_SOP.md"
+                artifacts["START_HERE.md"] = release / "START_HERE.md"
+                artifacts["PROJECT_EXPERIENCE.md"] = release / "PROJECT_EXPERIENCE.md"
+            # A separate opt-in component uses the same signed, fixed GETs.
+            # Installing this read-only board never reinstalls producer Core.
+            if os.environ.get("QF_READONLY_BOARD_DELIVERY_V1") == "1":
+                artifacts.update({
+                    "board.py": release / "producer/windows_runtime/dashboard/board.py",
+                    "view_contract.py": release / "producer/windows_runtime/dashboard/view_contract.py",
+                    "board_release_v1.json": release / "board_release_v1.json",
+                })
+            consumer_db = None
+            configured = os.environ.get("QF_RESEARCH_CONSUMER_DB", "")
+            if configured:
+                consumer_db = Path(configured)
+                if (not consumer_db.is_absolute()
+                        or not consumer_db.is_relative_to(project_root / "14_ledgers")
+                        or ".." in consumer_db.parts):
+                    raise ValueError("consumer_read_path_boundary")
+            index = attach_read_routes(app, store.db, artifact_files=artifacts, consumer_db=consumer_db,
+                               engineering_root=engineering_root,
+                               source_commit=os.environ.get("QF_RESEARCH_READ_SOURCE_COMMIT", ""))
+            row = index["files"]["cross_contract_vectors_v1.json"]
+            discovery["cross"] = {**row, "file": "cross_contract_vectors_v1.json",
+                                  "source_commit": index["source_commit"]}
+            app.state.research_read_status = "READY"
+        except Exception:
+            # Keep an explicit unavailable state; do not log source contents,
+            # exception arguments, environment values, or credentials.
+            app.state.research_read_status = "UNAVAILABLE_CHECK_FIXED_RELEASE"
+
+
+def application():
+    """Opt-in factory for the original protected launcher, not a second API.
+
+    Deployment must first pin this source in that launcher's existing authority.
+    No server is started here and the existing app/listener/TLS remain shared.
+    """
+    if os.environ.get("QF_RESEARCH_INTAKE_V1") != "1":
+        raise RuntimeError("explicit_research_intake_enablement_required")
+    # Preserve the actual production factory and all its existing auth/gates.
+    # Importing only main.app would silently drop the current qualified wrapper.
+    from qf_current_eligible_api_entry_r8_r2 import create_app
+    from main import PROJECT_ROOT
+    app = create_app()
+    attach(app, PROJECT_ROOT)
+    return app

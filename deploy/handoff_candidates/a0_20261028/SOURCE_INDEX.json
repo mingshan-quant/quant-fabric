@@ -1,0 +1,288 @@
+{
+  "schema": "a0-unadopted-source-preservation-v1",
+  "cutoff": "2026-10-28T12:11:04Z",
+  "baseline": "084a753979fe40842c700aa9c9c46b507d2c6234",
+  "files": [
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-recovery-20261002/source/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/assemble_review_r14.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_06/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/assemble_review_r14.py",
+      "bytes": 3099,
+      "sha256": "9558e9d1339372f3d0e8212c06188d2f2049760a2e9321e177f6bdeadd054a10",
+      "consumer": "Successor Main reviewing original R71/closure-r14; test_consumer/test_review/test_retire_epoch import the paired candidate modules",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted old closure-r14 implementation/tests; current consumer not proven. Preserve source without adoption to avoid losing unresolved Mission work."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-recovery-20261002/source/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/consume_review_r14.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_06/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/consume_review_r14.py",
+      "bytes": 14741,
+      "sha256": "bb78789d1fc4e5d14097fbdec68253e25bfafda76293ee757624e887f872c1ab",
+      "consumer": "Successor Main reviewing original R71/closure-r14; test_consumer/test_review/test_retire_epoch import the paired candidate modules",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted old closure-r14 implementation/tests; current consumer not proven. Preserve source without adoption to avoid losing unresolved Mission work."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-recovery-20261002/source/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/scoped_review_r14.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_06/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/scoped_review_r14.py",
+      "bytes": 12966,
+      "sha256": "f509f724f5574e2c7954f6de1c461220e45cd0fe11d6f85feeccf33540aa51dc",
+      "consumer": "Successor Main reviewing original R71/closure-r14; test_consumer/test_review/test_retire_epoch import the paired candidate modules",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted old closure-r14 implementation/tests; current consumer not proven. Preserve source without adoption to avoid losing unresolved Mission work."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-recovery-20261002/source/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/scoped_review_r14_v2.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_06/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/scoped_review_r14_v2.py",
+      "bytes": 18550,
+      "sha256": "bafe2be2af4e318e802fc402c8d5d1a6ff540a06ac48394cb78958d0980bb746",
+      "consumer": "Successor Main reviewing original R71/closure-r14; test_consumer/test_review/test_retire_epoch import the paired candidate modules",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted old closure-r14 implementation/tests; current consumer not proven. Preserve source without adoption to avoid losing unresolved Mission work."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-recovery-20261002/source/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/test_consumer_r14.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_06/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/test_consumer_r14.py",
+      "bytes": 9651,
+      "sha256": "cd4ea60504f72614b01437230f92d457cb179a982cbd7a776a9a6378307bf2ac",
+      "consumer": "Successor Main reviewing original R71/closure-r14; test_consumer/test_review/test_retire_epoch import the paired candidate modules",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted old closure-r14 implementation/tests; current consumer not proven. Preserve source without adoption to avoid losing unresolved Mission work."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-recovery-20261002/source/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/test_prelaunch_review_r14.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_06/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/test_prelaunch_review_r14.py",
+      "bytes": 21750,
+      "sha256": "6234b102f8779cb4d8933a41115c28353ae73a9a46cb993180b5b2e5c7c3e17e",
+      "consumer": "Successor Main reviewing original R71/closure-r14; test_consumer/test_review/test_retire_epoch import the paired candidate modules",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted old closure-r14 implementation/tests; current consumer not proven. Preserve source without adoption to avoid losing unresolved Mission work."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-recovery-20261002/source/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/test_retire_epoch_r14.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_06/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/test_retire_epoch_r14.py",
+      "bytes": 20110,
+      "sha256": "67ad2c4910838207217b968e36e2b4e51e3c05cd6b0eb2599025f95ba3db0255",
+      "consumer": "Successor Main reviewing original R71/closure-r14; test_consumer/test_review/test_retire_epoch import the paired candidate modules",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted old closure-r14 implementation/tests; current consumer not proven. Preserve source without adoption to avoid losing unresolved Mission work."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/r72-recovery-20261002/source/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/test_review_r14.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_06/candidates/g1g2/continuation-20260928-r71-r4/successor-r9/auto-successor-r1/expression-r17/successor-intake-r34/grammar-propagation-r4/closure-r14/test_review_r14.py",
+      "bytes": 4820,
+      "sha256": "627d07e2334e9f132351f8b3d82fd042b911ad04104858a0b0f268322e262581",
+      "consumer": "Successor Main reviewing original R71/closure-r14; test_consumer/test_review/test_retire_epoch import the paired candidate modules",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted old closure-r14 implementation/tests; current consumer not proven. Preserve source without adoption to avoid losing unresolved Mission work."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/agent-r33-status/tests/test_status_v1.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_13/tests/test_status_v1.py",
+      "bytes": 18657,
+      "sha256": "4c407374e249fe32a42005a3909d0b2fc72ea9df813d45edd0b301880a120a9c",
+      "consumer": "producer.status_v1 / producer.research_activity_v1 contract CI review by successor Main",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Unique local contract/regression test bytes for status/activity modules already present in fixed Git history; preserve as unadopted test delta"
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/agent-r34-activity/tests/test_research_activity_v1.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_14/tests/test_research_activity_v1.py",
+      "bytes": 21415,
+      "sha256": "7934abb7914d41a3e40052c9d4028300d0e8c0d691cd9d5d35fa251c72c4b37e",
+      "consumer": "producer.status_v1 / producer.research_activity_v1 contract CI review by successor Main",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Unique local contract/regression test bytes for status/activity modules already present in fixed Git history; preserve as unadopted test delta"
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-capacity-worktree/executor/api_v1.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_16/executor/api_v1.py",
+      "bytes": 13723,
+      "sha256": "fedda633b12ac82489bb1a72590c8f98b1a9987b3f98af941e352ff2e80ac399",
+      "consumer": "R41 capacity/future_reader_entry/l0_job_limits/l0_pair_selector source+CI recovery; original required_adoption remains in controlled HANDOFFs",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted capacity/L0/future-reader and associated test deltas. Old handoff records identify prior construction; exact current deployment not asserted."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-capacity-worktree/tools/build_engineering_delivery.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_16/tools/build_engineering_delivery.py",
+      "bytes": 10055,
+      "sha256": "1bcecf7bf831c75b94ec3eb96045a5b06b560c83db76adb9c5068e809e9589d4",
+      "consumer": "R41 capacity/future_reader_entry/l0_job_limits/l0_pair_selector source+CI recovery; original required_adoption remains in controlled HANDOFFs",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted capacity/L0/future-reader and associated test deltas. Old handoff records identify prior construction; exact current deployment not asserted."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-capacity-worktree/producer/l0_job_limits.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_16/producer/l0_job_limits.py",
+      "bytes": 17500,
+      "sha256": "00352c241fd9e4e7adedccb2460586807470a68f5acdb38856db4a80107d71d4",
+      "consumer": "R41 capacity/future_reader_entry/l0_job_limits/l0_pair_selector source+CI recovery; original required_adoption remains in controlled HANDOFFs",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted capacity/L0/future-reader and associated test deltas. Old handoff records identify prior construction; exact current deployment not asserted."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-capacity-worktree/producer/l0_pair_selector_v1.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_16/producer/l0_pair_selector_v1.py",
+      "bytes": 20809,
+      "sha256": "e5bd34a18f04286b96e3be17a8731b23e3d45036e2f02e42c3e1fe917391f0dc",
+      "consumer": "R41 capacity/future_reader_entry/l0_job_limits/l0_pair_selector source+CI recovery; original required_adoption remains in controlled HANDOFFs",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted capacity/L0/future-reader and associated test deltas. Old handoff records identify prior construction; exact current deployment not asserted."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-capacity-worktree/tests/test_r41_future_reader_entry.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_16/tests/test_r41_future_reader_entry.py",
+      "bytes": 13139,
+      "sha256": "fc6ad7c4b5a9f1302504947e5e384771acf63f918cbceaf8930c04ed9c1429aa",
+      "consumer": "R41 capacity/future_reader_entry/l0_job_limits/l0_pair_selector source+CI recovery; original required_adoption remains in controlled HANDOFFs",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted capacity/L0/future-reader and associated test deltas. Old handoff records identify prior construction; exact current deployment not asserted."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-capacity-worktree/tests/test_r41_l0_job_limits.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_16/tests/test_r41_l0_job_limits.py",
+      "bytes": 15270,
+      "sha256": "8b7132984f0fbf040b2b6a97aeafb7b6d3509548054d6cd54afca1ee7d6cb172",
+      "consumer": "R41 capacity/future_reader_entry/l0_job_limits/l0_pair_selector source+CI recovery; original required_adoption remains in controlled HANDOFFs",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted capacity/L0/future-reader and associated test deltas. Old handoff records identify prior construction; exact current deployment not asserted."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-capacity-worktree/tests/test_r41_result_api.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_16/tests/test_r41_result_api.py",
+      "bytes": 2123,
+      "sha256": "63d11767615f3f84c2ca29a9eefdceae0bfe6efb74eebfa15afe4a2bcfb2b892",
+      "consumer": "R41 capacity/future_reader_entry/l0_job_limits/l0_pair_selector source+CI recovery; original required_adoption remains in controlled HANDOFFs",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted capacity/L0/future-reader and associated test deltas. Old handoff records identify prior construction; exact current deployment not asserted."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-capacity-worktree/tests/test_r41_root_closure_read_body.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_16/tests/test_r41_root_closure_read_body.py",
+      "bytes": 11284,
+      "sha256": "1944d7c73e0c76d26301e3ee2f24f06179ac582356d76aafbe932619dddbb63e",
+      "consumer": "R41 capacity/future_reader_entry/l0_job_limits/l0_pair_selector source+CI recovery; original required_adoption remains in controlled HANDOFFs",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted capacity/L0/future-reader and associated test deltas. Old handoff records identify prior construction; exact current deployment not asserted."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-capacity-worktree/tests/test_r41_root_selection_publication.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_16/tests/test_r41_root_selection_publication.py",
+      "bytes": 8095,
+      "sha256": "b86ddd05223990b816c74fd88ffbcb0ce960769862be580bd31d4007603da4d8",
+      "consumer": "R41 capacity/future_reader_entry/l0_job_limits/l0_pair_selector source+CI recovery; original required_adoption remains in controlled HANDOFFs",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted capacity/L0/future-reader and associated test deltas. Old handoff records identify prior construction; exact current deployment not asserted."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-capacity-worktree/tests/test_r41_turnover_contention.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_16/tests/test_r41_turnover_contention.py",
+      "bytes": 8567,
+      "sha256": "a98b848dfeb171832d516277db0255f40b9db74ca21c39ea60b90a48807b773d",
+      "consumer": "R41 capacity/future_reader_entry/l0_job_limits/l0_pair_selector source+CI recovery; original required_adoption remains in controlled HANDOFFs",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted capacity/L0/future-reader and associated test deltas. Old handoff records identify prior construction; exact current deployment not asserted."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-capacity-worktree/tools/root_ops/research_executor/future_reader_entry_v1.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_16/tools/root_ops/research_executor/future_reader_entry_v1.py",
+      "bytes": 17378,
+      "sha256": "8931514c42e5600b4c515a822b49c5cdbc187b67b67e215e9987e2794d37ee51",
+      "consumer": "R41 capacity/future_reader_entry/l0_job_limits/l0_pair_selector source+CI recovery; original required_adoption remains in controlled HANDOFFs",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted capacity/L0/future-reader and associated test deltas. Old handoff records identify prior construction; exact current deployment not asserted."
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-feedback-worktree/producer/windows_runtime/producer/continuing_l0.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_17/producer/windows_runtime/producer/continuing_l0.py",
+      "bytes": 18183,
+      "sha256": "3909cfbb6b5fb7deb3a652e875b090c1287a9949ec2dfd9dba1104ecbc323576",
+      "consumer": "producer continuing-plan/L0 fixed-component review and dashboard/projection CI",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted continuing L0/plan and board/projection regression deltas; retain source version while runtime adopts fixed published versions"
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-feedback-worktree/producer/windows_runtime/producer/continuing_plan.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_17/producer/windows_runtime/producer/continuing_plan.py",
+      "bytes": 14931,
+      "sha256": "49d35acb02abb76c0acc4505c6c03a0d399181671e298a9be21933b5e9bd17c9",
+      "consumer": "producer continuing-plan/L0 fixed-component review and dashboard/projection CI",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted continuing L0/plan and board/projection regression deltas; retain source version while runtime adopts fixed published versions"
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-feedback-worktree/tests/test_r41_board_logical_source.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_17/tests/test_r41_board_logical_source.py",
+      "bytes": 11030,
+      "sha256": "2a45bc88bd0d456b8999c0408f281bc9e306b3339f82d45f5c39a8cf2e6bcacc",
+      "consumer": "producer continuing-plan/L0 fixed-component review and dashboard/projection CI",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted continuing L0/plan and board/projection regression deltas; retain source version while runtime adopts fixed published versions"
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-feedback-worktree/tests/test_r41_projection_reception.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_17/tests/test_r41_projection_reception.py",
+      "bytes": 6680,
+      "sha256": "962a60aee595a9c71f77055fdaa9bb910757a373e66597fa4b687f1382fc5c6e",
+      "consumer": "producer continuing-plan/L0 fixed-component review and dashboard/projection CI",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Uncommitted continuing L0/plan and board/projection regression deltas; retain source version while runtime adopts fixed published versions"
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-history-slice/integration-worktree/producer/windows_runtime/producer/history_runtime.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_18/producer/windows_runtime/producer/history_runtime.py",
+      "bytes": 23127,
+      "sha256": "c7182bf80df3c6f701251d0e1ae3f51582bb58e3af24ce68979a3bc6fc09e403",
+      "consumer": "history_runtime / loop / pack_new / supply_core and test_r41_history_runtime original integration",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Original history-slice integration remained uncommitted; source+regression needed to review/restore that unfinished construction without overwriting published Core"
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-history-slice/integration-worktree/producer/windows_runtime/producer/loop.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_18/producer/windows_runtime/producer/loop.py",
+      "bytes": 10252,
+      "sha256": "58066358392ca14ecc799e59e7e0a972c92eb32bcaa5682dbf974a512e8a2673",
+      "consumer": "history_runtime / loop / pack_new / supply_core and test_r41_history_runtime original integration",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Original history-slice integration remained uncommitted; source+regression needed to review/restore that unfinished construction without overwriting published Core"
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-history-slice/integration-worktree/producer/windows_runtime/producer/pack_new.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_18/producer/windows_runtime/producer/pack_new.py",
+      "bytes": 23796,
+      "sha256": "9451f22e83d9fb7638fbcab665e9322cf28c579005e2ebc245553ffe8d259af7",
+      "consumer": "history_runtime / loop / pack_new / supply_core and test_r41_history_runtime original integration",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Original history-slice integration remained uncommitted; source+regression needed to review/restore that unfinished construction without overwriting published Core"
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-history-slice/integration-worktree/producer/windows_runtime/producer/supply_core.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_18/producer/windows_runtime/producer/supply_core.py",
+      "bytes": 30680,
+      "sha256": "ad9a55542f3cfbc6d1672e82579e206ebbd1ade9431a1366daab64e076fe2b33",
+      "consumer": "history_runtime / loop / pack_new / supply_core and test_r41_history_runtime original integration",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Original history-slice integration remained uncommitted; source+regression needed to review/restore that unfinished construction without overwriting published Core"
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-history-slice/integration-worktree/tests/test_r41_history_runtime.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/worktree_18/tests/test_r41_history_runtime.py",
+      "bytes": 18294,
+      "sha256": "7905b299659e4e9fc7ffa126ee97fcb395923ad3bfd34403e6afc6262cd8fced",
+      "consumer": "history_runtime / loop / pack_new / supply_core and test_r41_history_runtime original integration",
+      "adoption": "UNVERIFIED_CANDIDATE_NOT_ACTIVE_SOURCE",
+      "reason": "Original history-slice integration remained uncommitted; source+regression needed to review/restore that unfinished construction without overwriting published Core"
+    },
+    {
+      "source_absolute": "/Users/dengmingshan/Documents/阿里云分布式量化项目组/.codex-work/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/takeover-20261016/mandate-r19-20261020-r1/technical-loop-supplement-20261022-r1/r41-capacity-worktree/.r41-handoff/pair-runtime-main318-review/combined/producer/windows_runtime/producer/continuing_plan.py",
+      "target_relative": "deploy/handoff_candidates/a0_20261028/ledger_bound_failed_pair_context/continuing_plan.py",
+      "bytes": 19610,
+      "sha256": "893b8f1fed334150db69c4044cc1e8b81c2287476d5bff4c1bf7ed070cd65834",
+      "consumer": "Original R41 pair_context_runtime_source_integration failed candidate/negative recovery fixture",
+      "adoption": "MAIN_UNCOMMITTED_NEEDS_FIX_NOT_PUBLISHED; production_adopted=false",
+      "reason": "Exact SHA bound in original ledger C_current_pin; independent 2 failures retained. Do not deploy or count success. Duplicate files/ source same hash needs pointer only."
+    }
+  ],
+  "adoption": "NOT_ADOPTED_NO_EXECUTION",
+  "historical_failed_variant": "continuing_plan.py retained with original failed/unpublished evidence; do not promote"
+}

@@ -1,0 +1,217 @@
+"""Existing single research loop: replenish finite frozen IS scope, drain, recover.
+
+--once drains ready work and autonomous successor batches until a real wait.
+The original scheduler may wake/recover this script; it does not create batches.
+--resident also remains present during resource/exhaustion waits. No new scheduler.
+"""
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import sys
+import threading
+import time
+import supply_core as S
+
+ROOT = Path(r"D:\qf_thin")
+PY = r"C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe"
+
+
+def guardrails(root):
+    try:
+        import psutil
+        cpu, mem = psutil.cpu_percent(interval=0.5), psutil.virtual_memory()
+        disk = psutil.disk_usage(str(root))
+        ok = cpu < 70 and mem.available / mem.total >= 0.25 and disk.free >= max(5*1024**3, disk.total*0.05)
+        return {"ok": bool(ok), "cpu_pct": cpu, "memory_available_fraction": mem.available/mem.total,
+                "disk_free_bytes": disk.free, "temperature": "UNKNOWN", "paging_rate": "UNKNOWN"}
+    except Exception as exc:
+        return {"ok": False, "error": type(exc).__name__, "memory_available_fraction": "UNKNOWN"}
+
+
+class SideWork:
+    """A bounded control/feedback/upload thread within this same loop process."""
+    def __init__(self, root):
+        self.root, self.stop, self.thread = Path(root), threading.Event(), None
+
+    def tick(self):
+        from refresh_hub_status import refresh
+        from consume_feedback import consume
+        from pack_new import upload_once
+        try:
+            hub = refresh(self.root)
+            report = consume(self.root, hub)
+            S.observe(self.root, hub_feedback=report)
+        except Exception as exc:
+            S.observe(self.root, hub_feedback={"state": "UNKNOWN", "error": type(exc).__name__, "checked_at": S.now()})
+        try:
+            S.observe(self.root, upload=upload_once(self.root))
+        except Exception as exc:
+            S.observe(self.root, upload={"state": "UNKNOWN", "error": type(exc).__name__})
+
+    def start(self):
+        def work():
+            while not self.stop.is_set():
+                try: self.tick()
+                except Exception: pass  # status persistence failure must not kill an active research child
+                self.stop.wait(30)
+        self.thread = threading.Thread(target=work, name="qf-existing-loop-io", daemon=True)
+        self.thread.start()
+
+    def close(self):
+        self.stop.set()
+        if self.thread:
+            self.thread.join(timeout=45)
+
+
+def run_research(root, job, python=PY, control_poll=None):
+    """Persist child identity and continue finite control polling during long jobs."""
+    import psutil
+    root = Path(root)
+    key = job["candidate_hash"]
+    S.update_job(root, key, status="STARTING", starting_at=S.now())
+    env = dict(os.environ, QF_THIN_ROOT=str(root), QF_THIN_PYTHON=python)
+    logdir = root/"items"/job["item"]
+    logdir.mkdir(parents=True, exist_ok=True)
+    with (logdir/"runner.stdout.txt").open("ab") as out, (logdir/"runner.stderr.txt").open("ab") as err:
+        proc = subprocess.Popen([python, "-u", str(root/"runner/research_item.py"), "--item", job["item"],
+            "--param", job["param_id"], "--stage", job["stage"], "--timerange", job["timerange"], "--skip-extra"],
+            cwd=root, env=env, stdout=out, stderr=err, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        try: born = psutil.Process(proc.pid).create_time()
+        except psutil.NoSuchProcess: born = None
+        S.update_job(root, key, status="RESEARCHING", pid=proc.pid, born=born, started_at=S.now())
+        last_control, last_write = None, 0.0
+        while proc.poll() is None:
+            # A pause requests no new work. It never kills the current child or closes the account.
+            control = S.control(root)
+            if control_poll:
+                control_poll(control)
+            if control != last_control or time.monotonic()-last_write >= 30:
+                S.observe(root, control_observed_at=S.now(), pause_new=control["pause_new"], pause_upload=control["pause_upload"])
+                last_control, last_write = dict(control), time.monotonic()
+            time.sleep(1)
+        code = proc.wait()
+    S.update_job(root, key, status="RESULT_READY" if code == 0 else "FAILED", research_exit=code, ended_at=S.now())
+    return code
+
+
+def recover(root, job):
+    """Reattach observation to the original child; never use a stale PID or rerun an uncertain exit."""
+    result = S.load(Path(root)/"items"/job["item"]/"result.json", {})
+    if result:
+        matches = (result.get("candidate_hash") == job["candidate_hash"] and result.get("param_id") == job["param_id"])
+        if not matches:
+            raise ValueError("recovery_result_identity")
+        return S.update_job(root, job["candidate_hash"], status="RESULT_READY" if result.get("research_status") == "COMPLETE" else "FAILED", recovered_at=S.now())
+    if job.get("pid") and job.get("born"):
+        alive = S.process_alive(job["pid"], job["born"])
+        if alive is not False:
+            return job
+    return S.update_job(root, job["candidate_hash"], status="RECONCILE_REQUIRED", reason="previous_runner_exit_unknown_no_recompute", observed_at=S.now())
+
+
+def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
+    root = Path(root)
+    if package_fn is None:
+        from pack_new import package as package_fn
+    current = S.jobs(root)
+    # Recovery precedes generation, resource gates, and upload work.
+    for job in current:
+        if job["status"] in ("STARTING", "RESEARCHING"):
+            updated = recover(root, job)
+            if updated["status"] in ("STARTING", "RESEARCHING", "RECONCILE_REQUIRED"):
+                return "WAIT_RECOVERY"
+        if job["status"] == "RECONCILE_REQUIRED":
+            return "WAIT_RECONCILIATION"
+    for job in S.jobs(root):
+        if job["status"] == "RESULT_READY" or (job["status"] == "PACK_ERROR" and job.get("next_pack_attempt_epoch", 0) <= time.time()):
+            try:
+                receipt = package_fn(root, job["item"], job["param_id"])
+                S.update_job(root, job["candidate_hash"], status="PACKAGED", packaged_at=S.now(), manifest_sha256=receipt["manifest_sha256"])
+            except Exception as exc:
+                attempts = job.get("pack_attempts", 0) + 1
+                S.update_job(root, job["candidate_hash"], status="PACK_ERROR", pack_error=type(exc).__name__,
+                             pack_attempts=attempts, next_pack_attempt_epoch=int(time.time()+min(3600,30*2**min(attempts,7))))
+                # Preserve result; a packaging failure cannot masquerade as completed delivery.
+            return "PROGRESS"
+    control = S.control(root)
+    if control["pause_new"]:
+        S.observe(root, action="PAUSED_NEW_RESEARCH", checked_at=S.now())
+        return "WAIT_PAUSE"
+    resources = guard(root)
+    S.observe(root, guardrails=resources, checked_at=S.now())
+    if not resources["ok"]:
+        S.observe(root, action="IDLE_RESOURCE_GUARD", next_check_seconds=30)
+        return "WAIT_RESOURCE"
+    pending = [j for j in S.jobs(root) if j["status"] == "RESERVED"]
+    if not pending:
+        pending = S.replenish(root)
+    if not pending:
+        if S.load(root/"state/continuation.json", {}).get("action") != "IDLE_FROZEN_RANGE_EXHAUSTED":
+            return "WAIT_FROZEN_RANGE"
+        import input_versions as I
+        try:
+            incoming = I.advance(root, PY)
+            S.observe(root, input_update_observation=incoming)
+            if incoming.get("state") == "PUBLISHED":
+                pending = S.replenish(root)
+        except Exception as exc:
+            # A data failure never stops existing feedback/upload/control or rewrites old jobs.
+            S.observe(root, input_update_observation={"state": "DATA_REJECTED", "error": type(exc).__name__,
+                          "checked_at": S.now(), "next_check_seconds": 900})
+        if not pending:
+            return "WAIT_FROZEN_RANGE"
+    job = pending[0]
+    if job.get("historical_version"):
+        import history_runtime as H
+        admission = H.admission(root, job)
+        if not admission["ok"]:
+            # Retain this exact reserved identity; it must not head-block future
+            # original new-input work or cause repeated futile child startups.
+            S.update_job(root,job["candidate_hash"],status="WAIT_HISTORY_BUDGET",history_wait=admission,
+                         next_check_seconds=60,observed_at=S.now())
+            return "PROGRESS"
+    S.observe(root, action="RUN", next=[job["param_id"], job["stage"], job["timerange"]], active_item=job["item"])
+    code = run(root, job)
+    if code != 0:
+        S.observe(root, action="RESEARCH_FAILED", failed_item=job["item"], research_exit=code)
+    return "PROGRESS"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=str(ROOT))
+    ap.add_argument("--once", action="store_true", help="drain existing and autonomously replenished work until a real wait")
+    ap.add_argument("--resident", action="store_true")
+    # Legacy argument kept only for exact frozen-range compatibility.
+    ap.add_argument("--range", default="20250601-20260228")
+    args = ap.parse_args()
+    root = Path(args.root)
+    if args.range != S.load(root/"freeze/rules.json")["ranges"]["in_sample"]:
+        raise ValueError("range_not_frozen")
+    try:
+        with S.lock(root/"state/.core-loop.lock", wait=False):
+            worker = SideWork(root)
+            worker.start()
+            try:
+                while True:
+                    result = iteration(root)
+                    if result == "PROGRESS":
+                        continue
+                    if not args.resident:
+                        return 0
+                    # Control/feedback/upload thread remains active while this waits.
+                    time.sleep(30)
+            finally:
+                worker.close()
+    except BlockingIOError:
+        print("existing_loop_already_running")
+        return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        print("loop_error", type(exc).__name__)
+        raise SystemExit(1)
