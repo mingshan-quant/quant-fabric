@@ -11,7 +11,7 @@
 - 最终manifest：/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/R46_HANDOFF_SOURCE_CUSTODY/A0_20261028T121104Z/INDEX.json
 - manifest SHA256：89cf26412cfdf51c70a612d1acc8964846a962856afce54ee6e54985b2811534
 
-INDEX逐项映射引用、旧R19/S路径、Hub/Git对象及bytes/SHA256。530记录均核；旧manifest不改，后续回执独立追加post-seal，不自引用。
+INDEX逐项映射引用、旧R19/S路径、Hub/Git对象及bytes/SHA256。530记录均核；旧manifest不改；旧pin桥接与发布回执另存post-seal。
 
 ## 源码、缺件与恢复
 基线084a753979fe40842c700aa9c9c46b507d2c6234。原31件候选保留commit32e40cb488ea6537ef7606a99c50ac1045f5fb27；另31件旧工作树必要源码/测试已秘密检查并保全commit b0587e6542154516270652ee54870f3f06916ab9、分支codex/a0-preserved-source-20261028。本次保全不新增部署或采用；历史采用看原回执，勿自动执行。历史差额保原状。
