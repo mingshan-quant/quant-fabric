@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 REF=Path(os.environ.get('QF_COST_REFERENCE_REPO',ROOT))
-sys.path[:0]=[str(ROOT),str(ROOT/'producer/windows_runtime/producer')]
+sys.path[:0]=[str(ROOT),str((ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer')]
 from executor import cost_feedback_projection_v1 as P
 import cost_feedback_v1 as F
 from producer.contract_v1 import ContractError,canonical,sha256

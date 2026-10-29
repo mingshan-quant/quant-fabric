@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests"),
-               str(ROOT / "producer/windows_runtime/producer"), str(ROOT / "producer")]
+               str((ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer'), str(ROOT / "producer")]
 import test_r41_continuing_l0_hook as original_hook
 import test_r41_l0_legacy_science as original_science
 

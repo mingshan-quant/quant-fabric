@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(ROOT/"producer/windows_runtime/producer"),str(ROOT/"producer"),str(ROOT)]
+sys.path[:0]=[str((ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer'),str(ROOT/"producer"),str(ROOT)]
 import supply_core as S
 import historical_research_v1 as H
 import history_runtime as HR

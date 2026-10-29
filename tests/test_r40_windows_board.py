@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = Path(os.environ.get("QF_BOARD_BASE", ROOT))
-DASH = BASE / "producer/windows_runtime/dashboard"
+DASH = (BASE / ("core" if (BASE / "core").is_dir() else "producer/windows_runtime")) / 'dashboard'
 PIPE = Path(os.environ.get("QF_BOARD_PIPELINE", ROOT / "PIPELINE.md"))
 sys.path.insert(0, str(DASH))
 import view_contract as view

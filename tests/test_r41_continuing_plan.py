@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
-PRODUCER = ROOT / "producer/windows_runtime/producer"
+PRODUCER = (ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer'
 sys.path.insert(0, str(PRODUCER))
 # Explicit reviewed helper source for the CI -I per-file entry point.
 sys.path.insert(1, str(ROOT / "producer"))
@@ -300,7 +300,7 @@ class ContinuingPlanTests(unittest.TestCase):
         job = self.attempt(self.options()[0][0], "RESERVED")
         S.save_state(self.root, self.state)
         self.assertEqual(I.resolve(self.root, job)["config_path"], self.root / "config/qfthin_bt.json")
-        spec = importlib.util.spec_from_file_location("continuing_actual_runner", ROOT / "producer/windows_runtime/runner/research_item.py")
+        spec = importlib.util.spec_from_file_location("continuing_actual_runner", (ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'runner/research_item.py')
         runner = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(runner)
         calls = []

@@ -16,7 +16,7 @@ from unittest.mock import patch
 
 sys.dont_write_bytecode=True
 ROOT=Path(__file__).resolve().parents[1]
-PRODUCER=ROOT/"producer/windows_runtime/producer"
+PRODUCER=(ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer'
 sys.path.insert(0,str(PRODUCER))
 # Explicit reviewed helper source for the CI -I per-file entry point.
 sys.path.insert(1,str(ROOT/"producer"))
@@ -24,7 +24,7 @@ import supply_core as S
 import input_versions as I
 import historical_research_v1 as H
 import history_runtime as R
-spec=importlib.util.spec_from_file_location("actual_research_runner",ROOT/"producer/windows_runtime/runner/research_item.py")
+spec=importlib.util.spec_from_file_location("actual_research_runner",(ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'runner/research_item.py')
 RUN=importlib.util.module_from_spec(spec);spec.loader.exec_module(RUN)
 
 

@@ -7,7 +7,7 @@ s=importlib.util.spec_from_file_location('current_entry',ROOT/'tools/validate_cu
 class Fixture(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name).resolve()
-  for n in (*E.ACTIVE_DOCS,*E.SUPPORT,'producer/INTERFACE.md','executor/USER_RUN.md','tools/build_engineering_delivery.py','docs/RELEASES/index.json','producer/windows_runtime/release_template.json','producer/node.example.json','producer/node_installation_v1.json'):
+  for n in (*E.ACTIVE_DOCS,*E.SUPPORT,'producer/INTERFACE.md','executor/USER_RUN.md','tools/build_engineering_delivery.py','docs/RELEASES/index.json',('core/release_template.json'if(ROOT/'core').is_dir()else'producer/windows_runtime/release_template.json'),'producer/node.example.json','producer/node_installation_v1.json'):
    p=self.root/n;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/n,p)
  def check(self):return E.validate(self.root,check_record=False)
  def text(self,n):return (self.root/n).read_text()

@@ -33,8 +33,8 @@ def module(name, path):
 
 
 api = module("r40_status_serializer", BASE / "executor/read_projection_v1.py")
-view = module("r40_status_board", BASE / "producer/windows_runtime/dashboard/view_contract.py")
-RUNTIME = REPO / "producer/windows_runtime/producer"
+view = module("r40_status_board", (BASE / ("core" if (BASE / "core").is_dir() else "producer/windows_runtime")) / 'dashboard/view_contract.py')
+RUNTIME = (REPO / ("core" if (REPO / "core").is_dir() else "producer/windows_runtime")) / 'producer'
 supply = module("r40_status_actual_supply", RUNTIME / "supply_core.py")
 contract = module("r40_status_actual_contract", RUNTIME / "contract_v1.py")
 with patch.dict(sys.modules, {"supply_core": supply, "contract_v1": contract}):

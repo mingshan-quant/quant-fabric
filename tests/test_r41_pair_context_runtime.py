@@ -17,7 +17,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REF = Path(os.environ.get("QF_PAIR_RUNTIME_REFERENCE_REPO", ROOT))
-for p in reversed([ROOT/"producer/windows_runtime/producer",REF/"producer/windows_runtime/producer",
+for p in reversed([(ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer',(REF / ("core" if (REF / "core").is_dir() else "producer/windows_runtime")) / 'producer',
                    ROOT/"producer",REF/"producer",ROOT]):
     sys.path.insert(0,str(p))
 import supply_core as S
@@ -40,7 +40,7 @@ def module(name,path):
     return value
 
 
-RUN = module("pair_actual_runner",ROOT/"producer/windows_runtime/runner/research_item.py")
+RUN = module("pair_actual_runner",(ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'runner/research_item.py')
 
 
 class RuntimePairContext(unittest.TestCase):
@@ -336,7 +336,7 @@ class RuntimePairContext(unittest.TestCase):
 
     def test_legacy_science_unchanged_exact_forward_pin_and_unknown_source_rejected(self):
         import l0_run_files_v1 as F
-        raw=(ROOT/"producer/windows_runtime/producer/supply_core.py").read_bytes()
+        raw=((ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer/supply_core.py').read_bytes()
         self.assertEqual(F._science_ast(raw,F._S_FUNCTIONS,F._S_CONSTANTS),F._SCIENCE_S)
         installed=self.root/"producer";installed.mkdir(exist_ok=True)
         (installed/"supply_core.py").write_bytes(raw)

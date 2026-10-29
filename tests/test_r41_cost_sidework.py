@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-P = ROOT / 'producer/windows_runtime/producer'
+P = (ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer'
 sys.path.insert(0, str(P))
 import supply_core as S
 spec = importlib.util.spec_from_file_location('cost_loop_candidate', P/'loop.py')

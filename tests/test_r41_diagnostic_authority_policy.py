@@ -18,7 +18,7 @@ class ExactDiagnosticPolicy(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
   self.root=fixture(Path(self.tmp.name))
-  self.policy=json.loads((ROOT/'producer/windows_runtime/feedback_policy.template.json').read_bytes())
+  self.policy=json.loads(((ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'feedback_policy.template.json').read_bytes())
   put(self.root/'freeze/feedback_policy.json',self.policy)
  def row(self):
   return dict(result_event(1,'dry-2588afb264d723864da7a0ce8ee031fc'),package_sha256=CD9B,

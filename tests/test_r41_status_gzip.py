@@ -19,7 +19,8 @@ import unittest
 from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
-RUNTIME=Path(os.environ.get('QF_STATUS_RUNTIME_REPO',ROOT))/'producer/windows_runtime/producer'
+_RUNTIME_REPO=Path(os.environ.get('QF_STATUS_RUNTIME_REPO',ROOT))
+RUNTIME=(_RUNTIME_REPO/'core'if(_RUNTIME_REPO/'core').is_dir()else _RUNTIME_REPO/'producer/windows_runtime')/'producer'
 sys.path[:0]=[str(ROOT),str(ROOT/'tests')]
 from executor import read_projection_v1 as server
 import test_projection_byte_budget as F
@@ -32,7 +33,7 @@ def module(name,path):
 S=module('gzip_actual_supply',RUNTIME/'supply_core.py')
 C=module('gzip_actual_contract',RUNTIME/'contract_v1.py')
 with patch.dict(sys.modules,{'supply_core':S,'contract_v1':C}):
-    client=module('gzip_actual_refresh',ROOT/'producer/windows_runtime/producer/refresh_hub_status.py')
+    client=module('gzip_actual_refresh',(ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer/refresh_hub_status.py')
 
 
 class Bounds(unittest.TestCase):

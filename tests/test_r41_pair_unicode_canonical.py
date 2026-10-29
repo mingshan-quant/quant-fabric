@@ -15,7 +15,7 @@ from unittest.mock import patch
 sys.dont_write_bytecode=True
 BASE=Path(__file__).resolve().parent
 SOURCE=BASE.parent
-sys.path[:0]=[str(SOURCE/"producer/windows_runtime/producer"),str(SOURCE/"producer")]
+sys.path[:0]=[str((SOURCE / ("core" if (SOURCE / "core").is_dir() else "producer/windows_runtime")) / 'producer'),str(SOURCE/"producer")]
 import contract_v1
 import supply_core as S
 import historical_research_v1 as H
@@ -32,7 +32,7 @@ class ExternalUTF8Identity(unittest.TestCase):
         self.root=Path(temp.name)
         (self.root/"producer").mkdir()
         # The actual installed HR source bytes are source-pinned by _history.
-        source=(SOURCE/"producer/windows_runtime/producer/history_runtime.py").read_bytes()
+        source=((SOURCE / ("core" if (SOURCE / "core").is_dir() else "producer/windows_runtime")) / 'producer/history_runtime.py').read_bytes()
         (self.root/"producer/history_runtime.py").write_bytes(source)
         self.history_source_sha=S.digest(source)
 

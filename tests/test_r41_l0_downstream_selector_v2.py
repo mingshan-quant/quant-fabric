@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests"),
-               str(ROOT / "producer/windows_runtime/producer"), str(ROOT / "producer")]
+               str((ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer'), str(ROOT / "producer")]
 import l0_downstream_selector_v2 as V
 import l0_vectorized_v1 as L
 import l0_refinement_v1 as R

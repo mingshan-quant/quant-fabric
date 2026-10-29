@@ -12,7 +12,7 @@ import zipfile
 from types import SimpleNamespace
 from unittest.mock import patch
 
-RUNTIME = Path(os.environ.get("QF_WINDOWS_RUNTIME", Path(__file__).resolve().parents[1] / "producer/windows_runtime"))
+RUNTIME = Path(os.environ.get("QF_WINDOWS_RUNTIME", (Path(__file__).resolve().parents[1] / ("core" if (Path(__file__).resolve().parents[1] / "core").is_dir() else "producer/windows_runtime"))))
 sys.path.insert(0, str(RUNTIME / "producer"))
 import pack_new as P
 import supply_core as S

@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import sqlite3
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -24,8 +25,9 @@ from test_read_projection_v1 import Fixtures, FastAPI, Ed25519PrivateKey, NOW, C
 api = module("board_delivery_api_candidate", BASE / "executor/api_v1.py") if FastAPI is not None else None
 from producer.contract_v1 import ContractError
 
-BOARD = {"board.py": "producer/windows_runtime/dashboard/board.py",
-         "view_contract.py": "producer/windows_runtime/dashboard/view_contract.py",
+BOARD_ROOT = "core" if (BASE / "core").is_dir() else "producer/windows_runtime"
+BOARD = {"board.py": BOARD_ROOT + "/dashboard/board.py",
+         "view_contract.py": BOARD_ROOT + "/dashboard/view_contract.py",
          "board_release_v1.json": "board_release_v1.json"}
 
 class FixedBoardNames(unittest.TestCase):
@@ -51,10 +53,47 @@ class FixedBoardNames(unittest.TestCase):
                   and "QF_READONLY_BOARD_DELIVERY_V1" in ast.unparse(n.test)]
         self.assertEqual(len(blocks), 1)
         update = blocks[0].body[0].value
-        names = [ast.literal_eval(k) for k in update.args[0].keys]
-        self.assertEqual(set(names), set(BOARD))
-        paths = [ast.unparse(v) for v in update.args[0].values]
-        self.assertEqual(paths, ["release / " + repr(v) for v in BOARD.values()])
+        helpers = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_board_artifacts"]
+        if not helpers:
+            # Preparation layer still executes against the fixed A0 source.
+            names = [ast.literal_eval(k) for k in update.args[0].keys]
+            self.assertEqual(set(names), set(BOARD))
+            paths = [ast.unparse(v) for v in update.args[0].values]
+            self.assertEqual(paths, ["release / " + repr(v) for v in BOARD.values()])
+            return
+        self.assertEqual(ast.unparse(update.args[0]), "_board_artifacts(release)")
+        namespace = {"Path": Path}
+        exec(compile(ast.Module(body=helpers, type_ignores=[]), "fixed-board-helper", "exec"), namespace)
+        select = namespace["_board_artifacts"]
+        with tempfile.TemporaryDirectory() as directory:
+            release = Path(directory)
+            with self.assertRaisesRegex(ValueError, "layout"):
+                select(release)
+            for layout in ("core", "producer/windows_runtime"):
+                root = release / layout
+                (root / "dashboard").mkdir(parents=True)
+                board = root / "dashboard/board.py"
+                view = root / "dashboard/view_contract.py"
+                board.write_bytes(b"SYNTHETIC-board")
+                with self.assertRaisesRegex(ValueError, "file"):
+                    select(release)
+                view.write_bytes(b"SYNTHETIC-view")
+                result = select(release)
+                self.assertEqual(result, {"board.py": board, "view_contract.py": view,
+                    "board_release_v1.json": release / "board_release_v1.json"})
+                view.unlink(); view.symlink_to(board)
+                with self.assertRaisesRegex(ValueError, "symlink"):
+                    select(release)
+                view.unlink(); view.write_bytes(b"SYNTHETIC-view")
+                other = release / ("producer/windows_runtime" if layout == "core" else "core")
+                other.mkdir(parents=True)
+                with self.assertRaisesRegex(ValueError, "layout"):
+                    select(release)
+                other.rmdir()
+                view.unlink(); board.unlink(); (root / "dashboard").rmdir(); root.rmdir()
+            (release / "core").symlink_to(release / "producer/windows_runtime", target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, "symlink"):
+                select(release)
 
 
 @unittest.skipIf(FastAPI is None or Ed25519PrivateKey is None,
@@ -122,6 +161,51 @@ class FixedBoardGET(Fixtures, unittest.TestCase):
         with self.assertRaisesRegex(ContractError, "allowlist"):
             read.attach_read_routes(FastAPI(), self.db, producer_id="local-01-qfthin",
                 artifact_files={"board_config.json": big}, source_commit=COMMIT)
+
+    def test_actual_signed_get_reads_each_fixed_release_layout_and_rejects_dual(self):
+        if not hasattr(api, "_board_artifacts"):
+            self.skipTest("A0 preparation: layout selector is supplied by the second migration layer")
+        snapshot = read._file_snapshot
+        for layout in ("core", "producer/windows_runtime"):
+            with self.subTest(layout=layout):
+                release = self.root / ("release-" + layout.replace("/", "-"))
+                sources = {"board.py": release / layout / "dashboard/board.py",
+                    "view_contract.py": release / layout / "dashboard/view_contract.py",
+                    "board_release_v1.json": release / "board_release_v1.json"}
+                expected = {name: ("SYNTHETIC-real-fixed:" + layout + ":" + name).encode()
+                            for name in sources}
+                for name, path in sources.items():
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(expected[name])
+                env = {"QF_RESEARCH_READ_V1": "1", "QF_RESEARCH_ENGINEERING_V1": "0",
+                    "QF_PRODUCER_CORE_DELIVERY_V1": "0", "QF_RESEARCH_READ_SOURCE_COMMIT": COMMIT,
+                    "QF_READONLY_BOARD_DELIVERY_V1": "1"}
+                def frozen(path):
+                    return snapshot(path) if Path(path) in sources.values() else b"SYNTHETIC-other-fixed"
+                def attach():
+                    app = FastAPI()
+                    with patch.dict(os.environ, env), patch.dict(sys.modules, {"executor.read_projection_v1": read}), \
+                            patch.object(api, "__file__", str(release / "executor/api_v1.py")), \
+                            patch.object(read, "_file_snapshot", side_effect=frozen):
+                        api.attach(app, self.root)
+                    return app
+                app = attach()
+                self.assertEqual(app.state.research_read_status, "READY")
+                code, raw, _ = asyncio.run(http(app, "/api/research/artifacts"))
+                self.assertEqual(code, 200)
+                index = json.loads(raw)
+                self.assertEqual(set(index["files"]) & set(BOARD), set(BOARD))
+                for name in sources:
+                    url = index["files"][name]["url"]
+                    self.assertEqual(asyncio.run(http(app, url))[0], 401)
+                    signed = self.envelope(path=url, producer_id="local-01-qfthin")
+                    code, raw, _ = asyncio.run(http(app, url, envelope=signed))
+                    self.assertEqual((code, raw), (200, expected[name]))
+                other = release / ("producer/windows_runtime" if layout == "core" else "core")
+                other.mkdir(parents=True)
+                rejected = attach()
+                self.assertEqual(rejected.state.research_read_status, "UNAVAILABLE_CHECK_FIXED_RELEASE")
+                self.assertEqual(asyncio.run(http(rejected, "/api/research/artifacts"))[0], 404)
 
 
 if os.environ.get("QF_REQUIRE_ASGI") == "1" and (FastAPI is None or Ed25519PrivateKey is None):

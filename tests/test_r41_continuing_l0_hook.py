@@ -21,7 +21,7 @@ from unittest.mock import patch
 
 sys.dont_write_bytecode = True
 SOURCE = Path(os.environ.get("QF_R41_HOOK_SOURCE_ROOT", Path(__file__).resolve().parents[1]))
-NATIVE = SOURCE / "producer/windows_runtime/producer"
+NATIVE = (SOURCE / ("core" if (SOURCE / "core").is_dir() else "producer/windows_runtime")) / 'producer'
 NAMES = ("supply_core", "historical_research_v1", "throughput", "l0_vectorized_v1",
          "l0_refinement_v1", "l0_run_files_v1", "continuing_plan", "continuing_l0")
 # S.save_state's strict closed-job path must use this installed closure, never
@@ -34,7 +34,7 @@ SOURCE_BYTES = {}
 for _name in ALL_NAMES:
     _path = (NATIVE if (NATIVE / (_name + ".py")).exists() else SOURCE / "producer") / (_name + ".py")
     SOURCE_BYTES[_name] = _path.read_bytes()
-RUNNER_BYTES = (SOURCE / "producer/windows_runtime/runner/research_item.py").read_bytes()
+RUNNER_BYTES = ((SOURCE / ("core" if (SOURCE / "core").is_dir() else "producer/windows_runtime")) / 'runner/research_item.py').read_bytes()
 
 
 class HookIntegration(unittest.TestCase):

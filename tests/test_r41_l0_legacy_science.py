@@ -18,7 +18,7 @@ import unittest
 from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(ROOT/"producer/windows_runtime/producer"),str(ROOT/"producer"),str(ROOT)]
+sys.path[:0]=[str((ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer'),str(ROOT/"producer"),str(ROOT)]
 import supply_core as S
 import continuing_l0 as C
 import continuing_plan as N
@@ -190,7 +190,7 @@ class Legacy(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"numeric_source_changed"):self.complete()
 
     def test_io_only_source_changes_keep_mathematical_ast_but_selector_change_does_not(self):
-        self.assertEqual(F._science_ast((ROOT/"producer/windows_runtime/producer/supply_core.py").read_bytes(),F._S_FUNCTIONS,F._S_CONSTANTS),F._SCIENCE_S)
+        self.assertEqual(F._science_ast(((ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer/supply_core.py').read_bytes(),F._S_FUNCTIONS,F._S_CONSTANTS),F._SCIENCE_S)
         raw=Path(R.__file__).read_bytes();self.assertEqual(F._science_ast(raw,F._R_FUNCTIONS,F._R_CONSTANTS),F._SCIENCE_R)
         fake=self.root/"changed-r.py";fake.write_bytes(raw.replace(b'"candidate_count": 15',b'"candidate_count": 16'))
         with patch.object(R,"__file__",str(fake)):

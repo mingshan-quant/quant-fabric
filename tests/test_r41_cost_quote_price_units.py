@@ -86,7 +86,7 @@ class PriceUnits(unittest.TestCase):
         self.assertEqual(ref['readiness']['level'],'DIAGNOSTIC_ONLY')
         self.assertIsInstance(T.D.validate(item),str)
     def test_optional_receiver_fault_preserves_both_original_uploads(self):
-        path=T.C/'producer/windows_runtime/producer/loop.py'
+        path=(T.C / ("core" if (T.C / "core").is_dir() else "producer/windows_runtime")) / 'producer/loop.py'
         spec=importlib.util.spec_from_file_location('synthetic_price_loop',path)
         loop=importlib.util.module_from_spec(spec);spec.loader.exec_module(loop)
         called=[]

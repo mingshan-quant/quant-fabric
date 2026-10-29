@@ -38,8 +38,8 @@ class RepositoryBudget(unittest.TestCase):
             for name in budget.FIXED_STARTUP_TYPES:
                 self.assertTrue(self.run_case({name:b'rem SYNTHETIC\n'})['ok'])
                 self.assertIn('file_byte_cap',self.codes(self.run_case({name:b'x'*1025})))
-            for name in ('producer/other.cmd','producer/windows_runtime/runner/other.vbs',
-                         'producer/windows_runtime/runner/LOOP_ONCE.cmd'):
+            for name in ('producer/other.cmd','adapters/windows/runner/other.vbs',
+                         'adapters/windows/runner/LOOP_ONCE.cmd'):
                 self.assertIn('type_not_allowed',self.codes(self.run_case({name:b'SYNTHETIC'})))
         for name in budget.FIXED_STARTUP_TYPES:
             self.assertFalse(original(name,POLICY,datetime(2026,11,7,tzinfo=timezone.utc)))
