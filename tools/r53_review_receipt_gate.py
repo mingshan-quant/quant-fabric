@@ -134,17 +134,20 @@ def metadata_only(value):
  elif isinstance(value,list):
   for item in value:metadata_only(item)
 
-AUTH_KEYS=('loggedIn','authMethod','apiProvider','apiKeySource','subscriptionType')
+AUTH_KEYS=('loggedIn','authMethod','apiProvider','subscriptionType')
 def auth_reference(raw):
  a=decode(raw)
  need(isinstance(a,dict),'AUTH_STATUS_SNAPSHOT_OBJECT')
+ # CLI 2.1.308 auth status does not emit apiKeySource. Preserve its raw hash;
+ # the native init independently must report no API key. Never invent a field.
+ need(a.get('apiKeySource')in(None,'none'),'SUBSCRIPTION_FIRSTPARTY_AUTH_STATUS')
  ref={'source':'claude auth status','sha256':sha(raw)}
  for k in AUTH_KEYS:need(k in a,'AUTH_STATUS_REQUIRED_FIELD');ref[k]=a[k]
  auth_check(ref);return ref
 def auth_check(ref):
  need(isinstance(ref,dict)and set(ref)==set(AUTH_KEYS)|{'source','sha256'},'AUTH_STATUS_REFERENCE_SCHEMA')
  need(ref['source']=='claude auth status'and re.fullmatch('[0-9a-f]{64}',str(ref['sha256']))is not None,'AUTH_STATUS_REFERENCE_SOURCE_HASH')
- need(ref['loggedIn']is True and ref['authMethod']=='claude.ai'and ref['apiProvider']=='firstParty'and ref['apiKeySource']is None and ref['subscriptionType']in('pro','max','team','enterprise'),'SUBSCRIPTION_FIRSTPARTY_AUTH_STATUS')
+ need(ref['loggedIn']is True and ref['authMethod']=='claude.ai'and ref['apiProvider']=='firstParty'and ref['subscriptionType']in('pro','max','team','enterprise'),'SUBSCRIPTION_FIRSTPARTY_AUTH_STATUS')
 
 def native(m,p,i,r,text,subject_sha):
  metadata_only(i);metadata_only(r)

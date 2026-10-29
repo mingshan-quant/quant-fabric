@@ -1,6 +1,6 @@
 # R53原生审查回执门禁候选（未采用）
 
-不改ROLES原文、不调用模型、不配置GitHub、不改Main工作树。此为工程完整性门禁，不是Claude平台签名/密码学认证或不可绕过平台保护。Main仍保完整原生stream与完整prompt在Mini受控目录，Git不收thinking、prompt或原流。
+本检查器核对代码审查原件及当前发布范围，不调用模型或修改业务状态。此为工程完整性门禁，不是Claude平台签名/密码学认证或不可绕过平台保护。Main仍保完整原生stream与完整prompt在Mini受控目录，Git不收thinking、prompt或原流。
 
 ## 对象与阶段
 
@@ -48,6 +48,6 @@ extract/verify均要求调用端传入独立冻结checker SHA；不得从当前P
 
 原生init与result都必须fast_mode_state=off；每个modelUsage条目必须provider=firstParty且canonicalModel与受审风险对应的完整model相同，不接受空条目。过程记录明确fast_mode_disabled=true、api_fallback=false、credential_copies=false。这些是原生metadata及工程过程约束，不声称平台密码学证明。
 
-新增必需本机私有输入--auth-status，取同次原生claude auth status原始JSON或Main保存的未改值安全字段快照。extract和verify-release都核其完整原字节SHA256与process.auth_status_snapshot一致；只把source、SHA及loggedIn/authMethod/apiProvider/apiKeySource/subscriptionType五个公共字段带入Git。要求claude.ai、firstParty、无API key来源、已登录且订阅pro/max/team/enterprise；本轮实收来源是pro。原始auth快照不进入六件Git证据，不复制邮件、组织或凭证。CI只能核所保存安全字段与引用hash，不会取得/认证私有auth快照；本机发布另核原字节。此层仍是工程来源声明，不冒Claude平台签名或当前登录身份无法伪造。
+新增必需本机私有输入--auth-status，取同次原生claude auth status的未修改原始JSON。extract和verify-release都核其完整原字节SHA256与process.auth_status_snapshot一致；只把source、SHA及loggedIn/authMethod/apiProvider/subscriptionType四个公共字段带入Git。要求claude.ai、firstParty、已登录且订阅pro/max/team/enterprise；本轮实收来源是pro。CLI 2.1.308的auth status不提供apiKeySource；不补造该字段，原生init必须独立明确无API key来源。若auth status实际带该字段且为API来源，亦拒绝。原始auth快照不进入六件Git证据，不复制邮件、组织或凭证。CI只能核所保存安全字段与引用hash，不会取得/认证私有auth快照；本机发布另核原字节。此层仍是工程来源声明，不冒Claude平台签名或当前登录身份无法伪造。
 
 verify-release新增--auth-status，三份私有输入(prompt/stream/auth-status)缺一拒绝。原生final与metadata从stream原样提取，不能为旧审查补字段或补footer。r1仅synthetic临时Git fixture正常/-O各25项通过，真实独审与部署均未进行。

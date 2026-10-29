@@ -16,7 +16,7 @@ class Gate(unittest.TestCase):
   text=text or('# Verdict: **GO**\n\n'+('Synthetic rationale checks the entire declared source change and all tracked configuration and current artifact hashes. '*4)+'\nINPUT_SOURCES.json SHA256: '+mh+'\nBlockers: 0\n')
   i={'type':'system','subtype':'init','session_id':'SYNTHETIC-NOT-ACTUAL-REVIEW','model':model,'tools':[],'mcp_servers':[],'permissionMode':'dontAsk','apiKeySource':'none','per_turn_effort_active':True,'fast_mode_state':'off'}
   r={'type':'result','subtype':'success','session_id':i['session_id'],'is_error':False,'terminal_reason':'completed','stop_reason':'end_turn','modelUsage':{model:{'provider':'firstParty','canonicalModel':model}},'fast_mode_state':'off','permission_denials':[],'result':text}
-  auth=g.canon({'loggedIn':True,'authMethod':'claude.ai','apiProvider':'firstParty','apiKeySource':None,'subscriptionType':'pro'});(self.root/'auth.json').write_bytes(auth)
+  auth=g.canon({'loggedIn':True,'authMethod':'claude.ai','apiProvider':'firstParty','subscriptionType':'pro'});(self.root/'auth.json').write_bytes(auth)
   prompt=b'SYNTHETIC INPUT\n'+g.rendered_input(self.repo,m);p={'capture_kind':'main-native-claude-readonly-stream-v1','exit_code':0,'session_id':i['session_id'],'argv':['claude','--model',model,'--effort',effort],'stdin_sha256':g.sha(prompt),'input_manifest_sha256':mh,'fast_mode_disabled':True,'api_fallback':False,'credential_copies':False,'auth_status_snapshot':g.auth_reference(auth)}
   for n,b in [('subject.json',g.canon(m)),('process.json',g.canon(p)),('prompt.txt',prompt),('stream.jsonl',g.canon(i)+g.canon(r))]:
    (self.root/n).write_bytes(b)
@@ -101,4 +101,11 @@ class Gate(unittest.TestCase):
  def test_release_rejects_changed_private_auth_status(self):
   self.extract();(self.root/'auth.json').write_bytes((self.root/'auth.json').read_bytes()+b' ')
   with self.assertRaisesRegex(g.Refused,'RELEASE_PRIVATE_AUTH_STATUS'):g.verify(self.repo,self.directory,self.pin,expected_base=self.base,private_prompt=self.root/'prompt.txt',private_stream=self.root/'stream.jsonl',private_auth_status=self.root/'auth.json')
+ def test_auth_status_absence_does_not_forge_native_init_key_source(self):
+  p,i,r=self.inputs();self.assertEqual(set(p['auth_status_snapshot']),{'source','sha256','loggedIn','authMethod','apiProvider','subscriptionType'})
+  del i['apiKeySource'];(self.root/'stream.jsonl').write_bytes(g.canon(i)+g.canon(r))
+  with self.assertRaisesRegex(g.Refused,'READONLY_NATIVE_INIT'):g.extract(self.repo,self.root/'subject.json',self.root/'process.json',self.root/'prompt.txt',self.root/'stream.jsonl',self.repo/self.directory,self.pin,auth_status=self.root/'auth.json')
+ def test_auth_status_reported_api_key_is_rejected(self):
+  self.inputs();a=g.decode((self.root/'auth.json').read_bytes());a['apiKeySource']='env'
+  with self.assertRaisesRegex(g.Refused,'SUBSCRIPTION_FIRSTPARTY_AUTH_STATUS'):g.auth_reference(g.canon(a))
 if __name__=='__main__':unittest.main()
