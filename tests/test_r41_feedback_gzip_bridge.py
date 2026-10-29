@@ -38,7 +38,7 @@ def module(name,path):
 
 server=module('gzip_bridge_real_server',REF/'executor/read_projection_v1.py')
 with patch.dict(sys.modules,{'supply_core':S,'contract_v1':C}):
-    refresh=module('gzip_bridge_real_refresh',REF/'producer/windows_runtime/producer/refresh_hub_status.py')
+    refresh=module('gzip_bridge_real_refresh',(REF / ("core" if (REF / "core").is_dir() else "producer/windows_runtime")) / 'producer/refresh_hub_status.py')
 
 
 class Bridge(unittest.TestCase):
@@ -259,7 +259,7 @@ class RealASGI(Bridge):
         with patch.dict(sys.modules,{'supply_core':S,'refresh_hub_status':refresh,'consume_feedback':F,
                 'pack_new':SimpleNamespace(upload_once=lambda root: {'state':'TEST_NO_UPLOAD'}),
                 'result_delivery':SimpleNamespace(upload_once=lambda root: {'state':'TEST_NO_UPLOAD'})}):
-            loop=module('gzip_bridge_actual_loop',ROOT/'producer/windows_runtime/producer/loop.py')
+            loop=module('gzip_bridge_actual_loop',(ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer/loop.py')
             with patch.object(F,'consume',side_effect=lambda root,hub:actual_consume(root,hub,self.wait)):
                 self.refresh_actual(lambda:loop.SideWork(self.root).tick())
         self.assertEqual(len(self.state()['receptions']),7)

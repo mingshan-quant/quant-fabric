@@ -8,7 +8,7 @@ C=M=HERE.parent
 for name in ("producer","executor"):
     pkg=types.ModuleType(name);pkg.__path__=[str(C/name),str(M/name)]
     sys.modules[name]=pkg
-sys.path.insert(0,str(M/"producer/windows_runtime/producer"))
+sys.path.insert(0,str((M / ("core" if (M / "core").is_dir() else "producer/windows_runtime")) / 'producer'))
 Q=importlib.import_module("producer.cost_quote_window_v2")
 sys.modules["cost_quote_window_v2"]=Q
 R=importlib.import_module("executor.cost_quote_runtime_v2")
@@ -16,7 +16,7 @@ P=importlib.import_module("executor.cost_quote_status_v2")
 V1=importlib.import_module("executor.cost_status_v1")
 O=importlib.import_module("executor.freqtrade_supervisor")
 N=importlib.import_module("executor.freqtrade_native_supervisor")
-s=importlib.util.spec_from_file_location("consume_cost_quote_v2",C/"producer/windows_runtime/producer/consume_cost_quote_v2.py")
+s=importlib.util.spec_from_file_location("consume_cost_quote_v2",(C / ("core" if (C / "core").is_dir() else "producer/windows_runtime")) / 'producer/consume_cost_quote_v2.py')
 D=importlib.util.module_from_spec(s);s.loader.exec_module(D)
 
 def utc(v):return datetime.fromisoformat(v.replace("Z","+00:00"))

@@ -147,7 +147,7 @@ class ByteBudget(unittest.TestCase):
         v=self.v; v.f.reserve(state="UNKNOWN")
         result=v.read()
         self.assertEqual(result["simulation"]["native_observations"][0]["account_reconciliation"]["state"],"UNKNOWN_HELD")
-        view=module("byte_budget_board",REPO/"producer/windows_runtime/dashboard/view_contract.py")
+        view=module("byte_budget_board",(REPO / ("core" if (REPO / "core").is_dir() else "producer/windows_runtime")) / 'dashboard/view_contract.py')
         self.assertEqual(view.current_execution(result,NOW)["color"],"red")
         self.assertEqual(len(result["simulation"]["result_events"]),10)
 

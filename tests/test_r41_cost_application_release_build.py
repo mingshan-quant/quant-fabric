@@ -141,10 +141,10 @@ class ApplicationBuild(unittest.TestCase):
 class ActualRunnerCoupling(unittest.TestCase):
  def test_actual_cl_loader_requires_exact_cost_runner_before_import(self):
   from types import SimpleNamespace
-  path=ROOT/'producer/windows_runtime/producer/continuing_l0.py'
+  path=(ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer/continuing_l0.py'
   tree=ast.parse(path.read_bytes());fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef)and n.name=='_runner')
   pin=next(ast.literal_eval(n.value)for n in tree.body if isinstance(n,ast.Assign)and any(isinstance(t,ast.Name)and t.id=='RUNNER_SHA256'for t in n.targets))
-  runner=ROOT/'producer/windows_runtime/runner/research_item.py';body=runner.read_bytes()
+  runner=(ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'runner/research_item.py';body=runner.read_bytes()
   self.assertEqual(hashlib.sha256(body).hexdigest(),pin)
   # Execute only the existing loader function; the runner module itself is not executed.
   loader=SimpleNamespace(exec_module=lambda module:None);spec=SimpleNamespace(loader=loader);module=SimpleNamespace()
@@ -152,7 +152,7 @@ class ActualRunnerCoupling(unittest.TestCase):
   F=SimpleNamespace(_path=lambda root,rel:root/rel,_file=lambda path:body)
   ns={'F':F,'L':SimpleNamespace(_hash=lambda b:hashlib.sha256(b).hexdigest()),'RUNNER_SHA256':pin,'importlib':SimpleNamespace(util=util)}
   exec(compile(ast.Module(body=[fn],type_ignores=[]),str(path),'exec'),ns)
-  root=ROOT/'producer/windows_runtime'
+  root=(ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime"))
   with patch.object(util,'spec_from_file_location',wraps=util.spec_from_file_location)as opened:
    with patch.object(F,'_file',return_value=body+b' '),self.assertRaisesRegex(ValueError,'l0_runner_source_pin'):ns['_runner'](root)
    opened.assert_not_called()

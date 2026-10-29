@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT),str(ROOT/'tests'),str(ROOT/'producer/windows_runtime/producer'),str(ROOT/'producer')]
+sys.path[:0] = [str(ROOT),str(ROOT/'tests'),str((ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer'),str(ROOT/'producer')]
 import l0_pair_selector_v1 as P
 import l0_downstream_selector_v2 as V
 import l0_vectorized_v1 as L
@@ -130,7 +130,7 @@ class PairSelector(unittest.TestCase):
             contexts[pair]={'relative':'data/historical_versions/SYNTHETIC/'+pair.split('/')[0],
                             'data_sha256':{n:S.digest(raw) for n,raw in data.items()}}
         producer=case.root/'producer';producer.mkdir(exist_ok=True)
-        historyraw=(ROOT/'producer/windows_runtime/producer/history_runtime.py').read_bytes()
+        historyraw=((ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer/history_runtime.py').read_bytes()
         (producer/'history_runtime.py').write_bytes(historyraw)
         identity={'request':{'pairs':requests},'data':bindings,'strategy_module_sha256':S.file_hash(Path(H.__file__)),
                   'source_module_sha256':S.digest(historyraw)}

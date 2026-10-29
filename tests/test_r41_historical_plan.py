@@ -10,10 +10,10 @@ import unittest
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(HERE / "producer/windows_runtime/producer"))
+sys.path.insert(0, str((HERE / ("core" if (HERE / "core").is_dir() else "producer/windows_runtime")) / 'producer'))
 import historical_research_v1 as H
 
-SOURCE = os.environ.get("QF_R41_SUPPLY_SOURCE", str(HERE / "producer/windows_runtime/producer/supply_core.py"))
+SOURCE = os.environ.get("QF_R41_SUPPLY_SOURCE", str((HERE / ("core" if (HERE / "core").is_dir() else "producer/windows_runtime")) / 'producer/supply_core.py'))
 spec = importlib.util.spec_from_file_location("actual_supply_core", SOURCE)
 S = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(S)

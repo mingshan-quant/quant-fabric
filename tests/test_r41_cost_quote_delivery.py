@@ -10,6 +10,15 @@ B=importlib.util.module_from_spec(spec);spec.loader.exec_module(B)
 def git(repo,*args):
     return subprocess.check_output(['git','--no-replace-objects',*args],cwd=repo,stderr=subprocess.PIPE)
 
+def source_bytes(path):
+    # The fixture intentionally retains the historical builder's source paths.
+    # Resolve current checkout bytes separately from that synthetic Git layout.
+    prefix='producer/windows_runtime/'
+    actual=ROOT/path
+    if path.startswith(prefix) and (ROOT/'core').is_dir():
+        actual=ROOT/'core'/path.removeprefix(prefix)
+    return actual.read_bytes()
+
 def installed_fixture(parent):
     """Only tests replace the base with their own real tiny-Git commit."""
     parent.mkdir();repo=parent/'git';repo.mkdir();git(repo,'init','-q')
@@ -21,7 +30,7 @@ def installed_fixture(parent):
     paths=set(deps.values())|{B.COST_QUOTE_RUNTIME_FILES['producer/loop.py']}
     # CI needs no network or historical Git objects. These are explicitly
     # synthetic predecessor/companion commits, NOT observed D installation.
-    old={p:(ROOT/p).read_bytes() for p in paths}
+    old={p:source_bytes(p) for p in paths}
     old[B.COST_QUOTE_RUNTIME_FILES['producer/loop.py']]=(
         b'# synthetic predecessor for CAS only\n'+old[B.COST_QUOTE_RUNTIME_FILES['producer/loop.py']])
     def put(name,raw):
@@ -32,7 +41,7 @@ def installed_fixture(parent):
         return git(repo,'rev-parse','HEAD').decode().strip()
     for name,raw in old.items():put(name,raw)
     base=commit('synthetic deployed companion baseline')
-    for path in B.COST_QUOTE_RUNTIME_FILES.values():put(path,(ROOT/path).read_bytes())
+    for path in B.COST_QUOTE_RUNTIME_FILES.values():put(path,source_bytes(path))
     head=commit('synthetic optional quote component')
     with patch.object(B,'COST_QUOTE_RUNTIME_BASE',base):
         blob=B.cost_quote_runtime_component(repo,head)

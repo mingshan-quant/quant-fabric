@@ -16,8 +16,8 @@ import argparse,base64,gzip,importlib.util,json,os,sys,tempfile,unittest
 HERE=Path(__file__).resolve().parent
 ap=argparse.ArgumentParser();ap.add_argument('--repo',type=Path,default=HERE.parent);ap.add_argument('--overlay',type=Path)
 args,rest=ap.parse_known_args();sys.argv=[sys.argv[0],*rest];sys.dont_write_bytecode=True
-RUNTIME=args.overlay or args.repo/'producer/windows_runtime'
-sys.path[:0]=[str(RUNTIME/'producer'),str(args.repo/'producer/windows_runtime/producer'),str(args.repo/'producer'),str(args.repo)]
+RUNTIME=args.overlay or (args.repo / ("core" if (args.repo / "core").is_dir() else "producer/windows_runtime"))
+sys.path[:0]=[str(RUNTIME/'producer'),str((args.repo / ("core" if (args.repo / "core").is_dir() else "producer/windows_runtime")) / 'producer'),str(args.repo/'producer'),str(args.repo)]
 import cost_application_proposal_v1 as M
 import cost_application_preparer_v1 as Prep
 import cost_application_target_v1 as T

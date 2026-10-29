@@ -6,7 +6,7 @@ import ast,copy,hashlib,importlib.util,json,os,shutil,subprocess,sys,tempfile,ty
 from pathlib import Path
 from unittest.mock import patch
 W=Path(__file__).resolve().parents[1]
-RUNTIME=W/'producer/windows_runtime/producer'
+RUNTIME=(W / ("core" if (W / "core").is_dir() else "producer/windows_runtime")) / 'producer'
 sys.path[:0]=[str(RUNTIME),str(W/'producer'),str(W)]
 import contract_v1
 import supply_core as S

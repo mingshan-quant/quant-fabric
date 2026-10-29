@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys,tempfile,unittest
 from unittest.mock import patch
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"producer/windows_runtime/producer"))
+sys.path.insert(0,str((Path(__file__).resolve().parents[1] / ("core" if (Path(__file__).resolve().parents[1] / "core").is_dir() else "producer/windows_runtime")) / 'producer'))
 import loop as L
 import supply_core as S
 import input_versions as I

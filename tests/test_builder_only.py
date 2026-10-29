@@ -624,7 +624,7 @@ class Poststop675CertificateTests(unittest.TestCase):
    self.protected_calls.append(str(path));raw=Path(path).read_bytes();need(len(raw)<=cap,'cap')
    if pin is not None:need(Q.pin(raw)==pin,'pin')
    return raw
-  self.p=SimpleNamespace(WARM_PACKAGE=Q.PACKAGE,protected=protected,need=need,parse=Q.parse,canonical=Q.canonical,post_bytes=lambda v:Q.canonical(v)+b'\n',sha=lambda v:hashlib.sha256(v).hexdigest(),_pin_row=lambda v:need(set(v)=={'bytes','sha256'},'pinrow'),utc=lambda s:datetime.fromisoformat(s),now=lambda:datetime(2026,10,28,tzinfo=timezone.utc))
+  self.p=SimpleNamespace(WARM_PACKAGE=Q.PACKAGE,protected=protected,need=need,parse=Q.parse,canonical=Q.canonical,post_bytes=lambda v:Q.canonical(v)+b'\n',sha=lambda v:hashlib.sha256(v).hexdigest(),_pin_row=lambda v:need(set(v)=={'bytes','sha256'},'pinrow'),utc=lambda s:datetime.fromisoformat(s),now=lambda:self.observation_time)
   current={};physical={}
   for i in range(17):
    path=self.base/(str(i)+'.db');path.write_bytes(b'data'+str(i).encode());s=path.stat();current[str(path)]=Q.pin(path.read_bytes());physical[str(path)]={'':dict(current[str(path)],exists=True,dev=s.st_dev,inode=s.st_ino,mtime_ns=s.st_mtime_ns,ctime_ns=s.st_ctime_ns),'-wal':{'exists':False},'-shm':{'exists':False},'-journal':{'exists':False}}
@@ -666,7 +666,9 @@ class Poststop675CertificateTests(unittest.TestCase):
    for name,value in self.meta.items():trajectory.append({'path':name,'phase':phase,'observed_ns':time.time_ns(),'value':dict(value)})
   self.meta_pin=Q.pin(b'synthetic fixed metadata693')
   self.doc['metadata_compatibility']={'kind':'EXACT_TEN_FORWARD_METADATA_NOT_RETROACTIVE_PROTECTION','basis693':self.meta_pin,'origin':'UNKNOWN','trajectory':trajectory,'prior690':prior690}
-  self.doc['observed_at']=datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
+  # One fixture clock bounds both current filesystem observations and the certificate.
+  self.observation_time=datetime.now(timezone.utc)
+  self.doc['observed_at']=self.observation_time.isoformat().replace('+00:00','Z')
   self.write(self.work/'POSTSTOP_COMPLETION.json',self.doc)
   stack=contextlib.ExitStack();self.addCleanup(stack.close)
   # Legacy fixture models only the original ten; new four-reader facts are

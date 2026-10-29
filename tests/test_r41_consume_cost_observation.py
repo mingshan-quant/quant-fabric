@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'producer/windows_runtime/producer'))
+sys.path.insert(0, str((ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer'))
 import consume_cost_observation as R
 import cost_feedback_v1 as F
 import supply_core as S
@@ -243,7 +243,7 @@ class CostReception(unittest.TestCase):
                   'import consume_cost_observation as R;print(json.dumps(R.consume(sys.argv[2])))')
         with R.S.lock(self.root / 'state/cost_feedback.lock', wait=False):
             result = subprocess.run([sys.executable, '-B', '-c', script,
-                str(ROOT / 'producer/windows_runtime/producer'), str(self.root)],
+                str((ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer'), str(self.root)],
                 check=True, capture_output=True, text=True, timeout=15)
         self.assertEqual(json.loads(result.stdout)['state'], 'COST_BRANCH_WAIT')
         self.assertEqual(self.files(R.SOURCES), []); self.assert_old_unchanged()

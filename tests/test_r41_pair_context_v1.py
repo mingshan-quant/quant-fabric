@@ -24,9 +24,9 @@ def module(name, path):
     return value
 
 
-P = module("pair_context_candidate", ROOT / "producer/windows_runtime/producer/pair_context_v1.py")
-S = module("pair_context_original_supply", REF / "producer/windows_runtime/producer/supply_core.py")
-H = module("pair_context_original_history", REF / "producer/windows_runtime/producer/historical_research_v1.py")
+P = module("pair_context_candidate", (ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer/pair_context_v1.py')
+S = module("pair_context_original_supply", (REF / ("core" if (REF / "core").is_dir() else "producer/windows_runtime")) / 'producer/supply_core.py')
+H = module("pair_context_original_history", (REF / ("core" if (REF / "core").is_dir() else "producer/windows_runtime")) / 'producer/historical_research_v1.py')
 
 
 class PairContext(unittest.TestCase):
@@ -106,7 +106,7 @@ class PairContext(unittest.TestCase):
 
     def test_original_selected_data_outputs_are_accepted_without_budget_activation(self):
         with tempfile.TemporaryDirectory() as temp, patch.dict(sys.modules, {"supply_core": S, "historical_research_v1": H}):
-            R = module("pair_original_history_runtime", REF / "producer/windows_runtime/producer/history_runtime.py")
+            R = module("pair_original_history_runtime", (REF / ("core" if (REF / "core").is_dir() else "producer/windows_runtime")) / 'producer/history_runtime.py')
             root = Path(temp); base = root / "futures"; base.mkdir()
             pair = H.PAIRS[1]; expected = {}
             for name, raw in self.payloads[pair].items():
@@ -155,7 +155,7 @@ class PairContext(unittest.TestCase):
     def test_existing_default_resolver_keeps_btc_and_unpublished_new_ref_rejects(self):
         with tempfile.TemporaryDirectory() as temp, patch.dict(sys.modules,
                 {"supply_core": S, "historical_research_v1": H, "pair_context_v1": P}):
-            I = module("pair_original_input_versions", REF / "producer/windows_runtime/producer/input_versions.py")
+            I = module("pair_original_input_versions", (REF / ("core" if (REF / "core").is_dir() else "producer/windows_runtime")) / 'producer/input_versions.py')
             root = Path(temp); (root/"config").mkdir(); (root/"freeze").mkdir(); (root/"old/futures").mkdir(parents=True)
             cfg = deepcopy(self.config); cfg["datadir"] = str(root/"old")
             S.atomic(root/"config/qfthin_bt.json", cfg); S.atomic(root/"freeze/rules.json", self.rules)

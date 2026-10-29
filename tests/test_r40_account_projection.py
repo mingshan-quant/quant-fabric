@@ -89,7 +89,7 @@ class AccountProjection(Fixtures, unittest.TestCase):
 
     def test_actual_projection_to_board_cannot_paint_unknown_scope_green(self):
         self.reserve(state="UNKNOWN")
-        spec = importlib.util.spec_from_file_location("account_projection_board_adapter", BASE / "producer/windows_runtime/dashboard/view_contract.py")
+        spec = importlib.util.spec_from_file_location("account_projection_board_adapter", (BASE / ("core" if (BASE / "core").is_dir() else "producer/windows_runtime")) / 'dashboard/view_contract.py')
         view = importlib.util.module_from_spec(spec); spec.loader.exec_module(view)
         snapshot = self.read()
         effective = view.current_execution(snapshot, NOW)

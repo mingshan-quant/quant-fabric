@@ -1,7 +1,7 @@
 """Malformed retained feedback must hold qualification without breaking supply."""
 from pathlib import Path
 import sys,tempfile,unittest
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'producer/windows_runtime/producer'))
+sys.path.insert(0,str((Path(__file__).resolve().parents[1] / ("core" if (Path(__file__).resolve().parents[1] / "core").is_dir() else "producer/windows_runtime")) / 'producer'))
 import supply_core as S
 
 class RetainedStateGuard(unittest.TestCase):

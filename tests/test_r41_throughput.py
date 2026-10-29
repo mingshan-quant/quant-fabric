@@ -1,7 +1,7 @@
 import importlib.util
 from pathlib import Path
 import sys, unittest
-P=Path(__file__).resolve().parents[1]/"producer/windows_runtime/producer"
+P=(Path(__file__).resolve().parents[1] / ("core" if (Path(__file__).resolve().parents[1] / "core").is_dir() else "producer/windows_runtime")) / 'producer'
 sys.path.insert(0,str(P))
 import throughput
 class Throughput(unittest.TestCase):

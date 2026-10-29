@@ -5,7 +5,7 @@ import sys
 import unittest
 
 ROOT=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(ROOT/'tests'),str(ROOT/'producer/windows_runtime/producer'),str(ROOT/'producer'),str(ROOT)]
+sys.path[:0]=[str(ROOT/'tests'),str((ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer'),str(ROOT/'producer'),str(ROOT)]
 import test_r41_pair_context_runtime as T
 S,H,C=T.S,T.H,T.C
 

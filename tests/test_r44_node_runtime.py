@@ -37,7 +37,7 @@ class Node(unittest.TestCase):
  def source_fixture(self):
   for n in N.SOURCE_FILES:
    p=self.r/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes((HERE/n).read_bytes()if (HERE/n).is_file()else b'# bounded synthetic source\n')
-  p=self.r/'producer/windows_runtime/producer/loop.py';p.parent.mkdir(parents=True,exist_ok=True);p.write_text('# synthetic loop\n')
+  p=self.r/N.SOURCE_DIRS[0]/'loop.py';p.parent.mkdir(parents=True,exist_ok=True);p.write_text('# synthetic loop\n')
   self.git('init','-q');self.git('add','.');self.git('commit','-qm','fixed synthetic node install source');return self.git('rev-parse','HEAD')
  def test_fixed_installation_has_hashes_and_excludes_old_worker(self):
   commit=self.source_fixture();r=N.installation_plan(self.r,commit);self.assertEqual(r['installation'],'NOT_PERFORMED');self.assertIn('producer/loop.py',r['files']);self.assertFalse(any('214'in n or n.endswith(('.cmd','.vbs','.ps1'))for n in r['files']));self.assertTrue(all(len(v['sha256'])==64 for v in r['files'].values()))
@@ -52,7 +52,7 @@ class Node(unittest.TestCase):
  def test_original_loop_consumes_node_environment_and_keeps_default(self):
   # Execute only constant assignments from the real loop AST, never its main.
   import ast
-  tree=ast.parse((HERE/'producer/windows_runtime/producer/loop.py').read_text());assign=[n for n in tree.body if isinstance(n,ast.Assign)and any(isinstance(x,ast.Name)and x.id in ('ROOT','PY')for x in n.targets)];code=compile(ast.Module(body=assign,type_ignores=[]),'loop-constant-consumer','exec');env={'Path':Path,'os':os}
+  tree=ast.parse(((HERE / ("core" if (HERE / "core").is_dir() else "producer/windows_runtime")) / 'producer/loop.py').read_text());assign=[n for n in tree.body if isinstance(n,ast.Assign)and any(isinstance(x,ast.Name)and x.id in ('ROOT','PY')for x in n.targets)];code=compile(ast.Module(body=assign,type_ignores=[]),'loop-constant-consumer','exec');env={'Path':Path,'os':os}
   old={n:os.environ.get(n)for n in ('QF_THIN_ROOT','QF_THIN_PYTHON')}
   try:
    os.environ.update(QF_THIN_ROOT='/synthetic/qf',QF_THIN_PYTHON='/synthetic/ft9/python');exec(code,env);self.assertEqual(str(env['ROOT']),r'D:\qf_thin');self.assertEqual(env['PY'],'/synthetic/ft9/python');self.assertEqual(N.execution_plan(self.v)['argv'][-2],self.v['root'])
