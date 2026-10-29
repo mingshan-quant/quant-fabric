@@ -1,12 +1,16 @@
 # Captured-SHA shared resolver, Windows PowerShell5.1. Definitions only.
 # Existing fixed SYSTEM roots only; no install, GPO, account/service/FW operation.
 $script:R51ResolvedSystemModules=@{}
-function Assert-R51SystemSourcePath([string]$Path){
+function Get-R51SystemRoots {
+    # Parentheses are intentional: PowerShell comma binds inside the RHS of +.
+    $values=@(($PSHOME+'\Modules'),'C:\Program Files\WindowsPowerShell\Modules')
+    if($values.Count -ne 2 -or $values[0] -cne ($PSHOME+'\Modules') -or
+        $values[1] -cne 'C:\Program Files\WindowsPowerShell\Modules'){throw 'SYSTEM_ROOT_VALUES_INVALID'}
+    return $values
+}
+function Assert-R51TrustedWindowsFileSystem([string]$Path){
     $full=[IO.Path]::GetFullPath($Path)
-    $roots=@($PSHOME+'\Modules','C:\Program Files\WindowsPowerShell\Modules')
-    $inside=$false
-    foreach($root in $roots){if($full.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase)){$inside=$true}}
-    if(-not $inside){throw 'MODULE_PATH_NOT_FIXED_SYSTEM_ROOT'}
+    $roots=Get-R51SystemRoots
     $trusted=@('S-1-5-18','S-1-5-32-544','S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
     $write=[Security.AccessControl.FileSystemRights]::Write -bor [Security.AccessControl.FileSystemRights]::Delete -bor
        [Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles -bor [Security.AccessControl.FileSystemRights]::ChangePermissions -bor
@@ -40,6 +44,41 @@ function Assert-R51SystemSourcePath([string]$Path){
         if($dir){$item=$item.Parent}else{$item=$item.Directory}
     }
 }
+function Assert-R51SystemSourcePath([string]$Path){
+    $full=[IO.Path]::GetFullPath($Path);$inside=$false
+    foreach($root in (Get-R51SystemRoots)){
+        if($full.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase)){$inside=$true}
+    }
+    if(-not $inside){throw 'MODULE_PATH_NOT_FIXED_SYSTEM_ROOT'}
+    Assert-R51TrustedWindowsFileSystem $full
+}
+function Assert-R51ExactCimBinding([string]$ModuleName,[string]$ModulePath,[string]$ModuleType,
+    [string]$CommandType,[string]$CommandModuleName,[string]$AssemblyPath){
+    $exact='C:\Windows\Microsoft.Net\assembly\GAC_MSIL\Microsoft.Management.Infrastructure.CimCmdlets\v4.0_1.0.0.0__31bf3856ad364e35\Microsoft.Management.Infrastructure.CimCmdlets.dll'
+    if($ModuleName -ine 'CimCmdlets' -or $ModuleType -cne 'Binary' -or $CommandType -cne 'Cmdlet' -or
+        $CommandModuleName -ine 'CimCmdlets' -or
+        -not [string]::Equals($ModulePath,$exact,[StringComparison]::OrdinalIgnoreCase) -or
+        -not [string]::Equals($AssemblyPath,$exact,[StringComparison]::OrdinalIgnoreCase)){
+        throw 'CIM_IMPLEMENTATION_BINDING_NOT_EXACT'
+    }
+}
+function Assert-R51LoadedModuleSource($Module){
+    $path=[IO.Path]::GetFullPath([string]$Module.Path);$normal=$false
+    foreach($root in (Get-R51SystemRoots)){
+        if($path.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase)){$normal=$true}
+    }
+    if($normal){Assert-R51SystemSourcePath $path;return}
+    # This is NOT a discovery root or a general GAC allowance. Only the exact
+    # existing CimCmdlets binary and its qualified real cmdlet binding qualify.
+    $exact='C:\Windows\Microsoft.Net\assembly\GAC_MSIL\Microsoft.Management.Infrastructure.CimCmdlets\v4.0_1.0.0.0__31bf3856ad364e35\Microsoft.Management.Infrastructure.CimCmdlets.dll'
+    if($Module.Name -ine 'CimCmdlets' -or [string]$Module.ModuleType -cne 'Binary' -or
+      -not [string]::Equals($path,$exact,[StringComparison]::OrdinalIgnoreCase)){throw 'LOADED_MODULE_OUTSIDE_FIXED_SYSTEM_SOURCES'}
+    $c=@(Microsoft.PowerShell.Core\Get-Command 'CimCmdlets\Get-CimInstance' -ErrorAction Stop)
+    if($c.Count -ne 1 -or $c[0].CommandType -ne [Management.Automation.CommandTypes]::Cmdlet -or
+       $null -eq $c[0].ImplementingType){throw 'LOADED_MODULE_OUTSIDE_FIXED_SYSTEM_SOURCES'}
+    Assert-R51ExactCimBinding $Module.Name $path ([string]$Module.ModuleType) ([string]$c[0].CommandType) $c[0].ModuleName $c[0].ImplementingType.Assembly.Location
+    Assert-R51TrustedWindowsFileSystem $path
+}
 function Read-R51SystemManifest([string]$Path){
     Assert-R51SystemSourcePath $Path
     $stream=[IO.File]::Open($Path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
@@ -72,7 +111,7 @@ function Resolve-R51SystemModuleManifest([string]$Name){
         if((Read-R51SystemManifest $old.path) -cne $old.sha256){throw 'SYSTEM_MODULE_CHANGED_DURING_ATTEMPT'}
         return [string]$old.path
     }
-    $roots=@($PSHOME+'\Modules','C:\Program Files\WindowsPowerShell\Modules')
+    $roots=Get-R51SystemRoots
     $candidates=@();$index=0
     foreach($root in $roots){
         $moduleBase=$root+'\'+$Name
@@ -101,7 +140,10 @@ function Resolve-R51SystemModuleManifest([string]$Name){
         }
         $index++
     }
-    $selected=Select-R51SystemModuleCandidate $candidates
+    try{$selected=Select-R51SystemModuleCandidate $candidates}catch{
+        if($_.Exception.Message -ceq 'SYSTEM_MODULE_NOT_AVAILABLE_IN_TRUSTED_ROOTS'){throw ('SYSTEM_MODULE_NOT_AVAILABLE_'+$Name)}
+        throw
+    }
     $script:R51ResolvedSystemModules[$Name]=$selected
     return [string]$selected.path
 }

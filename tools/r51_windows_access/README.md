@@ -8,7 +8,7 @@ The existing workflow pins the complete manifest, checks ten captured source
 lengths/hashes and parses the same UTF-8 bytes in PowerShell 5.1. It compiles
 three literal C# blocks and exercises selectors, expiry, synthetic SDDL, raw CIM
 UInt16 status/GPO predicates and inert recovery-action isolation. The expected
-63 cases are a source assertion until this new candidate actually runs. Earlier
+70 cases are a source assertion until this new candidate actually runs. Earlier
 PR108's 47 cases and 622 type resolutions do not transfer to these changed bytes.
 
 An incorrect manifest must be refused. The separate firewall sampler reads only
@@ -26,3 +26,11 @@ under version directory 1.0.0.0. The shared captured-SHA resolver now examines
 only the two fixed system module roots, checks source owners/ACLs and caches
 one selected absolute path/hash. Five pure selection cases cover version and
 root priority, ambiguity and missing sources. This new cut has not run yet.
+
+Native metadata then proved that every manifest is inside those fixed roots.
+The first resolver used an ambiguous comma/addition expression, now replaced
+by an explicit two-element function with an actual-value fixture. A separate
+loaded-module rule permits only the evidenced CimCmdlets GAC DLL with its exact
+module/type/implementing-assembly binding and trusted filesystem checks; it
+does not add a discovery root. Six binding fixtures reject altered identities.
+The new source is pending native execution and complete production review.

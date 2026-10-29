@@ -14,7 +14,7 @@ try{
 }finally{$f.Dispose()}
 $hash=[Security.Cryptography.SHA256]::Create()
 try{$digest=([BitConverter]::ToString($hash.ComputeHash($raw))).Replace('-','').ToLowerInvariant()}finally{$hash.Dispose()}
-if($digest -cne '2f4d2fbf53398919f0e8c0eca4dc6c9f7388346dcb35cb68085a2f489e8e3cdc'){throw 'FIXED_RESOLVER_SOURCE_CHANGED'}
+if($digest -cne '124dfb9dfb53d5323b84ba2b97735eed9f401b275d6e5b736abefef858b8eaa3'){throw 'FIXED_RESOLVER_SOURCE_CHANGED'}
 . ([scriptblock]::Create(([Text.UTF8Encoding]::new($false,$true)).GetString($raw)))
 # Bootstrap JSON formatting from an actual available system Utility path, not a
 # guessed flat manifest. This discovery never imports LocalAccounts or invokes it.
@@ -28,7 +28,7 @@ Microsoft.PowerShell.Core\Import-Module $utility.Path -Force
 $result=@{schema='qf.r51.system-module-layout-readonly.v1';utc=[datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ');
  ps_version=$PSVersionTable.PSVersion.ToString();os_version=[Environment]::OSVersion.Version.ToString();
  pshome=$PSHOME;process64=[Environment]::Is64BitProcess;declared_scope='READONLY_SYSTEM_LAYOUT_NOT_INSTRUMENTED';modules=@()}
-$roots=@($PSHOME+'\Modules','C:\Program Files\WindowsPowerShell\Modules')
+$roots=Get-R51SystemRoots
 foreach($name in @('Microsoft.PowerShell.LocalAccounts','Microsoft.PowerShell.Utility','Microsoft.PowerShell.Management',
  'Microsoft.PowerShell.Security','CimCmdlets','NetConnection','NetTCPIP','NetSecurity','Dism')){
  $row=@{name=$name;list_available=@();system_directories=@()}

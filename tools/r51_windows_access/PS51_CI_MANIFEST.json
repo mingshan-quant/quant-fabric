@@ -1,6 +1,6 @@
 {
   "schema": "qf.r51.windows-r2-readonly-ps51-ci-source.v1",
-  "state": "R2M1_MODULE_LAYOUT_CANDIDATE_NOT_ADOPTED",
+  "state": "R2M2_ROOTS_EXPRESSION_EXACT_CIM_BINDING_CANDIDATE_NOT_ADOPTED",
   "files": [
     {
       "path": "inspect_windows.ps1",
@@ -9,58 +9,61 @@
     },
     {
       "path": "read_only.ps1",
-      "bytes": 17302,
-      "sha256": "2cbf95fa50e74b2f7c23b57f466231594348c63bb2f3011c12890773038477a2"
+      "bytes": 17419,
+      "sha256": "8a7b6380d1813c92b426a322a4ad8af304fd1ef72ae2226d816a4734b9d283df"
     },
     {
       "path": "read_prepared_host.ps1",
-      "bytes": 7972,
-      "sha256": "9f5b70626b72e43b33f7ccb78a7d889f497c99c3ba9bb71cd93047bc955532c9"
+      "bytes": 8089,
+      "sha256": "686f2fc58b6e1c1897a482a1dbc1caeb136b2339a07ce03692ad23e9c7a64225"
     },
     {
       "path": "bootstrap.ps1",
-      "bytes": 54986,
-      "sha256": "f88694a8080e64e6e9edd648533b280a9f58716e09bad548399320dc4455b8d5"
+      "bytes": 54589,
+      "sha256": "e468a247f7de6ff0f44c04670efad6c562795483d79fee86fa7172690921cbaa"
     },
     {
       "path": "owner_loader.ps1",
       "bytes": 1835,
-      "sha256": "3008b0a868bb291aa7dffed36ac0f177eb47849bba686ab91e8d311a2ba9ea6b"
+      "sha256": "db5d278d5a0b871c1947824216ce4731e79ab98b73ac7ca5a519aa6aad3e88f8"
     },
     {
       "path": "windows_readonly_precheck.ps1",
-      "bytes": 9445,
-      "sha256": "5f9464e7fac7ebea40788e5415b8881820674c6f9c9d5021a9555f718a97201b"
+      "bytes": 9562,
+      "sha256": "19a1fd62df74a0d34c1230da0833b24920c624f7996c1efb596075aa4f12de93"
     },
     {
       "path": "sample_firewall_metadata.ps1",
-      "bytes": 5690,
-      "sha256": "6d68b20e2d6c550907e14d3a730aa1ecae1d69fedef2c562f802bc95d8a7274b"
+      "bytes": 5807,
+      "sha256": "b9fd4668d27cf9ea9c024627342de89e86ca6726146465903dde2f6c0f8bd49d"
     },
     {
       "path": "system_module_resolver.ps1",
-      "bytes": 7105,
-      "sha256": "2f4d2fbf53398919f0e8c0eca4dc6c9f7388346dcb35cb68085a2f489e8e3cdc"
+      "bytes": 9861,
+      "sha256": "124dfb9dfb53d5323b84ba2b97735eed9f401b275d6e5b736abefef858b8eaa3"
     },
     {
       "path": "sample_system_module_metadata.ps1",
-      "bytes": 4134,
-      "sha256": "de98e36234075d591b2a56fb8ce1f6fd4601f7c79a8e0d432c966f46d7812cec"
+      "bytes": 4086,
+      "sha256": "e1bdbe576d164c58e6032dbdaa1dd04331a86c8b54f12e95017e61165866f557"
     },
     {
       "path": "test_windows_readonly.ps1",
-      "bytes": 17294,
-      "sha256": "634493b5a8a1b2a87d9200b7f230253f869ec08b3d89daaf0707b623154b17e1"
+      "bytes": 19652,
+      "sha256": "c546a4c9a649e7c32652475631f13323dcece8c6d4e45b18027328ef8158a5c6"
     }
   ],
   "entry": "test_windows_readonly.ps1",
-  "expected_pure_cases": 63,
+  "expected_pure_cases": 70,
   "expected_ast_inputs": 10,
   "expected_csharp_compiles": 3,
-  "additional_scope": "Fixed system module path/ACL/metadata selection. No installation/feature/account/service/FW/signer operation invoked.",
-  "actual_system_layout_evidence": "PR109064701 server26100:LocalAccounts1.0.0.0 versioned manifest, Dism/NetSecurity flat; full log17023/39afb3f7",
-  "prior_failure": "PR109922c flatLocalAccounts manifest path absent;13269/6c553fee preserved",
   "runtime": "NOT_RUN_THIS_SOURCE",
-  "target_native_install_firewall_acl_ssh_signing": "NOT_RUN",
-  "resolver": "Shared source captured SHA;PSHOME Modules and fixedProgramFiles WindowsPowerShell Modules only;no userPSModulePath expansion;freeze selected absolute path/SHA once per process"
+  "target_native_install_acl_fw_ssh_signing": "NOT_RUN",
+  "changes": [
+    "Explicit two-element system roots with Count2/exactvalue fixture; no GAC discovery",
+    "NoCandidate failure includes fixed moduleName",
+    "One exact empirically proven CimCmdlets GAC implementation binding; qualified real binaryCmdlet ImplementingType.Assembly.Location equality and trusted ACL/no-reparse checks",
+    "CI emits GetModule-All Name/Path/ModuleType before validation and all qualified command origins; pure wrong-name/path/assembly/cmdlet-type/module-type negatives"
+  ],
+  "native_source": "acc4b4b1 moduleorigins12685/218c3780; oldad35/c7 failures preserved"
 }

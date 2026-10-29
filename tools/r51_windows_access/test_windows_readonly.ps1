@@ -56,6 +56,10 @@ $fixedModules=@('Microsoft.PowerShell.Utility','Microsoft.PowerShell.Management'
 foreach($module in $fixedModules){
  Microsoft.PowerShell.Core\Import-Module (Resolve-R51SystemModuleManifest $module) -Force
 }
+$loadedModuleRows=@(Microsoft.PowerShell.Core\Get-Module -All|ForEach-Object {@{name=$_.Name;path=$_.Path;module_type=[string]$_.ModuleType}})
+[Console]::Out.WriteLine('R51_IMPORTED_MODULES='+($loadedModuleRows|ConvertTo-Json -Depth 5 -Compress))
+foreach($loaded in @(Microsoft.PowerShell.Core\Get-Module -All)){Assert-R51LoadedModuleSource $loaded}
+$qualifiedOrigins=@()
 $qualifiedNames=@{}
 foreach($name in $names){
  $calls=@($asts[$name].FindAll({param($n) $n -is [Management.Automation.Language.CommandAst]},$true))
@@ -72,6 +76,13 @@ foreach($name in $names){
 foreach($command in $qualifiedNames.Keys){
  $resolved=@(Microsoft.PowerShell.Core\Get-Command -Name $command -ErrorAction Stop)
  if($resolved.Count -ne 1 -or $resolved[0].Source -ine $qualifiedNames[$command]){throw ('QUALIFIED_COMMAND_SOURCE_MISMATCH_'+$command)}
+ $actual=$resolved[0];$modulePath=$null;$assemblyPath=$null
+ if($null -ne $actual.Module){$modulePath=$actual.Module.Path}
+ $implementing=$actual.PSObject.Properties['ImplementingType']
+ if($null -ne $implementing -and $null -ne $implementing.Value){$assemblyPath=$implementing.Value.Assembly.Location}
+ $qualifiedOrigins+=@{name=$command;source=$actual.Source;module_name=$actual.ModuleName;module_path=$modulePath;
+   command_type=[string]$actual.CommandType;assembly_path=$assemblyPath}
+
 }
 foreach($command in @('Dism\Get-WindowsCapability','Dism\Add-WindowsCapability')){
  $info=Microsoft.PowerShell.Core\Get-Command $command
@@ -211,6 +222,18 @@ RecoveryStep 'service_stop' {[void]$journal.Add('service_stop')} $failures
 RecoveryStep 'account_disable' {[void]$journal.Add('account_disable')} $failures
 if(($journal -join ',') -cne 'service_stop,account_disable' -or $failures.Count -ne 1 -or
  $failures[0].step -cne 'guard'){throw 'RECOVERY_GUARD_ERROR_SKIPPED_STOP'};$pass++
+# Actual roots expression contract: catches comma/+ concatenation before lookup.
+$actualRoots=@(Get-R51SystemRoots)
+if($actualRoots.Count -ne 2 -or $actualRoots[0] -cne ($PSHOME+'\Modules') -or
+ $actualRoots[1] -cne 'C:\Program Files\WindowsPowerShell\Modules'){throw 'ACTUAL_ROOTS_EXPRESSION'};$pass++
+# Exact already-proven Cim implementation binding; no GAC search/assembly load.
+$exactCim='C:\Windows\Microsoft.Net\assembly\GAC_MSIL\Microsoft.Management.Infrastructure.CimCmdlets\v4.0_1.0.0.0__31bf3856ad364e35\Microsoft.Management.Infrastructure.CimCmdlets.dll'
+Assert-R51ExactCimBinding 'CimCmdlets' $exactCim 'Binary' 'Cmdlet' 'CimCmdlets' $exactCim;$pass++
+Denied {Assert-R51ExactCimBinding 'FakeCim' $exactCim 'Binary' 'Cmdlet' 'CimCmdlets' $exactCim} 'CIM_IMPLEMENTATION_BINDING_NOT_EXACT'
+Denied {Assert-R51ExactCimBinding 'CimCmdlets' ($exactCim+'.other') 'Binary' 'Cmdlet' 'CimCmdlets' $exactCim} 'CIM_IMPLEMENTATION_BINDING_NOT_EXACT'
+Denied {Assert-R51ExactCimBinding 'CimCmdlets' $exactCim 'Binary' 'Cmdlet' 'CimCmdlets' ($exactCim+'.other')} 'CIM_IMPLEMENTATION_BINDING_NOT_EXACT'
+Denied {Assert-R51ExactCimBinding 'CimCmdlets' $exactCim 'Binary' 'Function' 'CimCmdlets' $exactCim} 'CIM_IMPLEMENTATION_BINDING_NOT_EXACT'
+Denied {Assert-R51ExactCimBinding 'CimCmdlets' $exactCim 'Script' 'Cmdlet' 'CimCmdlets' $exactCim} 'CIM_IMPLEMENTATION_BINDING_NOT_EXACT'
 # Pure selection contract only: no OS file/module command invoked here.
 $c=@(@{path='C:\system\A\1.psd1';version='1.0.0.0';root_index=0},@{path='C:\system\A\2.psd1';version='2.0.0.0';root_index=0})
 if((Select-R51SystemModuleCandidate $c).version -cne '2.0.0.0'){throw 'VERSIONED_MODULE_SELECTION'};$pass++
@@ -219,12 +242,12 @@ if((Select-R51SystemModuleCandidate $c).root_index -ne 0){throw 'SYSTEM_ROOT_PRI
 Denied {Select-R51SystemModuleCandidate @()} 'SYSTEM_MODULE_NOT_AVAILABLE_IN_TRUSTED_ROOTS'
 Denied {Select-R51SystemModuleCandidate @(@{path='C:\system\a.psd1';version='1.0';root_index=0},@{path='C:\system\b.psd1';version='1.0';root_index=0})} 'SYSTEM_MODULE_SAME_VERSION_AMBIGUOUS'
 Denied {Resolve-R51SystemModuleManifest 'UnregisteredUserModule'} 'MODULE_NAME_NOT_FIXED'
-if($pass -ne 63 -or $compiled -ne 3 -or $names.Count -ne 10 -or $resolvedTypes -le 0){throw 'EXPECTED_TEST_COUNTS'}
+if($pass -ne 70 -or $compiled -ne 3 -or $names.Count -ne 10 -or $resolvedTypes -le 0){throw 'EXPECTED_TEST_COUNTS'}
 @{schema='qf.r51.windows-ps51-source-contract-test.v2';passed=$pass;script_parse_count=$names.Count;
     ps_version=$PSVersionTable.PSVersion.ToString();os_version=[Environment]::OSVersion.Version.ToString();
     is64bit=[Environment]::Is64BitProcess;opt='NOT_APPLICABLE_PS51';source_inputs=$sourceInputs;
     embedded_csharp_compile_count=$compiled;resolved_type_literal_count=$resolvedTypes;
-    system_module_selections=$script:R51ResolvedSystemModules;qualified_system_command_count=$qualifiedNames.Count;dism_scratch_parameter_metadata='PRESENT_NO_OPERATION_INVOKED';
+    system_module_roots=$actualRoots;imported_module_sources=$loadedModuleRows;qualified_command_origins=$qualifiedOrigins;system_module_selections=$script:R51ResolvedSystemModules;qualified_system_command_count=$qualifiedNames.Count;dism_scratch_parameter_metadata='PRESENT_NO_OPERATION_INVOKED';
     manifest_sha256=$manifestDigest;source_binding='MATCHED_BEFORE_PARSE_SAME_CAPTURED_BYTES';
     test_path_scope='PARSER_CSHARP_COMPILE_PURE_PREDICATES_AND_SDDL';
     installer_service_account_firewall_or_signer_entry_calls='NONE_BY_SOURCE_CONSTRUCTION_NOT_INSTRUMENTED';

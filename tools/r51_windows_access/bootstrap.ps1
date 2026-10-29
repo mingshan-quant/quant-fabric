@@ -6,14 +6,14 @@ $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 Set-StrictMode -Version Latest
 $Root='C:\ProgramData\QuantFabricR51'
-$Stage='D:\qf_thin\handoff\r51-windows-access-r2m1'
+$Stage='D:\qf_thin\handoff\r51-windows-access-r2m2'
 $OriginalSid='S-1-5-21-1699619911-1929483567-3757661427-1001'
 $Mini='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH+Sc5pAjg99chhYdzckU19VEuna35URFgZENxJS5r9p'
 $MiniFp='SHA256:So8U6mn/FbvXHdjHu2ixkXhdNXtAzQ0y5LVv4GRNsDI'
 $Sshd='C:\Windows\System32\OpenSSH\sshd.exe'
 $Keygen='C:\Windows\System32\OpenSSH\ssh-keygen.exe'
 $Config='C:\ProgramData\ssh\sshd_config'
-$WrapperPin='2cbf95fa50e74b2f7c23b57f466231594348c63bb2f3011c12890773038477a2'
+$WrapperPin='8a7b6380d1813c92b426a322a4ad8af304fd1ef72ae2226d816a4734b9d283df'
 $ConfigPin='b53b1882dc8ac834cab770d4476a3e320cb90f810539693c6f537e11710e8511'
 $script:R=$null
 $script:ReceiptPin=$null
@@ -30,11 +30,6 @@ $PSModuleAutoLoadingPreference='None'
 if($PSVersionTable.PSVersion.Major -ne 5 -or -not [Environment]::Is64BitProcess -or $PSHOME -ine 'C:\Windows\System32\WindowsPowerShell\v1.0'){throw 'WINDOWS_PS51_X64_REQUIRED'}
 if(-not (@([Environment]::GetCommandLineArgs()) -icontains '-NoProfile') -or
    -not (@([Environment]::GetCommandLineArgs()) -icontains '-NonInteractive')){throw 'CLEAN_NONINTERACTIVE_NOPROFILE_PROCESS_REQUIRED'}
-foreach($m in @(Microsoft.PowerShell.Core\Get-Module -All)){
- $path=[IO.Path]::GetFullPath([string]$m.Path)
- if(-not ($path.StartsWith($PSHOME+'\Modules\',[StringComparison]::OrdinalIgnoreCase) -or
-   $path.StartsWith('C:\Program Files\WindowsPowerShell\Modules\',[StringComparison]::OrdinalIgnoreCase))){throw 'LOADED_MODULE_OUTSIDE_SYSTEM_ROOT'}
-}
 $resolverPath=$(if([IO.File]::Exists($Root+'\system_module_resolver.ps1')){$Root+'\system_module_resolver.ps1'}else{$Stage+'\system_module_resolver.ps1'})
 $resolverFile=[IO.File]::Open($resolverPath,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
 try{
@@ -44,20 +39,17 @@ try{
 }finally{$resolverFile.Dispose()}
 $resolverHash=[Security.Cryptography.SHA256]::Create()
 try{$resolverDigest=([BitConverter]::ToString($resolverHash.ComputeHash($resolverRaw))).Replace('-','').ToLowerInvariant()}finally{$resolverHash.Dispose()}
-if($resolverDigest -cne '2f4d2fbf53398919f0e8c0eca4dc6c9f7388346dcb35cb68085a2f489e8e3cdc'){throw 'FIXED_SYSTEM_RESOLVER_CHANGED'}
+if($resolverDigest -cne '124dfb9dfb53d5323b84ba2b97735eed9f401b275d6e5b736abefef858b8eaa3'){throw 'FIXED_SYSTEM_RESOLVER_CHANGED'}
 . ([scriptblock]::Create(([Text.UTF8Encoding]::new($false,$true)).GetString($resolverRaw)))
-foreach($name in @('Assert-R51SystemSourcePath','Read-R51SystemManifest','Select-R51SystemModuleCandidate','Resolve-R51SystemModuleManifest')){
+foreach($name in @('Get-R51SystemRoots','Assert-R51TrustedWindowsFileSystem','Assert-R51SystemSourcePath','Assert-R51ExactCimBinding','Assert-R51LoadedModuleSource','Read-R51SystemManifest','Select-R51SystemModuleCandidate','Resolve-R51SystemModuleManifest')){
  if($null -ne $ExecutionContext.SessionState.InvokeCommand.GetCommand($name,[Management.Automation.CommandTypes]::Alias)){throw 'SYSTEM_RESOLVER_ALIAS_SHADOW'}
 }
+foreach($m in @(Microsoft.PowerShell.Core\Get-Module -All)){Assert-R51LoadedModuleSource $m}
 foreach($module in @('Microsoft.PowerShell.Utility','Microsoft.PowerShell.Management','Microsoft.PowerShell.Security',
  'CimCmdlets','NetSecurity','NetTCPIP','NetConnection','Microsoft.PowerShell.LocalAccounts','Dism')){
  Microsoft.PowerShell.Core\Import-Module (Resolve-R51SystemModuleManifest $module) -Force
 }
-foreach($m in @(Microsoft.PowerShell.Core\Get-Module -All)){
- $path=[IO.Path]::GetFullPath([string]$m.Path)
- if(-not ($path.StartsWith($PSHOME+'\Modules\',[StringComparison]::OrdinalIgnoreCase) -or
-   $path.StartsWith('C:\Program Files\WindowsPowerShell\Modules\',[StringComparison]::OrdinalIgnoreCase))){throw 'LOADED_MODULE_OUTSIDE_SYSTEM_ROOT'}
-}
+foreach($m in @(Microsoft.PowerShell.Core\Get-Module -All)){Assert-R51LoadedModuleSource $m}
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
 function Need([bool]$ok,[string]$why){if(-not $ok){throw $why}}
 function Stamp {return [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')}

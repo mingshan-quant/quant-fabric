@@ -13,9 +13,9 @@ try{
 }finally{$resolverFile.Dispose()}
 $resolverHash=[Security.Cryptography.SHA256]::Create()
 try{$resolverDigest=([BitConverter]::ToString($resolverHash.ComputeHash($resolverRaw))).Replace('-','').ToLowerInvariant()}finally{$resolverHash.Dispose()}
-if($resolverDigest -cne '2f4d2fbf53398919f0e8c0eca4dc6c9f7388346dcb35cb68085a2f489e8e3cdc'){throw 'FIXED_SYSTEM_RESOLVER_CHANGED'}
+if($resolverDigest -cne '124dfb9dfb53d5323b84ba2b97735eed9f401b275d6e5b736abefef858b8eaa3'){throw 'FIXED_SYSTEM_RESOLVER_CHANGED'}
 . ([scriptblock]::Create(([Text.UTF8Encoding]::new($false,$true)).GetString($resolverRaw)))
-foreach($name in @('Assert-R51SystemSourcePath','Read-R51SystemManifest','Select-R51SystemModuleCandidate','Resolve-R51SystemModuleManifest')){
+foreach($name in @('Get-R51SystemRoots','Assert-R51TrustedWindowsFileSystem','Assert-R51SystemSourcePath','Assert-R51ExactCimBinding','Assert-R51LoadedModuleSource','Read-R51SystemManifest','Select-R51SystemModuleCandidate','Resolve-R51SystemModuleManifest')){
  if($null -ne $ExecutionContext.SessionState.InvokeCommand.GetCommand($name,[Management.Automation.CommandTypes]::Alias)){throw 'SYSTEM_RESOLVER_ALIAS_SHADOW'}
 }
 foreach($module in @('Microsoft.PowerShell.Utility')){
