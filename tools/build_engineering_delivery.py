@@ -117,6 +117,8 @@ def feedback_state_component(repo, commit):
                                        cwd=repo, input=data, stderr=subprocess.PIPE)
     if git("cat-file", "-t", commit).strip() != b"commit":
         raise ValueError("feedback_component_commit_object_required")
+    if _portable_template(repo, commit):
+        return _portable_auxiliary_component(repo, commit, "feedback_state_v1")
     source = "producer/windows_runtime/producer/feedback_state.py"
     target = "producer/feedback_state.py"
     tree = git("ls-tree", "--full-tree", "-z", commit, "--", source)
@@ -170,6 +172,8 @@ def history_runtime_component(repo, commit):
                                        cwd=repo, input=data, stderr=subprocess.PIPE)
     if git("cat-file", "-t", commit).strip() != b"commit":
         raise ValueError("history_component_commit_object_required")
+    if _portable_template(repo, commit):
+        return _portable_auxiliary_component(repo, commit, "history_runtime_v1")
     targets = ("producer/input_versions.py", "producer/history_runtime.py",
                "producer/historical_research_v1.py")
     files, pins = {}, {}
@@ -243,9 +247,12 @@ def continuing_runtime_component(repo, commit):
     def git(*args):
         return subprocess.check_output(["git", "--no-replace-objects", *args],
                                        cwd=repo, stderr=subprocess.PIPE)
-    for identity in (commit, CONTINUING_RUNTIME_BASE):
-        if git("cat-file", "-t", identity).strip() != b"commit":
-            raise ValueError("continuing_component_commit_required")
+    if git("cat-file", "-t", commit).strip() != b"commit":
+        raise ValueError("continuing_component_commit_required")
+    if _portable_template(repo, commit):
+        return _portable_auxiliary_component(repo, commit, "continuing_runtime_v1")
+    if git("cat-file", "-t", CONTINUING_RUNTIME_BASE).strip() != b"commit":
+        raise ValueError("continuing_component_commit_required")
     files, pins = {}, {}
     for target in CONTINUING_RUNTIME_TARGETS:
         source = "producer/windows_runtime/" + target
@@ -480,9 +487,12 @@ def _bounded_runtime_component(repo, commit, *, kind):
     def git(*args):
         return subprocess.check_output(["git", "--no-replace-objects", *args],
                                        cwd=repo, stderr=subprocess.PIPE)
-    for identity in (commit, base):
-        if git("cat-file", "-t", identity).strip() != b"commit":
-            raise ValueError("runtime_component_commit_required")
+    if git("cat-file", "-t", commit).strip() != b"commit":
+        raise ValueError("runtime_component_commit_required")
+    if _portable_template(repo, commit):
+        return _portable_auxiliary_component(repo, commit, kind)
+    if git("cat-file", "-t", base).strip() != b"commit":
+        raise ValueError("runtime_component_commit_required")
     if subprocess.run(["git", "--no-replace-objects", "merge-base", "--is-ancestor", base, commit],
                       cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.PIPE).returncode:
         raise ValueError("runtime_component_base_not_ancestor")
@@ -673,6 +683,109 @@ COST_APPLICATION_UNCHANGED = {
 }
 
 
+# R51 changes only the fixed source layout. Legacy mappings remain literal so
+# rebuilding an old commit cannot relabel or rewrite its original release.
+PORTABLE_COST_APPLICATION_RELEASE_KIND = "R51_PORTABLE_SOURCE_LAYOUT_V1"
+PORTABLE_COST_APPLICATION_MAPS = {
+    kind: {target: path.replace("producer/windows_runtime/", "core/", 1)
+           for target, path in mapping.items()
+           if not target.endswith((".cmd", ".vbs"))}
+    for kind, mapping in COST_APPLICATION_MAPS.items()
+}
+# Namespace imports change this dependency's bytes. It therefore travels in
+# the paired CAS package; it must never be asserted unchanged on the new node.
+PORTABLE_COST_APPLICATION_MAPS["paired"]["producer/l0_downstream_selector_v2.py"] = "producer/l0_downstream_selector_v2.py"
+PORTABLE_COST_APPLICATION_UNCHANGED = {
+    target: path.replace("producer/windows_runtime/", "core/", 1)
+    for target, path in COST_APPLICATION_UNCHANGED.items()
+    if target != "producer/l0_downstream_selector_v2.py"
+}
+PORTABLE_RELEASE_FLAGS = {
+    "target_node": "mac-mini",
+    "stage": "SOURCE_LAYOUT_READY_NOT_RUNTIME_ACCEPTED",
+    "windows_startup_adapters_included": False,
+    "windows_whole_upgrade_supported": False,
+    "absent_members_policy": "LEAVE_UNMENTIONED_FILES_UNCHANGED",
+}
+PORTABLE_AUXILIARY_COMPONENTS = {
+    "feedback_state_v1": (FEEDBACK_STATE_COMPONENT_ARTIFACT, ("producer/feedback_state.py",)),
+    "history_runtime_v1": (HISTORY_RUNTIME_COMPONENT_ARTIFACT, (
+        "producer/input_versions.py", "producer/history_runtime.py", "producer/historical_research_v1.py")),
+    "continuing_runtime_v1": (CONTINUING_RUNTIME_ARTIFACT, CONTINUING_RUNTIME_TARGETS),
+    "state_runtime_v1": (STATE_RUNTIME_ARTIFACT, tuple(STATE_RUNTIME_FILES)),
+    "l0_downstream_runtime_v1": (L0_DOWNSTREAM_RUNTIME_ARTIFACT, tuple(L0_DOWNSTREAM_RUNTIME_FILES)),
+    "cost_quote_runtime_v2": (COST_QUOTE_RUNTIME_ARTIFACT, tuple(COST_QUOTE_RUNTIME_FILES)),
+}
+PORTABLE_BOARD_SOURCES = {
+    "dashboard/board.py": "core/dashboard/board.py",
+    "dashboard/view_contract.py": "core/dashboard/view_contract.py",
+    "dashboard/PIPELINE.md": "PIPELINE.md",
+}
+
+
+
+def _cost_application_layout(release_kind):
+    if release_kind == COST_APPLICATION_RELEASE_KIND:
+        return COST_APPLICATION_MAPS, COST_APPLICATION_UNCHANGED, {
+            "ADOPTION.md": "producer/windows_runtime/README.md",
+            "STARTUP_ADOPTION.json": "producer/windows_runtime/STARTUP_ADOPTION.json"}
+    if release_kind == PORTABLE_COST_APPLICATION_RELEASE_KIND:
+        return PORTABLE_COST_APPLICATION_MAPS, PORTABLE_COST_APPLICATION_UNCHANGED, {
+            "ADOPTION.md": "core/README.md"}
+    raise ValueError("cost_application_fixed_release_kind")
+
+
+def _portable_template(repo, commit):
+    value = _cost_application_template(repo, commit)
+    return value if value and value["core_release_kind"] == PORTABLE_COST_APPLICATION_RELEASE_KIND else None
+
+
+def _portable_auxiliary_component(repo, commit, kind):
+    """Existing named artifacts, new-layout source custody only.
+
+    No historical Windows CAS claim is inferred for these auxiliary bundles.
+    The full Mini source manifest supplies their exact dependency closure.
+    """
+    if kind not in PORTABLE_AUXILIARY_COMPONENTS:
+        raise ValueError("portable_component_fixed_kind")
+    # Validate the whole release's declared source hashes and transitive pins.
+    _cost_application_component(repo, commit, "core")
+    template = _portable_template(repo, commit)
+    maps, dependencies, _ = _cost_application_layout(template["core_release_kind"])
+    closure = {target: path for mapping in maps.values() for target, path in mapping.items()}
+    closure.update(dependencies)
+    closure.update(PORTABLE_BOARD_SOURCES)
+    artifact, targets = PORTABLE_AUXILIARY_COMPONENTS[kind]
+    bodies, pins = {}, {}
+    for target, path in closure.items():
+        raw = _cost_application_blob(repo, commit, path)
+        pins[target] = {"git_relative_path": path, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+        if target in targets:
+            bodies[target] = raw
+    if set(bodies) != set(targets):
+        raise ValueError("portable_component_source_closure")
+    manifest = {
+        "schema_version": 2, "release_kind": PORTABLE_COST_APPLICATION_RELEASE_KIND,
+        "component_id": kind, "artifact_name": artifact, "source_commit": commit,
+        "files": {target: pins[target] for target in targets},
+        "required_dependency_files": {target: row for target, row in pins.items() if target not in targets},
+        "installation": "NOT_PERFORMED", "field_adoption_authorized": False,
+        "runtime_acceptance": "ARM64_L0_AND_FEEDBACK_RECOVERY_PENDING", **PORTABLE_RELEASE_FLAGS,
+    }
+    bodies["COMPONENT_MANIFEST.json"] = raw_json(manifest)
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for target, raw in sorted(bodies.items()):
+            info = zipfile.ZipInfo(target, date_time=(1980, 1, 1, 0, 0, 0))
+            info.create_system = 3; info.external_attr = 0o100600 << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, raw, compresslevel=9)
+    raw = output.getvalue()
+    if not 0 < len(raw) <= 50_000:
+        raise ValueError("portable_component_artifact_bound")
+    return raw
+
+
 def _cost_application_blob(repo, commit, path, *, optional=False):
     if type(commit) is not str or not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("fixed_commit_required")
@@ -700,14 +813,19 @@ def _cost_application_blob(repo, commit, path, *, optional=False):
 
 
 def _cost_application_template(repo, commit):
-    raw = _cost_application_blob(repo, commit, "producer/windows_runtime/release_template.json", optional=True)
+    portable = _cost_application_blob(repo, commit, "core/release_template.json", optional=True)
+    legacy = _cost_application_blob(repo, commit, "producer/windows_runtime/release_template.json", optional=True)
+    if portable is not None and legacy is not None:
+        raise ValueError("cost_application_ambiguous_source_layout")
+    raw = portable if portable is not None else legacy
     if raw is None:
         return None
     value = json.loads(raw)
     kind = value.get("core_release_kind")
-    if kind is None:
+    if kind is None and portable is None:
         return None
-    if kind != COST_APPLICATION_RELEASE_KIND:
+    expected = PORTABLE_COST_APPLICATION_RELEASE_KIND if portable is not None else COST_APPLICATION_RELEASE_KIND
+    if kind != expected:
         raise ValueError("cost_application_fixed_release_kind")
     if "core_base_source_commit" in value:
         raise ValueError("cost_application_must_not_fallback_to_old_core")
@@ -743,12 +861,13 @@ def _cost_application_component(repo, commit, kind):
     template = _cost_application_template(repo, commit)
     if template is None or template.get("schema_version") != 2:
         raise ValueError("cost_application_explicit_template_required")
-    expected = {t:p for mapping in COST_APPLICATION_MAPS.values() for t,p in mapping.items()}
+    maps, dependencies, extras = _cost_application_layout(template["core_release_kind"])
+    expected = {t:p for mapping in maps.values() for t,p in mapping.items()}
     rows = template.get("files")
     if type(rows) is not dict or set(rows) != set(expected):
         raise ValueError("cost_application_exact_file_set")
     deps = template.get("unchanged_dependencies")
-    if type(deps) is not dict or set(deps) != set(COST_APPLICATION_UNCHANGED):
+    if type(deps) is not dict or set(deps) != set(dependencies):
         raise ValueError("cost_application_exact_dependency_set")
     source, pins = {}, {}
     for target, path in expected.items():
@@ -776,7 +895,7 @@ def _cost_application_component(repo, commit, kind):
             raise ValueError("cost_application_fixed_operation")
         source[target], pins[target] = raw, dict(row)
     unchanged, dependency_source = {}, {}
-    for target, path in COST_APPLICATION_UNCHANGED.items():
+    for target, path in dependencies.items():
         raw = _cost_application_blob(repo, commit, path)
         value = {"git_relative_path":path, "bytes":len(raw), "sha256":hashlib.sha256(raw).hexdigest()}
         if deps[target] != value:
@@ -792,14 +911,14 @@ def _cost_application_component(repo, commit, kind):
     if match is None or match[1].decode() != runner:
         raise ValueError("cost_application_runner_companion_pin")
     manifest = {
-        "schema_version":2, "release_kind":COST_APPLICATION_RELEASE_KIND,
+        "schema_version":2, "release_kind":template["core_release_kind"],
         "source_commit":commit, "artifact_name":COST_APPLICATION_ARTIFACTS[kind],
         "component_id":kind, "stage":"FULL_CAPABILITY_SOURCE_READY_NOT_FIELD_ADOPTED",
-        "files":{t:pins[t] for t in COST_APPLICATION_MAPS[kind]},
+        "files":{t:pins[t] for t in maps[kind]},
         "required_companion_dependencies":{
             t:{"git_relative_path":expected[t],"bytes":pins[t]["bytes"],"sha256":pins[t]["sha256"],
                "artifact_name":COST_APPLICATION_ARTIFACTS[owner],"source_commit":commit}
-            for owner,mapping in COST_APPLICATION_MAPS.items() if owner != kind for t in mapping},
+            for owner,mapping in maps.items() if owner != kind for t in mapping},
         "unchanged_dependencies":unchanged,
         "old_pins_are_CAS_preconditions_not_field_attestation":True,
         "adoption":"ORIGINAL_SINGLE_WRITER_NO_CHILD_VERIFY_ALL_THREE_BEFORE_ANY_SWAP",
@@ -808,11 +927,13 @@ def _cost_application_component(repo, commit, kind):
         "rollback":"CODE_ONLY_COMPATIBLE_READER_SET; preserve journals/jobs/state/data/keys/charges/outbox; no uncertain-exit replay",
         "protected":["214","Host","Guard","native_bot","all_financial_switches"],
     }
-    files = {t:source[t] for t in COST_APPLICATION_MAPS[kind]}
+    if template["core_release_kind"] == PORTABLE_COST_APPLICATION_RELEASE_KIND:
+        manifest.update(PORTABLE_RELEASE_FLAGS)
+        manifest["runtime_acceptance"] = "SOURCE_LAYOUT_ONLY_ARM64_L0_AND_FEEDBACK_RECOVERY_PENDING"
+    files = {t:source[t] for t in maps[kind]}
     files["CORE_MANIFEST.json" if kind == "core" else "COMPONENT_MANIFEST.json"] = raw_json(manifest)
     if kind == "core":
-        for target,path in (("ADOPTION.md","producer/windows_runtime/README.md"),
-                            ("STARTUP_ADOPTION.json","producer/windows_runtime/STARTUP_ADOPTION.json")):
+        for target,path in extras.items():
             files[target] = _cost_application_blob(repo, commit, path)
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -835,24 +956,34 @@ def cost_application_install_view(artifacts, observed):
     """
     if type(artifacts) is not dict or set(artifacts) != set(COST_APPLICATION_ARTIFACTS.values()):
         raise ValueError("cost_application_all_three_artifacts_required")
-    files, manifests, commit = {}, {}, None
+    files, manifests, commit, layout_kind = {}, {}, None, None
     for kind,name in COST_APPLICATION_ARTIFACTS.items():
         raw = artifacts[name]
         if type(raw) is not bytes or not 0 < len(raw) <= 50_000:
             raise ValueError("cost_application_artifact_bound")
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
             meta = "CORE_MANIFEST.json" if kind == "core" else "COMPONENT_MANIFEST.json"
-            extra = {"ADOPTION.md","STARTUP_ADOPTION.json"} if kind == "core" else set()
-            expected = set(COST_APPLICATION_MAPS[kind]) | {meta} | extra
-            if len(z.infolist()) != len(expected) or set(z.namelist()) != expected:
+            if meta not in z.namelist():
                 raise ValueError("cost_application_zip_members")
             if any(not 0 < i.file_size <= 50_000 or i.flag_bits & 1
                    or i.create_system != 3 or i.external_attr >> 16 != 0o100600
                    for i in z.infolist()):
                 raise ValueError("cost_application_zip_member_bound_or_mode")
             m = json.loads(z.read(meta))
-            if (m.get("schema_version") != 2 or m.get("release_kind") != COST_APPLICATION_RELEASE_KIND
-                    or m.get("artifact_name") != name or set(m.get("files",{})) != set(COST_APPLICATION_MAPS[kind])):
+            maps, dependencies, extras = _cost_application_layout(m.get("release_kind"))
+            if layout_kind is not None and m.get("release_kind") != layout_kind:
+                raise ValueError("cost_application_mixed_layout")
+            layout_kind = m.get("release_kind")
+            if layout_kind == PORTABLE_COST_APPLICATION_RELEASE_KIND and any(
+                    type(m.get(key)) is not type(expected) or m.get(key) != expected
+                    for key, expected in PORTABLE_RELEASE_FLAGS.items()):
+                raise ValueError("cost_application_portable_scope")
+            extra = set(extras) if kind == "core" else set()
+            expected = set(maps[kind]) | {meta} | extra
+            if len(z.infolist()) != len(expected) or set(z.namelist()) != expected:
+                raise ValueError("cost_application_zip_members")
+            if (m.get("schema_version") != 2
+                    or m.get("artifact_name") != name or set(m.get("files",{})) != set(maps[kind])):
                 raise ValueError("cost_application_manifest_identity")
             if type(m.get("source_commit")) is not str or not re.fullmatch(r"[0-9a-f]{40}",m["source_commit"]):
                 raise ValueError("cost_application_fixed_commit_required")
@@ -861,7 +992,7 @@ def cost_application_install_view(artifacts, observed):
                 raise ValueError("cost_application_mixed_commit")
             for target,row in m["files"].items():
                 if (set(row) != {"git_relative_path","bytes","sha256","operation","old_bytes","old_sha256","allow_same_bytes"}
-                        or row["git_relative_path"] != COST_APPLICATION_MAPS[kind][target]
+                        or row["git_relative_path"] != maps[kind][target]
                         or type(row["bytes"]) is not int or not 0 < row["bytes"] <= 50_000
                         or row["allow_same_bytes"] is not True):
                     raise ValueError("cost_application_fixed_file_policy")
@@ -881,16 +1012,17 @@ def cost_application_install_view(artifacts, observed):
                     raise ValueError("cost_application_payload_pin")
                 files[target] = (body,row)
             manifests[kind] = m
+    maps, dependencies, _ = _cost_application_layout(layout_kind)
     unchanged = manifests["core"]["unchanged_dependencies"]
-    if set(unchanged) != set(COST_APPLICATION_UNCHANGED):
+    if set(unchanged) != set(dependencies):
         raise ValueError("cost_application_exact_dependency_set")
     for kind,m in manifests.items():
-        wanted = {t for k,mapping in COST_APPLICATION_MAPS.items() if k != kind for t in mapping}
+        wanted = {t for k,mapping in maps.items() if k != kind for t in mapping}
         if m["unchanged_dependencies"] != unchanged or set(m["required_companion_dependencies"]) != wanted:
             raise ValueError("cost_application_dependency_identity")
         for target,row in m["required_companion_dependencies"].items():
-            owner=next(k for k,mp in COST_APPLICATION_MAPS.items()if target in mp)
-            if row != {"git_relative_path":COST_APPLICATION_MAPS[owner][target],"bytes":files[target][1]["bytes"],
+            owner=next(k for k,mp in maps.items()if target in mp)
+            if row != {"git_relative_path":maps[owner][target],"bytes":files[target][1]["bytes"],
                        "sha256":files[target][1]["sha256"],"artifact_name":COST_APPLICATION_ARTIFACTS[owner],
                        "source_commit":commit}:
                 raise ValueError("cost_application_required_companion_pin")
@@ -909,7 +1041,11 @@ def cost_application_install_view(artifacts, observed):
         if row["operation"]=="replace_cas" and matches(old,{"bytes":row["old_bytes"],"sha256":row["old_sha256"]}):
             actions[target]="REPLACE_CAS";continue
         raise ValueError("cost_application_unknown_field_preimage:"+target)
-    return {"validation_only":True,"field_adoption_authorized":False,"source_commit":commit,"actions":actions}
+    result = {"validation_only":True,"field_adoption_authorized":False,"source_commit":commit,"actions":actions}
+    if layout_kind == PORTABLE_COST_APPLICATION_RELEASE_KIND:
+        result.update(target_node="mac-mini", windows_whole_upgrade_supported=False,
+                      absent_members_policy="LEAVE_UNMENTIONED_FILES_UNCHANGED")
+    return result
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()

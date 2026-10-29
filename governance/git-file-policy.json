@@ -14,7 +14,9 @@
     "deploy",
     "governance",
     "producer",
-    "executor"
+    "executor",
+    "core",
+    "adapters"
   ],
   "allowed_root_files": [
     "SOP.md",
@@ -50,8 +52,8 @@
     "consumer": "qfthin-research-loop",
     "expires_at": "2026-11-07T00:00:00Z",
     "files": {
-      "producer/windows_runtime/runner/loop_once.cmd": 1024,
-      "producer/windows_runtime/runner/run-loop-hidden.vbs": 1024
+      "adapters/windows/runner/loop_once.cmd": 1024,
+      "adapters/windows/runner/run-loop-hidden.vbs": 1024
     }
   },
   "max_document_bytes": 32768,

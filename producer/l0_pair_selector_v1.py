@@ -23,7 +23,7 @@ else:
 
 VERSION = "R41-L0-pair-selector-v1"
 KIND = "L0_PAIR_SELECTOR_V1_PROPOSAL"
-BTC_V2_SHA256 = "34fd4931b4e049f1ae61edf4a8b670a08f506e28561d30b7e2f9ff04af4fa8aa"
+BTC_V2_SHA256 = 'f2b0f64d8a8ffdc5e940c52fba06edf0013917fc86b88ea85548940f7f2f3b52'
 MAX_MANIFEST = 50_000
 REF_KEYS = {"pair", "pair_context_id", "pair_context_manifest_sha256"}
 
@@ -263,8 +263,8 @@ def propose(root, state, frozen_policy, *, actual_parent_plan_id, seen_native_pa
         import continuing_plan as C
         import input_versions as I
     else:
-        from producer.windows_runtime.producer import continuing_plan as C
-        from producer.windows_runtime.producer import input_versions as I
+        from core.producer import continuing_plan as C
+        from core.producer import input_versions as I
     root = Path(root)
     archived = state.get("supply",{}).get("closed_jobs_v1",{})
     if (type(archived) is not dict or archived.get("archived_count",0)
