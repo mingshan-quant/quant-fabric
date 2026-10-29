@@ -55,6 +55,25 @@ SOURCES = ((READER, 'r51_custody_reader.py', 0o600),
            (SUDOERS, 'sudoers-qfmain.candidate', 0o440))
 BEGIN = b'\n# BEGIN R51_QFMAIN_CUSTODY_READONLY\n'
 END = b'# END R51_QFMAIN_CUSTODY_READONLY\n'
+SYSTEM_BINARIES = (PYTHON, SSHD, '/usr/sbin/useradd', '/usr/sbin/visudo', '/usr/bin/sudo',
+                   '/usr/bin/systemctl', '/usr/bin/chage', '/usr/bin/passwd')
+RECOVERABLE_PHASES = {'PREPARED', 'CANDIDATES_VALIDATED_ACCOUNT_DISABLED',
+    'NEW_ACCOUNT_IDENTITY_RECORDED', 'EXPIRED_ACCOUNT_CREATED',
+    'CONFIG_VALIDATED_ACCOUNT_STILL_EXPIRED', 'ACCOUNT_ENABLE_PENDING', 'ROLLBACK_PENDING'} | {
+    'SIGNAL_PENDING:' + unit for unit in UNITS}
+COMMAND_GUARD = '''import json,os,subprocess,sys
+# Keep the install-lock FD open in this independent bounded supervisor.
+# The actual system tool may close its own descriptors without releasing it.
+os.fstat(int(sys.argv[1]))
+try:
+    result=subprocess.run(json.loads(sys.argv[2]),stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,timeout=20)
+except subprocess.TimeoutExpired:
+    sys.stderr.write('fixed_host_command_timeout\\n');sys.exit(124)
+sys.stdout.buffer.write(result.stdout);sys.stdout.buffer.flush()
+sys.stderr.buffer.write(result.stderr);sys.stderr.buffer.flush()
+sys.exit(result.returncode)
+'''
 
 
 def digest(data):
@@ -89,13 +108,17 @@ class Files:
         try:
             self.check(os.fstat(fds[-1]), directory=True)
             for part in actual.parts[1:-1]:
+                created = False
                 if create:
                     try:
                         os.mkdir(part, 0o755, dir_fd=fds[-1])
+                        created = True
                     except FileExistsError:
                         pass
                 fd = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fds[-1])
                 fds.append(fd)
+                if created:
+                    os.fchmod(fd, 0o755)
                 self.check(os.fstat(fd), directory=True)
             result = fds.pop()
             return result, actual.name
@@ -103,14 +126,16 @@ class Files:
             for fd in reversed(fds):
                 os.close(fd)
 
-    def read(self, absolute, optional=False, limit=8000000):
+    def read(self, absolute, optional=False, limit=8000000, system_binary=False):
+        require(not system_binary or absolute in SYSTEM_BINARIES, 'not_a_fixed_system_binary')
         parent = fd = None
         try:
             parent, name = self.parent(absolute)
             fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
             before = os.fstat(fd)
             self.check(before)
-            require(before.st_nlink == 1 and before.st_size <= limit, 'unsafe_links_or_size')
+            require((before.st_nlink >= 1 if system_binary else before.st_nlink == 1)
+                    and before.st_size <= limit, 'unsafe_links_or_size')
             data = []
             remaining = limit + 1
             while remaining:
@@ -121,7 +146,7 @@ class Files:
                 remaining -= len(block)
             raw = b''.join(data)
             after = os.fstat(fd)
-            identity = lambda x: (x.st_dev, x.st_ino, x.st_size, x.st_mtime_ns, x.st_ctime_ns)
+            identity = lambda x: (x.st_dev, x.st_ino, x.st_size, x.st_mtime_ns, x.st_ctime_ns, x.st_nlink)
             require(identity(before) == identity(after) and len(raw) == before.st_size,
                     'file_changed_during_read')
             require(len(raw) <= limit, 'file_too_large')
@@ -139,12 +164,16 @@ class Files:
     def directory(self, absolute, mode):
         parent, name = self.parent(absolute, create=True)
         try:
+            created = False
             try:
                 os.mkdir(name, mode, dir_fd=parent)
+                created = True
             except FileExistsError:
                 pass
             fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
             try:
+                if created:
+                    os.fchmod(fd, mode)
                 self.check(os.fstat(fd), directory=True)
                 require(stat.S_IMODE(os.fstat(fd).st_mode) == mode, 'directory_mode_differs')
             finally:
@@ -225,9 +254,31 @@ class Files:
 
 class Host:
     def run(self, argv, allow_failure=False):
-        r = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                           universal_newlines=True, timeout=20,
-                           env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C', 'HOME': '/root'})
+        environment = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C', 'HOME': '/root'}
+        lock_fd = getattr(self, 'install_lock_fd', None)
+        if lock_fd is None:
+            r = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               universal_newlines=True, timeout=20, env=environment)
+        else:
+            process = subprocess.Popen([PYTHON, '-I', '-c', COMMAND_GUARD, str(lock_fd),
+                json.dumps(argv)], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                universal_newlines=True, env=environment, pass_fds=(lock_fd,), start_new_session=True)
+            self.command_pending = True
+            deadline = time.monotonic() + 25
+            try:
+                output, error = process.communicate(timeout=25)
+                self.command_pending = False
+                r = subprocess.CompletedProcess(argv, process.returncode, output, error)
+            except BaseException:
+                # Drain/wait before rollback, so a late chage cannot undo expire.
+                # A second interruption leaves command_pending true and preserves
+                # restrictive files; recovery remains locked until guard exits.
+                try:
+                    process.communicate(timeout=max(0, deadline - time.monotonic()))
+                    self.command_pending = False
+                except BaseException:
+                    pass
+                raise
         if not allow_failure:
             require(r.returncode == 0, 'host_command_failed:' + argv[0])
         return r
@@ -284,17 +335,19 @@ class Host:
         return {'unit': unit, 'pid': pid, 'starttime': start, 'argv': argv,
                 'raw_argv_sha256': digest(raw), 'listen_inodes': listening}
 
-    def effective(self, controller, config, mode='-T'):
+    def effective(self, controller, config, mode='-T', evidence=False):
         argv = [mode if x == '-D' else x for x in controller['argv']]
         argv += ['-f', config]
         if mode == '-T':
             argv += ['-C', 'user=qfmain,host=mac-mini,addr=127.0.0.1']
         r = self.run(argv)
-        return dict(line.split(' ', 1) for line in r.stdout.splitlines() if ' ' in line)
+        values = dict(line.split(' ', 1) for line in r.stdout.splitlines() if ' ' in line)
+        return {'values': values, 'text': r.stdout, 'sha256': digest(r.stdout.encode())} if evidence else values
 
     def check_policy(self, controller, config):
         self.effective(controller, config, '-t')
-        values = self.effective(controller, config)
+        result = self.effective(controller, config, evidence=True)
+        values = result['values']
         expected = {'authenticationmethods': 'publickey', 'pubkeyauthentication': 'yes',
                     'passwordauthentication': 'no', 'kbdinteractiveauthentication': 'no',
                     'authorizedkeyscommand': 'none', 'authorizedkeysfile': KEYS,
@@ -305,6 +358,17 @@ class Host:
             require(values.get(key) == value, 'effective_policy_mismatch:' + key)
         require('ssh-ed25519' in values.get('pubkeyacceptedkeytypes', '').split(','),
                 'ed25519_not_accepted')
+        return result
+
+    def sudo_readback(self):
+        result = self.run(['/usr/bin/sudo', '-n', '-l', '-U', 'qfmain'])
+        match = re.search(r'^User qfmain may run the following commands on [^\n]+:\n',
+                          result.stdout, re.M)
+        require(match is not None, 'sudo_policy_header_not_observed')
+        commands = ' '.join(line.strip() for line in result.stdout[match.end():].splitlines() if line.strip())
+        require(commands == '(root) NOPASSWD: ' + ROOT_COMMAND, 'sudo_policy_not_exact')
+        return {'stdout': result.stdout, 'stderr': result.stderr,
+                'sha256': digest(result.stdout.encode())}
 
     def create_expired_account(self):
         self.run(['/usr/sbin/useradd', '--system', '--user-group', '--no-create-home',
@@ -397,8 +461,10 @@ class Installer:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 raise ValueError('access_install_busy')
+            self.host.install_lock_fd = fd
             yield
         finally:
+            self.host.install_lock_fd = None
             if fd is not None:
                 os.close(fd)
             os.close(parent)
@@ -446,9 +512,7 @@ class Installer:
             require(self.files.read(path, optional=True) is None, 'existing_install_target:' + path)
         require(previous is None or previous.get('phase') == 'RECOVERED_EXPIRED_READY_FOR_RETRY',
                 'existing_bootstrap_requires_recovery')
-        binaries = {path: digest(self.files.read(path)[0]) for path in
-                    (PYTHON, SSHD, '/usr/sbin/useradd', '/usr/sbin/visudo', '/usr/bin/sudo',
-                     '/usr/bin/systemctl', '/usr/bin/chage', '/usr/bin/passwd')}
+        binaries = {path: digest(self.files.read(path, system_binary=True)[0]) for path in SYSTEM_BINARIES}
         controllers = [self.host.controller(unit) for unit in UNITS]
         for controller in controllers:
             values = self.host.effective(controller, str(self.files.path(CONFIG)))
@@ -471,11 +535,14 @@ class Installer:
         raw, _ = self.files.read(RECEIPT)
         require(digest(raw) == expected_receipt_sha, 'recovery_receipt_changed')
         receipt = self.receipt()
-        require(receipt.get('phase', '').startswith('FAILED_'), 'not_a_failed_bootstrap')
+        phase = receipt.get('phase', '')
+        require(phase.startswith('FAILED_') or phase in RECOVERABLE_PHASES, 'not_a_recoverable_bootstrap')
         known = receipt.get('account_created')
-        require(known is not None and self.host.account() == known, 'unknown_account_outcome')
-        self.host.expire()
-        require(self.host.is_expired() and self.host.password_locked(), 'account_not_disabled')
+        actual = self.host.account()
+        require(actual == known, 'unknown_account_outcome')
+        if known is not None:
+            self.host.expire()
+            require(self.host.is_expired() and self.host.password_locked(), 'account_not_disabled')
         original, _ = self.files.read(BACKUP)
         require(digest(original) == ORIGINAL_CONFIG_SHA, 'backup_changed')
         current = self.files.read(CONFIG)
@@ -486,9 +553,15 @@ class Installer:
             if self.files.read(path, optional=True) is not None:
                 self.files.restore(path, digest(self.package[name]), None)
         history = STATE + '/failed-' + digest(raw) + '.json'
-        if self.files.read(history, optional=True) is None:
+        stored_history = self.files.read(history, optional=True)
+        if stored_history is None:
             self.files.replace(history, raw, None, 0o600)
+        else:
+            require(stored_history == (raw, 0o600), 'recovery_history_differs')
         receipt['phase'] = 'RECOVERED_EXPIRED_READY_FOR_RETRY'
+        receipt['recovered_from_phase'] = phase
+        receipt['signal_results_unknown_after_interruption'] = (
+            bool(receipt.get('signal_attempted_units')) or phase == 'ACCOUNT_ENABLE_PENDING')
         receipt['recovered_previous_receipt_sha256'] = digest(raw)
         self.record(receipt)
         # No blind repeated signals. A fresh --preflight/--apply must observe the
@@ -525,14 +598,29 @@ class Installer:
         self.record(receipt)
         changes = []
         try:
+            staged = STATE + '/sshd-config-candidate'
+            staged_sudo = STATE + '/sudoers-candidate'
+            for path, raw, mode in ((staged, candidate, 0o600),
+                                   (staged_sudo, self.package['sudoers-qfmain.candidate'], 0o440)):
+                old = self.files.read(path, optional=True)
+                require(old is None or old == (raw, mode), 'staged_candidate_differs')
+                if old is None:
+                    self.files.replace(path, raw, None, mode)
+            self.host.run(['/usr/sbin/visudo', '-cf', str(self.files.path(staged_sudo))])
+            receipt['staged_sshd_effective'] = {item['unit']: self.host.check_policy(
+                item, str(self.files.path(staged))) for item in snapshot['controllers']}
+            receipt['phase'] = 'CANDIDATES_VALIDATED_ACCOUNT_DISABLED'
+            self.record(receipt)
             if receipt['account_created'] is None:
                 self.host.create_expired_account()
             account = self.host.account()
             require(account and account['uid'] != 0 and account['home'] == HOME
                     and account['shell'] == '/bin/sh' and account['groups'] == [account['gid']],
                     'created_account_mismatch')
-            require(self.host.is_expired() and self.host.password_locked(), 'new_account_not_disabled')
             receipt['account_created'] = account
+            receipt['phase'] = 'NEW_ACCOUNT_IDENTITY_RECORDED'
+            self.record(receipt)
+            require(self.host.is_expired() and self.host.password_locked(), 'new_account_not_disabled')
             receipt['phase'] = 'EXPIRED_ACCOUNT_CREATED'
             self.record(receipt)
             baseline = self.host.run(['/usr/bin/sudo', '-n', '-l', '-U', 'qfmain'], allow_failure=True)
@@ -543,17 +631,11 @@ class Installer:
                 changes.append((target, digest(raw), None))
                 self.files.replace(target, raw, None, mode)
             self.host.run(['/usr/sbin/visudo', '-c'])
-            staged = STATE + '/sshd-config-candidate'
-            staged_old = self.files.read(staged, optional=True)
-            require(staged_old is None or staged_old == (candidate, 0o600), 'staged_config_differs')
-            if staged_old is None:
-                self.files.replace(staged, candidate, None, 0o600)
-            for controller in snapshot['controllers']:
-                self.host.check_policy(controller, str(self.files.path(staged)))
+            receipt['sudo_policy_readback'] = self.host.sudo_readback()
             changes.append((CONFIG, digest(candidate), (original, original_mode)))
             self.files.replace(CONFIG, candidate, digest(original), original_mode)
-            for controller in snapshot['controllers']:
-                self.host.check_policy(controller, str(self.files.path(CONFIG)))
+            receipt['installed_sshd_effective'] = {item['unit']: self.host.check_policy(
+                item, str(self.files.path(CONFIG))) for item in snapshot['controllers']}
             receipt['phase'] = 'CONFIG_VALIDATED_ACCOUNT_STILL_EXPIRED'
             self.record(receipt)
             for controller in snapshot['controllers']:
@@ -570,12 +652,21 @@ class Installer:
             receipt['phase'] = 'ACTIVATION_SENT_REQUIRES_MINI_READBACK'
             self.record(receipt)
             return receipt
-        except Exception as error:
+        except BaseException as error:
             receipt['failure'] = type(error).__name__ + ':' + str(error)
+            receipt['interrupted_from_phase'] = receipt['phase']
+            receipt['phase'] = 'ROLLBACK_PENDING'
+            # Persist rollback intent before touching enabled accounts or files.
+            # Another kill must not leave a terminal-success receipt describing
+            # partially removed installation bytes. If this record fails, stop.
+            self.record(receipt)
             # Only this run's known newly-created identity may be expired.
             known = receipt['account_created']
-            disabled = False
-            if known and self.host.account() == known:
+            command_pending = getattr(self.host, 'command_pending', False)
+            actual = self.host.account()
+            no_account = known is None and actual is None and not command_pending
+            disabled = no_account
+            if known and actual == known and not command_pending:
                 try:
                     self.host.expire()
                     disabled = self.host.is_expired() and self.host.password_locked()
@@ -590,7 +681,9 @@ class Installer:
                     receipt['rollback_errors'].append(target + ':' + type(restore_error).__name__)
             # A signal already sent has an unknown loaded-state outcome. Do not
             # blindly repeat it: keep the account expired and require readback.
-            receipt['phase'] = ('FAILED_ACCOUNT_OUTCOME_UNKNOWN_RESTRICTED_FILES_PRESERVED' if not disabled
+            receipt['phase'] = ('FAILED_HOST_COMMAND_PENDING_RESTRICTED_FILES_PRESERVED' if command_pending
+                                else 'FAILED_NO_ACCOUNT_CREATED_FILES_RESTORED' if no_account
+                                else 'FAILED_ACCOUNT_OUTCOME_UNKNOWN_RESTRICTED_FILES_PRESERVED' if not disabled
                                 else 'FAILED_EXPIRED_REQUIRES_SSH_MASTER_READBACK'
                                 if receipt['signal_attempted_units'] else 'FAILED_EXPIRED_FILES_RESTORED')
             self.record(receipt)
