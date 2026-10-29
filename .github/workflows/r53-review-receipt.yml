@@ -1,0 +1,42 @@
+name: r53-review-receipt
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+concurrency:
+  group: r53-review-receipt-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  reviewed-current-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+          submodules: false
+          lfs: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11.15'
+      - name: Run only externally frozen checker; never PR Python or shell
+        env:
+          CONTROL_REF: ${{ vars.R53_REVIEW_GATE_CONTROL_COMMIT }}
+          CHECKER_SHA: ${{ vars.R53_REVIEW_GATE_SHA256 }}
+          EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$CONTROL_REF" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$CHECKER_SHA" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$EXPECTED_BASE" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ ]]
+          gate="$RUNNER_TEMP/r53-frozen-gate.py"
+          git show "${CONTROL_REF}:tools/r53_review_receipt_gate.py" > "$gate"
+          printf '%s  %s\n' "$CHECKER_SHA" "$gate" | sha256sum --check --strict
+          receipt_dir=$(python3 -I -B -S -c 'import json,os,re,stat; p="docs/ops/r53-review-pointer.json"; fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK); s=os.fstat(fd); bad=not(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_size<=4096); b=os.read(fd,4097) if not bad else b""; os.close(fd); d=json.loads(b); ok=set(d)=={"receipt_dir"} and re.fullmatch("docs/reviews/r53/[a-z0-9][a-z0-9-]{7,63}",d["receipt_dir"]); print(d["receipt_dir"]) if ok else (_ for _ in ()).throw(ValueError("pointer"))')
+          python3 -I -B -S "$gate" verify --repo "$GITHUB_WORKSPACE" --head "$EXPECTED_HEAD" --expected-base "$EXPECTED_BASE" --receipt-dir "$receipt_dir" --trusted-checker-sha256 "$CHECKER_SHA"

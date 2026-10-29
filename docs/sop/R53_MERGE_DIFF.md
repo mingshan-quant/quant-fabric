@@ -2,6 +2,8 @@
 
 Main审稿补正：S19保留旧约定“同因两小时无新证”换路线，并吸收本轮“同一项连续两轮无进展”；未以尝试次数代替原时间约束。版本标题采用条件式生效说明，实际指针切换与回读另留回执。
 
+首轮代码审查NO_GO后，Main已恢复S3的214/Host/Guard/现役FT保护、S4接班能力/恢复点、S6两次自然触发/在途恢复/禁止人工造批、S11按真实影响与采用回执、S19同因无新证最多两次、S25常设杠杆≤3倍和S27无Google授权/仅读不得扩权；本轮1倍/50USDT叠加在常设约束之上，不替代它。高风险规则合并须Opus/high复审，未通过不发布。
+
 原件比较：DRIVE_BEFORE_2.json内raw b64已严格解码，Drive固定SOP ID 1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m为8183B、SHA dc32b5f6d92c1d8943d5a112079c89d4a4487214716338b6002131113cd7cc78；Git固定9a8a0d9e997aa746c4d4348830675e5ceb3a0f0e根SOP为10125B、SHA758f17bd78f9895357adc392d7d616e9c759847a0070685580944e868adddecc。两者确不相同，不把Git候选冒充Drive当前。原bytes在DRIVE_SOP_BEFORE.raw.md与base/SOP.md保全。
 
 |对象|Drive现役原文/旧Git差额|R53白话合并候选|

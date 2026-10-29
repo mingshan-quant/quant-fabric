@@ -33,4 +33,15 @@ class EntryR53(unittest.TestCase):
  def test_readme_extra_navigation_refuse_and_pipeline_stale_refuse(self):
   self.assertIn('r53_readme_five_links',self.mutate('README.md',lambda s:s+'\n[额外](docs/HISTORY.md)\n')['issues'])
   self.assertIn('r53_pipeline_stale',self.mutate('PIPELINE.md',lambda s:s.replace('Mini/Hub。','Mini待接替'))['issues'])
+ def test_permanent_money_protection_and_cloud_boundary_cannot_disappear(self):
+  for text in ('杠杆不超3倍','单币不超40%','单笔不超10%'):
+   with self.subTest(text=text):self.assertTrue(any(x.startswith('money_boundary:')for x in self.mutate('SOP.md',lambda s:s.replace(text,''))['issues']))
+  for text in ('保护214','Google授权','受控在途恢复'):
+   with self.subTest(text=text):self.assertTrue(any(x.startswith('preserved_boundary:')for x in self.mutate('SOP.md',lambda s:s.replace(text,''))['issues']))
+ def test_current_workflow_is_checked_separately_from_historical_fixture(self):
+  self.assertIn('r53_current_ci_full_history',self.mutate('.github/workflows/entry-contract.yml',lambda s:s.replace('fetch-depth: 0','fetch-depth: 1'))['issues'])
+  self.assertIn('r53_ci_pipeline_tests',self.mutate('.github/workflows/entry-contract.yml',lambda s:s.replace('python3 -I -B tests/test_pipeline_diagram.py -v','true'))['issues'])
+ def test_active_display_spelling_does_not_scan_comparison_or_code(self):
+  self.assertIn('r53_active_display_spelling:ROLES_SCOREBOARD.md',self.mutate('ROLES_SCOREBOARD.md',lambda s:s.replace('研究工蜂一号＋唯一Main','研究工峰＋唯一Main'))['issues'])
+  self.assertNotIn('r53_active_display_spelling:PIPELINE.md',self.mutate('PIPELINE.md',lambda s:s.replace('勿写研究工蜂·一号','勿写研究工蜂·一号/研究工峰'))['issues'])
 if __name__=='__main__':unittest.main(verbosity=2)

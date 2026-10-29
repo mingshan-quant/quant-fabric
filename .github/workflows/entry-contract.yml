@@ -18,7 +18,12 @@ on:
       - 'tests/test_r53_entry_docs.py'
       - 'tests/test_r53_status_projection.py'
       - 'tools/r53_status_projection.py'
+      - 'tools/check_repository_budget.py'
+      - 'tests/test_pipeline_diagram.py'
       - 'tools/pipeline_diagram.py'
+      - 'tools/r53_review_receipt_gate.py'
+      - 'tests/test_r53_review_receipt_gate.py'
+      - '.github/workflows/r53-review-receipt.yml'
       - '.github/workflows/entry-contract.yml'
   workflow_dispatch:
 permissions:
@@ -43,4 +48,6 @@ jobs:
           python3 -I -B tests/test_r44_entry_contract.py -v
           python3 -I -B tests/test_r53_entry_docs.py -v
           python3 -I -B tests/test_r53_status_projection.py -v
+          python3 -I -B tests/test_pipeline_diagram.py -v
+          python3 -I -B -S tests/test_r53_review_receipt_gate.py -v
           python3 -I -B tools/pipeline_diagram.py --check

@@ -13,6 +13,16 @@
       "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
     },
     {
+      "source": "AGENTS.md",
+      "url": "https://drive.google.com/file/d/1SR8lu9WQPY_FmWORr02Z9kGjUD7Afavr/view",
+      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
+    },
+    {
+      "source": "AGENTS.md",
+      "url": "https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view",
+      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
+    },
+    {
       "source": "README.md",
       "url": "https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view",
       "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
@@ -55,14 +65,14 @@
   ],
   "files": [
     {
-      "bytes": 10175,
+      "bytes": 11586,
       "path": "SOP.md",
-      "sha256": "aac1964667196dd232e560ca9521a927c55d595aa59c460d9a5a3e0a121c2cec"
+      "sha256": "9ba98a682479a65dc0592fb85d95a5c8987bb1ef2275b2a2bee4810fda52296f"
     },
     {
-      "bytes": 673,
+      "bytes": 866,
       "path": "AGENTS.md",
-      "sha256": "7880336f30351a1430c43ab091cc7e3068330eedcb5332331270d947761d580e"
+      "sha256": "d5a0aa90fe90fe3d04e67a709fe1f01d54c26c40eca7a96c7f3de79cae0daf98"
     },
     {
       "bytes": 134,
@@ -105,9 +115,9 @@
       "sha256": "660fcf634a970ff931b798109e9bbce57e94b77a6a7b17da41546ab9ec8a3d78"
     },
     {
-      "bytes": 1243,
+      "bytes": 1294,
       "path": "docs/REBUILD.md",
-      "sha256": "5c6e4f00348518afc9d4b472bbdc4f325c97a3e5dd95064c17a4116e0e46c420"
+      "sha256": "5e24c97a8ea6dd1828ff511497feba7eced3d6b0f1740ba61c905c68689b2756"
     },
     {
       "bytes": 456,
@@ -120,9 +130,9 @@
       "sha256": "82185ba4330021e086da524b4017f149c549c4cf8a2c82cf1f2c3fcf6e48a869"
     },
     {
-      "bytes": 29970,
+      "bytes": 31829,
       "path": "tools/validate_current_entry.py",
-      "sha256": "2d4321fccc623ca98763dc1add0573ba459dc54b60614611d06bc0c6ed29ed39"
+      "sha256": "cd1cb2b7c414ef83353edf679938f7fa642e58f7ec6bf4bb7619ef465087a1da"
     },
     {
       "bytes": 5629,
@@ -135,9 +145,9 @@
       "sha256": "5dc1df930febaa8886bed880bca9c548c88dfaa4a1b7a352f72ad481ee932c4f"
     },
     {
-      "bytes": 3035,
+      "bytes": 4445,
       "path": "tests/test_r53_entry_docs.py",
-      "sha256": "b9c00d53cc4a2e3cffe48afd89990dac31723787cbf91823cbc76b1f52afe808"
+      "sha256": "8524090b16cf736810944a02de112b902a57cf30e81640821794891646fee052"
     },
     {
       "bytes": 8336,
@@ -150,9 +160,9 @@
       "sha256": "35d110ce1a51799554276993895b62719c0263852d00423738f8b136023681ac"
     },
     {
-      "bytes": 1525,
+      "bytes": 1877,
       "path": ".github/workflows/entry-contract.yml",
-      "sha256": "6c05e1ae35a5d2014054c2f3a4232d89e1a840f344790f06e81f1389cf34afea"
+      "sha256": "c2fa5e7aa46e4d04ab415429fa25e1c3a9c4b53f8576a3dee52baaf3b000e61d"
     },
     {
       "bytes": 1766,

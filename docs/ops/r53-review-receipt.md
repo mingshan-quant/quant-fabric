@@ -1,0 +1,53 @@
+# R53原生审查回执门禁候选（未采用）
+
+不改ROLES原文、不调用模型、不配置GitHub、不改Main工作树。此为工程完整性门禁，不是Claude平台签名/密码学认证或不可绕过平台保护。Main仍保完整原生stream与完整prompt在Mini受控目录，Git不收thinking、prompt或原流。
+
+## 对象与阶段
+
+snapshot读取可信外部base和被审commit：所有tracked成员（包括未改配置）逐blob SHA256后只存一个canonical根digest/数量；详细map仅base..reviewed全部改动的before/after与声明依赖。自动相关规则依赖为存在的AGENTS/SOP/ROLES/PIPELINE/ENTRY索引原字节，不修改这些文件。不按敏感文件最后commit取范围。
+
+同次目录docs/reviews/r53/<id>/只豁免六个精确数据文件：INPUT_SOURCES.json、process.json、native-init.json、native-result-meta.json、final.md、review-receipt.json；没有目录通配忽略。任何新生产/治理文件甚至放进此目录都拒绝。proof-only后续commit不改变subject digest；reviewed_commit必须是当前head祖先，当前完整根digest与全部base..HEAD差额重核。真实base必须由CI事件/可信发布调用端提供，不能取receipt自报base。
+
+render只把全部变更before/after＋声明/相关规则依赖完整字节帧放进本机私有输入，不让全仓源码进模型。CI只算全tree根digest，不声称看过私有prompt。二进制改动暂failclosed，需要另立有实际审查语义的合同；不静默漏掉。
+
+Main原生Claude输入必须含render出的精确subject与字节帧。原生final的第一非空行须为`# Verdict: **GO**`（允许同义井号级别），末尾单独回：
+
+```
+INPUT_SOURCES.json SHA256: <真实subject canonical SHA256>
+Blockers: 0
+```
+
+不可Main手工给旧final加这两行；旧审查不自动追认。extract从原stream只取唯一system/init和末尾唯一result，保result原始final UTF8文本与机器metadata（usage思考token计数不等于thinking正文），核session/model/modelUsage、tools/MCP空、dontAsk、无API key来源、完成无错、实际CLI请求effort。普通Sonnet5.5/medium，高风险Opus5.5/high；敏感前缀/治理文件的最低high分类写在待审checker中，Main可升级不能降级。真实内部effort没有独立平台回执，输出明确只是CLI requested effort＋init per-turn active，不冒平台attested。
+
+Git过程receipt保存stdin/私有原流SHA与bytes、原生init/result/final链接；原流与prompt不上传。CI校这组small证据、当前source/config/artifact bytes，不冒CI已读取私有流；本机发布必须同一checker的verify-release，另提供私有prompt/stream重核完整帧、原生事件和raw final，并保回证。每件Git证据上限50000B；原stream上限64MiB、prompt16MiB只是本机读取边界，不进入Git。
+
+若声明artifact_entries，CI及发布都必须有当前实际artifact_root，逐字节核精确成员集合；缺字节/多成员/错hash拒绝。没有artifacts只证明source scope，不冒构建产物或现场采用。workflow建议是source-only入口：有artifact声明而未供给实际build输出会failclosed，必须在可信既有流水线增加数据输出交接后才可采用；不新造上传桥，也不执行PR构建代码。
+
+## 外部冻结与bootstrap
+
+extract/verify均要求调用端传入独立冻结checker SHA；不得从当前PR/receipt取期望值自证GO。workflow建议用只读pull_request_target（基于已合入base workflow），只checkout读取PR内容，不执行PR源码/测试/脚本。唯一执行的checker从外部固定CONTROL_COMMIT取blob并与Repo variable的SHA核同，两个变量由Main先按独立冻结Opus高审对象配置，不能由PR自行修改。Python/actions用现有固定pins。
+
+首次新workflow在合并前本来不会作为target workflow执行；不能说CI保护已在。bootstrap需Main外部原生Opus/high读候选＋本机校验，冻结真实checker hash，按现有CI/发布流程合入，再设置可信control ref/SHA、required check等现有工程配置。没有新认证服务、新密钥或新平台签名。即使如此，能改base workflow/Repo变量/关闭required check的授权管理员仍可绕，受Main唯一治理与审查约束，非密码学防绕。
+
+源与配置依赖仅在受审Git/artifact scope内；活机器未入Git的配置、秘密、Owner平台会话身份不能被此CI神奇认证。它们的来源hash/适用授权仍须Main原生输入与现场回证，不把工程门禁冒部署/真钱许可。
+
+## 建议映射（不直接编辑/部署）
+
+- review_receipt_gate.py → tools/r53_review_receipt_gate.py
+- test_review_receipt_gate.py → tests/test_r53_review_receipt_gate.py
+- DESIGN.md → docs/ops/r53-review-receipt.md
+- workflow-proposal.patch只新增.github/workflows/r53-review-receipt.yml；不修改原workflow/ROLES。
+- docs/ops/r53-review-pointer.json由Main在审前创建真实receipt_dir并入被审source，故指针也受根digest和diff审查；不是豁免文件。
+
+至多4实现/文档路径＋1实际指针＋6small证据=11路径；原单件/根导航/总路径预算均不放宽，实际PR还须总预算核。此目录未commit/push/配置CI。
+
+风险前缀只是待审政策下限，不能机械证明业务实际风险分类已完整；Main仍须按实际资金/账户/身份/订单/密钥等影响在审前升级风险。不得把声明ordinary当降低已知高风险的依据，具体分类表也属首次Opus冻结对象。
+
+
+## r1来源收口（候选，未独审/采用）
+
+原生init与result都必须fast_mode_state=off；每个modelUsage条目必须provider=firstParty且canonicalModel与受审风险对应的完整model相同，不接受空条目。过程记录明确fast_mode_disabled=true、api_fallback=false、credential_copies=false。这些是原生metadata及工程过程约束，不声称平台密码学证明。
+
+新增必需本机私有输入--auth-status，取同次原生claude auth status原始JSON或Main保存的未改值安全字段快照。extract和verify-release都核其完整原字节SHA256与process.auth_status_snapshot一致；只把source、SHA及loggedIn/authMethod/apiProvider/apiKeySource/subscriptionType五个公共字段带入Git。要求claude.ai、firstParty、无API key来源、已登录且订阅pro/max/team/enterprise；本轮实收来源是pro。原始auth快照不进入六件Git证据，不复制邮件、组织或凭证。CI只能核所保存安全字段与引用hash，不会取得/认证私有auth快照；本机发布另核原字节。此层仍是工程来源声明，不冒Claude平台签名或当前登录身份无法伪造。
+
+verify-release新增--auth-status，三份私有输入(prompt/stream/auth-status)缺一拒绝。原生final与metadata从stream原样提取，不能为旧审查补字段或补footer。r1仅synthetic临时Git fixture正常/-O各25项通过，真实独审与部署均未进行。

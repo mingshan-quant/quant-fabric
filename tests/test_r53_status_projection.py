@@ -13,14 +13,16 @@ from tools.r53_status_projection import render_board, render_current, render_rep
 
 def snapshot():
     rows = [["measured", "UNKNOWN", "not observed"]]
-    return {"schema": "qf.r53.status.v1", "as_of": "2026-10-29T14:48:39Z",
+    return {"schema": "qf.r53.status.v2", "as_of": "2026-10-29T14:48:39Z",
             "source_at": "2026-10-29T14:43:14Z", "revision": "synthetic-test",
             "window": "NOT_STARTED", "accepted": 0, "original_acceptance": "UNKNOWN",
             "business_loop": "NOT_VERIFIED", "model": "UNKNOWN", "raw_effort": "UNKNOWN",
-            "plain_lines": ["UNKNOWN"] * 6, "current_cards": copy.deepcopy(rows),
+            "narrative": {"decision": "UNKNOWN", "research": "UNKNOWN", "export": "UNKNOWN"}, "current_cards": copy.deepcopy(rows),
+            "simulation_slots": 1, "simulation_occupant": None, "simulation_source": "UNKNOWN",
             "before_after": copy.deepcopy(rows), "research_capacity": copy.deepcopy(rows),
             "hub_business": copy.deepcopy(rows), "knowledge": copy.deepcopy(rows),
             "first_breakpoint": "UNKNOWN history", "next_action": "read original records",
+            "breakpoint_started_at": "2026-10-29T14:10:07Z",
             "capacity": {"results": None, "transports": None, "bytes": None}, "cloud_state": "UNKNOWN",
             "inbox": "five unchanged deliveries", "sources": ["original not obtained"]}
 
@@ -40,14 +42,15 @@ class ProjectionTest(unittest.TestCase):
         self.assertIn("迁移交付1/5", render_current(s))
         self.assertIn("3363/4096", render_current(s))
         self.assertIn("3363/4096", render_report(s))
-        self.assertEqual(render_board(s)["hub_business"][0][1], "3363/4096（82.1%）")
+        self.assertEqual(render_board(s)["hub_business"][0][1], "3363/4096（82.1%） 告警≥80%")
+        self.assertIn("synthetic-test", render_current(s))
 
     def test_oversize_refuses_instead_of_trimming_breakpoint_or_unknown(self):
         s = snapshot()
         s["inbox"] = "x" * 3000
         with self.assertRaisesRegex(ValueError, "exceeds_3000"):
             render_current(s)
-        for detail in ("a" * 64, "/Users/synthetic/private", "/opt/private", "PID=123"):
+        for detail in ("a" * 64, "/Users/synthetic/private", "/opt/private", "/var/lib/private", "/root/private", "PID=123"):
             s = snapshot()
             s["inbox"] = detail
             with self.assertRaises(ValueError):
@@ -68,7 +71,7 @@ class ProjectionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             s = snapshot()
-            s["plain_lines"] = ["missing five lines"]
+            s["narrative"] = {"decision": "missing two lines"}
             source = root / "input.json"
             source.write_text(json.dumps(s))
             output = root / "out"
@@ -76,6 +79,18 @@ class ProjectionTest(unittest.TestCase):
                 str(source), str(output)], capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse(output.exists())
+
+    def test_capacity_alert_overflow_and_stale_source_are_explicit(self):
+        s = snapshot()
+        s["capacity"]["results"] = 5000
+        s["source_at"] = "2026-09-29T00:00:00Z"
+        for view in (render_current(s), render_report(s), json.dumps(render_board(s), ensure_ascii=False)):
+            self.assertIn("告警", view)
+            self.assertIn("陈旧待核", view)
+            self.assertIn("占用者UNKNOWN", view)
+        s["plain_lines"] = ["silently overridden"] * 6
+        with self.assertRaisesRegex(ValueError, "three_narrative"):
+            validate(s)
 
 
 if __name__ == "__main__":

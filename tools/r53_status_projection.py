@@ -21,7 +21,7 @@ RECORD = "https://drive.google.com/file/d/1SR8lu9WQPY_FmWORr02Z9kGjUD7Afavr/view
 
 
 def validate(s):
-    if s.get("schema") != "qf.r53.status.v1":
+    if s.get("schema") != "qf.r53.status.v2":
         raise ValueError("status_schema")
     times = {}
     for key in ("as_of", "source_at"):
@@ -31,12 +31,16 @@ def validate(s):
         times[key] = value
     if times["source_at"] > times["as_of"]:
         raise ValueError("source_time_after_projection")
-    if not isinstance(s["revision"], str) or not s["revision"]:
+    started = datetime.fromisoformat(s["breakpoint_started_at"].replace("Z", "+00:00"))
+    if started.utcoffset() is None or started > times["as_of"]:
+        raise ValueError("breakpoint_time_after_projection")
+    if not isinstance(s["revision"], str) or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,48}", s["revision"]):
         raise ValueError("revision_required")
     if type(s["accepted"]) is not int or not 0 <= s["accepted"] <= 5:
         raise ValueError("acceptance_count")
-    if len(s["plain_lines"]) != 6 or any("\n" in x for x in s["plain_lines"]):
-        raise ValueError("six_plain_lines_required")
+    if ("plain_lines" in s or set(s["narrative"]) != {"decision", "research", "export"}
+            or any(type(x) is not str or "\n" in x for x in s["narrative"].values())):
+        raise ValueError("three_narrative_lines_required")
     for section in ("current_cards", "before_after", "research_capacity", "hub_business", "knowledge"):
         if not s[section] or any(len(row) != 3 for row in s[section]):
             raise ValueError("sourced_three_column_rows_required")
@@ -45,6 +49,9 @@ def validate(s):
     if set(s["capacity"]) != set(CAPACITY_LIMITS) or any(
             x is not None and (type(x) is not int or x < 0) for x in s["capacity"].values()):
         raise ValueError("capacity_unknown_or_nonnegative_count_required")
+    if (type(s["simulation_slots"]) is not int or s["simulation_slots"] != 1
+            or (s["simulation_occupant"] is not None and type(s["simulation_occupant"]) is not str)):
+        raise ValueError("single_simulation_slot_required")
     return s
 
 
@@ -57,16 +64,15 @@ def table(rows):
 
 def render_current(s):
     validate(s)
-    lines = list(s["plain_lines"])
-    # Acceptance, numeric capacity and source time have one representation in
-    # the input. Narrative text cannot silently override these shared facts.
-    lines[0] = f"迁移交付{s['accepted']}/5，业务闭环{s['business_loop']}；{s['window']}。"
-    lines[3] = "Hub结果" + _usage(s, "results") + "；新上传和并发先等容量收口。"
+    n = s["narrative"]
+    lines = [f"迁移交付{s['accepted']}/5，业务闭环{s['business_loop']}；{s['window']}。",
+             n["decision"], n["research"], "Hub结果" + _usage(s, "results") + "；七天容量未验不得开启新上传或并发。", n["export"]]
     source_jst = datetime.fromisoformat(s["source_at"].replace("Z", "+00:00")).astimezone(timezone(timedelta(hours=9)))
-    lines[5] = "源观测日本时间" + source_jst.strftime("%m/%d %H:%M") + "；" + s["cloud_state"] + "。"
+    as_of_jst = datetime.fromisoformat(s["as_of"].replace("Z", "+00:00")).astimezone(timezone(timedelta(hours=9)))
+    lines.append("日本时间：源" + source_jst.strftime("%m/%d %H:%M") + "，生成" + as_of_jst.strftime("%m/%d %H:%M") + "；版" + s["revision"] + "；" + freshness(s) + "。")
     out = "\n".join(lines) + "\n\n"
-    out += table(s["current_cards"]) + "\n\n"
-    out += "首阻：" + s["first_breakpoint"] + "\n"
+    out += table(s["current_cards"] + [slot_row(s), ["云切片", s["cloud_state"], "环境原证未核不冒采用"]]) + "\n\n"
+    out += "首阻：" + breakpoint_text(s) + "\n"
     out += "下一步：" + s["next_action"] + "\n"
     out += "收件箱：" + s["inbox"] + "\n\n"
     out += f"[原证与Owner原话]({RECORD}) · [唯一入口]({GIT}AGENTS.md) · [工位]({GIT}PIPELINE.md)\n"
@@ -74,21 +80,40 @@ def render_current(s):
         raise ValueError("current_exceeds_3000_bytes")
     if re.search(r"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])", out):
         raise ValueError("long_hash_in_current_view")
-    if re.search(r"(?:/Users/|/opt/|[A-Z]:\\|\bPID\s*[:=]?\s*\d)", out):
+    prose = re.sub(r"https://[^\s)]+", "", out)
+    if re.search(r"(?<![\w/])/(?:Users|opt|var|root|home|private|etc|tmp|proc|sys|Library|Volumes|mnt|srv|data)(?:/|\b)|[A-Za-z]:[\\/]|\bPID\s*[:=]?\s*\d", prose):
         raise ValueError("machine_detail_in_current_view")
     return out
 
 
 def _usage(s, key):
     n, cap = s["capacity"][key], CAPACITY_LIMITS[key]
-    return "UNKNOWN" if n is None else f"{n}/{cap}（{100*n/cap:.1f}%）"
+    if n is None:
+        return "UNKNOWN"
+    return f"{n}/{cap}（{100*n/cap:.1f}%）" + (" 告警≥80%" if n >= .8*cap else "")
+
+
+def freshness(s):
+    stamp = lambda x: datetime.fromisoformat(x.replace("Z", "+00:00"))
+    age = (stamp(s["as_of"]) - stamp(s["source_at"])).total_seconds()
+    return "陈旧待核；不覆盖未解除故障" if age > 7200 else "源时刻独立保留"
+
+
+def breakpoint_text(s):
+    stamp = lambda x: datetime.fromisoformat(x.replace("Z", "+00:00"))
+    minutes = int((stamp(s["as_of"]) - stamp(s["breakpoint_started_at"])).total_seconds() // 60)
+    return s["first_breakpoint"] + f"；停留{minutes}分钟"
+
+
+def slot_row(s):
+    return ["模拟槽", "1；占用者" + (s["simulation_occupant"] or "UNKNOWN"), s["simulation_source"]]
 
 
 def hub_rows(s):
-    names = {"轻量结果", "传输", "保留字节"}
+    names = {"轻量结果", "传输", "保留字节", "模拟槽"}
     rows = [[name, _usage(s, key), "全局固定上限；原证源时刻不随刷新变动"]
             for name, key in (("轻量结果", "results"), ("传输", "transports"), ("保留字节", "bytes"))]
-    return rows + [r for r in s["hub_business"] if r[0] not in names]
+    return rows + [slot_row(s)] + [r for r in s["hub_business"] if r[0] not in names]
 
 
 def render_start():
@@ -104,11 +129,11 @@ def render_report(s):
     validate(s)
     out = (f"迁移交付{s['accepted']}/5｜一楼{s['original_acceptance']}｜业务闭环{s['business_loop']}｜"
            f"{s['model']} / {s['raw_effort']}\n\n"
-           f"as_of：{s['as_of']}；source_at：{s['source_at']}；window：{s['window']}；revision：{s['revision']}。\n\n")
+           f"as_of：{s['as_of']}；source_at：{s['source_at']}；window：{s['window']}；revision：{s['revision']}；{freshness(s)}。\n\n")
     for key, name in (("before_after", "前后对比"), ("research_capacity", "研究产能"),
                       ("hub_business", "中枢业务"), ("knowledge", "知识与发布")):
         out += name + "\n\n" + table(hub_rows(s) if key == "hub_business" else s[key]) + "\n\n"
-    out += "首断点：" + s["first_breakpoint"] + "\n\n下一步：" + s["next_action"] + "\n\n"
+    out += "首断点：" + breakpoint_text(s) + "\n\n下一步：" + s["next_action"] + "\n\n"
     out += "原证：\n\n" + "\n".join("- " + x for x in s["sources"]) + "\n"
     return out
 
@@ -119,6 +144,9 @@ def render_board(s):
             "accepted", "business_loop", "current_cards", "before_after", "research_capacity",
             "hub_business", "knowledge", "first_breakpoint", "next_action", "sources")}
     result["hub_business"] = hub_rows(s)
+    result["freshness"] = freshness(s)
+    result["first_breakpoint"] = breakpoint_text(s)
+    result["breakpoint_started_at"] = s["breakpoint_started_at"]
     return result
 
 
