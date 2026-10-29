@@ -70,7 +70,14 @@ class FixedBoardNames(unittest.TestCase):
             paths = [ast.unparse(v) for v in update.args[0].values]
             self.assertEqual(paths, ["release / " + repr(v) for v in BOARD.values()])
             return
-        self.assertEqual(ast.unparse(update.args[0]), "_board_artifacts(release)")
+        self.assertEqual(len(blocks[0].body), 2)
+        selection, update_statement = blocks[0].body
+        self.assertEqual(ast.unparse(selection), "board_artifacts = _board_artifacts(release)")
+        self.assertEqual(ast.unparse(update_statement.value.func), "artifacts.update")
+        mapping = update_statement.value.args[0]
+        self.assertIsInstance(mapping, ast.Dict)
+        self.assertEqual({ast.literal_eval(k): ast.unparse(v) for k, v in zip(mapping.keys, mapping.values)},
+                         {name: "board_artifacts[" + repr(name) + "]" for name in BOARD})
         namespace = {"Path": Path}
         exec(compile(ast.Module(body=helpers, type_ignores=[]), "fixed-board-helper", "exec"), namespace)
         select = namespace["_board_artifacts"]

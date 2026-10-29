@@ -241,7 +241,12 @@ def attach(app, project_root):
             # A separate opt-in component uses the same signed, fixed GETs.
             # Installing this read-only board never reinstalls producer Core.
             if os.environ.get("QF_READONLY_BOARD_DELIVERY_V1") == "1":
-                artifacts.update(_board_artifacts(release))
+                board_artifacts = _board_artifacts(release)
+                artifacts.update({
+                    "board.py": board_artifacts["board.py"],
+                    "view_contract.py": board_artifacts["view_contract.py"],
+                    "board_release_v1.json": board_artifacts["board_release_v1.json"],
+                })
             consumer_db = None
             configured = os.environ.get("QF_RESEARCH_CONSUMER_DB", "")
             if configured:
