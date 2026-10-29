@@ -646,7 +646,9 @@ class Installer:
             receipt['phase'] = 'EXPIRED_ACCOUNT_CREATED'
             self.record(receipt)
             baseline = self.host.run(['/usr/bin/sudo', '-n', '-l', '-U', 'qfmain'], allow_failure=True)
-            require(baseline.returncode != 0 and 'not allowed to run sudo' in baseline.stdout + baseline.stderr,
+            require(baseline.returncode in (0, 1)
+                    and baseline.stdout == 'User qfmain is not allowed to run sudo on cloud-hub-01.\n'
+                    and baseline.stderr == '',
                     'preexisting_sudo_authority')
             for target, source, mode in SOURCES:
                 raw = self.package[source]

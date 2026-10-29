@@ -53,7 +53,8 @@ class FixtureHost:
     def run(self, argv, allow_failure=False):
         self.commands.append(argv)
         if argv[:5] == ['/usr/bin/sudo', '-n', '-l', '-U', 'qfmain']:
-            return subprocess.CompletedProcess(argv, 1, '', 'User qfmain is not allowed to run sudo')
+            return subprocess.CompletedProcess(argv, 0,
+                'User qfmain is not allowed to run sudo on cloud-hub-01.\n', '')
         return subprocess.CompletedProcess(argv, 0, '', '')
 
     def create_expired_account(self):
@@ -166,6 +167,83 @@ class InstallTests(unittest.TestCase):
         second = self.instance.apply('0' * 64)
         self.assertEqual(second['status'], 'ALREADY_INSTALLED_NO_MUTATION')
         self.assertEqual((self.host.creates, self.host.enables, len(self.host.signals)), (1, 1, 2))
+        self.assertEqual(self.files.read('/var/lib/unchanged-business.sqlite')[0], b'BUSINESS_IS_UNTOUCHED')
+
+    def assert_native_sudo_denial_allows_install(self, returncode):
+        original = self.host.run
+        observed = []
+        def native(argv, allow_failure=False):
+            if argv == ['/usr/bin/sudo', '-n', '-l', '-U', 'qfmain']:
+                self.assertTrue(allow_failure)
+                observed.append(returncode)
+                return subprocess.CompletedProcess(argv, returncode,
+                    'User qfmain is not allowed to run sudo on cloud-hub-01.\n', '')
+            return original(argv, allow_failure)
+        self.host.run = native
+        result = self.instance.apply(self.preflight_sha())
+        self.assertEqual(observed, [returncode])
+        self.assertEqual(result['phase'], 'ACTIVATION_SENT_REQUIRES_MINI_READBACK')
+        self.assertEqual(self.host.signals, list(install.UNITS))
+        self.assertEqual(self.host.enables, 1)
+        self.assertEqual(self.files.read(install.SUDOERS)[1], 0o440)
+        self.assertFalse(result['root_seed_executed'])
+        self.assertFalse(result['preclaim_receipt_created'])
+
+    def test_native_sudo_denial_exact_stdout_rc0_allows_fixed_install(self):
+        self.assert_native_sudo_denial_allows_install(0)
+
+    def test_native_sudo_denial_exact_stdout_rc1_allows_fixed_install(self):
+        self.assert_native_sudo_denial_allows_install(1)
+
+    def test_noncanonical_or_authorized_sudo_baseline_rejects_before_live_install(self):
+        denied = 'User qfmain is not allowed to run sudo on cloud-hub-01.\n'
+        allowed = ('User qfmain may run the following commands on cloud-hub-01:\n'
+                   '    (ALL) ALL\n')
+        cases = [
+            ('allowed-command', 0, allowed, ''),
+            ('denial-plus-allowed-command', 1, denied + allowed, ''),
+            ('allowed-plus-denial', 0, allowed + denied, ''),
+            ('stdout-and-stderr-denial', 1, denied, denied),
+            ('stderr-only-denial', 1, '', denied),
+            ('stderr-warning', 0, denied, 'sudo: warning: unexpected policy state\n'),
+            ('stdout-warning', 0, 'sudo: warning: unexpected policy state\n' + denied, ''),
+            ('wrong-user', 0, denied.replace('qfmain', 'somebody'), ''),
+            ('wrong-host', 1, denied.replace('cloud-hub-01', 'other-hub'), ''),
+            ('substring-host', 0, denied.replace('cloud-hub-01', 'cloud-hub-01.evil'), ''),
+            ('leading-blank', 0, '\n' + denied, ''),
+            ('trailing-blank', 1, denied + '\n', ''),
+            ('missing-newline', 0, denied.rstrip('\n'), ''),
+            ('truncated-legacy-substring', 1, 'User qfmain is not allowed to run sudo', ''),
+            ('duplicate-denial', 0, denied + denied, ''),
+            ('unknown-rc2', 2, denied, ''),
+            ('unknown-rc127', 127, denied, ''),
+            ('signal-returncode', -9, denied, ''),
+        ]
+        original = self.host.run
+        for label, returncode, stdout, stderr in cases:
+            with self.subTest(label=label):
+                def response(argv, allow_failure=False):
+                    if argv == ['/usr/bin/sudo', '-n', '-l', '-U', 'qfmain']:
+                        self.assertTrue(allow_failure)
+                        return subprocess.CompletedProcess(argv, returncode, stdout, stderr)
+                    return original(argv, allow_failure)
+                self.host.run = response
+                with self.assertRaisesRegex(ValueError, 'preexisting_sudo_authority'):
+                    self.instance.apply(self.preflight_sha())
+                self.assertEqual(self.host.signals, [])
+                self.assertEqual(self.host.enables, 0)
+                self.assertTrue(self.host.expired)
+                self.assertEqual(self.files.read(install.CONFIG)[0], self.original)
+                for path, name, mode in install.SOURCES:
+                    self.assertIsNone(self.files.read(path, optional=True))
+                receipt = self.instance.receipt()
+                self.assertEqual(receipt['phase'], 'FAILED_EXPIRED_FILES_RESTORED')
+                self.assertEqual(receipt['rollback_errors'], [])
+                self.assertFalse(receipt['guard_signal_unknown'])
+                self.assertFalse(receipt['account_enable_completion_unconfirmed'])
+                raw = self.files.read(install.RECEIPT)[0]
+                self.instance.recover(install.digest(raw))
+        self.assertEqual(self.host.creates, 1)
         self.assertEqual(self.files.read('/var/lib/unchanged-business.sqlite')[0], b'BUSINESS_IS_UNTOUCHED')
 
     def test_stale_preflight_rejects_before_creating_account_or_key(self):
