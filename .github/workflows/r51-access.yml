@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'tools/r51_*.py'
+      - 'tools/r51_windows_access/**'
       - 'tests/test_r51_*.py'
       - '.github/workflows/r51-access.yml'
 permissions:
@@ -24,3 +25,16 @@ jobs:
           python-version: '3.11.15'
       - name: Public synthetic contracts and checkout package reconstruction
         run: python3 -I -B -S -m unittest discover -s tests -p 'test_r51_*.py' -v
+  windows-ps51-contracts:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Native PowerShell 5.1 parser and pure contracts only
+        # No installer invocation, native service/account/firewall calls, signing,
+        # target-node access, credentials or deployment. This is CI evidence only.
+        # cmd's /D host and a fresh PS process avoid user profiles and AutoRun.
+        shell: cmd
+        run: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoLogo -NoProfile -NonInteractive -File tools\r51_windows_access\test_windows_readonly.ps1

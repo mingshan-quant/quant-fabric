@@ -1,0 +1,21 @@
+# Windows PowerShell 5.1 contract checks
+
+This frozen source snapshot is for CI parsing, embedded C# compilation and pure
+selector, expiry and in-memory service-descriptor tests. It is not an installable
+Windows access release. The first high-risk review requested changes to protected
+temporary compilation, the clean elevated host, challenge receipt timing,
+effective firewall validation and the original-signer bridge load path. Those
+production blockers remain open in this snapshot. The unsupported `[ulong]`
+accelerator has been replaced by `[uint64]`; the test also resolves type literals.
+
+The existing `r51-access` workflow invokes only `test_windows_readonly.ps1` in
+Windows PowerShell 5.1 on a disposable Windows Server 2025 runner. It parses seven
+source files, compiles three literal C# blocks and calls only pure predicates and
+the synthetic DACL transform. It never invokes the installer, recovery, account,
+service, firewall or signing operations. `windows_readonly_precheck.ps1` is parsed
+but its target metadata collection is not run by CI.
+
+`PS51_CI_MANIFEST.json` binds the source bytes. Test output records actual source
+hashes, runtime and counts. CI success does not prove the target Windows 11 host's
+ACL, firewall, OpenSSH, real expiry, signing context or migration acceptance.
+Owner/platform action and an approved fixed production release remain separate.
