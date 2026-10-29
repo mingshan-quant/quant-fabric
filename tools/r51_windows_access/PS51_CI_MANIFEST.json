@@ -1,6 +1,6 @@
 {
   "schema": "qf.r51.windows-r2-readonly-ps51-ci-source.v1",
-  "state": "R2M3_FOUR_EXACT_IMPLEMENTATION_BINDINGS_NOT_ADOPTED",
+  "state": "R2M3_QUALIFIED_COMMAND_METADATA_DIAGNOSTIC_NOT_ADOPTED",
   "files": [
     {
       "path": "inspect_windows.ps1",
@@ -49,18 +49,18 @@
     },
     {
       "path": "test_windows_readonly.ps1",
-      "bytes": 20037,
-      "sha256": "92bf9f4a2d2202ef716df8a3110b84b2f1729f16e116bb7d6e312e0a9b30937c"
+      "bytes": 22615,
+      "sha256": "ba330364def2b23dd60781e2ce3ede4a1874baebbaeed76446c0d64633510862"
     }
   ],
   "entry": "test_windows_readonly.ps1",
   "expected_pure_cases": 92,
   "expected_ast_inputs": 10,
   "expected_csharp_compiles": 3,
-  "runtime": "NOT_RUN_THIS_SOURCE",
+  "runtime": "NOT_RUN_THIS_DIAGNOSTIC_SOURCE",
   "target_native_install_acl_fw_ssh_signing": "NOT_RUN",
   "evidence": "acc4 moduleorigins12685/218c3780 plusc204 imported6012397/1858ae0d",
-  "scope": "Two manifest roots unchanged; four exact loaded Binary name/path/source/cmdlet/assembly tuples only; no GAC discovery or arbitraryDLL allowance",
+  "scope": "All Get-Command results and exact requested-module export/nested metadata emitted before unchanged strict Source assertion; no command entry calls",
   "negative_cases": "Each4 bindings positive+wrongname+wrongpath+wrongassembly+wrongsource+wrongcmdletype+wrongmoduletype;28 replacesprior6=92total",
   "failure_context": "actual moduleName/path included; all imported Name/Path/Type emitted before validation"
 }

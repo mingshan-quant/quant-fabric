@@ -73,8 +73,49 @@ foreach($name in $names){
   $qualifiedNames[$command]=$module
  }
 }
-foreach($command in $qualifiedNames.Keys){
- $resolved=@(Microsoft.PowerShell.Core\Get-Command -Name $command -ErrorAction Stop)
+# Diagnostic cut: collect every fixed qualified command before any Source
+# assertion. Get-Command metadata is read only; no resolved command is invoked.
+$qualifiedResolution=@{}
+$qualifiedDiagnosticRows=@()
+foreach($command in @($qualifiedNames.Keys|Sort-Object)){
+ $resolutionError=$null;$resolved=@()
+ try{$resolved=@(Microsoft.PowerShell.Core\Get-Command -Name $command -ErrorAction Stop)}catch{
+  $resolutionError=@{id=$_.FullyQualifiedErrorId;message=$_.Exception.Message}
+ }
+ $qualifiedResolution[$command]=@{resolved=$resolved;error=$resolutionError}
+ $returned=@()
+ foreach($actual in $resolved){
+  $modulePath=$null;$assemblyPath=$null
+  if($null -ne $actual.Module){$modulePath=$actual.Module.Path}
+  $implementing=$actual.PSObject.Properties['ImplementingType']
+  if($null -ne $implementing -and $null -ne $implementing.Value){$assemblyPath=$implementing.Value.Assembly.Location}
+  $returned+=@{name=$actual.Name;source=$actual.Source;module_name=$actual.ModuleName;module_path=$modulePath;
+   command_type=[string]$actual.CommandType;assembly_path=$assemblyPath}
+ }
+ # Exact requested module export metadata is included to diagnose composite
+ # CDXML exports without accepting a different Source or changing any gate.
+ $requestedModules=@();$leaf=$command.Split([char]92)[1]
+ foreach($requested in @(Microsoft.PowerShell.Core\Get-Module -Name $qualifiedNames[$command])){
+  $exported=$null
+  if($requested.ExportedCommands.ContainsKey($leaf)){
+   $e=$requested.ExportedCommands[$leaf];$ep=$null
+   if($null -ne $e.Module){$ep=$e.Module.Path}
+   $exported=@{name=$e.Name;source=$e.Source;module_name=$e.ModuleName;module_path=$ep;
+    command_type=[string]$e.CommandType;reference_matches_returned=@($resolved|ForEach-Object {[object]::ReferenceEquals($_,$e)})}
+  }
+  $nested=@($requested.NestedModules|ForEach-Object {@{name=$_.Name;path=$_.Path;module_type=[string]$_.ModuleType}})
+  $requestedModules+=@{name=$requested.Name;path=$requested.Path;module_type=[string]$requested.ModuleType;
+    exported_command=$exported;nested_modules=$nested}
+ }
+ $qualifiedDiagnosticRows+=@{requested=$command;expected_source=$qualifiedNames[$command];returned_count=$resolved.Count;
+  returned=$returned;resolution_error=$resolutionError;requested_modules=$requestedModules}
+}
+[Console]::Out.WriteLine('R51_QUALIFIED_COMMAND_ORIGINS='+($qualifiedDiagnosticRows|ConvertTo-Json -Depth 10 -Compress))
+# Retain the original rejection after the complete actual metadata was emitted.
+foreach($command in @($qualifiedNames.Keys|Sort-Object)){
+ $item=$qualifiedResolution[$command]
+ if($null -ne $item.error){throw ('QUALIFIED_COMMAND_RESOLUTION_FAILED_'+$command+':'+$item.error.id)}
+ $resolved=@($item.resolved)
  if($resolved.Count -ne 1 -or $resolved[0].Source -ine $qualifiedNames[$command]){throw ('QUALIFIED_COMMAND_SOURCE_MISMATCH_'+$command)}
  $actual=$resolved[0];$modulePath=$null;$assemblyPath=$null
  if($null -ne $actual.Module){$modulePath=$actual.Module.Path}
@@ -82,7 +123,6 @@ foreach($command in $qualifiedNames.Keys){
  if($null -ne $implementing -and $null -ne $implementing.Value){$assemblyPath=$implementing.Value.Assembly.Location}
  $qualifiedOrigins+=@{name=$command;source=$actual.Source;module_name=$actual.ModuleName;module_path=$modulePath;
    command_type=[string]$actual.CommandType;assembly_path=$assemblyPath}
-
 }
 foreach($command in @('Dism\Get-WindowsCapability','Dism\Add-WindowsCapability')){
  $info=Microsoft.PowerShell.Core\Get-Command $command
