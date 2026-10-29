@@ -329,7 +329,7 @@ class Publication(unittest.TestCase):
   self.assertEqual(C.sha(raw),'0a74ba374f201932025196b62b4ea4d591a9824ec295285847d0f836186efc05')
   self.assertEqual(G.MAIN_TRIGGER_POLICY['loaded_units']['quant-fabric-worker-immunity-monitor.timer']['DropInPaths'],path)
  def test_production_source_hashes_and_pins_unchanged(self):
-  self.assertEqual(C.sha((BASE/'tools/r51_root_preclaim.py').read_bytes()),'2991bb6d10e6e45ef8521c047cc567a7af39f65658780d9966a7ebfbb6e87605')
+  self.assertEqual(C.sha((BASE/'tools/r51_root_preclaim.py').read_bytes()),'accc0eb186e33e130792902c8a1f19a78b31ed6811dfb22072a82e2679a2607a')
   self.assertEqual(C.sha((BASE/'tools/r51_main_cas.py').read_bytes()),'18b623991655905271aa0f6ff53cbc85a203352a557e015acd710b01f22a6e38')
   expected={'INDEX_SHA':'89cf26412cfdf51c70a612d1acc8964846a962856afce54ee6e54985b2811534',
     'ORIGINAL_SHA':'870304f3fe8858971ba9c5abfb2bb346ee148031542e4f8de1eb5d5a91b6b15b',

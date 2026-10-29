@@ -1,6 +1,6 @@
 # R51 原账认领前观测采集（候选）
 
-发布路径是`tools/r51_root_preclaim.py`，逐字固定源码SHA为`2991bb6d10e6e45ef8521c047cc567a7af39f65658780d9966a7ebfbb6e87605`；依赖同PR的`tools/r51_main_cas.py`（SHA `18b623991655905271aa0f6ff53cbc85a203352a557e015acd710b01f22a6e38`），不修改CAS或installer。本文说明实现与源码审查的适用范围；文档、源码发布和CI都不是部署、真实PRECLAIM或Main认领回执。运行采用以固定源、实际审查回证及现场读回为准，不能从本文推断动态状态。
+发布路径是`tools/r51_root_preclaim.py`，逐字固定源码SHA为`accc0eb186e33e130792902c8a1f19a78b31ed6811dfb22072a82e2679a2607a`；依赖同PR的`tools/r51_main_cas.py`（SHA `18b623991655905271aa0f6ff53cbc85a203352a557e015acd710b01f22a6e38`），不修改CAS或installer。本文说明实现与源码审查的适用范围；文档、源码发布和CI都不是部署、真实PRECLAIM或Main认领回执。运行采用以固定源、实际审查回证及现场读回为准，不能从本文推断动态状态。
 
 本实现的校验范围包括代码中固化的原Main历史控制源、现场配置/目录、业务cron bridge及两项timer来源；这些输入与进程角色用于判断本次工程控制边界，不用历史timer零值代当前来源，也不代表所有业务依赖或原生运行已经验收。
 
@@ -79,3 +79,10 @@ Git映射只有源码、公开测试和本文，不含原账、大原证或模�
 三个 Service 空数组通过固定 `/usr/bin/busctl` 对已核对象路径逐项读取；只有正确类型、零元素、退出0及空stderr才按空值比较。systemctl省略属性本身不能证明为空。保留真实typed stdout与哈希，非空、缺失、额外输出及超时均返回UNKNOWN。此访问与systemctl使用同类对象路径，不显式调用Manager方法。
 
 当前固定清单补入已实读的69B `v7-schedule.conf`（SHA `0a74ba374f201932025196b62b4ea4d591a9824ec295285847d0f836186efc05`）及实际DropInPaths；历史补证沿原INDEX直达 `R46_HANDOFF_SOURCE_CUSTODY/SOURCE_AUDIT_SUPPLEMENT.json`，保持11177B/cb034…全文哈希。此修正不更改业务服务、进程身份白名单、锁或claim事务。先前UNKNOWN原证保留，新源仍须现场check/publish与Main原子读回。
+
+
+## 精确 SSH privsep 父子进程观测
+
+保留原Root进程样本和拒绝规则，仅对真实SSH master直接派生的Root `root [priv]` 与唯一真实UID74 `root [net]` 子进程核对完整身份、全部线程子进程和前后读取。分类证据附在每次sample classification，随完整raw_inputs哈希绑定；额外进程、已认证UID0子进程、身份变化及读取失败仍为UNKNOWN。原拒绝日志保留，未据标题或旧日志直接放行。
+
+源码中的固定分类标识描述这一精确privsep形状；它能证明前后观测未见postauth子进程，不能单凭proc形状证明认证事务尚未完成，也不锁定未来状态。原有间隔0.2秒的两次完整检查继续执行。实际Main授权只由新鲜四证明与原账CAS事务形成。

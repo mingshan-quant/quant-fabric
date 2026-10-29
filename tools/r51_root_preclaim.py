@@ -362,6 +362,78 @@ def dynamic_business_role(c,row):
     return None
 
 
+SSH_PROC=Path('/proc')
+SSH_PRIVSEP_EXE='/usr/sbin/sshd'
+SSH_PRIVSEP_MASTERS=(728,974)
+SSH_PRIVSEP_SOURCE_SHA='6bd809c60f7c931c3e0cb773d5d16da529a832f549e5d5d3b92988efed9b40a5'
+
+
+def ssh_proc_bytes(c,path,cap):
+    with open(str(path),'rb')as stream:raw=stream.read(cap+1)
+    c.need(len(raw)<=cap,'ssh_privsep_proc_bound_UNKNOWN')
+    return raw
+
+
+def ssh_live_identity(c,pid):
+    c.need(type(pid)is int and pid>1,'ssh_privsep_pid_UNKNOWN');base=SSH_PROC/str(pid)
+    def identity():
+        raw=ssh_proc_bytes(c,base/'stat',4096).decode('ascii');end=raw.rfind(')');fields=raw[end+1:].split()
+        c.need(raw.startswith(str(pid)+' (')and end>0 and len(fields)>19,'ssh_privsep_stat_UNKNOWN')
+        return {'pid':pid,'comm':raw[raw.find('(')+1:end],'ppid':int(fields[1]),'birth':int(fields[19])}
+    before=identity();status=ssh_proc_bytes(c,base/'status',16384).decode('ascii').splitlines()
+    def credentials(name):
+        found=[line.split()[1:]for line in status if line.startswith(name+':')]
+        c.need(len(found)==1 and len(found[0])==4 and all(x.isdigit()for x in found[0]),'ssh_privsep_credentials_UNKNOWN')
+        return [int(x)for x in found[0]]
+    uids=credentials('Uid');gids=credentials('Gid');argv=ssh_proc_bytes(c,base/'cmdline',65536)
+    row=dict(before,uid=uids[0],uid_fields=uids,gid_fields=gids,exe=os.readlink(str(base/'exe')),
+        cgroup=ssh_proc_bytes(c,base/'cgroup',4096).decode('ascii').strip(),
+        argv_sha256=c.sha(argv),sshd_title=argv.rstrip(b'\0').decode('ascii'))
+    c.need(identity()==before,'ssh_privsep_identity_race_UNKNOWN')
+    return row
+
+
+def ssh_all_children(c,pid):
+    base=SSH_PROC/str(pid)/'task';names=os.listdir(str(base))
+    c.need(0<len(names)<=128 and all(x.isdigit()for x in names),'ssh_privsep_tasks_UNKNOWN')
+    tasks={};children=[]
+    for name in sorted(names,key=int):
+        values=ssh_proc_bytes(c,base/name/'children',4096).split()
+        c.need(len(values)<=128 and all(x.isdigit()for x in values),'ssh_privsep_children_UNKNOWN')
+        ids=[int(x)for x in values];c.need(all(x>1 for x in ids),'ssh_privsep_child_pid_UNKNOWN')
+        tasks[name]=ids;children.extend(ids)
+    c.need(len(children)<=128 and len(set(children))==len(children),'ssh_privsep_child_inventory_UNKNOWN')
+    return {'task_children':tasks,'all_children':sorted(children)}
+
+
+def exact_root_privsep_pair(c,row,master):
+    reason='ssh_privsep_pair_CHANGED_UNKNOWN_pid_'+str(row['pid'])
+    try:
+        c.need(row['ppid']in SSH_PRIVSEP_MASTERS and master['pid']==row['ppid'],reason)
+        mb=ssh_live_identity(c,master['pid']);pb=ssh_live_identity(c,row['pid'])
+        c.need(all(mb.get(k)==master.get(k)for k in IDENTITY_FIELDS),reason)
+        c.need(all(pb.get(k)==row.get(k)for k in IDENTITY_FIELDS),reason)
+        c.need(mb['uid_fields']==[0]*4 and mb['exe']==SSH_PRIVSEP_EXE and mb['comm']=='sshd',reason)
+        c.need(pb['uid_fields']==[0]*4 and pb['exe']==SSH_PRIVSEP_EXE and pb['comm']=='sshd'
+            and pb['sshd_title']=='sshd: root [priv]'and pb['cgroup']==mb['cgroup'],reason)
+        pc=ssh_all_children(c,pb['pid']);c.need(len(pc['all_children'])==1,reason)
+        child=pc['all_children'][0];c.need(child not in (pb['pid'],mb['pid']),reason)
+        nb=ssh_live_identity(c,child);nc=ssh_all_children(c,child)
+        c.need(nb['uid_fields']==[74]*4 and nb['ppid']==pb['pid']and nb['exe']==SSH_PRIVSEP_EXE
+            and nb['comm']=='sshd'and nb['sshd_title']=='sshd: root [net]'and nb['cgroup']==pb['cgroup']
+            and mb['birth']<=pb['birth']<=nb['birth']and not nc['all_children'],reason)
+        before={'master':mb,'parent':pb,'parent_children':pc,'net_child':nb,'net_child_children':nc}
+        after={'master':ssh_live_identity(c,master['pid']),'parent':ssh_live_identity(c,row['pid']),
+            'parent_children':ssh_all_children(c,row['pid']),'net_child':ssh_live_identity(c,child),
+            'net_child_children':ssh_all_children(c,child)}
+        c.need(before==after,reason)
+        return {'classification':'EXACT_ROOT_UNAUTHENTICATED_PRIVSEP_PAIR','source_sha256':SSH_PRIVSEP_SOURCE_SHA,
+            'before':before,'after':after}
+    except c.Denied:raise
+    except (OSError,ValueError,IndexError,UnicodeError)as error:
+        raise c.Denied(reason+':'+type(error).__name__)
+
+
 def check_processes(c,snapshot):
     rows=snapshot['rows'];me=os.getpid()
     c.need(isinstance(ROOT_IDENTITIES,dict) and ROOT_IDENTITIES and c.is_hash(ROOT_IDENTITY_SOURCE_SHA),'root_identity_policy_NOT_READY')
@@ -376,6 +448,7 @@ def check_processes(c,snapshot):
     for child,parent in zip(chain,chain[1:]):c.need(rows[child]['ppid']==parent,'Workbench_parent_changed_UNKNOWN')
     for u,(pid,birth)in UNITS.items():
         c.need(pid in rows and rows[pid]['birth']==birth and u in rows[pid]['cgroup'],'business_binding_CHANGED_UNKNOWN')
+    privsep=[]
     for pid,row in rows.items():
         if pid in ROOT_IDENTITIES:
             c.need(all(row.get(k)==ROOT_IDENTITIES[pid].get(k)for k in IDENTITY_FIELDS),'approved_role_exec_or_identity_CHANGED_UNKNOWN')
@@ -387,6 +460,9 @@ def check_processes(c,snapshot):
            and row['ppid']in rows and row['cgroup']==rows[row['ppid']]['cgroup']):
             title=open('/proc/'+str(pid)+'/cmdline','rb').read(512).strip(b'\0 ').decode('ascii','replace')
             if title in('sshd: [accepted]','sshd: [preauth]')and not any(r['ppid']==pid for r in rows.values()):continue
+            if title=='sshd: root [priv]':
+                privsep.append(exact_root_privsep_pair(c,row,rows[row['ppid']]))
+                continue
         # Closed world: native aliases, renamed Python/bash and unknown OS
         # workers are UNKNOWN until their actual role is reviewed.
         raise c.Denied('unclassified_root_userspace_UNKNOWN_pid_'+str(pid))
@@ -394,7 +470,7 @@ def check_processes(c,snapshot):
         if wb in rows:c.need(all(pid==me for pid,r in rows.items()if r['ppid']==wb),'Workbench_has_other_child_UNKNOWN')
     return {'observer_chain':[me]+list(chain),'approved_identity_source_sha256':ROOT_IDENTITY_SOURCE_SHA,'identity_source_at':ROOT_IDENTITY_SOURCE_AT,
             'native_identity_source_sha256':'c5ac5633fff0ebab72efda8ce875a3bc18a82d5c8a223f5574f7a0f879610acf',
-            'known_role_pids':sorted(set(rows)&set(ROOT_IDENTITIES))}
+            'known_role_pids':sorted(set(rows)&set(ROOT_IDENTITIES)),'exact_ssh_privsep_pairs':privsep}
 
 
 def read_properties(c,unit,keys):
