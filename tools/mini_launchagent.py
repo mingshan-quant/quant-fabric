@@ -185,7 +185,11 @@ def draft(node_path,image_path,output,*,python,colima,docker,state_seed):
 
 
 def plist(plan,bundle):
+    # launchd does not inherit the interactive shell's selected CLI directory.
+    search=[str(Path(plan[name]).parent) for name in ('docker','colima')]
+    search+=['/usr/bin','/bin','/usr/sbin','/sbin']
     return {'Label':LABEL,'ProgramArguments':[plan['python'],str(bundle/'mini_launchagent.py'),'--run','--bundle',str(bundle)],
+        'EnvironmentVariables':{'PATH':':'.join(dict.fromkeys(search))},
         'RunAtLoad':True,'KeepAlive':{'SuccessfulExit':False},'ThrottleInterval':60,
         'StandardOutPath':str(bundle/'startup.stdout'),'StandardErrorPath':str(bundle/'startup.stderr')}
 def exclusive(p,raw,mode):

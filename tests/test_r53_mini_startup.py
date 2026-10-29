@@ -1,7 +1,7 @@
 """Public startup/recovery counterexamples; no launchctl, Docker or VM action."""
 from pathlib import Path
 from types import SimpleNamespace
-import copy,hashlib,importlib.util,json,os,shutil,subprocess,sys,tempfile,unittest
+import copy,hashlib,importlib.util,json,os,plistlib,shutil,subprocess,sys,tempfile,unittest
 from unittest.mock import patch
 BASE=Path(__file__).resolve().parents[1]
 def module(name,path):
@@ -69,6 +69,24 @@ class Startup(unittest.TestCase):
         self.assertEqual(v['state'],'PREPARED_NOT_INSTALLED');p=T.plist(self.plan,self.bundle)
         self.assertNotIn('UserName',p);self.assertEqual(p['ThrottleInterval'],60)
         self.assertEqual(p['KeepAlive'],{'SuccessfulExit':False});self.assertEqual(v['cold_boot'],'UNKNOWN')
+    def test_launchd_path_resolves_selected_clis_without_interactive_shell(self):
+        binaries=self.root/'selected-bin';binaries.mkdir()
+        selected={}
+        for name in ('docker','colima'):
+            path=binaries/name;path.write_text('#!/bin/sh\nprintf "selected-'+name+'\\n"\n');path.chmod(0o755)
+            selected[name]=str(path)
+        default='/usr/bin:/bin:/usr/sbin:/sbin'
+        # A system CLI may exist on CI; it must never be executed by this test.
+        # The default launchd environment cannot resolve the selected binaries.
+        for name,path in selected.items():self.assertNotEqual(shutil.which(name,path=default),path)
+        plan=dict(self.plan,**selected)
+        with patch.dict(os.environ,{'PATH':'/untrusted-interactive-shell-only'}):T.prepare(plan,self.bundle)
+        actual=plistlib.loads((self.bundle/(T.LABEL+'.plist')).read_bytes())['EnvironmentVariables']
+        self.assertEqual(actual,{'PATH':str(binaries)+':'+default})
+        program="import json,shutil,subprocess;print(json.dumps({n:{'resolved':shutil.which(n),'stdout':subprocess.check_output([n],text=True).strip()} for n in ('docker','colima')}))"
+        child=subprocess.run([sys.executable,'-I','-B','-c',program],env=actual,capture_output=True,text=True,timeout=5,check=True)
+        observed=json.loads(child.stdout)
+        for name,path in selected.items():self.assertEqual(observed[name],{'resolved':path,'stdout':'selected-'+name})
     def test_draft_freezes_exact_creation_argv_source_and_plan_without_execution(self):
         image={'Architecture':'arm64','Os':'linux','Id':'sha256:'+'f'*64,
             'RepoDigests':[self.node['runtime']['image']],'Config':{'Env':['PATH=SYNTHETIC_IMAGE_DEFAULT']}}
