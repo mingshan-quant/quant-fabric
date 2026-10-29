@@ -8,13 +8,13 @@
 
 Mac mini UID 501；autoLoginUser=macmini；FileVault Off；pmset autorestart=0；用户 LaunchAgents 可写，未发现现存项目/Colima/Docker 自启项。现有 quant-fabric VM 是 aarch64、14 CPU、41973616640B。仅复用此 VM，不创建新 VM、不改挂载或全局权限。用户登录后的自启链可准备；真实冷启动和断电回电仍 UNKNOWN，autorestart=0 不能冒称断电自恢复。
 
-正式采用前必须具备：Main 固定提交与高审回执、精确 43 文件 source manifest、新 schema2 node.json、全部原输入/结果/44预留的只读种子与 NODE_INPUT_MANIFEST、只读公开数据和 mini_data_manifest；新增源码不重写旧 immutable input version bbced2ca…。主目录、密钥、Docker.sock 和整个工程均不得挂入容器。Root 的 Hub 容量和 server C3 不构成本地 N1 的启动依赖；上传仍单独等待它们。
+正式采用前必须具备：Main 固定提交与高审回执、精确 43 文件 source manifest、新 schema2 node.json、来源已核的最新完整状态种子与 NODE_INPUT_MANIFEST、只读公开数据和 mini_data_manifest。当前已验水位是 60 个 COMPLETE、240 段实际 FT 原件及 60 份本地未签名 outbox，不得退回较旧水位重新领取已完成任务，也不得为旧说明制造 RESERVED44。新增源码不重写旧 immutable input version bbced2ca…。主目录、密钥、Docker.sock 和整个工程均不得挂入容器。Root 的 Hub 容量和 server C3 不构成本地 N1 的启动依赖；上传仍单独等待它们。
 
-当前 ARM 恢复核验保留 43 个 COMPLETE、172 段实际 FT 原件、1247 项原文件与 RESERVED44，无新增 FT；没有调用 Loop.iteration，不能充当 resident 启动验收。
+较早的 ARM 静态恢复核验保留 43 个 COMPLETE、172 段实际 FT 原件、1247 项原文件与 RESERVED44，无新增 FT，没有调用 Loop.iteration。此后原 Loop 已执行第44项，再自然续完16项，累计60/240、第三计划自然耗尽；独立完整备份在该静止水位还原2017文件、24333385B。上述均为原时间戳证据，不能充当 resident 启动或冷启动验收；资格与首次发现仍为0。
 
 ## 固定提交构建和输入装配
 
-Main 冻结本候选后用 tools/build_mini_runtime.py，从该完整 40 位 commit 构建到全新 release 目录。构建器只用 git show 固定字节，不用工作区。将本机验真的恢复种子中非 source 的输入、账、43 原件、44 预留复制到 release；先核种子和 43 source 清单的原 SHA。不得复制旧 source 覆盖新构建，不得重新生成计划/旧结果，不得把新 source hash 写回旧 immutable input 的来源。为非 source 文件单列 NODE_INPUT_MANIFEST，historical_dedup=UNKNOWN。保留完整旧 capsule/public key 和 input 原件；此步骤只落盘、不运行 Loop。
+Main 冻结本候选后用 tools/build_mini_runtime.py，从该完整 40 位 commit 构建到全新 release 目录。构建器只用 git show 固定字节，不用工作区。将最新已验60水位完整备份中的非 source 输入、账、60结果、240段原件和本地 outbox 复制到 release；先核归档、完整清单与逐文件原 SHA，并核静止回证及无并发写者。43个构建源码必须与最终已实跑的43文件表逐件相等；新构建 manifest 的 source_commit 及整 manifest SHA 随新 Git 提交更新，不能把它们冒充旧回证的整 manifest SHA。不得复制旧 source 覆盖新构建，不得重生成计划、改 COMPLETE/预留状态或旧结果，不得把新 source hash 写回旧 immutable input 的来源。为全部非 source 文件单列 NODE_INPUT_MANIFEST，historical_dedup=UNKNOWN。差额、未清在途或无法证明一致性时停在 UNKNOWN，不回退旧快照盲重算。保留完整旧 capsule/public key 和 input 原件；此步骤只落盘、不运行 Loop。
 
 node.json 取 schema_version=2、node_id=research01-native、platform=darwin、producer_id=research-01、display_name=研究工蜂一号、root=新 release 绝对路径、data_dir=专用公开数据绝对路径；runtime 固定 kind=colima-arm64、docker_context=colima-quant-fabric、cpus=14、memory_bytes=34359738368、concurrency=1、total_threads=4。image 必须为：
 
@@ -72,7 +72,7 @@ QF_VERIFIED_PUBLIC_STATE 只能是已核 ledger.json + exchangeInfo.json 两个�
 "$QF_PYTHON" "$QF_REPO/tools/mini_launchagent.py" --withdraw --bundle "$QF_BUNDLE"
 ```
 
-install/resume 返回请求已发出，必须读回 launchctl、Docker State、source 和业务 continuation/job 进度，方能写“当前运行”。后续真实重启需另读回 boot 时间/用户域/VM/factory/PID birth/原43+44与新后继；没有这些原证时保冷启动 UNKNOWN。
+install/resume 返回请求已发出，必须读回 launchctl、Docker State、source 和业务 continuation/job 进度，确认原60结果/240段及本地 outbox 保留、没有重新领取已完成任务，方能写“当前运行”。后续真实重启需另读回 boot 时间/用户域/VM/factory/PID birth/原60与新后继；没有这些原证时保冷启动 UNKNOWN。
 
 ## 尚未接通的外部链
 
