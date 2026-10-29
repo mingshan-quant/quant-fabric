@@ -4,7 +4,7 @@
 TASK repeats collection while holding the SAME ledger mutex; only three fixed
 observations and PRECLAIM_REVIEW may be replaced. Not a qfmain endpoint.
 """
-import datetime,hashlib,importlib.util,json,os,re,secrets,stat,subprocess,sys,time
+import datetime,hashlib,importlib.util,json,os,re,secrets,select,stat,subprocess,sys,time
 from pathlib import Path
 CAS_SHA='18b623991655905271aa0f6ff53cbc85a203352a557e015acd710b01f22a6e38'
 CAS_PATH=Path('/usr/local/libexec/quant-fabric/r51/main-cas-'+CAS_SHA+'.py')
@@ -20,7 +20,7 @@ PINS={
  'historical_761':(str(EVENT/'R46_HANDOFF_SOURCE_CUSTODY/R44_LAST_CALL761.json'),506,'322f9acae685a8bd932b22f6f3787b3b695c26ba3b7c2380685888216496acde')}
 PINS.update({
  'historical_original_main_driver':(str(EVENT/'R46_HANDOFF_SOURCE_CUSTODY/A0_20261028T121104Z/objects/08bcbcec948745e0af4c4becde7667e34c885bf9b2cc1b21485c89cc7f3ba355'),8179,'08bcbcec948745e0af4c4becde7667e34c885bf9b2cc1b21485c89cc7f3ba355'),
- 'historical_control_supplement':(str(EVENT/'R46_HANDOFF_SOURCE_CUSTODY/A0_20261028T121104Z/objects/cb034b4eb12c1b452b84ef65be04caa5e163d743dbdb4ccc5387878df879dbd5'),11177,'cb034b4eb12c1b452b84ef65be04caa5e163d743dbdb4ccc5387878df879dbd5')})
+ 'historical_control_supplement':(str(EVENT/'R46_HANDOFF_SOURCE_CUSTODY/SOURCE_AUDIT_SUPPLEMENT.json'),11177,'cb034b4eb12c1b452b84ef65be04caa5e163d743dbdb4ccc5387878df879dbd5')})
 
 UNITS={
  'cloud-hub-worker-transport-mux.service':(982,794),
@@ -66,6 +66,44 @@ def command(c,args):
     try:out,err=p.communicate(timeout=5)
     except subprocess.TimeoutExpired:p.kill();p.communicate();raise c.Denied('systemctl_timeout_UNKNOWN')
     c.need(p.returncode==0 and len(out)<=32768 and len(err)<=4096,'systemctl_failed_UNKNOWN');return out.decode()
+
+
+# Fixed objects actually returned by Manager.GetUnit in the 07:04:02 native
+# source. Only three readonly Service properties are queried; no bus methods.
+SERVICE_ARRAY_OBJECTS={
+ 'quant-fabric-autonomy-sleep-wake.service':'/org/freedesktop/systemd1/unit/quant_2dfabric_2dautonomy_2dsleep_2dwake_2eservice',
+ 'quant-fabric-worker-immunity-monitor.service':'/org/freedesktop/systemd1/unit/quant_2dfabric_2dworker_2dimmunity_2dmonitor_2eservice'}
+SERVICE_EMPTY_ARRAYS={'EnvironmentFiles':'a(sb) 0\n','ExecStartPre':'a(sasbttttuii) 0\n','ExecStartPost':'a(sasbttttuii) 0\n'}
+
+
+def busctl_array(c,unit,key):
+    c.need(unit in SERVICE_ARRAY_OBJECTS and key in SERVICE_EMPTY_ARRAYS,'fixed_bus_property_only_UNKNOWN')
+    argv=['/usr/bin/busctl','--system','--no-pager','get-property','org.freedesktop.systemd1',
+        SERVICE_ARRAY_OBJECTS[unit],'org.freedesktop.systemd1.Service',key]
+    p=subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+        env={'PATH':'/usr/bin:/bin','LC_ALL':'C','LANG':'C','TZ':'UTC'})
+    deadline=time.monotonic()+5;out=bytearray();err=bytearray()
+    streams={p.stdout.fileno():out,p.stderr.fileno():err}
+    try:
+        while streams:
+            remaining=deadline-time.monotonic();c.need(remaining>0,'busctl_timeout_UNKNOWN')
+            ready,_,_=select.select(list(streams),[],[],remaining);c.need(ready,'busctl_timeout_UNKNOWN')
+            for fd in ready:
+                raw=os.read(fd,min(4096,4097-len(out)-len(err)))
+                if raw:streams[fd].extend(raw)
+                else:del streams[fd]
+                c.need(len(out)+len(err)<=4096,'busctl_output_bound_UNKNOWN')
+        remaining=deadline-time.monotonic();c.need(remaining>0,'busctl_timeout_UNKNOWN')
+        try:p.wait(timeout=remaining)
+        except subprocess.TimeoutExpired:raise c.Denied('busctl_timeout_UNKNOWN')
+        c.need(p.returncode==0 and not err,'busctl_failed_UNKNOWN')
+        return {'argv':argv,'returncode':p.returncode,'stdout':bytes(out).decode('ascii'),
+            'stderr':'','stdout_sha256':c.sha(bytes(out))}
+    finally:
+        if p.poll() is None:p.kill()
+        try:p.wait(timeout=1)
+        except subprocess.TimeoutExpired:raise c.Denied('busctl_cleanup_UNKNOWN')
+        finally:p.stdout.close();p.stderr.close()
 
 
 def process_snapshot(c):
@@ -250,6 +288,9 @@ MAIN_TRIGGER_POLICY={'active_timers': ['dnf-makecache.timer',
            ('/etc/systemd/system/quant-fabric-worker-immunity-monitor.service.d/v7-hardening.conf',
             51,
             '9a263acfb35c28e33b6e1fdecba06af186eb40c26278c00aea66866f9998fa94'),
+           ('/etc/systemd/system/quant-fabric-worker-immunity-monitor.timer.d/v7-schedule.conf',
+            69,
+            '0a74ba374f201932025196b62b4ea4d591a9824ec295285847d0f836186efc05'),
            ('/opt/quant-fabric/04_reports/r19-held-claim-original-cron-budgeted-bridge-r7/Main_original_cron_budgeted_bridge_R2.py',
             28115,
             'fd2eb3a314a836a1b92ace751283538d8a967afde693bc2a0b27971629c672a4'),
@@ -276,12 +317,17 @@ MAIN_TRIGGER_POLICY={'active_timers': ['dnf-makecache.timer',
                                                                    'ExecStartPre': '',
                                                                    'FragmentPath': '/etc/systemd/system/quant-fabric-worker-immunity-monitor.service',
                                                                    'NeedDaemonReload': 'no'},
-                  'quant-fabric-worker-immunity-monitor.timer': {'DropInPaths': '',
+                  'quant-fabric-worker-immunity-monitor.timer': {'DropInPaths': '/etc/systemd/system/quant-fabric-worker-immunity-monitor.timer.d/v7-schedule.conf',
                                                                  'FragmentPath': '/etc/systemd/system/quant-fabric-worker-immunity-monitor.timer',
                                                                  'NeedDaemonReload': 'no'}},
- 'source_at': ['2026-10-29T03:12:15.754406Z', '2026-10-29T03:18:57.976105Z'],
+ 'source_at': ['2026-10-29T03:12:15.754406Z', '2026-10-29T03:18:57.976105Z',
+               '2026-10-29T07:00:18.829289+00:00', '2026-10-29T07:02:28.008206+00:00',
+               '2026-10-29T07:04:02.580890+00:00'],
  'source_sha256': ['c5ac5633fff0ebab72efda8ce875a3bc18a82d5c8a223f5574f7a0f879610acf',
-                   'c35c6be89ee856fce45587dce5da79d0c1e8f9ec22749518ab19701ea5424479'],
+                   'c35c6be89ee856fce45587dce5da79d0c1e8f9ec22749518ab19701ea5424479',
+                   '5479525f07468da61bb74a160279ce81c3e1d9950255683f21ca8546a6862b43',
+                   '6390dde88d781451048953edb2f83d545f401b5643181d10b561b9942ae01ade',
+                   '4bce8a91f2fecb1cc9bb8192955444517c8e7a1cea1652228a5c45b53ea82f52'],
  'timer_unit_files': {'chrony-dnssrv@.timer': 'disabled',
                       'dnf-makecache.timer': 'enabled',
                       'fstrim.timer': 'enabled',
@@ -352,8 +398,20 @@ def check_processes(c,snapshot):
 
 
 def read_properties(c,unit,keys):
-    raw=command(c,['systemctl','show',unit]+sum((['-p',k]for k in keys),[]))
-    return dict(line.split('=',1)for line in raw.splitlines()if'='in line)
+    arrays=[key for key in keys if unit in SERVICE_ARRAY_OBJECTS and key in SERVICE_EMPTY_ARRAYS]
+    scalar=[key for key in keys if key not in arrays];row={};proof={}
+    raw=command(c,['systemctl','show',unit]+sum((['-p',k]for k in scalar),[]))
+    reason='loaded_business_trigger_definition_CHANGED_UNKNOWN_'+unit
+    for line in raw.splitlines():
+        c.need('='in line,reason);key,value=line.split('=',1)
+        c.need(key in scalar and key not in row,reason);row[key]=value
+    c.need(set(row)==set(scalar),reason)
+    for key in arrays:
+        evidence=busctl_array(c,unit,key)
+        c.need(evidence['returncode']==0 and evidence['stderr']==''
+            and evidence['stdout']==SERVICE_EMPTY_ARRAYS[key],reason+':'+key)
+        row[key]='';proof[key]=evidence  # API-proven empty, never missing-default.
+    return row,proof
 
 
 def check_main_triggers(c):
@@ -378,14 +436,15 @@ def check_main_triggers(c):
     for line in raw.splitlines():
         columns=line.split();c.need(len(columns)>=2 and columns[-2].endswith('.timer'),'active_timer_shape_UNKNOWN');active.append(columns[-2])
     c.need(sorted(active)==policy['active_timers'],'active_timer_inventory_CHANGED_UNKNOWN')
-    loaded={}
+    loaded={};loaded_arrays={}
     for name,want in policy['loaded_units'].items():
-        row=read_properties(c,name,sorted(want))
+        row,arrays=read_properties(c,name,sorted(want))
         c.need(row==want,'loaded_business_trigger_definition_CHANGED_UNKNOWN_'+name);loaded[name]=row
+        if arrays:loaded_arrays[name]=arrays
     return {'source_sha256':policy['source_sha256'],'source_at':policy['source_at'],
         'directory_source_at':policy['directory_source_at'],'observed_at':c.stamp(time.time()),
         'files':configs,'cron_directories':policy['cron_directories'],'timer_unit_files':units,
-        'active_timers':sorted(active),'loaded_units':loaded,
+        'active_timers':sorted(active),'loaded_units':loaded,'loaded_array_api':loaded_arrays,
         'classification':'EXISTING_BUSINESS_TRIGGERS_CONTINUE_NO_ORIGINAL_MAIN_ENGINEERING_TRIGGER',
         'business_version_differences_not_engineering_gate':policy['business_version_differences_not_engineering_gate']}
 

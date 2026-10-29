@@ -1,6 +1,6 @@
 # R51 原账认领前观测采集（候选）
 
-发布路径是`tools/r51_root_preclaim.py`，逐字固定源码SHA为`46d9e92bd77cd323fb7b6e89f30671e15a2ce2c052691bedcb9d1e4f518ac098`；依赖同PR的`tools/r51_main_cas.py`（SHA `18b623991655905271aa0f6ff53cbc85a203352a557e015acd710b01f22a6e38`），不修改CAS或installer。本文说明实现与源码审查的适用范围；文档、源码发布和CI都不是部署、真实PRECLAIM或Main认领回执。运行采用以固定源、实际审查回证及现场读回为准，不能从本文推断动态状态。
+发布路径是`tools/r51_root_preclaim.py`，逐字固定源码SHA为`2991bb6d10e6e45ef8521c047cc567a7af39f65658780d9966a7ebfbb6e87605`；依赖同PR的`tools/r51_main_cas.py`（SHA `18b623991655905271aa0f6ff53cbc85a203352a557e015acd710b01f22a6e38`），不修改CAS或installer。本文说明实现与源码审查的适用范围；文档、源码发布和CI都不是部署、真实PRECLAIM或Main认领回执。运行采用以固定源、实际审查回证及现场读回为准，不能从本文推断动态状态。
 
 本实现的校验范围包括代码中固化的原Main历史控制源、现场配置/目录、业务cron bridge及两项timer来源；这些输入与进程角色用于判断本次工程控制边界，不用历史timer零值代当前来源，也不代表所有业务依赖或原生运行已经验收。
 
@@ -72,3 +72,10 @@ Git映射只有源码、公开测试和本文，不含原账、大原证或模�
 
 
 此source是绑定2026-10-29原Main交接事实的短期受限入口。现场身份/配置变化须返回具体UNKNOWN再按原证核定，不能把这份固定source当自动更新长期通用监控。源码发布、独立审查、确定性CI不等于已部署/接班成功；现场--check/--publish、原子claim与后效回证仍由Main按原令串行推进。
+
+
+## 原生 systemd239 取证修正
+
+三个 Service 空数组通过固定 `/usr/bin/busctl` 对已核对象路径逐项读取；只有正确类型、零元素、退出0及空stderr才按空值比较。systemctl省略属性本身不能证明为空。保留真实typed stdout与哈希，非空、缺失、额外输出及超时均返回UNKNOWN。此访问与systemctl使用同类对象路径，不显式调用Manager方法。
+
+当前固定清单补入已实读的69B `v7-schedule.conf`（SHA `0a74ba374f201932025196b62b4ea4d591a9824ec295285847d0f836186efc05`）及实际DropInPaths；历史补证沿原INDEX直达 `R46_HANDOFF_SOURCE_CUSTODY/SOURCE_AUDIT_SUPPLEMENT.json`，保持11177B/cb034…全文哈希。此修正不更改业务服务、进程身份白名单、锁或claim事务。先前UNKNOWN原证保留，新源仍须现场check/publish与Main原子读回。

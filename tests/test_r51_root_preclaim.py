@@ -5,7 +5,7 @@ operations. Public cases generate small marked fixtures; neither run certifies
 actual Hub reconciliation. Hash substitutions affect only this isolated test
 CAS module, never the production source or installed publisher pins.
 """
-import copy,fcntl,importlib.util,io,json,os,tempfile,time,types,unittest
+import copy,fcntl,importlib.util,io,json,os,sys,tempfile,time,types,unittest
 from pathlib import Path
 from unittest.mock import patch
 BASE=Path(__file__).resolve().parents[1]
@@ -208,14 +208,55 @@ class CurrentTriggers(unittest.TestCase):
   self.raw=b'SYNTHETIC_FIXED_BUSINESS_CRON';self.source=self.root/'main-cron';self.source.write_bytes(self.raw);self.source.chmod(0o600)
   self.policy=copy.deepcopy(G.MAIN_TRIGGER_POLICY);self.policy['files']=[(str(self.source),len(self.raw),C.sha(self.raw))];self.policy['cron_directories']={str(self.cron):[]}
   self.c=FixtureCAS(self.root,self.root);q=patch.object(G,'MAIN_TRIGGER_POLICY',self.policy);q.start();self.addCleanup(q.stop)
+  self.api_calls=[];q=patch.object(G,'busctl_array',side_effect=self.array_evidence);q.start();self.addCleanup(q.stop)
+ def array_evidence(self,c,unit,key):
+  # Native239 shape is independent of MAIN_TRIGGER_POLICY and omitted show keys.
+  values={'EnvironmentFiles':'a(sb) 0\n','ExecStartPre':'a(sasbttttuii) 0\n','ExecStartPost':'a(sasbttttuii) 0\n'}
+  self.api_calls.append((unit,key));raw=values[key]
+  return {'argv':['SYNTHETIC_READONLY_BUSCTL',unit,key],'returncode':0,'stdout':raw,'stderr':'','stdout_sha256':C.sha(raw.encode())}
  def command(self,c,args):
   if args[1]=='list-unit-files':return ''.join(k+' '+v+'\n'for k,v in self.policy['timer_unit_files'].items())
   if args[1]=='list-timers':return ''.join('synthetic time '+k+' '+k[:-6]+'.service\n'for k in self.policy['active_timers'])
-  if args[1]=='show':return ''.join(k+'='+v+'\n'for k,v in self.policy['loaded_units'][args[2]].items())
+  if args[1]=='show':return ''.join(k+'='+self.policy['loaded_units'][args[2]][k]+'\n'for k in args[4::2])
   raise AssertionError('unexpected command')
  def test_current_existing_business_timers_need_not_be_zero(self):
   with patch.object(G,'command',side_effect=self.command):r=G.check_main_triggers(self.c)
   self.assertIn('quant-fabric-autonomy-sleep-wake.timer',r['active_timers']);self.assertIn('quant-fabric-worker-immunity-monitor.timer',r['active_timers'])
+  self.assertEqual(len(self.api_calls),6);self.assertEqual(set(r['loaded_array_api']),set(G.SERVICE_ARRAY_OBJECTS))
+  for unit,props in r['loaded_array_api'].items():
+   self.assertEqual(props['EnvironmentFiles']['stdout'],'a(sb) 0\n')
+   self.assertEqual(props['ExecStartPre']['stdout'],'a(sasbttttuii) 0\n')
+   self.assertEqual(props['ExecStartPost']['stdout'],'a(sasbttttuii) 0\n')
+ def test_missing_array_is_never_empty_without_successful_typed_API(self):
+  with patch.object(G,'command',side_effect=self.command),patch.object(G,'busctl_array',side_effect=C.Denied('SYNTHETIC_API_UNAVAILABLE_UNKNOWN')):
+   with self.assertRaisesRegex(C.Denied,'API_UNAVAILABLE'):G.check_main_triggers(self.c)
+ def test_nonempty_wrong_signature_trailing_or_failed_array_proof_rejects(self):
+  for key in ('EnvironmentFiles','ExecStartPre','ExecStartPost'):
+   expected='a(sb) 0\n'if key=='EnvironmentFiles'else'a(sasbttttuii) 0\n'
+   for stdout,rc,stderr in ((expected,1,''),(expected,0,'warning\n'),('as 0\n',0,''),
+       (expected.rstrip('\n'),0,''),(expected+'\n',0,''),(expected+'UNVERIFIED\n',0,''),
+       ('a(sb) 1 "/tmp/old-main" false\n',0,''),('a(sasbttttuii) 1 "/tmp/old-main"\n',0,'')):
+    with self.subTest(key=key,stdout=stdout,rc=rc,stderr=stderr):
+     original=self.array_evidence
+     def invalid(c,unit,prop):
+      result=original(c,unit,prop)
+      if prop==key:result.update(stdout=stdout,returncode=rc,stderr=stderr)
+      return result
+     with patch.object(G,'command',side_effect=self.command),patch.object(G,'busctl_array',side_effect=invalid):
+      with self.assertRaisesRegex(C.Denied,'loaded_business_trigger_definition_CHANGED'):G.check_main_triggers(self.c)
+ def test_missing_duplicate_and_additional_scalar_keys_are_not_defaulted(self):
+  original=self.command
+  for change in ('missing','duplicate','extra'):
+   with self.subTest(change=change):
+    def invalid(c,args):
+     raw=original(c,args)
+     if args[1]=='show':
+      if change=='missing':return ''.join(x+'\n'for x in raw.splitlines()if not x.startswith('NeedDaemonReload='))
+      if change=='duplicate':return raw+'NeedDaemonReload=no\n'
+      return raw+'ExecStartPre=/tmp/old-main\n'
+     return raw
+    with patch.object(G,'command',side_effect=invalid):
+     with self.assertRaisesRegex(C.Denied,'loaded_business_trigger_definition_CHANGED'):G.check_main_triggers(self.c)
  def test_new_idle_engineering_timer_rejected_even_no_pid_or_job(self):
   original=self.command
   def changed(c,args):return original(c,args)+('old-main-engineering.timer enabled\n'if args[1]=='list-unit-files'else'')
@@ -228,18 +269,67 @@ class CurrentTriggers(unittest.TestCase):
  def test_changed_trigger_source_or_loaded_precommand_rejected(self):
   self.source.write_bytes(self.raw+b' changed')
   with self.assertRaisesRegex(C.Denied,'trigger_source_CHANGED'):G.check_main_triggers(self.c)
-  self.source.write_bytes(self.raw);original=self.command
-  def changed(c,args):
-   raw=original(c,args)
-   return raw.replace('ExecStartPre=\n','ExecStartPre=/tmp/old-main\n')if args[1]=='show'else raw
-  with patch.object(G,'command',side_effect=changed):
+  self.source.write_bytes(self.raw);original=self.array_evidence
+  def changed(c,unit,key):
+   result=original(c,unit,key)
+   if key=='ExecStartPre':result['stdout']='a(sasbttttuii) 1 "/tmp/old-main"\n'
+   return result
+  with patch.object(G,'command',side_effect=self.command),patch.object(G,'busctl_array',side_effect=changed):
    with self.assertRaisesRegex(C.Denied,'loaded_business_trigger_definition_CHANGED'):G.check_main_triggers(self.c)
  def test_business_start_job_allowed_unknown_main_job_rejected(self):
   r=G.classify_jobs(C,'123 quant-fabric-worker-immunity-monitor.service start running\n');self.assertEqual(len(r),1)
   with self.assertRaisesRegex(C.Denied,'unclassified_systemd_job'):G.classify_jobs(C,'124 old-main-engineering.service start waiting\n')
+class BoundedBusctl(unittest.TestCase):
+ def invoke(self,code,unit='quant-fabric-autonomy-sleep-wake.service',key='EnvironmentFiles'):
+  original=G.subprocess.Popen;self.children=[];self.calls=[]
+  def local_child(argv,**kwargs):
+   self.calls.append((argv,kwargs));p=original([sys.executable,'-I','-B','-S','-c',code],**kwargs);self.children.append(p);return p
+  with patch.object(G.subprocess,'Popen',side_effect=local_child):return G.busctl_array(C,unit,key)
+ def test_actual_child_native_empty_shape_fixed_argv_clean_environment_and_EOF(self):
+  result=self.invoke('import sys;assert sys.stdin.buffer.read()==b"";sys.stdout.write("a(sb) 0\\n")')
+  self.assertEqual(result['stdout'],'a(sb) 0\n');self.assertEqual(result['returncode'],0);self.assertEqual(result['stderr'],'')
+  argv,kw=self.calls[0]
+  self.assertEqual(argv,['/usr/bin/busctl','--system','--no-pager','get-property','org.freedesktop.systemd1',
+   '/org/freedesktop/systemd1/unit/quant_2dfabric_2dautonomy_2dsleep_2dwake_2eservice','org.freedesktop.systemd1.Service','EnvironmentFiles'])
+  self.assertEqual(kw['env'],{'PATH':'/usr/bin:/bin','LC_ALL':'C','LANG':'C','TZ':'UTC'})
+  self.assertEqual(result['stdout_sha256'],C.sha(b'a(sb) 0\n'));self.assertIsNotNone(self.children[0].returncode)
+ def test_both_fixed_objects_and_three_property_signatures_have_native_shapes(self):
+  for unit in G.SERVICE_ARRAY_OBJECTS:
+   for key in ('EnvironmentFiles','ExecStartPre','ExecStartPost'):
+    with self.subTest(unit=unit,key=key):
+     raw='a(sb) 0\n'if key=='EnvironmentFiles'else'a(sasbttttuii) 0\n'
+     result=self.invoke('import sys;sys.stdout.write('+repr(raw)+')',unit,key)
+     self.assertEqual(result['stdout'],raw);self.assertEqual(self.calls[0][0][-1],key)
+     self.assertEqual(self.calls[0][0][-3],G.SERVICE_ARRAY_OBJECTS[unit])
+ def test_other_unit_property_or_bus_action_rejects_before_spawn(self):
+  for unit,key in (('old-main.service','EnvironmentFiles'),('quant-fabric-autonomy-sleep-wake.service','ExecStart'),
+                   ('quant-fabric-autonomy-sleep-wake.service','SetUnitProperties')):
+   with patch.object(G.subprocess,'Popen')as spawn:
+    with self.assertRaisesRegex(C.Denied,'fixed_bus_property_only'):G.busctl_array(C,unit,key)
+    spawn.assert_not_called()
+ def test_nonzero_or_stderr_warning_real_children_reject(self):
+  for code in ('import sys;sys.stdout.write("a(sb) 0\\n");sys.exit(1)',
+               'import sys;sys.stdout.write("a(sb) 0\\n");sys.stderr.write("warning\\n")'):
+   with self.assertRaisesRegex(C.Denied,'busctl_failed'):self.invoke(code)
+   self.assertIsNotNone(self.children[0].returncode)
+ def test_real_stdout_or_stderr_overflow_stops_and_reaps_local_readonly_child(self):
+  for stream in ('stdout','stderr'):
+   with self.assertRaisesRegex(C.Denied,'busctl_output_bound'):
+    self.invoke('import sys,time;sys.'+stream+'.write("x"*20000);sys.'+stream+'.flush();time.sleep(30)')
+   self.assertIsNotNone(self.children[0].returncode)
+ def test_real_stalled_child_has_monotonic_deadline_and_is_reaped(self):
+  start=time.monotonic()
+  with self.assertRaisesRegex(C.Denied,'busctl_timeout'):self.invoke('import time;time.sleep(30)')
+  self.assertLess(time.monotonic()-start,8);self.assertIsNotNone(self.children[0].returncode)
 class Publication(unittest.TestCase):
+ def test_current_schedule_dropin_is_exact_observed_business_timer_source(self):
+  raw=b'[Timer]\nOnUnitActiveSec=\nOnUnitActiveSec=30min\nRandomizedDelaySec=60\n'
+  path='/etc/systemd/system/quant-fabric-worker-immunity-monitor.timer.d/v7-schedule.conf'
+  self.assertIn((path,69,'0a74ba374f201932025196b62b4ea4d591a9824ec295285847d0f836186efc05'),G.MAIN_TRIGGER_POLICY['files'])
+  self.assertEqual(C.sha(raw),'0a74ba374f201932025196b62b4ea4d591a9824ec295285847d0f836186efc05')
+  self.assertEqual(G.MAIN_TRIGGER_POLICY['loaded_units']['quant-fabric-worker-immunity-monitor.timer']['DropInPaths'],path)
  def test_production_source_hashes_and_pins_unchanged(self):
-  self.assertEqual(C.sha((BASE/'tools/r51_root_preclaim.py').read_bytes()),'46d9e92bd77cd323fb7b6e89f30671e15a2ce2c052691bedcb9d1e4f518ac098')
+  self.assertEqual(C.sha((BASE/'tools/r51_root_preclaim.py').read_bytes()),'2991bb6d10e6e45ef8521c047cc567a7af39f65658780d9966a7ebfbb6e87605')
   self.assertEqual(C.sha((BASE/'tools/r51_main_cas.py').read_bytes()),'18b623991655905271aa0f6ff53cbc85a203352a557e015acd710b01f22a6e38')
   expected={'INDEX_SHA':'89cf26412cfdf51c70a612d1acc8964846a962856afce54ee6e54985b2811534',
     'ORIGINAL_SHA':'870304f3fe8858971ba9c5abfb2bb346ee148031542e4f8de1eb5d5a91b6b15b',
@@ -248,5 +338,10 @@ class Publication(unittest.TestCase):
   self.assertEqual({k:getattr(C,k)for k in expected},expected)
   self.assertEqual(G.CAS_SHA,'18b623991655905271aa0f6ff53cbc85a203352a557e015acd710b01f22a6e38')
   self.assertEqual(G.ROOT_IDENTITY_SOURCE_SHA,'56ce5aa5ebaa3db29daa0c9dd53f7cb1302d6fd7ab8df9b36d42d8e268ed82de')
-  self.assertEqual(G.MAIN_TRIGGER_POLICY['source_sha256'],['c5ac5633fff0ebab72efda8ce875a3bc18a82d5c8a223f5574f7a0f879610acf','c35c6be89ee856fce45587dce5da79d0c1e8f9ec22749518ab19701ea5424479'])
+  self.assertEqual(G.MAIN_TRIGGER_POLICY['source_sha256'],['c5ac5633fff0ebab72efda8ce875a3bc18a82d5c8a223f5574f7a0f879610acf','c35c6be89ee856fce45587dce5da79d0c1e8f9ec22749518ab19701ea5424479',
+   '5479525f07468da61bb74a160279ce81c3e1d9950255683f21ca8546a6862b43',
+   '6390dde88d781451048953edb2f83d545f401b5643181d10b561b9942ae01ade',
+   '4bce8a91f2fecb1cc9bb8192955444517c8e7a1cea1652228a5c45b53ea82f52'])
+  self.assertEqual(G.PINS['historical_control_supplement'],('/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/R46_HANDOFF_SOURCE_CUSTODY/SOURCE_AUDIT_SUPPLEMENT.json',
+   11177,'cb034b4eb12c1b452b84ef65be04caa5e163d743dbdb4ccc5387878df879dbd5'))
 if __name__=='__main__':unittest.main(verbosity=2)
