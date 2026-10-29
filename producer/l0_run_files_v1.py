@@ -28,10 +28,8 @@ else:
 VERSION = "R41-L0-file-adapter-v1"
 BLOCK_SIZE = 32
 MAX_FILE_BYTES = 16 * 1024**2
-FT_LAUNCHER = r"C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe"
-PINS = {"supply_core.py": "662fd3cc10049cd20a8e6ad5523f58b9d61727bc085895325cf9023500dbf445",
-        "historical_research_v1.py": "997d6d1e0e5c0c20f313478822c31140cfdda9e7f3ffd75e84d37531f7cc2c09",
-        "throughput.py": "ddd64655a7a213cc793fea91f37e4b12a70f1d638608c6d7ca4937941a411b52"}
+FT_LAUNCHER = r"C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe" if os.name == "nt" else sys.executable
+PINS = {'supply_core.py': 'ee58b43e6667c1df1055a00fd830f9b04410fbf14dc0eb470da64f5b47c4460f', 'historical_research_v1.py': '997d6d1e0e5c0c20f313478822c31140cfdda9e7f3ffd75e84d37531f7cc2c09', 'throughput.py': '580d18f46d60185aa46c6ef4aef53d3f0161a4f7e6f96ac1f5dd25202ceb3707'}
 LEGACY_71_RUN = "12b2dd539828c312f768488a039d53b7706b7b6712dab3d5c8aa65bb40607d97"
 LEGACY_71_HEADER_SHA256 = "f923449c33d78d61c78c48a2b283a0433f01c3feab741cf4d483dab907a13515"
 LEGACY_71_IDENTITY = {
@@ -132,12 +130,26 @@ def manifest(value, plan):
     return value
 
 
+def _ft_data_root(root):
+    configured = os.environ.get("QF_THIN_DATA_DIR")
+    if configured:
+        path = Path(configured)
+        if not path.is_absolute() or path.resolve(strict=True) != path or not path.is_dir():
+            raise ValueError("l0_explicit_data_root")
+        return path
+    if os.name == "nt" or os.environ.get("QF_LOCAL_RESEARCH_ONLY") != "1":
+        # Historical source_ref identity on a non-executing reader; the real
+        # Linux factory always has LOCAL_RESEARCH_ONLY=1 and needs explicit data.
+        return Path(root).parent/"quant-fabric/userdata/data"
+    raise ValueError("l0_explicit_data_root_required")
+
+
 def read_inputs(root, plan, inputs, *, admit):
     inputs = manifest(inputs, plan); body = L._plan(plan); result = {}; receipts = {}
     start = body["start_ms"] - body["warmup_bars"] * L.HOUR_MS
     for pair, entry in inputs["data"].items():
         if admit() is not True: raise BlockingIOError("l0_resource_wait_before_input")
-        base = Path(root) / "data" if entry["storage"] == "QF_THIN_DATA" else Path(root).parent / "quant-fabric/userdata/data"
+        base = Path(root) / "data" if entry["storage"] == "QF_THIN_DATA" else _ft_data_root(root)
         path = _path(base, entry["path"]); raw = _file(path, MAX_FILE_BYTES)
         if len(raw) != entry["bytes"] or L._hash(raw) != entry["sha256"]:
             raise ValueError("l0_original_data_pin")
@@ -315,6 +327,8 @@ def _birth(value):
 
 
 def _executable(value):
+    if os.name != "nt":
+        return type(value) is str and Path(value).is_absolute() and Path(value).is_file() and not Path(value).is_symlink()
     return (type(value) is str and len(value)<=1024 and ntpath.isabs(value)
         and len(ntpath.splitdrive(value)[0])==2 and ntpath.splitdrive(value)[0][1]==":"
         and value.lower().endswith(".exe"))
@@ -607,7 +621,7 @@ def result_rows(root, run_id, *, legacy_proof=None, supply=None):
         block=result["result"];rows = block["results"]
         if [r["candidate_id"] for r in rows] != intent["candidate_ids"]: raise ValueError("l0_block_candidate_identity")
         pair=chunk[0]["pair"];data=header["inputs"]["data"][pair]
-        base=Path(root)/"data" if data["storage"]=="QF_THIN_DATA" else Path(root).parent/"quant-fabric/userdata/data"
+        base=Path(root)/"data" if data["storage"]=="QF_THIN_DATA" else _ft_data_root(root)
         if (block.get("state")!="L0_BLOCK_CALCULATED" or block.get("plan_sha256")!=header["plan"]["plan_sha256"]
             or block.get("source_kind")!=body["mode"] or block.get("processed_before_block")!=count
             or block.get("raw_source_sha256")!=receipts[pair]["selected_json_sha256"]

@@ -52,12 +52,12 @@ class Node(unittest.TestCase):
  def test_original_loop_consumes_node_environment_and_keeps_default(self):
   # Execute only constant assignments from the real loop AST, never its main.
   import ast
-  tree=ast.parse(((HERE / ("core" if (HERE / "core").is_dir() else "producer/windows_runtime")) / 'producer/loop.py').read_text());assign=[n for n in tree.body if isinstance(n,ast.Assign)and any(isinstance(x,ast.Name)and x.id in ('ROOT','PY')for x in n.targets)];code=compile(ast.Module(body=assign,type_ignores=[]),'loop-constant-consumer','exec');env={'Path':Path,'os':os}
+  tree=ast.parse(((HERE / ("core" if (HERE / "core").is_dir() else "producer/windows_runtime")) / 'producer/loop.py').read_text());assign=[n for n in tree.body if isinstance(n,ast.Assign)and any(isinstance(x,ast.Name)and x.id in ('ROOT','PY')for x in n.targets)];code=compile(ast.Module(body=assign,type_ignores=[]),'loop-constant-consumer','exec');env={'Path':Path,'os':os,'sys':sys}
   old={n:os.environ.get(n)for n in ('QF_THIN_ROOT','QF_THIN_PYTHON')}
   try:
-   os.environ.update(QF_THIN_ROOT='/synthetic/qf',QF_THIN_PYTHON='/synthetic/ft9/python');exec(code,env);self.assertEqual(str(env['ROOT']),r'D:\qf_thin');self.assertEqual(env['PY'],'/synthetic/ft9/python');self.assertEqual(N.execution_plan(self.v)['argv'][-2],self.v['root'])
+   os.environ.update(QF_THIN_ROOT='/synthetic/qf',QF_THIN_PYTHON='/synthetic/ft9/python');exec(code,env);self.assertEqual(str(env['ROOT']),'/synthetic/qf');self.assertEqual(env['PY'],'/synthetic/ft9/python');self.assertEqual(N.execution_plan(self.v)['argv'][-2],self.v['root'])
    for n in old:os.environ.pop(n,None)
-   exec(code,env);self.assertEqual(str(env['ROOT']),r'D:\qf_thin');self.assertEqual(env['PY'],r'C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe')
+   exec(code,env);self.assertEqual(str(env['ROOT']) if env['ROOT'] else None,r'D:\qf_thin' if os.name=='nt' else None);self.assertEqual(env['PY'],r'C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe' if os.name=='nt' else sys.executable)
   finally:
    for k,v in old.items():
     if v is None:os.environ.pop(k,None)

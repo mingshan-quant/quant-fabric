@@ -1,0 +1,30 @@
+{
+  "files": {
+    "D_freeze/batch1851.json": {
+      "bytes": 4580,
+      "sha256": "d2875ad1c288b25a64b0163615f1a28004f607fba86cbe13556b3e8e872440cc"
+    },
+    "D_freeze/freeze_manifest.json": {
+      "bytes": 1910,
+      "sha256": "ab33748e66d7d6c025b1e4cfa6633f0cfccd7e2f2aad947a34bfd715c6b754d5"
+    },
+    "D_freeze/rules.json": {
+      "bytes": 2784,
+      "sha256": "a55b65e1bc34f6c142b3e7169d9059a99bb1d6a4aa3e87700cec354f1c85d637"
+    },
+    "current_E/MANIFEST.json": {
+      "bytes": 14153,
+      "sha256": "a7f534a3ba4dcbff5a0728844b5531ee8acb0e883464e7f05ed7c960845b3235"
+    },
+    "current_E/config.json": {
+      "bytes": 1167,
+      "sha256": "0e116ddcbc7067eb1e566582a89208fe7426b7e9f0430eac2f25f3239074305b"
+    },
+    "current_E/rules.json": {
+      "bytes": 2617,
+      "sha256": "713d760ae7e333974de3263c091f3c51c611a484680011e6df2859bd453d2463"
+    }
+  },
+  "full_windows_history": false,
+  "kind": "RETAINED_ORIGINAL_E_D_DATA_ONLY_PARENT_FOR_SYNTHETIC_CONTRACT_TESTS"
+}

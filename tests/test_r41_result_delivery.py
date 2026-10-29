@@ -17,7 +17,7 @@ import result_delivery as D
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from executor.intake_v1 import Intake
-from producer.contract_v1 import canonical
+from producer.contract_v1 import canonical, sign, verify
 
 
 class Delivery(unittest.TestCase):
@@ -76,6 +76,68 @@ class Delivery(unittest.TestCase):
         with self.hub.connect() as c:
             self.assertEqual(c.execute('SELECT COUNT(*) FROM research_results_v1').fetchone()[0],1)
         self.assertEqual(row['result']['original_decision'],'TEST')
+
+    def test_cross_producer_original_receipt_requires_explicit_local_finite_scope(self):
+        package = self.ready(); self.queue(); sent=[]
+        self.assertEqual(D.upload_once(self.root, opener=self.opener(sent), signer=self.key)['state'], 'VERIFIED')
+        path=next((self.root/'outbox').glob('*.result-queued')); old=S.load(path)
+        original_receipt=old['receipt']
+        new_key=Ed25519PrivateKey.generate()
+        with zipfile.ZipFile(package['zip']) as z:
+            proof=json.loads(z.read('manifest.json'))
+        proof['producer_id']='synthetic-next'
+        public=new_key.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw).hex()
+        self.hub.register('synthetic-next',public,sign(proof,new_key),
+                          trusted_receipt_sha256='1'*64,receiver='Main')
+        new={k:v for k,v in old.items() if k not in ('receipt','receipt_ref','receipt_sha256','received_at')}
+        new.update(producer_id='synthetic-next',status='RETRY',next_attempt_epoch=0)
+        S.atomic(path,new)
+        # The server's origin field cannot grant itself local read/receipt scope.
+        # Client-only origin-response fixture. The server semantic dedup change
+        # is a separate C3 adoption; no new server source is imported here.
+        reply=dict(original_receipt,duplicate=True,origin_producer_id='test-producer')
+        class OriginResponse:
+            status=200
+            def __enter__(self):return self
+            def __exit__(self,*args):pass
+            def read(self,n):return canonical(reply)[:n]
+        class OriginOpener:
+            def open(self,req,timeout):
+                sent.append(req.data);verify(json.loads(req.data),public)
+                return OriginResponse()
+        origin_opener=OriginOpener
+        D.upload_once(self.root,opener=origin_opener,signer=new_key)
+        refused=S.load(path)
+        self.assertNotEqual(refused['status'],'VERIFIED')
+        self.assertEqual(refused['last_error_detail']['reason'],'receipt_identity')
+        policy=S.load(self.root/'freeze/result_delivery.json')
+        policy['allowed_receipt_producers']=['test-producer']
+        S.atomic(self.root/'freeze/result_delivery.json',policy)
+        refused.update(next_attempt_epoch=0);S.atomic(path,refused)
+        self.assertEqual(D.upload_once(self.root,opener=origin_opener,signer=new_key)['state'],'VERIFIED')
+        accepted=S.load(path)['receipt']
+        self.assertTrue(accepted['duplicate'])
+        self.assertEqual(accepted['origin_producer_id'],'test-producer')
+        self.assertEqual(accepted['receipt_id'],original_receipt['receipt_id'])
+        self.assertEqual(accepted['first_received_at'],original_receipt['first_received_at'])
+        with self.hub.connect() as c:
+            self.assertEqual(c.execute('SELECT count(*) FROM research_results_v1').fetchone()[0],1)
+            self.assertEqual(c.execute('SELECT count(*) FROM research_result_transports_v1').fetchone()[0],1)
+        # Scope is finite, response metadata is strict, body identity unchanged.
+        for mutation in ({'origin_producer_id':'unlisted'}, {'duplicate':False},
+                         {'result_sha256':'f'*64}, {'unexpected':True}):
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                D.validate_receipt(accepted | mutation,S.load(path),allowed_receipt_producers=['test-producer'])
+        missing=dict(accepted);missing.pop('origin_producer_id')
+        with self.assertRaisesRegex(ValueError,'receipt_identity'):
+            D.validate_receipt(missing,S.load(path),allowed_receipt_producers=['test-producer'])
+
+    def test_invalid_local_receipt_scope_refuses_before_transport_or_signer(self):
+        self.ready();self.queue();policy=S.load(self.root/'freeze/result_delivery.json')
+        for value in ('test-producer', ['test-producer']*2, [True], [str(n) for n in range(9)]):
+            policy['allowed_receipt_producers']=value;S.atomic(self.root/'freeze/result_delivery.json',policy)
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError,'receipt_producer_scope'):
+                D.upload_once(self.root,opener=lambda: self.fail('must not open network'))
 
     def test_record_crash_recovers_without_resigning_result(self):
         self.ready()

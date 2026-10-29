@@ -90,13 +90,21 @@ def guard(root):
                 "safe_concurrency": 1, "temperature": "UNKNOWN", "paging_bytes_per_second": "UNKNOWN"}
 
 
-def child_environment(root, cpu_count=None):
+def child_environment(root, cpu_count=None, concurrency=1):
     level = requested(root)
     observed = S.load(Path(root)/"state/continuation.json", {}).get("guardrails", {})
     if observed.get("requested_level") == level and observed.get("effective_level") == "低":
         level = "低"
     cores = max(1, cpu_count or os.cpu_count() or 1)
-    threads = max(1, int(cores*LEVELS[level]["cpu_target_pct"]/100))
+    if type(concurrency) is not int or concurrency not in (1, 2, 4):
+        raise ValueError("research_concurrency_invalid")
+    configured = os.environ.get("QF_TOTAL_RESEARCH_THREADS")
+    level_budget = max(1, int(cores*LEVELS[level]["cpu_target_pct"]/100))
+    budget = min(int(configured), level_budget) if configured is not None else level_budget
+    if not concurrency <= budget <= cores:
+        raise ValueError("total_research_thread_budget")
+    threads = max(1, budget // concurrency)
     return {k: str(threads) for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
-                                    "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")}
+                                    "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "NUMBA_NUM_THREADS",
+                                    "VECLIB_MAXIMUM_THREADS", "ARROW_NUM_THREADS", "POLARS_MAX_THREADS")}
 

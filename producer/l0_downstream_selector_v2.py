@@ -214,7 +214,7 @@ def propose(root, state, frozen_policy, *, seen_native_pair_keys, supply, histor
         expected = {row["native_mechanism_pair_key"] for row in body["candidates"]}
         terminal = {history.candidate_identity_key(R.EXECUTABLE_PAIR, job.get("mechanism_semantic_sha256", ""))
                     for job in state["supply"]["jobs"] if job.get("continuing_plan_id") == last
-                    and job.get("status") in {"PACKAGED", "FAILED"}}
+                    and job.get("status") in {"PACKAGED", "LOCAL_RESULT_READY", "FAILED"}}
         if not expected or not expected <= terminal:
             raise ValueError("downstream_closed_parent_native_work_unresolved")
     elif actual_parent_plan_id != original_parent:

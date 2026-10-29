@@ -6,7 +6,7 @@ One item = one frozen (param, stage, timerange) evaluation:
   * walk-forward folds (2 folds, chronological split of the item range)
   * lookahead-analysis and recursive-analysis (best effort, UNKNOWN on failure)
 
-Only writes inside D:\\qf_thin. Data is read-only from the frozen datadir.
+Writes only inside the explicitly configured runtime sandbox. Frozen data is read-only.
 """
 import argparse
 import hashlib
@@ -24,11 +24,14 @@ import time
 import zipfile
 from datetime import datetime, timedelta, timezone
 
-ROOT = os.environ.get("QF_THIN_ROOT", r"D:\qf_thin")
-PY = os.environ.get("QF_THIN_PYTHON", r"C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe")
+ROOT = os.environ.get("QF_THIN_ROOT") or (r"D:\qf_thin" if os.name == "nt" else "")
+PY = os.environ.get("QF_THIN_PYTHON") or (r"C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe" if os.name == "nt" else sys.executable)
 BASE_CFG = os.path.join(ROOT, "config", "qfthin_bt.json")
 CFG_2X = os.path.join(ROOT, "config", "qfthin_bt_2x.json")
-DATA_DIR = r"D:\quant-fabric\userdata\data"
+DATA_DIR = None
+ATTEMPT_ID = os.environ.get("QF_JOB_ATTEMPT")
+ARTIFACT_DIR = None
+USER_DIR = None
 
 try:
     import psutil  # type: ignore
@@ -94,10 +97,125 @@ def parse_metrics(stdout):
     return out
 
 
+def exact_backtest_metrics(artifacts, invocation):
+    """Read only the unique fresh ZIP; never infer financial metrics from a table.
+
+    The caller supplies only newly created artifacts in its private stage. Both
+    the exact invocation and the original frozen files remain bound to the proof.
+    Replayed historical receipts are returned unchanged by run_freqtrade.
+    """
+    args, frozen = invocation["argv"], invocation["input_binding"]
+    def arg(name):
+        if args.count(name) != 1 or args.index(name) + 1 >= len(args):
+            raise ValueError("metrics_invocation_option")
+        return args[args.index(name) + 1]
+    def pairs(rows):
+        value = {}
+        for key, item in rows:
+            if key in value:
+                raise ValueError("metrics_duplicate_json_key")
+            value[key] = item
+        return value
+    def document(raw):
+        def nonfinite(_):
+            raise ValueError("metrics_nonfinite_json")
+        return json.loads(raw, object_pairs_hook=pairs, parse_constant=nonfinite)
+    if args[:3] != ["-m", "freqtrade", "backtesting"] or arg("--cache") != "none":
+        raise ValueError("metrics_requires_fresh_backtesting")
+    strategy, interval = arg("--strategy"), arg("--timerange")
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]{0,127}", strategy):
+        raise ValueError("metrics_strategy_name")
+    directory = Path(arg("--backtest-directory")).resolve()
+    zipped = [a for a in artifacts if a["path"].endswith(".zip")]
+    if len(zipped) != 1:
+        raise ValueError("metrics_unique_fresh_zip_required")
+    artifact = zipped[0]
+    path = Path(artifact["path"])
+    if (path.is_symlink() or path.resolve().parent != directory or not path.is_file()
+            or path.stat().st_size != artifact["bytes"] or path.stat().st_size > 16_000_000
+            or sha256_file(path) != artifact["sha256"]):
+        raise ValueError("metrics_artifact_binding")
+    baseline = Path(BASE_CFG)
+    config_path = Path(arg("--config"))
+    if baseline.is_symlink() or sha256_file(baseline) != frozen["config_sha256"]:
+        raise ValueError("metrics_base_config_binding")
+    config = document(config_path.read_bytes())
+    base = document(baseline.read_bytes())
+    if type(config) is not dict or type(base) is not dict:
+        raise ValueError("metrics_config_object")
+    expected = dict(base)
+    if config_path.resolve() != baseline.resolve():
+        expected["fee"] = round(base.get("fee", 0.0005) * 2, 6)
+    if config != expected or config.get("datadir") != arg("--datadir"):
+        raise ValueError("metrics_execution_config_binding")
+    data = frozen.get("data_sha256")
+    if type(data) is not dict or not 1 <= len(data) <= 9:
+        raise ValueError("metrics_data_binding")
+    for name, expected_hash in data.items():
+        if (type(name) is not str or Path(name).name != name or not name.endswith(".json")
+                or type(expected_hash) is not str or not re.fullmatch("[0-9a-f]{64}", expected_hash)):
+            raise ValueError("metrics_data_name")
+        source = Path(arg("--datadir")) / "futures" / name
+        if source.is_symlink() or sha256_file(source) != expected_hash:
+            raise ValueError("metrics_data_changed")
+    with zipfile.ZipFile(path) as archive:
+        members = archive.infolist()
+        names = [i.filename for i in members]
+        if (not 1 <= len(members) <= 16 or len(set(names)) != len(names)
+                or sum(i.file_size for i in members) > 64_000_000
+                or any(i.is_dir() or i.flag_bits & 1 or i.file_size > 32_000_000 for i in members)):
+            raise ValueError("metrics_zip_boundary")
+        reports = [n for n in names if n.endswith(".json") and not n.endswith("_config.json")]
+        configs = [n for n in names if n.endswith("_config.json")]
+        strategies = [n for n in names if n.endswith("_" + strategy + ".py")]
+        if len(reports) != 1 or len(configs) != 1 or len(strategies) != 1:
+            raise ValueError("metrics_zip_members")
+        report_raw, export_raw, source_raw = [archive.read(n[0]) for n in (reports, configs, strategies)]
+        if sha256_bytes(source_raw) != frozen["strategy_sha256"]:
+            raise ValueError("metrics_strategy_bytes")
+        report, exported = document(report_raw), document(export_raw)
+        if (type(report) is not dict or type(report.get("strategy")) is not dict
+                or set(report["strategy"]) != {strategy}):
+            raise ValueError("metrics_strategy_class")
+        result = report["strategy"][strategy]
+        if (type(result) is not dict or result.get("strategy_name") != strategy or result.get("timerange") != interval
+                or result.get("timeframe") != arg("--timeframe")
+                or result.get("pairlist") != config["exchange"]["pair_whitelist"]):
+            raise ValueError("metrics_report_input_binding")
+        economic = ("fee", "dry_run", "stake_amount", "dry_run_wallet", "max_open_trades", "trading_mode", "margin_mode")
+        if (type(exported) is not dict or any(exported.get(k) != config.get(k) for k in economic)
+                or config.get("dry_run") is not True):
+            raise ValueError("metrics_export_config_binding")
+        count, trades = result.get("total_trades"), result.get("trades")
+        if type(count) is not int or count < 0 or type(trades) is not list or len(trades) != count:
+            raise ValueError("metrics_trade_count")
+        values = {"trades": count, "Absolute profit": result.get("profit_total_abs"),
+                  "Profit factor": result.get("profit_factor"), "Absolute drawdown": result.get("max_drawdown_abs"),
+                  "Total profit %": result.get("profit_total"), "Starting balance": result.get("starting_balance"),
+                  "Final balance": result.get("final_balance")}
+        if any(type(v) not in (int, float) or not math.isfinite(v) for v in values.values()):
+            raise ValueError("metrics_required_numeric")
+        values["Total profit %"] *= 100
+        proof = {"schema_version": 1, "source": "EXACT_FRESH_BACKTEST_ZIP_V1",
+                 "invocation_binding": S.digest(invocation), "artifact": artifact,
+                 "report_member": reports[0], "report_sha256": sha256_bytes(report_raw),
+                 "strategy_class": strategy, "strategy_sha256": sha256_bytes(source_raw),
+                 "config_file_sha256": sha256_file(config_path), "export_config_sha256": sha256_bytes(export_raw),
+                 "input_binding": frozen, "timerange": interval}
+        return values, proof
+
+
 def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None):
     """Checkpoint each exact invocation; uncertain spawn state is never blindly rerun."""
     path = Path(item_dir) / (tag + ".execution.json")
+    stage_dir = Path(item_dir) / "stages" / tag
+    stage_dir.mkdir(parents=True, exist_ok=True)
+    args = list(args)
+    if args[:3] == ["-m", "freqtrade", "backtesting"]:
+        args += ["--backtest-directory", str(stage_dir / "artifacts")]
     invocation = {"argv": args, "python": PY, "input_binding": INPUT_BINDING}
+    if ATTEMPT_ID is not None:
+        invocation["attempt_id"] = ATTEMPT_ID
     if auxiliary_limits is not None:
         if (HISTORICAL_JOB or auxiliary_limits != {"wall_seconds": 300, "cpu_seconds": 400}
                 or type(auxiliary_limits.get("wall_seconds")) is not int
@@ -110,6 +228,10 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
         if old.get("binding") != binding:
             raise ValueError("stage_input_changed")
         if old.get("status") == "EXITED":
+            for stream in ("stdout", "stderr"):
+                run = old["result"]
+                if run.get(stream+"_sha256") and S.file_hash(run[stream+"_path"]) != run[stream+"_sha256"]:
+                    raise ValueError("stage_log_changed")
             for art in old["result"].get("artifacts", []):
                 if S.file_hash(art["path"]) != art["sha256"]:
                     raise ValueError("stage_artifact_changed")
@@ -122,6 +244,8 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
             if alive is not False:
                 raise BlockingIOError("prior_stage_alive_or_unverifiable")
         raise RuntimeError("prior_stage_exit_unknown_requires_reconciliation")
+    if tag == "lookahead" and (Path(item_dir)/"lookahead.csv").exists():
+        raise ValueError("analysis_orphan_csv_no_recompute")
     if not HAVE_PSUTIL:
         raise RuntimeError("resource_sampler_unavailable")
     allowance = auxiliary_limits
@@ -129,13 +253,18 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
         import history_runtime as H
         allowance = H.reserve_stage(ROOT, HISTORICAL_JOB, tag, binding)
     env = dict(os.environ)
-    env.update(TMP=os.path.join(ROOT, "tmp"), TEMP=os.path.join(ROOT, "tmp"),
-               PYTHONPYCACHEPREFIX=os.path.join(ROOT, "tmp", "pycache"), MPLCONFIGDIR=os.path.join(ROOT, "tmp", "mpl"))
+    temporary = str(stage_dir/"tmp")
+    env.update(TMP=temporary, TEMP=temporary, TMPDIR=temporary,
+               PYTHONPYCACHEPREFIX=str(stage_dir/"pycache"), MPLCONFIGDIR=str(stage_dir/"mpl"))
     Path(env["TMP"]).mkdir(parents=True, exist_ok=True)
     stdout_path, stderr_path = Path(item_dir)/(tag+".stdout.txt"), Path(item_dir)/(tag+".stderr.txt")
-    before = snapshot_results()
+    artifacts_dir = stage_dir/"artifacts"
+    artifacts_dir.mkdir(exist_ok=True)
+    before = snapshot_results(artifacts_dir)
+    if args[:3] == ["-m", "freqtrade", "backtesting"] and before:
+        raise ValueError("backtest_orphan_artifacts_no_recompute")
     started, wall = utcnow(), time.monotonic()
-    receipt = {"status": "STARTING", "binding": binding, "started_at": started}
+    receipt = {"status": "STARTING", "binding": binding, "invocation": invocation, "started_at": started}
     S.atomic(path, receipt)
     peak_rss, peak_commit, cpu_by_pid = 0, 0, {}
     timed_out, resource_stop = False, None
@@ -202,7 +331,11 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
             time.sleep(0.25)
     code = child.wait()
     raw = stdout_path.read_text(encoding="utf-8", errors="replace")
-    artifacts = [{"path": p, "bytes": os.path.getsize(p), "sha256": sha256_file(p)} for p in newest_artifact(before)]
+    artifacts = [{"path": p, "bytes": os.path.getsize(p), "sha256": sha256_file(p)} for p in newest_artifact(before, artifacts_dir)]
+    if tag == "lookahead":
+        csv = Path(item_dir)/"lookahead.csv"
+        if csv.is_file() and not csv.is_symlink():
+            artifacts.append({"path": str(csv), "bytes": csv.stat().st_size, "sha256": S.file_hash(csv)})
     result = {"tag": tag, "argv": " ".join(args), "exit_code": code,
               "timed_out": timed_out, "resource_stop": resource_stop,
               "wall_seconds": round(time.monotonic()-wall, 3),
@@ -210,7 +343,19 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
               "peak_commit_bytes": peak_commit if os.name == "nt" else None,
               "memory_note": "sampled process tree; commit only Windows private bytes; short-lived children may be missed",
               "stdout_path": str(stdout_path), "stderr_path": str(stderr_path),
+              "stdout_sha256": S.file_hash(stdout_path), "stderr_sha256": S.file_hash(stderr_path),
+              "invocation_binding": binding, "attempt_id": ATTEMPT_ID,
               "metrics": parse_metrics(raw), "artifacts": artifacts}
+    if args[:3] == ["-m", "freqtrade", "backtesting"]:
+        result["metrics"] = {}
+        try:
+            if code != 0 or timed_out or resource_stop:
+                raise ValueError("metrics_execution_failed")
+            result["metrics"], result["metrics_evidence"] = exact_backtest_metrics(artifacts, invocation)
+        except (ValueError, KeyError, TypeError, OSError, zipfile.BadZipFile) as exc:
+            # Record the actual known child exit and originals before rejecting
+            # qualification; never turn a parser error into an unknown spawn.
+            result["metrics_error"] = str(exc)[:160]
     receipt.update(status="EXITED", exited_at=utcnow(), result=result)
     if allowance:
         # A wall*logical-core upper bound prevents missed short-lived samples
@@ -223,8 +368,8 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
     return result
 
 
-def newest_artifact(before):
-    res = os.path.join(ROOT, "user_data", "backtest_results")
+def newest_artifact(before, directory=None):
+    res = str(directory or Path(ROOT)/"user_data/backtest_results")
     cands = []
     for name in os.listdir(res):
         p = os.path.join(res, name)
@@ -234,8 +379,8 @@ def newest_artifact(before):
     return [p for _, p in cands]
 
 
-def snapshot_results():
-    res = os.path.join(ROOT, "user_data", "backtest_results")
+def snapshot_results(directory=None):
+    res = str(directory or Path(ROOT)/"user_data/backtest_results")
     if not os.path.isdir(res):
         return set()
     return {os.path.join(res, n) for n in os.listdir(res)}
@@ -285,7 +430,7 @@ def bt_args(cfg, strategy, timerange):
         "-m", "freqtrade", "backtesting",
         "--config", cfg,
         "--datadir", DATA_DIR,
-        "--userdir", os.path.join(ROOT, "user_data"),
+        "--userdir", str(USER_DIR),
         "--strategy-path", os.path.join(ROOT, "strategies"),
         "--strategy", strategy,
         "--timeframe", "1h",
@@ -293,6 +438,18 @@ def bt_args(cfg, strategy, timerange):
         "--export", "trades",
         "--cache", "none",
     ]
+
+
+def run_analyses(item_dir, strategy, timerange):
+    common = ["--config", BASE_CFG, "--datadir", DATA_DIR, "--userdir", str(USER_DIR),
+              "--strategy-path", os.path.join(ROOT, "strategies"), "--strategy", strategy,
+              "--timeframe", "1h", "--timerange", timerange]
+    lookahead = run_freqtrade(["-m", "freqtrade", "lookahead-analysis"] + common +
+        ["--cache", "none", "--lookahead-analysis-exportfilename", str(Path(item_dir)/"lookahead.csv")],
+        "lookahead", str(item_dir))
+    recursive = run_freqtrade(["-m", "freqtrade", "recursive-analysis"] + common,
+        "recursive", str(item_dir))
+    return {"lookahead": lookahead, "recursive": recursive}
 
 
 def main():
@@ -303,12 +460,17 @@ def main():
     ap.add_argument("--timerange", required=True)
     ap.add_argument("--replay", action="store_true")
     ap.add_argument("--skip-extra", action="store_true")
+    ap.add_argument("--analysis-only", action="store_true", help="analyze an existing frozen L1 result without rerunning backtests or editing its original")
     args = ap.parse_args()
     if not args.item.isdigit() or not re.fullmatch(r"[A-Za-z0-9_]{1,80}", args.param):
         raise ValueError("item_identity")
-    global DATA_DIR, INPUT_BINDING, BASE_CFG, CFG_2X, HISTORICAL_JOB
+    global DATA_DIR, INPUT_BINDING, BASE_CFG, CFG_2X, HISTORICAL_JOB, USER_DIR
+    if not ROOT or not Path(ROOT).is_absolute():
+        raise ValueError("explicit_research_root_required")
     import input_versions as I
     reserved = next((j for j in S.jobs(ROOT) if j["item"] == args.item), None)
+    if ATTEMPT_ID and (not reserved or reserved.get("attempt_id") != ATTEMPT_ID):
+        raise ValueError("runner_attempt_identity")
     historical_context_job = reserved if reserved and reserved.get("historical_version") else None
     # Old H is input provenance only for cost jobs; never reopen/charge its study.
     HISTORICAL_JOB = historical_context_job if historical_context_job and not reserved.get("cost_context") else None
@@ -317,12 +479,18 @@ def main():
     context = I.resolve(ROOT, reserved)
     BASE_CFG = str(context["config_path"])
     # Per-item derivative configuration cannot overwrite another input's double-cost basis.
-    CFG_2X = str(Path(ROOT)/"items"/args.item/"config_cost2x.json") if context["input_version"] or historical_context_job or context.get("pair_context_id") or context.get("cost_context") else str(Path(ROOT)/"config/qfthin_bt_2x.json")
+    CFG_2X = str(Path(ROOT)/"items"/args.item/"config_cost2x.json")
     cfg, rules = context["config"], context["rules"]
     DATA_DIR = cfg["datadir"]
     strategy_path = Path(ROOT)/("strategies/qfthin_%s.py" % args.param.lower())
     INPUT_BINDING = {"strategy_sha256": S.file_hash(strategy_path), "data_sha256": context["data_sha256"],
                      "config_sha256": S.file_hash(BASE_CFG), "evaluation_sha256": S.digest(rules)}
+    from runtime_context_v1 import public_input_pin
+    public_pin = public_input_pin(ROOT)
+    if public_pin:
+        if not reserved or reserved.get("public_market_metadata_sha256") != public_pin:
+            raise ValueError("public_metadata_reservation_binding")
+        INPUT_BINDING["public_market_metadata_sha256"] = public_pin
     if context["input_version"]:
         INPUT_BINDING["input_version"] = context["input_version"]
     if context.get("pair_context_id"):
@@ -340,7 +508,9 @@ def main():
     item_id = args.item + ("-replay" if args.replay else "")
     item_dir = Path(ROOT)/"items"/item_id
     item_dir.mkdir(parents=True, exist_ok=True)
-    with S.lock(Path(ROOT)/"state/.core-research.lock", wait=False):
+    USER_DIR = item_dir/"user_data"
+    USER_DIR.mkdir(exist_ok=True)
+    with S.lock(item_dir/".research.lock", wait=False):
         # Actual interpreter import, never version inferred from install path.
         check = subprocess.run([PY, "-c", "import freqtrade; print(freqtrade.__version__)"], capture_output=True, text=True, timeout=20)
         version = check.stdout.strip()
@@ -350,15 +520,34 @@ def main():
         result_path = item_dir/"result.json"
         existing = S.load(result_path, {})
         if existing:
-            if existing.get("input_binding") != INPUT_BINDING:
+            if existing.get("input_binding") != INPUT_BINDING or existing.get("attempt_id") != ATTEMPT_ID:
                 raise ValueError("existing_result_input_changed")
+            if args.analysis_only:
+                if existing.get("research_status") != "COMPLETE" or args.skip_extra or args.replay:
+                    raise ValueError("analysis_requires_original_complete_l1")
+                original_hash = S.file_hash(result_path)
+                analyses = run_analyses(item_dir, "QFThin"+args.param, args.timerange)
+                sidecar = {"schema_version": 1, "research_result_sha256": original_hash,
+                    "input_binding": INPUT_BINDING, "candidate_hash": existing.get("candidate_hash"),
+                    "attempt_id": ATTEMPT_ID, **analyses}
+                S.exclusive(item_dir/"strategy_analysis.json", S.canonical(sidecar)+b"\n")
+                if S.file_hash(result_path) != original_hash:
+                    raise ValueError("analysis_changed_original_l1")
+                from analysis_gate_v1 import require_pass
+                require_pass(ROOT, existing)
+                return 0
             return 0 if existing.get("research_status") == "COMPLETE" else 1
+        if args.analysis_only:
+            raise ValueError("analysis_original_l1_required")
         strategy = "QFThin"+args.param
         rec = {"item": args.item, "item_id": item_id, "param_id": args.param, "stage": args.stage,
                "timerange": args.timerange, "strategy_class": strategy, "replay": args.replay,
                "generated_at_utc": utcnow(), "input_binding": INPUT_BINDING, "engine_version": version,
-               "candidate_hash": reserved["candidate_hash"] if reserved else None,
+               "candidate_hash": reserved["candidate_hash"] if reserved else None, "attempt_id": ATTEMPT_ID,
                "fees": {"declared": fee1, "doubled": fee2}, "runs": [], "walk_forward": []}
+        if reserved and reserved.get("historical_dedup") == "UNKNOWN":
+            rec.update(historical_dedup="UNKNOWN", first_discovery_countable=False,
+                       research_purpose=reserved.get("research_purpose", "MIGRATION_RETEST"))
         if context.get("pair_context_id"):
             rec.update({key: context[key] for key in ("pair", "pair_context_id", "pair_context_manifest_sha256")})
         stages = [("main", BASE_CFG, args.timerange), ("cost2x", CFG_2X, args.timerange)]
@@ -380,18 +569,12 @@ def main():
                 rec["walk_forward"].append(r)
             else:
                 rec[tag] = r
-            if r["exit_code"] != 0 or r["timed_out"] or r.get("resource_stop"):
+            if r["exit_code"] != 0 or r["timed_out"] or r.get("resource_stop") or r.get("metrics_error"):
                 rec.update(research_status="FAILED", failed_stage=tag, completed_at=utcnow())
                 S.atomic(result_path, rec)
                 return 1
         if not args.skip_extra:
-            rec["lookahead"] = run_freqtrade(["-m", "freqtrade", "lookahead-analysis",
-                "--config", BASE_CFG, "--datadir", DATA_DIR, "--userdir", os.path.join(ROOT,"user_data"),
-                "--strategy-path", os.path.join(ROOT,"strategies"), "--strategy",strategy,
-                "--timeframe","1h","--timerange",args.timerange,"--cache","none"], "lookahead", str(item_dir))
-            rec["recursive"] = run_freqtrade(["-m", "freqtrade", "recursive-analysis",
-                "--config",BASE_CFG,"--userdir",os.path.join(ROOT,"user_data"),
-                "--strategy-path",os.path.join(ROOT,"strategies"),"--strategy",strategy], "recursive", str(item_dir))
+            rec.update(run_analyses(item_dir, strategy, args.timerange))
         else:
             rec["lookahead"] = {"status": "UNKNOWN", "reason": "skipped_by_original_loop_flag"}
             rec["recursive"] = {"status": "UNKNOWN", "reason": "skipped_by_original_loop_flag"}

@@ -1,0 +1,45 @@
+{
+  "files": {
+    "backtest-result-2026-10-29_16-18-30.json": {
+      "bytes": 11548,
+      "sha256": "913f3d5123e0f075b2642f8e0ed2d01f689bd7ea4e38d860a50aae25d0856c13"
+    },
+    "backtest-result-2026-10-29_16-18-30_QFThinR40Td8d2ea05ee96.py": {
+      "bytes": 1542,
+      "sha256": "fd11c705aa939a213771b16a8a075347e8e675f1151495a0ae5e1bd4d4a952d8"
+    },
+    "backtest-result-2026-10-29_16-18-30_config.json": {
+      "bytes": 1149,
+      "sha256": "8a1733b45847b03217e9c776ce559780f42afcff5559747f0335280ce0689af0"
+    },
+    "config.json": {
+      "bytes": 1097,
+      "sha256": "4ea51873fb0939932db83742b01611d197317d85d8448506aa0547debe1b36c7"
+    },
+    "futures/BTC_USDT_USDT-1h-funding_rate.json": {
+      "bytes": 304,
+      "sha256": "62dd79abf3e951c3f863200dc5d2ef8b3cab600efa2c4ab571e4d6c798cefa90"
+    },
+    "futures/BTC_USDT_USDT-1h-futures.json": {
+      "bytes": 5467,
+      "sha256": "22be9daa6eb9efd6e7ecaa58a97cdfe35e41b46ebaef489260e2f11c941f1190"
+    },
+    "futures/BTC_USDT_USDT-1h-mark.json": {
+      "bytes": 6374,
+      "sha256": "77a92009c4c87b58715f6177fdec398188e0ab47f084dcd7e7a8d13237e96351"
+    },
+    "main.execution.json": {
+      "bytes": 3906,
+      "sha256": "77db90d7f2549a8f980c155062a289b86914443c6a678e3601f23012570a902f"
+    },
+    "main.stdout.txt": {
+      "bytes": 16078,
+      "sha256": "a8c1896bcaf43bbac592926d198f6aa3830cb581a4c6a85573009beded23a34b"
+    }
+  },
+  "fixture_zip_rebuilt_for_unit_test": true,
+  "kind": "PUBLIC_DATA_AND_ORIGINAL_FT2026_9_TEXT_MEMBERS_FROM_ACTUAL_COMPARISON",
+  "not_new_trial": true,
+  "original_zip_bytes": 6746,
+  "original_zip_sha256": "0fd6d29276bc5d7f605599df947b32507ec98d0c6f311850f5c2cbfd3e93bc5f"
+}

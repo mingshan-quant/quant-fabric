@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -13,7 +14,16 @@ import types
 import unittest
 import zipfile
 
-ROOT = Path(__file__).resolve().parents[1]
+CURRENT_ROOT = Path(__file__).resolve().parents[1]
+R51_BASELINE = "9a8a0d9e997aa746c4d4348830675e5ceb3a0f0e"
+HISTORY_ROOT = Path(os.environ.get("QF_HISTORY_GIT_ROOT", CURRENT_ROOT))
+# R51 promised a pure source move. Later runtime features must keep that proof
+# against the frozen R51 tree, rather than pretend the current tree is still a
+# pure move. All assertions below remain; current builders still rebuild it.
+_PHASE_FIXTURE = tempfile.TemporaryDirectory()
+ROOT = Path(_PHASE_FIXTURE.name)/"r51-frozen"
+subprocess.check_call(["git","clone","-q","--no-hardlinks",str(HISTORY_ROOT),str(ROOT)])
+subprocess.check_call(["git","-C",str(ROOT),"checkout","-q","--detach",R51_BASELINE])
 A0 = "68c059f6326862d508ac7d678f02a425be2e12dc"
 
 
@@ -24,8 +34,13 @@ def module(name, path):
     return value
 
 
-B = module("r51_fixed_builder", ROOT / "tools/build_engineering_delivery.py")
-N = module("r51_node_plan", ROOT / "producer/node_runtime_v1.py")
+B = module("r51_fixed_builder", CURRENT_ROOT / "tools/build_engineering_delivery.py")
+N = module("r51_node_plan", CURRENT_ROOT / "producer/node_runtime_v1.py")
+PHASE_N = module("r51_frozen_node_plan", ROOT / "producer/node_runtime_v1.py")
+
+
+def tearDownModule():
+    _PHASE_FIXTURE.cleanup()
 
 
 class PortableLayout(unittest.TestCase):
@@ -36,7 +51,7 @@ class PortableLayout(unittest.TestCase):
         for name in ("core", "adapters"):
             shutil.copytree(ROOT / name, self.repo / name,
                             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-        paths = set(N.SOURCE_FILES)
+        paths = set(PHASE_N.SOURCE_FILES)
         paths.update(p for mapping in B.PORTABLE_COST_APPLICATION_MAPS.values()
                      for p in mapping.values())
         paths.update(B.PORTABLE_COST_APPLICATION_UNCHANGED.values())
@@ -165,10 +180,10 @@ class PortableLayout(unittest.TestCase):
         modules = {str(p.relative_to(self.repo)) for folder in ("core/producer", "core/dashboard", "core/runner")
                    for p in (self.repo / folder).glob("*.py")}
         self.assertEqual(modules, {p for p in required if p.startswith("core/")})
-        self.assertEqual(required, set(N.SOURCE_FILES))
-        self.assertEqual(set(N.SHARED_SOURCE_FILES), {p for p in required if p.startswith("producer/")})
+        self.assertEqual(required, set(PHASE_N.SOURCE_FILES))
+        self.assertEqual(set(PHASE_N.SHARED_SOURCE_FILES), {p for p in required if p.startswith("producer/")})
         targets = {p.removeprefix("core/") if p.startswith("core/") else p for p in required}
-        local_stems = {Path(p).stem for p in modules} | {Path(p).stem for p in N.SHARED_SOURCE_FILES if p.endswith(".py")}
+        local_stems = {Path(p).stem for p in modules} | {Path(p).stem for p in PHASE_N.SHARED_SOURCE_FILES if p.endswith(".py")}
         third_party = {"cryptography", "psutil", "freqtrade", "numpy", "pandas"}
         # The original board loads this separate signed Main artifact from
         # inbox/main, inside its explicit unavailable fallback; it is not a
@@ -270,7 +285,7 @@ class CommittedCandidateAndLegacyBuilders(unittest.TestCase):
             if destination.exists():
                 shutil.rmtree(destination)
             shutil.copytree(ROOT / directory, destination, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-        for path in (*N.SHARED_SOURCE_FILES, "tools/build_engineering_delivery.py"):
+        for path in (*PHASE_N.SHARED_SOURCE_FILES, "tools/build_engineering_delivery.py"):
             shutil.copyfile(ROOT / path, cls.repo / path)
         def git(*args):
             return subprocess.check_output(["git", "--no-replace-objects", "-c", "core.hooksPath=/dev/null",

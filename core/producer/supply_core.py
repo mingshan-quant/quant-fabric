@@ -152,14 +152,9 @@ def family(param):
     return "mean_reversion" if param.startswith("MR") else "breakout" if param.startswith("BO") else "trend"
 
 def semantic_hash(text):
-    tree = ast.parse(text)
-    for node in ast.walk(tree):
-        if isinstance(node, ast.ClassDef):
-            node.name = "FrozenStrategy"
-        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-            if node.body and isinstance(node.body[0], ast.Expr) and isinstance(node.body[0].value, ast.Constant) and isinstance(node.body[0].value.value, str):
-                node.body = node.body[1:]
-    return digest(ast.dump(tree, annotate_fields=True, include_attributes=False).encode())
+    from semantic_ast_v1 import semantic_hash as legacy_semantic_hash
+    return legacy_semantic_hash(text)
+
 
 def render(row, param):
     fam = family(row["param_id"])
@@ -388,8 +383,14 @@ def save_state(root, state):
             def eligible(job):
                 import result_delivery as delivery
                 import contract_v1 as contract
+                def receipt_validator(receipt, row):
+                    policy = load(Path(root)/"freeze/result_delivery.json", {})
+                    if type(policy) is not dict:
+                        raise ValueError("receipt_producer_scope")
+                    allowed = delivery._allowed_receipt_producers(policy.get("allowed_receipt_producers", []))
+                    delivery.validate_receipt(receipt, row, allowed_receipt_producers=allowed)
                 return store.accepted_light_result(root, job, process_alive=process_alive,
-                    receipt_validator=delivery.validate_receipt, canonical_bytes=contract.canonical_bytes)
+                    receipt_validator=receipt_validator, canonical_bytes=contract.canonical_bytes)
         return store.save(root, state, atomic=atomic, exclusive=exclusive, eligible=eligible)
 
 def _finish_intent(root, state):
@@ -427,6 +428,23 @@ def _finish_intent(root, state):
 def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_continuing=True):
     """Called by original loop; locked intent → frozen batch → original jobs."""
     root = Path(root)
+    history_snapshot = None
+    if (root / 'freeze/incomplete_history_policy.json').exists():
+        import incomplete_history_v1 as Seed
+        history_snapshot = Seed.enabled_snapshot(root)
+    native_context = None
+    native_mode = os.environ.get("QF_LOCAL_RESEARCH_ONLY") == "1" and (root / "freeze/native_input_bootstrap.json").exists()
+    if native_mode:
+        import native_input_v1 as N
+        import input_versions as I
+        N.policy(root)  # Complete original catalogue; never silently skip a missing batch.
+        native_context = I.current(root)
+        if native_context is None:
+            raise ValueError("native_bootstrap_input_not_published")
+    public_pin = None
+    if "QF_PUBLIC_METADATA_SHA256" in os.environ:
+        from runtime_context_v1 import public_input_pin
+        public_pin = public_input_pin(root)
     with lock(root / "state/.core-write.lock"):
         state = state_locked(root)
         _finish_intent(root, state)
@@ -442,6 +460,12 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
             return []
         specs, rules, sources = catalogue(root)
         data = data_identity(root, rules) if identity is None else identity
+        if native_context:
+            rules, data = native_context["rules"], native_context["data_sha256"]
+            specs = [dict(spec, timerange=rules["ranges"]["in_sample"], input_version=native_context["input_version"],
+                          research_purpose="MIGRATION_RETEST", historical_dedup="UNKNOWN", first_discovery_countable=False)
+                     for spec in specs]
+            sources = dict(sources, native_input_manifest=file_hash(native_context["config_path"].parent / "MANIFEST.json"))
         attempted = legacy_attempts(root)
         seen = {j["candidate_hash"] for j in supply["jobs"]}
         oos_seen = None
@@ -501,15 +525,18 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
                            "data_sha256": data, "costs": rules["costs"], "evaluation": rules["keep_rules"],
                            "engine": rules["engine"]["version_expected"], "family": spec["family"]}
                 key = digest(binding)
+                if history_snapshot is not None and Seed.remember_candidate(root, history_snapshot,
+                        key, binding, digest(rules), row, spec.get('continuing_plan_id')):
+                    continue  # Existing semantic result is a durable RETEST ref, never a fresh job/attempt.
                 if key in seen or key in options:
                     continue
                 options[key] = (spec, binding)
             return options
         options = untried(specs)
         validation = False
-        new_input = None
-        config_hash = file_hash(root / "config/qfthin_bt.json")
-        if not options:
+        new_input = native_context
+        config_hash = file_hash(native_context["config_path"] if native_context else root / "config/qfthin_bt.json")
+        if not options and not native_mode:
             oos_seen = attempted_oos_semantics(root, attempted, supply["jobs"], rules["ranges"]["out_of_sample_reserved"])
             options = untried(keep_validation_options(root, state, rules, data))
             validation = bool(options)
@@ -521,7 +548,7 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
                     waiting_owner="producer.loop.SideWork")
                 save_state(root, state)
                 return []
-        if not options:
+        if not options and not native_mode:
             import input_versions as I
             new_input = I.current(root)
             if new_input:
@@ -541,11 +568,14 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
             if fam not in families:
                 selected.append(key); families.add(fam)
         selected.extend(k for k in ordered if k not in selected)
-        selected = selected[:max(1, min(limit, 3))]
+        selected = selected[:max(1, min(limit, 4 if os.environ.get("QF_LOCAL_RESEARCH_ONLY") == "1" else 3))]
         if not selected:
             try:
-                import history_runtime as H
-                historical = H.replenish_locked(root, state, parent_feedback=parent_feedback, limit=limit)
+                if native_mode:
+                    historical = []  # Current native development never selects the old holdout/history branch.
+                else:
+                    import history_runtime as H
+                    historical = H.replenish_locked(root, state, parent_feedback=parent_feedback, limit=limit)
             except (ValueError, OSError, KeyError, ImportError) as exc:
                 # One invalid historical branch must not stop original I/O or
                 # silently clear its evidence. The existing loop retries later.
@@ -567,10 +597,10 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
                     continuing_specs, continuing_rules, continuing_sources = [], {}, {}
                 if continuing_specs:
                     rules = continuing_rules
-                    data = data_identity(root, rules)
-                    config_hash = file_hash(root / "config/qfthin_bt.json")
+                    data = native_context["data_sha256"] if native_context else data_identity(root, rules)
+                    config_hash = file_hash(native_context["config_path"] if native_context else root / "config/qfthin_bt.json")
                     sources = continuing_sources
-                    validation, new_input = False, None
+                    validation, new_input = False, native_context
                     options = untried(continuing_specs)
                     ordered = sorted(options, key=lambda key: (options[key][0]["family"], key))
                     selected, families = [], set()
@@ -579,7 +609,7 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
                         if fam not in families:
                             selected.append(key); families.add(fam)
                     selected.extend(k for k in ordered if k not in selected)
-                    selected = selected[:max(1, min(limit, 3))]
+                    selected = selected[:max(1, min(limit, 4 if os.environ.get("QF_LOCAL_RESEARCH_ONLY") == "1" else 3))]
             if pending:
                 # A feedback-specific wait is not a factory-wide idle event.
                 # Existing jobs remain owned by the original loop; their RUN
@@ -611,13 +641,16 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
                 "legacy_coordinate_source": spec["legacy_param_id"]}
             lineage = {k: spec[k] for k in ("source_is_item", "source_is_result_sha256",
                        "source_is_candidate_hash", "timed_out_coverage", "input_version",
-                       "continuing_plan_id", "research_purpose", "mechanism_semantic_sha256") if k in spec}
+                       "continuing_plan_id", "research_purpose", "mechanism_semantic_sha256",
+                       "historical_dedup", "first_discovery_countable") if k in spec}
             if key in pair_options:
                 meta = pair_options[key]
                 lineage.update({k: meta["job_fields"][k] for k in
                     ("pair", "pair_context_id", "pair_context_manifest_sha256")})
                 lineage["candidate_identity_key"] = meta["candidate_identity_key"]
             candidate.update(lineage)
+            if public_pin:
+                candidate["public_market_metadata_sha256"] = public_pin
             candidates.append(candidate)
             job = {"item": str(start+offset), "param_id": param, "stage": spec["stage"],
                 "timerange": spec["timerange"], "candidate_hash": key, "batch_id": "B"+str(number),
@@ -627,7 +660,11 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
                 "parent_feedback": parent_feedback, **lineage}
             if key in pair_options:
                 job.update(pair_options[key]["job_fields"])
+            if public_pin:
+                job["public_market_metadata_sha256"] = public_pin
             jobs.append(job)
+        if public_pin:
+            sources = dict(sources, public_egress_manifest=file_hash(root/"freeze/public_egress.json"))
         batch = {"batch_id": "B"+str(number), "declared_before_execution": True,
                  "declared_at_utc": now(), "generator": VERSION, "parent_batch": supply["last_batch"] or "B9",
                  "parent_feedback": parent_feedback, "baseline_sources": sources,
@@ -642,6 +679,40 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
         save_state(root, state)  # durable reservation before any emitted batch
         _finish_intent(root, state)
         return jobs
+
+def claim_job(root, key):
+    """Original ledger CAS: at most one attempt can leave RESERVED for this job."""
+    import uuid
+    with lock(Path(root) / "state/.core-write.lock"):
+        state = state_locked(root)
+        job = next(j for j in state["supply"]["jobs"] if j["candidate_hash"] == key)
+        if job["status"] not in {"RESERVED", "WAIT_HISTORY_BINDING", "WAIT_HISTORY_BUDGET"}:
+            raise BlockingIOError("job_already_claimed")
+        if job["status"] == "WAIT_HISTORY_BUDGET" and job.get("history_wait", {}).get("reason") == "HISTORY_BUDGET_EXHAUSTED":
+            raise BlockingIOError("historical_budget_not_reopened")
+        attempt = job.get("attempt_id")
+        if attempt:
+            proof = job.get("resume_stage_receipt", {})
+            relative = "items/" + job["item"] + "/" + proof.get("tag", "") + ".execution.json"
+            path = Path(root)/relative
+            if (not job.get("historical_version") or job.get("recovery") != "EXACT_EXIT_RECEIPT_SETTLED_NO_RECOMPUTE"
+                    or proof.get("relative") != relative or not re.fullmatch(r"[a-z0-9_]{1,32}", proof.get("tag", ""))
+                    or not path.is_file() or path.is_symlink() or file_hash(path) != proof.get("sha256")
+                    or type(job.get("pid")) is not int or job["pid"] <= 0
+                    or type(job.get("born")) not in (int,float) or not math.isfinite(job["born"]) or job["born"] <= 0
+                    or process_alive(job["pid"], job["born"]) is not False):
+                raise BlockingIOError("job_already_claimed")
+            receipt = load(path, {})
+            if receipt.get("status") != "EXITED" or receipt.get("binding") != proof.get("binding"):
+                raise ValueError("resume_exit_receipt_changed")
+            job["last_resume_receipt"] = job.pop("resume_stage_receipt")
+            job["resume_count"] = int(job.get("resume_count", 0)) + 1
+        if (Path(root)/"items"/job["item"]/"result.json").exists():
+            raise ValueError("unreconciled_result_before_claim")
+        job.update(status="STARTING", attempt_id=attempt or uuid.uuid4().hex, starting_at=now())
+        save_state(root, state)
+        return dict(job)
+
 
 def update_job(root, key, **changes):
     with lock(Path(root) / "state/.core-write.lock"):

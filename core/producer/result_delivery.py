@@ -16,8 +16,17 @@ RECEIPT_KEYS = {"schema_version", "receipt_id", "status", "purpose", "result_sha
                 "execution_qualification", "live"}
 
 
-def validate_receipt(doc, row):
-    if (type(doc) is not dict or set(doc) != RECEIPT_KEYS
+def _allowed_receipt_producers(value):
+    if (type(value) not in (list, tuple) or len(value) > 8
+            or any(type(p) is not str or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}", p) for p in value)
+            or len(set(value)) != len(value)):
+        raise ValueError("receipt_producer_scope")
+    return tuple(value)
+
+
+def validate_receipt(doc, row, *, allowed_receipt_producers=()):
+    allowed = _allowed_receipt_producers(allowed_receipt_producers)
+    if (type(doc) is not dict or set(doc) not in (RECEIPT_KEYS, RECEIPT_KEYS | {"origin_producer_id"})
             or type(doc.get("schema_version")) is not int or doc["schema_version"] != 1
             or doc.get("purpose") != "RESEARCH_RESULT_ONLY" or type(doc.get("duplicate")) is not bool
             or type(doc.get("first_received_at")) is not str):
@@ -28,8 +37,15 @@ def validate_receipt(doc, row):
             raise ValueError("utc_required")
     except ValueError:
         raise ValueError("receipt_schema") from None
-    expected = "research-result-"+S.digest(C.canonical_bytes([row["producer_id"],row["result_sha256"]]))
+    origin = row["producer_id"]
+    if "origin_producer_id" in doc:
+        origin = doc["origin_producer_id"]
+        if (type(origin) is not str or origin == row["producer_id"]
+                or origin not in allowed or doc["duplicate"] is not True):
+            raise ValueError("receipt_identity")
+    expected = "research-result-"+S.digest(C.canonical_bytes([origin,row["result_sha256"]]))
     if (doc.get("receipt_id") != expected or doc.get("result_sha256") != row["result_sha256"]
+            or S.digest(C.canonical_bytes(row["result"])) != row["result_sha256"]
             or doc.get("candidate_sha256") != row["result"]["candidate_sha256"]
             or doc.get("original_decision") != row["result"]["original_decision"]
             or doc.get("status") != "VERIFIED" or doc.get("live") is not False
@@ -142,6 +158,10 @@ def upload_once(root, *, opener=None, signer=None):
         return {"state": "UPLOAD_PAUSED"}
     if not enabled(root):
         return {"state": "RESULT_DELIVERY_NOT_ENABLED"}
+    # Only the locally adopted policy can grant finite old-receipt scope.
+    # A Hub response can never extend this list.
+    allowed = _allowed_receipt_producers(
+        S.load(root/"freeze/result_delivery.json").get("allowed_receipt_producers", []))
     with S.lock(root/"state/.core-result-upload.lock", wait=False):
         due = None
         for path in (root/"outbox").glob("*.result-queued"):
@@ -197,7 +217,7 @@ def upload_once(root, *, opener=None, signer=None):
                     doc=json.loads(reply, object_pairs_hook=P._unique_pairs)
                 except (ValueError, UnicodeError):
                     raise ValueError("receipt_schema") from None
-                validate_receipt(doc,row)
+                validate_receipt(doc,row,allowed_receipt_producers=allowed)
                 receipt_ref=root/"outbox/result_receipts"/(S.digest(reply)+".json")
                 S.exclusive(receipt_ref,reply)
                 row.update(status="VERIFIED",receipt=doc,received_at=S.now(),attempts=attempt,

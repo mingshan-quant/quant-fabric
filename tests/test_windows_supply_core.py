@@ -25,6 +25,35 @@ def put(path, value):
     path.write_text(json.dumps(value), encoding="utf-8")
 
 
+def synthetic_analysis_contract(root, result):
+    """Shape-complete unit evidence only; never asserts an actual FT analysis."""
+    result['attempt_id']='SYNTHETIC_CONTRACT_NO_FT'
+    directory=root/'items'/result['item'];directory.mkdir(parents=True,exist_ok=True)
+    config=root/'config/qfthin_bt.json'
+    datadir=S.load(config)['datadir']
+    for tag in ('lookahead','recursive'):
+        argv=['-m','freqtrade',tag+'-analysis','--config',str(config),'--datadir',datadir,
+              '--strategy',result['strategy_class'],'--timerange',result['timerange']]
+        artifacts=[]
+        if tag=='lookahead':
+            p=directory/'lookahead.csv'
+            p.write_text('filename,strategy,has_bias,total_signals,biased_entry_signals,biased_exit_signals,biased_indicators\n'
+                         'SYNTHETIC.py,'+result['strategy_class']+',False,1,0,0,\n')
+            argv+=['--lookahead-analysis-exportfilename',str(p)]
+            artifacts=[{'path':str(p),'bytes':p.stat().st_size,'sha256':S.file_hash(p)}]
+        invocation={'argv':argv,'python':sys.executable,'input_binding':result['input_binding'],'attempt_id':result['attempt_id']}
+        run={'exit_code':0,'timed_out':False,'resource_stop':None,'artifacts':artifacts,
+             'invocation_binding':S.digest(invocation),'attempt_id':result['attempt_id']}
+        for stream in ('stdout','stderr'):
+            p=directory/(tag+'.'+stream+'.txt')
+            p.write_text('No variance on indicator(s) found due to recursive formula.\nNo lookahead bias on indicators found.\n'
+                         if tag=='recursive' and stream=='stdout' else 'SYNTHETIC_CONTRACT_NO_FT\n')
+            run[stream+'_path']=str(p);run[stream+'_sha256']=S.file_hash(p)
+        result[tag]=run
+        S.atomic(directory/(tag+'.execution.json'),{'status':'EXITED','binding':S.digest(invocation),
+                 'invocation':invocation,'result':run})
+
+
 def fixture(root):
     rules = {"ranges": {"in_sample": "20250601-20260228", "out_of_sample_reserved": "20260301-20260731"},
              "costs": {"fee_declared": 0.0005, "funding_rate": "UNKNOWN"},
@@ -167,6 +196,7 @@ class CoreTests(unittest.TestCase):
                   "walk_forward":[dict(m,timerange="a"),dict(m,timerange="b")],
                   "input_binding":{"data_sha256":S.data_identity(self.root,{}),"strategy_sha256":job["strategy_sha256"],
                                    "config_sha256":job["config_sha256"],"evaluation_sha256":job["evaluation_sha256"]}}
+        synthetic_analysis_contract(self.root,result)
         put(self.root/"items"/job["item"]/"result.json", result)
         return job,result
 
@@ -185,6 +215,13 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(json.loads(z.read("params.json")),{})
             self.assertEqual(set(json.loads(z.read("config_fragment.json"))),{"pairs","timeframe","trading_mode","margin_mode","leverage_max"})
             self.assertEqual(json.loads(z.read("evidence.json"))["funding_basis"]["verified_application"],"UNKNOWN")
+
+    def test_missing_original_analysis_cannot_sign_even_with_fixture_pass_text(self):
+        job,result=self.make_result()
+        (self.root/'items'/job['item']/'lookahead.execution.json').unlink()
+        with self.assertRaisesRegex(ValueError,'analysis_execution_evidence_required'):
+            P.package(self.root,job['item'],job['param_id'],FakeSigner())
+        self.assertFalse(list((self.root/'packages').glob('*.zip')))
 
     def test_pack_missing_failure_and_changed_strategy_refused(self):
         with self.assertRaises((ValueError,FileNotFoundError,AttributeError)): P.package(self.root,"99","P1",FakeSigner())
@@ -233,11 +270,17 @@ class CoreTests(unittest.TestCase):
         runner=importlib.util.module_from_spec(spec);spec.loader.exec_module(runner)
         runner.INPUT_BINDING={"synthetic":True}
         args=["-m","freqtrade","backtesting"]
-        binding=S.digest({"argv":args,"python":runner.PY,"input_binding":runner.INPUT_BINDING})
+        runner.ATTEMPT_ID='SYNTHETIC_NO_FT'
+        frozen_args=args+['--backtest-directory',str(self.root/'stages/main/artifacts')]
+        invocation={"argv":frozen_args,"python":runner.PY,"input_binding":runner.INPUT_BINDING,
+                    "attempt_id":runner.ATTEMPT_ID}
+        binding=S.digest(invocation)
         result={"exit_code":0,"artifacts":[]}
-        put(self.root/"main.execution.json",{"status":"EXITED","binding":binding,"result":result})
+        put(self.root/"main.execution.json",{"status":"EXITED","binding":binding,"invocation":invocation,"result":result})
         with patch.object(runner.subprocess,"Popen",side_effect=AssertionError("must_not_rerun")):
             self.assertEqual(runner.run_freqtrade(args,"main",str(self.root)),result)
+            with self.assertRaisesRegex(ValueError,'stage_input_changed'):
+                runner.run_freqtrade(args+['--fee','0.5'],"main",str(self.root))
 
     def test_failed_status_or_resource_stop_cannot_pack_even_exit_zero(self):
         job,result=self.make_result()

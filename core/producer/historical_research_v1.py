@@ -72,16 +72,8 @@ def folds(interval=IS_RANGE):
 
 
 def source_semantic_hash(text):
-    tree = ast.parse(text)
-    for node in ast.walk(tree):
-        if isinstance(node, ast.ClassDef):
-            node.name = "FrozenStrategy"
-        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-            if (node.body and isinstance(node.body[0], ast.Expr)
-                    and isinstance(node.body[0].value, ast.Constant)
-                    and isinstance(node.body[0].value.value, str)):
-                node.body = node.body[1:]
-    return digest(ast.dump(tree, annotate_fields=True, include_attributes=False).encode())
+    from semantic_ast_v1 import semantic_hash as legacy_semantic_hash
+    return legacy_semantic_hash(text)
 
 
 def mechanism_semantic_hash(text):
