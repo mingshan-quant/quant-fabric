@@ -1,0 +1,63 @@
+# R53原生审查回执门禁候选（未采用）
+
+本检查器核对代码审查原件及当前发布范围，不调用模型或修改业务状态。此为工程完整性门禁，不是Claude平台签名/密码学认证或不可绕过平台保护。Main仍保完整原生stream与完整prompt在Mini受控目录，Git不收thinking、prompt或原流。
+
+## 对象与阶段
+
+snapshot读取可信外部base和被审commit：所有tracked成员（包括未改配置）逐blob SHA256后只存一个canonical根digest/数量；详细map仅base..reviewed全部改动的before/after与声明依赖。自动相关规则依赖为存在的AGENTS/SOP/ROLES/PIPELINE/ENTRY索引原字节，不修改这些文件。不按敏感文件最后commit取范围。
+
+同次目录docs/reviews/r53/<id>/只从被审source树中豁免六个精确数据文件：INPUT_SOURCES.json、process.json、native-init.json、native-result-meta.json、final.md、review-receipt.json；没有目录通配忽略。verify前六件必须先提交到当前HEAD，逐件读取git show原字节并与本机文件核同；仅untracked、只进index未提交、或dirty proof均拒绝。任何新生产/治理文件甚至放进此目录都拒绝。proof-only后续commit不改变subject digest；reviewed_commit必须是当前head祖先，当前完整根digest与全部base..HEAD差额重核。真实base必须由CI事件/可信发布调用端提供，不能取receipt自报base。
+
+render只把全部变更before/after＋声明/相关规则依赖完整字节帧放进本机私有输入，不让全仓源码进模型。CI只算全tree根digest，不声称看过私有prompt。二进制改动暂failclosed，需要另立有实际审查语义的合同；不静默漏掉。
+
+Main原生Claude输入必须含render出的精确subject与字节帧。原生final的第一非空行须为`# Verdict: **GO**`（允许同义井号级别），末尾单独回：
+
+```
+INPUT_SOURCES.json SHA256: <真实subject canonical SHA256>
+Blockers: 0
+```
+
+不可Main手工给旧final加这两行；旧审查不自动追认。extract从原stream只取唯一system/init和末尾唯一result，保result原始final UTF8文本与机器metadata（usage思考token计数不等于thinking正文），核session/model/modelUsage、tools/MCP空、dontAsk、无API key来源、完成无错、实际CLI请求effort。普通Sonnet5.5/medium，高风险Opus5.5/high；敏感前缀/治理文件的最低high分类写在待审checker中，Main可升级不能降级。真实内部effort没有独立平台回执，输出明确只是CLI requested effort＋init per-turn active，不冒平台attested。
+
+Git过程receipt保存stdin/私有原流SHA与bytes、原生init/result/final链接；原流与prompt不上传。CI校这组small证据、当前source/config/artifact bytes，不冒CI已读取私有流；本机发布必须同一checker的verify-release，另提供私有prompt/stream重核完整帧、原生事件和raw final，并保回证。每件Git证据上限50000B；原stream上限64MiB、prompt16MiB只是本机读取边界，不进入Git。
+
+若声明artifact_entries，CI及发布都必须有当前实际artifact_root，逐字节核精确成员集合；缺字节/多成员/错hash拒绝。没有artifacts只证明source scope，不冒构建产物或现场采用。workflow建议是source-only入口：有artifact声明而未供给实际build输出会failclosed，必须在可信既有流水线增加数据输出交接后才可采用；不新造上传桥，也不执行PR构建代码。
+
+## 外部冻结与bootstrap
+
+extract/verify均要求调用端传入独立冻结checker SHA；不得从当前PR/receipt取期望值自证GO。workflow建议用只读pull_request_target（基于已合入base workflow），只checkout读取PR内容，不执行PR源码/测试/脚本。唯一执行的checker从外部固定CONTROL_COMMIT取blob并与Repo variable的SHA核同，两个变量由Main先按独立冻结Opus高审对象配置，不能由PR自行修改。Python/actions用现有固定pins。
+
+首次新workflow在合并前本来不会作为target workflow执行；不能说CI保护已在。bootstrap需Main外部原生Opus/high读候选＋本机校验，冻结真实checker hash，按现有CI/发布流程合入，再设置可信control ref/SHA、required check等现有工程配置。没有新认证服务、新密钥或新平台签名。即使如此，能改base workflow/Repo变量/关闭required check的授权管理员仍可绕，受Main唯一治理与审查约束，非密码学防绕。
+
+源与配置依赖仅在受审Git/artifact scope内；活机器未入Git的配置、秘密、Owner平台会话身份不能被此CI神奇认证。它们的来源hash/适用授权仍须Main原生输入与现场回证，不把工程门禁冒部署/真钱许可。
+
+## 已提交的工程映射（启用与部署另验）
+
+- review_receipt_gate.py → tools/r53_review_receipt_gate.py
+- test_review_receipt_gate.py → tests/test_r53_review_receipt_gate.py
+- DESIGN.md → docs/ops/r53-review-receipt.md
+- 新增.github/workflows/r53-review-receipt.yml，entry-contract同时运行当前门禁测试；ROLES原文不改。
+- docs/ops/r53-review-pointer.json由Main在审前创建真实receipt_dir并入被审source，故指针也受根digest和diff审查；不是豁免文件。
+
+至多4实现/文档路径＋1实际指针＋6small证据=11路径；原单件/根导航/总路径预算均不放宽，实际PR还须总预算核。本合同描述源码候选；实际生效须原生审查GO、发布、固定控制变量及回读，不能从文件存在推断采用。
+
+风险前缀只是待审政策下限，不能机械证明业务实际风险分类已完整；Main仍须按实际资金/账户/身份/订单/密钥等影响在审前升级风险。不得把声明ordinary当降低已知高风险的依据，具体分类表也属首次Opus冻结对象。
+
+
+## r1来源收口（候选，未独审/采用）
+
+原生init与result都必须fast_mode_state=off；每个modelUsage条目必须provider=firstParty且canonicalModel与受审风险对应的完整model相同，不接受空条目。过程记录明确fast_mode_disabled=true、api_fallback=false、credential_copies=false。这些是原生metadata及工程过程约束，不声称平台密码学证明。
+
+新增必需本机私有输入--auth-status，取同次原生claude auth status的未修改原始JSON。extract和verify-release都核其完整原字节SHA256与process.auth_status_snapshot一致；只把source、SHA及loggedIn/authMethod/apiProvider/subscriptionType四个公共字段带入Git。要求claude.ai、firstParty、已登录且订阅pro/max/team/enterprise；本轮实收来源是pro。CLI 2.1.308的auth status不提供apiKeySource；不补造该字段，原生init必须独立明确无API key来源。若auth status实际带该字段且为API来源，亦拒绝。原始auth快照不进入六件Git证据，不复制邮件、组织或凭证。CI只能核所保存安全字段与引用hash，不会取得/认证私有auth快照；本机发布另核原字节。此层仍是工程来源声明，不冒Claude平台签名或当前登录身份无法伪造。
+
+verify-release新增--auth-status，三份私有输入(prompt/stream/auth-status)缺一拒绝。原生final与metadata从stream原样提取，不能为旧审查补字段或补footer。原r1的25项和本轮实际测试日志分别保留；不能把历史通过冒作修改后通过，采用前核本次固定源的真实回执。
+
+## 实际调用与发布范围
+
+argv只接受固定只读CLI flags与枚举值，指令仅走stdin；不允许位置指令、bare、fallback、MCP自定义配置、settings或扩目录。safe-mode、restricted、tools空、strict-mcp及空setting-sources禁用定制，原生init仍须独立核tools/MCP空与无API来源；Fast与firstParty在原生init/result再核。外层sandbox仅允许与init.cwd相同目录的固定sandbox-profile.sb，不复制任意启动参数；过程回执拒绝未知字段。使用该外层时capture必须先计算并记录process.sandbox_profile_sha256，运行后核原文件未变；extract读取该私有原文件再次核hash，CI只核hash存在且为64位小写十六进制，verify-release按原argv路径读实际文件核同。profile及其正文留本机，不增加第七件Git证据；未使用sandbox外层不得声称此hash绑定。
+
+Git读取统一禁replace引用，并逐blob核Git对象SHA-1及内容SHA256；verify-release必须在实际打tag/采用的main提交上运行，HEAD须等于调用端指定head。PR检查还核base等于当前main tip；Main合并前重核base，合并后对真实树再次执行同一发布检查。只允许保留reviewed_commit祖先关系的merge commit或fast-forward，禁止squash/rebase合并；若改写历史须重新取得针对新对象的原生审查，不能改旧回执。source-only回执不证明构建产物或现场已加载。
+
+业务源码、工具、适配、运行、部署与治理目录及tests/test_r53_*均至少Opus/high，门禁/validator负例不能在较低档被删弱；普通纯文档/样例若无这些真实影响仍可按Sonnet/medium。新增未知路径仍由Main按实际影响升级，不能用请求ordinary降低已知高风险。
+
+R6精确例外：固定docs/ops/r53-review-pointer.json仅在其reviewed after实际Git字节恰等于canon({receipt_dir:本subject.receipt_dir})且为普通100644文件时，不由pointer路径单独提升风险。它仍在完整source tree/diff内；错目录、额外键、非canonical字节、删除或其他高风险改动均不获豁免。README+合法pointer可ordinary，producer+pointer仍high，Main仍按真实影响升级。源帧拒绝任何行首<<<并展示实际Git mode，不可伪造证据帧。

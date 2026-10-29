@@ -2,7 +2,7 @@
 
 2026-10-29T08:40:33Z，任务 `r51-mini-main-20261029` 在同一原账上完成 231→232 原子认领，唯一工程 Main 为 `mac-mini/qfmain`。Mini 的 claim、串行 status 和全文读回一致；Root 于 2026-10-29T08:42:39Z 持久回证，只有一条 committed claim 审计事件，`pending_write_present=false`。原231的19个受保护顶层字段不变，仅 `revision`、`updated_utc`、`engineering_handoff`、`current_engineering_writer` 改变。
 
-这是工程接入与原账接班回证，不将整项交付1标为完成。工程写权不代 producer 业务写权；研究工蜂迁移尚未切换，切换后唯一24小时观察窗未开始，Windows可信 SSH 通道仍待核验。现役规则与生效点仍读[切换索引](ENTRY_SOURCE_INDEX.json)；下方 A0 冻结记录描述当时旧 Main，不能解释为当前 Mini Main 冻结。
+这是工程接入与原账接班回证，不将整项交付1标为完成。工程写权不代 producer 业务写权；研究工蜂迁移尚未切换，切换后唯一24小时观察窗未开始，当时Windows可信SSH未核；R53已停止该接入路线，不再作为迁移前提。最新规则与授权按[AGENTS](../AGENTS.md)及01原话续接；下方 A0 冻结记录描述当时旧 Main，不能解释为当前 Mini Main 冻结。
 
 ## 原账与固定回证
 

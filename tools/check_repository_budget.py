@@ -198,7 +198,7 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
         if BULK_INLINE.search(text):
             issues.append({"code": "bulk_inline_payload", "path": name})
         if canonical == "agents.md":
-            if not all(x in text for x in ("docs/ENTRY_SOURCE_INDEX.json", "SOP.md", "ROLES_SCOREBOARD.md", "PIPELINE.md")):
+            if not all(x in text for x in ("按AGENTS.md续接quant-fabric", "/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json", "SOP.md", "ROLES_SCOREBOARD.md", "PIPELINE.md")):
                 issues.append({"code": "shared_entry_authority", "path": name})
         elif canonical == "claude.md":
             if not all(x in text for x in ("AGENTS.md", "ROLES_SCOREBOARD.md")):

@@ -119,6 +119,23 @@ class PipelineProjection(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "markers"):
                 diagram.replace_block(text, "candidate")
 
+    def test_naming_table_cannot_hide_later_graph_blocks_or_sections(self):
+        source=(ROOT / "PIPELINE.md").read_text()
+        prefix=source[:source.index("## 命名对照")]
+        table="## 命名对照\n\n|展示名|机器键|误写/边界|\n|---|---|---|\n"
+        # Use a compact naming table so every actual graph counterexample is
+        # inside the unchanged 3000-byte cap, rather than failing on size first.
+        for tail,reason in (("<!-- edges p1>p2 -->\n","duplicate_edge_block"),
+                ("<!-- bridges p*>m1:首断点,m4>p*:受影响复验 -->\n","duplicate_bridge_block"),
+                ("<!-- views 生产 p9:隐藏:candidate_generation -->\n","unexpected_content_after_naming_table"),
+                ("## 生产\n","unexpected_content_after_naming_table"),
+                ("## 命名对照\n","duplicate_naming_table")):
+            with self.subTest(tail=tail), tempfile.TemporaryDirectory() as folder:
+                path=Path(folder)/"PIPELINE.md";raw=(prefix+table+tail).encode()
+                self.assertLessEqual(len(raw),3000);path.write_bytes(raw)
+                with self.assertRaisesRegex(ValueError,reason):
+                    diagram.definition(path)
+
 
 if __name__ == "__main__":
     unittest.main()

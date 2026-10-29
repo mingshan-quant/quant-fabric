@@ -15,6 +15,21 @@ on:
       - 'tools/validate_current_entry.py'
       - 'tests/test_entry_contract.py'
       - 'tests/test_r44_entry_contract.py'
+      - 'tests/test_r53_entry_docs.py'
+      - 'tests/test_r53_status_projection.py'
+      - 'tools/r53_status_projection.py'
+      - 'tools/check_repository_budget.py'
+      - 'tests/test_pipeline_diagram.py'
+      - 'tests/test_r53_pipeline_consumers.py'
+      - 'core/dashboard/**'
+      - 'producer/status_v1.py'
+      - 'producer/status_v1.schema.json'
+      - 'tools/pipeline_diagram.py'
+      - 'tools/r53_review_receipt_gate.py'
+      - 'tests/test_r53_review_receipt_gate.py'
+      - 'tests/test_r53_review_workflow.py'
+      - 'tests/test_r40_windows_board.py'
+      - '.github/workflows/r53-review-receipt.yml'
       - '.github/workflows/entry-contract.yml'
   workflow_dispatch:
 permissions:
@@ -31,9 +46,21 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Record runtime and check exact offline entry contract
+      - name: Record runtime and check current offline entry contract
         run: |
           python3 --version
           python3 -I -B tools/validate_current_entry.py
+      - name: Historical R44 fixtures on archived bytes; not current acceptance
+        run: |
           python3 -I -B tests/test_entry_contract.py -v
           python3 -I -B tests/test_r44_entry_contract.py -v
+      - name: Current R53 entry, status, pipeline and receipt contract
+        run: |
+          python3 -I -B tests/test_r53_entry_docs.py -v
+          python3 -I -B tests/test_r53_status_projection.py -v
+          python3 -I -B tests/test_pipeline_diagram.py -v
+          python3 -I -B tests/test_r53_pipeline_consumers.py -v
+          python3 -I -B -S tests/test_r53_review_receipt_gate.py -v
+          python3 -I -B -S tests/test_r53_review_workflow.py -v
+          python3 -I -B tests/test_r40_windows_board.py -v
+          python3 -I -B tools/pipeline_diagram.py --check

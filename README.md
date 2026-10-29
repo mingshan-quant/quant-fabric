@@ -1,18 +1,10 @@
 # quant-fabric
 
-研究工蜂持续筛选成本后候选，交易中枢独立验收、模拟与对账，目标是有证据的盈利能力、改进和自治。
-
-- 看现在：[02唯一当前](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)；入口：[00](https://drive.google.com/file/d/1VYAe6GUlAPjjma-3LfloA9OFZyt1HxuB/view)。
-- 做工程：[AGENTS](AGENTS.md) → [规则生效索引](docs/ENTRY_SOURCE_INDEX.json)／[SOP](SOP.md) → [职责](ROLES_SCOREBOARD.md)。
-- 看合同：[生产接口](producer/INTERFACE.md)；资金操作材料：[USER_RUN](executor/USER_RUN.md)。
-- 找恢复：[历史](docs/HISTORY.md)／[重建](docs/REBUILD.md)。
-
-<details>
-<summary>同源工位图</summary>
+[AGENTS](AGENTS.md) · [SOP](SOP.md) · [职责](ROLES_SCOREBOARD.md) · [流水线](PIPELINE.md) · [02当前](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)
 
 <!-- pipeline-diagram:start -->
 
-[唯一工位源](PIPELINE.md) · SHA256 `f0e8f2ed0293f0f43f78573d88394bf9789e7a85eee403ccad39deeefd839158`。
+[唯一工位源](PIPELINE.md) · SHA256 `a78f59085e94190b673857bd62e291319c757cd88f31411ededd08af9b7c1a99`。
 图示7生产/5管理展示组；status_v1仍为13条原机器记录。图存在不证明运行。
 跨线边为首断点上报与条件复验；实际影响取原change/receipt的工位ID，未列UNKNOWN。
 
@@ -76,5 +68,3 @@ flowchart LR
 ```
 
 <!-- pipeline-diagram:end -->
-
-</details>

@@ -19,6 +19,23 @@ def definition(path):
     text = raw.decode("utf-8")
     stations, section, views, edges, bridges = {}, None, [], [], []
     for row in text.splitlines():
+        if row == "## 命名对照":
+            if section == "命名对照":
+                raise ValueError("duplicate_naming_table")
+            section = "命名对照"; continue
+        if section == "命名对照":
+            if not row.strip():
+                continue
+            if row.startswith("|") and row.endswith("|"):
+                columns = row.strip("|").split("|")
+                if len(columns) == 3 and all(part.strip() for part in columns):
+                    continue
+                raise ValueError("naming_table_row")
+            if row.startswith("<!-- edges ") and edges:
+                raise ValueError("duplicate_edge_block")
+            if row.startswith("<!-- bridges ") and bridges:
+                raise ValueError("duplicate_bridge_block")
+            raise ValueError("unexpected_content_after_naming_table")
         if row in ("## 生产", "## 管理"):
             section = row[3:]
         if row.startswith("| `"):

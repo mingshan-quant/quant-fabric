@@ -1,16 +1,16 @@
 # 工位
 
-13键映射7生产/5管理。提交[工位:中文名]。工蜂D／中枢Hub；Mini待接替。
+13键映射7生产/5管理。提交[工位:中文名]。Mini/Hub。
 
 ## 生产
 | 工位键/展示名 | 负责者 | 输入 | 输出 | 完成标准 | 状态来源 |
 |---|---|---|---|---|---|
-| `candidate_generation` 数据与假说 | 工蜂程序 | 行情/假说/已试集 | 冻结小批/父子任务 | 去重/耗尽/触发/恢复 | task/result；一楼1 |
-| `cost_verdict` 成本回测/验证裁决 | 工蜂/评价器 | 候选/成本 | 回测/KEEP/REJECT | 成本追溯/淘汰回候选 | task/run/裁决 |
-| `package_signing` 策略封装 | 工蜂/本机签名器 | 裁决/策略 | 签名包/hash | 合同/签名通过；私钥留本机 | task/package |
+| `candidate_generation` 数据与假说 | Mini程序 | 行情/假说/已试集 | 冻结小批/父子任务 | 去重/耗尽/触发/恢复 | task/result；一楼1 |
+| `cost_verdict` 成本回测/验证裁决 | Mini/评价器 | 候选/成本 | 回测/KEEP/REJECT | 成本追溯/淘汰回候选 | task/run/裁决 |
+| `package_signing` 策略封装 | Mini/本机签名器 | 裁决/策略 | 签名包/hash | 合同/签名通过；私钥留本机 | task/package |
 | `hub_intake` 中枢验收 | Hub/Main | 包/公钥 | VERIFIED/receipt | 验签/幂等/只消费一次 | package/receipt；一楼2 |
 | `strategy_simulation` 执行与风控 | Hub/Owner | VERIFIED/闸门 | run/订单 | 逐轮订单/对账 | receipt/run/order；一楼3；一楼5 |
-| `reconciliation_feedback` 对账与反馈 | Hub/工蜂 | 订单/独立行情 | 对账/后继 | 停上传60分钟/补交幂等 | run/order/reconcile；一楼4 |
+| `reconciliation_feedback` 对账与反馈 | Hub/Mini | 订单/独立行情 | 对账/后继 | 停上传60分钟/补交幂等 | run/order/reconcile；一楼4 |
 
 ## 管理
 | 工位键/展示名 | 负责者 | 输入 | 输出 | 完成标准 | 状态来源 |
@@ -28,4 +28,10 @@
 <!-- edges p1>p2,p2>p3,p3>p4,p4>p5,p5>p6:中枢闸门,p6>p7,m1>m2,m2>m3,m3>m4,m4>m5,p3>p1:淘汰,p7>p1:反馈,p7>p6:独立运行 -->
 <!-- bridges p*>m1:首断点,m4>p*:受影响复验 -->
 
-接替(S32)：tag限节点目录→路径配置→新身份→48h同输入影子不重复发布→串行切换→Windows备用14完整日；不迁214，ARM64到场择原生/Docker。
+## 命名对照
+
+|展示名|机器键|误写/边界|
+|---|---|---|
+|研究工蜂一号|切换后Mini/research-01|勿写研究工蜂·一号；二号|
+|旧工蜂|Windows/local-01-qfthin|保历史署名|
+|Main|mac-mini/qfmain|云端仅切片|
