@@ -26,7 +26,7 @@ OBJECTS = {
     'checkpoint231': 'A0_20261028T121104Z/post-seal/closeout-231/A0_CHECKPOINT231_DELTA.json',
 }
 MAX_BYTES = 2_000_000
-AUDIT_PATH = Path('/var/log/quant-fabric-r51-custody-access.jsonl')
+AUDIT_PATH = Path('/var/log/quant-fabric-r51/custody-access.jsonl')
 MAX_AUDIT_BYTES = 4_000_000
 
 
@@ -124,22 +124,45 @@ def respond(command, root=CUSTODY, *, index_sha256=INDEX_SHA256, owner_uid=0):
     return output, {'operation': verb, **metadata}
 
 
-def audit(event):
+def audit(event, *, owner_uid=0):
     import fcntl
-    fd = os.open(str(AUDIT_PATH), os.O_WRONLY | os.O_APPEND | os.O_CREAT |
-                 os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    path = Path(AUDIT_PATH)
+    need(path.is_absolute() and '..' not in path.parts, 'audit_path_shape')
+    fds = []
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        current = os.open('/', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        fds.append(current)
+        for component in path.parts[1:-1]:
+            current = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                              dir_fd=current)
+            fds.append(current)
+            info = os.fstat(current)
+            # Runtime defaults to root; owner_uid is a fixture-only keyword.
+            need(stat.S_ISDIR(info.st_mode) and info.st_uid in (0, owner_uid)
+                 and not info.st_mode & 0o022, 'unsafe_audit_parent')
+        _safe_stat(os.fstat(current), owner_uid, directory=True)
+        fd = os.open(path.name, os.O_WRONLY | os.O_APPEND | os.O_CREAT |
+                     os.O_NOFOLLOW | os.O_NONBLOCK, 0o600, dir_fd=current)
+        fds.append(fd)
         info = os.fstat(fd)
-        _safe_stat(info, 0)
+        _safe_stat(info, owner_uid)
         need(not info.st_mode & 0o077, 'audit_permissions')
+        need(info.st_nlink == 1, 'audit_hardlink')
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Denied('audit_busy')
+        # Refresh the size only after owning the lock; another completed append
+        # may have occurred between validation and this non-blocking claim.
+        info = os.fstat(fd)
         raw = (json.dumps(event, sort_keys=True) + '\n').encode()
         need(info.st_size + len(raw) <= MAX_AUDIT_BYTES, 'audit_capacity')
         written = os.write(fd, raw)
         need(written == len(raw), 'audit_short_write')
         os.fsync(fd)
     finally:
-        os.close(fd)
+        for fd in reversed(fds):
+            os.close(fd)
 
 
 def main(argv=None):

@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import select
 import stat
 import subprocess
 import sys
@@ -107,7 +108,7 @@ class CustodyReadTests(unittest.TestCase):
 
     def fifo_probe(self, operation):
         code = '''
-import os, sys
+import inspect, os, sys
 from pathlib import Path
 namespace = {'__name__': 'custody_fifo_probe', '__file__': sys.argv[1]}
 exec(compile(Path(sys.argv[1]).read_bytes(), sys.argv[1], 'exec'), namespace)
@@ -117,7 +118,8 @@ try:
                              index_sha256=sys.argv[3], owner_uid=os.geteuid())
     else:
         namespace['AUDIT_PATH'] = Path(sys.argv[2]) / 'audit-fifo'
-        namespace['audit']({'status': 'FIFO_PROBE'})
+        options = {'owner_uid': os.geteuid()} if 'owner_uid' in inspect.signature(namespace['audit']).parameters else {}
+        namespace['audit']({'status': 'FIFO_PROBE'}, **options)
 except (namespace['Denied'], OSError) as error:
     print(type(error).__name__)
 else:
@@ -125,7 +127,8 @@ else:
 '''
         return subprocess.run([sys.executable, '-I', '-B', '-c', code,
                                str(SOURCE), str(self.root), self.digest, operation],
-                              capture_output=True, text=True, timeout=3, check=True)
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              universal_newlines=True, timeout=3, check=True)
 
     def test_fifo_original_is_denied_without_waiting_for_a_writer(self):
         self.target.unlink()
@@ -133,8 +136,16 @@ else:
         self.assertEqual(self.fifo_probe('read').stdout.strip(), 'Denied')
 
     def test_fifo_audit_is_denied_without_waiting_for_a_reader(self):
-        os.mkfifo(self.root / 'audit-fifo', 0o600)
-        self.assertEqual(self.fifo_probe('audit').stdout.strip(), 'OSError')
+        # A production audit parent must have no writable ancestor, including
+        # /tmp. Use the user's controlled HOME for this audit fixture.
+        with tempfile.TemporaryDirectory(dir=str(Path.home())) as directory:
+            original = self.root
+            self.root = Path(directory).resolve()
+            try:
+                os.mkfifo(self.root / 'audit-fifo', 0o600)
+                self.assertEqual(self.fifo_probe('audit').stdout.strip(), 'OSError')
+            finally:
+                self.root = original
 
     def invoke_main(self, audit, *, euid=0, argv=None):
         output = SimpleNamespace(buffer=io.BytesIO())
@@ -188,6 +199,87 @@ else:
         self.assertEqual((result, raw), (2, b''))
         self.assertEqual(json.loads(errors), {'error': 'caller_not_qfmain'})
         audit.assert_not_called()
+
+
+class AuditBoundaryTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(dir=str(Path.home()))
+        self.root = Path(self.temp.name).resolve()
+        self.parent = self.root / 'audit'
+        self.parent.mkdir(mode=0o700)
+        self.log = self.parent / 'access.jsonl'
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def audit(self):
+        with mock.patch.object(reader, 'AUDIT_PATH', self.log):
+            reader.audit({'status': 'FIXTURE_ONLY'}, owner_uid=os.geteuid())
+
+    def test_unsafe_parent_is_denied_without_creating_a_log(self):
+        self.parent.chmod(0o777)
+        with self.assertRaisesRegex(reader.Denied, 'unsafe_audit_parent'):
+            self.audit()
+        self.assertFalse(self.log.exists())
+
+    def test_linked_parent_is_denied_without_creating_a_log(self):
+        alias = self.root / 'alias'
+        alias.symlink_to(self.parent, target_is_directory=True)
+        self.log = alias / 'access.jsonl'
+        with self.assertRaises(OSError):
+            self.audit()
+        self.assertFalse((self.parent / 'access.jsonl').exists())
+
+    def audit_while_held(self, mode):
+        self.log.write_bytes(b'')
+        self.log.chmod(mode)
+        holder_code = ('import fcntl,sys; f=open(sys.argv[1], "r+"); '
+                       'fcntl.flock(f,fcntl.LOCK_EX); print("LOCKED",flush=True); '
+                       'sys.stdin.readline()')
+        holder = subprocess.Popen([sys.executable, '-I', '-B', '-c', holder_code, str(self.log)],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE, universal_newlines=True)
+        try:
+            ready, _, _ = select.select([holder.stdout], [], [], 3)
+            self.assertTrue(ready, 'fixture_holder_not_ready')
+            self.assertEqual(holder.stdout.readline().strip(), 'LOCKED')
+            probe = '''
+import inspect,os,sys
+from pathlib import Path
+namespace={'__name__':'audit_lock_probe','__file__':sys.argv[1]}
+exec(compile(Path(sys.argv[1]).read_bytes(),sys.argv[1],'exec'),namespace)
+namespace['AUDIT_PATH']=Path(sys.argv[2])
+options={'owner_uid':os.geteuid()} if 'owner_uid' in inspect.signature(namespace['audit']).parameters else {}
+try:
+    namespace['audit']({'status':'LOCK_PROBE'},**options)
+except namespace['Denied'] as error:
+    print(str(error))
+else:
+    raise SystemExit('LOCKED_AUDIT_WAS_NOT_DENIED')
+'''
+            result = subprocess.run([sys.executable, '-I', '-B', '-c', probe,
+                                     str(SOURCE), str(self.log)], stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, universal_newlines=True,
+                                    timeout=3, check=True)
+            self.assertEqual(self.log.read_bytes(), b'')
+            return result.stdout.strip()
+        finally:
+            try:
+                holder.communicate(input='RELEASE\n', timeout=3)
+            except subprocess.TimeoutExpired:
+                holder.kill()
+                holder.communicate()
+
+    def test_invalid_permissions_are_denied_before_waiting_for_a_lock(self):
+        self.assertEqual(self.audit_while_held(0o666), 'writable_by_others')
+
+    def test_valid_audit_with_existing_lock_fails_without_waiting(self):
+        self.assertEqual(self.audit_while_held(0o600), 'audit_busy')
+
+    def test_safe_parent_appends_private_audit_record(self):
+        self.audit()
+        self.assertEqual(json.loads(self.log.read_text()), {'status': 'FIXTURE_ONLY'})
+        self.assertEqual(self.log.stat().st_mode & 0o777, 0o600)
 
 
 if __name__ == '__main__':
