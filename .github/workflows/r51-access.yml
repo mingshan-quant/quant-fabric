@@ -45,6 +45,13 @@ jobs:
         # cmd's /D host and a fresh PS process avoid user profiles and AutoRun.
         shell: cmd
         run: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoLogo -NoProfile -NonInteractive -File tools\r51_windows_access\test_windows_readonly.ps1
+      - name: Reject a changed manifest pin before parsing sources
+        shell: cmd
+        run: |
+          set "R51_MANIFEST_SHA256=0000000000000000000000000000000000000000000000000000000000000000"
+          C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoLogo -NoProfile -NonInteractive -File tools\r51_windows_access\test_windows_readonly.ps1 > "%RUNNER_TEMP%\qf-r51-pin-rejection.log" 2>&1
+          if not errorlevel 1 exit /b 1
+          findstr /C:"MANIFEST_BINDING_MISMATCH" "%RUNNER_TEMP%\qf-r51-pin-rejection.log"
       - name: Observe existing firewall metadata without changing policy
         # Existing runner profiles/rules only; no target host or enforcement claim.
         shell: cmd
