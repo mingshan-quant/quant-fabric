@@ -203,7 +203,7 @@ function Network {
     $p=@(NetConnection\Get-NetConnectionProfile)
     Need ($p.Count -eq 1 -and $p[0].InterfaceAlias -ceq 'WLAN' -and
         $p[0].InterfaceIndex -eq 3 -and [string]$p[0].NetworkCategory -ceq 'Public') 'ACTIVE_NETWORK_SCOPE_CHANGED'
-    $ip=@(NetTCPIP\Get-NetIPAddress -InterfaceIndex 3 -AddressFamily IPv4|Microsoft.PowerShell.Utility\Where-Object IPAddress -eq '192.168.1.4')
+    $ip=@(NetTCPIP\Get-NetIPAddress -InterfaceIndex 3 -AddressFamily IPv4|Microsoft.PowerShell.Core\Where-Object IPAddress -eq '192.168.1.4')
     Need ($ip.Count -eq 1 -and $ip[0].PrefixLength -eq 24) 'WINDOWS_LAN_CHANGED'
     $link=@(NetTCPIP\Get-NetIPInterface -InterfaceIndex 3 -AddressFamily IPv4)
     Need ($link.Count -eq 1 -and [string]$link[0].WeakHostReceive -ceq 'Disabled') 'WEAK_HOST_RECEIVE_OR_UNKNOWN'
@@ -222,7 +222,7 @@ function AssertNativeRuleStatus($rule,$profile){
     Need ($null -ne $native -and $native.Value -is [uint16[]]) 'OWN_RULE_NATIVE_STATUS_TYPE_UNKNOWN'
     $values=$native.Value
     Need ($values.Length -gt 0 -and $values.Length -le 20 -and
-        @($values|Microsoft.PowerShell.Utility\Where-Object {$_ -gt 19}).Count -eq 0 -and
+        @($values|Microsoft.PowerShell.Core\Where-Object {$_ -gt 19}).Count -eq 0 -and
         ($values -contains 1) -and [string]$rule.PrimaryStatus -ceq 'OK') 'OWN_RULE_NOT_FULLY_ENFORCED'
     RequireLocalRulePolicy $profile
     Need ([string]$profile.Enabled -ceq 'True') 'ACTIVE_PUBLIC_FIREWALL_NOT_ENABLED'
@@ -338,7 +338,7 @@ function DenyProjectWrite([string]$path,[bool]$dir){
         [Security.AccessControl.PropagationFlags]::None,[Security.AccessControl.AccessControlType]::Deny))
     if($dir){[IO.Directory]::SetAccessControl($path,$a)}else{[IO.File]::SetAccessControl($path,$a)}
     if($dir){$a=[IO.Directory]::GetAccessControl($path)}else{$a=[IO.File]::GetAccessControl($path)}
-    $denies=@($a.GetAccessRules($true,$false,[Security.Principal.SecurityIdentifier])|Microsoft.PowerShell.Utility\Where-Object {
+    $denies=@($a.GetAccessRules($true,$false,[Security.Principal.SecurityIdentifier])|Microsoft.PowerShell.Core\Where-Object {
         $_.IdentityReference.Value -ceq $script:R.account_sid -and
         $_.AccessControlType -eq [Security.AccessControl.AccessControlType]::Deny -and
         ($_.FileSystemRights -band $w) -eq $w -and $_.InheritanceFlags -eq $flags})
@@ -387,7 +387,7 @@ function Policy {
         Need ($a.Count -eq 2) 'SSHD_EFFECTIVE_UNKNOWN';$pairs[$a[0]]=$a[1]
     }
     foreach($key in $expected.Keys){Need ($pairs.ContainsKey($key) -and $pairs[$key] -ceq $expected[$key]) ('SSHD_EFFECTIVE_'+$key)}
-    $keyNames=@('pubkeyacceptedkeytypes','pubkeyacceptedalgorithms')|Microsoft.PowerShell.Utility\Where-Object {$pairs.ContainsKey($_)}
+    $keyNames=@('pubkeyacceptedkeytypes','pubkeyacceptedalgorithms')|Microsoft.PowerShell.Core\Where-Object {$pairs.ContainsKey($_)}
     Need (@($keyNames).Count -eq 1 -and $pairs[@($keyNames)[0]] -ceq 'ssh-ed25519') 'SSHD_ACCEPTED_KEY_ALGORITHM_UNKNOWN'
     Need ($pairs.ContainsKey('forcecommand') -and $pairs.forcecommand -ceq
         'C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File C:/ProgramData/QuantFabricR51/read_only.ps1') 'SSHD_FORCECOMMAND_CHANGED'
@@ -426,7 +426,7 @@ function RecoverProject([bool]$normal){
         }
     } $errors
     RecoveryStep 'listener_readback' {
-        Need (@(NetTCPIP\Get-NetTCPConnection -State Listen|Microsoft.PowerShell.Utility\Where-Object LocalPort -eq 22).Count -eq 0) 'PORT22_REMAINS_UNKNOWN'
+        Need (@(NetTCPIP\Get-NetTCPConnection -State Listen|Microsoft.PowerShell.Core\Where-Object LocalPort -eq 22).Count -eq 0) 'PORT22_REMAINS_UNKNOWN'
     } $errors
     $script:R.recovery_step_errors=$errors.ToArray()
     $script:R.public_profile_retained_enabled=$true
@@ -453,7 +453,7 @@ function Apply {
         }
     }
     Need ($null -eq (User) -and $null -eq (Service)) 'PREEXISTING_ACCOUNT_OR_SERVICE'
-    Need (@(NetTCPIP\Get-NetTCPConnection -State Listen|Microsoft.PowerShell.Utility\Where-Object LocalPort -eq 22).Count -eq 0) 'PREEXISTING_PORT22'
+    Need (@(NetTCPIP\Get-NetTCPConnection -State Listen|Microsoft.PowerShell.Core\Where-Object LocalPort -eq 22).Count -eq 0) 'PREEXISTING_PORT22'
     Need (-not [IO.File]::Exists($Config)) 'PREEXISTING_SSHD_CONFIG_REQUIRES_REVIEW'
     Need ((Hash (ReadBytes 'D:\qf_thin\handoff\R46_PREFLIGHT_20261028.json' 3065)) -ceq
         '82596209d03b77f3e5e4a569ded156800dd81083d225eff70cf61cc604108152') 'PREFLIGHT_CHANGED'
@@ -573,7 +573,7 @@ function Apply {
     (Microsoft.PowerShell.Management\Get-Service sshd).WaitForStatus([ServiceProcess.ServiceControllerStatus]::Running,[timespan]::FromSeconds(15))
     Need ((User).SID.Value -ceq $script:R.account_sid -and (User).Enabled) 'ACCOUNT_ENABLE_UNKNOWN'
     $s=ServiceOwned
-    $listen=@(NetTCPIP\Get-NetTCPConnection -State Listen|Microsoft.PowerShell.Utility\Where-Object LocalPort -eq 22)
+    $listen=@(NetTCPIP\Get-NetTCPConnection -State Listen|Microsoft.PowerShell.Core\Where-Object LocalPort -eq 22)
     Need ($listen.Count -eq 1 -and $listen[0].LocalAddress -ceq '192.168.1.4' -and
         $listen[0].OwningProcess -eq $s.ProcessId) 'SSHD_LISTENER_SCOPE_UNKNOWN'
     Policy;Network;ShellBaseline;[void](MatchingAllows)
@@ -592,12 +592,12 @@ function Apply {
 
 # Cmdlet and CDXML function origins are checked; legitimate system NetSecurity
 # exported functions are not confused with a user/global function shadow.
-$commandOrigins=@{'Import-Module'='Microsoft.PowerShell.Core';'Get-Module'='Microsoft.PowerShell.Core';'Get-Command'='Microsoft.PowerShell.Core';'New-Object'='Microsoft.PowerShell.Utility';'Select-Object'='Microsoft.PowerShell.Utility';'Where-Object'='Microsoft.PowerShell.Utility';'ForEach-Object'='Microsoft.PowerShell.Utility';'Sort-Object'='Microsoft.PowerShell.Utility';'ConvertFrom-Json'='Microsoft.PowerShell.Utility';'ConvertTo-Json'='Microsoft.PowerShell.Utility';'Start-Sleep'='Microsoft.PowerShell.Utility';'Add-Type'='Microsoft.PowerShell.Utility';'Get-AuthenticodeSignature'='Microsoft.PowerShell.Security';'Get-Acl'='Microsoft.PowerShell.Security';'Get-ExecutionPolicy'='Microsoft.PowerShell.Security';'Get-Service'='Microsoft.PowerShell.Management';'Set-Service'='Microsoft.PowerShell.Management';'Start-Service'='Microsoft.PowerShell.Management';'Stop-Service'='Microsoft.PowerShell.Management';'Get-LocalUser'='Microsoft.PowerShell.LocalAccounts';'New-LocalUser'='Microsoft.PowerShell.LocalAccounts';'Add-LocalGroupMember'='Microsoft.PowerShell.LocalAccounts';'Get-LocalGroup'='Microsoft.PowerShell.LocalAccounts';'Disable-LocalUser'='Microsoft.PowerShell.LocalAccounts';'Enable-LocalUser'='Microsoft.PowerShell.LocalAccounts';'Get-CimInstance'='CimCmdlets';'Get-NetConnectionProfile'='NetConnection';'Get-NetIPAddress'='NetTCPIP';'Get-NetIPInterface'='NetTCPIP';'Get-NetTCPConnection'='NetTCPIP';'Get-NetFirewallProfile'='NetSecurity';'Set-NetFirewallProfile'='NetSecurity';'Get-NetFirewallRule'='NetSecurity';'New-NetFirewallRule'='NetSecurity';'Set-NetFirewallRule'='NetSecurity';'Get-NetFirewallPortFilter'='NetSecurity';'Get-NetFirewallApplicationFilter'='NetSecurity';'Get-NetFirewallServiceFilter'='NetSecurity';'Get-NetFirewallAddressFilter'='NetSecurity';'Get-NetFirewallSecurityFilter'='NetSecurity';'Get-NetFirewallInterfaceFilter'='NetSecurity';'Get-WindowsCapability'='Dism';'Add-WindowsCapability'='Dism'}
+$commandOrigins=@{'Import-Module'='Microsoft.PowerShell.Core';'Get-Module'='Microsoft.PowerShell.Core';'Get-Command'='Microsoft.PowerShell.Core';'New-Object'='Microsoft.PowerShell.Utility';'Select-Object'='Microsoft.PowerShell.Utility';'Where-Object'='Microsoft.PowerShell.Core';'ForEach-Object'='Microsoft.PowerShell.Core';'Sort-Object'='Microsoft.PowerShell.Utility';'ConvertFrom-Json'='Microsoft.PowerShell.Utility';'ConvertTo-Json'='Microsoft.PowerShell.Utility';'Start-Sleep'='Microsoft.PowerShell.Utility';'Add-Type'='Microsoft.PowerShell.Utility';'Get-AuthenticodeSignature'='Microsoft.PowerShell.Security';'Get-Acl'='Microsoft.PowerShell.Security';'Get-ExecutionPolicy'='Microsoft.PowerShell.Security';'Get-Service'='Microsoft.PowerShell.Management';'Set-Service'='Microsoft.PowerShell.Management';'Start-Service'='Microsoft.PowerShell.Management';'Stop-Service'='Microsoft.PowerShell.Management';'Get-LocalUser'='Microsoft.PowerShell.LocalAccounts';'New-LocalUser'='Microsoft.PowerShell.LocalAccounts';'Add-LocalGroupMember'='Microsoft.PowerShell.LocalAccounts';'Get-LocalGroup'='Microsoft.PowerShell.LocalAccounts';'Disable-LocalUser'='Microsoft.PowerShell.LocalAccounts';'Enable-LocalUser'='Microsoft.PowerShell.LocalAccounts';'Get-CimInstance'='CimCmdlets';'Get-NetConnectionProfile'='NetConnection';'Get-NetIPAddress'='NetTCPIP';'Get-NetIPInterface'='NetTCPIP';'Get-NetTCPConnection'='NetTCPIP';'Get-NetFirewallProfile'='NetSecurity';'Set-NetFirewallProfile'='NetSecurity';'Get-NetFirewallRule'='NetSecurity';'New-NetFirewallRule'='NetSecurity';'Set-NetFirewallRule'='NetSecurity';'Get-NetFirewallPortFilter'='NetSecurity';'Get-NetFirewallApplicationFilter'='NetSecurity';'Get-NetFirewallServiceFilter'='NetSecurity';'Get-NetFirewallAddressFilter'='NetSecurity';'Get-NetFirewallSecurityFilter'='NetSecurity';'Get-NetFirewallInterfaceFilter'='NetSecurity';'Get-WindowsCapability'='Dism';'Add-WindowsCapability'='Dism'}
 foreach($name in $commandOrigins.Keys){
  $commands=@($ExecutionContext.SessionState.InvokeCommand.GetCommands($name,[Management.Automation.CommandTypes]::All,$false))
  if($commands.Count -eq 0){throw 'FIXED_SYSTEM_COMMAND_MISSING'}
  foreach($c in $commands){
-  if($c.CommandType -eq [Management.Automation.CommandTypes]::Alias -or $c.Source -cne $commandOrigins[$name]){throw 'FIXED_COMMAND_SHADOW_OR_SOURCE_UNKNOWN'}
+  if($c.CommandType -eq [Management.Automation.CommandTypes]::Alias -or $c.Source -ine $commandOrigins[$name]){throw 'FIXED_COMMAND_SHADOW_OR_SOURCE_UNKNOWN'}
  }
 }
 foreach($name in @('Need','Stamp','Hash','Plain','ReadBytes','Trusted','TrustedScratch','TrustedControlParent','ControlAcl','SetControl','SetHostPrivate','SshDirectoryReaders','WriteControl','SaveReceipt','ToHash','User','Service','ShellBaseline','Network','Profile','RequireLocalRulePolicy','AssertNativeRuleStatus','PortCould22','MatchingAllows','RuleName','Rule','NewRule','VerifyRule','Guard','ServiceOwned','SaveWrapper','DenyProjectWrite','ExportGateDirectory','StopOnlyServicePermission','Tool','Policy','RecoveryStep','RecoverProject','Apply')){

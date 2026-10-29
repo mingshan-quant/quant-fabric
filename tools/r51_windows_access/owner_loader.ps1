@@ -17,7 +17,7 @@ try{
  }finally{$s.Dispose()}
  $h=[Security.Cryptography.SHA256]::Create()
  try{$digest=([BitConverter]::ToString($h.ComputeHash($raw))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}
- if($digest -cne 'aebdc5abf8d499a78560d96890233e53aa9e9a31803b8099abc7d2bb6150f2b7'){throw 'REVIEWED_SOURCE_CHANGED'}
+ if($digest -cne '491b58a806611b90cbbb0a0ad031e84ffb53456d473ba7ac803d5e59a3943d48'){throw 'REVIEWED_SOURCE_CHANGED'}
  & ([scriptblock]::Create([Text.Encoding]::UTF8.GetString($raw))) -Mode $mode -InstallerBytes $raw
  if($null -eq (Microsoft.PowerShell.Utility\Get-Variable -Name R51BootstrapExitCode -Scope Global -ErrorAction SilentlyContinue)){throw 'BOOTSTRAP_RESULT_UNKNOWN'}
  exit ([int]$global:R51BootstrapExitCode)

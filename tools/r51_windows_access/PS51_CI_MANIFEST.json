@@ -1,6 +1,6 @@
 {
   "schema": "qf.r51.windows-r2-readonly-ps51-ci-source.v1",
-  "state": "R2_PRODUCTION_FIX_CANDIDATE_PENDING_HIGH_REVIEW_NOT_INSTALLABLE",
+  "state": "R2_SOURCE_CANDIDATE_PENDING_HIGH_REVIEW_AND_TARGET_NATIVE",
   "files": [
     {
       "path": "inspect_windows.ps1",
@@ -19,13 +19,13 @@
     },
     {
       "path": "bootstrap.ps1",
-      "bytes": 53128,
-      "sha256": "aebdc5abf8d499a78560d96890233e53aa9e9a31803b8099abc7d2bb6150f2b7"
+      "bytes": 53101,
+      "sha256": "491b58a806611b90cbbb0a0ad031e84ffb53456d473ba7ac803d5e59a3943d48"
     },
     {
       "path": "owner_loader.ps1",
       "bytes": 1833,
-      "sha256": "e1ebd6132767050f543dba81ba698125f97a711427d68916ec66419e975ea659"
+      "sha256": "f9dcca364bd8e0abcbfec8e4eb122d4f77df84d6f2ce756338b7e5ec9752096f"
     },
     {
       "path": "windows_readonly_precheck.ps1",
@@ -39,20 +39,17 @@
     },
     {
       "path": "test_windows_readonly.ps1",
-      "bytes": 14382,
-      "sha256": "68429cef05e10b97314e447c74a463f12aafa8ce4e4abe16169d93dd408694f9"
+      "bytes": 16276,
+      "sha256": "a9a060ba9a467e34075071846980c590f2d9c8f20c30019f91455996d85f823c"
     }
   ],
   "entry": "test_windows_readonly.ps1",
   "expected_pure_cases": 58,
   "expected_ast_inputs": 8,
   "expected_csharp_compiles": 3,
-  "required_env": "R51_MANIFEST_SHA256 set to whole SHA of THIS manifest",
-  "runtime_tests": "NOT_YET_RUN_FOR_THIS_CUT",
+  "additional_gate": "Resolve all captured source module-qualified literal CommandInfo against fixed system module manifests and verify DISM ScratchDirectory metadata; no operation invoked",
+  "runtime_tests": "NOT_YET_RUN_THIS_CORRECTED_SOURCE",
   "target_native_install_firewall_acl_ssh_signing": "NOT_RUN",
-  "ci_scope": "CAPTURED_SOURCE_HASH_BOUND_AST_ALL_TYPE_RESOLUTION_CSHARP_COMPILE_PURE_PREDICATES_SDDL_RECOVERY_ACTIONS",
-  "prior_ci_evidence": "0919 source only:47cases/8AST/3Csharp/622types; NOT this new source",
-  "r1_41x2_preserved": "../R1_ORIGINAL_LOCAL_TEST_RECEIPT.json",
-  "should_fix_S3": "Exact WMI boot identity kept failclosed; time-sync refusal remains documented, registry alternative not guessed",
-  "source_lineage": "R1 NO_GO all six blockers addressed in production candidate; no Windows target execution and no model run by this agent"
+  "required_env": "R51_MANIFEST_SHA256 pinned to this whole manifest",
+  "superseded_cut": "ps-final-ci-candidate cfc512/aebdc5 static known Where/ForEach module error; preserved and NOT CI-rerun"
 }

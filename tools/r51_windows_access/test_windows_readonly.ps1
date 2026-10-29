@@ -1,5 +1,6 @@
 # Windows PS5.1 source gate: captured-SHA AST/type resolution and C# compile,
-# pure selectors/expiry, synthetic SDDL/status/recovery-action predicates.
+# pure selectors/expiry, synthetic SDDL/status/recovery-action predicates and
+# fixed system-command metadata resolution (no command entry is invoked).
 # CodeDom and framework constructors may use OS APIs/temp files; not instrumented.
 # No installer, project account/service/firewall or signer entry is invoked.
 [CmdletBinding()]
@@ -45,6 +46,35 @@ foreach($name in $names){
     $ast=[Management.Automation.Language.Parser]::ParseInput($sourceText,$path,[ref]$tokens,[ref]$errors)
     if($errors.Count -ne 0){throw ('PS_PARSE_FAILED_'+$name+':'+(($errors|ForEach-Object Message)-join '|'))}
     $asts[$name]=$ast
+}
+# Verify every module-qualified literal command in these captured sources.
+# Import fixed system manifests and inspect CommandInfo only; never invoke the
+# installer/account/service/firewall/DISM operation whose metadata is checked.
+$fixedModules=@('Microsoft.PowerShell.Utility','Microsoft.PowerShell.Management','Microsoft.PowerShell.Security',
+ 'Microsoft.PowerShell.LocalAccounts','CimCmdlets','NetConnection','NetTCPIP','NetSecurity','Dism')
+foreach($module in $fixedModules){
+ Microsoft.PowerShell.Core\Import-Module ($PSHOME+'\Modules\'+$module+'\'+$module+'.psd1') -Force
+}
+$qualifiedNames=@{}
+foreach($name in $names){
+ $calls=@($asts[$name].FindAll({param($n) $n -is [Management.Automation.Language.CommandAst]},$true))
+ foreach($call in $calls){
+  $command=$call.GetCommandName()
+  if($null -eq $command -or -not $command.Contains([char]92)){continue}
+  $parts=$command.Split([char]92)
+  if($parts.Count -ne 2 -or -not $parts[0] -or -not $parts[1]){throw 'QUALIFIED_COMMAND_SHAPE'}
+  $module=$parts[0]
+  if($module -ine 'Microsoft.PowerShell.Core' -and $module -notin $fixedModules){throw 'QUALIFIED_MODULE_NOT_FIXED_SYSTEM_SOURCE'}
+  $qualifiedNames[$command]=$module
+ }
+}
+foreach($command in $qualifiedNames.Keys){
+ $resolved=@(Microsoft.PowerShell.Core\Get-Command -Name $command -ErrorAction Stop)
+ if($resolved.Count -ne 1 -or $resolved[0].Source -ine $qualifiedNames[$command]){throw ('QUALIFIED_COMMAND_SOURCE_MISMATCH_'+$command)}
+}
+foreach($command in @('Dism\Get-WindowsCapability','Dism\Add-WindowsCapability')){
+ $info=Microsoft.PowerShell.Core\Get-Command $command
+ if(-not $info.Parameters.ContainsKey('ScratchDirectory')){throw 'DISM_SCRATCH_PARAMETER_NOT_SUPPORTED'}
 }
 $wanted=@('Need','SelectFixedRead','SelectProjectCommand','CheckAccessWindow')
 $functions=@($asts['read_only.ps1'].FindAll({param($n)
@@ -185,6 +215,7 @@ if($pass -ne 58 -or $compiled -ne 3 -or $names.Count -ne 8 -or $resolvedTypes -l
     ps_version=$PSVersionTable.PSVersion.ToString();os_version=[Environment]::OSVersion.Version.ToString();
     is64bit=[Environment]::Is64BitProcess;opt='NOT_APPLICABLE_PS51';source_inputs=$sourceInputs;
     embedded_csharp_compile_count=$compiled;resolved_type_literal_count=$resolvedTypes;
+    qualified_system_command_count=$qualifiedNames.Count;dism_scratch_parameter_metadata='PRESENT_NO_OPERATION_INVOKED';
     manifest_sha256=$manifestDigest;source_binding='MATCHED_BEFORE_PARSE_SAME_CAPTURED_BYTES';
     test_path_scope='PARSER_CSHARP_COMPILE_PURE_PREDICATES_AND_SDDL';
     installer_service_account_firewall_or_signer_entry_calls='NONE_BY_SOURCE_CONSTRUCTION_NOT_INSTRUMENTED';
