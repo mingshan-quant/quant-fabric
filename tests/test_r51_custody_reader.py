@@ -1,10 +1,16 @@
 import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
+import stat
+import subprocess
+import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest import mock
 
 
 SOURCE = Path(__file__).resolve().parents[1] / 'tools/r51_custody_reader.py'
@@ -98,6 +104,90 @@ class CustodyReadTests(unittest.TestCase):
     def test_missing_checkpoint_stays_missing(self):
         with self.assertRaisesRegex(reader.Denied, 'object_open_failed'):
             self.response('read checkpoint231')
+
+    def fifo_probe(self, operation):
+        code = '''
+import os, sys
+from pathlib import Path
+namespace = {'__name__': 'custody_fifo_probe', '__file__': sys.argv[1]}
+exec(compile(Path(sys.argv[1]).read_bytes(), sys.argv[1], 'exec'), namespace)
+try:
+    if sys.argv[4] == 'read':
+        namespace['respond']('read ledger229', Path(sys.argv[2]),
+                             index_sha256=sys.argv[3], owner_uid=os.geteuid())
+    else:
+        namespace['AUDIT_PATH'] = Path(sys.argv[2]) / 'audit-fifo'
+        namespace['audit']({'status': 'FIFO_PROBE'})
+except (namespace['Denied'], OSError) as error:
+    print(type(error).__name__)
+else:
+    raise SystemExit('FIFO_WAS_NOT_DENIED')
+'''
+        return subprocess.run([sys.executable, '-I', '-B', '-c', code,
+                               str(SOURCE), str(self.root), self.digest, operation],
+                              capture_output=True, text=True, timeout=3, check=True)
+
+    def test_fifo_original_is_denied_without_waiting_for_a_writer(self):
+        self.target.unlink()
+        os.mkfifo(self.target, 0o600)
+        self.assertEqual(self.fifo_probe('read').stdout.strip(), 'Denied')
+
+    def test_fifo_audit_is_denied_without_waiting_for_a_reader(self):
+        os.mkfifo(self.root / 'audit-fifo', 0o600)
+        self.assertEqual(self.fifo_probe('audit').stdout.strip(), 'OSError')
+
+    def invoke_main(self, audit, *, euid=0, argv=None):
+        output = SimpleNamespace(buffer=io.BytesIO())
+        errors = io.StringIO()
+        fixture_uid = os.geteuid()
+        actual_respond = reader.respond
+
+        def fixture_respond(command):
+            return actual_respond(command, self.root, index_sha256=self.digest,
+                                  owner_uid=fixture_uid)
+
+        def installed_stat(path):
+            mode = stat.S_IFREG | 0o600 if path == SOURCE.absolute() else stat.S_IFDIR | 0o700
+            return SimpleNamespace(st_uid=0, st_mode=mode)
+
+        with mock.patch.object(reader.os, 'geteuid', return_value=euid), \
+             mock.patch.dict(reader.os.environ, {'SUDO_USER': 'qfmain',
+                             'SSH_ORIGINAL_COMMAND': 'read ledger229'}, clear=True), \
+             mock.patch.object(reader.Path, 'lstat', installed_stat), \
+             mock.patch.object(reader, 'respond', side_effect=fixture_respond), \
+             mock.patch.object(reader, 'audit', side_effect=lambda event: audit(event, output)), \
+             mock.patch.object(reader.sys, 'stdout', output), \
+             mock.patch.object(reader.sys, 'stderr', errors):
+            result = reader.main(['--serve'] if argv is None else argv)
+        return result, output.buffer.getvalue(), errors.getvalue()
+
+    def test_main_releases_original_bytes_only_after_successful_audit(self):
+        events = []
+
+        def record(event, output):
+            self.assertEqual(output.buffer.getvalue(), b'')
+            events.append(event)
+
+        result, raw, errors = self.invoke_main(record)
+        self.assertEqual((result, raw, errors), (0, self.raw, ''))
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]['status'], 'READ_COMPLETE')
+        self.assertNotIn('原字节', json.dumps(events, ensure_ascii=False))
+
+    def test_main_refuses_all_original_bytes_when_audit_fails(self):
+        def full_audit(event, output):
+            raise reader.Denied('audit_capacity')
+
+        result, raw, errors = self.invoke_main(full_audit)
+        self.assertEqual((result, raw), (2, b''))
+        self.assertEqual(json.loads(errors), {'error': 'audit_capacity'})
+
+    def test_main_rejects_nonroot_caller_before_audit(self):
+        audit = mock.Mock()
+        result, raw, errors = self.invoke_main(audit, euid=501)
+        self.assertEqual((result, raw), (2, b''))
+        self.assertEqual(json.loads(errors), {'error': 'caller_not_qfmain'})
+        audit.assert_not_called()
 
 
 if __name__ == '__main__':

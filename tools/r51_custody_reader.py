@@ -83,7 +83,8 @@ def read_object(root, object_id, *, owner_uid=0):
             current = os.open(component, os.O_RDONLY | directory | nofollow, dir_fd=current)
             fds.append(current)
             _safe_stat(os.fstat(current), owner_uid, directory=True)
-        leaf = os.open(parts[-1], os.O_RDONLY | nofollow, dir_fd=current)
+        # A FIFO must reach the file-type check instead of blocking in open().
+        leaf = os.open(parts[-1], os.O_RDONLY | nofollow | os.O_NONBLOCK, dir_fd=current)
         fds.append(leaf)
         before = os.fstat(leaf)
         _safe_stat(before, owner_uid)
@@ -125,7 +126,8 @@ def respond(command, root=CUSTODY, *, index_sha256=INDEX_SHA256, owner_uid=0):
 
 def audit(event):
     import fcntl
-    fd = os.open(str(AUDIT_PATH), os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    fd = os.open(str(AUDIT_PATH), os.O_WRONLY | os.O_APPEND | os.O_CREAT |
+                 os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
         info = os.fstat(fd)
