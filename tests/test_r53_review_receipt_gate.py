@@ -102,4 +102,3 @@ class Gate(unittest.TestCase):
   self.extract();(self.root/'auth.json').write_bytes((self.root/'auth.json').read_bytes()+b' ')
   with self.assertRaisesRegex(g.Refused,'RELEASE_PRIVATE_AUTH_STATUS'):g.verify(self.repo,self.directory,self.pin,expected_base=self.base,private_prompt=self.root/'prompt.txt',private_stream=self.root/'stream.jsonl',private_auth_status=self.root/'auth.json')
 if __name__=='__main__':unittest.main()
-
