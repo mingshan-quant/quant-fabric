@@ -1,0 +1,397 @@
+"""Fixed Git fixtures exercise source custody; no host deployment or business run."""
+import ast
+import hashlib
+import importlib.util
+import io
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import types
+import unittest
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+A0 = "68c059f6326862d508ac7d678f02a425be2e12dc"
+
+
+def module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    value = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(value)
+    return value
+
+
+B = module("r51_fixed_builder", ROOT / "tools/build_engineering_delivery.py")
+N = module("r51_node_plan", ROOT / "producer/node_runtime_v1.py")
+
+
+class PortableLayout(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.repo = Path(self.tmp.name)
+        for name in ("core", "adapters"):
+            shutil.copytree(ROOT / name, self.repo / name,
+                            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        paths = set(N.SOURCE_FILES)
+        paths.update(p for mapping in B.PORTABLE_COST_APPLICATION_MAPS.values()
+                     for p in mapping.values())
+        paths.update(B.PORTABLE_COST_APPLICATION_UNCHANGED.values())
+        for name in paths:
+            destination = self.repo / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, destination)
+        self.git("init", "-q", "--object-format=sha1")
+        self.git("config", "user.name", "R51 synthetic fixture")
+        self.git("config", "user.email", "fixture@example.invalid")
+        self.commit = self.save()
+
+    def git(self, *args):
+        return subprocess.check_output(["git", "--no-replace-objects", *args],
+            cwd=self.repo, stderr=subprocess.PIPE).decode().strip()
+
+    def save(self):
+        self.git("add", ".")
+        self.git("commit", "-qm", "bounded synthetic source fixture")
+        return self.git("rev-parse", "HEAD")
+
+    def artifacts(self):
+        return {"producer_core_v1.zip": B.producer_core(self.repo, self.commit),
+                "cost_runtime_v1.zip": B.cost_runtime_component(self.repo, self.commit),
+                "l0_runtime_component_v1.zip": B.l0_runtime_component(self.repo, self.commit)}
+
+    def test_fixed_candidate_three_packs_keep_pins_and_exclude_windows_startup(self):
+        artifacts = self.artifacts()
+        observed = {}
+        for target, path in B.PORTABLE_COST_APPLICATION_UNCHANGED.items():
+            observed[target] = (self.repo / path).read_bytes()
+        for kind, name in B.COST_APPLICATION_ARTIFACTS.items():
+            self.assertLessEqual(len(artifacts[name]), 50000)
+            with zipfile.ZipFile(io.BytesIO(artifacts[name])) as archive:
+                self.assertFalse(any(p.endswith((".cmd", ".vbs", ".ps1"))
+                                     for p in archive.namelist()))
+                self.assertNotIn("STARTUP_ADOPTION.json", archive.namelist())
+                meta = "CORE_MANIFEST.json" if kind == "core" else "COMPONENT_MANIFEST.json"
+                manifest = json.loads(archive.read(meta))
+                self.assertEqual(manifest["release_kind"], B.PORTABLE_COST_APPLICATION_RELEASE_KIND)
+                self.assertEqual(manifest["stage"], "SOURCE_LAYOUT_READY_NOT_RUNTIME_ACCEPTED")
+                self.assertEqual(manifest["source_commit"], self.commit)
+                self.assertFalse(manifest["windows_startup_adapters_included"])
+                self.assertEqual(set(manifest["files"]), set(B.PORTABLE_COST_APPLICATION_MAPS[kind]))
+                for target in manifest["files"]:
+                    observed[target] = archive.read(target)
+        view = B.cost_application_install_view(artifacts, observed)
+        self.assertFalse(view["field_adoption_authorized"])
+        self.assertEqual(set(view["actions"].values()), {"KEEP_IDENTICAL"})
+        plan = N.installation_plan(self.repo, self.commit)
+        self.assertEqual(plan["installation"], "NOT_PERFORMED")
+        self.assertEqual(plan["source_layout"], "R51_CORE_CANDIDATE")
+        self.assertIn("dashboard/board.py", plan["files"])
+        self.assertIn("dashboard/PIPELINE.md", plan["files"])
+        self.assertFalse(any(row["git_path"].startswith("adapters/") for row in plan["files"].values()))
+        for target, row in plan["files"].items():
+            self.assertEqual(row["sha256"], hashlib.sha256((self.repo / row["git_path"]).read_bytes()).hexdigest())
+
+    def test_dual_layout_cannot_silently_choose_a_template(self):
+        path = self.repo / "producer/windows_runtime/release_template.json"
+        path.parent.mkdir(parents=True)
+        path.write_text("{}")
+        self.commit = self.save()
+        with self.assertRaisesRegex(ValueError, "ambiguous_source_layout"):
+            self.artifacts()
+
+    def test_node_manifest_does_not_expand_to_an_unlisted_core_module(self):
+        path = self.repo / "core/producer/unreviewed.py"
+        path.write_text("raise RuntimeError('must not execute or install')\n")
+        self.commit = self.save()
+        plan = N.installation_plan(self.repo, self.commit)
+        self.assertNotIn("producer/unreviewed.py", plan["files"])
+        required = self.repo / "core/producer/loop.py"
+        self.git("rm", str(required.relative_to(self.repo)))
+        self.commit = self.save()
+        with self.assertRaisesRegex(ValueError, "node_source_set"):
+            N.installation_plan(self.repo, self.commit)
+
+    def test_unreviewed_path_and_hash_changes_rejected(self):
+        path = self.repo / "core/release_template.json"
+        template = json.loads(path.read_bytes())
+        template["files"]["producer/loop.py"]["git_relative_path"] = "adapters/windows/runner/loop_once.cmd"
+        path.write_text(json.dumps(template))
+        self.commit = self.save()
+        with self.assertRaisesRegex(ValueError, "fixed_file_policy"):
+            self.artifacts()
+
+    def test_source_hash_mutation_is_rejected(self):
+        path = self.repo / "core/producer/loop.py"
+        path.write_bytes(path.read_bytes() + b"\n# synthetic changed bytes\n")
+        self.commit = self.save()
+        with self.assertRaisesRegex(ValueError, "source_pin"):
+            self.artifacts()
+
+    def test_windows_member_cannot_be_added_to_portable_zip(self):
+        artifacts = self.artifacts()
+        name = "producer_core_v1.zip"
+        for member in ("runner/loop_once.cmd", "STARTUP_ADOPTION.json"):
+            data = io.BytesIO(artifacts[name])
+            with zipfile.ZipFile(data, "a", compression=zipfile.ZIP_DEFLATED) as archive:
+                info = zipfile.ZipInfo(member, date_time=(1980, 1, 1, 0, 0, 0))
+                info.create_system = 3
+                info.external_attr = 0o100600 << 16
+                archive.writestr(info, b"SYNTHETIC_NOT_INSTALLED")
+            with self.assertRaisesRegex(ValueError, "zip_members"):
+                B.cost_application_install_view({**artifacts, name: data.getvalue()}, {})
+
+    def test_portable_manifest_cannot_claim_windows_whole_upgrade(self):
+        artifacts = self.artifacts()
+        name = "producer_core_v1.zip"
+        source, data = zipfile.ZipFile(io.BytesIO(artifacts[name])), io.BytesIO()
+        with source, zipfile.ZipFile(data, "w") as output:
+            for info in source.infolist():
+                raw = source.read(info.filename)
+                if info.filename == "CORE_MANIFEST.json":
+                    manifest = json.loads(raw)
+                    manifest["windows_whole_upgrade_supported"] = True
+                    raw = B.raw_json(manifest)
+                output.writestr(info, raw)
+        with self.assertRaisesRegex(ValueError, "portable_scope"):
+            B.cost_application_install_view({**artifacts, name: data.getvalue()}, {})
+
+    def test_installation_whitelist_matches_reviewed_module_and_local_import_closure(self):
+        policy = json.loads((self.repo / "producer/node_installation_v1.json").read_bytes())
+        required = set(policy["source_files"])
+        modules = {str(p.relative_to(self.repo)) for folder in ("core/producer", "core/dashboard", "core/runner")
+                   for p in (self.repo / folder).glob("*.py")}
+        self.assertEqual(modules, {p for p in required if p.startswith("core/")})
+        self.assertEqual(required, set(N.SOURCE_FILES))
+        self.assertEqual(set(N.SHARED_SOURCE_FILES), {p for p in required if p.startswith("producer/")})
+        targets = {p.removeprefix("core/") if p.startswith("core/") else p for p in required}
+        local_stems = {Path(p).stem for p in modules} | {Path(p).stem for p in N.SHARED_SOURCE_FILES if p.endswith(".py")}
+        third_party = {"cryptography", "psutil", "freqtrade", "numpy", "pandas"}
+        # The original board loads this separate signed Main artifact from
+        # inbox/main, inside its explicit unavailable fallback; it is not a
+        # third-party dependency or an implicitly installed core module.
+        main_artifacts = {"research_activity_v1"}
+        api = ast.parse((ROOT / "executor/api_v1.py").read_bytes())
+        self.assertTrue(any(isinstance(n, ast.Dict) and any(
+            isinstance(k, ast.Constant) and k.value == "research_activity_v1.py"
+            and ast.unparse(v) == "release / 'producer/research_activity_v1.py'"
+            for k, v in zip(n.keys, n.values)) for n in ast.walk(api)))
+        board = ast.parse((self.repo / "core/dashboard/board.py").read_bytes())
+        self.assertTrue(any(isinstance(n, ast.Try) and n.handlers and any(
+            isinstance(child, ast.Import) and any(a.name == "research_activity_v1" for a in child.names)
+            for child in ast.walk(ast.Module(body=n.body, type_ignores=[]))) for n in ast.walk(board)))
+        for path in required:
+            if not path.endswith(".py"):
+                continue
+            for node in ast.walk(ast.parse((self.repo / path).read_bytes())):
+                if isinstance(node, (ast.Import, ast.ImportFrom)):
+                    names = [n.name for n in node.names] if isinstance(node, ast.Import) else [node.module or ""]
+                    for name in names:
+                        root = name.split(".")[0]
+                        if root not in sys.stdlib_module_names | third_party | main_artifacts | {"producer", "core"}:
+                            self.assertIn(root, local_stems, (path, name))
+                if isinstance(node, ast.ImportFrom) and node.module:
+                    if node.module in {"producer", "core.producer"}:
+                        for alias in node.names:
+                            self.assertIn(alias.name, local_stems, (path, node.module, alias.name))
+                            self.assertIn("producer/" + alias.name + ".py", targets, (path, alias.name))
+                    stem = node.module.rsplit(".", 1)[-1]
+                    if stem in local_stems:
+                        self.assertTrue(any(Path(p).stem == stem for p in targets), (path, stem))
+
+    def test_source_only_candidate_keeps_non_windows_l0_refusal(self):
+        tree = ast.parse((self.repo / "core/producer/continuing_l0.py").read_bytes())
+        fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_runtime")
+        namespace = {"os": types.SimpleNamespace(name="posix")}
+        exec(compile(ast.Module(body=[fn], type_ignores=[]), "fixed-l0-metadata-gate", "exec"), namespace)
+        with self.assertRaisesRegex(ValueError, "l0_windows_runtime_not_verified"):
+            namespace["_runtime"]("/synthetic/python")
+
+
+class HistoryAndSourceCustody(unittest.TestCase):
+    def original(self, path):
+        return subprocess.check_output(["git", "--no-replace-objects", "show", A0 + ":" + path], cwd=ROOT)
+
+    def test_a0_three_artifacts_remain_identical_to_original_builder(self):
+        original = types.ModuleType("r51_a0_builder")
+        exec(compile(self.original("tools/build_engineering_delivery.py"), "A0-fixed-builder", "exec"), original.__dict__)
+        for name in ("producer_core", "cost_runtime_component", "l0_runtime_component"):
+            self.assertEqual(getattr(B, name)(ROOT, A0), getattr(original, name)(ROOT, A0))
+        original_node = types.ModuleType("r51_a0_node")
+        exec(compile(self.original("producer/node_runtime_v1.py"), "A0-fixed-node", "exec"), original_node.__dict__)
+        plan = N.installation_plan(ROOT, A0)
+        self.assertEqual(plan, original_node.installation_plan(ROOT, A0))
+        self.assertEqual(plan["schema_version"], 1)
+        self.assertNotIn("source_layout", plan)
+
+    def test_moved_runtime_bytes_and_research_semantics_are_preserved(self):
+        original_names = subprocess.check_output(["git", "--no-replace-objects", "ls-tree", "-r", "--name-only", A0, "producer/windows_runtime"], cwd=ROOT).decode().splitlines()
+        for old in original_names:
+            if old.endswith(("README.md", "release_template.json")):
+                continue
+            prefix = "adapters/windows/" if old.endswith(("STARTUP_ADOPTION.json", ".cmd", ".vbs")) else "core/"
+            new = ROOT / old.replace("producer/windows_runtime/", prefix, 1)
+            before, after = self.original(old), new.read_bytes()
+            if old.endswith("/continuing_l0.py"):
+                def semantics(raw):
+                    tree = ast.parse(raw)
+                    tree.body = [n for n in tree.body if not (isinstance(n, ast.Assign) and any(
+                        isinstance(t, ast.Name) and t.id in {"DOWNSTREAM_SELECTOR_SHA256", "PAIR_SELECTOR_SHA256"}
+                        for t in n.targets))]
+                    return ast.dump(tree, include_attributes=False)
+                self.assertEqual(semantics(before), semantics(after))
+            else:
+                self.assertEqual(before, after, old)
+        self.assertFalse(any(p.is_file() and "__pycache__" not in p.parts
+                             for p in (ROOT / "producer/windows_runtime").rglob("*")))
+
+
+class CommittedCandidateAndLegacyBuilders(unittest.TestCase):
+    """Real Git trees, full A0 history and unaliased production builders."""
+    builders = ("producer_core", "feedback_state_component", "history_runtime_component",
+                "continuing_runtime_component", "l0_runtime_component", "state_runtime_component",
+                "cost_runtime_component", "l0_downstream_runtime_component", "cost_quote_runtime_component")
+
+    @classmethod
+    def setUpClass(cls):
+        # A missing baseline is a broken history checkout, never a skipped test.
+        subprocess.check_call(["git", "--no-replace-objects", "cat-file", "-e", A0 + "^{commit}"], cwd=ROOT)
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.repo = Path(cls.tmp.name).resolve() / "candidate"
+        subprocess.check_call(["git", "clone", "-q", "--no-hardlinks", str(ROOT), str(cls.repo)])
+        old = cls.repo / "producer/windows_runtime"
+        if old.exists():
+            shutil.rmtree(old)
+        for directory in ("core", "adapters"):
+            destination = cls.repo / directory
+            if destination.exists():
+                shutil.rmtree(destination)
+            shutil.copytree(ROOT / directory, destination, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        for path in (*N.SHARED_SOURCE_FILES, "tools/build_engineering_delivery.py"):
+            shutil.copyfile(ROOT / path, cls.repo / path)
+        def git(*args):
+            return subprocess.check_output(["git", "--no-replace-objects", "-c", "core.hooksPath=/dev/null",
+                "-c", "user.name=R51 isolated fixture", "-c", "user.email=fixture@example.invalid", *args],
+                cwd=cls.repo, stderr=subprocess.PIPE).decode().strip()
+        git("add", "-A")
+        git("commit", "--allow-empty", "-qm", "isolated committed portable candidate")
+        cls.commit = git("rev-parse", "HEAD")
+        cls.legacy = types.ModuleType("r51_original_all_builders")
+        raw = subprocess.check_output(["git", "--no-replace-objects", "show", A0 + ":tools/build_engineering_delivery.py"], cwd=ROOT)
+        exec(compile(raw, "A0-all-fixed-builders", "exec"), cls.legacy.__dict__)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def artifacts(self):
+        return {name: getattr(B, function)(self.repo, self.commit) for name, function in (
+            ("producer_core_v1.zip", "producer_core"), ("cost_runtime_v1.zip", "cost_runtime_component"),
+            ("l0_runtime_component_v1.zip", "l0_runtime_component"))}
+
+    def a0_observed(self):
+        closure = {target: path for mapping in B.PORTABLE_COST_APPLICATION_MAPS.values()
+                   for target, path in mapping.items()}
+        closure.update(B.PORTABLE_COST_APPLICATION_UNCHANGED)
+        return {target: subprocess.check_output(["git", "--no-replace-objects", "show", A0 + ":" +
+            path.replace("core/", "producer/windows_runtime/", 1) if path.startswith("core/") else A0 + ":" + path],
+            cwd=self.repo) for target, path in closure.items()}
+
+    def test_every_actual_component_builds_from_committed_portable_tree(self):
+        sizes = {}
+        for function in self.builders:
+            with self.subTest(function=function):
+                raw = getattr(B, function)(self.repo, self.commit)
+                sizes[function] = len(raw)
+                self.assertLessEqual(len(raw), 50000)
+                with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                    name = "CORE_MANIFEST.json" if function == "producer_core" else "COMPONENT_MANIFEST.json"
+                    manifest = json.loads(archive.read(name))
+                    self.assertEqual(manifest["source_commit"], self.commit)
+                    self.assertEqual(manifest["release_kind"], B.PORTABLE_COST_APPLICATION_RELEASE_KIND)
+                    self.assertFalse(manifest["windows_whole_upgrade_supported"])
+                    self.assertEqual(manifest["absent_members_policy"], "LEAVE_UNMENTIONED_FILES_UNCHANGED")
+                    for target, row in manifest["files"].items():
+                        source = subprocess.check_output(["git", "show", self.commit + ":" + row["git_relative_path"]], cwd=self.repo)
+                        self.assertEqual(archive.read(target), source)
+                        self.assertEqual(row["sha256"], hashlib.sha256(source).hexdigest())
+        output = self.repo.parent / "client"
+        if output.exists():
+            shutil.rmtree(output)
+        assets = B.build(self.repo, output, self.commit, B.raw_json({"schema_version": 1, "no_order_sent": True}))
+        self.assertEqual(set(assets), {"engineering_client_v1.zip", "source_file_policy.json",
+                                     "execution_compatibility_v1.json", "CLIENT_MANIFEST.json"})
+        self.assertTrue(all(0 < row["bytes"] <= 50000 for row in assets.values()))
+        print("PORTABLE_ARTIFACT_BYTES=" + json.dumps(sizes, sort_keys=True))
+
+    def test_flattened_installation_loads_real_selectors_without_import_aliases(self):
+        plan = N.installation_plan(self.repo, self.commit)
+        installation = self.repo.parent / "mini-source-only"
+        for target, row in plan["files"].items():
+            destination = installation / target
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(subprocess.check_output(
+                ["git", "show", self.commit + ":" + row["git_path"]], cwd=self.repo))
+        code = """import pathlib,sys
+sys.path.insert(0,sys.argv[1])
+import continuing_plan,input_versions,l0_downstream_selector_v2,l0_pair_selector_v1
+expected=pathlib.Path(sys.argv[1])
+for module in (continuing_plan,input_versions,l0_downstream_selector_v2,l0_pair_selector_v1):
+    assert pathlib.Path(module.__file__).parent==expected
+for module,kwargs in ((l0_downstream_selector_v2,{'actual_parent_plan_id':'','seen_native_pair_keys':set(),'supply':None,'history':None,'basis':{}}),
+                      (l0_pair_selector_v1,{'actual_parent_plan_id':'','seen_native_pair_keys':set(),'supply':None,'history':None,'basis_by_pair':{},'pair_context_refs':{}})):
+    try: module.propose(expected,{}, {}, **kwargs)
+    except (KeyError,ValueError): pass
+    else: raise AssertionError('invalid frozen state accepted')
+"""
+        subprocess.check_call([sys.executable, "-I", "-B", "-c", code,
+                               str(installation / "producer")], cwd=installation)
+
+    def test_old_fixed_builders_preserve_bytes_or_the_same_existing_refusal(self):
+        def result(builder, function):
+            try:
+                return "bytes", getattr(builder, function)(self.repo, A0)
+            except (ValueError, subprocess.CalledProcessError) as error:
+                return "refusal", type(error).__name__, str(error)
+        for function in self.builders:
+            with self.subTest(function=function):
+                self.assertEqual(result(B, function), result(self.legacy, function))
+
+    def test_real_a0_preimages_accept_only_three_reviewed_selector_replacements(self):
+        artifacts, observed = self.artifacts(), self.a0_observed()
+        view = B.cost_application_install_view(artifacts, observed)
+        replacements = {target for target, action in view["actions"].items() if action == "REPLACE_CAS"}
+        self.assertEqual(replacements, {"producer/continuing_l0.py", "producer/l0_downstream_selector_v2.py",
+                                        "producer/l0_pair_selector_v1.py"})
+        with zipfile.ZipFile(io.BytesIO(artifacts["l0_runtime_component_v1.zip"])) as archive:
+            manifest = json.loads(archive.read("COMPONENT_MANIFEST.json"))
+            self.assertIn("producer/l0_downstream_selector_v2.py", manifest["files"])
+            self.assertNotIn("producer/l0_downstream_selector_v2.py", manifest["unchanged_dependencies"])
+            for target in replacements:
+                row = manifest["files"][target]
+                self.assertEqual(row["old_sha256"], hashlib.sha256(observed[target]).hexdigest())
+                self.assertEqual(row["old_bytes"], len(observed[target]))
+        self.assertFalse(view["field_adoption_authorized"])
+        self.assertFalse(view["windows_whole_upgrade_supported"])
+
+    def test_unknown_a0_selector_preimage_or_incomplete_view_cannot_pass_cas(self):
+        artifacts, observed = self.artifacts(), self.a0_observed()
+        target = "producer/l0_downstream_selector_v2.py"
+        with self.assertRaisesRegex(ValueError, "unknown_field_preimage"):
+            B.cost_application_install_view(artifacts, {**observed, target: observed[target] + b"\n"})
+        del observed[target]
+        with self.assertRaisesRegex(ValueError, "complete_field_view_required"):
+            B.cost_application_install_view(artifacts, observed)
+
+    def test_legacy_and_portable_artifacts_cannot_form_one_release(self):
+        artifacts = self.artifacts()
+        artifacts["cost_runtime_v1.zip"] = B.cost_runtime_component(self.repo, A0)
+        with self.assertRaisesRegex(ValueError, "mixed_layout"):
+            B.cost_application_install_view(artifacts, {})
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

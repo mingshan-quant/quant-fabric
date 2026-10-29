@@ -1,6 +1,7 @@
 """Narrow fixed-board artifact delivery on the original authenticated GET."""
 import asyncio
 import ast
+import hashlib
 from datetime import datetime, timezone
 import importlib.util
 import json
@@ -30,6 +31,13 @@ BOARD = {"board.py": BOARD_ROOT + "/dashboard/board.py",
          "view_contract.py": BOARD_ROOT + "/dashboard/view_contract.py",
          "board_release_v1.json": "board_release_v1.json"}
 
+def explicit_a0_preparation():
+    return (os.environ.get("QF_BOARD_A0_PREPARATION") == "1"
+            and not (BASE / "core").exists()
+            and not (BASE / "core").is_symlink()
+            and hashlib.sha256((BASE / "executor/api_v1.py").read_bytes()).hexdigest()
+            == "6400d926f0142a2c9cba8182fdfbf08483ae70af688ecffc7af1f2ada00976d8")
+
 class FixedBoardNames(unittest.TestCase):
     def test_exact_three_names_no_private_or_arbitrary_path(self):
         self.assertEqual(len(read.ARTIFACT_NAMES), 39)
@@ -55,13 +63,21 @@ class FixedBoardNames(unittest.TestCase):
         update = blocks[0].body[0].value
         helpers = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_board_artifacts"]
         if not helpers:
-            # Preparation layer still executes against the fixed A0 source.
+            self.assertTrue(explicit_a0_preparation(), "terminal_board_helper_required")
+            # Only the explicitly selected, exact A0 preparation source qualifies.
             names = [ast.literal_eval(k) for k in update.args[0].keys]
             self.assertEqual(set(names), set(BOARD))
             paths = [ast.unparse(v) for v in update.args[0].values]
             self.assertEqual(paths, ["release / " + repr(v) for v in BOARD.values()])
             return
-        self.assertEqual(ast.unparse(update.args[0]), "_board_artifacts(release)")
+        self.assertEqual(len(blocks[0].body), 2)
+        selection, update_statement = blocks[0].body
+        self.assertEqual(ast.unparse(selection), "board_artifacts = _board_artifacts(release)")
+        self.assertEqual(ast.unparse(update_statement.value.func), "artifacts.update")
+        mapping = update_statement.value.args[0]
+        self.assertIsInstance(mapping, ast.Dict)
+        self.assertEqual({ast.literal_eval(k): ast.unparse(v) for k, v in zip(mapping.keys, mapping.values)},
+                         {name: "board_artifacts[" + repr(name) + "]" for name in BOARD})
         namespace = {"Path": Path}
         exec(compile(ast.Module(body=helpers, type_ignores=[]), "fixed-board-helper", "exec"), namespace)
         select = namespace["_board_artifacts"]
@@ -164,7 +180,9 @@ class FixedBoardGET(Fixtures, unittest.TestCase):
 
     def test_actual_signed_get_reads_each_fixed_release_layout_and_rejects_dual(self):
         if not hasattr(api, "_board_artifacts"):
-            self.skipTest("A0 preparation: layout selector is supplied by the second migration layer")
+            if explicit_a0_preparation():
+                self.skipTest("explicit A0 preparation: selector belongs to the second layer")
+            self.fail("terminal_board_helper_required")
         snapshot = read._file_snapshot
         for layout in ("core", "producer/windows_runtime"):
             with self.subTest(layout=layout):

@@ -3,8 +3,11 @@ on:
   pull_request:
     paths:
       - 'producer/**'
+      - 'core/**'
+      - 'adapters/**'
       - 'executor/**'
       - 'tests/test_r44_node_runtime.py'
+      - 'tests/test_r51_core_layout.py'
       - 'tools/r44_stopped098_authority.py'
       - 'tests/test_final_sample.py'
       - 'tests/test_warm_compat.py'
@@ -101,8 +104,16 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Isolated fixed numerical fixture runtime
+        run: |
+          /usr/bin/python3 -m venv "$RUNNER_TEMP/qf-core-portability"
+          "$RUNNER_TEMP/qf-core-portability/bin/python" -m pip install --no-deps numpy==2.3.5
       - name: Node paths, frozen sources and original-loop environment compatibility
-        run: /usr/bin/python3 -I -B tests/test_r44_node_runtime.py -v
+        run: |
+          "$RUNNER_TEMP/qf-core-portability/bin/python" -I -c 'import numpy; assert numpy.__version__ == "2.3.5"'
+          "$RUNNER_TEMP/qf-core-portability/bin/python" -I -B tests/test_r44_node_runtime.py -v
+          "$RUNNER_TEMP/qf-core-portability/bin/python" -I -B tests/test_r51_core_layout.py -v
       - name: Fixed official Linux engine, no production credentials or market network
         run: |
           image='freqtradeorg/freqtrade@sha256:31080def69ea9d2eac51949fee7818ffed737a0e619776229eede0fb62122d5f'

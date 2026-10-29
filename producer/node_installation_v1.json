@@ -1,8 +1,9 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "consumer": "producer/node_runtime_v1.py",
   "source_directories": [
-    "producer/windows_runtime/producer/"
+    "core/producer/",
+    "core/dashboard/"
   ],
   "source_files": [
     "producer/closed_jobs_v1.py",
@@ -15,9 +16,35 @@
     "producer/l0_vectorized_v1.py",
     "producer/node_installation_v1.json",
     "producer/node_runtime_v1.py",
-    "producer/windows_runtime/runner/research_item.py"
+    "core/producer/consume_cost_observation.py",
+    "core/producer/consume_cost_quote_v2.py",
+    "core/producer/consume_feedback.py",
+    "core/producer/continuing_l0.py",
+    "core/producer/continuing_plan.py",
+    "core/producer/contract_v1.py",
+    "core/producer/cost_application_preparer_v1.py",
+    "core/producer/cost_application_proposal_v1.py",
+    "core/producer/cost_application_runtime_v1.py",
+    "core/producer/cost_application_target_v1.py",
+    "core/producer/cost_feedback_v1.py",
+    "core/producer/feedback_state.py",
+    "core/producer/historical_research_v1.py",
+    "core/producer/history_runtime.py",
+    "core/producer/input_versions.py",
+    "core/producer/loop.py",
+    "core/producer/pack_new.py",
+    "core/producer/pair_context_v1.py",
+    "core/producer/refresh_hub_status.py",
+    "core/producer/result_delivery.py",
+    "core/producer/supply_core.py",
+    "core/producer/throughput.py",
+    "core/runner/research_item.py",
+    "core/dashboard/board.py",
+    "core/dashboard/view_contract.py",
+    "PIPELINE.md"
   ],
   "excluded": [
+    "adapters/windows/",
     "runtime/worker/",
     "Worker214",
     "Host",
@@ -36,9 +63,9 @@
     "frozen_research_config_with_matching_datadir",
     "data_identity_and_required_files",
     "minimal_research_ledger_and_dedup_state",
-    "new_producer_pairing_receipt"
+    "same_producer_serial_key_rotation_receipt"
   ],
-  "adoption": "fixed_tag_then_new_identity_then_same_input_48h_shadow_without_duplicate_production_publish_then_serial_switch_then_Windows_research_backup14_complete_days",
-  "arm64_engine_choice": "REAL_NATIVE_OR_DOCKER_INSTALL_RUN_AND_RECOVERY_RESULTS_REQUIRED_NOT_PRESELECTED",
+  "adoption": "fixed_release_then_preflight_replay_restore_and_serial_same_producer_switch_then_one_post_switch_24h_business_window",
+  "arm64_engine_choice": "FREQTRADE_2026_9_OFFICIAL_LINUX_ARM64_FIXED_DIGEST_IN_ARM64_VM; runtime_configuration_and_field_acceptance_pending",
   "migration_completed": false
 }

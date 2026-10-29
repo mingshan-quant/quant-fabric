@@ -188,7 +188,7 @@ def propose(root, state, frozen_policy, *, seen_native_pair_keys, supply, histor
     if __package__ in (None, ""):
         import continuing_plan as C
     else:
-        from producer.windows_runtime.producer import continuing_plan as C
+        from core.producer import continuing_plan as C
     root = Path(root)
     original_parent = state.get("continuing_research", {}).get("plan_id")
     R.check_parent_terminal(state, actual_parent_plan_id=original_parent)
