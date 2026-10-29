@@ -90,9 +90,9 @@
       "sha256": "1474144bb13228154448c70ab2058271923712be5b87b696a23125ebfb6e50c1"
     },
     {
-      "bytes": 3781,
+      "bytes": 3847,
       "path": "ROLES_SCOREBOARD.md",
-      "sha256": "8cc27658bfb7b83344d41c6fd5f8955a8f019fe01e27271f8cdb3d7b0a0c45b2"
+      "sha256": "26a39152f1b23b3b0313f91119d9159bbb8f8b400d2bff3a7da481374377fc8b"
     },
     {
       "bytes": 2972,
@@ -115,9 +115,9 @@
       "sha256": "7a5c0e9820743a027152b0fa36da3aba4a354e91ebe79921aa098195702d4dff"
     },
     {
-      "bytes": 2987,
+      "bytes": 6005,
       "path": "docs/HANDOFF.md",
-      "sha256": "6a4ba9d017274356ddce76fc7faa3691108e207cfa17fc8e36ee1215343bfd2e"
+      "sha256": "12ee9e8bb0e2f0310624820b5779b74026c793bc4a2662b0ff00e03ff43d22b5"
     },
     {
       "bytes": 1233,
@@ -162,7 +162,7 @@
   ],
   "historical_acceptance_reclassified": false,
   "issues": [],
-  "local_link_targets_checked": 46,
+  "local_link_targets_checked": 48,
   "ok": true,
   "online_link_readback_verified": false,
   "rules": 37,
