@@ -10,7 +10,7 @@ $ProgressPreference='SilentlyContinue'
 Set-StrictMode -Version Latest
 if($PSVersionTable.PSVersion.Major -ne 5 -or -not [Environment]::Is64BitProcess){throw 'PS51_X64_REQUIRED'}
 $folder=$PSScriptRoot;$asts=@{};$sourceInputs=@();$sourceHandles=@()
-$names=@('inspect_windows.ps1','read_only.ps1','read_prepared_host.ps1','bootstrap.ps1','owner_loader.ps1','windows_readonly_precheck.ps1','sample_firewall_metadata.ps1','test_windows_readonly.ps1')
+$names=@('inspect_windows.ps1','read_only.ps1','read_prepared_host.ps1','bootstrap.ps1','owner_loader.ps1','windows_readonly_precheck.ps1','sample_firewall_metadata.ps1','system_module_resolver.ps1','sample_system_module_metadata.ps1','test_windows_readonly.ps1')
 try{
 $manifestPin=$env:R51_MANIFEST_SHA256
 if($manifestPin -cnotmatch '\A[0-9a-f]{64}\z'){throw 'MANIFEST_PIN_REQUIRED'}
@@ -50,10 +50,11 @@ foreach($name in $names){
 # Verify every module-qualified literal command in these captured sources.
 # Import fixed system manifests and inspect CommandInfo only; never invoke the
 # installer/account/service/firewall/DISM operation whose metadata is checked.
+. ($asts['system_module_resolver.ps1'].GetScriptBlock())
 $fixedModules=@('Microsoft.PowerShell.Utility','Microsoft.PowerShell.Management','Microsoft.PowerShell.Security',
  'Microsoft.PowerShell.LocalAccounts','CimCmdlets','NetConnection','NetTCPIP','NetSecurity','Dism')
 foreach($module in $fixedModules){
- Microsoft.PowerShell.Core\Import-Module ($PSHOME+'\Modules\'+$module+'\'+$module+'.psd1') -Force
+ Microsoft.PowerShell.Core\Import-Module (Resolve-R51SystemModuleManifest $module) -Force
 }
 $qualifiedNames=@{}
 foreach($name in $names){
@@ -210,12 +211,20 @@ RecoveryStep 'service_stop' {[void]$journal.Add('service_stop')} $failures
 RecoveryStep 'account_disable' {[void]$journal.Add('account_disable')} $failures
 if(($journal -join ',') -cne 'service_stop,account_disable' -or $failures.Count -ne 1 -or
  $failures[0].step -cne 'guard'){throw 'RECOVERY_GUARD_ERROR_SKIPPED_STOP'};$pass++
-if($pass -ne 58 -or $compiled -ne 3 -or $names.Count -ne 8 -or $resolvedTypes -le 0){throw 'EXPECTED_TEST_COUNTS'}
+# Pure selection contract only: no OS file/module command invoked here.
+$c=@(@{path='C:\system\A\1.psd1';version='1.0.0.0';root_index=0},@{path='C:\system\A\2.psd1';version='2.0.0.0';root_index=0})
+if((Select-R51SystemModuleCandidate $c).version -cne '2.0.0.0'){throw 'VERSIONED_MODULE_SELECTION'};$pass++
+$c+=@{path='C:\other-system\A\3.psd1';version='3.0.0.0';root_index=1}
+if((Select-R51SystemModuleCandidate $c).root_index -ne 0){throw 'SYSTEM_ROOT_PRIORITY'};$pass++
+Denied {Select-R51SystemModuleCandidate @()} 'SYSTEM_MODULE_NOT_AVAILABLE_IN_TRUSTED_ROOTS'
+Denied {Select-R51SystemModuleCandidate @(@{path='C:\system\a.psd1';version='1.0';root_index=0},@{path='C:\system\b.psd1';version='1.0';root_index=0})} 'SYSTEM_MODULE_SAME_VERSION_AMBIGUOUS'
+Denied {Resolve-R51SystemModuleManifest 'UnregisteredUserModule'} 'MODULE_NAME_NOT_FIXED'
+if($pass -ne 63 -or $compiled -ne 3 -or $names.Count -ne 10 -or $resolvedTypes -le 0){throw 'EXPECTED_TEST_COUNTS'}
 @{schema='qf.r51.windows-ps51-source-contract-test.v2';passed=$pass;script_parse_count=$names.Count;
     ps_version=$PSVersionTable.PSVersion.ToString();os_version=[Environment]::OSVersion.Version.ToString();
     is64bit=[Environment]::Is64BitProcess;opt='NOT_APPLICABLE_PS51';source_inputs=$sourceInputs;
     embedded_csharp_compile_count=$compiled;resolved_type_literal_count=$resolvedTypes;
-    qualified_system_command_count=$qualifiedNames.Count;dism_scratch_parameter_metadata='PRESENT_NO_OPERATION_INVOKED';
+    system_module_selections=$script:R51ResolvedSystemModules;qualified_system_command_count=$qualifiedNames.Count;dism_scratch_parameter_metadata='PRESENT_NO_OPERATION_INVOKED';
     manifest_sha256=$manifestDigest;source_binding='MATCHED_BEFORE_PARSE_SAME_CAPTURED_BYTES';
     test_path_scope='PARSER_CSHARP_COMPILE_PURE_PREDICATES_AND_SDDL';
     installer_service_account_firewall_or_signer_entry_calls='NONE_BY_SOURCE_CONSTRUCTION_NOT_INSTRUMENTED';

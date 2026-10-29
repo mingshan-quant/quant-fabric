@@ -10,7 +10,23 @@ $env:PATH=$env:SystemRoot+'\System32'
 $env:PSModulePath=$PSHOME+'\Modules'
 $env:ComSpec=$env:SystemRoot+'\System32\cmd.exe'
 $PSModuleAutoLoadingPreference='None'
-Import-Module Microsoft.PowerShell.Utility,CimCmdlets,NetSecurity,NetConnection -ErrorAction Stop
+$resolverPath='C:\ProgramData\QuantFabricR51\system_module_resolver.ps1'
+$resolverFile=[IO.File]::Open($resolverPath,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+try{
+ if($resolverFile.Length -le 0 -or $resolverFile.Length -gt 20000){throw 'RESOLVER_SOURCE_BOUND'}
+ $resolverRaw=[Array]::CreateInstance([byte],[int]$resolverFile.Length);$resolverOffset=0
+ while($resolverOffset -lt $resolverRaw.Length){$n=$resolverFile.Read($resolverRaw,$resolverOffset,$resolverRaw.Length-$resolverOffset);if($n -le 0){throw 'RESOLVER_SOURCE_SHORT'};$resolverOffset+=$n}
+}finally{$resolverFile.Dispose()}
+$resolverHash=[Security.Cryptography.SHA256]::Create()
+try{$resolverDigest=([BitConverter]::ToString($resolverHash.ComputeHash($resolverRaw))).Replace('-','').ToLowerInvariant()}finally{$resolverHash.Dispose()}
+if($resolverDigest -cne '2f4d2fbf53398919f0e8c0eca4dc6c9f7388346dcb35cb68085a2f489e8e3cdc'){throw 'FIXED_SYSTEM_RESOLVER_CHANGED'}
+. ([scriptblock]::Create(([Text.UTF8Encoding]::new($false,$true)).GetString($resolverRaw)))
+foreach($name in @('Assert-R51SystemSourcePath','Read-R51SystemManifest','Select-R51SystemModuleCandidate','Resolve-R51SystemModuleManifest')){
+ if($null -ne $ExecutionContext.SessionState.InvokeCommand.GetCommand($name,[Management.Automation.CommandTypes]::Alias)){throw 'SYSTEM_RESOLVER_ALIAS_SHADOW'}
+}
+foreach($module in @('Microsoft.PowerShell.Utility','CimCmdlets','NetSecurity','NetConnection')){
+ Microsoft.PowerShell.Core\Import-Module (Resolve-R51SystemModuleManifest $module) -Force
+}
 Add-Type -TypeDefinition @'
 using System;using System.Runtime.InteropServices;using System.ComponentModel;using System.Threading;
 public static class R51ReadClock {

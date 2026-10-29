@@ -1,6 +1,6 @@
 {
   "schema": "qf.r51.windows-r2-readonly-ps51-ci-source.v1",
-  "state": "R2_SOURCE_CANDIDATE_PENDING_HIGH_REVIEW_AND_TARGET_NATIVE",
+  "state": "R2M1_MODULE_LAYOUT_CANDIDATE_NOT_ADOPTED",
   "files": [
     {
       "path": "inspect_windows.ps1",
@@ -9,47 +9,58 @@
     },
     {
       "path": "read_only.ps1",
-      "bytes": 15861,
-      "sha256": "fdfea8ca003ad6913f8e31017e563c9336b2e810b11ad817cf8c82da0a0c32a8"
+      "bytes": 17302,
+      "sha256": "2cbf95fa50e74b2f7c23b57f466231594348c63bb2f3011c12890773038477a2"
     },
     {
       "path": "read_prepared_host.ps1",
-      "bytes": 6574,
-      "sha256": "5e9d58572283307fb37ecefe52f75304013e2e0af0a349d366f1f726c8fc4d21"
+      "bytes": 7972,
+      "sha256": "9f5b70626b72e43b33f7ccb78a7d889f497c99c3ba9bb71cd93047bc955532c9"
     },
     {
       "path": "bootstrap.ps1",
-      "bytes": 53101,
-      "sha256": "491b58a806611b90cbbb0a0ad031e84ffb53456d473ba7ac803d5e59a3943d48"
+      "bytes": 54986,
+      "sha256": "f88694a8080e64e6e9edd648533b280a9f58716e09bad548399320dc4455b8d5"
     },
     {
       "path": "owner_loader.ps1",
-      "bytes": 1833,
-      "sha256": "f9dcca364bd8e0abcbfec8e4eb122d4f77df84d6f2ce756338b7e5ec9752096f"
+      "bytes": 1835,
+      "sha256": "3008b0a868bb291aa7dffed36ac0f177eb47849bba686ab91e8d311a2ba9ea6b"
     },
     {
       "path": "windows_readonly_precheck.ps1",
-      "bytes": 8117,
-      "sha256": "82e1d5c87edb3f2f35024fab47cd6eeb3d3297a4d2406025306e058b94d7ae56"
+      "bytes": 9445,
+      "sha256": "5f9464e7fac7ebea40788e5415b8881820674c6f9c9d5021a9555f718a97201b"
     },
     {
       "path": "sample_firewall_metadata.ps1",
-      "bytes": 4357,
-      "sha256": "f623478a02818ba7a3ed1d75499f3de3e932445ced6c86c3296f14b7c1d57640"
+      "bytes": 5690,
+      "sha256": "6d68b20e2d6c550907e14d3a730aa1ecae1d69fedef2c562f802bc95d8a7274b"
+    },
+    {
+      "path": "system_module_resolver.ps1",
+      "bytes": 7105,
+      "sha256": "2f4d2fbf53398919f0e8c0eca4dc6c9f7388346dcb35cb68085a2f489e8e3cdc"
+    },
+    {
+      "path": "sample_system_module_metadata.ps1",
+      "bytes": 4134,
+      "sha256": "de98e36234075d591b2a56fb8ce1f6fd4601f7c79a8e0d432c966f46d7812cec"
     },
     {
       "path": "test_windows_readonly.ps1",
-      "bytes": 16276,
-      "sha256": "a9a060ba9a467e34075071846980c590f2d9c8f20c30019f91455996d85f823c"
+      "bytes": 17294,
+      "sha256": "634493b5a8a1b2a87d9200b7f230253f869ec08b3d89daaf0707b623154b17e1"
     }
   ],
   "entry": "test_windows_readonly.ps1",
-  "expected_pure_cases": 58,
-  "expected_ast_inputs": 8,
+  "expected_pure_cases": 63,
+  "expected_ast_inputs": 10,
   "expected_csharp_compiles": 3,
-  "additional_gate": "Resolve all captured source module-qualified literal CommandInfo against fixed system module manifests and verify DISM ScratchDirectory metadata; no operation invoked",
-  "runtime_tests": "NOT_YET_RUN_THIS_CORRECTED_SOURCE",
+  "additional_scope": "Fixed system module path/ACL/metadata selection. No installation/feature/account/service/FW/signer operation invoked.",
+  "actual_system_layout_evidence": "PR109064701 server26100:LocalAccounts1.0.0.0 versioned manifest, Dism/NetSecurity flat; full log17023/39afb3f7",
+  "prior_failure": "PR109922c flatLocalAccounts manifest path absent;13269/6c553fee preserved",
+  "runtime": "NOT_RUN_THIS_SOURCE",
   "target_native_install_firewall_acl_ssh_signing": "NOT_RUN",
-  "required_env": "R51_MANIFEST_SHA256 pinned to this whole manifest",
-  "superseded_cut": "ps-final-ci-candidate cfc512/aebdc5 static known Where/ForEach module error; preserved and NOT CI-rerun"
+  "resolver": "Shared source captured SHA;PSHOME Modules and fixedProgramFiles WindowsPowerShell Modules only;no userPSModulePath expansion;freeze selected absolute path/SHA once per process"
 }

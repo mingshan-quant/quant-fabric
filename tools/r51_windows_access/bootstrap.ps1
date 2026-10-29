@@ -6,14 +6,14 @@ $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 Set-StrictMode -Version Latest
 $Root='C:\ProgramData\QuantFabricR51'
-$Stage='D:\qf_thin\handoff\r51-windows-access-r2'
+$Stage='D:\qf_thin\handoff\r51-windows-access-r2m1'
 $OriginalSid='S-1-5-21-1699619911-1929483567-3757661427-1001'
 $Mini='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH+Sc5pAjg99chhYdzckU19VEuna35URFgZENxJS5r9p'
 $MiniFp='SHA256:So8U6mn/FbvXHdjHu2ixkXhdNXtAzQ0y5LVv4GRNsDI'
 $Sshd='C:\Windows\System32\OpenSSH\sshd.exe'
 $Keygen='C:\Windows\System32\OpenSSH\ssh-keygen.exe'
 $Config='C:\ProgramData\ssh\sshd_config'
-$WrapperPin='fdfea8ca003ad6913f8e31017e563c9336b2e810b11ad817cf8c82da0a0c32a8'
+$WrapperPin='2cbf95fa50e74b2f7c23b57f466231594348c63bb2f3011c12890773038477a2'
 $ConfigPin='b53b1882dc8ac834cab770d4476a3e320cb90f810539693c6f537e11710e8511'
 $script:R=$null
 $script:ReceiptPin=$null
@@ -35,9 +35,23 @@ foreach($m in @(Microsoft.PowerShell.Core\Get-Module -All)){
  if(-not ($path.StartsWith($PSHOME+'\Modules\',[StringComparison]::OrdinalIgnoreCase) -or
    $path.StartsWith('C:\Program Files\WindowsPowerShell\Modules\',[StringComparison]::OrdinalIgnoreCase))){throw 'LOADED_MODULE_OUTSIDE_SYSTEM_ROOT'}
 }
+$resolverPath=$(if([IO.File]::Exists($Root+'\system_module_resolver.ps1')){$Root+'\system_module_resolver.ps1'}else{$Stage+'\system_module_resolver.ps1'})
+$resolverFile=[IO.File]::Open($resolverPath,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+try{
+ if($resolverFile.Length -le 0 -or $resolverFile.Length -gt 20000){throw 'RESOLVER_SOURCE_BOUND'}
+ $resolverRaw=[Array]::CreateInstance([byte],[int]$resolverFile.Length);$resolverOffset=0
+ while($resolverOffset -lt $resolverRaw.Length){$n=$resolverFile.Read($resolverRaw,$resolverOffset,$resolverRaw.Length-$resolverOffset);if($n -le 0){throw 'RESOLVER_SOURCE_SHORT'};$resolverOffset+=$n}
+}finally{$resolverFile.Dispose()}
+$resolverHash=[Security.Cryptography.SHA256]::Create()
+try{$resolverDigest=([BitConverter]::ToString($resolverHash.ComputeHash($resolverRaw))).Replace('-','').ToLowerInvariant()}finally{$resolverHash.Dispose()}
+if($resolverDigest -cne '2f4d2fbf53398919f0e8c0eca4dc6c9f7388346dcb35cb68085a2f489e8e3cdc'){throw 'FIXED_SYSTEM_RESOLVER_CHANGED'}
+. ([scriptblock]::Create(([Text.UTF8Encoding]::new($false,$true)).GetString($resolverRaw)))
+foreach($name in @('Assert-R51SystemSourcePath','Read-R51SystemManifest','Select-R51SystemModuleCandidate','Resolve-R51SystemModuleManifest')){
+ if($null -ne $ExecutionContext.SessionState.InvokeCommand.GetCommand($name,[Management.Automation.CommandTypes]::Alias)){throw 'SYSTEM_RESOLVER_ALIAS_SHADOW'}
+}
 foreach($module in @('Microsoft.PowerShell.Utility','Microsoft.PowerShell.Management','Microsoft.PowerShell.Security',
  'CimCmdlets','NetSecurity','NetTCPIP','NetConnection','Microsoft.PowerShell.LocalAccounts','Dism')){
- Microsoft.PowerShell.Core\Import-Module ($PSHOME+'\Modules\'+$module+'\'+$module+'.psd1') -Force
+ Microsoft.PowerShell.Core\Import-Module (Resolve-R51SystemModuleManifest $module) -Force
 }
 foreach($m in @(Microsoft.PowerShell.Core\Get-Module -All)){
  $path=[IO.Path]::GetFullPath([string]$m.Path)
@@ -468,7 +482,7 @@ function Apply {
         service_before_absent=$true;capability_started=$false;enable_completion_confirmed=$true;native_tool_unconfirmed=$false;
         public_before=@{enabled=[string]$before.Enabled;default_in=[string]$before.DefaultInboundAction;default_out=[string]$before.DefaultOutboundAction;allow_local=[string]$before.AllowLocalFirewallRules};
         matching_allows_before=(MatchingAllows);project_acl_before=@{};project_acl_after=@{};effective_policy='';
-        execution_policy_before=$policy;
+        execution_policy_before=$policy;system_module_manifests=$script:R51ResolvedSystemModules;
         host_public='';access_started_at='';access_expires_at='';counter_start=0;counter_end=0;boot_identity='';
         installer_sha256=(Hash $InstallerBytes);public_profile_retained_enabled=$false}
     SaveReceipt
@@ -500,6 +514,7 @@ function Apply {
     $admins=@(Microsoft.PowerShell.LocalAccounts\Get-LocalGroup -SID ([Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')))
     Need ($admins.Count -eq 1 -and -not [R51Native]::IsLocalMemberSid($admins[0].Name,$u.SID.Value)) 'ACCOUNT_IS_ADMIN_OR_MEMBERSHIP_UNKNOWN'
     SetControl $Root $true
+    SetControl ($Root+'\system_module_resolver.ps1') $false
     DenyProjectWrite 'D:\qf_thin' $true
     DenyProjectWrite 'D:\qf_thin\handoff' $true
     DenyProjectWrite 'D:\qf_thin\handoff\R46_PREFLIGHT_20261028.json' $false
@@ -716,6 +731,11 @@ public static class R51Native {
 }
 '@
     $script:DirHandle=[R51Native]::HoldDirectory($Root)
+    if([IO.File]::Exists($Root+'\system_module_resolver.ps1')){
+        Trusted ($Root+'\system_module_resolver.ps1') $false
+        Need ((Hash (ReadBytes ($Root+'\system_module_resolver.ps1') 20000)) -ceq $resolverDigest) 'INSTALLED_RESOLVER_SOURCE_CHANGED'
+    }else{WriteControl ($Root+'\system_module_resolver.ps1') $resolverRaw $false}
+
     if($Mode -ceq 'Apply'){
         if([IO.File]::Exists($Root+'\bootstrap.ps1')){
             Trusted ($Root+'\bootstrap.ps1') $false

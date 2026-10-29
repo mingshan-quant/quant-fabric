@@ -7,7 +7,7 @@ $env:PATH='C:\Windows\System32';$env:ComSpec='C:\Windows\System32\cmd.exe'
 if(-not (@([Environment]::GetCommandLineArgs()) -icontains '-NoProfile') -or
  -not (@([Environment]::GetCommandLineArgs()) -icontains '-NonInteractive')){throw 'CLEAN_CHILD_FLAGS_REQUIRED'}
 $mode='Apply' # Change only to Recover after Main inspects the retained receipt.
-$path='D:\qf_thin\handoff\r51-windows-access-r2\bootstrap.ps1'
+$path='D:\qf_thin\handoff\r51-windows-access-r2m1\bootstrap.ps1'
 try{
  $s=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
  try{
@@ -17,7 +17,7 @@ try{
  }finally{$s.Dispose()}
  $h=[Security.Cryptography.SHA256]::Create()
  try{$digest=([BitConverter]::ToString($h.ComputeHash($raw))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}
- if($digest -cne '491b58a806611b90cbbb0a0ad031e84ffb53456d473ba7ac803d5e59a3943d48'){throw 'REVIEWED_SOURCE_CHANGED'}
+ if($digest -cne 'f88694a8080e64e6e9edd648533b280a9f58716e09bad548399320dc4455b8d5'){throw 'REVIEWED_SOURCE_CHANGED'}
  & ([scriptblock]::Create([Text.Encoding]::UTF8.GetString($raw))) -Mode $mode -InstallerBytes $raw
  if($null -eq (Microsoft.PowerShell.Utility\Get-Variable -Name R51BootstrapExitCode -Scope Global -ErrorAction SilentlyContinue)){throw 'BOOTSTRAP_RESULT_UNKNOWN'}
  exit ([int]$global:R51BootstrapExitCode)
