@@ -50,7 +50,7 @@ class ProjectionTest(unittest.TestCase):
         s["inbox"] = "x" * 3000
         with self.assertRaisesRegex(ValueError, "exceeds_3000"):
             render_current(s)
-        for detail in ("a" * 64, "/Users/synthetic/private", "/opt/private", "/var/lib/private", "/root/private", "PID=123"):
+        for detail in ("a" * 64, "a" * 40, "/Users/synthetic/private", "/opt/private", "/var/lib/private", "/root/private", "PID=123", "received/private.json", "47.239.19.85", "root@host:443"):
             s = snapshot()
             s["inbox"] = detail
             with self.assertRaises(ValueError):
@@ -76,8 +76,9 @@ class ProjectionTest(unittest.TestCase):
             source.write_text(json.dumps(s))
             output = root / "out"
             result = subprocess.run([sys.executable, "-m", "tools.r53_status_projection",
-                str(source), str(output)], capture_output=True, text=True)
+                str(source), str(output)], capture_output=True, text=True, cwd=Path(__file__).resolve().parents[1])
             self.assertNotEqual(result.returncode, 0)
+            self.assertIn("three_narrative_lines_required", result.stderr)
             self.assertFalse(output.exists())
 
     def test_capacity_alert_overflow_and_stale_source_are_explicit(self):
@@ -88,9 +89,27 @@ class ProjectionTest(unittest.TestCase):
             self.assertIn("告警", view)
             self.assertIn("陈旧待核", view)
             self.assertIn("占用者UNKNOWN", view)
+            self.assertIn("超限", view)
         s["plain_lines"] = ["silently overridden"] * 6
         with self.assertRaisesRegex(ValueError, "three_narrative"):
             validate(s)
+    def test_verified_gate_status_changes_only_with_sourced_snapshot(self):
+        s = snapshot()
+        s["capacity"] = {"results": 10, "transports": 10, "bytes": 1000}
+        s["capacity_7d"] = {"state": "VERIFIED", "source": "synthetic adoption proof"}
+        s["cloud_evidence"] = {"state": "VERIFIED", "source": "synthetic environment proof"}
+        for view in (render_current(s), render_report(s), json.dumps(render_board(s), ensure_ascii=False)):
+            self.assertIn("门槛已验", view)
+            self.assertNotIn("七天容量未验", view)
+        s["capacity_7d"]["source"] = "UNKNOWN"
+        with self.assertRaisesRegex(ValueError, "sourced_gate_fact_required"):
+            render_current(s)
+    def test_large_report_or_board_fails_without_truncation(self):
+        s = snapshot();s["before_after"] = [["large", "x" * 50001, "UNKNOWN"]]
+        with self.assertRaisesRegex(ValueError, "report_exceeds"):
+            render_report(s)
+        with self.assertRaisesRegex(ValueError, "board_exceeds"):
+            render_board(s)
 
 
 if __name__ == "__main__":

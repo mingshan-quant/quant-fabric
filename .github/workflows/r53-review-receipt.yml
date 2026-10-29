@@ -28,6 +28,9 @@ jobs:
           CHECKER_SHA: ${{ vars.R53_REVIEW_GATE_SHA256 }}
           EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_REPOSITORY: ${{ github.event.pull_request.base.repo.full_name }}
+          GH_READ_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
@@ -35,6 +38,16 @@ jobs:
           [[ "$CHECKER_SHA" =~ ^[0-9a-f]{64}$ ]]
           [[ "$EXPECTED_BASE" =~ ^[0-9a-f]{40}$ ]]
           [[ "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ ]]
+          python3 -I -B -S - <<'PY'
+          import json, os, urllib.request
+          assert os.environ['BASE_REF'] == 'main'
+          assert os.environ['BASE_REPOSITORY'] == 'aba415319ming/quant-fabric'
+          url = 'https://api.github.com/repos/aba415319ming/quant-fabric/git/ref/heads/main'
+          request = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + os.environ['GH_READ_TOKEN'], 'Accept': 'application/vnd.github+json'})
+          with urllib.request.urlopen(request, timeout=15) as response:
+              current = json.loads(response.read(65537))
+          assert current['object']['sha'] == os.environ['EXPECTED_BASE'], 'PR_BASE_TIP_CHANGED_REVIEW_REQUIRED'
+          PY
           gate="$RUNNER_TEMP/r53-frozen-gate.py"
           git show "${CONTROL_REF}:tools/r53_review_receipt_gate.py" > "$gate"
           printf '%s  %s\n' "$CHECKER_SHA" "$gate" | sha256sum --check --strict

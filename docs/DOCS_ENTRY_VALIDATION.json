@@ -65,9 +65,9 @@
   ],
   "files": [
     {
-      "bytes": 11586,
+      "bytes": 11874,
       "path": "SOP.md",
-      "sha256": "9ba98a682479a65dc0592fb85d95a5c8987bb1ef2275b2a2bee4810fda52296f"
+      "sha256": "435fb0103bdb0c7d19ed480f62e2eef4a03bc89443ad63ede87d02d292f9d68a"
     },
     {
       "bytes": 866,
@@ -130,29 +130,29 @@
       "sha256": "82185ba4330021e086da524b4017f149c549c4cf8a2c82cf1f2c3fcf6e48a869"
     },
     {
-      "bytes": 31829,
+      "bytes": 32247,
       "path": "tools/validate_current_entry.py",
-      "sha256": "cd1cb2b7c414ef83353edf679938f7fa642e58f7ec6bf4bb7619ef465087a1da"
+      "sha256": "166cfdb0c9ebe3140ebbd1a93d81de13a05b418e16ef790d946451e9c2285762"
     },
     {
-      "bytes": 5629,
+      "bytes": 5732,
       "path": "tests/test_entry_contract.py",
-      "sha256": "ea4aee19c70b70f58a9eeaf251c1d646af27ded1477801f780f6ff3aa91d6992"
+      "sha256": "0c9acf1e0b3536ad275fd43dd21b2d71a6b31a5383fabfd283112c52c9223397"
     },
     {
-      "bytes": 14914,
+      "bytes": 15125,
       "path": "tests/test_r44_entry_contract.py",
-      "sha256": "5dc1df930febaa8886bed880bca9c548c88dfaa4a1b7a352f72ad481ee932c4f"
+      "sha256": "069f24b530318a471c50c1ed1ddf6f9a337477051ab6e379c7250bd4d158b42a"
     },
     {
-      "bytes": 4445,
+      "bytes": 6381,
       "path": "tests/test_r53_entry_docs.py",
-      "sha256": "8524090b16cf736810944a02de112b902a57cf30e81640821794891646fee052"
+      "sha256": "aa67db43cc40d01e849196b328ca603c753abc5f2c5becadb0a70a8369d3f49e"
     },
     {
-      "bytes": 8336,
+      "bytes": 9047,
       "path": "tools/pipeline_diagram.py",
-      "sha256": "61ad7c1a50ccb3a8ab279d8d19257b3cd69a66bf855404823b3165c821f31646"
+      "sha256": "c7652d20a2cd7773c5f4f096f930b7b5b1bd2ef5d0c0bacddd9863855f3f9ecc"
     },
     {
       "bytes": 16555,
@@ -160,9 +160,9 @@
       "sha256": "35d110ce1a51799554276993895b62719c0263852d00423738f8b136023681ac"
     },
     {
-      "bytes": 1877,
+      "bytes": 2060,
       "path": ".github/workflows/entry-contract.yml",
-      "sha256": "c2fa5e7aa46e4d04ab415429fa25e1c3a9c4b53f8576a3dee52baaf3b000e61d"
+      "sha256": "d2701573d8e20e07eae11d4a37aa6e38753cf80d4c79304c762656f81576c02b"
     },
     {
       "bytes": 1766,

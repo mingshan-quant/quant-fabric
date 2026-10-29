@@ -1,6 +1,6 @@
 """R53 C1 offline source checks; never establishes Drive or field adoption."""
 from pathlib import Path
-import importlib.util,json,shutil,tempfile,unittest
+import ast,importlib.util,json,shutil,tempfile,unittest
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('r53_entry',ROOT/'tools/validate_current_entry.py')
 E=importlib.util.module_from_spec(spec);spec.loader.exec_module(E)
@@ -38,6 +38,29 @@ class EntryR53(unittest.TestCase):
    with self.subTest(text=text):self.assertTrue(any(x.startswith('money_boundary:')for x in self.mutate('SOP.md',lambda s:s.replace(text,''))['issues']))
   for text in ('保护214','Google授权','受控在途恢复'):
    with self.subTest(text=text):self.assertTrue(any(x.startswith('preserved_boundary:')for x in self.mutate('SOP.md',lambda s:s.replace(text,''))['issues']))
+ def test_s25_s26_operating_boundaries_are_not_silently_optional(self):
+  for number,clause in ((25,'UTC日界'),(25,'持续管理存量'),(26,'平仓不反向开仓'),(26,'限实际出口IP')):
+   def remove(text):
+    lines=text.splitlines(True);hits=[i for i,line in enumerate(lines)if line.startswith('S'+str(number)+'. ')]
+    self.assertEqual(len(hits),1);self.assertIn(clause,lines[hits[0]])
+    lines[hits[0]]=lines[hits[0]].replace(clause,'');return ''.join(lines)
+   with self.subTest(number=number,clause=clause):
+    self.assertIn('money_boundary:S'+str(number),self.mutate('SOP.md',remove)['issues'])
+ def test_six_restored_old_git_clauses_have_explicit_preservation_checks(self):
+  for number,clause in ((4,'实际能力、授权、采用和签名'),(6,'不复活旧一次性试验帽'),
+     (11,'资金、账户、风控、订单写者、密钥及改变这些边界的规则走完整分证'),
+     (27,'配置原文核收后纳入tools/cloud固定版本'),(32,'不迁214'),
+     (34,'工具等待、平台中断和任务结束据日志分记且未知就写UNKNOWN')):
+   with self.subTest(number=number):
+    self.assertIn(clause,(ROOT/'SOP.md').read_text())
+    self.assertIn('preserved_boundary:S'+str(number),self.mutate('SOP.md',lambda s:s.replace(clause,''))['issues'])
+ def test_archived_legacy_tests_are_named_as_history_in_test_logs(self):
+  for name in ('test_entry_contract.py','test_r44_entry_contract.py'):
+   tree=ast.parse((ROOT/'tests'/name).read_text());header=ast.get_docstring(tree)
+   self.assertIn('HISTORICAL R44',header);self.assertIn('not current acceptance',header)
+   tests=[node.name for node in ast.walk(tree)if isinstance(node,ast.FunctionDef)and node.name.startswith('test_')]
+   self.assertTrue(tests);self.assertTrue(all(name.startswith('test_legacy_')for name in tests))
+   self.assertFalse(any(isinstance(node,ast.ClassDef)and node.name=='CurrentEntries'for node in ast.walk(tree)))
  def test_current_workflow_is_checked_separately_from_historical_fixture(self):
   self.assertIn('r53_current_ci_full_history',self.mutate('.github/workflows/entry-contract.yml',lambda s:s.replace('fetch-depth: 0','fetch-depth: 1'))['issues'])
   self.assertIn('r53_ci_pipeline_tests',self.mutate('.github/workflows/entry-contract.yml',lambda s:s.replace('python3 -I -B tests/test_pipeline_diagram.py -v','true'))['issues'])

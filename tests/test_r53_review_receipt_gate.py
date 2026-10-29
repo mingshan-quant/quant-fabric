@@ -1,7 +1,7 @@
 """Synthetic native events and temporary Git repositories only, not real audit receipts."""
 import copy,importlib.util,json,subprocess,tempfile,unittest
 from pathlib import Path
-spec=importlib.util.spec_from_file_location('gate',(Path(__file__).with_name('review_receipt_gate.py') if Path(__file__).with_name('review_receipt_gate.py').exists() else Path(__file__).resolve().parents[1]/'tools/r53_review_receipt_gate.py'));g=importlib.util.module_from_spec(spec);spec.loader.exec_module(g)
+spec=importlib.util.spec_from_file_location('gate',Path(__file__).resolve().parents[1]/'tools/r53_review_receipt_gate.py');g=importlib.util.module_from_spec(spec);spec.loader.exec_module(g)
 class Gate(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name);self.repo=self.root/'repo';self.repo.mkdir()
@@ -17,7 +17,7 @@ class Gate(unittest.TestCase):
   i={'type':'system','subtype':'init','session_id':'SYNTHETIC-NOT-ACTUAL-REVIEW','model':model,'tools':[],'mcp_servers':[],'permissionMode':'dontAsk','apiKeySource':'none','per_turn_effort_active':True,'fast_mode_state':'off'}
   r={'type':'result','subtype':'success','session_id':i['session_id'],'is_error':False,'terminal_reason':'completed','stop_reason':'end_turn','modelUsage':{model:{'provider':'firstParty','canonicalModel':model}},'fast_mode_state':'off','permission_denials':[],'result':text}
   auth=g.canon({'loggedIn':True,'authMethod':'claude.ai','apiProvider':'firstParty','subscriptionType':'pro'});(self.root/'auth.json').write_bytes(auth)
-  prompt=b'SYNTHETIC INPUT\n'+g.rendered_input(self.repo,m);p={'capture_kind':'main-native-claude-readonly-stream-v1','exit_code':0,'session_id':i['session_id'],'argv':['claude','--model',model,'--effort',effort],'stdin_sha256':g.sha(prompt),'input_manifest_sha256':mh,'fast_mode_disabled':True,'api_fallback':False,'credential_copies':False,'auth_status_snapshot':g.auth_reference(auth)}
+  prompt=b'SYNTHETIC INPUT\n'+g.rendered_input(self.repo,m);p={'capture_kind':'main-native-claude-readonly-stream-v1','exit_code':0,'session_id':i['session_id'],'argv':['claude']+g.fixed_cli(model,effort),'stdin_sha256':g.sha(prompt),'input_manifest_sha256':mh,'fast_mode_disabled':True,'api_fallback':False,'credential_copies':False,'auth_status_snapshot':g.auth_reference(auth)}
   for n,b in [('subject.json',g.canon(m)),('process.json',g.canon(p)),('prompt.txt',prompt),('stream.jsonl',g.canon(i)+g.canon(r))]:
    (self.root/n).write_bytes(b)
   return p,i,r
@@ -108,4 +108,22 @@ class Gate(unittest.TestCase):
  def test_auth_status_reported_api_key_is_rejected(self):
   self.inputs();a=g.decode((self.root/'auth.json').read_bytes());a['apiKeySource']='env'
   with self.assertRaisesRegex(g.Refused,'SUBSCRIPTION_FIRSTPARTY_AUTH_STATUS'):g.auth_reference(g.canon(a))
+ def test_all_business_and_governance_paths_force_high(self):
+  for path in ('core/producer/contract_v1.py','producer/pairing_client_v1.py','adapters/windows/a.py','runtime/a.py','deploy/a.json','governance/git-file-policy.json','CLAUDE.md','tools/validate_current_entry.py','tools/check_repository_budget.py','tools/build_engineering_delivery.py','tools/r44_daily_light_results_assemble.py'):
+   with self.subTest(path=path):self.assertEqual(g.risk_for({path:None},'ordinary'),'high')
+ def test_replace_ref_cannot_change_rendered_or_hashed_bytes(self):
+  oid=self.run_git('rev-parse',self.reviewed+':app.py');fake=subprocess.check_output(['git','-C',str(self.repo),'hash-object','-w','--stdin'],input=b'PRIVATE_REPLACEMENT\n').decode().strip();self.run_git('replace',oid,fake)
+  m=g.snapshot(self.repo,self.base,self.reviewed,self.directory,'ordinary',['config.json']);self.assertEqual(m,self.m)
+  packet=g.rendered_input(self.repo,m);self.assertIn(b'v=2\n',packet);self.assertNotIn(b'PRIVATE_REPLACEMENT',packet)
+ def test_argv_cannot_publish_prompt_or_extra_customization(self):
+  for extra in ('PRIVATE_PROMPT_TEXT','--bare','--fallback-model','--dangerously-skip-permissions','--mcp-config','--settings','--add-dir','x'*129):
+   with self.subTest(extra=extra[:30]):
+    p,i,r=self.inputs();p['argv'].append(extra);(self.root/'process.json').write_bytes(g.canon(p))
+    with self.assertRaisesRegex(g.Refused,'CLI_ARG'):g.extract(self.repo,self.root/'subject.json',self.root/'process.json',self.root/'prompt.txt',self.root/'stream.jsonl',self.repo/self.directory,self.pin,auth_status=self.root/'auth.json')
+ def test_process_cannot_smuggle_private_prompt_in_unknown_field(self):
+  p,i,r=self.inputs();p['private_prompt']='PRIVATE_SENTINEL';(self.root/'process.json').write_bytes(g.canon(p))
+  with self.assertRaisesRegex(g.Refused,'PROCESS_PRIVATE_OR_UNKNOWN_FIELD'):g.extract(self.repo,self.root/'subject.json',self.root/'process.json',self.root/'prompt.txt',self.root/'stream.jsonl',self.repo/self.directory,self.pin,auth_status=self.root/'auth.json')
+ def test_release_head_must_be_checked_out(self):
+  self.extract()
+  with self.assertRaisesRegex(g.Refused,'CHECKED_OUT_HEAD_MISMATCH'):g.check_source(self.repo,self.m,self.base)
 if __name__=='__main__':unittest.main()

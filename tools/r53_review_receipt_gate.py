@@ -10,8 +10,10 @@ SCHEMA='qf.r53.native-review-subject.v1'
 NAMES=('INPUT_SOURCES.json','process.json','native-init.json','native-result-meta.json','final.md','review-receipt.json')
 MODELS={'ordinary':('claude-sonnet-5-5','medium'),'high':('claude-opus-5-5','high')}
 REQUIRED_DEPENDENCIES={'AGENTS.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md','docs/ENTRY_SOURCE_INDEX.json'}
-HIGH_EXACT={'AGENTS.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md'}
-HIGH_PREFIX=('.github/','executor/','runtime/hub/','tools/root_ops/','tools/r51_','tools/r53_')
+HIGH_EXACT={'AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md',
+ 'tools/validate_current_entry.py','tools/check_repository_budget.py','tools/build_engineering_delivery.py'}
+HIGH_PREFIX=('.github/','executor/','producer/','core/','adapters/','runtime/',
+ 'deploy/','governance/','tools/')
 class Refused(ValueError):pass
 def need(ok,why):
  if not ok:raise Refused(why)
@@ -35,8 +37,10 @@ def write_new(p,b):
  fd=os.open(str(p),os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
  with os.fdopen(fd,'wb')as f:f.write(b);f.flush();os.fsync(f.fileno())
 def safe(p):return isinstance(p,str)and p and not p.startswith('/')and all(x not in ('','.','..')for x in p.split('/'))and'\x00'not in p
+def git_environment():
+ return dict(os.environ,GIT_OPTIONAL_LOCKS='0',GIT_NO_REPLACE_OBJECTS='1',GIT_CONFIG_NOSYSTEM='1',GIT_CONFIG_GLOBAL=os.devnull)
 def git(repo,*args):
- r=subprocess.run(['git','-c','core.fsmonitor=false','-C',str(repo),*args],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60,env=dict(os.environ,GIT_OPTIONAL_LOCKS='0',GIT_CONFIG_NOSYSTEM='1',GIT_CONFIG_GLOBAL=os.devnull))
+ r=subprocess.run(['git','--no-replace-objects','-c','core.fsmonitor=false','-C',str(repo),*args],stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60,env=git_environment())
  need(r.returncode==0,'GIT_READ_FAILED');return r.stdout
 def commit(repo,ref):
  need(ref=='HEAD'or re.fullmatch('[0-9a-f]{40}',ref)is not None,'COMMIT_LITERAL_REQUIRED')
@@ -54,16 +58,17 @@ def tree(repo,ref,excluded):
   rows[name]={'mode':mode,'git_blob':oid}
  need(len(rows)<=20000,'TRACKED_FILE_COUNT_CAP')
  # One persistent cat-file process; hash every tracked blob, including unchanged configs.
- proc=subprocess.Popen(['git','-C',str(repo),'cat-file','--batch'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+ proc=subprocess.Popen(['git','--no-replace-objects','-c','core.fsmonitor=false','-C',str(repo),'cat-file','--batch'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=git_environment())
  try:
   total=0
   for name in sorted(rows):
    proc.stdin.write((rows[name]['git_blob']+'\n').encode());proc.stdin.flush()
-   header=proc.stdout.readline(256).decode().strip().split();need(len(header)==3 and header[1]=='blob','GIT_BLOB_HEADER')
+   header=proc.stdout.readline(256).decode().strip().split();need(len(header)==3 and header[0]==rows[name]['git_blob']and header[1]=='blob','GIT_BLOB_HEADER')
    n=int(header[2]);need(0<=n<=33554432,'BLOB_SIZE_CAP');total+=n;need(total<=1073741824,'TREE_BYTES_CAP')
-   h=hashlib.sha256();left=n
+   h=hashlib.sha256();identity=hashlib.sha1(('blob '+str(n)+'\x00').encode());left=n
    while left:
-    b=proc.stdout.read(min(left,1048576));need(bool(b),'GIT_BLOB_TRUNCATED');left-=len(b);h.update(b)
+    b=proc.stdout.read(min(left,1048576));need(bool(b),'GIT_BLOB_TRUNCATED');left-=len(b);h.update(b);identity.update(b)
+   need(identity.hexdigest()==rows[name]['git_blob'],'GIT_BLOB_IDENTITY_MISMATCH')
    need(proc.stdout.read(1)==b'\n','GIT_BLOB_TRAILER');rows[name].update(bytes=n,sha256=h.hexdigest())
   proc.stdin.close();need(proc.wait(timeout=5)==0,'GIT_CATFILE_EXIT')
  finally:
@@ -82,6 +87,7 @@ def snapshot(repo,base,reviewed,directory,risk,dependencies=(),artifacts=None):
  return {'schema':SCHEMA,'base_commit':base,'reviewed_commit':reviewed,'receipt_dir':directory,'risk':risk_for(delta,risk),'base_tree':tree_pin(a),'source_tree':tree_pin(b),'changes':delta,'dependencies':{p:b[p]for p in sorted(set(dependencies))},'artifact_entries':artifacts or{},'scope':'all tracked files including unchanged configuration; exact six receipt files alone excluded'}
 def check_source(repo,m,head):
  need(m.get('schema')==SCHEMA,'MANIFEST_SCHEMA');excluded=proof_paths(m['receipt_dir']);head=commit(repo,head)
+ need(commit(repo,'HEAD')==head,'CHECKED_OUT_HEAD_MISMATCH')
  git(repo,'merge-base','--is-ancestor',m['reviewed_commit'],head)
  wanted=snapshot(repo,m['base_commit'],m['reviewed_commit'],m['receipt_dir'],m['risk'],m['dependencies'],m['artifact_entries'])
  need(wanted==m,'SUBJECT_MANIFEST_MISMATCH')
@@ -117,7 +123,7 @@ def verdict(text,subject_sha):
  need(len(text.encode())>=200 and len(text.split())>=25,'RAW_FINAL_TOO_SHORT_NOT_REVIEW')
  lines=[x.strip()for x in text.splitlines()if x.strip()]
  need(bool(lines)and re.fullmatch(r'#{0,3}\s*Verdict:\s*\*{0,2}GO\*{0,2}',lines[0])is not None,'NATIVE_FINAL_NOT_UNCONDITIONAL_GO')
- need(re.findall(r'(?m)^INPUT_SOURCES.json SHA256: ([0-9a-f]{64})\s*$',text)==[subject_sha],'FINAL_SUBJECT_BINDING')
+ need(re.findall(r'(?m)^INPUT_SOURCES\.json SHA256: ([0-9a-f]{64})\s*$',text)==[subject_sha],'FINAL_SUBJECT_BINDING')
  need(re.findall(r'(?m)^Blockers: ([0-9]+)\s*$',text)==['0'],'BLOCKERS_NOT_ZERO')
  need(lines[-2:]==['INPUT_SOURCES.json SHA256: '+subject_sha,'Blockers: 0'],'FINAL_REQUIRED_TAIL')
 def flag(argv,name):
@@ -126,6 +132,21 @@ def flag(argv,name):
   if x==name:need(i+1<len(argv),'CLI_FLAG_VALUE');vals.append(argv[i+1])
   elif x.startswith(name+'='):vals.append(x.split('=',1)[1])
  need(len(vals)==1,'EXACT_CLI_FLAG_'+name);return vals[0]
+def fixed_cli(model,effort):
+ return ['--safe-mode','--restricted','--tools','','--strict-mcp-config',
+  '--setting-sources','','--no-chrome','--disable-slash-commands',
+  '--no-session-persistence','--permission-mode','dontAsk','--permission-prompts','none',
+  '--model',model,'--effort',effort,'--output-format','stream-json','--verbose','--include-hook-events','-p']
+def checked_argv(argv,model,effort,init):
+ need(all(len(x.encode())<=128 for x in argv),'CLI_ARGUMENT_BYTES')
+ if argv[:2]==['/usr/bin/sandbox-exec','-f']:
+  need(len(argv)>4 and isinstance(init.get('cwd'),str)and argv[2]==init['cwd']+'/sandbox-profile.sb','FIXED_SANDBOX_PROFILE_ARGUMENT')
+  argv=argv[3:]
+ need(argv[:1]in(['claude'],['/Users/macmini/.local/bin/claude'])and argv[1:]==fixed_cli(model,effort),'CLI_ARGV_NOT_FIXED_READONLY_STDIN')
+PROCESS_KEYS={'capture_kind','exit_code','session_id','argv','input_manifest_sha256','stdin_sha256',
+ 'fast_mode_disabled','api_fallback','credential_copies','auth_status_snapshot',
+ 'private_stream_sha256','private_stream_bytes','final_sha256','init_sha256','result_meta_sha256',
+ 'started_utc','finished_utc','source_unchanged','timeout_seconds','reviewed_commit','requested_model','requested_effort'}
 def metadata_only(value):
  if isinstance(value,dict):
   for key,item in value.items():
@@ -152,12 +173,21 @@ def auth_check(ref):
 def native(m,p,i,r,text,subject_sha):
  metadata_only(i);metadata_only(r)
  model,effort=MODELS[m['risk']]
+ need(set(p)<=PROCESS_KEYS,'PROCESS_PRIVATE_OR_UNKNOWN_FIELD')
  need(p.get('capture_kind')=='main-native-claude-readonly-stream-v1'and p.get('exit_code')==0,'NATIVE_PROCESS_RECEIPT')
  need(p.get('input_manifest_sha256')==subject_sha,'PROCESS_SUBJECT_BINDING')
  need(p.get('fast_mode_disabled')is True and p.get('api_fallback')is False and p.get('credential_copies')is False,'PROCESS_FAST_API_CREDENTIAL_POLICY')
  auth_check(p.get('auth_status_snapshot'))
  need(isinstance(p.get('argv'),list)and all(isinstance(x,str)for x in p['argv']),'ARGV')
  need(flag(p['argv'],'--model')==model and flag(p['argv'],'--effort')==effort,'MODEL_OR_EFFORT_REQUEST')
+ checked_argv(p['argv'],model,effort,i)
+ for k in ('started_utc','finished_utc'):
+  if k in p:need(isinstance(p[k],str)and len(p[k])<=40 and datetime.datetime.fromisoformat(p[k].replace('Z','+00:00')).utcoffset()is not None,'PROCESS_TIME')
+ if 'requested_model'in p:need(p['requested_model']==model,'PROCESS_REQUESTED_MODEL')
+ if 'requested_effort'in p:need(p['requested_effort']==effort,'PROCESS_REQUESTED_EFFORT')
+ if 'reviewed_commit'in p:need(p['reviewed_commit']==m['reviewed_commit'],'PROCESS_REVIEWED_COMMIT')
+ if 'source_unchanged'in p:need(p['source_unchanged']is True,'PROCESS_SOURCE_CHANGED')
+ if 'timeout_seconds'in p:need(type(p['timeout_seconds'])is int and 0<p['timeout_seconds']<=1200,'PROCESS_TIMEOUT')
  need(i.get('type')=='system'and i.get('subtype')=='init'and i.get('model')==model,'NATIVE_INIT_MODEL')
  need(i.get('tools')==[]and i.get('mcp_servers')==[]and i.get('permissionMode')=='dontAsk'and 'apiKeySource'in i and i.get('apiKeySource')in(None,'none')and i.get('per_turn_effort_active')is True,'READONLY_NATIVE_INIT')
  need(i.get('fast_mode_state')=='off'and r.get('fast_mode_state')=='off','NATIVE_FAST_MODE_NOT_OFF')
@@ -188,7 +218,7 @@ def verify(repo,directory,expected,head='HEAD',artifact_root=None,expected_base=
   if parent==repo:break
   need(not parent.is_symlink(),'PROOF_SYMLINK_PARENT')
  need({x.name for x in d.iterdir()}==set(NAMES),'EXACT_SMALL_PROOF_SET')
- for name in NAMES:need((d/name).lstat().st_size<=50000,'SMALL_GIT_PROOF_FILE_CAP')
+ for name in NAMES:need((d/name).lstat().st_size<=(32768 if name.endswith('.md')else 50000),'SMALL_GIT_PROOF_FILE_CAP')
  raw=read(d/'INPUT_SOURCES.json');m=decode(raw);need(raw==canon(m)and m.get('receipt_dir')==rel,'CANONICAL_MANIFEST_AND_DIRECTORY');h=sha(raw)
  p=decode(read(d/'process.json'));i=decode(read(d/'native-init.json'));r=decode(read(d/'native-result-meta.json'));text=read(d/'final.md',131072).decode()
  need(expected_base is not None and m['base_commit']==commit(repo,expected_base),'EXTERNAL_EXPECTED_BASE_REQUIRED_OR_MISMATCH')
@@ -218,7 +248,7 @@ def extract(repo,manifest,process,prompt,stream,dest,expected,auth_status=None):
  p=dict(p,private_stream_sha256=sha(sb),private_stream_bytes=len(sb),final_sha256=sha(text.encode()),init_sha256=sha(canon(i)),result_meta_sha256=sha(canon(r)))
  native(m,p,i,r,text,h);d=Path(dest);d.mkdir(mode=0o700,parents=True,exist_ok=False)
  data={'INPUT_SOURCES.json':raw,'process.json':canon(p),'native-init.json':canon(i),'native-result-meta.json':canon(r),'final.md':text.encode()}
- need(all(len(b)<=50000 for b in data.values()),'SMALL_GIT_PROOF_FILE_CAP')
+ need(all(len(b)<=(32768 if n.endswith('.md')else 50000)for n,b in data.items()),'SMALL_GIT_PROOF_FILE_CAP')
  for n,b in data.items():write_new(d/n,b)
  receipt={'schema':'qf.r53.native-review-receipt.v1','subject_sha256':h,'files':{n:sha(b)for n,b in data.items()},'extractor_sha256':expected,'review_only_not_deploy_permission':True};write_new(d/'review-receipt.json',canon(receipt))
  return {'state':'EXTRACTED_NATIVE_FINAL_ONLY_FULL_STREAM_REMAINS_PRIVATE','subject_sha256':h,'output':str(d)}

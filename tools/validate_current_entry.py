@@ -335,9 +335,9 @@ def validate(root,check_record=True):
         if len(rules)!=37:issues.append('r53_rule_count')
         by_id=dict(rules)
         if '不得跨源等同'not in by_id[7]or'sequence=trade_id'in by_id[7]:issues.append('feedback_identity_cross_source')
-        for number,needles in {16:('真钱默认关闭','不读取交易密钥'),23:('1倍','50USDT'),25:('资本不超500USDT','单策略保证金不超分配资本20%','单币不超40%','单笔不超10%','杠杆不超3倍','本轮另维持1倍且单笔名义不超50USDT','日亏5%','回撤20%'),26:('API禁提现','先查原单')}.items():
+        for number,needles in {16:('真钱默认关闭','不读取交易密钥'),23:('1倍','50USDT'),25:('资本不超500USDT','单策略保证金不超分配资本20%','单币不超40%','单笔不超10%','杠杆不超3倍','本轮另维持1倍且单笔名义不超50USDT','UTC日界','日亏5%','回撤20%','持续管理存量'),26:('API禁提现','先查原单','平仓不反向开仓','限实际出口IP')}.items():
             if any(x not in by_id[number]for x in needles):issues.append('money_boundary:S'+str(number))
-        for number,needles in {3:('保护214','Host','Guard','现役FT'),6:('两次自然触发','受控在途恢复','不人工造批'),8:('lookahead','recursive','同冻结输入','不得签策略包或入L4'),9:('4096条','8192传输','8000000B','80%告警','七天预计净产量余量'),24:('五折walk-forward','双倍成本仍正','lookahead','recursive'),27:('不给私钥','Google授权','只读投影凭证不得扩成发布或命令权限')}.items():
+        for number,needles in {3:('保护214','Host','Guard','现役FT'),4:('实际能力、授权、采用和签名',),6:('两次自然触发','受控在途恢复','不人工造批','不复活旧一次性试验帽'),8:('lookahead','recursive','同冻结输入','不得签策略包或入L4'),9:('4096条','8192传输','8000000B','80%告警','七天预计净产量余量'),11:('资金、账户、风控、订单写者、密钥及改变这些边界的规则走完整分证',),24:('五折walk-forward','双倍成本仍正','lookahead','recursive'),27:('不给私钥','Google授权','只读投影凭证不得扩成发布或命令权限','配置原文核收后纳入tools/cloud固定版本'),32:('不迁214',),34:('工具等待、平台中断和任务结束据日志分记且未知就写UNKNOWN',)}.items():
             if any(x not in by_id[number]for x in needles):issues.append('preserved_boundary:S'+str(number))
     except(ValueError,KeyError):rules=[];issues.append('rules_invalid')
     if '指针切换全文回读前，Drive为规则源、Git为候选'not in texts.get('AGENTS.md','')or'1SR8lu9WQPY_FmWORr02Z9kGjUD7Afavr'not in texts.get('AGENTS.md',''):

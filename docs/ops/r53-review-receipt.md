@@ -36,10 +36,10 @@ extract/verify均要求调用端传入独立冻结checker SHA；不得从当前P
 - review_receipt_gate.py → tools/r53_review_receipt_gate.py
 - test_review_receipt_gate.py → tests/test_r53_review_receipt_gate.py
 - DESIGN.md → docs/ops/r53-review-receipt.md
-- workflow-proposal.patch只新增.github/workflows/r53-review-receipt.yml；不修改原workflow/ROLES。
+- 新增.github/workflows/r53-review-receipt.yml，entry-contract同时运行当前门禁测试；ROLES原文不改。
 - docs/ops/r53-review-pointer.json由Main在审前创建真实receipt_dir并入被审source，故指针也受根digest和diff审查；不是豁免文件。
 
-至多4实现/文档路径＋1实际指针＋6small证据=11路径；原单件/根导航/总路径预算均不放宽，实际PR还须总预算核。此目录未commit/push/配置CI。
+至多4实现/文档路径＋1实际指针＋6small证据=11路径；原单件/根导航/总路径预算均不放宽，实际PR还须总预算核。本合同描述源码候选；实际生效须原生审查GO、发布、固定控制变量及回读，不能从文件存在推断采用。
 
 风险前缀只是待审政策下限，不能机械证明业务实际风险分类已完整；Main仍须按实际资金/账户/身份/订单/密钥等影响在审前升级风险。不得把声明ordinary当降低已知高风险的依据，具体分类表也属首次Opus冻结对象。
 
@@ -50,4 +50,12 @@ extract/verify均要求调用端传入独立冻结checker SHA；不得从当前P
 
 新增必需本机私有输入--auth-status，取同次原生claude auth status的未修改原始JSON。extract和verify-release都核其完整原字节SHA256与process.auth_status_snapshot一致；只把source、SHA及loggedIn/authMethod/apiProvider/subscriptionType四个公共字段带入Git。要求claude.ai、firstParty、已登录且订阅pro/max/team/enterprise；本轮实收来源是pro。CLI 2.1.308的auth status不提供apiKeySource；不补造该字段，原生init必须独立明确无API key来源。若auth status实际带该字段且为API来源，亦拒绝。原始auth快照不进入六件Git证据，不复制邮件、组织或凭证。CI只能核所保存安全字段与引用hash，不会取得/认证私有auth快照；本机发布另核原字节。此层仍是工程来源声明，不冒Claude平台签名或当前登录身份无法伪造。
 
-verify-release新增--auth-status，三份私有输入(prompt/stream/auth-status)缺一拒绝。原生final与metadata从stream原样提取，不能为旧审查补字段或补footer。r1仅synthetic临时Git fixture正常/-O各25项通过，真实独审与部署均未进行。
+verify-release新增--auth-status，三份私有输入(prompt/stream/auth-status)缺一拒绝。原生final与metadata从stream原样提取，不能为旧审查补字段或补footer。原r1的25项和本轮实际测试日志分别保留；不能把历史通过冒作修改后通过，采用前核本次固定源的真实回执。
+
+## 实际调用与发布范围
+
+argv只接受固定只读CLI flags与枚举值，指令仅走stdin；不允许位置指令、bare、fallback、MCP自定义配置、settings或扩目录。safe-mode、restricted、tools空、strict-mcp及空setting-sources禁用定制，原生init仍须独立核tools/MCP空与无API来源；Fast与firstParty在原生init/result再核。外层sandbox仅允许与init.cwd相同目录的固定sandbox-profile.sb，不复制任意启动参数；过程回执拒绝未知字段。
+
+Git读取统一禁replace引用，并逐blob核Git对象SHA-1及内容SHA256；verify-release必须在实际打tag/采用的main提交上运行，HEAD须等于调用端指定head。PR检查还核base等于当前main tip；Main合并前重核base，合并后对真实树再次执行同一发布检查。source-only回执不证明构建产物或现场已加载。
+
+业务源码、工具、适配、运行、部署与治理目录均至少Opus/high；普通纯文档/样例若无这些真实影响仍可按Sonnet/medium。新增未知路径仍由Main按实际影响升级，不能用请求ordinary降低已知高风险。

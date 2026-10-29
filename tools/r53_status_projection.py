@@ -14,6 +14,8 @@ import re
 
 CURRENT_LIMIT = 3000
 START_LIMIT = 2000
+REPORT_LIMIT = 50_000
+BOARD_LIMIT = 50_000
 CAPACITY_LIMITS = {"results": 4096, "transports": 8192, "bytes": 8_000_000}
 GIT = "https://github.com/aba415319ming/quant-fabric/blob/main/"
 CURRENT = "https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view"
@@ -52,7 +54,30 @@ def validate(s):
     if (type(s["simulation_slots"]) is not int or s["simulation_slots"] != 1
             or (s["simulation_occupant"] is not None and type(s["simulation_occupant"]) is not str)):
         raise ValueError("single_simulation_slot_required")
+    for key in ("capacity_7d", "cloud_evidence"):
+        value = sourced_fact(s, key)
+        if (set(value) != {"state", "source"} or value["state"] not in ("VERIFIED", "NOT_VERIFIED", "UNKNOWN")
+                or not isinstance(value["source"], str) or not value["source"]
+                or (value["state"] == "VERIFIED" and value["source"] == "UNKNOWN")):
+            raise ValueError("sourced_gate_fact_required")
     return s
+
+
+def sourced_fact(s, key):
+    value = s.get(key, {"state": "UNKNOWN", "source": "UNKNOWN"})
+    if not isinstance(value, dict):
+        raise ValueError("sourced_gate_fact_required")
+    return value
+
+
+def capacity_gate(s):
+    counts = s["capacity"]
+    if any(counts[k] is not None and counts[k] > cap for k, cap in CAPACITY_LIMITS.items()):
+        return "全局容量超限；禁止新上传和生产并发"
+    state = sourced_fact(s, "capacity_7d")["state"]
+    label = {"VERIFIED": "已验", "NOT_VERIFIED": "未验", "UNKNOWN": "UNKNOWN"}[state]
+    ready = state == "VERIFIED" and all(x is not None for x in counts.values())
+    return "七天余量" + label + ("；门槛已验" if ready else "；门槛未通过")
 
 
 def table(rows):
@@ -66,22 +91,22 @@ def render_current(s):
     validate(s)
     n = s["narrative"]
     lines = [f"迁移交付{s['accepted']}/5，业务闭环{s['business_loop']}；{s['window']}。",
-             n["decision"], n["research"], "Hub结果" + _usage(s, "results") + "；七天容量未验不得开启新上传或并发。", n["export"]]
+             n["decision"], n["research"], "Hub结果" + _usage(s, "results") + "；" + capacity_gate(s) + "。", n["export"]]
     source_jst = datetime.fromisoformat(s["source_at"].replace("Z", "+00:00")).astimezone(timezone(timedelta(hours=9)))
     as_of_jst = datetime.fromisoformat(s["as_of"].replace("Z", "+00:00")).astimezone(timezone(timedelta(hours=9)))
     lines.append("日本时间：源" + source_jst.strftime("%m/%d %H:%M") + "，生成" + as_of_jst.strftime("%m/%d %H:%M") + "；版" + s["revision"] + "；" + freshness(s) + "。")
     out = "\n".join(lines) + "\n\n"
-    out += table(s["current_cards"] + [slot_row(s), ["云切片", s["cloud_state"], "环境原证未核不冒采用"]]) + "\n\n"
+    out += table(s["current_cards"] + [slot_row(s), ["七天余量", sourced_fact(s, "capacity_7d")["state"], sourced_fact(s, "capacity_7d")["source"]], ["云切片", s["cloud_state"], sourced_fact(s, "cloud_evidence")["source"]]]) + "\n\n"
     out += "首阻：" + breakpoint_text(s) + "\n"
     out += "下一步：" + s["next_action"] + "\n"
     out += "收件箱：" + s["inbox"] + "\n\n"
     out += f"[原证与Owner原话]({RECORD}) · [唯一入口]({GIT}AGENTS.md) · [工位]({GIT}PIPELINE.md)\n"
     if len(out.encode("utf-8")) > CURRENT_LIMIT:
         raise ValueError("current_exceeds_3000_bytes")
-    if re.search(r"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])", out):
-        raise ValueError("long_hash_in_current_view")
     prose = re.sub(r"https://[^\s)]+", "", out)
-    if re.search(r"(?<![\w/])/(?:Users|opt|var|root|home|private|etc|tmp|proc|sys|Library|Volumes|mnt|srv|data)(?:/|\b)|[A-Za-z]:[\\/]|\bPID\s*[:=]?\s*\d", prose):
+    if re.search(r"(?<![0-9a-f])(?:[0-9a-f]{40}|[0-9a-f]{64})(?![0-9a-f])", prose):
+        raise ValueError("long_hash_in_current_view")
+    if re.search(r"(?<![\w/])/(?:Users|opt|var|root|home|private|etc|tmp|proc|sys|Library|Volumes|mnt|srv|data)(?:/|\b)|[A-Za-z]:[\\/]|\bPID\s*[:=]?\s*\d|\b(?:received|working|runtime|executor|producer|core)/[^\s|]+|\b(?:\d{1,3}\.){3}\d{1,3}\b|\b[\w.-]+@[\w.-]+:\d{1,5}\b", prose):
         raise ValueError("machine_detail_in_current_view")
     return out
 
@@ -90,7 +115,7 @@ def _usage(s, key):
     n, cap = s["capacity"][key], CAPACITY_LIMITS[key]
     if n is None:
         return "UNKNOWN"
-    return f"{n}/{cap}（{100*n/cap:.1f}%）" + (" 告警≥80%" if n >= .8*cap else "")
+    return f"{n}/{cap}（{100*n/cap:.1f}%）" + (" 超限告警" if n > cap else " 告警≥80%" if n >= .8*cap else "")
 
 
 def freshness(s):
@@ -135,6 +160,9 @@ def render_report(s):
         out += name + "\n\n" + table(hub_rows(s) if key == "hub_business" else s[key]) + "\n\n"
     out += "首断点：" + breakpoint_text(s) + "\n\n下一步：" + s["next_action"] + "\n\n"
     out += "原证：\n\n" + "\n".join("- " + x for x in s["sources"]) + "\n"
+    out += "容量门槛：" + capacity_gate(s) + "\n"
+    if len(out.encode("utf-8")) > REPORT_LIMIT:
+        raise ValueError("report_exceeds_50000_bytes")
     return out
 
 
@@ -147,6 +175,11 @@ def render_board(s):
     result["freshness"] = freshness(s)
     result["first_breakpoint"] = breakpoint_text(s)
     result["breakpoint_started_at"] = s["breakpoint_started_at"]
+    result["capacity_7d"] = sourced_fact(s, "capacity_7d")
+    result["cloud_evidence"] = sourced_fact(s, "cloud_evidence")
+    result["capacity_gate"] = capacity_gate(s)
+    if len(json.dumps(result, ensure_ascii=False).encode("utf-8")) > BOARD_LIMIT:
+        raise ValueError("board_exceeds_50000_bytes")
     return result
 
 
@@ -159,6 +192,8 @@ def main():
     # All renderers validate before creating any publication candidate.
     views = {"02.md": render_current(s), "00.md": render_start(),
              "report.md": render_report(s), "board.json": json.dumps(render_board(s), ensure_ascii=False, indent=2) + "\n"}
+    if len(views["board.json"].encode("utf-8")) > BOARD_LIMIT:
+        raise ValueError("board_exceeds_50000_bytes")
     args.out.mkdir(parents=True)
     for name, body in views.items():
         with (args.out / name).open("x", encoding="utf-8", newline="\n") as f:
