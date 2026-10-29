@@ -8,7 +8,7 @@ $ProgressPreference='SilentlyContinue'
 Set-StrictMode -Version Latest
 if($PSVersionTable.PSVersion.Major -ne 5 -or -not [Environment]::Is64BitProcess){throw 'PS51_X64_REQUIRED'}
 $folder=$PSScriptRoot;$asts=@{};$sourceInputs=@();$sourceHandles=@()
-$names=@('inspect_windows.ps1','read_only.ps1','read_prepared_host.ps1','bootstrap.ps1','owner_loader.ps1','windows_readonly_precheck.ps1','test_windows_readonly.ps1')
+$names=@('inspect_windows.ps1','read_only.ps1','read_prepared_host.ps1','bootstrap.ps1','owner_loader.ps1','windows_readonly_precheck.ps1','sample_firewall_metadata.ps1','test_windows_readonly.ps1')
 try{
 $manifestPin=$env:R51_MANIFEST_SHA256
 if($manifestPin -cnotmatch '\A[0-9a-f]{64}\z'){throw 'MANIFEST_PIN_REQUIRED'}
@@ -146,7 +146,7 @@ foreach($ace in $old.DiscretionaryAcl){
 $denied=$false
 try{[void][R51Native]::StopOnlyDescriptor($after,$sid)}catch{if($_.Exception.Message -match 'PREEXISTING_PROJECT_SERVICE_ACE'){$denied=$true}else{throw}}
 if(-not $denied){throw 'STOP_ACE_REAPPLICATION_NOT_REJECTED'};$pass++
-if($pass -ne 47 -or $compiled -ne 3 -or $names.Count -ne 7 -or $resolvedTypes -le 0){throw 'EXPECTED_TEST_COUNTS'}
+if($pass -ne 47 -or $compiled -ne 3 -or $names.Count -ne 8 -or $resolvedTypes -le 0){throw 'EXPECTED_TEST_COUNTS'}
 @{schema='qf.r51.windows-ps51-source-contract-test.v2';passed=$pass;script_parse_count=$names.Count;
     ps_version=$PSVersionTable.PSVersion.ToString();os_version=[Environment]::OSVersion.Version.ToString();
     is64bit=[Environment]::Is64BitProcess;opt='NOT_APPLICABLE_PS51';source_inputs=$sourceInputs;

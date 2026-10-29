@@ -33,7 +33,7 @@ jobs:
       GIT_CONFIG_COUNT: '1'
       GIT_CONFIG_KEY_0: core.autocrlf
       GIT_CONFIG_VALUE_0: 'false'
-      R51_MANIFEST_SHA256: '17e3f72cb9681872b247a56e9355c9e4d3c9926cdbace38e66acb99e27d05295'
+      R51_MANIFEST_SHA256: '3312a2a9b42f63ed09e6dd209019c7dab27564029e275fe929414c4fce107051'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -45,3 +45,7 @@ jobs:
         # cmd's /D host and a fresh PS process avoid user profiles and AutoRun.
         shell: cmd
         run: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoLogo -NoProfile -NonInteractive -File tools\r51_windows_access\test_windows_readonly.ps1
+      - name: Observe existing firewall metadata without changing policy
+        # Existing runner profiles/rules only; no target host or enforcement claim.
+        shell: cmd
+        run: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoLogo -NoProfile -NonInteractive -File tools\r51_windows_access\sample_firewall_metadata.ps1

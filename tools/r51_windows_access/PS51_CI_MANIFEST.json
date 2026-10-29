@@ -33,14 +33,19 @@
       "sha256": "386b2366302fc5376dc783773365ee5beefcec13c6b3d4185f555e37cdd7fcc6"
     },
     {
+      "path": "sample_firewall_metadata.ps1",
+      "bytes": 4357,
+      "sha256": "f623478a02818ba7a3ed1d75499f3de3e932445ced6c86c3296f14b7c1d57640"
+    },
+    {
       "path": "test_windows_readonly.ps1",
-      "bytes": 11231,
-      "sha256": "c956cae9d4afbaaccf85c06e256b188c9642d4fbb18f36e2160e84b5b230ae5b"
+      "bytes": 11262,
+      "sha256": "defdff218790022a5ab7dde2afb7f9f336ff933442b74aeca9cdd7bfa6a51ce9"
     }
   ],
   "entry": "test_windows_readonly.ps1",
   "command": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoProfile -NonInteractive -File <checkout>/tools/r51_windows_access/test_windows_readonly.ps1",
-  "ci_scope": "PS51_AST_ALL_TYPE_RESOLUTION_3_CSHARP_COMPILE_PURE_SELECTORS_TTL_SDDL_ONLY",
+  "ci_scope": "PS51_CAPTURED_SOURCE_BINDING_AST_TYPE_RESOLUTION_3_CSHARP_PURE_CONTRACTS_AND_SEPARATE_READONLY_FIREWALL_METADATA",
   "ordinary_target_readonly_metadata": "windows_readonly_precheck.ps1 PREPARED_NOT_RUN_NOT_CALLED_IN_CI",
   "prohibited_calls_not_invoked": [
     "Apply",
@@ -62,5 +67,6 @@
   ],
   "all_windows_tests": "NOT_YET_RUN",
   "target_version_limit": "CI server2025 build26100 does not prove Windows11 target26300 native compatibility",
-  "ci_fixture_adjustment": "Explicit system ServiceProcess assembly load; prior native failure retained. Manifest/each captured source checked in Windows before ParseInput. Scope claims are source construction, not native API instrumentation."
+  "ci_fixture_adjustment": "Explicit system ServiceProcess assembly load; prior native failure retained. Manifest/each captured source checked in Windows before ParseInput. Scope claims are source construction, not native API instrumentation.",
+  "ci_sampler": "Existing runner profiles/rules only, no changes, no target or enforcement acceptance"
 }
