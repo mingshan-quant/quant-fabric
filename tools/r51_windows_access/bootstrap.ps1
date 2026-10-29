@@ -6,14 +6,14 @@ $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 Set-StrictMode -Version Latest
 $Root='C:\ProgramData\QuantFabricR51'
-$Stage='D:\qf_thin\handoff\r51-windows-access-r2m2'
+$Stage='D:\qf_thin\handoff\r51-windows-access-r2m3'
 $OriginalSid='S-1-5-21-1699619911-1929483567-3757661427-1001'
 $Mini='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH+Sc5pAjg99chhYdzckU19VEuna35URFgZENxJS5r9p'
 $MiniFp='SHA256:So8U6mn/FbvXHdjHu2ixkXhdNXtAzQ0y5LVv4GRNsDI'
 $Sshd='C:\Windows\System32\OpenSSH\sshd.exe'
 $Keygen='C:\Windows\System32\OpenSSH\ssh-keygen.exe'
 $Config='C:\ProgramData\ssh\sshd_config'
-$WrapperPin='8a7b6380d1813c92b426a322a4ad8af304fd1ef72ae2226d816a4734b9d283df'
+$WrapperPin='d7696f9b2cd0f43b1e05766087ce4352c0e0fb6e08a53a9e7be1ef4720e69565'
 $ConfigPin='b53b1882dc8ac834cab770d4476a3e320cb90f810539693c6f537e11710e8511'
 $script:R=$null
 $script:ReceiptPin=$null
@@ -39,9 +39,9 @@ try{
 }finally{$resolverFile.Dispose()}
 $resolverHash=[Security.Cryptography.SHA256]::Create()
 try{$resolverDigest=([BitConverter]::ToString($resolverHash.ComputeHash($resolverRaw))).Replace('-','').ToLowerInvariant()}finally{$resolverHash.Dispose()}
-if($resolverDigest -cne '124dfb9dfb53d5323b84ba2b97735eed9f401b275d6e5b736abefef858b8eaa3'){throw 'FIXED_SYSTEM_RESOLVER_CHANGED'}
+if($resolverDigest -cne '71d6f25d770cb7b65027b4c46d7e40efe7005bf3540066244ee9f7c64556afb4'){throw 'FIXED_SYSTEM_RESOLVER_CHANGED'}
 . ([scriptblock]::Create(([Text.UTF8Encoding]::new($false,$true)).GetString($resolverRaw)))
-foreach($name in @('Get-R51SystemRoots','Assert-R51TrustedWindowsFileSystem','Assert-R51SystemSourcePath','Assert-R51ExactCimBinding','Assert-R51LoadedModuleSource','Read-R51SystemManifest','Select-R51SystemModuleCandidate','Resolve-R51SystemModuleManifest')){
+foreach($name in @('Get-R51SystemRoots','Assert-R51TrustedWindowsFileSystem','Assert-R51SystemSourcePath','Get-R51ExactSystemBindings','Get-R51ExactSystemBinding','Assert-R51ExactSystemBinding','Assert-R51LoadedModuleSource','Read-R51SystemManifest','Select-R51SystemModuleCandidate','Resolve-R51SystemModuleManifest')){
  if($null -ne $ExecutionContext.SessionState.InvokeCommand.GetCommand($name,[Management.Automation.CommandTypes]::Alias)){throw 'SYSTEM_RESOLVER_ALIAS_SHADOW'}
 }
 foreach($m in @(Microsoft.PowerShell.Core\Get-Module -All)){Assert-R51LoadedModuleSource $m}

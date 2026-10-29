@@ -1,6 +1,6 @@
 {
   "schema": "qf.r51.windows-r2-readonly-ps51-ci-source.v1",
-  "state": "R2M2_ROOTS_EXPRESSION_EXACT_CIM_BINDING_CANDIDATE_NOT_ADOPTED",
+  "state": "R2M3_FOUR_EXACT_IMPLEMENTATION_BINDINGS_NOT_ADOPTED",
   "files": [
     {
       "path": "inspect_windows.ps1",
@@ -9,61 +9,58 @@
     },
     {
       "path": "read_only.ps1",
-      "bytes": 17419,
-      "sha256": "8a7b6380d1813c92b426a322a4ad8af304fd1ef72ae2226d816a4734b9d283df"
+      "bytes": 17479,
+      "sha256": "d7696f9b2cd0f43b1e05766087ce4352c0e0fb6e08a53a9e7be1ef4720e69565"
     },
     {
       "path": "read_prepared_host.ps1",
-      "bytes": 8089,
-      "sha256": "686f2fc58b6e1c1897a482a1dbc1caeb136b2339a07ce03692ad23e9c7a64225"
+      "bytes": 8149,
+      "sha256": "ec9a1db56ac911f9affcfea8a9fc7d6d52b8b935aae993fa902120afbc83914a"
     },
     {
       "path": "bootstrap.ps1",
-      "bytes": 54589,
-      "sha256": "e468a247f7de6ff0f44c04670efad6c562795483d79fee86fa7172690921cbaa"
+      "bytes": 54649,
+      "sha256": "e006b073b5b7dbbf7bd2883cca865011b85e6e4b666bcc1abe74c8cc3a286362"
     },
     {
       "path": "owner_loader.ps1",
       "bytes": 1835,
-      "sha256": "db5d278d5a0b871c1947824216ce4731e79ab98b73ac7ca5a519aa6aad3e88f8"
+      "sha256": "3b2b11243f42e61d90227acbcdfc9c46eff26b475a03c64ab91a36be435fb255"
     },
     {
       "path": "windows_readonly_precheck.ps1",
-      "bytes": 9562,
-      "sha256": "19a1fd62df74a0d34c1230da0833b24920c624f7996c1efb596075aa4f12de93"
+      "bytes": 9622,
+      "sha256": "b246b84e69c323cf109b658fbda7d3dd1dedd3e3d8dd05a8c1140e254aa0f3b9"
     },
     {
       "path": "sample_firewall_metadata.ps1",
-      "bytes": 5807,
-      "sha256": "b9fd4668d27cf9ea9c024627342de89e86ca6726146465903dde2f6c0f8bd49d"
+      "bytes": 5867,
+      "sha256": "910942c97825d6078d41183c11f10f2367e0ad00c47f509970133228630d8dc7"
     },
     {
       "path": "system_module_resolver.ps1",
-      "bytes": 9861,
-      "sha256": "124dfb9dfb53d5323b84ba2b97735eed9f401b275d6e5b736abefef858b8eaa3"
+      "bytes": 11270,
+      "sha256": "71d6f25d770cb7b65027b4c46d7e40efe7005bf3540066244ee9f7c64556afb4"
     },
     {
       "path": "sample_system_module_metadata.ps1",
       "bytes": 4086,
-      "sha256": "e1bdbe576d164c58e6032dbdaa1dd04331a86c8b54f12e95017e61165866f557"
+      "sha256": "b26d7c336a04a129aff154ee9d04fc0463d97d4ab6d2532372f9a952b7b74362"
     },
     {
       "path": "test_windows_readonly.ps1",
-      "bytes": 19652,
-      "sha256": "c546a4c9a649e7c32652475631f13323dcece8c6d4e45b18027328ef8158a5c6"
+      "bytes": 20037,
+      "sha256": "92bf9f4a2d2202ef716df8a3110b84b2f1729f16e116bb7d6e312e0a9b30937c"
     }
   ],
   "entry": "test_windows_readonly.ps1",
-  "expected_pure_cases": 70,
+  "expected_pure_cases": 92,
   "expected_ast_inputs": 10,
   "expected_csharp_compiles": 3,
   "runtime": "NOT_RUN_THIS_SOURCE",
   "target_native_install_acl_fw_ssh_signing": "NOT_RUN",
-  "changes": [
-    "Explicit two-element system roots with Count2/exactvalue fixture; no GAC discovery",
-    "NoCandidate failure includes fixed moduleName",
-    "One exact empirically proven CimCmdlets GAC implementation binding; qualified real binaryCmdlet ImplementingType.Assembly.Location equality and trusted ACL/no-reparse checks",
-    "CI emits GetModule-All Name/Path/ModuleType before validation and all qualified command origins; pure wrong-name/path/assembly/cmdlet-type/module-type negatives"
-  ],
-  "native_source": "acc4b4b1 moduleorigins12685/218c3780; oldad35/c7 failures preserved"
+  "evidence": "acc4 moduleorigins12685/218c3780 plusc204 imported6012397/1858ae0d",
+  "scope": "Two manifest roots unchanged; four exact loaded Binary name/path/source/cmdlet/assembly tuples only; no GAC discovery or arbitraryDLL allowance",
+  "negative_cases": "Each4 bindings positive+wrongname+wrongpath+wrongassembly+wrongsource+wrongcmdletype+wrongmoduletype;28 replacesprior6=92total",
+  "failure_context": "actual moduleName/path included; all imported Name/Path/Type emitted before validation"
 }

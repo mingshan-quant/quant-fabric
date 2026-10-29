@@ -8,7 +8,7 @@ The existing workflow pins the complete manifest, checks ten captured source
 lengths/hashes and parses the same UTF-8 bytes in PowerShell 5.1. It compiles
 three literal C# blocks and exercises selectors, expiry, synthetic SDDL, raw CIM
 UInt16 status/GPO predicates and inert recovery-action isolation. The expected
-70 cases are a source assertion until this new candidate actually runs. Earlier
+92 cases are a source assertion until this new candidate actually runs. Earlier
 PR108's 47 cases and 622 type resolutions do not transfer to these changed bytes.
 
 An incorrect manifest must be refused. The separate firewall sampler reads only
@@ -34,3 +34,9 @@ loaded-module rule permits only the evidenced CimCmdlets GAC DLL with its exact
 module/type/implementing-assembly binding and trusted filesystem checks; it
 does not add a discovery root. Six binding fixtures reject altered identities.
 The new source is pending native execution and complete production review.
+
+The next native check passed system-layout observation and recorded 60 imported
+modules before refusing three further nested implementation assemblies. The
+exact binding table now covers only the four observed Cim, Management, Utility
+and Security binary identities and paths, with 28 pure identity/binding cases.
+All other paths are still refused; native results for this new cut are pending.

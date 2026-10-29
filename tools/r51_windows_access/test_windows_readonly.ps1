@@ -226,14 +226,20 @@ if(($journal -join ',') -cne 'service_stop,account_disable' -or $failures.Count 
 $actualRoots=@(Get-R51SystemRoots)
 if($actualRoots.Count -ne 2 -or $actualRoots[0] -cne ($PSHOME+'\Modules') -or
  $actualRoots[1] -cne 'C:\Program Files\WindowsPowerShell\Modules'){throw 'ACTUAL_ROOTS_EXPRESSION'};$pass++
-# Exact already-proven Cim implementation binding; no GAC search/assembly load.
-$exactCim='C:\Windows\Microsoft.Net\assembly\GAC_MSIL\Microsoft.Management.Infrastructure.CimCmdlets\v4.0_1.0.0.0__31bf3856ad364e35\Microsoft.Management.Infrastructure.CimCmdlets.dll'
-Assert-R51ExactCimBinding 'CimCmdlets' $exactCim 'Binary' 'Cmdlet' 'CimCmdlets' $exactCim;$pass++
-Denied {Assert-R51ExactCimBinding 'FakeCim' $exactCim 'Binary' 'Cmdlet' 'CimCmdlets' $exactCim} 'CIM_IMPLEMENTATION_BINDING_NOT_EXACT'
-Denied {Assert-R51ExactCimBinding 'CimCmdlets' ($exactCim+'.other') 'Binary' 'Cmdlet' 'CimCmdlets' $exactCim} 'CIM_IMPLEMENTATION_BINDING_NOT_EXACT'
-Denied {Assert-R51ExactCimBinding 'CimCmdlets' $exactCim 'Binary' 'Cmdlet' 'CimCmdlets' ($exactCim+'.other')} 'CIM_IMPLEMENTATION_BINDING_NOT_EXACT'
-Denied {Assert-R51ExactCimBinding 'CimCmdlets' $exactCim 'Binary' 'Function' 'CimCmdlets' $exactCim} 'CIM_IMPLEMENTATION_BINDING_NOT_EXACT'
-Denied {Assert-R51ExactCimBinding 'CimCmdlets' $exactCim 'Script' 'Cmdlet' 'CimCmdlets' $exactCim} 'CIM_IMPLEMENTATION_BINDING_NOT_EXACT'
+# Four exact empirically observed implementations: tuple positives and cross-
+# source/path/type negatives. No assembly load, GAC search or cmdlet entry call.
+foreach($binding in (Get-R51ExactSystemBindings)){
+ Assert-R51ExactSystemBinding $binding.name $binding.path 'Binary' 'Cmdlet' $binding.source $binding.path;$pass++
+ Denied {Assert-R51ExactSystemBinding $binding.name ($binding.path+'.other') 'Binary' 'Cmdlet' $binding.source $binding.path} 'SYSTEM_IMPLEMENTATION_BINDING_NOT_EXACT'
+ Denied {Assert-R51ExactSystemBinding $binding.name $binding.path 'Binary' 'Cmdlet' $binding.source ($binding.path+'.other')} 'SYSTEM_IMPLEMENTATION_BINDING_NOT_EXACT'
+ Denied {Assert-R51ExactSystemBinding $binding.name $binding.path 'Binary' 'Cmdlet' 'Other.Source' $binding.path} 'SYSTEM_IMPLEMENTATION_BINDING_NOT_EXACT'
+ Denied {Assert-R51ExactSystemBinding $binding.name $binding.path 'Binary' 'Function' $binding.source $binding.path} 'SYSTEM_IMPLEMENTATION_BINDING_NOT_EXACT'
+ Denied {Assert-R51ExactSystemBinding $binding.name $binding.path 'Script' 'Cmdlet' $binding.source $binding.path} 'SYSTEM_IMPLEMENTATION_BINDING_NOT_EXACT'
+ $wrongName=$binding.name+'.other';$bad=$false
+ try{Assert-R51ExactSystemBinding $wrongName $binding.path 'Binary' 'Cmdlet' $binding.source $binding.path}catch{
+  if($_.Exception.Message -ceq ('LOADED_MODULE_NAME_NOT_FIXED: '+$wrongName)){$bad=$true}else{throw}}
+ if(-not $bad){throw 'UNKNOWN_LOADED_NAME_ACCEPTED'};$pass++
+}
 # Pure selection contract only: no OS file/module command invoked here.
 $c=@(@{path='C:\system\A\1.psd1';version='1.0.0.0';root_index=0},@{path='C:\system\A\2.psd1';version='2.0.0.0';root_index=0})
 if((Select-R51SystemModuleCandidate $c).version -cne '2.0.0.0'){throw 'VERSIONED_MODULE_SELECTION'};$pass++
@@ -242,7 +248,7 @@ if((Select-R51SystemModuleCandidate $c).root_index -ne 0){throw 'SYSTEM_ROOT_PRI
 Denied {Select-R51SystemModuleCandidate @()} 'SYSTEM_MODULE_NOT_AVAILABLE_IN_TRUSTED_ROOTS'
 Denied {Select-R51SystemModuleCandidate @(@{path='C:\system\a.psd1';version='1.0';root_index=0},@{path='C:\system\b.psd1';version='1.0';root_index=0})} 'SYSTEM_MODULE_SAME_VERSION_AMBIGUOUS'
 Denied {Resolve-R51SystemModuleManifest 'UnregisteredUserModule'} 'MODULE_NAME_NOT_FIXED'
-if($pass -ne 70 -or $compiled -ne 3 -or $names.Count -ne 10 -or $resolvedTypes -le 0){throw 'EXPECTED_TEST_COUNTS'}
+if($pass -ne 92 -or $compiled -ne 3 -or $names.Count -ne 10 -or $resolvedTypes -le 0){throw 'EXPECTED_TEST_COUNTS'}
 @{schema='qf.r51.windows-ps51-source-contract-test.v2';passed=$pass;script_parse_count=$names.Count;
     ps_version=$PSVersionTable.PSVersion.ToString();os_version=[Environment]::OSVersion.Version.ToString();
     is64bit=[Environment]::Is64BitProcess;opt='NOT_APPLICABLE_PS51';source_inputs=$sourceInputs;

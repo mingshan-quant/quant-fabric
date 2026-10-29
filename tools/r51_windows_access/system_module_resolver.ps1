@@ -52,14 +52,28 @@ function Assert-R51SystemSourcePath([string]$Path){
     if(-not $inside){throw 'MODULE_PATH_NOT_FIXED_SYSTEM_ROOT'}
     Assert-R51TrustedWindowsFileSystem $full
 }
-function Assert-R51ExactCimBinding([string]$ModuleName,[string]$ModulePath,[string]$ModuleType,
-    [string]$CommandType,[string]$CommandModuleName,[string]$AssemblyPath){
-    $exact='C:\Windows\Microsoft.Net\assembly\GAC_MSIL\Microsoft.Management.Infrastructure.CimCmdlets\v4.0_1.0.0.0__31bf3856ad364e35\Microsoft.Management.Infrastructure.CimCmdlets.dll'
-    if($ModuleName -ine 'CimCmdlets' -or $ModuleType -cne 'Binary' -or $CommandType -cne 'Cmdlet' -or
-        $CommandModuleName -ine 'CimCmdlets' -or
-        -not [string]::Equals($ModulePath,$exact,[StringComparison]::OrdinalIgnoreCase) -or
-        -not [string]::Equals($AssemblyPath,$exact,[StringComparison]::OrdinalIgnoreCase)){
-        throw 'CIM_IMPLEMENTATION_BINDING_NOT_EXACT'
+function Get-R51ExactSystemBindings {
+    # Empirical acc4/c204 metadata only, never a GAC discovery directory.
+    return @(
+      @{name='CimCmdlets';source='CimCmdlets';command='CimCmdlets\Get-CimInstance';path='C:\Windows\Microsoft.Net\assembly\GAC_MSIL\Microsoft.Management.Infrastructure.CimCmdlets\v4.0_1.0.0.0__31bf3856ad364e35\Microsoft.Management.Infrastructure.CimCmdlets.dll'},
+      @{name='Microsoft.PowerShell.Commands.Management.dll';source='Microsoft.PowerShell.Management';command='Microsoft.PowerShell.Management\Get-Service';path='C:\Windows\Microsoft.Net\assembly\GAC_MSIL\Microsoft.PowerShell.Commands.Management\v4.0_3.0.0.0__31bf3856ad364e35\Microsoft.PowerShell.Commands.Management.dll'},
+      @{name='Microsoft.PowerShell.Commands.Utility.dll';source='Microsoft.PowerShell.Utility';command='Microsoft.PowerShell.Utility\Select-Object';path='C:\Windows\Microsoft.Net\assembly\GAC_MSIL\Microsoft.PowerShell.Commands.Utility\v4.0_3.0.0.0__31bf3856ad364e35\Microsoft.PowerShell.Commands.Utility.dll'},
+      @{name='Microsoft.PowerShell.Security.dll';source='Microsoft.PowerShell.Security';command='Microsoft.PowerShell.Security\Get-Acl';path='C:\Windows\Microsoft.Net\assembly\GAC_MSIL\Microsoft.PowerShell.Security\v4.0_3.0.0.0__31bf3856ad364e35\Microsoft.PowerShell.Security.dll'}
+    )
+}
+function Get-R51ExactSystemBinding([string]$ModuleName){
+    foreach($binding in (Get-R51ExactSystemBindings)){
+        if($ModuleName -ieq $binding.name){return $binding}
+    }
+    throw ('LOADED_MODULE_NAME_NOT_FIXED: '+$ModuleName)
+}
+function Assert-R51ExactSystemBinding([string]$ModuleName,[string]$ModulePath,[string]$ModuleType,
+    [string]$CommandType,[string]$CommandSource,[string]$AssemblyPath){
+    $binding=Get-R51ExactSystemBinding $ModuleName
+    if($ModuleType -cne 'Binary' -or $CommandType -cne 'Cmdlet' -or $CommandSource -ine $binding.source -or
+        -not [string]::Equals($ModulePath,$binding.path,[StringComparison]::OrdinalIgnoreCase) -or
+        -not [string]::Equals($AssemblyPath,$binding.path,[StringComparison]::OrdinalIgnoreCase)){
+        throw 'SYSTEM_IMPLEMENTATION_BINDING_NOT_EXACT'
     }
 }
 function Assert-R51LoadedModuleSource($Module){
@@ -68,15 +82,21 @@ function Assert-R51LoadedModuleSource($Module){
         if($path.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase)){$normal=$true}
     }
     if($normal){Assert-R51SystemSourcePath $path;return}
-    # This is NOT a discovery root or a general GAC allowance. Only the exact
-    # existing CimCmdlets binary and its qualified real cmdlet binding qualify.
-    $exact='C:\Windows\Microsoft.Net\assembly\GAC_MSIL\Microsoft.Management.Infrastructure.CimCmdlets\v4.0_1.0.0.0__31bf3856ad364e35\Microsoft.Management.Infrastructure.CimCmdlets.dll'
-    if($Module.Name -ine 'CimCmdlets' -or [string]$Module.ModuleType -cne 'Binary' -or
-      -not [string]::Equals($path,$exact,[StringComparison]::OrdinalIgnoreCase)){throw 'LOADED_MODULE_OUTSIDE_FIXED_SYSTEM_SOURCES'}
-    $c=@(Microsoft.PowerShell.Core\Get-Command 'CimCmdlets\Get-CimInstance' -ErrorAction Stop)
+    try{$binding=Get-R51ExactSystemBinding $Module.Name}catch{
+        throw ('LOADED_MODULE_NOT_FIXED: '+$Module.Name+' | '+$path)
+    }
+    if([string]$Module.ModuleType -cne 'Binary' -or
+       -not [string]::Equals($path,$binding.path,[StringComparison]::OrdinalIgnoreCase)){
+        throw ('LOADED_MODULE_PATH_TYPE_NOT_FIXED: '+$Module.Name+' | '+$path)
+    }
+    # Only after exact name/path/type preselection: inspect the actual qualified
+    # normal system binary cmdlet and compare its implementation assembly.
+    $c=@(Microsoft.PowerShell.Core\Get-Command $binding.command -ErrorAction Stop)
     if($c.Count -ne 1 -or $c[0].CommandType -ne [Management.Automation.CommandTypes]::Cmdlet -or
-       $null -eq $c[0].ImplementingType){throw 'LOADED_MODULE_OUTSIDE_FIXED_SYSTEM_SOURCES'}
-    Assert-R51ExactCimBinding $Module.Name $path ([string]$Module.ModuleType) ([string]$c[0].CommandType) $c[0].ModuleName $c[0].ImplementingType.Assembly.Location
+       $null -eq $c[0].ImplementingType -or $c[0].ModuleName -ine $binding.source){
+        throw ('SYSTEM_BINARY_CMDLET_NOT_FIXED: '+$Module.Name+' | '+$path)
+    }
+    Assert-R51ExactSystemBinding $Module.Name $path ([string]$Module.ModuleType) ([string]$c[0].CommandType) $c[0].Source $c[0].ImplementingType.Assembly.Location
     Assert-R51TrustedWindowsFileSystem $path
 }
 function Read-R51SystemManifest([string]$Path){

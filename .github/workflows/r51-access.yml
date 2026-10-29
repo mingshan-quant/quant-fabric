@@ -33,7 +33,7 @@ jobs:
       GIT_CONFIG_COUNT: '1'
       GIT_CONFIG_KEY_0: core.autocrlf
       GIT_CONFIG_VALUE_0: 'false'
-      R51_MANIFEST_SHA256: '95d193370e34033ab97f85f9f5947459f31f37f92a9bde078358789a4eb4180f'
+      R51_MANIFEST_SHA256: '8cc7bd99e96b8aa7e979d0a9883e5cd383f9e330f23114b8397251a311dd2067'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
