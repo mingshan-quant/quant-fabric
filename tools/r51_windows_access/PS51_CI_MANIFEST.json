@@ -1,6 +1,6 @@
 {
   "schema": "qf.r51.windows-r2-readonly-ps51-ci-source.v1",
-  "state": "R2M3_QUALIFIED_COMMAND_METADATA_DIAGNOSTIC_NOT_ADOPTED",
+  "state": "R2M4_EXACT_DIRECT_CDXML_EXPORT_BINDING_NOT_ADOPTED",
   "files": [
     {
       "path": "inspect_windows.ps1",
@@ -9,58 +9,59 @@
     },
     {
       "path": "read_only.ps1",
-      "bytes": 17479,
-      "sha256": "d7696f9b2cd0f43b1e05766087ce4352c0e0fb6e08a53a9e7be1ef4720e69565"
+      "bytes": 17610,
+      "sha256": "d435cf267aeb20f24c0c396d5f9470bc7ddb0f51734dc132da6071ba1b01c3ce"
     },
     {
       "path": "read_prepared_host.ps1",
-      "bytes": 8149,
-      "sha256": "ec9a1db56ac911f9affcfea8a9fc7d6d52b8b935aae993fa902120afbc83914a"
+      "bytes": 8280,
+      "sha256": "e44772ac555d68a6288f03f63b97e3d34463b133ba92afbc69dcc71c97299050"
     },
     {
       "path": "bootstrap.ps1",
-      "bytes": 54649,
-      "sha256": "e006b073b5b7dbbf7bd2883cca865011b85e6e4b666bcc1abe74c8cc3a286362"
+      "bytes": 54949,
+      "sha256": "5bc7cc825022a749e66c36dae8b0c785491235bae735d649135ed6b53ced8c1c"
     },
     {
       "path": "owner_loader.ps1",
       "bytes": 1835,
-      "sha256": "3b2b11243f42e61d90227acbcdfc9c46eff26b475a03c64ab91a36be435fb255"
+      "sha256": "5afdddd217980f501bb23f8ad9484617cbd5ad7aeb92dc7e264291b1d60bf214"
     },
     {
       "path": "windows_readonly_precheck.ps1",
-      "bytes": 9622,
-      "sha256": "b246b84e69c323cf109b658fbda7d3dd1dedd3e3d8dd05a8c1140e254aa0f3b9"
+      "bytes": 9753,
+      "sha256": "b9871e8f51bd1a0b4aa1cf3e58dd6cbfdb2594c27c4aab6dd5da3e9933f64767"
     },
     {
       "path": "sample_firewall_metadata.ps1",
-      "bytes": 5867,
-      "sha256": "910942c97825d6078d41183c11f10f2367e0ad00c47f509970133228630d8dc7"
+      "bytes": 5998,
+      "sha256": "cfc93678febfd57da58112c4d9dac135537ec5b61cd04c73e778aa3db594c0b3"
     },
     {
       "path": "system_module_resolver.ps1",
-      "bytes": 11270,
-      "sha256": "71d6f25d770cb7b65027b4c46d7e40efe7005bf3540066244ee9f7c64556afb4"
+      "bytes": 16509,
+      "sha256": "026d518ca17afb97802c16f48ba3edfce940fdf90ef4cbc26f19238f0d2cd283"
     },
     {
       "path": "sample_system_module_metadata.ps1",
       "bytes": 4086,
-      "sha256": "b26d7c336a04a129aff154ee9d04fc0463d97d4ab6d2532372f9a952b7b74362"
+      "sha256": "a5ee865cac6942ed36a7448f9cb1ef261d4e3642e8efea15dae12eb779cd6a93"
     },
     {
       "path": "test_windows_readonly.ps1",
-      "bytes": 22615,
-      "sha256": "ba330364def2b23dd60781e2ce3ede4a1874baebbaeed76446c0d64633510862"
+      "bytes": 56295,
+      "sha256": "886c789bcecd2da558a8227702381adf6d9baa2696051bd56b0147dc5f8a7ab5"
     }
   ],
   "entry": "test_windows_readonly.ps1",
-  "expected_pure_cases": 92,
+  "expected_pure_cases": 101,
   "expected_ast_inputs": 10,
   "expected_csharp_compiles": 3,
-  "runtime": "NOT_RUN_THIS_DIAGNOSTIC_SOURCE",
+  "native_qualified_fixture_rows": 43,
+  "native_qualified_fixture_cdxml_rows": 15,
+  "runtime": "NOT_RUN_THIS_SOURCE",
   "target_native_install_acl_fw_ssh_signing": "NOT_RUN",
-  "evidence": "acc4 moduleorigins12685/218c3780 plusc204 imported6012397/1858ae0d",
-  "scope": "All Get-Command results and exact requested-module export/nested metadata emitted before unchanged strict Source assertion; no command entry calls",
-  "negative_cases": "Each4 bindings positive+wrongname+wrongpath+wrongassembly+wrongsource+wrongcmdletype+wrongmoduletype;28 replacesprior6=92total",
-  "failure_context": "actual moduleName/path included; all imported Name/Path/Type emitted before validation"
+  "evidence": "cf393 qualified-command originals 157400B/a397b95a9c29b7cad33b785eaeee022a6d6b155dc9c268143fed41b5b7f795db",
+  "scope": "Common production/CI resolver retains direct/core and proves selected parent SHA plus exact exported direct nested Cim CDXML; no same-root arbitrary function allowance",
+  "negative_cases": "wrong parent/export/command name/path/type/nested type/name; one aggregate exact43-positive fixture"
 }

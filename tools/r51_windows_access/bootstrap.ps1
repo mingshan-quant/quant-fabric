@@ -6,14 +6,14 @@ $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 Set-StrictMode -Version Latest
 $Root='C:\ProgramData\QuantFabricR51'
-$Stage='D:\qf_thin\handoff\r51-windows-access-r2m3'
+$Stage='D:\qf_thin\handoff\r51-windows-access-r2m4'
 $OriginalSid='S-1-5-21-1699619911-1929483567-3757661427-1001'
 $Mini='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH+Sc5pAjg99chhYdzckU19VEuna35URFgZENxJS5r9p'
 $MiniFp='SHA256:So8U6mn/FbvXHdjHu2ixkXhdNXtAzQ0y5LVv4GRNsDI'
 $Sshd='C:\Windows\System32\OpenSSH\sshd.exe'
 $Keygen='C:\Windows\System32\OpenSSH\ssh-keygen.exe'
 $Config='C:\ProgramData\ssh\sshd_config'
-$WrapperPin='d7696f9b2cd0f43b1e05766087ce4352c0e0fb6e08a53a9e7be1ef4720e69565'
+$WrapperPin='d435cf267aeb20f24c0c396d5f9470bc7ddb0f51734dc132da6071ba1b01c3ce'
 $ConfigPin='b53b1882dc8ac834cab770d4476a3e320cb90f810539693c6f537e11710e8511'
 $script:R=$null
 $script:ReceiptPin=$null
@@ -39,9 +39,9 @@ try{
 }finally{$resolverFile.Dispose()}
 $resolverHash=[Security.Cryptography.SHA256]::Create()
 try{$resolverDigest=([BitConverter]::ToString($resolverHash.ComputeHash($resolverRaw))).Replace('-','').ToLowerInvariant()}finally{$resolverHash.Dispose()}
-if($resolverDigest -cne '71d6f25d770cb7b65027b4c46d7e40efe7005bf3540066244ee9f7c64556afb4'){throw 'FIXED_SYSTEM_RESOLVER_CHANGED'}
+if($resolverDigest -cne '026d518ca17afb97802c16f48ba3edfce940fdf90ef4cbc26f19238f0d2cd283'){throw 'FIXED_SYSTEM_RESOLVER_CHANGED'}
 . ([scriptblock]::Create(([Text.UTF8Encoding]::new($false,$true)).GetString($resolverRaw)))
-foreach($name in @('Get-R51SystemRoots','Assert-R51TrustedWindowsFileSystem','Assert-R51SystemSourcePath','Get-R51ExactSystemBindings','Get-R51ExactSystemBinding','Assert-R51ExactSystemBinding','Assert-R51LoadedModuleSource','Read-R51SystemManifest','Select-R51SystemModuleCandidate','Resolve-R51SystemModuleManifest')){
+foreach($name in @('Get-R51SystemRoots','Assert-R51TrustedWindowsFileSystem','Assert-R51SystemSourcePath','Get-R51ExactSystemBindings','Get-R51ExactSystemBinding','Assert-R51ExactSystemBinding','Assert-R51LoadedModuleSource','Read-R51SystemManifest','Select-R51SystemModuleCandidate','Resolve-R51SystemModuleManifest','Get-R51CommandMetadata','Assert-R51CommandMetadataEqual','Assert-R51QualifiedCommandMetadata','Resolve-R51QualifiedSystemCommand')){
  if($null -ne $ExecutionContext.SessionState.InvokeCommand.GetCommand($name,[Management.Automation.CommandTypes]::Alias)){throw 'SYSTEM_RESOLVER_ALIAS_SHADOW'}
 }
 foreach($m in @(Microsoft.PowerShell.Core\Get-Module -All)){Assert-R51LoadedModuleSource $m}
@@ -601,10 +601,13 @@ function Apply {
 # exported functions are not confused with a user/global function shadow.
 $commandOrigins=@{'Import-Module'='Microsoft.PowerShell.Core';'Get-Module'='Microsoft.PowerShell.Core';'Get-Command'='Microsoft.PowerShell.Core';'New-Object'='Microsoft.PowerShell.Utility';'Select-Object'='Microsoft.PowerShell.Utility';'Where-Object'='Microsoft.PowerShell.Core';'ForEach-Object'='Microsoft.PowerShell.Core';'Sort-Object'='Microsoft.PowerShell.Utility';'ConvertFrom-Json'='Microsoft.PowerShell.Utility';'ConvertTo-Json'='Microsoft.PowerShell.Utility';'Start-Sleep'='Microsoft.PowerShell.Utility';'Add-Type'='Microsoft.PowerShell.Utility';'Get-AuthenticodeSignature'='Microsoft.PowerShell.Security';'Get-Acl'='Microsoft.PowerShell.Security';'Get-ExecutionPolicy'='Microsoft.PowerShell.Security';'Get-Service'='Microsoft.PowerShell.Management';'Set-Service'='Microsoft.PowerShell.Management';'Start-Service'='Microsoft.PowerShell.Management';'Stop-Service'='Microsoft.PowerShell.Management';'Get-LocalUser'='Microsoft.PowerShell.LocalAccounts';'New-LocalUser'='Microsoft.PowerShell.LocalAccounts';'Add-LocalGroupMember'='Microsoft.PowerShell.LocalAccounts';'Get-LocalGroup'='Microsoft.PowerShell.LocalAccounts';'Disable-LocalUser'='Microsoft.PowerShell.LocalAccounts';'Enable-LocalUser'='Microsoft.PowerShell.LocalAccounts';'Get-CimInstance'='CimCmdlets';'Get-NetConnectionProfile'='NetConnection';'Get-NetIPAddress'='NetTCPIP';'Get-NetIPInterface'='NetTCPIP';'Get-NetTCPConnection'='NetTCPIP';'Get-NetFirewallProfile'='NetSecurity';'Set-NetFirewallProfile'='NetSecurity';'Get-NetFirewallRule'='NetSecurity';'New-NetFirewallRule'='NetSecurity';'Set-NetFirewallRule'='NetSecurity';'Get-NetFirewallPortFilter'='NetSecurity';'Get-NetFirewallApplicationFilter'='NetSecurity';'Get-NetFirewallServiceFilter'='NetSecurity';'Get-NetFirewallAddressFilter'='NetSecurity';'Get-NetFirewallSecurityFilter'='NetSecurity';'Get-NetFirewallInterfaceFilter'='NetSecurity';'Get-WindowsCapability'='Dism';'Add-WindowsCapability'='Dism'}
 foreach($name in $commandOrigins.Keys){
+ $expected=Resolve-R51QualifiedSystemCommand ($commandOrigins[$name]+'\'+$name)
+ $expectedMetadata=Get-R51CommandMetadata $expected
  $commands=@($ExecutionContext.SessionState.InvokeCommand.GetCommands($name,[Management.Automation.CommandTypes]::All,$false))
  if($commands.Count -eq 0){throw 'FIXED_SYSTEM_COMMAND_MISSING'}
  foreach($c in $commands){
-  if($c.CommandType -eq [Management.Automation.CommandTypes]::Alias -or $c.Source -ine $commandOrigins[$name]){throw 'FIXED_COMMAND_SHADOW_OR_SOURCE_UNKNOWN'}
+  if($c.CommandType -eq [Management.Automation.CommandTypes]::Alias){throw 'FIXED_COMMAND_SHADOW_OR_SOURCE_UNKNOWN'}
+  Assert-R51CommandMetadataEqual (Get-R51CommandMetadata $c) $expectedMetadata
  }
 }
 foreach($name in @('Need','Stamp','Hash','Plain','ReadBytes','Trusted','TrustedScratch','TrustedControlParent','ControlAcl','SetControl','SetHostPrivate','SshDirectoryReaders','WriteControl','SaveReceipt','ToHash','User','Service','ShellBaseline','Network','Profile','RequireLocalRulePolicy','AssertNativeRuleStatus','PortCould22','MatchingAllows','RuleName','Rule','NewRule','VerifyRule','Guard','ServiceOwned','SaveWrapper','DenyProjectWrite','ExportGateDirectory','StopOnlyServicePermission','Tool','Policy','RecoveryStep','RecoverProject','Apply')){

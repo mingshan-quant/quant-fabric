@@ -167,3 +167,86 @@ function Resolve-R51SystemModuleManifest([string]$Name){
     $script:R51ResolvedSystemModules[$Name]=$selected
     return [string]$selected.path
 }
+
+function Get-R51CommandMetadata($Command){
+    $path=$null;$assembly=$null
+    if($null -ne $Command.Module){$path=$Command.Module.Path}
+    $implementing=$Command.PSObject.Properties['ImplementingType']
+    if($null -ne $implementing -and $null -ne $implementing.Value){$assembly=$implementing.Value.Assembly.Location}
+    return @{name=$Command.Name;source=$Command.Source;module_name=$Command.ModuleName;module_path=$path;
+      command_type=[string]$Command.CommandType;assembly_path=$assembly}
+}
+function Assert-R51CommandMetadataEqual($Actual,$Expected){
+    foreach($field in @('name','source','module_name','module_path','command_type','assembly_path')){
+        if(-not [string]::Equals([string]$Actual.$field,[string]$Expected.$field,[StringComparison]::OrdinalIgnoreCase)){
+            throw ('COMMAND_EXPORT_METADATA_MISMATCH_'+$field)
+        }
+    }
+}
+function Assert-R51QualifiedCommandMetadata([string]$Requested,$Actual,[string]$Selected,$Parent,$Exported,[object[]]$Nested){
+    $parts=$Requested.Split([char]92)
+    if($parts.Count -ne 2 -or -not $parts[0] -or -not $parts[1]){throw 'QUALIFIED_COMMAND_SHAPE'}
+    $name=$parts[0];$leaf=$parts[1]
+    $allowed=@('Microsoft.PowerShell.Core','Microsoft.PowerShell.Utility','Microsoft.PowerShell.Management',
+      'Microsoft.PowerShell.Security','Microsoft.PowerShell.LocalAccounts','CimCmdlets','NetConnection','NetTCPIP','NetSecurity','Dism')
+    if($name -notin $allowed -or $Actual.name -ine $leaf -or $Actual.command_type -ceq 'Alias'){
+        throw 'QUALIFIED_COMMAND_NAME_OR_TYPE_UNKNOWN'
+    }
+    # Existing direct/Core rule: the qualified command itself identifies its
+    # fixed parent source. No nested/other source is admitted by this branch.
+    if($Actual.source -ieq $name -and $Actual.module_name -ieq $name){return 'DIRECT'}
+    if($name -notin @('NetConnection','NetSecurity','NetTCPIP') -or $Actual.command_type -cne 'Function'){
+        throw 'QUALIFIED_COMMAND_DELEGATION_NOT_FIXED'
+    }
+    if($null -eq $Parent -or $Parent.name -ine $name -or $Parent.module_type -cne 'Manifest' -or
+       -not [string]::Equals([string]$Parent.path,$Selected,[StringComparison]::OrdinalIgnoreCase) -or
+       [IO.Path]::GetExtension($Selected) -ine '.psd1'){
+        throw 'QUALIFIED_PARENT_MANIFEST_NOT_SELECTED'
+    }
+    if($null -eq $Exported){throw 'QUALIFIED_PARENT_EXPORT_MISSING'}
+    Assert-R51CommandMetadataEqual $Actual $Exported
+    $path=[IO.Path]::GetFullPath([string]$Actual.module_path)
+    if(-not [string]::Equals([IO.Path]::GetDirectoryName($path),[IO.Path]::GetDirectoryName($Selected),[StringComparison]::OrdinalIgnoreCase) -or
+       [IO.Path]::GetExtension($path) -ine '.cdxml' -or $Actual.source -ine $Actual.module_name -or
+       [IO.Path]::GetFileNameWithoutExtension($path) -ine $Actual.module_name){
+        throw 'QUALIFIED_CDXML_NOT_DIRECT_PARENT_LEAF'
+    }
+    $matches=@()
+    foreach($child in $Nested){
+        if($child.name -ieq $Actual.module_name -and
+           [string]::Equals([string]$child.path,$path,[StringComparison]::OrdinalIgnoreCase)){$matches+=,$child}
+    }
+    if($matches.Count -ne 1 -or $matches[0].module_type -cne 'Cim'){
+        throw 'QUALIFIED_CDXML_NESTED_MODULE_NOT_EXACT'
+    }
+    return 'CDXML_DIRECT_EXPORT'
+}
+function Resolve-R51QualifiedSystemCommand([string]$Requested){
+    $parts=$Requested.Split([char]92)
+    $allowed=@('Microsoft.PowerShell.Core','Microsoft.PowerShell.Utility','Microsoft.PowerShell.Management',
+      'Microsoft.PowerShell.Security','Microsoft.PowerShell.LocalAccounts','CimCmdlets','NetConnection','NetTCPIP','NetSecurity','Dism')
+    if($parts.Count -ne 2 -or $parts[0] -notin $allowed -or -not $parts[1]){throw 'QUALIFIED_COMMAND_SHAPE_OR_MODULE'}
+    $resolved=@(Microsoft.PowerShell.Core\Get-Command -Name $Requested -ErrorAction Stop)
+    if($resolved.Count -ne 1){throw ('QUALIFIED_COMMAND_NOT_UNIQUE_'+$Requested)}
+    $actual=Get-R51CommandMetadata $resolved[0]
+    if($actual.source -ieq $parts[0] -and $actual.module_name -ieq $parts[0]){
+        [void](Assert-R51QualifiedCommandMetadata $Requested $actual '' $null $null @())
+        return $resolved[0]
+    }
+    # Resolve rechecks the original selected manifest SHA even on a cache hit;
+    # it never selects a different manifest simply because a module is loaded.
+    $selected=Resolve-R51SystemModuleManifest $parts[0]
+    $tops=@(Microsoft.PowerShell.Core\Get-Module -Name $parts[0])
+    if($tops.Count -ne 1){throw ('QUALIFIED_PARENT_MODULE_NOT_UNIQUE_'+$Requested)}
+    $top=$tops[0]
+    $parent=@{name=$top.Name;path=$top.Path;module_type=[string]$top.ModuleType}
+    $exported=$null
+    if($top.ExportedCommands.ContainsKey($parts[1])){$exported=Get-R51CommandMetadata $top.ExportedCommands[$parts[1]]}
+    $nested=@()
+    foreach($child in $top.NestedModules){$nested+=@{name=$child.Name;path=$child.Path;module_type=[string]$child.ModuleType}}
+    [void](Assert-R51QualifiedCommandMetadata $Requested $actual $selected $parent $exported $nested)
+    # Both namespace and owner/no-write/no-reparse ancestors are checked for the
+    # exact direct child. A same-root arbitrary function is never sufficient.
+    Assert-R51SystemSourcePath ([string]$actual.module_path)
+    return $resolved[0]
+}

@@ -8,7 +8,7 @@ The existing workflow pins the complete manifest, checks ten captured source
 lengths/hashes and parses the same UTF-8 bytes in PowerShell 5.1. It compiles
 three literal C# blocks and exercises selectors, expiry, synthetic SDDL, raw CIM
 UInt16 status/GPO predicates and inert recovery-action isolation. The expected
-92 cases are a source assertion until this new candidate actually runs. Earlier
+101 cases are a source assertion until this new candidate actually runs. Earlier
 PR108's 47 cases and 622 type resolutions do not transfer to these changed bytes.
 
 An incorrect manifest must be refused. The separate firewall sampler reads only
@@ -40,3 +40,10 @@ modules before refusing three further nested implementation assemblies. The
 exact binding table now covers only the four observed Cim, Management, Utility
 and Security binary identities and paths, with 28 pure identity/binding cases.
 All other paths are still refused; native results for this new cut are pending.
+
+The complete diagnostic observed 43 unique qualified commands; 15 legitimate
+Functions are direct CDXML exports of the selected NetConnection, NetSecurity
+or NetTCPIP manifest. The shared resolver now binds the selected parent,
+export metadata and one protected direct Cim child. Object reference identity
+is not used. CI aggregates the 43 observed rows plus eight rejection cases.
+Production consumers use the same validator; native acceptance is pending.

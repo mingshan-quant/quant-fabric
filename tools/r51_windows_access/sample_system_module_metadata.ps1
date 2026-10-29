@@ -14,7 +14,7 @@ try{
 }finally{$f.Dispose()}
 $hash=[Security.Cryptography.SHA256]::Create()
 try{$digest=([BitConverter]::ToString($hash.ComputeHash($raw))).Replace('-','').ToLowerInvariant()}finally{$hash.Dispose()}
-if($digest -cne '71d6f25d770cb7b65027b4c46d7e40efe7005bf3540066244ee9f7c64556afb4'){throw 'FIXED_RESOLVER_SOURCE_CHANGED'}
+if($digest -cne '026d518ca17afb97802c16f48ba3edfce940fdf90ef4cbc26f19238f0d2cd283'){throw 'FIXED_RESOLVER_SOURCE_CHANGED'}
 . ([scriptblock]::Create(([Text.UTF8Encoding]::new($false,$true)).GetString($raw)))
 # Bootstrap JSON formatting from an actual available system Utility path, not a
 # guessed flat manifest. This discovery never imports LocalAccounts or invokes it.
