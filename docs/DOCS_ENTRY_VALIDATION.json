@@ -115,9 +115,9 @@
       "sha256": "ffd865509ac53ce3df218faf9f40d3f3be7533d7b8bf2792ff7bcaa0f1f73ac5"
     },
     {
-      "bytes": 2304,
+      "bytes": 2462,
       "path": "docs/HISTORY.md",
-      "sha256": "9e0b0d3078fc82d4cf14c224701f38a1315ec9e8c8793e82db89b05f279d104c"
+      "sha256": "82185ba4330021e086da524b4017f149c549c4cf8a2c82cf1f2c3fcf6e48a869"
     },
     {
       "bytes": 29970,
@@ -162,7 +162,7 @@
   ],
   "historical_acceptance_reclassified": false,
   "issues": [],
-  "local_link_targets_checked": 47,
+  "local_link_targets_checked": 48,
   "ok": true,
   "online_link_readback_verified": false,
   "rules": 37,
