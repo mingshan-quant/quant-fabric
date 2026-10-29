@@ -145,9 +145,9 @@
       "sha256": "f30ff826a1aff8f98c6718db0cd9662adb7770709cf00bfd952b9622ff895313"
     },
     {
-      "bytes": 5526,
+      "bytes": 5584,
       "path": "tests/test_entry_contract.py",
-      "sha256": "1dbbd2e47661567f985149ebd4361a1c8e23ab61ab03b995e96906ecf5d044ac"
+      "sha256": "2a457e9b27e5f3414555a449e2b862cdd4184e36938890d14459ca07349cf642"
     },
     {
       "bytes": 14872,
