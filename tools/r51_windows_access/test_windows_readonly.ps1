@@ -1,6 +1,7 @@
-# Windows PS5.1 only: parse all PS sources; compile embedded C# without invoking
-# native APIs; execute PURE selectors, expiry predicates and synthetic DACLs.
-# No installation, account, service, firewall, socket, real key or signing call.
+# Windows PS5.1 source gate: captured-SHA AST/type resolution and C# compile,
+# pure selectors/expiry, synthetic SDDL/status/recovery-action predicates.
+# CodeDom and framework constructors may use OS APIs/temp files; not instrumented.
+# No installer, project account/service/firewall or signer entry is invoked.
 [CmdletBinding()]
 param()
 $ErrorActionPreference='Stop'
@@ -105,7 +106,7 @@ Denied {CheckAccessWindow $s $now 'fixture-boot' 61000} 'ACCESS_UTC_EXPIRED_OR_C
 $compiled=0
 foreach($name in @('bootstrap.ps1','read_only.ps1','read_prepared_host.ps1')){
     $commands=@($asts[$name].FindAll({param($n)
-        $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Add-Type' -and
+        $n -is [Management.Automation.Language.CommandAst] -and $n.GetCommandName() -in @('Add-Type','Microsoft.PowerShell.Utility\Add-Type') -and
         $n.CommandElements.Count -eq 3 -and $n.CommandElements[1].Extent.Text -ceq '-TypeDefinition'},$true))
     if($commands.Count -ne 1 -or $commands[0].CommandElements[2] -isnot [Management.Automation.Language.StringConstantExpressionAst]){throw 'CSHARP_LITERAL_NOT_UNIQUE'}
     Add-Type -TypeDefinition $commands[0].CommandElements[2].Value
@@ -146,7 +147,40 @@ foreach($ace in $old.DiscretionaryAcl){
 $denied=$false
 try{[void][R51Native]::StopOnlyDescriptor($after,$sid)}catch{if($_.Exception.Message -match 'PREEXISTING_PROJECT_SERVICE_ACE'){$denied=$true}else{throw}}
 if(-not $denied){throw 'STOP_ACE_REAPPLICATION_NOT_REJECTED'};$pass++
-if($pass -ne 47 -or $compiled -ne 3 -or $names.Count -ne 8 -or $resolvedTypes -le 0){throw 'EXPECTED_TEST_COUNTS'}
+# Only these three exact source functions; no RecoverProject/native getter runs.
+$rootWanted=@('RequireLocalRulePolicy','AssertNativeRuleStatus','RecoveryStep')
+$rootFunctions=@($asts['bootstrap.ps1'].FindAll({param($n)
+    $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in $rootWanted},$true))
+if($rootFunctions.Count -ne 3){throw 'ROOT_PURE_SOURCE_NON_UNIQUE'}
+foreach($f in $rootFunctions){. ([scriptblock]::Create($f.Extent.Text))}
+function FixtureRule([object]$values,[string]$primary='OK'){
+ return [pscustomobject]@{PrimaryStatus=$primary;CimInstanceProperties=@{EnforcementStatus=@{Value=$values}};
+    EnforcementStatus=@('ProfileInactive','Enforced')}
+}
+$profile=[pscustomobject]@{Enabled=$true;AllowLocalFirewallRules=$true}
+AssertNativeRuleStatus (FixtureRule ([uint16[]]@(5,1))) $profile;$pass++
+Denied {AssertNativeRuleStatus (FixtureRule ([string[]]@('ProfileInactive','Enforced'))) $profile} 'OWN_RULE_NATIVE_STATUS_TYPE_UNKNOWN'
+Denied {AssertNativeRuleStatus (FixtureRule ([uint16[]]@(5))) $profile} 'OWN_RULE_NOT_FULLY_ENFORCED'
+Denied {AssertNativeRuleStatus (FixtureRule ([uint16[]]@(0))) $profile} 'OWN_RULE_NOT_FULLY_ENFORCED'
+Denied {AssertNativeRuleStatus (FixtureRule ([uint16[]]@(1,20))) $profile} 'OWN_RULE_NOT_FULLY_ENFORCED'
+Denied {AssertNativeRuleStatus (FixtureRule ([uint16[]]@(1)) 'Inactive') $profile} 'OWN_RULE_NOT_FULLY_ENFORCED'
+Denied {AssertNativeRuleStatus (FixtureRule ([uint16[]]@(1))) ([pscustomobject]@{Enabled=$true;AllowLocalFirewallRules=$false})} 'ACTIVE_LOCAL_FIREWALL_RULE_POLICY_NOT_TRUE'
+Denied {AssertNativeRuleStatus (FixtureRule ([uint16[]]@(1))) ([pscustomobject]@{Enabled=$true})} 'ACTIVE_LOCAL_FIREWALL_RULE_POLICY_NOT_TRUE'
+Denied {AssertNativeRuleStatus (FixtureRule ([uint16[]]@(1))) ([pscustomobject]@{Enabled=$false;AllowLocalFirewallRules=$true})} 'ACTIVE_PUBLIC_FIREWALL_NOT_ENABLED'
+# Real source helper with inert fixture actions; no SCM/account/FW API is called.
+$journal=[Collections.ArrayList]::new();$failures=[Collections.ArrayList]::new()
+RecoveryStep 'service_stop' {[void]$journal.Add('service_stop')} $failures
+RecoveryStep 'account_disable' {[void]$journal.Add('account_disable');throw 'FIXTURE_ACCOUNT_ERROR'} $failures
+RecoveryStep 'listener_readback' {[void]$journal.Add('listener_readback')} $failures
+if(($journal -join ',') -cne 'service_stop,account_disable,listener_readback' -or $failures.Count -ne 1 -or
+ $failures[0].step -cne 'account_disable'){throw 'RECOVERY_ACCOUNT_ERROR_SKIPPED_OTHER_RESTRICTIONS'};$pass++
+$journal=[Collections.ArrayList]::new();$failures=[Collections.ArrayList]::new()
+RecoveryStep 'guard' {throw 'FIXTURE_GUARD_ERROR'} $failures
+RecoveryStep 'service_stop' {[void]$journal.Add('service_stop')} $failures
+RecoveryStep 'account_disable' {[void]$journal.Add('account_disable')} $failures
+if(($journal -join ',') -cne 'service_stop,account_disable' -or $failures.Count -ne 1 -or
+ $failures[0].step -cne 'guard'){throw 'RECOVERY_GUARD_ERROR_SKIPPED_STOP'};$pass++
+if($pass -ne 58 -or $compiled -ne 3 -or $names.Count -ne 8 -or $resolvedTypes -le 0){throw 'EXPECTED_TEST_COUNTS'}
 @{schema='qf.r51.windows-ps51-source-contract-test.v2';passed=$pass;script_parse_count=$names.Count;
     ps_version=$PSVersionTable.PSVersion.ToString();os_version=[Environment]::OSVersion.Version.ToString();
     is64bit=[Environment]::Is64BitProcess;opt='NOT_APPLICABLE_PS51';source_inputs=$sourceInputs;

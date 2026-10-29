@@ -1,27 +1,21 @@
-# Windows PowerShell 5.1 contract checks
+# Windows access R2 candidate: native contract checks
 
-This frozen source snapshot is for CI parsing, embedded C# compilation and pure
-selector, expiry and in-memory service-descriptor tests. It is not an installable
-Windows access release. The first high-risk review requested changes to protected
-temporary compilation, the clean elevated host, challenge receipt timing,
-effective firewall validation and the original-signer bridge load path. Those
-production blockers remain open in this snapshot. The unsupported `[ulong]`
-accelerator has been replaced by `[uint64]`; the test also resolves type literals.
+This candidate implements the six changes requested by the first production
+high-risk review. It is not installable until the new fixed source passes its
+actual high-risk review and target-node gates. No installation is run by CI.
 
-The existing `r51-access` workflow invokes `test_windows_readonly.ps1` in
-Windows PowerShell 5.1 on a disposable Windows Server 2025 runner. It parses eight
-source files, compiles three literal C# blocks and calls only pure predicates and
-the synthetic DACL transform. It invokes no installer, recovery, account/service/
-firewall mutation, or signing entry. `windows_readonly_precheck.ps1` is parsed
-but its target metadata collection is not run by CI. A separate step runs
-`sample_firewall_metadata.ps1` to read existing runner profiles/rules and preserve
-the actual CIM property values and types. It changes no rule or profile and makes
-no enforcement claim about either the runner or the target node.
+The existing workflow pins the complete manifest, checks eight captured source
+lengths/hashes and parses the same UTF-8 bytes in PowerShell 5.1. It compiles
+three literal C# blocks and exercises selectors, expiry, synthetic SDDL, raw CIM
+UInt16 status/GPO predicates and inert recovery-action isolation. The expected
+58 cases are a source assertion until this new candidate actually runs. Earlier
+PR108's 47 cases and 622 type resolutions do not transfer to these changed bytes.
 
-The workflow pins `PS51_CI_MANIFEST.json` by its full hash. The test checks that
-hash and every source length/hash before parsing the same captured UTF-8 bytes.
-Output records source hashes, runtime and counts. Its mutation scope is a source
-construction claim, not instrumentation of every operating-system API. CI success
-does not prove the target Windows 11 host's
-ACL, firewall, OpenSSH, real expiry, signing context or migration acceptance.
-Owner/platform action and an approved fixed production release remain separate.
+An incorrect manifest must be refused. The separate firewall sampler reads only
+existing runner rules/profiles; it changes nothing and proves no target-host
+enforcement. No installer/recovery, project service/account/firewall mutation,
+signer, target-node access or deployment entry is called by the tests. Scope is
+source construction, not instrumentation of every operating-system API.
+
+Server2025 CI does not certify the target Windows11 host's ACL, OpenSSH, real
+expiry or signing context. All target acceptance remains NOT_RUN.

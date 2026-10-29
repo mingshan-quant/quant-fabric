@@ -3,9 +3,10 @@
 [CmdletBinding()]
 param([ValidateSet('Inspect','Apply','Recover')][string]$Mode='Inspect',[byte[]]$InstallerBytes)
 $ErrorActionPreference='Stop'
+$ProgressPreference='SilentlyContinue'
 Set-StrictMode -Version Latest
 $Root='C:\ProgramData\QuantFabricR51'
-$Stage='D:\qf_thin\handoff\r51-windows-access'
+$Stage='D:\qf_thin\handoff\r51-windows-access-r2'
 $OriginalSid='S-1-5-21-1699619911-1929483567-3757661427-1001'
 $Mini='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH+Sc5pAjg99chhYdzckU19VEuna35URFgZENxJS5r9p'
 $MiniFp='SHA256:So8U6mn/FbvXHdjHu2ixkXhdNXtAzQ0y5LVv4GRNsDI'
@@ -19,11 +20,30 @@ $script:ReceiptPin=$null
 $script:Lock=$null
 $script:DirHandle=$null
 $script:NetworkChangesBegun=$false
+$global:R51BootstrapExitCode=0
 $env:PATH='C:\Windows\System32'
+$env:SystemRoot='C:\Windows';$env:WINDIR='C:\Windows';$env:ProgramData='C:\ProgramData'
+$env:ComSpec='C:\Windows\System32\cmd.exe'
+[Environment]::CurrentDirectory='C:\Windows\System32'
 $env:PSModulePath=$PSHOME+'\Modules'
 $PSModuleAutoLoadingPreference='None'
 if($PSVersionTable.PSVersion.Major -ne 5 -or -not [Environment]::Is64BitProcess -or $PSHOME -ine 'C:\Windows\System32\WindowsPowerShell\v1.0'){throw 'WINDOWS_PS51_X64_REQUIRED'}
-Import-Module Microsoft.PowerShell.Utility,Microsoft.PowerShell.Management,Microsoft.PowerShell.Security,CimCmdlets,NetSecurity,NetTCPIP,NetConnection,Microsoft.PowerShell.LocalAccounts,Dism
+if(-not (@([Environment]::GetCommandLineArgs()) -icontains '-NoProfile') -or
+   -not (@([Environment]::GetCommandLineArgs()) -icontains '-NonInteractive')){throw 'CLEAN_NONINTERACTIVE_NOPROFILE_PROCESS_REQUIRED'}
+foreach($m in @(Microsoft.PowerShell.Core\Get-Module -All)){
+ $path=[IO.Path]::GetFullPath([string]$m.Path)
+ if(-not ($path.StartsWith($PSHOME+'\Modules\',[StringComparison]::OrdinalIgnoreCase) -or
+   $path.StartsWith('C:\Program Files\WindowsPowerShell\Modules\',[StringComparison]::OrdinalIgnoreCase))){throw 'LOADED_MODULE_OUTSIDE_SYSTEM_ROOT'}
+}
+foreach($module in @('Microsoft.PowerShell.Utility','Microsoft.PowerShell.Management','Microsoft.PowerShell.Security',
+ 'CimCmdlets','NetSecurity','NetTCPIP','NetConnection','Microsoft.PowerShell.LocalAccounts','Dism')){
+ Microsoft.PowerShell.Core\Import-Module ($PSHOME+'\Modules\'+$module+'\'+$module+'.psd1') -Force
+}
+foreach($m in @(Microsoft.PowerShell.Core\Get-Module -All)){
+ $path=[IO.Path]::GetFullPath([string]$m.Path)
+ if(-not ($path.StartsWith($PSHOME+'\Modules\',[StringComparison]::OrdinalIgnoreCase) -or
+   $path.StartsWith('C:\Program Files\WindowsPowerShell\Modules\',[StringComparison]::OrdinalIgnoreCase))){throw 'LOADED_MODULE_OUTSIDE_SYSTEM_ROOT'}
+}
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
 function Need([bool]$ok,[string]$why){if(-not $ok){throw $why}}
 function Stamp {return [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')}
@@ -41,7 +61,7 @@ function Plain([string]$path){
 function ReadBytes([string]$path,[int]$cap){
     Plain $path
     $s=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
-    try{Need ($s.Length -le $cap) 'READ_BOUND';$b=New-Object byte[] ([int]$s.Length);$o=0
+    try{Need ($s.Length -le $cap) 'READ_BOUND';$b=Microsoft.PowerShell.Utility\New-Object byte[] ([int]$s.Length);$o=0
         while($o -lt $b.Length){$n=$s.Read($b,$o,$b.Length-$o);Need ($n -gt 0) 'READ_SHORT';$o+=$n}
         Plain $path;return ,$b
     }finally{$s.Dispose()}
@@ -59,6 +79,18 @@ function Trusted([string]$path,[bool]$dir){
            (($ace.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) -eq 0) -and
            (($ace.FileSystemRights -band $w) -ne 0)){
             Need ($ids -contains $ace.IdentityReference.Value) 'CONTROL_WRITABLE_BY_OTHER'
+        }
+    }
+}
+function TrustedScratch([string]$path){
+    Trusted $path $true
+    $a=[IO.Directory]::GetAccessControl($path)
+    Need $a.AreAccessRulesProtected 'SCRATCH_ACL_INHERITANCE_UNKNOWN'
+    foreach($ace in $a.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])){
+        # Include InheritOnly: compiler-created .cs/.dll children must not inherit
+        # a non-admin writer even when that ACE does not apply to this directory.
+        if($ace.AccessControlType -eq [Security.AccessControl.AccessControlType]::Allow){
+            Need ($ace.IdentityReference.Value -in @('S-1-5-18','S-1-5-32-544')) 'SCRATCH_NONROOT_INHERITED_ACCESS'
         }
     }
 }
@@ -136,7 +168,7 @@ function SaveReceipt {
         Need ((Hash (ReadBytes $p 524288)) -ceq $script:ReceiptPin) 'RECEIPT_CAS_CHANGED'
     }else{Need (-not [IO.File]::Exists($p)) 'RECEIPT_ALREADY_EXISTS'}
     $script:R.updated_at=Stamp
-    $raw=[Text.Encoding]::UTF8.GetBytes(($script:R|ConvertTo-Json -Depth 12 -Compress))
+    $raw=[Text.Encoding]::UTF8.GetBytes(($script:R|Microsoft.PowerShell.Utility\ConvertTo-Json -Depth 12 -Compress))
     WriteControl $p $raw $true
     $script:ReceiptPin=Hash $raw
 }
@@ -151,11 +183,11 @@ function ToHash($v){
     return $v
 }
 function User {
-    try{return Get-LocalUser -Name 'qfmigrate' -ErrorAction Stop}
+    try{return Microsoft.PowerShell.LocalAccounts\Get-LocalUser -Name 'qfmigrate' -ErrorAction Stop}
     catch{if($_.Exception.GetType().Name -eq 'UserNotFoundException'){return $null};throw}
 }
 function Service {
-    $a=@(Get-CimInstance Win32_Service -Filter "Name='sshd'" -OperationTimeoutSec 5)
+    $a=@(CimCmdlets\Get-CimInstance Win32_Service -Filter "Name='sshd'" -OperationTimeoutSec 5)
     Need ($a.Count -le 1) 'SERVICE_NON_UNIQUE'
     if($a.Count){return $a[0]};return $null
 }
@@ -168,18 +200,32 @@ function ShellBaseline {
     }finally{$k.Dispose()}
 }
 function Network {
-    $p=@(Get-NetConnectionProfile)
+    $p=@(NetConnection\Get-NetConnectionProfile)
     Need ($p.Count -eq 1 -and $p[0].InterfaceAlias -ceq 'WLAN' -and
         $p[0].InterfaceIndex -eq 3 -and [string]$p[0].NetworkCategory -ceq 'Public') 'ACTIVE_NETWORK_SCOPE_CHANGED'
-    $ip=@(Get-NetIPAddress -InterfaceIndex 3 -AddressFamily IPv4|Where-Object IPAddress -eq '192.168.1.4')
+    $ip=@(NetTCPIP\Get-NetIPAddress -InterfaceIndex 3 -AddressFamily IPv4|Microsoft.PowerShell.Utility\Where-Object IPAddress -eq '192.168.1.4')
     Need ($ip.Count -eq 1 -and $ip[0].PrefixLength -eq 24) 'WINDOWS_LAN_CHANGED'
-    $link=@(Get-NetIPInterface -InterfaceIndex 3 -AddressFamily IPv4)
+    $link=@(NetTCPIP\Get-NetIPInterface -InterfaceIndex 3 -AddressFamily IPv4)
     Need ($link.Count -eq 1 -and [string]$link[0].WeakHostReceive -ceq 'Disabled') 'WEAK_HOST_RECEIVE_OR_UNKNOWN'
 }
 function Profile {
-    $a=@(Get-NetFirewallProfile -PolicyStore ActiveStore -Name Public)
+    $a=@(NetSecurity\Get-NetFirewallProfile -PolicyStore ActiveStore -Name Public)
     Need ($a.Count -eq 1) 'PUBLIC_PROFILE_UNKNOWN'
     return $a[0]
+}
+function RequireLocalRulePolicy($profile){
+    $local=$profile.PSObject.Properties['AllowLocalFirewallRules']
+    Need ($null -ne $local -and [string]$local.Value -ceq 'True') 'ACTIVE_LOCAL_FIREWALL_RULE_POLICY_NOT_TRUE'
+}
+function AssertNativeRuleStatus($rule,$profile){
+    $native=$rule.CimInstanceProperties['EnforcementStatus']
+    Need ($null -ne $native -and $native.Value -is [uint16[]]) 'OWN_RULE_NATIVE_STATUS_TYPE_UNKNOWN'
+    $values=$native.Value
+    Need ($values.Length -gt 0 -and $values.Length -le 20 -and
+        @($values|Microsoft.PowerShell.Utility\Where-Object {$_ -gt 19}).Count -eq 0 -and
+        ($values -contains 1) -and [string]$rule.PrimaryStatus -ceq 'OK') 'OWN_RULE_NOT_FULLY_ENFORCED'
+    RequireLocalRulePolicy $profile
+    Need ([string]$profile.Enabled -ceq 'True') 'ACTIVE_PUBLIC_FIREWALL_NOT_ENABLED'
 }
 function PortCould22($values){
     foreach($value in @($values)){
@@ -192,18 +238,18 @@ function PortCould22($values){
     };return $false
 }
 function MatchingAllows {
-    $all=@(Get-NetFirewallRule -PolicyStore ActiveStore -Enabled True -Direction Inbound -Action Allow)
+    $all=@(NetSecurity\Get-NetFirewallRule -PolicyStore ActiveStore -Enabled True -Direction Inbound -Action Allow)
     Need ($all.Count -le 2048) 'FIREWALL_RULE_BOUND'
     $out=@()
     foreach($r in $all){
         if([string]$r.Profile -notmatch 'Any|Public'){continue}
-        $p=@($r|Get-NetFirewallPortFilter);$a=@($r|Get-NetFirewallApplicationFilter);$s=@($r|Get-NetFirewallServiceFilter)
+        $p=@($r|NetSecurity\Get-NetFirewallPortFilter);$a=@($r|NetSecurity\Get-NetFirewallApplicationFilter);$s=@($r|NetSecurity\Get-NetFirewallServiceFilter)
         Need ($p.Count -eq 1 -and $a.Count -eq 1 -and $s.Count -eq 1) 'FIREWALL_FILTER_UNKNOWN'
         if([string]$p[0].Protocol -notin @('TCP','6','Any','256') -or -not (PortCould22 $p[0].LocalPort)){continue}
         $program=[Environment]::ExpandEnvironmentVariables([string]$a[0].Program)
         if($program -notin @('Any',$Sshd) -and $program -notmatch '[*?]' -and $program -notmatch 'sshd[.]exe$'){continue}
         if([string]$s[0].Service -notin @('Any','sshd')){continue}
-        $security=@($r|Get-NetFirewallSecurityFilter)
+        $security=@($r|NetSecurity\Get-NetFirewallSecurityFilter)
         Need ($security.Count -eq 1 -and $null -ne $security[0].OverrideBlockRules) 'FIREWALL_SECURITY_FILTER_UNKNOWN'
         Need ([string]$security[0].OverrideBlockRules -ceq 'False') 'AUTHENTICATED_BYPASS_REQUIRES_SEPARATE_REVIEW'
         $out+=@{name=$r.Name;profile=[string]$r.Profile;program=$program;service=[string]$s[0].Service;
@@ -212,33 +258,41 @@ function MatchingAllows {
 }
 function RuleName([string]$role){return 'QuantFabric-R51-'+$script:R.attempt+'-'+$role}
 function Rule([string]$role){
-    return @(Get-NetFirewallRule -PolicyStore PersistentStore -Name (RuleName $role) -ErrorAction SilentlyContinue)
+    return @(NetSecurity\Get-NetFirewallRule -PolicyStore PersistentStore -Name (RuleName $role) -ErrorAction SilentlyContinue)
 }
 function NewRule([string]$role,[string]$action,[string[]]$remote,[bool]$scoped){
     Need ((Rule $role).Count -eq 0) 'OWN_RULE_EXISTS_UNKNOWN'
-    $args=@{Name=(RuleName $role);DisplayName=('QuantFabric R51 '+$role);Description=('R51 '+$script:R.attempt);
+    $ruleArgs=@{Name=(RuleName $role);DisplayName=('QuantFabric R51 '+$role);Description=('R51 '+$script:R.attempt);
         Direction='Inbound';Action=$action;Enabled='True';Protocol='TCP';LocalPort=22;RemoteAddress=$remote;
         Profile='Public';Program=$Sshd;PolicyStore='PersistentStore'}
-    if($role -ceq 'guard'){$args.Program='Any'}
-    if($scoped){$args.Profile='Public';$args.InterfaceAlias='WLAN';$args.LocalAddress='192.168.1.4'}
-    [void](New-NetFirewallRule @args)
+    if($role -ceq 'guard'){$ruleArgs.Program='Any'}
+    if($scoped){$ruleArgs.Profile='Public';$ruleArgs.InterfaceAlias='WLAN';$ruleArgs.LocalAddress='192.168.1.4'}
+    [void](NetSecurity\New-NetFirewallRule @ruleArgs)
 }
 function VerifyRule([string]$role,[string]$action,[string[]]$remote,[bool]$scoped){
-    $a=@(Get-NetFirewallRule -PolicyStore ActiveStore -Name (RuleName $role))
+    $a=@(NetSecurity\Get-NetFirewallRule -PolicyStore ActiveStore -Name (RuleName $role))
     Need ($a.Count -eq 1 -and [string]$a[0].Enabled -ceq 'True' -and [string]$a[0].Action -ceq $action -and
         $a[0].Description -ceq ('R51 '+$script:R.attempt)) 'OWN_RULE_NOT_EFFECTIVE'
-    Need (@($a[0].EnforcementStatus).Count -gt 0 -and
-        (@($a[0].EnforcementStatus|ForEach-Object {[int]$_}) -contains 1)) 'OWN_RULE_NOT_FULLY_ENFORCED'
-    $port=@($a[0]|Get-NetFirewallPortFilter);$app=@($a[0]|Get-NetFirewallApplicationFilter)
-    $addr=@($a[0]|Get-NetFirewallAddressFilter);$sec=@($a[0]|Get-NetFirewallSecurityFilter)
+    # PS adapted property is display strings (ProfileInactive/Enforced).
+    # Actual Server26100 native evidence: the CIM property is UInt16[] [5,1].
+    $native=$a[0].CimInstanceProperties['EnforcementStatus']
+    Need ($null -ne $native -and $native.Value -is [uint16[]]) 'OWN_RULE_NATIVE_STATUS_TYPE_UNKNOWN'
+    $values=$native.Value
+    if(-not $script:R.ContainsKey('rule_native_readbacks')){$script:R.rule_native_readbacks=@{}}
+    $script:R.rule_native_readbacks[$role]=@{primary=[string]$a[0].PrimaryStatus;
+        native_enforcement=@($values);display_enforcement=@($a[0].EnforcementStatus)}
+    AssertNativeRuleStatus $a[0] (Profile)
+
+    $port=@($a[0]|NetSecurity\Get-NetFirewallPortFilter);$app=@($a[0]|NetSecurity\Get-NetFirewallApplicationFilter)
+    $addr=@($a[0]|NetSecurity\Get-NetFirewallAddressFilter);$sec=@($a[0]|NetSecurity\Get-NetFirewallSecurityFilter)
     $program=$Sshd;if($role -ceq 'guard'){$program='Any'}
     Need ($port.Count -eq 1 -and [string]$port[0].Protocol -in @('TCP','6') -and
         (@($port[0].LocalPort) -join ',') -ceq '22' -and $app.Count -eq 1 -and
         [string]$app[0].Program -ieq $program -and $addr.Count -eq 1 -and $sec.Count -eq 1 -and
         [string]$sec[0].OverrideBlockRules -ceq 'False') 'OWN_RULE_FILTER_CHANGED'
-    Need (((@($addr[0].RemoteAddress)|Sort-Object)-join ',') -ceq (($remote|Sort-Object)-join ',')) 'OWN_RULE_REMOTE_CHANGED'
+    Need (((@($addr[0].RemoteAddress)|Microsoft.PowerShell.Utility\Sort-Object)-join ',') -ceq (($remote|Microsoft.PowerShell.Utility\Sort-Object)-join ',')) 'OWN_RULE_REMOTE_CHANGED'
     if($scoped){
-        $i=@($a[0]|Get-NetFirewallInterfaceFilter)
+        $i=@($a[0]|NetSecurity\Get-NetFirewallInterfaceFilter)
         Need ([string]$a[0].Profile -ceq 'Public' -and (@($addr[0].LocalAddress)-join ',') -ceq '192.168.1.4' -and
             $i.Count -eq 1 -and (@($i[0].InterfaceAlias)-join ',') -ceq 'WLAN') 'OWN_RULE_INTERFACE_CHANGED'
     }else{Need ([string]$a[0].Profile -ceq 'Public' -and (@($addr[0].LocalAddress)-join ',') -ceq 'Any') 'OWN_BLOCK_SCOPE_CHANGED'}
@@ -247,9 +301,9 @@ function Guard {
     $a=Rule 'guard'
     if($a.Count -eq 0){NewRule 'guard' 'Block' @('Any') $false}
     elseif($a.Count -eq 1 -and $a[0].Description -ceq ('R51 '+$script:R.attempt)){
-        Set-NetFirewallRule -InputObject $a[0] -Enabled True
+        NetSecurity\Set-NetFirewallRule -InputObject $a[0] -Enabled True
     }else{throw 'GUARD_RULE_IDENTITY_UNKNOWN'}
-    Set-NetFirewallProfile -Name Public -Enabled True
+    NetSecurity\Set-NetFirewallProfile -Name Public -Enabled True
     Need ([string](Profile).Enabled -ceq 'True') 'PUBLIC_ENABLE_UNKNOWN'
     VerifyRule 'guard' 'Block' @('Any') $false
 }
@@ -267,7 +321,7 @@ function SaveWrapper([string]$phase,[string]$proofPin){
         wrapper_sha256=$WrapperPin;config_sha256=$ConfigPin;host_public=$script:R.host_public;proof_sha256=$proofPin;
         access_started_at=$script:R.access_started_at;access_expires_at=$script:R.access_expires_at;
         counter_start=$script:R.counter_start;counter_end=$script:R.counter_end;boot_identity=$script:R.boot_identity}
-    WriteControl ($Root+'\state.json') ([Text.Encoding]::UTF8.GetBytes(($v|ConvertTo-Json -Compress))) $true
+    WriteControl ($Root+'\state.json') ([Text.Encoding]::UTF8.GetBytes(($v|Microsoft.PowerShell.Utility\ConvertTo-Json -Compress))) $true
 }
 function DenyProjectWrite([string]$path,[bool]$dir){
     Plain $path
@@ -284,7 +338,7 @@ function DenyProjectWrite([string]$path,[bool]$dir){
         [Security.AccessControl.PropagationFlags]::None,[Security.AccessControl.AccessControlType]::Deny))
     if($dir){[IO.Directory]::SetAccessControl($path,$a)}else{[IO.File]::SetAccessControl($path,$a)}
     if($dir){$a=[IO.Directory]::GetAccessControl($path)}else{$a=[IO.File]::GetAccessControl($path)}
-    $denies=@($a.GetAccessRules($true,$false,[Security.Principal.SecurityIdentifier])|Where-Object {
+    $denies=@($a.GetAccessRules($true,$false,[Security.Principal.SecurityIdentifier])|Microsoft.PowerShell.Utility\Where-Object {
         $_.IdentityReference.Value -ceq $script:R.account_sid -and
         $_.AccessControlType -eq [Security.AccessControl.AccessControlType]::Deny -and
         ($_.FileSystemRights -band $w) -eq $w -and $_.InheritanceFlags -eq $flags})
@@ -312,7 +366,7 @@ function StopOnlyServicePermission {
     $script:R.service_dacl_after=$after;SaveReceipt
 }
 function Tool([string]$exe,[string]$arguments){
-    $sig=Get-AuthenticodeSignature -LiteralPath $exe
+    $sig=Microsoft.PowerShell.Security\Get-AuthenticodeSignature -LiteralPath $exe
     Need ($sig.Status -eq 'Valid' -and $sig.SignerCertificate.Subject -match 'O=Microsoft Corporation') 'SYSTEM_TOOL_SIGNATURE_UNKNOWN'
     $script:R.native_tool_unconfirmed=$true;SaveReceipt
     $v=[R51Native]::Run($exe,$arguments,15000,32768)
@@ -333,67 +387,86 @@ function Policy {
         Need ($a.Count -eq 2) 'SSHD_EFFECTIVE_UNKNOWN';$pairs[$a[0]]=$a[1]
     }
     foreach($key in $expected.Keys){Need ($pairs.ContainsKey($key) -and $pairs[$key] -ceq $expected[$key]) ('SSHD_EFFECTIVE_'+$key)}
-    $keyNames=@('pubkeyacceptedkeytypes','pubkeyacceptedalgorithms')|Where-Object {$pairs.ContainsKey($_)}
+    $keyNames=@('pubkeyacceptedkeytypes','pubkeyacceptedalgorithms')|Microsoft.PowerShell.Utility\Where-Object {$pairs.ContainsKey($_)}
     Need (@($keyNames).Count -eq 1 -and $pairs[@($keyNames)[0]] -ceq 'ssh-ed25519') 'SSHD_ACCEPTED_KEY_ALGORITHM_UNKNOWN'
     Need ($pairs.ContainsKey('forcecommand') -and $pairs.forcecommand -ceq
         'C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File C:/ProgramData/QuantFabricR51/read_only.ps1') 'SSHD_FORCECOMMAND_CHANGED'
     $script:R.effective_policy=$text;SaveReceipt
 }
+function RecoveryStep([string]$name,[scriptblock]$action,[Collections.IList]$errors){
+    try{& $action}catch{[void]$errors.Add(@{step=$name;error=$_.Exception.GetType().FullName})}
+}
 function RecoverProject([bool]$normal){
-    SaveWrapper 'CLOSED_RESTRICTED' ''
-    Guard
-    $allow=Rule 'allow';if($allow.Count -eq 1){
-        Need ($allow[0].Description -ceq ('R51 '+$script:R.attempt)) 'ALLOW_OWNER_UNKNOWN'
-        Set-NetFirewallRule -InputObject $allow[0] -Enabled False
-    }
-    $u=User
-    if($null -ne $u){
-        Need ($script:R.account_sid -and $u.SID.Value -ceq $script:R.account_sid) 'ACCOUNT_CREATED_WITHOUT_RECORDED_SID_UNKNOWN'
-        Disable-LocalUser -SID $u.SID
-        Need (-not (User).Enabled) 'ACCOUNT_DISABLE_UNKNOWN'
-    }
-    $s=ServiceOwned
-    if($null -ne $s){
-        Set-Service -Name sshd -StartupType Manual
-        Stop-Service -Name sshd -ErrorAction Stop
-        (Get-Service sshd).WaitForStatus([ServiceProcess.ServiceControllerStatus]::Stopped,[timespan]::FromSeconds(10))
-    }
-    Need (@(Get-NetTCPConnection -State Listen|Where-Object LocalPort -eq 22).Count -eq 0) 'PORT22_REMAINS_UNKNOWN'
+    $errors=[Collections.ArrayList]::new()
+    RecoveryStep 'close_state' {SaveWrapper 'CLOSED_RESTRICTED' ''} $errors
+    RecoveryStep 'guard' {Guard} $errors
+    RecoveryStep 'allow_disable' {
+        $allow=Rule 'allow'
+        Need ($allow.Count -le 1) 'ALLOW_NON_UNIQUE'
+        if($allow.Count -eq 1){
+            Need ($allow[0].Description -ceq ('R51 '+$script:R.attempt)) 'ALLOW_OWNER_UNKNOWN'
+            NetSecurity\Set-NetFirewallRule -InputObject $allow[0] -Enabled False
+        }
+    } $errors
+    # Each restriction is independent: an account/NSS error must not skip STOP.
+    RecoveryStep 'service_stop' {
+        $s=ServiceOwned
+        if($null -ne $s){
+            Microsoft.PowerShell.Management\Set-Service -Name sshd -StartupType Manual
+            Microsoft.PowerShell.Management\Stop-Service -Name sshd -ErrorAction Stop
+            (Microsoft.PowerShell.Management\Get-Service sshd).WaitForStatus([ServiceProcess.ServiceControllerStatus]::Stopped,[timespan]::FromSeconds(10))
+        }
+    } $errors
+    RecoveryStep 'account_disable' {
+        $u=User
+        if($null -ne $u){
+            Need ($script:R.account_sid -and $u.SID.Value -ceq $script:R.account_sid) 'ACCOUNT_CREATED_WITHOUT_RECORDED_SID_UNKNOWN'
+            Microsoft.PowerShell.LocalAccounts\Disable-LocalUser -SID $u.SID
+            Need (-not (User).Enabled) 'ACCOUNT_DISABLE_UNKNOWN'
+        }
+    } $errors
+    RecoveryStep 'listener_readback' {
+        Need (@(NetTCPIP\Get-NetTCPConnection -State Listen|Microsoft.PowerShell.Utility\Where-Object LocalPort -eq 22).Count -eq 0) 'PORT22_REMAINS_UNKNOWN'
+    } $errors
+    $script:R.recovery_step_errors=$errors.ToArray()
     $script:R.public_profile_retained_enabled=$true
-    # Deliberately never Set-NetFirewallProfile -Enabled False: late start or
-    # unknown enable completion must not meet a restored disabled firewall.
-    if(-not $script:R.enable_completion_confirmed -or $script:R.native_tool_unconfirmed){
-        $script:R.phase='UNKNOWN_RESTRICTIONS_RETAINED'
+    # No rollback to PublicDisabled; delayed/unknown operations meet restrictions.
+    if($errors.Count -or -not $script:R.enable_completion_confirmed -or $script:R.native_tool_unconfirmed){
+        $script:R.phase='UNKNOWN_RESTRICTIONS_RETAINED';$global:R51BootstrapExitCode=2
     }elseif($normal){$script:R.phase='CLOSED_RESTRICTED_PUBLIC_RETAINED'}
     else{$script:R.phase='RECOVERED_PROJECT_CLOSED_PUBLIC_RETAINED'}
     SaveReceipt
-    SaveWrapper 'CLOSED_RESTRICTED' ''
+    RecoveryStep 'final_close_state' {SaveWrapper 'CLOSED_RESTRICTED' ''} $errors
+    if($errors.Count -ne $script:R.recovery_step_errors.Count){
+        $script:R.recovery_step_errors=$errors.ToArray()
+        $script:R.phase='UNKNOWN_RESTRICTIONS_RETAINED';$global:R51BootstrapExitCode=2;SaveReceipt
+    }
 }
 function Apply {
     Need (-not [IO.File]::Exists($Root+'\install-receipt.json')) 'EXISTING_RECEIPT_USE_INSPECT_OR_RECOVER'
     Network;ShellBaseline;[void](MatchingAllows)
     Need ([string]$ExecutionContext.SessionState.LanguageMode -ceq 'FullLanguage') 'LANGUAGE_POLICY_NOT_SUPPORTED_DO_NOT_BYPASS'
-    $policy=@(Get-ExecutionPolicy -List|Select-Object Scope,ExecutionPolicy)
+    $policy=@(Microsoft.PowerShell.Security\Get-ExecutionPolicy -List|Microsoft.PowerShell.Utility\Select-Object Scope,ExecutionPolicy)
     foreach($p in $policy){
         if([string]$p.Scope -in @('MachinePolicy','UserPolicy')){
             Need ([string]$p.ExecutionPolicy -notin @('AllSigned','Restricted')) 'EXPLICIT_SCRIPT_POLICY_REFUSES_UNSIGNED_WRAPPER'
         }
     }
     Need ($null -eq (User) -and $null -eq (Service)) 'PREEXISTING_ACCOUNT_OR_SERVICE'
-    Need (@(Get-NetTCPConnection -State Listen|Where-Object LocalPort -eq 22).Count -eq 0) 'PREEXISTING_PORT22'
+    Need (@(NetTCPIP\Get-NetTCPConnection -State Listen|Microsoft.PowerShell.Utility\Where-Object LocalPort -eq 22).Count -eq 0) 'PREEXISTING_PORT22'
     Need (-not [IO.File]::Exists($Config)) 'PREEXISTING_SSHD_CONFIG_REQUIRES_REVIEW'
     Need ((Hash (ReadBytes 'D:\qf_thin\handoff\R46_PREFLIGHT_20261028.json' 3065)) -ceq
         '82596209d03b77f3e5e4a569ded156800dd81083d225eff70cf61cc604108152') 'PREFLIGHT_CHANGED'
     foreach($path in @('D:\qf_thin','D:\qf_thin\handoff','D:\qf_thin\handoff\R46_PREFLIGHT_20261028.json')){
-        Need ((Get-Acl -LiteralPath $path).GetOwner([Security.Principal.SecurityIdentifier]).Value -ceq $OriginalSid) 'ORIGINAL_PROJECT_OWNER_CHANGED'
+        Need ((Microsoft.PowerShell.Security\Get-Acl -LiteralPath $path).GetOwner([Security.Principal.SecurityIdentifier]).Value -ceq $OriginalSid) 'ORIGINAL_PROJECT_OWNER_CHANGED'
     }
     $wrapper=ReadBytes ($Stage+'\read_only.ps1') 32768;$configBytes=ReadBytes ($Stage+'\sshd_config.candidate') 8192
     Need ((Hash $wrapper) -ceq $WrapperPin -and (Hash $configBytes) -ceq $ConfigPin) 'PAYLOAD_SOURCE_CHANGED'
-    $before=Profile
+    $before=Profile;RequireLocalRulePolicy $before
     $script:R=@{schema='qf.r51.windows-bootstrap-receipt.v1';attempt=[guid]::NewGuid().ToString('N');
         phase='PRECHECKED';created_at=(Stamp);updated_at=(Stamp);original_user_sid=$OriginalSid;account_sid='';
         service_before_absent=$true;capability_started=$false;enable_completion_confirmed=$true;native_tool_unconfirmed=$false;
-        public_before=@{enabled=[string]$before.Enabled;default_in=[string]$before.DefaultInboundAction;default_out=[string]$before.DefaultOutboundAction};
+        public_before=@{enabled=[string]$before.Enabled;default_in=[string]$before.DefaultInboundAction;default_out=[string]$before.DefaultOutboundAction;allow_local=[string]$before.AllowLocalFirewallRules};
         matching_allows_before=(MatchingAllows);project_acl_before=@{};project_acl_after=@{};effective_policy='';
         execution_policy_before=$policy;
         host_public='';access_started_at='';access_expires_at='';counter_start=0;counter_end=0;boot_identity='';
@@ -402,30 +475,30 @@ function Apply {
     $script:NetworkChangesBegun=$true
     Guard
     $script:R.phase='PUBLIC_ENABLED_GUARD_HELD';SaveReceipt
-    $defaultBefore=@(Get-NetFirewallRule -Name OpenSSH-Server-In-TCP -ErrorAction SilentlyContinue)
+    $defaultBefore=@(NetSecurity\Get-NetFirewallRule -Name OpenSSH-Server-In-TCP -ErrorAction SilentlyContinue)
     $script:R.default_rule_preexisting=($defaultBefore.Count -gt 0);$script:R.capability_started=$true;SaveReceipt
-    $cap=Get-WindowsCapability -Online -Name 'OpenSSH.Server~~~~0.0.1.0'
-    if([string]$cap.State -ceq 'NotPresent'){[void](Add-WindowsCapability -Online -Name 'OpenSSH.Server~~~~0.0.1.0')}
-    Need ([string](Get-WindowsCapability -Online -Name 'OpenSSH.Server~~~~0.0.1.0').State -ceq 'Installed') 'CAPABILITY_NOT_INSTALLED'
+    $cap=Dism\Get-WindowsCapability -Online -ScratchDirectory ($Root+'\tmp') -Name 'OpenSSH.Server~~~~0.0.1.0'
+    if([string]$cap.State -ceq 'NotPresent'){[void](Dism\Add-WindowsCapability -Online -ScratchDirectory ($Root+'\tmp') -Name 'OpenSSH.Server~~~~0.0.1.0')}
+    Need ([string](Dism\Get-WindowsCapability -Online -ScratchDirectory ($Root+'\tmp') -Name 'OpenSSH.Server~~~~0.0.1.0').State -ceq 'Installed') 'CAPABILITY_NOT_INSTALLED'
     $s=ServiceOwned;Need ($null -ne $s -and $s.State -eq 'Stopped') 'NEW_SERVICE_NOT_STOPPED'
-    Set-Service -Name sshd -StartupType Manual
+    Microsoft.PowerShell.Management\Set-Service -Name sshd -StartupType Manual
     if(-not $script:R.default_rule_preexisting){
-        $d=@(Get-NetFirewallRule -Name OpenSSH-Server-In-TCP -ErrorAction SilentlyContinue)
-        if($d.Count){Need ($d.Count -eq 1) 'DEFAULT_RULE_NON_UNIQUE';Set-NetFirewallRule -InputObject $d[0] -Enabled False}
+        $d=@(NetSecurity\Get-NetFirewallRule -Name OpenSSH-Server-In-TCP -ErrorAction SilentlyContinue)
+        if($d.Count){Need ($d.Count -eq 1) 'DEFAULT_RULE_NON_UNIQUE';NetSecurity\Set-NetFirewallRule -InputObject $d[0] -Enabled False}
     }
-    $rng=[Security.Cryptography.RandomNumberGenerator]::Create();$secret=New-Object byte[] 48
+    $rng=[Security.Cryptography.RandomNumberGenerator]::Create();$secret=Microsoft.PowerShell.Utility\New-Object byte[] 48
     try{$rng.GetBytes($secret);$password=[Security.SecureString]::new()
         foreach($c in ('R51!aA7'+[Convert]::ToBase64String($secret)).ToCharArray()){$password.AppendChar($c)}
         $password.MakeReadOnly()}
     finally{[Array]::Clear($secret,0,$secret.Length);$rng.Dispose()}
     $script:R.phase='ACCOUNT_CREATE_PENDING';SaveReceipt
-    $u=New-LocalUser -Name qfmigrate -Password $password -Disabled -Description 'R51 fixed migration read-only access'
+    $u=Microsoft.PowerShell.LocalAccounts\New-LocalUser -Name qfmigrate -Password $password -Disabled -Description 'R51 fixed migration read-only access'
     $password.Dispose();$password=$null
     $script:R.account_sid=$u.SID.Value;SaveReceipt
     Need (-not $u.Enabled) 'NEW_ACCOUNT_NOT_DISABLED'
-    Add-LocalGroupMember -SID ([Security.Principal.SecurityIdentifier]::new('S-1-5-32-545')) -Member $u
-    $admins=@(Get-LocalGroupMember -SID ([Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')))
-    Need (-not @($admins|Where-Object SID -eq $u.SID).Count) 'ACCOUNT_IS_ADMIN'
+    Microsoft.PowerShell.LocalAccounts\Add-LocalGroupMember -SID ([Security.Principal.SecurityIdentifier]::new('S-1-5-32-545')) -Member $u
+    $admins=@(Microsoft.PowerShell.LocalAccounts\Get-LocalGroup -SID ([Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')))
+    Need ($admins.Count -eq 1 -and -not [R51Native]::IsLocalMemberSid($admins[0].Name,$u.SID.Value)) 'ACCOUNT_IS_ADMIN_OR_MEMBERSHIP_UNKNOWN'
     SetControl $Root $true
     DenyProjectWrite 'D:\qf_thin' $true
     DenyProjectWrite 'D:\qf_thin\handoff' $true
@@ -441,7 +514,7 @@ function Apply {
     }
     WriteControl $Config $configBytes $true
     WriteControl ($Root+'\read_only.ps1') $wrapper $false
-    WriteControl ($Root+'\authorized_keys') ([Text.Encoding]::ASCII.GetBytes($Mini+[char]10)) $false
+    WriteControl ($Root+'\authorized_keys') ([Text.Encoding]::ASCII.GetBytes('restrict,from="192.168.1.42" '+$Mini+[char]10)) $false
     Need (-not [IO.Directory]::Exists($Root+'\hostkeys')) 'PROJECT_HOSTKEYS_PREEXIST_UNKNOWN'
     [void][IO.Directory]::CreateDirectory($Root+'\hostkeys',(ControlAcl $true @()))
     $key=$Root+'\hostkeys\ssh_host_ed25519_key'
@@ -467,37 +540,40 @@ function Apply {
     VerifyRule 'allow' 'Allow' @('192.168.1.42') $true
     $script:R.phase='WAITING_ORIGINAL_PROOF';SaveReceipt;SaveWrapper 'WAITING_ORIGINAL_PROOF' ''
     [Console]::Out.WriteLine((@{state='WAITING_ORIGINAL_PROOF';attempt=$script:R.attempt;public_state=$Root+'\state.json';
-        host_public=$derived;public_profile_now_enabled=$true}|ConvertTo-Json -Compress))
+        host_public=$derived;public_profile_now_enabled=$true}|Microsoft.PowerShell.Utility\ConvertTo-Json -Compress))
     $timer=[Diagnostics.Stopwatch]::StartNew()
     $proofPath=$Stage+'\host-proof-'+$script:R.attempt+'.json'
-    while(-not [IO.File]::Exists($proofPath)){Need ($timer.Elapsed.TotalSeconds -lt 900) 'ORIGINAL_PROOF_WAIT_TIMEOUT';Start-Sleep -Milliseconds 500}
+    while(-not [IO.File]::Exists($proofPath)){Need ($timer.Elapsed.TotalSeconds -lt 900) 'ORIGINAL_PROOF_WAIT_TIMEOUT';Microsoft.PowerShell.Utility\Start-Sleep -Milliseconds 500}
+    Need ((Microsoft.PowerShell.Security\Get-Acl -LiteralPath $proofPath).GetOwner([Security.Principal.SecurityIdentifier]).Value -ceq $OriginalSid) 'PUBLIC_PROOF_OWNER_UNKNOWN'
     $proof=ReadBytes $proofPath 8192
-    $p=[Text.Encoding]::UTF8.GetString($proof)|ConvertFrom-Json
+    Need ((Microsoft.PowerShell.Security\Get-Acl -LiteralPath $proofPath).GetOwner([Security.Principal.SecurityIdentifier]).Value -ceq $OriginalSid) 'PUBLIC_PROOF_OWNER_CHANGED'
+    $p=[Text.Encoding]::UTF8.GetString($proof)|Microsoft.PowerShell.Utility\ConvertFrom-Json
     $miniBlob=[Convert]::FromBase64String(($Mini -split ' ')[1])
     Need ($p.domain -ceq 'qf.migration.ssh-host.v1' -and $p.producer_id -ceq 'local-01-qfthin' -and
         $p.host_ssh_public_key -ceq $derived -and $p.mini_ssh_public_key_sha256 -ceq (Hash $miniBlob)) 'PUBLIC_PROOF_SHAPE_MISMATCH'
     WriteControl ($Root+'\host-proof.json') $proof $false
     $script:R.proof_sha256=Hash $proof
     $script:R.proof_signature='NOT_VERIFIED_BY_ADMIN; MINI_MUST_VERIFY_AUTHENTICATED_HUB_KEY_AND_HANDSHAKE'
-    $script:R.access_started_at=Stamp
-    $start=[datetime]::UtcNow;$hard=[datetime]::ParseExact('2026-11-01T12:00:00Z','yyyy-MM-ddTHH:mm:ssZ',
+    $start=[datetime]::UtcNow;$script:R.access_started_at=$start.ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $hard=[datetime]::ParseExact('2026-11-01T12:00:00Z','yyyy-MM-ddTHH:mm:ssZ',
         [Globalization.CultureInfo]::InvariantCulture,[Globalization.DateTimeStyles]::AssumeUniversal -bor
         [Globalization.DateTimeStyles]::AdjustToUniversal)
     Need ($hard -gt $start) 'FIXED_ACCESS_WINDOW_NOT_CURRENT'
+    $start=[datetime]::ParseExact($script:R.access_started_at,'yyyy-MM-ddTHH:mm:ssZ',[Globalization.CultureInfo]::InvariantCulture,[Globalization.DateTimeStyles]::AssumeUniversal -bor [Globalization.DateTimeStyles]::AdjustToUniversal)
     $end=$start.AddHours(72);if($end -gt $hard){$end=$hard}
     $script:R.access_expires_at=$end.ToString('yyyy-MM-ddTHH:mm:ssZ')
-    $os=@(Get-CimInstance Win32_OperatingSystem -OperationTimeoutSec 5);Need ($os.Count -eq 1) 'BOOT_IDENTITY_UNKNOWN'
+    $os=@(CimCmdlets\Get-CimInstance Win32_OperatingSystem -OperationTimeoutSec 5);Need ($os.Count -eq 1) 'BOOT_IDENTITY_UNKNOWN'
     $script:R.boot_identity=$os[0].LastBootUpTime.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffffffZ')
     $script:R.counter_start=[R51Native]::GetTickCount64()
     $script:R.counter_end=[uint64]$script:R.counter_start+[uint64]([math]::Floor(($end-$start).TotalMilliseconds))
     SaveWrapper 'READY_RESTRICTED' $script:R.proof_sha256
     $script:R.enable_completion_confirmed=$false;$script:R.phase='ENABLE_OR_START_PENDING';SaveReceipt
-    Enable-LocalUser -SID $u.SID
-    Start-Service sshd
-    (Get-Service sshd).WaitForStatus([ServiceProcess.ServiceControllerStatus]::Running,[timespan]::FromSeconds(15))
+    Microsoft.PowerShell.LocalAccounts\Enable-LocalUser -SID $u.SID
+    Microsoft.PowerShell.Management\Start-Service sshd
+    (Microsoft.PowerShell.Management\Get-Service sshd).WaitForStatus([ServiceProcess.ServiceControllerStatus]::Running,[timespan]::FromSeconds(15))
     Need ((User).SID.Value -ceq $script:R.account_sid -and (User).Enabled) 'ACCOUNT_ENABLE_UNKNOWN'
     $s=ServiceOwned
-    $listen=@(Get-NetTCPConnection -State Listen|Where-Object LocalPort -eq 22)
+    $listen=@(NetTCPIP\Get-NetTCPConnection -State Listen|Microsoft.PowerShell.Utility\Where-Object LocalPort -eq 22)
     Need ($listen.Count -eq 1 -and $listen[0].LocalAddress -ceq '192.168.1.4' -and
         $listen[0].OwningProcess -eq $s.ProcessId) 'SSHD_LISTENER_SCOPE_UNKNOWN'
     Policy;Network;ShellBaseline;[void](MatchingAllows)
@@ -506,30 +582,59 @@ function Apply {
     VerifyRule 'deny-v6' 'Block' @('::/0') $false
     VerifyRule 'allow' 'Allow' @('192.168.1.42') $true
     $script:R.enable_completion_confirmed=$true;$script:R.phase='ACTIVE_FILES_AND_POLICY_CONFIRMED';SaveReceipt
-    Set-NetFirewallRule -InputObject (Rule 'guard')[0] -Enabled False
+    NetSecurity\Set-NetFirewallRule -InputObject (Rule 'guard')[0] -Enabled False
     Need ([string](Rule 'guard')[0].Enabled -ceq 'False') 'GUARD_RELEASE_UNKNOWN'
     $script:R.phase='ACTIVE_RESTRICTED_NOT_MINI_HOST_ACCEPTED';SaveReceipt
     [Console]::Out.WriteLine((@{state=$script:R.phase;attempt=$script:R.attempt;proof_sha256=$script:R.proof_sha256;
         temporary_until=$script:R.access_expires_at;owner_console_may_close=$true;
-        future_phase5_fixed_hash_transport_preinstalled=$true;new_scheduler_or_admin_resident_process=$false}|ConvertTo-Json -Compress))
+        future_phase5_fixed_hash_transport_preinstalled=$true;new_scheduler_or_admin_resident_process=$false}|Microsoft.PowerShell.Utility\ConvertTo-Json -Compress))
+}
+
+# Cmdlet and CDXML function origins are checked; legitimate system NetSecurity
+# exported functions are not confused with a user/global function shadow.
+$commandOrigins=@{'Import-Module'='Microsoft.PowerShell.Core';'Get-Module'='Microsoft.PowerShell.Core';'Get-Command'='Microsoft.PowerShell.Core';'New-Object'='Microsoft.PowerShell.Utility';'Select-Object'='Microsoft.PowerShell.Utility';'Where-Object'='Microsoft.PowerShell.Utility';'ForEach-Object'='Microsoft.PowerShell.Utility';'Sort-Object'='Microsoft.PowerShell.Utility';'ConvertFrom-Json'='Microsoft.PowerShell.Utility';'ConvertTo-Json'='Microsoft.PowerShell.Utility';'Start-Sleep'='Microsoft.PowerShell.Utility';'Add-Type'='Microsoft.PowerShell.Utility';'Get-AuthenticodeSignature'='Microsoft.PowerShell.Security';'Get-Acl'='Microsoft.PowerShell.Security';'Get-ExecutionPolicy'='Microsoft.PowerShell.Security';'Get-Service'='Microsoft.PowerShell.Management';'Set-Service'='Microsoft.PowerShell.Management';'Start-Service'='Microsoft.PowerShell.Management';'Stop-Service'='Microsoft.PowerShell.Management';'Get-LocalUser'='Microsoft.PowerShell.LocalAccounts';'New-LocalUser'='Microsoft.PowerShell.LocalAccounts';'Add-LocalGroupMember'='Microsoft.PowerShell.LocalAccounts';'Get-LocalGroup'='Microsoft.PowerShell.LocalAccounts';'Disable-LocalUser'='Microsoft.PowerShell.LocalAccounts';'Enable-LocalUser'='Microsoft.PowerShell.LocalAccounts';'Get-CimInstance'='CimCmdlets';'Get-NetConnectionProfile'='NetConnection';'Get-NetIPAddress'='NetTCPIP';'Get-NetIPInterface'='NetTCPIP';'Get-NetTCPConnection'='NetTCPIP';'Get-NetFirewallProfile'='NetSecurity';'Set-NetFirewallProfile'='NetSecurity';'Get-NetFirewallRule'='NetSecurity';'New-NetFirewallRule'='NetSecurity';'Set-NetFirewallRule'='NetSecurity';'Get-NetFirewallPortFilter'='NetSecurity';'Get-NetFirewallApplicationFilter'='NetSecurity';'Get-NetFirewallServiceFilter'='NetSecurity';'Get-NetFirewallAddressFilter'='NetSecurity';'Get-NetFirewallSecurityFilter'='NetSecurity';'Get-NetFirewallInterfaceFilter'='NetSecurity';'Get-WindowsCapability'='Dism';'Add-WindowsCapability'='Dism'}
+foreach($name in $commandOrigins.Keys){
+ $commands=@($ExecutionContext.SessionState.InvokeCommand.GetCommands($name,[Management.Automation.CommandTypes]::All,$false))
+ if($commands.Count -eq 0){throw 'FIXED_SYSTEM_COMMAND_MISSING'}
+ foreach($c in $commands){
+  if($c.CommandType -eq [Management.Automation.CommandTypes]::Alias -or $c.Source -cne $commandOrigins[$name]){throw 'FIXED_COMMAND_SHADOW_OR_SOURCE_UNKNOWN'}
+ }
+}
+foreach($name in @('Need','Stamp','Hash','Plain','ReadBytes','Trusted','TrustedScratch','TrustedControlParent','ControlAcl','SetControl','SetHostPrivate','SshDirectoryReaders','WriteControl','SaveReceipt','ToHash','User','Service','ShellBaseline','Network','Profile','RequireLocalRulePolicy','AssertNativeRuleStatus','PortCould22','MatchingAllows','RuleName','Rule','NewRule','VerifyRule','Guard','ServiceOwned','SaveWrapper','DenyProjectWrite','ExportGateDirectory','StopOnlyServicePermission','Tool','Policy','RecoveryStep','RecoverProject','Apply')){
+ if($null -ne $ExecutionContext.SessionState.InvokeCommand.GetCommand($name,[Management.Automation.CommandTypes]::Alias)){throw 'PROJECT_FUNCTION_ALIAS_SHADOW'}
 }
 
 if($Mode -ceq 'Inspect'){
     if([IO.File]::Exists($Root+'\install-receipt.json')){
         Trusted $Root $true
         Trusted ($Root+'\install-receipt.json') $false
-        $v=[Text.Encoding]::UTF8.GetString((ReadBytes ($Root+'\install-receipt.json') 524288))|ConvertFrom-Json
+        $v=[Text.Encoding]::UTF8.GetString((ReadBytes ($Root+'\install-receipt.json') 524288))|Microsoft.PowerShell.Utility\ConvertFrom-Json
         @{schema='qf.r51.windows-bootstrap-inspect.v1';phase=$v.phase;attempt=$v.attempt;account_sid=$v.account_sid;
             enable_completion_confirmed=$v.enable_completion_confirmed;public_retained=$v.public_profile_retained_enabled;
-            current_public_enabled=[string](Profile).Enabled}|ConvertTo-Json -Compress
-    }else{@{state='NOT_INITIALIZED';mutations=0}|ConvertTo-Json -Compress};exit 0
+            current_public_enabled=[string](Profile).Enabled}|Microsoft.PowerShell.Utility\ConvertTo-Json -Compress
+    }else{@{state='NOT_INITIALIZED';mutations=0}|Microsoft.PowerShell.Utility\ConvertTo-Json -Compress};return
 }
 Need ($PSVersionTable.PSVersion.Major -eq 5 -and [Environment]::Is64BitProcess -and $env:SystemRoot -ieq 'C:\Windows' -and
     $env:ProgramData -ieq 'C:\ProgramData') 'NATIVE_RUNTIME_NOT_REVIEWED'
 Need (([Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())).IsInRole(
     [Security.Principal.WindowsBuiltInRole]::Administrator)) 'OWNER_ELEVATED_CONSOLE_REQUIRED'
 Need ($null -ne $InstallerBytes -and $InstallerBytes.Length -gt 0 -and $InstallerBytes.Length -le 100000) 'CAPTURED_REVIEWED_INSTALLER_BYTES_REQUIRED'
-Add-Type -TypeDefinition @'
+
+try{
+    TrustedControlParent 'C:\';TrustedControlParent 'C:\ProgramData'
+    if(-not [IO.Directory]::Exists($Root)){[void][IO.Directory]::CreateDirectory($Root,(ControlAcl $true @($OriginalSid)))}
+    Trusted $Root $true
+    $script:Lock=[IO.File]::Open($Root+'\.install.lock',[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+    SetControl ($Root+'\.install.lock') $false
+    $scratch=$Root+'\tmp'
+    if(-not [IO.Directory]::Exists($scratch)){
+        [void][IO.Directory]::CreateDirectory($scratch,(ControlAcl $true @()))
+    }
+    TrustedScratch $scratch
+    $env:TEMP=$scratch;$env:TMP=$scratch
+    Need ([string]::Equals([IO.Path]::GetTempPath().TrimEnd([char]92),$scratch,[StringComparison]::OrdinalIgnoreCase)) 'ROOT_COMPILER_TEMP_NOT_ROOT'
+
+Microsoft.PowerShell.Utility\Add-Type -TypeDefinition @'
 using System;using System.IO;using System.Diagnostics;using System.Threading;
 using System.Runtime.InteropServices;using System.ComponentModel;using Microsoft.Win32.SafeHandles;
 using System.Security.AccessControl;using System.Security.Principal;
@@ -540,7 +645,7 @@ public static class R51Native {
  [StructLayout(LayoutKind.Sequential)] struct FI {public uint Attr,CT1,CT2,AT1,AT2,WT1,WT2,Volume,High,Low,Links,IndexHigh,IndexLow;}
  [DllImport("kernel32.dll",SetLastError=true)]static extern bool GetFileInformationByHandle(SafeFileHandle h,out FI i);
  public static SafeFileHandle HoldDirectory(string p){
-  var h=CreateFileW(p,0x20000,3,IntPtr.Zero,3,0x02200000,IntPtr.Zero);
+  var h=CreateFileW(p,1,3,IntPtr.Zero,3,0x02200000,IntPtr.Zero);
   if(h.IsInvalid)throw new Win32Exception();FI i;
   if(!GetFileInformationByHandle(h,out i)||(i.Attr&0x10)==0||(i.Attr&0x400)!=0){h.Dispose();throw new Exception("ROOT_DIRECTORY_UNKNOWN");}
   return h;
@@ -583,6 +688,16 @@ public static class R51Native {
    return new CommonSecurityDescriptor(false,false,Dacl(s),0).GetSddlForm(AccessControlSections.Access);
   }finally{CloseServiceHandle(s);}
  }
+ [DllImport("Netapi32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]static extern uint NetLocalGroupGetMembers(string server,string group,uint level,out IntPtr buffer,int max,out int read,out int total,ref IntPtr resume);
+ [DllImport("Netapi32.dll")]static extern uint NetApiBufferFree(IntPtr b);
+ public static bool IsLocalMemberSid(string group,string sid){
+  IntPtr b=IntPtr.Zero,resume=IntPtr.Zero;int read,total;
+  uint code=NetLocalGroupGetMembers(null,group,0,out b,65536,out read,out total,ref resume);
+  try{if(code!=0||read<0||read>4096||total!=read||(read>0&&b==IntPtr.Zero))throw new Exception("LOCAL_GROUP_MEMBERSHIP_UNKNOWN");
+   for(int i=0;i<read;i++)if(new SecurityIdentifier(Marshal.ReadIntPtr(b,i*IntPtr.Size)).Value==sid)return true;
+   return false;
+  }finally{if(b!=IntPtr.Zero)NetApiBufferFree(b);}
+ }
  public static string[] Run(string exe,string args,int ms,int cap){
   var p=new Process();p.StartInfo=new ProcessStartInfo(exe,args){UseShellExecute=false,WorkingDirectory=@"C:\Windows\System32\OpenSSH",RedirectStandardInput=true,
    RedirectStandardOutput=true,RedirectStandardError=true,CreateNoWindow=true};
@@ -600,12 +715,7 @@ public static class R51Native {
  }
 }
 '@
-try{
-    TrustedControlParent 'C:\';TrustedControlParent 'C:\ProgramData'
-    if(-not [IO.Directory]::Exists($Root)){[void][IO.Directory]::CreateDirectory($Root,(ControlAcl $true @($OriginalSid)))}
-    $script:DirHandle=[R51Native]::HoldDirectory($Root);Trusted $Root $true
-    $script:Lock=[IO.File]::Open($Root+'\.install.lock',[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
-    SetControl ($Root+'\.install.lock') $false
+    $script:DirHandle=[R51Native]::HoldDirectory($Root)
     if($Mode -ceq 'Apply'){
         if([IO.File]::Exists($Root+'\bootstrap.ps1')){
             Trusted ($Root+'\bootstrap.ps1') $false
@@ -615,7 +725,7 @@ try{
     }else{
         Trusted ($Root+'\install-receipt.json') $false
         $raw=ReadBytes ($Root+'\install-receipt.json') 524288
-        $script:R=ToHash ([Text.Encoding]::UTF8.GetString($raw)|ConvertFrom-Json);$script:ReceiptPin=Hash $raw
+        $script:R=ToHash ([Text.Encoding]::UTF8.GetString($raw)|Microsoft.PowerShell.Utility\ConvertFrom-Json);$script:ReceiptPin=Hash $raw
         Need ($script:R.schema -ceq 'qf.r51.windows-bootstrap-receipt.v1' -and
             $script:R.installer_sha256 -ceq (Hash $InstallerBytes)) 'RECOVERY_SOURCE_OR_RECEIPT_UNKNOWN'
         RecoverProject $false
@@ -625,7 +735,7 @@ try{
     if($null -ne $lastUser){$enabled=[bool]$lastUser.Enabled}
     if($null -ne $lastService){$serviceState=[string]$lastService.State}
     [Console]::Out.WriteLine((@{state=$script:R.phase;attempt=$script:R.attempt;receipt=$Root+'\install-receipt.json';
-        public_firewall_left_enabled=$true;new_account_enabled=$enabled;service_state=$serviceState}|ConvertTo-Json -Compress))
+        public_firewall_left_enabled=$true;new_account_enabled=$enabled;service_state=$serviceState}|Microsoft.PowerShell.Utility\ConvertTo-Json -Compress))
 }catch{
     $failure=$_.Exception.GetType().FullName
     if($null -ne $script:R){
@@ -635,7 +745,8 @@ try{
         }else{$script:R.phase='FAILED_BEFORE_NETWORK_MUTATION';try{SaveReceipt}catch{}}
     }
     [Console]::Error.WriteLine('R51_BOOTSTRAP_FAILED_OR_UNKNOWN_INSPECT_RECEIPT_NO_BLIND_RETRY')
-    exit 2
+    $global:R51BootstrapExitCode=2
+    return
 }finally{
     if($null -ne $script:Lock){$script:Lock.Dispose()}
     if($null -ne $script:DirHandle){$script:DirHandle.Dispose()}

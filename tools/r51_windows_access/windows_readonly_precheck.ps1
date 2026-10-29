@@ -11,7 +11,7 @@ if(([Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdenti
  [Security.Principal.WindowsBuiltInRole]::Administrator)){throw 'MUST_NOT_BE_ADMIN'}
 if([Security.Principal.WindowsIdentity]::GetCurrent().User.Value -cne 'S-1-5-21-1699619911-1929483567-3757661427-1001'){throw 'ORIGINAL_SID_REQUIRED'}
 $env:PSModulePath=$PSHOME+'\Modules';$PSModuleAutoLoadingPreference='None'
-foreach($module in @('Microsoft.PowerShell.Utility','Microsoft.PowerShell.Security','CimCmdlets','NetSecurity','NetConnection')){
+foreach($module in @('Microsoft.PowerShell.Utility','Microsoft.PowerShell.Security','Microsoft.PowerShell.Management','Microsoft.PowerShell.LocalAccounts','CimCmdlets','NetSecurity','NetConnection','NetTCPIP','Dism')){
  Microsoft.PowerShell.Core\Import-Module ($PSHOME+'\Modules\'+$module+'\'+$module+'.psd1') -Force
 }
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
@@ -37,22 +37,14 @@ function NativeProperty($object,[string]$name){
  return @{present=$true;value=(NativeValue $p.Value)}
 }
 $result=@{schema='qf.r51.windows-bootstrap-r2-readonly-precheck.v1';utc=[datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ');
- evidence='WINDOWS_LOCAL_ORIGINAL_PENDING_TRANSPORT_AUTHENTICATION';no_mutation=$true;no_installer_no_signature=$true;
+ evidence='WINDOWS_LOCAL_ORIGINAL_PENDING_TRANSPORT_AUTHENTICATION';declared_scope='READONLY_STATE_QUERY_NOT_INSTRUMENTED';no_installer_no_signature_call_in_source=$true;
  ps=$PSVersionTable.PSVersion.ToString();os=[Environment]::OSVersion.Version.ToString();process64=[Environment]::Is64BitProcess;
  sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value;command_line=@([Environment]::GetCommandLineArgs());
  execution_policy=@(Microsoft.PowerShell.Security\Get-ExecutionPolicy -List|Select-Object Scope,ExecutionPolicy);
  language_mode=[string]$ExecutionContext.SessionState.LanguageMode;
  modules=@(Microsoft.PowerShell.Core\Get-Module|Select-Object Name,Path,ModuleBase)}
-# Known standard profile metadata only; no contents, arbitrary home scan or recursive modules list.
-$result.profile_files=@()
-foreach($path in @($PROFILE.AllUsersAllHosts,$PROFILE.AllUsersCurrentHost,$PROFILE.CurrentUserAllHosts,$PROFILE.CurrentUserCurrentHost)){
- $row=@{path=[string]$path;exists=[IO.File]::Exists($path)}
- if($row.exists){$raw=Capture $path 262144;$row.bytes=$raw.Length;$row.sha256=H $raw}
- $result.profile_files+=$row
-}
-$result.autorun=@{present=$false}
-$k=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Microsoft\Command Processor',$false)
-if($null -ne $k){try{$v=$k.GetValue('AutoRun',$null);if($null -ne $v){$b=[Text.Encoding]::UTF8.GetBytes([string]$v);$result.autorun=@{present=$true;bytes=$b.Length;sha256=(H $b);contents_not_collected=$true}}}finally{$k.Dispose()}}
+# No personal profile/module directory or HKCU AutoRun scan: the actual clean
+# NoProfile/NonInteractive launch and fixed module/cmdlet sources are checked.
 foreach($key in @('TEMP','TMP')){
  $value=[Environment]::GetEnvironmentVariable($key)
  if(-not [IO.Directory]::Exists($value)){throw 'TEMP_DIRECTORY_UNKNOWN'}
@@ -62,9 +54,14 @@ foreach($key in @('TEMP','TMP')){
 }
 $result.commands=@()
 foreach($name in @('Add-Type','Import-Module','Get-Module','Get-Command','Get-NetFirewallProfile','Set-NetFirewallProfile',
- 'Get-NetFirewallRule','New-NetFirewallRule','Get-CimInstance','Get-LocalUser','ConvertTo-Json','Where-Object','ForEach-Object','Select-Object')){
+ 'Get-NetFirewallRule','New-NetFirewallRule','Get-CimInstance','Get-LocalUser','Get-LocalGroup','Get-WindowsCapability','Add-WindowsCapability','ConvertTo-Json','Where-Object','ForEach-Object','Select-Object')){
  $c=@(Microsoft.PowerShell.Core\Get-Command -Name $name -All -ErrorAction SilentlyContinue)
  $result.commands+=@{name=$name;resolutions=@($c|ForEach-Object {@{type=[string]$_.CommandType;module=$_.ModuleName;source=$_.Source}})}
+}
+$result.dism_scratch_parameter=@()
+foreach($name in @('Get-WindowsCapability','Add-WindowsCapability')){
+ $c=Microsoft.PowerShell.Core\Get-Command ('Dism\'+$name)
+ $result.dism_scratch_parameter+=@{name=$name;source=$c.Source;has_scratch_directory=$c.Parameters.ContainsKey('ScratchDirectory')}
 }
 $result.profiles=@()
 foreach($p in @(NetSecurity\Get-NetFirewallProfile -PolicyStore ActiveStore)){

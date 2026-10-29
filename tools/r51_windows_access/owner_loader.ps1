@@ -1,14 +1,27 @@
-# Paste these reviewed bytes into a fresh elevated Windows PowerShell 5.1 console.
-# Do not execute this loader by path from the user-writable D: stage.
-$mode='Apply' # Only change to Recover after Main inspects the saved receipt.
-$path='D:\qf_thin\handoff\r51-windows-access\bootstrap.ps1'
-$s=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+# Run only as the fixed -NoProfile -NonInteractive PowerShell child of Owner's
+# fresh system cmd.exe /D /K console; that cmd keeps all output after child exits.
+$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue'
+$PSModuleAutoLoadingPreference='None';$env:PSModulePath=$PSHOME+'\Modules'
+$env:PATH='C:\Windows\System32';$env:ComSpec='C:\Windows\System32\cmd.exe'
+[Environment]::CurrentDirectory='C:\Windows\System32'
+if(-not (@([Environment]::GetCommandLineArgs()) -icontains '-NoProfile') -or
+ -not (@([Environment]::GetCommandLineArgs()) -icontains '-NonInteractive')){throw 'CLEAN_CHILD_FLAGS_REQUIRED'}
+$mode='Apply' # Change only to Recover after Main inspects the retained receipt.
+$path='D:\qf_thin\handoff\r51-windows-access-r2\bootstrap.ps1'
 try{
-    if($s.Length -le 0 -or $s.Length -gt 100000){throw 'INSTALLER_BOUND'}
-    $raw=New-Object byte[] ([int]$s.Length);$o=0
-    while($o -lt $raw.Length){$n=$s.Read($raw,$o,$raw.Length-$o);if($n -le 0){throw 'INSTALLER_SHORT'};$o+=$n}
-}finally{$s.Dispose()}
-$h=[Security.Cryptography.SHA256]::Create()
-try{$digest=([BitConverter]::ToString($h.ComputeHash($raw))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}
-if($digest -cne '561946410dca9afc19aab2bf278f584022b0192f329226f20570cb5d8f4790db'){throw 'REVIEWED_SOURCE_CHANGED'}
-& ([scriptblock]::Create([Text.Encoding]::UTF8.GetString($raw))) -Mode $mode -InstallerBytes $raw
+ $s=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+ try{
+  if($s.Length -le 0 -or $s.Length -gt 100000){throw 'INSTALLER_BOUND'}
+  $raw=[Array]::CreateInstance([byte],[int]$s.Length);$o=0
+  while($o -lt $raw.Length){$n=$s.Read($raw,$o,$raw.Length-$o);if($n -le 0){throw 'INSTALLER_SHORT'};$o+=$n}
+ }finally{$s.Dispose()}
+ $h=[Security.Cryptography.SHA256]::Create()
+ try{$digest=([BitConverter]::ToString($h.ComputeHash($raw))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}
+ if($digest -cne 'aebdc5abf8d499a78560d96890233e53aa9e9a31803b8099abc7d2bb6150f2b7'){throw 'REVIEWED_SOURCE_CHANGED'}
+ & ([scriptblock]::Create([Text.Encoding]::UTF8.GetString($raw))) -Mode $mode -InstallerBytes $raw
+ if($null -eq (Microsoft.PowerShell.Utility\Get-Variable -Name R51BootstrapExitCode -Scope Global -ErrorAction SilentlyContinue)){throw 'BOOTSTRAP_RESULT_UNKNOWN'}
+ exit ([int]$global:R51BootstrapExitCode)
+}catch{
+ [Console]::Error.WriteLine('R51_CHILD_FAILED_OR_UNKNOWN_KEEP_CONSOLE_AND_RECEIPT_NO_REPLAY')
+ exit 2
+}
