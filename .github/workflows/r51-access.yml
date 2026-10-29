@@ -39,6 +39,10 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha }}
+      - name: Inspect trusted system module locations without invoking host actions
+        shell: cmd
+        run: >-
+          C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoLogo -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; $env:PSModulePath=$PSHOME+'\Modules;'+$env:ProgramFiles+'\WindowsPowerShell\Modules'; $p=$PSHOME+'\Modules\Microsoft.PowerShell.LocalAccounts'; [pscustomobject]@{schema='qf.r51.system-module-readonly.v1';ps_home=$PSHOME;modules=@(Get-Module -ListAvailable -Name Microsoft.PowerShell.LocalAccounts,Dism,NetSecurity | Select-Object Name,Version,ModuleType,Path);local_accounts_directory_exists=[IO.Directory]::Exists($p);local_accounts_entries=$(if([IO.Directory]::Exists($p)){[IO.Directory]::GetFileSystemEntries($p)}else{@()});core_commands=@(Get-Command Where-Object,ForEach-Object,Get-Module,Import-Module | Select-Object Name,Source,ModuleName,CommandType)} | ConvertTo-Json -Depth 6 -Compress"
       - name: Native PowerShell 5.1 parser and pure contracts only
         # No installer invocation, native service/account/firewall calls, signing,
         # target-node access, credentials or deployment. This is CI evidence only.
