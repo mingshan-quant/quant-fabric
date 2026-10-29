@@ -59,3 +59,5 @@ argv只接受固定只读CLI flags与枚举值，指令仅走stdin；不允许�
 Git读取统一禁replace引用，并逐blob核Git对象SHA-1及内容SHA256；verify-release必须在实际打tag/采用的main提交上运行，HEAD须等于调用端指定head。PR检查还核base等于当前main tip；Main合并前重核base，合并后对真实树再次执行同一发布检查。只允许保留reviewed_commit祖先关系的merge commit或fast-forward，禁止squash/rebase合并；若改写历史须重新取得针对新对象的原生审查，不能改旧回执。source-only回执不证明构建产物或现场已加载。
 
 业务源码、工具、适配、运行、部署与治理目录及tests/test_r53_*均至少Opus/high，门禁/validator负例不能在较低档被删弱；普通纯文档/样例若无这些真实影响仍可按Sonnet/medium。新增未知路径仍由Main按实际影响升级，不能用请求ordinary降低已知高风险。
+
+R6精确例外：固定docs/ops/r53-review-pointer.json仅在其reviewed after实际Git字节恰等于canon({receipt_dir:本subject.receipt_dir})且为普通100644文件时，不由pointer路径单独提升风险。它仍在完整source tree/diff内；错目录、额外键、非canonical字节、删除或其他高风险改动均不获豁免。README+合法pointer可ordinary，producer+pointer仍high，Main仍按真实影响升级。源帧拒绝任何行首<<<并展示实际Git mode，不可伪造证据帧。

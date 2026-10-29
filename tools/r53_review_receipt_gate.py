@@ -12,7 +12,7 @@ MODELS={'ordinary':('claude-sonnet-5-5','medium'),'high':('claude-opus-5-5','hig
 REQUIRED_DEPENDENCIES={'AGENTS.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md','docs/ENTRY_SOURCE_INDEX.json'}
 HIGH_EXACT={'AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md',
  'tools/validate_current_entry.py','tools/check_repository_budget.py','tools/build_engineering_delivery.py',
- 'docs/HANDOFF.md'}
+ 'docs/HANDOFF.md','docs/OPERATING_BOUNDARIES.md','docs/CURRENT_STATE.md','docs/REBUILD.md','tests/test_pipeline_diagram.py'}
 HIGH_PREFIX=('.github/','executor/','producer/','core/','adapters/','runtime/',
  'deploy/','governance/','tools/','docs/sop/','docs/ops/','tests/test_r53_',
  'tests/test_status_v1','tests/test_r40_','tests/test_repository_budget','tests/test_r44_')
@@ -79,14 +79,22 @@ def tree(repo,ref,excluded):
  return rows
 def tree_pin(rows):return {'sha256':sha(canon(rows)),'files':len(rows)}
 def changes(a,b):return {p:{'before':a.get(p),'after':b.get(p)}for p in sorted(set(a)|set(b))if a.get(p)!=b.get(p)}
-def risk_for(changed,requested):
- need(requested in MODELS,'RISK');return'high'if requested=='high'or any(p in HIGH_EXACT or p.startswith(HIGH_PREFIX)for p in changed)else'ordinary'
+POINTER_PATH='docs/ops/r53-review-pointer.json'
+def risk_for(changed,requested,pointer_after=None,receipt_dir=None):
+ need(requested in MODELS,'RISK')
+ # The exact canonical pointer alone may be low risk. It remains in tree/delta.
+ row=changed.get(POINTER_PATH);after=row.get('after')if isinstance(row,dict)else None
+ pointer_ok=(isinstance(receipt_dir,str)and re.fullmatch('docs/reviews/r53/[a-z0-9][a-z0-9-]{7,63}',receipt_dir)is not None
+  and isinstance(pointer_after,bytes)and pointer_after==canon({'receipt_dir':receipt_dir})
+  and isinstance(after,dict)and after.get('mode')=='100644'and after.get('bytes')==len(pointer_after)and after.get('sha256')==sha(pointer_after))
+ return'high'if requested=='high'or any((p in HIGH_EXACT or p.startswith(HIGH_PREFIX))and not(p==POINTER_PATH and pointer_ok)for p in changed)else'ordinary'
 def snapshot(repo,base,reviewed,directory,risk,dependencies=(),artifacts=None):
  base=commit(repo,base);reviewed=commit(repo,reviewed);excluded=proof_paths(directory)
  git(repo,'merge-base','--is-ancestor',base,reviewed)
  a=tree(repo,base,excluded);b=tree(repo,reviewed,excluded);delta=changes(a,b)
  need(bool(delta),'EMPTY_SOURCE_REVIEW');dependencies=set(dependencies)|{p for p in REQUIRED_DEPENDENCIES if p in b};need(all(safe(p)and p in b for p in dependencies),'DEPENDENCY_NOT_IN_TRACKED_TREE')
- return {'schema':SCHEMA,'base_commit':base,'reviewed_commit':reviewed,'receipt_dir':directory,'risk':risk_for(delta,risk),'base_tree':tree_pin(a),'source_tree':tree_pin(b),'changes':delta,'dependencies':{p:b[p]for p in sorted(set(dependencies))},'artifact_entries':artifacts or{},'scope':'all tracked files including unchanged configuration; exact six receipt files alone excluded'}
+ pointer_after=git(repo,'show','--no-textconv',reviewed+':'+POINTER_PATH)if POINTER_PATH in delta and delta[POINTER_PATH]['after']is not None else None
+ return {'schema':SCHEMA,'base_commit':base,'reviewed_commit':reviewed,'receipt_dir':directory,'risk':risk_for(delta,risk,pointer_after,directory),'base_tree':tree_pin(a),'source_tree':tree_pin(b),'changes':delta,'dependencies':{p:b[p]for p in sorted(set(dependencies))},'artifact_entries':artifacts or{},'scope':'all tracked files including unchanged configuration; exact six receipt files alone excluded'}
 def check_source(repo,m,head):
  need(m.get('schema')==SCHEMA,'MANIFEST_SCHEMA');excluded=proof_paths(m['receipt_dir']);head=commit(repo,head)
  need(commit(repo,'HEAD')==head,'CHECKED_OUT_HEAD_MISMATCH')
@@ -120,8 +128,8 @@ def rendered_input(repo,m):
   need(len(body)==pin['bytes']and sha(body)==pin['sha256'],'REVIEW_PACKET_SOURCE_BYTES')
   try:body.decode('utf-8')
   except UnicodeDecodeError:raise Refused('BINARY_CHANGED_SOURCE_NEEDS_SEPARATE_REVIEW_CONTRACT')
-  need(re.search(br'(?m)^<<<(?:SOURCE(?:[ \t]|$)|END SOURCE)',body)is None,'SOURCE_FRAME_DELIMITER_IN_BODY')
-  frame=('\n<<<SOURCE '+side+' '+path+' '+pin['sha256']+'>>>\n').encode()
+  need(re.search(br'(?m)^<<<',body)is None,'SOURCE_FRAME_DELIMITER_IN_BODY')
+  frame=('\n<<<SOURCE '+side+' '+path+' '+pin['sha256']+' mode='+pin['mode']+'>>>\n').encode()
   out+=frame+body+b'\n<<<END SOURCE>>>\n'
  need(len(out)<=16777216,'REVIEW_PACKET_BYTES_CAP');return out
 

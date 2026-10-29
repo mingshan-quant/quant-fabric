@@ -50,11 +50,18 @@ class ProjectionTest(unittest.TestCase):
         s["inbox"] = "x" * 3000
         with self.assertRaisesRegex(ValueError, "exceeds_3000"):
             render_current(s)
-        for detail in ("a" * 64, "a" * 40, "/Users/synthetic/private", "/opt/private", "/var/lib/private", "/root/private", "PID=123", "received/private.json", "47.239.19.85", "root@host:443"):
+        for detail in ("a" * 64, "a" * 40, "A" * 50, "aB12" * 8, "/Users/synthetic/private", "/opt/private", "/var/lib/private", "/root/private", "PID=123", "received/private.json", "47.239.19.85", "root@host:443"):
             s = snapshot()
             s["inbox"] = detail
             with self.assertRaises(ValueError):
                 render_current(s)
+
+    def test_hashes_in_evidence_urls_do_not_leak_into_current_prose(self):
+        s = snapshot()
+        s["inbox"] = "[原证](https://example.invalid/evidence/" + "AB12" * 16 + ")"
+        self.assertIn("[原证]", render_current(s))
+        s["inbox"] = "short id " + "aB12" * 7
+        self.assertIn("short id", render_current(s))
 
     def test_impossible_time_or_acceptance_refused(self):
         s = snapshot()

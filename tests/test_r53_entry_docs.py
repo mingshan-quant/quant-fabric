@@ -62,11 +62,11 @@ class EntryR53(unittest.TestCase):
    self.assertTrue(tests);self.assertTrue(all(name.startswith('test_legacy_')for name in tests))
    self.assertFalse(any(isinstance(node,ast.ClassDef)and node.name=='CurrentEntries'for node in ast.walk(tree)))
  def test_all_19_drive_rules_and_193_source_fragments_are_pinned(self):
-  text=(ROOT/'docs/sop/R53_MERGE_DIFF.md').read_text()
-  value=json.loads(text.split('<!-- r53-drive-subclause-map:start -->\n```json\n')[1].split('\n```')[0])
+  text=(ROOT/E.R53_DRIVE_MAP).read_text()
+  value=json.loads(text)
   self.assertEqual([r['drive']for r in value['rules']],list(range(1,20)))
   self.assertEqual(sum(len(r['parts'])for r in value['rules']),193)
-  self.assertIn('drive_subclause_source_changed',self.mutate('docs/sop/R53_MERGE_DIFF.md',lambda s:s.replace('UNKNOWN/HELD不清零','UNKNOWN不清零'))['issues'])
+  self.assertIn('drive_subclause_source_changed',self.mutate(E.R53_DRIVE_MAP,lambda s:s.replace('UNKNOWN/HELD不清零','UNKNOWN不清零'))['issues'])
  def test_drive_reconciliation_rollback_and_terminal_boundaries_cannot_disappear(self):
   for clause,drive in (('对账异常停新开',16),('未知订单不换ID盲重下',16),
     ('失败只回退兼容代码与配置而保数据、账、去重和outbox且不倒账或成交',11),('终态且订单对平才算结果',7),
@@ -76,8 +76,8 @@ class EntryR53(unittest.TestCase):
     result=self.mutate('SOP.md',lambda s:s.replace(clause,''))
     self.assertTrue(any(x.startswith('drive_clause_missing:D'+str(drive)+':')for x in result['issues']),result['issues'])
  def test_each_preservation_check_refuses_its_deleted_target(self):
-  text=(ROOT/'docs/sop/R53_MERGE_DIFF.md').read_text()
-  value=json.loads(text.split('<!-- r53-drive-subclause-map:start -->\n```json\n')[1].split('\n```')[0])
+  text=(ROOT/E.R53_DRIVE_MAP).read_text()
+  value=json.loads(text)
   rules=dict(E.rule_sentences((ROOT/'SOP.md').read_text()));roles=(ROOT/'ROLES_SCOREBOARD.md').read_text()
   for row in value['rules']:
    for part in row['parts']:
@@ -102,13 +102,54 @@ class EntryR53(unittest.TestCase):
    with self.subTest(clause=clause):
     self.assertIn('drive_framing_missing:'+target,self.mutate('SOP.md',lambda s:s.replace(clause,''))['issues'])
  def test_mapping_cannot_claim_preserved_without_needle_or_with_blanket_evidence(self):
-  text=(ROOT/'docs/sop/R53_MERGE_DIFF.md').read_text()
+  text=(ROOT/E.R53_DRIVE_MAP).read_text()
   for before,after in (('"n":"G2看新任务采用后改善与单位成本"','"n":""'),('"s":"P","t":"S1"','"s":"P","e":"R53_NAVIGATION","t":"S1"')):
    with self.subTest(before=before):
-    issues=self.mutate('docs/sop/R53_MERGE_DIFF.md',lambda s:s.replace(before,after,1))['issues']
+    issues=self.mutate(E.R53_DRIVE_MAP,lambda s:s.replace(before,after,1))['issues']
     self.assertTrue(any(x.startswith('drive_clause_missing:')or x=='drive_subclause_map_invalid'for x in issues),issues)
  def test_current_ci_requires_gate_workflow_and_dashboard_tests(self):
   for command,reason in (('python3 -I -B -S tests/test_r53_review_workflow.py -v','r53_ci_review_workflow_tests'),('python3 -I -B tests/test_r40_windows_board.py -v','r53_ci_dashboard_tests'),('python3 -I -B -S tests/test_r53_review_receipt_gate.py -v','r53_ci_review_gate_tests')):
    with self.subTest(command=command):
     self.assertIn(reason,self.mutate('.github/workflows/entry-contract.yml',lambda s:s.replace(command,'true'))['issues'])
+ def test_split_mapping_keeps_exact_original_json_bytes_and_all_193_fragments(self):
+  raw=(ROOT/E.R53_DRIVE_MAP).read_bytes()
+  self.assertEqual(E.hashlib.sha256(raw).hexdigest(),'b3e102ee3f68f59b9591d88478cf6ab34d22487569856c546ed3916664fe93de')
+  self.assertIn('R53_DRIVE_SUBCLAUSE_MAP.json',(ROOT/'docs/sop/R53_MERGE_DIFF.md').read_text())
+  self.assertNotIn('r53-drive-subclause-map:start',(ROOT/'docs/sop/R53_MERGE_DIFF.md').read_text())
+  self.assertIn('drive_subclause_map_bytes_changed',self.mutate(E.R53_DRIVE_MAP,lambda s:s+'\n')['issues'])
+ def test_r6_preserved_rating_recovery_and_retained_replacement_subclauses(self):
+  clauses={2: ('再处理首断点', '更新原账与01/02并登记候选'),
+   10: ('停领取同此限定',),
+   17: ('不复制每次前像',),
+   19: ('同因两小时无新证',),
+   20: ('同一经济候选修订链',
+        'L2及适用多重检验',
+        '至少14天成本后为正的前向影子',
+        '中枢模拟同向',
+        'Owner依既有准入启用小额实盘',
+        '启用、成交及经济结果另列',
+        '诊断包不得晋级'),
+   21: ('反馈真实改变决定并采用', '采用后可比窗改善', '每实测CPU小时合格候选数周环比提升', '改变、采用、改善分证', 'NO_CHANGE不升改变决定等级'),
+   22: ('真实任务与覆盖记录',
+        '24小时无人催续',
+        '7天仅资金或方向需Owner介入',
+        '观察按原起点收证且到时不自动通过',
+        '故障与无证空档不靠重开时钟洗掉',
+        '连续72小时零MacBook才退应急',
+        '停工不算'),
+   28: ('归档非秘密配置',),
+   30: ('按已登记首次执行时刻计24小时且不重置', '真实隔离与准入', '包含修复的固定版keyless TEST', '与原事故、账和观察窗分别保留'),
+   36: ('R53令立即吸收',)}
+  for number,needles in clauses.items():
+   for needle in needles:
+    with self.subTest(number=number,needle=needle):
+     def remove(text):
+      lines=text.splitlines(True)
+      for j,line in enumerate(lines):
+       if line.startswith('S'+str(number)+'. '):
+        self.assertIn(needle,line);lines[j]=line.replace(needle,'')
+      return ''.join(lines)
+     self.assertIn('r6_preserved_boundary:S'+str(number),self.mutate('SOP.md',remove)['issues'])
+ def test_version_navigation_does_not_claim_candidate_is_current(self):
+  self.assertIn('r6_version_navigation_phase',self.mutate('docs/VERSION_RELATIONSHIP.md',lambda s:s.replace('切换全文回读前仍以Drive为规则源',''))['issues'])
 if __name__=='__main__':unittest.main(verbosity=2)

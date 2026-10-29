@@ -65,9 +65,9 @@
   ],
   "files": [
     {
-      "bytes": 16354,
+      "bytes": 16368,
       "path": "SOP.md",
-      "sha256": "16ca79826664ab403d9d6bfdef2df2c01b07e12e1f69484f880b0970a0ab630a"
+      "sha256": "dc16ae33b489c2e8175f23f8c15a62e640c5d070ab3732172d8e7b4150136f5a"
     },
     {
       "bytes": 866,
@@ -120,9 +120,9 @@
       "sha256": "5e24c97a8ea6dd1828ff511497feba7eced3d6b0f1740ba61c905c68689b2756"
     },
     {
-      "bytes": 456,
+      "bytes": 509,
       "path": "docs/VERSION_RELATIONSHIP.md",
-      "sha256": "ffd865509ac53ce3df218faf9f40d3f3be7533d7b8bf2792ff7bcaa0f1f73ac5"
+      "sha256": "ef50eb71e80bc41ba929982358c57675d739ac9fe6eeb85ac441fdfc27d5b597"
     },
     {
       "bytes": 2462,
@@ -130,9 +130,9 @@
       "sha256": "82185ba4330021e086da524b4017f149c549c4cf8a2c82cf1f2c3fcf6e48a869"
     },
     {
-      "bytes": 37193,
+      "bytes": 38841,
       "path": "tools/validate_current_entry.py",
-      "sha256": "62b1246bdb5da11c30d3daf5b6ae6a72c829abaa97091795f25d85af8502987c"
+      "sha256": "fa408cc892f150f9c9523722d9439a4729375ad65b97e3135d8fb80b974bb8ac"
     },
     {
       "bytes": 5732,
@@ -145,9 +145,9 @@
       "sha256": "069f24b530318a471c50c1ed1ddf6f9a337477051ab6e379c7250bd4d158b42a"
     },
     {
-      "bytes": 10982,
+      "bytes": 13314,
       "path": "tests/test_r53_entry_docs.py",
-      "sha256": "2a6a79c18aab9d75b0917b6092581b9db1c2967b98c49c93a7a7fc1dee0749e2"
+      "sha256": "636bab17114c3054725f186420ae9c8cdb94ab62b301e226e2e2cceda7abf31a"
     },
     {
       "bytes": 9047,
@@ -165,9 +165,14 @@
       "sha256": "ea687fdf3b044301455018da3430619a58ebd151c436be044a17915bfd15a88d"
     },
     {
-      "bytes": 32757,
+      "bytes": 8301,
       "path": "docs/sop/R53_MERGE_DIFF.md",
-      "sha256": "e3f0686f1d1ee9125e38aeaac77a0663572299eb79bc65c5017b2ed11073e3fc"
+      "sha256": "3f48f3902d32f8239e2d4e129d9ad34d94d1504cc92b3ae2a56fd3014fbd10e8"
+    },
+    {
+      "bytes": 25157,
+      "path": "docs/sop/R53_DRIVE_SUBCLAUSE_MAP.json",
+      "sha256": "b3e102ee3f68f59b9591d88478cf6ab34d22487569856c546ed3916664fe93de"
     },
     {
       "bytes": 1766,

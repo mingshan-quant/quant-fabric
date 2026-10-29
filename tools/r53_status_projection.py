@@ -108,7 +108,7 @@ def render_current(s):
     if len(out.encode("utf-8")) > CURRENT_LIMIT:
         raise ValueError("current_exceeds_3000_bytes")
     prose = re.sub(r"https://[^\s)]+", "", out)
-    if re.search(r"(?<![0-9a-f])(?:[0-9a-f]{40}|[0-9a-f]{64})(?![0-9a-f])", prose):
+    if re.search(r"[0-9a-fA-F]{32,}", prose):
         raise ValueError("long_hash_in_current_view")
     if re.search(r"(?<![\w/])/(?:Users|opt|var|root|home|private|etc|tmp|proc|sys|Library|Volumes|mnt|srv|data)(?:/|\b)|[A-Za-z]:[\\/]|\bPID\s*[:=]?\s*\d|\b(?:received|working|runtime|executor|producer|core)/[^\s|]+|\b(?:\d{1,3}\.){3}\d{1,3}\b|\b[\w.-]+@[\w.-]+:\d{1,5}\b", prose):
         raise ValueError("machine_detail_in_current_view")
