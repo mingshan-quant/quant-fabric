@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "node_id": "mini-pending-pairing",
+  "platform": "darwin",
+  "root": "/var/lib/qf_thin",
+  "python": "/opt/qf-freqtrade/bin/python3",
+  "data_dir": "/var/lib/qf_thin/data"
+}

@@ -19,6 +19,10 @@ def definition(path):
     text = raw.decode("utf-8")
     stations, section, views, edges, bridges = {}, None, [], [], []
     for row in text.splitlines():
+        if row == "## 命名对照":
+            section = "命名对照"; continue
+        if section == "命名对照":
+            continue
         if row in ("## 生产", "## 管理"):
             section = row[3:]
         if row.startswith("| `"):

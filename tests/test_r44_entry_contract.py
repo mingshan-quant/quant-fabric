@@ -59,9 +59,9 @@ class RootRules(F.Fixture):
   v=self.activate();env=dict(os.environ,GIT_AUTHOR_NAME='Synthetic entry test',GIT_AUTHOR_EMAIL='test@invalid',GIT_COMMITTER_NAME='Synthetic entry test',GIT_COMMITTER_EMAIL='test@invalid')
   subprocess.run(['git','-C',str(self.root),'add','.'],check=True);subprocess.run(['git','-C',str(self.root),'commit','-q','-m','Synthetic cutover receipt fixture'],env=env,check=True)
   shallow=self.root/'shallow-clone';subprocess.run(['git','clone','-q','--depth=1',self.root.as_uri(),str(shallow)],check=True)
-  self.assertIn('active_rules_fixed_git_blob',E.validate(shallow,check_record=False)['issues'])
+  self.assertIn('active_rules_fixed_git_blob',E.validate_legacy(shallow,check_record=False)['issues'])
   subprocess.run(['git','-C',str(shallow),'fetch','-q','--unshallow','origin'],check=True)
-  self.assertTrue(E.validate(shallow,check_record=False)['ok'],E.validate(shallow,check_record=False)['issues'])
+  self.assertTrue(E.validate_legacy(shallow,check_record=False)['ok'],E.validate_legacy(shallow,check_record=False)['issues'])
   self.assertIn('fetch-depth: 0',self.text('.github/workflows/entry-contract.yml'))
  def test_synthetic_active_matches_real_local_fixed_blob(self):
   self.activate();self.assertTrue(self.check()['ok'],self.check()['issues']);self.assertFalse(self.check()['business_or_consumer_adoption'])
@@ -75,7 +75,7 @@ class RootRules(F.Fixture):
  def test_wrong_current_and_withdrawn_rule_promotion_rejected(self):
   v=self.index();v['navigation']['current_file_id']='wrong';v['history']['withdrawn_sop220']='ADOPTED';self.index_write(v);r=self.check()['issues'];self.assertIn('navigation_authority',r);self.assertIn('withdrawn_sop_promoted',r)
  def test_author_record_drift_not_a_new_pass(self):
-  r=E.validate(self.root,check_record=False);(self.root/'docs/DOCS_ENTRY_VALIDATION.json').write_text(json.dumps(r));self.assertTrue(E.validate(self.root)['ok']);self.write('README.md',self.text('README.md')+'\nsource-only\n');self.assertIn('author_validation_pin_record_drift',E.validate(self.root)['issues'])
+  r=E.validate_legacy(self.root,check_record=False);(self.root/'docs/DOCS_ENTRY_VALIDATION.json').write_text(json.dumps(r));self.assertTrue(E.validate_legacy(self.root)['ok']);self.write('README.md',self.text('README.md')+'\nsource-only\n');self.assertIn('author_validation_pin_record_drift',E.validate_legacy(self.root)['issues'])
  def test_old_Drive_explicit_current_rejected_after_git_cutover_only(self):
   line='\n[现役规则正本](https://drive.google.com/file/d/'+E.SOP_ID+'/view)\n';self.write('ROLES_SCOREBOARD.md',self.text('ROLES_SCOREBOARD.md')+line)
   self.assertTrue(self.check()['ok'],self.check()['issues']);self.activate();self.assertTrue(any('parallel_active_authority'in i for i in self.check()['issues']))

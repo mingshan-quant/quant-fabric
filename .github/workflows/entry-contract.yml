@@ -15,6 +15,10 @@ on:
       - 'tools/validate_current_entry.py'
       - 'tests/test_entry_contract.py'
       - 'tests/test_r44_entry_contract.py'
+      - 'tests/test_r53_entry_docs.py'
+      - 'tests/test_r53_status_projection.py'
+      - 'tools/r53_status_projection.py'
+      - 'tools/pipeline_diagram.py'
       - '.github/workflows/entry-contract.yml'
   workflow_dispatch:
 permissions:
@@ -37,3 +41,6 @@ jobs:
           python3 -I -B tools/validate_current_entry.py
           python3 -I -B tests/test_entry_contract.py -v
           python3 -I -B tests/test_r44_entry_contract.py -v
+          python3 -I -B tests/test_r53_entry_docs.py -v
+          python3 -I -B tests/test_r53_status_projection.py -v
+          python3 -I -B tools/pipeline_diagram.py --check
