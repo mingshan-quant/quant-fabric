@@ -133,6 +133,44 @@ class Publisher(unittest.TestCase):
   r=self.publish();body=C.canonical(r['raw_inputs']);self.assertEqual(C.sha(body),r['raw_inputs_sha256'])
   proof=json.loads((self.state/C.OBSERVATIONS['last_call'][0]).read_bytes());self.assertEqual(proof['source_refs'][0]['sha256'],C.sha(body))
   other=copy.deepcopy(r['raw_inputs']);other['different_snapshot']=True;self.assertNotEqual(proof['source_refs'][0]['sha256'],C.sha(C.canonical(other)))
+ def numeric_pid_bundle(self,c):
+  # Match actual samples[].rows int PID keys, with lexical/numeric order disagreement.
+  rows={2:{'pid':2,'uid':0,'fixture':'PUBLIC_SYNTHETIC_PID_ROW'},
+        10:{'pid':10,'uid':0,'fixture':'PUBLIC_SYNTHETIC_PID_ROW'},
+        974:{'pid':974,'uid':0,'fixture':'PUBLIC_SYNTHETIC_PID_ROW'},
+        3757614:{'pid':3757614,'uid':0,'fixture':'PUBLIC_SYNTHETIC_PID_ROW'}}
+  return {'scope':'SYNTHETIC_PID_KEY_ROUNDTRIP_NOT_NATIVE_EVIDENCE','source_pins':{},
+   'samples':[{'rows':rows},{'rows':copy.deepcopy(rows)}],'NEXT_STAGES_entries':['SYNTHETIC']}
+ def test_numeric_PID_map_check_full_wire_roundtrip_preserves_declared_hash(self):
+  before={f.name:f.read_bytes()for f in self.state.iterdir()}
+  r=G.run(self.c,'r51-fixture-task',False,self.numeric_pid_bundle)
+  wire=C.canonical(r);parsed=C.decode(wire)
+  self.assertEqual(C.sha(C.canonical(parsed['raw_inputs'])),parsed['raw_inputs_sha256'])
+  self.assertEqual(C.canonical(parsed),wire)
+  self.assertEqual(list(parsed['raw_inputs']['samples'][0]['rows']),['10','2','3757614','974'])
+  self.assertEqual(parsed['raw_inputs']['samples'][0]['rows']['10']['pid'],10)
+  self.assertEqual(before,{f.name:f.read_bytes()for f in self.state.iterdir()})
+  self.assertIsNone(parsed['claim_request'])
+ def test_numeric_PID_map_publish_full_wire_roundtrip_binds_all_source_refs(self):
+  output=[]
+  result=G.run(self.c,'r51-fixture-task',True,self.numeric_pid_bundle,output=lambda r:output.append(C.canonical(r)))
+  self.assertEqual(len(output),1);parsed=C.decode(output[0])
+  body_sha=C.sha(C.canonical(parsed['raw_inputs']))
+  self.assertEqual(body_sha,parsed['raw_inputs_sha256'])
+  self.assertEqual(C.canonical(parsed),output[0])
+  self.assertEqual(parsed['raw_inputs'],result['raw_inputs'])
+  for name in [entry[0]for entry in C.OBSERVATIONS.values()]+[C.PREFLIGHT]:
+   raw=(self.state/name).read_bytes()
+   self.assertEqual(C.sha(raw),parsed['evidence_sha256'][name])
+   doc=C.decode(raw)
+   if name!=C.PREFLIGHT:
+    self.assertEqual(doc['source_refs'][0]['sha256'],body_sha)
+    self.assertEqual(doc['task_id'],'r51-fixture-task')
+    self.assertEqual(doc['nonce'],parsed['claim_request']['nonce'])
+  self.assertEqual(C.sha((self.state/C.PREFLIGHT).read_bytes()),parsed['claim_request']['preflight_sha256'])
+  self.validate(parsed['claim_request'])
+  self.assertEqual((self.state/C.LEDGER).read_bytes(),self.initial)
+  self.assertEqual(parsed['state'],'PUBLISHED_FOUR_EVIDENCE_FILES_NOT_CLAIMED')
  def test_missing_current_trigger_never_uses_historical_zero(self):
   with patch.object(G,'MAIN_TRIGGER_POLICY',None):
    with self.assertRaisesRegex(C.Denied,'current_Main_trigger_sources_NOT_READY'):G.check_main_triggers(self.c)
@@ -329,7 +367,7 @@ class Publication(unittest.TestCase):
   self.assertEqual(C.sha(raw),'0a74ba374f201932025196b62b4ea4d591a9824ec295285847d0f836186efc05')
   self.assertEqual(G.MAIN_TRIGGER_POLICY['loaded_units']['quant-fabric-worker-immunity-monitor.timer']['DropInPaths'],path)
  def test_production_source_hashes_and_pins_unchanged(self):
-  self.assertEqual(C.sha((BASE/'tools/r51_root_preclaim.py').read_bytes()),'accc0eb186e33e130792902c8a1f19a78b31ed6811dfb22072a82e2679a2607a')
+  self.assertEqual(C.sha((BASE/'tools/r51_root_preclaim.py').read_bytes()),'3b18c2665b02ec87029159689e46256afde8bdbcf3c4379b75100ad648835658')
   self.assertEqual(C.sha((BASE/'tools/r51_main_cas.py').read_bytes()),'18b623991655905271aa0f6ff53cbc85a203352a557e015acd710b01f22a6e38')
   expected={'INDEX_SHA':'89cf26412cfdf51c70a612d1acc8964846a962856afce54ee6e54985b2811534',
     'ORIGINAL_SHA':'870304f3fe8858971ba9c5abfb2bb346ee148031542e4f8de1eb5d5a91b6b15b',

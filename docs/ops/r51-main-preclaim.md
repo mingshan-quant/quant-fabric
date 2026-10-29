@@ -1,6 +1,6 @@
 # R51 原账认领前观测采集（候选）
 
-发布路径是`tools/r51_root_preclaim.py`，逐字固定源码SHA为`accc0eb186e33e130792902c8a1f19a78b31ed6811dfb22072a82e2679a2607a`；依赖同PR的`tools/r51_main_cas.py`（SHA `18b623991655905271aa0f6ff53cbc85a203352a557e015acd710b01f22a6e38`），不修改CAS或installer。本文说明实现与源码审查的适用范围；文档、源码发布和CI都不是部署、真实PRECLAIM或Main认领回执。运行采用以固定源、实际审查回证及现场读回为准，不能从本文推断动态状态。
+发布路径是`tools/r51_root_preclaim.py`，逐字固定源码SHA为`3b18c2665b02ec87029159689e46256afde8bdbcf3c4379b75100ad648835658`；依赖同PR的`tools/r51_main_cas.py`（SHA `18b623991655905271aa0f6ff53cbc85a203352a557e015acd710b01f22a6e38`），不修改CAS或installer。本文说明实现与源码审查的适用范围；文档、源码发布和CI都不是部署、真实PRECLAIM或Main认领回执。运行采用以固定源、实际审查回证及现场读回为准，不能从本文推断动态状态。
 
 本实现的校验范围包括代码中固化的原Main历史控制源、现场配置/目录、业务cron bridge及两项timer来源；这些输入与进程角色用于判断本次工程控制边界，不用历史timer零值代当前来源，也不代表所有业务依赖或原生运行已经验收。
 
@@ -29,9 +29,9 @@ CLI在同一锁内完成有2秒上限的stdout输出；写出失败撤销本次A
 
 私有34项运行使用真实封存INDEX/231/checkpoint字节，动作及进程/触发观测为合成，不是纯合成原账，也不是真Hub零在途证明。私有源码对应34项曾在本机Python3.9.6普通/-O与隔离ARM64 Python3.6.15 UID65534/0普通/-O运行通过；这些原字节与回证不进入公开仓库，公开checkout不能复现该私有运行。
 
-公开测试单独35项，逐名保留上述34行为案例并增加生产源码/CAS SHA和pins不变守卫，不与私有34相加。覆盖事务前像/锁、四目标/账不变、失败撤旧与新ALLOW、输出失败同锁撤销、临时件中断重入/上限/符号链接、raw SHA不冒充、改名root/同PID exec、observer/sshd身份、绝对命令、当前cron/timer以及正常业务继续的正反例。公开setUp自行生成小型带PUBLIC_SYNTHETIC标识的231、INDEX、检查点，只在独立加载的测试CAS模块替3个fixture SHA；不需要或读取任何custody原件、received/或私有文件。生产源码与实账/现场pins逐字不变。
+初始公开版本测试单独35项，逐名保留上述34行为案例并增加生产源码/CAS SHA和pins不变守卫，不与私有34相加。覆盖事务前像/锁、四目标/账不变、失败撤旧与新ALLOW、输出失败同锁撤销、临时件中断重入/上限/符号链接、raw SHA不冒充、改名root/同PID exec、observer/sshd身份、绝对命令、当前cron/timer以及正常业务继续的正反例。公开setUp自行生成小型带PUBLIC_SYNTHETIC标识的231、INDEX、检查点，只在独立加载的测试CAS模块替3个fixture SHA；不需要或读取任何custody原件、received/或私有文件。生产源码与实账/现场pins逐字不变。
 
-公开发布副本以PR105固定基线`5e044f8a8eb695481beca9d37b5cc0b10419fa11`加本候选验证：公开preclaim35项纳入完整R51每轮115项。本机Python3.9.6与无网络/无宿主挂载的ARM64 Python3.6.15（UID65534/0）均分别在`-I -B -S`和`-I -O -B -S`通过。此为本地回证，不声称目标Hub3.6.8实跑或本次远端CI通过；基线之后其他R51测试变化须在最终PR重跑并重报计数。
+该初始公开副本曾以PR105固定基线`5e044f8a8eb695481beca9d37b5cc0b10419fa11`加当时的候选验证：公开preclaim35项纳入完整R51每轮115项。本机Python3.9.6与无网络/无宿主挂载的ARM64 Python3.6.15（UID65534/0）均分别在`-I -B -S`和`-I -O -B -S`通过。此为本地回证，不声称目标Hub3.6.8实跑或本次远端CI通过；基线之后其他R51测试变化须在最终PR重跑并重报计数。
 
 受控stdout保全操作形状（Root最后将STAGE/PUBLISHER/TASK三个常量替成已核最终固定值；不是新增CLI路径参数，也不交给qfmain）：
 
@@ -68,7 +68,7 @@ python3 -I -O -B -S -m unittest discover -s tests -p 'test_r51_*.py' -v
 
 Git映射只有源码、公开测试和本文，不含原账、大原证或模型review日志。测试的硬编码SHA是有意的发布pin守卫；合法修改生产源必须在对应审查/发布中同步核新的固定源及守卫，不能删弱守卫以通过测试。Publisher每个用例清理fixture补丁后另断言pins恢复，避免只在默认类顺序下提前检查。
 
-路径预算上限为80，不是原先有80个修改。以PR基底`68c059f6326862d508ac7d678f02a425be2e12dc`为比较源，本次记录的PR105基线已有11个物理修改路径，新增本映射3个后为14；所有新增/现有改动仍过原字节、总量、秘密与文件类型检查，不新增豁免。后续PR头变化时须重新计算准确bytes/路径数。
+路径预算上限为80，不是原先有80个修改。以PR基底`68c059f6326862d508ac7d678f02a425be2e12dc`为比较源，初始映射时的PR105基线已有11个物理修改路径，当时新增3个后为14；所有新增/现有改动仍过原字节、总量、秘密与文件类型检查，不新增豁免。后续PR头变化时须重新计算准确bytes/路径数。
 
 
 此source是绑定2026-10-29原Main交接事实的短期受限入口。现场身份/配置变化须返回具体UNKNOWN再按原证核定，不能把这份固定source当自动更新长期通用监控。源码发布、独立审查、确定性CI不等于已部署/接班成功；现场--check/--publish、原子claim与后效回证仍由Main按原令串行推进。
@@ -86,3 +86,14 @@ Git映射只有源码、公开测试和本文，不含原账、大原证或模�
 保留原Root进程样本和拒绝规则，仅对真实SSH master直接派生的Root `root [priv]` 与唯一真实UID74 `root [net]` 子进程核对完整身份、全部线程子进程和前后读取。分类证据附在每次sample classification，随完整raw_inputs哈希绑定；额外进程、已认证UID0子进程、身份变化及读取失败仍为UNKNOWN。原拒绝日志保留，未据标题或旧日志直接放行。
 
 源码中的固定分类标识描述这一精确privsep形状；它能证明前后观测未见postauth子进程，不能单凭proc形状证明认证事务尚未完成，也不锁定未来状态。原有间隔0.2秒的两次完整检查继续执行。实际Main授权只由新鲜四证明与原账CAS事务形成。
+
+
+## JSON 往返哈希与本次验证范围
+
+本版在collector完成全部检查、追加prior_publication_artifacts后，且在生成四证明及raw_inputs SHA之前，严格执行一次JSON往返规范化。samples.rows的PID对象键成为JSON字符串，PID字段值仍为整数；完整stdout经JSON解码后重算的raw_inputs SHA与三份source_refs使用同一规范对象，不放宽任何hash比较或引入整数键兼容层。CAS、角色、锁、nonce、300秒TTL及失败撤ALLOW逻辑不变。
+
+历史accc版首次publish虽退出0，完整75171B stdout的raw_inputs SHA经JSON往返不一致，严格读回拒绝，未认领；该stdout（SHA `5d44b88aa1572e62a354777a284abe46b04bd59c391dbb239db389eec821fa34`）和旧proof/失败原证保留。旧请求08:11:35Z到期，不修补、重签或复用。Main先查status，采用新源后只以fresh publish在原事务内撤旧ALLOW，另建r2 capture、使用新nonce并重新核完整读回。
+
+此前149项/轮属于accc版本。本次151项/轮包括新增的CHECK/PUBLISH完整JSON wire往返与全部source_refs/proof hash绑定；相同两项用旧accc源码运行均出现预期hash断言失败，负控保留。本地六轮均exit0：Mac Python3.9.6及隔离ARM64 Python3.6.15 UID65534普通/-O共四轮150通过、1个既有Linux root专用实进程夹具跳过；Linux UID0普通/-O两轮151全通过。该既有root夹具仅在断网、只读、无宿主挂载容器中增加SETUID/SETGID/SYS_PTRACE，用于容器内自有UID74子进程，不代表原生SSH验收。
+
+本次3b18源码的一行差额已获实际Opus5.5/high独立源码复审GO；本次GitHub CI与新源现场check/publish/claim仍须Main逐项取得实际回证。既有native与旧版本CI不能写成本版本通过。

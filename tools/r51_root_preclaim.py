@@ -622,6 +622,7 @@ def run(c,task,publish=False,collector=collect,state=None,output=None):
         # historical triggerable_engineering_timers=0 is NOT accepted as current.
         prior=leftovers(c,directory)
         bundle=collector(c);bundle['prior_publication_artifacts']=prior
+        bundle=c.decode(c.canonical(bundle))
         now=time.time();docs,req=documents(c,task,bundle,now)
         if publish:
             for name in [c.OBSERVATIONS[k][0]for k in sorted(c.OBSERVATIONS)]+[c.PREFLIGHT]:
