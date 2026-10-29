@@ -93,6 +93,9 @@ foreach($name in @('bootstrap.ps1','read_only.ps1','read_prepared_host.ps1')){
 }
 # Resolve every PS type literal/constraint after the three local C# types exist.
 # Parser success alone does not catch unsupported PS5.1 type accelerators.
+# The installer uses Get-Service before ServiceControllerStatus. Load the same
+# system framework assembly for type validation without calling the service API.
+Add-Type -AssemblyName System.ServiceProcess
 $resolvedTypes=0
 foreach($name in $names){
     $types=@($asts[$name].FindAll({param($n)

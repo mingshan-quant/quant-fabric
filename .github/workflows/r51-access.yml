@@ -28,6 +28,11 @@ jobs:
   windows-ps51-contracts:
     runs-on: windows-2025
     timeout-minutes: 5
+    env:
+      # Preserve the committed LF bytes for the fixed source manifest.
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
