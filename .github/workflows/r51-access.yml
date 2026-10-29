@@ -33,10 +33,12 @@ jobs:
       GIT_CONFIG_COUNT: '1'
       GIT_CONFIG_KEY_0: core.autocrlf
       GIT_CONFIG_VALUE_0: 'false'
+      R51_MANIFEST_SHA256: '17e3f72cb9681872b247a56e9355c9e4d3c9926cdbace38e66acb99e27d05295'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
       - name: Native PowerShell 5.1 parser and pure contracts only
         # No installer invocation, native service/account/firewall calls, signing,
         # target-node access, credentials or deployment. This is CI evidence only.

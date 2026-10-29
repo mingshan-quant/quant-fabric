@@ -15,7 +15,10 @@ the synthetic DACL transform. It never invokes the installer, recovery, account,
 service, firewall or signing operations. `windows_readonly_precheck.ps1` is parsed
 but its target metadata collection is not run by CI.
 
-`PS51_CI_MANIFEST.json` binds the source bytes. Test output records actual source
-hashes, runtime and counts. CI success does not prove the target Windows 11 host's
+The workflow pins `PS51_CI_MANIFEST.json` by its full hash. The test checks that
+hash and every source length/hash before parsing the same captured UTF-8 bytes.
+Output records source hashes, runtime and counts. Its mutation scope is a source
+construction claim, not instrumentation of every operating-system API. CI success
+does not prove the target Windows 11 host's
 ACL, firewall, OpenSSH, real expiry, signing context or migration acceptance.
 Owner/platform action and an approved fixed production release remain separate.

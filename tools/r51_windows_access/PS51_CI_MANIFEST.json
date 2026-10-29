@@ -34,8 +34,8 @@
     },
     {
       "path": "test_windows_readonly.ps1",
-      "bytes": 9439,
-      "sha256": "1973138f27450b103d477a9ed2014eb160e53b75b3a78fe0f2c19a9cae7aabca"
+      "bytes": 11231,
+      "sha256": "c956cae9d4afbaaccf85c06e256b188c9642d4fbb18f36e2160e84b5b230ae5b"
     }
   ],
   "entry": "test_windows_readonly.ps1",
@@ -62,5 +62,5 @@
   ],
   "all_windows_tests": "NOT_YET_RUN",
   "target_version_limit": "CI server2025 build26100 does not prove Windows11 target26300 native compatibility",
-  "ci_fixture_adjustment": "Explicit system ServiceProcess assembly load before type resolution; prior real CI failure preserved. No SCM native call."
+  "ci_fixture_adjustment": "Explicit system ServiceProcess assembly load; prior native failure retained. Manifest/each captured source checked in Windows before ParseInput. Scope claims are source construction, not native API instrumentation."
 }

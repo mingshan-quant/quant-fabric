@@ -10,6 +10,22 @@ if($PSVersionTable.PSVersion.Major -ne 5 -or -not [Environment]::Is64BitProcess)
 $folder=$PSScriptRoot;$asts=@{};$sourceInputs=@();$sourceHandles=@()
 $names=@('inspect_windows.ps1','read_only.ps1','read_prepared_host.ps1','bootstrap.ps1','owner_loader.ps1','windows_readonly_precheck.ps1','test_windows_readonly.ps1')
 try{
+$manifestPin=$env:R51_MANIFEST_SHA256
+if($manifestPin -cnotmatch '\A[0-9a-f]{64}\z'){throw 'MANIFEST_PIN_REQUIRED'}
+$manifestStream=[IO.File]::Open(($folder+'\PS51_CI_MANIFEST.json'),[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+$sourceHandles+=,$manifestStream
+if($manifestStream.Length -le 0 -or $manifestStream.Length -gt 8192){throw 'MANIFEST_BOUND'}
+$manifestRaw=New-Object byte[] ([int]$manifestStream.Length);$manifestOffset=0
+while($manifestOffset -lt $manifestRaw.Length){
+    $n=$manifestStream.Read($manifestRaw,$manifestOffset,$manifestRaw.Length-$manifestOffset)
+    if($n -le 0){throw 'MANIFEST_SHORT'};$manifestOffset+=$n
+}
+$sha=[Security.Cryptography.SHA256]::Create()
+try{$manifestDigest=([BitConverter]::ToString($sha.ComputeHash($manifestRaw))).Replace('-','').ToLowerInvariant()}finally{$sha.Dispose()}
+if($manifestDigest -cne $manifestPin){throw 'MANIFEST_BINDING_MISMATCH'}
+$manifest=([Text.UTF8Encoding]::new($false,$true)).GetString($manifestRaw)|ConvertFrom-Json
+if($manifest.schema -cne 'qf.r51.windows-r2-readonly-ps51-ci-source.v1' -or
+    @($manifest.files).Count -ne $names.Count){throw 'MANIFEST_SCHEMA_OR_COUNT'}
 foreach($name in $names){
     $path=$folder+'\'+$name
     $stream=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
@@ -19,9 +35,13 @@ foreach($name in $names){
     while($o -lt $raw.Length){$n=$stream.Read($raw,$o,$raw.Length-$o);if($n -le 0){throw 'SOURCE_SHORT'};$o+=$n}
     $sha=[Security.Cryptography.SHA256]::Create()
     try{$digest=([BitConverter]::ToString($sha.ComputeHash($raw))).Replace('-','').ToLowerInvariant()}finally{$sha.Dispose()}
+    $expected=@($manifest.files|Where-Object path -ceq $name)
+    if($expected.Count -ne 1 -or $expected[0].bytes -ne $raw.Length -or $expected[0].sha256 -cne $digest){throw ('SOURCE_BINDING_MISMATCH_'+$name)}
+    foreach($value in $raw){if($value -gt 127){throw ('ASCII_SOURCE_REQUIRED_'+$name)}}
     $sourceInputs+=@{path=$name;bytes=$raw.Length;sha256=$digest}
     $tokens=$null;$errors=$null
-    $ast=[Management.Automation.Language.Parser]::ParseFile(($folder+'\'+$name),[ref]$tokens,[ref]$errors)
+    $sourceText=([Text.UTF8Encoding]::new($false,$true)).GetString($raw)
+    $ast=[Management.Automation.Language.Parser]::ParseInput($sourceText,$path,[ref]$tokens,[ref]$errors)
     if($errors.Count -ne 0){throw ('PS_PARSE_FAILED_'+$name+':'+(($errors|ForEach-Object Message)-join '|'))}
     $asts[$name]=$ast
 }
@@ -126,10 +146,13 @@ foreach($ace in $old.DiscretionaryAcl){
 $denied=$false
 try{[void][R51Native]::StopOnlyDescriptor($after,$sid)}catch{if($_.Exception.Message -match 'PREEXISTING_PROJECT_SERVICE_ACE'){$denied=$true}else{throw}}
 if(-not $denied){throw 'STOP_ACE_REAPPLICATION_NOT_REJECTED'};$pass++
+if($pass -ne 47 -or $compiled -ne 3 -or $names.Count -ne 7 -or $resolvedTypes -le 0){throw 'EXPECTED_TEST_COUNTS'}
 @{schema='qf.r51.windows-ps51-source-contract-test.v2';passed=$pass;script_parse_count=$names.Count;
     ps_version=$PSVersionTable.PSVersion.ToString();os_version=[Environment]::OSVersion.Version.ToString();
     is64bit=[Environment]::Is64BitProcess;opt='NOT_APPLICABLE_PS51';source_inputs=$sourceInputs;
-    embedded_csharp_compile_count=$compiled;resolved_type_literal_count=$resolvedTypes;native_api_calls_executed=0;
-    native_installation_executed=$false;accounts_services_firewall_keys_or_signatures_changed=$false;
+    embedded_csharp_compile_count=$compiled;resolved_type_literal_count=$resolvedTypes;
+    manifest_sha256=$manifestDigest;source_binding='MATCHED_BEFORE_PARSE_SAME_CAPTURED_BYTES';
+    test_path_scope='PARSER_CSHARP_COMPILE_PURE_PREDICATES_AND_SDDL';
+    installer_service_account_firewall_or_signer_entry_calls='NONE_BY_SOURCE_CONSTRUCTION_NOT_INSTRUMENTED';
     ssh_acl_firewall_actual_expiry_native_acceptance='NOT_RUN'}|ConvertTo-Json -Depth 8 -Compress
 }finally{foreach($stream in $sourceHandles){$stream.Dispose()}}
