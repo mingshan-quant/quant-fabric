@@ -80,16 +80,35 @@ class EntryR53(unittest.TestCase):
   value=json.loads(text.split('<!-- r53-drive-subclause-map:start -->\n```json\n')[1].split('\n```')[0])
   rules=dict(E.rule_sentences((ROOT/'SOP.md').read_text()));roles=(ROOT/'ROLES_SCOREBOARD.md').read_text()
   for row in value['rules']:
-   for target,needle in row['checks']:
+   for part in row['parts']:
+    target,needle=part['t'],part['n']
     with self.subTest(drive=row['drive'],target=target,needle=needle):
      changed=dict(rules);changed_roles=roles
      if target=='ROLES':changed_roles=roles.replace(needle,'')
      else:changed[int(target[1:])]=changed[int(target[1:])].replace(needle,'')
-     self.assertIn('drive_clause_missing:D'+str(row['drive'])+':'+target,E.drive_subclause_issues(text,changed,changed_roles))
+     self.assertIn('drive_clause_missing:D'+str(row['drive'])+':'+target,E.drive_subclause_issues(text,changed,changed_roles,(ROOT/'SOP.md').read_text()))
  def test_current_workflow_is_checked_separately_from_historical_fixture(self):
   self.assertIn('r53_current_ci_full_history',self.mutate('.github/workflows/entry-contract.yml',lambda s:s.replace('fetch-depth: 0','fetch-depth: 1'))['issues'])
   self.assertIn('r53_ci_pipeline_tests',self.mutate('.github/workflows/entry-contract.yml',lambda s:s.replace('python3 -I -B tests/test_pipeline_diagram.py -v','true'))['issues'])
  def test_active_display_spelling_does_not_scan_comparison_or_code(self):
   self.assertIn('r53_active_display_spelling:ROLES_SCOREBOARD.md',self.mutate('ROLES_SCOREBOARD.md',lambda s:s.replace('研究工蜂一号＋唯一Main','研究工峰＋唯一Main'))['issues'])
   self.assertNotIn('r53_active_display_spelling:PIPELINE.md',self.mutate('PIPELINE.md',lambda s:s.replace('勿写研究工蜂·一号','勿写研究工蜂·一号/研究工峰'))['issues'])
+ def test_r5_specialist_corrections_refuse_real_deleted_or_softened_clauses(self):
+  for number,clause in ((2,'先核最后调用、当前进程与版本'),(3,'沿固定包独写Windows现场'),(4,'模型四层、原证和能力日期按ROLES记录'),(6,'扫描既有batch只证取件'),(6,'调参或凑产量'),(7,'不假定为连续传输序号'),(7,'且不盲重算'),(10,'通信须沿'),(10,'一次性导出仅在受限工件传输不可用时'),(11,'独立写面PR和确定性CI'),(11,'单实例CAS'),(14,'无在途且无有效等待'),(15,'回测、'),(15,'TEST与经济分列'),(16,'一个交易账户只有一个下单写者'),(17,'Git仅存源码'),(17,'PID或机器路径'),(17,'不删首阻、UNKNOWN或源时刻'),(28,'满14完整日'),(28,'恢复资料独立保管'),(29,'00与检查器同批迁移'),(36,'获GO前不得发布或采用该降级')):
+   with self.subTest(number=number,clause=clause):
+    self.assertIn('r5_preserved_boundary:S'+str(number),self.mutate('SOP.md',lambda s:s.replace(clause,''))['issues'])
+ def test_drive_preamble_and_tail_keep_effective_owner_fixed_id_and_pointers(self):
+  for clause,target in (('01最新有效Owner原话优先','HEAD'),('原Drive固定ID不变','S29'),('producer/INTERFACE.md','TAIL'),('docs/HISTORY.md','TAIL')):
+   with self.subTest(clause=clause):
+    self.assertIn('drive_framing_missing:'+target,self.mutate('SOP.md',lambda s:s.replace(clause,''))['issues'])
+ def test_mapping_cannot_claim_preserved_without_needle_or_with_blanket_evidence(self):
+  text=(ROOT/'docs/sop/R53_MERGE_DIFF.md').read_text()
+  for before,after in (('"n":"G2看新任务采用后改善与单位成本"','"n":""'),('"s":"P","t":"S1"','"s":"P","e":"R53_NAVIGATION","t":"S1"')):
+   with self.subTest(before=before):
+    issues=self.mutate('docs/sop/R53_MERGE_DIFF.md',lambda s:s.replace(before,after,1))['issues']
+    self.assertTrue(any(x.startswith('drive_clause_missing:')or x=='drive_subclause_map_invalid'for x in issues),issues)
+ def test_current_ci_requires_gate_workflow_and_dashboard_tests(self):
+  for command,reason in (('python3 -I -B -S tests/test_r53_review_workflow.py -v','r53_ci_review_workflow_tests'),('python3 -I -B tests/test_r40_windows_board.py -v','r53_ci_dashboard_tests'),('python3 -I -B -S tests/test_r53_review_receipt_gate.py -v','r53_ci_review_gate_tests')):
+   with self.subTest(command=command):
+    self.assertIn(reason,self.mutate('.github/workflows/entry-contract.yml',lambda s:s.replace(command,'true'))['issues'])
 if __name__=='__main__':unittest.main(verbosity=2)

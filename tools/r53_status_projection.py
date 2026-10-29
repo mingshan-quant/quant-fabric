@@ -79,7 +79,9 @@ def capacity_gate(s):
     state = sourced_fact(s, "capacity_7d")["state"]
     label = {"VERIFIED": "已验", "NOT_VERIFIED": "未验", "UNKNOWN": "UNKNOWN"}[state]
     ready = state == "VERIFIED" and all(x is not None for x in counts.values())
-    return "七天余量" + label + ("；门槛已验" if ready else "；门槛未通过")
+    alert = "；全局计数≥80%告警" if any(
+        counts[k] is not None and counts[k] >= .8 * cap for k, cap in CAPACITY_LIMITS.items()) else ""
+    return "七天余量" + label + ("；门槛已验" if ready else "；门槛未通过") + alert
 
 
 def table(rows):

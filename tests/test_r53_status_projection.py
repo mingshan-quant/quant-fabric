@@ -124,6 +124,16 @@ class ProjectionTest(unittest.TestCase):
             s["capacity"][key] += 1
             self.assertIn("容量超限", render_current(s))
 
+    def test_every_capacity_dimension_alerts_in_short_view(self):
+        for key, at_eighty in (("results", 3277), ("transports", 6554), ("bytes", 6_400_000)):
+            s = snapshot()
+            s["capacity"][key] = at_eighty
+            for view in (render_current(s), render_report(s), json.dumps(render_board(s), ensure_ascii=False)):
+                self.assertIn("全局计数≥80%告警", view)
+                self.assertIn("门槛未通过", view)
+            s["capacity"][key] = at_eighty - 1
+            self.assertNotIn("全局计数≥80%告警", render_current(s))
+
 
 if __name__ == "__main__":
     unittest.main()

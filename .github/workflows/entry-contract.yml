@@ -27,6 +27,8 @@ on:
       - 'tools/pipeline_diagram.py'
       - 'tools/r53_review_receipt_gate.py'
       - 'tests/test_r53_review_receipt_gate.py'
+      - 'tests/test_r53_review_workflow.py'
+      - 'tests/test_r40_windows_board.py'
       - '.github/workflows/r53-review-receipt.yml'
       - '.github/workflows/entry-contract.yml'
   workflow_dispatch:
@@ -59,4 +61,6 @@ jobs:
           python3 -I -B tests/test_pipeline_diagram.py -v
           python3 -I -B tests/test_r53_pipeline_consumers.py -v
           python3 -I -B -S tests/test_r53_review_receipt_gate.py -v
+          python3 -I -B -S tests/test_r53_review_workflow.py -v
+          python3 -I -B tests/test_r40_windows_board.py -v
           python3 -I -B tools/pipeline_diagram.py --check

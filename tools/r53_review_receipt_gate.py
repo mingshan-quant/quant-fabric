@@ -11,9 +11,11 @@ NAMES=('INPUT_SOURCES.json','process.json','native-init.json','native-result-met
 MODELS={'ordinary':('claude-sonnet-5-5','medium'),'high':('claude-opus-5-5','high')}
 REQUIRED_DEPENDENCIES={'AGENTS.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md','docs/ENTRY_SOURCE_INDEX.json'}
 HIGH_EXACT={'AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md',
- 'tools/validate_current_entry.py','tools/check_repository_budget.py','tools/build_engineering_delivery.py'}
+ 'tools/validate_current_entry.py','tools/check_repository_budget.py','tools/build_engineering_delivery.py',
+ 'docs/HANDOFF.md'}
 HIGH_PREFIX=('.github/','executor/','producer/','core/','adapters/','runtime/',
- 'deploy/','governance/','tools/','tests/test_r53_')
+ 'deploy/','governance/','tools/','docs/sop/','docs/ops/','tests/test_r53_',
+ 'tests/test_status_v1','tests/test_r40_','tests/test_repository_budget','tests/test_r44_')
 class Refused(ValueError):pass
 def need(ok,why):
  if not ok:raise Refused(why)
@@ -36,7 +38,7 @@ def read(p,limit=1048576):
 def write_new(p,b):
  fd=os.open(str(p),os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
  with os.fdopen(fd,'wb')as f:f.write(b);f.flush();os.fsync(f.fileno())
-def safe(p):return isinstance(p,str)and p and not p.startswith('/')and all(x not in ('','.','..')for x in p.split('/'))and'\x00'not in p
+def safe(p):return isinstance(p,str)and p and not p.startswith('/')and all(x not in ('','.','..')for x in p.split('/'))and not any(x in p for x in ('\x00','\r','\n'))
 def git_environment():
  return dict(os.environ,GIT_OPTIONAL_LOCKS='0',GIT_NO_REPLACE_OBJECTS='1',GIT_CONFIG_NOSYSTEM='1',GIT_CONFIG_GLOBAL=os.devnull)
 def git(repo,*args):
@@ -93,6 +95,9 @@ def check_source(repo,m,head):
  need(wanted==m,'SUBJECT_MANIFEST_MISMATCH')
  current=tree(repo,head,excluded);need(tree_pin(current)==m['source_tree'],'LATE_SOURCE_OR_CONFIG_MODIFICATION')
  need(changes(tree(repo,m['base_commit'],excluded),current)==m['changes'],'FULL_BASE_TO_HEAD_DIFF_MISMATCH')
+ # Index flags must not hide changed working bytes from Git diff.
+ flags=git(repo,'ls-files','-v','-z').split(b'\0')
+ need(all(not row or(row[:1].isupper()and row[:1]!=b'S')for row in flags),'HIDDEN_INDEX_WORKTREE_FLAGS')
  # Tracked dirty bytes cannot be published under a clean HEAD review.
  dirty=git(repo,'diff','--no-ext-diff','--no-textconv','--name-only','-z','HEAD','--').split(b'\0')
  need(all(not x or x.decode()in excluded for x in dirty),'DIRTY_TRACKED_SOURCE')
@@ -115,6 +120,7 @@ def rendered_input(repo,m):
   need(len(body)==pin['bytes']and sha(body)==pin['sha256'],'REVIEW_PACKET_SOURCE_BYTES')
   try:body.decode('utf-8')
   except UnicodeDecodeError:raise Refused('BINARY_CHANGED_SOURCE_NEEDS_SEPARATE_REVIEW_CONTRACT')
+  need(re.search(br'(?m)^<<<(?:SOURCE(?:[ \t]|$)|END SOURCE)',body)is None,'SOURCE_FRAME_DELIMITER_IN_BODY')
   frame=('\n<<<SOURCE '+side+' '+path+' '+pin['sha256']+'>>>\n').encode()
   out+=frame+body+b'\n<<<END SOURCE>>>\n'
  need(len(out)<=16777216,'REVIEW_PACKET_BYTES_CAP');return out
@@ -166,6 +172,39 @@ def metadata_only(value):
  elif isinstance(value,list):
   for item in value:metadata_only(item)
 
+INIT_KEYS=set('type subtype session_id model tools mcp_servers permissionMode apiKeySource per_turn_effort_active fast_mode_state additional_directories agents analytics_disabled capabilities claude_code_version cwd fast_mode_disabled_reason original_cwd output_style plugins product_feedback_disabled skills slash_commands uuid view_mode'.split())
+RESULT_KEYS=set('type subtype session_id is_error terminal_reason stop_reason modelUsage fast_mode_state permission_denials api_error_status duration_api_ms duration_ms fast_mode_disabled_reason first_content_frame_ms num_turns queued_turn_count result_index safety_stops subagent_stats time_to_request_ms total_cost_usd ttft_ms ttft_stream_ms usage uuid'.split())
+MODEL_USAGE_KEYS=set('cacheCreationInputTokens cacheReadInputTokens canonicalModel contextWindow costBasis costUSD inputTokens maxOutputTokens outputTokens provider thinkingTokens webSearchRequests'.split())
+USAGE_KEYS=set('cache_creation cache_creation_input_tokens cache_read_input_tokens fallback_credit inference_geo input_tokens iterations output_tokens output_tokens_details server_tool_use service_tier speed'.split())
+NESTED_KEYS={
+ ('plugins','*'):set('name path source'.split()),
+ ('usage',):USAGE_KEYS,
+ ('usage','cache_creation'):set('ephemeral_1h_input_tokens ephemeral_5m_input_tokens'.split()),
+ ('usage','output_tokens_details'):{'thinking_tokens'},
+ ('usage','server_tool_use'):set('web_fetch_requests web_search_requests'.split()),
+ ('usage','iterations','*'):set('cache_creation cache_creation_input_tokens cache_read_input_tokens input_tokens output_tokens type'.split()),
+ ('usage','iterations','*','cache_creation'):set('ephemeral_1h_input_tokens ephemeral_5m_input_tokens'.split()),
+ ('subagent_stats',):set('by_type completed failed killed max_depth refused requested spawned spawned_by_subagents started_in_background'.split()),
+ ('subagent_stats','requested'):set('background foreground unset'.split()),
+ ('subagent_stats','killed'):set('parent system user'.split()),
+ ('subagent_stats','refused'):set('budget concurrency_limit depth_limit'.split()),
+ ('subagent_stats','by_type'):set(),
+}
+def native_metadata(value,kind):
+ need(isinstance(value,dict)and set(value)<=(INIT_KEYS if kind=='init'else RESULT_KEYS),'NATIVE_METADATA_UNKNOWN_FIELD')
+ def walk(v,path):
+  if isinstance(v,dict):
+   if path==('modelUsage',):allowed=set(x[0]for x in MODELS.values())
+   elif len(path)==2 and path[0]=='modelUsage':allowed=MODEL_USAGE_KEYS
+   else:allowed=NESTED_KEYS.get(path,set())
+   need(set(v)<=allowed,'NATIVE_METADATA_UNKNOWN_NESTED_FIELD')
+   for key,item in v.items():walk(item,path+(key,))
+  elif isinstance(v,list):
+   for item in v:walk(item,path+('*',))
+  elif isinstance(v,str):
+   need(re.search(r'[A-Za-z0-9_.+%-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|-----BEGIN[^\n]*PRIVATE KEY|sk-ant-[A-Za-z0-9_-]{12,}',v)is None,'NATIVE_METADATA_PII_OR_SECRET')
+ for key,item in value.items():walk(item,(key,))
+
 AUTH_KEYS=('loggedIn','authMethod','apiProvider','subscriptionType')
 def auth_reference(raw):
  a=decode(raw)
@@ -182,7 +221,7 @@ def auth_check(ref):
  need(ref['loggedIn']is True and ref['authMethod']=='claude.ai'and ref['apiProvider']=='firstParty'and ref['subscriptionType']in('pro','max','team','enterprise'),'SUBSCRIPTION_FIRSTPARTY_AUTH_STATUS')
 
 def native(m,p,i,r,text,subject_sha):
- metadata_only(i);metadata_only(r)
+ metadata_only(i);metadata_only(r);native_metadata(i,'init');native_metadata(r,'result')
  model,effort=MODELS[m['risk']]
  need(set(p)<=PROCESS_KEYS,'PROCESS_PRIVATE_OR_UNKNOWN_FIELD')
  need(p.get('capture_kind')=='main-native-claude-readonly-stream-v1'and p.get('exit_code')==0,'NATIVE_PROCESS_RECEIPT')

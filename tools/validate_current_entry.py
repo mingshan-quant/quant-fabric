@@ -301,27 +301,34 @@ R53_EXPECTED_CASES=['反馈32行截断', 'consume_feedback无后继即break阻�
 R53_OLD_INDEX_SHA='287d600c0521dda4172ae833278d2a5f06e9821092485c1120766bbdc188cb81'
 R53_DRIVE_PARTS_SHA='a80597fb763fa059054526a51b6b386b2ce12b977697630c014f083080462cd8'
 
-def drive_subclause_issues(text,rules,roles):
-    """Pin every original source fragment; this is not semantic audit GO."""
+def drive_subclause_issues(text,rules,roles,sop=None):
+    """Pin all original fragments and literal targets, not semantic audit GO."""
     issues=[]
     try:
         match=re.search(r'<!-- r53-drive-subclause-map:start -->\n```json\n(.+?)\n```\n<!-- r53-drive-subclause-map:end -->',text,re.S)
         if match is None:raise ValueError('map_missing')
         value=json.loads(match[1]);rows=value['rules']
-        if (value['schema']!='qf.r53.drive-subclause-map.v1'or value['source_raw_sha256']!='dc32b5f6d92c1d8943d5a112079c89d4a4487214716338b6002131113cd7cc78'
+        if (value['schema']!='qf.r53.drive-subclause-map.v2'or value['source_raw_sha256']!='dc32b5f6d92c1d8943d5a112079c89d4a4487214716338b6002131113cd7cc78'
             or [row['drive']for row in rows]!=list(range(1,20))):raise ValueError('source')
         original=[[row['drive'],[part['q']for part in row['parts']]]for row in rows]
         raw=json.dumps(original,ensure_ascii=False,separators=(',',':')).encode()
         if hashlib.sha256(raw).hexdigest()!=R53_DRIVE_PARTS_SHA:issues.append('drive_subclause_source_changed')
         for row in rows:
-            if not row['parts']or not row['checks']:raise ValueError('empty_mapping')
+            if not row['parts']:raise ValueError('empty_mapping')
             for part in row['parts']:
-                if part['state']not in('PRESERVED','REPLACED'):raise ValueError('state')
-                if type(part.get('to'))is not list or not part['to']or any(t not in {'S'+str(n)for n in range(1,38)}|{'ROLES','PIPELINE'}for t in part['to']):raise ValueError('target')
-                if part['state']=='REPLACED'and part.get('evidence')not in value['replacements']:raise ValueError('replacement_without_source')
-            for target,needle in row['checks']:
+                if part['s']not in('P','R'):raise ValueError('state')
+                target=part['t'];needle=part['n']
+                if target not in {'S'+str(n)for n in range(1,38)}|{'ROLES'}:raise ValueError('target')
+                if part['s']=='R'and part.get('e')not in value['replacements']:raise ValueError('replacement_without_source')
+                if part['s']=='P'and'e'in part:raise ValueError('preserved_with_replacement')
                 source=roles if target=='ROLES'else rules[int(target[1:])]
                 if type(needle)is not str or not needle or needle not in source:issues.append('drive_clause_missing:D'+str(row['drive'])+':'+target)
+        framing=value['framing']
+        if framing['prefix_sha256']!='9f7df9563b05d63ec9a1b050ad9101395027fe789c04a445762307e7bedfe6c3'or framing['tail_sha256']!='3e8d1ba8a872d3189383dd13e3f9d37e9736bad7479de9f6dfe085dbbdea57b9':raise ValueError('framing_source')
+        if sop is not None:
+            for target,needle in framing['checks']:
+                source=sop.split('S1. ')[0]if target=='HEAD'else sop.split('\n\n')[-1]if target=='TAIL'else rules[int(target[1:])]
+                if not needle or needle not in source:issues.append('drive_framing_missing:'+target)
     except(ValueError,KeyError,TypeError,IndexError):issues.append('drive_subclause_map_invalid')
     return issues
 
@@ -359,7 +366,10 @@ def validate(root,check_record=True):
         rules=rule_sentences(sop)
         if len(rules)!=37:issues.append('r53_rule_count')
         by_id=dict(rules)
-        issues.extend(drive_subclause_issues(texts.get('docs/sop/R53_MERGE_DIFF.md',''),by_id,roles))
+        issues.extend(drive_subclause_issues(texts.get('docs/sop/R53_MERGE_DIFF.md',''),by_id,roles,sop))
+        r5={2:('最后调用、当前进程与版本、实际加载、在途、task、锁、租约、outbox及已知和未知副作用',),3:('沿固定包独写Windows现场','共享发布与治理'),4:('模型四层、原证和能力日期按ROLES记录','未核UNKNOWN'),6:('扫描既有batch只证取件','OOS及最终留出调参或凑产量','同输入串行基线、2通过再4金丝雀'),7:('不假定为连续传输序号','未知接受先查原回执且不盲重算'),10:('通信须沿已登记producer可信HTTPS','一次性导出仅在受限工件传输不可用时','固定小附件及唯一命令','不向真人派工程','UIA、自动UAC等平台拒绝不绕过'),11:('源码实收字节','独立写面PR和确定性CI','原认证取件','暂存核包冒烟','任务边界单实例CAS'),14:('原机器账为源而Hub同源投影仅作视图','无在途且无有效等待超过可配120分钟即判停摆'),15:('本人真实交易回执','ACK、回测、组件和页面不代业务','TEST与经济分列'),16:('资格、身份、配置、账与数据库分开','一个交易账户只有一个下单写者'),17:('Git仅存源码','前三行依次为做了什么、结果、下一步','不堆长hash、PID或机器路径','不删首阻、UNKNOWN或源时刻'),28:('Git与运行物均须禁用或隔离、恢复实测、满14完整日且无引用且恢复资料独立保管后依原授权移除','Jev仅按R53明确退役例外'),29:('入口只引规则编号且不复制至少20字的完整规则句','00与检查器同批迁移','原Drive固定ID不变'),36:('须经Claude·独立审计GO，获GO前不得发布或采用该降级','其他新议题或Owner新增按ROLES适用审查后发布采用')}
+        for number,needles in r5.items():
+            if any(x not in by_id[number]for x in needles):issues.append('r5_preserved_boundary:S'+str(number))
         if '不得跨源等同'not in by_id[7]or'sequence=trade_id'in by_id[7]:issues.append('feedback_identity_cross_source')
         for number,needles in {16:('真钱默认关闭','不读取交易密钥'),23:('1倍','50USDT'),25:('资本不超500USDT','单策略保证金不超分配资本20%','单币不超40%','单笔不超10%','杠杆不超3倍','本轮另维持1倍且单笔名义不超50USDT','UTC日界','日亏5%','回撤20%','持续管理存量'),26:('API禁提现','先查原单','平仓不反向开仓','限实际出口IP','对账异常停新开','未知订单不换ID盲重下')}.items():
             if any(x not in by_id[number]for x in needles):issues.append('money_boundary:S'+str(number))
@@ -373,6 +383,8 @@ def validate(root,check_record=True):
     for name in ('tools/check_repository_budget.py','tests/test_pipeline_diagram.py','tools/r53_status_projection.py','tests/test_r53_status_projection.py'):
         if "- '"+name+"'"not in ci:issues.append('r53_ci_trigger:'+name)
     if 'python3 -I -B tests/test_pipeline_diagram.py -v'not in ci:issues.append('r53_ci_pipeline_tests')
+    for command,reason in (('python3 -I -B -S tests/test_r53_review_workflow.py -v','r53_ci_review_workflow_tests'),('python3 -I -B tests/test_r40_windows_board.py -v','r53_ci_dashboard_tests'),('python3 -I -B -S tests/test_r53_review_receipt_gate.py -v','r53_ci_review_gate_tests')):
+        if command not in ci:issues.append(reason)
     for name in ('README.md','PIPELINE.md','ROLES_SCOREBOARD.md','AGENTS.md','CLAUDE.md'):
         text=body_without_code(texts.get(name,''))
         text=re.sub(r'(?ms)^## 命名对照\n.*?(?=^## |\Z)','',text)
