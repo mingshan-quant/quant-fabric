@@ -1,0 +1,107 @@
+{
+  "GitHub_CI_this_version": "NOT_RUN",
+  "Root_native_adoption": "NOT_RUN",
+  "base_commit": "1927a677f10bf2dfee17d29032de309b8158e5a5",
+  "files": [
+    {
+      "bytes": 20821,
+      "path": ".github/workflows/research-interface-v1.yml",
+      "sha256": "7a4e8bd66ba090ad694492bcbec8e9d5cb9bf7238b7cc94a6c2917612ec0e58e"
+    },
+    {
+      "bytes": 27697,
+      "path": "tools/r53_native_view_recheck.py",
+      "sha256": "4cfebe45941a501ac17cd4074027c1c4221f442268e1069763431221d19df2bf"
+    },
+    {
+      "bytes": 6651,
+      "path": "tools/r53_native_view_recheck_build.py",
+      "sha256": "daa91be16eaef180604da199f1925a64bb2bc78d692244ee919f577b47abde56"
+    },
+    {
+      "bytes": 15538,
+      "path": "tests/test_r53_native_view_recheck.py",
+      "sha256": "65c6840415262a6f8e85484719180bb1e0e145226365adab9d929ff25ffacab0"
+    },
+    {
+      "bytes": 3544,
+      "path": "docs/RELEASES/r53-native-view-recheck-PARENT_py.txt",
+      "sha256": "a216d1c63743c27040ef810fa3ace49ac270313fe447aebbf9d7bf948ee71983"
+    },
+    {
+      "bytes": 329,
+      "path": "docs/RELEASES/r53-native-view-recheck-SOURCE_CUSTODY_RECEIPT_json.txt",
+      "sha256": "f78507bea84c95fa52c207e7e8333d10a681fce928c59945fd6b96fbcd2226dc"
+    },
+    {
+      "bytes": 4033,
+      "path": "docs/RELEASES/r53-native-view-recheck-SOURCE_MANIFEST_json.txt",
+      "sha256": "a9cf2cf47f94dea15235a4d4a9e3d1868d6b25dade26087af83ec0425b093b24"
+    },
+    {
+      "bytes": 5529,
+      "path": "docs/RELEASES/r53-native-view-recheck-build-receipt.json",
+      "sha256": "ce3651b9f34792b53468aef2c0d10ddeb8f67283b86f18f4e9305bad6690fc15"
+    },
+    {
+      "bytes": 13173,
+      "path": "docs/RELEASES/r53-native-view-recheck-spec.json",
+      "sha256": "15f4c3dd4aa95c1469b2f13b805a9a9e6b60c49ede6cb89253406ee00e2dfb23"
+    },
+    {
+      "bytes": 3862,
+      "path": "docs/RELEASES/r53-native-view-recheck-tests-O.stderr.txt",
+      "sha256": "c705f308e968e8bac699739b74de75368c1cd47d4d4d9de37f0868bdb32f81a2"
+    },
+    {
+      "bytes": 0,
+      "path": "docs/RELEASES/r53-native-view-recheck-tests-O.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 3862,
+      "path": "docs/RELEASES/r53-native-view-recheck-tests.stderr.txt",
+      "sha256": "93c0f91cec52fa8a9fa33f3a589bac3e7016c57f1f409e8b305c4f53e6c869ab"
+    },
+    {
+      "bytes": 0,
+      "path": "docs/RELEASES/r53-native-view-recheck-tests.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 6470,
+      "path": "docs/RELEASES/r53-native-view-recheck.md",
+      "sha256": "99680759b4f9d0a1a7ceafb11659b716dc0dadcd0986f1bc6ec3bafb93b99ce1"
+    }
+  ],
+  "offline_delivery": {
+    "delivery_members": 34,
+    "source27_rebuilt_and_whole_byte_readback": true,
+    "whole_HEAD_claimed": false
+  },
+  "permission_or_budget_policy_changed": false,
+  "schema": "qf.r53.native-recheck-candidate.freeze.v1",
+  "source_changed_since_tests": false,
+  "source_scope": "ActualRoot27 mixed pins;26 retained+account_native_root@184a only; parent-only fixed rollout",
+  "status": "CANDIDATE_FROZEN_NOT_REVIEWED_NOT_DEPLOYED",
+  "tests": {
+    "actual_Root_or_network_calls": false,
+    "normal": {
+      "passed": 29,
+      "run": 29
+    },
+    "optimized": {
+      "passed": 29,
+      "run": 29
+    },
+    "platform": "macOS-27.2-arm64-arm-64bit",
+    "python": "3.12.14 (main, Aug 25 2026, 13:50:33) [Clang 22.1.3 ]",
+    "real_ECS_identity_result_reused_from": "Root341 metadata; this test only mocks IMDS",
+    "real_local_process_SIGKILL": true
+  },
+  "warnings": [
+    "No model verdict obtained for this candidate",
+    "No unknown service action may be retried/rolled back automatically",
+    "Exact base-to-head budget remains for Main after commit"
+  ]
+}

@@ -1,0 +1,341 @@
+{
+  "actual_files": {
+    "executor/__init__.py": {
+      "bytes": 78,
+      "sha256": "db08d1038dbd7310d138fa87192eb9417da93179ab1806888b930b984072de67"
+    },
+    "executor/account_gate_v1.py": {
+      "bytes": 26008,
+      "sha256": "e7cab078bb3ef6eb0689fe79281456cb414fb842ac72410a2679c5eeb5145b8a"
+    },
+    "executor/account_native_client.py": {
+      "bytes": 25471,
+      "sha256": "25ebb49fa3dee4741bc0f80f182e85b5ddf5d841a4538c226ccb8b798725c383"
+    },
+    "executor/account_native_ordinary.py": {
+      "bytes": 9120,
+      "sha256": "d5981e8532b67ba4212592ac33cf14f5656b7633141ff4feb0e7f849f84b37dd"
+    },
+    "executor/account_native_root.py": {
+      "bytes": 66263,
+      "sha256": "b3f57fec3bf759b3943f5462635d58d36f80f30e312b2983dd7d2b4085be01b2"
+    },
+    "executor/cost_quote_runtime_v2.py": {
+      "bytes": 17312,
+      "sha256": "4ff0bfa6b01925e380eaa43a4ee6ec853f19c30a37115bc444f6aa820b5723c6"
+    },
+    "executor/cost_window_seal_v1.py": {
+      "bytes": 18792,
+      "sha256": "05af4c8c631c758480e1c0ff74a63e56871a12db910ac041710314ff970ba48f"
+    },
+    "executor/daily_native_bridge.py": {
+      "bytes": 36559,
+      "sha256": "79b9dcacd2413e6da19f76229996985de05ad03ec3bde50e350cdad6c43910e0"
+    },
+    "executor/daily_native_ctl.py": {
+      "bytes": 4858,
+      "sha256": "ab91bf5793e0b28a611d048d3d5cc8700e756426320eb47ceee5857ba4dee47c"
+    },
+    "executor/daily_native_intents.py": {
+      "bytes": 13970,
+      "sha256": "a832793910a786c9f3bb8e45502e48d2a3e9be169a7c37bb440e1f79f8475b16"
+    },
+    "executor/daily_probe_ctl.py": {
+      "bytes": 28172,
+      "sha256": "aa3eec0a2bc3aeabaff20da5688098d5923479aba40f824383e140c8b800d3ee"
+    },
+    "executor/freqtrade_bootstrap.py": {
+      "bytes": 28081,
+      "sha256": "726c608661f6eb4e46cb8b71bc1dc171649f73d710c8404e3c84efed6fd0b51a"
+    },
+    "executor/freqtrade_consumer.py": {
+      "bytes": 21369,
+      "sha256": "75802551c9c9241d2425d960da3d13179e0c6089c5047f0ca1f3c7a2560c1b64"
+    },
+    "executor/freqtrade_native_supervisor.py": {
+      "bytes": 50327,
+      "sha256": "c5a981393b9f882baf7c6c4fd5f7a012cddf94a771fa0d37107112cb39b1ba11"
+    },
+    "executor/freqtrade_supervisor.py": {
+      "bytes": 29486,
+      "sha256": "8fe3bcf2723f33e9f8aad3659f563916dae7e1a4c277691a08dfeb8267969b33"
+    },
+    "executor/intake_v1.py": {
+      "bytes": 14038,
+      "sha256": "b587b3391e904ccd3b3c3074e2ef697dc1801eb4f697cd82d6b58c6880c4efa0"
+    },
+    "executor/keyless_test_incident_root_source_v1.py": {
+      "bytes": 83082,
+      "sha256": "6adbc4539da627a9ebd49d05132d755a80a8cf863e8790861bc43fbe3d7098b8"
+    },
+    "executor/keyless_test_incident_v1.py": {
+      "bytes": 34201,
+      "sha256": "6c5b5790a67a0aed3e4e0915e5496e24353807799e149a33ced37fb0c2b3f401"
+    },
+    "executor/native_prepare_profile.py": {
+      "bytes": 8019,
+      "sha256": "645045966423f16664e231ef6fa6a138b4afdc7df2df35e18b30d9d9efda32b5"
+    },
+    "executor/rejected_retention_v1.py": {
+      "bytes": 33245,
+      "sha256": "5effbcdac24f1694d578037d0d39ade603e5c805e769fc510290100fdc57e249"
+    },
+    "executor/source_frozen_parameters.py": {
+      "bytes": 7122,
+      "sha256": "d8e4208fab35b18b77164ec86641ed6977ffd79c184192010a092af860bb041d"
+    },
+    "producer/__init__.py": {
+      "bytes": 74,
+      "sha256": "1d05bb43d7299a04d2f349a4b5c1c6533fba1c97485fbfab2201af7fab17d07d"
+    },
+    "producer/contract_v1.py": {
+      "bytes": 7895,
+      "sha256": "859b0dece2108637ddfbdeed438a68f32d14291a387953e4fbedc249d46c4103"
+    },
+    "producer/cost_quote_units_v2.py": {
+      "bytes": 13502,
+      "sha256": "0e0f10f9627cd8961fe0e0dbca36bbba2db55040735155dad85a5536fe4567c8"
+    },
+    "producer/cost_quote_window_v2.py": {
+      "bytes": 22926,
+      "sha256": "98daa26656287ad315cdf3728f352b7be47164a2b8afc096df3c388aa53cce5f"
+    },
+    "producer/summary_v2.py": {
+      "bytes": 10236,
+      "sha256": "c8c38c4f9870311186964d0d04c045b0132ad610ca71495ab4ded4f5480736b9"
+    },
+    "tools/build_input_support.py": {
+      "bytes": 5327,
+      "sha256": "e6dfb991c44ae54f212e2859c06c633e35cb3ade533e8cec7e116a9dc07590bd"
+    }
+  },
+  "candidate_files": {
+    "executor/__init__.py": {
+      "bytes": 78,
+      "sha256": "db08d1038dbd7310d138fa87192eb9417da93179ab1806888b930b984072de67"
+    },
+    "executor/account_gate_v1.py": {
+      "bytes": 26008,
+      "sha256": "e7cab078bb3ef6eb0689fe79281456cb414fb842ac72410a2679c5eeb5145b8a"
+    },
+    "executor/account_native_client.py": {
+      "bytes": 25471,
+      "sha256": "25ebb49fa3dee4741bc0f80f182e85b5ddf5d841a4538c226ccb8b798725c383"
+    },
+    "executor/account_native_ordinary.py": {
+      "bytes": 9120,
+      "sha256": "d5981e8532b67ba4212592ac33cf14f5656b7633141ff4feb0e7f849f84b37dd"
+    },
+    "executor/account_native_root.py": {
+      "bytes": 67278,
+      "sha256": "b80fc02b7d405fe632f9938e600afa86aa556f2627ea919deaf25e7e6d65b1d1"
+    },
+    "executor/cost_quote_runtime_v2.py": {
+      "bytes": 17312,
+      "sha256": "4ff0bfa6b01925e380eaa43a4ee6ec853f19c30a37115bc444f6aa820b5723c6"
+    },
+    "executor/cost_window_seal_v1.py": {
+      "bytes": 18792,
+      "sha256": "05af4c8c631c758480e1c0ff74a63e56871a12db910ac041710314ff970ba48f"
+    },
+    "executor/daily_native_bridge.py": {
+      "bytes": 36559,
+      "sha256": "79b9dcacd2413e6da19f76229996985de05ad03ec3bde50e350cdad6c43910e0"
+    },
+    "executor/daily_native_ctl.py": {
+      "bytes": 4858,
+      "sha256": "ab91bf5793e0b28a611d048d3d5cc8700e756426320eb47ceee5857ba4dee47c"
+    },
+    "executor/daily_native_intents.py": {
+      "bytes": 13970,
+      "sha256": "a832793910a786c9f3bb8e45502e48d2a3e9be169a7c37bb440e1f79f8475b16"
+    },
+    "executor/daily_probe_ctl.py": {
+      "bytes": 28172,
+      "sha256": "aa3eec0a2bc3aeabaff20da5688098d5923479aba40f824383e140c8b800d3ee"
+    },
+    "executor/freqtrade_bootstrap.py": {
+      "bytes": 28081,
+      "sha256": "726c608661f6eb4e46cb8b71bc1dc171649f73d710c8404e3c84efed6fd0b51a"
+    },
+    "executor/freqtrade_consumer.py": {
+      "bytes": 21369,
+      "sha256": "75802551c9c9241d2425d960da3d13179e0c6089c5047f0ca1f3c7a2560c1b64"
+    },
+    "executor/freqtrade_native_supervisor.py": {
+      "bytes": 50327,
+      "sha256": "c5a981393b9f882baf7c6c4fd5f7a012cddf94a771fa0d37107112cb39b1ba11"
+    },
+    "executor/freqtrade_supervisor.py": {
+      "bytes": 29486,
+      "sha256": "8fe3bcf2723f33e9f8aad3659f563916dae7e1a4c277691a08dfeb8267969b33"
+    },
+    "executor/intake_v1.py": {
+      "bytes": 14038,
+      "sha256": "b587b3391e904ccd3b3c3074e2ef697dc1801eb4f697cd82d6b58c6880c4efa0"
+    },
+    "executor/keyless_test_incident_root_source_v1.py": {
+      "bytes": 83082,
+      "sha256": "6adbc4539da627a9ebd49d05132d755a80a8cf863e8790861bc43fbe3d7098b8"
+    },
+    "executor/keyless_test_incident_v1.py": {
+      "bytes": 34201,
+      "sha256": "6c5b5790a67a0aed3e4e0915e5496e24353807799e149a33ced37fb0c2b3f401"
+    },
+    "executor/native_prepare_profile.py": {
+      "bytes": 8019,
+      "sha256": "645045966423f16664e231ef6fa6a138b4afdc7df2df35e18b30d9d9efda32b5"
+    },
+    "executor/rejected_retention_v1.py": {
+      "bytes": 33245,
+      "sha256": "5effbcdac24f1694d578037d0d39ade603e5c805e769fc510290100fdc57e249"
+    },
+    "executor/source_frozen_parameters.py": {
+      "bytes": 7122,
+      "sha256": "d8e4208fab35b18b77164ec86641ed6977ffd79c184192010a092af860bb041d"
+    },
+    "producer/__init__.py": {
+      "bytes": 74,
+      "sha256": "1d05bb43d7299a04d2f349a4b5c1c6533fba1c97485fbfab2201af7fab17d07d"
+    },
+    "producer/contract_v1.py": {
+      "bytes": 7895,
+      "sha256": "859b0dece2108637ddfbdeed438a68f32d14291a387953e4fbedc249d46c4103"
+    },
+    "producer/cost_quote_units_v2.py": {
+      "bytes": 13502,
+      "sha256": "0e0f10f9627cd8961fe0e0dbca36bbba2db55040735155dad85a5536fe4567c8"
+    },
+    "producer/cost_quote_window_v2.py": {
+      "bytes": 22926,
+      "sha256": "98daa26656287ad315cdf3728f352b7be47164a2b8afc096df3c388aa53cce5f"
+    },
+    "producer/summary_v2.py": {
+      "bytes": 10236,
+      "sha256": "c8c38c4f9870311186964d0d04c045b0132ad610ca71495ab4ded4f5480736b9"
+    },
+    "tools/build_input_support.py": {
+      "bytes": 5327,
+      "sha256": "e6dfb991c44ae54f212e2859c06c633e35cb3ade533e8cec7e116a9dc07590bd"
+    }
+  },
+  "config": {
+    "bytes": 3523,
+    "preflight_sha256": "8dff5aec349c7e469ec5f2fde15db0fd0f525433a870d523e93177c16a7ee1ea",
+    "release_root": "/opt/quant-fabric/06_services/research-executor-v1/releases/62c387ea2bf2de7eccac211d5a42720a1af4a4c5",
+    "selected_package_sha256": "f70eefd8ac507dd6b4043e9b5a6d963b759551228c7ad3c846c24ad513825fc6",
+    "sha256": "3aa60d5982dedd92d0d1747ddca711f3bb8eefdb4fa5b833abc3eac1264fdc32"
+  },
+  "execution_custody": {
+    "bytes": 817,
+    "sha256": "bfbfb2af43597e7b7e718d62e0293092503c091c52c47a99812e53a30cd0fda8"
+  },
+  "execution_manifest": {
+    "bytes": 18761,
+    "sha256": "6e412ceb7f4527acc76419af32db1d046dc60ef4f6de2235dd0c5c3ee69dc7f5"
+  },
+  "execution_release": "/opt/quant-fabric/06_services/research-executor-v1/releases/62c387ea2bf2de7eccac211d5a42720a1af4a4c5",
+  "fix_commit": "184a726b72d5c19c281a5752d5112e5a9f84c5b8",
+  "incident": {
+    "activation_matches": true,
+    "bytes": 5316,
+    "effective_source_commit": "89e20756a30d27443376825cf159ec69c0c97a81",
+    "sha256": "efdf227944f642b6e85c4d9f49de07c8509e76129bbf34f97d2c2558e8148e47",
+    "target_is_selected": false,
+    "target_run_id": "dry-2fb8de446a2c0d00ea8ef5245642c9cf"
+  },
+  "mixed_origin_receipt_sha256": "aae951ab61bb012f3fc75efea04b9ed12cdf610036985c11dd8efb3421790765",
+  "new_parent_script": "/opt/quant-fabric/10_scripts/r53_native_view_recheck_b80fc02b_parent.py",
+  "new_release": "/opt/quant-fabric/06_services/research-executor-v1/releases/r53-native-view-recheck-b80fc02b",
+  "old_controller_release": "/opt/quant-fabric/06_services/research-executor-v1/releases/592e7b8497180de0d237bbecf38522992dafbe5c",
+  "old_custody": {
+    "bytes": 1015,
+    "sha256": "12ef4f4fa5c0adbf15ce9d6ebd4a0448fa3f31b4f301a5121a1c678821c81ca7"
+  },
+  "old_manifest": {
+    "bytes": 25286,
+    "sha256": "a8876868ba9e8abe991d68309caf23d42f321166dc54f781df0e3c643f3041e5"
+  },
+  "old_parent_script": "/opt/quant-fabric/10_scripts/r44_af6_exec62_fixed_controller_parent_once.py",
+  "old_unit_bytes": 1456,
+  "old_unit_sha256": "c49e3ef7805082c0145d635a6612f6dc0ffb3908c49244dcdcb5cc40d346d045",
+  "parent_script_bytes": 1721,
+  "parent_script_sha256": "079d747e58a82aec9b0b3ccbae5053d6048c03d41baa9e64de048ff08f061048",
+  "properties": [
+    "Type=simple",
+    "Restart=no",
+    "MemoryAccounting=yes",
+    "MemoryLimit=134217728",
+    "MemoryMax=134217728",
+    "MemorySwapMax=0",
+    "CPUAccounting=yes",
+    "CPUQuota=25%",
+    "TasksAccounting=yes",
+    "TasksMax=32",
+    "NoNewPrivileges=yes",
+    "ProtectHome=tmpfs",
+    "BindReadOnlyPaths=/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/R44_PREPARE_TEST_ONCE_e1a8e484876a0c35147989d41d267f6c1ba29eb913fdd42ff210cd3dc5e86c14/NATIVE_PROFILE.json:/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/R44_PREPARE_TEST_ONCE_e1a8e484876a0c35147989d41d267f6c1ba29eb913fdd42ff210cd3dc5e86c14/NATIVE_PROFILE.json:rbind",
+    "BindReadOnlyPaths=/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/R44_7EF_EXACT_CHILD_STOP_UNRECONCILED_ONCE:/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/R44_7EF_EXACT_CHILD_STOP_UNRECONCILED_ONCE:rbind",
+    "LimitCORE=0",
+    "UMask=0077",
+    "StandardInput=null"
+  ],
+  "protected_objects": "bot PIDbirth/unit/cgroup; native config/release_root/preflight; original records and financial ledgers; original immutable source/custody trees",
+  "readback_input_sha256": "ee1b11713071486a3c257b64b86b237f4a2ac4064ca1b96127876449e54980cc",
+  "record": {
+    "bytes": 3279,
+    "run_id": "dry-fa4f2ad1abc175d95d5e1c42e05223d7",
+    "sha256": "f865ba5e78dfa6213451a582d769a2e31048b9fc8ade3c9b6dab4005fc1d04f4",
+    "status": "UNVERIFIED"
+  },
+  "release_label": "r53-native-view-recheck-b80fc02b",
+  "schema": "qf.r53.native-view-recheck.fixed-spec.v1",
+  "stage": "/root/qf-r53-native-view-recheck-b80fc02b",
+  "units": {
+    "qf-native-dry-fa4f2ad1abc175d95d5e1c42e05223d7.service": {
+      "ActiveState": "active",
+      "ControlGroup": "/system.slice/qf-native-dry-fa4f2ad1abc175d95d5e1c42e05223d7.service",
+      "ControlPID": "0",
+      "MainPID": "3209920",
+      "SubState": "running",
+      "birth": 173023173,
+      "cgroup_members": {
+        "cpu,cpuacct": [
+          3209920,
+          3209927,
+          3209928
+        ],
+        "memory": [
+          3209920,
+          3209927,
+          3209928
+        ],
+        "pids": [
+          3209920,
+          3209927,
+          3209928
+        ]
+      }
+    },
+    "qf-native-supervisor.service": {
+      "ActiveState": "active",
+      "ControlGroup": "/system.slice/qf-native-supervisor.service",
+      "ControlPID": "0",
+      "MainPID": "3210301",
+      "SubState": "running",
+      "birth": 173030584,
+      "cgroup_members": {
+        "cpu,cpuacct": [
+          3210301
+        ],
+        "memory": [
+          3210301
+        ],
+        "pids": [
+          3210301
+        ]
+      }
+    }
+  },
+  "whole_HEAD_claimed": false
+}

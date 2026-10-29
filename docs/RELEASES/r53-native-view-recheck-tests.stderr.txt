@@ -1,0 +1,34 @@
+test_absent_cgroups_cannot_hide_loaded_unit_or_original_birth (__main__.CgroupLayout.test_absent_cgroups_cannot_hide_loaded_unit_or_original_birth) ... ok
+test_any_visible_member_refuses_even_if_unit_absent (__main__.CgroupLayout.test_any_visible_member_refuses_even_if_unit_absent) ... ok
+test_partial_missing_cgroup_not_accepted (__main__.CgroupLayout.test_partial_missing_cgroup_not_accepted) ... ok
+test_three_removed_cgroup_dirs_with_absent_unit_and_dead_birth_are_empty (__main__.CgroupLayout.test_three_removed_cgroup_dirs_with_absent_unit_and_dead_birth_are_empty) ... ok
+test_three_visible_empty_cgroups_are_empty (__main__.CgroupLayout.test_three_visible_empty_cgroups_are_empty) ... ok
+test_JSON_duplicate_and_nonfinite_refused (__main__.FixedContract.test_JSON_duplicate_and_nonfinite_refused) ... ok
+test_actual_mixed_sources_not_whole_HEAD (__main__.FixedContract.test_actual_mixed_sources_not_whole_HEAD) ... ok
+test_fixed_cli_rejects_path_or_retry_override (__main__.FixedContract.test_fixed_cli_rejects_path_or_retry_override) ... ok
+test_original_service_scope_and_two_binds_retained (__main__.FixedContract.test_original_service_scope_and_two_binds_retained) ... ok
+test_spec_and_delivery_wholepins (__main__.FixedContract.test_spec_and_delivery_wholepins) ... ok
+test_wrapper_and_manifest_are_deterministic_and_compile (__main__.FixedContract.test_wrapper_and_manifest_are_deterministic_and_compile) ... ok
+test_IMDS_257byte_reply_refused (__main__.FixedIdentity.test_IMDS_257byte_reply_refused) ... ok
+test_existing_three_fixed_IMDS_fields_match_only_actual_ECS (__main__.FixedIdentity.test_existing_three_fixed_IMDS_fields_match_only_actual_ECS) ... ok
+test_wrong_instance_is_refused_despite_same_ledger_or_EIP (__main__.FixedIdentity.test_wrong_instance_is_refused_despite_same_ledger_or_EIP) ... ok
+test_existing_partial_install_is_inspect_only (__main__.Staging.test_existing_partial_install_is_inspect_only) ... ok
+test_installed_extra_module_refuses_adoption (__main__.Staging.test_installed_extra_module_refuses_adoption) ... ok
+test_nonroot_writable_directory_rejected_without_output (__main__.Staging.test_nonroot_writable_directory_rejected_without_output) ... ok
+test_one_source_wrong_rejected_before_install (__main__.Staging.test_one_source_wrong_rejected_before_install) ... ok
+test_stage_is_create_only_and_has_no_service_action (__main__.Staging.test_stage_is_create_only_and_has_no_service_action) ... ok
+test_symlink_source_or_parent_rejected (__main__.Staging.test_symlink_source_or_parent_rejected) ... ok
+test_wrong_delivery_wholehash_rejected_before_install (__main__.Staging.test_wrong_delivery_wholehash_rejected_before_install) ... ok
+test_CAS_failure_has_zero_service_calls (__main__.Transition.test_CAS_failure_has_zero_service_calls) ... ok
+test_explicit_code_rollback_only_after_known_adoption (__main__.Transition.test_explicit_code_rollback_only_after_known_adoption) ... ok
+test_keyboard_interrupt_keeps_pending_meaning_and_no_auto_recovery (__main__.Transition.test_keyboard_interrupt_keeps_pending_meaning_and_no_auto_recovery) ... ok
+test_real_process_SIGKILL_after_start_pending_cannot_replay (__main__.Transition.test_real_process_SIGKILL_after_start_pending_cannot_replay) ... ok
+test_receipt_spec_changed_refuses_every_mutation (__main__.Transition.test_receipt_spec_changed_refuses_every_mutation) ... ok
+test_single_stop_then_single_start_and_no_health_claim (__main__.Transition.test_single_stop_then_single_start_and_no_health_claim) ... ok
+test_start_unknown_never_retries_or_rolls_back (__main__.Transition.test_start_unknown_never_retries_or_rolls_back) ... ok
+test_stop_unknown_never_sends_start_or_auto_rollback (__main__.Transition.test_stop_unknown_never_sends_start_or_auto_rollback) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 0.434s
+
+OK
