@@ -32,6 +32,6 @@
 
 |展示名|机器键|误写/边界|
 |---|---|---|
-|研究工蜂一号|Mini/research-01|勿写研究工蜂·一号；新机二号|
+|研究工蜂一号|切换后Mini/research-01|勿写研究工蜂·一号；二号|
 |旧工蜂|Windows/local-01-qfthin|保历史署名|
 |Main|mac-mini/qfmain|云端仅切片|

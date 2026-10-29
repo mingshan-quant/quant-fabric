@@ -4,7 +4,7 @@
 
 <!-- pipeline-diagram:start -->
 
-[唯一工位源](PIPELINE.md) · SHA256 `f5479a8aa7940b4482352625cd07dbdf7f95617f84f261cddbd7f1ad1ff84aa0`。
+[唯一工位源](PIPELINE.md) · SHA256 `a78f59085e94190b673857bd62e291319c757cd88f31411ededd08af9b7c1a99`。
 图示7生产/5管理展示组；status_v1仍为13条原机器记录。图存在不证明运行。
 跨线边为首断点上报与条件复验；实际影响取原change/receipt的工位ID，未列UNKNOWN。
 

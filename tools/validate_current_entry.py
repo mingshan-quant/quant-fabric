@@ -299,14 +299,39 @@ R53_CODE_SHA='828b5b9362b5ae43623c5989936ce8c0585d0650983620db3e1c67b079b09a82'
 R53_AUDIT_SHA='293e57c176ddc164e278bad1955c73db38b4a4b3ffe090285785483bac54743a'
 R53_EXPECTED_CASES=['反馈32行截断', 'consume_feedback无后继即break阻塞', 'sequence=trade_id跨源假设', 'BTC最小名义额超过50U上限', '缓存result.json冒充新执行', '静态文件hash冒充主机身份', '同身份换钥导致旧包验签失败', '研究并行共用.core-research.lock和backtest_results目录', 'Windows默认路径残留', '聊天外补充导致指令分叉']
 R53_OLD_INDEX_SHA='287d600c0521dda4172ae833278d2a5f06e9821092485c1120766bbdc188cb81'
+R53_DRIVE_PARTS_SHA='a80597fb763fa059054526a51b6b386b2ce12b977697630c014f083080462cd8'
+
+def drive_subclause_issues(text,rules,roles):
+    """Pin every original source fragment; this is not semantic audit GO."""
+    issues=[]
+    try:
+        match=re.search(r'<!-- r53-drive-subclause-map:start -->\n```json\n(.+?)\n```\n<!-- r53-drive-subclause-map:end -->',text,re.S)
+        if match is None:raise ValueError('map_missing')
+        value=json.loads(match[1]);rows=value['rules']
+        if (value['schema']!='qf.r53.drive-subclause-map.v1'or value['source_raw_sha256']!='dc32b5f6d92c1d8943d5a112079c89d4a4487214716338b6002131113cd7cc78'
+            or [row['drive']for row in rows]!=list(range(1,20))):raise ValueError('source')
+        original=[[row['drive'],[part['q']for part in row['parts']]]for row in rows]
+        raw=json.dumps(original,ensure_ascii=False,separators=(',',':')).encode()
+        if hashlib.sha256(raw).hexdigest()!=R53_DRIVE_PARTS_SHA:issues.append('drive_subclause_source_changed')
+        for row in rows:
+            if not row['parts']or not row['checks']:raise ValueError('empty_mapping')
+            for part in row['parts']:
+                if part['state']not in('PRESERVED','REPLACED'):raise ValueError('state')
+                if type(part.get('to'))is not list or not part['to']or any(t not in {'S'+str(n)for n in range(1,38)}|{'ROLES','PIPELINE'}for t in part['to']):raise ValueError('target')
+                if part['state']=='REPLACED'and part.get('evidence')not in value['replacements']:raise ValueError('replacement_without_source')
+            for target,needle in row['checks']:
+                source=roles if target=='ROLES'else rules[int(target[1:])]
+                if type(needle)is not str or not needle or needle not in source:issues.append('drive_clause_missing:D'+str(row['drive'])+':'+target)
+    except(ValueError,KeyError,TypeError,IndexError):issues.append('drive_subclause_map_invalid')
+    return issues
 
 def validate(root,check_record=True):
     """R53 offline entry only; actual Git/Drive adoption is never inferred."""
     root=Path(root).resolve();issues=[];pins=[];texts={};links=0;external=[]
-    bounds=dict(CAPS,**{'ROLES_SCOREBOARD.md':8192})
+    bounds=dict(CAPS,**{'ROLES_SCOREBOARD.md':8192,'tools/validate_current_entry.py':50000})
     support=('tools/validate_current_entry.py','tests/test_entry_contract.py','tests/test_r44_entry_contract.py',
       'tests/test_r53_entry_docs.py','tools/pipeline_diagram.py','tools/check_repository_budget.py',
-      '.github/workflows/entry-contract.yml',R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json')
+      '.github/workflows/entry-contract.yml','docs/sop/R53_MERGE_DIFF.md',R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json')
     for name in (*ACTIVE_DOCS,*support):
         try:
             raw=source_file(root,name,bounds.get(name,32768));text=raw.decode('utf-8')
@@ -334,8 +359,9 @@ def validate(root,check_record=True):
         rules=rule_sentences(sop)
         if len(rules)!=37:issues.append('r53_rule_count')
         by_id=dict(rules)
+        issues.extend(drive_subclause_issues(texts.get('docs/sop/R53_MERGE_DIFF.md',''),by_id,roles))
         if '不得跨源等同'not in by_id[7]or'sequence=trade_id'in by_id[7]:issues.append('feedback_identity_cross_source')
-        for number,needles in {16:('真钱默认关闭','不读取交易密钥'),23:('1倍','50USDT'),25:('资本不超500USDT','单策略保证金不超分配资本20%','单币不超40%','单笔不超10%','杠杆不超3倍','本轮另维持1倍且单笔名义不超50USDT','UTC日界','日亏5%','回撤20%','持续管理存量'),26:('API禁提现','先查原单','平仓不反向开仓','限实际出口IP')}.items():
+        for number,needles in {16:('真钱默认关闭','不读取交易密钥'),23:('1倍','50USDT'),25:('资本不超500USDT','单策略保证金不超分配资本20%','单币不超40%','单笔不超10%','杠杆不超3倍','本轮另维持1倍且单笔名义不超50USDT','UTC日界','日亏5%','回撤20%','持续管理存量'),26:('API禁提现','先查原单','平仓不反向开仓','限实际出口IP','对账异常停新开','未知订单不换ID盲重下')}.items():
             if any(x not in by_id[number]for x in needles):issues.append('money_boundary:S'+str(number))
         for number,needles in {3:('保护214','Host','Guard','现役FT'),4:('实际能力、授权、采用和签名',),6:('两次自然触发','受控在途恢复','不人工造批','不复活旧一次性试验帽'),8:('lookahead','recursive','同冻结输入','不得签策略包或入L4'),9:('4096条','8192传输','8000000B','80%告警','七天预计净产量余量'),11:('资金、账户、风控、订单写者、密钥及改变这些边界的规则走完整分证',),24:('五折walk-forward','双倍成本仍正','lookahead','recursive'),27:('不给私钥','Google授权','只读投影凭证不得扩成发布或命令权限','配置原文核收后纳入tools/cloud固定版本'),32:('不迁214',),34:('工具等待、平台中断和任务结束据日志分记且未知就写UNKNOWN',)}.items():
             if any(x not in by_id[number]for x in needles):issues.append('preserved_boundary:S'+str(number))

@@ -6,7 +6,7 @@
 
 snapshot读取可信外部base和被审commit：所有tracked成员（包括未改配置）逐blob SHA256后只存一个canonical根digest/数量；详细map仅base..reviewed全部改动的before/after与声明依赖。自动相关规则依赖为存在的AGENTS/SOP/ROLES/PIPELINE/ENTRY索引原字节，不修改这些文件。不按敏感文件最后commit取范围。
 
-同次目录docs/reviews/r53/<id>/只豁免六个精确数据文件：INPUT_SOURCES.json、process.json、native-init.json、native-result-meta.json、final.md、review-receipt.json；没有目录通配忽略。任何新生产/治理文件甚至放进此目录都拒绝。proof-only后续commit不改变subject digest；reviewed_commit必须是当前head祖先，当前完整根digest与全部base..HEAD差额重核。真实base必须由CI事件/可信发布调用端提供，不能取receipt自报base。
+同次目录docs/reviews/r53/<id>/只从被审source树中豁免六个精确数据文件：INPUT_SOURCES.json、process.json、native-init.json、native-result-meta.json、final.md、review-receipt.json；没有目录通配忽略。verify前六件必须先提交到当前HEAD，逐件读取git show原字节并与本机文件核同；仅untracked、只进index未提交、或dirty proof均拒绝。任何新生产/治理文件甚至放进此目录都拒绝。proof-only后续commit不改变subject digest；reviewed_commit必须是当前head祖先，当前完整根digest与全部base..HEAD差额重核。真实base必须由CI事件/可信发布调用端提供，不能取receipt自报base。
 
 render只把全部变更before/after＋声明/相关规则依赖完整字节帧放进本机私有输入，不让全仓源码进模型。CI只算全tree根digest，不声称看过私有prompt。二进制改动暂failclosed，需要另立有实际审查语义的合同；不静默漏掉。
 
@@ -31,7 +31,7 @@ extract/verify均要求调用端传入独立冻结checker SHA；不得从当前P
 
 源与配置依赖仅在受审Git/artifact scope内；活机器未入Git的配置、秘密、Owner平台会话身份不能被此CI神奇认证。它们的来源hash/适用授权仍须Main原生输入与现场回证，不把工程门禁冒部署/真钱许可。
 
-## 建议映射（不直接编辑/部署）
+## 已提交的工程映射（启用与部署另验）
 
 - review_receipt_gate.py → tools/r53_review_receipt_gate.py
 - test_review_receipt_gate.py → tests/test_r53_review_receipt_gate.py
@@ -54,8 +54,8 @@ verify-release新增--auth-status，三份私有输入(prompt/stream/auth-status
 
 ## 实际调用与发布范围
 
-argv只接受固定只读CLI flags与枚举值，指令仅走stdin；不允许位置指令、bare、fallback、MCP自定义配置、settings或扩目录。safe-mode、restricted、tools空、strict-mcp及空setting-sources禁用定制，原生init仍须独立核tools/MCP空与无API来源；Fast与firstParty在原生init/result再核。外层sandbox仅允许与init.cwd相同目录的固定sandbox-profile.sb，不复制任意启动参数；过程回执拒绝未知字段。
+argv只接受固定只读CLI flags与枚举值，指令仅走stdin；不允许位置指令、bare、fallback、MCP自定义配置、settings或扩目录。safe-mode、restricted、tools空、strict-mcp及空setting-sources禁用定制，原生init仍须独立核tools/MCP空与无API来源；Fast与firstParty在原生init/result再核。外层sandbox仅允许与init.cwd相同目录的固定sandbox-profile.sb，不复制任意启动参数；过程回执拒绝未知字段。使用该外层时capture必须先计算并记录process.sandbox_profile_sha256，运行后核原文件未变；extract读取该私有原文件再次核hash，CI只核hash存在且为64位小写十六进制，verify-release按原argv路径读实际文件核同。profile及其正文留本机，不增加第七件Git证据；未使用sandbox外层不得声称此hash绑定。
 
-Git读取统一禁replace引用，并逐blob核Git对象SHA-1及内容SHA256；verify-release必须在实际打tag/采用的main提交上运行，HEAD须等于调用端指定head。PR检查还核base等于当前main tip；Main合并前重核base，合并后对真实树再次执行同一发布检查。source-only回执不证明构建产物或现场已加载。
+Git读取统一禁replace引用，并逐blob核Git对象SHA-1及内容SHA256；verify-release必须在实际打tag/采用的main提交上运行，HEAD须等于调用端指定head。PR检查还核base等于当前main tip；Main合并前重核base，合并后对真实树再次执行同一发布检查。只允许保留reviewed_commit祖先关系的merge commit或fast-forward，禁止squash/rebase合并；若改写历史须重新取得针对新对象的原生审查，不能改旧回执。source-only回执不证明构建产物或现场已加载。
 
-业务源码、工具、适配、运行、部署与治理目录均至少Opus/high；普通纯文档/样例若无这些真实影响仍可按Sonnet/medium。新增未知路径仍由Main按实际影响升级，不能用请求ordinary降低已知高风险。
+业务源码、工具、适配、运行、部署与治理目录及tests/test_r53_*均至少Opus/high，门禁/validator负例不能在较低档被删弱；普通纯文档/样例若无这些真实影响仍可按Sonnet/medium。新增未知路径仍由Main按实际影响升级，不能用请求ordinary降低已知高风险。

@@ -65,9 +65,9 @@
   ],
   "files": [
     {
-      "bytes": 11874,
+      "bytes": 15437,
       "path": "SOP.md",
-      "sha256": "435fb0103bdb0c7d19ed480f62e2eef4a03bc89443ad63ede87d02d292f9d68a"
+      "sha256": "a4c4b61ac4b02b1cc922fe7020731752530c3eb0d96fc37d4b8909b4110f94eb"
     },
     {
       "bytes": 866,
@@ -82,7 +82,7 @@
     {
       "bytes": 2205,
       "path": "README.md",
-      "sha256": "c343763b3b9b56aa65f8bb3d7a78bc92b62889616a61ea20b5fff42a7c4897c2"
+      "sha256": "d7c25d65c427a30efc2ec103a3b68cc370007498a34fb93f74056421d9c37285"
     },
     {
       "bytes": 6313,
@@ -90,9 +90,9 @@
       "sha256": "5a3d761a9d26ae57bc050c777ab1aea50d23e2f09fdaf6f527eca7a84d8e5c0c"
     },
     {
-      "bytes": 2992,
+      "bytes": 2995,
       "path": "PIPELINE.md",
-      "sha256": "f5479a8aa7940b4482352625cd07dbdf7f95617f84f261cddbd7f1ad1ff84aa0"
+      "sha256": "a78f59085e94190b673857bd62e291319c757cd88f31411ededd08af9b7c1a99"
     },
     {
       "bytes": 328,
@@ -130,9 +130,9 @@
       "sha256": "82185ba4330021e086da524b4017f149c549c4cf8a2c82cf1f2c3fcf6e48a869"
     },
     {
-      "bytes": 32247,
+      "bytes": 34440,
       "path": "tools/validate_current_entry.py",
-      "sha256": "166cfdb0c9ebe3140ebbd1a93d81de13a05b418e16ef790d946451e9c2285762"
+      "sha256": "fb8cc8ef9ba98da3c2d897ecaa06d1f97792be380dbe66b068591a78c928b8b3"
     },
     {
       "bytes": 5732,
@@ -145,9 +145,9 @@
       "sha256": "069f24b530318a471c50c1ed1ddf6f9a337477051ab6e379c7250bd4d158b42a"
     },
     {
-      "bytes": 6381,
+      "bytes": 8433,
       "path": "tests/test_r53_entry_docs.py",
-      "sha256": "aa67db43cc40d01e849196b328ca603c753abc5f2c5becadb0a70a8369d3f49e"
+      "sha256": "56cc64fa390f45ffded45327cc2b80f0dae2115bd8d3db900f58021671946a5f"
     },
     {
       "bytes": 9047,
@@ -160,9 +160,14 @@
       "sha256": "35d110ce1a51799554276993895b62719c0263852d00423738f8b136023681ac"
     },
     {
-      "bytes": 2060,
+      "bytes": 2272,
       "path": ".github/workflows/entry-contract.yml",
-      "sha256": "d2701573d8e20e07eae11d4a37aa6e38753cf80d4c79304c762656f81576c02b"
+      "sha256": "bb1cf97a411a6bd0ef98d20c6438a81dbc77d50647dbcbc906794d6fc042a9f2"
+    },
+    {
+      "bytes": 31230,
+      "path": "docs/sop/R53_MERGE_DIFF.md",
+      "sha256": "ccb73080ad16bb88a9dd7e18085ca244df62491826d3232d7d98b0053758cf17"
     },
     {
       "bytes": 1766,

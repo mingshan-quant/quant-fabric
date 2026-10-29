@@ -11,22 +11,53 @@ class Gate(unittest.TestCase):
   self.m=g.snapshot(self.repo,self.base,self.reviewed,self.directory,'ordinary',['config.json']);self.pin=g.sha(Path(g.__file__).read_bytes())
  def run_git(self,*args):return subprocess.check_output(['git','-C',str(self.repo),*args],stderr=subprocess.DEVNULL).decode().strip()
  def commit(self):self.run_git('add','-A');self.run_git('commit','-qm','Synthetic fixture');return self.run_git('rev-parse','HEAD')
- def inputs(self,m=None,text=None,model=None):
+ def inputs(self,m=None,text=None,model=None,sandbox=False):
   m=m or self.m;mh=g.sha(g.canon(m));model=model or g.MODELS[m['risk']][0];effort=g.MODELS[m['risk']][1]
   text=text or('# Verdict: **GO**\n\n'+('Synthetic rationale checks the entire declared source change and all tracked configuration and current artifact hashes. '*4)+'\nINPUT_SOURCES.json SHA256: '+mh+'\nBlockers: 0\n')
   i={'type':'system','subtype':'init','session_id':'SYNTHETIC-NOT-ACTUAL-REVIEW','model':model,'tools':[],'mcp_servers':[],'permissionMode':'dontAsk','apiKeySource':'none','per_turn_effort_active':True,'fast_mode_state':'off'}
   r={'type':'result','subtype':'success','session_id':i['session_id'],'is_error':False,'terminal_reason':'completed','stop_reason':'end_turn','modelUsage':{model:{'provider':'firstParty','canonicalModel':model}},'fast_mode_state':'off','permission_denials':[],'result':text}
   auth=g.canon({'loggedIn':True,'authMethod':'claude.ai','apiProvider':'firstParty','subscriptionType':'pro'});(self.root/'auth.json').write_bytes(auth)
   prompt=b'SYNTHETIC INPUT\n'+g.rendered_input(self.repo,m);p={'capture_kind':'main-native-claude-readonly-stream-v1','exit_code':0,'session_id':i['session_id'],'argv':['claude']+g.fixed_cli(model,effort),'stdin_sha256':g.sha(prompt),'input_manifest_sha256':mh,'fast_mode_disabled':True,'api_fallback':False,'credential_copies':False,'auth_status_snapshot':g.auth_reference(auth)}
+  if sandbox:
+   profile=self.root/'sandbox-profile.sb';profile.write_bytes(b'(version 1)\n(deny default)\n; PRIVATE_PROFILE_SENTINEL\n')
+   i['cwd']=str(self.root);p['argv']=['/usr/bin/sandbox-exec','-f',str(profile)]+p['argv'];p['sandbox_profile_sha256']=g.sha(profile.read_bytes())
   for n,b in [('subject.json',g.canon(m)),('process.json',g.canon(p)),('prompt.txt',prompt),('stream.jsonl',g.canon(i)+g.canon(r))]:
    (self.root/n).write_bytes(b)
   return p,i,r
- def extract(self,m=None,text=None,model=None):
-  self.inputs(m,text,model);dest=self.repo/self.directory
+ def extract(self,m=None,text=None,model=None,sandbox=False):
+  self.inputs(m,text,model,sandbox);dest=self.repo/self.directory
   return g.extract(self.repo,self.root/'subject.json',self.root/'process.json',self.root/'prompt.txt',self.root/'stream.jsonl',dest,self.pin,auth_status=self.root/'auth.json')
  def verify(self,artifact=None):return g.verify(self.repo,self.directory,self.pin,artifact_root=artifact,expected_base=self.base)
  def test_valid_native_extraction_and_receipt_only_commit_no_hash_cycle(self):
-  self.extract();before=self.verify();self.commit();self.assertEqual(self.verify()['subject_sha256'],before['subject_sha256'])
+  self.extract();self.commit();self.assertEqual(self.verify()['subject_sha256'],g.sha(g.canon(self.m)))
+ def test_six_untracked_or_only_index_staged_proofs_cannot_publish(self):
+  self.extract()
+  with self.assertRaisesRegex(g.Refused,'PROOF_NOT_TRACKED_IN_HEAD'):self.verify()
+  self.run_git('add','-A')
+  with self.assertRaisesRegex(g.Refused,'PROOF_NOT_TRACKED_IN_HEAD'):self.verify()
+ def test_correct_working_proof_cannot_replace_different_head_proof(self):
+  self.extract();p=self.repo/self.directory/'final.md';good=p.read_bytes();p.write_bytes(b'DIFFERENT HEAD BYTES\n');self.commit();p.write_bytes(good)
+  with self.assertRaisesRegex(g.Refused,'PROOF_DIFFERS_FROM_HEAD'):self.verify()
+ def test_sandbox_hash_stays_private_and_release_rechecks_the_actual_profile(self):
+  self.extract(sandbox=True);self.commit();ci=self.verify();self.assertFalse(ci['private_sandbox_profile_verified_here'])
+  released=g.verify(self.repo,self.directory,self.pin,expected_base=self.base,private_prompt=self.root/'prompt.txt',private_stream=self.root/'stream.jsonl',private_auth_status=self.root/'auth.json');self.assertTrue(released['private_sandbox_profile_verified_here'])
+  self.assertEqual({p.name for p in(self.repo/self.directory).iterdir()},set(g.NAMES))
+  self.assertNotIn(b'PRIVATE_PROFILE_SENTINEL',b''.join(p.read_bytes()for p in(self.repo/self.directory).iterdir()))
+  (self.root/'sandbox-profile.sb').write_bytes(b'CHANGED PRIVATE PROFILE\n')
+  self.assertFalse(self.verify()['private_sandbox_profile_verified_here'])
+  with self.assertRaisesRegex(g.Refused,'SANDBOX_PROFILE_BYTES_CHANGED'):g.verify(self.repo,self.directory,self.pin,expected_base=self.base,private_prompt=self.root/'prompt.txt',private_stream=self.root/'stream.jsonl',private_auth_status=self.root/'auth.json')
+ def test_capture_profile_hash_is_required_and_checked_again_at_extraction(self):
+  for value in(None,'g'*64,'a'*63):
+   p,i,r=self.inputs(sandbox=True)
+   if value is None:del p['sandbox_profile_sha256']
+   else:p['sandbox_profile_sha256']=value
+   (self.root/'process.json').write_bytes(g.canon(p))
+   with self.assertRaisesRegex(g.Refused,'SANDBOX_PROFILE_HASH_REQUIRED'):g.extract(self.repo,self.root/'subject.json',self.root/'process.json',self.root/'prompt.txt',self.root/'stream.jsonl',self.repo/self.directory,self.pin,auth_status=self.root/'auth.json')
+  self.inputs(sandbox=True);(self.root/'sandbox-profile.sb').write_bytes(b'changed after capture\n')
+  with self.assertRaisesRegex(g.Refused,'SANDBOX_PROFILE_BYTES_CHANGED'):g.extract(self.repo,self.root/'subject.json',self.root/'process.json',self.root/'prompt.txt',self.root/'stream.jsonl',self.repo/self.directory,self.pin,auth_status=self.root/'auth.json')
+ def test_sandbox_hash_without_the_fixed_sandbox_argv_is_rejected(self):
+  p,i,r=self.inputs();p['sandbox_profile_sha256']='a'*64;(self.root/'process.json').write_bytes(g.canon(p))
+  with self.assertRaisesRegex(g.Refused,'SANDBOX_HASH_WITHOUT_PROFILE'):g.extract(self.repo,self.root/'subject.json',self.root/'process.json',self.root/'prompt.txt',self.root/'stream.jsonl',self.repo/self.directory,self.pin,auth_status=self.root/'auth.json')
  def test_reject_main_one_word_go(self):
   with self.assertRaisesRegex(g.Refused,'RAW_FINAL_TOO_SHORT'):self.extract(text='GO')
  def test_reject_native_no_go(self):
@@ -44,8 +75,8 @@ class Gate(unittest.TestCase):
   self.extract();(self.repo/self.directory/'hidden.py').write_text('bad=1\n');self.commit()
   with self.assertRaisesRegex(g.Refused,'EXACT_SMALL_PROOF_SET'):self.verify()
  def test_reject_forged_final_bytes(self):
-  self.extract();p=self.repo/self.directory/'final.md';p.write_text(p.read_text()+'changed\n')
-  with self.assertRaisesRegex(g.Refused,'EXTRACTION_HASHES'):self.verify()
+  self.extract();self.commit();p=self.repo/self.directory/'final.md';p.write_text(p.read_text()+'changed\n')
+  with self.assertRaisesRegex(g.Refused,'PROOF_DIFFERS_FROM_HEAD'):self.verify()
  def test_reject_wrong_external_checker_pin(self):
   self.extract()
   with self.assertRaisesRegex(g.Refused,'EXTERNAL_FROZEN'):g.verify(self.repo,self.directory,'0'*64,expected_base=self.base)
@@ -60,10 +91,10 @@ class Gate(unittest.TestCase):
   p,i,r=self.inputs();(self.root/'stream.jsonl').write_bytes(g.canon(r))
   with self.assertRaisesRegex(g.Refused,'ONE_NATIVE_INIT'):g.extract(self.repo,self.root/'subject.json',self.root/'process.json',self.root/'prompt.txt',self.root/'stream.jsonl',self.repo/self.directory,self.pin,auth_status=self.root/'auth.json')
  def test_reject_dirty_or_untracked_published_source(self):
-  self.extract();(self.repo/'app.py').write_text('dirty\n')
+  self.extract();self.commit();(self.repo/'app.py').write_text('dirty\n')
   with self.assertRaisesRegex(g.Refused,'DIRTY_TRACKED'):self.verify()
  def test_artifact_current_exact_set(self):
-  out=self.root/'artifact';out.mkdir();(out/'p.bin').write_bytes(b'PUBLIC');self.m['artifact_entries']={'p.bin':{'bytes':6,'sha256':g.sha(b'PUBLIC')}};self.extract()
+  out=self.root/'artifact';out.mkdir();(out/'p.bin').write_bytes(b'PUBLIC');self.m['artifact_entries']={'p.bin':{'bytes':6,'sha256':g.sha(b'PUBLIC')}};self.extract();self.commit()
   self.assertTrue(self.verify(out)['artifact_verified']);(out/'extra').write_bytes(b'x')
   with self.assertRaisesRegex(g.Refused,'ARTIFACT_EXACT_SET'):self.verify(out)
  def test_reject_undeclared_artifact_or_missing_current_bytes(self):
@@ -79,9 +110,9 @@ class Gate(unittest.TestCase):
   p,i,r=self.inputs();r['thinking']='PRIVATE_THINKING_SENTINEL';(self.root/'stream.jsonl').write_bytes(g.canon(i)+g.canon(r))
   with self.assertRaisesRegex(g.Refused,'THINKING_OR_MESSAGE'):g.extract(self.repo,self.root/'subject.json',self.root/'process.json',self.root/'prompt.txt',self.root/'stream.jsonl',self.repo/self.directory,self.pin,auth_status=self.root/'auth.json')
  def test_release_rechecks_actual_private_prompt_and_stream(self):
-  self.extract();r=g.verify(self.repo,self.directory,self.pin,expected_base=self.base,private_prompt=self.root/'prompt.txt',private_stream=self.root/'stream.jsonl',private_auth_status=self.root/'auth.json');self.assertTrue(r['private_prompt_and_stream_verified_here']);self.assertFalse(self.verify()['private_prompt_and_stream_verified_here'])
+  self.extract();self.commit();r=g.verify(self.repo,self.directory,self.pin,expected_base=self.base,private_prompt=self.root/'prompt.txt',private_stream=self.root/'stream.jsonl',private_auth_status=self.root/'auth.json');self.assertTrue(r['private_prompt_and_stream_verified_here']);self.assertFalse(self.verify()['private_prompt_and_stream_verified_here'])
  def test_reject_last_commit_only_base(self):
-  self.extract()
+  self.extract();self.commit()
   with self.assertRaisesRegex(g.Refused,'EXPECTED_BASE'):g.verify(self.repo,self.directory,self.pin,expected_base=self.reviewed)
  def test_reject_prompt_with_only_manifest_hash_index(self):
   self.inputs();prompt=g.canon(self.m);(self.root/'prompt.txt').write_bytes(prompt);p=g.decode((self.root/'process.json').read_bytes());p['stdin_sha256']=g.sha(prompt);(self.root/'process.json').write_bytes(g.canon(p))
@@ -99,7 +130,7 @@ class Gate(unittest.TestCase):
   self.inputs();(self.root/'auth.json').write_bytes(g.canon({'loggedIn':True,'authMethod':'api','apiProvider':'thirdParty','apiKeySource':'env','subscriptionType':None}))
   with self.assertRaisesRegex(g.Refused,'SUBSCRIPTION_FIRSTPARTY_AUTH_STATUS'):g.extract(self.repo,self.root/'subject.json',self.root/'process.json',self.root/'prompt.txt',self.root/'stream.jsonl',self.repo/self.directory,self.pin,auth_status=self.root/'auth.json')
  def test_release_rejects_changed_private_auth_status(self):
-  self.extract();(self.root/'auth.json').write_bytes((self.root/'auth.json').read_bytes()+b' ')
+  self.extract();self.commit();(self.root/'auth.json').write_bytes((self.root/'auth.json').read_bytes()+b' ')
   with self.assertRaisesRegex(g.Refused,'RELEASE_PRIVATE_AUTH_STATUS'):g.verify(self.repo,self.directory,self.pin,expected_base=self.base,private_prompt=self.root/'prompt.txt',private_stream=self.root/'stream.jsonl',private_auth_status=self.root/'auth.json')
  def test_auth_status_absence_does_not_forge_native_init_key_source(self):
   p,i,r=self.inputs();self.assertEqual(set(p['auth_status_snapshot']),{'source','sha256','loggedIn','authMethod','apiProvider','subscriptionType'})
@@ -109,7 +140,7 @@ class Gate(unittest.TestCase):
   self.inputs();a=g.decode((self.root/'auth.json').read_bytes());a['apiKeySource']='env'
   with self.assertRaisesRegex(g.Refused,'SUBSCRIPTION_FIRSTPARTY_AUTH_STATUS'):g.auth_reference(g.canon(a))
  def test_all_business_and_governance_paths_force_high(self):
-  for path in ('core/producer/contract_v1.py','producer/pairing_client_v1.py','adapters/windows/a.py','runtime/a.py','deploy/a.json','governance/git-file-policy.json','CLAUDE.md','tools/validate_current_entry.py','tools/check_repository_budget.py','tools/build_engineering_delivery.py','tools/r44_daily_light_results_assemble.py'):
+  for path in ('core/producer/contract_v1.py','producer/pairing_client_v1.py','adapters/windows/a.py','runtime/a.py','deploy/a.json','governance/git-file-policy.json','CLAUDE.md','tools/validate_current_entry.py','tools/check_repository_budget.py','tools/build_engineering_delivery.py','tools/r44_daily_light_results_assemble.py','tests/test_r53_review_receipt_gate.py','tests/test_r53_pipeline_consumers.py'):
    with self.subTest(path=path):self.assertEqual(g.risk_for({path:None},'ordinary'),'high')
  def test_replace_ref_cannot_change_rendered_or_hashed_bytes(self):
   oid=self.run_git('rev-parse',self.reviewed+':app.py');fake=subprocess.check_output(['git','-C',str(self.repo),'hash-object','-w','--stdin'],input=b'PRIVATE_REPLACEMENT\n').decode().strip();self.run_git('replace',oid,fake)

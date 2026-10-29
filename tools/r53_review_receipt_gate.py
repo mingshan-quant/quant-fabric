@@ -13,7 +13,7 @@ REQUIRED_DEPENDENCIES={'AGENTS.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md',
 HIGH_EXACT={'AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md',
  'tools/validate_current_entry.py','tools/check_repository_budget.py','tools/build_engineering_delivery.py'}
 HIGH_PREFIX=('.github/','executor/','producer/','core/','adapters/','runtime/',
- 'deploy/','governance/','tools/')
+ 'deploy/','governance/','tools/','tests/test_r53_')
 class Refused(ValueError):pass
 def need(ok,why):
  if not ok:raise Refused(why)
@@ -146,7 +146,18 @@ def checked_argv(argv,model,effort,init):
 PROCESS_KEYS={'capture_kind','exit_code','session_id','argv','input_manifest_sha256','stdin_sha256',
  'fast_mode_disabled','api_fallback','credential_copies','auth_status_snapshot',
  'private_stream_sha256','private_stream_bytes','final_sha256','init_sha256','result_meta_sha256',
- 'started_utc','finished_utc','source_unchanged','timeout_seconds','reviewed_commit','requested_model','requested_effort'}
+ 'started_utc','finished_utc','source_unchanged','timeout_seconds','reviewed_commit','requested_model','requested_effort',
+ 'sandbox_profile_sha256'}
+def sandbox_profile_check(p,i,actual=False):
+ wrapped=p.get('argv',[])[:2]==['/usr/bin/sandbox-exec','-f']
+ if not wrapped:
+  need('sandbox_profile_sha256'not in p,'SANDBOX_HASH_WITHOUT_PROFILE');return
+ need(re.fullmatch('[0-9a-f]{64}',str(p.get('sandbox_profile_sha256','')))is not None,'SANDBOX_PROFILE_HASH_REQUIRED')
+ # CI validates the retained hash/argv; only extraction and local release have
+ # the private profile. Never add its contents or a seventh Git proof file.
+ if actual:
+  need(p['argv'][2]==i.get('cwd','')+'/sandbox-profile.sb','FIXED_SANDBOX_PROFILE_ARGUMENT')
+  need(sha(read(p['argv'][2],32768))==p['sandbox_profile_sha256'],'SANDBOX_PROFILE_BYTES_CHANGED')
 def metadata_only(value):
  if isinstance(value,dict):
   for key,item in value.items():
@@ -181,6 +192,7 @@ def native(m,p,i,r,text,subject_sha):
  need(isinstance(p.get('argv'),list)and all(isinstance(x,str)for x in p['argv']),'ARGV')
  need(flag(p['argv'],'--model')==model and flag(p['argv'],'--effort')==effort,'MODEL_OR_EFFORT_REQUEST')
  checked_argv(p['argv'],model,effort,i)
+ sandbox_profile_check(p,i)
  for k in ('started_utc','finished_utc'):
   if k in p:need(isinstance(p[k],str)and len(p[k])<=40 and datetime.datetime.fromisoformat(p[k].replace('Z','+00:00')).utcoffset()is not None,'PROCESS_TIME')
  if 'requested_model'in p:need(p['requested_model']==model,'PROCESS_REQUESTED_MODEL')
@@ -211,6 +223,20 @@ def artifact_check(entries,root):
    path=Path(d)/n;b=read(path,33554432);actual[path.relative_to(root).as_posix()]={'bytes':len(b),'sha256':sha(b)}
  need(actual==entries,'CURRENT_ARTIFACT_EXACT_SET_OR_BYTES')
 def self_pin(expected):need(re.fullmatch('[0-9a-f]{64}',expected)is not None and sha(read(Path(__file__),1048576))==expected,'EXTERNAL_FROZEN_CHECKER_PIN')
+def head_proof_bytes(repo,head,relative,directory):
+ result={}
+ for name in NAMES:
+  path=relative+'/'+name;row=git(repo,'ls-tree','-z',head,'--',path).split(b'\0')
+  need(len(row)==2 and bool(row[0]),'PROOF_NOT_TRACKED_IN_HEAD')
+  meta,actual_path=row[0].split(b'\t',1);mode,kind,oid=meta.decode().split()
+  need(actual_path.decode()==path and kind=='blob'and mode in('100644','100755'),'PROOF_NOT_REGULAR_HEAD_BLOB')
+  cap=32768 if name.endswith('.md')else 50000
+  size=int(git(repo,'cat-file','-s',oid).strip());need(0<=size<=cap,'SMALL_GIT_PROOF_FILE_CAP')
+  body=git(repo,'show','--no-textconv',head+':'+path)
+  need(len(body)==size and hashlib.sha1(('blob '+str(size)+'\x00').encode()+body).hexdigest()==oid,'PROOF_HEAD_BLOB_IDENTITY')
+  need(read(directory/name,cap)==body,'PROOF_DIFFERS_FROM_HEAD')
+  result[name]=body
+ return result
 def verify(repo,directory,expected,head='HEAD',artifact_root=None,expected_base=None,private_prompt=None,private_stream=None,private_auth_status=None):
  self_pin(expected);repo=Path(repo).resolve();d=Path(directory);d=d if d.is_absolute()else repo/d
  rel=d.relative_to(repo).as_posix();proof_paths(rel)
@@ -219,15 +245,17 @@ def verify(repo,directory,expected,head='HEAD',artifact_root=None,expected_base=
   need(not parent.is_symlink(),'PROOF_SYMLINK_PARENT')
  need({x.name for x in d.iterdir()}==set(NAMES),'EXACT_SMALL_PROOF_SET')
  for name in NAMES:need((d/name).lstat().st_size<=(32768 if name.endswith('.md')else 50000),'SMALL_GIT_PROOF_FILE_CAP')
- raw=read(d/'INPUT_SOURCES.json');m=decode(raw);need(raw==canon(m)and m.get('receipt_dir')==rel,'CANONICAL_MANIFEST_AND_DIRECTORY');h=sha(raw)
- p=decode(read(d/'process.json'));i=decode(read(d/'native-init.json'));r=decode(read(d/'native-result-meta.json'));text=read(d/'final.md',131072).decode()
+ head=commit(repo,head);proof=head_proof_bytes(repo,head,rel,d)
+ raw=proof['INPUT_SOURCES.json'];m=decode(raw);need(raw==canon(m)and m.get('receipt_dir')==rel,'CANONICAL_MANIFEST_AND_DIRECTORY');h=sha(raw)
+ p=decode(proof['process.json']);i=decode(proof['native-init.json']);r=decode(proof['native-result-meta.json']);text=proof['final.md'].decode()
  need(expected_base is not None and m['base_commit']==commit(repo,expected_base),'EXTERNAL_EXPECTED_BASE_REQUIRED_OR_MISMATCH')
- native(m,p,i,r,text,h);receipt=decode(read(d/'review-receipt.json'))
- wanted={'schema':'qf.r53.native-review-receipt.v1','subject_sha256':h,'files':{n:sha(read(d/n,131072))for n in NAMES if n!='review-receipt.json'},'extractor_sha256':expected,'review_only_not_deploy_permission':True}
+ native(m,p,i,r,text,h);receipt=decode(proof['review-receipt.json'])
+ wanted={'schema':'qf.r53.native-review-receipt.v1','subject_sha256':h,'files':{n:sha(proof[n])for n in NAMES if n!='review-receipt.json'},'extractor_sha256':expected,'review_only_not_deploy_permission':True}
  need(receipt==wanted,'RECEIPT_FILE_BINDING_OR_EXTRACTOR_PIN');head=check_source(repo,m,head);artifact_check(m['artifact_entries'],artifact_root)
  private_checked=False
  if private_prompt is not None or private_stream is not None or private_auth_status is not None:
   need(private_prompt is not None and private_stream is not None and private_auth_status is not None,'ALL_PRIVATE_INPUTS_REQUIRED')
+  sandbox_profile_check(p,i,actual=True)
   need(auth_reference(read(private_auth_status,65536))==p['auth_status_snapshot'],'RELEASE_PRIVATE_AUTH_STATUS_HASH_OR_FIELDS')
   pb=read(private_prompt,16777216);sb=read(private_stream,67108864)
   need(sha(pb)==p['stdin_sha256']and rendered_input(repo,m)in pb,'RELEASE_PRIVATE_PROMPT_FRAMES')
@@ -236,7 +264,7 @@ def verify(repo,directory,expected,head='HEAD',artifact_root=None,expected_base=
   need(len(ii)==len(rr)==1 and ev[-1]is rr[0],'RELEASE_NATIVE_EVENTS')
   rm=dict(rr[0]);rt=rm.pop('result');need(ii[0]==i and rm==r and rt==text,'RELEASE_RAW_NATIVE_READBACK')
   private_checked=True
- return {'state':'REVIEW_RECEIPT_AND_CURRENT_SCOPE_VERIFIED','scope':'engineering gate, not platform authenticity/anti-bypass','head':head,'subject_sha256':h,'model':MODELS[m['risk']][0],'requested_effort':MODELS[m['risk']][1],'effective_effort_platform_attested':False,'artifact_verified':bool(m['artifact_entries']),'private_prompt_and_stream_verified_here':private_checked}
+ return {'state':'REVIEW_RECEIPT_AND_CURRENT_SCOPE_VERIFIED','scope':'engineering gate, not platform authenticity/anti-bypass','head':head,'subject_sha256':h,'model':MODELS[m['risk']][0],'requested_effort':MODELS[m['risk']][1],'effective_effort_platform_attested':False,'artifact_verified':bool(m['artifact_entries']),'private_prompt_and_stream_verified_here':private_checked,'private_sandbox_profile_verified_here':private_checked and p['argv'][:2]==['/usr/bin/sandbox-exec','-f']}
 def extract(repo,manifest,process,prompt,stream,dest,expected,auth_status=None):
  self_pin(expected);raw=read(manifest);m=decode(raw);need(raw==canon(m),'CANONICAL_MANIFEST');h=sha(raw)
  check_source(repo,m,'HEAD');p=decode(read(process));pb=read(prompt,16777216);sb=read(stream,67108864)
@@ -246,7 +274,7 @@ def extract(repo,manifest,process,prompt,stream,dest,expected,auth_status=None):
  need(len(ii)==len(rr)==1 and events[-1]is rr[0],'ONE_NATIVE_INIT_AND_TERMINAL_FINAL')
  i=ii[0];r=dict(rr[0]);text=r.pop('result');need(isinstance(text,str),'RAW_FINAL_TEXT')
  p=dict(p,private_stream_sha256=sha(sb),private_stream_bytes=len(sb),final_sha256=sha(text.encode()),init_sha256=sha(canon(i)),result_meta_sha256=sha(canon(r)))
- native(m,p,i,r,text,h);d=Path(dest);d.mkdir(mode=0o700,parents=True,exist_ok=False)
+ native(m,p,i,r,text,h);sandbox_profile_check(p,i,actual=True);d=Path(dest);d.mkdir(mode=0o700,parents=True,exist_ok=False)
  data={'INPUT_SOURCES.json':raw,'process.json':canon(p),'native-init.json':canon(i),'native-result-meta.json':canon(r),'final.md':text.encode()}
  need(all(len(b)<=(32768 if n.endswith('.md')else 50000)for n,b in data.items()),'SMALL_GIT_PROOF_FILE_CAP')
  for n,b in data.items():write_new(d/n,b)

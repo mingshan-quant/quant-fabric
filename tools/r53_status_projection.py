@@ -74,6 +74,8 @@ def capacity_gate(s):
     counts = s["capacity"]
     if any(counts[k] is not None and counts[k] > cap for k, cap in CAPACITY_LIMITS.items()):
         return "全局容量超限；禁止新上传和生产并发"
+    if any(counts[k] == cap for k, cap in CAPACITY_LIMITS.items()):
+        return "全局容量已满；禁止新上传和生产并发"
     state = sourced_fact(s, "capacity_7d")["state"]
     label = {"VERIFIED": "已验", "NOT_VERIFIED": "未验", "UNKNOWN": "UNKNOWN"}[state]
     ready = state == "VERIFIED" and all(x is not None for x in counts.values())

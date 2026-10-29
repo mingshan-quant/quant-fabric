@@ -61,6 +61,31 @@ class EntryR53(unittest.TestCase):
    tests=[node.name for node in ast.walk(tree)if isinstance(node,ast.FunctionDef)and node.name.startswith('test_')]
    self.assertTrue(tests);self.assertTrue(all(name.startswith('test_legacy_')for name in tests))
    self.assertFalse(any(isinstance(node,ast.ClassDef)and node.name=='CurrentEntries'for node in ast.walk(tree)))
+ def test_all_19_drive_rules_and_193_source_fragments_are_pinned(self):
+  text=(ROOT/'docs/sop/R53_MERGE_DIFF.md').read_text()
+  value=json.loads(text.split('<!-- r53-drive-subclause-map:start -->\n```json\n')[1].split('\n```')[0])
+  self.assertEqual([r['drive']for r in value['rules']],list(range(1,20)))
+  self.assertEqual(sum(len(r['parts'])for r in value['rules']),193)
+  self.assertIn('drive_subclause_source_changed',self.mutate('docs/sop/R53_MERGE_DIFF.md',lambda s:s.replace('UNKNOWN/HELD不清零','UNKNOWN不清零'))['issues'])
+ def test_drive_reconciliation_rollback_and_terminal_boundaries_cannot_disappear(self):
+  for clause,drive in (('对账异常停新开',16),('未知订单不换ID盲重下',16),
+    ('失败只回退兼容代码与配置而保数据、账、去重和outbox且不倒账或成交',11),('终态且订单对平才算结果',7),
+    ('UNKNOWN/HELD不清零',9),('输出白名单及敏感键递归屏蔽',13),
+    ('页面、日报和02按as_of/window/revision对平',14),('source_at不随刷新变化',14)):
+   with self.subTest(clause=clause):
+    result=self.mutate('SOP.md',lambda s:s.replace(clause,''))
+    self.assertTrue(any(x.startswith('drive_clause_missing:D'+str(drive)+':')for x in result['issues']),result['issues'])
+ def test_each_preservation_check_refuses_its_deleted_target(self):
+  text=(ROOT/'docs/sop/R53_MERGE_DIFF.md').read_text()
+  value=json.loads(text.split('<!-- r53-drive-subclause-map:start -->\n```json\n')[1].split('\n```')[0])
+  rules=dict(E.rule_sentences((ROOT/'SOP.md').read_text()));roles=(ROOT/'ROLES_SCOREBOARD.md').read_text()
+  for row in value['rules']:
+   for target,needle in row['checks']:
+    with self.subTest(drive=row['drive'],target=target,needle=needle):
+     changed=dict(rules);changed_roles=roles
+     if target=='ROLES':changed_roles=roles.replace(needle,'')
+     else:changed[int(target[1:])]=changed[int(target[1:])].replace(needle,'')
+     self.assertIn('drive_clause_missing:D'+str(row['drive'])+':'+target,E.drive_subclause_issues(text,changed,changed_roles))
  def test_current_workflow_is_checked_separately_from_historical_fixture(self):
   self.assertIn('r53_current_ci_full_history',self.mutate('.github/workflows/entry-contract.yml',lambda s:s.replace('fetch-depth: 0','fetch-depth: 1'))['issues'])
   self.assertIn('r53_ci_pipeline_tests',self.mutate('.github/workflows/entry-contract.yml',lambda s:s.replace('python3 -I -B tests/test_pipeline_diagram.py -v','true'))['issues'])

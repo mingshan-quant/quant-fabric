@@ -111,6 +111,19 @@ class ProjectionTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "board_exceeds"):
             render_board(s)
 
+    def test_full_capacity_never_displays_a_pass_even_with_verified_claim(self):
+        for key, cap in (("results", 4096), ("transports", 8192), ("bytes", 8_000_000)):
+            s = snapshot()
+            s["capacity"] = {"results": 10, "transports": 10, "bytes": 1000}
+            s["capacity"][key] = cap
+            s["capacity_7d"] = {"state": "VERIFIED", "source": "synthetic contradictory claim"}
+            for view in (render_current(s), render_report(s), json.dumps(render_board(s), ensure_ascii=False)):
+                self.assertIn("容量已满", view)
+                self.assertIn("禁止新上传和生产并发", view)
+                self.assertNotIn("门槛已验", view)
+            s["capacity"][key] += 1
+            self.assertIn("容量超限", render_current(s))
+
 
 if __name__ == "__main__":
     unittest.main()
