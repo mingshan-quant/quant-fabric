@@ -377,12 +377,28 @@ class InterruptedRecoveryTests(unittest.TestCase):
             self.assertIsNone(self.files.read(path, optional=True))
         self.instance.preflight()
 
-    def test_keyboard_interrupt_at_every_durable_nonterminal_phase_is_recoverable(self):
+    def fresh_persistent_fixture(self):
+        # Each interrupted phase is a new synthetic machine, never a receipt
+        # flag/phase edit pretending an unsafe production run was reconciled.
+        self.tearDown();self.setUp();self.persistent()
+
+    def assert_recovery_policy(self, raw):
+        value=json.loads(raw)
+        if value.get('account_enable_completion_unconfirmed') or value.get('guard_signal_unknown'):
+            with self.assertRaisesRegex(ValueError,'requires_independent_orphan_review'):
+                self.instance.recover(install.digest(raw))
+            self.assertEqual(self.files.read(install.RECEIPT)[0],raw)
+            for path,name,mode in install.SOURCES:
+                self.assertEqual(self.files.read(path),(self.instance.package[name],mode))
+        else:self.assert_recovered(raw)
+
+    def test_keyboard_interrupt_matrix_recovers_safe_phases_and_retains_enable_unknown(self):
         self.persistent()
         early = ['PREPARED', 'CANDIDATES_VALIDATED_ACCOUNT_DISABLED']
         phases = early + sorted(install.RECOVERABLE_PHASES - set(early)) + ['ACTIVATION_SENT_REQUIRES_MINI_READBACK']
         for phase in phases:
             with self.subTest(phase=phase):
+                self.fresh_persistent_fixture()
                 self.reset_signal_fixture();record=self.instance.record;fired=[False]
                 self.host.fail='signal-unknown' if phase=='ROLLBACK_PENDING' else None
                 def interrupt(value):
@@ -394,7 +410,7 @@ class InterruptedRecoveryTests(unittest.TestCase):
                     with self.assertRaises(KeyboardInterrupt):self.instance.apply(self.preflight_sha())
                 finally:self.instance.record=record
                 self.assertTrue(fired[0])
-                self.assert_recovered(self.files.read(install.RECEIPT)[0])
+                self.assert_recovery_policy(self.files.read(install.RECEIPT)[0])
 
     def kill_at(self, phase):
         self.reset_signal_fixture();parent,child=multiprocessing.Pipe()
@@ -434,14 +450,16 @@ class InterruptedRecoveryTests(unittest.TestCase):
             if worker.is_alive():os.kill(worker.pid,signal.SIGKILL);worker.join(3)
             parent.close()
 
-    def test_real_SIGKILL_at_every_nonterminal_phase_releases_lock_for_recovery(self):
+    def test_real_SIGKILL_matrix_releases_lock_but_enable_unknown_still_refuses_recovery(self):
         self.persistent()
         early = ['PREPARED', 'CANDIDATES_VALIDATED_ACCOUNT_DISABLED']
         for phase in early + sorted(install.RECOVERABLE_PHASES - set(early)):
-            with self.subTest(phase=phase):self.assert_recovered(self.kill_at(phase))
+            with self.subTest(phase=phase):
+                self.fresh_persistent_fixture();self.assert_recovery_policy(self.kill_at(phase))
+        self.fresh_persistent_fixture()
         raw=self.kill_at('AFTER_UNEXPIRE')
         self.assertFalse(self.host.is_expired())
-        self.assert_recovered(raw)
+        self.assert_recovery_policy(raw)
 
     def test_SIGKILL_unrecorded_new_identity_is_refused_without_adoption(self):
         self.persistent();raw=self.kill_at('ACCOUNT_CREATED_BEFORE_IDENTITY_RECORDED')

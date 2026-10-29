@@ -254,30 +254,37 @@ class Files:
 
 class Host:
     def run(self, argv, allow_failure=False):
+        require(not getattr(self, 'guard_signal_unknown', False), 'guard_signal_unknown_no_further_commands')
         environment = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C', 'HOME': '/root'}
         lock_fd = getattr(self, 'install_lock_fd', None)
         if lock_fd is None:
             r = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                universal_newlines=True, timeout=20, env=environment)
         else:
-            process = subprocess.Popen([PYTHON, '-I', '-c', COMMAND_GUARD, str(lock_fd),
-                json.dumps(argv)], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                universal_newlines=True, env=environment, pass_fds=(lock_fd,), start_new_session=True)
             self.command_pending = True
+            process = None
             deadline = time.monotonic() + 25
             try:
-                output, error = process.communicate(timeout=25)
-                self.command_pending = False
+                process = subprocess.Popen([PYTHON, '-I', '-c', COMMAND_GUARD, str(lock_fd),
+                    json.dumps(argv)], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    universal_newlines=True, env=environment, pass_fds=(lock_fd,), start_new_session=True)
+                output, error = process.communicate(timeout=max(0, deadline - time.monotonic()))
                 r = subprocess.CompletedProcess(argv, process.returncode, output, error)
+                self.command_pending = process.returncode < 0
+                if self.command_pending:
+                    self.guard_signal_unknown = True
             except BaseException:
                 # Drain/wait before rollback, so a late chage cannot undo expire.
                 # A second interruption leaves command_pending true and preserves
                 # restrictive files; recovery remains locked until guard exits.
-                try:
-                    process.communicate(timeout=max(0, deadline - time.monotonic()))
-                    self.command_pending = False
-                except BaseException:
-                    pass
+                if process is not None:
+                    try:
+                        process.communicate(timeout=max(0, deadline - time.monotonic()))
+                        self.command_pending = process.returncode < 0
+                        if self.command_pending:
+                            self.guard_signal_unknown = True
+                    except BaseException:
+                        pass
                 raise
         if not allow_failure:
             require(r.returncode == 0, 'host_command_failed:' + argv[0])
@@ -529,13 +536,27 @@ class Installer:
 
     def recover(self, expected_receipt_sha):
         with self.install_lock():
-            return self._recover(expected_receipt_sha)
+            try:
+                return self._recover(expected_receipt_sha)
+            except BaseException:
+                if getattr(self.host, 'guard_signal_unknown', False):
+                    receipt = self.receipt()
+                    if receipt and not receipt.get('guard_signal_unknown'):
+                        receipt['guard_signal_unknown'] = True
+                        receipt['phase'] = 'FAILED_GUARD_SIGNAL_UNKNOWN_RESTRICTED_FILES_PRESERVED'
+                        self.record(receipt)
+                raise
 
     def _recover(self, expected_receipt_sha):
         raw, _ = self.files.read(RECEIPT)
         require(digest(raw) == expected_receipt_sha, 'recovery_receipt_changed')
         receipt = self.receipt()
         phase = receipt.get('phase', '')
+        require(not receipt.get('guard_signal_unknown')
+                and not receipt.get('account_enable_completion_unconfirmed')
+                and phase != 'ACCOUNT_ENABLE_PENDING'
+                and receipt.get('interrupted_from_phase') != 'ACCOUNT_ENABLE_PENDING',
+                'guard_or_enable_completion_unknown_requires_independent_orphan_review')
         require(phase.startswith('FAILED_') or phase in RECOVERABLE_PHASES, 'not_a_recoverable_bootstrap')
         known = receipt.get('account_created')
         actual = self.host.account()
@@ -592,6 +613,7 @@ class Installer:
         receipt = {'schema': 'qf.r51.access-bootstrap.v1', 'main_claim': False,
                    'reader_sha256': READER_SHA, 'preflight': snapshot,
                    'root_seed_executed': False, 'preclaim_receipt_created': False,
+                   'guard_signal_unknown': False, 'account_enable_completion_unconfirmed': False,
                    'phase': 'PREPARED', 'account_created': snapshot['existing_expired_account'],
                    'signalled_units': [], 'signal_attempted_units': [],
                    'rollback_errors': [], 'at': datetime.datetime.now(datetime.timezone.utc).isoformat()}
@@ -646,14 +668,17 @@ class Installer:
                 receipt['signalled_units'].append(controller['unit'])
                 self.record(receipt)
             receipt['phase'] = 'ACCOUNT_ENABLE_PENDING'
+            receipt['account_enable_completion_unconfirmed'] = True
             self.record(receipt)
             self.host.unexpire()
             require(not self.host.is_expired() and self.host.password_locked(), 'account_enable_unverified')
+            receipt['account_enable_completion_unconfirmed'] = False
             receipt['phase'] = 'ACTIVATION_SENT_REQUIRES_MINI_READBACK'
             self.record(receipt)
             return receipt
         except BaseException as error:
             receipt['failure'] = type(error).__name__ + ':' + str(error)
+            receipt['guard_signal_unknown'] = bool(getattr(self.host, 'guard_signal_unknown', False))
             receipt['interrupted_from_phase'] = receipt['phase']
             receipt['phase'] = 'ROLLBACK_PENDING'
             # Persist rollback intent before touching enabled accounts or files.
@@ -662,7 +687,9 @@ class Installer:
             self.record(receipt)
             # Only this run's known newly-created identity may be expired.
             known = receipt['account_created']
-            command_pending = getattr(self.host, 'command_pending', False)
+            command_pending = (getattr(self.host, 'command_pending', False)
+                               or receipt['guard_signal_unknown']
+                               or receipt['account_enable_completion_unconfirmed'])
             actual = self.host.account()
             no_account = known is None and actual is None and not command_pending
             disabled = no_account
@@ -681,7 +708,12 @@ class Installer:
                     receipt['rollback_errors'].append(target + ':' + type(restore_error).__name__)
             # A signal already sent has an unknown loaded-state outcome. Do not
             # blindly repeat it: keep the account expired and require readback.
-            receipt['phase'] = ('FAILED_HOST_COMMAND_PENDING_RESTRICTED_FILES_PRESERVED' if command_pending
+            receipt['guard_signal_unknown'] = (receipt['guard_signal_unknown']
+                or bool(getattr(self.host, 'guard_signal_unknown', False)))
+            receipt['phase'] = ('FAILED_GUARD_SIGNAL_UNKNOWN_RESTRICTED_FILES_PRESERVED' if receipt['guard_signal_unknown']
+                                else 'FAILED_ENABLE_COMPLETION_UNCONFIRMED_RESTRICTED_FILES_PRESERVED'
+                                if receipt['account_enable_completion_unconfirmed']
+                                else 'FAILED_HOST_COMMAND_PENDING_RESTRICTED_FILES_PRESERVED' if command_pending
                                 else 'FAILED_NO_ACCOUNT_CREATED_FILES_RESTORED' if no_account
                                 else 'FAILED_ACCOUNT_OUTCOME_UNKNOWN_RESTRICTED_FILES_PRESERVED' if not disabled
                                 else 'FAILED_EXPIRED_REQUIRES_SSH_MASTER_READBACK'
