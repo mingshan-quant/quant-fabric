@@ -1,23 +1,53 @@
 """Synthetic real SQLite capacity boundaries; no Hub, network or research engine."""
 from pathlib import Path
+from datetime import datetime, timedelta, timezone
 import sqlite3
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from executor import intake_v1 as I
 from executor import research_result_v1 as L
 from producer.contract_v1 import canonical, sha256, sign, identity_hash, ContractError
-import test_r41_capacity as fixture
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 
 class ExpandedCapacity(unittest.TestCase):
-    setUp = fixture.Capacity.setUp
-    tearDown = fixture.Capacity.tearDown
-    make = fixture.Capacity.make
-    result = fixture.Capacity.result
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name).resolve()
+        self.store = I.Intake(self.root / 'intake')
+        self.key = Ed25519PrivateKey.generate()
+        self.now = datetime.now(timezone.utc).replace(microsecond=0)
+        at = self.now.isoformat().replace('+00:00', 'Z')
+        # A real registration proof-of-possession, not an admitted strategy ZIP
+        # or economic qualification. All four declared bytes are synthetic.
+        files = {'strategy.py': b'class SyntheticCapacity: pass\n',
+                 'params.json': b'{}', 'config_fragment.json': b'{}',
+                 'evidence.json': b'{}'}
+        sample = sign(dict(schema_version=1, producer_id='local-01-qfthin',
+            package_version='synthetic-capacity', test=True,
+            strategy_class='SyntheticCapacity', generated_at=at,
+            expires_at=(self.now + timedelta(days=1)).isoformat().replace('+00:00', 'Z'),
+            files={name: {'bytes': len(raw), 'sha256': sha256(raw)}
+                   for name, raw in files.items()}), self.key)
+        public = self.key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+        self.store.register('local-01-qfthin', public, sample,
+            trusted_receipt_sha256='a' * 64, receiver='Main')
+
+    def result(self, nonce='result-1', decision='TEST'):
+        at = self.now.isoformat().replace('+00:00', 'Z')
+        body = dict(candidate_sha256='1' * 64, input_sha256='2' * 64,
+            evaluation_sha256='3' * 64, original_decision=decision,
+            result_file_sha256='4' * 64, completed_at=at,
+            original_ref=r'D:\qf_thin\results\synthetic.json')
+        return sign(dict(schema_version=1, kind='RESEARCH_RESULT',
+            producer_id='local-01-qfthin', result=body,
+            result_sha256=sha256(canonical(body)), sent_at=at, nonce=nonce), self.key)
 
     def seed(self, documents, transports):
         """Original valid signatures/identities, bulk SQL seed (not throughput)."""
