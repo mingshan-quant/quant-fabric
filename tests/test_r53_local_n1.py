@@ -48,8 +48,12 @@ class LocalN1(unittest.TestCase):
         self.version=S.digest(identity);base=self.root/"data/input_versions"/self.version
         for name,raw in self.raw.items():S.exclusive(base/"futures"/name,raw)
         cfg={"datadir":str(base),"timeframe":"1h","dry_run":True,"trading_mode":"futures","margin_mode":"isolated",
-             "max_open_trades":1,"dry_run_wallet":1000,"stake_amount":200,"fee":.0005,
-             "exchange":{"pair_whitelist":["BTC/USDT:USDT"]}}
+             "max_open_trades":1,"dry_run_wallet":1000,"available_capital":1000,"stake_amount":200,"fee":.0005,
+             "stake_currency":"USDT","tradable_balance_ratio":1.0,
+             "entry_pricing":{"order_book_top":1,"price_side":"same","use_order_book":True},
+             "exit_pricing":{"order_book_top":1,"price_side":"same","use_order_book":True},
+             "pairlists":[{"method":"StaticPairList"}],"unfilledtimeout":{"entry":10,"exit":10},
+             "exchange":{"name":"binance","skip_pair_validation":True,"pair_whitelist":["BTC/USDT:USDT"]}}
         rules={"ranges":{"in_sample":"20261027-20261029","out_of_sample_reserved":C.H.OLD_OOS},
                "engine":{"version_expected":"2026.9"},"costs":{"fee":.0005},"keep_rules":{"synthetic":True}}
         S.atomic(base/"config.json",cfg);S.atomic(base/"rules.json",rules)
@@ -59,117 +63,202 @@ class LocalN1(unittest.TestCase):
         source=S.render(C.H.frozen_row("trend"),"HISTORY").encode();S.exclusive(self.root/"strategies/qfthin_history.py",source)
         prior=[{"item":str(i),"param_id":"HISTORY","candidate_hash":S.digest(["INERT_ORIGINAL95",i]),
                 "strategy_sha256":S.digest(source),"status":"LOCAL_RESULT_READY","fixture":"INERT_ORIGINAL95"} for i in range(1,96)]
-        S.atomic(self.root/"freeze/local_trial_base.json",{"schema_version":1,"kind":"PRESERVED_ORIGINAL95",
-            "original_jobs":95,"jobs_sha256":S.digest(prior)})
+        S.atomic(self.root/"freeze/local_trial_base.json",{"schema_version":2,"kind":"PRESERVED_ORIGINAL95",
+            "original_jobs":95,"jobs_sha256":S.digest(prior),"identity_sha256":S.digest(R.historical_identity(prior)),"initial_statuses":[j["status"] for j in prior]})
         S.atomic(self.root/"state/continuation.json",{"supply":{"version":S.VERSION,"jobs":prior,"last_batch":None},
             "original_trial_base":"PRESERVE"})
         self.base=base
 
     def register(self):return R.preregister_local(self.root,self.version)
-    def claim(self):self.register();return R.local_replenish(self.root)[0]
+    def snapshot(self):return {str(p.relative_to(self.root)):S.file_hash(p) for p in self.root.rglob("*") if p.is_file()}
+    def config(self,cfg):
+        S.atomic(self.base/"config.json",cfg)
+        manifest=S.load(self.base/"MANIFEST.json");manifest["config_sha256"]=S.file_hash(self.base/"config.json")
+        S.atomic(self.base/"MANIFEST.json",manifest)
+    def marker(self,state):
+        jobs=state["supply"]["jobs"][:95]
+        S.atomic(self.root/"freeze/local_trial_base.json",{"schema_version":2,"kind":"PRESERVED_ORIGINAL95",
+            "original_jobs":95,"jobs_sha256":S.digest(jobs),"identity_sha256":S.digest(R.historical_identity(jobs)),
+            "initial_statuses":[j["status"] for j in jobs]})
 
-    def test_actual_contract_cli_freezes_without_running_an_engine(self):
+    def test_actual_cli_predeclares_and_execution_interface_cannot_emit(self):
         argv=[sys.executable,"-B",str(self.root/"producer/runtime_context_v1.py"),"--root",str(self.root),"--preregister-local",self.version]
         completed=subprocess.run(argv,capture_output=True,timeout=20)
         for stream in ("stdout","stderr"):(self.root/("registration."+stream)).write_bytes(getattr(completed,stream))
         self.assertEqual(completed.returncode,0,completed.stderr.decode())
         self.assertEqual(json.loads(completed.stdout)["trial_counts"],{"global_total_trials":"UNKNOWN_NOT_RESET",
             "historical95_trials":95,"local_dev_trials":0,"local_logical_jobs":95,"hub_results_additive":False})
+        before=self.snapshot()
+        with self.assertRaisesRegex(ValueError,"local_execution_interface_not_reviewed_no_emission"):R.local_replenish(self.root)
+        self.assertEqual(self.snapshot(),before);self.assertEqual(len(S.jobs(self.root)),95)
         self.assertFalse(hasattr(R,"run"));self.assertFalse((self.root/"items").exists())
 
-    def test_stable_predeclaration_and_single_claim_without_new_trial_on_reentry(self):
-        first=self.register();before=(self.root/"state/continuation.json").read_bytes()
+    def test_stable_predeclaration_never_becomes_an_executable_job(self):
+        first=self.register();before=self.snapshot()
         with patch.object(R,"LOCAL_SOURCE",R.LOCAL_SOURCE+"\n# engineering comment only\n"):
             self.assertEqual(self.register(),first)
-        self.assertEqual((self.root/"state/continuation.json").read_bytes(),before)
-        one=R.local_replenish(self.root)[0];two=R.local_replenish(self.root)[0]
-        self.assertEqual(one,two);self.assertEqual(len(S.jobs(self.root)),96)
-        frozen=(self.root/"strategies"/("qfthin_"+one["param_id"].lower()+".py")).read_bytes()
-        with patch.object(R,"LOCAL_SOURCE",R.LOCAL_SOURCE+"\n# new engineering comment\n"):
-            self.assertEqual(self.register()["plan_id"],first["plan_id"])
-            self.assertEqual(R.local_replenish(self.root),[one])
-        self.assertEqual((self.root/"strategies"/("qfthin_"+one["param_id"].lower()+".py")).read_bytes(),frozen)
-        self.assertEqual(one["candidate_hash"],first["plan_id"])
+        self.assertEqual(self.snapshot(),before)
         self.assertEqual(len(list((self.root/"freeze/continuing").glob("*.json"))),1)
-        self.assertFalse(one["first_discovery_countable"]);self.assertEqual(one["historical_dedup"],"UNKNOWN")
-        S.update_job(self.root,one["candidate_hash"],status="LOCAL_RESULT_READY")
-        self.assertEqual(R.local_replenish(self.root),[])
-        self.assertEqual(self.register()["plan_id"],first["plan_id"])
-        self.assertEqual(S.load(self.root/"state/continuation.json")["original_trial_base"],"PRESERVE")
-
-    def test_source_and_batch_crash_finish_the_same_durable_intent(self):
-        self.register();real=S.exclusive
-        def fail(path,raw):
-            if "strategies" in Path(path).parts:raise OSError("SYNTHETIC_EMIT_FAILURE")
-            return real(path,raw)
-        with patch.object(S,"exclusive",side_effect=fail):
-            with self.assertRaises(OSError):R.local_replenish(self.root)
-        intent=S.load(self.root/"state/continuation.json")["local_development"]["pending"]
-        job=R.local_replenish(self.root)[0]
-        self.assertEqual(job,intent["job"]);self.assertEqual(len(S.jobs(self.root)),96)
-        self.assertEqual(R.local_replenish(self.root),[job])
-
-    def test_changed_input_or_old_oos_is_rejected_before_predeclaration(self):
-        file=self.base/"futures"/S.DATA_NAMES[0];file.write_bytes(file.read_bytes()+b" ")
-        with self.assertRaisesRegex(ValueError,"input_data_changed"):self.register()
-        self.assertNotIn("local_development",S.load(self.root/"state/continuation.json"))
-        file.write_bytes(self.raw[S.DATA_NAMES[0]])
-        with patch.object(C.H,"OLD_OOS","20260301-20261231"):
-            with self.assertRaisesRegex(ValueError,"local_frozen_input_scope"):self.register()
-
-    def test_missing_fixed_adapter_manifest_refuses_without_legacy_fallback(self):
-        (self.root/"NODE_SOURCE_MANIFEST.json").unlink()
-        with self.assertRaisesRegex(ValueError,"local_adapter_missing_from_fixed_manifest"):self.register()
-
-    def test_prior_real_source_registry_blocks_retest_and_preserves_original(self):
-        source=R.LOCAL_SOURCE.format(name="PreviouslyTestedClass").encode()
-        path=self.root/"strategies/qfthin_old24.py";S.exclusive(path,source)
-        state=json.loads((self.root/"state/continuation.json").read_bytes())
-        old={"item":"95","param_id":"OLD24","candidate_hash":"a"*64,"strategy_sha256":S.digest(source),
-             "status":"LOCAL_RESULT_READY","old_trial_base":95}
-        state["supply"]["jobs"][-1]=old;S.atomic(self.root/"state/continuation.json",state)
-        marker=S.load(self.root/"freeze/local_trial_base.json");marker["jobs_sha256"]=S.digest(state["supply"]["jobs"])
-        S.atomic(self.root/"freeze/local_trial_base.json",marker)
-        before=(self.root/"state/continuation.json").read_bytes()
-        with self.assertRaisesRegex(ValueError,"local_mechanism_already_attempted"):self.register()
-        self.assertEqual((self.root/"state/continuation.json").read_bytes(),before)
-        path.write_bytes(source+b"\n")
-        with self.assertRaisesRegex(ValueError,"continuing_prior_source_changed"):self.register()
-        self.assertEqual((self.root/"state/continuation.json").read_bytes(),before)
-
-    def test_changed_pending_identity_cannot_emit_or_claim(self):
-        self.register()
-        with patch.object(S,"exclusive",side_effect=OSError("SYNTHETIC_BEFORE_EMIT")):
-            with self.assertRaises(OSError):R.local_replenish(self.root)
-        state=json.loads((self.root/"state/continuation.json").read_bytes())
-        state["local_development"]["pending"]["job"]["timerange"]="20260301-20260731"
-        S.atomic(self.root/"state/continuation.json",state)
-        with self.assertRaisesRegex(ValueError,"local_reservation_intent_changed"):R.local_replenish(self.root)
         self.assertEqual([p.name for p in (self.root/"strategies").glob("*.py")],["qfthin_history.py"])
+        plan=R.local_plan(self.root,S.state_locked(self.root));job=R.local_job_fields(plan)
+        self.assertEqual(job["continuing_plan_id"],first["plan_id"])
+        self.assertEqual(job["research_purpose"],"DEVELOPMENT_ONLY")
+        self.assertFalse(job["first_discovery_countable"]);self.assertEqual(job["historical_dedup"],"UNKNOWN")
 
-    def test_engineering_input_alias_does_not_mint_a_new_trial(self):
-        one=self.claim();manifest=S.load(self.base/"MANIFEST.json");identity=dict(manifest["identity"],engineering_comment="not a new experiment")
+    def test_credentials_rejected_before_any_persistent_write(self):
+        original=S.load(self.base/"config.json")
+        for section,key in (("api_server","jwt_secret_key"),("api_server","ws_token"),("exchange","privateKey")):
+            with self.subTest(key=key):
+                cfg=json.loads(json.dumps(original));cfg.setdefault(section,{})[key]="INERT_SECRET_MUST_NOT_BE_FROZEN"
+                self.config(cfg);before=self.snapshot()
+                with self.assertRaisesRegex(ValueError,"local_config_unknown_nonempty"):self.register()
+                self.assertEqual(self.snapshot(),before)
+                self.assertFalse((self.root/"state/.core-write.lock").exists())
+                self.assertFalse((self.root/"freeze/continuing").exists())
+
+    def test_recursive_allowlist_types_and_empty_unknowns_never_enter_projection(self):
+        original=S.load(self.base/"config.json")
+        bad=[("exchange",{"name":"binance","pair_whitelist":["BTC/USDT:USDT"],"skip_pair_validation":True,"uid":"INERT"}),
+             ("webhook",{"url":"INERT"}),("max_open_trades",True),("fee",float("inf")),
+             ("unfilledtimeout",{"entry":True,"exit":10}),("unexpected",False)]
+        for key,value in bad:
+            cfg=json.loads(json.dumps(original));cfg[key]=value
+            with self.subTest(key=key),self.assertRaises(ValueError):R.execution_config(cfg)
+        cfg=dict(original,api_server={},jwt_secret_key="",unknown=None)
+        projected=R.execution_config(cfg)
+        self.assertNotIn("api_server",projected);self.assertNotIn("jwt_secret_key",projected)
+        self.assertNotIn("datadir",projected);self.assertEqual(projected["unfilledtimeout"],{"entry":10,"exit":10})
+        cfg["exchange"]["ccxt_config"]={"enableRateLimit":True,"options":{"fetchMarkets":{"types":["linear"]}},
+            "urls":{"api":{"fapiPublic":"http://qf-public-egress:8080/https://fapi.binance.com/fapi/v1"}}}
+        self.assertEqual(R.execution_config(cfg),projected)
+        cfg["exchange"]["ccxt_config"]["options"]["proxy"]="INERT"
+        with self.assertRaisesRegex(ValueError,"local_config_unknown_nonempty"):R.execution_config(cfg)
+
+    def test_engineering_alias_reports_original_bound_input_without_new_trial(self):
+        one=self.register();manifest=S.load(self.base/"MANIFEST.json");identity=dict(manifest["identity"],engineering_comment="not a new experiment")
         version=S.digest(identity);base=self.base.parent/version;shutil.copytree(self.base,base)
         cfg=S.load(base/"config.json");cfg["datadir"]=str(base);cfg["bot_name"]="renamed_only";S.atomic(base/"config.json",cfg)
         manifest.update(version=version,identity=identity,config_sha256=S.file_hash(base/"config.json"));S.atomic(base/"MANIFEST.json",manifest)
-        self.assertEqual(R.preregister_local(self.root,version)["plan_id"],one["local_plan_id"])
-        self.assertEqual(R.local_replenish(self.root),[one]);self.assertEqual(len(S.jobs(self.root)),96)
+        alias=R.preregister_local(self.root,version)
+        self.assertEqual(alias["plan_id"],one["plan_id"]);self.assertEqual(alias["bound_input_version"],self.version)
+        self.assertEqual(alias["requested_input_version"],version);self.assertTrue(alias["alias_of_existing"])
+        self.assertEqual(len(S.jobs(self.root)),95)
 
-    def test_capacity_refuses_before_claim_and_preserves_control_bytes(self):
-        self.register();state=json.loads((self.root/"state/continuation.json").read_bytes());state["padding"]="x"*(S.MAX_STATE-len(S.canonical(state))-20000)
-        S.atomic(self.root/"state/continuation.json",state);before=(self.root/"state/continuation.json").read_bytes()
-        with self.assertRaisesRegex(BlockingIOError,"local_control_capacity"):R.local_replenish(self.root)
-        self.assertEqual((self.root/"state/continuation.json").read_bytes(),before)
+    def test_changed_economics_cannot_reregister_a_second_trial(self):
+        self.register();cfg=S.load(self.base/"config.json");cfg["fee"]=.001;self.config(cfg);before=self.snapshot()
+        with self.assertRaisesRegex(ValueError,"local_previous_trial_must_remain_frozen"):self.register()
+        self.assertEqual(self.snapshot(),before)
 
-    def test_reset_or_change_of_original95_is_not_a_fresh_local_namespace(self):
-        self.register();state=json.loads((self.root/"state/continuation.json").read_bytes())
-        state["supply"]["jobs"]=[];S.atomic(self.root/"state/continuation.json",state)
-        with self.assertRaisesRegex(ValueError,"local_original95_preimage_changed"):R.local_replenish(self.root)
+    def test_freeze_only_crash_recovers_same_plan_and_pointer(self):
+        original=(self.root/"state/continuation.json").read_bytes()
+        with patch.object(S,"save_state",side_effect=OSError("INERT_AFTER_EXCLUSIVE_BEFORE_POINTER")):
+            with self.assertRaises(OSError):self.register()
+        self.assertEqual((self.root/"state/continuation.json").read_bytes(),original)
+        plans=list((self.root/"freeze/continuing").glob("*.json"));self.assertEqual(len(plans),1)
+        frozen=plans[0].read_bytes();one=self.register()
+        self.assertEqual(one["plan_id"],plans[0].stem);self.assertEqual(plans[0].read_bytes(),frozen)
+        self.assertEqual(len(S.jobs(self.root)),95)
 
-    def test_foreign_intent_never_invokes_original_emitter(self):
-        state=json.loads((self.root/"state/continuation.json").read_bytes());state["supply"]["pending_batch"]={"unreviewed":"original"}
+    def test_rollback_lost_pointer_cannot_mint_other_frozen_plan(self):
+        original=(self.root/"state/continuation.json").read_bytes();self.register()
+        (self.root/"state/continuation.json").write_bytes(original)
+        cfg=S.load(self.base/"config.json");cfg["fee"]=.001;self.config(cfg);before=self.snapshot()
+        with self.assertRaisesRegex(ValueError,"local_unbound_plan_requires_reconciliation"):self.register()
+        self.assertEqual(self.snapshot(),before)
+
+    def test_orphan_source_even_without_any_result_blocks_new_registration(self):
+        S.exclusive(self.root/"strategies/qfthin_d24orphan.py",R.LOCAL_SOURCE.format(name="Orphan").encode())
+        before=self.snapshot()
+        with self.assertRaisesRegex(ValueError,"local_orphan_source_requires_reconciliation"):self.register()
+        # Preflight succeeds, so only original lock creation is allowed.
+        before["state/.core-write.lock"]=S.digest(b"0")
+        self.assertEqual(self.snapshot(),before)
+
+    def test_lost_pointer_and_lost_status_floor_cannot_reset_observed_history(self):
+        original=(self.root/"state/continuation.json").read_bytes();self.register()
+        (self.root/"state/continuation.json").write_bytes(original)
+        (self.root/"state/local_original95_status.json").unlink()
+        before=self.snapshot()
+        with self.assertRaisesRegex(ValueError,"local_original95_status_missing_no_reset"):self.register()
+        self.assertEqual(self.snapshot(),before)
+
+    def test_all_original_identifier_sources_are_read_without_allocation(self):
+        state=S.load(self.root/"state/continuation.json");state["supply"]["jobs"][0]["batch_id"]="B123"
+        state["supply"]["last_batch"]="B124"
+        S.exclusive(self.root/"freeze/batch125.json",b"{}\n");(self.root/"items/900").mkdir(parents=True)
+        S.exclusive(self.root/"records/qfthin_research.jsonl",S.canonical({"classification":"RESEARCH_ITEM","item":1200})+b"\n")
+        before=self.snapshot()
+        self.assertEqual(R.local_identifiers(self.root,state),{"batch_high_water":125,"item_high_water":1200,"reservation":False})
+        self.assertEqual(self.snapshot(),before)
+        S.atomic(self.root/"records/qfthin_research.jsonl",{"classification":"RESEARCH_ITEM","item":True})
+        with self.assertRaisesRegex(ValueError,"local_prior_number_identity"):R.local_identifiers(self.root,state)
+
+    def test_legal_original95_packaging_preserves_identity_and_rejects_rollback(self):
+        self.register();marker=(self.root/"freeze/local_trial_base.json").read_bytes()
+        job=S.jobs(self.root)[0]
+        S.update_job(self.root,job["candidate_hash"],status="PACKAGED",packaged_at="INERT",delivery_kind="RESEARCH_RESULT")
+        self.assertEqual(self.register()["trial_counts"]["historical95_trials"],95)
+        self.assertEqual((self.root/"freeze/local_trial_base.json").read_bytes(),marker)
+        S.update_job(self.root,job["candidate_hash"],status="LOCAL_RESULT_READY");before=self.snapshot()
+        with self.assertRaisesRegex(ValueError,"local_original95_status_regression"):self.register()
+        self.assertEqual(self.snapshot(),before)
+
+    def test_missing_status_floor_and_original_economic_mutation_cannot_reset_history(self):
+        self.register();floor=self.root/"state/local_original95_status.json";raw=floor.read_bytes();floor.unlink()
+        with self.assertRaisesRegex(ValueError,"local_original95_status_missing_no_reset"):self.register()
+        floor.write_bytes(raw)
+        state=json.loads((self.root/"state/continuation.json").read_bytes());state["supply"]["jobs"][0]["strategy_sha256"]="f"*64
         S.atomic(self.root/"state/continuation.json",state)
-        with patch.object(S,"_finish_intent",side_effect=AssertionError("FOREIGN_EMITTER")):
-            with self.assertRaisesRegex(BlockingIOError,"foreign_batch_intent"):R.local_replenish(self.root)
+        with self.assertRaisesRegex(ValueError,"local_original95_preimage_changed"):self.register()
+
+    def test_original95_removal_is_not_a_fresh_namespace(self):
+        self.register();state=json.loads((self.root/"state/continuation.json").read_bytes());state["supply"]["jobs"]=[]
+        S.atomic(self.root/"state/continuation.json",state)
+        with self.assertRaisesRegex(ValueError,"local_original95_preimage_changed"):self.register()
+
+    def test_changed_input_old_holdout_and_missing_fixed_adapter_fail_closed(self):
+        file=self.base/"futures"/S.DATA_NAMES[0];file.write_bytes(file.read_bytes()+b" ")
+        with self.assertRaisesRegex(ValueError,"input_data_changed"):self.register()
+        file.write_bytes(self.raw[S.DATA_NAMES[0]])
+        with patch.object(C.H,"OLD_OOS","20260301-20261231"):
+            with self.assertRaisesRegex(ValueError,"local_frozen_input_scope"):self.register()
+        (self.root/"NODE_SOURCE_MANIFEST.json").unlink()
+        with self.assertRaisesRegex(ValueError,"local_adapter_missing_from_fixed_manifest"):self.register()
+        self.assertNotIn("local_development",S.load(self.root/"state/continuation.json"))
+
+    def test_public_metadata_present_absent_and_changed_pin_are_not_silent_aliases(self):
+        raw=b'{"symbols":[]}';metadata=self.root/"data/public_metadata/exchangeInfo.json";metadata.parent.mkdir(parents=True);metadata.write_bytes(raw)
+        sha=S.digest(raw);S.atomic(self.root/"freeze/public_egress.json",{"metadata_sha256":sha})
+        with patch.dict(os.environ,{"QF_PUBLIC_METADATA_SHA256":sha,"QF_THIN_DATA_DIR":str(self.root/"data")}):
+            self.register();self.assertEqual(self.register()["bound_input_version"],self.version)
+            metadata.write_bytes(raw+b" ")
+            with self.assertRaisesRegex(ValueError,"public_metadata_original_changed"):self.register()
+            metadata.write_bytes(raw)
+        with self.assertRaisesRegex(ValueError,"local_previous_trial_must_remain_frozen"):self.register()
+
+    def test_actual_original_keep_replenish_never_selects_old_oos_for_local_fields(self):
+        self.register();plan=R.local_plan(self.root,S.state_locked(self.root))
+        job=dict(R.local_job_fields(plan),item="96",batch_id="B59",status="PACKAGED")
+        stages={"exit_code":0,"timed_out":False,"resource_stop":False,"metrics":{"trades":40,"Absolute profit":10,"Profit factor":2,"Absolute drawdown":1}}
+        result={"item":"96","param_id":job["param_id"],"candidate_hash":job["candidate_hash"],"stage":"IS",
+            "research_status":"COMPLETE","strategy_class":"QFThin"+job["param_id"],"timerange":job["timerange"],
+            "engine_version":"2026.9","main":stages,"cost2x":stages,"walk_forward":[stages,stages],
+            "input_binding":{k:job[k] for k in ("input_version","data_sha256","config_sha256","evaluation_sha256","strategy_sha256")}}
+        S.atomic(self.root/"items/96/result.json",result)
+        state=S.state_locked(self.root);state["supply"]["jobs"].append(job);S.save_state(self.root,state)
+        rules={"ranges":{"in_sample":"20250601-20260228","out_of_sample_reserved":C.H.OLD_OOS},"engine":{"version_expected":"2026.9"},
+            "params":{"consumption":"KEEP -> same param promoted to reserved out-of-sample"},"keep_rules":{},"costs":{}}
+        S.atomic(self.root/"freeze/rules.json",rules);S.atomic(self.root/"freeze/freeze_manifest.json",{"variants":[]})
+        S.atomic(self.root/"config/qfthin_bt.json",S.load(self.base/"config.json"))
+        self.assertEqual(S.keep_validation_options(self.root,S.state_locked(self.root),rules,plan["identity"]["data_sha256"]),[])
+        # Actual original body, including its no-options/recovery path; no patched guard.
+        self.assertEqual(S.replenish(self.root,limit=1,include_continuing=False,identity=plan["identity"]["data_sha256"]),[])
+        self.assertEqual(len(S.jobs(self.root)),96)
+        self.assertFalse(any(j.get("timerange")==C.H.OLD_OOS for j in S.jobs(self.root)))
+        # R1's original input_version was already a separate exclusion; retain
+        # this counter-evidence instead of calling the unproved OOS effect true.
+        old=dict(job);old.pop("continuing_plan_id");old["research_purpose"]="DEV_ONLY"
+        state=S.state_locked(self.root);state["supply"]["jobs"][-1]=old
+        self.assertEqual(S.keep_validation_options(self.root,state,rules,plan["identity"]["data_sha256"]),[])
 
 if __name__ == "__main__":unittest.main()

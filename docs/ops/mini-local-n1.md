@@ -1,13 +1,19 @@
 # Mini 本地合同 A（无执行入口，未采用）
 
-同一候选按合同 A → 原 Loop/runner 执行 B → 固定 Host 串行审查，中间不采用。A 只适配原计划合同、输入验证、状态锁和写者，冻结一个 DEV_ONLY 单臂并保留原95；没有 run/recover/outbox 执行接口，不启动研究、签传或旧 Windows 层。
+同一候选按合同 A → 原 Loop/runner 执行 B → 固定 Host 串行审查，中间不采用。A 只冻结 DEVELOPMENT_ONLY 预登记并保留原95。local_replenish 在任何写入前拒绝：不分配编号，不发布 source/batch，不向 supply.jobs 发件。RESERVED 会被旧 Loop 领取，新 LOCAL_RESERVED 又不兼容旧 C/L0/槽位读者，不能用新状态冒隔离。无 run/recover/outbox 执行接口。
 
 完整链同版高审、CI、固定 Host 采用通过后，Main 才能调用显式预登记入口（现在不执行）：
 
 ```sh
-QF_LOCAL_RESEARCH_ONLY=1 QF_RESEARCH_CONCURRENCY=1 python -B /qf/runtime/producer/runtime_context_v1.py --root /qf/runtime --preregister-local FROZEN_INPUT_VERSION
+QF_LOCAL_RESEARCH_ONLY=1 QF_RESEARCH_CONCURRENCY=1 /FROZEN_HOST_PYTHON -B /qf/runtime/producer/runtime_context_v1.py --root /qf/runtime --preregister-local FROZEN_INPUT_VERSION
 ```
 
-固定 24h 收益符号、long-only、1x、最多持有24h、止损-3%、无 ROI。经济身份排除工程提交、注释、运行次数及 nonce，重入同计划/job，失败和零交易照计。旧OOS不用；本轮短窗与两项分析都不足以正式晋级。
+FROZEN_HOST_PYTHON 必须由后继 Host 冻结实际绝对路径；当前未采用，不能照占位符执行。原安装目录 producer 是正常导入来源；不能直接加会移除脚本目录的 -I。Host 还须核进程实际加载的 C/S/I/H/semantic/closed_jobs/adapter 与固定 manifest、期望 commit/tag，当前自洽门不作身份或采用证据。
 
-Host 须把 adapter/package init 纳固定 manifest，并冻结 local_trial_base.json：schema_version=1、kind=PRESERVED_ORIGINAL95、original_jobs=95、jobs_sha256 为原95记录 canonical SHA。每次核旧95前像；输出历史95、本域新单臂、global=UNKNOWN_NOT_RESET，first=false，不与 Hub3363 相加。无新合法合同则 WAIT；自动下一冻结输入仍待后继，源码通过不称业务恢复。
+固定24h收益符号、long-only、1x、最多持有24h、止损-3%、无ROI。递归配置白名单拒未知非空字段，经济投影不含路径、传输或凭据。身份排除提交、注释、时钟和nonce；别名明确返回原绑定输入，不另计试验。丢 pointer 时旧不同冻结计划或孤儿 source 均拒新登记；仅同一 freeze-only 崩溃可恢复。
+
+Host 须把 adapter/package init 纳固定 manifest，并封原95完整原件。freeze/local_trial_base.json 为 schema_version=2、kind=PRESERVED_ORIGINAL95、original_jobs=95，jobs_sha256 保原95 canonical SHA，identity_sha256=historical_identity(原95) 的 digest，initial_statuses 为原95状态。仅包生命周期字段可变，原结果/退出/输入/经济身份不变。原core锁下以独立≤16384B state/local_original95_status.json 记录已观察状态高水位，不写研究账；LOCAL_RESULT_READY 可到 PACKAGED，HISTORY_RETEST 可到 LOCAL_RESULT_READY/FAILED/PACKAGED，FAILED/PACKAGED 不回退。未知暂态须等原写者处理；丢高水位拒绝，不重置。备份/恢复必须同保原标记、原95原件、高水位和所有本地冻结件，不能恢复后清除这些证据另造计划。
+
+local_identifiers 只读核全部 job.batch/last_batch/freeze、job.item/目录/RESEARCH_ITEM item，不预留编号；B 发件须同锁重新核。纯字段对齐 continuing_plan_id/DEVELOPMENT_ONLY 与 input_version 会排除旧 KEEP→OOS，但旧 Loop/P 没有完整本地禁签门，因此 A 不发件。B 必须实证原唯一 Loop 的本地路由、禁 SideWork/签传/旧OOS/Windows fallback，再经同版高审CI和固定Host采用；不以A源码GO替代。
+
+输出历史95、本域预登记、global=UNKNOWN_NOT_RESET、first=false，不与Hub3363相加。L1短窗和跳过分析不算经济资格；无新合法合同则WAIT，自动下一输入和实际新任务仍待后继，源码通过不称业务恢复。
