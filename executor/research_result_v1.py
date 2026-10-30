@@ -21,7 +21,16 @@ MAX_TRANSPORTS = 32_768
 MAX_RETAINED_BYTES = 64_000_000
 CAPACITY_VERSION = "research-result-capacity-v2"
 MAX_DATABASE_BYTES = 160_000_000
-MAX_SIDECAR_BYTES = 64 * 1024 * 1024
+SIDECAR_HIGH_WATER_BYTES = 64 * 1024 * 1024
+# DELETE, one main DB/no triggers/no auto-vacuum, P>=4096: N<=D/P original
+# pages, each journalled once, P+8 bytes/record. Allow a header+alignment of
+# 2*S per record plus 4*S, S<=65536 (SQLite pager clamp): J<33.002*D+262144.
+# Add one DB-sized statement journal and one DB growth allowance; 40*D covers
+# these at D=160000000. See sqlite.org/fileformat.html#the_rollback_journal
+# and sqlite/sqlite src/pager.c (MAX_SECTOR_SIZE, syncJournal/pInJournal).
+# This is sampled free-disk headroom, NOT a 64MiB sidecar/OS hard quota,
+# exclusive disk reservation, backup allowance or proof of restore/7 days.
+TRANSACTION_RESERVE_BYTES = 40 * MAX_DATABASE_BYTES
 MIN_FREE_BYTES = 512 * 1024 * 1024
 ENVELOPE = {"schema_version", "kind", "producer_id", "result", "result_sha256",
             "sent_at", "nonce", "signature"}
@@ -108,8 +117,9 @@ def storage_usage(c):
     Existing receipts and non-capacity business updates need no new headroom.
     """
     try:
-        dbs = [r[2] for r in c.execute('PRAGMA database_list') if r[1] == 'main']
-        if len(dbs) != 1 or not dbs[0]:
+        databases = list(c.execute('PRAGMA database_list'))
+        dbs = [r[2] for r in databases if r[1] == 'main']
+        if len(dbs) != 1 or len(databases) != 1 or not dbs[0]:
             raise ContractError('research_result_database_identity_unknown')
         path = Path(dbs[0])
         before = path.lstat()
@@ -135,8 +145,14 @@ def storage_usage(c):
         identity = lambda v: (v.st_dev, v.st_ino, v.st_uid, v.st_mode, v.st_nlink)
         if identity(before) != identity(after):
             raise ContractError('research_result_database_identity_changed')
+        space = os.statvfs(path)
         return {'database_file_bytes': after.st_size,
                 'database_page_bytes': page_size * page_count,
+                'page_size': page_size, 'journal_mode': c.execute('PRAGMA journal_mode').fetchone()[0],
+                'locking_mode': c.execute('PRAGMA locking_mode').fetchone()[0],
+                'auto_vacuum': c.execute('PRAGMA auto_vacuum').fetchone()[0],
+                'triggers': c.execute("SELECT COUNT(*) FROM sqlite_schema WHERE type='trigger'").fetchone()[0],
+                'free_bytes': space.f_bavail * space.f_frsize,
                 'sidecar_bytes': sum(sidecars.values()), 'sidecars': sidecars}
     except (OSError, sqlite3.Error) as exc:
         raise ContractError('research_result_physical_storage_unknown') from exc
@@ -144,8 +160,12 @@ def storage_usage(c):
 
 def guard_storage_growth(c):
     usage = storage_usage(c)
+    if (usage['journal_mode'] != 'delete' or usage['locking_mode'] != 'normal'
+            or usage['auto_vacuum'] != 0 or usage['page_size'] < 4096 or usage['triggers']):
+        raise ContractError('research_result_storage_mode_requires_review')
     if (max(usage['database_file_bytes'], usage['database_page_bytes']) > MAX_DATABASE_BYTES
-            or usage['sidecar_bytes'] >= MAX_SIDECAR_BYTES):
+            or usage['sidecar_bytes'] >= SIDECAR_HIGH_WATER_BYTES
+            or usage['free_bytes'] < TRANSACTION_RESERVE_BYTES + MIN_FREE_BYTES):
         raise ContractError('research_result_physical_capacity_reached')
     return usage
 
@@ -165,12 +185,14 @@ def capacity_status(c, *, full_retained_usage, full_retained_limit):
         'light_bytes': (light['total_research_result_bytes'], MAX_RETAINED_BYTES),
         'retained_bytes': (full['total_retained_bytes'], full_retained_limit),
         'database_bytes': (max(physical['database_file_bytes'], physical['database_page_bytes']), MAX_DATABASE_BYTES),
-        'sidecar_bytes': (physical['sidecar_bytes'], MAX_SIDECAR_BYTES)}
+        'sidecar_bytes': (physical['sidecar_bytes'], SIDECAR_HIGH_WATER_BYTES)}
     alerts = [{'event_id': CAPACITY_VERSION + ':' + name,
                'dimension': name, 'used': used, 'limit': limit,
                'severity': 'RED' if used >= limit else 'YELLOW'}
               for name, (used, limit) in dimensions.items() if used * 5 >= limit * 4]
     return {'schema': CAPACITY_VERSION, 'dimensions': dimensions, 'physical': physical,
+            'transaction_reserve_bytes': TRANSACTION_RESERVE_BYTES,
+            'required_free_bytes': TRANSACTION_RESERVE_BYTES + MIN_FREE_BYTES,
             'alerts': alerts, 'notification_delivery': 'UNKNOWN',
             'seven_day_capacity': 'UNKNOWN', 'restore_verified': 'UNKNOWN',
             'producer_admission': 'NOT_GRANTED'}

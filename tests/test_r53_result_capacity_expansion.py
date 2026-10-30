@@ -138,17 +138,50 @@ class ExpandedCapacity(unittest.TestCase):
             reader.execute('PRAGMA journal_mode=WAL')
             reader.execute('BEGIN')
             reader.execute('SELECT COUNT(*) FROM research_results_v1').fetchone()
-            self.store.research_result(canonical(self.result('wal-append')))
+            # Historical WAL bytes are a real SQLite fixture, not a request
+            # admitted by the new DELETE-only capacity policy.
+            value = self.result('historical-wal-append')
+            with self.store.connect() as c:
+                c.execute('INSERT INTO research_result_transports_v1 VALUES(?,?,?,?,?,?)',
+                    (value['producer_id'], value['nonce'], identity_hash(value),
+                     first['receipt_id'], canonical(value), self.now.isoformat()))
             with self.store.connect() as c:
                 observed = L.storage_usage(c)
             self.assertGreater(observed['sidecars']['-wal'], 0)
-            with patch.object(L, 'MAX_SIDECAR_BYTES', observed['sidecar_bytes']):
-                with self.assertRaisesRegex(ContractError, 'physical_capacity_reached'):
-                    self.store.research_result(canonical(self.result('wal-held')))
-                self.assertEqual(self.store.research_result(original)['receipt_id'], first['receipt_id'])
+            with self.assertRaisesRegex(ContractError, 'storage_mode_requires_review'):
+                self.store.research_result(canonical(self.result('wal-held')))
+            self.assertEqual(self.store.research_result(original)['receipt_id'], first['receipt_id'])
             self.assertEqual(self.counts()['result_transports'], 2)
         finally:
             reader.close()
+
+    def test_unreviewed_schema_modes_and_transaction_headroom_stop_only_new_growth(self):
+        original, first = self.seed(1, 1)
+        before = self.store.db.read_bytes()
+        class Low:
+            f_bavail = L.TRANSACTION_RESERVE_BYTES + L.MIN_FREE_BYTES - 1
+            f_frsize = 1
+        with patch.object(L.os, 'statvfs', return_value=Low()):
+            with self.assertRaisesRegex(ContractError, 'physical_capacity_reached'):
+                self.store.research_result(canonical(self.result('no-headroom')))
+            self.assertEqual(self.store.research_result(original)['receipt_id'], first['receipt_id'])
+        self.assertEqual(self.store.db.read_bytes(), before)
+        with self.store.connect() as c:
+            c.execute('CREATE TRIGGER synthetic_unreviewed AFTER INSERT ON research_results_v1 BEGIN SELECT 1; END')
+        with self.assertRaisesRegex(ContractError, 'storage_mode_requires_review'):
+            self.store.research_result(canonical(self.result('unreviewed-trigger')))
+        self.assertEqual(self.store.research_result(original)['receipt_id'], first['receipt_id'])
+        with self.store.connect() as c:
+            c.execute('DROP TRIGGER synthetic_unreviewed')
+            c.execute('PRAGMA locking_mode=EXCLUSIVE')
+            with self.assertRaisesRegex(ContractError, 'storage_mode_requires_review'):
+                L.guard_storage_growth(c)
+        with self.store.connect() as c:
+            c.execute('PRAGMA auto_vacuum=FULL')
+            c.execute('VACUUM')  # Owned fixture only; production never sets a mode.
+        with self.assertRaisesRegex(ContractError, 'storage_mode_requires_review'):
+            self.store.research_result(canonical(self.result('unreviewed-auto-vacuum')))
+        self.assertEqual(self.store.research_result(original)['receipt_id'], first['receipt_id'])
 
     def test_unknown_sidecar_or_io_fails_closed_without_renaming_or_deleting(self):
         original, first = self.seed(1, 1)
