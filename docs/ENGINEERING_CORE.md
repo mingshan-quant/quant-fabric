@@ -7,4 +7,4 @@
 - 平台适配按节点清单核实；现有 `adapters/windows/` 不等于Mini必装层。Mini运行候选限定core、macOS适配和固定ARM64引擎；尚缺的适配须如实列差额，不复用Windows路径。
 - Main读认证原账后串行集成；代码审查只读冻结模块；云端只做固定仓库切片，均见AGENTS与ROLES。
 
-人读仅[02](CURRENT_STATE.md)与日报；[01事件目录](https://drive.google.com/drive/folders/1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn)保Owner原话和原错，机器原证留受控原位置。发布、未知结果与恢复按S11/S12/S29；[1927回证](sop/R53_SOP_AUTHORITY_SWITCH_RECEIPT.json)证明Git规则已切换，不证明新代码或业务已采用。
+人读仅[02](CURRENT_STATE.md)与日报；[01事件目录](https://drive.google.com/drive/folders/1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn)保Owner原话和原错，机器原证留受控原位置。发布与恢复读[发布索引](RELEASES/index.json)、[执行手册](../executor/USER_RUN.md)和[历史](HISTORY.md)，未知结果按S11/S12/S29；[1927回证](sop/R53_SOP_AUTHORITY_SWITCH_RECEIPT.json)证明Git规则已切换，不证明新代码或业务已采用。

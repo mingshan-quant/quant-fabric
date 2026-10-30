@@ -300,7 +300,16 @@ R53_AUDIT_SHA='293e57c176ddc164e278bad1955c73db38b4a4b3ffe090285785483bac54743a'
 R53_EXPECTED_CASES=['反馈32行截断', 'consume_feedback无后继即break阻塞', 'sequence=trade_id跨源假设', 'BTC最小名义额超过50U上限', '缓存result.json冒充新执行', '静态文件hash冒充主机身份', '同身份换钥导致旧包验签失败', '研究并行共用.core-research.lock和backtest_results目录', 'Windows默认路径残留', '聊天外补充导致指令分叉']
 R53_OLD_INDEX_SHA='287d600c0521dda4172ae833278d2a5f06e9821092485c1120766bbdc188cb81'
 R53_AUTHORITY_RECEIPT='docs/sop/R53_SOP_AUTHORITY_SWITCH_RECEIPT.json'
-R53_AUTHORITY_RECEIPT_SHA='1bb6095228748a00b58e0363d9a363d9b963a0fc3b3e46c9ed9fcb4619c7f5da'
+R53_FIXED_COMMIT='1927a677f10bf2dfee17d29032de309b8158e5a5'
+R53_FIXED_TAG='r53-entry-20261030'
+R53_FIXED_TAG_OBJECT='61af4a20bc6545ac0d9b79574474c3da4e4628ed'
+R53_FIXED_SOP_SHA='dc16ae33b489c2e8175f23f8c15a62e640c5d070ab3732172d8e7b4150136f5a'
+R53_COLD_READ='docs/sop/R53_SOP_COLD_READ_ORIGINAL.json'
+R53_POINTER_RAW='docs/sop/R53_SOP_POINTER_FULL_READBACK.md'
+R53_COLD_READ_SHA='797260c225aed65b722774a1c9b2526ebbb68930447f5659417f5cf5ac9a3415'
+R53_POINTER_RAW_SHA='084ea85df6a92e79d75fc4ebf994b15dbb64acb19580cf198c509192cde711e5'
+R53_REVIEW_DIR='docs/reviews/r53/entry-r53-opus-high-r6'
+R53_ENGINEERING_DIRS=('core/producer','core/runner','core/dashboard','producer','executor','adapters/windows')
 R53_EVENT_FOLDER='1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn'
 R53_DRIVE_MAP='docs/sop/R53_DRIVE_SUBCLAUSE_MAP.json'
 R53_DRIVE_MAP_SHA='b3e102ee3f68f59b9591d88478cf6ab34d22487569856c546ed3916664fe93de'
@@ -331,14 +340,74 @@ def drive_subclause_issues(text,rules,roles,sop=None):
         if framing['prefix_sha256']!='9f7df9563b05d63ec9a1b050ad9101395027fe789c04a445762307e7bedfe6c3'or framing['tail_sha256']!='3e8d1ba8a872d3189383dd13e3f9d37e9736bad7479de9f6dfe085dbbdea57b9':raise ValueError('framing_source')
         if sop is not None:
             for target,needle in framing['checks']:
-                # The frozen map preserves the original Drive preamble. Only its
-                # former transition condition now applies to future amendments.
-                if target=='HEAD' and needle=='生效切换须Main风险审查、固定发布、冷读和Drive固定ID指针全文回读':
-                    needle='后续改版仍须风险审查、固定发布、冷读与同ID指针回读'
                 source=sop.split('S1. ')[0]if target=='HEAD'else sop.split('\n\n')[-1]if target=='TAIL'else rules[int(target[1:])]
                 if not needle or needle not in source:issues.append('drive_framing_missing:'+target)
     except(ValueError,KeyError,TypeError,IndexError):issues.append('drive_subclause_map_invalid')
     return issues
+
+def effective_sop_authority(root,receipt,sop):
+    """An immutable published Git object and its original evidence, not a phase label."""
+    issues=[];phase='UNKNOWN_UNVERIFIED';binding={}
+    def git(*args):
+        return subprocess.check_output(['git','-C',str(root),'--no-replace-objects',*args],stderr=subprocess.DEVNULL,timeout=5)
+    try:
+        if Path(git('rev-parse','--show-toplevel').decode().strip()).resolve()!=root:
+            raise ValueError('published_repository_root')
+        if (receipt.get('state')!='GIT_SOP_SINGLE_CANONICAL_AUTHORITY_EFFECTIVE'
+          or receipt.get('fixed_git_commit')!=R53_FIXED_COMMIT
+          or receipt.get('tag')!=R53_FIXED_TAG or receipt.get('tag_annotated_object')!=R53_FIXED_TAG_OBJECT
+          or receipt.get('fixed_sop_sha256')!=R53_FIXED_SOP_SHA
+          or receipt.get('drive_fixed_file_id')!=SOP_ID or receipt.get('full_raw_readback_equal')is not True):
+            raise ValueError('receipt_identity')
+        if (git('cat-file','-t',R53_FIXED_COMMIT).strip()!=b'commit'
+          or git('cat-file','-t',R53_FIXED_TAG_OBJECT).strip()!=b'tag'
+          or git('rev-parse','refs/tags/'+R53_FIXED_TAG).strip().decode()!=R53_FIXED_TAG_OBJECT
+          or git('rev-parse','refs/tags/'+R53_FIXED_TAG+'^{}').strip().decode()!=R53_FIXED_COMMIT):
+            raise ValueError('published_tag_chain')
+        fixed=git('cat-file','blob',R53_FIXED_COMMIT+':SOP.md')
+        if len(fixed)!=receipt.get('fixed_sop_bytes')or hashlib.sha256(fixed).hexdigest()!=R53_FIXED_SOP_SHA:
+            raise ValueError('fixed_sop_blob')
+        review_path=R53_REVIEW_DIR+'/review-receipt.json'
+        if receipt.get('review_receipt_path')!=review_path:raise ValueError('review_receipt_path')
+        review_raw=git('cat-file','blob',R53_FIXED_COMMIT+':'+review_path)
+        if hashlib.sha256(review_raw).hexdigest()!=receipt.get('review_receipt_sha256'):raise ValueError('review_receipt_hash')
+        review=json.loads(review_raw)
+        for name,digest in review['files'].items():
+            if name not in {'INPUT_SOURCES.json','final.md','native-init.json','native-result-meta.json','process.json'}:
+                raise ValueError('review_file_name')
+            raw=git('cat-file','blob',R53_FIXED_COMMIT+':'+R53_REVIEW_DIR+'/'+name)
+            if hashlib.sha256(raw).hexdigest()!=digest:raise ValueError('review_file_hash')
+        subject=git('cat-file','blob',R53_FIXED_COMMIT+':'+R53_REVIEW_DIR+'/INPUT_SOURCES.json')
+        if (hashlib.sha256(subject).hexdigest()!=receipt.get('review_input_sources_sha256')
+          or review.get('subject_sha256')!=receipt.get('review_input_sources_sha256')):raise ValueError('review_subject_hash')
+        final=git('cat-file','blob',R53_FIXED_COMMIT+':'+R53_REVIEW_DIR+'/final.md').decode('utf-8')
+        lines=[x.strip()for x in final.splitlines()if x.strip()]
+        if lines[0]!='# Verdict: **GO**'or lines[-2:]!=['INPUT_SOURCES.json SHA256: '+review['subject_sha256'],'Blockers: 0']:
+            raise ValueError('original_review_not_GO')
+        if receipt.get('cold_read_receipt_path')!=R53_COLD_READ or receipt.get('drive_pointer_path')!=R53_POINTER_RAW:
+            raise ValueError('original_evidence_paths')
+        cold_raw=source_file(root,R53_COLD_READ,16384);pointer=source_file(root,R53_POINTER_RAW,4096)
+        if (hashlib.sha256(cold_raw).hexdigest()!=R53_COLD_READ_SHA or receipt.get('cold_read_receipt_sha256')!=R53_COLD_READ_SHA
+          or hashlib.sha256(pointer).hexdigest()!=R53_POINTER_RAW_SHA or receipt.get('pointer_sha256')!=R53_POINTER_RAW_SHA
+          or len(pointer)!=receipt.get('pointer_bytes')):
+            raise ValueError('original_evidence_hash')
+        cold=json.loads(cold_raw)
+        if cold.get('merge_commit')!=R53_FIXED_COMMIT or R53_FIXED_COMMIT.encode()not in pointer:raise ValueError('original_evidence_commit')
+        binding={'fixed_commit':R53_FIXED_COMMIT,'tag_object':R53_FIXED_TAG_OBJECT,'fixed_sop_sha256':hashlib.sha256(fixed).hexdigest(),'current_sop_sha256':hashlib.sha256(sop).hexdigest(),'review_subject_sha256':review['subject_sha256']}
+        if fixed!=sop:
+            issues.append('sop_unpublished_amendment_claimed_current');phase='GIT_FIXED_CANONICAL_CURRENT_AMENDMENT_UNPUBLISHED'
+        else:phase='GIT_SINGLE_CANONICAL_EFFECTIVE'
+    except (OSError,ValueError,KeyError,TypeError,UnicodeError,IndexError,subprocess.SubprocessError):
+        issues.append('r53_effective_authority_original_evidence')
+    return phase,binding,issues
+
+def stale_authority_issues(name,text):
+    """Reject current authority claims, while keeping history and amendment candidates."""
+    if name in ('SOP.md','docs/HISTORY.md'):return []
+    current=body_without_code(text)
+    if name=='docs/HANDOFF.md':current=current.split('\n## A0历史',1)[0]
+    forbidden=(r'Drive为规则源',r'以Drive为准',r'Git(?:\s*SOP)?为候选',r'切换全文回读前[^。\n]*(?:Drive|规则源)')
+    return ['stale_active_rule_authority:'+name]if any(re.search(p,current)for p in forbidden)else[]
 
 def validate(root,check_record=True):
     """R53 offline entry only; actual Git/Drive adoption is never inferred."""
@@ -346,7 +415,7 @@ def validate(root,check_record=True):
     bounds=dict(CAPS,**{'ROLES_SCOREBOARD.md':8192,'tools/validate_current_entry.py':50000})
     support=('tools/validate_current_entry.py','tests/test_entry_contract.py','tests/test_r44_entry_contract.py',
       'tests/test_r53_entry_docs.py','tools/pipeline_diagram.py','tools/check_repository_budget.py',
-      '.github/workflows/entry-contract.yml','docs/sop/R53_MERGE_DIFF.md',R53_DRIVE_MAP,R53_AUTHORITY_RECEIPT,R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json')
+      '.github/workflows/entry-contract.yml','docs/sop/R53_MERGE_DIFF.md',R53_DRIVE_MAP,R53_AUTHORITY_RECEIPT,R53_COLD_READ,R53_POINTER_RAW,R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json')
     for name in (*ACTIVE_DOCS,*support):
         try:
             raw=source_file(root,name,bounds.get(name,32768));text=raw.decode('utf-8')
@@ -392,15 +461,14 @@ def validate(root,check_record=True):
             or R53_EVENT_FOLDER not in a or not all(x in a for x in ('Main','只读代码审查','云切片','Git SOP'))):
         issues.append('r53_active_authority_and_role_routes')
     try:
-        receipt_raw=texts[R53_AUTHORITY_RECEIPT].encode()
-        receipt=json.loads(receipt_raw)
-        if (hashlib.sha256(receipt_raw).hexdigest()!=R53_AUTHORITY_RECEIPT_SHA
-                or receipt.get('state')!='GIT_SOP_SINGLE_CANONICAL_AUTHORITY_EFFECTIVE'
-                or receipt.get('fixed_git_commit')!='1927a677f10bf2dfee17d29032de309b8158e5a5'
-                or receipt.get('drive_fixed_file_id')!=SOP_ID
-                or receipt.get('full_raw_readback_equal') is not True):
-            issues.append('r53_effective_authority_original_receipt')
-    except (KeyError,ValueError,TypeError):issues.append('r53_effective_authority_original_receipt')
+        phase,authority_binding,authority_issues=effective_sop_authority(root,json.loads(texts[R53_AUTHORITY_RECEIPT]),sop.encode())
+        issues.extend(authority_issues)
+    except (KeyError,ValueError,TypeError):
+        phase='UNKNOWN_UNVERIFIED';authority_binding={};issues.append('r53_effective_authority_original_evidence')
+    for name in ACTIVE_DOCS:issues.extend(stale_authority_issues(name,texts.get(name,'')))
+    for directory in R53_ENGINEERING_DIRS:
+        path=root/directory
+        if not path.is_dir()or path.is_symlink()or not path.resolve().is_relative_to(root):issues.append('engineering_directory_missing:'+directory)
     ci=texts.get('.github/workflows/entry-contract.yml','')
     if not re.search(r'^\s+fetch-depth: 0$',ci,re.M):issues.append('r53_current_ci_full_history')
     for name in ('tools/check_repository_budget.py','tests/test_pipeline_diagram.py','tools/r53_status_projection.py','tests/test_r53_status_projection.py'):
@@ -438,7 +506,7 @@ def validate(root,check_record=True):
     readme=texts.get('README.md','');destinations=set(re.findall(r'\[[^\]]+\]\(([^)]+)\)',readme))
     if destinations!={'AGENTS.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md','https://drive.google.com/file/d/'+CURRENT_ID+'/view'}:issues.append('r53_readme_five_links')
     result={'schema':'qf.current-entry-validation.r53','ok':not issues,'issues':issues,'files':pins,'rules':len(rules),
-      'authority_phase':'GIT_SINGLE_CANONICAL_EFFECTIVE','business_or_consumer_adoption':False,
+      'authority_phase':phase,'authority_binding':authority_binding,'business_or_consumer_adoption':False,
       'online_link_readback_verified':False,'local_link_targets_checked':links,'external_links':external,
       'historical_acceptance_reclassified':False,'scope':'C1_offline_entry_only_no_Drive_pointer_write'}
     if check_record:
