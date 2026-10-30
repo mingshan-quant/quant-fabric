@@ -1,0 +1,104 @@
+{
+  "schema": "qf.r53.systemd239-read408-originals.fixture.v1",
+  "captured_start_utc": "2026-10-30T05:05:09.005947+00:00",
+  "captured_finish_utc": "2026-10-30T05:05:09.027852+00:00",
+  "imported_utc": "2026-10-30T05:10:01.699006+00:00",
+  "classification": "ACTUAL_RAW_STDOUT_STDERR_AND_PROC_BYTES_NOT_UI_TRANSCRIPTION",
+  "source_packet": {
+    "bytes": 20399,
+    "sha256": "2fd501a3da02de54f952060f369cb6320b48697b47d9fc64f250729950c2e795"
+  },
+  "source_custody": {
+    "bytes": 3130,
+    "sha256": "61742347f948ab1cb64b424b6e2030b533fb473e29e19e5019261f7a1534b159"
+  },
+  "source_custody_timing_correction": {
+    "bytes": 914,
+    "sha256": "6abc0ec4ecc0b4b5bd9ee95e12b2d877f3c167aad2bd9bca41d4eed56aa23a81"
+  },
+  "source_collector_sha256": "0de9148550f4f951d5de46cdc1391400fc5e8317aebc88f2365d2b986b49ebf3",
+  "authenticated_transport": "Authenticated existing Root Workbench; inline sourceSHA asserted before exec; packet inner raw bytes/length/SHA independently verified. UI carrier not treated as raw stdout.",
+  "root_uid": 0,
+  "readonly_capture": true,
+  "actual_parent_pid": 3210301,
+  "namespace_before": {
+    "/proc/3210301/ns/mnt": "mnt:[4026532359]",
+    "/proc/self/ns/mnt": "mnt:[4026531840]"
+  },
+  "namespace_after": {
+    "/proc/3210301/ns/mnt": "mnt:[4026532359]",
+    "/proc/self/ns/mnt": "mnt:[4026531840]"
+  },
+  "namespace_stable": true,
+  "namespace_distinct": true,
+  "raw_files": {
+    "parent_extra.stdout": {
+      "bytes": 825,
+      "sha256": "f43e24df7aaddde70c86ada3c8860c5a2d63c271a49df7331332111e2ce2c243"
+    },
+    "parent_extra.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "parent_typed_tmpfs.stdout": {
+      "bytes": 8,
+      "sha256": "69a8df216a494cdf3645aa562377b13469cdad4b00b7c1fd095aebf8045cf1fc"
+    },
+    "parent_typed_tmpfs.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "host.mountinfo": {
+      "bytes": 5589,
+      "sha256": "aa3f19ce8e56a52370e9a3223365b9e0d6776a0ae21e61d67aa26f92b8c934a4"
+    },
+    "parent.mountinfo": {
+      "bytes": 6877,
+      "sha256": "2feb5621686af84623354b26f8b0ebc1329262f50407cbc1302ab09289280c35"
+    },
+    "parent.stat": {
+      "bytes": 368,
+      "sha256": "24627f460556d9b7df6b9d0d52eea2586e1ef6ebaa5b78ceeef96ff02e27aadf"
+    }
+  },
+  "commands": {
+    "parent_extra": {
+      "argv": [
+        "/usr/bin/systemctl",
+        "show",
+        "qf-native-supervisor.service",
+        "--property=MainPID,ProtectHome,ReadOnlyPaths,ReadWritePaths,InaccessiblePaths,TemporaryFileSystem,ProtectSystem,PrivateTmp,NoNewPrivileges,CapabilityBoundingSet,TimeoutStopUSec,Result,ExecMainCode,ExecMainStatus",
+        "--no-pager"
+      ],
+      "exit_code": 0,
+      "finished_utc": "2026-10-30T05:05:09.015919+00:00",
+      "started_utc": "2026-10-30T05:05:09.005961+00:00"
+    },
+    "parent_typed_tmpfs": {
+      "argv": [
+        "/usr/bin/busctl",
+        "--system",
+        "get-property",
+        "org.freedesktop.systemd1",
+        "/org/freedesktop/systemd1/unit/qf_2dnative_2dsupervisor_2eservice",
+        "org.freedesktop.systemd1.Service",
+        "TemporaryFileSystem"
+      ],
+      "exit_code": 0,
+      "finished_utc": "2026-10-30T05:05:09.026706+00:00",
+      "started_utc": "2026-10-30T05:05:09.016005+00:00"
+    }
+  },
+  "mount_interpretation": "Different mount namespaces, not MS_PRIVATE propagation: parent /root tmpfs mount+superblock rw, shared:407; both original bind targets per-mount ro.",
+  "scope": "Original fixed preimage format/kernel fixtures only; no new parent launch or adoption/health/identity attestation. Collector3.6.8 from READ407 is not parent interpreter evidence. Exact UI disconnect/login times UNKNOWN; see timing correction.",
+  "fixture_files": {
+    "parent_extra.stdout": "parent_extra.stdout.txt",
+    "parent_extra.stderr": "parent_extra.stderr.txt",
+    "parent_typed_tmpfs.stdout": "parent_typed_tmpfs.stdout.txt",
+    "parent_typed_tmpfs.stderr": "parent_typed_tmpfs.stderr.txt",
+    "host.mountinfo": "host.mountinfo.txt",
+    "parent.mountinfo": "parent.mountinfo.txt",
+    "parent.stat": "parent.stat.txt"
+  },
+  "fixture_filename_note": "Only repository fixture filenames append .txt for existing allowed-type policy; raw_files keys and source/Hub filenames, paths, times, bytes and hashes remain verbatim."
+}
