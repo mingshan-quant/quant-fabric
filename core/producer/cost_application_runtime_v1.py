@@ -23,6 +23,8 @@ import cost_application_target_v1 as T
 
 SourceError=Prep.SourceError
 
+class OriginalSourceUnavailable(SourceError):pass
+
 class FrozenStateError(ValueError):pass
 
 def frozen_state(function):
@@ -30,8 +32,23 @@ def frozen_state(function):
     @wraps(function)
     def checked(*args,**kwargs):
         try:return function(*args,**kwargs)
+        except OriginalSourceUnavailable:raise
         except SourceError as exc:raise FrozenStateError(str(exc)) from exc
     return checked
+
+def original_context(root,job):
+    """A changed loaded history module is unavailable evidence, not a rebind."""
+    import input_versions as I
+    try:return I.resolve(root,job)
+    except ValueError as exc:
+        if str(exc)=="history_loaded_source_changed":
+            raise OriginalSourceUnavailable(str(exc)) from exc
+        raise
+
+def source_wait(reason):
+    return {"state":"COST_BRANCH_WAIT","reason":str(reason),"source":"UNKNOWN",
+        "applied":0,"blocks_original_research":False,"checked_at":S.now(),
+        "release_condition":"restore the exact reviewed original history source; do not rebind old inputs"}
 
 REQUEST = "freeze/cost_application_request.json"
 LIMIT = 262144
@@ -156,7 +173,7 @@ def _local_baseline(root,jobs):
         and result.get("engine_version")==expected["engine"] and result.get("research_status")=="COMPLETE"
         and result.get("formal_qualification")==expected["formal_qualification"] and result.get("new_forward_evidence") is False,
         "fixed_original_result")
-    context=I.resolve(root,job)
+    context=original_context(root,job)
     cfg,rules=context["config"],context["rules"]
     need(S.file_hash(context["config_path"])==expected["config_sha256"]==bound.get("config_sha256")
          and S.digest(rules)==expected["evaluation_sha256"]==bound.get("evaluation_sha256")
@@ -237,7 +254,7 @@ def original(root, args, jobs=None):
          and result.get("timerange")==b["timerange"] and result.get("engine_version")==b["engine"]
          and result.get("history_protocol")=="R41-history-v1"
          and result.get("historical_version")==scope["historical_version"],"original_result_binding")
-    context=I.resolve(root,job);bound=result["input_binding"]
+    context=original_context(root,job);bound=result["input_binding"]
     strategy=read(root,"strategies/qfthin_"+job["param_id"].lower()+".py")
     need(S.digest(strategy)==b["strategy_sha256"]==job["strategy_sha256"]==bound["strategy_sha256"]
          and S.semantic_hash(strategy.decode())==b["strategy_semantic_sha256"]
@@ -303,7 +320,7 @@ def resolve(root,job):
     need(job.get("candidate_hash")==expected_job_key,"reevaluation_job_key")
     original_job=identity["original_job"]
     need("cost_context" not in original_job and original_job["candidate_hash"]==pointer["original_candidate_hash"],"context_recursive")
-    base=I.resolve(root,original_job)
+    base=original_context(root,original_job)
     need(job.get("historical_version",original_job["historical_version"])==original_job["historical_version"],"context_history_version")
     need(identity["source_config_sha256"]==S.file_hash(base["config_path"])
          and identity["source_rules_sha256"]==S.digest(base["rules"])

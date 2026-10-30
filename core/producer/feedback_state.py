@@ -491,7 +491,11 @@ def successor_observation(root, followup, jobs):
                     if (row.get("receipt_ref") not in (ref, ref.replace("/", "\\")) or receipt != row.get("receipt")
                             or S.file_hash(receipt_path) != receipt_hash):
                         return {"state": "UNKNOWN", "reason": "successor_receipt_bytes"}
-                    D.validate_receipt(receipt, row)
+                    policy = S.load(root / "freeze/result_delivery.json", {})
+                    if type(policy) is not dict:
+                        raise ValueError("receipt_producer_scope")
+                    allowed = D._allowed_receipt_producers(policy.get("allowed_receipt_producers", []))
+                    D.validate_receipt(receipt, row, allowed_receipt_producers=allowed)
                     proof.update(state="HUB_VERIFIED", result_sha256=identity,
                                  receipt_id=receipt["receipt_id"], receipt_sha256=receipt_hash)
         progress.append(proof)

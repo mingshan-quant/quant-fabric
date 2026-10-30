@@ -155,7 +155,29 @@ def ready_job(root, pending):
     for candidate in pending:
         if candidate.get("cost_context"):
             import cost_application_runtime_v1 as Cost
+            wait = candidate.get("cost_wait", {})
+            item = candidate.get("item")
+            if type(wait) is not dict or type(item) is not str or not item.isdigit():
+                raise Cost.FrozenStateError("cost_completed_result_wait_changed")
+            result_path = Path(root)/"items"/item/"result.json"
+            completed = (result_path.exists() or "research_exit" in candidate or "ended_at" in candidate
+                         or "recovered_at" in candidate or wait.get("operation") == "PACKAGE_EXISTING_RESULT")
+            if completed:
+                # Existing result/exit evidence is independent of a mutable wait
+                # marker. Losing either never grants permission to run again.
+                if (candidate.get("status") != "WAIT_HISTORY_BINDING"
+                        or wait.get("operation") != "PACKAGE_EXISTING_RESULT"
+                        or not result_path.is_file() or result_path.is_symlink()
+                        or S.file_hash(result_path) != wait.get("result_sha256")):
+                    raise Cost.FrozenStateError("cost_completed_result_wait_changed")
+                continue
             try:admission=Cost.admission(root,candidate)
+            except Cost.OriginalSourceUnavailable as exc:
+                # Keep the original reservation/slot, but do not let an optional
+                # unavailable cost context occupy the ordinary ready queue.
+                S.update_job(root,candidate["candidate_hash"],status="WAIT_HISTORY_BINDING",
+                    cost_wait=Cost.source_wait(exc),observed_at=S.now())
+                admission={"ok":False,"reason":str(exc),"source":"UNKNOWN"}
             except Cost.SourceError as exc:admission={"ok":False,"reason":str(exc)}
             if not admission["ok"]:
                 S.observe(root,cost_application={"state":"COST_BRANCH_WAIT","applied":0,"admission":admission})
@@ -205,6 +227,14 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
                 S.update_job(root, job["candidate_hash"], status="PACKAGED", packaged_at=S.now(), **identity)
             except Exception as exc:
                 if job.get("cost_context"):
+                    import cost_application_runtime_v1 as Cost
+                    if isinstance(exc, Cost.OriginalSourceUnavailable):
+                        wait = Cost.source_wait(exc)
+                        wait.update(operation="PACKAGE_EXISTING_RESULT",
+                            result_sha256=S.file_hash(root/"items"/job["item"]/"result.json"))
+                        S.update_job(root, job["candidate_hash"], status="WAIT_HISTORY_BINDING",
+                            cost_wait=wait, observed_at=S.now())
+                        return "PROGRESS"
                     raise
                 attempts = job.get("pack_attempts", 0) + 1
                 S.update_job(root, job["candidate_hash"], status="PACK_ERROR", pack_error=type(exc).__name__,
@@ -226,6 +256,8 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
         import cost_application_runtime_v1 as Cost
         try:
             cost_report=Cost.poll(root)
+        except Cost.OriginalSourceUnavailable as exc:
+            cost_report=Cost.source_wait(exc)
         except Cost.SourceError as exc:
             cost_report={"state":"COST_BRANCH_WAIT","applied":0,
                 "error":type(exc).__name__,"reason":str(exc),"checked_at":S.now()}

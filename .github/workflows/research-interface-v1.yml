@@ -67,7 +67,7 @@ on:
       - 'tests/test_r53_semantic_ast_v1.py'
       - 'tests/r53_fixed_science_fixture.py'
       - 'tests/test_r53_mini_runtime.py'
-      - 'tests/test_r53_oos_semantic_wait.py'
+      - 'tests/test_r53_optional_history_containment.py'
       - 'tests/fixtures/r53_semantic_legacy/**'
       - 'tests/test_windows_supply_crypto.py'
       - 'tests/test_windows_input_versions.py'
@@ -288,8 +288,8 @@ jobs:
           /usr/bin/python3 -I -B -O tests/test_r53_semantic_ast_v1.py -v
           /usr/bin/python3 -I -B tests/test_r53_mini_runtime.py -v
           /usr/bin/python3 -I -B -O tests/test_r53_mini_runtime.py -v
-          /usr/bin/python3 -I -B tests/test_r53_oos_semantic_wait.py -v
-          /usr/bin/python3 -I -B -O tests/test_r53_oos_semantic_wait.py -v
+          /usr/bin/python3 -I -B tests/test_r53_optional_history_containment.py -v
+          /usr/bin/python3 -I -B -O tests/test_r53_optional_history_containment.py -v
           /usr/bin/python3 -I -B tests/test_windows_supply_crypto.py
           /usr/bin/python3 -I -B tests/test_windows_input_versions.py -v
           /usr/bin/python3 -I -B tests/test_r41_historical_plan.py -v
