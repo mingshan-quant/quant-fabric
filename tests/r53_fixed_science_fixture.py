@@ -39,7 +39,7 @@ def root():
         atexit.register(temporary.cleanup)
         print('FIXED_OLD_SCIENTIFIC_FIXTURE=' + json.dumps({'commit': COMMIT,
             'source': 'R51_HISTORY_ONLY_NOT_CURRENT_CORE_ACCEPTANCE'}))
-    return _fixture[1]
+    return _fixture[1].resolve()
 
 
 @contextmanager
