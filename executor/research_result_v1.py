@@ -25,8 +25,8 @@ SIDECAR_HIGH_WATER_BYTES = 64 * 1024 * 1024
 # DELETE, one main DB/no triggers/no auto-vacuum, P>=4096: N<=D/P original
 # pages, each journalled once, P+8 bytes/record. Allow a header+alignment of
 # 2*S per record plus 4*S, S<=65536 (SQLite pager clamp): J<33.002*D+262144.
-# Add one DB-sized statement journal and one DB growth allowance; 40*D covers
-# these at D=160000000. See sqlite.org/fileformat.html#the_rollback_journal
+# Statement journal <=1.002*D, DB growth <=D, total <35.004*D+262144<40*D
+# at D=160000000. See sqlite.org/fileformat.html#the_rollback_journal
 # and sqlite/sqlite src/pager.c (MAX_SECTOR_SIZE, syncJournal/pInJournal).
 # This is sampled free-disk headroom, NOT a 64MiB sidecar/OS hard quota,
 # exclusive disk reservation, backup allowance or proof of restore/7 days.
