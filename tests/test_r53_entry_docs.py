@@ -1,15 +1,44 @@
 """R53 C1 offline source checks; never establishes Drive or field adoption."""
 from pathlib import Path
 import ast,importlib.util,json,shutil,tempfile,unittest
+from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('r53_entry',ROOT/'tools/validate_current_entry.py')
 E=importlib.util.module_from_spec(spec);spec.loader.exec_module(E)
+FIXTURE_FILES=(*E.ACTIVE_DOCS,'tools/validate_current_entry.py','tests/test_entry_contract.py',
+ 'tests/test_r44_entry_contract.py','tests/test_r53_entry_docs.py','tools/pipeline_diagram.py',
+ 'tools/check_repository_budget.py','.github/workflows/entry-contract.yml',
+ 'docs/sop/R53_MERGE_DIFF.md',E.R53_DRIVE_MAP,E.R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json',
+ 'producer/INTERFACE.md','docs/RELEASES/index.json','executor/USER_RUN.md',
+ 'core/release_template.json','tools/build_engineering_delivery.py','producer/node.example.json',
+ 'producer/node_installation_v1.json',E.R53_ARCHIVE+'/AGENTS.md')
+
+def copy_fixture(root):
+ for name in FIXTURE_FILES:
+  target=root/name;target.parent.mkdir(parents=True,exist_ok=True)
+  shutil.copyfile(ROOT/name,target)
+
 class EntryR53(unittest.TestCase):
  def mutate(self,name,change):
-  tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup);root=Path(tmp.name)/'repo'
-  shutil.copytree(ROOT,root,ignore=shutil.ignore_patterns('.git','__pycache__'))
-  p=root/name;p.parent.mkdir(parents=True,exist_ok=True)
-  text=p.read_text() if p.exists() else '';p.write_text(change(text));return E.validate(root,check_record=False)
+  with tempfile.TemporaryDirectory()as td:
+   root=Path(td)/'repo';copy_fixture(root)
+   p=root/name;p.parent.mkdir(parents=True,exist_ok=True)
+   text=p.read_text() if p.exists() else '';p.write_text(change(text));return E.validate(root,check_record=False)
+ def test_mutations_exclude_untracked_work_and_cleanup_each_copy(self):
+  with tempfile.TemporaryDirectory()as td:
+   source=Path(td)/'source';copy_fixture(source)
+   unrelated=source/'.work/dev-venv/unrelated.bin';unrelated.parent.mkdir(parents=True)
+   with unrelated.open('wb')as stream:stream.truncate(2*1024*1024)
+   seen=[];validate=E.validate
+   def inspect(root,check_record):
+    seen.append(root)
+    self.assertFalse((root/'.work').exists())
+    self.assertLess(sum(p.stat().st_size for p in root.rglob('*')if p.is_file()),500000)
+    return validate(root,check_record=check_record)
+   with patch.dict(globals(),{'ROOT':source}),patch.object(E,'validate',side_effect=inspect):
+    result=self.mutate('AGENTS.md',lambda s:s+'第六行\n')
+   self.assertIn('r53_agents_contract',result['issues']);self.assertEqual(len(seen),1)
+   self.assertFalse(seen[0].exists())
  def test_candidate_has_no_adoption_claim(self):
   r=E.validate(ROOT,check_record=False);self.assertTrue(r['ok'],r['issues'])
   self.assertEqual(r['authority_phase'],'OFFLINE_R53_CANDIDATE_NOT_EFFECTIVE')
