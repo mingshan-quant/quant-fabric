@@ -1,5 +1,6 @@
 """R53 C1 offline source checks; never establishes Drive or field adoption."""
 from pathlib import Path
+import sys,hashlib
 import ast,importlib.util,json,shutil,tempfile,unittest,subprocess
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
@@ -331,4 +332,27 @@ class EntryR53(unittest.TestCase):
    for key,value in (('files_sha256','0'*64),('files_count',False),('schema','qf.current-entry-validation.r53'),('ok',True)):
     changed=dict(record);changed[key]=value;target.write_text(json.dumps(changed))
     with self.subTest(key=key):self.assertIn('author_validation_pin_record_drift',E.validate(root)['issues'])
+ def check_cli_outputs(self,root):
+  args=[sys.executable,'-I','-B',str(ROOT/'tools/validate_current_entry.py'),'--root',str(root)]
+  full=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+  quiet=subprocess.run(args+['--quiet'],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+  self.assertEqual(full.stderr,b'');self.assertEqual(quiet.stderr,b'');self.assertEqual(full.returncode,quiet.returncode)
+  result=json.loads(full.stdout);index=json.loads(quiet.stdout)
+  for key in ('ok','issues','authority_phase','authority_binding','entry_step0_complete','header_publication_status','business_or_consumer_adoption','online_link_readback_verified'):
+   self.assertEqual(index[key],result[key])
+  self.assertEqual(index['full_report_bytes'],len(full.stdout));self.assertEqual(index['full_report_sha256'],hashlib.sha256(full.stdout).hexdigest())
+  self.assertEqual(index['representation'],'FULL_REPORT_INDEX_NOT_BODY');self.assertEqual(index['files']['files_count'],len(result['files']))
+  self.assertNotIn('files',result['authority_binding']);self.assertIsInstance(index['files']['files_sha256'],str)
+  return full.returncode,index
+ def test_quiet_cli_is_full_report_index_and_actual_ci_uses_it(self):
+  code,index=self.check_cli_outputs(ROOT);self.assertEqual(code,0);self.assertEqual(index['authority_phase'],'HEADER_PUBLICATION_PENDING')
+  self.assertIn('python3 -I -B tools/validate_current_entry.py --quiet',(ROOT/'.github/workflows/entry-contract.yml').read_text())
+ def test_quiet_cli_keeps_all_errors_and_failure_exit(self):
+  with tempfile.TemporaryDirectory()as td:
+   root=Path(td)/'repo';copy_fixture(root)
+   shutil.copyfile(ROOT/'docs/DOCS_ENTRY_VALIDATION.json',root/'docs/DOCS_ENTRY_VALIDATION.json')
+   (root/E.R53_AUTHORITY_RECEIPT).write_text('[]')
+   code,index=self.check_cli_outputs(root)
+   self.assertEqual(code,1);self.assertIn('r53_effective_authority_original_evidence',index['issues'])
+   self.assertIn('author_validation_pin_record_drift',index['issues']);self.assertGreaterEqual(len(index['issues']),2)
 if __name__=='__main__':unittest.main(verbosity=2)

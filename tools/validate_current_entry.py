@@ -2,7 +2,7 @@
 """Offline rules/navigation contract; no network, business imports or deployment writes."""
 import argparse
 from datetime import datetime, timezone
-import hashlib,json,re,stat,os,tempfile,subprocess
+import hashlib,json,re,stat,os,tempfile,subprocess,sys
 from pathlib import Path,PurePosixPath
 from urllib.parse import urlsplit,unquote
 
@@ -363,7 +363,7 @@ def effective_sop_authority(root,receipt,sop):
         if len(original)!=1064 or hashlib.sha256(original).hexdigest()!=R53_ORIGINAL_RECEIPT_SHA:
             raise ValueError('original_receipt_bytes')
         source_binding=json.loads(source_file(root,R53_AUTHORITY_BINDING,2048))
-        expected_binding={'cold_read_receipt_path': 'docs/sop/R53_SOP_COLD_READ_ORIGINAL.json', 'drive_pointer_path': 'docs/sop/R53_SOP_POINTER_FULL_READBACK.md', 'fixed_sop_bytes': 16368, 'fixed_sop_sha256': 'dc16ae33b489c2e8175f23f8c15a62e640c5d070ab3732172d8e7b4150136f5a', 'original_receipt_bytes': 1064, 'original_receipt_path': 'docs/sop/R53_SOP_AUTHORITY_SWITCH_RECEIPT.json', 'original_receipt_sha256': '1bb6095228748a00b58e0363d9a363d9b963a0fc3b3e46c9ed9fcb4619c7f5da', 'schema': 'qf.r53.sop-authority-switch-binding.v2', 'historical_r6_review_receipt_path': 'docs/reviews/r53/entry-r53-opus-high-r6/review-receipt.json', 'historical_r6_review_receipt_sha256': '328b1b43a587e77b35254c9b4702bf2c1ed5cd4a8913ec384ad8dfa8cc52b16b', 'historical_r6_review_input_sources_sha256': '7f26ebce75ca55fa238c2feed9891696c9d478c2935605f2d2bcc8a672cc1110'}
+        expected_binding={'schema':'qf.r53.sop-authority-switch-binding.v2','original_receipt_path':R53_AUTHORITY_RECEIPT,'original_receipt_bytes':1064,'original_receipt_sha256':R53_ORIGINAL_RECEIPT_SHA,'fixed_sop_bytes':16368,'fixed_sop_sha256':R53_FIXED_SOP_SHA,'historical_r6_review_receipt_path':R53_REVIEW_DIR+'/review-receipt.json','historical_r6_review_receipt_sha256':'328b1b43a587e77b35254c9b4702bf2c1ed5cd4a8913ec384ad8dfa8cc52b16b','historical_r6_review_input_sources_sha256':'7f26ebce75ca55fa238c2feed9891696c9d478c2935605f2d2bcc8a672cc1110','cold_read_receipt_path':R53_COLD_READ,'drive_pointer_path':R53_POINTER_RAW}
         if type(source_binding)is not dict or set(source_binding)!=set(expected_binding):raise ValueError('binding_shape')
         if any(type(source_binding[k])is not type(value)or source_binding[k]!=value for k,value in expected_binding.items()):
             raise ValueError('binding_identity')
@@ -552,7 +552,7 @@ def validate(root,check_record=True):
     return result
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[1]);p.add_argument('--write-record',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[1]);p.add_argument('--write-record',action='store_true');p.add_argument('--quiet',action='store_true');a=p.parse_args()
     result=validate(a.root,check_record=not a.write_record)
     if a.write_record and result['ok']:
         root=a.root.resolve();target=root/'docs/DOCS_ENTRY_VALIDATION.json'
@@ -564,5 +564,11 @@ def main():
             os.replace(name,target)
         finally:
             if os.path.exists(name):os.unlink(name)
-    print(json.dumps(result,ensure_ascii=False,sort_keys=True));return int(not result['ok'])
+    raw=(json.dumps(result,ensure_ascii=False,sort_keys=True)+'\n').encode()
+    if a.quiet:
+        output={k:result[k]for k in ('ok','issues','authority_phase','authority_binding','entry_step0_complete','header_publication_status','business_or_consumer_adoption','online_link_readback_verified')}
+        output.update(schema='qf.r53.entry-report-index.v1',representation='FULL_REPORT_INDEX_NOT_BODY',files=current_source_pin_record(result['files']),full_report_bytes=len(raw),full_report_sha256=hashlib.sha256(raw).hexdigest())
+        sys.stdout.buffer.write((json.dumps(output,ensure_ascii=False,sort_keys=True)+'\n').encode())
+    else:sys.stdout.buffer.write(raw)
+    return int(not result['ok'])
 if __name__=='__main__':raise SystemExit(main())

@@ -50,7 +50,7 @@ jobs:
       - name: Record runtime and check current offline entry contract
         run: |
           python3 --version
-          python3 -I -B tools/validate_current_entry.py
+          python3 -I -B tools/validate_current_entry.py --quiet
       - name: Historical R44 fixtures on archived bytes; not current acceptance
         run: |
           python3 -I -B tests/test_entry_contract.py -v
