@@ -1,12 +1,5 @@
 {
-  "authority_binding": {
-    "current_sop_sha256": "dc16ae33b489c2e8175f23f8c15a62e640c5d070ab3732172d8e7b4150136f5a",
-    "fixed_commit": "1927a677f10bf2dfee17d29032de309b8158e5a5",
-    "fixed_sop_sha256": "dc16ae33b489c2e8175f23f8c15a62e640c5d070ab3732172d8e7b4150136f5a",
-    "review_subject_sha256": "7f26ebce75ca55fa238c2feed9891696c9d478c2935605f2d2bcc8a672cc1110",
-    "tag_object": "61af4a20bc6545ac0d9b79574474c3da4e4628ed"
-  },
-  "authority_phase": "GIT_SINGLE_CANONICAL_EFFECTIVE",
+  "authority_phase": "OFFLINE_R53_CANDIDATE_NOT_EFFECTIVE",
   "business_or_consumer_adoption": false,
   "external_links": [
     {
@@ -21,7 +14,12 @@
     },
     {
       "source": "AGENTS.md",
-      "url": "https://drive.google.com/drive/folders/1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+      "url": "https://drive.google.com/file/d/1SR8lu9WQPY_FmWORr02Z9kGjUD7Afavr/view",
+      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
+    },
+    {
+      "source": "AGENTS.md",
+      "url": "https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view",
       "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
     },
     {
@@ -37,16 +35,6 @@
     {
       "source": "docs/CURRENT_STATE.md",
       "url": "https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view",
-      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
-    },
-    {
-      "source": "docs/CURRENT_STATE.md",
-      "url": "https://drive.google.com/drive/folders/1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
-      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
-    },
-    {
-      "source": "docs/ENGINEERING_CORE.md",
-      "url": "https://drive.google.com/drive/folders/1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
       "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
     },
     {
@@ -82,9 +70,9 @@
       "sha256": "dc16ae33b489c2e8175f23f8c15a62e640c5d070ab3732172d8e7b4150136f5a"
     },
     {
-      "bytes": 990,
+      "bytes": 866,
       "path": "AGENTS.md",
-      "sha256": "9f81ea4cea38d1cb396a1d717f66d035f2ac82a57b2504abb39771f67a326b1b"
+      "sha256": "d5a0aa90fe90fe3d04e67a709fe1f01d54c26c40eca7a96c7f3de79cae0daf98"
     },
     {
       "bytes": 134,
@@ -107,14 +95,14 @@
       "sha256": "a78f59085e94190b673857bd62e291319c757cd88f31411ededd08af9b7c1a99"
     },
     {
-      "bytes": 565,
+      "bytes": 328,
       "path": "docs/CURRENT_STATE.md",
-      "sha256": "5657a9d7a93d5925b1c85f8de0f7cc1051fd454a650c20f0f7923ac5690083fb"
+      "sha256": "163149b71e94a748f799b320d890ef20eb8e5eff7feaff2494042a95e47cbd8e"
     },
     {
-      "bytes": 1356,
+      "bytes": 397,
       "path": "docs/ENGINEERING_CORE.md",
-      "sha256": "2156736902a8b32af359730c771744c0af483034f6aca3d335ec9cd21950ecae"
+      "sha256": "562812a27069f30fc54e33df572d876c8850359663416cbef63731b1873d20ee"
     },
     {
       "bytes": 348,
@@ -132,9 +120,9 @@
       "sha256": "5e24c97a8ea6dd1828ff511497feba7eced3d6b0f1740ba61c905c68689b2756"
     },
     {
-      "bytes": 555,
+      "bytes": 509,
       "path": "docs/VERSION_RELATIONSHIP.md",
-      "sha256": "3ef18fa82683890388131c53b487815c278e1c76a126f2d0986055d2918273ed"
+      "sha256": "ef50eb71e80bc41ba929982358c57675d739ac9fe6eeb85ac441fdfc27d5b597"
     },
     {
       "bytes": 2462,
@@ -142,9 +130,9 @@
       "sha256": "82185ba4330021e086da524b4017f149c549c4cf8a2c82cf1f2c3fcf6e48a869"
     },
     {
-      "bytes": 45487,
+      "bytes": 38841,
       "path": "tools/validate_current_entry.py",
-      "sha256": "3df5c84466e864374b29731c35d0aefb179243c81d33039896d926c67f5ec33e"
+      "sha256": "fa408cc892f150f9c9523722d9439a4729375ad65b97e3135d8fb80b974bb8ac"
     },
     {
       "bytes": 5732,
@@ -157,9 +145,9 @@
       "sha256": "069f24b530318a471c50c1ed1ddf6f9a337477051ab6e379c7250bd4d158b42a"
     },
     {
-      "bytes": 19410,
+      "bytes": 14893,
       "path": "tests/test_r53_entry_docs.py",
-      "sha256": "caa15bf04ed5814edd4616f1367aab5f171f6583a80ec1c3df66ce4855bbbf28"
+      "sha256": "ad263aee10f24131f8791f7a11720c2e7fa2fe8afe55aa660cf8158860974c5a"
     },
     {
       "bytes": 9047,
@@ -187,21 +175,6 @@
       "sha256": "b3e102ee3f68f59b9591d88478cf6ab34d22487569856c546ed3916664fe93de"
     },
     {
-      "bytes": 1607,
-      "path": "docs/sop/R53_SOP_AUTHORITY_SWITCH_RECEIPT.json",
-      "sha256": "647bec3cc7d5c6e66ae21d327c0b4ccf16f5aa104dc703775e284ffe89488adf"
-    },
-    {
-      "bytes": 6929,
-      "path": "docs/sop/R53_SOP_COLD_READ_ORIGINAL.json",
-      "sha256": "797260c225aed65b722774a1c9b2526ebbb68930447f5659417f5cf5ac9a3415"
-    },
-    {
-      "bytes": 856,
-      "path": "docs/sop/R53_SOP_POINTER_FULL_READBACK.md",
-      "sha256": "084ea85df6a92e79d75fc4ebf994b15dbb64acb19580cf198c509192cde711e5"
-    },
-    {
       "bytes": 1766,
       "path": "docs/archive/entry-pre-r53-9a8a0d9e/docs/ENTRY_SOURCE_INDEX.json",
       "sha256": "287d600c0521dda4172ae833278d2a5f06e9821092485c1120766bbdc188cb81"
@@ -209,7 +182,7 @@
   ],
   "historical_acceptance_reclassified": false,
   "issues": [],
-  "local_link_targets_checked": 52,
+  "local_link_targets_checked": 48,
   "ok": true,
   "online_link_readback_verified": false,
   "rules": 37,
