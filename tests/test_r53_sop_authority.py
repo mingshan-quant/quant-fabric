@@ -1,6 +1,6 @@
 """Standalone historical evidence API; fixtures are not entry/Drive activation."""
 from pathlib import Path
-import ast,hashlib,importlib.util,json,os,shutil,subprocess,tempfile,unittest
+import importlib.util,json,os,shutil,subprocess,tempfile,unittest
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('sop_authority',ROOT/'tools/r53_sop_authority.py')
@@ -14,8 +14,8 @@ def copy_fixture(root):
  (root/'SOP.md').write_bytes(parts[0]+b'\n\n'+A.R53_HEADER_CANDIDATE.encode()+b'\n\n'+parts[2])
  subprocess.run(['git','init','--quiet',str(root)],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
  objects=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','--path-format=absolute','--git-path','objects']).decode().strip()
- (root/'.git/objects/info/alternates').write_text(objects+'\n')
- (root/'.git/refs/tags'/A.R53_FIXED_TAG).write_text(subprocess.check_output(['git','-C',str(ROOT),'rev-parse','refs/tags/'+A.R53_FIXED_TAG]).decode())
+ (root/'.git/objects/info/alternates').write_text(objects+'\n',encoding='utf-8')
+ (root/'.git/refs/tags'/A.R53_FIXED_TAG).write_text(subprocess.check_output(['git','-C',str(ROOT),'rev-parse','refs/tags/'+A.R53_FIXED_TAG]).decode('utf-8'),encoding='utf-8')
 
 class HistoricalSopAuthority(unittest.TestCase):
  def setUp(self):
@@ -23,7 +23,7 @@ class HistoricalSopAuthority(unittest.TestCase):
   self.root=Path(self.temp.name)/'repo';copy_fixture(self.root)
  def mutate(self,name,change):
   p=self.root/name;old=p.read_bytes()
-  try:p.write_text(change(old.decode()));return A.inspect(self.root)
+  try:p.write_bytes(change(old.decode('utf-8')).encode('utf-8'));return A.inspect(self.root)
   finally:p.write_bytes(old)
  def test_original_effective_cutover_cannot_be_replaced_by_a_template(self):
    self.assertIn('r53_effective_authority_original_evidence',self.mutate(A.R53_AUTHORITY_RECEIPT,lambda s:s.replace('GIT_SOP_SINGLE_CANONICAL_AUTHORITY_EFFECTIVE','NOT_RUN'))['issues'])
@@ -36,7 +36,7 @@ class HistoricalSopAuthority(unittest.TestCase):
  def test_actual_tag_object_chain_is_required(self):
    with tempfile.TemporaryDirectory()as td:
     root=Path(td)/'repo';copy_fixture(root)
-    (root/'.git/refs/tags'/A.R53_FIXED_TAG).write_text(A.R53_FIXED_COMMIT+'\n')
+    (root/'.git/refs/tags'/A.R53_FIXED_TAG).write_text(A.R53_FIXED_COMMIT+'\n',encoding='utf-8')
     r=A.inspect(root)
     self.assertIn('r53_effective_authority_original_evidence',r['issues'])
     self.assertNotEqual(r['authority_phase'],'GIT_SINGLE_CANONICAL_EFFECTIVE')
@@ -67,7 +67,7 @@ class HistoricalSopAuthority(unittest.TestCase):
     self.assertIn('r53_effective_authority_original_evidence',self.mutate(A.R53_AUTHORITY_RECEIPT,change)['issues'])
 
  def test_binding_schema_shape_and_unknown_fields_refuse(self):
-   for text in ('[]','null','"x"',json.dumps(dict(json.loads((self.root/A.R53_AUTHORITY_BINDING).read_text()),unknown=True))):
+   for text in ('[]','null','"x"',json.dumps(dict(json.loads((self.root/A.R53_AUTHORITY_BINDING).read_text(encoding='utf-8')),unknown=True))):
     with self.subTest(text=text):
      self.assertIn('r53_effective_authority_original_evidence',self.mutate(A.R53_AUTHORITY_BINDING,lambda _:text)['issues'])
 
@@ -128,7 +128,7 @@ class HistoricalSopAuthority(unittest.TestCase):
   self.assertEqual(r['header_publication_status'],'NO_HEADER_CANDIDATE')
   for key in ('entry_step0_complete','business_or_consumer_adoption','online_link_readback_verified'):
    self.assertIs(r[key],False)
-  source=(ROOT/'tools/validate_current_entry.py').read_text()
+  source=(ROOT/'tools/validate_current_entry.py').read_text(encoding='utf-8')
   self.assertNotIn('r53_sop_authority',source)
   self.assertIn("'authority_phase':'OFFLINE_R53_CANDIDATE_NOT_EFFECTIVE'",source)
  def test_missing_or_symlink_source_and_oversize_sop_refuse(self):
@@ -196,4 +196,20 @@ class HistoricalSopAuthority(unittest.TestCase):
   r=A.inspect(linked)
   self.assertTrue(r['ok'],r['issues']);self.assertEqual(r['authority_binding']['repository_layout'],'LINKED_WORKTREE')
   self.assertFalse(r['entry_step0_complete'])
+ def test_subject_parsed_commit_and_sop_after_must_match_fixed_release(self):
+  # The original object is immutable/hash-checked; inject a parsed-object
+  # fault here to exercise these semantic guards independently of that hash.
+  real=json.loads
+  cases=(('reviewed_commit','0'*40),('sop_sha256','0'*64),('sop_bytes',True),('sop_mode','100755'))
+  for field,value in cases:
+   seen=[]
+   def wrong_subject(raw,*args,**kwargs):
+    result=real(raw,*args,**kwargs)
+    if type(result)is dict and result.get('schema')=='qf.r53.native-review-subject.v1':
+     seen.append(field)
+     if field=='reviewed_commit':result[field]=value
+     else:result['changes']['SOP.md']['after'][{'sop_sha256':'sha256','sop_bytes':'bytes','sop_mode':'mode'}[field]]=value
+    return result
+   with self.subTest(field=field),patch.object(A.json,'loads',side_effect=wrong_subject):r=A.inspect(self.root)
+   self.assertEqual(seen,[field]);self.assertFalse(r['ok']);self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED')
 if __name__=='__main__':unittest.main(verbosity=2)

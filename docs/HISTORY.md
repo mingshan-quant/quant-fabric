@@ -22,4 +22,4 @@ Worker207—214及Root101/RUN73/RUN102、k/m/daemon、Native12的旧源重建和
 
 [9a8a0d9e入口与规则原字节](archive/entry-pre-r53-9a8a0d9e/AGENTS.md)及[原切换索引](archive/entry-pre-r53-9a8a0d9e/docs/ENTRY_SOURCE_INDEX.json)仅作历史；不再作为AI续接首步，不改旧失败和采用事实。
 
-[R53 SOP实质差异](sop/R53_MERGE_DIFF.md)列Drive原件与Git原件的合并依据；实际切换仍须固定发布、冷读和Drive指针全文回读。
+[R53 SOP实质差异](sop/R53_MERGE_DIFF.md)列Drive原件与Git原件的合并依据；10/29历史实际切换见[1927原回证](sop/R53_SOP_AUTHORITY_SWITCH_RECEIPT.json)，不作为本次入口新修订的采用证据。

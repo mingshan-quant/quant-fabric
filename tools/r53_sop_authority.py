@@ -10,6 +10,7 @@ R53_AUTHORITY_RECEIPT='docs/sop/R53_SOP_AUTHORITY_SWITCH_RECEIPT.json'
 R53_AUTHORITY_BINDING='docs/sop/R53_SOP_AUTHORITY_SWITCH_BINDING.json'
 R53_ORIGINAL_RECEIPT_SHA='1bb6095228748a00b58e0363d9a363d9b963a0fc3b3e46c9ed9fcb4619c7f5da'
 R53_HEADER_CANDIDATE='R53；状态按同版回证核定；生效切换须Main风险审查、固定发布、冷读和Drive固定ID指针全文回读；01最新有效Owner原话优先。'
+R53_PENDING_SOP_SHA='5f2bc39dd243e6abeb8136cc19a7a2e6a01a5e59161af68576d2a9c9763e1086'
 R53_REVIEWED_SOURCE='fe52b78e02d7315757b92112298f2ccb2a58b929'
 R53_FIXED_COMMIT='1927a677f10bf2dfee17d29032de309b8158e5a5'
 R53_FIXED_TAG='r53-entry-20261030'
@@ -102,6 +103,17 @@ def _effective_sop_authority(root,original,sop):
         subject=git('cat-file','blob',R53_FIXED_COMMIT+':'+R53_REVIEW_DIR+'/INPUT_SOURCES.json')
         if (hashlib.sha256(subject).hexdigest()!=source_binding.get('historical_r6_review_input_sources_sha256')
           or review.get('subject_sha256')!=source_binding.get('historical_r6_review_input_sources_sha256')):raise ValueError('review_subject_hash')
+        subject_doc=json.loads(subject.decode('utf-8'))
+        if type(subject_doc)is not dict or subject_doc.get('reviewed_commit')!=R53_REVIEWED_SOURCE:
+            raise ValueError('review_subject_commit')
+        changes=subject_doc.get('changes')
+        if type(changes)is not dict or type(changes.get('SOP.md'))is not dict:
+            raise ValueError('review_subject_SOP_change')
+        reviewed_after=changes['SOP.md'].get('after')
+        if (type(reviewed_after)is not dict or reviewed_after.get('mode')!='100644'
+          or type(reviewed_after.get('bytes'))is not int or reviewed_after['bytes']!=len(fixed)
+          or reviewed_after.get('sha256')!=R53_FIXED_SOP_SHA):
+            raise ValueError('review_subject_SOP_identity')
         final=git('cat-file','blob',R53_FIXED_COMMIT+':'+R53_REVIEW_DIR+'/final.md').decode('utf-8')
         lines=[x.strip()for x in final.splitlines()if x.strip()]
         if lines[0]!='# Verdict: **GO**'or lines[-2:]!=['INPUT_SOURCES.json SHA256: '+review['subject_sha256'],'Blockers: 0']:
@@ -120,7 +132,9 @@ def _effective_sop_authority(root,original,sop):
         binding={'authority_basis':'OFFLINE_HISTORICAL','repository_layout':layout,'reviewed_source_commit':R53_REVIEWED_SOURCE,'reviewed_SOP_equals_fixed_SOP':True,'fixed_commit':R53_FIXED_COMMIT,'tag_object':R53_FIXED_TAG_OBJECT,'fixed_sop_sha256':hashlib.sha256(fixed).hexdigest(),'current_sop_sha256':hashlib.sha256(sop).hexdigest(),'historical_r6_review_subject_sha256':review['subject_sha256'],'current_change_review_verified':False}
         parts=fixed.split(b'\n\n',2)
         candidate=parts[0]+b'\n\n'+R53_HEADER_CANDIDATE.encode()+b'\n\n'+parts[2]
-        if sop==candidate:
+        if hashlib.sha256(sop).hexdigest()==R53_PENDING_SOP_SHA:
+            phase='SOP_REVISION_PUBLICATION_PENDING'
+        elif sop==candidate:
             phase='HEADER_PUBLICATION_PENDING'
         elif fixed==sop:phase='GIT_SINGLE_CANONICAL_EFFECTIVE'
         else:
@@ -138,7 +152,7 @@ def inspect(root):
         phase,binding,issues=_effective_sop_authority(root,original,sop)
     except(OSError,ValueError,UnicodeError,RecursionError):
         phase,binding,issues='UNKNOWN_UNVERIFIED',{},['r53_effective_authority_original_evidence']
-    status={'HEADER_PUBLICATION_PENDING':'PENDING_NEW_FIXED_TAG_COLD_READ_AND_DRIVE_FULL_READBACK',
+    status={'SOP_REVISION_PUBLICATION_PENDING':'PENDING_NEW_FIXED_TAG_COLD_READ_AND_DRIVE_FULL_READBACK','HEADER_PUBLICATION_PENDING':'PENDING_NEW_FIXED_TAG_COLD_READ_AND_DRIVE_FULL_READBACK',
       'GIT_SINGLE_CANONICAL_EFFECTIVE':'NO_HEADER_CANDIDATE'}.get(phase,'UNKNOWN')
     return {'schema':'qf.r53.historical-sop-authority.v1','ok':not issues,'issues':issues,
       'authority_phase':phase,'authority_binding':binding,'authority_evidence_basis':'OFFLINE_HISTORICAL'if binding else'UNKNOWN','header_publication_status':status,
