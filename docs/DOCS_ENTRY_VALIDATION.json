@@ -1,1 +1,191 @@
-{"files_count":28,"files_sha256":"007ad384d596852f1a6471f4493be5c14548074ee0f294baebfeb6e1ff2a2279","schema":"qf.r53.entry-source-pins.v1"}
+{
+  "authority_phase": "OFFLINE_R53_CANDIDATE_NOT_EFFECTIVE",
+  "business_or_consumer_adoption": false,
+  "external_links": [
+    {
+      "source": "SOP.md",
+      "url": "https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view",
+      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
+    },
+    {
+      "source": "AGENTS.md",
+      "url": "https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view",
+      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
+    },
+    {
+      "source": "AGENTS.md",
+      "url": "https://drive.google.com/file/d/1SR8lu9WQPY_FmWORr02Z9kGjUD7Afavr/view",
+      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
+    },
+    {
+      "source": "AGENTS.md",
+      "url": "https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view",
+      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
+    },
+    {
+      "source": "README.md",
+      "url": "https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view",
+      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
+    },
+    {
+      "source": "ROLES_SCOREBOARD.md",
+      "url": "https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view",
+      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
+    },
+    {
+      "source": "docs/CURRENT_STATE.md",
+      "url": "https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view",
+      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
+    },
+    {
+      "source": "docs/HANDOFF.md",
+      "url": "https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view",
+      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
+    },
+    {
+      "source": "docs/HISTORY.md",
+      "url": "https://github.com/aba415319ming/quant-fabric/tree/953039b6d9741f0029e42eed7b3328ba97aabf25",
+      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
+    },
+    {
+      "source": "docs/HISTORY.md",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/6959856e05ef37fe73bd5867a85218bdd028ccdd/docs/RELEASES/index.json",
+      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
+    },
+    {
+      "source": "docs/HISTORY.md",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/6959856e05ef37fe73bd5867a85218bdd028ccdd/docs/HISTORY.md",
+      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
+    },
+    {
+      "source": "docs/HISTORY.md",
+      "url": "https://github.com/aba415319ming/quant-fabric/blob/6959856e05ef37fe73bd5867a85218bdd028ccdd/docs/ENTRY_SOURCE_INDEX.json",
+      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 16368,
+      "path": "SOP.md",
+      "sha256": "dc16ae33b489c2e8175f23f8c15a62e640c5d070ab3732172d8e7b4150136f5a"
+    },
+    {
+      "bytes": 866,
+      "path": "AGENTS.md",
+      "sha256": "d5a0aa90fe90fe3d04e67a709fe1f01d54c26c40eca7a96c7f3de79cae0daf98"
+    },
+    {
+      "bytes": 134,
+      "path": "CLAUDE.md",
+      "sha256": "b55a2e90554e97979b2f828a7174ca782c67372da791f4707aba805a91155aa3"
+    },
+    {
+      "bytes": 2205,
+      "path": "README.md",
+      "sha256": "d7c25d65c427a30efc2ec103a3b68cc370007498a34fb93f74056421d9c37285"
+    },
+    {
+      "bytes": 6334,
+      "path": "ROLES_SCOREBOARD.md",
+      "sha256": "b66176f269090cf7067442f457bedb9642f5bbf98ab22f1b15da8a6ea5baaede"
+    },
+    {
+      "bytes": 2995,
+      "path": "PIPELINE.md",
+      "sha256": "a78f59085e94190b673857bd62e291319c757cd88f31411ededd08af9b7c1a99"
+    },
+    {
+      "bytes": 328,
+      "path": "docs/CURRENT_STATE.md",
+      "sha256": "163149b71e94a748f799b320d890ef20eb8e5eff7feaff2494042a95e47cbd8e"
+    },
+    {
+      "bytes": 397,
+      "path": "docs/ENGINEERING_CORE.md",
+      "sha256": "562812a27069f30fc54e33df572d876c8850359663416cbef63731b1873d20ee"
+    },
+    {
+      "bytes": 348,
+      "path": "docs/OPERATING_BOUNDARIES.md",
+      "sha256": "7701ba4c3b51956af1e8e6b3e834c4f3f49c68be10838351f49579d29de1d92a"
+    },
+    {
+      "bytes": 6048,
+      "path": "docs/HANDOFF.md",
+      "sha256": "660fcf634a970ff931b798109e9bbce57e94b77a6a7b17da41546ab9ec8a3d78"
+    },
+    {
+      "bytes": 1294,
+      "path": "docs/REBUILD.md",
+      "sha256": "5e24c97a8ea6dd1828ff511497feba7eced3d6b0f1740ba61c905c68689b2756"
+    },
+    {
+      "bytes": 509,
+      "path": "docs/VERSION_RELATIONSHIP.md",
+      "sha256": "ef50eb71e80bc41ba929982358c57675d739ac9fe6eeb85ac441fdfc27d5b597"
+    },
+    {
+      "bytes": 2462,
+      "path": "docs/HISTORY.md",
+      "sha256": "82185ba4330021e086da524b4017f149c549c4cf8a2c82cf1f2c3fcf6e48a869"
+    },
+    {
+      "bytes": 38841,
+      "path": "tools/validate_current_entry.py",
+      "sha256": "fa408cc892f150f9c9523722d9439a4729375ad65b97e3135d8fb80b974bb8ac"
+    },
+    {
+      "bytes": 5732,
+      "path": "tests/test_entry_contract.py",
+      "sha256": "0c9acf1e0b3536ad275fd43dd21b2d71a6b31a5383fabfd283112c52c9223397"
+    },
+    {
+      "bytes": 15125,
+      "path": "tests/test_r44_entry_contract.py",
+      "sha256": "069f24b530318a471c50c1ed1ddf6f9a337477051ab6e379c7250bd4d158b42a"
+    },
+    {
+      "bytes": 14893,
+      "path": "tests/test_r53_entry_docs.py",
+      "sha256": "ad263aee10f24131f8791f7a11720c2e7fa2fe8afe55aa660cf8158860974c5a"
+    },
+    {
+      "bytes": 9047,
+      "path": "tools/pipeline_diagram.py",
+      "sha256": "c7652d20a2cd7773c5f4f096f930b7b5b1bd2ef5d0c0bacddd9863855f3f9ecc"
+    },
+    {
+      "bytes": 16555,
+      "path": "tools/check_repository_budget.py",
+      "sha256": "35d110ce1a51799554276993895b62719c0263852d00423738f8b136023681ac"
+    },
+    {
+      "bytes": 2893,
+      "path": ".github/workflows/entry-contract.yml",
+      "sha256": "c01e3eac279a3bc88f760b4792ed2132c578f058fe794d23967575f716377fab"
+    },
+    {
+      "bytes": 8301,
+      "path": "docs/sop/R53_MERGE_DIFF.md",
+      "sha256": "3f48f3902d32f8239e2d4e129d9ad34d94d1504cc92b3ae2a56fd3014fbd10e8"
+    },
+    {
+      "bytes": 25157,
+      "path": "docs/sop/R53_DRIVE_SUBCLAUSE_MAP.json",
+      "sha256": "b3e102ee3f68f59b9591d88478cf6ab34d22487569856c546ed3916664fe93de"
+    },
+    {
+      "bytes": 1766,
+      "path": "docs/archive/entry-pre-r53-9a8a0d9e/docs/ENTRY_SOURCE_INDEX.json",
+      "sha256": "287d600c0521dda4172ae833278d2a5f06e9821092485c1120766bbdc188cb81"
+    }
+  ],
+  "historical_acceptance_reclassified": false,
+  "issues": [],
+  "local_link_targets_checked": 48,
+  "ok": true,
+  "online_link_readback_verified": false,
+  "rules": 37,
+  "schema": "qf.current-entry-validation.r53",
+  "scope": "C1_offline_entry_only_no_Drive_pointer_write"
+}

@@ -212,4 +212,30 @@ class HistoricalSopAuthority(unittest.TestCase):
     return result
    with self.subTest(field=field),patch.object(A.json,'loads',side_effect=wrong_subject):r=A.inspect(self.root)
    self.assertEqual(seen,[field]);self.assertFalse(r['ok']);self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED')
+ def test_historical_interface_does_not_read_or_activate_current_sop(self):
+  (self.root/'SOP.md').unlink()
+  real=A.source_file;seen=[]
+  def observe(root,name,*args):
+   seen.append(name);return real(root,name,*args)
+  with patch.object(A,'source_file',side_effect=observe):r=A.inspect_historical(self.root)
+  self.assertTrue(r['ok'],r['issues']);self.assertNotIn('SOP.md',seen)
+  self.assertEqual(seen.count(A.R53_AUTHORITY_RECEIPT),1)
+  self.assertEqual(r['authority_phase'],'HISTORICAL_RECEIPT_GIT_SINGLE_CANONICAL')
+  self.assertIsNone(r['authority_binding']['current_sop_sha256'])
+  self.assertEqual(r['authority_evidence_basis'],'OFFLINE_HISTORICAL')
+  self.assertEqual(r['header_publication_status'],'NOT_EVALUATED_HISTORICAL_ONLY')
+  for key in ('entry_step0_complete','business_or_consumer_adoption','online_link_readback_verified'):
+   self.assertIs(r[key],False)
+ def test_historical_interface_keeps_original_integrity_guard(self):
+  p=self.root/A.R53_AUTHORITY_RECEIPT;p.write_bytes(p.read_bytes()+b'\n')
+  r=A.inspect_historical(self.root)
+  self.assertFalse(r['ok']);self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED')
+  self.assertFalse(r['entry_step0_complete'])
+ def test_foreign_primary_gitfile_redirect_is_not_linked_worktree(self):
+  archive=Path(self.temp.name)/'archive';copy_fixture(archive);shutil.rmtree(archive/'.git')
+  (archive/'.git').write_bytes(('gitdir: '+str(self.root/'.git')+'\n').encode('utf-8'))
+  raw=subprocess.check_output(['git','-C',str(archive),'rev-parse','--show-toplevel'])
+  self.assertEqual(Path(raw.decode('utf-8').strip()).resolve(),archive.resolve())
+  r=A.inspect_historical(archive)
+  self.assertFalse(r['ok']);self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED')
 if __name__=='__main__':unittest.main(verbosity=2)

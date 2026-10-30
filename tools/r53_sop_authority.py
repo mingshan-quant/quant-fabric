@@ -10,7 +10,6 @@ R53_AUTHORITY_RECEIPT='docs/sop/R53_SOP_AUTHORITY_SWITCH_RECEIPT.json'
 R53_AUTHORITY_BINDING='docs/sop/R53_SOP_AUTHORITY_SWITCH_BINDING.json'
 R53_ORIGINAL_RECEIPT_SHA='1bb6095228748a00b58e0363d9a363d9b963a0fc3b3e46c9ed9fcb4619c7f5da'
 R53_HEADER_CANDIDATE='R53；状态按同版回证核定；生效切换须Main风险审查、固定发布、冷读和Drive固定ID指针全文回读；01最新有效Owner原话优先。'
-R53_PENDING_SOP_SHA='5f2bc39dd243e6abeb8136cc19a7a2e6a01a5e59161af68576d2a9c9763e1086'
 R53_REVIEWED_SOURCE='fe52b78e02d7315757b92112298f2ccb2a58b929'
 R53_FIXED_COMMIT='1927a677f10bf2dfee17d29032de309b8158e5a5'
 R53_FIXED_TAG='r53-entry-20261030'
@@ -129,11 +128,11 @@ def _effective_sop_authority(root,original,sop):
             raise ValueError('reviewed_source_commit')
         reviewed_sop=git('cat-file','blob',R53_REVIEWED_SOURCE+':SOP.md')
         if reviewed_sop!=fixed:raise ValueError('reviewed_SOP_not_fixed_SOP')
-        binding={'authority_basis':'OFFLINE_HISTORICAL','repository_layout':layout,'reviewed_source_commit':R53_REVIEWED_SOURCE,'reviewed_SOP_equals_fixed_SOP':True,'fixed_commit':R53_FIXED_COMMIT,'tag_object':R53_FIXED_TAG_OBJECT,'fixed_sop_sha256':hashlib.sha256(fixed).hexdigest(),'current_sop_sha256':hashlib.sha256(sop).hexdigest(),'historical_r6_review_subject_sha256':review['subject_sha256'],'current_change_review_verified':False}
+        binding={'authority_basis':'OFFLINE_HISTORICAL','repository_layout':layout,'reviewed_source_commit':R53_REVIEWED_SOURCE,'reviewed_SOP_equals_fixed_SOP':True,'fixed_commit':R53_FIXED_COMMIT,'tag_object':R53_FIXED_TAG_OBJECT,'fixed_sop_sha256':hashlib.sha256(fixed).hexdigest(),'current_sop_sha256':hashlib.sha256(sop).hexdigest()if sop is not None else None,'historical_r6_review_subject_sha256':review['subject_sha256'],'current_change_review_verified':False}
         parts=fixed.split(b'\n\n',2)
         candidate=parts[0]+b'\n\n'+R53_HEADER_CANDIDATE.encode()+b'\n\n'+parts[2]
-        if hashlib.sha256(sop).hexdigest()==R53_PENDING_SOP_SHA:
-            phase='SOP_REVISION_PUBLICATION_PENDING'
+        if sop is None:
+            phase='HISTORICAL_RECEIPT_GIT_SINGLE_CANONICAL'
         elif sop==candidate:
             phase='HEADER_PUBLICATION_PENDING'
         elif fixed==sop:phase='GIT_SINGLE_CANONICAL_EFFECTIVE'
@@ -152,9 +151,28 @@ def inspect(root):
         phase,binding,issues=_effective_sop_authority(root,original,sop)
     except(OSError,ValueError,UnicodeError,RecursionError):
         phase,binding,issues='UNKNOWN_UNVERIFIED',{},['r53_effective_authority_original_evidence']
-    status={'SOP_REVISION_PUBLICATION_PENDING':'PENDING_NEW_FIXED_TAG_COLD_READ_AND_DRIVE_FULL_READBACK','HEADER_PUBLICATION_PENDING':'PENDING_NEW_FIXED_TAG_COLD_READ_AND_DRIVE_FULL_READBACK',
+    status={'HEADER_PUBLICATION_PENDING':'PENDING_NEW_FIXED_TAG_COLD_READ_AND_DRIVE_FULL_READBACK',
       'GIT_SINGLE_CANONICAL_EFFECTIVE':'NO_HEADER_CANDIDATE'}.get(phase,'UNKNOWN')
     return {'schema':'qf.r53.historical-sop-authority.v1','ok':not issues,'issues':issues,
       'authority_phase':phase,'authority_binding':binding,'authority_evidence_basis':'OFFLINE_HISTORICAL'if binding else'UNKNOWN','header_publication_status':status,
+      'entry_step0_complete':False,'business_or_consumer_adoption':False,
+      'online_link_readback_verified':False}
+
+def inspect_historical(root):
+    """Historical originals only; never evaluate the current SOP or activation.
+
+    Consumers must check their own candidate/publication contract. A verified
+    historical receipt, even here, cannot grant a current rule or runtime GO.
+    """
+    root=Path(root).resolve()
+    try:
+        original=source_file(root,R53_AUTHORITY_RECEIPT,2048)
+        phase,binding,issues=_effective_sop_authority(root,original,None)
+    except(OSError,ValueError,UnicodeError,RecursionError):
+        phase,binding,issues='UNKNOWN_UNVERIFIED',{},['r53_effective_authority_original_evidence']
+    return {'schema':'qf.r53.historical-sop-authority.v1','ok':not issues,'issues':issues,
+      'authority_phase':phase,'authority_binding':binding,
+      'authority_evidence_basis':'OFFLINE_HISTORICAL'if binding else'UNKNOWN',
+      'header_publication_status':'NOT_EVALUATED_HISTORICAL_ONLY',
       'entry_step0_complete':False,'business_or_consumer_adoption':False,
       'online_link_readback_verified':False}
