@@ -1,0 +1,24 @@
+{
+  "schema": "qf.r53.read407-custody.v1",
+  "captured_host_utc": "2026-10-30T04:37:56.380444+00:00",
+  "local_verified_utc": "2026-10-30T04:41:55.357139+00:00",
+  "method": "Authenticated existing Root Workbench; exactcommand via local CSP offline textarea and stable clipboard; inline sourceSHA256 asserted before exec; subprocess raw stdout/stderr and proc bytes encoded/compressed in original packet; UI carrier whitespace not considered raw stdout",
+  "source_sha256": "01c2a2fe262000457123db597a9ccfd0bd48b745236a91e1cab7f0aee9c8fee6",
+  "packet_bytes": 13743,
+  "packet_sha256": "679643daf5c999ae6e742f21175fda6024997178d9c8480271daa6093d93bf53",
+  "all_inner_raw_byte_lengths_and_sha256_verified": true,
+  "root_uid": 0,
+  "hostname_observed_not_identity_proof": "cloud-hub-01",
+  "business_or_source_or_access_changed": false,
+  "raw_files": [
+    "systemd_version.stderr",
+    "parent_show.stderr",
+    "parent_show.stdout",
+    "systemd_version.stdout",
+    "parent.mountinfo",
+    "parent_typed_bind.stderr",
+    "child_show.stdout",
+    "child_show.stderr",
+    "parent_typed_bind.stdout"
+  ]
+}

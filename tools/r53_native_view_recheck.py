@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import select
 import sqlite3
 import stat
@@ -20,7 +21,7 @@ import signal
 import urllib.request
 
 DELIVERY_SHA256 = '280c80d4076f12694b6027ec106468e54f48944bf23305c99f7349268a784de8'
-SPEC_SHA256 = '15f4c3dd4aa95c1469b2f13b805a9a9e6b60c49ede6cb89253406ee00e2dfb23'
+SPEC_SHA256 = 'f41f6bb5f0e8bed574cb60e46e7cf37716ef76f280253b833ac3e7cbb621ad4f'
 STAGE = Path('/root/qf-r53-native-view-recheck-b80fc02b')
 PARENT = 'qf-native-supervisor.service'
 CHILD = 'qf-native-dry-fa4f2ad1abc175d95d5e1c42e05223d7.service'
@@ -63,6 +64,29 @@ def decode(raw):
         return out
     return json.loads(raw.decode('utf-8'), object_pairs_hook=pairs,
                       parse_constant=lambda _: need(False, 'nonfinite_json'))
+
+
+def parse_parent_bind_paths(raw):
+    """Only the fixed two-bind v239 terse a(ssbt) contract, no C-escape fallback.
+
+    Frozen paths are plain ASCII. All four tuple fields are checked: absence
+    cannot be ignored and each bind must retain the recursive MS_REC flag.
+    """
+    need(type(raw) is bytes and 0 < len(raw) <= 8192, 'parent_bind_query_shape')
+    row = rb'"(/[A-Za-z0-9._/-]+)" "(/[A-Za-z0-9._/-]+)" false 16384'
+    match = re.fullmatch(rb'a\(ssbt\) 2 ' + row + b' ' + row + b'\n', raw)
+    need(match is not None, 'parent_bind_query_shape')
+    source1, target1, source2, target2 = (value.decode('ascii') for value in match.groups())
+    binds = [(source1, target1, False, 16384), (source2, target2, False, 16384)]
+    need(len(set(binds)) == 2, 'parent_bind_query_duplicate')
+    return binds
+
+
+def parse_parent_tmpfs(raw):
+    """Only the original empty property or one explicit readonly /root mask."""
+    need(type(raw) is bytes and raw in (b'a(ss) 0\n', b'a(ss) 1 "/root" "ro"\n'),
+         'parent_tmpfs_query_shape')
+    return [] if raw == b'a(ss) 0\n' else [('/root', 'ro')]
 
 
 class Files:
@@ -194,6 +218,7 @@ class Host:
         self.spec, self.files, self.cgroup_root = spec, files, Path(cgroup_root)
         self.ledger_floor = 232
         self.ledger_seen = dict(LEDGER_ANCHOR)
+        self._legacy_parent_preimage = None
 
     def ledger(self, exact=False):
         # Reuse the installed R51 authority's *status* branch, not its CLI main:
@@ -259,6 +284,8 @@ class Host:
         return values
 
     def unit(self, name):
+        # v239 show renders a(ssbt) as [unprintable]; do not treat that display
+        # as authority. The fixed typed getter below reads the actual property.
         keys = 'LoadState,ActiveState,SubState,MainPID,ControlPID,ControlGroup,Restart,FragmentPath,DropInPaths,ProtectHome,BindReadOnlyPaths,UMask,LimitCORE'
         rc, out, err = bounded(['/usr/bin/systemctl', 'show', name, '--property=' + keys, '--no-pager'])
         need(rc == 0 and not err, 'unit_query_UNKNOWN')
@@ -267,6 +294,28 @@ class Host:
         d = dict(row.split('=', 1) for row in rows)
         need(len(d) == len(rows), 'unit_query_duplicate')
         return d
+
+    def parent_bind_paths(self):
+        # No caller-controlled unit/object/interface or write method. v239's
+        # CLI --timeout does not bound this getter: retain our outer deadline.
+        rc, out, err = bounded(['/usr/bin/busctl', '--system', 'get-property', 'org.freedesktop.systemd1',
+            '/org/freedesktop/systemd1/unit/qf_2dnative_2dsupervisor_2eservice',
+            'org.freedesktop.systemd1.Service', 'BindReadOnlyPaths'], timeout=6)
+        need(rc == 0 and not err, 'parent_bind_query_UNKNOWN')
+        return parse_parent_bind_paths(out)
+
+    def parent_tmpfs(self):
+        rc, out, err = bounded(['/usr/bin/busctl', '--system', 'get-property', 'org.freedesktop.systemd1',
+            '/org/freedesktop/systemd1/unit/qf_2dnative_2dsupervisor_2eservice',
+            'org.freedesktop.systemd1.Service', 'TemporaryFileSystem'], timeout=6)
+        need(rc == 0 and not err, 'parent_tmpfs_query_UNKNOWN')
+        return parse_parent_tmpfs(out)
+
+    def mount_namespace(self, pid):
+        need(pid == 'self' or (type(pid) is int and pid > 1), 'parent_namespace_query_shape')
+        value = os.readlink(str(Path('/proc') / str(pid) / 'ns/mnt'))
+        need(re.fullmatch(r'mnt:\[[0-9]+\]', value) is not None, 'parent_namespace_query_shape')
+        return value
 
     def proc_raw(self, path, cap=65536):
         fd = os.open(str(path), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -307,10 +356,17 @@ class Host:
                     raw = self.proc_raw(Path('/proc') / str(child) / 'stat', 4096).decode('ascii')
                     fields = raw[raw.rfind(')') + 2:].split()
                     child_birth = self.birth(child)
-                    command = self.proc_raw(Path('/proc') / str(child) / 'cmdline').split(b'\0')[0]
-                    need(int(fields[1]) == pid and command in
-                         (b'/usr/bin/systemctl', b'/usr/sbin/iptables', b'/usr/sbin/ip6tables')
+                    command = self.proc_raw(Path('/proc') / str(child) / 'cmdline')
+                    need(int(fields[1]) == pid and child_birth >= birth
                          and int(fields[19]) == child_birth == self.birth(child), 'parent_member_identity_CHANGED')
+                    allowed = command.split(b'\0', 1)[0] in (
+                        b'/usr/bin/systemctl', b'/usr/sbin/iptables', b'/usr/sbin/ip6tables')
+                    # fork-before-exec can still expose the parent's full argv;
+                    # exit_mm can empty it before cgroup_exit removes the PID.
+                    # These direct, birth-bound children are never accepted as
+                    # steady state: all extras still have to disappear below.
+                    need(allowed or not command or command == self.proc_raw(
+                        Path('/proc') / str(pid) / 'cmdline'), 'parent_member_identity_CHANGED')
                 except FileNotFoundError:
                     # A child that exited mid-read is never accepted as stable.
                     need(self.birth(pid) == birth, 'process_identity_CHANGED')
@@ -384,21 +440,41 @@ class Host:
              'parent_caps_not_exact_YET_OR_UNKNOWN')
 
     def parent_access(self, pid, unit):
+        born = self.birth(pid)
+        namespace = self.mount_namespace(pid)
+        need(namespace != self.mount_namespace('self'), 'parent_namespace_not_distinct')
+        original = self.spec['units'][PARENT]
+        legacy = (self._legacy_parent_preimage == (pid, born)
+                  and pid == int(original['MainPID']) and born == original['birth'])
         binds = [x.split('=', 1)[1] for x in self.spec['properties'] if x.startswith('BindReadOnlyPaths=')]
         need(unit.get('ProtectHome') == 'tmpfs' and unit.get('UMask') == '0077'
-             and unit.get('LimitCORE') == '0' and len(binds) == 2
-             and sorted(unit.get('BindReadOnlyPaths', '').split()) == sorted(binds), 'parent_access_properties_CHANGED')
+             and unit.get('LimitCORE') == '0' and unit.get('MainPID') == str(pid)
+             and len(binds) == 2, 'parent_access_properties_CHANGED')
+        expected = []
+        for bind in binds:
+            parts = bind.split(':')
+            need(len(parts) == 3 and parts[2] == 'rbind', 'parent_access_properties_CHANGED')
+            expected.append((parts[0], parts[1], False, 16384))
+        need(len(set(expected)) == 2 and sorted(self.parent_bind_paths()) == sorted(expected),
+             'parent_access_properties_CHANGED')
+        need(self.parent_tmpfs() == ([] if legacy else [('/root', 'ro')]),
+             'parent_tmpfs_properties_CHANGED')
         mounts = {}
         for row in self.proc_raw(Path('/proc') / str(pid) / 'mountinfo').decode('ascii').splitlines():
             before, after = row.split(' - ', 1)
             fields, detail = before.split(), after.split()
-            mounts[fields[4]] = (set(fields[5].split(',')), detail[0])
-        need('/root' in mounts and mounts['/root'][1] == 'tmpfs' and 'ro' in mounts['/root'][0], 'parent_home_mount_CHANGED')
-        for bind in binds:
-            target = bind.split(':')[1]
+            mounts[fields[4]] = (set(fields[5].split(',')), detail[0], set(detail[2].split(',')), fields[3], detail[1])
+        mode, other = ('rw', 'ro') if legacy else ('ro', 'rw')
+        need('/root' in mounts and mounts['/root'][1] == 'tmpfs'
+             and mounts['/root'][3:] == ('/', 'tmpfs')
+             and mode in mounts['/root'][0] and other not in mounts['/root'][0]
+             and mode in mounts['/root'][2] and other not in mounts['/root'][2], 'parent_home_mount_CHANGED')
+        for source, target, ignore, flags in expected:
             need(target in mounts and 'ro' in mounts[target][0]
                  and all('ro' in value[0] for path, value in mounts.items() if path.startswith(target + '/')),
                  'parent_readonly_bind_CHANGED')
+        need(self.unit(PARENT) == unit and self.mount_namespace(pid) == namespace
+             and self.birth(pid) == born, 'parent_access_identity_CHANGED')
 
     def immutable(self):
         s, f = self.spec, self.files
@@ -462,10 +538,22 @@ class Host:
         need(self.immutable() == 'UNVERIFIED', 'old_status_preimage_CHANGED')
         self.child()
         p = self.spec['units'][PARENT]
-        self.wait_parent({'pid': int(p['MainPID']), 'birth': p['birth']}, release=self.spec['old_controller_release'])
-        self.parent_caps(int(p['MainPID']))
+        need(self._legacy_parent_preimage is None, 'legacy_parent_preimage_reentry_UNKNOWN')
+        # Before allowing the original writable namespace mask, verify its
+        # original unit bytes and fixed process birth. Source
+        # custody was already read above. No persistent or CLI mode exists.
         self.files.read('/run/systemd/transient/' + PARENT,
                         {'bytes': self.spec['old_unit_bytes'], 'sha256': self.spec['old_unit_sha256']})
+        pid, born = int(p['MainPID']), p['birth']
+        need(self.birth(pid) == born, 'old_parent_preimage_birth_CHANGED')
+        self._legacy_parent_preimage = (pid, born)
+        try:
+            self.wait_parent({'pid': pid, 'birth': born}, release=self.spec['old_controller_release'])
+            self.parent_caps(pid)
+            self.files.read('/run/systemd/transient/' + PARENT,
+                            {'bytes': self.spec['old_unit_bytes'], 'sha256': self.spec['old_unit_sha256']})
+        finally:
+            self._legacy_parent_preimage = None
 
     def stop_once(self, pid, birth):
         need(self.birth(pid) == birth, 'parent_before_stop_CHANGED')

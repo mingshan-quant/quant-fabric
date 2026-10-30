@@ -45,6 +45,8 @@ on:
       - 'tests/test_reader_metadata_four.py'
       - 'tests/test_isolated_view_recheck.py'
       - 'tests/test_r53_native_view_recheck.py'
+      - 'tests/fixtures/r53_systemd239_read407/**'
+      - 'tests/fixtures/r53_systemd239_read408/**'
       - 'tools/r53_native_view_recheck*.py'
       - 'tools/r51_main_cas.py'
       - 'docs/RELEASES/r53-native-view-recheck*'

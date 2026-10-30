@@ -106,6 +106,8 @@ class FixedContract(unittest.TestCase):
     def test_original_service_scope_and_two_binds_retained(self):
         p=REAL['properties'];self.assertIn('MemoryMax=134217728',p);self.assertIn('CPUQuota=25%',p)
         self.assertIn('TasksMax=32',p);self.assertIn('NoNewPrivileges=yes',p);self.assertIn('ProtectHome=tmpfs',p)
+        self.assertIn('TemporaryFileSystem=/root:ro',p)
+        self.assertFalse(any(x.startswith('ReadOnlyPaths=')for x in p))
         self.assertEqual(sum(x.startswith('BindReadOnlyPaths=')for x in p),2)
         self.assertEqual(REAL['units'][M.PARENT]['MainPID'],'3210301')
         self.assertEqual(REAL['units'][M.CHILD]['birth'],173023173)
@@ -234,11 +236,14 @@ class ParentMembers(unittest.TestCase):
         self.extra={k:[self.pid,3210400]for k in self.only}
         self.h.unit=lambda name:{'ActiveState':'active','SubState':'running','MainPID':str(self.pid),
           'ControlPID':'0','ControlGroup':'/system.slice/'+name,'Restart':'no','DropInPaths':''}
-        self.h.birth=lambda pid:self.born if pid==self.pid else 101
+        self.child_born=self.born+1
+        self.parent_cmd=(M.PYTHON+'\0-B\0-m\0executor.freqtrade_native_supervisor\0--supervise-fixed\0').encode()
+        self.h.birth=lambda pid:self.born if pid==self.pid else self.child_born
         self.h.members=lambda name:self.extra
         def raw(path,cap=65536):
-            if path.name=='stat':return ('3210400 (fixture) S '+str(self.pid)+' '+' '.join(['0']*17)+' 101\n').encode()
-            if path.name=='cmdline':return b'/usr/bin/systemctl\0show\0'
+            if path.name=='stat':return ('3210400 (fixture) S '+str(self.pid)+' '+' '.join(['0']*17)+' '+str(self.child_born)+'\n').encode()
+            if path.name=='cmdline':
+                return self.parent_cmd if path.parent.name==str(self.pid) else b'/usr/bin/systemctl\0show\0'
             raise AssertionError(str(path))
         self.h.proc_raw=raw
     def test_original_exact_check_reproduces_legitimate_child_collision(self):
@@ -248,9 +253,73 @@ class ParentMembers(unittest.TestCase):
             self.h.running(M.PARENT,self.pid,self.born,self.only)
     def test_unrecognized_command_is_not_a_transient(self):
         prior=self.h.proc_raw
-        self.h.proc_raw=lambda path,cap=65536:b'/bin/sh\0'if path.name=='cmdline'else prior(path,cap)
+        self.h.proc_raw=lambda path,cap=65536:b'/bin/sh\0'if path.name=='cmdline' and path.parent.name!=str(self.pid) else prior(path,cap)
         with self.assertRaisesRegex(M.Unknown,'parent_member_identity_CHANGED'):
             self.h.running(M.PARENT,self.pid,self.born,self.only)
+    def test_fork_preexec_or_exiting_command_is_only_a_transient(self):
+        prior=self.h.proc_raw
+        for command in (self.parent_cmd,b''):
+            with self.subTest(command=command):
+                self.h.proc_raw=lambda path,cap=65536:command if path.name=='cmdline' and path.parent.name!=str(self.pid) else prior(path,cap)
+                with self.assertRaisesRegex(M.Unknown,'parent_transient_children_YET'):
+                    self.h.running(M.PARENT,self.pid,self.born,self.only)
+    def test_transient_requires_direct_ppid_stable_birth_not_older_than_parent(self):
+        prior=self.h.proc_raw
+        self.child_born=self.born-1
+        with self.assertRaisesRegex(M.Unknown,'parent_member_identity_CHANGED'):
+            self.h.running(M.PARENT,self.pid,self.born,self.only)
+        self.child_born=self.born+1
+        for command in (self.parent_cmd,b''):
+            with self.subTest(command=command):
+                def wrong_ppid(path,cap=65536):
+                    if path.name=='cmdline' and path.parent.name!=str(self.pid):return command
+                    raw=prior(path,cap)
+                    return raw.replace(str(self.pid).encode(),b'999999') if path.name=='stat' else raw
+                self.h.proc_raw=wrong_ppid
+                with self.assertRaisesRegex(M.Unknown,'parent_member_identity_CHANGED'):
+                    self.h.running(M.PARENT,self.pid,self.born,self.only)
+        self.h.proc_raw=prior;birth_calls=[]
+        def changing_birth(pid):
+            if pid==self.pid:return self.born
+            birth_calls.append(pid);return self.child_born+len(birth_calls)-1
+        self.h.birth=changing_birth
+        with self.assertRaisesRegex(M.Unknown,'parent_member_identity_CHANGED'):
+            self.h.running(M.PARENT,self.pid,self.born,self.only)
+    def test_matching_parent_requires_full_cmdline_not_only_python_executable(self):
+        prior=self.h.proc_raw
+        altered=self.parent_cmd.replace(b'--supervise-fixed',b'--different-worker')
+        self.h.proc_raw=lambda path,cap=65536:altered if path.name=='cmdline' and path.parent.name!=str(self.pid) else prior(path,cap)
+        with self.assertRaisesRegex(M.Unknown,'parent_member_identity_CHANGED'):
+            self.h.running(M.PARENT,self.pid,self.born,self.only)
+    def test_fork_or_exit_member_persists_to_bounded_timeout_without_command(self):
+        prior=self.h.proc_raw
+        self.h.new_parent=lambda identity,release=None:self.h.running(M.PARENT,identity['pid'],identity['birth'],self.only)
+        for command in (self.parent_cmd,b''):
+            with self.subTest(command=command):
+                self.h.proc_raw=lambda path,cap=65536:command if path.name=='cmdline' and path.parent.name!=str(self.pid) else prior(path,cap)
+                with patch.object(M,'PARENT_SETTLE_SECONDS',.02),patch.object(M,'bounded')as execute:
+                    with self.assertRaisesRegex(M.Unknown,'parent_transient_children_timeout_UNKNOWN'):
+                        self.h.wait_parent({'pid':self.pid,'birth':self.born})
+                    execute.assert_not_called()
+    def test_single_start_waits_fork_exit_and_known_helper_to_disappear(self):
+        prior=self.h.proc_raw;original_unit=self.h.unit;queries=[];samples=[]
+        def unit(name):
+            queries.append(name)
+            return {'LoadState':'not-found','MainPID':'0','ControlPID':'0'}if len(queries)==1 else original_unit(name)
+        self.h.unit=unit;self.h.child=lambda:None;self.h.stopped_parent=(55,66);self.h.stopped_slot_empty=lambda *a:True
+        def sample(name):
+            samples.append(name);return self.extra if len(samples)<=3 else self.only
+        self.h.members=sample
+        def raw(path,cap=65536):
+            if path.name=='cmdline' and path.parent.name!=str(self.pid):
+                return self.parent_cmd if len(samples)==1 else b'' if len(samples)==2 else b'/usr/bin/systemctl\0show\0'
+            return prior(path,cap)
+        self.h.proc_raw=raw
+        self.h.new_parent=lambda identity,release=None:self.h.running(M.PARENT,identity['pid'],identity['birth'],self.only)
+        with patch.object(M,'bounded',return_value=(0,b'',b''))as execute:
+            identity=self.h.start_once(REAL['new_parent_script'])
+        self.assertEqual(execute.call_count,1);self.assertEqual(len(samples),4)
+        self.assertEqual(identity,{'pid':self.pid,'birth':self.born})
     def test_child_members_remain_exact(self):
         with self.assertRaisesRegex(M.Unknown,'process_identity_CHANGED'):
             self.h.running(M.CHILD,self.pid,self.born,self.only)
@@ -305,20 +374,174 @@ class ParentMembers(unittest.TestCase):
         self.h.members=lambda name:self.only
         self.h.running(M.PARENT,self.pid,self.born,self.only)
 
+class TypedBindContract(unittest.TestCase):
+    def setUp(self):
+        self.h=M.Host(REAL,None)
+        self.binds=[x.split('=',1)[1].split(':') for x in REAL['properties'] if x.startswith('BindReadOnlyPaths=')]
+        self.expected=[(src,dst,False,16384) for src,dst,mode in self.binds]
+        # Synthetic canonical v239 typed data, NOT captured Hub stdout.
+        self.wire=('a(ssbt) 2 '+' '.join('"'+src+'" "'+dst+'" false 16384' for src,dst,mode in self.binds)+'\n').encode()
+    def test_synthetic_canonical_typed_contract_has_all_four_fields(self):
+        self.assertEqual(M.parse_parent_bind_paths(self.wire),self.expected)
+        reverse=('a(ssbt) 2 '+' '.join('"'+src+'" "'+dst+'" false 16384' for src,dst,mode in reversed(self.binds))+'\n').encode()
+        self.assertEqual(M.parse_parent_bind_paths(reverse),list(reversed(self.expected)))
+    def test_signature_count_ignore_flags_escapes_or_tail_refuse(self):
+        for raw in (self.wire.replace(b'a(ssbt)',b'a(ssbu)'),self.wire.replace(b' 2 ',b' 1 ',1),
+          self.wire.replace(b'false',b'true',1),self.wire.replace(b'16384',b'0',1),
+          self.wire.replace(b'16384',b'16385',1),self.wire.replace(b'16384',b'0x4000',1),
+          self.wire.replace(b'"/root/',b'"\\x2froot/',1),self.wire[:-1],self.wire+b'EXTRA\n',
+          b'a(ssbt) 0\n',b'BindReadOnlyPaths=[unprintable]\n',b'x'*8193):
+            with self.subTest(raw=raw):
+                with self.assertRaisesRegex(M.Unknown,'parent_bind_query_shape'):
+                    M.parse_parent_bind_paths(raw)
+    def test_duplicate_typed_tuple_refuses(self):
+        src,dst,_=self.binds[0]
+        duplicate=('a(ssbt) 2 '+' '.join(['"'+src+'" "'+dst+'" false 16384']*2)+'\n').encode()
+        with self.assertRaisesRegex(M.Unknown,'parent_bind_query_duplicate'):
+            M.parse_parent_bind_paths(duplicate)
+    def test_fixed_getter_is_readonly_and_outer_bounded(self):
+        with patch.object(M,'bounded',return_value=(0,self.wire,b''))as query:
+            self.assertEqual(self.h.parent_bind_paths(),self.expected)
+        query.assert_called_once_with(['/usr/bin/busctl','--system','get-property','org.freedesktop.systemd1',
+          '/org/freedesktop/systemd1/unit/qf_2dnative_2dsupervisor_2eservice',
+          'org.freedesktop.systemd1.Service','BindReadOnlyPaths'],timeout=6)
+    def test_getter_failure_or_even_warning_stderr_is_unknown(self):
+        for result in ((1,self.wire,b''),(0,self.wire,b'WARNING')):
+            with self.subTest(result=result),patch.object(M,'bounded',return_value=result):
+                with self.assertRaisesRegex(M.Unknown,'parent_bind_query_UNKNOWN'):
+                    self.h.parent_bind_paths()
+    def test_show_duplicate_still_refused_and_original_query_preserved(self):
+        with patch.object(M,'bounded',return_value=(0,b'ActiveState=active\nActiveState=active\n',b''))as query:
+            with self.assertRaisesRegex(M.Unknown,'unit_query_duplicate'):self.h.unit(M.PARENT)
+        self.assertIn('BindReadOnlyPaths',query.call_args.args[0][3])
+    def test_unprintable_display_is_not_authority_and_needs_typed_read(self):
+        unit={'ProtectHome':'tmpfs','UMask':'0077','LimitCORE':'0','BindReadOnlyPaths':'[unprintable]','MainPID':'42'}
+        rows=['10 1 0:1 / /root ro,nosuid - tmpfs tmpfs ro']
+        rows += [str(11+i)+' 10 0:2 / '+dst+' ro,nosuid - ext4 /dev/vda1 rw'for i,(src,dst,mode)in enumerate(self.binds)]
+        self.h.proc_raw=lambda path,cap=65536:('\n'.join(rows)+'\n').encode()
+        self.h.birth=lambda pid:123
+        self.h.mount_namespace=lambda pid:'mnt:[1]'if pid=='self'else'mnt:[2]'
+        self.h.parent_tmpfs=lambda:[('/root','ro')]
+        self.h.unit=lambda name:unit
+        with patch.object(self.h,'parent_bind_paths',create=True,return_value=self.expected)as actual:
+            self.h.parent_access(42,unit)
+        actual.assert_called_once_with()
+
+class Read407Originals(unittest.TestCase):
+    def setUp(self):
+        self.directory=HERE/'tests/fixtures/r53_systemd239_read407'
+        self.origin=json.loads((self.directory/'ORIGIN.json').read_bytes())
+        self.h=M.Host(REAL,None)
+    def raw(self,name):
+        raw=(self.directory/name).read_bytes();pin=self.origin['raw_files'][name]
+        self.assertEqual(len(raw),pin['bytes']);self.assertEqual(hashlib.sha256(raw).hexdigest(),pin['sha256'])
+        return raw
+    def test_immutable_capture_provenance_and_raw_byte_pins(self):
+        for name in self.origin['raw_files']:self.raw(name)
+        self.assertEqual(hashlib.sha256((self.directory/'CUSTODY.json').read_bytes()).hexdigest(),self.origin['source_custody_sha256'])
+        self.assertEqual(self.origin['source_packet_sha256'],'679643daf5c999ae6e742f21175fda6024997178d9c8480271daa6093d93bf53')
+        self.assertTrue(self.origin['source_collector_python_actual'].startswith('3.6.8 '))
+        self.assertTrue(self.raw('systemd_version.stdout').startswith(b'systemd 239 (239-82.0.4.5.al8.5)\n'))
+        self.assertEqual(self.origin['root_uid'],0);self.assertTrue(self.origin['readonly_capture'])
+    def test_actual_parent_and_child_show_normal_read_path_exact_argv(self):
+        for name,unit,pid in [('parent_show',M.PARENT,'3210301'),('child_show',M.CHILD,'3209920')]:
+            with self.subTest(name=name),patch.object(M,'bounded',return_value=(0,self.raw(name+'.stdout'),self.raw(name+'.stderr')))as query:
+                result=self.h.unit(unit)
+            query.assert_called_once_with(self.origin['commands'][name]['argv'])
+            self.assertEqual(result['MainPID'],pid);self.assertEqual(result['ActiveState'],'active')
+            self.assertEqual(result['BindReadOnlyPaths'],'[unprintable]')
+    def test_actual_typed_getter_normal_read_path_exact_argv_and_all_fields(self):
+        with patch.object(M,'bounded',return_value=(0,self.raw('parent_typed_bind.stdout'),self.raw('parent_typed_bind.stderr')))as query:
+            result=self.h.parent_bind_paths()
+        query.assert_called_once_with(self.origin['commands']['parent_typed_bind']['argv'],timeout=6)
+        expected=[tuple(x.split('=',1)[1].split(':')[:2])+(False,16384)for x in REAL['properties']if x.startswith('BindReadOnlyPaths=')]
+        self.assertEqual(result,expected)
+    def test_actual_original_mask_is_rw_while_both_whitelisted_targets_are_ro(self):
+        rows={row.split(' - ',1)[0].split()[4]:row for row in self.raw('parent.mountinfo').decode('ascii').splitlines()}
+        self.assertIn(' / /root rw,',rows['/root']);self.assertIn(' - tmpfs tmpfs rw',rows['/root'])
+        for bind in REAL['properties']:
+            if bind.startswith('BindReadOnlyPaths='):
+                self.assertIn('ro',rows[bind.split(':')[1]].split(' - ',1)[0].split()[5].split(','))
+        self.assertEqual(len(self.raw('parent.mountinfo')),6877)
+        self.assertLess(len(self.raw('parent.mountinfo')),65536)
+    def test_new_parent_strict_access_does_not_accept_original_rw_mask(self):
+        unit=dict(row.split('=',1)for row in self.raw('parent_show.stdout').decode('ascii').splitlines())
+        self.h.proc_raw=lambda path,cap=65536:self.raw('parent.mountinfo')
+        self.h.birth=lambda pid:REAL['units'][M.PARENT]['birth']
+        self.h.mount_namespace=lambda pid:'mnt:[1]'if pid=='self'else'mnt:[2]'
+        self.h.parent_tmpfs=lambda:[('/root','ro')]  # Hypothetical new config; old kernel mask still must fail.
+        self.h.unit=lambda name:unit
+        with patch.object(M,'bounded',return_value=(0,self.raw('parent_typed_bind.stdout'),self.raw('parent_typed_bind.stderr'))):
+            with self.assertRaisesRegex(M.Unknown,'parent_home_mount_CHANGED'):
+                self.h.parent_access(3210301,unit)
+
+class Read408Originals(unittest.TestCase):
+    def setUp(self):
+        self.directory=HERE/'tests/fixtures/r53_systemd239_read408'
+        self.origin=json.loads((self.directory/'ORIGIN.json').read_bytes())
+        self.h=M.Host(REAL,None)
+    def raw(self,name):
+        raw=(self.directory/name).read_bytes();pin=self.origin['raw_files'][name]
+        self.assertEqual(len(raw),pin['bytes']);self.assertEqual(hashlib.sha256(raw).hexdigest(),pin['sha256'])
+        return raw
+    def test_all_raw_and_custody_pins_are_unchanged(self):
+        for name in self.origin['raw_files']:self.raw(name)
+        for name,key in [('CUSTODY.json','source_custody'),('CUSTODY_TIMING_CORRECTION.json','source_custody_timing_correction')]:
+            self.assertEqual(B.pin((self.directory/name).read_bytes()),self.origin[key])
+        self.assertEqual(self.origin['source_packet'],{'bytes':20399,'sha256':'2fd501a3da02de54f952060f369cb6320b48697b47d9fc64f250729950c2e795'})
+        self.assertEqual(self.origin['actual_parent_pid'],3210301);self.assertTrue(self.origin['readonly_capture'])
+    def test_actual_tmpfs_getter_normal_read_path_empty_original_property(self):
+        with patch.object(M,'bounded',return_value=(0,self.raw('parent_typed_tmpfs.stdout'),self.raw('parent_typed_tmpfs.stderr')))as query:
+            self.assertEqual(self.h.parent_tmpfs(),[])
+        query.assert_called_once_with(self.origin['commands']['parent_typed_tmpfs']['argv'],timeout=6)
+    def test_actual_extra_scalar_stop_timeout_and_unprintable_are_original(self):
+        fields=dict(row.split('=',1)for row in self.raw('parent_extra.stdout').decode('ascii').splitlines())
+        self.assertEqual(fields['MainPID'],'3210301');self.assertEqual(fields['TimeoutStopUSec'],'1min 30s')
+        self.assertEqual(fields['TemporaryFileSystem'],'[unprintable]');self.assertEqual(fields['ProtectHome'],'tmpfs')
+        self.assertEqual(fields['ReadOnlyPaths'],'');self.assertEqual(self.raw('parent_extra.stderr'),b'')
+    def test_actual_pid_birth_namespace_getters_and_mask_are_distinct_not_MS_PRIVATE(self):
+        self.h.proc_raw=lambda path,cap=65536:self.raw('parent.stat')
+        self.assertEqual(self.h.birth(3210301),REAL['units'][M.PARENT]['birth'])
+        self.assertEqual(self.origin['namespace_before'],self.origin['namespace_after'])
+        with patch.object(M.os,'readlink',side_effect=lambda path:self.origin['namespace_before'][path]):
+            parent=self.h.mount_namespace(3210301);host=self.h.mount_namespace('self')
+        self.assertNotEqual(parent,host)
+        parent_rows=self.raw('parent.mountinfo').decode('ascii').splitlines()
+        host_rows=self.raw('host.mountinfo').decode('ascii').splitlines()
+        root=next(row for row in parent_rows if row.split(' - ',1)[0].split()[4]=='/root')
+        self.assertIn('shared:407',root);self.assertIn(' - tmpfs tmpfs rw',root)
+        self.assertFalse(any(row.split(' - ',1)[0].split()[4]=='/root'for row in host_rows))
+        self.assertEqual(self.raw('parent.mountinfo'),(HERE/'tests/fixtures/r53_systemd239_read407/parent.mountinfo').read_bytes())
+
 class ParentAccess(unittest.TestCase):
     def setUp(self):
         self.h=M.Host(REAL,None)
         self.binds=[p.split('=',1)[1]for p in REAL['properties']if p.startswith('BindReadOnlyPaths=')]
-        self.unit={'ProtectHome':'tmpfs','UMask':'0077','LimitCORE':'0','BindReadOnlyPaths':' '.join(self.binds)}
+        self.unit={'ProtectHome':'tmpfs','UMask':'0077','LimitCORE':'0','MainPID':'42'}
+        self.typed=[(b.split(':')[0],b.split(':')[1],False,16384)for b in self.binds]
+        self.h.parent_bind_paths=lambda:self.typed
+        self.h.birth=lambda pid:123
+        self.h.mount_namespace=lambda pid:'mnt:[1]'if pid=='self'else'mnt:[2]'
+        self.h.parent_tmpfs=lambda:[('/root','ro')]
+        self.h.unit=lambda name:self.unit
         self.rows=['10 1 0:1 / /root ro,nosuid - tmpfs tmpfs ro']
         self.rows += [str(11+i)+' 10 0:2 / '+b.split(':')[1]+' ro,nosuid - ext4 /dev/vda1 rw'for i,b in enumerate(self.binds)]
         self.h.proc_raw=lambda path,cap=65536:('\n'.join(self.rows)+'\n').encode()
-    def test_actual_unit_properties_and_mounts_read_back(self):self.h.parent_access(42,self.unit)
+    def test_injected_scalar_typed_bind_and_mount_contract(self):self.h.parent_access(42,self.unit)
     def test_any_missing_property_or_bind_refuses(self):
         for key in self.unit:
             with self.subTest(key=key):
                 bad=dict(self.unit);bad.pop(key)
                 with self.assertRaisesRegex(M.Unknown,'access_properties'):self.h.parent_access(42,bad)
+    def test_missing_duplicate_altered_or_nonrecursive_typed_binds_refuse(self):
+        original=list(self.typed)
+        for wrong in ([],original[:1],[original[0],original[0]],
+          [('/root/OTHER',*original[0][1:]),original[1]],
+          [(*original[0][:2],True,16384),original[1]],
+          [(*original[0][:3],0),original[1]]):
+            with self.subTest(wrong=wrong):
+                self.typed=wrong
+                with self.assertRaisesRegex(M.Unknown,'access_properties'):self.h.parent_access(42,self.unit)
     def test_writable_bind_hidden_home_or_writable_submount_refuses(self):
         original=list(self.rows)
         for rows,reason in (([original[0].replace('tmpfs','ext4')]+original[1:],'home_mount'),
@@ -326,6 +549,122 @@ class ParentAccess(unittest.TestCase):
           (original+['99 11 0:3 / '+self.binds[1].split(':')[1]+'/child rw - ext4 /dev/vdb rw'],'readonly_bind')):
             self.rows=rows
             with self.assertRaisesRegex(M.Unknown,reason):self.h.parent_access(42,self.unit)
+    def test_root_mount_and_superblock_must_both_remain_readonly(self):
+        original=list(self.rows)
+        for first in (original[0].replace(' ro,nosuid ',' rw,nosuid '),
+          original[0].replace(' tmpfs ro',' tmpfs rw'),original[0].replace(' / /root ',' /OTHER /root ')):
+            self.rows=[first]+original[1:]
+            with self.assertRaisesRegex(M.Unknown,'home_mount'):self.h.parent_access(42,self.unit)
+    def test_missing_tmpfs_or_same_namespace_or_identity_change_refuses(self):
+        self.h.parent_tmpfs=lambda:[]
+        with self.assertRaisesRegex(M.Unknown,'tmpfs_properties'):self.h.parent_access(42,self.unit)
+        self.h.parent_tmpfs=lambda:[('/root','ro')]
+        self.h.mount_namespace=lambda pid:'mnt:[1]'
+        with self.assertRaisesRegex(M.Unknown,'namespace_not_distinct'):self.h.parent_access(42,self.unit)
+        self.h.mount_namespace=lambda pid:'mnt:[1]'if pid=='self'else'mnt:[2]'
+        self.h.unit=lambda name:{**self.unit,'MainPID':'43'}
+        with self.assertRaisesRegex(M.Unknown,'access_identity'):self.h.parent_access(42,self.unit)
+
+class TemporaryMaskContract(unittest.TestCase):
+    def test_only_empty_original_or_single_root_ro_typed_property(self):
+        self.assertEqual(M.parse_parent_tmpfs(b'a(ss) 0\n'),[])
+        self.assertEqual(M.parse_parent_tmpfs(b'a(ss) 1 "/root" "ro"\n'),[('/root','ro')])
+        for raw in (b'a(ss) 1 "/root" "rw"\n',b'a(ss) 1 "/home" "ro"\n',
+          b'a(ss) 1 "/root" "ro,mode=0700"\n',b'a(ss) 2 "/root" "ro" "/home" "ro"\n',
+          b'a(s) 1 "/root"\n',b'a(ss) 1 "/root" "ro"\nEXTRA',b'a(ss) 1 /root ro\n'):
+            with self.subTest(raw=raw),self.assertRaisesRegex(M.Unknown,'tmpfs_query_shape'):
+                M.parse_parent_tmpfs(raw)
+    def test_fixed_tmpfs_getter_has_no_override_and_keeps_outer_deadline(self):
+        h=M.Host(REAL,None)
+        with patch.object(M,'bounded',return_value=(0,b'a(ss) 1 "/root" "ro"\n',b''))as query:
+            self.assertEqual(h.parent_tmpfs(),[('/root','ro')])
+        query.assert_called_once_with(['/usr/bin/busctl','--system','get-property','org.freedesktop.systemd1',
+          '/org/freedesktop/systemd1/unit/qf_2dnative_2dsupervisor_2eservice',
+          'org.freedesktop.systemd1.Service','TemporaryFileSystem'],timeout=6)
+        for response in ((1,b'a(ss) 0\n',b''),(0,b'a(ss) 0\n',b'WARNING')):
+            with patch.object(M,'bounded',return_value=response),self.assertRaisesRegex(M.Unknown,'tmpfs_query_UNKNOWN'):
+                h.parent_tmpfs()
+
+class LegacyMaskPreimage(unittest.TestCase):
+    """Real READ407 property/mount bytes; other authorization boundaries injected.
+
+    This verifies legacy-window ordering, not a real Root or adoption operation.
+    """
+    def setUp(self):
+        self.h=M.Host(REAL,None);self.pid=int(REAL['units'][M.PARENT]['MainPID']);self.born=REAL['units'][M.PARENT]['birth']
+        d=HERE/'tests/fixtures/r53_systemd239_read407'
+        self.unit=dict(row.split('=',1)for row in(d/'parent_show.stdout').read_text().splitlines())
+        self.mounts=(d/'parent.mountinfo').read_bytes();self.binds=M.parse_parent_bind_paths((d/'parent_typed_bind.stdout').read_bytes())
+        self.calls=[];self.fail=None;owner=self
+        class Files:
+            def read(self,path,pin,**kwargs):
+                owner.calls.append('unit_hash')
+                owner.assertEqual(path,'/run/systemd/transient/'+M.PARENT)
+                owner.assertEqual(pin,{'bytes':REAL['old_unit_bytes'],'sha256':REAL['old_unit_sha256']})
+                if owner.fail=='unit':raise M.Unknown('fixture_unit_hash_CHANGED')
+                return b'SYNTHETIC_PIN_BOUNDARY_NOT_ORIGINAL_UNIT_BYTES'
+        self.h.files=Files()
+        self.h.identity=lambda:self.calls.append('ECS_identity')
+        self.h.ledger=lambda exact=False:self.calls.append('legal_Main')
+        def sources():
+            self.calls.append('original_sources')
+            if self.fail=='source':raise M.Unknown('fixture_original_source_CHANGED')
+        self.h.original_sources=sources;self.h.immutable=lambda:'UNVERIFIED';self.h.child=lambda:self.calls.append('unchanged_bot')
+        self.h.parent_caps=lambda pid:self.calls.append('caps')
+        self.h.birth=lambda pid:self.born if pid==self.pid else self.born+1
+        d408=HERE/'tests/fixtures/r53_systemd239_read408'
+        namespaces=json.loads((d408/'ORIGIN.json').read_bytes())['namespace_before']
+        self.h.mount_namespace=lambda pid:namespaces['/proc/'+str(pid)+'/ns/mnt']if pid in ('self',self.pid)else'mnt:[SYNTHETIC_NEW_PID]'
+        self.h.parent_bind_paths=lambda:self.binds
+        self.h.parent_tmpfs=lambda:M.parse_parent_tmpfs((d408/'parent_typed_tmpfs.stdout').read_bytes())
+        self.h.unit=lambda name:self.unit;self.h.proc_raw=lambda path,cap=65536:self.mounts
+        def wait(identity,release=None):
+            self.calls.append('legacy_access')
+            self.assertEqual(identity,{'pid':self.pid,'birth':self.born})
+            self.assertEqual(release,REAL['old_controller_release'])
+            self.assertEqual(self.h._legacy_parent_preimage,(self.pid,self.born))
+            self.h.parent_access(self.pid,self.unit)
+        self.h.wait_parent=wait
+    def test_original_unit_and_source_checked_before_legacy_rw_and_window_clears(self):
+        self.h.old_preimage(exact_ledger=True)
+        self.assertLess(self.calls.index('original_sources'),self.calls.index('unit_hash'))
+        self.assertLess(self.calls.index('unit_hash'),self.calls.index('legacy_access'))
+        self.assertEqual(self.calls.count('unit_hash'),2)
+        self.assertIsNone(self.h._legacy_parent_preimage)
+    def test_same_original_pid_with_unit_or_source_drift_never_opens_window(self):
+        for failure in ('unit','source'):
+            with self.subTest(failure=failure):
+                self.fail=failure;self.calls=[]
+                with self.assertRaises(M.Unknown):self.h.old_preimage()
+                self.assertNotIn('legacy_access',self.calls);self.assertIsNone(self.h._legacy_parent_preimage)
+    def test_original_pid_with_changed_birth_or_failed_wait_cannot_leave_window(self):
+        self.h.birth=lambda pid:self.born+1
+        with self.assertRaisesRegex(M.Unknown,'preimage_birth'):self.h.old_preimage()
+        self.assertIsNone(self.h._legacy_parent_preimage)
+        self.h.birth=lambda pid:self.born
+        self.h.wait_parent=lambda *a,**k:(_ for _ in()).throw(M.Unknown('fixture_wait_UNKNOWN'))
+        with self.assertRaisesRegex(M.Unknown,'fixture_wait'):self.h.old_preimage()
+        self.assertIsNone(self.h._legacy_parent_preimage)
+    def test_new_pid_cannot_use_original_window_even_while_it_is_open(self):
+        self.h._legacy_parent_preimage=(self.pid,self.born)
+        self.h.parent_tmpfs=lambda:[('/root','ro')]
+        with self.assertRaisesRegex(M.Unknown,'home_mount'):
+            self.h.parent_access(424242,{**self.unit,'MainPID':'424242'})
+        self.h._legacy_parent_preimage=None
+    def test_rollback_old_code_new_pid_still_requires_strict_ro_mask(self):
+        self.h.parent_tmpfs=lambda:[('/root','ro')]
+        unit={**self.unit,'MainPID':'424242'}
+        self.h.running=lambda *a,**k:unit
+        command=b'\0'.join(x.encode()for x in(M.PYTHON,'-B','-m','executor.freqtrade_native_supervisor','--supervise-fixed'))+b'\0'
+        env={**M.CLEAN,'PYTHONDONTWRITEBYTECODE':'1','PYTHONPATH':REAL['old_controller_release']}
+        def raw(path,cap=65536):
+            if path.name=='cmdline':return command
+            if path.name=='environ':return b'\0'.join(k.encode()+b'='+v.encode()for k,v in env.items())+b'\0'
+            return self.mounts
+        self.h.proc_raw=raw
+        with self.assertRaisesRegex(M.Unknown,'home_mount'):
+            self.h.new_parent({'pid':424242,'birth':self.born+1},release=REAL['old_controller_release'])
+        self.assertIsNone(self.h._legacy_parent_preimage)
 
 class LedgerContract(Fixture):
     def setUp(self):

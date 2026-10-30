@@ -274,6 +274,7 @@
     "TasksMax=32",
     "NoNewPrivileges=yes",
     "ProtectHome=tmpfs",
+    "TemporaryFileSystem=/root:ro",
     "BindReadOnlyPaths=/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/R44_PREPARE_TEST_ONCE_e1a8e484876a0c35147989d41d267f6c1ba29eb913fdd42ff210cd3dc5e86c14/NATIVE_PROFILE.json:/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/R44_PREPARE_TEST_ONCE_e1a8e484876a0c35147989d41d267f6c1ba29eb913fdd42ff210cd3dc5e86c14/NATIVE_PROFILE.json:rbind",
     "BindReadOnlyPaths=/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/R44_7EF_EXACT_CHILD_STOP_UNRECONCILED_ONCE:/root/qf-r19-owned-v2-modulefacts-forward-20261021-r1/R44_7EF_EXACT_CHILD_STOP_UNRECONCILED_ONCE:rbind",
     "LimitCORE=0",

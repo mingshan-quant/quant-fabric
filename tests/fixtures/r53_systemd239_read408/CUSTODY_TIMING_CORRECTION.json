@@ -1,0 +1,7 @@
+{
+  "schema": "qf.r53.read408.custody-timing-correction.v1",
+  "corrects": "CUSTODY.json disconnection_observed_utc and reconnect_clicked_utc were approximate UI sequence estimates, not clock-instrumented event times; do not treat 05:03Z or 05:04Z as measured times",
+  "verified_bounds": "Both prior Root tabs were observed disconnected and same-instance login was clicked before local clock tool observation 2026-10-30 05:04:34 UTC. Connected cloud-hub-01 root prompt and full exact command were observed before packet start 2026-10-30T05:05:09.005947+00:00. Exact disconnect and login click timestamps UNKNOWN.",
+  "mount_interpretation": "Distinct mount namespace inode values are observed before/after. This does not assert private mount propagation; parent mountinfo /root has shared:407 and bind entries shared:408/master:1 and shared:409/master:1.",
+  "saved_mac_utc": "2026-10-30T05:07:19.949730+00:00"
+}
