@@ -20,9 +20,9 @@ import l0_run_files_v1 as F
 
 VERSION = "R41-original-loop-L0-v1"
 LIMITS = {"wall_seconds": 300, "cpu_seconds": 400}
-RUNNER_SHA256 = '5bb494c3891511ca26bf1ec632f988729245c731f039a7c41ddf19edd6830f73'
-DOWNSTREAM_SELECTOR_SHA256 = 'd868d618202e50b8c00670980deb5ee96048a622d2e68ad05a404fbcea71d418'
-PAIR_SELECTOR_SHA256 = '847a2d5e0b8db74d7ebc011a04b0853d2bafa0911f3777bd3da68d4e3e24ef38'
+RUNNER_SHA256 = "cae78f9a7cebfad9d7ee16b7824e678fdb018f261ce404180302984d5a3e826c"
+DOWNSTREAM_SELECTOR_SHA256 = 'f2b0f64d8a8ffdc5e940c52fba06edf0013917fc86b88ea85548940f7f2f3b52'
+PAIR_SELECTOR_SHA256 = 'a2e6028b3336fb8b1efed65aed79903a796208d89809a7b5179235c1dd4a3462'
 DATA = {
     "BTC/USDT:USDT": (725101, "fa4c7658a976515cc5bed023d5d5329942544e0f1a93e47ea3f54065d2e346c5"),
     "ETH/USDT:USDT": (717342, "892cb5401c5d6605ee71a53852d981bec8065472525001a5e34c0a129266bc95"),
@@ -58,25 +58,23 @@ def _inputs(plan):
 
 def _runtime(python):
     """One bounded metadata probe of the already installed FT interpreter."""
-    if os.name != "nt" and (sys.platform != "linux" or os.environ.get("QF_LOCAL_RESEARCH_ONLY") != "1"):
-        raise ValueError("l0_linux_arm64_runtime_not_verified")
+    if os.name != "nt":
+        raise ValueError("l0_windows_runtime_not_verified")
     import psutil
-    code = ("import json,sys,psutil,freqtrade,platform;"
+    code = ("import json,sys,psutil,freqtrade;"
             "print(json.dumps({'version':freqtrade.__version__,'executable':sys.executable,"
-            "'base_executable':sys._base_executable,'actual_executable':psutil.Process().exe(),'machine':platform.machine(),'system':platform.system()}))")
+            "'base_executable':sys._base_executable,'actual_executable':psutil.Process().exe()}))")
     probe = subprocess.run([python, "-c", code], capture_output=True, timeout=8,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if probe.returncode != 0 or len(probe.stdout) > 4096:
         raise ValueError("l0_ft_metadata_probe_failed")
     value = json.loads(probe.stdout)
-    if (os.name != "nt" and (value.get("system") != "Linux" or value.get("machine") not in {"aarch64", "arm64"})):
-        raise ValueError("l0_linux_arm64_runtime_not_verified")
     if (value.get("version") != "2026.9"
             or not os.path.samefile(value["executable"], F.FT_LAUNCHER)
             or not os.path.samefile(value["base_executable"], value["actual_executable"])):
         raise ValueError("l0_ft_metadata_identity")
     return {"owner_executable": psutil.Process().exe(),
-            "launcher_executable": value["actual_executable"], "base_executable": value["actual_executable"]}
+            "launcher_executable": python, "base_executable": value["actual_executable"]}
 
 
 def _runner(root):
@@ -503,7 +501,7 @@ def options(root, state, *, basis, rules, sources, seen):
         expected = {row["native_mechanism_pair_key"] for row in previous["proposal"]["candidates"]}
         terminal = {_terminal_pair_key(job)
             for job in state["supply"]["jobs"] if job.get("continuing_plan_id") == last
-            and job.get("status") in {"PACKAGED", "LOCAL_RESULT_READY", "FAILED"}}
+            and job.get("status") in {"PACKAGED", "FAILED"}}
         if not expected <= terminal:
             raise ValueError("l0_current_plan_not_terminal")
         if pointer.get("last_closed_plan") != last:

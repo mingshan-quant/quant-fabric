@@ -3,6 +3,9 @@ import ast
 import copy
 import hashlib
 import json
+import importlib
+import re
+from unittest.mock import patch
 from pathlib import Path
 import sys
 import unittest
@@ -87,6 +90,111 @@ class LegacySemanticIdentity(unittest.TestCase):
         self.assertIn("type_ignores=[]", dump)
         self.assertIn("Constant(value=None)", dump)
         self.assertNotIn("type_params", dump)
+
+
+class FrozenScienceScope(unittest.TestCase):
+    def test_cold_and_late_frozen_imports_never_reuse_or_leak_current_modules(self):
+        sys.path.insert(0, str(ROOT/'tests'))
+        try:
+            import r53_fixed_science_fixture as fixed
+        finally:
+            sys.path.pop(0)
+        current = {name: importlib.import_module(name) for name in ('feedback_state', 'pack_new')}
+        stable = {name: sys.modules[name] for name in ('json', 'unittest', 'pathlib')}
+        prior_cache = fixed._modules
+        prior_path = list(sys.path)
+        fixed._modules = None
+        try:
+            with fixed.scientific_import_scope():
+                source = fixed.root()
+                for name, original in current.items():
+                    loaded = importlib.import_module(name)
+                    self.assertIsNot(loaded, original)
+                    self.assertTrue(Path(loaded.__file__).resolve().is_relative_to(source))
+                sys.modules['qf_fixed_scope_alias'] = sys.modules['pack_new']
+                fractions = importlib.import_module('fractions')
+            for name, original in current.items():
+                self.assertIs(sys.modules[name], original)
+            for name, original in stable.items():
+                self.assertIs(sys.modules[name], original)
+            self.assertIs(sys.modules['fractions'], fractions)
+            self.assertNotIn('qf_fixed_scope_alias', sys.modules)
+            self.assertEqual(sys.path, prior_path)
+            # Exceptions must restore entry objects exactly as normal exit does.
+            with self.assertRaisesRegex(RuntimeError, 'scope-original-error'):
+                with fixed.scientific_import_scope():
+                    importlib.import_module('feedback_state')
+                    raise RuntimeError('scope-original-error')
+            self.assertIs(sys.modules['feedback_state'], current['feedback_state'])
+            self.assertIs(sys.modules['pack_new'], current['pack_new'])
+        finally:
+            fixed._modules = prior_cache
+
+    def test_symlink_source_root_cleans_frozen_alias_and_restores_current_objects(self):
+        import tempfile
+        import types
+        sys.path.insert(0, str(ROOT/'tests'))
+        try:
+            import r53_fixed_science_fixture as fixed
+        finally:
+            sys.path.pop(0)
+        name = 'qf_r53_controlled_frozen_alias_probe'
+        self.assertNotIn(name, sys.modules)
+        current = sys.modules['supply_core']
+        stdlib_json = sys.modules['json']
+        before_path = list(sys.path)
+        with tempfile.TemporaryDirectory(prefix='r53-scope-alias-') as td:
+            top = Path(td).resolve()
+            source = top/'source'
+            (source/'core/producer').mkdir(parents=True)
+            (source/'producer').mkdir()
+            # Name isolation is metadata only; no synthetic/product module runs.
+            (source/'core/producer/supply_core.py').touch()
+            alias = top/'source-alias'
+            alias.symlink_to(source, target_is_directory=True)
+            module = types.ModuleType(name)
+            module.__file__ = str(alias/'core/producer/not_executed.py')
+            try:
+                with fixed._scientific_module_scope(alias):
+                    self.assertNotIn('supply_core', sys.modules)
+                    sys.modules[name] = module
+                self.assertNotIn(name, sys.modules)
+                self.assertIs(sys.modules['supply_core'], current)
+                self.assertIs(sys.modules['json'], stdlib_json)
+                self.assertEqual(sys.path, before_path)
+            finally:
+                sys.modules.pop(name, None)
+
+    def test_absent_current_late_import_is_removed_without_clearing_stdlib(self):
+        sys.path.insert(0, str(ROOT/'tests'))
+        try:
+            import r53_fixed_science_fixture as fixed
+        finally:
+            sys.path.pop(0)
+        previous = {name: sys.modules.pop(name, None) for name in ('feedback_state','pack_new')}
+        stdlib_json = sys.modules['json']
+        try:
+            with fixed.scientific_import_scope():
+                for name in previous:
+                    loaded = importlib.import_module(name)
+                    self.assertTrue(Path(loaded.__file__).resolve().is_relative_to(fixed.root()))
+            for name in previous:
+                self.assertNotIn(name, sys.modules)
+            self.assertIs(sys.modules['json'], stdlib_json)
+        finally:
+            for name, value in previous.items():
+                if value is not None:
+                    sys.modules[name] = value
+
+
+class FrozenScienceCI(unittest.TestCase):
+    def test_history_jobs_have_full_objects_and_fixture_edits_trigger_ci(self):
+        workflow = (ROOT/'.github/workflows/research-interface-v1.yml').read_text()
+        for job in ('paired-context','l0-refinement','l0-downstream','isolated-contract'):
+            section = re.search(r'(?ms)^  '+job+r':\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)', workflow).group(1)
+            checkout = section.split('      - name:', 1)[0]
+            self.assertRegex(checkout, r'(?m)^          fetch-depth: 0$')
+        self.assertIn("      - 'tests/r53_fixed_science_fixture.py'", workflow.split('jobs:',1)[0])
 
 
 if __name__ == "__main__":

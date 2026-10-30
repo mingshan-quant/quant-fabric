@@ -155,7 +155,6 @@ def semantic_hash(text):
     from semantic_ast_v1 import semantic_hash as legacy_semantic_hash
     return legacy_semantic_hash(text)
 
-
 def render(row, param):
     fam = family(row["param_id"])
     cls = "QFThin" + param
@@ -398,10 +397,28 @@ def _finish_intent(root, state):
     intent = supply.get("pending_batch")
     if not intent:
         return
+    held_cost = None
     for c in intent["batch"]["candidates"]:
         if c.get("cost_context"):
             import cost_application_runtime_v1 as Cost
-            text = Cost.emit(root, c)
+            try:
+                text = Cost.emit(root, c)
+            except Cost.OriginalSourceUnavailable as exc:
+                # Commit only the existing data-only, single-job intent as a
+                # held reservation. Its exact original batch preserves the full
+                # freeze; no execution, result, receipt or context re-key occurs.
+                if (intent["batch"].get("generator") != "COST_ONLY_REEVALUATION_ORIGINAL_WRITER"
+                        or intent["batch"].get("selection_rule") != "EXACT_FROZEN_TARGET_SENSITIVITY_NO_NEW_STRATEGY_NO_OOS"
+                        or len(intent["batch"]["candidates"]) != 1 or len(intent["jobs"]) != 1
+                        or {k:v for k,v in c.items() if k != "cost_freeze"} != intent["jobs"][0]
+                        or c.get("status") != "RESERVED" or c.get("source_protocol") != "ROOT_SEAL_CONTROL_PIN_V3"
+                        or c.get("batch_id") != "B%d" % intent["number"]
+                        or c.get("batch_id") != intent["batch"].get("batch_id")
+                        or any(j["candidate_hash"] == c["candidate_hash"] for j in supply["jobs"])):
+                    raise ValueError("cost_hold_original_intent_required") from exc
+                held_cost = dict(intent["jobs"][0], status="WAIT_HISTORY_BINDING",
+                    cost_wait=Cost.source_wait(exc), observed_at=now())
+                continue
             if digest(text) != c["strategy_sha256"]:
                 raise ValueError("cost_original_strategy_changed")
             continue
@@ -420,7 +437,7 @@ def _finish_intent(root, state):
     known = {j["candidate_hash"] for j in supply["jobs"]}
     for job in intent["jobs"]:
         if job["candidate_hash"] not in known:
-            supply["jobs"].append(job)
+            supply["jobs"].append(held_cost if held_cost is not None else job)
     supply["last_batch"] = intent["batch"]["batch_id"]
     supply.pop("pending_batch")
     save_state(root, state)
@@ -428,23 +445,6 @@ def _finish_intent(root, state):
 def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_continuing=True):
     """Called by original loop; locked intent → frozen batch → original jobs."""
     root = Path(root)
-    history_snapshot = None
-    if (root / 'freeze/incomplete_history_policy.json').exists():
-        import incomplete_history_v1 as Seed
-        history_snapshot = Seed.enabled_snapshot(root)
-    native_context = None
-    native_mode = os.environ.get("QF_LOCAL_RESEARCH_ONLY") == "1" and (root / "freeze/native_input_bootstrap.json").exists()
-    if native_mode:
-        import native_input_v1 as N
-        import input_versions as I
-        N.policy(root)  # Complete original catalogue; never silently skip a missing batch.
-        native_context = I.current(root)
-        if native_context is None:
-            raise ValueError("native_bootstrap_input_not_published")
-    public_pin = None
-    if "QF_PUBLIC_METADATA_SHA256" in os.environ:
-        from runtime_context_v1 import public_input_pin
-        public_pin = public_input_pin(root)
     with lock(root / "state/.core-write.lock"):
         state = state_locked(root)
         _finish_intent(root, state)
@@ -460,20 +460,17 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
             return []
         specs, rules, sources = catalogue(root)
         data = data_identity(root, rules) if identity is None else identity
-        if native_context:
-            rules, data = native_context["rules"], native_context["data_sha256"]
-            specs = [dict(spec, timerange=rules["ranges"]["in_sample"], input_version=native_context["input_version"],
-                          research_purpose="MIGRATION_RETEST", historical_dedup="UNKNOWN", first_discovery_countable=False)
-                     for spec in specs]
-            sources = dict(sources, native_input_manifest=file_hash(native_context["config_path"].parent / "MANIFEST.json"))
         attempted = legacy_attempts(root)
         seen = {j["candidate_hash"] for j in supply["jobs"]}
         oos_seen = None
+        oos_unknown = False
         pair_options = {}
         def untried(catalog):
             options = {}
             for spec in catalog:
                 row, interval, stage = spec["row"], spec["timerange"], spec["stage"]
+                if stage == "OOS" and oos_unknown:
+                    continue
                 if "pair_context_id" in spec or "pair_context_manifest_sha256" in spec:
                     import input_versions as I
                     import historical_research_v1 as H
@@ -525,20 +522,29 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
                            "data_sha256": data, "costs": rules["costs"], "evaluation": rules["keep_rules"],
                            "engine": rules["engine"]["version_expected"], "family": spec["family"]}
                 key = digest(binding)
-                if history_snapshot is not None and Seed.remember_candidate(root, history_snapshot,
-                        key, binding, digest(rules), row, spec.get('continuing_plan_id')):
-                    continue  # Existing semantic result is a durable RETEST ref, never a fresh job/attempt.
                 if key in seen or key in options:
                     continue
                 options[key] = (spec, binding)
             return options
         options = untried(specs)
         validation = False
-        new_input = native_context
-        config_hash = file_hash(native_context["config_path"] if native_context else root / "config/qfthin_bt.json")
-        if not options and not native_mode:
-            oos_seen = attempted_oos_semantics(root, attempted, supply["jobs"], rules["ranges"]["out_of_sample_reserved"])
-            options = untried(keep_validation_options(root, state, rules, data))
+        new_input = None
+        config_hash = file_hash(root / "config/qfthin_bt.json")
+        if not options:
+            try:
+                oos_seen = attempted_oos_semantics(root, attempted, supply["jobs"], rules["ranges"]["out_of_sample_reserved"])
+            except (ValueError, OSError) as exc:
+                # Unavailable/unsupported old syntax is unknown history, never
+                # an empty identity set or a raw-file-hash replacement.
+                oos_unknown = True
+                reason = str(exc)
+                state["oos_semantic_wait"] = {"state":"WAIT_OOS_SEMANTIC_EVIDENCE","source":"UNKNOWN",
+                    "reason":reason if re.fullmatch(r"[A-Za-z0-9_.:-]{1,120}",reason) else "PRIOR_OOS_SEMANTIC_SOURCE_UNAVAILABLE",
+                    "error_type":type(exc).__name__,"checked_at":now(),"next_check_seconds":60,
+                    "release_condition":"restore supported exact prior OOS sources or review the legacy identity protocol"}
+            else:
+                state.pop("oos_semantic_wait", None)
+                options = untried(keep_validation_options(root, state, rules, data))
             validation = bool(options)
             if validation and parent_feedback is None and unresolved_feedback(root):
                 state.update(action="WAITING_FEEDBACK_BINDING", checked_at=now(),
@@ -548,7 +554,7 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
                     waiting_owner="producer.loop.SideWork")
                 save_state(root, state)
                 return []
-        if not options and not native_mode:
+        if not options:
             import input_versions as I
             new_input = I.current(root)
             if new_input:
@@ -568,14 +574,11 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
             if fam not in families:
                 selected.append(key); families.add(fam)
         selected.extend(k for k in ordered if k not in selected)
-        selected = selected[:max(1, min(limit, 4 if os.environ.get("QF_LOCAL_RESEARCH_ONLY") == "1" else 3))]
+        selected = selected[:max(1, min(limit, 3))]
         if not selected:
             try:
-                if native_mode:
-                    historical = []  # Current native development never selects the old holdout/history branch.
-                else:
-                    import history_runtime as H
-                    historical = H.replenish_locked(root, state, parent_feedback=parent_feedback, limit=limit)
+                import history_runtime as H
+                historical = H.replenish_locked(root, state, parent_feedback=parent_feedback, limit=limit)
             except (ValueError, OSError, KeyError, ImportError) as exc:
                 # One invalid historical branch must not stop original I/O or
                 # silently clear its evidence. The existing loop retries later.
@@ -597,10 +600,10 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
                     continuing_specs, continuing_rules, continuing_sources = [], {}, {}
                 if continuing_specs:
                     rules = continuing_rules
-                    data = native_context["data_sha256"] if native_context else data_identity(root, rules)
-                    config_hash = file_hash(native_context["config_path"] if native_context else root / "config/qfthin_bt.json")
+                    data = data_identity(root, rules)
+                    config_hash = file_hash(root / "config/qfthin_bt.json")
                     sources = continuing_sources
-                    validation, new_input = False, native_context
+                    validation, new_input = False, None
                     options = untried(continuing_specs)
                     ordered = sorted(options, key=lambda key: (options[key][0]["family"], key))
                     selected, families = [], set()
@@ -609,7 +612,7 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
                         if fam not in families:
                             selected.append(key); families.add(fam)
                     selected.extend(k for k in ordered if k not in selected)
-                    selected = selected[:max(1, min(limit, 4 if os.environ.get("QF_LOCAL_RESEARCH_ONLY") == "1" else 3))]
+                    selected = selected[:max(1, min(limit, 3))]
             if pending:
                 # A feedback-specific wait is not a factory-wide idle event.
                 # Existing jobs remain owned by the original loop; their RUN
@@ -641,16 +644,13 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
                 "legacy_coordinate_source": spec["legacy_param_id"]}
             lineage = {k: spec[k] for k in ("source_is_item", "source_is_result_sha256",
                        "source_is_candidate_hash", "timed_out_coverage", "input_version",
-                       "continuing_plan_id", "research_purpose", "mechanism_semantic_sha256",
-                       "historical_dedup", "first_discovery_countable") if k in spec}
+                       "continuing_plan_id", "research_purpose", "mechanism_semantic_sha256") if k in spec}
             if key in pair_options:
                 meta = pair_options[key]
                 lineage.update({k: meta["job_fields"][k] for k in
                     ("pair", "pair_context_id", "pair_context_manifest_sha256")})
                 lineage["candidate_identity_key"] = meta["candidate_identity_key"]
             candidate.update(lineage)
-            if public_pin:
-                candidate["public_market_metadata_sha256"] = public_pin
             candidates.append(candidate)
             job = {"item": str(start+offset), "param_id": param, "stage": spec["stage"],
                 "timerange": spec["timerange"], "candidate_hash": key, "batch_id": "B"+str(number),
@@ -660,11 +660,7 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
                 "parent_feedback": parent_feedback, **lineage}
             if key in pair_options:
                 job.update(pair_options[key]["job_fields"])
-            if public_pin:
-                job["public_market_metadata_sha256"] = public_pin
             jobs.append(job)
-        if public_pin:
-            sources = dict(sources, public_egress_manifest=file_hash(root/"freeze/public_egress.json"))
         batch = {"batch_id": "B"+str(number), "declared_before_execution": True,
                  "declared_at_utc": now(), "generator": VERSION, "parent_batch": supply["last_batch"] or "B9",
                  "parent_feedback": parent_feedback, "baseline_sources": sources,
@@ -679,40 +675,6 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
         save_state(root, state)  # durable reservation before any emitted batch
         _finish_intent(root, state)
         return jobs
-
-def claim_job(root, key):
-    """Original ledger CAS: at most one attempt can leave RESERVED for this job."""
-    import uuid
-    with lock(Path(root) / "state/.core-write.lock"):
-        state = state_locked(root)
-        job = next(j for j in state["supply"]["jobs"] if j["candidate_hash"] == key)
-        if job["status"] not in {"RESERVED", "WAIT_HISTORY_BINDING", "WAIT_HISTORY_BUDGET"}:
-            raise BlockingIOError("job_already_claimed")
-        if job["status"] == "WAIT_HISTORY_BUDGET" and job.get("history_wait", {}).get("reason") == "HISTORY_BUDGET_EXHAUSTED":
-            raise BlockingIOError("historical_budget_not_reopened")
-        attempt = job.get("attempt_id")
-        if attempt:
-            proof = job.get("resume_stage_receipt", {})
-            relative = "items/" + job["item"] + "/" + proof.get("tag", "") + ".execution.json"
-            path = Path(root)/relative
-            if (not job.get("historical_version") or job.get("recovery") != "EXACT_EXIT_RECEIPT_SETTLED_NO_RECOMPUTE"
-                    or proof.get("relative") != relative or not re.fullmatch(r"[a-z0-9_]{1,32}", proof.get("tag", ""))
-                    or not path.is_file() or path.is_symlink() or file_hash(path) != proof.get("sha256")
-                    or type(job.get("pid")) is not int or job["pid"] <= 0
-                    or type(job.get("born")) not in (int,float) or not math.isfinite(job["born"]) or job["born"] <= 0
-                    or process_alive(job["pid"], job["born"]) is not False):
-                raise BlockingIOError("job_already_claimed")
-            receipt = load(path, {})
-            if receipt.get("status") != "EXITED" or receipt.get("binding") != proof.get("binding"):
-                raise ValueError("resume_exit_receipt_changed")
-            job["last_resume_receipt"] = job.pop("resume_stage_receipt")
-            job["resume_count"] = int(job.get("resume_count", 0)) + 1
-        if (Path(root)/"items"/job["item"]/"result.json").exists():
-            raise ValueError("unreconciled_result_before_claim")
-        job.update(status="STARTING", attempt_id=attempt or uuid.uuid4().hex, starting_at=now())
-        save_state(root, state)
-        return dict(job)
-
 
 def update_job(root, key, **changes):
     with lock(Path(root) / "state/.core-write.lock"):

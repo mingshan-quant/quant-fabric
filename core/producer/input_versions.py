@@ -22,11 +22,6 @@ FILE_LIMIT = 64 * 1024**2
 PAIR_NAMES = ("BTC_USDT_USDT", "ETH_USDT_USDT", "BNB_USDT_USDT")
 KINDS = ("futures", "mark", "funding_rate")
 NAMES = tuple(p + "-1h-" + k + ".json" for p in PAIR_NAMES for k in KINDS)
-def required_names(plan):
-    """R53 is an explicit BTC-only new input, never an old nine-file restore."""
-    return tuple(S.DATA_NAMES) if plan.get("identity", {}).get("scope") == "R53-native-closed-input-v1" else NAMES
-
-
 SOURCE_PINS = {
     "runner/download_data.ps1": "909cb785d9767afccec53078877e8115ef061771dae16945fef1be305a9aee55",
     "config/qfthin_dl.json": "a9b59e5e7bb93b1485ec51b76858db9c52a743b8054937fb550a3cdfe54bdf13",
@@ -112,23 +107,6 @@ def resolve(root, job=None):
         path = safe(root,str((base/entry["raw_relative_path"]).relative_to(root)))
         if path.stat().st_size != entry["raw_bytes"] or S.file_hash(path) != entry["raw_sha256"]:
             raise ValueError("input_data_changed")
-    if manifest["identity"].get("scope") == "R53-native-closed-input-v1":
-        if set(manifest["identity"]["files"]) != set(S.DATA_NAMES):
-            raise ValueError("native_selected_pair_file_set")
-        public_refs = manifest["identity"].get("native_public_data", {})
-        if type(public_refs) is not dict or "NATIVE_PUBLIC_DATA_RECEIPT.json" not in public_refs or len(public_refs) > 10:
-            raise ValueError("native_public_data_ref")
-        for ref, entry in public_refs.items():
-            if ref != "NATIVE_PUBLIC_DATA_RECEIPT.json" and ref not in {"raw_http/" + n for n in NAMES}:
-                raise ValueError("native_public_data_ref")
-            path = safe(root, str((base / ref).relative_to(root)))
-            if path.stat().st_size != entry["bytes"] or S.file_hash(path) != entry["sha256"]:
-                raise ValueError("native_public_data_changed")
-        for ref, expected in manifest["identity"]["parent_original"]["refs"].items():
-            if ref != "freeze/native_input_bootstrap.json" and not ref.startswith(("original_input/", "freeze/")):
-                raise ValueError("native_parent_ref")
-            if S.file_hash(safe(root, ref)) != expected:
-                raise ValueError("native_parent_changed")
     if job and job.get("timerange") and job["timerange"] != manifest["identity"]["timerange"]:
         raise ValueError("input_job_interval")
     return {"config_path": config, "config": cfg, "rules": rules,
@@ -234,9 +212,6 @@ def current(root):
 
 
 def make_plan(root, at=None, attempt=1):
-    if os.environ.get("QF_LOCAL_RESEARCH_ONLY") == "1" and (Path(root) / "freeze/native_input_bootstrap.json").exists():
-        import native_input_v1 as N
-        return N.make_plan(root, at, attempt)
     at = at or datetime.now(timezone.utc)
     if at.tzinfo is None:
         raise ValueError("input_time_timezone")
@@ -248,18 +223,7 @@ def make_plan(root, at=None, attempt=1):
                 "next_check_utc": (start + timedelta(days=2)).isoformat().replace("+00:00", "Z")}
     timerange = start.strftime("%Y%m%d") + "-" + end.strftime("%Y%m%d")
     sources = {}
-    pins = dict(SOURCE_PINS)
-    if os.environ.get("QF_LOCAL_RESEARCH_ONLY") == "1":
-        if sys.platform != "linux":
-            raise ValueError("native_input_download_requires_linux_arm64_factory")
-        pins.pop("runner/download_data.ps1")
-        # The actual native Python downloader is in the fixed installed source
-        # closure. Freeze its bytes in each new plan; never require/run PS1.
-        native = safe(root, "producer/input_versions.py")
-        if native.resolve() != Path(__file__).resolve():
-            raise ValueError("native_input_downloader_origin")
-        sources["producer/input_versions.py"] = S.file_hash(native)
-    for rel, expected in pins.items():
+    for rel, expected in SOURCE_PINS.items():
         actual = S.file_hash(safe(root, rel))
         if actual != expected:
             raise ValueError("download_source_changed")
@@ -343,35 +307,12 @@ def publish(root, plan, receipt):
     for rel, digest in plan["identity"]["sources"].items():
         if S.file_hash(safe(root, rel)) != digest:
             raise ValueError("download_source_changed")
-    files = {name: validate_data(stage / "futures" / name, name, plan) for name in required_names(plan)}
+    files = {name: validate_data(stage / "futures" / name, name, plan) for name in NAMES}
     identity = dict(plan["identity"], files=files)
-    if identity.get("scope") == "R53-native-closed-input-v1":
-        public_receipt = safe(root, str((stage / "NATIVE_PUBLIC_DATA_RECEIPT.json").relative_to(root)))
-        observed = S.load(public_receipt)
-        if (type(observed) is not dict or observed != receipt.get("native_public_data") or observed.get("plan_id") != plan["plan_id"]
-                or observed.get("execution_id") != plan["execution_id"] or set(observed.get("files", {})) != set(required_names(plan))):
-            raise ValueError("native_public_data_receipt_binding")
-        refs = {"NATIVE_PUBLIC_DATA_RECEIPT.json": {"bytes": public_receipt.stat().st_size, "sha256": S.file_hash(public_receipt)}}
-        for name, record in observed["files"].items():
-            if (type(record) is not dict or record.get("source") not in {"OFFICIAL_CCXT_AND_FT_CONVERTER", "VERIFIED_LOCAL_CACHE"}
-                    or type(record.get("http_gets")) is not int
-                    or record["http_gets"] != (1 if record["source"] == "OFFICIAL_CCXT_AND_FT_CONVERTER" else 0)):
-                raise ValueError("native_public_data_record")
-            if record["source"] == "OFFICIAL_CCXT_AND_FT_CONVERTER":
-                ref = record["http_ref"]
-                if ref != "raw_http/" + name:
-                    raise ValueError("native_public_data_ref")
-                path = safe(root, str((stage / ref).relative_to(root)))
-                if path.stat().st_size != record["http_bytes"] or S.file_hash(path) != record["http_sha256"]:
-                    raise ValueError("native_public_data_changed")
-                refs[ref] = {"bytes": path.stat().st_size, "sha256": S.file_hash(path)}
-            if record.get("selected_sha256", record.get("sha256")) != files[name]["sha256"]:
-                raise ValueError("native_public_data_selected_binding")
-        identity["native_public_data"] = refs
     snapshot = receipt.get("closed_snapshot")
     if snapshot is not None:
         raw_files = snapshot.get("files", {})
-        if set(raw_files) != set(required_names(plan)) or snapshot.get("timerange") != plan["download_timerange"]:
+        if set(raw_files) != set(NAMES) or snapshot.get("timerange") != plan["download_timerange"]:
             raise ValueError("input_snapshot_identity")
         for name, entry in raw_files.items():
             if entry.get("raw_relative_path") != "raw/futures/"+name:
@@ -385,7 +326,7 @@ def publish(root, plan, receipt):
     destination = safe(root, "data/input_versions/" + version)
     cfg = S.load(root / "config/qfthin_bt.json")
     cfg["datadir"] = str(destination)
-    rules = S.load(root / ("original_input/current_E/rules.json" if identity.get("scope") == "R53-native-closed-input-v1" else "freeze/rules.json"))
+    rules = S.load(root / "freeze/rules.json")
     rules["ranges"]["in_sample"] = identity["timerange"]
     rules["new_input_scope"] = {"scope": SCOPE, "old_oos_not_reused": True,
                               "new_oos_validation": "NOT_DECLARED", "parameters_from": "unchanged_B1_B9"}
@@ -456,11 +397,6 @@ def seed_stage(root, plan):
 
 def command(root, plan, python, phase="append"):
     stage = safe(root, "data/input_staging/" + plan["execution_id"])
-    if plan["identity"].get("scope") == "R53-native-closed-input-v1":
-        if phase != "native_public":
-            raise ValueError("native_download_phase")
-        return [python, "-B", str(Path(root) / "producer/native_input_v1.py"), "--download", str(root),
-                str(safe(root, "state/input_download/" + plan["execution_id"] + ".plan.json"))]
     if phase not in ("prepend", "append"):
         raise ValueError("download_phase")
     argv = [python, "-u", "-m", "freqtrade", "download-data", "--config", str(Path(root)/"config/qfthin_dl.json"),
@@ -481,7 +417,7 @@ def freeze_closed_snapshot(root, plan):
     left, right = map(day, plan["download_timerange"].split("-"))
     left, right = int(left.timestamp()*1000), int(right.timestamp()*1000)
     chosen, metadata, additional = {}, {}, 0
-    for name in required_names(plan):
+    for name in NAMES:
         original = safe(root, str((stage/"raw/futures"/name).relative_to(root)))
         current = safe(root, str((stage/"futures"/name).relative_to(root)))
         source = original if original.exists() else current
@@ -570,8 +506,7 @@ def child(root, plan, python):
         else:
             receipt["engine_version"] = "2026.9"
             env = dict(os.environ, TMP=str(root/"tmp"), TEMP=str(root/"tmp"), PYTHONPYCACHEPREFIX=str(root/"tmp/pycache"))
-            seed = ({"state": "NATIVE_VERIFIED_CACHE_OR_SINGLE_CLOSED_GET", "phases": ["native_public"], "files": {}}
-                    if plan["identity"].get("scope") == "R53-native-closed-input-v1" else seed_stage(root, plan))
+            seed = seed_stage(root, plan)
             receipt.update(seed=seed, phases=[])
             S.atomic(receipt_path, receipt)
             code = 0
@@ -610,8 +545,6 @@ def child(root, plan, python):
                 if code != 0 or receipt["resource_stop"]:
                     break
             if code == 0 and not receipt["resource_stop"]:
-                if plan["identity"].get("scope") == "R53-native-closed-input-v1":
-                    receipt["native_public_data"] = S.load(stage / "NATIVE_PUBLIC_DATA_RECEIPT.json")
                 receipt["closed_snapshot"] = freeze_closed_snapshot(root,plan)
     except Exception as exc:
         # Preserve classification, never exception text/argv/URLs or reflected output.

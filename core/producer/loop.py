@@ -5,17 +5,17 @@ The original scheduler may wake/recover this script; it does not create batches.
 --resident also remains present during resource/exhaustion waits. No new scheduler.
 """
 import argparse
+from contextlib import ExitStack
 import os
 from pathlib import Path
 import subprocess
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import supply_core as S
 
-ROOT = Path(os.environ["QF_THIN_ROOT"]) if os.environ.get("QF_THIN_ROOT") else Path(r"D:\qf_thin") if os.name == "nt" else None
-PY = os.getenv("QF_THIN_PYTHON") or (r"C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe" if os.name == "nt" else sys.executable)
+ROOT = Path(r"D:\qf_thin")
+PY = os.getenv("QF_THIN_PYTHON", r"C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe")
 
 
 def guardrails(root):
@@ -24,9 +24,6 @@ def guardrails(root):
 
 
 def cost_source_present(root):
-    from runtime_context_v1 import local_only
-    if local_only():
-        return False  # No legacy producer feedback is consumed by the new local identity.
     from feedback_state import LOGICAL_REF, WIRE_REF
     for relative in ("state/hub_feedback.json", LOGICAL_REF, WIRE_REF):
         try:
@@ -96,10 +93,10 @@ def run_research(root, job, python=PY, control_poll=None):
     import psutil
     root = Path(root)
     key = job["candidate_hash"]
-    job = S.claim_job(root, key)
-    env = dict(os.environ, QF_THIN_ROOT=str(root), QF_THIN_PYTHON=python, QF_JOB_ATTEMPT=job["attempt_id"])
+    S.update_job(root, key, status="STARTING", starting_at=S.now())
+    env = dict(os.environ, QF_THIN_ROOT=str(root), QF_THIN_PYTHON=python)
     from throughput import child_environment
-    env.update(child_environment(root, concurrency=int(os.environ.get("QF_RESEARCH_CONCURRENCY", "1"))))
+    env.update(child_environment(root))
     logdir = root/"items"/job["item"]
     logdir.mkdir(parents=True, exist_ok=True)
     with (logdir/"runner.stdout.txt").open("ab") as out, (logdir/"runner.stderr.txt").open("ab") as err:
@@ -135,13 +132,7 @@ def recover(root, job):
     """Reattach observation to the original child; never use a stale PID or rerun an uncertain exit."""
     result = S.load(Path(root)/"items"/job["item"]/"result.json", {})
     if result:
-        matches = (result.get("candidate_hash") == job["candidate_hash"] and result.get("param_id") == job["param_id"]
-                   and (not job.get("attempt_id") or result.get("attempt_id") == job["attempt_id"]))
-        if job.get("attempt_id"):
-            matches = matches and all(result.get("input_binding", {}).get(k) == job.get(k) for k in
-                ("strategy_sha256", "data_sha256", "config_sha256", "evaluation_sha256"))
-        if job.get("public_market_metadata_sha256"):
-            matches = matches and result.get("input_binding", {}).get("public_market_metadata_sha256") == job["public_market_metadata_sha256"]
+        matches = (result.get("candidate_hash") == job["candidate_hash"] and result.get("param_id") == job["param_id"])
         if not matches:
             raise ValueError("recovery_result_identity")
         if job.get("history_stage_reservation"):
@@ -156,11 +147,8 @@ def recover(root, job):
         if reservation:
             import history_runtime as H
             if H.recover_exited_stage(root, job):
-                relative = "items/" + job["item"] + "/" + reservation["tag"] + ".execution.json"
                 return S.update_job(root, job["candidate_hash"], status="RESERVED",
-                    recovery="EXACT_EXIT_RECEIPT_SETTLED_NO_RECOMPUTE", recovered_at=S.now(),
-                    resume_stage_receipt={"relative":relative, "tag":reservation["tag"],
-                        "binding":reservation["binding"], "sha256":S.file_hash(Path(root)/relative)})
+                    recovery="EXACT_EXIT_RECEIPT_SETTLED_NO_RECOMPUTE", recovered_at=S.now())
     return S.update_job(root, job["candidate_hash"], status="RECONCILE_REQUIRED", reason="previous_runner_exit_unknown_no_recompute", observed_at=S.now())
 
 
@@ -168,7 +156,29 @@ def ready_job(root, pending):
     for candidate in pending:
         if candidate.get("cost_context"):
             import cost_application_runtime_v1 as Cost
+            wait = candidate.get("cost_wait", {})
+            item = candidate.get("item")
+            if type(wait) is not dict or type(item) is not str or not item.isdigit():
+                raise Cost.FrozenStateError("cost_completed_result_wait_changed")
+            result_path = Path(root)/"items"/item/"result.json"
+            completed = (result_path.exists() or "research_exit" in candidate or "ended_at" in candidate
+                         or "recovered_at" in candidate or wait.get("operation") == "PACKAGE_EXISTING_RESULT")
+            if completed:
+                # Existing result/exit evidence is independent of a mutable wait
+                # marker. Losing either never grants permission to run again.
+                if (candidate.get("status") != "WAIT_HISTORY_BINDING"
+                        or wait.get("operation") != "PACKAGE_EXISTING_RESULT"
+                        or not result_path.is_file() or result_path.is_symlink()
+                        or S.file_hash(result_path) != wait.get("result_sha256")):
+                    raise Cost.FrozenStateError("cost_completed_result_wait_changed")
+                continue
             try:admission=Cost.admission(root,candidate)
+            except Cost.OriginalSourceUnavailable as exc:
+                # Keep the original reservation/slot, but do not let an optional
+                # unavailable cost context occupy the ordinary ready queue.
+                S.update_job(root,candidate["candidate_hash"],status="WAIT_HISTORY_BINDING",
+                    cost_wait=Cost.source_wait(exc),observed_at=S.now())
+                admission={"ok":False,"reason":str(exc),"source":"UNKNOWN"}
             except Cost.SourceError as exc:admission={"ok":False,"reason":str(exc)}
             if not admission["ok"]:
                 S.observe(root,cost_application={"state":"COST_BRANCH_WAIT","applied":0,"admission":admission})
@@ -191,50 +201,25 @@ def ready_job(root, pending):
 
 def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
     root = Path(root)
-    if (root / 'freeze/incomplete_history_policy.json').exists():
-        from incomplete_history_v1 import settle_pending
-        settle_pending(root)  # Same original parent, before claims or FT execution.
     if package_fn is None:
         from pack_new import package as package_fn
     current = S.jobs(root)
-    blocked = False
-    # Recover every original attempt before admitting anything new.
+    # Recovery precedes generation, resource gates, and upload work.
     for job in current:
         if job.get("history_stage_reservation") and job["status"] == "FAILED":
             S.update_job(root, job["candidate_hash"], status="RECONCILE_REQUIRED",
                          reason="historical_reservation_preserved_no_recompute")
-            blocked = True
-            continue
+            return "WAIT_RECONCILIATION"
         if job["status"] in ("STARTING", "RESEARCHING", "RECONCILE_REQUIRED"):
             try:
                 updated = recover(root, job)
             except (ValueError, OSError, KeyError, BlockingIOError) as exc:
                 S.observe(root, action="WAIT_RECONCILIATION", recovery_error=str(exc), checked_at=S.now())
-                blocked = True
-                continue
+                return "WAIT_RECOVERY"
             if updated["status"] in ("STARTING", "RESEARCHING", "RECONCILE_REQUIRED"):
-                blocked = True
-    from runtime_context_v1 import local_only, local_result, local_outbox_usage
-    if local_only():
-        for job in S.jobs(root):
-            if job["status"] == "RESULT_READY":
-                try:
-                    local_result(root, job)
-                except BlockingIOError as exc:
-                    if str(exc)!='local_outbox_capacity':raise
-                    S.observe(root,action='WAIT_CAPACITY',local_outbox={**local_outbox_usage(root),
-                        'state':'FULL','reason':'local_outbox_capacity','blocked_item':job['item'],
-                        'new_claims_paused':True,'next_check_seconds':30,'checked_at':S.now()})
-                    return 'WAIT_CAPACITY'
-        usage=local_outbox_usage(root)
-        if usage['at_capacity']:
-            S.observe(root,action='WAIT_CAPACITY',local_outbox={**usage,'state':'FULL',
-                'reason':'local_outbox_capacity','new_claims_paused':True,'next_check_seconds':30,'checked_at':S.now()})
-            return 'WAIT_CAPACITY'
-        if S.load(root/'state/continuation.json',{}).get('local_outbox',{}).get('state')=='FULL':
-            S.observe(root,local_outbox={**usage,'state':'AVAILABLE','new_claims_paused':False,'checked_at':S.now()})
+                return "WAIT_RECOVERY"
     for job in S.jobs(root):
-        if not local_only() and (job["status"] == "RESULT_READY" or (job["status"] == "PACK_ERROR" and job.get("next_pack_attempt_epoch", 0) <= time.time())):
+        if job["status"] == "RESULT_READY" or (job["status"] == "PACK_ERROR" and job.get("next_pack_attempt_epoch", 0) <= time.time()):
             try:
                 receipt = package_fn(root, job["item"], job["param_id"])
                 identity = ({"delivery_kind": "RESEARCH_RESULT", "result_sha256": receipt["result_sha256"]}
@@ -243,6 +228,14 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
                 S.update_job(root, job["candidate_hash"], status="PACKAGED", packaged_at=S.now(), **identity)
             except Exception as exc:
                 if job.get("cost_context"):
+                    import cost_application_runtime_v1 as Cost
+                    if isinstance(exc, Cost.OriginalSourceUnavailable):
+                        wait = Cost.source_wait(exc)
+                        wait.update(operation="PACKAGE_EXISTING_RESULT",
+                            result_sha256=S.file_hash(root/"items"/job["item"]/"result.json"))
+                        S.update_job(root, job["candidate_hash"], status="WAIT_HISTORY_BINDING",
+                            cost_wait=wait, observed_at=S.now())
+                        return "PROGRESS"
                     raise
                 attempts = job.get("pack_attempts", 0) + 1
                 S.update_job(root, job["candidate_hash"], status="PACK_ERROR", pack_error=type(exc).__name__,
@@ -258,24 +251,14 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
     if not resources["ok"]:
         S.observe(root, action="IDLE_RESOURCE_GUARD", next_check_seconds=30)
         return "WAIT_RESOURCE"
-    if local_only() and (root / "freeze/native_input_bootstrap.json").exists():
-        import input_versions as I
-        if I.current(root) is None:
-            # This same original parent settles the single input transaction
-            # before any catalogue job can use unversioned native paths.
-            try:
-                incoming = I.advance(root, PY)
-            except (ValueError, OSError, KeyError) as exc:
-                S.observe(root, action="WAIT_NATIVE_BOOTSTRAP", error=type(exc).__name__, next_check_seconds=30)
-                return "WAIT_NATIVE_BOOTSTRAP"
-            if incoming.get("state") != "PUBLISHED":
-                return "WAIT_NATIVE_BOOTSTRAP"
     cost_report={"state":"COST_SOURCE_WAIT","reason":"WAIT_EXISTING_MODERN_STATUS_ACQUISITION",
         "applied":0,"reserve_allowed":False,"G2":"UNPROVEN"}
     if cost_source_present(root):
         import cost_application_runtime_v1 as Cost
         try:
             cost_report=Cost.poll(root)
+        except Cost.OriginalSourceUnavailable as exc:
+            cost_report=Cost.source_wait(exc)
         except Cost.SourceError as exc:
             cost_report={"state":"COST_BRANCH_WAIT","applied":0,
                 "error":type(exc).__name__,"reason":str(exc),"checked_at":S.now()}
@@ -297,8 +280,6 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
     pending = [j for j in S.jobs(root) if j["status"] in ("RESERVED", "WAIT_HISTORY_BINDING") or
         (j["status"] == "WAIT_HISTORY_BUDGET" and j.get("history_wait", {}).get("reason") != "HISTORY_BUDGET_EXHAUSTED")]
     job = ready_job(root, pending)
-    if job is None and blocked:
-        return "WAIT_RECOVERY"
     if job is None:
         # Give the existing closed-data branch its original opportunity before
         # falling back to another development plan. Otherwise a continuing
@@ -328,47 +309,15 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
         S.observe(root, action="WAIT_INPUT_RECOVERY", checked_at=S.now())
         return "WAIT_INPUT_RECOVERY"
     S.observe(root, action="RUN", next=[job["param_id"], job["stage"], job["timerange"]], active_item=job["item"])
-    count = int(os.environ.get("QF_RESEARCH_CONCURRENCY", "1"))
-    if count not in (1, 2, 4):
-        raise ValueError("research_concurrency_invalid")
-    count = min(count, resources.get("safe_concurrency", 1))
-    if count not in (1, 2, 4):
-        raise ValueError("research_guard_concurrency_invalid")
-    # This same lock-owning parent alone selects and claims jobs. Each supervisor
-    # watches exactly one runner; it cannot replenish or make another batch.
-    candidates = [job]
-    for candidate in pending:
-        if len(candidates) >= count:
-            break
-        if candidate["candidate_hash"] != job["candidate_hash"] and ready_job(root, [candidate]):
-            candidates.append(candidate)
-    return run_batch(root, candidates, run=run)
-
-
-def run_batch(root, jobs, *, run=run_research):
-    if not 1 <= len(jobs) <= 4 or len({j["candidate_hash"] for j in jobs}) != len(jobs):
-        raise ValueError("research_batch_boundary")
-    def supervise(job):
-        try:
-            code = run(root, job)
-            if code != 0:
-                S.observe(root, action="RESEARCH_FAILED", failed_item=job["item"], research_exit=code)
-        except Exception as exc:
-            current = next(j for j in S.jobs(root) if j["candidate_hash"] == job["candidate_hash"])
-            # A failed spawn/unknown running exit is not a failed scientific result.
-            if current["status"] in {"STARTING", "RESEARCHING"}:
-                S.update_job(root, job["candidate_hash"], status="RECONCILE_REQUIRED", reason=type(exc).__name__)
-            else:
-                raise
-    with ThreadPoolExecutor(max_workers=len(jobs), thread_name_prefix="qf-original-parent") as pool:
-        for future in as_completed([pool.submit(supervise, j) for j in jobs]):
-            future.result()
+    code = run(root, job)
+    if code != 0:
+        S.observe(root, action="RESEARCH_FAILED", failed_item=job["item"], research_exit=code)
     return "PROGRESS"
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default=str(ROOT) if ROOT else None, required=ROOT is None)
+    ap.add_argument("--root", default=str(ROOT))
     ap.add_argument("--once", action="store_true", help="drain existing and autonomously replenished work until a real wait")
     ap.add_argument("--resident", action="store_true")
     # Legacy argument kept only for exact frozen-range compatibility.
@@ -377,14 +326,15 @@ def main():
     root = Path(args.root)
     if args.range != S.load(root/"freeze/rules.json")["ranges"]["in_sample"]:
         raise ValueError("range_not_frozen")
-    owns_parent_lock=False
     try:
-        with S.lock(root/"state/.core-loop.lock", wait=False):
-            owns_parent_lock=True
+        with ExitStack() as loop_lock:
+            try:
+                loop_lock.enter_context(S.lock(root/"state/.core-loop.lock", wait=False))
+            except BlockingIOError:
+                print("existing_loop_already_running")
+                return 0
             worker = SideWork(root)
-            from runtime_context_v1 import local_only
-            if not local_only():
-                worker.start()
+            worker.start()
             try:
                 while True:
                     result = iteration(root)
@@ -396,11 +346,10 @@ def main():
                     time.sleep(30)
             finally:
                 worker.close()
-    except BlockingIOError:
-        if owns_parent_lock:
-            raise  # An inner capacity/I/O fault is not proof of another parent.
-        print("existing_loop_already_running")
-        return 0
+    except BlockingIOError as exc:
+        S.observe(root, action="LOOP_ERROR", loop_error=type(exc).__name__,
+                  loop_error_reason=str(exc), checked_at=S.now())
+        raise
 
 
 if __name__ == "__main__":

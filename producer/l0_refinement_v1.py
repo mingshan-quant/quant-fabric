@@ -97,7 +97,7 @@ def check_parent_terminal(state, *, actual_parent_plan_id):
     supply = state.get("supply", {})
     if type(supply.get("jobs")) is not list or supply.get("pending_batch"):
         raise ValueError("l0_original_intent_or_history_unknown")
-    allowed = {"PACKAGED", "LOCAL_RESULT_READY", "FAILED", "WAIT_HISTORY_BUDGET"}
+    allowed = {"PACKAGED", "FAILED", "WAIT_HISTORY_BUDGET"}
     for job in supply["jobs"]:
         if (type(job) is not dict or job.get("status") not in allowed
                 or job.get("history_stage_reservation")

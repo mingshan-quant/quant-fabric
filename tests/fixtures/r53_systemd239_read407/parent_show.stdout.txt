@@ -1,0 +1,13 @@
+Restart=no
+MainPID=3210301
+ControlPID=0
+ControlGroup=/system.slice/qf-native-supervisor.service
+UMask=0077
+LimitCORE=0
+ProtectHome=tmpfs
+BindReadOnlyPaths=[unprintable]
+LoadState=loaded
+ActiveState=active
+SubState=running
+FragmentPath=/run/systemd/transient/qf-native-supervisor.service
+DropInPaths=

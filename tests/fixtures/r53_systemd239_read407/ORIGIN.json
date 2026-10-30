@@ -1,0 +1,120 @@
+{
+  "schema": "qf.r53.systemd239-read407-originals.fixture.v1",
+  "captured_host_utc": "2026-10-30T04:37:56.380444+00:00",
+  "imported_utc": "2026-10-30T04:52:29.571250+00:00",
+  "classification": "ACTUAL_RAW_STDOUT_STDERR_AND_PROC_BYTES_NOT_UI_TRANSCRIPTION",
+  "source_custody_sha256": "d43d0562723cd6a32e46ab32914077171a79f36454a5a416f18f6c17a2afb9b6",
+  "source_packet_bytes": 13743,
+  "source_packet_sha256": "679643daf5c999ae6e742f21175fda6024997178d9c8480271daa6093d93bf53",
+  "source_collector_sha256": "01c2a2fe262000457123db597a9ccfd0bd48b745236a91e1cab7f0aee9c8fee6",
+  "source_collector_python_actual": "3.6.8 (default, Feb 10 2026, 10:25:17) \n[GCC 10.2.1 20200825 (Alibaba 10.2.1-3.8 2.32)]",
+  "parent_python_version": "NOT_CAPTURED_BY_READ407; collector3.6.8 is not parent interpreter evidence",
+  "authenticated_transport": "Authenticated existing Root Workbench; exactcommand via local CSP offline textarea and stable clipboard; inline sourceSHA256 asserted before exec; subprocess raw stdout/stderr and proc bytes encoded/compressed in original packet; UI carrier whitespace not considered raw stdout",
+  "hostname_observed_not_identity_proof": "cloud-hub-01",
+  "root_uid": 0,
+  "readonly_capture": true,
+  "no_business_or_source_or_access_changed": true,
+  "commands": {
+    "parent_show": {
+      "argv": [
+        "/usr/bin/systemctl",
+        "show",
+        "qf-native-supervisor.service",
+        "--property=LoadState,ActiveState,SubState,MainPID,ControlPID,ControlGroup,Restart,FragmentPath,DropInPaths,ProtectHome,BindReadOnlyPaths,UMask,LimitCORE",
+        "--no-pager"
+      ],
+      "exit_code": 0,
+      "started_utc": "2026-10-30T04:37:56.344035+00:00",
+      "finished_utc": "2026-10-30T04:37:56.353575+00:00"
+    },
+    "child_show": {
+      "argv": [
+        "/usr/bin/systemctl",
+        "show",
+        "qf-native-dry-fa4f2ad1abc175d95d5e1c42e05223d7.service",
+        "--property=LoadState,ActiveState,SubState,MainPID,ControlPID,ControlGroup,Restart,FragmentPath,DropInPaths,ProtectHome,BindReadOnlyPaths,UMask,LimitCORE",
+        "--no-pager"
+      ],
+      "exit_code": 0,
+      "started_utc": "2026-10-30T04:37:56.353669+00:00",
+      "finished_utc": "2026-10-30T04:37:56.362541+00:00"
+    },
+    "parent_typed_bind": {
+      "argv": [
+        "/usr/bin/busctl",
+        "--system",
+        "get-property",
+        "org.freedesktop.systemd1",
+        "/org/freedesktop/systemd1/unit/qf_2dnative_2dsupervisor_2eservice",
+        "org.freedesktop.systemd1.Service",
+        "BindReadOnlyPaths"
+      ],
+      "exit_code": 0,
+      "started_utc": "2026-10-30T04:37:56.362619+00:00",
+      "finished_utc": "2026-10-30T04:37:56.374057+00:00"
+    },
+    "systemd_version": {
+      "argv": [
+        "/usr/bin/systemctl",
+        "--version"
+      ],
+      "exit_code": 0,
+      "started_utc": "2026-10-30T04:37:56.374136+00:00",
+      "finished_utc": "2026-10-30T04:37:56.379602+00:00"
+    }
+  },
+  "raw_files": {
+    "parent_show.stdout": {
+      "bytes": 300,
+      "sha256": "7f1d8df05ba359b5d6f037ed11b7b3822ceaf21a3f6435006ce3f289517abe5b"
+    },
+    "parent_show.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "child_show.stdout": {
+      "bytes": 350,
+      "sha256": "485716c73692835a4c94f672f876f741876b398c9031d87f25fc9a1d481317ae"
+    },
+    "child_show.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "parent_typed_bind.stdout": {
+      "bytes": 558,
+      "sha256": "68fa88a0c6dcf1290ea8099bb8fd484ed1f7bc64dacc68d82b89adbad9ee8f15"
+    },
+    "parent_typed_bind.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "systemd_version.stdout": {
+      "bytes": 212,
+      "sha256": "f2cf34bb54723d8c720e716e74d75076ffd2772f3c8530c9abffa84136aab4ca"
+    },
+    "systemd_version.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "parent.mountinfo": {
+      "bytes": 6877,
+      "sha256": "2feb5621686af84623354b26f8b0ebc1329262f50407cbc1302ab09289280c35"
+    }
+  },
+  "parent_mountinfo_path": "/proc/3210301/mountinfo",
+  "parent_mountinfo_bytes": 6877,
+  "parent_mask_observed": "private tmpfs rw; original bind targets ro; do not claim old whole/root ro",
+  "scope": "Necessary small original format/kernel fixtures only; not adoption, identity attestation, health or Root operation proof",
+  "fixture_files": {
+    "parent_show.stdout": "parent_show.stdout.txt",
+    "parent_show.stderr": "parent_show.stderr.txt",
+    "child_show.stdout": "child_show.stdout.txt",
+    "child_show.stderr": "child_show.stderr.txt",
+    "parent_typed_bind.stdout": "parent_typed_bind.stdout.txt",
+    "parent_typed_bind.stderr": "parent_typed_bind.stderr.txt",
+    "systemd_version.stdout": "systemd_version.stdout.txt",
+    "systemd_version.stderr": "systemd_version.stderr.txt",
+    "parent.mountinfo": "parent.mountinfo.txt"
+  },
+  "fixture_filename_note": "Only repository fixture filenames append .txt for existing allowed-type policy; raw_files keys and source/Hub filenames, paths, times, bytes and hashes remain verbatim."
+}

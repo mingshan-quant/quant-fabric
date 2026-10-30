@@ -10,6 +10,8 @@ class Node(unittest.TestCase):
  def put(self):self.p.write_text(json.dumps(self.v))
  def test_example_gives_existing_loop_argv_without_execution(self):
   p=N.execution_plan(N.load_node(self.p));self.assertEqual(p['execution'],'NOT_STARTED');self.assertFalse(p['old_worker214_migrated']);self.assertEqual(p['argv'][-1],'--resident');self.assertEqual(p['environment']['QF_THIN_ROOT'],self.v['root'])
+ def test_preparation_plan_never_inherits_retired_producer_identity(self):
+  p=N.execution_plan(N.load_node(self.p));self.assertEqual(p['producer_id'],'UNKNOWN');self.assertEqual(p['required_producer_id'],'research-01');self.assertEqual(p['pairing'],'RESEARCH_01_REQUIRED');self.assertNotIn('local-01-qfthin',json.dumps(p));self.assertEqual(p['old_R41_history'],'SOURCE_CHANGED_MANIFESTS_REQUIRE_REVIEW_NO_AUTOMATIC_REBIND')
  def test_extra_secret_or_unknown_fields_rejected(self):
   self.v['token']='FICTIONAL-NOT-A-SECRET';self.put()
   with self.assertRaisesRegex(ValueError,'node_schema'):N.load_node(self.p)
@@ -52,12 +54,12 @@ class Node(unittest.TestCase):
  def test_original_loop_consumes_node_environment_and_keeps_default(self):
   # Execute only constant assignments from the real loop AST, never its main.
   import ast
-  tree=ast.parse(((HERE / ("core" if (HERE / "core").is_dir() else "producer/windows_runtime")) / 'producer/loop.py').read_text());assign=[n for n in tree.body if isinstance(n,ast.Assign)and any(isinstance(x,ast.Name)and x.id in ('ROOT','PY')for x in n.targets)];code=compile(ast.Module(body=assign,type_ignores=[]),'loop-constant-consumer','exec');env={'Path':Path,'os':os,'sys':sys}
+  tree=ast.parse(((HERE / ("core" if (HERE / "core").is_dir() else "producer/windows_runtime")) / 'producer/loop.py').read_text());assign=[n for n in tree.body if isinstance(n,ast.Assign)and any(isinstance(x,ast.Name)and x.id in ('ROOT','PY')for x in n.targets)];code=compile(ast.Module(body=assign,type_ignores=[]),'loop-constant-consumer','exec');env={'Path':Path,'os':os}
   old={n:os.environ.get(n)for n in ('QF_THIN_ROOT','QF_THIN_PYTHON')}
   try:
-   os.environ.update(QF_THIN_ROOT='/synthetic/qf',QF_THIN_PYTHON='/synthetic/ft9/python');exec(code,env);self.assertEqual(str(env['ROOT']),'/synthetic/qf');self.assertEqual(env['PY'],'/synthetic/ft9/python');self.assertEqual(N.execution_plan(self.v)['argv'][-2],self.v['root'])
+   os.environ.update(QF_THIN_ROOT='/synthetic/qf',QF_THIN_PYTHON='/synthetic/ft9/python');exec(code,env);self.assertEqual(str(env['ROOT']),r'D:\qf_thin');self.assertEqual(env['PY'],'/synthetic/ft9/python');self.assertEqual(N.execution_plan(self.v)['argv'][-2],self.v['root'])
    for n in old:os.environ.pop(n,None)
-   exec(code,env);self.assertEqual(str(env['ROOT']) if env['ROOT'] else None,r'D:\qf_thin' if os.name=='nt' else None);self.assertEqual(env['PY'],r'C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe' if os.name=='nt' else sys.executable)
+   exec(code,env);self.assertEqual(str(env['ROOT']),r'D:\qf_thin');self.assertEqual(env['PY'],r'C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe')
   finally:
    for k,v in old.items():
     if v is None:os.environ.pop(k,None)

@@ -1,0 +1,13 @@
+Restart=no
+MainPID=3209920
+ControlPID=0
+ControlGroup=/system.slice/qf-native-dry-fa4f2ad1abc175d95d5e1c42e05223d7.service
+UMask=0077
+LimitCORE=0
+ProtectHome=yes
+BindReadOnlyPaths=[unprintable]
+LoadState=loaded
+ActiveState=active
+SubState=running
+FragmentPath=/run/systemd/transient/qf-native-dry-fa4f2ad1abc175d95d5e1c42e05223d7.service
+DropInPaths=

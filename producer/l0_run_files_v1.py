@@ -28,8 +28,8 @@ else:
 VERSION = "R41-L0-file-adapter-v1"
 BLOCK_SIZE = 32
 MAX_FILE_BYTES = 16 * 1024**2
-FT_LAUNCHER = r"C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe" if os.name == "nt" else sys.executable
-PINS = {'supply_core.py': 'ee58b43e6667c1df1055a00fd830f9b04410fbf14dc0eb470da64f5b47c4460f', 'historical_research_v1.py': '997d6d1e0e5c0c20f313478822c31140cfdda9e7f3ffd75e84d37531f7cc2c09', 'throughput.py': '580d18f46d60185aa46c6ef4aef53d3f0161a4f7e6f96ac1f5dd25202ceb3707'}
+FT_LAUNCHER = r"C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe"
+PINS={'supply_core.py': '6ff4511612793e2ddbc92d1d754eeaf850a8017cf5d38db1a2d2a5983ad19591', 'historical_research_v1.py': '512e31ffa46f905c090d52b72b73427285b8583fb6babac36286a35d25193115', 'throughput.py': 'ddd64655a7a213cc793fea91f37e4b12a70f1d638608c6d7ca4937941a411b52'}
 LEGACY_71_RUN = "12b2dd539828c312f768488a039d53b7706b7b6712dab3d5c8aa65bb40607d97"
 LEGACY_71_HEADER_SHA256 = "f923449c33d78d61c78c48a2b283a0433f01c3feab741cf4d483dab907a13515"
 LEGACY_71_IDENTITY = {
@@ -50,6 +50,7 @@ _S_FUNCTIONS={"canonical","digest","family","render","semantic_hash"}
 _S_CONSTANTS={"DATA_NAMES","MAX_STATE","TEMPLATES","VERSION"}
 _R_FUNCTIONS={"_hex","_policy","freeze_selector","native_identity","select_next"}
 _R_CONSTANTS={"EXECUTABLE_PAIR","HEX","MAX_STATE","VERSION"}
+_CURRENT_SCIENCE_S='7fa78e877e3e84f703a5006fe4e1678ac96aba4ceae52fe9645a2be550768007'
 _SCIENCE_S="8a80c1c1229201527c4d4ee827250d038cf7d42f68f02917850d636e7f4d9510"
 _SCIENCE_R="0979226f2213d0b010edcc95798c09cb1dcf34bf8ddb7f1c05b9563c73e60416"
 
@@ -102,6 +103,8 @@ def load_native(root):
     for name, pin in PINS.items():
         source = _path(directory, name)
         if L._hash(_file(source)) != pin: raise ValueError("l0_runtime_source_pin:" + name)
+        if name == "supply_core.py" and _science_ast(_file(source), _S_FUNCTIONS, _S_CONSTANTS) != _CURRENT_SCIENCE_S:
+            raise ValueError("l0_current_native_mapping_changed")
         module = sys.modules.get(Path(name).stem)
         if module is not None and Path(module.__file__).resolve() != source.resolve():
             raise ValueError("l0_existing_module_conflict")
@@ -130,26 +133,12 @@ def manifest(value, plan):
     return value
 
 
-def _ft_data_root(root):
-    configured = os.environ.get("QF_THIN_DATA_DIR")
-    if configured:
-        path = Path(configured)
-        if not path.is_absolute() or path.resolve(strict=True) != path or not path.is_dir():
-            raise ValueError("l0_explicit_data_root")
-        return path
-    if os.name == "nt" or os.environ.get("QF_LOCAL_RESEARCH_ONLY") != "1":
-        # Historical source_ref identity on a non-executing reader; the real
-        # Linux factory always has LOCAL_RESEARCH_ONLY=1 and needs explicit data.
-        return Path(root).parent/"quant-fabric/userdata/data"
-    raise ValueError("l0_explicit_data_root_required")
-
-
 def read_inputs(root, plan, inputs, *, admit):
     inputs = manifest(inputs, plan); body = L._plan(plan); result = {}; receipts = {}
     start = body["start_ms"] - body["warmup_bars"] * L.HOUR_MS
     for pair, entry in inputs["data"].items():
         if admit() is not True: raise BlockingIOError("l0_resource_wait_before_input")
-        base = Path(root) / "data" if entry["storage"] == "QF_THIN_DATA" else _ft_data_root(root)
+        base = Path(root) / "data" if entry["storage"] == "QF_THIN_DATA" else Path(root).parent / "quant-fabric/userdata/data"
         path = _path(base, entry["path"]); raw = _file(path, MAX_FILE_BYTES)
         if len(raw) != entry["bytes"] or L._hash(raw) != entry["sha256"]:
             raise ValueError("l0_original_data_pin")
@@ -219,7 +208,12 @@ def _science_ast(source,functions,constants):
 
 
 def _legacy_science(root):
-    """Storage-only changes cannot silently alter old numeric/native meaning."""
+    """Read old71 only with its unchanged scientific functions/dependencies.
+
+    The current R53 AST identity differs from that frozen contract. Such old
+    records remain intact but fail closed; no automatic manifest rebind or
+    unknown old execution/recompute is authorized by current-native pins.
+    """
     source=_file(_path(root,"producer/supply_core.py"))
     if L._hash(source)!=PINS["supply_core.py"] or _science_ast(source,_S_FUNCTIONS,_S_CONSTANTS)!=_SCIENCE_S:
         raise ValueError("l0_legacy_native_mapping_changed")
@@ -327,8 +321,6 @@ def _birth(value):
 
 
 def _executable(value):
-    if os.name != "nt":
-        return type(value) is str and Path(value).is_absolute() and Path(value).is_file() and not Path(value).is_symlink()
     return (type(value) is str and len(value)<=1024 and ntpath.isabs(value)
         and len(ntpath.splitdrive(value)[0])==2 and ntpath.splitdrive(value)[0][1]==":"
         and value.lower().endswith(".exe"))
@@ -621,7 +613,7 @@ def result_rows(root, run_id, *, legacy_proof=None, supply=None):
         block=result["result"];rows = block["results"]
         if [r["candidate_id"] for r in rows] != intent["candidate_ids"]: raise ValueError("l0_block_candidate_identity")
         pair=chunk[0]["pair"];data=header["inputs"]["data"][pair]
-        base=Path(root)/"data" if data["storage"]=="QF_THIN_DATA" else _ft_data_root(root)
+        base=Path(root)/"data" if data["storage"]=="QF_THIN_DATA" else Path(root).parent/"quant-fabric/userdata/data"
         if (block.get("state")!="L0_BLOCK_CALCULATED" or block.get("plan_sha256")!=header["plan"]["plan_sha256"]
             or block.get("source_kind")!=body["mode"] or block.get("processed_before_block")!=count
             or block.get("raw_source_sha256")!=receipts[pair]["selected_json_sha256"]

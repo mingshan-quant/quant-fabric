@@ -296,7 +296,7 @@ class ContinuingPlanTests(unittest.TestCase):
         self.assertEqual(self.options()[0], [])
         self.assertEqual(pointer, self.state["continuing_research"])
 
-    def test_l1_four_stages_remain_compatible_but_strategy_pack_requires_analyses(self):
+    def test_default_input_resolver_and_real_runner_four_stages_remain_compatible(self):
         job = self.attempt(self.options()[0][0], "RESERVED")
         S.save_state(self.root, self.state)
         self.assertEqual(I.resolve(self.root, job)["config_path"], self.root / "config/qfthin_bt.json")
@@ -317,12 +317,11 @@ class ContinuingPlanTests(unittest.TestCase):
         self.assertEqual([r[0] for r in calls], ["main", "cost2x", "wf1", "wf2"])
         self.assertEqual(len(result["walk_forward"]), 2)
         P.validate_result(result, job["item"], job["param_id"])
-        self.assertEqual(result["lookahead"]["status"], "UNKNOWN")
-        self.assertEqual(result["recursive"]["status"], "UNKNOWN")
-        # R53 keeps valid L1 evidence but forbids turning skipped analyses into
-        # a strategy package. The separate R53 gate suite covers original PASS.
-        with self.assertRaisesRegex(ValueError, "analysis_execution_evidence_required"):
-            P.build_files(self.root, result, job["param_id"])
+        files = P.build_files(self.root, result, job["param_id"])
+        evidence = json.loads(files["evidence.json"])
+        self.assertEqual(evidence["qualification"], "NOT_QUALIFIED_TWO_FOLDS_ONLY")
+        self.assertEqual(evidence["decision"], "TEST")
+        self.assertEqual(evidence["lookahead"], "UNKNOWN")
         # Main's existing OOS successor gate must explicitly exclude this lineage.
         self.state["supply"]["jobs"][0]["status"] = "PACKAGED"
         self.assertEqual(S.keep_validation_options(self.root, self.state, self.rules, job["data_sha256"]), [])

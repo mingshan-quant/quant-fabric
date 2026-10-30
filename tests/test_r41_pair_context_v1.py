@@ -16,6 +16,9 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 REF = Path(os.environ.get("QF_PAIR_REFERENCE_REPO", ROOT))
+# Current S/H lazily import their reviewed AST semantic dependency. Keep that
+# dependency in this same explicit read-only reference closure.
+sys.path.insert(0,str((REF/("core" if (REF/"core").is_dir()else"producer/windows_runtime"))/'producer'))
 
 
 def module(name, path):

@@ -6,21 +6,48 @@ must report no variance and no indicator lookahead, with no variance table.
 Ambiguous engine output fails closed and preserves the original evidence.
 """
 import csv
+import re
 from copy import deepcopy
 from pathlib import Path
 import supply_core as S
 
 
+class AnalysisEvidenceRequired(ValueError):
+    """Preserve the unsigned result while scheduling other research.
+
+    This wait is terminal only for the research plan, never evidence of PASS,
+    delivery, or L4 qualification. A validated analysis helper must explicitly
+    make the original job RESULT_READY again; this consumer never retries it.
+    """
+
+
+def _canonical_argv(root, item, tag, config_path, config, strategy, timerange):
+    """Exact FT2026.9 run_analyses template, with no parser aliases/overrides."""
+    common = ["--config", str(config_path), "--datadir", config["datadir"],
+              "--userdir", str(Path(root)/"items"/item/"user_data"),
+              "--strategy-path", str(Path(root)/"strategies"), "--strategy", strategy,
+              "--timeframe", "1h", "--timerange", timerange]
+    args = ["-m", "freqtrade", tag + "-analysis"] + common
+    if tag == "lookahead":
+        args += ["--lookahead-analysis-exportfilename", str(Path(root)/"items"/item/"lookahead.csv")]
+    return args
+
+
 def _original(root, item, tag, run, frozen, attempt):
     directory = Path(root) / "items" / item
     receipt = S.load(directory / (tag + ".execution.json"), {})
+    if type(receipt) is not dict:
+        raise ValueError("analysis_execution_evidence_required:" + tag)
     invocation = receipt.get("invocation", {})
+    if type(invocation) is not dict:
+        raise ValueError("analysis_execution_evidence_required:" + tag)
     argv = invocation.get("argv", [])
-    if (receipt.get("status") != "EXITED" or receipt.get("result") != run
+    if (type(run) is not dict or type(invocation) is not dict or type(argv) is not list
+            or receipt.get("status") != "EXITED" or receipt.get("result") != run
             or S.digest(invocation) != receipt.get("binding")
             or run.get("invocation_binding") != receipt.get("binding")
             or invocation.get("input_binding") != frozen
-            or invocation.get("attempt_id") != attempt
+            or invocation.get("attempt_id") != attempt or run.get("attempt_id") != attempt
             or argv[:3] != ["-m", "freqtrade", tag + "-analysis"]
             or run.get("exit_code") != 0 or run.get("timed_out") or run.get("resource_stop")):
         raise ValueError("analysis_execution_evidence_required:" + tag)
@@ -36,12 +63,28 @@ def _original(root, item, tag, run, frozen, attempt):
 
 
 def require_pass(root, result):
+    try:
+        return _require_pass(root, result)
+    except AnalysisEvidenceRequired:
+        raise
+    except (ValueError, KeyError, TypeError, OSError, csv.Error, UnicodeError) as exc:
+        raise AnalysisEvidenceRequired(str(exc)[:160] or type(exc).__name__) from exc
+
+
+def _require_pass(root, result):
     result = deepcopy(result)
-    item, frozen = result["item"], result.get("input_binding")
+    item = result.get("item")
+    if type(item) is not str or not re.fullmatch(r"[1-9][0-9]{0,11}", item):
+        raise ValueError("analysis_item_identity_required")
+    attempt = result.get("attempt_id")
+    if type(attempt) is not str or not re.fullmatch(r"(?:[0-9a-f]{32}|[0-9a-f]{64})", attempt):
+        raise ValueError("analysis_attempt_identity_required")
+    frozen = result.get("input_binding")
     sidecar_path = Path(root)/"items"/item/"strategy_analysis.json"
     if sidecar_path.exists():
         sidecar = S.load(sidecar_path)
-        if (sidecar.get("schema_version") != 1
+        if (sidecar_path.is_symlink() or type(sidecar) is not dict
+                or sidecar.get("schema_version") != 1
                 or sidecar.get("research_result_sha256") != S.file_hash(Path(root)/"items"/item/"result.json")
                 or sidecar.get("input_binding") != frozen
                 or sidecar.get("candidate_hash") != result.get("candidate_hash")
@@ -54,20 +97,21 @@ def require_pass(root, result):
         raise ValueError("analysis_frozen_input_required")
     for tag in ("lookahead", "recursive"):
         argv, output = _original(root, item, tag, result.get(tag, {}), frozen, result.get("attempt_id"))
-        for flag, value in (("--strategy", strategy), ("--timerange", timerange)):
-            if argv.count(flag) != 1 or argv.index(flag) + 1 >= len(argv) or argv[argv.index(flag) + 1] != value:
-                raise ValueError("analysis_frozen_scope:" + tag)
-        if argv.count("--config") != 1 or argv.count("--datadir") != 1:
-            raise ValueError("analysis_config_data_required:" + tag)
+        # Only the fixed constructor's positional config token is inspected;
+        # the entire argv must then equal its canonical output. Extra config,
+        # strategy/data aliases, equals forms and parser abbreviations all fail.
         try:
-            config_path = Path(argv[argv.index("--config") + 1])
-            datadir = argv[argv.index("--datadir") + 1]
+            config_path = Path(argv[4])
             config = S.load(config_path)
         except (IndexError, TypeError, OSError):
             raise ValueError("analysis_config_data_required:" + tag) from None
-        if (config_path.is_symlink() or S.file_hash(config_path) != frozen.get("config_sha256")
-                or type(config) is not dict or config.get("datadir") != datadir):
+        if (not config_path.is_absolute() or config_path.is_symlink()
+                or S.file_hash(config_path) != frozen.get("config_sha256")
+                or type(config) is not dict or type(config.get("datadir")) is not str
+                or config.get("timeframe", "1h") != "1h"):
             raise ValueError("analysis_config_data_binding:" + tag)
+        if argv != _canonical_argv(root, item, tag, config_path, config, strategy, timerange):
+            raise ValueError("analysis_canonical_argv_required:" + tag)
         if tag == "lookahead":
             path = Path(root)/"items"/item/"lookahead.csv"
             if path.is_symlink() or not path.is_file() or path.stat().st_size > 50000:

@@ -28,6 +28,43 @@ def snapshot():
 
 
 class ProjectionTest(unittest.TestCase):
+    def test_cloud_views_use_evidence_state_instead_of_legacy_display_claim(self):
+        for state, claim in (("NOT_VERIFIED", "VERIFIED"), ("UNKNOWN", "VERIFIED"),
+                             ("VERIFIED", "NOT_VERIFIED")):
+            with self.subTest(state=state, claim=claim):
+                s = snapshot()
+                s["cloud_state"] = claim
+                s["cloud_evidence"] = {"state": state, "source": "synthetic environment check"}
+                before = copy.deepcopy(s)
+                row = "|云切片|" + state + "|synthetic environment check|"
+                self.assertIn(row, render_current(s))
+                self.assertIn(row, render_report(s))
+                self.assertEqual(render_board(s)["cloud_evidence"], s["cloud_evidence"])
+                self.assertEqual(s, before)
+        # Older v2 inputs remain accepted; an unsupported display claim is not evidence.
+        s = snapshot()
+        s["cloud_state"] = "VERIFIED"
+        row = "|云切片|UNKNOWN|UNKNOWN|"
+        self.assertIn(row, render_current(s))
+        self.assertIn(row, render_report(s))
+        self.assertEqual(render_board(s)["cloud_evidence"], {"state": "UNKNOWN", "source": "UNKNOWN"})
+
+    def test_unresolved_card_survives_refresh_in_all_three_views(self):
+        s = snapshot()
+        s["current_cards"] = [["SYNTHETIC_UNRESOLVED_FAULT", "RED",
+                               "synthetic:no recovery; source=" + s["source_at"]]]
+        for as_of in (s["as_of"], "2026-10-30T14:48:39Z"):
+            s["as_of"] = as_of
+            before = copy.deepcopy(s)
+            for view in (render_current(s), render_report(s), json.dumps(render_board(s))):
+                self.assertIn("SYNTHETIC_UNRESOLVED_FAULT", view)
+                self.assertIn("RED", view)
+                self.assertIn(s["source_at"], view)
+            self.assertEqual(render_board(s)["current_cards"], s["current_cards"])
+            self.assertEqual(render_board(s)["source_at"], "2026-10-29T14:43:14Z")
+            self.assertEqual(s, before)
+        self.assertIn("陈旧待核；不覆盖未解除故障", render_report(s))
+
     def test_same_snapshot_keeps_unknown_and_original_source_time(self):
         s = snapshot()
         board = render_board(s)

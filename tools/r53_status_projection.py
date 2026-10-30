@@ -100,7 +100,7 @@ def render_current(s):
     as_of_jst = datetime.fromisoformat(s["as_of"].replace("Z", "+00:00")).astimezone(timezone(timedelta(hours=9)))
     lines.append("日本时间：源" + source_jst.strftime("%m/%d %H:%M") + "，生成" + as_of_jst.strftime("%m/%d %H:%M") + "；版" + s["revision"] + "；" + freshness(s) + "。")
     out = "\n".join(lines) + "\n\n"
-    out += table(s["current_cards"] + [slot_row(s), ["七天余量", sourced_fact(s, "capacity_7d")["state"], sourced_fact(s, "capacity_7d")["source"]], ["云切片", s["cloud_state"], sourced_fact(s, "cloud_evidence")["source"]]]) + "\n\n"
+    out += table(current_rows(s)) + "\n\n"
     out += "首阻：" + breakpoint_text(s) + "\n"
     out += "下一步：" + s["next_action"] + "\n"
     out += "收件箱：" + s["inbox"] + "\n\n"
@@ -138,6 +138,15 @@ def slot_row(s):
     return ["模拟槽", "1；占用者" + (s["simulation_occupant"] or "UNKNOWN"), s["simulation_source"]]
 
 
+def current_rows(s):
+    rows = s["current_cards"] + [slot_row(s)]
+    # The legacy cloud_state display field cannot override sourced evidence.
+    for name, key in (("七天余量", "capacity_7d"), ("云切片", "cloud_evidence")):
+        fact = sourced_fact(s, key)
+        rows.append([name, fact["state"], fact["source"]])
+    return rows
+
+
 def hub_rows(s):
     names = {"轻量结果", "传输", "保留字节", "模拟槽"}
     rows = [[name, _usage(s, key), "全局固定上限；原证源时刻不随刷新变动"]
@@ -159,6 +168,7 @@ def render_report(s):
     out = (f"迁移交付{s['accepted']}/5｜一楼{s['original_acceptance']}｜业务闭环{s['business_loop']}｜"
            f"{s['model']} / {s['raw_effort']}\n\n"
            f"as_of：{s['as_of']}；source_at：{s['source_at']}；window：{s['window']}；revision：{s['revision']}；{freshness(s)}。\n\n")
+    out += "当前状态\n\n" + table(current_rows(s)) + "\n\n"
     for key, name in (("before_after", "前后对比"), ("research_capacity", "研究产能"),
                       ("hub_business", "中枢业务"), ("knowledge", "知识与发布")):
         out += name + "\n\n" + table(hub_rows(s) if key == "hub_business" else s[key]) + "\n\n"

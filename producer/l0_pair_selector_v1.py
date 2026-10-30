@@ -23,7 +23,7 @@ else:
 
 VERSION = "R41-L0-pair-selector-v1"
 KIND = "L0_PAIR_SELECTOR_V1_PROPOSAL"
-BTC_V2_SHA256 = 'd868d618202e50b8c00670980deb5ee96048a622d2e68ad05a404fbcea71d418'
+BTC_V2_SHA256 = 'f2b0f64d8a8ffdc5e940c52fba06edf0013917fc86b88ea85548940f7f2f3b52'
 MAX_MANIFEST = 50_000
 REF_KEYS = {"pair", "pair_context_id", "pair_context_manifest_sha256"}
 
@@ -306,7 +306,7 @@ def propose(root, state, frozen_policy, *, actual_parent_plan_id, seen_native_pa
         expected.add(key)
     terminal = set()
     for job in state["supply"]["jobs"]:
-        if job.get("continuing_plan_id") != last or job.get("status") not in {"PACKAGED","LOCAL_RESULT_READY","FAILED"}: continue
+        if job.get("continuing_plan_id") != last or job.get("status") not in {"PACKAGED","FAILED"}: continue
         pair = job.get("pair",L.PAIRS[0]) if any(k in job for k in REF_KEYS-{"pair"}) else L.PAIRS[0]
         if pair not in L.PAIRS: raise ValueError("pair_selector_terminal_pair_identity")
         terminal.add(history.candidate_identity_key(pair,job.get("mechanism_semantic_sha256","")))

@@ -8,10 +8,6 @@ on:
       - 'executor/**'
       - 'tests/test_r44_node_runtime.py'
       - 'tests/test_r51_core_layout.py'
-      - 'tests/test_r53_*.py'
-      - 'tests/fixtures/r53_*/**'
-      - 'tools/build_mini_runtime.py'
-      - 'tools/mini_launchagent.py'
       - 'tools/r44_stopped098_authority.py'
       - 'tests/test_final_sample.py'
       - 'tests/test_warm_compat.py'
@@ -48,6 +44,13 @@ on:
       - 'tests/test_af5_builder.py'
       - 'tests/test_reader_metadata_four.py'
       - 'tests/test_isolated_view_recheck.py'
+      - 'tests/test_r53_native_view_recheck.py'
+      - 'tests/test_r53_proc_eof.py'
+      - 'tests/fixtures/r53_systemd239_read407/**'
+      - 'tests/fixtures/r53_systemd239_read408/**'
+      - 'tools/r53_native_view_recheck*.py'
+      - 'tools/r51_main_cas.py'
+      - 'docs/RELEASES/r53-native-view-recheck*'
       - 'tools/r44_isolated_history_reference.py'
       - 'tests/test_pipeline_diagram.py'
       - 'tools/pipeline_diagram.py'
@@ -62,6 +65,12 @@ on:
       - 'tests/test_read_projection_v1.py'
       - 'tests/test_r40_native_projection.py'
       - 'tests/test_windows_supply_core.py'
+      - 'tests/test_r53_semantic_ast_v1.py'
+      - 'tests/r53_fixed_science_fixture.py'
+      - 'tests/test_r53_mini_runtime.py'
+      - 'tests/test_r53_optional_history_containment.py'
+      - 'tests/test_r53_loop_main_errors.py'
+      - 'tests/fixtures/r53_semantic_legacy/**'
       - 'tests/test_windows_supply_crypto.py'
       - 'tests/test_windows_input_versions.py'
       - 'tests/test_r41_*.py'
@@ -101,27 +110,6 @@ concurrency:
   group: research-interface-v1-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
-  mini-local-native-contract:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          persist-credentials: false
-      - name: Isolated existing dependency versions
-        run: |
-          /usr/bin/python3 -m venv "$RUNNER_TEMP/qf-mini-native"
-          "$RUNNER_TEMP/qf-mini-native/bin/python" -m pip install numpy==2.3.5 psutil==7.2.2 cryptography==50.0.1
-      - name: Public synthetic Mini contracts, no private seed or field-adoption claim
-        run: |
-          "$RUNNER_TEMP/qf-mini-native/bin/python" -I -B tests/test_r53_incomplete_history.py -v
-          "$RUNNER_TEMP/qf-mini-native/bin/python" -I -B tests/test_r53_mini_startup.py -v
-          "$RUNNER_TEMP/qf-mini-native/bin/python" -I -B tests/test_r53_local_capacity.py -v
-          "$RUNNER_TEMP/qf-mini-native/bin/python" -I -B tests/test_r53_mini_runtime.py -v
-          "$RUNNER_TEMP/qf-mini-native/bin/python" -I -B tests/test_r53_exact_backtest_metrics.py -v
-          "$RUNNER_TEMP/qf-mini-native/bin/python" -I -B tests/test_r53_native_input_contract.py -v
-          "$RUNNER_TEMP/qf-mini-native/bin/python" -I -B tests/test_r53_semantic_ast_v1.py -v
-          "$RUNNER_TEMP/qf-mini-native/bin/python" -I -B tests/test_r53_public_market_proxy.py -v
   r44-linux-engine-portability:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -156,6 +144,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Same isolated numerical fixture dependency
         run: |
           /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/qf-paired-context"
@@ -191,6 +180,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Isolated numerical fixture runtime; no production installation
         run: |
           /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/qf-l0"
@@ -207,6 +197,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Same isolated numerical dependency and fixed bound
         run: |
           /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/qf-l0-downstream"
@@ -223,6 +214,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Existing system crypto; no dependency installation
         run: /usr/bin/python3 -I -c 'from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey; k=Ed25519PrivateKey.generate(); k.public_key().verify(k.sign(b"ci-v1"), b"ci-v1")'
       - name: Canonicalization, signatures, replay and package limits
@@ -254,6 +246,10 @@ jobs:
           /usr/bin/python3 -I -B tests/test_af5_builder.py -v
           /usr/bin/python3 -I -B tests/test_reader_metadata_four.py -v
           /usr/bin/python3 -I -B tests/test_isolated_view_recheck.py -v
+          /usr/bin/python3 -I -B tests/test_r53_native_view_recheck.py -v
+          /usr/bin/python3 -I -O -B tests/test_r53_native_view_recheck.py -v
+          /usr/bin/python3 -I -B tests/test_r53_proc_eof.py -v
+          /usr/bin/python3 -I -O -B tests/test_r53_proc_eof.py -v
       - name: Single pipeline source and required feedback edges
         run: |
           /usr/bin/python3 -I -B tools/pipeline_diagram.py --check
@@ -293,6 +289,12 @@ jobs:
       - name: Autonomous frozen supply, crash recovery and real synthetic signatures
         run: |
           /usr/bin/python3 -I -B tests/test_windows_supply_core.py -v
+          /usr/bin/python3 -I -B tests/test_r53_semantic_ast_v1.py -v
+          /usr/bin/python3 -I -B -O tests/test_r53_semantic_ast_v1.py -v
+          /usr/bin/python3 -I -B tests/test_r53_mini_runtime.py -v
+          /usr/bin/python3 -I -B -O tests/test_r53_mini_runtime.py -v
+          /usr/bin/python3 -I -B tests/test_r53_optional_history_containment.py -v
+          /usr/bin/python3 -I -B -O tests/test_r53_optional_history_containment.py -v
           /usr/bin/python3 -I -B tests/test_windows_supply_crypto.py
           /usr/bin/python3 -I -B tests/test_windows_input_versions.py -v
           /usr/bin/python3 -I -B tests/test_r41_historical_plan.py -v
@@ -311,6 +313,8 @@ jobs:
           /usr/bin/python3 -I -B tests/test_r41_continuing_plan.py -v
           /usr/bin/python3 -I -B tests/test_r41_throughput.py -v
           /usr/bin/python3 -I -B tests/test_r41_loop_priority.py -v
+          /usr/bin/python3 -I -B tests/test_r53_loop_main_errors.py -v
+          /usr/bin/python3 -I -B -O tests/test_r53_loop_main_errors.py -v
           /usr/bin/python3 -I -B tests/test_r41_continuing_delivery.py -v
           /usr/bin/python3 -I -B tests/test_r41_board_logical_source.py -v
           /usr/bin/python3 -I -B tests/test_r41_cost_observation.py -v

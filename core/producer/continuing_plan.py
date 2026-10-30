@@ -6,7 +6,6 @@ funds, change the old history plan, or declare economic/holdout qualification.
 """
 from copy import deepcopy
 import json
-import os
 from pathlib import Path
 import re
 
@@ -31,9 +30,9 @@ RULE = {
                   "stages_per_candidate": 4, "stage_wall_seconds": 300,
                   "cpu_target_percent": 70, "minimum_memory_headroom_percent": 25},
 }
-KNOWN_STATUS = {"HISTORY_RETEST", "LOCAL_RESULT_READY", "RESERVED", "STARTING", "RESEARCHING", "RESULT_READY", "PACKAGED", "PACK_ERROR",
+KNOWN_STATUS = {"RESERVED", "STARTING", "RESEARCHING", "RESULT_READY", "PACKAGED", "PACK_ERROR",
                 "FAILED", "RECONCILE_REQUIRED", "WAIT_HISTORY_BINDING", "WAIT_HISTORY_BUDGET"}
-TERMINAL = {"HISTORY_RETEST", "PACKAGED", "LOCAL_RESULT_READY", "FAILED"}
+TERMINAL = {"PACKAGED", "FAILED"}
 
 
 def _safe(root, relative):
@@ -61,10 +60,6 @@ def _authorized(root, state):
     The old study's budget/TTL is not a fresh resource allocation. The original
     loop still applies current resource guards; this adds no remote authority.
     """
-    if os.environ.get("QF_LOCAL_RESEARCH_ONLY") == "1" and (Path(root) / "freeze/native_input_bootstrap.json").exists():
-        import native_input_v1 as N
-        N.policy(root)
-        return True  # Explicit R53 local retest input authority, no signing/adoption authority.
     active = state.get("historical_research", {})
     version = active.get("version", "")
     if type(version) is not str or not H.HEX.fullmatch(version):
@@ -83,22 +78,6 @@ def _authorized(root, state):
 
 def _basis(root):
     _, rules, sources = S.catalogue(root)
-    if os.environ.get("QF_LOCAL_RESEARCH_ONLY") == "1" and (Path(root) / "freeze/native_input_bootstrap.json").exists():
-        import native_input_v1 as N
-        import input_versions as I
-        parent = N.policy(root)
-        context = I.current(root)
-        if context is None:
-            raise ValueError("native_continuing_input_not_published")
-        rules = context["rules"]
-        sources = dict(sources, **parent["refs"], native_input_manifest=S.file_hash(context["config_path"].parent / "MANIFEST.json"))
-        basis = {"pair": H.PAIRS[0], "timeframe": "1h", "timerange": rules["ranges"]["in_sample"],
-                 "data_sha256": context["data_sha256"], "config_sha256": S.file_hash(context["config_path"]),
-                 "evaluation_sha256": S.digest(rules), "costs_sha256": S.digest(rules["costs"]),
-                 "engine_version": "2026.9", "catalogue_sources": sources,
-                 "input_version": context["input_version"], "native_parent_version": parent["manifest"]["version"],
-                 "historical_dedup": "UNKNOWN", "first_discovery_countable": False}
-        return rules, sources, basis
     config = _safe(root, "config/qfthin_bt.json")
     cfg = S.load(config)
     if (cfg.get("timeframe") != "1h" or cfg.get("trading_mode") != "futures"
@@ -309,12 +288,9 @@ def _specs(plan, seen):
         result.append({"legacy_param_id": param, "family": family,
             "coordinate": [family, str(row["ema_fast"]), str(row["ema_slow"]),
                            str(row["minimal_roi"]), str(row["stoploss"])],
-            "timerange": plan["identity"]["basis"]["timerange"], "stage": "IS", "row": deepcopy(row),
+            "timerange": H.IS_RANGE, "stage": "IS", "row": deepcopy(row),
             "continuing_plan_id": plan["plan_id"], "research_purpose": "DEVELOPMENT_ONLY",
             "mechanism_semantic_sha256": c["mechanism_semantic_sha256"]})
-        if plan["identity"]["basis"].get("input_version"):
-            result[-1].update(input_version=plan["identity"]["basis"]["input_version"],
-                              historical_dedup="UNKNOWN", first_discovery_countable=False)
     return result
 
 
@@ -330,10 +306,6 @@ def options(root, state):
     if not _authorized(root, state):
         return [], {}, {}
     rules, sources, basis = _basis(root)
-    rule = dict(RULE)
-    if basis.get("input_version"):
-        rule.update(version="R53-native-continuing-development-v1", range=basis["timerange"],
-                    input_scope="CURRENT_NATIVE_CLOSED_INPUT; RETEST_UNKNOWN; NO_HOLDOUT")
     jobs = state.get("supply", {}).get("jobs", [])
     if type(jobs) is not list or any(type(j) is not dict or j.get("status") not in KNOWN_STATUS for j in jobs):
         raise ValueError("continuing_job_state_unknown")
@@ -345,19 +317,13 @@ def options(root, state):
         _wait(state, "CONTINUING_PRIOR_EXECUTION_OR_RESERVATION")
         return [], rules, sources
     seen = _seen(root, jobs)
-    history_snapshot = None
-    if (root / 'freeze/incomplete_history_policy.json').exists():
-        import incomplete_history_v1 as Seed
-        history_snapshot = Seed.enabled_snapshot(root)
-        seen.update(Seed.seen_retests(root, history_snapshot))
     pointer = state.get("continuing_research")
     previous, previous_path, closed = None, None, 0
     if pointer:
         previous, previous_path = _load_plan(root, pointer)
-        changed = previous["identity"]["basis"] != basis or previous["identity"]["rule_sha256"] != S.digest(rule)
-        if changed and not basis.get("input_version"):
+        if previous["identity"]["basis"] != basis or previous["identity"]["rule_sha256"] != S.digest(RULE):
             raise ValueError("continuing_frozen_basis_changed")
-        remaining = [] if changed else _specs(previous, seen)
+        remaining = _specs(previous, seen)
         if remaining:
             state.pop("continuing_wait", None)
             return remaining, rules, dict(sources, continuing_plan_manifest=S.file_hash(previous_path))
@@ -365,8 +331,6 @@ def options(root, state):
         expected = {c["mechanism_semantic_key"] for c in previous["identity"]["candidates"]}
         terminal = {H.candidate_identity_key(H.PAIRS[0], j.get("mechanism_semantic_sha256", ""))
                     for j in attempts if j["status"] in TERMINAL}
-        if history_snapshot is not None:
-            terminal.update(Seed.terminal_retests(root, history_snapshot, previous['identity']['basis']))
         if not expected <= terminal:
             _wait(state, "CONTINUING_CURRENT_PLAN_NOT_TERMINAL")
             return [], rules, sources
@@ -377,8 +341,6 @@ def options(root, state):
             pointer.update(state="EXHAUSTED", closed_plan_count=closed,
                            closure="ALL_PLAN_ATTEMPTS_TERMINAL; FINITE_DECLARED_GRID_EXHAUSTED")
         _wait(state, "CONTINUING_DECLARED_GRID_EXHAUSTED")
-        if basis.get("input_version"):
-            return [], rules, sources  # Do not invoke L0's separate old historical data basis.
         # Optional forward component is called only at the original terminal
         # boundary. Old installations keep the exact finite-grid wait.
         component = _safe(root, "producer/continuing_l0.py")
@@ -400,7 +362,7 @@ def options(root, state):
         return [], rules, sources
     parent = previous["plan_id"] if previous else state.get("historical_research", {}).get("version")
     identity = {"version": VERSION, "authority": {"kind": "R41_CONTINUING_OWNER", "source_sha256": OWNER_SOURCE_SHA256},
-        "parent_plan": parent, "rule_sha256": S.digest(rule), "rule": rule,
+        "parent_plan": parent, "rule_sha256": S.digest(RULE), "rule": RULE,
         "basis": basis, "candidates": selected, "research_purpose": "DEVELOPMENT_ONLY",
         "formal_qualification": "NOT_EVALUATED", "new_forward_evidence": False}
     plan = {"plan_id": S.digest(identity), "identity": identity, "declared_before_execution": True}
