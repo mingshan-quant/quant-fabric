@@ -175,9 +175,9 @@ def local_context(root, input_version):
     # I.resolve checks immutable bytes; additionally enforce the declared full
     # warmup and closed candle coverage before any local trial is registered.
     from datetime import datetime, timezone, timedelta
-    if (start-timedelta(days=2) < I.day(H.OLD_OOS.split("-")[1]) or start >= end
+    if (start-timedelta(days=2) <= I.day(H.OLD_OOS.split("-")[1]) or start >= end
             or end > datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-            or end-start > timedelta(days=29)
+            or end-start < timedelta(days=2) or end-start > timedelta(days=29)
             or rules["ranges"]["in_sample"] != interval
             or rules["ranges"]["out_of_sample_reserved"] != H.OLD_OOS
             or cfg.get("timeframe") != "1h" or cfg.get("dry_run") is not True
@@ -203,7 +203,8 @@ def _local_identity(context):
     semantic = H.mechanism_semantic_hash(LOCAL_SOURCE.format(name="FrozenLocalIdentity"))
     identity = {"version":"R53-local-dev-single-arm-v1", "mechanism_semantic_sha256":semantic,
         "rule":{k:LOCAL_RULE[k] for k in ("mechanism","lookback_hours","maximum_hold_hours",
-                "stoploss","minimal_roi","timeframe","pair","stages")}, "execution_config":execution_config(context["config"]),
+                "stoploss","minimal_roi","timeframe","pair","stages","holdout",
+                "formal_qualification","funding_evidence")}, "execution_config":execution_config(context["config"]),
         "timerange":context["manifest"]["identity"]["timerange"],
         "data_sha256":context["data_sha256"], "engine":"2026.9"}
     if context.get("public_market_metadata_sha256"):
@@ -343,11 +344,15 @@ def preregister_local(root, input_version):
         path = C._safe(root,relative)
         historical_base(root,state,observe=True)
         if path.exists():
+            existing = S.load(path)
+            if ({k:v for k,v in existing.items() if k != "binding"}
+                    != {k:v for k,v in value.items() if k != "binding"}):
+                raise ValueError("local_unbound_plan_requires_reconciliation")
             state["local_development"] = {"plan_id":plan_id,"manifest":relative,
                 "manifest_sha256":S.file_hash(path),"state":"PREDECLARED_NOT_EXECUTED"}
-            local_plan(root,state)
+            frozen = local_plan(root,state)
             S.save_state(root,state)
-            return _registration(root,state["local_development"],input_version,input_version)
+            return _registration(root,state["local_development"],frozen["binding"]["input_version"],input_version)
         S.exclusive(path, raw)
         if pointer is None:
             state["local_development"] = {"plan_id":plan_id, "manifest":relative,
@@ -383,6 +388,9 @@ def local_plan(root, state):
     context = local_context(root, plan["binding"]["input_version"])
     if (plan.get("research_purpose") != "DEVELOPMENT_ONLY"
             or plan.get("continuing_plan_id") != pointer["plan_id"]
+            or plan.get("first_discovery_countable") is not False
+            or plan.get("historical_dedup") != "UNKNOWN"
+            or plan.get("global_total_trials") != "UNKNOWN_NOT_RESET"
             or plan.get("declared_before_execution") is not True
             or plan.get("plan_id") != pointer["plan_id"]
             or plan.get("historical_base") != historical_base(root,state)

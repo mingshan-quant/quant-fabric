@@ -1,5 +1,4 @@
 """Synthetic frozen inputs/95-like prior ledger and real CLI; no engine execution."""
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -75,12 +74,22 @@ class LocalN1(unittest.TestCase):
         S.atomic(self.base/"config.json",cfg)
         manifest=S.load(self.base/"MANIFEST.json");manifest["config_sha256"]=S.file_hash(self.base/"config.json")
         S.atomic(self.base/"MANIFEST.json",manifest)
-    def marker(self,state):
-        jobs=state["supply"]["jobs"][:95]
-        S.atomic(self.root/"freeze/local_trial_base.json",{"schema_version":2,"kind":"PRESERVED_ORIGINAL95",
-            "original_jobs":95,"jobs_sha256":S.digest(jobs),"identity_sha256":S.digest(R.historical_identity(jobs)),
-            "initial_statuses":[j["status"] for j in jobs]})
-
+    def input_copy(self,interval=None):
+        manifest=S.load(self.base/"MANIFEST.json");identity=dict(manifest["identity"],engineering_comment="alias")
+        rules=S.load(self.base/"rules.json");data=dict(self.raw)
+        if interval:
+            identity["timerange"]=rules["ranges"]["in_sample"]=interval
+            left=int(I.day(interval.split("-")[0]).timestamp()*1000)-2*86400000
+            end=int(I.day(interval.split("-")[1]).timestamp()*1000)
+            data={n:S.canonical([[t,100.,101.,99.,100.,1.] for t in range(left,end,
+                8*3600000 if "funding_rate" in n else 3600000)]) for n in data}
+            identity["files"]={n:{"bytes":len(raw),"sha256":S.digest(raw)} for n,raw in data.items()}
+        version=S.digest(identity);base=self.base.parent/version;shutil.copytree(self.base,base)
+        for name,raw in data.items():(base/"futures"/name).write_bytes(raw)
+        cfg=S.load(base/"config.json");cfg.update(datadir=str(base),bot_name="renamed_only")
+        S.atomic(base/"config.json",cfg);S.atomic(base/"rules.json",rules)
+        manifest.update(version=version,identity=identity,config_sha256=S.file_hash(base/"config.json"),rules_file_sha256=S.file_hash(base/"rules.json"))
+        S.atomic(base/"MANIFEST.json",manifest);return version
     def test_actual_cli_predeclares_and_execution_interface_cannot_emit(self):
         argv=[sys.executable,"-B",str(self.root/"producer/runtime_context_v1.py"),"--root",str(self.root),"--preregister-local",self.version]
         completed=subprocess.run(argv,capture_output=True,timeout=20)
@@ -104,6 +113,8 @@ class LocalN1(unittest.TestCase):
         self.assertEqual(job["continuing_plan_id"],first["plan_id"])
         self.assertEqual(job["research_purpose"],"DEVELOPMENT_ONLY")
         self.assertFalse(job["first_discovery_countable"]);self.assertEqual(job["historical_dedup"],"UNKNOWN")
+        self.assertEqual({k:job["identity"]["rule"][k] for k in ("holdout","formal_qualification","funding_evidence")},
+            {"holdout":"NOT_DECLARED","formal_qualification":"NOT_EVALUATED","funding_evidence":"UNKNOWN"})
 
     def test_credentials_rejected_before_any_persistent_write(self):
         original=S.load(self.base/"config.json")
@@ -135,10 +146,7 @@ class LocalN1(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"local_config_unknown_nonempty"):R.execution_config(cfg)
 
     def test_engineering_alias_reports_original_bound_input_without_new_trial(self):
-        one=self.register();manifest=S.load(self.base/"MANIFEST.json");identity=dict(manifest["identity"],engineering_comment="not a new experiment")
-        version=S.digest(identity);base=self.base.parent/version;shutil.copytree(self.base,base)
-        cfg=S.load(base/"config.json");cfg["datadir"]=str(base);cfg["bot_name"]="renamed_only";S.atomic(base/"config.json",cfg)
-        manifest.update(version=version,identity=identity,config_sha256=S.file_hash(base/"config.json"));S.atomic(base/"MANIFEST.json",manifest)
+        one=self.register();version=self.input_copy()
         alias=R.preregister_local(self.root,version)
         self.assertEqual(alias["plan_id"],one["plan_id"]);self.assertEqual(alias["bound_input_version"],self.version)
         self.assertEqual(alias["requested_input_version"],version);self.assertTrue(alias["alias_of_existing"])
@@ -155,9 +163,33 @@ class LocalN1(unittest.TestCase):
             with self.assertRaises(OSError):self.register()
         self.assertEqual((self.root/"state/continuation.json").read_bytes(),original)
         plans=list((self.root/"freeze/continuing").glob("*.json"));self.assertEqual(len(plans),1)
-        frozen=plans[0].read_bytes();one=self.register()
+        frozen=plans[0].read_bytes();alias=self.input_copy();one=R.preregister_local(self.root,alias)
         self.assertEqual(one["plan_id"],plans[0].stem);self.assertEqual(plans[0].read_bytes(),frozen)
+        self.assertEqual(one["bound_input_version"],self.version);self.assertEqual(one["requested_input_version"],alias)
+        self.assertTrue(one["alias_of_existing"])
+        self.assertEqual(self.register()["bound_input_version"],self.version)
         self.assertEqual(len(S.jobs(self.root)),95)
+
+    def test_unbound_modified_claim_flags_are_never_adopted(self):
+        original=(self.root/"state/continuation.json").read_bytes()
+        with patch.object(S,"save_state",side_effect=OSError("INERT_FREEZE_ONLY")):
+            with self.assertRaises(OSError):self.register()
+        path=next((self.root/"freeze/continuing").glob("*.json"));raw=path.read_bytes()
+        for key,value in (("first_discovery_countable",True),("historical_dedup","KNOWN_NEW"),("global_total_trials",0)):
+            with self.subTest(key=key):
+                changed=json.loads(raw);changed[key]=value;S.atomic(path,changed);before=path.read_bytes()
+                with self.assertRaisesRegex(ValueError,"local_unbound_plan_requires_reconciliation"):self.register()
+                self.assertEqual(path.read_bytes(),before);self.assertEqual((self.root/"state/continuation.json").read_bytes(),original)
+
+    def test_one_complete_day_is_rejected_before_any_plan_is_registered(self):
+        version=self.input_copy("20261027-20261028");before=self.snapshot()
+        with self.assertRaisesRegex(ValueError,"local_frozen_input_scope"):R.preregister_local(self.root,version)
+        self.assertEqual(self.snapshot(),before)
+
+    def test_warmup_touching_inclusive_old_stop_is_rejected(self):
+        version=self.input_copy("20260802-20260804");before=self.snapshot()
+        with self.assertRaisesRegex(ValueError,"local_frozen_input_scope"):R.preregister_local(self.root,version)
+        self.assertEqual(self.snapshot(),before)
 
     def test_rollback_lost_pointer_cannot_mint_other_frozen_plan(self):
         original=(self.root/"state/continuation.json").read_bytes();self.register()
