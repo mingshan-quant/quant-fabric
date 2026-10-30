@@ -31,6 +31,7 @@ PYTHON = '/opt/quant-fabric/06_services/freqtrade/venv/bin/python'
 CLEAN = {'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8'}
 IMDS_SECONDS = 9.0
 PARENT_SETTLE_SECONDS = 4.0
+PROC_READ_SECONDS = 1.0
 CAS_SHA256 = '18b623991655905271aa0f6ff53cbc85a203352a557e015acd710b01f22a6e38'
 CAS_SOURCE = Path('/usr/local/libexec/quant-fabric/r51/main-cas-' + CAS_SHA256 + '.py')
 MAIN_TASK = 'r51-mini-main-20261029'
@@ -320,9 +321,16 @@ class Host:
     def proc_raw(self, path, cap=65536):
         fd = os.open(str(path), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
         try:
-            raw = os.read(fd, cap + 1)
-            need(len(raw) <= cap, 'proc_read_bound')
-            return raw
+            deadline = time.monotonic() + PROC_READ_SECONDS
+            raw = bytearray()
+            while True:
+                need(time.monotonic() < deadline, 'proc_read_deadline')
+                block = os.read(fd, cap + 1 - len(raw))
+                need(time.monotonic() < deadline, 'proc_read_deadline')
+                if not block:
+                    return bytes(raw)
+                raw.extend(block)
+                need(len(raw) <= cap, 'proc_read_bound')
         finally:
             os.close(fd)
 
