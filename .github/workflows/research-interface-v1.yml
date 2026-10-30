@@ -23,7 +23,7 @@ on:
       - 'tests/test_research_activity_v1.py'
       - 'tests/test_reporting_intake_v1.py'
       - 'tests/test_r44_daily_light_results.py'
-      - 'tests/test_r53_result_capacity_expansion.py'
+      - 'tests/test_r41_capacity.py'
       - 'tools/r44_daily_light_results_assemble.py'
       - 'tests/test_daily_consumer_binding.py'
       - 'runtime/hub/daily_report.sh'
@@ -301,8 +301,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_r41_historical_plan.py -v
           /usr/bin/python3 -I -B tests/test_r41_history_runtime.py -v
           /usr/bin/python3 -I -B tests/test_r41_capacity.py -v
-          /usr/bin/python3 -I -B tests/test_r53_result_capacity_expansion.py -v
-          /usr/bin/python3 -I -B -O tests/test_r53_result_capacity_expansion.py -v
+          /usr/bin/python3 -I -B -O tests/test_r41_capacity.py -v
           /usr/bin/python3 -I -B tests/test_retention_candidate_compatibility.py -v
           /usr/bin/python3 -I -B tests/test_r41_turnover_contention.py -v
           /usr/bin/python3 -I -B tests/test_r41_future_reader_entry.py -v

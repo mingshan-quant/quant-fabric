@@ -20,13 +20,12 @@ from datetime import datetime, timezone
 from producer.contract_v1 import (ContractError, FILES, HEX64, IDENTIFIER, canonical,
     identity_hash, sha256, strict_json, validate_manifest, validate_summary, verify)
 from producer.summary_v2 import ensure_summary_v2_tables, receive_summary_v2, validate_summary_v2
-from executor.rejected_retention_v1 import ensure_retention_table, retention_usage
-from executor.research_result_v1 import (ensure_tables as ensure_result_tables,
-    receive as receive_result, guard_storage_growth, capacity_status)
+from executor.rejected_retention_v1 import ensure_retention_table, package_retained_usage
+from executor.research_result_v1 import ensure_tables as ensure_result_tables, receive as receive_result
 
 MAX_UPLOAD = 2_000_000
 MAX_STORED_PACKAGES = 32
-MAX_STORED_ARCHIVE_BYTES = 128_000_000
+MAX_STORED_ARCHIVE_BYTES = 64_000_000
 
 
 class _TurnoverRequired(Exception):
@@ -286,9 +285,8 @@ class Intake:
                 # Signed file bindings were rechecked before this lookup.
                 return {"receipt_id": receipt, "manifest_sha256": digest, "status": old[0],
                         "reason": old[1], "checks": json.loads(old[2]), "duplicate": True}
-            usage = retention_usage(c)
-            guard_storage_growth(c)
-            count, size = usage["active_packages"], usage["total_retained_bytes"]
+            usage = package_retained_usage(c)
+            count, size = usage["active_packages"], usage["total_retained_archive_bytes"]
             if count >= MAX_STORED_PACKAGES and (turnover is not None or defer_turnover):
                 space = os.statvfs(self.directory)
                 if (size + len(raw) > MAX_STORED_ARCHIVE_BYTES
@@ -302,8 +300,8 @@ class Intake:
                     raise _TurnoverRequired()
                 from executor.rejected_retention_v1 import retire_one_unreferenced
                 retire_one_unreferenced(self, c, turnover)
-                usage = retention_usage(c)
-                count, size = usage["active_packages"], usage["total_retained_bytes"]
+                usage = package_retained_usage(c)
+                count, size = usage["active_packages"], usage["total_retained_archive_bytes"]
             space = os.statvfs(self.directory)
             if (count >= MAX_STORED_PACKAGES or size + len(raw) > MAX_STORED_ARCHIVE_BYTES
                     or space.f_bavail * space.f_frsize - 2 * len(raw) < MIN_FREE_BYTES):
@@ -314,21 +312,11 @@ class Intake:
                       (digest, manifest["producer_id"], receipt, status, reason,
                        json.dumps(checks), canonical(manifest), raw))
             self.event(c, receipt, status, reason)
-            guard_storage_growth(c)
         return {"receipt_id": receipt, "manifest_sha256": digest, "status": status,
                 "reason": reason, "checks": checks, "duplicate": False}
 
     def research_result(self, raw):
-        return receive_result(self.connect, raw, self.key,
-            full_retained_usage=retention_usage, full_retained_limit=MAX_STORED_ARCHIVE_BYTES)
-
-    def result_capacity(self):
-        # Existing monitor integration must record actual notification receipts.
-        # This read never authorizes a producer, upload, or concurrency change.
-        with self.connect() as c:
-            c.execute('BEGIN')
-            return capacity_status(c, full_retained_usage=retention_usage,
-                                   full_retained_limit=MAX_STORED_ARCHIVE_BYTES)
+        return receive_result(self.connect, raw, self.key)
 
     def summary(self, raw):
         value = strict_json(raw)

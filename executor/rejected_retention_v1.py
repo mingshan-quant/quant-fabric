@@ -1,7 +1,8 @@
 """Local Main-only fixed incident retirement; no HTTP route.
 
 Forward policy: 32 loadable retained packages, NOT 32 lifetime identities.
-Active plus recovery compressed originals remain inside the same 64 MB cap.
+Active, recovery and unfinished package copies share the package-only 64 MB cap.
+Light results have their own budget; the diagnostic sum is never an admission cap.
 A recovery file is not reclaimed space. No automatic deletion or general VERIFIED GC.
 """
 from __future__ import annotations
@@ -68,8 +69,7 @@ def ensure_retention_table(c):
         event BLOB NOT NULL)""")
 
 
-def retention_usage(c):
-    from executor.research_result_v1 import retained_usage as result_retained_usage
+def package_retained_usage(c):
     rows = c.execute("""SELECT p.digest,p.producer,p.status,length(p.archive),
         r.archive_sha256,r.archive_bytes,r.recovery_name,r.event
         FROM packages p LEFT JOIN payload_retirements r ON r.digest=p.digest""").fetchall()
@@ -148,15 +148,22 @@ def retention_usage(c):
         saved = _read_original(entries[name], size)
         if len(saved) != size or sha256(saved) != h:
             raise ContractError("retention_backup_hash")
-    result_usage = result_retained_usage(c)
     return {"active_packages": active_count, "active_archive_bytes": active_bytes,
             "recovery_packages": recovery_count, "recovery_archive_bytes": physical,
             "retired_archive_bytes": recovery_bytes,
             "uncommitted_or_extra_recovery_bytes": physical - recovery_bytes,
             "total_package_identities": len(rows),
-            "total_retained_archive_bytes": active_bytes + physical,
-            **result_usage,
-            "total_retained_bytes": active_bytes + physical + result_usage['total_research_result_bytes']}
+            "total_retained_archive_bytes": active_bytes + physical}
+
+
+def retention_usage(c):
+    """Diagnostic sum only; package and light budgets never borrow headroom."""
+    from executor.research_result_v1 import retained_usage as result_retained_usage
+    packages = package_retained_usage(c)
+    light = result_retained_usage(c)
+    return {**packages, **light,
+            'total_retained_bytes': packages['total_retained_archive_bytes']
+                                    + light['total_research_result_bytes']}
 
 
 def _safe_path(path, *, directory=False):
@@ -305,7 +312,7 @@ def retire_rejected(intake, digest, *, expected_archive_sha256,
         if not row or row[1] != PRODUCER or row[3] != "REJECTED":
             raise ContractError("retention_rejected_terminal_required")
         old = c.execute("SELECT event FROM payload_retirements WHERE digest=?", (digest,)).fetchone()
-        usage = retention_usage(c)
+        usage = package_retained_usage(c)
         if old:
             event = json.loads(old[0])
             if (row[7] != b"" or event["archive_sha256"] != expected_archive_sha256
@@ -325,7 +332,7 @@ def retire_rejected(intake, digest, *, expected_archive_sha256,
         copy_exists = any((backup_root / (digest + suffix)).exists()
                           for suffix in (".zip", ".zip.pending"))
         additional_copy_bytes = 0 if copy_exists else len(raw)
-        if usage["total_retained_bytes"] + additional_copy_bytes > MAX_STORED_ARCHIVE_BYTES:
+        if usage["total_retained_archive_bytes"] + additional_copy_bytes > MAX_STORED_ARCHIVE_BYTES:
             raise ContractError("intake_capacity_reached")
         free = os.statvfs(root)
         if free.f_bavail * free.f_frsize - 2 * len(raw) < MIN_FREE_BYTES:
@@ -343,7 +350,7 @@ def retire_rejected(intake, digest, *, expected_archive_sha256,
             "delete_not_before": (now + timedelta(days=14)).isoformat(),
             "physical_bytes_reclaimed_claimed": 0}
         _commit_retirement(c, row, event)
-        usage = retention_usage(c)
+        usage = package_retained_usage(c)
     return {**event, "duplicate": False, "usage": usage}
 
 
@@ -430,7 +437,7 @@ def retire_superseded(intake, digest, *, consumer_directory, evidence_sha256, ac
                                         (pins['replacement'],)).fetchone()
                 if not row or not replacement or row[1] != PRODUCER or row[3] != 'VERIFIED':
                     raise ContractError('retention_superseded_original_hash_or_state')
-                usage = retention_usage(c)
+                usage = package_retained_usage(c)
                 previous = c.execute('SELECT event FROM payload_retirements WHERE digest=?',
                                      (digest,)).fetchone()
                 if previous:
@@ -449,7 +456,7 @@ def retire_superseded(intake, digest, *, consumer_directory, evidence_sha256, ac
                 backup_root = root / RECOVERY_DIR
                 copy_exists = any((backup_root / (digest + suffix)).exists()
                                   for suffix in ('.zip', '.zip.pending'))
-                if usage['total_retained_bytes'] + (0 if copy_exists else len(raw)) > MAX_STORED_ARCHIVE_BYTES:
+                if usage['total_retained_archive_bytes'] + (0 if copy_exists else len(raw)) > MAX_STORED_ARCHIVE_BYTES:
                     raise ContractError('intake_capacity_reached')
                 free = os.statvfs(root)
                 if free.f_bavail * free.f_frsize - 2*len(raw) < MIN_FREE_BYTES:
@@ -469,7 +476,7 @@ def retire_superseded(intake, digest, *, consumer_directory, evidence_sha256, ac
                     'delete_not_before': (now+timedelta(days=14)).isoformat(),
                     'physical_bytes_reclaimed_claimed': 0}
                 _commit_retirement(c, row, event)
-                usage = retention_usage(c)
+                usage = package_retained_usage(c)
             return {**event, 'duplicate': False, 'usage': usage}
         finally:
             cc.rollback()
@@ -738,10 +745,10 @@ def retire_one_unreferenced(intake, c, policy):
         if (manifest.get('test') is not True or type(evidence) is not dict
                 or evidence.get('decision') != 'TEST'):
             protect(digest, 'not_unreferenced_test_verdict'); continue
-        usage = retention_usage(c)
+        usage = package_retained_usage(c)
         backup_root = root / RECOVERY_DIR
         copy_exists = any((backup_root/(digest+suffix)).exists() for suffix in ('.zip', '.zip.pending'))
-        if usage['total_retained_bytes'] + (0 if copy_exists else len(raw)) > MAX_STORED_ARCHIVE_BYTES:
+        if usage['total_retained_archive_bytes'] + (0 if copy_exists else len(raw)) > MAX_STORED_ARCHIVE_BYTES:
             raise ContractError('intake_capacity_reached')
         free = os.statvfs(root)
         if free.f_bavail*free.f_frsize - 2*len(raw) < MIN_FREE_BYTES:
@@ -782,7 +789,7 @@ def read_retired_payload(intake, c, digest):
     row = c.execute('SELECT * FROM packages WHERE digest=?', (digest,)).fetchone()
     if not row or row[7] != b'':
         raise ContractError('retention_retired_payload_required')
-    retention_usage(c)  # Original ledger/recovery integrity, including all caps.
+    package_retained_usage(c)  # Original package/recovery integrity; no light quota.
     old = c.execute('SELECT archive_sha256,archive_bytes,recovery_name,record_sha256 '
                     'FROM payload_retirements WHERE digest=?', (digest,)).fetchone()
     if not old or old[2] != digest+'.zip':
@@ -833,7 +840,7 @@ def retire_not_selected(intake, digest, *, consumer_directory, evidence_sha256, 
                 if (not row or row[1] != PRODUCER or row[3] != 'VERIFIED'
                         or sha256(canonical(_record(row))) != pins['record_sha256']):
                     raise ContractError('retention_not_selected_original_hash_or_state')
-                usage = retention_usage(c)
+                usage = package_retained_usage(c)
                 absent = _consumer_absence(cr, digest)
                 previous = c.execute('SELECT event FROM payload_retirements WHERE digest=?',
                                      (digest,)).fetchone()
@@ -855,7 +862,7 @@ def retire_not_selected(intake, digest, *, consumer_directory, evidence_sha256, 
                 backup_root = root / RECOVERY_DIR
                 copy_exists = any((backup_root / (digest + suffix)).exists()
                                   for suffix in ('.zip', '.zip.pending'))
-                if usage['total_retained_bytes'] + (0 if copy_exists else len(raw)) > MAX_STORED_ARCHIVE_BYTES:
+                if usage['total_retained_archive_bytes'] + (0 if copy_exists else len(raw)) > MAX_STORED_ARCHIVE_BYTES:
                     raise ContractError('intake_capacity_reached')
                 free = os.statvfs(root)
                 if free.f_bavail * free.f_frsize - 2*len(raw) < MIN_FREE_BYTES:
@@ -873,7 +880,7 @@ def retire_not_selected(intake, digest, *, consumer_directory, evidence_sha256, 
                     'delete_not_before': (now+timedelta(days=14)).isoformat(),
                     'physical_bytes_reclaimed_claimed': 0}
                 _commit_retirement(c, row, event)
-                usage = retention_usage(c)
+                usage = package_retained_usage(c)
             return {**event, 'duplicate': False, 'usage': usage}
         finally:
             cc.rollback()
