@@ -1,17 +1,26 @@
 {
   "GitHub_CI_this_version": "NOT_RUN",
+  "R4_actual_verdict": "NO_GO_PRESERVED_NOT_REUSED",
   "Root_native_adoption": "NOT_RUN",
-  "base_commit": "1927a677f10bf2dfee17d29032de309b8158e5a5",
+  "base_commit": "6400cf15fce4c8449fd4cf476f4bd3e39171737a",
+  "dispositions": {
+    "B1": "PARENT_PPid_argv0_birth_bounded_readonly_settle_CHILD_exact",
+    "F2": "fixed_existing_CAS_status_original_lock_original_claim_same_writer_no_pending_monotonic_metadata",
+    "F3": "actual_unit_and_mountinfo_readback",
+    "F4": "SIGALRM_total_IMDS_deadline",
+    "F5": "STATE_next_inspect_only",
+    "F6": "complete_committed_assets_metadata_receipt_CI_assertions"
+  },
   "files": [
     {
-      "bytes": 20821,
+      "bytes": 20853,
       "path": ".github/workflows/research-interface-v1.yml",
-      "sha256": "7a4e8bd66ba090ad694492bcbec8e9d5cb9bf7238b7cc94a6c2917612ec0e58e"
+      "sha256": "79e16e0440337012e4cd7f46293a621546ee0f8ff54d260869e9f3d5ed9dd769"
     },
     {
-      "bytes": 27697,
+      "bytes": 35411,
       "path": "tools/r53_native_view_recheck.py",
-      "sha256": "4cfebe45941a501ac17cd4074027c1c4221f442268e1069763431221d19df2bf"
+      "sha256": "a60fc9f8d1621d9ca9d308f62f8fcbc007486d60a13f204d65ed48cc3e0d6492"
     },
     {
       "bytes": 6651,
@@ -19,9 +28,9 @@
       "sha256": "daa91be16eaef180604da199f1925a64bb2bc78d692244ee919f577b47abde56"
     },
     {
-      "bytes": 15538,
+      "bytes": 31827,
       "path": "tests/test_r53_native_view_recheck.py",
-      "sha256": "65c6840415262a6f8e85484719180bb1e0e145226365adab9d929ff25ffacab0"
+      "sha256": "942a8a7101a31a70dd98a0d126d49262e154c28c1f6a11f00691fa6503202ac3"
     },
     {
       "bytes": 3544,
@@ -41,7 +50,7 @@
     {
       "bytes": 5529,
       "path": "docs/RELEASES/r53-native-view-recheck-build-receipt.json",
-      "sha256": "ce3651b9f34792b53468aef2c0d10ddeb8f67283b86f18f4e9305bad6690fc15"
+      "sha256": "2d424c77ebef4cd818a15a0de7596c8fee7e5cf6c55915d414ec8710c305094a"
     },
     {
       "bytes": 13173,
@@ -49,9 +58,9 @@
       "sha256": "15f4c3dd4aa95c1469b2f13b805a9a9e6b60c49ede6cb89253406ee00e2dfb23"
     },
     {
-      "bytes": 3862,
+      "bytes": 4382,
       "path": "docs/RELEASES/r53-native-view-recheck-tests-O.stderr.txt",
-      "sha256": "c705f308e968e8bac699739b74de75368c1cd47d4d4d9de37f0868bdb32f81a2"
+      "sha256": "aa909d4a6da310b3185f714d0e03a962f94ebb9e3019b550324d9105fbba1f36"
     },
     {
       "bytes": 0,
@@ -59,9 +68,9 @@
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "bytes": 3862,
+      "bytes": 4382,
       "path": "docs/RELEASES/r53-native-view-recheck-tests.stderr.txt",
-      "sha256": "93c0f91cec52fa8a9fa33f3a589bac3e7016c57f1f409e8b305c4f53e6c869ab"
+      "sha256": "056634d3b14048e9a5048ba3713687daac4799da1bed12f5b65a9129d142e1c7"
     },
     {
       "bytes": 0,
@@ -69,39 +78,61 @@
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "bytes": 6470,
+      "bytes": 9292,
       "path": "docs/RELEASES/r53-native-view-recheck.md",
-      "sha256": "99680759b4f9d0a1a7ceafb11659b716dc0dadcd0986f1bc6ec3bafb93b99ce1"
+      "sha256": "e902bc395e73722f7a25544aff629efd6151744d50ca6408b3f03541109aba2b"
+    },
+    {
+      "bytes": 25400,
+      "path": "tools/r51_main_cas.py",
+      "sha256": "18b623991655905271aa0f6ff53cbc85a203352a557e015acd710b01f22a6e38"
     }
   ],
+  "integration_base_commit": "1927a677f10bf2dfee17d29032de309b8158e5a5",
+  "integration_decision": "Actual remote main rechecked unchanged; independent Hub repair need not await Mini Core38 NO_GO closure. Future integration retains both workflows.",
   "offline_delivery": {
+    "Linux_two_fresh_builds_equal_to_Mac_receipt": true,
     "delivery_members": 34,
     "source27_rebuilt_and_whole_byte_readback": true,
     "whole_HEAD_claimed": false
   },
   "permission_or_budget_policy_changed": false,
-  "schema": "qf.r53.native-recheck-candidate.freeze.v1",
+  "schema": "qf.r53.native-recheck-candidate.freeze.v2",
   "source_changed_since_tests": false,
   "source_scope": "ActualRoot27 mixed pins;26 retained+account_native_root@184a only; parent-only fixed rollout",
-  "status": "CANDIDATE_FROZEN_NOT_REVIEWED_NOT_DEPLOYED",
+  "status": "CANDIDATE_REPAIRED_AWAITING_MAIN_REBIND_REVIEW_NOT_DEPLOYED",
   "tests": {
-    "actual_Root_or_network_calls": false,
+    "Linux311_normal": {
+      "passed": 50,
+      "run": 50,
+      "skipped": 0
+    },
+    "Linux311_optimized": {
+      "passed": 50,
+      "run": 50,
+      "skipped": 0
+    },
+    "Linux_evidence": "private R5 full source pins; separate from R4",
+    "actual_Root_or_production_network_calls": false,
     "normal": {
-      "passed": 29,
-      "run": 29
+      "passed": 49,
+      "run": 50,
+      "skipped": 1
     },
     "optimized": {
-      "passed": 29,
-      "run": 29
+      "passed": 49,
+      "run": 50,
+      "skipped": 1
     },
     "platform": "macOS-27.2-arm64-arm-64bit",
-    "python": "3.12.14 (main, Aug 25 2026, 13:50:33) [Clang 22.1.3 ]",
-    "real_ECS_identity_result_reused_from": "Root341 metadata; this test only mocks IMDS",
-    "real_local_process_SIGKILL": true
+    "python": "3.9.6 (default, Aug 25 2026, 21:26:21) \n[Clang 21.0.0 (clang-2100.3.34.2)]",
+    "real_Linux_proc_direct_child_argv0": true,
+    "real_local_process_SIGKILL": true,
+    "real_loopback_slow_header_HTTP": true
   },
   "warnings": [
-    "No model verdict obtained for this candidate",
-    "No unknown service action may be retried/rolled back automatically",
-    "Exact base-to-head budget remains for Main after commit"
+    "Requires new native high review bound to actual main1927; R4 subject invalid for this source",
+    "Unknown service operation remains inspect only; no automatic action replay",
+    "R51 ledger verifies existing root/lock/claim/writer trust boundary; no nonexistent signed revision chain claimed"
   ]
 }

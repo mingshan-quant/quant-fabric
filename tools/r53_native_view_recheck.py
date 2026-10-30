@@ -16,6 +16,7 @@ import subprocess
 import sys
 import time
 import socket
+import signal
 import urllib.request
 
 DELIVERY_SHA256 = '280c80d4076f12694b6027ec106468e54f48944bf23305c99f7349268a784de8'
@@ -27,6 +28,13 @@ CONFIG = Path('/opt/quant-fabric/09_configs/research_executor_v1/native_runtime.
 DB = Path('/opt/quant-fabric/14_ledgers/research_consumer_v1/consumer.sqlite3')
 PYTHON = '/opt/quant-fabric/06_services/freqtrade/venv/bin/python'
 CLEAN = {'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8'}
+IMDS_SECONDS = 9.0
+PARENT_SETTLE_SECONDS = 4.0
+CAS_SHA256 = '18b623991655905271aa0f6ff53cbc85a203352a557e015acd710b01f22a6e38'
+CAS_SOURCE = Path('/usr/local/libexec/quant-fabric/r51/main-cas-' + CAS_SHA256 + '.py')
+MAIN_TASK = 'r51-mini-main-20261029'
+MAIN_RECEIPT = '33dcf78d9d08d687aeba7a480e6a3898613376a26652f9d4d724380474f23499'
+LEDGER_ANCHOR = {'bytes':442485, 'sha256':'e8f72470ef888f9ba2fc2ab670c7dc55d30659c8f2af647638771d60db39816b', 'revision':232}
 
 
 class Unknown(RuntimeError):
@@ -184,6 +192,37 @@ def bounded(argv, timeout=6):
 class Host:
     def __init__(self, spec, files, cgroup_root=Path('/sys/fs/cgroup')):
         self.spec, self.files, self.cgroup_root = spec, files, Path(cgroup_root)
+        self.ledger_floor = 232
+        self.ledger_seen = dict(LEDGER_ANCHOR)
+
+    def ledger(self, exact=False):
+        # Reuse the installed R51 authority's *status* branch, not its CLI main:
+        # no audit, claim, restore, persist, pending repair or new lock creation.
+        raw = self.files.read(CAS_SOURCE, {'bytes':25400, 'sha256':CAS_SHA256}, cap=50000, private=True)
+        namespace = {'__name__':'r53_fixed_cas_readonly_dependency', '__file__':str(CAS_SOURCE)}
+        exec(compile(raw, str(CAS_SOURCE), 'exec'), namespace)
+        try:
+            body, _ = namespace['respond']('engineering ledger-status ' + MAIN_TASK,
+                state=self.files.path('/var/lib/quant-fabric-r51-engineering'), owner_uid=self.files.owner)
+        except namespace['Denied'] as exc:
+            raise Unknown('Main_status_' + str(exc)) from exc
+        status = decode(body)
+        expected_writer = {'principal':'qfmain', 'node':'mac-mini', 'task_id':MAIN_TASK,
+                           'claim_receipt_id':MAIN_RECEIPT, 'claim_revision':232}
+        need(status['state'] == 'COMMITTED' and status['task_id'] == MAIN_TASK
+             and status['pending_write_present'] is False
+             and status['receipt']['receipt_id'] == MAIN_RECEIPT
+             and status['current_engineering_writer'] == expected_writer
+             and type(status['ledger']['revision']) is int
+             and status['ledger']['revision'] >= self.ledger_floor, 'Main_authority_CHANGED_OR_PENDING')
+        if exact:
+            need(status['ledger'] == LEDGER_ANCHOR, 'Main_initial_ledger_preimage_CHANGED')
+        seen = getattr(self, 'ledger_seen', LEDGER_ANCHOR)
+        need(status['ledger']['revision'] != seen['revision'] or status['ledger'] == seen,
+             'Main_same_revision_bytes_CHANGED')
+        self.ledger_floor = status['ledger']['revision']
+        self.ledger_seen = status['ledger']
+        return status['ledger']
 
     def identity(self):
         # Same frozen IMDS identity/read bounds as original_daemon adoption:93-99.
@@ -193,19 +232,34 @@ class Host:
         op = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
         base = 'http://100.100.100.200/latest/meta-data/'
         values = {}
-        for name in ('instance-id', 'region-id', 'eipv4'):
-            with op.open(base + name, timeout=3) as response:
-                need(response.status == 200 and response.geturl() == base + name, 'IMDS_response_UNKNOWN')
-                raw = response.read(257)
-                need(0 < len(raw) <= 256, 'IMDS_bound')
-                values[name] = raw.decode('ascii').strip()
+        # A socket timeout alone restarts for every received byte/header. The
+        # CLI's main thread uses a real interval timer across all three requests.
+        need(signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0), 'IMDS_timer_busy_UNKNOWN')
+        def expired(*_):
+            raise Unknown('IMDS_total_deadline_UNKNOWN')
+        previous = signal.signal(signal.SIGALRM, expired)
+        end = time.monotonic() + IMDS_SECONDS
+        signal.setitimer(signal.ITIMER_REAL, IMDS_SECONDS)
+        try:
+            for name in ('instance-id', 'region-id', 'eipv4'):
+                left = end - time.monotonic()
+                need(left > 0, 'IMDS_total_deadline_UNKNOWN')
+                with op.open(base + name, timeout=min(3, left)) as response:
+                    need(response.status == 200 and response.geturl() == base + name, 'IMDS_response_UNKNOWN')
+                    raw = response.read(257)
+                    need(time.monotonic() < end, 'IMDS_total_deadline_UNKNOWN')
+                    need(0 < len(raw) <= 256, 'IMDS_bound')
+                    values[name] = raw.decode('ascii').strip()
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous)
         values['hostname'] = socket.gethostname()
         need(values == {'instance-id':'i-j6c5p1lit9c8w4oq4wlr','region-id':'cn-hongkong',
                         'eipv4':'47.239.19.85','hostname':'cloud-hub-01'}, 'fixed_ECS_identity_CHANGED')
         return values
 
     def unit(self, name):
-        keys = 'LoadState,ActiveState,SubState,MainPID,ControlPID,ControlGroup,Restart,FragmentPath,DropInPaths'
+        keys = 'LoadState,ActiveState,SubState,MainPID,ControlPID,ControlGroup,Restart,FragmentPath,DropInPaths,ProtectHome,BindReadOnlyPaths,UMask,LimitCORE'
         rc, out, err = bounded(['/usr/bin/systemctl', 'show', name, '--property=' + keys, '--no-pager'])
         need(rc == 0 and not err, 'unit_query_UNKNOWN')
         rows = out.decode('ascii').splitlines()
@@ -242,9 +296,42 @@ class Host:
              and unit.get('MainPID') == str(pid) and unit.get('ControlPID') == '0'
              and unit.get('ControlGroup') == '/system.slice/' + name
              and unit.get('Restart') == 'no' and not unit.get('DropInPaths'), 'unit_identity_CHANGED')
-        need(self.birth(pid) == birth and self.members(name) == members
-             and self.birth(pid) == birth, 'process_identity_CHANGED')
+        need(self.birth(pid) == birth, 'process_identity_CHANGED')
+        actual = self.members(name)
+        if name == PARENT:
+            need(all(pid in group and len(group) <= 32 and len(set(group)) == len(group)
+                     for group in actual.values()), 'parent_member_identity_CHANGED')
+            extra = set().union(*(set(group) - {pid} for group in actual.values()))
+            for child in sorted(extra):
+                try:
+                    raw = self.proc_raw(Path('/proc') / str(child) / 'stat', 4096).decode('ascii')
+                    fields = raw[raw.rfind(')') + 2:].split()
+                    child_birth = self.birth(child)
+                    command = self.proc_raw(Path('/proc') / str(child) / 'cmdline').split(b'\0')[0]
+                    need(int(fields[1]) == pid and command in
+                         (b'/usr/bin/systemctl', b'/usr/sbin/iptables', b'/usr/sbin/ip6tables')
+                         and int(fields[19]) == child_birth == self.birth(child), 'parent_member_identity_CHANGED')
+                except FileNotFoundError:
+                    # A child that exited mid-read is never accepted as stable.
+                    need(self.birth(pid) == birth, 'process_identity_CHANGED')
+                    raise Unknown('parent_transient_children_YET')
+            need(self.birth(pid) == birth, 'process_identity_CHANGED')
+            need(not extra and actual == members, 'parent_transient_children_YET')
+        else:
+            need(actual == members and self.birth(pid) == birth, 'process_identity_CHANGED')
         return unit
+
+    def wait_parent(self, identity, release=None):
+        end = time.monotonic() + PARENT_SETTLE_SECONDS
+        while True:
+            try:
+                return self.new_parent(identity, release=release)
+            except Unknown as exc:
+                if str(exc) != 'parent_transient_children_YET':
+                    raise
+                need(self.birth(identity['pid']) == identity['birth'], 'parent_replaced_during_wait_UNKNOWN')
+                need(time.monotonic() < end, 'parent_transient_children_timeout_UNKNOWN')
+                time.sleep(min(.05, max(0, end - time.monotonic())))
 
     def stopped_slot_empty(self, pid, birth):
         def absent(unit):
@@ -296,10 +383,26 @@ class Host:
              and fields.get('Uid','').split() == ['0'] * 4,
              'parent_caps_not_exact_YET_OR_UNKNOWN')
 
+    def parent_access(self, pid, unit):
+        binds = [x.split('=', 1)[1] for x in self.spec['properties'] if x.startswith('BindReadOnlyPaths=')]
+        need(unit.get('ProtectHome') == 'tmpfs' and unit.get('UMask') == '0077'
+             and unit.get('LimitCORE') == '0' and len(binds) == 2
+             and sorted(unit.get('BindReadOnlyPaths', '').split()) == sorted(binds), 'parent_access_properties_CHANGED')
+        mounts = {}
+        for row in self.proc_raw(Path('/proc') / str(pid) / 'mountinfo').decode('ascii').splitlines():
+            before, after = row.split(' - ', 1)
+            fields, detail = before.split(), after.split()
+            mounts[fields[4]] = (set(fields[5].split(',')), detail[0])
+        need('/root' in mounts and mounts['/root'][1] == 'tmpfs' and 'ro' in mounts['/root'][0], 'parent_home_mount_CHANGED')
+        for bind in binds:
+            target = bind.split(':')[1]
+            need(target in mounts and 'ro' in mounts[target][0]
+                 and all('ro' in value[0] for path, value in mounts.items() if path.startswith(target + '/')),
+                 'parent_readonly_bind_CHANGED')
+
     def immutable(self):
         s, f = self.spec, self.files
-        f.read('/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json',
-               {'bytes':442485,'sha256':'e8f72470ef888f9ba2fc2ab670c7dc55d30659c8f2af647638771d60db39816b'}, cap=500000, private=True)
+        self.ledger()
         raw = f.read(CONFIG, s['config'], private=True)
         cfg = decode(raw)
         need(cfg['selected_package_sha256'] == s['config']['selected_package_sha256']
@@ -352,13 +455,14 @@ class Host:
                     need({k: pin[k] for k in ('bytes', 'sha256')} == s['actual_files'][rel], 'actual27_CHANGED')
         f.read(s['old_parent_script'], {'bytes': s['parent_script_bytes'], 'sha256': s['parent_script_sha256']})
 
-    def old_preimage(self):
+    def old_preimage(self, exact_ledger=False):
         self.identity()
+        self.ledger(exact=exact_ledger)
         self.original_sources()
         need(self.immutable() == 'UNVERIFIED', 'old_status_preimage_CHANGED')
         self.child()
         p = self.spec['units'][PARENT]
-        self.running(PARENT, int(p['MainPID']), p['birth'], p['cgroup_members'])
+        self.wait_parent({'pid': int(p['MainPID']), 'birth': p['birth']}, release=self.spec['old_controller_release'])
         self.parent_caps(int(p['MainPID']))
         self.files.read('/run/systemd/transient/' + PARENT,
                         {'bytes': self.spec['old_unit_bytes'], 'sha256': self.spec['old_unit_sha256']})
@@ -396,19 +500,22 @@ class Host:
         rc, out, err = bounded(args, 10)
         need(rc == 0 and not out and not err, 'parent_start_result_UNKNOWN')
         end = time.monotonic() + 12
+        identity = None
         while time.monotonic() < end:
             self.child()
             unit = self.unit(PARENT)
             pid = int(unit.get('MainPID', '0'))
             if unit.get('ActiveState') == 'active' and unit.get('SubState') == 'running' and pid > 1:
                 birth = self.birth(pid)
-                identity = {'pid': pid, 'birth': birth}
+                observed = {'pid': pid, 'birth': birth}
+                need(identity is None or identity == observed, 'parent_replaced_during_start_UNKNOWN')
+                identity = observed
                 release = self.spec['old_controller_release'] if script == self.spec['old_parent_script'] else self.spec['new_release']
                 try:
                     self.new_parent(identity, release=release)
                     return identity
                 except Unknown as exc:
-                    if str(exc) not in ('new_parent_argv_UNKNOWN', 'new_parent_env_UNKNOWN', 'parent_caps_not_exact_YET_OR_UNKNOWN'):
+                    if str(exc) not in ('new_parent_argv_UNKNOWN', 'new_parent_env_UNKNOWN', 'parent_caps_not_exact_YET_OR_UNKNOWN', 'parent_transient_children_YET'):
                         raise
                     # The same one launch can still be in the fixed hash-checking wrapper.
                     # This polls identity only; it never sends another start.
@@ -421,13 +528,14 @@ class Host:
         need(release in (self.spec['new_release'], self.spec['old_controller_release']), 'fixed_parent_release')
         pid, birth = identity['pid'], identity['birth']
         members = {k: [pid] for k in ('memory', 'cpu,cpuacct', 'pids')}
-        self.running(PARENT, pid, birth, members)
+        unit = self.running(PARENT, pid, birth, members)
         need(self.proc_raw(Path('/proc') / str(pid) / 'cmdline') == b'\0'.join(
             x.encode() for x in (PYTHON, '-B', '-m', 'executor.freqtrade_native_supervisor', '--supervise-fixed')) + b'\0', 'new_parent_argv_UNKNOWN')
         env = dict(x.split(b'=', 1) for x in self.proc_raw(Path('/proc') / str(pid) / 'environ').split(b'\0') if x)
         expected = {k.encode(): v.encode() for k, v in dict(CLEAN, PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=release).items()}
         need(env == expected, 'new_parent_env_UNKNOWN')
         self.parent_caps(pid)
+        self.parent_access(pid, unit)
         need(self.birth(pid) == birth, 'new_parent_birth_CHANGED')
 
 
@@ -441,10 +549,22 @@ class Operation:
         if p.exists():
             self.state = decode(self.f.read(STAGE / 'STATE.json', private=True))
             need(self.state.get('spec_sha256') == SPEC_SHA256, 'receipt_spec_CHANGED')
+            floor = self.state.get('ledger_revision')
+            metadata = self.state.get('ledger_metadata')
+            need(type(floor) is int and floor >= 232 and type(metadata) is dict
+                 and set(metadata) == {'revision','bytes','sha256'} and metadata['revision'] == floor
+                 and type(metadata['revision']) is int and type(metadata['bytes']) is int and metadata['bytes'] > 0
+                 and type(metadata['sha256']) is str and len(metadata['sha256']) == 64
+                 and all(x in '0123456789abcdef' for x in metadata['sha256']), 'receipt_ledger_revision_CHANGED')
+            if floor >= getattr(self.h, 'ledger_floor', 232):
+                self.h.ledger_seen = metadata
+            self.h.ledger_floor = max(getattr(self.h, 'ledger_floor', 232), floor)
         return self.state
 
     def mark(self, phase, **extra):
-        self.state = dict(self.state or {}, spec_sha256=SPEC_SHA256, phase=phase, **extra)
+        self.state = dict(self.state or {}, spec_sha256=SPEC_SHA256, phase=phase,
+                          ledger_revision=getattr(self.h, 'ledger_floor', 232), **extra)
+        self.state['ledger_metadata'] = getattr(self.h, 'ledger_seen', LEDGER_ANCHOR)
         self.f.state(self.state)
 
     def delivery(self):
@@ -474,7 +594,7 @@ class Operation:
         need(self.load() is None, 'existing_receipt_inspect_only')
         need(not os.path.lexists(self.f.path(self.s['new_release']))
              and not os.path.lexists(self.f.path(self.s['new_parent_script'])), 'existing_install_inspect_only')
-        self.h.old_preimage()
+        self.h.old_preimage(exact_ledger=True)
         delivery = self.delivery()
         expected = set(self.s['candidate_files']) | {'SOURCE_MANIFEST.json', 'SOURCE_CUSTODY_RECEIPT.json', 'PARENT.py'}
         need(set(delivery) == {'files'} and set(delivery['files']) == expected, 'delivery_names')
@@ -512,7 +632,7 @@ class Operation:
             self.mark('OLD_PARENT_STOPPED')
             self.mark('START_PENDING')
             identity = self.h.start_once(self.s['new_parent_script'])
-            self.h.new_parent(identity)
+            self.h.wait_parent(identity)
             self.h.immutable()
             self.h.child()
             self.installed()
@@ -529,7 +649,7 @@ class Operation:
         self.h.immutable()
         self.h.child()
         identity = self.state['new_parent']
-        self.h.new_parent(identity)
+        self.h.wait_parent(identity)
         try:
             self.mark('ROLLBACK_STOP_PENDING')
             self.h.stop_once(identity['pid'], identity['birth'])
@@ -537,7 +657,7 @@ class Operation:
             self.h.child()
             self.mark('ROLLBACK_START_PENDING')
             old = self.h.start_once(self.s['old_parent_script'])
-            self.h.new_parent(old, release=self.s['old_controller_release'])
+            self.h.wait_parent(old, release=self.s['old_controller_release'])
             self.h.immutable()
             self.h.child()
             self.mark('ROLLED_BACK_CODE_ONLY_NOT_STATE', rollback_parent=old)
@@ -548,6 +668,7 @@ class Operation:
     def inspect(self):
         self.load()
         result = {'receipt': self.state, 'health_or_reconciliation_asserted': False, 'retry_authorized': False}
+        result['state_next_present_inspect_only'] = os.path.lexists(self.f.path(STAGE / 'STATE.next.json'))
         for key, call in (('ECS_identity',self.h.identity),('parent_unit',lambda:self.h.unit(PARENT)),('child_unit',self.h.child),('selected_status',self.h.immutable)):
             try:
                 result[key] = call()

@@ -1,34 +1,55 @@
-test_absent_cgroups_cannot_hide_loaded_unit_or_original_birth (__main__.CgroupLayout.test_absent_cgroups_cannot_hide_loaded_unit_or_original_birth) ... ok
-test_any_visible_member_refuses_even_if_unit_absent (__main__.CgroupLayout.test_any_visible_member_refuses_even_if_unit_absent) ... ok
-test_partial_missing_cgroup_not_accepted (__main__.CgroupLayout.test_partial_missing_cgroup_not_accepted) ... ok
-test_three_removed_cgroup_dirs_with_absent_unit_and_dead_birth_are_empty (__main__.CgroupLayout.test_three_removed_cgroup_dirs_with_absent_unit_and_dead_birth_are_empty) ... ok
-test_three_visible_empty_cgroups_are_empty (__main__.CgroupLayout.test_three_visible_empty_cgroups_are_empty) ... ok
-test_JSON_duplicate_and_nonfinite_refused (__main__.FixedContract.test_JSON_duplicate_and_nonfinite_refused) ... ok
-test_actual_mixed_sources_not_whole_HEAD (__main__.FixedContract.test_actual_mixed_sources_not_whole_HEAD) ... ok
-test_fixed_cli_rejects_path_or_retry_override (__main__.FixedContract.test_fixed_cli_rejects_path_or_retry_override) ... ok
-test_original_service_scope_and_two_binds_retained (__main__.FixedContract.test_original_service_scope_and_two_binds_retained) ... ok
-test_spec_and_delivery_wholepins (__main__.FixedContract.test_spec_and_delivery_wholepins) ... ok
-test_wrapper_and_manifest_are_deterministic_and_compile (__main__.FixedContract.test_wrapper_and_manifest_are_deterministic_and_compile) ... ok
-test_IMDS_257byte_reply_refused (__main__.FixedIdentity.test_IMDS_257byte_reply_refused) ... ok
-test_existing_three_fixed_IMDS_fields_match_only_actual_ECS (__main__.FixedIdentity.test_existing_three_fixed_IMDS_fields_match_only_actual_ECS) ... ok
-test_wrong_instance_is_refused_despite_same_ledger_or_EIP (__main__.FixedIdentity.test_wrong_instance_is_refused_despite_same_ledger_or_EIP) ... ok
-test_existing_partial_install_is_inspect_only (__main__.Staging.test_existing_partial_install_is_inspect_only) ... ok
-test_installed_extra_module_refuses_adoption (__main__.Staging.test_installed_extra_module_refuses_adoption) ... ok
-test_nonroot_writable_directory_rejected_without_output (__main__.Staging.test_nonroot_writable_directory_rejected_without_output) ... ok
-test_one_source_wrong_rejected_before_install (__main__.Staging.test_one_source_wrong_rejected_before_install) ... ok
-test_stage_is_create_only_and_has_no_service_action (__main__.Staging.test_stage_is_create_only_and_has_no_service_action) ... ok
-test_symlink_source_or_parent_rejected (__main__.Staging.test_symlink_source_or_parent_rejected) ... ok
-test_wrong_delivery_wholehash_rejected_before_install (__main__.Staging.test_wrong_delivery_wholehash_rejected_before_install) ... ok
-test_CAS_failure_has_zero_service_calls (__main__.Transition.test_CAS_failure_has_zero_service_calls) ... ok
-test_explicit_code_rollback_only_after_known_adoption (__main__.Transition.test_explicit_code_rollback_only_after_known_adoption) ... ok
-test_keyboard_interrupt_keeps_pending_meaning_and_no_auto_recovery (__main__.Transition.test_keyboard_interrupt_keeps_pending_meaning_and_no_auto_recovery) ... ok
-test_real_process_SIGKILL_after_start_pending_cannot_replay (__main__.Transition.test_real_process_SIGKILL_after_start_pending_cannot_replay) ... ok
-test_receipt_spec_changed_refuses_every_mutation (__main__.Transition.test_receipt_spec_changed_refuses_every_mutation) ... ok
-test_single_stop_then_single_start_and_no_health_claim (__main__.Transition.test_single_stop_then_single_start_and_no_health_claim) ... ok
-test_start_unknown_never_retries_or_rolls_back (__main__.Transition.test_start_unknown_never_retries_or_rolls_back) ... ok
-test_stop_unknown_never_sends_start_or_auto_rollback (__main__.Transition.test_stop_unknown_never_sends_start_or_auto_rollback) ... ok
+test_absent_cgroups_cannot_hide_loaded_unit_or_original_birth (__main__.CgroupLayout) ... ok
+test_any_visible_member_refuses_even_if_unit_absent (__main__.CgroupLayout) ... ok
+test_partial_missing_cgroup_not_accepted (__main__.CgroupLayout) ... ok
+test_three_removed_cgroup_dirs_with_absent_unit_and_dead_birth_are_empty (__main__.CgroupLayout) ... ok
+test_three_visible_empty_cgroups_are_empty (__main__.CgroupLayout) ... ok
+test_JSON_duplicate_and_nonfinite_refused (__main__.FixedContract) ... ok
+test_actual_mixed_sources_not_whole_HEAD (__main__.FixedContract) ... ok
+test_committed_assets_and_build_receipt_match_exact_builder_bytes (__main__.FixedContract) ... ok
+test_fixed_cli_rejects_path_or_retry_override (__main__.FixedContract) ... ok
+test_original_service_scope_and_two_binds_retained (__main__.FixedContract) ... ok
+test_spec_and_delivery_wholepins (__main__.FixedContract) ... ok
+test_wrapper_and_manifest_are_deterministic_and_compile (__main__.FixedContract) ... ok
+test_IMDS_257byte_reply_refused (__main__.FixedIdentity) ... ok
+test_existing_three_fixed_IMDS_fields_match_only_actual_ECS (__main__.FixedIdentity) ... ok
+test_real_slow_header_has_total_deadline_and_restores_timer (__main__.FixedIdentity) ... ok
+test_wrong_instance_is_refused_despite_same_ledger_or_EIP (__main__.FixedIdentity) ... ok
+test_CAS_source_pin_change_denies_without_import_or_service (__main__.LedgerContract) ... ok
+test_changed_writer_claim_revision_bool_or_regression_refuses (__main__.LedgerContract) ... ok
+test_initial_stage_exact_then_legal233_adopt_and234_rollback (__main__.LedgerContract) ... ok
+test_pending_empty_or_invalid_is_preserved_and_prevents_service_actions (__main__.LedgerContract) ... ok
+test_rollback_latest_illegal_writer_or_pending_has_zero_new_service_calls (__main__.LedgerContract) ... ok
+test_same_revision_bytes_changed_is_rejected_at232_and233 (__main__.LedgerContract) ... ok
+test_stage_cannot_refresh_initial_anchor_to_unreviewed233 (__main__.LedgerContract) ... ok
+test_status_uses_original_lock_and_writes_no_ledger_or_pending (__main__.LedgerContract) ... ok
+test_actual_unit_properties_and_mounts_read_back (__main__.ParentAccess) ... ok
+test_any_missing_property_or_bind_refuses (__main__.ParentAccess) ... ok
+test_writable_bind_hidden_home_or_writable_submount_refuses (__main__.ParentAccess) ... ok
+test_child_members_remain_exact (__main__.ParentMembers) ... ok
+test_one_start_waits_for_transient_then_postcheck_waits_again (__main__.ParentMembers) ... ok
+test_original_exact_check_reproduces_legitimate_child_collision (__main__.ParentMembers) ... ok
+test_real_direct_child_requires_fixed_argv0_and_eventually_disappears (__main__.ParentMembers) ... skipped 'real /proc subprocess fixture on Linux'
+test_unrecognized_command_is_not_a_transient (__main__.ParentMembers) ... ok
+test_wait_rechecks_same_birth_only_and_rejects_long_lived_member (__main__.ParentMembers) ... ok
+test_wrong_ppid_or_too_many_members_refuse_without_wait (__main__.ParentMembers) ... ok
+test_existing_partial_install_is_inspect_only (__main__.Staging) ... ok
+test_installed_extra_module_refuses_adoption (__main__.Staging) ... ok
+test_nonroot_writable_directory_rejected_without_output (__main__.Staging) ... ok
+test_one_source_wrong_rejected_before_install (__main__.Staging) ... ok
+test_stage_is_create_only_and_has_no_service_action (__main__.Staging) ... ok
+test_symlink_source_or_parent_rejected (__main__.Staging) ... ok
+test_wrong_delivery_wholehash_rejected_before_install (__main__.Staging) ... ok
+test_CAS_failure_has_zero_service_calls (__main__.Transition) ... ok
+test_explicit_code_rollback_only_after_known_adoption (__main__.Transition) ... ok
+test_keyboard_interrupt_keeps_pending_meaning_and_no_auto_recovery (__main__.Transition) ... ok
+test_real_process_SIGKILL_after_start_pending_cannot_replay (__main__.Transition) ... ok
+test_receipt_spec_changed_refuses_every_mutation (__main__.Transition) ... ok
+test_single_stop_then_single_start_and_no_health_claim (__main__.Transition) ... ok
+test_start_unknown_never_retries_or_rolls_back (__main__.Transition) ... ok
+test_state_next_is_reported_without_cleanup_or_service_replay (__main__.Transition) ... ok
+test_stop_unknown_never_sends_start_or_auto_rollback (__main__.Transition) ... ok
 
 ----------------------------------------------------------------------
-Ran 29 tests in 0.434s
+Ran 50 tests in 1.407s
 
-OK
+OK (skipped=1)

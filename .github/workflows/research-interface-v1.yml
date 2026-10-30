@@ -46,6 +46,7 @@ on:
       - 'tests/test_isolated_view_recheck.py'
       - 'tests/test_r53_native_view_recheck.py'
       - 'tools/r53_native_view_recheck*.py'
+      - 'tools/r51_main_cas.py'
       - 'docs/RELEASES/r53-native-view-recheck*'
       - 'tools/r44_isolated_history_reference.py'
       - 'tests/test_pipeline_diagram.py'
