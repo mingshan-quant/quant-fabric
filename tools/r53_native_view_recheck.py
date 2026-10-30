@@ -21,8 +21,8 @@ import signal
 import urllib.request
 
 DELIVERY_SHA256 = '280c80d4076f12694b6027ec106468e54f48944bf23305c99f7349268a784de8'
-SPEC_SHA256 = 'f41f6bb5f0e8bed574cb60e46e7cf37716ef76f280253b833ac3e7cbb621ad4f'
-STAGE = Path('/root/qf-r53-native-view-recheck-b80fc02b')
+SPEC_SHA256 = '0d80a306ee2cc35eb6dc8162409ddce4fbabdc55029aa2a7216eddca969ce75f'
+STAGE = Path('/root/qf-r53-native-view-recheck-eof-b80fc02b')
 PARENT = 'qf-native-supervisor.service'
 CHILD = 'qf-native-dry-fa4f2ad1abc175d95d5e1c42e05223d7.service'
 CONFIG = Path('/opt/quant-fabric/09_configs/research_executor_v1/native_runtime.json')
