@@ -309,4 +309,26 @@ class EntryR53(unittest.TestCase):
    target=root/'docs/DOCS_ENTRY_VALIDATION.json';target.parent.mkdir(parents=True,exist_ok=True);target.write_text('[]')
    r=E.validate(root,check_record=True)
    self.assertFalse(r['ok']);self.assertIn('validation_record_read',r['issues'])
+ def test_compact_record_does_not_cache_authority_or_business_results(self):
+  record=json.loads((ROOT/'docs/DOCS_ENTRY_VALIDATION.json').read_text())
+  self.assertEqual(set(record),{'schema','files_count','files_sha256'})
+  self.assertEqual(record['schema'],'qf.r53.entry-source-pins.v1')
+  r=E.validate(ROOT)
+  self.assertTrue(r['ok'],r['issues']);self.assertEqual(record['files_count'],len(r['files']))
+  self.assertEqual(r['authority_phase'],'HEADER_PUBLICATION_PENDING');self.assertFalse(r['entry_step0_complete'])
+ def test_compact_record_still_binds_benign_historical_file_drift(self):
+  with tempfile.TemporaryDirectory()as td:
+   root=Path(td)/'repo';copy_fixture(root)
+   shutil.copyfile(ROOT/'docs/DOCS_ENTRY_VALIDATION.json',root/'docs/DOCS_ENTRY_VALIDATION.json')
+   r=E.validate(root);self.assertTrue(r['ok'],r['issues'])
+   target=root/'docs/HANDOFF.md';target.write_text(target.read_text()+'\n非规则历史说明。\n')
+   self.assertTrue(E.validate(root,check_record=False)['ok'])
+   self.assertIn('author_validation_pin_record_drift',E.validate(root)['issues'])
+ def test_compact_record_digest_count_schema_and_unknown_fields_refuse(self):
+  with tempfile.TemporaryDirectory()as td:
+   root=Path(td)/'repo';copy_fixture(root);target=root/'docs/DOCS_ENTRY_VALIDATION.json'
+   record=json.loads((ROOT/'docs/DOCS_ENTRY_VALIDATION.json').read_text())
+   for key,value in (('files_sha256','0'*64),('files_count',False),('schema','qf.current-entry-validation.r53'),('ok',True)):
+    changed=dict(record);changed[key]=value;target.write_text(json.dumps(changed))
+    with self.subTest(key=key):self.assertIn('author_validation_pin_record_drift',E.validate(root)['issues'])
 if __name__=='__main__':unittest.main(verbosity=2)

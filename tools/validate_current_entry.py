@@ -431,6 +431,10 @@ def stale_authority_issues(name,text):
     forbidden=(r'Drive为规则源',r'以Drive为准',r'Git(?:\s*SOP)?为候选',r'切换全文回读前[^。\n]*(?:Drive|规则源)')
     return ['stale_active_rule_authority:'+name]if any(re.search(p,current)for p in forbidden)else[]
 
+def current_source_pin_record(pins):
+    raw=(json.dumps(pins,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
+    return {'schema':'qf.r53.entry-source-pins.v1','files_count':len(pins),'files_sha256':hashlib.sha256(raw).hexdigest()}
+
 def validate(root,check_record=True):
     """R53 offline entry only; actual Git/Drive adoption is never inferred."""
     root=Path(root).resolve();issues=[];pins=[];texts={};links=0;external=[]
@@ -540,7 +544,9 @@ def validate(root,check_record=True):
         try:
             record=json.loads(source_file(root,'docs/DOCS_ENTRY_VALIDATION.json',32768))
             if type(record)is not dict:raise ValueError('record_shape')
-            if record.get('schema')!=result['schema']or record.get('files')!=pins:issues.append('author_validation_pin_record_drift')
+            expected=current_source_pin_record(pins)
+            if (set(record)!=set(expected)or any(type(record[k])is not type(v)or record[k]!=v for k,v in expected.items())):
+                issues.append('author_validation_pin_record_drift')
         except(OSError,ValueError,UnicodeError):issues.append('validation_record_read')
         result['ok']=not issues
     return result
@@ -551,7 +557,7 @@ def main():
     if a.write_record and result['ok']:
         root=a.root.resolve();target=root/'docs/DOCS_ENTRY_VALIDATION.json'
         if target.is_symlink()or target.parent.resolve()!=root/'docs':raise ValueError('unsafe_validation_record_target')
-        raw=(json.dumps(result,ensure_ascii=False,sort_keys=True,indent=2)+'\n').encode()
+        raw=(json.dumps(current_source_pin_record(result['files']),ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
         fd,name=tempfile.mkstemp(prefix='.entry-validation-',dir=target.parent)
         try:
             with os.fdopen(fd,'wb')as stream:stream.write(raw);stream.flush();os.fsync(stream.fileno())
