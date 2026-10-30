@@ -60,11 +60,11 @@ stage在安装后的第二次完整前像复核若遇SQLite busy或其他瞬态�
 
 ## 真实验证范围
 
-R7首次实际stage在`old_preimage`、`STAGE_PENDING`之前以`parent_home_mount_CHANGED`退出；完整stderr1178B、后续inspect完整stdout1143B保留，inspect为receipt null、无STATE.next、retry false，原parent/bot及UNVERIFIED未改。Root新读取的完整mountinfo为6877B，SHA与READ407/408相同；标准`dd bs=65537 count=1`实际只取3940B，SHA等于历史原件前3940字节，漏掉offset6103处唯一/root行。这里复用的是与fresh远端SHA完全匹配的历史字节，不冒重新下载原件。该现场反例确认单次`os.read`的短读不代表EOF，未形成任何旧R7可重复stage授权。
+R7 stage1在STAGE_PENDING前失败，adopt0；原错与完整核验原件保留。未知先inspect，不重复stage/adopt。
 
-本版`proc_raw`在同一个NOFOLLOW/NONBLOCK描述符上累积到正请求返回空字节的明确EOF；默认65536B、stat4096B、scalar256B的原帽不变，额外一字节即拒绝，错误、EAGAIN或超时不返回partial，不重开、不seek、不忙等，任何退出均关闭fd。新增固定1秒monotonic循环预算，EOF返回前亦核期限；它不冒可抢占kernel syscall的硬超时，原IMDS/getter/服务等待整体期限不变。所有原PID、unit、namespace、挂载双层ro/rw、两条bind及子挂载、cgroup与env安全谓词不改。
+EOF修复保原安全边界，新增1秒循环预算；不返partial、不忙等、不冒kernel硬抢占。
 
-独立12项新回归覆盖6877原件的3940+2937+EOF、细碎短读、精确cap与cap+1、空EOF、描述符和NOFOLLOW、错误/中断/期限，以及额外cgroup PID、env尾和rw子挂载不得漏看。普通与`-O`显式进CI，新模块路径单独触发。最终候选必须以相同源码重新执行原81项及新12项Mac/Linux N/O、确定性builder和必要合同/预算检查，原始日志绑定本次Git对象；本说明不将前一source-only运行或旧R7结果转成新版本通过。Mac的实际Linux case须保skip口径，Linux普通uid无网络/无host mount容器真实执行另记，均不代Hub Root验收。下面R5/R6回证数字均为完整保留的历史范围。
+最终候选原81/新12须Mac/Linux N/O、确定性build及完整原流；旧green不追认。下文仅R5/R6历史。
 
 旧R5的50项合同/可信路径/错误pin/CAS/顺序/中断/cgroup三布局/IMDS反例普通及`-O`原日志继续保留。Mac有一项真实/proc子进程测试明确skip；当时全新Linux3.11普通uid隔离容器实跑全部50项，含真实direct-PPid/argv0子进程，容器无网络、无host mount且cap-drop ALL。慢header反例只连一次性loopback HTTP，不连生产IMDS。旧PASS不冒本私有新源通过；本次新增fork/exit瞬态及年龄边界原失败与修复后日志另存，未重跑实际Linux容器或生产Root。固定CAS真实文件、原ledger/lock在普通临时目录合成夹具实跑，合法233采用及234撤回、未知writer/claim、倒退/bool revision、锁忙、空或非法pending都覆盖。CI逐字比对已提交的PARENT/manifest/custody文本、metadata、controller和build-receipt完整34成员。旧Linux两次完整确定性build逐字同并等于旧Macreceipt，26件原源及184a的candidate27不变。本轮重新固定修改后的controller/SPEC与完整34件交付，normal及`-O`日志、精确source绑定和BUILD_RECEIPT须共同进入最终交接；旧R5 receipt不能代替该绑定。新增READ407/408真实原件测试与明确标识的合成负例共同覆盖typed getter、旧前像窗口及新启动/撤回严格mask；本轮完整normal及`-O`各81项：80通过、1项真实Linux/proc测试在Mac明确skip；两份原始stdout/stderr与精确私有测试对象40e1ed7d见相邻冻结回证，不沿用旧50项数。
 
