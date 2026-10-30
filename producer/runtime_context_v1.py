@@ -243,7 +243,8 @@ def historical_base(root,state,*,observe=False):
     initial = marker["initial_statuses"]
     if (len(jobs) < 95 or S.digest(historical_identity(jobs)) != marker["identity_sha256"]
             or type(initial) is not list or len(initial) != 95
-            or any(type(x) is not str or x not in HISTORY_NEXT for x in initial)):
+            or any(type(x) is not str or x not in HISTORY_NEXT for x in initial)
+            or any(any(k in j for k in ("pair_context_id","pair_context_manifest_sha256","cost_context","historical_version")) for j in jobs[:95])):
         raise ValueError("local_original95_preimage_changed")
     status_path = C._safe(root,"state/local_original95_status.json")
     if status_path.exists():
@@ -270,38 +271,6 @@ def historical_base(root,state,*,observe=False):
         S.atomic(status_path,{"schema_version":1,"identity_sha256":marker["identity_sha256"],"statuses":current})
     return {"manifest_sha256":S.file_hash(path),"jobs_sha256":marker["jobs_sha256"],
             "identity_sha256":marker["identity_sha256"],"original_jobs":95}
-
-
-def local_identifiers(root,state):
-    """Read-only high water, NOT a reservation. B must reread under core lock."""
-    def number(value,pattern):
-        if type(value) is not str or not re.fullmatch(pattern,value):
-            raise ValueError("local_prior_number_identity")
-        return int(value[1:] if value.startswith("B") else value)
-    jobs = state["supply"]["jobs"]
-    batches = [9]+[number(j["batch_id"],r"B[1-9][0-9]{0,11}") for j in jobs if j.get("batch_id") is not None]
-    if state["supply"].get("last_batch") is not None:
-        batches.append(number(state["supply"]["last_batch"],r"B[1-9][0-9]{0,11}"))
-    for path in (Path(root)/"freeze").glob("batch*.json"):
-        if re.fullmatch(r"batch[1-9][0-9]{0,11}\.json",path.name):
-            C._safe(root,str(path.relative_to(root)))
-            batches.append(int(path.stem[5:]))
-    items = [0]+[number(j["item"],r"[1-9][0-9]{0,11}") for j in jobs]
-    for path in (Path(root)/"items").glob("*"):
-        if path.is_dir() and path.name.isascii() and path.name.isdigit():
-            C._safe(root,str(path.relative_to(root)));items.append(number(path.name,r"[1-9][0-9]{0,11}"))
-    ledger = C._safe(root,"records/qfthin_research.jsonl")
-    if ledger.exists():
-        with ledger.open("rb") as stream:raw = stream.read(8_000_001)
-        if len(raw) > 8_000_000:raise ValueError("local_prior_ledger_bound")
-        for line in raw.splitlines():
-            row = json.loads(line)
-            if type(row) is not dict:raise ValueError("local_prior_ledger_schema")
-            if row.get("classification") == "RESEARCH_ITEM":
-                item = row.get("item")
-                if type(item) is int:item = str(item)
-                items.append(number(item,r"[1-9][0-9]{0,11}"))
-    return {"batch_high_water":max(batches),"item_high_water":max(items),"reservation":False}
 
 
 def _unbound_local_originals(root,relative):
@@ -349,7 +318,9 @@ def preregister_local(root, input_version):
         source = LOCAL_SOURCE.format(name="QFThinD24"+plan_id[:16])
         value = {"plan_id":plan_id, "identity":identity, "binding":_local_binding(context),
                  "historical_base":baseline,"global_total_trials":"UNKNOWN_NOT_RESET","declared_before_execution":True,
-                 "strategy_source":source,"strategy_sha256":S.digest(source.encode())}
+                 "strategy_source":source,"strategy_sha256":S.digest(source.encode()),
+                 "continuing_plan_id":plan_id,"research_purpose":"DEVELOPMENT_ONLY",
+                 "first_discovery_countable":False,"historical_dedup":"UNKNOWN"}
         relative = "freeze/continuing/"+plan_id+".json"
         raw = S.canonical(value)+b"\n"
         pointer = state.get("local_development")
@@ -410,7 +381,9 @@ def local_plan(root, state):
             or [n.name for n in ast.parse(source).body if isinstance(n,ast.ClassDef)] != ["QFThinD24"+pointer["plan_id"][:16]]):
         raise ValueError("local_frozen_strategy_original_changed")
     context = local_context(root, plan["binding"]["input_version"])
-    if (plan.get("declared_before_execution") is not True
+    if (plan.get("research_purpose") != "DEVELOPMENT_ONLY"
+            or plan.get("continuing_plan_id") != pointer["plan_id"]
+            or plan.get("declared_before_execution") is not True
             or plan.get("plan_id") != pointer["plan_id"]
             or plan.get("historical_base") != historical_base(root,state)
             or S.digest(plan["identity"]) != pointer["plan_id"]
@@ -427,23 +400,6 @@ def local_replenish(root):
     before any allocation/emission. No alternate queue or false terminal state.
     """
     raise ValueError("local_execution_interface_not_reviewed_no_emission")
-
-
-def local_job_fields(plan):
-    key, identity = plan["plan_id"], plan["identity"]
-    param = "D24"+key[:16]
-    fields = {"candidate_hash":key,"local_plan_id":key,"attempt_id":key[:32],"param_id":param,
-        "input_version":plan["binding"]["input_version"],"stage":"IS","timerange":identity["timerange"],
-        "strategy_sha256":plan["strategy_sha256"],
-        "data_sha256":identity["data_sha256"],"config_sha256":plan["binding"]["config_sha256"],
-        "evaluation_sha256":plan["binding"]["evaluation_sha256"],
-        "mechanism_semantic_sha256":identity["mechanism_semantic_sha256"],
-        "continuing_plan_id":key,"research_purpose":"DEVELOPMENT_ONLY","historical_dedup":"UNKNOWN","first_discovery_countable":False,
-        "formal_qualification":"NOT_EVALUATED","lookahead":"UNKNOWN","recursive":"UNKNOWN"}
-    fields.update(global_total_trials="UNKNOWN_NOT_RESET",historical95_trials=95)
-    if identity.get("public_market_metadata_sha256"):
-        fields["public_market_metadata_sha256"] = identity["public_market_metadata_sha256"]
-    return fields
 
 
 if __name__ == "__main__":

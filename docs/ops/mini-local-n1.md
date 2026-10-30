@@ -14,6 +14,6 @@ FROZEN_HOST_PYTHON 必须由后继 Host 冻结实际绝对路径；当前未采�
 
 Host 须把 adapter/package init 纳固定 manifest，并封原95完整原件。freeze/local_trial_base.json 为 schema_version=2、kind=PRESERVED_ORIGINAL95、original_jobs=95，jobs_sha256 保原95 canonical SHA，identity_sha256=historical_identity(原95) 的 digest，initial_statuses 为原95状态。仅包生命周期字段可变，原结果/退出/输入/经济身份不变。原core锁下以独立≤16384B state/local_original95_status.json 记录已观察状态高水位，不写研究账；LOCAL_RESULT_READY 可到 PACKAGED，HISTORY_RETEST 可到 LOCAL_RESULT_READY/FAILED/PACKAGED，FAILED/PACKAGED 不回退。未知暂态须等原写者处理；丢高水位拒绝，不重置。备份/恢复必须同保原标记、原95原件、高水位和所有本地冻结件，不能恢复后清除这些证据另造计划。
 
-local_identifiers 只读核全部 job.batch/last_batch/freeze、job.item/目录/RESEARCH_ITEM item，不预留编号；B 发件须同锁重新核。纯字段对齐 continuing_plan_id/DEVELOPMENT_ONLY 与 input_version 会排除旧 KEEP→OOS，但旧 Loop/P 没有完整本地禁签门，因此 A 不发件。B 必须实证原唯一 Loop 的本地路由、禁 SideWork/签传/旧OOS/Windows fallback，再经同版高审CI和固定Host采用；不以A源码GO替代。
+A 无编号分配函数。B 发件前必须在原锁取全部 job.batch/last_batch/freeze、job.item/目录/RESEARCH_ITEM item 最大值，不能只数当前目录。continuing_plan_id/DEVELOPMENT_ONLY 与 input_version 排除旧 KEEP→OOS；旧 Loop/P 没有完整本地禁签门，因此 A 不发件。B 须关闭实际路由、签传、SideWork、旧OOS和Windows fallback 后经同版高审CI/Host采用，A不代替。
 
 输出历史95、本域预登记、global=UNKNOWN_NOT_RESET、first=false，不与Hub3363相加。L1短窗和跳过分析不算经济资格；无新合法合同则WAIT，自动下一输入和实际新任务仍待后继，源码通过不称业务恢复。

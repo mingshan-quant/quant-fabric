@@ -100,7 +100,7 @@ class LocalN1(unittest.TestCase):
         self.assertEqual(self.snapshot(),before)
         self.assertEqual(len(list((self.root/"freeze/continuing").glob("*.json"))),1)
         self.assertEqual([p.name for p in (self.root/"strategies").glob("*.py")],["qfthin_history.py"])
-        plan=R.local_plan(self.root,S.state_locked(self.root));job=R.local_job_fields(plan)
+        job=R.local_plan(self.root,S.state_locked(self.root))
         self.assertEqual(job["continuing_plan_id"],first["plan_id"])
         self.assertEqual(job["research_purpose"],"DEVELOPMENT_ONLY")
         self.assertFalse(job["first_discovery_countable"]);self.assertEqual(job["historical_dedup"],"UNKNOWN")
@@ -182,17 +182,6 @@ class LocalN1(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"local_original95_status_missing_no_reset"):self.register()
         self.assertEqual(self.snapshot(),before)
 
-    def test_all_original_identifier_sources_are_read_without_allocation(self):
-        state=S.load(self.root/"state/continuation.json");state["supply"]["jobs"][0]["batch_id"]="B123"
-        state["supply"]["last_batch"]="B124"
-        S.exclusive(self.root/"freeze/batch125.json",b"{}\n");(self.root/"items/900").mkdir(parents=True)
-        S.exclusive(self.root/"records/qfthin_research.jsonl",S.canonical({"classification":"RESEARCH_ITEM","item":1200})+b"\n")
-        before=self.snapshot()
-        self.assertEqual(R.local_identifiers(self.root,state),{"batch_high_water":125,"item_high_water":1200,"reservation":False})
-        self.assertEqual(self.snapshot(),before)
-        S.atomic(self.root/"records/qfthin_research.jsonl",{"classification":"RESEARCH_ITEM","item":True})
-        with self.assertRaisesRegex(ValueError,"local_prior_number_identity"):R.local_identifiers(self.root,state)
-
     def test_legal_original95_packaging_preserves_identity_and_rejects_rollback(self):
         self.register();marker=(self.root/"freeze/local_trial_base.json").read_bytes()
         job=S.jobs(self.root)[0]
@@ -238,7 +227,11 @@ class LocalN1(unittest.TestCase):
 
     def test_actual_original_keep_replenish_never_selects_old_oos_for_local_fields(self):
         self.register();plan=R.local_plan(self.root,S.state_locked(self.root))
-        job=dict(R.local_job_fields(plan),item="96",batch_id="B59",status="PACKAGED")
+        job={"candidate_hash":plan["plan_id"],"param_id":"D24"+plan["plan_id"][:16],"input_version":self.version,
+            "continuing_plan_id":plan["continuing_plan_id"],"research_purpose":plan["research_purpose"],
+            "item":"96","batch_id":"B59","status":"PACKAGED","stage":"IS","timerange":plan["identity"]["timerange"],
+            "strategy_sha256":plan["strategy_sha256"],"data_sha256":plan["identity"]["data_sha256"],
+            "config_sha256":plan["binding"]["config_sha256"],"evaluation_sha256":plan["binding"]["evaluation_sha256"]}
         stages={"exit_code":0,"timed_out":False,"resource_stop":False,"metrics":{"trades":40,"Absolute profit":10,"Profit factor":2,"Absolute drawdown":1}}
         result={"item":"96","param_id":job["param_id"],"candidate_hash":job["candidate_hash"],"stage":"IS",
             "research_status":"COMPLETE","strategy_class":"QFThin"+job["param_id"],"timerange":job["timerange"],
