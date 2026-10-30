@@ -104,5 +104,17 @@
   "parent_mountinfo_path": "/proc/3210301/mountinfo",
   "parent_mountinfo_bytes": 6877,
   "parent_mask_observed": "private tmpfs rw; original bind targets ro; do not claim old whole/root ro",
-  "scope": "Necessary small original format/kernel fixtures only; not adoption, identity attestation, health or Root operation proof"
+  "scope": "Necessary small original format/kernel fixtures only; not adoption, identity attestation, health or Root operation proof",
+  "fixture_files": {
+    "parent_show.stdout": "parent_show.stdout.txt",
+    "parent_show.stderr": "parent_show.stderr.txt",
+    "child_show.stdout": "child_show.stdout.txt",
+    "child_show.stderr": "child_show.stderr.txt",
+    "parent_typed_bind.stdout": "parent_typed_bind.stdout.txt",
+    "parent_typed_bind.stderr": "parent_typed_bind.stderr.txt",
+    "systemd_version.stdout": "systemd_version.stdout.txt",
+    "systemd_version.stderr": "systemd_version.stderr.txt",
+    "parent.mountinfo": "parent.mountinfo.txt"
+  },
+  "fixture_filename_note": "Only repository fixture filenames append .txt for existing allowed-type policy; raw_files keys and source/Hub filenames, paths, times, bytes and hashes remain verbatim."
 }

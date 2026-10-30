@@ -90,5 +90,15 @@
     }
   },
   "mount_interpretation": "Different mount namespaces, not MS_PRIVATE propagation: parent /root tmpfs mount+superblock rw, shared:407; both original bind targets per-mount ro.",
-  "scope": "Original fixed preimage format/kernel fixtures only; no new parent launch or adoption/health/identity attestation. Collector3.6.8 from READ407 is not parent interpreter evidence. Exact UI disconnect/login times UNKNOWN; see timing correction."
+  "scope": "Original fixed preimage format/kernel fixtures only; no new parent launch or adoption/health/identity attestation. Collector3.6.8 from READ407 is not parent interpreter evidence. Exact UI disconnect/login times UNKNOWN; see timing correction.",
+  "fixture_files": {
+    "parent_extra.stdout": "parent_extra.stdout.txt",
+    "parent_extra.stderr": "parent_extra.stderr.txt",
+    "parent_typed_tmpfs.stdout": "parent_typed_tmpfs.stdout.txt",
+    "parent_typed_tmpfs.stderr": "parent_typed_tmpfs.stderr.txt",
+    "host.mountinfo": "host.mountinfo.txt",
+    "parent.mountinfo": "parent.mountinfo.txt",
+    "parent.stat": "parent.stat.txt"
+  },
+  "fixture_filename_note": "Only repository fixture filenames append .txt for existing allowed-type policy; raw_files keys and source/Hub filenames, paths, times, bytes and hashes remain verbatim."
 }

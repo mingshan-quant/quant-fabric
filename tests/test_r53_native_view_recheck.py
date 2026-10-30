@@ -433,7 +433,7 @@ class Read407Originals(unittest.TestCase):
         self.origin=json.loads((self.directory/'ORIGIN.json').read_bytes())
         self.h=M.Host(REAL,None)
     def raw(self,name):
-        raw=(self.directory/name).read_bytes();pin=self.origin['raw_files'][name]
+        raw=(self.directory/self.origin['fixture_files'][name]).read_bytes();pin=self.origin['raw_files'][name]
         self.assertEqual(len(raw),pin['bytes']);self.assertEqual(hashlib.sha256(raw).hexdigest(),pin['sha256'])
         return raw
     def test_immutable_capture_provenance_and_raw_byte_pins(self):
@@ -481,7 +481,7 @@ class Read408Originals(unittest.TestCase):
         self.origin=json.loads((self.directory/'ORIGIN.json').read_bytes())
         self.h=M.Host(REAL,None)
     def raw(self,name):
-        raw=(self.directory/name).read_bytes();pin=self.origin['raw_files'][name]
+        raw=(self.directory/self.origin['fixture_files'][name]).read_bytes();pin=self.origin['raw_files'][name]
         self.assertEqual(len(raw),pin['bytes']);self.assertEqual(hashlib.sha256(raw).hexdigest(),pin['sha256'])
         return raw
     def test_all_raw_and_custody_pins_are_unchanged(self):
@@ -511,7 +511,7 @@ class Read408Originals(unittest.TestCase):
         root=next(row for row in parent_rows if row.split(' - ',1)[0].split()[4]=='/root')
         self.assertIn('shared:407',root);self.assertIn(' - tmpfs tmpfs rw',root)
         self.assertFalse(any(row.split(' - ',1)[0].split()[4]=='/root'for row in host_rows))
-        self.assertEqual(self.raw('parent.mountinfo'),(HERE/'tests/fixtures/r53_systemd239_read407/parent.mountinfo').read_bytes())
+        self.assertEqual(self.raw('parent.mountinfo'),(HERE/'tests/fixtures/r53_systemd239_read407/parent.mountinfo.txt').read_bytes())
 
 class ParentAccess(unittest.TestCase):
     def setUp(self):
@@ -593,8 +593,8 @@ class LegacyMaskPreimage(unittest.TestCase):
     def setUp(self):
         self.h=M.Host(REAL,None);self.pid=int(REAL['units'][M.PARENT]['MainPID']);self.born=REAL['units'][M.PARENT]['birth']
         d=HERE/'tests/fixtures/r53_systemd239_read407'
-        self.unit=dict(row.split('=',1)for row in(d/'parent_show.stdout').read_text().splitlines())
-        self.mounts=(d/'parent.mountinfo').read_bytes();self.binds=M.parse_parent_bind_paths((d/'parent_typed_bind.stdout').read_bytes())
+        self.unit=dict(row.split('=',1)for row in(d/'parent_show.stdout.txt').read_text().splitlines())
+        self.mounts=(d/'parent.mountinfo.txt').read_bytes();self.binds=M.parse_parent_bind_paths((d/'parent_typed_bind.stdout.txt').read_bytes())
         self.calls=[];self.fail=None;owner=self
         class Files:
             def read(self,path,pin,**kwargs):
@@ -616,7 +616,7 @@ class LegacyMaskPreimage(unittest.TestCase):
         namespaces=json.loads((d408/'ORIGIN.json').read_bytes())['namespace_before']
         self.h.mount_namespace=lambda pid:namespaces['/proc/'+str(pid)+'/ns/mnt']if pid in ('self',self.pid)else'mnt:[SYNTHETIC_NEW_PID]'
         self.h.parent_bind_paths=lambda:self.binds
-        self.h.parent_tmpfs=lambda:M.parse_parent_tmpfs((d408/'parent_typed_tmpfs.stdout').read_bytes())
+        self.h.parent_tmpfs=lambda:M.parse_parent_tmpfs((d408/'parent_typed_tmpfs.stdout.txt').read_bytes())
         self.h.unit=lambda name:self.unit;self.h.proc_raw=lambda path,cap=65536:self.mounts
         def wait(identity,release=None):
             self.calls.append('legacy_access')

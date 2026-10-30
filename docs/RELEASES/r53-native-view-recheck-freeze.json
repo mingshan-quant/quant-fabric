@@ -1,7 +1,7 @@
 {
   "schema": "qf.r53.native-recheck-candidate.freeze.v3",
-  "status": "R6_PRIVATE_REPAIRED_AWAITING_MAIN_INTEGRATION_NEW_NATIVE_HIGH_REVIEW_NOT_DEPLOYED",
-  "generated_utc": "2026-10-30T05:12:59.628249+00:00",
+  "status": "FIXTURE_PATH_ONLY_REPAIR_AWAITING_MAIN_NEW_EXACT_SUBJECT_MAC_LINUX_AND_NATIVE_HIGH_NOT_DEPLOYED",
+  "generated_utc": "2026-10-30T05:45:49.593751+00:00",
   "integration_base_commit": "e3a79170588ee24374209d69f776450f0b9a4ef3",
   "current_review": "NOT_REQUESTED_BY_PRIVATE_REPAIR_AGENT",
   "prior_verdicts": {
@@ -60,7 +60,7 @@
       "bytes": 1649,
       "sha256": "bc76c34d04082840a726138e0f74e296e6995e38f2c80c3d5dc904926c4efacc"
     },
-    "current_linux_rebuild": "NOT_RUN; old R5 Linux builds are historical only"
+    "current_linux_rebuild": "NOT_REPEATED: all production/builder/SPEC/receipt bytes unchanged; 00e757 Linux two builds preserved as historical same-production-byte evidence, not new test subject"
   },
   "actual_originals": {
     "READ407_packet_sha256": "679643daf5c999ae6e742f21175fda6024997178d9c8480271daa6093d93bf53",
@@ -74,7 +74,7 @@
       "passed": 80,
       "skipped": 1,
       "exit_code": 0,
-      "actual_tested_commit": "22f9a52bacb886563208a261c5c3255fc96f21d9",
+      "actual_tested_commit": "40e1ed7d10d1e96cab76b927a62489467f956c9f",
       "source_unchanged_during_test": true,
       "argv": [
         "/Users/macmini/.local/state/quant-fabric/R51-20261029/r51-test-venv/bin/python",
@@ -83,23 +83,23 @@
         "tests/test_r53_native_view_recheck.py",
         "-v"
       ],
-      "started_utc": "2026-10-30T05:11:50.679935+00:00",
-      "finished_utc": "2026-10-30T05:11:52.831136+00:00",
+      "started_utc": "2026-10-30T05:44:56.591763+00:00",
+      "finished_utc": "2026-10-30T05:44:58.911848+00:00",
       "stdout": {
         "bytes": 0,
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "stderr": {
         "bytes": 12017,
-        "sha256": "5022a3673240fcefe480924befaa48755a3498e42987d0efb4b3fababd8930c9"
+        "sha256": "a32740facebc3d711a494a8c985063f6495172c7572158b13cb009918e987b5c"
       },
       "private_full_source_before": {
-        "bytes": 232215,
-        "sha256": "fdf29ecc163141303a7ba5c76b8d56819d54f9a08109f71f0d4c1971fcc7efcf"
+        "bytes": 232282,
+        "sha256": "dcc3041750c7bf69d3a689d9e99a4b991af9dc832966402f030253c9a528d70f"
       },
       "private_full_source_after": {
-        "bytes": 232215,
-        "sha256": "fdf29ecc163141303a7ba5c76b8d56819d54f9a08109f71f0d4c1971fcc7efcf"
+        "bytes": 232282,
+        "sha256": "dcc3041750c7bf69d3a689d9e99a4b991af9dc832966402f030253c9a528d70f"
       }
     },
     "optimized": {
@@ -107,7 +107,7 @@
       "passed": 80,
       "skipped": 1,
       "exit_code": 0,
-      "actual_tested_commit": "22f9a52bacb886563208a261c5c3255fc96f21d9",
+      "actual_tested_commit": "40e1ed7d10d1e96cab76b927a62489467f956c9f",
       "source_unchanged_during_test": true,
       "argv": [
         "/Users/macmini/.local/state/quant-fabric/R51-20261029/r51-test-venv/bin/python",
@@ -117,23 +117,23 @@
         "tests/test_r53_native_view_recheck.py",
         "-v"
       ],
-      "started_utc": "2026-10-30T05:11:58.466978+00:00",
-      "finished_utc": "2026-10-30T05:12:00.805261+00:00",
+      "started_utc": "2026-10-30T05:44:56.591763+00:00",
+      "finished_utc": "2026-10-30T05:44:59.074282+00:00",
       "stdout": {
         "bytes": 0,
         "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "stderr": {
         "bytes": 12017,
-        "sha256": "8c30926c32c0353e4187d0ac4411804d0ad544febad18a40ffe6f554bf70bd2c"
+        "sha256": "0e7313a842417865e3b7a06feecd548d08c1fd86478830a90ce4a80cfff2c8ea"
       },
       "private_full_source_before": {
-        "bytes": 232215,
-        "sha256": "fdf29ecc163141303a7ba5c76b8d56819d54f9a08109f71f0d4c1971fcc7efcf"
+        "bytes": 232282,
+        "sha256": "dcc3041750c7bf69d3a689d9e99a4b991af9dc832966402f030253c9a528d70f"
       },
       "private_full_source_after": {
-        "bytes": 232215,
-        "sha256": "fdf29ecc163141303a7ba5c76b8d56819d54f9a08109f71f0d4c1971fcc7efcf"
+        "bytes": 232282,
+        "sha256": "dcc3041750c7bf69d3a689d9e99a4b991af9dc832966402f030253c9a528d70f"
       }
     },
     "platform": "macOS-27.2-arm64-arm-64bit",
@@ -142,7 +142,8 @@
     "real_local_process_SIGKILL": true,
     "real_loopback_slow_header_HTTP": true,
     "old_failed_counterexamples_preserved": true,
-    "logs_refreshed_after_test": "Only log/freeze/operation-card documentation changed; final handoff compares every non-document code and fixture byte against exact tested snapshot"
+    "logs_refreshed_after_test": "Only log/freeze/operation-card documentation updated after 40e1ed7d run; final handoff binds every source/fixture byte to that exact snapshot",
+    "prior_tests_preserved_at": "00e757f3847cc0c43c5427de14f0d07a52330bf9:docs/RELEASES/r53-native-view-recheck-freeze.json"
   },
   "access_authorization_expanded": false,
   "service_or_ledger_or_strategy_or_money_actions": false,
@@ -164,8 +165,8 @@
     },
     {
       "path": "tests/test_r53_native_view_recheck.py",
-      "bytes": 56159,
-      "sha256": "21bea381c5bc887f40c8940ee7912d7c1bf9ca60f0ae9478f3f87af8c0682744"
+      "bytes": 56239,
+      "sha256": "78ac850b9d490a9fa2cda5f6dc861b1d22c710a26c7584e21d28690553f20fa2"
     },
     {
       "path": "tools/r51_main_cas.py",
@@ -200,7 +201,7 @@
     {
       "path": "docs/RELEASES/r53-native-view-recheck-tests-O.stderr.txt",
       "bytes": 12017,
-      "sha256": "8c30926c32c0353e4187d0ac4411804d0ad544febad18a40ffe6f554bf70bd2c"
+      "sha256": "0e7313a842417865e3b7a06feecd548d08c1fd86478830a90ce4a80cfff2c8ea"
     },
     {
       "path": "docs/RELEASES/r53-native-view-recheck-tests-O.stdout.txt",
@@ -210,7 +211,7 @@
     {
       "path": "docs/RELEASES/r53-native-view-recheck-tests.stderr.txt",
       "bytes": 12017,
-      "sha256": "5022a3673240fcefe480924befaa48755a3498e42987d0efb4b3fababd8930c9"
+      "sha256": "a32740facebc3d711a494a8c985063f6495172c7572158b13cb009918e987b5c"
     },
     {
       "path": "docs/RELEASES/r53-native-view-recheck-tests.stdout.txt",
@@ -219,8 +220,8 @@
     },
     {
       "path": "docs/RELEASES/r53-native-view-recheck.md",
-      "bytes": 15365,
-      "sha256": "c5dd017c08372fafc21477bc8fab45cfd582db88e7fa030dd14df43aa90ba955"
+      "bytes": 15588,
+      "sha256": "ffe2d7b5d97af01278ace21d91088800779e93dd969d152cd9fbfa6c95a1d125"
     },
     {
       "path": "tests/fixtures/r53_systemd239_read407/CUSTODY.json",
@@ -229,51 +230,51 @@
     },
     {
       "path": "tests/fixtures/r53_systemd239_read407/ORIGIN.json",
-      "bytes": 4535,
-      "sha256": "69575560b5372380f043221b286fdb1f39f27b6992521dfeb06add9ff6d46706"
+      "bytes": 5259,
+      "sha256": "7e572f339d4f0ffeb6fc3eb5c9b8b44b5b6379729a0d92ab36994318da685a62"
     },
     {
-      "path": "tests/fixtures/r53_systemd239_read407/child_show.stderr",
+      "path": "tests/fixtures/r53_systemd239_read407/child_show.stderr.txt",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "path": "tests/fixtures/r53_systemd239_read407/child_show.stdout",
+      "path": "tests/fixtures/r53_systemd239_read407/child_show.stdout.txt",
       "bytes": 350,
       "sha256": "485716c73692835a4c94f672f876f741876b398c9031d87f25fc9a1d481317ae"
     },
     {
-      "path": "tests/fixtures/r53_systemd239_read407/parent.mountinfo",
+      "path": "tests/fixtures/r53_systemd239_read407/parent.mountinfo.txt",
       "bytes": 6877,
       "sha256": "2feb5621686af84623354b26f8b0ebc1329262f50407cbc1302ab09289280c35"
     },
     {
-      "path": "tests/fixtures/r53_systemd239_read407/parent_show.stderr",
+      "path": "tests/fixtures/r53_systemd239_read407/parent_show.stderr.txt",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "path": "tests/fixtures/r53_systemd239_read407/parent_show.stdout",
+      "path": "tests/fixtures/r53_systemd239_read407/parent_show.stdout.txt",
       "bytes": 300,
       "sha256": "7f1d8df05ba359b5d6f037ed11b7b3822ceaf21a3f6435006ce3f289517abe5b"
     },
     {
-      "path": "tests/fixtures/r53_systemd239_read407/parent_typed_bind.stderr",
+      "path": "tests/fixtures/r53_systemd239_read407/parent_typed_bind.stderr.txt",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "path": "tests/fixtures/r53_systemd239_read407/parent_typed_bind.stdout",
+      "path": "tests/fixtures/r53_systemd239_read407/parent_typed_bind.stdout.txt",
       "bytes": 558,
       "sha256": "68fa88a0c6dcf1290ea8099bb8fd484ed1f7bc64dacc68d82b89adbad9ee8f15"
     },
     {
-      "path": "tests/fixtures/r53_systemd239_read407/systemd_version.stderr",
+      "path": "tests/fixtures/r53_systemd239_read407/systemd_version.stderr.txt",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "path": "tests/fixtures/r53_systemd239_read407/systemd_version.stdout",
+      "path": "tests/fixtures/r53_systemd239_read407/systemd_version.stdout.txt",
       "bytes": 212,
       "sha256": "f2cf34bb54723d8c720e716e74d75076ffd2772f3c8530c9abffa84136aab4ca"
     },
@@ -289,41 +290,41 @@
     },
     {
       "path": "tests/fixtures/r53_systemd239_read408/ORIGIN.json",
-      "bytes": 3816,
-      "sha256": "d7c5dbe0c7528baad73144796162eaa3c1989a879802e54681e48cd877a49abc"
+      "bytes": 4410,
+      "sha256": "def5e57883909955f138680be1b66cb8d4a4f606c0f446bc5ed034e4ec6b7ec4"
     },
     {
-      "path": "tests/fixtures/r53_systemd239_read408/host.mountinfo",
+      "path": "tests/fixtures/r53_systemd239_read408/host.mountinfo.txt",
       "bytes": 5589,
       "sha256": "aa3f19ce8e56a52370e9a3223365b9e0d6776a0ae21e61d67aa26f92b8c934a4"
     },
     {
-      "path": "tests/fixtures/r53_systemd239_read408/parent.mountinfo",
+      "path": "tests/fixtures/r53_systemd239_read408/parent.mountinfo.txt",
       "bytes": 6877,
       "sha256": "2feb5621686af84623354b26f8b0ebc1329262f50407cbc1302ab09289280c35"
     },
     {
-      "path": "tests/fixtures/r53_systemd239_read408/parent.stat",
+      "path": "tests/fixtures/r53_systemd239_read408/parent.stat.txt",
       "bytes": 368,
       "sha256": "24627f460556d9b7df6b9d0d52eea2586e1ef6ebaa5b78ceeef96ff02e27aadf"
     },
     {
-      "path": "tests/fixtures/r53_systemd239_read408/parent_extra.stderr",
+      "path": "tests/fixtures/r53_systemd239_read408/parent_extra.stderr.txt",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "path": "tests/fixtures/r53_systemd239_read408/parent_extra.stdout",
+      "path": "tests/fixtures/r53_systemd239_read408/parent_extra.stdout.txt",
       "bytes": 825,
       "sha256": "f43e24df7aaddde70c86ada3c8860c5a2d63c271a49df7331332111e2ce2c243"
     },
     {
-      "path": "tests/fixtures/r53_systemd239_read408/parent_typed_tmpfs.stderr",
+      "path": "tests/fixtures/r53_systemd239_read408/parent_typed_tmpfs.stderr.txt",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "path": "tests/fixtures/r53_systemd239_read408/parent_typed_tmpfs.stdout",
+      "path": "tests/fixtures/r53_systemd239_read408/parent_typed_tmpfs.stdout.txt",
       "bytes": 8,
       "sha256": "69a8df216a494cdf3645aa562377b13469cdad4b00b7c1fd095aebf8045cf1fc"
     }
@@ -333,5 +334,28 @@
     "Unknown operation remains inspect only; no second sends/no automatic reset/rollback",
     "systemd239 vendor runtime new TMPFS effect must be verified by actual typed getter and namespace/kernel after reviewed launch",
     "R51 original ledger/lock/claim/writer trust boundary retained; no signed revision chain invented"
-  ]
+  ],
+  "fixture_path_fix": {
+    "base_commit": "00e757f3847cc0c43c5427de14f0d07a52330bf9",
+    "tested_private_commit": "40e1ed7d10d1e96cab76b927a62489467f956c9f",
+    "actual_raw_files_renamed": 16,
+    "rename_only_byte_identity_verified": true,
+    "fixture_mapping_added_to_ORIGIN_only": true,
+    "source_Hub_filenames_paths_times_hashes_and_CUSTODY_unchanged": true,
+    "production_controller_SPEC_build_receipt_PARENT_unchanged": true,
+    "Git_policy_checker_workflow_unchanged": true,
+    "original_failed_R7_packet_preserved": "W/claude-r53-hub-view-recheck-r7-review/evidence/check-07.log",
+    "new_private_budget": {
+      "base": "1927a677f10bf2dfee17d29032de309b8158e5a5",
+      "head": "40e1ed7d10d1e96cab76b927a62489467f956c9f",
+      "ok": true,
+      "issues": [],
+      "raw_receipt": {
+        "bytes": 1009,
+        "sha256": "d99adaa8c3881cdf6d6c636000aa454465097119137d32b5bed1776497b4973c"
+      }
+    },
+    "previous_00e757_Linux81": "HISTORICAL_EXACT_00e757_ONLY_NOT_NEW_SUBJECT_CREDIT",
+    "new_Linux_exact_subject": "NOT_RUN_BY_FIX_AGENT"
+  }
 }
