@@ -299,6 +299,9 @@ R53_CODE_SHA='828b5b9362b5ae43623c5989936ce8c0585d0650983620db3e1c67b079b09a82'
 R53_AUDIT_SHA='293e57c176ddc164e278bad1955c73db38b4a4b3ffe090285785483bac54743a'
 R53_EXPECTED_CASES=['反馈32行截断', 'consume_feedback无后继即break阻塞', 'sequence=trade_id跨源假设', 'BTC最小名义额超过50U上限', '缓存result.json冒充新执行', '静态文件hash冒充主机身份', '同身份换钥导致旧包验签失败', '研究并行共用.core-research.lock和backtest_results目录', 'Windows默认路径残留', '聊天外补充导致指令分叉']
 R53_OLD_INDEX_SHA='287d600c0521dda4172ae833278d2a5f06e9821092485c1120766bbdc188cb81'
+R53_AUTHORITY_RECEIPT='docs/sop/R53_SOP_AUTHORITY_SWITCH_RECEIPT.json'
+R53_AUTHORITY_RECEIPT_SHA='1bb6095228748a00b58e0363d9a363d9b963a0fc3b3e46c9ed9fcb4619c7f5da'
+R53_EVENT_FOLDER='1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn'
 R53_DRIVE_MAP='docs/sop/R53_DRIVE_SUBCLAUSE_MAP.json'
 R53_DRIVE_MAP_SHA='b3e102ee3f68f59b9591d88478cf6ab34d22487569856c546ed3916664fe93de'
 R53_DRIVE_PARTS_SHA='a80597fb763fa059054526a51b6b386b2ce12b977697630c014f083080462cd8'
@@ -328,6 +331,10 @@ def drive_subclause_issues(text,rules,roles,sop=None):
         if framing['prefix_sha256']!='9f7df9563b05d63ec9a1b050ad9101395027fe789c04a445762307e7bedfe6c3'or framing['tail_sha256']!='3e8d1ba8a872d3189383dd13e3f9d37e9736bad7479de9f6dfe085dbbdea57b9':raise ValueError('framing_source')
         if sop is not None:
             for target,needle in framing['checks']:
+                # The frozen map preserves the original Drive preamble. Only its
+                # former transition condition now applies to future amendments.
+                if target=='HEAD' and needle=='生效切换须Main风险审查、固定发布、冷读和Drive固定ID指针全文回读':
+                    needle='后续改版仍须风险审查、固定发布、冷读与同ID指针回读'
                 source=sop.split('S1. ')[0]if target=='HEAD'else sop.split('\n\n')[-1]if target=='TAIL'else rules[int(target[1:])]
                 if not needle or needle not in source:issues.append('drive_framing_missing:'+target)
     except(ValueError,KeyError,TypeError,IndexError):issues.append('drive_subclause_map_invalid')
@@ -339,7 +346,7 @@ def validate(root,check_record=True):
     bounds=dict(CAPS,**{'ROLES_SCOREBOARD.md':8192,'tools/validate_current_entry.py':50000})
     support=('tools/validate_current_entry.py','tests/test_entry_contract.py','tests/test_r44_entry_contract.py',
       'tests/test_r53_entry_docs.py','tools/pipeline_diagram.py','tools/check_repository_budget.py',
-      '.github/workflows/entry-contract.yml','docs/sop/R53_MERGE_DIFF.md',R53_DRIVE_MAP,R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json')
+      '.github/workflows/entry-contract.yml','docs/sop/R53_MERGE_DIFF.md',R53_DRIVE_MAP,R53_AUTHORITY_RECEIPT,R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json')
     for name in (*ACTIVE_DOCS,*support):
         try:
             raw=source_file(root,name,bounds.get(name,32768));text=raw.decode('utf-8')
@@ -349,7 +356,7 @@ def validate(root,check_record=True):
     a=texts.get('AGENTS.md','');roles=texts.get('ROLES_SCOREBOARD.md','');pipeline=texts.get('PIPELINE.md','');sop=texts.get('SOP.md','')
     if len(a.splitlines())>5 or not all(x in a for x in ('按AGENTS.md续接quant-fabric','/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json',CURRENT_ID,'SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md')):issues.append('r53_agents_contract')
     if 'ENTRY_SOURCE_INDEX'in a or (root/'docs/ENTRY_SOURCE_INDEX.json').exists():issues.append('active_entry_index_retired')
-    if '切换全文回读前仍以Drive为规则源'not in texts.get('docs/VERSION_RELATIONSHIP.md',''):issues.append('r6_version_navigation_phase')
+    if '现役规则单正本为'not in texts.get('docs/VERSION_RELATIONSHIP.md','')or '1927切换回证'not in texts.get('docs/VERSION_RELATIONSHIP.md',''):issues.append('r6_version_navigation_phase')
     if len(texts.get('CLAUDE.md','').splitlines())!=1 or 'ROLES_SCOREBOARD.md#代码审查claude'not in texts.get('CLAUDE.md',''):issues.append('r53_claude_navigation')
     try:
         code=roles[roles.index('## 代码审查Claude\n'):roles.index('\n### 固定反例集')].rstrip()
@@ -381,8 +388,19 @@ def validate(root,check_record=True):
         for number,needles in {3:('保护214','Host','Guard','现役FT'),4:('实际能力、授权、采用和签名',),6:('两次自然触发','受控在途恢复','不人工造批','不复活旧一次性试验帽'),8:('lookahead','recursive','同冻结输入','不得签策略包或入L4'),9:('4096条','8192传输','8000000B','80%告警','七天预计净产量余量'),11:('资金、账户、风控、订单写者、密钥及改变这些边界的规则走完整分证',),24:('五折walk-forward','双倍成本仍正','lookahead','recursive'),27:('不给私钥','Google授权','只读投影凭证不得扩成发布或命令权限','配置原文核收后纳入tools/cloud固定版本'),32:('不迁214',),34:('工具等待、平台中断和任务结束据日志分记且未知就写UNKNOWN',)}.items():
             if any(x not in by_id[number]for x in needles):issues.append('preserved_boundary:S'+str(number))
     except(ValueError,KeyError):rules=[];issues.append('rules_invalid')
-    if '指针切换全文回读前，Drive为规则源、Git为候选'not in texts.get('AGENTS.md','')or'1SR8lu9WQPY_FmWORr02Z9kGjUD7Afavr'not in texts.get('AGENTS.md',''):
-        issues.append('r53_transition_authority_and_owner_source')
+    if ('Drive为规则源' in a or '1SR8lu9WQPY_FmWORr02Z9kGjUD7Afavr' in a
+            or R53_EVENT_FOLDER not in a or not all(x in a for x in ('Main','只读代码审查','云切片','Git SOP'))):
+        issues.append('r53_active_authority_and_role_routes')
+    try:
+        receipt_raw=texts[R53_AUTHORITY_RECEIPT].encode()
+        receipt=json.loads(receipt_raw)
+        if (hashlib.sha256(receipt_raw).hexdigest()!=R53_AUTHORITY_RECEIPT_SHA
+                or receipt.get('state')!='GIT_SOP_SINGLE_CANONICAL_AUTHORITY_EFFECTIVE'
+                or receipt.get('fixed_git_commit')!='1927a677f10bf2dfee17d29032de309b8158e5a5'
+                or receipt.get('drive_fixed_file_id')!=SOP_ID
+                or receipt.get('full_raw_readback_equal') is not True):
+            issues.append('r53_effective_authority_original_receipt')
+    except (KeyError,ValueError,TypeError):issues.append('r53_effective_authority_original_receipt')
     ci=texts.get('.github/workflows/entry-contract.yml','')
     if not re.search(r'^\s+fetch-depth: 0$',ci,re.M):issues.append('r53_current_ci_full_history')
     for name in ('tools/check_repository_budget.py','tests/test_pipeline_diagram.py','tools/r53_status_projection.py','tests/test_r53_status_projection.py'):
@@ -420,7 +438,7 @@ def validate(root,check_record=True):
     readme=texts.get('README.md','');destinations=set(re.findall(r'\[[^\]]+\]\(([^)]+)\)',readme))
     if destinations!={'AGENTS.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md','https://drive.google.com/file/d/'+CURRENT_ID+'/view'}:issues.append('r53_readme_five_links')
     result={'schema':'qf.current-entry-validation.r53','ok':not issues,'issues':issues,'files':pins,'rules':len(rules),
-      'authority_phase':'OFFLINE_R53_CANDIDATE_NOT_EFFECTIVE','business_or_consumer_adoption':False,
+      'authority_phase':'GIT_SINGLE_CANONICAL_EFFECTIVE','business_or_consumer_adoption':False,
       'online_link_readback_verified':False,'local_link_targets_checked':links,'external_links':external,
       'historical_acceptance_reclassified':False,'scope':'C1_offline_entry_only_no_Drive_pointer_write'}
     if check_record:

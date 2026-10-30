@@ -8,7 +8,7 @@ E=importlib.util.module_from_spec(spec);spec.loader.exec_module(E)
 FIXTURE_FILES=(*E.ACTIVE_DOCS,'tools/validate_current_entry.py','tests/test_entry_contract.py',
  'tests/test_r44_entry_contract.py','tests/test_r53_entry_docs.py','tools/pipeline_diagram.py',
  'tools/check_repository_budget.py','.github/workflows/entry-contract.yml',
- 'docs/sop/R53_MERGE_DIFF.md',E.R53_DRIVE_MAP,E.R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json',
+ 'docs/sop/R53_MERGE_DIFF.md',E.R53_DRIVE_MAP,E.R53_AUTHORITY_RECEIPT,E.R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json',
  'producer/INTERFACE.md','docs/RELEASES/index.json','executor/USER_RUN.md',
  'core/release_template.json','tools/build_engineering_delivery.py','producer/node.example.json',
  'producer/node_installation_v1.json',E.R53_ARCHIVE+'/AGENTS.md')
@@ -39,9 +39,9 @@ class EntryR53(unittest.TestCase):
     result=self.mutate('AGENTS.md',lambda s:s+'第六行\n')
    self.assertIn('r53_agents_contract',result['issues']);self.assertEqual(len(seen),1)
    self.assertFalse(seen[0].exists())
- def test_candidate_has_no_adoption_claim(self):
+ def test_effective_rule_authority_has_no_business_adoption_claim(self):
   r=E.validate(ROOT,check_record=False);self.assertTrue(r['ok'],r['issues'])
-  self.assertEqual(r['authority_phase'],'OFFLINE_R53_CANDIDATE_NOT_EFFECTIVE')
+  self.assertEqual(r['authority_phase'],'GIT_SINGLE_CANONICAL_EFFECTIVE')
   self.assertFalse(r['business_or_consumer_adoption']);self.assertFalse(r['online_link_readback_verified'])
  def test_resume_phrase_ledger_and_fixed02_all_required(self):
   for value in ('按AGENTS.md续接quant-fabric','OPERATING_LEDGER.json',E.CURRENT_ID):
@@ -179,6 +179,13 @@ class EntryR53(unittest.TestCase):
         self.assertIn(needle,line);lines[j]=line.replace(needle,'')
       return ''.join(lines)
      self.assertIn('r6_preserved_boundary:S'+str(number),self.mutate('SOP.md',remove)['issues'])
- def test_version_navigation_does_not_claim_candidate_is_current(self):
-  self.assertIn('r6_version_navigation_phase',self.mutate('docs/VERSION_RELATIONSHIP.md',lambda s:s.replace('切换全文回读前仍以Drive为规则源',''))['issues'])
+ def test_version_navigation_requires_actual_cutover_and_amendment_boundary(self):
+  self.assertIn('r6_version_navigation_phase',self.mutate('docs/VERSION_RELATIONSHIP.md',lambda s:s.replace('1927切换回证','UNKNOWN'))['issues'])
+ def test_main_reviewer_and_cloud_routes_cannot_revert_to_old_authority(self):
+  for before in ('只读代码审查','云切片',E.R53_EVENT_FOLDER):
+   with self.subTest(before=before):
+    self.assertIn('r53_active_authority_and_role_routes',self.mutate('AGENTS.md',lambda s:s.replace(before,'UNKNOWN'))['issues'])
+  self.assertIn('r53_active_authority_and_role_routes',self.mutate('AGENTS.md',lambda s:s+'Drive为规则源')['issues'])
+ def test_original_effective_cutover_cannot_be_replaced_by_a_template(self):
+  self.assertIn('r53_effective_authority_original_receipt',self.mutate(E.R53_AUTHORITY_RECEIPT,lambda s:s.replace('GIT_SOP_SINGLE_CANONICAL_AUTHORITY_EFFECTIVE','NOT_RUN'))['issues'])
 if __name__=='__main__':unittest.main(verbosity=2)

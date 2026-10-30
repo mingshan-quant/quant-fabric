@@ -1,5 +1,5 @@
 {
-  "authority_phase": "OFFLINE_R53_CANDIDATE_NOT_EFFECTIVE",
+  "authority_phase": "GIT_SINGLE_CANONICAL_EFFECTIVE",
   "business_or_consumer_adoption": false,
   "external_links": [
     {
@@ -14,12 +14,7 @@
     },
     {
       "source": "AGENTS.md",
-      "url": "https://drive.google.com/file/d/1SR8lu9WQPY_FmWORr02Z9kGjUD7Afavr/view",
-      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
-    },
-    {
-      "source": "AGENTS.md",
-      "url": "https://drive.google.com/file/d/1Fy42Fv9ZV-ptE9ZeXpSzkrQYRk3Asu-m/view",
+      "url": "https://drive.google.com/drive/folders/1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
       "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
     },
     {
@@ -35,6 +30,16 @@
     {
       "source": "docs/CURRENT_STATE.md",
       "url": "https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view",
+      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
+    },
+    {
+      "source": "docs/CURRENT_STATE.md",
+      "url": "https://drive.google.com/drive/folders/1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
+      "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
+    },
+    {
+      "source": "docs/ENGINEERING_CORE.md",
+      "url": "https://drive.google.com/drive/folders/1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn",
       "verification": "OFFLINE_SHAPE_ONLY_NOT_READBACK"
     },
     {
@@ -65,14 +70,14 @@
   ],
   "files": [
     {
-      "bytes": 16368,
+      "bytes": 16361,
       "path": "SOP.md",
-      "sha256": "dc16ae33b489c2e8175f23f8c15a62e640c5d070ab3732172d8e7b4150136f5a"
+      "sha256": "f9539d71c9daa1ce21fc01afdcef6f9838416e8cca5731e7a46030a88efcf01e"
     },
     {
-      "bytes": 866,
+      "bytes": 980,
       "path": "AGENTS.md",
-      "sha256": "d5a0aa90fe90fe3d04e67a709fe1f01d54c26c40eca7a96c7f3de79cae0daf98"
+      "sha256": "66d28ba3395048c17505ab526ec20eca2e78eb9fc66ed2de2400e2311b654357"
     },
     {
       "bytes": 134,
@@ -95,14 +100,14 @@
       "sha256": "a78f59085e94190b673857bd62e291319c757cd88f31411ededd08af9b7c1a99"
     },
     {
-      "bytes": 328,
+      "bytes": 565,
       "path": "docs/CURRENT_STATE.md",
-      "sha256": "163149b71e94a748f799b320d890ef20eb8e5eff7feaff2494042a95e47cbd8e"
+      "sha256": "5657a9d7a93d5925b1c85f8de0f7cc1051fd454a650c20f0f7923ac5690083fb"
     },
     {
-      "bytes": 397,
+      "bytes": 1253,
       "path": "docs/ENGINEERING_CORE.md",
-      "sha256": "562812a27069f30fc54e33df572d876c8850359663416cbef63731b1873d20ee"
+      "sha256": "bcdea4baff5b5ba83bca0f77fd8f9892596b97fe705c6d25c02cac15c418548b"
     },
     {
       "bytes": 348,
@@ -120,9 +125,9 @@
       "sha256": "5e24c97a8ea6dd1828ff511497feba7eced3d6b0f1740ba61c905c68689b2756"
     },
     {
-      "bytes": 509,
+      "bytes": 513,
       "path": "docs/VERSION_RELATIONSHIP.md",
-      "sha256": "ef50eb71e80bc41ba929982358c57675d739ac9fe6eeb85ac441fdfc27d5b597"
+      "sha256": "4749d9ec530e202a0242748e38782f838b3ea3fcaf9a64913fb2ebe303e27456"
     },
     {
       "bytes": 2462,
@@ -130,9 +135,9 @@
       "sha256": "82185ba4330021e086da524b4017f149c549c4cf8a2c82cf1f2c3fcf6e48a869"
     },
     {
-      "bytes": 38841,
+      "bytes": 40226,
       "path": "tools/validate_current_entry.py",
-      "sha256": "fa408cc892f150f9c9523722d9439a4729375ad65b97e3135d8fb80b974bb8ac"
+      "sha256": "28b8323bcb143537adb3a9cc622ddb03486d0878861b2bd4644cf0a40db32509"
     },
     {
       "bytes": 5732,
@@ -145,9 +150,9 @@
       "sha256": "069f24b530318a471c50c1ed1ddf6f9a337477051ab6e379c7250bd4d158b42a"
     },
     {
-      "bytes": 14893,
+      "bytes": 15626,
       "path": "tests/test_r53_entry_docs.py",
-      "sha256": "ad263aee10f24131f8791f7a11720c2e7fa2fe8afe55aa660cf8158860974c5a"
+      "sha256": "1d3c658398cb4c86499bca549ac8c602ccc904145bf7f5d0e4dd6135c591845a"
     },
     {
       "bytes": 9047,
@@ -175,6 +180,11 @@
       "sha256": "b3e102ee3f68f59b9591d88478cf6ab34d22487569856c546ed3916664fe93de"
     },
     {
+      "bytes": 1064,
+      "path": "docs/sop/R53_SOP_AUTHORITY_SWITCH_RECEIPT.json",
+      "sha256": "1bb6095228748a00b58e0363d9a363d9b963a0fc3b3e46c9ed9fcb4619c7f5da"
+    },
+    {
       "bytes": 1766,
       "path": "docs/archive/entry-pre-r53-9a8a0d9e/docs/ENTRY_SOURCE_INDEX.json",
       "sha256": "287d600c0521dda4172ae833278d2a5f06e9821092485c1120766bbdc188cb81"
@@ -182,7 +192,7 @@
   ],
   "historical_acceptance_reclassified": false,
   "issues": [],
-  "local_link_targets_checked": 48,
+  "local_link_targets_checked": 49,
   "ok": true,
   "online_link_readback_verified": false,
   "rules": 37,
