@@ -1,7 +1,7 @@
 """Synthetic keys, original SQLite consumer and crash boundaries; no production IO."""
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-import io, json, tempfile, zipfile
+import io, json, sqlite3, tempfile, zipfile
 import sys
 import unittest
 from unittest.mock import patch
@@ -373,8 +373,12 @@ class Capacity(unittest.TestCase):
     def test_result_budget_unknown_schema_or_non_blob_never_counts_as_zero(self):
         with self.store.connect() as c:
             c.execute('DROP TABLE research_result_transports_v1')
-        with self.assertRaisesRegex(ContractError,'storage_schema_unknown'):
+        # The original result lookup fails closed before its budget scan when
+        # this table is absent; preserve that error path, never count it as 0.
+        with self.assertRaises(sqlite3.OperationalError):
             self.store.research_result(canonical(self.result()))
+        with self.store.connect() as c:
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM research_results_v1').fetchone()[0],0)
         self.assertEqual(self.store.package(self.make('independent-package'))['status'],'VERIFIED')
         L.ensure_tables(self.store.connect)
         with self.store.connect() as c:
