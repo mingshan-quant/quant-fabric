@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -11,9 +12,20 @@ import sys
 import tempfile
 import types
 import unittest
+from unittest.mock import patch
 import zipfile
 
-ROOT = Path(__file__).resolve().parents[1]
+CURRENT_ROOT = Path(__file__).resolve().parents[1]
+R51_BASELINE = "9a8a0d9e997aa746c4d4348830675e5ceb3a0f0e"
+HISTORY_ROOT = Path(os.environ.get("QF_HISTORY_GIT_ROOT", CURRENT_ROOT))
+# R51 promised a pure source move. Later runtime features must keep that proof
+# against the frozen R51 tree, rather than pretend the current tree is still a
+# pure move. These explicitly named frozen classes are additional history
+# checks; CurrentCoreContracts below exercises this working source as well.
+_PHASE_FIXTURE = tempfile.TemporaryDirectory()
+ROOT = Path(_PHASE_FIXTURE.name)/"r51-frozen"
+subprocess.check_call(["git","clone","-q","--no-hardlinks",str(HISTORY_ROOT),str(ROOT)])
+subprocess.check_call(["git","-C",str(ROOT),"checkout","-q","--detach",R51_BASELINE])
 A0 = "68c059f6326862d508ac7d678f02a425be2e12dc"
 
 
@@ -24,11 +36,16 @@ def module(name, path):
     return value
 
 
-B = module("r51_fixed_builder", ROOT / "tools/build_engineering_delivery.py")
-N = module("r51_node_plan", ROOT / "producer/node_runtime_v1.py")
+B = module("r51_fixed_builder", CURRENT_ROOT / "tools/build_engineering_delivery.py")
+N = module("r51_node_plan", CURRENT_ROOT / "producer/node_runtime_v1.py")
+PHASE_N = module("r51_frozen_node_plan", ROOT / "producer/node_runtime_v1.py")
 
 
-class PortableLayout(unittest.TestCase):
+def tearDownModule():
+    _PHASE_FIXTURE.cleanup()
+
+
+class R51FrozenPortableLayout(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
@@ -36,7 +53,7 @@ class PortableLayout(unittest.TestCase):
         for name in ("core", "adapters"):
             shutil.copytree(ROOT / name, self.repo / name,
                             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-        paths = set(N.SOURCE_FILES)
+        paths = set(PHASE_N.SOURCE_FILES)
         paths.update(p for mapping in B.PORTABLE_COST_APPLICATION_MAPS.values()
                      for p in mapping.values())
         paths.update(B.PORTABLE_COST_APPLICATION_UNCHANGED.values())
@@ -159,22 +176,22 @@ class PortableLayout(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "portable_scope"):
             B.cost_application_install_view({**artifacts, name: data.getvalue()}, {})
 
-    def test_installation_whitelist_matches_reviewed_module_and_local_import_closure(self):
+    def test_installation_whitelist_matches_reviewed_module_and_local_import_closure(self, *, node=PHASE_N, source_root=ROOT):
         policy = json.loads((self.repo / "producer/node_installation_v1.json").read_bytes())
         required = set(policy["source_files"])
         modules = {str(p.relative_to(self.repo)) for folder in ("core/producer", "core/dashboard", "core/runner")
                    for p in (self.repo / folder).glob("*.py")}
         self.assertEqual(modules, {p for p in required if p.startswith("core/")})
-        self.assertEqual(required, set(N.SOURCE_FILES))
-        self.assertEqual(set(N.SHARED_SOURCE_FILES), {p for p in required if p.startswith("producer/")})
+        self.assertEqual(required, set(node.SOURCE_FILES))
+        self.assertEqual(set(node.SHARED_SOURCE_FILES), {p for p in required if p.startswith("producer/")})
         targets = {p.removeprefix("core/") if p.startswith("core/") else p for p in required}
-        local_stems = {Path(p).stem for p in modules} | {Path(p).stem for p in N.SHARED_SOURCE_FILES if p.endswith(".py")}
+        local_stems = {Path(p).stem for p in modules} | {Path(p).stem for p in node.SHARED_SOURCE_FILES if p.endswith(".py")}
         third_party = {"cryptography", "psutil", "freqtrade", "numpy", "pandas"}
         # The original board loads this separate signed Main artifact from
         # inbox/main, inside its explicit unavailable fallback; it is not a
         # third-party dependency or an implicitly installed core module.
         main_artifacts = {"research_activity_v1"}
-        api = ast.parse((ROOT / "executor/api_v1.py").read_bytes())
+        api = ast.parse((source_root / "executor/api_v1.py").read_bytes())
         self.assertTrue(any(isinstance(n, ast.Dict) and any(
             isinstance(k, ast.Constant) and k.value == "research_activity_v1.py"
             and ast.unparse(v) == "release / 'producer/research_activity_v1.py'"
@@ -211,7 +228,7 @@ class PortableLayout(unittest.TestCase):
             namespace["_runtime"]("/synthetic/python")
 
 
-class HistoryAndSourceCustody(unittest.TestCase):
+class R51FrozenHistoryAndSourceCustody(unittest.TestCase):
     def original(self, path):
         return subprocess.check_output(["git", "--no-replace-objects", "show", A0 + ":" + path], cwd=ROOT)
 
@@ -249,7 +266,7 @@ class HistoryAndSourceCustody(unittest.TestCase):
                              for p in (ROOT / "producer/windows_runtime").rglob("*")))
 
 
-class CommittedCandidateAndLegacyBuilders(unittest.TestCase):
+class R51FrozenCommittedCandidateAndLegacyBuilders(unittest.TestCase):
     """Real Git trees, full A0 history and unaliased production builders."""
     builders = ("producer_core", "feedback_state_component", "history_runtime_component",
                 "continuing_runtime_component", "l0_runtime_component", "state_runtime_component",
@@ -270,7 +287,7 @@ class CommittedCandidateAndLegacyBuilders(unittest.TestCase):
             if destination.exists():
                 shutil.rmtree(destination)
             shutil.copytree(ROOT / directory, destination, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-        for path in (*N.SHARED_SOURCE_FILES, "tools/build_engineering_delivery.py"):
+        for path in (*PHASE_N.SHARED_SOURCE_FILES, "tools/build_engineering_delivery.py"):
             shutil.copyfile(ROOT / path, cls.repo / path)
         def git(*args):
             return subprocess.check_output(["git", "--no-replace-objects", "-c", "core.hooksPath=/dev/null",
@@ -391,6 +408,141 @@ for module,kwargs in ((l0_downstream_selector_v2,{'actual_parent_plan_id':'','se
         artifacts["cost_runtime_v1.zip"] = B.cost_runtime_component(self.repo, A0)
         with self.assertRaisesRegex(ValueError, "mixed_layout"):
             B.cost_application_install_view(artifacts, {})
+
+
+class CurrentCoreContracts(unittest.TestCase):
+    """Current working source and its committed clone; no historical substitution."""
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.repo = Path(cls.tmp.name).resolve() / "current"
+        subprocess.check_call(["git", "clone", "-q", "--no-hardlinks", str(CURRENT_ROOT), str(cls.repo)])
+        names = subprocess.check_output(["git", "-C", str(CURRENT_ROOT), "ls-files", "-z"]).split(b"\0")
+        # A fresh committed copy includes current working edits. The real Main
+        # source commit is frozen and rebound separately before model review.
+        for raw in names:
+            if not raw:
+                continue
+            relative = raw.decode(); source = CURRENT_ROOT / relative
+            target = cls.repo / relative
+            if source.is_file() and not source.is_symlink():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, target)
+            elif target.exists():
+                target.unlink()
+        git = ["git", "-C", str(cls.repo), "-c", "core.hooksPath=/dev/null",
+               "-c", "user.name=Current Core fixture", "-c", "user.email=fixture@example.invalid"]
+        subprocess.check_call(git + ["add", "-A"])
+        subprocess.check_call(git + ["commit", "-q", "--allow-empty", "-m", "current Core source fixture"])
+        cls.commit = subprocess.check_output(git + ["rev-parse", "HEAD"]).decode().strip()
+        cls.files = module("r53_current_l0_files", CURRENT_ROOT / "producer/l0_run_files_v1.py")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_current_installation_whitelist_and_imports_are_observed(self):
+        R51FrozenPortableLayout.test_installation_whitelist_matches_reviewed_module_and_local_import_closure(
+            self, node=N, source_root=self.repo)
+
+    def test_current_three_fixed_r51_builders_refuse_changed_source_pins(self):
+        # The R51 templates are frozen contracts. Do not re-sign those packages
+        # for new R53 source merely to turn this current-tree check green.
+        for name in ("producer_core", "cost_runtime_component", "l0_runtime_component"):
+            with self.subTest(builder=name), self.assertRaisesRegex(ValueError, "cost_application_source_pin"):
+                getattr(B, name)(self.repo, self.commit)
+
+    def test_current_l0_pins_and_scientific_functions_match_current_bytes(self):
+        for name, expected in self.files.PINS.items():
+            self.assertEqual(hashlib.sha256((self.repo / "core/producer" / name).read_bytes()).hexdigest(), expected, name)
+        current = self.files._science_ast((self.repo / "core/producer/supply_core.py").read_bytes(),
+            self.files._S_FUNCTIONS, self.files._S_CONSTANTS)
+        self.assertEqual(current, self.files._CURRENT_SCIENCE_S)
+        self.assertNotEqual(current, self.files._SCIENCE_S)
+
+    def test_current_node_plan_keeps_identity_and_adoption_unknown(self):
+        # A schema1 node shape is only a source preparation input. It does not
+        # supply a registration/freeze receipt or authorize any launch.
+        runtime = self.repo.parent / "synthetic-runtime-not-started"
+        value = {"schema_version": 1, "node_id": "r7-source-only-unknown", "platform": "darwin",
+                 "root": str(runtime), "python": sys.executable, "data_dir": str(runtime / "data")}
+        path = self.repo.parent / "synthetic-node-config.json"
+        path.write_text(json.dumps(value))
+        plan = N.execution_plan(N.load_node(path))
+        self.assertEqual(plan["execution"], "NOT_STARTED")
+        self.assertEqual(plan["producer_id"], "UNKNOWN")
+        self.assertEqual(plan["required_producer_id"], "research-01")
+        self.assertEqual(plan["pairing"], "RESEARCH_01_REQUIRED")
+        self.assertEqual(plan["research_01_registration_receipt"], "UNKNOWN")
+        self.assertEqual(plan["old_producer_new_writes_frozen_receipt"], "UNKNOWN")
+        self.assertFalse(plan["old_worker214_migrated"])
+        self.assertFalse(plan["accounts_or_private_keys_copied"])
+        self.assertEqual(len(N.SOURCE_FILES), 38)
+        self.assertEqual(PHASE_N.execution_plan(value)["producer_id"], "local-01-qfthin")
+
+    def test_current_installed_l0_modules_load_and_old_history_stays_fail_closed(self):
+        plan = N.installation_plan(self.repo, self.commit)
+        root = self.repo.parent / "installed-current"
+        for target, row in plan["files"].items():
+            path = root / target; path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(subprocess.check_output(["git", "-C", str(self.repo), "show", self.commit + ":" + row["git_path"]]))
+        code = """import pathlib,sys,json
+root=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(root/'producer'))
+import l0_run_files_v1 as F
+S,H,T=F.load_native(root)
+assert all(pathlib.Path(m.__file__).parent==root/'producer'for m in (S,H,T))
+try:F._legacy_science(root)
+except ValueError as e:assert str(e)=='l0_legacy_native_mapping_changed'
+else:raise AssertionError('current AST identities silently re-signed old71')
+import history_runtime as HR,l0_pair_selector_v1 as P
+identity={'source_module_sha256':S.file_hash(pathlib.Path(HR.__file__)),
+ 'strategy_module_sha256':F.LEGACY_71_IDENTITY['runtime_sources']['historical_research_v1.py']}
+version=S.digest(identity);manifest={'version':version,'identity':identity}
+p=root/'freeze/history'/(''+version+'.json');S.atomic(p,manifest)
+state={'historical_research':{'version':version,'manifest_sha256':S.file_hash(p)}}
+S.atomic(root/'state/continuation.json',state)
+before=p.read_bytes()
+try:HR.manifest(root,version)
+except ValueError as e:assert str(e)=='history_loaded_source_changed'
+else:raise AssertionError('old R41 history source silently rebound')
+try:P._history(root,state,H,S)
+except ValueError as e:assert str(e)=='pair_selector_original_H_manifest_binding'
+else:raise AssertionError('old R41 pair history source silently rebound')
+assert p.read_bytes()==before
+print(json.dumps({'current_l0_native_modules_loaded':True,'old71_and_old_R41_source_rebind':False}))
+"""
+        subprocess.check_call([sys.executable, "-I", "-B", "-c", code, str(root)], cwd=root)
+
+    def runtime(self, *, platform, system, local, launcher, actual, name="posix"):
+        tree = ast.parse((self.repo / "core/producer/continuing_l0.py").read_bytes())
+        fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_runtime")
+        calls = []
+        value = {"version": "2026.9", "executable": launcher, "base_executable": actual,
+                 "actual_executable": actual, "machine": "aarch64", "system": system}
+        def probe(argv, **kwargs):
+            calls.append((argv, kwargs))
+            return types.SimpleNamespace(returncode=0, stdout=json.dumps(value).encode())
+        namespace = {"os": types.SimpleNamespace(name=name, environ={"QF_LOCAL_RESEARCH_ONLY": local},
+                        path=types.SimpleNamespace(samefile=lambda a, b: a == b)),
+                     "sys": types.SimpleNamespace(platform=platform), "json": json,
+                     "subprocess": types.SimpleNamespace(run=probe),
+                     "F": types.SimpleNamespace(FT_LAUNCHER=launcher)}
+        exec(compile(ast.Module(body=[fn], type_ignores=[]), "current-l0-metadata-gate", "exec"), namespace)
+        process = types.SimpleNamespace(Process=lambda: types.SimpleNamespace(exe=lambda: "/parent/python"))
+        with patch.dict(sys.modules, {"psutil": process}):
+            return namespace["_runtime"](launcher), calls
+
+    def test_current_source_only_l0_refuses_non_windows_before_probe(self):
+        for platform,local in (("darwin","1"),("linux","1"),("linux","0")):
+            with self.subTest(platform=platform,local=local),self.assertRaisesRegex(ValueError,"l0_windows_runtime_not_verified"):
+                self.runtime(platform=platform,system="Linux",local=local,launcher="/base/python",actual="/base/python")
+
+    def test_current_windows_probe_preserves_venv_launcher_distinct_from_base(self):
+        value, calls = self.runtime(platform="win32", system="Windows", local="0", name="nt",
+            launcher="C:/ft/.venv/Scripts/python.exe", actual="C:/uv/base/python.exe")
+        self.assertEqual(value["launcher_executable"], "C:/ft/.venv/Scripts/python.exe")
+        self.assertEqual(value["base_executable"], "C:/uv/base/python.exe")
+        self.assertEqual(len(calls), 1)
 
 
 if __name__ == "__main__":

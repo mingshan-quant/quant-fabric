@@ -6,6 +6,7 @@ No NumPy scan, Freqtrade subprocess, real market data, dispatch or deployment.
 """
 from copy import deepcopy
 import importlib
+import shutil
 from pathlib import Path
 import sys
 import unittest
@@ -22,9 +23,18 @@ import supply_core as S
 import historical_research_v1 as H
 import continuing_plan as C
 import test_r41_l0_legacy_science as fixture
+import r53_fixed_science_fixture as fixed_science
+CURRENT_MODULES=dict(V=V,L=L,R=R,F=F,S=S,H=H,C=C)
+_fixed=fixed_science.modules()
+V,L,R,F,S,H,C=(_fixed[n]for n in ('l0_downstream_selector_v2','l0_vectorized_v1',
+    'l0_refinement_v1','l0_run_files_v1','supply_core','historical_research_v1','continuing_plan'))
 
 
 class Downstream(unittest.TestCase):
+    """Original assertions against the explicit fixed-R51 scientific contract."""
+    def setUp(self):
+        scope=fixed_science.scientific_import_scope();scope.__enter__()
+        self.addCleanup(scope.__exit__,None,None,None)
     @classmethod
     def setUpClass(cls):
         fixture.Legacy.setUpClass()
@@ -236,6 +246,31 @@ class Downstream(unittest.TestCase):
         with patch.object(F, "run_files", side_effect=AssertionError("NO_RESCAN")):
             with self.assertRaisesRegex(ValueError, "complete_block_set"):
                 self.full_propose(case, state, parent)
+
+
+class CurrentDownstreamRefusal(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        fixture.Legacy.setUpClass()
+        cls.addClassCleanup(fixture.Legacy.tearDownClass)
+    def test_current_source_refuses_old71_without_scan_or_state_rebind(self):
+        case=fixture.Legacy("test_storage_source_changed_old_completed_10000_is_read_only_reused")
+        case.use_fixed_scope=False
+        case.setUp();self.addCleanup(case.doCleanups)
+        current=CURRENT_MODULES
+        for name in current['F'].PINS:
+            shutil.copyfile(ROOT/'core/producer'/name,case.root/'producer'/name)
+        state={'continuing_research':{'plan_id':'6'*64,'state':'EXHAUSTED'},'supply':{'jobs':[]},
+            'l0_refinement':dict(case.proof,state='WAIT_L0_SCOPE_EXHAUSTED')}
+        before=deepcopy(state)
+        originals={p.name:p.read_bytes()for p in case.folder.iterdir()}
+        policy=current['V'].freeze_policy(case.header['selector'])
+        with patch.object(current['L'],'_block',side_effect=AssertionError('old science recalculated')):
+            with self.assertRaisesRegex(ValueError,'l0_legacy_native_mapping_changed'):
+                current['V'].propose(case.root,state,policy,actual_parent_plan_id='6'*64,
+                    seen_native_pair_keys=set(),supply=current['S'],history=current['H'],basis={})
+        self.assertEqual(state,before)
+        self.assertEqual(originals,{p.name:p.read_bytes()for p in case.folder.iterdir()})
 
 
 if __name__ == "__main__":

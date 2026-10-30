@@ -28,6 +28,16 @@ from producer import l0_vectorized_v1 as L
 from producer import l0_refinement_v1 as R
 from producer import l0_run_files_v1 as F
 
+# These positive old71 cases retain the exact R51 scientific contract. They
+# must not silently re-sign old records with the R53 AST/source identity.
+CURRENT_MODULES = dict(S=S, C=C, N=N, H=H, T=T, L=L, R=R, F=F)
+sys.path.insert(0, str(ROOT/'tests'))
+import r53_fixed_science_fixture as fixed_science
+SCIENCE_ROOT = fixed_science.root()
+_fixed = fixed_science.modules()
+S, C, N, H, T, L, R, F = (_fixed[n] for n in ('supply_core','continuing_l0','continuing_plan',
+    'historical_research_v1','throughput','l0_vectorized_v1','l0_refinement_v1','l0_run_files_v1'))
+
 DATA=(
     ("BTC",725101,"fa4c7658a976515cc5bed023d5d5329942544e0f1a93e47ea3f54065d2e346c5"),
     ("ETH",717342,"892cb5401c5d6605ee71a53852d981bec8065472525001a5e34c0a129266bc95"),
@@ -45,6 +55,7 @@ def old_header():
 
 
 class Legacy(unittest.TestCase):
+    """Explicit fixed-R51 old71 scientific success/refusal fixtures only."""
     @classmethod
     def setUpClass(cls):
         cls.shared=tempfile.TemporaryDirectory();cls.reference=Path(cls.shared.name)
@@ -80,6 +91,9 @@ class Legacy(unittest.TestCase):
     def tearDownClass(cls):cls.shared.cleanup()
 
     def setUp(self):
+        if getattr(self,'use_fixed_scope',True):
+            scope=fixed_science.scientific_import_scope();scope.__enter__()
+            self.addCleanup(scope.__exit__,None,None,None)
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup);self.root=Path(self.temp.name)
         self.folder=self.root/"items/l0"/self.run_id;shutil.copytree(self.reference/"run",self.folder)
         producer=self.root/"producer";producer.mkdir()
@@ -190,7 +204,7 @@ class Legacy(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"numeric_source_changed"):self.complete()
 
     def test_io_only_source_changes_keep_mathematical_ast_but_selector_change_does_not(self):
-        self.assertEqual(F._science_ast(((ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer/supply_core.py').read_bytes(),F._S_FUNCTIONS,F._S_CONSTANTS),F._SCIENCE_S)
+        self.assertEqual(F._science_ast((SCIENCE_ROOT/'core/producer/supply_core.py').read_bytes(),F._S_FUNCTIONS,F._S_CONSTANTS),F._SCIENCE_S)
         raw=Path(R.__file__).read_bytes();self.assertEqual(F._science_ast(raw,F._R_FUNCTIONS,F._R_CONSTANTS),F._SCIENCE_R)
         fake=self.root/"changed-r.py";fake.write_bytes(raw.replace(b'"candidate_count": 15',b'"candidate_count": 16'))
         with patch.object(R,"__file__",str(fake)):
@@ -253,5 +267,26 @@ class Legacy(unittest.TestCase):
         self.assertEqual(second["proposal"]["candidate_count"],15)
         self.assertFalse(expected&{row["native_mechanism_pair_key"] for row in second["proposal"]["candidates"]})
 
+
+class CurrentLegacyRefusal(unittest.TestCase):
+    """Current source remains observed alongside the fixed historical cases."""
+    def test_current_source_does_not_rebind_frozen_old71_science(self):
+        current = CURRENT_MODULES['F']
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);producer=root/'producer';producer.mkdir()
+            for name in current.PINS:
+                shutil.copyfile(ROOT/'core/producer'/name,producer/name)
+            before={p.name:p.read_bytes() for p in producer.iterdir()}
+            with self.assertRaisesRegex(ValueError,'l0_legacy_native_mapping_changed'):
+                current._legacy_science(root)
+            self.assertEqual(before,{p.name:p.read_bytes() for p in producer.iterdir()})
+    def test_current_native_loader_cannot_execute_frozen_old_science(self):
+        current = CURRENT_MODULES['F']
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);producer=root/'producer';producer.mkdir()
+            for name in current.PINS:
+                shutil.copyfile(SCIENCE_ROOT/'core/producer'/name,producer/name)
+            with self.assertRaisesRegex(ValueError,'l0_runtime_source_pin'):
+                current.load_native(root)
 
 if __name__=="__main__":unittest.main()

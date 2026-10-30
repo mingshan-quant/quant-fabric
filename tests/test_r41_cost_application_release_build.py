@@ -160,15 +160,32 @@ class ActualRunnerCoupling(unittest.TestCase):
   self.assertEqual(module.ROOT,str(root));self.assertIsNone(module.HISTORICAL_JOB)
 
 class ActualCommittedArtifacts(unittest.TestCase):
- def test_current_commit_builds_all_three_coherent_artifacts(self):
-  # A synthetic template alone did not catch the real delivery-module pin
-  # becoming stale after its implementation changed. Exercise the real Git
-  # blobs without executing any producer or claiming field adoption.
+ def test_current_commit_refuses_legacy_cost_source_pins(self):
+  # Current R7 changes receipt storage without re-authorizing
+  # the old R51 delivery template. Test the real current Git consumer refusal.
   head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT).decode().strip()
+  for build in (B.producer_core,B.cost_runtime_component,B.l0_runtime_component):
+   with self.subTest(builder=build.__name__),self.assertRaisesRegex(ValueError,'cost_application_source_pin'):
+    build(ROOT,head)
+
+class FrozenR51CommittedArtifacts(unittest.TestCase):
+ @classmethod
+ def setUpClass(cls):
+  cls.tmp=tempfile.TemporaryDirectory(prefix='r7-frozen-r51-build-')
+  cls.frozen=Path(cls.tmp.name)/'source'
+  cls.head='9a8a0d9e997aa746c4d4348830675e5ceb3a0f0e'
+  subprocess.check_call(['git','clone','-q','--no-hardlinks','--no-checkout',str(ROOT),str(cls.frozen)])
+  subprocess.check_call(['git','--no-replace-objects','-C',str(cls.frozen),'checkout','-q','--detach',cls.head])
+ @classmethod
+ def tearDownClass(cls):cls.tmp.cleanup()
+ def test_frozen_r51_commit_builds_all_three_coherent_artifacts(self):
+  # Retain the original success assertions for their actual frozen R51
+  # contract; they are additional history, not current R7 acceptance.
+  frozen=self.frozen;head=self.head
   builders=(B.producer_core,B.cost_runtime_component,B.l0_runtime_component)
   for build in builders:
-   first=build(ROOT,head)
-   self.assertEqual(first,build(ROOT,head))
+   first=build(frozen,head)
+   self.assertEqual(first,build(frozen,head))
    self.assertLessEqual(len(first),50000)
    with zipfile.ZipFile(io.BytesIO(first)) as z:
     name='CORE_MANIFEST.json' if 'CORE_MANIFEST.json' in z.namelist() else 'COMPONENT_MANIFEST.json'

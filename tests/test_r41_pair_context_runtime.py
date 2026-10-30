@@ -287,6 +287,7 @@ class RuntimePairContext(unittest.TestCase):
             self.assertEqual((self.root/"config/qfthin_bt_2x.json").read_bytes(),self.original_2x)
             S.update_job(self.root,job["candidate_hash"],status="PACKAGED")
 
+
     def test_pack_both_context_reads_and_original_manifest_schema(self):
         spec=self.spec(H.PAIRS[1]);job=self.replenish([spec])[0];_,_,result=self.run_job(job)
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -316,6 +317,7 @@ class RuntimePairContext(unittest.TestCase):
         bad=deepcopy(result);bad["pair"]=H.PAIRS[2]
         with self.assertRaisesRegex(ValueError,"result_pair_context"):P.build_files(self.root,bad,job["param_id"])
 
+
     def test_cl0_new_specs_terminal_keys_and_legacy_btc_unchanged_shape(self):
         spec=self.spec(H.PAIRS[1]);row=spec["row"];semantic=spec["mechanism_semantic_sha256"]
         item={"param_id":spec["legacy_param_id"],"family":"trend","frozen_row":row,
@@ -334,22 +336,93 @@ class RuntimePairContext(unittest.TestCase):
         self.assertNotIn("pair",old_result);self.assertNotIn("source_sha256",old_result)
         self.assertEqual(CL._terminal_pair_key(old_result),old["native_mechanism_pair_key"])
 
-    def test_legacy_science_unchanged_exact_forward_pin_and_unknown_source_rejected(self):
+    def test_current_and_fixed_legacy_science_pins_are_distinct_and_unknown_rejected(self):
         import l0_run_files_v1 as F
         raw=((ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer/supply_core.py').read_bytes()
-        self.assertEqual(F._science_ast(raw,F._S_FUNCTIONS,F._S_CONSTANTS),F._SCIENCE_S)
+        self.assertEqual(F._science_ast(raw,F._S_FUNCTIONS,F._S_CONSTANTS),F._CURRENT_SCIENCE_S)
+        self.assertNotEqual(F._CURRENT_SCIENCE_S,F._SCIENCE_S)
         installed=self.root/"producer";installed.mkdir(exist_ok=True)
         (installed/"supply_core.py").write_bytes(raw)
         import throughput as T
         for name,mod in (("historical_research_v1.py",H),("throughput.py",T)):
             (installed/name).write_bytes(Path(mod.__file__).read_bytes())
         self.assertEqual(F.PINS["supply_core.py"],S.digest(raw))
-        F._legacy_science(self.root)
-        # Only this reviewed implementation is recognized, not arbitrary later
-        # code with unchanged semantics or a broad accepted-hash exemption.
-        (installed/"supply_core.py").write_bytes(raw+b"\n# UNKNOWN_FUTURE_SOURCE\n")
         with self.assertRaisesRegex(ValueError,"legacy_native_mapping_changed"):
             F._legacy_science(self.root)
+        sys.path.insert(0,str(ROOT/'tests'))
+        import r53_fixed_science_fixture as fixed_science
+        frozen=fixed_science.modules();oldF=frozen['l0_run_files_v1']
+        frozen_raw=(fixed_science.root()/'core/producer/supply_core.py').read_bytes()
+        self.assertEqual(oldF._science_ast(frozen_raw,oldF._S_FUNCTIONS,oldF._S_CONSTANTS),oldF._SCIENCE_S)
+        for name in oldF.PINS:
+            (installed/name).write_bytes((fixed_science.root()/'core/producer'/name).read_bytes())
+        self.assertEqual(oldF.PINS['supply_core.py'],S.digest(frozen_raw))
+        oldF._legacy_science(self.root)
+        # Only this reviewed implementation is recognized, not arbitrary later
+        # code with unchanged semantics or a broad accepted-hash exemption.
+        (installed/"supply_core.py").write_bytes(frozen_raw+b"\n# UNKNOWN_FUTURE_SOURCE\n")
+        with self.assertRaisesRegex(ValueError,"legacy_native_mapping_changed"):
+            oldF._legacy_science(self.root)
+
+
+class R51FrozenPairPackaging(unittest.TestCase):
+    """Original package/crypto assertions belong to the explicit fixed R51.
+
+    The AST37 current consumer has no Gate38 and is not authorized for field
+    packaging. This is historical compatibility, never current source or L4
+    acceptance. All original assertions run unchanged in the frozen module.
+    """
+    def test_original_pair_package_contract_on_exact_frozen_R51(self):
+        sys.path.insert(0, str(ROOT/'tests'))
+        try:
+            import r53_fixed_science_fixture as fixed_science
+        finally:
+            sys.path.remove(str(ROOT/'tests'))
+        frozen = fixed_science.root()
+        names = ('pack_new', 'pair_actual_runner', 'ast37_explicit_r51_pair_contract')
+        previous = {name: sys.modules.get(name) for name in names}
+        # Exercise the warm-cache case as well as restoring all old modules.
+        # No current receiver operation or package acceptance is performed.
+        import executor.intake_v1 as current_receiver
+        self.assertEqual(Path(current_receiver.__file__).resolve(), ROOT/'executor/intake_v1.py')
+        previous_executor = {name: value for name, value in sys.modules.items()
+                             if name == 'executor' or name.startswith('executor.')}
+        with fixed_science.scientific_import_scope(), patch.dict(os.environ, {'QF_PAIR_RUNTIME_REFERENCE_REPO': str(frozen)}):
+            try:
+                for name in names:
+                    sys.modules.pop(name, None)
+                for name in previous_executor:
+                    sys.modules.pop(name, None)
+                # The L0 helper prepends producer/ during its own import.
+                # Packaging's historical contract is the exact core module;
+                # bind it explicitly before importing the old package writer.
+                module('contract_v1', frozen/'core/producer/contract_v1.py')
+                legacy = module('ast37_explicit_r51_pair_contract', frozen/'tests/test_r41_pair_context_runtime.py')
+                self.assertEqual(Path(legacy.S.__file__).resolve(), frozen/'core/producer/supply_core.py')
+                self.assertEqual(Path(legacy.P.__file__).resolve(), frozen/'core/producer/pack_new.py')
+                import executor.intake_v1 as frozen_receiver
+                self.assertEqual(Path(frozen_receiver.__file__).resolve(), frozen/'executor/intake_v1.py')
+                case = legacy.RuntimePairContext('test_pack_both_context_reads_and_original_manifest_schema')
+                try:
+                    case.setUp()
+                    case.test_pack_both_context_reads_and_original_manifest_schema()
+                finally:
+                    case.doCleanups()
+            finally:
+                for name in list(sys.modules):
+                    if name == 'executor' or name.startswith('executor.'):
+                        sys.modules.pop(name, None)
+                sys.modules.update(previous_executor)
+                for name, value in previous.items():
+                    if value is None:
+                        sys.modules.pop(name, None)
+                    else:
+                        sys.modules[name] = value
+        restored_executor = {name: value for name, value in sys.modules.items()
+                             if name == 'executor' or name.startswith('executor.')}
+        self.assertEqual(set(restored_executor), set(previous_executor))
+        for name, value in previous_executor.items():
+            self.assertIs(restored_executor[name], value)
 
 
 if __name__ == "__main__":unittest.main()

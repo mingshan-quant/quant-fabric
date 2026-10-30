@@ -1,0 +1,69 @@
+{
+  "candidates": {
+    "qfthin_r40td8d2ea05ee96.py": {
+      "binding": {
+        "costs": {
+          "fee_basis": "declared taker assumption; no offline market metadata available to derive exchange fee schedule",
+          "fee_declared": 0.0005,
+          "funding_rate": "from existing BTC_USDT_USDT-1h-funding_rate.json; caveat: rows are 8h-spaced while the file is named -1h-, so per-bar funding attribution may be over-counted by up to 8x - reported, not corrected"
+        },
+        "data_sha256": {
+          "BTC_USDT_USDT-1h-funding_rate.json": "62dd79abf3e951c3f863200dc5d2ef8b3cab600efa2c4ab571e4d6c798cefa90",
+          "BTC_USDT_USDT-1h-futures.json": "22be9daa6eb9efd6e7ecaa58a97cdfe35e41b46ebaef489260e2f11c941f1190",
+          "BTC_USDT_USDT-1h-mark.json": "77a92009c4c87b58715f6177fdec398188e0ab47f084dcd7e7a8d13237e96351"
+        },
+        "engine": "2026.9",
+        "evaluation": {
+          "all_must_hold": true,
+          "max_drawdown_abs_usdt": 50.0,
+          "min_profit_factor": 1.05,
+          "min_profit_total_abs_usdt": 0.0,
+          "min_trades": 20,
+          "note": "KEEP only advances validation stage; it is not a live-trading qualification",
+          "starting_balance_usdt": 1000
+        },
+        "family": "trend",
+        "stage": "IS",
+        "strategy_semantic_sha256": "91808977908a08ea7b173dba2bfac7a39e395c81e61fcb228c92934f68bf95e7",
+        "timerange": "20261027-20261029"
+      },
+      "bytes": 1542,
+      "old_candidate_id": "d8d2ea05ee964b3ef9bd875277c6df9abff018b288a63f8a8415b1295f110033",
+      "old_semantic_sha256": "91808977908a08ea7b173dba2bfac7a39e395c81e61fcb228c92934f68bf95e7",
+      "strategy_sha256": "fd11c705aa939a213771b16a8a075347e8e675f1151495a0ae5e1bd4d4a952d8"
+    },
+    "qfthin_r40tfabb1aaf2c5b.py": {
+      "binding": {
+        "costs": {
+          "fee_basis": "declared taker assumption; no offline market metadata available to derive exchange fee schedule",
+          "fee_declared": 0.0005,
+          "funding_rate": "from existing BTC_USDT_USDT-1h-funding_rate.json; caveat: rows are 8h-spaced while the file is named -1h-, so per-bar funding attribution may be over-counted by up to 8x - reported, not corrected"
+        },
+        "data_sha256": {
+          "BTC_USDT_USDT-1h-funding_rate.json": "62dd79abf3e951c3f863200dc5d2ef8b3cab600efa2c4ab571e4d6c798cefa90",
+          "BTC_USDT_USDT-1h-futures.json": "22be9daa6eb9efd6e7ecaa58a97cdfe35e41b46ebaef489260e2f11c941f1190",
+          "BTC_USDT_USDT-1h-mark.json": "77a92009c4c87b58715f6177fdec398188e0ab47f084dcd7e7a8d13237e96351"
+        },
+        "engine": "2026.9",
+        "evaluation": {
+          "all_must_hold": true,
+          "max_drawdown_abs_usdt": 50.0,
+          "min_profit_factor": 1.05,
+          "min_profit_total_abs_usdt": 0.0,
+          "min_trades": 20,
+          "note": "KEEP only advances validation stage; it is not a live-trading qualification",
+          "starting_balance_usdt": 1000
+        },
+        "family": "trend",
+        "stage": "IS",
+        "strategy_semantic_sha256": "42da88aca55f3ec1438c7c83a82e52042b5a76f8292bc1d2ba140d4ae301e20f",
+        "timerange": "20261027-20261029"
+      },
+      "bytes": 1540,
+      "old_candidate_id": "fabb1aaf2c5bd81079ca94a712da8155e7d45f4598ca33f6bd0a1a057e63d9fb",
+      "old_semantic_sha256": "42da88aca55f3ec1438c7c83a82e52042b5a76f8292bc1d2ba140d4ae301e20f",
+      "strategy_sha256": "32e4728b250d2f1361327a4d43005ad1a8b847b5950d6fd2ce4de1a0d215e27a"
+    }
+  },
+  "kind": "BYTE_EXACT_FROZEN_ROW_RECONSTRUCTION_MATCHING_ORIGINAL_DECLARED_SHA_NOT_AUTHENTICATED_WINDOWS_EXPORT"
+}

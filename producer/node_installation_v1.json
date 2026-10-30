@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "consumer": "producer/node_runtime_v1.py",
   "source_directories": [
     "core/producer/",
@@ -41,7 +41,9 @@
     "core/runner/research_item.py",
     "core/dashboard/board.py",
     "core/dashboard/view_contract.py",
-    "PIPELINE.md"
+    "PIPELINE.md",
+    "core/producer/semantic_ast_v1.py",
+    "core/producer/analysis_gate_v1.py"
   ],
   "excluded": [
     "adapters/windows/",
@@ -63,9 +65,9 @@
     "frozen_research_config_with_matching_datadir",
     "data_identity_and_required_files",
     "minimal_research_ledger_and_dedup_state",
-    "same_producer_serial_key_rotation_receipt"
+    "new_research01_identity_registration_and_old_producer_new_writes_frozen_receipt"
   ],
-  "adoption": "fixed_release_then_preflight_replay_restore_and_serial_same_producer_switch_then_one_post_switch_24h_business_window",
-  "arm64_engine_choice": "FREQTRADE_2026_9_OFFICIAL_LINUX_ARM64_FIXED_DIGEST_IN_ARM64_VM; runtime_configuration_and_field_acceptance_pending",
+  "adoption": "SOURCE_ONLY_CORE38; NO_RUNTIME_ADOPTION_OR_PRODUCTION_SIGNING; NATIVE42_HOST43_AND_REAL_FIELD_ACCEPTANCE_REQUIRED",
+  "arm64_engine_choice": "NOT_INTRODUCED_IN_CORE38; CORE42_AND_HOST43_REQUIRE_ACTUAL_REBINDING_AND_REVIEW",
   "migration_completed": false
 }
