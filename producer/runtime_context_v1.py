@@ -1,20 +1,18 @@
-"""Single-worker adapter for the original loop, with unsigned local originals.
+"""Optional frozen-plan adapter; no execution, scheduler, signer or uploader.
 
-No own scheduler, network client, downloader, signer, uploader or order writer.
-An explicit pre-outcome preregister_local call must precede any reservation.
+The original writer freezes one DEV_ONLY arm and preserves the original95.
+Runtime execution/adoption is a separate reviewed interface, absent here.
 """
 from copy import deepcopy
+import ast
 import json
 import os
 from pathlib import Path
 import re
-import sys
 import continuing_plan as C
 import supply_core as S
 H = C.H
 
-MAX_LOCAL_RESULTS = 4096
-MAX_LOCAL_BYTES = 128*1024**2
 
 
 def require_mode(root):
@@ -30,32 +28,6 @@ def require_mode(root):
         path = C._safe(root,name)
         if not path.is_file() or row.get("bytes") != path.stat().st_size or row.get("sha256") != S.file_hash(path):
             raise ValueError("local_adapter_missing_or_changed_in_fixed_manifest")
-
-
-def guard(root):
-    import psutil
-    import throughput as T
-    try:
-        cpu = psutil.cpu_percent(interval=.5)
-        memory, disk = psutil.virtual_memory(), psutil.disk_usage(str(root))
-        sample = {"cpu_pct":cpu,"memory_available_fraction":memory.available/memory.total,
-            "disk_free_bytes":disk.free,"disk_total_bytes":disk.total,
-            "frequency_mhz":"UNKNOWN","frequency_max_mhz":"UNKNOWN",
-            "paging_bytes_per_second":"UNKNOWN","temperature":"UNKNOWN"}
-        previous = S.load(Path(root)/"state/continuation.json",{}).get("guardrails",{})
-        return T.decide(sample,previous,T.requested(root))
-    except (OSError,ValueError,ImportError,AttributeError) as error:
-        return {"ok":False,"reason":"RESOURCE_SOURCE_UNKNOWN","error":type(error).__name__}
-
-
-def local_outbox_usage(root):
-    directory = C._safe(root, "local_outbox")
-    paths = list(directory.glob("*.json"))
-    if any(p.is_symlink() or not p.is_file() for p in paths):
-        raise ValueError("local_outbox_file_boundary")
-    count, size = len(paths), sum(p.stat().st_size for p in paths)
-    return {"results":count, "bytes":size, "max_results":MAX_LOCAL_RESULTS,
-            "max_bytes":MAX_LOCAL_BYTES, "at_capacity":count >= MAX_LOCAL_RESULTS or size >= MAX_LOCAL_BYTES}
 
 
 def public_input_pin(root):
@@ -74,172 +46,6 @@ def public_input_pin(root):
         raise ValueError("public_metadata_original_changed")
     return expected
 
-
-def validate_job(root, job):
-    require_mode(root)
-    plan = local_plan(root, S.load(Path(root)/"state/continuation.json", {}))
-    if plan is None:
-        raise ValueError("local_predeclared_plan_required")
-    key, identity = plan["plan_id"], plan["identity"]
-    param = "D24"+key[:16]
-    source = LOCAL_SOURCE.format(name="QFThin"+param).encode()
-    expected = local_job_fields(plan)
-    if (any(job.get(k) != v for k,v in expected.items())
-            or type(job.get("item")) is not str or not re.fullmatch(r"[1-9][0-9]{0,11}",job["item"])
-            or job.get("cost_context") or job.get("historical_version") or job.get("history_stage_reservation")):
-        raise ValueError("local_job_frozen_identity")
-    path = C._safe(root,"strategies/qfthin_"+param.lower()+".py")
-    if S.file_hash(path) != S.digest(source):
-        raise ValueError("local_strategy_original_changed")
-    return plan
-
-
-def jobs(root):
-    require_mode(root)
-    with S.lock(Path(root)/"state/.core-write.lock"):
-        state = S.state_locked(root)
-        if state["supply"].get("pending_batch"):
-            raise BlockingIOError("local_foreign_batch_intent")
-        all_jobs = [dict(j) for j in state["supply"]["jobs"]]
-    current = [j for j in all_jobs if j.get("local_plan_id")]
-    if len(current) > 1:
-        raise ValueError("local_single_job_boundary")
-    for job in all_jobs:
-        if job not in current and job.get("status") not in {"LOCAL_RESULT_READY","HISTORY_RETEST","PACKAGED","FAILED"}:
-            raise BlockingIOError("local_foreign_or_unknown_work")
-    for job in current:
-        validate_job(root, job)
-        if job.get("status") not in {"RESERVED","STARTING","RESEARCHING","RECONCILE_REQUIRED","RESULT_READY","LOCAL_RESULT_READY","FAILED"}:
-            raise ValueError("local_job_status_unknown")
-    return current
-
-
-def admit(root):
-    usage = local_outbox_usage(root)
-    raw = C._safe(root,"state/continuation.json")
-    if usage["at_capacity"] or (raw.exists() and raw.stat().st_size+32768 > S.MAX_STATE):
-        S.observe(root, action="WAIT_LOCAL_CAPACITY", local_capacity=usage)
-        return False
-    return True
-
-
-def replenish(root):
-    require_mode(root)
-    return local_replenish(root)
-
-
-def before_run(root, job):
-    validate_job(root,job)
-    if job.get("status") != "RESERVED":
-        raise ValueError("local_reservation_required")
-    directory = C._safe(root,"items/"+job["item"])
-    if directory.exists() and any(directory.iterdir()):
-        raise BlockingIOError("local_unreceipted_item_no_recompute")
-
-
-def run(root, job):
-    from loop import run_research
-    return run_research(root,job,python=sys.executable)
-
-
-def validate_result(root, job):
-    validate_job(root,job)
-    directory = C._safe(root,"items/"+job["item"])
-    result = S.load(directory/"result.json")
-    binding = {"strategy_sha256":job["strategy_sha256"],"data_sha256":job["data_sha256"],
-        "config_sha256":job["config_sha256"],"evaluation_sha256":job["evaluation_sha256"],
-        "input_version":job["input_version"]}
-    metadata = public_input_pin(root)
-    if metadata:
-        binding["public_market_metadata_sha256"] = metadata
-    if (type(result) is not dict or result.get("research_status") != "COMPLETE"
-            or result.get("candidate_hash") != job["candidate_hash"] or result.get("attempt_id") != job["attempt_id"]
-            or result.get("input_binding") != binding or result.get("timerange") != job["timerange"]
-            or result.get("historical_dedup") != "UNKNOWN" or result.get("first_discovery_countable") is not False
-            or result.get("trial_counts") != trial_counts(root) or result.get("economic_evidence") != "INSUFFICIENT"):
-        raise ValueError("local_result_identity")
-    runs = result.get("runs")
-    if type(runs) is not list or [r.get("tag") for r in runs] != LOCAL_RULE["stages"]:
-        raise ValueError("local_result_four_stages_required")
-    for run_result in runs:
-        tag = run_result["tag"]
-        receipt = S.load(directory/(tag+".execution.json"),{})
-        invocation = receipt.get("invocation",{})
-        if (receipt.get("status") != "EXITED" or receipt.get("result") != {k:v for k,v in run_result.items() if k != "timerange"}
-                or receipt.get("binding") != S.digest(invocation)
-                or invocation.get("input_binding") != binding or invocation.get("attempt_id") != job["attempt_id"]
-                or run_result.get("attempt_id") != job["attempt_id"] or run_result.get("exit_code") != 0
-                or run_result.get("timed_out") or run_result.get("resource_stop") or run_result.get("metrics_error")
-                or run_result.get("metrics_evidence",{}).get("source") != "EXACT_FRESH_BACKTEST_ZIP_V1"):
-            raise ValueError("local_stage_original_required")
-        proof = run_result["metrics_evidence"]
-        if (proof.get("input_binding") != binding or proof.get("invocation_binding") != receipt["binding"]
-                or run_result.get("invocation_binding") != receipt["binding"]):
-            raise ValueError("local_stage_metrics_binding")
-        from datetime import timedelta
-        import input_versions as I
-        left,right = map(I.day,job["timerange"].split("-"))
-        middle = left+timedelta(days=max(1,(right-left).days//2))
-        intervals = {"main":job["timerange"],"cost2x":job["timerange"],
-            "wf1":left.strftime("%Y%m%d")+"-"+middle.strftime("%Y%m%d"),
-            "wf2":middle.strftime("%Y%m%d")+"-"+right.strftime("%Y%m%d")}
-        context = local_context(root,job["input_version"])
-        config = directory/"config_cost2x.json" if tag == "cost2x" else context["config_path"]
-        argv = ["-m","freqtrade","backtesting","--config",str(config),"--datadir",context["config"]["datadir"],
-            "--userdir",str(Path(root)/"user_data"),"--strategy-path",str(Path(root)/"strategies"),
-            "--strategy","QFThin"+job["param_id"],"--timeframe","1h","--timerange",intervals[tag],
-            "--export","trades","--cache","none","--backtest-directory",str(directory/"stages"/tag/"artifacts")]
-        if invocation.get("argv") != argv or invocation.get("python") != sys.executable or run_result.get("timerange") != intervals[tag]:
-            raise ValueError("local_stage_canonical_invocation")
-        for stream in ("stdout","stderr"):
-            expected = directory/(tag+"."+stream+".txt")
-            if (run_result.get(stream+"_path") != str(expected)
-                    or expected.is_symlink() or not expected.is_file()
-                    or S.file_hash(expected) != run_result.get(stream+"_sha256")):
-                raise ValueError("local_stage_log_changed")
-        artifacts = run_result.get("artifacts",[])
-        if not 1 <= len(artifacts) <= 16 or len([a for a in artifacts if a.get("path","").endswith(".zip")]) != 1:
-            raise ValueError("local_stage_unique_artifact")
-        expected_dir = directory/"stages"/tag/"artifacts"
-        for artifact in artifacts:
-            path = Path(artifact["path"])
-            C._safe(root,str(path.relative_to(root)))
-            if (path.is_symlink() or path.parent != expected_dir or not path.is_file()
-                    or path.stat().st_size != artifact.get("bytes") or S.file_hash(path) != artifact.get("sha256")):
-                raise ValueError("local_stage_artifact_changed")
-    return result
-
-
-def recover(root,job):
-    validate_job(root,job)
-    path = C._safe(root,"items/"+job["item"]+"/result.json")
-    if path.exists():
-        validate_result(root,job)
-        return S.update_job(root,job["candidate_hash"],status="RESULT_READY",recovered_at=S.now())
-    if job.get("pid") and job.get("born") and S.process_alive(job["pid"],job["born"]) is not False:
-        return job
-    return S.update_job(root,job["candidate_hash"],status="RECONCILE_REQUIRED",
-        reason="local_previous_exit_unknown_no_recompute",observed_at=S.now())
-
-
-def local_result(root, job):
-    result = validate_result(root,job)
-    path = Path(root)/"items"/job["item"]/"result.json"
-    target = C._safe(root,"local_outbox/"+job["candidate_hash"]+".json")
-    value = {"schema_version":1,"kind":"LOCAL_UNSIGNED_RESEARCH_RESULT","producer_id":"research-01",
-        "candidate_hash":job["candidate_hash"],"item":job["item"],"attempt_id":job["attempt_id"],
-        "result_path":"items/"+job["item"]+"/result.json","result_sha256":S.file_hash(path),
-        "input_binding":result["input_binding"],"historical_dedup":"UNKNOWN",
-        "first_discovery_countable":False,"formal_qualification":"NOT_EVALUATED","signed":False,"uploaded":False,
-        "trial_counts":trial_counts(root)}
-    raw = S.canonical(value)+b"\n"
-    usage = local_outbox_usage(root)
-    if not target.exists() and (usage["results"]+1 > MAX_LOCAL_RESULTS or usage["bytes"]+len(raw) > MAX_LOCAL_BYTES):
-        raise BlockingIOError("local_outbox_capacity")
-    S.exclusive(target,raw)
-    return S.update_job(root,job["candidate_hash"],status="LOCAL_RESULT_READY",
-        local_result_ref="local_outbox/"+target.name,result_sha256=value["result_sha256"],
-        delivery_kind="LOCAL_UNSIGNED_RESEARCH_RESULT")
 
 
 # An explicit, single-arm development entry as the existing plan contract adapter.
@@ -301,7 +107,7 @@ def local_context(root, input_version):
     # I.resolve checks immutable bytes; additionally enforce the declared full
     # warmup and closed candle coverage before any local trial is registered.
     from datetime import datetime, timezone, timedelta
-    if (start < I.day(H.OLD_OOS.split("-")[1]) or start >= end
+    if (start-timedelta(days=2) < I.day(H.OLD_OOS.split("-")[1]) or start >= end
             or end > datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
             or end-start > timedelta(days=29)
             or rules["ranges"]["in_sample"] != interval
@@ -392,8 +198,10 @@ def preregister_local(root, input_version):
         context = local_context(root, input_version)
         identity = _local_identity(context)
         plan_id = S.digest(identity)
+        source = LOCAL_SOURCE.format(name="QFThinD24"+plan_id[:16])
         value = {"plan_id":plan_id, "identity":identity, "binding":_local_binding(context),
-                 "historical_base":baseline,"global_total_trials":"UNKNOWN_NOT_RESET","declared_before_execution":True}
+                 "historical_base":baseline,"global_total_trials":"UNKNOWN_NOT_RESET","declared_before_execution":True,
+                 "strategy_source":source,"strategy_sha256":S.digest(source.encode())}
         relative = "freeze/continuing/"+plan_id+".json"
         raw = S.canonical(value)+b"\n"
         pointer = state.get("local_development")
@@ -411,7 +219,14 @@ def preregister_local(root, input_version):
             # global history is not an empty trial registry or a first claim.
             if H.candidate_identity_key(LOCAL_RULE["pair"], identity["mechanism_semantic_sha256"]) in C._seen(root, state["supply"]["jobs"]):
                 raise ValueError("local_mechanism_already_attempted")
-        S.exclusive(C._safe(root, relative), raw)
+        path = C._safe(root,relative)
+        if path.exists():
+            state["local_development"] = {"plan_id":plan_id,"manifest":relative,
+                "manifest_sha256":S.file_hash(path),"state":"PREDECLARED_NOT_EXECUTED"}
+            local_plan(root,state)
+            S.save_state(root,state)
+            return {"state":"PREDECLARED_NOT_EXECUTED","plan_id":plan_id,"manifest":relative,"trial_counts":trial_counts(root)}
+        S.exclusive(path, raw)
         if pointer is None:
             state["local_development"] = {"plan_id":plan_id, "manifest":relative,
                 "manifest_sha256":S.digest(raw), "state":"PREDECLARED_NOT_EXECUTED"}
@@ -431,6 +246,12 @@ def local_plan(root, state):
     if S.file_hash(path) != pointer.get("manifest_sha256"):
         raise ValueError("local_plan_original_changed")
     plan = S.load(path)
+    source = plan.get("strategy_source")
+    if (type(source) is not str or len(source.encode()) > 50_000
+            or S.digest(source.encode()) != plan.get("strategy_sha256")
+            or H.mechanism_semantic_hash(source) != plan["identity"]["mechanism_semantic_sha256"]
+            or [n.name for n in ast.parse(source).body if isinstance(n,ast.ClassDef)] != ["QFThinD24"+pointer["plan_id"][:16]]):
+        raise ValueError("local_frozen_strategy_original_changed")
     context = local_context(root, plan["binding"]["input_version"])
     if (plan.get("declared_before_execution") is not True
             or plan.get("plan_id") != pointer["plan_id"]
@@ -464,7 +285,7 @@ def local_replenish(root):
         pointer = state["local_development"]
         intent = pointer.get("pending")
         param = "D24"+key[:16]
-        source = LOCAL_SOURCE.format(name="QFThin"+param).encode()
+        source = plan["strategy_source"].encode()
         if intent is None:
             if any(j.get("status") not in {"LOCAL_RESULT_READY", "HISTORY_RETEST", "PACKAGED", "FAILED"}
                    for j in state["supply"]["jobs"]):
@@ -510,7 +331,7 @@ def local_job_fields(plan):
     param = "D24"+key[:16]
     fields = {"candidate_hash":key,"local_plan_id":key,"attempt_id":key[:32],"param_id":param,
         "input_version":plan["binding"]["input_version"],"stage":"IS","timerange":identity["timerange"],
-        "strategy_sha256":S.digest(LOCAL_SOURCE.format(name="QFThin"+param).encode()),
+        "strategy_sha256":plan["strategy_sha256"],
         "data_sha256":identity["data_sha256"],"config_sha256":plan["binding"]["config_sha256"],
         "evaluation_sha256":plan["binding"]["evaluation_sha256"],
         "mechanism_semantic_sha256":identity["mechanism_semantic_sha256"],

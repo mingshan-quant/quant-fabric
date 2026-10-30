@@ -1,9 +1,10 @@
-"""Synthetic frozen inputs and an inert engine; no research, network or adoption."""
+"""Synthetic frozen inputs/95-like prior ledger and real CLI; no engine execution."""
 import importlib.util
 import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -13,27 +14,8 @@ HERE = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(HERE),str(HERE/"core/producer"),str(HERE/"producer")]
 import continuing_plan as C
 import input_versions as I
-import loop as L
 from producer import runtime_context_v1 as R
 import supply_core as S
-
-ENGINE = r'''import json, pathlib, sys, zipfile
-args=sys.argv[1:]
-if args[:1] != ["backtesting"]:raise SystemExit("INERT_ENGINE_BACKTESTING_ONLY")
-def arg(name):return args[args.index(name)+1]
-cfg=json.loads(pathlib.Path(arg("--config")).read_bytes());name=arg("--strategy")
-directory=pathlib.Path(arg("--backtest-directory"));directory.mkdir(parents=True,exist_ok=True)
-result={"strategy_name":name,"timerange":arg("--timerange"),"timeframe":"1h",
-"pairlist":cfg["exchange"]["pair_whitelist"],"total_trades":0,"trades":[],
-"profit_total_abs":0,"profit_factor":0,"max_drawdown_abs":0,"profit_total":0,
-"starting_balance":1000,"final_balance":1000}
-source=pathlib.Path(arg("--strategy-path"))/("qfthin_"+name[6:].lower()+".py")
-with zipfile.ZipFile(directory/"inert-result.zip","w") as z:
- z.writestr("result.json",json.dumps({"strategy":{name:result}}))
- z.writestr("result_config.json",json.dumps(cfg));z.writestr("result_"+name+".py",source.read_bytes())
-print("INERT_ENGINE_NOT_RESEARCH")
-'''
-
 
 class LocalN1(unittest.TestCase):
     def setUp(self):
@@ -86,6 +68,15 @@ class LocalN1(unittest.TestCase):
     def register(self):return R.preregister_local(self.root,self.version)
     def claim(self):self.register();return R.local_replenish(self.root)[0]
 
+    def test_actual_contract_cli_freezes_without_running_an_engine(self):
+        argv=[sys.executable,"-B",str(self.root/"producer/runtime_context_v1.py"),"--root",str(self.root),"--preregister-local",self.version]
+        completed=subprocess.run(argv,capture_output=True,timeout=20)
+        for stream in ("stdout","stderr"):(self.root/("registration."+stream)).write_bytes(getattr(completed,stream))
+        self.assertEqual(completed.returncode,0,completed.stderr.decode())
+        self.assertEqual(json.loads(completed.stdout)["trial_counts"],{"global_total_trials":"UNKNOWN_NOT_RESET",
+            "historical95_trials":95,"local_dev_trials":0,"local_logical_jobs":95,"hub_results_additive":False})
+        self.assertFalse(hasattr(R,"run"));self.assertFalse((self.root/"items").exists())
+
     def test_stable_predeclaration_and_single_claim_without_new_trial_on_reentry(self):
         first=self.register();before=(self.root/"state/continuation.json").read_bytes()
         with patch.object(R,"LOCAL_SOURCE",R.LOCAL_SOURCE+"\n# engineering comment only\n"):
@@ -93,6 +84,11 @@ class LocalN1(unittest.TestCase):
         self.assertEqual((self.root/"state/continuation.json").read_bytes(),before)
         one=R.local_replenish(self.root)[0];two=R.local_replenish(self.root)[0]
         self.assertEqual(one,two);self.assertEqual(len(S.jobs(self.root)),96)
+        frozen=(self.root/"strategies"/("qfthin_"+one["param_id"].lower()+".py")).read_bytes()
+        with patch.object(R,"LOCAL_SOURCE",R.LOCAL_SOURCE+"\n# new engineering comment\n"):
+            self.assertEqual(self.register()["plan_id"],first["plan_id"])
+            self.assertEqual(R.local_replenish(self.root),[one])
+        self.assertEqual((self.root/"strategies"/("qfthin_"+one["param_id"].lower()+".py")).read_bytes(),frozen)
         self.assertEqual(one["candidate_hash"],first["plan_id"])
         self.assertEqual(len(list((self.root/"freeze/continuing").glob("*.json"))),1)
         self.assertFalse(one["first_discovery_countable"]);self.assertEqual(one["historical_dedup"],"UNKNOWN")
@@ -159,16 +155,6 @@ class LocalN1(unittest.TestCase):
         self.assertEqual(R.preregister_local(self.root,version)["plan_id"],one["local_plan_id"])
         self.assertEqual(R.local_replenish(self.root),[one]);self.assertEqual(len(S.jobs(self.root)),96)
 
-    def test_real_main_local_mode_does_not_start_sidework_or_old_branches(self):
-        with patch.object(sys,"argv",["loop.py","--root",str(self.root),"--range","20261027-20261029","--once"]), \
-             patch.object(L.SideWork,"start",side_effect=AssertionError("NO_SIDEWORK")), \
-             patch.object(L,"cost_source_present",side_effect=AssertionError("NO_COST")), \
-             patch.object(S,"replenish",side_effect=AssertionError("NO_OLD_SUPPLY")), \
-             patch.object(I,"advance",side_effect=AssertionError("NO_DOWNLOAD")):
-            self.assertEqual(L.main(),0)
-        state=S.load(self.root/"state/continuation.json")
-        self.assertNotIn("local_development",state);self.assertNotIn("cost_application",state)
-
     def test_capacity_refuses_before_claim_and_preserves_control_bytes(self):
         self.register();state=json.loads((self.root/"state/continuation.json").read_bytes());state["padding"]="x"*(S.MAX_STATE-len(S.canonical(state))-20000)
         S.atomic(self.root/"state/continuation.json",state);before=(self.root/"state/continuation.json").read_bytes()
@@ -180,48 +166,10 @@ class LocalN1(unittest.TestCase):
         state["supply"]["jobs"]=[];S.atomic(self.root/"state/continuation.json",state)
         with self.assertRaisesRegex(ValueError,"local_original95_preimage_changed"):R.local_replenish(self.root)
 
-    def test_unknown_exit_and_cached_result_do_not_trigger_run(self):
-        job=self.claim();S.update_job(self.root,job["candidate_hash"],status="STARTING")
-        calls=[]
-        self.assertEqual(L.iteration(self.root,local=R,run=lambda *args:calls.append(args),guard=lambda _: {"ok":True}),"WAIT_RECOVERY")
-        self.assertEqual(calls,[])
-        directory=self.root/"items"/job["item"];directory.mkdir(parents=True)
-        S.atomic(directory/"result.json",{"research_status":"COMPLETE","candidate_hash":job["candidate_hash"]})
-        self.assertEqual(L.iteration(self.root,local=R,run=lambda *args:calls.append(args)),"WAIT_RECOVERY")
-        self.assertEqual(calls,[])
-
     def test_foreign_intent_never_invokes_original_emitter(self):
         state=json.loads((self.root/"state/continuation.json").read_bytes());state["supply"]["pending_batch"]={"unreviewed":"original"}
         S.atomic(self.root/"state/continuation.json",state)
         with patch.object(S,"_finish_intent",side_effect=AssertionError("FOREIGN_EMITTER")):
-            with self.assertRaisesRegex(BlockingIOError,"foreign_batch_intent"):R.jobs(self.root)
-
-    def test_real_child_protocol_yields_one_unsigned_result_and_then_waits(self):
-        self.register()
-        inert=Path(self.tmp.name)/"inert"/"freqtrade";inert.mkdir(parents=True)
-        (inert/"__init__.py").write_text('__version__="2026.9"\n')
-        (inert/"__main__.py").write_text(ENGINE)
-        with patch.dict(os.environ,{"PYTHONPATH":str(inert.parent)}), \
-             patch.object(I,"advance",side_effect=AssertionError("NO_DOWNLOAD")), \
-             patch.object(S,"replenish",side_effect=AssertionError("NO_OLD_SUPPLY")), \
-             patch.object(L,"cost_source_present",side_effect=AssertionError("NO_COST")), \
-             patch.object(L.SideWork,"start",side_effect=AssertionError("NO_HUB_IO")):
-            guard=lambda _: {"ok":True,"batch_size":1}
-            self.assertEqual(L.iteration(self.root,local=R,run=R.run,guard=guard),"PROGRESS")
-            job=R.jobs(self.root)[0]
-            self.assertEqual(job["status"],"RESULT_READY",(self.root/"items"/job["item"]/"runner.stdout.txt").read_text())
-            self.assertEqual(L.iteration(self.root,local=R,run=R.run,guard=guard),"PROGRESS")
-            outbox=list((self.root/"local_outbox").glob("*.json"));self.assertEqual(len(outbox),1)
-            original=outbox[0].read_bytes();result=R.validate_result(self.root,R.jobs(self.root)[0])
-            self.assertEqual(result["lookahead"]["status"],"UNKNOWN");self.assertEqual(result["recursive"]["status"],"UNKNOWN")
-            self.assertEqual(result["main"]["metrics"]["trades"],0)
-            self.assertEqual(L.iteration(self.root,local=R,run=lambda *_: self.fail("NO_REPEAT"),guard=guard),"WAIT_FROZEN_RANGE")
-            self.assertEqual(outbox[0].read_bytes(),original)
-            value=json.loads(original);self.assertFalse(value["signed"]);self.assertFalse(value["uploaded"])
-            self.assertEqual(value["trial_counts"],{"global_total_trials":"UNKNOWN_NOT_RESET","historical95_trials":95,
-                "local_dev_trials":1,"local_logical_jobs":96,"hub_results_additive":False})
-            artifact=Path(result["main"]["artifacts"][0]["path"]);artifact.write_bytes(artifact.read_bytes()+b"tamper")
-            with self.assertRaisesRegex(ValueError,"local_stage_artifact_changed"):R.validate_result(self.root,R.jobs(self.root)[0])
-
+            with self.assertRaisesRegex(BlockingIOError,"foreign_batch_intent"):R.local_replenish(self.root)
 
 if __name__ == "__main__":unittest.main()
