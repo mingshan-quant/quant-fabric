@@ -145,9 +145,9 @@
       "sha256": "069f24b530318a471c50c1ed1ddf6f9a337477051ab6e379c7250bd4d158b42a"
     },
     {
-      "bytes": 13314,
+      "bytes": 14893,
       "path": "tests/test_r53_entry_docs.py",
-      "sha256": "636bab17114c3054725f186420ae9c8cdb94ab62b301e226e2e2cceda7abf31a"
+      "sha256": "ad263aee10f24131f8791f7a11720c2e7fa2fe8afe55aa660cf8158860974c5a"
     },
     {
       "bytes": 9047,
