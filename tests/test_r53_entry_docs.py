@@ -1,6 +1,6 @@
 """R53 C1 offline source checks; never establishes Drive or field adoption."""
 from pathlib import Path
-import ast,importlib.util,json,shutil,tempfile,unittest
+import ast,importlib.util,json,shutil,tempfile,unittest,subprocess
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('r53_entry',ROOT/'tools/validate_current_entry.py')
@@ -8,15 +8,22 @@ E=importlib.util.module_from_spec(spec);spec.loader.exec_module(E)
 FIXTURE_FILES=(*E.ACTIVE_DOCS,'tools/validate_current_entry.py','tests/test_entry_contract.py',
  'tests/test_r44_entry_contract.py','tests/test_r53_entry_docs.py','tools/pipeline_diagram.py',
  'tools/check_repository_budget.py','.github/workflows/entry-contract.yml',
- 'docs/sop/R53_MERGE_DIFF.md',E.R53_DRIVE_MAP,E.R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json',
+ 'docs/sop/R53_MERGE_DIFF.md',E.R53_DRIVE_MAP,E.R53_AUTHORITY_RECEIPT,E.R53_AUTHORITY_BINDING,E.R53_COLD_READ,E.R53_POINTER_RAW,E.R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json',
  'producer/INTERFACE.md','docs/RELEASES/index.json','executor/USER_RUN.md',
- 'core/release_template.json','tools/build_engineering_delivery.py','producer/node.example.json',
+ 'core/release_template.json','core/producer/loop.py','core/runner/research_item.py','tools/build_engineering_delivery.py','producer/node.example.json',
  'producer/node_installation_v1.json',E.R53_ARCHIVE+'/AGENTS.md')
 
 def copy_fixture(root):
  for name in FIXTURE_FILES:
   target=root/name;target.parent.mkdir(parents=True,exist_ok=True)
   shutil.copyfile(ROOT/name,target)
+ for directory in E.R53_ENGINEERING_DIRS:(root/directory).mkdir(parents=True,exist_ok=True)
+ # Metadata-only test repository. No product tree or hidden work is copied;
+ # immutable published objects come from the actual checkout's object store.
+ subprocess.run(['git','init','--quiet',str(root)],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+ objects=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','--path-format=absolute','--git-path','objects']).decode().strip()
+ (root/'.git/objects/info/alternates').write_text(objects+'\n')
+ (root/'.git/refs/tags'/E.R53_FIXED_TAG).write_text(subprocess.check_output(['git','-C',str(ROOT),'rev-parse','refs/tags/'+E.R53_FIXED_TAG]).decode())
 
 class EntryR53(unittest.TestCase):
  def mutate(self,name,change):
@@ -39,9 +46,9 @@ class EntryR53(unittest.TestCase):
     result=self.mutate('AGENTS.md',lambda s:s+'第六行\n')
    self.assertIn('r53_agents_contract',result['issues']);self.assertEqual(len(seen),1)
    self.assertFalse(seen[0].exists())
- def test_candidate_has_no_adoption_claim(self):
+ def test_effective_rule_authority_has_no_business_adoption_claim(self):
   r=E.validate(ROOT,check_record=False);self.assertTrue(r['ok'],r['issues'])
-  self.assertEqual(r['authority_phase'],'OFFLINE_R53_CANDIDATE_NOT_EFFECTIVE')
+  self.assertEqual(r['authority_phase'],'HEADER_PUBLICATION_PENDING');self.assertFalse(r['entry_step0_complete'])
   self.assertFalse(r['business_or_consumer_adoption']);self.assertFalse(r['online_link_readback_verified'])
  def test_resume_phrase_ledger_and_fixed02_all_required(self):
   for value in ('按AGENTS.md续接quant-fabric','OPERATING_LEDGER.json',E.CURRENT_ID):
@@ -179,6 +186,127 @@ class EntryR53(unittest.TestCase):
         self.assertIn(needle,line);lines[j]=line.replace(needle,'')
       return ''.join(lines)
      self.assertIn('r6_preserved_boundary:S'+str(number),self.mutate('SOP.md',remove)['issues'])
- def test_version_navigation_does_not_claim_candidate_is_current(self):
-  self.assertIn('r6_version_navigation_phase',self.mutate('docs/VERSION_RELATIONSHIP.md',lambda s:s.replace('切换全文回读前仍以Drive为规则源',''))['issues'])
+ def test_version_navigation_requires_actual_cutover_and_amendment_boundary(self):
+  self.assertIn('r6_version_navigation_phase',self.mutate('docs/VERSION_RELATIONSHIP.md',lambda s:s.replace('1927历史切换回证','UNKNOWN'))['issues'])
+ def test_main_reviewer_and_cloud_routes_cannot_revert_to_old_authority(self):
+  for before in ('只读代码审查','云切片',E.R53_EVENT_FOLDER):
+   with self.subTest(before=before):
+    self.assertIn('r53_active_authority_and_role_routes',self.mutate('AGENTS.md',lambda s:s.replace(before,'UNKNOWN'))['issues'])
+  self.assertIn('r53_active_authority_and_role_routes',self.mutate('AGENTS.md',lambda s:s+'Drive为规则源')['issues'])
+ def test_original_effective_cutover_cannot_be_replaced_by_a_template(self):
+  self.assertIn('r53_effective_authority_original_evidence',self.mutate(E.R53_AUTHORITY_RECEIPT,lambda s:s.replace('GIT_SOP_SINGLE_CANONICAL_AUTHORITY_EFFECTIVE','NOT_RUN'))['issues'])
+ def test_one_character_sop_drift_is_unpublished_not_current(self):
+  r=self.mutate('SOP.md',lambda s:s.replace('原Mission','原MissioN',1))
+  self.assertIn('sop_unpublished_amendment_claimed_current',r['issues'])
+  self.assertNotEqual(r['authority_phase'],'GIT_SINGLE_CANONICAL_EFFECTIVE')
+ def test_main_fulltext_and_fixed_drive_id_preamble_are_not_replaceable(self):
+  for old,new in (('生效切换须Main风险审查','生效切换须风险审查'),('Drive固定ID指针全文回读','Drive固定ID指针回读'),('Drive固定ID指针全文回读','同ID指针全文回读')):
+   with self.subTest(old=old,new=new):
+    self.assertIn('drive_framing_missing:HEAD',self.mutate('SOP.md',lambda s:s.replace(old,new,1))['issues'])
+ def test_actual_tag_object_chain_is_required(self):
+  with tempfile.TemporaryDirectory()as td:
+   root=Path(td)/'repo';copy_fixture(root)
+   (root/'.git/refs/tags'/E.R53_FIXED_TAG).write_text(E.R53_FIXED_COMMIT+'\n')
+   r=E.validate(root,check_record=False)
+   self.assertIn('r53_effective_authority_original_evidence',r['issues'])
+   self.assertNotEqual(r['authority_phase'],'GIT_SINGLE_CANONICAL_EFFECTIVE')
+ def test_original_cold_pointer_and_review_subject_are_all_required(self):
+  for name,change in ((E.R53_COLD_READ,lambda s:s+'\n'),(E.R53_POINTER_RAW,lambda s:s+'\n'),(E.R53_AUTHORITY_BINDING,lambda s:s.replace('7f26ebce75ca55fa238c2feed9891696c9d478c2935605f2d2bcc8a672cc1110','0'*64))):
+   with self.subTest(name=name):
+    self.assertIn('r53_effective_authority_original_evidence',self.mutate(name,change)['issues'])
+ def test_stale_authority_claims_refuse_but_legitimate_candidates_remain(self):
+  for name in E.ACTIVE_DOCS:
+   if name=='SOP.md':continue
+   for phrase in ('以Drive为准','Git为候选','切换全文回读前以Drive作为规则源'):
+    with self.subTest(name=name,phrase=phrase):
+     def inject(s):
+      # PIPELINE is already within five bytes of its 3000B cap. Replace its
+      # longer introductory sentence, so this tests authority rather than size.
+      return s.replace('13键映射7生产/5管理。提交[工位:中文名]。Mini/Hub。',phrase)if name=='PIPELINE.md'else phrase+'\n'+s
+     self.assertIn('stale_active_rule_authority:'+name,self.mutate(name,inject)['issues'])
+  r=self.mutate('docs/ENGINEERING_CORE.md',lambda s:s+'\n未发布修订仅为候选，不作现役规则。\n')
+  self.assertFalse(any(x.startswith('stale_active_rule_authority:')for x in r['issues']),r['issues'])
+ def test_engineering_directories_and_recovery_links_are_real_targets(self):
+  with tempfile.TemporaryDirectory()as td:
+   root=Path(td)/'repo';copy_fixture(root);shutil.rmtree(root/'core/runner')
+   self.assertIn('engineering_directory_missing:core/runner',E.validate(root,check_record=False)['issues'])
+  text=(ROOT/'docs/ENGINEERING_CORE.md').read_text()
+  self.assertIn('(RELEASES/index.json)',text);self.assertIn('(../executor/USER_RUN.md)',text);self.assertIn('(HISTORY.md)',text)
+  self.assertIn('S33',(ROOT/'AGENTS.md').read_text())
+ def test_original_receipt_dict_shape_refuses_without_traceback(self):
+  for value in ('[]','null','"x"'):
+   with self.subTest(value=value):
+    r=self.mutate(E.R53_AUTHORITY_RECEIPT,lambda _:value)
+    self.assertFalse(r['ok']);self.assertIn('r53_effective_authority_original_evidence',r['issues'])
+ def test_historical_business_status_is_strict_false_int_zero_not_started(self):
+  cases=(('runtime_or_producer_adopted',True),('migration_deliveries_accepted',1),
+    ('migration_deliveries_accepted',False),('observation_24h','STARTED'))
+  for key,value in cases:
+   def changed(text):
+    receipt=json.loads(text);receipt[key]=value;return json.dumps(receipt)
+   with self.subTest(key=key,value=value):
+    self.assertIn('r53_effective_authority_original_evidence',self.mutate(E.R53_AUTHORITY_RECEIPT,changed)['issues'])
+ def test_original_receipt_single_byte_or_same_schema_superset_refuses(self):
+  for change in (lambda s:s+'\n',lambda s:s.replace('19:03:35','19:03:36'),
+    lambda s:json.dumps(dict(json.loads(s),fixed_sop_bytes=16368))):
+   self.assertIn('r53_effective_authority_original_evidence',self.mutate(E.R53_AUTHORITY_RECEIPT,change)['issues'])
+ def test_binding_schema_shape_and_unknown_fields_refuse(self):
+  for text in ('[]','null','"x"',json.dumps(dict(json.loads((ROOT/E.R53_AUTHORITY_BINDING).read_text()),unknown=True))):
+   with self.subTest(text=text):
+    self.assertIn('r53_effective_authority_original_evidence',self.mutate(E.R53_AUTHORITY_BINDING,lambda _:text)['issues'])
+ def test_binding_original_and_historical_r6_identity_are_exact(self):
+  for key,value in (('schema','qf.r53.sop-authority-switch-binding.v1'),
+    ('original_receipt_path','docs/sop/UNKNOWN.json'),('original_receipt_bytes',True),
+    ('original_receipt_sha256','0'*64),('fixed_sop_bytes',16369),
+    ('historical_r6_review_input_sources_sha256','0'*64),
+    ('historical_r6_review_receipt_path','docs/reviews/r53/entry-authority-data-opus-high-r1/review-receipt.json')):
+   def changed(text):
+    binding=json.loads(text);binding[key]=value;return json.dumps(binding)
+   with self.subTest(key=key,value=value):
+    self.assertIn('r53_effective_authority_original_evidence',self.mutate(E.R53_AUTHORITY_BINDING,changed)['issues'])
+ def test_historical_receipt_never_counts_as_current_change_review(self):
+  r=E.validate(ROOT,check_record=False)
+  self.assertTrue(r['ok'],r['issues']);self.assertFalse(r['authority_binding']['current_change_review_verified'])
+  self.assertEqual(r['authority_binding']['historical_r6_review_subject_sha256'],'7f26ebce75ca55fa238c2feed9891696c9d478c2935605f2d2bcc8a672cc1110')
+  self.assertNotIn('review_subject_sha256',r['authority_binding'])
+ def test_candidate_header_is_pending_not_new_fixed_blob_evidence(self):
+  r=E.validate(ROOT,check_record=False)
+  self.assertEqual(r['authority_phase'],'HEADER_PUBLICATION_PENDING');self.assertFalse(r['entry_step0_complete'])
+  self.assertEqual(r['header_publication_status'],'PENDING_NEW_FIXED_TAG_COLD_READ_AND_DRIVE_FULL_READBACK')
+  fixed=subprocess.check_output(['git','-C',str(ROOT),'show',E.R53_FIXED_COMMIT+':SOP.md'])
+  current=(ROOT/'SOP.md').read_bytes();self.assertNotEqual(fixed,current)
+  self.assertEqual(fixed.split(b'\n\n',2)[2],current.split(b'\n\n',2)[2])
+  self.assertIn('sop_unpublished_amendment_claimed_current',self.mutate('SOP.md',lambda s:s.replace('状态按同版回证核定','已经现役无须回证'))['issues'])
+ def test_historical_fixed_blob_does_not_claim_new_entry_activation(self):
+  fixed=subprocess.check_output(['git','-C',str(ROOT),'show',E.R53_FIXED_COMMIT+':SOP.md']).decode()
+  r=self.mutate('SOP.md',lambda _:fixed)
+  self.assertEqual(r['authority_phase'],'GIT_SINGLE_CANONICAL_EFFECTIVE');self.assertFalse(r['entry_step0_complete'])
+ def test_current_workflow_docs_glob_covers_sop_and_review_pointer(self):
+  workflow=(ROOT/'.github/workflows/entry-contract.yml').read_text()
+  self.assertIn("- 'docs/**'",workflow)
+  for path in (E.R53_AUTHORITY_RECEIPT,E.R53_AUTHORITY_BINDING,E.R53_COLD_READ,E.R53_POINTER_RAW,'docs/ops/r53-review-pointer.json'):
+   with self.subTest(path=path):self.assertTrue(path.startswith('docs/'))
+  self.assertIn('r53_ci_docs_scope',self.mutate('.github/workflows/entry-contract.yml',lambda s:s.replace("- 'docs/**'","- 'docs/other/**'"))['issues'])
+ def test_main_exclusion_link_is_defined_and_history_current_claim_is_checked(self):
+  self.assertIn('[S33排他规范](SOP.md)',(ROOT/'AGENTS.md').read_text())
+  self.assertNotIn('Main排他公告',(ROOT/'AGENTS.md').read_text())
+  self.assertIn('r53_main_exclusion_link',self.mutate('AGENTS.md',lambda s:s.replace('[S33排他规范](SOP.md)','Main排他公告'))['issues'])
+  self.assertIn('stale_active_rule_authority:docs/HISTORY.md',self.mutate('docs/HISTORY.md',lambda s:s+'\n## 当前权威来源\n以Drive为准。\n')['issues'])
+  r=self.mutate('docs/HISTORY.md',lambda s:s.replace('## 历史入口、SOP与审阅','## 历史入口、SOP与审阅\n旧时原文：以Drive为准。'))
+  self.assertFalse(any(x.startswith('stale_active_rule_authority:')for x in r['issues']),r['issues'])
+ def test_macos_adapter_gap_is_actual_and_recovery_requires_full_clone(self):
+  self.assertFalse((ROOT/'adapters/macos').exists())
+  self.assertIn('没有 `adapters/macos/`',(ROOT/'docs/ENGINEERING_CORE.md').read_text())
+  self.assertIn('r53_macos_adapter_status',self.mutate('docs/ENGINEERING_CORE.md',lambda s:s.replace('没有 `adapters/macos/`','已有 `adapters/macos/`'))['issues'])
+  self.assertIn('含固定tag和完整Git对象的克隆',(ROOT/'docs/REBUILD.md').read_text())
+  with tempfile.TemporaryDirectory()as td:
+   root=Path(td)/'repo';copy_fixture(root);shutil.rmtree(root/'.git')
+   r=E.validate(root,check_record=False)
+   self.assertFalse(r['ok']);self.assertIn('r53_effective_authority_original_evidence',r['issues'])
+ def test_validation_record_dict_shape_is_clean_refusal(self):
+  with tempfile.TemporaryDirectory()as td:
+   root=Path(td)/'repo';copy_fixture(root)
+   target=root/'docs/DOCS_ENTRY_VALIDATION.json';target.parent.mkdir(parents=True,exist_ok=True);target.write_text('[]')
+   r=E.validate(root,check_record=True)
+   self.assertFalse(r['ok']);self.assertIn('validation_record_read',r['issues'])
 if __name__=='__main__':unittest.main(verbosity=2)
