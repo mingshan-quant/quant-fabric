@@ -352,7 +352,9 @@ def effective_sop_authority(root,receipt,sop):
     """An immutable published Git object and its original evidence, not a phase label."""
     issues=[];phase='UNKNOWN_UNVERIFIED';binding={}
     def git(*args):
-        return subprocess.check_output(['git','-C',str(root),'--no-replace-objects',*args],stderr=subprocess.DEVNULL,timeout=5)
+        env={k:v for k,v in os.environ.items()if not k.startswith('GIT_')}
+        env.update(GIT_CONFIG_NOSYSTEM='1',GIT_CONFIG_GLOBAL=os.devnull)
+        return subprocess.check_output(['git','-C',str(root),'--no-replace-objects',*args],stderr=subprocess.DEVNULL,timeout=5,env=env)
     try:
         if type(receipt)is not dict:raise ValueError('receipt_shape')
         if (receipt.get('runtime_or_producer_adopted')is not False
@@ -372,7 +374,6 @@ def effective_sop_authority(root,receipt,sop):
         if (receipt.get('state')!='GIT_SOP_SINGLE_CANONICAL_AUTHORITY_EFFECTIVE'
           or receipt.get('fixed_git_commit')!=R53_FIXED_COMMIT
           or receipt.get('tag')!=R53_FIXED_TAG or receipt.get('tag_annotated_object')!=R53_FIXED_TAG_OBJECT
-          or source_binding.get('fixed_sop_sha256')!=R53_FIXED_SOP_SHA
           or receipt.get('drive_fixed_file_id')!=SOP_ID or receipt.get('full_raw_readback_equal')is not True):
             raise ValueError('receipt_identity')
         if (git('cat-file','-t',R53_FIXED_COMMIT).strip()!=b'commit'
@@ -384,7 +385,6 @@ def effective_sop_authority(root,receipt,sop):
         if len(fixed)!=source_binding.get('fixed_sop_bytes')or hashlib.sha256(fixed).hexdigest()!=R53_FIXED_SOP_SHA:
             raise ValueError('fixed_sop_blob')
         review_path=R53_REVIEW_DIR+'/review-receipt.json'
-        if source_binding.get('historical_r6_review_receipt_path')!=review_path:raise ValueError('review_receipt_path')
         review_raw=git('cat-file','blob',R53_FIXED_COMMIT+':'+review_path)
         if hashlib.sha256(review_raw).hexdigest()!=source_binding.get('historical_r6_review_receipt_sha256'):raise ValueError('review_receipt_hash')
         review=json.loads(review_raw)
@@ -400,8 +400,6 @@ def effective_sop_authority(root,receipt,sop):
         lines=[x.strip()for x in final.splitlines()if x.strip()]
         if lines[0]!='# Verdict: **GO**'or lines[-2:]!=['INPUT_SOURCES.json SHA256: '+review['subject_sha256'],'Blockers: 0']:
             raise ValueError('original_review_not_GO')
-        if source_binding.get('cold_read_receipt_path')!=R53_COLD_READ or source_binding.get('drive_pointer_path')!=R53_POINTER_RAW:
-            raise ValueError('original_evidence_paths')
         cold_raw=source_file(root,R53_COLD_READ,16384);pointer=source_file(root,R53_POINTER_RAW,4096)
         if (hashlib.sha256(cold_raw).hexdigest()!=R53_COLD_READ_SHA or receipt.get('cold_read_receipt_sha256')!=R53_COLD_READ_SHA
           or hashlib.sha256(pointer).hexdigest()!=R53_POINTER_RAW_SHA or receipt.get('pointer_sha256')!=R53_POINTER_RAW_SHA
@@ -428,8 +426,13 @@ def stale_authority_issues(name,text):
     if name=='docs/HISTORY.md':
         current=current.split('\n## 原导入',1)[0]+('\n## 当前权威来源'+current.split('\n## 当前权威来源',1)[1]if'\n## 当前权威来源'in current else'')
     if name=='docs/HANDOFF.md':current=current.split('\n## A0历史',1)[0]
-    forbidden=(r'Drive为规则源',r'以Drive为准',r'Git(?:\s*SOP)?为候选',r'切换全文回读前[^。\n]*(?:Drive|规则源)')
-    return ['stale_active_rule_authority:'+name]if any(re.search(p,current)for p in forbidden)else[]
+    forbidden=(r'Drive为规则源',r'以Drive[^。\n]{0,12}为准',r'Git[^。\n]{0,8}(?:为|是|仍是)候选',r'切换全文回读前[^。\n]*(?:Drive|规则源)')
+    issues=['stale_active_rule_authority:'+name]if any(re.search(p,current)for p in forbidden)else[]
+    definitions=re.findall(r'唯一(?:人读)?当前[：:]([^。；;\n]+)',current)
+    only='[02](https://drive.google.com/file/d/'+CURRENT_ID+'/view)'
+    if (name=='docs/CURRENT_STATE.md'and definitions!=[only])or any(v.strip()!=only for v in definitions):
+        issues.append('r53_unique_current_02:'+name)
+    return issues
 
 def current_source_pin_record(pins):
     raw=(json.dumps(pins,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
@@ -451,7 +454,7 @@ def validate(root,check_record=True):
     a=texts.get('AGENTS.md','');roles=texts.get('ROLES_SCOREBOARD.md','');pipeline=texts.get('PIPELINE.md','');sop=texts.get('SOP.md','')
     if len(a.splitlines())>5 or not all(x in a for x in ('按AGENTS.md续接quant-fabric','/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json',CURRENT_ID,'SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md')):issues.append('r53_agents_contract')
     if 'ENTRY_SOURCE_INDEX'in a or (root/'docs/ENTRY_SOURCE_INDEX.json').exists():issues.append('active_entry_index_retired')
-    if '当前有效规则沿'not in texts.get('docs/VERSION_RELATIONSHIP.md','')or '1927历史切换回证'not in texts.get('docs/VERSION_RELATIONSHIP.md',''):issues.append('r6_version_navigation_phase')
+    if '现役规则取'not in texts.get('docs/VERSION_RELATIONSHIP.md','')or '1927历史切换回证'not in texts.get('docs/VERSION_RELATIONSHIP.md',''):issues.append('r6_version_navigation_phase')
     if len(texts.get('CLAUDE.md','').splitlines())!=1 or 'ROLES_SCOREBOARD.md#代码审查claude'not in texts.get('CLAUDE.md',''):issues.append('r53_claude_navigation')
     try:
         code=roles[roles.index('## 代码审查Claude\n'):roles.index('\n### 固定反例集')].rstrip()
@@ -537,7 +540,7 @@ def validate(root,check_record=True):
     if destinations!={'AGENTS.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md','https://drive.google.com/file/d/'+CURRENT_ID+'/view'}:issues.append('r53_readme_five_links')
     result={'schema':'qf.current-entry-validation.r53','ok':not issues,'issues':issues,'files':pins,'rules':len(rules),
       'authority_phase':phase,'authority_binding':authority_binding,'entry_step0_complete':False,
-      'header_publication_status':'PENDING_NEW_FIXED_TAG_COLD_READ_AND_DRIVE_FULL_READBACK','business_or_consumer_adoption':False,
+      'header_publication_status':{'HEADER_PUBLICATION_PENDING':'PENDING_NEW_FIXED_TAG_COLD_READ_AND_DRIVE_FULL_READBACK','GIT_SINGLE_CANONICAL_EFFECTIVE':'NO_HEADER_CANDIDATE'}.get(phase,'UNKNOWN'),'business_or_consumer_adoption':False,
       'online_link_readback_verified':False,'local_link_targets_checked':links,'external_links':external,
       'historical_acceptance_reclassified':False,'scope':'C1_offline_entry_only_no_Drive_pointer_write'}
     if check_record:

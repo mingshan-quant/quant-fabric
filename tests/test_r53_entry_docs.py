@@ -1,6 +1,6 @@
 """R53 C1 offline source checks; never establishes Drive or field adoption."""
 from pathlib import Path
-import sys,hashlib
+import sys,hashlib,os
 import ast,importlib.util,json,shutil,tempfile,unittest,subprocess
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
@@ -218,7 +218,7 @@ class EntryR53(unittest.TestCase):
  def test_stale_authority_claims_refuse_but_legitimate_candidates_remain(self):
   for name in E.ACTIVE_DOCS:
    if name=='SOP.md':continue
-   for phrase in ('以Drive为准','Git为候选','切换全文回读前以Drive作为规则源'):
+   for phrase in ('以Drive为准','Git为候选','切换全文回读前以Drive作为规则源','规则以Drive固定SOP为准','Git SOP仍是候选'):
     with self.subTest(name=name,phrase=phrase):
      def inject(s):
       # PIPELINE is already within five bytes of its 3000B cap. Replace its
@@ -259,6 +259,8 @@ class EntryR53(unittest.TestCase):
   for key,value in (('schema','qf.r53.sop-authority-switch-binding.v1'),
     ('original_receipt_path','docs/sop/UNKNOWN.json'),('original_receipt_bytes',True),
     ('original_receipt_sha256','0'*64),('fixed_sop_bytes',16369),
+    ('fixed_sop_sha256','0'*64),('cold_read_receipt_path','docs/sop/UNKNOWN.json'),
+    ('drive_pointer_path','docs/sop/UNKNOWN.md'),('historical_r6_review_receipt_sha256','0'*64),
     ('historical_r6_review_input_sources_sha256','0'*64),
     ('historical_r6_review_receipt_path','docs/reviews/r53/entry-authority-data-opus-high-r1/review-receipt.json')):
    def changed(text):
@@ -355,4 +357,31 @@ class EntryR53(unittest.TestCase):
    code,index=self.check_cli_outputs(root)
    self.assertEqual(code,1);self.assertIn('r53_effective_authority_original_evidence',index['issues'])
    self.assertIn('author_validation_pin_record_drift',index['issues']);self.assertGreaterEqual(len(index['issues']),2)
+ def test_only02_is_current_and_daily_is_aligned_projection(self):
+  text=(ROOT/'docs/CURRENT_STATE.md').read_text()
+  self.assertIn('既有日报为同源投影',text);self.assertIn('与02对平，不另作当前源',text)
+  for change in (lambda s:s.replace('；既有日报','与既有日报',1),lambda s:s+'\n唯一人读当前：日报。\n'):
+   self.assertIn('r53_unique_current_02:docs/CURRENT_STATE.md',self.mutate('docs/CURRENT_STATE.md',change)['issues'])
+ def test_rules_are_read_from_fixed_version_not_candidate_header(self):
+  text=(ROOT/'docs/CURRENT_STATE.md').read_text()
+  self.assertIn('规则版本按[版本回证](VERSION_RELATIONSHIP.md)取固定发布',text)
+  self.assertIn('正文S1–S37同现役',text);self.assertNotIn('现役规则读[SOP]',text)
+  self.assertIn('blob/'+E.R53_FIXED_COMMIT+'/SOP.md',(ROOT/'docs/VERSION_RELATIONSHIP.md').read_text())
+ def test_header_status_is_derived_for_pending_historical_and_failed(self):
+  self.assertEqual(E.validate(ROOT,False)['header_publication_status'],'PENDING_NEW_FIXED_TAG_COLD_READ_AND_DRIVE_FULL_READBACK')
+  fixed=subprocess.check_output(['git','-C',str(ROOT),'show',E.R53_FIXED_COMMIT+':SOP.md']).decode()
+  self.assertEqual(self.mutate('SOP.md',lambda _:fixed)['header_publication_status'],'NO_HEADER_CANDIDATE')
+  r=self.mutate(E.R53_AUTHORITY_RECEIPT,lambda _:'[]')
+  self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED');self.assertEqual(r['header_publication_status'],'UNKNOWN')
+ def test_git_environment_cannot_make_archive_a_published_clone(self):
+  gitdir=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','--absolute-git-dir']).decode().strip()
+  with tempfile.TemporaryDirectory()as td:
+   root=Path(td)/'repo';copy_fixture(root);shutil.rmtree(root/'.git')
+   injected=dict(os.environ,GIT_DIR=gitdir,GIT_WORK_TREE=str(root))
+   probe=subprocess.run(['git','-C',str(root),'rev-parse','--show-toplevel'],env=injected,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+   self.assertEqual(probe.returncode,0);self.assertEqual(Path(probe.stdout.decode().strip()).resolve(),root.resolve())
+   with patch.dict(os.environ,injected,clear=True):r=E.validate(root,check_record=False)
+   self.assertFalse(r['ok']);self.assertIn('r53_effective_authority_original_evidence',r['issues'])
+   self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED')
+   print('GIT_ENV_ARCHIVE_PROBE rc='+str(probe.returncode)+' raw_top='+probe.stdout.decode().strip()+' sanitized='+r['authority_phase'],flush=True)
 if __name__=='__main__':unittest.main(verbosity=2)
