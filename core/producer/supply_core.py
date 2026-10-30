@@ -382,8 +382,14 @@ def save_state(root, state):
             def eligible(job):
                 import result_delivery as delivery
                 import contract_v1 as contract
+                def receipt_validator(receipt, row):
+                    policy = load(Path(root)/"freeze/result_delivery.json", {})
+                    if type(policy) is not dict:
+                        raise ValueError("receipt_producer_scope")
+                    allowed = delivery._allowed_receipt_producers(policy.get("allowed_receipt_producers", []))
+                    delivery.validate_receipt(receipt, row, allowed_receipt_producers=allowed)
                 return store.accepted_light_result(root, job, process_alive=process_alive,
-                    receipt_validator=delivery.validate_receipt, canonical_bytes=contract.canonical_bytes)
+                    receipt_validator=receipt_validator, canonical_bytes=contract.canonical_bytes)
         return store.save(root, state, atomic=atomic, exclusive=exclusive, eligible=eligible)
 
 def _finish_intent(root, state):
@@ -391,10 +397,28 @@ def _finish_intent(root, state):
     intent = supply.get("pending_batch")
     if not intent:
         return
+    held_cost = None
     for c in intent["batch"]["candidates"]:
         if c.get("cost_context"):
             import cost_application_runtime_v1 as Cost
-            text = Cost.emit(root, c)
+            try:
+                text = Cost.emit(root, c)
+            except Cost.OriginalSourceUnavailable as exc:
+                # Commit only the existing data-only, single-job intent as a
+                # held reservation. Its exact original batch preserves the full
+                # freeze; no execution, result, receipt or context re-key occurs.
+                if (intent["batch"].get("generator") != "COST_ONLY_REEVALUATION_ORIGINAL_WRITER"
+                        or intent["batch"].get("selection_rule") != "EXACT_FROZEN_TARGET_SENSITIVITY_NO_NEW_STRATEGY_NO_OOS"
+                        or len(intent["batch"]["candidates"]) != 1 or len(intent["jobs"]) != 1
+                        or {k:v for k,v in c.items() if k != "cost_freeze"} != intent["jobs"][0]
+                        or c.get("status") != "RESERVED" or c.get("source_protocol") != "ROOT_SEAL_CONTROL_PIN_V3"
+                        or c.get("batch_id") != "B%d" % intent["number"]
+                        or c.get("batch_id") != intent["batch"].get("batch_id")
+                        or any(j["candidate_hash"] == c["candidate_hash"] for j in supply["jobs"])):
+                    raise ValueError("cost_hold_original_intent_required") from exc
+                held_cost = dict(intent["jobs"][0], status="WAIT_HISTORY_BINDING",
+                    cost_wait=Cost.source_wait(exc), observed_at=now())
+                continue
             if digest(text) != c["strategy_sha256"]:
                 raise ValueError("cost_original_strategy_changed")
             continue
@@ -413,7 +437,7 @@ def _finish_intent(root, state):
     known = {j["candidate_hash"] for j in supply["jobs"]}
     for job in intent["jobs"]:
         if job["candidate_hash"] not in known:
-            supply["jobs"].append(job)
+            supply["jobs"].append(held_cost if held_cost is not None else job)
     supply["last_batch"] = intent["batch"]["batch_id"]
     supply.pop("pending_batch")
     save_state(root, state)

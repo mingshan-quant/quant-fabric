@@ -85,6 +85,31 @@ class Integration(unittest.TestCase):
         followup={"successor_candidates":[target["candidate_hash"]],"successor_batches":["B21"],"parent":None}
         evidence=FS.successor_observation(self.root,followup,S.jobs(self.root))
         self.assertEqual(evidence["state"],"ALL_HUB_VERIFIED");self.assertFalse(evidence["G2_improvement"])
+    def test_old_author_duplicate_shards_only_with_the_original_finite_receipt_scope(self):
+        target=self.original["supply"]["jobs"][-1]
+        outbox=self.root/("outbox/result-"+target["result_sha256"]+".result-queued")
+        row=S.load(outbox)
+        receipt=dict(row["receipt"],duplicate=True,origin_producer_id="old-author",
+            receipt_id="research-result-"+S.digest(CV.canonical_bytes(["old-author",row["result_sha256"]])))
+        raw=S.canonical(receipt)+b"\n";receipt_hash=S.digest(raw)
+        ref="outbox/result_receipts/"+receipt_hash+".json";S.exclusive(self.root/ref,raw)
+        row.update(receipt=receipt,receipt_ref=ref,receipt_sha256=receipt_hash);S.atomic(outbox,row)
+        self.save()
+        self.assertEqual(self.read()["supply"]["jobs"],self.original["supply"]["jobs"])
+        wire=self.store.decoded((self.root/"state/continuation.json").read_bytes())
+        self.assertNotIn(self.store.KEY,wire["supply"])
+        self.assertEqual(wire["supply"][self.store.STATUS]["protected_evidence_unknown_count"],1)
+        S.atomic(self.root/"freeze/result_delivery.json",{"allowed_receipt_producers":["unlisted-author"]})
+        self.save(self.read())
+        wire=self.store.decoded((self.root/"state/continuation.json").read_bytes())
+        self.assertNotIn(self.store.KEY,wire["supply"])
+        S.atomic(self.root/"freeze/result_delivery.json",{"allowed_receipt_producers":["old-author"]})
+        self.save(self.read())
+        wire=self.store.decoded((self.root/"state/continuation.json").read_bytes())
+        self.assertEqual(wire["supply"][self.store.KEY]["archived_count"],1)
+        self.assertEqual(self.read()["supply"]["jobs"],self.original["supply"]["jobs"])
+        self.assertEqual(S.load(outbox)["receipt"]["receipt_id"],receipt["receipt_id"])
+        self.assertEqual(S.load(outbox)["receipt"]["first_received_at"],receipt["first_received_at"])
     def test_S_update_job_can_reactivate_old_record_without_deleting_original(self):
         self.save();target=self.original["supply"]["jobs"][-1]
         originals=list((self.root/"state/closed_jobs_v1/chunks").iterdir())

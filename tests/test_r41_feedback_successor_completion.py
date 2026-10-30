@@ -73,6 +73,32 @@ class Completion(unittest.TestCase):
         self.assertEqual(self.state()['successor_followups'][self.key], before)
         self.assertEqual(len(S.jobs(self.root)), 1)
 
+    def test_old_author_duplicate_requires_the_same_explicit_local_receipt_scope(self):
+        row=self.finish()
+        receipt=dict(row['receipt'], duplicate=True, origin_producer_id='old-author',
+                     receipt_id='research-result-' + S.digest(C.canonical_bytes(['old-author',row['result_sha256']])))
+        raw=S.canonical(receipt)+b'\n';receipt_hash=S.digest(raw)
+        self.receipt_path=self.root/'outbox/result_receipts'/(receipt_hash+'.json')
+        self.receipt_path.write_bytes(raw)
+        row.update(receipt=receipt,receipt_sha256=receipt_hash,
+                   receipt_ref=str(self.receipt_path.relative_to(self.root)))
+        S.atomic(self.outbox_path,row)
+        self.assertEqual(self.observe()['successor_hub_verified_total'],0)
+        policy=self.root/'freeze/result_delivery.json'
+        for bad in ('old-author', ['unlisted-author'], ['old-author','old-author'], [True]):
+            put(policy,{'allowed_receipt_producers':bad})
+            self.assertEqual(self.observe()['successor_hub_verified_total'],0)
+        put(policy,{'allowed_receipt_producers':['old-author']})
+        self.assertEqual(self.observe()['successor_hub_verified_total'],1)
+        followup=self.state()['successor_followups'][self.key]
+        self.assertFalse(followup['G2_improvement'])
+        self.assertEqual(followup['successor_completion'],'ALL_HUB_VERIFIED')
+        self.assertEqual(followup['successor_observation']['candidates'][0]['receipt_id'],receipt['receipt_id'])
+        self.assertEqual(S.load(self.outbox_path)['receipt']['first_received_at'],receipt['first_received_at'])
+        # The policy can be withdrawn; the old response cannot grant scope back.
+        put(policy,{})
+        self.assertEqual(self.observe()['successor_hub_verified_total'],0)
+
     def test_reservation_execution_and_unverified_upload_stay_distinct(self):
         self.assertEqual(self.observe()['successor_hub_verified_total'], 0)
         row = self.finish()
