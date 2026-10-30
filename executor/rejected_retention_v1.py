@@ -69,7 +69,7 @@ def ensure_retention_table(c):
         event BLOB NOT NULL)""")
 
 
-def package_retained_usage(c):
+def retention_usage(c, *, package_only=False):
     rows = c.execute("""SELECT p.digest,p.producer,p.status,length(p.archive),
         r.archive_sha256,r.archive_bytes,r.recovery_name,r.event
         FROM packages p LEFT JOIN payload_retirements r ON r.digest=p.digest""").fetchall()
@@ -148,22 +148,25 @@ def package_retained_usage(c):
         saved = _read_original(entries[name], size)
         if len(saved) != size or sha256(saved) != h:
             raise ContractError("retention_backup_hash")
-    return {"active_packages": active_count, "active_archive_bytes": active_bytes,
+    packages = {"active_packages": active_count, "active_archive_bytes": active_bytes,
             "recovery_packages": recovery_count, "recovery_archive_bytes": physical,
             "retired_archive_bytes": recovery_bytes,
             "uncommitted_or_extra_recovery_bytes": physical - recovery_bytes,
             "total_package_identities": len(rows),
             "total_retained_archive_bytes": active_bytes + physical}
-
-
-def retention_usage(c):
-    """Diagnostic sum only; package and light budgets never borrow headroom."""
+    if package_only:
+        return packages
+    # The public default remains a diagnostic sum, never a shared budget.
     from executor.research_result_v1 import retained_usage as result_retained_usage
-    packages = package_retained_usage(c)
     light = result_retained_usage(c)
     return {**packages, **light,
             'total_retained_bytes': packages['total_retained_archive_bytes']
                                     + light['total_research_result_bytes']}
+
+
+def package_retained_usage(c):
+    """Use the original integrity checker without consulting the light ledger."""
+    return retention_usage(c, package_only=True)
 
 
 def _safe_path(path, *, directory=False):
