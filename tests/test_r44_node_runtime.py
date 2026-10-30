@@ -10,6 +10,8 @@ class Node(unittest.TestCase):
  def put(self):self.p.write_text(json.dumps(self.v))
  def test_example_gives_existing_loop_argv_without_execution(self):
   p=N.execution_plan(N.load_node(self.p));self.assertEqual(p['execution'],'NOT_STARTED');self.assertFalse(p['old_worker214_migrated']);self.assertEqual(p['argv'][-1],'--resident');self.assertEqual(p['environment']['QF_THIN_ROOT'],self.v['root'])
+ def test_preparation_plan_never_inherits_retired_producer_identity(self):
+  p=N.execution_plan(N.load_node(self.p));self.assertEqual(p['producer_id'],'UNKNOWN');self.assertEqual(p['required_producer_id'],'research-01');self.assertEqual(p['pairing'],'RESEARCH_01_REQUIRED');self.assertNotIn('local-01-qfthin',json.dumps(p));self.assertEqual(p['old_R41_history'],'SOURCE_CHANGED_MANIFESTS_REQUIRE_REVIEW_NO_AUTOMATIC_REBIND')
  def test_extra_secret_or_unknown_fields_rejected(self):
   self.v['token']='FICTIONAL-NOT-A-SECRET';self.put()
   with self.assertRaisesRegex(ValueError,'node_schema'):N.load_node(self.p)

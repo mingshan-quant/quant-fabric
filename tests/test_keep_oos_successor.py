@@ -123,7 +123,15 @@ class KeepOOSTests(unittest.TestCase):
         self.assertEqual(S.replenish(self.root),[])
     def test_unknown_prior_oos_strategy_is_not_treated_as_no_attempt(self):
         put(self.root/"items/91/result.json",{"param_id":"Unknown","stage":"OOS","timerange":"20260301-20260731"})
-        with self.assertRaisesRegex(ValueError,"prior_oos_strategy_unknown"): S.replenish(self.root)
+        jobs=copy.deepcopy(S.jobs(self.root))
+        results={p:p.read_bytes() for p in (self.root/"items").glob("*/result.json")}
+        self.assertEqual(S.replenish(self.root),[])
+        state=S.load(self.root/"state/continuation.json")
+        self.assertEqual(state["action"],"WAIT_OOS_SEMANTIC_EVIDENCE")
+        self.assertEqual(state["oos_semantic_wait"]["source"],"UNKNOWN")
+        self.assertEqual(state["oos_semantic_wait"]["reason"],"prior_oos_strategy_unknown")
+        self.assertEqual(S.jobs(self.root),jobs)
+        self.assertEqual({p:p.read_bytes() for p in (self.root/"items").glob("*/result.json")},results)
     def test_original_rule_absent_or_overlap_does_not_enable(self):
         path=self.root/"freeze/rules.json";rules=S.load(path);rules.pop("params");put(path,rules)
         self.assertEqual(S.replenish(self.root),[])

@@ -152,14 +152,8 @@ def family(param):
     return "mean_reversion" if param.startswith("MR") else "breakout" if param.startswith("BO") else "trend"
 
 def semantic_hash(text):
-    tree = ast.parse(text)
-    for node in ast.walk(tree):
-        if isinstance(node, ast.ClassDef):
-            node.name = "FrozenStrategy"
-        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
-            if node.body and isinstance(node.body[0], ast.Expr) and isinstance(node.body[0].value, ast.Constant) and isinstance(node.body[0].value.value, str):
-                node.body = node.body[1:]
-    return digest(ast.dump(tree, annotate_fields=True, include_attributes=False).encode())
+    from semantic_ast_v1 import semantic_hash as legacy_semantic_hash
+    return legacy_semantic_hash(text)
 
 def render(row, param):
     fam = family(row["param_id"])
@@ -445,11 +439,14 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
         attempted = legacy_attempts(root)
         seen = {j["candidate_hash"] for j in supply["jobs"]}
         oos_seen = None
+        oos_unknown = False
         pair_options = {}
         def untried(catalog):
             options = {}
             for spec in catalog:
                 row, interval, stage = spec["row"], spec["timerange"], spec["stage"]
+                if stage == "OOS" and oos_unknown:
+                    continue
                 if "pair_context_id" in spec or "pair_context_manifest_sha256" in spec:
                     import input_versions as I
                     import historical_research_v1 as H
@@ -510,8 +507,20 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
         new_input = None
         config_hash = file_hash(root / "config/qfthin_bt.json")
         if not options:
-            oos_seen = attempted_oos_semantics(root, attempted, supply["jobs"], rules["ranges"]["out_of_sample_reserved"])
-            options = untried(keep_validation_options(root, state, rules, data))
+            try:
+                oos_seen = attempted_oos_semantics(root, attempted, supply["jobs"], rules["ranges"]["out_of_sample_reserved"])
+            except (ValueError, OSError) as exc:
+                # Unavailable/unsupported old syntax is unknown history, never
+                # an empty identity set or a raw-file-hash replacement.
+                oos_unknown = True
+                reason = str(exc)
+                state["oos_semantic_wait"] = {"state":"WAIT_OOS_SEMANTIC_EVIDENCE","source":"UNKNOWN",
+                    "reason":reason if re.fullmatch(r"[A-Za-z0-9_.:-]{1,120}",reason) else "PRIOR_OOS_SEMANTIC_SOURCE_UNAVAILABLE",
+                    "error_type":type(exc).__name__,"checked_at":now(),"next_check_seconds":60,
+                    "release_condition":"restore supported exact prior OOS sources or review the legacy identity protocol"}
+            else:
+                state.pop("oos_semantic_wait", None)
+                options = untried(keep_validation_options(root, state, rules, data))
             validation = bool(options)
             if validation and parent_feedback is None and unresolved_feedback(root):
                 state.update(action="WAITING_FEEDBACK_BINDING", checked_at=now(),
@@ -587,7 +596,7 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
                 save_state(root, state)
                 return []
             if not selected:
-                state.update(action="IDLE_FROZEN_RANGE_EXHAUSTED", checked_at=now(),
+                state.update(action="WAIT_OOS_SEMANTIC_EVIDENCE" if oos_unknown else "IDLE_FROZEN_RANGE_EXHAUSTED", checked_at=now(),
                     wait_reason="No untried frozen development mechanism or qualified unchanged holdout candidate.",
                     release_condition="New predeclared unseen mechanism or independently verified new input",
                     next_check_utc=datetime.fromtimestamp(time.time()+60, timezone.utc).isoformat().replace("+00:00", "Z"),

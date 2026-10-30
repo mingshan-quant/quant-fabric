@@ -17,14 +17,16 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests"),
                str((ROOT / ("core" if (ROOT / "core").is_dir() else "producer/windows_runtime")) / 'producer'), str(ROOT / "producer")]
 import test_r41_continuing_l0_hook as original_hook
 import test_r41_l0_legacy_science as original_science
+import r53_fixed_science_fixture as fixed_science
 
 
 class DownstreamHook(unittest.TestCase):
+    """Old71-positive integration with explicit fixed-R51 scientific source."""
     @classmethod
     def setUpClass(cls):
         original_science.Legacy.setUpClass()
         cls.addClassCleanup(original_science.Legacy.tearDownClass)
-        cls.helper_bytes = (ROOT / "producer/l0_downstream_selector_v2.py").read_bytes()
+        cls.helper_bytes = (fixed_science.root() / "producer/l0_downstream_selector_v2.py").read_bytes()
 
     def setUp(self):
         legacy = original_science.Legacy("test_storage_source_changed_old_completed_10000_is_read_only_reused")
@@ -34,7 +36,7 @@ class DownstreamHook(unittest.TestCase):
             sys.modules.pop("l0_downstream_selector_v2", None)
             if previous is not None: sys.modules["l0_downstream_selector_v2"] = previous
         self.addCleanup(restore_helper)
-        self.case = c = original_hook.HookIntegration("test_absent_component_keeps_old_grid_wait_despite_repo_module")
+        self.case = c = original_hook.frozen_scientific_case("test_absent_component_keeps_old_grid_wait_despite_repo_module")
         c.setUp(); self.addCleanup(c.doCleanups)
         self.S, self.H, self.L, self.F, self.R, self.C, self.CL = c.S, c.H, c.L, c.F, c.R, c.C, c.CL
         self.root = c.root.resolve()

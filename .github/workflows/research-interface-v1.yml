@@ -64,6 +64,10 @@ on:
       - 'tests/test_read_projection_v1.py'
       - 'tests/test_r40_native_projection.py'
       - 'tests/test_windows_supply_core.py'
+      - 'tests/test_r53_semantic_ast_v1.py'
+      - 'tests/test_r53_mini_runtime.py'
+      - 'tests/test_r53_oos_semantic_wait.py'
+      - 'tests/fixtures/r53_semantic_legacy/**'
       - 'tests/test_windows_supply_crypto.py'
       - 'tests/test_windows_input_versions.py'
       - 'tests/test_r41_*.py'
@@ -137,6 +141,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Same isolated numerical fixture dependency
         run: |
           /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/qf-paired-context"
@@ -172,6 +177,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Isolated numerical fixture runtime; no production installation
         run: |
           /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/qf-l0"
@@ -188,6 +194,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Same isolated numerical dependency and fixed bound
         run: |
           /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/qf-l0-downstream"
@@ -275,6 +282,12 @@ jobs:
       - name: Autonomous frozen supply, crash recovery and real synthetic signatures
         run: |
           /usr/bin/python3 -I -B tests/test_windows_supply_core.py -v
+          /usr/bin/python3 -I -B tests/test_r53_semantic_ast_v1.py -v
+          /usr/bin/python3 -I -B -O tests/test_r53_semantic_ast_v1.py -v
+          /usr/bin/python3 -I -B tests/test_r53_mini_runtime.py -v
+          /usr/bin/python3 -I -B -O tests/test_r53_mini_runtime.py -v
+          /usr/bin/python3 -I -B tests/test_r53_oos_semantic_wait.py -v
+          /usr/bin/python3 -I -B -O tests/test_r53_oos_semantic_wait.py -v
           /usr/bin/python3 -I -B tests/test_windows_supply_crypto.py
           /usr/bin/python3 -I -B tests/test_windows_input_versions.py -v
           /usr/bin/python3 -I -B tests/test_r41_historical_plan.py -v

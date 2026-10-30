@@ -9,6 +9,8 @@ LEGACY_SOURCE_FILES=('producer/closed_jobs_v1.py', 'producer/cost_quote_units_v2
 SOURCE_DIRS=('core/producer/','core/dashboard/')
 SHARED_SOURCE_FILES=('producer/closed_jobs_v1.py', 'producer/cost_quote_units_v2.py', 'producer/cost_quote_window_v2.py', 'producer/l0_downstream_selector_v2.py', 'producer/l0_pair_selector_v1.py', 'producer/l0_refinement_v1.py', 'producer/l0_run_files_v1.py', 'producer/l0_vectorized_v1.py', 'producer/node_installation_v1.json', 'producer/node_runtime_v1.py')
 SOURCE_FILES=SHARED_SOURCE_FILES+('core/producer/consume_cost_observation.py', 'core/producer/consume_cost_quote_v2.py', 'core/producer/consume_feedback.py', 'core/producer/continuing_l0.py', 'core/producer/continuing_plan.py', 'core/producer/contract_v1.py', 'core/producer/cost_application_preparer_v1.py', 'core/producer/cost_application_proposal_v1.py', 'core/producer/cost_application_runtime_v1.py', 'core/producer/cost_application_target_v1.py', 'core/producer/cost_feedback_v1.py', 'core/producer/feedback_state.py', 'core/producer/historical_research_v1.py', 'core/producer/history_runtime.py', 'core/producer/input_versions.py', 'core/producer/loop.py', 'core/producer/pack_new.py', 'core/producer/pair_context_v1.py', 'core/producer/refresh_hub_status.py', 'core/producer/result_delivery.py', 'core/producer/supply_core.py', 'core/producer/throughput.py', 'core/runner/research_item.py', 'core/dashboard/board.py', 'core/dashboard/view_contract.py', 'PIPELINE.md')
+PORTABLE_SOURCE_FILES=SOURCE_FILES
+SOURCE_FILES=PORTABLE_SOURCE_FILES+('core/producer/semantic_ast_v1.py','core/producer/analysis_gate_v1.py')
 
 def _need(ok,reason):
  if not ok:raise ValueError(reason)
@@ -42,8 +44,10 @@ def execution_plan(value):
  loop=root.rstrip('/\\')+sep+'producer'+sep+'loop.py'
  return {'node_id':value['node_id'],'argv':[value['python'],'-B',loop,'--root',root,'--resident'],
   'environment':{'QF_THIN_ROOT':root,'QF_THIN_PYTHON':value['python']},'data_dir_required_in_frozen_config':value['data_dir'],
-   'execution':'NOT_STARTED','pairing':'SAME_PRODUCER_EXPLICIT_SERIAL_KEY_ROTATION_REQUIRED','producer_id':'local-01-qfthin','source_version':'FIXED_TAG_REQUIRED',
+   'execution':'NOT_STARTED','pairing':'RESEARCH_01_REQUIRED','producer_id':'UNKNOWN','required_producer_id':'research-01','source_version':'FIXED_TAG_REQUIRED',
    'runtime_acceptance':'ARM64_L0_CONFIGURATION_AND_FEEDBACK_RECOVERY_NOT_VERIFIED',
+   'old_R41_history':'SOURCE_CHANGED_MANIFESTS_REQUIRE_REVIEW_NO_AUTOMATIC_REBIND',
+   'research_01_registration_receipt':'UNKNOWN','old_producer_new_writes_frozen_receipt':'UNKNOWN',
   'old_worker214_migrated':False,'accounts_or_private_keys_copied':False}
 
 def installation_plan(repo,commit):
@@ -54,8 +58,8 @@ def installation_plan(repo,commit):
  _need(0<int(git('cat-file','-s',commit+':producer/node_installation_v1.json'))<=8192,'node_installation_policy_bound')
  policy=json.loads(git('show',commit+':producer/node_installation_v1.json'))
  legacy=policy.get('schema_version')==1
- directories,required=(LEGACY_SOURCE_DIRS,LEGACY_SOURCE_FILES)if legacy else(SOURCE_DIRS,SOURCE_FILES)
- _need(type(policy.get('schema_version'))is int and policy['schema_version']in(1,2)and policy.get('consumer')=='producer/node_runtime_v1.py'and policy.get('source_directories')==list(directories)and policy.get('source_files')==list(required),'node_installation_allowlist')
+ directories,required=(LEGACY_SOURCE_DIRS,LEGACY_SOURCE_FILES)if legacy else(SOURCE_DIRS,PORTABLE_SOURCE_FILES if policy.get('schema_version')==2 else SOURCE_FILES)
+ _need(type(policy.get('schema_version'))is int and policy['schema_version']in(1,2,3)and policy.get('consumer')=='producer/node_runtime_v1.py'and policy.get('source_directories')==list(directories)and policy.get('source_files')==list(required),'node_installation_allowlist')
  names=[p.decode()for p in git('ls-tree','-r','--name-only','-z',commit).split(b'\0')if p]
  selected=sorted(n for n in names if n in required or legacy and any(n.startswith(p)and n.endswith('.py')for p in directories))
  _need(set(required)<=set(selected)and 1<=len(selected)<=128,'node_source_set')
@@ -67,8 +71,8 @@ def installation_plan(repo,commit):
   target=n.removeprefix(prefix)if n.startswith(prefix)else'dashboard/PIPELINE.md'if n=='PIPELINE.md'else n
   _need(target not in rows and not target.endswith(('.cmd','.vbs','.ps1')),'node_target_boundary')
   rows[target]={'git_path':n,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
- result={'schema_version':1 if legacy else 2,'source_commit':commit,'files':rows,'installation':'NOT_PERFORMED','windows_startup_adapters_included':False,'worker214_or_secrets_included':False}
- if not legacy:result['source_layout']='R51_CORE_CANDIDATE'
+ result={'schema_version':policy['schema_version'],'source_commit':commit,'files':rows,'installation':'NOT_PERFORMED','windows_startup_adapters_included':False,'worker214_or_secrets_included':False}
+ if not legacy:result['source_layout']='R51_CORE_CANDIDATE' if policy['schema_version']==2 else 'R53_CORE_SOURCE_CANDIDATE'
  return result
 
 def main():

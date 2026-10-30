@@ -26,7 +26,7 @@ NAMES = ("supply_core", "historical_research_v1", "throughput", "l0_vectorized_v
          "l0_refinement_v1", "l0_run_files_v1", "continuing_plan", "continuing_l0")
 # S.save_state's strict closed-job path must use this installed closure, never
 # accidentally a repository fallback left by another suite in sys.modules.
-STORE_NAMES = ("closed_jobs_v1", "result_delivery", "contract_v1")
+STORE_NAMES = ("closed_jobs_v1", "result_delivery", "contract_v1", "semantic_ast_v1")
 ALL_NAMES = NAMES + STORE_NAMES
 # One in-memory byte snapshot per test run, so concurrent Main edits cannot mix
 # candidate revisions between individual fixtures. No source files are changed.
@@ -38,16 +38,19 @@ RUNNER_BYTES = ((SOURCE / ("core" if (SOURCE / "core").is_dir() else "producer/w
 
 
 class HookIntegration(unittest.TestCase):
+    source_bytes = SOURCE_BYTES
+    source_names = ALL_NAMES
+    runner_bytes = RUNNER_BYTES
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         installed = self.root / "producer"; installed.mkdir()
-        for name in ALL_NAMES:
-            (installed / (name + ".py")).write_bytes(SOURCE_BYTES[name])
+        for name in self.source_names:
+            (installed / (name + ".py")).write_bytes(self.source_bytes[name])
         (self.root / "runner").mkdir()
-        (self.root / "runner/research_item.py").write_bytes(RUNNER_BYTES)
-        previous = {name: sys.modules.get(name) for name in ALL_NAMES}
-        for name in ALL_NAMES: sys.modules.pop(name, None)
+        (self.root / "runner/research_item.py").write_bytes(self.runner_bytes)
+        previous = {name: sys.modules.get(name) for name in self.source_names}
+        for name in self.source_names: sys.modules.pop(name, None)
         sys.path.insert(0, str(installed))
         def restore():
             sys.path.remove(str(installed))
@@ -222,6 +225,27 @@ class HookIntegration(unittest.TestCase):
         self.assertEqual(self.state["financial_unknown"], self.old_finance)
         self.assertIn(self.old_job, self.state["supply"]["jobs"])
 
+    def test_current_source_pins_reach_fresh_l0_metadata_and_request(self):
+        self.assertEqual(tuple(self.F.PINS), ("supply_core.py", "historical_research_v1.py", "throughput.py"))
+        self.F.load_native(self.root)
+        runner=self.runner_double("COMPLETE")
+        with self.native_boundary(runner):
+            metadata=self.CL._runtime
+            proposed=self.options()[0]
+            self.assertEqual(metadata.call_count,1)
+        self.assertEqual(len(proposed),15)
+        self.assertNotEqual(self.state["l0_refinement"]["run_id"],self.F.LEGACY_71_RUN)
+        self.assertEqual(runner.calls,1)
+        self.assert_old_preserved()
+
+    def test_current_unresolved_job_blocks_before_l0_metadata_or_new_child(self):
+        self.state["supply"]["jobs"].append({"status":"RECONCILE_REQUIRED","candidate_hash":"e"*64})
+        before=deepcopy(self.state["supply"]["jobs"])
+        with patch.object(self.CL,"_runtime",side_effect=AssertionError("unresolved work admitted")):
+            self.assertEqual(self.options()[0],[])
+        self.assertEqual(self.state["supply"]["jobs"],before)
+        self.assertEqual(self.state["continuing_wait"]["reason"],"CONTINUING_PRIOR_EXECUTION_OR_RESERVATION")
+
     def test_absent_component_keeps_old_grid_wait_despite_repo_module(self):
         (self.root / "producer/continuing_l0.py").unlink()
         with patch.object(self.CL, "options", side_effect=AssertionError("uninstalled component invoked")):
@@ -236,7 +260,7 @@ class HookIntegration(unittest.TestCase):
         for name, module in modules.items():
             self.assertEqual(Path(module.__file__).resolve(),
                              (self.root / "producer" / (name + ".py")).resolve())
-            self.assertEqual(Path(module.__file__).read_bytes(), SOURCE_BYTES[name])
+            self.assertEqual(Path(module.__file__).read_bytes(), self.source_bytes[name])
         self.assert_old_preserved()
 
     def test_unknown_legacy_missing_candidate_identity_is_not_repaired_or_erased(self):
@@ -523,5 +547,22 @@ class HookIntegration(unittest.TestCase):
         self.assertEqual(self.F._json(directory / "l0.execution.json")["status"], "RUNNING")
         self.assert_old_preserved()
 
+
+def frozen_scientific_case(method):
+    """Old71-positive consumer tests explicitly request fixed R51 science.
+
+    HookIntegration itself always defaults to the current SOURCE_BYTES above;
+    its current admission/metadata/recovery tests are never redirected here.
+    """
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    import r53_fixed_science_fixture as fixed
+    root=fixed.root()
+    case=HookIntegration(method)
+    paths={name:(root/'core/producer'/(name+'.py') if (root/'core/producer'/(name+'.py')).is_file()
+                  else root/'producer'/(name+'.py'))for name in ALL_NAMES}
+    case.source_bytes={name:path.read_bytes()for name,path in paths.items()if path.is_file()}
+    case.source_names=tuple(case.source_bytes)
+    case.runner_bytes=(root/'core/runner/research_item.py').read_bytes()
+    return case
 
 if __name__ == "__main__": unittest.main()

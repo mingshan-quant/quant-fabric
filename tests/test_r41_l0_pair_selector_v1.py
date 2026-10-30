@@ -5,6 +5,7 @@ S/H semantic mappings and existing PC byte contracts are exercised unchanged.
 """
 from copy import deepcopy
 import importlib
+import shutil
 import json
 from pathlib import Path
 import sys
@@ -24,9 +25,19 @@ import continuing_plan as C
 import input_versions as I
 import pair_context_v1 as PC
 import test_r41_l0_downstream_selector_v2 as old_tests
+import r53_fixed_science_fixture as fixed_science
+CURRENT_MODULES=dict(P=P,V=V,L=L,R=R,F=F,S=S,H=H,C=C,I=I,PC=PC)
+_fixed=fixed_science.modules()
+P,V,L,R,F,S,H,C,I,PC=(_fixed[n]for n in ('l0_pair_selector_v1','l0_downstream_selector_v2',
+    'l0_vectorized_v1','l0_refinement_v1','l0_run_files_v1','supply_core','historical_research_v1',
+    'continuing_plan','input_versions','pair_context_v1'))
 
 
 class PairSelector(unittest.TestCase):
+    """Old71-positive pair science is fixed R51, not current-source adoption."""
+    def setUp(self):
+        scope=fixed_science.scientific_import_scope();scope.__enter__()
+        self.addCleanup(scope.__exit__,None,None,None)
     @classmethod
     def setUpClass(cls):
         old_tests.Downstream.setUpClass(); cls.addClassCleanup(old_tests.Downstream.tearDownClass)
@@ -260,6 +271,30 @@ class PairSelector(unittest.TestCase):
                     self.call(case,s,parent,bases,refs,resolver,seen=set() if mutate=='seen_missing' else None)
             finally:
                 if block is not None:block.write_bytes(raw)
+
+
+class CurrentPairRefusal(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        old_tests.fixture.Legacy.setUpClass()
+        cls.addClassCleanup(old_tests.fixture.Legacy.tearDownClass)
+    def test_current_pair_source_refuses_old71_without_scan_or_rebind(self):
+        case=old_tests.fixture.Legacy("test_storage_source_changed_old_completed_10000_is_read_only_reused")
+        case.use_fixed_scope=False
+        case.setUp();self.addCleanup(case.doCleanups)
+        current=CURRENT_MODULES
+        for name in current['F'].PINS:
+            shutil.copyfile(ROOT/'core/producer'/name,case.root/'producer'/name)
+        state={'continuing_research':{'plan_id':'6'*64,'state':'EXHAUSTED'},'supply':{'jobs':[]},
+            'l0_refinement':dict(case.proof,state='NATIVE_PLAN_ACTIVE',active_proposal='6'*64,last_closed_plan='6'*64)}
+        before=deepcopy(state);originals={p.name:p.read_bytes()for p in case.folder.iterdir()}
+        prior=case.header['selector'];policy=current['P'].freeze_policy(prior,current['V'].freeze_policy(prior))
+        with patch.object(current['L'],'_block',side_effect=AssertionError('old science recalculated')):
+            with self.assertRaisesRegex(ValueError,'l0_legacy_native_mapping_changed'):
+                current['P'].propose(case.root,state,policy,actual_parent_plan_id='6'*64,
+                    seen_native_pair_keys=set(),supply=current['S'],history=current['H'],basis_by_pair={},pair_context_refs={})
+        self.assertEqual(state,before)
+        self.assertEqual(originals,{p.name:p.read_bytes()for p in case.folder.iterdir()})
 
 
 if __name__=='__main__':unittest.main(verbosity=2)
