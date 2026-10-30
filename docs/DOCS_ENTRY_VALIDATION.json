@@ -172,9 +172,9 @@
       "sha256": "35d110ce1a51799554276993895b62719c0263852d00423738f8b136023681ac"
     },
     {
-      "bytes": 2481,
+      "bytes": 2659,
       "path": ".github/workflows/entry-contract.yml",
-      "sha256": "ea687fdf3b044301455018da3430619a58ebd151c436be044a17915bfd15a88d"
+      "sha256": "da72f5ea3b954e7656c48276051f6871909b134826e787401c1d0539c3b8a70f"
     },
     {
       "bytes": 8301,
