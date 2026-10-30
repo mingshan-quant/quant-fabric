@@ -45,6 +45,7 @@ on:
       - 'tests/test_reader_metadata_four.py'
       - 'tests/test_isolated_view_recheck.py'
       - 'tests/test_r53_native_view_recheck.py'
+      - 'tests/test_r53_proc_eof.py'
       - 'tests/fixtures/r53_systemd239_read407/**'
       - 'tests/fixtures/r53_systemd239_read408/**'
       - 'tools/r53_native_view_recheck*.py'
@@ -246,6 +247,9 @@ jobs:
           /usr/bin/python3 -I -B tests/test_reader_metadata_four.py -v
           /usr/bin/python3 -I -B tests/test_isolated_view_recheck.py -v
           /usr/bin/python3 -I -B tests/test_r53_native_view_recheck.py -v
+          /usr/bin/python3 -I -O -B tests/test_r53_native_view_recheck.py -v
+          /usr/bin/python3 -I -B tests/test_r53_proc_eof.py -v
+          /usr/bin/python3 -I -O -B tests/test_r53_proc_eof.py -v
       - name: Single pipeline source and required feedback edges
         run: |
           /usr/bin/python3 -I -B tools/pipeline_diagram.py --check
