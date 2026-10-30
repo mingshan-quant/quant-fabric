@@ -154,4 +154,46 @@ class HistoricalSopAuthority(unittest.TestCase):
  def test_source_reader_rejects_unsafe_relative_path(self):
   for name in ('../SOP.md','/SOP.md','docs/../SOP.md','docs//SOP.md','docs:SOP.md','docs\\SOP.md'):
    with self.subTest(name=name),self.assertRaises(ValueError):A.source_file(self.root,name)
+ def test_basis_is_historical_offline_and_never_current_review(self):
+  r=A.inspect(self.root)
+  self.assertTrue(r['ok'],r['issues'])
+  self.assertEqual(r['authority_evidence_basis'],'OFFLINE_HISTORICAL')
+  self.assertEqual(r['authority_binding']['authority_basis'],'OFFLINE_HISTORICAL')
+  self.assertFalse(r['authority_binding']['current_change_review_verified'])
+  self.assertEqual(r['authority_binding']['reviewed_source_commit'],'fe52b78e02d7315757b92112298f2ccb2a58b929')
+  self.assertTrue(r['authority_binding']['reviewed_SOP_equals_fixed_SOP'])
+ def test_reviewed_source_sop_must_equal_fixed_tag_blob(self):
+  real=subprocess.check_output;seen=[]
+  def wrong_blob(argv,**kw):
+   raw=real(argv,**kw)
+   if argv[-1]==A.R53_REVIEWED_SOURCE+':SOP.md':
+    seen.append(argv);return raw+b'\n'
+   return raw
+  with patch.object(A.subprocess,'check_output',side_effect=wrong_blob):r=A.inspect(self.root)
+  self.assertEqual(len(seen),1);self.assertFalse(r['ok'])
+  self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED')
+ def test_original_receipt_read_once_hash_and_parse_same_bytes(self):
+  real=A.source_file;reads=[]
+  def once(root,name,*args):
+   if name==A.R53_AUTHORITY_RECEIPT:reads.append(name)
+   return real(root,name,*args)
+  with patch.object(A,'source_file',side_effect=once):r=A.inspect(self.root)
+  self.assertTrue(r['ok'],r['issues']);self.assertEqual(reads,[A.R53_AUTHORITY_RECEIPT])
+ def test_invalid_utf8_and_deep_json_refuse_without_traceback(self):
+  p=self.root/A.R53_AUTHORITY_BINDING;original=p.read_bytes()
+  for raw in (b'\xff',b'['*1005+b']'*1005):
+   with self.subTest(raw_size=len(raw)):
+    p.write_bytes(raw);r=A.inspect(self.root)
+    self.assertFalse(r['ok']);self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED')
+  p.write_bytes(original)
+ def test_real_linked_worktree_outside_gitdir_is_accepted(self):
+  command=['git','-C',str(self.root)]
+  subprocess.run(command+['add','--all'],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+  subprocess.run(command+['-c','user.name=fixture','-c','user.email=fixture@example.invalid','commit','--quiet','-m','controlled fixture'],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+  linked=Path(self.temp.name)/'linked'
+  subprocess.run(command+['worktree','add','--detach',str(linked),'HEAD'],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+  self.assertTrue((linked/'.git').is_file());self.assertFalse((linked/'.git').is_dir())
+  r=A.inspect(linked)
+  self.assertTrue(r['ok'],r['issues']);self.assertEqual(r['authority_binding']['repository_layout'],'LINKED_WORKTREE')
+  self.assertFalse(r['entry_step0_complete'])
 if __name__=='__main__':unittest.main(verbosity=2)
