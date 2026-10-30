@@ -7,6 +7,11 @@ import argparse,datetime,hashlib,json,os,re,stat,subprocess,sys
 from pathlib import Path,PurePosixPath
 
 SCHEMA='qf.r53.native-review-subject.v1'
+SCHEMA_V2='qf.r53.native-review-subject.v2'
+FORMAT_V2='full-after-git-unified-v2'
+# Only this already trusted v1 extractor is retained, not a receipt-supplied pin.
+# Source: 9dc8de33b7e277fdf49ec00366102054e0084387, independently frozen.
+LEGACY_V1_EXTRACTOR='acacf9fda42dd9aa3562f3409d47cd3151ad9a3cf3767b9b8d27719137e48733'
 NAMES=('INPUT_SOURCES.json','process.json','native-init.json','native-result-meta.json','final.md','review-receipt.json')
 MODELS={'ordinary':('claude-sonnet-5-5','medium'),'high':('claude-opus-5-5','high')}
 REQUIRED_DEPENDENCIES={'AGENTS.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md','docs/ENTRY_SOURCE_INDEX.json'}
@@ -88,18 +93,25 @@ def risk_for(changed,requested,pointer_after=None,receipt_dir=None):
   and isinstance(pointer_after,bytes)and pointer_after==canon({'receipt_dir':receipt_dir})
   and isinstance(after,dict)and after.get('mode')=='100644'and after.get('bytes')==len(pointer_after)and after.get('sha256')==sha(pointer_after))
  return'high'if requested=='high'or any((p in HIGH_EXACT or p.startswith(HIGH_PREFIX))and not(p==POINTER_PATH and pointer_ok)for p in changed)else'ordinary'
-def snapshot(repo,base,reviewed,directory,risk,dependencies=(),artifacts=None):
+def subject_format(m):
+ if m.get('schema')==SCHEMA:
+  need('render_format'not in m,'MANIFEST_SCHEMA');return 'v1'
+ need(m.get('schema')==SCHEMA_V2 and m.get('render_format')==FORMAT_V2,'MANIFEST_SCHEMA');return 'v2'
+def snapshot(repo,base,reviewed,directory,risk,dependencies=(),artifacts=None,render_format='v1'):
+ need(render_format in ('v1','v2'),'RENDER_FORMAT')
  base=commit(repo,base);reviewed=commit(repo,reviewed);excluded=proof_paths(directory)
  git(repo,'merge-base','--is-ancestor',base,reviewed)
  a=tree(repo,base,excluded);b=tree(repo,reviewed,excluded);delta=changes(a,b)
  need(bool(delta),'EMPTY_SOURCE_REVIEW');dependencies=set(dependencies)|{p for p in REQUIRED_DEPENDENCIES if p in b};need(all(safe(p)and p in b for p in dependencies),'DEPENDENCY_NOT_IN_TRACKED_TREE')
  pointer_after=git(repo,'show','--no-textconv',reviewed+':'+POINTER_PATH)if POINTER_PATH in delta and delta[POINTER_PATH]['after']is not None else None
- return {'schema':SCHEMA,'base_commit':base,'reviewed_commit':reviewed,'receipt_dir':directory,'risk':risk_for(delta,risk,pointer_after,directory),'base_tree':tree_pin(a),'source_tree':tree_pin(b),'changes':delta,'dependencies':{p:b[p]for p in sorted(set(dependencies))},'artifact_entries':artifacts or{},'scope':'all tracked files including unchanged configuration; exact six receipt files alone excluded'}
+ out={'schema':SCHEMA if render_format=='v1'else SCHEMA_V2,'base_commit':base,'reviewed_commit':reviewed,'receipt_dir':directory,'risk':risk_for(delta,risk,pointer_after,directory),'base_tree':tree_pin(a),'source_tree':tree_pin(b),'changes':delta,'dependencies':{p:b[p]for p in sorted(set(dependencies))},'artifact_entries':artifacts or{},'scope':'all tracked files including unchanged configuration; exact six receipt files alone excluded'}
+ if render_format=='v2':out['render_format']=FORMAT_V2
+ return out
 def check_source(repo,m,head):
- need(m.get('schema')==SCHEMA,'MANIFEST_SCHEMA');excluded=proof_paths(m['receipt_dir']);head=commit(repo,head)
+ fmt=subject_format(m);excluded=proof_paths(m['receipt_dir']);head=commit(repo,head)
  need(commit(repo,'HEAD')==head,'CHECKED_OUT_HEAD_MISMATCH')
  git(repo,'merge-base','--is-ancestor',m['reviewed_commit'],head)
- wanted=snapshot(repo,m['base_commit'],m['reviewed_commit'],m['receipt_dir'],m['risk'],m['dependencies'],m['artifact_entries'])
+ wanted=snapshot(repo,m['base_commit'],m['reviewed_commit'],m['receipt_dir'],m['risk'],m['dependencies'],m['artifact_entries'],fmt)
  need(wanted==m,'SUBJECT_MANIFEST_MISMATCH')
  current=tree(repo,head,excluded);need(tree_pin(current)==m['source_tree'],'LATE_SOURCE_OR_CONFIG_MODIFICATION')
  need(changes(tree(repo,m['base_commit'],excluded),current)==m['changes'],'FULL_BASE_TO_HEAD_DIFF_MISMATCH')
@@ -113,7 +125,7 @@ def check_source(repo,m,head):
  need(all(not x or x.decode()in excluded for x in untracked),'UNTRACKED_SOURCE')
  return head
 
-def rendered_input(repo,m):
+def rendered_input_v1(repo,m):
  # Full changed before/after source and declared/current rule dependencies, framed
  # by path+side+hash. The retained private prompt must contain these exact bytes.
  out=b'R53_REVIEW_SUBJECT\n'+canon(m)
@@ -132,6 +144,52 @@ def rendered_input(repo,m):
   frame=('\n<<<SOURCE '+side+' '+path+' '+pin['sha256']+' mode='+pin['mode']+'>>>\n').encode()
   out+=frame+body+b'\n<<<END SOURCE>>>\n'
  need(len(out)<=16777216,'REVIEW_PACKET_BYTES_CAP');return out
+
+def full_unified_diff(repo,m,path):
+ # Data-only Git operation: never apply a patch or invoke a diff/textconv driver.
+ env=git_environment();env.update(LC_ALL='C',GIT_ATTR_NOSYSTEM='1')
+ for key in ('GIT_EXTERNAL_DIFF','GIT_DIFF_OPTS'):env.pop(key,None)
+ argv=['git','--no-replace-objects','--literal-pathspecs','-C',str(repo),
+  '-c','core.fsmonitor=false','-c','core.quotePath=true','-c','core.attributesFile='+os.devnull,
+  '-c','diff.suppressBlankEmpty=false','diff','--no-ext-diff','--no-textconv','--no-color',
+  '--full-index','--no-renames','--no-relative','--text','--diff-algorithm=myers',
+  '--no-indent-heuristic','--unified=3','--inter-hunk-context=0','--src-prefix=a/','--dst-prefix=b/',
+  '--output-indicator-new=+','--output-indicator-old=-','--output-indicator-context= ',
+  m['base_commit'],m['reviewed_commit'],'--',path]
+ r=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60,env=env)
+ need(r.returncode==0 and bool(r.stdout),'COMPLETE_GIT_UNIFIED_DIFF_REQUIRED')
+ # Optional function labels depend on local userdiff regexes. Hunk coordinates
+ # and every context/added/deleted byte stay intact; no patch is interpreted.
+ return re.sub(br'(?m)^(@@ -[0-9]+(?:,[0-9]+)? \+[0-9]+(?:,[0-9]+)? @@)[^\n]*',br'\1',r.stdout)
+def rendered_input_v2(repo,m):
+ out=b'R53_REVIEW_SUBJECT_V2\n'+canon(m);after={}
+ for path,row in sorted(m['changes'].items()):
+  for side,pin in row.items():
+   if pin is None:continue
+   body=git(repo,'show','--no-textconv',(m['base_commit']if side=='before'else m['reviewed_commit'])+':'+path)
+   need(len(body)==pin['bytes']and sha(body)==pin['sha256'],'REVIEW_PACKET_SOURCE_BYTES')
+   try:body.decode('utf-8')
+   except UnicodeDecodeError:raise Refused('BINARY_CHANGED_SOURCE_NEEDS_SEPARATE_REVIEW_CONTRACT')
+   need(b'\0'not in body,'BINARY_CHANGED_SOURCE_NEEDS_SEPARATE_REVIEW_CONTRACT')
+   need(re.search(br'(?m)^<<<',body)is None,'SOURCE_FRAME_DELIMITER_IN_BODY')
+   if side=='after':after[path]=(pin,body)
+ for path,pin in sorted(m['dependencies'].items()):
+  body=git(repo,'show','--no-textconv',m['reviewed_commit']+':'+path)
+  need(len(body)==pin['bytes']and sha(body)==pin['sha256'],'REVIEW_PACKET_SOURCE_BYTES')
+  try:body.decode('utf-8')
+  except UnicodeDecodeError:raise Refused('BINARY_CHANGED_SOURCE_NEEDS_SEPARATE_REVIEW_CONTRACT')
+  need(b'\0'not in body,'BINARY_CHANGED_SOURCE_NEEDS_SEPARATE_REVIEW_CONTRACT')
+  need(re.search(br'(?m)^<<<',body)is None,'SOURCE_FRAME_DELIMITER_IN_BODY');after[path]=(pin,body)
+ for path,(pin,body)in sorted(after.items()):
+  out+=('\n<<<SOURCE after '+path+' '+pin['sha256']+' mode='+pin['mode']+'>>>\n').encode()+body+b'\n<<<END SOURCE>>>\n'
+ for path,row in sorted(m['changes'].items()):
+  out+=b'\n<<<GIT_DIFF '+canon({'path':path,**row}).rstrip(b'\n')+b'>>>\n'+full_unified_diff(repo,m,path)+b'<<<END GIT_DIFF>>>\n'
+ need(len(out)<=200000,'OWNER_PROMPT_BYTE_LIMIT');return out
+def rendered_input(repo,m):
+ return rendered_input_v1(repo,m)if subject_format(m)=='v1'else rendered_input_v2(repo,m)
+def private_prompt_check(repo,m,p,pb,reason):
+ if subject_format(m)=='v2':need(len(pb)<=200000,'OWNER_PROMPT_BYTE_LIMIT')
+ need(sha(pb)==p.get('stdin_sha256')and rendered_input(repo,m)in pb,reason)
 
 def verdict(text,subject_sha):
  need(len(text.encode())>=200 and len(text.split())>=25,'RAW_FINAL_TOO_SHORT_NOT_REVIEW')
@@ -298,14 +356,15 @@ def verify(repo,directory,expected,head='HEAD',artifact_root=None,expected_base=
  need(expected_base is not None and m['base_commit']==commit(repo,expected_base),'EXTERNAL_EXPECTED_BASE_REQUIRED_OR_MISMATCH')
  native(m,p,i,r,text,h);receipt=decode(proof['review-receipt.json'])
  wanted={'schema':'qf.r53.native-review-receipt.v1','subject_sha256':h,'files':{n:sha(proof[n])for n in NAMES if n!='review-receipt.json'},'extractor_sha256':expected,'review_only_not_deploy_permission':True}
- need(receipt==wanted,'RECEIPT_FILE_BINDING_OR_EXTRACTOR_PIN');head=check_source(repo,m,head);artifact_check(m['artifact_entries'],artifact_root)
+ legacy=dict(wanted,extractor_sha256=LEGACY_V1_EXTRACTOR)
+ need(receipt==wanted or(subject_format(m)=='v1'and receipt==legacy),'RECEIPT_FILE_BINDING_OR_EXTRACTOR_PIN');head=check_source(repo,m,head);artifact_check(m['artifact_entries'],artifact_root)
  private_checked=False
  if private_prompt is not None or private_stream is not None or private_auth_status is not None:
   need(private_prompt is not None and private_stream is not None and private_auth_status is not None,'ALL_PRIVATE_INPUTS_REQUIRED')
   sandbox_profile_check(p,i,actual=True)
   need(auth_reference(read(private_auth_status,65536))==p['auth_status_snapshot'],'RELEASE_PRIVATE_AUTH_STATUS_HASH_OR_FIELDS')
   pb=read(private_prompt,16777216);sb=read(private_stream,67108864)
-  need(sha(pb)==p['stdin_sha256']and rendered_input(repo,m)in pb,'RELEASE_PRIVATE_PROMPT_FRAMES')
+  private_prompt_check(repo,m,p,pb,'RELEASE_PRIVATE_PROMPT_FRAMES')
   need(sha(sb)==p['private_stream_sha256'],'RELEASE_PRIVATE_STREAM_HASH')
   ev=[decode(x)for x in sb.splitlines()if x.strip()];ii=[x for x in ev if x.get('type')=='system'and x.get('subtype')=='init'];rr=[x for x in ev if x.get('type')=='result']
   need(len(ii)==len(rr)==1 and ev[-1]is rr[0],'RELEASE_NATIVE_EVENTS')
@@ -315,8 +374,9 @@ def verify(repo,directory,expected,head='HEAD',artifact_root=None,expected_base=
 def extract(repo,manifest,process,prompt,stream,dest,expected,auth_status=None):
  self_pin(expected);raw=read(manifest);m=decode(raw);need(raw==canon(m),'CANONICAL_MANIFEST');h=sha(raw)
  check_source(repo,m,'HEAD');p=decode(read(process));pb=read(prompt,16777216);sb=read(stream,67108864)
+ need(len(pb)<=200000,'OWNER_PROMPT_BYTE_LIMIT')
  need(auth_status is not None,'PRIVATE_AUTH_STATUS_REQUIRED');need(auth_reference(read(auth_status,65536))==p.get('auth_status_snapshot'),'PRIVATE_AUTH_STATUS_HASH_OR_FIELDS')
- need(sha(pb)==p.get('stdin_sha256')and rendered_input(repo,m)in pb,'ACTUAL_PROMPT_MANIFEST_BINDING')
+ private_prompt_check(repo,m,p,pb,'ACTUAL_PROMPT_MANIFEST_BINDING')
  events=[decode(x)for x in sb.splitlines()if x.strip()];ii=[x for x in events if x.get('type')=='system'and x.get('subtype')=='init'];rr=[x for x in events if x.get('type')=='result']
  need(len(ii)==len(rr)==1 and events[-1]is rr[0],'ONE_NATIVE_INIT_AND_TERMINAL_FINAL')
  i=ii[0];r=dict(rr[0]);text=r.pop('result');need(isinstance(text,str),'RAW_FINAL_TEXT')
@@ -329,9 +389,11 @@ def extract(repo,manifest,process,prompt,stream,dest,expected,auth_status=None):
  return {'state':'EXTRACTED_NATIVE_FINAL_ONLY_FULL_STREAM_REMAINS_PRIVATE','subject_sha256':h,'output':str(d)}
 def main():
  a=argparse.ArgumentParser();a.add_argument('mode',choices=['snapshot','render','extract','verify','verify-release']);a.add_argument('--repo',required=True);a.add_argument('--base');a.add_argument('--head',default='HEAD');a.add_argument('--receipt-dir');a.add_argument('--risk',choices=MODELS,default='ordinary');a.add_argument('--dependency',action='append',default=[]);a.add_argument('--manifest');a.add_argument('--process');a.add_argument('--prompt');a.add_argument('--stream');a.add_argument('--output');a.add_argument('--trusted-checker-sha256');a.add_argument('--artifact-root');a.add_argument('--artifact-index');a.add_argument('--expected-base');a.add_argument('--auth-status')
+ a.add_argument('--render-format',choices=('v1','v2'))
  x=a.parse_args()
  if x.mode=='snapshot':
-  need(x.base and x.receipt_dir and x.output,'SNAPSHOT_ARGS');arts=decode(read(x.artifact_index))if x.artifact_index else{};v=snapshot(x.repo,x.base,x.head,x.receipt_dir,x.risk,x.dependency,arts);write_new(x.output,canon(v));print(sha(canon(v)));return
+  need(x.base and x.receipt_dir and x.output,'SNAPSHOT_ARGS');arts=decode(read(x.artifact_index))if x.artifact_index else{};v=snapshot(x.repo,x.base,x.head,x.receipt_dir,x.risk,x.dependency,arts,x.render_format or 'v1');write_new(x.output,canon(v));print(sha(canon(v)));return
+ need(x.render_format is None,'RENDER_FORMAT_SELECTED_BY_SUBJECT')
  if x.mode=='render':
   need(x.manifest and x.output,'RENDER_ARGS');write_new(x.output,rendered_input(x.repo,decode(read(x.manifest))));return
  need(x.trusted_checker_sha256 is not None,'EXTERNAL_TRUST_PIN_REQUIRED')

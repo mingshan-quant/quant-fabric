@@ -8,7 +8,11 @@ snapshot读取可信外部base和被审commit：所有tracked成员（包括未�
 
 同次目录docs/reviews/r53/<id>/只从被审source树中豁免六个精确数据文件：INPUT_SOURCES.json、process.json、native-init.json、native-result-meta.json、final.md、review-receipt.json；没有目录通配忽略。verify前六件必须先提交到当前HEAD，逐件读取git show原字节并与本机文件核同；仅untracked、只进index未提交、或dirty proof均拒绝。任何新生产/治理文件甚至放进此目录都拒绝。proof-only后续commit不改变subject digest；reviewed_commit必须是当前head祖先，当前完整根digest与全部base..HEAD差额重核。真实base必须由CI事件/可信发布调用端提供，不能取receipt自报base。
 
-render只把全部变更before/after＋声明/相关规则依赖完整字节帧放进本机私有输入，不让全仓源码进模型。CI只算全tree根digest，不声称看过私有prompt。二进制改动暂failclosed，需要另立有实际审查语义的合同；不静默漏掉。
+默认v1 render只把全部变更before/after＋声明/相关规则依赖完整字节帧放进本机私有输入，不让全仓源码进模型。CI只算全tree根digest，不声称看过私有prompt。二进制改动暂failclosed，需要另立有实际审查语义的合同；不静默漏掉。
+
+v2须在snapshot显式--render-format v2，subject使用qf.r53.native-review-subject.v2及固定render_format，canonical hash同时绑定格式。私有输入含完整changed AFTER、完整声明依赖和每个changed路径的完整Git unified diff；before/after hash、字节数、Git mode及存在性仍逐件绑定。AFTER与diff可无损还原BEFORE，不省略整个base..reviewed差额。changed依赖的同一AFTER仅出现一次。NUL或非UTF8拒绝，不用binary摘要替代原内容；旧v1 renderer字节语义保持不变。
+
+v2 diff只读已核Git对象：禁replace、外部diff/textconv、颜色和rename推断，固定literal pathspec、完整index、myers、三行context及输出前缀/符号；清GIT_DIFF_OPTS。仅去掉@@行坐标后的可选函数标题，保所有hunk坐标及context/新增/删除/EOF原字节；这不是逐字节原Git stdout，原stdout另留受控审查原件。生产不apply补丁；隔离测试反向apply后核原bytes/mode/存在性。Git版本留在原测试证据，工具变化导致exact render不同即拒绝，不回退成摘要。extract及verify-release均重算exact render、核完整stdin SHA；v2完整prompt超过200000B拒绝，预算包括指导和原始日志。未变模块复用或接口覆盖另需明确协议，本版不缩小scope。
 
 Main原生Claude输入必须含render出的精确subject与字节帧。原生final的第一非空行须为`# Verdict: **GO**`（允许同义井号级别），末尾单独回：
 
@@ -28,6 +32,10 @@ Git过程receipt保存stdin/私有原流SHA与bytes、原生init/result/final链
 extract/verify均要求调用端传入独立冻结checker SHA；不得从当前PR/receipt取期望值自证GO。workflow建议用只读pull_request_target（基于已合入base workflow），只checkout读取PR内容，不执行PR源码/测试/脚本。唯一执行的checker从外部固定CONTROL_COMMIT取blob并与Repo variable的SHA核同，两个变量由Main先按独立冻结Opus高审对象配置，不能由PR自行修改。Python/actions用现有固定pins。
 
 首次新workflow在合并前本来不会作为target workflow执行；不能说CI保护已在。bootstrap需Main外部原生Opus/high读候选＋本机校验，冻结真实checker hash，按现有CI/发布流程合入，再设置可信control ref/SHA、required check等现有工程配置。没有新认证服务、新密钥或新平台签名。即使如此，能改base workflow/Repo变量/关闭required check的授权管理员仍可绕，受Main唯一治理与审查约束，非密码学防绕。
+
+本v2依赖先沿旧acacf控制自举：旧v1完整render在200000B内审候选，新gate此时只作数据/隔离测试对象；原生Opus/high后由旧控制extract并过旧CI，实际main仍用旧控制verify-release，再切换现有CONTROL_REF/CHECKER_SHA变量并读回。不得由新gate自证采用。可信runner只import旧冻结控制，不import候选gate；子Python显式-B防导入cache。控制变量不从PR或receipt取期望，不新增授权入口。
+
+旧六件不修改、不重签。新verifier先核当前外部self-pin；仅v1另外接受唯一固定旧extractor acacf9fda42dd9aa3562f3409d47cd3151ad9a3cf3767b9b8d27719137e48733，来源9dc8de33b7e277fdf49ec00366102054e0084387；不是任意CLI白名单。v2只接受当前pin，新extract只写当前pin且所有新extract载荷均限200000B；历史v1私有验证不追溯加限。两路仍完整跑native、身份/argv/effort、source_unchanged、alltracked树、六件和私有原件检查；旧false、伪final或dirty不获豁免。原v1私有prompt逐字节兼容由旧控制生成的隔离原件回归验证，不把旧GO当新差额GO。
 
 源与配置依赖仅在受审Git/artifact scope内；活机器未入Git的配置、秘密、Owner平台会话身份不能被此CI神奇认证。它们的来源hash/适用授权仍须Main原生输入与现场回证，不把工程门禁冒部署/真钱许可。
 
