@@ -21,8 +21,8 @@ import signal
 import urllib.request
 
 DELIVERY_SHA256 = '280c80d4076f12694b6027ec106468e54f48944bf23305c99f7349268a784de8'
-SPEC_SHA256 = 'f41f6bb5f0e8bed574cb60e46e7cf37716ef76f280253b833ac3e7cbb621ad4f'
-STAGE = Path('/root/qf-r53-native-view-recheck-b80fc02b')
+SPEC_SHA256 = '0d80a306ee2cc35eb6dc8162409ddce4fbabdc55029aa2a7216eddca969ce75f'
+STAGE = Path('/root/qf-r53-native-view-recheck-eof-b80fc02b')
 PARENT = 'qf-native-supervisor.service'
 CHILD = 'qf-native-dry-fa4f2ad1abc175d95d5e1c42e05223d7.service'
 CONFIG = Path('/opt/quant-fabric/09_configs/research_executor_v1/native_runtime.json')
@@ -31,6 +31,7 @@ PYTHON = '/opt/quant-fabric/06_services/freqtrade/venv/bin/python'
 CLEAN = {'PATH': '/usr/bin:/bin', 'LANG': 'C.UTF-8'}
 IMDS_SECONDS = 9.0
 PARENT_SETTLE_SECONDS = 4.0
+PROC_READ_SECONDS = 1.0
 CAS_SHA256 = '18b623991655905271aa0f6ff53cbc85a203352a557e015acd710b01f22a6e38'
 CAS_SOURCE = Path('/usr/local/libexec/quant-fabric/r51/main-cas-' + CAS_SHA256 + '.py')
 MAIN_TASK = 'r51-mini-main-20261029'
@@ -320,9 +321,16 @@ class Host:
     def proc_raw(self, path, cap=65536):
         fd = os.open(str(path), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
         try:
-            raw = os.read(fd, cap + 1)
-            need(len(raw) <= cap, 'proc_read_bound')
-            return raw
+            deadline = time.monotonic() + PROC_READ_SECONDS
+            raw = bytearray()
+            while True:
+                need(time.monotonic() < deadline, 'proc_read_deadline')
+                block = os.read(fd, cap + 1 - len(raw))
+                need(time.monotonic() < deadline, 'proc_read_deadline')
+                if not block:
+                    return bytes(raw)
+                raw.extend(block)
+                need(len(raw) <= cap, 'proc_read_bound')
         finally:
             os.close(fd)
 

@@ -1,6 +1,6 @@
 # R53 F70 一文件只读重验前滚候选
 
-状态：**R6后私有修复候选，未重新独审、未部署、未获得本版本真实GitHub CI或Hub原生验收**。R4对6400cf及R6对e3a7917的原NO_GO、原反例和失败日志保留。READ407/408已取得完整stdout/stderr及proc原始字节，并逐长度/SHA核验；真实原件与合成反例分列，不把官方源码推导冒充现场验收。本文件是Main的具体操作卡候选，不解除R6 NO_GO。本轮已按修改后的controller、SPEC、DELIVERY和PARENT重新固定完整34成员BUILD_RECEIPT及source绑定，旧R5固定交付和旧PASS均不能复用为本版本证明；不宣称whole Git HEAD部署。
+状态：**R7首次stage失败后的EOF修复候选，尚待本版本独审、真实GitHub CI及Hub采用**。R4/R6原NO_GO、R7后续GO/CI/固定交付和首次实际失败原件均保留；旧GO不证明本版EOF改动。本文件列出待审操作形状，不授权立即执行。READ407/408完整原件与本次Root新SHA匹配证据分列，不把推导或普通用户容器测试冒充Hub原生验收。新受控stage目录与旧R7目录分开；业务27件payload、release目标、PARENT及DELIVERY保持R7逐字相同，仅控制器、stage配置与当前构建回执改变；不宣称whole Git HEAD部署。
 
 现役Root326/327的27源是25@592e+原执行intake14038@1dc2acf与retention33245@e6f1b；仅account_native_root采用现有184a的67278/b80fc02b。新release `/opt/quant-fabric/06_services/research-executor-v1/releases/r53-native-view-recheck-b80fc02b`，新parent脚本 `/opt/quant-fabric/10_scripts/r53_native_view_recheck_b80fc02b_parent.py`，全部create-only。旧592e/62c源码、manifest/custody、旧wrapper保持。
 
@@ -14,14 +14,16 @@
 python -I -B tools/r53_native_view_recheck_build.py --build <已核candidate27绝对目录> <新的本地输出目录>
 ```
 
-该builder仅逐27 SHA核源、生成确定性manifest/custody/parent wrapper与34成员交付，不导入业务模块，不触Root/网络。输出存在即拒绝；BUILD_RECEIPT另记每个成员bytes/SHA。候选原source目录应采用Main已有`B/working/r53-hub-recheck/candidate27`；不得从whole当前checkout拿同名文件替代两件旧执行源。Main随后沿现有认证Root入口逐个create-only上传至固定 `/root/qf-r53-native-view-recheck-b80fc02b`，目录0700、文件0600，逐完整交付SHA核同。禁止tar路径逃逸、覆写未知旧文件、缺件执行或靠复制终端可读字段重建。controller.py整SHA由交付回证与Main核，不由不可信远端文件自报。
+该builder仅逐27 SHA核源、生成确定性manifest/custody/parent wrapper与34成员交付，不导入业务模块，不触Root/网络。输出存在即拒绝；BUILD_RECEIPT另记每个成员bytes/SHA。候选原source目录应采用Main已有`B/working/r53-hub-recheck/candidate27`；不得从whole当前checkout拿同名文件替代两件旧执行源。Main随后沿现有认证Root入口create-only交付至固定 `/root/qf-r53-native-view-recheck-eof-b80fc02b`，目录0700、文件0600，逐完整交付SHA核同。旧R7目录、包和固定tag不覆盖。禁止tar路径逃逸、覆写未知旧文件、缺件执行或靠复制终端可读字段重建。controller.py整SHA由交付回证与Main核，不由不可信远端文件自报。
+
+沿标准GNU tar交付时，先核本次固定包整SHA、35个普通文件0600/UID0/GID0、4个子目录0700/UID0/GID0，无链接、特殊文件、绝对或`..`路径，且归档不含stage根或`.`。只在新stage仍为原Root:root/0700非链接空目录时单次extract；使用`--keep-old-files --same-owner --same-permissions`，**不与`--no-overwrite-dir`并用**，不加覆盖或静默跳过参数。stage根仅是`--directory`目标，归档不替换其owner/mode；创建成员会正常改变目录mtime/ctime。任意非0可能已有部分成员，只读核清前不补抽、不清理、不循环重试。原R7首次GNU tar互斥参数错误rc2及全missing/空目录回证继续保留，不改写为成功。
 
 Root CLI固定使用既有Freqtrade3.11环境，下面只列形状，**当前禁止执行**：
 
 ```
-/opt/quant-fabric/06_services/freqtrade/venv/bin/python -I -B /root/qf-r53-native-view-recheck-b80fc02b/controller.py --stage
-/opt/quant-fabric/06_services/freqtrade/venv/bin/python -I -B /root/qf-r53-native-view-recheck-b80fc02b/controller.py --inspect
-/opt/quant-fabric/06_services/freqtrade/venv/bin/python -I -B /root/qf-r53-native-view-recheck-b80fc02b/controller.py --adopt
+/opt/quant-fabric/06_services/freqtrade/venv/bin/python -I -B /root/qf-r53-native-view-recheck-eof-b80fc02b/controller.py --stage
+/opt/quant-fabric/06_services/freqtrade/venv/bin/python -I -B /root/qf-r53-native-view-recheck-eof-b80fc02b/controller.py --inspect
+/opt/quant-fabric/06_services/freqtrade/venv/bin/python -I -B /root/qf-r53-native-view-recheck-eof-b80fc02b/controller.py --adopt
 ```
 
 `--stage`仅验证完整前像、安装新固定源/parent并读回，不发服务动作。只有`STAGED_NO_SERVICE_ACTION`才准单次`--adopt`。CLI无任意path/unit/force/retry/cmd参数；仅Root，非阻塞锁、可信父目录、nofollow/fstat、单硬链源码，所有原SourceManifest27件再核同。固定SPEC整SHA与DELIVERY整SHA都嵌入controller；任意stage manifest、wrapper或source不同字节拒绝。
@@ -57,6 +59,12 @@ stage在安装后的第二次完整前像复核若遇SQLite busy或其他瞬态�
 代码撤回仅在本次回证为`ADOPTED_NOT_HEALTH_ASSERTED`且新parent PIDbirth、原bot、config、原Source和Main账仍核同时，由Main明确单次调用已审`--rollback-code`。它串行停这一个新parent，起原已保全wrapper/原26+旧account源，保同caps/bind并继续要求唯一TemporaryFileSystem=/root:ro及新PID内核双ro；旧代码不获得旧进程rw例外。终态`ROLLED_BACK_CODE_ONLY_NOT_STATE`。不撤原资金账、订单、去重、outbox、receipt、时间或采样，不把旧b3f已知fail-closed当健康恢复。未知/非终态不能用此入口撤回；要先独立核对迟到动作和实际parent，再受审处置，不提供手改回执解锁。
 
 ## 真实验证范围
+
+R7 stage1在STAGE_PENDING前失败，adopt0；原错与完整核验原件保留。未知先inspect，不重复stage/adopt。
+
+EOF修复保原安全边界，新增1秒循环预算；不返partial、不忙等、不冒kernel硬抢占。
+
+最终候选原81/新12须Mac/Linux N/O、确定性build及完整原流；旧green不追认。下文仅R5/R6历史。
 
 旧R5的50项合同/可信路径/错误pin/CAS/顺序/中断/cgroup三布局/IMDS反例普通及`-O`原日志继续保留。Mac有一项真实/proc子进程测试明确skip；当时全新Linux3.11普通uid隔离容器实跑全部50项，含真实direct-PPid/argv0子进程，容器无网络、无host mount且cap-drop ALL。慢header反例只连一次性loopback HTTP，不连生产IMDS。旧PASS不冒本私有新源通过；本次新增fork/exit瞬态及年龄边界原失败与修复后日志另存，未重跑实际Linux容器或生产Root。固定CAS真实文件、原ledger/lock在普通临时目录合成夹具实跑，合法233采用及234撤回、未知writer/claim、倒退/bool revision、锁忙、空或非法pending都覆盖。CI逐字比对已提交的PARENT/manifest/custody文本、metadata、controller和build-receipt完整34成员。旧Linux两次完整确定性build逐字同并等于旧Macreceipt，26件原源及184a的candidate27不变。本轮重新固定修改后的controller/SPEC与完整34件交付，normal及`-O`日志、精确source绑定和BUILD_RECEIPT须共同进入最终交接；旧R5 receipt不能代替该绑定。新增READ407/408真实原件测试与明确标识的合成负例共同覆盖typed getter、旧前像窗口及新启动/撤回严格mask；本轮完整normal及`-O`各81项：80通过、1项真实Linux/proc测试在Mac明确skip；两份原始stdout/stderr与精确私有测试对象40e1ed7d见相邻冻结回证，不沿用旧50项数。
 
