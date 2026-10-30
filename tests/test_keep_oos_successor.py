@@ -127,7 +127,8 @@ class KeepOOSTests(unittest.TestCase):
         results={p:p.read_bytes() for p in (self.root/"items").glob("*/result.json")}
         self.assertEqual(S.replenish(self.root),[])
         state=S.load(self.root/"state/continuation.json")
-        self.assertEqual(state["action"],"WAIT_OOS_SEMANTIC_EVIDENCE")
+        self.assertEqual(state["action"],"IDLE_FROZEN_RANGE_EXHAUSTED")
+        self.assertEqual(state["oos_semantic_wait"]["state"],"WAIT_OOS_SEMANTIC_EVIDENCE")
         self.assertEqual(state["oos_semantic_wait"]["source"],"UNKNOWN")
         self.assertEqual(state["oos_semantic_wait"]["reason"],"prior_oos_strategy_unknown")
         self.assertEqual(S.jobs(self.root),jobs)

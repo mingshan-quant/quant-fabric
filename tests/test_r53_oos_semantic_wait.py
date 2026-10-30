@@ -52,10 +52,49 @@ class OOSSemanticWait(unittest.TestCase):
                     self.assertEqual(S.replenish(self.root, include_continuing=False, identity={}), [])
                 state = S.load(self.root / "state/continuation.json")
                 self.assertEqual(state["oos_semantic_wait"]["source"], "UNKNOWN")
-                self.assertEqual(state["action"], "WAIT_OOS_SEMANTIC_EVIDENCE")
+                self.assertEqual(state["action"], "IDLE_FROZEN_RANGE_EXHAUSTED")
+                self.assertEqual(state["oos_semantic_wait"]["state"], "WAIT_OOS_SEMANTIC_EVIDENCE")
                 self.assertEqual(state["supply"]["jobs"], json.loads(before)["supply"]["jobs"])
                 self.assertEqual(state["historical_research"], self.f.old_history)
                 if source is not None: self.assertEqual(path.read_text(encoding="utf-8"), source)
+
+    def test_real_loop_oos_wait_keeps_new_utc_input_channel_open(self):
+        path = self.root / "strategies/qfthin_oldoos.py"
+        path.write_text("class Old:\n def f(self):\n  if True: return 1\n", encoding="utf-8")
+        # Complete the original fixed three-market identity fixture; the cost
+        # chain alone only needed ETH. These are synthetic local bytes.
+        data = Path(self.f.cfg["datadir"])/"futures"
+        for name in S.DATA_NAMES:
+            if not (data/name).exists():
+                S.exclusive(data/name, b"[[1,1]]\n")
+        before = S.load(self.root / "state/continuation.json")
+        artifacts = {p: p.read_bytes() for p in self.root.rglob("*")
+                     if p.is_file() and ("history" in p.parts or "items" in p.parts or "strategies" in p.parts or "data" in p.parts)}
+        attempted = {("OldOOS", "OOS", self.f.rules["ranges"]["out_of_sample_reserved"])}
+        published = {"state": "PUBLISHED", "input_version": "b"*64}
+        with patch.object(S, "catalogue", return_value=([], self.f.rules, {})), \
+             patch.object(S, "legacy_attempts", return_value=attempted), \
+             patch.object(S, "keep_validation_options", side_effect=AssertionError("unknown is not empty")), \
+             patch.object(I, "current", return_value=None), \
+             patch.object(I, "advance", return_value=published) as advance, \
+             patch.object(fixture.HR, "replenish_locked", return_value=[]), \
+             patch.object(Loop, "cost_source_present", return_value=False):
+            # Cost's separate known old-source failure belongs to slice2. This
+            # exercises the real loop/replenish input scheduling edge only.
+            outcome = Loop.iteration(self.root, guard=lambda _: {"ok": True},
+                                     run=lambda *_: self.fail("unknown OOS cannot run"))
+        self.assertEqual(outcome, "WAIT_FROZEN_RANGE")
+        advance.assert_called_once_with(self.root, Loop.PY)
+        state = S.load(self.root / "state/continuation.json")
+        self.assertEqual(state["input_update_observation"], published)
+        self.assertEqual(state["oos_semantic_wait"]["state"], "WAIT_OOS_SEMANTIC_EVIDENCE")
+        self.assertEqual(state["oos_semantic_wait"]["source"], "UNKNOWN")
+        self.assertEqual(state["action"], "IDLE_FROZEN_RANGE_EXHAUSTED")
+        self.assertEqual(state["supply"]["jobs"], before["supply"]["jobs"])
+        self.assertEqual(state["historical_research"], before["historical_research"])
+        self.assertEqual({p: p.read_bytes() for p in artifacts}, artifacts)
+        self.assertFalse(list((self.root / "packages").glob("*")))
+        self.assertFalse(list((self.root / "outbox").iterdir()))
 
 
 if __name__ == "__main__": unittest.main(verbosity=2)

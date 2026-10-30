@@ -42,51 +42,48 @@ def root():
     return _fixture[1]
 
 
-def modules():
-    """Import only the fixed fixture modules; restore caller import bindings.
+@contextmanager
+def _scientific_module_scope(source):
+    """Isolate only the fixed project's module names and frozen path aliases."""
+    source = Path(source).resolve()
+    names = {p.stem for directory in (source/'core/producer', source/'producer')
+             for p in directory.glob('*.py') if p.stem != '__init__'}
+    def selected(name, value):
+        if name in names or name == 'producer' or name.startswith('producer.'):
+            return True
+        filename = getattr(value, '__file__', None)
+        return isinstance(filename, str) and Path(filename).resolve().is_relative_to(source)
+    previous = {name: value for name, value in sys.modules.copy().items() if selected(name, value)}
+    old_path = list(sys.path)
+    try:
+        for name in previous:
+            sys.modules.pop(name, None)
+        sys.path[:0] = [str(source/'core/producer'), str(source/'producer'), str(source)]
+        yield
+    finally:
+        # Preserve stdlib/unrelated modules, but remove every scoped late
+        # project import (including aliases) before restoring current objects.
+        for name, value in sys.modules.copy().items():
+            if selected(name, value):
+                sys.modules.pop(name, None)
+        sys.modules.update(previous)
+        sys.path[:] = old_path
 
-    Returned module objects retain their explicitly frozen scientific globals.
-    This does not replace any current-source test's module or worktree bytes.
-    """
+
+def modules():
+    """Import only fixed fixture modules; restore all current project bindings."""
     global _modules
     if _modules is None:
         source = root()
-        previous = {name: sys.modules.get(name) for name in NAMES}
-        old_path = list(sys.path)
-        try:
-            for name in NAMES:
-                sys.modules.pop(name, None)
-            sys.path[:0] = [str(source / 'core/producer'), str(source / 'producer')]
+        with _scientific_module_scope(source):
             _modules = {name: importlib.import_module(name) for name in NAMES}
-        finally:
-            sys.path[:] = old_path
-            for name, value in previous.items():
-                if value is None:
-                    sys.modules.pop(name, None)
-                else:
-                    sys.modules[name] = value
     return dict(_modules)
 
 
 @contextmanager
 def scientific_import_scope():
-    """Bound late imports to the same fixed scientific fixture during a test."""
-    frozen=modules();source=root();old_path=list(sys.path)
-    previous={name:sys.modules.get(name)for name in NAMES}
-    packages={name:value for name,value in sys.modules.items()
-              if name=='producer' or name.startswith('producer.')}
-    try:
-        for name in packages:
-            sys.modules.pop(name,None)
+    """Bind late project imports to the same fixture; restore entry identities."""
+    frozen = modules()
+    with _scientific_module_scope(root()):
         sys.modules.update(frozen)
-        sys.path[:0]=[str(source/'core/producer'),str(source/'producer'),str(source)]
         yield
-    finally:
-        sys.path[:]=old_path
-        for name in list(sys.modules):
-            if name=='producer' or name.startswith('producer.'):
-                sys.modules.pop(name,None)
-        sys.modules.update(packages)
-        for name,value in previous.items():
-            if value is None:sys.modules.pop(name,None)
-            else:sys.modules[name]=value

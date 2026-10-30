@@ -596,7 +596,7 @@ def replenish(root, *, parent_feedback=None, limit=3, identity=None, include_con
                 save_state(root, state)
                 return []
             if not selected:
-                state.update(action="WAIT_OOS_SEMANTIC_EVIDENCE" if oos_unknown else "IDLE_FROZEN_RANGE_EXHAUSTED", checked_at=now(),
+                state.update(action="IDLE_FROZEN_RANGE_EXHAUSTED", checked_at=now(),
                     wait_reason="No untried frozen development mechanism or qualified unchanged holdout candidate.",
                     release_condition="New predeclared unseen mechanism or independently verified new input",
                     next_check_utc=datetime.fromtimestamp(time.time()+60, timezone.utc).isoformat().replace("+00:00", "Z"),

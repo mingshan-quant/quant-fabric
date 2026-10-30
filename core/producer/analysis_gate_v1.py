@@ -73,10 +73,13 @@ def require_pass(root, result):
 
 def _require_pass(root, result):
     result = deepcopy(result)
+    item = result.get("item")
+    if type(item) is not str or not re.fullmatch(r"[1-9][0-9]{0,11}", item):
+        raise ValueError("analysis_item_identity_required")
     attempt = result.get("attempt_id")
     if type(attempt) is not str or not re.fullmatch(r"(?:[0-9a-f]{32}|[0-9a-f]{64})", attempt):
         raise ValueError("analysis_attempt_identity_required")
-    item, frozen = result["item"], result.get("input_binding")
+    frozen = result.get("input_binding")
     sidecar_path = Path(root)/"items"/item/"strategy_analysis.json"
     if sidecar_path.exists():
         sidecar = S.load(sidecar_path)

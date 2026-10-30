@@ -65,6 +65,7 @@ on:
       - 'tests/test_r40_native_projection.py'
       - 'tests/test_windows_supply_core.py'
       - 'tests/test_r53_semantic_ast_v1.py'
+      - 'tests/r53_fixed_science_fixture.py'
       - 'tests/test_r53_mini_runtime.py'
       - 'tests/test_r53_oos_semantic_wait.py'
       - 'tests/fixtures/r53_semantic_legacy/**'
@@ -211,6 +212,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Existing system crypto; no dependency installation
         run: /usr/bin/python3 -I -c 'from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey; k=Ed25519PrivateKey.generate(); k.public_key().verify(k.sign(b"ci-v1"), b"ci-v1")'
       - name: Canonicalization, signatures, replay and package limits

@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 HERE=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(HERE/'core/producer'),str(HERE/'producer')]
 import supply_core as S
@@ -72,5 +73,49 @@ class AnalysisGate(unittest.TestCase):
         S.atomic(self.directory/"strategy_analysis.json",sidecar)
         with self.assertRaisesRegex(ValueError,"strategy_analysis_original_binding"):
             GATE.require_pass(self.root,original)
+
+    def test_invalid_item_refuses_before_any_path_or_read(self):
+        for item in ("../x", "/tmp/x", "1/2", "", "0", "01", "1"*13, 1, True, None,
+                     "²", "١", "\ud800", "1\x00"):
+            result = dict(self.result, item=item)
+            with self.subTest(item=repr(item)), \
+                 patch.object(GATE, "Path", side_effect=AssertionError("item path reached")), \
+                 patch.object(S, "load", side_effect=AssertionError("item read reached")), \
+                 patch.object(S, "file_hash", side_effect=AssertionError("item hash reached")):
+                with self.assertRaisesRegex(GATE.AnalysisEvidenceRequired, "analysis_item_identity_required"):
+                    GATE.require_pass(self.root, result)
+
+    def rebound(self, tag, change):
+        receipt = S.load(self.directory/(tag+".execution.json"))
+        change(receipt["invocation"])
+        receipt["binding"] = S.digest(receipt["invocation"])
+        receipt["result"]["invocation_binding"] = receipt["binding"]
+        self.result[tag] = receipt["result"]
+        S.atomic(self.directory/(tag+".execution.json"), receipt)
+
+    def test_legal_hex_attempt_mismatch_is_not_fresh_evidence(self):
+        for width in (32, 64):
+            for tag in ("lookahead", "recursive"):
+                with self.subTest(width=width, tag=tag):
+                    self.result["attempt_id"] = "a"*width
+                    self.good()
+                    self.assertEqual(GATE.require_pass(self.root,self.result)["lookahead"],"PASS")
+                    self.rebound(tag, lambda invocation: invocation.update(attempt_id="b"*width))
+                    self.result[tag]["attempt_id"] = "b"*width
+                    receipt = S.load(self.directory/(tag+".execution.json"))
+                    receipt["result"] = self.result[tag]
+                    S.atomic(self.directory/(tag+".execution.json"), receipt)
+                    with self.assertRaisesRegex(GATE.AnalysisEvidenceRequired,"analysis_execution_evidence_required:"+tag):
+                        GATE.require_pass(self.root,self.result)
+
+    def test_alias_inline_and_duplicate_config_rejected_even_when_hash_bound(self):
+        for tag in ("lookahead", "recursive"):
+            for extra in (["-c", str(self.config)], ["--config="+str(self.config)],
+                          ["--config", str(self.config)], ["--config=/different/frozen.json"]):
+                with self.subTest(tag=tag, extra=extra):
+                    self.good()
+                    self.rebound(tag, lambda invocation: invocation["argv"].extend(extra))
+                    with self.assertRaisesRegex(GATE.AnalysisEvidenceRequired,"analysis_canonical_argv_required:"+tag):
+                        GATE.require_pass(self.root,self.result)
 
 if __name__=="__main__":unittest.main(verbosity=2)
