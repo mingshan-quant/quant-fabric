@@ -5,6 +5,7 @@ The original scheduler may wake/recover this script; it does not create batches.
 --resident also remains present during resource/exhaustion waits. No new scheduler.
 """
 import argparse
+from contextlib import ExitStack
 import os
 from pathlib import Path
 import subprocess
@@ -326,7 +327,12 @@ def main():
     if args.range != S.load(root/"freeze/rules.json")["ranges"]["in_sample"]:
         raise ValueError("range_not_frozen")
     try:
-        with S.lock(root/"state/.core-loop.lock", wait=False):
+        with ExitStack() as loop_lock:
+            try:
+                loop_lock.enter_context(S.lock(root/"state/.core-loop.lock", wait=False))
+            except BlockingIOError:
+                print("existing_loop_already_running")
+                return 0
             worker = SideWork(root)
             worker.start()
             try:
@@ -340,9 +346,10 @@ def main():
                     time.sleep(30)
             finally:
                 worker.close()
-    except BlockingIOError:
-        print("existing_loop_already_running")
-        return 0
+    except BlockingIOError as exc:
+        S.observe(root, action="LOOP_ERROR", loop_error=type(exc).__name__,
+                  loop_error_reason=str(exc), checked_at=S.now())
+        raise
 
 
 if __name__ == "__main__":

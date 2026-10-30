@@ -68,6 +68,7 @@ on:
       - 'tests/r53_fixed_science_fixture.py'
       - 'tests/test_r53_mini_runtime.py'
       - 'tests/test_r53_optional_history_containment.py'
+      - 'tests/test_r53_loop_main_errors.py'
       - 'tests/fixtures/r53_semantic_legacy/**'
       - 'tests/test_windows_supply_crypto.py'
       - 'tests/test_windows_input_versions.py'
@@ -308,6 +309,8 @@ jobs:
           /usr/bin/python3 -I -B tests/test_r41_continuing_plan.py -v
           /usr/bin/python3 -I -B tests/test_r41_throughput.py -v
           /usr/bin/python3 -I -B tests/test_r41_loop_priority.py -v
+          /usr/bin/python3 -I -B tests/test_r53_loop_main_errors.py -v
+          /usr/bin/python3 -I -B -O tests/test_r53_loop_main_errors.py -v
           /usr/bin/python3 -I -B tests/test_r41_continuing_delivery.py -v
           /usr/bin/python3 -I -B tests/test_r41_board_logical_source.py -v
           /usr/bin/python3 -I -B tests/test_r41_cost_observation.py -v
