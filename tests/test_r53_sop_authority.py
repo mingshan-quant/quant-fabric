@@ -1,0 +1,157 @@
+"""Standalone historical evidence API; fixtures are not entry/Drive activation."""
+from pathlib import Path
+import ast,hashlib,importlib.util,json,os,shutil,subprocess,tempfile,unittest
+from unittest.mock import patch
+ROOT=Path(__file__).resolve().parents[1]
+spec=importlib.util.spec_from_file_location('sop_authority',ROOT/'tools/r53_sop_authority.py')
+A=importlib.util.module_from_spec(spec);spec.loader.exec_module(A)
+
+def copy_fixture(root):
+ for name in (A.R53_AUTHORITY_RECEIPT,A.R53_AUTHORITY_BINDING,A.R53_COLD_READ,A.R53_POINTER_RAW):
+  p=root/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,p)
+ fixed=subprocess.check_output(['git','-C',str(ROOT),'show',A.R53_FIXED_COMMIT+':SOP.md'])
+ parts=fixed.split(b'\n\n',2)
+ (root/'SOP.md').write_bytes(parts[0]+b'\n\n'+A.R53_HEADER_CANDIDATE.encode()+b'\n\n'+parts[2])
+ subprocess.run(['git','init','--quiet',str(root)],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+ objects=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','--path-format=absolute','--git-path','objects']).decode().strip()
+ (root/'.git/objects/info/alternates').write_text(objects+'\n')
+ (root/'.git/refs/tags'/A.R53_FIXED_TAG).write_text(subprocess.check_output(['git','-C',str(ROOT),'rev-parse','refs/tags/'+A.R53_FIXED_TAG]).decode())
+
+class HistoricalSopAuthority(unittest.TestCase):
+ def setUp(self):
+  self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
+  self.root=Path(self.temp.name)/'repo';copy_fixture(self.root)
+ def mutate(self,name,change):
+  p=self.root/name;old=p.read_bytes()
+  try:p.write_text(change(old.decode()));return A.inspect(self.root)
+  finally:p.write_bytes(old)
+ def test_original_effective_cutover_cannot_be_replaced_by_a_template(self):
+   self.assertIn('r53_effective_authority_original_evidence',self.mutate(A.R53_AUTHORITY_RECEIPT,lambda s:s.replace('GIT_SOP_SINGLE_CANONICAL_AUTHORITY_EFFECTIVE','NOT_RUN'))['issues'])
+
+ def test_one_character_sop_drift_is_unpublished_not_current(self):
+   r=self.mutate('SOP.md',lambda s:s.replace('原Mission','原MissioN',1))
+   self.assertIn('sop_unpublished_amendment_claimed_current',r['issues'])
+   self.assertNotEqual(r['authority_phase'],'GIT_SINGLE_CANONICAL_EFFECTIVE')
+
+ def test_actual_tag_object_chain_is_required(self):
+   with tempfile.TemporaryDirectory()as td:
+    root=Path(td)/'repo';copy_fixture(root)
+    (root/'.git/refs/tags'/A.R53_FIXED_TAG).write_text(A.R53_FIXED_COMMIT+'\n')
+    r=A.inspect(root)
+    self.assertIn('r53_effective_authority_original_evidence',r['issues'])
+    self.assertNotEqual(r['authority_phase'],'GIT_SINGLE_CANONICAL_EFFECTIVE')
+
+ def test_original_cold_pointer_and_review_subject_are_all_required(self):
+   for name,change in ((A.R53_COLD_READ,lambda s:s+'\n'),(A.R53_POINTER_RAW,lambda s:s+'\n'),(A.R53_AUTHORITY_BINDING,lambda s:s.replace('7f26ebce75ca55fa238c2feed9891696c9d478c2935605f2d2bcc8a672cc1110','0'*64))):
+    with self.subTest(name=name):
+     self.assertIn('r53_effective_authority_original_evidence',self.mutate(name,change)['issues'])
+
+ def test_original_receipt_dict_shape_refuses_without_traceback(self):
+   for value in ('[]','null','"x"'):
+    with self.subTest(value=value):
+     r=self.mutate(A.R53_AUTHORITY_RECEIPT,lambda _:value)
+     self.assertFalse(r['ok']);self.assertIn('r53_effective_authority_original_evidence',r['issues'])
+
+ def test_historical_business_status_is_strict_false_int_zero_not_started(self):
+   cases=(('runtime_or_producer_adopted',True),('migration_deliveries_accepted',1),
+     ('migration_deliveries_accepted',False),('observation_24h','STARTED'))
+   for key,value in cases:
+    def changed(text):
+     receipt=json.loads(text);receipt[key]=value;return json.dumps(receipt)
+    with self.subTest(key=key,value=value):
+     self.assertIn('r53_effective_authority_original_evidence',self.mutate(A.R53_AUTHORITY_RECEIPT,changed)['issues'])
+
+ def test_original_receipt_single_byte_or_same_schema_superset_refuses(self):
+   for change in (lambda s:s+'\n',lambda s:s.replace('19:03:35','19:03:36'),
+     lambda s:json.dumps(dict(json.loads(s),fixed_sop_bytes=16368))):
+    self.assertIn('r53_effective_authority_original_evidence',self.mutate(A.R53_AUTHORITY_RECEIPT,change)['issues'])
+
+ def test_binding_schema_shape_and_unknown_fields_refuse(self):
+   for text in ('[]','null','"x"',json.dumps(dict(json.loads((self.root/A.R53_AUTHORITY_BINDING).read_text()),unknown=True))):
+    with self.subTest(text=text):
+     self.assertIn('r53_effective_authority_original_evidence',self.mutate(A.R53_AUTHORITY_BINDING,lambda _:text)['issues'])
+
+ def test_binding_original_and_historical_r6_identity_are_exact(self):
+   for key,value in (('schema','qf.r53.sop-authority-switch-binding.v1'),
+     ('original_receipt_path','docs/sop/UNKNOWN.json'),('original_receipt_bytes',True),
+     ('original_receipt_sha256','0'*64),('fixed_sop_bytes',16369),
+     ('fixed_sop_sha256','0'*64),('cold_read_receipt_path','docs/sop/UNKNOWN.json'),
+     ('drive_pointer_path','docs/sop/UNKNOWN.md'),('historical_r6_review_receipt_sha256','0'*64),
+     ('historical_r6_review_input_sources_sha256','0'*64),
+     ('historical_r6_review_receipt_path','docs/reviews/r53/entry-authority-data-opus-high-r1/review-receipt.json')):
+    def changed(text):
+     binding=json.loads(text);binding[key]=value;return json.dumps(binding)
+    with self.subTest(key=key,value=value):
+     self.assertIn('r53_effective_authority_original_evidence',self.mutate(A.R53_AUTHORITY_BINDING,changed)['issues'])
+
+ def test_historical_receipt_never_counts_as_current_change_review(self):
+   r=A.inspect(self.root)
+   self.assertTrue(r['ok'],r['issues']);self.assertFalse(r['authority_binding']['current_change_review_verified'])
+   self.assertEqual(r['authority_binding']['historical_r6_review_subject_sha256'],'7f26ebce75ca55fa238c2feed9891696c9d478c2935605f2d2bcc8a672cc1110')
+   self.assertNotIn('review_subject_sha256',r['authority_binding'])
+
+ def test_candidate_header_is_pending_not_new_fixed_blob_evidence(self):
+   r=A.inspect(self.root)
+   self.assertEqual(r['authority_phase'],'HEADER_PUBLICATION_PENDING');self.assertFalse(r['entry_step0_complete'])
+   self.assertEqual(r['header_publication_status'],'PENDING_NEW_FIXED_TAG_COLD_READ_AND_DRIVE_FULL_READBACK')
+   fixed=subprocess.check_output(['git','-C',str(self.root),'show',A.R53_FIXED_COMMIT+':SOP.md'])
+   current=(self.root/'SOP.md').read_bytes();self.assertNotEqual(fixed,current)
+   self.assertEqual(fixed.split(b'\n\n',2)[2],current.split(b'\n\n',2)[2])
+   self.assertIn('sop_unpublished_amendment_claimed_current',self.mutate('SOP.md',lambda s:s.replace('状态按同版回证核定','已经现役无须回证'))['issues'])
+
+ def test_historical_fixed_blob_does_not_claim_new_entry_activation(self):
+   fixed=subprocess.check_output(['git','-C',str(self.root),'show',A.R53_FIXED_COMMIT+':SOP.md']).decode()
+   r=self.mutate('SOP.md',lambda _:fixed)
+   self.assertEqual(r['authority_phase'],'GIT_SINGLE_CANONICAL_EFFECTIVE');self.assertFalse(r['entry_step0_complete'])
+
+ def test_header_status_is_derived_for_pending_historical_and_failed(self):
+   self.assertEqual(A.inspect(self.root)['header_publication_status'],'PENDING_NEW_FIXED_TAG_COLD_READ_AND_DRIVE_FULL_READBACK')
+   fixed=subprocess.check_output(['git','-C',str(self.root),'show',A.R53_FIXED_COMMIT+':SOP.md']).decode()
+   self.assertEqual(self.mutate('SOP.md',lambda _:fixed)['header_publication_status'],'NO_HEADER_CANDIDATE')
+   r=self.mutate(A.R53_AUTHORITY_RECEIPT,lambda _:'[]')
+   self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED');self.assertEqual(r['header_publication_status'],'UNKNOWN')
+
+ def test_git_environment_cannot_make_archive_a_published_clone(self):
+   gitdir=subprocess.check_output(['git','-C',str(self.root),'rev-parse','--absolute-git-dir']).decode().strip()
+   with tempfile.TemporaryDirectory()as td:
+    root=Path(td)/'repo';copy_fixture(root);shutil.rmtree(root/'.git')
+    injected=dict(os.environ,GIT_DIR=gitdir,GIT_WORK_TREE=str(root))
+    probe=subprocess.run(['git','-C',str(root),'rev-parse','--show-toplevel'],env=injected,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    self.assertEqual(probe.returncode,0);self.assertEqual(Path(probe.stdout.decode().strip()).resolve(),root.resolve())
+    with patch.dict(os.environ,injected,clear=True):r=A.inspect(root)
+    self.assertFalse(r['ok']);self.assertIn('r53_effective_authority_original_evidence',r['issues'])
+    self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED')
+    print('GIT_ENV_ARCHIVE_PROBE rc='+str(probe.returncode)+' raw_top='+probe.stdout.decode().strip()+' sanitized='+r['authority_phase'],flush=True)
+ def test_actual_main_stays_offline_and_default_fixed_blob_has_no_candidate(self):
+  r=A.inspect(ROOT)
+  self.assertTrue(r['ok'],r['issues']);self.assertEqual(r['authority_phase'],'GIT_SINGLE_CANONICAL_EFFECTIVE')
+  self.assertEqual(r['header_publication_status'],'NO_HEADER_CANDIDATE')
+  for key in ('entry_step0_complete','business_or_consumer_adoption','online_link_readback_verified'):
+   self.assertIs(r[key],False)
+  source=(ROOT/'tools/validate_current_entry.py').read_text()
+  self.assertNotIn('r53_sop_authority',source)
+  self.assertIn("'authority_phase':'OFFLINE_R53_CANDIDATE_NOT_EFFECTIVE'",source)
+ def test_missing_or_symlink_source_and_oversize_sop_refuse(self):
+  p=self.root/'SOP.md';p.unlink()
+  self.assertFalse(A.inspect(self.root)['ok'])
+  p.symlink_to(ROOT/'SOP.md');self.assertFalse(A.inspect(self.root)['ok']);p.unlink()
+  p.write_bytes(b'x'*32769);self.assertFalse(A.inspect(self.root)['ok'])
+ def test_git_timeout_refuses_and_does_not_retry(self):
+  with patch.object(A.subprocess,'check_output',side_effect=subprocess.TimeoutExpired('git',5))as command:
+   r=A.inspect(self.root)
+  self.assertEqual(command.call_count,1)
+  self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED');self.assertFalse(r['ok'])
+  self.assertIn('r53_effective_authority_original_evidence',r['issues'])
+ def test_all_inherited_git_variables_are_removed_from_actual_call(self):
+  real=subprocess.check_output;seen=[]
+  def inspect_env(argv,**kw):
+   seen.append(kw['env'])
+   self.assertEqual({k for k in kw['env']if k.startswith('GIT_')},{'GIT_CONFIG_NOSYSTEM','GIT_CONFIG_GLOBAL'})
+   return real(argv,**kw)
+  with patch.dict(os.environ,{'GIT_DIR':'wrong','GIT_OBJECT_DIRECTORY':'wrong','GIT_ALTERNATE_OBJECT_DIRECTORIES':'wrong','GIT_CONFIG_COUNT':'1'}),patch.object(A.subprocess,'check_output',side_effect=inspect_env):
+   r=A.inspect(self.root)
+  self.assertTrue(r['ok'],r['issues']);self.assertGreater(len(seen),1)
+ def test_source_reader_rejects_unsafe_relative_path(self):
+  for name in ('../SOP.md','/SOP.md','docs/../SOP.md','docs//SOP.md','docs:SOP.md','docs\\SOP.md'):
+   with self.subTest(name=name),self.assertRaises(ValueError):A.source_file(self.root,name)
+if __name__=='__main__':unittest.main(verbosity=2)
