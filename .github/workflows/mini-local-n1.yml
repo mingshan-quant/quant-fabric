@@ -1,0 +1,25 @@
+name: mini-local-n1
+on:
+  pull_request:
+    paths:
+      - 'core/**'
+      - 'producer/closed_jobs_v1.py'
+      - 'producer/runtime_context_v1.py'
+      - 'tests/test_r53_local_n1.py'
+      - '.github/workflows/mini-local-n1.yml'
+permissions:
+  contents: read
+jobs:
+  frozen-local-protocol:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Inert engine protocol and identity, normal and optimized Python
+        run: |
+          /usr/bin/python3 -m venv "$RUNNER_TEMP/qf-local-n1"
+          "$RUNNER_TEMP/qf-local-n1/bin/python" -m pip install --no-deps psutil==7.2.2
+          "$RUNNER_TEMP/qf-local-n1/bin/python" -I -B tests/test_r53_local_n1.py -q
+          "$RUNNER_TEMP/qf-local-n1/bin/python" -I -B -O tests/test_r53_local_n1.py -q

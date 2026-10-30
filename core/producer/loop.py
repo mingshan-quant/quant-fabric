@@ -95,6 +95,10 @@ def run_research(root, job, python=PY, control_poll=None):
     key = job["candidate_hash"]
     S.update_job(root, key, status="STARTING", starting_at=S.now())
     env = dict(os.environ, QF_THIN_ROOT=str(root), QF_THIN_PYTHON=python)
+    if os.environ.get("QF_LOCAL_RESEARCH_ONLY") == "1":
+        from producer.runtime_context_v1 import validate_job
+        validate_job(root, job)
+        env["QF_JOB_ATTEMPT"] = job["attempt_id"]
     from throughput import child_environment
     env.update(child_environment(root))
     logdir = root/"items"/job["item"]
@@ -122,7 +126,11 @@ def run_research(root, job, python=PY, control_poll=None):
 
 
 def finish_research(root, job, code):
-    current = next(j for j in S.jobs(root) if j["candidate_hash"] == job["candidate_hash"])
+    if os.environ.get("QF_LOCAL_RESEARCH_ONLY") == "1":
+        from producer.runtime_context_v1 import jobs
+        current = next(j for j in jobs(root) if j["candidate_hash"] == job["candidate_hash"])
+    else:
+        current = next(j for j in S.jobs(root) if j["candidate_hash"] == job["candidate_hash"])
     unresolved = bool(current.get("historical_version") and current.get("history_stage_reservation"))
     status = "RECONCILE_REQUIRED" if unresolved else "RESULT_READY" if code == 0 else "FAILED"
     return S.update_job(root, job["candidate_hash"], status=status, research_exit=code, ended_at=S.now())
@@ -199,11 +207,15 @@ def ready_job(root, pending):
         return candidate
 
 
-def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
+def iteration(root, *, run=run_research, guard=guardrails, package_fn=None, local=None):
     root = Path(root)
-    if package_fn is None:
+    if local is not None:
+        package_fn = local.local_result
+        if guard is guardrails:
+            guard = local.guard
+    elif package_fn is None:
         from pack_new import package as package_fn
-    current = S.jobs(root)
+    current = S.jobs(root) if local is None else local.jobs(root)
     # Recovery precedes generation, resource gates, and upload work.
     for job in current:
         if job.get("history_stage_reservation") and job["status"] == "FAILED":
@@ -212,21 +224,28 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
             return "WAIT_RECONCILIATION"
         if job["status"] in ("STARTING", "RESEARCHING", "RECONCILE_REQUIRED"):
             try:
-                updated = recover(root, job)
+                updated = recover(root, job) if local is None else local.recover(root, job)
             except (ValueError, OSError, KeyError, BlockingIOError) as exc:
                 S.observe(root, action="WAIT_RECONCILIATION", recovery_error=str(exc), checked_at=S.now())
                 return "WAIT_RECOVERY"
             if updated["status"] in ("STARTING", "RESEARCHING", "RECONCILE_REQUIRED"):
                 return "WAIT_RECOVERY"
-    for job in S.jobs(root):
+    for job in S.jobs(root) if local is None else local.jobs(root):
         if job["status"] == "RESULT_READY" or (job["status"] == "PACK_ERROR" and job.get("next_pack_attempt_epoch", 0) <= time.time()):
             try:
+                if local is not None:
+                    local.local_result(root, job)
+                    return "PROGRESS"
                 receipt = package_fn(root, job["item"], job["param_id"])
                 identity = ({"delivery_kind": "RESEARCH_RESULT", "result_sha256": receipt["result_sha256"]}
                             if receipt.get("delivery_kind") == "RESEARCH_RESULT"
                             else {"manifest_sha256": receipt["manifest_sha256"]})
                 S.update_job(root, job["candidate_hash"], status="PACKAGED", packaged_at=S.now(), **identity)
             except Exception as exc:
+                if local is not None:
+                    S.update_job(root, job["candidate_hash"], status="RECONCILE_REQUIRED",
+                                 reason="local_original_result_unverified_no_recompute", observed_at=S.now())
+                    return "WAIT_RECOVERY"
                 if job.get("cost_context"):
                     import cost_application_runtime_v1 as Cost
                     if isinstance(exc, Cost.OriginalSourceUnavailable):
@@ -251,6 +270,24 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
     if not resources["ok"]:
         S.observe(root, action="IDLE_RESOURCE_GUARD", next_check_seconds=30)
         return "WAIT_RESOURCE"
+    if local is not None:
+        # Same original iteration and run callback, with a strictly local
+        # supply/output boundary. None of the Cost/Hub/download/OOS branches
+        # below is reachable in this explicit mode.
+        if not local.admit(root):
+            return "WAIT_LOCAL_CAPACITY"
+        pending = local.replenish(root)
+        job = ready_job(root, pending)
+        if job is None:
+            S.observe(root, action="WAIT_NEXT_FROZEN_INPUT_OR_DEV_CONTRACT", checked_at=S.now(),
+                      history="UNKNOWN", first_discovery_countable=False)
+            return "WAIT_FROZEN_RANGE"
+        local.before_run(root, job)
+        S.observe(root, action="RUN_LOCAL_UNSIGNED", active_item=job["item"], checked_at=S.now())
+        code = run(root, job)
+        if code != 0:
+            S.observe(root, action="RESEARCH_FAILED", failed_item=job["item"], research_exit=code)
+        return "PROGRESS"
     cost_report={"state":"COST_SOURCE_WAIT","reason":"WAIT_EXISTING_MODERN_STATUS_ACQUISITION",
         "applied":0,"reserve_allowed":False,"G2":"UNPROVEN"}
     if cost_source_present(root):
@@ -326,6 +363,15 @@ def main():
     root = Path(args.root)
     if args.range != S.load(root/"freeze/rules.json")["ranges"]["in_sample"]:
         raise ValueError("range_not_frozen")
+    local = None
+    if os.environ.get("QF_LOCAL_RESEARCH_ONLY", "0") != "0":
+        sys.path.insert(0,str(root))
+        try:
+            from producer import runtime_context_v1 as local
+            local.require_mode(root)
+        except (ImportError,ValueError):
+            print("local_adapter_mode_or_fixed_manifest_rejected")
+            raise
     try:
         with ExitStack() as loop_lock:
             try:
@@ -333,11 +379,12 @@ def main():
             except BlockingIOError:
                 print("existing_loop_already_running")
                 return 0
-            worker = SideWork(root)
-            worker.start()
+            worker = SideWork(root) if local is None else None
+            if worker is not None:
+                worker.start()
             try:
                 while True:
-                    result = iteration(root)
+                    result = iteration(root) if local is None else iteration(root, local=local, run=local.run)
                     if result == "PROGRESS":
                         continue
                     if not args.resident:
@@ -345,7 +392,8 @@ def main():
                     # Control/feedback/upload thread remains active while this waits.
                     time.sleep(30)
             finally:
-                worker.close()
+                if worker is not None:
+                    worker.close()
     except BlockingIOError as exc:
         S.observe(root, action="LOOP_ERROR", loop_error=type(exc).__name__,
                   loop_error_reason=str(exc), checked_at=S.now())
