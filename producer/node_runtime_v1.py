@@ -394,7 +394,7 @@ def validate_local_result(root,job):
   and execution['public_cache'].get('sha256')==binding['public_market_metadata_sha256']
   and record.get('research_status')in('LOCAL_UNSIGNED_COMPLETE','LOCAL_UNSIGNED_FAILED'),'local_result_identity')
  stages=_local_stages(job,core)
- runs=record.get('runs',[]);_need(1<=len(runs)<=4 and (record['research_status']!='LOCAL_UNSIGNED_COMPLETE'or len(runs)==4),'local_result_stage_count')
+ runs=_local_result_runs(record)
  for row,(tag,interval)in zip(runs,stages):
   expected=_stage_spec(root,job,execution,tag,interval);item=path.parent
   intent=item/(tag+'.local_intent.json');checkpoint=item/(tag+'.execution.json')
@@ -411,6 +411,24 @@ def validate_local_result(root,job):
  m=runs[0]['metrics'];economic='UNKNOWN'if m is None else'INSUFFICIENT'if m['trades']<30 else'NOT_FORMALLY_EVALUATED'
  _need(record.get('economic_evidence')==economic,'local_result_economic_evidence')
  return record
+
+
+def _local_result_runs(record):
+ runs=record.get('runs')
+ _need(type(runs)is list and 1<=len(runs)<=4 and all(type(row)is dict for row in runs),'local_result_stage_count')
+ _need(all(row.get('metrics')is not None for row in runs[:-1])
+  and (len(runs)==4 and runs[-1].get('metrics')is not None if record.get('research_status')=='LOCAL_UNSIGNED_COMPLETE'
+       else record.get('research_status')=='LOCAL_UNSIGNED_FAILED'and runs[-1].get('metrics')is None),'local_result_stop_at_first_failure')
+ return runs
+
+
+def _local_loop_preflight(root):
+ import loop as L
+ _need(Path(getattr(L,'__file__','')).resolve()==Path(root)/'producer/loop.py'
+  and all(callable(getattr(L,name,None))for name in('_local_job_binding','_local_runtime','local_once')),'local_loop_api_absent')
+ result=subprocess.run([sys.executable,'-B',str(Path(root)/'producer/loop.py'),'--help'],capture_output=True,timeout=5)
+ _need(result.returncode==0 and len(result.stdout)<=16000 and len(result.stderr)<=16000
+  and b'--local-once'in result.stdout,'local_loop_cli_absent')
 
 
 def _inside_cache(root):
@@ -438,6 +456,7 @@ def _inside_local_once(root):
  version=os.environ.get('QF_LOCAL_INPUT_VERSION','')
  _need(re.fullmatch('[0-9a-f]{64}',version),'local_explicit_frozen_input')
  R.local_context(root,version)  # Read-only full input/config checks before registration.
+ _local_loop_preflight(root)  # No plan may be registered without the final Loop API.
  if os.environ.get('QF_PREREGISTER_LOCAL')!='1':
   plan=R.local_plan(root,R.S.state_locked(root))
   _need(plan is not None and plan['binding']['input_version']==version,'local_predeclared_input_required')
@@ -497,8 +516,9 @@ def _inside_local_once(root):
 def _host_snapshot(root,manifest,evidence,*,input_version=None):
  """Bounded regular-only ingress. Preserve every selected original byte.
 
- No key/account directories, dotfiles, links, executables or arbitrary root
- files enter either volume. Mutable originals stay in one persistent volume.
+ Only selected source/data and original mutable trees enter the volumes;
+ known original lock/latest dotfiles and execution bits are preserved. This
+ consumes a sealed, quiesced staging view, never a live producer directory.
  """
  import stat,tarfile,io
  root=Path(root);entries={};total=0
@@ -572,7 +592,16 @@ def _host_command(evidence,label,args,*,stdin=None,timeout=30):
  return result.returncode
 
 
-def start_local_once(node,evidence,*,preregister=False):
+def _verify_local_source(repo,commit,tag,manifest):
+ _need(repo is not None and commit==manifest['source_commit']and tag==manifest['source_tag'],'local_authenticated_source_required')
+ resolved=subprocess.check_output(['git','-C',str(repo),'--no-replace-objects','rev-parse','--verify','refs/tags/'+tag+'^{commit}'],timeout=10).decode().strip()
+ _need(resolved==commit,'local_tag_commit_mismatch')
+ expected=local_installation_plan(repo,commit,tag)
+ _need(expected['files']==manifest['files']and expected['engine_image']==manifest['engine_image']
+  and expected['engine_profile']==manifest['engine_profile'],'local_git_manifest_mismatch')
+
+
+def start_local_once(node,evidence,*,preregister=False,source_repo=None,source_commit=None,source_tag=None):
  """Explicit one-shot Host adoption; Docker volumes outlive every observer.
 
  Existing volume/pointer/container means inspect, never overwrite or reseed.
@@ -584,17 +613,16 @@ def start_local_once(node,evidence,*,preregister=False):
   and Path(node.get('python','')).resolve()==Path(sys.executable).resolve(),'local_host_launcher_profile')
  runtime=Path(node['runtime_root'])
  _need(runtime.is_absolute()and '..'not in runtime.parts and (runtime==Path('/qf/runtime')or str(runtime).startswith('/Users/'))
-  and ','not in str(runtime),'local_runtime_root_scope')
- _need(root.resolve()==root and ','not in str(root),'local_host_root')
+  and ','not in str(runtime)and ':'not in str(runtime),'local_runtime_root_scope')
+ _need(root.resolve()==root and ','not in str(root)and ':'not in str(root),'local_host_root')
  _need(evidence.is_absolute()and evidence.resolve()==evidence and evidence.is_relative_to(root/'records/local-runs'),'local_owned_run_record')
- value=_local_source_contract(root)
- evidence.mkdir(mode=0o700,parents=True,exist_ok=False)
  pointer=root/'records/local-runs/HOST_VOLUME_POINTER.json'
+ if pointer.exists():raise FileExistsError('local_existing_pointer_inspect_required')
+ value=_local_source_contract(root)
+ _verify_local_source(source_repo,source_commit,source_tag,value)
+ evidence.mkdir(mode=0o700,parents=True,exist_ok=False)
  identity=hashlib.sha256(str(root).encode()).hexdigest()[:20]
  names={'source':'qf-r55-'+identity+'-source','data':'qf-r55-'+identity+'-data'}
- # Freeze the one authoritative volume namespace before any Docker mutation.
- # Crash or any unknown result leaves this pointer for explicit inspection.
- with pointer.open('x')as out:json.dump({'host_root':str(root),'runtime_root':str(runtime),'volumes':names,'source_commit':value['source_commit'],'manifest_sha256':os.environ['QF_NODE_SOURCE_MANIFEST_SHA256'],'evidence':str(evidence),'input_version':node['input_version'],'explicit_preregister':preregister},out,sort_keys=True);out.write('\n');out.flush();os.fsync(out.fileno())
  for kind,name in names.items():
   rc=_host_command(evidence,'prior-'+kind,['volume','inspect',name])
   _need(rc!=0 and b'no such volume'in(evidence/('prior-'+kind+'.stderr')).read_bytes().lower(),'local_existing_or_unknown_volume_inspect')
@@ -603,15 +631,10 @@ def start_local_once(node,evidence,*,preregister=False):
  _need(info['Id']==LOCAL_EXECUTION_ID and info['Descriptor']['digest']==LOCAL_EXECUTION_ID and info['Architecture']=='arm64'and info['Os']=='linux'
   and info['Config']['User']=='ftuser'and info['Config']['Entrypoint']==['freqtrade'],'local_fixed_image_identity')
  inventory=_host_snapshot(root,value,evidence,input_version=node['input_version'])
+ state=json.loads((root/'state/continuation.json').read_bytes())
+ _need(preregister or state.get('local_development')is not None,'local_predeclared_input_required')
  configs=[n for n in inventory if re.fullmatch(r'data/input_versions/[0-9a-f]{64}/config.json',n)]
  _need(len(configs)==1 and node.get('data_dir')==str((runtime/configs[0]).parent),'local_node_selected_frozen_input')
- for kind,name in names.items():
-  _need(_host_command(evidence,'create-volume-'+kind,['volume','create','--label','quant-fabric.scope=R55_LOCAL_UNSIGNED',name])==0,'local_volume_create_unknown')
-  _need(_host_command(evidence,'init-'+kind,['create','--pull=never','--network','none','--read-only','--mount','type=volume,src='+name+',dst=/init','--entrypoint',LOCAL_ENGINE['executable'],LOCAL_EXECUTION_ID,'-B','-c','pass'])==0,'local_initializer_create_unknown')
-  cid=(evidence/('init-'+kind+'.stdout')).read_text().strip();_need(re.fullmatch('[0-9a-f]{64}',cid),'local_init_container_identity')
-  with(evidence/(kind+'.tar')).open('rb')as raw:
-   _need(_host_command(evidence,'seed-'+kind,['cp','-a','-',cid+':/init'],stdin=raw,timeout=120)==0,'local_seed_unknown_no_retry')
-  _need(_host_command(evidence,'remove-initializer-'+kind,['rm',cid])==0,'local_initializer_cleanup_unknown')
  env={'QF_LOCAL_RESEARCH_ONLY':'1','QF_RESEARCH_CONCURRENCY':'1','QF_THIN_ROOT':str(runtime),'QF_THIN_PYTHON':LOCAL_ENGINE['executable'],
   'QF_NATIVE_SOURCE_COMMIT':value['source_commit'],'QF_NATIVE_SOURCE_TAG':value['source_tag'],'QF_NODE_SOURCE_MANIFEST_SHA256':os.environ['QF_NODE_SOURCE_MANIFEST_SHA256'],
   'QF_NATIVE_ENGINE_IMAGE':LOCAL_IMAGE,'QF_PUBLIC_CACHE_DIR':str(runtime/'public-cache'),'QF_THIN_DATA_DIR':str(runtime/'public-data'),
@@ -620,6 +643,16 @@ def start_local_once(node,evidence,*,preregister=False):
   'PYTHONDONTWRITEBYTECODE':'1','PYTHONPYCACHEPREFIX':str(runtime/'tmp/fresh-pycache'),'MPLCONFIGDIR':str(runtime/'tmp/mpl')}
  for key in('QF_PUBLIC_METADATA_SHA256','QF_PUBLIC_CACHE_LEDGER_SHA256','QF_PUBLIC_FREEZE_SHA256'):
   _need(re.fullmatch(r'[0-9a-f]{64}',os.environ.get(key,''))is not None,'local_public_input_pins');env[key]=os.environ[key]
+ # Known preflight errors above do not occupy this namespace. From the first
+ # Docker write onward, every unknown outcome requires inspection, not reseed.
+ with pointer.open('x')as out:json.dump({'host_root':str(root),'runtime_root':str(runtime),'volumes':names,'source_commit':value['source_commit'],'manifest_sha256':os.environ['QF_NODE_SOURCE_MANIFEST_SHA256'],'evidence':str(evidence),'input_version':node['input_version'],'explicit_preregister':preregister},out,sort_keys=True);out.write('\n');out.flush();os.fsync(out.fileno())
+ for kind,name in names.items():
+  _need(_host_command(evidence,'create-volume-'+kind,['volume','create','--label','quant-fabric.scope=R55_LOCAL_UNSIGNED',name])==0,'local_volume_create_unknown')
+  _need(_host_command(evidence,'init-'+kind,['create','--pull=never','--network','none','--read-only','--mount','type=volume,src='+name+',dst=/init','--entrypoint',LOCAL_ENGINE['executable'],LOCAL_EXECUTION_ID,'-B','-c','pass'])==0,'local_initializer_create_unknown')
+  cid=(evidence/('init-'+kind+'.stdout')).read_text().strip();_need(re.fullmatch('[0-9a-f]{64}',cid),'local_init_container_identity')
+  with(evidence/(kind+'.tar')).open('rb')as raw:
+   _need(_host_command(evidence,'seed-'+kind,['cp','-a','-',cid+':/init'],stdin=raw,timeout=120)==0,'local_seed_unknown_no_retry')
+  _need(_host_command(evidence,'remove-initializer-'+kind,['rm',cid])==0,'local_initializer_cleanup_unknown')
  args=['create','--pull=never','--network','none','--add-host','qf-public-egress:127.0.0.1','--read-only','--cap-drop','ALL',
   '--security-opt','no-new-privileges','--pids-limit','128','--memory','4g','--cpus','2','--user','1000:1000','--workdir',str(runtime),
   '--mount','type=volume,src='+names['source']+',dst='+str(runtime)+',volume-subpath=runtime,readonly']
@@ -639,6 +672,18 @@ def start_local_once(node,evidence,*,preregister=False):
  _need(config['NetworkMode']=='none'and not config['PortBindings']and observed['Image']==LOCAL_EXECUTION_ID and config['ReadonlyRootfs']
   and not config['Privileged']and 'ALL'in config['CapDrop']and observed['Config']['User']=='1000:1000'
   and all(m['Type']=='volume'for m in observed['Mounts'])and mounts==expected,'local_actual_container_boundary')
+ declared={m['Target']:(m['Source'],m.get('ReadOnly',False),m.get('VolumeOptions',{}).get('Subpath'))for m in config['Mounts']}
+ expected_subpaths={str(runtime):(names['source'],True,'runtime')}
+ expected_subpaths.update({str(runtime/f):(names['data'],False,'runtime/'+f)for f in('state','records','items','strategies','freeze')})
+ actual_env=dict(v.split('=',1)for v in observed['Config']['Env'])
+ expected_env=dict(v.split('=',1)for v in info['Config'].get('Env',[]));expected_env.update(env)
+ _need(declared==expected_subpaths and len(config['Mounts'])==6
+  and config['SecurityOpt']==['no-new-privileges']and config['PidsLimit']==128
+  and set(config['Tmpfs'])=={str(runtime/'tmp')}
+  and set(config['Tmpfs'][str(runtime/'tmp')].split(','))=={'rw','nosuid','nodev','noexec','size=64m','mode=0700','uid=1000','gid=1000'}
+  and observed['Config']['Entrypoint']==[LOCAL_ENGINE['executable']]
+  and observed['Config']['Cmd']==['-B',str(runtime/'producer/node_runtime_v1.py'),'--inside-local-once','--root',str(runtime)]
+  and observed['Config']['WorkingDir']==str(runtime)and actual_env==expected_env,'local_declared_container_boundary')
  _need(_host_command(evidence,'start',['start',cid])==0,'local_start_unknown_do_not_repeat')
  _need(_host_command(evidence,'wait',['wait',cid],timeout=1300)==0,'local_wait_unknown_do_not_repeat')
  _need(_host_command(evidence,'logs',['logs','--timestamps',cid])==0,'local_logs_unknown')
@@ -664,7 +709,8 @@ def main():
  node=load_node(v.node_config,require_paths=v.check_paths);out={'node':node,'launch_plan':execution_plan(node),'actual_core_started':False,'actual_node_accepted':False}
  # The local profile consumes its bound I.resolve input, never the legacy
  # Windows/default config path checked by --check-paths.
- if v.start_local_once is not None:return start_local_once(node,v.start_local_once,preregister=v.preregister_local)
+ if v.start_local_once is not None:return start_local_once(node,v.start_local_once,preregister=v.preregister_local,
+  source_repo=v.source_root,source_commit=v.source_commit,source_tag=v.local_source_tag)
  _need(not v.preregister_local,'local_registration_requires_explicit_host_entry')
  if v.source_root is not None:_need(v.source_commit is not None,'node_source_commit_required');out['installation_plan']=local_installation_plan(v.source_root,v.source_commit,v.local_source_tag)if v.local_source_tag else installation_plan(v.source_root,v.source_commit)
  print(json.dumps(out,sort_keys=True));return 0
