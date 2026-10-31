@@ -176,7 +176,7 @@ class R51FrozenPortableLayout(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "portable_scope"):
             B.cost_application_install_view({**artifacts, name: data.getvalue()}, {})
 
-    def test_installation_whitelist_matches_reviewed_module_and_local_import_closure(self, *, node=PHASE_N, source_root=ROOT):
+    def test_installation_whitelist_matches_reviewed_module_and_local_import_closure(self, *, node=PHASE_N, source_root=ROOT, local=False):
         policy = json.loads((self.repo / "producer/node_installation_v1.json").read_bytes())
         required = set(policy["source_files"])
         modules = {str(p.relative_to(self.repo)) for folder in ("core/producer", "core/dashboard", "core/runner")
@@ -186,6 +186,21 @@ class R51FrozenPortableLayout(unittest.TestCase):
         self.assertEqual(set(node.SHARED_SOURCE_FILES), {p for p in required if p.startswith("producer/")})
         targets = {p.removeprefix("core/") if p.startswith("core/") else p for p in required}
         local_stems = {Path(p).stem for p in modules} | {Path(p).stem for p in node.SHARED_SOURCE_FILES if p.endswith(".py")}
+        optional = {"runtime_context_v1", "public_market_proxy_v1"}
+        sites = {"core/producer/loop.py": {"_local_job_binding", "_local_runtime"},
+                 "producer/node_runtime_v1.py": {"local_backtest_config", "_original_api_stage", "_inside_worker", "validate_local_result", "_inside_cache", "_inside_local_once"}}
+        if local:
+            extras = {"producer/__init__.py", "producer/runtime_context_v1.py", "producer/public_market_proxy_v1.py"}
+            self.assertEqual(set(node.LOCAL_EXTRAS), extras)
+            self.assertEqual(len(required | extras), 41)
+            required |= extras; targets |= extras; local_stems |= optional | {"__init__"}
+            default = node.installation_plan(self.repo, self.commit)
+            installed = node.local_installation_plan(self.repo, self.commit, "r53-mini-r55-inert")
+            self.assertEqual(len(default["files"]), 38)
+            self.assertEqual(set(installed["files"]), {p.removeprefix("core/") if p.startswith("core/") else "dashboard/PIPELINE.md" if p=="PIPELINE.md" else p for p in required})
+            self.assertEqual(len(installed["files"]), 41)
+            self.assertEqual(installed["installation"], "NOT_PERFORMED")
+            self.assertEqual(installed["engine_profile"], node.LOCAL_ENGINE)
         third_party = {"cryptography", "psutil", "freqtrade", "numpy", "pandas"}
         # The original board loads this separate signed Main artifact from
         # inbox/main, inside its explicit unavailable fallback; it is not a
@@ -203,9 +218,14 @@ class R51FrozenPortableLayout(unittest.TestCase):
         for path in required:
             if not path.endswith(".py"):
                 continue
-            for node in ast.walk(ast.parse((self.repo / path).read_bytes())):
+            tree = ast.parse((self.repo / path).read_bytes())
+            owners = {id(child): fn.name for fn in tree.body if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) for child in ast.walk(fn)}
+            for node in ast.walk(tree):
                 if isinstance(node, (ast.Import, ast.ImportFrom)):
                     names = [n.name for n in node.names] if isinstance(node, ast.Import) else [node.module or ""]
+                    used = {n.split(".")[-1] for n in names} | ({a.name for a in node.names} if isinstance(node, ast.ImportFrom) else set())
+                    if local and path not in extras and used & optional:
+                        self.assertIn(owners.get(id(node)), sites.get(path, set()), (path, used, "optional import outside local-only API"))
                     for name in names:
                         root = name.split(".")[0]
                         if root not in sys.stdlib_module_names | third_party | main_artifacts | {"producer", "core"}:
@@ -442,8 +462,14 @@ class CurrentCoreContracts(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_current_installation_whitelist_and_imports_are_observed(self):
+        # The source-only R contract has no Host entry. Once any Host entry
+        # exists, require the complete interface and its actual 41-file product.
+        # This is a source API shape, never an environment-controlled test skip.
+        host = [hasattr(N, name) for name in ("local_installation_plan", "start_local_once",
+                                             "_inside_local_once", "_inside_worker")]
+        self.assertIn(sum(host), (0, len(host)), "partial Host API cannot fall back to default38")
         R51FrozenPortableLayout.test_installation_whitelist_matches_reviewed_module_and_local_import_closure(
-            self, node=N, source_root=self.repo)
+            self, node=N, source_root=self.repo, local=all(host))
 
     def test_current_three_fixed_r51_builders_refuse_changed_source_pins(self):
         # The R51 templates are frozen contracts. Do not re-sign those packages

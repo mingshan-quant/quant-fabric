@@ -133,7 +133,7 @@ else:raise AssertionError('stale loaded function accepted')
 
     def test_real_engine_metadata_is_platform_specific_not_a_mock_ft_run(self):
         if platform.system()=="Linux" and platform.machine()=="aarch64":
-            facts=R.engine_metadata();self.assertEqual(facts["python"],"3.14.7");print("ACTUAL_METADATA_ONLY_NOT_RESEARCH",json.dumps(facts,sort_keys=True))
+            facts=R.engine_metadata();self.assertEqual(facts["python"],"3.14.10");print("ACTUAL_METADATA_ONLY_NOT_RESEARCH",json.dumps(facts,sort_keys=True))
         else:
             with self.assertRaises((ValueError,importlib.metadata.PackageNotFoundError)):R.engine_metadata()
 
