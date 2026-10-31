@@ -49,3 +49,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/qf-mini-b1/bin/python" -I -B tests/test_r55_worker_refusal.py -q
           "$RUNNER_TEMP/qf-mini-b1/bin/python" -I -B -O tests/test_r55_worker_refusal.py -q
+      - name: Original queue local-once completion and refusal control, normal and optimized
+        run: |
+          "$RUNNER_TEMP/qf-mini-b1/bin/python" -I -B tests/test_r53_local_once.py -q
+          "$RUNNER_TEMP/qf-mini-b1/bin/python" -I -B -O tests/test_r53_local_once.py -q
