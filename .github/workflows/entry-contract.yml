@@ -29,6 +29,7 @@ on:
       - 'tools/pipeline_diagram.py'
       - 'tools/r53_review_receipt_gate.py'
       - 'tests/test_r53_review_receipt_gate.py'
+      - 'tests/test_r55_review_tiers_a.py'
       - 'tests/test_r53_review_render_v2.py'
       - 'tests/test_r53_review_workflow.py'
       - 'tests/test_r40_windows_board.py'
@@ -66,6 +67,9 @@ jobs:
           python3 -I -B tests/test_pipeline_diagram.py -v
           python3 -I -B tests/test_r53_pipeline_consumers.py -v
           python3 -I -B -S tests/test_r53_review_receipt_gate.py -v
+          python3 -I -B -O -S tests/test_r53_review_receipt_gate.py -v
+          python3 -I -B -S tests/test_r55_review_tiers_a.py -v
+          python3 -I -B -O -S tests/test_r55_review_tiers_a.py -v
           python3 -I -B -S tests/test_r53_review_render_v2.py -v
           python3 -I -B -O -S tests/test_r53_review_render_v2.py -v
           python3 -I -B -S tests/test_r53_review_workflow.py -v
