@@ -375,7 +375,7 @@ def local_worker_refusal(root,job,code):
   rows=[row for row in S.jobs(root)if row.get('candidate_hash')==job.get('candidate_hash')]
   _need(len(rows)==1 and set(job)==set(rows[0])and all(type(job[k])is type(rows[0][k])and job[k]==rows[0][k]for k in job),'local_refusal_persistent_job')
   _need(all(type(value[k])is str and value[k]==job[k]for k in('item','candidate_hash','attempt_id'))
-   and type(value['pid'])is int and value['pid']>0 and value['pid']==job.get('pid')
+   and type(value['pid'])is int and value['pid']>0 and type(job.get('pid'))is int and value['pid']==job['pid']
    and type(value['born'])in(int,float)and math.isfinite(value['born'])and value['born']>0
    and type(job.get('born'))in(int,float)and value['born']==job['born'],'local_refusal_child_identity')
   _need(S.process_alive(value['pid'],value['born'])is False,'local_refusal_child_not_known_gone')

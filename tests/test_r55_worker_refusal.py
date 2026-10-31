@@ -62,6 +62,10 @@ raise SystemExit(code)
   path.write_bytes(raw)
   for code in(0,1,True):
    with self.assertRaises(ValueError):N.local_worker_refusal(self.root,self.job,code)
+  saved=dict(self.job);self.job['pid']=True;self.save();value=json.loads(raw);value['pid']=1;path.write_bytes(S.canonical(value))
+  with patch.object(S,'process_alive',return_value=False):
+   with self.assertRaises(ValueError):N.local_worker_refusal(self.root,self.job,75)
+  self.job=saved;self.save();path.write_bytes(raw)
   for status in(True,None):
    with patch.object(S,'process_alive',return_value=status):
     with self.assertRaises(ValueError):N.local_worker_refusal(self.root,self.job,75)
