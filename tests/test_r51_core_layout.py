@@ -188,7 +188,7 @@ class R51FrozenPortableLayout(unittest.TestCase):
         local_stems = {Path(p).stem for p in modules} | {Path(p).stem for p in node.SHARED_SOURCE_FILES if p.endswith(".py")}
         optional = {"runtime_context_v1", "public_market_proxy_v1"}
         sites = {"core/producer/loop.py": {"_local_job_binding", "_local_runtime"},
-                 "producer/node_runtime_v1.py": {"local_backtest_config", "_original_api_stage", "_inside_worker", "validate_local_result", "_inside_cache", "_inside_local_once"}}
+                 "producer/node_runtime_v1.py": {"local_backtest_config", "_original_api_stage", "_inside_worker", "validate_local_result", "_inside_cache", "_inside_local_once", "_local_refusal_directory", "_record_local_worker_refusal", "local_worker_refusal"}}
         if local:
             extras = {"producer/__init__.py", "producer/runtime_context_v1.py", "producer/public_market_proxy_v1.py"}
             self.assertEqual(set(node.LOCAL_EXTRAS), extras)
