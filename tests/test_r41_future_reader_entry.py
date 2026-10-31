@@ -23,9 +23,15 @@ FROZEN_RETENTION=Path('tests/source_fixtures/r41/rejected_retention_f5830a84.py'
 FROZEN_CONSUMER=Path('tests/source_fixtures/r41/freqtrade_consumer_f5830a84.py')
 FROZEN_INTAKE=Path('tests/source_fixtures/r41/intake_v1_f5830a84.py')
 FROZEN_RESULT=Path('tests/source_fixtures/r41/research_result_v1_f5830a84.py')
+FROZEN_PROFILE=Path('tests/source_fixtures/r41/native_prepare_profile_f5830a84.py')
+# B57's protected 2026.10 profile is a current-source dependency, not a
+# replacement for the f583 library's exact ten-module closure below.
+PROFILE='executor/native_prepare_profile.py'
+B57_PROFILE_SHA256='0f0b07a32014eff5b30995f2acdd7900c37f211835b82ec9d32d0dd9b0612e9c'
 FROZEN_SOURCES={'executor/rejected_retention_v1.py':FROZEN_RETENTION,
                 'executor/intake_v1.py':FROZEN_INTAKE,
-                'executor/research_result_v1.py':FROZEN_RESULT}
+                'executor/research_result_v1.py':FROZEN_RESULT,
+                PROFILE:FROZEN_PROFILE}
 MANIFEST='92ad049da7167b79e52f0e22e6b4ffe187fa5d7fd8d304a8c9045961a4db1b0c'
 
 
@@ -46,6 +52,14 @@ def support_fixture(repo,destination):
         if name=='executor/freqtrade_consumer.py':
             consumer_source(repo)  # Current-source guard; the closure remains frozen f583.
             source=repo/FROZEN_CONSUMER
+        elif name==PROFILE:
+            current=repo/relative
+            if current.is_symlink()or current.resolve()!=current:
+                raise ValueError('fixture_source_path')
+            current_sha=hashlib.sha256(current.read_bytes()).hexdigest()
+            if current_sha not in (pin['sha256'],B57_PROFILE_SHA256):
+                raise ValueError('fixture_current_profile_source_pin_changed')
+            source=repo/FROZEN_PROFILE
         else:
             source=repo/FROZEN_SOURCES.get(name,relative)
         if relative.is_absolute()or'..'in relative.parts or source.is_symlink()or source.resolve()!=source:
@@ -272,6 +286,8 @@ class FixturePortability(unittest.TestCase):
             path.write_bytes((WORK/relative).read_bytes())
         path=repo/FROZEN_CONSUMER;path.parent.mkdir(parents=True,exist_ok=True)
         path.write_bytes((WORK/FROZEN_CONSUMER).read_bytes())
+        path=repo/PROFILE;path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_bytes((WORK/PROFILE).read_bytes())
         return repo
 
     def test_frozen_retention_source_remains_pinned_when_current_scanner_changes(self):
@@ -345,6 +361,26 @@ class FixturePortability(unittest.TestCase):
             root=Path(temporary).resolve();repo=self.repository(root)
             path=repo/'executor/freqtrade_consumer.py';path.write_bytes(path.read_bytes()+b'\n')
             with self.assertRaisesRegex(ValueError,'^pinned_source_changed:executor/freqtrade_consumer.py$'):
+                support_fixture(repo,root/'support')
+            self.assertFalse((root/'support').exists())
+
+    def test_old_and_exact_b57_profiles_generate_identical_frozen_closure(self):
+        with tempfile.TemporaryDirectory()as temporary:
+            root=Path(temporary).resolve();repo=self.repository(root)
+            self.assertEqual(hashlib.sha256((repo/PROFILE).read_bytes()).hexdigest(),B57_PROFILE_SHA256)
+            support_fixture(repo,root/'b57-support')
+            (repo/PROFILE).write_bytes((repo/FROZEN_PROFILE).read_bytes())
+            support_fixture(repo,root/'original-support')
+            def contents(directory):
+                return {p.relative_to(directory).as_posix():p.read_bytes()
+                        for p in directory.rglob('*')if p.is_file()}
+            self.assertEqual(contents(root/'b57-support'),contents(root/'original-support'))
+
+    def test_changed_current_profile_cannot_hide_behind_valid_frozen_profile(self):
+        with tempfile.TemporaryDirectory()as temporary:
+            root=Path(temporary).resolve();repo=self.repository(root);path=repo/PROFILE
+            path.write_bytes(path.read_bytes()+b'\n# SYNTHETIC_CURRENT_DRIFT\n')
+            with self.assertRaisesRegex(ValueError,'^fixture_current_profile_source_pin_changed$'):
                 support_fixture(repo,root/'support')
             self.assertFalse((root/'support').exists())
 

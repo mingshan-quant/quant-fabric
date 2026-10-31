@@ -289,13 +289,65 @@ def verify_loaded_parameters(binding, strategy, source, *, input_root=Path("/inp
         raise RuntimeError("unknown_parameter_mode")
     if getattr(strategy, "_ft_params_from_file", {}) != params.get("params", {}):
         raise RuntimeError("loaded_strategy_parameters_mismatch")
+    if binding.get('freqtrade_version_required')=='2026.10':
+        verify_parameter_values(strategy,params.get('params',{}))
+
+
+def verify_engine_runtime(binding):
+    """Independent engine files/interpreter checks; never a host identity claim."""
+    import freqtrade,sys,platform
+    version=binding.get('freqtrade_version_required','2026.9')
+    if version not in ('2026.9','2026.10') or freqtrade.__version__!=version:
+        raise RuntimeError('freqtrade_bound_version_required')
+    if version=='2026.9':return {}
+    from executor.account_native_client import OFFICIAL_FT10_ENGINE,model_sdk_files,model_sdk_identity
+    engine=OFFICIAL_FT10_ENGINE
+    if (binding.get('mode')!='DRYRUN' or 'native_profile_sha256' not in binding
+            or binding.get('account_gate_scope',{}).get('environment')!='TEST'
+            or sys.version_info[:2]!=(3,14) or platform.machine() not in ('x86_64','amd64')
+            or sys.executable!=engine['python_entry']):
+        raise RuntimeError('official_2026_10_native_TEST_runtime_required')
+    model_sdk_files(binding)
+    with open('/proc/self/exe','rb') as f:binary=f.read(16_000_001)
+    if len(binary)>16_000_000 or hashlib.sha256(binary).hexdigest()!=engine['python_entry_sha256']:
+        raise RuntimeError('official_2026_10_interpreter_changed')
+    from freqtrade.freqtradebot import FreqtradeBot
+    from freqtrade.persistence import Trade
+    sdk=model_sdk_identity(FreqtradeBot,Trade,binding)
+    return {'execution_profile_sha256':binding['execution_profile_sha256'],
+            'engine_image':engine['image'],'engine_platform':engine['platform'],
+            'python_entry_sha256':engine['python_entry_sha256'],'sdk_sha256':sdk}
+
+
+def verify_parameter_values(strategy, values):
+    """10's loader can ignore unknown names or load=False; metadata is not application."""
+    supplied={name:param for name,param in strategy.enumerate_parameters()}
+    special={'roi','stoploss','trailing','max_open_trades'}
+    for space,group in values.items():
+        if space in special:continue
+        for name,expected in group.items():
+            param=supplied.get(name)
+            if (param is None or param.space!=space or param.load is not True
+                    or getattr(strategy,name,None) is not param or param.value!=expected):
+                raise RuntimeError('loaded_strategy_parameter_value_mismatch')
+    for space,attr in (('stoploss','stoploss'),('max_open_trades','max_open_trades')):
+        if space in values and any(k!=attr or getattr(strategy,k,None)!=v for k,v in values[space].items()):
+            raise RuntimeError('loaded_strategy_special_parameter_mismatch')
+    if 'trailing' in values:
+        allowed={'trailing_stop','trailing_stop_positive','trailing_stop_positive_offset','trailing_only_offset_is_reached'}
+        if any(k not in allowed or getattr(strategy,k,None)!=v for k,v in values['trailing'].items()):
+            raise RuntimeError('loaded_strategy_special_parameter_mismatch')
+    if 'roi' in values:
+        actual=getattr(strategy,'minimal_roi',{})
+        try:valid={int(k):Decimal(str(v)) for k,v in actual.items()}=={int(k):Decimal(str(v)) for k,v in values['roi'].items()}
+        except (ValueError,TypeError,InvalidOperation):valid=False
+        if not valid:raise RuntimeError('loaded_strategy_special_parameter_mismatch')
 
 
 def install_hooks(binding, guard, daily=None, ordinary=None):
     """Exact 2026.9 engine hooks, not strategy self-attestation."""
     import freqtrade
-    if freqtrade.__version__ != "2026.9":
-        raise RuntimeError("freqtrade_2026_9_required")
+    runtime_identity=verify_engine_runtime(binding)
     from freqtrade.freqtradebot import FreqtradeBot
     from freqtrade.exchange import Exchange, timeframe_to_seconds
     from freqtrade.enums import State
@@ -354,6 +406,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                    "pid": os.getpid(), "process_start_ticks": process_start_ticks(),
                    "started_at": stamp(), "dry_run": True,
                    "exchange_credentials_present": False, "os_isolation": "EXTERNAL_PROOF_REQUIRED"}
+        receipt.update(runtime_identity)
         if model_hooks:
             receipt['model_delete_terminal_v2']={'sdk_sha256':model_hooks['sdk_sha256']}
         if daily is not None:

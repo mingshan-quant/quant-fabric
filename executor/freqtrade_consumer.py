@@ -199,9 +199,12 @@ class Consumer:
                 raise ContractError("stored_manifest_binding")
             verify(manifest, self.intake.key(manifest["producer_id"]))
             validate_contents(manifest, files)
+            version=_json_data(files['evidence.json'])['freqtrade_version']
             new_entries = utc(manifest["expires_at"]) > now
             if old:
                 record = json.loads(old[1])
+                if record.get('freqtrade_version_required')!=version:
+                    raise ContractError('existing_run_engine_immutable')
                 if native_profile is not None:
                     from executor.native_prepare_profile import protected
                     if sha256(protected(native_profile, owner=self.db.stat().st_uid, maximum=16384)) != record.get("native_profile_sha256"):
@@ -214,13 +217,16 @@ class Consumer:
             fragment = strict_json(files["config_fragment.json"])
             if frozen and frozen["timeframe"] != fragment["timeframe"]:
                 raise ContractError("source_frozen_config_timeframe_mismatch")
-            run_id = "dry-" + sha256((digest + ":freqtrade2026.9:v1").encode())[:32]
+            from executor.native_prepare_profile import execution_run_id
+            if version=='2026.10' and native_profile is None:
+                raise ContractError('native_fixed_2026_10_profile_required')
+            run_id = execution_run_id(digest,version)
             profile_extra, profile_artifacts = {}, {}
             if native_profile is not None:
                 from executor.native_prepare_profile import prepare_profile
                 profile_extra, profile_artifacts = prepare_profile(native_profile,
                     owner=self.db.stat().st_uid, record={"run_id":run_id,"package_sha256":digest,
-                        "mode":"DRYRUN","freqtrade_version_required":"2026.9",
+                        "mode":"DRYRUN","freqtrade_version_required":version,
                         "expires_at":manifest["expires_at"],"pairs":fragment["pairs"]},
                     manifest=manifest, now=now)
             run = self.directory / digest
@@ -248,7 +254,7 @@ class Consumer:
                 "schema_version": 1, "package_sha256": digest,
                 "receipt_id": "package-" + digest, "producer_id": manifest["producer_id"],
                 "strategy_class": cls, "run_id": run_id, "mode": "DRYRUN",
-                "freqtrade_version_required": "2026.9", "expires_at": manifest["expires_at"],
+                "freqtrade_version_required": version, "expires_at": manifest["expires_at"],
                 "strategy_sha256": sha256(files["strategy.py"]),
                 "params_sha256": sha256(files["params.json"]), "params_mode": mode,
                 "config_sha256": sha256(conf), "leverage_max": fragment["leverage_max"],

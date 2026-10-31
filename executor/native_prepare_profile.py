@@ -42,13 +42,53 @@ def protected(path, *, owner, maximum):
     finally: os.close(fd)
 
 
+
+# No host path or image is supplied by the producer. Main freezes the exact
+# mount pairs in the protected profile after a real host preflight.
+def validate_execution_profile(profile):
+    from executor.account_native_client import OFFICIAL_FT10_ENGINE
+    need(type(profile) is dict and set(profile)=={'schema_version','engine','readonly_runtime_mounts'}
+         and type(profile['schema_version']) is int and profile['schema_version']==1
+         and profile['engine']==OFFICIAL_FT10_ENGINE,'native_fixed_2026_10_engine_required')
+    root=Path(OFFICIAL_FT10_ENGINE['rootfs'])
+    expected=[(src,dst) for src,dst in (
+        ('/usr/local','/usr/local'),('/usr/lib','/usr/lib'),('/usr/lib','/lib'),
+        ('/usr/lib/x86_64-linux-gnu','/lib64'),('/freqtrade','/freqtrade'),
+        ('/usr/share','/usr/share'))]
+    expected_mounts=[[str(root/src.lstrip('/')),dst] for src,dst in expected]
+    expected_mounts.append([str(root.parent/'official-site'),'/qf-official-site'])
+    need(profile['readonly_runtime_mounts']==expected_mounts,
+         'native_official_mount_boundary')
+    return profile
+
+def execution_run_id(digest,version):
+    need(version in ('2026.9','2026.10'),'native_engine_version_not_accepted')
+    return 'dry-'+sha256((digest+':freqtrade'+version+':v1').encode())[:32]
+
+def check_execution_binding(record):
+    version=record.get('freqtrade_version_required','2026.9')
+    need(version in ('2026.9','2026.10'),'native_engine_version_not_accepted')
+    if version=='2026.10':
+        profile=validate_execution_profile(record.get('execution_profile'))
+        need(record.get('run_id')==execution_run_id(record.get('package_sha256',''),'2026.10')
+             and record.get('execution_profile_sha256')==sha256(canonical(profile))
+             and record.get('native_account_adapter_status')==ADAPTER
+             and 'native_profile_sha256' in record and record.get('mode')=='DRYRUN'
+             and record.get('account_gate_scope',{}).get('environment')=='TEST'
+             and record.get('account_gate_scope',{}).get('execution_profile_sha256')==record['execution_profile_sha256'],
+             'native_official_execution_binding')
+    return version
+
+
 def prepare_profile(path, *, owner, record, manifest, now):
     """No HTTP request or producer field supplies this protected local path."""
     raw=protected(path,owner=owner,maximum=16384)
     cfg=strict_json(raw)
     required={'schema_version','environment','exchange','account_id','source_commit',
         'signal_ttl_seconds','daily_diagnostic','legacy_run_ids','support_directory','support_sha256'}
-    need(type(cfg) is dict and set(cfg) in (required,required|{'terminal_model_delete_v2'}),
+    version=record.get('freqtrade_version_required')
+    extra={'execution_profile'} if version=='2026.10' else set()
+    need(type(cfg) is dict and set(cfg) in (required|extra,required|extra|{'terminal_model_delete_v2'}),
          'native_profile_exact_fields')
     need('terminal_model_delete_v2' not in cfg or type(cfg['terminal_model_delete_v2']) is bool,
          'native_profile_model_delete_bool_required')
@@ -66,7 +106,8 @@ def prepare_profile(path, *, owner, record, manifest, now):
          and len(set(legacy))==len(legacy),
          'native_profile_legacy_scope_required')
     need(manifest.get('test') is True and record['mode']=='DRYRUN'
-         and record['freqtrade_version_required']=='2026.9', 'native_profile_TEST_package_required')
+         and version in ('2026.9','2026.10'), 'native_profile_TEST_package_required')
+    engine=validate_execution_profile(cfg['execution_profile']) if version=='2026.10' else None
     files={}
     scope={k:cfg[k] for k in ('environment','exchange','account_id','source_commit',
         'signal_ttl_seconds','legacy_run_ids')}
@@ -75,10 +116,14 @@ def prepare_profile(path, *, owner, record, manifest, now):
     scope.update(schema_version=1,run_id=record['run_id'],package_sha256=record['package_sha256'],
         max_order_notional='50',leverage='1',adapter_status=ADAPTER,live_enabled=False,
         entry_mode='DAILY' if cfg['daily_diagnostic'] else 'STRATEGY')
+    if engine is not None:
+        scope.update(freqtrade_version_required=version,execution_profile_sha256=sha256(canonical(engine)))
     files['account_gate_config.json']=canonical(scope)
     fields={'native_profile_sha256':sha256(raw),'account_gate_config_sha256':sha256(files['account_gate_config.json']),
             'account_gate_scope':scope,'native_account_adapter_status':ADAPTER,
             'account_execution_role':'OWNER_DAILY_DIAGNOSTIC' if cfg['daily_diagnostic'] else 'ORIGINAL_STRATEGY'}
+    if engine is not None:
+        fields.update(execution_profile=engine,execution_profile_sha256=scope['execution_profile_sha256'])
     need(type(cfg['support_sha256']) is dict and set(cfg['support_sha256'])==SUPPORT,
          'daily_fixed_support_manifest_required')
     root=Path(cfg['support_directory'])
@@ -108,6 +153,7 @@ def prepare_profile(path, *, owner, record, manifest, now):
 
 def check_profile(inp, record, *, owner):
     """All trusted derived bytes are bound to the original SQLite record."""
+    check_execution_binding(record)
     if 'native_profile_sha256' not in record: return
     need(record.get('native_account_adapter_status')==ADAPTER, 'native_adapter_candidate_status_changed')
     need(type(record.get('native_prepared_files')) is dict and 1<=len(record['native_prepared_files'])<=9,
@@ -124,6 +170,7 @@ def check_profile(inp, record, *, owner):
 
 
 def require_runtime_adapter(record):
+    check_execution_binding(record)
     if 'native_profile_sha256' in record:
         mode=record.get('account_gate_scope',{}).get('entry_mode')
         role_ok=(mode=='DAILY' and record.get('daily_execution_role')=='OWNER_DAILY_DIAGNOSTIC'

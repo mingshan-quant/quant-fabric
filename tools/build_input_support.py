@@ -19,6 +19,7 @@ SELECT = {'executor/freqtrade_supervisor.py':('_decimal','collect_native','publi
           'producer/contract_v1.py':('sha256','utc')}
 CONSUMER = 'executor/freqtrade_consumer.py'
 CURRENT_CONSUMER_SHA256 = '75802551c9c9241d2425d960da3d13179e0c6089c5047f0ca1f3c7a2560c1b64'
+FT10_CONSUMER_SHA256 = 'ba703448e6e774e1f54ee65bc5bc6c0db268b5e53e06e02c281f62f87fb51c63'
 FROZEN_CONSUMER = Path('tests/source_fixtures/r41/freqtrade_consumer_f5830a84.py')
 FROZEN_CONSUMER_COMMIT = 'f5830a8455138c43fc872052f38e6af210b17ec0'
 
@@ -36,12 +37,12 @@ def _function_source(raw,name):
 
 
 def consumer_source(source):
-    """Select the original function only for two complete, reviewed sources."""
+    """Select the original function only for the fixed complete sources."""
     current=Path(source)/CONSUMER;raw=_physical_bytes(current)
     digest=hashlib.sha256(raw).hexdigest()
     selected=current;selection='current_pinned'
     if digest!=PIN[CONSUMER]:
-        if digest!=CURRENT_CONSUMER_SHA256:
+        if digest not in (CURRENT_CONSUMER_SHA256,FT10_CONSUMER_SHA256):
             raise ValueError('pinned_source_changed:'+CONSUMER)
         selected=Path(source)/FROZEN_CONSUMER
         frozen=_physical_bytes(selected)

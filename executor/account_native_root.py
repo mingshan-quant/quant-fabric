@@ -7,7 +7,7 @@ from pathlib import Path
 from producer.contract_v1 import ContractError
 from executor.account_gate_v1 import AccountGate,POLICY,HELD,encoded,digest,stamp,utc,number
 from executor.account_native_client import (read_fixed,atomic,h,cancel_pair,
-    cancel_model_pair,unposted_model,MODEL_DELETE_SDK_FILES)
+    cancel_model_pair,unposted_model,MODEL_DELETE_SDK_FILES,model_sdk_files)
 from executor.freqtrade_supervisor import collect_native,risk_control
 
 
@@ -187,12 +187,15 @@ class NativeAccountRoot:
         need(h(proof['before'])==proof['before_sha256'] and h(proof['after'])==proof['after_sha256'],
              'account_original_model_delete_required' if model_v2 else 'account_cancel_zero_fill_original_required')
         if model_v2:
+            expected_sdk=model_sdk_files(r)
             loaded=read_fixed(item['state_path']/'loaded_runtime.json',self.uid)
             need(cfg.get('terminal_model_delete_v2') is True and cfg.get('environment')=='TEST'
-                 and r['mode']=='DRYRUN' and proof['sdk_sha256']==MODEL_DELETE_SDK_FILES
+                 and r['mode']=='DRYRUN' and proof['sdk_sha256']==expected_sdk
                  and proof['delete_route']=='FreqtradeBot.handle_cancel_enter/Trade.delete'
                  and proof['phase']=='BEFORE_ORIGINAL_DELETE'
-                 and loaded.get('model_delete_terminal_v2')=={'sdk_sha256':MODEL_DELETE_SDK_FILES}
+                 and loaded.get('model_delete_terminal_v2')=={'sdk_sha256':expected_sdk}
+                 and (r.get('freqtrade_version_required','2026.9')=='2026.9' or (loaded.get('freqtrade_version')=='2026.10'
+                      and loaded.get('execution_profile_sha256')==r['execution_profile_sha256']))
                  and loaded.get('account_gate_source_commit')==cfg['source_commit']
                  and loaded.get('run_id')==r['run_id'] and loaded.get('package_sha256')==r['package_sha256']
                  and proof['model_before']==proof['model_delete']
@@ -415,6 +418,8 @@ def _isolated_scope(record):
 
 def _isolated_target(record, old_scope):
     p=_isolated_source()
+    from executor.native_prepare_profile import execution_run_id,check_execution_binding
+    version=check_execution_binding(record)
     cfg=record.get('account_gate_scope', {})
     need(record.get('mode')=='DRYRUN' and record.get('account_execution_role')=='ORIGINAL_STRATEGY'
       and 'daily_config_sha256' not in record and cfg.get('entry_mode')=='STRATEGY'
@@ -427,7 +432,7 @@ def _isolated_target(record, old_scope):
       and re.fullmatch(r'[A-Za-z0-9_-]{1,80}',cfg['account_id'])
       and re.fullmatch(r'[0-9a-f]{40}',cfg.get('source_commit',''))
       and re.fullmatch(r'[0-9a-f]{64}',record.get('package_sha256',''))
-      and record.get('run_id')=='dry-'+p.sha((record['package_sha256']+':freqtrade2026.9:v1').encode())[:32]
+      and record.get('run_id')==execution_run_id(record['package_sha256'],version)
       and _isolated_scope(record)!=old_scope, 'isolated_distinct_prepared_TEST_scope_required')
     need(record.get('account_gate_config_sha256')==digest(cfg),'isolated_target_config_binding')
 
@@ -815,7 +820,9 @@ def _isolated_af5_fresh_guard(target,c):
 
 def _isolated_reference(consumer,record):
     p=_isolated_source();a=p.CONTROL/_ISOLATED_NAME;b=p.CONTROL/_ISOLATED_PIN_NAME
-    if not os.path.lexists(a) and not os.path.lexists(b):return None
+    if not os.path.lexists(a) and not os.path.lexists(b):
+        need(record.get('freqtrade_version_required')!='2026.10','ft10_forward_history_reference_required')
+        return None
     need(Path(consumer.directory)==p.BASE and Path(consumer.db)==p.BASE/'consumer.sqlite3'
       and os.geteuid()==0,'isolated_fixed_Root_consumer')
     p.root_tree(p.CONTROL)
