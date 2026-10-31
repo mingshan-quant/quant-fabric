@@ -1,9 +1,10 @@
-"""Local node preparation only: validate paths and produce a bounded launch/install plan.
-No scheduler, subprocess launch, pairing, credential access, state mutation or remote command API.
+"""Explicit local unsigned profile; the default interface only prepares node plans.
+Local execution uses the original Loop lock/job and runner process receipt protocols.
 """
 from pathlib import Path,PureWindowsPath
-import argparse,hashlib,json,os,re,subprocess,sys
+import argparse,hashlib,json,math,os,re,subprocess,sys
 FIELDS={'schema_version','node_id','platform','root','python','data_dir'}
+LOCAL_FIELDS=FIELDS|{'runtime_root','input_version'}
 LEGACY_SOURCE_DIRS=('producer/windows_runtime/producer/',)
 LEGACY_SOURCE_FILES=('producer/closed_jobs_v1.py', 'producer/cost_quote_units_v2.py', 'producer/cost_quote_window_v2.py', 'producer/l0_downstream_selector_v2.py', 'producer/l0_pair_selector_v1.py', 'producer/l0_refinement_v1.py', 'producer/l0_run_files_v1.py', 'producer/l0_vectorized_v1.py', 'producer/node_installation_v1.json', 'producer/node_runtime_v1.py', 'producer/windows_runtime/runner/research_item.py')
 SOURCE_DIRS=('core/producer/','core/dashboard/')
@@ -21,25 +22,33 @@ def load_node(path,*,require_paths=False):
   for k,x in rows:_need(k not in v,'duplicate_node_field');v[k]=x
   return v
  value=json.loads(path.read_bytes(),object_pairs_hook=pairs)
- _need(type(value)is dict and set(value)==FIELDS and type(value['schema_version'])is int and value['schema_version']==1,'node_schema')
+ _need(type(value)is dict and type(value.get('schema_version'))is int and value['schema_version']in(1,2)
+  and set(value)==(FIELDS if value['schema_version']==1 else LOCAL_FIELDS),'node_schema')
+ local=value['schema_version']==2
+ if local:_need(value['platform']=='darwin'and type(value['input_version'])is str and re.fullmatch('[0-9a-f]{64}',value['input_version']),'local_node_frozen_input')
  _need(type(value['node_id'])is str and re.fullmatch('[a-z0-9][a-z0-9-]{1,63}',value['node_id'])and value['platform']in('windows','linux','darwin'),'node_identity_shape')
- for k in ('root','python','data_dir'):
+ for k in ('root','python','data_dir')+ (('runtime_root',)if local else()):
   x=value[k];_need(type(x)is str and 0<len(x)<=1024 and '\0'not in x,'node_path_type')
   if value['platform']=='windows':_need(PureWindowsPath(x).is_absolute()and '..'not in PureWindowsPath(x).parts,'node_absolute_path')
   else:_need(Path(x).is_absolute()and '..'not in Path(x).parts and '\\'not in x,'node_absolute_path')
  if require_paths:
   expected='windows'if os.name=='nt'else'darwin'if sys.platform=='darwin'else'linux'
   _need(value['platform']==expected,'node_platform_not_this_host')
-  for k in ('root','data_dir','python'):
+  for k in (('root','python')if local else('root','data_dir','python')):
    p=Path(value[k]);_need(p.resolve(strict=True)==p and not p.is_symlink(),'node_physical_path')
    _need(p.is_file()if k=='python'else p.is_dir(),'node_path_missing')
-  cfg=Path(value['root'])/'config/qfthin_bt.json';_need(cfg.resolve(strict=True)==cfg and cfg.is_file()and cfg.stat().st_size<=50000,'node_research_config')
-  c=json.loads(cfg.read_bytes());_need(c.get('datadir')==value['data_dir'],'node_data_binding_not_overridden')
+  if not local:
+   cfg=Path(value['root'])/'config/qfthin_bt.json';_need(cfg.resolve(strict=True)==cfg and cfg.is_file()and cfg.stat().st_size<=50000,'node_research_config')
+   c=json.loads(cfg.read_bytes());_need(c.get('datadir')==value['data_dir'],'node_data_binding_not_overridden')
  return value
 
 def execution_plan(value):
  # The existing runner resolves its frozen per-job datadir from config; do not
  # inject a rejected task field or silently rewrite existing data identities.
+ if value['schema_version']==2:
+  return {'execution':'NOT_STARTED','required_entry':'--start-local-once; explicit --preregister-local for pre-outcome registration',
+   'host_staging_root':value['root'],'container_runtime_root':value['runtime_root'],'input_version':value['input_version'],
+   'engine_profile':LOCAL_ENGINE,'scope':'SINGLE_LOCAL_UNSIGNED; NO_HUB_SIGN_UPLOAD_LIVE'}
  root=value['root'];sep='\\'if value['platform']=='windows'else'/'
  loop=root.rstrip('/\\')+sep+'producer'+sep+'loop.py'
  return {'node_id':value['node_id'],'argv':[value['python'],'-B',loop,'--root',root,'--resident'],
@@ -75,9 +84,588 @@ def installation_plan(repo,commit):
  if not legacy:result['source_layout']='R51_CORE_CANDIDATE' if policy['schema_version']==2 else 'R53_CORE_SOURCE_CANDIDATE'
  return result
 
+LOCAL_IMAGE="freqtradeorg/freqtrade@sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
+# This backend's image ID is the OCI target manifest, not the config blob.
+LOCAL_EXECUTION_ID="sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
+LOCAL_ENGINE={"version":"2026.10","platform":"linux/arm64",
+ "manifest_digest":"sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c",
+ "config_digest":"sha256:2db48eaa849310f0b5d274882b0aa53eeb5e72eee4ec97e9c10131bdd14cfcf4",
+ "python":"3.14.10","numpy":"2.5.4","pandas":"3.0.6","psutil":"7.2.2","ccxt":"4.5.90",
+ "executable":"/usr/local/bin/python3.14","uid":1000,"gid":1000,"home":"/home/ftuser"}
+LOCAL_EXTRAS=("producer/__init__.py","producer/runtime_context_v1.py","producer/public_market_proxy_v1.py")
+
+
+def local_installation_plan(repo,commit,tag):
+ _need(type(tag)is str and re.fullmatch(r'r53-mini-[a-z0-9][a-z0-9.-]{0,90}',tag),'local_fixed_tag')
+ result=installation_plan(repo,commit)
+ _need(result['schema_version']==3,'local_current_core_required')
+ for name in LOCAL_EXTRAS:
+  raw=subprocess.check_output(['git','-C',str(repo),'--no-replace-objects','show',commit+':'+name],timeout=10)
+  _need(0<len(raw)<=100000,'local_optional_source_bound')
+  result['files'][name]={'git_path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+ for row in result['files'].values():
+  tree=subprocess.check_output(['git','-C',str(repo),'--no-replace-objects','ls-tree',commit,'--',row['git_path']],timeout=10).decode().split()
+  _need(tree[0]in('100644','100755'),'local_regular_source');row['mode']=tree[0]
+ result.update(source_tag=tag,engine_image=LOCAL_IMAGE,engine_profile=LOCAL_ENGINE,
+  scope='LOCAL_UNSIGNED_ONE_EXISTING_PLAN',installation='NOT_PERFORMED')
+ return result
+
+
+def _local_source_contract(root):
+ import stat
+ root=Path(root);_need(root.is_absolute()and root.resolve()==root,'local_resolved_root')
+ manifest=root/'NODE_SOURCE_MANIFEST.json';_need(manifest.resolve()==manifest and manifest.is_file()and not manifest.is_symlink(),'local_manifest_regular')
+ with manifest.open('rb')as f:raw=f.read(524289)
+ _need(0<len(raw)<=524288 and hashlib.sha256(raw).hexdigest()==os.environ.get('QF_NODE_SOURCE_MANIFEST_SHA256'),'local_manifest_pin')
+ value=json.loads(raw)
+ _need(value.get('source_commit')==os.environ.get('QF_NATIVE_SOURCE_COMMIT')and value.get('source_tag')==os.environ.get('QF_NATIVE_SOURCE_TAG')
+  and re.fullmatch(r'[0-9a-f]{40}',value.get('source_commit',''))and re.fullmatch(r'r53-mini-[a-z0-9][a-z0-9.-]{0,90}',value.get('source_tag',''))
+  and value.get('engine_image')==LOCAL_IMAGE and value.get('engine_profile')==LOCAL_ENGINE,'local_fixed_source_or_engine')
+ targets={n.removeprefix('core/')if n.startswith('core/')else'dashboard/PIPELINE.md'if n=='PIPELINE.md'else n for n in SOURCE_FILES}|set(LOCAL_EXTRAS)
+ _need(set(value.get('files',{}))==targets,'local_exact_source_set')
+ for folder in('producer','runner','dashboard'):
+  actual={p.relative_to(root).as_posix()for p in(root/folder).rglob('*')if p.is_file()or p.is_symlink()}
+  _need(actual=={n for n in targets if n.startswith(folder+'/')},'local_source_extra_or_missing_files')
+ for name,pin in value['files'].items():
+  _need(type(name)is str and not name.startswith('/')and '..'not in name.split('/')and '\\'not in name,'local_source_path')
+  path=root/name;_need(path.resolve()==path and path.is_file()and not path.is_symlink(),'local_source_regular')
+  st=path.stat()
+  with path.open('rb')as f:body=f.read(262145)
+  _need(0<len(body)<=262144 and len(body)==pin['bytes']and hashlib.sha256(body).hexdigest()==pin['sha256']
+   and pin['mode']==('100755'if st.st_mode&0o111 else'100644'),'local_source_bytes_mode')
+ return value
+
+
+def _inside_local_check(root):
+ _need(sys.platform=='linux'and sorted(p.name for p in Path('/sys/class/net').iterdir())==['lo'],'local_network_none_required')
+ _need(os.getuid()==1000 and os.getgid()==1000 and os.environ.get('HOME')==LOCAL_ENGINE['home']
+  and str(Path(sys.executable).resolve())==LOCAL_ENGINE['executable'],'local_vendor_identity')
+ _need(os.environ.get('QF_LOCAL_RESEARCH_ONLY')=='1'and os.environ.get('QF_RESEARCH_CONCURRENCY')=='1','local_single_unsigned_mode')
+ _need(sys.dont_write_bytecode and os.environ.get('PYTHONDONTWRITEBYTECODE')=='1'and sys.pycache_prefix==str(Path(root)/'tmp/fresh-pycache'),'local_empty_pycache_contract')
+ _need(not Path(sys.pycache_prefix).exists()or not any(Path(sys.pycache_prefix).rglob('*')),'local_empty_pycache_required')
+ return _local_source_contract(root)
+
+
+def local_backtest_config(context, *, cost2x=False):
+    """Only the frozen economic projection plus fixed offline execution paths."""
+    from producer import runtime_context_v1 as R
+    import public_market_proxy_v1 as Public
+    cfg=R.execution_config(context["config"])
+    if type(cost2x)is not bool:raise ValueError("local_cost2x_type")
+    fee=cfg["fee"]
+    cfg["fee"]=fee*2 if cost2x else fee
+    if not math.isfinite(cfg["fee"])or cfg["fee"]<0:raise ValueError("local_fee_finite")
+    cfg.update(datadir=context["config"]["datadir"],dataformat_ohlcv="json",dataformat_trades="json")
+    cfg["exchange"]["ccxt_config"]={"enableRateLimit":True,"options":{"fetchMarkets":{"types":["linear"]}},
+        "urls":{"api":{"fapiPublic":Public.ENDPOINT}}}
+    return cfg
+
+
+def exact_backtest_metrics(artifacts, invocation):
+    """Financial metrics come from the unique stage-private original ZIP."""
+    import math,zipfile
+    import supply_core as S
+    import research_item as Core
+    args,frozen = invocation["argv"],invocation["input_binding"]
+    def arg(name):
+        if args.count(name) != 1 or args.index(name)+1 >= len(args):raise ValueError("metrics_invocation_option")
+        return args[args.index(name)+1]
+    def pairs(rows):
+        result = {}
+        for key,value in rows:
+            if key in result:raise ValueError("metrics_duplicate_json_key")
+            result[key] = value
+        return result
+    def nonfinite(_):raise ValueError("metrics_nonfinite_json")
+    def document(raw):return json.loads(raw,object_pairs_hook=pairs,parse_constant=nonfinite)
+    if args[:3] != ["-m","freqtrade","backtesting"] or arg("--cache") != "none":
+        raise ValueError("metrics_requires_fresh_backtesting")
+    strategy,interval = arg("--strategy"),arg("--timerange")
+    directory = Path(arg("--backtest-directory")).resolve()
+    zipped = [a for a in artifacts if a["path"].endswith(".zip")]
+    if len(zipped) != 1:raise ValueError("metrics_unique_fresh_zip_required")
+    artifact = zipped[0];path = Path(artifact["path"])
+    if (path.is_symlink() or path.resolve().parent != directory or not path.is_file()
+            or path.stat().st_size != artifact["bytes"] or not 0 < path.stat().st_size <= 16_000_000
+            or Core.sha256_file(path) != artifact["sha256"]):raise ValueError("metrics_artifact_binding")
+    cfg_path = Path(arg("--config"));cfg_raw = cfg_path.read_bytes();cfg = document(cfg_raw)
+    if Core.sha256_bytes(cfg_raw) != invocation["execution_config_sha256"] or cfg.get("datadir") != arg("--datadir"):
+        raise ValueError("metrics_execution_config_binding")
+    for name,pin in frozen["data_sha256"].items():
+        source = Path(arg("--datadir"))/"futures"/name
+        if (Path(name).name != name or source.is_symlink() or Core.sha256_file(source) != pin):
+            raise ValueError("metrics_data_changed")
+    with zipfile.ZipFile(path) as archive:
+        members = archive.infolist();names = [i.filename for i in members]
+        if (not 1 <= len(members) <= 16 or len(set(names)) != len(names)
+                or sum(i.file_size for i in members) > 64_000_000
+                or any(i.is_dir() or i.flag_bits & 1 or i.file_size > 32_000_000
+                    or Path(i.filename).name != i.filename or "\\" in i.filename
+                    or (i.external_attr >> 16) & 0o170000 == 0o120000 for i in members)):
+            raise ValueError("metrics_zip_boundary")
+        documents = {n:document(archive.read(n)) for n in names if n.endswith(".json")}
+        reports = [n for n,v in documents.items() if type(v) is dict and type(v.get("strategy")) is dict]
+        configs = [n for n in names if n.endswith("_config.json")]
+        strategies = [n for n in names if n.endswith("_"+strategy+".py")]
+        if len(reports) != 1 or len(configs) != 1 or len(strategies) != 1:raise ValueError("metrics_zip_members")
+        parameters = [n for n in documents if n.endswith("_"+strategy+".json")]
+        if set(documents) != set(reports+configs+parameters) or len(parameters)>1:
+            raise ValueError("metrics_unknown_json_member")
+        # This literal D24 arm declares no parameter file/API/hyperopt override.
+        # 2026.10 may export a separate used-parameters JSON; it is not a report.
+        for name in parameters:
+            value=documents[name]
+            if (type(value) is not dict or value.get("strategy_name")!=strategy
+                    or value.get("params")!={} or type(value.get("ft_stratparam_v"))is not int
+                    or value["ft_stratparam_v"]!=1):raise ValueError("metrics_unfrozen_parameters")
+        report_raw,export_raw,source_raw = [archive.read(rows[0]) for rows in (reports,configs,strategies)]
+        if Core.sha256_bytes(source_raw) != frozen["strategy_sha256"]:raise ValueError("metrics_strategy_bytes")
+        report,exported = document(report_raw),document(export_raw)
+        if type(report) is not dict or type(report.get("strategy")) is not dict or set(report["strategy"]) != {strategy}:
+            raise ValueError("metrics_strategy_class")
+        result = report["strategy"][strategy]
+        if (type(result) is not dict or result.get("strategy_name") != strategy or result.get("timerange") != interval
+                or result.get("timeframe") != arg("--timeframe") or result.get("pairlist") != cfg["exchange"]["pair_whitelist"]):
+            raise ValueError("metrics_report_input_binding")
+        economics = ("fee","dry_run","stake_amount","dry_run_wallet","max_open_trades","trading_mode","margin_mode")
+        if type(exported) is not dict or cfg.get("dry_run") is not True or any(exported.get(k) != cfg.get(k) for k in economics):
+            raise ValueError("metrics_export_config_binding")
+        count,trades = result.get("total_trades"),result.get("trades")
+        if type(count) is not int or count < 0 or type(trades) is not list or len(trades) != count:
+            raise ValueError("metrics_trade_count")
+        values = {"trades":count,"Absolute profit":result.get("profit_total_abs"),"Profit factor":result.get("profit_factor"),
+            "Absolute drawdown":result.get("max_drawdown_abs"),"Total profit %":result.get("profit_total"),
+            "Starting balance":result.get("starting_balance"),"Final balance":result.get("final_balance")}
+        if any(type(v) not in (int,float) or not math.isfinite(v) for v in values.values()):raise ValueError("metrics_required_numeric")
+        values["Total profit %"] *= 100
+        return values,{"source":"EXACT_FRESH_BACKTEST_ZIP_V1","invocation_binding":S.digest(invocation),
+            "artifact":artifact,"report_member":reports[0],"report_sha256":Core.sha256_bytes(report_raw),
+            "strategy_sha256":Core.sha256_bytes(source_raw),"execution_config_sha256":Core.sha256_bytes(cfg_raw),
+            "export_config_sha256":Core.sha256_bytes(export_raw),
+            "parameter_files":{n:Core.sha256_bytes(archive.read(n))for n in parameters},
+            "input_binding":frozen,"timerange":interval}
+
+
+def _local_binding(job):
+ return {k:job[k]for k in('strategy_sha256','data_sha256','config_sha256','evaluation_sha256','input_version')}
+
+
+def _local_stages(job,core):
+ return [('main',job['timerange']),('cost2x',job['timerange'])]+[('wf'+str(i),v)for i,v in enumerate(core.split_timerange(job['timerange']),1)]
+
+
+def _local_artifacts(item,tag,rows):
+ import supply_core as S
+ directory=(Path(item)/'stages'/tag/'user_data/backtest_results').resolve()
+ _need(len(rows)<=8 and sum(a['bytes']for a in rows)<=32000000,'local_artifact_total_bound')
+ for a in rows:
+  p=Path(a['path']);_need(not p.is_symlink()and p.resolve().parent==directory and p.is_file()
+   and 0<p.stat().st_size<=16000000 and p.stat().st_size==a['bytes']and S.file_hash(p)==a['sha256'],'local_artifact_scope')
+
+
+def _stage_spec(root,job,execution,tag,interval):
+ import copy
+ import supply_core as S
+ root=Path(root);item=root/'items'/job['item'];stage=item/'stages'/tag
+ _need(tag in('main','cost2x','wf1','wf2'),'local_fixed_stage')
+ cfg=local_backtest_config(execution['context'],cost2x=tag=='cost2x')
+ config=item/'execution'/('config_cost2x.json'if tag=='cost2x'else'config.json')
+ binding=_local_binding(job)
+ binding['public_market_metadata_sha256']=execution['public_cache']['sha256']
+ args=['-m','freqtrade','backtesting','--config',str(config),'--datadir',cfg['datadir'],'--userdir',str(stage/'user_data'),
+  '--strategy-path',str(item/'execution/strategies'),'--strategy','QFThin'+job['param_id'],'--timeframe','1h',
+  '--timerange',interval,'--cache','none','--export','trades','--backtest-directory',str(stage/'user_data/backtest_results')]
+ data={'ROOT':str(stage),'PY':str(Path(sys.executable).resolve()),
+  'INPUT_BINDING':dict(copy.deepcopy(binding),attempt_id=job['attempt_id'],candidate_hash=job['candidate_hash'],stage_tag=tag)}
+ return {'schema':'R53_EXISTING_CORE_STAGE_V1','tag':tag,'attempt_id':job['attempt_id'],'candidate_hash':job['candidate_hash'],
+  'data_context':data,'core_invocation':{'argv':copy.deepcopy(args),'python':data['PY'],'input_binding':copy.deepcopy(data['INPUT_BINDING'])},
+  'validation_invocation':{'argv':copy.deepcopy(args),'input_binding':copy.deepcopy(binding),
+   'execution_config_sha256':hashlib.sha256(S.canonical(cfg)+b'\n').hexdigest()},'public_cache':copy.deepcopy(execution['public_cache']),'source_code_before':execution['loaded']}
+
+
+def _original_api_stage(root,job,execution,core,tag,interval):
+ import copy,resource
+ import supply_core as S
+ from producer import runtime_context_v1 as R
+ item=Path(root)/'items'/job['item'];stage=R.C._safe(root,'items/'+job['item']+'/stages/'+tag);stage.mkdir(parents=True,exist_ok=False)
+ artifacts=stage/'user_data/backtest_results';artifacts.mkdir(parents=True)
+ spec=_stage_spec(root,job,execution,tag,interval)
+ _need(R.loaded_execution(root,core)==spec['source_code_before'],'local_stage_source_changed')
+ intent=item/(tag+'.local_intent.json');S.exclusive(intent,S.canonical(spec)+b'\n')
+ prior={k:(hasattr(core,k),getattr(core,k,None))for k in('ROOT','PY','INPUT_BINDING')}
+ def running(path,receipt):
+  _need(Path(path)==item/(tag+'.execution.json')and receipt.get('status')=='RUNNING'
+   and receipt.get('binding')==S.digest(spec['core_invocation']),'local_original_callback_binding')
+  S.exclusive(item/(tag+'.local_running.json'),S.canonical({'attempt_id':job['attempt_id'],
+   'checkpoint_path':str(path),'receipt':copy.deepcopy(receipt)})+b'\n')
+ usage=resource.getrusage(resource.RUSAGE_CHILDREN)
+ try:
+  for key,value in spec['data_context'].items():setattr(core,key,copy.deepcopy(value))
+  original=core.run_freqtrade(copy.deepcopy(spec['core_invocation']['argv']),tag,str(item),on_running=running)
+ finally:
+  for key,(existed,value)in prior.items():
+   if existed:setattr(core,key,value)
+   else:delattr(core,key)
+  _need(R.loaded_execution(root,core)==spec['source_code_before'],'local_source_changed_after_data_scope')
+ after=resource.getrusage(resource.RUSAGE_CHILDREN)
+ checkpoint=item/(tag+'.execution.json');receipt=S.load(checkpoint)
+ _need(receipt.get('status')=='EXITED'and receipt.get('binding')==S.digest(spec['core_invocation'])
+  and receipt.get('result')==original,'local_original_exit_required')
+ row={'tag':tag,'interval':interval,'core_result':copy.deepcopy(original),'core_receipt_sha256':S.file_hash(checkpoint),
+  'intent_sha256':S.file_hash(intent),'cpu_seconds':after.ru_utime+after.ru_stime-usage.ru_utime-usage.ru_stime,
+  'cpu_source':'kernel waited children delta; one sequential core child','metrics':None}
+ for stream in('stdout','stderr'):
+  path=item/(tag+'.'+stream+'.txt');_need(path.stat().st_size<=16000000,'local_log_bound');row[stream+'_sha256']=S.file_hash(path)
+ rows=original.get('artifacts',[])
+ _local_artifacts(item,tag,rows)
+ if original['exit_code']==0 and not original['timed_out']and not original.get('resource_stop'):
+  row['metrics'],row['metrics_evidence']=exact_backtest_metrics(rows,spec['validation_invocation'])
+ return row
+
+
+def _check_local_result_engine(plan,record,observed):
+ # observed is separately measured by each caller using R.engine_metadata(),
+ # never accepted from a child's result or the old frozen rules.
+ _need(record.get('actual_engine')==observed
+  and record.get('engine_version')==plan['identity']['engine']==observed['freqtrade']=='2026.10',
+  'local_result_engine_binding')
+
+
+def _inside_worker(root,item):
+ import resource
+ _inside_local_check(root);root=Path(root)
+ import supply_core as S
+ import loop as L
+ from producer import runtime_context_v1 as R
+ job=next((j for j in S.jobs(root)if j.get('item')==item),None)
+ L._local_job_binding(root,job)
+ _need(job['attempt_id']==os.environ.get('QF_JOB_ATTEMPT')and job['status']in('STARTING','RESEARCHING'),'local_worker_attempt')
+ _,core=L._local_runtime(root)
+ with S.lock(root/'state/.core-research.lock',wait=False):
+  execution=R.runner_context(root,job,core);path=root/'items'/item/'result.json';directory=path.parent/'execution'
+  _need(not path.exists()and not directory.exists(),'local_existing_work_requires_reconciliation')
+  for limit,bound in((resource.RLIMIT_FSIZE,16000000),(resource.RLIMIT_CPU,400)):
+   _,hard=resource.getrlimit(limit);value=bound if hard<0 else min(bound,hard);resource.setrlimit(limit,(value,value))
+  for tag,name in((False,'config.json'),(True,'config_cost2x.json')):
+   S.exclusive(directory/name,S.canonical(local_backtest_config(execution['context'],cost2x=tag))+b'\n')
+  S.exclusive(directory/'strategies'/('qfthin_'+job['param_id'].lower()+'.py'),execution['plan']['strategy_source'].encode())
+  binding=_local_binding(job)
+  binding['public_market_metadata_sha256']=execution['public_cache']['sha256']
+  record={k:job[k]for k in('item','param_id','stage','timerange','candidate_hash','attempt_id','local_plan_id','continuing_plan_id')}
+  record.update(input_binding=binding,runtime=execution['loaded'],engine_version=execution['engine']['freqtrade'],
+   actual_engine=execution['engine'],public_cache=execution['public_cache'],
+   generated_at=S.now(),research_purpose='DEVELOPMENT_ONLY',first_discovery_countable=False,historical_dedup='UNKNOWN',
+   global_total_trials='UNKNOWN_NOT_RESET',economic_evidence='UNKNOWN',formal_qualification='NOT_EVALUATED',funding_evidence='UNKNOWN',runs=[])
+  _check_local_result_engine(execution['plan'],record,R.engine_metadata())
+  stages=_local_stages(job,core)
+  for tag,interval in stages:
+   row=_original_api_stage(root,job,execution,core,tag,interval);record['runs'].append(row)
+   if row['metrics']is None:
+    record.update(research_status='LOCAL_UNSIGNED_FAILED',completed_at=S.now());S.atomic(path,record);return 1
+   if tag=='main':record['economic_evidence']='INSUFFICIENT'if row['metrics']['trades']<30 else'NOT_FORMALLY_EVALUATED'
+  record.update(research_status='LOCAL_UNSIGNED_COMPLETE',completed_at=S.now(),
+   lookahead={'status':'UNKNOWN','reason':'L1_skip_extra_no_package'},recursive={'status':'UNKNOWN','reason':'L1_skip_extra_no_package'})
+  S.atomic(path,record);print('LOCAL_UNSIGNED_COMPLETE',item,job['attempt_id'],flush=True);return 0
+
+
+def validate_local_result(root,job):
+ import supply_core as S
+ import loop as L
+ from producer import runtime_context_v1 as R
+ L._local_job_binding(root,job);_,core=L._local_runtime(root)
+ path=Path(root)/'items'/job['item']/'result.json';record=S.load(path)
+ _need(record.get('research_purpose')=='DEVELOPMENT_ONLY'and record.get('first_discovery_countable')is False
+  and record.get('global_total_trials')=='UNKNOWN_NOT_RESET'and record.get('formal_qualification')=='NOT_EVALUATED'
+  and record.get('funding_evidence')=='UNKNOWN','local_result_scope')
+ plan=R.local_plan(root,S.state_locked(root))
+ _check_local_result_engine(plan,record,R.engine_metadata())
+ from public_market_proxy_v1 import FrozenPublicCache
+ cache=FrozenPublicCache(os.environ['QF_PUBLIC_CACHE_DIR'],Path(root)/'freeze/public_egress.json',
+  ledger_sha256=os.environ['QF_PUBLIC_CACHE_LEDGER_SHA256'],freeze_sha256=os.environ['QF_PUBLIC_FREEZE_SHA256'])
+ public={'sha256':cache.sha256,'bytes':len(cache.raw),'freeze_sha256':cache.freeze_sha256,'ledger_sha256':cache.ledger_sha256}
+ execution={'context':R.local_context(root,plan['binding']['input_version']),'plan':plan,'loaded':R.loaded_execution(root,core),
+  'public_cache':public}
+ binding=_local_binding(job)
+ binding['public_market_metadata_sha256']=plan['identity']['public_market_metadata_sha256']
+ _need(record.get('runtime')==execution['loaded']and record.get('attempt_id')==job['attempt_id']
+  and record.get('candidate_hash')==job['candidate_hash']and record.get('local_plan_id')==job['local_plan_id']
+  and record.get('input_binding')==binding and type(execution['public_cache'])is dict
+  and record.get('public_cache')==public
+  and execution['public_cache'].get('sha256')==binding['public_market_metadata_sha256']
+  and record.get('research_status')in('LOCAL_UNSIGNED_COMPLETE','LOCAL_UNSIGNED_FAILED'),'local_result_identity')
+ stages=_local_stages(job,core)
+ runs=record.get('runs',[]);_need(1<=len(runs)<=4 and (record['research_status']!='LOCAL_UNSIGNED_COMPLETE'or len(runs)==4),'local_result_stage_count')
+ for row,(tag,interval)in zip(runs,stages):
+  expected=_stage_spec(root,job,execution,tag,interval);item=path.parent
+  intent=item/(tag+'.local_intent.json');checkpoint=item/(tag+'.execution.json')
+  _need(row.get('tag')==tag and row.get('interval')==interval and S.load(intent)==expected
+   and S.file_hash(intent)==row['intent_sha256']and S.file_hash(checkpoint)==row['core_receipt_sha256'],'local_stage_original_pins')
+  receipt=S.load(checkpoint);original=row['core_result']
+  _need(receipt.get('status')=='EXITED'and receipt.get('binding')==S.digest(expected['core_invocation'])and receipt.get('result')==original,'local_stage_exit_binding')
+  for stream in('stdout','stderr'):_need(S.file_hash(item/(tag+'.'+stream+'.txt'))==row[stream+'_sha256'],'local_stage_log_changed')
+  _local_artifacts(item,tag,original['artifacts'])
+  if row['metrics']is not None:
+   metrics,evidence=exact_backtest_metrics(original['artifacts'],expected['validation_invocation'])
+   _need(metrics==row['metrics']and evidence==row['metrics_evidence'],'local_stage_zip_changed')
+  else:_need(record['research_status']=='LOCAL_UNSIGNED_FAILED','local_complete_without_metrics')
+ m=runs[0]['metrics'];economic='UNKNOWN'if m is None else'INSUFFICIENT'if m['trades']<30 else'NOT_FORMALLY_EVALUATED'
+ _need(record.get('economic_evidence')==economic,'local_result_economic_evidence')
+ return record
+
+
+def _inside_cache(root):
+ import time
+ _inside_local_check(root)
+ import public_market_proxy_v1 as P
+ class LoggedHandler(P.Handler):
+  def log_request(self,code='-',size='-'):
+   print(json.dumps({'event':'PUBLIC_CACHE_ACCESS','at_epoch':time.time(),'status':str(code),'size':str(size)},sort_keys=True),flush=True)
+ cache=P.FrozenPublicCache(Path(root)/'public-cache',Path(root)/'freeze/public_egress.json',
+  ledger_sha256=os.environ['QF_PUBLIC_CACHE_LEDGER_SHA256'],freeze_sha256=os.environ['QF_PUBLIC_FREEZE_SHA256'])
+ server=P.Server(('127.0.0.1',8080),cache);server.RequestHandlerClass=LoggedHandler
+ print(json.dumps({'state':'CACHE_READY','pid':os.getpid(),'metadata_sha256':cache.sha256},sort_keys=True),flush=True)
+ server.serve_forever()
+
+
+def _inside_local_once(root):
+ import time,importlib,http.client,socket
+ _inside_local_check(root);root=Path(root);record=Path(os.environ['QF_LOCAL_RUN_RECORD'])
+ _need(record.resolve()==record and record.is_relative_to(root/'records/local-runs'),'local_persistent_run_record')
+ record.mkdir(mode=0o700,parents=True,exist_ok=False)
+ from producer import runtime_context_v1 as R
+ import research_item as core
+ code=R.loaded_execution(root,core);metadata=R.engine_metadata();paths={}
+ version=os.environ.get('QF_LOCAL_INPUT_VERSION','')
+ _need(re.fullmatch('[0-9a-f]{64}',version),'local_explicit_frozen_input')
+ R.local_context(root,version)  # Read-only full input/config checks before registration.
+ if os.environ.get('QF_PREREGISTER_LOCAL')!='1':
+  plan=R.local_plan(root,R.S.state_locked(root))
+  _need(plan is not None and plan['binding']['input_version']==version,'local_predeclared_input_required')
+ for name in('freqtrade','numpy','pandas','psutil'):
+  module=importlib.import_module(name);path=Path(module.__file__).resolve();paths[name]=str(path)
+  _need(str(path)=='/freqtrade/freqtrade/__init__.py'if name=='freqtrade'else str(path).startswith('/home/ftuser/.local/lib/python3.14/site-packages/'),'local_actual_vendor_module_path')
+ preflight={'state':'SOURCE_AND_VENDOR_PREFLIGHT','uid':os.getuid(),'HOME':os.environ.get('HOME'),'executable':sys.executable,
+  'prefix':sys.prefix,'sys_path':sys.path,'modules':paths,'metadata':metadata,'source_code':code,'engine_profile':LOCAL_ENGINE,'new_job_reserved_by_preflight':False}
+ (record/'preflight.json').write_text(json.dumps(preflight,sort_keys=True,indent=2)+'\n')
+ cacheout=record/'cache.stdout';cacheerr=record/'cache.stderr';loopout=record/'loop.stdout';looperr=record/'loop.stderr'
+ with cacheout.open('xb')as co,cacheerr.open('xb')as ce,loopout.open('xb')as lo,looperr.open('xb')as le:
+  cache=subprocess.Popen([sys.executable,'-B',str(Path(__file__).resolve()),'--inside-cache','--root',str(root)],stdout=co,stderr=ce,env=dict(os.environ),cwd=root)
+  loop=None
+  try:
+   deadline=time.monotonic()+5
+   while True:
+    if cache.poll()is not None:raise RuntimeError('local_cache_child_exited')
+    if cacheout.stat().st_size>4096:raise RuntimeError('local_cache_ready_bound')
+    first=cacheout.read_bytes()
+    if b'\n'in first:
+     ready=json.loads(first.split(b'\n',1)[0]);_need(ready.get('state')=='CACHE_READY'and ready.get('pid')==cache.pid,'local_cache_ready_identity');break
+    if time.monotonic()>deadline:raise TimeoutError('local_cache_ready_timeout')
+    time.sleep(.05)
+   resolved={row[4][0]for row in socket.getaddrinfo('qf-public-egress',8080,type=socket.SOCK_STREAM)}
+   _need(resolved=={'127.0.0.1'},'local_cache_loopback_alias')
+   connection=http.client.HTTPConnection('qf-public-egress',8080,timeout=3)
+   try:
+    connection.request('GET','/https://fapi.binance.com/fapi/v1/exchangeInfo');response=connection.getresponse();body=response.read(8000001)
+    _need(response.status==200 and len(body)<=8000000 and hashlib.sha256(body).hexdigest()==os.environ['QF_PUBLIC_METADATA_SHA256'],'local_actual_cache_response')
+   finally:connection.close()
+   (record/'namespace-cache-preflight.json').write_text(json.dumps({'status':200,'body_bytes':len(body),'body_sha256':hashlib.sha256(body).hexdigest(),
+    'alias_ips':sorted(resolved),'network_interfaces':['lo'],'new_job_reserved_by_preflight':False},sort_keys=True,indent=2)+'\n')
+   if os.environ.get('QF_PREREGISTER_LOCAL')=='1':
+    registration=R.preregister_local(root,version)
+    with(record/'preregistration.json').open('x')as out:json.dump(registration,out,sort_keys=True);out.write('\n')
+   argv=[sys.executable,'-B',str(root/'producer/loop.py'),'--root',str(root),'--local-once']
+   loop=subprocess.Popen(argv,cwd=root,env=dict(os.environ),stdout=lo,stderr=le)
+   print(json.dumps({'state':'LOCAL_STARTER','pid':os.getpid(),'uid':os.getuid(),'cache_pid':cache.pid,'loop_pid':loop.pid,'loop_argv':argv},sort_keys=True),flush=True)
+   deadline=time.monotonic()+1250
+   while loop.poll()is None:
+    if cache.poll()is not None or time.monotonic()>deadline or any(p.stat().st_size>16000000 for p in(cacheout,cacheerr,loopout,looperr)):
+     loop.terminate();raise RuntimeError('local_child_unknown_preserve_attempt')
+    time.sleep(.25)
+   return loop.wait()
+  finally:
+   # The container PID 1 exiting also ends its children. Preserve an unknown
+   # attempt; never start another child to compensate for a failed observer.
+   if loop is not None and loop.poll()is None:
+    loop.terminate()
+    try:loop.wait(timeout=3)
+    except subprocess.TimeoutExpired:loop.kill();loop.wait()
+   cache.terminate()
+   try:cache.wait(timeout=3)
+   except subprocess.TimeoutExpired:cache.kill();cache.wait()
+
+
+def _host_snapshot(root,manifest,evidence,*,input_version=None):
+ """Bounded regular-only ingress. Preserve every selected original byte.
+
+ No key/account directories, dotfiles, links, executables or arbitrary root
+ files enter either volume. Mutable originals stay in one persistent volume.
+ """
+ import stat,tarfile,io
+ root=Path(root);entries={};total=0
+ def add(name):
+  nonlocal total
+  if name in entries:return
+  path=root/name
+  _need(path.resolve()==path and not path.is_symlink(),'local_ingress_physical_path')
+  info=path.lstat()
+  _need(stat.S_ISREG(info.st_mode)and info.st_nlink==1 and 0<=info.st_size<=64000000,'local_ingress_regular_bound')
+  parts=Path(name).parts
+  oldlock=re.fullmatch(r'items/[1-9][0-9]*/\.research\.lock',name)is not None
+  oldlatest=re.fullmatch(r'items/[1-9][0-9]*/stages/(main|cost2x|wf1|wf2)/artifacts/\.last_result\.json',name)is not None
+  _need(not any(p.startswith('.')and not(oldlock or oldlatest or p.startswith('.core-')and p.endswith('.lock'))
+   or re.search(r'(?i)(private|credential|token|secret|\.pem$|\.key$)',p)for p in parts),'local_ingress_no_secret_path')
+  with path.open('rb')as stream:raw=stream.read(64000001)
+  after=path.stat()
+  _need(len(raw)==info.st_size and (info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns)==(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns),'local_ingress_changed')
+  _need(not oldlock or raw in(b'',b'0'),'local_original_item_lock_shape')
+  _need(not oldlatest or len(raw)<=4096,'local_original_latest_bound')
+  total+=len(raw);_need(total<=768000000 and len(entries)<10000,'local_ingress_total_bound')
+  entries[name]=(raw,'100755'if info.st_mode&0o111 else'100644')
+ for name in sorted(manifest['files']):add(name)
+ add('NODE_SOURCE_MANIFEST.json')
+ add('state/continuation.json');state=json.loads(entries['state/continuation.json'][0])
+ pointer=state.get('local_development');version=input_version
+ if pointer is not None:
+  relative=pointer.get('manifest','')
+  _need(type(relative)is str and re.fullmatch(r'freeze/continuing/[0-9a-f]{64}\.json',relative),'local_ingress_frozen_plan')
+  add(relative);plan_raw=entries[relative][0]
+  _need(hashlib.sha256(plan_raw).hexdigest()==pointer.get('manifest_sha256'),'local_ingress_plan_pin')
+  plan=json.loads(plan_raw);bound=plan.get('binding',{}).get('input_version')
+  _need(version is None or version==bound,'local_ingress_existing_plan_input');version=bound
+ _need(type(version)is str and re.fullmatch('[0-9a-f]{64}',version),'local_ingress_frozen_input')
+ add('public-data/public_metadata/exchangeInfo.json');add('public-cache/exchangeInfo.json');add('public-cache/ledger.json')
+ for folder in('data/input_versions/'+version,'state','records','items','strategies','freeze'):
+  base=root/folder;_need(base.is_dir()and base.resolve()==base,'local_ingress_required_directory')
+  for path in sorted(base.rglob('*')):
+   name=path.relative_to(root).as_posix()
+   if name=='records/local-runs'or name.startswith('records/local-runs/'):continue
+   _need(not path.is_symlink(),'local_ingress_no_links')
+   if path.is_dir():continue
+   _need(path.suffix in('.json','.jsonl','.py','.txt','.stdout','.stderr','.log','.zip','.feather','.pkl','.lock'),'local_ingress_file_type')
+   add(name)
+ for name,pin in manifest['files'].items():
+  raw,mode=entries[name]
+  _need(len(raw)==pin['bytes']and hashlib.sha256(raw).hexdigest()==pin['sha256']and mode==pin['mode'],'local_ingress_source_changed')
+ inventory={name:{'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'mode':mode}for name,(raw,mode)in entries.items()}
+ for kind in('source','data'):
+  selected={name:value for name,value in entries.items()if (name.split('/')[0]in('state','records','items','strategies','freeze'))==(kind=='data')}
+  dirs={'runtime','runtime/tmp'}|{'runtime/'+n for n in('state','records','items','strategies','freeze')}
+  for name in selected:
+   parent=Path('runtime')/name
+   dirs.update(p.as_posix()for p in parent.parents if p.as_posix()!='.')
+  with tarfile.open(evidence/(kind+'.tar'),'w',format=tarfile.USTAR_FORMAT)as archive:
+   for name in sorted(dirs,key=lambda x:(x.count('/'),x)):
+    info=tarfile.TarInfo(name);info.type=tarfile.DIRTYPE;info.mode=0o700;info.uid=info.gid=1000;archive.addfile(info)
+   for name,(raw,mode)in sorted(selected.items()):
+    info=tarfile.TarInfo('runtime/'+name);info.size=len(raw);info.mode=0o700 if mode=='100755'else 0o600;info.uid=info.gid=1000;archive.addfile(info,io.BytesIO(raw))
+ (evidence/'ingress-inventory.json').write_text(json.dumps(inventory,sort_keys=True,indent=2)+'\n')
+ return inventory
+
+
+def _host_command(evidence,label,args,*,stdin=None,timeout=30):
+ import time
+ argv=['docker','--context','colima-quant-fabric']+args
+ start=time.monotonic_ns()
+ with(evidence/(label+'.stdout')).open('xb')as out,(evidence/(label+'.stderr')).open('xb')as err:
+  result=subprocess.run(argv,stdin=stdin,stdout=out,stderr=err,timeout=timeout)
+ (evidence/(label+'.json')).write_text(json.dumps({'argv':argv,'rc':result.returncode,'elapsed_ns':time.monotonic_ns()-start},sort_keys=True,indent=2)+'\n')
+ return result.returncode
+
+
+def start_local_once(node,evidence,*,preregister=False):
+ """Explicit one-shot Host adoption; Docker volumes outlive every observer.
+
+ Existing volume/pointer/container means inspect, never overwrite or reseed.
+ This interface does not implement daemon adoption or autonomous new plans.
+ """
+ root=Path(node['root']);evidence=Path(evidence)
+ _need(sys.platform=='darwin'and os.getuid()>0,'local_unprivileged_macos_host')
+ _need(node.get('schema_version')==2 and type(preregister)is bool and node.get('platform')=='darwin'
+  and Path(node.get('python','')).resolve()==Path(sys.executable).resolve(),'local_host_launcher_profile')
+ runtime=Path(node['runtime_root'])
+ _need(runtime.is_absolute()and '..'not in runtime.parts and (runtime==Path('/qf/runtime')or str(runtime).startswith('/Users/'))
+  and ','not in str(runtime),'local_runtime_root_scope')
+ _need(root.resolve()==root and ','not in str(root),'local_host_root')
+ _need(evidence.is_absolute()and evidence.resolve()==evidence and evidence.is_relative_to(root/'records/local-runs'),'local_owned_run_record')
+ value=_local_source_contract(root)
+ evidence.mkdir(mode=0o700,parents=True,exist_ok=False)
+ pointer=root/'records/local-runs/HOST_VOLUME_POINTER.json'
+ identity=hashlib.sha256(str(root).encode()).hexdigest()[:20]
+ names={'source':'qf-r55-'+identity+'-source','data':'qf-r55-'+identity+'-data'}
+ # Freeze the one authoritative volume namespace before any Docker mutation.
+ # Crash or any unknown result leaves this pointer for explicit inspection.
+ with pointer.open('x')as out:json.dump({'host_root':str(root),'runtime_root':str(runtime),'volumes':names,'source_commit':value['source_commit'],'manifest_sha256':os.environ['QF_NODE_SOURCE_MANIFEST_SHA256'],'evidence':str(evidence),'input_version':node['input_version'],'explicit_preregister':preregister},out,sort_keys=True);out.write('\n');out.flush();os.fsync(out.fileno())
+ for kind,name in names.items():
+  rc=_host_command(evidence,'prior-'+kind,['volume','inspect',name])
+  _need(rc!=0 and b'no such volume'in(evidence/('prior-'+kind+'.stderr')).read_bytes().lower(),'local_existing_or_unknown_volume_inspect')
+ _need(_host_command(evidence,'image',['image','inspect',LOCAL_EXECUTION_ID])==0,'local_fixed_image_missing')
+ info=json.loads((evidence/'image.stdout').read_bytes())[0]
+ _need(info['Id']==LOCAL_EXECUTION_ID and info['Descriptor']['digest']==LOCAL_EXECUTION_ID and info['Architecture']=='arm64'and info['Os']=='linux'
+  and info['Config']['User']=='ftuser'and info['Config']['Entrypoint']==['freqtrade'],'local_fixed_image_identity')
+ inventory=_host_snapshot(root,value,evidence,input_version=node['input_version'])
+ configs=[n for n in inventory if re.fullmatch(r'data/input_versions/[0-9a-f]{64}/config.json',n)]
+ _need(len(configs)==1 and node.get('data_dir')==str((runtime/configs[0]).parent),'local_node_selected_frozen_input')
+ for kind,name in names.items():
+  _need(_host_command(evidence,'create-volume-'+kind,['volume','create','--label','quant-fabric.scope=R55_LOCAL_UNSIGNED',name])==0,'local_volume_create_unknown')
+  _need(_host_command(evidence,'init-'+kind,['create','--pull=never','--network','none','--read-only','--mount','type=volume,src='+name+',dst=/init','--entrypoint',LOCAL_ENGINE['executable'],LOCAL_EXECUTION_ID,'-B','-c','pass'])==0,'local_initializer_create_unknown')
+  cid=(evidence/('init-'+kind+'.stdout')).read_text().strip();_need(re.fullmatch('[0-9a-f]{64}',cid),'local_init_container_identity')
+  with(evidence/(kind+'.tar')).open('rb')as raw:
+   _need(_host_command(evidence,'seed-'+kind,['cp','-a','-',cid+':/init'],stdin=raw,timeout=120)==0,'local_seed_unknown_no_retry')
+  _need(_host_command(evidence,'remove-initializer-'+kind,['rm',cid])==0,'local_initializer_cleanup_unknown')
+ env={'QF_LOCAL_RESEARCH_ONLY':'1','QF_RESEARCH_CONCURRENCY':'1','QF_THIN_ROOT':str(runtime),'QF_THIN_PYTHON':LOCAL_ENGINE['executable'],
+  'QF_NATIVE_SOURCE_COMMIT':value['source_commit'],'QF_NATIVE_SOURCE_TAG':value['source_tag'],'QF_NODE_SOURCE_MANIFEST_SHA256':os.environ['QF_NODE_SOURCE_MANIFEST_SHA256'],
+  'QF_NATIVE_ENGINE_IMAGE':LOCAL_IMAGE,'QF_PUBLIC_CACHE_DIR':str(runtime/'public-cache'),'QF_THIN_DATA_DIR':str(runtime/'public-data'),
+  'QF_CACHE_ONLY_INTERNAL_NETWORK':'1','QF_LOCAL_RUN_RECORD':str(runtime/evidence.relative_to(root)),'HOME':LOCAL_ENGINE['home'],'TMPDIR':str(runtime/'tmp'),
+  'QF_LOCAL_INPUT_VERSION':node['input_version'],'QF_PREREGISTER_LOCAL':'1'if preregister else'0',
+  'PYTHONDONTWRITEBYTECODE':'1','PYTHONPYCACHEPREFIX':str(runtime/'tmp/fresh-pycache'),'MPLCONFIGDIR':str(runtime/'tmp/mpl')}
+ for key in('QF_PUBLIC_METADATA_SHA256','QF_PUBLIC_CACHE_LEDGER_SHA256','QF_PUBLIC_FREEZE_SHA256'):
+  _need(re.fullmatch(r'[0-9a-f]{64}',os.environ.get(key,''))is not None,'local_public_input_pins');env[key]=os.environ[key]
+ args=['create','--pull=never','--network','none','--add-host','qf-public-egress:127.0.0.1','--read-only','--cap-drop','ALL',
+  '--security-opt','no-new-privileges','--pids-limit','128','--memory','4g','--cpus','2','--user','1000:1000','--workdir',str(runtime),
+  '--mount','type=volume,src='+names['source']+',dst='+str(runtime)+',volume-subpath=runtime,readonly']
+ for folder in('state','records','items','strategies','freeze'):
+  args+=['--mount','type=volume,src='+names['data']+',dst='+str(runtime/folder)+',volume-subpath=runtime/'+folder]
+ args+=['--tmpfs',str(runtime/'tmp')+':rw,nosuid,nodev,noexec,size=64m,mode=0700,uid=1000,gid=1000']
+ for key,val in sorted(env.items()):args+=['--env',key+'='+val]
+ args+=['--entrypoint',LOCAL_ENGINE['executable'],LOCAL_EXECUTION_ID,'-B',str(runtime/'producer/node_runtime_v1.py'),'--inside-local-once','--root',str(runtime)]
+ _need(_host_command(evidence,'create',args)==0,'local_container_create_unknown')
+ cid=(evidence/'create.stdout').read_text().strip();_need(re.fullmatch('[0-9a-f]{64}',cid),'local_container_identity')
+ (evidence/'container.id').write_text(cid+'\n')
+ _need(_host_command(evidence,'before-start',['inspect',cid])==0,'local_container_inspect_unknown')
+ observed=json.loads((evidence/'before-start.stdout').read_bytes())[0];config=observed['HostConfig']
+ mounts={m['Destination']:(m['Name'],m['RW'])for m in observed['Mounts']}
+ expected={str(runtime):(names['source'],False)}
+ expected.update({str(runtime/folder):(names['data'],True)for folder in('state','records','items','strategies','freeze')})
+ _need(config['NetworkMode']=='none'and not config['PortBindings']and observed['Image']==LOCAL_EXECUTION_ID and config['ReadonlyRootfs']
+  and not config['Privileged']and 'ALL'in config['CapDrop']and observed['Config']['User']=='1000:1000'
+  and all(m['Type']=='volume'for m in observed['Mounts'])and mounts==expected,'local_actual_container_boundary')
+ _need(_host_command(evidence,'start',['start',cid])==0,'local_start_unknown_do_not_repeat')
+ _need(_host_command(evidence,'wait',['wait',cid],timeout=1300)==0,'local_wait_unknown_do_not_repeat')
+ _need(_host_command(evidence,'logs',['logs','--timestamps',cid])==0,'local_logs_unknown')
+ _need(_host_command(evidence,'after-exit',['inspect',cid])==0,'local_exit_inspect_unknown')
+ observed=json.loads((evidence/'after-exit.stdout').read_bytes())[0]
+ _need(observed['State']['Status']=='exited'and not observed['State']['Running'],'local_container_exit_unknown')
+ for folder in('state','records','items','strategies','freeze'):
+  _need(_host_command(evidence,'readback-'+folder,['cp',cid+':'+str(runtime/folder),'-'],timeout=120)==0,'local_readback_unknown')
+ result={'container_id':cid,'container_state':observed['State'],'volumes':names,'engine_profile':LOCAL_ENGINE,
+  'initial_inventory_sha256':hashlib.sha256((evidence/'ingress-inventory.json').read_bytes()).hexdigest(),
+  'research_success':'READ_ORIGINAL_RESULT_REQUIRED','host_state_not_reseeded':True,'next_action':'INSPECT_PERSISTENT_VOLUME; NEVER_REPEAT_SEED'}
+ (evidence/'exit.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+ return observed['State']['ExitCode']
+
+
 def main():
- a=argparse.ArgumentParser();a.add_argument('--node-config',type=Path,required=True);a.add_argument('--source-root',type=Path);a.add_argument('--source-commit');a.add_argument('--check-paths',action='store_true');v=a.parse_args()
+ if any(x in sys.argv for x in('--inside-local-once','--inside-cache','--inside-worker')):
+  a=argparse.ArgumentParser();a.add_argument('--root',required=True);a.add_argument('--item');g=a.add_mutually_exclusive_group(required=True)
+  for name in('--inside-local-once','--inside-cache','--inside-worker'):g.add_argument(name,action='store_true')
+  v=a.parse_args();_inside_local_check(v.root);sys.path[:0]=[v.root,str(Path(v.root)/'producer'),str(Path(v.root)/'runner')]
+  return _inside_cache(v.root)if v.inside_cache else _inside_worker(v.root,v.item)if v.inside_worker else _inside_local_once(v.root)
+ a=argparse.ArgumentParser();a.add_argument('--node-config',type=Path,required=True);a.add_argument('--source-root',type=Path);a.add_argument('--source-commit');a.add_argument('--check-paths',action='store_true');a.add_argument('--local-source-tag');a.add_argument('--start-local-once',type=Path);a.add_argument('--preregister-local',action='store_true');v=a.parse_args()
  node=load_node(v.node_config,require_paths=v.check_paths);out={'node':node,'launch_plan':execution_plan(node),'actual_core_started':False,'actual_node_accepted':False}
- if v.source_root is not None:_need(v.source_commit is not None,'node_source_commit_required');out['installation_plan']=installation_plan(v.source_root,v.source_commit)
+ # The local profile consumes its bound I.resolve input, never the legacy
+ # Windows/default config path checked by --check-paths.
+ if v.start_local_once is not None:return start_local_once(node,v.start_local_once,preregister=v.preregister_local)
+ _need(not v.preregister_local,'local_registration_requires_explicit_host_entry')
+ if v.source_root is not None:_need(v.source_commit is not None,'node_source_commit_required');out['installation_plan']=local_installation_plan(v.source_root,v.source_commit,v.local_source_tag)if v.local_source_tag else installation_plan(v.source_root,v.source_commit)
  print(json.dumps(out,sort_keys=True));return 0
 if __name__=='__main__':raise SystemExit(main())
