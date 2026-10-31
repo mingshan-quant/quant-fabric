@@ -21,7 +21,9 @@ from producer.contract_v1 import (ContractError, FILES, HEX64, IDENTIFIER, canon
     identity_hash, sha256, strict_json, validate_manifest, validate_summary, verify)
 from producer.summary_v2 import ensure_summary_v2_tables, receive_summary_v2, validate_summary_v2
 from executor.rejected_retention_v1 import ensure_retention_table, retention_usage
-from executor.research_result_v1 import ensure_tables as ensure_result_tables, receive as receive_result
+from executor.research_result_v1 import (ensure_tables as ensure_result_tables,
+    receive as receive_result, Capacity as ResultCapacity, LEGACY_CAPACITY,
+    check_retained_write)
 
 MAX_UPLOAD = 2_000_000
 MAX_STORED_PACKAGES = 32
@@ -152,7 +154,12 @@ class _ClosingConnection(sqlite3.Connection):
 
 
 class Intake:
-    def __init__(self, directory: Path):
+    def __init__(self, directory: Path, *, research_result_capacity=LEGACY_CAPACITY):
+        if (research_result_capacity is not LEGACY_CAPACITY
+                and research_result_capacity is not None
+                and not isinstance(research_result_capacity, ResultCapacity)):
+            raise ContractError('research_result_capacity_policy')
+        self.research_result_capacity = research_result_capacity
         self.directory = Path(directory)
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         if self.directory.is_symlink() or self.directory.resolve() != self.directory.absolute():
@@ -183,6 +190,16 @@ class Intake:
         # Main installs this only after all deployed archive readers are compatible.
         # No request body or producer identity can enable a retention writer.
         self.turnover_policy = None
+
+    def retained_limit(self):
+        if self.research_result_capacity is LEGACY_CAPACITY:
+            return MAX_STORED_ARCHIVE_BYTES
+        if not isinstance(self.research_result_capacity, ResultCapacity):
+            raise ContractError('research_result_capacity_policy_required')
+        return self.research_result_capacity.full_retained_bytes
+
+    def reserve_retained_write(self, c, usage, added_bytes):
+        check_retained_write(c, self.research_result_capacity, usage, added_bytes)
 
     def enable_turnover(self, *, consumer_directory, consumer_inventory_sha256, selection_files,
                         selection_writer_inventory=None, selection_writer_inventory_sha256=None):
@@ -287,9 +304,10 @@ class Intake:
                         "reason": old[1], "checks": json.loads(old[2]), "duplicate": True}
             usage = retention_usage(c)
             count, size = usage["active_packages"], usage["total_retained_bytes"]
+            self.reserve_retained_write(c, usage, len(raw))
             if count >= MAX_STORED_PACKAGES and (turnover is not None or defer_turnover):
                 space = os.statvfs(self.directory)
-                if (size + len(raw) > MAX_STORED_ARCHIVE_BYTES
+                if (size + len(raw) > self.retained_limit()
                         or space.f_bavail * space.f_frsize - 2 * len(raw) < MIN_FREE_BYTES):
                     raise ContractError("intake_capacity_reached")
                 # Full validation happens before any retirement. Invalid incoming
@@ -302,8 +320,11 @@ class Intake:
                 retire_one_unreferenced(self, c, turnover)
                 usage = retention_usage(c)
                 count, size = usage["active_packages"], usage["total_retained_bytes"]
+            # Retirement can create a durable recovery copy before this INSERT.
+            # Recheck that coexistence against the same physical reservation.
+            self.reserve_retained_write(c, usage, len(raw))
             space = os.statvfs(self.directory)
-            if (count >= MAX_STORED_PACKAGES or size + len(raw) > MAX_STORED_ARCHIVE_BYTES
+            if (count >= MAX_STORED_PACKAGES or size + len(raw) > self.retained_limit()
                     or space.f_bavail * space.f_frsize - 2 * len(raw) < MIN_FREE_BYTES):
                 raise ContractError("intake_capacity_reached")
             self.event(c, receipt, "RECEIVED")
@@ -317,7 +338,9 @@ class Intake:
 
     def research_result(self, raw):
         return receive_result(self.connect, raw, self.key,
-            full_retained_usage=retention_usage, full_retained_limit=MAX_STORED_ARCHIVE_BYTES)
+            capacity=self.research_result_capacity, full_retained_usage=retention_usage,
+            full_retained_limit=(self.research_result_capacity.full_retained_bytes
+                if isinstance(self.research_result_capacity, ResultCapacity) else MAX_STORED_ARCHIVE_BYTES))
 
     def summary(self, raw):
         value = strict_json(raw)
@@ -339,6 +362,9 @@ class Intake:
                 c.execute("INSERT INTO summaries VALUES(?,?,?,?,?)", (value["producer_id"], value["date"],
                           value["nonce"], digest, raw))
             except sqlite3.IntegrityError as e:
+                if (getattr(e, 'sqlite_errorcode', None) == sqlite3.SQLITE_CONSTRAINT_TRIGGER
+                        and str(e) == 'producer_new_writes_frozen'):
+                    raise ContractError('producer_new_writes_frozen') from None
                 raise ContractError("summary_replay") from e
         return {"receipt_id": "daily-" + digest, "status": "VERIFIED", "duplicate": False}
 

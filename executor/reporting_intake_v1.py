@@ -106,12 +106,30 @@ def _ri_dump(value):
                       separators=(",", ":"), allow_nan=False).encode("utf-8")
 
 
-def _ri_readonly(path):
+def _ri_readonly(path, *, result_capacity=False):
     """Never create a missing DB; reject indirection, bound every SQL scan."""
+    maximum = RI_MAX_DB_BYTES
+    if result_capacity is not False:
+        fields = {'schema_version', 'results', 'transports', 'logical_bytes',
+            'full_retained_bytes', 'physical_bytes', 'write_reserve_bytes', 'backup_paths'}
+        if (type(result_capacity) is not dict or set(result_capacity) != fields
+                or type(result_capacity.get('schema_version')) is not int
+                or result_capacity['schema_version'] != 1
+                or any(type(result_capacity[k]) is not int or not 0 < result_capacity[k] <= 2**53 - 1
+                       for k in fields - {'schema_version', 'backup_paths'})
+                or result_capacity['full_retained_bytes'] < result_capacity['logical_bytes']
+                or result_capacity['write_reserve_bytes'] < 12000
+                or type(result_capacity['backup_paths']) is not list
+                or any(type(v) is not str or not Path(v).is_absolute() or '..' in Path(v).parts or '\0' in v
+                       for v in result_capacity['backup_paths'])
+                or len(set(result_capacity['backup_paths'])) != len(result_capacity['backup_paths'])):
+            raise ValueError('RI_RESULT_CAPACITY_POLICY')
+        maximum = result_capacity['physical_bytes']
     path = Path(path)
     st = path.lstat()
     if (not stat.S_ISREG(st.st_mode) or st.st_nlink != 1
-            or path.resolve() != path.absolute() or st.st_size > RI_MAX_DB_BYTES):
+            or path.resolve() != path.absolute()
+            or (st.st_size if result_capacity is False else max(st.st_size, st.st_blocks * 512)) > maximum):
         raise ValueError("RI_DATABASE_BOUND")
     connection = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=0.25)
     try:
@@ -145,7 +163,7 @@ def _ri_unknown(reason):
     return {"status": "UNKNOWN", "reason": reason, "source_at": None}
 
 
-def _ri_research_result_receipts(connection, *, start, end, observed):
+def _ri_research_result_receipts(connection, *, start, end, observed, result_capacity=False):
     """Accepted immutable result identities, on the existing read transaction.
 
     Transport retries, worker heartbeat and payload byte length are not output.
@@ -163,31 +181,76 @@ def _ri_research_result_receipts(connection, *, start, end, observed):
         "reproducibility_and_economic_qualification": "UNKNOWN",
         "effective_research_bytes": None}
     try:
+        producers = (RI_PRODUCER,)
+        if result_capacity is not False:
+            fields = {'schema_version', 'results', 'transports', 'logical_bytes',
+                'full_retained_bytes', 'physical_bytes', 'write_reserve_bytes', 'backup_paths'}
+            if (type(result_capacity) is not dict or set(result_capacity) != fields
+                    or type(result_capacity.get('schema_version')) is not int
+                    or result_capacity['schema_version'] != 1
+                    or any(type(result_capacity[k]) is not int or not 0 < result_capacity[k] <= 2**53 - 1
+                           for k in fields - {'schema_version', 'backup_paths'})
+                    or result_capacity['full_retained_bytes'] < result_capacity['logical_bytes']
+                    or result_capacity['write_reserve_bytes'] < 12000
+                    or type(result_capacity['backup_paths']) is not list
+                    or any(type(v) is not str or not Path(v).is_absolute() or '..' in Path(v).parts or '\0' in v
+                           for v in result_capacity['backup_paths'])
+                    or len(set(result_capacity['backup_paths'])) != len(result_capacity['backup_paths'])):
+                raise ValueError('RI_RESULT_CAPACITY_POLICY')
+            producers = ('local-01-qfthin', 'research-01')
+            result['scope'] = {'producer_ids': list(producers),
+                'unique_identity': 'ORIGINAL_PRODUCER_DIGEST',
+                'cross_identity_candidate_dedup': False, 'global_trial_denominator': 'UNKNOWN'}
+            result['capacity_policy_sha256'] = hashlib.sha256(_ri_dump(result_capacity)).hexdigest()
+        placeholders = ','.join('?' for _ in producers)
+        selected = 'producer IN (' + placeholders + ')'
         if connection is None:
             raise ValueError("RI_RESULT_DATABASE_UNAVAILABLE")
         kind = connection.execute("SELECT type FROM sqlite_master WHERE name='research_results_v1'").fetchall()
-        if kind != [("table",)] or connection.execute(
-                "SELECT producer FROM producers WHERE producer=?", (RI_PRODUCER,)).fetchall() != [(RI_PRODUCER,)]:
+        registered = {row[0] for row in connection.execute(
+            'SELECT producer FROM producers WHERE ' + selected, producers)}
+        if kind != [("table",)] or RI_PRODUCER not in registered:
+            raise ValueError("RI_RESULT_SOURCE_IDENTITY")
+        if any(producer not in registered for producer, in connection.execute(
+                'SELECT DISTINCT producer FROM research_results_v1 WHERE ' + selected, producers)):
             raise ValueError("RI_RESULT_SOURCE_IDENTITY")
         columns = {r[1] for r in connection.execute("PRAGMA table_info(research_results_v1)")}
         if columns != {"producer", "digest", "receipt", "result", "first_received_at"}:
             raise ValueError("RI_RESULT_SCHEMA")
-        count, size = connection.execute("""SELECT COUNT(*),COALESCE(SUM(length(result)),0)
-            FROM research_results_v1 WHERE producer=?""", (RI_PRODUCER,)).fetchone()
-        if (type(count) is not int or not 0 <= count <= RI_MAX_ROWS
-                or type(size) is not int or not 0 <= size <= 8_000_000):
-            raise ValueError("RI_RESULT_COVERAGE_BOUND")
-        rows = connection.execute("""SELECT producer,digest,receipt,result,first_received_at
-            FROM research_results_v1 WHERE producer=? AND typeof(result)='blob'
-            AND length(result)>0 AND length(result)<=12000
-            ORDER BY digest LIMIT ?""", (RI_PRODUCER, RI_MAX_ROWS + 1)).fetchall()
-        if len(rows) != count:
+        # Counts and denominators are SQL aggregates; bodies are validated in
+        # keyset pages in this SAME read transaction. No snapshot truncation.
+        count, size, bad = connection.execute("""SELECT COUNT(*),COALESCE(SUM(length(result)),0),COALESCE(SUM(
+            typeof(result)!='blob' OR length(result)<=0 OR length(result)>12000),0)
+            FROM research_results_v1 WHERE """ + selected, producers).fetchone()
+        if bad:
             raise ValueError("RI_RESULT_BODY_COVERAGE")
+        if result_capacity is not False and (count > result_capacity['results']
+                or size > result_capacity['logical_bytes']):
+            raise ValueError('RI_RESULT_POLICY_BOUND')
+        for field in ('producer,digest', 'receipt'):
+            if connection.execute('SELECT 1 FROM research_results_v1 WHERE ' + selected +
+                ' GROUP BY '+field+' HAVING COUNT(*)>1 LIMIT 1', producers).fetchone():
+                raise ValueError('RI_RESULT_RECEIPT_BINDING')
+        def pages():
+            cursor = None
+            while True:
+                rows = connection.execute("""SELECT producer,digest,receipt,result,first_received_at
+                    FROM research_results_v1 WHERE """ + selected +
+                    (" AND (producer,digest)>(?,?)" if cursor is not None else "") +
+                    " ORDER BY producer,digest LIMIT 128", producers + cursor if cursor is not None
+                    else producers).fetchall()
+                if not rows:
+                    break
+                yield from rows
+                cursor = tuple(rows[-1][:2])
         fields = {"candidate_sha256", "input_sha256", "evaluation_sha256",
                   "original_decision", "result_file_sha256", "completed_at", "original_ref"}
         hash_fields = ("candidate_sha256", "input_sha256", "evaluation_sha256", "result_file_sha256")
-        hashes, receipts, known = set(), set(), []
-        for producer, digest, receipt, raw, received in rows:
+        projection = hashlib.sha256(b'[')
+        known_count = scanned = 0
+        last = None
+        for producer, digest, receipt, raw, received in pages():
+            scanned += 1
             body = _ri_json(raw, limit=12000)
             if (type(body) is not dict or set(body) != fields
                     or any(type(body[k]) is not str or len(body[k]) != 64
@@ -200,30 +263,47 @@ def _ri_research_result_receipts(connection, *, start, end, observed):
                     or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z", body["completed_at"])):
                 raise ValueError("RI_RESULT_BODY_FIELDS")
             _ri_time(body["completed_at"])
-            if (producer != RI_PRODUCER or raw != _ri_dump(body)
+            if (producer not in producers or raw != _ri_dump(body)
                     or digest != hashlib.sha256(_ri_dump(body)).hexdigest()
                     or receipt != "research-result-" + hashlib.sha256(_ri_dump([producer, digest])).hexdigest()
-                    or digest in hashes or receipt in receipts):
+                    ):
                 raise ValueError("RI_RESULT_RECEIPT_BINDING")
-            hashes.add(digest)
-            receipts.add(receipt)
             received_at = _ri_time(received)
             if received_at <= observed:
-                known.append({"producer_id": producer, "result_sha256": digest,
+                entry = {"producer_id": producer, "result_sha256": digest,
                     "receipt_id": receipt, "first_received_at": _ri_z(received_at),
                     "original_decision": body["original_decision"],
                     "original_completed_at": body["completed_at"],
-                    "completion_is_producer_claim": True})
-        window = [row for row in known if start <= _ri_time(row["first_received_at"]) < end]
-        last = max(known, key=lambda row: (_ri_time(row["first_received_at"]),
-                   row["result_sha256"])) if known else None
+                    "completion_is_producer_claim": True}
+                if known_count:
+                    projection.update(b',')
+                projection.update(_ri_dump(entry))
+                known_count += 1
+                if last is None or (received_at, producer, digest) > (_ri_time(last['first_received_at']), last['producer_id'], last['result_sha256']):
+                    last = entry
+        if scanned != count:
+            raise ValueError('RI_RESULT_BODY_COVERAGE')
+        projection.update(b']')
+        # Normalize offsets and microseconds exactly (SQLite julianday loses
+        # submillisecond boundary precision). Validation above covers every row.
+        def stamp(value):
+            return _ri_time(value).isoformat(timespec='microseconds')
+        connection.create_function('qf_result_time', 1, stamp, deterministic=True)
+        totals = connection.execute("""SELECT COUNT(*),
+            COALESCE(SUM(qf_result_time(first_received_at)>=? AND qf_result_time(first_received_at)<?),0),
+            COALESCE(SUM(qf_result_time(first_received_at)>=? AND qf_result_time(first_received_at)<? AND json_extract(CAST(result AS TEXT),'$.original_decision')='KEEP'),0),
+            COALESCE(SUM(qf_result_time(first_received_at)>=? AND qf_result_time(first_received_at)<? AND json_extract(CAST(result AS TEXT),'$.original_decision')='TEST'),0),
+            COALESCE(SUM(qf_result_time(first_received_at)>=? AND qf_result_time(first_received_at)<? AND json_extract(CAST(result AS TEXT),'$.original_decision')='REJECT'),0)
+            FROM research_results_v1 WHERE """ + selected + " AND qf_result_time(first_received_at)<=?",
+            (*([stamp(_ri_z(start)), stamp(_ri_z(end))] * 4), *producers, stamp(_ri_z(observed)))).fetchone()
+        if totals[0] != known_count:
+            raise ValueError('RI_RESULT_BODY_COVERAGE')
         result.update(status="READ", reason=None, coverage_complete=True,
-            accepted_total_as_of_observed=len(known), window_first_received=len(window),
-            window_original_decisions={decision: sum(row["original_decision"] == decision for row in window)
-                                       for decision in ("KEEP", "TEST", "REJECT")},
+            accepted_total_as_of_observed=totals[0], window_first_received=totals[1],
+            window_original_decisions=dict(zip(("KEEP", "TEST", "REJECT"), totals[2:])),
             last_first_received_at=last["first_received_at"] if last else None,
             source_at=last["first_received_at"] if last else None, last_receipt=last,
-            ledger_projection_sha256=hashlib.sha256(_ri_dump(known)).hexdigest())
+            ledger_projection_sha256=projection.hexdigest())
     except (OSError, ValueError, TypeError, KeyError, sqlite3.Error, UnicodeError) as exc:
         result.update(reason="RESEARCH_RESULT_READ_OR_INTEGRITY_FAILED",
                       error_class=type(exc).__name__)
@@ -231,7 +311,7 @@ def _ri_research_result_receipts(connection, *, start, end, observed):
     return result
 
 
-def _ri_intake(path, *, start, end, observed):
+def _ri_intake(path, *, start, end, observed, result_capacity=False):
     result = {"status": "UNKNOWN", "source_at": None,
         "producer_registered": None, "package_total": None,
         "window_received": None, "window_verified": None,
@@ -241,7 +321,7 @@ def _ri_intake(path, *, start, end, observed):
         "reason": "RESEARCH_INTAKE_NOT_READ"}
     connection = None
     try:
-        connection = _ri_readonly(path)
+        connection = _ri_readonly(path, result_capacity=result_capacity)
         producer = connection.execute(
             "SELECT producer FROM producers WHERE producer=?", (RI_PRODUCER,)).fetchone()
         result["producer_registered"] = producer is not None
@@ -359,7 +439,7 @@ def _ri_intake(path, *, start, end, observed):
             window_rejected=None, summary=None, summary_history=[])
     finally:
         result["research_result_receipts"] = _ri_research_result_receipts(
-            connection, start=start, end=end, observed=observed)
+            connection, start=start, end=end, observed=observed, result_capacity=result_capacity)
         if connection is not None:
             connection.close()
     return result
@@ -427,7 +507,7 @@ def _ri_simulation(path, intake, *, start, end, observed):
 
 def collect_research_operating_v1(root, *, window_start, window_end, observed_at,
         consumer_db=None, activity_snapshot=None, previous_activity=None,
-        activity_policy=None, status_v1=None):
+        activity_policy=None, status_v1=None, result_capacity=False):
     """Collect only existing ledgers. Optional status/activity must be bound by caller.
 
     No path guessing for Windows state, money receipts or the consumer database.
@@ -439,7 +519,7 @@ def collect_research_operating_v1(root, *, window_start, window_end, observed_at
     if end <= start or observed < end or (end - start).total_seconds() != 86400:
         raise ValueError("RI_WINDOW")
     db = root / "14_ledgers/research_intake_v1/intake.sqlite3"
-    intake = _ri_intake(db, start=start, end=end, observed=observed)
+    intake = _ri_intake(db, start=start, end=end, observed=observed, result_capacity=result_capacity)
     result_receipts = intake.pop("research_result_receipts")
     source = {"path": str(db), "status": intake["status"],
         "source_at": intake["source_at"], "source_observed_at": _ri_z(observed),
@@ -603,6 +683,8 @@ def render_research_operating_v1(report, *, test_draft=False, frontpage=False):
                 for k in ("KEEP", "TEST", "REJECT"))
             + "；最后首收=" + text(receipts.get("last_first_received_at"), 30)
             + "；已收结果不代策略包、有效研究字节或经济/交易资格。")
+        if receipts.get('scope'):
+            lines[-1] += " 身份范围=" + "/".join(text(v, 24) for v in receipts['scope']['producer_ids']) + "；按原producer,digest计数，非全球试验分母。"
     rendered = "\n".join(lines) + "\n"
     if len(rendered) > 3900:
         raise ValueError("RI_RENDER_BOUND")

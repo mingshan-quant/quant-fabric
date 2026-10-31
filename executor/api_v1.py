@@ -1,6 +1,7 @@
 """Two routes attached to the original FastAPI app. No worker Bearer reuse."""
 import os
 import json
+import sqlite3
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from producer.contract_v1 import ContractError
@@ -32,7 +33,9 @@ def _board_artifacts(release):
             "board_release_v1.json": metadata}
 
 
-def router(store: Intake, discovery=None) -> APIRouter:
+def router(store: Intake, discovery=None, *, research_result_capacity=False) -> APIRouter:
+    if research_result_capacity is not False and research_result_capacity != store.research_result_capacity:
+        raise ContractError('research_result_capacity_policy_mismatch')
     routes = APIRouter()
     pairing = Pairing(store)
     # Freeze discovery once. Optional read delivery later supplies the exact same
@@ -73,6 +76,11 @@ def router(store: Intake, discovery=None) -> APIRouter:
             raise HTTPException(status_code=422, detail=str(e)) from None
         except ImportError:
             raise HTTPException(status_code=503, detail="ed25519_dependency_unavailable") from None
+        except sqlite3.IntegrityError as e:
+            if (getattr(e, "sqlite_errorcode", None) == sqlite3.SQLITE_CONSTRAINT_TRIGGER
+                    and str(e) == "producer_new_writes_frozen"):
+                raise HTTPException(status_code=422, detail="producer_new_writes_frozen") from None
+            raise
 
     @routes.post("/api/research/package")
     async def package(request: Request):
@@ -118,14 +126,18 @@ def router(store: Intake, discovery=None) -> APIRouter:
     return routes
 
 
-def attach(app, project_root):
+def attach(app, project_root, *, research_result_capacity=False):
     # Deployment calls once; a second attachment would make routes ambiguous.
     # Use the public flattened schema: recent FastAPI keeps included routers as
     # lazy objects without a .path attribute. This also sees nested collisions.
     paths = set(app.openapi().get("paths", {}))
     if paths & {"/api/research/package", "/api/research/daily_summary", "/api/research/result", "/api/research/pairing"}:
         raise RuntimeError("research_routes_already_present")
-    store = Intake(project_root / "14_ledgers/research_intake_v1")
+    from executor.research_result_v1 import LEGACY_CAPACITY
+    store = Intake(project_root / "14_ledgers/research_intake_v1",
+        research_result_capacity=(LEGACY_CAPACITY if research_result_capacity is False else research_result_capacity))
+    app.state.research_result_capacity = (False if research_result_capacity is False else
+        research_result_capacity.to_document() if research_result_capacity is not None else None)
     # Deployment opt-in only after Main has independently checked the reader
     # inventory and adopted compatible archived-payload readers. Missing or
     # unknown policy leaves only the full-package branch backpressured.
@@ -280,6 +292,28 @@ def application():
     # Importing only main.app would silently drop the current qualified wrapper.
     from qf_current_eligible_api_entry_r8_r2 import create_app
     from main import PROJECT_ROOT
+    # The existing protected factory is the actual TLS entry. Capacity is a
+    # fixed local release document, never a request parameter or remote grant.
+    capacity = False
+    capacity_sha256 = os.environ.get("QF_RESEARCH_RESULT_CAPACITY_SHA256")
+    if capacity_sha256 is not None:
+        from producer.contract_v1 import HEX64, strict_json, sha256
+        from executor.research_result_v1 import Capacity
+        from executor.read_projection_v1 import _file_snapshot
+        if not HEX64.fullmatch(capacity_sha256):
+            raise ContractError("research_result_capacity_release_pin")
+        path = PROJECT_ROOT / "09_configs/research_intake_v1/result_capacity_v1.json"
+        if not 0 < path.stat().st_size <= 4096:
+            raise ContractError("research_result_capacity_release_bound")
+        raw = _file_snapshot(path)
+        if sha256(raw) != capacity_sha256:
+            raise ContractError("research_result_capacity_release_pin")
+        capacity = Capacity.from_document(strict_json(raw, limit=4096))
     app = create_app()
-    attach(app, PROJECT_ROOT)
+    attach(app, PROJECT_ROOT, research_result_capacity=capacity)
+    app.state.research_result_capacity_sha256 = capacity_sha256
+    if capacity_sha256 is not None:
+        import logging
+        logging.getLogger(__name__).warning(
+            "qf_result_capacity_loaded pid=%d policy_sha256=%s", os.getpid(), capacity_sha256)
     return app

@@ -74,6 +74,11 @@ on:
       - 'tests/test_windows_supply_crypto.py'
       - 'tests/test_windows_input_versions.py'
       - 'tests/test_r41_*.py'
+      - 'tests/test_r55_result_capacity.py'
+      - 'tests/test_r55_capacity_factory.py'
+      - 'tests/test_r55_identity_freeze.py'
+      - 'deploy/r55_local01_new_writes_freeze.sql'
+      - 'tests/source_fixtures/r41/**'
       - 'tests/test_upload_recovery.py'
       - 'tests/test_successor_pending.py'
       - 'tests/test_keep_oos_successor.py'
@@ -303,6 +308,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_retention_candidate_compatibility.py -v
           /usr/bin/python3 -I -B tests/test_r41_turnover_contention.py -v
           /usr/bin/python3 -I -B tests/test_r41_future_reader_entry.py -v
+          /usr/bin/python3 -I -B -O tests/test_r41_future_reader_entry.py -v
           /usr/bin/python3 -I -B tests/test_r41_feedback_reception.py -v
           /usr/bin/python3 -I -B tests/test_r41_feedback_successor_completion.py -v
           /usr/bin/python3 -I -B tests/test_r41_feedback_source_retention.py -v
@@ -372,6 +378,12 @@ jobs:
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_read_projection_v1.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r40_status_writer_roundtrip.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r41_result_api.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_result_capacity.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_result_capacity.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_capacity_factory.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_capacity_factory.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_identity_freeze.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_identity_freeze.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_projection_byte_budget.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_readonly_board_delivery.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r41_feedback_gzip_bridge.py -v

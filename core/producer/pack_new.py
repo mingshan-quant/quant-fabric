@@ -1,5 +1,7 @@
 """Immutable TEST packaging and independent bounded outbox delivery (contract v1)."""
 import argparse
+from contextlib import ExitStack
+import io
 import json
 import os
 from pathlib import Path
@@ -326,74 +328,93 @@ def package(root, item, param, signer=None):
         # Old signed packages/outboxes always take their original recovery path.
         if not pdir.exists() and not outpath.exists() and D.use_light(root, result.get("candidate_hash")):
             return D.queue(root, item, param, result, "KEEP" if keep else "TEST")
-        # The archive, manifest and outbox survive crashes; never re-sign an existing package.
-        if pdir.exists():
-            manifest = S.load(pdir / "manifest.json")
-            for name in FILES:
-                raw = (pdir / name).read_bytes()
-                if manifest["files"][name] != {"bytes": len(raw), "sha256": S.digest(raw)}:
-                    raise ValueError("existing_package_changed")
-        else:
-            files = build_files(root, result, param)
-            if any(not 0 < len(v) <= 1_000_000 for v in files.values()):
-                raise ValueError("package_file_size")
-            if signer is None:
-                from cryptography.hazmat.primitives import serialization
-                signer = serialization.load_pem_private_key((root / "handoff/keys/producer_ed25519.pem").read_bytes(), password=None)
-            generated = datetime.now(timezone.utc)
-            manifest = {"schema_version": 1, "producer_id": producer, "package_version": "r40-item-" + item,
-                        "test": True, "strategy_class": result["strategy_class"],
-                        "generated_at": C.rfc3339_z(generated), "expires_at": C.rfc3339_z(generated + timedelta(days=30)),
-                        "files": {name: {"bytes": len(raw), "sha256": S.digest(raw)} for name, raw in files.items()}}
-            manifest["signature"] = signer.sign(C.canonical_bytes(manifest)).hex()
-            pdir.parent.mkdir(parents=True, exist_ok=True)
-            stage = Path(tempfile.mkdtemp(prefix=pid + ".", dir=pdir.parent))
-            for name, raw in files.items():
-                (stage / name).write_bytes(raw)
-            (stage / "manifest.json").write_bytes(encode(manifest))
-            os.rename(stage, pdir)
-        unsigned = {k: v for k, v in manifest.items() if k != "signature"}
-        mh = S.digest(C.canonical_bytes(unsigned))
-        archive = pdir.with_suffix(".zip")
-        if not archive.exists():
-            tmp = archive.with_suffix(".zip.part")
-            with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
-                for name in FILES + ("manifest.json",):
-                    info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
-                    info.compress_type = zipfile.ZIP_DEFLATED
-                    z.writestr(info, (pdir / name).read_bytes())
-            os.replace(tmp, archive)
-        with zipfile.ZipFile(archive) as z:
-            if sorted(z.namelist()) != sorted(FILES + ("manifest.json",)):
-                raise ValueError("existing_archive_members")
-            if any(z.read(name) != (pdir/name).read_bytes() for name in FILES + ("manifest.json",)):
-                raise ValueError("existing_archive_changed")
-        if not outpath.exists():
-            S.atomic(outpath, {"schema_version": 1, "package_id": pid, "zip": str(archive),
-                     "archive_sha256": S.file_hash(archive), "manifest_sha256": mh,
-                     "status": "QUEUED", "attempts": 0, "next_attempt_epoch": 0, "created_at": S.now()})
-        # Research record is published only after immutable outbox exists.
-        metrics, costs = result["main"].get("metrics", {}), result["cost2x"].get("metrics", {})
-        record = {"classification": "RESEARCH_ITEM", "package_id": pid, "item": item,
-                  "param_id": param, "stage": result["stage"], "timerange": result["timerange"],
-                  "candidate_hash": result.get("candidate_hash"), "package_sha256": mh,
-                  "test": True, "economic_qualification": "UNKNOWN", "at": S.now(),
-                  "recorded_at_utc": S.now(), "verdict": "KEEP" if keep else "TEST",
-                  "metrics": {"trades": metrics.get("trades", "UNKNOWN"),
-                              "absolute_profit_usdt": metrics.get("Absolute profit", "UNKNOWN"),
-                              "profit_factor": metrics.get("Profit factor", "UNKNOWN"),
-                              "max_drawdown_usdt": metrics.get("Absolute drawdown", "UNKNOWN")},
-                  "cost_2x": costs, "walk_forward_folds": result["walk_forward"],
-                  "lookahead": "UNKNOWN", "recursive": "UNKNOWN", "engine_exit": result["main"]["exit_code"],
-                  "wall_seconds_main": result["main"].get("wall_seconds"),
-                  "manifest_idempotency_hash": mh, "package_zip": str(archive),
-                  "package_zip_bytes": archive.stat().st_size, "upload_status": "QUEUED"}
-        if context["input_version"]:
-            record["input_version"] = context["input_version"]
-        if context.get("pair_context_id"):
-            record.update({key: context[key] for key in ("pair", "pair_context_id", "pair_context_manifest_sha256")})
-        S.append_once(root / "records/qfthin_research.jsonl", record, "package_id", pid)
-        return S.load(outpath)
+        with ExitStack() as capacity_lock:
+            capacity=False;prepared_archive=None
+            if not pdir.exists():
+                capacity=D._capacity(root)
+                if capacity is not False:
+                    capacity_lock.enter_context(S.lock(root/"state/.core-result-queue.lock"))
+                    D._budget(root,capacity)
+            # The archive, manifest and outbox survive crashes; never re-sign an existing package.
+            if pdir.exists():
+                manifest = S.load(pdir / "manifest.json")
+                for name in FILES:
+                    raw = (pdir / name).read_bytes()
+                    if manifest["files"][name] != {"bytes": len(raw), "sha256": S.digest(raw)}:
+                        raise ValueError("existing_package_changed")
+            else:
+                files = build_files(root, result, param)
+                if any(not 0 < len(v) <= 1_000_000 for v in files.values()):
+                    raise ValueError("package_file_size")
+                if signer is None:
+                    from cryptography.hazmat.primitives import serialization
+                    signer = serialization.load_pem_private_key((root / "handoff/keys/producer_ed25519.pem").read_bytes(), password=None)
+                generated = datetime.now(timezone.utc)
+                manifest = {"schema_version": 1, "producer_id": producer, "package_version": "r40-item-" + item,
+                            "test": True, "strategy_class": result["strategy_class"],
+                            "generated_at": C.rfc3339_z(generated), "expires_at": C.rfc3339_z(generated + timedelta(days=30)),
+                            "files": {name: {"bytes": len(raw), "sha256": S.digest(raw)} for name, raw in files.items()}}
+                manifest["signature"] = signer.sign(C.canonical_bytes(manifest)).hex()
+                if capacity is not False:
+                    memory = io.BytesIO()
+                    with zipfile.ZipFile(memory, 'w', zipfile.ZIP_DEFLATED) as z:
+                        for name in FILES + ('manifest.json',):
+                            info=zipfile.ZipInfo(name,(2026,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED
+                            z.writestr(info,encode(manifest) if name=='manifest.json' else files[name])
+                    prepared_archive=memory.getvalue()
+                    D._budget(root,capacity,add_bytes=sum(map(len,files.values()))+
+                              len(encode(manifest))+len(prepared_archive)+S.MAX_STATE)
+                pdir.parent.mkdir(parents=True, exist_ok=True)
+                stage = Path(tempfile.mkdtemp(prefix=pid + ".", dir=pdir.parent))
+                for name, raw in files.items():
+                    (stage / name).write_bytes(raw)
+                (stage / "manifest.json").write_bytes(encode(manifest))
+                os.rename(stage, pdir)
+            unsigned = {k: v for k, v in manifest.items() if k != "signature"}
+            mh = S.digest(C.canonical_bytes(unsigned))
+            archive = pdir.with_suffix(".zip")
+            if not archive.exists():
+                tmp = archive.with_suffix(".zip.part")
+                if prepared_archive is not None:
+                    tmp.write_bytes(prepared_archive)
+                else:
+                    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+                        for name in FILES + ("manifest.json",):
+                            info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
+                            info.compress_type = zipfile.ZIP_DEFLATED
+                            z.writestr(info, (pdir / name).read_bytes())
+                os.replace(tmp, archive)
+            with zipfile.ZipFile(archive) as z:
+                if sorted(z.namelist()) != sorted(FILES + ("manifest.json",)):
+                    raise ValueError("existing_archive_members")
+                if any(z.read(name) != (pdir/name).read_bytes() for name in FILES + ("manifest.json",)):
+                    raise ValueError("existing_archive_changed")
+            if not outpath.exists():
+                S.atomic(outpath, {"schema_version": 1, "package_id": pid, "zip": str(archive),
+                         "archive_sha256": S.file_hash(archive), "manifest_sha256": mh,
+                         "status": "QUEUED", "attempts": 0, "next_attempt_epoch": 0, "created_at": S.now()})
+            # Research record is published only after immutable outbox exists.
+            metrics, costs = result["main"].get("metrics", {}), result["cost2x"].get("metrics", {})
+            record = {"classification": "RESEARCH_ITEM", "package_id": pid, "item": item,
+                      "param_id": param, "stage": result["stage"], "timerange": result["timerange"],
+                      "candidate_hash": result.get("candidate_hash"), "package_sha256": mh,
+                      "test": True, "economic_qualification": "UNKNOWN", "at": S.now(),
+                      "recorded_at_utc": S.now(), "verdict": "KEEP" if keep else "TEST",
+                      "metrics": {"trades": metrics.get("trades", "UNKNOWN"),
+                                  "absolute_profit_usdt": metrics.get("Absolute profit", "UNKNOWN"),
+                                  "profit_factor": metrics.get("Profit factor", "UNKNOWN"),
+                                  "max_drawdown_usdt": metrics.get("Absolute drawdown", "UNKNOWN")},
+                      "cost_2x": costs, "walk_forward_folds": result["walk_forward"],
+                      "lookahead": "UNKNOWN", "recursive": "UNKNOWN", "engine_exit": result["main"]["exit_code"],
+                      "wall_seconds_main": result["main"].get("wall_seconds"),
+                      "manifest_idempotency_hash": mh, "package_zip": str(archive),
+                      "package_zip_bytes": archive.stat().st_size, "upload_status": "QUEUED"}
+            if context["input_version"]:
+                record["input_version"] = context["input_version"]
+            if context.get("pair_context_id"):
+                record.update({key: context[key] for key in ("pair", "pair_context_id", "pair_context_manifest_sha256")})
+            S.append_once(root / "records/qfthin_research.jsonl", record, "package_id", pid)
+            return S.load(outpath)
 
 
 def upload_once(root=ROOT):
@@ -403,7 +424,10 @@ def upload_once(root=ROOT):
     control = S.control(root)
     if control["pause_upload"]:
         return {"state": "UPLOAD_PAUSED"}
-    with S.lock(root / "state/.core-upload.lock", wait=False):
+    with S.lock(root / "state/.core-upload.lock", wait=False), ExitStack() as capacity_lock:
+        import result_delivery as D
+        if D._capacity(root) is not False:
+            capacity_lock.enter_context(S.lock(root/"state/.core-result-queue.lock"))
         for path in sorted((root / "outbox").glob("*.queued")):
             row = S.load(path)
             if row.get("schema_version") != 1 or not row.get("manifest_sha256"):

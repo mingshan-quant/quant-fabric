@@ -14,8 +14,8 @@ EXPECTED={
  'reporting_dimensions.py':{'bytes':42065,'sha256':'819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4'},
  'reporting_evidence.py':{'bytes':48079,'sha256':'2cab89bf7e3736ce0d05d666e52481f86debe8cd280ee3f5e305320f16a5b305'},
  'reporting_front.py':{'bytes':18522,'sha256':'b15cd1b7dc4b9fa22505e79f63c1033b9611ee6058192ef080d9815f6392df6b'}}
-HELPER_SHA256='6bf9b29d64ed54e66530134dd40eebc0deddc79c6354a96ed39738660f897314'
-CHANGED=('_ri_intake','collect_research_operating_v1','render_research_operating_v1')
+HELPER_SHA256='ef87c2e2a67248771fc878d7ab8b2ba1ef7fecd78ba6ef05dac3604d60720166'
+CHANGED=('_ri_readonly','_ri_intake','collect_research_operating_v1','render_research_operating_v1')
 ADDED='_ri_research_result_receipts'
 OLD_HOOK="    result['source_watermarks']['research_operating_v1'] = result['research_operating_v1']['sources']['research_intake']\n"
 NEW_HOOK=OLD_HOOK+"    result['source_watermarks']['research_result_receipts'] = result['research_operating_v1']['sources']['research_result_receipts']\n"

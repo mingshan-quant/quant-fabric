@@ -9,6 +9,10 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import os
 import sqlite3
+from dataclasses import dataclass
+from pathlib import Path
+import stat
+import logging
 
 from producer.contract_v1 import (ContractError, HEX64, IDENTIFIER, canonical,
     identity_hash, sha256, strict_json, utc, verify)
@@ -22,6 +26,136 @@ ENVELOPE = {"schema_version", "kind", "producer_id", "result", "result_sha256",
             "sent_at", "nonce", "signature"}
 RESULT = {"candidate_sha256", "input_sha256", "evaluation_sha256",
           "original_decision", "result_file_sha256", "completed_at", "original_ref"}
+LEGACY_CAPACITY = object()
+
+
+@dataclass(frozen=True)
+class Capacity:
+    """Explicit local policy. No guessed throughput or automatic adoption.
+
+    physical_limit includes the SQLite file (and indexes), WAL, SHM, rollback
+    journal and every retained backup supplied by the adopting operator.
+    """
+    results: int
+    transports: int
+    logical_bytes: int
+    full_retained_bytes: int
+    physical_bytes: int
+    write_reserve_bytes: int
+    backup_paths: tuple = ()
+
+    def __post_init__(self):
+        for name in ('results', 'transports', 'logical_bytes', 'full_retained_bytes',
+                     'physical_bytes', 'write_reserve_bytes'):
+            if type(getattr(self, name)) is not int or not 0 < getattr(self, name) <= 2**53 - 1:
+                raise ContractError('research_result_capacity_policy')
+        if self.full_retained_bytes < self.logical_bytes or self.write_reserve_bytes < MAX_RESULT_BYTES:
+            raise ContractError('research_result_capacity_policy')
+        if type(self.backup_paths) is not tuple:
+            raise ContractError('research_result_backup_inventory')
+
+    def to_document(self):
+        return {'schema_version': 1, **{name: getattr(self, name) for name in
+            ('results', 'transports', 'logical_bytes', 'full_retained_bytes',
+             'physical_bytes', 'write_reserve_bytes')},
+            'backup_paths': [str(path) for path in self.backup_paths]}
+
+    @classmethod
+    def from_document(cls, value):
+        fields = {'results', 'transports', 'logical_bytes', 'full_retained_bytes',
+                  'physical_bytes', 'write_reserve_bytes'}
+        if (type(value) is not dict or set(value) != fields | {'schema_version', 'backup_paths'}
+                or type(value['schema_version']) is not int or value['schema_version'] != 1
+                or type(value['backup_paths']) is not list
+                or any(type(path) is not str or '\0' in path or not Path(path).is_absolute()
+                       or '..' in Path(path).parts for path in value['backup_paths'])
+                or len(set(value['backup_paths'])) != len(value['backup_paths'])):
+            raise ContractError('research_result_capacity_policy')
+        return cls(**{name: value[name] for name in fields}, backup_paths=tuple(value['backup_paths']))
+
+
+def physical_usage(c, backup_paths=()):
+    """Account allocated files, without opening backup contents or secrets."""
+    db = Path(c.execute('PRAGMA database_list').fetchone()[2])
+    if not db.is_absolute():
+        raise ContractError('research_result_storage_path')
+    paths = [db, *(Path(str(db) + suffix) for suffix in ('-wal', '-shm', '-journal'))]
+    # Recovery ZIPs coexist outside SQLite and may be created after adoption.
+    # retention_usage validates their identities before any writer calls here.
+    from executor.rejected_retention_v1 import RECOVERY_DIR
+    recovery = db.parent / RECOVERY_DIR
+    recovery_paths = set()
+    if recovery.exists() or recovery.is_symlink():
+        if recovery.is_symlink() or recovery.resolve() != recovery or not recovery.is_dir():
+            raise ContractError('research_result_storage_path')
+        recovery_paths = set(recovery.iterdir())
+        paths.extend(sorted(recovery_paths))
+    for value in backup_paths:
+        path = Path(value)
+        if not path.is_absolute() or path in paths:
+            raise ContractError('research_result_backup_inventory')
+        paths.append(path)
+    total = 0
+    seen = set()
+    for index, path in enumerate(paths):
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            if index == 0 or index >= 4:
+                raise ContractError('research_result_backup_inventory') from None
+            continue
+        if not stat.S_ISREG(info.st_mode) or path.resolve() != path:
+            raise ContractError('research_result_storage_path')
+        if info.st_nlink != 1:
+            # Original recovery publication links pending -> ZIP before unlink.
+            # Only that exact crash pair is allowed; backup/DB links still refuse.
+            stem = path.name.removesuffix('.pending')
+            partner = path.with_name(stem if path.name.endswith('.pending') else stem+'.pending')
+            if (path not in recovery_paths or info.st_nlink != 2
+                    or not stem.endswith('.zip') or not HEX64.fullmatch(stem[:-4])
+                    or partner not in recovery_paths
+                    or (partner.stat().st_dev,partner.stat().st_ino) != (info.st_dev,info.st_ino)):
+                raise ContractError('research_result_storage_path')
+        if (info.st_dev,info.st_ino) in seen:
+            continue
+        seen.add((info.st_dev,info.st_ino))
+        total += max(info.st_size, info.st_blocks * 512)
+    return total
+
+
+def check_retained_write(c, capacity, usage, added_bytes):
+    """One explicitly adopted budget for package/recovery/result writers."""
+    if capacity is LEGACY_CAPACITY:
+        return
+    if not isinstance(capacity, Capacity):
+        raise ContractError('research_result_capacity_policy_required')
+    physical = physical_usage(c, capacity.backup_paths)
+    if (type(added_bytes) is not int or added_bytes < 0
+            or added_bytes > capacity.write_reserve_bytes
+            or (usage['total_retained_bytes'] + added_bytes) * 100 >= capacity.full_retained_bytes * 80
+            or (physical + capacity.write_reserve_bytes) * 100 >= capacity.physical_bytes * 80):
+        logging.getLogger(__name__).warning('research_result_capacity_pressure shared_retained_or_physical')
+        raise ContractError('intake_capacity_reached')
+
+
+def seven_day_headroom(*, daily_results, daily_transports, daily_logical_bytes,
+                       daily_physical_bytes, daily_full_retained_bytes, usage, capacity, physical_retained_bytes):
+    """Main supplies measured net rates, including retries and backup retention.
+
+    Require room BELOW the 80% pressure point; UNKNOWN never becomes zero.
+    """
+    rates = (daily_results, daily_transports, daily_logical_bytes, daily_full_retained_bytes, daily_physical_bytes)
+    if any(type(rate) not in (int, float) or not 0 <= rate < float('inf') for rate in rates):
+        raise ContractError('research_result_throughput_UNKNOWN')
+    used = (usage['result_documents'], usage['result_transports'],
+            usage['total_research_result_bytes'], usage['total_retained_bytes'], physical_retained_bytes)
+    if any(type(value) is not int or value < 0 for value in used):
+        raise ContractError('research_result_usage_UNKNOWN')
+    limits = (capacity.results, capacity.transports, capacity.logical_bytes, capacity.full_retained_bytes, capacity.physical_bytes)
+    projected = [current + 7 * rate for current, rate in zip(used, rates)]
+    return {'days': 7, 'projected': projected,
+            'below_pressure_point': all(value * 100 < limit * 80 for value, limit in zip(projected, limits)),
+            'execution_qualification': 'NOT_GRANTED'}
 
 
 def validate(value):
@@ -95,8 +229,17 @@ def retained_usage(c):
             'total_research_result_bytes':totals[0][1]+totals[1][1]}
 
 
+def receive_for_intake(store, raw, capacity=LEGACY_CAPACITY):
+    """Capacity-only API adapter; original intake and package policy stay intact."""
+    if capacity is not LEGACY_CAPACITY and capacity != store.research_result_capacity:
+        raise ContractError('research_result_capacity_policy_mismatch')
+    return store.research_result(raw)
+
+
 def receive(connect, raw, key_lookup, *, now=None, full_retained_usage=None,
-            full_retained_limit=None):
+            full_retained_limit=None, capacity=LEGACY_CAPACITY):
+    if capacity is not LEGACY_CAPACITY and capacity is not None and not isinstance(capacity, Capacity):
+        raise ContractError('research_result_capacity_policy')
     value = validate(strict_json(raw, limit=MAX_RESULT_BYTES))
     verify(value, key_lookup(value["producer_id"]))
     now = now or datetime.now(timezone.utc)
@@ -116,6 +259,10 @@ def receive(connect, raw, key_lookup, *, now=None, full_retained_usage=None,
             if not old or old[0] != old_transport[1]:
                 raise ContractError("research_result_receipt_integrity")
             return _receipt(old[0], value, old[1], duplicate=True)
+        # Explicit expanded adoption without its policy cannot accept new
+        # identities/transports. Original exact transport receipts remain readable.
+        if capacity is None:
+            raise ContractError('research_result_capacity_policy_required')
         if abs((now - utc(value["sent_at"])).total_seconds()) > 300:
             raise ContractError("research_result_transport_time_window")
         old = c.execute("SELECT receipt,first_received_at FROM research_results_v1 "
@@ -127,9 +274,23 @@ def receive(connect, raw, key_lookup, *, now=None, full_retained_usage=None,
         full_usage = full_retained_usage(c)
         body = canonical(value["result"])
         added_bytes = len(raw) + (0 if old else len(body))
+        expanded = isinstance(capacity, Capacity)
+        limits = (capacity.results, capacity.transports, capacity.logical_bytes) if expanded else (
+            MAX_RESULTS, MAX_TRANSPORTS, MAX_RETAINED_BYTES)
+        projected = (documents + (not old), transports + 1,
+                     usage['total_research_result_bytes'] + added_bytes)
+        pressure = any(value * 100 >= limit * 80 for value, limit in zip(projected, limits))
+        physical = physical_usage(c, capacity.backup_paths) if expanded else None
+        if expanded:
+            pressure = pressure or (full_usage['total_retained_bytes'] + added_bytes) * 100 >= capacity.full_retained_bytes * 80
+            pressure = pressure or (physical + capacity.write_reserve_bytes) * 100 >= capacity.physical_bytes * 80
+        if pressure:
+            logging.getLogger(__name__).warning('research_result_capacity_pressure results=%d transports=%d logical_bytes=%d', *projected)
+        if expanded and (pressure or physical + capacity.write_reserve_bytes > capacity.physical_bytes):
+            raise ContractError('research_result_capacity_reached')
         space = os.statvfs(c.execute("PRAGMA database_list").fetchone()[2])
-        if (transports >= MAX_TRANSPORTS or (not old and documents >= MAX_RESULTS)
-                or usage['total_research_result_bytes'] + added_bytes > MAX_RETAINED_BYTES
+        if (transports >= limits[1] or (not old and documents >= limits[0])
+                or usage['total_research_result_bytes'] + added_bytes > limits[2]
                 or full_usage['total_retained_bytes'] + added_bytes > full_retained_limit
                 or space.f_bavail * space.f_frsize - 2 * added_bytes < MIN_FREE_BYTES):
             raise ContractError("research_result_capacity_reached")
@@ -141,6 +302,9 @@ def receive(connect, raw, key_lookup, *, now=None, full_retained_usage=None,
             c.execute("INSERT INTO research_result_transports_v1 VALUES(?,?,?,?,?,?)",
                       (producer, value["nonce"], digest, receipt, raw, at))
         except sqlite3.IntegrityError as exc:
+            if (getattr(exc, 'sqlite_errorcode', None) == sqlite3.SQLITE_CONSTRAINT_TRIGGER
+                    and str(exc) == 'producer_new_writes_frozen'):
+                raise ContractError('producer_new_writes_frozen') from None
             raise ContractError("research_result_nonce_replay") from exc
         return _receipt(receipt, value, old[1] if old else at, duplicate=bool(old))
 
