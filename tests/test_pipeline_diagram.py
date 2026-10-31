@@ -136,6 +136,23 @@ class PipelineProjection(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,reason):
                     diagram.definition(path)
 
+    def test_machine_transport_and_main_dashed_are_generated_from_source(self):
+        raw=(ROOT/"PIPELINE.md").read_text()
+        edges=diagram.machine_topology(raw)
+        self.assertEqual(len(edges),7)
+        self.assertTrue(all(style=="~" for a,style,b,label in edges if a=="main"))
+        self.assertFalse(any(a=="hub" and b=="mini" for a,style,b,label in edges))
+        fragment=diagram.render(ROOT/"PIPELINE.md")
+        for needle in ("签名HTTPS上行","签名GET游标反馈","持久处置后ACK","hermes[","main -.->", "Hub：独立"):
+            self.assertIn(needle,fragment)
+        self.assertNotIn("QQ",fragment)
+        for before,after in (("main~hub","main>hub"),("mini>hub:签名HTTPS","hub>mini:签名HTTPS"),
+                             ("hub>hermes","hub>qq")):
+            with self.subTest(after=after),self.assertRaises(ValueError):
+                diagram.machine_topology(raw.replace(before,after))
+        with self.assertRaisesRegex(ValueError,"block"):
+            diagram.machine_topology(raw+"\n"+next(l for l in raw.splitlines() if l.startswith("<!-- topology ")))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -23,3 +23,9 @@ Worker207—214及Root101/RUN73/RUN102、k/m/daemon、Native12的旧源重建和
 [9a8a0d9e入口与规则原字节](archive/entry-pre-r53-9a8a0d9e/AGENTS.md)及[原切换索引](archive/entry-pre-r53-9a8a0d9e/docs/ENTRY_SOURCE_INDEX.json)仅作历史；不再作为AI续接首步，不改旧失败和采用事实。
 
 [R53 SOP实质差异](sop/R53_MERGE_DIFF.md)列Drive原件与Git原件的合并依据；实际切换仍须固定发布、冷读和Drive指针全文回读。
+
+## R55旧权威证明退役
+
+[旧版本说明](https://github.com/aba415319ming/quant-fabric/blob/cb261e7c55000c2e9958168c53d0c5a7f32c0577/docs/VERSION_RELATIONSHIP.md)以冻结Git原件留存；旧1927/SOP权威切换回执仅历史，不再是现役规则或入口前置，不扩证明API/测试。现役规则读根[SOP](../SOP.md)。validator同步由Main负责，本次文档不冒实现已同步。
+
+R55补差：S8恢复总试验/经济证据不足/经济合格及原分母、30笔条件、收益前冻结窗口。S5/S7/S15/S26/S32承接断线恢复长期语义；R51具体演练阈值仍核[01原文](https://drive.google.com/drive/folders/1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn)及[02](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)，本切片未读取两源，不称已迁移具体阈值或通过验收。

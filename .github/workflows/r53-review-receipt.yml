@@ -30,6 +30,8 @@ jobs:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           BASE_REPOSITORY: ${{ github.event.pull_request.base.repo.full_name }}
+          R55_TEST_AUTHORIZED_HEAD: ${{ vars.R55_TEST_AUTHORIZED_HEAD }}
+          R55_TEST_OWNER_AUTHORIZATION_SHA256: ${{ vars.R55_TEST_OWNER_AUTHORIZATION_SHA256 }}
           GH_READ_TOKEN: ${{ github.token }}
         shell: bash
         run: |
@@ -49,7 +51,6 @@ jobs:
           assert current['object']['sha'] == os.environ['EXPECTED_BASE'], 'PR_BASE_TIP_CHANGED_REVIEW_REQUIRED'
           PY
           gate="$RUNNER_TEMP/r53-frozen-gate.py"
-          git show "${CONTROL_REF}:tools/r53_review_receipt_gate.py" > "$gate"
+          git show --no-textconv "${CONTROL_REF}:tools/r53_review_receipt_gate.py" > "$gate"
           printf '%s  %s\n' "$CHECKER_SHA" "$gate" | sha256sum --check --strict
-          receipt_dir=$(python3 -I -B -S -c 'import json,os,re,stat; p="docs/ops/r53-review-pointer.json"; fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK); s=os.fstat(fd); bad=not(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_size<=4096); b=os.read(fd,4097) if not bad else b""; os.close(fd); d=json.loads(b); ok=set(d)=={"receipt_dir"} and re.fullmatch("docs/reviews/r53/[a-z0-9][a-z0-9-]{7,63}",d["receipt_dir"]); print(d["receipt_dir"]) if ok else (_ for _ in ()).throw(ValueError("pointer"))')
-          python3 -I -B -S "$gate" verify --repo "$GITHUB_WORKSPACE" --head "$EXPECTED_HEAD" --expected-base "$EXPECTED_BASE" --receipt-dir "$receipt_dir" --trusted-checker-sha256 "$CHECKER_SHA"
+          python3 -I -B -S "$gate" verify-tiers --repo "$GITHUB_WORKSPACE" --head "$EXPECTED_HEAD" --expected-base "$EXPECTED_BASE" --trusted-checker-sha256 "$CHECKER_SHA"

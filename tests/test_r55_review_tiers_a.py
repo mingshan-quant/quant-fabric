@@ -60,8 +60,9 @@ class TiersA(unittest.TestCase):
   self.assertIn("      - 'tests/test_r55_review_tiers_a.py'",ci)
   for flags in ('-I -B -S','-I -B -O -S'):self.assertIn('python3 '+flags+' tests/test_r55_review_tiers_a.py -v',ci)
   self.put('README.md','doc\n');self.put('executor/order.py','v=1\n');h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'high')
-  self.put('producer/unused_decl.py','def spare():\n return 1\n');self.base=self.commit();(self.repo/'producer/unused_decl.py').unlink();h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'ci_only')
-  self.put('producer/unused_decl.py','def spare():\n return 1\n');self.put('dynamic.py',"from pathlib import Path\nfor p in Path('producer').glob ('*.py'):\n exec (p.read_text())\n");self.base=self.commit();(self.repo/'producer/unused_decl.py').unlink();h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'high')
+  # Tiny declaration-only fixture is an ordinary board source, not producer.
+  self.put('core/dashboard/board.py','def spare():\n return 1\n');self.base=self.commit();(self.repo/'core/dashboard/board.py').unlink();h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['paths']['core/dashboard/board.py'],'ci_only')
+  self.put('core/dashboard/board.py','def spare():\n return 1\n');self.put('dynamic.py',"from pathlib import Path\nfor p in Path('core/dashboard').glob ('*.py'):\n exec (p.read_text())\n");self.base=self.commit();(self.repo/'core/dashboard/board.py').unlink();h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['paths']['core/dashboard/board.py'],'ordinary')
  def test_existing_evidence_deletions_aliases_and_derived_pin_are_not_exempt(self):
   self.base=self.reviewed
   for path in ('docs/claude.md','docs/Agents.md','.Claude/skills/x/skill.md','.Claude/commands/x.md','agents.MD','sop.md','requirements/prod.txt','Constraints/base.txt','tests/fixtures/run.py','tests/source_fixtures/run.sh'):
@@ -71,7 +72,7 @@ class TiersA(unittest.TestCase):
    self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'high')
    self.base=h;(self.repo/path).unlink();h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'high');self.base=h
    self.put(path,'original archive move\n');self.base=self.commit();raw=(self.repo/path).read_text();(self.repo/path).unlink();self.put('docs/archive/moved-'+Path(path).name,raw);h=self.commit()
-   self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'high');self.base=h
+   r=g.classify_changes(self.repo,self.base,h);self.assertEqual(r['risk'],'high');self.assertEqual(r['paths'][path],'high');self.assertEqual(r['paths']['docs/archive/moved-'+Path(path).name],'ci_only');self.base=h
   self.put('docs/reviews/new/final.md','new original\n');h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'ci_only');self.base=h
   self.put('docs/plain.md','preserved original\n');self.base=self.commit();raw=(self.repo/'docs/plain.md').read_text();(self.repo/'docs/plain.md').unlink();self.put('docs/archive/moved.md',raw);h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'ci_only');self.base=h
   self.put('docs/plain.md','unverified deletion\n');self.base=self.commit();(self.repo/'docs/plain.md').unlink();h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'ordinary');self.base=h
@@ -110,7 +111,9 @@ class TiersA(unittest.TestCase):
  def test_ci_rejects_legacy_medium_for_unknown_code_even_with_valid_six(self):
   NativeFixture.setUp(self);self.publish(legacy=True)
   self.assertEqual(self.m['risk'],'ordinary')
-  with self.assertRaisesRegex(g.Refused,'CURRENT_TIER_REVIEW_TOO_LOW'):self.checked()
+  # New CI never inherits an unmarked legacy risk assignment.
+  with self.assertRaisesRegex(g.Refused,'NEW_CI_REQUIRES_TIER_MARKER'):self.checked()
+
  def test_medium_valid_six_and_explicit_high_both_accept(self):
   self.publish();self.assertEqual(self.checked()['model'],'claude-sonnet-5-5')
   # No new artifact format or candidate/B API is needed.
@@ -132,8 +135,41 @@ class TiersA(unittest.TestCase):
  def test_parser_resource_errors_are_refused_and_all_show_reads_disable_textconv(self):
   for n in ast.walk(ast.parse(Path(g.__file__).read_bytes())):
    if isinstance(n,ast.Call)and isinstance(n.func,ast.Name)and n.func.id=='git'and len(n.args)>1 and isinstance(n.args[1],ast.Constant)and n.args[1].value=='show':self.assertEqual(n.args[2].value,'--no-textconv')
-  self.put('producer/unused_decl.py','def spare():\n return 1\n');self.base=self.commit();(self.repo/'producer/unused_decl.py').unlink();h=self.commit()
+  self.put('core/dashboard/board.py','def spare():\n return 1\n');self.base=self.commit();(self.repo/'core/dashboard/board.py').unlink();h=self.commit()
   args=[g.__file__,'verify-tiers','--repo',str(self.repo),'--head',h,'--expected-base',self.base,'--trusted-checker-sha256',self.pin]
   for err in ('RecursionError','MemoryError'):
    code='import ast,runpy,sys\ndef fail(*a,**k):raise '+err+'("inert")\nast.parse=fail\nsys.argv='+repr(args)+'\nrunpy.run_path('+repr(g.__file__)+',run_name="__main__")\n';p=subprocess.run([sys.executable,'-I','-B','-S','-c',code],stdout=subprocess.PIPE,stderr=subprocess.PIPE);self.assertEqual(p.returncode,2);self.assertEqual(json.loads(p.stdout)['state'],'REFUSED');self.assertEqual(p.stderr,b'')
+
+ def index_only_head(self,path):
+  # No filesystem case-collision assumptions or skips: build real Git objects.
+  p=subprocess.run(['git','-C',str(self.repo),'hash-object','-w','--stdin'],input=b'fixture\n',stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True)
+  self.run_git('-c','core.ignorecase=false','update-index','--add','--cacheinfo','100644',p.stdout.decode().strip(),path)
+  tree=self.run_git('write-tree');head=self.run_git('commit-tree',tree,'-p',self.run_git('rev-parse','HEAD'),'-m','Synthetic index-only collision')
+  return head
+ def test_casefold_prefix_aliases_and_full_head_collisions_are_refused(self):
+  for path in ('Docs/Reviews/new/final.md','DOCS/archive/new.txt','Tests/Fixtures/x.json','.GitHub/workflows/new.md','Executor/new.md','Tools/new.txt','docs/OPS/new.md'):
+   with self.subTest(path=path):self.assertEqual(g.path_tier(path),'high')
+  # The original path is unchanged in delta, but still participates in head.
+  for existing,added in (('docs/Report.md','docs/report.md'),('docs/Reports/first.md','docs/reports/second.md')):
+   with self.subTest(existing=existing,added=added):
+    self.put(existing,'original\n');self.base=self.commit();head=self.index_only_head(added)
+    with self.assertRaisesRegex(g.Refused,'CASEFOLD_HEAD_PATH_COLLISION'):g.classify_changes(self.repo,self.base,head)
+    self.run_git('reset','--mixed','HEAD')
+ def test_high_declaration_deletions_never_use_ordinary_exemption(self):
+  for path in ('producer/unused_decl.py','executor/unused_decl.py','tests/fixtures/unused_decl.py','docs/archive/unused_decl.py','.agents/unused_decl.py','tools/root_unused_decl.py'):
+   with self.subTest(path=path):
+    self.put(path,'def spare():\n return 1\n');self.base=self.commit();(self.repo/path).unlink();head=self.commit()
+    r=g.classify_changes(self.repo,self.base,head);self.assertEqual(r['paths'][path],'high');self.base=head
+  # Real repository is not the tiny no-consumer fixture and fails closed.
+  head=g.commit(ROOT,'HEAD');oid=g.git(ROOT,'rev-parse',head+':core/dashboard/board.py').decode().strip()
+  self.assertFalse(g.unused_python_deletion(ROOT,head,'core/dashboard/board.py',{'before':{'mode':'100644','git_blob':oid},'after':None}))
+ def test_new_ci_requires_marker_and_old_recovery_still_accepts_legacy(self):
+  self.publish(legacy=True)
+  self.assertEqual(self.m['risk'],'high')
+  self.assertEqual(g.verify(self.repo,self.directory,self.pin,expected_base=self.base)['model'],'claude-opus-5-5')
+  with self.assertRaisesRegex(g.Refused,'NEW_CI_REQUIRES_TIER_MARKER'):self.checked()
+  self.setUp();self.publish()
+  self.assertEqual(self.checked()['model'],'claude-sonnet-5-5')
+  (self.repo/self.directory/'process.json').write_bytes(b'{}\n');self.commit()
+  with self.assertRaises(g.Refused):self.checked()
 if __name__=='__main__':unittest.main()

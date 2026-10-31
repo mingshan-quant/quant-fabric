@@ -334,6 +334,48 @@ def artifact_check(entries,root):
    path=Path(d)/n;b=read(path,33554432);actual[path.relative_to(root).as_posix()]={'bytes':len(b),'sha256':sha(b)}
  need(actual==entries,'CURRENT_ARTIFACT_EXACT_SET_OR_BYTES')
 def self_pin(expected):need(re.fullmatch('[0-9a-f]{64}',expected)is not None and sha(read(Path(__file__),1048576))==expected,'EXTERNAL_FROZEN_CHECKER_PIN')
+OWNER_TEST_POLICY_PATH='docs/ops/r55-owner-test-adoption.json'
+OWNER_TEST_SOURCE_PATH='docs/ops/r55-owner-test-adoption-owner.md'
+OWNER_TEST_SOURCE_SHA='710225a91d50aad765ed4163fff1a579c7a252765d1a43194d868de68e86224e'
+OWNER_TEST_REPOSITORY='aba415319ming/quant-fabric'
+def owner_test_authorization(repo,head,expected_base,artifact_root=None):
+ # Only the explicitly supplied external commit opts in. A PR's files cannot
+ # turn this on; the target workflow obtains these values from repository vars.
+ authorized=os.environ.get('R55_TEST_AUTHORIZED_HEAD','')
+ if not authorized:return None
+ need(re.fullmatch('[0-9a-f]{40}',authorized)is not None,'OWNER_TEST_EXTERNAL_HEAD_LITERAL')
+ need(os.environ.get('BASE_REPOSITORY')==OWNER_TEST_REPOSITORY,'OWNER_TEST_REPOSITORY')
+ need(os.environ.get('R55_TEST_OWNER_AUTHORIZATION_SHA256')==OWNER_TEST_SOURCE_SHA,'OWNER_TEST_EXTERNAL_AUTHORIZATION_HASH')
+ need(isinstance(expected_base,str)and re.fullmatch('[0-9a-f]{40}',expected_base)is not None,'OWNER_TEST_EXPECTED_BASE_LITERAL')
+ if os.environ.get('EXPECTED_BASE')is not None:need(os.environ['EXPECTED_BASE']==expected_base,'OWNER_TEST_EXTERNAL_BASE_MISMATCH')
+ repo=Path(repo).resolve();head=commit(repo,head);base=commit(repo,expected_base)
+ need(head==authorized and commit(repo,'HEAD')==head,'OWNER_TEST_EXACT_AUTHORIZED_HEAD')
+ git(repo,'merge-base','--is-ancestor',base,head)
+ flags=git(repo,'ls-files','-v','-z').split(b'\0')
+ need(all(not row or(row[:1].isupper()and row[:1]!=b'S')for row in flags),'HIDDEN_INDEX_WORKTREE_FLAGS')
+ need(not git(repo,'diff','--no-ext-diff','--no-textconv','--name-only','HEAD','--').strip(),'DIRTY_TRACKED_SOURCE')
+ need(not git(repo,'ls-files','--others','--exclude-standard','-z'),'UNTRACKED_SOURCE')
+ classification=classify_changes(repo,base,head)
+ expected={'schema':'qf.r55.owner-test-adoption.v1','repository':OWNER_TEST_REPOSITORY,
+  'scope':'TEST','live_enabled':False,'owner_source':OWNER_TEST_SOURCE_PATH,
+  'owner_sha256':OWNER_TEST_SOURCE_SHA,'claude_review':'DEFERRED_REQUIRED'}
+ for path,maximum in ((OWNER_TEST_POLICY_PATH,4096),(OWNER_TEST_SOURCE_PATH,50000)):
+  row=git(repo,'ls-tree','-z',head,'--',path).split(b'\0')
+  need(len(row)==2 and row[0].startswith(b'100644 blob '),'OWNER_TEST_TRACKED_REGULAR_SOURCE')
+  raw=git(repo,'show','--no-textconv',head+':'+path)
+  need(read(repo/path,maximum)==raw,'OWNER_TEST_SOURCE_WORKTREE_BINDING')
+  if path==OWNER_TEST_POLICY_PATH:
+   value=decode(raw);need(value==expected and raw==canon(expected),'OWNER_TEST_FIXED_TEST_POLICY')
+  else:need(sha(raw)==OWNER_TEST_SOURCE_SHA,'OWNER_TEST_ORIGINAL_SOURCE_HASH')
+ # This exception concerns the Claude receipt only. It cannot silently replace
+ # artifact_check: fixed node manifests and actual LIVE OFF still need readback.
+ need(artifact_root is None,'OWNER_TEST_ARTIFACT_REQUIRES_SEPARATE_FIXED_MANIFEST_CHECK')
+ return {'state':'OWNER_AUTHORIZED_TEST_PENDING_CLAUDE','head':head,'base':base,
+  'repository':OWNER_TEST_REPOSITORY,'scope':'TEST','declared_live_enabled':False,
+  'owner_authorization_sha256':OWNER_TEST_SOURCE_SHA,'review_debt':'PENDING_CLAUDE_REQUIRED',
+  'model':None,'requested_effort':None,'artifact_verified':False,
+  'actual_runtime_live_off_verified':False,'fixed_node_manifest_and_runtime_readback_required':True,
+  'business_acceptance':False,'not_a_Claude_GO':True,'current_classification':classification}
 def head_proof_bytes(repo,head,relative,directory):
  result={}
  for name in NAMES:
@@ -349,7 +391,9 @@ def head_proof_bytes(repo,head,relative,directory):
   result[name]=body
  return result
 def verify(repo,directory,expected,head='HEAD',artifact_root=None,expected_base=None,private_prompt=None,private_stream=None,private_auth_status=None):
- self_pin(expected);repo=Path(repo).resolve();d=Path(directory);d=d if d.is_absolute()else repo/d
+ self_pin(expected);pending=owner_test_authorization(repo,head,expected_base,artifact_root)
+ if pending is not None:return pending
+ repo=Path(repo).resolve();d=Path(directory);d=d if d.is_absolute()else repo/d
  rel=d.relative_to(repo).as_posix();proof_paths(rel)
  for parent in [d]+list(d.parents):
   if parent==repo:break
@@ -403,6 +447,7 @@ TIER_MEDIUM_PY={'core/producer/historical_research_v1.py','core/producer/through
  'core/dashboard/board.py','core/dashboard/view_contract.py',
  'tools/validate_current_entry.py','tools/check_repository_budget.py'}
 TIER_HIGH_TOOLS=('tools/r53_review_','tools/build_','tools/mini_launch','tools/root_')
+TIER_PROTECTED_PREFIXES=('.github/','executor/','producer/','core/','adapters/','runtime/','deploy/','governance/','tools/','docs/reviews/','docs/archive/','tests/fixtures/','tests/source_fixtures/')+TIER_MEDIUM
 
 def legacy_pointer(raw):
  value=decode(raw);need(type(value)is dict and set(value)=={'receipt_dir'}and type(value['receipt_dir'])is str,'LEGACY_POINTER_SCHEMA');proof_paths(value['receipt_dir'])
@@ -410,6 +455,7 @@ def legacy_pointer(raw):
 
 def path_tier(path):
  if path==POINTER_PATH:return 'ci_only'
+ if any(path.casefold().startswith(p)and not path.startswith(p)for p in TIER_PROTECTED_PREFIXES):return 'high'
  parts=[p.casefold()for p in PurePosixPath(path).parts];name=parts[-1]
  if any(p in('.claude','.codex','.agents')for p in parts)or(name in('agents.md','agents.override.md','claude.md','claude.local.md','skill.md')and path not in('AGENTS.md','CLAUDE.md')):return 'high'
  if path not in TIER_RULES and path.casefold()in{p.casefold()for p in TIER_RULES}:return 'high'
@@ -423,9 +469,9 @@ def path_tier(path):
  return 'high'
 
 def unused_python_deletion(repo,head,path,row):
- # Conservative mechanical proof: only declaration-only modules, no consumers
- # or dynamic module/file discovery in remaining executable Python. Unknown
- # callers require a review; a PR cannot assert a no-consumer exemption.
+ # Only an ordinary source may seek this narrow declaration-only exemption.
+ # Off-repo consumers are invisible; uncertain real-tree discovery fails closed.
+ if path_tier(path)!='ordinary':return False
  if row['after']is not None or not path.endswith('.py')or row['before']['mode']!='100644':return False
  try:
   raw=git(repo,'show','--no-textconv',row['before']['git_blob']);nodes=ast.parse(raw).body
@@ -443,9 +489,25 @@ def unused_python_deletion(repo,head,path,row):
   return True
  except(SyntaxError,UnicodeError):return False
 
+def casefold_paths(repo,head,delta):
+ # New/changed paths are compared with every tracked head path, including
+ # directory components. Git index fixtures cover collisions on casefold Macs.
+ aliases={}
+ for name in git(repo,'ls-tree','-r','--name-only','-z',head).decode().split('\0'):
+  if not name:continue
+  need(safe(name),'TREE_PATH')
+  parts=name.split('/')
+  for i in range(1,len(parts)+1):
+   prefix='/'.join(parts[:i]);aliases.setdefault(prefix.casefold(),set()).add(prefix)
+ for path,row in delta.items():
+  if row['after']is None:continue
+  parts=path.split('/')
+  for i in range(1,len(parts)+1):need(len(aliases.get('/'.join(parts[:i]).casefold(),()))==1,'CASEFOLD_HEAD_PATH_COLLISION')
+
 def classify_changes(repo,base,head,delta=None):
  base=commit(repo,base);head=commit(repo,head)
  if delta is None:delta=changes(tree(repo,base,set()),tree(repo,head,set()))
+ casefold_paths(repo,head,delta)
  rows={}
  for path,row in delta.items():
   if path==POINTER_PATH and row['after']is not None:legacy_pointer(git(repo,'show','--no-textconv',head+':'+path))
@@ -467,19 +529,24 @@ def classify_changes(repo,base,head,delta=None):
    try:body.decode('utf-8')
    except UnicodeError:tier='high'
    if b'\0'in body:tier='high'
-  if tier!='ci_only'and unused_python_deletion(repo,head,path,row):tier='ci_only'
+  if tier=='ordinary'and unused_python_deletion(repo,head,path,row):tier='ci_only'
   rows[path]=tier
  return {'risk':max(rows.values(),key=TIER_RANK.get)if rows else'ci_only','paths':rows,'ci_only_is_not_deployment_or_business_permission':True}
 
 def verify_tiers(repo,expected,head,expected_base,artifact_root=None):
- self_pin(expected);need(expected_base is not None,'EXTERNAL_EXPECTED_BASE_REQUIRED');repo=Path(repo).resolve();head=commit(repo,head);base=commit(repo,expected_base)
+ self_pin(expected);pending=owner_test_authorization(repo,head,expected_base,artifact_root)
+ if pending is not None:return pending
+ need(expected_base is not None,'EXTERNAL_EXPECTED_BASE_REQUIRED');repo=Path(repo).resolve();head=commit(repo,head);base=commit(repo,expected_base)
  need(commit(repo,'HEAD')==head,'CHECKED_OUT_HEAD_MISMATCH');git(repo,'merge-base','--is-ancestor',base,head)
  flags=git(repo,'ls-files','-v','-z').split(b'\0');need(all(not x or(x[:1].isupper()and x[:1]!=b'S')for x in flags),'HIDDEN_INDEX_WORKTREE_FLAGS')
  need(not git(repo,'diff','--no-ext-diff','--no-textconv','--name-only','HEAD','--').strip(),'DIRTY_TRACKED_SOURCE');need(not git(repo,'ls-files','--others','--exclude-standard','-z'),'UNTRACKED_SOURCE')
  classification=classify_changes(repo,base,head)
  if classification['risk']=='ci_only':
   need(artifact_root is None,'CI_ONLY_NOT_ARTIFACT_ADOPTION');return dict(classification,state='CI_ONLY_VERIFIED',head=head,base=base,model=None,requested_effort=None,native_review_required=False)
- directory=legacy_pointer(read(repo/POINTER_PATH,4096));result=verify(repo,directory,expected,head,artifact_root=artifact_root,expected_base=base)
+ directory=legacy_pointer(read(repo/POINTER_PATH,4096))
+ raw=git(repo,'show','--no-textconv',head+':'+directory+'/INPUT_SOURCES.json');m=decode(raw);need(type(m)is dict,'MANIFEST_SCHEMA');subject_format(m)
+ need('tier_policy'in m,'NEW_CI_REQUIRES_TIER_MARKER')
+ result=verify(repo,directory,expected,head,artifact_root=artifact_root,expected_base=base)
  need(result['model']in tuple(x[0]for x in MODELS.values()),'REVIEW_MODEL');actual='high'if result['model']==MODELS['high'][0]else'ordinary'
  need(TIER_RANK[actual]>=TIER_RANK[classification['risk']],'CURRENT_TIER_REVIEW_TOO_LOW');return dict(result,current_classification=classification)
 
@@ -496,7 +563,10 @@ def main():
  if x.mode=='verify-tiers':v=verify_tiers(x.repo,x.trusted_checker_sha256,x.head,x.expected_base,x.artifact_root)
  elif x.mode=='extract':v=extract(x.repo,x.manifest,x.process,x.prompt,x.stream,x.output,x.trusted_checker_sha256,x.auth_status)
  else:
-  if x.mode=='verify-release':need(x.prompt and x.stream and x.auth_status,'RELEASE_PRIVATE_INPUTS_REQUIRED')
+  if x.mode=='verify-release':
+   self_pin(x.trusted_checker_sha256);pending=owner_test_authorization(x.repo,x.head,x.expected_base,x.artifact_root)
+   if pending is not None:print(json.dumps(pending,sort_keys=True));return
+   need(x.prompt and x.stream and x.auth_status,'RELEASE_PRIVATE_INPUTS_REQUIRED')
   v=verify(x.repo,x.receipt_dir,x.trusted_checker_sha256,x.head,x.artifact_root,x.expected_base,x.prompt if x.mode=='verify-release'else None,x.stream if x.mode=='verify-release'else None,x.auth_status if x.mode=='verify-release'else None)
  print(json.dumps(v,sort_keys=True))
 if __name__=='__main__':

@@ -2,11 +2,29 @@
 
 [AGENTS](AGENTS.md) · [SOP](SOP.md) · [职责](ROLES_SCOREBOARD.md) · [流水线](PIPELINE.md) · [02当前](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)
 
+两机业务、工程及Hermes日报拓扑由[PIPELINE](PIPELINE.md)生成。QQ仅过渡工程，不在业务环；虚线为Main工程。两端2026.10采用、Windows停供/冷备、首件、唯一24h窗均须原证，本文UNKNOWN。保原13键及7生产/5管理，不以图或CI证明运行。
+
 <!-- pipeline-diagram:start -->
 
-[唯一工位源](PIPELINE.md) · SHA256 `a78f59085e94190b673857bd62e291319c757cd88f31411ededd08af9b7c1a99`。
+[唯一工位源](PIPELINE.md) · SHA256 `649f850364d251dc9d828f52d74e7d7be624d0518ed927fbd703409c999350e3`。
 图示7生产/5管理展示组；status_v1仍为13条原机器记录。图存在不证明运行。
 跨线边为首断点上报与条件复验；实际影响取原change/receipt的工位ID，未列UNKNOWN。
+
+```mermaid
+flowchart LR
+  mini["Mac mini：研究与签名"]
+  hub["Hub：独立行情、执行与风控"]
+  hermes["Hermes：巡查与日报"]
+  owner["Owner"]
+  main["Main：工程与串行集成"]
+  mini -->|签名HTTPS上行| hub
+  mini -->|签名GET游标反馈| hub
+  mini -->|持久处置后ACK| hub
+  hub -->|机器源| hermes
+  hermes -->|原任务日报| owner
+  main -.->|工程| mini
+  main -.->|工程| hub
+```
 
 ```mermaid
 flowchart LR
