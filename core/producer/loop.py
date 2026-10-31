@@ -93,19 +93,47 @@ def run_research(root, job, python=PY, control_poll=None):
     import psutil
     root = Path(root)
     key = job["candidate_hash"]
-    S.update_job(root, key, status="STARTING", starting_at=S.now())
+    local = bool(job.get("local_plan_id"))
+    if local:
+        R, runner = _local_runtime(root)
+        os.environ["QF_JOB_ATTEMPT"] = job["attempt_id"]
+        with S.lock(root/"state/.core-write.lock"):
+            state = S.state_locked(root)
+            job = next(j for j in state["supply"]["jobs"] if j["candidate_hash"] == key)
+            _local_job_binding(root,job)
+            R.runner_context(root,job,runner,reservation_only=True)
+            job.update(status="STARTING",starting_at=S.now())
+            S.save_state(root,state)
+    else:
+        S.update_job(root, key, status="STARTING", starting_at=S.now())
     env = dict(os.environ, QF_THIN_ROOT=str(root), QF_THIN_PYTHON=python)
     from throughput import child_environment
     env.update(child_environment(root))
+    if local:
+        env.update(QF_LOCAL_RESEARCH_ONLY="1",QF_RESEARCH_CONCURRENCY="1",QF_JOB_ATTEMPT=job["attempt_id"])
     logdir = root/"items"/job["item"]
     logdir.mkdir(parents=True, exist_ok=True)
-    with (logdir/"runner.stdout.txt").open("ab") as out, (logdir/"runner.stderr.txt").open("ab") as err:
-        proc = subprocess.Popen([python, "-u", str(root/"runner/research_item.py"), "--item", job["item"],
-            "--param", job["param_id"], "--stage", job["stage"], "--timerange", job["timerange"], "--skip-extra"],
-            cwd=root, env=env, stdout=out, stderr=err, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        try: born = psutil.Process(proc.pid).create_time()
-        except psutil.NoSuchProcess: born = None
-        S.update_job(root, key, status="RESEARCHING", pid=proc.pid, born=born, started_at=S.now())
+    with (logdir/"runner.stdout.txt").open("xb" if local else "ab") as out, (logdir/"runner.stderr.txt").open("xb" if local else "ab") as err:
+        argv=([python,"-B","-u",str(root/"producer/node_runtime_v1.py"),"--inside-worker","--root",str(root),"--item",job["item"]]
+            if local else [python,"-u",str(root/"runner/research_item.py"),"--item",job["item"],
+                "--param",job["param_id"],"--stage",job["stage"],"--timerange",job["timerange"],"--skip-extra"])
+        with ExitStack() as launch_lock:
+            if local:
+                launch_lock.enter_context(S.lock(root/"state/.core-write.lock"))
+                state=S.state_locked(root)
+                current=next(j for j in state["supply"]["jobs"]if j["candidate_hash"]==key)
+                _local_job_binding(root,current)
+                if current.get("attempt_id")!=job["attempt_id"]or current["status"]!="STARTING":
+                    raise ValueError("local_launch_reservation_changed")
+            proc = subprocess.Popen(argv,
+                cwd=root, env=env, stdout=out, stderr=err, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            try: born = psutil.Process(proc.pid).create_time()
+            except psutil.NoSuchProcess: born = None
+            if local:
+                current.update(status="RESEARCHING",pid=proc.pid,born=born,started_at=S.now())
+                S.save_state(root,state)
+            else:
+                S.update_job(root, key, status="RESEARCHING", pid=proc.pid, born=born, started_at=S.now())
         last_control, last_write = None, 0.0
         while proc.poll() is None:
             # A pause requests no new work. It never kills the current child or closes the account.
@@ -117,11 +145,15 @@ def run_research(root, job, python=PY, control_poll=None):
                 last_control, last_write = dict(control), time.monotonic()
             time.sleep(1)
         code = proc.wait()
+    if local:
+        job=next(j for j in S.jobs(root)if j["candidate_hash"]==key)
     finish_research(root, job, code)
     return code
 
 
 def finish_research(root, job, code):
+    if job.get("local_plan_id"):
+        return _local_finish(root,job,code)
     current = next(j for j in S.jobs(root) if j["candidate_hash"] == job["candidate_hash"])
     unresolved = bool(current.get("historical_version") and current.get("history_stage_reservation"))
     status = "RECONCILE_REQUIRED" if unresolved else "RESULT_READY" if code == 0 else "FAILED"
@@ -130,6 +162,12 @@ def finish_research(root, job, code):
 
 def recover(root, job):
     """Reattach observation to the original child; never use a stale PID or rerun an uncertain exit."""
+    if job.get("local_plan_id"):
+        refusal=Path(root)/"items"/job["item"]/"worker_refusal.json"
+        if (Path(root)/"items"/job["item"]/"result.json").is_file() or refusal.exists() or refusal.is_symlink():
+            return _local_finish(root,job,None)
+        return S.update_job(root,job["candidate_hash"],status="RECONCILE_REQUIRED",
+                            reason="local_runner_exit_unknown_no_recompute",observed_at=S.now())
     result = S.load(Path(root)/"items"/job["item"]/"result.json", {})
     if result:
         matches = (result.get("candidate_hash") == job["candidate_hash"] and result.get("param_id") == job["param_id"])
@@ -201,6 +239,8 @@ def ready_job(root, pending):
 
 def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
     root = Path(root)
+    if os.environ.get("QF_LOCAL_RESEARCH_ONLY")=="1"or S.load(root/"state/continuation.json",{}).get("local_development")is not None:
+        raise ValueError("local_profile_requires_explicit_local_once")
     if package_fn is None:
         from pack_new import package as package_fn
     current = S.jobs(root)
@@ -315,15 +355,209 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
     return "PROGRESS"
 
 
+def _local_job_binding(root,job):
+    """Closed job keys and exact persistent lifecycle, before any local route."""
+    from producer import runtime_context_v1 as R
+    state=S.state_locked(root);_,expected=R._local_fields(root,state)
+    rows=[row for row in state["supply"]["jobs"]if row.get("candidate_hash")==expected["candidate_hash"]]
+    lifecycle={"item","batch_id","attempt_id","status","reserved_at","starting_at","pid","born","started_at",
+        "research_exit","ended_at","result_sha256","economic_evidence","reason","observed_at"}
+    if (len(rows)!=1 or type(job)is not dict or set(job)!=set(rows[0])or set(job)-set(expected)-lifecycle
+            or any(type(job[k])is not type(rows[0][k])or job[k]!=rows[0][k]for k in job)
+            or any(type(job.get(k))is not type(v)or job.get(k)!=v for k,v in expected.items())
+            or not {"item","batch_id","attempt_id","status","reserved_at"}<=set(job)
+            or job["status"]not in{"RESERVED","STARTING","RESEARCHING","RECONCILE_REQUIRED","LOCAL_RESULT_READY","FAILED"}):
+        raise ValueError("local_full_persistent_job_binding")
+    return rows[0]
+
+
+def _local_runtime(root):
+    """Original runner object, fixed optional adapter; no SideWork or keys."""
+    root = Path(root).resolve()
+    sys.path[:0]=[str(root/"runner"),str(root)]
+    from producer import runtime_context_v1 as R
+    import research_item as runner
+    R.loaded_execution(root,runner)
+    if S is not R.S or runner.S is not S or Path(runner.ROOT).resolve() != root:
+        raise ValueError("local_original_runner_binding")
+    return R,runner
+
+
+def _local_freeze(path,raw):
+    if path.exists():
+        if path.read_bytes()!=raw:raise ValueError("local_frozen_bytes_changed")
+    else:S.exclusive(path,raw)
+
+
+def _local_reserve(root,R):
+    """One frozen-plan reservation under the original writer/queue protocol."""
+    import re
+    root = Path(root)
+    with S.lock(root/"state/.core-write.lock"):
+        state = S.state_locked(root);supply = state["supply"]
+        plan,fields = R._local_fields(root,state)
+        jobs = supply["jobs"];local = state["local_development"]
+        intent = local.get("reservation_intent")
+        matches = [j for j in jobs if j.get("candidate_hash") == fields["candidate_hash"]]
+        if len(matches)>1:raise ValueError("local_duplicate_candidate")
+        if matches:
+            if intent is not None:raise ValueError("local_committed_intent_requires_reconciliation")
+            if any(matches[0].get(k)!=v for k,v in fields.items()):raise ValueError("local_committed_identity_changed")
+            return matches[0]
+        if any(j.get("status") in {"STARTING","RESEARCHING","RECONCILE_REQUIRED"} for j in jobs):
+            raise BlockingIOError("local_existing_child_requires_reconciliation")
+        if state.get("input_update",{}).get("state") in {"DOWNLOAD_STARTING","DOWNLOAD_RUNNING","DOWNLOAD_RECONCILE_REQUIRED"}:
+            raise BlockingIOError("local_input_transaction_requires_reconciliation")
+        source = R.C._safe(root,"strategies/qfthin_"+fields["param_id"].lower()+".py")
+        if intent is None:
+            if source.exists():raise ValueError("local_orphan_source_no_new_reservation")
+            batches=[];items=[]
+            def batch(value):
+                if value is None:return
+                if type(value)is not str or not re.fullmatch(r"B[1-9][0-9]{0,8}",value):raise ValueError("local_batch_highwater")
+                batches.append(int(value[1:]))
+            batch(supply.get("last_batch"))
+            for job in jobs:
+                batch(job.get("batch_id",job.get("batch")))
+                if type(job.get("item"))is not str or not job["item"].isdigit():raise ValueError("local_item_highwater")
+                items.append(int(job["item"]))
+            frozen=list((root/"freeze").glob("batch*.json"))
+            if len(frozen)>4096:raise ValueError("local_batch_scan_bound")
+            for path in frozen:
+                R.C._safe(root,str(path.relative_to(root)))
+                match=re.fullmatch(r"batch([1-9][0-9]{0,8})\.json",path.name)
+                if not match:raise ValueError("local_batch_filename")
+                value=S.load(path);batch(value.get("batch_id"));batches.append(int(match[1]))
+                if any(c.get("candidate_hash")==fields["candidate_hash"]for c in value.get("candidates",[])):
+                    raise ValueError("local_orphan_batch_no_new_reservation")
+            directories=list((root/"items").iterdir())if(root/"items").exists()else[]
+            if len(directories)>100000:raise ValueError("local_item_scan_bound")
+            for path in directories:
+                R.C._safe(root,str(path.relative_to(root)))
+                if path.name.isdigit():items.append(int(path.name))
+            ledger=R.C._safe(root,"records/qfthin_research.jsonl")
+            if ledger.exists():
+                if ledger.stat().st_size>16_000_000:raise ValueError("local_ledger_scan_bound")
+                with ledger.open(encoding="utf-8")as stream:
+                    for line in stream:
+                        if len(line.encode())>16384:raise ValueError("local_ledger_row_bound")
+                        row=__import__('json').loads(line)
+                        if row.get("classification")!="RESEARCH_ITEM":continue
+                        if type(row.get("item"))is not str or not row["item"].isdigit():raise ValueError("local_ledger_item")
+                        items.append(int(row["item"]))
+            item=str(max(items+[0])+1);number=max(batches+[9])+1
+            if int(item)>999999999 or number>999999999:raise ValueError("local_allocation_bound")
+            job=dict(fields,item=item,batch_id="B"+str(number),status="RESERVED",reserved_at=S.now())
+            job["attempt_id"]=S.digest({"candidate_hash":fields["candidate_hash"],"item":item,"batch_id":job["batch_id"]})
+            intent={"plan_id":plan["plan_id"],"job":job,"number":number,"source_sha256":plan["strategy_sha256"]}
+            if len(S.canonical(intent))>16384:raise ValueError("local_reservation_intent_bound")
+            local["reservation_intent"]=intent;S.save_state(root,state)
+        job=intent["job"]
+        if (set(intent)!={"plan_id","job","number","source_sha256"}or intent["plan_id"]!=plan["plan_id"]
+                or set(job)!=set(fields)|{"item","batch_id","attempt_id","status","reserved_at"}
+                or any(job.get(k)!=v for k,v in fields.items())or job.get("status")!="RESERVED"
+                or intent["source_sha256"]!=plan["strategy_sha256"]or job["batch_id"]!="B"+str(intent["number"])
+                or job["attempt_id"]!=S.digest({"candidate_hash":fields["candidate_hash"],"item":job["item"],"batch_id":job["batch_id"]})):
+            raise ValueError("local_reservation_intent_changed")
+        raw=plan["strategy_source"].encode()
+        _local_freeze(source,raw)
+        freeze=R.C._safe(root,"freeze/batch"+str(intent["number"])+".json")
+        value={"batch_id":job["batch_id"],"generator":"R53_LOCAL_UNSIGNED_EXISTING_PLAN",
+            "declared_before_execution":True,"candidates":[dict(fields,item=job["item"],attempt_id=job["attempt_id"])],
+            "budget":{"single_job":True,"max_items_per_batch":1}}
+        frozen=S.canonical(value)+b"\n"
+        _local_freeze(freeze,frozen)
+        supply["jobs"].append(job);supply["last_batch"]=job["batch_id"];local.pop("reservation_intent")
+        S.save_state(root,state)
+        return job
+
+
+def _local_finish(root,job,code):
+    R,runner=_local_runtime(root)
+    _local_job_binding(root,job)
+    path=R.C._safe(root,"items/"+job["item"]+"/result.json")
+    import node_runtime_v1 as node
+    refusal_exit=code if code is not None else job.get("research_exit")
+    try:refusal=node.local_worker_refusal(root,job,refusal_exit)
+    except ValueError:
+        return S.update_job(root,job["candidate_hash"],status="RECONCILE_REQUIRED",research_exit=refusal_exit,
+            reason="local_worker_refusal_invalid_no_recompute",observed_at=S.now())
+    if refusal is not None:
+        record={"classification":"RESOURCE_ADMISSION_REFUSAL","at":refusal["created_at"],
+            "item":job["item"],"candidate_hash":job["candidate_hash"],"attempt_id":job["attempt_id"],
+            "param_id":job["param_id"],"stage":job["stage"],"timerange":job["timerange"],
+            "research_exit":refusal_exit,"refusal_sha256":refusal["receipt_sha256"],
+            "counts_as_executed_research":False,"research_purpose":"DEVELOPMENT_ONLY",
+            "first_discovery_countable":False,"global_total_trials":"UNKNOWN_NOT_RESET"}
+        with S.lock(Path(root)/"state/.core-write.lock"):
+            state=S.state_locked(root)
+            current=next(j for j in state["supply"]["jobs"]if j["candidate_hash"]==job["candidate_hash"])
+            _local_job_binding(root,current)
+            if current.get("attempt_id")!=job["attempt_id"]:raise ValueError("local_refusal_attempt_changed")
+            S.append_once(Path(root)/"records/local_worker_refusals.jsonl",record,"attempt_id",job["attempt_id"])
+            current.update(status="FAILED",research_exit=refusal_exit if refusal_exit is not None else current.get("research_exit"),ended_at=refusal["created_at"],
+                reason="local_worker_refused_before_execution",economic_evidence="UNKNOWN",observed_at=S.now())
+            S.save_state(root,state);return current
+    if not path.is_file():
+        return S.update_job(root,job["candidate_hash"],status="RECONCILE_REQUIRED",research_exit=code,
+            reason="local_missing_result_no_recompute",observed_at=S.now())
+    import node_runtime_v1 as node
+    result=node.validate_local_result(root,job)
+    complete=result["research_status"]=="LOCAL_UNSIGNED_COMPLETE"
+    digest=S.file_hash(path)
+    record={"classification":"RESEARCH_ITEM","at":result["completed_at"],"item":job["item"],
+        "candidate_hash":job["candidate_hash"],"attempt_id":job["attempt_id"],"param_id":job["param_id"],
+        "stage":job["stage"],"timerange":job["timerange"],"research_status":result["research_status"],
+        "result_sha256":digest,"result_path":str(path.relative_to(Path(root))),"research_purpose":"DEVELOPMENT_ONLY",
+        "first_discovery_countable":False,"global_total_trials":"UNKNOWN_NOT_RESET","economic_evidence":result["economic_evidence"]}
+    with S.lock(Path(root)/"state/.core-write.lock"):
+        state=S.state_locked(root);current=next(j for j in state["supply"]["jobs"]if j["candidate_hash"]==job["candidate_hash"])
+        if current.get("attempt_id")!=job["attempt_id"]:raise ValueError("local_result_attempt_changed")
+        S.append_once(Path(root)/"records/qfthin_research.jsonl",record,"attempt_id",job["attempt_id"])
+        current.update(status="LOCAL_RESULT_READY"if complete else"FAILED",research_exit=code,
+            result_sha256=digest,ended_at=result["completed_at"],economic_evidence=result["economic_evidence"])
+        S.save_state(root,state);return current
+
+
+def local_once(root,python):
+    """Exactly one original-queue job; exhaustion is WAIT, never a new plan."""
+    import node_runtime_v1 as node
+    if not hasattr(node,"_inside_local_once"):raise ValueError("local_host_bootstrap_not_installed")
+    root=Path(root).resolve()
+    if os.environ.get("QF_LOCAL_RESEARCH_ONLY")!="1"or str(Path(python).resolve())!=str(Path(sys.executable).resolve()):
+        raise ValueError("local_explicit_fixed_engine_required")
+    with S.lock(root/"state/.core-loop.lock",wait=False):
+        R,runner=_local_runtime(root);job=_local_reserve(root,R)
+        _local_job_binding(root,job)
+        if job["status"]in{"STARTING","RESEARCHING","RECONCILE_REQUIRED"}:
+            updated=recover(root,job)
+            return "WAIT_RECOVERY"if updated["status"]in{"STARTING","RESEARCHING","RECONCILE_REQUIRED"}else"WAIT_PLAN_EXHAUSTED"
+        if job["status"]!="RESERVED":return "WAIT_PLAN_EXHAUSTED"
+        if S.control(root)["pause_new"]:return "WAIT_PAUSE"
+        try:code=run_research(root,job,python)
+        except BlockingIOError:
+            status=next(j["status"]for j in S.jobs(root)if j["candidate_hash"]==job["candidate_hash"])
+            return "WAIT_RESOURCE"if status=="RESERVED"else"WAIT_RECOVERY"
+        status=next(j["status"]for j in S.jobs(root)if j["candidate_hash"]==job["candidate_hash"])
+        return "LOCAL_UNSIGNED_COMPLETE"if status=="LOCAL_RESULT_READY"else"LOCAL_UNSIGNED_FAILED"if status=="FAILED"else"WAIT_RECOVERY"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=str(ROOT))
     ap.add_argument("--once", action="store_true", help="drain existing and autonomously replenished work until a real wait")
     ap.add_argument("--resident", action="store_true")
+    ap.add_argument("--local-once",action="store_true",help="one predeclared unsigned local job; no SideWork or new plan")
     # Legacy argument kept only for exact frozen-range compatibility.
     ap.add_argument("--range", default="20250601-20260228")
     args = ap.parse_args()
     root = Path(args.root)
+    if args.local_once:
+        if args.resident:raise ValueError("local_once_not_resident")
+        result=local_once(root,PY);print(result)
+        return 1 if result in{"LOCAL_UNSIGNED_FAILED","WAIT_RECOVERY"}else 0
+    if (os.environ.get("QF_LOCAL_RESEARCH_ONLY")=="1"or S.load(root/"state/continuation.json",{}).get("local_development")is not None):
+        raise ValueError("local_legacy_route_forbidden")
     if args.range != S.load(root/"freeze/rules.json")["ranges"]["in_sample"]:
         raise ValueError("range_not_frozen")
     try:
