@@ -333,8 +333,9 @@ def drive_subclause_issues(text,rules,roles,sop=None):
     except(ValueError,KeyError,TypeError,IndexError):issues.append('drive_subclause_map_invalid')
     return issues
 
-# The reviewed API is historical evidence only; compatibility inspect() is
-# deliberately not called. No current-version publication is inferred.
+# The original API2 file is reused byte-exact; its initially unconnected
+# header describes that historical delivery. This is the sole new consumer:
+# compatibility inspect() is not called; current publication is not inferred.
 import importlib.util
 _sop_spec=importlib.util.spec_from_file_location('r53_sop_authority',Path(__file__).resolve().with_name('r53_sop_authority.py'))
 _sop_api=importlib.util.module_from_spec(_sop_spec);_sop_spec.loader.exec_module(_sop_api)
