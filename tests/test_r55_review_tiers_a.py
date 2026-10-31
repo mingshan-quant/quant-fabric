@@ -66,10 +66,12 @@ class TiersA(unittest.TestCase):
   self.base=self.reviewed
   for path in ('docs/claude.md','docs/Agents.md','.Claude/skills/x/skill.md','.Claude/commands/x.md','agents.MD','sop.md','requirements/prod.txt','Constraints/base.txt','tests/fixtures/run.py','tests/source_fixtures/run.sh'):
    with self.subTest(path=path):self.assertEqual(g.path_tier(path),'high')
-  for path in ('docs/archive/pinned.json','docs/reviews/prior/final.md','tests/fixtures/prior.json'):
+  for path in ('docs/archive/entry-pre-r53-9a8a0d9e/docs/ENTRY_SOURCE_INDEX.json','docs/reviews/r53/mini-loop-launch-ft10-20261031-opus-high-r1/final.md','tests/fixtures/x.json'):
    self.put(path,'original\n');self.base=self.commit();self.put(path,'changed\n');h=self.commit()
    self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'high')
    self.base=h;(self.repo/path).unlink();h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'high');self.base=h
+   self.put(path,'original archive move\n');self.base=self.commit();raw=(self.repo/path).read_text();(self.repo/path).unlink();self.put('docs/archive/moved-'+Path(path).name,raw);h=self.commit()
+   self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'high');self.base=h
   self.put('docs/reviews/new/final.md','new original\n');h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'ci_only');self.base=h
   self.put('docs/plain.md','preserved original\n');self.base=self.commit();raw=(self.repo/'docs/plain.md').read_text();(self.repo/'docs/plain.md').unlink();self.put('docs/archive/moved.md',raw);h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'ci_only');self.base=h
   self.put('docs/plain.md','unverified deletion\n');self.base=self.commit();(self.repo/'docs/plain.md').unlink();h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'ordinary');self.base=h

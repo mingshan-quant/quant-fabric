@@ -458,8 +458,8 @@ def classify_changes(repo,base,head,delta=None):
     # This data is recomputed by entry CI, never authority for source or release.
   if tier=='ci_only'and row['before']is not None and path not in(POINTER_PATH,'docs/DOCS_ENTRY_VALIDATION.json'):
    archived=any(q.startswith('docs/archive/')and x['before']is None and x['after']==row['before']for q,x in delta.items())
-   if row['after']is None and archived:pass
-   elif path.startswith(('docs/reviews/','docs/archive/','tests/fixtures/','tests/source_fixtures/')):tier='high'
+   if path.startswith(('docs/reviews/','docs/archive/','tests/fixtures/','tests/source_fixtures/')):tier='high'
+   elif row['after']is None and archived:pass
    elif row['after']is None:tier='ordinary'
   if any(pin is not None and pin['mode']!='100644'for pin in row.values()):tier='high'
   if tier=='ci_only'and row['after']is not None:
