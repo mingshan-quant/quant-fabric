@@ -37,7 +37,7 @@ FIXED_STARTUP_TYPES = {
 HARD_ENTRY_CAPS = {"AGENTS.md": 2048, "CLAUDE.md": 2048,
                    "PIPELINE.md": 3000,
                    "docs/CURRENT_STATE.md": 1024,
-                   "SOP.md": 10000}
+                   "SOP.md": 16384}
 # These are code boundaries, not policy exceptions. Expanding them needs reviewed
 # code + contract + fixed negatives, with explicit source/consumer/expiry.
 

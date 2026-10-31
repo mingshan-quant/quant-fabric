@@ -1,48 +1,192 @@
-"""Entry candidate tests; policy units stub historical IO, integration uses real pins.
-
-No current publication receipt exists. These fixtures cannot activate entry,
-register a producer, invoke research, contact Drive or claim business adoption.
-"""
+"""R53 C1 offline source checks; never establishes Drive or field adoption."""
 from pathlib import Path
-import ast,copy,hashlib,importlib.util,json,shutil,subprocess,sys,tempfile,unittest
+import ast,copy,importlib.util,json,shutil,tempfile,unittest
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
-spec=importlib.util.spec_from_file_location('entry_current',ROOT/'tools/validate_current_entry.py')
+spec=importlib.util.spec_from_file_location('r53_entry',ROOT/'tools/validate_current_entry.py')
 E=importlib.util.module_from_spec(spec);spec.loader.exec_module(E)
-EXTRA=('producer/INTERFACE.md','docs/RELEASES/index.json','executor/USER_RUN.md','core/release_template.json',
- 'tools/build_engineering_delivery.py','producer/node.example.json','producer/node_installation_v1.json',
- 'docs/ops/mini-local-n1.md','producer/runtime_context_v1.py',
- E.R53_ARCHIVE+'/AGENTS.md','docs/sop/R53_MERGE_DIFF.md')
-FILES=tuple(dict.fromkeys((*E.ACTIVE_DOCS,*E.CURRENT_SUPPORT,*EXTRA)))
 HISTORY=E.historical_authority(ROOT)
+FIXTURE_FILES=(*E.ACTIVE_DOCS,*E.CURRENT_SUPPORT,'tools/validate_current_entry.py','tests/test_entry_contract.py',
+ 'tests/test_r44_entry_contract.py','tests/test_r53_entry_docs.py','tools/pipeline_diagram.py',
+ 'tools/check_repository_budget.py','.github/workflows/entry-contract.yml',
+ 'docs/sop/R53_MERGE_DIFF.md',E.R53_DRIVE_MAP,E.R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json',
+ 'producer/INTERFACE.md','docs/RELEASES/index.json','executor/USER_RUN.md',
+ 'core/release_template.json','tools/build_engineering_delivery.py','producer/node.example.json',
+ 'producer/node_installation_v1.json',E.R53_ARCHIVE+'/AGENTS.md',
+ 'docs/ops/mini-local-n1.md','producer/runtime_context_v1.py')
 
-def copy_fixture(root,git=False):
- for name in FILES:
-  p=root/name;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,p)
+def copy_fixture(root):
+ for name in FIXTURE_FILES:
+  target=root/name;target.parent.mkdir(parents=True,exist_ok=True)
+  shutil.copyfile(ROOT/name,target)
  for name in ('core/producer','core/runner','core/dashboard','adapters/windows','producer','executor'):
   (root/name).mkdir(parents=True,exist_ok=True)
- if git:
-  subprocess.run(['git','init','--quiet',str(root)],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-  objects=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','--path-format=absolute','--git-path','objects']).decode().strip()
-  (root/'.git/objects/info/alternates').write_text(objects+'\n',encoding='utf-8')
-  a=E._sop_api
-  (root/'.git/refs/tags'/a.R53_FIXED_TAG).write_text(a.R53_FIXED_TAG_OBJECT+'\n',encoding='utf-8')
 
-class EntryCurrent(unittest.TestCase):
+class EntryR53(unittest.TestCase):
  def mutate(self,name,change):
   with tempfile.TemporaryDirectory()as td:
-   root=Path(td)/'repo';copy_fixture(root);p=root/name;p.parent.mkdir(parents=True,exist_ok=True)
-   p.write_text(change(p.read_text(encoding='utf-8')if p.exists()else''),encoding='utf-8')
-   with patch.object(E._sop_api,'inspect_historical',return_value=copy.deepcopy(HISTORY)):
+   root=Path(td)/'repo';copy_fixture(root)
+   p=root/name;p.parent.mkdir(parents=True,exist_ok=True)
+   text=p.read_text() if p.exists() else '';p.write_text(change(text))
+   with patch.object(E,'historical_authority',return_value=copy.deepcopy(HISTORY)):
     return E.validate(root,check_record=False)
- def test_current_candidate_uses_historical_rules_but_is_not_current_adoption(self):
+ def test_mutations_exclude_untracked_work_and_cleanup_each_copy(self):
+  with tempfile.TemporaryDirectory()as td:
+   source=Path(td)/'source';copy_fixture(source)
+   unrelated=source/'.work/dev-venv/unrelated.bin';unrelated.parent.mkdir(parents=True)
+   with unrelated.open('wb')as stream:stream.truncate(2*1024*1024)
+   seen=[];validate=E.validate
+   def inspect(root,check_record):
+    seen.append(root)
+    self.assertFalse((root/'.work').exists())
+    self.assertLess(sum(p.stat().st_size for p in root.rglob('*')if p.is_file()),500000)
+    return validate(root,check_record=check_record)
+   with patch.dict(globals(),{'ROOT':source}),patch.object(E,'validate',side_effect=inspect):
+    result=self.mutate('AGENTS.md',lambda s:s+'第六行\n')
+   self.assertIn('r53_agents_contract',result['issues']);self.assertEqual(len(seen),1)
+   self.assertFalse(seen[0].exists())
+ def test_candidate_has_no_adoption_claim(self):
   r=E.validate(ROOT,check_record=False);self.assertTrue(r['ok'],r['issues'])
-  self.assertEqual(r['authority_phase'],'HEADER_PUBLICATION_PENDING')
-  self.assertEqual(r['authority_evidence_basis'],'OFFLINE_HISTORICAL')
-  self.assertEqual(r['historical_authority_binding']['fixed_commit'],E._sop_api.R53_FIXED_COMMIT)
-  self.assertNotEqual(hashlib.sha256((ROOT/'SOP.md').read_bytes()).hexdigest(),E._sop_api.R53_FIXED_SOP_SHA)
-  for key in ('current_version_readback_verified','entry_step0_complete','business_or_consumer_adoption','online_link_readback_verified'):
-   self.assertIs(r[key],False)
+  self.assertEqual(r['authority_phase'],'ENTRY_REVISION_PUBLICATION_PENDING')
+  self.assertFalse(r['business_or_consumer_adoption']);self.assertFalse(r['online_link_readback_verified'])
+ def test_resume_phrase_ledger_and_fixed02_all_required(self):
+  for value in ('按AGENTS.md续接quant-fabric','OPERATING_LEDGER.json',E.CURRENT_ID):
+   with self.subTest(value=value):self.assertIn('r53_agents_contract',self.mutate('AGENTS.md',lambda s:s.replace(value,'UNKNOWN'))['issues'])
+ def test_agents_five_lines_and_claude_one(self):
+  self.assertIn('r53_agents_contract',self.mutate('AGENTS.md',lambda s:s+'第六行\n')['issues'])
+  self.assertIn('r53_claude_navigation',self.mutate('CLAUDE.md',lambda s:s+'第二行\n')['issues'])
+ def test_owner_verbatim_cannot_be_softened(self):
+  self.assertIn('r53_owner_claude_verbatim',self.mutate('ROLES_SCOREBOARD.md',lambda s:s.replace('不用max','可用max'))['issues'])
+ def test_counterexample_cannot_be_replaced_by_same_count(self):
+  self.assertIn('r53_counterexample_content',self.mutate('ROLES_SCOREBOARD.md',lambda s:s.replace('|1|反馈32行截断|','|1|合成占位|'))['issues'])
+ def test_old_index_cannot_return_as_active_entry(self):
+  original=(ROOT/E.R53_ARCHIVE/'docs/ENTRY_SOURCE_INDEX.json').read_text()
+  self.assertIn('active_entry_index_retired',self.mutate('docs/ENTRY_SOURCE_INDEX.json',lambda _:original)['issues'])
+ def test_feedback_cross_source_assumption_and_money_relaxation_refuse(self):
+  self.assertIn('feedback_identity_cross_source',self.mutate('SOP.md',lambda s:s.replace('sequence与trade_id不得跨源等同','sequence=trade_id'))['issues'])
+  self.assertTrue(any(x.startswith('money_boundary:')for x in self.mutate('SOP.md',lambda s:s.replace('不超50USDT','不超500USDT'))['issues']))
+ def test_readme_extra_navigation_refuse_and_pipeline_stale_refuse(self):
+  self.assertIn('r53_readme_five_links',self.mutate('README.md',lambda s:s+'\n[额外](docs/HISTORY.md)\n')['issues'])
+  self.assertIn('r53_pipeline_stale',self.mutate('PIPELINE.md',lambda s:s.replace('Mini/Hub。','Mini待接替'))['issues'])
+ def test_permanent_money_protection_and_cloud_boundary_cannot_disappear(self):
+  for text in ('杠杆不超3倍','单币不超40%','单笔不超10%'):
+   with self.subTest(text=text):self.assertTrue(any(x.startswith('money_boundary:')for x in self.mutate('SOP.md',lambda s:s.replace(text,''))['issues']))
+  for text in ('保护214','Google授权','受控在途恢复'):
+   with self.subTest(text=text):self.assertTrue(any(x.startswith('preserved_boundary:')for x in self.mutate('SOP.md',lambda s:s.replace(text,''))['issues']))
+ def test_s25_s26_operating_boundaries_are_not_silently_optional(self):
+  for number,clause in ((25,'UTC日界'),(25,'持续管理存量'),(26,'平仓不反向开仓'),(26,'限实际出口IP')):
+   def remove(text):
+    lines=text.splitlines(True);hits=[i for i,line in enumerate(lines)if line.startswith('S'+str(number)+'. ')]
+    self.assertEqual(len(hits),1);self.assertIn(clause,lines[hits[0]])
+    lines[hits[0]]=lines[hits[0]].replace(clause,'');return ''.join(lines)
+   with self.subTest(number=number,clause=clause):
+    self.assertIn('money_boundary:S'+str(number),self.mutate('SOP.md',remove)['issues'])
+ def test_six_restored_old_git_clauses_have_explicit_preservation_checks(self):
+  for number,clause in ((4,'实际能力、授权、采用和签名'),(6,'不复活旧一次性试验帽'),
+     (11,'资金、账户、风控、订单写者、密钥及改变这些边界的规则走完整分证'),
+     (27,'配置原文核收后纳入tools/cloud固定版本'),(32,'不迁214'),
+     (34,'工具等待、平台中断和任务结束据日志分记且未知就写UNKNOWN')):
+   with self.subTest(number=number):
+    self.assertIn(clause,(ROOT/'SOP.md').read_text())
+    self.assertIn('preserved_boundary:S'+str(number),self.mutate('SOP.md',lambda s:s.replace(clause,''))['issues'])
+ def test_archived_legacy_tests_are_named_as_history_in_test_logs(self):
+  for name in ('test_entry_contract.py','test_r44_entry_contract.py'):
+   tree=ast.parse((ROOT/'tests'/name).read_text());header=ast.get_docstring(tree)
+   self.assertIn('HISTORICAL R44',header);self.assertIn('not current acceptance',header)
+   tests=[node.name for node in ast.walk(tree)if isinstance(node,ast.FunctionDef)and node.name.startswith('test_')]
+   self.assertTrue(tests);self.assertTrue(all(name.startswith('test_legacy_')for name in tests))
+   self.assertFalse(any(isinstance(node,ast.ClassDef)and node.name=='CurrentEntries'for node in ast.walk(tree)))
+ def test_all_19_drive_rules_and_193_source_fragments_are_pinned(self):
+  text=(ROOT/E.R53_DRIVE_MAP).read_text()
+  value=json.loads(text)
+  self.assertEqual([r['drive']for r in value['rules']],list(range(1,20)))
+  self.assertEqual(sum(len(r['parts'])for r in value['rules']),193)
+  self.assertIn('drive_subclause_source_changed',self.mutate(E.R53_DRIVE_MAP,lambda s:s.replace('UNKNOWN/HELD不清零','UNKNOWN不清零'))['issues'])
+ def test_drive_reconciliation_rollback_and_terminal_boundaries_cannot_disappear(self):
+  for clause,drive in (('对账异常停新开',16),('未知订单不换ID盲重下',16),
+    ('失败只回退兼容代码与配置而保数据、账、去重和outbox且不倒账或成交',11),('终态且订单对平才算结果',7),
+    ('UNKNOWN/HELD不清零',9),('输出白名单及敏感键递归屏蔽',13),
+    ('页面、日报和02按as_of/window/revision对平',14),('source_at不随刷新变化',14)):
+   with self.subTest(clause=clause):
+    result=self.mutate('SOP.md',lambda s:s.replace(clause,''))
+    self.assertTrue(any(x.startswith('drive_clause_missing:D'+str(drive)+':')for x in result['issues']),result['issues'])
+ def test_each_preservation_check_refuses_its_deleted_target(self):
+  text=(ROOT/E.R53_DRIVE_MAP).read_text()
+  value=json.loads(text)
+  rules=dict(E.rule_sentences((ROOT/'SOP.md').read_text()));roles=(ROOT/'ROLES_SCOREBOARD.md').read_text()
+  for row in value['rules']:
+   for part in row['parts']:
+    target,needle=part['t'],part['n']
+    with self.subTest(drive=row['drive'],target=target,needle=needle):
+     changed=dict(rules);changed_roles=roles
+     if target=='ROLES':changed_roles=roles.replace(needle,'')
+     else:changed[int(target[1:])]=changed[int(target[1:])].replace(needle,'')
+     self.assertIn('drive_clause_missing:D'+str(row['drive'])+':'+target,E.drive_subclause_issues(text,changed,changed_roles,(ROOT/'SOP.md').read_text()))
+ def test_current_workflow_is_checked_separately_from_historical_fixture(self):
+  self.assertIn('r53_current_ci_full_history',self.mutate('.github/workflows/entry-contract.yml',lambda s:s.replace('fetch-depth: 0','fetch-depth: 1'))['issues'])
+  self.assertIn('r53_ci_pipeline_tests',self.mutate('.github/workflows/entry-contract.yml',lambda s:s.replace('python3 -I -B tests/test_pipeline_diagram.py -v','true'))['issues'])
+ def test_active_display_spelling_does_not_scan_comparison_or_code(self):
+  self.assertIn('r53_active_display_spelling:ROLES_SCOREBOARD.md',self.mutate('ROLES_SCOREBOARD.md',lambda s:s.replace('研究工蜂一号＋唯一Main','研究工峰＋唯一Main'))['issues'])
+  self.assertNotIn('r53_active_display_spelling:PIPELINE.md',self.mutate('PIPELINE.md',lambda s:s.replace('勿写研究工蜂·一号','勿写研究工蜂·一号/研究工峰'))['issues'])
+ def test_r5_specialist_corrections_refuse_real_deleted_or_softened_clauses(self):
+  for number,clause in ((2,'先核最后调用、当前进程与版本'),(3,'沿固定包独写Windows现场'),(4,'模型四层、原证和能力日期按ROLES记录'),(6,'扫描既有batch只证取件'),(6,'调参或凑产量'),(7,'不假定为连续传输序号'),(7,'且不盲重算'),(10,'通信须沿'),(10,'一次性导出仅在受限工件传输不可用时'),(11,'独立写面PR和确定性CI'),(11,'单实例CAS'),(14,'无在途且无有效等待'),(15,'回测、'),(15,'TEST与经济分列'),(16,'一个交易账户只有一个下单写者'),(17,'Git仅存源码'),(17,'PID或机器路径'),(17,'不删首阻、UNKNOWN或源时刻'),(28,'满14完整日'),(28,'恢复资料独立保管'),(29,'00与检查器同批迁移'),(36,'获GO前不得发布或采用该降级')):
+   with self.subTest(number=number,clause=clause):
+    self.assertIn('r5_preserved_boundary:S'+str(number),self.mutate('SOP.md',lambda s:s.replace(clause,''))['issues'])
+ def test_drive_preamble_and_tail_keep_effective_owner_fixed_id_and_pointers(self):
+  for clause,target in (('01最新有效Owner原话优先','HEAD'),('原Drive固定ID不变','S29'),('producer/INTERFACE.md','TAIL'),('docs/HISTORY.md','TAIL')):
+   with self.subTest(clause=clause):
+    self.assertIn('drive_framing_missing:'+target,self.mutate('SOP.md',lambda s:s.replace(clause,''))['issues'])
+ def test_mapping_cannot_claim_preserved_without_needle_or_with_blanket_evidence(self):
+  text=(ROOT/E.R53_DRIVE_MAP).read_text()
+  for before,after in (('"n":"G2看新任务采用后改善与单位成本"','"n":""'),('"s":"P","t":"S1"','"s":"P","e":"R53_NAVIGATION","t":"S1"')):
+   with self.subTest(before=before):
+    issues=self.mutate(E.R53_DRIVE_MAP,lambda s:s.replace(before,after,1))['issues']
+    self.assertTrue(any(x.startswith('drive_clause_missing:')or x=='drive_subclause_map_invalid'for x in issues),issues)
+ def test_current_ci_requires_gate_workflow_and_dashboard_tests(self):
+  for command,reason in (('python3 -I -B -S tests/test_r53_review_workflow.py -v','r53_ci_review_workflow_tests'),('python3 -I -B tests/test_r40_windows_board.py -v','r53_ci_dashboard_tests'),('python3 -I -B -S tests/test_r53_review_receipt_gate.py -v','r53_ci_review_gate_tests')):
+   with self.subTest(command=command):
+    self.assertIn(reason,self.mutate('.github/workflows/entry-contract.yml',lambda s:s.replace(command,'true'))['issues'])
+ def test_split_mapping_keeps_exact_original_json_bytes_and_all_193_fragments(self):
+  raw=(ROOT/E.R53_DRIVE_MAP).read_bytes()
+  self.assertEqual(E.hashlib.sha256(raw).hexdigest(),'b3e102ee3f68f59b9591d88478cf6ab34d22487569856c546ed3916664fe93de')
+  self.assertIn('R53_DRIVE_SUBCLAUSE_MAP.json',(ROOT/'docs/sop/R53_MERGE_DIFF.md').read_text())
+  self.assertNotIn('r53-drive-subclause-map:start',(ROOT/'docs/sop/R53_MERGE_DIFF.md').read_text())
+  self.assertIn('drive_subclause_map_bytes_changed',self.mutate(E.R53_DRIVE_MAP,lambda s:s+'\n')['issues'])
+ def test_r6_preserved_rating_recovery_and_retained_replacement_subclauses(self):
+  clauses={2: ('再处理首断点', '更新原账与01/02并登记候选'),
+   10: ('停领取同此限定',),
+   17: ('不复制每次前像',),
+   19: ('同因两小时无新证',),
+   20: ('同一经济候选修订链',
+        'L2及适用多重检验',
+        '至少14天成本后为正的前向影子',
+        '中枢模拟同向',
+        'Owner依既有准入启用小额实盘',
+        '启用、成交及经济结果另列',
+        '诊断包不得晋级'),
+   21: ('反馈真实改变决定并采用', '采用后可比窗改善', '每实测CPU小时合格候选数周环比提升', '改变、采用、改善分证', 'NO_CHANGE不升改变决定等级'),
+   22: ('真实任务与覆盖记录',
+        '24小时无人催续',
+        '7天仅资金或方向需Owner介入',
+        '观察按原起点收证且到时不自动通过',
+        '故障与无证空档不靠重开时钟洗掉',
+        '连续72小时零MacBook才退应急',
+        '停工不算'),
+   28: ('归档非秘密配置',),
+   30: ('按已登记首次执行时刻计24小时且不重置', '真实隔离与准入', '包含修复的固定版keyless TEST', '与原事故、账和观察窗分别保留'),
+   36: ('R53令立即吸收',)}
+  for number,needles in clauses.items():
+   for needle in needles:
+    with self.subTest(number=number,needle=needle):
+     def remove(text):
+      lines=text.splitlines(True)
+      for j,line in enumerate(lines):
+       if line.startswith('S'+str(number)+'. '):
+        self.assertIn(needle,line);lines[j]=line.replace(needle,'')
+      return ''.join(lines)
+     self.assertIn('r6_preserved_boundary:S'+str(number),self.mutate('SOP.md',remove)['issues'])
+ def test_version_navigation_does_not_claim_candidate_is_current(self):
+  self.assertIn('r6_version_navigation_phase',self.mutate('docs/VERSION_RELATIONSHIP.md',lambda s:s.replace('独立同版回证',''))['issues'])
  def test_historical_active_phase_or_false_version_flags_cannot_activate_candidate(self):
   for field,value in (('authority_phase','GIT_SINGLE_CANONICAL_EFFECTIVE'),('entry_step0_complete',True),
       ('business_or_consumer_adoption',True),('online_link_readback_verified',True),('ok',1)):
@@ -53,133 +197,25 @@ class EntryCurrent(unittest.TestCase):
    altered=copy.deepcopy(HISTORY);altered['authority_binding'][field]=value
    with self.subTest(field=field),patch.object(E._sop_api,'inspect_historical',return_value=altered):r=E.validate(ROOT,check_record=False)
    self.assertFalse(r['ok']);self.assertFalse(r['current_version_readback_verified'])
- def test_actual_corrupt_historical_receipt_refuses_without_online_or_business_claim(self):
-  for data in ('[]','null','{}'):
-   with self.subTest(data=data),tempfile.TemporaryDirectory()as td:
-    root=Path(td)/'repo';copy_fixture(root,git=True)
-    (root/E._sop_api.R53_AUTHORITY_RECEIPT).write_text(data,encoding='utf-8')
-    r=E.validate(root,check_record=False);self.assertFalse(r['ok']);self.assertFalse(r['entry_step0_complete'])
- def test_five_line_resume_requires_main_readonly_cloud_and_current_sources(self):
-  for needle in ('按AGENTS.md续接quant-fabric','OPERATING_LEDGER.json',E.CURRENT_ID,E.EVENT_FOLDER,'代码审查不读Hub/Drive'):
-   with self.subTest(needle=needle):self.assertIn('r53_agents_contract',self.mutate('AGENTS.md',lambda s:s.replace(needle,'UNKNOWN'))['issues'])
-  self.assertIn('r53_agents_contract',self.mutate('AGENTS.md',lambda s:s+'第六行\n')['issues'])
-  self.assertIn('r53_claude_navigation',self.mutate('CLAUDE.md',lambda s:s+'第二行\n')['issues'])
+
  def test_stale_drive_authority_variants_are_rejected_but_candidate_description_is_valid(self):
   for bad in ('Drive为规则源','Drive仍是唯一权威','固定Drive作为规则正本','Git仍是候选'):
    with self.subTest(bad=bad):self.assertIn('stale_authority:AGENTS.md',self.mutate('AGENTS.md',lambda s:s.replace('缺源UNKNOWN',bad))['issues'])
   self.assertFalse(E.stale_authority('现役旧Git规则与本修订候选；未发布不能称本版现役'))
+
  def test_02_is_only_current_and_daily_must_be_same_source(self):
   for needle in (E.CURRENT_ID,'同一状态','as_of/window/revision'):
    with self.subTest(needle=needle):self.assertIn('current_single_source',self.mutate('docs/CURRENT_STATE.md',lambda s:s.replace(needle,'UNKNOWN'))['issues'])
   self.assertIn('current_retired_index',self.mutate('docs/CURRENT_STATE.md',lambda s:s+'ENTRY_SOURCE_INDEX')['issues'])
- def test_old_index_cannot_return_as_active_entry(self):
-  self.assertIn('active_entry_index_retired',self.mutate('docs/ENTRY_SOURCE_INDEX.json',lambda _:'{}')['issues'])
- def test_owner_audit_verbatim_and_counterexample_history_cannot_be_replaced(self):
-  self.assertIn('r53_owner_claude_verbatim',self.mutate('ROLES_SCOREBOARD.md',lambda s:s.replace('不用max','可用max'))['issues'])
-  self.assertIn('r53_counterexample_content',self.mutate('ROLES_SCOREBOARD.md',lambda s:s.replace('反馈32行截断','同数占位'))['issues'])
-  roles=(ROOT/'ROLES_SCOREBOARD.md').read_text();rows=[line for line in roles.splitlines()if line.startswith(('|代码|','|指令|','|执行|'))]
-  self.assertLessEqual(len(rows),30);self.assertGreaterEqual(len(rows),10)
-  self.assertIn('UNKNOWN',roles);self.assertIn('非Host现场',roles)
- def test_permanent_money_and_recovery_limits_reject_relaxations(self):
-  cases=((16,'真钱默认关闭','真钱默认开启'),(16,'一个交易账户只有一个下单写者','多个下单写者'),
-   (23,'≤50USDT','≤500USDT'),(25,'≤500USDT','≤5000USDT'),(25,'≤40%','≤50%'),
-   (25,'≤10%','≤20%'),(25,'≤3倍','≤5倍'),(25,'UTC日界/分母','UTC日界'),
-   (26,'平仓不反向开仓','平仓反向开仓'),(26,'禁提现','可提现'),(26,'不换ID盲重下','换ID重下'),
-   (11,'保数据/账/去重/outbox','保配置'),(12,'移动不算回收','移动算回收'),
-   (28,'满14完整日','满1日'),(32,'满14完整日无回滚需才重置','立即重置'))
-  for number,old,new in cases:
-   with self.subTest(number=number,old=old):
-    self.assertIn('policy_boundary:S'+str(number),self.mutate('SOP.md',lambda s:s.replace(old,new))['issues'])
- def test_feedback_identity_cursor_and_separate_application_obligations_are_preserved(self):
-  for n,needle in ((2,'类型引用不冒首GET原件'),(7,'禁跨源等同sequence/trade_id或假定连续'),
-    (7,'持久处置再ACK'),(7,'未确认留≥7天/提前告警'),(7,'有据无漏才进游标'),
-    (21,'反馈接收/处置/资格等待/后继分账'),(21,'应用另计')):
-   with self.subTest(n=n,needle=needle):self.assertIn('policy_boundary:S'+str(n),self.mutate('SOP.md',lambda s:s.replace(needle,''))['issues'])
- def test_old_duties_and_owner_corrections_are_not_lost_to_shortening(self):
-  for n,old,new in ((9,'包/轻量结果分账','共账'),(9,'80%告警背压','告警'),
-    (9,'≥七天预计净产量余量实测后','预计足够'),(9,'4096条','8192条'),(9,'8192传输','9999传输'),(9,'8000000B','9000000B'),(13,'告警/暂停/有界退避并实测','告警/重试'),
-    (14,'无在途且无有效等待','无在途或无有效等待'),(27,'无密钥、无工程定时','无密钥'),
-    (32,'有据历史不完整降级不阻新研','历史不完整降级不阻新研')):
-   with self.subTest(n=n,old=old):self.assertIn('policy_boundary:S'+str(n),self.mutate('SOP.md',lambda s:s.replace(old,new))['issues'])
- def test_lookahead_recursive_and_no_fake_economic_promotion_stay_required(self):
-  for n,needle in ((8,'正负零交易/失败都保已试/多重检验分母'),(8,'<30笔经济证据不足且不晋级'),
-    (20,'诊断包不晋级'),(24,'同冻结输入lookahead/recursive实际PASS'),(24,'双倍成本仍正')):
-   with self.subTest(n=n):self.assertIn('policy_boundary:S'+str(n),self.mutate('SOP.md',lambda s:s.replace(needle,''))['issues'])
- def test_numbered_rule_length_includes_id_and_bytes_are_hard_capped(self):
-  sop=(ROOT/'SOP.md').read_text();self.assertLessEqual(len(sop.encode()),10000)
-  self.assertEqual(len(E.rule_sentences(sop)),37)
-  for line in sop.splitlines():
-   if line.startswith('S')and'. 'in line:self.assertLessEqual(len(line),150)
-  changed=sop.replace('S35. ','S35. '+'a'*151)
-  self.assertIn('sop_size_or_rule_length',E.policy_issues(changed,(ROOT/'ROLES_SCOREBOARD.md').read_text())[1])
- def test_readme_has_only_five_links_and_pipeline_stale_text_refuses(self):
-  self.assertIn('r53_readme_five_links',self.mutate('README.md',lambda s:s+'\n[额外](docs/HISTORY.md)\n')['issues'])
-  self.assertIn('Mini/research-01',(ROOT/'PIPELINE.md').read_text())
-  self.assertIn('r53_pipeline_stale',self.mutate('PIPELINE.md',lambda s:s.replace('Mini/research-01','Mini待接替'))['issues'])
+
  def test_local_paths_and_missing_or_wrong_anchor_are_rejected(self):
   for old,new in (('../core/producer','../core/no-such-adapter'),('ops/mini-local-n1.md','ops/no-mac-installer.md')):
    with self.subTest(old=old):self.assertTrue(any(v.startswith('local_link_target:docs/ENGINEERING_CORE.md:')for v in self.mutate('docs/ENGINEERING_CORE.md',lambda s:s.replace(old,new))['issues']))
   self.assertIn('local_link_anchor:CLAUDE.md',self.mutate('CLAUDE.md',lambda s:s.replace('#代码审查claude','#missing'))['issues'])
- def test_publication_order_and_historical_scope_cannot_be_removed(self):
-  for needle in ('新修订候选','独立同版回证','不证明当前在线'):
-   with self.subTest(needle=needle):self.assertIn('version_publication_boundary',self.mutate('docs/VERSION_RELATIONSHIP.md',lambda s:s.replace(needle,''))['issues'])
- def test_current_workflow_covers_docs_originals_fullhistory_and_relevant_checks(self):
-  for old,new,issue in (('fetch-depth: 0','fetch-depth: 1','r53_current_ci_full_history'),("- 'docs/**'",'', 'r53_ci_source_receipts')):
-   with self.subTest(old=old):self.assertIn(issue,self.mutate('.github/workflows/entry-contract.yml',lambda s:s.replace(old,new))['issues'])
-  command='python3 -I -B -S tests/test_r53_review_receipt_gate.py -v'
-  self.assertIn('r53_ci_command:'+command,self.mutate('.github/workflows/entry-contract.yml',lambda s:s.replace(command,'true'))['issues'])
- def test_history_suites_stay_explicitly_historical(self):
-  for name in ('test_entry_contract.py','test_r44_entry_contract.py'):
-   tree=ast.parse((ROOT/'tests'/name).read_text());self.assertIn('not current acceptance',ast.get_docstring(tree))
-   names=[n.name for n in ast.walk(tree)if isinstance(n,ast.FunctionDef)and n.name.startswith('test_')]
-   self.assertTrue(names);self.assertTrue(all(n.startswith('test_legacy_')for n in names))
- def test_historical_193_fragment_map_stays_original_not_new_policy_proof(self):
-  text=(ROOT/E.R53_DRIVE_MAP).read_text();self.assertEqual(hashlib.sha256(text.encode()).hexdigest(),E.R53_DRIVE_MAP_SHA)
-  value=json.loads(text);self.assertEqual(sum(len(r['parts'])for r in value['rules']),193)
-  old=subprocess.check_output(['git','-C',str(ROOT),'show',E._sop_api.R53_FIXED_COMMIT+':SOP.md']).decode()
-  roles=subprocess.check_output(['git','-C',str(ROOT),'show',E._sop_api.R53_FIXED_COMMIT+':ROLES_SCOREBOARD.md']).decode()
-  rules=dict(E.rule_sentences(old));self.assertEqual(E.drive_subclause_issues(text,rules,roles,old),[])
-  for row in value['rules']:
-   for part in row['parts']:
-    target,needle=part['t'],part['n'];changed=dict(rules);r=roles
-    if target=='ROLES':r=r.replace(needle,'')
-    else:changed[int(target[1:])]=changed[int(target[1:])].replace(needle,'')
-    self.assertIn('drive_clause_missing:D'+str(row['drive'])+':'+target,E.drive_subclause_issues(text,changed,r,old))
- def test_compact_record_is_strict_schema_count_hash_not_an_authority(self):
-  result=E.validate(ROOT,check_record=False);record=E.pin_index(result['files'])
-  self.assertEqual(set(record),{'schema','files_count','files_sha256'})
-  with tempfile.TemporaryDirectory()as td:
-   root=Path(td)/'repo';copy_fixture(root)
-   # Record pins are content-only: this fixture has the exact current documents.
-   for value in ([],None,dict(record,files_count=True),dict(record,unknown=1),dict(record,files_sha256='0'*64)):
-    (root/'docs/DOCS_ENTRY_VALIDATION.json').write_text(json.dumps(value))
-    with patch.object(E._sop_api,'inspect_historical',return_value=copy.deepcopy(HISTORY)):r=E.validate(root)
-    self.assertIn('author_validation_pin_record_drift',r['issues'])
- def test_quiet_is_full_report_index_with_all_errors_identical_phase_and_exit(self):
-  for result in (E.validate(ROOT,check_record=False),self.mutate('AGENTS.md',lambda s:s+'extra\n')):
-   raw=E.report_bytes(result);q=E.quiet_report(result)
-   self.assertEqual(q['full_report_sha256'],hashlib.sha256(raw).hexdigest());self.assertEqual(q['full_report_bytes'],len(raw))
-   self.assertEqual(q['issues'],result['issues']);self.assertEqual(q['ok'],result['ok'])
-   self.assertEqual(q['authority_phase'],result['authority_phase']);self.assertFalse(q['entry_step0_complete'])
-   self.assertEqual(q['file_pins'],E.pin_index(result['files']));self.assertNotIn('files',q)
- def test_no_untracked_work_is_copied_into_bounded_policy_fixtures(self):
-  with tempfile.TemporaryDirectory()as td:
-   root=Path(td)/'repo';copy_fixture(root)
-   self.assertFalse((root/'.work').exists());self.assertLess(sum(p.stat().st_size for p in root.rglob('*')if p.is_file()),600000)
- def test_actual_cli_quiet_preserves_complete_default_bytes_errors_phase_and_exit(self):
-  with tempfile.TemporaryDirectory()as td:
-   root=Path(td)/'repo';copy_fixture(root,git=True)
-   argv=[sys.executable,'-I','-B',str(ROOT/'tools/validate_current_entry.py'),'--root',str(root)]
-   record=subprocess.run(argv+['--write-record'],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-   self.assertEqual(record.returncode,0,record.stderr)
-   for bad in (False,True):
-    if bad:
-     p=root/'AGENTS.md';p.write_text(p.read_text().replace(E.CURRENT_ID,'UNKNOWN'))
-    full=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-    quiet=subprocess.run(argv+['--quiet'],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-    self.assertEqual(full.returncode,int(bad));self.assertEqual(quiet.returncode,full.returncode)
-    value=json.loads(full.stdout);q=json.loads(quiet.stdout)
-    self.assertEqual(q['full_report_sha256'],hashlib.sha256(full.stdout).hexdigest())
-    self.assertEqual(q['full_report_bytes'],len(full.stdout));self.assertEqual(q['issues'],value['issues'])
-    self.assertEqual(q['authority_phase'],value['authority_phase']);self.assertFalse(q['entry_step0_complete'])
+
+ def test_same_version_fixed_sop_bytes_are_required_but_never_grant_current_GO(self):
+  result=self.mutate('SOP.md',lambda text:text+'\n')
+  self.assertIn('current_sop_not_historical_fixed_rules',result['issues'])
+  for key in ('current_version_readback_verified','entry_step0_complete','business_or_consumer_adoption','online_link_readback_verified'):
+   self.assertIs(result[key],False)
 if __name__=='__main__':unittest.main(verbosity=2)

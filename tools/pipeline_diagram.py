@@ -134,18 +134,24 @@ def affected_views(path, station_ids):
 
 
 def render(path):
-    raw, _, _, _ = definition(path)
-    text=raw.decode("utf-8")
-    start="<!-- topology:start -->";end="<!-- topology:end -->"
-    if text.count(start)!=1 or text.count(end)!=1:
-        raise ValueError("topology_markers")
-    chart=text.split(start,1)[1].split(end,1)[0].strip()
-    required=('```mermaid\nflowchart LR','Mini -->|HTTPS：签名包与结果| Hub',
-        'Hub -->|游标分页反馈 / 持久处置后ACK| Mini','Hub -->|机器原证| Hermes',
-        'Main -. 固定发布与采用核验 .-> Mini','Main -. 固定发布与采用核验 .-> Hub')
-    if not chart.endswith('```') or any(value not in chart for value in required):
-        raise ValueError("two_machine_topology_contract")
-    return START+"\n\n"+chart+"\n\n"+END
+    raw, _, views, edges = definition(path)
+    output = [START, "", "[唯一工位源](PIPELINE.md) · SHA256 `" + hashlib.sha256(raw).hexdigest() + "`。",
+              "图示7生产/5管理展示组；status_v1仍为13条原机器记录。图存在不证明运行。",
+              "跨线边为首断点上报与条件复验；实际影响取原change/receipt的工位ID，未列UNKNOWN。", "", "```mermaid", "flowchart LR"]
+    for line, group in (("生产", "production"), ("管理", "management")):
+        output.append('  subgraph ' + group + '["' + line + '"]')
+        for view in views:
+            if view["line"] == line:
+                output.append('    ' + view["id"] + '["' + view["name"] + '"]')
+        output.append("  end")
+    for first, second, label in edges:
+        arrow = " -->|" + label + "| " if label else " --> "
+        output.append("  " + first + arrow + second)
+    for view in views:
+        members = "+".join(key + ("/" + facet if facet else "") for key, facet in view["members"])
+        output.append('  click ' + view["id"] + ' "PIPELINE.md#' + view["line"] + '" "' + members + '"')
+    output.extend(("```", "", END))
+    return "\n".join(output)
 
 
 def replace_block(text, generated):

@@ -83,18 +83,12 @@ class PipelineProjection(unittest.TestCase):
             value["resources"] = {}
             self.assertTrue(list(validator.iter_errors(value)))
 
-    def test_regeneration_is_exact_two_machine_contract_from_pipeline(self):
+    def test_regeneration_is_deterministic_and_every_node_has_a_local_source_link(self):
         fragment = diagram.render(ROOT / "PIPELINE.md")
         self.assertEqual(fragment, diagram.render(ROOT / "PIPELINE.md"))
-        self.assertNotIn('  click ', fragment)
-        for edge in ('Mini -->|HTTPS：签名包与结果| Hub',
-                     'Hub -->|游标分页反馈 / 持久处置后ACK| Mini',
-                     'Hub -->|机器原证| Hermes',
-                     'Main -. 固定发布与采用核验 .-> Mini',
-                     'Main -. 固定发布与采用核验 .-> Hub'):
-            self.assertIn(edge, fragment)
-        source=(ROOT/'PIPELINE.md').read_text()
-        self.assertIn(fragment.split('\n\n',1)[1].rsplit('\n\n',1)[0],source)
+        self.assertEqual(fragment.count("  click "), 12)
+        self.assertEqual(fragment.count('"PIPELINE.md#生产"'), 7)
+        self.assertEqual(fragment.count('"PIPELINE.md#管理"'), 5)
         readme = (ROOT / "README.md").read_text()
         self.assertEqual(readme, diagram.replace_block(readme, fragment))
         corrupt = readme.replace("flowchart LR", "flowchart TD")
@@ -116,7 +110,7 @@ class PipelineProjection(unittest.TestCase):
 
     def test_dropped_link_ambiguous_split_and_missing_metadata_fail(self):
         for before, after in (("p1>p2,", ""), ("cost_verdict/verdict", "cost_verdict/backtest"),
-                              ("|去重/续研/恢复|", "||")):
+                              ("| 去重/耗尽/触发/恢复 |", "| |")):
             with self.subTest(after=after), self.assertRaises(ValueError):
                 self.mutated(before, after)
 
