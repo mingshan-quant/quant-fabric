@@ -62,6 +62,22 @@ class TiersA(unittest.TestCase):
   self.put('README.md','doc\n');self.put('executor/order.py','v=1\n');h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'high')
   self.put('producer/unused_decl.py','def spare():\n return 1\n');self.base=self.commit();(self.repo/'producer/unused_decl.py').unlink();h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'ci_only')
   self.put('producer/unused_decl.py','def spare():\n return 1\n');self.put('dynamic.py',"from pathlib import Path\nfor p in Path('producer').glob ('*.py'):\n exec (p.read_text())\n");self.base=self.commit();(self.repo/'producer/unused_decl.py').unlink();h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'high')
+ def test_existing_evidence_deletions_aliases_and_derived_pin_are_not_exempt(self):
+  self.base=self.reviewed
+  for path in ('docs/claude.md','docs/Agents.md','.Claude/skills/x/skill.md','.Claude/commands/x.md','agents.MD','sop.md','requirements/prod.txt','Constraints/base.txt','tests/fixtures/run.py','tests/source_fixtures/run.sh'):
+   with self.subTest(path=path):self.assertEqual(g.path_tier(path),'high')
+  for path in ('docs/archive/pinned.json','docs/reviews/prior/final.md','tests/fixtures/prior.json'):
+   self.put(path,'original\n');self.base=self.commit();self.put(path,'changed\n');h=self.commit()
+   self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'high')
+   self.base=h;(self.repo/path).unlink();h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'high');self.base=h
+  self.put('docs/reviews/new/final.md','new original\n');h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'ci_only');self.base=h
+  self.put('docs/plain.md','preserved original\n');self.base=self.commit();raw=(self.repo/'docs/plain.md').read_text();(self.repo/'docs/plain.md').unlink();self.put('docs/archive/moved.md',raw);h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'ci_only');self.base=h
+  self.put('docs/plain.md','unverified deletion\n');self.base=self.commit();(self.repo/'docs/plain.md').unlink();h=self.commit();self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'ordinary');self.base=h
+  pin='docs/DOCS_ENTRY_VALIDATION.json';self.put(pin,g.canon({'schema':'qf.current-entry-pin-index.v1','files_count':1,'files_sha256':'0'*64}).decode());h=self.commit()
+  self.assertEqual(g.classify_changes(self.repo,self.base,h)['risk'],'ci_only');self.base=h
+  # The real entry CI recomputes this inert data. Invalid schema is refused here.
+  self.put(pin,'{}\n');h=self.commit()
+  with self.assertRaisesRegex(g.Refused,'DERIVED_ENTRY_PIN_SCHEMA'):g.classify_changes(self.repo,self.base,h)
  def test_ci_only_actual_cli_needs_no_receipt_and_rejects_dirty_hidden_untracked(self):
   self.base=self.reviewed;self.put('README.md','doc\n');h=self.commit()
   argv=[sys.executable,'-I','-B','-S',g.__file__,'verify-tiers','--repo',str(self.repo),'--head',h,'--expected-base',self.base,'--trusted-checker-sha256',self.pin]

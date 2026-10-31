@@ -410,12 +410,14 @@ def legacy_pointer(raw):
 
 def path_tier(path):
  if path==POINTER_PATH:return 'ci_only'
- name=PurePosixPath(path).name
- if any(p in('.claude','.codex','.agents')for p in PurePosixPath(path).parts)or(name in('AGENTS.md','AGENTS.override.md','CLAUDE.md','CLAUDE.local.md','SKILL.md')and path not in('AGENTS.md','CLAUDE.md')):return 'high'
- if re.fullmatch(r'(requirements|constraints).*\.txt',name,re.IGNORECASE)or name.endswith('.in'):return 'high'
+ parts=[p.casefold()for p in PurePosixPath(path).parts];name=parts[-1]
+ if any(p in('.claude','.codex','.agents')for p in parts)or(name in('agents.md','agents.override.md','claude.md','claude.local.md','skill.md')and path not in('AGENTS.md','CLAUDE.md')):return 'high'
+ if path not in TIER_RULES and path.casefold()in{p.casefold()for p in TIER_RULES}:return 'high'
+ if re.fullmatch(r'(requirements|constraints).*\.txt',name)or name.endswith('.in')or(name.endswith('.txt')and any(p in('requirements','constraints')for p in parts[:-1])):return 'high'
+ if path=='docs/DOCS_ENTRY_VALIDATION.json':return 'ci_only'
  if path in TIER_RULES or path in TIER_MEDIUM_PY or(path.startswith(TIER_MEDIUM)and path.endswith(('.md','.txt','.rst'))):return 'ordinary'
  if path.startswith(('.github/','executor/','producer/','core/','adapters/','runtime/','deploy/','governance/'))or path.startswith(TIER_HIGH_TOOLS):return 'high'
- if path.startswith(('docs/reviews/','docs/archive/','tests/fixtures/','tests/source_fixtures/')):return 'ci_only'
+ if path.startswith(('docs/reviews/','docs/archive/','tests/fixtures/','tests/source_fixtures/')):return 'ci_only'if PurePosixPath(path).suffix.casefold()in('.json','.txt','.csv','.md','.rst')else'high'
  if path.endswith(('.md','.txt','.rst')):return 'ci_only'if path.startswith('docs/')or path in('README.md','README.txt','README.rst')else'ordinary'
  if path in('tests/test_r53_review_receipt_gate.py','tests/test_r53_review_workflow.py','tests/test_r53_review_render_v2.py'):return 'high'
  return 'high'
@@ -448,6 +450,17 @@ def classify_changes(repo,base,head,delta=None):
  for path,row in delta.items():
   if path==POINTER_PATH and row['after']is not None:legacy_pointer(git(repo,'show','--no-textconv',head+':'+path))
   tier='high'if path==POINTER_PATH and row['after']is None else path_tier(path)
+  if path=='docs/DOCS_ENTRY_VALIDATION.json':
+   if row['after']is None:tier='high'
+   else:
+    raw=git(repo,'show','--no-textconv',head+':'+path);v=decode(raw)
+    need(type(v)is dict and set(v)=={'schema','files_count','files_sha256'}and v.get('schema')=='qf.current-entry-pin-index.v1'and type(v.get('files_count'))is int and v['files_count']>0 and re.fullmatch('[0-9a-f]{64}',str(v.get('files_sha256','')))is not None and raw==canon(v),'DERIVED_ENTRY_PIN_SCHEMA')
+    # This data is recomputed by entry CI, never authority for source or release.
+  if tier=='ci_only'and row['before']is not None and path not in(POINTER_PATH,'docs/DOCS_ENTRY_VALIDATION.json'):
+   archived=any(q.startswith('docs/archive/')and x['before']is None and x['after']==row['before']for q,x in delta.items())
+   if row['after']is None and archived:pass
+   elif path.startswith(('docs/reviews/','docs/archive/','tests/fixtures/','tests/source_fixtures/')):tier='high'
+   elif row['after']is None:tier='ordinary'
   if any(pin is not None and pin['mode']!='100644'for pin in row.values()):tier='high'
   if tier=='ci_only'and row['after']is not None:
    body=git(repo,'show','--no-textconv',head+':'+path)
