@@ -223,7 +223,7 @@ def load_tests(loader,tests,pattern):
 class DualSourceBytes(unittest.TestCase):
     def setUp(self):
         import tempfile
-        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.base=Path(self.tmp.name)
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.base=Path(self.tmp.name).resolve()
         self.execution=self.base/P.EXECUTION_SOURCE;self.execution.mkdir();self.stack=ExitStack();self.addCleanup(self.stack.close)
         self.stack.enter_context(patch.object(P,'RELEASES',self.base))
         self.stack.enter_context(patch.object(P,'root_tree',side_effect=lambda p:self.assertEqual(Path(p).resolve(strict=True),Path(p))))
