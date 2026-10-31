@@ -18,8 +18,8 @@ A 无编号分配函数。B 发件前必须在原锁取全部 job.batch/last_bat
 
 jobs_sha256仅记原95原件指纹，Host采用前须对照原件，不作当前生命周期digest。原light打包可能改result_sha256，B须分清原结果与传输hash后另审，A不放宽原结果身份。local_dev_trials由B定义唯一写者；A无新执行所以当前为0，历史95及global UNKNOWN不重置、不与Hub3363相加。L1短窗和跳过分析不算经济资格；无新合同则WAIT，自动下一输入和实际任务仍待后继，源码通过不称业务恢复。
 
-B1只增加原runner的本地执行合同，local_replenish仍无条件拒绝。固定Host须先绑定source_commit、r53-mini限定tag、NODE_SOURCE_MANIFEST原字节SHA及固定ARM64镜像；执行前和每阶段核真实已加载模块路径、原字节和函数体，实际Linux/aarch64/Python/FT等版本核同。当前38源安装政策尚未含全部新接口，缺件拒绝，不作中间采用。
+B1仅提供loaded/engine/frozen-job/cache-only readiness；原runner及CL逐字保持Main，local_replenish仍无条件拒绝。新的读取接口不分配item/attempt、不发件。固定Host须先钉commit、r53-mini限定tag、manifest原字节SHA及ARM64镜像，核实际模块路径/源字节/函数体和实际引擎版本；当前38源安装政策未覆盖全部接口，缺件拒绝。
 
-公共代理仅重放已冻结exchangeInfo缓存，原freeze及下载ledger分别钉完整SHA；无外网客户端、下载、miss回退或账写者。服务只能在Host固定内网、不发布端口；本轮不启动服务。每阶段独享userdir/产物目录，仅一份新ZIP可提供指标；stdout表和mtime不能证明新执行，已存在/未知/篡改产物须对账，不盲重算。子环境去除代理、Freqtrade环境配置和Python路径注入。四阶段惰性夹具不算实际FT或经济证据。
+缓存只读原freeze、原下载ledger及exchangeInfo三文件，分别核完整SHA与固定元数据身份；无凭据读取、外网客户端、下载、cache-miss回退或账写者。监听入口默认关闭；只有经审固定Host专用内网可启动且不得发布端口，本轮未启动。缺缓存/错账明确背压，不循环补拉。
 
-B2仍须实现原Loop唯一领件/编号/计数/恢复和后继；B1不签包、不上传、不调旧OOS，不开放LOCAL job落legacy。same-input LA/recursive、S6自然耗尽、原light/raw hash映射、单槽平仓交接和Host实际隔离/固定采用仍未完成。
+B2再以这些固定API一次接原runner/Loop/CL派生pin、阶段隔离/原ZIP、计数恢复和后继。17项惰性prototype及226592B超限原件保历史，未作为B1执行证据。实际研究、S6耗尽、分析签包、raw/wire hash与单槽交接仍待，SOURCE_ONLY不作业务恢复。

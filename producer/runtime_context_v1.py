@@ -449,6 +449,7 @@ def loaded_execution(root, runner):
         pin = manifest["files"].get(relative,{})
         if (not path.is_file() or path.stat().st_size > 100_000
                 or pin.get("bytes") != path.stat().st_size or pin.get("sha256") != S.file_hash(path)
+                or pin.get("mode") != ("100755" if path.stat().st_mode & 0o111 else "100644")
                 or Path(module.__file__).resolve() != path.resolve()):
             raise ValueError("local_loaded_module_path_or_bytes")
         source = path.read_bytes()
@@ -509,15 +510,8 @@ def backtest_config(context, *, cost2x=False):
     return clean
 
 
-def runner_context(root, job, runner):
-    """Validate the sole frozen DEV_ONLY reservation before the runner writes."""
-    import sys
-    if (type(job) is not dict or not Path(root).is_absolute()
-            or str(Path(sys.executable).resolve()) != str(Path(os.environ.get("QF_THIN_PYTHON","")).resolve())
-            or any(k in job for k in ("cost_context","historical_version","pair_context_id","pair_context_manifest_sha256"))):
-        raise ValueError("local_runner_explicit_unsigned_job")
-    loaded = loaded_execution(root,runner)
-    engine = engine_metadata()
+def local_job_fields(root):
+    """Read-only frozen identity contract; no item/attempt allocation or emit."""
     state = S.state_locked(root)
     if state["supply"].get("pending_batch") is not None:
         raise ValueError("local_legacy_pending_intent_requires_reconciliation")
@@ -531,11 +525,28 @@ def runner_context(root, job, runner):
         "evaluation_sha256":plan["binding"]["evaluation_sha256"],"data_sha256":plan["identity"]["data_sha256"]}
     expected["candidate_hash"] = S.digest({"local_plan_id":plan["plan_id"],"input_binding":plan["binding"],
         "strategy_sha256":plan["strategy_sha256"],"timerange":expected["timerange"],"stage":expected["stage"]})
+    return plan,expected
+
+
+def runner_context(root, job, runner, *, reservation_only=False):
+    """Validate a reserved or running job without changing the original queue.
+
+    B2 may preflight RESERVED under its original lock before setting STARTING.
+    The runner itself must use the default, which cannot execute RESERVED.
+    """
+    import sys
+    if (type(job) is not dict or type(reservation_only) is not bool or not Path(root).is_absolute()
+            or str(Path(sys.executable).resolve()) != str(Path(os.environ.get("QF_THIN_PYTHON","")).resolve())
+            or any(k in job for k in ("cost_context","historical_version","pair_context_id","pair_context_manifest_sha256"))):
+        raise ValueError("local_runner_explicit_unsigned_job")
+    loaded = loaded_execution(root,runner)
+    engine = engine_metadata()
+    plan,expected = local_job_fields(root)
     if (any(job.get(k) != v or type(job.get(k)) is not type(v) for k,v in expected.items())
             or not re.fullmatch(r"[1-9][0-9]{0,8}",str(job.get("item","")))
             or not H.HEX.fullmatch(str(job.get("attempt_id","")))
             or job["attempt_id"] != os.environ.get("QF_JOB_ATTEMPT")
-            or job.get("status") not in {"STARTING","RESEARCHING"}):
+            or job.get("status") not in ({"RESERVED"} if reservation_only else {"STARTING","RESEARCHING"})):
         raise ValueError("local_runner_reservation_changed")
     source = C._safe(root,"strategies/qfthin_"+job["param_id"].lower()+".py")
     if S.file_hash(source) != plan["strategy_sha256"] or source.read_text() != plan["strategy_source"]:

@@ -8,7 +8,7 @@ on:
       - 'producer/__init__.py'
       - 'docs/ops/**'
       - 'tests/test_r53_local_n1.py'
-      - 'tests/test_r53_local_runner.py'
+      - 'tests/test_r53_local_readiness.py'
       - '.github/workflows/mini-local-n1.yml'
 permissions:
   contents: read
@@ -24,9 +24,9 @@ jobs:
         run: |
           /usr/bin/python3 -I -B tests/test_r53_local_n1.py -q
           /usr/bin/python3 -I -B -O tests/test_r53_local_n1.py -q
-      - name: Isolated B1 inert runner fixtures; no engine or public service
+      - name: Isolated B1 readiness fixtures; no engine or public service
         run: |
           /usr/bin/python3 -m venv "$RUNNER_TEMP/qf-mini-b1"
           "$RUNNER_TEMP/qf-mini-b1/bin/python" -I -B -m pip install --disable-pip-version-check --only-binary=:all: psutil==7.2.2
-          "$RUNNER_TEMP/qf-mini-b1/bin/python" -I -B tests/test_r53_local_runner.py -q
-          "$RUNNER_TEMP/qf-mini-b1/bin/python" -I -B -O tests/test_r53_local_runner.py -q
+          "$RUNNER_TEMP/qf-mini-b1/bin/python" -I -B tests/test_r53_local_readiness.py -q
+          "$RUNNER_TEMP/qf-mini-b1/bin/python" -I -B -O tests/test_r53_local_readiness.py -q
