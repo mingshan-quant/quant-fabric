@@ -1,7 +1,6 @@
 """Tier A uses inert temporary Git/native-event fixtures; never an actual model."""
 import ast,copy,importlib.util,json,subprocess,sys,tempfile,unittest
 from pathlib import Path
-from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('gate',ROOT/'tools/r53_review_receipt_gate.py')
 g=importlib.util.module_from_spec(spec);spec.loader.exec_module(g)
@@ -112,10 +111,9 @@ class TiersA(unittest.TestCase):
  def test_ci_rejects_legacy_medium_for_unknown_code_even_with_valid_six(self):
   NativeFixture.setUp(self);self.publish(legacy=True)
   self.assertEqual(self.m['risk'],'ordinary')
-  # Synthetic membership is mocked only here, never in production constants.
-  with self.assertRaisesRegex(g.Refused,'UNLISTED_LEGACY_SUBJECT_FOR_NEW_CI'):self.checked()
-  with patch.object(g,'HISTORICAL_TIER_SUBJECTS',frozenset({g.sha(g.canon(self.m))})):
-   with self.assertRaisesRegex(g.Refused,'CURRENT_TIER_REVIEW_TOO_LOW'):self.checked()
+  # New CI never inherits an unmarked legacy risk assignment.
+  with self.assertRaisesRegex(g.Refused,'NEW_CI_REQUIRES_TIER_MARKER'):self.checked()
+
  def test_medium_valid_six_and_explicit_high_both_accept(self):
   self.publish();self.assertEqual(self.checked()['model'],'claude-sonnet-5-5')
   # No new artifact format or candidate/B API is needed.
@@ -165,14 +163,12 @@ class TiersA(unittest.TestCase):
   # Real repository is not the tiny no-consumer fixture and fails closed.
   head=g.commit(ROOT,'HEAD');oid=g.git(ROOT,'rev-parse',head+':core/dashboard/board.py').decode().strip()
   self.assertFalse(g.unused_python_deletion(ROOT,head,'core/dashboard/board.py',{'before':{'mode':'100644','git_blob':oid},'after':None}))
- def test_new_ci_requires_marker_or_exact_audited_legacy_manifest(self):
+ def test_new_ci_requires_marker_and_old_recovery_still_accepts_legacy(self):
   self.publish(legacy=True)
   self.assertEqual(g.verify(self.repo,self.directory,self.pin,expected_base=self.base)['model'],'claude-sonnet-5-5')
-  with self.assertRaisesRegex(g.Refused,'UNLISTED_LEGACY_SUBJECT_FOR_NEW_CI'):self.checked()
-  self.assertEqual(len(g.HISTORICAL_TIER_SUBJECTS),20);self.assertNotIn(g.sha(g.canon(self.m)),g.HISTORICAL_TIER_SUBJECTS)
-  # Membership is synthetic test data; never add this fixture to real history.
-  with patch.object(g,'HISTORICAL_TIER_SUBJECTS',frozenset({g.sha(g.canon(self.m))})):
-   self.assertEqual(self.checked()['model'],'claude-sonnet-5-5')
-   (self.repo/self.directory/'process.json').write_bytes(b'{}\n');self.commit()
-   with self.assertRaises(g.Refused):self.checked()
+  with self.assertRaisesRegex(g.Refused,'NEW_CI_REQUIRES_TIER_MARKER'):self.checked()
+  self.setUp();self.publish()
+  self.assertEqual(self.checked()['model'],'claude-sonnet-5-5')
+  (self.repo/self.directory/'process.json').write_bytes(b'{}\n');self.commit()
+  with self.assertRaises(g.Refused):self.checked()
 if __name__=='__main__':unittest.main()

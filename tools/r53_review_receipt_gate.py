@@ -395,29 +395,6 @@ def extract(repo,manifest,process,prompt,stream,dest,expected,auth_status=None):
  return {'state':'EXTRACTED_NATIVE_FINAL_ONLY_FULL_STREAM_REMAINS_PRIVATE','subject_sha256':h,'output':str(d)}
 # A classifies actual deltas; it does not reuse candidates or load remote proof.
 TIER_RANK={'ci_only':0,'ordinary':1,'high':2}
-# Exact audited legacy manifests only; membership is not a native/GO bypass.
-HISTORICAL_TIER_SUBJECTS=frozenset({
- '05563c5c1c2d1907ff0a46d929ca7d3deaf97243f6b71d2fb9d25f6b2d15f321',
- '07047032f8e3eb26eab8b4ec6bcece63c8f9796b89e55c598fa7cfb05a48215f',
- '2a3c3ef028942da32be27cfc28e5d31a83b893d25138f6110d3f8e5aaa3bfd3f',
- '2c92a59772c0a605e4c0f826dacc950f11d8b8b1c6e7f666e2ed4ac30465ab9e',
- '2df0455b4d20f3042b998638b8fa181c12c63747c6ca8cd9a058df427131e70e',
- '33f5b433f60aecd5c32c5580a091238c06c1a61ce343e24a66edb779d79a8c44',
- '41231bc0c4858f2368d717a75233f14dc97956fd45abf6e430378eef6f76ed4d',
- '52512ff75e69f8029d8bcc734725935fe4ee925dd3d8606e07310ef54a5d25c2',
- '5f8d50aa454ac2d0c0a47457ce5bea73d1c6dca1d9a0b9728ed6d41a978731e5',
- '7f26ebce75ca55fa238c2feed9891696c9d478c2935605f2d2bcc8a672cc1110',
- '87e2bd46c5041ab71cef2406827659636eaab81af839e43843a6214e5e25c081',
- '9e50987136207dd3e6f7dc8a8fea0c9828962876d7f0e33c7c24af576bf893b2',
- 'c16c6b1d7dc4eeb2c97545202d35edf2f18c0ce646a29be49dc2c148810ae658',
- 'd398deb89abf332fddededc67fa5303919f94befc3da5d127a057063a9c45d53',
- 'da37fbbabe4305a3e522e14e8369bef7d8ac5d567497fdd28f52b174eedffc69',
- 'e0bb20c687829c2e361ee62b07bf68fde16780ed0dda838dcceb1f34aa43a27a',
- 'e262d18ef6cb1e72aa7a85b64b6419326308a4e4172f405b9e7cc6c579f0ab6a',
- 'f76ed4602877b8e9d7853ab01b3acef164eefa2da3886bacccedcf9313044be2',
- 'fb3c36dd760604862d2def9d68f9ea317e0bc1e427e9a5908d38e1e2502c6aed',
- 'fbf6a424f22cf8436849ea37b3d27c22ba29803ca924ec5a4fa1f9aa2dc9c449',
-})
 TIER_RULES={'AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md',
  'docs/HANDOFF.md','docs/OPERATING_BOUNDARIES.md','docs/REBUILD.md',
  'docs/CURRENT_STATE.md','docs/ENGINEERING_CORE.md','docs/VERSION_RELATIONSHIP.md','docs/HISTORY.md'}
@@ -522,7 +499,7 @@ def verify_tiers(repo,expected,head,expected_base,artifact_root=None):
   need(artifact_root is None,'CI_ONLY_NOT_ARTIFACT_ADOPTION');return dict(classification,state='CI_ONLY_VERIFIED',head=head,base=base,model=None,requested_effort=None,native_review_required=False)
  directory=legacy_pointer(read(repo/POINTER_PATH,4096))
  raw=git(repo,'show','--no-textconv',head+':'+directory+'/INPUT_SOURCES.json');m=decode(raw);need(type(m)is dict,'MANIFEST_SCHEMA');subject_format(m)
- need('tier_policy'in m or sha(raw)in HISTORICAL_TIER_SUBJECTS,'UNLISTED_LEGACY_SUBJECT_FOR_NEW_CI')
+ need('tier_policy'in m,'NEW_CI_REQUIRES_TIER_MARKER')
  result=verify(repo,directory,expected,head,artifact_root=artifact_root,expected_base=base)
  need(result['model']in tuple(x[0]for x in MODELS.values()),'REVIEW_MODEL');actual='high'if result['model']==MODELS['high'][0]else'ordinary'
  need(TIER_RANK[actual]>=TIER_RANK[classification['risk']],'CURRENT_TIER_REVIEW_TOO_LOW');return dict(result,current_classification=classification)

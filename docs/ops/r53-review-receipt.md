@@ -74,6 +74,6 @@ R6精确例外：固定docs/ops/r53-review-pointer.json仅在其reviewed after�
 
 verify-tiers先核self-pin、实际base/head、完整head大小写折叠路径与目录碰撞、隐藏index/dirty/untracked，再分类。新增路径与head中未改文件碰撞也拒绝；Mac测试用真实Git index/blob/tree plumbing构造，不跳测。CI_ONLY是真实无模型/无六件分支，只证明本次源码分类，不授产物/运行/资金权限；medium/high仍完整核六件/native/来源/模型最高档，不能只给分类结论。
 
-新CI入口只接受带精确tier_policy的新捕获；无marker仅准HISTORICAL_TIER_SUBJECTS内20个已逐schema/dir/reviewed/base核定的精确INPUT_SOURCES SHA（19历史＋A1）。这不是免native/source等检查；测试夹具只mock membership，不进入生产表。旧verify/verify-release继续核历史恢复，不受此新CI准入限制。新捕获未带marker即使六件真实，也不得借旧legacy通道进入新CI。
+新CI入口只接受带精确tier_policy的捕获；无marker即使六件真实也拒绝，不维护历史名单。历史原件继续走原verify/verify-release恢复，原绑定与六件不变；这两种恢复模式不授新CI准入。已核历史清单留受控目录，不作为新权限来源。
 
 r53-review-receipt仅运行外部CONTROL_REF/SHA核同checker的verify-tiers，不运行PR脚本或指针内命令；entry-contract保新旧断言真实normal/O执行。两工作流的触发/权限/命令/pin结构有正负断言。候选实现未包含候选digest复用、无关Main变化免审、远程asset或任意URL加载；这些仍待后续独立真实差额，不以A1/A2 GO拼合放行。
