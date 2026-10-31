@@ -331,6 +331,63 @@ def _check_local_result_engine(plan,record,observed):
   'local_result_engine_binding')
 
 
+def _local_refusal_directory(root,job):
+ from producer import runtime_context_v1 as R
+ base=R.C._safe(root,'items/'+job['item'])
+ _need(base.is_dir()and base.resolve()==base,'local_refusal_item_directory')
+ for path in base.iterdir():
+  _need(path.name in('runner.stdout.txt','runner.stderr.txt','worker_refusal.json')
+   and not path.is_symlink()and path.is_file()and path.stat().st_nlink==1,'local_refusal_execution_artifact')
+ return base
+
+
+def _record_local_worker_refusal(root,job,core,error):
+ import psutil
+ import supply_core as S
+ from producer import runtime_context_v1 as R
+ reason=str(error)
+ _need(re.fullmatch(r'local_resource_admission_wait:[A-Z0-9_|]+',reason)is not None,'local_refusal_not_resource_admission')
+ base=_local_refusal_directory(root,job);pid=os.getpid();born=psutil.Process(pid).create_time()
+ value={'schema_version':1,'kind':'LOCAL_RESOURCE_NO_EXECUTION','item':job['item'],
+  'candidate_hash':job['candidate_hash'],'attempt_id':job['attempt_id'],'pid':pid,'born':born,
+  'loaded':R.loaded_execution(root,core),'reason':reason,'created_at':S.now()}
+ raw=S.canonical(value)+b'\n';_need(len(raw)<=16384,'local_refusal_bound')
+ S.exclusive(base/'worker_refusal.json',raw)
+ return value
+
+
+def local_worker_refusal(root,job,code):
+ """Exact exited-worker NO_EXECUTION evidence, never an FT result or retry."""
+ import supply_core as S
+ import research_item as core
+ from producer import runtime_context_v1 as R
+ from datetime import datetime,timedelta
+ path=R.C._safe(root,'items/'+job['item']+'/worker_refusal.json')
+ if not path.exists()and not path.is_symlink():return None
+ try:
+  _need(code is None or type(code)is int and code==75,'local_refusal_exit_code')
+  _local_refusal_directory(root,job)
+  _need(path.stat().st_size<=16384,'local_refusal_bound');raw=path.read_bytes()
+  _need(len(raw)<=16384,'local_refusal_bound');value=json.loads(raw)
+  _need(type(value)is dict and set(value)=={'schema_version','kind','item','candidate_hash','attempt_id','pid','born','loaded','reason','created_at'}
+   and type(value['schema_version'])is int and value['schema_version']==1
+   and value['kind']=='LOCAL_RESOURCE_NO_EXECUTION','local_refusal_schema')
+  rows=[row for row in S.jobs(root)if row.get('candidate_hash')==job.get('candidate_hash')]
+  _need(len(rows)==1 and set(job)==set(rows[0])and all(type(job[k])is type(rows[0][k])and job[k]==rows[0][k]for k in job),'local_refusal_persistent_job')
+  _need(all(type(value[k])is str and value[k]==job[k]for k in('item','candidate_hash','attempt_id'))
+   and type(value['pid'])is int and value['pid']>0 and type(job.get('pid'))is int and value['pid']==job['pid']
+   and type(value['born'])in(int,float)and math.isfinite(value['born'])and value['born']>0
+   and type(job.get('born'))in(int,float)and value['born']==job['born'],'local_refusal_child_identity')
+  _need(S.process_alive(value['pid'],value['born'])is False,'local_refusal_child_not_known_gone')
+  _need(value['loaded']==R.loaded_execution(root,core)
+   and type(value['reason'])is str and re.fullmatch(r'local_resource_admission_wait:[A-Z0-9_|]+',value['reason'])is not None
+   and type(value['created_at'])is str and len(value['created_at'])<=64
+   and datetime.fromisoformat(value['created_at'].replace('Z','+00:00')).utcoffset()==timedelta(0),'local_refusal_source_or_reason')
+  return dict(value,receipt_sha256=hashlib.sha256(raw).hexdigest())
+ except (OSError,ValueError,TypeError,KeyError,AttributeError)as error:
+  raise ValueError('local_worker_refusal_invalid')from error
+
+
 def _inside_worker(root,item):
  import resource
  _inside_local_check(root);root=Path(root)
@@ -342,7 +399,12 @@ def _inside_worker(root,item):
  _need(job['attempt_id']==os.environ.get('QF_JOB_ATTEMPT')and job['status']in('STARTING','RESEARCHING'),'local_worker_attempt')
  _,core=L._local_runtime(root)
  with S.lock(root/'state/.core-research.lock',wait=False):
-  execution=R.runner_context(root,job,core);path=root/'items'/item/'result.json';directory=path.parent/'execution'
+  try:execution=R.runner_context(root,job,core)
+  except BlockingIOError as error:
+   if not re.fullmatch(r'local_resource_admission_wait:[A-Z0-9_|]+',str(error)):raise
+   value=_record_local_worker_refusal(root,job,core,error)
+   print('LOCAL_RESOURCE_NO_EXECUTION',value['item'],value['attempt_id'],flush=True);return 75
+  path=root/'items'/item/'result.json';directory=path.parent/'execution'
   _need(not path.exists()and not directory.exists(),'local_existing_work_requires_reconciliation')
   for limit,bound in((resource.RLIMIT_FSIZE,16000000),(resource.RLIMIT_CPU,400)):
    _,hard=resource.getrlimit(limit);value=bound if hard<0 else min(bound,hard);resource.setrlimit(limit,(value,value))
