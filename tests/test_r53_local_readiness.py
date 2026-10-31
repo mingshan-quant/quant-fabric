@@ -30,7 +30,7 @@ class LocalReadiness(unittest.TestCase):
     snapshot = A.LocalN1.snapshot
 
     def runtime(self):
-        shutil.copyfile(HERE/"core/producer/public_market_proxy_v1.py",self.root/"producer/public_market_proxy_v1.py")
+        shutil.copyfile(HERE/"producer/public_market_proxy_v1.py",self.root/"producer/public_market_proxy_v1.py")
         names=set(R.EXECUTION_MODULES)|{"producer/__init__.py","runner/research_item.py"}
         manifest={"source_commit":"1"*40,"source_tag":"r53-mini-inert-b1","fixture":"NOT_ADOPTION",
             "files":{n:{"bytes":(self.root/n).stat().st_size,"sha256":S.file_hash(self.root/n),"mode":"100644"} for n in names}}
