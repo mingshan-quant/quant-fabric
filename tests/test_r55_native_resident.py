@@ -1,0 +1,248 @@
+"""Synthetic TEST transitions, calendar inputs and locks; no ARM/business claim."""
+from datetime import datetime, timezone
+import copy
+import json
+import os
+from pathlib import Path
+import sys
+import threading
+import unittest
+from unittest.mock import patch, Mock
+
+HERE=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(HERE/'tests'),str(HERE),str(HERE/'core/producer'),str(HERE/'producer')]
+import test_r53_local_n1 as N1
+from producer import runtime_context_v1 as R
+import input_versions as I
+import supply_core as S
+import loop as L
+import result_delivery as D
+import refresh_hub_status as Refresh
+
+
+class NativeFixture(unittest.TestCase):
+    def setUp(self):
+        self.mode=patch.dict(os.environ,{'QF_NATIVE_TEST_RESIDENT':'0'},clear=False)
+        self.mode.start();self.addCleanup(self.mode.stop)
+        self.fixture=N1.LocalN1('test_stable_predeclaration_never_becomes_an_executable_job')
+        self.fixture.setUp();self.addCleanup(self.fixture.doCleanups)
+        self.root=self.fixture.root
+        self.fixture.register()
+        (self.root/'items/10032').mkdir(parents=True)
+        old=L._local_reserve(self.root,R)
+        self.assertEqual(old['item'],'10033')
+        result={'item':'10033','attempt_id':old['attempt_id'],'research_status':'LOCAL_UNSIGNED_COMPLETE'}
+        S.atomic(self.root/'items/10033/result.json',result)
+        S.append_once(self.root/'records/qfthin_research.jsonl',
+            {'classification':'RESEARCH_ITEM','item':'10033','attempt_id':old['attempt_id']},'attempt_id',old['attempt_id'])
+        self.trial=(self.root/'records/qfthin_research.jsonl').read_bytes()
+        S.update_job(self.root,old['candidate_hash'],status='LOCAL_RESULT_READY',
+                     result_sha256=S.file_hash(self.root/'items/10033/result.json'))
+        state=S.state_locked(self.root);state['input_version_current']=self.fixture.version
+        S.save_state(self.root,state)
+        self.original96=copy.deepcopy(S.jobs(self.root))
+        self.old_pointer=copy.deepcopy(S.state_locked(self.root)['local_development'])
+        # Site-specific original-byte pins are replaced only for this inert
+        # fixture. The production fixed-release constants are never changed.
+        self.baseline=patch.dict(R.NATIVE_BASELINE,{
+            'result_sha256':S.file_hash(self.root/'items/10033/result.json'),
+            'trial_prefix_sha256':S.digest(self.trial),'trial_prefix_bytes':len(self.trial)},clear=True)
+        self.baseline.start();self.addCleanup(self.baseline.stop)
+        manifest_sha=S.file_hash(self.root/'NODE_SOURCE_MANIFEST.json')
+        policy={'schema_version':1,'mode':'TEST','live':False,'producer_id':'research-01',
+            'owner_sha256':R.NATIVE_OWNER_SHA256,'hub':'https://47.239.19.85:18080',
+            'ca_sha256':R.NATIVE_CA_SHA256,'engine_manifest_digest':R.ENGINE_IMAGE.split('@')[1],
+            'source_manifest_sha256':manifest_sha}
+        S.atomic(self.root/'freeze/native_test_adoption.json',policy)
+        os.environ.update(QF_NATIVE_TEST_RESIDENT='1',QF_NATIVE_TEST_POLICY_SHA256=S.file_hash(
+            self.root/'freeze/native_test_adoption.json'),QF_NODE_SOURCE_MANIFEST_SHA256=manifest_sha)
+        self.at=datetime(2026,10,31,21,7,9,tzinfo=timezone.utc)
+
+    def stage(self, *, extra=True):
+        plan=I.make_native_plan(self.root,self.at)
+        left,right=map(I.day,plan['download_timerange'].split('-'))
+        left,right=int(left.timestamp()*1000),int(right.timestamp()*1000)
+        folder=I.stage_path(self.root,plan)/'futures';folder.mkdir(parents=True)
+        for name in S.DATA_NAMES:
+            step=8*3600000 if 'funding_rate'in name else 3600000
+            rows=[[t,.0001]if'funding_rate'in name else[t,100.,101.,99.,100.,1.]
+                  for t in range(left,right+(21*3600000 if extra else 0),step)]
+            (folder/name).write_bytes(S.canonical(rows)+b'\n')
+        receipt={'status':'EXITED','exit_code':0,'resource_stop':None,'engine_version':'2026.10',
+                 'plan_id':plan['plan_id'],'execution_id':plan['execution_id'],'attempt':1}
+        return plan,receipt,folder
+
+    def publish(self):
+        plan,receipt,folder=self.stage()
+        receipt['closed_snapshot']=I.freeze_closed_snapshot(self.root,plan)
+        version=I.publish(self.root,plan,receipt)
+        return plan,version
+
+    def assert_originals(self):
+        self.assertEqual(S.jobs(self.root)[:96],self.original96)
+        self.assertEqual(S.state_locked(self.root)['local_development'],self.old_pointer)
+        self.assertEqual((self.root/'records/qfthin_research.jsonl').read_bytes(),self.trial)
+
+
+class NativeInput(NativeFixture):
+    def test_calendar_plan_uses_original_end_and_not_windows_files(self):
+        p=I.make_native_plan(self.root,self.at)
+        self.assertEqual(p['identity']['timerange'],'20261029-20261031')
+        self.assertEqual(p['download_timerange'],'20261027-20261031')
+        self.assertEqual(p['identity']['native_profile'],I.NATIVE_PROFILE)
+        self.assertFalse((self.root/'runner/download_data.ps1').exists())
+        self.assertEqual(I.make_native_plan(self.root,self.at),p)
+        self.assert_originals()
+
+    def test_same_day_does_not_create_a_plan_and_bool_attempt_rejected(self):
+        p=I.make_native_plan(self.root,datetime(2026,10,30,tzinfo=timezone.utc))
+        self.assertFalse(p['ready'])
+        with self.assertRaisesRegex(ValueError,'native_input_plan_arguments'):
+            I.make_native_plan(self.root,self.at,True)
+
+    def test_closed_projection_retains_raw_and_reports_excluded_only(self):
+        plan,receipt,folder=self.stage()
+        raw={n:(folder/n).read_bytes()for n in S.DATA_NAMES}
+        result=I.freeze_closed_snapshot(self.root,plan)
+        self.assertEqual([result['files'][n]['selected_rows']for n in S.DATA_NAMES],[96,96,12])
+        self.assertEqual([result['files'][n]['projection']['excluded_after']for n in S.DATA_NAMES],[21,21,3])
+        for n in S.DATA_NAMES:
+            self.assertEqual((folder.parent/'raw/futures'/n).read_bytes(),raw[n])
+            self.assertEqual(result['files'][n]['projection']['filled_rows'],0)
+            I.validate_data(folder/n,n,plan)
+        self.assertEqual(I.freeze_closed_snapshot(self.root,plan),result)
+        self.assert_originals()
+
+    def test_gap_or_duplicate_cannot_be_hidden_by_projection(self):
+        plan,receipt,folder=self.stage();p=folder/S.DATA_NAMES[0];raw=p.read_bytes();rows=json.loads(raw)
+        for bad in (rows[:40]+rows[41:],rows[:40]+[rows[39]]+rows[40:]):
+            p.write_bytes(S.canonical(bad)+b'\n')
+            with self.assertRaisesRegex(ValueError,'input_missing_duplicate_or_unordered_candle'):
+                I.freeze_closed_snapshot(self.root,plan)
+            self.assertFalse((folder.parent/'raw').exists())
+        p.write_bytes(raw)
+
+    def test_new_version_preserves_original_rule_and_resolves_native_path(self):
+        oldcfg=(self.fixture.base/'config.json').read_bytes();oldrules=(self.fixture.base/'rules.json').read_bytes()
+        plan,version=self.publish();context=I.resolve(self.root,{'input_version':version})
+        self.assertEqual(context['config']['datadir'],str(self.root/'state/native_input_versions'/version))
+        self.assertEqual(context['rules']['engine']['version_expected'],'2026.10')
+        self.assertEqual(context['manifest']['identity']['timerange'],'20261029-20261031')
+        self.assertEqual((self.fixture.base/'config.json').read_bytes(),oldcfg)
+        self.assertEqual((self.fixture.base/'rules.json').read_bytes(),oldrules)
+        self.assert_originals()
+
+    def test_wrong_engine_receipt_and_malformed_profile_are_rejected(self):
+        plan,receipt,folder=self.stage(extra=False);receipt['engine_version']='2026.9'
+        with self.assertRaisesRegex(ValueError,'native_download_engine_identity'):I.publish(self.root,plan,receipt)
+        bad=copy.deepcopy(plan);bad['identity']['native_profile']['live']=0
+        with self.assertRaisesRegex(ValueError,'native_input_profile'):I.native_plan(bad)
+
+
+class NativeQueue(NativeFixture):
+    def test_native_tag_is_not_opened_for_legacy_profile(self):
+        import node_runtime_v1 as Node
+        def git(argv,**kwargs):
+            return b"100644 blob inert" if "ls-tree" in argv else b"# inert source\n"
+        def policy(*args):return {"schema_version":3,"files":{}}
+        with patch.object(Node,"installation_plan",side_effect=policy),patch.object(Node.subprocess,"check_output",side_effect=git):
+            result=Node.local_installation_plan("/inert","1"*40,"r55-mini-native-inert")
+            self.assertEqual(result["source_tag"],"r55-mini-native-inert")
+            with patch.dict(os.environ,QF_NATIVE_TEST_RESIDENT="0"):
+                with self.assertRaisesRegex(ValueError,"local_fixed_tag"):
+                    Node.local_installation_plan("/inert","1"*40,"r55-mini-native-inert")
+
+    def test_bootstrap_is_explicit_idempotent_and_cannot_reclassify_originals(self):
+        one=R.bootstrap_native(self.root);state=S.state_locked(self.root)
+        self.assertEqual(R.bootstrap_native(self.root),one)
+        self.assertIn('10033_COMPLETE_NOT_RERUN',state['native_test']['observation'])
+        self.assert_originals()
+        state['supply']['jobs'][0]['param_id']='CHANGED'
+        with self.assertRaisesRegex(ValueError,'closed_jobs_original_identity_or_order_changed'):
+            S.save_state(self.root,state)
+        self.assert_originals()
+
+    def test_bootstrap_unknown_original_and_trial_change_refused(self):
+        R.bootstrap_native(self.root)
+        (self.root/'records/qfthin_research.jsonl').write_bytes(b'changed\n')
+        with self.assertRaisesRegex(ValueError,'native_original96_or_trial_changed'):R.bootstrap_native(self.root)
+
+    def test_new_input_preregister_then_reserve_once_without_old_D24_rewrite(self):
+        plan,version=self.publish();reg=R.preregister_native(self.root,version)
+        self.assertEqual(reg['state'],'NATIVE_PLAN_PREDECLARED')
+        self.assertEqual(len(S.jobs(self.root)),96)
+        job=L._local_reserve(self.root,R)
+        self.assertEqual(job['item'],'10034')
+        self.assertEqual(L._local_reserve(self.root,R),job)
+        self.assertEqual(R.preregister_native(self.root,version)['state'],'EXISTING_NATIVE_PLAN')
+        self.assertEqual(len(S.jobs(self.root)),97)
+        self.assertFalse(job['first_discovery_countable'])
+        self.assertEqual(job['timerange'],'20261029-20261031')
+        self.assert_originals()
+
+    def test_original_frozen_input_is_wait_not_a_new_attempt(self):
+        self.assertEqual(R.preregister_native(self.root,self.fixture.version)['state'],'WAIT_NATIVE_NEW_FROZEN_INPUT')
+        self.assertEqual(len(S.jobs(self.root)),96);self.assert_originals()
+
+    def test_native_intent_commit_crash_recovers_same_item_and_attempt(self):
+        plan,version=self.publish();R.preregister_native(self.root,version)
+        original=S.save_state;calls=[]
+        def fail_commit(root,state):
+            calls.append(True)
+            if len(calls)==2:raise OSError('SYNTHETIC_BEFORE_NATIVE_COMMIT')
+            return original(root,state)
+        with patch.object(S,'save_state',side_effect=fail_commit):
+            with self.assertRaises(OSError):L._local_reserve(self.root,R)
+        state=S.state_locked(self.root);intent=state['native_test']['active_plan']['reservation_intent']
+        self.assertNotIn('reservation_intent',state['local_development'])
+        recovered=L._local_reserve(self.root,R)
+        self.assertEqual(recovered,intent['job']);self.assertEqual(recovered['item'],'10034')
+        self.assertEqual(L._local_reserve(self.root,R),recovered)
+        self.assertEqual(len(S.jobs(self.root)),97);self.assert_originals()
+
+    def test_unknown_new_attempt_is_held_not_launched_again(self):
+        plan,version=self.publish();R.preregister_native(self.root,version);job=L._local_reserve(self.root,R)
+        S.update_job(self.root,job['candidate_hash'],status='RECONCILE_REQUIRED')
+        with patch.object(L,'_local_runtime',return_value=(R,object())),patch.object(L,'run_research',side_effect=AssertionError('must not rerun')):
+            self.assertEqual(L.local_once(self.root,sys.executable),'WAIT_RECOVERY')
+        self.assertEqual(len(S.jobs(self.root)),97);self.assert_originals()
+
+    def test_policy_cannot_enable_live_or_unpin_source(self):
+        p=self.root/'freeze/native_test_adoption.json';original=p.read_bytes();doc=json.loads(original)
+        for key,value in [('live',True),('mode','LIVE'),('producer_id','local-01-qfthin'),('source_manifest_sha256','f'*64)]:
+            changed=dict(doc);changed[key]=value;S.atomic(p,changed)
+            os.environ['QF_NATIVE_TEST_POLICY_SHA256']=S.file_hash(p)
+            with self.assertRaises(ValueError):R.native_policy(self.root)
+        p.write_bytes(original)
+
+    def test_parent_loop_holds_one_real_lock_and_releases_it(self):
+        stop=threading.Event();seen=[]
+        def tick(*a,**k):
+            with self.assertRaises(BlockingIOError):
+                with S.lock(self.root/'state/.core-loop.lock',wait=False):pass
+            seen.append(True);stop.set();return 'WAIT_NATIVE_NEW_FROZEN_INPUT'
+        worker=Mock()
+        with patch.object(L,'SideWork',return_value=worker),patch.object(L,'native_iteration',side_effect=tick):
+            L.native_resident(self.root,signer=object(),opener=lambda:None,python=sys.executable,stop=stop)
+        self.assertEqual(seen,[True]);worker.start.assert_called_once();worker.close.assert_called_once()
+        with S.lock(self.root/'state/.core-loop.lock',wait=False):pass
+        self.assert_originals()
+
+    def test_saved_unknown_transport_is_durably_held_before_signing(self):
+        policy={'schema_version':1,'enabled':True,'path':'/api/research/result','compatible_reader_commit':'a'*40,
+            'authority_ref':'SYNTHETIC_TEST','capacity':{'schema_version':1,'results':8192,'transports':16384,
+              'logical_bytes':16000000,'full_retained_bytes':64000000,'physical_bytes':128000000,
+              'write_reserve_bytes':1048576,'backup_paths':[]}}
+        S.atomic(self.root/'freeze/result_delivery.json',policy)
+        row={'item':'10034','result_sha256':'c'*64,'status':'RETRY','attempts':1}
+        path=self.root/'outbox/result-c.result-queued';S.atomic(path,row)
+        raw=self.root/'outbox/result_transports/original.json';S.atomic(raw,{'result_sha256':'c'*64});before=raw.read_bytes()
+        signer=Mock();signer.sign.side_effect=AssertionError('unknown result must not be re-signed')
+        with patch.object(Refresh,'refresh',return_value={}):
+            self.assertEqual(L.native_sidework(self.root,signer,lambda:None)['state'],'NO_DUE_RESULT_OUTBOX')
+        self.assertEqual(S.load(path)['status'],'NEEDS_REPAIR')
+        self.assertIn('INSPECT',S.load(path)['hold_reason']);self.assertEqual(raw.read_bytes(),before)
+        signer.sign.assert_not_called();self.assert_originals()
+
+
+if __name__=='__main__':unittest.main(verbosity=2)

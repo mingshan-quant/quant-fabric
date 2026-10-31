@@ -96,7 +96,9 @@ LOCAL_EXTRAS=("producer/__init__.py","producer/runtime_context_v1.py","producer/
 
 
 def local_installation_plan(repo,commit,tag):
- _need(type(tag)is str and re.fullmatch(r'r53-mini-[a-z0-9][a-z0-9.-]{0,90}',tag),'local_fixed_tag')
+ _need(type(tag)is str and re.fullmatch(
+  r'(?:r53-mini-|r55-mini-)[a-z0-9][a-z0-9.-]{0,90}'if os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1'
+  else r'r53-mini-[a-z0-9][a-z0-9.-]{0,90}',tag),'local_fixed_tag')
  result=installation_plan(repo,commit)
  _need(result['schema_version']==3,'local_current_core_required')
  for name in LOCAL_EXTRAS:
@@ -119,7 +121,9 @@ def _local_source_contract(root):
  _need(0<len(raw)<=524288 and hashlib.sha256(raw).hexdigest()==os.environ.get('QF_NODE_SOURCE_MANIFEST_SHA256'),'local_manifest_pin')
  value=json.loads(raw)
  _need(value.get('source_commit')==os.environ.get('QF_NATIVE_SOURCE_COMMIT')and value.get('source_tag')==os.environ.get('QF_NATIVE_SOURCE_TAG')
-  and re.fullmatch(r'[0-9a-f]{40}',value.get('source_commit',''))and re.fullmatch(r'r53-mini-[a-z0-9][a-z0-9.-]{0,90}',value.get('source_tag',''))
+  and re.fullmatch(r'[0-9a-f]{40}',value.get('source_commit',''))and re.fullmatch(
+   r'(?:r53-mini-|r55-mini-)[a-z0-9][a-z0-9.-]{0,90}'if os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1'
+   else r'r53-mini-[a-z0-9][a-z0-9.-]{0,90}',value.get('source_tag',''))
   and value.get('engine_image')==LOCAL_IMAGE and value.get('engine_profile')==LOCAL_ENGINE,'local_fixed_source_or_engine')
  targets={n.removeprefix('core/')if n.startswith('core/')else'dashboard/PIPELINE.md'if n=='PIPELINE.md'else n for n in SOURCE_FILES}|set(LOCAL_EXTRAS)
  _need(set(value.get('files',{}))==targets,'local_exact_source_set')
@@ -137,13 +141,21 @@ def _local_source_contract(root):
 
 
 def _inside_local_check(root):
- _need(sys.platform=='linux'and sorted(p.name for p in Path('/sys/class/net').iterdir())==['lo'],'local_network_none_required')
+ native=os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1'
+ offline=os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')=='1'
+ interfaces=sorted(p.name for p in Path('/sys/class/net').iterdir())
+ _need(sys.platform=='linux'and interfaces==(['eth0','lo']if native and not offline else['lo']),
+  'native_explicit_bridge_required'if native else'local_network_none_required')
  _need(os.getuid()==1000 and os.getgid()==1000 and os.environ.get('HOME')==LOCAL_ENGINE['home']
   and str(Path(sys.executable).resolve())==LOCAL_ENGINE['executable'],'local_vendor_identity')
  _need(os.environ.get('QF_LOCAL_RESEARCH_ONLY')=='1'and os.environ.get('QF_RESEARCH_CONCURRENCY')=='1','local_single_unsigned_mode')
  _need(sys.dont_write_bytecode and os.environ.get('PYTHONDONTWRITEBYTECODE')=='1'and sys.pycache_prefix==str(Path(root)/'tmp/fresh-pycache'),'local_empty_pycache_contract')
  _need(not Path(sys.pycache_prefix).exists()or not any(Path(sys.pycache_prefix).rglob('*')),'local_empty_pycache_required')
- return _local_source_contract(root)
+ result=_local_source_contract(root)
+ if native:
+  from producer import runtime_context_v1 as R
+  R.native_policy(root)
+ return result
 
 
 def local_backtest_config(context, *, cost2x=False):
@@ -519,7 +531,7 @@ def _inside_local_once(root):
  _need(re.fullmatch('[0-9a-f]{64}',version),'local_explicit_frozen_input')
  R.local_context(root,version)  # Read-only full input/config checks before registration.
  _local_loop_preflight(root)  # No plan may be registered without the final Loop API.
- if os.environ.get('QF_PREREGISTER_LOCAL')!='1':
+ if os.environ.get('QF_PREREGISTER_LOCAL')!='1'and not R.native_mode():
   plan=R.local_plan(root,R.S.state_locked(root))
   _need(plan is not None and plan['binding']['input_version']==version,'local_predeclared_input_required')
  for name in('freqtrade','numpy','pandas','psutil'):
@@ -551,8 +563,12 @@ def _inside_local_once(root):
    finally:connection.close()
    (record/'namespace-cache-preflight.json').write_text(json.dumps({'status':200,'body_bytes':len(body),'body_sha256':hashlib.sha256(body).hexdigest(),
     'alias_ips':sorted(resolved),'network_interfaces':['lo'],'new_job_reserved_by_preflight':False},sort_keys=True,indent=2)+'\n')
-   if os.environ.get('QF_PREREGISTER_LOCAL')=='1':
-    registration=R.preregister_local(root,version)
+   if R.native_mode():
+    registration=R.preregister_native(root,version)
+    _need(registration['state']!='WAIT_NATIVE_NEW_FROZEN_INPUT','native_new_frozen_input_required')
+    (record/'native-preregistration.json').write_text(json.dumps(registration,sort_keys=True)+'\n')
+   elif os.environ.get('QF_PREREGISTER_LOCAL')=='1':
+    registration=R.preregister_native(root,version)if R.native_mode()else R.preregister_local(root,version)
     with(record/'preregistration.json').open('x')as out:json.dump(registration,out,sort_keys=True);out.write('\n')
    argv=[sys.executable,'-B',str(root/'producer/loop.py'),'--root',str(root),'--local-once']
    loop=subprocess.Popen(argv,cwd=root,env=dict(os.environ),stdout=lo,stderr=le)
@@ -571,6 +587,79 @@ def _inside_local_once(root):
     try:loop.wait(timeout=3)
     except subprocess.TimeoutExpired:loop.kill();loop.wait()
    cache.terminate()
+   try:cache.wait(timeout=3)
+   except subprocess.TimeoutExpired:cache.kill();cache.wait()
+
+
+def _inside_native_resident(root,ca_file):
+ """One existing Loop owns the RAM signer; no signer server or new queue."""
+ import signal,ssl,threading,time,urllib.request,stat
+ _inside_local_check(root);root=Path(root)
+ from producer import runtime_context_v1 as R
+ import supply_core as S
+ import contract_v1 as C
+ # The already verified separate dependency volume remains immutable. No pip,
+ # copied account, Host keyfile or inherited proxy is used by this entry.
+ deps=Path('/qf/deps');raw=(deps/'DEPENDENCY_MANIFEST.json').read_bytes()
+ _need(hashlib.sha256(raw).hexdigest()=='abc25036deadb82140da0ee0ab067c65026b9e0e676362e48a81e6c996006d0b','native_signing_dependency_manifest')
+ entries={row['path']:row for row in json.loads(raw)['files']}
+ _need({str(p.relative_to(deps))for p in deps.rglob('*')if p!=deps/'DEPENDENCY_MANIFEST.json'}==set(entries),'native_signing_dependency_set')
+ for name,pin in entries.items():
+  path=deps/name;info=path.lstat()
+  _need(not path.is_symlink()and stat.S_IMODE(info.st_mode)==int(pin['mode'],8),'native_signing_dependency_mode')
+  if pin['type']=='file':
+   body=path.read_bytes();_need(path.is_file()and len(body)==pin['bytes']and hashlib.sha256(body).hexdigest()==pin['sha256'],'native_signing_dependency_bytes')
+  else:_need(pin['type']=='directory'and path.is_dir(),'native_signing_dependency_type')
+ sys.path.insert(0,'/qf/deps/site')
+ from cryptography.hazmat.primitives import serialization
+ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+ import cryptography
+ _need(cryptography.__version__=='50.0.2'and Path(cryptography.__file__).resolve().is_relative_to(deps/'site'),'native_loaded_signing_dependency')
+ import research_item as core
+ import loop as L
+ R.loaded_execution(root,core);_local_loop_preflight(root)
+ pem=sys.stdin.buffer.read(8193)
+ _need(0<len(pem)<=8192,'native_stdin_key_bound')
+ try:signer=serialization.load_pem_private_key(pem,password=None)
+ except Exception:raise ValueError('native_stdin_key_decode')from None
+ del pem
+ handoff=S.load(root/'handoff/HANDOFF.json')
+ _need(isinstance(signer,Ed25519PrivateKey)and handoff.get('producer_id')=='research-01'
+  and C.public_key_hex(signer.public_key())==handoff.get('public_key'),'native_signer_identity')
+ ca=Path(ca_file);_need(ca.is_absolute()and ca.resolve()==ca and ca.is_file()and not ca.is_symlink()
+  and ca.stat().st_size<=16384 and S.file_hash(ca)==R.NATIVE_CA_SHA256,'native_CA_pin')
+ context=ssl.create_default_context(cafile=str(ca))
+ from refresh_hub_status import NoRedirect
+ def opener():return urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect(),urllib.request.HTTPSHandler(context=context))
+ record=root/'records/native-runs'/str(time.time_ns());record.mkdir(parents=True,exist_ok=False)
+ stop=threading.Event()
+ for sig in(signal.SIGTERM,signal.SIGINT):signal.signal(sig,lambda *_:stop.set())
+ with(record/'cache.stdout').open('xb')as out,(record/'cache.stderr').open('xb')as err:
+  cache=subprocess.Popen([sys.executable,'-B',str(Path(__file__).resolve()),'--inside-cache','--root',str(root)],
+   cwd=root,env=dict(os.environ),stdin=subprocess.DEVNULL,stdout=out,stderr=err)
+  try:
+   deadline=time.monotonic()+5
+   while True:
+    _need(cache.poll()is None,'native_cache_child_exited')
+    body=(record/'cache.stdout').read_bytes();_need(len(body)<=4096,'native_cache_ready_bound')
+    if b'\n'in body:
+     ready=json.loads(body.split(b'\n',1)[0]);_need(ready.get('state')=='CACHE_READY'and ready.get('pid')==cache.pid,'native_cache_ready_identity');break
+    if time.monotonic()>deadline:raise TimeoutError('native_cache_ready_timeout')
+    time.sleep(.05)
+   import socket
+   _need({x[4][0]for x in socket.getaddrinfo('qf-public-egress',8080,type=socket.SOCK_STREAM)}=={'127.0.0.1'},'native_cache_loopback_alias')
+   def watch_cache():
+    while not stop.wait(1):
+     if cache.poll()is not None or any((record/n).stat().st_size>16000000 for n in('cache.stdout','cache.stderr')):
+      stop.set();return
+   watcher=threading.Thread(target=watch_cache,name='qf-existing-cache-observer',daemon=True);watcher.start()
+   print(json.dumps({'state':'NATIVE_TEST_NODE_PREFLIGHT_READY','pid':os.getpid(),'cache_pid':cache.pid,
+    'mode':'TEST','live':False,'full_feedback_ACK':False,'record':str(record)},sort_keys=True),flush=True)
+   L.native_resident(root,signer=signer,opener=opener,python=sys.executable,stop=stop)
+   watcher.join(timeout=2)
+   return 0
+  finally:
+   stop.set();cache.terminate()
    try:cache.wait(timeout=3)
    except subprocess.TimeoutExpired:cache.kill();cache.wait()
 
@@ -762,10 +851,21 @@ def start_local_once(node,evidence,*,preregister=False,source_repo=None,source_c
 
 
 def main():
- if any(x in sys.argv for x in('--inside-local-once','--inside-cache','--inside-worker')):
+ if any(x in sys.argv for x in('--inside-local-once','--inside-cache','--inside-worker','--inside-native-resident','--inside-native-once')):
   a=argparse.ArgumentParser();a.add_argument('--root',required=True);a.add_argument('--item');g=a.add_mutually_exclusive_group(required=True)
-  for name in('--inside-local-once','--inside-cache','--inside-worker'):g.add_argument(name,action='store_true')
-  v=a.parse_args();_inside_local_check(v.root);sys.path[:0]=[v.root,str(Path(v.root)/'producer'),str(Path(v.root)/'runner')]
+  for name in('--inside-local-once','--inside-cache','--inside-worker','--inside-native-resident','--inside-native-once'):g.add_argument(name,action='store_true')
+  a.add_argument('--ca-file')
+  v=a.parse_args();sys.path[:0]=[v.root,str(Path(v.root)/'producer'),str(Path(v.root)/'runner')]
+  if os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1':
+   sys.path.extend(['/freqtrade','/home/ftuser/.local/lib/python3.14/site-packages'])
+  if v.inside_native_once:
+   _need(os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1','native_explicit_mode_required')
+   os.environ['QF_NATIVE_TEST_OFFLINE_ONCE']='1'
+  _inside_local_check(v.root)
+  if v.inside_native_resident:
+   _need(os.environ.get('QF_NATIVE_TEST_RESIDENT')=='1'and os.environ.get('QF_NATIVE_TEST_OFFLINE_ONCE')!='1'
+    and bool(v.ca_file),'native_explicit_entry_and_CA_required')
+   return _inside_native_resident(v.root,v.ca_file)
   return _inside_cache(v.root)if v.inside_cache else _inside_worker(v.root,v.item)if v.inside_worker else _inside_local_once(v.root)
  a=argparse.ArgumentParser();a.add_argument('--node-config',type=Path,required=True);a.add_argument('--source-root',type=Path);a.add_argument('--source-commit');a.add_argument('--check-paths',action='store_true');a.add_argument('--local-source-tag');a.add_argument('--start-local-once',type=Path);a.add_argument('--preregister-local',action='store_true');v=a.parse_args()
  node=load_node(v.node_config,require_paths=v.check_paths);out={'node':node,'launch_plan':execution_plan(node),'actual_core_started':False,'actual_node_accepted':False}

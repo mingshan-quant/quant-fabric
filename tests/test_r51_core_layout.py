@@ -187,8 +187,10 @@ class R51FrozenPortableLayout(unittest.TestCase):
         targets = {p.removeprefix("core/") if p.startswith("core/") else p for p in required}
         local_stems = {Path(p).stem for p in modules} | {Path(p).stem for p in node.SHARED_SOURCE_FILES if p.endswith(".py")}
         optional = {"runtime_context_v1", "public_market_proxy_v1"}
-        sites = {"core/producer/loop.py": {"_local_job_binding", "_local_runtime"},
-                 "producer/node_runtime_v1.py": {"local_backtest_config", "_original_api_stage", "_inside_worker", "validate_local_result", "_inside_cache", "_inside_local_once", "_local_refusal_directory", "_record_local_worker_refusal", "local_worker_refusal"}}
+        # These fixed native TEST entries keep the Host adapter lazy and run
+        # its policy/Host admission before touching the queue or RAM signer.
+        sites = {"core/producer/loop.py": {"_local_job_binding", "_local_runtime", "native_iteration", "native_resident"},
+                 "producer/node_runtime_v1.py": {"local_backtest_config", "_original_api_stage", "_inside_worker", "validate_local_result", "_inside_cache", "_inside_local_once", "_local_refusal_directory", "_record_local_worker_refusal", "local_worker_refusal", "_inside_local_check", "_inside_native_resident"}}
         if local:
             extras = {"producer/__init__.py", "producer/runtime_context_v1.py", "producer/public_market_proxy_v1.py"}
             self.assertEqual(set(node.LOCAL_EXTRAS), extras)
@@ -470,6 +472,35 @@ class CurrentCoreContracts(unittest.TestCase):
         self.assertIn(sum(host), (0, len(host)), "partial Host API cannot fall back to default38")
         R51FrozenPortableLayout.test_installation_whitelist_matches_reviewed_module_and_local_import_closure(
             self, node=N, source_root=self.repo, local=all(host))
+
+    def test_current_native_entries_refuse_before_queue_or_signer_work(self):
+        def forbidden(*args, **kwargs):
+            raise AssertionError("queue, worker or signer touched before native admission")
+        def policy_denied(*args):
+            raise ValueError("native_fixed_policy_required")
+        runtime = types.SimpleNamespace(native_policy=policy_denied, native_mode=lambda: False)
+        producer = types.ModuleType("producer"); producer.runtime_context_v1 = runtime
+        tree = ast.parse((self.repo / "core/producer/loop.py").read_bytes())
+        namespace = {"PY": "unused", "run_research": forbidden, "Path": Path,
+                     "S": types.SimpleNamespace(jobs=forbidden, lock=forbidden)}
+        functions = [n for n in tree.body if isinstance(n, ast.FunctionDef)
+                     and n.name in {"native_iteration", "native_resident"}]
+        self.assertEqual({n.name for n in functions}, {"native_iteration", "native_resident"})
+        exec(compile(ast.Module(body=functions, type_ignores=[]), "fixed-native-admission", "exec"), namespace)
+        with patch.dict(sys.modules, {"producer": producer,
+                "input_versions": types.ModuleType("input_versions"),
+                "result_delivery": types.ModuleType("result_delivery")}):
+            with self.assertRaisesRegex(ValueError, "^native_fixed_policy_required$"):
+                namespace["native_iteration"]("/not-opened")
+            with self.assertRaisesRegex(ValueError, "^native_explicit_TEST_node_entry_required$"):
+                namespace["native_resident"]("/not-opened", signer=object(), opener=forbidden, stop=object())
+        node_tree = ast.parse((self.repo / "producer/node_runtime_v1.py").read_bytes())
+        entry = next(n for n in node_tree.body if isinstance(n, ast.FunctionDef)
+                     and n.name == "_inside_native_resident")
+        host = {"_inside_local_check": policy_denied}
+        exec(compile(ast.Module(body=[entry], type_ignores=[]), "fixed-native-Host-admission", "exec"), host)
+        with self.assertRaisesRegex(ValueError, "^native_fixed_policy_required$"):
+            host["_inside_native_resident"]("/not-opened", "/not-opened-ca")
 
     def test_current_three_fixed_r51_builders_refuse_changed_source_pins(self):
         # The R51 templates are frozen contracts. Do not re-sign those packages
