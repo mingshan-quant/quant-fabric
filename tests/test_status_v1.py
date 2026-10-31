@@ -47,9 +47,15 @@ class Registry(unittest.TestCase):
             path = Path(folder) / "PIPELINE.md"
             owner_cell = ("| " + registry["stations"][0]["owner"] + " |").encode()
             self.assertIn(owner_cell, raw)
-            path.write_bytes(raw.replace(owner_cell, "| 实验负责者 |".encode(), 1))
+            # Keep this positive mutation within the unchanged 3000-byte cap.
+            # Oversized definitions have their own rejection case below.
+            replacement = "X" * len(registry["stations"][0]["owner"].encode())
+            if replacement == registry["stations"][0]["owner"]:
+                replacement = "T" * len(replacement)
+            self.assertEqual(len(replacement.encode()), len(registry["stations"][0]["owner"].encode()))
+            path.write_bytes(raw.replace(owner_cell, ("| " + replacement + " |").encode(), 1))
             derived = status.parse_pipeline(path, "c" * 40)
-            self.assertEqual(derived["stations"][0]["owner"], "实验负责者")
+            self.assertEqual(derived["stations"][0]["owner"], replacement)
             self.assertNotEqual(derived["sha256"], registry["sha256"])
 
     def test_registry_rejects_over_budget_and_wrong_version(self):
