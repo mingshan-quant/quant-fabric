@@ -17,3 +17,11 @@ Host 须把 adapter/package init 纳固定 manifest，并封原95完整原件。
 A 无编号分配函数。B 发件前必须在原锁取全部 job.batch/last_batch/freeze、job.item/目录/RESEARCH_ITEM item 最大值，不能只数当前目录。continuing_plan_id/DEVELOPMENT_ONLY 与 input_version 排除旧 KEEP→OOS；旧 Loop/P 没有完整本地禁签门，因此 A 不发件。B 须关闭实际路由、签传、SideWork、旧OOS和Windows fallback 后经同版高审CI/Host采用，A不代替。
 
 jobs_sha256仅记原95原件指纹，Host采用前须对照原件，不作当前生命周期digest。原light打包可能改result_sha256，B须分清原结果与传输hash后另审，A不放宽原结果身份。local_dev_trials由B定义唯一写者；A无新执行所以当前为0，历史95及global UNKNOWN不重置、不与Hub3363相加。L1短窗和跳过分析不算经济资格；无新合同则WAIT，自动下一输入和实际任务仍待后继，源码通过不称业务恢复。
+
+B1仅提供loaded/engine/frozen-job/cache-only readiness；原runner及CL逐字保持Main，local_replenish仍无条件拒绝。新的读取接口不分配item/attempt、不发件。固定Host须先钉commit、r53-mini限定tag、manifest原字节SHA及ARM64镜像，核实际模块路径/源字节/函数体和实际引擎版本；当前38源安装政策未覆盖全部接口，缺件拒绝。
+
+缓存只读原freeze、原下载ledger及exchangeInfo三文件，分别核完整SHA与固定元数据身份；无凭据读取、外网客户端、下载、cache-miss回退或账写者。监听入口默认关闭；只有经审固定Host专用内网可启动且不得发布端口，本轮未启动。缺缓存/错账明确背压，不循环补拉。
+
+B2再以这些固定API一次接原runner/Loop/CL派生pin、阶段隔离/原ZIP、计数恢复和后继。17项惰性prototype及226592B超限原件保历史，未作为B1执行证据。实际研究、S6耗尽、分析签包、raw/wire hash与单槽交接仍待，SOURCE_ONLY不作业务恢复。
+
+B1核caller globals、canonical/package同一对象及所列S/C/H/I/T关系；不覆盖全部非literal/导入绑定、runner引用或双名store，须B2闭合。安全单读核size/SHA并编译；普通函数核code/globals，仅S.lock允许已核stdlib contextlib一层wrapper；literal逐type/value核对，FIELDS仅固定初始化。cached pyc存在即拒只是时点检查；Host须dont_write_bytecode、新空专用pycacheprefix和resolved路径，-B不代证明。readiness核同快照唯一candidate、冻结fields及item/attempt/status，item不撞其他历史job；reservation_only要求调用方持原core-write锁，不自锁、不代claim。guardrails二读、可变literal活性、分配高水位仍待B2；引擎仅metadata，镜像与listener待Host回证。
