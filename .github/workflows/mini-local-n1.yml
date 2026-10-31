@@ -14,6 +14,7 @@ on:
       - 'tests/test_r51_core_layout.py'
       - 'tests/test_r53_local_once.py'
       - 'tests/test_r55_local_host.py'
+      - 'tests/test_r55_worker_refusal.py'
       - 'tests/requirements-mini-readiness-ci.txt'
       - '.github/workflows/mini-local-n1.yml'
 permissions:
@@ -44,3 +45,7 @@ jobs:
       - name: Current default38 and complete Host41 source products
         run: |
           "$RUNNER_TEMP/qf-mini-b1/bin/python" -I -B tests/test_r51_core_layout.py CurrentCoreContracts -q
+      - name: Exact pre-execution resource refusal evidence; no Freqtrade
+        run: |
+          "$RUNNER_TEMP/qf-mini-b1/bin/python" -I -B tests/test_r55_worker_refusal.py -q
+          "$RUNNER_TEMP/qf-mini-b1/bin/python" -I -B -O tests/test_r55_worker_refusal.py -q
