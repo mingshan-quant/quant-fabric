@@ -292,7 +292,9 @@ class HistoricalSopAuthority(unittest.TestCase):
   history=NE.historical_authority(ROOT)
   with tempfile.TemporaryDirectory()as td:
    root=Path(td)/'repo';Nav.copy_fixture(root)
-   for file in ('docs/ops/mini-local-n1.md','producer/runtime_context_v1.py'):
+   for file in (NE._sop_api.R53_AUTHORITY_RECEIPT,NE._sop_api.R53_AUTHORITY_BINDING,
+     NE._sop_api.R53_COLD_READ,NE._sop_api.R53_POINTER_RAW,
+     'docs/ops/mini-local-n1.md','producer/runtime_context_v1.py'):
     p=root/file;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/file,p)
    for directory in ('core/producer','core/runner','core/dashboard','adapters/windows','producer','executor'):
     (root/directory).mkdir(parents=True,exist_ok=True)
