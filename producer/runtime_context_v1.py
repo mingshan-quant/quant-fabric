@@ -436,7 +436,10 @@ def loaded_execution(root, runner):
     import types
     # Verify the objects actually used by this caller, not fresh aliases loaded
     # from the same file. In particular this adapter has one canonical name.
-    if (__name__ != "producer.runtime_context_v1" or sys.modules.get(__name__) is None
+    self_module = sys.modules.get(__name__)
+    if (__name__ != "producer.runtime_context_v1" or self_module is None
+            or self_module.__dict__ is not globals()
+            or getattr(sys.modules.get("producer"),"runtime_context_v1",None) is not self_module
             or os.environ.get("QF_LOCAL_RESEARCH_ONLY") != "1"
             or os.environ.get("QF_RESEARCH_CONCURRENCY","1") != "1"):
         raise ValueError("local_actual_adapter_or_mode")
@@ -482,7 +485,7 @@ def loaded_execution(root, runner):
             or manifest_sha != os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")
             or os.environ.get("QF_NATIVE_ENGINE_IMAGE") != ENGINE_IMAGE):
         raise ValueError("local_fixed_host_source_or_engine_pin")
-    modules = {"producer/runtime_context_v1.py":sys.modules[__name__],"producer/__init__.py":sys.modules.get("producer"),"producer/supply_core.py":S,
+    modules = {"producer/runtime_context_v1.py":self_module,"producer/__init__.py":sys.modules.get("producer"),"producer/supply_core.py":S,
         "producer/continuing_plan.py":C,"producer/historical_research_v1.py":H,"producer/input_versions.py":I,
         "producer/throughput.py":T,"producer/semantic_ast_v1.py":Semantic,"producer/public_market_proxy_v1.py":Public,
         "producer/closed_jobs_v1.py":S._job_store()}

@@ -111,6 +111,7 @@ class LocalReadiness(unittest.TestCase):
         self.runtime()
         body='''import importlib.util,json,pathlib,sys
 r=pathlib.Path(sys.argv[1]);sys.path[:0]=[str(r),str(r/'producer')]
+print('CHILD_OPTIMIZE='+str(sys.flags.optimize))
 from producer import runtime_context_v1 as R
 s=importlib.util.spec_from_file_location('frozen_runner',r/'runner/research_item.py');m=importlib.util.module_from_spec(s);sys.modules[s.name]=m;s.loader.exec_module(m)
 proof=R.loaded_execution(r,m);print(json.dumps(proof,sort_keys=True))
@@ -122,9 +123,10 @@ except ValueError as e:
  print('STALE_LOADED_FUNCTION_REJECTED')
 else:raise AssertionError('stale loaded function accepted')
 '''
-        completed=subprocess.run([sys.executable,"-I","-B","-c",body,str(self.root)],capture_output=True,timeout=20)
+        completed=subprocess.run([sys.executable,"-I","-B",*["-O"]*sys.flags.optimize,"-c",body,str(self.root)],capture_output=True,timeout=20)
         (self.root/"loaded.stdout").write_bytes(completed.stdout);(self.root/"loaded.stderr").write_bytes(completed.stderr)
         self.assertEqual(completed.returncode,0,completed.stderr.decode());self.assertIn(b"STALE_LOADED_FUNCTION_REJECTED",completed.stdout)
+        self.assertIn(("CHILD_OPTIMIZE="+str(sys.flags.optimize)+"\n").encode(),completed.stdout)
         os.environ["QF_NATIVE_SOURCE_TAG"]="r53-mini-wrong"
         with self.assertRaisesRegex(ValueError,"local_fixed_host_source_or_engine_pin"):R.loaded_execution(self.root,None)
 
@@ -205,6 +207,7 @@ else:raise AssertionError('stale loaded function accepted')
     def probe(self,label,body):
         program='''import importlib.util,json,pathlib,sys,types,functools,os,py_compile
 r=pathlib.Path(sys.argv[1]);sys.path[:0]=[str(r),str(r/'producer')]
+print('CHILD_OPTIMIZE='+str(sys.flags.optimize))
 from producer import runtime_context_v1 as R
 import public_market_proxy_v1 as P
 s=importlib.util.spec_from_file_location('frozen_runner',r/'runner/research_item.py');m=importlib.util.module_from_spec(s);sys.modules[s.name]=m;s.loader.exec_module(m)
@@ -215,9 +218,10 @@ def refused(action,reason):
   print('REJECTED',reason)
  else:raise AssertionError('unsafe readiness accepted')
 '''+body
-        result=subprocess.run([sys.executable,"-I","-B","-c",program,str(self.root)],capture_output=True,timeout=20)
+        result=subprocess.run([sys.executable,"-I","-B",*["-O"]*sys.flags.optimize,"-c",program,str(self.root)],capture_output=True,timeout=20)
         for stream in ("stdout","stderr"):(self.root/(label+"."+stream)).write_bytes(getattr(result,stream))
         self.assertEqual(result.returncode,0,result.stderr.decode())
+        self.assertIn(("CHILD_OPTIMIZE="+str(sys.flags.optimize)+"\n").encode(),result.stdout)
 
     def test_wraps_cannot_hide_ordinary_or_contextmanager_replacement(self):
         self.runtime();self.probe("wraps",'''R.loaded_execution(r,m)
@@ -233,6 +237,15 @@ alias.execution_guard=functools.wraps(alias.execution_guard)(lambda root:{'ok':T
 refused(lambda:alias.loaded_execution(r,m),'local_actual_adapter_or_mode')
 main=types.FunctionType(R.loaded_execution.__code__,dict(R.__dict__,__name__='__main__'))
 refused(lambda:main(r,m),'local_actual_adapter_or_mode')
+copied=types.FunctionType(R.loaded_execution.__code__,dict(R.__dict__))
+refused(lambda:copied(r,m),'local_actual_adapter_or_mode')
+oldR=R;old=R.loaded_execution;guard=R.execution_guard;rule=dict(R.LOCAL_RULE)
+s=importlib.util.spec_from_file_location(R.__name__,r/'producer/runtime_context_v1.py');fresh=importlib.util.module_from_spec(s);sys.modules[s.name]=fresh;s.loader.exec_module(fresh)
+sys.modules['producer'].runtime_context_v1=fresh
+oldR.execution_guard=lambda root:{'INERT_WRONG':True};oldR.LOCAL_RULE['lookback_hours']=12
+refused(lambda:old(r,m),'local_actual_adapter_or_mode')
+sys.modules[R.__name__]=R;sys.modules['producer'].runtime_context_v1=R
+R.execution_guard=guard;R.LOCAL_RULE=rule
 old=R.C.S;R.C.S=types.SimpleNamespace()
 refused(lambda:R.loaded_execution(r,m),'local_module_identity_relationship');R.C.S=old
 s=importlib.util.spec_from_file_location('supply_alias',r/'producer/supply_core.py');other=importlib.util.module_from_spec(s);sys.modules[s.name]=other;s.loader.exec_module(other)
