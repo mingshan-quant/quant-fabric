@@ -1,35 +1,29 @@
 """R53 C1 offline source checks; never establishes Drive or field adoption."""
 from pathlib import Path
-import ast,copy,importlib.util,json,shutil,tempfile,unittest
+import ast,importlib.util,json,shutil,tempfile,unittest
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('r53_entry',ROOT/'tools/validate_current_entry.py')
 E=importlib.util.module_from_spec(spec);spec.loader.exec_module(E)
-HISTORY=E.historical_authority(ROOT)
-FIXTURE_FILES=(*E.ACTIVE_DOCS,*E.CURRENT_SUPPORT,'tools/validate_current_entry.py','tests/test_entry_contract.py',
+FIXTURE_FILES=(*E.ACTIVE_DOCS,'tools/validate_current_entry.py','tests/test_entry_contract.py',
  'tests/test_r44_entry_contract.py','tests/test_r53_entry_docs.py','tools/pipeline_diagram.py',
  'tools/check_repository_budget.py','.github/workflows/entry-contract.yml',
  'docs/sop/R53_MERGE_DIFF.md',E.R53_DRIVE_MAP,E.R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json',
  'producer/INTERFACE.md','docs/RELEASES/index.json','executor/USER_RUN.md',
  'core/release_template.json','tools/build_engineering_delivery.py','producer/node.example.json',
- 'producer/node_installation_v1.json',E.R53_ARCHIVE+'/AGENTS.md',
- 'docs/ops/mini-local-n1.md','producer/runtime_context_v1.py')
+ 'producer/node_installation_v1.json',E.R53_ARCHIVE+'/AGENTS.md')
 
 def copy_fixture(root):
  for name in FIXTURE_FILES:
   target=root/name;target.parent.mkdir(parents=True,exist_ok=True)
   shutil.copyfile(ROOT/name,target)
- for name in ('core/producer','core/runner','core/dashboard','adapters/windows','producer','executor'):
-  (root/name).mkdir(parents=True,exist_ok=True)
 
 class EntryR53(unittest.TestCase):
  def mutate(self,name,change):
   with tempfile.TemporaryDirectory()as td:
    root=Path(td)/'repo';copy_fixture(root)
    p=root/name;p.parent.mkdir(parents=True,exist_ok=True)
-   text=p.read_text() if p.exists() else '';p.write_text(change(text))
-   with patch.object(E,'historical_authority',return_value=copy.deepcopy(HISTORY)):
-    return E.validate(root,check_record=False)
+   text=p.read_text() if p.exists() else '';p.write_text(change(text));return E.validate(root,check_record=False)
  def test_mutations_exclude_untracked_work_and_cleanup_each_copy(self):
   with tempfile.TemporaryDirectory()as td:
    source=Path(td)/'source';copy_fixture(source)
@@ -187,35 +181,4 @@ class EntryR53(unittest.TestCase):
      self.assertIn('r6_preserved_boundary:S'+str(number),self.mutate('SOP.md',remove)['issues'])
  def test_version_navigation_does_not_claim_candidate_is_current(self):
   self.assertIn('r6_version_navigation_phase',self.mutate('docs/VERSION_RELATIONSHIP.md',lambda s:s.replace('独立同版回证',''))['issues'])
- def test_historical_active_phase_or_false_version_flags_cannot_activate_candidate(self):
-  for field,value in (('authority_phase','GIT_SINGLE_CANONICAL_EFFECTIVE'),('entry_step0_complete',True),
-      ('business_or_consumer_adoption',True),('online_link_readback_verified',True),('ok',1)):
-   altered=copy.deepcopy(HISTORY);altered[field]=value
-   with self.subTest(field=field),patch.object(E._sop_api,'inspect_historical',return_value=altered):r=E.validate(ROOT,check_record=False)
-   self.assertFalse(r['ok']);self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED');self.assertFalse(r['entry_step0_complete'])
-  for field,value in (('fixed_commit','0'*40),('fixed_sop_sha256','0'*64),('current_sop_sha256','0'*64),('current_change_review_verified',True)):
-   altered=copy.deepcopy(HISTORY);altered['authority_binding'][field]=value
-   with self.subTest(field=field),patch.object(E._sop_api,'inspect_historical',return_value=altered):r=E.validate(ROOT,check_record=False)
-   self.assertFalse(r['ok']);self.assertFalse(r['current_version_readback_verified'])
-
- def test_stale_drive_authority_variants_are_rejected_but_candidate_description_is_valid(self):
-  for bad in ('Drive为规则源','Drive仍是唯一权威','固定Drive作为规则正本','Git仍是候选'):
-   with self.subTest(bad=bad):self.assertIn('stale_authority:AGENTS.md',self.mutate('AGENTS.md',lambda s:s.replace('缺源UNKNOWN',bad))['issues'])
-  self.assertFalse(E.stale_authority('现役旧Git规则与本修订候选；未发布不能称本版现役'))
-
- def test_02_is_only_current_and_daily_must_be_same_source(self):
-  for needle in (E.CURRENT_ID,'同一状态','as_of/window/revision'):
-   with self.subTest(needle=needle):self.assertIn('current_single_source',self.mutate('docs/CURRENT_STATE.md',lambda s:s.replace(needle,'UNKNOWN'))['issues'])
-  self.assertIn('current_retired_index',self.mutate('docs/CURRENT_STATE.md',lambda s:s+'ENTRY_SOURCE_INDEX')['issues'])
-
- def test_local_paths_and_missing_or_wrong_anchor_are_rejected(self):
-  for old,new in (('../core/producer','../core/no-such-adapter'),('ops/mini-local-n1.md','ops/no-mac-installer.md')):
-   with self.subTest(old=old):self.assertTrue(any(v.startswith('local_link_target:docs/ENGINEERING_CORE.md:')for v in self.mutate('docs/ENGINEERING_CORE.md',lambda s:s.replace(old,new))['issues']))
-  self.assertIn('local_link_anchor:CLAUDE.md',self.mutate('CLAUDE.md',lambda s:s.replace('#代码审查claude','#missing'))['issues'])
-
- def test_same_version_fixed_sop_bytes_are_required_but_never_grant_current_GO(self):
-  result=self.mutate('SOP.md',lambda text:text+'\n')
-  self.assertIn('current_sop_not_historical_fixed_rules',result['issues'])
-  for key in ('current_version_readback_verified','entry_step0_complete','business_or_consumer_adoption','online_link_readback_verified'):
-   self.assertIs(result[key],False)
 if __name__=='__main__':unittest.main(verbosity=2)

@@ -363,6 +363,10 @@ def historical_authority(root):
     return value
 
 
+def pin_index(pins):
+    raw=json.dumps(pins,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
+    return {'schema':'qf.current-entry-pin-index.v1','files_count':len(pins),'files_sha256':hashlib.sha256(raw).hexdigest()}
+
 def validate(root,check_record=True):
     """R53 offline entry only; actual Git/Drive adoption is never inferred."""
     root=Path(root).resolve();issues=[];pins=[];texts={};links=0;external=[]
@@ -464,7 +468,8 @@ def validate(root,check_record=True):
     if check_record:
         try:
             record=json.loads(source_file(root,'docs/DOCS_ENTRY_VALIDATION.json',32768))
-            if record.get('schema')!=result['schema']or record.get('files')!=pins:issues.append('author_validation_pin_record_drift')
+            expected=pin_index(pins)
+            if type(record)is not dict or set(record)!=set(expected)or type(record.get('files_count'))is not int or record!=expected:issues.append('author_validation_pin_record_drift')
         except(OSError,ValueError,UnicodeError):issues.append('validation_record_read')
         result['ok']=not issues
     return result
@@ -475,7 +480,7 @@ def main():
     if a.write_record and result['ok']:
         root=a.root.resolve();target=root/'docs/DOCS_ENTRY_VALIDATION.json'
         if target.is_symlink()or target.parent.resolve()!=root/'docs':raise ValueError('unsafe_validation_record_target')
-        raw=(json.dumps(result,ensure_ascii=False,sort_keys=True,indent=2)+'\n').encode()
+        raw=(json.dumps(pin_index(result['files']),ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
         fd,name=tempfile.mkstemp(prefix='.entry-validation-',dir=target.parent)
         try:
             with os.fdopen(fd,'wb')as stream:stream.write(raw);stream.flush();os.fsync(stream.fileno())
