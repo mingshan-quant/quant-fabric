@@ -286,7 +286,7 @@ class HistoricalSopAuthority(unittest.TestCase):
   self.assertEqual(Path(raw.decode('utf-8').strip()).resolve(),archive.resolve())
   r=A.inspect_historical(archive)
   self.assertFalse(r['ok']);self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED')
- def entry_mutate(self,name,change,check_record=False):
+ def entry_mutate(self,name,change,check_record=False,prepare=None):
   # Policy/navigation units stub the already separately verified historical IO;
   # consumer False/version tests below call actual ROOT and patch only replies.
   history=NE.historical_authority(ROOT)
@@ -298,6 +298,7 @@ class HistoricalSopAuthority(unittest.TestCase):
     (root/directory).mkdir(parents=True,exist_ok=True)
    with patch.object(NE,'historical_authority',return_value=history):
     initial=NE.validate(root,check_record=False);self.assertTrue(initial['ok'],initial['issues'])
+    if prepare is not None:prepare(root)
     (root/'docs/DOCS_ENTRY_VALIDATION.json').write_text(json.dumps(NE.pin_index(initial['files'])))
     p=root/name;self.assertTrue(p.is_file(),name)
     old=p.read_text();new=change(old);self.assertNotEqual(new,old,'negative fixture must actually mutate '+name)
@@ -325,6 +326,8 @@ class HistoricalSopAuthority(unittest.TestCase):
   for old,new in (('../core/producer','../core/no-such-adapter'),('ops/mini-local-n1.md','ops/no-mac-installer.md')):
    with self.subTest(old=old):self.assertTrue(any(v.startswith('local_link_target:docs/ENGINEERING_CORE.md:')for v in self.entry_mutate('docs/ENGINEERING_CORE.md',lambda s:s.replace(old,new))['issues']))
   self.assertIn('local_link_anchor:CLAUDE.md',self.entry_mutate('CLAUDE.md',lambda s:s.replace('#代码审查claude','#missing'))['issues'])
+  result=self.entry_mutate('docs/ENGINEERING_CORE.md',lambda s:s.replace('../core/producer','../nonregular'),prepare=lambda root:os.mkfifo(root/'nonregular'))
+  self.assertIn('local_link_target:docs/ENGINEERING_CORE.md:../nonregular',result['issues'])
  def test_entry_same_version_fixed_sop_bytes_are_required_but_never_grant_current_GO(self):
   result=self.entry_mutate('SOP.md',lambda text:text+'\n')
   self.assertIn('current_sop_not_historical_fixed_rules',result['issues'])

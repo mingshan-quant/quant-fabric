@@ -444,7 +444,7 @@ def validate(root,check_record=True):
                 external.append({'source':name,'url':target,'verification':'OFFLINE_SHAPE_ONLY_NOT_READBACK'});continue
             file=(root/name).parent/unquote(parts.path)
             if parts.path:
-                if not file.resolve().is_relative_to(root)or not file.exists()or file.is_symlink():issues.append('local_link_target:'+name+':'+parts.path)
+                if not file.resolve().is_relative_to(root)or not(file.is_file()or file.is_dir())or file.is_symlink():issues.append('local_link_target:'+name+':'+parts.path)
                 elif parts.fragment:
                     try:
                         t=source_file(root,str(file.relative_to(root))).decode('utf-8')
