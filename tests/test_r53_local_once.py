@@ -228,4 +228,17 @@ if any((r/'records'/name).exists()for name in('local_worker_refusals.jsonl','qft
 print('INERT_INVALID_REFUSAL_UNKNOWN_NO_ACCOUNTING')
 """)
 
+ def test_parent_pid_commit_precedes_child_snapshot(self):
+  if sys.platform!='linux'or __import__('platform').machine()!='aarch64'or sys.version_info[:2]!=(3,14):self.skipTest('official ARM Python3.14 required; covered by ARM harness')
+  self.child("""import psutil,time
+real=L.subprocess.Popen;process=psutil.Process;seen=[]
+child="import pathlib,sys,os;sys.path.append('/home/ftuser/.local/lib/python3.14/site-packages');r=pathlib.Path(sys.argv[1]);sys.path[:0]=[str(r),str(r/'producer')];import supply_core as S,loop as L,psutil\nj=next(x for x in S.jobs(r)if x.get('local_plan_id'));L._local_job_binding(r,j)\nif j['status']!='RESEARCHING'or j['pid']!=os.getpid()or j['born']!=psutil.Process().create_time():raise AssertionError('early STARTING or wrong birth')\n(r/'items'/j['item']/'result.json').write_text('{}');print('CHILD_RESEARCHING_OWN_PID_BIRTH')"
+def slow(*a,**k):time.sleep(1);return process(*a,**k)
+def spawn(argv,**kw):seen.append(True);return real([sys.executable,'-I','-B',*['-O']*sys.flags.optimize,'-c',child,str(r)],**kw)
+with patch.object(psutil,'Process',slow),patch.object(L.subprocess,'Popen',spawn),patch.object(node,'validate_local_result',return_value={'research_status':'LOCAL_UNSIGNED_COMPLETE','completed_at':'2026-10-31T09:00:00Z','economic_evidence':'INERT_ONLY'}):outcome=L.local_once(r,sys.executable)
+job=next(x for x in S.jobs(r)if x.get('local_plan_id'))
+if outcome!='LOCAL_UNSIGNED_COMPLETE'or seen!=[True]or L._local_job_binding(r,job)!=job:raise AssertionError('race completion failed')
+print('INERT_PARENT_DELAY_RACE_COMPLETE_ONE_CHILD')
+""")
+
 if __name__=='__main__':unittest.main()

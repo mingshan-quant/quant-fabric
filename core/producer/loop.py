@@ -117,11 +117,23 @@ def run_research(root, job, python=PY, control_poll=None):
         argv=([python,"-B","-u",str(root/"producer/node_runtime_v1.py"),"--inside-worker","--root",str(root),"--item",job["item"]]
             if local else [python,"-u",str(root/"runner/research_item.py"),"--item",job["item"],
                 "--param",job["param_id"],"--stage",job["stage"],"--timerange",job["timerange"],"--skip-extra"])
-        proc = subprocess.Popen(argv,
-            cwd=root, env=env, stdout=out, stderr=err, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        try: born = psutil.Process(proc.pid).create_time()
-        except psutil.NoSuchProcess: born = None
-        S.update_job(root, key, status="RESEARCHING", pid=proc.pid, born=born, started_at=S.now())
+        with ExitStack() as launch_lock:
+            if local:
+                launch_lock.enter_context(S.lock(root/"state/.core-write.lock"))
+                state=S.state_locked(root)
+                current=next(j for j in state["supply"]["jobs"]if j["candidate_hash"]==key)
+                _local_job_binding(root,current)
+                if current.get("attempt_id")!=job["attempt_id"]or current["status"]!="STARTING":
+                    raise ValueError("local_launch_reservation_changed")
+            proc = subprocess.Popen(argv,
+                cwd=root, env=env, stdout=out, stderr=err, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            try: born = psutil.Process(proc.pid).create_time()
+            except psutil.NoSuchProcess: born = None
+            if local:
+                current.update(status="RESEARCHING",pid=proc.pid,born=born,started_at=S.now())
+                S.save_state(root,state)
+            else:
+                S.update_job(root, key, status="RESEARCHING", pid=proc.pid, born=born, started_at=S.now())
         last_control, last_write = None, 0.0
         while proc.poll() is None:
             # A pause requests no new work. It never kills the current child or closes the account.
