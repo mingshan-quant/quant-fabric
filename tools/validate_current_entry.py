@@ -341,10 +341,8 @@ _sop_spec=importlib.util.spec_from_file_location('r53_sop_authority',Path(__file
 _sop_api=importlib.util.module_from_spec(_sop_spec);_sop_spec.loader.exec_module(_sop_api)
 EVENT_FOLDER='1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn'
 CURRENT_SUPPORT=('tools/validate_current_entry.py','tests/test_entry_contract.py','tests/test_r44_entry_contract.py',
- 'tests/test_r53_entry_docs.py','tools/pipeline_diagram.py','tools/check_repository_budget.py',
- '.github/workflows/entry-contract.yml','docs/sop/R53_MERGE_DIFF.md',R53_DRIVE_MAP,
- R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json','tools/r53_sop_authority.py','tests/test_r53_sop_authority.py',
- _sop_api.R53_AUTHORITY_RECEIPT,_sop_api.R53_AUTHORITY_BINDING,_sop_api.R53_COLD_READ,_sop_api.R53_POINTER_RAW)
+      'tests/test_r53_entry_docs.py','tools/pipeline_diagram.py','tools/check_repository_budget.py',
+      '.github/workflows/entry-contract.yml','docs/sop/R53_MERGE_DIFF.md',R53_DRIVE_MAP,R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json')
 
 def stale_authority(text):
     return bool(re.search(r'Drive.{0,12}(?:仍是|仍为|为|是|作为).{0,8}(?:规则源|权威|正本)|Git.{0,8}(?:仍是|仍为).{0,4}候选',body_without_code(text)))
