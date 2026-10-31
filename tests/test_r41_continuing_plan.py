@@ -317,11 +317,18 @@ class ContinuingPlanTests(unittest.TestCase):
         self.assertEqual([r[0] for r in calls], ["main", "cost2x", "wf1", "wf2"])
         self.assertEqual(len(result["walk_forward"]), 2)
         P.validate_result(result, job["item"], job["param_id"])
+        from analysis_gate_v1 import AnalysisEvidenceRequired
+        with self.assertRaises(AnalysisEvidenceRequired):
+            P.build_files(self.root,result,job['param_id'])
+        sys.path.insert(0,str(ROOT/'tests'))
+        from test_windows_supply_core import synthetic_analysis_contract
+        synthetic_analysis_contract(self.root,result,I.resolve(self.root,job)['config_path'])
+        S.atomic(self.root/'items'/job['item']/'result.json',result)
         files = P.build_files(self.root, result, job["param_id"])
         evidence = json.loads(files["evidence.json"])
         self.assertEqual(evidence["qualification"], "NOT_QUALIFIED_TWO_FOLDS_ONLY")
         self.assertEqual(evidence["decision"], "TEST")
-        self.assertEqual(evidence["lookahead"], "UNKNOWN")
+        self.assertEqual(evidence["lookahead"], "PASS")  # Synthetic gate contract only.
         # Main's existing OOS successor gate must explicitly exclude this lineage.
         self.state["supply"]["jobs"][0]["status"] = "PACKAGED"
         self.assertEqual(S.keep_validation_options(self.root, self.state, self.rules, job["data_sha256"]), [])
