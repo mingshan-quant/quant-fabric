@@ -197,7 +197,7 @@ class WorkerPermit:
              and context['replacing'] is False and before==current
              and unposted_model(before,oid,context['pair'])
              and cancel is not None and cancel_model_pair(cancel['before'],cancel['after'],oid,context['pair'])
-             and sdk_pins==MODEL_DELETE_SDK_FILES,'account_original_model_delete_required')
+             and sdk_pins==model_sdk_files(self.binding),'account_original_model_delete_required')
         with closing(sqlite3.connect(self.db)) as c,c:
             c.execute('PRAGMA synchronous=FULL');c.execute('BEGIN IMMEDIATE')
             rows=c.execute('SELECT client_id,body,phase FROM account_native_requests WHERE order_id=?',(oid,)).fetchall()
@@ -256,6 +256,21 @@ def bounded_order_copy(value):
 MODEL_DELETE_SDK_FILES={'exchange/binance.py': '22e7176a1edaae626fa818c9d295a0e01eaa10cc7f35f7c7a33e6c420f6907ea', 'exchange/exchange.py': 'd37a2ed3eeb1b27ea20d154188f3098489e2f578a8143b54894d9929543dfbfb', 'freqtradebot.py': '74b5acdce9e60e94b00161c17d73813fb38b94b157c0caf4a03fb7cb86ca8294', 'persistence/trade_model.py': '0967c4702b0b57e8fdabeb915d205a7fcfca43b5a224708660b733b7260931c6', 'persistence/wallet_history.py': '5973dbb7aa483015034b3a04a083b6b8ec553066d89bb23239b2315cf875d0a5', 'rpc/rpc_manager.py': 'c60e2178ace29ec3efaad057a30b75adaa057a74cd250f34b8bb09d02527d1fe', 'strategy/interface.py': '5d0faa6da85bd223bcea2281bd173c7ffc54c3a9647ae136e4ebc7d5685dea02', 'wallets.py': '6a4809524fbb3ed44afba98ba8bdc7f4d8b79627c25210585ef86165ae263370', 'worker.py': '9c5a046404f69e061ead72595f8a48f84eb19d9025331f8ff91f3bfebf767f65'}
 
 
+# Official amd64 release metadata, not a machine identity or adoption receipt.
+OFFICIAL_FT10_ENGINE = {'freqtrade_version': '2026.10', 'platform': 'linux/amd64', 'image': 'freqtradeorg/freqtrade@sha256:956c03780934eeb93734a1f352e7e150b73becdafa3767a947a25ad2422fba2e', 'image_id': 'sha256:54ea0bc1080f6d2fc970c5b40a7842318ace9924496bf84365938c7df9843bbd', 'rootfs': '/opt/quant-fabric/06_services/freqtrade/official-2026.10-linux-amd64-956c03780934eeb93734a1f352e7e150b73becdafa3767a947a25ad2422fba2e/rootfs', 'python_entry': '/usr/local/bin/python3.14', 'python_entry_sha256': '30a7def0b3e8d24a36d3829202717542bef124c0a40608b2232b7c837b271bc9', 'sdk_sha256': {'exchange/binance.py': '0ce3cb6e8a7a567546d4d06c460e5c2ba166c37768289ccdc83f6a6e838c8cc3', 'exchange/exchange.py': '78d0485b0ce4298e7ff9f2804362e7f421665eaadb25ac969f654a642d7bf9c0', 'freqtradebot.py': 'fccf601681620af409b6d5e76b0fb1cf60fd99b10f8661c3c95d68a7cc9b463f', 'persistence/trade_model.py': 'a011ca8686a205fd279ef665a2a3d5a1a4e3fb8cec9cbbac7f429eed0da85c2d', 'persistence/wallet_history.py': '5973dbb7aa483015034b3a04a083b6b8ec553066d89bb23239b2315cf875d0a5', 'rpc/rpc_manager.py': '4df51ad98738b537e2f25fc5c869be666516b0863e4aac6fada88c0c691e4157', 'strategy/interface.py': '87f06f0f2df0c3298949002a250d99cf801b9cee794f332deffcc875c2c6f4a1', 'wallets.py': '6a4809524fbb3ed44afba98ba8bdc7f4d8b79627c25210585ef86165ae263370', 'worker.py': '9c5a046404f69e061ead72595f8a48f84eb19d9025331f8ff91f3bfebf767f65'}, 'sdk_bytes': {'exchange/binance.py': 23376, 'exchange/exchange.py': 189663, 'freqtradebot.py': 122532, 'persistence/trade_model.py': 87483, 'persistence/wallet_history.py': 2083, 'rpc/rpc_manager.py': 9201, 'strategy/interface.py': 81629, 'wallets.py': 21612, 'worker.py': 8733}}
+MODEL_DELETE_SDK_FILES_2026_10 = dict(OFFICIAL_FT10_ENGINE['sdk_sha256'])
+
+def model_sdk_files(binding=None):
+    """Select by the immutable run, never by a worker's proof or current Main."""
+    binding=binding or {}
+    version=binding.get('freqtrade_version_required','2026.9')
+    if version=='2026.9':return dict(MODEL_DELETE_SDK_FILES)
+    profile=binding.get('execution_profile')
+    need(version=='2026.10' and type(profile) is dict and profile.get('engine')==OFFICIAL_FT10_ENGINE
+         and binding.get('execution_profile_sha256')==h(profile),'account_fixed_engine_profile_required')
+    return dict(MODEL_DELETE_SDK_FILES_2026_10)
+
+
 def model_projection(trade,order):
     def val(v):return None if v is None else str(v)
     need(len(trade.orders)==1 and trade.orders[0] is order,'account_model_single_original_order')
@@ -295,15 +310,16 @@ def cancel_model_pair(before,after,oid,pair):
     except (KeyError,ValueError,TypeError,ArithmeticError):return False
 
 
-def model_sdk_identity(bot_type,trade_type):
+def model_sdk_identity(bot_type,trade_type,binding=None):
     import inspect
     root=Path(inspect.getfile(bot_type)).resolve().parent
     need(Path(inspect.getfile(trade_type)).resolve()==root/'persistence/trade_model.py', 'account_model_SDK_class_source')
+    expected=model_sdk_files(binding)
     pins={}
-    for rel in MODEL_DELETE_SDK_FILES:
+    for rel in expected:
         p=root/rel;need(p.is_file() and p.resolve()==p and p.stat().st_size<500000,'account_model_SDK_file')
         pins[rel]=hashlib.sha256(p.read_bytes()).hexdigest()
-    need(pins==MODEL_DELETE_SDK_FILES,'account_model_SDK_source_changed')
+    need(pins==expected,'account_model_SDK_source_changed')
     return pins
 
 
@@ -316,7 +332,7 @@ def install_model_delete_terminal_hooks(bot_type,trade_type,account):
     original=bot_type.handle_cancel_enter;delete=trade_type.delete
     need(list(inspect.signature(original).parameters)==['self','trade','order','order_obj','reason','replacing']
          and list(inspect.signature(delete).parameters)==['self'],'account_model_original_signature_changed')
-    pins=model_sdk_identity(bot_type,trade_type)
+    pins=model_sdk_identity(bot_type,trade_type,account.binding)
     pending=ContextVar('qf_original_model_delete',default=None)
     need(not hasattr(account,'_model_delete_context'),'account_model_hooks_already_installed')
     account._model_delete_context=pending

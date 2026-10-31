@@ -131,8 +131,10 @@ def validate_contents(manifest, files):
         raise ContractError("evidence_required_fields")
     if e["decision"] not in ("KEEP", "TEST") or e["decision"] == "TEST" and manifest["test"] is not True:
         raise ContractError("test_must_be_true")
-    if e["freqtrade_version"] != "2026.9":
+    if e["freqtrade_version"] not in ("2026.9", "2026.10"):
         raise ContractError("freqtrade_version_not_accepted")
+    if e['freqtrade_version']=='2026.10' and (manifest['test'] is not True or e['decision']!='TEST'):
+        raise ContractError('freqtrade_2026_10_TEST_only')
     count = e["trade_count"]
     unknown_test = (manifest["test"] is True and e["decision"] == "TEST"
                     and type(count) is str and count == "UNKNOWN")

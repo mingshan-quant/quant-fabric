@@ -101,6 +101,44 @@ def _same_birth(loaded, heartbeat, host_stat):
         return False
 
 
+def _official_readonly(path, *, directory=None):
+    """Only the fixed official rootfs may retain image UID1000 metadata."""
+    from executor.account_native_client import OFFICIAL_FT10_ENGINE
+    p=_path(str(path));root=Path(OFFICIAL_FT10_ENGINE['rootfs'])
+    _need((p.is_relative_to(root) or p==root.parent/'official-site') and p.resolve(strict=True)==p,'native_official_physical_source')
+    s=p.stat()
+    if p==root.parent/'official-site':
+        _need(s.st_dev==root.stat().st_dev,'native_official_site_not_same_filesystem')
+    _need(s.st_uid in (0,1000) and not s.st_mode&0o022
+          and bool(os.statvfs(p).f_flag & os.ST_RDONLY)
+          and (stat.S_ISDIR(s.st_mode) if directory is True else
+               stat.S_ISREG(s.st_mode) if directory is False else stat.S_ISDIR(s.st_mode) or stat.S_ISREG(s.st_mode)),
+          'native_official_readonly_source_required')
+    return p
+
+def _check_official_files(profile):
+    engine=profile['engine'];root=Path(engine['rootfs'])
+    _official_readonly(root,directory=True)
+    targets=[(root/engine['python_entry'].lstrip('/'),None,engine['python_entry_sha256'])]
+    targets += [(root/'freqtrade/freqtrade'/name,engine['sdk_bytes'][name],pin) for name,pin in engine['sdk_sha256'].items()]
+    for path,size,pin in targets:
+        _official_readonly(path,directory=False)
+        with path.open('rb') as f:raw=f.read(16_000_001 if size is None else size+1)
+        _need(len(raw)<=16_000_000 and (size is None or len(raw)==size) and sha256(raw)==pin,'native_official_engine_file_changed')
+
+def _check_process_engine(pid,profile):
+    """Read the actual live process namespace, never a directory label."""
+    engine=profile['engine'];base=Path('/proc')/str(pid)
+    before=(base/'stat').read_text()
+    targets=[(base/'exe',None,engine['python_entry_sha256'])]
+    targets += [(base/'root/freqtrade/freqtrade'/name,engine['sdk_bytes'][name],pin) for name,pin in engine['sdk_sha256'].items()]
+    for path,size,pin in targets:
+        with path.open('rb') as f:raw=f.read(16_000_001 if size is None else size+1)
+        _need(len(raw)<=16_000_000 and (size is None or len(raw)==size) and sha256(raw)==pin,'native_actual_engine_file_changed')
+    _need(before.rsplit(')',1)[1].split()[19]==(base/'stat').read_text().rsplit(')',1)[1].split()[19],
+          'native_actual_engine_birth_changed')
+
+
 @dataclass(frozen=True)
 class NativeLimits:
     memory_bytes: int
@@ -122,6 +160,7 @@ class NativeLimits:
     ipv6_chain: str
     local_preflight_sha256: str
     collector_source_sha256: str
+    execution_profile: dict | None = None
 
     def validate(self):
         _need(type(self.memory_bytes) is int and 256*1024**2 <= self.memory_bytes <= 768*1024**2
@@ -138,26 +177,35 @@ class NativeLimits:
               and _path(self.release_root).is_relative_to(ROOT/"06_services"), "native_fixed_launcher_source_required")
         _physical(self.host_python_entry, directory=False)
         _physical(self.release_root, directory=True)
-        _need(str(entry).startswith(str(ROOT / "06_services/freqtrade/venv") + "/")
-              or str(entry).startswith(str(ROOT / "06_services/freqtrade/venv-")),
-              "native_venv_entry_required")
-        forbidden = {"/", "/opt", str(ROOT), str(ROOT / "06_services"), "/usr", "/etc", "/var"}
-        targets = set()
-        _need(1 <= len(self.readonly_runtime_mounts) <= 32, "native_runtime_mount_limit")
-        for source, target in self.readonly_runtime_mounts:
-            src, dst = _path(source), _path(target)
-            _need(source not in forbidden and target not in forbidden
-                  and target not in targets and not any(x in src.parts for x in (
-                      "root", "home", "09_configs", "14_ledgers", ".env"))
-                  and (source.startswith(str(ROOT / "06_services") + "/")
-                       or source in ("/lib64", "/usr/lib64")
-                       or source.startswith(("/lib64/", "/usr/lib64/", "/usr/lib/", "/lib/")))
-                  and (target.startswith(str(ROOT / "06_services") + "/")
-                       or target in ("/lib64", "/usr/lib64")
-                       or target.startswith(("/lib64/", "/usr/lib64/", "/usr/lib/", "/lib/"))),
-                  "native_runtime_mount_boundary")
-            _physical(src)
-            targets.add(target)
+        if self.execution_profile is not None:
+            from executor.native_prepare_profile import validate_execution_profile
+            profile=validate_execution_profile(self.execution_profile)
+            _need(str(entry)==profile['engine']['python_entry']
+                  and [list(x) for x in self.readonly_runtime_mounts]==profile['readonly_runtime_mounts'],
+                  'native_official_runtime_profile_mismatch')
+            _check_official_files(profile)
+            for source,_ in self.readonly_runtime_mounts:_official_readonly(source)
+        else:
+            _need(str(entry).startswith(str(ROOT / "06_services/freqtrade/venv") + "/")
+                  or str(entry).startswith(str(ROOT / "06_services/freqtrade/venv-")),
+                  "native_venv_entry_required")
+            forbidden = {"/", "/opt", str(ROOT), str(ROOT / "06_services"), "/usr", "/etc", "/var"}
+            targets = set()
+            _need(1 <= len(self.readonly_runtime_mounts) <= 32, "native_runtime_mount_limit")
+            for source, target in self.readonly_runtime_mounts:
+                src, dst = _path(source), _path(target)
+                _need(source not in forbidden and target not in forbidden
+                      and target not in targets and not any(x in src.parts for x in (
+                          "root", "home", "09_configs", "14_ledgers", ".env"))
+                      and (source.startswith(str(ROOT / "06_services") + "/")
+                           or source in ("/lib64", "/usr/lib64")
+                           or source.startswith(("/lib64/", "/usr/lib64/", "/usr/lib/", "/lib/")))
+                      and (target.startswith(str(ROOT / "06_services") + "/")
+                           or target in ("/lib64", "/usr/lib64")
+                           or target.startswith(("/lib64/", "/usr/lib64/", "/usr/lib/", "/lib/"))),
+                      "native_runtime_mount_boundary")
+                _physical(src)
+                targets.add(target)
         for path in (self.hosts_path, self.resolv_path):
             _need(_path(path).is_relative_to(ROOT / "09_configs/research_executor_v1"),
                   "native_main_network_file_required")
@@ -208,6 +256,10 @@ class NativeSupervisor:
         l = self.limits
         l.validate()
         record = self.consumer._authoritative(record)
+        version=record.get('freqtrade_version_required','2026.9')
+        _need((version=='2026.9' and l.execution_profile is None) or
+              (version=='2026.10' and l.execution_profile==record.get('execution_profile')),
+              'native_run_engine_profile_mismatch')
         _need(RUN.fullmatch(record["run_id"]) and record["mode"] == "DRYRUN", "native_only_prepared_dryrun")
         self._network_files()
         base = self.consumer.directory / record["package_sha256"]
@@ -215,7 +267,12 @@ class NativeSupervisor:
         _physical(inp, directory=True); _physical(control, directory=True)
         _need(state.resolve(strict=True) == state and state.is_dir() and state.stat().st_uid == l.uid,
               "native_state_uid_or_physical_boundary")
-        environment = [x for k, v in ENVIRONMENT.items() for x in ("--setenv", k, v)]
+        environment_values=dict(ENVIRONMENT)
+        ca_target='/etc/qf-public-ca.pem'
+        if l.execution_profile is not None:
+            # Official package and dependencies are not on /state's sys.path.
+            environment_values.update(PYTHONPATH='/freqtrade:/qf-official-site')
+        environment = [x for k, v in environment_values.items() for x in ("--setenv", k, v)]
         # 0.4.0 lacks --clearenv/--share-net: env -i clears BEFORE bwrap, and
         # explicit required namespaces avoid the silent *-try fallback.
         bw = ["/usr/bin/bwrap", "--unshare-user", "--unshare-ipc", "--unshare-pid",
@@ -225,7 +282,7 @@ class NativeSupervisor:
             bw += ["--ro-bind", source, target]
         bw += ["--ro-bind", str(inp), "/input", "--ro-bind", str(control), "/control",
                "--bind", str(state), "/state", "--ro-bind", l.hosts_path, "/etc/hosts",
-               "--ro-bind", l.resolv_path, "/etc/resolv.conf", "--ro-bind", l.ca_path, "/etc/qf-public-ca.pem",
+               "--ro-bind", l.resolv_path, "/etc/resolv.conf", "--ro-bind", l.ca_path, ca_target,
                "--proc", "/proc", "--remount-ro", "/proc", "--dev", "/dev", "--remount-ro", "/dev",
                "--symlink", "/state/tmp", "/tmp", "--chdir", "/state", "--remount-ro", "/",
                l.python_entry, "-B", "/input/qf_runtime_bootstrap.py"]
@@ -402,7 +459,8 @@ class NativeSupervisor:
         bootstrap = _read(Path(reviewed.__file__).with_name("freqtrade_bootstrap.py"))
         target = base/"input/qf_runtime_bootstrap.py"
         if target.exists():
-            _need(not target.is_symlink() and target.read_bytes() == bootstrap, "native_trusted_bootstrap_changed")
+            _need(not target.is_symlink() and (target.read_bytes()==bootstrap or
+                  record.get('freqtrade_version_required','2026.9')=='2026.9' and sha256(target.read_bytes())=='726c608661f6eb4e46cb8b71bc1dc171649f73d710c8404e3c84efed6fd0b51a'), "native_trusted_bootstrap_changed")
         else:
             _write(target, bootstrap)
         (base/"state/tmp").mkdir(mode=0o700, exist_ok=True)
@@ -515,7 +573,7 @@ class NativeSupervisor:
             stage = "heartbeat_receipt_read"
             heartbeat = json.loads(_read(base/"state/guardian_heartbeat.json", owner=self.limits.uid))
             _need(all(loaded.get(k) == record[k] for k in ("run_id", "package_sha256", "strategy_class",
-                  "strategy_sha256", "params_sha256")) and loaded.get("freqtrade_version") == "2026.9"
+                  "strategy_sha256", "params_sha256")) and loaded.get("freqtrade_version") == record.get("freqtrade_version_required","2026.9")
                   and loaded.get("dry_run") is True and loaded.get("exchange_credentials_present") is False
                   and heartbeat.get("run_id") == record["run_id"]
                   and type(heartbeat.get("pid")) is int and heartbeat["pid"] == loaded.get("pid")
@@ -532,13 +590,21 @@ class NativeSupervisor:
                 try:
                     status = dict(line.split(":", 1) for line in Path("/proc/"+pid+"/status").read_text().splitlines() if ":" in line)
                     cmd = Path("/proc/"+pid+"/cmdline").read_bytes().rstrip(b"\0").split(b"\0")
-                    alive |= (cmd == [self.limits.python_entry.encode(), b"-B", b"/input/qf_runtime_bootstrap.py"]
+                    matches = (cmd == [self.limits.python_entry.encode(), b"-B", b"/input/qf_runtime_bootstrap.py"]
                               and int(status["NSpid"].split()[-1]) == heartbeat["pid"]
                               and _same_birth(loaded, heartbeat, Path("/proc/"+pid+"/stat").read_text())
                               and [int(x) for x in status["Uid"].split()] == [self.limits.uid]*4
                               and int(status["CapEff"].strip(), 16) == 0
                               and status["NoNewPrivs"].strip() == "1"
                               and os.readlink("/proc/"+pid+"/ns/pid") != os.readlink("/proc/1/ns/pid"))
+                    if matches and record.get('freqtrade_version_required')=='2026.10':
+                        _check_process_engine(pid,record['execution_profile'])
+                        engine=record['execution_profile']['engine']
+                        _need(loaded.get('execution_profile_sha256')==record['execution_profile_sha256']
+                              and loaded.get('engine_image')==engine['image'] and loaded.get('engine_platform')==engine['platform']
+                              and loaded.get('python_entry_sha256')==engine['python_entry_sha256']
+                              and loaded.get('sdk_sha256')==engine['sdk_sha256'],'native_actual_loaded_engine_not_bound')
+                    alive |= matches
                 except (OSError, KeyError, ValueError):
                     continue
             _need(alive, "native_actual_bootstrap_process_not_alive")
