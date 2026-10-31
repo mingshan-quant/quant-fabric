@@ -154,7 +154,7 @@ else:raise AssertionError('stale loaded function accepted')
         with patch.object(R,"loaded_execution",return_value={"fixture":"UNIT_GUARD_ONLY"}),patch.object(R,"engine_metadata",return_value={}):
             for key,value in (("input_version","0"*64),("attempt_id","f"*64),("strategy_sha256","e"*64),
                     ("research_purpose","FORMAL"),("first_discovery_countable",True),("candidate_hash","d"*64)):
-                with self.subTest(key=key),self.assertRaisesRegex(ValueError,"local_runner_reservation_changed"):
+                with self.subTest(key=key),self.assertRaisesRegex(ValueError,"local_(runner_reservation|persistent_reservation)_changed"):
                     R.runner_context(self.root,dict(job,**{key:value}),None)
             for key in ("cost_context","historical_version","pair_context_id"):
                 with self.subTest(key=key),self.assertRaisesRegex(ValueError,"local_runner_explicit_unsigned_job"):
@@ -193,14 +193,101 @@ else:raise AssertionError('stale loaded function accepted')
         job,plan=self.job();before=self.snapshot()
         with patch.object(R,"loaded_execution",return_value={"fixture":"UNIT_CONTRACT_NOT_HOST"}),patch.object(R,"engine_metadata",return_value={"fixture":"NO_FT"}),patch.object(R,"execution_guard",return_value={"ok":True}):
             result=R.runner_context(self.root,job,None);self.assertEqual(result["plan"],plan)
-            with self.assertRaisesRegex(ValueError,"local_runner_reservation_changed"):
+            with self.assertRaisesRegex(ValueError,"local_persistent_reservation_changed"):
                 R.runner_context(self.root,dict(job,status="RESERVED"),None)
-            self.assertEqual(R.runner_context(self.root,dict(job,status="RESERVED"),None,reservation_only=True)["plan"],plan)
+            with self.assertRaisesRegex(ValueError,"local_persistent_reservation_changed"):
+                R.runner_context(self.root,dict(job,status="RESERVED"),None,reservation_only=True)
             (self.cache/"exchangeInfo.json").unlink()
             with self.assertRaises(FileNotFoundError):R.runner_context(self.root,job,None)
         self.assertEqual({k:v for k,v in self.snapshot().items() if k!='public-cache/exchangeInfo.json'},
             {k:v for k,v in before.items() if k!='public-cache/exchangeInfo.json'})
 
+    def probe(self,label,body):
+        program='''import importlib.util,json,pathlib,sys,types,functools,os,py_compile
+r=pathlib.Path(sys.argv[1]);sys.path[:0]=[str(r),str(r/'producer')]
+from producer import runtime_context_v1 as R
+import public_market_proxy_v1 as P
+s=importlib.util.spec_from_file_location('frozen_runner',r/'runner/research_item.py');m=importlib.util.module_from_spec(s);sys.modules[s.name]=m;s.loader.exec_module(m)
+def refused(action,reason):
+ try:action()
+ except ValueError as e:
+  if str(e)!=reason:raise
+  print('REJECTED',reason)
+ else:raise AssertionError('unsafe readiness accepted')
+'''+body
+        result=subprocess.run([sys.executable,"-I","-B","-c",program,str(self.root)],capture_output=True,timeout=20)
+        for stream in ("stdout","stderr"):(self.root/(label+"."+stream)).write_bytes(getattr(result,stream))
+        self.assertEqual(result.returncode,0,result.stderr.decode())
+
+    def test_wraps_cannot_hide_ordinary_or_contextmanager_replacement(self):
+        self.runtime();self.probe("wraps",'''R.loaded_execution(r,m)
+old=R.S.now;R.S.now=functools.wraps(old)(lambda:'wrong')
+refused(lambda:R.loaded_execution(r,m),'local_loaded_function_changed');R.S.now=old
+old=R.S.lock;R.S.lock=functools.wraps(old)(lambda *a,**k:None)
+refused(lambda:R.loaded_execution(r,m),'local_loaded_decorator_changed')
+''')
+
+    def test_actual_top_alias_main_and_peer_identity_are_rejected(self):
+        self.runtime();self.probe("aliases",'''import runtime_context_v1 as alias
+alias.execution_guard=functools.wraps(alias.execution_guard)(lambda root:{'ok':True})
+refused(lambda:alias.loaded_execution(r,m),'local_actual_adapter_or_mode')
+main=types.FunctionType(R.loaded_execution.__code__,dict(R.__dict__,__name__='__main__'))
+refused(lambda:main(r,m),'local_actual_adapter_or_mode')
+old=R.C.S;R.C.S=types.SimpleNamespace()
+refused(lambda:R.loaded_execution(r,m),'local_module_identity_relationship');R.C.S=old
+s=importlib.util.spec_from_file_location('supply_alias',r/'producer/supply_core.py');other=importlib.util.module_from_spec(s);sys.modules[s.name]=other;s.loader.exec_module(other)
+R.S=R.C.S=other
+import input_versions,throughput
+input_versions.S=throughput.S=other
+refused(lambda:R.loaded_execution(r,m),'local_canonical_module_not_actual')
+''')
+
+    def test_literal_globals_and_type_changes_are_rejected(self):
+        self.runtime();self.probe("literals",'''R.loaded_execution(r,m)
+import semantic_ast_v1,throughput
+for module,name,value in [(R.H,'OLD_OOS','changed'),(P,'FORBIDDEN_HEADERS',set()),(P.Server,'request_queue_size',8.0),(throughput,'LEVELS',{}),(R,'EXECUTION_MODULES',{}),(semantic_ast_v1,'FIELDS',{})]:
+ old=getattr(module,name);setattr(module,name,value)
+ refused(lambda:R.loaded_execution(r,m),'local_loaded_literal_changed');setattr(module,name,old)
+''')
+
+    def test_same_mtime_size_stale_pyc_is_rejected(self):
+        self.runtime();self.probe("pyc",'''path=r/'producer/historical_research_v1.py';original=path.read_bytes();st=path.stat()
+changed=original.replace(b'20260301-20260731',b'20260302-20260731');assert changed!=original and len(changed)==len(original)
+path.write_bytes(changed);os.utime(path,ns=(st.st_atime_ns,st.st_mtime_ns));py_compile.compile(str(path),doraise=True)
+path.write_bytes(original);os.utime(path,ns=(st.st_atime_ns,st.st_mtime_ns))
+for name in ('historical_research_v1','continuing_plan','producer.runtime_context_v1'):sys.modules.pop(name,None)
+from producer import runtime_context_v1
+R=__import__('producer.runtime_context_v1',fromlist=['x'])
+assert R.H.OLD_OOS=='20260302-20260731';print('ACTUAL_STALE_PYC_LOADED')
+refused(lambda:R.loaded_execution(r,m),'local_loaded_module_path_or_bytes')
+''')
+
+    def test_persistent_queue_uniqueness_history_and_one_snapshot_lock_contract(self):
+        job,plan=self.job();original=S.state_locked(self.root)
+        with patch.object(R,"loaded_execution",return_value={}),patch.object(R,"engine_metadata",return_value={}),patch.object(R,"execution_guard",return_value={"ok":True}):
+            for variant,reason in (("missing","local_persistent_job_not_unique"),("duplicate","local_persistent_job_not_unique"),
+                    ("status","local_persistent_reservation_changed"),("item","local_item_conflicts_with_history")):
+                state=S.state_locked(self.root);state["supply"]["jobs"]=[dict(j)for j in original["supply"]["jobs"]];candidate=dict(job)
+                if variant=='missing':state["supply"]["jobs"].pop()
+                elif variant=='duplicate':state["supply"]["jobs"].append(dict(job,item='97'))
+                elif variant=='status':state["supply"]["jobs"][-1]["status"]='RESERVED'
+                else:state["supply"]["jobs"][-1]["item"]=candidate['item']='1'
+                if variant=='status':
+                    S.save_state(self.root,state)
+                    with self.assertRaisesRegex(ValueError,reason):R.runner_context(self.root,candidate,None)
+                else:
+                    # The real old writer already rejects malformed history.
+                    # A synthetic corrupt read snapshot checks the new second
+                    # guard without weakening that writer or persisting it.
+                    with self.assertRaises(ValueError):S.save_state(self.root,state)
+                    with patch.object(S,'state_locked',return_value=state),self.subTest(variant=variant),self.assertRaisesRegex(ValueError,reason):
+                        R.runner_context(self.root,candidate,None)
+            with S.lock(self.root/'state/.core-write.lock'):
+                state=S.state_locked(self.root);state["supply"]["jobs"]=[dict(j)for j in original["supply"]["jobs"]]
+                candidate=state["supply"]["jobs"][-1];candidate['status']='RESERVED';S.save_state(self.root,state)
+                with patch.object(S,'state_locked',wraps=S.state_locked) as reads:
+                    self.assertEqual(R.runner_context(self.root,dict(candidate),None,reservation_only=True)['plan'],plan)
+                    self.assertEqual(reads.call_count,1)
 
 
 if __name__ == "__main__":unittest.main()

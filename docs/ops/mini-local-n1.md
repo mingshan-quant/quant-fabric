@@ -23,3 +23,5 @@ B1仅提供loaded/engine/frozen-job/cache-only readiness；原runner及CL逐字�
 缓存只读原freeze、原下载ledger及exchangeInfo三文件，分别核完整SHA与固定元数据身份；无凭据读取、外网客户端、下载、cache-miss回退或账写者。监听入口默认关闭；只有经审固定Host专用内网可启动且不得发布端口，本轮未启动。缺缓存/错账明确背压，不循环补拉。
 
 B2再以这些固定API一次接原runner/Loop/CL派生pin、阶段隔离/原ZIP、计数恢复和后继。17项惰性prototype及226592B超限原件保历史，未作为B1执行证据。实际研究、S6耗尽、分析签包、raw/wire hash与单槽交接仍待，SOURCE_ONLY不作业务恢复。
+
+B1核实际canonical对象及S/C/H/I/T关系；同一次安全读取的字节核size/SHA/编译，普通函数直接核code/globals，仅S.lock允许已核stdlib contextlib的一层wrapper；逐type/value核literal及已审FIELDS固定初始化。pinned模块存在cached pyc即拒，Host须提供干净启动缓存，-B本身不保证此事。readiness从同state snapshot核唯一candidate、全部冻结fields及item/attempt/status，item不得撞其他历史job；reservation_only仅在调用方持有原core-write锁时使用，不自锁、不代claim。引擎输出仅metadata，镜像与真实listener身份仍须Host回证。
