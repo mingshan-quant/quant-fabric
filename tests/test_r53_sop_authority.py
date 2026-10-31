@@ -1,6 +1,6 @@
 """Standalone historical evidence API; fixtures are not entry/Drive activation."""
 from pathlib import Path
-import importlib.util,json,os,shutil,subprocess,tempfile,unittest
+import ast,importlib.util,json,os,shutil,subprocess,tempfile,unittest
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('sop_authority',ROOT/'tools/r53_sop_authority.py')
@@ -138,6 +138,27 @@ class HistoricalSopAuthority(unittest.TestCase):
   self.assertFalse(current['ok'])
   self.assertIn('sop_unpublished_amendment_claimed_current',current['issues'])
   self.assertFalse(current['entry_step0_complete'])
+ def test_tracked_python_consumers_do_not_load_historical_sop_api(self):
+  marker='r53_sop_authority'
+  def mentions_api(text):
+   for node in ast.walk(ast.parse(text)):
+    if isinstance(node,ast.Import):
+     if any(marker in alias.name.split('.')for alias in node.names):return True
+    elif isinstance(node,ast.ImportFrom):
+     if marker in (node.module or '').split('.')or any(alias.name==marker for alias in node.names):return True
+    elif isinstance(node,ast.Constant)and isinstance(node.value,str)and marker in node.value:return True
+   return False
+  for source in ('import tools.r53_sop_authority as a',
+    'from tools.r53_sop_authority import inspect','from tools import r53_sop_authority',
+    'importlib.util.spec_from_file_location("alias", "tools/r53_sop_authority.py")'):
+   with self.subTest(source=source):self.assertTrue(mentions_api(source))
+  self.assertFalse(mentions_api('import json\nvalue="unrelated"'))
+  tracked=subprocess.check_output(['git','-C',str(ROOT),'ls-files','-z','--','*.py']).decode('utf-8').split('\0')
+  excluded={'tools/r53_sop_authority.py','tests/test_r53_sop_authority.py'}
+  scanned=[name for name in tracked if name and name not in excluded]
+  self.assertTrue(scanned)
+  found=[name for name in scanned if mentions_api((ROOT/name).read_text(encoding='utf-8'))]
+  self.assertEqual(found,[],'historical API connected outside its own module/test: '+repr(found))
  def test_missing_or_symlink_source_and_oversize_sop_refuse(self):
   p=self.root/'SOP.md';p.unlink()
   self.assertFalse(A.inspect(self.root)['ok'])
@@ -188,11 +209,20 @@ class HistoricalSopAuthority(unittest.TestCase):
   self.assertTrue(r['ok'],r['issues']);self.assertEqual(reads,[A.R53_AUTHORITY_RECEIPT])
  def test_invalid_utf8_and_deep_json_refuse_without_traceback(self):
   p=self.root/A.R53_AUTHORITY_BINDING;original=p.read_bytes()
-  for raw in (b'\xff',b'['*1005+b']'*1005):
-   with self.subTest(raw_size=len(raw)):
-    p.write_bytes(raw);r=A.inspect(self.root)
-    self.assertFalse(r['ok']);self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED')
-  p.write_bytes(original)
+  try:
+   for raw in (b'\xff',b'['*1005+b']'*1005):
+    with self.subTest(raw_size=len(raw)):
+     p.write_bytes(raw);r=A.inspect(self.root)
+     self.assertFalse(r['ok']);self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED')
+   p.write_bytes(original)
+   for entry in (A.inspect,A.inspect_historical):
+    with self.subTest(entry=entry.__name__),patch.object(A.json,'loads',side_effect=RecursionError('controlled parser recursion'))as command:
+     r=entry(self.root)
+     command.assert_called_once()
+     self.assertFalse(r['ok']);self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED')
+     for key in ('entry_step0_complete','business_or_consumer_adoption','online_link_readback_verified'):
+      self.assertIs(r[key],False)
+  finally:p.write_bytes(original)
  def test_real_linked_worktree_outside_gitdir_is_accepted(self):
   command=['git','-C',str(self.root)]
   subprocess.run(command+['add','--all'],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)

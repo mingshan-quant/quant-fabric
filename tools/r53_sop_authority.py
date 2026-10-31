@@ -1,6 +1,7 @@
 """Read-only historical SOP authority evidence. Not connected to the entry consumer.
 
 This reader never publishes a SOP, activates entry, or grants business adoption.
+Repository layout is a local observation, not origin or publication proof.
 """
 import hashlib,json,os,stat,subprocess
 from pathlib import Path,PurePosixPath
@@ -36,7 +37,10 @@ def source_file(root,name,bound=65536):
     return raw
 
 def _repository_layout(root,git):
-    """Git reports its own layout; linked-worktree gitdir is outside its root."""
+    """Check local layout/backlink consistency, not origin or publication.
+
+    Alternates and local refs are permitted; this does not attest a remote.
+    """
     if Path(git('rev-parse','--show-toplevel').decode('utf-8').strip()).resolve()!=root:
         raise ValueError('published_repository_root')
     gitdir=Path(git('rev-parse','--absolute-git-dir').decode('utf-8').strip()).resolve()
@@ -56,7 +60,7 @@ def _repository_layout(root,git):
     return 'LINKED_WORKTREE'
 
 def _effective_sop_authority(root,original,sop):
-    """An immutable published Git object and its original evidence, not a phase label."""
+    """Pinned local Git objects and historical evidence, not live publication."""
     issues=[];phase='UNKNOWN_UNVERIFIED';binding={}
     def git(*args):
         env={k:v for k,v in os.environ.items()if not k.startswith('GIT_')}
@@ -143,7 +147,11 @@ def _effective_sop_authority(root,original,sop):
     return phase,binding,issues
 
 def inspect(root):
-    """Verify originals and the fixed tag in this full clone; failure stays unknown."""
+    """Compatibility-only historical phase projection; not for entry consumers.
+
+    Local layout/refs do not prove origin or publication. Current authority
+    needs a separately reviewed current-publication receipt consumer.
+    """
     root=Path(root).resolve()
     try:
         original=source_file(root,R53_AUTHORITY_RECEIPT,2048)
