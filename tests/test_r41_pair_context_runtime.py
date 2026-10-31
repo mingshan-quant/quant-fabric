@@ -293,6 +293,13 @@ class RuntimePairContext(unittest.TestCase):
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
         from cryptography.hazmat.primitives.serialization import Encoding,PublicFormat
         key=Ed25519PrivateKey.generate()  # Isolated test key; never a field identity.
+        from analysis_gate_v1 import AnalysisEvidenceRequired
+        with patch.object(D,'use_light',return_value=False),self.assertRaises(AnalysisEvidenceRequired):
+            P.package(self.root,job['item'],job['param_id'],key)
+        sys.path.insert(0,str(ROOT/'tests'))
+        from test_windows_supply_core import synthetic_analysis_contract,put
+        synthetic_analysis_contract(self.root,result,I.resolve(self.root,job)['config_path'])
+        put(self.root/'items'/job['item']/'result.json',result)
         with patch.object(D,"use_light",return_value=False),patch.object(I,"resolve",wraps=I.resolve) as resolve:
             out=P.package(self.root,job["item"],job["param_id"],key)
         self.assertGreaterEqual(resolve.call_count,2)

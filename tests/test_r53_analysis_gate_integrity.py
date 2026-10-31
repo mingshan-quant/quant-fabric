@@ -73,6 +73,8 @@ class GateIntegrity(unittest.TestCase):
         # The existing fixture owns a TemporaryDirectory and explicit teardown.
         self.addCleanup(case.tearDown)
         job, result = case.make_result()
+        fixture.synthetic_analysis_contract(case.root,result)
+        fixture.put(case.root/'items'/job['item']/'result.json',result)
         return fixture, case, job, result
 
     def test_missing_analysis_is_before_key_sign_and_new_package_creation(self):

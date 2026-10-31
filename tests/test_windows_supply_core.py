@@ -25,12 +25,12 @@ def put(path, value):
     path.write_text(json.dumps(value), encoding="utf-8")
 
 
-def synthetic_analysis_contract(root, result):
+def synthetic_analysis_contract(root, result, config_path=None):
     """Shape-complete unit evidence only; never asserts an actual FT analysis."""
     result['attempt_id']='5a'*16  # Fixed synthetic attempt, not an actual FT execution.
     result['analysis_fixture_label']='SYNTHETIC_CONTRACT_NO_FT'
     directory=root/'items'/result['item'];directory.mkdir(parents=True,exist_ok=True)
-    config=root/'config/qfthin_bt.json'
+    config=Path(config_path) if config_path is not None else root/'config/qfthin_bt.json'
     datadir=S.load(config)['datadir']
     for tag in ('lookahead','recursive'):
         argv=['-m','freqtrade',tag+'-analysis','--config',str(config),'--datadir',datadir,
@@ -198,12 +198,13 @@ class CoreTests(unittest.TestCase):
                   "walk_forward":[dict(m,timerange="a"),dict(m,timerange="b")],
                   "input_binding":{"data_sha256":S.data_identity(self.root,{}),"strategy_sha256":job["strategy_sha256"],
                                    "config_sha256":job["config_sha256"],"evaluation_sha256":job["evaluation_sha256"]}}
-        synthetic_analysis_contract(self.root,result)
         put(self.root/"items"/job["item"]/"result.json", result)
         return job,result
 
     def test_pack_current_schema_immutable_outbox_and_once_ledger(self):
         job,res = self.make_result()
+        synthetic_analysis_contract(self.root,res)
+        put(self.root/"items"/job["item"]/"result.json",res)
         a = P.package(self.root, job["item"], job["param_id"], FakeSigner())
         raw = Path(a["zip"]).read_bytes()
         b = P.package(self.root, job["item"], job["param_id"], FakeSigner())

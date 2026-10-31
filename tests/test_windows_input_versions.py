@@ -318,7 +318,16 @@ class InputTests(unittest.TestCase):
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
         from cryptography.hazmat.primitives.serialization import Encoding,PublicFormat
         import zipfile
-        key=Ed25519PrivateKey.generate();row=P.package(self.root,job["item"],job["param_id"],key)
+        key=Ed25519PrivateKey.generate()
+        from analysis_gate_v1 import AnalysisEvidenceRequired
+        with self.assertRaises(AnalysisEvidenceRequired):
+            P.package(self.root,job['item'],job['param_id'],key)
+        # Explicit synthetic original analyses for this packaging contract only;
+        # the fake --skip-extra engine above does not authorize a strategy.
+        from test_windows_supply_core import synthetic_analysis_contract
+        synthetic_analysis_contract(self.root,result,context['config_path'])
+        put(self.root/'items'/job['item']/'result.json',result)
+        row=P.package(self.root,job["item"],job["param_id"],key)
         with zipfile.ZipFile(row["zip"]) as z:
             manifest=json.loads(z.read("manifest.json"));evidence=json.loads(z.read("evidence.json"))
         self.assertEqual(evidence["input_version"],version)

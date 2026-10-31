@@ -175,6 +175,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Frozen quotes, risk-before-observer, restart and bounded receiver
         run: |
           /usr/bin/python3 -I -B tests/test_r41_cost_quote_window_v2.py -v
@@ -361,6 +362,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Isolated test runtime from the existing API dependency snapshot
         run: |
           /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/qf-status-asgi"
