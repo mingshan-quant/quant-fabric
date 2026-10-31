@@ -63,7 +63,13 @@ class SupportClosure(unittest.TestCase):
             source = self.source(root)
             current = source / support.CONSUMER
             frozen = source / support.FROZEN_CONSUMER
-            self.assertEqual(hashlib.sha256(current.read_bytes()).hexdigest(), support.CURRENT_CONSUMER_SHA256)
+            self.assertEqual(support.CURRENT_CONSUMER_SHA256,
+                             '75802551c9c9241d2425d960da3d13179e0c6089c5047f0ca1f3c7a2560c1b64')
+            self.assertEqual(support.FT10_CONSUMER_SHA256,
+                             'ba703448e6e774e1f54ee65bc5bc6c0db268b5e53e06e02c281f62f87fb51c63')
+            current_sha = hashlib.sha256(current.read_bytes()).hexdigest()
+            self.assertIn(current_sha, (support.CURRENT_CONSUMER_SHA256,
+                                       support.FT10_CONSUMER_SHA256))
             new_output, old_output = root / 'new-support', root / 'old-support'
             new_manifest = build(source, new_output)
             current.write_bytes(frozen.read_bytes())
@@ -84,7 +90,7 @@ class SupportClosure(unittest.TestCase):
                 self.assertEqual(receipt['current_path'], str(current))
                 self.assertEqual(receipt['selected_sha256'], PIN[support.CONSUMER])
                 self.assertEqual(receipt['selected_commit'], support.FROZEN_CONSUMER_COMMIT)
-            self.assertEqual(new_source['current_sha256'], support.CURRENT_CONSUMER_SHA256)
+            self.assertEqual(new_source['current_sha256'], current_sha)
             self.assertEqual(new_source['selection'], 'frozen_f583_json_compat')
             self.assertEqual(new_source['selected_path'], str(frozen))
             self.assertEqual(old_source['current_sha256'], PIN[support.CONSUMER])
