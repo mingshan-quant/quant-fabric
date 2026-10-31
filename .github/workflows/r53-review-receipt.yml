@@ -30,6 +30,8 @@ jobs:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           BASE_REPOSITORY: ${{ github.event.pull_request.base.repo.full_name }}
+          R55_TEST_AUTHORIZED_HEAD: ${{ vars.R55_TEST_AUTHORIZED_HEAD }}
+          R55_TEST_OWNER_AUTHORIZATION_SHA256: ${{ vars.R55_TEST_OWNER_AUTHORIZATION_SHA256 }}
           GH_READ_TOKEN: ${{ github.token }}
         shell: bash
         run: |

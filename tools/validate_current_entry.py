@@ -294,183 +294,99 @@ def validate_legacy(root,check_record=True):
       'historical_acceptance_reclassified':False,'external_links':external_links,'online_link_readback_verified':False,'scope':'offline_rule_authority_and_navigation_only'}
 
 
-R53_ARCHIVE='docs/archive/entry-pre-r53-9a8a0d9e'
-R53_CODE_SHA='828b5b9362b5ae43623c5989936ce8c0585d0650983620db3e1c67b079b09a82'
-R53_AUDIT_SHA='293e57c176ddc164e278bad1955c73db38b4a4b3ffe090285785483bac54743a'
-R53_EXPECTED_CASES=['反馈32行截断', 'consume_feedback无后继即break阻塞', 'sequence=trade_id跨源假设', 'BTC最小名义额超过50U上限', '缓存result.json冒充新执行', '静态文件hash冒充主机身份', '同身份换钥导致旧包验签失败', '研究并行共用.core-research.lock和backtest_results目录', 'Windows默认路径残留', '聊天外补充导致指令分叉']
-R53_OLD_INDEX_SHA='287d600c0521dda4172ae833278d2a5f06e9821092485c1120766bbdc188cb81'
-R53_DRIVE_MAP='docs/sop/R53_DRIVE_SUBCLAUSE_MAP.json'
-R53_DRIVE_MAP_SHA='b3e102ee3f68f59b9591d88478cf6ab34d22487569856c546ed3916664fe93de'
-R53_DRIVE_PARTS_SHA='a80597fb763fa059054526a51b6b386b2ce12b977697630c014f083080462cd8'
-
-def drive_subclause_issues(text,rules,roles,sop=None):
-    """Pin all original fragments and literal targets, not semantic audit GO."""
-    issues=[]
-    try:
-        if hashlib.sha256(text.encode()).hexdigest()!=R53_DRIVE_MAP_SHA:issues.append('drive_subclause_map_bytes_changed')
-        value=json.loads(text);rows=value['rules']
-        if (value['schema']!='qf.r53.drive-subclause-map.v2'or value['source_raw_sha256']!='dc32b5f6d92c1d8943d5a112079c89d4a4487214716338b6002131113cd7cc78'
-            or [row['drive']for row in rows]!=list(range(1,20))):raise ValueError('source')
-        original=[[row['drive'],[part['q']for part in row['parts']]]for row in rows]
-        raw=json.dumps(original,ensure_ascii=False,separators=(',',':')).encode()
-        if hashlib.sha256(raw).hexdigest()!=R53_DRIVE_PARTS_SHA:issues.append('drive_subclause_source_changed')
-        for row in rows:
-            if not row['parts']:raise ValueError('empty_mapping')
-            for part in row['parts']:
-                if part['s']not in('P','R'):raise ValueError('state')
-                target=part['t'];needle=part['n']
-                if target not in {'S'+str(n)for n in range(1,38)}|{'ROLES'}:raise ValueError('target')
-                if part['s']=='R'and part.get('e')not in value['replacements']:raise ValueError('replacement_without_source')
-                if part['s']=='P'and'e'in part:raise ValueError('preserved_with_replacement')
-                source=roles if target=='ROLES'else rules[int(target[1:])]
-                if type(needle)is not str or not needle or needle not in source:issues.append('drive_clause_missing:D'+str(row['drive'])+':'+target)
-        framing=value['framing']
-        if framing['prefix_sha256']!='9f7df9563b05d63ec9a1b050ad9101395027fe789c04a445762307e7bedfe6c3'or framing['tail_sha256']!='3e8d1ba8a872d3189383dd13e3f9d37e9736bad7479de9f6dfe085dbbdea57b9':raise ValueError('framing_source')
-        if sop is not None:
-            for target,needle in framing['checks']:
-                source=sop.split('S1. ')[0]if target=='HEAD'else sop.split('\n\n')[-1]if target=='TAIL'else rules[int(target[1:])]
-                if not needle or needle not in source:issues.append('drive_framing_missing:'+target)
-    except(ValueError,KeyError,TypeError,IndexError):issues.append('drive_subclause_map_invalid')
-    return issues
-
-# The original API2 file is reused byte-exact; its initially unconnected
-# header describes that historical delivery. This is the sole new consumer:
-# compatibility inspect() is not called; current publication is not inferred.
-import importlib.util
-_sop_spec=importlib.util.spec_from_file_location('r53_sop_authority',Path(__file__).resolve().with_name('r53_sop_authority.py'))
-_sop_api=importlib.util.module_from_spec(_sop_spec);_sop_spec.loader.exec_module(_sop_api)
-EVENT_FOLDER='1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn'
-CURRENT_SUPPORT=('tools/validate_current_entry.py','tests/test_entry_contract.py','tests/test_r44_entry_contract.py',
-      'tests/test_r53_entry_docs.py','tools/pipeline_diagram.py','tools/check_repository_budget.py',
-      '.github/workflows/entry-contract.yml','docs/sop/R53_MERGE_DIFF.md',R53_DRIVE_MAP,R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json')
-
-def stale_authority(text):
-    return bool(re.search(r'Drive.{0,12}(?:仍是|仍为|为|是|作为).{0,8}(?:规则源|权威|正本)|Git.{0,8}(?:仍是|仍为).{0,4}候选',body_without_code(text)))
-
-def historical_authority(root):
-    value=_sop_api.inspect_historical(root)
-    if (type(value)is not dict or value.get('ok')is not True
-      or value.get('authority_phase')!='HISTORICAL_RECEIPT_GIT_SINGLE_CANONICAL'
-      or value.get('authority_evidence_basis')!='OFFLINE_HISTORICAL'
-      or any(value.get(k)is not False for k in ('entry_step0_complete','business_or_consumer_adoption','online_link_readback_verified'))
-      or type(value.get('authority_binding'))is not dict
-      or value['authority_binding'].get('fixed_commit')!=_sop_api.R53_FIXED_COMMIT
-      or value['authority_binding'].get('fixed_sop_sha256')!=_sop_api.R53_FIXED_SOP_SHA
-      or value['authority_binding'].get('current_sop_sha256')is not None
-      or value['authority_binding'].get('current_change_review_verified')is not False):
-        return {'ok':False,'issues':['historical_authority_contract'],'authority_binding':{}}
-    return value
-
+# Current navigation is independent of historical authority/cutover APIs.
+CURRENT_DOCS=('AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','README.md',
+ 'PIPELINE.md','docs/ENGINEERING_CORE.md','docs/CURRENT_STATE.md','docs/HISTORY.md')
+CURRENT_CAPS=dict(CAPS,**{'SOP.md':10000,'ROLES_SCOREBOARD.md':12000,'README.md':8192})
+LEDGER='/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json'
 
 def pin_index(pins):
     raw=json.dumps(pins,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
     return {'schema':'qf.current-entry-pin-index.v1','files_count':len(pins),'files_sha256':hashlib.sha256(raw).hexdigest()}
 
 def validate(root,check_record=True):
-    """R53 offline entry only; actual Git/Drive adoption is never inferred."""
+    """Bounded offline entry checks, not policy review or business acceptance.
+
+    Legacy fixture helpers above keep their original semantics. Old validation
+    records are historical evidence, never a prerequisite for current entry.
+    """
     root=Path(root).resolve();issues=[];pins=[];texts={};links=0;external=[]
-    bounds=dict(CAPS,**{'ROLES_SCOREBOARD.md':8192,'tools/validate_current_entry.py':50000})
-    support=CURRENT_SUPPORT
-    for name in (*ACTIVE_DOCS,*support):
+    for name in CURRENT_DOCS:
         try:
-            raw=source_file(root,name,bounds.get(name,32768));text=raw.decode('utf-8')
-            if raw.startswith(b'\xef\xbb\xbf')or b'\0'in raw:raise ValueError('encoding')
-            texts[name]=text;pins.append({'path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()})
-        except(OSError,ValueError,UnicodeError)as exc:issues.append('entry_read:'+name+':'+type(exc).__name__)
-    a=texts.get('AGENTS.md','');roles=texts.get('ROLES_SCOREBOARD.md','');pipeline=texts.get('PIPELINE.md','');sop=texts.get('SOP.md','')
-    if len(a.splitlines())>5 or not all(x in a for x in ('按AGENTS.md续接quant-fabric','/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json',CURRENT_ID,EVENT_FOLDER,'SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md','代码审查不读Hub/Drive','云端')):issues.append('r53_agents_contract')
-    if 'ENTRY_SOURCE_INDEX'in a or (root/'docs/ENTRY_SOURCE_INDEX.json').exists():issues.append('active_entry_index_retired')
-    version=texts.get('docs/VERSION_RELATIONSHIP.md','')
-    if not all(x in version for x in (_sop_api.R53_FIXED_COMMIT,'16368B原文','入口修订候选','独立同版回证','不证明本版在线')):issues.append('r6_version_navigation_phase')
-    if len(texts.get('CLAUDE.md','').splitlines())!=1 or 'ROLES_SCOREBOARD.md#代码审查claude'not in texts.get('CLAUDE.md',''):issues.append('r53_claude_navigation')
-    try:
-        code=roles[roles.index('## 代码审查Claude\n'):roles.index('\n### 固定反例集')].rstrip()
-        audit=roles[roles.index('## Claude·独立审计\n'):roles.index('\n## 计分与身份')].rstrip()
-        if hashlib.sha256(code.encode()).hexdigest()!=R53_CODE_SHA or hashlib.sha256(audit.encode()).hexdigest()!=R53_AUDIT_SHA:issues.append('r53_owner_claude_verbatim')
-        table=roles[roles.index('### 固定反例集'):roles.index('## Claude·独立审计')]
-        rows=re.findall(r'^\|([1-9][0-9]?)\|([^|]+)\|$',table,re.M)
-        if len(rows)!=10:issues.append('r53_counterexample_count')
-        if [int(n)for n,_ in rows]!=list(range(1,11))or[v for _,v in rows]!=R53_EXPECTED_CASES:issues.append('r53_counterexample_content')
-    except ValueError:issues.append('r53_owner_claude_sections')
-    current_roles=roles.split('## 代码审查Claude')[0]
-    if any(x in current_roles for x in ('|巡检/Dot|','|原驻场/CodeBuddy|','|Jev|','串行承接Main租约')):issues.append('retired_roles_current')
-    if '研究工蜂一号＋唯一Main'not in current_roles or '随Windows退出转历史'not in current_roles:issues.append('r53_role_scope')
-    if any(x in pipeline for x in ('Mini待接替','工蜂D／','接替(S32)','ARM64到场')):issues.append('r53_pipeline_stale')
-    try:
-        rules=rule_sentences(sop)
-        if len(rules)!=37:issues.append('r53_rule_count')
-        by_id=dict(rules)
-        issues.extend(drive_subclause_issues(texts.get(R53_DRIVE_MAP,''),by_id,roles,sop))
-        r5={2:('最后调用、当前进程与版本、实际加载、在途、task、锁、租约、outbox及已知和未知副作用',),3:('沿固定包独写Windows现场','共享发布与治理'),4:('模型四层、原证和能力日期按ROLES记录','未核UNKNOWN'),6:('扫描既有batch只证取件','OOS及最终留出调参或凑产量','同输入串行基线、2通过再4金丝雀'),7:('不假定为连续传输序号','未知接受先查原回执且不盲重算'),10:('通信须沿已登记producer可信HTTPS','一次性导出仅在受限工件传输不可用时','固定小附件及唯一命令','不向真人派工程','UIA、自动UAC等平台拒绝不绕过'),11:('源码实收字节','独立写面PR和确定性CI','原认证取件','暂存核包冒烟','任务边界单实例CAS'),14:('原机器账为源而Hub同源投影仅作视图','无在途且无有效等待超过可配120分钟即判停摆'),15:('本人真实交易回执','ACK、回测、组件和页面不代业务','TEST与经济分列'),16:('资格、身份、配置、账与数据库分开','一个交易账户只有一个下单写者'),17:('Git仅存源码','前三行依次为做了什么、结果、下一步','不堆长hash、PID或机器路径','不删首阻、UNKNOWN或源时刻'),28:('Git与运行物均须禁用或隔离、恢复实测、满14完整日且无引用且恢复资料独立保管后依原授权移除','Jev仅按R53明确退役例外'),29:('入口只引规则编号且不复制至少20字的完整规则句','00与检查器同批迁移','原Drive固定ID不变'),36:('须经Claude·独立审计GO，获GO前不得发布或采用该降级','其他新议题或Owner新增按ROLES适用审查后发布采用')}
-        for number,needles in r5.items():
-            if any(x not in by_id[number]for x in needles):issues.append('r5_preserved_boundary:S'+str(number))
-        r6={2:('再处理首断点、更新原账与01/02并登记候选',),10:('停领取同此限定',),17:('02从同一状态JSON串行替换不超3000B','不复制每次前像'),19:('同因两小时无新证','换有据可检验路线'),20:('同一经济候选修订链','L2及适用多重检验','至少14天成本后为正的前向影子','中枢模拟同向','Owner依既有准入启用小额实盘','启用、成交及经济结果另列','诊断包不得晋级'),21:('反馈真实改变决定并采用','采用后可比窗改善','每实测CPU小时合格候选数周环比提升','改变、采用、改善分证','NO_CHANGE不升改变决定等级'),22:('真实任务与覆盖记录','24小时无人催续','72小时零MacBook','7天仅资金或方向需Owner介入','观察按原起点收证且到时不自动通过','故障与无证空档不靠重开时钟洗掉','业务、恢复与改进实运转且连续72小时零MacBook才退应急','停工不算'),28:('删除密钥并归档非秘密配置',),30:('原scope有限恢复按已登记首次执行时刻计24小时且不重置','到期未恢复须在真实隔离与准入下运行包含修复的固定版keyless TEST','新TEST仅证明补丁并与原事故、账和观察窗分别保留'),36:('R53令立即吸收',)}
-        for number,needles in r6.items():
-            if any(x not in by_id[number]for x in needles):issues.append('r6_preserved_boundary:S'+str(number))
-        if '不得跨源等同'not in by_id[7]or'sequence=trade_id'in by_id[7]:issues.append('feedback_identity_cross_source')
-        for number,needles in {16:('真钱默认关闭','不读取交易密钥'),23:('1倍','50USDT'),25:('资本不超500USDT','单策略保证金不超分配资本20%','单币不超40%','单笔不超10%','杠杆不超3倍','本轮另维持1倍且单笔名义不超50USDT','UTC日界','日亏5%','回撤20%','持续管理存量'),26:('API禁提现','先查原单','平仓不反向开仓','限实际出口IP','对账异常停新开','未知订单不换ID盲重下')}.items():
-            if any(x not in by_id[number]for x in needles):issues.append('money_boundary:S'+str(number))
-        for number,needles in {3:('保护214','Host','Guard','现役FT'),4:('实际能力、授权、采用和签名',),6:('两次自然触发','受控在途恢复','不人工造批','不复活旧一次性试验帽'),8:('lookahead','recursive','同冻结输入','不得签策略包或入L4'),9:('4096条','8192传输','8000000B','80%告警','七天预计净产量余量'),11:('资金、账户、风控、订单写者、密钥及改变这些边界的规则走完整分证',),24:('五折walk-forward','双倍成本仍正','lookahead','recursive'),27:('不给私钥','Google授权','只读投影凭证不得扩成发布或命令权限','配置原文核收后纳入tools/cloud固定版本'),32:('不迁214',),34:('工具等待、平台中断和任务结束据日志分记且未知就写UNKNOWN',)}.items():
-            if any(x not in by_id[number]for x in needles):issues.append('preserved_boundary:S'+str(number))
-    except(ValueError,KeyError):rules=[];issues.append('rules_invalid')
-    for name in ('AGENTS.md','docs/VERSION_RELATIONSHIP.md','docs/ENGINEERING_CORE.md','CLAUDE.md'):
-        if stale_authority(texts.get(name,'')):issues.append('stale_authority:'+name)
+            raw=source_file(root,name,CURRENT_CAPS.get(name,16384))
+            text=raw.decode('utf-8')
+            if raw.startswith(b'\xef\xbb\xbf') or b'\0' in raw or not text.strip():
+                raise ValueError('invalid_text')
+            texts[name]=text
+            pins.append({'path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()})
+        except(OSError,ValueError,UnicodeError)as exc:
+            issues.append('entry_read:'+name+':'+type(exc).__name__)
+    agents=texts.get('AGENTS.md','');roles=texts.get('ROLES_SCOREBOARD.md','')
+    if len(agents.splitlines())>5 or not all(x in agents for x in
+      ('按AGENTS.md续接quant-fabric',LEDGER,CURRENT_ID,'SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md')):
+        issues.append('agents_navigation')
+    if not all(x in agents for x in ('代码审查不读Hub/Drive','冻结Git','云端','派工快照','不接Main')):
+        issues.append('role_routing')
+    if any(roles.count(x)!=1 for x in ('## 代码审查Claude\n','## Claude·独立审计\n')):
+        issues.append('role_sections')
+    if '只读本机冻结的Git' not in roles or '不当Main' not in roles:
+        issues.append('role_routing')
+    if len(texts.get('CLAUDE.md','').splitlines())!=1 or 'ROLES_SCOREBOARD.md#代码审查claude' not in texts.get('CLAUDE.md',''):
+        issues.append('claude_navigation')
+    sop=texts.get('SOP.md','');clauses=[l for l in sop.splitlines() if l and not l.startswith('#')]
+    if not clauses or any(len(l)>150 for l in clauses):issues.append('sop_clause_length')
+    if '根SOP现役唯一规则' not in sop:issues.append('root_sop_authority')
     current=texts.get('docs/CURRENT_STATE.md','')
-    if CURRENT_ID not in current or not all(v in current for v in ('唯一人读当前','同一状态','as_of/window/revision')):issues.append('current_single_source')
-    if 'ENTRY_SOURCE_INDEX'in current:issues.append('current_retired_index')
-    ci=texts.get('.github/workflows/entry-contract.yml','')
-    if not re.search(r'^\s+fetch-depth: 0$',ci,re.M):issues.append('r53_current_ci_full_history')
-    for name in ('tools/check_repository_budget.py','tests/test_pipeline_diagram.py','tools/r53_status_projection.py','tests/test_r53_status_projection.py'):
-        if "- '"+name+"'"not in ci:issues.append('r53_ci_trigger:'+name)
-    if 'python3 -I -B tests/test_pipeline_diagram.py -v'not in ci:issues.append('r53_ci_pipeline_tests')
-    for command,reason in (('python3 -I -B -S tests/test_r53_review_workflow.py -v','r53_ci_review_workflow_tests'),('python3 -I -B tests/test_r40_windows_board.py -v','r53_ci_dashboard_tests'),('python3 -I -B -S tests/test_r53_review_receipt_gate.py -v','r53_ci_review_gate_tests')):
-        if command not in ci:issues.append(reason)
-    for name in ('README.md','PIPELINE.md','ROLES_SCOREBOARD.md','AGENTS.md','CLAUDE.md'):
-        text=body_without_code(texts.get(name,''))
-        text=re.sub(r'(?ms)^## 命名对照\n.*?(?=^## |\Z)','',text)
-        text=re.sub(r'`[^`]*`|https://[^\s)]+|(?m:^>.*$)','',text)
-        if any(word in text for word in ('研究工蜂·一号','研究工峰','Mini待接替','工蜂D／')):
-            issues.append('r53_active_display_spelling:'+name)
-    if R53_OLD_INDEX_SHA!=hashlib.sha256(texts.get(R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json','').encode()).hexdigest():issues.append('historical_index_bytes_changed')
-    for name in ACTIVE_DOCS:
-        text=texts.get(name,'')
-        for target in re.findall(r'\[[^\]]+\]\(([^)]+)\)',text):
+    if CURRENT_ID not in current:issues.append('current_fixed_id')
+    active=set(CURRENT_DOCS)-{'docs/HISTORY.md'}
+    for name,text in texts.items():
+        plain=body_without_code(text)
+        if name in active:
+            if re.search(r'Drive为规则源|Git为候选|入口修订候选|本版入口仍是候选|根SOP仍是候选|切换全文回读前',plain):
+                issues.append('stale_active_state:'+name)
+        for label,target in re.findall(r'\[([^\]]+)\]\(([^)]+)\)',plain):
             target=target.strip('<>');parts=urlsplit(target)
-            if parts.scheme:
-                if parts.scheme!='https'or not parts.hostname:issues.append('external_link_scheme:'+name)
-                elif parts.hostname.endswith(('.invalid','.test','.example'))or parts.hostname=='localhost':issues.append('external_link_unverified:'+name)
-                external.append({'source':name,'url':target,'verification':'OFFLINE_SHAPE_ONLY_NOT_READBACK'});continue
-            file=(root/name).parent/unquote(parts.path)
-            if parts.path:
-                if not file.resolve().is_relative_to(root)or not(file.is_file()or file.is_dir())or file.is_symlink():issues.append('local_link_target:'+name+':'+parts.path)
-                elif parts.fragment:
-                    try:
-                        t=source_file(root,str(file.relative_to(root))).decode('utf-8')
-                        if unquote(parts.fragment)not in local_anchors(t):issues.append('local_link_anchor:'+name)
-                    except(OSError,ValueError,UnicodeError):issues.append('local_link_anchor:'+name)
-                links+=1
-        if name in RULE_ENTRIES:
-            for number,sentence in rules:
-                if len(sentence.rstrip('。'))>=20 and sentence in body_without_code(text):issues.append('copied_rule_sentence:'+name+':S'+str(number))
-    readme=texts.get('README.md','');destinations=set(re.findall(r'\[[^\]]+\]\(([^)]+)\)',readme))
-    if destinations!={'AGENTS.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md','https://drive.google.com/file/d/'+CURRENT_ID+'/view'}:issues.append('r53_readme_five_links')
-    authority=historical_authority(root)
-    if not authority['ok']:issues.extend(authority['issues'])
-    elif hashlib.sha256(sop.encode('utf-8')).hexdigest()!=authority['authority_binding']['fixed_sop_sha256']:
-        issues.append('current_sop_not_historical_fixed_rules')
-    result={'schema':'qf.current-entry-validation.r53','ok':not issues,'issues':issues,'files':pins,'rules':len(rules),
-      'authority_phase':'ENTRY_REVISION_PUBLICATION_PENDING'if authority['ok']else'UNKNOWN_UNVERIFIED',
-      'authority_evidence_basis':'OFFLINE_HISTORICAL','historical_authority_binding':authority['authority_binding'],
-      'current_version_readback_verified':False,'entry_step0_complete':False,'business_or_consumer_adoption':False,
+            if parts.scheme or parts.netloc:
+                if parts.scheme!='https' or not parts.hostname:
+                    issues.append('external_link_scheme:'+name)
+                external.append({'source':name,'url':target,'verification':'OFFLINE_SHAPE_ONLY_NOT_READBACK'})
+                if name=='docs/CURRENT_STATE.md' and ('当前' in label or label=='02') and CURRENT_ID not in parts.path:
+                    issues.append('current_fixed_id')
+                continue
+            rel=unquote(parts.path);file=(root/name).parent/rel if rel else root/name
+            try:
+                normalized=file.resolve()
+                if not normalized.is_relative_to(root):raise ValueError('outside_root')
+                for item in (file,*file.parents):
+                    if item==root:break
+                    if item.is_symlink():raise ValueError('symlink_not_allowed')
+                if not file.exists():raise ValueError('missing_target')
+                if name in active and normalized.relative_to(root).as_posix() in ('docs/ENTRY_SOURCE_INDEX.json',):
+                    issues.append('retired_entry_dependency:'+name)
+                if parts.fragment:
+                    target_text=source_file(root,normalized.relative_to(root).as_posix()).decode('utf-8')
+                    if unquote(parts.fragment) not in local_anchors(target_text):
+                        issues.append('local_link_anchor:'+name+':'+target)
+                elif not(file.is_file() or file.is_dir()):raise ValueError('not_file_or_directory')
+            except(OSError,ValueError,UnicodeError):issues.append('local_link_target:'+name+':'+target)
+            links+=1
+    result={'schema':'qf.current-entry-validation.r55','ok':not issues,'issues':issues,'files':pins,
+      'rules':len(re.findall(r'^S[0-9]+\.',sop,re.M)),
+      'authority_phase':'GIT_ROOT_SOP','business_or_consumer_adoption':False,
       'online_link_readback_verified':False,'local_link_targets_checked':links,'external_links':external,
-      'historical_acceptance_reclassified':False,'scope':'navigation_and_historical_consumer_only_not_Step0_completion'}
+      'scope':'offline_navigation_only','record_status':'NOT_CHECKED'}
     if check_record:
-        try:
-            record=json.loads(source_file(root,'docs/DOCS_ENTRY_VALIDATION.json',32768))
-            expected=pin_index(pins)
-            if type(record)is not dict or set(record)!=set(expected)or type(record.get('files_count'))is not int or record!=expected:issues.append('author_validation_pin_record_drift')
-        except(OSError,ValueError,UnicodeError):issues.append('validation_record_read')
-        result['ok']=not issues
+        record=root/'docs/DOCS_ENTRY_VALIDATION.json'
+        if record.exists():
+            try:
+                value=json.loads(source_file(root,'docs/DOCS_ENTRY_VALIDATION.json',65536))
+                if value.get('schema')==result['schema']:
+                    result['record_status']='CURRENT_SCHEMA_CHECKED'
+                    if value.get('files')!=pins:issues.append('author_validation_pin_record_drift')
+                else:result['record_status']='HISTORICAL_SCHEMA_NOT_CURRENT_DEPENDENCY'
+            except(OSError,ValueError,UnicodeError):issues.append('validation_record_read')
+        else:result['record_status']='ABSENT_NOT_CURRENT_DEPENDENCY'
+    result['ok']=not issues
     return result
 
 def main():

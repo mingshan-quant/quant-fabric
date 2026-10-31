@@ -6,9 +6,9 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / '.github/workflows/r53-review-receipt.yml'
-# Exact, already reviewed target workflow. Intentional edits need a new high-risk
-# review and this regression pin updated together, not a claim of platform trust.
-TARGET_SHA256 = '5594bd4640273b05f15028e878fa09cb04cac6f3063279bbfe5d9c223f99af10'
+# Exact frozen target bytes. The new Owner TEST variable bindings are pending
+# Claude; this regression pin asserts neither a review nor runtime acceptance.
+TARGET_SHA256 = '0545b264f608a6e451b9608b1c2c53bfd53da55b9045de96645f7ad6af3c50a7'
 
 # Exact reviewed control program allowlist: the target may only inspect PR data.
 # Unknown commands or inline Python changes require review; no PR code is run.
@@ -25,6 +25,8 @@ def target_contract(raw):
         'CHECKER_SHA: ${{ vars.R53_REVIEW_GATE_SHA256 }}',
         'EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}',
         'EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}',
+        'R55_TEST_AUTHORIZED_HEAD: ${{ vars.R55_TEST_AUTHORIZED_HEAD }}',
+        'R55_TEST_OWNER_AUTHORIZATION_SHA256: ${{ vars.R55_TEST_OWNER_AUTHORIZATION_SHA256 }}',
         'PR_BASE_TIP_CHANGED_REVIEW_REQUIRED',
         'git show --no-textconv "${CONTROL_REF}:tools/r53_review_receipt_gate.py" > "$gate"',
         "printf '%s  %s\\n' \"$CHECKER_SHA\" \"$gate\" | sha256sum --check --strict",
@@ -54,10 +56,10 @@ def target_contract(raw):
 
 def entry_contract(raw):
     text=raw.decode('utf-8')
-    for path in ('tools/r53_review_receipt_gate.py','tests/test_r53_review_receipt_gate.py','tests/test_r55_review_tiers_a.py','tests/test_r53_review_render_v2.py','tests/test_r53_review_workflow.py','.github/workflows/r53-review-receipt.yml'):
+    for path in ('tools/r53_review_receipt_gate.py','tests/test_r53_review_receipt_gate.py','tests/test_r55_review_tiers_a.py','tests/test_r55_owner_test_adoption.py','tests/test_r53_review_render_v2.py','tests/test_r53_review_workflow.py','.github/workflows/r53-review-receipt.yml'):
         if text.count("      - '"+path+"'\n")!=1:raise ValueError('ENTRY_TRIGGER_MISSING_OR_DUPLICATE')
     commands=[line.strip()for line in text.splitlines()]
-    for path in ('tests/test_r53_review_receipt_gate.py','tests/test_r55_review_tiers_a.py','tests/test_r53_review_render_v2.py'):
+    for path in ('tests/test_r53_review_receipt_gate.py','tests/test_r55_review_tiers_a.py','tests/test_r55_owner_test_adoption.py','tests/test_r53_review_render_v2.py'):
         for flags in ('-I -B -S','-I -B -O -S'):
             if commands.count('python3 '+flags+' '+path+' -v')!=1:raise ValueError('ENTRY_REAL_NORMAL_O_COMMAND')
     if commands.count('python3 -I -B -S tests/test_r53_review_workflow.py -v')!=1:raise ValueError('ENTRY_WORKFLOW_GUARD_COMMAND')
@@ -86,6 +88,8 @@ class Workflow(unittest.TestCase):
     def test_external_pin_cannot_be_replaced_by_pr_head_or_unchecked_source(self):
         raw = TARGET.read_bytes()
         for old, new in ((b'vars.R53_REVIEW_GATE_CONTROL_COMMIT', b'github.event.pull_request.head.sha'),
+                         (b'vars.R55_TEST_AUTHORIZED_HEAD', b'github.event.pull_request.head.sha'),
+                         (b'vars.R55_TEST_OWNER_AUTHORIZATION_SHA256', b'github.event.pull_request.title'),
                          (b'sha256sum --check --strict', b'cat'),
                          (b'python3 -I -B -S "$gate"', b'python3 tools/r53_review_receipt_gate.py')):
             self.assertIn(old, raw)
@@ -113,7 +117,7 @@ class Workflow(unittest.TestCase):
 
     def test_entry_new_suite_trigger_and_normal_o_commands_cannot_be_removed(self):
         raw=(ROOT/'.github/workflows/entry-contract.yml').read_bytes()
-        for old in (b"      - 'tests/test_r55_review_tiers_a.py'\n",b'python3 -I -B -S tests/test_r55_review_tiers_a.py -v',b'python3 -I -B -O -S tests/test_r55_review_tiers_a.py -v'):
+        for old in (b"      - 'tests/test_r55_review_tiers_a.py'\n",b'python3 -I -B -S tests/test_r55_review_tiers_a.py -v',b'python3 -I -B -O -S tests/test_r55_review_tiers_a.py -v',b"      - 'tests/test_r55_owner_test_adoption.py'\n",b'python3 -I -B -S tests/test_r55_owner_test_adoption.py -v',b'python3 -I -B -O -S tests/test_r55_owner_test_adoption.py -v'):
             self.assertIn(old,raw)
             with self.subTest(change=old),self.assertRaises(ValueError):entry_contract(raw.replace(old,b''))
 

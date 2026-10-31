@@ -133,11 +133,38 @@ def affected_views(path, station_ids):
     return [view["id"] for view in views if any(key in station_ids for key, _ in view["members"])]
 
 
+def machine_topology(text):
+    """Read the compact machine view without changing station consumers."""
+    blocks=re.findall(r"^<!-- topology (.+) -->$",text,re.M)
+    if len(blocks)!=1:raise ValueError("machine_topology_block")
+    nodes={"mini","hub","hermes","owner","main"};edges=[]
+    for item in blocks[0].split(","):
+        m=re.fullmatch(r"([a-z]+)([>~])([a-z]+):(.+)",item)
+        if not m or m[1] not in nodes or m[3] not in nodes or not SAFE.fullmatch(m[4]):
+            raise ValueError("machine_topology_edge")
+        a,style,b,label=m.groups()
+        if (a=="main")!=(style=="~"):raise ValueError("engineering_dashed_only")
+        edges.append((a,style,b,label))
+    if len(set(edges))!=len(edges):raise ValueError("duplicate_machine_edge")
+    routes=[(a,style,b) for a,style,b,_ in edges]
+    expected=[("mini",">","hub")]*3+[("hub",">","hermes"),("hermes",">","owner"),
+      ("main","~","mini"),("main","~","hub")]
+    if sorted(routes)!=sorted(expected):raise ValueError("machine_transport_routes")
+    return edges
+
+
 def render(path):
     raw, _, views, edges = definition(path)
     output = [START, "", "[唯一工位源](PIPELINE.md) · SHA256 `" + hashlib.sha256(raw).hexdigest() + "`。",
               "图示7生产/5管理展示组；status_v1仍为13条原机器记录。图存在不证明运行。",
               "跨线边为首断点上报与条件复验；实际影响取原change/receipt的工位ID，未列UNKNOWN。", "", "```mermaid", "flowchart LR"]
+    machine_edges=machine_topology(raw.decode("utf-8"))
+    output.extend(('  mini["Mac mini：研究与签名"]','  hub["Hub：独立行情、执行与风控"]',
+      '  hermes["Hermes：巡查与日报"]','  owner["Owner"]','  main["Main：工程与串行集成"]'))
+    for first,style,second,label in machine_edges:
+        arrow=" -.->|" if style=="~" else " -->|"
+        output.append("  "+first+arrow+label+"| "+second)
+    output.extend(("```", "", "```mermaid", "flowchart LR"))
     for line, group in (("生产", "production"), ("管理", "management")):
         output.append('  subgraph ' + group + '["' + line + '"]')
         for view in views:
