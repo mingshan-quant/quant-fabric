@@ -206,7 +206,8 @@ def _local_identity(context):
                 "stoploss","minimal_roi","timeframe","pair","stages","holdout",
                 "formal_qualification","funding_evidence")}, "execution_config":execution_config(context["config"]),
         "timerange":context["manifest"]["identity"]["timerange"],
-        "data_sha256":context["data_sha256"], "engine":"2026.9"}
+        "data_sha256":context["data_sha256"], "engine":"2026.10",
+        "engine_manifest_digest":"sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"}
     if context.get("public_market_metadata_sha256"):
         identity["public_market_metadata_sha256"] = context["public_market_metadata_sha256"]
     return identity
@@ -412,7 +413,7 @@ def local_replenish(root):
 
 # B1 is an execution contract for the original runner, not a job writer. B2
 # must supply its durable original-loop reservation; A still cannot emit one.
-ENGINE_IMAGE = "freqtradeorg/freqtrade@sha256:ffa963a33bae681258e22da0679b72ffd0639ab4c23163f34e6d0a9fe7fdd6de"
+ENGINE_IMAGE = "freqtradeorg/freqtrade@sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_v1","producer/__init__.py":"producer",
     "producer/supply_core.py":"supply_core", "producer/continuing_plan.py":"continuing_plan",
     "producer/historical_research_v1.py":"historical_research_v1",
@@ -622,8 +623,8 @@ def engine_metadata():
         "freqtrade":importlib.metadata.version("freqtrade"),"numpy":importlib.metadata.version("numpy"),
         "pandas":importlib.metadata.version("pandas"),"psutil":importlib.metadata.version("psutil"),
         "executable":str(Path(sys.executable).resolve())}
-    if any(facts[k] != v for k,v in {"system":"Linux","machine":"aarch64","python":"3.14.7",
-            "freqtrade":"2026.9","numpy":"2.4.6","pandas":"3.0.6","psutil":"7.2.2"}.items()):
+    if any(facts[k] != v for k,v in {"system":"Linux","machine":"aarch64","python":"3.14.10",
+            "freqtrade":"2026.10","numpy":"2.5.4","pandas":"3.0.6","psutil":"7.2.2"}.items()):
         raise ValueError("local_actual_engine_metadata")
     return facts
 
