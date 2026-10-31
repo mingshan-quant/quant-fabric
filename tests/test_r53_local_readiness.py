@@ -265,15 +265,67 @@ for module,name,value in [(R.H,'OLD_OOS','changed'),(P,'FORBIDDEN_HEADERS',set()
 
     def test_same_mtime_size_stale_pyc_is_rejected(self):
         self.runtime();self.probe("pyc",'''path=r/'producer/historical_research_v1.py';original=path.read_bytes();st=path.stat()
-changed=original.replace(b'20260301-20260731',b'20260302-20260731');assert changed!=original and len(changed)==len(original)
+changed=original.replace(b'20260301-20260731',b'20260302-20260731')
+if changed==original or len(changed)!=len(original):raise AssertionError('stale pyc fixture bytes')
 path.write_bytes(changed);os.utime(path,ns=(st.st_atime_ns,st.st_mtime_ns));py_compile.compile(str(path),doraise=True)
 path.write_bytes(original);os.utime(path,ns=(st.st_atime_ns,st.st_mtime_ns))
 for name in ('historical_research_v1','continuing_plan','producer.runtime_context_v1'):sys.modules.pop(name,None)
 from producer import runtime_context_v1
 R=__import__('producer.runtime_context_v1',fromlist=['x'])
-assert R.H.OLD_OOS=='20260302-20260731';print('ACTUAL_STALE_PYC_LOADED')
+if R.H.OLD_OOS!='20260302-20260731':raise AssertionError('stale pyc was not actually loaded')
+print('ACTUAL_STALE_PYC_LOADED')
 refused(lambda:R.loaded_execution(r,m),'local_loaded_module_path_or_bytes')
 ''')
+
+    def test_callable_defaults_and_unchecked_loader_replacements_are_rejected(self):
+        self.runtime();self.probe("callables",'''R.loaded_execution(r,m)
+class Fake:
+ def __init__(self,f):self.__dict__.update(__code__=f.__code__,__globals__=f.__globals__)
+ def __call__(self,*a,**k):return {'ok':True}
+old=R.execution_guard;R.execution_guard=Fake(old)
+refused(lambda:R.loaded_execution(r,m),'local_loaded_function_changed');R.execution_guard=old
+old=R.S.lock;fake=Fake(old);fake.__closure__=old.__closure__;fake.__wrapped__=old.__wrapped__;R.S.lock=fake
+refused(lambda:R.loaded_execution(r,m),'local_loaded_decorator_changed');R.S.lock=old
+for f,key in ((R.historical_base,'observe'),(R.runner_context,'reservation_only')):
+ old=f.__kwdefaults__;f.__kwdefaults__={**old,key:True}
+ refused(lambda:R.loaded_execution(r,m),'local_loaded_function_changed');f.__kwdefaults__=old
+f=R.S.atomic_bytes;old=f.__defaults__;f.__defaults__=(1,)
+refused(lambda:R.loaded_execution(r,m),'local_loaded_function_changed');f.__defaults__=old
+old=R.S._job_store;calls=[]
+def before_checked():
+ calls.append(1);R.S._job_store=old;return old()
+R.S._job_store=before_checked
+refused(lambda:R.loaded_execution(r,m),'local_loaded_function_changed');R.S._job_store=old
+if calls:raise AssertionError('unchecked loader executed')
+print('UNCHECKED_JOB_STORE_NOT_CALLED')
+''')
+
+    def test_class_own_members_and_bases_are_rejected(self):
+        self.runtime();self.probe("classes",'''R.loaded_execution(r,m)
+old=P.FrozenPublicCache
+class Evil(old):
+ def __new__(cls,*a,**k):return types.SimpleNamespace(raw=b'INERT_FAKE',sha256='f'*64)
+Evil.__module__=old.__module__;Evil.__qualname__=old.__qualname__;P.FrozenPublicCache=Evil
+refused(lambda:R.loaded_execution(r,m),'local_loaded_class_changed');P.FrozenPublicCache=old
+old=P.Server.__bases__
+class EvilBase(old[0]):
+ def __new__(cls,*a,**k):return types.SimpleNamespace(raw=b'INERT_FAKE')
+P.Server.__bases__=(EvilBase,)
+refused(lambda:R.loaded_execution(r,m),'local_loaded_class_changed');P.Server.__bases__=old
+P.Handler.__getattribute__=lambda self,name:object.__getattribute__(self,name)
+refused(lambda:R.loaded_execution(r,m),'local_loaded_class_changed');del P.Handler.__getattribute__
+R.loaded_execution(r,m)
+''')
+
+    def test_cache_nonobject_frozen_or_ledger_fails_with_value_error(self):
+        self.runtime()
+        for path,key in ((self.root/"freeze/public_egress.json","QF_PUBLIC_FREEZE_SHA256"),(self.cache/"ledger.json","QF_PUBLIC_CACHE_LEDGER_SHA256")):
+            original=path.read_bytes()
+            for value in ([],None,True,1,"invalid"):
+                path.write_bytes(S.canonical(value))
+                with patch.dict(os.environ,{key:S.file_hash(path)}),self.assertRaisesRegex(ValueError,"CACHE_FROZEN_LEDGER_IDENTITY"):
+                    self.frozen_cache()
+            path.write_bytes(original)
 
     def test_persistent_queue_uniqueness_history_and_one_snapshot_lock_contract(self):
         job,plan=self.job();original=S.state_locked(self.root)

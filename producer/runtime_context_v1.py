@@ -428,6 +428,7 @@ def loaded_execution(root, runner):
     These checks alone do not authenticate a host or permit adoption.
     """
     import importlib
+    import builtins
     import contextlib
     import hashlib
     import stat
@@ -487,8 +488,7 @@ def loaded_execution(root, runner):
         raise ValueError("local_fixed_host_source_or_engine_pin")
     modules = {"producer/runtime_context_v1.py":self_module,"producer/__init__.py":sys.modules.get("producer"),"producer/supply_core.py":S,
         "producer/continuing_plan.py":C,"producer/historical_research_v1.py":H,"producer/input_versions.py":I,
-        "producer/throughput.py":T,"producer/semantic_ast_v1.py":Semantic,"producer/public_market_proxy_v1.py":Public,
-        "producer/closed_jobs_v1.py":S._job_store()}
+        "producer/throughput.py":T,"producer/semantic_ast_v1.py":Semantic,"producer/public_market_proxy_v1.py":Public}
     modules["runner/research_item.py"] = runner
     # Only S.lock is decorated in this fixed closure. Validate contextlib's
     # specific wrapper code and one original-function closure, never unwrap an
@@ -503,7 +503,8 @@ def loaded_execution(root, runner):
     if (contextlib.contextmanager.__code__ != decorator or contextlib.contextmanager.__code__.co_filename != str(stdpath)
             or contextlib.contextmanager.__globals__ is not contextlib.__dict__):
         raise ValueError("local_contextlib_code")
-    for relative,module in modules.items():
+    pending = list(modules.items())
+    for relative,module in pending:
         if not isinstance(module,types.ModuleType) or sys.modules.get(module.__name__) is not module:
             raise ValueError("local_actual_module_object")
         if relative != "runner/research_item.py":
@@ -522,7 +523,22 @@ def loaded_execution(root, runner):
                 or Path(module.__file__).resolve() != path.resolve()):
             raise ValueError("local_loaded_module_path_or_bytes")
         compiled = compile(source,str(path.resolve()),"exec",dont_inherit=True,optimize=sys.flags.optimize)
-        def check_body(namespace,nodes,parent):
+        parsed = ast.parse(source)
+        def literal_default(node):
+            # Only source literals and the existing literal constant defaults;
+            # never trust a mutated live global as the expected default.
+            if isinstance(node,ast.Name):
+                matches = [n.value for n in parsed.body if isinstance(n,ast.Assign)
+                    and len(n.targets)==1 and isinstance(n.targets[0],ast.Name) and n.targets[0].id==node.id]
+                if len(matches)!=1:raise ValueError("local_default_source_unknown")
+                node = matches[0]
+            if (isinstance(node,ast.BinOp) and isinstance(node.op,ast.Mult)
+                    and isinstance(node.left,ast.Constant) and type(node.left.value) is int
+                    and isinstance(node.right,ast.Constant) and type(node.right.value) is int):
+                return node.left.value*node.right.value
+            try:return ast.literal_eval(node)
+            except (ValueError,TypeError):raise ValueError("local_default_source_unknown")
+        def check_body(namespace,nodes,parent,qual=""):
             code = {c.co_name:c for c in parent.co_consts if isinstance(c,types.CodeType)}
             for node in nodes:
                 if isinstance(node,(ast.Assign,ast.AnnAssign)):
@@ -549,26 +565,50 @@ def loaded_execution(root, runner):
                             literal = dict(literal,**{op:() for op in operators})
                         if isinstance(target,ast.Name) and not same(getattr(namespace,target.id,None),literal):
                             raise ValueError("local_loaded_literal_changed")
-                value = getattr(namespace,node.name,None) if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)) else None
+                value = vars(namespace).get(node.name) if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)) else None
                 if isinstance(node,ast.ClassDef):
-                    if value is None:raise ValueError("local_loaded_class_changed")
-                    check_body(value,node.body,code[node.name])
+                    bases = []
+                    for base in node.bases:
+                        if not isinstance(base,ast.Name):raise ValueError("local_class_base_unknown")
+                        bases.append(module.__dict__.get(base.id,vars(builtins).get(base.id)))
+                    expected_bases = tuple(bases) or (object,)
+                    members = {n.name for n in node.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef))}
+                    for n in node.body:
+                        targets = n.targets if isinstance(n,ast.Assign) else [n.target] if isinstance(n,ast.AnnAssign) else []
+                        if any(not isinstance(t,ast.Name) for t in targets):raise ValueError("local_class_member_unknown")
+                        members.update(t.id for t in targets)
+                    generated = {"__module__","__qualname__","__doc__","__dict__","__weakref__","__firstlineno__","__static_attributes__"}
+                    if (type(value) is not type or value.__module__ != module.__name__ or value.__qualname__ != qual+node.name
+                            or len(value.__bases__)!=len(expected_bases) or any(a is not b for a,b in zip(value.__bases__,expected_bases))
+                            or set(vars(value))-generated != members):
+                        raise ValueError("local_loaded_class_changed")
+                    check_body(value,node.body,code[node.name],qual+node.name+".")
                 elif isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)):
                     if node.decorator_list:
                         if (len(node.decorator_list)!=1 or not isinstance(node.decorator_list[0],ast.Name)
                                 or node.decorator_list[0].id!="contextmanager" or relative!="producer/supply_core.py"
                                 or node.name!="lock" or S.contextmanager is not contextlib.contextmanager
-                                or getattr(value,"__code__",None)!=wrapper or value.__code__.co_filename!=str(stdpath)
-                                or value.__globals__ is not contextlib.__dict__ or len(value.__closure__ or ())!=1
-                                or value.__closure__[0].cell_contents is not getattr(value,"__wrapped__",None)
-                                or hasattr(value.__wrapped__,"__wrapped__")):
+                                or type(value) is not types.FunctionType or value.__code__!=wrapper or value.__code__.co_filename!=str(stdpath)
+                                or value.__globals__ is not contextlib.__dict__ or value.__defaults__ is not None or value.__kwdefaults__ is not None
+                                or len(value.__closure__ or ())!=1 or type(getattr(value,"__wrapped__",None)) is not types.FunctionType
+                                or value.__closure__[0].cell_contents is not value.__wrapped__ or hasattr(value.__wrapped__,"__wrapped__")):
                             raise ValueError("local_loaded_decorator_changed")
                         value = value.__wrapped__
-                    actual = getattr(value,"__code__",None)
+                    defaults = tuple(literal_default(n) for n in node.args.defaults) or None
+                    kwdefaults = {a.arg:literal_default(n) for a,n in zip(node.args.kwonlyargs,node.args.kw_defaults) if n is not None} or None
+                    actual = value.__code__ if type(value) is types.FunctionType else None
                     if (actual is None or actual.co_filename != str(path.resolve()) or actual != code.get(node.name)
-                            or getattr(value,"__globals__",None) is not module.__dict__):
+                            or value.__globals__ is not module.__dict__ or not same(value.__defaults__,defaults)
+                            or not same(value.__kwdefaults__,kwdefaults)
+                            or (actual.co_freevars == ("__class__",) and (not qual or len(value.__closure__ or ())!=1
+                                or value.__closure__[0].cell_contents is not namespace))
+                            or (actual.co_freevars != ("__class__",) and value.__closure__ is not None)):
                         raise ValueError("local_loaded_function_changed")
-        check_body(module,ast.parse(source).body,compiled)
+        check_body(module,parsed.body,compiled)
+        if relative == "producer/supply_core.py":
+            # The original loader's body/defaults are verified before its call.
+            store = S._job_store();modules["producer/closed_jobs_v1.py"] = store
+            pending.append(("producer/closed_jobs_v1.py",store))
     return {"source_commit":commit,"source_tag":tag,"manifest_sha256":manifest_sha,
             "engine_image":ENGINE_IMAGE,"loaded_files":{p:manifest["files"][p] for p in modules},
             "contextlib_source_sha256":hashlib.sha256(stdraw).hexdigest(),"pyc_policy":"PINNED_CACHED_FILE_ABSENT_REQUIRED"}

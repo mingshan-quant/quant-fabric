@@ -71,10 +71,12 @@ class FrozenPublicCache:
         if not re.fullmatch(r"[0-9a-f]{64}",str(freeze_sha256)) or hashlib.sha256(frozen_raw).hexdigest() != freeze_sha256:
             raise ValueError("CACHE_FROZEN_FILE_PIN")
         frozen = document(frozen_raw)
+        if type(frozen) is not dict:raise ValueError("CACHE_FROZEN_LEDGER_IDENTITY")
         ledger_raw = read_regular(directory/"ledger.json",50_000)
         if not re.fullmatch(r"[0-9a-f]{64}",str(ledger_sha256)) or hashlib.sha256(ledger_raw).hexdigest() != ledger_sha256:
             raise ValueError("CACHE_ORIGINAL_LEDGER_PIN")
         ledger = document(ledger_raw)
+        if type(ledger) is not dict:raise ValueError("CACHE_FROZEN_LEDGER_IDENTITY")
         pin = frozen.get("metadata_sha256")
         if (not re.fullmatch(r"[0-9a-f]{64}",str(pin)) or frozen.get("endpoint") != ENDPOINT
                 or not re.fullmatch(r"[0-9a-f]{64}",str(frozen.get("plan_id")))
