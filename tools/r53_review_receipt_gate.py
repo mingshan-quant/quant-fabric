@@ -3,18 +3,21 @@
 Only this checker, independently frozen and pinned by the caller, may extract
 Main's retained native read-only Claude stream. Never commit the full stream.
 """
-import argparse,datetime,hashlib,json,os,re,stat,subprocess,sys
+import argparse,ast,datetime,hashlib,json,os,re,stat,subprocess,sys
 from pathlib import Path,PurePosixPath
 
 SCHEMA='qf.r53.native-review-subject.v1'
 SCHEMA_V2='qf.r53.native-review-subject.v2'
 FORMAT_V2='full-after-git-unified-v2'
+TIER_POLICY='r55-tiers-a-v1'
+LEGACY_V2_EXTRACTOR='fceea0be10ed9e4b084a41103bc7dfa975fac04c62995e8452f23cbd2c296aaa'
 # Only this already trusted v1 extractor is retained, not a receipt-supplied pin.
 # Source: 9dc8de33b7e277fdf49ec00366102054e0084387, independently frozen.
 LEGACY_V1_EXTRACTOR='acacf9fda42dd9aa3562f3409d47cd3151ad9a3cf3767b9b8d27719137e48733'
 NAMES=('INPUT_SOURCES.json','process.json','native-init.json','native-result-meta.json','final.md','review-receipt.json')
 MODELS={'ordinary':('claude-sonnet-5-5','medium'),'high':('claude-opus-5-5','high')}
-REQUIRED_DEPENDENCIES={'AGENTS.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md','docs/ENTRY_SOURCE_INDEX.json'}
+REQUIRED_DEPENDENCIES={'AGENTS.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md'}
+LEGACY_REQUIRED_DEPENDENCIES=REQUIRED_DEPENDENCIES|{'docs/ENTRY_SOURCE_INDEX.json'}
 HIGH_EXACT={'AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md',
  'tools/validate_current_entry.py','tools/check_repository_budget.py','tools/build_engineering_delivery.py',
  'docs/HANDOFF.md','docs/OPERATING_BOUNDARIES.md','docs/CURRENT_STATE.md','docs/REBUILD.md','tests/test_pipeline_diagram.py'}
@@ -94,24 +97,26 @@ def risk_for(changed,requested,pointer_after=None,receipt_dir=None):
   and isinstance(after,dict)and after.get('mode')=='100644'and after.get('bytes')==len(pointer_after)and after.get('sha256')==sha(pointer_after))
  return'high'if requested=='high'or any((p in HIGH_EXACT or p.startswith(HIGH_PREFIX))and not(p==POINTER_PATH and pointer_ok)for p in changed)else'ordinary'
 def subject_format(m):
+ need('tier_policy'not in m or(m.get('tier_policy')==TIER_POLICY and m.get('schema')==SCHEMA_V2),'TIER_POLICY_OR_FORMAT')
  if m.get('schema')==SCHEMA:
   need('render_format'not in m,'MANIFEST_SCHEMA');return 'v1'
  need(m.get('schema')==SCHEMA_V2 and m.get('render_format')==FORMAT_V2,'MANIFEST_SCHEMA');return 'v2'
-def snapshot(repo,base,reviewed,directory,risk,dependencies=(),artifacts=None,render_format='v1'):
- need(render_format in ('v1','v2'),'RENDER_FORMAT')
+def snapshot(repo,base,reviewed,directory,risk,dependencies=(),artifacts=None,render_format='v1',review_tiers=False):
+ need(render_format in ('v1','v2'),'RENDER_FORMAT');need(type(review_tiers)is bool and(not review_tiers or render_format=='v2'),'REVIEW_TIERS_REQUIRE_V2')
  base=commit(repo,base);reviewed=commit(repo,reviewed);excluded=proof_paths(directory)
  git(repo,'merge-base','--is-ancestor',base,reviewed)
  a=tree(repo,base,excluded);b=tree(repo,reviewed,excluded);delta=changes(a,b)
- need(bool(delta),'EMPTY_SOURCE_REVIEW');dependencies=set(dependencies)|{p for p in REQUIRED_DEPENDENCIES if p in b};need(all(safe(p)and p in b for p in dependencies),'DEPENDENCY_NOT_IN_TRACKED_TREE')
+ need(bool(delta),'EMPTY_SOURCE_REVIEW');dependencies=set(dependencies)|{p for p in(REQUIRED_DEPENDENCIES if review_tiers else LEGACY_REQUIRED_DEPENDENCIES)if p in b};need(all(safe(p)and p in b for p in dependencies),'DEPENDENCY_NOT_IN_TRACKED_TREE')
  pointer_after=git(repo,'show','--no-textconv',reviewed+':'+POINTER_PATH)if POINTER_PATH in delta and delta[POINTER_PATH]['after']is not None else None
  out={'schema':SCHEMA if render_format=='v1'else SCHEMA_V2,'base_commit':base,'reviewed_commit':reviewed,'receipt_dir':directory,'risk':risk_for(delta,risk,pointer_after,directory),'base_tree':tree_pin(a),'source_tree':tree_pin(b),'changes':delta,'dependencies':{p:b[p]for p in sorted(set(dependencies))},'artifact_entries':artifacts or{},'scope':'all tracked files including unchanged configuration; exact six receipt files alone excluded'}
  if render_format=='v2':out['render_format']=FORMAT_V2
+ if review_tiers:out.update(tier_policy=TIER_POLICY,risk=max((risk,classify_changes(repo,base,reviewed,delta)['risk']),key=TIER_RANK.get))
  return out
 def check_source(repo,m,head):
  fmt=subject_format(m);excluded=proof_paths(m['receipt_dir']);head=commit(repo,head)
  need(commit(repo,'HEAD')==head,'CHECKED_OUT_HEAD_MISMATCH')
  git(repo,'merge-base','--is-ancestor',m['reviewed_commit'],head)
- wanted=snapshot(repo,m['base_commit'],m['reviewed_commit'],m['receipt_dir'],m['risk'],m['dependencies'],m['artifact_entries'],fmt)
+ wanted=snapshot(repo,m['base_commit'],m['reviewed_commit'],m['receipt_dir'],m['risk'],m['dependencies'],m['artifact_entries'],fmt,review_tiers=('tier_policy'in m))
  need(wanted==m,'SUBJECT_MANIFEST_MISMATCH')
  current=tree(repo,head,excluded);need(tree_pin(current)==m['source_tree'],'LATE_SOURCE_OR_CONFIG_MODIFICATION')
  need(changes(tree(repo,m['base_commit'],excluded),current)==m['changes'],'FULL_BASE_TO_HEAD_DIFF_MISMATCH')
@@ -290,6 +295,7 @@ def native(m,p,i,r,text,subject_sha):
  metadata_only(i);metadata_only(r);native_metadata(i,'init');native_metadata(r,'result')
  model,effort=MODELS[m['risk']]
  need(set(p)<=PROCESS_KEYS,'PROCESS_PRIVATE_OR_UNKNOWN_FIELD')
+ if 'tier_policy'in m:need(m.get('tier_policy')==TIER_POLICY and p.get('source_unchanged')is True and p.get('reviewed_commit')==m['reviewed_commit'],'TIERS_CAPTURE_SOURCE_BINDING')
  need(p.get('capture_kind')=='main-native-claude-readonly-stream-v1'and p.get('exit_code')==0,'NATIVE_PROCESS_RECEIPT')
  need(p.get('input_manifest_sha256')==subject_sha,'PROCESS_SUBJECT_BINDING')
  need(p.get('fast_mode_disabled')is True and p.get('api_fallback')is False and p.get('credential_copies')is False,'PROCESS_FAST_API_CREDENTIAL_POLICY')
@@ -356,8 +362,8 @@ def verify(repo,directory,expected,head='HEAD',artifact_root=None,expected_base=
  need(expected_base is not None and m['base_commit']==commit(repo,expected_base),'EXTERNAL_EXPECTED_BASE_REQUIRED_OR_MISMATCH')
  native(m,p,i,r,text,h);receipt=decode(proof['review-receipt.json'])
  wanted={'schema':'qf.r53.native-review-receipt.v1','subject_sha256':h,'files':{n:sha(proof[n])for n in NAMES if n!='review-receipt.json'},'extractor_sha256':expected,'review_only_not_deploy_permission':True}
- legacy=dict(wanted,extractor_sha256=LEGACY_V1_EXTRACTOR)
- need(receipt==wanted or(subject_format(m)=='v1'and receipt==legacy),'RECEIPT_FILE_BINDING_OR_EXTRACTOR_PIN');head=check_source(repo,m,head);artifact_check(m['artifact_entries'],artifact_root)
+ legacy=dict(wanted,extractor_sha256=LEGACY_V1_EXTRACTOR);legacy_v2=dict(wanted,extractor_sha256=LEGACY_V2_EXTRACTOR)
+ need(receipt==wanted or('tier_policy'not in m and((subject_format(m)=='v1'and receipt==legacy)or(subject_format(m)=='v2'and receipt==legacy_v2))),'RECEIPT_FILE_BINDING_OR_EXTRACTOR_PIN');head=check_source(repo,m,head);artifact_check(m['artifact_entries'],artifact_root)
  private_checked=False
  if private_prompt is not None or private_stream is not None or private_auth_status is not None:
   need(private_prompt is not None and private_stream is not None and private_auth_status is not None,'ALL_PRIVATE_INPUTS_REQUIRED')
@@ -387,21 +393,99 @@ def extract(repo,manifest,process,prompt,stream,dest,expected,auth_status=None):
  for n,b in data.items():write_new(d/n,b)
  receipt={'schema':'qf.r53.native-review-receipt.v1','subject_sha256':h,'files':{n:sha(b)for n,b in data.items()},'extractor_sha256':expected,'review_only_not_deploy_permission':True};write_new(d/'review-receipt.json',canon(receipt))
  return {'state':'EXTRACTED_NATIVE_FINAL_ONLY_FULL_STREAM_REMAINS_PRIVATE','subject_sha256':h,'output':str(d)}
+# A classifies actual deltas; it does not reuse candidates or load remote proof.
+TIER_RANK={'ci_only':0,'ordinary':1,'high':2}
+TIER_RULES={'AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md',
+ 'docs/HANDOFF.md','docs/OPERATING_BOUNDARIES.md','docs/REBUILD.md',
+ 'docs/CURRENT_STATE.md','docs/ENGINEERING_CORE.md','docs/VERSION_RELATIONSHIP.md','docs/HISTORY.md'}
+TIER_MEDIUM=('docs/rules/','docs/sop/','docs/ops/')
+TIER_MEDIUM_PY={'core/producer/historical_research_v1.py','core/producer/throughput.py',
+ 'core/dashboard/board.py','core/dashboard/view_contract.py',
+ 'tools/validate_current_entry.py','tools/check_repository_budget.py'}
+TIER_HIGH_TOOLS=('tools/r53_review_','tools/build_','tools/mini_launch','tools/root_')
+
+def legacy_pointer(raw):
+ value=decode(raw);need(type(value)is dict and set(value)=={'receipt_dir'}and type(value['receipt_dir'])is str,'LEGACY_POINTER_SCHEMA');proof_paths(value['receipt_dir'])
+ need(raw==canon(value),'CANONICAL_LEGACY_POINTER');return value['receipt_dir']
+
+def path_tier(path):
+ if path==POINTER_PATH:return 'ci_only'
+ name=PurePosixPath(path).name
+ if any(p in('.claude','.codex','.agents')for p in PurePosixPath(path).parts)or(name in('AGENTS.md','AGENTS.override.md','CLAUDE.md','CLAUDE.local.md','SKILL.md')and path not in('AGENTS.md','CLAUDE.md')):return 'high'
+ if re.fullmatch(r'(requirements|constraints).*\.txt',name,re.IGNORECASE)or name.endswith('.in'):return 'high'
+ if path in TIER_RULES or path in TIER_MEDIUM_PY or(path.startswith(TIER_MEDIUM)and path.endswith(('.md','.txt','.rst'))):return 'ordinary'
+ if path.startswith(('.github/','executor/','producer/','core/','adapters/','runtime/','deploy/','governance/'))or path.startswith(TIER_HIGH_TOOLS):return 'high'
+ if path.startswith(('docs/reviews/','docs/archive/','tests/fixtures/','tests/source_fixtures/')):return 'ci_only'
+ if path.endswith(('.md','.txt','.rst')):return 'ci_only'if path.startswith('docs/')or path in('README.md','README.txt','README.rst')else'ordinary'
+ if path in('tests/test_r53_review_receipt_gate.py','tests/test_r53_review_workflow.py','tests/test_r53_review_render_v2.py'):return 'high'
+ return 'high'
+
+def unused_python_deletion(repo,head,path,row):
+ # Conservative mechanical proof: only declaration-only modules, no consumers
+ # or dynamic module/file discovery in remaining executable Python. Unknown
+ # callers require a review; a PR cannot assert a no-consumer exemption.
+ if row['after']is not None or not path.endswith('.py')or row['before']['mode']!='100644':return False
+ try:
+  raw=git(repo,'show','--no-textconv',row['before']['git_blob']);nodes=ast.parse(raw).body
+  if any(not isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef))and not(isinstance(n,ast.Expr)and isinstance(n.value,ast.Constant)and isinstance(n.value.value,str))for n in nodes):return False
+  stem=Path(path).stem
+  if len(stem)<4:return False
+  names=git(repo,'ls-tree','-r','--name-only','-z',head).decode().split('\0')
+  for name in names:
+   if not name or name==path or name=='tools/r53_review_receipt_gate.py':continue
+   text=git(repo,'show','--no-textconv',head+':'+name).decode('utf-8')
+   if path in text or Path(path).name in text or re.search(r'(?<![A-Za-z0-9_])'+re.escape(stem)+r'(?![A-Za-z0-9_])',text):return False
+   if name.endswith('.py'):
+    if any(isinstance(n,(ast.Import,ast.ImportFrom,ast.Call,ast.Attribute))for n in ast.walk(ast.parse(text))):return False
+   elif not name.endswith(('.md','.txt','.rst','.json','.csv','.toml','.ini','.lock')):return False
+  return True
+ except(SyntaxError,UnicodeError):return False
+
+def classify_changes(repo,base,head,delta=None):
+ base=commit(repo,base);head=commit(repo,head)
+ if delta is None:delta=changes(tree(repo,base,set()),tree(repo,head,set()))
+ rows={}
+ for path,row in delta.items():
+  if path==POINTER_PATH and row['after']is not None:legacy_pointer(git(repo,'show','--no-textconv',head+':'+path))
+  tier='high'if path==POINTER_PATH and row['after']is None else path_tier(path)
+  if any(pin is not None and pin['mode']!='100644'for pin in row.values()):tier='high'
+  if tier=='ci_only'and row['after']is not None:
+   body=git(repo,'show','--no-textconv',head+':'+path)
+   try:body.decode('utf-8')
+   except UnicodeError:tier='high'
+   if b'\0'in body:tier='high'
+  if tier!='ci_only'and unused_python_deletion(repo,head,path,row):tier='ci_only'
+  rows[path]=tier
+ return {'risk':max(rows.values(),key=TIER_RANK.get)if rows else'ci_only','paths':rows,'ci_only_is_not_deployment_or_business_permission':True}
+
+def verify_tiers(repo,expected,head,expected_base,artifact_root=None):
+ self_pin(expected);need(expected_base is not None,'EXTERNAL_EXPECTED_BASE_REQUIRED');repo=Path(repo).resolve();head=commit(repo,head);base=commit(repo,expected_base)
+ need(commit(repo,'HEAD')==head,'CHECKED_OUT_HEAD_MISMATCH');git(repo,'merge-base','--is-ancestor',base,head)
+ flags=git(repo,'ls-files','-v','-z').split(b'\0');need(all(not x or(x[:1].isupper()and x[:1]!=b'S')for x in flags),'HIDDEN_INDEX_WORKTREE_FLAGS')
+ need(not git(repo,'diff','--no-ext-diff','--no-textconv','--name-only','HEAD','--').strip(),'DIRTY_TRACKED_SOURCE');need(not git(repo,'ls-files','--others','--exclude-standard','-z'),'UNTRACKED_SOURCE')
+ classification=classify_changes(repo,base,head)
+ if classification['risk']=='ci_only':
+  need(artifact_root is None,'CI_ONLY_NOT_ARTIFACT_ADOPTION');return dict(classification,state='CI_ONLY_VERIFIED',head=head,base=base,model=None,requested_effort=None,native_review_required=False)
+ directory=legacy_pointer(read(repo/POINTER_PATH,4096));result=verify(repo,directory,expected,head,artifact_root=artifact_root,expected_base=base)
+ need(result['model']in tuple(x[0]for x in MODELS.values()),'REVIEW_MODEL');actual='high'if result['model']==MODELS['high'][0]else'ordinary'
+ need(TIER_RANK[actual]>=TIER_RANK[classification['risk']],'CURRENT_TIER_REVIEW_TOO_LOW');return dict(result,current_classification=classification)
+
 def main():
- a=argparse.ArgumentParser();a.add_argument('mode',choices=['snapshot','render','extract','verify','verify-release']);a.add_argument('--repo',required=True);a.add_argument('--base');a.add_argument('--head',default='HEAD');a.add_argument('--receipt-dir');a.add_argument('--risk',choices=MODELS,default='ordinary');a.add_argument('--dependency',action='append',default=[]);a.add_argument('--manifest');a.add_argument('--process');a.add_argument('--prompt');a.add_argument('--stream');a.add_argument('--output');a.add_argument('--trusted-checker-sha256');a.add_argument('--artifact-root');a.add_argument('--artifact-index');a.add_argument('--expected-base');a.add_argument('--auth-status')
- a.add_argument('--render-format',choices=('v1','v2'))
+ a=argparse.ArgumentParser();a.add_argument('mode',choices=['snapshot','render','extract','verify','verify-release','verify-tiers']);a.add_argument('--repo',required=True);a.add_argument('--base');a.add_argument('--head',default='HEAD');a.add_argument('--receipt-dir');a.add_argument('--risk',choices=MODELS,default='ordinary');a.add_argument('--dependency',action='append',default=[]);a.add_argument('--manifest');a.add_argument('--process');a.add_argument('--prompt');a.add_argument('--stream');a.add_argument('--output');a.add_argument('--trusted-checker-sha256');a.add_argument('--artifact-root');a.add_argument('--artifact-index');a.add_argument('--expected-base');a.add_argument('--auth-status')
+ a.add_argument('--render-format',choices=('v1','v2'));a.add_argument('--review-tiers',action='store_true')
  x=a.parse_args()
  if x.mode=='snapshot':
-  need(x.base and x.receipt_dir and x.output,'SNAPSHOT_ARGS');arts=decode(read(x.artifact_index))if x.artifact_index else{};v=snapshot(x.repo,x.base,x.head,x.receipt_dir,x.risk,x.dependency,arts,x.render_format or 'v1');write_new(x.output,canon(v));print(sha(canon(v)));return
- need(x.render_format is None,'RENDER_FORMAT_SELECTED_BY_SUBJECT')
+  need(x.base and x.receipt_dir and x.output,'SNAPSHOT_ARGS');arts=decode(read(x.artifact_index))if x.artifact_index else{};v=snapshot(x.repo,x.base,x.head,x.receipt_dir,x.risk,x.dependency,arts,x.render_format or 'v1',review_tiers=x.review_tiers);write_new(x.output,canon(v));print(sha(canon(v)));return
+ need(x.render_format is None and not x.review_tiers,'RENDER_FORMAT_SELECTED_BY_SUBJECT')
  if x.mode=='render':
   need(x.manifest and x.output,'RENDER_ARGS');write_new(x.output,rendered_input(x.repo,decode(read(x.manifest))));return
  need(x.trusted_checker_sha256 is not None,'EXTERNAL_TRUST_PIN_REQUIRED')
- if x.mode=='extract':v=extract(x.repo,x.manifest,x.process,x.prompt,x.stream,x.output,x.trusted_checker_sha256,x.auth_status)
+ if x.mode=='verify-tiers':v=verify_tiers(x.repo,x.trusted_checker_sha256,x.head,x.expected_base,x.artifact_root)
+ elif x.mode=='extract':v=extract(x.repo,x.manifest,x.process,x.prompt,x.stream,x.output,x.trusted_checker_sha256,x.auth_status)
  else:
   if x.mode=='verify-release':need(x.prompt and x.stream and x.auth_status,'RELEASE_PRIVATE_INPUTS_REQUIRED')
   v=verify(x.repo,x.receipt_dir,x.trusted_checker_sha256,x.head,x.artifact_root,x.expected_base,x.prompt if x.mode=='verify-release'else None,x.stream if x.mode=='verify-release'else None,x.auth_status if x.mode=='verify-release'else None)
  print(json.dumps(v,sort_keys=True))
 if __name__=='__main__':
  try:main()
- except(Refused,OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError)as e:print(json.dumps({'state':'REFUSED','reason':str(e)}));sys.exit(2)
+ except(Refused,OSError,ValueError,KeyError,TypeError,RecursionError,MemoryError,subprocess.SubprocessError)as e:print(json.dumps({'state':'REFUSED','reason':str(e)}));sys.exit(2)
