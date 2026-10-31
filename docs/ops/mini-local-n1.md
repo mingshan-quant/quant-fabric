@@ -24,4 +24,4 @@ B1仅提供loaded/engine/frozen-job/cache-only readiness；原runner及CL逐字�
 
 B2再以这些固定API一次接原runner/Loop/CL派生pin、阶段隔离/原ZIP、计数恢复和后继。17项惰性prototype及226592B超限原件保历史，未作为B1执行证据。实际研究、S6耗尽、分析签包、raw/wire hash与单槽交接仍待，SOURCE_ONLY不作业务恢复。
 
-B1核实际canonical对象及S/C/H/I/T关系；同一次安全读取的字节核size/SHA/编译，普通函数直接核code/globals，仅S.lock允许已核stdlib contextlib的一层wrapper；逐type/value核literal及已审FIELDS固定初始化。pinned模块存在cached pyc即拒，Host须提供干净启动缓存，-B本身不保证此事。readiness从同state snapshot核唯一candidate、全部冻结fields及item/attempt/status，item不得撞其他历史job；reservation_only仅在调用方持有原core-write锁时使用，不自锁、不代claim。引擎输出仅metadata，镜像与真实listener身份仍须Host回证。
+B1核caller globals、canonical/package同一对象及所列S/C/H/I/T关系；不覆盖全部非literal/导入绑定、runner引用或双名store，须B2闭合。安全单读核size/SHA并编译；普通函数核code/globals，仅S.lock允许已核stdlib contextlib一层wrapper；literal逐type/value核对，FIELDS仅固定初始化。cached pyc存在即拒只是时点检查；Host须dont_write_bytecode、新空专用pycacheprefix和resolved路径，-B不代证明。readiness核同快照唯一candidate、冻结fields及item/attempt/status，item不撞其他历史job；reservation_only要求调用方持原core-write锁，不自锁、不代claim。guardrails二读、可变literal活性、分配高水位仍待B2；引擎仅metadata，镜像与listener待Host回证。
