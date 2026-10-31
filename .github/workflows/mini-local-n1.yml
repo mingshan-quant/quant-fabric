@@ -5,6 +5,7 @@ on:
       - 'core/**'
       - 'producer/closed_jobs_v1.py'
       - 'producer/runtime_context_v1.py'
+      - 'producer/public_market_proxy_v1.py'
       - 'producer/__init__.py'
       - 'docs/ops/**'
       - 'tests/test_r53_local_n1.py'
