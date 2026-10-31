@@ -138,6 +138,15 @@ def attach(app, project_root, *, research_result_capacity=False):
         research_result_capacity=(LEGACY_CAPACITY if research_result_capacity is False else research_result_capacity))
     app.state.research_result_capacity = (False if research_result_capacity is False else
         research_result_capacity.to_document() if research_result_capacity is not None else None)
+    feedback = None
+    app.state.research_feedback_status = 'DISABLED'
+    if os.environ.get('QF_RESEARCH_FEEDBACK_V1') == '1':
+        try:
+            from executor.read_delivery_v1 import open_delivery
+            feedback = open_delivery(store, project_root)
+            app.state.research_feedback_status = 'READY'
+        except (ContractError, OSError, ValueError, sqlite3.Error):
+            app.state.research_feedback_status = 'UNAVAILABLE_CHECK_FIXED_POLICY'
     # Deployment opt-in only after Main has independently checked the reader
     # inventory and adopted compatible archived-payload readers. Missing or
     # unknown policy leaves only the full-package branch backpressured.
@@ -269,6 +278,7 @@ def attach(app, project_root, *, research_result_capacity=False):
                     raise ValueError("consumer_read_path_boundary")
             index = attach_read_routes(app, store.db, artifact_files=artifacts, consumer_db=consumer_db,
                                engineering_root=engineering_root,
+                               read_scope_policy=feedback.owners if feedback is not None else None,
                                source_commit=os.environ.get("QF_RESEARCH_READ_SOURCE_COMMIT", ""))
             row = index["files"]["cross_contract_vectors_v1.json"]
             discovery["cross"] = {**row, "file": "cross_contract_vectors_v1.json",
@@ -278,6 +288,9 @@ def attach(app, project_root, *, research_result_capacity=False):
             # Keep an explicit unavailable state; do not log source contents,
             # exception arguments, environment values, or credentials.
             app.state.research_read_status = "UNAVAILABLE_CHECK_FIXED_RELEASE"
+    if feedback is not None:
+        from executor.read_delivery_v1 import attach_routes
+        attach_routes(app, feedback)
 
 
 def application():

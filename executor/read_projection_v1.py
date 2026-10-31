@@ -193,12 +193,17 @@ def _file_snapshot(path):
 
 
 class ReadProjection:
-    def __init__(self, intake_db, *, producer_id="local-01-qfthin", consumer_db=None, clock=None):
+    def __init__(self, intake_db, *, producer_id="local-01-qfthin", consumer_db=None, clock=None, read_owners=None):
         if type(producer_id) is not str or not IDENTIFIER.fullmatch(producer_id):
             raise ContractError("read_fixed_producer_scope")
         self.intake_db = Path(intake_db)
         self.consumer_db = Path(consumer_db) if consumer_db is not None else None
         self.producer_id = producer_id
+        self.read_owners = [producer_id] if read_owners is None else list(read_owners)
+        if (not 0 < len(self.read_owners) <= 4 or producer_id not in self.read_owners
+                or len(set(self.read_owners)) != len(self.read_owners)
+                or any(type(x) is not str or not IDENTIFIER.fullmatch(x) for x in self.read_owners)):
+            raise ContractError("read_fixed_owner_scope")
         self.clock = clock or (lambda: datetime.now(timezone.utc))
 
     def _envelope(self, raw, path, query=b"", method="GET"):
@@ -240,10 +245,11 @@ class ReadProjection:
         try:
             with _readonly(self.intake_db) as conn:
                 self._authenticate(conn, value)
+                marks = ','.join('?' for _ in self.read_owners)
                 packages = conn.execute("""SELECT digest,receipt,status,substr(reason,1,513),checks,manifest FROM packages
-                    WHERE producer=? AND length(checks)<=8192 AND length(manifest)<=8192
-                    ORDER BY rowid DESC LIMIT ?""", (self.producer_id, MAX_ROWS + 1)).fetchall()
-                total = conn.execute("SELECT COUNT(*) FROM packages WHERE producer=?", (self.producer_id,)).fetchone()[0]
+                    WHERE producer IN ("""+marks+""") AND length(checks)<=8192 AND length(manifest)<=8192
+                    ORDER BY rowid DESC LIMIT ?""", (*self.read_owners, MAX_ROWS + 1)).fetchall()
+                total = conn.execute("SELECT COUNT(*) FROM packages WHERE producer IN ("+marks+")", self.read_owners).fetchone()[0]
                 rows = []
                 for digest, receipt, status_, reason, checks, manifest in packages[:MAX_ROWS]:
                     if len(reason) > 512:
@@ -253,8 +259,8 @@ class ReadProjection:
                         "reason": reason, "checks": _fields(_json(checks), CHECK_FIELDS),
                         **_fields(m, {"strategy_class", "test", "generated_at", "expires_at"})})
                 events = conn.execute("""SELECT e.id,e.receipt,e.status,substr(e.at,1,128),substr(e.evidence,1,513) FROM events e
-                    JOIN packages p ON p.receipt=e.receipt WHERE p.producer=?
-                    ORDER BY e.id DESC LIMIT ?""", (self.producer_id, MAX_ROWS + 1)).fetchall()
+                    JOIN packages p ON p.receipt=e.receipt WHERE p.producer IN ("""+marks+""")
+                    ORDER BY e.id DESC LIMIT ?""", (*self.read_owners, MAX_ROWS + 1)).fetchall()
                 event_rows = [{"event_id": x[0], "receipt_id": x[1], "status": x[2],
                     "at": _source_time(x[3]), "evidence": x[4]} for x in events[:MAX_ROWS]]
                 if any(len(x["evidence"]) > 512 for x in event_rows):
@@ -475,16 +481,17 @@ class ReadProjection:
                 if missing:
                     with _readonly(self.intake_db) as intake:
                         marks = ",".join("?" for _ in missing)
+                        owners_marks = ','.join('?' for _ in self.read_owners)
                         for digest, manifest, status_ in intake.execute(f"""SELECT digest,manifest,status FROM packages
-                                WHERE producer=? AND digest IN ({marks}) AND length(manifest)<=8192""",
-                                (self.producer_id, *missing)):
+                                WHERE producer IN ({owners_marks}) AND digest IN ({marks}) AND length(manifest)<=8192""",
+                                (*self.read_owners, *missing)):
                             received[digest] = (_fields(_json(manifest), {"strategy_class"}).get("strategy_class"), status_)
                 prepared = []
                 for digest, rid, state, at, record in runs:
                     if digest not in received:
                         continue  # Never expose another producer's runtime.
                     r = _fields(_json(record), RUN_FIELDS)
-                    if (r.get("producer_id") != self.producer_id or r.get("run_id") != rid
+                    if (r.get("producer_id") not in self.read_owners or r.get("run_id") != rid
                             or r.get("package_sha256") != digest
                             or r.get("strategy_class") != received[digest][0]):
                         raise ContractError("read_run_binding")
@@ -601,7 +608,7 @@ class ReadProjection:
                 if len(records) != 1:
                     raise ContractError("read_account_current_run")
                 record = _json(records[0][0])
-                if any(record.get(k) != run.get(k) for k in ("run_id", "package_sha256", "strategy_class", "mode")) or record.get("producer_id") != self.producer_id:
+                if any(record.get(k) != run.get(k) for k in ("run_id", "package_sha256", "strategy_class", "mode")) or record.get("producer_id") not in self.read_owners:
                     raise ContractError("read_account_run_binding")
                 cfg = record.get("account_gate_scope")
                 if (type(cfg) is not dict or cfg.get("environment") != "TEST"
@@ -715,7 +722,8 @@ def engineering_receipts(directory, producer_id):
 
 
 def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
-                       producer_id="local-01-qfthin", consumer_db=None, engineering_root=None, clock=None):
+                       producer_id="local-01-qfthin", consumer_db=None, engineering_root=None, clock=None,
+                       read_scope_policy=None):
     """Main opts into its original app; freeze only exact approved artifact names.
 
     Artifact index is public metadata. File bytes require the same registered
@@ -735,6 +743,22 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
     if paths & set(app.openapi().get("paths", {})):
         raise RuntimeError("research_read_routes_already_present")
     projection = ReadProjection(intake_db, producer_id=producer_id, consumer_db=consumer_db, clock=clock)
+    scopes = {} if read_scope_policy is None else read_scope_policy
+    if type(scopes) is not dict:
+        raise ContractError('read_fixed_owner_scope')
+    for actor, owners in scopes.items():
+        ReadProjection(intake_db, producer_id=actor, read_owners=owners)
+    def selected(raw):
+        value = strict_json(raw, limit=4096)
+        if type(value) is not dict:
+            raise ContractError('read_auth_schema')
+        actor = value.get('producer_id')
+        if actor == producer_id and actor not in scopes:
+            return projection
+        if type(actor) is not str or actor not in scopes:
+            raise ContractError('read_auth_producer_scope')
+        return ReadProjection(intake_db, producer_id=actor, read_owners=scopes[actor],
+                              consumer_db=consumer_db, clock=clock)
     routes = APIRouter()
 
     async def guard(request, authenticate=True):
@@ -780,13 +804,13 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
             use_gzip = _explicit_gzip(request.scope['headers'])
         except ValueError:
             raise HTTPException(status_code=400, detail='read_accept_encoding') from None
-        result = safe(lambda: projection.snapshot(raw, gzip_transport=use_gzip))
+        result = safe(lambda: selected(raw).snapshot(raw, gzip_transport=use_gzip))
         if consumer_db is not None:
             # Same immutable attach-time source as the artifact index. This
             # binding alone is not proof of the loaded Root process/code.
             result["api_source_commit"] = source_commit
         if engineering_root is not None:
-            result["engineering_receipts"] = engineering_receipts(engineering_root, producer_id)
+            result["engineering_receipts"] = engineering_receipts(engineering_root, result['producer_id'])
         attach(result,None,use_gzip)
         body = _status_response_bytes(result)
         headers = {'Cache-Control': 'no-store', 'Vary': 'Accept-Encoding'}
@@ -815,7 +839,7 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
     def file_view(name):
         async def view(request: Request):
             raw = await guard(request)
-            safe(lambda: projection.authenticate(raw, urls[name]))
+            safe(lambda: selected(raw).authenticate(raw, urls[name]))
             data = frozen[name]
             return Response(data, media_type="application/octet-stream", headers={
                 "Cache-Control": "private, no-store", "ETag": '"' + sha256(data) + '"',

@@ -1,0 +1,296 @@
+"""Durable native feedback in the existing intake DB; no order authority or GC.
+
+Only the original observer may publish a reconciled snapshot. HTTP reads never
+invent events. Existing consumer schema and original native records stay intact.
+"""
+from datetime import datetime, timezone
+from decimal import Decimal
+import json, logging, os, re, sqlite3
+from pathlib import Path
+from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc, verify
+
+ACK_DOMAIN = 'qf.research.feedback.ack.v1'
+ACK_ACTOR = 'research-01'
+MAX_PAGE = 128
+MAX_EVENTS = 65536
+MAX_BYTES = 16_000_000
+MAX_SOURCE = 2_000_000
+MIN_UNACKED_DAYS = 7
+HEX = re.compile(r'[0-9a-f]{64}\Z')
+LOG = logging.getLogger(__name__)
+_WARNED = set()
+
+
+def need(ok, reason):
+    if not ok: raise ContractError(reason)
+
+
+def stamp(now): return now.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z')
+
+
+def native_bytes(value):
+    # Native SQLite rows legitimately contain NULL and finite floats. The
+    # restricted signing JSON subset must not reinterpret these original fields.
+    return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
+
+
+def native_document(raw,limit=4_100_000):
+    need(type(raw)is bytes and 0<len(raw)<=limit,'feedback_source_document_bound')
+    def pairs(items):
+        result={}
+        for key,value in items:
+            need(key not in result,'feedback_source_duplicate_key');result[key]=value
+        return result
+    value=json.loads(raw,object_pairs_hook=pairs,parse_constant=lambda _:need(False,'feedback_source_nonfinite'))
+    native_bytes(value)  # Reject overflow-to-infinity too.
+    return value
+
+
+def rounds(record, snapshot, control):
+    """The passed original collector snapshot, never a query-time execution."""
+    tables = {name: snapshot[name] for name in ('trades', 'orders')}
+    raw = native_bytes(tables)
+    need(0 < len(raw) <= MAX_SOURCE and snapshot.get('source') == 'native_freqtrade_sqlite_readonly'
+         and snapshot.get('snapshot_sha256') == sha256(raw)
+         and control.get('snapshot_sha256') == sha256(raw)
+         and control.get('reconciliation') == 'PASS'
+         and control.get('run_id') == record['run_id']
+         and control.get('package_sha256') == record['package_sha256']
+         and record.get('mode') == 'DRYRUN'
+         and record.get('account_gate_scope',{}).get('environment') == 'TEST'
+         and record.get('account_gate_scope',{}).get('live_enabled') is False,
+         'feedback_original_snapshot_binding')
+    result = []
+    def num(v):
+        n = Decimal(str(v or 0)); need(n.is_finite() and n >= 0, 'feedback_quantity'); return n
+    for trade in tables['trades']:
+        tid = trade['id']
+        need(type(tid) is int and 0 < tid <= 2**53-1 and trade['strategy'] == record['strategy_class']
+             and trade['pair'] in record['pairs'] and trade['is_open'] in (0, 1), 'feedback_trade_binding')
+        if trade['is_open']: continue
+        orders = [o for o in tables['orders'] if o['ft_trade_id'] == tid]
+        need(all(o['ft_pair'] == trade['pair'] and str(o['order_id']).startswith('dry_run_')
+                 for o in orders), 'feedback_order_binding')
+        side = 'sell' if trade.get('is_short') else 'buy'
+        entries = [o for o in orders if o['ft_order_side'] == side and num(o.get('filled')) > 0]
+        exits = [o for o in orders if o['ft_order_side'] != side and num(o.get('filled')) > 0]
+        if not entries or not exits: continue
+        entered, exited = sum((num(o['filled']) for o in entries), Decimal(0)), sum((num(o['filled']) for o in exits), Decimal(0))
+        need(abs(entered-exited) <= max(Decimal('0.00000001'), entered*Decimal('0.000001'))
+             and all(o['status'] in ('closed','canceled','expired') and not o.get('ft_is_open') for o in orders),
+             'feedback_closed_round_unresolved')
+        at = datetime.fromisoformat(str(trade['close_date']).replace('Z','+00:00'))
+        at = at.replace(tzinfo=timezone.utc) if at.tzinfo is None else at.astimezone(timezone.utc)
+        closed = stamp(at)
+        need(utc(closed) <= utc(control['observed_at']), 'feedback_future_close')
+        entries.sort(key=lambda o:(str(o['order_date']),str(o['order_id'])))
+        exits.sort(key=lambda o:(str(o['order_date']),str(o['order_id'])))
+        eid = 'round-'+sha256(canonical({'run_id':record['run_id'],'event_type':'ROUND_CLOSED','sequence':tid}))
+        result.append({'event_id':eid,'event_type':'ROUND_CLOSED','result_type':'ROUND_CLOSED',
+            'sequence':tid,'trade_id':tid,'run_id':record['run_id'],'package_sha256':record['package_sha256'],
+            'strategy_class':record['strategy_class'],'pair':trade['pair'],'mode':'DRYRUN',
+            'entry_order_id':str(entries[0]['order_id']),'exit_order_id':str(exits[-1]['order_id']),
+            'entry_order_ids':[str(o['order_id']) for o in entries],'exit_order_ids':[str(o['order_id']) for o in exits],
+            'closed_at':closed,'observed_at':control['observed_at'],'reconcile':'PASS',
+            'snapshot_sha256':sha256(raw),'qualification':'NOT_EVALUATED'})
+    return raw, result
+
+
+def stable(event):
+    return {k:v for k,v in event.items() if k not in ('observed_at','snapshot_sha256')}
+
+
+class Feedback:
+    """One finite intake ledger. No deletion path, including for ACKed events."""
+    def __init__(self, store, owners, *, clock=None, capacity=None):
+        self.store, self.owners = store, owners
+        self.clock = clock or (lambda:datetime.now(timezone.utc))
+        self.capacity = capacity
+        need(type(owners) is dict and 0 < len(owners) <= 16, 'feedback_root_policy')
+        for actor, source in owners.items():
+            need(type(actor)is str and re.fullmatch(r'[A-Za-z0-9_.-]{1,128}',actor) is not None and type(source) is list
+                 and actor in source and 0 < len(source) <= 4
+                 and all(type(x) is str and re.fullmatch(r'[A-Za-z0-9_.-]{1,128}',x) for x in source)
+                 and len(set(source)) == len(source), 'feedback_root_policy')
+        with self.connect() as c:
+            c.execute('BEGIN IMMEDIATE')
+            for sql in (
+                'CREATE TABLE IF NOT EXISTS research_feedback_sources_v1(digest TEXT PRIMARY KEY,body BLOB NOT NULL,created_at TEXT NOT NULL)',
+                'CREATE TABLE IF NOT EXISTS research_feedback_events_v1(seq INTEGER PRIMARY KEY AUTOINCREMENT,owner TEXT NOT NULL,source TEXT NOT NULL,run_id TEXT NOT NULL,event_id TEXT NOT NULL,payload BLOB NOT NULL,first_seen_at TEXT NOT NULL,UNIQUE(owner,source,run_id,event_id))',
+                'CREATE TABLE IF NOT EXISTS research_feedback_ack_v1(actor TEXT PRIMARY KEY,cursor INTEGER NOT NULL,updated_at TEXT NOT NULL,scope_sha256 TEXT NOT NULL)',
+                'CREATE TABLE IF NOT EXISTS research_feedback_ack_transports_v1(actor TEXT NOT NULL,nonce TEXT NOT NULL,digest TEXT NOT NULL,envelope BLOB NOT NULL,receipt BLOB NOT NULL,at TEXT NOT NULL,PRIMARY KEY(actor,nonce))',
+                'CREATE INDEX IF NOT EXISTS research_feedback_owner_seq_v1 ON research_feedback_events_v1(owner,seq)'):
+                c.execute(sql)
+            expected = {'research_feedback_sources_v1':['digest','body','created_at'],
+                'research_feedback_events_v1':['seq','owner','source','run_id','event_id','payload','first_seen_at'],
+                'research_feedback_ack_v1':['actor','cursor','updated_at','scope_sha256'],
+                'research_feedback_ack_transports_v1':['actor','nonce','digest','envelope','receipt','at']}
+            for table, fields in expected.items():
+                need([x[1] for x in c.execute('PRAGMA table_info('+table+')')] == fields, 'feedback_storage_schema')
+            for actor in owners:
+                previous=c.execute('SELECT scope_sha256 FROM research_feedback_ack_v1 WHERE actor=?',(actor,)).fetchone()
+                need(previous is None or previous[0]==self.scope_hash(actor),'feedback_scope_change_requires_explicit_migration')
+
+    def connect(self):
+        # A busy intake may delay feedback, never the original risk observer.
+        return self.store.connect(nonblocking=True)
+
+    def key(self, actor):
+        with self.connect()as c:
+            row=c.execute('SELECT pubkey FROM producers WHERE producer=?',(actor,)).fetchone()
+        need(row is not None,'producer_not_registered')
+        return row[0]
+
+    def scope(self, actor):
+        need(type(actor)is str and actor in self.owners, 'feedback_actor_not_authorized'); return self.owners[actor]
+
+    def scope_hash(self,actor):return sha256(canonical(sorted(self.scope(actor))))
+
+    def _usage(self, c, added=0, *, ack=False):
+        size = c.execute('SELECT COALESCE(SUM(length(body)),0) FROM research_feedback_sources_v1').fetchone()[0]
+        size += c.execute('SELECT COALESCE(SUM(length(payload)),0) FROM research_feedback_events_v1').fetchone()[0]
+        ack_size = c.execute('SELECT COALESCE(SUM(length(envelope)+length(receipt)),0) FROM research_feedback_ack_transports_v1').fetchone()[0]
+        count = c.execute('SELECT COUNT(*) FROM research_feedback_events_v1').fetchone()[0]
+        if size+ack_size+added >= MAX_BYTES*0.8 or count >= MAX_EVENTS*0.8:
+            LOG.warning('research_feedback_capacity_pressure bytes=%d events=%d',size+added,count)
+        # Reserved ACK space means a full event outbox cannot prevent a client
+        # from durably confirming already received events. No events are GCed.
+        need(size+(0 if ack else added) <= 12_000_000
+             and ack_size+(added if ack else 0) <= 4_000_000
+             and count <= MAX_EVENTS, 'feedback_capacity_reached')
+        # Counts all SQLite/index/WAL/backup allocated bytes under the adopted
+        # intake policy, instead of pretending the new tables consume no disk.
+        cap = self.capacity if self.capacity is not None else self.store.research_result_capacity
+        from executor.research_result_v1 import Capacity, physical_usage
+        if isinstance(cap, Capacity):
+            from executor.rejected_retention_v1 import retention_usage
+            retained=retention_usage(c)['total_retained_bytes']+added
+            if retained*100>=cap.full_retained_bytes*80:
+                LOG.warning('research_feedback_shared_retained_pressure bytes=%d',retained)
+            need(retained<=cap.full_retained_bytes,'feedback_shared_capacity_reached')
+            need(physical_usage(c,cap.backup_paths)+cap.write_reserve_bytes+2*added <= cap.physical_bytes,
+                 'feedback_physical_capacity_reached')
+
+    def publish(self, record, snapshot, control):
+        raw, events = rounds(record,snapshot,control)
+        if not events:
+            with self.connect() as c:self._retention_warning(c)
+            return {'persisted':0,'duplicates':0}
+        # Retain the complete original observer fields, not only a hash pointing
+        # at a later mutable native DB or gate. One document per new event batch.
+        raw = native_bytes({'snapshot':snapshot,'control':control,'record':record})
+        need(len(raw)<=4_100_000,'feedback_source_document_bound')
+        owner = record['producer_id']; self.key(owner)
+        now = stamp(self.clock()); digest = sha256(raw); added = duplicates = 0
+        with self.connect() as c:
+            c.execute('BEGIN IMMEDIATE')
+            source_new = c.execute('SELECT 1 FROM research_feedback_sources_v1 WHERE digest=?',(digest,)).fetchone() is None
+            pending=[]
+            for event in events:
+                old=c.execute('SELECT payload FROM research_feedback_events_v1 WHERE owner=? AND source=? AND run_id=? AND event_id=?',
+                    (owner,'native_round_v1',record['run_id'],event['event_id'])).fetchone()
+                if old:
+                    need(stable(json.loads(old[0])['event']) == stable(event),'feedback_event_identity_conflict'); duplicates+=1
+                else:
+                    body=canonical({'owner_producer_id':owner,'source':'native_round_v1','event':event,
+                        'source_ref':{'kind':'research_feedback_sources_v1','sha256':digest,'bytes':len(raw)},
+                        'original_record_sha256':sha256(canonical(record)), 'control_sha256':sha256(native_bytes(control))})
+                    need(len(body)<=16000,'feedback_event_byte_limit');pending.append((event,body))
+            if pending:
+                self._usage(c,(len(raw) if source_new else 0)+sum(len(b) for _,b in pending))
+                n=c.execute('SELECT COUNT(*) FROM research_feedback_events_v1').fetchone()[0]
+                need(n+len(pending)<=MAX_EVENTS,'feedback_capacity_reached')
+                c.execute('INSERT OR IGNORE INTO research_feedback_sources_v1 VALUES(?,?,?)',(digest,raw,now))
+                for event,body in pending:
+                    c.execute('INSERT INTO research_feedback_events_v1(owner,source,run_id,event_id,payload,first_seen_at) VALUES(?,?,?,?,?,?)',
+                        (owner,'native_round_v1',record['run_id'],event['event_id'],body,now));added+=1
+            self._retention_warning(c)
+        return {'persisted':added,'duplicates':duplicates,'source_sha256':digest}
+
+    def _retention_warning(self,c):
+        for actor in (ACK_ACTOR,) if ACK_ACTOR in self.owners else ():
+            ack=c.execute('SELECT cursor FROM research_feedback_ack_v1 WHERE actor=?',(actor,)).fetchone()
+            rows=self._rows(c,actor,ack[0] if ack else 0,1)
+            if not rows:continue
+            at=c.execute('SELECT first_seen_at FROM research_feedback_events_v1 WHERE seq=?',(rows[0][0],)).fetchone()[0]
+            age=(self.clock()-utc(at)).total_seconds();key=(actor,stamp(self.clock())[:13])
+            if age>=6*86400 and key not in _WARNED:
+                LOG.warning('research_feedback_unacked_retention_warning actor=%s age_seconds=%d',actor,age)
+                _WARNED.clear() if len(_WARNED)>=128 else None
+                _WARNED.add(key)
+
+    def _rows(self,c,actor,after,limit):
+        owners=self.scope(actor);marks=','.join('?' for _ in owners)
+        return c.execute('SELECT seq,payload FROM research_feedback_events_v1 WHERE owner IN ('+marks+') AND seq>? ORDER BY seq LIMIT ?',
+                         (*owners,after,limit)).fetchall()
+
+    def page(self, actor, after, limit):
+        need(type(after) is int and 0<=after<2**63 and type(limit) is int and 1<=limit<=MAX_PAGE,'feedback_cursor')
+        self.scope(actor)
+        with self.connect() as c:
+            c.execute('BEGIN'); rows=self._rows(c,actor,after,limit+1)
+            events=[]
+            for seq,raw in rows[:limit]:
+                item={'sequence':seq,'payload':json.loads(raw)}
+                if len(canonical(events+[item]))>40000:break
+                events.append(item)
+            need(not rows or events,'feedback_page_byte_limit')
+            ack=c.execute('SELECT cursor FROM research_feedback_ack_v1 WHERE actor=?',(actor,)).fetchone()
+            pending=self._rows(c,actor,ack[0] if ack else 0,1)
+            if pending:
+                first=c.execute('SELECT first_seen_at FROM research_feedback_events_v1 WHERE seq=?',(pending[0][0],)).fetchone()[0]
+                age=(self.clock()-utc(first)).total_seconds()
+                if age >= 6*86400:LOG.warning('research_feedback_unacked_retention_warning actor=%s age_seconds=%d',actor,age)
+        return {'schema_version':1,'producer_id':actor,'after_cursor':after,
+            'next_cursor':events[-1]['sequence'] if events else after,'events':events,
+            'has_more':len(rows)>len(events),'ack_cursor':ack[0] if ack else 0,
+            'ack_allowed':actor==ACK_ACTOR,
+            'unacknowledged_retention_days_at_least':MIN_UNACKED_DAYS,'deletion_enabled':False}
+
+    def ack(self, raw):
+        value=strict_json(raw,limit=16000)
+        fields={'schema_version','domain','producer_id','before_cursor','through_cursor','events',
+                'disposition_sha256','sent_at','nonce','signature'}
+        need(type(value)is dict and set(value)==fields and canonical(value)==raw
+             and type(value['schema_version'])is int and value['schema_version']==1 and value['domain']==ACK_DOMAIN,'feedback_ack_schema')
+        actor=value['producer_id'];self.scope(actor)
+        need(actor==ACK_ACTOR,'feedback_ack_legacy_actor_readonly')
+        verify(value,self.key(actor))
+        need(type(value['nonce'])is str and re.fullmatch('[0-9a-f]{32}',value['nonce'])is not None
+             and type(value['disposition_sha256'])is str and HEX.fullmatch(value['disposition_sha256'])is not None,'feedback_ack_identity')
+        before,through=value['before_cursor'],value['through_cursor'];events=value['events']
+        need(type(before)is int and type(through)is int and 0<=before<through<2**63
+             and type(events)is list and 1<=len(events)<=MAX_PAGE,'feedback_ack_cursor')
+        digest=sha256(canonical({k:v for k,v in value.items() if k!='signature'}));now=stamp(self.clock())
+        with self.connect() as c:
+            c.execute('BEGIN IMMEDIATE')
+            old=c.execute('SELECT digest,receipt FROM research_feedback_ack_transports_v1 WHERE actor=? AND nonce=?',(actor,value['nonce'])).fetchone()
+            if old:
+                need(old[0]==digest,'feedback_ack_nonce_replay');return json.loads(old[1])
+            need(0 <= (self.clock()-utc(value['sent_at'])).total_seconds() <= 300,'feedback_ack_time_window')
+            rows=self._rows(c,actor,before,len(events)+1)
+            expected=[{'sequence':seq,'event_id':json.loads(body)['event']['event_id']} for seq,body in rows[:len(events)]]
+            need(events==expected and through==rows[len(events)-1][0],'feedback_ack_not_exact_prefix')
+            row=c.execute('SELECT cursor FROM research_feedback_ack_v1 WHERE actor=?',(actor,)).fetchone();current=row[0] if row else 0
+            need(before<=current,'feedback_ack_out_of_order')
+            cursor=max(current,through)
+            receipt={'schema_version':1,'domain':ACK_DOMAIN,'producer_id':actor,'receipt_id':'feedback-ack-'+digest,
+                     'ack_cursor':cursor,'through_cursor':through,'received_at':now,'live':False,
+                     'scope_sha256':self.scope_hash(actor)}
+            body=canonical(receipt);self._usage(c,len(body)+len(raw),ack=True)
+            need(c.execute('SELECT COUNT(*) FROM research_feedback_ack_transports_v1').fetchone()[0]<8192,'feedback_ack_capacity_reached')
+            c.execute('INSERT INTO research_feedback_ack_v1 VALUES(?,?,?,?) ON CONFLICT(actor) DO UPDATE SET cursor=excluded.cursor,updated_at=excluded.updated_at',(actor,cursor,now,self.scope_hash(actor)))
+            c.execute('INSERT INTO research_feedback_ack_transports_v1 VALUES(?,?,?,?,?,?)',(actor,value['nonce'],digest,raw,body,now))
+        return receipt
+
+    def receipt(self,actor,owner,digest):
+        need(owner in self.scope(actor) and type(digest)is str and HEX.fullmatch(digest) is not None,'feedback_receipt_scope')
+        with self.connect() as c:
+            row=c.execute('SELECT receipt,result,first_received_at FROM research_results_v1 WHERE producer=? AND digest=?',(owner,digest)).fetchone()
+        if row is None:return None
+        result=json.loads(row[1]);need(sha256(canonical(result))==digest,'research_result_receipt_integrity')
+        from executor.research_result_v1 import _receipt
+        reply=_receipt(row[0],{'result_sha256':digest,'result':result},row[2],duplicate=True)
+        need(reply['receipt_id']=='research-result-'+sha256(canonical([owner,digest])),'research_result_receipt_integrity')
+        if owner!=actor:reply['origin_producer_id']=owner
+        return reply

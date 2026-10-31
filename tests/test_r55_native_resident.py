@@ -228,7 +228,7 @@ class NativeQueue(NativeFixture):
         with S.lock(self.root/'state/.core-loop.lock',wait=False):pass
         self.assert_originals()
 
-    def test_saved_unknown_transport_is_durably_held_before_signing(self):
+    def test_malformed_unknown_original_is_rejected_before_signing(self):
         policy={'schema_version':1,'enabled':True,'path':'/api/research/result','compatible_reader_commit':'a'*40,
             'authority_ref':'SYNTHETIC_TEST','capacity':{'schema_version':1,'results':8192,'transports':16384,
               'logical_bytes':16000000,'full_retained_bytes':64000000,'physical_bytes':128000000,
@@ -238,10 +238,14 @@ class NativeQueue(NativeFixture):
         path=self.root/'outbox/result-c.result-queued';S.atomic(path,row)
         raw=self.root/'outbox/result_transports/original.json';S.atomic(raw,{'result_sha256':'c'*64});before=raw.read_bytes()
         signer=Mock();signer.sign.side_effect=AssertionError('unknown result must not be re-signed')
-        with patch.object(Refresh,'refresh',return_value={}):
-            self.assertEqual(L.native_sidework(self.root,signer,lambda:None)['state'],'NO_DUE_RESULT_OUTBOX')
-        self.assertEqual(S.load(path)['status'],'NEEDS_REPAIR')
-        self.assertIn('INSPECT',S.load(path)['hold_reason']);self.assertEqual(raw.read_bytes(),before)
+        # This old inert row is deliberately not a signed transport: the new
+        # cursor contract refuses its malformed original before any key/network
+        # access. Valid unknown requests are covered by native transport tests.
+        with self.assertRaisesRegex(ValueError,'native_saved_transport_identity'):
+            L.native_sidework(self.root,signer,lambda:None)
+        self.assertEqual(S.load(path)['status'],'RETRY')
+        self.assertEqual(S.load(self.root/'state/native_transport_io.json')['state'],'UNKNOWN_RETAIN_ORIGINALS')
+        self.assertEqual(raw.read_bytes(),before)
         signer.sign.assert_not_called();self.assert_originals()
 
 

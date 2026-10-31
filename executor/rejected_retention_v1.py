@@ -149,6 +149,26 @@ def retention_usage(c):
         if len(saved) != size or sha256(saved) != h:
             raise ContractError("retention_backup_hash")
     result_usage = result_retained_usage(c)
+    # Optional feedback migration uses this same intake DB. Keep the old
+    # eleven-table return shape byte-for-byte when the migration is absent.
+    feedback = {}
+    tables = {r[0] for r in c.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
+    fields = {'research_feedback_sources_v1':('body',),'research_feedback_events_v1':('payload',),
+              'research_feedback_ack_transports_v1':('envelope','receipt')}
+    feedback_tables = set(fields) | {'research_feedback_ack_v1'}
+    if feedback_tables & tables:
+        if not feedback_tables <= tables:
+            raise ContractError('feedback_storage_schema')
+        total = 0
+        for table, blobs in fields.items():
+            for field in blobs:
+                n, bad = c.execute('SELECT COALESCE(SUM(length('+field+')),0),'
+                    'COALESCE(SUM(CASE WHEN typeof('+field+")!='blob' OR length("+field+")<=0 THEN 1 ELSE 0 END),0) FROM "+table).fetchone()
+                if bad or type(n) is not int or n < 0:
+                    raise ContractError('feedback_storage_integrity')
+                total += n
+        total += c.execute('SELECT COALESCE(SUM(length(actor)+length(updated_at)+length(scope_sha256)+8),0) FROM research_feedback_ack_v1').fetchone()[0]
+        feedback = {'feedback_retained_bytes':total}
     return {"active_packages": active_count, "active_archive_bytes": active_bytes,
             "recovery_packages": recovery_count, "recovery_archive_bytes": physical,
             "retired_archive_bytes": recovery_bytes,
@@ -156,7 +176,9 @@ def retention_usage(c):
             "total_package_identities": len(rows),
             "total_retained_archive_bytes": active_bytes + physical,
             **result_usage,
-            "total_retained_bytes": active_bytes + physical + result_usage['total_research_result_bytes']}
+            **feedback,
+            "total_retained_bytes": active_bytes + physical + result_usage['total_research_result_bytes']
+                + feedback.get('feedback_retained_bytes',0)}
 
 
 def _safe_path(path, *, directory=False):

@@ -623,6 +623,8 @@ def consume(root=ROOT, hub=None, replenish=S.replenish):
         metadata()
         # Phase 2: retry durable per-event intents; no wait breaks this traversal.
         for key, received in list(receptions.items()):
+            if received.get('origin') == 'SIGNED_CURSOR_TRANSPORT_V1':
+                continue  # Remote cursor dispositions never enter snapshot replay.
             row = received["event"]
             advance_cursor(state, row["run_id"])
             if key in blocked_legacy:
@@ -775,3 +777,212 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# Signed cursor transport is a separate source from the legacy latest snapshot.
+# It reuses the original keyed Store/lock, preserving all old maps and cursors.
+TRANSPORT_OWNERS = ('local-01-qfthin', 'research-01')
+TRANSPORT_EVENT_FIELDS = frozenset(('event_id','event_type','result_type','sequence','trade_id',
+    'run_id','package_sha256','strategy_class','pair','mode','entry_order_id','exit_order_id',
+    'entry_order_ids','exit_order_ids','closed_at','observed_at','reconcile','snapshot_sha256','qualification'))
+
+
+def _transport_state(root):
+    store = FeedbackStore(root)
+    state = S.load(Path(root)/'state/feedback_consumed.json', {'consumed':[]})
+    if state.get('_feedback_record_errors'):
+        raise ValueError('feedback_record_inspect_required')
+    transport = state.setdefault('transport', {})
+    if type(transport) is not dict:
+        raise ValueError('feedback_transport_metadata')
+    meta = transport.setdefault('signed_cursor_v1', {'schema_version':1,'actor':'research-01',
+        'handled_cursor':0,'fetch_cursor':0,'remote_ack_cursor':0,'pending_ack':None})
+    if (type(meta) is not dict or type(meta.get('schema_version')) is not int or meta['schema_version']!=1
+            or meta.get('actor')!='research-01' or any(type(meta.get(k)) is not int or not 0<=meta[k]<2**63
+            for k in ('handled_cursor','fetch_cursor','remote_ack_cursor'))
+            or meta['fetch_cursor']>meta['handled_cursor']):
+        raise ValueError('feedback_transport_cursor')
+    return store,state,meta
+
+
+def _transport_file(root, kind, raw):
+    root=Path(root);folder=root/'state/feedback_transport_v1'
+    for current in (folder,folder.parent):
+        if current.is_symlink():raise ValueError('feedback_transport_symlink')
+    folder.mkdir(parents=True,exist_ok=True)
+    files=list(folder.iterdir())
+    if len(files)>=MAX_SOURCE_DOCUMENTS or any(p.is_symlink()or not p.is_file()for p in files):
+        raise ValueError('feedback_transport_storage_bound')
+    target=folder/(kind+'-'+S.digest(raw)+'.json')
+    if len(raw)>MAX_SOURCE or sum(p.stat().st_size for p in files)+(0 if target.exists()else len(raw))>MAX_SOURCE_BYTES:
+        raise ValueError('feedback_transport_storage_bound')
+    S.exclusive(target,raw)
+    return {'path':str(target.relative_to(root)),'sha256':S.digest(raw),'bytes':len(raw),
+            'representation':'SIGNED_CURSOR_HTTP_BODY_AS_RECEIVED'}
+
+
+def _transport_read(root, ref):
+    if (type(ref) is not dict or type(ref.get('path')) is not str
+            or not re.fullmatch(r'state/feedback_transport_v1/(?:page|ack|receipt)-[0-9a-f]{64}\.json',ref['path'])):
+        raise ValueError('feedback_transport_reference')
+    path=Path(root)/ref['path']
+    if path.parent.is_symlink()or path.is_symlink()or not path.is_file()or path.stat().st_size!=ref.get('bytes')or path.stat().st_size>MAX_SOURCE:
+        raise ValueError('feedback_transport_reference')
+    raw=path.read_bytes()
+    if S.digest(raw)!=ref.get('sha256'):raise ValueError('feedback_transport_reference_hash')
+    return raw
+
+
+def transport_cursor(root):
+    with S.lock(Path(root)/'state/.core-feedback.lock'):
+        _,_,meta=_transport_state(root)
+        return dict(meta)
+
+
+def transport_rewind_ack(root, server_cursor):
+    """A restored Hub ACK is replayed from durable local records, never skipped."""
+    with S.lock(Path(root)/'state/.core-feedback.lock'):
+        store,state,meta=_transport_state(root)
+        if meta['pending_ack'] is not None:raise ValueError('feedback_ack_pending_before_rewind')
+        if type(server_cursor)is not int or not 0<=server_cursor<meta['remote_ack_cursor']:
+            raise ValueError('feedback_ack_rewind_scope')
+        meta.update(fetch_cursor=min(server_cursor,meta['handled_cursor']),remote_ack_cursor=server_cursor,
+            recovery='SERVER_ACK_ROLLBACK_REPLAY_DURABLE_KEYS',recovery_at=S.now())
+        store.commit_metadata(state)
+
+
+def validate_transport_page(doc, after, limit=64):
+    keys={'schema_version','producer_id','after_cursor','next_cursor','events','has_more',
+          'ack_cursor','ack_allowed','deletion_enabled','unacknowledged_retention_days_at_least'}
+    if (type(doc)is not dict or set(doc)!=keys or type(doc.get('schema_version'))is not int
+            or doc['schema_version']!=1 or doc.get('producer_id')!='research-01'
+            or type(doc.get('after_cursor'))is not int or doc['after_cursor']!=after
+            or type(doc.get('next_cursor'))is not int or not after<=doc['next_cursor']<2**63
+            or type(doc.get('ack_cursor'))is not int or not 0<=doc['ack_cursor']<2**63
+            or type(doc.get('has_more'))is not bool or doc.get('ack_allowed')is not True
+            or doc.get('deletion_enabled')is not False
+            or type(doc.get('unacknowledged_retention_days_at_least'))is not int
+            or doc['unacknowledged_retention_days_at_least']<7
+            or type(doc.get('events'))is not list or len(doc['events'])>limit):
+        raise ValueError('feedback_transport_page_schema')
+    previous=after
+    for entry in doc['events']:
+        if (type(entry)is not dict or set(entry)!={'sequence','payload'}
+                or type(entry['sequence'])is not int or not previous<entry['sequence']<2**63):
+            raise ValueError('feedback_transport_outer_sequence')
+        previous=entry['sequence'];payload=entry['payload']
+        if (type(payload)is not dict or set(payload)!={'owner_producer_id','source','event',
+                'source_ref','control_sha256','original_record_sha256'}
+                or payload['owner_producer_id']not in TRANSPORT_OWNERS or payload['source']!='native_round_v1'
+                or any(type(payload[k])is not str or not re.fullmatch('[0-9a-f]{64}',payload[k])
+                       for k in ('control_sha256','original_record_sha256'))):
+            raise ValueError('feedback_transport_payload')
+        ref=payload['source_ref'];event=payload['event']
+        if (type(ref)is not dict or set(ref)!={'kind','sha256','bytes'}
+                or ref['kind']!='research_feedback_sources_v1' or type(ref['bytes'])is not int
+                or not 0<ref['bytes']<=2**53-1 or type(ref['sha256'])is not str
+                or not re.fullmatch('[0-9a-f]{64}',ref['sha256'])
+                or type(event)is not dict or set(event)!=TRANSPORT_EVENT_FIELDS or current_result_error(event)):
+            raise ValueError('feedback_transport_original_event')
+    if doc['next_cursor']!=previous or not doc['events']and doc['has_more']:
+        raise ValueError('feedback_transport_no_progress')
+    return doc
+
+
+def receive_transport_page(root, raw, after, *, limit=64):
+    """Durable original page + one keyed disposition, then prepare a remote ACK.
+
+    NO_CHANGE records this v1 ROUND_CLOSED's lack of an economic instruction.
+    Fresh catalogue research remains independent and never earns fictitious G2.
+    """
+    import json
+    from feedback_state import _json
+    doc=validate_transport_page(_json(raw),after,limit)
+    with S.lock(Path(root)/'state/.core-feedback.lock'):
+        store,state,meta=_transport_state(root)
+        if meta['pending_ack']is not None:raise ValueError('feedback_ack_pending')
+        if meta['fetch_cursor']!=after:raise ValueError('feedback_transport_cursor_conflict')
+        ref=_transport_file(root,'page',raw)
+        identities=[];dispositions=[]
+        for entry in doc['events']:
+            payload=entry['payload'];row=payload['event']
+            scope=[payload['owner_producer_id'],payload['source'],row['run_id'],row['event_id']]
+            key='signed-cursor-'+S.digest(scope)
+            prior=state.setdefault('receptions',{}).get(key)
+            if prior is not None:
+                if (prior.get('payload_sha256')!=S.digest(payload)
+                        or prior.get('transport_sequence')!=entry['sequence']):
+                    raise ValueError('feedback_transport_identity_conflict')
+                decision=state.get('successor_followups',{}).get(key)
+                if type(decision)is not dict or decision.get('status')not in('NO_CHANGE','NO_ACTION_DIAGNOSTIC'):
+                    raise ValueError('feedback_transport_disposition_unresolved')
+            else:
+                diagnostic=_diagnostic_policy(root,row)
+                decision={'status':'NO_ACTION_DIAGNOSTIC'if diagnostic else'NO_CHANGE',
+                    'reason':diagnostic['reason']if diagnostic else'ROUND_CLOSED_V1_HAS_NO_ECONOMIC_RESEARCH_INSTRUCTION',
+                    'application':'NO_RESEARCH_CHANGE','G2_improvement':False,'disposed_at':S.now(),
+                    'scope_identity':scope,'event_id':row['event_id'],'run_id':row['run_id']}
+                record={'origin':'SIGNED_CURSOR_TRANSPORT_V1','scope_identity':scope,'event':row,
+                    'payload':payload,'payload_sha256':S.digest(payload),'transport_sequence':entry['sequence'],
+                    'source_ref':ref,'received_at':S.now(),'status':'DURABLY_DISPOSED','application':'NO_RESEARCH_CHANGE'}
+                store.prepare_ack(key,{'kind':'SIGNED_CURSOR_RECEPTION','record':record,'source':ref})
+                state['receptions'][key]=record
+                state.setdefault('successor_followups',{})[key]=decision
+                state.setdefault('result_events',{})[key]={'result':decision['status'],
+                    'scope_identity':scope,'G2_improvement':False,'disposed_at':decision['disposed_at']}
+                store.commit_key(state,key)
+            identities.append({'sequence':entry['sequence'],'event_id':row['event_id']})
+            dispositions.append({'key':key,'scope_identity':scope,'disposition':decision})
+        if identities:
+            meta.update(handled_cursor=max(meta['handled_cursor'],doc['next_cursor']),fetch_cursor=doc['next_cursor'],
+                pending_ack={'before_cursor':after,'through_cursor':doc['next_cursor'],'events':identities,
+                    'disposition_sha256':S.digest(dispositions),'page_ref':ref,'raw_ref':None})
+        meta.update(last_page_ref=ref,last_page_has_more=doc['has_more'],last_observed_server_ack=doc['ack_cursor'])
+        store.commit_metadata(state)
+        return {'events':len(identities),'has_more':doc['has_more'],'next_cursor':doc['next_cursor'],
+                'durable_disposition':'NO_CHANGE_OR_EXACT_DIAGNOSTIC','G2':False}
+
+
+def transport_ack_request(root, signer):
+    import os
+    import contract_v1 as C
+    with S.lock(Path(root)/'state/.core-feedback.lock'):
+        store,state,meta=_transport_state(root);pending=meta['pending_ack']
+        if pending is None:return None
+        if pending['raw_ref']is not None:return _transport_read(root,pending['raw_ref'])
+        body={'schema_version':1,'domain':'qf.research.feedback.ack.v1','producer_id':'research-01',
+            **{k:pending[k]for k in('before_cursor','through_cursor','events','disposition_sha256')},
+            'sent_at':datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),'nonce':os.urandom(16).hex()}
+        body['signature']=signer.sign(C.canonical_bytes(body)).hex();raw=C.canonical_bytes(body)
+        if len(raw)>16000:raise ValueError('feedback_ack_transport_bound')
+        pending['raw_ref']=_transport_file(root,'ack',raw)
+        store.commit_metadata(state)  # No network until the exact signed request is durable.
+        return raw
+
+
+def confirm_transport_ack(root, reply):
+    from feedback_state import _json
+    import contract_v1 as C
+    doc=_json(reply)
+    with S.lock(Path(root)/'state/.core-feedback.lock'):
+        store,state,meta=_transport_state(root);pending=meta['pending_ack']
+        if pending is None:raise ValueError('feedback_ack_not_pending')
+        request=_json(_transport_read(root,pending['raw_ref']));unsigned={k:v for k,v in request.items()if k!='signature'}
+        expected='feedback-ack-'+S.digest(C.canonical_bytes(unsigned))
+        keys={'schema_version','domain','producer_id','receipt_id','through_cursor','ack_cursor',
+              'scope_sha256','received_at','live'}
+        if (type(doc)is not dict or set(doc)!=keys or type(doc.get('schema_version'))is not int
+                or doc['schema_version']!=1 or doc['domain']!='qf.research.feedback.ack.v1'
+                or doc['producer_id']!='research-01'or doc['receipt_id']!=expected
+                or type(doc['through_cursor'])is not int or doc['through_cursor']!=pending['through_cursor']
+                or type(doc['ack_cursor'])is not int or not pending['through_cursor']<=doc['ack_cursor']<2**63
+                or doc['scope_sha256']!=S.digest(C.canonical_bytes(sorted(TRANSPORT_OWNERS)))
+                or doc['live']is not False or type(doc['received_at'])is not str
+                or not doc['received_at'].endswith('Z')):
+            raise ValueError('feedback_ack_receipt_identity')
+        datetime.fromisoformat(doc['received_at'].replace('Z','+00:00'))
+        ref=_transport_file(root,'receipt',reply)
+        meta.update(remote_ack_cursor=doc['ack_cursor'],pending_ack=None,last_ack_receipt_ref=ref,
+            last_ack_request_ref=pending['raw_ref'],last_ack_at=S.now())
+        store.commit_metadata(state)
+        return doc
