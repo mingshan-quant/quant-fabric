@@ -65,12 +65,13 @@ def _decode_gzip(wire):
     return bytes(decoded)
 
 
-def refresh(root=ROOT, *, accept_gzip=False):
+def refresh(root=ROOT, *, accept_gzip=False, signer=None, opener_factory=None):
     if type(accept_gzip) is not bool:
         raise ValueError('status_transport_option')
     from cryptography.hazmat.primitives import serialization
     root = Path(root)
-    priv = serialization.load_pem_private_key((root / "handoff/keys/producer_ed25519.pem").read_bytes(), password=None)
+    priv = signer if signer is not None else serialization.load_pem_private_key(
+        (root / "handoff/keys/producer_ed25519.pem").read_bytes(), password=None)
     producer = S.load(root / "handoff/HANDOFF.json")["producer_id"]
     env = {"schema_version": 1, "domain": "qf.research.read.v1", "method": "GET",
            "path": "/api/research/status", "query": "", "producer_id": producer,
@@ -81,7 +82,7 @@ def refresh(root=ROOT, *, accept_gzip=False):
     if accept_gzip:
         headers['Accept-Encoding'] = 'gzip'
     req = urllib.request.Request(HUB + env["path"], method="GET", headers=headers)
-    with opener().open(req, timeout=20) as response:
+    with (opener_factory or opener)().open(req, timeout=20) as response:
         wire = response.read(MAX_RESPONSE + 1)
         if response.status != 200 or len(wire) > MAX_RESPONSE:
             raise ValueError("status_or_size")

@@ -26,6 +26,34 @@ SOURCE_PINS = {
     "runner/download_data.ps1": "909cb785d9767afccec53078877e8115ef061771dae16945fef1be305a9aee55",
     "config/qfthin_dl.json": "a9b59e5e7bb93b1485ec51b76858db9c52a743b8054937fb550a3cdfe54bdf13",
 }
+NATIVE_PROFILE = {"mode": "TEST", "live": False, "engine": "2026.10",
+                  "platform": "linux/arm64",
+                  "manifest_digest": "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c",
+                  "pairs": ["BTC/USDT:USDT"], "timeframe": "1h"}
+
+
+def native_plan(plan):
+    if type(plan) is not dict or type(plan.get("identity")) is not dict:
+        return False
+    profile = plan["identity"].get("native_profile")
+    if profile is None:
+        return False
+    if S.canonical(profile) != S.canonical(NATIVE_PROFILE):
+        raise ValueError("native_input_profile")
+    return True
+
+
+def stage_path(root, plan):
+    prefix = "state/native_input_staging/" if native_plan(plan) else "data/input_staging/"
+    return safe(root, prefix + plan["execution_id"])
+
+
+def version_path(root, version, *, native=False):
+    return safe(root, ("state/native_input_versions/" if native else "data/input_versions/") + version)
+
+
+def input_names(plan):
+    return S.DATA_NAMES if native_plan(plan) else NAMES
 
 
 def day(value):
@@ -49,14 +77,17 @@ def safe(root, rel):
 def managed_bytes(root):
     """Physical new download files, including incomplete attempts; never reset."""
     total = 0
-    for rel in ("data/futures", "data/input_versions", "data/input_staging"):
+    for rel in ("data/futures", "data/input_versions", "data/input_staging",
+                "state/native_input_versions", "state/native_input_staging"):
         directory = safe(root, rel)
         if not directory.exists():
             continue
         for path in directory.rglob("*"):
             if path.is_symlink():
                 raise ValueError("input_symlink")
-            if path.is_file() and path.name in NAMES:
+            if path.is_file() and rel.startswith("state/native_input_"):
+                total += path.stat().st_size
+            elif path.is_file() and path.name in NAMES:
                 total += path.stat().st_size
             elif path.is_file() and path.suffix == ".json" and path.name not in ("MANIFEST.json", "config.json", "rules.json"):
                 # An unknown data object is not a free unaccounted allowance.
@@ -85,10 +116,13 @@ def resolve(root, job=None):
                 "data_sha256": S.data_identity(root, rules), "input_version": None}
     if type(version) is not str or not re.fullmatch(r"[0-9a-f]{64}", version):
         raise ValueError("input_version_identity")
-    base = safe(root, "data/input_versions/" + version)
+    native_base = safe(root, "state/native_input_versions/" + version)
+    base = native_base if native_base.exists() else safe(root, "data/input_versions/" + version)
     manifest = S.load(base / "MANIFEST.json")
     if not manifest or manifest.get("version") != version or S.digest(manifest.get("identity")) != version:
         raise ValueError("input_manifest_identity")
+    if base == native_base and not native_plan(manifest):
+        raise ValueError("native_input_profile")
     config = base / "config.json"
     if S.file_hash(config) != manifest["config_sha256"] or S.file_hash(base / "rules.json") != manifest["rules_file_sha256"]:
         raise ValueError("input_config_or_rules_changed")
@@ -211,6 +245,42 @@ def current(root):
     return resolve(root, {"input_version": version}) if version else None
 
 
+def make_native_plan(root, at=None, attempt=1):
+    """Same calendar-only S6 frontier; no Windows launcher or outcome access."""
+    root = Path(root)
+    at = at or datetime.now(timezone.utc)
+    if at.tzinfo is None or type(attempt) is not int or not 1 <= attempt <= 9999:
+        raise ValueError("native_input_plan_arguments")
+    old = current(root)
+    if old is None:
+        raise ValueError("native_previous_frozen_input_required")
+    start = day(old["manifest"]["identity"]["timerange"].split("-")[1])
+    end = at.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    if end-start < timedelta(days=2):
+        return {"ready": False, "reason": "WAIT_TWO_UNUSED_CLOSED_UTC_DAYS",
+                "next_check_utc": (start+timedelta(days=2)).isoformat()}
+    if end-start > timedelta(days=29) or start-timedelta(days=2) <= day(
+            old["rules"]["ranges"]["out_of_sample_reserved"].split("-")[1]):
+        raise ValueError("native_input_window_scope")
+    cfg = old["config"]
+    if (cfg.get("dry_run") is not True or cfg.get("trading_mode") != "futures"
+            or cfg.get("timeframe") != "1h" or cfg.get("margin_mode") != "isolated"
+            or cfg.get("exchange", {}).get("name") != "binance"
+            or cfg.get("exchange", {}).get("pair_whitelist") != ["BTC/USDT:USDT"]):
+        raise ValueError("native_input_config_scope")
+    base = old["config_path"].parent
+    sources = {str((base/n).relative_to(root)): S.file_hash(base/n)
+               for n in ("config.json", "rules.json", "MANIFEST.json")}
+    identity = {"scope": SCOPE, "native_profile": json.loads(S.canonical(NATIVE_PROFILE)),
+                "timerange": start.strftime("%Y%m%d")+"-"+end.strftime("%Y%m%d"),
+                "preheat_days": 2, "previous_input_version": old["input_version"],
+                "sources": sources}
+    plan_id = S.digest(identity)
+    return {"ready": True, "identity": identity, "plan_id": plan_id,
+            "execution_id": plan_id+"-%04d" % attempt, "attempt": attempt,
+            "download_timerange": (start-timedelta(days=2)).strftime("%Y%m%d")+"-"+end.strftime("%Y%m%d")}
+
+
 def make_plan(root, at=None, attempt=1):
     at = at or datetime.now(timezone.utc)
     if at.tzinfo is None:
@@ -275,6 +345,24 @@ def validate_data(path, name, plan):
 
 
 def _adopt(root, plan, version):
+    if native_plan(plan):
+        root=Path(root)
+        with S.lock(root/"state/.core-write.lock"):
+            state=S.state_locked(root);old=state.get("input_version_current")
+            if old==version:
+                return version
+            if old!=plan["identity"]["previous_input_version"]:
+                raise ValueError("input_publish_cursor_conflict")
+            before=safe(root,"records/native-input-adoption/"+plan["plan_id"]+"/continuation.before.json")
+            if not before.exists():
+                S.exclusive(before,safe(root,"state/continuation.json").read_bytes())
+            elif S.load(before).get("input_version_current")!=old:
+                raise ValueError("native_input_preimage_conflict")
+            state.update(input_version_current=version,input_update={"state":"PUBLISHED","version":version,
+                "plan_id":plan["plan_id"],"timerange":plan["identity"]["timerange"],"published_at":S.now(),
+                "new_download_bytes":managed_bytes(root),"download_limit_bytes":DOWNLOAD_LIMIT})
+            S.save_state(root,state)
+            return version
     old = S.load(Path(root)/"state/continuation.json", {}).get("input_version_current")
     if old not in (plan["identity"]["previous_input_version"], version):
         raise ValueError("input_publish_cursor_conflict")
@@ -291,28 +379,31 @@ def publish(root, plan, receipt):
         raise ValueError("download_not_successful")
     if receipt.get("plan_id") != plan["plan_id"] or receipt.get("execution_id") != plan["execution_id"]:
         raise ValueError("download_receipt_identity")
+    native = native_plan(plan)
+    if native and receipt.get("engine_version") != "2026.10":
+        raise ValueError("native_download_engine_identity")
     intent_path = safe(root, "state/input_download/"+plan["plan_id"]+".publish.json")
     intent = S.load(intent_path)
     if intent:
-        destination = safe(root, "data/input_versions/"+intent["version"])
+        destination = version_path(root, intent["version"], native=native)
         if destination.exists():
             if S.file_hash(destination/"MANIFEST.json") != intent["manifest_sha256"]:
                 raise ValueError("input_publish_conflict")
             resolve(root, {"input_version": intent["version"]})
             return _adopt(root, plan, intent["version"])
-    stage = safe(root, "data/input_staging/" + plan["execution_id"])
+    stage = stage_path(root, plan)
     if managed_bytes(root) > DOWNLOAD_LIMIT:
         raise ValueError("download_new_data_limit")
     # Never adopt a changed old config/rule while a request was in progress.
     for rel, digest in plan["identity"]["sources"].items():
         if S.file_hash(safe(root, rel)) != digest:
             raise ValueError("download_source_changed")
-    files = {name: validate_data(stage / "futures" / name, name, plan) for name in NAMES}
+    files = {name: validate_data(stage / "futures" / name, name, plan) for name in input_names(plan)}
     identity = dict(plan["identity"], files=files)
     snapshot = receipt.get("closed_snapshot")
     if snapshot is not None:
         raw_files = snapshot.get("files", {})
-        if set(raw_files) != set(NAMES) or snapshot.get("timerange") != plan["download_timerange"]:
+        if set(raw_files) != set(input_names(plan)) or snapshot.get("timerange") != plan["download_timerange"]:
             raise ValueError("input_snapshot_identity")
         for name, entry in raw_files.items():
             if entry.get("raw_relative_path") != "raw/futures/"+name:
@@ -323,13 +414,17 @@ def publish(root, plan, receipt):
                 raise ValueError("input_snapshot_identity")
         identity["download_raw"] = raw_files
     version = S.digest(identity)
-    destination = safe(root, "data/input_versions/" + version)
-    cfg = S.load(root / "config/qfthin_bt.json")
+    destination = version_path(root, version, native=native)
+    prior = resolve(root, {"input_version": plan["identity"]["previous_input_version"]}) if native else None
+    cfg = json.loads(S.canonical(prior["config"])) if native else S.load(root / "config/qfthin_bt.json")
     cfg["datadir"] = str(destination)
-    rules = S.load(root / "freeze/rules.json")
+    rules = json.loads(S.canonical(prior["rules"])) if native else S.load(root / "freeze/rules.json")
+    if native:
+        rules["engine"]["version_expected"] = "2026.10"
     rules["ranges"]["in_sample"] = identity["timerange"]
     rules["new_input_scope"] = {"scope": SCOPE, "old_oos_not_reused": True,
-                              "new_oos_validation": "NOT_DECLARED", "parameters_from": "unchanged_B1_B9"}
+                              "new_oos_validation": "NOT_DECLARED", "parameters_from":
+                              "PREDECLARED_CLOSE_RETURN_24H_LONG_1X" if native else "unchanged_B1_B9"}
     config_bytes, rules_bytes = S.canonical(cfg)+b"\n", S.canonical(rules)+b"\n"
     manifest = {"version": version, "identity": identity, "download_receipt": receipt,
                 "config_sha256": S.digest(config_bytes), "rules_file_sha256": S.digest(rules_bytes)}
@@ -348,6 +443,10 @@ def publish(root, plan, receipt):
 
 
 def seed_stage(root, plan):
+    if native_plan(plan):
+        # The native branch has an explicit fixed download, not the old
+        # Windows source/seed contract. No missing candle is fabricated.
+        return {"state": "NATIVE_FIXED_CLOSED_WINDOW", "phases": ["append"], "files": {}}
     """Reuse verified local bytes without changing the original or any old version."""
     previous = plan["identity"]["previous_input_version"]
     if previous:
@@ -396,12 +495,15 @@ def seed_stage(root, plan):
 
 
 def command(root, plan, python, phase="append"):
-    stage = safe(root, "data/input_staging/" + plan["execution_id"])
+    stage = stage_path(root, plan)
     if phase not in ("prepend", "append"):
         raise ValueError("download_phase")
-    argv = [python, "-u", "-m", "freqtrade", "download-data", "--config", str(Path(root)/"config/qfthin_dl.json"),
-            "--datadir", str(stage), "--userdir", str(Path(root)/"user_data"),
-            "--pairs", "BTC/USDT:USDT", "ETH/USDT:USDT", "BNB/USDT:USDT", "--timeframes", "1h",
+    config = stage / "download.config.json" if native_plan(plan) else Path(root)/"config/qfthin_dl.json"
+    pairs = ["BTC/USDT:USDT"] if native_plan(plan) else ["BTC/USDT:USDT", "ETH/USDT:USDT", "BNB/USDT:USDT"]
+    userdir = stage/"user_data" if native_plan(plan) else Path(root)/"user_data"
+    argv = [python, "-u", "-m", "freqtrade", "download-data", "--config", str(config),
+            "--datadir", str(stage), "--userdir", str(userdir),
+            "--pairs", *pairs, "--timeframes", "1h",
             "--candle-types", "futures", "mark", "funding_rate", "--timerange", plan["download_timerange"],
             "--data-format-ohlcv", "json", "--no-parallel-download"]
     return argv + (["--prepend"] if phase == "prepend" else [])
@@ -413,11 +515,11 @@ def freeze_closed_snapshot(root, plan):
     Freqtrade 2026.9 until_ms bounds request starts, not the final response rows.
     Raw and selected bytes remain accounted; missing/invalid data is never filled.
     """
-    stage = safe(root, "data/input_staging/"+plan["execution_id"])
+    stage = stage_path(root, plan)
     left, right = map(day, plan["download_timerange"].split("-"))
     left, right = int(left.timestamp()*1000), int(right.timestamp()*1000)
     chosen, metadata, additional = {}, {}, 0
-    for name in NAMES:
+    for name in input_names(plan):
         original = safe(root, str((stage/"raw/futures"/name).relative_to(root)))
         current = safe(root, str((stage/"futures"/name).relative_to(root)))
         source = original if original.exists() else current
@@ -448,6 +550,12 @@ def freeze_closed_snapshot(root, plan):
                           "raw_sha256":S.digest(raw),"raw_rows":len(rows),
                           "selected_bytes":len(chosen[name]),"selected_sha256":S.digest(chosen[name]),
                           "selected_rows":len(selected),"excluded_rows":len(rows)-len(selected)}
+        if native_plan(plan):
+            metadata[name]["projection"] = {"kind": "PREDECLARED_UTC_HALF_OPEN_INTERVAL",
+                "left_utc_ms": left, "right_utc_ms_exclusive": right,
+                "excluded_before": sum(row[0] < left for row in rows),
+                "excluded_after": sum(row[0] >= right for row in rows),
+                "missing_or_duplicate_selected_rows": False, "filled_rows": 0}
     if managed_bytes(root)+additional > DOWNLOAD_LIMIT:
         raise ValueError("download_new_data_limit")
     for name, selected in chosen.items():
@@ -489,30 +597,45 @@ def child(root, plan, python):
     receipt_path = safe(root, "state/input_download/" + plan["execution_id"] + ".receipt.json")
     if receipt_path.exists():
         raise ValueError("download_receipt_already_exists")
-    stage = safe(root, "data/input_staging/" + plan["execution_id"])
+    stage = stage_path(root, plan)
     stage.mkdir(parents=True, exist_ok=False)
+    if native_plan(plan):
+        old = resolve(root, {"input_version": plan["identity"]["previous_input_version"]})
+        cfg = json.loads(S.canonical(old["config"]))
+        # Only this public download copy uses the official endpoint. Research
+        # keeps its original frozen-cache transport and economic settings.
+        cfg["exchange"].get("ccxt_config", {}).pop("urls", None)
+        cfg.update(datadir=str(stage), user_data_dir=str(stage/"user_data"),
+                   db_url="sqlite://", strategy_path=str(stage/"strategies"))
+        S.exclusive(stage/"download.config.json", S.canonical(cfg)+b"\n")
     process = psutil.Process()
     receipt = {"status": "STARTING", "plan_id": plan["plan_id"], "execution_id": plan["execution_id"],
                "attempt": plan["attempt"], "pid": process.pid,
                "born": process.create_time(), "started_at": S.now(), "resource_stop": None}
     S.atomic(receipt_path, receipt)
     wall, proc, target, code, settled = time.monotonic(), None, None, 1, True
+    native_logs=[]
     try:
         check = subprocess.run([python, "-c", "import freqtrade; print(freqtrade.__version__)"],
                                capture_output=True, text=True, timeout=20, check=False)
-        if check.returncode != 0 or check.stdout.strip() != "2026.9":
+        expected_engine = "2026.10" if native_plan(plan) else "2026.9"
+        if check.returncode != 0 or check.stdout.strip() != expected_engine:
             code = 13
             receipt["resource_stop"] = "engine_version_mismatch"
         else:
-            receipt["engine_version"] = "2026.9"
+            receipt["engine_version"] = expected_engine
             env = dict(os.environ, TMP=str(root/"tmp"), TEMP=str(root/"tmp"), PYTHONPYCACHEPREFIX=str(root/"tmp/pycache"))
             seed = seed_stage(root, plan)
             receipt.update(seed=seed, phases=[])
             S.atomic(receipt_path, receipt)
             code = 0
             for phase in seed["phases"]:
+                stdout=stderr=subprocess.DEVNULL
+                if native_plan(plan):
+                    stdout=(stage/("download-"+phase+".stdout.txt")).open("xb",buffering=0);native_logs.append(stdout)
+                    stderr=(stage/("download-"+phase+".stderr.txt")).open("xb",buffering=0);native_logs.append(stderr)
                 proc = subprocess.Popen(command(root, plan, python, phase), cwd=root, env=env,
-                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                        stdin=subprocess.DEVNULL,stdout=stdout, stderr=stderr,
                                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 try:
                     target = psutil.Process(proc.pid)
@@ -531,6 +654,8 @@ def child(root, plan, python):
                         receipt["resource_stop"] = "download_new_data_limit"
                     elif time.monotonic()-wall > 600:
                         receipt["resource_stop"] = "download_timeout"
+                    elif native_plan(plan) and any(os.fstat(stream.fileno()).st_size>16000000 for stream in native_logs):
+                        receipt["resource_stop"] = "download_log_bound"
                     if receipt["resource_stop"]:
                         settled = _settle_download(proc,target,psutil)
                         break
@@ -557,6 +682,8 @@ def child(root, plan, python):
         code = 1
         settled = _settle_download(proc,target,psutil)
     finally:
+        for stream in native_logs:
+            stream.close()
         if proc is not None:
             receipt["download_exit_code"] = proc.poll()
         receipt.update(status="EXITED" if settled else "RECONCILE_REQUIRED",
@@ -583,10 +710,11 @@ def advance(root, python, *, at=None, run=None):
                 raise ValueError("input_pending_plan_identity")
             plan = S.load(safe(root, "state/input_download/"+old_id+".plan.json"))
         else:
-            plan = make_plan(root, at)
+            planner = make_native_plan if os.environ.get("QF_NATIVE_TEST_RESIDENT") == "1" else make_plan
+            plan = planner(root, at)
             if plan["ready"] and previous.get("state") == "DOWNLOAD_FAILED" and previous.get("plan_id") == plan["plan_id"]:
                 # A new bounded attempt keeps every prior receipt and partial input file.
-                plan = make_plan(root, at, previous["attempt"]+1)
+                plan = planner(root, at, previous["attempt"]+1)
         if not plan["ready"]:
             S.observe(root, input_update=plan)
             return plan

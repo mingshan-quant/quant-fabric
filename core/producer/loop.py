@@ -36,10 +36,13 @@ def cost_source_present(root):
 
 class SideWork:
     """A bounded control/feedback/upload thread within this same loop process."""
-    def __init__(self, root):
+    def __init__(self, root, *, signer=None, opener=None, native=False):
         self.root, self.stop, self.thread = Path(root), threading.Event(), None
+        self.signer, self.opener, self.native = signer, opener, native
 
     def tick(self):
+        if self.native:
+            return native_sidework(self.root,self.signer,self.opener)
         from refresh_hub_status import refresh
         from consume_feedback import consume
         from pack_new import upload_once
@@ -126,7 +129,8 @@ def run_research(root, job, python=PY, control_poll=None):
                 if current.get("attempt_id")!=job["attempt_id"]or current["status"]!="STARTING":
                     raise ValueError("local_launch_reservation_changed")
             proc = subprocess.Popen(argv,
-                cwd=root, env=env, stdout=out, stderr=err, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                cwd=root, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             try: born = psutil.Process(proc.pid).create_time()
             except psutil.NoSuchProcess: born = None
             if local:
@@ -396,7 +400,9 @@ def _local_reserve(root,R):
     with S.lock(root/"state/.core-write.lock"):
         state = S.state_locked(root);supply = state["supply"]
         plan,fields = R._local_fields(root,state)
-        jobs = supply["jobs"];local = state["local_development"]
+        jobs = supply["jobs"];local = R.local_pointer(state)
+        if type(local) is not dict:
+            raise ValueError("local_predeclared_pointer_required")
         intent = local.get("reservation_intent")
         matches = [j for j in jobs if j.get("candidate_hash") == fields["candidate_hash"]]
         if len(matches)>1:raise ValueError("local_duplicate_candidate")
@@ -542,16 +548,127 @@ def local_once(root,python):
         return "LOCAL_UNSIGNED_COMPLETE"if status=="LOCAL_RESULT_READY"else"LOCAL_UNSIGNED_FAILED"if status=="FAILED"else"WAIT_RECOVERY"
 
 
+def native_sidework(root, signer, opener):
+    """Native status observation and light delivery; no fake full-stream ACK."""
+    from refresh_hub_status import refresh
+    import result_delivery as D
+    root=Path(root)
+    if signer is None or opener is None:
+        raise ValueError("native_RAM_signer_and_trusted_opener_required")
+    try:
+        refresh(root,accept_gzip=True,signer=signer,opener_factory=opener)
+        S.observe(root,hub_feedback={"state":"STATUS_OBSERVED_NOT_FULL_STREAM_ACK",
+                                    "global_coverage":"UNKNOWN", "checked_at":S.now()})
+    except Exception as exc:
+        S.observe(root,hub_feedback={"state":"UNKNOWN","error":type(exc).__name__,"checked_at":S.now()})
+    # An interrupted POST may already be committed remotely. Keep its exact
+    # request/row and hold only that result until Main inspects the receipt.
+    with S.lock(root/"state/.core-result-upload.lock",wait=False):
+        capacity=D._capacity(root)
+        if capacity is False or capacity is None:
+            return {"state":"WAIT_RESULT_CAPACITY_POLICY"}
+        requests=list((root/"outbox/result_transports").glob("*.json"))
+        rows=list((root/"outbox").glob("*.result-queued"))
+        if len(requests)>capacity["transports"] or len(rows)>capacity["results"]:
+            raise ValueError("native_outbox_inspect_bound")
+        sent={S.load(raw).get("result_sha256") for raw in requests}
+        for path in rows:
+            row=S.load(path)
+            if row.get("status") in {"VERIFIED","NEEDS_REPAIR"}:
+                continue
+            if row.get("attempts",0)>0:
+                row.update(status="NEEDS_REPAIR",hold_reason="UNKNOWN_RECEIPT_INSPECT_BEFORE_RESIGN")
+                S.atomic(path,row)
+            elif row.get("result_sha256") in sent:
+                row.update(status="NEEDS_REPAIR",hold_reason="SAVED_TRANSPORT_INSPECT_BEFORE_RESIGN")
+                S.atomic(path,row)
+    result=D.upload_once(root,signer=signer,opener=opener)
+    S.observe(root,result_upload=result)
+    return result
+
+
+def native_iteration(root, *, python=PY, run=run_research):
+    """Original queue, exactly one native child; no replay of original96."""
+    from producer import runtime_context_v1 as R
+    import input_versions as I
+    import result_delivery as D
+    root=Path(root);R.native_policy(root)
+    jobs=S.jobs(root)
+    for job in jobs[96:]:
+        if job["status"] in {"STARTING","RESEARCHING","RECONCILE_REQUIRED"}:
+            updated=recover(root,job)
+            if updated["status"] in {"STARTING","RESEARCHING","RECONCILE_REQUIRED"}:
+                return "WAIT_RECOVERY"
+    queued={S.load(p).get("item") for p in (root/"outbox").glob("*.result-queued")}
+    for job in S.jobs(root)[96:]:
+        if job["status"] in {"LOCAL_RESULT_READY","FAILED"} and job.get("result_sha256") and job["item"] not in queued:
+            path=R.C._safe(root,"items/"+job["item"]+"/result.json")
+            if S.file_hash(path)!=job["result_sha256"]:
+                raise ValueError("native_completed_result_changed")
+            if D.queue(root,job["item"],job["param_id"],S.load(path),"TEST") is None:
+                return "WAIT_RESULT_DELIVERY_POLICY"
+            return "PROGRESS"
+    if S.control(root)["pause_new"]:
+        return "WAIT_PAUSE"
+    capacity=D._capacity(root)
+    if capacity is False or capacity is None:
+        return "WAIT_RESULT_CAPACITY_POLICY"
+    D._budget(root,capacity,add_results=1)
+    # Existing active work precedes calendar advancement, including a reserved
+    # job after a crash. Input acquisition never creates another dispatcher.
+    pointer=R.local_pointer(S.state_locked(root))
+    existing=[] if pointer is None else [j for j in S.jobs(root) if j.get("local_plan_id")==pointer["plan_id"]]
+    if not existing or existing[0]["status"] in {"LOCAL_RESULT_READY","FAILED","PACKAGED"}:
+        incoming=I.advance(root,python)
+        if incoming.get("state") in {"DOWNLOAD_STARTING","DOWNLOAD_RUNNING","DOWNLOAD_RECONCILE_REQUIRED"}:
+            return "WAIT_INPUT_RECOVERY"
+        version=S.state_locked(root).get("input_version_current")
+        registered=R.preregister_native(root,version)
+        if registered["state"]=="WAIT_NATIVE_NEW_FROZEN_INPUT":
+            return "WAIT_NATIVE_NEW_FROZEN_INPUT"
+    _local_runtime(root)
+    job=_local_reserve(root,R)
+    if job["status"]!="RESERVED":
+        return "WAIT_NATIVE_NEW_FROZEN_INPUT"
+    run(root,job,python)
+    return "PROGRESS"
+
+
+def native_resident(root, *, signer, opener, python=PY, stop=None):
+    from producer import runtime_context_v1 as R
+    root=Path(root);stop=stop or threading.Event()
+    if not R.native_mode() or signer is None or opener is None:
+        raise ValueError("native_explicit_TEST_node_entry_required")
+    with S.lock(root/"state/.core-loop.lock",wait=False):
+        R.bootstrap_native(root)
+        worker=SideWork(root,signer=signer,opener=opener,native=True);worker.start()
+        try:
+            while not stop.is_set():
+                try:
+                    result=native_iteration(root,python=python)
+                except (BlockingIOError,ValueError,OSError) as exc:
+                    result="WAIT_NATIVE_REPAIR"
+                    S.observe(root,action=result,native_error=type(exc).__name__,native_reason=str(exc)[:256])
+                if result!="PROGRESS":
+                    S.observe(root,action=result,next_check_seconds=30,checked_at=S.now())
+                    stop.wait(30)
+        finally:
+            worker.close()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=str(ROOT))
     ap.add_argument("--once", action="store_true", help="drain existing and autonomously replenished work until a real wait")
     ap.add_argument("--resident", action="store_true")
+    ap.add_argument("--native-resident",action="store_true",help="TEST resident requires the fixed Node entry and RAM signer")
     ap.add_argument("--local-once",action="store_true",help="one predeclared unsigned local job; no SideWork or new plan")
     # Legacy argument kept only for exact frozen-range compatibility.
     ap.add_argument("--range", default="20250601-20260228")
     args = ap.parse_args()
     root = Path(args.root)
+    if args.native_resident:
+        raise ValueError("native_resident_requires_fixed_Node_RAM_entry")
     if args.local_once:
         if args.resident:raise ValueError("local_once_not_resident")
         result=local_once(root,PY);print(result)

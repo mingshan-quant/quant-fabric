@@ -12,6 +12,44 @@ import re
 import continuing_plan as C
 import supply_core as S
 H = C.H
+NATIVE_OWNER_SHA256 = "710225a91d50aad765ed4163fff1a579c7a252765d1a43194d868de68e86224e"
+NATIVE_CA_SHA256 = "a2505b71aac3eaf562e59c25b208ea0df7927f83286ec6257d8852f096803c11"
+NATIVE_BASELINE = {"result_sha256": "b9d6164bf791a1a7ea19fec6f863d4ac502c5baa2edbbb78cff70ebf58f51c38",
+                   "trial_prefix_sha256": "ba822d138f3c932fe4d3b65c559dc6b8031eea2697cbf6031ba6bec88ac4770f",
+                   "trial_prefix_bytes": 653}
+
+
+def native_mode():
+    return os.environ.get("QF_NATIVE_TEST_RESIDENT") == "1"
+
+
+def native_policy(root):
+    """A fixed local TEST adoption declaration; never a Host/Main identity proof."""
+    if not native_mode():
+        raise ValueError("native_explicit_mode_required")
+    path = C._safe(root, "freeze/native_test_adoption.json")
+    if not path.is_file() or path.stat().st_size > 8192:
+        raise ValueError("native_fixed_policy_required")
+    raw = path.read_bytes()
+    if S.digest(raw) != os.environ.get("QF_NATIVE_TEST_POLICY_SHA256"):
+        raise ValueError("native_policy_pin")
+    value = json.loads(raw)
+    fixed = {"schema_version": 1, "mode": "TEST", "live": False,
+             "producer_id": "research-01", "owner_sha256": NATIVE_OWNER_SHA256,
+             "hub": "https://47.239.19.85:18080", "ca_sha256": NATIVE_CA_SHA256,
+             "engine_manifest_digest": ENGINE_IMAGE.split("@", 1)[1]}
+    if (type(value) is not dict or set(value) != set(fixed) | {"source_manifest_sha256"}
+            or any(type(value.get(k)) is not type(v) or value[k] != v for k,v in fixed.items())
+            or value.get("source_manifest_sha256") != S.file_hash(C._safe(root,"NODE_SOURCE_MANIFEST.json"))
+            or value["source_manifest_sha256"] != os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")):
+        raise ValueError("native_TEST_policy_scope")
+    return value
+
+
+def local_pointer(state):
+    if native_mode():
+        return state.get("native_test", {}).get("active_plan")
+    return state.get("local_development")
 
 
 def execution_config(cfg):
@@ -185,7 +223,8 @@ def local_context(root, input_version):
             or cfg.get("max_open_trades") != 1
             or cfg.get("exchange", {}).get("pair_whitelist") != [LOCAL_RULE["pair"]]
             or identity.get("scope") not in {"R53-native-closed-input-v1", "R40-new-closed-input-v1"}
-            or rules.get("engine",{}).get("version_expected") != "2026.9"
+            or rules.get("engine",{}).get("version_expected") != (
+                "2026.10" if native_mode() and identity.get("native_profile") == I.NATIVE_PROFILE else "2026.9")
             or set(context["data_sha256"]) != set(S.DATA_NAMES)):
         raise ValueError("local_frozen_input_scope")
     for name in S.DATA_NAMES:
@@ -369,6 +408,8 @@ def _registration(root,pointer,bound,requested):
 
 
 def local_plan(root, state):
+    if native_mode():
+        return native_active_plan(root, state)
     pointer = state.get("local_development")
     if pointer is None:
         return None
@@ -399,6 +440,109 @@ def local_plan(root, state):
             or plan["identity"] != _local_identity(context) or plan["binding"] != _local_binding(context)):
         raise ValueError("local_plan_input_or_rule_changed")
     return plan
+
+
+def bootstrap_native(root):
+    """Append an explicit migration observation, preserving original96 and D24."""
+    root = Path(root)
+    require_mode(root);native_policy(root)
+    with S.lock(root/"state/.core-write.lock"):
+        state = S.state_locked(root)
+        historical_base(root,state)
+        jobs = state["supply"]["jobs"]
+        ledger = C._safe(root,"records/qfthin_research.jsonl")
+        if not ledger.is_file() or ledger.stat().st_size > 16_000_000:
+            raise ValueError("native_trial_prefix_required")
+        prefix = ledger.read_bytes()[:NATIVE_BASELINE["trial_prefix_bytes"]]
+        original = C._safe(root,"items/10033/result.json")
+        if (len(jobs) < 96 or jobs[95].get("item") != "10033"
+                or jobs[95].get("status") != "LOCAL_RESULT_READY"
+                or jobs[95].get("result_sha256") != NATIVE_BASELINE["result_sha256"]
+                or S.file_hash(original) != jobs[95]["result_sha256"]
+                or S.digest(prefix) != NATIVE_BASELINE["trial_prefix_sha256"]
+                or state.get("local_development",{}).get("plan_id") != jobs[95].get("local_plan_id")):
+            raise ValueError("native_original96_or_trial_changed")
+        baseline = {"jobs96_sha256": S.digest(jobs[:96]),
+                    "local_development_sha256": S.digest(state["local_development"]),
+                    "original_trial_prefix_sha256": S.digest(prefix),
+                    "original_trial_prefix_bytes": NATIVE_BASELINE["trial_prefix_bytes"]}
+        book = state.get("native_test")
+        if book is None:
+            if len(jobs) != 96 or ledger.stat().st_size != NATIVE_BASELINE["trial_prefix_bytes"]:
+                raise ValueError("native_unbound_existing_work_inspect")
+            book = {"schema_version": 1, "mode": "TEST", "live": False,
+                    "bootstrap": baseline, "active_plan": None,
+                    "observation": "ORIGINAL96_PRESERVED;10033_COMPLETE_NOT_RERUN"}
+            S.exclusive(C._safe(root,"records/native-bootstrap/continuation.before.json"),
+                        C._safe(root,"state/continuation.json").read_bytes())
+            state["native_test"] = book
+            S.save_state(root,state)
+        elif (type(book) is not dict or type(book.get("schema_version")) is not int or book["schema_version"] != 1
+                or book.get("mode") != "TEST" or book.get("live") is not False
+                or book.get("bootstrap") != baseline):
+            raise ValueError("native_bootstrap_changed_no_reset")
+        return {"state": "NATIVE_BOOTSTRAP_PRESERVED", "original_jobs": 96,
+                "original_trial_rows": 1, "new_job_reserved": False}
+
+
+def native_active_plan(root,state):
+    native_policy(root)
+    pointer = local_pointer(state)
+    if pointer is None:
+        return None
+    if (type(pointer) is not dict or not H.HEX.fullmatch(str(pointer.get("plan_id","")))
+            or pointer.get("manifest") != "freeze/native_plans/"+pointer["plan_id"]+".json"):
+        raise ValueError("native_plan_pointer")
+    path = C._safe(root,pointer["manifest"])
+    if S.file_hash(path) != pointer.get("manifest_sha256"):
+        raise ValueError("native_plan_original_changed")
+    plan = S.load(path)
+    context = local_context(root,plan["binding"]["input_version"])
+    from input_versions import NATIVE_PROFILE
+    identity = _local_identity(context)
+    source = LOCAL_SOURCE.format(name="QFThinD24"+pointer["plan_id"][:16])
+    if (context["manifest"]["identity"].get("native_profile") != NATIVE_PROFILE
+            or plan.get("plan_id") != pointer["plan_id"] or S.digest(identity) != pointer["plan_id"]
+            or plan.get("identity") != identity or plan.get("binding") != _local_binding(context)
+            or plan.get("strategy_source") != source or plan.get("strategy_sha256") != S.digest(source.encode())
+            or plan.get("historical_base") != historical_base(root,state)
+            or plan.get("declared_before_execution") is not True
+            or plan.get("first_discovery_countable") is not False):
+        raise ValueError("native_frozen_plan_changed")
+    return plan
+
+
+def preregister_native(root,input_version):
+    """One original D24 mechanism on the next independently frozen S6 window."""
+    from input_versions import NATIVE_PROFILE
+    root = Path(root);bootstrap_native(root)
+    context = local_context(root,input_version)
+    if context["manifest"]["identity"].get("native_profile") != NATIVE_PROFILE:
+        return {"state": "WAIT_NATIVE_NEW_FROZEN_INPUT", "reserved": False}
+    identity = _local_identity(context);plan_id = S.digest(identity)
+    with S.lock(root/"state/.core-write.lock"):
+        state=S.state_locked(root);book=state["native_test"]
+        previous=native_active_plan(root,state)
+        if previous is not None and previous["plan_id"] == plan_id:
+            return {"state":"EXISTING_NATIVE_PLAN", "plan_id":plan_id, "reserved":False}
+        if previous is not None:
+            jobs=[j for j in state["supply"]["jobs"]if j.get("local_plan_id")==previous["plan_id"]]
+            if len(jobs)!=1 or jobs[0]["status"] not in {"LOCAL_RESULT_READY","FAILED","PACKAGED"}:
+                raise BlockingIOError("native_previous_plan_unsettled")
+        if any(j.get("local_plan_id")==plan_id for j in state["supply"]["jobs"]):
+            raise ValueError("native_reentry_prior_plan_inspect_no_new_attempt")
+        source=LOCAL_SOURCE.format(name="QFThinD24"+plan_id[:16])
+        value={"plan_id":plan_id,"identity":identity,"binding":_local_binding(context),
+            "historical_base":historical_base(root,state),"global_total_trials":"UNKNOWN_NOT_RESET",
+            "declared_before_execution":True,"strategy_source":source,"strategy_sha256":S.digest(source.encode()),
+            "continuing_plan_id":plan_id,"research_purpose":"DEVELOPMENT_ONLY",
+            "first_discovery_countable":False,"historical_dedup":"UNKNOWN"}
+        relative="freeze/native_plans/"+plan_id+".json";path=C._safe(root,relative)
+        S.exclusive(path,S.canonical(value)+b"\n")
+        book["active_plan"]={"plan_id":plan_id,"manifest":relative,"manifest_sha256":S.file_hash(path),
+                             "declaration":"FIXED_BEFORE_EXECUTION;STATE_IN_ORIGINAL_JOB"}
+        S.save_state(root,state)
+        return {"state":"NATIVE_PLAN_PREDECLARED","plan_id":plan_id,"reserved":False}
 
 
 def local_replenish(root):
@@ -481,7 +625,8 @@ def loaded_execution(root, runner):
     manifest_sha = hashlib.sha256(manifest_raw).hexdigest()
     commit,tag = os.environ.get("QF_NATIVE_SOURCE_COMMIT"),os.environ.get("QF_NATIVE_SOURCE_TAG")
     if (not re.fullmatch(r"[0-9a-f]{40}",commit or "")
-            or not re.fullmatch(r"r53-mini-[a-z0-9][a-z0-9.-]{0,90}",tag or "")
+            or not re.fullmatch(r"(?:r53-mini-|r55-mini-)[a-z0-9][a-z0-9.-]{0,90}" if native_mode()
+                                else r"r53-mini-[a-z0-9][a-z0-9.-]{0,90}",tag or "")
             or type(manifest) is not dict or type(manifest.get("files")) is not dict
             or manifest.get("source_commit") != commit or manifest.get("source_tag") != tag
             or manifest_sha != os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")
