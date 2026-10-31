@@ -410,6 +410,317 @@ def local_replenish(root):
     raise ValueError("local_execution_interface_not_reviewed_no_emission")
 
 
+# B1 is an execution contract for the original runner, not a job writer. B2
+# must supply its durable original-loop reservation; A still cannot emit one.
+ENGINE_IMAGE = "freqtradeorg/freqtrade@sha256:ffa963a33bae681258e22da0679b72ffd0639ab4c23163f34e6d0a9fe7fdd6de"
+EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_v1","producer/__init__.py":"producer",
+    "producer/supply_core.py":"supply_core", "producer/continuing_plan.py":"continuing_plan",
+    "producer/historical_research_v1.py":"historical_research_v1",
+    "producer/input_versions.py":"input_versions", "producer/throughput.py":"throughput",
+    "producer/semantic_ast_v1.py":"semantic_ast_v1", "producer/closed_jobs_v1.py":"producer.closed_jobs_v1",
+    "producer/public_market_proxy_v1.py":"public_market_proxy_v1"}
+
+
+def loaded_execution(root, runner):
+    """Bind fresh loaded code to the separately pinned Host source manifest.
+
+    The external commit/tag/manifest pins must come from fixed Host adoption.
+    These checks alone do not authenticate a host or permit adoption.
+    """
+    import importlib
+    import builtins
+    import contextlib
+    import hashlib
+    import stat
+    import sys
+    import sysconfig
+    import types
+    # Verify the objects actually used by this caller, not fresh aliases loaded
+    # from the same file. In particular this adapter has one canonical name.
+    self_module = sys.modules.get(__name__)
+    if (__name__ != "producer.runtime_context_v1" or self_module is None
+            or self_module.__dict__ is not globals()
+            or getattr(sys.modules.get("producer"),"runtime_context_v1",None) is not self_module
+            or os.environ.get("QF_LOCAL_RESEARCH_ONLY") != "1"
+            or os.environ.get("QF_RESEARCH_CONCURRENCY","1") != "1"):
+        raise ValueError("local_actual_adapter_or_mode")
+    import input_versions as I
+    import throughput as T
+    import semantic_ast_v1 as Semantic
+    import public_market_proxy_v1 as Public
+    if C.S is not S or C.H is not H or I.S is not S or T.S is not S:
+        raise ValueError("local_module_identity_relationship")
+    def read_once(path,limit):
+        fd = os.open(path,os.O_RDONLY|getattr(os,"O_NOFOLLOW",0)|getattr(os,"O_NONBLOCK",0))
+        try:
+            before = os.fstat(fd)
+            if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= limit:raise ValueError("local_source_read_bound")
+            raw = bytearray()
+            while len(raw) <= limit:
+                chunk = os.read(fd,min(65536,limit+1-len(raw)))
+                if not chunk:break
+                raw.extend(chunk)
+            after = os.fstat(fd);current = path.lstat()
+            if (len(raw) != before.st_size or (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns,before.st_ctime_ns)
+                    != (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns,after.st_ctime_ns)
+                    or (current.st_dev,current.st_ino) != (before.st_dev,before.st_ino)):
+                raise ValueError("local_source_changed_during_read")
+            return bytes(raw),before.st_mode
+        finally:os.close(fd)
+    def same(value,expected):
+        if type(value) is not type(expected):return False
+        if type(expected) is dict:
+            return (len(value)==len(expected) and all(any(type(k) is type(key) and k==key for k in value)
+                and same(value[key],item) for key,item in expected.items()))
+        if type(expected) in (list,tuple):return len(value)==len(expected) and all(same(a,b)for a,b in zip(value,expected))
+        if type(expected) in (set,frozenset):return len(value)==len(expected) and all(any(same(a,b)for b in expected)for a in value)
+        return value == expected
+    manifest_path = C._safe(root,"NODE_SOURCE_MANIFEST.json")
+    manifest_raw,_ = read_once(manifest_path,524288);manifest = json.loads(manifest_raw)
+    manifest_sha = hashlib.sha256(manifest_raw).hexdigest()
+    commit,tag = os.environ.get("QF_NATIVE_SOURCE_COMMIT"),os.environ.get("QF_NATIVE_SOURCE_TAG")
+    if (not re.fullmatch(r"[0-9a-f]{40}",commit or "")
+            or not re.fullmatch(r"r53-mini-[a-z0-9][a-z0-9.-]{0,90}",tag or "")
+            or type(manifest) is not dict or type(manifest.get("files")) is not dict
+            or manifest.get("source_commit") != commit or manifest.get("source_tag") != tag
+            or manifest_sha != os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")
+            or os.environ.get("QF_NATIVE_ENGINE_IMAGE") != ENGINE_IMAGE):
+        raise ValueError("local_fixed_host_source_or_engine_pin")
+    modules = {"producer/runtime_context_v1.py":self_module,"producer/__init__.py":sys.modules.get("producer"),"producer/supply_core.py":S,
+        "producer/continuing_plan.py":C,"producer/historical_research_v1.py":H,"producer/input_versions.py":I,
+        "producer/throughput.py":T,"producer/semantic_ast_v1.py":Semantic,"producer/public_market_proxy_v1.py":Public}
+    modules["runner/research_item.py"] = runner
+    # Only S.lock is decorated in this fixed closure. Validate contextlib's
+    # specific wrapper code and one original-function closure, never unwrap an
+    # arbitrary __wrapped__ chain supplied by an in-process replacement.
+    stdpath = Path(contextlib.__file__)
+    if stdpath.resolve() != (Path(sysconfig.get_path("stdlib"))/"contextlib.py").resolve():
+        raise ValueError("local_contextlib_path")
+    stdraw,_ = read_once(stdpath.resolve(),262144)
+    stdcode = compile(stdraw,str(stdpath),"exec",dont_inherit=True,optimize=sys.flags.optimize)
+    decorator = next(c for c in stdcode.co_consts if isinstance(c,types.CodeType) and c.co_name=="contextmanager")
+    wrapper = next(c for c in decorator.co_consts if isinstance(c,types.CodeType) and c.co_name=="helper")
+    if (contextlib.contextmanager.__code__ != decorator or contextlib.contextmanager.__code__.co_filename != str(stdpath)
+            or contextlib.contextmanager.__globals__ is not contextlib.__dict__):
+        raise ValueError("local_contextlib_code")
+    pending = list(modules.items())
+    for relative,module in pending:
+        if not isinstance(module,types.ModuleType) or sys.modules.get(module.__name__) is not module:
+            raise ValueError("local_actual_module_object")
+        if relative != "runner/research_item.py":
+            name = "producer.runtime_context_v1" if relative=="producer/runtime_context_v1.py" else EXECUTION_MODULES.get(relative)
+            if relative == "producer/closed_jobs_v1.py":
+                if module.__name__ not in {"closed_jobs_v1","producer.closed_jobs_v1"}:raise ValueError("local_store_module_name")
+                name = module.__name__  # exact object returned by the original S loader
+            if importlib.import_module(name) is not module:raise ValueError("local_canonical_module_not_actual")
+        path = C._safe(root,relative)
+        source,mode = read_once(path,100_000)
+        pin = manifest["files"].get(relative,{})
+        cached = getattr(getattr(module,"__spec__",None),"cached",None)
+        if (pin.get("bytes") != len(source) or pin.get("sha256") != hashlib.sha256(source).hexdigest()
+                or pin.get("mode") != ("100755" if mode & 0o111 else "100644")
+                or cached is not None and Path(cached).exists()
+                or Path(module.__file__).resolve() != path.resolve()):
+            raise ValueError("local_loaded_module_path_or_bytes")
+        compiled = compile(source,str(path.resolve()),"exec",dont_inherit=True,optimize=sys.flags.optimize)
+        parsed = ast.parse(source)
+        def literal_default(node):
+            # Only source literals and the existing literal constant defaults;
+            # never trust a mutated live global as the expected default.
+            if isinstance(node,ast.Name):
+                matches = [n.value for n in parsed.body if isinstance(n,ast.Assign)
+                    and len(n.targets)==1 and isinstance(n.targets[0],ast.Name) and n.targets[0].id==node.id]
+                if len(matches)!=1:raise ValueError("local_default_source_unknown")
+                node = matches[0]
+            if (isinstance(node,ast.BinOp) and isinstance(node.op,ast.Mult)
+                    and isinstance(node.left,ast.Constant) and type(node.left.value) is int
+                    and isinstance(node.right,ast.Constant) and type(node.right.value) is int):
+                return node.left.value*node.right.value
+            try:return ast.literal_eval(node)
+            except (ValueError,TypeError):raise ValueError("local_default_source_unknown")
+        def check_body(namespace,nodes,parent,qual=""):
+            code = {c.co_name:c for c in parent.co_consts if isinstance(c,types.CodeType)}
+            for node in nodes:
+                if isinstance(node,(ast.Assign,ast.AnnAssign)):
+                    try:literal = ast.literal_eval(node.value)
+                    except (ValueError,TypeError):continue
+                    targets = node.targets if isinstance(node,ast.Assign) else [node.target]
+                    for target in targets:
+                        if (relative=="producer/semantic_ast_v1.py" and isinstance(target,ast.Name) and target.id=="FIELDS"):
+                            # This one reviewed constant is completed by a
+                            # fixed literal operator loop. Do not execute an
+                            # initializer or silently skip its final contents.
+                            loops = [n for n in nodes if isinstance(n,ast.For)]
+                            if len(loops)!=1:raise ValueError("local_literal_initializer_unknown")
+                            loop = loops[0];assignment = loop.body[0] if len(loop.body)==1 else None
+                            sub = assignment.targets[0] if isinstance(assignment,ast.Assign) and len(assignment.targets)==1 else None
+                            if (not isinstance(loop.target,ast.Name) or loop.target.id!="_operator" or loop.orelse
+                                    or not isinstance(sub,ast.Subscript) or not isinstance(sub.value,ast.Name) or sub.value.id!="FIELDS"
+                                    or not isinstance(sub.slice,ast.Name) or sub.slice.id!="_operator"
+                                    or not isinstance(assignment.value,ast.Tuple) or assignment.value.elts):
+                                raise ValueError("local_literal_initializer_unknown")
+                            operators = ast.literal_eval(loop.iter)
+                            if type(operators) is not tuple or any(type(op) is not str for op in operators):
+                                raise ValueError("local_literal_initializer_unknown")
+                            literal = dict(literal,**{op:() for op in operators})
+                        if isinstance(target,ast.Name) and not same(getattr(namespace,target.id,None),literal):
+                            raise ValueError("local_loaded_literal_changed")
+                value = vars(namespace).get(node.name) if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)) else None
+                if isinstance(node,ast.ClassDef):
+                    bases = []
+                    for base in node.bases:
+                        if not isinstance(base,ast.Name):raise ValueError("local_class_base_unknown")
+                        bases.append(module.__dict__.get(base.id,vars(builtins).get(base.id)))
+                    expected_bases = tuple(bases) or (object,)
+                    members = {n.name for n in node.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef))}
+                    for n in node.body:
+                        targets = n.targets if isinstance(n,ast.Assign) else [n.target] if isinstance(n,ast.AnnAssign) else []
+                        if any(not isinstance(t,ast.Name) for t in targets):raise ValueError("local_class_member_unknown")
+                        members.update(t.id for t in targets)
+                    generated = {"__module__","__qualname__","__doc__","__dict__","__weakref__","__firstlineno__","__static_attributes__"}
+                    if (type(value) is not type or value.__module__ != module.__name__ or value.__qualname__ != qual+node.name
+                            or len(value.__bases__)!=len(expected_bases) or any(a is not b for a,b in zip(value.__bases__,expected_bases))
+                            or set(vars(value))-generated != members):
+                        raise ValueError("local_loaded_class_changed")
+                    check_body(value,node.body,code[node.name],qual+node.name+".")
+                elif isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)):
+                    if node.decorator_list:
+                        if (len(node.decorator_list)!=1 or not isinstance(node.decorator_list[0],ast.Name)
+                                or node.decorator_list[0].id!="contextmanager" or relative!="producer/supply_core.py"
+                                or node.name!="lock" or S.contextmanager is not contextlib.contextmanager
+                                or type(value) is not types.FunctionType or value.__code__!=wrapper or value.__code__.co_filename!=str(stdpath)
+                                or value.__globals__ is not contextlib.__dict__ or value.__defaults__ is not None or value.__kwdefaults__ is not None
+                                or len(value.__closure__ or ())!=1 or type(getattr(value,"__wrapped__",None)) is not types.FunctionType
+                                or value.__closure__[0].cell_contents is not value.__wrapped__ or hasattr(value.__wrapped__,"__wrapped__")):
+                            raise ValueError("local_loaded_decorator_changed")
+                        value = value.__wrapped__
+                    defaults = tuple(literal_default(n) for n in node.args.defaults) or None
+                    kwdefaults = {a.arg:literal_default(n) for a,n in zip(node.args.kwonlyargs,node.args.kw_defaults) if n is not None} or None
+                    actual = value.__code__ if type(value) is types.FunctionType else None
+                    if (actual is None or actual.co_filename != str(path.resolve()) or actual != code.get(node.name)
+                            or value.__globals__ is not module.__dict__ or not same(value.__defaults__,defaults)
+                            or not same(value.__kwdefaults__,kwdefaults)
+                            or (actual.co_freevars == ("__class__",) and (not qual or len(value.__closure__ or ())!=1
+                                or value.__closure__[0].cell_contents is not namespace))
+                            or (actual.co_freevars != ("__class__",) and value.__closure__ is not None)):
+                        raise ValueError("local_loaded_function_changed")
+        check_body(module,parsed.body,compiled)
+        if relative == "producer/supply_core.py":
+            # The original loader's body/defaults are verified before its call.
+            store = S._job_store();modules["producer/closed_jobs_v1.py"] = store
+            pending.append(("producer/closed_jobs_v1.py",store))
+    return {"source_commit":commit,"source_tag":tag,"manifest_sha256":manifest_sha,
+            "engine_image":ENGINE_IMAGE,"loaded_files":{p:manifest["files"][p] for p in modules},
+            "contextlib_source_sha256":hashlib.sha256(stdraw).hexdigest(),"pyc_policy":"PINNED_CACHED_FILE_ABSENT_REQUIRED"}
+
+
+def engine_metadata():
+    import importlib.metadata
+    import platform
+    import sys
+    facts = {"system":platform.system(),"machine":platform.machine(),"python":platform.python_version(),
+        "freqtrade":importlib.metadata.version("freqtrade"),"numpy":importlib.metadata.version("numpy"),
+        "pandas":importlib.metadata.version("pandas"),"psutil":importlib.metadata.version("psutil"),
+        "executable":str(Path(sys.executable).resolve())}
+    if any(facts[k] != v for k,v in {"system":"Linux","machine":"aarch64","python":"3.14.7",
+            "freqtrade":"2026.9","numpy":"2.4.6","pandas":"3.0.6","psutil":"7.2.2"}.items()):
+        raise ValueError("local_actual_engine_metadata")
+    return facts
+
+
+def execution_guard(root):
+    """Real telemetry, original T decision; unsupported frequency stays UNKNOWN."""
+    import psutil
+    import throughput as T
+    cpu = psutil.cpu_percent(interval=.5)
+    memory,disk = psutil.virtual_memory(),psutil.disk_usage(str(root))
+    try: frequency = psutil.cpu_freq()
+    except (OSError,RuntimeError,NotImplementedError): frequency = None
+    sample = {"cpu_pct":cpu,"memory_available_fraction":memory.available/memory.total,
+        "disk_free_bytes":disk.free,"disk_total_bytes":disk.total,
+        "frequency_mhz":frequency.current if frequency else "UNKNOWN",
+        "frequency_max_mhz":frequency.max if frequency and frequency.max > 0 else "UNKNOWN",
+        "paging_bytes_per_second":"UNKNOWN","temperature":"UNKNOWN"}
+    return T.decide(sample,S.load(Path(root)/"state/continuation.json",{}).get("guardrails",{}),T.requested(root))
+
+
+def local_job_fields(root):
+    """Read-only frozen identity contract; no item/attempt allocation or emit."""
+    return _local_fields(root,S.state_locked(root))
+
+
+def _local_fields(root,state):
+    if state["supply"].get("pending_batch") is not None:
+        raise ValueError("local_legacy_pending_intent_requires_reconciliation")
+    plan = local_plan(root,state)
+    if plan is None:raise ValueError("local_predeclared_plan_required")
+    expected = {"local_plan_id":plan["plan_id"],"continuing_plan_id":plan["plan_id"],
+        "research_purpose":"DEVELOPMENT_ONLY","first_discovery_countable":False,"historical_dedup":"UNKNOWN",
+        "input_version":plan["binding"]["input_version"],"param_id":"D24"+plan["plan_id"][:16],
+        "stage":"LOCAL_DEV_L1","timerange":plan["identity"]["timerange"],
+        "strategy_sha256":plan["strategy_sha256"],"config_sha256":plan["binding"]["config_sha256"],
+        "evaluation_sha256":plan["binding"]["evaluation_sha256"],"data_sha256":plan["identity"]["data_sha256"]}
+    expected["candidate_hash"] = S.digest({"local_plan_id":plan["plan_id"],"input_binding":plan["binding"],
+        "strategy_sha256":plan["strategy_sha256"],"timerange":expected["timerange"],"stage":expected["stage"]})
+    return plan,expected
+
+
+def runner_context(root, job, runner, *, reservation_only=False):
+    """Validate a reserved or running job without changing the original queue.
+
+    reservation_only requires the caller to hold the original core-write lock;
+    this function does not acquire it or claim to reserve anything. Derive plan,
+    expected fields and persistent job from one read-only snapshot. The runner
+    default cannot execute RESERVED. Source/telemetry work under the caller's
+    lock may take time; B2 must use its sole original writer, not nest locks.
+    """
+    import sys
+    if (type(job) is not dict or type(reservation_only) is not bool or not Path(root).is_absolute()
+            or str(Path(sys.executable).resolve()) != str(Path(os.environ.get("QF_THIN_PYTHON","")).resolve())
+            or any(k in job for k in ("cost_context","historical_version","pair_context_id","pair_context_manifest_sha256"))):
+        raise ValueError("local_runner_explicit_unsigned_job")
+    loaded = loaded_execution(root,runner)
+    engine = engine_metadata()
+    state = S.state_locked(root)
+    plan,expected = _local_fields(root,state)
+    rows = state["supply"]["jobs"]
+    matches = [row for row in rows if row.get("candidate_hash")==expected["candidate_hash"]]
+    if len(matches)!=1:raise ValueError("local_persistent_job_not_unique")
+    persisted = matches[0]
+    keys = set(expected)|{"item","attempt_id","status"}
+    if (any(type(job.get(k)) is not type(persisted.get(k)) or job.get(k)!=persisted.get(k)for k in keys)
+            or any(k in persisted for k in ("cost_context","historical_version","pair_context_id","pair_context_manifest_sha256"))):
+        raise ValueError("local_persistent_reservation_changed")
+    other_items = [row.get("item")for row in rows if row is not persisted]
+    if (any(type(item) is not str or not item.isdigit()for item in other_items)
+            or not re.fullmatch(r"[1-9][0-9]{0,8}",str(job.get("item","")))
+            or int(job["item"]) <= max([int(item)for item in other_items]+[0])):
+        raise ValueError("local_item_conflicts_with_history")
+    if (any(job.get(k) != v or type(job.get(k)) is not type(v) for k,v in expected.items())
+            or not re.fullmatch(r"[1-9][0-9]{0,8}",str(job.get("item","")))
+            or not H.HEX.fullmatch(str(job.get("attempt_id","")))
+            or job["attempt_id"] != os.environ.get("QF_JOB_ATTEMPT")
+            or job.get("status") not in ({"RESERVED"} if reservation_only else {"STARTING","RESEARCHING"})):
+        raise ValueError("local_runner_reservation_changed")
+    source = C._safe(root,"strategies/qfthin_"+job["param_id"].lower()+".py")
+    if S.file_hash(source) != plan["strategy_sha256"] or source.read_text() != plan["strategy_source"]:
+        raise ValueError("local_runner_strategy_changed")
+    context = local_context(root,plan["binding"]["input_version"])
+    metadata = public_input_pin(root)
+    if metadata is None or plan["identity"].get("public_market_metadata_sha256") != metadata:
+        raise ValueError("local_frozen_public_metadata_required")
+    from public_market_proxy_v1 import FrozenPublicCache
+    cache = FrozenPublicCache(os.environ.get("QF_PUBLIC_CACHE_DIR",""),C._safe(root,"freeze/public_egress.json"),
+        ledger_sha256=os.environ.get("QF_PUBLIC_CACHE_LEDGER_SHA256"),
+        freeze_sha256=os.environ.get("QF_PUBLIC_FREEZE_SHA256"))
+    if cache.sha256 != metadata:raise ValueError("local_public_cache_binding")
+    guard = execution_guard(root)
+    if not guard["ok"]:raise BlockingIOError("local_resource_admission_wait:"+guard["reason"])
+    return {"context":context,"plan":plan,"source":source,"loaded":loaded,"engine":engine,
+            "guard":guard,"public_cache":{"sha256":cache.sha256,"bytes":len(cache.raw),
+                "freeze_sha256":cache.freeze_sha256,"ledger_sha256":cache.ledger_sha256}}
+
+
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="Explicit local DEV_ONLY pre-outcome registration; no execution")
