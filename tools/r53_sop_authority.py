@@ -1,4 +1,4 @@
-"""Read-only historical SOP authority evidence. Not connected to the entry consumer.
+"""Read-only historical SOP evidence; entry calls inspect_historical only.
 
 This reader never publishes a SOP, activates entry, or grants business adoption.
 Repository layout is a local observation, not origin or publication proof.

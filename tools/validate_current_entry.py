@@ -295,8 +295,8 @@ def validate_legacy(root,check_record=True):
 
 
 R53_ARCHIVE='docs/archive/entry-pre-r53-9a8a0d9e'
-R53_CODE_SHA='828b5b9362b5ae43623c5989936ce8c0585d0650983620db3e1c67b079b09a82'
-R53_AUDIT_SHA='293e57c176ddc164e278bad1955c73db38b4a4b3ffe090285785483bac54743a'
+R53_CODE_SHA='f0e23a8f066d21bdcae7d9d7cbd1cd85412152a0e830b0d72b96f588f93613bd'
+R53_AUDIT_SHA='ff6dd6d81b499945d5976b1506a53bf93305d0582b62ec67cafed8e50aa0346c'
 R53_EXPECTED_CASES=['反馈32行截断', 'consume_feedback无后继即break阻塞', 'sequence=trade_id跨源假设', 'BTC最小名义额超过50U上限', '缓存result.json冒充新执行', '静态文件hash冒充主机身份', '同身份换钥导致旧包验签失败', '研究并行共用.core-research.lock和backtest_results目录', 'Windows默认路径残留', '聊天外补充导致指令分叉']
 R53_OLD_INDEX_SHA='287d600c0521dda4172ae833278d2a5f06e9821092485c1120766bbdc188cb81'
 R53_DRIVE_MAP='docs/sop/R53_DRIVE_SUBCLAUSE_MAP.json'
@@ -333,69 +333,137 @@ def drive_subclause_issues(text,rules,roles,sop=None):
     except(ValueError,KeyError,TypeError,IndexError):issues.append('drive_subclause_map_invalid')
     return issues
 
+LEDGER_SHA='fd2d83270244832dab443d6384b8e930acfe772966322b41d69ecb27cd161d23'
+
+# Current consumer uses only the reviewed historical interface. Historical
+# evidence cannot activate this revision; a new same-version publication/data
+# receipt and its reviewed consumer integration remain required.
+import importlib.util
+_sop_spec=importlib.util.spec_from_file_location('r53_sop_authority',Path(__file__).resolve().with_name('r53_sop_authority.py'))
+_sop_api=importlib.util.module_from_spec(_sop_spec);_sop_spec.loader.exec_module(_sop_api)
+EVENT_FOLDER='1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn'
+CURRENT_SUPPORT=('tools/validate_current_entry.py','tools/r53_sop_authority.py',
+ 'tests/test_entry_contract.py','tests/test_r44_entry_contract.py','tests/test_r53_entry_docs.py',
+ 'tests/test_r53_sop_authority.py','tests/test_pipeline_diagram.py','tests/test_r53_pipeline_consumers.py',
+ 'tools/pipeline_diagram.py','tools/check_repository_budget.py','tests/test_repository_budget.py',
+ '.github/workflows/entry-contract.yml','governance/git-file-policy.json',
+ R53_DRIVE_MAP,R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json',
+ _sop_api.R53_AUTHORITY_RECEIPT,_sop_api.R53_AUTHORITY_BINDING,_sop_api.R53_COLD_READ,_sop_api.R53_POINTER_RAW)
+POLICY_GUARDS={
+ 1:('原Mission/12目标地址/指标映射/T_run/期限/事故/失败/账/UNKNOWN费用','不代业务'),
+ 2:('未知先查状态','已成未失效不重做','保旧pending/游标及反馈继承去重原证','类型引用不冒首GET原件'),
+ 3:('Mini唯一Main独写Core/Hub/Git集成/共享治理','保护214/Host/Guard/FT/原数据/私钥/账/outbox','退役先核消费者/恢复依赖'),
+ 4:('未核UNKNOWN','能力/授权/采用/签名分证','云不接Main'),
+ 5:('32槽','不派新研究或承接重历史计算','过期/风控只停新开并管存量','不依Mini心跳'),
+ 6:('语义去重/小批原子预留','耗尽仅合法新输入/既定规则解除','禁人工造批/复跑凑量','OOS/最终留出调参','旧票帽不复活','两次真实耗尽须自然续研/受控在途恢复','先同输入串行/2通过再4并发','崩溃不重领串果'),
+ 7:('禁跨源等同sequence/trade_id或假定连续','首GET保全原件/持久处置再ACK','无候选后继或满队列仍追齐','UNKNOWN不签完整','未确认留≥7天/提前告警','有据无漏才进游标','终态且订单对平才结案'),
+ 8:('IS/OOS/最终留出隔离','正负零交易/失败都保已试/多重检验分母','<30笔经济证据不足且不晋级','≥30不自动充分','禁见收益后延窗调参'),
+ 9:('CPU约70%/内存余≥25%','包/轻量结果分账','SQL聚合分页','结果≤4096条/8192传输/8000000B','含索引WAL备份且读写恢复同帽','80%告警背压','≥七天预计净产量余量实测后启新身份上传/并发/观察窗','保UNKNOWN/HELD'),
+ 10:('只沿已登记producer可信HTTPS','不借214令牌','私钥本机保管','受限传输不可用才','不向真人派工程','不绕UIA/UAC拒绝'),
+ 11:('资金/身份/密钥/订单/风控变动完整分证','固定tag/commit/清单/认证取件/暂存冒烟/任务边界单实例CAS','禁自动pull main','保数据/账/去重/outbox','不倒账或成交'),
+ 12:('保健康服务','禁reset/clean/盲杀盲删现役junction/任意命令入口','先收容恢复者','移动不算回收'),
+ 13:('正常轮换先验新再撤旧','泄露即限权撤销','旧证不复活','输出白名单/敏感键递归屏蔽','401/断网/离线分因告警/暂停/有界退避并实测','保任务/lease/outbox'),
+ 14:('02为唯一人读当前','按as_of/window/revision对平','source_at不随刷新改','缺源UNKNOWN','旧绿不盖未解红','无在途且无有效等待','等待列起点/原因/解除条件/下检/程序'),
+ 15:('原五项分别验','Owner真钱回执','包hash至对账身份贯通','ACK/回测/组件/页面不代业务','TEST/经济分列','原诊断窗口不补单'),
+ 16:('TEST仅无交易密钥模拟','真钱默认关闭','Agent禁读交易密钥或代启用下单','资格/身份/配置/账/数据库分开','一个交易账户只有一个下单写者'),
+ 17:('Drive00≤2000B','02同源串行换文≤3000B禁长hash/PID/路径','日新增≤2MB','原件独立受控/发布全读回','大件保ID归原证库','满30日核独立备份且无恢复依赖才删','保首阻/UNKNOWN/源时刻'),
+ 18:('原日报任务/发送ID不变','JST07:00封口/07:05目标且07:10内投递','与02同源','TEST不代自然投递','wall乘核不算CPU','工程/复制/日志/临时/膨胀不计研究'),
+ 19:('禁调阈值造翻转','同因2h无新证/无新证重复2次或2轮无进展即换可检验路线','原错入原事件'),
+ 20:('同一候选修订链','L2/适用多重检验','至少14天成本后为正前向影子/中枢同向模拟','Owner按准入开小额实盘','诊断包不晋级'),
+ 21:('NO_CHANGE不升级','反馈接收/处置/资格等待/后继分账','应用另计'),
+ 22:('24h无人催/72h零MacBook/7天仅资金方向需Owner介入','原观察起点不重置','到期不自动过','故障/无证空档不洗掉','停工不算'),
+ 23:('默认关闭并冻结时区窗口','实时minQty/stepSize/minNotional/数量单位','1倍且单笔名义≤50USDT','contractSize不是最小下单量','不重发'),
+ 24:('签策略包或入L4前须同冻结输入lookahead/recursive实际PASS','至少五折walk-forward/双倍成本仍正/适用多重检验','不证盈利/经济充分/实盘准入'),
+ 25:('持续资本≤500USDT','单策略保证金≤分配资本20%/单币≤40%/单笔≤10%/杠杆≤3倍','当前另限1倍且单笔名义≤50USDT','UTC日界/分母','日亏5%停新开','回撤20%全停新开/管存量'),
+ 26:('先查原单对账','disable仅停新开并继续撤单管存量','平仓不反向开仓','真钱API禁提现且限实际出口IP','对账异常停新开','未知单不换ID盲重下'),
+ 27:('无密钥、无工程定时','最多两项独占切片','不给私钥/生产写权/Google授权','投影凭证不扩权限','不让Owner重配'),
+ 28:('禁用隔离/恢复实测','满14完整日无引用/恢复资料独立保管后依授权移除','OAuth/通信/发布/保护/负例不盲删','Jev仅消费者0才删密钥','秘密不归档'),
+ 29:('正文仅根SOP','不复制≥20字完整规则句','固定发布/冷读→原Drive固定ID指该版且全文回读','未齐pending','不自指未来commit','00/检查器同批迁移'),
+ 30:('原scope时钟不重置','隔离准入下跑含修复固定版keyless TEST','原事故/账/观察窗分证'),
+ 31:('保失败窗','PRICE_ONLY/完整成本/不可比较分明','无实际改变即NO_CHANGE','不增cost文件/换候选或调阈值造成功'),
+ 32:('旧身份拒新业务写/旧包照验','有据历史不完整降级不阻新研','旧果不重签冒发现','不迁214/不重claim','唯一24h含R51演练','未验不签业务接班','旧身份连续24h无新件且无业务恢复依赖才关机冷备','Mini24h通过后满14完整日无回滚需才重置'),
+ 33:('一条主线≤2切片/在途≤3','独占写面/串行集成','下载≤2GB','沿原授权按S2逐项接续','普通选择自主'),
+ 34:('禁周期LLM工程定时','一个幂等有期限且触发删除的一次性唤醒','不复活Dot定时','退出Codex/终端后业务持续须实证','重启/断电分证','未知UNKNOWN'),
+ 35:('待主线后择取','候选不冒交付或抢首阻'),
+ 36:('高风险NO_GO未解不发布','到限停高风险/低风险继续','资金/权限/证据实质降档须独立审计GO','未变模块凭有效绑定复用','≤200000B且预检token','真拆模块/不截关键/不原样重试'),
+ 37:('独立2h核官方稳定升级/一致性HOME备份/实回退','JST06:30—07:30冻结窗','超时保现役','不挡主线','停旧研究派发/技能自改')}
+
+def historical_authority(root):
+    value=_sop_api.inspect_historical(root)
+    if (type(value)is not dict or value.get('ok')is not True
+      or value.get('authority_phase')!='HISTORICAL_RECEIPT_GIT_SINGLE_CANONICAL'
+      or value.get('authority_evidence_basis')!='OFFLINE_HISTORICAL'
+      or any(value.get(k)is not False for k in ('entry_step0_complete','business_or_consumer_adoption','online_link_readback_verified'))
+      or type(value.get('authority_binding'))is not dict
+      or value['authority_binding'].get('fixed_commit')!=_sop_api.R53_FIXED_COMMIT
+      or value['authority_binding'].get('fixed_sop_sha256')!=_sop_api.R53_FIXED_SOP_SHA
+      or value['authority_binding'].get('current_sop_sha256')is not None
+      or value['authority_binding'].get('current_change_review_verified')is not False):
+        return {'ok':False,'issues':['historical_authority_contract'],'authority_binding':{}}
+    return value
+
+def policy_issues(sop,roles):
+    issues=[]
+    try:
+        rules=rule_sentences(sop);by_id=dict(rules)
+        if len(rules)!=37:raise ValueError('r53_rule_count')
+        if len(sop.encode('utf-8'))>10000 or any(len('S'+str(n)+'. '+s)>150 for n,s in rules):issues.append('sop_size_or_rule_length')
+        for n,needles in POLICY_GUARDS.items():
+            if any(needle not in by_id[n]for needle in needles):issues.append('policy_boundary:S'+str(n))
+        if '状态按同版回证核定'not in sop or '仅候选'not in sop:issues.append('sop_candidate_header')
+    except(ValueError,KeyError):rules=[];issues.append('rules_invalid')
+    try:
+        code=roles[roles.index('## 代码审查Claude\n'):roles.index('\n### 反例台账')].rstrip()
+        audit=roles[roles.index('## Claude·独立审计\n'):roles.index('\n## 计分与身份')].rstrip()
+        if hashlib.sha256(code.encode()).hexdigest()!=R53_CODE_SHA or hashlib.sha256(audit.encode()).hexdigest()!=R53_AUDIT_SHA:issues.append('r53_owner_claude_verbatim')
+        table=roles.split('### 反例台账',1)[1].split('## Claude·独立审计',1)[0]
+        rows=[line for line in table.splitlines()if re.match(r'^\|(代码|指令|执行)\|',line)]
+        if not 1<=len(rows)<=30:issues.append('r53_counterexample_count')
+        if hashlib.sha256(table.encode()).hexdigest()!=LEDGER_SHA:issues.append('r53_counterexample_content')
+    except ValueError:issues.append('r53_owner_claude_sections')
+    return rules,issues
+
+def pin_index(pins):
+    raw=json.dumps(pins,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
+    return {'schema':'qf.current-entry-pin-index.v1','files_count':len(pins),'files_sha256':hashlib.sha256(raw).hexdigest()}
+
+def stale_authority(text):
+    return bool(re.search(r'Drive.{0,12}(?:仍是|仍为|为|是|作为).{0,8}(?:规则源|权威|正本)|Git.{0,8}(?:仍是|仍为).{0,4}候选',body_without_code(text)))
+
 def validate(root,check_record=True):
-    """R53 offline entry only; actual Git/Drive adoption is never inferred."""
     root=Path(root).resolve();issues=[];pins=[];texts={};links=0;external=[]
-    bounds=dict(CAPS,**{'ROLES_SCOREBOARD.md':8192,'tools/validate_current_entry.py':50000})
-    support=('tools/validate_current_entry.py','tests/test_entry_contract.py','tests/test_r44_entry_contract.py',
-      'tests/test_r53_entry_docs.py','tools/pipeline_diagram.py','tools/check_repository_budget.py',
-      '.github/workflows/entry-contract.yml','docs/sop/R53_MERGE_DIFF.md',R53_DRIVE_MAP,R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json')
-    for name in (*ACTIVE_DOCS,*support):
+    bounds=dict(CAPS,**{'SOP.md':10000,'ROLES_SCOREBOARD.md':10000,'tools/validate_current_entry.py':60000})
+    for name in (*ACTIVE_DOCS,*CURRENT_SUPPORT):
         try:
             raw=source_file(root,name,bounds.get(name,32768));text=raw.decode('utf-8')
             if raw.startswith(b'\xef\xbb\xbf')or b'\0'in raw:raise ValueError('encoding')
             texts[name]=text;pins.append({'path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()})
         except(OSError,ValueError,UnicodeError)as exc:issues.append('entry_read:'+name+':'+type(exc).__name__)
     a=texts.get('AGENTS.md','');roles=texts.get('ROLES_SCOREBOARD.md','');pipeline=texts.get('PIPELINE.md','');sop=texts.get('SOP.md','')
-    if len(a.splitlines())>5 or not all(x in a for x in ('按AGENTS.md续接quant-fabric','/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json',CURRENT_ID,'SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md')):issues.append('r53_agents_contract')
+    if len(a.splitlines())>5 or not all(x in a for x in ('按AGENTS.md续接quant-fabric','/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json',CURRENT_ID,EVENT_FOLDER,'SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md','代码审查不读Hub/Drive','云端')):issues.append('r53_agents_contract')
     if 'ENTRY_SOURCE_INDEX'in a or (root/'docs/ENTRY_SOURCE_INDEX.json').exists():issues.append('active_entry_index_retired')
-    if '切换全文回读前仍以Drive为规则源'not in texts.get('docs/VERSION_RELATIONSHIP.md',''):issues.append('r6_version_navigation_phase')
-    if len(texts.get('CLAUDE.md','').splitlines())!=1 or 'ROLES_SCOREBOARD.md#代码审查claude'not in texts.get('CLAUDE.md',''):issues.append('r53_claude_navigation')
-    try:
-        code=roles[roles.index('## 代码审查Claude\n'):roles.index('\n### 固定反例集')].rstrip()
-        audit=roles[roles.index('## Claude·独立审计\n'):roles.index('\n## 计分与身份')].rstrip()
-        if hashlib.sha256(code.encode()).hexdigest()!=R53_CODE_SHA or hashlib.sha256(audit.encode()).hexdigest()!=R53_AUDIT_SHA:issues.append('r53_owner_claude_verbatim')
-        table=roles[roles.index('### 固定反例集'):roles.index('## Claude·独立审计')]
-        rows=re.findall(r'^\|([1-9][0-9]?)\|([^|]+)\|$',table,re.M)
-        if len(rows)!=10:issues.append('r53_counterexample_count')
-        if [int(n)for n,_ in rows]!=list(range(1,11))or[v for _,v in rows]!=R53_EXPECTED_CASES:issues.append('r53_counterexample_content')
-    except ValueError:issues.append('r53_owner_claude_sections')
+    c=texts.get('CLAUDE.md','')
+    if len(c.splitlines())!=1 or 'ROLES_SCOREBOARD.md#代码审查claude'not in c:issues.append('r53_claude_navigation')
+    rules,policy=policy_issues(sop,roles);issues.extend(policy)
     current_roles=roles.split('## 代码审查Claude')[0]
     if any(x in current_roles for x in ('|巡检/Dot|','|原驻场/CodeBuddy|','|Jev|','串行承接Main租约')):issues.append('retired_roles_current')
     if '研究工蜂一号＋唯一Main'not in current_roles or '随Windows退出转历史'not in current_roles:issues.append('r53_role_scope')
     if any(x in pipeline for x in ('Mini待接替','工蜂D／','接替(S32)','ARM64到场')):issues.append('r53_pipeline_stale')
-    try:
-        rules=rule_sentences(sop)
-        if len(rules)!=37:issues.append('r53_rule_count')
-        by_id=dict(rules)
-        issues.extend(drive_subclause_issues(texts.get(R53_DRIVE_MAP,''),by_id,roles,sop))
-        r5={2:('最后调用、当前进程与版本、实际加载、在途、task、锁、租约、outbox及已知和未知副作用',),3:('沿固定包独写Windows现场','共享发布与治理'),4:('模型四层、原证和能力日期按ROLES记录','未核UNKNOWN'),6:('扫描既有batch只证取件','OOS及最终留出调参或凑产量','同输入串行基线、2通过再4金丝雀'),7:('不假定为连续传输序号','未知接受先查原回执且不盲重算'),10:('通信须沿已登记producer可信HTTPS','一次性导出仅在受限工件传输不可用时','固定小附件及唯一命令','不向真人派工程','UIA、自动UAC等平台拒绝不绕过'),11:('源码实收字节','独立写面PR和确定性CI','原认证取件','暂存核包冒烟','任务边界单实例CAS'),14:('原机器账为源而Hub同源投影仅作视图','无在途且无有效等待超过可配120分钟即判停摆'),15:('本人真实交易回执','ACK、回测、组件和页面不代业务','TEST与经济分列'),16:('资格、身份、配置、账与数据库分开','一个交易账户只有一个下单写者'),17:('Git仅存源码','前三行依次为做了什么、结果、下一步','不堆长hash、PID或机器路径','不删首阻、UNKNOWN或源时刻'),28:('Git与运行物均须禁用或隔离、恢复实测、满14完整日且无引用且恢复资料独立保管后依原授权移除','Jev仅按R53明确退役例外'),29:('入口只引规则编号且不复制至少20字的完整规则句','00与检查器同批迁移','原Drive固定ID不变'),36:('须经Claude·独立审计GO，获GO前不得发布或采用该降级','其他新议题或Owner新增按ROLES适用审查后发布采用')}
-        for number,needles in r5.items():
-            if any(x not in by_id[number]for x in needles):issues.append('r5_preserved_boundary:S'+str(number))
-        r6={2:('再处理首断点、更新原账与01/02并登记候选',),10:('停领取同此限定',),17:('02从同一状态JSON串行替换不超3000B','不复制每次前像'),19:('同因两小时无新证','换有据可检验路线'),20:('同一经济候选修订链','L2及适用多重检验','至少14天成本后为正的前向影子','中枢模拟同向','Owner依既有准入启用小额实盘','启用、成交及经济结果另列','诊断包不得晋级'),21:('反馈真实改变决定并采用','采用后可比窗改善','每实测CPU小时合格候选数周环比提升','改变、采用、改善分证','NO_CHANGE不升改变决定等级'),22:('真实任务与覆盖记录','24小时无人催续','72小时零MacBook','7天仅资金或方向需Owner介入','观察按原起点收证且到时不自动通过','故障与无证空档不靠重开时钟洗掉','业务、恢复与改进实运转且连续72小时零MacBook才退应急','停工不算'),28:('删除密钥并归档非秘密配置',),30:('原scope有限恢复按已登记首次执行时刻计24小时且不重置','到期未恢复须在真实隔离与准入下运行包含修复的固定版keyless TEST','新TEST仅证明补丁并与原事故、账和观察窗分别保留'),36:('R53令立即吸收',)}
-        for number,needles in r6.items():
-            if any(x not in by_id[number]for x in needles):issues.append('r6_preserved_boundary:S'+str(number))
-        if '不得跨源等同'not in by_id[7]or'sequence=trade_id'in by_id[7]:issues.append('feedback_identity_cross_source')
-        for number,needles in {16:('真钱默认关闭','不读取交易密钥'),23:('1倍','50USDT'),25:('资本不超500USDT','单策略保证金不超分配资本20%','单币不超40%','单笔不超10%','杠杆不超3倍','本轮另维持1倍且单笔名义不超50USDT','UTC日界','日亏5%','回撤20%','持续管理存量'),26:('API禁提现','先查原单','平仓不反向开仓','限实际出口IP','对账异常停新开','未知订单不换ID盲重下')}.items():
-            if any(x not in by_id[number]for x in needles):issues.append('money_boundary:S'+str(number))
-        for number,needles in {3:('保护214','Host','Guard','现役FT'),4:('实际能力、授权、采用和签名',),6:('两次自然触发','受控在途恢复','不人工造批','不复活旧一次性试验帽'),8:('lookahead','recursive','同冻结输入','不得签策略包或入L4'),9:('4096条','8192传输','8000000B','80%告警','七天预计净产量余量'),11:('资金、账户、风控、订单写者、密钥及改变这些边界的规则走完整分证',),24:('五折walk-forward','双倍成本仍正','lookahead','recursive'),27:('不给私钥','Google授权','只读投影凭证不得扩成发布或命令权限','配置原文核收后纳入tools/cloud固定版本'),32:('不迁214',),34:('工具等待、平台中断和任务结束据日志分记且未知就写UNKNOWN',)}.items():
-            if any(x not in by_id[number]for x in needles):issues.append('preserved_boundary:S'+str(number))
-    except(ValueError,KeyError):rules=[];issues.append('rules_invalid')
-    if '指针切换全文回读前，Drive为规则源、Git为候选'not in texts.get('AGENTS.md','')or'1SR8lu9WQPY_FmWORr02Z9kGjUD7Afavr'not in texts.get('AGENTS.md',''):
-        issues.append('r53_transition_authority_and_owner_source')
+    for name in RULE_ENTRIES+('docs/VERSION_RELATIONSHIP.md',):
+        text=texts.get(name,'').split('## A0历史',1)[0]
+        if stale_authority(text):issues.append('stale_authority:'+name)
+    current=texts.get('docs/CURRENT_STATE.md','')
+    if CURRENT_ID not in current or '唯一人读当前'not in current or '同一状态'not in current or 'as_of/window/revision'not in current:issues.append('current_single_source')
+    if 'ENTRY_SOURCE_INDEX'in current:issues.append('current_retired_index')
+    version=texts.get('docs/VERSION_RELATIONSHIP.md','')
+    if not all(x in version for x in (_sop_api.R53_FIXED_COMMIT,'新修订候选','独立同版回证','不证明当前在线')):issues.append('version_publication_boundary')
     ci=texts.get('.github/workflows/entry-contract.yml','')
     if not re.search(r'^\s+fetch-depth: 0$',ci,re.M):issues.append('r53_current_ci_full_history')
-    for name in ('tools/check_repository_budget.py','tests/test_pipeline_diagram.py','tools/r53_status_projection.py','tests/test_r53_status_projection.py'):
-        if "- '"+name+"'"not in ci:issues.append('r53_ci_trigger:'+name)
-    if 'python3 -I -B tests/test_pipeline_diagram.py -v'not in ci:issues.append('r53_ci_pipeline_tests')
-    for command,reason in (('python3 -I -B -S tests/test_r53_review_workflow.py -v','r53_ci_review_workflow_tests'),('python3 -I -B tests/test_r40_windows_board.py -v','r53_ci_dashboard_tests'),('python3 -I -B -S tests/test_r53_review_receipt_gate.py -v','r53_ci_review_gate_tests')):
-        if command not in ci:issues.append(reason)
-    for name in ('README.md','PIPELINE.md','ROLES_SCOREBOARD.md','AGENTS.md','CLAUDE.md'):
-        text=body_without_code(texts.get(name,''))
-        text=re.sub(r'(?ms)^## 命名对照\n.*?(?=^## |\Z)','',text)
-        text=re.sub(r'`[^`]*`|https://[^\s)]+|(?m:^>.*$)','',text)
-        if any(word in text for word in ('研究工蜂·一号','研究工峰','Mini待接替','工蜂D／')):
-            issues.append('r53_active_display_spelling:'+name)
+    for path in ('tools/check_repository_budget.py','tests/test_pipeline_diagram.py','tools/r53_status_projection.py','tests/test_r53_status_projection.py'):
+        if "- '"+path+"'"not in ci:issues.append('r53_ci_trigger:'+path)
+    for command in ('python3 -I -B tests/test_r53_entry_docs.py -v','python3 -I -B tests/test_pipeline_diagram.py -v','python3 -I -B -S tests/test_r53_review_workflow.py -v','python3 -I -B tests/test_r40_windows_board.py -v','python3 -I -B -S tests/test_r53_review_receipt_gate.py -v'):
+        if command not in ci:issues.append('r53_ci_command:'+command)
+    if '- \'docs/**\''not in ci:issues.append('r53_ci_source_receipts')
     if R53_OLD_INDEX_SHA!=hashlib.sha256(texts.get(R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json','').encode()).hexdigest():issues.append('historical_index_bytes_changed')
     for name in ACTIVE_DOCS:
         text=texts.get(name,'')
@@ -407,7 +475,7 @@ def validate(root,check_record=True):
                 external.append({'source':name,'url':target,'verification':'OFFLINE_SHAPE_ONLY_NOT_READBACK'});continue
             file=(root/name).parent/unquote(parts.path)
             if parts.path:
-                if not file.resolve().is_relative_to(root)or not file.is_file()or file.is_symlink():issues.append('local_link_target:'+name+':'+parts.path)
+                if not file.resolve().is_relative_to(root)or not file.exists()or file.is_symlink():issues.append('local_link_target:'+name+':'+parts.path)
                 elif parts.fragment:
                     try:
                         t=source_file(root,str(file.relative_to(root))).decode('utf-8')
@@ -419,30 +487,47 @@ def validate(root,check_record=True):
                 if len(sentence.rstrip('。'))>=20 and sentence in body_without_code(text):issues.append('copied_rule_sentence:'+name+':S'+str(number))
     readme=texts.get('README.md','');destinations=set(re.findall(r'\[[^\]]+\]\(([^)]+)\)',readme))
     if destinations!={'AGENTS.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md','https://drive.google.com/file/d/'+CURRENT_ID+'/view'}:issues.append('r53_readme_five_links')
+    authority=historical_authority(root)
+    if not authority['ok']:issues.extend(authority['issues'])
+    # No current receipt has been published for these candidate bytes. Do not
+    # derive ACTIVE from the old receipt, a GO, a header or a refreshed clock.
     result={'schema':'qf.current-entry-validation.r53','ok':not issues,'issues':issues,'files':pins,'rules':len(rules),
-      'authority_phase':'OFFLINE_R53_CANDIDATE_NOT_EFFECTIVE','business_or_consumer_adoption':False,
+      'authority_phase':'HEADER_PUBLICATION_PENDING'if authority['ok']else'UNKNOWN_UNVERIFIED',
+      'authority_evidence_basis':'OFFLINE_HISTORICAL','historical_authority_binding':authority['authority_binding'],
+      'current_version_readback_verified':False,'entry_step0_complete':False,'business_or_consumer_adoption':False,
       'online_link_readback_verified':False,'local_link_targets_checked':links,'external_links':external,
-      'historical_acceptance_reclassified':False,'scope':'C1_offline_entry_only_no_Drive_pointer_write'}
+      'historical_acceptance_reclassified':False,'scope':'candidate_entry_current_revision_not_activated'}
     if check_record:
         try:
-            record=json.loads(source_file(root,'docs/DOCS_ENTRY_VALIDATION.json',32768))
-            if record.get('schema')!=result['schema']or record.get('files')!=pins:issues.append('author_validation_pin_record_drift')
-        except(OSError,ValueError,UnicodeError):issues.append('validation_record_read')
+            record=json.loads(source_file(root,'docs/DOCS_ENTRY_VALIDATION.json',1024))
+            expected=pin_index(pins)
+            if type(record)is not dict or set(record)!=set(expected)or type(record.get('files_count'))is not int or record!=expected:issues.append('author_validation_pin_record_drift')
+        except(OSError,ValueError,UnicodeError,RecursionError):issues.append('validation_record_read')
         result['ok']=not issues
     return result
 
+def report_bytes(result):
+    return (json.dumps(result,ensure_ascii=False,sort_keys=True)+'\n').encode('utf-8')
+
+def quiet_report(result):
+    raw=report_bytes(result)
+    return {key:result[key]for key in ('schema','ok','issues','authority_phase','authority_evidence_basis','current_version_readback_verified','entry_step0_complete','business_or_consumer_adoption','online_link_readback_verified')}|{'kind':'COMPLETE_REPORT_INDEX_NOT_BODY','file_pins':pin_index(result['files']),'full_report_bytes':len(raw),'full_report_sha256':hashlib.sha256(raw).hexdigest()}
+
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[1]);p.add_argument('--write-record',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[1]);p.add_argument('--write-record',action='store_true');p.add_argument('--quiet',action='store_true');a=p.parse_args()
     result=validate(a.root,check_record=not a.write_record)
+    raw=report_bytes(result)
     if a.write_record and result['ok']:
         root=a.root.resolve();target=root/'docs/DOCS_ENTRY_VALIDATION.json'
         if target.is_symlink()or target.parent.resolve()!=root/'docs':raise ValueError('unsafe_validation_record_target')
-        raw=(json.dumps(result,ensure_ascii=False,sort_keys=True,indent=2)+'\n').encode()
         fd,name=tempfile.mkstemp(prefix='.entry-validation-',dir=target.parent)
         try:
-            with os.fdopen(fd,'wb')as stream:stream.write(raw);stream.flush();os.fsync(stream.fileno())
+            with os.fdopen(fd,'wb')as stream:stream.write(report_bytes(pin_index(result['files'])));stream.flush();os.fsync(stream.fileno())
             os.replace(name,target)
         finally:
             if os.path.exists(name):os.unlink(name)
-    print(json.dumps(result,ensure_ascii=False,sort_keys=True));return int(not result['ok'])
+    if a.quiet:raw=report_bytes(quiet_report(result))
+    import sys
+    sys.stdout.buffer.write(raw)
+    return int(not result['ok'])
 if __name__=='__main__':raise SystemExit(main())

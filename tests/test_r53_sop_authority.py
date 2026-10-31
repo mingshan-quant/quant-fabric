@@ -138,7 +138,7 @@ class HistoricalSopAuthority(unittest.TestCase):
   self.assertFalse(current['ok'])
   self.assertIn('sop_unpublished_amendment_claimed_current',current['issues'])
   self.assertFalse(current['entry_step0_complete'])
- def test_tracked_python_consumers_do_not_load_historical_sop_api(self):
+ def test_tracked_python_has_only_exact_authorized_historical_consumer(self):
   marker='r53_sop_authority'
   def mentions_api(text):
    for node in ast.walk(ast.parse(text)):
@@ -158,7 +158,12 @@ class HistoricalSopAuthority(unittest.TestCase):
   scanned=[name for name in tracked if name and name not in excluded]
   self.assertTrue(scanned)
   found=[name for name in scanned if mentions_api((ROOT/name).read_text(encoding='utf-8'))]
-  self.assertEqual(found,[],'historical API connected outside its own module/test: '+repr(found))
+  self.assertEqual(found,['tools/validate_current_entry.py'],'unexpected historical consumer: '+repr(found))
+  consumer=ast.parse((ROOT/found[0]).read_text(encoding='utf-8'))
+  calls=[node.func.attr for node in ast.walk(consumer)if isinstance(node,ast.Call)
+    and isinstance(node.func,ast.Attribute)and isinstance(node.func.value,ast.Name)
+    and node.func.value.id=='_sop_api']
+  self.assertEqual(calls,['inspect_historical'])
  def test_missing_or_symlink_source_and_oversize_sop_refuse(self):
   p=self.root/'SOP.md';p.unlink()
   self.assertFalse(A.inspect(self.root)['ok'])

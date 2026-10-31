@@ -189,7 +189,7 @@ class RepositoryBudget(unittest.TestCase):
 
     def test_extra_entry_caps_cannot_raise_global_document_or_core_limits(self):
         for name, cap in (("tools/large.py", 300000), ("docs/note.MD", 32769),
-                          ("SOP.md", 16385)):
+                          ("SOP.md", 10001)):
             altered = copy.deepcopy(POLICY)
             altered["entry_caps"][name] = cap
             with self.subTest(name=name), self.assertRaises(ValueError):
