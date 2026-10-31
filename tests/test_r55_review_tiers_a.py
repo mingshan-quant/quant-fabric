@@ -165,7 +165,8 @@ class TiersA(unittest.TestCase):
   self.assertFalse(g.unused_python_deletion(ROOT,head,'core/dashboard/board.py',{'before':{'mode':'100644','git_blob':oid},'after':None}))
  def test_new_ci_requires_marker_and_old_recovery_still_accepts_legacy(self):
   self.publish(legacy=True)
-  self.assertEqual(g.verify(self.repo,self.directory,self.pin,expected_base=self.base)['model'],'claude-sonnet-5-5')
+  self.assertEqual(self.m['risk'],'high')
+  self.assertEqual(g.verify(self.repo,self.directory,self.pin,expected_base=self.base)['model'],'claude-opus-5-5')
   with self.assertRaisesRegex(g.Refused,'NEW_CI_REQUIRES_TIER_MARKER'):self.checked()
   self.setUp();self.publish()
   self.assertEqual(self.checked()['model'],'claude-sonnet-5-5')
