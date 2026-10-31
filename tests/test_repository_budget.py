@@ -31,6 +31,29 @@ class RepositoryBudget(unittest.TestCase):
     def test_small_source_positive(self):
         self.assertTrue(self.run_case({"tools/example.py": b"print('public source')\n"})["ok"])
 
+    def test_only_exact_local01_freeze_sql_source_is_allowed(self):
+        name = "deploy/r55_local01_new_writes_freeze.sql"
+        self.assertTrue(self.run_case({name: b"-- fixed public migration source\nSELECT 1;\n"})["ok"])
+        for other in ("deploy/other.sql", "deploy/R55_local01_new_writes_freeze.sql",
+                      "deploy/r55_local01_new_writes_freeze.SQL", "tools/r55_local01_new_writes_freeze.sql"):
+            with self.subTest(path=other):
+                self.assertIn("type_not_allowed", self.codes(self.run_case({other: b"SELECT 1;\n"})))
+        altered = copy.deepcopy(POLICY)
+        altered["extensions"].append(".sql")
+        with self.assertRaisesRegex(ValueError, "policy_allowlist_boundary"):
+            budget.validate_policy(altered)
+
+    def test_fixed_freeze_sql_keeps_size_secret_binary_and_mode_checks(self):
+        name = "deploy/r55_local01_new_writes_freeze.sql"
+        cases = ((b"x" * (POLICY["max_file_bytes"] + 1), "file_byte_cap"),
+                 (("-----BEGIN " + "PRIVATE KEY-----").encode(), "possible_secret"),
+                 (b"SELECT 1;\0", "bom_or_binary"), (b"\xff", "non_utf8_artifact"))
+        for raw, code in cases:
+            with self.subTest(code=code):
+                self.assertIn(code, self.codes(self.run_case({name: raw})))
+        self.assertIn("non_regular_git_entry", self.codes(
+            self.run_case({name: b"target"}, modes={name: "120000"})))
+
     def test_two_exact_startup_templates_only_and_expiry(self):
         stamp=datetime(2026,10,24,tzinfo=timezone.utc)
         original=budget.startup_type_allowed
