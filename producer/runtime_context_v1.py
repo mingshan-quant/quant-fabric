@@ -410,6 +410,152 @@ def local_replenish(root):
     raise ValueError("local_execution_interface_not_reviewed_no_emission")
 
 
+# B1 is an execution contract for the original runner, not a job writer. B2
+# must supply its durable original-loop reservation; A still cannot emit one.
+ENGINE_IMAGE = "freqtradeorg/freqtrade@sha256:ffa963a33bae681258e22da0679b72ffd0639ab4c23163f34e6d0a9fe7fdd6de"
+EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_v1",
+    "producer/supply_core.py":"supply_core", "producer/continuing_plan.py":"continuing_plan",
+    "producer/historical_research_v1.py":"historical_research_v1",
+    "producer/input_versions.py":"input_versions", "producer/throughput.py":"throughput",
+    "producer/semantic_ast_v1.py":"semantic_ast_v1", "producer/closed_jobs_v1.py":"producer.closed_jobs_v1",
+    "producer/public_market_proxy_v1.py":"public_market_proxy_v1"}
+
+
+def loaded_execution(root, runner):
+    """Bind fresh loaded code to the separately pinned Host source manifest.
+
+    The external commit/tag/manifest pins must come from fixed Host adoption.
+    These checks alone do not authenticate a host or permit adoption.
+    """
+    import importlib
+    import inspect
+    import sys
+    import types
+    require_mode(root)
+    manifest_path = C._safe(root,"NODE_SOURCE_MANIFEST.json")
+    manifest = S.load(manifest_path)
+    commit,tag = os.environ.get("QF_NATIVE_SOURCE_COMMIT"),os.environ.get("QF_NATIVE_SOURCE_TAG")
+    if (not re.fullmatch(r"[0-9a-f]{40}",commit or "")
+            or not re.fullmatch(r"r53-mini-[a-z0-9][a-z0-9.-]{0,90}",tag or "")
+            or manifest.get("source_commit") != commit or manifest.get("source_tag") != tag
+            or S.file_hash(manifest_path) != os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")
+            or os.environ.get("QF_NATIVE_ENGINE_IMAGE") != ENGINE_IMAGE):
+        raise ValueError("local_fixed_host_source_or_engine_pin")
+    modules = {path:importlib.import_module(name) for path,name in EXECUTION_MODULES.items()}
+    modules["producer/closed_jobs_v1.py"] = S._job_store()
+    modules["runner/research_item.py"] = runner
+    for relative,module in modules.items():
+        path = C._safe(root,relative)
+        pin = manifest["files"].get(relative,{})
+        if (not path.is_file() or path.stat().st_size > 100_000
+                or pin.get("bytes") != path.stat().st_size or pin.get("sha256") != S.file_hash(path)
+                or Path(module.__file__).resolve() != path.resolve()):
+            raise ValueError("local_loaded_module_path_or_bytes")
+        source = path.read_bytes()
+        compiled = compile(source,str(path.resolve()),"exec",dont_inherit=True,optimize=sys.flags.optimize)
+        def check_body(namespace,nodes,parent):
+            code = {c.co_name:c for c in parent.co_consts if isinstance(c,types.CodeType)}
+            for node in nodes:
+                value = getattr(namespace,node.name,None) if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)) else None
+                if isinstance(node,ast.ClassDef):
+                    if value is None:raise ValueError("local_loaded_class_changed")
+                    check_body(value,node.body,code[node.name])
+                elif isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)):
+                    actual = getattr(inspect.unwrap(value),"__code__",None)
+                    if actual is None or actual.co_filename != str(path.resolve()) or actual != code.get(node.name):
+                        raise ValueError("local_loaded_function_changed")
+        check_body(module,ast.parse(source).body,compiled)
+    return {"source_commit":commit,"source_tag":tag,"manifest_sha256":S.file_hash(manifest_path),
+            "engine_image":ENGINE_IMAGE,"loaded_files":{p:manifest["files"][p] for p in modules}}
+
+
+def engine_metadata():
+    import importlib.metadata
+    import platform
+    import sys
+    facts = {"system":platform.system(),"machine":platform.machine(),"python":platform.python_version(),
+        "freqtrade":importlib.metadata.version("freqtrade"),"numpy":importlib.metadata.version("numpy"),
+        "pandas":importlib.metadata.version("pandas"),"psutil":importlib.metadata.version("psutil"),
+        "executable":str(Path(sys.executable).resolve())}
+    if any(facts[k] != v for k,v in {"system":"Linux","machine":"aarch64","python":"3.14.7",
+            "freqtrade":"2026.9","numpy":"2.4.6","pandas":"3.0.6","psutil":"7.2.2"}.items()):
+        raise ValueError("local_actual_engine_metadata")
+    return facts
+
+
+def execution_guard(root):
+    """Real telemetry, original T decision; unsupported frequency stays UNKNOWN."""
+    import psutil
+    import throughput as T
+    cpu = psutil.cpu_percent(interval=.5)
+    memory,disk = psutil.virtual_memory(),psutil.disk_usage(str(root))
+    try: frequency = psutil.cpu_freq()
+    except (OSError,RuntimeError,NotImplementedError): frequency = None
+    sample = {"cpu_pct":cpu,"memory_available_fraction":memory.available/memory.total,
+        "disk_free_bytes":disk.free,"disk_total_bytes":disk.total,
+        "frequency_mhz":frequency.current if frequency else "UNKNOWN",
+        "frequency_max_mhz":frequency.max if frequency and frequency.max > 0 else "UNKNOWN",
+        "paging_bytes_per_second":"UNKNOWN","temperature":"UNKNOWN"}
+    return T.decide(sample,S.load(Path(root)/"state/continuation.json",{}).get("guardrails",{}),T.requested(root))
+
+
+def backtest_config(context, *, cost2x=False):
+    """Only the declared economic projection plus fixed public file transport."""
+    clean = execution_config(context["config"])
+    clean.update(datadir=context["config"]["datadir"],dataformat_ohlcv="json",dataformat_trades="json")
+    clean["exchange"]["ccxt_config"] = {"enableRateLimit":True,"options":{"fetchMarkets":{"types":["linear"]}},
+        "urls":{"api":{"fapiPublic":"http://qf-public-egress:8080/https://fapi.binance.com/fapi/v1"}}}
+    if cost2x:clean["fee"] = round(clean["fee"]*2,6)
+    return clean
+
+
+def runner_context(root, job, runner):
+    """Validate the sole frozen DEV_ONLY reservation before the runner writes."""
+    import sys
+    if (type(job) is not dict or not Path(root).is_absolute()
+            or str(Path(sys.executable).resolve()) != str(Path(os.environ.get("QF_THIN_PYTHON","")).resolve())
+            or any(k in job for k in ("cost_context","historical_version","pair_context_id","pair_context_manifest_sha256"))):
+        raise ValueError("local_runner_explicit_unsigned_job")
+    loaded = loaded_execution(root,runner)
+    engine = engine_metadata()
+    state = S.state_locked(root)
+    if state["supply"].get("pending_batch") is not None:
+        raise ValueError("local_legacy_pending_intent_requires_reconciliation")
+    plan = local_plan(root,state)
+    if plan is None:raise ValueError("local_predeclared_plan_required")
+    expected = {"local_plan_id":plan["plan_id"],"continuing_plan_id":plan["plan_id"],
+        "research_purpose":"DEVELOPMENT_ONLY","first_discovery_countable":False,"historical_dedup":"UNKNOWN",
+        "input_version":plan["binding"]["input_version"],"param_id":"D24"+plan["plan_id"][:16],
+        "stage":"LOCAL_DEV_L1","timerange":plan["identity"]["timerange"],
+        "strategy_sha256":plan["strategy_sha256"],"config_sha256":plan["binding"]["config_sha256"],
+        "evaluation_sha256":plan["binding"]["evaluation_sha256"],"data_sha256":plan["identity"]["data_sha256"]}
+    expected["candidate_hash"] = S.digest({"local_plan_id":plan["plan_id"],"input_binding":plan["binding"],
+        "strategy_sha256":plan["strategy_sha256"],"timerange":expected["timerange"],"stage":expected["stage"]})
+    if (any(job.get(k) != v or type(job.get(k)) is not type(v) for k,v in expected.items())
+            or not re.fullmatch(r"[1-9][0-9]{0,8}",str(job.get("item","")))
+            or not H.HEX.fullmatch(str(job.get("attempt_id","")))
+            or job["attempt_id"] != os.environ.get("QF_JOB_ATTEMPT")
+            or job.get("status") not in {"STARTING","RESEARCHING"}):
+        raise ValueError("local_runner_reservation_changed")
+    source = C._safe(root,"strategies/qfthin_"+job["param_id"].lower()+".py")
+    if S.file_hash(source) != plan["strategy_sha256"] or source.read_text() != plan["strategy_source"]:
+        raise ValueError("local_runner_strategy_changed")
+    context = local_context(root,plan["binding"]["input_version"])
+    metadata = public_input_pin(root)
+    if metadata is None or plan["identity"].get("public_market_metadata_sha256") != metadata:
+        raise ValueError("local_frozen_public_metadata_required")
+    from public_market_proxy_v1 import FrozenPublicCache
+    cache = FrozenPublicCache(os.environ.get("QF_PUBLIC_CACHE_DIR",""),C._safe(root,"freeze/public_egress.json"),
+        ledger_sha256=os.environ.get("QF_PUBLIC_CACHE_LEDGER_SHA256"),
+        freeze_sha256=os.environ.get("QF_PUBLIC_FREEZE_SHA256"))
+    if cache.sha256 != metadata:raise ValueError("local_public_cache_binding")
+    guard = execution_guard(root)
+    if not guard["ok"]:raise BlockingIOError("local_resource_admission_wait:"+guard["reason"])
+    return {"context":context,"plan":plan,"source":source,"loaded":loaded,"engine":engine,
+            "guard":guard,"public_cache":{"sha256":cache.sha256,"bytes":len(cache.raw),
+                "freeze_sha256":cache.freeze_sha256,"ledger_sha256":cache.ledger_sha256}}
+
+
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="Explicit local DEV_ONLY pre-outcome registration; no execution")
