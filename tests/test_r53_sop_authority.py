@@ -1,10 +1,16 @@
 """Standalone historical evidence API; fixtures are not entry/Drive activation."""
 from pathlib import Path
-import ast,importlib.util,json,os,shutil,subprocess,tempfile,unittest
+import ast,copy,importlib.util,json,os,shutil,subprocess,tempfile,unittest
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('sop_authority',ROOT/'tools/r53_sop_authority.py')
 A=importlib.util.module_from_spec(spec);spec.loader.exec_module(A)
+
+# Reuse the existing navigation fixture, not a new execution framework. This
+# import defines inert tests/helpers only; no unittest runner or business runs.
+navspec=importlib.util.spec_from_file_location('entry_unit_fixture',ROOT/'tests/test_r53_entry_docs.py')
+Nav=importlib.util.module_from_spec(navspec);navspec.loader.exec_module(Nav);NE=Nav.E
+HISTORY=NE.historical_authority(ROOT)
 
 def copy_fixture(root):
  for name in (A.R53_AUTHORITY_RECEIPT,A.R53_AUTHORITY_BINDING,A.R53_COLD_READ,A.R53_POINTER_RAW):
@@ -138,7 +144,7 @@ class HistoricalSopAuthority(unittest.TestCase):
   self.assertFalse(current['ok'])
   self.assertIn('sop_unpublished_amendment_claimed_current',current['issues'])
   self.assertFalse(current['entry_step0_complete'])
- def test_tracked_python_consumers_do_not_load_historical_sop_api(self):
+ def test_tracked_python_has_only_exact_authorized_historical_consumer(self):
   marker='r53_sop_authority'
   def mentions_api(text):
    for node in ast.walk(ast.parse(text)):
@@ -158,7 +164,12 @@ class HistoricalSopAuthority(unittest.TestCase):
   scanned=[name for name in tracked if name and name not in excluded]
   self.assertTrue(scanned)
   found=[name for name in scanned if mentions_api((ROOT/name).read_text(encoding='utf-8'))]
-  self.assertEqual(found,[],'historical API connected outside its own module/test: '+repr(found))
+  self.assertEqual(found,['tools/validate_current_entry.py'],'unexpected historical consumer: '+repr(found))
+  consumer=ast.parse((ROOT/found[0]).read_text(encoding='utf-8'))
+  calls=[node.func.attr for node in ast.walk(consumer)if isinstance(node,ast.Call)
+    and isinstance(node.func,ast.Attribute)and isinstance(node.func.value,ast.Name)
+    and node.func.value.id=='_sop_api']
+  self.assertEqual(calls,['inspect_historical'])
  def test_missing_or_symlink_source_and_oversize_sop_refuse(self):
   p=self.root/'SOP.md';p.unlink()
   self.assertFalse(A.inspect(self.root)['ok'])
@@ -275,4 +286,60 @@ class HistoricalSopAuthority(unittest.TestCase):
   self.assertEqual(Path(raw.decode('utf-8').strip()).resolve(),archive.resolve())
   r=A.inspect_historical(archive)
   self.assertFalse(r['ok']);self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED')
+ def entry_mutate(self,name,change,check_record=False,prepare=None):
+  # Policy/navigation units stub the already separately verified historical IO;
+  # consumer False/version tests below call actual ROOT and patch only replies.
+  history=NE.historical_authority(ROOT)
+  with tempfile.TemporaryDirectory()as td:
+   root=Path(td)/'repo';Nav.copy_fixture(root)
+   for file in (NE._sop_api.R53_AUTHORITY_RECEIPT,NE._sop_api.R53_AUTHORITY_BINDING,
+     NE._sop_api.R53_COLD_READ,NE._sop_api.R53_POINTER_RAW,
+     'docs/ops/mini-local-n1.md','producer/runtime_context_v1.py'):
+    p=root/file;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/file,p)
+   for directory in ('core/producer','core/runner','core/dashboard','adapters/windows','producer','executor'):
+    (root/directory).mkdir(parents=True,exist_ok=True)
+   with patch.object(NE,'historical_authority',return_value=history):
+    initial=NE.validate(root,check_record=False);self.assertTrue(initial['ok'],initial['issues'])
+    if prepare is not None:prepare(root)
+    (root/'docs/DOCS_ENTRY_VALIDATION.json').write_text(json.dumps(NE.pin_index(initial['files'])))
+    p=root/name;self.assertTrue(p.is_file(),name)
+    old=p.read_text();new=change(old);self.assertNotEqual(new,old,'negative fixture must actually mutate '+name)
+    p.write_text(new)
+    return NE.validate(root,check_record=check_record)
+ def test_entry_historical_active_phase_or_false_version_flags_cannot_activate_candidate(self):
+  for field,value in (('authority_phase','GIT_SINGLE_CANONICAL_EFFECTIVE'),('entry_step0_complete',True),
+      ('business_or_consumer_adoption',True),('online_link_readback_verified',True),('ok',1)):
+   altered=copy.deepcopy(HISTORY);altered[field]=value
+   with self.subTest(field=field),patch.object(NE._sop_api,'inspect_historical',return_value=altered):r=NE.validate(ROOT,check_record=False)
+   self.assertFalse(r['ok']);self.assertEqual(r['authority_phase'],'UNKNOWN_UNVERIFIED');self.assertFalse(r['entry_step0_complete'])
+  for field,value in (('fixed_commit','0'*40),('fixed_sop_sha256','0'*64),('current_sop_sha256','0'*64),('current_change_review_verified',True)):
+   altered=copy.deepcopy(HISTORY);altered['authority_binding'][field]=value
+   with self.subTest(field=field),patch.object(NE._sop_api,'inspect_historical',return_value=altered):r=NE.validate(ROOT,check_record=False)
+   self.assertFalse(r['ok']);self.assertFalse(r['current_version_readback_verified'])
+ def test_entry_stale_drive_authority_variants_are_rejected_but_candidate_description_is_valid(self):
+  for bad in ('Drive为规则源','Drive仍是唯一权威','固定Drive作为规则正本','Git仍是候选'):
+   with self.subTest(bad=bad):self.assertIn('stale_authority:AGENTS.md',self.entry_mutate('AGENTS.md',lambda s:s.replace('缺源UNKNOWN',bad))['issues'])
+  self.assertFalse(NE.stale_authority('现役旧Git规则与本修订候选；未发布不能称本版现役'))
+ def test_entry_02_is_only_current_and_daily_must_be_same_source(self):
+  for needle in (NE.CURRENT_ID,'同一状态','as_of/window/revision'):
+   with self.subTest(needle=needle):self.assertIn('current_single_source',self.entry_mutate('docs/CURRENT_STATE.md',lambda s:s.replace(needle,'UNKNOWN'))['issues'])
+  self.assertIn('current_retired_index',self.entry_mutate('docs/CURRENT_STATE.md',lambda s:s+'ENTRY_SOURCE_INDEX')['issues'])
+ def test_entry_local_paths_and_missing_or_wrong_anchor_are_rejected(self):
+  for old,new in (('../core/producer','../core/no-such-adapter'),('ops/mini-local-n1.md','ops/no-mac-installer.md')):
+   with self.subTest(old=old):self.assertTrue(any(v.startswith('local_link_target:docs/ENGINEERING_CORE.md:')for v in self.entry_mutate('docs/ENGINEERING_CORE.md',lambda s:s.replace(old,new))['issues']))
+  self.assertIn('local_link_anchor:CLAUDE.md',self.entry_mutate('CLAUDE.md',lambda s:s.replace('#代码审查claude','#missing'))['issues'])
+  result=self.entry_mutate('docs/ENGINEERING_CORE.md',lambda s:s.replace('../core/producer','../nonregular'),prepare=lambda root:os.mkfifo(root/'nonregular'))
+  self.assertIn('local_link_target:docs/ENGINEERING_CORE.md:../nonregular',result['issues'])
+ def test_entry_same_version_fixed_sop_bytes_are_required_but_never_grant_current_GO(self):
+  result=self.entry_mutate('SOP.md',lambda text:text+'\n')
+  self.assertIn('current_sop_not_historical_fixed_rules',result['issues'])
+  for key in ('current_version_readback_verified','entry_step0_complete','business_or_consumer_adoption','online_link_readback_verified'):
+   self.assertIs(result[key],False)
+
+ def test_entry_compact_pin_record_refuses_shapes_extra_keys_bool_count_and_hash_drift(self):
+  original=NE.pin_index(NE.validate(ROOT,check_record=False)['files'])
+  for value in ([],None,dict(original,unknown=1),dict(original,files_count=True),dict(original,files_count=original['files_count']+1),dict(original,files_sha256='0'*64)):
+   with self.subTest(value=value):
+    r=self.entry_mutate('docs/DOCS_ENTRY_VALIDATION.json',lambda _:json.dumps(value),check_record=True)
+    self.assertIn('author_validation_pin_record_drift',r['issues'])
 if __name__=='__main__':unittest.main(verbosity=2)

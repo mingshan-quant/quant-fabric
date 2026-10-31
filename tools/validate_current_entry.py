@@ -333,13 +333,44 @@ def drive_subclause_issues(text,rules,roles,sop=None):
     except(ValueError,KeyError,TypeError,IndexError):issues.append('drive_subclause_map_invalid')
     return issues
 
+# The original API2 file is reused byte-exact; its initially unconnected
+# header describes that historical delivery. This is the sole new consumer:
+# compatibility inspect() is not called; current publication is not inferred.
+import importlib.util
+_sop_spec=importlib.util.spec_from_file_location('r53_sop_authority',Path(__file__).resolve().with_name('r53_sop_authority.py'))
+_sop_api=importlib.util.module_from_spec(_sop_spec);_sop_spec.loader.exec_module(_sop_api)
+EVENT_FOLDER='1wdRiIE_6JuX11L4tEW72pMBI0QxcN-Cn'
+CURRENT_SUPPORT=('tools/validate_current_entry.py','tests/test_entry_contract.py','tests/test_r44_entry_contract.py',
+      'tests/test_r53_entry_docs.py','tools/pipeline_diagram.py','tools/check_repository_budget.py',
+      '.github/workflows/entry-contract.yml','docs/sop/R53_MERGE_DIFF.md',R53_DRIVE_MAP,R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json')
+
+def stale_authority(text):
+    return bool(re.search(r'Drive.{0,12}(?:仍是|仍为|为|是|作为).{0,8}(?:规则源|权威|正本)|Git.{0,8}(?:仍是|仍为).{0,4}候选',body_without_code(text)))
+
+def historical_authority(root):
+    value=_sop_api.inspect_historical(root)
+    if (type(value)is not dict or value.get('ok')is not True
+      or value.get('authority_phase')!='HISTORICAL_RECEIPT_GIT_SINGLE_CANONICAL'
+      or value.get('authority_evidence_basis')!='OFFLINE_HISTORICAL'
+      or any(value.get(k)is not False for k in ('entry_step0_complete','business_or_consumer_adoption','online_link_readback_verified'))
+      or type(value.get('authority_binding'))is not dict
+      or value['authority_binding'].get('fixed_commit')!=_sop_api.R53_FIXED_COMMIT
+      or value['authority_binding'].get('fixed_sop_sha256')!=_sop_api.R53_FIXED_SOP_SHA
+      or value['authority_binding'].get('current_sop_sha256')is not None
+      or value['authority_binding'].get('current_change_review_verified')is not False):
+        return {'ok':False,'issues':['historical_authority_contract'],'authority_binding':{}}
+    return value
+
+
+def pin_index(pins):
+    raw=json.dumps(pins,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
+    return {'schema':'qf.current-entry-pin-index.v1','files_count':len(pins),'files_sha256':hashlib.sha256(raw).hexdigest()}
+
 def validate(root,check_record=True):
     """R53 offline entry only; actual Git/Drive adoption is never inferred."""
     root=Path(root).resolve();issues=[];pins=[];texts={};links=0;external=[]
     bounds=dict(CAPS,**{'ROLES_SCOREBOARD.md':8192,'tools/validate_current_entry.py':50000})
-    support=('tools/validate_current_entry.py','tests/test_entry_contract.py','tests/test_r44_entry_contract.py',
-      'tests/test_r53_entry_docs.py','tools/pipeline_diagram.py','tools/check_repository_budget.py',
-      '.github/workflows/entry-contract.yml','docs/sop/R53_MERGE_DIFF.md',R53_DRIVE_MAP,R53_ARCHIVE+'/docs/ENTRY_SOURCE_INDEX.json')
+    support=CURRENT_SUPPORT
     for name in (*ACTIVE_DOCS,*support):
         try:
             raw=source_file(root,name,bounds.get(name,32768));text=raw.decode('utf-8')
@@ -347,9 +378,10 @@ def validate(root,check_record=True):
             texts[name]=text;pins.append({'path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()})
         except(OSError,ValueError,UnicodeError)as exc:issues.append('entry_read:'+name+':'+type(exc).__name__)
     a=texts.get('AGENTS.md','');roles=texts.get('ROLES_SCOREBOARD.md','');pipeline=texts.get('PIPELINE.md','');sop=texts.get('SOP.md','')
-    if len(a.splitlines())>5 or not all(x in a for x in ('按AGENTS.md续接quant-fabric','/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json',CURRENT_ID,'SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md')):issues.append('r53_agents_contract')
+    if len(a.splitlines())>5 or not all(x in a for x in ('按AGENTS.md续接quant-fabric','/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json',CURRENT_ID,EVENT_FOLDER,'SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md','代码审查不读Hub/Drive','云端')):issues.append('r53_agents_contract')
     if 'ENTRY_SOURCE_INDEX'in a or (root/'docs/ENTRY_SOURCE_INDEX.json').exists():issues.append('active_entry_index_retired')
-    if '切换全文回读前仍以Drive为规则源'not in texts.get('docs/VERSION_RELATIONSHIP.md',''):issues.append('r6_version_navigation_phase')
+    version=texts.get('docs/VERSION_RELATIONSHIP.md','')
+    if not all(x in version for x in (_sop_api.R53_FIXED_COMMIT,'16368B原文','入口修订候选','独立同版回证','不证明本版在线')):issues.append('r6_version_navigation_phase')
     if len(texts.get('CLAUDE.md','').splitlines())!=1 or 'ROLES_SCOREBOARD.md#代码审查claude'not in texts.get('CLAUDE.md',''):issues.append('r53_claude_navigation')
     try:
         code=roles[roles.index('## 代码审查Claude\n'):roles.index('\n### 固定反例集')].rstrip()
@@ -381,8 +413,11 @@ def validate(root,check_record=True):
         for number,needles in {3:('保护214','Host','Guard','现役FT'),4:('实际能力、授权、采用和签名',),6:('两次自然触发','受控在途恢复','不人工造批','不复活旧一次性试验帽'),8:('lookahead','recursive','同冻结输入','不得签策略包或入L4'),9:('4096条','8192传输','8000000B','80%告警','七天预计净产量余量'),11:('资金、账户、风控、订单写者、密钥及改变这些边界的规则走完整分证',),24:('五折walk-forward','双倍成本仍正','lookahead','recursive'),27:('不给私钥','Google授权','只读投影凭证不得扩成发布或命令权限','配置原文核收后纳入tools/cloud固定版本'),32:('不迁214',),34:('工具等待、平台中断和任务结束据日志分记且未知就写UNKNOWN',)}.items():
             if any(x not in by_id[number]for x in needles):issues.append('preserved_boundary:S'+str(number))
     except(ValueError,KeyError):rules=[];issues.append('rules_invalid')
-    if '指针切换全文回读前，Drive为规则源、Git为候选'not in texts.get('AGENTS.md','')or'1SR8lu9WQPY_FmWORr02Z9kGjUD7Afavr'not in texts.get('AGENTS.md',''):
-        issues.append('r53_transition_authority_and_owner_source')
+    for name in ('AGENTS.md','docs/VERSION_RELATIONSHIP.md','docs/ENGINEERING_CORE.md','CLAUDE.md'):
+        if stale_authority(texts.get(name,'')):issues.append('stale_authority:'+name)
+    current=texts.get('docs/CURRENT_STATE.md','')
+    if CURRENT_ID not in current or not all(v in current for v in ('唯一人读当前','同一状态','as_of/window/revision')):issues.append('current_single_source')
+    if 'ENTRY_SOURCE_INDEX'in current:issues.append('current_retired_index')
     ci=texts.get('.github/workflows/entry-contract.yml','')
     if not re.search(r'^\s+fetch-depth: 0$',ci,re.M):issues.append('r53_current_ci_full_history')
     for name in ('tools/check_repository_budget.py','tests/test_pipeline_diagram.py','tools/r53_status_projection.py','tests/test_r53_status_projection.py'):
@@ -407,7 +442,7 @@ def validate(root,check_record=True):
                 external.append({'source':name,'url':target,'verification':'OFFLINE_SHAPE_ONLY_NOT_READBACK'});continue
             file=(root/name).parent/unquote(parts.path)
             if parts.path:
-                if not file.resolve().is_relative_to(root)or not file.is_file()or file.is_symlink():issues.append('local_link_target:'+name+':'+parts.path)
+                if not file.resolve().is_relative_to(root)or not(file.is_file()or file.is_dir())or file.is_symlink():issues.append('local_link_target:'+name+':'+parts.path)
                 elif parts.fragment:
                     try:
                         t=source_file(root,str(file.relative_to(root))).decode('utf-8')
@@ -419,14 +454,21 @@ def validate(root,check_record=True):
                 if len(sentence.rstrip('。'))>=20 and sentence in body_without_code(text):issues.append('copied_rule_sentence:'+name+':S'+str(number))
     readme=texts.get('README.md','');destinations=set(re.findall(r'\[[^\]]+\]\(([^)]+)\)',readme))
     if destinations!={'AGENTS.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md','https://drive.google.com/file/d/'+CURRENT_ID+'/view'}:issues.append('r53_readme_five_links')
+    authority=historical_authority(root)
+    if not authority['ok']:issues.extend(authority['issues'])
+    elif hashlib.sha256(sop.encode('utf-8')).hexdigest()!=authority['authority_binding']['fixed_sop_sha256']:
+        issues.append('current_sop_not_historical_fixed_rules')
     result={'schema':'qf.current-entry-validation.r53','ok':not issues,'issues':issues,'files':pins,'rules':len(rules),
-      'authority_phase':'OFFLINE_R53_CANDIDATE_NOT_EFFECTIVE','business_or_consumer_adoption':False,
+      'authority_phase':'ENTRY_REVISION_PUBLICATION_PENDING'if authority['ok']else'UNKNOWN_UNVERIFIED',
+      'authority_evidence_basis':'OFFLINE_HISTORICAL','historical_authority_binding':authority['authority_binding'],
+      'current_version_readback_verified':False,'entry_step0_complete':False,'business_or_consumer_adoption':False,
       'online_link_readback_verified':False,'local_link_targets_checked':links,'external_links':external,
-      'historical_acceptance_reclassified':False,'scope':'C1_offline_entry_only_no_Drive_pointer_write'}
+      'historical_acceptance_reclassified':False,'scope':'navigation_and_historical_consumer_only_not_Step0_completion'}
     if check_record:
         try:
             record=json.loads(source_file(root,'docs/DOCS_ENTRY_VALIDATION.json',32768))
-            if record.get('schema')!=result['schema']or record.get('files')!=pins:issues.append('author_validation_pin_record_drift')
+            expected=pin_index(pins)
+            if type(record)is not dict or set(record)!=set(expected)or type(record.get('files_count'))is not int or record!=expected:issues.append('author_validation_pin_record_drift')
         except(OSError,ValueError,UnicodeError):issues.append('validation_record_read')
         result['ok']=not issues
     return result
@@ -437,7 +479,7 @@ def main():
     if a.write_record and result['ok']:
         root=a.root.resolve();target=root/'docs/DOCS_ENTRY_VALIDATION.json'
         if target.is_symlink()or target.parent.resolve()!=root/'docs':raise ValueError('unsafe_validation_record_target')
-        raw=(json.dumps(result,ensure_ascii=False,sort_keys=True,indent=2)+'\n').encode()
+        raw=(json.dumps(pin_index(result['files']),ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n').encode()
         fd,name=tempfile.mkstemp(prefix='.entry-validation-',dir=target.parent)
         try:
             with os.fdopen(fd,'wb')as stream:stream.write(raw);stream.flush();os.fsync(stream.fileno())

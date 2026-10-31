@@ -41,7 +41,7 @@ class EntryR53(unittest.TestCase):
    self.assertFalse(seen[0].exists())
  def test_candidate_has_no_adoption_claim(self):
   r=E.validate(ROOT,check_record=False);self.assertTrue(r['ok'],r['issues'])
-  self.assertEqual(r['authority_phase'],'OFFLINE_R53_CANDIDATE_NOT_EFFECTIVE')
+  self.assertEqual(r['authority_phase'],'ENTRY_REVISION_PUBLICATION_PENDING')
   self.assertFalse(r['business_or_consumer_adoption']);self.assertFalse(r['online_link_readback_verified'])
  def test_resume_phrase_ledger_and_fixed02_all_required(self):
   for value in ('按AGENTS.md续接quant-fabric','OPERATING_LEDGER.json',E.CURRENT_ID):
@@ -180,5 +180,5 @@ class EntryR53(unittest.TestCase):
       return ''.join(lines)
      self.assertIn('r6_preserved_boundary:S'+str(number),self.mutate('SOP.md',remove)['issues'])
  def test_version_navigation_does_not_claim_candidate_is_current(self):
-  self.assertIn('r6_version_navigation_phase',self.mutate('docs/VERSION_RELATIONSHIP.md',lambda s:s.replace('切换全文回读前仍以Drive为规则源',''))['issues'])
+  self.assertIn('r6_version_navigation_phase',self.mutate('docs/VERSION_RELATIONSHIP.md',lambda s:s.replace('独立同版回证',''))['issues'])
 if __name__=='__main__':unittest.main(verbosity=2)
