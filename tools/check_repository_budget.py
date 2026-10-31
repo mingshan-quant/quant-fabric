@@ -34,6 +34,9 @@ FIXED_STARTUP_TYPES = {
     "adapters/windows/runner/loop_once.cmd": 1024,
     "adapters/windows/runner/run-loop-hidden.vbs": 1024,
 }
+# R55 fixed migration source, consumed by the controlled local-01 write freeze.
+# Retire this exact-path exception with that migration; SQL is not a general type.
+FIXED_MIGRATION_SOURCE_TYPES = {"deploy/r55_local01_new_writes_freeze.sql"}
 HARD_ENTRY_CAPS = {"AGENTS.md": 2048, "CLAUDE.md": 2048,
                    "PIPELINE.md": 3000,
                    "docs/CURRENT_STATE.md": 1024,
@@ -167,7 +170,9 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
             continue
         suffix = PurePosixPath(name).suffix.lower()
         startup = startup_type_allowed(name, policy)
-        if canonical not in (".gitignore", ".env.example") and suffix not in policy["extensions"] and not startup:
+        if (canonical not in (".gitignore", ".env.example")
+                and suffix not in policy["extensions"] and not startup
+                and name not in FIXED_MIGRATION_SOURCE_TYPES):
             issues.append({"code": "type_not_allowed", "path": name})
         cap = min(policy["max_file_bytes"],
                   policy["max_document_bytes"] if suffix == ".md" else policy["max_file_bytes"],

@@ -1,5 +1,6 @@
 """Bounded candidate receipts; original results stay on D, no strategy execution."""
 from datetime import datetime, timezone, timedelta
+from contextlib import ExitStack
 import json
 import os
 import re
@@ -14,6 +15,114 @@ MAX_BYTES = 12000
 RECEIPT_KEYS = {"schema_version", "receipt_id", "status", "purpose", "result_sha256",
                 "candidate_sha256", "original_decision", "first_received_at", "duplicate",
                 "execution_qualification", "live"}
+
+
+def _capacity(root):
+    """Same explicit document as Hub/reporting; no Hub module on Mini."""
+    policy = S.load(Path(root)/"freeze/result_delivery.json", {})
+    if 'capacity' not in policy:
+        return False  # Existing, unexpanded profile keeps its original bounds.
+    value = policy['capacity']
+    if value is None:
+        return None
+    fields = {'results', 'transports', 'logical_bytes', 'full_retained_bytes',
+              'physical_bytes', 'write_reserve_bytes'}
+    if (type(value) is not dict or set(value) != fields | {'schema_version', 'backup_paths'}
+            or type(value['schema_version']) is not int or value['schema_version'] != 1
+            or any(type(value[k]) is not int or not 0 < value[k] <= 2**53-1 for k in fields)
+            or value['full_retained_bytes'] < value['logical_bytes']
+            or value['write_reserve_bytes'] < MAX_BYTES
+            or type(value['backup_paths']) is not list
+            or any(type(p) is not str or '\0' in p or not Path(p).is_absolute() or '..' in Path(p).parts
+                   for p in value['backup_paths'])
+            or len(set(value['backup_paths'])) != len(value['backup_paths'])):
+        raise ValueError('result_capacity_policy')
+    return value
+
+
+def _budget(root, capacity, *, add_results=0, add_transports=0, add_bytes=0):
+    if capacity is None:
+        raise ValueError('result_capacity_policy_required')
+    if capacity is False:
+        return
+    root = Path(root)
+    block = os.statvfs(root).f_frsize
+    # One serialized upload round may publish request, response and atomic row.
+    # This is a reserve derived from existing byte bounds, not a throughput guess.
+    if block <= 0 or capacity['write_reserve_bytes'] < (2*((MAX_BYTES+block-1)//block)+((S.MAX_STATE+block-1)//block))*block:
+        raise ValueError('result_capacity_write_reserve')
+    if add_bytes > capacity['write_reserve_bytes']:
+        raise ValueError('result_capacity_write_reserve')
+    rows = list((root/'outbox').glob('*.result-queued'))
+    transports = list((root/'outbox/result_transports').glob('*.json'))
+    receipts = list((root/'outbox/result_receipts').glob('*.json'))
+    logical = sum(path.lstat().st_size for path in rows + transports + receipts)
+    physical = retained = 0
+    # Include full package files and crash-left temporary files in the same
+    # retained/physical budget; research input/raw-result custody is separate.
+    for folder in (root/'outbox', root/'packages'):
+        if folder.is_symlink():
+            raise ValueError('result_outbox_storage_inspect_required')
+        for path in folder.rglob('*'):
+            if path.is_symlink():
+                raise ValueError('result_outbox_storage_inspect_required')
+            if path.is_dir():
+                continue
+            info = path.lstat()
+            if not path.is_file() or info.st_nlink != 1 or path.resolve() != path:
+                raise ValueError('result_outbox_storage_inspect_required')
+            retained += info.st_size
+            physical += max(info.st_size, info.st_blocks*512)
+    if (len(rows)+add_results)*100 >= capacity['results']*80 or (
+            len(transports)+add_transports)*100 >= capacity['transports']*80 or (
+            logical+add_bytes)*100 >= capacity['logical_bytes']*80 or (
+            retained+add_bytes)*100 >= capacity['full_retained_bytes']*80 or (
+            physical+capacity['write_reserve_bytes'])*100 >= capacity['physical_bytes']*80:
+        raise ValueError('result_outbox_budget')
+
+
+def _original_trial(root, item, result, result_file_hash):
+    """A delivery cannot create a second trial or replace a trial's full hash."""
+    attempt = result.get('attempt_id')
+    if attempt is None:
+        return False
+    if type(attempt) is not str or not re.fullmatch('[0-9a-f]{64}', attempt):
+        raise ValueError('result_original_trial_inspect_required')
+    with S.lock(Path(root)/"state/.core-write.lock"):
+        jobs = [j for j in S.state_locked(root)['supply']['jobs'] if j.get('attempt_id') == attempt]
+        path = Path(root)/'records/qfthin_research.jsonl'
+        if path.is_symlink() or not path.is_file():
+            raise ValueError('result_original_trial_inspect_required')
+        matches = []
+        with path.open(encoding='utf-8') as stream:
+            for line in stream:
+                if len(line.encode()) > MAX_BYTES:
+                    raise ValueError('result_original_trial_inspect_required')
+                try:
+                    value = json.loads(line)
+                except ValueError as error:
+                    raise ValueError('result_original_trial_inspect_required') from error
+                if type(value) is not dict:
+                    raise ValueError('result_original_trial_inspect_required')
+                if value.get('attempt_id') == attempt:
+                    matches.append(value)
+        if len(jobs) != 1 or len(matches) != 1:
+            raise ValueError('result_original_trial_inspect_required')
+        job, trial = jobs[0], matches[0]
+        if (trial.get('classification') != 'RESEARCH_ITEM'
+                or trial.get('research_status') != result.get('research_status')
+                or trial.get('result_sha256') != result_file_hash
+                or trial.get('delivery_kind') == 'RESEARCH_RESULT'
+                or job.get('result_sha256') != result_file_hash
+                or job.get('status') not in ('LOCAL_RESULT_READY', 'FAILED', 'PACKAGED')
+                or any(job.get(k) != result.get(k) for k in
+                       ('attempt_id', 'candidate_hash', 'param_id', 'stage', 'timerange'))
+                or any(trial.get(k) != result.get(k) for k in ('attempt_id', 'candidate_hash'))
+                or any(job.get(k) != result.get('input_binding',{}).get(k) for k in
+                       ('input_version', 'config_sha256', 'evaluation_sha256', 'strategy_sha256', 'data_sha256'))
+                or job.get('item') != item or trial.get('item') != item or result.get('item') != item):
+            raise ValueError('result_original_trial_inspect_required')
+        return True
 
 
 def _allowed_receipt_producers(value):
@@ -114,6 +223,8 @@ def queue(root, item, param, result, original_decision):
     identity = S.digest(C.canonical_bytes(doc))
     path = root/"outbox"/("result-"+identity+".result-queued")
     with S.lock(root/"state/.core-result-queue.lock"):
+        capacity = _capacity(root)
+        original_trial = (capacity is not False and _original_trial(root,item,result,S.file_hash(source)))
         queued = list((root/"outbox").glob("*.result-queued"))
         for prior in queued:
             value = S.load(prior)
@@ -127,13 +238,20 @@ def queue(root, item, param, result, original_decision):
         else:
             if not enabled(root):
                 return None
-            if len(queued) >= MAX_QUEUED:
+            if capacity is False and len(queued) >= MAX_QUEUED:
                 raise ValueError("result_outbox_budget")
             producer = S.load(root/"handoff/HANDOFF.json")["producer_id"]
             row = {"schema_version": 1, "delivery_kind": "RESEARCH_RESULT", "producer_id": producer,
                    "result_sha256": identity, "result": doc, "item": item, "param_id": param,
                    "status": "QUEUED", "attempts": 0, "created_at": S.now(), "next_attempt_epoch": 0}
+            if capacity is not False and len(S.canonical(row))+1 > S.MAX_STATE:
+                raise ValueError('result_outbox_row_bound')
+            _budget(root,capacity,add_results=1,add_bytes=len(S.canonical(row))+1)
             S.atomic(path, row)
+        if original_trial:
+            # The original attempt already records the full result file hash.
+            # Outbox/transport/receipt files retain delivery state separately.
+            return row
         # Repeat after an outbox/record crash; append_once preserves one result.
         S.append_once(root/"records/qfthin_research.jsonl", {
             "classification": "RESEARCH_ITEM", "delivery_kind": "RESEARCH_RESULT",
@@ -189,42 +307,54 @@ def upload_once(root, *, opener=None, signer=None):
             if (row.get("delivery_kind") != "RESEARCH_RESULT" or
                     S.digest(C.canonical_bytes(row["result"])) != row["result_sha256"]):
                 raise ValueError("result_outbox_identity")
-            if signer is None:
-                from cryptography.hazmat.primitives import serialization
-                signer = serialization.load_pem_private_key((root/"handoff/keys/producer_ed25519.pem").read_bytes(), password=None)
-            env = {"schema_version": 1, "kind": "RESEARCH_RESULT", "producer_id": row["producer_id"],
-                   "result": row["result"], "result_sha256": row["result_sha256"],
-                   "sent_at": C.rfc3339_z(datetime.now(timezone.utc)), "nonce": os.urandom(16).hex()}
-            env["signature"] = signer.sign(C.canonical_bytes(env)).hex()
-            raw = C.canonical_bytes(env)
-            if len(raw)>MAX_BYTES:
-                raise ValueError("result_transport_bound")
-            # Save the exact authenticated request before network. Refreshing
-            # transport freshness never changes candidate/result identity.
-            ref = root/"outbox/result_transports"/(S.digest(raw)+".json")
-            directory = ref.parent
-            if directory.exists() and sum(1 for _ in directory.glob("*.json"))>=8192 and not ref.exists():
-                raise ValueError("result_transport_budget")
-            S.exclusive(ref, raw)
-            attempt = row.get("attempts",0)+1
-            try:
-                req=urllib.request.Request(HUB+"/api/research/result",data=raw,method="POST",headers={"Content-Type":"application/json"})
-                with (opener or default_opener)().open(req,timeout=20) as response:
-                    reply=response.read(MAX_BYTES+1)
-                    if response.status!=200 or len(reply)>MAX_BYTES:
-                        raise ValueError("receipt_size")
+            capacity = _capacity(root)
+            if capacity is None:
+                return {"state":"RESULT_CAPACITY_NOT_CONFIGURED"}
+            with ExitStack() as budget_lock:
+                if capacity is not False:
+                    budget_lock.enter_context(S.lock(root/"state/.core-result-queue.lock"))
+                    if len(S.canonical(row))+1 > S.MAX_STATE:
+                        raise ValueError("result_outbox_row_bound")
+                if signer is None:
+                    from cryptography.hazmat.primitives import serialization
+                    signer = serialization.load_pem_private_key((root/"handoff/keys/producer_ed25519.pem").read_bytes(), password=None)
+                env = {"schema_version": 1, "kind": "RESEARCH_RESULT", "producer_id": row["producer_id"],
+                       "result": row["result"], "result_sha256": row["result_sha256"],
+                       "sent_at": C.rfc3339_z(datetime.now(timezone.utc)), "nonce": os.urandom(16).hex()}
+                env["signature"] = signer.sign(C.canonical_bytes(env)).hex()
+                raw = C.canonical_bytes(env)
+                if len(raw)>MAX_BYTES:
+                    raise ValueError("result_transport_bound")
+                # Save the exact authenticated request before network. Refreshing
+                # transport freshness never changes candidate/result identity.
+                ref = root/"outbox/result_transports"/(S.digest(raw)+".json")
+                directory = ref.parent
+                if capacity is False and directory.exists() and sum(1 for _ in directory.glob("*.json"))>=8192 and not ref.exists():
+                    raise ValueError("result_transport_budget")
+                _budget(root,capacity,add_transports=0 if ref.exists() else 1,
+                        add_bytes=(0 if ref.exists() else len(raw))+MAX_BYTES+S.MAX_STATE)
+                S.exclusive(ref, raw)
+                attempt = row.get("attempts",0)+1
                 try:
-                    doc=json.loads(reply, object_pairs_hook=P._unique_pairs)
-                except (ValueError, UnicodeError):
-                    raise ValueError("receipt_schema") from None
-                validate_receipt(doc,row,allowed_receipt_producers=allowed)
-                receipt_ref=root/"outbox/result_receipts"/(S.digest(reply)+".json")
-                S.exclusive(receipt_ref,reply)
-                row.update(status="VERIFIED",receipt=doc,received_at=S.now(),attempts=attempt,
-                           receipt_ref=str(receipt_ref.relative_to(root)),receipt_sha256=S.digest(reply))
-            except Exception as exc:
-                from pack_new import _record_upload_error
-                _record_upload_error(row, exc, attempt, False)
-            S.atomic(path,row)
-            return {"state":row["status"],"delivery_kind":"RESEARCH_RESULT","result_sha256":row["result_sha256"]}
+                    req=urllib.request.Request(HUB+"/api/research/result",data=raw,method="POST",headers={"Content-Type":"application/json"})
+                    with (opener or default_opener)().open(req,timeout=20) as response:
+                        reply=response.read(MAX_BYTES+1)
+                        if response.status!=200 or len(reply)>MAX_BYTES:
+                            raise ValueError("receipt_size")
+                    try:
+                        doc=json.loads(reply, object_pairs_hook=P._unique_pairs)
+                    except (ValueError, UnicodeError):
+                        raise ValueError("receipt_schema") from None
+                    validate_receipt(doc,row,allowed_receipt_producers=allowed)
+                    receipt_ref=root/"outbox/result_receipts"/(S.digest(reply)+".json")
+                    S.exclusive(receipt_ref,reply)
+                    row.update(status="VERIFIED",receipt=doc,received_at=S.now(),attempts=attempt,
+                               receipt_ref=str(receipt_ref.relative_to(root)),receipt_sha256=S.digest(reply))
+                except Exception as exc:
+                    from pack_new import _record_upload_error
+                    _record_upload_error(row, exc, attempt, False)
+                if capacity is not False and len(S.canonical(row))+1 > S.MAX_STATE:
+                    raise ValueError("result_outbox_row_bound")
+                S.atomic(path,row)
+                return {"state":row["status"],"delivery_kind":"RESEARCH_RESULT","result_sha256":row["result_sha256"]}
     return {"state":"NO_DUE_RESULT_OUTBOX"}

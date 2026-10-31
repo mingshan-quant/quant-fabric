@@ -21,6 +21,11 @@ ENTRY=WORK/'tools/root_ops/research_executor/future_reader_entry_v1.py'
 SUPPORT_MANIFEST=WORK/'tests/fixtures/r41_future_reader/SUPPORT_MANIFEST.json'
 FROZEN_RETENTION=Path('tests/source_fixtures/r41/rejected_retention_f5830a84.py')
 FROZEN_CONSUMER=Path('tests/source_fixtures/r41/freqtrade_consumer_f5830a84.py')
+FROZEN_INTAKE=Path('tests/source_fixtures/r41/intake_v1_f5830a84.py')
+FROZEN_RESULT=Path('tests/source_fixtures/r41/research_result_v1_f5830a84.py')
+FROZEN_SOURCES={'executor/rejected_retention_v1.py':FROZEN_RETENTION,
+                'executor/intake_v1.py':FROZEN_INTAKE,
+                'executor/research_result_v1.py':FROZEN_RESULT}
 MANIFEST='92ad049da7167b79e52f0e22e6b4ffe187fa5d7fd8d304a8c9045961a4db1b0c'
 
 
@@ -42,7 +47,7 @@ def support_fixture(repo,destination):
             consumer_source(repo)  # Current-source guard; the closure remains frozen f583.
             source=repo/FROZEN_CONSUMER
         else:
-            source=repo/(FROZEN_RETENTION if name=='executor/rejected_retention_v1.py' else relative)
+            source=repo/FROZEN_SOURCES.get(name,relative)
         if relative.is_absolute()or'..'in relative.parts or source.is_symlink()or source.resolve()!=source:
             raise ValueError('fixture_source_path')
         data=source.read_bytes()
@@ -262,7 +267,7 @@ class FixturePortability(unittest.TestCase):
     def repository(self,root):
         repo=root/'repo';repo.mkdir()
         for name in json.loads(SUPPORT_MANIFEST.read_bytes())['files']:
-            relative=FROZEN_RETENTION if name=='executor/rejected_retention_v1.py'else Path(name)
+            relative=FROZEN_SOURCES.get(name,Path(name))
             path=repo/relative;path.parent.mkdir(parents=True,exist_ok=True)
             path.write_bytes((WORK/relative).read_bytes())
         path=repo/FROZEN_CONSUMER;path.parent.mkdir(parents=True,exist_ok=True)
@@ -270,13 +275,16 @@ class FixturePortability(unittest.TestCase):
         return repo
 
     def test_frozen_retention_source_remains_pinned_when_current_scanner_changes(self):
-        with tempfile.TemporaryDirectory()as temporary:
-            root=Path(temporary).resolve();repo=self.repository(root)
-            support_fixture(repo,root/'valid-support')
-            source=repo/FROZEN_RETENTION;source.write_bytes(source.read_bytes()+b'\n')
-            with self.assertRaisesRegex(ValueError,'fixture_committed_source_pin_changed:executor/rejected_retention_v1.py'):
-                support_fixture(repo,root/'changed-support')
-            self.assertFalse((root/'changed-support').exists())
+        # Every selected before source must remain original, including the two
+        # intake/result files decoupled from future current-tree changes.
+        for name,frozen in FROZEN_SOURCES.items():
+            with self.subTest(name=name),tempfile.TemporaryDirectory()as temporary:
+                root=Path(temporary).resolve();repo=self.repository(root)
+                support_fixture(repo,root/'valid-support')
+                source=repo/frozen;source.write_bytes(source.read_bytes()+b'\n')
+                with self.assertRaisesRegex(ValueError,'fixture_committed_source_pin_changed:'+name):
+                    support_fixture(repo,root/'changed-support')
+                self.assertFalse((root/'changed-support').exists())
 
     def test_committed_files_generate_complete_fixture_without_private_archive(self):
         with tempfile.TemporaryDirectory()as temporary:

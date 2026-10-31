@@ -291,7 +291,7 @@ def retire_rejected(intake, digest, *, expected_archive_sha256,
     Main's independent no-other-consumer/authority receipt, not a bearer token.
     The known native consumer ledger and package directory are checked again.
     """
-    from executor.intake_v1 import MAX_UPLOAD, MAX_STORED_ARCHIVE_BYTES, MIN_FREE_BYTES, unpack
+    from executor.intake_v1 import MAX_UPLOAD, MIN_FREE_BYTES, unpack
     if (actor != "Main" or digest not in ALLOWED_REJECTED
             or type(expected_archive_sha256) is not str or not HEX64.fullmatch(expected_archive_sha256)
             or type(evidence_sha256) is not str or not HEX64.fullmatch(evidence_sha256)):
@@ -325,8 +325,9 @@ def retire_rejected(intake, digest, *, expected_archive_sha256,
         copy_exists = any((backup_root / (digest + suffix)).exists()
                           for suffix in (".zip", ".zip.pending"))
         additional_copy_bytes = 0 if copy_exists else len(raw)
-        if usage["total_retained_bytes"] + additional_copy_bytes > MAX_STORED_ARCHIVE_BYTES:
+        if usage["total_retained_bytes"] + additional_copy_bytes > intake.retained_limit():
             raise ContractError("intake_capacity_reached")
+        intake.reserve_retained_write(c, usage, additional_copy_bytes)
         free = os.statvfs(root)
         if free.f_bavail * free.f_frsize - 2 * len(raw) < MIN_FREE_BYTES:
             raise ContractError("intake_capacity_reached")
@@ -410,7 +411,7 @@ def retire_superseded(intake, digest, *, consumer_directory, evidence_sha256, ac
     Existing receipt/status/events remain byte-identical; payload only moves to
     retained recovery under the same total cap, with a separate forward event.
     """
-    from executor.intake_v1 import MAX_UPLOAD, MAX_STORED_ARCHIVE_BYTES, MIN_FREE_BYTES
+    from executor.intake_v1 import MAX_UPLOAD, MIN_FREE_BYTES
     if (actor != 'Main' or digest not in ALLOWED_SUPERSEDED
             or type(evidence_sha256) is not str or not HEX64.fullmatch(evidence_sha256)):
         raise ContractError('retention_local_authority_or_scope')
@@ -449,8 +450,9 @@ def retire_superseded(intake, digest, *, consumer_directory, evidence_sha256, ac
                 backup_root = root / RECOVERY_DIR
                 copy_exists = any((backup_root / (digest + suffix)).exists()
                                   for suffix in ('.zip', '.zip.pending'))
-                if usage['total_retained_bytes'] + (0 if copy_exists else len(raw)) > MAX_STORED_ARCHIVE_BYTES:
+                if usage['total_retained_bytes'] + (0 if copy_exists else len(raw)) > intake.retained_limit():
                     raise ContractError('intake_capacity_reached')
+                intake.reserve_retained_write(c, usage, (0 if copy_exists else len(raw)))
                 free = os.statvfs(root)
                 if free.f_bavail * free.f_frsize - 2*len(raw) < MIN_FREE_BYTES:
                     raise ContractError('intake_capacity_reached')
@@ -665,7 +667,7 @@ def retire_one_unreferenced(intake, c, policy):
     known recovery dependency is protected. No run-terminal inference is made
     from ROUND_CLOSED or STOPPED. Full protected inventory causes backpressure.
     """
-    from executor.intake_v1 import (MAX_UPLOAD, MAX_STORED_ARCHIVE_BYTES,
+    from executor.intake_v1 import (MAX_UPLOAD,
         MIN_FREE_BYTES, unpack, validate_file_bindings)
     from producer.contract_v1 import validate_manifest, verify, utc
     root = _safe_path(intake.directory, directory=True)
@@ -741,8 +743,9 @@ def retire_one_unreferenced(intake, c, policy):
         usage = retention_usage(c)
         backup_root = root / RECOVERY_DIR
         copy_exists = any((backup_root/(digest+suffix)).exists() for suffix in ('.zip', '.zip.pending'))
-        if usage['total_retained_bytes'] + (0 if copy_exists else len(raw)) > MAX_STORED_ARCHIVE_BYTES:
+        if usage['total_retained_bytes'] + (0 if copy_exists else len(raw)) > intake.retained_limit():
             raise ContractError('intake_capacity_reached')
+        intake.reserve_retained_write(c, usage, (0 if copy_exists else len(raw)))
         free = os.statvfs(root)
         if free.f_bavail*free.f_frsize - 2*len(raw) < MIN_FREE_BYTES:
             raise ContractError('intake_capacity_reached')
@@ -814,7 +817,7 @@ def retire_not_selected(intake, digest, *, consumer_directory, evidence_sha256, 
     The original consumer ledger is locked and rechecked; any historical run
     protects the package. No automatic selection, upload route or deletion.
     """
-    from executor.intake_v1 import (MAX_UPLOAD, MAX_STORED_ARCHIVE_BYTES,
+    from executor.intake_v1 import (MAX_UPLOAD,
         MIN_FREE_BYTES, unpack, validate_file_bindings)
     from producer.contract_v1 import validate_manifest, verify
     pins = _not_selected_pins(digest)
@@ -855,8 +858,9 @@ def retire_not_selected(intake, digest, *, consumer_directory, evidence_sha256, 
                 backup_root = root / RECOVERY_DIR
                 copy_exists = any((backup_root / (digest + suffix)).exists()
                                   for suffix in ('.zip', '.zip.pending'))
-                if usage['total_retained_bytes'] + (0 if copy_exists else len(raw)) > MAX_STORED_ARCHIVE_BYTES:
+                if usage['total_retained_bytes'] + (0 if copy_exists else len(raw)) > intake.retained_limit():
                     raise ContractError('intake_capacity_reached')
+                intake.reserve_retained_write(c, usage, (0 if copy_exists else len(raw)))
                 free = os.statvfs(root)
                 if free.f_bavail * free.f_frsize - 2*len(raw) < MIN_FREE_BYTES:
                     raise ContractError('intake_capacity_reached')
