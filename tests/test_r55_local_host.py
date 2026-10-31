@@ -1,7 +1,8 @@
 """Synthetic Host ingress/CLI checks; never start FT, Docker or real state."""
 import hashlib,importlib.util,json,os
 from pathlib import Path
-import sys,tarfile,tempfile,unittest
+import sys,tarfile,tempfile,unittest,subprocess,shutil
+from types import SimpleNamespace
 from unittest.mock import patch
 
 HERE=Path(__file__).resolve().parents[1]
@@ -82,7 +83,7 @@ class LocalHost(unittest.TestCase):
   with patch.object(N.sys,'platform','darwin'),patch.object(N.os,'getuid',return_value=501),patch.object(N.subprocess,'run',side_effect=AssertionError('no Docker')):
    with self.assertRaises(FileExistsError):N.start_local_once({'schema_version':2,'root':str(self.root),'runtime_root':'/qf/runtime',
     'input_version':self.version,'platform':'darwin','python':sys.executable,'data_dir':str(self.base)},self.root/'records/local-runs/new')
-   for runtime in('/qf/other','/qf/runtime/../other'):
+   for runtime in('/qf/other','/qf/runtime/../other','/Users/inert:exec'):
     with self.assertRaisesRegex(ValueError,'local_runtime_root_scope'):N.start_local_once({'schema_version':2,'root':str(self.root),'runtime_root':runtime,
      'input_version':self.version,'platform':'darwin','python':sys.executable,'data_dir':str(self.base)},self.root/'records/local-runs/invalid')
   self.assertEqual(pointer.read_text(),'INERT_PENDING_INSPECT')
@@ -136,5 +137,88 @@ class LocalHost(unittest.TestCase):
   self.assertEqual(plan['container_runtime_root'],str(self.root));self.assertEqual(plan['host_staging_root'],str(stage))
   value['input_version']='not-frozen';S.atomic(path,value)
   with self.assertRaises(ValueError):N.load_node(path)
+
+ def test_missing_loop_api_or_cli_stops_before_registration(self):
+  self.fixture();fake=SimpleNamespace(__file__=str(self.root/'producer/loop.py'))
+  with patch.dict(sys.modules,loop=fake,research_item=SimpleNamespace()),patch.object(R,'preregister_local',side_effect=AssertionError('no registration')),patch.object(N.subprocess,'Popen',side_effect=AssertionError('no child')):
+   with patch.object(N,'_inside_local_check'),patch.object(R,'loaded_execution'),patch.object(R,'engine_metadata'),patch.object(R,'local_context'),patch.dict(os.environ,QF_LOCAL_RUN_RECORD=str(self.root/'records/local-runs/preflight'),QF_LOCAL_INPUT_VERSION=self.version,QF_PREREGISTER_LOCAL='1'):
+    with self.assertRaisesRegex(ValueError,'local_loop_api_absent'):N._inside_local_once(self.root)
+   for name in('_local_job_binding','_local_runtime','local_once'):setattr(fake,name,lambda:None)
+   with patch.object(N.subprocess,'run',return_value=SimpleNamespace(returncode=0,stdout=b'old CLI',stderr=b'')):
+    with self.assertRaisesRegex(ValueError,'local_loop_cli_absent'):N._local_loop_preflight(self.root)
+   with patch.object(N.subprocess,'run',return_value=SimpleNamespace(returncode=0,stdout=b'--local-once',stderr=b'')):N._local_loop_preflight(self.root)
+ def test_failed_result_stops_at_first_missing_metrics(self):
+  good={'trades':0};rows=[{'metrics':good}for _ in range(4)]
+  self.assertEqual(N._local_result_runs({'research_status':'LOCAL_UNSIGNED_COMPLETE','runs':rows}),rows)
+  for count in range(1,5):
+   failed=[{'metrics':good}for _ in range(count-1)]+[{'metrics':None}]
+   self.assertEqual(N._local_result_runs({'research_status':'LOCAL_UNSIGNED_FAILED','runs':failed}),failed)
+  for status,runs in(('LOCAL_UNSIGNED_FAILED',[{'metrics':None},{'metrics':good},{'metrics':None}]),('LOCAL_UNSIGNED_FAILED',rows),('LOCAL_UNSIGNED_COMPLETE',rows[:-1]),('LOCAL_UNSIGNED_COMPLETE',rows[:-1]+[{'metrics':None}])):
+   with self.assertRaises(ValueError):N._local_result_runs({'research_status':status,'runs':runs})
+ @unittest.skipUnless(shutil.which('git'),'Host-only Git verification; official FT runtime has no Git')
+ def test_host_source_recomputed_from_real_git_tag_and_blobs(self):
+  repo=Path(self.tmp.name)/'git-source';repo.mkdir()
+  for name in N.SOURCE_FILES+N.LOCAL_EXTRAS:
+   p=repo/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes((HERE/name).read_bytes())
+  def git(*argv):return subprocess.check_output(['git','-C',str(repo),*argv],stderr=subprocess.DEVNULL,env=dict(os.environ,GIT_AUTHOR_NAME='Inert',GIT_AUTHOR_EMAIL='inert@example.invalid',GIT_COMMITTER_NAME='Inert',GIT_COMMITTER_EMAIL='inert@example.invalid'))
+  git('init','-q');git('add','.');git('commit','-qm','inert source fixture');head=git('rev-parse','HEAD').decode().strip();tag='r53-mini-inert-git-source';git('tag',tag)
+  manifest=N.local_installation_plan(repo,head,tag);N._verify_local_source(repo,head,tag,manifest)
+  bad=json.loads(json.dumps(manifest));next(iter(bad['files'].values()))['sha256']='0'*64
+  with self.assertRaisesRegex(ValueError,'local_git_manifest_mismatch'):N._verify_local_source(repo,head,tag,bad)
+  git('commit','--allow-empty','-qm','different commit');git('tag','-f',tag)
+  with self.assertRaisesRegex(ValueError,'local_tag_commit_mismatch'):N._verify_local_source(repo,head,tag,manifest)
+ def test_complete_host_replay_and_known_failure_preserves_namespace(self):
+  self.fixture();pointer=self.root/'records/local-runs/HOST_VOLUME_POINTER.json';before=self.snapshot();calls=[];created={}
+  node={'schema_version':2,'root':str(self.root),'runtime_root':'/qf/runtime','input_version':self.version,'platform':'darwin','python':sys.executable,'data_dir':'/qf/runtime/data/input_versions/'+self.version}
+  image={'Id':N.LOCAL_EXECUTION_ID,'Descriptor':{'digest':N.LOCAL_EXECUTION_ID},'Architecture':'arm64','Os':'linux','Config':{'User':'ftuser','Entrypoint':['freqtrade'],'Env':['PATH=/inert/vendor']}}
+  # Docker29 actual inspect projection: original full 19543B sha256
+  # f34382303d76ac03c00da68ee1a0ad9ff17c2a99d2a8aed3bd1752e2a8934c9a.
+  # Subpath is in HostConfig.Mounts, never top-level Mounts.
+  def command(folder,label,args,**kwargs):
+   calls.append(label);rc=0;out=b'';err=b''
+   if label.startswith('prior-'):rc=1;err=b'Error response from daemon: no such volume'
+   elif label=='image':
+    if failure=='image':rc=1;err=b'image not found'
+    else:out=json.dumps([image]).encode()
+   elif label.startswith('create-volume-'):
+    self.assertTrue(pointer.is_file());self.assertTrue((folder/'ingress-inventory.json').is_file());out=(args[-1]+'\n').encode()
+   elif label.startswith('init-'):out=(('a'if label.endswith('source')else'b')*64+'\n').encode()
+   elif label=='create':
+    created['argv']=args;created['env']=[args[i+1]for i,x in enumerate(args)if x=='--env'];out=('c'*64+'\n').encode()
+   elif label=='before-start':
+    mounts=[];declared=[]
+    for i,x in enumerate(created['argv']):
+     if x!='--mount':continue
+     v=dict(y.split('=',1)if'='in y else(y,True)for y in created['argv'][i+1].split(','))
+     mounts.append({'Type':'volume','Name':v['src'],'Destination':v['dst'],'RW':'readonly'not in v})
+     declared.append({'Type':'volume','Source':v['src'],'Target':v['dst'],'ReadOnly':'readonly'in v,'VolumeOptions':{'Subpath':v['volume-subpath']}})
+    observed={'Image':N.LOCAL_EXECUTION_ID,'Mounts':mounts,'HostConfig':{'NetworkMode':'none','PortBindings':{},'ReadonlyRootfs':True,'Privileged':False,'CapDrop':['ALL'],'SecurityOpt':['no-new-privileges'],'PidsLimit':128,'Mounts':declared,'Tmpfs':{'/qf/runtime/tmp':'rw,nosuid,nodev,noexec,size=64m,mode=0700,uid=1000,gid=1000'}},'Config':{'User':'1000:1000','WorkingDir':'/qf/runtime','Entrypoint':[N.LOCAL_ENGINE['executable']],'Cmd':['-B','/qf/runtime/producer/node_runtime_v1.py','--inside-local-once','--root','/qf/runtime'],'Env':image['Config']['Env']+created['env']}}
+    if failure=='subpath':observed['HostConfig']['Mounts'][0]['VolumeOptions']['Subpath']=''
+    elif failure=='entrypoint':observed['Config']['Entrypoint']=['freqtrade']
+    elif failure=='env':observed['Config']['Env'].append('HTTP_PROXY=http://inert.invalid')
+    out=json.dumps([observed]).encode()
+   elif label=='after-exit':out=json.dumps([{'State':{'Status':'exited','Running':False,'ExitCode':0}}]).encode()
+   elif label=='wait':out=b'0\n'
+   (folder/(label+'.stdout')).write_bytes(out);(folder/(label+'.stderr')).write_bytes(err);return rc
+  with patch.object(N.sys,'platform','darwin'),patch.object(N.os,'getuid',return_value=501),patch.object(N,'_verify_local_source'),patch.object(N,'_host_command',side_effect=command):
+   for failure in('image','state','subpath','entrypoint','env',None):
+    with self.subTest(failure=failure):
+     calls.clear();created.clear();folder=self.root/'records/local-runs'/('replay-'+str(failure));saved=(self.root/'state/continuation.json').read_bytes();state=json.loads(saved)
+     if failure=='state':state.pop('local_development');S.atomic(self.root/'state/continuation.json',state)
+     try:
+      if failure is None:self.assertEqual(N.start_local_once(node,folder),0)
+      else:
+       with self.assertRaises(ValueError):N.start_local_once(node,folder)
+      if failure in('image','state'):
+       self.assertFalse(pointer.exists());self.assertFalse(any(x.startswith('create-volume-')for x in calls))
+      else:
+       self.assertTrue(pointer.exists())
+       if failure is not None:self.assertNotIn('start',calls)
+       else:self.assertEqual(calls[-5:],['readback-'+f for f in('state','records','items','strategies','freeze')]);self.assertTrue((folder/'exit.json').is_file())
+       with self.assertRaises(FileExistsError):N.start_local_once(node,folder/'never-reseed')
+     finally:
+      (self.root/'state/continuation.json').write_bytes(saved)
+      if pointer.exists():pointer.unlink() # Only inert fixture reset between subcases.
+  self.assertEqual(before,{n:v for n,v in self.snapshot().items()if not n.startswith('records/local-runs/replay-')})
 
 if __name__=='__main__':unittest.main()
