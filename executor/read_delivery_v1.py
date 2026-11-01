@@ -100,6 +100,15 @@ def attach_routes(app, service):
         except sqlite3.Error:raise HTTPException(503,'feedback_storage_busy_or_unavailable',headers={'Retry-After':'5'})from None
         if value is None:raise HTTPException(404,'research_result_not_received')
         return reply(value)
+    @routes.get('/api/research/package_receipt/{owner}/{digest}')
+    async def package_receipt(request:Request,owner:str,digest:str):
+        actor=await read_auth(request)
+        try:value=service.package_receipt(actor,owner,digest)
+        except ContractError as e:raise HTTPException(401,str(e))from None
+        except (sqlite3.Error,OSError,ImportError):
+            raise HTTPException(503,'feedback_storage_or_auth_unavailable',headers={'Retry-After':'5'})from None
+        if value is None:raise HTTPException(404,'research_package_not_received')
+        return reply(value)
     @routes.post('/api/research/feedback/ack')
     async def ack(request:Request):
         if request.url.scheme!='https' or request.scope.get('query_string',b''):

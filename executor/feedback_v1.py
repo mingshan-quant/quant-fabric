@@ -294,3 +294,31 @@ class Feedback:
         need(reply['receipt_id']=='research-result-'+sha256(canonical([owner,digest])),'research_result_receipt_integrity')
         if owner!=actor:reply['origin_producer_id']=owner
         return reply
+
+    def package_receipt(self,actor,owner,digest):
+        """Exact immutable package identity, independent of status-list limits.
+
+        A missing row alone authorizes the client's existing outbox retry. This
+        read grants no adoption, order, retention or identity-write authority.
+        Historical manifests remain verifiable after their admission expires.
+        """
+        from producer.contract_v1 import identity_hash
+        need(owner in self.scope(actor) and type(digest)is str and HEX.fullmatch(digest) is not None,
+             'feedback_package_receipt_scope')
+        with self.connect()as c:
+            c.execute('PRAGMA query_only=ON')
+            row=c.execute('SELECT receipt,status,reason,checks,manifest FROM packages WHERE producer=? AND digest=?',
+                          (owner,digest)).fetchone()
+            if row is None:return None
+            key=c.execute('SELECT pubkey FROM producers WHERE producer=?',(owner,)).fetchone()
+        manifest=strict_json(row[4]);checks=strict_json(row[3].encode())
+        need(key is not None and manifest.get('producer_id')==owner
+             and identity_hash(manifest)==digest and row[0]=='package-'+digest
+             and row[1]in('RECEIVED','VERIFIED','DRYRUN','LIVE','REJECTED')
+             and type(row[2])is str and len(row[2])<=4096 and type(checks)is dict,
+             'research_package_receipt_integrity')
+        verify(manifest,key[0])
+        reply={'receipt_id':row[0],'manifest_sha256':digest,'status':row[1],
+               'reason':row[2],'checks':checks,'duplicate':True}
+        if owner!=actor:reply['origin_producer_id']=owner
+        return reply
