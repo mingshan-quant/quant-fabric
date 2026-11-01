@@ -30,6 +30,7 @@ NATIVE_PROFILE = {"mode": "TEST", "live": False, "engine": "2026.10",
                   "platform": "linux/arm64",
                   "manifest_digest": "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c",
                   "pairs": ["BTC/USDT:USDT"], "timeframe": "1h"}
+BO2_PREHEAT = "R55-BO2-unchanged-window-preheat-v1"
 
 
 def native_plan(plan):
@@ -41,6 +42,117 @@ def native_plan(plan):
     if S.canonical(profile) != S.canonical(NATIVE_PROFILE):
         raise ValueError("native_input_profile")
     return True
+
+
+def native_preheat(plan):
+    identity = plan.get("identity", {}) if type(plan) is dict else {}
+    if type(identity) is not dict:
+        raise ValueError("native_preheat_scope")
+    target = identity.get("preheat_completion")
+    if target is None:
+        return False
+    if (not native_plan(plan) or type(target) is not dict or set(target) != {
+            "purpose", "only_legacy_param_id", "required_previous_hours", "source_input_version",
+            "source_catalogue_id", "source_member_id", "source_candidate_hash",
+            "original_startup_candle_count", "effective_startup_candle_count"}
+            or target["purpose"] != BO2_PREHEAT or target["only_legacy_param_id"] != "BO2"
+            or type(target["required_previous_hours"]) is not int or target["required_previous_hours"] != 55
+            or type(target["original_startup_candle_count"]) is not int or target["original_startup_candle_count"] != 40
+            or type(target["effective_startup_candle_count"]) is not int
+            or target["effective_startup_candle_count"] != max(target["original_startup_candle_count"], target["required_previous_hours"])
+            or type(identity.get("preheat_days")) is not int or identity["preheat_days"] != 3
+            or target["source_input_version"] != identity.get("previous_input_version")
+            or any(type(target[k]) is not str or not re.fullmatch(r"[0-9a-f]{64}", target[k])
+                   for k in ("source_input_version", "source_catalogue_id", "source_member_id", "source_candidate_hash"))):
+        raise ValueError("native_preheat_scope")
+    return True
+
+
+def preheat_days(plan):
+    if native_preheat(plan):
+        return 3
+    if type(plan["identity"].get("preheat_days", 2)) is not int or plan["identity"].get("preheat_days", 2) != 2:
+        raise ValueError("input_preheat_scope")
+    return 2
+
+
+def make_native_preheat_plan(root, source_version, target, attempt=1):
+    """One BO2's missing warmup; evaluation, rules and global current stay fixed."""
+    root = Path(root)
+    if type(attempt) is not int or not 1 <= attempt <= 2:
+        raise ValueError("native_preheat_attempt_bound")
+    old = resolve(root, {"input_version": source_version})
+    if not native_plan(old["manifest"]) or native_preheat(old["manifest"]):
+        raise ValueError("native_preheat_original_input_required")
+    start, end = map(day, old["manifest"]["identity"]["timerange"].split("-"))
+    if (end-start < timedelta(days=2) or end-start > timedelta(days=29)
+            or start-timedelta(days=3) <= day(old["rules"]["ranges"]["out_of_sample_reserved"].split("-")[1])):
+        raise ValueError("native_preheat_window_scope")
+    base = old["config_path"].parent
+    sources = {str((base/n).relative_to(root)): S.file_hash(base/n)
+               for n in ("config.json", "rules.json", "MANIFEST.json", *("futures/"+n for n in S.DATA_NAMES))}
+    identity = {"scope": SCOPE, "native_profile": json.loads(S.canonical(NATIVE_PROFILE)),
+                "timerange": old["manifest"]["identity"]["timerange"], "preheat_days": 3,
+                "previous_input_version": source_version, "sources": sources,
+                "preheat_completion": json.loads(S.canonical(target))}
+    plan = {"ready": True, "identity": identity, "plan_id": S.digest(identity),
+            "execution_id": S.digest(identity)+"-%04d" % attempt, "attempt": attempt,
+            "download_timerange": (start-timedelta(days=3)).strftime("%Y%m%d")+"-"+end.strftime("%Y%m%d")}
+    native_preheat(plan)
+    return plan
+
+
+def _preheat_overlap(root, plan, base):
+    """Compare every prior row/column, including its original 48h warmup."""
+    native_preheat(plan)
+    version = plan["identity"]["previous_input_version"]
+    old_base = version_path(root, version, native=True)
+    if "preheat_completion" in S.load(old_base/"MANIFEST.json")["identity"]:
+        raise ValueError("native_preheat_original_input_required")
+    old = resolve(root, {"input_version": version})
+    if (not native_plan(old["manifest"]) or preheat_days(old["manifest"]) != 2
+            or plan["identity"]["timerange"] != old["manifest"]["identity"]["timerange"]):
+        raise ValueError("native_preheat_window_changed")
+    proof = {}
+    for name in S.DATA_NAMES:
+        old_path = old_base/"futures"/name
+        meta = validate_data(old_path, name, old["manifest"])
+        rows = json.loads(old_path.read_bytes())
+        extended = json.loads((base/"futures"/name).read_bytes())
+        overlap = [row for row in extended if row[0] >= meta["first_utc_ms"]]
+        if S.canonical(overlap) != S.canonical(rows):
+            raise ValueError("native_preheat_original_rows_changed")
+        proof[name] = {"source_sha256": meta["sha256"], "source_rows": len(rows),
+                       "row_values_sha256": S.digest(S.canonical(rows))}
+    return proof
+
+
+def complete_native_preheat(root, plan, python, *, run=None):
+    """A bounded existing downloader call, not a new scheduler/current writer."""
+    if not native_preheat(plan):
+        raise ValueError("native_preheat_scope")
+    expected = make_native_preheat_plan(root, plan["identity"]["previous_input_version"],
+                                        plan["identity"]["preheat_completion"], plan["attempt"])
+    if plan != expected:
+        raise ValueError("native_preheat_plan_changed")
+    root = Path(root)
+    with S.lock(root/"state/.core-input.lock", wait=False):
+        if S.control(root)["pause_new"]:
+            return {"state": "PAUSED_NEW_INPUT"}
+        path = safe(root, "state/input_download/"+plan["execution_id"]+".plan.json")
+        S.exclusive(path, S.canonical(plan)+b"\n")
+        receipt_path = path.with_name(plan["execution_id"]+".receipt.json")
+        receipt = S.load(receipt_path)
+        if receipt is None:
+            if stage_path(root, plan).exists():
+                return {"state": "DOWNLOAD_RECONCILE_REQUIRED", "reason": "unreceipted_stage"}
+            (run or child)(root, plan, python)
+            receipt = S.load(receipt_path)
+        if receipt is None or receipt.get("status") != "EXITED":
+            return {"state": "DOWNLOAD_RECONCILE_REQUIRED", "reason": "inspect_original_receipt_no_recompute"}
+        if receipt.get("exit_code") != 0 or receipt.get("resource_stop"):
+            return {"state": "DOWNLOAD_FAILED", "execution_id": plan["execution_id"], "receipt": receipt}
+        return {"state": "PREHEAT_PUBLISHED_NOT_GLOBAL_CURRENT", "input_version": publish(root, plan, receipt)}
 
 
 def stage_path(root, plan):
@@ -143,6 +255,16 @@ def resolve(root, job=None):
             raise ValueError("input_data_changed")
     if job and job.get("timerange") and job["timerange"] != manifest["identity"]["timerange"]:
         raise ValueError("input_job_interval")
+    if native_preheat(manifest):
+        if manifest["identity"].get("unchanged_overlap") != _preheat_overlap(root, manifest, base):
+            raise ValueError("native_preheat_overlap_proof")
+        old = resolve(root, {"input_version": manifest["identity"]["previous_input_version"]})
+        cfg_without_path, old_cfg = dict(cfg), dict(old["config"])
+        old_cfg['startup_candle_count'] = manifest['identity']['preheat_completion']['effective_startup_candle_count']
+        cfg_without_path.pop("datadir", None); old_cfg.pop("datadir", None)
+        if (S.canonical(cfg_without_path) != S.canonical(old_cfg)
+                or (base/"rules.json").read_bytes() != (old["config_path"].parent/"rules.json").read_bytes()):
+            raise ValueError("native_preheat_economic_config_changed")
     return {"config_path": config, "config": cfg, "rules": rules,
             "data_sha256": {n: manifest["identity"]["files"][n]["sha256"] for n in S.DATA_NAMES},
             "input_version": version, "manifest": manifest}
@@ -324,7 +446,7 @@ def validate_data(path, name, plan):
     if type(rows) is not list or not rows or len(rows) > 500_000:
         raise ValueError("input_rows")
     start, end = map(day, plan["identity"]["timerange"].split("-"))
-    left, right = int((start-timedelta(days=2)).timestamp()*1000), int(end.timestamp()*1000)
+    left, right = int((start-timedelta(days=preheat_days(plan))).timestamp()*1000), int(end.timestamp()*1000)
     step = 8*3600000 if "funding_rate" in name else 3600000
     timestamps = []
     for row in rows:
@@ -345,6 +467,10 @@ def validate_data(path, name, plan):
 
 
 def _adopt(root, plan, version):
+    if native_preheat(plan):
+        # This version is supplied only to BO2's explicit frozen plan. Never
+        # reopen the 15 completed mechanisms through input_version_current.
+        return version
     if native_plan(plan):
         root=Path(root)
         with S.lock(root/"state/.core-write.lock"):
@@ -380,6 +506,7 @@ def publish(root, plan, receipt):
     if receipt.get("plan_id") != plan["plan_id"] or receipt.get("execution_id") != plan["execution_id"]:
         raise ValueError("download_receipt_identity")
     native = native_plan(plan)
+    preheat = native_preheat(plan)
     if native and receipt.get("engine_version") != "2026.10":
         raise ValueError("native_download_engine_identity")
     intent_path = safe(root, "state/input_download/"+plan["plan_id"]+".publish.json")
@@ -390,6 +517,9 @@ def publish(root, plan, receipt):
             if S.file_hash(destination/"MANIFEST.json") != intent["manifest_sha256"]:
                 raise ValueError("input_publish_conflict")
             resolve(root, {"input_version": intent["version"]})
+            if preheat:
+                S.sync_directory(stage_path(root, plan).parent)
+                S.sync_directory(destination.parent)
             return _adopt(root, plan, intent["version"])
     stage = stage_path(root, plan)
     if managed_bytes(root) > DOWNLOAD_LIMIT:
@@ -400,6 +530,8 @@ def publish(root, plan, receipt):
             raise ValueError("download_source_changed")
     files = {name: validate_data(stage / "futures" / name, name, plan) for name in input_names(plan)}
     identity = dict(plan["identity"], files=files)
+    if preheat:
+        identity["unchanged_overlap"] = _preheat_overlap(root, plan, stage)
     snapshot = receipt.get("closed_snapshot")
     if snapshot is not None:
         raw_files = snapshot.get("files", {})
@@ -418,14 +550,18 @@ def publish(root, plan, receipt):
     prior = resolve(root, {"input_version": plan["identity"]["previous_input_version"]}) if native else None
     cfg = json.loads(S.canonical(prior["config"])) if native else S.load(root / "config/qfthin_bt.json")
     cfg["datadir"] = str(destination)
+    if preheat:
+        cfg['startup_candle_count'] = plan['identity']['preheat_completion']['effective_startup_candle_count']
     rules = json.loads(S.canonical(prior["rules"])) if native else S.load(root / "freeze/rules.json")
-    if native:
+    if native and not preheat:
         rules["engine"]["version_expected"] = "2026.10"
-    rules["ranges"]["in_sample"] = identity["timerange"]
-    rules["new_input_scope"] = {"scope": SCOPE, "old_oos_not_reused": True,
-                              "new_oos_validation": "NOT_DECLARED", "parameters_from":
-                              "PREDECLARED_CLOSE_RETURN_24H_LONG_1X" if native else "unchanged_B1_B9"}
-    config_bytes, rules_bytes = S.canonical(cfg)+b"\n", S.canonical(rules)+b"\n"
+    if not preheat:
+        rules["ranges"]["in_sample"] = identity["timerange"]
+        rules["new_input_scope"] = {"scope": SCOPE, "old_oos_not_reused": True,
+                                  "new_oos_validation": "NOT_DECLARED", "parameters_from":
+                                  "PREDECLARED_CLOSE_RETURN_24H_LONG_1X" if native else "unchanged_B1_B9"}
+    config_bytes = S.canonical(cfg)+b"\n"
+    rules_bytes = (prior["config_path"].parent/"rules.json").read_bytes() if preheat else S.canonical(rules)+b"\n"
     manifest = {"version": version, "identity": identity, "download_receipt": receipt,
                 "config_sha256": S.digest(config_bytes), "rules_file_sha256": S.digest(rules_bytes)}
     S.exclusive(stage / "config.json", config_bytes)
@@ -439,6 +575,9 @@ def publish(root, plan, receipt):
             raise ValueError("input_publish_conflict")
     else:
         os.rename(stage, destination)
+    if preheat:
+        S.sync_directory(stage.parent)
+        S.sync_directory(destination.parent)
     return _adopt(root, plan, version)
 
 
