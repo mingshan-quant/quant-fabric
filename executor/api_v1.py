@@ -1,4 +1,4 @@
-"""Two routes attached to the original FastAPI app. No worker Bearer reuse."""
+"""Signed research routes and an independent ASGI factory; no Worker Bearer."""
 import os
 import json
 import sqlite3
@@ -294,19 +294,16 @@ def attach(app, project_root, *, research_result_capacity=False):
 
 
 def application():
-    """Opt-in factory for the original protected launcher, not a second API.
+    """Opt-in factory for the fixed research listener and its existing TLS.
 
-    Deployment must first pin this source in that launcher's existing authority.
-    No server is started here and the existing app/listener/TLS remain shared.
+    The controlled launcher pins this source and its configuration. No server,
+    Worker application, task dispatcher, or legacy startup is loaded here.
     """
     if os.environ.get("QF_RESEARCH_INTAKE_V1") != "1":
         raise RuntimeError("explicit_research_intake_enablement_required")
-    # Preserve the actual production factory and all its existing auth/gates.
-    # Importing only main.app would silently drop the current qualified wrapper.
-    from qf_current_eligible_api_entry_r8_r2 import create_app
-    from main import PROJECT_ROOT
-    # The existing protected factory is the actual TLS entry. Capacity is a
-    # fixed local release document, never a request parameter or remote grant.
+    from executor.api_config_v1 import API_VERSION, project_root
+    root = project_root()
+    # Capacity stays a fixed release document, never a request or remote grant.
     capacity = False
     capacity_sha256 = os.environ.get("QF_RESEARCH_RESULT_CAPACITY_SHA256")
     if capacity_sha256 is not None:
@@ -315,15 +312,27 @@ def application():
         from executor.read_projection_v1 import _file_snapshot
         if not HEX64.fullmatch(capacity_sha256):
             raise ContractError("research_result_capacity_release_pin")
-        path = PROJECT_ROOT / "09_configs/research_intake_v1/result_capacity_v1.json"
+        path = root / "09_configs/research_intake_v1/result_capacity_v1.json"
         if not 0 < path.stat().st_size <= 4096:
             raise ContractError("research_result_capacity_release_bound")
         raw = _file_snapshot(path)
         if sha256(raw) != capacity_sha256:
             raise ContractError("research_result_capacity_release_pin")
         capacity = Capacity.from_document(strict_json(raw, limit=4096))
-    app = create_app()
-    attach(app, PROJECT_ROOT, research_result_capacity=capacity)
+    from datetime import datetime, timezone
+    import time
+    from fastapi import FastAPI
+    app = FastAPI(title="Quant Fabric Research API", version=API_VERSION)
+    started = time.monotonic()
+
+    @app.get("/health")
+    def health():
+        # Existing process-health contract, not trading/reconciliation evidence.
+        return {"status": "ok", "service": "cloud-hub-api", "version": API_VERSION,
+                "time": datetime.now(timezone.utc).isoformat(),
+                "uptime_seconds": round(max(0, time.monotonic() - started), 1)}
+
+    attach(app, root, research_result_capacity=capacity)
     app.state.research_result_capacity_sha256 = capacity_sha256
     if capacity_sha256 is not None:
         import logging

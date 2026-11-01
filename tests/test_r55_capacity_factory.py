@@ -5,14 +5,12 @@ import os
 from pathlib import Path
 import sys
 import tempfile
-from types import ModuleType
 import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
-from fastapi import FastAPI
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from executor.api_v1 import application
@@ -32,37 +30,26 @@ class CapacityFactory(unittest.TestCase):
             physical_bytes=128000000, write_reserve_bytes=4000000, backup_paths=[])
         self.raw = canonical(self.policy)
         self.path.write_bytes(self.raw)
-        current = ModuleType("qf_current_eligible_api_entry_r8_r2")
-        def protected_factory():
-            app = FastAPI()
-            @app.get("/original-protected-wrapper-sentinel")
-            def sentinel():
-                return {"original_wrapper": True}
-            return app
-        current.create_app = protected_factory
-        main = ModuleType("main")
-        main.PROJECT_ROOT = self.root
-        modules = patch.dict(sys.modules, {
-            "qf_current_eligible_api_entry_r8_r2": current, "main": main})
-        modules.start(); self.addCleanup(modules.stop)
-        environment = patch.dict(os.environ, {"QF_RESEARCH_INTAKE_V1": "1"})
+        environment = patch.dict(os.environ, {"QF_RESEARCH_INTAKE_V1": "1",
+            "QUANT_FABRIC_ROOT": str(self.root)}, clear=True)
         environment.start(); self.addCleanup(environment.stop)
         os.environ.pop("QF_RESEARCH_RESULT_CAPACITY_SHA256", None)
         for name in ("QF_RESEARCH_TURNOVER_V1", "QF_RESEARCH_READ_V1", "QF_RESEARCH_ENGINEERING_V1"):
             os.environ.pop(name, None)
 
-    def test_absent_opt_in_preserves_legacy_factory_and_protected_routes(self):
+    def test_absent_capacity_opt_in_keeps_legacy_limits_in_independent_factory(self):
         app = application()
         self.assertIs(app.state.research_result_capacity, False)
         self.assertIsNone(app.state.research_result_capacity_sha256)
-        self.assertIn("/original-protected-wrapper-sentinel", app.openapi()["paths"])
+        self.assertIn("/health", app.openapi()["paths"])
+        self.assertNotIn("/api/task/claim", app.openapi()["paths"])
 
     def test_fixed_capacity_reaches_actual_store_signed_route_and_idempotent_receipt(self):
         os.environ["QF_RESEARCH_RESULT_CAPACITY_SHA256"] = sha256(self.raw)
         app = application()
         self.assertEqual(app.state.research_result_capacity, self.policy)
         self.assertEqual(app.state.research_result_capacity_sha256, sha256(self.raw))
-        self.assertIn("/original-protected-wrapper-sentinel", app.openapi()["paths"])
+        self.assertIn("/health", app.openapi()["paths"])
         key = Ed25519PrivateKey.generate()
         pub = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
         import sqlite3
