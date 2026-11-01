@@ -533,8 +533,42 @@ NATIVE_H9_DATA = {
     'ETH_USDT_USDT-1h-mark.json': {'bytes':430075,'sha256':'221ee65d89058b0bbe5a8975b85ad8e28ec672bfd61baaaa8652d140b59e72ba'}}
 
 
-def _native_h9_basis(root):
+def _native_h9_arm_fields(arm):
+    # Default fields MUST remain absent: the original10050 input/plan/source
+    # identity is not a new trial when this explicit second arm is installed.
+    if type(arm)is not str or arm not in ('trend_none','breakout_none'):
+        raise ValueError('native_h9_arm_not_frozen')
+    if arm=='trend_none':return {}
+    return {'native_h9_arm':'breakout_none','param_id':'BO1','strategy_class':'QFThinBO1',
+            'analysis_config_policy':'FT10_DIAGNOSTIC_NO_AVAILABLE_CAPITAL_V1'}
+
+
+def _native_h9_strategy(arm):
+    fields=_native_h9_arm_fields(arm)
+    if not fields:
+        return H.render_gated_strategy(S.render(H.frozen_row('trend'),'P1'),'trend',{'gate':'NONE'})
+    source=H.render_gated_strategy(S.render(H.frozen_row('breakout'),'BO1'),'breakout',{'gate':'NONE'})
+    tree=ast.parse(source);classes=[n for n in tree.body if isinstance(n,ast.ClassDef)]
+    if len(classes)!=1 or classes[0].name!='QFThinBO1':raise ValueError('native_h9_breakout_strategy_class')
+    methods={n.name:n for n in classes[0].body if isinstance(n,ast.FunctionDef)}
+    indicators=methods.get('populate_indicators')
+    assignments=[] if indicators is None else [n for n in indicators.body if isinstance(n,ast.Assign)
+        and len(n.targets)==1 and ast.dump(n.targets[0],include_attributes=False)==ast.dump(
+            ast.parse('dataframe["atr"] = 0').body[0].targets[0],include_attributes=False)]
+    # This is only the fixed, unconsumed output column. If the template gains
+    # any atr read (signal, exit, risk or another indicator), refuse the arm.
+    if (len(assignments)!=1
+            or len([n for n in ast.walk(tree)if isinstance(n,ast.Constant)and n.value=='atr'])!=1
+            or ast.dump(assignments[0].value,include_attributes=False)!=ast.dump(
+                ast.parse('ta.ATR(dataframe, timeperiod=14)',mode='eval').body,include_attributes=False)):
+        raise ValueError('native_h9_atr_not_proven_dead')
+    indicators.body.remove(assignments[0])
+    return ast.unparse(ast.fix_missing_locations(tree))+'\n'
+
+
+def _native_h9_basis(root,arm='trend_none'):
     import copy
+    fields=_native_h9_arm_fields(arm)
     cfg_path=C._safe(root,'config/qfthin_bt.json');rules_path=C._safe(root,'freeze/rules.json')
     cfg,rules=S.load(cfg_path),S.load(rules_path)
     if (rules.get('ranges',{}).get('in_sample')!=H.IS_RANGE
@@ -551,11 +585,13 @@ def _native_h9_basis(root):
                                      'rules_sha256':S.file_hash(rules_path)},
         'declaration_sha256':NATIVE_H9_DECLARATION_SHA256,
         'input_receipt_sha256':NATIVE_H9_INPUT_RECEIPT_SHA256}
+    identity.update(fields)
     return identity,copy.deepcopy(cfg),copy.deepcopy(rules)
 
 
 def _native_h9_plan(root,context):
-    source=H.render_gated_strategy(S.render(H.frozen_row('trend'),'P1'),'trend',{'gate':'NONE'})
+    arm=context.get('native_h9_arm','trend_none');fields=_native_h9_arm_fields(arm)
+    source=_native_h9_strategy(arm)
     import research_item as Core
     identity={'native_profile':NATIVE_H9_PROFILE,'pair':'ETH/USDT:USDT','timeframe':'1h',
         'timerange':H.IS_RANGE,'preheat_hours':240,'folds':H.folds(),'engine':'2026.10',
@@ -565,13 +601,14 @@ def _native_h9_plan(root,context):
         'public_market_metadata_sha256':public_input_pin(root),
         'evaluation_sha256':S.digest(context['rules']),
         'history':'UNKNOWN_REVALIDATION_NOT_FIRST_DISCOVERY'}
+    identity.update(fields)
     if not identity['public_market_metadata_sha256']:
         raise ValueError('native_h9_frozen_public_metadata_required')
     plan_id=S.digest(identity)
     return {'native_profile':NATIVE_H9_PROFILE,'native_h9_version':context['native_h9_version'],
         'plan_id':plan_id,'continuing_plan_id':plan_id,'identity':identity,
         'binding':_local_binding(context),'strategy_source':source,'strategy_sha256':S.digest(source.encode()),
-        'param_id':'P1','research_purpose':'DEVELOPMENT_ONLY','first_discovery_countable':False,
+        'param_id':fields.get('param_id','P1'),'research_purpose':'DEVELOPMENT_ONLY','first_discovery_countable':False,
         'historical_dedup':'UNKNOWN','global_total_trials':'UNKNOWN_NOT_RESET','declared_before_execution':True,
         'budget':{'per_stage':{'wall_seconds':300,'cpu_seconds':400},'max_stages':9,
             'aggregate_wall_seconds':2700,'aggregate_cpu_budget_charge':3600,
@@ -584,10 +621,13 @@ def native_h9_context(root,version):
     import history_runtime as History
     require_mode(root);native_policy(root)
     if type(version)is not str or not H.HEX.fullmatch(version):raise ValueError('native_h9_version')
-    identity,cfg,rules=_native_h9_basis(root)
-    if S.digest(identity)!=version:raise ValueError('native_h9_original_basis_changed')
     base='freeze/native_h9_inputs/'+version+'/'
     path=C._safe(root,base+'MANIFEST.json');manifest=S.load(path)
+    if type(manifest)is not dict or type(manifest.get('identity'))is not dict:
+        raise ValueError('native_h9_manifest_identity')
+    arm=manifest['identity'].get('native_h9_arm','trend_none')
+    identity,cfg,rules=_native_h9_basis(root,arm)
+    if S.digest(identity)!=version:raise ValueError('native_h9_original_basis_changed')
     if (path.stat().st_size>S.MAX_STATE or manifest.get('schema')!='qf.native.h9.frozen-input.v1'
             or manifest.get('identity')!=identity or manifest.get('version')!=version):
         raise ValueError('native_h9_manifest_identity')
@@ -610,6 +650,7 @@ def native_h9_context(root,version):
         'config':cfg,'rules':rules,'data_sha256':{n:p['sha256']for n,p in NATIVE_H9_DATA.items()},
         'manifest':manifest,'history_data_binding':binding,
         'frozen_h9_manifest_ref':{'path':base+'MANIFEST.json','sha256':S.file_hash(path)}}
+    if arm!='trend_none':context['native_h9_arm']=arm
     plan=_native_h9_plan(root,context)
     if (manifest.get('native_h9_plan')!=plan
             or C._safe(root,base+'strategy.py').read_bytes()!=plan['strategy_source'].encode()):
@@ -618,12 +659,12 @@ def native_h9_context(root,version):
     return context
 
 
-def freeze_native_h9(root,stage_relative='state/native_h9_staging/r1'):
+def freeze_native_h9(root,stage_relative='state/native_h9_staging/r1',*,arm='trend_none'):
     """Freeze verified inputs only; no active pointer, reservation or execution."""
     import history_runtime as History
     require_mode(root);native_policy(root)
     if stage_relative!='state/native_h9_staging/r1':raise ValueError('native_h9_fixed_staging_path')
-    identity,cfg,rules=_native_h9_basis(root);version=S.digest(identity)
+    identity,cfg,rules=_native_h9_basis(root,arm);version=S.digest(identity)
     stage=C._safe(root,stage_relative)
     for name,pin in (('DECLARATION.json',NATIVE_H9_DECLARATION_SHA256),
                      ('INPUT_RECEIPT.json',NATIVE_H9_INPUT_RECEIPT_SHA256)):
@@ -640,6 +681,7 @@ def freeze_native_h9(root,stage_relative='state/native_h9_staging/r1'):
     rules['engine']['version_expected']='2026.10'
     context={'input_version':version,'native_h9_version':version,'config_path':C._safe(root,base+'config.json'),
         'config':cfg,'rules':rules,'data_sha256':{n:p['sha256']for n,p in NATIVE_H9_DATA.items()}}
+    if arm!='trend_none':context['native_h9_arm']=arm
     payload={base+'data/futures/'+n:raw for n,raw in files.items()}
     payload.update({base+'config.json':S.canonical(cfg)+b'\n',base+'rules.json':S.canonical(rules)+b'\n'})
     # Same immutable writer semantics as existing native freezes: exact files
@@ -1249,7 +1291,7 @@ def _local_fields(root,state):
     expected["candidate_hash"] = S.digest({"local_plan_id":plan["plan_id"],"input_binding":plan["binding"],
         "strategy_sha256":plan["strategy_sha256"],"timerange":expected["timerange"],"stage":expected["stage"]})
     if plan.get('native_profile')==NATIVE_H9_PROFILE:
-        expected.update(param_id='P1',stage='LOCAL_DEV_H9',native_h9_version=plan['native_h9_version'])
+        expected.update(param_id=plan['param_id'],stage='LOCAL_DEV_H9',native_h9_version=plan['native_h9_version'])
         expected['candidate_hash']=S.digest({'local_plan_id':plan['plan_id'],'input_binding':plan['binding'],
             'strategy_sha256':plan['strategy_sha256'],'timerange':expected['timerange'],'stage':expected['stage']})
     return plan,expected

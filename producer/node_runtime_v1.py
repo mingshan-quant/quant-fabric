@@ -270,8 +270,32 @@ NATIVE_H9_PROFILE='R55_NATIVE_H9_ETH_TEST_V1'
 def _is_native_h9(job):
  if 'native_h9_version'not in job:return False
  _need(type(job['native_h9_version'])is str and re.fullmatch('[0-9a-f]{64}',job['native_h9_version'])
-  and job.get('stage')=='LOCAL_DEV_H9'and job.get('param_id')=='P1','native_h9_job_scope')
+  and job.get('stage')=='LOCAL_DEV_H9'and job.get('param_id')in('P1','BO1'),'native_h9_job_scope')
  return True
+
+
+def _native_h9_parameters(plan,job=None):
+ """Two frozen arms only. Legacy P1 identities retain their original shape."""
+ from analysis_gate_v1 import NATIVE_H9_DIAGNOSTIC_POLICY
+ identity=plan['identity'];names=('native_h9_arm','analysis_config_policy','param_id','strategy_class')
+ if any(name in identity for name in names):
+  expected={'native_h9_arm':'breakout_none','analysis_config_policy':NATIVE_H9_DIAGNOSTIC_POLICY,
+   'param_id':'BO1','strategy_class':'QFThinBO1'}
+  _need(all(identity.get(k)==v for k,v in expected.items())and plan.get('param_id')=='BO1',
+   'native_h9_frozen_arm_markers')
+  param,strategy,policy='BO1','QFThinBO1',NATIVE_H9_DIAGNOSTIC_POLICY
+ else:
+  _need(plan.get('param_id','P1')=='P1','native_h9_legacy_arm');param,strategy,policy='P1','QFThinP1',None
+ if job is not None:_need(job.get('param_id')==param,'native_h9_job_frozen_arm')
+ return param,strategy,policy
+
+
+def _native_h9_analysis_config(context):
+ from analysis_gate_v1 import native_h9_diagnostic_config
+ _,strategy,policy=_native_h9_parameters(context['native_h9_plan'])
+ base=local_backtest_config(context)
+ if policy is None:return base,None
+ return native_h9_diagnostic_config(base,analysis_config_policy=policy,strategy=strategy)
 
 
 def _native_h9_budget(execution,core):
@@ -279,6 +303,7 @@ def _native_h9_budget(execution,core):
  import historical_research_v1 as H
  import supply_core as S
  plan=execution['plan'];identity=plan['identity'];folds=H.folds()
+ _native_h9_parameters(plan)
  _need(plan.get('native_profile')==NATIVE_H9_PROFILE and identity.get('pair')=='ETH/USDT:USDT'
   and identity.get('timeframe')=='1h'and identity.get('timerange')==H.IS_RANGE
   and type(identity.get('preheat_hours'))is int and identity['preheat_hours']==240
@@ -342,6 +367,12 @@ def _stage_spec(root,job,execution,tag,interval):
  if h9:_need(execution['plan'].get('native_profile')==NATIVE_H9_PROFILE,'native_h9_profile_required')
  cfg=local_backtest_config(execution['context'],cost2x=tag=='cost2x')
  config=item/'execution'/('config_cost2x.json'if tag=='cost2x'else'config.json')
+ normalization=None
+ if h9:
+  _,strategy,policy=_native_h9_parameters(execution['plan'],job)
+  if analysis and policy is not None:
+   cfg,normalization=_native_h9_analysis_config(execution['context'])
+   config=item/'execution/config_analysis.json'
  binding=_local_binding(job)
  binding['public_market_metadata_sha256']=execution['public_cache']['sha256']
  args=['-m','freqtrade','backtesting','--config',str(config),'--datadir',cfg['datadir'],'--userdir',str(stage/'user_data'),
@@ -350,13 +381,15 @@ def _stage_spec(root,job,execution,tag,interval):
  if analysis:
   from analysis_gate_v1 import native_h9_argv
   _need(interval==job['timerange'],'native_h9_analysis_interval')
-  args=native_h9_argv(root,job['item'],tag,cfg,job['timerange'])
+  args=native_h9_argv(root,job['item'],tag,cfg,job['timerange'],analysis_config_policy=policy,strategy=strategy)
  data={'ROOT':str(stage),'PY':str(Path(sys.executable).resolve()),
   'INPUT_BINDING':dict(copy.deepcopy(binding),attempt_id=job['attempt_id'],candidate_hash=job['candidate_hash'],stage_tag=tag)}
  if h9:
   del data['INPUT_BINDING']['stage_tag']
   data['INPUT_BINDING'].update(native_h9_profile=NATIVE_H9_PROFILE,
    actual_execution_config_sha256=hashlib.sha256(S.canonical(cfg)+b'\n').hexdigest())
+  if normalization is not None:
+   data['INPUT_BINDING']['analysis_config_normalization']=copy.deepcopy(normalization)
  result={'schema':'R53_EXISTING_CORE_STAGE_V1','tag':tag,'attempt_id':job['attempt_id'],'candidate_hash':job['candidate_hash'],
   'data_context':data,'core_invocation':{'argv':copy.deepcopy(args),'python':data['PY'],'input_binding':copy.deepcopy(data['INPUT_BINDING'])},
   'validation_invocation':{'argv':copy.deepcopy(args),'input_binding':copy.deepcopy(binding),
@@ -420,7 +453,9 @@ def _original_api_stage(root,job,execution,core,tag,interval):
     and 0<p.stat().st_size<=50000,'native_h9_analysis_artifact_bound')
    row['analysis_artifacts']=[a for a in rows if a['path']==str(p)]
   from analysis_gate_v1 import native_h9_analysis_conclusion
-  row['analysis_status']=native_h9_analysis_conclusion(root,job['item'],tag,row)
+  _,strategy,policy=_native_h9_parameters(execution['plan'],job)
+  row['analysis_status']=native_h9_analysis_conclusion(root,job['item'],tag,row,
+   analysis_config_policy=policy,strategy=strategy)
  elif original['exit_code']==0 and not original['timed_out']and not original.get('resource_stop'):
   row['metrics'],row['metrics_evidence']=exact_backtest_metrics(rows,spec['validation_invocation'])
  return row
@@ -527,12 +562,16 @@ def _inside_worker(root,item):
   h9=_is_native_h9(job)
   if h9:
    budget=_native_h9_budget(execution,core);_native_h9_manifest(root,execution['context'])
+   _,strategy,analysis_policy=_native_h9_parameters(execution['plan'],job)
   path=root/'items'/item/'result.json';directory=path.parent/'execution'
   _need(not path.exists()and not directory.exists(),'local_existing_work_requires_reconciliation')
   for limit,bound in((resource.RLIMIT_FSIZE,16000000),(resource.RLIMIT_CPU,400)):
    _,hard=resource.getrlimit(limit);value=bound if hard<0 else min(bound,hard);resource.setrlimit(limit,(value,value))
   for tag,name in((False,'config.json'),(True,'config_cost2x.json')):
    S.exclusive(directory/name,S.canonical(local_backtest_config(execution['context'],cost2x=tag))+b'\n')
+  if h9 and analysis_policy is not None:
+   analysis_cfg,normalization=_native_h9_analysis_config(execution['context'])
+   S.exclusive(directory/'config_analysis.json',S.canonical(analysis_cfg)+b'\n')
   S.exclusive(directory/'strategies'/('qfthin_'+job['param_id'].lower()+'.py'),execution['plan']['strategy_source'].encode())
   binding=_local_binding(job)
   binding['public_market_metadata_sha256']=execution['public_cache']['sha256']
@@ -543,12 +582,15 @@ def _inside_worker(root,item):
    global_total_trials='UNKNOWN_NOT_RESET',economic_evidence='UNKNOWN',formal_qualification='NOT_EVALUATED',funding_evidence='UNKNOWN',runs=[])
   if h9:
    record.update(native_h9_version=job['native_h9_version'],native_h9_profile=NATIVE_H9_PROFILE,
-    strategy_class='QFThinP1',history_protocol='R55-native-H9-v1',native_h9_budget=budget,
+    strategy_class=strategy,history_protocol='R55-native-H9-v1',native_h9_budget=budget,
     frozen_h9_manifest_ref=execution['context']['frozen_h9_manifest_ref'],
     actual_execution_config_sha256=S.file_hash(directory/'config.json'),
     actual_cost2x_config_sha256=S.file_hash(directory/'config_cost2x.json'),
     lookahead={'status':'UNKNOWN','reason':'BACKTESTS_NOT_COMPLETE'},
     recursive={'status':'UNKNOWN','reason':'BACKTESTS_NOT_COMPLETE'})
+   if analysis_policy is not None:
+    record.update(actual_analysis_config_sha256=S.file_hash(directory/'config_analysis.json'),
+     analysis_config_normalization=normalization)
   _check_local_result_engine(execution['plan'],record,R.engine_metadata())
   stages=_local_stages(job,core)
   for tag,interval in stages:
@@ -651,8 +693,10 @@ def _validate_native_h9_stage(root,job,execution,core,row,tag,interval):
   _need(all(row.get(k)==v for k,v in frozen.items()),'native_h9_fold_changed')
  if tag in('lookahead','recursive'):
   from analysis_gate_v1 import native_h9_analysis_conclusion
+  _,strategy,policy=_native_h9_parameters(execution['plan'],job)
   _need(row.get('metrics')is None and row.get('analysis_status')==
-   native_h9_analysis_conclusion(root,job['item'],tag,row),'native_h9_analysis_output_changed')
+   native_h9_analysis_conclusion(root,job['item'],tag,row,analysis_config_policy=policy,strategy=strategy),
+   'native_h9_analysis_output_changed')
  elif row.get('metrics')is not None:
   metric,evidence=exact_backtest_metrics(original['artifacts'],expected['validation_invocation'])
   _need(metric==row['metrics']and evidence==row.get('metrics_evidence'),'native_h9_stage_zip_changed')
@@ -665,13 +709,14 @@ def validate_native_h9_result(root,job,record,context,core):
  from producer import runtime_context_v1 as R
  _need(_is_native_h9(job)and type(record)is dict,'native_h9_result_scope')
  plan=context['native_h9_plan'];loaded=R.loaded_execution(root,core,native_h9=True)
+ param,strategy_class,analysis_policy=_native_h9_parameters(plan,job)
  _native_h9_manifest(root,context)
  execution={'plan':plan,'context':context,'loaded':loaded,'public_cache':record.get('public_cache')}
  budget=_native_h9_budget(execution,core)
  _need(record.get('native_h9_profile')==NATIVE_H9_PROFILE
   and record.get('native_h9_version')==job['native_h9_version']
   and record.get('history_protocol')=='R55-native-H9-v1'
-  and record.get('strategy_class')=='QFThinP1'and record.get('timerange')=='20250601-20260228'
+  and record.get('strategy_class')==strategy_class and record.get('timerange')=='20250601-20260228'
   and record.get('research_status')in('LOCAL_UNSIGNED_COMPLETE','LOCAL_UNSIGNED_FAILED')
   and record.get('runtime')==loaded and record.get('native_h9_budget')==budget
   and record.get('frozen_h9_manifest_ref')==context['frozen_h9_manifest_ref']
@@ -686,7 +731,7 @@ def validate_native_h9_result(root,job,record,context,core):
   and S.file_hash(Path(context['config_path']))==binding['config_sha256']
   and S.digest(context['rules'])==binding['evaluation_sha256'],'native_h9_result_input_binding')
  item=Path(root)/'items'/job['item'];directory=item/'execution'
- strategy=directory/'strategies/qfthin_p1.py'
+ strategy=directory/('strategies/qfthin_'+param.lower()+'.py')
  _need(not strategy.is_symlink()and S.file_hash(strategy)==binding['strategy_sha256']
   and strategy.read_text()==plan['strategy_source'],'native_h9_execution_strategy_changed')
  for doubled,name,key in((False,'config.json','actual_execution_config_sha256'),
@@ -694,6 +739,14 @@ def validate_native_h9_result(root,job,record,context,core):
   path=directory/name;expected=S.canonical(local_backtest_config(context,cost2x=doubled))+b'\n'
   _need(not path.is_symlink()and path.read_bytes()==expected
    and S.file_hash(path)==record.get(key),'native_h9_execution_config_changed')
+ if analysis_policy is not None:
+  cfg,normalization=_native_h9_analysis_config(context);path=directory/'config_analysis.json'
+  _need(not path.is_symlink()and path.read_bytes()==S.canonical(cfg)+b'\n'
+   and S.file_hash(path)==record.get('actual_analysis_config_sha256')
+   and record.get('analysis_config_normalization')==normalization,'native_h9_diagnostic_config_changed')
+ else:
+  _need('actual_analysis_config_sha256'not in record and 'analysis_config_normalization'not in record
+   and not os.path.lexists(directory/'config_analysis.json'),'native_h9_legacy_analysis_mapping_changed')
  from public_market_proxy_v1 import FrozenPublicCache
  cache=FrozenPublicCache(os.environ['QF_PUBLIC_CACHE_DIR'],Path(root)/'freeze/public_egress.json',
   ledger_sha256=os.environ['QF_PUBLIC_CACHE_LEDGER_SHA256'],freeze_sha256=os.environ['QF_PUBLIC_FREEZE_SHA256'])

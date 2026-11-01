@@ -112,6 +112,22 @@ class NativePackaging(unittest.TestCase):
             P.package(self.root,'99','P1',signer=self.signer)
         self.assertEqual(self.signer.calls,0);self.assertFalse((self.root/'packages').exists())
 
+    def test_frozen_arm_cannot_relabel_an_original_before_signing(self):
+        self.prepare()
+        self.plan['param_id']='BO1'
+        self.plan['identity'].update(native_h9_arm='breakout_none',
+            analysis_config_policy='FT10_DIAGNOSTIC_NO_AVAILABLE_CAPITAL_V1',
+            param_id='BO1',strategy_class='QFThinBO1')
+        with self.assertRaisesRegex(ValueError,'native_h9_frozen_parameter_identity'):
+            self.package()
+        self.assertEqual(self.signer.calls,0)
+
+    def test_bo1_caller_cannot_reuse_a_p1_original(self):
+        self.prepare()
+        with self.pack_scope(),self.assertRaises(ValueError):
+            P.package(self.root,'1','BO1',signer=self.signer)
+        self.assertEqual(self.signer.calls,0)
+
     def test_insufficient_sample_or_unknown_analysis_never_signs(self):
         self.trade_count=29;self.prepare()
         with self.assertRaisesRegex(ValueError,'sample_insufficient'):
@@ -125,7 +141,8 @@ class NativePackaging(unittest.TestCase):
         self.assertEqual(self.signer.calls,0);self.assertFalse((self.root/'packages').exists())
 
     def test_package_view_cannot_replace_actual_metrics(self):
-        result,raw=self.prepare();view=P._native_h9_view(self.root,result,'1','P1')
+        result,raw=self.prepare()
+        with self.pack_scope():view=P._native_h9_view(self.root,result,'1','P1')
         view['main']['metrics']['Absolute profit']=99999
         with self.pack_scope(),self.assertRaisesRegex(ValueError,'package_view_changed'):
             P.build_files(self.root,view,'P1')

@@ -551,28 +551,72 @@ def _native_h9_light_fallback(root,job):
     except Exception as exc:return {'state':'WAIT_LIGHT_RESULT_REPAIR','error':type(exc).__name__}
 
 
+def _native_h9_original_analysis_hold(root,job):
+    """Read an old immutable conclusion, never validate it as this new release.
+
+    This is a negative eligibility check only. PASS or incomplete legacy rows
+    still require P/Gate's full original verification before any signature.
+    A stable per-item hold avoids rewriting the original job/result or writing
+    the same observation on every loop tick.
+    """
+    import json
+    import re
+    if (not re.fullmatch(r'[1-9][0-9]{0,11}',str(job.get('item','')))
+            or job.get('param_id')not in ('P1','BO1')):
+        raise ValueError('native_h9_package_job_scope')
+    directory=Path(root)/'items'/job['item'];path=directory/'result.json'
+    if path.is_symlink()or not path.is_file()or not 0<path.stat().st_size<=S.MAX_STATE:
+        raise ValueError('native_h9_package_original_bound')
+    raw=path.read_bytes();digest=S.digest(raw);original=json.loads(raw)
+    if (digest!=job.get('result_sha256')or type(original)is not dict
+            or any(original.get(k)!=job.get(k)for k in ('item','param_id','native_h9_version'))
+            or 'attempt_id'in job and original.get('attempt_id')!=job['attempt_id']):
+        raise ValueError('native_h9_package_original_changed')
+    statuses={tag:original.get(tag,{}).get('analysis_status')
+              if type(original.get(tag))is dict else None for tag in ('lookahead','recursive')}
+    if not all(s in ('PASS','UNKNOWN','FAIL')for s in statuses.values())or all(s=='PASS'for s in statuses.values()):
+        return None
+    hold={'schema_version':1,'state':'WAIT_H9_ANALYSIS_ORIGINALS','item':job['item'],
+        'param_id':job['param_id'],'native_h9_version':job['native_h9_version'],
+        'source_attempt_id':original.get('attempt_id'),'result_sha256':digest,
+        'analysis_status':statuses,'evidence':'IMMUTABLE_RESULT_NEGATIVE_CONCLUSION_ONLY',
+        'current_source_revalidation':False,'signature_or_full_package':False}
+    held=directory/'native_package_hold.json';prior=S.load(held,{})
+    if {k:v for k,v in prior.items()if k!='observed_at'}!=hold:
+        S.atomic(held,dict(hold,observed_at=S.now()))
+    return {'state':'WAIT_H9_ANALYSIS_ORIGINALS','item':job['item'],
+            'reason':'immutable_original_analysis_not_PASS','blocks_L1':False,
+            'hold_ref':str(held.relative_to(root)),'hold_sha256':S.file_hash(held)}
+
+
 def native_prepare_h9_package(root,*,signer):
     """Only an explicit completed H9 original; an analysis wait never stops L1."""
     import pack_new as P
     from analysis_gate_v1 import AnalysisEvidenceRequired
-    root=Path(root)
+    root=Path(root);waits=[]
     for job in S.jobs(root):
         if (not job.get('native_h9_version')or job.get('stage')!='LOCAL_DEV_H9'
                 or job.get('status')!='LOCAL_RESULT_READY'):continue
-        pid='research-01-item'+job['item']+'-P1-r55h9v1';path=root/'outbox'/(pid+'.queued')
+        param=job.get('param_id')
+        pid='research-01-item'+job['item']+'-'+str(param)+'-r55h9v1';path=root/'outbox'/(pid+'.queued')
         if path.exists():continue
         try:
-            row=P.package(root,job['item'],'P1',signer=signer)
+            hold=_native_h9_original_analysis_hold(root,job)
+            if hold is not None:
+                hold['light_result']=_native_h9_light_fallback(root,job)
+                waits.append(hold);continue
+            row=P.package(root,job['item'],param,signer=signer)
             if row.get('kind')!='NATIVE_H9_FULL_TEST_PACKAGE':raise ValueError('native_h9_full_package_required')
-            return {'state':'H9_FULL_TEST_PACKAGE_QUEUED','package_id':pid}
+            return {'state':'H9_FULL_TEST_PACKAGE_QUEUED','package_id':pid,'held_originals_before':len(waits)}
         except AnalysisEvidenceRequired as exc:
             light=_native_h9_light_fallback(root,job)
-            return {'light_result':light,'state':'WAIT_H9_ANALYSIS_ORIGINALS','item':job['item'],'reason':str(exc)[:160],'blocks_L1':False}
+            waits.append({'light_result':light,'state':'WAIT_H9_ANALYSIS_ORIGINALS','item':job['item'],'reason':str(exc)[:160],'blocks_L1':False});continue
         except Exception as exc:
             if str(exc)=='native_h9_sample_insufficient_no_execution_package':
                 light=_native_h9_light_fallback(root,job)
-                return {'light_result':light,'state':'WAIT_H9_ECONOMIC_SAMPLE','item':job['item'],'blocks_L1':False}
+                waits.append({'light_result':light,'state':'WAIT_H9_ECONOMIC_SAMPLE','item':job['item'],'blocks_L1':False});continue
             return {'state':'WAIT_H9_PACKAGE_REPAIR','item':job['item'],'error':type(exc).__name__,'blocks_L1':False}
+    if waits:return dict(waits[0],held_originals=len(waits))
     return {'state':'NO_UNPACKAGED_H9_ORIGINAL'}
 
 

@@ -80,6 +80,9 @@ on:
       - 'tests/test_r55_package_receipt_lookup.py'
       - 'tests/test_r55_native_h9_node_analysis.py'
       - 'tests/test_r55_native_h9_packaging.py'
+      - 'tests/test_r55_native_h9_next_arm.py'
+      - 'tests/test_r55_native_h9_diagnostic_config.py'
+      - 'tests/test_r55_native_bo1_packaging.py'
       - 'tests/test_r55_f70_engine_upgrade.py'
       - 'tests/test_r53_analysis_gate_integrity.py'
       - 'tests/test_r55_feedback_native_mini.py'
@@ -405,6 +408,12 @@ jobs:
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_h9_node_analysis.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_h9_packaging.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_h9_packaging.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_h9_next_arm.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_h9_next_arm.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_h9_diagnostic_config.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_h9_diagnostic_config.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_bo1_packaging.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_bo1_packaging.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_f70_engine_upgrade.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_f70_engine_upgrade.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_resident.py -v
