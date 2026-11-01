@@ -53,7 +53,7 @@ def local_pointer(state):
     return state.get("local_development")
 
 
-def execution_config(cfg):
+def execution_config(cfg, *, input_manifest=None):
     """Closed recursive schema; transport/paths never become economic identity.
 
     The frozen-input writer copies a config, it does not sanitize it. Unknown
@@ -72,6 +72,13 @@ def execution_config(cfg):
         "bot_name":str,"strategy_path":str,"user_data_dir":str,"logfile":str,
         "dataformat_ohlcv":str,"dataformat_trades":str,"internals":{"process_throttle_secs":int},
         "force_entry_enable":bool,"initial_state":str}
+    import input_versions as I
+    startup_override = input_manifest is not None and I.native_preheat(input_manifest)
+    if startup_override:
+        schema['startup_candle_count'] = int
+        if (type(cfg.get('startup_candle_count')) is not int
+                or cfg['startup_candle_count'] != input_manifest['identity']['preheat_completion']['effective_startup_candle_count']):
+            raise ValueError('local_config_startup_override')
     def checked(value, shape):
         if type(shape) is dict:
             if type(value) is not dict:raise ValueError("local_config_type")
@@ -118,6 +125,8 @@ def execution_config(cfg):
     for key in ("dry_run_wallet","available_capital","stake_amount","fee","tradable_balance_ratio"):
         result[key] = float(result[key])
     result["exchange"] = {key:clean["exchange"][key] for key in ("name","pair_whitelist","skip_pair_validation")}
+    if startup_override:
+        result['startup_candle_count'] = clean['startup_candle_count']
     return result
 
 
@@ -214,7 +223,7 @@ def local_context(root, input_version):
     # I.resolve checks immutable bytes; additionally enforce the declared full
     # warmup and closed candle coverage before any local trial is registered.
     from datetime import datetime, timezone, timedelta
-    if (start-timedelta(days=2) <= I.day(H.OLD_OOS.split("-")[1]) or start >= end
+    if (start-timedelta(days=I.preheat_days(context['manifest'])) <= I.day(H.OLD_OOS.split("-")[1]) or start >= end
             or end > datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
             or end-start < timedelta(days=2) or end-start > timedelta(days=29)
             or rules["ranges"]["in_sample"] != interval
@@ -229,8 +238,8 @@ def local_context(root, input_version):
             or set(context["data_sha256"]) != set(S.DATA_NAMES)):
         raise ValueError("local_frozen_input_scope")
     for name in S.DATA_NAMES:
-        I.validate_data(Path(cfg["datadir"])/"futures"/name, name, {"identity":{"timerange":interval}})
-    execution_config(cfg)
+        I.validate_data(Path(cfg["datadir"])/"futures"/name, name, context['manifest'])
+    execution_config(cfg, input_manifest=context['manifest'])
     metadata = public_input_pin(root)
     if metadata:
         context["public_market_metadata_sha256"] = metadata
@@ -244,7 +253,7 @@ def _local_identity(context):
     identity = {"version":"R53-local-dev-single-arm-v1", "mechanism_semantic_sha256":semantic,
         "rule":{k:LOCAL_RULE[k] for k in ("mechanism","lookback_hours","maximum_hold_hours",
                 "stoploss","minimal_roi","timeframe","pair","stages","holdout",
-                "formal_qualification","funding_evidence")}, "execution_config":execution_config(context["config"]),
+                "formal_qualification","funding_evidence")}, "execution_config":execution_config(context["config"], input_manifest=context['manifest']),
         "timerange":context["manifest"]["identity"]["timerange"],
         "data_sha256":context["data_sha256"], "engine":"2026.10",
         "engine_manifest_digest":"sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"}
@@ -729,6 +738,9 @@ def preregister_native(root,input_version):
     from input_versions import NATIVE_PROFILE
     root = Path(root);bootstrap_native(root)
     context = local_context(root,input_version)
+    import input_versions as I
+    if I.native_preheat(context['manifest']):
+        raise ValueError('native_preheat_BO2_fresh_only')
     if context["manifest"]["identity"].get("native_profile") != NATIVE_PROFILE:
         return {"state": "WAIT_NATIVE_NEW_FROZEN_INPUT", "reserved": False}
     identity = _local_identity(context);plan_id = S.digest(identity)
@@ -858,7 +870,7 @@ def _fresh_catalogue(root,context):
     import input_versions as I
     start=I.day(context['manifest']['identity']['timerange'].split('-')[0])
     metadata=[I.validate_data(Path(context['config']['datadir'])/'futures'/name,name,
-              {'identity':{'timerange':context['manifest']['identity']['timerange']}})for name in S.DATA_NAMES]
+              context['manifest'])for name in S.DATA_NAMES]
     available=min((int(start.timestamp()*1000)-m['first_utc_ms'])//3600000 for m in metadata)
     members=[]
     for family,legacy,fast,slow,roi,stop in ordered:
@@ -876,6 +888,17 @@ def _fresh_catalogue(root,context):
                 'missing_hours':max(0,needed-available)}
         member['member_id']=S.digest(member)
         members.append(member)
+    if I.native_preheat(context['manifest']):
+        target=context['manifest']['identity']['preheat_completion']
+        original=local_context(root,target['source_input_version'])
+        original_catalogue=_fresh_catalogue(root,original)
+        original_member=_bo2_member(original_catalogue)
+        expected=_bo2_preheat_target(root,original,original_catalogue,original_member)
+        if target!=expected:raise ValueError('native_preheat_BO2_source_changed')
+        members=[m for m in members if m['legacy_param_id']=='BO2']
+        if (len(members)!=1 or not members[0]['eligible']
+                or members[0]['coordinate']!=original_member['coordinate']):
+            raise ValueError('native_preheat_BO2_coordinate_changed')
     economic,evaluation=_fresh_input(context)
     identity={'version':FRESH_VERSION,'economic_input':economic,'evaluation':evaluation,'source_pins':sources,
               'members':members,'order':'ORIGINAL_CORE_FAMILY_QUESTION_HASH_ROUND_ROBIN',
@@ -884,6 +907,46 @@ def _fresh_catalogue(root,context):
               'authority_source_sha256':NATIVE_OWNER_SHA256,'global_total_trials':'UNKNOWN_NOT_RESET',
               'first_discovery_countable':False,'historical_dedup':'UNKNOWN'}
     return {'catalogue_id':S.digest(identity),'identity':identity,'binding':_local_binding(context)}
+
+
+def _bo2_member(catalogue):
+    members=[m for m in catalogue['identity']['members']if m['legacy_param_id']=='BO2']
+    if (len(members)!=1 or members[0]['eligible']or members[0]['required_previous_hours']!=55
+            or members[0]['startup_candles']!=40
+            or members[0]['available_preheat_hours']!=48 or members[0]['missing_hours']!=7):
+        raise ValueError('native_preheat_BO2_original_wait_required')
+    return members[0]
+
+
+def _bo2_preheat_target(root,context,catalogue,member):
+    import input_versions as I
+    state=S.state_locked(root);_fresh_trial_bindings(root,state)
+    plan=_fresh_candidate(root,context,catalogue,member,state,_fresh_history(root))
+    if plan['history_matches']or any(any(j.get('candidate_hash')==q[0]
+            and type(j.get('data_sha256'))is dict and S.digest(j['data_sha256'])==q[1]
+            and j.get('evaluation_sha256')==q[2]for q in plan['history_queries'])
+            for j in state['supply']['jobs']):
+        raise ValueError('native_preheat_BO2_already_tried_or_unresolved')
+    return {'purpose':I.BO2_PREHEAT,'only_legacy_param_id':'BO2','required_previous_hours':55,
+            'original_startup_candle_count':member['startup_candles'],
+            'effective_startup_candle_count':max(member['startup_candles'],member['required_previous_hours']),
+            'source_input_version':context['input_version'],'source_catalogue_id':catalogue['catalogue_id'],
+            'source_member_id':member['member_id'],'source_candidate_hash':plan['history_queries'][0][0]}
+
+
+def prepare_bo2_preheat(root,input_version,attempt=1):
+    """Declare a missing-warmup repair, without changing the window or queue."""
+    import input_versions as I
+    root=Path(root);bootstrap_native(root);context=local_context(root,input_version)
+    if not I.native_plan(context['manifest'])or I.native_preheat(context['manifest']):
+        raise ValueError('native_preheat_original_input_required')
+    catalogue=_fresh_catalogue(root,context);member=_bo2_member(catalogue)
+    with S.lock(root/'state/.core-write.lock'):
+        state=S.state_locked(root)
+        if any(j['status']not in {'LOCAL_RESULT_READY','FAILED','PACKAGED'}for j in state['supply']['jobs'][96:]):
+            raise BlockingIOError('native_preheat_wait_existing_task_boundary')
+        target=_bo2_preheat_target(root,context,catalogue,member)
+    return I.make_native_preheat_plan(root,input_version,target,attempt)
 
 
 def _fresh_candidate(root,context,catalogue,member,state,index):
