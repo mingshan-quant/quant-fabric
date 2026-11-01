@@ -790,19 +790,23 @@ def _isolated_af5_fresh_guard(target,c):
         left,right=parts[0].split(),parts[1].split()
         need(len(left)>=6 and len(right)>=3 and left[0].isdigit()and left[1].isdigit(),
           'isolated_af5_mount_changed')
-        # Mount IDs and propagation labels belong to the current namespace.
-        # Device, root, mountpoint and all protection/superblock options do not.
-        return(tuple(left[2:5]),frozenset(left[5].split(',')),tuple(right[:2]),frozenset(right[2].split(',')))
+        # Mount IDs, major/minor and loop allocation may change after boot.
+        # Only after current kernel device -> the exact fixed backing is proved
+        # below may those allocation labels be excluded from historical equality.
+        # Root, target, filesystem and every protection/superblock option stay.
+        return(tuple(left[3:5]),frozenset(left[5].split(',')),right[0],frozenset(right[2].split(',')))
     current_mount=mount_view()
-    need(mount_semantics(current_mount)==mount_semantics(ref['quota']['mount']),
-      'isolated_af5_mount_changed')
     _,right=current_mount.split(' - ',1);kind,device=right.split()[:2]
     need(kind=='ext4'and re.fullmatch(r'/dev/loop[0-9]+',device)
       and {'rw','nosuid','nodev','noexec'}<=set(current_mount.split(' - ',1)[0].split()[5].split(',')),
-      'isolated_af5_mount_flags')
+      'isolated_af5_mount_changed')
+    device_id=p._proc_read(Path('/sys/block')/Path(device).name/'dev',64).decode().strip()
+    need(current_mount.split(' - ',1)[0].split()[2]==device_id,'isolated_af5_mount_changed')
     backing_path=Path('/sys/block')/Path(device).name/'loop/backing_file'
     current_backing=p._proc_read(backing_path,1024).decode().strip()
     need(current_backing==ref['quota']['backing']==str(base/'state.ext4'),'isolated_af5_loop_backing')
+    need(mount_semantics(current_mount)==mount_semantics(ref['quota']['mount']),
+      'isolated_af5_mount_changed')
     current_quota=(fs.f_blocks,fs.f_frsize)
     native='qf-native-'+_ISOLATED_AF5_RUN+'.service';probe='qf-r44-cold-'+_ISOLATED_AF5_RUN[4:]+'.service'
     u=p._unit(native);need(u.get('LoadState')=='not-found'and u.get('MainPID')==u.get('ControlPID')=='0'

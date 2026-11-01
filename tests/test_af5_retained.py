@@ -149,6 +149,7 @@ class FreshFacts(Projection):
   def proc(path,cap=50000):
    if str(path)=='/proc/self/mountinfo':return mount.encode()
    if path.name=='backing_file':return str(self.base/'state.ext4').encode()
+   if path.name=='dev':return ('7:'+path.parent.name.removeprefix('loop')).encode()
    return b''
   self.proc=self.extra.enter_context(patch.object(P,'_proc_read',side_effect=proc))
   real_iter=Path.iterdir

@@ -1,4 +1,7 @@
-"""Private single-bot systemd/bwrap actuator; NO LIVE and no firewall mutation.
+"""Private single-bot systemd/bwrap actuator; NO LIVE.
+
+Default actuation does not mutate firewall rules. An optional protected same-run
+boot policy delegates only original UID-policy restoration to native_recovery_v1.
 
 Reuses the reviewed collect_native/risk_control and trusted bootstrap. The small
 observer below adds bounded receipt reads and verifies the actual live process.
@@ -766,7 +769,17 @@ class NativeSupervisor:
                         stop_event.wait(5)
                         continue
                     try:
-                        self.start_or_resume(record, local_preflight=local_preflight)
+                        policy=CONFIG.with_name('native_boot_recovery_v1.json')
+                        if os.path.lexists(policy):
+                            # Explicit protected deployment only. A different
+                            # real boot creates a new same-run attempt; the old
+                            # initial intent and all financial history survive.
+                            from executor.native_recovery_v1 import recover_same_run
+                            recover_same_run(self,record)
+                            local_preflight=_configuration()['preflight']
+                            proof_hash=sha256(_json(local_preflight));failures=0
+                        else:
+                            self.start_or_resume(record, local_preflight=local_preflight)
                     except Exception:
                         failures += 1
                         raise
@@ -1315,6 +1328,9 @@ def _configuration():
     _need(set(cfg) == {"selected_package_sha256", "limits", "preflight"}, "native_config_fields")
     _need(type(cfg["selected_package_sha256"]) is str and HEX.fullmatch(cfg["selected_package_sha256"]),
           "native_selected_package_identity")
+    if os.path.lexists(CONFIG.with_name('native_boot_recovery_v1.json')):
+        from executor.native_recovery_v1 import configuration_policy
+        configuration_policy(cfg)
     return cfg
 
 
