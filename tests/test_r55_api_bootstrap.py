@@ -144,7 +144,7 @@ class Bootstrap(unittest.TestCase):
         value.update(QF_RESEARCH_READ_SOURCE_COMMIT="b" * 40,
             QF_RESEARCH_CONSUMER_DB=str(self.root / "14_ledgers/research_consumer_v1/consumer.sqlite3"),
             QF_RESEARCH_SELECTION_WRITER_INVENTORY=str(self.root / "09_configs/selection.json"),
-            WORKER_API_TOKEN="SYNTHETIC_SECRET_MUST_DROP", FORWARDED="proto=https",
+            WORKER_API_TOKEN="TEST_ONLY", FORWARDED="proto=https",
             X_FORWARDED_PROTO="https", PYTHONPATH="/untrusted", PYTHONHOME="/untrusted")
         return value
 

@@ -70,7 +70,7 @@ class HealthOnly(unittest.TestCase):
                     for scheme in ("http", "https"):
                         code, raw, _ = await http(app, "/health", scheme=scheme,
                             extra_headers=((b"x-forwarded-proto", b"https"),
-                                           (b"authorization", b"Bearer SYNTHETIC_NOT_A_CREDENTIAL")))
+                                           (b"authorization", b"Bearer TEST_ONLY")))
                         self.assertEqual(code, 200); self.check_health(raw)
             asyncio.run(check())
         self.assertEqual([(r.path, r.methods) for r in app.routes], [("/health", {"GET"})])
@@ -83,9 +83,9 @@ class HealthOnly(unittest.TestCase):
         counts = {"legacy_post": 0, "research": 0, "docs": 0, "health": 0}
         headers = (
             (), ((b"x-forwarded-proto", b"https"),),
-            ((b"authorization", b"Bearer SYNTHETIC_NOT_A_CREDENTIAL"),),
+            ((b"authorization", b"Bearer TEST_ONLY"),),
             ((b"x-forwarded-proto", b"https"),
-             (b"authorization", b"Bearer SYNTHETIC_NOT_A_CREDENTIAL")),
+             (b"authorization", b"Bearer TEST_ONLY")),
         )
         async def check():
             async with app.router.lifespan_context(app):
