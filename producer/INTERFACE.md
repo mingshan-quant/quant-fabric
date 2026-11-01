@@ -2,7 +2,7 @@
 
 现役研究节点为Mac mini：复用原生Core单一队列、loop与runner，经macOS节点适配运行；Hub独立负责收件、行情、执行风控和对账，不派研究、不反连Mini。通信沿已登记身份的签名HTTPS上行、签名GET游标反馈，本地持久处置后ACK；QQ/Harness/Windows仅历史或过渡工程，不是业务运行依赖。实现见[节点运行适配](node_runtime_v1.py)、[冻结运行绑定](runtime_context_v1.py)、[Core循环](../core/producer/loop.py)、[runner](../core/runner/research_item.py)及[反馈收取](../core/producer/refresh_hub_status.py)。源码、固定发布、安装、实际加载、业务后效分证；实时状态以同源02/原账为准，本文不代现场回读。
 
-保旧任务/lease/outbox、214/Host/Guard、心跳及日报；必要源码、模板、依赖/启动声明与清单须先实收核同，不覆盖差异或并改同版。排除私钥/令牌/账号配置/venv/行情/日志/缓存；复用认证有界工程交付，不自动pull main、不新建调度/数据库/服务。旧Windows路径、白名单启动器、HarnessMain及R33/R40交接约定仅为历史边界，不能据此要求恢复旧现场依赖。
+保原任务、lease/outbox、研究账、反馈游标和必要恢复资料；必要源码、模板、依赖/启动声明与清单先实收核同，不覆盖差异或并改同版。工程交付排除私钥/令牌/账号配置/venv/行情/日志/缓存；复用认证有界交付，不自动pull main、不新建调度/数据库/服务。214/Host/Guard、旧Windows路径、白名单启动器、HarnessMain及R33/R40交接仅保历史说明，不要求复活旧循环或守卫。旧代码仍有公共消费者时先迁出依赖，再停旧入口与自启；冻结研究表不代全部旧写口退役。
 
 ## 身份和签名
 
@@ -30,7 +30,7 @@ TEST未测交易数可用精确字符串`UNKNOWN`，只限已验签`manifest.tes
 
 回执：`receipt_id`、`manifest_sha256`、`status`、`reason`、`checks`、`duplicate`。事务内记录RECEIVED→VERIFIED或REJECTED；同包一次入库，重复返回同receipt，仍核所带文件hash。传输字节不匹配签名文件表时返回拒绝原因、不占manifest幂等身份，随后正确原包仍可首次接收；签名与原字节匹配后才登记语义REJECTED。隔离执行器交实际开/平/撤/对账/熔断及独立行情证据后才DRYRUN。TEST永不自动LIVE；此版无LIVE路由/自动晋级方法，LIVE只接Owner自控系统的真实回执，未运行写未验。
 
-部署候选为`executor.api_v1:application`工厂：显式`QF_RESEARCH_INTAKE_V1=1`后调用现役`qf_current_eligible_api_entry_r8_r2:create_app`并加两路，保其原鉴权/门控及同一监听/TLS；不能仅取裸`main.app`丢掉现役包装。先由原受保护启动器核来源/pin后选择该工厂，不另起服务或端口。两正式收件路由已按原工厂采用；配对、摘要v2与消费者的源码/固定发布/部署/接收/执行分别取证，不沿历史“本PR候选”推定今日采用。原鉴权环境、来源pin与健康心跳必须保留。
+现役API入口为`executor.api_v1:application`工厂：显式`QF_RESEARCH_INTAKE_V1=1`后调用`qf_current_eligible_api_entry_r8_r2:create_app`并加两路，仍复用旧API公共工厂/路由及同一监听/TLS；这项代码依赖尚未迁出，不表示旧Worker业务已退役。保原鉴权/门控，不能仅取裸`main.app`丢掉现役包装。先由原受保护启动器核来源/pin后选择该工厂，不另起服务或端口。两正式收件路由已按原工厂采用；配对、摘要v2与消费者的源码/固定发布/部署/接收/执行分别取证，不沿历史“本PR候选”推定今日采用。原鉴权环境、来源pin与健康心跳必须保留。
 
 ## 每日简报
 
@@ -101,7 +101,7 @@ R40历史处置包括两件REJECTED及后续固定保管范围；原回证、原
 
 ## 历史2026.9能力矩阵（不代当前安装/加载）
 
-逐项交中枢实际收到的精简结果：`--timeframe-detail`细周期；protections；Hyperopt至少两种loss同预算比较；lookahead/recursive结构化结论及原输出hash；`--export signals`与backtesting-analysis标签；钱包口径与p值；funding/mark/OI信息对；LightGBM或XGBoost滚动重训。缺失项写不可用原因，未盈利不伪装优势。recursive无虚构export选项；OI需交易所提供历史，缺值不填0；模型未在五文件合同内传输时不得冒标可部署。重数据/模型留D，先复用2026.9，不以扩展挡首圈。
+此表保历史能力范围：`--timeframe-detail`细周期；protections；Hyperopt至少两种loss同预算比较；lookahead/recursive结构化结论及原输出hash；`--export signals`与backtesting-analysis标签；钱包口径与p值；funding/mark/OI信息对；LightGBM或XGBoost滚动重训。缺失项写不可用原因，未盈利不伪装优势。recursive无虚构export选项；OI需交易所提供历史，缺值不填0；模型未在五文件合同内传输时不得冒标可部署。重数据/模型留Mini受控目录；现役按用途及机制证据选能力，不据历史表安装或恢复旧引擎，不以扩展挡首圈。
 
 
 ## R34共用样例与采用差额
