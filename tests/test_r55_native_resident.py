@@ -8,6 +8,7 @@ import sys
 import threading
 import unittest
 from unittest.mock import patch, Mock
+from types import SimpleNamespace
 
 HERE=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(HERE/'tests'),str(HERE),str(HERE/'core/producer'),str(HERE/'producer')]
@@ -85,6 +86,34 @@ class NativeFixture(unittest.TestCase):
 
 
 class NativeInput(NativeFixture):
+    def test_real_download_child_precreates_private_userdata_before_cli(self):
+        plan=I.make_native_plan(self.root,self.at)
+        stage=I.stage_path(self.root,plan)
+        self.assertFalse(stage.exists())
+        process=lambda pid=None:SimpleNamespace(pid=pid or os.getpid(),create_time=lambda:1.0)
+        fake=SimpleNamespace(Process=process,NoSuchProcess=ProcessLookupError)
+        def spawn(argv,**kwargs):
+            config=S.load(Path(argv[argv.index('--config')+1]))
+            user_data=Path(config['user_data_dir'])
+            self.assertEqual(user_data,stage/'user_data')
+            self.assertTrue(user_data.is_dir());self.assertFalse(user_data.is_symlink())
+            self.assertEqual(list(user_data.iterdir()),[])
+            if hasattr(os,'getuid'):
+                self.assertEqual(user_data.stat().st_uid,os.getuid())
+                self.assertEqual(user_data.stat().st_mode&0o777,0o700)
+            self.assertEqual(argv[:5],[sys.executable,'-u','-m','freqtrade','download-data'])
+            self.assertNotIn('--erase',argv)
+            return SimpleNamespace(pid=999,poll=lambda:2,wait=lambda:2)
+        with patch.dict(sys.modules,{'psutil':fake}),patch.object(I.subprocess,'run',return_value=SimpleNamespace(stdout='2026.10',returncode=0)),patch.object(I.subprocess,'Popen',side_effect=spawn)as downloader:
+            self.assertEqual(I.child(self.root,plan,sys.executable),2)
+            receipt_path=self.root/'state/input_download'/(plan['execution_id']+'.receipt.json')
+            before=receipt_path.read_bytes();receipt=S.load(receipt_path)
+            self.assertEqual((receipt['status'],receipt['attempt'],receipt['exit_code']),('EXITED',1,2))
+            with self.assertRaisesRegex(ValueError,'download_receipt_already_exists'):
+                I.child(self.root,plan,sys.executable)
+            self.assertEqual(receipt_path.read_bytes(),before);downloader.assert_called_once()
+        self.assert_originals()
+
     def test_calendar_plan_uses_original_end_and_not_windows_files(self):
         p=I.make_native_plan(self.root,self.at)
         self.assertEqual(p['identity']['timerange'],'20261029-20261031')
