@@ -998,12 +998,61 @@ class F70EngineUpgrade:
               and all(row.get(k)==''for k in('SourcePath','DropInPaths','Triggers','TriggeredBy','OnFailure',
                 'PartOf','BindsTo','BoundBy','RequiredBy','WantedBy')),'engine_upgrade_auto_revive_source')
         if clean:
-            q=self.runner(['/usr/bin/systemctl','show',unit,'--property=Result,ExecMainCode,ExecMainStatus','--no-pager'],
-              capture_output=True,timeout=4,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'},close_fds=True)
-            _need(q.returncode==0 and not q.stderr and len(q.stdout)<10000,'engine_upgrade_exit_unknown')
-            exitrow=dict(line.split('=',1)for line in q.stdout.decode().splitlines()if'='in line)
-            _need(exitrow=={'Result':'success','ExecMainCode':'1','ExecMainStatus':'0'},'engine_upgrade_cleanup_exit_not_clean')
+            if row['LoadState']=='not-found':
+                _need(unit=='qf-native-'+self.a._F70_RUN+'.service','engine_upgrade_gc_only_original_F70')
+                self._gc_stop_boundary()
+            else:
+                q=self.runner(['/usr/bin/systemctl','show',unit,'--property=Result,ExecMainCode,ExecMainStatus','--no-pager'],
+                  capture_output=True,timeout=4,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'},close_fds=True)
+                _need(q.returncode==0 and not q.stderr and len(q.stdout)<10000,'engine_upgrade_exit_unknown')
+                exitrow=dict(line.split('=',1)for line in q.stdout.decode().splitlines()if'='in line)
+                _need(exitrow=={'Result':'success','ExecMainCode':'1','ExecMainStatus':'0'},'engine_upgrade_cleanup_exit_not_clean')
         return row
+
+    def _gc_stop_boundary(self):
+        """Explicit safe-stop boundary for this captured GC, not exitcode=0.
+
+        The unchanged child guard adds all retired births/whole-UID checks.
+        Repeated checks during finalization compare both actual stopped DBs;
+        account observation is in the consumer DB and cannot change this pair.
+        """
+        evidence=self.a._engine_upgrade_gc_evidence(self.consumer,current_work=True)
+        _,old=self._old();snapshot=self._flat(old);logical={}
+        state=self.consumer.directory/self.a._F70_PACKAGE/'state'
+        for name in self.p.STATE_NAMES:
+            with self.p.readonly_db(state/name,65532,historical_quiet=True)as c:
+                _need(c.execute('PRAGMA integrity_check').fetchall()==[('ok',)],
+                      'engine_upgrade_gc_current_database_integrity')
+                logical[name]=self.p.sha(self.p.post_bytes(self.p.dump_connection(c)))
+        current={'logical':logical,'snapshot_sha256':snapshot['snapshot_sha256']}
+        prior=getattr(self,'_gc_boundary_snapshot',None)
+        _need(prior is None or prior==current,'engine_upgrade_gc_stopped_databases_changed')
+        self._gc_boundary_snapshot=current;self._gc_evidence=evidence
+
+    def resume_stopped_gc(self):
+        """Finish the one already-sent F70 stop; never send a service command."""
+        _need(set(p.name for p in self.work.iterdir())==
+          {'INTENT.json','PARENT_STOP_SENT.json','FENCE_CONFIRMED.json','CHILD_STOP_SENT.json'},
+          'engine_upgrade_gc_existing_finalize_inspect_only')
+        self.a._engine_upgrade_gc_evidence(self.consumer,current_work=True)
+        _need(self.p._proc_read(Path('/proc/sys/kernel/random/boot_id'),100).decode().strip()==
+          '71259fa8-1ce1-4f3d-9610-c5b7ce23bee5','engine_upgrade_gc_resume_original_boot')
+        intent=self.p.parse(self.p.protected(self.work/'INTENT.json',200000,private=True))
+        spec=intent['spec'];self.readiness(spec);row,old=self._old()
+        _need(row['status']=='RUNNING'and {k:self.p.typed(v)for k,v in row.items()}==intent['original_row'],
+          'engine_upgrade_gc_original_row_not_running')
+        _need(not os.path.lexists(self.p.CONTROL/self.a._F70_STOP_NAME),
+              'engine_upgrade_gc_stop_certificate_already_exists')
+        prior=self.p.parse(self.p.protected(self.work/'FENCE_CONFIRMED.json',200000,private=True))['prior_risk']
+        with open(self.consumer.directory/'single_bot.lock','a')as lock:
+            fcntl.flock(lock.fileno(),fcntl.LOCK_EX)
+            self._quiet('qf-native-supervisor.service');self._child_quiet()
+            self._write('GC_FINALIZE_INTENT.json',{'reason':'ENGINE_UPGRADE','basis':self.a._F70_GC_BASIS,
+              'gc_evidence':self._gc_evidence,'no_service_commands':True,'LIVE':False})
+            result=self._finalize_stopped(row,old,prior)
+            self._write('GC_FINALIZE_RESULT.json',{'stop_sha256':self.p.sha(self.p.post_bytes(result)),
+              'no_service_commands':True,'LIVE':False})
+            return result
 
     def _child_quiet(self):
         self._quiet('qf-native-'+self.a._F70_RUN+'.service',clean=True)
@@ -1121,6 +1170,10 @@ class F70EngineUpgrade:
           'prior_risk':prior,'final_risk':final,'quotes':{p:{k:str(v)for k,v in q.items()}for p,q in quotes.items()},
           'initial_equity':final['equity'],'account_scope_before':before,'account_scope_final':after,'row':stopped,
           'financial_reconciliation':'UNVERIFIED_HISTORY_RETAINED','restore_authorized':False,'LIVE':False}
+        if hasattr(self,'_gc_evidence'):
+            certificate.pop('clean_exit')
+            certificate.update(schema_version=2,stop_boundary_verified=True,clean_basis=self.a._F70_GC_BASIS,
+              exec_status='UNKNOWN_UNIT_GC',gc_evidence=self._gc_evidence)
         self.a._engine_upgrade_stop(self.consumer,certificate)
         _write(self.p.CONTROL/self.a._F70_STOP_NAME,self.p.post_bytes(certificate),mode=0o600)
         self._write('STOPPED.json',{'stop_sha256':self.p.sha(self.p.post_bytes(certificate)),'LIVE':False})
