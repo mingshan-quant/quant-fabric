@@ -616,6 +616,12 @@ class NativeH9PackageTransport(unittest.TestCase):
         from urllib.parse import urlsplit
         path=urlsplit(request.full_url).path
         if request.method=='GET':
+            # Production read auth rejects a timestamp ahead of Hub time. The
+            # ASGI fixture clock must advance with its real client; freezing it
+            # at setUp makes a second-boundary GET randomly look future-dated.
+            # Explicit expiry tests move it farther ahead and remain unchanged.
+            from datetime import datetime,timezone
+            self.fixture.now=max(self.fixture.now,datetime.now(timezone.utc))
             self.reads.append(path)
             if self.get_mode=='UNKNOWN':raise urllib.error.HTTPError(request.full_url,404,'inert',{},io.BytesIO(b'{"detail":"unknown_other_reason"}'))
             reply=self.client.get(path,headers={k.lower():v for k,v in request.header_items()})
@@ -753,6 +759,23 @@ class NativeBO1SharedUpload(unittest.TestCase):
     test_bo1_expired_absent_not_resigned=NativeH9PackageTransport.test_absent_expired_package_is_held_and_never_resigned_or_reposted
     test_bo1_known_receipt_after_expiry=NativeH9PackageTransport.test_known_receipt_survives_admission_expiry_without_resigning
     test_bo1_ambiguous_404_is_not_absence=NativeH9PackageTransport.test_ambiguous_404_and_wrong_post_receipt_hold_before_any_replay
+
+    def test_valid_original_upload_identity_does_not_use_current_runtime_or_strategy_renderer(self):
+        with patch.object(R,'native_h9_context',side_effect=AssertionError('NO_CURRENT_CONTEXT')), \
+             patch.object(R,'loaded_execution',side_effect=AssertionError('NO_CURRENT_EXECUTION')), \
+             patch.object(R,'_native_h9_strategy',side_effect=AssertionError('NO_CURRENT_STRATEGY')), \
+             patch.object(Gate,'require_pass',side_effect=AssertionError('NO_REANALYSIS')):
+            self.assertEqual(len(self.Refresh._native_package_rows(self.root)),1)
+
+    def test_rebound_frozen_source_hash_still_must_equal_original_signed_archive(self):
+        frozen=S.load(self.frozen_path);plan=frozen['native_h9_plan'];plan['strategy_source']+='\n# FOREIGN FROZEN COPY\n'
+        plan['strategy_sha256']=S.digest(plan['strategy_source'].encode());S.atomic(self.frozen_path,frozen)
+        result=S.load(self.item/'result.json');result['frozen_h9_manifest_ref']['sha256']=S.file_hash(self.frozen_path)
+        result['input_binding']['strategy_sha256']=plan['strategy_sha256'];S.atomic(self.item/'result.json',result)
+        row=S.load(self.path);row['native_h9_result_sha256']=S.file_hash(self.item/'result.json');S.atomic(self.path,row)
+        with self.assertRaisesRegex(ValueError,'native_h9_package_strategy_changed'):
+            self.Refresh._native_package_rows(self.root)
+        self.assertEqual(self.upload()['state'],'PACKAGE_UPLOAD_REPAIR_REQUIRED');self.assertEqual(self.sent,[])
 
     def test_wrong_archive_strategy_class_rejects_before_signature_or_send(self):
         archive=self.root/'packages'/(self.pid+'.zip')

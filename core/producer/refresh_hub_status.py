@@ -435,7 +435,6 @@ def _native_package_frozen_plan(root,row,result,param):
     import json
     import re
     import pack_new as P
-    from producer import runtime_context_v1 as R
     version=row['native_h9_version'];relative='freeze/native_h9_inputs/'+version+'/MANIFEST.json'
     ref=result.get('frozen_h9_manifest_ref');path=Path(root)/relative
     if (type(ref)is not dict or set(ref)!={'path','sha256'}or ref.get('path')!=relative
@@ -464,8 +463,9 @@ def _native_package_frozen_plan(root,row,result,param):
             or param=='BO1'and any(d.get(k)!=v for d in (identity,economic)for k,v in markers.items())
             or param=='P1'and any(k in d for d in (identity,economic)for k in markers)):
         raise ValueError('native_h9_package_frozen_parameter_identity')
-    source=R._native_h9_strategy('breakout_none'if param=='BO1'else'trend_none')
-    if (plan.get('strategy_source')!=source or plan.get('strategy_sha256')!=S.digest(source.encode())
+    source=plan.get('strategy_source')
+    if (type(source)is not str or not 0<len(source.encode())<=S.MAX_STATE
+            or plan.get('strategy_sha256')!=S.digest(source.encode())
             or binding.get('strategy_sha256')!=plan['strategy_sha256']):
         raise ValueError('native_h9_package_frozen_strategy_identity')
     return plan
