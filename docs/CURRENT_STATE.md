@@ -4,4 +4,4 @@
 
 规则读[SOP](../SOP.md)，职责读[ROLES](../ROLES_SCOREBOARD.md)。源码核固定commit，[发布索引](RELEASES/index.json)核release；安装凭节点回执，加载凭实际解释器/入口与模块证据，业务凭研究、收件、开平仓、对账及后继原件。五者分证，发布不代现场验收。
 
-现役见[producer合同](../producer/INTERFACE.md)：Mini原生Core/macOS适配、Hub独立执行；签名HTTPS/GET游标/持久处置后ACK。Windows/Harness/QQ仅历史或过渡工程。2026.10加载、Windows退出、首件、唯一24h窗沿02/原账追溯，本页不重判。续接[AGENTS](../AGENTS.md)。
+现役见[producer合同](../producer/INTERFACE.md)：Mini原生Core/macOS适配、Hub独立执行；签名HTTPS/GET游标/持久处置后ACK。Windows/Harness非现役；QQ仅保Hermes通知。加载、退出及24h窗沿02/原账追溯。续接[AGENTS](../AGENTS.md)。

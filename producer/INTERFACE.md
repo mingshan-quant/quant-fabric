@@ -30,7 +30,7 @@ TEST未测交易数可用精确字符串`UNKNOWN`，只限已验签`manifest.tes
 
 回执：`receipt_id`、`manifest_sha256`、`status`、`reason`、`checks`、`duplicate`。事务内记录RECEIVED→VERIFIED或REJECTED；同包一次入库，重复返回同receipt，仍核所带文件hash。传输字节不匹配签名文件表时返回拒绝原因、不占manifest幂等身份，随后正确原包仍可首次接收；签名与原字节匹配后才登记语义REJECTED。隔离执行器交实际开/平/撤/对账/熔断及独立行情证据后才DRYRUN。TEST永不自动LIVE；此版无LIVE路由/自动晋级方法，LIVE只接Owner自控系统的真实回执，未运行写未验。
 
-现役API入口为`executor.api_v1:application`工厂：显式`QF_RESEARCH_INTAKE_V1=1`后调用`qf_current_eligible_api_entry_r8_r2:create_app`并加两路，仍复用旧API公共工厂/路由及同一监听/TLS；这项代码依赖尚未迁出，不表示旧Worker业务已退役。保原鉴权/门控，不能仅取裸`main.app`丢掉现役包装。先由原受保护启动器核来源/pin后选择该工厂，不另起服务或端口。两正式收件路由已按原工厂采用；配对、摘要v2与消费者的源码/固定发布/部署/接收/执行分别取证，不沿历史“本PR候选”推定今日采用。原鉴权环境、来源pin与健康心跳必须保留。
+现役API由独立`executor.api_v1:application`工厂构造，不再导入旧Worker工厂、`main.PROJECT_ROOT`或旧派工/心跳路由；固定`research_api_bootstrap_v1.py`核发布scope与Uvicorn入口，禁代理头改写协议。原TLS监听保签名收件、游标反馈及现役只读路由，plain监听仅保五字段健康检查；原CA、验签、幂等和门控不变。11/02固定发布实际采用及同原签名请求重传已回读，见[发布索引](../docs/RELEASES/index.json)；这不表示旧daemon、公网mux或所有Windows写域已退役。源码、安装、加载与业务分别取证。
 
 ## 每日简报
 

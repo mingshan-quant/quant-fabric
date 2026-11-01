@@ -7,23 +7,17 @@
     "scope": "Immutable historical source and acceptance references only; recover original bytes from Git history.",
     "url": "https://github.com/aba415319ming/quant-fabric/blob/6b541cdf4818dca11afec99f70a657a6e1ab36d3/docs/RELEASES/index.json"
   },
-  "previous_adopted_release_index": "https://github.com/aba415319ming/quant-fabric/blob/d5dc8414607632edfa2f7962d55dbd5e0e4fa371/docs/RELEASES/index.json",
+  "previous_adopted_release_index": "https://github.com/aba415319ming/quant-fabric/blob/aeb724ebed7d53fb99294fb7e23d83ea2f3fa467/docs/RELEASES/index.json",
   "releases": [
     {
-      "adoption_event": "https://github.com/aba415319ming/quant-fabric/releases/download/r55-mini-atomic-recovery-20261102-r1/FIELD_ADOPTION_POINTER.json",
-      "adoption_ledger_revision": null,
-      "adoption_observed_at": "2026-11-01T15:30:07.673398+00:00",
-      "book_and_fixed02_sync": "PENDING_PLATFORM_TOOL_CAPABILITY",
-      "freqtrade_version": "2026.10",
-      "latest_engineering_pointer": "FIELD_ADOPTION_POINTER.json",
-      "macOS_host_render": "Only the source, manifest and container literal bindings; fixed release asset.",
-      "macOS_host_template_commit": "d80735e8b867650c3ab46d74ddf351e12a302822",
-      "manifest_digest": "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c",
-      "platform": "linux/arm64",
-      "release": "r55-mini-atomic-recovery-20261102-r1",
       "role": "Mini research runtime",
-      "source_commit": "a6babde6b9d024bfa3e2c1159babbbf4cf220715",
-      "source_manifest_sha256": "945aa6e90187708782fc4feb17cdd79d4e1dc75079149389a1ced60096ec0db3"
+      "release": "r55-mini-bo2-manifest-20261102-r1",
+      "source_commit": "a175f1af61f72df9aad073cc3fd9f011843eeea2",
+      "freqtrade_version": "2026.10",
+      "platform": "linux/arm64",
+      "manifest_digest": "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c",
+      "adoption_event": "/var/lib/quant-fabric-r51-engineering/events/r55-capacity-first-test-20261101-r1/ledger258-259-mini10053-r1/MINI10053_ACTUAL_ADOPTION_AND_UNIQUE_RESULT_EVENT.json",
+      "adoption_ledger_revision": 259
     },
     {
       "adoption_event": "/var/lib/quant-fabric-r51-engineering/events/r55-control31-actual-parent-adoption-20261101/CONTROL31_ACTUAL_ADOPTION_EVENT.json",
@@ -36,12 +30,21 @@
       "source_commit": "82260b21e45e773ea9ecf4cd18be82c21b542e3d"
     },
     {
-      "adoption_event": "/var/lib/quant-fabric-r51-engineering/events/r55-control31-actual-parent-adoption-20261101/CONTROL31_ACTUAL_ADOPTION_EVENT.json",
-      "adoption_ledger_revision": 255,
-      "latest_engineering_pointer": "FIELD_ADOPTION_POINTER.json",
-      "release": "r55-hub-native-boot-recovery-20261101-r1",
       "role": "Hub persistent native supervision; same execution child",
-      "source_commit": "e02a38a2d7df9bbdf05fc43f62b6ae1ed601e0d1"
+      "release": "r55-hub-control-atomic-20261102-r1",
+      "source_commit": "a6babde6b9d024bfa3e2c1159babbbf4cf220715",
+      "adoption_event": "/var/lib/quant-fabric-r51-engineering/events/r55-capacity-first-test-20261101-r1/control31-atomic-warm-a6-r1/ADOPT_RESULT.json",
+      "adoption_ledger_revision": 258,
+      "scope": "Parent warm adoption only; execution child cold bootstrap remains separately pending."
+    },
+    {
+      "role": "Hub signed research API and plain health listener",
+      "release": "r55-hub-clean-api-20261102-r1",
+      "source_commit": "d35ce6e5255d6fbeca34c66d38b810259bb48be4",
+      "adoption_event": "/var/lib/quant-fabric-r51-engineering/events/r55-clean-api-field-adoption-r1/ADOPT_RESULT.json",
+      "adoption_observed_at": "2026-11-01T20:51:21Z",
+      "adoption_authority_revision": 259,
+      "scope": "Independent signed factory loaded; exact signed result replay and resident cursor GET verified; no G2 or whole legacy-retirement claim."
     }
   ],
   "schema": "qf.release-source-index.v1",
