@@ -949,6 +949,7 @@ def transport_ack_request(root, signer):
     with S.lock(Path(root)/'state/.core-feedback.lock'):
         store,state,meta=_transport_state(root);pending=meta['pending_ack']
         if pending is None:return None
+        if pending.get('refresh_intent')is not None:_finish_ack_refresh(root,store,state,meta)
         if pending['raw_ref']is not None:return _transport_read(root,pending['raw_ref'])
         body={'schema_version':1,'domain':'qf.research.feedback.ack.v1','producer_id':'research-01',
             **{k:pending[k]for k in('before_cursor','through_cursor','events','disposition_sha256')},
@@ -986,3 +987,69 @@ def confirm_transport_ack(root, reply):
             last_ack_request_ref=pending['raw_ref'],last_ack_at=S.now())
         store.commit_metadata(state)
         return doc
+
+
+def _finish_ack_refresh(root,store,state,meta):
+    import contract_v1 as C
+    from feedback_state import _json
+    pending=meta['pending_ack'];intent=pending.get('refresh_intent')
+    if intent is None:return
+    raw=intent['raw'].encode();body=_json(raw);old=_json(_transport_read(root,pending['raw_ref']))
+    if (len(raw)>16000 or C.canonical_bytes(body)!=raw or S.digest(raw)!=intent['link']['new_raw_sha256']
+            or {k:v for k,v in body.items()if k not in('nonce','sent_at','signature')}
+               !={k:v for k,v in old.items()if k not in('nonce','sent_at','signature')}):
+        raise ValueError('feedback_ack_refresh_intent_binding')
+    ref=_transport_file(root,'ack',raw);history=meta.setdefault('ack_transport_replacements',[])
+    if intent['link']not in history:history.append(intent['link'])
+    pending['raw_ref']=ref;del pending['refresh_intent'];store.commit_metadata(state)
+
+
+def renew_expired_transport_ack(root,page_raw,rejection_raw,signer):
+    """Only typed expiry + fresh signed GET can renew an unreceived ACK.
+
+    Dispositions, identity and event prefix are reused; no receive/derive call.
+    The original ACK and typed response/fresh page stay in the bounded journal.
+    """
+    from feedback_state import _json
+    import contract_v1 as C
+    import os
+    if _json(rejection_raw)!={'detail':'feedback_ack_time_window'}:
+        raise ValueError('feedback_ack_refresh_requires_exact_typed_expiry')
+    with S.lock(Path(root)/'state/.core-feedback.lock'):
+        store,state,meta=_transport_state(root);pending=meta['pending_ack']
+        if pending is None:raise ValueError('feedback_ack_refresh_not_pending')
+        old_raw=_transport_read(root,pending['raw_ref']);old=_json(old_raw);n=len(pending['events'])
+        if any(old.get(k)!=pending[k]for k in ('before_cursor','through_cursor','events','disposition_sha256')):raise ValueError('feedback_ack_refresh_pending_binding')
+        fresh=validate_transport_page(_json(page_raw),pending['before_cursor'],n)
+        original=validate_transport_page(_json(_transport_read(root,pending['page_ref'])),pending['before_cursor'],64)
+        if (fresh['events']!=original['events']or len(fresh['events'])!=n
+                or [{'sequence':e['sequence'],'event_id':e['payload']['event']['event_id']}for e in fresh['events']]!=pending['events']):
+            raise ValueError('feedback_ack_refresh_prefix_or_payload_changed')
+        dispositions=[]
+        for entry in fresh['events']:
+            p=entry['payload'];e=p['event'];scope=[p['owner_producer_id'],p['source'],e['run_id'],e['event_id']]
+            key='signed-cursor-'+S.digest(scope);reception=state.get('receptions',{}).get(key);decision=state.get('successor_followups',{}).get(key)
+            if (type(reception)is not dict or reception.get('payload_sha256')!=S.digest(p)
+                    or type(decision)is not dict or decision.get('status')not in('NO_CHANGE','NO_ACTION_DIAGNOSTIC')):
+                raise ValueError('feedback_ack_refresh_disposition_not_durable')
+            dispositions.append({'key':key,'scope_identity':scope,'disposition':decision})
+        if S.digest(dispositions)!=pending['disposition_sha256']or old['disposition_sha256']!=pending['disposition_sha256']:
+            raise ValueError('feedback_ack_refresh_disposition_changed')
+        proof={'typed_rejection':_json(rejection_raw),'typed_rejection_raw_utf8':rejection_raw.decode(),'typed_rejection_raw_sha256':S.digest(rejection_raw),'fresh_page_ref':_transport_file(root,'page',page_raw),
+               'old_raw_ref':pending['raw_ref'],'old_raw_sha256':S.digest(old_raw),
+               'before_cursor':pending['before_cursor'],'through_cursor':pending['through_cursor'],
+               'disposition_sha256':pending['disposition_sha256'],'observed_server_ack':fresh['ack_cursor'],'at':S.now()}
+        if fresh['ack_cursor']<pending['before_cursor']:
+            # The Hub restored an earlier prefix. Expiry proves this nonce was
+            # not committed there; replay local durable keys from that ACK first.
+            proof['reason']='TYPED_EXPIRED_ACK_AND_RESTORED_SERVER_PREFIX_REPLAY'
+            meta.setdefault('ack_transport_replacements',[]).append(proof)
+            meta.update(pending_ack=None,fetch_cursor=fresh['ack_cursor'],remote_ack_cursor=fresh['ack_cursor'],
+                        recovery='REPLAY_DURABLE_PREFIX_AFTER_TYPED_EXPIRED_ACK')
+            store.commit_metadata(state);return None
+        body={k:v for k,v in old.items()if k not in('nonce','sent_at','signature')}
+        body.update(sent_at=datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),nonce=os.urandom(16).hex())
+        body['signature']=signer.sign(C.canonical_bytes(body)).hex();raw=C.canonical_bytes(body)
+        proof.update(reason='TYPED_EXPIRED_ACK_FRESH_PAGE_SAME_DURABLE_DISPOSITION',new_raw_sha256=S.digest(raw))
+        pending['refresh_intent']={'raw':raw.decode(),'link':proof};store.commit_metadata(state)
+        _finish_ack_refresh(root,store,state,meta);return _transport_read(root,pending['raw_ref'])

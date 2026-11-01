@@ -1,10 +1,11 @@
 """Signed mini transport at an inert HTTP boundary; no production/engine claim."""
 from pathlib import Path
-import copy,hashlib,json,io,sys,tempfile,unittest,urllib.error
+import copy,hashlib,json,io,os,sys,tempfile,unittest,urllib.error
 from email.message import Message
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(ROOT/'core/producer'),str(ROOT)]
+BASE=ROOT if (ROOT/'executor').is_dir()else Path(os.environ['QF_R55_TEST_BASE_SOURCE'])
+sys.path[:0]=[str(ROOT/'core/producer'),str(BASE/'core/producer'),str(BASE),str(BASE/'tests')]
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 import consume_feedback as F
 import refresh_hub_status as IO
@@ -58,7 +59,7 @@ class Hub:
             assert auth['path']==path and auth['query']==''and auth['method']=='GET'and auth['producer_id']=='research-01'
             if path.startswith('/api/research/result_receipt/'):
                 digest=path.rsplit('/',1)[1]
-                if digest not in self.receipts:raise urllib.error.HTTPError(request.full_url,404,'not_found',{},io.BytesIO())
+                if digest not in self.receipts:raise urllib.error.HTTPError(request.full_url,404,'not_found',{},io.BytesIO(C.canonical_bytes({'detail':'research_result_not_received'})))
                 return Response(C.canonical_bytes(self.receipts[digest]))
             after,limit=path.rsplit('/',2)[-2:];after,limit=int(after),int(limit)
             remaining=[r for r in self.events if r['sequence']>after];chosen=[]
@@ -107,7 +108,7 @@ class MiniTransport(unittest.TestCase):
              'status':'RETRY','attempts':1,'created_at':'2026-10-31T01:00:00Z','next_attempt_epoch':0}
         path=self.root/'outbox/inert.result-queued';S.atomic(path,row)
         env={'schema_version':1,'kind':'RESEARCH_RESULT','producer_id':'research-01','result':result,
-             'result_sha256':digest,'sent_at':'2026-10-31T01:00:00Z','nonce':'1'*32}
+             'result_sha256':digest,'sent_at':__import__('datetime').datetime.now(__import__('datetime').timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),'nonce':'1'*32}
         env['signature']=self.key.sign(C.canonical_bytes(env)).hex();raw=C.canonical_bytes(env)
         S.exclusive(self.root/'outbox/result_transports'/(S.digest(raw)+'.json'),raw)
         return path,row,env,raw
@@ -230,5 +231,135 @@ class MiniTransport(unittest.TestCase):
         hub=Hub(self.key);raw=IO.native_signed_get('/api/research/feedback/0/64',signer=self.key,opener_factory=lambda:hub)
         self.assertEqual(json.loads(raw)['after_cursor'],0)
         with self.assertRaises(ValueError):IO.native_signed_get('/api/research/feedback/0/64?after=7',signer=self.key,opener_factory=lambda:hub)
+
+class ActualAging(unittest.TestCase):
+    def setUp(self):
+        from datetime import datetime,timezone,timedelta
+        from cryptography.hazmat.primitives import serialization
+        from fastapi import FastAPI
+        from executor.intake_v1 import Intake
+        from executor.feedback_v1 import Feedback
+        from executor.read_delivery_v1 import attach_routes
+        from executor.api_v1 import router
+        from test_r55_feedback_delivery import native
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name).resolve();self.key=Ed25519PrivateKey.generate()
+        self.cap=patch.object(D,'_capacity',return_value=CAP);self.cap.start();self.addCleanup(self.cap.stop)
+        self.now=datetime.now(timezone.utc);self.old=self.now-timedelta(seconds=1900);self.clock=None
+        self.store=Intake(self.root/'isolated-Hub/14_ledgers/research_intake_v1')
+        with self.store.connect()as c:c.execute('INSERT INTO producers VALUES(?,?,?)',('research-01',self.key.public_key().public_bytes(serialization.Encoding.Raw,serialization.PublicFormat.Raw).hex(),'actual-code-inert-test'))
+        self.service=Feedback(self.store,{'research-01':['research-01','local-01-qfthin']},clock=lambda:self.clock or datetime.now(timezone.utc))
+        record,snapshot,control=native(owner='research-01',count=1)
+        closed=(self.old-timedelta(minutes=2)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        for t in snapshot['trades']:t['close_date']=closed
+        for o in snapshot['orders']:o['order_date']=closed
+        snapshot['snapshot_sha256']=S.digest(C.canonical_bytes({k:snapshot[k]for k in('trades','orders')}));control.update(snapshot_sha256=snapshot['snapshot_sha256'],observed_at=self.old.strftime('%Y-%m-%dT%H:%M:%SZ'))
+        self.clock=self.old;self.service.publish(record,snapshot,control);self.clock=None
+        self.app=FastAPI();self.app.include_router(router(self.store,{}));attach_routes(self.app,self.service)
+        self.calls=[];self.drop_once=False;self.GET_failure=False;self.POST_override=None
+    def open(self,request,timeout=20):
+        import asyncio
+        from urllib.parse import urlsplit
+        from test_read_projection_v1 import http
+        p=urlsplit(request.full_url);self.calls.append((request.get_method(),p.path,request.data))
+        if self.GET_failure and request.get_method()=='GET':raise urllib.error.URLError('explicit_unknown_GET')
+        if self.POST_override and request.get_method()=='POST':raise urllib.error.HTTPError(request.full_url,422,'typed-negative',{},io.BytesIO(C.canonical_bytes({'detail':self.POST_override})))
+        headers={k.lower():v for k,v in request.header_items()};envelope=headers.pop('x-qf-read-envelope',None)
+        status,raw,_=asyncio.run(http(self.app,p.path,envelope=envelope.encode()if envelope else None,query=p.query.encode(),raw=request.data or b'',method=request.get_method(),extra_headers=[(k.encode(),v.encode())for k,v in headers.items()]))
+        if status!=200:raise urllib.error.HTTPError(request.full_url,status,'actual-candidate-API',{},io.BytesIO(raw))
+        return Response(raw)
+    def cycle(self):return IO.native_cycle(self.root,signer=self.key,opener_factory=lambda:self)
+    def clear(self):
+        v=S.load(self.root/'state/native_transport_io.json',{});v['next_attempt_epoch']=0;S.atomic(self.root/'state/native_transport_io.json',v)
+    def result(self,committed):
+        from executor import research_result_v1 as RR
+        from executor.rejected_retention_v1 import retention_usage
+        result={'candidate_sha256':'a'*64,'input_sha256':'b'*64,'evaluation_sha256':'c'*64,'original_decision':'TEST','result_file_sha256':'d'*64,'completed_at':(self.old-__import__('datetime').timedelta(seconds=1)).isoformat().replace('+00:00','Z'),'original_ref':'inert-original-trial-not-new-execution'}
+        digest=S.digest(C.canonical_bytes(result));env={'schema_version':1,'kind':'RESEARCH_RESULT','producer_id':'research-01','result':result,'result_sha256':digest,'sent_at':self.old.isoformat().replace('+00:00','Z'),'nonce':'1'*32};env['signature']=self.key.sign(C.canonical_bytes(env)).hex();raw=C.canonical_bytes(env)
+        path=self.root/'outbox/inert.result-queued';row={'delivery_kind':'RESEARCH_RESULT','producer_id':'research-01','result':result,'result_sha256':digest,'status':'RETRY','attempts':1,'created_at':self.old.isoformat().replace('+00:00','Z'),'next_attempt_epoch':0,'attempt_id':'same-inert-research-attempt'};S.atomic(path,row);S.exclusive(self.root/'outbox/result_transports'/(S.digest(raw)+'.json'),raw)
+        if committed:
+            receipt=RR.receive(self.store.connect,raw,self.store.key,now=self.old,full_retained_usage=retention_usage,full_retained_limit=64000000,capacity=self.store.research_result_capacity)
+        return path,row,raw
+    def ack(self,committed):
+        from datetime import datetime
+        page=self.service.page('research-01',0,64);F.receive_transport_page(self.root,C.canonical_bytes(page),0)
+        old=self.old
+        class Clock(datetime):
+            @classmethod
+            def now(cls,*a):return old
+        with patch.object(F,'datetime',Clock):raw=F.transport_ack_request(self.root,self.key)
+        first=copy.deepcopy(S.load(self.root/'state/feedback_consumed.json')['successor_followups'])
+        if committed:self.clock=self.old;self.service.ack(raw);self.clock=None
+        return raw,first
+    def counts(self):
+        with self.store.connect()as c:return tuple(c.execute('SELECT COUNT(*)FROM '+t).fetchone()[0]for t in ['research_results_v1','research_result_transports_v1','research_feedback_ack_transports_v1'])
+    def test_result_unreceived_after_1900s_actual_API(self):
+        path,row,raw=self.result(False)
+        self.cycle();after=S.load(path);self.assertEqual(after['status'],'VERIFIED');self.assertEqual(after['result'],row['result']);self.assertEqual(after['attempt_id'],row['attempt_id']);self.assertEqual(self.counts()[:2],(1,1));self.assertTrue((self.root/'outbox/result_transports'/(S.digest(raw)+'.json')).exists());self.assertEqual(len(list((self.root/'outbox/result_transports').glob('*.json'))),2)
+        posts=[r for m,p,r in self.calls if p=='/api/research/result'];self.assertEqual(len(posts),1);self.assertNotEqual(posts[0],raw);self.assertEqual(json.loads(posts[0])['result_sha256'],row['result_sha256']);self.assertTrue(after['native_transport_replacements'])
+    def test_result_committed_lost_response_after_1900s_actual_API(self):
+        path,row,raw=self.result(True);before=self.counts();self.cycle();self.assertEqual(S.load(path)['status'],'VERIFIED');self.assertEqual(self.counts()[:2],before[:2]);self.assertFalse([x for x in self.calls if x[1]=='/api/research/result']);self.assertEqual(len(list((self.root/'outbox/result_transports').glob('*.json'))),1)
+    def test_ACK_unreceived_after_1900s_actual_API(self):
+        raw,first=self.ack(False)
+        self.cycle();self.assertEqual(self.counts()[2],1);self.assertEqual(S.load(self.root/'state/feedback_consumed.json')['successor_followups'],first);posts=[r for m,p,r in self.calls if p=='/api/research/feedback/ack'];self.assertEqual(posts[0],raw);self.assertEqual(len(posts),2);self.assertNotEqual(posts[1],raw);a,b=json.loads(raw),json.loads(posts[1]);self.assertEqual({k:v for k,v in a.items()if k not in('sent_at','nonce','signature')},{k:v for k,v in b.items()if k not in('sent_at','nonce','signature')})
+    def test_ACK_committed_lost_response_after_1900s_actual_API(self):
+        raw,first=self.ack(True);self.cycle();self.assertEqual(self.counts()[2],1);self.assertEqual(S.load(self.root/'state/feedback_consumed.json')['successor_followups'],first);self.assertEqual([r for m,p,r in self.calls if p=='/api/research/feedback/ack'],[raw])
+
+    def test_expired_result_unknown_GET_never_refreshes_transport(self):
+        path,row,raw=self.result(False);self.GET_failure=True
+        with self.assertRaises(urllib.error.URLError):self.cycle()
+        self.assertEqual(self.counts()[:2],(0,0));self.assertEqual(len(list((self.root/'outbox/result_transports').glob('*.json'))),1);self.assertNotIn('native_transport_replacements',S.load(path))
+    def test_non_authoritative_receipt404_never_refreshes(self):
+        path,row,raw=self.result(False);original=self.open
+        def wrong(req,timeout=20):
+            if req.get_method()=='GET'and'/result_receipt/'in req.full_url:raise urllib.error.HTTPError(req.full_url,404,'wrong-route',{},io.BytesIO(b'{"detail":"Not Found"}'))
+            return original(req,timeout)
+        with patch.object(self,'open',side_effect=wrong),self.assertRaisesRegex(ValueError,'404_not_authoritative'):self.cycle()
+        self.assertEqual(len(list((self.root/'outbox/result_transports').glob('*.json'))),1)
+    def test_ACK_other422_never_refreshes_or_GETs(self):
+        raw,first=self.ack(False);self.POST_override='feedback_ack_not_exact_prefix'
+        with self.assertRaises(urllib.error.HTTPError):self.cycle()
+        self.assertEqual(len(self.calls),1);self.assertEqual(F.transport_ack_request(self.root,self.key),raw);self.assertEqual(self.counts()[2],0)
+    def test_ACK_typed_expiry_unknown_fresh_GET_never_refreshes(self):
+        raw,first=self.ack(False);self.GET_failure=True
+        with self.assertRaises(urllib.error.URLError):self.cycle()
+        self.assertEqual(F.transport_ack_request(self.root,self.key),raw);self.assertEqual(self.counts()[2],0)
+    def test_ACK_payload_or_disposition_drift_never_refreshes(self):
+        raw,first=self.ack(False);oldopen=self.open
+        def change(req,timeout=20):
+            reply=oldopen(req,timeout)
+            if req.get_method()=='GET'and'/feedback/'in req.full_url:
+                doc=json.loads(reply.raw);doc['events'][0]['payload']['control_sha256']='0'*64;return Response(C.canonical_bytes(doc))
+            return reply
+        with patch.object(self,'open',side_effect=change),self.assertRaisesRegex(ValueError,'prefix_or_payload_changed'):self.cycle()
+        self.assertEqual(F.transport_ack_request(self.root,self.key),raw);self.assertEqual(self.counts()[2],0);self.assertEqual(S.load(self.root/'state/feedback_consumed.json')['successor_followups'],first)
+    def test_result_refresh_request_publication_crash_uses_same_saved_intent(self):
+        path,row,old=self.result(False);oldexclusive=S.exclusive
+        def fail(p,raw):
+            if Path(p).parent.name=='result_transports'and S.digest(raw)!=S.digest(old):raise OSError('inert_fresh_request_publication_crash')
+            return oldexclusive(p,raw)
+        with patch.object(S,'exclusive',side_effect=fail),self.assertRaises(OSError):self.cycle()
+        pending=S.load(path)['native_refresh_pending'];prepared=pending['raw'].encode();self.assertNotEqual(prepared,old);self.clear();self.cycle();self.assertEqual([r for m,p,r in self.calls if p=='/api/research/result'],[prepared]);self.assertEqual(S.load(path)['status'],'VERIFIED');self.assertEqual(self.counts()[:2],(1,1))
+    def test_ACK_refresh_request_publication_crash_uses_same_saved_intent(self):
+        old,first=self.ack(False);original=F._transport_file
+        def fail(root,kind,raw):
+            if kind=='ack'and raw!=old:raise OSError('inert_ACK_publication_crash')
+            return original(root,kind,raw)
+        with patch.object(F,'_transport_file',side_effect=fail),self.assertRaises(OSError):self.cycle()
+        prepared=F.transport_cursor(self.root)['pending_ack']['refresh_intent']['raw'].encode();self.clear();self.cycle();posts=[r for m,p,r in self.calls if p=='/api/research/feedback/ack'];self.assertEqual(posts,[old,prepared]);self.assertEqual(self.counts()[2],1);self.assertEqual(S.load(self.root/'state/feedback_consumed.json')['successor_followups'],first)
+    def test_typed_expired_ACK_after_Hub_restore_replays_prior_durable_prefix(self):
+        # First page was locally disposed and remotely ACKed, the second is
+        # durable/unreceived. Restore server cursor tozero and age second raw.
+        old,first=self.ack(True);self.cycle()
+        from test_r55_feedback_delivery import native
+        r,s,c=native(owner='research-01',rid='dry-'+'2'*32,count=1);self.service.publish(r,s,c)
+        page=self.service.page('research-01',1,64);F.receive_transport_page(self.root,C.canonical_bytes(page),1)
+        from datetime import datetime
+        t=self.old
+        class Clock(datetime):
+            @classmethod
+            def now(cls,*a):return t
+        with patch.object(F,'datetime',Clock):raw=F.transport_ack_request(self.root,self.key)
+        with self.store.connect()as db:db.execute('DELETE FROM research_feedback_ack_transports_v1');db.execute('DELETE FROM research_feedback_ack_v1')
+        dispositions=copy.deepcopy(S.load(self.root/'state/feedback_consumed.json')['successor_followups']);self.clear();self.cycle();self.assertEqual(self.service.page('research-01',0,1)['ack_cursor'],2);self.assertEqual(S.load(self.root/'state/feedback_consumed.json')['successor_followups'],dispositions);self.assertEqual(self.counts()[2],1)
 
 if __name__=='__main__':unittest.main()
