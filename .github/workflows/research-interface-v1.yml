@@ -24,6 +24,10 @@ on:
       - 'tests/test_reporting_intake_v1.py'
       - 'tests/test_r44_daily_light_results.py'
       - 'tools/r44_daily_light_results_assemble.py'
+      - 'tools/r55_current_report_assemble.py'
+      - 'tools/report_sources/r55_current_snapshot.Source.py'
+      - 'docs/RELEASES/r55-current-report-r2.json'
+      - 'tests/test_r55_current_report_assemble.py'
       - 'tests/test_daily_consumer_binding.py'
       - 'runtime/hub/daily_report.sh'
       - 'tests/test_rejected_retention.py'
@@ -254,6 +258,8 @@ jobs:
           /usr/bin/python3 -I -B tests/test_research_activity_v1.py -v
           /usr/bin/python3 -I -B tests/test_reporting_intake_v1.py -v
           /usr/bin/python3 -I -B tests/test_r44_daily_light_results.py -v
+          /usr/bin/python3 -I -B tests/test_r55_current_report_assemble.py -v
+          /usr/bin/python3 -I -B -O tests/test_r55_current_report_assemble.py -v
           /usr/bin/python3 -I -B tests/test_daily_consumer_binding.py -v
           /usr/bin/python3 -I -B tests/test_rejected_retention.py -v
           /usr/bin/python3 -I -B tests/test_superseded_retention.py -v
