@@ -41,6 +41,9 @@ def atomic(path,value,*,mode=0o600):
         with os.fdopen(fd,'wb') as f:
             os.fchmod(f.fileno(),mode);f.write(raw);f.flush();os.fsync(f.fileno())
         os.replace(name,path)
+        directory=os.open(path.parent,os.O_RDONLY|getattr(os,'O_DIRECTORY',0))
+        try:os.fsync(directory)
+        finally:os.close(directory)
     finally:
         if os.path.exists(name):os.unlink(name)
 

@@ -46,10 +46,19 @@ def _atomic(path, data):
     if path.is_symlink() or path.with_suffix(path.suffix + ".tmp").is_symlink():
         raise ContractError("control_symlink")
     temp = path.with_suffix(path.suffix + ".tmp")
-    with open(temp, "wb") as f:
-        f.write(_json(data)); f.flush(); os.fsync(f.fileno())
-    os.chmod(temp, 0o444)
-    os.replace(temp, path)
+    try:
+        with open(temp, "wb") as f:
+            os.fchmod(f.fileno(), 0o444)
+            f.write(_json(data)); f.flush(); os.fsync(f.fileno())
+        os.replace(temp, path)
+        directory = os.open(path.parent, os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0))
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+    finally:
+        if temp.exists():
+            temp.unlink()
 
 
 def _host_memory():

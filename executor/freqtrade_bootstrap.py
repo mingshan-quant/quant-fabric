@@ -35,6 +35,11 @@ def atomic(path, value):
     with open(str(p) + ".tmp", "wb") as f:
         f.write(raw); f.flush(); os.fsync(f.fileno())
     os.replace(str(p) + ".tmp", p)
+    directory = os.open(p.parent, os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0))
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
 
 
 def read_json(path):

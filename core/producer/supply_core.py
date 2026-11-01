@@ -53,17 +53,48 @@ def load(path, default=None):
 def atomic(path, value):
     atomic_bytes(path, canonical(value) + b"\n")
 
+def sync_directory(path):
+    """Flush publication and any newly-created writable ancestors.
+
+    The source above a data mount can be read-only; it cannot contain a
+    directory entry created by this publisher. Never suppress an fsync error.
+    """
+    current = Path(path).resolve(strict=True)
+    while True:
+        fd = os.open(current, os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0))
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        parent = current.parent
+        if parent == current or os.statvfs(parent).f_flag & os.ST_RDONLY:
+            return
+        current = parent
+
+def sync_file(path, expected=None):
+    """Re-establish durability of an already-visible original, without rewriting."""
+    path = Path(path)
+    if path.is_symlink() or not path.is_file():
+        raise ValueError('durable_original_boundary')
+    with path.open('rb') as stream:
+        if expected is not None and stream.read(len(expected) + 1) != expected:
+            raise ValueError('durable_original_changed')
+        os.fsync(stream.fileno())
+    sync_directory(path.parent)
+
 def atomic_bytes(path, raw, maximum=MAX_STATE):
     """Preserve bounded raw transport bytes with the existing fsync/replace path."""
     path = Path(path)
     if type(raw) is not bytes or len(raw) > min(MAX_STATE, maximum) or path.is_symlink():
         raise ValueError("control_state_bound")
     path.parent.mkdir(parents=True, exist_ok=True)
+    sync_directory(path.parent)
     fd, tmp = tempfile.mkstemp(prefix=".core-", dir=path.parent)
     try:
         with os.fdopen(fd, "wb") as out:
             out.write(raw); out.flush(); os.fsync(out.fileno())
         os.replace(tmp, path)
+        sync_directory(path.parent)
     finally:
         if os.path.exists(tmp):
             os.unlink(tmp)
@@ -71,23 +102,28 @@ def atomic_bytes(path, raw, maximum=MAX_STATE):
 def append_once(path, value, identity_key, identity):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    sync_directory(path.parent)
     if path.exists():
         with path.open(encoding="utf-8") as stream:
             for line in stream:
                 row = json.loads(line)
                 if row.get(identity_key) == identity:
+                    sync_file(path)
                     return False
     with path.open("ab") as out:
         out.write(canonical(value) + b"\n"); out.flush(); os.fsync(out.fileno())
+    sync_directory(path.parent)
     return True
 
 def exclusive(path, raw):
     """Existing identical intent output is recovery, never overwrite B8/B9."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    sync_directory(path.parent)
     if path.exists():
         if path.is_symlink() or path.read_bytes() != raw:
             raise ValueError("exclusive_output_conflict:" + path.name)
+        sync_file(path, raw)
         return
     # Atomic no-replace publication: a complete temporary inode is linked.
     fd, tmp = tempfile.mkstemp(prefix=".core-freeze-", dir=path.parent)
@@ -101,6 +137,7 @@ def exclusive(path, raw):
                 raise ValueError("exclusive_output_conflict:" + path.name)
     finally:
         os.unlink(tmp)
+    sync_file(path, raw)
 
 @contextmanager
 def lock(path, wait=True):
