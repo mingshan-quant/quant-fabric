@@ -499,6 +499,8 @@ def native_active_plan(root,state):
     plan = S.load(path)
     context = local_context(root,plan["binding"]["input_version"])
     from input_versions import NATIVE_PROFILE
+    if plan.get('identity',{}).get('version') == FRESH_VERSION:
+        return _read_fresh_plan(root,state,pointer,plan,context)
     identity = _local_identity(context)
     source = LOCAL_SOURCE.format(name="QFThinD24"+pointer["plan_id"][:16])
     if (context["manifest"]["identity"].get("native_profile") != NATIVE_PROFILE
@@ -544,6 +546,260 @@ def preregister_native(root,input_version):
         S.save_state(root,state)
         return {"state":"NATIVE_PLAN_PREDECLARED","plan_id":plan_id,"reserved":False}
 
+
+
+FRESH_VERSION = "R55-native-frozen-catalogue-v1"
+FRESH_SOURCE_PINS = {'freeze/rules.json': {'bytes': 2784, 'sha256': 'a55b65e1bc34f6c142b3e7169d9059a99bb1d6a4aa3e87700cec354f1c85d637'}, 'freeze/freeze_manifest.json': {'bytes': 1910, 'sha256': 'ab33748e66d7d6c025b1e4cfa6633f0cfccd7e2f2aad947a34bfd715c6b754d5'}, 'freeze/batch2.json': {'bytes': 1856, 'sha256': '4bb7f5ae4ee99fb3af3d1242a2f0eb7ddd67b0f36dac369129b13c52c19fbadd'}, 'freeze/batch3.json': {'bytes': 1592, 'sha256': 'c868e772bc04ffc066e4a4644c7381cce0e6c736607689ebe8ffa12bcdd0b3fc'}, 'freeze/batch4.json': {'bytes': 1640, 'sha256': '1e45cf5e456a96ddd2657df30ce594278e8ad5034bbbee474951d1afbde29929'}, 'freeze/batch5.json': {'bytes': 1314, 'sha256': '5e78cee7fb1ad978ea7ba78f109a5ddafa2a9688fd48bc98c7ad5585f52c1258'}, 'freeze/batch6.json': {'bytes': 971, 'sha256': '90b5d592b60ace1d182a7585c1d72fa865ec411e7d7f1a8840ae2ea79611b7fa'}, 'freeze/batch7.json': {'bytes': 910, 'sha256': '63273afabcb2a447cda96072dd23e8b4a79b4ce35bd07ce17f56b75c3bbf59d9'}, 'freeze/batch8.json': {'bytes': 1335, 'sha256': '4c7f96744d80d8d733e0368e3462812a5460d4df51b6ab061a67646d174394b2'}, 'freeze/batch9.json': {'bytes': 1357, 'sha256': '32292604de41a5081d5aefbc2a7aa1442263c5853f3aa196ec1310df11445e8e'}}
+FRESH_COORDINATES = [['breakout', 'BO1', 20, 10, '0.02', '-0.035'], ['breakout', 'BO2', 55, 20, '0.02', '-0.04'], ['mean_reversion', 'MR1', 14, 55, '0.015', '-0.03'], ['mean_reversion', 'MR3', 20, 65, '0.012', '-0.028'], ['mean_reversion', 'MR2', 25, 60, '0.015', '-0.025'], ['trend', 'P7', 10, 30, '0.018', '-0.035'], ['trend', 'P2', 12, 48, '0.015', '-0.03'], ['trend', 'P11', 13, 34, '0.016', '-0.032'], ['trend', 'P4', 16, 64, '0.02', '-0.04'], ['trend', 'P8', 20, 80, '0.025', '-0.045'], ['trend', 'P10', 21, 55, '0.018', '-0.035'], ['trend', 'P5', 24, 96, '0.01', '-0.02'], ['trend', 'P9', 34, 89, '0.022', '-0.04'], ['trend', 'P6', 5, 20, '0.012', '-0.025'], ['trend', 'P1', 8, 24, '0.015', '-0.03'], ['trend', 'P3', 8, 24, '0.03', '-0.05']]
+FRESH_HISTORY_PINS = {'CAPSULE.json': {'bytes': 900, 'sha256': '05c4a23c6c74f4bc941100262f7ffc34cd974c1a7ff0d7fd1cf3d0a6b4b28f07'}, 'HISTORY_SEED.json': {'bytes': 1668332, 'sha256': '1ab6c255fce4728eae94f8dcb62469f5896d41bd3d326a014967c3f1a73f2020'}, 'ORIGINAL_HISTORY.json': {'bytes': 8034904, 'sha256': '31c8b63d39f6a7695c42c9e4faf26eda91393c70311672bbd59cd1b6c851cbaf'}, 'VERIFICATION_RECEIPT.json': {'bytes': 1165, 'sha256': 'c3da21161a866a4998d24979b5d6bc4f13891879a8d36efefec25703fd980611'}, 'OLD_PUBLIC_KEYS.json': {'bytes': 87, 'sha256': 'af038d2d8256509d179a7b200511828b9b2be2bc92f729135ecd7ef798fdd60e'}}
+
+def _fresh_sources(root):
+    sources = {}
+    for relative,pin in FRESH_SOURCE_PINS.items():
+        path=C._safe(root,relative)
+        if not path.is_file() or path.stat().st_size!=pin['bytes'] or S.file_hash(path)!=pin['sha256']:
+            raise ValueError('fresh_original_catalogue_source_changed')
+        sources[relative]=dict(pin)
+    return sources
+
+
+def _fresh_coordinate(family,row):
+    values=[]
+    for name in ('minimal_roi','stoploss'):
+        value=row.get(name)
+        if type(value) not in (str,int,float) or not re.fullmatch(r'-?\d+(?:\.\d+)?',str(value)) or not math.isfinite(float(value)):
+            raise ValueError('fresh_coordinate_number')
+        values.append(format(float(value),'.12g'))
+    if any(type(row.get(k))is not int or not 0<row[k]<1000 for k in ('ema_fast','ema_slow')):
+        raise ValueError('fresh_coordinate_integer')
+    return [family,row['param_id'],row['ema_fast'],row['ema_slow'],*values]
+
+
+def _fresh_input(context):
+    common=_local_identity(context)
+    # Input aliases, filesystem paths and engineering releases cannot create a
+    # second economic trial. The outer frozen binding still pins the real bytes.
+    economic={k:common[k]for k in ('execution_config','timerange','data_sha256','engine','engine_manifest_digest')}
+    if common.get('public_market_metadata_sha256'):
+        economic['public_market_metadata_sha256']=common['public_market_metadata_sha256']
+    return economic, {'costs':context['rules']['costs'],'evaluation':context['rules']['keep_rules'],
+        'holdout':'NOT_DECLARED','formal_qualification':'NOT_EVALUATED','funding_evidence':'UNKNOWN'}
+
+
+def _fresh_history(root):
+    base=C._safe(root,'freeze/incomplete_history/R282')
+    documents={}
+    for name,pin in FRESH_HISTORY_PINS.items():
+        path=C._safe(root,str((base/name).relative_to(root)))
+        if not path.is_file() or path.stat().st_size!=pin['bytes'] or S.file_hash(path)!=pin['sha256']:
+            raise ValueError('fresh_history_custody_missing_or_changed')
+        if name in ('CAPSULE.json','HISTORY_SEED.json'):
+            documents[name]=json.loads(path.read_bytes())
+    capsule,seed=documents['CAPSULE.json'],documents['HISTORY_SEED.json']
+    if (capsule.get('schema')!='qf.r53.verified-incomplete-hub-history-capsule.v1'
+            or capsule.get('scope')!='HUB_RESULT_HISTORY_ONLY'
+            or capsule.get('old_total_trial_base')!='UNKNOWN_NOT_RESET'
+            or capsule.get('old_failure_base')!='UNKNOWN_NOT_RESET'
+            or seed.get('schema')!='qf.r53.incomplete-history-seed.v1'
+            or seed.get('source_sha256')!=FRESH_HISTORY_PINS['ORIGINAL_HISTORY.json']['sha256']
+            or seed.get('old_total_trial_base')!='UNKNOWN_NOT_RESET'
+            or seed.get('old_failure_base')!='UNKNOWN_NOT_RESET'
+            or type(seed.get('entries'))is not list
+            or len(seed['entries'])!=capsule.get('known_verified_result_documents')):
+        raise ValueError('fresh_history_scope')
+    index={}
+    for row in seed['entries']:
+        identity=row.get('identity')
+        if (type(identity)is not list or len(identity)!=3
+                or any(type(v)is not str or not H.HEX.fullmatch(v)for v in identity)
+                or tuple(identity)in index or type(row.get('receipt'))is not str or not row['receipt']):
+            raise ValueError('fresh_history_identity')
+        index[tuple(identity)]=row
+    return index
+
+
+def _fresh_catalogue(root,context):
+    sources=_fresh_sources(root)
+    specs,_,_=S.catalogue(root)
+    unique={}
+    for spec in specs:
+        coordinate=_fresh_coordinate(spec['family'],spec['row'])
+        key=tuple(coordinate)
+        unique.setdefault(key,coordinate)
+    if sorted(unique)!=sorted(tuple(v)for v in FRESH_COORDINATES):
+        raise ValueError('fresh_catalogue_not_original16')
+    # Preserve original Core fresh_specs family/question-hash ordering. Each
+    # existing batch takes one of each family; no outcome or reward is read.
+    def original_key(coordinate):
+        family,legacy,fast,slow,roi,stop=coordinate
+        row={'param_id':legacy,'ema_fast':fast,'ema_slow':slow,'minimal_roi':roi,'stoploss':stop}
+        binding={'strategy_semantic_sha256':S.semantic_hash(S.render(row,'FrozenIdentity')),
+            'stage':'IS','timerange':context['manifest']['identity']['timerange'],
+            'data_sha256':context['data_sha256'],'costs':context['rules']['costs'],
+            'evaluation':context['rules']['keep_rules'],'engine':context['rules']['engine']['version_expected'],
+            'family':family}
+        return S.digest(binding)
+    groups={family:sorted([v for v in unique.values()if v[0]==family],key=original_key)
+            for family in ('trend','mean_reversion','breakout')}
+    ordered=[]
+    while any(groups.values()):
+        for family in ('trend','mean_reversion','breakout'):
+            if groups[family]:ordered.append(groups[family].pop(0))
+    import input_versions as I
+    start=I.day(context['manifest']['identity']['timerange'].split('-')[0])
+    metadata=[I.validate_data(Path(context['config']['datadir'])/'futures'/name,name,
+              {'identity':{'timerange':context['manifest']['identity']['timerange']}})for name in S.DATA_NAMES]
+    available=min((int(start.timestamp()*1000)-m['first_utc_ms'])//3600000 for m in metadata)
+    members=[]
+    for family,legacy,fast,slow,roi,stop in ordered:
+        row={'param_id':legacy,'ema_fast':fast,'ema_slow':slow,'minimal_roi':roi,'stoploss':stop}
+        source=S.render(row,'FrozenIdentity');tree=ast.parse(source)
+        klass=next(n for n in tree.body if isinstance(n,ast.ClassDef))
+        assignments={t.id:ast.literal_eval(n.value)for n in klass.body if isinstance(n,ast.Assign)
+                     for t in n.targets if isinstance(t,ast.Name)and t.id in ('startup_candle_count','donchian_entry','donchian_exit')}
+        needed=max(assignments['startup_candle_count'],assignments.get('donchian_entry',0),assignments.get('donchian_exit',0))
+        member={'coordinate':[family,legacy,fast,slow,roi,stop],'row':row,'legacy_param_id':legacy,'family':family,
+                'mechanism_semantic_sha256':H.mechanism_semantic_hash(source),
+                'startup_candles':assignments['startup_candle_count'],'required_previous_hours':needed,
+                'available_preheat_hours':available,'eligible':available>=needed,
+                'reason':'L1_DECLARED_STARTUP_ONLY_ANALYSES_UNKNOWN'if available>=needed else'WAIT_FROZEN_PREHEAT',
+                'missing_hours':max(0,needed-available)}
+        member['member_id']=S.digest(member)
+        members.append(member)
+    economic,evaluation=_fresh_input(context)
+    identity={'version':FRESH_VERSION,'economic_input':economic,'evaluation':evaluation,'source_pins':sources,
+              'members':members,'order':'ORIGINAL_CORE_FAMILY_QUESTION_HASH_ROUND_ROBIN',
+              'budget':{'single_job':True,'max_plan_candidates':1,'max_items_per_batch':1,
+                        'existing_plan_upper_bound':12,'existing_batch_upper_bound':3},
+              'authority_source_sha256':NATIVE_OWNER_SHA256,'global_total_trials':'UNKNOWN_NOT_RESET',
+              'first_discovery_countable':False,'historical_dedup':'UNKNOWN'}
+    return {'catalogue_id':S.digest(identity),'identity':identity,'binding':_local_binding(context)}
+
+
+def _fresh_candidate(root,context,catalogue,member,state,index):
+    economic,evaluation=_fresh_input(context)
+    identity={'version':FRESH_VERSION,'catalogue_id':catalogue['catalogue_id'],'member_id':member['member_id'],
+              'mechanism_semantic_sha256':member['mechanism_semantic_sha256'],'execution_config':economic['execution_config'],
+              'timerange':economic['timerange'],'data_sha256':economic['data_sha256'],'engine':economic['engine'],
+              'engine_manifest_digest':economic['engine_manifest_digest'],'rule':evaluation}
+    if context.get('public_market_metadata_sha256'):identity['public_market_metadata_sha256']=context['public_market_metadata_sha256']
+    plan_id=S.digest(identity);param='N16'+plan_id[:16];source=S.render(member['row'],param)
+    source_sha=S.digest(source.encode());binding=_local_binding(context)
+    candidate_hash=S.digest({'local_plan_id':plan_id,'input_binding':binding,'strategy_sha256':source_sha,
+                            'timerange':identity['timerange'],'stage':'LOCAL_DEV_L1'})
+    # Query the existing Core evaluation identity as well as this native job.
+    # A new path/class alias must never conceal a known original three-tuple.
+    legacy={'strategy_semantic_sha256':S.semantic_hash(S.render(member['row'],'FrozenIdentity')),
+            'stage':'IS','timerange':identity['timerange'],'data_sha256':identity['data_sha256'],
+            'costs':context['rules']['costs'],'evaluation':context['rules']['keep_rules'],
+            'engine':context['rules']['engine']['version_expected'],'family':member['family']}
+    queries=[[candidate_hash,S.digest(identity['data_sha256']),binding['evaluation_sha256']],
+             [S.digest(legacy),S.digest(identity['data_sha256']),binding['evaluation_sha256']]]
+    matches=[index[tuple(q)]for q in queries if tuple(q)in index]
+    relative='freeze/native_catalogues/'+catalogue['catalogue_id']+'.json'
+    plan={'plan_id':plan_id,'identity':identity,'binding':binding,'catalogue_ref':{'path':relative,
+                'sha256':S.digest(S.canonical(catalogue)+b'\n'),'catalogue_id':catalogue['catalogue_id']},
+          'member_id':member['member_id'],'param_id':param,'historical_base':historical_base(root,state),
+          'global_total_trials':'UNKNOWN_NOT_RESET','declared_before_execution':True,'strategy_source':source,
+          'strategy_sha256':source_sha,'continuing_plan_id':plan_id,'research_purpose':'DEVELOPMENT_ONLY',
+          'first_discovery_countable':False,'historical_dedup':'RETEST'if matches else'UNKNOWN',
+          'history_queries':queries,'history_matches':matches,'history_seed_sha256':FRESH_HISTORY_PINS['HISTORY_SEED.json']['sha256'],
+          'independent_supply_not_feedback_application':True}
+    return plan
+
+
+def _read_fresh_plan(root,state,pointer,plan,context):
+    expected_catalogue=_fresh_catalogue(root,context)
+    reference=plan.get('catalogue_ref',{})
+    if (reference.get('path')!='freeze/native_catalogues/'+expected_catalogue['catalogue_id']+'.json'
+            or reference.get('catalogue_id')!=expected_catalogue['catalogue_id']):
+        raise ValueError('fresh_catalogue_reference')
+    path=C._safe(root,reference['path'])
+    if S.file_hash(path)!=reference.get('sha256') or S.load(path)!=expected_catalogue:
+        raise ValueError('fresh_catalogue_original_changed')
+    members=[m for m in expected_catalogue['identity']['members']if m['member_id']==plan.get('member_id')]
+    if len(members)!=1 or members[0]['eligible']is not True:raise ValueError('fresh_member_not_eligible')
+    expected=_fresh_candidate(root,context,expected_catalogue,members[0],state,_fresh_history(root))
+    if (plan!=expected or pointer['plan_id']!=expected['plan_id']or plan['historical_dedup']!='UNKNOWN'):
+        raise ValueError('fresh_frozen_plan_changed_or_retest')
+    return plan
+
+
+
+def _fresh_trial_bindings(root,state):
+    # The immutable old prefix alone cannot legitimize losing later10034 or a
+    # completed fresh trial from only one half of a restore/checkpoint.
+    jobs={j['item']:j for j in state['supply']['jobs']}
+    path=C._safe(root,'records/qfthin_research.jsonl')
+    if not path.is_file()or path.stat().st_size>16_000_000:
+        raise ValueError('fresh_trial_ledger_inspect_required')
+    with path.open(encoding='utf-8')as stream:
+        for line in stream:
+            row=json.loads(line)
+            if type(row)is not dict:raise ValueError('fresh_trial_record_inspect_required')
+            if row.get('classification')!='RESEARCH_ITEM':continue
+            job=jobs.get(row.get('item'))
+            if job is None or any(k in row and row[k]!=job.get(k)for k in ('attempt_id','candidate_hash')):
+                raise ValueError('fresh_trial_job_binding_lost_inspect')
+
+
+def preregister_fresh(root,input_version):
+    """Freeze original16 and select at most one untried eligible native plan."""
+    from input_versions import NATIVE_PROFILE
+    root=Path(root);bootstrap_native(root);context=local_context(root,input_version)
+    if context['manifest']['identity'].get('native_profile')!=NATIVE_PROFILE:
+        return {'state':'WAIT_NATIVE_FRESH_INPUT','reserved':False}
+    catalogue=_fresh_catalogue(root,context);index=_fresh_history(root)
+    relative='freeze/native_catalogues/'+catalogue['catalogue_id']+'.json'
+    with S.lock(root/'state/.core-write.lock'):
+        state=S.state_locked(root);_fresh_trial_bindings(root,state)
+        book=state['native_test'];previous=native_active_plan(root,state)
+        later=state['supply']['jobs'][96:]
+        if previous is None and later:
+            raise ValueError('fresh_active_plan_lost_inspect')
+        if previous is not None and any(j.get('local_plan_id')!=previous['plan_id']
+                and j['status']not in {'LOCAL_RESULT_READY','FAILED','PACKAGED'}for j in later):
+            raise BlockingIOError('fresh_unbound_inflight_plan_inspect')
+        if previous is not None:
+            jobs=[j for j in state['supply']['jobs']if j.get('local_plan_id')==previous['plan_id']]
+            if not jobs or any(j['status']not in {'LOCAL_RESULT_READY','FAILED','PACKAGED'}for j in jobs):
+                return {'state':'EXISTING_NATIVE_PLAN','plan_id':previous['plan_id'],'reserved':False}
+            if len(jobs)!=1:raise ValueError('fresh_previous_plan_not_unique')
+        target=C._safe(root,relative)
+        if target.exists()and S.load(target)!=catalogue:raise ValueError('fresh_input_alias_or_catalogue_conflict')
+        S.exclusive(target,S.canonical(catalogue)+b'\n')
+        book['fresh_catalogue']={'path':relative,'sha256':S.file_hash(target),'catalogue_id':catalogue['catalogue_id'],
+                                 'input_version':input_version,'evaluation_scope':'EXISTING_COORDINATES_NEW_INPUT_DEVELOPMENT_ONLY'}
+        waits=[{'legacy_param_id':m['legacy_param_id'],'reason':m['reason'],'missing_hours':m['missing_hours']}
+               for m in catalogue['identity']['members']if not m['eligible']];known=[]
+        seen={j.get('local_plan_id')for j in state['supply']['jobs']}
+        for member in catalogue['identity']['members']:
+            if not member['eligible']:continue
+            plan=_fresh_candidate(root,context,catalogue,member,state,index)
+            if plan['plan_id']in seen:continue
+            local_matches=[{k:j.get(k)for k in ('item','candidate_hash','param_id','stage','timerange',
+                'result_sha256','status')}for j in state['supply']['jobs']
+                if any(j.get('candidate_hash')==q[0] and type(j.get('data_sha256'))is dict
+                    and S.digest(j['data_sha256'])==q[1] and j.get('evaluation_sha256')==q[2]
+                    for q in plan['history_queries'])]
+            if plan['history_matches']or local_matches:
+                ref='records/native-history-retests/'+plan['plan_id']+'.json'
+                S.exclusive(C._safe(root,ref),S.canonical({'plan_id':plan['plan_id'],'classification':'RETEST',
+                    'queries':plan['history_queries'],'original_references':plan['history_matches'],
+                    'local_original_jobs':local_matches,
+                    'counts_as_executed_research':False,'global_total_trials':'UNKNOWN_NOT_RESET'})+b'\n')
+                known.append(ref);continue
+            plan_relative='freeze/native_plans/'+plan['plan_id']+'.json';path=C._safe(root,plan_relative)
+            S.exclusive(path,S.canonical(plan)+b'\n')
+            book['active_plan']={'plan_id':plan['plan_id'],'manifest':plan_relative,'manifest_sha256':S.file_hash(path),
+                                 'declaration':'FIXED_CATALOGUE_BEFORE_EXECUTION;STATE_IN_ORIGINAL_JOB'}
+            book['fresh_waits']=waits;S.save_state(root,state)
+            return {'state':'FRESH_NATIVE_PLAN_PREDECLARED','plan_id':plan['plan_id'],'param_id':plan['param_id'],
+                    'legacy_param_id':member['legacy_param_id'],'reserved':False,'catalogue_id':catalogue['catalogue_id'],
+                    'waiting':waits}
+        book['fresh_waits']=waits;book['fresh_known_retests']=known;S.save_state(root,state)
+        return {'state':'WAIT_NATIVE_FRESH_EXHAUSTED','reserved':False,'catalogue_id':catalogue['catalogue_id'],
+                'waiting':waits,'known_retests':len(known),'global_factory_exhausted':False}
 
 def local_replenish(root):
     """A never emits a job into the legacy executable queue.
@@ -802,7 +1058,7 @@ def _local_fields(root,state):
     if plan is None:raise ValueError("local_predeclared_plan_required")
     expected = {"local_plan_id":plan["plan_id"],"continuing_plan_id":plan["plan_id"],
         "research_purpose":"DEVELOPMENT_ONLY","first_discovery_countable":False,"historical_dedup":"UNKNOWN",
-        "input_version":plan["binding"]["input_version"],"param_id":"D24"+plan["plan_id"][:16],
+        "input_version":plan["binding"]["input_version"],"param_id":(plan["param_id"] if plan["identity"].get("version")==FRESH_VERSION else "D24"+plan["plan_id"][:16]),
         "stage":"LOCAL_DEV_L1","timerange":plan["identity"]["timerange"],
         "strategy_sha256":plan["strategy_sha256"],"config_sha256":plan["binding"]["config_sha256"],
         "evaluation_sha256":plan["binding"]["evaluation_sha256"],"data_sha256":plan["identity"]["data_sha256"]}

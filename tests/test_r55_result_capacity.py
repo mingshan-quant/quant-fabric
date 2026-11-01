@@ -303,6 +303,8 @@ class MiniOutboxCapacity(unittest.TestCase):
 
     def test_full_writer_uses_same_lock_budget_and_never_resigns_old_package(self):
         self.job,self.result=self.make_result();key=Ed25519PrivateKey.generate();seen=[]
+        delivery_fixture.fixture.synthetic_analysis_contract(self.root,self.result)
+        S.atomic(self.root/'items'/self.job['item']/'result.json',self.result)
         policy=dict(schema_version=1,enabled=True,path='/api/research/result',compatible_reader_commit='a'*40,authority_ref='SYNTHETIC',capacity=REPORT_POLICY,full_package_candidates={self.result['candidate_hash']:'SYNTHETIC_DIAGNOSTIC'})
         S.atomic(self.root/'freeze/result_delivery.json',policy)
         root=self.root

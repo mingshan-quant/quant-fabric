@@ -243,11 +243,17 @@ class CostStatus(unittest.TestCase):
         self.assertEqual(bucket['failed_events'],1)
         H.collect({'failed_events':'bad'},reader,self.run,self.observation,{},[])
 
-    def test_exact_reader_source_budget_and_auth_unchanged(self):
+    def test_exact_reader_wire_budget_and_auth_unchanged(self):
         updated=source_delta(SOURCE)
-        self.assertLessEqual(len(updated.encode()),50000)
         self.assertEqual(source_delta(original_source(updated)),updated)
         oldtree=ast.parse(original_source(SOURCE));newtree=ast.parse(updated)
+        # The reader module is not a 50KB source-download artifact. Preserve
+        # the actual signed status wire ceiling, not an obsolete source-size cap.
+        self.assertNotIn('read_projection_v1.py',NEW.ARTIFACT_NAMES)
+        for tree in (oldtree,newtree):
+            budget=next(n.value for n in tree.body if isinstance(n,ast.Assign)
+                and any(isinstance(t,ast.Name)and t.id=='MAX_BYTES'for t in n.targets))
+            self.assertEqual(ast.literal_eval(budget),50000)
         for name in ('_envelope','_authenticate','authenticate'):
             def method(tree):
                 cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='ReadProjection')

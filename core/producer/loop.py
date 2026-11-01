@@ -264,12 +264,16 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
                 return "WAIT_RECOVERY"
     for job in S.jobs(root):
         if job["status"] == "RESULT_READY" or (job["status"] == "PACK_ERROR" and job.get("next_pack_attempt_epoch", 0) <= time.time()):
+            from analysis_gate_v1 import AnalysisEvidenceRequired
             try:
                 receipt = package_fn(root, job["item"], job["param_id"])
                 identity = ({"delivery_kind": "RESEARCH_RESULT", "result_sha256": receipt["result_sha256"]}
                             if receipt.get("delivery_kind") == "RESEARCH_RESULT"
                             else {"manifest_sha256": receipt["manifest_sha256"]})
                 S.update_job(root, job["candidate_hash"], status="PACKAGED", packaged_at=S.now(), **identity)
+            except AnalysisEvidenceRequired as exc:
+                S.update_job(root, job["candidate_hash"], status="WAIT_ANALYSIS_EVIDENCE",
+                             analysis_wait_reason=str(exc), pack_error=None, observed_at=S.now())
             except Exception as exc:
                 if job.get("cost_context"):
                     import cost_application_runtime_v1 as Cost
@@ -549,41 +553,17 @@ def local_once(root,python):
 
 
 def native_sidework(root, signer, opener):
-    """Native status observation and light delivery; no fake full-stream ACK."""
-    from refresh_hub_status import refresh
-    import result_delivery as D
-    root=Path(root)
+    """The fixed cursor contract owns reconnect ordering; research stays separate."""
+    from refresh_hub_status import native_cycle
     if signer is None or opener is None:
         raise ValueError("native_RAM_signer_and_trusted_opener_required")
     try:
-        refresh(root,accept_gzip=True,signer=signer,opener_factory=opener)
-        S.observe(root,hub_feedback={"state":"STATUS_OBSERVED_NOT_FULL_STREAM_ACK",
-                                    "global_coverage":"UNKNOWN", "checked_at":S.now()})
+        result=native_cycle(root,signer=signer,opener_factory=opener)
     except Exception as exc:
-        S.observe(root,hub_feedback={"state":"UNKNOWN","error":type(exc).__name__,"checked_at":S.now()})
-    # An interrupted POST may already be committed remotely. Keep its exact
-    # request/row and hold only that result until Main inspects the receipt.
-    with S.lock(root/"state/.core-result-upload.lock",wait=False):
-        capacity=D._capacity(root)
-        if capacity is False or capacity is None:
-            return {"state":"WAIT_RESULT_CAPACITY_POLICY"}
-        requests=list((root/"outbox/result_transports").glob("*.json"))
-        rows=list((root/"outbox").glob("*.result-queued"))
-        if len(requests)>capacity["transports"] or len(rows)>capacity["results"]:
-            raise ValueError("native_outbox_inspect_bound")
-        sent={S.load(raw).get("result_sha256") for raw in requests}
-        for path in rows:
-            row=S.load(path)
-            if row.get("status") in {"VERIFIED","NEEDS_REPAIR"}:
-                continue
-            if row.get("attempts",0)>0:
-                row.update(status="NEEDS_REPAIR",hold_reason="UNKNOWN_RECEIPT_INSPECT_BEFORE_RESIGN")
-                S.atomic(path,row)
-            elif row.get("result_sha256") in sent:
-                row.update(status="NEEDS_REPAIR",hold_reason="SAVED_TRANSPORT_INSPECT_BEFORE_RESIGN")
-                S.atomic(path,row)
-    result=D.upload_once(root,signer=signer,opener=opener)
-    S.observe(root,result_upload=result)
+        S.observe(root,native_transport={"state":"UNKNOWN_RETAIN_ORIGINALS","error":type(exc).__name__,
+            "source_ref":"state/native_transport_io.json","checked_at":S.now()})
+        raise
+    S.observe(root,native_transport=result)
     return result
 
 
@@ -619,13 +599,20 @@ def native_iteration(root, *, python=PY, run=run_research):
     pointer=R.local_pointer(S.state_locked(root))
     existing=[] if pointer is None else [j for j in S.jobs(root) if j.get("local_plan_id")==pointer["plan_id"]]
     if not existing or existing[0]["status"] in {"LOCAL_RESULT_READY","FAILED","PACKAGED"}:
-        incoming=I.advance(root,python)
-        if incoming.get("state") in {"DOWNLOAD_STARTING","DOWNLOAD_RUNNING","DOWNLOAD_RECONCILE_REQUIRED"}:
-            return "WAIT_INPUT_RECOVERY"
         version=S.state_locked(root).get("input_version_current")
-        registered=R.preregister_native(root,version)
-        if registered["state"]=="WAIT_NATIVE_NEW_FROZEN_INPUT":
-            return "WAIT_NATIVE_NEW_FROZEN_INPUT"
+        registered=R.preregister_fresh(root,version)
+        if registered["state"].startswith("WAIT_"):
+            # A blocked catalogue member is not factory exhaustion. Preserve its
+            # WAIT and check the already authorized independent calendar arm.
+            incoming=I.advance(root,python)
+            if incoming.get("state") in {"DOWNLOAD_STARTING","DOWNLOAD_RUNNING","DOWNLOAD_RECONCILE_REQUIRED"}:
+                return "WAIT_INPUT_RECOVERY"
+            newer=S.state_locked(root).get("input_version_current")
+            if newer==version:
+                return registered["state"]
+            registered=R.preregister_native(root,newer)
+            if registered["state"]=="WAIT_NATIVE_NEW_FROZEN_INPUT":
+                return "WAIT_NATIVE_NEW_FROZEN_INPUT"
     _local_runtime(root)
     job=_local_reserve(root,R)
     if job["status"]!="RESERVED":

@@ -89,6 +89,10 @@ class NativeAccountRoot:
             else:
                 path=base/'control/entry_gate.json'
                 prior=read_fixed(path,self.owner) if path.exists() else None
+                if retired is not None and retired.get('schema_version')==3 and rid==_F70_RUN:
+                    # The original expired gate remains untouched. This is the
+                    # separately recomputed post-cleanup, flat final risk basis.
+                    prior=retired['engine_upgrade']['stop']['final_risk']
                 if snap['trades'] or snap['orders']:
                     need(prior and prior.get('run_id')==rid and prior.get('package_sha256')==r['package_sha256']
                          and prior.get('snapshot_sha256')==snap['snapshot_sha256'], 'account_retained_risk_basis_unbound')
@@ -466,7 +470,7 @@ def _isolated_old_ownership(baseline, profile_raw, old_rows):
     return owners
 
 
-def _isolated_new_delta(table,row,record,*,recheck_current=False):
+def _isolated_new_delta(table,row,record,*,recheck_current=False,shared_scope=False):
     """Only full native identities may be removed from the old-root projection."""
     need(type(recheck_current)is bool,'isolated_recheck_mode')
     p=_isolated_source();rid,pkg=record['run_id'],record['package_sha256'];scope=_isolated_scope(record)
@@ -490,7 +494,7 @@ def _isolated_new_delta(table,row,record,*,recheck_current=False):
     body=p._json_sql(row['body'])
     need(type(body) is dict,'isolated_Root_body_object')
     touches=(row.get('run_id')==rid or body.get('run_id')==rid or body.get('package_sha256')==pkg
-      or row.get('scope')==scope or body.get('scope')==scope)
+      or not shared_scope and (row.get('scope')==scope or body.get('scope')==scope))
     if not touches:return False
     need(body.get('run_id')==rid and body.get('package_sha256')==pkg,
       'isolated_cross_target_delta')
@@ -511,7 +515,7 @@ def _isolated_new_delta(table,row,record,*,recheck_current=False):
     return True
 
 
-def _isolated_summary(schema, table_rows, record=None,*,recheck_current=False):
+def _isolated_summary(schema, table_rows, record=None,*,recheck_current=False,shared_scope=False):
     """Typed, length-framed SHA256 in unique PK order; all tables/rows covered."""
     import hashlib
     need(type(recheck_current)is bool,'isolated_recheck_mode')
@@ -534,8 +538,11 @@ def _isolated_summary(schema, table_rows, record=None,*,recheck_current=False):
             raw=p.canonical(typed);size+=len(raw)+int(seen>1)
             need(size<=16000000,'isolated_original_logical_bound')
             if record is not None:
-                own=(_isolated_new_delta(name,typed,record,recheck_current=True) if recheck_current
-                  else _isolated_new_delta(name,typed,record))
+                own=(_isolated_new_delta(name,typed,record,recheck_current=True,shared_scope=True)
+                  if recheck_current and shared_scope else
+                  _isolated_new_delta(name,typed,record,shared_scope=True) if shared_scope else
+                  _isolated_new_delta(name,typed,record,recheck_current=True) if recheck_current else
+                  _isolated_new_delta(name,typed,record))
                 if own:continue
             digestor.update(len(raw).to_bytes(8,'big'));digestor.update(raw);count+=1
         result['tables'][name]={'rows':count,'sha256':digestor.hexdigest()}
@@ -558,8 +565,15 @@ def _isolated_stream_root(c,record,ref,*,recheck_current=False):
         columns=[x[0] for x in cursor.description]
         for row in cursor:yield dict(zip(columns,row))
     need(type(recheck_current)is bool,'isolated_recheck_mode')
-    actual=(_isolated_summary(schema,rows,record,recheck_current=True) if recheck_current
-      else _isolated_summary(schema,rows,record))
+    shared=ref.get('schema_version')==3
+    if shared:
+        scope=c.execute('SELECT policy_hash,body FROM account_gate_scope WHERE scope=?',(_F70_SCOPE,)).fetchone()
+        need(scope is not None and scope[0]==digest({**POLICY,'signal_ttl_seconds':120}),
+             'engine_upgrade_same_account_policy')
+        _engine_upgrade_basis(json.loads(scope[1]),json.loads(ref['engine_upgrade']['stop']['account_scope_final']['body']))
+    actual=(_isolated_summary(schema,rows,record,recheck_current=recheck_current,shared_scope=True) if shared else
+      _isolated_summary(schema,rows,record,recheck_current=True) if recheck_current else
+      _isolated_summary(schema,rows,record))
     need(actual==ref['root_summary'],'isolated_old_root_projection_changed')
     rows=p._rows(c,'SELECT digest,run_id,status,prepared_at,record FROM runs ORDER BY digest LIMIT 129')
     need(len(rows)==len(ref['rows'])+1 and len(rows)<=128,'isolated_unknown_run')
@@ -819,6 +833,8 @@ def _isolated_af5_fresh_guard(target,c):
 
 
 def _isolated_reference(consumer,record):
+    if record.get('freqtrade_version_required')=='2026.10':
+        return _engine_upgrade_reference(consumer,record)
     p=_isolated_source();a=p.CONTROL/_ISOLATED_NAME;b=p.CONTROL/_ISOLATED_PIN_NAME
     if not os.path.lexists(a) and not os.path.lexists(b):
         need(record.get('freqtrade_version_required')!='2026.10','ft10_forward_history_reference_required')
@@ -970,7 +986,7 @@ def _isolated_history_guard(consumer,record,c,ref,*,stage,uid):
     # and after-start checks deliberately keep the original status restriction.
     _isolated_stream_root(c,record,ref,recheck_current=stage=='view')
     inactive=p.inactive_reference();p.inactive_fresh_guard(inactive,c)
-    if ref.get('schema_version')==2:_isolated_af5_fresh_guard(record,c)
+    if ref.get('schema_version')in(2,3):_isolated_af5_fresh_guard(record,c)
     byid={r['run_id']:r for r in ref['rows']};identities={}
     for key,item in ref['databases'].items():
         rid,name=key.split('/');base=p.BASE/byid[rid]['digest']/'state'
@@ -980,9 +996,164 @@ def _isolated_history_guard(consumer,record,c,ref,*,stage,uid):
             path=base/member;_isolated_file(path,pin,uid);identities[path]=p._stat(path.lstat())
     current=_isolated_kernel(ref,record,stage,uid)
     p.inactive_fresh_guard(inactive,c)
-    if ref.get('schema_version')==2:_isolated_af5_fresh_guard(record,c)
+    if ref.get('schema_version')in(2,3):_isolated_af5_fresh_guard(record,c)
     # Close the read/slow-unit-query seam without caching writable checkpoints.
     need(all(p._stat(path.lstat())==identity for path,identity in identities.items()),
       'isolated_stopped_file_changed_at_tail')
     need(_isolated_reference(consumer,record)==ref,'isolated_reference_changed_at_tail')
     return current
+
+
+# One forward transition, not a general stopped-run admission mechanism. The
+# original ref2, old run/SDK/source and all UNVERIFIED history remain immutable.
+_F70_PACKAGE='f70eefd8ac507dd6b4043e9b5a6d963b759551228c7ad3c846c24ad513825fc6'
+_F70_RUN='dry-fa4f2ad1abc175d95d5e1c42e05223d7'
+_F70_RECORD_SHA='f865ba5e78dfa6213451a582d769a2e31048b9fc8ade3c9b6dab4005fc1d04f4'
+_F70_REF2_PIN={'bytes':74429,'sha256':'f6dd68132b10b0a2d0e35c147db03677c1c846e5334adbb37d7e93c089ca6e43'}
+_F70_SCOPE='["TEST","binance","qfthin-isolated-20261027-r2"]'
+_F70_BIRTHS={'3209920':173023173,'3209927':173023193,'3209928':173023193}
+_F70_REF3_NAME='f70_engine_upgrade_reference_v3.json'
+_F70_STOP_NAME='f70_engine_upgrade_stop_v1.json'
+_F70_KIND='F70_ENGINE_UPGRADE_STOPPED_V1'
+_F70_ACTUAL_SDK_ROOT='/opt/quant-fabric/06_services/freqtrade/freqtrade-2026.9-20261007-candidate/freqtrade'
+_F70_ACTUAL_SOURCE_PINS={
+    'freqtradebot.py':{'bytes':123483,'sha256':'74b5acdce9e60e94b00161c17d73813fb38b94b157c0caf4a03fb7cb86ca8294'},
+    'strategy/interface.py':{'bytes':81628,'sha256':'5d0faa6da85bd223bcea2281bd173c7ffc54c3a9647ae136e4ebc7d5685dea02'}}
+
+
+def _engine_upgrade_old(record):
+    p=_isolated_source()
+    need(record.get('freqtrade_version_required')=='2026.9'
+      and record.get('package_sha256')==_F70_PACKAGE and record.get('run_id')==_F70_RUN
+      and p.sha(p.canonical(record))==_F70_RECORD_SHA,'engine_upgrade_exact_F70_original')
+    return record
+
+
+def _engine_upgrade_basis(current, stopped):
+    """Only the original Gate may evolve this existing scope, never bootstrap it."""
+    fields={'observation','risk_day','day_start_equity','peak_equity','day_halt','drawdown_halt'}
+    need(type(current)is dict and type(stopped)is dict and set(current)==set(stopped)==fields
+      and current['observation']is not None and stopped['observation']is not None
+      and current['risk_day']>=stopped['risk_day']
+      and number(current['peak_equity'])>=number(stopped['peak_equity'])
+      and (not stopped['drawdown_halt']or current['drawdown_halt']is True),
+      'engine_upgrade_peak_or_scope_reset')
+    if current['risk_day']==stopped['risk_day']:
+        need(number(current['day_start_equity'])==number(stopped['day_start_equity'])
+          and (not stopped['day_halt']or current['day_halt']is True),
+          'engine_upgrade_UTC_day_basis_reset')
+    for state in (current,stopped):
+        observation=state['observation']
+        need(encoded([observation[k]for k in('environment','exchange','account_id')])==_F70_SCOPE
+          and observation['source_kind']=='SIMULATOR_ALL_RUNS'and observation['reconciled']is True
+          and state['risk_day']==utc(observation['observed_at']).date().isoformat(),
+          'engine_upgrade_observation_scope')
+    need(utc(current['observation']['observed_at'])>=utc(stopped['observation']['observed_at']),
+         'engine_upgrade_observation_moved_backwards')
+
+
+def _engine_upgrade_stop(consumer, certificate):
+    """Validate recomputed final risk, not an old PASS copied after cleanup."""
+    p=_isolated_source()
+    keys={'schema_version','kind','reason','run_id','package_sha256','record_sha256','reference2',
+      'stopped_at','pid_births','quiet','clean_exit','no_auto_revive','databases','snapshot',
+      'prior_risk','final_risk','quotes','initial_equity','account_scope_before','account_scope_final',
+      'row','financial_reconciliation','restore_authorized','LIVE'}
+    need(type(certificate)is dict and set(certificate)==keys
+      and type(certificate['schema_version'])is int and certificate['schema_version']==1
+      and certificate['kind']==_F70_KIND and certificate['reason']=='ENGINE_UPGRADE'
+      and certificate['run_id']==_F70_RUN and certificate['package_sha256']==_F70_PACKAGE
+      and certificate['record_sha256']==_F70_RECORD_SHA and certificate['reference2']==_F70_REF2_PIN
+      and certificate['pid_births']==_F70_BIRTHS
+      and all(certificate[k]is True for k in('quiet','clean_exit','no_auto_revive'))
+      and certificate['financial_reconciliation']=='UNVERIFIED_HISTORY_RETAINED'
+      and certificate['restore_authorized']is certificate['LIVE']is False,'engine_upgrade_stop_contract')
+    row=certificate['row'];old=_engine_upgrade_old(p._json_sql(row['record']))
+    need(set(row)=={'digest','run_id','status','prepared_at','record'}
+      and type(row['record'])is dict and set(row['record'])=={'sqlite_blob_hex'}
+      and(row['digest'],row['run_id'],row['status'])==(_F70_PACKAGE,_F70_RUN,'STOPPED'),
+      'engine_upgrade_stopped_row')
+    snapshot=certificate['snapshot'];prior=certificate['prior_risk'];final=certificate['final_risk']
+    need(snapshot['source']=='native_freqtrade_sqlite_readonly'
+      and not any(bool(t['is_open'])for t in snapshot['trades'])
+      and not any(bool(o['ft_is_open'])or o['status']=='open'for o in snapshot['orders'])
+      and snapshot['snapshot_sha256']==p.sha(p.canonical({k:snapshot[k]for k in('trades','orders')})),
+      'engine_upgrade_final_not_flat')
+    need(prior['run_id']==_F70_RUN and prior['package_sha256']==_F70_PACKAGE
+      and prior['reconciliation']=='PASS'and utc(prior['valid_until'])<=utc(certificate['stopped_at']),
+      'engine_upgrade_prior_gate_not_expired')
+    expected=risk_control(snapshot,certificate['quotes'],old,prior,now=utc(final['observed_at']))
+    expected.update(new_entries_allowed=False,reason='ENGINE_UPGRADE_STOPPED')
+    need(final==expected and utc(final['observed_at'])>=utc(certificate['stopped_at'])
+      and certificate['initial_equity']==final['equity'] and number(final['equity'])>0,
+      'engine_upgrade_final_risk_not_recomputed')
+    need(set(certificate['databases'])==set(p.STATE_NAMES),'engine_upgrade_two_final_databases')
+    for name,item in certificate['databases'].items():
+        need(set(item)=={'logical','files'}and name in item['files']
+          and set(item['files'])<={name,name+'-wal',name+'-shm',name+'-journal'},'engine_upgrade_database_pins')
+        p._pin_row(item['logical'])
+        for member,pin in item['files'].items():_isolated_file_pin(pin,allow_empty=member!=name)
+    before,after=certificate['account_scope_before'],certificate['account_scope_final']
+    policy=digest({**POLICY,'signal_ttl_seconds':120})
+    need(set(before)==set(after)=={'scope','policy_hash','body'}
+      and before['scope']==after['scope']==_F70_SCOPE
+      and before['policy_hash']==after['policy_hash']==policy,'engine_upgrade_account_policy_changed')
+    _engine_upgrade_basis(json.loads(after['body']),json.loads(before['body']))
+    observation=json.loads(after['body'])['observation']
+    expected_source=digest({'record_sha256':_F70_RECORD_SHA,'databases':certificate['databases'],
+      'final_risk':final,'snapshot_sha256':snapshot['snapshot_sha256']})
+    need(observation['source_sha256']==expected_source and observation['equity']==final['equity']
+      and observation['position_margin']=='0'and observation['unknown_orders']==0
+      and observation['pair_notionals']=={}and observation['observed_at']==final['observed_at'],
+      'engine_upgrade_final_account_observation')
+    return old
+
+
+def _engine_upgrade_wallet(consumer, record, stop):
+    p=_isolated_source();binding=record.get('engine_upgrade_f70_v1')
+    need(type(binding)is dict and set(binding)=={'stop_sha256','previous_run_id','initial_equity','scope'}
+      and binding=={'stop_sha256':p.sha(p.post_bytes(stop)),'previous_run_id':_F70_RUN,
+        'initial_equity':stop['initial_equity'],'scope':_F70_SCOPE},'engine_upgrade_initial_wallet_binding')
+    old=_engine_upgrade_old(p._json_sql(stop['row']['record']))
+    cfg=record['account_gate_scope'];oldcfg=old['account_gate_scope']
+    need(_isolated_scope(record)==_F70_SCOPE and cfg['signal_ttl_seconds']==oldcfg['signal_ttl_seconds']==120
+      and cfg['legacy_run_ids']==[],'engine_upgrade_same_account_and_TTL_required')
+    from executor.freqtrade_consumer import config_for
+    raw=p.protected(consumer.directory/record['package_sha256']/'input/config.json',50000)
+    conf=p.parse(raw);equity=number(stop['initial_equity']);wallet=float(equity)
+    need(Decimal(str(wallet))==equity,'engine_upgrade_wallet_precision_loss')
+    expected=config_for({'timeframe':conf['timeframe'],'pairs':record['pairs']})
+    expected['dry_run_wallet']=wallet
+    need(conf==expected and p.sha(raw)==record['config_sha256'],'engine_upgrade_dry_wallet_reset_or_config')
+
+
+def _engine_upgrade_reference(consumer, record):
+    p=_isolated_source();path=p.CONTROL/_F70_REF3_NAME;pinpath=p.CONTROL/(_F70_REF3_NAME+'.sha256')
+    need(os.path.lexists(path)and os.path.lexists(pinpath),'ft10_forward_history_reference_required')
+    need(Path(consumer.directory)==p.BASE and Path(consumer.db)==p.BASE/'consumer.sqlite3'
+      and os.geteuid()==0,'isolated_fixed_Root_consumer')
+    p.root_tree(p.CONTROL);pin=p.protected(pinpath,65,private=True)
+    need(re.fullmatch(rb'[0-9a-f]{64}\n',pin),'isolated_reference_pin')
+    raw=p.protected(path,200000,private=True);need(p.sha(raw)==pin.decode().strip(),'isolated_reference_bytes')
+    ref=p.parse(raw);upgrade=ref.get('engine_upgrade',{})
+    stopraw=p.protected(p.CONTROL/_F70_STOP_NAME,200000,private=True)
+    stop=p.parse(stopraw);old=_engine_upgrade_stop(consumer,stop)
+    need(p.post_bytes(stop)==stopraw,'engine_upgrade_stop_canonical')
+    original=p.protected(p.CONTROL/_ISOLATED_NAME,200000,private=True,pin=_F70_REF2_PIN)
+    base=_isolated_reference(consumer,old)
+    need(base['schema_version']==2 and p.parse(original)==base,'engine_upgrade_original_ref2_required')
+    required=set(base)|{'engine_upgrade'}
+    need(type(ref)is dict and set(ref)==required and ref['schema_version']==3
+      and upgrade=={'reference2':_F70_REF2_PIN,'stop':stop}
+      and ref['target_record']==record and record.get('freqtrade_version_required')=='2026.10',
+      'engine_upgrade_reference3_contract')
+    changed={'schema_version','rows','root_summary','target_record','target_prepared_at','databases','pid_births','engine_upgrade'}
+    need(all(ref[k]==v for k,v in base.items()if k not in changed),'engine_upgrade_original_history_changed')
+    want=sorted(base['rows']+[stop['row']],key=lambda x:x['digest'])
+    need(ref['rows']==want and len(ref['rows'])==11,'engine_upgrade_old_ten_and_F70_required')
+    databases=dict(base['databases'])
+    databases.update({_F70_RUN+'/'+name:item for name,item in stop['databases'].items()})
+    births=dict(base['pid_births']);births.update(_F70_BIRTHS)
+    need(ref['databases']==databases and ref['pid_births']==births,'engine_upgrade_complete_history_pins')
+    _isolated_target(record,p.SCOPE);_engine_upgrade_wallet(consumer,record,stop)
+    return ref

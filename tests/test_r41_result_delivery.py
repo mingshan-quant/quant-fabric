@@ -30,7 +30,18 @@ class Delivery(unittest.TestCase):
         self.result['completed_at'] = '2026-10-23T00:01:00Z'
         put(self.root/'items'/self.job['item']/'result.json', self.result)
         self.key = Ed25519PrivateKey.generate()
-        old = P.package(self.root, self.job['item'], self.job['param_id'], self.key)
+        # Exercise recovery of a genuine fixed pre-gate contract in this
+        # synthetic tree. A legacy UNKNOWN package must keep its bytes; these
+        # lightweight fixtures must not invent Native attempt/analysis evidence.
+        import importlib,importlib.util
+        import r53_fixed_science_fixture as fixed
+        with fixed.scientific_import_scope():
+            path=fixed.root()/'core/producer/contract_v1.py'
+            spec=importlib.util.spec_from_file_location('fixed_legacy_result_contract',path)
+            contract=importlib.util.module_from_spec(spec);spec.loader.exec_module(contract)
+            sys.modules['contract_v1']=contract
+            old_pack=importlib.import_module('pack_new')
+            old=old_pack.package(self.root,self.job['item'],self.job['param_id'],self.key)
         with zipfile.ZipFile(old['zip']) as z:
             manifest = json.loads(z.read('manifest.json'))
         self.hub = Intake((self.root/'private-hub').resolve())

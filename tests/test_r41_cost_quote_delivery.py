@@ -6,18 +6,18 @@ from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('cost_delivery_builder',ROOT/'tools/build_engineering_delivery.py')
 B=importlib.util.module_from_spec(spec);spec.loader.exec_module(B)
+FIXED_PRE_FEEDBACK_RUNTIME='9d8ed168eb14cf80029820411eec27345578bf71'
 
 def git(repo,*args):
     return subprocess.check_output(['git','--no-replace-objects',*args],cwd=repo,stderr=subprocess.PIPE)
 
 def source_bytes(path):
-    # The fixture intentionally retains the historical builder's source paths.
-    # Resolve current checkout bytes separately from that synthetic Git layout.
+    # This is the last actually installed pre-feedback runtime, not a current
+    # Core acceptance test. Never enlarge the legacy 50KB component contract
+    # merely because the separate manifest-based Core gained feedback code.
     prefix='producer/windows_runtime/'
-    actual=ROOT/path
-    if path.startswith(prefix) and (ROOT/'core').is_dir():
-        actual=ROOT/'core'/path.removeprefix(prefix)
-    return actual.read_bytes()
+    actual='core/'+path.removeprefix(prefix) if path.startswith(prefix) else path
+    return git(ROOT,'show',FIXED_PRE_FEEDBACK_RUNTIME+':'+actual)
 
 def installed_fixture(parent):
     """Only tests replace the base with their own real tiny-Git commit."""
@@ -59,6 +59,27 @@ def installed_fixture(parent):
     return target,manifest,blob,repo,head,base
 
 class Delivery(unittest.TestCase):
+    def test_current_large_feedback_is_refused_by_legacy_component(self):
+        raw=(ROOT/'core/producer/consume_feedback.py').read_bytes()
+        self.assertGreater(len(raw),50000)
+        with tempfile.TemporaryDirectory()as tmp:
+            _,_,_,repo,_,base=installed_fixture(Path(tmp)/'case')
+            git(repo,'checkout','-q','--detach',base)
+            path=repo/B._RUNTIME_SHARED_DEPS['producer/consume_feedback.py']
+            path.write_bytes(raw)
+            git(repo,'add','--all')
+            git(repo,'-c','user.name=Synthetic','-c','user.email=synthetic@example.invalid',
+                '-c','commit.gpgsign=false','commit','-q','-m','synthetic incompatible companion')
+            incompatible_base=git(repo,'rev-parse','HEAD').decode().strip()
+            for name in B.COST_QUOTE_RUNTIME_FILES.values():
+                p=repo/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(source_bytes(name))
+            git(repo,'add','--all')
+            git(repo,'-c','user.name=Synthetic','-c','user.email=synthetic@example.invalid',
+                '-c','commit.gpgsign=false','commit','-q','-m','synthetic quote with incompatible dependency')
+            head=git(repo,'rev-parse','HEAD').decode().strip()
+            with patch.object(B,'COST_QUOTE_RUNTIME_BASE',incompatible_base):
+                with self.assertRaisesRegex(ValueError,'runtime_component_source_bound'):
+                    B.cost_quote_runtime_component(repo,head)
     def test_same_authenticated_entry_fixed_name_not_arbitrary_file(self):
         tree=ast.parse((ROOT/'executor/read_projection_v1.py').read_text())
         assignment=next(n for n in tree.body if isinstance(n,ast.Assign)

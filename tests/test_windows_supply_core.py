@@ -25,6 +25,37 @@ def put(path, value):
     path.write_text(json.dumps(value), encoding="utf-8")
 
 
+def synthetic_analysis_contract(root, result, config_path=None):
+    """Shape-complete unit evidence only; never asserts an actual FT analysis."""
+    result['attempt_id']='5a'*16  # Fixed synthetic attempt, not an actual FT execution.
+    result['analysis_fixture_label']='SYNTHETIC_CONTRACT_NO_FT'
+    directory=root/'items'/result['item'];directory.mkdir(parents=True,exist_ok=True)
+    config=Path(config_path) if config_path is not None else root/'config/qfthin_bt.json'
+    datadir=S.load(config)['datadir']
+    for tag in ('lookahead','recursive'):
+        argv=['-m','freqtrade',tag+'-analysis','--config',str(config),'--datadir',datadir,
+              '--userdir',str(directory/'user_data'),'--strategy-path',str(root/'strategies'),
+              '--strategy',result['strategy_class'],'--timeframe','1h','--timerange',result['timerange']]
+        artifacts=[]
+        if tag=='lookahead':
+            p=directory/'lookahead.csv'
+            p.write_text('filename,strategy,has_bias,total_signals,biased_entry_signals,biased_exit_signals,biased_indicators\n'
+                         'SYNTHETIC.py,'+result['strategy_class']+',False,1,0,0,\n')
+            argv+=['--lookahead-analysis-exportfilename',str(p)]
+            artifacts=[{'path':str(p),'bytes':p.stat().st_size,'sha256':S.file_hash(p)}]
+        invocation={'argv':argv,'python':sys.executable,'input_binding':result['input_binding'],'attempt_id':result['attempt_id']}
+        run={'exit_code':0,'timed_out':False,'resource_stop':None,'artifacts':artifacts,
+             'invocation_binding':S.digest(invocation),'attempt_id':result['attempt_id']}
+        for stream in ('stdout','stderr'):
+            p=directory/(tag+'.'+stream+'.txt')
+            p.write_text('No variance on indicator(s) found due to recursive formula.\nNo lookahead bias on indicators found.\n'
+                         if tag=='recursive' and stream=='stdout' else 'SYNTHETIC_CONTRACT_NO_FT\n')
+            run[stream+'_path']=str(p);run[stream+'_sha256']=S.file_hash(p)
+        result[tag]=run
+        S.atomic(directory/(tag+'.execution.json'),{'status':'EXITED','binding':S.digest(invocation),
+                 'invocation':invocation,'result':run})
+
+
 def fixture(root):
     rules = {"ranges": {"in_sample": "20250601-20260228", "out_of_sample_reserved": "20260301-20260731"},
              "costs": {"fee_declared": 0.0005, "funding_rate": "UNKNOWN"},
@@ -172,6 +203,8 @@ class CoreTests(unittest.TestCase):
 
     def test_pack_current_schema_immutable_outbox_and_once_ledger(self):
         job,res = self.make_result()
+        synthetic_analysis_contract(self.root,res)
+        put(self.root/"items"/job["item"]/"result.json",res)
         a = P.package(self.root, job["item"], job["param_id"], FakeSigner())
         raw = Path(a["zip"]).read_bytes()
         b = P.package(self.root, job["item"], job["param_id"], FakeSigner())

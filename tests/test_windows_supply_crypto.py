@@ -9,7 +9,7 @@ from pathlib import Path
 import sys
 import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_windows_supply_core import CoreTests
+from test_windows_supply_core import CoreTests,synthetic_analysis_contract,put
 import pack_new as P
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
@@ -22,7 +22,9 @@ def main():
     case = CoreTests()
     case.setUp()
     try:
-        job, _ = case.make_result()
+        job, result = case.make_result()
+        synthetic_analysis_contract(case.root,result)
+        put(case.root/'items'/job['item']/'result.json',result)
         key = Ed25519PrivateKey.generate()
         row = P.package(case.root, job["item"], job["param_id"], key)
         raw = Path(row["zip"]).read_bytes()

@@ -76,6 +76,12 @@ on:
       - 'tests/test_r41_*.py'
       - 'tests/test_r55_result_capacity.py'
       - 'tests/test_r55_capacity_factory.py'
+      - 'tests/test_r55_feedback_delivery.py'
+      - 'tests/test_r55_f70_engine_upgrade.py'
+      - 'tests/test_r53_analysis_gate_integrity.py'
+      - 'tests/test_r55_feedback_native_mini.py'
+      - 'tests/test_r55_native_fresh_catalogue.py'
+      - 'tests/test_r55_native_resident.py'
       - 'tests/test_r55_identity_freeze.py'
       - 'deploy/r55_local01_new_writes_freeze.sql'
       - 'tests/source_fixtures/r41/**'
@@ -169,6 +175,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Frozen quotes, risk-before-observer, restart and bounded receiver
         run: |
           /usr/bin/python3 -I -B tests/test_r41_cost_quote_window_v2.py -v
@@ -294,6 +301,8 @@ jobs:
       - name: Autonomous frozen supply, crash recovery and real synthetic signatures
         run: |
           /usr/bin/python3 -I -B tests/test_windows_supply_core.py -v
+          /usr/bin/python3 -I -B tests/test_r53_analysis_gate_integrity.py
+          /usr/bin/python3 -I -B -O tests/test_r53_analysis_gate_integrity.py
           /usr/bin/python3 -I -B tests/test_r53_semantic_ast_v1.py -v
           /usr/bin/python3 -I -B -O tests/test_r53_semantic_ast_v1.py -v
           /usr/bin/python3 -I -B tests/test_r53_mini_runtime.py -v
@@ -353,6 +362,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Isolated test runtime from the existing API dependency snapshot
         run: |
           /usr/bin/python3 -m venv --system-site-packages "$RUNNER_TEMP/qf-status-asgi"
@@ -382,6 +392,15 @@ jobs:
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_result_capacity.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_capacity_factory.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_capacity_factory.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_feedback_delivery.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_feedback_delivery.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_f70_engine_upgrade.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_f70_engine_upgrade.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_resident.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_fresh_catalogue.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_fresh_catalogue.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_feedback_native_mini.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_feedback_native_mini.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_identity_freeze.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_identity_freeze.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_projection_byte_budget.py -v

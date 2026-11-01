@@ -72,6 +72,8 @@ def require_pass(root, result):
 
 
 def _require_pass(root, result):
+    if type(result) is not dict:
+        raise AnalysisEvidenceRequired("analysis_result_identity_required")
     result = deepcopy(result)
     item = result.get("item")
     if type(item) is not str or not re.fullmatch(r"[1-9][0-9]{0,11}", item):

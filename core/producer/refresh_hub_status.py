@@ -128,3 +128,191 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def _native_json(raw):
+    from feedback_state import _json
+    return _json(raw)
+
+
+def native_signed_get(path, *, signer, opener_factory, missing=False):
+    """Existing read authentication, literal full path and no query/proxy fallback."""
+    import re
+    if not (re.fullmatch(r'/api/research/feedback/[0-9]+/[0-9]+',path)
+            or re.fullmatch(r'/api/research/result_receipt/(?:research-01|local-01-qfthin)/[0-9a-f]{64}',path)):
+        raise ValueError('native_read_path')
+    env={'schema_version':1,'domain':'qf.research.read.v1','method':'GET','path':path,'query':'',
+         'producer_id':'research-01','generated_at':datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+         'nonce':os.urandom(16).hex()}
+    env['signature']=signer.sign(C.canonical_bytes(env)).hex()
+    request=urllib.request.Request(HUB+path,method='GET',headers={'x-qf-read-envelope':C.canonical_bytes(env).decode()})
+    try:
+        with opener_factory().open(request,timeout=20) as response:
+            raw=response.read(MAX_RESPONSE+1)
+            if response.status!=200 or len(raw)>MAX_RESPONSE or _content_encoding(response)!='identity':
+                raise ValueError('native_read_status_or_bound')
+            return raw
+    except urllib.error.HTTPError as exc:
+        if missing and exc.code==404:
+            exc.close();return None
+        raise
+
+
+def _native_post(path, raw, *, opener_factory, limit=MAX_RESPONSE):
+    if path not in('/api/research/feedback/ack','/api/research/result'):
+        raise ValueError('native_post_path')
+    request=urllib.request.Request(HUB+path,data=raw,method='POST',headers={'Content-Type':'application/json'})
+    with opener_factory().open(request,timeout=20)as response:
+        reply=response.read(limit+1)
+        if response.status!=200 or len(reply)>limit or _content_encoding(response)!='identity':
+            raise ValueError('native_post_status_or_bound')
+    return reply
+
+
+def _native_result_rows(root):
+    import result_delivery as D
+    root=Path(root);capacity=D._capacity(root)
+    if capacity is None or capacity is False:raise ValueError('native_result_capacity_required')
+    paths=list((root/'outbox').glob('*.result-queued'))
+    requests=list((root/'outbox/result_transports').glob('*.json'))
+    if len(paths)>capacity['results']or len(requests)>capacity['transports']:
+        raise ValueError('native_result_inspect_bound')
+    transports={}
+    for path in requests:
+        if path.is_symlink()or not path.is_file()or path.stat().st_size>D.MAX_BYTES:
+            raise ValueError('native_saved_transport_bound')
+        raw=path.read_bytes();env=_native_json(raw)
+        if path.name!=S.digest(raw)+'.json' or C.canonical_bytes(env)!=raw:
+            raise ValueError('native_saved_transport_identity')
+        transports.setdefault(env.get('result_sha256'),[]).append((path,raw,env))
+    rows=[]
+    for path in paths:
+        row=S.load(path)
+        if row.get('status')=='VERIFIED':continue
+        if row.get('producer_id')!='research-01':
+            raise ValueError('native_legacy_outbox_requires_original_inspection')
+        saved=transports.get(row.get('result_sha256'),[])
+        if not saved:
+            if row.get('attempts',0)>0:raise ValueError('native_unknown_request_original_missing')
+            continue
+        for _,raw,env in saved:
+            if (env.get('producer_id')!=row['producer_id']or env.get('kind')!='RESEARCH_RESULT'
+                    or env.get('result')!=row.get('result')or env.get('result_sha256')!=row.get('result_sha256')
+                    or S.digest(C.canonical_bytes(row['result']))!=row['result_sha256']):
+                raise ValueError('native_saved_transport_binding')
+        # Preserve a previously selected request. Multiple historical attempts
+        # are not permission to sign another; any exact old one remains idempotent.
+        chosen=next((r for r in saved if str(r[0].relative_to(root))==row.get('native_saved_raw_ref')),
+                    min(saved,key=lambda r:r[0].name))
+        rows.append((path,row,*chosen))
+    return sorted(rows,key=lambda r:(r[1]['created_at'],r[0].name))
+
+
+def _native_result_verified(root,path,row,reply,*,method):
+    import result_delivery as D
+    doc=_native_json(reply);D.validate_receipt(doc,row)
+    ref=Path(root)/'outbox/result_receipts'/(S.digest(reply)+'.json')
+    with S.lock(Path(root)/'state/.core-result-queue.lock'):
+        D._budget(root,D._capacity(root),add_bytes=(0 if ref.exists()else len(reply))+S.MAX_STATE)
+        S.exclusive(ref,reply)
+        row.update(status='VERIFIED',receipt=doc,received_at=S.now(),receipt_ref=str(ref.relative_to(root)),
+                   receipt_sha256=S.digest(reply),native_receipt_state='VERIFIED',native_confirmation=method)
+        S.atomic(path,row)
+
+
+def native_reconcile_results(root, *, signer, opener_factory):
+    """Resolve unknown POSTs first. A 404 permits only saved-raw replay later."""
+    root=Path(root);queries=0
+    with S.lock(root/'state/.core-result-upload.lock',wait=False):
+        for path,row,request_path,raw,env in _native_result_rows(root):
+            if row.get('native_receipt_state')=='NOT_FOUND_SAME_RAW_PENDING':continue
+            if queries>=32:return {'complete':False,'reason':'BOUNDED_RECEIPT_READ_BATCH','queries':queries}
+            reply=native_signed_get('/api/research/result_receipt/'+row['producer_id']+'/'+row['result_sha256'],
+                signer=signer,opener_factory=opener_factory,missing=True);queries+=1
+            if reply is not None:
+                if _native_json(reply).get('duplicate')is not True:raise ValueError('native_receipt_GET_not_read_only')
+                _native_result_verified(root,path,row,reply,method='SIGNED_RECEIPT_GET')
+            else:
+                row.update(status='NEEDS_REPAIR',native_receipt_state='NOT_FOUND_SAME_RAW_PENDING',
+                    native_saved_raw_ref=str(request_path.relative_to(root)),native_saved_raw_sha256=S.digest(raw),
+                    native_receipt_checked_at=S.now(),hold_reason='NO_RESIGN_SAME_RAW_AFTER_FEEDBACK')
+                S.atomic(path,row)
+    return {'complete':True,'queries':queries}
+
+
+def native_replay_saved_result(root, *, opener_factory):
+    root=Path(root)
+    with S.lock(root/'state/.core-result-upload.lock',wait=False):
+        rows=_native_result_rows(root)
+        for path,row,request_path,raw,env in rows:
+            if row.get('native_receipt_state')!='NOT_FOUND_SAME_RAW_PENDING':
+                return {'state':'WAIT_UNKNOWN_RECEIPT_INSPECTION'}
+            if row.get('next_attempt_epoch',0)>__import__('time').time():return {'state':'SAVED_RAW_BACKOFF'}
+            if row.get('native_saved_raw_sha256')!=S.digest(raw):raise ValueError('native_same_raw_changed')
+            # Its exact authenticated bytes already exist. Never mint a nonce,
+            # transport file, attempt identity or signature during reconciliation.
+            try:
+                reply=_native_post('/api/research/result',raw,opener_factory=opener_factory)
+                _native_result_verified(root,path,row,reply,method='EXACT_SAVED_RAW_REPLAY')
+            except Exception:
+                row.update(status='NEEDS_REPAIR',native_receipt_state='UNKNOWN',
+                           hold_reason='SAME_RAW_POST_UNKNOWN_RECEIPT_GET_FIRST')
+                S.atomic(path,row)
+                raise
+            return {'state':'SAVED_RAW_CONFIRMED','result_sha256':row['result_sha256']}
+    return None
+
+
+def native_cycle(root, *, signer, opener_factory):
+    """Receipt GET -> all durable feedback/ACK -> bounded original outbox.
+
+    No status snapshot, transport cursor, remote ACK or economic effect is
+    inferred from a chat heartbeat, file mtime, process liveness or local plan.
+    """
+    import time
+    import consume_feedback as F
+    import result_delivery as D
+    root=Path(root);control=root/'state/native_transport_io.json';prior=S.load(control,{})
+    if prior.get('state')=='WAIT_NATIVE_TRANSPORT_REPAIR':return {'state':'WAIT_NATIVE_TRANSPORT_REPAIR'}
+    if prior.get('next_attempt_epoch',0)>time.time():return {'state':'NATIVE_TRANSPORT_BACKOFF'}
+    try:
+        receipts=native_reconcile_results(root,signer=signer,opener_factory=opener_factory)
+        if not receipts['complete']:return {'state':'WAIT_RECEIPT_BACKLOG',**receipts}
+        pages=events=0
+        while pages<16:  # Existing 1024-record bound / 64 per page; continue next tick if still growing.
+            pending=F.transport_ack_request(root,signer)
+            if pending is not None:
+                reply=_native_post('/api/research/feedback/ack',pending,opener_factory=opener_factory,limit=16000)
+                F.confirm_transport_ack(root,reply)
+            meta=F.transport_cursor(root);after=meta['fetch_cursor']
+            raw=native_signed_get('/api/research/feedback/'+str(after)+'/64',signer=signer,opener_factory=opener_factory)
+            page=F.validate_transport_page(_native_json(raw),after,64)
+            if page['ack_cursor']<meta['remote_ack_cursor']:
+                F.transport_rewind_ack(root,page['ack_cursor']);continue
+            report=F.receive_transport_page(root,raw,after,limit=64);pages+=1;events+=report['events']
+            pending=F.transport_ack_request(root,signer)
+            if pending is not None:
+                reply=_native_post('/api/research/feedback/ack',pending,opener_factory=opener_factory,limit=16000)
+                F.confirm_transport_ack(root,reply)
+            if not report['has_more']:break
+        else:return {'state':'WAIT_FEEDBACK_BACKLOG','pages':pages,'events':events,'outbox_uploaded':False}
+        if S.control(root)['pause_upload']:
+            upload={'state':'UPLOAD_PAUSED'}
+        else:
+            upload=native_replay_saved_result(root,opener_factory=opener_factory)
+            if upload is None:upload=D.upload_once(root,signer=signer,opener=opener_factory)
+        S.atomic(control,{'state':'SIGNED_CURSOR_SYNCHRONIZED','failures':0,'next_attempt_epoch':0,
+            'at':S.now(),'pages':pages,'events':events,'G2':False})
+        return {'state':'SIGNED_CURSOR_SYNCHRONIZED','pages':pages,'events':events,'G2':False,'upload':upload}
+    except Exception as exc:
+        import re
+        failures=prior.get('failures',0)+1
+        code=exc.code if isinstance(exc,urllib.error.HTTPError)else None
+        reason=str(exc)if type(exc)is ValueError and re.fullmatch(r'[A-Za-z0-9_.:-]{1,120}',str(exc))else type(exc).__name__
+        signature=str(code)+':'+reason
+        repeated=prior.get('error_signature')==signature and failures>=2
+        repair=repeated and (type(exc)is ValueError or code in(400,401,403,404,409,410,415,422))
+        S.atomic(control,{'state':'WAIT_NATIVE_TRANSPORT_REPAIR'if repair else'UNKNOWN_RETAIN_ORIGINALS',
+            'error':type(exc).__name__,'error_signature':signature,'failures':failures,
+            'at':S.now(),'next_attempt_epoch':int(time.time()+min(3600,60*2**min(failures-1,6)))})
+        raise
