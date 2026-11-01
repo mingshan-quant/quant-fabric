@@ -1020,6 +1020,101 @@ _F70_ACTUAL_SOURCE_PINS={
     'freqtradebot.py':{'bytes':123483,'sha256':'74b5acdce9e60e94b00161c17d73813fb38b94b157c0caf4a03fb7cb86ca8294'},
     'strategy/interface.py':{'bytes':81628,'sha256':'5d0faa6da85bd223bcea2281bd173c7ffc54c3a9647ae136e4ebc7d5685dea02'}}
 
+# One captured F70 stop whose transient units were garbage-collected. These
+# originals prove manager stop completion, NOT a numeric process exit status.
+_F70_GC_EVIDENCE={
+    'cleanup':{'file':'f70_gc_cleanup_original_v1.json',
+      'bytes':29996,'sha256':'ed0adeac6106794cdf48d138a62a5fcbbeaeb2942714ff19357ca83f0396c7e6'},
+    'graceful':{'file':'f70_gc_graceful_original_v1.json',
+      'bytes':10951,'sha256':'8a9fafd247ae59fec46cc8d817ecb099f92c0e44cc9bb59a22bb17cbc9fa7831'}}
+_F70_GC_BASIS='F70_GC_SAFE_STOP_V1'
+
+
+def _engine_upgrade_gc_evidence(consumer,*,current_work=False):
+    """Fixed historical custody only; live boundary checks stay in F70 class.
+
+    May be rechecked after the new run starts, so never assert that the reused
+    parent unit or every process of the worker UID must still be absent here.
+    The original history guard separately fences all retired births/writers.
+    """
+    p=_isolated_source()
+    need(type(current_work)is bool,'engine_upgrade_gc_work_check_mode')
+    need(os.geteuid()==0 and consumer.directory==p.BASE and consumer.db==p.BASE/'consumer.sqlite3',
+         'engine_upgrade_gc_fixed_Root_consumer')
+    docs={}
+    for key,item in _F70_GC_EVIDENCE.items():
+        docs[key]=p.parse(p.protected(p.CONTROL/item['file'],item['bytes'],
+          pin={k:item[k]for k in('bytes','sha256')},private=True))
+    facts=docs['cleanup'];boot='71259fa8-1ce1-4f3d-9610-c5b7ce23bee5'
+    need(facts['boot_id']==boot,'engine_upgrade_gc_original_boot')
+    for pid,birth in {**_F70_BIRTHS,'471149':214623242}.items():
+        captured=facts['old_births'][pid]
+        need(captured=={'exists':False,'expected':birth,'same_birth':False},'engine_upgrade_gc_captured_birth')
+        if current_work:
+            try:need(p._birth(int(pid))!=birth,'engine_upgrade_gc_original_birth_reappeared')
+            except FileNotFoundError:pass
+    units=('qf-native-supervisor.service','qf-native-'+_F70_RUN+'.service')
+    times={}
+    for unit in units:
+        item=facts['unit'][unit];rows=dict(line.split('=',1)for line in item['stdout'].splitlines()if'='in line)
+        need(item['rc']==0 and item['stderr']=='' and rows['LoadState']=='not-found'
+          and rows['ActiveState']=='inactive'and rows['MainPID']==rows['ControlPID']=='0'
+          and rows['Result']=='success'and rows['NRestarts']=='0'
+          and rows['ExecMainCode']==rows['ExecMainStatus']=='0'
+          and all(v=='0'for k,v in rows.items()if k.endswith('TimestampMonotonic')),
+          'engine_upgrade_gc_snapshot_not_collected')
+        journal=facts['journal'][unit]
+        need(journal['rc']==0 and journal['stderr']=='' and len(journal['rows'])==4,'engine_upgrade_gc_manager_journal')
+        entries=journal['rows']
+        need(all(r['_BOOT_ID']==boot.replace('-','')and r['_PID']=='1'and r['_UID']=='0'
+          and r['_SYSTEMD_UNIT']=='init.scope'and r['UNIT']==unit for r in entries),
+          'engine_upgrade_gc_manager_identity')
+        need(entries[0]['MESSAGE'].startswith('Stopping ')and entries[1]['MESSAGE']==unit+': Succeeded.'
+          and entries[2].get('JOB_TYPE')=='stop'and entries[2].get('JOB_RESULT')=='done'
+          and entries[2]['MESSAGE'].startswith('Stopped '),'engine_upgrade_gc_manager_stop_not_complete')
+        stamps=[int(r['__REALTIME_TIMESTAMP'])for r in entries]
+        need(stamps==sorted(stamps),'engine_upgrade_gc_stop_order');times[unit]=stamps
+    work=p.CONTROL/'f70_engine_upgrade_v1';originals={}
+    for name in ('INTENT.json','PARENT_STOP_SENT.json','FENCE_CONFIRMED.json','CHILD_STOP_SENT.json'):
+        item=facts['work'][name];raw=p.post_bytes(item['body'])
+        need({'bytes':len(raw),'sha256':p.sha(raw)}=={k:item[k]for k in('bytes','sha256')},
+             'engine_upgrade_gc_captured_intent_binding')
+        if current_work:
+            need(p.protected(work/name,200000,pin={k:item[k]for k in('bytes','sha256')},private=True)==raw,
+                 'engine_upgrade_gc_original_intent_changed')
+        originals[name]=item['body']
+    intent=originals['INTENT.json'];spec=intent['spec'];row=intent['original_row']
+    need(intent['LIVE']is False and intent['profile_sha256']==spec['native_profile_sha256']
+      and spec['package_sha256']=='c7f54ef3b6fef41c7e86018327bb9033908062e721f2695837834c98a0414c19'
+      and spec['parent_pid']==471149 and spec['parent_birth']==214623242
+      and spec['original_runtime_sha256']=='3aa60d5982dedd92d0d1747ddca711f3bb8eefdb4fa5b833abc3eac1264fdc32'
+      and spec['next_runtime_sha256']=='0'*64 and row['status']=='RUNNING'
+      and(row['digest'],row['run_id'])==(_F70_PACKAGE,_F70_RUN), 'engine_upgrade_gc_exact_original_F70_attempt')
+    _engine_upgrade_old(p._json_sql(row['record']))
+    sent=[]
+    for name,unit in (('PARENT_STOP_SENT.json',units[0]),('CHILD_STOP_SENT.json',units[1])):
+        event=originals[name]
+        need(set(event)=={'unit','at','one_send_only'}and event['unit']==unit and event['one_send_only']is True,
+             'engine_upgrade_gc_one_original_send')
+        at=native_time(event['at']);need(int(at.timestamp()*1000000)<=times[unit][0],'engine_upgrade_gc_send_before_manager_stop')
+        sent.append(at)
+    fence=originals['FENCE_CONFIRMED.json'];prior=fence['prior_risk']
+    need(prior['run_id']==_F70_RUN and prior['package_sha256']==_F70_PACKAGE and prior['reconciliation']=='PASS'
+      and sent[0]<=utc(prior['valid_until'])<=native_time(fence['at'])<=sent[1]
+      and times[units[0]][2]<times[units[1]][0],'engine_upgrade_gc_expired_original_fence')
+    graceful=docs['graceful']
+    need(set(graceful['databases'])==set(p.STATE_NAMES)
+      and all(v['integrity_check']==[['ok']]for v in graceful['databases'].values()),
+      'engine_upgrade_gc_original_database_integrity')
+    # The actual tail is PARTIAL (SIGINT received), never a fabricated complete
+    # marker or exit0. It provides context; current integrity/flat/quiet checks
+    # and the original risk/account derivation establish the stop boundary.
+    need(set(graceful['logs'])=={'freqtrade.log','native_stderr.log'}
+      and all(any('SIGINT received, aborting' in line for line in item['tail_lines'])
+              for item in graceful['logs'].values()),'engine_upgrade_gc_partial_cleanup_context')
+    return {key:dict(path=str(p.CONTROL/value['file']),bytes=value['bytes'],sha256=value['sha256'])
+            for key,value in _F70_GC_EVIDENCE.items()}
+
 
 def _engine_upgrade_old(record):
     p=_isolated_source()
@@ -1059,13 +1154,22 @@ def _engine_upgrade_stop(consumer, certificate):
       'stopped_at','pid_births','quiet','clean_exit','no_auto_revive','databases','snapshot',
       'prior_risk','final_risk','quotes','initial_equity','account_scope_before','account_scope_final',
       'row','financial_reconciliation','restore_authorized','LIVE'}
-    need(type(certificate)is dict and set(certificate)==keys
-      and type(certificate['schema_version'])is int and certificate['schema_version']==1
-      and certificate['kind']==_F70_KIND and certificate['reason']=='ENGINE_UPGRADE'
+    need(type(certificate)is dict and type(certificate.get('schema_version'))is int,
+         'engine_upgrade_stop_contract')
+    if certificate['schema_version']==1:
+        need(set(certificate)==keys and certificate['clean_exit']is True,'engine_upgrade_stop_contract')
+    else:
+        gc_keys=(keys-{'clean_exit'})|{'stop_boundary_verified','clean_basis','exec_status','gc_evidence'}
+        need(certificate['schema_version']==2 and set(certificate)==gc_keys
+          and certificate['stop_boundary_verified']is True and certificate['clean_basis']==_F70_GC_BASIS
+          and certificate['exec_status']=='UNKNOWN_UNIT_GC'
+          and certificate['gc_evidence']==_engine_upgrade_gc_evidence(consumer),
+          'engine_upgrade_gc_stop_contract')
+    need(certificate['kind']==_F70_KIND and certificate['reason']=='ENGINE_UPGRADE'
       and certificate['run_id']==_F70_RUN and certificate['package_sha256']==_F70_PACKAGE
       and certificate['record_sha256']==_F70_RECORD_SHA and certificate['reference2']==_F70_REF2_PIN
       and certificate['pid_births']==_F70_BIRTHS
-      and all(certificate[k]is True for k in('quiet','clean_exit','no_auto_revive'))
+      and all(certificate[k]is True for k in('quiet','no_auto_revive'))
       and certificate['financial_reconciliation']=='UNVERIFIED_HISTORY_RETAINED'
       and certificate['restore_authorized']is certificate['LIVE']is False,'engine_upgrade_stop_contract')
     row=certificate['row'];old=_engine_upgrade_old(p._json_sql(row['record']))
