@@ -739,6 +739,8 @@ def child(root, plan, python):
     stage = stage_path(root, plan)
     stage.mkdir(parents=True, exist_ok=False)
     if native_plan(plan):
+        # Official download-data requires this parent; it creates its own subdirs.
+        (stage/"user_data").mkdir(mode=0o700)
         old = resolve(root, {"input_version": plan["identity"]["previous_input_version"]})
         cfg = json.loads(S.canonical(old["config"]))
         # Only this public download copy uses the official endpoint. Research
