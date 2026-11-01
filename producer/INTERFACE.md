@@ -44,7 +44,7 @@ TEST未测交易数可用精确字符串`UNKNOWN`，只限已验签`manifest.tes
 
 QQ仅复用已核Mac原AI会话；工蜂逐字标题为`DeepSeek Harness`、机器人类型与原会话连续性，结合可信HTTPS producer/机器绑定；数字QQ ID不可见保UNKNOWN。发送前重核截图、标题和焦点，任不符只停QQ支路。中枢通道另核，不能由工蜂身份外推。[01纠正源](https://drive.google.com/file/d/1UW7DmV2yG18bwivMMqP22LVL0y2U2UzR/view)明确“万美橞”为真人，禁止工程派工；历史reported incident“万美惠”原文保留。旧04:00/04:26 JST消息不计CodeBuddy执行，不循环试发或向真人请转交，不绕Windows UIA/UAC拒绝。消息发送、语义接收与程序采用分证；R40本机写授权须先有交接复述核同。
 
-Git只留代码/小测试/接口/模板，不保整包；D保候选绑定、去重可复现且消费/淘汰的标准研究。新下载≤2GB，另账不计研究。研究24小时持续、产量不设上下限；CPU持续约70%起试、内存余量≥25%，降频/换页激增/盘余量告警即减并发。日报只报实际有效字节，不凑数、不压产；旧失败账/T_run保留。01只留本次决定/载荷与关键回执；02替换一页地图；03待下一任务复验再入。
+Git只留代码/小测试/接口/模板，不保整包；Mini保候选绑定、去重可复现且消费/淘汰的标准研究。新下载≤2GB，另账不计研究。按合法未试供给持续研究，产量不设上下限；同冻结输入按N=1→2→4验证，用有效完成量/实测CPU小时及内存余量判断，不以CPU占用充成绩。保内存余量≥25%，降频/换页激增/盘余量告警即减并发。日报只报实际有效字节，不凑数、不压产；旧失败账/T_run保留。01只留本次决定/载荷与关键回执；02替换一页地图；03待下一任务复验再入。
 
 ## 执行与资金
 
@@ -56,9 +56,9 @@ Git只留代码/小测试/接口/模板，不保整包；D保候选绑定、去�
 
 实盘材料在`executor/`，只供用户在Hub终端显式选择；Main不读取交易密钥、不运行真钱脚本。单次测试与持续启用分开；超时先按客户订单ID/仓位对账，不盲重下，平仓reduceOnly且不反向开仓。模拟/真实回执必须分列。[Freqtrade官方REST](https://www.freqtrade.io/en/stable/rest-api/)与实际安装版本schema同核后采用。
 
-## R33只读投影与固定工件交付候选
+## 只读投影与固定工件合同（R33历史版本）
 
-此节是新增源码合同候选；Main集成、固定发布/部署与B接收/离线校验ACK分别取证。既有manifest顶层仍恰为`schema_version,producer_id,package_version,test,strategy_class,generated_at,expires_at,files,signature`；原`contract_v1.py`/`contract_vectors_v1.json`和严格签名/幂等语义不因状态展示改变，不向manifest塞监控字段。
+本节保接口定义；Main集成、固定发布/部署与Mini接收/离线校验ACK分别取证，当前启用状态读实际工厂开关及采用回执，不由历史“候选”状态推定。既有manifest顶层仍恰为`schema_version,producer_id,package_version,test,strategy_class,generated_at,expires_at,files,signature`；原`contract_v1.py`/`contract_vectors_v1.json`和严格签名/幂等语义不因状态展示改变，不向manifest塞监控字段。
 
 共同`status_v1`顶层含整数`schema_version=1`、`generated_at`、`source_list`、`stations`、`dispatch`、`floor`。站点定义只取根[PIPELINE](../PIPELINE.md)，从同一原字节派生清单并携commit/hash。每站至少含`station_id,station_name,line,color,color_kind,owner,last_evidence_at,evidence_ref,blocker,next_action,stale_after_minutes,activity`；`line=生产/管理`、`color=green/yellow/red/gray`、`color_kind=tech/econ`、`activity=running/idle/unknown`；时间UTC/Z，无证时证据时刻/引用为null，无阻塞为空。各源记source_id/source_at/ref，原指令记已发/ACK/执行，一楼仍原五项0/1及回执。它是观测合同，不适用禁止null的签名manifest子集；其签名读请求仍用下述严格子集。
 
@@ -95,7 +95,7 @@ B页面消费现有JSONL、Hub投影和Main固定Git索引，每60秒增量、�
 
 四项分别验：工蜂≥3真实研究及无提示后继；可信TLS首TEST包VERIFIED；实际收到类的隔离Freqtrade运行、两轮完整模拟开平、有效挂撤、重复不重开及故障停新开仓；停止上传≥60分钟时行情/模拟/仓位管理继续，恢复不重复。第五项是Owner自控系统真钱测试，未跑仍未验，不阻四技术项后的能力扩展。固定纸面组件与七跳测试不代实际策略消费者。
 
-中枢初始保留上限32包、压缩原件64MB、盘可用至少512MiB（另计SQLite/WAL峰值），满则拒新包并告警，不删唯一原件；同包回执仍幂等。这是Hub留存护栏，不是D研究产量帽。清理须有原件与消费者证据。
+中枢初始保留上限32包、压缩原件64MB、盘可用至少512MiB（另计SQLite/WAL峰值），满则拒新包并告警，不删唯一原件；同包回执仍幂等。这是Hub留存护栏，不是Mini研究产量上限。清理须有原件与消费者证据。
 
 R40历史处置包括两件REJECTED及后续固定保管范围；原回证、原裁决和恢复副本保持，不能将早期两个对象的范围误作现役全部能力。32指活动可加载整包，累计身份另计。R41源码增加有界自动退驻留候选：所有历史run、selected、在途、消费者/恢复依赖、经济及未知对象保护；只处理无依赖的VERIFIED TEST载荷。必须先证明读者可从核签归档恢复，全部selection写者与原consumer共用排他事务并核固定源码清单，才能启用；未采用或保护集满则背压新整包。先原件耐久保全并hash回读，再原子记账、置空载荷，身份/裁决/幂等回执/events不改。完整包与恢复/未提交副本计64,000,000B留存帽；轻量结果另账，DB/索引/WAL/备份按已采用容量策略计物理峰值，不以逻辑留存下降冒充磁盘回收。恢复至少14完整日，届期不自动删；ROUND_CLOSED不代完整run终结。实际部署/采用只据固定02与原回证。
 
@@ -118,7 +118,7 @@ R40历史处置包括两件REJECTED及后续固定保管范围；原回证、原
 
 R36自主供给验收：扫描batch只证取件；程序须依已试集/评价/数据版本生成并先冻结下一小批，跨两次队列耗尽、两次自然触发和一次在途恢复才签自动续研。上传失败只退避上传；有证等待列起点/解除条件/下检。历史通过与当前健康分列，旧VERIFIED不覆盖撤销或未解除故障。Core Git/现场采用/后效分证，必要源码未实收不签移交。
 
-## 工程源码交件候选（未在现役 API 挂载）
+## 工程源码交件合同（历史采用与现役开关分证）
 
 `engineering_inventory_v1` 和 `engineering_source_v1` 复用原已登记 producer
 公钥与原 APIRouter，只提供有界工程收件组件，不改变四类业务合同。
@@ -137,7 +137,7 @@ Main 核真实清单后在本地冻结 exact 文件政策，才可构造 Source 
 到帽拒新件，不删除未知原件。完整收件与代码审查、Git 基线、发布、
 B 现场采用各自验收。原router为显式启用；R40已有真实清单、源码核收及
 固定Core采用回证，沿固定02追溯，不再标成从未挂载。新inventory仍只待审，
-不会自动扩大旧政策，未到的新源码或采用不得沿用旧回执冒签。
+不会自动扩大旧政策，未到的新源码或采用不得沿用旧回执冒签；当前挂载与可用范围须核实际工厂开关和受控回执。
 
 
 ### R40 原生模拟结果回流差额
