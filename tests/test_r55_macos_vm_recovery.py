@@ -1,0 +1,108 @@
+"""Host failure transitions on synthetic files; no Docker, VM or key access."""
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+SOURCE=Path(__file__).resolve().parents[1]/'producer/macos_resident_host.py'
+spec=importlib.util.spec_from_file_location('fixed_macos_host',SOURCE)
+H=importlib.util.module_from_spec(spec);spec.loader.exec_module(H)
+
+
+class Recovery(unittest.TestCase):
+ def fixture(self,failures=0):
+  temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);root=Path(temp.name)
+  (root/'profile').write_bytes(b'inert-profile');(root/'disk').write_bytes(b'inert-existing-disk')
+  (root/'runtime-state').mkdir()
+  (root/'runtime-state/HOST_STATE.json').write_text(json.dumps({'state':'ATTACH_EXISTING','failures':failures}))
+  cid='a'*64
+  (root/'ADOPTED_CONTAINER.json').write_text(json.dumps({'container_id':cid,'creation_commands_sha256':'b'*64}))
+  dependency={'volume':'qf-r55-h9-config-basis-4ea51873-r1','filename':'qfthin_bt.json','bytes':1097,
+   'sha256':'4ea51873fb0939932db83742b01611d197317d85d8448506aa0547debe1b36c7'}
+  c={'docker':'/inert/docker','colima':'/inert/colima','container_name':'inert-fixed-container',
+   'colima_profile_path':str(root/'profile'),'colima_profile_sha256':H.sha(b'inert-profile'),
+   'existing_lima_disk':str(root/'disk'),'creation_commands_sha256':'b'*64,
+   'mount_contract':{'/qf/runtime':['inert-source',False]},'mount_subpaths':{'/qf/runtime':'runtime'},
+   'guest_env':{'QF_INERT':'fixed'},'config_dependency':dependency,'restart_backoff_seconds':[60,120,300]}
+  v={'Id':cid,'Name':'/inert-fixed-container','Image':H.IMAGE,
+   'State':{'Running':True,'Status':'running','Paused':False,'Restarting':False,'Dead':False},
+   'Config':{'User':'1000:1000','Entrypoint':['/usr/local/bin/python3.14'],'Cmd':H.NODE_ARGV,'Env':['QF_INERT=fixed']},
+   'Mounts':[{'Destination':'/qf/runtime','Name':'inert-source','RW':False}],
+   'HostConfig':{'NetworkMode':'bridge','ReadonlyRootfs':True,'Privileged':False,'CapDrop':['ALL'],
+    'CapAdd':[],'RestartPolicy':{'Name':'no','MaximumRetryCount':0},'Memory':4*1024**3,
+    'NanoCpus':2_000_000_000,'PidsLimit':128,
+    'Mounts':[{'Target':'/qf/runtime','VolumeOptions':{'Subpath':'runtime'}}]}}
+  return root,c,v
+
+ def transition(self,status,failures=0):
+  root,c,v=self.fixture(failures);inspections=[];calls=[]
+  def call(argv,**kwargs):
+   calls.append(argv)
+   if argv[0]=='/inert/colima':return status
+   if argv[3]=='info':return subprocess.CompletedProcess(argv,0,b'29.0\n',b'')
+   if argv[3]=='inspect':
+    inspections.append(True)
+    return subprocess.CompletedProcess(argv,0,json.dumps([v]).encode(),b'') if len(inspections)==1 else subprocess.CompletedProcess(argv,1,b'',b'daemon unavailable')
+   if argv[3]=='run':return subprocess.CompletedProcess(argv,0,b'FIXED_PUBLIC_CONFIG_VERIFIED\n',b'')
+   self.fail('Unexpected operation: '+repr(argv))
+  child=SimpleNamespace(poll=lambda:255,returncode=255)
+  with patch.object(H,'HERE',root),patch.object(H,'cfg',return_value=c),patch.object(H.subprocess,'run',side_effect=call),patch.object(H.subprocess,'Popen',return_value=child) as popen:
+   result=H.run('inert-config-pin')
+   self.assertEqual(popen.call_count,1)
+   self.assertEqual(popen.call_args.args[0],['/inert/docker','--context','colima-quant-fabric','wait',v['Id']])
+  self.assertEqual((root/'disk').read_bytes(),b'inert-existing-disk')
+  self.assertFalse(any(a[0]=='/inert/colima' and a[1]=='start' for a in calls))
+  return result,json.loads((root/'runtime-state/HOST_STATE.json').read_bytes())
+
+ def test_known_stopped_vm_leaves_one_finite_launchd_retry_without_second_child(self):
+  result,state=self.transition(subprocess.CompletedProcess([],1,b'',b'colima [profile=quant-fabric] is not running'))
+  self.assertEqual(result,1);self.assertEqual(state['failures'],1)
+  self.assertEqual(state['state'],'BOUNDED_RESTART_PENDING')
+  self.assertEqual(state['reason'],'known_Colima_stopped_existing_disk_recovery')
+  self.assertGreater(state['next_start_epoch'],state['at_epoch'])
+
+ def test_docker_failure_while_vm_running_stays_inspect_hold(self):
+  result,state=self.transition(subprocess.CompletedProcess([],0,b'running',b''))
+  self.assertEqual(result,0);self.assertEqual(state['state'],'HOLD_INSPECT_NO_RESTART')
+  self.assertEqual(state['reason'],'post_client_exit_container_unknown')
+
+ def test_other_profile_or_unknown_status_never_unlocks_restart(self):
+  for stderr in (b'colima [profile=other] is not running',b'permission denied',b''):
+   result,state=self.transition(subprocess.CompletedProcess([],1,b'',stderr))
+   self.assertEqual(result,0);self.assertEqual(state['state'],'HOLD_INSPECT_NO_RESTART')
+
+ def test_three_used_retries_end_in_hold(self):
+  result,state=self.transition(subprocess.CompletedProcess([],1,b'',b'colima [profile=quant-fabric] is not running'),3)
+  self.assertEqual(result,0);self.assertEqual(state['failures'],4)
+  self.assertEqual(state['state'],'HOLD_INSPECT_NO_RESTART')
+  self.assertTrue(state['reason'].endswith(':restart_budget_exhausted'))
+
+ def test_directory_failure_is_exposed_after_replace_without_false_success(self):
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t)/'HOST_STATE.json';p.write_text('{"old":true}\n')
+   with patch.object(H,'sync_directory',side_effect=OSError('inert-directory-fsync-failure')):
+    with self.assertRaisesRegex(OSError,'directory-fsync'):H.atomic(p,{'state':'BOUNDED_RESTART_PENDING'})
+   self.assertEqual(json.loads(p.read_bytes())['state'],'BOUNDED_RESTART_PENDING')
+   self.assertFalse(p.with_suffix('.tmp').exists())
+
+ def test_existing_temporary_original_is_preserved_and_not_adopted(self):
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t)/'HOST_STATE.json';p.write_bytes(b'original\n');tmp=p.with_suffix('.tmp');tmp.write_bytes(b'unconfirmed\n')
+   with self.assertRaises(FileExistsError):H.atomic(p,{'new':True})
+   self.assertEqual(p.read_bytes(),b'original\n');self.assertEqual(tmp.read_bytes(),b'unconfirmed\n')
+
+ def test_real_file_and_directory_barriers_on_local_filesystem(self):
+  with tempfile.TemporaryDirectory() as t:
+   p=Path(t)/'HOST_STATE.json'
+   with patch.object(H.os,'fsync',wraps=os.fsync) as sync:H.atomic(p,{'state':'ATTACH_EXISTING'})
+   self.assertEqual(sync.call_count,2);self.assertEqual(json.loads(p.read_bytes())['state'],'ATTACH_EXISTING')
+   self.assertEqual(p.stat().st_mode&0o777,0o600)
+
+
+if __name__=='__main__':unittest.main()

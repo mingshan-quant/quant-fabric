@@ -1,0 +1,143 @@
+"""Fixed user LaunchAgent monitor for prepared TEST research/light-upload only."""
+from pathlib import Path
+import argparse,fcntl,hashlib,json,os,re,signal,stat,subprocess,sys,time
+HERE=Path(__file__).resolve().parent
+CONFIG=HERE/'RESIDENT_FIXED.json'
+IMAGE='sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c'
+MANIFEST='acdd684a8fbdbe4691e5b5f6f95aa6224573b3f75433e14bf0e7c78d130cc0c0'
+NODE_ARGV=['-I','-B','-X','pycache_prefix=/qf/runtime/tmp/fresh-pycache','/qf/runtime/producer/node_runtime_v1.py','--inside-native-resident','--root','/qf/runtime','--ca-file','/qf/engineering/public/worker-ca.pem']
+def need(ok,msg):
+ if not ok:raise ValueError(msg)
+def sha(raw):return hashlib.sha256(raw).hexdigest()
+def wire(x):return(json.dumps(x,sort_keys=True,separators=(',',':'))+'\n').encode()
+def sync_directory(p):
+ fd=os.open(p,os.O_RDONLY|os.O_DIRECTORY)
+ try:os.fsync(fd)
+ finally:os.close(fd)
+def atomic(p,x):
+ p=Path(p);t=p.with_suffix('.tmp');created=False
+ try:
+  fd=os.open(t,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600);created=True
+  with os.fdopen(fd,'wb')as f:
+   os.fchmod(f.fileno(),0o600);f.write(wire(x));f.flush();os.fsync(f.fileno())
+  os.replace(t,p);sync_directory(p.parent)
+ finally:
+  if created and t.exists():t.unlink()
+def vm_is_known_stopped(c):
+ try:status=subprocess.run([c['colima'],'status','--profile','quant-fabric'],capture_output=True,timeout=20)
+ except (OSError,subprocess.TimeoutExpired):return False
+ return status.returncode!=0 and b'colima [profile=quant-fabric] is not running'in status.stderr
+def cfg(pin):
+ raw=CONFIG.read_bytes();need(sha(raw)==pin,'fixed_config_changed');c=json.loads(raw)
+ need(c['mode']=='TEST'and c['live']is False and c['source_commit']=='088c3fbae6d3d76c9fdcec5fde1c5a77cbdaffd8'and c['source_manifest_sha256']==MANIFEST,'fixed_TEST_source')
+ need(c['container_name']=='qf-r55-native-mr1-088c3fba-r1'and c['label']=='com.quant-fabric.research01','single_original_label')
+ need(sha(Path(__file__).read_bytes())==c['host_tool_sha256'],'fixed_Host_tool')
+ return c
+
+def run(pin):
+ c=cfg(pin);state_dir=HERE/'runtime-state';state_dir.mkdir(mode=0o700,exist_ok=True);sync_directory(HERE);statefile=state_dir/'HOST_STATE.json'
+ with(state_dir/'HOST.lock').open('a+b')as lock:
+  fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+  state=json.loads(statefile.read_bytes())if statefile.exists()else{'failures':0,'state':'NOT_STARTED'}
+  def hold(reason):state.update(state='HOLD_INSPECT_NO_RESTART',reason=reason,at_epoch=time.time());atomic(statefile,state);return 0
+  def retry(reason):
+   count=state.get('failures',0)+1;state.update(failures=count,reason=reason,at_epoch=time.time())
+   if count>len(c['restart_backoff_seconds']):return hold(reason+':restart_budget_exhausted')
+   state.update(state='BOUNDED_RESTART_PENDING',next_start_epoch=time.time()+c['restart_backoff_seconds'][count-1]);atomic(statefile,state);return 1
+  if state.get('state')=='HOLD_INSPECT_NO_RESTART':print('HOST_HOLD_INSPECT_REQUIRED');return 0
+  stop=[False]
+  for sig in(signal.SIGTERM,signal.SIGINT):signal.signal(sig,lambda *_:stop.__setitem__(0,True))
+  # This is finite lifecycle backoff, never an engineering/LLM polling task.
+  while time.time()<state.get('next_start_epoch',0):
+   if stop[0]:return 0
+   time.sleep(min(1,max(0,state['next_start_epoch']-time.time())))
+  docker=[c['docker'],'--context','colima-quant-fabric']
+  def call(args,timeout=30):return subprocess.run([*docker,*args],capture_output=True,timeout=timeout)
+  def inspect(cid):
+   r=call(['inspect',cid]);need(r.returncode==0,'Docker_inspect_unknown');value=json.loads(r.stdout);need(len(value)==1,'Docker_inspect_shape');return value[0]
+  # Reuse only the existing VM. A missing profile/disk is HOLD, never VM creation.
+  profile=Path(c['colima_profile_path']);disk=Path(c['existing_lima_disk'])
+  if not(profile.is_file()and not profile.is_symlink()and sha(profile.read_bytes())==c['colima_profile_sha256']and disk.is_file()and disk.stat().st_size>0):return hold('existing_Colima_profile_or_disk_changed')
+  try:
+   healthy=call(['info','--format','{{.ServerVersion}}'],timeout=20)
+   if healthy.returncode:
+    status=subprocess.run([c['colima'],'status','--profile','quant-fabric'],capture_output=True,timeout=20)
+    if status.returncode==0:return retry('VM_running_but_Docker_unavailable_no_second_start')
+    if b'is not running'not in status.stderr:return hold('Colima_state_unknown_no_start')
+    state.update(state='EXISTING_COLIMA_START_REQUESTED',at_epoch=time.time());atomic(statefile,state)
+    r=subprocess.run([c['colima'],'start','--profile','quant-fabric','--activate=false','--save-config=false'],capture_output=True,timeout=180)
+    (state_dir/'colima-last.stdout').write_bytes(r.stdout);(state_dir/'colima-last.stderr').write_bytes(r.stderr)
+    if call(['info','--format','{{.ServerVersion}}'],timeout=20).returncode:return retry('known_Colima_CLI_exited_Docker_not_ready')
+  except subprocess.TimeoutExpired:return hold('Colima_or_Docker_timeout_unknown_inspect_no_restart')
+  try:
+   adopted=json.loads((HERE/'ADOPTED_CONTAINER.json').read_bytes());cid=adopted['container_id'];need(re.fullmatch('[0-9a-f]{64}',cid)and adopted['creation_commands_sha256']==c['creation_commands_sha256'],'Main_adopted_container_required')
+   value=inspect(cid);need(value['Name']=='/'+c['container_name']and value['Image']==IMAGE,'fixed_container_identity')
+   h=value['HostConfig'];need(value['Config']['User']=='1000:1000'and value['Config']['Entrypoint']==['/usr/local/bin/python3.14']and value['Config']['Cmd']==NODE_ARGV,'fixed_container_command')
+   need(h['NetworkMode']=='bridge'and h['ReadonlyRootfs']is True and h['Privileged']is False and h['CapDrop']==['ALL']and not h['CapAdd']and h['RestartPolicy']=={'Name':'no','MaximumRetryCount':0}and h['Memory']==4*1024**3 and h['NanoCpus']==2_000_000_000 and h['PidsLimit']==128,'fixed_container_limits')
+   actual={x['Destination']:(x.get('Name'),x['RW'])for x in value['Mounts']};need(actual=={k:tuple(v)for k,v in c['mount_contract'].items()},'fixed_named_mounts')
+   expected_sub=c['mount_subpaths'];actual_sub={x['Target']:x.get('VolumeOptions',{}).get('Subpath','')for x in h['Mounts']};need(actual_sub==expected_sub,'fixed_volume_subpaths')
+   env=dict(x.split('=',1)for x in value['Config']['Env']);need({k:v for k,v in env.items()if k.startswith('QF_')}=={k:v for k,v in c['guest_env'].items()if k.startswith('QF_')},'fixed_guest_env')
+  except (ValueError,KeyError,OSError,subprocess.TimeoutExpired):return hold('container_or_Main_adoption_unknown')
+  dependency=c['config_dependency']
+  need(dependency=={'volume':'qf-r55-h9-config-basis-4ea51873-r1','filename':'qfthin_bt.json','bytes':1097,'sha256':'4ea51873fb0939932db83742b01611d197317d85d8448506aa0547debe1b36c7'},'fixed_public_config_dependency')
+  probe="from pathlib import Path;import hashlib,json;d=Path('/qf/config');p=d/'qfthin_bt.json';b=p.read_bytes();v=json.loads(b);ok=set(x.name for x in d.iterdir())=={'qfthin_bt.json'} and not p.is_symlink() and p.stat().st_nlink==1 and len(b)==1097 and hashlib.sha256(b).hexdigest()=='4ea51873fb0939932db83742b01611d197317d85d8448506aa0547debe1b36c7' and v['stake_amount']==200 and v['dry_run']is True;print('FIXED_PUBLIC_CONFIG_VERIFIED'if ok else'REJECTED');raise SystemExit(0 if ok else1)"
+  probe=probe.replace('else1','else 1')
+  name=c['container_name']+'-cfg-'+str(state.get('generation',0)+1)
+  try:
+   check=call(['run','--rm','--name',name,'--pull','never','--platform','linux/arm64','--network','none','--read-only','--user','1000:1000','--cap-drop','ALL','--security-opt','no-new-privileges','--memory','64m','--cpus','0.25','--pids-limit','16','--mount','type=volume,src='+dependency['volume']+',dst=/qf/config,readonly','--entrypoint','/usr/local/bin/python3.14',IMAGE,'-I','-B','-c',probe],timeout=20)
+  except subprocess.TimeoutExpired:return hold('public_config_probe_unknown_no_restart')
+  (state_dir/'CONFIG_DEPENDENCY_LAST.stdout').write_bytes(check.stdout);(state_dir/'CONFIG_DEPENDENCY_LAST.stderr').write_bytes(check.stderr)
+  if check.returncode!=0 or check.stdout.strip()!=b'FIXED_PUBLIC_CONFIG_VERIFIED':return hold('public_config_dependency_changed_no_key_read')
+  (state_dir/'LAST_CONTAINER_STATE.json').write_bytes(wire(value['State']))
+  if value['State'].get('Paused')or value['State'].get('Restarting')or value['State'].get('Dead'):return hold('container_transition_inspect_required')
+  if stop[0]:return 0
+  generation=state.get('generation',0)+1;state.update(generation=generation,container_id=cid,state='ATTACH_EXISTING'if value['State']['Running']else'START_SAME_PREPARED_CONTAINER',at_epoch=time.time());atomic(statefile,state)
+  outpath=state_dir/('generation-%04d.stdout'%generation);errpath=state_dir/('generation-%04d.stderr'%generation)
+  with outpath.open('xb')as out,errpath.open('xb')as err:
+   outpath.chmod(0o600);errpath.chmod(0o600)
+   if value['State']['Running']:
+    # The original RAM signer/process is still alive. Never start or refeed it.
+    proc=subprocess.Popen([*docker,'wait',cid],stdin=subprocess.DEVNULL,stdout=out,stderr=err,start_new_session=True)
+   else:
+    if value['State']['Status']not in('created','exited'):return hold('container_state_not_restartable')
+    key=Path(c['host_key_path'])
+    try:
+     fd=os.open(str(key),os.O_RDONLY|os.O_NOFOLLOW)
+     try:
+      info=os.fstat(fd);need(stat.S_ISREG(info.st_mode)and info.st_uid==os.getuid()and stat.S_IMODE(info.st_mode)==0o600 and info.st_nlink==1 and 0<info.st_size<=8192,'Host_private_key_scope')
+      pem=bytearray(os.read(fd,8193));need(0<len(pem)<=8192,'Host_private_key_bound')
+     finally:os.close(fd)
+     try:
+      proc=subprocess.Popen([*docker,'start','--attach','--interactive',cid],stdin=subprocess.PIPE,stdout=out,stderr=err,start_new_session=True)
+      proc.stdin.write(pem);proc.stdin.flush();proc.stdin.close()
+     finally:
+      for number in range(len(pem)):pem[number]=0
+    except (OSError,ValueError):return hold('Host_RAM_key_or_start_unknown_inspect')
+   while proc.poll()is None:
+    if stop[0]:
+     # Only stop this Host monitor. The existing business container is not killed.
+     state.update(state='HOST_MONITOR_DETACHED_BUSINESS_STATE_UNKNOWN',at_epoch=time.time());atomic(statefile,state);return 0
+    if max(outpath.stat().st_size,errpath.stat().st_size)>16_000_000:return hold('Host_log_bound_inspect_business_still_may_run')
+    time.sleep(1)
+  try:observed=inspect(cid)['State']
+  except (ValueError,OSError,subprocess.TimeoutExpired):
+   # A stopped, previously verified VM is recoverable through the existing
+   # finite launchd backoff. Uncertain Docker/VM states still require inspect.
+   if vm_is_known_stopped(c):return retry('known_Colima_stopped_existing_disk_recovery')
+   return hold('post_client_exit_container_unknown')
+  (state_dir/'LAST_CONTAINER_STATE.json').write_bytes(wire(observed))
+  if observed['Running']:return retry('Docker_client_detached_existing_business_running')
+  if observed['Status']!='exited':return hold('post_client_exit_transition_unknown')
+  if observed['ExitCode']==0:
+   state.update(state='CONTAINER_EXITED_ZERO_BUSINESS_READBACK_REQUIRED',at_epoch=time.time());atomic(statefile,state);return 0
+  return retry('known_container_exit_'+str(observed['ExitCode'])+'_original_loop_recovery_required')
+
+def main():
+ a=argparse.ArgumentParser();a.add_argument('action',choices=('verify','run'));a.add_argument('--config-sha256',required=True);v=a.parse_args()
+ if v.action=='verify':
+  c=cfg(v.config_sha256);print(json.dumps({'state':'FIXED_HOST_CANDIDATE_VERIFIED_NO_DOCKER_WRITE','source_manifest':MANIFEST,'container_name':c['container_name'],'full_feedback_ACK':False}));return 0
+ try:return run(v.config_sha256)
+ except (ValueError,KeyError,OSError,subprocess.TimeoutExpired):
+  # Refusal/unknown is a successful supervisor exit so launchd cannot loop it.
+  print('HOST_REFUSAL_OR_UNKNOWN_INSPECT_REQUIRED');return 0
+if __name__=='__main__':raise SystemExit(main())
