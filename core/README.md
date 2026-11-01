@@ -1,6 +1,8 @@
 # R51平台无关源码布局候选
 
-本次仅迁出源码路径并分离Windows启动适配；未部署、未切换producer。ARM64 L0运行时配置与R51离线反馈协议尚待实现及现场验证，原有拒绝路径保留。Mini安装清单和本版三件工件均不包含Windows启动脚本。本版仅用于mac-mini隔离初装与源码前像核对，不是旧Windows整体升级；清单缺席成员保持原状，不能据此删除Windows现场启动件。adapters/windows三件仅保全原字节，不触发现有任务采用。
+共享研究算法、任务状态和看板逻辑放在`core/producer`、`core/runner`、`core/dashboard`；节点路径与启动方式沿[节点配置](../producer/node_runtime_v1.py)。Mini生产发布只装固定清单中的Core、macOS适配和合同，不含Windows启动脚本或旧Worker执行工具。
+
+源码、固定发布、安装、实际加载及业务后效分别取证，现役绑定见[发布索引](../docs/RELEASES/index.json)，续接沿[AGENTS](../AGENTS.md)与根[SOP](../SOP.md)。旧平台家族按实际消费者成组退役；保原研究账、身份、去重与反馈血缘，历史源码从Git固定版本恢复，不从归档启动旧程序。本文不再以迁移初装状态要求保留Windows启动件。
 
 使用原有producer_core_v1.zip、cost_runtime_v1.zip、l0_runtime_component_v1.zip。Core独占loop/runner，成本包拥有application四模块及input_versions/result_delivery，第三包拥有continuing_plan/continuing_l0/pair_context/l0_pair_selector/l0_downstream_selector/l0_run_files及原cost_quote_units_v2依赖。变更的两个selector均随第三包交付，以A0 Git原字节为CAS前像；这些前像不是Windows现场实测。三包同一精确Git commit、每包≤50000B。旧be88工件身份保留，本版禁止回退旧Core冒新source。
 
