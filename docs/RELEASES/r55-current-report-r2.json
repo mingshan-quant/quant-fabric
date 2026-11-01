@@ -1,0 +1,82 @@
+{
+  "entrypoint": [
+    "python3 tools/r55_current_report_assemble.py --captured <five-original-dir> --entry-shim <original-shim.py> --out <new-private-dir>"
+  ],
+  "external_dependency_state": "EXTERNAL_PINNED_ORIGINAL",
+  "external_entry_shim": {
+    "bytes": 7934,
+    "sha256": "382de1421aa0ba703ebb52328d79d6232863e6c67816918ef7e0b7eba5820efe"
+  },
+  "external_five": {
+    "operating_report.py": {
+      "bytes": 158730,
+      "sha256": "63da6bde140e1b88446820ff4a2637ceecbe8738ed1fef5e6629f3bd5b709973"
+    },
+    "reporting_dimensions.py": {
+      "bytes": 42065,
+      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4"
+    },
+    "reporting_evidence.py": {
+      "bytes": 48079,
+      "sha256": "2cab89bf7e3736ce0d05d666e52481f86debe8cd280ee3f5e305320f16a5b305"
+    },
+    "reporting_front.py": {
+      "bytes": 18522,
+      "sha256": "b15cd1b7dc4b9fa22505e79f63c1033b9611ee6058192ef080d9815f6392df6b"
+    },
+    "reporting_snapshot.py": {
+      "bytes": 150803,
+      "sha256": "d7b9f4a7c5e1d6a225596a949a5048c18f9cafb1ab634bf46667176e3fce2220"
+    }
+  },
+  "external_spec_id": "bb9a84f64288c60f82354e05d1f5a0c3357fde29bd9bf6cd089616d3086e1a34",
+  "git_inputs": {
+    "addon": {
+      "path": "tools/report_sources/r55_current_snapshot.Source.py",
+      "pin": {
+        "bytes": 16296,
+        "sha256": "83156dbcef24df5564226b5414215b8cc9d2990b6534c0f6dff953541618f8c8"
+      },
+      "scope": "Fixed construction fragment; inherited R44 and capacity reader namespace. Do not import standalone or install as a service."
+    },
+    "capacity_reader": {
+      "path": "executor/reporting_intake_v1.py",
+      "pin": {
+        "bytes": 45243,
+        "sha256": "ef87c2e2a67248771fc878d7ab8b2ba1ef7fecd78ba6ef05dac3604d60720166"
+      }
+    }
+  },
+  "limits": {
+    "descriptor": "Existing R2 descriptor static template is not generated here. Field lock dev/inode and active/entry must be freshly inspected under original entry.lock; never replace lock.",
+    "field_dependency": "Main must independently retain/read-back original five sources and shim in controlled evidence storage; this file is neither a backup nor field adoption.",
+    "rebuild": "Clean clone requires all six exact external physical originals; old runtime/hub snapshots cannot replace them. No existing Git expansion from those snapshots is claimed.",
+    "source_delta": "R2 current actor/per-identity result counts, exact adopted policy, feedback ACK scope, loaded engine/process binding and gate freshness. No funding authority.",
+    "tests": "Identical fixed output bytes reuse R2 collector tests and cold closure proof; new tests cover construction, not current live data."
+  },
+  "outputs": {
+    "active": {
+      "bytes": 160,
+      "sha256": "ff1e12da8d3abc7220085a40cff13b764fa693cf2568fd3f2211ebfb95b17c28"
+    },
+    "entry": {
+      "bytes": 7934,
+      "sha256": "9661504b2a96371fafa62ba727c5abd084e0e735d4de5562447678f74787cdb6"
+    },
+    "snapshot": {
+      "bytes": 174364,
+      "sha256": "22cb8ee69f3c59b09069c837992d79ed67c90c3d5643e8fb0fcff1239c01061a"
+    },
+    "spec": {
+      "bytes": 1683,
+      "sha256": "9cd54566f871f606c9909f876e92277766efff64162c2c0a1d44b8762161923c"
+    }
+  },
+  "schema": "qf.fixed-current-report-release.v1",
+  "state": "FIXED_SOURCE_RECIPE_NOT_FIELD_ADOPTION",
+  "unchanged": {
+    "historical_20261102_0700_daily": "Never overwrite or regenerate; explicit TEST then next natural job only.",
+    "job_id": "fa3182fe5911",
+    "provider_sender_and_four_original_files": true
+  }
+}
