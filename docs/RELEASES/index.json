@@ -36,6 +36,17 @@
       "release": "r55-hub-native-boot-recovery-20261101-r1",
       "role": "Hub persistent native supervision; same execution child",
       "source_commit": "e02a38a2d7df9bbdf05fc43f62b6ae1ed601e0d1"
+    },
+    {
+      "adoption_event": "https://github.com/aba415319ming/quant-fabric/releases/download/r55-mini-host-durable-recovery-20261101-r1/FIELD_ADOPTION_POINTER.json",
+      "adoption_ledger_revision": null,
+      "adoption_observed_at": "2026-11-01T14:58:25.342699+00:00",
+      "book_and_fixed02_sync": "PENDING_PLATFORM_TOOL_CAPABILITY",
+      "guest_source_commit_unchanged": "088c3fbae6d3d76c9fdcec5fde1c5a77cbdaffd8",
+      "latest_engineering_pointer": "FIELD_ADOPTION_POINTER.json",
+      "release": "r55-mini-host-durable-recovery-20261101-r1",
+      "role": "Mini macOS Host lifecycle; same research guest",
+      "source_commit": "d80735e8b867650c3ab46d74ddf351e12a302822"
     }
   ],
   "schema": "qf.release-source-index.v1",
