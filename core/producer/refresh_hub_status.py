@@ -445,8 +445,9 @@ def _native_package_frozen_plan(root,row,result,param):
     if S.digest(raw)!=ref.get('sha256'):raise ValueError('native_h9_package_frozen_changed')
     frozen=json.loads(raw,object_pairs_hook=P._unique_pairs);plan=frozen.get('native_h9_plan',{})
     identity=frozen.get('identity');economic=plan.get('identity');binding=result.get('input_binding',{})
-    markers={'native_h9_arm':'breakout_none','param_id':'BO1','strategy_class':'QFThinBO1',
-             'analysis_config_policy':'FT10_DIAGNOSTIC_NO_AVAILABLE_CAPITAL_V1'}
+    from analysis_gate_v1 import native_h9_arm_fields
+    markers=native_h9_arm_fields(param)
+    reserved={'native_h9_arm','param_id','strategy_class','analysis_config_policy'}
     if (type(identity)is not dict or type(economic)is not dict or type(binding)is not dict
             or frozen.get('schema')!='qf.native.h9.frozen-input.v1'
             or frozen.get('version')!=version or S.digest(identity)!=version
@@ -460,8 +461,8 @@ def _native_package_frozen_plan(root,row,result,param):
                    for k in ('input_version','native_h9_version','config_sha256','evaluation_sha256'))
             or economic.get('data_sha256')!=binding.get('data_sha256')
             or result.get('strategy_class')!='QFThin'+param
-            or param=='BO1'and any(d.get(k)!=v for d in (identity,economic)for k,v in markers.items())
-            or param=='P1'and any(k in d for d in (identity,economic)for k in markers)):
+            or param!='P1'and any(d.get(k)!=v for d in (identity,economic)for k,v in markers.items())
+            or param=='P1'and any(k in d for d in (identity,economic)for k in reserved)):
         raise ValueError('native_h9_package_frozen_parameter_identity')
     source=plan.get('strategy_source')
     if (type(source)is not str or not 0<len(source.encode())<=S.MAX_STATE
@@ -481,7 +482,7 @@ def _native_package_rows(root):
     for path in paths:
         row=S.load(path)
         if row.get('kind')!='NATIVE_H9_FULL_TEST_PACKAGE':continue
-        package=row.get('package_id','');match=re.fullmatch(r'research-01-item([1-9][0-9]{0,11})-(P1|BO1)-r55h9v1',package)
+        package=row.get('package_id','');match=re.fullmatch(r'research-01-item([1-9][0-9]{0,11})-(P1|BO1|MR1)-r55h9v1',package)
         if (path.is_symlink()or path.name!=package+'.queued' or match is None
                 or row.get('producer_id')!='research-01' or row.get('item')!=match[1]or row.get('param_id')!=match[2]
                 or any(type(row.get(k))is not str or not re.fullmatch('[0-9a-f]{64}',row[k])
@@ -612,7 +613,7 @@ def _native_h9_original_analysis_hold(root,job):
     import json
     import re
     if (not re.fullmatch(r'[1-9][0-9]{0,11}',str(job.get('item','')))
-            or job.get('param_id')not in ('P1','BO1')):
+            or job.get('param_id')not in ('P1','BO1','MR1')):
         raise ValueError('native_h9_package_job_scope')
     directory=Path(root)/'items'/job['item'];path=directory/'result.json'
     if path.is_symlink()or not path.is_file()or not 0<path.stat().st_size<=S.MAX_STATE:

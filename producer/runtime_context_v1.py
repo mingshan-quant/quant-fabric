@@ -536,17 +536,18 @@ NATIVE_H9_DATA = {
 def _native_h9_arm_fields(arm):
     # Default fields MUST remain absent: the original10050 input/plan/source
     # identity is not a new trial when this explicit second arm is installed.
-    if type(arm)is not str or arm not in ('trend_none','breakout_none'):
+    if type(arm)is not str or arm not in ('trend_none','breakout_none','mean_reversion_none'):
         raise ValueError('native_h9_arm_not_frozen')
-    if arm=='trend_none':return {}
-    return {'native_h9_arm':'breakout_none','param_id':'BO1','strategy_class':'QFThinBO1',
-            'analysis_config_policy':'FT10_DIAGNOSTIC_NO_AVAILABLE_CAPITAL_V1'}
+    from analysis_gate_v1 import native_h9_arm_fields
+    return native_h9_arm_fields({'trend_none':'P1','breakout_none':'BO1','mean_reversion_none':'MR1'}[arm])
 
 
 def _native_h9_strategy(arm):
     fields=_native_h9_arm_fields(arm)
     if not fields:
         return H.render_gated_strategy(S.render(H.frozen_row('trend'),'P1'),'trend',{'gate':'NONE'})
+    if arm=='mean_reversion_none':
+        return H.render_gated_strategy(S.render(H.frozen_row('mean_reversion'),'MR1'),'mean_reversion',{'gate':'NONE'})
     source=H.render_gated_strategy(S.render(H.frozen_row('breakout'),'BO1'),'breakout',{'gate':'NONE'})
     tree=ast.parse(source);classes=[n for n in tree.body if isinstance(n,ast.ClassDef)]
     if len(classes)!=1 or classes[0].name!='QFThinBO1':raise ValueError('native_h9_breakout_strategy_class')
