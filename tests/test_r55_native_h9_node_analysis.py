@@ -12,7 +12,7 @@ from unittest.mock import patch
 import zipfile
 
 REPO = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(REPO/'core/producer'), str(REPO/'producer'), str(REPO/'core/runner'), str(REPO)]
+sys.path[:0] = [str(REPO/'core/producer'), str(REPO/'producer'), str(REPO/'core/runner'), str(REPO), str(REPO/'tests')]
 import analysis_gate_v1 as Gate
 import historical_research_v1 as History
 import loop as Loop
@@ -415,7 +415,6 @@ class NativeH9CoreReceipt(unittest.TestCase):
 class NativeH9Plan(unittest.TestCase):
     """Inert full-interval input/queue fixtures; no engine or network execution."""
     def setUp(self):
-        sys.path.insert(0,str(REPO/'tests'))
         import test_r55_native_resident as Native
         self.fixture=Native.NativeFixture();self.fixture.setUp();self.addCleanup(self.fixture.doCleanups)
         self.root=self.fixture.root;R.bootstrap_native(self.root)

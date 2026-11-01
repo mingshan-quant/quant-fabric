@@ -107,6 +107,11 @@ class NativePackaging(unittest.TestCase):
                     P.package(self.root,'1','P1',signer=key)
         self.assertFalse((self.root/'packages').exists());self.assertEqual(self.signer.calls,0)
 
+    def test_missing_result_refuses_before_signing_or_package_creation(self):
+        with self.assertRaisesRegex(ValueError,'research_result_document_required'):
+            P.package(self.root,'99','P1',signer=self.signer)
+        self.assertEqual(self.signer.calls,0);self.assertFalse((self.root/'packages').exists())
+
     def test_insufficient_sample_or_unknown_analysis_never_signs(self):
         self.trade_count=29;self.prepare()
         with self.assertRaisesRegex(ValueError,'sample_insufficient'):

@@ -224,6 +224,7 @@ def encode(value):
 
 
 def _native_h9(result):
+    if type(result)is not dict:raise ValueError('research_result_document_required')
     return any(k in result for k in ('native_h9_profile','native_h9_version','native_h9_result_sha256'))
 
 
