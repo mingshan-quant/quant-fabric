@@ -559,26 +559,44 @@ class NativeH9PackageTransport(unittest.TestCase):
         self.fixture.now=datetime.now(timezone.utc);self.root=self.fixture.root
         self.signer=self.fixture.keys[F.NEW];self.mode='OK';self.get_mode='OK';self.sent=[];self.reads=[]
         self.item=self.root/'items/1';self.item.mkdir(parents=True)
-        original={'item':'1','param_id':'P1','native_h9_version':'b'*64,'native_h9_profile':Node.NATIVE_H9_PROFILE,
-                  'attempt_id':'a'*64,'research_status':'LOCAL_UNSIGNED_COMPLETE'}
+        self.param=getattr(self,'transport_param','P1');arm='breakout_none'if self.param=='BO1'else'trend_none'
+        strategy=R._native_h9_strategy(arm);markers=R._native_h9_arm_fields(arm)
+        input_identity={'profile':R.NATIVE_H9_PROFILE,'pair':'ETH/USDT:USDT','inert':'NOT_RESEARCH',**markers}
+        self.version=S.digest(input_identity)
+        plan_identity={'native_profile':R.NATIVE_H9_PROFILE,'data_sha256':{'inert':'c'*64},**markers}
+        plan_id=S.digest(plan_identity)
+        binding={'input_version':self.version,'native_h9_version':self.version,
+                 'config_sha256':'d'*64,'evaluation_sha256':'e'*64}
+        plan={'native_profile':R.NATIVE_H9_PROFILE,'native_h9_version':self.version,
+              'identity':plan_identity,'plan_id':plan_id,'continuing_plan_id':plan_id,'binding':binding,
+              'param_id':self.param,'strategy_source':strategy,'strategy_sha256':S.digest(strategy.encode())}
+        self.frozen_path=self.root/'freeze/native_h9_inputs'/self.version/'MANIFEST.json'
+        S.atomic(self.frozen_path,{'schema':'qf.native.h9.frozen-input.v1','version':self.version,
+                                 'identity':input_identity,'native_h9_plan':plan})
+        original={'item':'1','param_id':self.param,'native_h9_version':self.version,'native_h9_profile':Node.NATIVE_H9_PROFILE,
+                  'attempt_id':'a'*64,'research_status':'LOCAL_UNSIGNED_COMPLETE','strategy_class':'QFThin'+self.param,
+                  'local_plan_id':plan_id,'continuing_plan_id':plan_id,
+                  'input_binding':dict(binding,data_sha256=plan_identity['data_sha256'],strategy_sha256=plan['strategy_sha256']),
+                  'frozen_h9_manifest_ref':{'path':str(self.frozen_path.relative_to(self.root)),'sha256':S.file_hash(self.frozen_path)}}
         S.atomic(self.item/'result.json',original)
         S.atomic(self.root/'handoff/HANDOFF.json',{'producer_id':F.NEW,'public_key':F.NEW and self.signer.public_key().public_bytes(F.serialization.Encoding.Raw,F.serialization.PublicFormat.Raw).hex()})
         evidence={'data_interval':History.IS_RANGE,'data_sha256':{'inert':'c'*64},'freqtrade_version':'2026.10',
             'fee_basis':{},'funding_basis':{},'trade_count':31,'profit':0,'max_drawdown':0,'walk_forward':[],
             'double_cost':{},'lookahead':'PASS','recursive':'PASS','decision':'TEST',
-            'generated_at':self.fixture.now.isoformat(),'research_result_sha256':S.file_hash(self.item/'result.json')}
-        files={'strategy.py':b'class QFThinP1: pass\n','params.json':b'{}',
+            'generated_at':self.fixture.now.isoformat(),'research_result_sha256':S.file_hash(self.item/'result.json'),
+            'native_h9_version':self.version}
+        files={'strategy.py':strategy.encode(),'params.json':b'{}',
             'config_fragment.json':F.canonical({'pairs':['ETH/USDT:USDT'],'timeframe':'1h','trading_mode':'futures','margin_mode':'isolated','leverage_max':1}),
             'evidence.json':json.dumps(evidence).encode()}
         # The archive was signed over thirty minutes ago. Reconnection never
         # refreshes these immutable manifest fields or the underlying result.
         manifest={'schema_version':1,'producer_id':F.NEW,'package_version':'inert-h9',
-            'test':True,'strategy_class':'QFThinP1',
+            'test':True,'strategy_class':'QFThin'+self.param,
             'generated_at':(self.fixture.now-timedelta(minutes=31)).strftime('%Y-%m-%dT%H:%M:%SZ'),
             'expires_at':(self.fixture.now+timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%SZ'),
             'files':{n:{'bytes':len(v),'sha256':F.sha256(v)}for n,v in files.items()}}
         self.manifest=F.sign(manifest,self.signer);self.digest=F.sha256(F.canonical(manifest))
-        self.pid=F.NEW+'-item1-P1-r55h9v1';archive=self.root/'packages'/(self.pid+'.zip');archive.parent.mkdir()
+        self.pid=F.NEW+'-item1-'+self.param+'-r55h9v1';archive=self.root/'packages'/(self.pid+'.zip');archive.parent.mkdir()
         with zipfile.ZipFile(archive,'w')as z:
             for n,raw in files.items():z.writestr(n,raw)
             z.writestr('manifest.json',F.canonical(self.manifest))
@@ -586,7 +604,7 @@ class NativeH9PackageTransport(unittest.TestCase):
         S.atomic(self.path,{'schema_version':1,'package_id':self.pid,'zip':str(archive),
             'archive_sha256':S.digest(self.archive),'manifest_sha256':self.digest,'status':'QUEUED',
             'attempts':0,'next_attempt_epoch':0,'kind':'NATIVE_H9_FULL_TEST_PACKAGE','producer_id':F.NEW,
-            'item':'1','param_id':'P1','native_h9_version':'b'*64,
+            'item':'1','param_id':self.param,'native_h9_version':self.version,
             'native_h9_result_sha256':S.file_hash(self.item/'result.json'),'attempt_id':'a'*64})
         self.app=FastAPI();attach_routes(self.app,self.fixture.service);self.client=F.TestClient(self.app)
         import refresh_hub_status as Refresh
@@ -682,7 +700,7 @@ class NativeH9PackageTransport(unittest.TestCase):
         import pack_new as P,result_delivery as D
         original=S.load(self.item/'result.json')
         job={'item':'1','param_id':'P1','stage':'LOCAL_DEV_H9','status':'LOCAL_RESULT_READY',
-             'native_h9_version':'b'*64,'result_sha256':S.file_hash(self.item/'result.json')}
+             'native_h9_version':original['native_h9_version'],'result_sha256':S.file_hash(self.item/'result.json')}
         self.path.unlink()  # no full outbox was created for these wait cases
         for error,state in ((Gate.AnalysisEvidenceRequired('native_h9_analysis_not_passed'),'WAIT_H9_ANALYSIS_ORIGINALS'),
                             (ValueError('native_h9_sample_insufficient_no_execution_package'),'WAIT_H9_ECONOMIC_SAMPLE')):
@@ -712,6 +730,84 @@ class NativeH9PackageTransport(unittest.TestCase):
              patch.object(self.Refresh,'native_upload_h9_package',side_effect=lambda *a,**k:order.append('PACKAGE_POST')):
             self.Refresh.native_cycle(self.root,signer=self.signer,opener_factory=self.opener)
         self.assertEqual(order,['RESULT_GET','PACKAGE_GET','ACK','FEEDBACK_GET','DURABLE','ACK','LIGHT_POST','PACKAGE_POST'])
+
+
+class NativeBO1SharedUpload(unittest.TestCase):
+    """Finite BO1 shared reconcile/upload, not just package preparation.
+
+    Only synthetic fixture keys sign these inert ASGI inputs. No production
+    archive, real key, frozen research or remote service is modified.
+    """
+    transport_param='BO1'
+    setUp=NativeH9PackageTransport.setUp
+    opener=NativeH9PackageTransport.opener
+    open=NativeH9PackageTransport.open
+    due=NativeH9PackageTransport.due
+    count=NativeH9PackageTransport.count
+    upload=NativeH9PackageTransport.upload
+    reconcile=NativeH9PackageTransport.reconcile
+
+    test_bo1_real_signature_unique_receive=NativeH9PackageTransport.test_real_signature_unique_receive_and_confirmed_row_never_posts_again
+    test_bo1_unknown_receipt_get_precedes_same_archive_replay=NativeH9PackageTransport.test_thirty_minute_old_never_received_archive_replays_only_after_exact_signed_404
+    test_bo1_received_lost_reply_get_without_second_post=NativeH9PackageTransport.test_received_lost_reply_uses_exact_receipt_get_without_second_post
+    test_bo1_expired_absent_not_resigned=NativeH9PackageTransport.test_absent_expired_package_is_held_and_never_resigned_or_reposted
+    test_bo1_known_receipt_after_expiry=NativeH9PackageTransport.test_known_receipt_survives_admission_expiry_without_resigning
+    test_bo1_ambiguous_404_is_not_absence=NativeH9PackageTransport.test_ambiguous_404_and_wrong_post_receipt_hold_before_any_replay
+
+    def test_wrong_archive_strategy_class_rejects_before_signature_or_send(self):
+        archive=self.root/'packages'/(self.pid+'.zip')
+        with zipfile.ZipFile(archive)as z:parts={n:z.read(n)for n in z.namelist()}
+        manifest=json.loads(parts['manifest.json']);manifest['strategy_class']='QFThinP1'
+        unsigned={k:v for k,v in manifest.items()if k!='signature'}
+        parts['manifest.json']=self.F.canonical(manifest)
+        with zipfile.ZipFile(archive,'w')as z:
+            for n,raw in parts.items():z.writestr(n,raw)
+        row=S.load(self.path);row.update(archive_sha256=S.file_hash(archive),manifest_sha256=S.digest(self.F.canonical(unsigned)))
+        S.atomic(self.path,row)
+        with self.assertRaisesRegex(ValueError,'native_h9_package_manifest_identity'):
+            self.Refresh._native_package_rows(self.root)
+        self.assertEqual(self.upload()['state'],'PACKAGE_UPLOAD_REPAIR_REQUIRED')
+        self.assertFalse(self.reconcile()['complete']);self.assertEqual(self.sent,[]);self.assertEqual(self.reads,[])
+
+    def test_cross_row_param_result_class_and_frozen_markers_reject_before_http(self):
+        row=S.load(self.path);original=(self.item/'result.json').read_bytes();frozen=self.frozen_path.read_bytes()
+        for param in ('P1','MR1','BO2'):
+            S.atomic(self.path,dict(row,param_id=param))
+            self.assertEqual(self.upload()['state'],'PACKAGE_UPLOAD_REPAIR_REQUIRED')
+            self.assertFalse(self.reconcile()['complete'])
+        S.atomic(self.path,row)
+        for field,value in [('param_id','P1'),('strategy_class','QFThinP1')]:
+            changed=json.loads(original);changed[field]=value;S.atomic(self.item/'result.json',changed)
+            S.atomic(self.path,dict(row,native_h9_result_sha256=S.file_hash(self.item/'result.json')))
+            self.assertEqual(self.upload()['state'],'PACKAGE_UPLOAD_REPAIR_REQUIRED')
+        (self.item/'result.json').write_bytes(original);S.atomic(self.path,row)
+        for layer in ('identity','plan'):
+            for field,value in R._native_h9_arm_fields('breakout_none').items():
+                changed=json.loads(frozen)
+                identity=changed['identity']if layer=='identity'else changed['native_h9_plan']['identity']
+                identity[field]='FOREIGN'
+                self.frozen_path.write_bytes(S.canonical(changed)+b'\n')
+                self.assertEqual(self.upload()['state'],'PACKAGE_UPLOAD_REPAIR_REQUIRED')
+                self.assertFalse(self.reconcile()['complete'])
+        self.frozen_path.write_bytes(frozen)
+        self.assertEqual(len(self.Refresh._native_package_rows(self.root)),1)
+        self.assertEqual(self.sent,[]);self.assertEqual(self.reads,[])
+
+    def test_self_consistent_frozen_marker_change_cannot_become_an_allowed_arm(self):
+        # Rebind the nonauthority synthetic hashes too: rejection must include
+        # the actual four frozen marker values, not merely a stale-file hash.
+        old=json.loads(self.frozen_path.read_bytes());result=S.load(self.item/'result.json');row=S.load(self.path)
+        for key in R._native_h9_arm_fields('breakout_none'):
+            frozen=copy.deepcopy(old);frozen['identity'][key]='FOREIGN';frozen['native_h9_plan']['identity'][key]='FOREIGN'
+            version=S.digest(frozen['identity']);plan=frozen['native_h9_plan'];plan_id=S.digest(plan['identity'])
+            frozen['version']=version;plan.update(native_h9_version=version,plan_id=plan_id,continuing_plan_id=plan_id)
+            plan['binding'].update(input_version=version,native_h9_version=version)
+            path=self.root/'freeze/native_h9_inputs'/version/'MANIFEST.json';S.atomic(path,frozen)
+            r=copy.deepcopy(result);r.update(native_h9_version=version,local_plan_id=plan_id,continuing_plan_id=plan_id)
+            r['input_binding'].update(input_version=version,native_h9_version=version)
+            r['frozen_h9_manifest_ref']={'path':str(path.relative_to(self.root)),'sha256':S.file_hash(path)}
+            with self.assertRaisesRegex(ValueError,'frozen_parameter_identity'):
+                self.Refresh._native_package_frozen_plan(self.root,dict(row,native_h9_version=version),r,'BO1')
 
 
 if __name__ == '__main__': unittest.main()
