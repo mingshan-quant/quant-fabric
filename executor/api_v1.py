@@ -293,6 +293,35 @@ def attach(app, project_root, *, research_result_capacity=False):
         attach_routes(app, feedback)
 
 
+def _application_shell(*, health_only=False):
+    from datetime import datetime, timezone
+    import time
+    from fastapi import FastAPI
+    from executor.api_config_v1 import API_VERSION
+    app = FastAPI(title="Quant Fabric Research API", version=API_VERSION,
+        openapi_url=None if health_only else "/openapi.json",
+        docs_url=None if health_only else "/docs",
+        redoc_url=None if health_only else "/redoc")
+    started = time.monotonic()
+
+    @app.get("/health")
+    def health():
+        # Existing process-health contract, not trading/reconciliation evidence.
+        return {"status": "ok", "service": "cloud-hub-api", "version": API_VERSION,
+                "time": datetime.now(timezone.utc).isoformat(),
+                "uptime_seconds": round(max(0, time.monotonic() - started), 1)}
+
+    return app
+
+
+def health_application():
+    """Existing plain listener: health only, without configuration or DB I/O.
+
+    No research router is attached even if a proxy rewrites the ASGI scheme.
+    """
+    return _application_shell(health_only=True)
+
+
 def application():
     """Opt-in factory for the fixed research listener and its existing TLS.
 
@@ -301,7 +330,7 @@ def application():
     """
     if os.environ.get("QF_RESEARCH_INTAKE_V1") != "1":
         raise RuntimeError("explicit_research_intake_enablement_required")
-    from executor.api_config_v1 import API_VERSION, project_root
+    from executor.api_config_v1 import project_root
     root = project_root()
     # Capacity stays a fixed release document, never a request or remote grant.
     capacity = False
@@ -319,19 +348,7 @@ def application():
         if sha256(raw) != capacity_sha256:
             raise ContractError("research_result_capacity_release_pin")
         capacity = Capacity.from_document(strict_json(raw, limit=4096))
-    from datetime import datetime, timezone
-    import time
-    from fastapi import FastAPI
-    app = FastAPI(title="Quant Fabric Research API", version=API_VERSION)
-    started = time.monotonic()
-
-    @app.get("/health")
-    def health():
-        # Existing process-health contract, not trading/reconciliation evidence.
-        return {"status": "ok", "service": "cloud-hub-api", "version": API_VERSION,
-                "time": datetime.now(timezone.utc).isoformat(),
-                "uptime_seconds": round(max(0, time.monotonic() - started), 1)}
-
+    app = _application_shell()
     attach(app, root, research_result_capacity=capacity)
     app.state.research_result_capacity_sha256 = capacity_sha256
     if capacity_sha256 is not None:
