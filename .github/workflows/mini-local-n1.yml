@@ -5,6 +5,7 @@ on:
       - 'core/**'
       - 'producer/closed_jobs_v1.py'
       - 'producer/node_runtime_v1.py'
+      - 'producer/macos_resident_host.py'
       - 'producer/runtime_context_v1.py'
       - 'producer/public_market_proxy_v1.py'
       - 'producer/__init__.py'
@@ -14,6 +15,7 @@ on:
       - 'tests/test_r51_core_layout.py'
       - 'tests/test_r53_local_once.py'
       - 'tests/test_r55_local_host.py'
+      - 'tests/test_r55_macos_vm_recovery.py'
       - 'tests/test_r55_worker_refusal.py'
       - 'tests/requirements-mini-readiness-ci.txt'
       - '.github/workflows/mini-local-n1.yml'
@@ -42,6 +44,10 @@ jobs:
         run: |
           "$RUNNER_TEMP/qf-mini-b1/bin/python" -I -B tests/test_r55_local_host.py -q
           "$RUNNER_TEMP/qf-mini-b1/bin/python" -I -B -O tests/test_r55_local_host.py -q
+      - name: Known stopped VM recovery and durable Host state, normal and optimized
+        run: |
+          "$RUNNER_TEMP/qf-mini-b1/bin/python" -I -B tests/test_r55_macos_vm_recovery.py -v
+          "$RUNNER_TEMP/qf-mini-b1/bin/python" -I -B -O tests/test_r55_macos_vm_recovery.py -v
       - name: Current default38 and complete Host41 source products
         run: |
           "$RUNNER_TEMP/qf-mini-b1/bin/python" -I -B tests/test_r51_core_layout.py CurrentCoreContracts -q
