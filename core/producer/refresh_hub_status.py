@@ -426,6 +426,51 @@ def _native_ack_pending(root,signer,opener_factory):
 _NATIVE_PACKAGE_FINAL={'RECEIVED','VERIFIED','DRYRUN','LIVE','REJECTED'}
 
 
+def _native_package_frozen_plan(root,row,result,param):
+    """Read the original frozen plan; never rerun/re-sign an old research result.
+
+    The signed archive binds the immutable result hash, which binds this exact
+    original manifest. A new uploader release is not a new execution authority.
+    """
+    import json
+    import re
+    import pack_new as P
+    version=row['native_h9_version'];relative='freeze/native_h9_inputs/'+version+'/MANIFEST.json'
+    ref=result.get('frozen_h9_manifest_ref');path=Path(root)/relative
+    if (type(ref)is not dict or set(ref)!={'path','sha256'}or ref.get('path')!=relative
+            or path.is_symlink()or path.resolve()!=path or not path.is_file()
+            or not 0<path.stat().st_size<=S.MAX_STATE):
+        raise ValueError('native_h9_package_frozen_reference')
+    raw=path.read_bytes()
+    if S.digest(raw)!=ref.get('sha256'):raise ValueError('native_h9_package_frozen_changed')
+    frozen=json.loads(raw,object_pairs_hook=P._unique_pairs);plan=frozen.get('native_h9_plan',{})
+    identity=frozen.get('identity');economic=plan.get('identity');binding=result.get('input_binding',{})
+    markers={'native_h9_arm':'breakout_none','param_id':'BO1','strategy_class':'QFThinBO1',
+             'analysis_config_policy':'FT10_DIAGNOSTIC_NO_AVAILABLE_CAPITAL_V1'}
+    if (type(identity)is not dict or type(economic)is not dict or type(binding)is not dict
+            or frozen.get('schema')!='qf.native.h9.frozen-input.v1'
+            or frozen.get('version')!=version or S.digest(identity)!=version
+            or plan.get('native_profile')!='R55_NATIVE_H9_ETH_TEST_V1'
+            or plan.get('native_h9_version')!=version or plan.get('param_id')!=param
+            or plan.get('plan_id')!=S.digest(economic)or plan.get('continuing_plan_id')!=plan['plan_id']
+            or result.get('local_plan_id')!=plan['plan_id']or result.get('continuing_plan_id')!=plan['plan_id']
+            or any(plan.get('binding',{}).get(k)!=binding.get(k)for k in ('input_version','native_h9_version','config_sha256','evaluation_sha256'))
+            or binding.get('input_version')!=version or binding.get('native_h9_version')!=version
+            or any(type(binding.get(k))is not str or not re.fullmatch('[0-9a-f]{64}',binding[k])
+                   for k in ('input_version','native_h9_version','config_sha256','evaluation_sha256'))
+            or economic.get('data_sha256')!=binding.get('data_sha256')
+            or result.get('strategy_class')!='QFThin'+param
+            or param=='BO1'and any(d.get(k)!=v for d in (identity,economic)for k,v in markers.items())
+            or param=='P1'and any(k in d for d in (identity,economic)for k in markers)):
+        raise ValueError('native_h9_package_frozen_parameter_identity')
+    source=plan.get('strategy_source')
+    if (type(source)is not str or not 0<len(source.encode())<=S.MAX_STATE
+            or plan.get('strategy_sha256')!=S.digest(source.encode())
+            or binding.get('strategy_sha256')!=plan['strategy_sha256']):
+        raise ValueError('native_h9_package_frozen_strategy_identity')
+    return plan
+
+
 def _native_package_rows(root):
     import re,zipfile,json
     import pack_new as P
@@ -436,9 +481,9 @@ def _native_package_rows(root):
     for path in paths:
         row=S.load(path)
         if row.get('kind')!='NATIVE_H9_FULL_TEST_PACKAGE':continue
-        package=row.get('package_id','');match=re.fullmatch(r'research-01-item([1-9][0-9]{0,11})-P1-r55h9v1',package)
+        package=row.get('package_id','');match=re.fullmatch(r'research-01-item([1-9][0-9]{0,11})-(P1|BO1)-r55h9v1',package)
         if (path.is_symlink()or path.name!=package+'.queued' or match is None
-                or row.get('producer_id')!='research-01' or row.get('item')!=match[1]or row.get('param_id')!='P1'
+                or row.get('producer_id')!='research-01' or row.get('item')!=match[1]or row.get('param_id')!=match[2]
                 or any(type(row.get(k))is not str or not re.fullmatch('[0-9a-f]{64}',row[k])
                        for k in ('native_h9_version','native_h9_result_sha256','attempt_id','manifest_sha256','archive_sha256'))):
             raise ValueError('native_h9_package_outbox_identity')
@@ -450,8 +495,10 @@ def _native_package_rows(root):
         if (S.file_hash(original)!=row['native_h9_result_sha256']
                 or result.get('native_h9_version')!=row['native_h9_version']
                 or result.get('native_h9_profile')!='R55_NATIVE_H9_ETH_TEST_V1'
-                or result.get('attempt_id')!=row['attempt_id']or result.get('item')!=match[1]):
+                or result.get('attempt_id')!=row['attempt_id']or result.get('item')!=match[1]
+                or result.get('param_id')!=match[2]):
             raise ValueError('native_h9_package_original_changed')
+        plan=_native_package_frozen_plan(root,row,result,match[2])
         archive=P._archive_identity(root,row)
         with zipfile.ZipFile(archive)as z:
             members=z.infolist()
@@ -461,7 +508,7 @@ def _native_package_rows(root):
             manifest=_native_json(z.read('manifest.json'))
             unsigned={k:v for k,v in manifest.items()if k!='signature'}
             if (manifest.get('producer_id')!='research-01'or manifest.get('test')is not True
-                    or manifest.get('strategy_class')!='QFThinP1'
+                    or manifest.get('strategy_class')!='QFThin'+match[2]
                     or S.digest(C.canonical_bytes(unsigned))!=row['manifest_sha256']):
                 raise ValueError('native_h9_package_manifest_identity')
             public=S.load(root/'handoff/HANDOFF.json')
@@ -473,9 +520,12 @@ def _native_package_rows(root):
                 raw=z.read(name)
                 if manifest['files'].get(name)!={'bytes':len(raw),'sha256':S.digest(raw)}:
                     raise ValueError('native_h9_package_file_changed')
+                if name=='strategy.py'and raw!=plan['strategy_source'].encode():
+                    raise ValueError('native_h9_package_strategy_changed')
             evidence=json.loads(z.read('evidence.json'),object_pairs_hook=P._unique_pairs)
             if (evidence.get('research_result_sha256')!=row['native_h9_result_sha256']
-                    or evidence.get('decision')!='TEST'or evidence.get('freqtrade_version')!='2026.10'):
+                    or evidence.get('decision')!='TEST'or evidence.get('freqtrade_version')!='2026.10'
+                    or evidence.get('native_h9_version')!=row['native_h9_version']):
                 raise ValueError('native_h9_package_evidence_changed')
         rows.append((path,row,archive,manifest))
     return rows
