@@ -139,7 +139,7 @@ def native_signed_get(path, *, signer, opener_factory, missing=False, missing_pr
     """Existing read authentication, literal full path and no query/proxy fallback."""
     import re
     if not (re.fullmatch(r'/api/research/feedback/[0-9]+/[0-9]+',path)
-            or re.fullmatch(r'/api/research/result_receipt/(?:research-01|local-01-qfthin)/[0-9a-f]{64}',path)):
+            or re.fullmatch(r'/api/research/(?:result_receipt|package_receipt)/(?:research-01|local-01-qfthin)/[0-9a-f]{64}',path)):
         raise ValueError('native_read_path')
     env={'schema_version':1,'domain':'qf.research.read.v1','method':'GET','path':path,'query':'',
          'producer_id':'research-01','generated_at':datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
@@ -157,7 +157,8 @@ def native_signed_get(path, *, signer, opener_factory, missing=False, missing_pr
             rejected=exc.read(4097);exc.close()
             try:doc=_native_json(rejected)
             except (ValueError,TypeError,UnicodeError):raise ValueError('native_receipt_404_not_authoritative')from None
-            if len(rejected)>4096 or doc!={'detail':'research_result_not_received'}:raise ValueError('native_receipt_404_not_authoritative')
+            detail='research_package_not_received'if path.startswith('/api/research/package_receipt/')else'research_result_not_received'
+            if len(rejected)>4096 or doc!={'detail':detail}:raise ValueError('native_receipt_404_not_authoritative')
             if missing_proof is not None:missing_proof.update(request=env,http_status=404,body=doc,body_sha256=S.digest(rejected),body_utf8=rejected.decode(),received_at=S.now())
             return None
         raise
@@ -290,6 +291,7 @@ def native_cycle(root, *, signer, opener_factory):
     try:
         receipts=native_reconcile_results(root,signer=signer,opener_factory=opener_factory)
         if not receipts['complete']:return {'state':'WAIT_RECEIPT_BACKLOG',**receipts}
+        packages=native_reconcile_packages(root,signer=signer,opener_factory=opener_factory)
         pages=events=0
         while pages<16:  # Existing 1024-record bound / 64 per page; continue next tick if still growing.
             _native_ack_pending(root,signer,opener_factory)
@@ -307,9 +309,14 @@ def native_cycle(root, *, signer, opener_factory):
         else:
             upload=native_replay_saved_result(root,opener_factory=opener_factory)
             if upload is None:upload=D.upload_once(root,signer=signer,opener=opener_factory)
+        package=native_prepare_h9_package(root,signer=signer)
+        if not S.control(root)['pause_upload']and packages['complete']:
+            package_upload=native_upload_h9_package(root,opener_factory=opener_factory)
+        else:package_upload={'state':'PACKAGE_UPLOAD_HELD'}
         S.atomic(control,{'state':'SIGNED_CURSOR_SYNCHRONIZED','failures':0,'next_attempt_epoch':0,
             'at':S.now(),'pages':pages,'events':events,'G2':False})
-        return {'state':'SIGNED_CURSOR_SYNCHRONIZED','pages':pages,'events':events,'G2':False,'upload':upload}
+        return {'state':'SIGNED_CURSOR_SYNCHRONIZED','pages':pages,'events':events,'G2':False,'upload':upload,
+            'package_receipts':packages,'package':package,'package_upload':package_upload}
     except Exception as exc:
         import re
         failures=prior.get('failures',0)+1
@@ -412,3 +419,194 @@ def _native_ack_pending(root,signer,opener_factory):
         if replacement is None:return
         reply=_native_post('/api/research/feedback/ack',replacement,opener_factory=opener_factory,limit=16000)
     F.confirm_transport_ack(root,reply)
+
+
+# Full TEST packages keep the existing signed archive and outbox. They are not
+# lightweight transports and their manifest is never renewed during recovery.
+_NATIVE_PACKAGE_FINAL={'RECEIVED','VERIFIED','DRYRUN','LIVE','REJECTED'}
+
+
+def _native_package_rows(root):
+    import re,zipfile,json
+    import pack_new as P
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    root=Path(root);paths=sorted((root/'outbox').glob('*.queued'))
+    if len(paths)>4096:raise ValueError('native_package_outbox_scan_bound')
+    rows=[]
+    for path in paths:
+        row=S.load(path)
+        if row.get('kind')!='NATIVE_H9_FULL_TEST_PACKAGE':continue
+        package=row.get('package_id','');match=re.fullmatch(r'research-01-item([1-9][0-9]{0,11})-P1-r55h9v1',package)
+        if (path.is_symlink()or path.name!=package+'.queued' or match is None
+                or row.get('producer_id')!='research-01' or row.get('item')!=match[1]or row.get('param_id')!='P1'
+                or any(type(row.get(k))is not str or not re.fullmatch('[0-9a-f]{64}',row[k])
+                       for k in ('native_h9_version','native_h9_result_sha256','attempt_id','manifest_sha256','archive_sha256'))):
+            raise ValueError('native_h9_package_outbox_identity')
+        if row.get('status')in _NATIVE_PACKAGE_FINAL:continue
+        original=root/'items'/match[1]/'result.json'
+        if original.is_symlink()or not original.is_file()or not 0<original.stat().st_size<=S.MAX_STATE:
+            raise ValueError('native_h9_package_original_bound')
+        result=S.load(original)
+        if (S.file_hash(original)!=row['native_h9_result_sha256']
+                or result.get('native_h9_version')!=row['native_h9_version']
+                or result.get('native_h9_profile')!='R55_NATIVE_H9_ETH_TEST_V1'
+                or result.get('attempt_id')!=row['attempt_id']or result.get('item')!=match[1]):
+            raise ValueError('native_h9_package_original_changed')
+        archive=P._archive_identity(root,row)
+        with zipfile.ZipFile(archive)as z:
+            members=z.infolist()
+            if (sorted(z.namelist())!=sorted(P.FILES+('manifest.json',))
+                    or any(a.is_dir()or a.flag_bits&1 or not 0<a.file_size<=1_000_000 for a in members)):
+                raise ValueError('native_h9_package_archive_members')
+            manifest=_native_json(z.read('manifest.json'))
+            unsigned={k:v for k,v in manifest.items()if k!='signature'}
+            if (manifest.get('producer_id')!='research-01'or manifest.get('test')is not True
+                    or manifest.get('strategy_class')!='QFThinP1'
+                    or S.digest(C.canonical_bytes(unsigned))!=row['manifest_sha256']):
+                raise ValueError('native_h9_package_manifest_identity')
+            public=S.load(root/'handoff/HANDOFF.json')
+            if public.get('producer_id')!='research-01':raise ValueError('native_h9_package_public_identity')
+            key=Ed25519PublicKey.from_public_bytes(bytes.fromhex(public['public_key']))
+            if not C.verify_hex(key,manifest.get('signature'),C.canonical_bytes(unsigned)):
+                raise ValueError('native_h9_package_signature')
+            for name in P.FILES:
+                raw=z.read(name)
+                if manifest['files'].get(name)!={'bytes':len(raw),'sha256':S.digest(raw)}:
+                    raise ValueError('native_h9_package_file_changed')
+            evidence=json.loads(z.read('evidence.json'),object_pairs_hook=P._unique_pairs)
+            if (evidence.get('research_result_sha256')!=row['native_h9_result_sha256']
+                    or evidence.get('decision')!='TEST'or evidence.get('freqtrade_version')!='2026.10'):
+                raise ValueError('native_h9_package_evidence_changed')
+        rows.append((path,row,archive,manifest))
+    return rows
+
+
+def _native_package_receipt(root,path,row,raw,*,method):
+    reply=_native_json(raw);keys={'receipt_id','manifest_sha256','status','reason','checks','duplicate'}
+    if (type(reply)is not dict or set(reply)!=keys or reply.get('duplicate')not in(True,False)
+            or type(reply['duplicate'])is not bool or reply.get('manifest_sha256')!=row['manifest_sha256']
+            or reply.get('receipt_id')!='package-'+row['manifest_sha256']
+            or reply.get('status')not in _NATIVE_PACKAGE_FINAL
+            or type(reply.get('reason'))is not str or len(reply['reason'])>4096 or type(reply.get('checks'))is not dict
+            or method=='SIGNED_RECEIPT_GET'and reply['duplicate']is not True):
+        raise ValueError('native_package_receipt_identity')
+    ref=Path(root)/'outbox/package_receipts'/(S.digest(raw)+'.json');S.exclusive(ref,raw)
+    row.update(status=reply['status'],receipt=reply,received_at=S.now(),native_package_state='CONFIRMED',
+        receipt_ref=str(ref.relative_to(root)),receipt_sha256=S.digest(raw),native_confirmation=method)
+    S.atomic(path,row)
+
+
+def _native_package_failure(root,path,row,exc,*,operation):
+    import time,re,pack_new as P
+    failures=row.get('native_failures',0)+1
+    detail=P.safe_upload_error(exc)
+    reason=str(exc)if type(exc)is ValueError and re.fullmatch(r'native_[a-z0-9_]{1,110}',str(exc))else None
+    row.update(native_package_state='UNKNOWN_HOLD_RECEIPT_LOOKUP',native_failures=failures,
+        native_last_error={'operation':operation,'exception':type(exc).__name__,'local_reason':reason,**detail},
+        next_attempt_epoch=int(time.time()+min(3600,60*2**min(failures-1,6))))
+    S.atomic(path,row)
+    return {'state':'PACKAGE_UNKNOWN_HOLD','operation':operation,'http_status':detail['http_status']}
+
+
+def native_reconcile_packages(root,*,signer,opener_factory):
+    """Bounded exact GETs only; uncertain responses never authorize a POST."""
+    import time
+    root=Path(root);queries=0;complete=True
+    try:
+        with S.lock(root/'state/.core-upload.lock',wait=False):
+            for path,row,archive,manifest in _native_package_rows(root):
+                if row.get('native_package_state')in {'EXPIRED_ABSENT_NO_RESIGN','ATTEMPT_BOUND_HOLD'}:complete=False;continue
+                if row.get('next_attempt_epoch',0)>time.time():complete=False;continue
+                if row.get('native_package_state')=='CONFIRMED_ABSENT_SAME_ARCHIVE_PENDING':continue
+                if not row.get('attempts',0):continue
+                if queries>=32:return {'complete':False,'state':'PACKAGE_LOOKUP_BATCH_BOUND','queries':queries}
+                proof={};queries+=1
+                try:
+                    raw=native_signed_get('/api/research/package_receipt/research-01/'+row['manifest_sha256'],
+                        signer=signer,opener_factory=opener_factory,missing=True,missing_proof=proof)
+                    if raw is not None:_native_package_receipt(root,path,row,raw,method='SIGNED_RECEIPT_GET')
+                    else:
+                        # The exact signed GET and typed404 stay bound to this
+                        # same immutable archive. Admission TTL is never extended.
+                        ref=root/'outbox/package_receipts'/(S.digest(C.canonical_bytes(proof))+'.negative.json')
+                        S.exclusive(ref,C.canonical_bytes(proof))
+                        row.update(native_package_state='CONFIRMED_ABSENT_SAME_ARCHIVE_PENDING',
+                            native_negative_read_ref=str(ref.relative_to(root)),native_negative_read_sha256=S.file_hash(ref))
+                        S.atomic(path,row)
+                except Exception as exc:
+                    _native_package_failure(root,path,row,exc,operation='GET');complete=False
+    except Exception as exc:
+        return {'complete':False,'state':'PACKAGE_LOOKUP_REPAIR_REQUIRED','error':type(exc).__name__,'queries':queries}
+    return {'complete':complete,'queries':queries}
+
+
+def _native_h9_light_fallback(root,job):
+    import result_delivery as D
+    path=Path(root)/'items'/job['item']/'result.json'
+    try:
+        if path.is_symlink()or S.file_hash(path)!=job.get('result_sha256'):
+            raise ValueError('native_h9_light_original_changed')
+        row=D.queue(root,job['item'],job['param_id'],S.load(path),'TEST')
+        return {'state':'LIGHT_RESULT_QUEUED'if row else'WAIT_LIGHT_RESULT_POLICY'}
+    except Exception as exc:return {'state':'WAIT_LIGHT_RESULT_REPAIR','error':type(exc).__name__}
+
+
+def native_prepare_h9_package(root,*,signer):
+    """Only an explicit completed H9 original; an analysis wait never stops L1."""
+    import pack_new as P
+    from analysis_gate_v1 import AnalysisEvidenceRequired
+    root=Path(root)
+    for job in S.jobs(root):
+        if (not job.get('native_h9_version')or job.get('stage')!='LOCAL_DEV_H9'
+                or job.get('status')!='LOCAL_RESULT_READY'):continue
+        pid='research-01-item'+job['item']+'-P1-r55h9v1';path=root/'outbox'/(pid+'.queued')
+        if path.exists():continue
+        try:
+            row=P.package(root,job['item'],'P1',signer=signer)
+            if row.get('kind')!='NATIVE_H9_FULL_TEST_PACKAGE':raise ValueError('native_h9_full_package_required')
+            return {'state':'H9_FULL_TEST_PACKAGE_QUEUED','package_id':pid}
+        except AnalysisEvidenceRequired as exc:
+            light=_native_h9_light_fallback(root,job)
+            return {'light_result':light,'state':'WAIT_H9_ANALYSIS_ORIGINALS','item':job['item'],'reason':str(exc)[:160],'blocks_L1':False}
+        except Exception as exc:
+            if str(exc)=='native_h9_sample_insufficient_no_execution_package':
+                light=_native_h9_light_fallback(root,job)
+                return {'light_result':light,'state':'WAIT_H9_ECONOMIC_SAMPLE','item':job['item'],'blocks_L1':False}
+            return {'state':'WAIT_H9_PACKAGE_REPAIR','item':job['item'],'error':type(exc).__name__,'blocks_L1':False}
+    return {'state':'NO_UNPACKAGED_H9_ORIGINAL'}
+
+
+def native_upload_h9_package(root,*,opener_factory):
+    """At most one original archive; a lost response requires exact GET first."""
+    import time
+    root=Path(root)
+    try:
+        with S.lock(root/'state/.core-upload.lock',wait=False):
+            for path,row,archive,manifest in _native_package_rows(root):
+                if row.get('next_attempt_epoch',0)>time.time():continue
+                if row.get('attempts',0)and row.get('native_package_state')!='CONFIRMED_ABSENT_SAME_ARCHIVE_PENDING':continue
+                if row.get('native_package_state')in {'EXPIRED_ABSENT_NO_RESIGN','ATTEMPT_BOUND_HOLD'}:continue
+                if row.get('attempts',0)>=64:
+                    row['native_package_state']='ATTEMPT_BOUND_HOLD';S.atomic(path,row)
+                    return {'state':'PACKAGE_ATTEMPT_BOUND_HOLD'}
+                expiry=datetime.fromisoformat(manifest['expires_at'].replace('Z','+00:00'))
+                if expiry.tzinfo is None or datetime.now(timezone.utc)>=expiry:
+                    row.update(native_package_state='EXPIRED_ABSENT_NO_RESIGN');S.atomic(path,row)
+                    return {'state':'PACKAGE_EXPIRED_NO_RESIGN'}
+                raw=archive.read_bytes()
+                if S.digest(raw)!=row['archive_sha256']:raise ValueError('native_package_archive_changed_before_send')
+                row.update(status='UNKNOWN',native_package_state='UNKNOWN_HOLD_RECEIPT_LOOKUP',
+                    attempts=row.get('attempts',0)+1,native_send_intent_at=S.now())
+                S.atomic(path,row)  # crash/lost reply cannot cause a blind second POST
+                request=urllib.request.Request(HUB+'/api/research/package',data=raw,method='POST',headers={'Content-Type':'application/zip'})
+                try:
+                    with opener_factory().open(request,timeout=20)as response:
+                        reply=response.read(MAX_RESPONSE+1)
+                        if response.status!=200 or len(reply)>MAX_RESPONSE or _content_encoding(response)!='identity':
+                            raise ValueError('native_package_reply_status_or_bound')
+                    _native_package_receipt(root,path,row,reply,method='ORIGINAL_ARCHIVE_POST')
+                    return {'state':row['status'],'package_sha256':row['manifest_sha256']}
+                except Exception as exc:return _native_package_failure(root,path,row,exc,operation='POST')
+    except Exception as exc:
+        return {'state':'PACKAGE_UPLOAD_REPAIR_REQUIRED','error':type(exc).__name__}
+    return {'state':'NO_DUE_H9_PACKAGE'}

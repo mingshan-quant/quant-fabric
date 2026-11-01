@@ -98,6 +98,22 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
     """Checkpoint each exact invocation; uncertain spawn state is never blindly rerun."""
     path = Path(item_dir) / (tag + ".execution.json")
     invocation = {"argv": args, "python": PY, "input_binding": INPUT_BINDING}
+    native_h9 = INPUT_BINDING.get('native_h9_profile') == 'R55_NATIVE_H9_ETH_TEST_V1'
+    fresh_csv = None
+    if native_h9:
+        if (not all(type(INPUT_BINDING.get(k)) is str and re.fullmatch('[0-9a-f]{64}',INPUT_BINDING[k])
+                    for k in ('attempt_id','candidate_hash','native_h9_version'))
+                or auxiliary_limits is None):
+            raise ValueError('native_h9_original_invocation_identity')
+        invocation['attempt_id'] = INPUT_BINDING['attempt_id']
+        if tag == 'lookahead':
+            option='--lookahead-analysis-exportfilename'
+            expected=Path(item_dir)/'lookahead.csv'
+            if (args[:3] != ['-m','freqtrade','lookahead-analysis'] or args.count(option)!=1
+                    or args.index(option)+1>=len(args) or args[args.index(option)+1]!=str(expected)
+                    or not expected.is_absolute() or expected.resolve()!=expected):
+                raise ValueError('native_h9_fixed_fresh_csv_path')
+            fresh_csv=expected
     if auxiliary_limits is not None:
         if (HISTORICAL_JOB or auxiliary_limits != {"wall_seconds": 300, "cpu_seconds": 400}
                 or type(auxiliary_limits.get("wall_seconds")) is not int
@@ -110,6 +126,16 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
         if old.get("binding") != binding:
             raise ValueError("stage_input_changed")
         if old.get("status") == "EXITED":
+            if native_h9 and (old.get('invocation')!=invocation
+                    or old['result'].get('invocation_binding')!=binding
+                    or old['result'].get('attempt_id')!=invocation['attempt_id']):
+                raise ValueError('native_h9_prior_execution_original_required')
+            if native_h9:
+                for stream in ('stdout','stderr'):
+                    log=Path(item_dir)/(tag+'.'+stream+'.txt')
+                    if (log.is_symlink() or old['result'].get(stream+'_path')!=str(log)
+                            or sha256_file(log)!=old['result'].get(stream+'_sha256')):
+                        raise ValueError('native_h9_prior_log_changed')
             for art in old["result"].get("artifacts", []):
                 if S.file_hash(art["path"]) != art["sha256"]:
                     raise ValueError("stage_artifact_changed")
@@ -122,6 +148,8 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
             if alive is not False:
                 raise BlockingIOError("prior_stage_alive_or_unverifiable")
         raise RuntimeError("prior_stage_exit_unknown_requires_reconciliation")
+    if fresh_csv is not None and os.path.lexists(fresh_csv):
+        raise ValueError('native_h9_prior_csv_requires_inspection')
     if not HAVE_PSUTIL:
         raise RuntimeError("resource_sampler_unavailable")
     allowance = auxiliary_limits
@@ -136,6 +164,9 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
     before = snapshot_results()
     started, wall = utcnow(), time.monotonic()
     receipt = {"status": "STARTING", "binding": binding, "started_at": started}
+    if native_h9:
+        receipt['invocation']=invocation
+        if fresh_csv is not None:receipt['artifact_preimage']={'path':str(fresh_csv),'exists':False}
     S.atomic(path, receipt)
     peak_rss, peak_commit, cpu_by_pid = 0, 0, {}
     timed_out, resource_stop = False, None
@@ -203,6 +234,11 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
     code = child.wait()
     raw = stdout_path.read_text(encoding="utf-8", errors="replace")
     artifacts = [{"path": p, "bytes": os.path.getsize(p), "sha256": sha256_file(p)} for p in newest_artifact(before)]
+    if fresh_csv is not None and os.path.lexists(fresh_csv):
+        if (fresh_csv.is_symlink() or not fresh_csv.is_file() or fresh_csv.resolve()!=fresh_csv
+                or not 0<fresh_csv.stat().st_size<=50000):
+            raise ValueError('native_h9_csv_original_bound')
+        artifacts.append({'path':str(fresh_csv),'bytes':fresh_csv.stat().st_size,'sha256':sha256_file(fresh_csv)})
     result = {"tag": tag, "argv": " ".join(args), "exit_code": code,
               "timed_out": timed_out, "resource_stop": resource_stop,
               "wall_seconds": round(time.monotonic()-wall, 3),
@@ -211,6 +247,9 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
               "memory_note": "sampled process tree; commit only Windows private bytes; short-lived children may be missed",
               "stdout_path": str(stdout_path), "stderr_path": str(stderr_path),
               "metrics": parse_metrics(raw), "artifacts": artifacts}
+    if native_h9:
+        result.update(invocation_binding=binding,attempt_id=invocation['attempt_id'],
+            stdout_sha256=sha256_file(stdout_path),stderr_sha256=sha256_file(stderr_path))
     receipt.update(status="EXITED", exited_at=utcnow(), result=result)
     if allowance:
         # A wall*logical-core upper bound prevents missed short-lived samples
