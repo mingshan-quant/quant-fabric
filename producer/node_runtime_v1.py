@@ -162,7 +162,7 @@ def local_backtest_config(context, *, cost2x=False):
     """Only the frozen economic projection plus fixed offline execution paths."""
     from producer import runtime_context_v1 as R
     import public_market_proxy_v1 as Public
-    cfg=R.execution_config(context["config"])
+    cfg=R.execution_config(context["config"],input_manifest=context.get("manifest"))
     if type(cost2x)is not bool:raise ValueError("local_cost2x_type")
     fee=cfg["fee"]
     cfg["fee"]=fee*2 if cost2x else fee

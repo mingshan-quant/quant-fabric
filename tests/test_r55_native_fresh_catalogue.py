@@ -277,6 +277,29 @@ class FreshCatalogue(Native.NativeFixture):
         self.assertEqual(members[0]['coordinate'],['breakout','BO2',55,20,'0.02','-0.04'])
         self.preserved()
 
+    def test_BO2_real_node_config_interface_preserves_bound_startup55_and_cost2x(self):
+        import node_runtime_v1 as Node
+        plan,receipt,_=self.bo2_stage();version=I.publish(self.root,plan,receipt)
+        context=R.local_context(self.root,version)
+        for twice in (False,True):
+            cfg=Node.local_backtest_config(context,cost2x=twice)
+            self.assertEqual(cfg['startup_candle_count'],55)
+            self.assertEqual(cfg['fee'],context['config']['fee']*(2 if twice else 1))
+            self.assertEqual(cfg['datadir'],context['config']['datadir'])
+        for count in (54,56,True):
+            changed=dict(context,config=dict(context['config'],startup_candle_count=count))
+            with self.assertRaisesRegex(ValueError,'local_config_startup_override'):
+                Node.local_backtest_config(changed)
+        for manifest in (None,{}):
+            changed=dict(context,manifest=manifest)
+            with self.assertRaisesRegex(ValueError,'local_config_unknown_nonempty'):
+                Node.local_backtest_config(changed)
+        changed=dict(context);changed.pop('manifest')
+        with self.assertRaisesRegex(ValueError,'local_config_unknown_nonempty'):
+            Node.local_backtest_config(changed)
+        self.preserved()
+
+
     def test_BO2_preheat_refuses_revised_original_prices_mark_or_funding(self):
         plan,receipt,folder=self.bo2_stage()
         for name in S.DATA_NAMES:
