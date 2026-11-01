@@ -21,6 +21,121 @@ class AnalysisEvidenceRequired(ValueError):
     """
 
 
+NATIVE_H9_PROFILE = 'R55_NATIVE_H9_ETH_TEST_V1'
+# Fixed FT2026.10 schema default. Its CSV exporter writes only totals strictly
+# greater than this value; the canonical command never lowers the default.
+NATIVE_H9_MIN_LOOKAHEAD_SIGNALS = 10
+
+
+def native_h9_argv(root, item, tag, config, timerange):
+    """The explicit FT10 H9 profile, never an override of the legacy template."""
+    if (tag not in ('lookahead', 'recursive') or timerange != '20250601-20260228'
+            or type(item) is not str or not re.fullmatch(r'[1-9][0-9]{0,11}', item)):
+        raise ValueError('native_h9_analysis_scope')
+    directory = Path(root)/'items'/item
+    args = ['-m', 'freqtrade', tag+'-analysis', '--config', str(directory/'execution/config.json'),
+        '--datadir', config['datadir'], '--data-format-ohlcv', 'json',
+        '--userdir', str(directory/'stages'/tag/'user_data'),
+        '--strategy-path', str(directory/'execution/strategies'), '--strategy', 'QFThinP1',
+        '--timeframe', '1h', '--timerange', timerange]
+    if tag == 'lookahead':
+        args += ['--lookahead-analysis-exportfilename', str(directory/'lookahead.csv')]
+    return args
+
+
+def native_h9_analysis_conclusion(root, item, tag, row):
+    """Only classify observed output. Receipt/input authority is checked later."""
+    try:
+        if tag not in ('lookahead', 'recursive') or type(row) is not dict:
+            return 'UNKNOWN'
+        core = row['core_result']
+        if core.get('exit_code') != 0 or core.get('timed_out') or core.get('resource_stop'):
+            return 'UNKNOWN'
+        directory = Path(root)/'items'/item
+        output = []
+        for stream in ('stdout', 'stderr'):
+            path = directory/(tag+'.'+stream+'.txt')
+            if (path.is_symlink() or not path.is_file() or path.stat().st_size > 16000000
+                    or core.get(stream+'_path') != str(path)
+                    or S.file_hash(path) != row.get(stream+'_sha256')):
+                return 'UNKNOWN'
+            output.append(path.read_text(encoding='utf-8', errors='strict'))
+        if tag == 'lookahead':
+            path = directory/'lookahead.csv'
+            refs = row.get('analysis_artifacts')
+            if (type(refs) is not list or len(refs) != 1 or path.is_symlink()
+                    or not path.is_file() or not 0 < path.stat().st_size <= 50000
+                    or refs != [{'path':str(path),'bytes':path.stat().st_size,'sha256':S.file_hash(path)}]):
+                return 'UNKNOWN'
+            if refs[0] not in core.get('artifacts',[]):
+                return 'UNKNOWN'
+            with path.open(newline='', encoding='utf-8') as handle:
+                reader = csv.DictReader(handle)
+                rows = list(reader)
+                columns = reader.fieldnames
+            if (not columns or len(set(columns)) != len(columns) or len(rows) != 1 or None in rows[0]
+                    or rows[0].get('strategy') != 'QFThinP1'
+                    or rows[0].get('has_bias') != 'False'
+                    or int(rows[0].get('total_signals', '0')) <= NATIVE_H9_MIN_LOOKAHEAD_SIGNALS
+                    or rows[0].get('biased_entry_signals') != '0'
+                    or rows[0].get('biased_exit_signals') != '0'
+                    or rows[0].get('biased_indicators') not in ('', None)):
+                return 'UNKNOWN'
+        else:
+            text = '\n'.join(output)
+            if (row.get('analysis_artifacts') != []
+                    or 'No variance on indicator(s) found due to recursive formula.' not in text
+                    or 'No lookahead bias on indicators found.' not in text
+                    or 'Recursive Analysis' in text or '=> found lookahead in indicator' in text):
+                return 'UNKNOWN'
+        return 'PASS'
+    except (ValueError, TypeError, KeyError, OSError, UnicodeError, csv.Error):
+        return 'UNKNOWN'
+
+
+def _require_native_h9(root, supplied):
+    import json
+    import research_item as Core
+    import node_runtime_v1 as Node
+    from producer import runtime_context_v1 as R
+    item = supplied.get('item')
+    if (type(item) is not str or not re.fullmatch(r'[1-9][0-9]{0,11}', item)
+            or supplied.get('native_h9_profile') != NATIVE_H9_PROFILE):
+        raise ValueError('native_h9_analysis_identity')
+    path = Path(root)/'items'/item/'result.json'
+    if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= S.MAX_STATE:
+        raise ValueError('native_h9_immutable_result_required')
+    raw = path.read_bytes()
+    original = json.loads(raw)
+    if type(original) is not dict:
+        raise ValueError('native_h9_immutable_result_required')
+    # A packaging view may add deterministic Core fields; all Native originals
+    # remain identical. The immutable result never contains its own SHA.
+    if S.canonical(supplied) != S.canonical(original):
+        bound_fields = {k:v for k,v in original.items() if k != 'research_status'}
+        if (supplied.get('native_h9_result_sha256') != S.digest(raw)
+                or not set(bound_fields) <= set(supplied)
+                or S.canonical({k:supplied[k] for k in bound_fields}) != S.canonical(bound_fields)
+                or supplied.get('research_status') != 'COMPLETE'):
+            raise ValueError('native_h9_package_view_original_changed')
+    if (original.get('native_h9_profile') != NATIVE_H9_PROFILE
+            or original.get('research_status') != 'LOCAL_UNSIGNED_COMPLETE'
+            or type(original.get('native_h9_version')) is not str
+            or not re.fullmatch('[0-9a-f]{64}', original['native_h9_version'])):
+        raise ValueError('native_h9_completed_original_required')
+    jobs = [j for j in S.jobs(root) if j.get('item') == item]
+    if (len(jobs) != 1 or jobs[0].get('native_h9_version') != original['native_h9_version']
+            or jobs[0].get('status') not in ('LOCAL_RESULT_READY', 'PACKAGED')
+            or jobs[0].get('result_sha256') != S.digest(raw)):
+        raise ValueError('native_h9_original_job_result_binding')
+    context = R.native_h9_context(root, original['native_h9_version'])
+    Node.validate_native_h9_result(root, jobs[0], original, context, Core)
+    if any(original[tag].get('analysis_status') != 'PASS' for tag in ('lookahead', 'recursive')):
+        raise ValueError('native_h9_analysis_not_passed')
+    return {'lookahead':'PASS','recursive':'PASS','input_binding':original['input_binding'],
+            'sidecar_sha256':None,'native_h9_result_sha256':S.digest(raw)}
+
+
 def _canonical_argv(root, item, tag, config_path, config, strategy, timerange):
     """Exact FT2026.9 run_analyses template, with no parser aliases/overrides."""
     common = ["--config", str(config_path), "--datadir", config["datadir"],
@@ -74,6 +189,8 @@ def require_pass(root, result):
 def _require_pass(root, result):
     if type(result) is not dict:
         raise AnalysisEvidenceRequired("analysis_result_identity_required")
+    if any(k in result for k in ('native_h9_profile', 'native_h9_version', 'native_h9_result_sha256')):
+        return _require_native_h9(root, result)
     result = deepcopy(result)
     item = result.get("item")
     if type(item) is not str or not re.fullmatch(r"[1-9][0-9]{0,11}", item):

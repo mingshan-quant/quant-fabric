@@ -14,6 +14,7 @@ import supply_core as S
 H = C.H
 NATIVE_OWNER_SHA256 = "710225a91d50aad765ed4163fff1a579c7a252765d1a43194d868de68e86224e"
 NATIVE_CA_SHA256 = "a2505b71aac3eaf562e59c25b208ea0df7927f83286ec6257d8852f096803c11"
+NATIVE_H9_PROFILE = "R55_NATIVE_H9_ETH_TEST_V1"
 NATIVE_BASELINE = {"result_sha256": "b9d6164bf791a1a7ea19fec6f863d4ac502c5baa2edbbb78cff70ebf58f51c38",
                    "trial_prefix_sha256": "ba822d138f3c932fe4d3b65c559dc6b8031eea2697cbf6031ba6bec88ac4770f",
                    "trial_prefix_bytes": 653}
@@ -253,8 +254,11 @@ def _local_identity(context):
 
 
 def _local_binding(context):
-    return {"input_version":context["input_version"],"config_sha256":S.file_hash(context["config_path"]),
-            "evaluation_sha256":S.digest(context["rules"])}
+    value = {"input_version":context["input_version"],"config_sha256":S.file_hash(context["config_path"]),
+             "evaluation_sha256":S.digest(context["rules"])}
+    if context.get("native_h9_version"):
+        value["native_h9_version"] = context["native_h9_version"]
+    return value
 
 
 # Only package lifecycle metadata may change. Original result/exit/source/input
@@ -497,6 +501,11 @@ def native_active_plan(root,state):
     if S.file_hash(path) != pointer.get("manifest_sha256"):
         raise ValueError("native_plan_original_changed")
     plan = S.load(path)
+    if plan.get("native_profile") == NATIVE_H9_PROFILE:
+        context = native_h9_context(root, plan.get("native_h9_version"))
+        if (plan != context["native_h9_plan"] or pointer["plan_id"] != plan["plan_id"]):
+            raise ValueError("native_h9_active_plan_changed")
+        return plan
     context = local_context(root,plan["binding"]["input_version"])
     from input_versions import NATIVE_PROFILE
     if plan.get('identity',{}).get('version') == FRESH_VERSION:
@@ -512,6 +521,164 @@ def native_active_plan(root,state):
             or plan.get("first_discovery_countable") is not False):
         raise ValueError("native_frozen_plan_changed")
     return plan
+
+
+# Fixed original H9 ETH study, independently staged before execution. This is
+# explicit Main maintenance, not a remote issuer or another research queue.
+NATIVE_H9_DECLARATION_SHA256 = '543a03c75718ab2d8cdc4a4b346e2c09b3392156f826cbcd09b73f0746c613f7'
+NATIVE_H9_INPUT_RECEIPT_SHA256 = 'ed090708f1fe04c82f576997613b2daec143254fd4e1b04c6155625fc44d3e17'
+NATIVE_H9_DATA = {
+    'ETH_USDT_USDT-1h-funding_rate.json': {'bytes':21561,'sha256':'5a95f0317631a12a5c8448f227bff3553fffdddbbeab3efb44ce71dfa55f0efb'},
+    'ETH_USDT_USDT-1h-futures.json': {'bytes':391233,'sha256':'77d31241bf1a8e9f2243d37d14f8c99aa450aaec8b0e40952537c30a322575d7'},
+    'ETH_USDT_USDT-1h-mark.json': {'bytes':430075,'sha256':'221ee65d89058b0bbe5a8975b85ad8e28ec672bfd61baaaa8652d140b59e72ba'}}
+
+
+def _native_h9_basis(root):
+    import copy
+    cfg_path=C._safe(root,'config/qfthin_bt.json');rules_path=C._safe(root,'freeze/rules.json')
+    cfg,rules=S.load(cfg_path),S.load(rules_path)
+    if (rules.get('ranges',{}).get('in_sample')!=H.IS_RANGE
+            or rules['ranges'].get('out_of_sample_reserved')!=H.OLD_OOS
+            or cfg.get('timeframe')!='1h' or cfg.get('dry_run')is not True
+            or cfg.get('trading_mode')!='futures' or cfg.get('margin_mode')!='isolated'
+            or cfg.get('max_open_trades')!=1):
+        raise ValueError('native_h9_original_economic_basis')
+    execution_config(cfg)
+    identity={'profile':NATIVE_H9_PROFILE,'pair':'ETH/USDT:USDT','timeframe':'1h',
+        'timerange':H.IS_RANGE,'data_interval':'20250522-20260228','preheat_hours':240,
+        'engine':'2026.10','engine_manifest_digest':ENGINE_IMAGE.split('@',1)[1],
+        'data':NATIVE_H9_DATA,'basis':{'config_sha256':S.file_hash(cfg_path),
+                                     'rules_sha256':S.file_hash(rules_path)},
+        'declaration_sha256':NATIVE_H9_DECLARATION_SHA256,
+        'input_receipt_sha256':NATIVE_H9_INPUT_RECEIPT_SHA256}
+    return identity,copy.deepcopy(cfg),copy.deepcopy(rules)
+
+
+def _native_h9_plan(root,context):
+    source=H.render_gated_strategy(S.render(H.frozen_row('trend'),'P1'),'trend',{'gate':'NONE'})
+    import research_item as Core
+    identity={'native_profile':NATIVE_H9_PROFILE,'pair':'ETH/USDT:USDT','timeframe':'1h',
+        'timerange':H.IS_RANGE,'preheat_hours':240,'folds':H.folds(),'engine':'2026.10',
+        'engine_manifest_digest':ENGINE_IMAGE.split('@',1)[1],
+        'data_sha256':context['data_sha256'],'execution_config':execution_config(context['config']),
+        'strategy_semantic_sha256':H.mechanism_semantic_hash(source),
+        'public_market_metadata_sha256':public_input_pin(root),
+        'evaluation_sha256':S.digest(context['rules']),
+        'history':'UNKNOWN_REVALIDATION_NOT_FIRST_DISCOVERY'}
+    if not identity['public_market_metadata_sha256']:
+        raise ValueError('native_h9_frozen_public_metadata_required')
+    plan_id=S.digest(identity)
+    return {'native_profile':NATIVE_H9_PROFILE,'native_h9_version':context['native_h9_version'],
+        'plan_id':plan_id,'continuing_plan_id':plan_id,'identity':identity,
+        'binding':_local_binding(context),'strategy_source':source,'strategy_sha256':S.digest(source.encode()),
+        'param_id':'P1','research_purpose':'DEVELOPMENT_ONLY','first_discovery_countable':False,
+        'historical_dedup':'UNKNOWN','global_total_trials':'UNKNOWN_NOT_RESET','declared_before_execution':True,
+        'budget':{'per_stage':{'wall_seconds':300,'cpu_seconds':400},'max_stages':9,
+            'aggregate_wall_seconds':2700,'aggregate_cpu_budget_charge':3600,
+            'source_ref':{'git_path':'core/runner/research_item.py','sha256':S.file_hash(Path(Core.__file__)),
+                          'folds_count':len(H.folds())}}}
+
+
+def native_h9_context(root,version):
+    """Resolve one immutable H9 input, independent of the current L1 pointer."""
+    import history_runtime as History
+    require_mode(root);native_policy(root)
+    if type(version)is not str or not H.HEX.fullmatch(version):raise ValueError('native_h9_version')
+    identity,cfg,rules=_native_h9_basis(root)
+    if S.digest(identity)!=version:raise ValueError('native_h9_original_basis_changed')
+    base='freeze/native_h9_inputs/'+version+'/'
+    path=C._safe(root,base+'MANIFEST.json');manifest=S.load(path)
+    if (path.stat().st_size>S.MAX_STATE or manifest.get('schema')!='qf.native.h9.frozen-input.v1'
+            or manifest.get('identity')!=identity or manifest.get('version')!=version):
+        raise ValueError('native_h9_manifest_identity')
+    config_path=C._safe(root,base+'config.json');rules_path=C._safe(root,base+'rules.json')
+    cfg['datadir']=str(C._safe(root,base+'data'));cfg['exchange']['pair_whitelist']=['ETH/USDT:USDT']
+    rules['engine']['version_expected']='2026.10'
+    if (config_path.read_bytes()!=S.canonical(cfg)+b'\n'
+            or rules_path.read_bytes()!=S.canonical(rules)+b'\n'):
+        raise ValueError('native_h9_derived_config_or_rules_changed')
+    for name,pin in (('DECLARATION.json',NATIVE_H9_DECLARATION_SHA256),
+                     ('INPUT_RECEIPT.json',NATIVE_H9_INPUT_RECEIPT_SHA256)):
+        if S.file_hash(C._safe(root,base+name))!=pin:raise ValueError('native_h9_provenance_changed')
+    files,binding=History.selected_data(root,'ETH/USDT:USDT',NATIVE_H9_DATA,cfg)
+    for name,raw in files.items():
+        # The staged original is canonical JSON without a trailing newline;
+        # History's validating projection adds one. Preserve the original pin.
+        if C._safe(root,base+'data/futures/'+name).read_bytes()+b'\n'!=raw:
+            raise ValueError('native_h9_not_exact_closed_projection')
+    context={'input_version':version,'native_h9_version':version,'config_path':config_path,
+        'config':cfg,'rules':rules,'data_sha256':{n:p['sha256']for n,p in NATIVE_H9_DATA.items()},
+        'manifest':manifest,'history_data_binding':binding,
+        'frozen_h9_manifest_ref':{'path':base+'MANIFEST.json','sha256':S.file_hash(path)}}
+    plan=_native_h9_plan(root,context)
+    if (manifest.get('native_h9_plan')!=plan
+            or C._safe(root,base+'strategy.py').read_bytes()!=plan['strategy_source'].encode()):
+        raise ValueError('native_h9_frozen_plan_or_strategy_changed')
+    context['native_h9_plan']=plan
+    return context
+
+
+def freeze_native_h9(root,stage_relative='state/native_h9_staging/r1'):
+    """Freeze verified inputs only; no active pointer, reservation or execution."""
+    import history_runtime as History
+    require_mode(root);native_policy(root)
+    if stage_relative!='state/native_h9_staging/r1':raise ValueError('native_h9_fixed_staging_path')
+    identity,cfg,rules=_native_h9_basis(root);version=S.digest(identity)
+    stage=C._safe(root,stage_relative)
+    for name,pin in (('DECLARATION.json',NATIVE_H9_DECLARATION_SHA256),
+                     ('INPUT_RECEIPT.json',NATIVE_H9_INPUT_RECEIPT_SHA256)):
+        if S.file_hash(C._safe(root,stage_relative+'/'+name))!=pin:
+            raise ValueError('native_h9_staging_provenance')
+    source_cfg=dict(cfg,datadir=str(stage))
+    files,binding=History.selected_data(root,'ETH/USDT:USDT',NATIVE_H9_DATA,source_cfg)
+    for name,raw in files.items():
+        original=C._safe(root,stage_relative+'/futures/'+name).read_bytes()
+        if original+b'\n'!=raw:raise ValueError('native_h9_not_exact_closed_projection')
+        files[name]=original
+    base='freeze/native_h9_inputs/'+version+'/'
+    cfg['datadir']=str(C._safe(root,base+'data'));cfg['exchange']['pair_whitelist']=['ETH/USDT:USDT']
+    rules['engine']['version_expected']='2026.10'
+    context={'input_version':version,'native_h9_version':version,'config_path':C._safe(root,base+'config.json'),
+        'config':cfg,'rules':rules,'data_sha256':{n:p['sha256']for n,p in NATIVE_H9_DATA.items()}}
+    payload={base+'data/futures/'+n:raw for n,raw in files.items()}
+    payload.update({base+'config.json':S.canonical(cfg)+b'\n',base+'rules.json':S.canonical(rules)+b'\n'})
+    # Same immutable writer semantics as existing native freezes: exact files
+    # may be recovered; differing bytes are never overwritten.
+    for relative,raw in payload.items():
+        path=C._safe(root,relative)
+        if path.exists()and path.read_bytes()!=raw:raise ValueError('native_h9_unbound_freeze_changed')
+    for relative,raw in payload.items():S.exclusive(C._safe(root,relative),raw)
+    plan=_native_h9_plan(root,context)
+    payload={base+'strategy.py':plan['strategy_source'].encode(),
+        base+'DECLARATION.json':C._safe(root,stage_relative+'/DECLARATION.json').read_bytes(),
+        base+'INPUT_RECEIPT.json':C._safe(root,stage_relative+'/INPUT_RECEIPT.json').read_bytes(),
+        base+'MANIFEST.json':S.canonical({'schema':'qf.native.h9.frozen-input.v1','version':version,
+            'identity':identity,'history_data_binding':binding,'native_h9_plan':plan})+b'\n'}
+    for relative,raw in payload.items():S.exclusive(C._safe(root,relative),raw)
+    context=native_h9_context(root,version)
+    return {'state':'H9_INPUT_FROZEN_INACTIVE','native_h9_version':version,
+        'plan_id':plan['plan_id'],'manifest':context['frozen_h9_manifest_ref'],'reserved':False}
+
+
+def preregister_native_h9(root,version):
+    """One explicit H9 TEST arm in the existing pointer/queue; never reattempt."""
+    root=Path(root);context=native_h9_context(root,version);plan=context['native_h9_plan']
+    with S.lock(root/'state/.core-write.lock'):
+        state=S.state_locked(root);historical_base(root,state)
+        if state.get('native_test',{}).get('bootstrap')is None:raise ValueError('native_h9_requires_existing_bootstrap')
+        matches=[j for j in state['supply']['jobs']if j.get('native_h9_version')==version]
+        if matches:
+            if len(matches)!=1:raise ValueError('native_h9_duplicate_original_job')
+            return {'state':'EXISTING_NATIVE_H9_JOB','item':matches[0]['item'],'reserved':False}
+        if any(j['status']in{'RESERVED','STARTING','RESEARCHING','RECONCILE_REQUIRED'}for j in state['supply']['jobs'][96:]):
+            raise BlockingIOError('native_h9_original_queue_not_at_boundary')
+        relative='freeze/native_plans/'+plan['plan_id']+'.json';path=C._safe(root,relative)
+        S.exclusive(path,S.canonical(plan)+b'\n')
+        state['native_test']['active_plan']={'plan_id':plan['plan_id'],'manifest':relative,
+            'manifest_sha256':S.file_hash(path),'declaration':'EXPLICIT_H9_TEST_BEFORE_EXECUTION;ORIGINAL_QUEUE'}
+        S.save_state(root,state)
+    return {'state':'H9_NATIVE_PLAN_PREDECLARED','plan_id':plan['plan_id'],'reserved':False}
+
 
 
 def preregister_native(root,input_version):
@@ -822,7 +989,7 @@ EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_
     "producer/public_market_proxy_v1.py":"public_market_proxy_v1"}
 
 
-def loaded_execution(root, runner):
+def loaded_execution(root, runner, *, native_h9=False):
     """Bind fresh loaded code to the separately pinned Host source manifest.
 
     The external commit/tag/manifest pins must come from fixed Host adoption.
@@ -836,6 +1003,8 @@ def loaded_execution(root, runner):
     import sys
     import sysconfig
     import types
+    if type(native_h9)is not bool or native_h9 and not native_mode():
+        raise ValueError('native_h9_loaded_closure_scope')
     # Verify the objects actually used by this caller, not fresh aliases loaded
     # from the same file. In particular this adapter has one canonical name.
     self_module = sys.modules.get(__name__)
@@ -892,6 +1061,17 @@ def loaded_execution(root, runner):
         "producer/continuing_plan.py":C,"producer/historical_research_v1.py":H,"producer/input_versions.py":I,
         "producer/throughput.py":T,"producer/semantic_ast_v1.py":Semantic,"producer/public_market_proxy_v1.py":Public}
     modules["runner/research_item.py"] = runner
+    active=local_pointer(S.state_locked(root)) if native_mode() else None
+    h9=native_h9 or type(active)is dict and S.load(C._safe(root,active.get('manifest','invalid'))).get('native_profile')==NATIVE_H9_PROFILE
+    extra=[]
+    if h9:
+        for relative,name in (('producer/node_runtime_v1.py','node_runtime_v1'),
+                              ('producer/analysis_gate_v1.py','analysis_gate_v1'),
+                              ('producer/history_runtime.py','history_runtime')):
+            modules[relative]=importlib.import_module(name)
+        main=sys.modules.get('__main__')
+        if main is not None and Path(getattr(main,'__file__','')).resolve()==C._safe(root,'producer/node_runtime_v1.py'):
+            extra.append(('producer/node_runtime_v1.py',main))
     # Only S.lock is decorated in this fixed closure. Validate contextlib's
     # specific wrapper code and one original-function closure, never unwrap an
     # arbitrary __wrapped__ chain supplied by an in-process replacement.
@@ -905,7 +1085,7 @@ def loaded_execution(root, runner):
     if (contextlib.contextmanager.__code__ != decorator or contextlib.contextmanager.__code__.co_filename != str(stdpath)
             or contextlib.contextmanager.__globals__ is not contextlib.__dict__):
         raise ValueError("local_contextlib_code")
-    pending = list(modules.items())
+    pending = list(modules.items())+extra
     for relative,module in pending:
         if not isinstance(module,types.ModuleType) or sys.modules.get(module.__name__) is not module:
             raise ValueError("local_actual_module_object")
@@ -914,6 +1094,10 @@ def loaded_execution(root, runner):
             if relative == "producer/closed_jobs_v1.py":
                 if module.__name__ not in {"closed_jobs_v1","producer.closed_jobs_v1"}:raise ValueError("local_store_module_name")
                 name = module.__name__  # exact object returned by the original S loader
+            if h9 and relative in {'producer/node_runtime_v1.py','producer/analysis_gate_v1.py','producer/history_runtime.py'}:
+                name={'producer/node_runtime_v1.py':'node_runtime_v1',
+                      'producer/analysis_gate_v1.py':'analysis_gate_v1','producer/history_runtime.py':'history_runtime'}[relative]
+                if module is sys.modules.get('__main__') and relative=='producer/node_runtime_v1.py':name='__main__'
             if importlib.import_module(name) is not module:raise ValueError("local_canonical_module_not_actual")
         path = C._safe(root,relative)
         source,mode = read_once(path,100_000)
@@ -1064,6 +1248,10 @@ def _local_fields(root,state):
         "evaluation_sha256":plan["binding"]["evaluation_sha256"],"data_sha256":plan["identity"]["data_sha256"]}
     expected["candidate_hash"] = S.digest({"local_plan_id":plan["plan_id"],"input_binding":plan["binding"],
         "strategy_sha256":plan["strategy_sha256"],"timerange":expected["timerange"],"stage":expected["stage"]})
+    if plan.get('native_profile')==NATIVE_H9_PROFILE:
+        expected.update(param_id='P1',stage='LOCAL_DEV_H9',native_h9_version=plan['native_h9_version'])
+        expected['candidate_hash']=S.digest({'local_plan_id':plan['plan_id'],'input_binding':plan['binding'],
+            'strategy_sha256':plan['strategy_sha256'],'timerange':expected['timerange'],'stage':expected['stage']})
     return plan,expected
 
 
@@ -1104,10 +1292,12 @@ def runner_context(root, job, runner, *, reservation_only=False):
             or job["attempt_id"] != os.environ.get("QF_JOB_ATTEMPT")
             or job.get("status") not in ({"RESERVED"} if reservation_only else {"STARTING","RESEARCHING"})):
         raise ValueError("local_runner_reservation_changed")
-    source = C._safe(root,"strategies/qfthin_"+job["param_id"].lower()+".py")
+    h9=plan.get('native_profile')==NATIVE_H9_PROFILE
+    source = C._safe(root,('freeze/native_h9_inputs/'+job['native_h9_version']+'/strategy.py')
+        if h9 else "strategies/qfthin_"+job["param_id"].lower()+".py")
     if S.file_hash(source) != plan["strategy_sha256"] or source.read_text() != plan["strategy_source"]:
         raise ValueError("local_runner_strategy_changed")
-    context = local_context(root,plan["binding"]["input_version"])
+    context = native_h9_context(root,job['native_h9_version']) if h9 else local_context(root,plan["binding"]["input_version"])
     metadata = public_input_pin(root)
     if metadata is None or plan["identity"].get("public_market_metadata_sha256") != metadata:
         raise ValueError("local_frozen_public_metadata_required")

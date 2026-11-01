@@ -418,9 +418,14 @@ def _local_reserve(root,R):
             raise BlockingIOError("local_existing_child_requires_reconciliation")
         if state.get("input_update",{}).get("state") in {"DOWNLOAD_STARTING","DOWNLOAD_RUNNING","DOWNLOAD_RECONCILE_REQUIRED"}:
             raise BlockingIOError("local_input_transaction_requires_reconciliation")
-        source = R.C._safe(root,"strategies/qfthin_"+fields["param_id"].lower()+".py")
+        h9=plan.get('native_profile')==R.NATIVE_H9_PROFILE
+        source = R.C._safe(root,('freeze/native_h9_inputs/'+fields['native_h9_version']+'/strategy.py')
+            if h9 else "strategies/qfthin_"+fields["param_id"].lower()+".py")
+        if h9 and (not source.is_file()or S.file_hash(source)!=plan['strategy_sha256']
+                   or source.read_bytes()!=plan['strategy_source'].encode()):
+            raise ValueError('native_h9_frozen_source_changed')
         if intent is None:
-            if source.exists():raise ValueError("local_orphan_source_no_new_reservation")
+            if not h9 and source.exists():raise ValueError("local_orphan_source_no_new_reservation")
             batches=[];items=[]
             def batch(value):
                 if value is None:return
@@ -598,7 +603,8 @@ def native_iteration(root, *, python=PY, run=run_research):
     # job after a crash. Input acquisition never creates another dispatcher.
     pointer=R.local_pointer(S.state_locked(root))
     existing=[] if pointer is None else [j for j in S.jobs(root) if j.get("local_plan_id")==pointer["plan_id"]]
-    if not existing or existing[0]["status"] in {"LOCAL_RESULT_READY","FAILED","PACKAGED"}:
+    active_h9=pointer is not None and R.native_active_plan(root,S.state_locked(root)).get('native_profile')==R.NATIVE_H9_PROFILE
+    if (not existing and not active_h9) or existing and existing[0]["status"] in {"LOCAL_RESULT_READY","FAILED","PACKAGED"}:
         version=S.state_locked(root).get("input_version_current")
         registered=R.preregister_fresh(root,version)
         if registered["state"].startswith("WAIT_"):

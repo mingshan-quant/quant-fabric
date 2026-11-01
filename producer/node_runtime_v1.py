@@ -259,10 +259,57 @@ def exact_backtest_metrics(artifacts, invocation):
 
 
 def _local_binding(job):
- return {k:job[k]for k in('strategy_sha256','data_sha256','config_sha256','evaluation_sha256','input_version')}
+ result={k:job[k]for k in('strategy_sha256','data_sha256','config_sha256','evaluation_sha256','input_version')}
+ if _is_native_h9(job):result['native_h9_version']=job['native_h9_version']
+ return result
+
+
+NATIVE_H9_PROFILE='R55_NATIVE_H9_ETH_TEST_V1'
+
+
+def _is_native_h9(job):
+ if 'native_h9_version'not in job:return False
+ _need(type(job['native_h9_version'])is str and re.fullmatch('[0-9a-f]{64}',job['native_h9_version'])
+  and job.get('stage')=='LOCAL_DEV_H9'and job.get('param_id')=='P1','native_h9_job_scope')
+ return True
+
+
+def _native_h9_budget(execution,core):
+ """One authorized TEST computation, not a claim on unknown old H9 credit."""
+ import historical_research_v1 as H
+ import supply_core as S
+ plan=execution['plan'];identity=plan['identity'];folds=H.folds()
+ _need(plan.get('native_profile')==NATIVE_H9_PROFILE and identity.get('pair')=='ETH/USDT:USDT'
+  and identity.get('timeframe')=='1h'and identity.get('timerange')==H.IS_RANGE
+  and type(identity.get('preheat_hours'))is int and identity['preheat_hours']==240
+  and identity.get('engine')=='2026.10'and identity.get('folds')==folds
+  and identity.get('data_sha256')==execution['context']['data_sha256'],'native_h9_frozen_scope')
+ expected={'per_stage':{'wall_seconds':300,'cpu_seconds':400},'max_stages':9,
+  'aggregate_wall_seconds':2700,'aggregate_cpu_budget_charge':3600,
+  'source_ref':{'git_path':'core/runner/research_item.py','sha256':S.file_hash(Path(core.__file__)),
+                'folds_count':len(folds)}}
+ _need(type(plan.get('budget'))is dict and S.canonical(plan['budget'])==S.canonical(expected)
+  and getattr(core,'HISTORICAL_JOB',None)is None,'native_h9_computation_budget')
+ return expected
+
+
+def _native_h9_manifest(root,context):
+ import supply_core as S
+ ref=context['frozen_h9_manifest_ref'];_need(type(ref)is dict and type(ref.get('path'))is str
+  and re.fullmatch('[0-9a-f]{64}',str(ref.get('sha256',''))),'native_h9_manifest_reference')
+ base=Path(root).resolve();path=Path(ref['path'])
+ if not path.is_absolute():path=base/path
+ _need(path.is_relative_to(base)and path.resolve()==path and not path.is_symlink()
+  and path.is_file()and 0<path.stat().st_size<=S.MAX_STATE
+  and S.file_hash(path)==ref['sha256'],'native_h9_manifest_changed')
+ return ref
 
 
 def _local_stages(job,core):
+ if _is_native_h9(job):
+  import historical_research_v1 as H
+  return [('main',job['timerange']),('cost2x',job['timerange'])]+[
+   ('wf'+str(i),row['validation_interval'])for i,row in enumerate(H.folds(job['timerange']),1)]
  return [('main',job['timerange']),('cost2x',job['timerange'])]+[('wf'+str(i),v)for i,v in enumerate(core.split_timerange(job['timerange']),1)]
 
 
@@ -275,11 +322,24 @@ def _local_artifacts(item,tag,rows):
    and 0<p.stat().st_size<=16000000 and p.stat().st_size==a['bytes']and S.file_hash(p)==a['sha256'],'local_artifact_scope')
 
 
+def _native_h9_artifacts(item,tag,rows):
+ import supply_core as S
+ csv=Path(item)/'lookahead.csv';matches=[a for a in rows if a.get('path')==str(csv)]
+ _need(len(matches)<=1 and (not matches or tag=='lookahead'),'native_h9_csv_artifact_scope')
+ if matches:
+  _need(not csv.is_symlink()and csv.resolve()==csv and csv.is_file()and 0<csv.stat().st_size<=50000
+   and matches==[{'path':str(csv),'bytes':csv.stat().st_size,'sha256':S.file_hash(csv)}],'native_h9_csv_artifact_changed')
+ _local_artifacts(item,tag,[a for a in rows if a not in matches])
+
+
 def _stage_spec(root,job,execution,tag,interval):
  import copy
  import supply_core as S
  root=Path(root);item=root/'items'/job['item'];stage=item/'stages'/tag
- _need(tag in('main','cost2x','wf1','wf2'),'local_fixed_stage')
+ h9=_is_native_h9(job);analysis=h9 and tag in('lookahead','recursive')
+ _need(tag in(tuple(t for t,_ in _local_stages(job,None))+('lookahead','recursive')if h9
+                 else('main','cost2x','wf1','wf2')),'local_fixed_stage')
+ if h9:_need(execution['plan'].get('native_profile')==NATIVE_H9_PROFILE,'native_h9_profile_required')
  cfg=local_backtest_config(execution['context'],cost2x=tag=='cost2x')
  config=item/'execution'/('config_cost2x.json'if tag=='cost2x'else'config.json')
  binding=_local_binding(job)
@@ -287,12 +347,26 @@ def _stage_spec(root,job,execution,tag,interval):
  args=['-m','freqtrade','backtesting','--config',str(config),'--datadir',cfg['datadir'],'--userdir',str(stage/'user_data'),
   '--strategy-path',str(item/'execution/strategies'),'--strategy','QFThin'+job['param_id'],'--timeframe','1h',
   '--timerange',interval,'--cache','none','--export','trades','--backtest-directory',str(stage/'user_data/backtest_results')]
+ if analysis:
+  from analysis_gate_v1 import native_h9_argv
+  _need(interval==job['timerange'],'native_h9_analysis_interval')
+  args=native_h9_argv(root,job['item'],tag,cfg,job['timerange'])
  data={'ROOT':str(stage),'PY':str(Path(sys.executable).resolve()),
   'INPUT_BINDING':dict(copy.deepcopy(binding),attempt_id=job['attempt_id'],candidate_hash=job['candidate_hash'],stage_tag=tag)}
- return {'schema':'R53_EXISTING_CORE_STAGE_V1','tag':tag,'attempt_id':job['attempt_id'],'candidate_hash':job['candidate_hash'],
+ if h9:
+  del data['INPUT_BINDING']['stage_tag']
+  data['INPUT_BINDING'].update(native_h9_profile=NATIVE_H9_PROFILE,
+   actual_execution_config_sha256=hashlib.sha256(S.canonical(cfg)+b'\n').hexdigest())
+ result={'schema':'R53_EXISTING_CORE_STAGE_V1','tag':tag,'attempt_id':job['attempt_id'],'candidate_hash':job['candidate_hash'],
   'data_context':data,'core_invocation':{'argv':copy.deepcopy(args),'python':data['PY'],'input_binding':copy.deepcopy(data['INPUT_BINDING'])},
   'validation_invocation':{'argv':copy.deepcopy(args),'input_binding':copy.deepcopy(binding),
    'execution_config_sha256':hashlib.sha256(S.canonical(cfg)+b'\n').hexdigest()},'public_cache':copy.deepcopy(execution['public_cache']),'source_code_before':execution['loaded']}
+ if h9:
+  result['core_invocation']['attempt_id']=job['attempt_id']
+  result['core_invocation']['auxiliary_limits']=dict(execution['plan']['budget']['per_stage'])
+  result['native_h9_version']=job['native_h9_version']
+  if tag=='lookahead':result['analysis_artifact_preimage']={'path':str(item/'lookahead.csv'),'exists':False}
+ return result
 
 
 def _original_api_stage(root,job,execution,core,tag,interval):
@@ -301,6 +375,10 @@ def _original_api_stage(root,job,execution,core,tag,interval):
  from producer import runtime_context_v1 as R
  item=Path(root)/'items'/job['item'];stage=R.C._safe(root,'items/'+job['item']+'/stages/'+tag);stage.mkdir(parents=True,exist_ok=False)
  artifacts=stage/'user_data/backtest_results';artifacts.mkdir(parents=True)
+ h9=_is_native_h9(job);analysis=h9 and tag in('lookahead','recursive')
+ if h9:_native_h9_budget(execution,core)
+ if tag=='lookahead'and h9:
+  _need(not os.path.lexists(item/'lookahead.csv'),'native_h9_prior_analysis_artifact_requires_inspection')
  spec=_stage_spec(root,job,execution,tag,interval)
  _need(R.loaded_execution(root,core)==spec['source_code_before'],'local_stage_source_changed')
  intent=item/(tag+'.local_intent.json');S.exclusive(intent,S.canonical(spec)+b'\n')
@@ -313,7 +391,9 @@ def _original_api_stage(root,job,execution,core,tag,interval):
  usage=resource.getrusage(resource.RUSAGE_CHILDREN)
  try:
   for key,value in spec['data_context'].items():setattr(core,key,copy.deepcopy(value))
-  original=core.run_freqtrade(copy.deepcopy(spec['core_invocation']['argv']),tag,str(item),on_running=running)
+  options={'on_running':running}
+  if h9:options['auxiliary_limits']=copy.deepcopy(spec['core_invocation']['auxiliary_limits'])
+  original=core.run_freqtrade(copy.deepcopy(spec['core_invocation']['argv']),tag,str(item),**options)
  finally:
   for key,(existed,value)in prior.items():
    if existed:setattr(core,key,value)
@@ -324,13 +404,24 @@ def _original_api_stage(root,job,execution,core,tag,interval):
  _need(receipt.get('status')=='EXITED'and receipt.get('binding')==S.digest(spec['core_invocation'])
   and receipt.get('result')==original,'local_original_exit_required')
  row={'tag':tag,'interval':interval,'core_result':copy.deepcopy(original),'core_receipt_sha256':S.file_hash(checkpoint),
-  'intent_sha256':S.file_hash(intent),'cpu_seconds':after.ru_utime+after.ru_stime-usage.ru_utime-usage.ru_stime,
+  'intent_sha256':S.file_hash(intent),'cpu_seconds':(after.ru_utime-usage.ru_utime)+(after.ru_stime-usage.ru_stime),
   'cpu_source':'kernel waited children delta; one sequential core child','metrics':None}
+ if h9 and tag.startswith('wf'):
+  row.update(copy.deepcopy(execution['plan']['identity']['folds'][int(tag[2:])-1]))
  for stream in('stdout','stderr'):
   path=item/(tag+'.'+stream+'.txt');_need(path.stat().st_size<=16000000,'local_log_bound');row[stream+'_sha256']=S.file_hash(path)
  rows=original.get('artifacts',[])
- _local_artifacts(item,tag,rows)
- if original['exit_code']==0 and not original['timed_out']and not original.get('resource_stop'):
+ if analysis:_native_h9_artifacts(item,tag,rows)
+ else:_local_artifacts(item,tag,rows)
+ if analysis:
+  row['analysis_artifacts']=[]
+  if tag=='lookahead'and (item/'lookahead.csv').exists():
+   p=item/'lookahead.csv';_need(not p.is_symlink()and p.resolve()==p and p.is_file()
+    and 0<p.stat().st_size<=50000,'native_h9_analysis_artifact_bound')
+   row['analysis_artifacts']=[a for a in rows if a['path']==str(p)]
+  from analysis_gate_v1 import native_h9_analysis_conclusion
+  row['analysis_status']=native_h9_analysis_conclusion(root,job['item'],tag,row)
+ elif original['exit_code']==0 and not original['timed_out']and not original.get('resource_stop'):
   row['metrics'],row['metrics_evidence']=exact_backtest_metrics(rows,spec['validation_invocation'])
  return row
 
@@ -341,6 +432,23 @@ def _check_local_result_engine(plan,record,observed):
  _need(record.get('actual_engine')==observed
   and record.get('engine_version')==plan['identity']['engine']==observed['freqtrade']=='2026.10',
   'local_result_engine_binding')
+
+
+def _native_h9_usage(record,budget):
+ """Conservative Core charge is separate from measured waited child CPU."""
+ rows=list(record['runs'])+[record[tag]for tag in('lookahead','recursive')
+  if type(record.get(tag))is dict and 'core_result'in record[tag]]
+ wall=charge=measured=0.0;valid=len(rows)<=budget['max_stages']
+ for row in rows:
+  result=row['core_result'];w=result.get('wall_seconds');c=result.get('cpu_seconds_budget_charge');m=row.get('cpu_seconds')
+  if any(type(v)not in(int,float)or not math.isfinite(v)or v<0 for v in(w,c,m)):
+   valid=False;continue
+  wall+=w;charge+=c;measured+=m
+  valid=valid and w<=300 and c<=400
+ valid=valid and wall<=budget['aggregate_wall_seconds']and charge<=budget['aggregate_cpu_budget_charge']
+ return {'stages_observed':len(rows),'wall_seconds':wall,'cpu_budget_charge':charge,
+  'kernel_waited_child_cpu_seconds':measured,'budget_charge_is_not_measured_CPU':True,
+  'old_H9_spend_or_remaining':'UNKNOWN_NOT_RESET','within_single_candidate_bound':valid}
 
 
 def _local_refusal_directory(root,job):
@@ -416,6 +524,9 @@ def _inside_worker(root,item):
    if not re.fullmatch(r'local_resource_admission_wait:[A-Z0-9_|]+',str(error)):raise
    value=_record_local_worker_refusal(root,job,core,error)
    print('LOCAL_RESOURCE_NO_EXECUTION',value['item'],value['attempt_id'],flush=True);return 75
+  h9=_is_native_h9(job)
+  if h9:
+   budget=_native_h9_budget(execution,core);_native_h9_manifest(root,execution['context'])
   path=root/'items'/item/'result.json';directory=path.parent/'execution'
   _need(not path.exists()and not directory.exists(),'local_existing_work_requires_reconciliation')
   for limit,bound in((resource.RLIMIT_FSIZE,16000000),(resource.RLIMIT_CPU,400)):
@@ -430,16 +541,39 @@ def _inside_worker(root,item):
    actual_engine=execution['engine'],public_cache=execution['public_cache'],
    generated_at=S.now(),research_purpose='DEVELOPMENT_ONLY',first_discovery_countable=False,historical_dedup='UNKNOWN',
    global_total_trials='UNKNOWN_NOT_RESET',economic_evidence='UNKNOWN',formal_qualification='NOT_EVALUATED',funding_evidence='UNKNOWN',runs=[])
+  if h9:
+   record.update(native_h9_version=job['native_h9_version'],native_h9_profile=NATIVE_H9_PROFILE,
+    strategy_class='QFThinP1',history_protocol='R55-native-H9-v1',native_h9_budget=budget,
+    frozen_h9_manifest_ref=execution['context']['frozen_h9_manifest_ref'],
+    actual_execution_config_sha256=S.file_hash(directory/'config.json'),
+    actual_cost2x_config_sha256=S.file_hash(directory/'config_cost2x.json'),
+    lookahead={'status':'UNKNOWN','reason':'BACKTESTS_NOT_COMPLETE'},
+    recursive={'status':'UNKNOWN','reason':'BACKTESTS_NOT_COMPLETE'})
   _check_local_result_engine(execution['plan'],record,R.engine_metadata())
   stages=_local_stages(job,core)
   for tag,interval in stages:
    row=_original_api_stage(root,job,execution,core,tag,interval);record['runs'].append(row)
-   if row['metrics']is None:
+   if h9:record['native_h9_budget_observation']=_native_h9_usage(record,budget)
+   if row['metrics']is None or h9 and not record['native_h9_budget_observation']['within_single_candidate_bound']:
+    if h9:record['failed_stage']=tag
     record.update(research_status='LOCAL_UNSIGNED_FAILED',completed_at=S.now());S.atomic(path,record);return 1
    if tag=='main':record['economic_evidence']='INSUFFICIENT'if row['metrics']['trades']<30 else'NOT_FORMALLY_EVALUATED'
-  record.update(research_status='LOCAL_UNSIGNED_COMPLETE',completed_at=S.now(),
-   lookahead={'status':'UNKNOWN','reason':'L1_skip_extra_no_package'},recursive={'status':'UNKNOWN','reason':'L1_skip_extra_no_package'})
-  S.atomic(path,record);print('LOCAL_UNSIGNED_COMPLETE',item,job['attempt_id'],flush=True);return 0
+  if h9:
+   for tag in('lookahead','recursive'):record[tag]={'status':'UNKNOWN','reason':'ANALYSIS_NOT_EXECUTED'}
+   for tag in('lookahead','recursive'):
+    record[tag]=_original_api_stage(root,job,execution,core,tag,job['timerange'])
+    record['native_h9_budget_observation']=_native_h9_usage(record,budget)
+    if not record['native_h9_budget_observation']['within_single_candidate_bound']:
+     record.update(research_status='LOCAL_UNSIGNED_FAILED',failed_stage=tag,completed_at=S.now());S.atomic(path,record);return 1
+   failed=next((tag for tag in('lookahead','recursive')if record[tag]['core_result']['exit_code']!=0
+    or record[tag]['core_result']['timed_out']or record[tag]['core_result'].get('resource_stop')),None)
+   record.update(research_status='LOCAL_UNSIGNED_FAILED'if failed else'LOCAL_UNSIGNED_COMPLETE',completed_at=S.now())
+   if failed:record['failed_stage']=failed
+  else:
+   record.update(research_status='LOCAL_UNSIGNED_COMPLETE',completed_at=S.now(),
+    lookahead={'status':'UNKNOWN','reason':'L1_skip_extra_no_package'},recursive={'status':'UNKNOWN','reason':'L1_skip_extra_no_package'})
+  S.atomic(path,record);print(record['research_status'],item,job['attempt_id'],flush=True)
+  return 0 if record['research_status']=='LOCAL_UNSIGNED_COMPLETE'else 1
 
 
 def validate_local_result(root,job):
@@ -448,6 +582,9 @@ def validate_local_result(root,job):
  from producer import runtime_context_v1 as R
  L._local_job_binding(root,job);_,core=L._local_runtime(root)
  path=Path(root)/'items'/job['item']/'result.json';record=S.load(path)
+ if _is_native_h9(job):
+  context=R.native_h9_context(root,job['native_h9_version'])
+  return validate_native_h9_result(root,job,record,context,core)
  _need(record.get('research_purpose')=='DEVELOPMENT_ONLY'and record.get('first_discovery_countable')is False
   and record.get('global_total_trials')=='UNKNOWN_NOT_RESET'and record.get('formal_qualification')=='NOT_EVALUATED'
   and record.get('funding_evidence')=='UNKNOWN','local_result_scope')
@@ -484,6 +621,106 @@ def validate_local_result(root,job):
   else:_need(record['research_status']=='LOCAL_UNSIGNED_FAILED','local_complete_without_metrics')
  m=runs[0]['metrics'];economic='UNKNOWN'if m is None else'INSUFFICIENT'if m['trades']<30 else'NOT_FORMALLY_EVALUATED'
  _need(record.get('economic_evidence')==economic,'local_result_economic_evidence')
+ return record
+
+
+def _validate_native_h9_stage(root,job,execution,core,row,tag,interval):
+ import supply_core as S
+ expected=_stage_spec(root,job,execution,tag,interval);item=Path(root)/'items'/job['item']
+ intent=item/(tag+'.local_intent.json');checkpoint=item/(tag+'.execution.json')
+ _need(type(row)is dict and row.get('tag')==tag and row.get('interval')==interval
+  and not intent.is_symlink()and not checkpoint.is_symlink()
+  and S.load(intent)==expected and S.file_hash(intent)==row.get('intent_sha256')
+  and S.file_hash(checkpoint)==row.get('core_receipt_sha256'),'native_h9_stage_original_pins')
+ receipt=S.load(checkpoint);original=row.get('core_result')
+ _need(type(original)is dict and receipt.get('status')=='EXITED'
+  and receipt.get('binding')==S.digest(expected['core_invocation'])
+  and receipt.get('invocation')==expected['core_invocation']
+  and original.get('invocation_binding')==receipt['binding']and original.get('attempt_id')==job['attempt_id']
+  and receipt.get('result')==original,'native_h9_stage_exit_binding')
+ for stream in('stdout','stderr'):
+  path=item/(tag+'.'+stream+'.txt')
+  _need(path.is_file()and not path.is_symlink()and path.stat().st_size<=16000000
+   and original.get(stream+'_path')==str(path)
+   and S.file_hash(path)==row.get(stream+'_sha256')==original.get(stream+'_sha256'),'native_h9_stage_log_changed')
+ if tag in('lookahead','recursive'):_native_h9_artifacts(item,tag,original.get('artifacts',[]))
+ else:_local_artifacts(item,tag,original.get('artifacts',[]))
+ if tag=='lookahead':_need(receipt.get('artifact_preimage')==expected['analysis_artifact_preimage'],'native_h9_csv_preimage')
+ if tag.startswith('wf'):
+  frozen=execution['plan']['identity']['folds'][int(tag[2:])-1]
+  _need(all(row.get(k)==v for k,v in frozen.items()),'native_h9_fold_changed')
+ if tag in('lookahead','recursive'):
+  from analysis_gate_v1 import native_h9_analysis_conclusion
+  _need(row.get('metrics')is None and row.get('analysis_status')==
+   native_h9_analysis_conclusion(root,job['item'],tag,row),'native_h9_analysis_output_changed')
+ elif row.get('metrics')is not None:
+  metric,evidence=exact_backtest_metrics(original['artifacts'],expected['validation_invocation'])
+  _need(metric==row['metrics']and evidence==row.get('metrics_evidence'),'native_h9_stage_zip_changed')
+ return original
+
+
+def validate_native_h9_result(root,job,record,context,core):
+ """Recheck immutable H9 originals by version, not today's active plan pointer."""
+ import supply_core as S
+ from producer import runtime_context_v1 as R
+ _need(_is_native_h9(job)and type(record)is dict,'native_h9_result_scope')
+ plan=context['native_h9_plan'];loaded=R.loaded_execution(root,core,native_h9=True)
+ _native_h9_manifest(root,context)
+ execution={'plan':plan,'context':context,'loaded':loaded,'public_cache':record.get('public_cache')}
+ budget=_native_h9_budget(execution,core)
+ _need(record.get('native_h9_profile')==NATIVE_H9_PROFILE
+  and record.get('native_h9_version')==job['native_h9_version']
+  and record.get('history_protocol')=='R55-native-H9-v1'
+  and record.get('strategy_class')=='QFThinP1'and record.get('timerange')=='20250601-20260228'
+  and record.get('research_status')in('LOCAL_UNSIGNED_COMPLETE','LOCAL_UNSIGNED_FAILED')
+  and record.get('runtime')==loaded and record.get('native_h9_budget')==budget
+  and record.get('frozen_h9_manifest_ref')==context['frozen_h9_manifest_ref']
+  and record.get('first_discovery_countable')is False and record.get('historical_dedup')=='UNKNOWN'
+  and record.get('global_total_trials')=='UNKNOWN_NOT_RESET'and record.get('formal_qualification')=='NOT_EVALUATED'
+  and record.get('funding_evidence')=='UNKNOWN','native_h9_result_scope')
+ for k in('item','param_id','stage','candidate_hash','attempt_id','local_plan_id','continuing_plan_id'):
+  _need(record.get(k)==job[k]and type(record.get(k))is type(job[k]),'native_h9_result_job_identity')
+ _check_local_result_engine(plan,record,R.engine_metadata())
+ binding=_local_binding(job);binding['public_market_metadata_sha256']=record['public_cache']['sha256']
+ _need(record.get('input_binding')==binding and context['data_sha256']==binding['data_sha256']
+  and S.file_hash(Path(context['config_path']))==binding['config_sha256']
+  and S.digest(context['rules'])==binding['evaluation_sha256'],'native_h9_result_input_binding')
+ item=Path(root)/'items'/job['item'];directory=item/'execution'
+ strategy=directory/'strategies/qfthin_p1.py'
+ _need(not strategy.is_symlink()and S.file_hash(strategy)==binding['strategy_sha256']
+  and strategy.read_text()==plan['strategy_source'],'native_h9_execution_strategy_changed')
+ for doubled,name,key in((False,'config.json','actual_execution_config_sha256'),
+                          (True,'config_cost2x.json','actual_cost2x_config_sha256')):
+  path=directory/name;expected=S.canonical(local_backtest_config(context,cost2x=doubled))+b'\n'
+  _need(not path.is_symlink()and path.read_bytes()==expected
+   and S.file_hash(path)==record.get(key),'native_h9_execution_config_changed')
+ from public_market_proxy_v1 import FrozenPublicCache
+ cache=FrozenPublicCache(os.environ['QF_PUBLIC_CACHE_DIR'],Path(root)/'freeze/public_egress.json',
+  ledger_sha256=os.environ['QF_PUBLIC_CACHE_LEDGER_SHA256'],freeze_sha256=os.environ['QF_PUBLIC_FREEZE_SHA256'])
+ _need(record['public_cache']=={'sha256':cache.sha256,'bytes':len(cache.raw),
+  'freeze_sha256':cache.freeze_sha256,'ledger_sha256':cache.ledger_sha256},'native_h9_public_cache_changed')
+ runs=record.get('runs');stages=_local_stages(job,core)
+ _need(type(runs)is list and 1<=len(runs)<=7,'native_h9_result_stage_count')
+ for index,(row,(tag,interval))in enumerate(zip(runs,stages)):
+  _validate_native_h9_stage(root,job,execution,core,row,tag,interval)
+  _need(row.get('metrics')is not None or index==len(runs)-1 and record['research_status']=='LOCAL_UNSIGNED_FAILED',
+   'native_h9_result_stop_at_failure')
+ if record['research_status']=='LOCAL_UNSIGNED_COMPLETE':_need(len(runs)==7,'native_h9_result_stage_count')
+ for tag in('lookahead','recursive'):
+  row=record.get(tag)
+  if type(row)is dict and 'core_result'in row:
+   _need(len(runs)==7 and all(r.get('metrics')is not None for r in runs),'native_h9_analysis_before_backtests')
+   _validate_native_h9_stage(root,job,execution,core,row,tag,job['timerange'])
+  else:
+   why='ANALYSIS_NOT_EXECUTED'if len(runs)==7 and all(r.get('metrics')is not None for r in runs)else'BACKTESTS_NOT_COMPLETE'
+   _need(record['research_status']=='LOCAL_UNSIGNED_FAILED'and row=={'status':'UNKNOWN','reason':why},
+    'native_h9_analysis_original_missing')
+ usage=_native_h9_usage(record,budget)
+ _need(record.get('native_h9_budget_observation')==usage,'native_h9_budget_observation_changed')
+ if record['research_status']=='LOCAL_UNSIGNED_COMPLETE':
+  _need(usage['stages_observed']==9 and usage['within_single_candidate_bound'],'native_h9_budget_incomplete')
+ m=runs[0].get('metrics');economic='UNKNOWN'if m is None else'INSUFFICIENT'if m['trades']<30 else'NOT_FORMALLY_EVALUATED'
+ _need(record.get('economic_evidence')==economic,'native_h9_result_economic_evidence')
  return record
 
 
@@ -529,7 +766,12 @@ def _inside_local_once(root):
  code=R.loaded_execution(root,core);metadata=R.engine_metadata();paths={}
  version=os.environ.get('QF_LOCAL_INPUT_VERSION','')
  _need(re.fullmatch('[0-9a-f]{64}',version),'local_explicit_frozen_input')
- R.local_context(root,version)  # Read-only full input/config checks before registration.
+ active=R.local_plan(root,R.S.state_locked(root))if R.native_mode()else None
+ h9=active is not None and active.get('native_profile')==NATIVE_H9_PROFILE
+ if h9:
+  _need(active['native_h9_version']==version,'native_h9_predeclared_input_required')
+  R.native_h9_context(root,version)
+ else:R.local_context(root,version)  # Read-only checks before registration.
  _local_loop_preflight(root)  # No plan may be registered without the final Loop API.
  if os.environ.get('QF_PREREGISTER_LOCAL')!='1'and not R.native_mode():
   plan=R.local_plan(root,R.S.state_locked(root))
@@ -563,7 +805,7 @@ def _inside_local_once(root):
    finally:connection.close()
    (record/'namespace-cache-preflight.json').write_text(json.dumps({'status':200,'body_bytes':len(body),'body_sha256':hashlib.sha256(body).hexdigest(),
     'alias_ips':sorted(resolved),'network_interfaces':['lo'],'new_job_reserved_by_preflight':False},sort_keys=True,indent=2)+'\n')
-   if R.native_mode():
+   if R.native_mode()and not h9:
     registration=R.preregister_native(root,version)
     _need(registration['state']!='WAIT_NATIVE_NEW_FROZEN_INPUT','native_new_frozen_input_required')
     (record/'native-preregistration.json').write_text(json.dumps(registration,sort_keys=True)+'\n')
@@ -573,7 +815,7 @@ def _inside_local_once(root):
    argv=[sys.executable,'-B',str(root/'producer/loop.py'),'--root',str(root),'--local-once']
    loop=subprocess.Popen(argv,cwd=root,env=dict(os.environ),stdout=lo,stderr=le)
    print(json.dumps({'state':'LOCAL_STARTER','pid':os.getpid(),'uid':os.getuid(),'cache_pid':cache.pid,'loop_pid':loop.pid,'loop_argv':argv},sort_keys=True),flush=True)
-   deadline=time.monotonic()+1250
+   deadline=time.monotonic()+(2750 if h9 else 1250)
    while loop.poll()is None:
     if cache.poll()is not None or time.monotonic()>deadline or any(p.stat().st_size>16000000 for p in(cacheout,cacheerr,loopout,looperr)):
      loop.terminate();raise RuntimeError('local_child_unknown_preserve_attempt')
