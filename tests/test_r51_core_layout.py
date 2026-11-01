@@ -189,7 +189,7 @@ class R51FrozenPortableLayout(unittest.TestCase):
         optional = {"runtime_context_v1", "public_market_proxy_v1"}
         # These fixed native TEST entries keep the Host adapter lazy and run
         # its policy/Host admission before touching the queue or RAM signer.
-        sites = {"core/producer/loop.py": {"_local_job_binding", "_local_runtime", "restore_local_preexecution", "native_iteration", "native_resident"},
+        sites = {"core/producer/loop.py": {"_local_job_binding", "_local_runtime", "native_iteration", "native_resident"},
                  "core/producer/analysis_gate_v1.py": {"_require_native_h9"},
                  "core/producer/pack_new.py": {"_native_h9_view", "_package_context", "package"},
                  "producer/node_runtime_v1.py": {"local_backtest_config", "_original_api_stage", "_inside_worker", "validate_local_result", "validate_native_h9_result", "_inside_cache", "_inside_local_once", "_local_refusal_directory", "_record_local_worker_refusal", "local_worker_refusal", "_inside_local_check", "_inside_native_resident"}}
