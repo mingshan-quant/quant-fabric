@@ -25,27 +25,73 @@ NATIVE_H9_PROFILE = 'R55_NATIVE_H9_ETH_TEST_V1'
 # Fixed FT2026.10 schema default. Its CSV exporter writes only totals strictly
 # greater than this value; the canonical command never lowers the default.
 NATIVE_H9_MIN_LOOKAHEAD_SIGNALS = 10
+NATIVE_H9_DIAGNOSTIC_POLICY = 'FT10_DIAGNOSTIC_NO_AVAILABLE_CAPITAL_V1'
+NATIVE_H9_DIAGNOSTIC_SOURCE_PINS = {
+    'freqtrade/optimize/analysis/lookahead_helpers.py':
+        'aa1c45539c5077c5160ab9346014ea5bf6f1e7b0114a38571f326d293e2296ae',
+    'freqtrade/wallets.py':
+        '6a4809524fbb3ed44afba98ba8bdc7f4d8b79627c25210585ef86165ae263370'}
 
 
-def native_h9_argv(root, item, tag, config, timerange):
+def _native_h9_analysis_scope(analysis_config_policy, strategy):
+    if analysis_config_policy is None and strategy == 'QFThinP1':
+        return 'config.json'
+    if analysis_config_policy == NATIVE_H9_DIAGNOSTIC_POLICY and strategy == 'QFThinBO1':
+        return 'config_analysis.json'
+    raise ValueError('native_h9_analysis_policy_or_strategy')
+
+
+def native_h9_diagnostic_config(config, *, analysis_config_policy, strategy):
+    """Only the declared BO1 diagnostic removes the conflicting capital cap.
+
+    The economic config and its stake/fee/window are never modified. Official
+    FT10 lookahead still applies its own 10k stake/1e9 wallet overrides.
+    """
+    if (_native_h9_analysis_scope(analysis_config_policy, strategy) != 'config_analysis.json'
+            or type(config) is not dict or 'available_capital' not in config
+            or type(config['available_capital']) not in (int, float)
+            or not 0 < config['available_capital'] < float('inf')
+            or config.get('dry_run') is not True):
+        raise ValueError('native_h9_diagnostic_config_basis')
+    derived = deepcopy(config)
+    removed = derived.pop('available_capital')
+    normalization = {
+        'policy': NATIVE_H9_DIAGNOSTIC_POLICY, 'diagnostic_only': True,
+        'base_execution_config_sha256': S.digest(S.canonical(config)+b'\n'),
+        'analysis_config_sha256': S.digest(S.canonical(derived)+b'\n'),
+        'removed_fields': {'available_capital': removed},
+        'economic_backtest_config_changed': False,
+        'source': 'OFFICIAL_FREQTRADE_2026.10_DIAGNOSTIC_OVERRIDES',
+        'official_source_sha256': deepcopy(NATIVE_H9_DIAGNOSTIC_SOURCE_PINS),
+        'expected_official_lookahead_overrides': {
+            'stake_amount': 10000, 'minimum_dry_run_wallet': 1000000000,
+            'max_open_trades': -1}}
+    return derived, normalization
+
+
+def native_h9_argv(root, item, tag, config, timerange, *, analysis_config_policy=None,
+                   strategy='QFThinP1'):
     """The explicit FT10 H9 profile, never an override of the legacy template."""
     if (tag not in ('lookahead', 'recursive') or timerange != '20250601-20260228'
             or type(item) is not str or not re.fullmatch(r'[1-9][0-9]{0,11}', item)):
         raise ValueError('native_h9_analysis_scope')
+    filename = _native_h9_analysis_scope(analysis_config_policy, strategy)
     directory = Path(root)/'items'/item
-    args = ['-m', 'freqtrade', tag+'-analysis', '--config', str(directory/'execution/config.json'),
+    args = ['-m', 'freqtrade', tag+'-analysis', '--config', str(directory/'execution'/filename),
         '--datadir', config['datadir'], '--data-format-ohlcv', 'json',
         '--userdir', str(directory/'stages'/tag/'user_data'),
-        '--strategy-path', str(directory/'execution/strategies'), '--strategy', 'QFThinP1',
+        '--strategy-path', str(directory/'execution/strategies'), '--strategy', strategy,
         '--timeframe', '1h', '--timerange', timerange]
     if tag == 'lookahead':
         args += ['--lookahead-analysis-exportfilename', str(directory/'lookahead.csv')]
     return args
 
 
-def native_h9_analysis_conclusion(root, item, tag, row):
+def native_h9_analysis_conclusion(root, item, tag, row, *, analysis_config_policy=None,
+                                  strategy='QFThinP1'):
     """Only classify observed output. Receipt/input authority is checked later."""
     try:
+        _native_h9_analysis_scope(analysis_config_policy, strategy)
         if tag not in ('lookahead', 'recursive') or type(row) is not dict:
             return 'UNKNOWN'
         core = row['core_result']
@@ -74,7 +120,7 @@ def native_h9_analysis_conclusion(root, item, tag, row):
                 rows = list(reader)
                 columns = reader.fieldnames
             if (not columns or len(set(columns)) != len(columns) or len(rows) != 1 or None in rows[0]
-                    or rows[0].get('strategy') != 'QFThinP1'
+                    or rows[0].get('strategy') != strategy
                     or rows[0].get('has_bias') != 'False'
                     or int(rows[0].get('total_signals', '0')) <= NATIVE_H9_MIN_LOOKAHEAD_SIGNALS
                     or rows[0].get('biased_entry_signals') != '0'

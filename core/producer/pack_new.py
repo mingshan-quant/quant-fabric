@@ -239,11 +239,21 @@ def _native_h9_view(root, supplied, item, param):
     original=json.loads(raw)
     additions={'main','cost2x','walk_forward','fees','generated_at_utc','native_h9_result_sha256'}
     if (not 0<len(raw)<=S.MAX_STATE or type(original)is not dict
-            or original.get('native_h9_profile')!=R.NATIVE_H9_PROFILE or param!='P1'
+            or original.get('native_h9_profile')!=R.NATIVE_H9_PROFILE or param not in ('P1','BO1')
             or original.get('item')!=item or original.get('param_id')!=param
             or original.get('research_status')!='LOCAL_UNSIGNED_COMPLETE'
             or additions&set(original)):
         raise ValueError('native_h9_immutable_complete_original_required')
+    plan=R.native_h9_context(root,original['native_h9_version'])['native_h9_plan']
+    markers={'native_h9_arm':'breakout_none',
+        'analysis_config_policy':'FT10_DIAGNOSTIC_NO_AVAILABLE_CAPITAL_V1',
+        'param_id':'BO1','strategy_class':'QFThinBO1'}
+    identity=plan.get('identity',{})
+    if (plan.get('param_id','P1')!=param
+            or (param=='BO1' and any(identity.get(k)!=v for k,v in markers.items()))
+            or (param=='P1' and any(k in identity for k in markers))
+            or original.get('strategy_class')!='QFThin'+param):
+        raise ValueError('native_h9_frozen_parameter_identity')
     runs=original.get('runs')
     if type(runs)is not list or [r.get('tag')for r in runs]!=['main','cost2x','wf1','wf2','wf3','wf4','wf5']:
         raise ValueError('native_h9_seven_backtests_required')
