@@ -83,12 +83,13 @@ class PipelineProjection(unittest.TestCase):
             value["resources"] = {}
             self.assertTrue(list(validator.iter_errors(value)))
 
-    def test_regeneration_is_deterministic_and_every_node_has_a_local_source_link(self):
+    def test_regeneration_is_deterministic_and_homepage_has_one_machine_graph(self):
         fragment = diagram.render(ROOT / "PIPELINE.md")
         self.assertEqual(fragment, diagram.render(ROOT / "PIPELINE.md"))
-        self.assertEqual(fragment.count("  click "), 12)
-        self.assertEqual(fragment.count('"PIPELINE.md#生产"'), 7)
-        self.assertEqual(fragment.count('"PIPELINE.md#管理"'), 5)
+        self.assertEqual(fragment.count("flowchart LR"), 1)
+        self.assertEqual(fragment.count("  click "), 0)
+        self.assertIn("[工位定义](PIPELINE.md)", fragment)
+        self.assertNotIn("SHA256", fragment)
         readme = (ROOT / "README.md").read_text()
         self.assertEqual(readme, diagram.replace_block(readme, fragment))
         corrupt = readme.replace("flowchart LR", "flowchart TD")
@@ -141,13 +142,13 @@ class PipelineProjection(unittest.TestCase):
         edges=diagram.machine_topology(raw)
         self.assertEqual(len(edges),7)
         self.assertTrue(all(style=="~" for a,style,b,label in edges if a=="main"))
-        self.assertFalse(any(a=="hub" and b=="mini" for a,style,b,label in edges))
+        self.assertEqual([(style,label)for a,style,b,label in edges if a=="hub"and b=="mini"],[(">","GET游标响应")])
         fragment=diagram.render(ROOT/"PIPELINE.md")
-        for needle in ("签名HTTPS上行","签名GET游标反馈","持久处置后ACK","hermes[","main -.->", "Hub：独立"):
+        for needle in ("签名HTTPS上行","GET游标响应","持久处置后ACK","hermes[","main -.->", "Hub：独立"):
             self.assertIn(needle,fragment)
         self.assertNotIn("QQ",fragment)
         for before,after in (("main~hub","main>hub"),("mini>hub:签名HTTPS","hub>mini:签名HTTPS"),
-                             ("hub>hermes","hub>qq")):
+                             ("hub>hermes","hub>qq"),("hub>mini:GET游标响应","hub>mini:主动连接")):
             with self.subTest(after=after),self.assertRaises(ValueError):
                 diagram.machine_topology(raw.replace(before,after))
         with self.assertRaisesRegex(ValueError,"block"):

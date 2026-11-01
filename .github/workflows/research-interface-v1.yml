@@ -62,6 +62,7 @@ on:
       - 'tests/test_projection_byte_budget.py'
       - 'tests/test_readonly_board_delivery.py'
       - 'deploy/requirements-api-snapshot.txt'
+      - 'deploy/requirements-hermes-snapshot.txt'
       - 'tests/test_read_projection_v1.py'
       - 'tests/test_r40_native_projection.py'
       - 'tests/test_windows_supply_core.py'
@@ -84,6 +85,10 @@ on:
       - 'tests/test_r55_native_h9_diagnostic_config.py'
       - 'tests/test_r55_native_bo1_packaging.py'
       - 'tests/test_r55_f70_engine_upgrade.py'
+      - 'tests/test_r55_ft10_execution.py'
+      - 'tests/test_r55_f70_gc_stop_contract.py'
+      - 'tests/test_r55_native_mr1_contract.py'
+      - 'tests/test_r53_local_n1.py'
       - 'tests/test_r55_native_boot_recovery.py'
       - 'executor/native_recovery_v1.py'
       - 'tests/test_r53_analysis_gate_integrity.py'
@@ -416,6 +421,12 @@ jobs:
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_h9_diagnostic_config.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_bo1_packaging.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_bo1_packaging.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_ft10_execution.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_ft10_execution.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_f70_gc_stop_contract.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_f70_gc_stop_contract.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_mr1_contract.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_mr1_contract.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_f70_engine_upgrade.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_f70_engine_upgrade.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_boot_recovery.py -v
