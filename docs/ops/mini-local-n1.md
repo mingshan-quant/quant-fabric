@@ -1,4 +1,6 @@
-# Mini 本地合同 A（无执行入口，未采用）
+# 旧本地只读合同 A（非 Mini 现役运行说明）
+
+下文保留该模式的原边界。现役 Native TEST 源码见[Node入口](../../producer/node_runtime_v1.py)，实际采用与业务状态读[02](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)；不能用本合同的“未采用”描述当前 Mini。
 
 同一候选按合同 A → 原 Loop/runner 执行 B → 固定 Host 串行审查，中间不采用。A 只冻结 DEVELOPMENT_ONLY 预登记并保留原95。local_replenish 在任何写入前拒绝：不分配编号，不发布 source/batch，不向 supply.jobs 发件。RESERVED 会被旧 Loop 领取，新 LOCAL_RESERVED 又不兼容旧 C/L0/槽位读者，不能用新状态冒隔离。无 run/recover/outbox 执行接口。
 
