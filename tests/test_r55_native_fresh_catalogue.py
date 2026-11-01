@@ -277,6 +277,137 @@ class FreshCatalogue(Native.NativeFixture):
         self.assertEqual(members[0]['coordinate'],['breakout','BO2',55,20,'0.02','-0.04'])
         self.preserved()
 
+    def test_BO2_real_node_config_interface_preserves_bound_startup55_and_cost2x(self):
+        import node_runtime_v1 as Node
+        plan,receipt,_=self.bo2_stage();version=I.publish(self.root,plan,receipt)
+        context=R.local_context(self.root,version)
+        for twice in (False,True):
+            cfg=Node.local_backtest_config(context,cost2x=twice)
+            self.assertEqual(cfg['startup_candle_count'],55)
+            self.assertEqual(cfg['fee'],context['config']['fee']*(2 if twice else 1))
+            self.assertEqual(cfg['datadir'],context['config']['datadir'])
+        for count in (54,56,True):
+            changed=dict(context,config=dict(context['config'],startup_candle_count=count))
+            with self.assertRaisesRegex(ValueError,'local_config_startup_override'):
+                Node.local_backtest_config(changed)
+        for manifest in (None,{}):
+            changed=dict(context,manifest=manifest)
+            with self.assertRaisesRegex(ValueError,'local_config_unknown_nonempty'):
+                Node.local_backtest_config(changed)
+        changed=dict(context);changed.pop('manifest')
+        with self.assertRaisesRegex(ValueError,'local_config_unknown_nonempty'):
+            Node.local_backtest_config(changed)
+        self.preserved()
+
+    def preexecution_case(self):
+        # Inert same interface failure; original public1199B traceback, no engine.
+        plan,receipt,_=self.bo2_stage();version=I.publish(self.root,plan,receipt)
+        R.preregister_fresh(self.root,version);job=L._local_reserve(self.root,R)
+        S.update_job(self.root,job['candidate_hash'],status='RECONCILE_REQUIRED',pid=4321,born=1.0,
+            research_exit=1,reason='local_missing_result_no_recompute')
+        job=copy.deepcopy(S.jobs(self.root)[-1]);base=self.root/'items'/job['item'];base.mkdir(parents=True,exist_ok=True)
+        S.exclusive(base/'runner.stdout.txt',b'')
+        stderr=b'Traceback (most recent call last):\n  File "/qf/runtime/producer/node_runtime_v1.py", line 1173, in <module>\n    if __name__==\'__main__\':raise SystemExit(main())\n                                             ~~~~^^\n  File "/qf/runtime/producer/node_runtime_v1.py", line 1163, in main\n    return _inside_cache(v.root)if v.inside_cache else _inside_worker(v.root,v.item)if v.inside_worker else _inside_local_once(v.root)\n                                                       ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^\n  File "/qf/runtime/producer/node_runtime_v1.py", line 570, in _inside_worker\n    S.exclusive(directory/name,S.canonical(local_backtest_config(execution[\'context\'],cost2x=tag))+b\'\\n\')\n                                           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File "/qf/runtime/producer/node_runtime_v1.py", line 165, in local_backtest_config\n    cfg=R.execution_config(context["config"])\n  File "/qf/runtime/producer/runtime_context_v1.py", line 100, in execution_config\n    clean = checked(cfg,schema)\n  File "/qf/runtime/producer/runtime_context_v1.py", line 89, in checked\n    raise ValueError("local_config_unknown_nonempty")\nValueError: local_config_unknown_nonempty\n'
+        S.exclusive(base/'runner.stderr.txt',stderr)
+        # Field source/namespace binding is tested independently below; this inert
+        # existing fixture does not pretend to be the physical7148 release.
+        scope=patch.object(L,'_preexecution_guest_scope');scope.start();self.addCleanup(scope.stop)
+        proof={'schema_version':1,'kind':'LOCAL_CONFIG_MANIFEST_PREEXECUTION','job':job,'pid_namespace':'pid:[1234]',
+            'prior_loaded':{'source_commit':'71486e136bc47bcd1a7792f845b0d9ae5e44738e',
+                'manifest_pin':{'bytes':8433,'sha256':'18d72372ab87a5dcb3fa247dc7b16fac8b4253acc4da32c596ec8b165db8a2a4'},
+                'node_pin':{'bytes':83392,'sha256':'8dff80c08c043ab1123dbb05cd13af6f55aa52feee44e5f45475178c4cc89037'}},
+            'logs':{name:{'bytes':(base/name).stat().st_size,'sha256':S.file_hash(base/name)}for name in('runner.stdout.txt','runner.stderr.txt')}}
+        return job,base,proof
+
+    def test_preexecution_same_guest_scope_requires_pause_namespace_and_source_bytes(self):
+        source=self.root/'producer/node_runtime_v1.py';S.exclusive(source,b'INERT_OLD_NODE_NOT_A_RELEASE')
+        manifest=self.root/'NODE_SOURCE_MANIFEST.json'
+        prior={'node_pin':{'bytes':source.stat().st_size,'sha256':S.file_hash(source)},
+            'manifest_pin':{'bytes':manifest.stat().st_size,'sha256':S.file_hash(manifest)}}
+        S.atomic(self.root/'state/research_control.json',{'schema_version':1,'pause_new':True,'pause_upload':False})
+        with patch.object(L.os,'readlink',return_value='pid:[1234]'):
+            L._preexecution_guest_scope(self.root,prior,'pid:[1234]')
+            with self.assertRaisesRegex(ValueError,'old_guest_scope'):
+                L._preexecution_guest_scope(self.root,prior,'pid:[9999]')
+            source.write_bytes(b'CHANGED')
+            with self.assertRaisesRegex(ValueError,'old_source'):
+                L._preexecution_guest_scope(self.root,prior,'pid:[1234]')
+            S.atomic(self.root/'state/research_control.json',{'schema_version':1,'pause_new':False,'pause_upload':False})
+            with self.assertRaisesRegex(ValueError,'old_guest_scope'):
+                L._preexecution_guest_scope(self.root,prior,'pid:[1234]')
+
+    def test_BO2_typed_preexecution_restore_keeps_identity_logs_and_trial_count(self):
+        job,base,proof=self.preexecution_case();before=copy.deepcopy(S.jobs(self.root));trial=(self.root/'records/qfthin_research.jsonl').read_bytes()
+        with patch.object(S,'process_alive',return_value=False):result=L.restore_local_preexecution(self.root,proof)
+        after=S.jobs(self.root);self.assertEqual(after[:-1],before[:-1]);resumed=after[-1]
+        self.assertEqual(resumed['status'],'RESERVED')
+        for key in('item','candidate_hash','attempt_id','reserved_at','input_version'):
+            self.assertEqual(resumed[key],job[key])
+        self.assertNotIn('pid',resumed);self.assertEqual(list(base.iterdir()),[])
+        archive=self.root/result['original_logs']
+        self.assertEqual(S.file_hash(archive/'runner.stderr.txt'),proof['logs']['runner.stderr.txt']['sha256'])
+        self.assertEqual((archive/'runner.stdout.txt').read_bytes(),b'')
+        self.assertEqual((self.root/'records/qfthin_research.jsonl').read_bytes(),trial)
+        rows=[json.loads(line)for line in(self.root/'records/local_preexecution_failures.jsonl').read_bytes().splitlines()]
+        self.assertEqual(len(rows),1);self.assertIs(rows[0]['counts_as_executed_research'],False)
+        # An already-applied repair cannot reset a later execution, even on repeat.
+        S.update_job(self.root,job['candidate_hash'],status='RESEARCHING',pid=5678,born=2.0)
+        with patch.object(S,'process_alive',side_effect=AssertionError('must not reset after APPLIED')):
+            self.assertEqual(L.restore_local_preexecution(self.root,proof),result)
+        self.assertEqual(S.jobs(self.root)[-1]['status'],'RESEARCHING');self.preserved()
+
+    def test_BO2_typed_preexecution_restore_refuses_live_unknown_or_extra_artifacts(self):
+        job,base,proof=self.preexecution_case();before=copy.deepcopy(S.jobs(self.root))
+        for alive in(True,None):
+            with self.subTest(alive=alive),patch.object(S,'process_alive',return_value=alive):
+                with self.assertRaisesRegex(ValueError,'child_not_known_gone'):L.restore_local_preexecution(self.root,proof)
+        for name in('execution','result.json','unexpected.zip'):
+            p=base/name;p.mkdir()if name=='execution'else p.write_bytes(b'SYNTHETIC_NONEXECUTION_REJECTION')
+            with self.subTest(artifact=name),patch.object(S,'process_alive',return_value=False):
+                with self.assertRaisesRegex(ValueError,'execution_artifact'):L.restore_local_preexecution(self.root,proof)
+            p.rmdir()if p.is_dir()else p.unlink()
+        changed=copy.deepcopy(proof);changed['prior_loaded']['node_pin']['sha256']='f'*64
+        with self.assertRaisesRegex(ValueError,'preexecution_proof'):L.restore_local_preexecution(self.root,changed)
+        self.assertEqual(S.jobs(self.root),before);self.assertTrue((base/'runner.stderr.txt').is_file());self.preserved()
+
+    def test_BO2_typed_preexecution_restore_refuses_changed_stderr_or_counted_trial(self):
+        job,base,proof=self.preexecution_case();path=base/'runner.stderr.txt';raw=path.read_bytes()
+        path.write_bytes(raw[:-1]+b' ')
+        with patch.object(S,'process_alive',return_value=False):
+            with self.assertRaisesRegex(ValueError,'log_changed'):L.restore_local_preexecution(self.root,proof)
+        path.write_bytes(raw)
+        S.append_once(self.root/'records/qfthin_research.jsonl',{'attempt_id':job['attempt_id'],
+            'classification':'SYNTHETIC_ALREADY_COUNTED_REJECTION'},'attempt_id',job['attempt_id'])
+        with patch.object(S,'process_alive',return_value=False):
+            with self.assertRaisesRegex(ValueError,'already_counted_research'):L.restore_local_preexecution(self.root,proof)
+        self.assertEqual(S.jobs(self.root)[-1]['status'],'RECONCILE_REQUIRED');self.assertEqual(path.read_bytes(),raw)
+
+    def test_BO2_typed_preexecution_crash_after_partial_archive_resumes_without_new_attempt(self):
+        job,base,proof=self.preexecution_case();replace=L.os.replace
+        def interrupted(source,target):
+            if Path(target).name=='runner.stderr.txt':raise OSError('SYNTHETIC_ARCHIVE_INTERRUPTED')
+            return replace(source,target)
+        with patch.object(S,'process_alive',return_value=False),patch.object(L.os,'replace',side_effect=interrupted):
+            with self.assertRaisesRegex(OSError,'ARCHIVE_INTERRUPTED'):L.restore_local_preexecution(self.root,proof)
+        self.assertEqual(S.jobs(self.root)[-1]['status'],'RECONCILE_REQUIRED')
+        self.assertFalse((base/'runner.stdout.txt').exists());self.assertTrue((base/'runner.stderr.txt').exists())
+        with patch.object(S,'process_alive',return_value=False):result=L.restore_local_preexecution(self.root,proof)
+        self.assertEqual(S.jobs(self.root)[-1]['attempt_id'],job['attempt_id']);self.assertEqual(S.jobs(self.root)[-1]['status'],'RESERVED')
+        self.assertTrue((self.root/result['original_logs']/'APPLIED.json').is_file());self.preserved()
+
+    def test_BO2_typed_preexecution_crash_after_job_cas_only_finishes_receipt(self):
+        job,base,proof=self.preexecution_case();exclusive=S.exclusive
+        def interrupted(path,raw):
+            if Path(path).name=='APPLIED.json':raise OSError('SYNTHETIC_RECEIPT_INTERRUPTED')
+            return exclusive(path,raw)
+        with patch.object(S,'process_alive',return_value=False),patch.object(S,'exclusive',side_effect=interrupted):
+            with self.assertRaisesRegex(OSError,'RECEIPT_INTERRUPTED'):L.restore_local_preexecution(self.root,proof)
+        before=copy.deepcopy(S.jobs(self.root));self.assertEqual(before[-1]['status'],'RESERVED')
+        with patch.object(S,'process_alive',side_effect=AssertionError('same completed CAS must not rerun')):
+            result=L.restore_local_preexecution(self.root,proof)
+        self.assertEqual(S.jobs(self.root),before);self.assertEqual(result['attempt_id'],job['attempt_id'])
+        self.assertEqual(len((self.root/'records/local_preexecution_failures.jsonl').read_bytes().splitlines()),1);self.preserved()
+
     def test_BO2_preheat_refuses_revised_original_prices_mark_or_funding(self):
         plan,receipt,folder=self.bo2_stage()
         for name in S.DATA_NAMES:
