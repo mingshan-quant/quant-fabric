@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 PIN = {
- 'executor/freqtrade_supervisor.py':'8fe3bcf2723f33e9f8aad3659f563916dae7e1a4c277691a08dfeb8267969b33',
+ 'executor/freqtrade_supervisor.py':'02a115449c9b4a29a9883ea4a88257bb948a545a96ac3a8239cfdbf760b09e4a',
  'executor/freqtrade_consumer.py':'b0b4a8af421eccfe44af9f019fa0fd848a92428cb4c1c0653f355337c2a97d61',
  'producer/contract_v1.py':'859b0dece2108637ddfbdeed438a68f32d14291a387953e4fbedc249d46c4103'}
 SELECT = {'executor/freqtrade_supervisor.py':('_decimal','collect_native','public_quotes'),

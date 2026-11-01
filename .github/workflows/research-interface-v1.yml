@@ -93,6 +93,7 @@ on:
       - 'executor/native_recovery_v1.py'
       - 'tests/test_r53_analysis_gate_integrity.py'
       - 'tests/test_r55_feedback_native_mini.py'
+      - 'tests/test_r55_atomic_publish_active.py'
       - 'tests/test_r55_native_fresh_catalogue.py'
       - 'tests/test_r55_native_resident.py'
       - 'tests/test_r55_identity_freeze.py'
@@ -436,6 +437,8 @@ jobs:
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_fresh_catalogue.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_feedback_native_mini.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_feedback_native_mini.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_atomic_publish_active.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_atomic_publish_active.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_identity_freeze.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_identity_freeze.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_projection_byte_budget.py -v

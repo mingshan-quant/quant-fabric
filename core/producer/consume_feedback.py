@@ -943,6 +943,80 @@ def receive_transport_page(root, raw, after, *, limit=64):
                 'durable_disposition':'NO_CHANGE_OR_EXACT_DIAGNOSTIC','G2':False}
 
 
+def _pending_ack_durability(root, store, state, pending):
+    """Recheck the complete saved disposition before releasing an ACK to HTTP."""
+    from feedback_state import _json, _filename
+    page_raw=_transport_read(root,pending['page_ref'])
+    page=validate_transport_page(_json(page_raw),pending['before_cursor'],128)
+    events=[{'sequence':e['sequence'],'event_id':e['payload']['event']['event_id']}for e in page['events']]
+    if not events or events!=pending['events']or page['next_cursor']!=pending['through_cursor']:
+        raise ValueError('feedback_ack_durable_prefix')
+    dispositions=[]
+    for entry in page['events']:
+        p=entry['payload'];e=p['event'];scope=[p['owner_producer_id'],p['source'],e['run_id'],e['event_id']]
+        key='signed-cursor-'+S.digest(scope);saved=store.record(key)
+        reception=state.get('receptions',{}).get(key);decision=state.get('successor_followups',{}).get(key)
+        result=state.get('result_events',{}).get(key)
+        if (type(saved)is not dict or saved.get('ack_plan')is not None
+                or type(reception)is not dict or reception.get('payload')!=p
+                or reception.get('payload_sha256')!=S.digest(p)or reception.get('scope_identity')!=scope
+                or reception.get('transport_sequence')!=entry['sequence']
+                or type(decision)is not dict or decision.get('status')not in('NO_CHANGE','NO_ACTION_DIAGNOSTIC')
+                or decision.get('scope_identity')!=scope or decision.get('application')!='NO_RESEARCH_CHANGE'
+                or decision.get('G2_improvement')is not False
+                or type(result)is not dict or result.get('result')!=decision['status']or result.get('scope_identity')!=scope
+                or any(saved.get(k)!=state.get(k,{}).get(key)for k in('receptions','successor_followups','result_events'))):
+            raise ValueError('feedback_ack_disposition_not_durable')
+        source=reception['source_ref'];source_raw=_transport_read(root,source);source_doc=_json(source_raw)
+        source_doc=validate_transport_page(source_doc,source_doc.get('after_cursor'),128)
+        if entry not in source_doc['events']:raise ValueError('feedback_ack_source_not_original')
+        S.sync_file(Path(root)/source['path'],source_raw)
+        S.sync_file(store.folder/_filename(key))
+        dispositions.append({'key':key,'scope_identity':scope,'disposition':decision})
+    if S.digest(dispositions)!=pending['disposition_sha256']:
+        raise ValueError('feedback_ack_disposition_changed')
+    ref=store.control['legacy_root_ref'];legacy=store.folder/ref['filename'];raw=legacy.read_bytes()
+    if len(raw)!=ref['bytes']or S.digest(raw)!=ref['sha256']:raise ValueError('feedback_ack_legacy_changed')
+    S.sync_file(legacy,raw);S.sync_file(Path(root)/pending['page_ref']['path'],page_raw)
+    raw=store.path.read_bytes()
+    if _json(raw)!=store.control:raise ValueError('feedback_ack_control_changed')
+    S.sync_file(store.path,raw)
+
+
+def _saved_ack_for_pending(root, pending, meta):
+    """Recover a link-published ACK whose metadata fsync never returned."""
+    from feedback_state import _json
+    folder=Path(root)/'state/feedback_transport_v1';files=list(folder.iterdir())
+    if len(files)>=MAX_SOURCE_DOCUMENTS:raise ValueError('feedback_transport_storage_bound')
+    matches=[]
+    for path in files:
+        if not re.fullmatch('ack-[0-9a-f]{64}\\.json',path.name):continue
+        ref={'path':str(path.relative_to(root)),'sha256':path.stem[4:],'bytes':path.stat().st_size,
+             'representation':'SIGNED_CURSOR_HTTP_BODY_AS_RECEIVED'}
+        raw=_transport_read(root,ref);doc=_json(raw)
+        if (doc.get('schema_version')==1 and doc.get('domain')=='qf.research.feedback.ack.v1'
+                and doc.get('producer_id')=='research-01'
+                and all(doc.get(k)==pending[k]for k in('before_cursor','through_cursor','events','disposition_sha256'))):
+            if not re.fullmatch('[0-9a-f]{128}',str(doc.get('signature',''))):
+                raise ValueError('feedback_ack_saved_signature')
+            matches.append((ref,raw))
+    if len(matches)>1:
+        # A Hub backup can roll ACK back after a transport was legitimately
+        # renewed. Reuse only the request bound to the saved confirmed receipt.
+        import contract_v1 as C
+        selected=[row for row in matches if row[0]==meta.get('last_ack_request_ref')]
+        if len(selected)==1 and meta.get('last_ack_receipt_ref')is not None:
+            ref=meta['last_ack_receipt_ref'];reply=_transport_read(root,ref);receipt=_json(reply)
+            request=_json(selected[0][1]);unsigned={k:v for k,v in request.items()if k!='signature'}
+            if (receipt.get('domain')=='qf.research.feedback.ack.v1'and receipt.get('producer_id')=='research-01'
+                    and receipt.get('receipt_id')=='feedback-ack-'+S.digest(C.canonical_bytes(unsigned))
+                    and receipt.get('through_cursor')==pending['through_cursor']and receipt.get('live')is False):
+                S.sync_file(Path(root)/ref['path'],reply)
+                return selected[0]
+        raise ValueError('feedback_ack_orphan_ambiguous_inspect')
+    return matches[0]if matches else None
+
+
 def transport_ack_request(root, signer):
     import os
     import contract_v1 as C
@@ -950,7 +1024,21 @@ def transport_ack_request(root, signer):
         store,state,meta=_transport_state(root);pending=meta['pending_ack']
         if pending is None:return None
         if pending.get('refresh_intent')is not None:_finish_ack_refresh(root,store,state,meta)
-        if pending['raw_ref']is not None:return _transport_read(root,pending['raw_ref'])
+        _pending_ack_durability(root,store,state,pending)
+        if pending['raw_ref']is not None:
+            raw=_transport_read(root,pending['raw_ref'])
+            from feedback_state import _json
+            request=_json(raw)
+            if any(request.get(k)!=pending[k]for k in('before_cursor','through_cursor','events','disposition_sha256')):
+                raise ValueError('feedback_ack_saved_pending_changed')
+            S.sync_file(Path(root)/pending['raw_ref']['path'],raw)
+            return raw
+        recovered=_saved_ack_for_pending(root,pending,meta)
+        if recovered is not None:
+            pending['raw_ref'],raw=recovered
+            S.sync_file(Path(root)/pending['raw_ref']['path'],raw)
+            store.commit_metadata(state)
+            return raw
         body={'schema_version':1,'domain':'qf.research.feedback.ack.v1','producer_id':'research-01',
             **{k:pending[k]for k in('before_cursor','through_cursor','events','disposition_sha256')},
             'sent_at':datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),'nonce':os.urandom(16).hex()}
