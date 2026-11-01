@@ -33,16 +33,32 @@ NATIVE_H9_DIAGNOSTIC_SOURCE_PINS = {
         '6a4809524fbb3ed44afba98ba8bdc7f4d8b79627c25210585ef86165ae263370'}
 
 
+
+def native_h9_arm_fields(param):
+    """The three fixed H9 arms; P1 keeps its original unmarked identity."""
+    if param == 'P1':
+        return {}
+    arms = {
+        'BO1': ('breakout_none', 'QFThinBO1'),
+        'MR1': ('mean_reversion_none', 'QFThinMR1'),
+    }
+    if type(param) is not str or param not in arms:
+        raise ValueError('native_h9_parameter_not_frozen')
+    arm, strategy = arms[param]
+    return {'native_h9_arm': arm, 'param_id': param, 'strategy_class': strategy,
+            'analysis_config_policy': NATIVE_H9_DIAGNOSTIC_POLICY}
+
+
 def _native_h9_analysis_scope(analysis_config_policy, strategy):
     if analysis_config_policy is None and strategy == 'QFThinP1':
         return 'config.json'
-    if analysis_config_policy == NATIVE_H9_DIAGNOSTIC_POLICY and strategy == 'QFThinBO1':
+    if analysis_config_policy == NATIVE_H9_DIAGNOSTIC_POLICY and strategy in ('QFThinBO1', 'QFThinMR1'):
         return 'config_analysis.json'
     raise ValueError('native_h9_analysis_policy_or_strategy')
 
 
 def native_h9_diagnostic_config(config, *, analysis_config_policy, strategy):
-    """Only the declared BO1 diagnostic removes the conflicting capital cap.
+    """Only the declared BO1/MR1 diagnostics remove the conflicting capital cap.
 
     The economic config and its stake/fee/window are never modified. Official
     FT10 lookahead still applies its own 10k stake/1e9 wallet overrides.

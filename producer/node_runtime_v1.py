@@ -270,20 +270,19 @@ NATIVE_H9_PROFILE='R55_NATIVE_H9_ETH_TEST_V1'
 def _is_native_h9(job):
  if 'native_h9_version'not in job:return False
  _need(type(job['native_h9_version'])is str and re.fullmatch('[0-9a-f]{64}',job['native_h9_version'])
-  and job.get('stage')=='LOCAL_DEV_H9'and job.get('param_id')in('P1','BO1'),'native_h9_job_scope')
+  and job.get('stage')=='LOCAL_DEV_H9'and job.get('param_id')in('P1','BO1','MR1'),'native_h9_job_scope')
  return True
 
 
 def _native_h9_parameters(plan,job=None):
- """Two frozen arms only. Legacy P1 identities retain their original shape."""
- from analysis_gate_v1 import NATIVE_H9_DIAGNOSTIC_POLICY
+ """Three fixed arms only. Legacy P1 identities retain their original shape."""
+ from analysis_gate_v1 import native_h9_arm_fields
  identity=plan['identity'];names=('native_h9_arm','analysis_config_policy','param_id','strategy_class')
  if any(name in identity for name in names):
-  expected={'native_h9_arm':'breakout_none','analysis_config_policy':NATIVE_H9_DIAGNOSTIC_POLICY,
-   'param_id':'BO1','strategy_class':'QFThinBO1'}
-  _need(all(identity.get(k)==v for k,v in expected.items())and plan.get('param_id')=='BO1',
-   'native_h9_frozen_arm_markers')
-  param,strategy,policy='BO1','QFThinBO1',NATIVE_H9_DIAGNOSTIC_POLICY
+  expected=native_h9_arm_fields(identity.get('param_id'))
+  _need(expected and all(identity.get(k)==v for k,v in expected.items())
+   and plan.get('param_id')==expected['param_id'],'native_h9_frozen_arm_markers')
+  param,strategy,policy=expected['param_id'],expected['strategy_class'],expected['analysis_config_policy']
  else:
   _need(plan.get('param_id','P1')=='P1','native_h9_legacy_arm');param,strategy,policy='P1','QFThinP1',None
  if job is not None:_need(job.get('param_id')==param,'native_h9_job_frozen_arm')
