@@ -144,10 +144,11 @@ def machine_topology(text):
             raise ValueError("machine_topology_edge")
         a,style,b,label=m.groups()
         if (a=="main")!=(style=="~"):raise ValueError("engineering_dashed_only")
+        if a=="hub" and b=="mini" and label!="GET游标响应":raise ValueError("feedback_response_only")
         edges.append((a,style,b,label))
     if len(set(edges))!=len(edges):raise ValueError("duplicate_machine_edge")
     routes=[(a,style,b) for a,style,b,_ in edges]
-    expected=[("mini",">","hub")]*3+[("hub",">","hermes"),("hermes",">","owner"),
+    expected=[("mini",">","hub")]*2+[("hub",">","mini"),("hub",">","hermes"),("hermes",">","owner"),
       ("main","~","mini"),("main","~","hub")]
     if sorted(routes)!=sorted(expected):raise ValueError("machine_transport_routes")
     return edges
@@ -155,28 +156,14 @@ def machine_topology(text):
 
 def render(path):
     raw, _, views, edges = definition(path)
-    output = [START, "", "[唯一工位源](PIPELINE.md) · SHA256 `" + hashlib.sha256(raw).hexdigest() + "`。",
-              "图示7生产/5管理展示组；status_v1仍为13条原机器记录。图存在不证明运行。",
-              "跨线边为首断点上报与条件复验；实际影响取原change/receipt的工位ID，未列UNKNOWN。", "", "```mermaid", "flowchart LR"]
+    output = [START, "", "[工位定义](PIPELINE.md)：7生产/5管理职责，status_v1保留13条原机器记录。",
+              "Mini主动签名GET，实线反馈箭头表示响应数据；Main虚线表示工程维护。", "", "```mermaid", "flowchart LR"]
     machine_edges=machine_topology(raw.decode("utf-8"))
     output.extend(('  mini["Mac mini：研究与签名"]','  hub["Hub：独立行情、执行与风控"]',
       '  hermes["Hermes：巡查与日报"]','  owner["Owner"]','  main["Main：工程与串行集成"]'))
     for first,style,second,label in machine_edges:
         arrow=" -.->|" if style=="~" else " -->|"
         output.append("  "+first+arrow+label+"| "+second)
-    output.extend(("```", "", "```mermaid", "flowchart LR"))
-    for line, group in (("生产", "production"), ("管理", "management")):
-        output.append('  subgraph ' + group + '["' + line + '"]')
-        for view in views:
-            if view["line"] == line:
-                output.append('    ' + view["id"] + '["' + view["name"] + '"]')
-        output.append("  end")
-    for first, second, label in edges:
-        arrow = " -->|" + label + "| " if label else " --> "
-        output.append("  " + first + arrow + second)
-    for view in views:
-        members = "+".join(key + ("/" + facet if facet else "") for key, facet in view["members"])
-        output.append('  click ' + view["id"] + ' "PIPELINE.md#' + view["line"] + '" "' + members + '"')
     output.extend(("```", "", END))
     return "\n".join(output)
 

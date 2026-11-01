@@ -28,7 +28,7 @@
 <!-- edges p1>p2,p2>p3,p3>p4,p4>p5,p5>p6:中枢闸门,p6>p7,m1>m2,m2>m3,m3>m4,m4>m5,p3>p1:淘汰,p7>p1:反馈,p7>p6:独立运行 -->
 <!-- bridges p*>m1:首断点,m4>p*:受影响复验 -->
 
-<!-- topology mini>hub:签名HTTPS上行,mini>hub:签名GET游标反馈,mini>hub:持久处置后ACK,hub>hermes:机器源,hermes>owner:原任务日报,main~mini:工程,main~hub:工程 -->
+<!-- topology mini>hub:签名HTTPS上行,hub>mini:GET游标响应,mini>hub:持久处置后ACK,hub>hermes:机器源,hermes>owner:原任务日报,main~mini:工程,main~hub:工程 -->
 
 ## 命名对照
 

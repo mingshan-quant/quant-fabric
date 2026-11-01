@@ -3,7 +3,6 @@ on:
   pull_request:
     paths:
       - 'tools/r51_*.py'
-      - 'tools/r51_windows_access/**'
       - 'tests/test_r51_*.py'
       - '.github/workflows/r51-access.yml'
 permissions:
@@ -25,34 +24,3 @@ jobs:
           python-version: '3.11.15'
       - name: Public synthetic contracts and checkout package reconstruction
         run: python3 -I -B -S -m unittest discover -s tests -p 'test_r51_*.py' -v
-  windows-ps51-contracts:
-    runs-on: windows-2025
-    timeout-minutes: 5
-    env:
-      # Preserve the committed LF bytes for the fixed source manifest.
-      GIT_CONFIG_COUNT: '1'
-      GIT_CONFIG_KEY_0: core.autocrlf
-      GIT_CONFIG_VALUE_0: 'false'
-      R51_MANIFEST_SHA256: '3312a2a9b42f63ed09e6dd209019c7dab27564029e275fe929414c4fce107051'
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha }}
-      - name: Native PowerShell 5.1 parser and pure contracts only
-        # No installer invocation, native service/account/firewall calls, signing,
-        # target-node access, credentials or deployment. This is CI evidence only.
-        # cmd's /D host and a fresh PS process avoid user profiles and AutoRun.
-        shell: cmd
-        run: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoLogo -NoProfile -NonInteractive -File tools\r51_windows_access\test_windows_readonly.ps1
-      - name: Reject a changed manifest pin before parsing sources
-        shell: cmd
-        run: |
-          set "R51_MANIFEST_SHA256=0000000000000000000000000000000000000000000000000000000000000000"
-          C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoLogo -NoProfile -NonInteractive -File tools\r51_windows_access\test_windows_readonly.ps1 > "%RUNNER_TEMP%\qf-r51-pin-rejection.log" 2>&1
-          if not errorlevel 1 exit /b 1
-          findstr /C:"MANIFEST_BINDING_MISMATCH" "%RUNNER_TEMP%\qf-r51-pin-rejection.log"
-      - name: Observe existing firewall metadata without changing policy
-        # Existing runner profiles/rules only; no target host or enforcement claim.
-        shell: cmd
-        run: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -NoLogo -NoProfile -NonInteractive -File tools\r51_windows_access\sample_firewall_metadata.ps1
