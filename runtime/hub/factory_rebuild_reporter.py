@@ -161,7 +161,7 @@ Generated: `{timestamp}`
 - forward_candidate: `{level.get('forward_candidate', 0)}`
 - live_small: `{level.get('live_small_readiness', 'NOT_READY')}`
 
-## Daemon
+## Historical Daemon Evidence
 
 - service: `quant-fabric-self-operating-daemon.service`
 - pid: `{daemon.get('process', {}).get('pid')}`
@@ -218,43 +218,16 @@ Generated: `{timestamp}`
 
 ## P0
 
-1. Daemon lifecycle registry and runtime hash audit.
-   - Evidence: `{DAEMON_DIR / 'daemon_process_registry.json'}`
-   - Goal: remove disk-code/runtime-process split.
-   - Owner: Codex for scripts, Hub/systemd for runtime.
-
-2. Daemon restart + post-restart smoke.
-   - Evidence: `{REPORTS / 'daemon_post_restart_smoke_latest.json'}`
-   - Goal: make task_generation run from current disk code.
-
-## P1
-
-1. HOT lane single policy loader and reject/cold reason log.
-2. Evidence parser/absorber coverage map to close evidence_index-only gaps.
-3. Daily report and dashboard consume Level full-name states.
-
-## P2
-
-1. Failure pattern HOT/COLD classifier.
-2. Model routing value refresh cadence and stale audit guard.
-3. Worker package acceptance policy for pair/market/task-role.
-
-## P3
-
-1. Log rotation and cold artifact compaction.
-2. Dashboard/QQ summary simplification around BNB factory.
-3. State DB/WAL checkpoint candidate after Hub approval.
+The legacy daemon restart path and its dedicated runtime audit/smoke tools are
+retired. Its registry and prior smoke reports are historical evidence only.
 """
 
     patch_md = f"""# CODEX Factory Rebuild Patch Manifest
 
 Generated: `{timestamp}`
 
-## Added
+## Historical State
 
-- `/opt/quant-fabric/10_scripts/daemon_runtime_hash_audit.py`
-- `/opt/quant-fabric/10_scripts/daemon_post_restart_smoke.py`
-- `/opt/quant-fabric/10_scripts/daemon_restart_commands.sh`
 - `/opt/quant-fabric/14_ledgers/self_operating_daemon/daemon_desired_state.json`
 - `/opt/quant-fabric/14_ledgers/self_operating_daemon/daemon_process_registry.json`
 
@@ -272,28 +245,17 @@ Generated: `{timestamp}`
 
 No direct L01/L02 operation, no strategy logic change, no live order, no API key/authorization_scope change.
 
-## Rollback
+## Retired Recovery Path
 
-Scripts are additive. To rollback runtime restart, use:
-
-```bash
-systemctl restart quant-fabric-self-operating-daemon.service
-```
-
-To remove additive scripts:
-
-```bash
-rm -f /opt/quant-fabric/10_scripts/daemon_runtime_hash_audit.py
-rm -f /opt/quant-fabric/10_scripts/daemon_post_restart_smoke.py
-rm -f /opt/quant-fabric/10_scripts/daemon_restart_commands.sh
-```
+The legacy daemon restart wrapper and its dedicated checks are retired.
+Historical state and reports do not authorize daemon recovery.
 """
 
     smoke_md = f"""# CODEX Factory Rebuild Smoke Report
 
 Generated: `{timestamp}`
 
-## Daemon
+## Historical Daemon Evidence
 
 ```json
 {json.dumps(smoke or daemon, ensure_ascii=False, indent=2, sort_keys=True)[:12000]}
@@ -328,14 +290,6 @@ Generated: `{timestamp}`
     next_md = f"""# CODEX Factory Rebuild Next Growth
 
 Generated: `{timestamp}`
-
-## Highest Evidence Yield / Time Cost
-
-1. Connect daemon task_generation proof to BNB-only HOT lane after restart.
-2. Add HOT lane policy loader used by daemon, observer, pool_health, ranking, report.
-3. Build evidence_type coverage map into a recurring self-audit so parser gaps become tasks.
-4. Refresh model routing audit automatically; stale timestamp currently `{model.get('timestamp')}`.
-5. Keep live_small blocked until verified fee-positive BNB futures evidence exists.
 
 ## Current Money Boundary
 
