@@ -318,6 +318,8 @@ class NativeSupervisor:
                    "hosts_sha256": l.hosts_sha256, "resolv_sha256": l.resolv_sha256,
                    "collector_sha256": l.collector_source_sha256,
                    "state_bytes": l.state_bytes, "network_mode": "IPTABLES_OWNER_UID_FROZEN_HOSTS"}
+        from executor.native_child_code_adoption_v1 import apply_plan
+        payload=apply_plan(self,record,payload)
         return dict(payload, plan_sha256=sha256(_json(payload)))
 
     def _preflight(self, record, plan, proof):
@@ -457,8 +459,9 @@ class NativeSupervisor:
         total, available = _host_memory()
         _need(available-self.limits.memory_bytes >= total//4, "native_host_memory_reserve_below_25_percent")
         from executor import freqtrade_supervisor as reviewed
+        from executor.native_child_code_adoption_v1 import collector_pin
         _need(self.limits.collector_source_sha256 != UNBOUNDED_COLLECTOR_V2
-              and sha256(_read(Path(reviewed.__file__))) == self.limits.collector_source_sha256,
+              and sha256(_read(Path(reviewed.__file__))) == collector_pin(self,record),
               "native_reviewed_collector_pin_mismatch")
         bootstrap = _read(Path(reviewed.__file__).with_name("freqtrade_bootstrap.py"))
         target = base/"input/qf_runtime_bootstrap.py"
@@ -617,6 +620,8 @@ class NativeSupervisor:
                 if 'account_execution_role' in record:
                     _need(loaded.get('account_execution_role')==record['account_execution_role'],
                           'native_loaded_account_entry_role_not_bound')
+            from executor.native_child_code_adoption_v1 import verify_loaded
+            verify_loaded(self,record,loaded)
             stage = "heartbeat_receipt_read"
             heartbeat = json.loads(_read(base/"state/guardian_heartbeat.json", owner=self.limits.uid))
             _need(all(loaded.get(k) == record[k] for k in ("run_id", "package_sha256", "strategy_class",
@@ -646,6 +651,8 @@ class NativeSupervisor:
                               and os.readlink("/proc/"+pid+"/ns/pid") != os.readlink("/proc/1/ns/pid"))
                     if matches and record.get('freqtrade_version_required')=='2026.10':
                         _check_process_engine(pid,record['execution_profile'])
+                        from executor.native_child_code_adoption_v1 import verify_process
+                        verify_process(self,record,pid)
                         engine=record['execution_profile']['engine']
                         _need(loaded.get('execution_profile_sha256')==record['execution_profile_sha256']
                               and loaded.get('engine_image')==engine['image'] and loaded.get('engine_platform')==engine['platform']
@@ -1390,8 +1397,9 @@ def launch_fixed():
     record = json.loads(row[0])
     supervisor = NativeSupervisor(consumer, NativeLimits(**cfg["limits"]))
     from executor import freqtrade_supervisor as reviewed
+    from executor.native_child_code_adoption_v1 import collector_pin
     _need(supervisor.limits.collector_source_sha256 != UNBOUNDED_COLLECTOR_V2
-          and sha256(_read(Path(reviewed.__file__))) == supervisor.limits.collector_source_sha256,
+          and sha256(_read(Path(reviewed.__file__))) == collector_pin(supervisor,record),
           "native_reviewed_collector_pin_mismatch")
     plan = supervisor.plan(record)
     supervisor._preflight(record, plan, cfg["preflight"])

@@ -428,6 +428,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             receipt['account_execution_role'] = binding['account_execution_role']
         if 'account_execution_role' in binding:
             receipt['account_execution_role'] = binding['account_execution_role']
+        effective = effective_code_receipt(binding)
+        if effective is not None: receipt['effective_execution_code'] = effective
         atomic("/state/loaded_runtime.json", receipt)
 
     def process(bot):
@@ -532,12 +534,68 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
     Exchange.create_order = order
 
 
+def effective_support_manifest(binding, control_owner):
+    """A fixed Root code adoption changes effective code, never the old binding."""
+    import stat
+    path = Path('/control/native_effective_code_v1.json')
+    if not os.path.lexists(path):
+        return dict(binding['daily_support_sha256'])
+    st = path.lstat()
+    if (path.resolve() != path or not stat.S_ISREG(st.st_mode) or st.st_uid != control_owner
+            or st.st_nlink != 1 or stat.S_IMODE(st.st_mode) != 0o644 or st.st_size > 30000):
+        raise RuntimeError('effective_code_protected_policy')
+    raw = path.read_bytes()
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result: raise RuntimeError('effective_code_duplicate_key')
+            result[key] = value
+        return result
+    p = json.loads(raw, object_pairs_hook=unique)
+    keys = {'schema_version','kind','LIVE','run_id','package_sha256','record_sha256',
+            'original_boot_id','original_execution_root','original_configuration_sha256',
+            'original_start_attempt','effective_control_root','files'}
+    files = p.get('files', {})
+    if (set(p) != keys or type(p['schema_version']) is not int or p['schema_version'] != 1
+            or p['kind'] != 'qf.native.bo1-effective-code.v1' or p['LIVE'] is not False
+            or binding.get('run_id') != 'dry-45b3992f2ff64540946e073bb9cf751b'
+            or p['run_id'] != binding['run_id']
+            or p['package_sha256'] != binding.get('package_sha256')
+            or p['package_sha256'] != 'c7f54ef3b6fef41c7e86018327bb9033908062e721f2695837834c98a0414c19'
+            or p['record_sha256'] != 'e98fb7b49dac9611f3d96bf2bb1add37fc4334e79964f12a84ad898f61d2838a'
+            or hashlib.sha256(Path('/input/binding.json').read_bytes()).hexdigest() != p['record_sha256']
+            or binding.get('mode') != 'DRYRUN' or binding.get('account_gate_scope',{}).get('live_enabled') is not False
+            or set(files) != {'bootstrap','client','collector'}
+            or files['client'].get('original') != {'bytes':27919,'sha256':'73311ffc842c58b1e0c8f482e725b008779df59b64684af37fc4f1088ad6f3ff'}
+            or files['client'].get('effective') != {'bytes':28066,'sha256':'9e5cef16aad4438b2100098d513ed14db07aaa8c453a6a2235befd087c608621'}
+            or binding['daily_support_sha256'].get('executor/account_native_client.py') != files['client']['original']['sha256']):
+        raise RuntimeError('effective_code_exact_BO1_contract')
+    result = dict(binding['daily_support_sha256'])
+    result['executor/account_native_client.py'] = files['client']['effective']['sha256']
+    return result
+
+
+def effective_code_receipt(binding):
+    """Report original provenance and effective code separately; no aliasing."""
+    path = Path('/control/native_effective_code_v1.json')
+    if not os.path.lexists(path): return None
+    effective_support_manifest(binding, native_control_owner())
+    raw = path.read_bytes(); p = json.loads(raw)
+    bootstrap = Path('/input/qf_runtime_bootstrap.py').read_bytes()
+    expected = p['files']['bootstrap']['effective']
+    if {'bytes':len(bootstrap),'sha256':hashlib.sha256(bootstrap).hexdigest()} != expected:
+        raise RuntimeError('effective_bootstrap_source_changed')
+    return {'kind':p['kind'],'policy_sha256':hashlib.sha256(raw).hexdigest(),
+            'original_record_sha256':p['record_sha256'],
+            'bootstrap':expected,'support_sha256':effective_support_manifest(binding,native_control_owner())}
+
+
 def native_support(binding):
     """Check only fixed trusted code; no strategy import or state mutation."""
     import stat
     control_owner = native_control_owner()
     support = Path('/input/qf_daily_support')
-    manifest = binding.get('daily_support_sha256')
+    manifest = effective_support_manifest(binding, control_owner)
     expected = {'executor/__init__.py','executor/daily_probe_ctl.py',
                 'executor/daily_native_intents.py','executor/daily_native_bridge.py',
                 'qf_daily_readonly_support.py'}
