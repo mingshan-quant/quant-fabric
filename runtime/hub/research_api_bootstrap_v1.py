@@ -116,6 +116,10 @@ def environment(role, inherited, root=ROOT):
              and path.is_relative_to(root),
              "fixed_environment_path")
     env.update({name: inherited[name] for name in ENV_FIELDS})
+    after=inherited.get('QF_ROUND_EXECUTION_AFTER_CURSOR')
+    if after is not None:
+        need(re.fullmatch(r'0|[1-9][0-9]{0,18}',after) is not None,'execution_activation_cursor')
+        env['QF_ROUND_EXECUTION_AFTER_CURSOR']=after
     return env
 
 

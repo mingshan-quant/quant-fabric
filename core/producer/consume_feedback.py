@@ -13,10 +13,11 @@ import re
 import io
 import zipfile
 import zlib
+from decimal import Decimal, InvalidOperation
 import supply_core as S
 from feedback_state import Store as FeedbackStore, status_source as _source, original_document, row_evidence as _row_evidence, successor_observation
 
-ROOT = Path(r"D:\qf_thin")
+ROOT = Path(__import__('os').getenv('QF_THIN_ROOT',str(Path(__file__).resolve().parents[1])))
 MAX_SOURCE = 50000
 MAX_SOURCES = 64
 MAX_SOURCE_BYTES = 4 * 1024 * 1024
@@ -787,6 +788,58 @@ TRANSPORT_EVENT_FIELDS = frozenset(('event_id','event_type','result_type','seque
     'entry_order_ids','exit_order_ids','closed_at','observed_at','reconcile','snapshot_sha256','qualification'))
 
 
+def _round_execution(payload):
+    if 'round_execution'not in payload:return None
+    value=payload['round_execution']
+    fields={'schema_version','kind','run_id','trade_id','event_id','package_sha256','source_sha256',
+        'engine','timeframe_minutes','direction','currency','opened_at','closed_at','holding_seconds',
+        'fills','fees','net_profit','funding_fees','stake_amount','net_profit_basis','fee_basis'}
+    row=payload['event']
+    if (type(value)is not dict or set(value)!=fields or type(value['schema_version'])is not int
+            or value['schema_version']!=1 or value['kind']!='NATIVE_DRYRUN_ROUND_EXECUTION_V1'
+            or any(value[k]!=row[k]for k in('run_id','trade_id','event_id','package_sha256','closed_at'))
+            or value['source_sha256']!=payload['source_ref']['sha256']
+            or value['direction']not in('LONG','SHORT')or value['currency']!='USDT'
+            or value['engine']not in('2026.9','2026.10','UNKNOWN')
+            or not(value['timeframe_minutes']=='UNKNOWN'or type(value['timeframe_minutes'])is int and 0<value['timeframe_minutes']<=1440)
+            or value['net_profit_basis']!='NATIVE_CLOSE_PROFIT_ABS_INCLUDES_FEES_AND_FUNDING'
+            or value['fee_basis']!='NATIVE_DRYRUN_RECORDED_COST_NOT_EXCHANGE_CASH_FEE'):
+        raise ValueError('feedback_round_execution_binding')
+    def number(v,signed=False):
+        if v=='UNKNOWN':return None
+        if type(v)is not str or not 0<len(v)<=96:raise ValueError('feedback_round_execution_number')
+        try:n=Decimal(v)
+        except InvalidOperation:raise ValueError('feedback_round_execution_number')from None
+        if not n.is_finite()or not signed and n<0 or len(n.as_tuple().digits)>64 or n and not -24<=n.adjusted()<=24:
+            raise ValueError('feedback_round_execution_number')
+        return n
+    for name in('holding_seconds','stake_amount','net_profit','funding_fees'):
+        number(value[name],signed=name in('net_profit','funding_fees'))
+    if value['opened_at']!='UNKNOWN':
+        at=datetime.fromisoformat(value['opened_at'].replace('Z','+00:00'))
+        if at.tzinfo is None or at>datetime.fromisoformat(row['closed_at'].replace('Z','+00:00')):
+            raise ValueError('feedback_round_execution_time')
+        duration=datetime.fromisoformat(row['closed_at'].replace('Z','+00:00'))-at
+        exact=Decimal(duration.days*86400+duration.seconds)+Decimal(duration.microseconds)/1000000
+        if number(value['holding_seconds'])!=exact:raise ValueError('feedback_round_execution_time')
+    if type(value['fees'])is not dict or set(value['fees'])!={'open','close'}:
+        raise ValueError('feedback_round_execution_fee')
+    for leg in value['fees'].values():
+        if type(leg)is not dict or set(leg)!={'amount','currency'}or leg['currency']not in('USDT','UNKNOWN'):
+            raise ValueError('feedback_round_execution_fee')
+        if leg['currency']=='UNKNOWN'and leg['amount']!='UNKNOWN':raise ValueError('feedback_round_execution_fee')
+        number(leg['amount'])
+    expected=[(leg.upper(),oid)for leg in('entry','exit')for oid in row[leg+'_order_ids']]
+    if type(value['fills'])is not list or len(value['fills'])!=len(expected):raise ValueError('feedback_round_execution_fills')
+    for fill,(leg,oid) in zip(value['fills'],expected):
+        if type(fill)is not dict or set(fill)!={'leg','order_id','price','quantity'}or(fill['leg'],fill['order_id'])!=(leg,oid):
+            raise ValueError('feedback_round_execution_fills')
+        for k in('price','quantity'):
+            n=number(fill[k])
+            if n is not None and n<=0:raise ValueError('feedback_round_execution_fills')
+    return value
+
+
 def _transport_state(root):
     store = FeedbackStore(root)
     state = S.load(Path(root)/'state/feedback_consumed.json', {'consumed':[]})
@@ -871,8 +924,8 @@ def validate_transport_page(doc, after, limit=64):
                 or type(entry['sequence'])is not int or not previous<entry['sequence']<2**63):
             raise ValueError('feedback_transport_outer_sequence')
         previous=entry['sequence'];payload=entry['payload']
-        if (type(payload)is not dict or set(payload)!={'owner_producer_id','source','event',
-                'source_ref','control_sha256','original_record_sha256'}
+        fields={'owner_producer_id','source','event','source_ref','control_sha256','original_record_sha256'}
+        if (type(payload)is not dict or set(payload)not in(fields,fields|{'round_execution'})
                 or payload['owner_producer_id']not in TRANSPORT_OWNERS or payload['source']!='native_round_v1'
                 or any(type(payload[k])is not str or not re.fullmatch('[0-9a-f]{64}',payload[k])
                        for k in ('control_sha256','original_record_sha256'))):
@@ -884,6 +937,7 @@ def validate_transport_page(doc, after, limit=64):
                 or not re.fullmatch('[0-9a-f]{64}',ref['sha256'])
                 or type(event)is not dict or set(event)!=TRANSPORT_EVENT_FIELDS or current_result_error(event)):
             raise ValueError('feedback_transport_original_event')
+        _round_execution(payload)
     if doc['next_cursor']!=previous or not doc['events']and doc['has_more']:
         raise ValueError('feedback_transport_no_progress')
     return doc
@@ -922,6 +976,26 @@ def receive_transport_page(root, raw, after, *, limit=64):
                     'reason':diagnostic['reason']if diagnostic else'ROUND_CLOSED_V1_HAS_NO_ECONOMIC_RESEARCH_INSTRUCTION',
                     'application':'NO_RESEARCH_CHANGE','G2_improvement':False,'disposed_at':S.now(),
                     'scope_identity':scope,'event_id':row['event_id'],'run_id':row['run_id']}
+                execution=_round_execution(payload)
+                if execution is not None:
+                    # New native evidence never reopens an old keyed decision.
+                    # Until a comparable frozen economic rule is present this
+                    # remains an explicit NO_CHANGE, not an invented successor.
+                    def comparable(p):
+                        x=p.get('round_execution');e=p.get('event',{})
+                        return (type(x)is dict and p.get('owner_producer_id')==payload['owner_producer_id']
+                            and p.get('source')==payload['source']
+                            and all(e.get(k)==row[k]for k in('package_sha256','strategy_class','pair'))
+                            and all(x.get(k)==execution[k]for k in('engine','timeframe_minutes','direction'))
+                            and all(x.get(k)!='UNKNOWN'for k in('net_profit','stake_amount','holding_seconds','engine','timeframe_minutes'))
+                            and Decimal(x['stake_amount'])>0
+                            and all(f[k]!='UNKNOWN'for f in x['fills']for k in('price','quantity'))
+                            and all(f['amount']!='UNKNOWN'and f['currency']=='USDT'for f in x['fees'].values()))
+                    count=int(comparable(payload))+sum(comparable(r.get('payload',{}))for r in state['receptions'].values())
+                    decision.update(reason=diagnostic['reason']if diagnostic else'COMPARABLE_ECONOMIC_EVIDENCE_INSUFFICIENT'if count<30 else'FROZEN_BASELINE_DECISION_RULE_REQUIRED',
+                        execution_sha256=S.digest(execution),native_net_profit=execution['net_profit'],
+                        holding_seconds=execution['holding_seconds'],comparable_rounds=count,
+                        minimum_comparable_rounds=30,baseline_economic_qualification='NOT_ESTABLISHED')
                 record={'origin':'SIGNED_CURSOR_TRANSPORT_V1','scope_identity':scope,'event':row,
                     'payload':payload,'payload_sha256':S.digest(payload),'transport_sequence':entry['sequence'],
                     'source_ref':ref,'received_at':S.now(),'status':'DURABLY_DISPOSED','application':'NO_RESEARCH_CHANGE'}

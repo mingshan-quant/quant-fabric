@@ -55,6 +55,19 @@ def native(owner=OLD,rid='dry-'+'1'*32,count=1):
     return record,snapshot,control
 
 
+def native_execution(owner=OLD,rid='dry-'+'1'*32):
+    record,snapshot,control=native(owner,rid)
+    snapshot['trades'][0].update(open_date='2026-10-31T22:00:00Z',timeframe=60,
+        fee_open_cost=.01,fee_close_cost=.02,fee_open_currency='USDT',fee_close_currency='USDT',
+        close_profit_abs=-.23,funding_fees=-.005,stake_amount=100)
+    snapshot['orders'][0].update(average=100)
+    snapshot['orders'][1].update(average=99.8)
+    record['freqtrade_version_required']='2026.10'
+    snapshot['snapshot_sha256']=sha256(native_bytes({k:snapshot[k]for k in('trades','orders')}))
+    control['snapshot_sha256']=snapshot['snapshot_sha256']
+    return record,snapshot,control
+
+
 class Delivery(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
@@ -76,6 +89,38 @@ class Delivery(unittest.TestCase):
                'events':[{'sequence':e['sequence'],'event_id':e['payload']['event']['event_id']}for e in page['events']],
                'disposition_sha256':'d'*64,'sent_at':self.now.isoformat().replace('+00:00','Z'),'nonce':nonce}
         value.update(changes);return canonical(sign(value,self.keys[actor]))
+
+    def test_execution_projection_preserves_existing_event_ACK_and_original_SQL(self):
+        self.service.publish(*native_execution())
+        old=self.service.page(NEW,0,64);ack=self.service.ack(self.ack(old))
+        self.service.publish(*native_execution(rid='dry-'+'2'*32))
+        with self.store.connect()as c:
+            before=list(c.execute('SELECT seq,payload FROM research_feedback_events_v1 ORDER BY seq'))
+        upgraded=Feedback(self.store,self.policy,clock=lambda:self.now,execution_after_cursor=1)
+        self.assertEqual(upgraded.page(NEW,0,1)['events'],old['events'])
+        page=upgraded.page(NEW,1,64);payload=page['events'][0]['payload'];x=payload['round_execution']
+        self.assertEqual(x['net_profit'],'-0.23')
+        self.assertEqual(x['funding_fees'],'-0.005')
+        self.assertEqual(x['holding_seconds'],'3600')
+        self.assertEqual([f['price']for f in x['fills']],['100','99.8'])
+        self.assertEqual(x['fees'],{'open':{'amount':'0.01','currency':'USDT'},'close':{'amount':'0.02','currency':'USDT'}})
+        self.assertEqual(upgraded.page(NEW,1,64),page)
+        self.assertEqual(upgraded.ack(self.ack(old)),ack)
+        with self.store.connect()as c:self.assertEqual(list(c.execute('SELECT seq,payload FROM research_feedback_events_v1 ORDER BY seq')),before)
+
+    def test_execution_projection_missing_native_amounts_remain_unknown(self):
+        self.service.publish(*native())
+        p=Feedback(self.store,self.policy,clock=lambda:self.now,execution_after_cursor=0).page(NEW,0,64)
+        x=p['events'][0]['payload']['round_execution']
+        self.assertEqual(x['net_profit'],'UNKNOWN');self.assertEqual(x['holding_seconds'],'UNKNOWN')
+        self.assertEqual(x['fees']['open']['amount'],'UNKNOWN');self.assertEqual(x['fills'][0]['price'],'UNKNOWN')
+
+    def test_execution_projection_refuses_corrupt_original_without_ACK(self):
+        self.service.publish(*native_execution())
+        with self.store.connect()as c:c.execute("UPDATE research_feedback_sources_v1 SET body=body||' '")
+        service=Feedback(self.store,self.policy,clock=lambda:self.now,execution_after_cursor=0)
+        with self.assertRaisesRegex(ContractError,'source_hash'):service.page(NEW,0,64)
+        with self.store.connect()as c:self.assertEqual(c.execute('SELECT COUNT(*) FROM research_feedback_ack_v1').fetchone()[0],0)
 
     def test_sixty_backlogged_events_all_sql_pages_survive_reconnect_and_duplicate(self):
         args=native(count=60);self.assertEqual(self.service.publish(*args)['persisted'],60)

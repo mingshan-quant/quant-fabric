@@ -95,6 +95,25 @@ class Hub:
         return Response(C.canonical_bytes(reply))
 
 class MiniTransport(unittest.TestCase):
+    def test_native_execution_original_is_disposed_once_before_ACK(self):
+        from executor.feedback_v1 import round_execution,native_bytes,rounds
+        from test_r55_feedback_delivery import native_execution
+        record,snapshot,control=native_execution(owner='research-01')
+        _,events=rounds(record,snapshot,control)
+        raw=native_bytes({'record':record,'snapshot':snapshot,'control':control})
+        payload={'owner_producer_id':'research-01','source':'native_round_v1','event':events[0],
+            'source_ref':{'kind':'research_feedback_sources_v1','sha256':S.digest(raw),'bytes':len(raw)},
+            'original_record_sha256':S.digest(record),'control_sha256':S.digest(native_bytes(control))}
+        payload['round_execution']=round_execution(payload,raw)
+        hub=Hub(self.key,[{'sequence':3,'payload':payload}]);self.cycle(hub)
+        state=S.load(self.root/'state/feedback_consumed.json');decision=next(iter(state['successor_followups'].values()))
+        self.assertEqual(hub.ack,3);self.assertEqual(decision['native_net_profit'],'-0.23')
+        self.assertEqual(decision['status'],'NO_CHANGE');self.assertEqual(decision['comparable_rounds'],1)
+        first=copy.deepcopy(state['successor_followups']);self.cycle(hub)
+        self.assertEqual(S.load(self.root/'state/feedback_consumed.json')['successor_followups'],first)
+        bad=copy.deepcopy(payload);bad['round_execution']['trade_id']=9
+        with self.assertRaisesRegex(ValueError,'execution_binding'):F._round_execution(bad)
+
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name).resolve()
         self.key=Ed25519PrivateKey.generate();self.capacity=patch.object(D,'_capacity',return_value=CAP)
