@@ -54,6 +54,8 @@ on:
       - 'tests/fixtures/r53_systemd239_read408/**'
       - 'tools/r53_native_view_recheck*.py'
       - 'tools/r51_main_cas.py'
+      - 'tools/r51_*.py'
+      - 'tests/test_r51_*.py'
       - 'docs/RELEASES/r53-native-view-recheck*'
       - 'tools/r44_isolated_history_reference.py'
       - 'tests/test_pipeline_diagram.py'
@@ -105,6 +107,7 @@ on:
       - 'tests/test_r55_atomic_publish_active.py'
       - 'tests/test_r55_native_fresh_catalogue.py'
       - 'tests/test_r55_native_resident.py'
+      - 'tests/test_r55_node_research_config.py'
       - 'tests/test_r55_identity_freeze.py'
       - 'deploy/r55_local01_new_writes_freeze.sql'
       - 'tests/source_fixtures/r41/**'
@@ -319,6 +322,12 @@ jobs:
           /usr/bin/python3 -I -B tests/test_r41_cost_application_chain.py -v
           /usr/bin/python3 -I -B tests/test_r41_cost_application_packaging.py
           /usr/bin/python3 -I -B tests/test_r41_l0_downstream_component_build.py -v
+      - name: Configured research preregistration and old ledger preservation
+        run: |
+          /usr/bin/python3 -I -B tests/test_r55_node_research_config.py -v
+          /usr/bin/python3 -I -B -O tests/test_r55_node_research_config.py -v
+      - name: Existing Hub access public synthetic contracts
+        run: /usr/bin/python3 -I -B -S -m unittest discover -s tests -p 'test_r51_*.py' -v
       - name: Paper state and user-run LIVE preparation with fake exchange
         run: |
           /usr/bin/python3 -I -B tests/test_paper_bot.py -v

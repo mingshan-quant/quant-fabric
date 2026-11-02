@@ -29,6 +29,18 @@ class RepositoryBudget(unittest.TestCase):
     def test_small_source_positive(self):
         self.assertTrue(self.run_case({"tools/example.py": b"print('public source')\n"})["ok"])
 
+    def test_bulk_retirement_does_not_block_bounded_active_delta(self):
+        old = {"runtime/worker/old%03d.py" % i: {"mode": "100644", "bytes": 1} for i in range(100)}
+        names = list(old) + ["tools/current.py"]
+        head = {"tools/current.py": {"mode": "100644", "bytes": 5}}
+        result = budget.evaluate(old, head, names, lambda _: b"pass\n", POLICY)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["changed_files"], 101)
+        self.assertEqual(result["budgeted_changed_files"], 1)
+        self.assertEqual(result["changed_bytes"], 5)
+        added = {"tools/new%03d.py" % i: b"pass\n" for i in range(81)}
+        self.assertIn("changed_file_count", self.codes(self.run_case(added)))
+
     def test_only_exact_local01_freeze_sql_source_is_allowed(self):
         name = "deploy/r55_local01_new_writes_freeze.sql"
         self.assertTrue(self.run_case({name: b"-- fixed public migration source\nSELECT 1;\n"})["ok"])

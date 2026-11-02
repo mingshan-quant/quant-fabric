@@ -71,15 +71,15 @@ class OwnerTestAdoption(unittest.TestCase):
             '--trusted-checker-sha256', pin or self.pin, *extra],
             capture_output=True, env=env)
 
-    def test_all_three_verification_modes_report_debt_without_fake_review(self):
+    def test_all_three_modes_no_test_debt_and_no_fake_review(self):
         for mode in ('verify', 'verify-tiers', 'verify-release'):
             with self.subTest(mode=mode):
                 result = self.cli(mode, self.environment())
                 self.assertEqual(result.returncode, 0, result.stderr+result.stdout)
                 value = json.loads(result.stdout)
-                self.assertEqual(value['state'], 'OWNER_AUTHORIZED_TEST_PENDING_CLAUDE')
+                self.assertEqual(value['state'], 'OWNER_AUTHORIZED_TEST_NO_REVIEW_REQUIRED')
                 self.assertEqual(value['head'], self.head)
-                self.assertEqual(value['review_debt'], 'PENDING_CLAUDE_REQUIRED')
+                self.assertEqual(value['review_debt'], 'NONE_OWNER_B_STOPPED_TEST_BACKFILL')
                 self.assertIsNone(value['model'])
                 self.assertFalse(value['artifact_verified'])
                 self.assertFalse(value['actual_runtime_live_off_verified'])
@@ -94,8 +94,8 @@ class OwnerTestAdoption(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('RELEASE_PRIVATE_INPUTS_REQUIRED', result.stdout.decode())
         result = self.cli('verify-tiers', env)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertNotIn('OWNER_AUTHORIZED_TEST_PENDING_CLAUDE', result.stdout.decode())
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(json.loads(result.stdout)['state'], 'CI_ONLY_VERIFIED')
 
     def test_external_literal_hash_and_repository_are_required(self):
         cases = [('R55_TEST_AUTHORIZED_HEAD', 'main'),

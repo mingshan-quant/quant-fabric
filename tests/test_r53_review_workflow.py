@@ -6,8 +6,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / '.github/workflows/r53-review-receipt.yml'
-# Exact frozen target bytes. The new Owner TEST variable bindings are pending
-# Claude; this regression pin asserts neither a review nor runtime acceptance.
+# Fixed target bytes; Owner B ends TEST backfill. This asserts no runtime acceptance.
 TARGET_SHA256 = '0545b264f608a6e451b9608b1c2c53bfd53da55b9045de96645f7ad6af3c50a7'
 
 # Exact reviewed control program allowlist: the target may only inspect PR data.

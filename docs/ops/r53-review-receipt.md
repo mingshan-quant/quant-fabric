@@ -21,7 +21,7 @@ INPUT_SOURCES.json SHA256: <真实subject canonical SHA256>
 Blockers: 0
 ```
 
-不可Main手工给旧final加这两行；旧审查不自动追认。extract从原stream只取唯一system/init和末尾唯一result，保result原始final UTF8文本与机器metadata（usage思考token计数不等于thinking正文），核session/model/modelUsage、tools/MCP空、dontAsk、无API key来源、完成无错、实际CLI请求effort。规则与明确白名单研究逻辑为Sonnet5.5/medium，执行、身份、版本采用、恢复及未列举代码默认Opus5.5/high；混合取实际最高，Main可升级不能降级。纯声明无消费者的已核边界才可CI_ONLY，不以文件扩展名断言没有消费者。真实内部effort没有独立平台回执，输出明确只是CLI requested effort＋init per-turn active，不冒平台attested。
+不可Main手工给旧final加这两行；旧审查不自动追认。extract从原stream只取唯一system/init和末尾唯一result，保result原始final UTF8文本与机器metadata（usage思考token计数不等于thinking正文），核session/model/modelUsage、tools/MCP空、dontAsk、无API key来源、完成无错、实际CLI请求effort。何时调用、模型及额度只以ROLES当前三种触发为准；普通研究、文档、CI和已核退役不自动触发审查，TEST不补审。真实内部effort没有独立平台回执，输出明确只是CLI requested effort＋init per-turn active，不冒平台attested。
 
 Git过程receipt保存stdin/私有原流SHA与bytes、原生init/result/final链接；原流与prompt不上传。CI校这组small证据、当前source/config/artifact bytes，不冒CI已读取私有流；本机发布必须同一checker的verify-release，另提供私有prompt/stream重核完整帧、原生事件和raw final，并保回证。每件Git证据上限50000B；原stream上限64MiB、prompt16MiB只是本机读取边界，不进入Git。
 
@@ -66,14 +66,14 @@ argv只接受固定只读CLI flags与枚举值，指令仅走stdin；不允许�
 
 Git读取统一禁replace引用，并逐blob核Git对象SHA-1及内容SHA256；verify-release必须在实际打tag/采用的main提交上运行，HEAD须等于调用端指定head。PR检查还核base等于当前main tip；Main合并前重核base，合并后对真实树再次执行同一发布检查。只允许保留reviewed_commit祖先关系的merge commit或fast-forward，禁止squash/rebase合并；若改写历史须重新取得针对新对象的原生审查，不能改旧回执。source-only回执不证明构建产物或现场已加载。
 
-默认未列举源码、执行/适配/运行/部署/治理及门禁测试为high；少数已列明研究/看板/规则工具允许medium，完整表以checker常量为准。HISTORY与现役规则导航至少medium；嵌套agent/skill、requirements与受保护前缀大小写别名high。删除降为CI_ONLY只准ordinary声明源且剩余树无可见消费者/动态发现；high绝不降档。仓外消费者不可见，真实树不确定即保守拒免审。
+Owner B现役：影响真钱、密钥、账户，或Hub收件/执行/风控进入生产前用Opus/high；Main针对具体缺陷请求第二意见才用Sonnet/medium。普通研究和规则维护只跑必要CI。混合候选按实际最高影响；固定外部授权只免真钱OFF的TEST审查，不授产物采用或真钱权限。
 
 R6精确例外：固定docs/ops/r53-review-pointer.json仅在其reviewed after实际Git字节恰等于canon({receipt_dir:本subject.receipt_dir})且为普通100644文件时，不由pointer路径单独提升风险。它仍在完整source tree/diff内；错目录、额外键、非canonical字节、删除或其他高风险改动均不获豁免。README+合法pointer可ordinary，producer+pointer仍high，Main仍按真实影响升级。源帧拒绝任何行首<<<并展示实际Git mode，不可伪造证据帧。
 
-## A2新CI入口（本修订候选；未声称控制变量或CI已激活）
+## 现役CI入口
 
-verify-tiers先核self-pin、实际base/head、完整head大小写折叠路径与目录碰撞、隐藏index/dirty/untracked，再分类。新增路径与head中未改文件碰撞也拒绝；Mac测试用真实Git index/blob/tree plumbing构造，不跳测。CI_ONLY是真实无模型/无六件分支，只证明本次源码分类，不授产物/运行/资金权限；medium/high仍完整核六件/native/来源/模型最高档，不能只给分类结论。
+verify-tiers核外部pin、实际base/head、路径碰撞、隐藏index/dirty/untracked后分类。CI_ONLY无模型/六件要求；受保护生产范围核原生回执。固定TEST候选由外部head、Owner原话hash和真钱OFF政策绑定，输出NO_REVIEW_REQUIRED，不记补审债、不伪GO；实际采用仍读回。
 
 新CI入口只接受带精确tier_policy的捕获；无marker即使六件真实也拒绝，不维护历史名单。历史原件继续走原verify/verify-release恢复，原绑定与六件不变；这两种恢复模式不授新CI准入。已核历史清单留受控目录，不作为新权限来源。
 
-r53-review-receipt仅运行外部CONTROL_REF/SHA核同checker的verify-tiers，不运行PR脚本或指针内命令；entry-contract保新旧断言真实normal/O执行。两工作流的触发/权限/命令/pin结构有正负断言。候选实现未包含候选digest复用、无关Main变化免审、远程asset或任意URL加载；这些仍待后续独立真实差额，不以A1/A2 GO拼合放行。
+r53-review-receipt仅运行外部CONTROL_REF/SHA核同checker，不执行PR脚本或指针命令。源码与现场分证；历史回执保原文，不追认本轮采用。

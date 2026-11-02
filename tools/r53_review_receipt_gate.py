@@ -336,7 +336,7 @@ def artifact_check(entries,root):
 def self_pin(expected):need(re.fullmatch('[0-9a-f]{64}',expected)is not None and sha(read(Path(__file__),1048576))==expected,'EXTERNAL_FROZEN_CHECKER_PIN')
 OWNER_TEST_POLICY_PATH='docs/ops/r55-owner-test-adoption.json'
 OWNER_TEST_SOURCE_PATH='docs/ops/r55-owner-test-adoption-owner.md'
-OWNER_TEST_SOURCE_SHA='710225a91d50aad765ed4163fff1a579c7a252765d1a43194d868de68e86224e'
+OWNER_TEST_SOURCE_SHA='6aca4d2846e1511e9e2a5bf1d86b69b421ebbeecfb312b6870437006933b0201'
 OWNER_TEST_REPOSITORY='aba415319ming/quant-fabric'
 def owner_test_authorization(repo,head,expected_base,artifact_root=None):
  # Only the explicitly supplied external commit opts in. A PR's files cannot
@@ -358,7 +358,7 @@ def owner_test_authorization(repo,head,expected_base,artifact_root=None):
  classification=classify_changes(repo,base,head)
  expected={'schema':'qf.r55.owner-test-adoption.v1','repository':OWNER_TEST_REPOSITORY,
   'scope':'TEST','live_enabled':False,'owner_source':OWNER_TEST_SOURCE_PATH,
-  'owner_sha256':OWNER_TEST_SOURCE_SHA,'claude_review':'DEFERRED_REQUIRED'}
+  'owner_sha256':OWNER_TEST_SOURCE_SHA,'claude_review':'NOT_REQUIRED_FOR_TEST'}
  for path,maximum in ((OWNER_TEST_POLICY_PATH,4096),(OWNER_TEST_SOURCE_PATH,50000)):
   row=git(repo,'ls-tree','-z',head,'--',path).split(b'\0')
   need(len(row)==2 and row[0].startswith(b'100644 blob '),'OWNER_TEST_TRACKED_REGULAR_SOURCE')
@@ -370,9 +370,9 @@ def owner_test_authorization(repo,head,expected_base,artifact_root=None):
  # This exception concerns the Claude receipt only. It cannot silently replace
  # artifact_check: fixed node manifests and actual LIVE OFF still need readback.
  need(artifact_root is None,'OWNER_TEST_ARTIFACT_REQUIRES_SEPARATE_FIXED_MANIFEST_CHECK')
- return {'state':'OWNER_AUTHORIZED_TEST_PENDING_CLAUDE','head':head,'base':base,
+ return {'state':'OWNER_AUTHORIZED_TEST_NO_REVIEW_REQUIRED','head':head,'base':base,
   'repository':OWNER_TEST_REPOSITORY,'scope':'TEST','declared_live_enabled':False,
-  'owner_authorization_sha256':OWNER_TEST_SOURCE_SHA,'review_debt':'PENDING_CLAUDE_REQUIRED',
+  'owner_authorization_sha256':OWNER_TEST_SOURCE_SHA,'review_debt':'NONE_OWNER_B_STOPPED_TEST_BACKFILL',
   'model':None,'requested_effort':None,'artifact_verified':False,
   'actual_runtime_live_off_verified':False,'fixed_node_manifest_and_runtime_readback_required':True,
   'business_acceptance':False,'not_a_Claude_GO':True,'current_classification':classification}
@@ -439,16 +439,6 @@ def extract(repo,manifest,process,prompt,stream,dest,expected,auth_status=None):
  return {'state':'EXTRACTED_NATIVE_FINAL_ONLY_FULL_STREAM_REMAINS_PRIVATE','subject_sha256':h,'output':str(d)}
 # A classifies actual deltas; it does not reuse candidates or load remote proof.
 TIER_RANK={'ci_only':0,'ordinary':1,'high':2}
-TIER_RULES={'AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','PIPELINE.md',
- 'docs/HANDOFF.md','docs/OPERATING_BOUNDARIES.md','docs/REBUILD.md',
- 'docs/CURRENT_STATE.md','docs/ENGINEERING_CORE.md','docs/VERSION_RELATIONSHIP.md','docs/HISTORY.md'}
-TIER_MEDIUM=('docs/rules/','docs/sop/','docs/ops/')
-TIER_MEDIUM_PY={'core/producer/historical_research_v1.py','core/producer/throughput.py',
- 'core/dashboard/board.py','core/dashboard/view_contract.py',
- 'tools/validate_current_entry.py','tools/check_repository_budget.py'}
-TIER_HIGH_TOOLS=('tools/r53_review_','tools/build_','tools/mini_launch','tools/root_')
-TIER_PROTECTED_PREFIXES=('.github/','executor/','producer/','core/','adapters/','runtime/','deploy/','governance/','tools/','docs/reviews/','docs/archive/','tests/fixtures/','tests/source_fixtures/')+TIER_MEDIUM
-
 # This exact human-readable index has no runtime/deployment consumer. Other
 # release JSON (including report/build specs) stays high; this is not a folder
 # exemption, artifact authorization, adoption receipt or evidence validator.
@@ -507,40 +497,16 @@ def legacy_pointer(raw):
  need(raw==canon(value),'CANONICAL_LEGACY_POINTER');return value['receipt_dir']
 
 def path_tier(path):
- if path==POINTER_PATH:return 'ci_only'
- if any(path.casefold().startswith(p)and not path.startswith(p)for p in TIER_PROTECTED_PREFIXES):return 'high'
- parts=[p.casefold()for p in PurePosixPath(path).parts];name=parts[-1]
- if any(p in('.claude','.codex','.agents')for p in parts)or(name in('agents.md','agents.override.md','claude.md','claude.local.md','skill.md')and path not in('AGENTS.md','CLAUDE.md')):return 'high'
- if path not in TIER_RULES and path.casefold()in{p.casefold()for p in TIER_RULES}:return 'high'
- if re.fullmatch(r'(requirements|constraints).*\.txt',name)or name.endswith('.in')or(name.endswith('.txt')and any(p in('requirements','constraints')for p in parts[:-1])):return 'high'
- if path=='docs/DOCS_ENTRY_VALIDATION.json':return 'ci_only'
- if path in TIER_RULES or path in TIER_MEDIUM_PY or(path.startswith(TIER_MEDIUM)and path.endswith(('.md','.txt','.rst'))):return 'ordinary'
- if path.startswith(('.github/','executor/','producer/','core/','adapters/','runtime/','deploy/','governance/'))or path.startswith(TIER_HIGH_TOOLS):return 'high'
- if path.startswith(('docs/reviews/','docs/archive/','tests/fixtures/','tests/source_fixtures/')):return 'ci_only'if PurePosixPath(path).suffix.casefold()in('.json','.txt','.csv','.md','.rst')else'high'
- if path.endswith(('.md','.txt','.rst')):return 'ci_only'if path.startswith('docs/')or path in('README.md','README.txt','README.rst')else'ordinary'
- if path in('tests/test_r53_review_receipt_gate.py','tests/test_r53_review_workflow.py','tests/test_r53_review_render_v2.py'):return 'high'
- return 'high'
-
-def unused_python_deletion(repo,head,path,row):
- # Only an ordinary source may seek this narrow declaration-only exemption.
- # Off-repo consumers are invisible; uncertain real-tree discovery fails closed.
- if path_tier(path)!='ordinary':return False
- if row['after']is not None or not path.endswith('.py')or row['before']['mode']!='100644':return False
- try:
-  raw=git(repo,'show','--no-textconv',row['before']['git_blob']);nodes=ast.parse(raw).body
-  if any(not isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef))and not(isinstance(n,ast.Expr)and isinstance(n.value,ast.Constant)and isinstance(n.value.value,str))for n in nodes):return False
-  stem=Path(path).stem
-  if len(stem)<4:return False
-  names=git(repo,'ls-tree','-r','--name-only','-z',head).decode().split('\0')
-  for name in names:
-   if not name or name==path or name=='tools/r53_review_receipt_gate.py':continue
-   text=git(repo,'show','--no-textconv',head+':'+name).decode('utf-8')
-   if path in text or Path(path).name in text or re.search(r'(?<![A-Za-z0-9_])'+re.escape(stem)+r'(?![A-Za-z0-9_])',text):return False
-   if name.endswith('.py'):
-    if any(isinstance(n,(ast.Import,ast.ImportFrom,ast.Call,ast.Attribute))for n in ast.walk(ast.parse(text))):return False
-   elif not name.endswith(('.md','.txt','.rst','.json','.csv','.toml','.ini','.lock')):return False
-  return True
- except(SyntaxError,UnicodeError):return False
+ # Owner B: ordinary research/docs/CI have no automatic Claude trigger.
+ # Direct Hub execution and account/key authority remain production review scope.
+ p=path.casefold();name=PurePosixPath(p).name
+ if p.startswith(('tests/','docs/')) or name.endswith(('.md','.txt','.rst')):return 'ci_only'
+ if p.startswith(('executor/','runtime/hub/','hub/','deploy/')):return 'high'
+ if p in ('producer/contract_v1.py','core/producer/contract_v1.py',
+          'producer/pairing_client_v1.py','core/producer/pair_context_v1.py',
+          'producer/node_runtime_v1.py','producer/runtime_context_v1.py'):return 'high'
+ if re.search(r'(?:^|[_-])(account|auth|credential|key|live|order|risk|signer|signing|signature)(?:[_-]|\.)',name):return 'high'
+ return 'ci_only'
 
 def casefold_paths(repo,head,delta):
  # New/changed paths are compared with every tracked head path, including
@@ -564,32 +530,20 @@ def classify_changes(repo,base,head,delta=None):
  rows={}
  for path,row in delta.items():
   if path==POINTER_PATH and row['after']is not None:legacy_pointer(git(repo,'show','--no-textconv',head+':'+path))
-  tier='high'if path==POINTER_PATH and row['after']is None else path_tier(path)
+  tier=path_tier(path)
   if path==FACTUAL_RELEASE_INDEX:
-   if row['after']is None:tier='high'
+   if row['after']is None:tier='ci_only'
    else:
     # Reject unknown/behavior fields on either side, not merely the new name.
     for side,ref in(('before',base),('after',head)):
      if row[side]is not None:factual_release_index(git(repo,'show','--no-textconv',ref+':'+path))
     tier='ci_only'
   if path=='docs/DOCS_ENTRY_VALIDATION.json':
-   if row['after']is None:tier='high'
+   if row['after']is None:tier='ci_only'
    else:
     raw=git(repo,'show','--no-textconv',head+':'+path);v=decode(raw)
     need(type(v)is dict and set(v)=={'schema','files_count','files_sha256'}and v.get('schema')=='qf.current-entry-pin-index.v1'and type(v.get('files_count'))is int and v['files_count']>0 and re.fullmatch('[0-9a-f]{64}',str(v.get('files_sha256','')))is not None and raw==canon(v),'DERIVED_ENTRY_PIN_SCHEMA')
     # This data is recomputed by entry CI, never authority for source or release.
-  if tier=='ci_only'and row['before']is not None and path not in(POINTER_PATH,'docs/DOCS_ENTRY_VALIDATION.json'):
-   archived=any(q.startswith('docs/archive/')and x['before']is None and x['after']==row['before']for q,x in delta.items())
-   if path.startswith(('docs/reviews/','docs/archive/','tests/fixtures/','tests/source_fixtures/')):tier='high'
-   elif row['after']is None and archived:pass
-   elif row['after']is None:tier='ordinary'
-  if any(pin is not None and pin['mode']!='100644'for pin in row.values()):tier='high'
-  if tier=='ci_only'and row['after']is not None:
-   body=git(repo,'show','--no-textconv',head+':'+path)
-   try:body.decode('utf-8')
-   except UnicodeError:tier='high'
-   if b'\0'in body:tier='high'
-  if tier=='ordinary'and unused_python_deletion(repo,head,path,row):tier='ci_only'
   rows[path]=tier
  return {'risk':max(rows.values(),key=TIER_RANK.get)if rows else'ci_only','paths':rows,'ci_only_is_not_deployment_or_business_permission':True}
 

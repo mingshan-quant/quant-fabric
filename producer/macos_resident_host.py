@@ -34,6 +34,22 @@ def cfg(pin):
  need(sha(Path(__file__).read_bytes())==c['host_tool_sha256'],'fixed_Host_tool')
  return c
 
+def configuration_probe(c):
+ dependency=c['config_dependency']
+ need(type(dependency)is dict and set(dependency)=={'volume','filename','bytes','sha256'}
+  and re.fullmatch(r'qf-r55-[a-z0-9-]{1,100}',dependency['volume'])
+  and dependency['filename']=='qfthin_bt.json'and dependency['bytes']==1097
+  and dependency['sha256']=='4ea51873fb0939932db83742b01611d197317d85d8448506aa0547debe1b36c7','fixed_public_config_dependency')
+ expected={dependency['filename']:{k:dependency[k]for k in('bytes','sha256')}}
+ research=c.get('research_configuration')
+ if research is not None:
+  need(type(research)is dict and set(research)=={'filename','bytes','sha256'}
+   and research['filename']=='node_research.json'and type(research['bytes'])is int
+   and 0<research['bytes']<=32768 and re.fullmatch('[0-9a-f]{64}',research['sha256']),'fixed_research_configuration')
+  expected[research['filename']]={k:research[k]for k in('bytes','sha256')}
+ probe="from pathlib import Path;import hashlib,json;d=Path('/qf/config');expected="+repr(expected)+";ok=set(x.name for x in d.iterdir())==set(expected) and all(not(d/n).is_symlink() and (d/n).stat().st_nlink==1 and (d/n).stat().st_size==v['bytes'] and hashlib.sha256((d/n).read_bytes()).hexdigest()==v['sha256'] for n,v in expected.items());c=json.loads((d/'qfthin_bt.json').read_bytes());ok=ok and c['stake_amount']==200 and c['dry_run']is True;print('FIXED_PUBLIC_CONFIG_VERIFIED'if ok else'REJECTED');raise SystemExit(0 if ok else 1)"
+ return dependency,probe
+
 def run(pin):
  c=cfg(pin);state_dir=HERE/'runtime-state';state_dir.mkdir(mode=0o700,exist_ok=True);sync_directory(HERE);statefile=state_dir/'HOST_STATE.json'
  with(state_dir/'HOST.lock').open('a+b')as lock:
@@ -78,10 +94,7 @@ def run(pin):
    expected_sub=c['mount_subpaths'];actual_sub={x['Target']:x.get('VolumeOptions',{}).get('Subpath','')for x in h['Mounts']};need(actual_sub==expected_sub,'fixed_volume_subpaths')
    env=dict(x.split('=',1)for x in value['Config']['Env']);need({k:v for k,v in env.items()if k.startswith('QF_')}=={k:v for k,v in c['guest_env'].items()if k.startswith('QF_')},'fixed_guest_env')
   except (ValueError,KeyError,OSError,subprocess.TimeoutExpired):return hold('container_or_Main_adoption_unknown')
-  dependency=c['config_dependency']
-  need(dependency=={'volume':'qf-r55-h9-config-basis-4ea51873-r1','filename':'qfthin_bt.json','bytes':1097,'sha256':'4ea51873fb0939932db83742b01611d197317d85d8448506aa0547debe1b36c7'},'fixed_public_config_dependency')
-  probe="from pathlib import Path;import hashlib,json;d=Path('/qf/config');p=d/'qfthin_bt.json';b=p.read_bytes();v=json.loads(b);ok=set(x.name for x in d.iterdir())=={'qfthin_bt.json'} and not p.is_symlink() and p.stat().st_nlink==1 and len(b)==1097 and hashlib.sha256(b).hexdigest()=='4ea51873fb0939932db83742b01611d197317d85d8448506aa0547debe1b36c7' and v['stake_amount']==200 and v['dry_run']is True;print('FIXED_PUBLIC_CONFIG_VERIFIED'if ok else'REJECTED');raise SystemExit(0 if ok else1)"
-  probe=probe.replace('else1','else 1')
+  dependency,probe=configuration_probe(c)
   name=c['container_name']+'-cfg-'+str(state.get('generation',0)+1)
   try:
    check=call(['run','--rm','--name',name,'--pull','never','--platform','linux/arm64','--network','none','--read-only','--user','1000:1000','--cap-drop','ALL','--security-opt','no-new-privileges','--memory','64m','--cpus','0.25','--pids-limit','16','--mount','type=volume,src='+dependency['volume']+',dst=/qf/config,readonly','--entrypoint','/usr/local/bin/python3.14',IMAGE,'-I','-B','-c',probe],timeout=20)

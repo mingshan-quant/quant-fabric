@@ -123,7 +123,9 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=()):
     if any(n not in base or n in head or n.split("/")[0] not in {"archive", "candidates", "evidence"}
            for n in retired):
         raise ValueError("retirement_delta_scope")
-    budgeted_names = set(names) - retired
+    # Pure deletions do not add storage or active review surface; protected
+    # execution/security removals still use the existing review gate.
+    budgeted_names = {name for name in names if name in head} - retired
     if len(budgeted_names) > policy["max_changed_files"]:
         issues.append({"code": "changed_file_count", "path": "<PR>"})
     roots = set(policy["allowed_roots"])
