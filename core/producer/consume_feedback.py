@@ -783,6 +783,7 @@ if __name__ == "__main__":
 # Signed cursor transport is a separate source from the legacy latest snapshot.
 # It reuses the original keyed Store/lock, preserving all old maps and cursors.
 TRANSPORT_OWNERS = ('local-01-qfthin', 'research-01')
+NATIVE_ROUND_SOURCES = ('native_round_v1','native_round_details_v1')
 TRANSPORT_EVENT_FIELDS = frozenset(('event_id','event_type','result_type','sequence','trade_id',
     'run_id','package_sha256','strategy_class','pair','mode','entry_order_id','exit_order_id',
     'entry_order_ids','exit_order_ids','closed_at','observed_at','reconcile','snapshot_sha256','qualification'))
@@ -989,21 +990,23 @@ def _economic_disposition(root, payload, sequence, state):
         def observed(p):
             x=p.get('round_execution');e=p.get('event',{})
             return (type(x)is dict and p.get('owner_producer_id')==payload['owner_producer_id']
-                and p.get('source')==payload['source']
+                and p.get('source')in NATIVE_ROUND_SOURCES
                 and all(e.get(k)==row[k]for k in('package_sha256','strategy_class','pair'))
                 and all(x.get(k)==execution[k]for k in('engine','timeframe_minutes','direction'))
                 and all(x.get(k)!='UNKNOWN'for k in('net_profit','stake_amount','holding_seconds'))
                 and Decimal(x['stake_amount'])>0
                 and all(f[k]!='UNKNOWN'for f in x['fills']for k in('price','quantity'))
                 and all(f['amount']!='UNKNOWN'and f['currency']=='USDT'for f in x['fees'].values()))
-        base['comparable_rounds']=int(observed(payload))+sum(observed(r.get('payload',{}))for r in state.get('receptions',{}).values())
+        candidates=[payload]+[r.get('payload',{})for r in state.get('receptions',{}).values()]
+        base['comparable_rounds']=len({(p['owner_producer_id'],p['event']['package_sha256'],p['event']['run_id'],p['event']['trade_id'])
+            for p in candidates if observed(p)})
         return dict(base,reason='FROZEN_COMPARISON_NOT_REGISTERED')
     ref={'package_sha256':row['package_sha256'],'sha256':S.file_hash(_comparison_path(root,row['package_sha256']))}
     base.update(comparison_ref=ref,baseline_economic_qualification='REFERENCE_READY'if rule['baseline_economic_sufficient']else'INSUFFICIENT')
     def comparable(p,seq):
         x=_round_execution(p) if 'round_execution'in p else None;e=p.get('event',{})
         return (x is not None and seq>rule['after_cursor']
-            and p.get('owner_producer_id')==rule['producer_id'] and p.get('source')=='native_round_v1'
+            and p.get('owner_producer_id')==rule['producer_id'] and p.get('source')in NATIVE_ROUND_SOURCES
             and all(e.get(k)==rule[k]for k in('package_sha256','strategy_class','pair'))
             and all(x.get(k)==rule[k]for k in('engine','timeframe_minutes','direction'))
             and datetime.fromisoformat(x['closed_at'].replace('Z','+00:00'))>=datetime.fromisoformat(rule['declared_at'].replace('Z','+00:00'))
@@ -1016,7 +1019,7 @@ def _economic_disposition(root, payload, sequence, state):
     candidates.append((sequence,payload));unique={};samples=[]
     for seq,p in sorted(candidates,key=lambda v:v[0]):
         if not comparable(p,seq):continue
-        x=p['round_execution'];identity=(p['owner_producer_id'],p['source'],x['run_id'],x['trade_id'])
+        x=p['round_execution'];identity=(p['owner_producer_id'],x['package_sha256'],x['run_id'],x['trade_id'])
         if identity in unique:continue
         unique[identity]=seq;samples.append((seq,p))
     base['comparable_rounds']=len(samples)
@@ -1035,7 +1038,7 @@ def _economic_disposition(root, payload, sequence, state):
 
 def _disposition_valid(root, decision, scope):
     if (type(scope)is not list or len(scope)!=4 or scope[0]not in TRANSPORT_OWNERS
-            or scope[1]!='native_round_v1' or any(type(v)is not str for v in scope)
+            or scope[1]not in NATIVE_ROUND_SOURCES or any(type(v)is not str for v in scope)
             or type(decision)is not dict or decision.get('scope_identity')!=scope
             or decision.get('application')!=TRANSPORT_APPLICATIONS.get(decision.get('status'))
             or decision.get('G2_improvement')is not False):return False
@@ -1180,8 +1183,8 @@ def validate_transport_page(doc, after, limit=64):
             raise ValueError('feedback_transport_outer_sequence')
         previous=entry['sequence'];payload=entry['payload']
         fields={'owner_producer_id','source','event','source_ref','control_sha256','original_record_sha256'}
-        if (type(payload)is not dict or set(payload)not in(fields,fields|{'round_execution'})
-                or payload['owner_producer_id']not in TRANSPORT_OWNERS or payload['source']!='native_round_v1'
+        if (type(payload)is not dict or set(payload)not in(fields,fields|{'round_execution'},fields|{'round_execution','execution_details_of'})
+                or payload['owner_producer_id']not in TRANSPORT_OWNERS or payload['source']not in NATIVE_ROUND_SOURCES
                 or any(type(payload[k])is not str or not re.fullmatch('[0-9a-f]{64}',payload[k])
                        for k in ('control_sha256','original_record_sha256'))):
             raise ValueError('feedback_transport_payload')
@@ -1192,6 +1195,14 @@ def validate_transport_page(doc, after, limit=64):
                 or not re.fullmatch('[0-9a-f]{64}',ref['sha256'])
                 or type(event)is not dict or set(event)!=TRANSPORT_EVENT_FIELDS or current_result_error(event)):
             raise ValueError('feedback_transport_original_event')
+        detail=payload.get('execution_details_of')
+        if payload['source']=='native_round_details_v1':
+            if (type(detail)is not dict or set(detail)!={'sequence','payload_sha256'}
+                    or type(detail['sequence'])is not int or not 0<detail['sequence']<entry['sequence']
+                    or type(detail['payload_sha256'])is not str or not re.fullmatch('[0-9a-f]{64}',detail['payload_sha256'])
+                    or payload['owner_producer_id']!='research-01' or 'round_execution'not in payload):
+                raise ValueError('feedback_execution_details_link')
+        elif 'execution_details_of'in payload:raise ValueError('feedback_execution_details_source')
         _round_execution(payload)
     if doc['next_cursor']!=previous or not doc['events']and doc['has_more']:
         raise ValueError('feedback_transport_no_progress')
@@ -1215,6 +1226,19 @@ def receive_transport_page(root, raw, after, *, limit=64):
         identities=[];dispositions=[]
         for entry in doc['events']:
             payload=entry['payload'];row=payload['event']
+            if payload['source']=='native_round_details_v1':
+                detail=payload['execution_details_of']
+                original_scope=[payload['owner_producer_id'],'native_round_v1',row['run_id'],row['event_id']]
+                prior=state.get('receptions',{}).get('signed-cursor-'+S.digest(original_scope),{})
+                expected={k:v for k,v in payload.items()if k not in('round_execution','execution_details_of')}
+                expected['source']='native_round_v1'
+                original=prior.get('payload',{})
+                base={k:v for k,v in original.items()if k!='round_execution'}
+                if (prior.get('transport_sequence')!=detail['sequence']
+                        or prior.get('payload_sha256')!=S.digest(original)
+                        or S.digest(base)!=detail['payload_sha256'] or base!=expected
+                        or 'round_execution'in original and original['round_execution']!=payload['round_execution']):
+                    raise ValueError('feedback_execution_details_original_missing_or_changed')
             scope=[payload['owner_producer_id'],payload['source'],row['run_id'],row['event_id']]
             key='signed-cursor-'+S.digest(scope)
             prior=state.setdefault('receptions',{}).get(key)

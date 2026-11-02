@@ -115,6 +115,27 @@ class Delivery(unittest.TestCase):
         self.assertEqual(x['net_profit'],'UNKNOWN');self.assertEqual(x['holding_seconds'],'UNKNOWN')
         self.assertEqual(x['fees']['open']['amount'],'UNKNOWN');self.assertEqual(x['fills'][0]['price'],'UNKNOWN')
 
+    def test_observer_appends_missing_pre_cutover_details_once_without_rewriting_ACK(self):
+        args=native_execution(owner=NEW);self.service.publish(*args)
+        old=self.service.page(NEW,0,1);ack_raw=self.ack(old);ack=self.service.ack(ack_raw)
+        with self.store.connect()as c:
+            original=c.execute('SELECT seq,payload FROM research_feedback_events_v1').fetchone()
+            sources=list(c.execute('SELECT * FROM research_feedback_sources_v1'))
+        upgraded=Feedback(self.store,self.policy,clock=lambda:self.now,execution_after_cursor=1)
+        self.assertEqual(upgraded.publish(*args)['persisted'],1)
+        page=upgraded.page(NEW,1,1);row=page['events'][0];p=row['payload']
+        self.assertEqual(row['sequence'],2);self.assertEqual(p['source'],'native_round_details_v1')
+        self.assertEqual(p['execution_details_of'],{'sequence':1,'payload_sha256':sha256(original[1])})
+        self.assertEqual(p['round_execution']['net_profit'],'-0.23')
+        self.assertEqual(upgraded.page(NEW,0,1)['events'],old['events'])
+        self.assertEqual(upgraded.ack(ack_raw),ack)
+        self.assertEqual(upgraded.publish(*args)['persisted'],0)
+        self.assertEqual(upgraded.page(NEW,1,1),page)
+        with self.store.connect()as c:
+            self.assertEqual(c.execute('SELECT seq,payload FROM research_feedback_events_v1 WHERE seq=1').fetchone(),original)
+            self.assertEqual(list(c.execute('SELECT * FROM research_feedback_sources_v1')),sources)
+        self.assertEqual(upgraded.ack(self.ack(page,nonce='b'*32))['ack_cursor'],2)
+
     def test_execution_projection_refuses_corrupt_original_without_ACK(self):
         self.service.publish(*native_execution())
         with self.store.connect()as c:c.execute("UPDATE research_feedback_sources_v1 SET body=body||' '")

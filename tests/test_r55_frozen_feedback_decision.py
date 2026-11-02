@@ -56,6 +56,13 @@ def cycle(root,key,hub):
         return IO.native_cycle(root,signer=key,opener_factory=lambda:hub)
 
 
+def details(original, sequence):
+    p=copy.deepcopy(original['payload']);base={k:v for k,v in p.items()if k!='round_execution'}
+    p.update(source='native_round_details_v1',execution_details_of={
+        'sequence':original['sequence'],'payload_sha256':S.digest(base)})
+    return {'sequence':sequence,'payload':p}
+
+
 class Decisions(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
@@ -75,6 +82,29 @@ class Decisions(unittest.TestCase):
         state=S.load(self.root/'state/feedback_consumed.json')
         for key,value in frozen.items():self.assertEqual(state['successor_followups'][key],value)
         self.assertTrue(all(v['G2_improvement']is False for v in state['successor_followups'].values()))
+
+    def test_details_after_old_ACK_preserve_old_decision_and_do_not_claim_successor(self):
+        original=events(1)[0];old=copy.deepcopy(original);old['payload'].pop('round_execution')
+        hub=Hub(self.key,[old]);cycle(self.root,self.key,hub)
+        before=copy.deepcopy(S.load(self.root/'state/feedback_consumed.json')['successor_followups'])
+        hub.events.append(details(original,4));cycle(self.root,self.key,hub)
+        state=S.load(self.root/'state/feedback_consumed.json')
+        for key,value in before.items():self.assertEqual(state['successor_followups'][key],value)
+        added=[v for k,v in state['successor_followups'].items()if k not in before]
+        self.assertEqual(len(added),1);self.assertEqual(added[0]['status'],'NO_CHANGE')
+        self.assertEqual(added[0]['comparable_rounds'],1);self.assertFalse(added[0]['G2_improvement'])
+        self.assertFalse(F.native_followup_requests(self.root))
+
+    def test_details_cannot_forge_original_or_supply_a_thirtieth_copy_of_trade(self):
+        comparison(self.root);rows=events(29);hub=Hub(self.key,rows);cycle(self.root,self.key,hub)
+        supplement=details(rows[-1],60);hub.events.append(supplement);cycle(self.root,self.key,hub)
+        self.assertFalse(F.native_followup_requests(self.root))
+        state=S.load(self.root/'state/feedback_consumed.json')
+        self.assertEqual(max(d.get('comparable_rounds',0)for d in state['successor_followups'].values()),29)
+        bad=details(rows[-1],61);bad['payload']['execution_details_of']['payload_sha256']='0'*64
+        hub.events.append(bad)
+        with self.assertRaisesRegex(ValueError,'original_missing_or_changed'):cycle(self.root,self.key,hub)
+        self.assertEqual(F.transport_cursor(self.root)['handled_cursor'],60)
 
     def test_reverse_downgrades_only_candidate_not_family(self):
         comparison(self.root);hub=Hub(self.key,events(30,net='-0.23'));cycle(self.root,self.key,hub)
