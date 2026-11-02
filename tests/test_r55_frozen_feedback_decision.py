@@ -142,6 +142,19 @@ class Decisions(unittest.TestCase):
         self.assertEqual(hub.ack_raw[0],hub.ack_raw[1]);self.assertEqual(len(F.native_followup_requests(self.root)),1)
 
 
+class LegacyParentCompatibility(unittest.TestCase):
+    def test_null_opaque_legacy_and_native_parents_keep_distinct_scopes(self):
+        key='signed-cursor-'+'a'*64
+        jobs=[{}, {'parent_feedback':None}, {'parent_feedback':{'run_id':'old'}},
+              {'parent_feedback':'old-opaque-status-key'}, {'parent_feedback':{'feedback_key':key}}]
+        self.assertEqual(R._native_parent_keys(jobs,{'parent_feedback':None}),{key})
+        self.assertEqual(R._native_parent_keys(jobs[:-1]),set())
+
+    def test_malformed_new_namespace_is_not_silently_reclassified_as_legacy(self):
+        with self.assertRaisesRegex(ValueError,'signed_parent_identity'):
+            R._native_parent_keys([{'parent_feedback':{'feedback_key':None}}])
+
+
 class NativeLineage(unittest.TestCase):
     setUp=configured_fixture.ConfiguredQueue.setUp
 
