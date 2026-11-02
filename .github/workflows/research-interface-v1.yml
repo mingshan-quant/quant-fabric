@@ -335,8 +335,6 @@ jobs:
           /usr/bin/python3 -I -B -O tests/test_r53_optional_history_containment.py -v
           /usr/bin/python3 -I -B tests/test_windows_supply_crypto.py
           /usr/bin/python3 -I -B tests/test_windows_input_versions.py -v
-          /usr/bin/python3 -I -B tests/test_native_bo2_resident_bridge.py -v
-          /usr/bin/python3 -I -B -O tests/test_native_bo2_resident_bridge.py -v
           /usr/bin/python3 -I -B tests/test_r41_historical_plan.py -v
           /usr/bin/python3 -I -B tests/test_r41_history_runtime.py -v
           /usr/bin/python3 -I -B tests/test_r41_capacity.py -v
@@ -449,6 +447,8 @@ jobs:
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_resident.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_fresh_catalogue.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_fresh_catalogue.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_native_bo2_resident_bridge.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_native_bo2_resident_bridge.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_feedback_native_mini.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_feedback_native_mini.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_atomic_publish_active.py -v
