@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +25,14 @@ def configuration():
 
 
 class Configuration(unittest.TestCase):
+    def test_predeclared_windows_cannot_overlap_or_enter_holdout(self):
+        for windows in (['20220101-20240101','20230101-20250101'],
+                        ['20220101-20240101','20260301-20270301'],
+                        ['20220101-20240101','20210101-20210201'],
+                        ['20220101-20240101',[]]):
+            value=configuration();value.update(training_interval='20220101-20240101',training_intervals=windows)
+            with self.subTest(windows=windows),self.assertRaises(ValueError):C.research_configuration(value)
+
     def test_long_training_full_actual_holdout_and_five_internal_folds(self):
         value=C.research_configuration(configuration());folds=C.research_folds(value)
         self.assertEqual(value['reserved_intervals'],[C.H.OLD_OOS])
@@ -94,6 +103,44 @@ class ConfiguredQueue(unittest.TestCase):
         self.assertEqual(len(S.jobs(self.root)),97)
         path=self.root/'freeze/research_configs'/(self.plan['identity']['research_configuration']['sha256']+'.json')
         self.assertEqual(path.read_bytes(),(self.root/C.NODE_RESEARCH_PATH).read_bytes())
+        self.original.preserved()
+
+    def test_all_windows_frozen_before_download_and_no_implicit_third_window(self):
+        value=deepcopy(self.config);windows=['20220101-20240101','20200301-20220101']
+        value.update(training_interval=windows[0],training_intervals=windows)
+        S.atomic(self.root/C.NODE_RESEARCH_PATH,value)
+        plan=I.make_native_plan(self.root,self.original.at)
+        first=plan['identity']['research_configuration']
+        second=C.next_node_research(self.root,first)
+        self.assertEqual(second['value']['training_interval'],windows[1])
+        self.assertTrue(C.matches_node_research(self.root,second))
+        for ref in (first,second):
+            path=self.root/'freeze/research_configs'/(ref['sha256']+'.json')
+            self.assertEqual(S.digest(path.read_bytes()),ref['sha256'])
+            self.assertEqual(json.loads(path.read_bytes()),ref['value'])
+        self.assertIsNone(C.next_node_research(self.root,second))
+        self.assertFalse(C.matches_node_research(self.root,dict(first,value=dict(first['value'],fee_per_side=.001))))
+        self.assertEqual(C.frozen_research(self.root,plan),first['value'])
+        self.original.preserved()
+
+    def test_exhausted_configured_catalogue_uses_existing_input_admission(self):
+        # Exhaust a real catalogue through the original queue; no new task
+        # dispatcher, copied result or fabricated research outcome is involved.
+        for _ in range(49):
+            admitted=R.preregister_fresh(self.root,self.version)
+            if admitted['state'].startswith('WAIT_'):break
+            job=L._local_reserve(self.root,R)
+            S.update_job(self.root,job['candidate_hash'],status='FAILED')
+        self.assertEqual(admitted['state'],'WAIT_NATIVE_FRESH_EXHAUSTED')
+        for job in S.jobs(self.root):
+            if job.get('result_sha256'):
+                S.atomic(self.root/'outbox'/('fixture-'+job['item']+'.result-queued'),{'item':job['item']})
+        import result_delivery as D
+        with patch.object(D,'_capacity',return_value=True),patch.object(D,'_budget'),\
+             patch.object(I,'advance',return_value={'ready':False,'reason':'WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED'})as advance:
+            result=L.native_iteration(self.root,python=sys.executable,run=lambda *a: self.fail('no untried window'))
+        advance.assert_called_once_with(self.root,sys.executable)
+        self.assertEqual(result,'WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED')
         self.original.preserved()
 
     def test_single_queue_pair_binding_five_folds_and_unknown_attempt_recovery(self):

@@ -27,7 +27,8 @@ def research_configuration(value):
     fields = {"schema_version", "purpose", "training_interval", "reserved_intervals",
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
-    if type(value) is not dict or set(value) != fields or type(value["schema_version"]) is not int or value["schema_version"] != 1:
+    if (type(value) is not dict or set(value) not in (fields, fields | {"training_intervals"})
+            or type(value["schema_version"]) is not int or value["schema_version"] != 1):
         raise ValueError("research_configuration_schema")
     if (value["purpose"] != "DEVELOPMENT_ONLY" or value["timeframe"] != "1h"
             or type(value["concurrency"]) is not int or value["concurrency"] != 1
@@ -56,6 +57,20 @@ def research_configuration(value):
         a, b = interval(reserved)
         if left-timedelta(hours=value["preheat_hours"]) < b and right > a:
             raise ValueError("research_configuration_holdout_overlap")
+    if "training_intervals" in value:
+        windows = value["training_intervals"]
+        if (type(windows) is not list or not 2 <= len(windows) <= 8
+                or any(type(window) is not str for window in windows)
+                or value["training_interval"] not in windows or len(set(windows)) != len(windows)):
+            raise ValueError("research_configuration_window_sequence")
+        ranges = [interval(window) for window in windows]
+        for i, (a, b) in enumerate(ranges):
+            if not 365 <= (b-a).days <= 3650 or b > datetime.now(timezone.utc).replace(hour=0,minute=0,second=0,microsecond=0):
+                raise ValueError("research_configuration_training_or_holdout")
+            if any(a < d and b > c for c, d in ranges[:i]):
+                raise ValueError("research_configuration_window_overlap")
+            if any(a-timedelta(hours=value["preheat_hours"]) < d and b > c for c, d in map(interval, holdouts)):
+                raise ValueError("research_configuration_holdout_overlap")
     criteria = value["criteria"]
     if (type(criteria) is not dict or set(criteria) != {"walk_forward_folds", "cost_multiplier", "minimum_trades",
             "positive_doubled_cost_required", "positive_folds_required", "funding_required",
@@ -96,7 +111,7 @@ def research_strategy(row, name, configuration):
     return source
 
 
-def node_research(root):
+def node_research(root, *, interval=None):
     path = _safe(root, NODE_RESEARCH_PATH)
     if not path.exists():return None
     if not path.is_file() or path.stat().st_size > 32768:raise ValueError("research_configuration_bound")
@@ -108,15 +123,48 @@ def node_research(root):
             result[key] = value
         return result
     value = research_configuration(json.loads(raw, object_pairs_hook=pairs))
+    if "training_intervals" in value:
+        selected = value["training_interval"] if interval is None else interval
+        if selected not in value["training_intervals"]:
+            raise ValueError("research_configuration_undeclared_window")
+        value = dict(value, training_interval=selected)
+        raw = S.canonical(value)+b"\n"
+    elif interval is not None and interval != value["training_interval"]:
+        raise ValueError("research_configuration_undeclared_window")
     return {"sha256": S.digest(raw), "value": value}
 
 
-def freeze_node_research(root, configuration):
+def matches_node_research(root, reference):
+    if type(reference) is not dict:return False
+    try:current = node_research(root, interval=reference["value"]["training_interval"])
+    except (KeyError, ValueError):return False
+    return current == reference
+
+
+def next_node_research(root, previous):
     current = node_research(root)
+    if current is None:return None
+    windows = current["value"].get("training_intervals")
+    if windows is None:return current
+    if matches_node_research(root, previous):
+        index = windows.index(previous["value"]["training_interval"])+1
+        return None if index == len(windows) else node_research(root, interval=windows[index])
+    return node_research(root, interval=windows[0])
+
+
+def freeze_node_research(root, configuration):
+    current = node_research(root, interval=configuration["value"]["training_interval"])
     if current != configuration:raise ValueError("research_configuration_changed_before_freeze")
     path = _safe(root, NODE_RESEARCH_PATH)
     relative = "freeze/research_configs/" + configuration["sha256"] + ".json"
-    S.exclusive(_safe(root, relative), path.read_bytes())
+    if "training_intervals" in configuration["value"]:
+        # All arms and their unchanged criteria are immutable before the first
+        # download. Later selection depends only on catalogue exhaustion/order.
+        for window in configuration["value"]["training_intervals"]:
+            arm = node_research(root, interval=window)
+            S.exclusive(_safe(root, "freeze/research_configs/"+arm["sha256"]+".json"),
+                        S.canonical(arm["value"])+b"\n")
+    else:S.exclusive(_safe(root, relative), path.read_bytes())
     return relative
 
 
