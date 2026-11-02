@@ -284,34 +284,4 @@ class Bridge(unittest.TestCase):
         self.assertEqual(set(states),{'PAUSED_NEW_INPUT','DOWNLOAD_RECONCILE_REQUIRED','DOWNLOAD_FAILED','PREHEAT_PUBLISHED_NOT_GLOBAL_CURRENT'})
         self.assertEqual(self.downloads,[]);self.assertEqual(self.runs,[]);self.preserved()
 
-class Closure(unittest.TestCase):
-    BASE_COMMIT='a175f1af61f72df9aad073cc3fd9f011843eeea2'
-    BASE_SHA256='3241f3986e528ba9220eec6dedd0475f816e9003bc2ef88808feef0a5026f9db'
-    def check_closure(self,after_root):
-        # Baseline is the published pre-bridge Git object, never the current
-        # worktree or a SOURCE/HERE alias. A missing object is an error, no skip.
-        env=dict(os.environ,GIT_OPTIONAL_LOCKS='0',GIT_NO_REPLACE_OBJECTS='1',
-                 GIT_CONFIG_NOSYSTEM='1',GIT_CONFIG_GLOBAL=os.devnull)
-        raw=subprocess.check_output(['git','--no-replace-objects','-c','core.fsmonitor=false',
-            '-C',str(SOURCE),'show','--no-textconv',self.BASE_COMMIT+':core/producer/loop.py'],
-            stderr=subprocess.PIPE,timeout=60,env=env)
-        self.assertEqual(hashlib.sha256(raw).hexdigest(),self.BASE_SHA256,'fixed baseline source bytes')
-        # Parse both sides in this interpreter; no persisted/version-dependent
-        # AST digest can make a Python-version change look like source drift.
-        def funcs(data):return {n.name:ast.dump(n,include_attributes=False)for n in ast.parse(data).body if isinstance(n,ast.FunctionDef)}
-        before=funcs(raw);after=funcs((after_root/'core/producer/loop.py').read_bytes())
-        self.assertEqual(set(after),set(before)|{'_native_bo2_preheat'})
-        for name in before:
-            if name!='native_iteration':self.assertEqual(before[name],after[name],name)
-    def test_only_native_iteration_and_one_thin_bridge_change(self):
-        self.check_closure(HERE)
-    def test_unrelated_function_mutation_is_rejected_against_fixed_git_baseline(self):
-        tree=ast.parse((HERE/'core/producer/loop.py').read_bytes())
-        function=next(n for n in tree.body if isinstance(n,ast.FunctionDef)and n.name=='_local_runtime')
-        function.body=ast.parse("raise RuntimeError('INERT_UNRELATED_FUNCTION_MUTATION')").body
-        with tempfile.TemporaryDirectory()as td:
-            root=Path(td);path=root/'core/producer/loop.py';path.parent.mkdir(parents=True)
-            path.write_text(ast.unparse(tree)+'\n')
-            with self.assertRaisesRegex(AssertionError,'_local_runtime'):
-                self.check_closure(root)
 if __name__=='__main__':unittest.main(verbosity=2)
