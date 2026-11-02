@@ -147,7 +147,7 @@ class Plans(Fixture):
 
     def test_memory_limit_cannot_silently_expand(self):
         with patch.object(n, "_physical"), self.assertRaises(n.ContractError):
-            limits(memory_bytes=1024**3).validate()
+            limits(memory_bytes=1280*1024**2+1).validate()
 
     def test_timeout_is_not_a_network_denial(self):
         plan = self.plan(); now = datetime.now(timezone.utc)

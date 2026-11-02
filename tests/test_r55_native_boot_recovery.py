@@ -52,13 +52,30 @@ class RecoveryTests(unittest.TestCase):
   path=self.root/'native_runtime.json';path.write_bytes(b'newer')
   with patch.object(N,'CONFIG',path),patch.object(N,'_read',side_effect=lambda p,*a,**k:Path(p).read_bytes()),self.assertRaisesRegex(ContractError,'cas_changed'):R._cas_configuration(R.encoded(self.cfg),self.cfg)
   self.assertEqual(path.read_bytes(),b'newer')
- def test_same_boot_rejects_before_any_attempt_or_command(self):
-  record={'package_sha256':'1'*64,'run_id':'dry-'+'2'*32,'mode':'DRYRUN','freqtrade_version_required':'2026.10','account_gate_scope':{'environment':'TEST'}}
-  p={'selected_package_sha256':record['package_sha256'],'run_id':record['run_id'],'record_sha256':sha256(R.encoded(record)),'original_boot_id':BOOT}
-  consumer=types.SimpleNamespace(_authoritative=lambda r:record);s=types.SimpleNamespace(consumer=consumer)
-  with patch.object(N,'_read',return_value=R.encoded(self.cfg)),patch.object(R,'configuration_policy',return_value=p),patch.object(Path,'read_text',return_value=BOOT),patch.object(R,'_command')as command:
-   with self.assertRaisesRegex(ContractError,'different_real_boot'):R.recover_same_run(s,record)
-  command.assert_not_called()
+ def test_same_boot_requires_previous_executed_TEST_child_and_new_generation(self):
+  record={'package_sha256':'1'*64,'run_id':'dry-'+'2'*32}
+  loaded={'package_sha256':record['package_sha256'],'run_id':record['run_id'],'freqtrade_version':'2026.10','dry_run':True,'exchange_credentials_present':False,'pid':20,'process_start_ticks':123}
+  raw=R.encoded(loaded);key=R._recovery_id(BOOT,BOOT,raw,record)
+  self.assertEqual(R._recovery_id(BOOT,BOOT,raw,record),key)
+  # Successful next child replaces its own loaded receipt; unchanged failed
+  # attempts retain the same key and cannot create another exclusive work dir.
+  path=self.root/key;path.mkdir()
+  with self.assertRaises(FileExistsError):(self.root/R._recovery_id(BOOT,BOOT,raw,record)).mkdir()
+  next_raw=R.encoded(dict(loaded,process_start_ticks=124))
+  self.assertNotEqual(R._recovery_id(BOOT,BOOT,next_raw,record),key)
+  with self.assertRaisesRegex(ContractError,'same_boot_loaded'):R._recovery_id(BOOT,BOOT,None,record)
+  for change in ({'run_id':'other'},{'freqtrade_version':'2026.9'},{'dry_run':False},{'exchange_credentials_present':True},{'pid':0}):
+   with self.assertRaises(ContractError):R._recovery_id(BOOT,BOOT,R.encoded(dict(loaded,**change)),record)
+  other='11111111-2222-3333-4444-555555555555'
+  self.assertEqual(R._recovery_id(other,BOOT,None,record),other)
+ def test_same_boot_probe_names_and_state_tokens_differ_per_fault_generation(self):
+  s=types.SimpleNamespace(limits=limits());record={'package_sha256':'1'*64,'run_id':'dry-'+'2'*32};names=[];tokens=[]
+  with patch.object(A,'_isolated_source',return_value=types.SimpleNamespace(_cgroup_members=lambda name:[])):
+   for generation in ('a'*16,'b'*16):
+    execute=R._probe_tools(s,record,BOOT,0,generation)
+    values=dict(zip(execute.__code__.co_freevars,[c.cell_contents for c in execute.__closure__]))
+    names.append(values['PROBE_UNIT']);tokens.append(values['LOW_PROBE'])
+  self.assertNotEqual(names[0],names[1]);self.assertNotEqual(tokens[0],tokens[1])
  def test_wrong_test_run_and_record_cannot_arm_recovery(self):
   record={'package_sha256':'2'*64,'run_id':'dry-'+'2'*32,'mode':'LIVE','freqtrade_version_required':'2026.10','account_gate_scope':{'environment':'TEST'}}
   p={'selected_package_sha256':'1'*64,'run_id':record['run_id'],'record_sha256':sha256(R.encoded(record)),'original_boot_id':BOOT}

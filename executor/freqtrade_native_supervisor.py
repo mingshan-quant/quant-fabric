@@ -167,7 +167,7 @@ class NativeLimits:
     execution_profile: dict | None = None
 
     def validate(self):
-        _need(type(self.memory_bytes) is int and 256*1024**2 <= self.memory_bytes <= 768*1024**2
+        _need(type(self.memory_bytes) is int and 256*1024**2 <= self.memory_bytes <= 1280*1024**2
               and type(self.cpu_millis) is int and 100 <= self.cpu_millis <= 1000
               and type(self.pids) is int and 16 <= self.pids <= 128
               and type(self.state_bytes) is int and 32*1024**2 <= self.state_bytes <= 256*1024**2
@@ -778,9 +778,9 @@ class NativeSupervisor:
                     try:
                         policy=CONFIG.with_name('native_boot_recovery_v1.json')
                         if os.path.lexists(policy):
-                            # Explicit protected deployment only. A different
-                            # real boot creates a new same-run attempt; the old
-                            # initial intent and all financial history survive.
+                            # Protected deployment only. One attempt per real boot
+                            # and previously loaded child generation; retain
+                            # original intent and all financial history.
                             from executor.native_recovery_v1 import recover_same_run
                             recover_same_run(self,record)
                             local_preflight=_configuration()['preflight']
