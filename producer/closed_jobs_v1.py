@@ -6,6 +6,7 @@ inline. It needs explicit S.load/save and L0 size-projection adoption together.
 No queue, network, database, secret/key loading, record deletion or PID control.
 """
 import hashlib
+from datetime import datetime, timedelta
 import json
 import math
 from pathlib import Path
@@ -221,6 +222,31 @@ def projected(root,state):
     return {"bytes":len(body),"limit_bytes":MAX_FILE,"remaining_bytes":MAX_FILE-len(body),"document":result}
 
 
+def _native_closed_candidate(job):
+    return (job.get("status")=="LOCAL_RESULT_READY" and job.get("stage")=="LOCAL_DEV_L1"
+        and _hex(job.get("local_plan_id")) and _hex(job.get("research_config_sha256"))
+        and type(job.get("research_pair"))is str and not job.get("native_h9_version"))
+
+
+def _native_transport_identity(root,job,canonical_bytes):
+    raw=_read(_path(root,"items/"+job["item"]+"/result.json"));value=decoded(raw)
+    if (digest(raw)!=job["result_sha256"] or type(value)is not dict
+        or value.get("research_status")!="LOCAL_UNSIGNED_COMPLETE"
+        or any(value.get(k)!=job.get(k)for k in("item","attempt_id","candidate_hash","research_config_sha256","local_plan_id"))
+        or value.get("pair")!=job.get("research_pair")
+        or value.get("input_binding",{}).get("data_sha256")!=job.get("data_sha256")
+        or value.get("input_binding",{}).get("evaluation_sha256")!=job.get("evaluation_sha256")):
+        raise ValueError("closed_jobs_original_result_identity")
+    completed=datetime.fromisoformat(value["completed_at"].replace("Z","+00:00"))
+    if completed.tzinfo is None or completed.utcoffset()!=timedelta(0):
+        raise ValueError("closed_jobs_original_result_identity")
+    doc={"candidate_sha256":job["candidate_hash"],"input_sha256":digest(canonical_bytes(job["data_sha256"])),
+        "evaluation_sha256":job["evaluation_sha256"],"original_decision":"TEST",
+        "result_file_sha256":job["result_sha256"],"completed_at":completed.isoformat().replace("+00:00","Z"),
+        "original_ref":"items/"+job["item"]+"/result.json"}
+    return digest(canonical_bytes(doc)),doc
+
+
 def _accepted_light_result(root,job,*,process_alive,receipt_validator,canonical_bytes):
     """Conservative first policy: other terminal/UNKNOWN/full-payload jobs stay inline.
 
@@ -232,7 +258,9 @@ def _accepted_light_result(root,job,*,process_alive,receipt_validator,canonical_
         or not math.isfinite(job["born"]) or job["born"]<=0
         or process_alive(job["pid"],job["born"]) is not False):return None
     _identity(job)
-    row_path=_path(root,"outbox/result-"+job["result_sha256"]+".result-queued")
+    native=_native_closed_candidate(job)
+    transport,expected=_native_transport_identity(root,job,canonical_bytes)if native else(job["result_sha256"],None)
+    row_path=_path(root,"outbox/result-"+transport+".result-queued")
     try:row_raw=_read(row_path);row=decoded(row_raw)
     except FileNotFoundError:return None
     handoff=decoded(_read(_path(root,"handoff/HANDOFF.json")))
@@ -242,10 +270,11 @@ def _accepted_light_result(root,job,*,process_alive,receipt_validator,canonical_
         or row.get("item")!=job["item"] or row.get("param_id")!=job["param_id"]
         or type(handoff.get("producer_id")) is not str or not handoff["producer_id"]
         or row.get("producer_id")!=handoff["producer_id"] or type(document) is not dict
-        or row.get("result_sha256")!=job["result_sha256"]
+        or row.get("result_sha256")!=transport
         or document.get("candidate_sha256")!=job["candidate_hash"]
         or document.get("original_ref")!="items/"+job["item"]+"/result.json"
-        or digest(canonical_bytes(document))!=job["result_sha256"]):return None
+        or digest(canonical_bytes(document))!=transport
+        or native and document!=expected):return None
     sha=row.get("receipt_sha256")
     ref="outbox/result_receipts/"+str(sha)+".json"
     if not _hex(sha) or row.get("receipt_ref") not in (ref,ref.replace("/","\\")):return None
@@ -278,7 +307,7 @@ def accepted_light_result(root,job,*,process_alive,receipt_validator,canonical_b
 
 
 def _closed_candidate(job):
-    return (job.get("status")=="PACKAGED" and job.get("delivery_kind")=="RESEARCH_RESULT"
+    return ((job.get("status")=="PACKAGED" and job.get("delivery_kind")=="RESEARCH_RESULT"or _native_closed_candidate(job))
         and job.get("research_purpose")=="DEVELOPMENT_ONLY" and _hex(job.get("continuing_plan_id"))
         and _hex(job.get("result_sha256")) and not job.get("history_stage_reservation")
         and not job.get("history_stage_charges")

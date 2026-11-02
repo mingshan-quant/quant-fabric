@@ -389,6 +389,9 @@ def package(root, item, param, signer=None):
             raise ValueError('native_h9_sample_insufficient_no_execution_package')
         import result_delivery as D
         D._original_trial(root,item,S.load(root/'items'/item/'result.json'),result['native_h9_result_sha256'])
+        from consume_feedback import candidate_downgraded
+        if candidate_downgraded(root,item,result['native_h9_result_sha256']):
+            raise ValueError('native_candidate_downgraded_by_frozen_comparison')
     else:producer = S.load(root / "handoff/HANDOFF.json")["producer_id"]
     pid = producer + "-item" + item + "-" + param + ('-r55h9v1'if native else'-r40v1')
     pdir, outpath = root / "packages" / pid, root / "outbox" / (pid + ".queued")
@@ -486,6 +489,9 @@ def package(root, item, param, signer=None):
                     raise ValueError("existing_archive_members")
                 if any(z.read(name) != (pdir/name).read_bytes() for name in FILES + ("manifest.json",)):
                     raise ValueError("existing_archive_changed")
+            if native:
+                from consume_feedback import freeze_package_comparison
+                freeze_package_comparison(root,result,mh,context)
             if not outpath.exists():
                 row={"schema_version": 1, "package_id": pid, "zip": str(archive),
                          "archive_sha256": S.file_hash(archive), "manifest_sha256": mh,
