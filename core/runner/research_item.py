@@ -6,7 +6,7 @@ One item = one frozen (param, stage, timerange) evaluation:
   * walk-forward folds (2 folds, chronological split of the item range)
   * lookahead-analysis and recursive-analysis (best effort, UNKNOWN on failure)
 
-Only writes inside D:\\qf_thin. Data is read-only from the frozen datadir.
+Only writes inside the configured node root. Data stays in the frozen datadir.
 """
 import argparse
 import hashlib
@@ -24,11 +24,11 @@ import time
 import zipfile
 from datetime import datetime, timedelta, timezone
 
-ROOT = os.environ.get("QF_THIN_ROOT", r"D:\qf_thin")
-PY = os.environ.get("QF_THIN_PYTHON", r"C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe")
+ROOT = os.environ.get("QF_THIN_ROOT", str(Path(__file__).resolve().parents[1]))
+PY = os.environ.get("QF_THIN_PYTHON", sys.executable)
 BASE_CFG = os.path.join(ROOT, "config", "qfthin_bt.json")
 CFG_2X = os.path.join(ROOT, "config", "qfthin_bt_2x.json")
-DATA_DIR = r"D:\quant-fabric\userdata\data"
+DATA_DIR = os.environ.get("QF_THIN_DATA_DIR", os.path.join(ROOT, "data"))
 
 try:
     import psutil  # type: ignore

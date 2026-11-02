@@ -328,6 +328,9 @@ def _native_h9_manifest(root,context):
 
 
 def _local_stages(job,core):
+ if job.get('research_folds') is not None:
+  return [('main',job['timerange']),('cost2x',job['timerange'])]+[
+   ('wf'+str(i),row['validation_interval'])for i,row in enumerate(job['research_folds'],1)]
  if _is_native_h9(job):
   import historical_research_v1 as H
   return [('main',job['timerange']),('cost2x',job['timerange'])]+[
@@ -360,6 +363,7 @@ def _stage_spec(root,job,execution,tag,interval):
  root=Path(root);item=root/'items'/job['item'];stage=item/'stages'/tag
  h9=_is_native_h9(job);analysis=h9 and tag in('lookahead','recursive')
  _need(tag in(tuple(t for t,_ in _local_stages(job,None))+('lookahead','recursive')if h9
+                 else tuple(t for t,_ in _local_stages(job,None))if job.get('research_folds') is not None
                  else('main','cost2x','wf1','wf2')),'local_fixed_stage')
  if h9:_need(execution['plan'].get('native_profile')==NATIVE_H9_PROFILE,'native_h9_profile_required')
  cfg=local_backtest_config(execution['context'],cost2x=tag=='cost2x')
@@ -595,7 +599,8 @@ def _inside_worker(root,item):
    if h9:record['native_h9_budget_observation']=_native_h9_usage(record,budget)
    if row['metrics']is None or h9 and not record['native_h9_budget_observation']['within_single_candidate_bound']:
     if h9:record['failed_stage']=tag
-    record.update(research_status='LOCAL_UNSIGNED_FAILED',completed_at=S.now());S.atomic(path,record);return 1
+    record.update(research_status='LOCAL_UNSIGNED_FAILED',completed_at=S.now())
+    record.update(R.C.research_result_fields(record,job));S.atomic(path,record);return 1
    if tag=='main':record['economic_evidence']='INSUFFICIENT'if row['metrics']['trades']<30 else'NOT_FORMALLY_EVALUATED'
   if h9:
    for tag in('lookahead','recursive'):record[tag]={'status':'UNKNOWN','reason':'ANALYSIS_NOT_EXECUTED'}
@@ -611,6 +616,7 @@ def _inside_worker(root,item):
   else:
    record.update(research_status='LOCAL_UNSIGNED_COMPLETE',completed_at=S.now(),
     lookahead={'status':'UNKNOWN','reason':'L1_skip_extra_no_package'},recursive={'status':'UNKNOWN','reason':'L1_skip_extra_no_package'})
+  record.update(R.C.research_result_fields(record,job))
   S.atomic(path,record);print(record['research_status'],item,job['attempt_id'],flush=True)
   return 0 if record['research_status']=='LOCAL_UNSIGNED_COMPLETE'else 1
 
@@ -627,7 +633,7 @@ def validate_local_result(root,job):
  _need(record.get('research_purpose')=='DEVELOPMENT_ONLY'and record.get('first_discovery_countable')is False
   and record.get('global_total_trials')=='UNKNOWN_NOT_RESET'and record.get('formal_qualification')=='NOT_EVALUATED'
   and record.get('funding_evidence')=='UNKNOWN','local_result_scope')
- plan=R.local_plan(root,S.state_locked(root))
+ plan=R.frozen_job_plan(root,S.state_locked(root),job)
  _check_local_result_engine(plan,record,R.engine_metadata())
  from public_market_proxy_v1 import FrozenPublicCache
  cache=FrozenPublicCache(os.environ['QF_PUBLIC_CACHE_DIR'],Path(root)/'freeze/public_egress.json',
@@ -635,6 +641,8 @@ def validate_local_result(root,job):
  public={'sha256':cache.sha256,'bytes':len(cache.raw),'freeze_sha256':cache.freeze_sha256,'ledger_sha256':cache.ledger_sha256}
  execution={'context':R.local_context(root,plan['binding']['input_version']),'plan':plan,'loaded':R.loaded_execution(root,core),
   'public_cache':public}
+ if job.get('research_pair') is not None:
+  execution['context']=R.C.research_pair(execution['context'],job['research_pair'])
  binding=_local_binding(job)
  binding['public_market_metadata_sha256']=plan['identity']['public_market_metadata_sha256']
  _need(record.get('runtime')==execution['loaded']and record.get('attempt_id')==job['attempt_id']
@@ -644,7 +652,7 @@ def validate_local_result(root,job):
   and execution['public_cache'].get('sha256')==binding['public_market_metadata_sha256']
   and record.get('research_status')in('LOCAL_UNSIGNED_COMPLETE','LOCAL_UNSIGNED_FAILED'),'local_result_identity')
  stages=_local_stages(job,core)
- runs=_local_result_runs(record)
+ runs=_local_result_runs(record,len(stages))
  for row,(tag,interval)in zip(runs,stages):
   expected=_stage_spec(root,job,execution,tag,interval);item=path.parent
   intent=item/(tag+'.local_intent.json');checkpoint=item/(tag+'.execution.json')
@@ -659,6 +667,10 @@ def validate_local_result(root,job):
    _need(metrics==row['metrics']and evidence==row['metrics_evidence'],'local_stage_zip_changed')
   else:_need(record['research_status']=='LOCAL_UNSIGNED_FAILED','local_complete_without_metrics')
  m=runs[0]['metrics'];economic='UNKNOWN'if m is None else'INSUFFICIENT'if m['trades']<30 else'NOT_FORMALLY_EVALUATED'
+ if job.get('research_pair') is not None:
+  expected=R.C.research_result_fields(record,job)
+  _need(all(record.get(k)==v for k,v in expected.items()),'research_result_assessment_changed')
+  economic=expected['economic_evidence']
  _need(record.get('economic_evidence')==economic,'local_result_economic_evidence')
  return record
 
@@ -774,11 +786,11 @@ def validate_native_h9_result(root,job,record,context,core):
  return record
 
 
-def _local_result_runs(record):
+def _local_result_runs(record,stage_count=4):
  runs=record.get('runs')
- _need(type(runs)is list and 1<=len(runs)<=4 and all(type(row)is dict for row in runs),'local_result_stage_count')
+ _need(type(stage_count)is int and 4<=stage_count<=12 and type(runs)is list and 1<=len(runs)<=stage_count and all(type(row)is dict for row in runs),'local_result_stage_count')
  _need(all(row.get('metrics')is not None for row in runs[:-1])
-  and (len(runs)==4 and runs[-1].get('metrics')is not None if record.get('research_status')=='LOCAL_UNSIGNED_COMPLETE'
+  and (len(runs)==stage_count and runs[-1].get('metrics')is not None if record.get('research_status')=='LOCAL_UNSIGNED_COMPLETE'
        else record.get('research_status')=='LOCAL_UNSIGNED_FAILED'and runs[-1].get('metrics')is None),'local_result_stop_at_first_failure')
  return runs
 

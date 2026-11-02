@@ -5,7 +5,9 @@ with its existing batch intent. This module does not execute, upload, allocate
 funds, change the old history plan, or declare economic/holdout qualification.
 """
 from copy import deepcopy
+from datetime import datetime, timedelta, timezone
 import json
+import math
 from pathlib import Path
 import re
 
@@ -16,6 +18,200 @@ VERSION = "R41-continuing-development-v1"
 OWNER_SOURCE_SHA256 = "2de0d46096f8b5e8d3a44c90aadcc82ffe7cd3b22884d35cfe60ef0002f3eec0"
 PLAN_SIZE = 12
 LINEAGE_FIELDS = ("continuing_plan_id", "research_purpose", "mechanism_semantic_sha256")
+NODE_RESEARCH_PATH = "config/node_research.json"
+NODE_RESEARCH_VERSION = "R55-node-research-v1"
+
+
+def research_configuration(value):
+    """Closed, pre-outcome node input; no return, rank or adaptive window field."""
+    fields = {"schema_version", "purpose", "training_interval", "reserved_intervals",
+              "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
+              "coordinates", "criteria"}
+    if type(value) is not dict or set(value) != fields or type(value["schema_version"]) is not int or value["schema_version"] != 1:
+        raise ValueError("research_configuration_schema")
+    if (value["purpose"] != "DEVELOPMENT_ONLY" or value["timeframe"] != "1h"
+            or type(value["concurrency"]) is not int or value["concurrency"] != 1
+            or type(value["preheat_hours"]) is not int or not 240 <= value["preheat_hours"] <= 720
+            or value["preheat_hours"] % 24
+            or type(value["fee_per_side"]) not in (int, float)
+            or not math.isfinite(value["fee_per_side"]) or not 0 < value["fee_per_side"] <= .01):
+        raise ValueError("research_configuration_scope")
+    pairs = value["pairs"]
+    if (type(pairs) is not list or not pairs or len(pairs) != len(set(pairs))
+            or not set(pairs) <= {"BTC/USDT:USDT", "ETH/USDT:USDT", "BNB/USDT:USDT"}):
+        raise ValueError("research_configuration_pairs")
+    def interval(text):
+        if type(text) is not str or not re.fullmatch(r"\d{8}-\d{8}", text):
+            raise ValueError("research_configuration_interval")
+        left, right = [datetime.strptime(v, "%Y%m%d").replace(tzinfo=timezone.utc) for v in text.split("-")]
+        if left >= right:raise ValueError("research_configuration_interval")
+        return left, right
+    left, right = interval(value["training_interval"])
+    holdouts = value["reserved_intervals"]
+    if (type(holdouts) is not list or H.OLD_OOS not in holdouts or len(holdouts) != len(set(holdouts))
+            or not 365 <= (right-left).days <= 3650
+            or right > datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)):
+        raise ValueError("research_configuration_training_or_holdout")
+    for reserved in holdouts:
+        a, b = interval(reserved)
+        if left-timedelta(hours=value["preheat_hours"]) < b and right > a:
+            raise ValueError("research_configuration_holdout_overlap")
+    criteria = value["criteria"]
+    if (type(criteria) is not dict or set(criteria) != {"walk_forward_folds", "cost_multiplier", "minimum_trades",
+            "positive_doubled_cost_required", "positive_folds_required", "funding_required",
+            "lookahead_required", "recursive_required"}
+            or type(criteria["walk_forward_folds"]) is not int or not 5 <= criteria["walk_forward_folds"] <= 10
+            or type(criteria["minimum_trades"]) is not int or not 30 <= criteria["minimum_trades"] <= 100000
+            or type(criteria["cost_multiplier"]) not in (int, float) or criteria["cost_multiplier"] != 2
+            or any(criteria[k] is not True for k in ("positive_doubled_cost_required", "positive_folds_required",
+                "funding_required", "lookahead_required", "recursive_required"))):
+        raise ValueError("research_configuration_criteria")
+    rows = value["coordinates"]
+    if type(rows) is not list or not 3 <= len(rows) <= 512:
+        raise ValueError("research_configuration_coordinates")
+    seen, families = set(), set()
+    for row in rows:
+        if (type(row) is not list or len(row) != 6 or row[0] not in {"trend", "breakout", "mean_reversion"}
+                or type(row[1]) is not str or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,39}", row[1])
+                or S.family(row[1]) != row[0]
+                or any(type(row[k]) is not int for k in (2, 3))):
+            raise ValueError("research_configuration_coordinate")
+        if row[0] in ("trend", "breakout") and max(row[2], row[3])+1 > value["preheat_hours"]:
+            raise ValueError("research_configuration_coordinate_preheat")
+        spec = dict(param_id=row[1], ema_fast=row[2], ema_slow=row[3], minimal_roi=row[4], stoploss=row[5])
+        source = research_strategy(spec, "FrozenIdentity", value)
+        key = H.mechanism_semantic_hash(source)
+        if key in seen:raise ValueError("research_configuration_duplicate_mechanism")
+        seen.add(key);families.add(row[0])
+    if families != {"trend", "breakout", "mean_reversion"}:
+        raise ValueError("research_configuration_mechanisms")
+    return value
+
+
+def research_strategy(row, name, configuration):
+    source = S.render(row, name)
+    source, count = re.subn(r"(?m)^    startup_candle_count = \d+$",
+        "    startup_candle_count = " + str(configuration["preheat_hours"]), source)
+    if count != 1:raise ValueError("research_strategy_preheat")
+    return source
+
+
+def node_research(root):
+    path = _safe(root, NODE_RESEARCH_PATH)
+    if not path.exists():return None
+    if not path.is_file() or path.stat().st_size > 32768:raise ValueError("research_configuration_bound")
+    raw = path.read_bytes()
+    def pairs(rows):
+        result = {}
+        for key, value in rows:
+            if key in result:raise ValueError("research_configuration_duplicate_field")
+            result[key] = value
+        return result
+    value = research_configuration(json.loads(raw, object_pairs_hook=pairs))
+    return {"sha256": S.digest(raw), "value": value}
+
+
+def freeze_node_research(root, configuration):
+    current = node_research(root)
+    if current != configuration:raise ValueError("research_configuration_changed_before_freeze")
+    path = _safe(root, NODE_RESEARCH_PATH)
+    relative = "freeze/research_configs/" + configuration["sha256"] + ".json"
+    S.exclusive(_safe(root, relative), path.read_bytes())
+    return relative
+
+
+def frozen_research(root, manifest):
+    ref = manifest.get("identity", {}).get("research_configuration")
+    if ref is None:return None
+    if type(ref) is not dict or set(ref) != {"sha256", "value"} or not H.HEX.fullmatch(str(ref.get("sha256", ""))):
+        raise ValueError("research_configuration_reference")
+    path = _safe(root, "freeze/research_configs/"+ref["sha256"]+".json")
+    raw = path.read_bytes()
+    if len(raw) > 32768 or S.digest(raw) != ref["sha256"] or json.loads(raw) != ref["value"]:
+        raise ValueError("research_configuration_original_changed")
+    return research_configuration(ref["value"])
+
+
+def research_folds(configuration):
+    start, end = [datetime.strptime(v, "%Y%m%d") for v in configuration["training_interval"].split("-")]
+    count = configuration["criteria"]["walk_forward_folds"];days = (end-start).days
+    edges = [start+timedelta(days=days*i//(count+1)) for i in range(1, count+2)]
+    return [{"train_interval":start.strftime("%Y%m%d")+"-"+edges[i].strftime("%Y%m%d"),
+             "validation_interval":edges[i].strftime("%Y%m%d")+"-"+edges[i+1].strftime("%Y%m%d"),
+             "parameter_fit":"NONE_FROZEN_MECHANISM"} for i in range(count)]
+
+
+def research_pair(context, pair):
+    result = deepcopy(context);configuration = result["research_configuration"]
+    if pair not in configuration["pairs"]:raise ValueError("research_configuration_pair_not_declared")
+    result["config"]["exchange"]["pair_whitelist"] = [pair]
+    prefix = pair.replace("/", "_").replace(":", "_")+"-1h-"
+    result["data_sha256"] = {name:pin for name,pin in context["data_sha256"].items() if name.startswith(prefix)}
+    if len(result["data_sha256"]) != 3:raise ValueError("research_configuration_pair_data")
+    return result
+
+
+def research_context(root, context):
+    import input_versions as I
+    configuration = frozen_research(root, context["manifest"])
+    if configuration is None:raise ValueError("research_configuration_required")
+    cfg, rules, identity = context["config"], context["rules"], context["manifest"]["identity"]
+    expected = {pair.replace("/", "_").replace(":", "_")+"-1h-"+kind+".json"
+                for pair in configuration["pairs"] for kind in I.KINDS}
+    if (identity["timerange"] != configuration["training_interval"]
+            or set(context["data_sha256"]) != expected or set(identity.get("download_raw", {})) != expected
+            or cfg.get("dry_run") is not True or cfg.get("trading_mode") != "futures"
+            or cfg.get("margin_mode") != "isolated" or cfg.get("max_open_trades") != 1
+            or cfg.get("timeframe") != "1h" or cfg.get("fee") != configuration["fee_per_side"]
+            or cfg.get("exchange", {}).get("pair_whitelist") != configuration["pairs"]
+            or rules["ranges"]["out_of_sample_reserved"] != H.OLD_OOS
+            or rules["ranges"]["in_sample"] != configuration["training_interval"]
+            or rules["engine"]["version_expected"] != "2026.10"):
+        raise ValueError("research_configuration_input_binding")
+    for name in expected:I.validate_data(Path(cfg["datadir"])/"futures"/name, name, context["manifest"])
+    return dict(context, research_configuration=configuration)
+
+
+def research_catalogue(root, context):
+    configuration = context["research_configuration"];members=[]
+    for family in ("trend", "mean_reversion", "breakout"):
+        for coordinate in sorted(v for v in configuration["coordinates"] if v[0] == family):
+            _, legacy, fast, slow, roi, stop = coordinate
+            row = dict(param_id=legacy, ema_fast=fast, ema_slow=slow, minimal_roi=roi, stoploss=stop)
+            for pair in configuration["pairs"]:
+                source = research_strategy(row, "FrozenIdentity", configuration)
+                member = dict(coordinate=coordinate, row=row, legacy_param_id=legacy, family=family, pair=pair,
+                    mechanism_semantic_sha256=H.mechanism_semantic_hash(source), eligible=True,
+                    reason="PREREGISTERED_TRAINING_WITH_FULL_PREHEAT", missing_hours=0)
+                member["member_id"] = S.digest(member);members.append(member)
+    identity = dict(version=NODE_RESEARCH_VERSION, research_configuration=context["manifest"]["identity"]["research_configuration"],
+        members=members, input_version=context["input_version"], order="FROZEN_FAMILY_COORDINATE_PAIR",
+        global_total_trials="UNKNOWN_NOT_RESET", first_discovery_countable=False)
+    result = {"catalogue_id":S.digest(identity), "identity":identity}
+    if len(S.canonical(result)) > S.MAX_STATE:raise ValueError("research_catalogue_bound")
+    return result
+
+
+def research_result_fields(record, job):
+    """Sample adequacy and useful execution are separate from qualification."""
+    if job.get("research_pair") is None:return {}
+    minimum = job["research_criteria"]["minimum_trades"]
+    metrics = [row.get("metrics") for row in record.get("runs", [])]
+    main = metrics[0] if metrics else None
+    complete = record.get("research_status") == "LOCAL_UNSIGNED_COMPLETE"
+    expected = 2 + len(job["research_folds"])
+    enough = len(metrics) == expected and all(type(m) is dict and type(m.get("trades")) is int
+        and m["trades"] >= minimum for m in metrics)
+    below = any(type(m) is dict and m.get("trades", 0) < minimum for m in metrics)
+    economic = "INSUFFICIENT" if below else "NOT_FORMALLY_EVALUATED" if enough else "UNKNOWN"
+    profits = complete and enough and metrics[1]["Absolute profit"] > 0 and all(m["Absolute profit"] > 0 for m in metrics[2:])
+    funding = {name:pin for name,pin in job["data_sha256"].items() if name.endswith("-funding_rate.json")}
+    return dict(research_config_sha256=job["research_config_sha256"], research_question_sha256=job["research_question_sha256"], pair=job["research_pair"],
+        research_criteria=job["research_criteria"], research_folds=job["research_folds"],
+        economic_evidence=economic, main_trade_count=None if main is None else main["trades"],
+        counts_as_effective_research=bool(complete and enough), counts_as_trial=True,
+        economic_candidate_criteria_passed=bool(profits), funding_raw_sha256=funding,
+        formal_qualification="NOT_EVALUATED")
 # This finite search rule is frozen independently of results. It neither reads
 # OOS metrics nor extends a range in response to profitability. No grid tuning.
 RULE = {

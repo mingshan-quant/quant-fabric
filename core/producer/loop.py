@@ -14,8 +14,8 @@ import threading
 import time
 import supply_core as S
 
-ROOT = Path(r"D:\qf_thin")
-PY = os.getenv("QF_THIN_PYTHON", r"C:\quant-fabric\freqtrade\freqtrade\.venv\Scripts\python.exe")
+ROOT = Path(os.getenv("QF_THIN_ROOT", str(Path(__file__).resolve().parents[1])))
+PY = os.getenv("QF_THIN_PYTHON", sys.executable)
 
 
 def guardrails(root):
@@ -366,7 +366,8 @@ def iteration(root, *, run=run_research, guard=guardrails, package_fn=None):
 def _local_job_binding(root,job):
     """Closed job keys and exact persistent lifecycle, before any local route."""
     from producer import runtime_context_v1 as R
-    state=S.state_locked(root);_,expected=R._local_fields(root,state)
+    if type(job)is not dict:raise ValueError("local_full_persistent_job_binding")
+    state=S.state_locked(root);_,expected=R._local_fields(root,state,plan=R.frozen_job_plan(root,state,job))
     rows=[row for row in state["supply"]["jobs"]if row.get("candidate_hash")==expected["candidate_hash"]]
     lifecycle={"item","batch_id","attempt_id","status","reserved_at","starting_at","pid","born","started_at",
         "research_exit","ended_at","result_sha256","economic_evidence","reason","observed_at"}
@@ -525,6 +526,9 @@ def _local_finish(root,job,code):
         "stage":job["stage"],"timerange":job["timerange"],"research_status":result["research_status"],
         "result_sha256":digest,"result_path":str(path.relative_to(Path(root))),"research_purpose":"DEVELOPMENT_ONLY",
         "first_discovery_countable":False,"global_total_trials":"UNKNOWN_NOT_RESET","economic_evidence":result["economic_evidence"]}
+    if job.get('research_pair') is not None:
+        record.update({k:result[k] for k in ('research_config_sha256','research_question_sha256','pair','main_trade_count',
+            'counts_as_effective_research','counts_as_trial','economic_candidate_criteria_passed','funding_raw_sha256')})
     with S.lock(Path(root)/"state/.core-write.lock"):
         state=S.state_locked(root);current=next(j for j in state["supply"]["jobs"]if j["candidate_hash"]==job["candidate_hash"])
         if current.get("attempt_id")!=job["attempt_id"]:raise ValueError("local_result_attempt_changed")
@@ -732,10 +736,19 @@ def native_iteration(root, *, python=PY, run=run_research):
     pointer=R.local_pointer(S.state_locked(root))
     existing=[] if pointer is None else [j for j in S.jobs(root) if j.get("local_plan_id")==pointer["plan_id"]]
     active_h9=pointer is not None and R.native_active_plan(root,S.state_locked(root)).get('native_profile')==R.NATIVE_H9_PROFILE
+    if pointer is None or existing and existing[0]["status"] in {"LOCAL_RESULT_READY","FAILED","PACKAGED"}:
+        version=S.state_locked(root).get("input_version_current")
+        configuration=R.C.node_research(root)
+        if configuration is not None and I.resolve(root,{"input_version":version})['manifest']['identity'].get('research_configuration')!=configuration:
+            incoming=I.advance(root,python)
+            newer=S.state_locked(root).get("input_version_current")
+            if newer==version:return incoming.get('state','WAIT_CONFIGURED_INPUT')
     if (not existing and not active_h9) or existing and existing[0]["status"] in {"LOCAL_RESULT_READY","FAILED","PACKAGED"}:
         version=S.state_locked(root).get("input_version_current")
         registered=R.preregister_fresh(root,version)
         if registered["state"].startswith("WAIT_"):
+            if R.local_context(root,version).get('research_configuration') is not None:
+                return registered['state']
             # A blocked catalogue member is not factory exhaustion. Preserve its
             # WAIT and check the already authorized independent calendar arm.
             preheat=_native_bo2_preheat(root,version,python)
