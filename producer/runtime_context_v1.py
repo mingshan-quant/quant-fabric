@@ -1063,6 +1063,19 @@ def _fresh_trial_bindings(root,state):
                 raise ValueError('fresh_trial_job_binding_lost_inspect')
 
 
+def _native_parent_keys(jobs, previous=None):
+    """Preserve the legacy parent namespace."""
+    used=set()
+    for job in (*jobs, previous or {}):
+        value=job.get('parent_feedback')
+        if type(value)is not dict or 'feedback_key'not in value:continue
+        key=value['feedback_key']
+        if type(key)is not str or re.fullmatch('signed-cursor-[0-9a-f]{64}',key)is None:
+            raise ValueError('native_signed_parent_identity_inspect')
+        used.add(key)
+    return used
+
+
 def preregister_fresh(root,input_version):
     """Select one untried frozen plan, optionally bound to a durable decision."""
     from input_versions import native_plan
@@ -1095,9 +1108,9 @@ def preregister_fresh(root,input_version):
         seen={j.get('local_plan_id')for j in state['supply']['jobs']}
         questions={j.get('research_question_sha256') for j in state['supply']['jobs'] if j.get('research_question_sha256')}
         from consume_feedback import native_followup_requests
-        used={j['parent_feedback']['feedback_key']for j in state['supply']['jobs']if 'parent_feedback'in j}
-        if previous is not None and 'parent_feedback'in previous:used.add(previous['parent_feedback']['feedback_key'])
-        try:requests=[r for r in native_followup_requests(root)if r['feedback_key']not in used]
+        try:
+            used=_native_parent_keys(state['supply']['jobs'],previous)
+            requests=[r for r in native_followup_requests(root)if r['feedback_key']not in used]
         except (ValueError,OSError)as exc:
             requests=[];book['feedback_followup_wait']={'reason':str(exc)[:256],'independent_supply_continues':True}
         else:book.pop('feedback_followup_wait',None)
