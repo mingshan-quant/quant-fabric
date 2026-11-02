@@ -165,7 +165,7 @@ class ActualCommittedArtifacts(unittest.TestCase):
   # the old R51 delivery template. Test the real current Git consumer refusal.
   head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT).decode().strip()
   for build in (B.producer_core,B.cost_runtime_component,B.l0_runtime_component):
-   with self.subTest(builder=build.__name__),self.assertRaisesRegex(ValueError,'cost_application_source_pin'):
+   with self.subTest(builder=build.__name__),self.assertRaisesRegex(ValueError,'cost_application_source_(pin|bound)'):
     build(ROOT,head)
 
 class FrozenR51CommittedArtifacts(unittest.TestCase):

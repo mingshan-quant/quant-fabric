@@ -15,6 +15,7 @@ H = C.H
 NATIVE_OWNER_SHA256 = "710225a91d50aad765ed4163fff1a579c7a252765d1a43194d868de68e86224e"
 NATIVE_CA_SHA256 = "a2505b71aac3eaf562e59c25b208ea0df7927f83286ec6257d8852f096803c11"
 NATIVE_H9_PROFILE = "R55_NATIVE_H9_ETH_TEST_V1"
+NATIVE_H9_HISTORICAL_RUNNER_SHA256 = "96f17a6d10afb0da5b534dd6b162a40769b1e67098e4774b258fb5d9bbde0cf3"
 NATIVE_BASELINE = {"result_sha256": "b9d6164bf791a1a7ea19fec6f863d4ac502c5baa2edbbb78cff70ebf58f51c38",
                    "trial_prefix_sha256": "ba822d138f3c932fe4d3b65c559dc6b8031eea2697cbf6031ba6bec88ac4770f",
                    "trial_prefix_bytes": 653}
@@ -604,10 +605,21 @@ def _native_h9_basis(root,arm='trend_none'):
     return identity,copy.deepcopy(cfg),copy.deepcopy(rules)
 
 
-def _native_h9_plan(root,context):
+def _native_h9_plan(root,context,*,new_execution=False):
     arm=context.get('native_h9_arm','trend_none');fields=_native_h9_arm_fields(arm)
     source=_native_h9_strategy(arm)
     import research_item as Core
+    current_runner=S.file_hash(Path(Core.__file__))
+    frozen=context.get('manifest',{}).get('native_h9_plan')
+    if type(new_execution)is not bool or new_execution and frozen is not None:
+        raise ValueError('native_h9_existing_plan_not_new_execution')
+    runner_pin=current_runner if new_execution or arm!='trend_none' else NATIVE_H9_HISTORICAL_RUNNER_SHA256
+    if frozen is not None:
+        ref=frozen.get('budget',{}).get('source_ref',{})
+        if (type(ref)is not dict or ref.get('sha256')not in {NATIVE_H9_HISTORICAL_RUNNER_SHA256,current_runner}
+                or ref!={'git_path':'core/runner/research_item.py','sha256':ref['sha256'],'folds_count':len(H.folds())}):
+            raise ValueError('native_h9_frozen_runner_source_ref')
+        runner_pin=ref['sha256']
     identity={'native_profile':NATIVE_H9_PROFILE,'pair':'ETH/USDT:USDT','timeframe':'1h',
         'timerange':H.IS_RANGE,'preheat_hours':240,'folds':H.folds(),'engine':'2026.10',
         'engine_manifest_digest':ENGINE_IMAGE.split('@',1)[1],
@@ -627,7 +639,7 @@ def _native_h9_plan(root,context):
         'historical_dedup':'UNKNOWN','global_total_trials':'UNKNOWN_NOT_RESET','declared_before_execution':True,
         'budget':{'per_stage':{'wall_seconds':300,'cpu_seconds':400},'max_stages':9,
             'aggregate_wall_seconds':2700,'aggregate_cpu_budget_charge':3600,
-            'source_ref':{'git_path':'core/runner/research_item.py','sha256':S.file_hash(Path(Core.__file__)),
+            'source_ref':{'git_path':'core/runner/research_item.py','sha256':runner_pin,
                           'folds_count':len(H.folds())}}}
 
 
@@ -680,6 +692,11 @@ def freeze_native_h9(root,stage_relative='state/native_h9_staging/r1',*,arm='tre
     require_mode(root);native_policy(root)
     if stage_relative!='state/native_h9_staging/r1':raise ValueError('native_h9_fixed_staging_path')
     identity,cfg,rules=_native_h9_basis(root,arm);version=S.digest(identity)
+    existing=C._safe(root,'freeze/native_h9_inputs/'+version+'/MANIFEST.json')
+    if existing.exists():
+        context=native_h9_context(root,version);plan=context['native_h9_plan']
+        return {'state':'H9_INPUT_FROZEN_INACTIVE','native_h9_version':version,
+            'plan_id':plan['plan_id'],'manifest':context['frozen_h9_manifest_ref'],'reserved':False}
     stage=C._safe(root,stage_relative)
     for name,pin in (('DECLARATION.json',NATIVE_H9_DECLARATION_SHA256),
                      ('INPUT_RECEIPT.json',NATIVE_H9_INPUT_RECEIPT_SHA256)):
@@ -705,7 +722,7 @@ def freeze_native_h9(root,stage_relative='state/native_h9_staging/r1',*,arm='tre
         path=C._safe(root,relative)
         if path.exists()and path.read_bytes()!=raw:raise ValueError('native_h9_unbound_freeze_changed')
     for relative,raw in payload.items():S.exclusive(C._safe(root,relative),raw)
-    plan=_native_h9_plan(root,context)
+    plan=_native_h9_plan(root,context,new_execution=True)
     payload={base+'strategy.py':plan['strategy_source'].encode(),
         base+'DECLARATION.json':C._safe(root,stage_relative+'/DECLARATION.json').read_bytes(),
         base+'INPUT_RECEIPT.json':C._safe(root,stage_relative+'/INPUT_RECEIPT.json').read_bytes(),
