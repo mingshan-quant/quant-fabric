@@ -1036,6 +1036,10 @@ def _read_fresh_plan(root,state,pointer,plan,context):
     members=[m for m in expected_catalogue['identity']['members']if m['member_id']==plan.get('member_id')]
     if len(members)!=1 or members[0]['eligible']is not True:raise ValueError('fresh_member_not_eligible')
     expected=_fresh_candidate(root,context,expected_catalogue,members[0],state,_fresh_history(root))
+    if 'parent_feedback'in plan:
+        from consume_feedback import validate_native_parent
+        parent=validate_native_parent(root,plan['parent_feedback'],members[0]['family'],members[0].get('pair'))
+        expected.update(parent_feedback=parent,independent_supply_not_feedback_application=False)
     if (plan!=expected or pointer['plan_id']!=expected['plan_id']or plan['historical_dedup']!='UNKNOWN'):
         raise ValueError('fresh_frozen_plan_changed_or_retest')
     return plan
@@ -1060,7 +1064,7 @@ def _fresh_trial_bindings(root,state):
 
 
 def preregister_fresh(root,input_version):
-    """Freeze original16 and select at most one untried eligible native plan."""
+    """Select one untried frozen plan, optionally bound to a durable decision."""
     from input_versions import native_plan
     root=Path(root);bootstrap_native(root);context=local_context(root,input_version)
     if not native_plan(context['manifest']):
@@ -1090,7 +1094,18 @@ def preregister_fresh(root,input_version):
                for m in catalogue['identity']['members']if not m['eligible']];known=[]
         seen={j.get('local_plan_id')for j in state['supply']['jobs']}
         questions={j.get('research_question_sha256') for j in state['supply']['jobs'] if j.get('research_question_sha256')}
-        for member in catalogue['identity']['members']:
+        from consume_feedback import native_followup_requests
+        used={j['parent_feedback']['feedback_key']for j in state['supply']['jobs']if 'parent_feedback'in j}
+        if previous is not None and 'parent_feedback'in previous:used.add(previous['parent_feedback']['feedback_key'])
+        try:requests=[r for r in native_followup_requests(root)if r['feedback_key']not in used]
+        except (ValueError,OSError)as exc:
+            requests=[];book['feedback_followup_wait']={'reason':str(exc)[:256],'independent_supply_continues':True}
+        else:book.pop('feedback_followup_wait',None)
+        members=catalogue['identity']['members']
+        ordered=[(m,r)for r in requests for m in members
+                 if m['family']==r['family']and m.get('pair')==r['pair']]
+        ordered.extend((m,None)for m in members)
+        for member,parent in ordered:
             if not member['eligible']:continue
             plan=_fresh_candidate(root,context,catalogue,member,state,index)
             if plan['plan_id']in seen:continue
@@ -1107,7 +1122,14 @@ def preregister_fresh(root,input_version):
                     'local_original_jobs':local_matches,
                     'counts_as_executed_research':False,'global_total_trials':'UNKNOWN_NOT_RESET'})+b'\n')
                 known.append(ref);continue
+            if parent is not None:
+                plan.update(parent_feedback=parent,independent_supply_not_feedback_application=False)
             plan_relative='freeze/native_plans/'+plan['plan_id']+'.json';path=C._safe(root,plan_relative)
+            if path.exists() and S.load(path)!=plan:
+                # Do not relabel an independently frozen orphan as a child,
+                # or steal another immutable parent's crash-left declaration.
+                if parent is not None:continue
+                raise ValueError('fresh_existing_declaration_changed')
             S.exclusive(path,S.canonical(plan)+b'\n')
             book['active_plan']={'plan_id':plan['plan_id'],'manifest':plan_relative,'manifest_sha256':S.file_hash(path),
                                  'declaration':'FIXED_CATALOGUE_BEFORE_EXECUTION;STATE_IN_ORIGINAL_JOB'}
@@ -1419,6 +1441,7 @@ def _local_fields(root,state,*,plan=None):
         expected.update(research_pair=plan['identity']['pair'],research_config_sha256=plan['research_configuration']['sha256'],
             research_question_sha256=plan['research_question_sha256'],
             research_folds=plan['identity']['rule']['folds'],research_criteria=plan['identity']['rule']['criteria'])
+    if 'parent_feedback'in plan:expected['parent_feedback']=plan['parent_feedback']
     if plan.get('native_profile')==NATIVE_H9_PROFILE:
         expected.update(param_id=plan['param_id'],stage='LOCAL_DEV_H9',native_h9_version=plan['native_h9_version'])
         expected['candidate_hash']=S.digest({'local_plan_id':plan['plan_id'],'input_binding':plan['binding'],

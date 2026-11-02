@@ -840,6 +840,261 @@ def _round_execution(payload):
     return value
 
 
+
+# A package declares one prospective, fixed first-30 comparison. It does not
+# grant economic qualification or change an already committed ACK/decision.
+COMPARISON_RULE = 'FIRST30_NET_STAKE_SAME_FROZEN_CANDIDATE_V1'
+TRANSPORT_APPLICATIONS = {'NO_CHANGE':'NO_RESEARCH_CHANGE',
+    'NO_ACTION_DIAGNOSTIC':'NO_RESEARCH_CHANGE',
+    'FOLLOWUP_REQUESTED':'DERIVE_UNTRIED_COMPARABLE',
+    'DOWNGRADE_CANDIDATE':'BLOCK_CANDIDATE_PACKAGE'}
+
+
+def _comparison_path(root, package):
+    if type(package)is not str or re.fullmatch('[0-9a-f]{64}',package)is None:
+        raise ValueError('feedback_comparison_package')
+    import continuing_plan as C
+    return C._safe(root,'freeze/feedback_comparisons/'+package+'.json')
+
+
+
+def _comparison_funding(root, result, context):
+    """Derive new evidence without rewriting an original UNKNOWN field."""
+    from feedback_state import _json
+    import continuing_plan as C
+    raw={n:h for n,h in context['data_sha256'].items()if n.endswith('-funding_rate.json')}
+    if not raw:return None
+    base=Path(root).resolve();datadir=Path(context['config']['datadir'])
+    def scoped(path):
+        for prefix in(Path(root),base):
+            try:relative=path.relative_to(prefix)
+            except ValueError:continue
+            return C._safe(root,str(relative))
+        raise ValueError('feedback_comparison_source_outside_root')
+    for name,digest in raw.items():
+        source=scoped(datadir/'futures'/name)
+        if not source.is_file()or S.file_hash(source)!=digest:
+            raise ValueError('feedback_comparison_funding_source_changed')
+    pairs=context['config'].get('exchange',{}).get('pair_whitelist',[])
+    if len(pairs)!=1:return None
+    verified=[]
+    for row in result.get('runs',[]):
+        evidence=row.get('metrics_evidence',{});artifact=evidence.get('artifact',{})
+        path=Path(artifact.get('path',''))
+        if not path.is_absolute()or not any(path.is_relative_to(prefix/'items'/result['item'])for prefix in(Path(root),base)):return None
+        path=scoped(path)
+        if (not path.is_file()or path.stat().st_size!=artifact.get('bytes')
+                or not 0<path.stat().st_size<=16_000_000 or S.file_hash(path)!=artifact.get('sha256')):
+            raise ValueError('feedback_comparison_original_ZIP_changed')
+        with zipfile.ZipFile(path)as z:
+            names=[v.filename for v in z.infolist()]
+            if len(names)!=len(set(names))or sum(v.file_size for v in z.infolist())>64_000_000:
+                raise ValueError('feedback_comparison_ZIP_boundary')
+            name=evidence.get('report_member')
+            if name not in names:return None
+            report=z.read(name)
+        if S.digest(report)!=evidence.get('report_sha256'):
+            raise ValueError('feedback_comparison_original_report_changed')
+        trades=_json(report).get('strategy',{}).get(result['strategy_class'],{}).get('trades')
+        if type(trades)is not list or len(trades)!=row.get('metrics',{}).get('trades'):return None
+        for trade in trades:
+            if trade.get('pair')!=pairs[0]:return None
+            for key in('funding_fees','fee_open','fee_close','profit_abs','stake_amount'):
+                value=trade.get(key)
+                if type(value)not in(int,float)or not Decimal(str(value)).is_finite():return None
+            if trade['stake_amount']<=0 or trade['fee_open']<0 or trade['fee_close']<0:return None
+        verified.append({'tag':row['tag'],'report_sha256':S.digest(report),
+            'native_funding_total':str(sum(Decimal(str(v['funding_fees']))for v in trades))})
+    return {'raw_funding_sha256':raw,'native_export_reports':verified}if len(verified)==7 else None
+
+
+def freeze_package_comparison(root, result, package, context):
+    """Called after real analysis gate, before a new full package is queued."""
+    from analysis_gate_v1 import require_pass
+    require_pass(root,result)
+    original=Path(root)/'items'/result['item']/'result.json'
+    if S.file_hash(original)!=result['native_h9_result_sha256']:
+        raise ValueError('feedback_comparison_original_result')
+    stages=[result['main'],result['cost2x'],*result['walk_forward']]
+    # Thirty closes alone never suffice: the frozen research reference also
+    # needs all five folds, doubled costs, real analysis, and known funding.
+    def enough(row):
+        m=row.get('metrics',{})
+        return (row.get('exit_code')==0 and row.get('resource_stop')is None
+            and type(m.get('trades'))is int and m['trades']>=30
+            and type(m.get('Absolute profit'))in(int,float)
+            and Decimal(str(m['Absolute profit'])).is_finite()
+            and Decimal(str(m['Absolute profit']))>0)
+    reference_positive=(len(stages)==7 and all(enough(r)for r in stages)
+        and result.get('actual_engine',{}).get('freqtrade')=='2026.10')
+    funding=_comparison_funding(root,result,context)if reference_positive else None
+    eligible=reference_positive and funding is not None
+    pair=context.get('pair')
+    if pair is None:
+        cfg=S.load(context['config_path']);pairs=cfg.get('exchange',{}).get('pair_whitelist',[])
+        if len(pairs)!=1:raise ValueError('feedback_comparison_pair')
+        pair=pairs[0]
+    expected={'schema_version':1,'rule':COMPARISON_RULE,'package_sha256':package,
+        'producer_id':'research-01','family':S.family(result['param_id']),
+        'pair':pair,'strategy_class':result['strategy_class'],'engine':'2026.10',
+        'timeframe_minutes':60,'direction':'LONG','minimum_comparable_rounds':30,
+        'reference_result_sha256':S.file_hash(original),'item':result['item'],
+        'baseline_economic_sufficient':bool(eligible),'funding_provenance':funding,'expected_net_direction':'POSITIVE',
+        'qualification':'NOT_GRANTED','family_elimination':False}
+    path=_comparison_path(root,package)
+    if path.exists():
+        prior=_comparison(root,package)
+        if {k:v for k,v in prior.items()if k not in('declared_at','after_cursor')}!=expected:
+            raise ValueError('feedback_comparison_frozen_conflict')
+        return prior
+    value=dict(expected,declared_at=S.now(),after_cursor=transport_cursor(root)['fetch_cursor'])
+    S.exclusive(path,S.canonical(value)+b'\n');return value
+
+
+def _comparison(root, package):
+    path=_comparison_path(root,package)
+    if not path.exists():return None
+    value=S.load(path)
+    if (type(value)is not dict or value.get('schema_version')!=1
+            or value.get('rule')!=COMPARISON_RULE or value.get('package_sha256')!=package
+            or value.get('producer_id')!='research-01' or value.get('engine')!='2026.10'
+            or value.get('timeframe_minutes')!=60 or value.get('direction')!='LONG'
+            or value.get('minimum_comparable_rounds')!=30
+            or value.get('family')not in('trend','breakout','mean_reversion')
+            or type(value.get('baseline_economic_sufficient'))is not bool
+            or value.get('expected_net_direction')!='POSITIVE'
+            or value.get('qualification')!='NOT_GRANTED' or value.get('family_elimination')is not False
+            or type(value.get('after_cursor'))is not int or value['after_cursor']<0
+            or type(value.get('declared_at'))is not str):
+        raise ValueError('feedback_comparison_frozen_schema')
+    proof=value.get('funding_provenance')
+    if value['baseline_economic_sufficient'] and (type(proof)is not dict
+            or not proof.get('raw_funding_sha256') or type(proof.get('native_export_reports'))is not list
+            or [r.get('tag')for r in proof['native_export_reports']]!=['main','cost2x','wf1','wf2','wf3','wf4','wf5']):
+        raise ValueError('feedback_comparison_funding_provenance')
+    at=datetime.fromisoformat(value['declared_at'].replace('Z','+00:00'))
+    if at.tzinfo is None:raise ValueError('feedback_comparison_time')
+    return value
+
+
+def _economic_disposition(root, payload, sequence, state):
+    execution=_round_execution(payload);row=payload['event']
+    rule=_comparison(root,row['package_sha256'])
+    base={'native_net_profit':execution['net_profit'],'holding_seconds':execution['holding_seconds'],
+        'execution_sha256':S.digest(execution),'minimum_comparable_rounds':30,
+        'baseline_economic_qualification':'NOT_ESTABLISHED','comparable_rounds':0}
+    if rule is None:
+        # Preserve observed comparable counts on the old NO_CHANGE path;
+        # absence of a prospective declaration still forbids any decision.
+        def observed(p):
+            x=p.get('round_execution');e=p.get('event',{})
+            return (type(x)is dict and p.get('owner_producer_id')==payload['owner_producer_id']
+                and p.get('source')==payload['source']
+                and all(e.get(k)==row[k]for k in('package_sha256','strategy_class','pair'))
+                and all(x.get(k)==execution[k]for k in('engine','timeframe_minutes','direction'))
+                and all(x.get(k)!='UNKNOWN'for k in('net_profit','stake_amount','holding_seconds'))
+                and Decimal(x['stake_amount'])>0
+                and all(f[k]!='UNKNOWN'for f in x['fills']for k in('price','quantity'))
+                and all(f['amount']!='UNKNOWN'and f['currency']=='USDT'for f in x['fees'].values()))
+        base['comparable_rounds']=int(observed(payload))+sum(observed(r.get('payload',{}))for r in state.get('receptions',{}).values())
+        return dict(base,reason='FROZEN_COMPARISON_NOT_REGISTERED')
+    ref={'package_sha256':row['package_sha256'],'sha256':S.file_hash(_comparison_path(root,row['package_sha256']))}
+    base.update(comparison_ref=ref,baseline_economic_qualification='REFERENCE_READY'if rule['baseline_economic_sufficient']else'INSUFFICIENT')
+    def comparable(p,seq):
+        x=_round_execution(p) if 'round_execution'in p else None;e=p.get('event',{})
+        return (x is not None and seq>rule['after_cursor']
+            and p.get('owner_producer_id')==rule['producer_id'] and p.get('source')=='native_round_v1'
+            and all(e.get(k)==rule[k]for k in('package_sha256','strategy_class','pair'))
+            and all(x.get(k)==rule[k]for k in('engine','timeframe_minutes','direction'))
+            and datetime.fromisoformat(x['closed_at'].replace('Z','+00:00'))>=datetime.fromisoformat(rule['declared_at'].replace('Z','+00:00'))
+            and all(x[k]!='UNKNOWN'for k in('net_profit','stake_amount','holding_seconds','funding_fees','opened_at'))
+            and Decimal(x['stake_amount'])>0
+            and all(f[k]!='UNKNOWN'for f in x['fills']for k in('price','quantity'))
+            and all(f['amount']!='UNKNOWN'and f['currency']=='USDT'for f in x['fees'].values()))
+    if not comparable(payload,sequence):return dict(base,reason='COMPARABLE_NATIVE_FIELDS_INSUFFICIENT')
+    candidates=[(r.get('transport_sequence',0),r.get('payload',{}))for r in state.get('receptions',{}).values()]
+    candidates.append((sequence,payload));unique={};samples=[]
+    for seq,p in sorted(candidates,key=lambda v:v[0]):
+        if not comparable(p,seq):continue
+        x=p['round_execution'];identity=(p['owner_producer_id'],p['source'],x['run_id'],x['trade_id'])
+        if identity in unique:continue
+        unique[identity]=seq;samples.append((seq,p))
+    base['comparable_rounds']=len(samples)
+    if len(samples)<30 or not rule['baseline_economic_sufficient']:
+        return dict(base,reason='COMPARABLE_ECONOMIC_EVIDENCE_INSUFFICIENT')
+    # Exactly the first fixed sample decides once. Later closes cannot turn a
+    # losing first sample into a winning one or request repeated children.
+    if sequence!=samples[29][0]:return dict(base,reason='FROZEN_FIRST_SAMPLE_ALREADY_DECIDED')
+    first=samples[:30];mean=sum(Decimal(p['round_execution']['net_profit'])/Decimal(p['round_execution']['stake_amount'])for _,p in first)/30
+    base.update(sample_events=[{'sequence':seq,'event_id':p['event']['event_id']}for seq,p in first],
+        mean_net_stake=str(mean),family=rule['family'],pair=rule['pair'],family_elimination=False)
+    if mean>0:return dict(base,status='FOLLOWUP_REQUESTED',application='DERIVE_UNTRIED_COMPARABLE',reason='FROZEN_COMPARABLE_NET_SAME_DIRECTION')
+    if mean<0:return dict(base,status='DOWNGRADE_CANDIDATE',application='BLOCK_CANDIDATE_PACKAGE',reason='FROZEN_COMPARABLE_NET_OPPOSITE_DIRECTION')
+    return dict(base,reason='FROZEN_COMPARABLE_NET_ZERO')
+
+
+def _disposition_valid(root, decision, scope):
+    if (type(scope)is not list or len(scope)!=4 or scope[0]not in TRANSPORT_OWNERS
+            or scope[1]!='native_round_v1' or any(type(v)is not str for v in scope)
+            or type(decision)is not dict or decision.get('scope_identity')!=scope
+            or decision.get('application')!=TRANSPORT_APPLICATIONS.get(decision.get('status'))
+            or decision.get('G2_improvement')is not False):return False
+    ref=decision.get('comparison_ref')
+    if ref is not None:
+        rule=_comparison(root,ref.get('package_sha256'))
+        if rule is None or S.file_hash(_comparison_path(root,rule['package_sha256']))!=ref.get('sha256'):
+            raise ValueError('feedback_comparison_original_changed')
+    if decision.get('status')in('FOLLOWUP_REQUESTED','DOWNGRADE_CANDIDATE'):
+        if (ref is None or rule['baseline_economic_sufficient']is not True
+                or decision.get('comparable_rounds')<30 or len(decision.get('sample_events',[]))!=30
+                or decision.get('family')!=rule['family']or decision.get('pair')!=rule['pair']
+                or decision.get('family_elimination')is not False):return False
+    return True
+
+
+def native_followup_requests(root):
+    state=S.load(Path(root)/'state/feedback_consumed.json',{})
+    if state.get('_feedback_record_errors'):raise ValueError('feedback_record_inspect_required')
+    out=[]
+    for key,d in state.get('successor_followups',{}).items():
+        if d.get('status')!='FOLLOWUP_REQUESTED':continue
+        reception=state.get('receptions',{}).get(key,{})
+        saved=FeedbackStore(root).record(key)
+        scope=d.get('scope_identity')
+        if (not _disposition_valid(root,d,scope) or key!='signed-cursor-'+S.digest(scope)
+                or reception.get('scope_identity')!=scope
+                or reception.get('payload_sha256')!=S.digest(reception.get('payload',{}))
+                or type(saved)is not dict or saved.get('ack_plan')is not None
+                or any(saved.get(k)!=state.get(k,{}).get(key)for k in('receptions','successor_followups','result_events'))):
+            raise ValueError('feedback_native_parent_not_durable')
+        raw=_transport_read(root,reception['source_ref'])
+        from feedback_state import _json
+        doc=_json(raw);validate_transport_page(doc,doc.get('after_cursor'),128)
+        if not any(e['sequence']==reception['transport_sequence']and e['payload']==reception['payload']for e in doc['events']):
+            raise ValueError('feedback_native_parent_original_missing')
+        out.append({'feedback_key':key,'scope_identity':scope,'decision_sha256':S.digest(d),
+            'family':d['family'],'pair':d['pair'],'event_id':d['event_id'],'run_id':d['run_id']})
+    return sorted(out,key=lambda v:v['feedback_key'])
+
+
+def candidate_downgraded(root, item, result_sha):
+    state=S.load(Path(root)/'state/feedback_consumed.json',{})
+    if state.get('_feedback_record_errors'):raise ValueError('feedback_record_inspect_required')
+    for decision in state.get('successor_followups',{}).values():
+        if decision.get('status')!='DOWNGRADE_CANDIDATE':continue
+        if not _disposition_valid(root,decision,decision.get('scope_identity')):
+            raise ValueError('feedback_downgrade_not_durable')
+        rule=_comparison(root,decision['comparison_ref']['package_sha256'])
+        if rule['item']==item and rule['reference_result_sha256']==result_sha:return True
+    return False
+
+
+def validate_native_parent(root, parent, family, pair):
+    if parent not in native_followup_requests(root) or parent.get('family')!=family or parent.get('pair')!=pair:
+        raise ValueError('feedback_native_parent_binding')
+    return parent
+
+
 def _transport_state(root):
     store = FeedbackStore(root)
     state = S.load(Path(root)/'state/feedback_consumed.json', {'consumed':[]})
@@ -946,8 +1201,8 @@ def validate_transport_page(doc, after, limit=64):
 def receive_transport_page(root, raw, after, *, limit=64):
     """Durable original page + one keyed disposition, then prepare a remote ACK.
 
-    NO_CHANGE records this v1 ROUND_CLOSED's lack of an economic instruction.
-    Fresh catalogue research remains independent and never earns fictitious G2.
+    A prospective fixed sample may request an untried child or downgrade only
+    its candidate. Missing/insufficient evidence stays NO_CHANGE; G2 is separate.
     """
     import json
     from feedback_state import _json
@@ -968,7 +1223,7 @@ def receive_transport_page(root, raw, after, *, limit=64):
                         or prior.get('transport_sequence')!=entry['sequence']):
                     raise ValueError('feedback_transport_identity_conflict')
                 decision=state.get('successor_followups',{}).get(key)
-                if type(decision)is not dict or decision.get('status')not in('NO_CHANGE','NO_ACTION_DIAGNOSTIC'):
+                if not _disposition_valid(root,decision,scope):
                     raise ValueError('feedback_transport_disposition_unresolved')
             else:
                 diagnostic=_diagnostic_policy(root,row)
@@ -978,27 +1233,14 @@ def receive_transport_page(root, raw, after, *, limit=64):
                     'scope_identity':scope,'event_id':row['event_id'],'run_id':row['run_id']}
                 execution=_round_execution(payload)
                 if execution is not None:
-                    # New native evidence never reopens an old keyed decision.
-                    # Until a comparable frozen economic rule is present this
-                    # remains an explicit NO_CHANGE, not an invented successor.
-                    def comparable(p):
-                        x=p.get('round_execution');e=p.get('event',{})
-                        return (type(x)is dict and p.get('owner_producer_id')==payload['owner_producer_id']
-                            and p.get('source')==payload['source']
-                            and all(e.get(k)==row[k]for k in('package_sha256','strategy_class','pair'))
-                            and all(x.get(k)==execution[k]for k in('engine','timeframe_minutes','direction'))
-                            and all(x.get(k)!='UNKNOWN'for k in('net_profit','stake_amount','holding_seconds','engine','timeframe_minutes'))
-                            and Decimal(x['stake_amount'])>0
-                            and all(f[k]!='UNKNOWN'for f in x['fills']for k in('price','quantity'))
-                            and all(f['amount']!='UNKNOWN'and f['currency']=='USDT'for f in x['fees'].values()))
-                    count=int(comparable(payload))+sum(comparable(r.get('payload',{}))for r in state['receptions'].values())
-                    decision.update(reason=diagnostic['reason']if diagnostic else'COMPARABLE_ECONOMIC_EVIDENCE_INSUFFICIENT'if count<30 else'FROZEN_BASELINE_DECISION_RULE_REQUIRED',
-                        execution_sha256=S.digest(execution),native_net_profit=execution['net_profit'],
-                        holding_seconds=execution['holding_seconds'],comparable_rounds=count,
-                        minimum_comparable_rounds=30,baseline_economic_qualification='NOT_ESTABLISHED')
+                    detail=_economic_disposition(root,payload,entry['sequence'],state)
+                    if diagnostic:
+                        detail={k:v for k,v in detail.items()if k not in('status','application')}
+                        detail['reason']=diagnostic['reason']
+                    decision.update(detail)
                 record={'origin':'SIGNED_CURSOR_TRANSPORT_V1','scope_identity':scope,'event':row,
                     'payload':payload,'payload_sha256':S.digest(payload),'transport_sequence':entry['sequence'],
-                    'source_ref':ref,'received_at':S.now(),'status':'DURABLY_DISPOSED','application':'NO_RESEARCH_CHANGE'}
+                    'source_ref':ref,'received_at':S.now(),'status':'DURABLY_DISPOSED','application':decision['application']}
                 store.prepare_ack(key,{'kind':'SIGNED_CURSOR_RECEPTION','record':record,'source':ref})
                 state['receptions'][key]=record
                 state.setdefault('successor_followups',{})[key]=decision
@@ -1014,7 +1256,7 @@ def receive_transport_page(root, raw, after, *, limit=64):
         meta.update(last_page_ref=ref,last_page_has_more=doc['has_more'],last_observed_server_ack=doc['ack_cursor'])
         store.commit_metadata(state)
         return {'events':len(identities),'has_more':doc['has_more'],'next_cursor':doc['next_cursor'],
-                'durable_disposition':'NO_CHANGE_OR_EXACT_DIAGNOSTIC','G2':False}
+                'durable_disposition':'FROZEN_DECISION_DURABLE_NO_G2_CLAIM','G2':False}
 
 
 def _pending_ack_durability(root, store, state, pending):
@@ -1035,8 +1277,7 @@ def _pending_ack_durability(root, store, state, pending):
                 or type(reception)is not dict or reception.get('payload')!=p
                 or reception.get('payload_sha256')!=S.digest(p)or reception.get('scope_identity')!=scope
                 or reception.get('transport_sequence')!=entry['sequence']
-                or type(decision)is not dict or decision.get('status')not in('NO_CHANGE','NO_ACTION_DIAGNOSTIC')
-                or decision.get('scope_identity')!=scope or decision.get('application')!='NO_RESEARCH_CHANGE'
+                or not _disposition_valid(root,decision,scope)
                 or decision.get('G2_improvement')is not False
                 or type(result)is not dict or result.get('result')!=decision['status']or result.get('scope_identity')!=scope
                 or any(saved.get(k)!=state.get(k,{}).get(key)for k in('receptions','successor_followups','result_events'))):
@@ -1192,7 +1433,7 @@ def renew_expired_transport_ack(root,page_raw,rejection_raw,signer):
             p=entry['payload'];e=p['event'];scope=[p['owner_producer_id'],p['source'],e['run_id'],e['event_id']]
             key='signed-cursor-'+S.digest(scope);reception=state.get('receptions',{}).get(key);decision=state.get('successor_followups',{}).get(key)
             if (type(reception)is not dict or reception.get('payload_sha256')!=S.digest(p)
-                    or type(decision)is not dict or decision.get('status')not in('NO_CHANGE','NO_ACTION_DIAGNOSTIC')):
+                    or not _disposition_valid(root,decision,scope)):
                 raise ValueError('feedback_ack_refresh_disposition_not_durable')
             dispositions.append({'key':key,'scope_identity':scope,'disposition':decision})
         if S.digest(dispositions)!=pending['disposition_sha256']or old['disposition_sha256']!=pending['disposition_sha256']:

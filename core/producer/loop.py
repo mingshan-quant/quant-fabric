@@ -526,6 +526,7 @@ def _local_finish(root,job,code):
         "stage":job["stage"],"timerange":job["timerange"],"research_status":result["research_status"],
         "result_sha256":digest,"result_path":str(path.relative_to(Path(root))),"research_purpose":"DEVELOPMENT_ONLY",
         "first_discovery_countable":False,"global_total_trials":"UNKNOWN_NOT_RESET","economic_evidence":result["economic_evidence"]}
+    if 'parent_feedback'in job:record['parent_feedback']=job['parent_feedback']
     if job.get('research_pair') is not None:
         record.update({k:result[k] for k in ('research_config_sha256','research_question_sha256','pair','main_trade_count',
             'counts_as_effective_research','counts_as_trial','economic_candidate_criteria_passed','funding_raw_sha256')})
