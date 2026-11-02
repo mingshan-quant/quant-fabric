@@ -10,6 +10,7 @@ from unittest.mock import Mock,patch
 HERE=Path(__file__).resolve().parent;REPO=HERE.parent
 sys.path.insert(0,str(REPO));sys.path.insert(0,str(HERE))
 import test_r40_ordinary_account_bridge as ordinary_fixture
+from test_native_supervisor import limits as native_limits
 from executor.account_gate_v1 import AccountGate,POLICY,encoded,digest,stamp
 from executor.account_native_root import NativeAccountRoot
 from executor.freqtrade_consumer import _ClosingConnection
@@ -152,7 +153,7 @@ class StartingView(unittest.TestCase):
         n.consumer=types.SimpleNamespace(directory=t.base,db=t.db,
             _authoritative=Mock(return_value=t.record),
             connect=lambda:sqlite3.connect(t.db,factory=_ClosingConnection),bind_order=Mock())
-        n.limits=types.SimpleNamespace(uid=os.getuid(),pids=32,state_bytes=128*1024**2,
+        n.limits=native_limits(uid=os.getuid(),pids=32,state_bytes=128*1024**2,
             python_entry="SYNTHETIC_PYTHON")
         unit="qf-native-"+t.record["run_id"]+".service"
         n.plan=Mock(return_value={"unit":unit})

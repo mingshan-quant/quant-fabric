@@ -1,4 +1,4 @@
-"""Finite same-run TEST boot recovery; no package admission or account reset.
+"""Finite same-run TEST child recovery; no package admission or account reset.
 
 The sandbox probe below is the original effective cold test, statically copied
 from pinned R40 originals plus the already executed official-10 adapter. No
@@ -251,10 +251,28 @@ def _quiet(supervisor, record):
     need(row is None or row.get('ActiveState') in ('inactive','failed')
          and row.get('MainPID')=='0' and row.get('ControlPID','0')=='0','child_not_quiet')
     need(not p._cgroup_members(unit),'child_cgroup_not_quiet')
+    jobs=_command(['/usr/bin/systemctl','list-jobs','--no-legend','--no-pager'])
+    need(jobs.returncode==0 and not any(unit in row.split()for row in jobs.stdout.decode('ascii').splitlines()),
+         'child_pending_job_inspect_only')
     out=_command(['/usr/bin/ps','-eo','uid=,pid=,ppid=,comm='])
     need(out.returncode==0 and not any(r.split()and r.split()[0]==str(supervisor.limits.uid)
          for r in out.stdout.decode('ascii').splitlines()),'dedicated_uid_not_quiet')
     return {'unit':row,'cgroup_empty':True,'uid_empty':True}
+
+def _retire_dead_definition(supervisor, record, work):
+    """Clear only a quiet failed transient definition, never a live writer."""
+    quiet=_quiet(supervisor,record)
+    if quiet['unit']is None:return
+    unit='qf-native-'+record['run_id']+'.service'
+    _record_command(work,'retire-dead-definition',['/usr/bin/systemctl','reset-failed',unit])
+    deadline=time.monotonic()+8
+    while time.monotonic()<deadline:
+        if supervisor._inspect(unit)is None:
+            _quiet(supervisor,record)
+            save(work/'DEAD_DEFINITION_RETIRED.json',{'old':quiet['unit'],'no_process_stopped':True})
+            return
+        time.sleep(.25)
+    need(False,'dead_definition_still_present_inspect_only')
 
 def _logical_database(path, owner, *, optional=False):
     N=_native()
@@ -306,7 +324,7 @@ def _gate_closed(base, record):
     _atomic(path,value)
     return pin(encoded(prior))
 
-def _probe_tools(supervisor, record, boot, attempt):
+def _probe_tools(supervisor, record, boot, attempt, generation=""):
     """Finite statically copied cold routines; no old Root factory is loaded."""
     from executor.account_native_root import _isolated_source
     N=_native();p=_isolated_source()
@@ -314,12 +332,14 @@ def _probe_tools(supervisor, record, boot, attempt):
     UID=supervisor.limits.uid;RELEASE=Path(control_root(supervisor,record))
     NEW=record['package_sha256'];NEW_RUN=record['run_id']
     RAW_PY=Path(supervisor.limits.host_python_entry)
-    PROBE_UNIT='qf-native-boot-probe-'+boot.replace('-','')+'-'+str(attempt)+'.service'
+    need(not generation or re.fullmatch('[0-9a-f]{16}',generation),'probe_generation')
+    suffix=boot.replace('-','')+('-'+generation if generation else '')+'-'+str(attempt)
+    PROBE_UNIT='qf-native-boot-probe-'+suffix+'.service'
     CHAINS=(('/usr/sbin/iptables',supervisor.limits.ipv4_chain),('/usr/sbin/ip6tables',supervisor.limits.ipv6_chain))
     PUBLIC_NAMES=('api.binance.com','fapi.binance.com','www.binance.com','dapi.binance.com')
     PROBE_EXPECTED_COMMANDS=[]
     ROOT_LAUNCH=_ROOT_LAUNCH
-    token='native_boot_probe_'+boot.replace('-','')+'_'+str(attempt)+'.txt'
+    token='native_boot_probe_'+suffix.replace('-','_')+'.txt'
     need(_LOW_PROBE.count(_ORIGINAL_CANARY)==1,'original_canary_count')
     LOW_PROBE=_LOW_PROBE.replace(_ORIGINAL_CANARY,token)
     LOW_PROBE=probe_source(supervisor,record,LOW_PROBE)
@@ -526,7 +546,7 @@ def _fresh_proof(supervisor, record, work, boot, quota, before):
     for attempt in range(2):
         path=work/('probe-'+str(attempt));path.mkdir(mode=0o700)
         try:
-            host,low,transport,fw_before,fw_after,negatives=_probe_tools(supervisor,record,boot,attempt)(plan,supervisor.limits,path)
+            host,low,transport,fw_before,fw_after,negatives=_probe_tools(supervisor,record,boot,attempt,sha256(str(work).encode())[:16])(plan,supervisor.limits,path)
             need(state_snapshot(supervisor,record)==before,'ledger_changed_during_probe')
             state=supervisor.consumer.directory/record['package_sha256']/'state';fs=os.statvfs(state)
             objects={'network_effective':{'before':fw_before,'after':fw_after,'negatives':negatives,'positive':low['positive']},
@@ -575,7 +595,7 @@ def _cas_configuration(before, cfg):
     finally:os.close(d)
     need(N._read(N.CONFIG)==N._json(cfg),'configuration_cas_readback')
 
-def _start_reserved(supervisor, record, plan, proof, work, before):
+def _start_reserved(supervisor, record, plan, proof, work, before, *, boot_id=None):
     """Original slot/history/account CAS, one child command, no new run/money."""
     from executor.account_native_root import _isolated_reference,_isolated_history_guard,_isolated_stream_root
     N=_native();history=_isolated_reference(supervisor.consumer,record)
@@ -598,6 +618,7 @@ def _start_reserved(supervisor, record, plan, proof, work, before):
     save(work/'CHILD_START_INTENT.json',{'argv_sha256':sha256(encoded(plan['argv'])),'plan_sha256':plan['plan_sha256']})
     try:
         r=supervisor._command(plan['argv'])
+        exclusive(work/'child-start.stdout',r.stdout);exclusive(work/'child-start.stderr',r.stderr)
         save(work/'CHILD_START_TRANSPORT.json',{'returncode':r.returncode,'stdout':pin(r.stdout),'stderr':pin(r.stderr)})
         need(r.returncode==0,'child_start_unknown_inspect_only')
         deadline=time.monotonic()+10;result=None
@@ -608,14 +629,30 @@ def _start_reserved(supervisor, record, plan, proof, work, before):
         with supervisor.consumer.connect()as c:
             c.execute('BEGIN')
             _isolated_history_guard(supervisor.consumer,record,c,history,stage='after_start',uid=supervisor.limits.uid)
-        save(work/'RESULT.json',{'state':'SAME_RUN_BOOT_CHILD_VERIFIED_OBSERVATION_PENDING','boot_id':work.name,
+        save(work/'RESULT.json',{'state':'SAME_RUN_BOOT_CHILD_VERIFIED_OBSERVATION_PENDING','boot_id':boot_id,'recovery_id':work.name,
              'run_id':record['run_id'],'package_sha256':record['package_sha256'],'result':result,'new_entries_allowed':False})
         return result
     except BaseException:
         save(work/'START_UNKNOWN.json',{'state':'UNKNOWN_INSPECT_ONLY_NEVER_RESEND'});raise
 
+def _recovery_id(boot, original_boot, loaded_raw, record):
+    """An unchanged previous child has one durable attempt, even in one boot."""
+    need(UUID.fullmatch(boot) and UUID.fullmatch(original_boot),'real_boot_id_required')
+    if loaded_raw is None:
+        need(boot!=original_boot,'same_boot_loaded_child_required')
+        return boot
+    loaded=_parse(loaded_raw)
+    need(loaded.get('run_id')==record['run_id']
+         and loaded.get('package_sha256')==record['package_sha256']
+         and loaded.get('freqtrade_version')=='2026.10'
+         and loaded.get('dry_run')is True and loaded.get('exchange_credentials_present')is False
+         and type(loaded.get('pid'))is int and loaded['pid']>0
+         and type(loaded.get('process_start_ticks'))is int and loaded['process_start_ticks']>0,
+         'previous_loaded_TEST_child_identity')
+    return boot+'-'+sha256(loaded_raw)[:16]
+
 def recover_same_run(supervisor, record):
-    """Only a different real boot and one existing TEST record can enter here.
+    """A quiet previous child and one existing TEST record can enter here.
 
     Original initial-start/old boot intent stays untouched. No package is signed,
     wallet initialized, held/order removed, strategy run duplicated or proof time
@@ -629,7 +666,7 @@ def recover_same_run(supervisor, record):
          and record.get('freqtrade_version_required')=='2026.10' and record.get('mode')=='DRYRUN'
          and record.get('account_gate_scope',{}).get('environment')=='TEST','same_prepared_TEST_record_required')
     boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
-    need(UUID.fullmatch(boot) and boot!=p['original_boot_id'],'different_real_boot_required')
+    need(UUID.fullmatch(boot),'real_boot_id_required')
     base=supervisor.consumer.directory/record['package_sha256'];control=base/'control'
     binding=N._read(base/'input/binding.json')
     need(binding==N._json(record),'original_input_binding_changed')
@@ -653,14 +690,19 @@ def recover_same_run(supervisor, record):
         N._physical(directory,directory=True)
         need(stat.S_IMODE(directory.stat().st_mode)==0o700,'private_recovery_directory')
         need(len(list(directory.iterdir()))<128,'recovery_history_capacity_hold')
-        work=directory/boot
-        need(not os.path.lexists(work),'boot_attempt_unknown_inspect_only')
+        loaded_path=base/'state/loaded_runtime.json'
+        loaded=N._read(loaded_path,owner=supervisor.limits.uid) if os.path.lexists(loaded_path) else None
+        generation=_recovery_id(boot,p['original_boot_id'],loaded,record)
+        work=directory/generation
+        need(not os.path.lexists(work),'child_attempt_unknown_inspect_only')
         work.mkdir(mode=0o700)
-        save(work/'INTENT.json',{'kind':SCHEMA,'boot_id':boot,'run_id':record['run_id'],
+        save(work/'INTENT.json',{'kind':SCHEMA,'boot_id':boot,'recovery_id':generation,
+            'previous_loaded':pin(loaded) if loaded is not None else None,'run_id':record['run_id'],
             'original_start_attempt':pin(original),'configuration_before':pin(cfgraw),'policy':pin(encoded(p)),'LIVE':False})
         try:
             # No strategy UID is alive, so restoring only its original egress
             # policy and original mounts cannot race another order writer.
+            _retire_dead_definition(supervisor,record,work)
             quota=verify_restored_mounts(supervisor,record,p,work)
             restore_firewall(supervisor,work);_retry_reads(supervisor,work)
             gate_before=_gate_closed(base,record)
@@ -671,9 +713,10 @@ def recover_same_run(supervisor, record):
             _cas_configuration(cfgraw,newcfg)
             save(work/'PROOF_CONFIGURATION_CAS.json',{'before':pin(cfgraw),'after':pin(N._json(newcfg)),
                  'gate_before':gate_before,'immutable_execution_sha256':sha256(encoded(immutable_configuration(newcfg)))})
-            return _start_reserved(supervisor,record,plan,proof,work,before)
+            return _start_reserved(supervisor,record,plan,proof,work,before,boot_id=boot)
         except BaseException as exc:
-            save(work/'FAILED_INSPECT_ONLY.json',{'error_type':type(exc).__name__,'new_entries_allowed':False,
+            save(work/'FAILED_INSPECT_ONLY.json',{'error_type':type(exc).__name__,
+                 'reason':str(exc) if isinstance(exc,ContractError) and re.fullmatch('[A-Za-z0-9_]{1,160}',str(exc)) else None,'new_entries_allowed':False,
                  'no_automatic_resend':True,'original_start_attempt_retained':True})
             raise
 

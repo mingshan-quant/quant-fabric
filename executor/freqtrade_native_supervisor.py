@@ -10,7 +10,7 @@ systemd property acceptance, this plan and proof hashes alone are not a canary.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
 from datetime import datetime, timedelta, timezone
 import fcntl
 import ipaddress
@@ -143,6 +143,11 @@ def _check_process_engine(pid,profile):
           'native_actual_engine_birth_changed')
 
 
+def _start_identity(limits, proof):
+    """A failed older release cannot consume a repaired deployment's attempts."""
+    return sha256(_json({'limits':asdict(limits),'preflight':proof}))
+
+
 @dataclass(frozen=True)
 class NativeLimits:
     memory_bytes: int
@@ -167,7 +172,7 @@ class NativeLimits:
     execution_profile: dict | None = None
 
     def validate(self):
-        _need(type(self.memory_bytes) is int and 256*1024**2 <= self.memory_bytes <= 768*1024**2
+        _need(type(self.memory_bytes) is int and 256*1024**2 <= self.memory_bytes <= 1280*1024**2
               and type(self.cpu_millis) is int and 100 <= self.cpu_millis <= 1000
               and type(self.pids) is int and 16 <= self.pids <= 128
               and type(self.state_bytes) is int and 32*1024**2 <= self.state_bytes <= 256*1024**2
@@ -765,7 +770,8 @@ class NativeSupervisor:
         fault = base/"control/native_supervisor_fault.json"
         proof_hash = sha256(_json(local_preflight))
         old = json.loads(_read(fault)) if fault.exists() else {}
-        failures = int(old.get("start_failures", 0)) if old.get("preflight_sha256") == proof_hash else 0
+        start_identity = _start_identity(self.limits,local_preflight)
+        failures = int(old.get("start_failures", 0)) if old.get("start_identity_sha256") == start_identity else 0
         while not stop_event.is_set():
             try:
                 row = self._inspect("qf-native-"+record["run_id"]+".service")
@@ -778,13 +784,14 @@ class NativeSupervisor:
                     try:
                         policy=CONFIG.with_name('native_boot_recovery_v1.json')
                         if os.path.lexists(policy):
-                            # Explicit protected deployment only. A different
-                            # real boot creates a new same-run attempt; the old
-                            # initial intent and all financial history survive.
+                            # Protected deployment only. One attempt per real boot
+                            # and previously loaded child generation; retain
+                            # original intent and all financial history.
                             from executor.native_recovery_v1 import recover_same_run
                             recover_same_run(self,record)
                             local_preflight=_configuration()['preflight']
                             proof_hash=sha256(_json(local_preflight));failures=0
+                            start_identity=_start_identity(self.limits,local_preflight)
                         else:
                             self.start_or_resume(record, local_preflight=local_preflight)
                     except Exception:
@@ -821,7 +828,7 @@ class NativeSupervisor:
                 # Sanitized fixed fault, no command output or credentials.
                 reason = str(exc) if isinstance(exc, ContractError) and re.fullmatch(r"[a-z0-9_]{1,90}", str(exc)) else "native_supervisor_exception"
                 _atomic(fault, {"reason": reason, "run_id": record["run_id"],
-                    "preflight_sha256": proof_hash, "start_failures": failures,
+                    "preflight_sha256": proof_hash, "start_identity_sha256":start_identity, "start_failures": failures,
                     "start_branch_paused": failures >= 2, "new_entries_allowed": False})
                 with self.consumer.connect() as c:
                     c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?", (record["package_sha256"],))

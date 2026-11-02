@@ -165,9 +165,9 @@ class ExactInterfaces(unittest.TestCase):
             loaded['effective_execution_code']['support_sha256']['executor/account_native_client.py']='0'*64
             with self.assertRaises(Exception):M.verify_loaded(s,RECORD,loaded)
 
-    def test_old_real_boot_requirement_and_warm_restriction_are_unchanged(self):
+    def test_recovery_generation_and_warm_restriction_are_explicit(self):
         source=(CONTROL/'executor/native_recovery_v1.py').read_text()
-        self.assertIn("need(UUID.fullmatch(boot) and boot!=p['original_boot_id'],'different_real_boot_required')",source)
+        self.assertIn("generation=_recovery_id(boot,p['original_boot_id'],loaded,record)",source)
         self.assertIn("'native_warm_same_child_missing_no_start'",(CONTROL/'executor/freqtrade_native_supervisor.py').read_text().replace('"',"'"))
         self.assertEqual((CONTROL/'executor/keyless_test_incident_v1.py').read_bytes(),
                          historical('executor/keyless_test_incident_v1.py','a6babde6b9d024bfa3e2c1159babbbf4cf220715'))

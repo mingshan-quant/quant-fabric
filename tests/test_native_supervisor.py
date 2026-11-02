@@ -147,7 +147,7 @@ class Plans(Fixture):
 
     def test_memory_limit_cannot_silently_expand(self):
         with patch.object(n, "_physical"), self.assertRaises(n.ContractError):
-            limits(memory_bytes=1024**3).validate()
+            limits(memory_bytes=1280*1024**2+1).validate()
 
     def test_timeout_is_not_a_network_denial(self):
         plan = self.plan(); now = datetime.now(timezone.utc)
@@ -231,6 +231,13 @@ class Receipts(Fixture):
         self.assertEqual(value["control"]["reason"], "native_unit_not_running")
         with self.consumer.connect() as conn:
             self.assertEqual(conn.execute("SELECT status FROM runs").fetchone()[0], "UNVERIFIED")
+
+    def test_attempt_identity_is_stable_and_changes_only_with_deployment_or_proof(self):
+        lim=limits();proof={'observed_at':'actual-old'}
+        old=n._start_identity(lim,proof)
+        self.assertEqual(n._start_identity(lim,dict(proof)),old)
+        self.assertNotEqual(n._start_identity(replace(lim,memory_bytes=1280*1024**2),proof),old)
+        self.assertNotEqual(n._start_identity(lim,{'observed_at':'actual-fresh'}),old)
 
     def test_only_two_start_attempts_then_keep_observing(self):
         class Stop:
