@@ -7,17 +7,19 @@
     "scope": "Immutable historical source and acceptance references only; recover original bytes from Git history.",
     "url": "https://github.com/aba415319ming/quant-fabric/blob/6b541cdf4818dca11afec99f70a657a6e1ab36d3/docs/RELEASES/index.json"
   },
-  "previous_adopted_release_index": "https://github.com/aba415319ming/quant-fabric/blob/aeb724ebed7d53fb99294fb7e23d83ea2f3fa467/docs/RELEASES/index.json",
+  "previous_adopted_release_index": "https://github.com/aba415319ming/quant-fabric/blob/af1c9bfb8ed68d82cef69ebc772d839f7b6ad362/docs/RELEASES/index.json",
   "releases": [
     {
       "role": "Mini research runtime",
-      "release": "r55-mini-bo2-manifest-20261102-r1",
-      "source_commit": "a175f1af61f72df9aad073cc3fd9f011843eeea2",
+      "release": "r55-mini-bo2-resident-20261102-r1",
+      "source_commit": "45a0f45ced91fe800e9ac9105c77dd37db20e3e0",
       "freqtrade_version": "2026.10",
       "platform": "linux/arm64",
       "manifest_digest": "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c",
-      "adoption_event": "/var/lib/quant-fabric-r51-engineering/events/r55-capacity-first-test-20261101-r1/ledger258-259-mini10053-r1/MINI10053_ACTUAL_ADOPTION_AND_UNIQUE_RESULT_EVENT.json",
-      "adoption_ledger_revision": 259
+      "adoption_event": "/var/lib/quant-fabric-r51-engineering/events/r55-capacity-first-test-20261101-r1/ledger264-265-mini-resident-bo2-paired-prepare-r1/MINI_RESIDENT_BO2_PAIRED_PREPARE_EVENT.json",
+      "adoption_ledger_revision": 265,
+      "adoption_observed_at": "2026-11-02T03:06:46.173280+00:00",
+      "scope": "Resident loop adopted; existing132 prefix preserved; automatic10070 completed and uniquely received, exact signed replay unchanged; no economic qualification, G2 or completed24h claim."
     },
     {
       "adoption_event": "/var/lib/quant-fabric-r51-engineering/events/r55-control31-actual-parent-adoption-20261101/CONTROL31_ACTUAL_ADOPTION_EVENT.json",
@@ -48,5 +50,16 @@
     }
   ],
   "schema": "qf.release-source-index.v1",
-  "scope": "Fixed current Mini/Hub publication and adoption references; live state stays in ledger/02. Historical source proofs are not current runtimes."
+  "scope": "Fixed current Mini/Hub publication and adoption references; live state stays in ledger/02. Historical source proofs are not current runtimes.",
+  "prepared_not_adopted": [
+    {
+      "role": "Hub same-run effective execution code and paired cold recovery control",
+      "release": "r55-bo1-effective-code-20261102-r1",
+      "source_commit": "edb1569d2e54def48ad643e7bbe520c78a30c125",
+      "state": "SOURCE_STAGED_PAIRED_CONTROL_PREPARED_NOT_LOADED",
+      "prepare_event": "/var/lib/quant-fabric-r51-engineering/events/r55-capacity-first-test-20261101-r1/ledger264-265-mini-resident-bo2-paired-prepare-r1/MINI_RESIDENT_BO2_PAIRED_PREPARE_EVENT.json",
+      "prepare_ledger_revision": 265,
+      "scope": "No execution child or Parent stopped; current position stays under frozen exits. Current loaded releases remain the Hub entries above; prepare is not runtime adoption or recovery acceptance."
+    }
+  ]
 }
