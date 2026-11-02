@@ -740,7 +740,8 @@ def native_iteration(root, *, python=PY, run=run_research):
     if pointer is None or existing and existing[0]["status"] in {"LOCAL_RESULT_READY","FAILED","PACKAGED"}:
         version=S.state_locked(root).get("input_version_current")
         configuration=R.C.node_research(root)
-        if configuration is not None and I.resolve(root,{"input_version":version})['manifest']['identity'].get('research_configuration')!=configuration:
+        if configuration is not None and not R.C.matches_node_research(root,
+                I.resolve(root,{"input_version":version})['manifest']['identity'].get('research_configuration')):
             incoming=I.advance(root,python)
             newer=S.state_locked(root).get("input_version_current")
             if newer==version:return incoming.get('state','WAIT_CONFIGURED_INPUT')
@@ -749,7 +750,16 @@ def native_iteration(root, *, python=PY, run=run_research):
         registered=R.preregister_fresh(root,version)
         if registered["state"].startswith("WAIT_"):
             if R.local_context(root,version).get('research_configuration') is not None:
-                return registered['state']
+                incoming=I.advance(root,python)
+                newer=S.state_locked(root).get("input_version_current")
+                if newer==version:return incoming.get('state',incoming.get('reason',registered['state']))
+                registered=R.preregister_fresh(root,newer)
+                if registered['state'].startswith('WAIT_'):return registered['state']
+                _local_runtime(root)
+                job=_local_reserve(root,R)
+                if job['status']!='RESERVED':return 'WAIT_NATIVE_NEW_FROZEN_INPUT'
+                run(root,job,python)
+                return 'PROGRESS'
             # A blocked catalogue member is not factory exhaustion. Preserve its
             # WAIT and check the already authorized independent calendar arm.
             preheat=_native_bo2_preheat(root,version,python)

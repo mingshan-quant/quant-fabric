@@ -401,6 +401,9 @@ def make_native_plan(root, at=None, attempt=1):
     if configuration is None and old["manifest"]["identity"].get("research_configuration") is not None:
         return {"ready":False, "reason":"WAIT_PREREGISTERED_RESEARCH_CONFIGURATION"}
     if configuration is not None:
+        configuration = C.next_node_research(root, old["manifest"]["identity"].get("research_configuration"))
+        if configuration is None:
+            return {"ready":False, "reason":"WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED"}
         frozen_configuration = C.freeze_node_research(root, configuration)
         if old["manifest"]["identity"].get("research_configuration") == configuration:
             return {"ready":False, "reason":"WAIT_PREREGISTERED_RESEARCH_INPUT_CHANGE"}
