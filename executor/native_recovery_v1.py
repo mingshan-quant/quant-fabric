@@ -251,10 +251,28 @@ def _quiet(supervisor, record):
     need(row is None or row.get('ActiveState') in ('inactive','failed')
          and row.get('MainPID')=='0' and row.get('ControlPID','0')=='0','child_not_quiet')
     need(not p._cgroup_members(unit),'child_cgroup_not_quiet')
+    jobs=_command(['/usr/bin/systemctl','list-jobs','--no-legend','--no-pager'])
+    need(jobs.returncode==0 and not any(unit in row.split()for row in jobs.stdout.decode('ascii').splitlines()),
+         'child_pending_job_inspect_only')
     out=_command(['/usr/bin/ps','-eo','uid=,pid=,ppid=,comm='])
     need(out.returncode==0 and not any(r.split()and r.split()[0]==str(supervisor.limits.uid)
          for r in out.stdout.decode('ascii').splitlines()),'dedicated_uid_not_quiet')
     return {'unit':row,'cgroup_empty':True,'uid_empty':True}
+
+def _retire_dead_definition(supervisor, record, work):
+    """Clear only a quiet failed transient definition, never a live writer."""
+    quiet=_quiet(supervisor,record)
+    if quiet['unit']is None:return
+    unit='qf-native-'+record['run_id']+'.service'
+    _record_command(work,'retire-dead-definition',['/usr/bin/systemctl','reset-failed',unit])
+    deadline=time.monotonic()+8
+    while time.monotonic()<deadline:
+        if supervisor._inspect(unit)is None:
+            _quiet(supervisor,record)
+            save(work/'DEAD_DEFINITION_RETIRED.json',{'old':quiet['unit'],'no_process_stopped':True})
+            return
+        time.sleep(.25)
+    need(False,'dead_definition_still_present_inspect_only')
 
 def _logical_database(path, owner, *, optional=False):
     N=_native()
@@ -600,6 +618,7 @@ def _start_reserved(supervisor, record, plan, proof, work, before, *, boot_id=No
     save(work/'CHILD_START_INTENT.json',{'argv_sha256':sha256(encoded(plan['argv'])),'plan_sha256':plan['plan_sha256']})
     try:
         r=supervisor._command(plan['argv'])
+        exclusive(work/'child-start.stdout',r.stdout);exclusive(work/'child-start.stderr',r.stderr)
         save(work/'CHILD_START_TRANSPORT.json',{'returncode':r.returncode,'stdout':pin(r.stdout),'stderr':pin(r.stderr)})
         need(r.returncode==0,'child_start_unknown_inspect_only')
         deadline=time.monotonic()+10;result=None
@@ -683,6 +702,7 @@ def recover_same_run(supervisor, record):
         try:
             # No strategy UID is alive, so restoring only its original egress
             # policy and original mounts cannot race another order writer.
+            _retire_dead_definition(supervisor,record,work)
             quota=verify_restored_mounts(supervisor,record,p,work)
             restore_firewall(supervisor,work);_retry_reads(supervisor,work)
             gate_before=_gate_closed(base,record)
@@ -695,7 +715,8 @@ def recover_same_run(supervisor, record):
                  'gate_before':gate_before,'immutable_execution_sha256':sha256(encoded(immutable_configuration(newcfg)))})
             return _start_reserved(supervisor,record,plan,proof,work,before,boot_id=boot)
         except BaseException as exc:
-            save(work/'FAILED_INSPECT_ONLY.json',{'error_type':type(exc).__name__,'new_entries_allowed':False,
+            save(work/'FAILED_INSPECT_ONLY.json',{'error_type':type(exc).__name__,
+                 'reason':str(exc) if isinstance(exc,ContractError) and re.fullmatch('[A-Za-z0-9_]{1,160}',str(exc)) else None,'new_entries_allowed':False,
                  'no_automatic_resend':True,'original_start_attempt_retained':True})
             raise
 

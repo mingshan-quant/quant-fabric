@@ -94,6 +94,25 @@ class RecoveryTests(unittest.TestCase):
     self.assertIn('probe_argv',values)
   self.assertIn('native_control_owner',R._LOW_PROBE);
   self.assertNotIn('class Worker',R._LOW_PROBE);self.assertIn('NO_STRATEGY_NO_ORDERS_NO_PROMOTION',R._LOW_PROBE)
+ def test_dead_definition_reset_only_after_quiet_and_once(self):
+  record={'run_id':'dry-'+'2'*32};s=types.SimpleNamespace(_inspect=Mock(return_value=None))
+  quiet={'unit':{'ActiveState':'failed','MainPID':'0'},'cgroup_empty':True,'uid_empty':True}
+  with patch.object(R,'_quiet',return_value=quiet),patch.object(R,'_record_command')as command:
+   R._retire_dead_definition(s,record,self.root)
+  command.assert_called_once_with(self.root,'retire-dead-definition',['/usr/bin/systemctl','reset-failed','qf-native-'+record['run_id']+'.service'])
+  self.assertTrue((self.root/'DEAD_DEFINITION_RETIRED.json').is_file())
+ def test_live_writer_or_unknown_reset_cannot_be_retried(self):
+  record={'run_id':'dry-'+'2'*32};s=types.SimpleNamespace(_inspect=Mock())
+  with patch.object(R,'_quiet',side_effect=ContractError('live')),patch.object(R,'_record_command')as command:
+   with self.assertRaises(ContractError):R._retire_dead_definition(s,record,self.root)
+  command.assert_not_called()
+  with patch.object(R,'_quiet',return_value={'unit':{'ActiveState':'failed'}}),patch.object(R,'_record_command',side_effect=OSError('unknown'))as command:
+   with self.assertRaises(OSError):R._retire_dead_definition(s,record,self.root)
+  self.assertEqual(command.call_count,1);s._inspect.assert_not_called()
+ def test_absent_unit_does_not_receive_reset(self):
+  with patch.object(R,'_quiet',return_value={'unit':None}),patch.object(R,'_record_command')as command:
+   R._retire_dead_definition(object(),{'run_id':'dry-'+'2'*32},self.root)
+  command.assert_not_called()
  def test_readiness_retries_are_bounded_and_never_send(self):
   work=self.root/'retry';work.mkdir();s=types.SimpleNamespace(_firewall=Mock(side_effect=ContractError('missing')),limits=limits())
   with patch.object(R.time,'sleep')as sleep,patch.object(R,'_command')as command:
