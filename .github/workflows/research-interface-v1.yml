@@ -78,6 +78,7 @@ on:
       - 'tests/fixtures/r53_semantic_legacy/**'
       - 'tests/test_windows_supply_crypto.py'
       - 'tests/test_windows_input_versions.py'
+      - 'tests/test_native_bo2_resident_bridge.py'
       - 'tests/test_r41_*.py'
       - 'tests/test_r55_result_capacity.py'
       - 'tests/test_r55_capacity_factory.py'
@@ -334,6 +335,8 @@ jobs:
           /usr/bin/python3 -I -B -O tests/test_r53_optional_history_containment.py -v
           /usr/bin/python3 -I -B tests/test_windows_supply_crypto.py
           /usr/bin/python3 -I -B tests/test_windows_input_versions.py -v
+          /usr/bin/python3 -I -B tests/test_native_bo2_resident_bridge.py -v
+          /usr/bin/python3 -I -B -O tests/test_native_bo2_resident_bridge.py -v
           /usr/bin/python3 -I -B tests/test_r41_historical_plan.py -v
           /usr/bin/python3 -I -B tests/test_r41_history_runtime.py -v
           /usr/bin/python3 -I -B tests/test_r41_capacity.py -v

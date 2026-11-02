@@ -572,6 +572,134 @@ def native_sidework(root, signer, opener):
     return result
 
 
+def _native_bo2_preheat(root, version, python):
+    """One frozen BO2 input lane inside the existing loop; never global current."""
+    from producer import runtime_context_v1 as R
+    import input_versions as I
+    from datetime import datetime
+    root=Path(root);state=S.state_locked(root)
+    if state.get("input_update",{}).get("state") in {
+            "DOWNLOAD_STARTING","DOWNLOAD_RUNNING","DOWNLOAD_RECONCILE_REQUIRED"}:
+        return {"state":"WAIT_EXISTING_INPUT_RECOVERY","blocks_input":False}
+    previous=state["native_test"].get("bo2_preheat")
+    if previous is not None and (type(previous)is not dict or previous.get("scope")!=I.BO2_PREHEAT
+            or previous.get("state")not in{"DECLARED","FAILED","PUBLISHED","REGISTERED","DONE","WAIT_REPAIR","UNKNOWN"}):
+        raise ValueError("native_BO2_progress_inspect")
+    if previous is not None:
+        required={"scope","source_input_version","plan_id","execution_id","attempt","state"}
+        if (not required.issubset(previous) or type(previous["attempt"])is not int
+                or previous["attempt"]not in(1,2) or any(type(previous[k])is not str
+                or len(previous[k])!=64 or any(c not in"0123456789abcdef"for c in previous[k])
+                for k in("source_input_version","plan_id"))
+                or previous["execution_id"]!=previous["plan_id"]+"-%04d"%previous["attempt"]
+                or previous["state"]in{"PUBLISHED","DONE"}and (type(previous.get("input_version"))is not str
+                    or len(previous["input_version"])!=64 or any(c not in"0123456789abcdef"for c in previous["input_version"]))
+                or previous["state"]=="REGISTERED"and (type(previous.get("registered_plan_id"))is not str
+                    or len(previous["registered_plan_id"])!=64 or any(c not in"0123456789abcdef"for c in previous["registered_plan_id"]))
+                or previous["state"]=="FAILED"and (type(previous.get("receipt_sha256"))is not str
+                    or len(previous["receipt_sha256"])!=64 or type(previous.get("next_attempt_epoch"))not in(int,float))
+                or previous["state"]=="WAIT_REPAIR"and not (type(previous.get("reason"))is str
+                    or type(previous.get("receipt_sha256"))is str)):
+            raise ValueError("native_BO2_progress_inspect")
+    terminal={"REGISTERED","DONE","WAIT_REPAIR"}
+    if previous and previous["state"]in terminal and previous["source_input_version"]==version:
+        return {"state":"WAIT_NATIVE_BO2_"+previous["state"],"blocks_input":False}
+    progress=previous if previous and previous["state"]not in terminal else None
+    if progress is None and not any(w.get("legacy_param_id")=="BO2"
+            and w.get("reason")=="WAIT_FROZEN_PREHEAT" and w.get("missing_hours")==7
+            for w in state["native_test"].get("fresh_waits",[])):
+        return {"state":"WAIT_NATIVE_NO_BO2_PREHEAT","blocks_input":False}
+    source=progress["source_input_version"]if progress else version
+    attempt=progress["attempt"]if progress else 1
+    plan=R.prepare_bo2_preheat(root,source,attempt)
+    def save(value):
+        nonlocal previous,progress
+        with S.lock(root/"state/.core-write.lock"):
+            current=S.state_locked(root)
+            if current["native_test"].get("bo2_preheat")!=previous:
+                raise ValueError("native_BO2_progress_changed_inspect")
+            current["native_test"]["bo2_preheat"]=value;S.save_state(root,current)
+        previous=progress=value
+    def declare(p):
+        path=I.safe(root,"state/input_download/"+p["execution_id"]+".plan.json")
+        S.exclusive(path,S.canonical(p)+b"\n")
+        save({"scope":I.BO2_PREHEAT,"source_input_version":source,"plan_id":p["plan_id"],
+              "execution_id":p["execution_id"],"attempt":p["attempt"],"state":"DECLARED"})
+    def retry_at(receipt):
+        stamp=receipt.get("exited_at")
+        if type(stamp)is not str:raise ValueError("native_BO2_failure_time_inspect")
+        parsed=datetime.fromisoformat(stamp.replace("Z","+00:00"))
+        if parsed.tzinfo is None:raise ValueError("native_BO2_failure_time_inspect")
+        return parsed.timestamp()+min(3600,900*plan["attempt"])
+    if progress is None:
+        declare(plan)
+    elif any(progress.get(k)!=plan[k]for k in("plan_id","execution_id","attempt")):
+        raise ValueError("native_BO2_frozen_progress_changed")
+    receipt_path=I.safe(root,"state/input_download/"+plan["execution_id"]+".receipt.json")
+    receipt=S.load(receipt_path)
+    if progress["state"]=="UNKNOWN" and receipt is None:
+        return {"state":"WAIT_NATIVE_BO2_INPUT_RECOVERY","blocks_input":True}
+    if progress["state"]=="FAILED" and (receipt is None or
+            S.file_hash(receipt_path)!=progress["receipt_sha256"]):
+        return {"state":"WAIT_NATIVE_BO2_TERMINAL_RECEIPT_CHANGED","blocks_input":True}
+    if receipt is not None:
+        if (type(receipt)is not dict or receipt.get("plan_id")!=plan["plan_id"]
+                or receipt.get("execution_id")!=plan["execution_id"]):
+            return {"state":"WAIT_NATIVE_BO2_RECEIPT_IDENTITY_INSPECT","blocks_input":True}
+        if receipt.get("status")=="EXITED" and (receipt.get("exit_code")!=0 or receipt.get("resource_stop")):
+            if type(receipt.get("exit_code"))is not int:
+                return {"state":"WAIT_NATIVE_BO2_EXIT_UNKNOWN","blocks_input":True}
+            deadline=retry_at(receipt)
+            failure=dict(progress,state="WAIT_REPAIR"if attempt>=2 else"FAILED",
+                receipt_sha256=S.file_hash(receipt_path),next_attempt_epoch=deadline)
+            if failure!=progress:save(failure)
+            if attempt>=2 or time.time()<deadline:
+                return {"state":"WAIT_NATIVE_BO2_REPAIR"if attempt>=2 else"WAIT_NATIVE_BO2_RETRY","blocks_input":False}
+            plan=R.prepare_bo2_preheat(root,source,attempt+1);declare(plan)
+    # Existing complete owns the input lock, first child/stage, receipt and
+    # idempotent publish recovery. It never spawns over an unknown receipt/stage.
+    if progress["state"]=="PUBLISHED":
+        result={"state":"PREHEAT_PUBLISHED_NOT_GLOBAL_CURRENT","input_version":progress["input_version"]}
+    else:
+        if (S.load(I.safe(root,"state/input_download/"+plan["execution_id"]+".receipt.json"))is None
+                and not I.stage_path(root,plan).exists() and I.managed_bytes(root)>=I.DOWNLOAD_LIMIT):
+            return {"state":"WAIT_NATIVE_BO2_DOWNLOAD_LIMIT","blocks_input":False}
+        try:
+            result=I.complete_native_preheat(root,plan,python)
+        except ValueError as exc:
+            settled=S.load(I.safe(root,"state/input_download/"+plan["execution_id"]+".receipt.json"))
+            if (type(settled)is dict and settled.get("status")=="EXITED"
+                    and settled.get("execution_id")==plan["execution_id"]
+                    and settled.get("plan_id")==plan["plan_id"]):
+                save(dict(progress,state="WAIT_REPAIR",reason=str(exc)[:128]))
+                return {"state":"WAIT_NATIVE_BO2_REPAIR","blocks_input":False}
+            raise
+    if result["state"]=="DOWNLOAD_RECONCILE_REQUIRED":
+        value=dict(progress,state="UNKNOWN")
+        if value!=progress:save(value)
+        return {"state":"WAIT_NATIVE_BO2_INPUT_RECOVERY","blocks_input":True}
+    if result["state"]=="DOWNLOAD_FAILED":
+        receipt=result["receipt"]
+        if (receipt.get("status")!="EXITED"or receipt.get("execution_id")!=plan["execution_id"]
+                or receipt.get("plan_id")!=plan["plan_id"]or type(receipt.get("exit_code"))is not int):
+            return {"state":"WAIT_NATIVE_BO2_EXIT_UNKNOWN","blocks_input":True}
+        save(dict(progress,state="WAIT_REPAIR"if plan["attempt"]>=2 else"FAILED",
+                  receipt_sha256=S.file_hash(I.safe(root,"state/input_download/"+plan["execution_id"]+".receipt.json")),
+                  next_attempt_epoch=retry_at(receipt)))
+        return {"state":"WAIT_NATIVE_BO2_REPAIR"if plan["attempt"]>=2 else"WAIT_NATIVE_BO2_RETRY","blocks_input":False}
+    if result["state"]!="PREHEAT_PUBLISHED_NOT_GLOBAL_CURRENT":
+        return {"state":"WAIT_NATIVE_BO2_PAUSE","blocks_input":True}
+    published=result["input_version"]
+    value=dict(progress,state="PUBLISHED",input_version=published)
+    if value!=progress:save(value)
+    registered=R.preregister_fresh(root,published)
+    if registered["state"].startswith("WAIT_"):
+        save(dict(progress,state="DONE"))
+        return {"state":"WAIT_NATIVE_BO2_DONE","blocks_input":False}
+    save(dict(progress,state="REGISTERED",registered_plan_id=registered["plan_id"]))
+    return {"state":"PREHEAT_NATIVE_PLAN_PREDECLARED","registration":registered,"blocks_input":False}
+
+
 def native_iteration(root, *, python=PY, run=run_research):
     """Original queue, exactly one native child; no replay of original96."""
     from producer import runtime_context_v1 as R
@@ -610,15 +738,21 @@ def native_iteration(root, *, python=PY, run=run_research):
         if registered["state"].startswith("WAIT_"):
             # A blocked catalogue member is not factory exhaustion. Preserve its
             # WAIT and check the already authorized independent calendar arm.
-            incoming=I.advance(root,python)
-            if incoming.get("state") in {"DOWNLOAD_STARTING","DOWNLOAD_RUNNING","DOWNLOAD_RECONCILE_REQUIRED"}:
-                return "WAIT_INPUT_RECOVERY"
-            newer=S.state_locked(root).get("input_version_current")
-            if newer==version:
-                return registered["state"]
-            registered=R.preregister_native(root,newer)
-            if registered["state"]=="WAIT_NATIVE_NEW_FROZEN_INPUT":
-                return "WAIT_NATIVE_NEW_FROZEN_INPUT"
+            preheat=_native_bo2_preheat(root,version,python)
+            if preheat.get("blocks_input"):
+                return preheat["state"]
+            if preheat["state"]=="PREHEAT_NATIVE_PLAN_PREDECLARED":
+                registered=preheat["registration"]
+            else:
+                incoming=I.advance(root,python)
+                if incoming.get("state") in {"DOWNLOAD_STARTING","DOWNLOAD_RUNNING","DOWNLOAD_RECONCILE_REQUIRED"}:
+                    return "WAIT_INPUT_RECOVERY"
+                newer=S.state_locked(root).get("input_version_current")
+                if newer==version:
+                    return registered["state"]
+                registered=R.preregister_native(root,newer)
+                if registered["state"]=="WAIT_NATIVE_NEW_FROZEN_INPUT":
+                    return "WAIT_NATIVE_NEW_FROZEN_INPUT"
     _local_runtime(root)
     job=_local_reserve(root,R)
     if job["status"]!="RESERVED":
