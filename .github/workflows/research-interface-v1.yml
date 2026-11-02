@@ -78,6 +78,7 @@ on:
       - 'tests/fixtures/r53_semantic_legacy/**'
       - 'tests/test_windows_supply_crypto.py'
       - 'tests/test_windows_input_versions.py'
+      - 'tests/test_native_bo2_resident_bridge.py'
       - 'tests/test_r41_*.py'
       - 'tests/test_r55_result_capacity.py'
       - 'tests/test_r55_capacity_factory.py'
@@ -380,7 +381,7 @@ jobs:
 
   status-writer-asgi:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -446,6 +447,8 @@ jobs:
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_resident.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_fresh_catalogue.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_fresh_catalogue.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_native_bo2_resident_bridge.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_native_bo2_resident_bridge.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_feedback_native_mini.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_feedback_native_mini.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_atomic_publish_active.py -v

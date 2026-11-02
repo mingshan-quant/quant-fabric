@@ -213,7 +213,7 @@ class MiniTransport(unittest.TestCase):
         import loop as L
         import input_versions as I
         from producer import runtime_context_v1 as R
-        state={'input_version_current':'f'*64}
+        state={'input_version_current':'f'*64,'native_test':{'fresh_waits':[]}}
         run=unittest.mock.Mock()
         with patch.object(S,'jobs',return_value=[]),patch.object(S,'state_locked',return_value=state),patch.object(S,'control',return_value={'pause_new':False}),patch.object(R,'native_policy'),patch.object(R,'local_pointer',return_value=None),patch.object(R,'preregister_fresh',return_value={'state':'FRESH_NATIVE_PLAN_PREDECLARED'})as fresh,patch.object(D,'_budget'),patch.object(L,'_local_runtime'),patch.object(L,'_local_reserve',return_value={'status':'RESERVED'}),patch.object(I,'advance',side_effect=AssertionError('ready fresh supply must run first')):
             self.assertEqual(L.native_iteration(self.root,run=run),'PROGRESS')
@@ -222,7 +222,7 @@ class MiniTransport(unittest.TestCase):
         import loop as L
         import input_versions as I
         from producer import runtime_context_v1 as R
-        state={'input_version_current':'f'*64}
+        state={'input_version_current':'f'*64,'native_test':{'fresh_waits':[]}}
         with patch.object(S,'jobs',return_value=[]),patch.object(S,'state_locked',return_value=state),patch.object(S,'control',return_value={'pause_new':False}),patch.object(R,'native_policy'),patch.object(R,'local_pointer',return_value=None),patch.object(R,'preregister_fresh',return_value={'state':'WAIT_NATIVE_FRESH_EXHAUSTED'}),patch.object(D,'_budget'),patch.object(I,'advance',return_value={'ready':False,'reason':'WAIT_TWO_UNUSED_CLOSED_UTC_DAYS'})as advance,patch.object(R,'preregister_native',side_effect=AssertionError('same c575 D24 must not reopen')),patch.object(L,'_local_reserve',side_effect=AssertionError('no eligible new plan')):
             self.assertEqual(L.native_iteration(self.root),'WAIT_NATIVE_FRESH_EXHAUSTED')
         advance.assert_called_once()
