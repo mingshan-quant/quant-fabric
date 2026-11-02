@@ -63,7 +63,8 @@ class ViewRecheck(F.Fixture):
         with self.assertRaisesRegex(F.ContractError,'recheck_mode'):
             A._isolated_new_delta('runs',{},self.record,recheck_current='yes')
     def run_original_serve(self,*,healthy_second):
-        s=object.__new__(N.NativeSupervisor);s.consumer=self.c
+        from test_native_supervisor import limits
+        s=object.__new__(N.NativeSupervisor);s.consumer=self.c;s.limits=limits()
         s._inspect=lambda _: {'ActiveState':'active'};s.plan=lambda _: {};s._verify_unit=lambda *_:None
         def no_start(*args,**kwargs):raise AssertionError('must never launch child during view recovery')
         s.start_or_resume=no_start;calls=[]
