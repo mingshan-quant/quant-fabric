@@ -10,7 +10,7 @@ systemd property acceptance, this plan and proof hashes alone are not a canary.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
 from datetime import datetime, timedelta, timezone
 import fcntl
 import ipaddress
@@ -141,6 +141,11 @@ def _check_process_engine(pid,profile):
         _need(len(raw)<=16_000_000 and (size is None or len(raw)==size) and sha256(raw)==pin,'native_actual_engine_file_changed')
     _need(before.rsplit(')',1)[1].split()[19]==(base/'stat').read_text().rsplit(')',1)[1].split()[19],
           'native_actual_engine_birth_changed')
+
+
+def _start_identity(limits, proof):
+    """A failed older release cannot consume a repaired deployment's attempts."""
+    return sha256(_json({'limits':asdict(limits),'preflight':proof}))
 
 
 @dataclass(frozen=True)
@@ -765,7 +770,8 @@ class NativeSupervisor:
         fault = base/"control/native_supervisor_fault.json"
         proof_hash = sha256(_json(local_preflight))
         old = json.loads(_read(fault)) if fault.exists() else {}
-        failures = int(old.get("start_failures", 0)) if old.get("preflight_sha256") == proof_hash else 0
+        start_identity = _start_identity(self.limits,local_preflight)
+        failures = int(old.get("start_failures", 0)) if old.get("start_identity_sha256") == start_identity else 0
         while not stop_event.is_set():
             try:
                 row = self._inspect("qf-native-"+record["run_id"]+".service")
@@ -785,6 +791,7 @@ class NativeSupervisor:
                             recover_same_run(self,record)
                             local_preflight=_configuration()['preflight']
                             proof_hash=sha256(_json(local_preflight));failures=0
+                            start_identity=_start_identity(self.limits,local_preflight)
                         else:
                             self.start_or_resume(record, local_preflight=local_preflight)
                     except Exception:
@@ -821,7 +828,7 @@ class NativeSupervisor:
                 # Sanitized fixed fault, no command output or credentials.
                 reason = str(exc) if isinstance(exc, ContractError) and re.fullmatch(r"[a-z0-9_]{1,90}", str(exc)) else "native_supervisor_exception"
                 _atomic(fault, {"reason": reason, "run_id": record["run_id"],
-                    "preflight_sha256": proof_hash, "start_failures": failures,
+                    "preflight_sha256": proof_hash, "start_identity_sha256":start_identity, "start_failures": failures,
                     "start_branch_paused": failures >= 2, "new_entries_allowed": False})
                 with self.consumer.connect() as c:
                     c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?", (record["package_sha256"],))

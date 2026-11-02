@@ -232,6 +232,13 @@ class Receipts(Fixture):
         with self.consumer.connect() as conn:
             self.assertEqual(conn.execute("SELECT status FROM runs").fetchone()[0], "UNVERIFIED")
 
+    def test_attempt_identity_is_stable_and_changes_only_with_deployment_or_proof(self):
+        lim=limits();proof={'observed_at':'actual-old'}
+        old=n._start_identity(lim,proof)
+        self.assertEqual(n._start_identity(lim,dict(proof)),old)
+        self.assertNotEqual(n._start_identity(replace(lim,memory_bytes=1280*1024**2),proof),old)
+        self.assertNotEqual(n._start_identity(lim,{'observed_at':'actual-fresh'}),old)
+
     def test_only_two_start_attempts_then_keep_observing(self):
         class Stop:
             count = 0
