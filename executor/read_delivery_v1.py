@@ -57,7 +57,11 @@ def open_delivery(store,root):
     from executor.research_result_v1 import Capacity
     capacity=(store.research_result_capacity if isinstance(store.research_result_capacity,Capacity)
               else load_capacity(root))
-    return Feedback(store,load_policy(root),capacity=capacity)
+    after=os.environ.get('QF_ROUND_EXECUTION_AFTER_CURSOR')
+    if after is not None and re.fullmatch(r'0|[1-9][0-9]{0,18}',after)is None:
+        raise ContractError('feedback_execution_activation_cursor')
+    return Feedback(store,load_policy(root),capacity=capacity,
+                    execution_after_cursor=None if after is None else int(after))
 
 
 def attach_routes(app, service):

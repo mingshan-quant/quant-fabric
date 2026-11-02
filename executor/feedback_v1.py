@@ -4,7 +4,7 @@ Only the original observer may publish a reconciled snapshot. HTTP reads never
 invent events. Existing consumer schema and original native records stay intact.
 """
 from datetime import datetime, timezone
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import json, logging, os, re, sqlite3
 from pathlib import Path
 from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc, verify
@@ -100,12 +100,79 @@ def stable(event):
     return {k:v for k,v in event.items() if k not in ('observed_at','snapshot_sha256')}
 
 
+def round_execution(payload, raw):
+    """Read-only projection of the retained native original; no PnL estimate.
+
+    The stored event and its ACK identity are unchanged. Missing native amounts
+    stay UNKNOWN; funding is already included in the native net PnL.
+    """
+    ref=payload['source_ref'];event=payload['event']
+    need(len(raw)==ref['bytes'] and sha256(raw)==ref['sha256'],'feedback_execution_source_hash')
+    doc=native_document(raw);record,snapshot,control=(doc[k]for k in('record','snapshot','control'))
+    need(sha256(canonical(record))==payload['original_record_sha256']
+         and sha256(native_bytes(control))==payload['control_sha256'],'feedback_execution_original_binding')
+    _,events=rounds(record,snapshot,control)
+    need(any(stable(e)==stable(event)for e in events),'feedback_execution_event_binding')
+    trade=next(t for t in snapshot['trades']if t['id']==event['trade_id'])
+    def decimal(v):
+        need(type(v)in(int,float,str)and type(v)is not bool,'feedback_execution_number')
+        try:n=Decimal(str(v))
+        except InvalidOperation:raise ContractError('feedback_execution_number')from None
+        need(n.is_finite()and len(n.as_tuple().digits)<=64
+             and(not n or -24<=n.adjusted()<=24),'feedback_execution_number')
+        return n
+    def value(name, *, nonnegative=False):
+        v=trade.get(name)
+        if v is None:return 'UNKNOWN'
+        n=decimal(v);need(not nonnegative or n>=0,'feedback_execution_number')
+        return format(n,'f')
+    opened=trade.get('open_date')
+    if opened is None:opened_at=holding='UNKNOWN'
+    else:
+        at=datetime.fromisoformat(str(opened).replace('Z','+00:00'))
+        at=at.replace(tzinfo=timezone.utc)if at.tzinfo is None else at.astimezone(timezone.utc)
+        opened_at=stamp(at);duration=utc(event['closed_at'])-at
+        need(duration.total_seconds()>=0,'feedback_execution_holding_time')
+        holding=format(Decimal(duration.days*86400+duration.seconds)+Decimal(duration.microseconds)/1000000,'f')
+    fees={leg:{'amount':value('fee_'+leg+'_cost',nonnegative=True),
+               'currency':trade.get('fee_'+leg+'_currency')or'UNKNOWN'}for leg in('open','close')}
+    for fee in fees.values():
+        need(fee['currency']in('USDT','UNKNOWN'),'feedback_execution_fee_currency')
+        if fee['currency']=='UNKNOWN':fee['amount']='UNKNOWN'
+    fills=[]
+    for leg in('entry','exit'):
+        for oid in event[leg+'_order_ids']:
+            order=next(o for o in snapshot['orders']if str(o['order_id'])==oid)
+            average=order.get('average');quantity=order.get('filled')
+            for v in(average,quantity):
+                need(v is None or decimal(v)>0,'feedback_execution_fill')
+            fills.append({'leg':leg.upper(),'order_id':oid,
+                'price':'UNKNOWN'if average is None else format(Decimal(str(average)),'f'),
+                'quantity':'UNKNOWN'if quantity is None else format(Decimal(str(quantity)),'f')})
+    result={'schema_version':1,'kind':'NATIVE_DRYRUN_ROUND_EXECUTION_V1',
+        'run_id':event['run_id'],'trade_id':event['trade_id'],'event_id':event['event_id'],
+        'package_sha256':event['package_sha256'],'source_sha256':ref['sha256'],
+        'engine':record.get('freqtrade_version_required','UNKNOWN'),
+        'timeframe_minutes':trade.get('timeframe')or'UNKNOWN',
+        'direction':'SHORT'if trade.get('is_short')else'LONG','currency':'USDT',
+        'opened_at':opened_at,'closed_at':event['closed_at'],'holding_seconds':holding,
+        'fills':fills,'fees':fees,'net_profit':value('close_profit_abs'),
+        'funding_fees':value('funding_fees'),'stake_amount':value('stake_amount',nonnegative=True),
+        'net_profit_basis':'NATIVE_CLOSE_PROFIT_ABS_INCLUDES_FEES_AND_FUNDING',
+        'fee_basis':'NATIVE_DRYRUN_RECORDED_COST_NOT_EXCHANGE_CASH_FEE'}
+    need(len(canonical(result))<=12000,'feedback_execution_projection_bound')
+    return result
+
+
 class Feedback:
     """One finite intake ledger. No deletion path, including for ACKed events."""
-    def __init__(self, store, owners, *, clock=None, capacity=None):
+    def __init__(self, store, owners, *, clock=None, capacity=None, execution_after_cursor=None):
         self.store, self.owners = store, owners
         self.clock = clock or (lambda:datetime.now(timezone.utc))
         self.capacity = capacity
+        need(execution_after_cursor is None or type(execution_after_cursor)is int
+             and 0<=execution_after_cursor<2**63,'feedback_execution_activation_cursor')
+        self.execution_after_cursor=execution_after_cursor
         need(type(owners) is dict and 0 < len(owners) <= 16, 'feedback_root_policy')
         for actor, source in owners.items():
             need(type(actor)is str and re.fullmatch(r'[A-Za-z0-9_.-]{1,128}',actor) is not None and type(source) is list
@@ -232,6 +299,12 @@ class Feedback:
             events=[]
             for seq,raw in rows[:limit]:
                 item={'sequence':seq,'payload':json.loads(raw)}
+                if self.execution_after_cursor is not None and seq>self.execution_after_cursor:
+                    ref=item['payload']['source_ref']
+                    source=c.execute('SELECT body FROM research_feedback_sources_v1 WHERE digest=? AND length(body)<=4100000',
+                                     (ref['sha256'],)).fetchone()
+                    need(source is not None,'feedback_execution_source_missing')
+                    item['payload']['round_execution']=round_execution(item['payload'],source[0])
                 if len(canonical(events+[item]))>40000:break
                 events.append(item)
             need(not rows or events,'feedback_page_byte_limit')
