@@ -182,7 +182,7 @@ class WarmHealth(WarmFixture):
         with self.assertRaises(ContractError):self.promotion()
         self.assertEqual(self.status(),'RUNNING')
     def test_one_parent_never_repeats_health_promotion_after_second_failure(self):
-        t=self.t;n=N.NativeSupervisor.__new__(N.NativeSupervisor)
+        t=self.t;n=N.NativeSupervisor.__new__(N.NativeSupervisor);n.limits=F.native_limits()
         n.consumer=types.SimpleNamespace(directory=t.base,db=t.db,_authoritative=lambda r:t.record,
           connect=lambda:sqlite3.connect(t.db,factory=_ClosingConnection))
         n._inspect=Mock(return_value={'ActiveState':'active'});n._verify_unit=Mock();n.plan=Mock(return_value={})
@@ -201,7 +201,7 @@ class WarmHealth(WarmFixture):
         self.assertEqual(json.loads((t.control/'native_supervisor_fault.json').read_bytes())['reason'],'native_warm_health_attempt_already_used')
 
     def test_missing_child_never_calls_start_or_cold_preflight(self):
-        t=self.t;n=N.NativeSupervisor.__new__(N.NativeSupervisor)
+        t=self.t;n=N.NativeSupervisor.__new__(N.NativeSupervisor);n.limits=F.native_limits()
         n.consumer=types.SimpleNamespace(directory=t.base,db=t.db,_authoritative=lambda r:t.record,
           connect=lambda:sqlite3.connect(t.db,factory=_ClosingConnection))
         n._inspect=Mock(return_value=None);n.start_or_resume=Mock(side_effect=AssertionError('NO_START'))
