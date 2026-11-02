@@ -1,6 +1,6 @@
 """Original Core interfaces with inert input/runner fixtures; no FT/network/production."""
 from pathlib import Path
-import ast,copy,importlib.util,json,os,sys,unittest
+import ast,copy,hashlib,importlib.util,json,os,subprocess,sys,tempfile,unittest
 from datetime import datetime,timezone
 from unittest.mock import patch
 HERE=Path(__file__).resolve().parents[1]
@@ -198,11 +198,120 @@ class Bridge(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'native_BO2_progress_inspect'):
             L._native_bo2_preheat(self.root,self.version,sys.executable)
 
+    def real_capacity_fixture(self):
+        # Real reader and budget; these public fixture limits do not change a
+        # production policy or represent executed/economically valid research.
+        S.atomic(self.root/'freeze/result_delivery.json',{'capacity':{
+            'schema_version':1,'results':8192,'transports':16384,'logical_bytes':16000000,
+            'full_retained_bytes':256000000,'physical_bytes':1024000000,
+            'write_reserve_bytes':64000000,'backup_paths':[]}})
+        self.assertIsNot(D._capacity(self.root),None)
+        D._budget(self.root,D._capacity(self.root),add_results=1)
+    def test_plan_written_before_progress_save_recovers_same_attempt1(self):
+        self.real_capacity_fixture();save=S.save_state;hit=[]
+        def fail(root,state):
+            if state.get('native_test',{}).get('bo2_preheat',{}).get('state')=='DECLARED'and not hit:
+                hit.append(1);raise OSError('INERT_AFTER_PLAN_BEFORE_PROGRESS')
+            return save(root,state)
+        with S.lock(self.root/'state/.core-loop.lock',wait=False),patch.object(L,'_local_runtime',return_value=(R,None)):
+            with patch.object(S,'save_state',side_effect=fail),patch.object(I,'child',side_effect=AssertionError('no child before progress')):
+                with self.assertRaisesRegex(OSError,'INERT_AFTER_PLAN_BEFORE_PROGRESS'):
+                    L._native_bo2_preheat(self.root,self.version,sys.executable)
+            self.assertNotIn('bo2_preheat',S.state_locked(self.root)['native_test'])
+            plan=R.prepare_bo2_preheat(self.root,self.version)
+            path=self.root/'state/input_download'/(plan['execution_id']+'.plan.json');raw=path.read_bytes()
+            with patch.object(I,'child',side_effect=self.download):
+                self.assertEqual(L.native_iteration(self.root,python=sys.executable,run=self.finish),'PROGRESS')
+        self.assertEqual(path.read_bytes(),raw);self.assertEqual(len(self.downloads),1);self.assertEqual(len(self.runs),1)
+        self.assertEqual(len(S.jobs(self.root)),len(self.before_jobs)+1);self.preserved()
+    def test_plan_written_before_progress_save_recovers_same_attempt2(self):
+        self.real_capacity_fixture();clock=I.day('20261102').timestamp();save=S.save_state;hit=[]
+        with S.lock(self.root/'state/.core-loop.lock',wait=False),patch.object(L,'_local_runtime',return_value=(R,None)):
+            with patch.object(I,'child',side_effect=lambda r,p,py:self.download(r,p,py,code=1)),patch.object(L.time,'time',return_value=clock):
+                self.assertEqual(L._native_bo2_preheat(self.root,self.version,sys.executable)['state'],'WAIT_NATIVE_BO2_RETRY')
+            def fail(root,state):
+                progress=state.get('native_test',{}).get('bo2_preheat',{})
+                if progress.get('state')=='DECLARED'and progress.get('attempt')==2 and not hit:
+                    hit.append(1);raise OSError('INERT_ATTEMPT2_PLAN_BEFORE_PROGRESS')
+                return save(root,state)
+            with patch.object(S,'save_state',side_effect=fail),patch.object(L.time,'time',return_value=clock+1000),patch.object(I,'child',side_effect=AssertionError('no child before declaration')):
+                with self.assertRaisesRegex(OSError,'INERT_ATTEMPT2_PLAN_BEFORE_PROGRESS'):
+                    L._native_bo2_preheat(self.root,self.version,sys.executable)
+            progress=S.state_locked(self.root)['native_test']['bo2_preheat']
+            self.assertEqual((progress['state'],progress['attempt']),('FAILED',1))
+            plan=R.prepare_bo2_preheat(self.root,self.version,2)
+            path=self.root/'state/input_download'/(plan['execution_id']+'.plan.json');raw=path.read_bytes()
+            with patch.object(I,'child',side_effect=self.download),patch.object(L.time,'time',return_value=clock+1000):
+                self.assertEqual(L.native_iteration(self.root,python=sys.executable,run=self.finish),'PROGRESS')
+        self.assertEqual(path.read_bytes(),raw);self.assertEqual(len(self.downloads),2);self.assertEqual(len(self.runs),1)
+        self.assertEqual(S.state_locked(self.root)['native_test']['bo2_preheat']['attempt'],2)
+        self.assertEqual(len(S.jobs(self.root)),len(self.before_jobs)+1);self.preserved()
+    def test_registered_saved_before_reservation_intent_resumes_same_plan_once(self):
+        self.real_capacity_fixture();hit=[];returns=[];profiler=sys.getprofile()
+        def fail(root,runtime):
+            state=S.state_locked(root);progress=state['native_test']['bo2_preheat'];pointer=R.local_pointer(state)
+            self.assertEqual(progress['state'],'REGISTERED');self.assertNotIn('reservation_intent',pointer)
+            self.assertFalse(any(j.get('local_plan_id')==pointer['plan_id']for j in S.jobs(root)))
+            hit.append(pointer['plan_id']);raise OSError('INERT_REGISTERED_BEFORE_RESERVE_INTENT')
+        def profile(frame,event,arg):
+            if event=='return'and frame.f_code is R.preregister_fresh.__code__ and isinstance(arg,dict):
+                returns.append((frame.f_locals['input_version'],copy.deepcopy(arg)))
+        with S.lock(self.root/'state/.core-loop.lock',wait=False),patch.object(L,'_local_runtime',return_value=(R,None)),patch.object(I,'child',side_effect=self.download):
+            with patch.object(L,'_local_reserve',side_effect=fail):
+                with self.assertRaisesRegex(OSError,'INERT_REGISTERED_BEFORE_RESERVE_INTENT'):
+                    L.native_iteration(self.root,python=sys.executable,run=self.finish)
+            self.assertEqual(len(hit),1);self.assertEqual(len(S.jobs(self.root)),len(self.before_jobs))
+            sys.setprofile(profile)
+            try:self.assertEqual(L.native_iteration(self.root,python=sys.executable,run=self.finish),'PROGRESS')
+            finally:sys.setprofile(profiler)
+        self.assertEqual(returns[0][0],self.version);self.assertEqual(returns[0][1]['state'],'EXISTING_NATIVE_PLAN')
+        self.assertEqual(returns[0][1]['plan_id'],hit[0]);self.assertEqual(self.runs[0]['local_plan_id'],hit[0])
+        self.assertEqual(len(self.downloads),1);self.assertEqual(len(self.runs),1)
+        self.assertEqual(len(S.jobs(self.root)),len(self.before_jobs)+1);self.preserved()
+    def test_complete_preheat_return_contract_global_pause_is_only_unlisted_state(self):
+        plan=R.prepare_bo2_preheat(self.root,self.version)
+        control=S.control(self.root);control['pause_new']=True;S.atomic(self.root/'state/research_control.json',control)
+        with patch.object(I,'child',side_effect=AssertionError('no child under global pause')):
+            self.assertEqual(I.complete_native_preheat(self.root,plan,sys.executable),{'state':'PAUSED_NEW_INPUT'})
+            self.assertEqual(L._native_bo2_preheat(self.root,self.version,sys.executable),{'state':'WAIT_NATIVE_BO2_PAUSE','blocks_input':True})
+        node=next(n for n in ast.parse(Path(I.__file__).read_bytes()).body if isinstance(n,ast.FunctionDef)and n.name=='complete_native_preheat')
+        states=[]
+        for ret in(n for n in ast.walk(node)if isinstance(n,ast.Return)):
+            self.assertIsInstance(ret.value,ast.Dict,'new indirect return needs explicit contract review')
+            values=[v for k,v in zip(ret.value.keys,ret.value.values)if isinstance(k,ast.Constant)and k.value=='state']
+            self.assertEqual(len(values),1);self.assertIsInstance(values[0],ast.Constant)
+            self.assertIs(type(values[0].value),str);states.append(values[0].value)
+        self.assertEqual(set(states),{'PAUSED_NEW_INPUT','DOWNLOAD_RECONCILE_REQUIRED','DOWNLOAD_FAILED','PREHEAT_PUBLISHED_NOT_GLOBAL_CURRENT'})
+        self.assertEqual(self.downloads,[]);self.assertEqual(self.runs,[]);self.preserved()
+
 class Closure(unittest.TestCase):
-    def test_only_native_iteration_and_one_thin_bridge_change(self):
-        def funcs(p):return {n.name:ast.dump(n,include_attributes=False)for n in ast.parse(p.read_bytes()).body if isinstance(n,ast.FunctionDef)}
-        before=funcs(SOURCE/'core/producer/loop.py');after=funcs(HERE/'core/producer/loop.py')
+    BASE_COMMIT='a175f1af61f72df9aad073cc3fd9f011843eeea2'
+    BASE_SHA256='3241f3986e528ba9220eec6dedd0475f816e9003bc2ef88808feef0a5026f9db'
+    def check_closure(self,after_root):
+        # Baseline is the published pre-bridge Git object, never the current
+        # worktree or a SOURCE/HERE alias. A missing object is an error, no skip.
+        env=dict(os.environ,GIT_OPTIONAL_LOCKS='0',GIT_NO_REPLACE_OBJECTS='1',
+                 GIT_CONFIG_NOSYSTEM='1',GIT_CONFIG_GLOBAL=os.devnull)
+        raw=subprocess.check_output(['git','--no-replace-objects','-c','core.fsmonitor=false',
+            '-C',str(SOURCE),'show','--no-textconv',self.BASE_COMMIT+':core/producer/loop.py'],
+            stderr=subprocess.PIPE,timeout=60,env=env)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),self.BASE_SHA256,'fixed baseline source bytes')
+        # Parse both sides in this interpreter; no persisted/version-dependent
+        # AST digest can make a Python-version change look like source drift.
+        def funcs(data):return {n.name:ast.dump(n,include_attributes=False)for n in ast.parse(data).body if isinstance(n,ast.FunctionDef)}
+        before=funcs(raw);after=funcs((after_root/'core/producer/loop.py').read_bytes())
         self.assertEqual(set(after),set(before)|{'_native_bo2_preheat'})
         for name in before:
             if name!='native_iteration':self.assertEqual(before[name],after[name],name)
+    def test_only_native_iteration_and_one_thin_bridge_change(self):
+        self.check_closure(HERE)
+    def test_unrelated_function_mutation_is_rejected_against_fixed_git_baseline(self):
+        tree=ast.parse((HERE/'core/producer/loop.py').read_bytes())
+        function=next(n for n in tree.body if isinstance(n,ast.FunctionDef)and n.name=='_local_runtime')
+        function.body=ast.parse("raise RuntimeError('INERT_UNRELATED_FUNCTION_MUTATION')").body
+        with tempfile.TemporaryDirectory()as td:
+            root=Path(td);path=root/'core/producer/loop.py';path.parent.mkdir(parents=True)
+            path.write_text(ast.unparse(tree)+'\n')
+            with self.assertRaisesRegex(AssertionError,'_local_runtime'):
+                self.check_closure(root)
 if __name__=='__main__':unittest.main(verbosity=2)
