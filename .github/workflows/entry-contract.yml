@@ -15,8 +15,6 @@ on:
       - 'tools/validate_current_entry.py'
       - 'tools/r53_sop_authority.py'
       - 'tests/test_r53_sop_authority.py'
-      - 'tests/test_entry_contract.py'
-      - 'tests/test_r44_entry_contract.py'
       - 'tests/test_r53_entry_docs.py'
       - 'tests/test_r55_entry_docs.py'
       - 'tests/test_r53_status_projection.py'
@@ -56,13 +54,6 @@ jobs:
         run: |
           python3 --version
           python3 -I -B tools/validate_current_entry.py
-      - name: Historical R44 fixtures on archived bytes; not current acceptance
-        run: |
-          python3 -I -B tests/test_entry_contract.py -v
-          python3 -I -B tests/test_r44_entry_contract.py -v
-      # R53 entry strings require a matching old snapshot, not live R55 docs.
-      # Source is retained in Git, never relabelled as current acceptance.
-      # Retired authority API suites remain available manually, not prerequisites.
       - name: Current entry, status, pipeline and receipt contract
         run: |
           python3 -I -B tests/test_r55_entry_docs.py -v

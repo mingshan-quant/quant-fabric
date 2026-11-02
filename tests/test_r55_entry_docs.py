@@ -42,11 +42,11 @@ class CurrentEntry(unittest.TestCase):
         self.assertEqual(p.returncode,0,p.stderr+p.stdout)
         value=json.loads(p.stdout);self.assertFalse(value['business_or_consumer_adoption'])
         self.assertEqual(value['authority_phase'],'GIT_ROOT_SOP')
-    def test_execution_cap_and_version_history_not_current_prerequisite(self):
-        # Non-diagnostic 2x execution must not fit the documented round cap.
+    def test_money_off_single_writer_and_version_history_not_current_prerequisite(self):
         sop=(ROOT/'SOP.md').read_text()
         s25=next(line for line in sop.splitlines() if line.startswith('S25.'))
-        self.assertIn('本轮全部执行1倍/单笔名义<=50USDT',s25)
+        for clause in ('日亏5%或回撤20%停新开','继续管存量','仅一个明确账户订单写者','本轮真钱OFF'):
+            self.assertIn(clause,s25)
         self.assertNotIn('docs/VERSION_RELATIONSHIP.md',E.CURRENT_DOCS)
         version=self.root/'docs/VERSION_RELATIONSHIP.md'
         # History links still require a target, but not an authority/state check.
