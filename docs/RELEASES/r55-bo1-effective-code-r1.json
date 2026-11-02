@@ -1,0 +1,20 @@
+{
+  "state": "SOURCE_CANDIDATE_NOT_FIELD_ADOPTED",
+  "scope": "existing BO1 TEST run: fixed effective bootstrap and atomic client, original ledger and economic identity retained",
+  "LIVE": false,
+  "changed_modules": [
+    "executor/freqtrade_bootstrap.py",
+    "executor/freqtrade_native_supervisor.py",
+    "executor/native_recovery_v1.py",
+    "executor/native_child_code_adoption_v1.py"
+  ],
+  "dependency_release": "r55-hub-control-atomic-20261102-r1",
+  "dependency_scope": "28 byte-pinned previous release members; not a copy of current main",
+  "builder": "tools/r55_bo1_effective_build.py --base <verified previous fixed assets> --source-commit <actual integration commit> --out <new exclusive directory>",
+  "source_provenance": "changed members and construction code match integration commit; dependency bytes match previous manifest; custody records each origin",
+  "targeted_tests": ["tests/test_r55_bo1_effective_code.py", "tests/test_r55_native_boot_recovery.py"],
+  "targeted_tests_normal_and_optimized": "12 and 29 passed locally; CI separately required",
+  "field_requirements": "fresh flat/no open orders; fixed one-time deployment and known-failure recovery; actual process code/loaded proof and reconciliation readback",
+  "Claude_review": "owner-authorized TEST adoption before deferred review; no GO claimed",
+  "business_acceptance": false
+}
