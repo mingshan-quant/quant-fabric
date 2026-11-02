@@ -1,5 +1,6 @@
 """Current navigation counterexamples; no historical authority or business IO."""
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -77,6 +78,16 @@ class CurrentEntry(unittest.TestCase):
         self.assertTrue(any(x.startswith('entry_read:SOP.md') for x in self.issues()))
         p.unlink();target=self.root/'original.md';target.write_bytes(raw);p.symlink_to(target)
         self.assertTrue(any(x.startswith('entry_read:SOP.md') for x in self.issues()))
+    def test_owner_claude_sections_and_roles_byte_cap(self):
+        text=(self.root/'ROLES_SCOREBOARD.md').read_text()
+        for header,digest in (
+          ('代码审查Claude','62ddd38c94459994f29aed56ed49096b6a7c0949324af6876b5be0a9bfa59965'),
+          ('Claude·独立审计','7a75cabf6921afa1535e96aeae0715ecf9113d5d723638c103e52f8ba42b74a6')):
+            section=text.split('## '+header+'\n',1)[1].split('\n## ',1)[0].strip()
+            self.assertEqual(hashlib.sha256(section.encode()).hexdigest(),digest)
+        self.assertLessEqual(len(text.encode()),5000)
+        (self.root/'ROLES_SCOREBOARD.md').write_bytes(text.encode()+b' '*(5001-len(text.encode())))
+        self.assertTrue(any(x.startswith('entry_read:ROLES_SCOREBOARD.md') for x in self.issues()))
     def test_clause_and_agents_line_caps(self):
         p=self.root/'SOP.md';p.write_text(p.read_text()+'\n- '+('文'*151)+'\n')
         self.assertIn('sop_clause_length',self.issues())

@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 import unittest
 
@@ -27,6 +28,18 @@ MANAGEMENT = {"intake_feedback", "gpt_claude_review", "engineering_claim", "rele
 
 
 class PipelineProjection(unittest.TestCase):
+    def test_four_production_phases_use_existing_keys_and_management_is_in_roles(self):
+        visible=(ROOT/'PIPELINE.md').read_text().split('<!--',1)[0]
+        rows=[line for line in visible.splitlines() if re.match(r'[1-4]\. ',line)]
+        self.assertEqual([line.split('：',1)[0] for line in rows],
+          ['1. 假说与数据','2. 实验与评价','3. 发布/Hub执行对账','4. 反馈再决策'])
+        expected=[{'candidate_generation'},{'cost_verdict'},
+          {'package_signing','hub_intake','strategy_simulation','reconciliation_feedback'},
+          {'reconciliation_feedback','candidate_generation'}]
+        self.assertEqual([set(re.findall(r'`([a-z_]+)`',line)) for line in rows],expected)
+        self.assertIn('[管理职责](ROLES_SCOREBOARD.md)',visible)
+        self.assertNotIn('## 管理',visible)
+
     def test_thirteen_original_machine_records_and_five_metadata_columns_survive(self):
         raw, stations, _, _ = diagram.definition(ROOT / "PIPELINE.md")
         self.assertEqual(set(stations), PRODUCTION | MANAGEMENT)
@@ -111,7 +124,7 @@ class PipelineProjection(unittest.TestCase):
 
     def test_dropped_link_ambiguous_split_and_missing_metadata_fail(self):
         for before, after in (("p1>p2,", ""), ("cost_verdict/verdict", "cost_verdict/backtest"),
-                              ("| 去重/耗尽/触发/恢复 |", "| |")):
+                              ("| 去重/恢复 |", "| |")):
             with self.subTest(after=after), self.assertRaises(ValueError):
                 self.mutated(before, after)
 
