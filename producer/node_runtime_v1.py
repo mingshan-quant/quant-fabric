@@ -1,7 +1,7 @@
 """Explicit local unsigned profile; the default interface only prepares node plans.
 Local execution uses the original Loop lock/job and runner process receipt protocols.
 """
-from pathlib import Path,PureWindowsPath
+from pathlib import Path
 import argparse,hashlib,json,math,os,re,subprocess,sys
 FIELDS={'schema_version','node_id','platform','root','python','data_dir'}
 LOCAL_FIELDS=FIELDS|{'runtime_root','input_version'}
@@ -26,11 +26,10 @@ def load_node(path,*,require_paths=False):
   and set(value)==(FIELDS if value['schema_version']==1 else LOCAL_FIELDS),'node_schema')
  local=value['schema_version']==2
  if local:_need(value['platform']=='darwin'and type(value['input_version'])is str and re.fullmatch('[0-9a-f]{64}',value['input_version']),'local_node_frozen_input')
- _need(type(value['node_id'])is str and re.fullmatch('[a-z0-9][a-z0-9-]{1,63}',value['node_id'])and value['platform']in('windows','linux','darwin'),'node_identity_shape')
+ _need(type(value['node_id'])is str and re.fullmatch('[a-z0-9][a-z0-9-]{1,63}',value['node_id'])and value['platform']in('linux','darwin'),'node_identity_shape')
  for k in ('root','python','data_dir')+ (('runtime_root',)if local else()):
   x=value[k];_need(type(x)is str and 0<len(x)<=1024 and '\0'not in x,'node_path_type')
-  if value['platform']=='windows':_need(PureWindowsPath(x).is_absolute()and '..'not in PureWindowsPath(x).parts,'node_absolute_path')
-  else:_need(Path(x).is_absolute()and '..'not in Path(x).parts and '\\'not in x,'node_absolute_path')
+  _need(Path(x).is_absolute()and '..'not in Path(x).parts and '\\'not in x,'node_absolute_path')
  if require_paths:
   expected='windows'if os.name=='nt'else'darwin'if sys.platform=='darwin'else'linux'
   _need(value['platform']==expected,'node_platform_not_this_host')
@@ -49,8 +48,7 @@ def execution_plan(value):
   return {'execution':'NOT_STARTED','required_entry':'--start-local-once; explicit --preregister-local for pre-outcome registration',
    'host_staging_root':value['root'],'container_runtime_root':value['runtime_root'],'input_version':value['input_version'],
    'engine_profile':LOCAL_ENGINE,'scope':'SINGLE_LOCAL_UNSIGNED; NO_HUB_SIGN_UPLOAD_LIVE'}
- root=value['root'];sep='\\'if value['platform']=='windows'else'/'
- loop=root.rstrip('/\\')+sep+'producer'+sep+'loop.py'
+ root=value['root'];loop=root.rstrip('/')+'/producer/loop.py'
  return {'node_id':value['node_id'],'argv':[value['python'],'-B',loop,'--root',root,'--resident'],
   'environment':{'QF_THIN_ROOT':root,'QF_THIN_PYTHON':value['python']},'data_dir_required_in_frozen_config':value['data_dir'],
    'execution':'NOT_STARTED','pairing':'RESEARCH_01_REQUIRED','producer_id':'UNKNOWN','required_producer_id':'research-01','source_version':'FIXED_TAG_REQUIRED',

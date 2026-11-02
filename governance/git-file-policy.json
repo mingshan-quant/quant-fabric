@@ -47,15 +47,6 @@
     ".patch"
   ],
   "max_file_bytes": 262144,
-  "fixed_startup_types": {
-    "source": "R40 original producer startup takeover",
-    "consumer": "qfthin-research-loop",
-    "expires_at": "2026-11-07T00:00:00Z",
-    "files": {
-      "adapters/windows/runner/loop_once.cmd": 1024,
-      "adapters/windows/runner/run-loop-hidden.vbs": 1024
-    }
-  },
   "max_document_bytes": 32768,
   "max_changed_files": 80,
   "max_changed_bytes": 2097152,

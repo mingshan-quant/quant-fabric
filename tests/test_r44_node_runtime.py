@@ -20,8 +20,9 @@ class Node(unittest.TestCase):
    old=self.v[k];self.v[k]=x;self.put()
    with self.assertRaises(ValueError):N.load_node(self.p)
    self.v[k]=old
- def test_windows_paths_retained_not_coerced(self):
-  self.v.update(platform='windows',root='D:\\qf_thin',python='C:\\qf-ft9\\python.exe',data_dir='D:\\qf_thin\\data');self.put();p=N.execution_plan(N.load_node(self.p));self.assertEqual(p['argv'][2],'D:\\qf_thin\\producer\\loop.py')
+ def test_retired_windows_node_rejected_before_preparation(self):
+  self.v.update(platform='windows',root='D:\\qf_thin',python='C:\\qf-ft9\\python.exe',data_dir='D:\\qf_thin\\data');self.put()
+  with self.assertRaisesRegex(ValueError,'node_identity_shape'):N.load_node(self.p)
  def test_duplicate_and_over_limit_config_rejected(self):
   self.p.write_text('{"schema_version":1,"schema_version":1}')
   with self.assertRaisesRegex(ValueError,'duplicate_node_field'):N.load_node(self.p)

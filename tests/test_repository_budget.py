@@ -6,8 +6,6 @@ import subprocess
 import tempfile
 import unittest
 import copy
-from datetime import datetime, timezone
-from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("budget_under_test", ROOT / "tools/check_repository_budget.py")
@@ -54,28 +52,11 @@ class RepositoryBudget(unittest.TestCase):
         self.assertIn("non_regular_git_entry", self.codes(
             self.run_case({name: b"target"}, modes={name: "120000"})))
 
-    def test_two_exact_startup_templates_only_and_expiry(self):
-        stamp=datetime(2026,10,24,tzinfo=timezone.utc)
-        original=budget.startup_type_allowed
-        with patch.object(budget,'startup_type_allowed',side_effect=lambda n,p:original(n,p,stamp)):
-            for name in budget.FIXED_STARTUP_TYPES:
-                self.assertTrue(self.run_case({name:b'rem SYNTHETIC\n'})['ok'])
-                self.assertIn('file_byte_cap',self.codes(self.run_case({name:b'x'*1025})))
-            for name in ('producer/other.cmd','adapters/windows/runner/other.vbs',
-                         'adapters/windows/runner/LOOP_ONCE.cmd'):
-                self.assertIn('type_not_allowed',self.codes(self.run_case({name:b'SYNTHETIC'})))
-        for name in budget.FIXED_STARTUP_TYPES:
-            self.assertFalse(original(name,POLICY,datetime(2026,11,7,tzinfo=timezone.utc)))
-        changed=copy.deepcopy(POLICY);changed['fixed_startup_types']['files']['producer/other.cmd']=1024
-        with self.assertRaisesRegex(ValueError,'fixed_startup_type_boundary'):
-            budget.validate_policy(changed)
-
-    def test_startup_templates_still_reject_secrets_binary_and_symlinks(self):
-        name=next(iter(budget.FIXED_STARTUP_TYPES))
-        self.assertIn('bom_or_binary',self.codes(self.run_case({name:b'\0SYNTHETIC'})))
-        secret=('-----BEGIN '+'PRIVATE KEY-----').encode()
-        self.assertIn('possible_secret',self.codes(self.run_case({name:secret})))
-        self.assertIn('non_regular_git_entry',self.codes(self.run_case({name:b'target'},modes={name:'120000'})))
+    def test_retired_startup_templates_are_not_allowed_types(self):
+        for name in ('adapters/windows/runner/loop_once.cmd',
+                     'adapters/windows/runner/run-loop-hidden.vbs',
+                     'producer/other.cmd', 'adapters/windows/runner/LOOP_ONCE.cmd'):
+            self.assertIn('type_not_allowed',self.codes(self.run_case({name:b'SYNTHETIC'})))
 
     def test_owner_pipeline_definition_is_narrow_and_capped(self):
         self.assertTrue(self.run_case({"PIPELINE.md": b"# Stations\n"})["ok"])

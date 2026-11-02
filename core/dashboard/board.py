@@ -16,7 +16,7 @@ from datetime import datetime, timedelta, timezone
 from view_contract import (pipeline_definition, machine_rows, current_registration,
                            current_execution, apply_current, fresh as observed_fresh)
 
-ROOT = r"D:\qf_thin"
+ROOT = os.path.abspath(os.environ.get("QF_THIN_ROOT", os.path.join(os.path.dirname(__file__), "..")))
 DASH = os.path.join(ROOT, "dashboard")
 STATUS = os.path.join(DASH, "status.json")
 PAGE = os.path.join(DASH, "index.html")
@@ -243,7 +243,7 @@ def build():
         import psutil
         cpu = psutil.cpu_percent(interval=0.3)
         mem = psutil.virtual_memory()
-        dsk = psutil.disk_usage("D:\\")
+        dsk = psutil.disk_usage(ROOT)
         resources = {"local": {"cpu_pct": round(cpu, 1),
                                "mem_avail_pct": round(100 * mem.available / mem.total, 1),
                                "disk_free_gb": round(dsk.free / (1024 ** 3), 2),
