@@ -15,6 +15,7 @@ H = C.H
 NATIVE_OWNER_SHA256 = "710225a91d50aad765ed4163fff1a579c7a252765d1a43194d868de68e86224e"
 NATIVE_CA_SHA256 = "a2505b71aac3eaf562e59c25b208ea0df7927f83286ec6257d8852f096803c11"
 NATIVE_H9_PROFILE = "R55_NATIVE_H9_ETH_TEST_V1"
+NATIVE_H9_HISTORICAL_RUNNER_SHA256 = "96f17a6d10afb0da5b534dd6b162a40769b1e67098e4774b258fb5d9bbde0cf3"
 NATIVE_BASELINE = {"result_sha256": "b9d6164bf791a1a7ea19fec6f863d4ac502c5baa2edbbb78cff70ebf58f51c38",
                    "trial_prefix_sha256": "ba822d138f3c932fe4d3b65c559dc6b8031eea2697cbf6031ba6bec88ac4770f",
                    "trial_prefix_bytes": 653}
@@ -213,6 +214,11 @@ def local_context(root, input_version):
             or type(input_version) is not str or not H.HEX.fullmatch(input_version)):
         raise ValueError("local_single_input_required")
     context = I.resolve(root, {"input_version": input_version})
+    if context.get("research_configuration") is not None:
+        execution_config(context["config"], input_manifest=context["manifest"])
+        metadata = public_input_pin(root)
+        if metadata:context["public_market_metadata_sha256"] = metadata
+        return context
     cfg, rules = context["config"], context["rules"]
     identity = context["manifest"]["identity"]
     interval = identity.get("timerange", "")
@@ -517,7 +523,7 @@ def native_active_plan(root,state):
         return plan
     context = local_context(root,plan["binding"]["input_version"])
     from input_versions import NATIVE_PROFILE
-    if plan.get('identity',{}).get('version') == FRESH_VERSION:
+    if plan.get('identity',{}).get('version') in (FRESH_VERSION, C.NODE_RESEARCH_VERSION):
         return _read_fresh_plan(root,state,pointer,plan,context)
     identity = _local_identity(context)
     source = LOCAL_SOURCE.format(name="QFThinD24"+pointer["plan_id"][:16])
@@ -599,10 +605,21 @@ def _native_h9_basis(root,arm='trend_none'):
     return identity,copy.deepcopy(cfg),copy.deepcopy(rules)
 
 
-def _native_h9_plan(root,context):
+def _native_h9_plan(root,context,*,new_execution=False):
     arm=context.get('native_h9_arm','trend_none');fields=_native_h9_arm_fields(arm)
     source=_native_h9_strategy(arm)
     import research_item as Core
+    current_runner=S.file_hash(Path(Core.__file__))
+    frozen=context.get('manifest',{}).get('native_h9_plan')
+    if type(new_execution)is not bool or new_execution and frozen is not None:
+        raise ValueError('native_h9_existing_plan_not_new_execution')
+    runner_pin=current_runner if new_execution or arm!='trend_none' else NATIVE_H9_HISTORICAL_RUNNER_SHA256
+    if frozen is not None:
+        ref=frozen.get('budget',{}).get('source_ref',{})
+        if (type(ref)is not dict or ref.get('sha256')not in {NATIVE_H9_HISTORICAL_RUNNER_SHA256,current_runner}
+                or ref!={'git_path':'core/runner/research_item.py','sha256':ref['sha256'],'folds_count':len(H.folds())}):
+            raise ValueError('native_h9_frozen_runner_source_ref')
+        runner_pin=ref['sha256']
     identity={'native_profile':NATIVE_H9_PROFILE,'pair':'ETH/USDT:USDT','timeframe':'1h',
         'timerange':H.IS_RANGE,'preheat_hours':240,'folds':H.folds(),'engine':'2026.10',
         'engine_manifest_digest':ENGINE_IMAGE.split('@',1)[1],
@@ -622,7 +639,7 @@ def _native_h9_plan(root,context):
         'historical_dedup':'UNKNOWN','global_total_trials':'UNKNOWN_NOT_RESET','declared_before_execution':True,
         'budget':{'per_stage':{'wall_seconds':300,'cpu_seconds':400},'max_stages':9,
             'aggregate_wall_seconds':2700,'aggregate_cpu_budget_charge':3600,
-            'source_ref':{'git_path':'core/runner/research_item.py','sha256':S.file_hash(Path(Core.__file__)),
+            'source_ref':{'git_path':'core/runner/research_item.py','sha256':runner_pin,
                           'folds_count':len(H.folds())}}}
 
 
@@ -675,6 +692,11 @@ def freeze_native_h9(root,stage_relative='state/native_h9_staging/r1',*,arm='tre
     require_mode(root);native_policy(root)
     if stage_relative!='state/native_h9_staging/r1':raise ValueError('native_h9_fixed_staging_path')
     identity,cfg,rules=_native_h9_basis(root,arm);version=S.digest(identity)
+    existing=C._safe(root,'freeze/native_h9_inputs/'+version+'/MANIFEST.json')
+    if existing.exists():
+        context=native_h9_context(root,version);plan=context['native_h9_plan']
+        return {'state':'H9_INPUT_FROZEN_INACTIVE','native_h9_version':version,
+            'plan_id':plan['plan_id'],'manifest':context['frozen_h9_manifest_ref'],'reserved':False}
     stage=C._safe(root,stage_relative)
     for name,pin in (('DECLARATION.json',NATIVE_H9_DECLARATION_SHA256),
                      ('INPUT_RECEIPT.json',NATIVE_H9_INPUT_RECEIPT_SHA256)):
@@ -700,7 +722,7 @@ def freeze_native_h9(root,stage_relative='state/native_h9_staging/r1',*,arm='tre
         path=C._safe(root,relative)
         if path.exists()and path.read_bytes()!=raw:raise ValueError('native_h9_unbound_freeze_changed')
     for relative,raw in payload.items():S.exclusive(C._safe(root,relative),raw)
-    plan=_native_h9_plan(root,context)
+    plan=_native_h9_plan(root,context,new_execution=True)
     payload={base+'strategy.py':plan['strategy_source'].encode(),
         base+'DECLARATION.json':C._safe(root,stage_relative+'/DECLARATION.json').read_bytes(),
         base+'INPUT_RECEIPT.json':C._safe(root,stage_relative+'/INPUT_RECEIPT.json').read_bytes(),
@@ -804,6 +826,14 @@ def _fresh_input(context):
     economic={k:common[k]for k in ('execution_config','timerange','data_sha256','engine','engine_manifest_digest')}
     if common.get('public_market_metadata_sha256'):
         economic['public_market_metadata_sha256']=common['public_market_metadata_sha256']
+    if context.get('research_configuration') is not None:
+        configuration=context['research_configuration']
+        return economic, {'costs':context['rules']['costs'],'evaluation':context['rules']['keep_rules'],
+            'criteria':configuration['criteria'],'folds':C.research_folds(configuration),
+            'budget':{'single_job':True,'stages_per_candidate':2+len(C.research_folds(configuration)),
+                      'per_stage_wall_seconds':300,'per_stage_artifacts_bytes':32000000},
+            'preheat_hours':configuration['preheat_hours'],'reserved_intervals':configuration['reserved_intervals'],
+            'formal_qualification':'NOT_EVALUATED','funding_evidence':'FROZEN_RAW_NOT_ECONOMIC_QUALIFICATION'}
     return economic, {'costs':context['rules']['costs'],'evaluation':context['rules']['keep_rules'],
         'holdout':'NOT_DECLARED','formal_qualification':'NOT_EVALUATED','funding_evidence':'UNKNOWN'}
 
@@ -841,6 +871,8 @@ def _fresh_history(root):
 
 
 def _fresh_catalogue(root,context):
+    if context.get('research_configuration') is not None:
+        return dict(C.research_catalogue(root,context), binding=_local_binding(context))
     sources=_fresh_sources(root)
     specs,_,_=S.catalogue(root)
     unique={}
@@ -950,13 +982,20 @@ def prepare_bo2_preheat(root,input_version,attempt=1):
 
 
 def _fresh_candidate(root,context,catalogue,member,state,index):
+    configured=context.get('research_configuration') is not None
+    if configured:context=C.research_pair(context,member['pair'])
     economic,evaluation=_fresh_input(context)
     identity={'version':FRESH_VERSION,'catalogue_id':catalogue['catalogue_id'],'member_id':member['member_id'],
               'mechanism_semantic_sha256':member['mechanism_semantic_sha256'],'execution_config':economic['execution_config'],
               'timerange':economic['timerange'],'data_sha256':economic['data_sha256'],'engine':economic['engine'],
               'engine_manifest_digest':economic['engine_manifest_digest'],'rule':evaluation}
     if context.get('public_market_metadata_sha256'):identity['public_market_metadata_sha256']=context['public_market_metadata_sha256']
-    plan_id=S.digest(identity);param='N16'+plan_id[:16];source=S.render(member['row'],param)
+    if configured:
+        identity.update(version=C.NODE_RESEARCH_VERSION,pair=member['pair'])
+        identity.pop('catalogue_id');identity.pop('member_id')
+    plan_id=S.digest(identity);param=('NR'if configured else'N16')+plan_id[:16]
+    source=(C.research_strategy(member['row'],param,context['research_configuration'])
+            if configured else S.render(member['row'],param))
     source_sha=S.digest(source.encode());binding=_local_binding(context)
     candidate_hash=S.digest({'local_plan_id':plan_id,'input_binding':binding,'strategy_sha256':source_sha,
                             'timerange':identity['timerange'],'stage':'LOCAL_DEV_L1'})
@@ -978,6 +1017,10 @@ def _fresh_candidate(root,context,catalogue,member,state,index):
           'first_discovery_countable':False,'historical_dedup':'RETEST'if matches else'UNKNOWN',
           'history_queries':queries,'history_matches':matches,'history_seed_sha256':FRESH_HISTORY_PINS['HISTORY_SEED.json']['sha256'],
           'independent_supply_not_feedback_application':True}
+    if configured:
+        plan['research_configuration']=context['manifest']['identity']['research_configuration']
+        plan['research_question_sha256']=S.digest(dict(economic, pair=member['pair'],
+            mechanism_semantic_sha256=member['mechanism_semantic_sha256']))
     return plan
 
 
@@ -1018,9 +1061,9 @@ def _fresh_trial_bindings(root,state):
 
 def preregister_fresh(root,input_version):
     """Freeze original16 and select at most one untried eligible native plan."""
-    from input_versions import NATIVE_PROFILE
+    from input_versions import native_plan
     root=Path(root);bootstrap_native(root);context=local_context(root,input_version)
-    if context['manifest']['identity'].get('native_profile')!=NATIVE_PROFILE:
+    if not native_plan(context['manifest']):
         return {'state':'WAIT_NATIVE_FRESH_INPUT','reserved':False}
     catalogue=_fresh_catalogue(root,context);index=_fresh_history(root)
     relative='freeze/native_catalogues/'+catalogue['catalogue_id']+'.json'
@@ -1046,10 +1089,12 @@ def preregister_fresh(root,input_version):
         waits=[{'legacy_param_id':m['legacy_param_id'],'reason':m['reason'],'missing_hours':m['missing_hours']}
                for m in catalogue['identity']['members']if not m['eligible']];known=[]
         seen={j.get('local_plan_id')for j in state['supply']['jobs']}
+        questions={j.get('research_question_sha256') for j in state['supply']['jobs'] if j.get('research_question_sha256')}
         for member in catalogue['identity']['members']:
             if not member['eligible']:continue
             plan=_fresh_candidate(root,context,catalogue,member,state,index)
             if plan['plan_id']in seen:continue
+            if plan.get('research_question_sha256')in questions:continue
             local_matches=[{k:j.get(k)for k in ('item','candidate_hash','param_id','stage','timerange',
                 'result_sha256','status')}for j in state['supply']['jobs']
                 if any(j.get('candidate_hash')==q[0] and type(j.get('data_sha256'))is dict
@@ -1168,12 +1213,16 @@ def loaded_execution(root, runner, *, native_h9=False):
         "producer/throughput.py":T,"producer/semantic_ast_v1.py":Semantic,"producer/public_market_proxy_v1.py":Public}
     modules["runner/research_item.py"] = runner
     active=local_pointer(S.state_locked(root)) if native_mode() else None
-    h9=native_h9 or type(active)is dict and S.load(C._safe(root,active.get('manifest','invalid'))).get('native_profile')==NATIVE_H9_PROFILE
+    active_plan=S.load(C._safe(root,active.get('manifest','invalid'))) if type(active)is dict else {}
+    h9=native_h9 or active_plan.get('native_profile')==NATIVE_H9_PROFILE
+    configured=active_plan.get('identity',{}).get('version')==C.NODE_RESEARCH_VERSION
     extra=[]
-    if h9:
-        for relative,name in (('producer/node_runtime_v1.py','node_runtime_v1'),
+    if h9 or configured:
+        entries=(('producer/node_runtime_v1.py','node_runtime_v1'),)
+        if h9:entries+=(
                               ('producer/analysis_gate_v1.py','analysis_gate_v1'),
-                              ('producer/history_runtime.py','history_runtime')):
+                              ('producer/history_runtime.py','history_runtime'))
+        for relative,name in entries:
             modules[relative]=importlib.import_module(name)
         main=sys.modules.get('__main__')
         if main is not None and Path(getattr(main,'__file__','')).resolve()==C._safe(root,'producer/node_runtime_v1.py'):
@@ -1200,7 +1249,7 @@ def loaded_execution(root, runner, *, native_h9=False):
             if relative == "producer/closed_jobs_v1.py":
                 if module.__name__ not in {"closed_jobs_v1","producer.closed_jobs_v1"}:raise ValueError("local_store_module_name")
                 name = module.__name__  # exact object returned by the original S loader
-            if h9 and relative in {'producer/node_runtime_v1.py','producer/analysis_gate_v1.py','producer/history_runtime.py'}:
+            if (h9 or configured) and relative in {'producer/node_runtime_v1.py','producer/analysis_gate_v1.py','producer/history_runtime.py'}:
                 name={'producer/node_runtime_v1.py':'node_runtime_v1',
                       'producer/analysis_gate_v1.py':'analysis_gate_v1','producer/history_runtime.py':'history_runtime'}[relative]
                 if module is sys.modules.get('__main__') and relative=='producer/node_runtime_v1.py':name='__main__'
@@ -1341,19 +1390,35 @@ def local_job_fields(root):
     return _local_fields(root,S.state_locked(root))
 
 
-def _local_fields(root,state):
+def frozen_job_plan(root,state,job):
+    """Read a terminal configured result by its original plan, without moving it."""
+    if not native_mode() or job.get('research_pair') is None or job.get('status')not in('LOCAL_RESULT_READY','FAILED','PACKAGED'):
+        return local_plan(root,state)
+    plan_id=job.get('local_plan_id','')
+    if not H.HEX.fullmatch(str(plan_id)):raise ValueError('research_terminal_plan_identity')
+    relative='freeze/native_plans/'+plan_id+'.json';path=C._safe(root,relative)
+    view=dict(state,native_test=dict(state['native_test'],active_plan={
+        'plan_id':plan_id,'manifest':relative,'manifest_sha256':S.file_hash(path)}))
+    return native_active_plan(root,view)
+
+
+def _local_fields(root,state,*,plan=None):
     if state["supply"].get("pending_batch") is not None:
         raise ValueError("local_legacy_pending_intent_requires_reconciliation")
-    plan = local_plan(root,state)
+    plan = local_plan(root,state) if plan is None else plan
     if plan is None:raise ValueError("local_predeclared_plan_required")
     expected = {"local_plan_id":plan["plan_id"],"continuing_plan_id":plan["plan_id"],
         "research_purpose":"DEVELOPMENT_ONLY","first_discovery_countable":False,"historical_dedup":"UNKNOWN",
-        "input_version":plan["binding"]["input_version"],"param_id":(plan["param_id"] if plan["identity"].get("version")==FRESH_VERSION else "D24"+plan["plan_id"][:16]),
+        "input_version":plan["binding"]["input_version"],"param_id":(plan["param_id"] if plan["identity"].get("version")in(FRESH_VERSION,C.NODE_RESEARCH_VERSION) else "D24"+plan["plan_id"][:16]),
         "stage":"LOCAL_DEV_L1","timerange":plan["identity"]["timerange"],
         "strategy_sha256":plan["strategy_sha256"],"config_sha256":plan["binding"]["config_sha256"],
         "evaluation_sha256":plan["binding"]["evaluation_sha256"],"data_sha256":plan["identity"]["data_sha256"]}
     expected["candidate_hash"] = S.digest({"local_plan_id":plan["plan_id"],"input_binding":plan["binding"],
         "strategy_sha256":plan["strategy_sha256"],"timerange":expected["timerange"],"stage":expected["stage"]})
+    if plan['identity'].get('version')==C.NODE_RESEARCH_VERSION:
+        expected.update(research_pair=plan['identity']['pair'],research_config_sha256=plan['research_configuration']['sha256'],
+            research_question_sha256=plan['research_question_sha256'],
+            research_folds=plan['identity']['rule']['folds'],research_criteria=plan['identity']['rule']['criteria'])
     if plan.get('native_profile')==NATIVE_H9_PROFILE:
         expected.update(param_id=plan['param_id'],stage='LOCAL_DEV_H9',native_h9_version=plan['native_h9_version'])
         expected['candidate_hash']=S.digest({'local_plan_id':plan['plan_id'],'input_binding':plan['binding'],
@@ -1404,6 +1469,7 @@ def runner_context(root, job, runner, *, reservation_only=False):
     if S.file_hash(source) != plan["strategy_sha256"] or source.read_text() != plan["strategy_source"]:
         raise ValueError("local_runner_strategy_changed")
     context = native_h9_context(root,job['native_h9_version']) if h9 else local_context(root,plan["binding"]["input_version"])
+    if job.get('research_pair') is not None:context=C.research_pair(context,job['research_pair'])
     metadata = public_input_pin(root)
     if metadata is None or plan["identity"].get("public_market_metadata_sha256") != metadata:
         raise ValueError("local_frozen_public_metadata_required")

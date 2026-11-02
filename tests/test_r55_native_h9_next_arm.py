@@ -56,6 +56,17 @@ class FrozenLegacyCompatibility(unittest.TestCase):
         self.assertEqual(R._native_h9_strategy('trend_none').encode(),raw['strategy.py'])
         self.assertEqual(manifest['identity'],identity)
         self.assertEqual(S.canonical(dict(manifest,native_h9_plan=plan))+b'\n',raw['MANIFEST.json'])
+        # Reading an original remains a read even after the installed runner
+        # changes. Its historical source ref is not new execution authority.
+        context['manifest']=manifest
+        with patch.object(R,'public_input_pin',return_value=old['identity']['public_market_metadata_sha256']), \
+             patch.object(S,'file_hash',side_effect=lambda p:S.digest(raw['config.json'])if Path(p)==cfg_path else actual_hash(p)):
+            self.assertEqual(S.canonical(R._native_h9_plan(Path('/qf/runtime'),context)),S.canonical(old))
+            with self.assertRaisesRegex(ValueError,'existing_plan_not_new_execution'):
+                R._native_h9_plan(Path('/qf/runtime'),context,new_execution=True)
+            changed=copy.deepcopy(context);changed['manifest']['native_h9_plan']['budget']['source_ref']['sha256']='f'*64
+            with self.assertRaisesRegex(ValueError,'frozen_runner_source_ref'):
+                R._native_h9_plan(Path('/qf/runtime'),changed)
 
 
 class NextArmPlan(unittest.TestCase):
@@ -70,6 +81,13 @@ class NextArmPlan(unittest.TestCase):
         before=copy.deepcopy(S.state_locked(self.root));new=R.freeze_native_h9(self.root,arm='breakout_none')
         self.assertEqual(S.state_locked(self.root),before);self.assertNotEqual(new['native_h9_version'],old_version)
         context=R.native_h9_context(self.root,new['native_h9_version']);plan=context['native_h9_plan']
+        self.assertEqual(plan['budget']['source_ref']['sha256'],S.file_hash(Path(Core.__file__)))
+        actual_plan=R._native_h9_plan
+        def read_only(root,context,**kwargs):
+            self.assertFalse(kwargs.get('new_execution',False),'existing version was rebound to new execution')
+            return actual_plan(root,context,**kwargs)
+        with patch.object(R,'_native_h9_plan',side_effect=read_only):
+            self.assertEqual(R.freeze_native_h9(self.root,arm='breakout_none'),new)
         self.assertEqual(plan['param_id'],'BO1');self.assertNotEqual(plan['plan_id'],old['plan_id'])
         fields={'native_h9_arm':'breakout_none','analysis_config_policy':'FT10_DIAGNOSTIC_NO_AVAILABLE_CAPITAL_V1','param_id':'BO1','strategy_class':'QFThinBO1'}
         for k,v in fields.items():

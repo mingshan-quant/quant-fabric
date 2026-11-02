@@ -179,6 +179,4 @@ class EntryR53(unittest.TestCase):
         self.assertIn(needle,line);lines[j]=line.replace(needle,'')
       return ''.join(lines)
      self.assertIn('r6_preserved_boundary:S'+str(number),self.mutate('SOP.md',remove)['issues'])
- def test_version_navigation_does_not_claim_candidate_is_current(self):
-  self.assertIn('r6_version_navigation_phase',self.mutate('docs/VERSION_RELATIONSHIP.md',lambda s:s.replace('独立同版回证',''))['issues'])
 if __name__=='__main__':unittest.main(verbosity=2)

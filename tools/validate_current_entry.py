@@ -297,7 +297,7 @@ def validate_legacy(root,check_record=True):
 # Current navigation is independent of historical authority/cutover APIs.
 CURRENT_DOCS=('AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','README.md',
  'PIPELINE.md','docs/ENGINEERING_CORE.md','docs/CURRENT_STATE.md','docs/HISTORY.md')
-CURRENT_CAPS=dict(CAPS,**{'SOP.md':10000,'ROLES_SCOREBOARD.md':12000,'README.md':8192})
+CURRENT_CAPS=dict(CAPS,**{'SOP.md':10000,'ROLES_SCOREBOARD.md':5000,'README.md':8192})
 LEDGER='/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json'
 
 def pin_index(pins):
@@ -329,7 +329,7 @@ def validate(root,check_record=True):
         issues.append('role_routing')
     if any(roles.count(x)!=1 for x in ('## 代码审查Claude\n','## Claude·独立审计\n')):
         issues.append('role_sections')
-    if '只读本机冻结的Git' not in roles or '不当Main' not in roles:
+    if '只读冻结的Git副本' not in roles or '不当Main' not in roles:
         issues.append('role_routing')
     if len(texts.get('CLAUDE.md','').splitlines())!=1 or 'ROLES_SCOREBOARD.md#代码审查claude' not in texts.get('CLAUDE.md',''):
         issues.append('claude_navigation')

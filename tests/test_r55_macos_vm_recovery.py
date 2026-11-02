@@ -16,6 +16,19 @@ H=importlib.util.module_from_spec(spec);spec.loader.exec_module(H)
 
 
 class Recovery(unittest.TestCase):
+ def test_frozen_research_config_is_in_the_existing_public_probe(self):
+  root,c,v=self.fixture()
+  c['config_dependency']['volume']='qf-r55-node-research-9b6fd9ce-r1'
+  c['research_configuration']={'filename':'node_research.json','bytes':2092,'sha256':'9b6fd9cef1185d5687ddfceae6a66d8a62a02a3ab8067af52ed6153eb22aefdb'}
+  dependency,probe=H.configuration_probe(c)
+  self.assertEqual(dependency,c['config_dependency'])
+  self.assertIn('node_research.json',probe)
+  self.assertIn(c['research_configuration']['sha256'],probe)
+  self.assertNotIn('host_key_path',probe)
+  for key,value in [('filename','../other.json'),('bytes',0),('sha256','invalid')]:
+   changed=dict(c,research_configuration=dict(c['research_configuration'],**{key:value}))
+   with self.subTest(key=key),self.assertRaisesRegex(ValueError,'fixed_research_configuration'):H.configuration_probe(changed)
+
  def fixture(self,failures=0):
   temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);root=Path(temp.name)
   (root/'profile').write_bytes(b'inert-profile');(root/'disk').write_bytes(b'inert-existing-disk')

@@ -223,7 +223,7 @@ class MiniTransport(unittest.TestCase):
         import input_versions as I
         from producer import runtime_context_v1 as R
         state={'input_version_current':'f'*64,'native_test':{'fresh_waits':[]}}
-        with patch.object(S,'jobs',return_value=[]),patch.object(S,'state_locked',return_value=state),patch.object(S,'control',return_value={'pause_new':False}),patch.object(R,'native_policy'),patch.object(R,'local_pointer',return_value=None),patch.object(R,'preregister_fresh',return_value={'state':'WAIT_NATIVE_FRESH_EXHAUSTED'}),patch.object(D,'_budget'),patch.object(I,'advance',return_value={'ready':False,'reason':'WAIT_TWO_UNUSED_CLOSED_UTC_DAYS'})as advance,patch.object(R,'preregister_native',side_effect=AssertionError('same c575 D24 must not reopen')),patch.object(L,'_local_reserve',side_effect=AssertionError('no eligible new plan')):
+        with patch.object(S,'jobs',return_value=[]),patch.object(S,'state_locked',return_value=state),patch.object(S,'control',return_value={'pause_new':False}),patch.object(R,'native_policy'),patch.object(R,'local_pointer',return_value=None),patch.object(R,'local_context',return_value={}),patch.object(R,'preregister_fresh',return_value={'state':'WAIT_NATIVE_FRESH_EXHAUSTED'}),patch.object(D,'_budget'),patch.object(I,'advance',return_value={'ready':False,'reason':'WAIT_TWO_UNUSED_CLOSED_UTC_DAYS'})as advance,patch.object(R,'preregister_native',side_effect=AssertionError('same c575 D24 must not reopen')),patch.object(L,'_local_reserve',side_effect=AssertionError('no eligible new plan')):
             self.assertEqual(L.native_iteration(self.root),'WAIT_NATIVE_FRESH_EXHAUSTED')
         advance.assert_called_once()
 

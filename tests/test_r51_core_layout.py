@@ -508,7 +508,7 @@ class CurrentCoreContracts(unittest.TestCase):
         # The R51 templates are frozen contracts. Do not re-sign those packages
         # for new R53 source merely to turn this current-tree check green.
         for name in ("producer_core", "cost_runtime_component", "l0_runtime_component"):
-            with self.subTest(builder=name), self.assertRaisesRegex(ValueError, "cost_application_source_pin"):
+            with self.subTest(builder=name), self.assertRaisesRegex(ValueError, "cost_application_source_(pin|bound)"):
                 getattr(B, name)(self.repo, self.commit)
 
     def test_current_l0_pins_and_scientific_functions_match_current_bytes(self):

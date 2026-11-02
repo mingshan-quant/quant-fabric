@@ -39,7 +39,13 @@ def native_plan(plan):
     profile = plan["identity"].get("native_profile")
     if profile is None:
         return False
-    if S.canonical(profile) != S.canonical(NATIVE_PROFILE):
+    configured = plan["identity"].get("research_configuration")
+    expected = NATIVE_PROFILE
+    if configured is not None:
+        import continuing_plan as C
+        configuration = C.research_configuration(configured["value"])
+        expected = dict(NATIVE_PROFILE, pairs=configuration["pairs"])
+    if S.canonical(profile) != S.canonical(expected):
         raise ValueError("native_input_profile")
     return True
 
@@ -69,6 +75,10 @@ def native_preheat(plan):
 
 
 def preheat_days(plan):
+    if plan["identity"].get("research_configuration") is not None:
+        import continuing_plan as C
+        configuration = C.research_configuration(plan["identity"]["research_configuration"]["value"])
+        return configuration["preheat_hours"] // 24
     if native_preheat(plan):
         return 3
     if type(plan["identity"].get("preheat_days", 2)) is not int or plan["identity"].get("preheat_days", 2) != 2:
@@ -165,6 +175,10 @@ def version_path(root, version, *, native=False):
 
 
 def input_names(plan):
+    if plan.get("identity", {}).get("research_configuration") is not None:
+        configuration = plan["identity"]["research_configuration"]["value"]
+        return tuple(pair.replace("/", "_").replace(":", "_")+"-1h-"+kind+".json"
+                     for pair in configuration["pairs"] for kind in KINDS)
     return S.DATA_NAMES if native_plan(plan) else NAMES
 
 
@@ -265,9 +279,15 @@ def resolve(root, job=None):
         if (S.canonical(cfg_without_path) != S.canonical(old_cfg)
                 or (base/"rules.json").read_bytes() != (old["config_path"].parent/"rules.json").read_bytes()):
             raise ValueError("native_preheat_economic_config_changed")
-    return {"config_path": config, "config": cfg, "rules": rules,
-            "data_sha256": {n: manifest["identity"]["files"][n]["sha256"] for n in S.DATA_NAMES},
+    result = {"config_path": config, "config": cfg, "rules": rules,
+            "data_sha256": {n: manifest["identity"]["files"][n]["sha256"] for n in
+                (input_names(manifest) if manifest["identity"].get("research_configuration") is not None else S.DATA_NAMES)},
             "input_version": version, "manifest": manifest}
+    if manifest["identity"].get("research_configuration") is not None:
+        import continuing_plan as C
+        result = C.research_context(root, result)
+        if (job or {}).get("research_pair") is not None:result = C.research_pair(result, job["research_pair"])
+    return result
 
 
 def _context_bytes(root, relative, maximum):
@@ -376,6 +396,26 @@ def make_native_plan(root, at=None, attempt=1):
     old = current(root)
     if old is None:
         raise ValueError("native_previous_frozen_input_required")
+    import continuing_plan as C
+    configuration = C.node_research(root)
+    if configuration is None and old["manifest"]["identity"].get("research_configuration") is not None:
+        return {"ready":False, "reason":"WAIT_PREREGISTERED_RESEARCH_CONFIGURATION"}
+    if configuration is not None:
+        frozen_configuration = C.freeze_node_research(root, configuration)
+        if old["manifest"]["identity"].get("research_configuration") == configuration:
+            return {"ready":False, "reason":"WAIT_PREREGISTERED_RESEARCH_INPUT_CHANGE"}
+        value = configuration["value"]
+        if old["rules"]["ranges"]["out_of_sample_reserved"] != C.H.OLD_OOS:
+            raise ValueError("research_original_holdout_changed")
+        base = old["config_path"].parent
+        sources = {str((base/n).relative_to(root)):S.file_hash(base/n) for n in ("config.json", "rules.json", "MANIFEST.json")}
+        sources[frozen_configuration] = configuration["sha256"]
+        identity = dict(scope=C.NODE_RESEARCH_VERSION, native_profile=dict(NATIVE_PROFILE, pairs=value["pairs"]),
+            research_configuration=configuration, timerange=value["training_interval"],
+            preheat_days=value["preheat_hours"]//24, previous_input_version=old["input_version"], sources=sources)
+        plan_id = S.digest(identity);left,right = value["training_interval"].split("-")
+        return dict(ready=True, identity=identity, plan_id=plan_id, execution_id=plan_id+"-%04d"%attempt,
+            attempt=attempt, download_timerange=(day(left)-timedelta(hours=value["preheat_hours"])).strftime("%Y%m%d")+"-"+right)
     start = day(old["manifest"]["identity"]["timerange"].split("-")[1])
     end = at.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     if end-start < timedelta(days=2):
@@ -560,6 +600,13 @@ def publish(root, plan, receipt):
         rules["new_input_scope"] = {"scope": SCOPE, "old_oos_not_reused": True,
                                   "new_oos_validation": "NOT_DECLARED", "parameters_from":
                                   "PREDECLARED_CLOSE_RETURN_24H_LONG_1X" if native else "unchanged_B1_B9"}
+    if identity.get("research_configuration") is not None:
+        configuration = identity["research_configuration"]["value"]
+        cfg["exchange"]["pair_whitelist"] = configuration["pairs"]
+        cfg["fee"] = configuration["fee_per_side"]
+        cfg.pop("startup_candle_count", None)
+        rules["costs"] = dict(rules["costs"], research_declared_fee_per_side=cfg["fee"], cost_multiplier=2)
+        rules["node_research"] = dict(criteria=configuration["criteria"], reserved_intervals=configuration["reserved_intervals"])
     config_bytes = S.canonical(cfg)+b"\n"
     rules_bytes = (prior["config_path"].parent/"rules.json").read_bytes() if preheat else S.canonical(rules)+b"\n"
     manifest = {"version": version, "identity": identity, "download_receipt": receipt,
@@ -638,7 +685,9 @@ def command(root, plan, python, phase="append"):
     if phase not in ("prepend", "append"):
         raise ValueError("download_phase")
     config = stage / "download.config.json" if native_plan(plan) else Path(root)/"config/qfthin_dl.json"
-    pairs = ["BTC/USDT:USDT"] if native_plan(plan) else ["BTC/USDT:USDT", "ETH/USDT:USDT", "BNB/USDT:USDT"]
+    pairs = (plan["identity"]["research_configuration"]["value"]["pairs"]
+             if plan["identity"].get("research_configuration") is not None else
+             ["BTC/USDT:USDT"] if native_plan(plan) else ["BTC/USDT:USDT", "ETH/USDT:USDT", "BNB/USDT:USDT"])
     userdir = stage/"user_data" if native_plan(plan) else Path(root)/"user_data"
     argv = [python, "-u", "-m", "freqtrade", "download-data", "--config", str(config),
             "--datadir", str(stage), "--userdir", str(userdir),

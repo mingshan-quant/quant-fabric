@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "purpose": "DEVELOPMENT_ONLY",
+  "training_interval": "20240101-20260228",
+  "reserved_intervals": [
+    "20260301-20260731"
+  ],
+  "preheat_hours": 240,
+  "pairs": [
+    "BTC/USDT:USDT",
+    "ETH/USDT:USDT",
+    "BNB/USDT:USDT"
+  ],
+  "timeframe": "1h",
+  "concurrency": 1,
+  "fee_per_side": 0.0005,
+  "coordinates": [
+    [
+      "breakout",
+      "BO1",
+      20,
+      10,
+      "0.02",
+      "-0.035"
+    ],
+    [
+      "breakout",
+      "BO2",
+      55,
+      20,
+      "0.02",
+      "-0.04"
+    ],
+    [
+      "mean_reversion",
+      "MR1",
+      14,
+      55,
+      "0.015",
+      "-0.03"
+    ],
+    [
+      "mean_reversion",
+      "MR3",
+      20,
+      65,
+      "0.012",
+      "-0.028"
+    ],
+    [
+      "mean_reversion",
+      "MR2",
+      25,
+      60,
+      "0.015",
+      "-0.025"
+    ],
+    [
+      "trend",
+      "P7",
+      10,
+      30,
+      "0.018",
+      "-0.035"
+    ],
+    [
+      "trend",
+      "P2",
+      12,
+      48,
+      "0.015",
+      "-0.03"
+    ],
+    [
+      "trend",
+      "P11",
+      13,
+      34,
+      "0.016",
+      "-0.032"
+    ],
+    [
+      "trend",
+      "P4",
+      16,
+      64,
+      "0.02",
+      "-0.04"
+    ],
+    [
+      "trend",
+      "P8",
+      20,
+      80,
+      "0.025",
+      "-0.045"
+    ],
+    [
+      "trend",
+      "P10",
+      21,
+      55,
+      "0.018",
+      "-0.035"
+    ],
+    [
+      "trend",
+      "P5",
+      24,
+      96,
+      "0.01",
+      "-0.02"
+    ],
+    [
+      "trend",
+      "P9",
+      34,
+      89,
+      "0.022",
+      "-0.04"
+    ],
+    [
+      "trend",
+      "P6",
+      5,
+      20,
+      "0.012",
+      "-0.025"
+    ],
+    [
+      "trend",
+      "P1",
+      8,
+      24,
+      "0.015",
+      "-0.03"
+    ],
+    [
+      "trend",
+      "P3",
+      8,
+      24,
+      "0.03",
+      "-0.05"
+    ]
+  ],
+  "criteria": {
+    "walk_forward_folds": 5,
+    "cost_multiplier": 2,
+    "minimum_trades": 30,
+    "positive_doubled_cost_required": true,
+    "positive_folds_required": true,
+    "funding_required": true,
+    "lookahead_required": true,
+    "recursive_required": true
+  }
+}

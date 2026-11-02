@@ -20,7 +20,8 @@ import l0_run_files_v1 as F
 
 VERSION = "R41-original-loop-L0-v1"
 LIMITS = {"wall_seconds": 300, "cpu_seconds": 400}
-RUNNER_SHA256 = "96f17a6d10afb0da5b534dd6b162a40769b1e67098e4774b258fb5d9bbde0cf3"
+# Current execution loader only; frozen plans/receipts retain their own source.
+RUNNER_SHA256 = "0ca75cdb6ab7b4c46b26bdc128d2de1d043d6f69e23ecb827f48473a4320a4ba"
 DOWNSTREAM_SELECTOR_SHA256 = 'f2b0f64d8a8ffdc5e940c52fba06edf0013917fc86b88ea85548940f7f2f3b52'
 PAIR_SELECTOR_SHA256 = 'a2e6028b3336fb8b1efed65aed79903a796208d89809a7b5179235c1dd4a3462'
 DATA = {

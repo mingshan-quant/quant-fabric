@@ -296,7 +296,7 @@ class HistoricalSopAuthority(unittest.TestCase):
      NE._sop_api.R53_COLD_READ,NE._sop_api.R53_POINTER_RAW,
      'docs/ops/mini-local-n1.md','producer/runtime_context_v1.py'):
     p=root/file;p.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/file,p)
-   for directory in ('core/producer','core/runner','core/dashboard','adapters/windows','producer','executor'):
+   for directory in ('core/producer','core/runner','core/dashboard','producer','executor'):
     (root/directory).mkdir(parents=True,exist_ok=True)
    with patch.object(NE,'historical_authority',return_value=history):
     initial=NE.validate(root,check_record=False);self.assertTrue(initial['ok'],initial['issues'])
