@@ -164,6 +164,12 @@ jobs:
           "$RUNNER_TEMP/qf-core-portability/bin/python" -I -c 'import numpy; assert numpy.__version__ == "2.3.5"'
           "$RUNNER_TEMP/qf-core-portability/bin/python" -I -B tests/test_r44_node_runtime.py -v
           "$RUNNER_TEMP/qf-core-portability/bin/python" -I -B tests/test_r51_core_layout.py -v
+      - name: Configured research preregistration and old ledger preservation
+        run: |
+          /usr/bin/python3 -I -B tests/test_r55_node_research_config.py -v
+          /usr/bin/python3 -I -B -O tests/test_r55_node_research_config.py -v
+      - name: Existing Hub access public synthetic contracts
+        run: /usr/bin/python3 -I -B -S -m unittest discover -s tests -p 'test_r51_*.py' -v
       - name: Fixed official Linux engine, no production credentials or market network
         run: |
           image='freqtradeorg/freqtrade@sha256:31080def69ea9d2eac51949fee7818ffed737a0e619776229eede0fb62122d5f'
@@ -322,12 +328,6 @@ jobs:
           /usr/bin/python3 -I -B tests/test_r41_cost_application_chain.py -v
           /usr/bin/python3 -I -B tests/test_r41_cost_application_packaging.py
           /usr/bin/python3 -I -B tests/test_r41_l0_downstream_component_build.py -v
-      - name: Configured research preregistration and old ledger preservation
-        run: |
-          /usr/bin/python3 -I -B tests/test_r55_node_research_config.py -v
-          /usr/bin/python3 -I -B -O tests/test_r55_node_research_config.py -v
-      - name: Existing Hub access public synthetic contracts
-        run: /usr/bin/python3 -I -B -S -m unittest discover -s tests -p 'test_r51_*.py' -v
       - name: Paper state and user-run LIVE preparation with fake exchange
         run: |
           /usr/bin/python3 -I -B tests/test_paper_bot.py -v
