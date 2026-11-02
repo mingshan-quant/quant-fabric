@@ -172,4 +172,95 @@ class TiersA(unittest.TestCase):
   self.assertEqual(self.checked()['model'],'claude-sonnet-5-5')
   (self.repo/self.directory/'process.json').write_bytes(b'{}\n');self.commit()
   with self.assertRaises(g.Refused):self.checked()
+ def release_index(self):
+  # Explicit inert fact schema, independent of any current/PR160 index fields.
+  # No service, consumer, Root, Drive, real release or adoption is represented.
+  index_url='https://github.com/aba415319ming/quant-fabric/blob/'+('d'*40)+'/docs/RELEASES/index.json'
+  events='/var/lib/quant-fabric-r51-engineering/events/inert-test-only/'
+  return {'schema':'qf.release-source-index.v1','scope':'INERT_FIXTURE_NOT_ACTUAL_ADOPTION',
+   'historical_source_index':{'includes':['Inert-Historical'],'scope':'INERT_HISTORY_ONLY','url':index_url},
+   'previous_adopted_release_index':index_url,
+   'releases':[{'role':'INERT Mini research fact','release':'inert-release-v1','source_commit':'a'*40,
+    'adoption_event':events+'ADOPT_RESULT.json','adoption_ledger_revision':1,
+    'freqtrade_version':'2026.10','platform':'linux/arm64','manifest_digest':'sha256:'+('c'*64),
+    'adoption_observed_at':'2026-11-02T03:00:00Z','scope':'INERT_NOT_EXECUTION'}],
+   'prepared_not_adopted':[{'role':'INERT Hub prepare fact','release':'inert-prepare-v1','source_commit':'b'*40,
+    'state':'SOURCE_STAGED_PAIRED_CONTROL_PREPARED_NOT_LOADED','prepare_event':events+'PREPARE_RESULT.json',
+    'prepare_ledger_revision':1,'scope':'INERT_NOT_ADOPTED'}]}
+ def put_index(self,value):self.put(g.FACTUAL_RELEASE_INDEX,json.dumps(value,indent=2)+'\n')
+ def test_factual_index_actual_cli_is_ci_only_without_retired_review(self):
+  self.base=self.reviewed;value=self.release_index();self.put_index(value);self.base=self.commit()
+  value['scope']='Updated factual navigation only; no runtime or adoption permission.';self.put_index(value);head=self.commit()
+  args=[sys.executable,'-I','-B','-S',g.__file__,'verify-tiers','--repo',str(self.repo),'--head',head,'--expected-base',self.base,'--trusted-checker-sha256',self.pin]
+  process=subprocess.run(args,capture_output=True)
+  self.assertEqual(process.returncode,0,process.stderr);result=json.loads(process.stdout)
+  self.assertEqual(result['state'],'CI_ONLY_VERIFIED');self.assertEqual(result['paths'],{g.FACTUAL_RELEASE_INDEX:'ci_only'})
+  self.assertFalse(result['native_review_required']);self.assertIsNone(result['model']);self.assertFalse((self.repo/g.POINTER_PATH).exists())
+  self.assertTrue(result['ci_only_is_not_deployment_or_business_permission'])
+ def test_release_json_runtime_specs_and_mixed_changes_remain_high(self):
+  self.base=self.reviewed;self.put_index(self.release_index());head=self.commit()
+  for path in('docs/RELEASES/r55-current-report-r2.json','docs/RELEASES/r53-native-view-recheck-spec.json','docs/RELEASES/arbitrary.json'):
+   with self.subTest(path=path):
+    self.assertEqual(g.path_tier(path),'high')
+    self.put(path,'{"command":"must-not-run"}\n');head=self.commit()
+    self.assertEqual(g.classify_changes(self.repo,self.base,head)['risk'],'high')
+  self.base=head;value=self.release_index();value['scope']='Another factual observation.';self.put_index(value);self.put('executor/consumer.py','v=1\n');head=self.commit()
+  self.assertEqual(g.classify_changes(self.repo,self.base,head)['paths'][g.FACTUAL_RELEASE_INDEX],'ci_only')
+  self.assertEqual(g.classify_changes(self.repo,self.base,head)['risk'],'high')
+ def test_factual_index_does_not_lower_rules_or_dependency_changes(self):
+  self.base=self.reviewed;self.put_index(self.release_index());self.put('SOP.md','Rule meaning changed.\n');head=self.commit()
+  self.assertEqual(g.classify_changes(self.repo,self.base,head)['risk'],'ordinary')
+  self.put('requirements.txt','inert-dependency==1\n');head=self.commit()
+  self.assertEqual(g.classify_changes(self.repo,self.base,head)['risk'],'high')
+ def test_factual_index_unknown_or_behavior_fields_and_wrong_shapes_refuse(self):
+  original=self.release_index()
+  mutations=[
+   lambda x:x.update(command='run-anything'),
+   lambda x:x['releases'][0].update(gate={'new_entries_allowed':True}),
+   lambda x:x['releases'][0].update(consumer={'path':'executor/consumer.py'}),
+   lambda x:x['historical_source_index'].update(permissions=['root']),
+   lambda x:x['prepared_not_adopted'][0].update(adopt_once=True),
+   lambda x:x.update(releases={}),lambda x:x.update(scope=True),
+   lambda x:x['releases'][0].update(adoption_ledger_revision=True),
+   lambda x:x['releases'][0].update(source_commit='a'*39),
+   lambda x:x['releases'][0].update(manifest_digest='latest'),
+   lambda x:x['releases'][0].update(platform={'value':'linux/arm64'}),
+   lambda x:x['releases'][0].update(adoption_observed_at='2026-11-02T03:00:00'),
+   lambda x:x['prepared_not_adopted'][0].update(state='ADOPTED'),
+  ]
+  for index,mutate in enumerate(mutations):
+   with self.subTest(index=index):
+    value=copy.deepcopy(original);mutate(value)
+    with self.assertRaisesRegex(g.Refused,'FACTUAL_RELEASE_INDEX_SCHEMA'):g.factual_release_index(g.canon(value))
+ def test_factual_index_path_url_traversal_and_control_strings_refuse(self):
+  original=self.release_index()
+  events=['/tmp/evidence.json','/var/lib/quant-fabric-r51-engineering/events/../private.json',
+   '/var/lib/quant-fabric-r51-engineering/events/a//e.json','/var/lib/quant-fabric-r51-engineering/events/%2e%2e/e.json']
+  for event in events:
+   with self.subTest(event=event):
+    value=copy.deepcopy(original);value['releases'][0]['adoption_event']=event
+    with self.assertRaisesRegex(g.Refused,'FACTUAL_RELEASE_INDEX_SCHEMA'):g.factual_release_index(g.canon(value))
+  for url in('https://example.invalid/commit/index.json','https://github.com/aba415319ming/quant-fabric/blob/main/docs/RELEASES/index.json','https://github.com@evil.invalid/aba415319ming/quant-fabric/blob/'+('a'*40)+'/docs/RELEASES/index.json'):
+   value=copy.deepcopy(original);value['previous_adopted_release_index']=url
+   with self.assertRaisesRegex(g.Refused,'FACTUAL_RELEASE_INDEX_SCHEMA'):g.factual_release_index(g.canon(value))
+  value=copy.deepcopy(original);value['scope']='line1\nline2'
+  with self.assertRaisesRegex(g.Refused,'FACTUAL_RELEASE_INDEX_SCHEMA'):g.factual_release_index(g.canon(value))
+ def test_factual_index_duplicate_keys_bounds_binary_and_before_image_refuse(self):
+  for raw in(b'{"schema":"one","schema":"two"}',b'\xef\xbb\xbf{}',b' '*16385):
+   with self.assertRaises(g.Refused):g.factual_release_index(raw)
+  with self.assertRaises(UnicodeError):g.factual_release_index(b'\xff')
+  original=self.release_index();bad=copy.deepcopy(original);bad['command']='must-not-be-laundered'
+  self.put_index(bad);self.base=self.commit();self.put_index(original);head=self.commit()
+  with self.assertRaisesRegex(g.Refused,'FACTUAL_RELEASE_INDEX_SCHEMA'):g.classify_changes(self.repo,self.base,head)
+ def test_factual_index_alias_delete_and_executable_are_not_ci_only(self):
+  for path in('Docs/RELEASES/index.json','docs/releases/index.json','docs/RELEASES/Index.json'):
+   self.assertEqual(g.path_tier(path),'high')
+  self.put_index(self.release_index());self.base=self.commit();(self.repo/g.FACTUAL_RELEASE_INDEX).unlink();head=self.commit()
+  self.assertEqual(g.classify_changes(self.repo,self.base,head)['risk'],'high')
+  self.put_index(self.release_index());self.base=self.commit();self.run_git('update-index','--chmod=+x',g.FACTUAL_RELEASE_INDEX)
+  self.run_git('commit','-qm','Synthetic index mode fixture');head=self.run_git('rev-parse','HEAD')
+  self.assertEqual(g.classify_changes(self.repo,self.base,head)['risk'],'high')
+ def test_factual_index_full_head_case_collision_refuses(self):
+  self.put_index(self.release_index());self.base=self.commit();head=self.index_only_head('docs/releases/index.json')
+  with self.assertRaisesRegex(g.Refused,'CASEFOLD_HEAD_PATH_COLLISION'):g.classify_changes(self.repo,self.base,head)
 if __name__=='__main__':unittest.main()
