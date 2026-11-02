@@ -1063,11 +1063,11 @@ def _fresh_trial_bindings(root,state):
                 raise ValueError('fresh_trial_job_binding_lost_inspect')
 
 
-
 def _native_parent_keys(jobs, previous=None):
-    """Nullable/opaque legacy parents are a different source namespace."""
+    """Preserve the legacy parent namespace."""
     used=set()
-    for value in [j.get('parent_feedback')for j in jobs]+[None if previous is None else previous.get('parent_feedback')]:
+    for job in (*jobs, previous or {}):
+        value=job.get('parent_feedback')
         if type(value)is not dict or 'feedback_key'not in value:continue
         key=value['feedback_key']
         if type(key)is not str or re.fullmatch('signed-cursor-[0-9a-f]{64}',key)is None:
