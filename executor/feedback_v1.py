@@ -252,25 +252,42 @@ class Feedback:
         with self.connect() as c:
             c.execute('BEGIN IMMEDIATE')
             source_new = c.execute('SELECT 1 FROM research_feedback_sources_v1 WHERE digest=?',(digest,)).fetchone() is None
-            pending=[]
+            pending=[];new_native=False
             for event in events:
-                old=c.execute('SELECT payload FROM research_feedback_events_v1 WHERE owner=? AND source=? AND run_id=? AND event_id=?',
+                old=c.execute('SELECT seq,payload FROM research_feedback_events_v1 WHERE owner=? AND source=? AND run_id=? AND event_id=?',
                     (owner,'native_round_v1',record['run_id'],event['event_id'])).fetchone()
                 if old:
-                    need(stable(json.loads(old[0])['event']) == stable(event),'feedback_event_identity_conflict'); duplicates+=1
+                    prior=json.loads(old[1])
+                    need(stable(prior['event']) == stable(event),'feedback_event_identity_conflict'); duplicates+=1
+                    # Only the original reconciled observer can append missing
+                    # detail for a pre-cutover event. Never rewrite its payload
+                    # or ACK, and never count this as another closed trade.
+                    if (owner==ACK_ACTOR and self.execution_after_cursor is not None
+                            and old[0]<=self.execution_after_cursor):
+                        source='native_round_details_v1'
+                        exists=c.execute('SELECT 1 FROM research_feedback_events_v1 WHERE owner=? AND source=? AND run_id=? AND event_id=?',
+                            (owner,source,record['run_id'],event['event_id'])).fetchone()
+                        if exists is None:
+                            original=c.execute('SELECT body FROM research_feedback_sources_v1 WHERE digest=?',
+                                (prior['source_ref']['sha256'],)).fetchone()
+                            need(original is not None,'feedback_execution_source_missing')
+                            detail=dict(prior,source=source,round_execution=round_execution(prior,original[0]),
+                                execution_details_of={'sequence':old[0],'payload_sha256':sha256(old[1])})
+                            body=canonical(detail);need(len(body)<=28000,'feedback_event_byte_limit')
+                            pending.append((source,event,body))
                 else:
                     body=canonical({'owner_producer_id':owner,'source':'native_round_v1','event':event,
                         'source_ref':{'kind':'research_feedback_sources_v1','sha256':digest,'bytes':len(raw)},
                         'original_record_sha256':sha256(canonical(record)), 'control_sha256':sha256(native_bytes(control))})
-                    need(len(body)<=16000,'feedback_event_byte_limit');pending.append((event,body))
+                    need(len(body)<=16000,'feedback_event_byte_limit');pending.append(('native_round_v1',event,body));new_native=True
             if pending:
-                self._usage(c,(len(raw) if source_new else 0)+sum(len(b) for _,b in pending))
+                self._usage(c,(len(raw) if source_new and new_native else 0)+sum(len(b) for _,_,b in pending))
                 n=c.execute('SELECT COUNT(*) FROM research_feedback_events_v1').fetchone()[0]
                 need(n+len(pending)<=MAX_EVENTS,'feedback_capacity_reached')
-                c.execute('INSERT OR IGNORE INTO research_feedback_sources_v1 VALUES(?,?,?)',(digest,raw,now))
-                for event,body in pending:
+                if new_native:c.execute('INSERT OR IGNORE INTO research_feedback_sources_v1 VALUES(?,?,?)',(digest,raw,now))
+                for source,event,body in pending:
                     c.execute('INSERT INTO research_feedback_events_v1(owner,source,run_id,event_id,payload,first_seen_at) VALUES(?,?,?,?,?,?)',
-                        (owner,'native_round_v1',record['run_id'],event['event_id'],body,now));added+=1
+                        (owner,source,record['run_id'],event['event_id'],body,now));added+=1
             self._retention_warning(c)
         return {'persisted':added,'duplicates':duplicates,'source_sha256':digest}
 
