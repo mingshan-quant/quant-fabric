@@ -449,6 +449,59 @@ TIER_MEDIUM_PY={'core/producer/historical_research_v1.py','core/producer/through
 TIER_HIGH_TOOLS=('tools/r53_review_','tools/build_','tools/mini_launch','tools/root_')
 TIER_PROTECTED_PREFIXES=('.github/','executor/','producer/','core/','adapters/','runtime/','deploy/','governance/','tools/','docs/reviews/','docs/archive/','tests/fixtures/','tests/source_fixtures/')+TIER_MEDIUM
 
+# This exact human-readable index has no runtime/deployment consumer. Other
+# release JSON (including report/build specs) stays high; this is not a folder
+# exemption, artifact authorization, adoption receipt or evidence validator.
+FACTUAL_RELEASE_INDEX='docs/RELEASES/index.json'
+def factual_release_index(raw):
+ need(type(raw)is bytes and len(raw)<=16384 and not raw.startswith(b'\xef\xbb\xbf'),'FACTUAL_RELEASE_INDEX_SCHEMA')
+ value=decode(raw)
+ def check(ok):need(ok,'FACTUAL_RELEASE_INDEX_SCHEMA')
+ def text(v):return type(v)is str and bool(v.strip())and not re.search(r'[\x00-\x1f\x7f]',v)
+ def literal(v,pattern):return type(v)is str and re.fullmatch(pattern,v)is not None
+ def event(v):
+  prefix='/var/lib/quant-fabric-r51-engineering/events/'
+  return(type(v)is str and v.startswith(prefix)and safe(v[len(prefix):])
+   and re.fullmatch(r'[A-Za-z0-9._/-]+\.json',v[len(prefix):])is not None)
+ def index_url(v):return literal(v,r'https://github\.com/aba415319ming/quant-fabric/blob/[0-9a-f]{40}/docs/RELEASES/index\.json')
+ def identity(row):
+  check(all(text(row.get(p))for p in('role','release')))
+  check(literal(row['release'],r'[a-z0-9][a-z0-9._-]*'))
+  check(literal(row.get('source_commit'),r'[0-9a-f]{40}'))
+ def timestamp(v):
+  check(type(v)is str)
+  try:parsed=datetime.datetime.fromisoformat(v.replace('Z','+00:00'))
+  except ValueError:raise Refused('FACTUAL_RELEASE_INDEX_SCHEMA')
+  check(parsed.tzinfo is not None and parsed.utcoffset()is not None)
+ root={'schema','historical_source_index','previous_adopted_release_index','releases','scope'}
+ check(type(value)is dict and root<=set(value)<=root|{'prepared_not_adopted'})
+ check(value['schema']=='qf.release-source-index.v1'and text(value['scope']))
+ history=value['historical_source_index']
+ check(type(history)is dict and set(history)=={'includes','scope','url'})
+ check(type(history['includes'])is list and bool(history['includes'])and all(literal(x,r'[A-Za-z0-9][A-Za-z0-9._-]*')for x in history['includes']))
+ check(text(history['scope'])and index_url(history['url'])and index_url(value['previous_adopted_release_index']))
+ check(type(value['releases'])is list and bool(value['releases']))
+ revisions={'adoption_ledger_revision','adoption_verified_ledger_revision','adoption_authority_revision'}
+ required={'role','release','source_commit','adoption_event'}
+ optional=revisions|{'freqtrade_version','platform','manifest_digest','adoption_observed_at','scope'}
+ for row in value['releases']:
+  check(type(row)is dict and required<=set(row)<=required|optional);identity(row)
+  check(event(row['adoption_event']))
+  present=revisions&set(row);check(len(present)<=1)
+  check(bool(present)or'adoption_observed_at'in row)
+  for name in present:check(type(row[name])is int and row[name]>0)
+  if 'freqtrade_version'in row:check(literal(row['freqtrade_version'],r'[0-9]{4}\.[0-9]{1,2}'))
+  if 'platform'in row:check(row['platform']in('linux/arm64','linux/amd64'))
+  if 'manifest_digest'in row:check(literal(row['manifest_digest'],r'sha256:[0-9a-f]{64}'))
+  if 'adoption_observed_at'in row:timestamp(row['adoption_observed_at'])
+  if 'scope'in row:check(text(row['scope']))
+ prepared=value.get('prepared_not_adopted',[]);check(type(prepared)is list)
+ for row in prepared:
+  check(type(row)is dict and set(row)=={'role','release','source_commit','state','prepare_event','prepare_ledger_revision','scope'});identity(row)
+  check(row['state']=='SOURCE_STAGED_PAIRED_CONTROL_PREPARED_NOT_LOADED')
+  check(event(row['prepare_event'])and type(row['prepare_ledger_revision'])is int and row['prepare_ledger_revision']>0 and text(row['scope']))
+ return value
+
 def legacy_pointer(raw):
  value=decode(raw);need(type(value)is dict and set(value)=={'receipt_dir'}and type(value['receipt_dir'])is str,'LEGACY_POINTER_SCHEMA');proof_paths(value['receipt_dir'])
  need(raw==canon(value),'CANONICAL_LEGACY_POINTER');return value['receipt_dir']
@@ -512,6 +565,13 @@ def classify_changes(repo,base,head,delta=None):
  for path,row in delta.items():
   if path==POINTER_PATH and row['after']is not None:legacy_pointer(git(repo,'show','--no-textconv',head+':'+path))
   tier='high'if path==POINTER_PATH and row['after']is None else path_tier(path)
+  if path==FACTUAL_RELEASE_INDEX:
+   if row['after']is None:tier='high'
+   else:
+    # Reject unknown/behavior fields on either side, not merely the new name.
+    for side,ref in(('before',base),('after',head)):
+     if row[side]is not None:factual_release_index(git(repo,'show','--no-textconv',ref+':'+path))
+    tier='ci_only'
   if path=='docs/DOCS_ENTRY_VALIDATION.json':
    if row['after']is None:tier='high'
    else:
