@@ -25,6 +25,20 @@ def configuration():
 
 
 class Configuration(unittest.TestCase):
+    def test_only_proven_unused_breakout_atr_can_be_omitted(self):
+        value=configuration();row=C.H.frozen_row('breakout')
+        original=C.research_strategy(row,'FrozenIdentity',value)
+        value['omit_unused_breakout_atr']=True
+        changed=C.research_strategy(row,'FrozenIdentity',value)
+        dead='        dataframe["atr"] = ta.ATR(dataframe, timeperiod=14)\n'
+        self.assertEqual(changed,original.replace(dead,''))
+        consumed=original.replace('cond = dataframe["close"] >',
+            'cond = dataframe["atr"] >')
+        with patch.object(C.S,'render',return_value=consumed),self.assertRaisesRegex(ValueError,'has_consumer'):
+            C.research_strategy(row,'FrozenIdentity',value)
+        value['omit_unused_breakout_atr']=1
+        with self.assertRaisesRegex(ValueError,'unused_indicator'):C.research_configuration(value)
+
     def test_priority_can_only_order_the_same_three_mechanisms(self):
         for priority in ([], ['breakout'], ['breakout']*3,
                          ['breakout','trend',None], 'breakout,trend,mean_reversion'):
@@ -249,7 +263,10 @@ class ConfiguredQueue(unittest.TestCase):
         R.preregister_fresh(self.root,self.version);first=L._local_reserve(self.root,R)
         old_plan=S.load(self.root/'freeze/native_plans'/(first['local_plan_id']+'.json'))
         old=S.update_job(self.root,first['candidate_hash'],status='FAILED')
+        old_context=R.local_context(self.root,self.version)
+        old_catalogue=R._fresh_catalogue(self.root,old_context)
         changed=deepcopy(self.config);changed['family_priority']=['breakout','trend','mean_reversion']
+        changed['omit_unused_breakout_atr']=True
         S.atomic(self.root/C.NODE_RESEARCH_PATH,changed);plan=I.make_native_plan(self.root,self.original.at)
         previous=I.resolve(self.root,{'input_version':self.version})
         folder=I.stage_path(self.root,plan)/'futures';folder.mkdir(parents=True)
@@ -259,6 +276,14 @@ class ConfiguredQueue(unittest.TestCase):
         version=I.publish(self.root,plan,receipt);context=R.local_context(self.root,version)
         catalogue=R._fresh_catalogue(self.root,context)
         self.assertEqual(catalogue['identity']['members'][0]['family'],'breakout')
+        self.assertEqual({m['member_id']for m in catalogue['identity']['members']},
+                         {m['member_id']for m in old_catalogue['identity']['members']})
+        bo=next(m for m in old_catalogue['identity']['members']if m['family']=='breakout')
+        old_bo=R._fresh_candidate(self.root,old_context,old_catalogue,bo,S.state_locked(self.root),{})
+        new_bo=R._fresh_candidate(self.root,context,catalogue,bo,S.state_locked(self.root),{})
+        self.assertEqual(old_bo['research_question_sha256'],new_bo['research_question_sha256'])
+        self.assertNotEqual(old_bo['strategy_source'],new_bo['strategy_source'])
+        self.assertNotIn('dataframe["atr"]',new_bo['strategy_source'])
         same=next(m for m in catalogue['identity']['members']if
             m['mechanism_semantic_sha256']==old_plan['identity']['mechanism_semantic_sha256']and m['pair']==first['research_pair'])
         probe=R._fresh_candidate(self.root,context,catalogue,same,S.state_locked(self.root),{})

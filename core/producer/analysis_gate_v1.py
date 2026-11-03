@@ -62,7 +62,7 @@ def select_configured_test(root, job, family, policy):
                 raise ValueError('configured_TEST_selection_unknown')
             if all(prior.get(k) == v for k,v in identity.items()):
                 return prior.get('state') == 'DECLARED'
-            if prior.get('state') != 'ANALYSIS_FAIL':
+            if prior.get('state') not in ('ANALYSIS_FAIL', 'ANALYSIS_UNKNOWN'):
                 parent = job.get('parent_feedback')
                 if parent is None or prior.get('state') != 'PACKAGED':
                     return False

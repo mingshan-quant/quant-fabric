@@ -243,6 +243,8 @@ class ConfiguredPackaging(unittest.TestCase):
         for stream in('stdout','stderr'):
             text=('No variance on indicator(s) found due to recursive formula.\nNo lookahead bias on indicators found.\n'
                 if tag=='recursive'and stream=='stdout'else'')
+            if tag=='recursive'and stream=='stdout'and getattr(self,'recursive_unknown',False):
+                text='Recursive Analysis\n| rsi | -0.000% |\nNo lookahead bias on indicators found.\n'
             (item/(tag+'.'+stream+'.txt')).write_text(text)
         result={'tag':tag,'exit_code':0,'timed_out':False,'resource_stop':None,'wall_seconds':1.,'cpu_seconds':.5,
             'artifacts':artifacts,'metrics':{},'stdout_path':str(item/(tag+'.stdout.txt')),
@@ -319,6 +321,24 @@ class ConfiguredPackaging(unittest.TestCase):
         self.assertEqual(S.state_locked(self.root)['local_development'],self.original.old_pointer)
         self.assertEqual({str(p.relative_to(self.original.fixture.base)):p.read_bytes()
             for p in self.original.fixture.base.rglob('*')if p.is_file()},self.original.old_input)
+
+    def test_completed_unknown_is_retained_but_does_not_block_an_untried_candidate(self):
+        self.recursive_unknown=True
+        with self.scope():
+            self.assertEqual(Node._inside_worker(self.root,self.job['item']),0)
+            L.finish_research(self.root,self.job,0)
+        path=self.item/'result.json';original=path.read_bytes()
+        self.assertEqual(json.loads(original)['recursive']['analysis_status'],'UNKNOWN')
+        state=S.state_locked(self.root);prior=copy.deepcopy(state['native_test']['configured_candidate'])
+        self.assertEqual(prior['state'],'ANALYSIS_UNKNOWN')
+        following=dict(self.job,item=str(int(self.job['item'])+1),attempt_id='e'*64,candidate_hash='f'*64)
+        state['native_test']['configured_candidate']['state']='DECLARED';S.save_state(self.root,state)
+        self.assertFalse(Gate.select_configured_test(self.root,following,'breakout',self.policy))
+        state=S.state_locked(self.root);state['native_test']['configured_candidate']=prior;S.save_state(self.root,state)
+        self.assertTrue(Gate.select_configured_test(self.root,following,'breakout',self.policy))
+        self.assertEqual(path.read_bytes(),original)
+        self.assertEqual(json.loads(original)['recursive']['analysis_status'],'UNKNOWN')
+        self.assertFalse(list((self.root/'packages').glob('*/manifest.json')))
 
 
 if __name__=='__main__':unittest.main()
