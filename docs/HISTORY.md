@@ -8,7 +8,7 @@
 
 ## 历史Worker、Root RUN与Native12
 
-Worker207—214及Root101/RUN73/RUN102、k/m/daemon、Native12的旧源重建和验收原件仍在上述固定归档及[原发布索引](https://github.com/aba415319ming/quant-fabric/blob/6959856e05ef37fe73bd5867a85218bdd028ccdd/docs/RELEASES/index.json)。旧源码CI只证相应归档重建，不证当前producer/executor或新财务结果；运行214/Host/Guard及各机最小恢复集的保护继续。Git退役不得改进程、版本指针、账或outbox。
+Worker207—214及Root101/RUN73/RUN102、k/m/daemon、Native12的旧源重建和验收原件仍在上述固定归档及[原发布索引](https://github.com/aba415319ming/quant-fabric/blob/6959856e05ef37fe73bd5867a85218bdd028ccdd/docs/RELEASES/index.json)。旧源码CI只证相应归档重建，不证当前运行或财务结果。旧保护声明只适用于当时；按现役消费者和Owner新令退役，保必要账、去重、outbox及独立恢复资料，不复活旧Worker。
 
 ## 历史入口、SOP与审阅
 
