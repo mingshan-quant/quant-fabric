@@ -4,7 +4,7 @@ import argparse, contextlib, fcntl, gzip, hashlib, inspect, io, json, os
 import plistlib, re, stat, subprocess, sys, tarfile, time, uuid, zlib
 
 # Measured active node: 838MB / 37,278 files; retain one complete current archive.
-LIMITS = dict(file=16000000, data=2000000000, files=75000, gzip=2300000000, archive=384000000)
+LIMITS = dict(file=16000000, data=2000000000, files=75000, gzip=2300000000, archive=1200000000)
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 MANIFEST = "_QF_BACKUP_MANIFEST.json"
@@ -372,7 +372,7 @@ class Docker:
   a=["run","--rm","--name","qf-backup-"+purpose+"-"+run,"--label","qf.backup.run_id="+run,
    "--label","qf.backup.purpose="+purpose,"--pull","never","--platform","linux/arm64","--network","none",
    "--read-only","--user","0:0"if root else"1000:1000","--cap-drop","ALL","--security-opt","no-new-privileges",
-   "--memory","768m","--cpus","1","--pids-limit","16"]
+   "--memory","3072m","--cpus","1","--pids-limit","16"]
   if input is not None:
    need(purpose=="restore"and not root and type(input)is bytes
     and 0<len(input)<=LIMITS["archive"],"RESTORE_STDIN_SCOPE")
