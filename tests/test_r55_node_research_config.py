@@ -25,6 +25,15 @@ def configuration():
 
 
 class Configuration(unittest.TestCase):
+    def test_priority_can_only_order_the_same_three_mechanisms(self):
+        for priority in ([], ['breakout'], ['breakout']*3,
+                         ['breakout','trend',None], 'breakout,trend,mean_reversion'):
+            value=configuration();value['family_priority']=priority
+            with self.subTest(priority=priority),self.assertRaisesRegex(ValueError,'family_priority'):
+                C.research_configuration(value)
+        value=configuration();value['family_priority']=['breakout','trend','mean_reversion']
+        self.assertEqual(C.research_configuration(value),value)
+
     def test_predeclared_windows_cannot_overlap_or_enter_holdout(self):
         for windows in (['20220101-20240101','20230101-20250101'],
                         ['20220101-20240101','20260301-20270301'],
@@ -235,6 +244,30 @@ class ConfiguredQueue(unittest.TestCase):
         self.assertNotEqual(second['research_question_sha256'],old['research_question_sha256'])
         self.assertEqual(S.jobs(self.root)[-2],old)
         self.assertEqual(L._local_job_binding(self.root,old),old)
+
+    def test_priority_changes_the_next_family_without_recounting_old_questions(self):
+        R.preregister_fresh(self.root,self.version);first=L._local_reserve(self.root,R)
+        old_plan=S.load(self.root/'freeze/native_plans'/(first['local_plan_id']+'.json'))
+        old=S.update_job(self.root,first['candidate_hash'],status='FAILED')
+        changed=deepcopy(self.config);changed['family_priority']=['breakout','trend','mean_reversion']
+        S.atomic(self.root/C.NODE_RESEARCH_PATH,changed);plan=I.make_native_plan(self.root,self.original.at)
+        previous=I.resolve(self.root,{'input_version':self.version})
+        folder=I.stage_path(self.root,plan)/'futures';folder.mkdir(parents=True)
+        for name in I.input_names(plan):(folder/name).write_bytes((Path(previous['config']['datadir'])/'raw/futures'/name).read_bytes())
+        receipt=dict(self.receipt,plan_id=plan['plan_id'],execution_id=plan['execution_id'],
+            closed_snapshot=I.freeze_closed_snapshot(self.root,plan))
+        version=I.publish(self.root,plan,receipt);context=R.local_context(self.root,version)
+        catalogue=R._fresh_catalogue(self.root,context)
+        self.assertEqual(catalogue['identity']['members'][0]['family'],'breakout')
+        same=next(m for m in catalogue['identity']['members']if
+            m['mechanism_semantic_sha256']==old_plan['identity']['mechanism_semantic_sha256']and m['pair']==first['research_pair'])
+        probe=R._fresh_candidate(self.root,context,catalogue,same,S.state_locked(self.root),{})
+        self.assertEqual(probe['research_question_sha256'],first['research_question_sha256'])
+        R.preregister_fresh(self.root,version);second=L._local_reserve(self.root,R)
+        selected=S.load(self.root/'freeze/native_plans'/(second['local_plan_id']+'.json'))
+        member=next(m for m in catalogue['identity']['members']if m['member_id']==selected['member_id'])
+        self.assertEqual(member['family'],'breakout')
+        self.assertEqual(S.jobs(self.root)[-2],old);self.original.preserved()
 
     def test_installed_configured_node_is_in_the_real_loaded_source_closure(self):
         R.preregister_fresh(self.root,self.version)
