@@ -361,10 +361,12 @@ def _stage_spec(root,job,execution,tag,interval):
  import copy
  import supply_core as S
  root=Path(root);item=root/'items'/job['item'];stage=item/'stages'/tag
- h9=_is_native_h9(job);analysis=h9 and tag in('lookahead','recursive')
- _need(tag in(tuple(t for t,_ in _local_stages(job,None))+('lookahead','recursive')if h9
-                 else tuple(t for t,_ in _local_stages(job,None))if job.get('research_folds') is not None
-                 else('main','cost2x','wf1','wf2')),'local_fixed_stage')
+ h9=_is_native_h9(job);configured=job.get('research_pair') is not None
+ analysis=(h9 or configured) and tag in('lookahead','recursive')
+ allowed=(tuple(t for t,_ in _local_stages(job,None))
+          if h9 or job.get('research_folds') is not None else ('main','cost2x','wf1','wf2'))
+ if h9 or configured:allowed+=('lookahead','recursive')
+ _need(tag in allowed,'local_fixed_stage')
  if h9:_need(execution['plan'].get('native_profile')==NATIVE_H9_PROFILE,'native_h9_profile_required')
  cfg=local_backtest_config(execution['context'],cost2x=tag=='cost2x')
  config=item/'execution'/('config_cost2x.json'if tag=='cost2x'else'config.json')
@@ -374,15 +376,24 @@ def _stage_spec(root,job,execution,tag,interval):
   if analysis and policy is not None:
    cfg,normalization=_native_h9_analysis_config(execution['context'])
    config=item/'execution/config_analysis.json'
+ if configured and analysis:
+  from analysis_gate_v1 import configured_analysis_config
+  strategy='QFThin'+job['param_id']
+  cfg,normalization=configured_analysis_config(cfg,strategy=strategy)
+  config=item/'execution/config_analysis.json'
  binding=_local_binding(job)
  binding['public_market_metadata_sha256']=execution['public_cache']['sha256']
  args=['-m','freqtrade','backtesting','--config',str(config),'--datadir',cfg['datadir'],'--userdir',str(stage/'user_data'),
   '--strategy-path',str(item/'execution/strategies'),'--strategy','QFThin'+job['param_id'],'--timeframe','1h',
   '--timerange',interval,'--cache','none','--export','trades','--backtest-directory',str(stage/'user_data/backtest_results')]
- if analysis:
+ if analysis and h9:
   from analysis_gate_v1 import native_h9_argv
   _need(interval==job['timerange'],'native_h9_analysis_interval')
   args=native_h9_argv(root,job['item'],tag,cfg,job['timerange'],analysis_config_policy=policy,strategy=strategy)
+ elif analysis:
+  from analysis_gate_v1 import configured_analysis_argv
+  _need(interval==job['timerange'],'configured_analysis_interval')
+  args=configured_analysis_argv(root,job['item'],tag,cfg,interval,strategy=strategy)
  data={'ROOT':str(stage),'PY':str(Path(sys.executable).resolve()),
   'INPUT_BINDING':dict(copy.deepcopy(binding),attempt_id=job['attempt_id'],candidate_hash=job['candidate_hash'],stage_tag=tag)}
  if h9:
@@ -391,6 +402,11 @@ def _stage_spec(root,job,execution,tag,interval):
    actual_execution_config_sha256=hashlib.sha256(S.canonical(cfg)+b'\n').hexdigest())
   if normalization is not None:
    data['INPUT_BINDING']['analysis_config_normalization']=copy.deepcopy(normalization)
+ if configured and analysis:
+  from analysis_gate_v1 import CONFIGURED_TEST_PROFILE
+  data['INPUT_BINDING'].update(configured_test_profile=CONFIGURED_TEST_PROFILE,
+   configured_plan_id=job['local_plan_id'],analysis_config_normalization=copy.deepcopy(normalization),
+   actual_execution_config_sha256=hashlib.sha256(S.canonical(cfg)+b'\n').hexdigest())
  result={'schema':'R53_EXISTING_CORE_STAGE_V1','tag':tag,'attempt_id':job['attempt_id'],'candidate_hash':job['candidate_hash'],
   'data_context':data,'core_invocation':{'argv':copy.deepcopy(args),'python':data['PY'],'input_binding':copy.deepcopy(data['INPUT_BINDING'])},
   'validation_invocation':{'argv':copy.deepcopy(args),'input_binding':copy.deepcopy(binding),
@@ -399,6 +415,12 @@ def _stage_spec(root,job,execution,tag,interval):
   result['core_invocation']['attempt_id']=job['attempt_id']
   result['core_invocation']['auxiliary_limits']=dict(execution['plan']['budget']['per_stage'])
   result['native_h9_version']=job['native_h9_version']
+  if tag=='lookahead':result['analysis_artifact_preimage']={'path':str(item/'lookahead.csv'),'exists':False}
+ if configured and analysis:
+  from analysis_gate_v1 import CONFIGURED_TEST_PROFILE
+  result['configured_test_profile']=CONFIGURED_TEST_PROFILE
+  result['core_invocation'].update(attempt_id=job['attempt_id'],
+    auxiliary_limits={'wall_seconds':300,'cpu_seconds':400})
   if tag=='lookahead':result['analysis_artifact_preimage']={'path':str(item/'lookahead.csv'),'exists':False}
  return result
 
@@ -409,9 +431,10 @@ def _original_api_stage(root,job,execution,core,tag,interval):
  from producer import runtime_context_v1 as R
  item=Path(root)/'items'/job['item'];stage=R.C._safe(root,'items/'+job['item']+'/stages/'+tag);stage.mkdir(parents=True,exist_ok=False)
  artifacts=stage/'user_data/backtest_results';artifacts.mkdir(parents=True)
- h9=_is_native_h9(job);analysis=h9 and tag in('lookahead','recursive')
+ h9=_is_native_h9(job);configured=job.get('research_pair') is not None
+ analysis=(h9 or configured) and tag in('lookahead','recursive')
  if h9:_native_h9_budget(execution,core)
- if tag=='lookahead'and h9:
+ if tag=='lookahead'and (h9 or configured):
   _need(not os.path.lexists(item/'lookahead.csv'),'native_h9_prior_analysis_artifact_requires_inspection')
  spec=_stage_spec(root,job,execution,tag,interval)
  _need(R.loaded_execution(root,core)==spec['source_code_before'],'local_stage_source_changed')
@@ -426,7 +449,7 @@ def _original_api_stage(root,job,execution,core,tag,interval):
  try:
   for key,value in spec['data_context'].items():setattr(core,key,copy.deepcopy(value))
   options={'on_running':running}
-  if h9:options['auxiliary_limits']=copy.deepcopy(spec['core_invocation']['auxiliary_limits'])
+  if h9 or configured and analysis:options['auxiliary_limits']=copy.deepcopy(spec['core_invocation']['auxiliary_limits'])
   original=core.run_freqtrade(copy.deepcopy(spec['core_invocation']['argv']),tag,str(item),**options)
  finally:
   for key,(existed,value)in prior.items():
@@ -454,7 +477,10 @@ def _original_api_stage(root,job,execution,core,tag,interval):
     and 0<p.stat().st_size<=50000,'native_h9_analysis_artifact_bound')
    row['analysis_artifacts']=[a for a in rows if a['path']==str(p)]
   from analysis_gate_v1 import native_h9_analysis_conclusion
-  _,strategy,policy=_native_h9_parameters(execution['plan'],job)
+  if h9:_,strategy,policy=_native_h9_parameters(execution['plan'],job)
+  else:
+   from analysis_gate_v1 import CONFIGURED_ANALYSIS_POLICY
+   strategy,policy='QFThin'+job['param_id'],CONFIGURED_ANALYSIS_POLICY
   row['analysis_status']=native_h9_analysis_conclusion(root,job['item'],tag,row,
    analysis_config_policy=policy,strategy=strategy)
  elif original['exit_code']==0 and not original['timed_out']and not original.get('resource_stop'):
@@ -563,6 +589,8 @@ def _inside_worker(root,item):
    value=_record_local_worker_refusal(root,job,core,error)
    print('LOCAL_RESOURCE_NO_EXECUTION',value['item'],value['attempt_id'],flush=True);return 75
   h9=_is_native_h9(job)
+  configured_policy=(R.native_policy(root).get('configured_test')
+   if job.get('research_pair') is not None else None)
   if h9:
    budget=_native_h9_budget(execution,core);_native_h9_manifest(root,execution['context'])
    _,strategy,analysis_policy=_native_h9_parameters(execution['plan'],job)
@@ -574,6 +602,11 @@ def _inside_worker(root,item):
    S.exclusive(directory/name,S.canonical(local_backtest_config(execution['context'],cost2x=tag))+b'\n')
   if h9 and analysis_policy is not None:
    analysis_cfg,normalization=_native_h9_analysis_config(execution['context'])
+   S.exclusive(directory/'config_analysis.json',S.canonical(analysis_cfg)+b'\n')
+  if configured_policy is not None:
+   from analysis_gate_v1 import configured_analysis_config
+   analysis_cfg,normalization=configured_analysis_config(
+    local_backtest_config(execution['context']),strategy='QFThin'+job['param_id'])
    S.exclusive(directory/'config_analysis.json',S.canonical(analysis_cfg)+b'\n')
   S.exclusive(directory/'strategies'/('qfthin_'+job['param_id'].lower()+'.py'),execution['plan']['strategy_source'].encode())
   binding=_local_binding(job)
@@ -594,6 +627,17 @@ def _inside_worker(root,item):
    if analysis_policy is not None:
     record.update(actual_analysis_config_sha256=S.file_hash(directory/'config_analysis.json'),
      analysis_config_normalization=normalization)
+  if configured_policy is not None:
+   from analysis_gate_v1 import CONFIGURED_TEST_PROFILE,frozen_job_family
+   record.update(configured_test_profile=CONFIGURED_TEST_PROFILE,
+    configured_test_policy_sha256=S.digest(configured_policy),configured_test_selected=False,
+    strategy_class='QFThin'+job['param_id'],family=frozen_job_family(root,execution['plan']),
+    actual_execution_config_sha256=S.file_hash(directory/'config.json'),
+    actual_cost2x_config_sha256=S.file_hash(directory/'config_cost2x.json'),
+    actual_analysis_config_sha256=S.file_hash(directory/'config_analysis.json'),
+    analysis_config_normalization=normalization,
+    lookahead={'status':'UNKNOWN','reason':'BACKTESTS_NOT_COMPLETE'},
+    recursive={'status':'UNKNOWN','reason':'BACKTESTS_NOT_COMPLETE'})
   _check_local_result_engine(execution['plan'],record,R.engine_metadata())
   stages=_local_stages(job,core)
   for tag,interval in stages:
@@ -618,8 +662,27 @@ def _inside_worker(root,item):
   else:
    record.update(research_status='LOCAL_UNSIGNED_COMPLETE',completed_at=S.now(),
     lookahead={'status':'UNKNOWN','reason':'L1_skip_extra_no_package'},recursive={'status':'UNKNOWN','reason':'L1_skip_extra_no_package'})
+   if configured_policy is not None:
+    from analysis_gate_v1 import select_configured_test
+    fields=R.C.research_result_fields(record,job)
+    if fields['counts_as_effective_research'] and select_configured_test(
+      root,job,record['family'],configured_policy):
+     record['configured_test_selected']=True
+     selected=S.load(root/'state/continuation.json')['native_test']['configured_candidate']
+     declared=path.parent/'configured_test_selection.json'
+     S.exclusive(declared,S.canonical(selected)+b'\n')
+     record['configured_test_selection_ref']={'path':str(declared.relative_to(root)),
+       'sha256':S.file_hash(declared)}
+     for tag in('lookahead','recursive'):
+      record[tag]=_original_api_stage(root,job,execution,core,tag,job['timerange'])
+     record['analysis_cpu_seconds']=sum(record[tag]['cpu_seconds']for tag in('lookahead','recursive'))
+     record['completed_at']=S.now()
   record.update(R.C.research_result_fields(record,job))
-  S.atomic(path,record);print(record['research_status'],item,job['attempt_id'],flush=True)
+  S.atomic(path,record)
+  if record.get('configured_test_selected') is True:
+   from analysis_gate_v1 import finish_configured_test
+   finish_configured_test(root,job,record)
+  print(record['research_status'],item,job['attempt_id'],flush=True)
   return 0 if record['research_status']=='LOCAL_UNSIGNED_COMPLETE'else 1
 
 
@@ -674,6 +737,44 @@ def validate_local_result(root,job):
   _need(all(record.get(k)==v for k,v in expected.items()),'research_result_assessment_changed')
   economic=expected['economic_evidence']
  _need(record.get('economic_evidence')==economic,'local_result_economic_evidence')
+ if 'configured_test_profile' in record:
+  from analysis_gate_v1 import CONFIGURED_TEST_PROFILE,configured_analysis_config,frozen_job_family
+  policy=R.native_policy(root).get('configured_test')
+  _need(policy is not None and record['configured_test_profile']==CONFIGURED_TEST_PROFILE
+   and record.get('configured_test_policy_sha256')==S.digest(policy)
+   and type(record.get('configured_test_selected'))is bool
+   and record.get('strategy_class')=='QFThin'+job['param_id']
+   and record.get('family')==frozen_job_family(root,plan),'configured_result_profile')
+  cfg,norm=configured_analysis_config(local_backtest_config(execution['context']),
+   strategy=record['strategy_class'])
+  directory=path.parent/'execution'
+  for name,field in(('config.json','actual_execution_config_sha256'),
+     ('config_cost2x.json','actual_cost2x_config_sha256'),('config_analysis.json','actual_analysis_config_sha256')):
+   _need(S.file_hash(directory/name)==record.get(field),'configured_execution_config_changed')
+  _need(S.load(directory/'config_analysis.json')==cfg
+   and S.canonical(record.get('analysis_config_normalization'))==S.canonical(norm),
+   'configured_analysis_configuration_changed')
+  if record['configured_test_selected']:
+   _need(record.get('counts_as_effective_research')is True and job['research_pair']==policy['pair'],
+    'configured_TEST_sample_or_lane')
+   ref=record.get('configured_test_selection_ref',{})
+   declared=R.C._safe(root,'items/'+job['item']+'/configured_test_selection.json')
+   _need(ref=={'path':str(declared.relative_to(Path(root))),'sha256':S.file_hash(declared)},
+    'configured_TEST_declaration_changed')
+   selected=S.load(declared)
+   _need(selected.get('state')=='DECLARED'and selected.get('profile')==CONFIGURED_TEST_PROFILE
+    and selected.get('policy_sha256')==S.digest(policy)
+    and selected.get('family')==record['family']and selected.get('pair')==job['research_pair']
+    and all(selected.get(k)==job[k]for k in('item','attempt_id','candidate_hash')),
+    'configured_TEST_declaration_identity')
+   for tag in('lookahead','recursive'):
+    _validate_native_h9_stage(root,job,execution,core,record[tag],tag,job['timerange'])
+   _need(record.get('analysis_cpu_seconds')==sum(record[tag]['cpu_seconds']for tag in('lookahead','recursive')),
+    'configured_analysis_CPU_changed')
+  else:
+   reason='L1_skip_extra_no_package'if record['research_status']=='LOCAL_UNSIGNED_COMPLETE'else'BACKTESTS_NOT_COMPLETE'
+   _need(all(record.get(tag)=={'status':'UNKNOWN','reason':reason}for tag in('lookahead','recursive')),
+    'configured_unselected_analysis_changed')
  return record
 
 
@@ -704,7 +805,10 @@ def _validate_native_h9_stage(root,job,execution,core,row,tag,interval):
   _need(all(row.get(k)==v for k,v in frozen.items()),'native_h9_fold_changed')
  if tag in('lookahead','recursive'):
   from analysis_gate_v1 import native_h9_analysis_conclusion
-  _,strategy,policy=_native_h9_parameters(execution['plan'],job)
+  if _is_native_h9(job):_,strategy,policy=_native_h9_parameters(execution['plan'],job)
+  else:
+   from analysis_gate_v1 import CONFIGURED_ANALYSIS_POLICY
+   strategy,policy='QFThin'+job['param_id'],CONFIGURED_ANALYSIS_POLICY
   _need(row.get('metrics')is None and row.get('analysis_status')==
    native_h9_analysis_conclusion(root,job['item'],tag,row,analysis_config_policy=policy,strategy=strategy),
    'native_h9_analysis_output_changed')

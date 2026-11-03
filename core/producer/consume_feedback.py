@@ -911,10 +911,13 @@ def _comparison_funding(root, result, context):
 
 def freeze_package_comparison(root, result, package, context):
     """Called after real analysis gate, before a new full package is queued."""
+    from feedback_state import _json
     from analysis_gate_v1 import require_pass
     require_pass(root,result)
     original=Path(root)/'items'/result['item']/'result.json'
-    if S.file_hash(original)!=result['native_h9_result_sha256']:
+    configured=result.get('configured_test_profile')=='R55_CONFIGURED_STUDY_TEST_V1'
+    field='configured_result_sha256'if configured else'native_h9_result_sha256'
+    if S.file_hash(original)!=result[field]:
         raise ValueError('feedback_comparison_original_result')
     stages=[result['main'],result['cost2x'],*result['walk_forward']]
     # Thirty closes alone never suffice: the frozen research reference also
@@ -936,7 +939,7 @@ def freeze_package_comparison(root, result, package, context):
         if len(pairs)!=1:raise ValueError('feedback_comparison_pair')
         pair=pairs[0]
     expected={'schema_version':1,'rule':COMPARISON_RULE,'package_sha256':package,
-        'producer_id':'research-01','family':S.family(result['param_id']),
+        'producer_id':'research-01','family':context['family']if configured else S.family(result['param_id']),
         'pair':pair,'strategy_class':result['strategy_class'],'engine':'2026.10',
         'timeframe_minutes':60,'direction':'LONG','minimum_comparable_rounds':30,
         'reference_result_sha256':S.file_hash(original),'item':result['item'],
@@ -948,6 +951,17 @@ def freeze_package_comparison(root, result, package, context):
         if {k:v for k,v in prior.items()if k not in('declared_at','after_cursor')}!=expected:
             raise ValueError('feedback_comparison_frozen_conflict')
         return prior
+    # A new package is declared before it can reach Hub. A lost declaration
+    # from an old published package must be restored, never recreated late.
+    with S.lock(Path(root)/'state/.core-write.lock'):
+        ledger=Path(root)/'records/qfthin_research.jsonl'
+        if ledger.exists():
+            if ledger.stat().st_size>S.MAX_STATE:raise ValueError('feedback_comparison_journal_bound')
+            with ledger.open('rb')as stream:
+                for raw in stream:
+                    row=_json(raw)
+                    if row.get('classification')=='RESEARCH_PACKAGE'and row.get('manifest_idempotency_hash')==package:
+                        raise ValueError('feedback_comparison_prior_package_requires_original')
     value=dict(expected,declared_at=S.now(),after_cursor=transport_cursor(root)['fetch_cursor'])
     S.exclusive(path,S.canonical(value)+b'\n');return value
 

@@ -15,7 +15,7 @@ from datetime import datetime, timezone, timedelta
 import contract_v1 as C
 import supply_core as S
 
-ROOT = Path(r"D:\qf_thin")
+ROOT = Path(os.environ.get('QF_THIN_ROOT','/qf/runtime'))
 FILES = ("strategy.py", "params.json", "config_fragment.json", "evidence.json")
 ERROR_BODY_LIMIT = 4096
 ERROR_HISTORY_LIMIT = 64
@@ -228,6 +228,35 @@ def _native_h9(result):
     return any(k in result for k in ('native_h9_profile','native_h9_version','native_h9_result_sha256'))
 
 
+def _native_configured(result):
+    return any(k in result for k in ('configured_test_profile','configured_result_sha256'))
+
+
+def _native_view(root,result,item,param):
+    if _native_configured(result):
+        from analysis_gate_v1 import configured_packaging_view
+        view,_=configured_packaging_view(root,result)
+        if view['item']!=item or view['param_id']!=param:
+            raise ValueError('configured_TEST_package_identity')
+        return view
+    return _native_h9_view(root,result,item,param)
+
+
+def _native_result_sha(result):
+    return result['configured_result_sha256']if _native_configured(result)else result['native_h9_result_sha256']
+
+
+def _native_outbox_metadata(root,result):
+    if _native_configured(result):
+        path='freeze/native_plans/'+result['local_plan_id']+'.json'
+        return {'kind':'NATIVE_CONFIGURED_FULL_TEST_PACKAGE',
+            'configured_test_profile':result['configured_test_profile'],
+            'configured_result_sha256':result['configured_result_sha256'],
+            'configured_plan_ref':{'path':path,'sha256':S.file_hash(Path(root)/path)}}
+    return {'kind':'NATIVE_H9_FULL_TEST_PACKAGE','native_h9_version':result['native_h9_version'],
+        'native_h9_result_sha256':result['native_h9_result_sha256']}
+
+
 def _native_h9_view(root, supplied, item, param):
     """Derive legacy presentation fields without rewriting a Native original."""
     import copy
@@ -273,6 +302,9 @@ def _native_h9_view(root, supplied, item, param):
 
 
 def _package_context(root,result):
+    if _native_configured(result):
+        from analysis_gate_v1 import configured_packaging_view
+        return configured_packaging_view(root,result)[1]
     if _native_h9(result):
         from producer import runtime_context_v1 as R
         return R.native_h9_context(root,result['native_h9_version'])
@@ -290,7 +322,7 @@ def validate_result(result, item, param):
     if result.get("item") != item or result.get("param_id") != param:
         raise ValueError("result_identity")
     stages = [result.get("main", {}), result.get("cost2x", {})] + result.get("walk_forward", [])
-    expected = 7 if (_native_h9(result) or result.get("history_protocol") == "R41-history-v1" and result.get("historical_version")) else 4
+    expected = 7 if (_native_h9(result) or _native_configured(result) or result.get("history_protocol") == "R41-history-v1" and result.get("historical_version")) else 4
     if len(stages) != expected or any(r.get("exit_code") != 0 or r.get("timed_out") or r.get("resource_stop") for r in stages):
         raise ValueError("research_incomplete_or_failed")
     if result.get("strategy_class") != "QFThin" + param:
@@ -309,7 +341,7 @@ def _pair_ref(result):
 
 
 def build_files(root, result, param):
-    if _native_h9(result):result=_native_h9_view(root,result,result['item'],param)
+    if _native_h9(result)or _native_configured(result):result=_native_view(root,result,result['item'],param)
     from analysis_gate_v1 import require_pass
     analysis = require_pass(root, result)
     import input_versions as I
@@ -321,7 +353,8 @@ def build_files(root, result, param):
         raise ValueError("research_data_changed_since_execution")
     if not data:
         raise ValueError("result_input_binding_missing")
-    strategy = (context['native_h9_plan']['strategy_source'].encode()if _native_h9(result)
+    strategy = (context['native_configured_plan']['strategy_source'].encode()if _native_configured(result)
+                else context['native_h9_plan']['strategy_source'].encode()if _native_h9(result)
                 else(root / ("strategies/qfthin_%s.py" % param.lower())).read_bytes())
     if S.digest(strategy) != result["input_binding"].get("strategy_sha256"):
         raise ValueError("strategy_changed_since_research")
@@ -343,6 +376,13 @@ def build_files(root, result, param):
             native_h9_version=result['native_h9_version'],native_h9_result_sha256=result['native_h9_result_sha256'],
             first_discovery_countable=False,global_total_trials='UNKNOWN_NOT_RESET',
             economic_evidence=result['economic_evidence'],formal_qualification='NOT_EVALUATED')
+    if _native_configured(result):
+        e.update(data_sha256=data,qualification='NOT_FORMALLY_EVALUATED_DEVELOPMENT_TEST',
+            configured_test_profile=result['configured_test_profile'],
+            configured_result_sha256=result['configured_result_sha256'],
+            research_question_sha256=result['research_question_sha256'],
+            first_discovery_countable=False,global_total_trials='UNKNOWN_NOT_RESET',
+            economic_evidence=result['economic_evidence'],formal_qualification='NOT_EVALUATED')
     if context["input_version"]:
         e["input_version"] = context["input_version"]
     if context.get("pair_context_id"):
@@ -362,9 +402,9 @@ def package(root, item, param, signer=None):
     if not item.isdigit() or not re.fullmatch(r"[A-Za-z0-9_]{1,80}", param):
         raise ValueError("item_spec")
     result = S.load(root / "items" / item / "result.json")
-    native=_native_h9(result)
+    native=_native_h9(result)or _native_configured(result)
     if native:
-        result=_native_h9_view(root,result,item,param)
+        result=_native_view(root,result,item,param)
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
         if (not isinstance(signer,Ed25519PrivateKey)
                 or C.public_key_hex(signer.public_key())!=S.load(root/'handoff/HANDOFF.json').get('public_key')):
@@ -388,12 +428,12 @@ def package(root, item, param, signer=None):
         if type(metric.get('trades'))is not int or metric['trades']<30:
             raise ValueError('native_h9_sample_insufficient_no_execution_package')
         import result_delivery as D
-        D._original_trial(root,item,S.load(root/'items'/item/'result.json'),result['native_h9_result_sha256'])
+        D._original_trial(root,item,S.load(root/'items'/item/'result.json'),_native_result_sha(result))
         from consume_feedback import candidate_downgraded
-        if candidate_downgraded(root,item,result['native_h9_result_sha256']):
+        if candidate_downgraded(root,item,_native_result_sha(result)):
             raise ValueError('native_candidate_downgraded_by_frozen_comparison')
     else:producer = S.load(root / "handoff/HANDOFF.json")["producer_id"]
-    pid = producer + "-item" + item + "-" + param + ('-r55h9v1'if native else'-r40v1')
+    pid = producer + "-item" + item + "-" + param + ('-r55cfgv1'if _native_configured(result)else'-r55h9v1'if native else'-r40v1')
     pdir, outpath = root / "packages" / pid, root / "outbox" / (pid + ".queued")
     with S.lock(root / "state/.core-pack.lock"):
         if not pdir.exists() and (outpath.exists() or pdir.with_suffix(".zip").exists()):
@@ -450,7 +490,7 @@ def package(root, item, param, signer=None):
                     from cryptography.hazmat.primitives import serialization
                     signer = serialization.load_pem_private_key((root / "handoff/keys/producer_ed25519.pem").read_bytes(), password=None)
                 generated = datetime.now(timezone.utc)
-                manifest = {"schema_version": 1, "producer_id": producer, "package_version": ("r55-h9-item-"if native else"r40-item-") + item,
+                manifest = {"schema_version": 1, "producer_id": producer, "package_version": ("r55-configured-item-"if _native_configured(result)else"r55-h9-item-"if native else"r40-item-") + item,
                             "test": True, "strategy_class": result["strategy_class"],
                             "generated_at": C.rfc3339_z(generated), "expires_at": C.rfc3339_z(generated + timedelta(days=30)),
                             "files": {name: {"bytes": len(raw), "sha256": S.digest(raw)} for name, raw in files.items()}}
@@ -496,14 +536,12 @@ def package(root, item, param, signer=None):
                 row={"schema_version": 1, "package_id": pid, "zip": str(archive),
                          "archive_sha256": S.file_hash(archive), "manifest_sha256": mh,
                          "status": "QUEUED", "attempts": 0, "next_attempt_epoch": 0, "created_at": S.now()}
-                if native:row.update(kind='NATIVE_H9_FULL_TEST_PACKAGE',producer_id=producer,item=item,param_id=param,
-                    native_h9_version=result['native_h9_version'],native_h9_result_sha256=result['native_h9_result_sha256'],
+                if native:row.update(_native_outbox_metadata(root,result),producer_id=producer,item=item,param_id=param,
                     attempt_id=result['attempt_id'])
                 S.atomic(outpath,row)
             if native:
                 row=S.load(outpath)
-                if any(row.get(k)!=v for k,v in {'kind':'NATIVE_H9_FULL_TEST_PACKAGE','producer_id':producer,
-                    'native_h9_version':result['native_h9_version'],'native_h9_result_sha256':result['native_h9_result_sha256'],
+                if any(row.get(k)!=v for k,v in {**_native_outbox_metadata(root,result),'producer_id':producer,
                     'attempt_id':result['attempt_id'],'manifest_sha256':mh,'archive_sha256':S.file_hash(archive),
                     'zip':str(archive),'item':item,'param_id':param}.items()):
                     raise ValueError('native_h9_original_outbox_inspect_required')
@@ -525,13 +563,25 @@ def package(root, item, param, signer=None):
                       "wall_seconds_main": result["main"].get("wall_seconds"),
                       "manifest_idempotency_hash": mh, "package_zip": str(archive),
                       "package_zip_bytes": archive.stat().st_size, "upload_status": "QUEUED"}
-            if native:record.update(classification='RESEARCH_PACKAGE',source_attempt_id=result['attempt_id'],
-                native_h9_result_sha256=result['native_h9_result_sha256'],first_discovery_countable=False)
+            if native:
+                digest_field='configured_result_sha256'if _native_configured(result)else'native_h9_result_sha256'
+                record.update(classification='RESEARCH_PACKAGE',source_attempt_id=result['attempt_id'],
+                    **{digest_field:_native_result_sha(result)},first_discovery_countable=False)
             if context["input_version"]:
                 record["input_version"] = context["input_version"]
             if context.get("pair_context_id"):
                 record.update({key: context[key] for key in ("pair", "pair_context_id", "pair_context_manifest_sha256")})
             S.append_once(root / "records/qfthin_research.jsonl", record, "package_id", pid)
+            if _native_configured(result):
+                with S.lock(root/'state/.core-write.lock'):
+                    state=S.state_locked(root);selected=state['native_test']['configured_candidate']
+                    if (selected.get('state') not in ('ANALYSIS_PASS','PACKAGED')
+                            or any(selected.get(k)!=result[k]for k in('item','attempt_id','candidate_hash'))
+                            or selected.get('result_sha256')!=_native_result_sha(result)
+                            or selected.get('state')=='PACKAGED'and selected.get('package_sha256')!=mh):
+                        raise ValueError('configured_TEST_package_selection_changed')
+                    selected.update(state='PACKAGED',package_sha256=mh,package_id=pid)
+                    S.save_state(root,state)
             return S.load(outpath)
 
 

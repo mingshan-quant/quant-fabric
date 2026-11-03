@@ -435,6 +435,27 @@ def _native_package_frozen_plan(root,row,result,param):
     import json
     import re
     import pack_new as P
+    if row.get('kind')=='NATIVE_CONFIGURED_FULL_TEST_PACKAGE':
+        relative='freeze/native_plans/'+str(result.get('local_plan_id'))+'.json'
+        ref=row.get('configured_plan_ref');path=Path(root)/relative
+        if (type(ref)is not dict or set(ref)!={'path','sha256'}or ref['path']!=relative
+                or path.is_symlink()or path.resolve()!=path or not path.is_file()or not 0<path.stat().st_size<=S.MAX_STATE
+                or S.file_hash(path)!=ref['sha256']):
+            raise ValueError('native_configured_package_plan_original')
+        plan=json.loads(path.read_bytes(),object_pairs_hook=P._unique_pairs);identity=plan.get('identity',{})
+        binding=result.get('input_binding',{})
+        if (plan.get('plan_id')!=S.digest(identity)or plan['plan_id']!=result.get('local_plan_id')
+                or plan.get('param_id')!=param or plan.get('continuing_plan_id')!=plan['plan_id']
+                or any(plan.get('binding',{}).get(k)!=binding.get(k)for k in('input_version','config_sha256','evaluation_sha256'))
+                or identity.get('data_sha256')!=binding.get('data_sha256')
+                or result.get('strategy_class')!='QFThin'+param
+                or result.get('configured_test_selected')is not True
+                or result.get('research_status')!='LOCAL_UNSIGNED_COMPLETE'
+                or result.get('configured_test_profile')!='R55_CONFIGURED_STUDY_TEST_V1'
+                or plan.get('strategy_sha256')!=binding.get('strategy_sha256')
+                or S.digest(plan.get('strategy_source','').encode())!=plan.get('strategy_sha256')):
+            raise ValueError('native_configured_package_frozen_identity')
+        return plan
     version=row['native_h9_version'];relative='freeze/native_h9_inputs/'+version+'/MANIFEST.json'
     ref=result.get('frozen_h9_manifest_ref');path=Path(root)/relative
     if (type(ref)is not dict or set(ref)!={'path','sha256'}or ref.get('path')!=relative
@@ -481,21 +502,26 @@ def _native_package_rows(root):
     rows=[]
     for path in paths:
         row=S.load(path)
-        if row.get('kind')!='NATIVE_H9_FULL_TEST_PACKAGE':continue
-        package=row.get('package_id','');match=re.fullmatch(r'research-01-item([1-9][0-9]{0,11})-(P1|BO1|MR1)-r55h9v1',package)
+        if row.get('kind')not in('NATIVE_H9_FULL_TEST_PACKAGE','NATIVE_CONFIGURED_FULL_TEST_PACKAGE'):continue
+        configured=row['kind']=='NATIVE_CONFIGURED_FULL_TEST_PACKAGE'
+        package=row.get('package_id','');match=re.fullmatch(
+            r'research-01-item([1-9][0-9]{0,11})-(NR[0-9a-f]{16})-r55cfgv1'if configured else
+            r'research-01-item([1-9][0-9]{0,11})-(P1|BO1|MR1)-r55h9v1',package)
+        digest_field='configured_result_sha256'if configured else'native_h9_result_sha256'
         if (path.is_symlink()or path.name!=package+'.queued' or match is None
                 or row.get('producer_id')!='research-01' or row.get('item')!=match[1]or row.get('param_id')!=match[2]
                 or any(type(row.get(k))is not str or not re.fullmatch('[0-9a-f]{64}',row[k])
-                       for k in ('native_h9_version','native_h9_result_sha256','attempt_id','manifest_sha256','archive_sha256'))):
+                       for k in ((digest_field,'attempt_id','manifest_sha256','archive_sha256')if configured else
+                           ('native_h9_version',digest_field,'attempt_id','manifest_sha256','archive_sha256')))):
             raise ValueError('native_h9_package_outbox_identity')
         if row.get('status')in _NATIVE_PACKAGE_FINAL:continue
         original=root/'items'/match[1]/'result.json'
         if original.is_symlink()or not original.is_file()or not 0<original.stat().st_size<=S.MAX_STATE:
             raise ValueError('native_h9_package_original_bound')
         result=S.load(original)
-        if (S.file_hash(original)!=row['native_h9_result_sha256']
-                or result.get('native_h9_version')!=row['native_h9_version']
-                or result.get('native_h9_profile')!='R55_NATIVE_H9_ETH_TEST_V1'
+        if (S.file_hash(original)!=row[digest_field]
+                or not configured and (result.get('native_h9_version')!=row['native_h9_version']
+                    or result.get('native_h9_profile')!='R55_NATIVE_H9_ETH_TEST_V1')
                 or result.get('attempt_id')!=row['attempt_id']or result.get('item')!=match[1]
                 or result.get('param_id')!=match[2]):
             raise ValueError('native_h9_package_original_changed')
@@ -524,9 +550,12 @@ def _native_package_rows(root):
                 if name=='strategy.py'and raw!=plan['strategy_source'].encode():
                     raise ValueError('native_h9_package_strategy_changed')
             evidence=json.loads(z.read('evidence.json'),object_pairs_hook=P._unique_pairs)
-            if (evidence.get('research_result_sha256')!=row['native_h9_result_sha256']
+            if (evidence.get('research_result_sha256')!=row[digest_field]
                     or evidence.get('decision')!='TEST'or evidence.get('freqtrade_version')!='2026.10'
-                    or evidence.get('native_h9_version')!=row['native_h9_version']):
+                    or configured and (evidence.get('configured_test_profile')!='R55_CONFIGURED_STUDY_TEST_V1'
+                        or evidence.get('configured_result_sha256')!=row[digest_field]
+                        or evidence.get('research_question_sha256')!=result.get('research_question_sha256'))
+                    or not configured and evidence.get('native_h9_version')!=row['native_h9_version']):
                 raise ValueError('native_h9_package_evidence_changed')
         rows.append((path,row,archive,manifest))
     return rows
@@ -641,10 +670,31 @@ def _native_h9_original_analysis_hold(root,job):
 
 
 def native_prepare_h9_package(root,*,signer):
-    """Only an explicit completed H9 original; an analysis wait never stops L1."""
+    """Prepare the selected configured TEST or a retained H9; L1 keeps running."""
     import pack_new as P
     from analysis_gate_v1 import AnalysisEvidenceRequired
     root=Path(root);waits=[]
+    selected=S.state_locked(root).get('native_test',{}).get('configured_candidate')
+    if type(selected)is dict and selected.get('state')=='PACKAGED':
+        package=selected['package_id'];path=root/'outbox'/(package+'.queued')
+        row=S.load(path)
+        if row.get('manifest_sha256')!=selected.get('package_sha256'):
+            return {'state':'WAIT_CONFIGURED_PACKAGE_REPAIR','item':selected['item'],'blocks_L1':False}
+        return {'state':'CONFIGURED_FULL_TEST_PACKAGE_'+row['status'],'package_id':package,'blocks_L1':False}
+    if type(selected)is dict and selected.get('state')!='ANALYSIS_PASS':
+        return {'state':'CONFIGURED_TEST_'+str(selected.get('state')),'item':selected.get('item'),'blocks_L1':False}
+    if type(selected)is dict and selected.get('state')=='ANALYSIS_PASS':
+        item=selected['item'];jobs=[j for j in S.jobs(root)if j.get('item')==item]
+        if len(jobs)!=1:raise ValueError('native_configured_package_selected_job')
+        job=jobs[0]
+        if job.get('status')!='LOCAL_RESULT_READY':return {'state':'WAIT_CONFIGURED_ORIGINAL_PUBLICATION','blocks_L1':False}
+        try:
+            row=P.package(root,item,job['param_id'],signer=signer)
+            if row.get('kind')!='NATIVE_CONFIGURED_FULL_TEST_PACKAGE':raise ValueError('native_configured_full_package_required')
+            return {'state':'CONFIGURED_FULL_TEST_PACKAGE_QUEUED','package_id':row['package_id'],'blocks_L1':False}
+        except Exception as exc:
+            return {'state':'WAIT_CONFIGURED_PACKAGE_REPAIR','item':item,'error':type(exc).__name__,
+                'reason':str(exc)[:160],'blocks_L1':False}
     for job in S.jobs(root):
         if (not job.get('native_h9_version')or job.get('stage')!='LOCAL_DEV_H9'
                 or job.get('status')!='LOCAL_RESULT_READY'):continue
