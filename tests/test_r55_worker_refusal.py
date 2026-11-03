@@ -52,6 +52,17 @@ raise SystemExit(code)
   for code in(75,None):
    value=N.local_worker_refusal(self.root,self.job,code);raw=(self.item/'worker_refusal.json').read_bytes();self.assertEqual(value['receipt_sha256'],hashlib.sha256(raw).hexdigest());self.assertEqual(value['pid'],self.job['pid']);self.assertEqual(value['born'],self.job['born']);self.assertEqual(value['kind'],'LOCAL_RESOURCE_NO_EXECUTION')
   self.assertEqual(set(p.name for p in self.item.iterdir()),{'runner.stdout.txt','runner.stderr.txt','worker_refusal.json'})
+ def test_reserved_child_waits_on_actual_research_lock_before_admission(self):
+  import concurrent.futures,time
+  with concurrent.futures.ThreadPoolExecutor(max_workers=1)as pool:
+   with S.lock(self.root/'state/.core-research.lock'):
+    future=pool.submit(self.make)
+    time.sleep(.5)
+    self.assertFalse(future.done(),'lock contention must not turn into an unknown execution')
+    self.assertFalse((self.item/'worker_refusal.json').exists())
+   self.assertEqual(future.result(timeout=15).returncode,75)
+  self.assertEqual(N.local_worker_refusal(self.root,self.job,75)['reason'],
+                   'local_resource_admission_wait:CPU_TARGET_BUSY')
  def test_unrelated_blocking_error_never_writes_refusal(self):
   self.assertEqual(self.make('core_lock_held').returncode,23);self.assertIsNone(N.local_worker_refusal(self.root,self.job,None))
  def test_bad_source_identity_exit_and_live_unknown_are_rejected(self):

@@ -554,7 +554,9 @@ def _inside_worker(root,item):
  L._local_job_binding(root,job)
  _need(job['attempt_id']==os.environ.get('QF_JOB_ATTEMPT')and job['status']in('STARTING','RESEARCHING'),'local_worker_attempt')
  _,core=L._local_runtime(root)
- with S.lock(root/'state/.core-research.lock',wait=False):
+ # A reserved sole worker waits for the existing research owner. Lock
+ # contention is not an unknown Freqtrade execution and creates no trial.
+ with S.lock(root/'state/.core-research.lock'):
   try:execution=R.runner_context(root,job,core)
   except BlockingIOError as error:
    if not re.fullmatch(r'local_resource_admission_wait:[A-Z0-9_|]+',str(error)):raise
