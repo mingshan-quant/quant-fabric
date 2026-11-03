@@ -249,10 +249,13 @@ def _native_result_sha(result):
 def _native_outbox_metadata(root,result):
     if _native_configured(result):
         path='freeze/native_plans/'+result['local_plan_id']+'.json'
-        return {'kind':'NATIVE_CONFIGURED_FULL_TEST_PACKAGE',
+        value = {'kind':'NATIVE_CONFIGURED_FULL_TEST_PACKAGE',
             'configured_test_profile':result['configured_test_profile'],
             'configured_result_sha256':result['configured_result_sha256'],
             'configured_plan_ref':{'path':path,'sha256':S.file_hash(Path(root)/path)}}
+        if result.get('configured_package_selection_ref'):
+            value['configured_package_selection_ref'] = result['configured_package_selection_ref']
+        return value
     return {'kind':'NATIVE_H9_FULL_TEST_PACKAGE','native_h9_version':result['native_h9_version'],
         'native_h9_result_sha256':result['native_h9_result_sha256']}
 
@@ -376,6 +379,8 @@ def build_files(root, result, param):
             native_h9_version=result['native_h9_version'],native_h9_result_sha256=result['native_h9_result_sha256'],
             first_discovery_countable=False,global_total_trials='UNKNOWN_NOT_RESET',
             economic_evidence=result['economic_evidence'],formal_qualification='NOT_EVALUATED')
+        if result.get('configured_package_selection_ref'):
+            e['TEST_queue_selection'] = result['configured_package_selection_ref']
     if _native_configured(result):
         e.update(data_sha256=data,qualification='NOT_FORMALLY_EVALUATED_DEVELOPMENT_TEST',
             configured_test_profile=result['configured_test_profile'],
@@ -425,7 +430,8 @@ def package(root, item, param, signer=None):
         if producer!='research-01':raise ValueError('native_h9_producer_required')
         require_pass(root,result)
         metric=result['main']['metrics']
-        if type(metric.get('trades'))is not int or metric['trades']<30:
+        minimum = 1 if result.get('configured_package_selection_ref') else 30
+        if type(metric.get('trades'))is not int or metric['trades']<minimum:
             raise ValueError('native_h9_sample_insufficient_no_execution_package')
         import result_delivery as D
         D._original_trial(root,item,S.load(root/'items'/item/'result.json'),_native_result_sha(result))
@@ -575,7 +581,7 @@ def package(root, item, param, signer=None):
             if _native_configured(result):
                 with S.lock(root/'state/.core-write.lock'):
                     state=S.state_locked(root);selected=state['native_test']['configured_candidate']
-                    if (selected.get('state') not in ('ANALYSIS_PASS','PACKAGED')
+                    if (selected.get('state') not in ('ANALYSIS_PASS','TEST_SELECTED','PACKAGED')
                             or any(selected.get(k)!=result[k]for k in('item','attempt_id','candidate_hash'))
                             or selected.get('result_sha256')!=_native_result_sha(result)
                             or selected.get('state')=='PACKAGED'and selected.get('package_sha256')!=mh):

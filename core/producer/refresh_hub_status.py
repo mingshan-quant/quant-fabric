@@ -437,6 +437,11 @@ def _native_package_frozen_plan(root,row,result,param):
     import re
     import pack_new as P
     if row.get('kind')=='NATIVE_CONFIGURED_FULL_TEST_PACKAGE':
+        if result.get('configured_test_selected') is not True:
+            from analysis_gate_v1 import configured_package_selection
+            selection = configured_package_selection(root,result)
+            if selection is None or row.get('configured_package_selection_ref') != selection:
+                raise ValueError('native_configured_package_selection_original')
         relative='freeze/native_plans/'+str(result.get('local_plan_id'))+'.json'
         ref=row.get('configured_plan_ref');path=Path(root)/relative
         if (type(ref)is not dict or set(ref)!={'path','sha256'}or ref['path']!=relative
@@ -450,7 +455,6 @@ def _native_package_frozen_plan(root,row,result,param):
                 or any(plan.get('binding',{}).get(k)!=binding.get(k)for k in('input_version','config_sha256','evaluation_sha256'))
                 or identity.get('data_sha256')!=binding.get('data_sha256')
                 or result.get('strategy_class')!='QFThin'+param
-                or result.get('configured_test_selected')is not True
                 or result.get('research_status')!='LOCAL_UNSIGNED_COMPLETE'
                 or result.get('configured_test_profile')!='R55_CONFIGURED_STUDY_TEST_V1'
                 or plan.get('strategy_sha256')!=binding.get('strategy_sha256')
@@ -673,8 +677,9 @@ def _native_h9_original_analysis_hold(root,job):
 def native_prepare_h9_package(root,*,signer):
     """Prepare the selected configured TEST or a retained H9; L1 keeps running."""
     import pack_new as P
-    from analysis_gate_v1 import AnalysisEvidenceRequired
+    from analysis_gate_v1 import AnalysisEvidenceRequired,select_pending_configured_test
     root=Path(root);waits=[]
+    select_pending_configured_test(root)
     selected=S.state_locked(root).get('native_test',{}).get('configured_candidate')
     if type(selected)is dict and selected.get('state')=='PACKAGED':
         package=selected['package_id'];path=root/'outbox'/(package+'.queued')
@@ -682,9 +687,9 @@ def native_prepare_h9_package(root,*,signer):
         if row.get('manifest_sha256')!=selected.get('package_sha256'):
             return {'state':'WAIT_CONFIGURED_PACKAGE_REPAIR','item':selected['item'],'blocks_L1':False}
         return {'state':'CONFIGURED_FULL_TEST_PACKAGE_'+row['status'],'package_id':package,'blocks_L1':False}
-    if type(selected)is dict and selected.get('state')!='ANALYSIS_PASS':
+    if type(selected)is dict and selected.get('state') not in ('ANALYSIS_PASS','TEST_SELECTED'):
         return {'state':'CONFIGURED_TEST_'+str(selected.get('state')),'item':selected.get('item'),'blocks_L1':False}
-    if type(selected)is dict and selected.get('state')=='ANALYSIS_PASS':
+    if type(selected)is dict and selected.get('state') in ('ANALYSIS_PASS','TEST_SELECTED'):
         item=selected['item'];jobs=[j for j in S.jobs(root)if j.get('item')==item]
         if len(jobs)!=1:raise ValueError('native_configured_package_selected_job')
         job=jobs[0]
