@@ -94,18 +94,12 @@ def _original_trial(root, item, result, result_file_hash):
         if path.is_symlink() or not path.is_file():
             raise ValueError('result_original_trial_inspect_required')
         matches = []
-        with path.open(encoding='utf-8') as stream:
-            for line in stream:
-                if len(line.encode()) > MAX_BYTES:
-                    raise ValueError('result_original_trial_inspect_required')
-                try:
-                    value = json.loads(line)
-                except ValueError as error:
-                    raise ValueError('result_original_trial_inspect_required') from error
-                if type(value) is not dict:
-                    raise ValueError('result_original_trial_inspect_required')
+        try:
+            for value in S.journal_rows(path):
                 if value.get('attempt_id') == attempt:
                     matches.append(value)
+        except ValueError as error:
+            raise ValueError('result_original_trial_inspect_required') from error
         if len(jobs) != 1 or len(matches) != 1:
             raise ValueError('result_original_trial_inspect_required')
         job, trial = jobs[0], matches[0]

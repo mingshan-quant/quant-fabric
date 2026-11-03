@@ -277,6 +277,15 @@ class ConfiguredPackaging(unittest.TestCase):
         return s
 
     def test_configured_real_queue_to_signed_package_and_unique_intake(self):
+        # The journal is an append-only trial store, not one control document
+        # or one 12KB HTTP result. Exercise the real reader/writer interfaces.
+        ledger_path=self.root/'records/qfthin_research.jsonl'
+        with ledger_path.open('ab')as stream:
+            for i in range(4000):stream.write(S.canonical({'classification':'INERT_JOURNAL_PADDING',
+                'row':i,'padding':'x'*100})+b'\n')
+            stream.write(S.canonical({'classification':'RESEARCH_PACKAGE','package_id':'inert-other-package',
+                'manifest_idempotency_hash':'0'*64,'padding':'x'*20000})+b'\n')
+        self.assertGreater(ledger_path.stat().st_size,S.MAX_STATE)
         with self.scope():
             self.assertEqual(Node._inside_worker(self.root,self.job['item']),0)
             L.finish_research(self.root,self.job,0)
@@ -290,6 +299,10 @@ class ConfiguredPackaging(unittest.TestCase):
             self.assertEqual(row['kind'],'NATIVE_CONFIGURED_FULL_TEST_PACKAGE')
             self.assertEqual(P.package(self.root,self.job['item'],self.job['param_id'],signer=self.signer),row)
             self.assertEqual(self.signer.calls,1)
+            committed=next(j for j in S.jobs(self.root)if j['item']==self.job['item'])
+            self.assertTrue(D._original_trial(self.root,self.job['item'],json.loads(original),committed['result_sha256']))
+            R.preregister_fresh(self.root,self.version)
+            self.assertNotEqual(L._local_reserve(self.root,R)['item'],self.job['item'])
         self.assertEqual((self.item/'result.json').read_bytes(),original)
         hub=Intake((self.root/'inert-hub').resolve())
         with hub.connect()as conn:conn.execute('INSERT INTO producers VALUES(?,?,?)',('research-01',self.pub,'inert-only'))
@@ -350,6 +363,13 @@ class ConfiguredPackaging(unittest.TestCase):
         self.assertEqual(path.read_bytes(),original)
         self.assertEqual(json.loads(original)['recursive']['analysis_status'],'UNKNOWN')
         self.assertFalse(list((self.root/'packages').glob('*/manifest.json')))
+
+    def test_journal_still_rejects_one_oversized_or_non_object_record(self):
+        path=self.root/'inert-journal.jsonl'
+        path.write_bytes(S.canonical({'padding':'x'*S.MAX_STATE})+b'\n')
+        with self.assertRaisesRegex(ValueError,'journal_record_bound'):list(S.journal_rows(path))
+        path.write_bytes(b'[]\n')
+        with self.assertRaisesRegex(ValueError,'journal_record_object'):list(S.journal_rows(path))
 
     def test_comparison_failure_recovers_existing_archive_without_resigning(self):
         import consume_feedback as Feedback

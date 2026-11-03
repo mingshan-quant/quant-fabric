@@ -99,17 +99,28 @@ def atomic_bytes(path, raw, maximum=MAX_STATE):
         if os.path.exists(tmp):
             os.unlink(tmp)
 
+def journal_rows(path, *, decode=None):
+    """Stream an append-only journal with the existing per-record bound."""
+    decode = json.loads if decode is None else decode
+    with Path(path).open('rb') as stream:
+        while raw := stream.readline(MAX_STATE + 1):
+            if len(raw) > MAX_STATE:
+                raise ValueError('journal_record_bound')
+            value = decode(raw)
+            if type(value) is not dict:
+                raise ValueError('journal_record_object')
+            yield value
+
+
 def append_once(path, value, identity_key, identity):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     sync_directory(path.parent)
     if path.exists():
-        with path.open(encoding="utf-8") as stream:
-            for line in stream:
-                row = json.loads(line)
-                if row.get(identity_key) == identity:
-                    sync_file(path)
-                    return False
+        for row in journal_rows(path):
+            if row.get(identity_key) == identity:
+                sync_file(path)
+                return False
     with path.open("ab") as out:
         out.write(canonical(value) + b"\n"); out.flush(); os.fsync(out.fileno())
     sync_directory(path.parent)
