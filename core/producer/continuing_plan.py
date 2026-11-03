@@ -27,7 +27,8 @@ def research_configuration(value):
     fields = {"schema_version", "purpose", "training_interval", "reserved_intervals",
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
-    if (type(value) is not dict or set(value) not in (fields, fields | {"training_intervals"})
+    if (type(value) is not dict or not fields <= set(value)
+            or set(value)-fields-{"training_intervals", "family_priority"}
             or type(value["schema_version"]) is not int or value["schema_version"] != 1):
         raise ValueError("research_configuration_schema")
     if (value["purpose"] != "DEVELOPMENT_ONLY" or value["timeframe"] != "1h"
@@ -100,6 +101,11 @@ def research_configuration(value):
         seen.add(key);families.add(row[0])
     if families != {"trend", "breakout", "mean_reversion"}:
         raise ValueError("research_configuration_mechanisms")
+    if "family_priority" in value:
+        priority = value["family_priority"]
+        if (type(priority) is not list or len(priority) != len(families)
+                or any(type(v) is not str for v in priority) or set(priority) != families):
+            raise ValueError("research_configuration_family_priority")
     return value
 
 
@@ -222,7 +228,7 @@ def research_context(root, context):
 
 def research_catalogue(root, context):
     configuration = context["research_configuration"];members=[]
-    for family in ("trend", "mean_reversion", "breakout"):
+    for family in configuration.get("family_priority", ("trend", "mean_reversion", "breakout")):
         for coordinate in sorted(v for v in configuration["coordinates"] if v[0] == family):
             _, legacy, fast, slow, roi, stop = coordinate
             row = dict(param_id=legacy, ema_fast=fast, ema_slow=slow, minimal_roi=roi, stoploss=stop)
