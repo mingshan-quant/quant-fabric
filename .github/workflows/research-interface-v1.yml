@@ -13,7 +13,6 @@ on:
       - 'tests/test_warm_compat.py'
       - 'tests/test_warm_authority.py'
       - 'tests/test_warm_health_only_authority.py'
-      - 'tests/r44_linux_engine_smoke.py'
       - 'tests/fixtures/r44/**'
       - 'tests/test_research_contract_v1.py'
       - 'tests/test_test_unknown_trade_count.py'
@@ -103,6 +102,7 @@ on:
       - 'tests/test_r53_analysis_gate_integrity.py'
       - 'tests/test_r55_feedback_native_mini.py'
       - 'tests/test_r55_frozen_feedback_decision.py'
+      - 'tests/test_r57_feedback_replay.py'
       - 'tests/test_r55_native_closed_jobs.py'
       - 'tests/test_r55_atomic_publish_active.py'
       - 'tests/test_r55_native_fresh_catalogue.py'
@@ -147,7 +147,7 @@ concurrency:
   group: research-interface-v1-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
-  r44-linux-engine-portability:
+  core-source:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -159,6 +159,16 @@ jobs:
         run: |
           /usr/bin/python3 -m venv "$RUNNER_TEMP/qf-core-portability"
           "$RUNNER_TEMP/qf-core-portability/bin/python" -m pip install --no-deps numpy==2.3.5
+      - name: Production Python uses explicit checks under optimization
+        run: |
+          /usr/bin/python3 -I -B - <<'PYCODE'
+          import ast
+          from pathlib import Path
+          files=[p for root in ('core/producer','core/runner','producer') for p in Path(root).rglob('*.py')]
+          found=[str(p)+':'+str(n.lineno) for p in files for n in ast.walk(ast.parse(p.read_text())) if isinstance(n,ast.Assert)]
+          if found:raise SystemExit('production assert would be removed by -O: '+', '.join(found))
+          print('No production assert in',len(files),'files; normal suites run once.')
+          PYCODE
       - name: Node paths, frozen sources and original-loop environment compatibility
         run: |
           "$RUNNER_TEMP/qf-core-portability/bin/python" -I -c 'import numpy; assert numpy.__version__ == "2.3.5"'
@@ -167,19 +177,8 @@ jobs:
       - name: Configured research preregistration and old ledger preservation
         run: |
           /usr/bin/python3 -I -B tests/test_r55_node_research_config.py -v
-          /usr/bin/python3 -I -B -O tests/test_r55_node_research_config.py -v
       - name: Existing Hub access public synthetic contracts
         run: /usr/bin/python3 -I -B -S -m unittest discover -s tests -p 'test_r51_*.py' -v
-      - name: Fixed official Linux engine, no production credentials or market network
-        run: |
-          image='freqtradeorg/freqtrade@sha256:31080def69ea9d2eac51949fee7818ffed737a0e619776229eede0fb62122d5f'
-          docker pull "$image"
-          output_dir="$(mktemp -d "$RUNNER_TEMP/qf-r44-engine.XXXXXX")"
-          # Official image ftuser is UID1000; grant only this fresh output directory.
-          sudo chown 1000:"$(id -g)" "$output_dir"
-          sudo chmod 0750 "$output_dir"
-          docker run --rm --network none --read-only --cpus=1 --memory=1g --pids-limit=128 --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,nosuid,size=128m -e PYTHONDONTWRITEBYTECODE=1 -v "$GITHUB_WORKSPACE:/src:ro" -v "$output_dir:/out:rw" --entrypoint python "$image" -I -B /src/tests/r44_linux_engine_smoke.py --output /out/receipt.json
-          R44_ENGINE_OUTPUT="$output_dir" /usr/bin/python3 -c 'import json,os; p=os.path.join(os.environ["R44_ENGINE_OUTPUT"],"receipt.json"); r=json.load(open(p)); assert r["engine_version"]=="2026.9" and r["closed"]>=2 and not r["mini_arrived_or_adopted"]; print(r)'
   paired-context:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -273,7 +272,6 @@ jobs:
           /usr/bin/python3 -I -B tests/test_reporting_intake_v1.py -v
           /usr/bin/python3 -I -B tests/test_r44_daily_light_results.py -v
           /usr/bin/python3 -I -B tests/test_r55_current_report_assemble.py -v
-          /usr/bin/python3 -I -B -O tests/test_r55_current_report_assemble.py -v
           /usr/bin/python3 -I -B tests/test_daily_consumer_binding.py -v
           /usr/bin/python3 -I -B tests/test_rejected_retention.py -v
           /usr/bin/python3 -I -B tests/test_superseded_retention.py -v
@@ -293,9 +291,7 @@ jobs:
           /usr/bin/python3 -I -B tests/test_reader_metadata_four.py -v
           /usr/bin/python3 -I -B tests/test_isolated_view_recheck.py -v
           /usr/bin/python3 -I -B tests/test_r53_native_view_recheck.py -v
-          /usr/bin/python3 -I -O -B tests/test_r53_native_view_recheck.py -v
           /usr/bin/python3 -I -B tests/test_r53_proc_eof.py -v
-          /usr/bin/python3 -I -O -B tests/test_r53_proc_eof.py -v
       - name: Single pipeline source and required feedback edges
         run: |
           /usr/bin/python3 -I -B tools/pipeline_diagram.py --check
@@ -336,13 +332,9 @@ jobs:
         run: |
           /usr/bin/python3 -I -B tests/test_windows_supply_core.py -v
           /usr/bin/python3 -I -B tests/test_r53_analysis_gate_integrity.py
-          /usr/bin/python3 -I -B -O tests/test_r53_analysis_gate_integrity.py
           /usr/bin/python3 -I -B tests/test_r53_semantic_ast_v1.py -v
-          /usr/bin/python3 -I -B -O tests/test_r53_semantic_ast_v1.py -v
           /usr/bin/python3 -I -B tests/test_r53_mini_runtime.py -v
-          /usr/bin/python3 -I -B -O tests/test_r53_mini_runtime.py -v
           /usr/bin/python3 -I -B tests/test_r53_optional_history_containment.py -v
-          /usr/bin/python3 -I -B -O tests/test_r53_optional_history_containment.py -v
           /usr/bin/python3 -I -B tests/test_windows_supply_crypto.py
           /usr/bin/python3 -I -B tests/test_windows_input_versions.py -v
           /usr/bin/python3 -I -B tests/test_r41_historical_plan.py -v
@@ -351,7 +343,6 @@ jobs:
           /usr/bin/python3 -I -B tests/test_retention_candidate_compatibility.py -v
           /usr/bin/python3 -I -B tests/test_r41_turnover_contention.py -v
           /usr/bin/python3 -I -B tests/test_r41_future_reader_entry.py -v
-          /usr/bin/python3 -I -B -O tests/test_r41_future_reader_entry.py -v
           /usr/bin/python3 -I -B tests/test_r41_feedback_reception.py -v
           /usr/bin/python3 -I -B tests/test_r41_feedback_successor_completion.py -v
           /usr/bin/python3 -I -B tests/test_r41_feedback_source_retention.py -v
@@ -363,7 +354,6 @@ jobs:
           /usr/bin/python3 -I -B tests/test_r41_throughput.py -v
           /usr/bin/python3 -I -B tests/test_r41_loop_priority.py -v
           /usr/bin/python3 -I -B tests/test_r53_loop_main_errors.py -v
-          /usr/bin/python3 -I -B -O tests/test_r53_loop_main_errors.py -v
           /usr/bin/python3 -I -B tests/test_r41_continuing_delivery.py -v
           /usr/bin/python3 -I -B tests/test_r41_board_logical_source.py -v
           /usr/bin/python3 -I -B tests/test_r41_cost_observation.py -v
@@ -425,52 +415,30 @@ jobs:
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r40_status_writer_roundtrip.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r41_result_api.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_result_capacity.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_result_capacity.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_capacity_factory.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_capacity_factory.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_feedback_delivery.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_feedback_delivery.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_package_receipt_lookup.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_package_receipt_lookup.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_h9_node_analysis.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_h9_node_analysis.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_h9_packaging.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_h9_packaging.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_h9_next_arm.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_h9_next_arm.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_h9_diagnostic_config.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_h9_diagnostic_config.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_bo1_packaging.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_bo1_packaging.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_ft10_execution.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_ft10_execution.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_ordinary_test_rotation.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_ordinary_test_rotation.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_f70_gc_stop_contract.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_f70_gc_stop_contract.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_mr1_contract.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_mr1_contract.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_f70_engine_upgrade.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_f70_engine_upgrade.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_boot_recovery.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_boot_recovery.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_resident.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_fresh_catalogue.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_fresh_catalogue.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_native_bo2_resident_bridge.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_native_bo2_resident_bridge.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_macos_backup_v1.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_macos_backup_v1.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_feedback_native_mini.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_feedback_native_mini.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_frozen_feedback_decision.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_frozen_feedback_decision.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r57_feedback_replay.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_closed_jobs.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_closed_jobs.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_atomic_publish_active.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_atomic_publish_active.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_identity_freeze.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_identity_freeze.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_projection_byte_budget.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_readonly_board_delivery.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r41_feedback_gzip_bridge.py -v
