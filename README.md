@@ -3,15 +3,28 @@
 以可追溯研究和模拟闭环检验策略；真钱OFF，工程产量不代表收益或自治。
 从[AGENTS](AGENTS.md)续接，长期规则只读根[SOP](SOP.md)，职责与审查见[ROLES](ROLES_SCOREBOARD.md)。
 
+<!-- pipeline-diagram:start -->
+
+[工位定义](PIPELINE.md)：假说与数据 → 实验与评价 → 发布、Hub执行对账 → 反馈再决策。
+Mini主动签名GET拉取反馈，持久处置后ACK；Main虚线仅表示工程。
+
 ```mermaid
 flowchart LR
-  mini[Mac mini：研究与签名] -->|签名HTTPS上行| hub[Hub：独立执行与风控]
-  hub -->|Mini签名GET的游标响应| mini
-  mini -->|本地持久处置后ACK| hub
-  hub --> hermes[Hermes：巡查与日报]
-  main[Main：工程] -.-> mini
-  main -.-> hub
+  mini["Mac mini：研究与签名"]
+  hub["Hub：独立行情、执行与风控"]
+  hermes["Hermes：巡查与日报"]
+  owner["Owner"]
+  main["Main：工程与串行集成"]
+  mini -->|签名HTTPS上行| hub
+  hub -->|GET游标响应| mini
+  mini -->|持久处置后ACK| hub
+  hub -->|机器源| hermes
+  hermes -->|原任务日报| owner
+  main -.->|工程| mini
+  main -.->|工程| hub
 ```
+
+<!-- pipeline-diagram:end -->
 
 生产四段：假说与数据 → 实验与评价 → 发布、Hub模拟执行与对账 → 反馈再决策。工位与兼容接口见[PIPELINE](PIPELINE.md)。Hub不反连Mini，QQ、Harness和Windows不在业务环。
 

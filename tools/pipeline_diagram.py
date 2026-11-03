@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 from pathlib import Path
 import re
 
@@ -155,9 +154,12 @@ def machine_topology(text):
 
 
 def render(path):
-    raw, _, views, edges = definition(path)
-    output = [START, "", "[工位定义](PIPELINE.md)：7生产/5管理职责，status_v1保留13条原机器记录。",
-              "Mini主动签名GET，实线反馈箭头表示响应数据；Main虚线表示工程维护。", "", "```mermaid", "flowchart LR"]
+    # The current homepage consumes only the two-node transport definition.
+    # Legacy station/view mappings remain available to their status consumers.
+    raw = Path(path).read_bytes()
+    if not 0 < len(raw) <= 3000:raise ValueError("pipeline_byte_limit")
+    output = [START, "", "[工位定义](PIPELINE.md)：假说与数据 → 实验与评价 → 发布、Hub执行对账 → 反馈再决策。",
+              "Mini主动签名GET拉取反馈，持久处置后ACK；Main虚线仅表示工程。", "", "```mermaid", "flowchart LR"]
     machine_edges=machine_topology(raw.decode("utf-8"))
     output.extend(('  mini["Mac mini：研究与签名"]','  hub["Hub：独立行情、执行与风控"]',
       '  hermes["Hermes：巡查与日报"]','  owner["Owner"]','  main["Main：工程与串行集成"]'))

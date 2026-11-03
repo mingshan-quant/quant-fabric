@@ -195,8 +195,9 @@ class OwnerTestAdoption(unittest.TestCase):
             self.assertIn(name+': ${{ vars.'+name+' }}',workflow)
         entry=(ROOT/'.github/workflows/entry-contract.yml').read_text()
         self.assertIn("      - 'tests/test_r55_owner_test_adoption.py'",entry)
-        for flags in ('-I -B -S', '-I -B -O -S'):
-            self.assertIn('python3 '+flags+' tests/test_r55_owner_test_adoption.py -v',entry)
+        commands=[line.strip() for line in entry.splitlines()
+                  if line.strip().startswith('python3 ') and 'tests/test_r55_owner_test_adoption.py' in line]
+        self.assertEqual(commands,['python3 -I -B -S tests/test_r55_owner_test_adoption.py -v'])
 
 
 if __name__ == '__main__':
