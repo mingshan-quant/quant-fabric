@@ -713,6 +713,12 @@ def native_iteration(root, *, python=PY, run=run_research):
             updated=recover(root,job)
             if updated["status"] in {"STARTING","RESEARCHING","RECONCILE_REQUIRED"}:
                 return "WAIT_RECOVERY"
+    from consume_feedback import advance_bar_replay
+    try:replay=advance_bar_replay(root,python=python)
+    except (ValueError,OSError,RuntimeError)as exc:
+        S.observe(root,feedback_replay={'state':'INCOMPLETE','error_type':type(exc).__name__,'independent_supply_continues':True})
+        replay=None
+    if replay is not None:return replay
     queued={S.load(p).get("item") for p in (root/"outbox").glob("*.result-queued")}
     for job in S.jobs(root)[96:]:
         if job["status"] in {"LOCAL_RESULT_READY","FAILED"} and job.get("result_sha256") and job["item"] not in queued:
