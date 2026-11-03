@@ -98,6 +98,7 @@ on:
       - 'tests/test_r55_native_mr1_contract.py'
       - 'tests/test_r53_local_n1.py'
       - 'tests/test_r55_native_boot_recovery.py'
+      - 'tests/test_r55_ordinary_test_rotation.py'
       - 'tests/test_r55_bo1_effective_code.py'
       - 'tests/fixtures/r55_bo1_code_adoption_public.json'
       - 'tools/r55_bo1_effective_build.py'
@@ -446,6 +447,8 @@ jobs:
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_native_bo1_packaging.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_ft10_execution.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_ft10_execution.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_ordinary_test_rotation.py -v
+          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_ordinary_test_rotation.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_f70_gc_stop_contract.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B -O tests/test_r55_f70_gc_stop_contract.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_mr1_contract.py -v
