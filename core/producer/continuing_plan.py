@@ -6,6 +6,7 @@ funds, change the old history plan, or declare economic/holdout qualification.
 """
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
+import ast
 import json
 import math
 from pathlib import Path
@@ -28,7 +29,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr"}
             or type(value["schema_version"]) is not int or value["schema_version"] != 1):
         raise ValueError("research_configuration_schema")
     if (value["purpose"] != "DEVELOPMENT_ONLY" or value["timeframe"] != "1h"
@@ -106,6 +107,8 @@ def research_configuration(value):
         if (type(priority) is not list or len(priority) != len(families)
                 or any(type(v) is not str for v in priority) or set(priority) != families):
             raise ValueError("research_configuration_family_priority")
+    if "omit_unused_breakout_atr" in value and type(value["omit_unused_breakout_atr"]) is not bool:
+        raise ValueError("research_configuration_unused_indicator")
     return value
 
 
@@ -114,6 +117,14 @@ def research_strategy(row, name, configuration):
     source, count = re.subn(r"(?m)^    startup_candle_count = \d+$",
         "    startup_candle_count = " + str(configuration["preheat_hours"]), source)
     if count != 1:raise ValueError("research_strategy_preheat")
+    if configuration.get("omit_unused_breakout_atr") and S.family(row["param_id"]) == "breakout":
+        dead = '        dataframe["atr"] = ta.ATR(dataframe, timeperiod=14)\n'
+        nodes = list(ast.walk(ast.parse(source)))
+        if (source.count(dead) != 1
+                or sum(isinstance(n, ast.Constant) and n.value == "atr" for n in nodes) != 1
+                or any(isinstance(n, ast.Attribute) and n.attr == "atr" for n in nodes)):
+            raise ValueError("research_unused_indicator_has_consumer")
+        source = source.replace(dead, "")
     return source
 
 
@@ -234,8 +245,12 @@ def research_catalogue(root, context):
             row = dict(param_id=legacy, ema_fast=fast, ema_slow=slow, minimal_roi=roi, stoploss=stop)
             for pair in configuration["pairs"]:
                 source = research_strategy(row, "FrozenIdentity", configuration)
+                # Dead indicator removal is not a new economic question.
+                identity_source = (research_strategy(row, "FrozenIdentity",
+                    dict(configuration, omit_unused_breakout_atr=False))
+                    if configuration.get("omit_unused_breakout_atr") else source)
                 member = dict(coordinate=coordinate, row=row, legacy_param_id=legacy, family=family, pair=pair,
-                    mechanism_semantic_sha256=H.mechanism_semantic_hash(source), eligible=True,
+                    mechanism_semantic_sha256=H.mechanism_semantic_hash(identity_source), eligible=True,
                     reason="PREREGISTERED_TRAINING_WITH_FULL_PREHEAT", missing_hours=0)
                 member["member_id"] = S.digest(member);members.append(member)
     identity = dict(version=NODE_RESEARCH_VERSION, research_configuration=context["manifest"]["identity"]["research_configuration"],
