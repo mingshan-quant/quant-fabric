@@ -68,6 +68,10 @@ def select_pending_configured_test(root):
     root = Path(root)
     if not R.native_mode():
         return
+    # Reader-first rollout: disabling new choices preserves all new/old rows,
+    # pending upload, feedback and L1. Never downgrade to an incompatible reader.
+    if S.load(root/'freeze/result_delivery.json',{}).get('ranked_test_pool_enabled') is not True:
+        return
     configuration = root/'config/node_research.json'
     if not configuration.is_file():
         return

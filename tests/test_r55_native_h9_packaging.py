@@ -362,6 +362,9 @@ class ConfiguredPackaging(unittest.TestCase):
             self.assertFalse(original['counts_as_effective_research'])
             self.assertFalse(original['economic_candidate_criteria_passed'])
             self.assertFalse((self.item/'stages/lookahead').exists())
+            self.assertIsNone(Gate.select_pending_configured_test(self.root))
+            delivery=S.load(self.root/'freeze/result_delivery.json')
+            S.atomic(self.root/'freeze/result_delivery.json',dict(delivery,ranked_test_pool_enabled=True))
             selected=Gate.select_pending_configured_test(self.root)
             self.assertEqual(selected['item'],self.job['item'])
             self.assertEqual(selected['selection'],Gate.TEST_POOL_ORDER)
@@ -382,6 +385,10 @@ class ConfiguredPackaging(unittest.TestCase):
             self.assertEqual(first['receipt_id'],again['receipt_id']);self.assertTrue(again['duplicate'])
             import refresh_hub_status as IO
             self.assertEqual(len(IO._native_package_rows(self.root)),1)
+            S.atomic(self.root/'freeze/result_delivery.json',dict(delivery,ranked_test_pool_enabled=False))
+            self.assertIsNone(Gate.select_pending_configured_test(self.root))
+            self.assertEqual(len(IO._native_package_rows(self.root)),1)
+            self.assertEqual((self.item/'result.json').read_bytes(),raw)
             selection=self.item/'configured_test_package_selection.json';raw_selection=selection.read_bytes()
             changed=json.loads(raw_selection);changed['candidate_hash']='f'*64;S.atomic(selection,changed)
             with self.assertRaisesRegex(ValueError,'selection_changed'):
