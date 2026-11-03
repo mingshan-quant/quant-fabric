@@ -89,11 +89,11 @@ Git只留代码/小测试/接口/模板，不保整包；Mini保候选绑定、�
 
 同一`daily_summary`显式兼容`schema_version=2`，v1原语义不改。v2含producer_id、report、body_sha256、sent_at、nonce、signature；report含business_date、window_start/end、event_at、revision、previous_report_sha256及summary。business_date是JST07:00封口日期，窗口为前一JST07:00至当日JST07:00；风险日界仍UTC00。event_at为该修订形成时刻，sent_at为运输时刻；已验原运输超时重送保持同回执，未知陈旧运输拒绝；迟到正文可新鲜签名运输，旧业务时刻不刷新。修订连续且绑定前版hash，同版冲突拒绝，跨日nonce重放拒绝。原07:05日报不可因缺源延后，缺源UNKNOWN、后续有源更正。同文件包含公开RFC8032测试seed/公钥、包及v2完整签名向量/离线时刻/反例；生产不用测试key，两端实际同hash/同测试才验采用。
 
-## 真正消费者与四项技术门
+## 现役消费者与持续闭环
 
 消费者仅从VERIFIED包重核签名、文件hash、strategy_class与明确准入引擎版本，绑定manifest hash/run_id/策略hash/params hash/config hash；API绝不导入策略。`params.json={}`表示源码默认；官方导出须strategy_name一致，原字节存strategy.json。R36增加严格`SOURCE_FROZEN_METADATA`：已收QFThinP1–P5的11键元数据与完整已知EMA策略AST及加载常量逐项核同，保原params字节/hash，不造sidecar或静默覆盖；其余未知扁平格式仍拒绝，不重算已成研究。准备/启动/加载/实际订单分证；低权、只读根、无密钥、有限内存/CPU/PID/持久盘及隔离网络须实际正反例。旧systemd接受IP/内存参数不代内核生效；历史2026.9原生薄执行记录保原版本；新执行按已准入固定版本，独立核低权UID、cgroup和专用出站规则。包失效/对账异常停新开仓但管理存量。
 
-四项分别验：工蜂≥3真实研究及无提示后继；可信TLS首TEST包VERIFIED；实际收到类的隔离Freqtrade运行、两轮完整模拟开平、有效挂撤、重复不重开及故障停新开仓；停止上传≥60分钟时行情/模拟/仓位管理继续，恢复不重复。第五项是Owner自控系统真钱测试，未跑仍未验，不阻四技术项后的能力扩展。固定纸面组件与七跳测试不代实际策略消费者。
+唯一验收：有效研究→Hub模拟→实际成交反馈→Mini按事前冻结规则决定→合法后继实跑，持续自动运行。保原观察起点，新代码仅计实际采用后覆盖；不足/NO_CHANGE不冒G2，源码/测试不代现场。真钱保持OFF；不新增重启、长断网或积压演练。
 
 中枢初始保留上限32包、压缩原件64MB、盘可用至少512MiB（另计SQLite/WAL峰值），满则拒新包并告警，不删唯一原件；同包回执仍幂等。这是Hub留存护栏，不是Mini研究产量上限。清理须有原件与消费者证据。
 

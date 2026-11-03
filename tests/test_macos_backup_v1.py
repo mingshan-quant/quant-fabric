@@ -378,8 +378,8 @@ class Backups(unittest.TestCase):
   original={str(x.relative_to(d)):x.read_bytes()for x in d.rglob("*")if x.is_file()}
   for _ in range(3):
    result=B.once(p,directory,fake,seed);self.assertEqual(result["state"],"VERIFIED")
-  _,index=B.read_index(directory);self.assertEqual(len(index["history"]),2)
-  self.assertEqual(len(list(directory.glob("*.tar.gz"))),2);self.assertTrue(outside.exists())
+  _,index=B.read_index(directory);self.assertEqual(len(index["history"]),1)
+  self.assertEqual(len(list(directory.glob("*.tar.gz"))),1);self.assertTrue(outside.exists())
   self.assertFalse(fake.volumes);self.assertEqual(index["seed"]["archive"],str(outside))
   self.assertEqual({str(x.relative_to(d)):x.read_bytes()for x in d.rglob("*")if x.is_file()},original)
   self.assertTrue(all("PRIVATE"not in json.dumps(B.decode(x.read_bytes()))for x in directory.glob("*.json")))

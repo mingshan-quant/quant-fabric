@@ -3,7 +3,8 @@ from pathlib import Path, PurePosixPath
 import argparse, contextlib, fcntl, gzip, hashlib, inspect, io, json, os
 import plistlib, re, stat, subprocess, sys, tarfile, time, uuid, zlib
 
-LIMITS = dict(file=16000000, data=128000000, files=10000, gzip=160000000, archive=32000000)
+# Measured active node: 838MB / 37,278 files; retain one complete current archive.
+LIMITS = dict(file=16000000, data=2000000000, files=75000, gzip=2300000000, archive=1200000000)
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 MANIFEST = "_QF_BACKUP_MANIFEST.json"
@@ -371,7 +372,7 @@ class Docker:
   a=["run","--rm","--name","qf-backup-"+purpose+"-"+run,"--label","qf.backup.run_id="+run,
    "--label","qf.backup.purpose="+purpose,"--pull","never","--platform","linux/arm64","--network","none",
    "--read-only","--user","0:0"if root else"1000:1000","--cap-drop","ALL","--security-opt","no-new-privileges",
-   "--memory","256m","--cpus","1","--pids-limit","16"]
+   "--memory","3072m","--cpus","1","--pids-limit","16"]
   if input is not None:
    need(purpose=="restore"and not root and type(input)is bytes
     and 0<len(input)<=LIMITS["archive"],"RESTORE_STDIN_SCOPE")
@@ -382,7 +383,7 @@ class Docker:
   for m in mounts:a+=["--mount",m]
   a+=["--entrypoint","/usr/local/bin/python3.14",image,"-I","-B","-c",code]
   try:
-   result=self.call(a,timeout=60 if purpose=="restore"else 35,input=input,stdout=stdout)
+   result=self.call(a,timeout=60 if purpose in("capture","restore")else 35,input=input,stdout=stdout)
   except Refusal as error:
    if self.phase_sink and error.diagnostic is not None:
     try:self.phase_sink(run,purpose,error.diagnostic)
@@ -429,10 +430,10 @@ def promote(directory,state,proof,before,index_pin,index,seed=None):
   at_epoch=time.time(),instance=before,restore=proof);rn=run+".verified.json";exclusive(directory/rn,wire(receipt))
  need(not final.exists(),"FINAL_ALREADY_EXISTS");os.rename(captured,final);fsync_dir(directory)
  row=dict(run_id=run,archive=final.name,receipt=rn,sha256=sha(raw),bytes=len(raw),at_epoch=receipt["at_epoch"])
- new=dict(schema=SCHEMA,history=[row,*index["history"]][:2])
+ new=dict(schema=SCHEMA,history=[row])
  if seed or index.get("seed"):new["seed"]=seed or index["seed"]
  cas(directory/"LATEST_VERIFIED.json",wire(new),index_pin)
- for old in index["history"][1:]:
+ for old in index["history"]:
   need(sha(read_file(directory/old["archive"],LIMITS["archive"]))==old["sha256"],"RETENTION_ARCHIVE_CHANGED")
   old_receipt=decode(read_file(directory/old["receipt"],524288))
   need(old_receipt.get("run_id")==old["run_id"]and old_receipt.get("archive_sha256")==old["sha256"]
@@ -520,7 +521,7 @@ def once(plist,directory,runner=None,seed_receipt=None):
    # Explicit guards, including under -O; only this newly created, labeled empty volume is mounted.
    init=("from pathlib import Path;import os\np=Path('/restore')\n"
     "if list(p.iterdir()):raise SystemExit(2)\nos.chmod(p,0o700);os.chown(p,1000,1000)\n"
-    "s=os.statvfs(p)\nif s.f_bavail*s.f_frsize<160000000:raise SystemExit(2)\n")
+    "s=os.statvfs(p)\nif s.f_bavail*s.f_frsize<2300000000:raise SystemExit(2)\n")
    r=docker.helper(run,"init",before["image"],["type=volume,src="+volume+",dst=/restore"],init,root=True)
    need(r.returncode==0,"VM_SPACE_OR_INIT_FAILED")
    r=docker.helper(run,"restore",before["image"],["type=volume,src="+volume+",dst=/restore",cm,deps],
