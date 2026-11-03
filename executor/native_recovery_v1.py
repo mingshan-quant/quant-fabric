@@ -333,8 +333,7 @@ def _probe_tools(supervisor, record, boot, attempt, generation=""):
     """Finite statically copied cold routines; no old Root factory is loaded."""
     from executor.account_native_root import _isolated_source
     N=_native();p=_isolated_source()
-    from executor.native_child_code_adoption_v1 import control_root,probe_source,effective_support
-    UID=supervisor.limits.uid;RELEASE=Path(control_root(supervisor,record))
+    UID=supervisor.limits.uid;RELEASE=Path(supervisor.limits.release_root)
     NEW=record['package_sha256'];NEW_RUN=record['run_id']
     RAW_PY=Path(supervisor.limits.host_python_entry)
     need(not generation or re.fullmatch('[0-9a-f]{16}',generation),'probe_generation')
@@ -347,7 +346,6 @@ def _probe_tools(supervisor, record, boot, attempt, generation=""):
     token='native_boot_probe_'+suffix.replace('-','_')+'.txt'
     need(_LOW_PROBE.count(_ORIGINAL_CANARY)==1,'original_canary_count')
     LOW_PROBE=_LOW_PROBE.replace(_ORIGINAL_CANARY,token)
-    LOW_PROBE=probe_source(supervisor,record,LOW_PROBE)
     def cgroup_pids(name):return sorted(p._cgroup_members(name))
     def digest(raw):return sha256(raw)
     def save(path,value):exclusive(path,encoded(value)+b'\n')
@@ -490,7 +488,7 @@ def _probe_tools(supervisor, record, boot, attempt, generation=""):
             host,low,transport=decode_probe(r.stdout,r.stderr,r.returncode,work)
             after=firewall_snapshot();save(work/'FIREWALL_AFTER.json',after)
             negatives=validate_probe(host,low,record,limits.allowed_binance_ips,reject_packets(before),reject_packets(after))
-            need(low['shared_account_support']['loaded_hashes']==effective_support(supervisor,record)
+            need(low['shared_account_support']['loaded_hashes']==record['daily_support_sha256']
                  and low['freqtrade_source']=='/freqtrade/freqtrade/__init__.py','actual_official_support_changed')
             result=(host,low,transport,before,after,negatives)
         except BaseException as e:failure=e
