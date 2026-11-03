@@ -14,6 +14,14 @@ import pack_new as P
 import supply_core as S
 import result_delivery as D
 from producer import runtime_context_v1 as R
+import test_r55_node_research_config as configured_fixture
+import node_runtime_v1 as Node
+import analysis_gate_v1 as Gate
+import loop as L
+import research_item as Core
+import public_market_proxy_v1 as Public
+import os
+import resource
 
 
 class CountedKey(Ed25519PrivateKey):
@@ -99,6 +107,14 @@ class NativePackaging(unittest.TestCase):
         self.assertEqual(sum(r['classification']=='RESEARCH_PACKAGE'for r in rows),1)
         self.assertFalse(any(r.get('verdict')=='KEEP'for r in rows))
 
+    def test_lost_comparison_of_old_package_cannot_be_redeclared_after_transport(self):
+        import consume_feedback as F
+        self.prepare();row=self.package()
+        F._comparison_path(self.root,row['manifest_sha256']).unlink()
+        (self.root/'outbox'/(row['package_id']+'.queued')).unlink()
+        with self.assertRaisesRegex(ValueError,'prior_package_requires_original'):self.package()
+        self.assertEqual(self.signer.calls,1)
+
     def test_no_guest_key_fallback_or_wrong_registered_signer(self):
         self.prepare()
         with self.pack_scope():
@@ -162,6 +178,147 @@ class NativePackaging(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'original_trial_inspect'):
             self.package()
         self.assertEqual(self.signer.calls,0)
+
+
+class ConfiguredPackaging(unittest.TestCase):
+    """Real queue/receipt/parser/signing/intake; explicitly inert engine/runtime."""
+    def setUp(self):
+        original=configured_fixture.configuration
+        def eth_only():
+            value=original();value['pairs']=['ETH/USDT:USDT'];return value
+        with patch.object(configured_fixture,'configuration',side_effect=eth_only):
+            configured_fixture.ConfiguredQueue.setUp(self)
+        self.base_context=R.local_context
+        with patch.object(R,'local_context',side_effect=self.market_context):
+            R.preregister_fresh(self.root,self.version);self.job=L._local_reserve(self.root,R)
+        S.update_job(self.root,self.job['candidate_hash'],status='RESEARCHING')
+        self.job=next(j for j in S.jobs(self.root)if j['item']==self.job['item'])
+        with patch.object(R,'local_context',side_effect=self.market_context):
+            self.plan=R.frozen_job_plan(self.root,S.state_locked(self.root),self.job)
+        self.context=R.C.research_pair(self.market_context(self.root,self.version),'ETH/USDT:USDT')
+        self.item=self.root/'items'/self.job['item'];self.item.mkdir(exist_ok=True)
+        self.signer=CountedKey();self.pub=self.signer.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw).hex()
+        S.atomic(self.root/'handoff/HANDOFF.json',{'producer_id':'research-01','public_key':self.pub})
+        S.atomic(self.root/'freeze/result_delivery.json',{'schema_version':1,'enabled':True,
+            'path':'/api/research/result','compatible_reader_commit':'a'*40,
+            'authority_ref':'inert configured integration only','full_package_candidates':{}})
+        self.policy={'profile':Gate.CONFIGURED_TEST_PROFILE,'pair':'ETH/USDT:USDT',
+            'selection':'FIRST_SAMPLE_SUFFICIENT_IN_FROZEN_ORDER','minimum_comparable_rounds':30,'mode':'TEST','live':False}
+        self.loaded={'source_commit':'c'*40,'manifest_sha256':'d'*64,'loaded_files':{}}
+        self.public={'sha256':'b'*64,'bytes':6,'freeze_sha256':'e'*64,'ledger_sha256':'f'*64}
+        self.cache=fixture.SimpleNamespace(**self.public,raw=b'public')
+        self.execution={'context':self.context,'plan':self.plan,'loaded':self.loaded,
+            'engine':{'freqtrade':'2026.10'},'public_cache':self.public}
+
+    def market_context(self,root,version):
+        value=self.base_context(root,version)
+        return dict(value,public_market_metadata_sha256='b'*64)if version==self.version else value
+
+    def engine(self,argv,tag,item_dir,*,on_running,auxiliary_limits=None):
+        # Synthetic output only. Unlike a field receipt, this never invokes FT.
+        item=Path(item_dir);inv={'argv':argv,'python':Core.PY,'input_binding':copy.deepcopy(Core.INPUT_BINDING)}
+        analysis=tag in('lookahead','recursive')
+        if analysis:inv.update(auxiliary_limits=auxiliary_limits,attempt_id=self.job['attempt_id'])
+        receipt={'status':'RUNNING','binding':S.digest(inv),'pid':123,'born':1.0}
+        if analysis:receipt['invocation']=inv
+        if tag=='lookahead':receipt['artifact_preimage']={'path':str(item/'lookahead.csv'),'exists':False}
+        path=item/(tag+'.execution.json');S.atomic(path,receipt);on_running(path,receipt)
+        artifacts=[];strategy='QFThin'+self.job['param_id']
+        if not analysis:
+            cfg=S.load(Path(argv[argv.index('--config')+1]));interval=argv[argv.index('--timerange')+1]
+            trade={'pair':'ETH/USDT:USDT','funding_fees':0.,'fee_open':cfg['fee'],
+                'fee_close':cfg['fee'],'profit_abs':1.,'stake_amount':200.}
+            report={'strategy':{strategy:{'strategy_name':strategy,'timerange':interval,'timeframe':'1h',
+                'pairlist':['ETH/USDT:USDT'],'total_trades':31,'trades':[trade]*31,
+                'profit_total_abs':31.,'profit_factor':2.,'max_drawdown_abs':1.,'profit_total':.031,
+                'starting_balance':1000.,'final_balance':1031.}}}
+            dest=Path(argv[argv.index('--backtest-directory')+1])/'inert.zip'
+            with zipfile.ZipFile(dest,'w')as z:
+                z.writestr('report.json',S.canonical(report));z.writestr('report_config.json',S.canonical(cfg))
+                z.writestr('report_'+strategy+'.py',self.plan['strategy_source'])
+            artifacts=[{'path':str(dest),'bytes':dest.stat().st_size,'sha256':S.file_hash(dest)}]
+        if tag=='lookahead':
+            csv=item/'lookahead.csv';csv.write_text('strategy,has_bias,total_signals,biased_entry_signals,biased_exit_signals,biased_indicators\n'+strategy+',False,21,0,0,\n')
+            artifacts=[{'path':str(csv),'bytes':csv.stat().st_size,'sha256':S.file_hash(csv)}]
+        for stream in('stdout','stderr'):
+            text=('No variance on indicator(s) found due to recursive formula.\nNo lookahead bias on indicators found.\n'
+                if tag=='recursive'and stream=='stdout'else'')
+            (item/(tag+'.'+stream+'.txt')).write_text(text)
+        result={'tag':tag,'exit_code':0,'timed_out':False,'resource_stop':None,'wall_seconds':1.,'cpu_seconds':.5,
+            'artifacts':artifacts,'metrics':{},'stdout_path':str(item/(tag+'.stdout.txt')),
+            'stderr_path':str(item/(tag+'.stderr.txt'))}
+        if analysis:result.update(attempt_id=self.job['attempt_id'],invocation_binding=S.digest(inv),
+            cpu_seconds_budget_charge=2.,stdout_sha256=S.file_hash(item/(tag+'.stdout.txt')),
+            stderr_sha256=S.file_hash(item/(tag+'.stderr.txt')))
+        receipt.update(status='EXITED',result=result);S.atomic(path,receipt);return result
+
+    def scope(self):
+        s=ExitStack()
+        for target,name,value in((Node,'_inside_local_check',None),(R,'loaded_execution',self.loaded),
+                (R,'engine_metadata',self.execution['engine']),(R,'runner_context',self.execution),
+                (R,'native_policy',{'producer_id':'research-01','configured_test':self.policy}),
+                (Public,'FrozenPublicCache',self.cache)):
+            s.enter_context(patch.object(target,name,return_value=value))
+        s.enter_context(patch.object(Core,'ROOT',str(self.root)))
+        s.enter_context(patch.object(R,'local_context',side_effect=self.market_context))
+        s.enter_context(patch.object(Core,'run_freqtrade',side_effect=self.engine))
+        s.enter_context(patch.object(resource,'setrlimit'))
+        s.enter_context(patch.dict(os.environ,{'QF_JOB_ATTEMPT':self.job['attempt_id'],
+            'QF_PUBLIC_CACHE_DIR':'/inert/public','QF_PUBLIC_CACHE_LEDGER_SHA256':self.public['ledger_sha256'],
+            'QF_PUBLIC_FREEZE_SHA256':self.public['freeze_sha256']}))
+        return s
+
+    def test_configured_real_queue_to_signed_package_and_unique_intake(self):
+        with self.scope():
+            self.assertEqual(Node._inside_worker(self.root,self.job['item']),0)
+            L.finish_research(self.root,self.job,0)
+            original=(self.item/'result.json').read_bytes()
+            row=P.package(self.root,self.job['item'],self.job['param_id'],signer=self.signer)
+            self.assertEqual(row['kind'],'NATIVE_CONFIGURED_FULL_TEST_PACKAGE')
+            self.assertEqual(P.package(self.root,self.job['item'],self.job['param_id'],signer=self.signer),row)
+            self.assertEqual(self.signer.calls,1)
+        self.assertEqual((self.item/'result.json').read_bytes(),original)
+        hub=Intake((self.root/'inert-hub').resolve())
+        with hub.connect()as conn:conn.execute('INSERT INTO producers VALUES(?,?,?)',('research-01',self.pub,'inert-only'))
+        archive=Path(row['zip']).read_bytes();first=hub.package(archive);again=hub.package(archive)
+        self.assertEqual(first['status'],'VERIFIED');self.assertEqual(first['receipt_id'],again['receipt_id'])
+        self.assertTrue(again['duplicate'])
+        import refresh_hub_status as IO
+        rows=IO._native_package_rows(self.root)
+        self.assertEqual(len(rows),1);self.assertEqual(rows[0][1]['manifest_sha256'],row['manifest_sha256'])
+        from test_r55_feedback_native_mini import Response
+        calls=[]
+        outer=self
+        class LostResponse:
+            def open(self,request,timeout=20):
+                calls.append(request.get_method())
+                if request.get_method()=='POST':
+                    hub.package(request.data)
+                    raise OSError('inert response lost after durable receiver commit')
+                auth=json.loads(next(v for k,v in request.header_items()if k.lower()=='x-qf-read-envelope'))
+                unsigned={k:v for k,v in auth.items()if k!='signature'}
+                outer.signer.public_key().verify(bytes.fromhex(auth['signature']),P.C.canonical_bytes(unsigned))
+                outer.assertTrue(request.full_url.endswith('/package_receipt/research-01/'+row['manifest_sha256']))
+                return Response(P.C.canonical_bytes(dict(first,duplicate=True)))
+        opener=LostResponse()
+        IO.native_upload_h9_package(self.root,opener_factory=lambda:opener)
+        IO.native_upload_h9_package(self.root,opener_factory=lambda:opener)
+        self.assertEqual(calls,['POST'])
+        import time
+        future=time.time()+7200
+        with patch.object(time,'time',return_value=future):
+            recovered=IO.native_reconcile_packages(self.root,signer=self.signer,opener_factory=lambda:opener)
+        self.assertTrue(recovered['complete']);self.assertEqual(calls,['POST','GET'])
+        self.assertEqual(Path(row['zip']).read_bytes(),archive)
+        self.assertEqual(S.load(self.root/'outbox'/(row['package_id']+'.queued'))['status'],'VERIFIED')
+        self.assertEqual(IO.native_prepare_h9_package(self.root,signer=self.signer)['state'],
+                         'CONFIGURED_FULL_TEST_PACKAGE_VERIFIED')
+        ledger=(self.root/'records/qfthin_research.jsonl').read_bytes()
+        self.assertTrue(ledger.startswith(self.original.trial2))
+        self.assertEqual(S.jobs(self.root)[:97],self.original.original97)
+        self.assertEqual(S.state_locked(self.root)['local_development'],self.original.old_pointer)
+        self.assertEqual({str(p.relative_to(self.original.fixture.base)):p.read_bytes()
+            for p in self.original.fixture.base.rglob('*')if p.is_file()},self.original.old_input)
 
 
 if __name__=='__main__':unittest.main()

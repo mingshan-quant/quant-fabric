@@ -99,10 +99,13 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
     path = Path(item_dir) / (tag + ".execution.json")
     invocation = {"argv": args, "python": PY, "input_binding": INPUT_BINDING}
     native_h9 = INPUT_BINDING.get('native_h9_profile') == 'R55_NATIVE_H9_ETH_TEST_V1'
+    configured = INPUT_BINDING.get('configured_test_profile') == 'R55_CONFIGURED_STUDY_TEST_V1'
+    bound_analysis = native_h9 or configured
     fresh_csv = None
-    if native_h9:
+    if bound_analysis:
+        identities = ('attempt_id','candidate_hash','native_h9_version' if native_h9 else 'configured_plan_id')
         if (not all(type(INPUT_BINDING.get(k)) is str and re.fullmatch('[0-9a-f]{64}',INPUT_BINDING[k])
-                    for k in ('attempt_id','candidate_hash','native_h9_version'))
+                    for k in identities)
                 or auxiliary_limits is None):
             raise ValueError('native_h9_original_invocation_identity')
         invocation['attempt_id'] = INPUT_BINDING['attempt_id']
@@ -126,11 +129,11 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
         if old.get("binding") != binding:
             raise ValueError("stage_input_changed")
         if old.get("status") == "EXITED":
-            if native_h9 and (old.get('invocation')!=invocation
+            if bound_analysis and (old.get('invocation')!=invocation
                     or old['result'].get('invocation_binding')!=binding
                     or old['result'].get('attempt_id')!=invocation['attempt_id']):
                 raise ValueError('native_h9_prior_execution_original_required')
-            if native_h9:
+            if bound_analysis:
                 for stream in ('stdout','stderr'):
                     log=Path(item_dir)/(tag+'.'+stream+'.txt')
                     if (log.is_symlink() or old['result'].get(stream+'_path')!=str(log)
@@ -164,7 +167,7 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
     before = snapshot_results()
     started, wall = utcnow(), time.monotonic()
     receipt = {"status": "STARTING", "binding": binding, "started_at": started}
-    if native_h9:
+    if bound_analysis:
         receipt['invocation']=invocation
         if fresh_csv is not None:receipt['artifact_preimage']={'path':str(fresh_csv),'exists':False}
     S.atomic(path, receipt)
@@ -247,7 +250,7 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
               "memory_note": "sampled process tree; commit only Windows private bytes; short-lived children may be missed",
               "stdout_path": str(stdout_path), "stderr_path": str(stderr_path),
               "metrics": parse_metrics(raw), "artifacts": artifacts}
-    if native_h9:
+    if bound_analysis:
         result.update(invocation_binding=binding,attempt_id=invocation['attempt_id'],
             stdout_sha256=sha256_file(stdout_path),stderr_sha256=sha256_file(stderr_path))
     receipt.update(status="EXITED", exited_at=utcnow(), result=result)

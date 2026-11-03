@@ -22,6 +22,82 @@ class AnalysisEvidenceRequired(ValueError):
 
 
 NATIVE_H9_PROFILE = 'R55_NATIVE_H9_ETH_TEST_V1'
+CONFIGURED_TEST_PROFILE = 'R55_CONFIGURED_STUDY_TEST_V1'
+CONFIGURED_ANALYSIS_POLICY = 'FT10_CONFIGURED_NO_AVAILABLE_CAPITAL_V1'
+
+
+def frozen_job_family(root,plan):
+    import json
+    import continuing_plan as C
+    ref=plan['catalogue_ref'];path=C._safe(root,ref['path']);raw=path.read_bytes()
+    if S.digest(raw)!=ref['sha256']:raise ValueError('research_family_catalogue_changed')
+    catalogue=json.loads(raw);members=[m for m in catalogue['identity']['members']if m['member_id']==plan['member_id']]
+    if len(members)!=1 or members[0]['family']not in('trend','breakout','mean_reversion'):
+        raise ValueError('research_family_member')
+    return members[0]['family']
+
+
+def configured_test_policy(value):
+    """One explicitly adopted TEST lane, separate from research qualification."""
+    expected = {'profile':CONFIGURED_TEST_PROFILE, 'pair':'ETH/USDT:USDT',
+        'selection':'FIRST_SAMPLE_SUFFICIENT_IN_FROZEN_ORDER',
+        'minimum_comparable_rounds':30, 'mode':'TEST', 'live':False}
+    if (type(value) is not dict or set(value) != set(expected)
+            or any(type(value.get(k)) is not type(v) or value[k] != v for k,v in expected.items())):
+        raise ValueError('configured_TEST_policy')
+    return value
+
+
+def select_configured_test(root, job, family, policy):
+    policy = configured_test_policy(policy)
+    if job.get('research_pair') != policy['pair']:
+        return False
+    with S.lock(Path(root)/'state/.core-write.lock'):
+        state = S.state_locked(root)
+        book = state['native_test']
+        prior = book.get('configured_candidate')
+        identity = {k:job[k] for k in ('item','attempt_id','candidate_hash')}
+        if prior is not None:
+            if type(prior) is not dict:
+                raise ValueError('configured_TEST_selection_unknown')
+            if all(prior.get(k) == v for k,v in identity.items()):
+                return prior.get('state') == 'DECLARED'
+            if prior.get('state') != 'ANALYSIS_FAIL':
+                parent = job.get('parent_feedback')
+                if parent is None or prior.get('state') != 'PACKAGED':
+                    return False
+                from consume_feedback import validate_native_parent
+                validate_native_parent(root,parent,family,policy['pair'])
+                feedback = S.load(Path(root)/'state/feedback_consumed.json')
+                reception = feedback['receptions'][parent['feedback_key']]
+                if reception['payload']['event']['package_sha256'] != prior.get('package_sha256'):
+                    raise ValueError('configured_TEST_parent_package')
+        selected = dict(identity, state='DECLARED', profile=CONFIGURED_TEST_PROFILE,
+            family=family, pair=policy['pair'], policy_sha256=S.digest(policy),
+            declared_at=S.now(), selection=policy['selection'])
+        if 'parent_feedback' in job:
+            selected['parent_feedback'] = job['parent_feedback']
+        book['configured_candidate'] = selected
+        S.save_state(root,state)
+    return True
+
+
+def finish_configured_test(root, job, record):
+    """Commit the real analysis outcome after publication of its original."""
+    statuses = [record[tag]['analysis_status'] for tag in ('lookahead','recursive')]
+    status = ('ANALYSIS_PASS' if statuses == ['PASS','PASS'] else
+              'ANALYSIS_FAIL' if 'FAIL' in statuses else 'ANALYSIS_UNKNOWN')
+    with S.lock(Path(root)/'state/.core-write.lock'):
+        state = S.state_locked(root)
+        selected = state['native_test']['configured_candidate']
+        if (selected.get('state') != 'DECLARED'
+                or any(selected.get(k) != job[k] for k in ('item','attempt_id','candidate_hash'))):
+            raise ValueError('configured_TEST_selection_changed')
+        selected.update(state=status,
+            result_sha256=S.file_hash(Path(root)/'items'/job['item']/'result.json'),
+            analysis_status=dict(zip(('lookahead','recursive'),statuses)))
+        S.save_state(root,state)
+    return status
 # Fixed FT2026.10 schema default. Its CSV exporter writes only totals strictly
 # greater than this value; the canonical command never lowers the default.
 NATIVE_H9_MIN_LOOKAHEAD_SIGNALS = 10
@@ -54,7 +130,113 @@ def _native_h9_analysis_scope(analysis_config_policy, strategy):
         return 'config.json'
     if analysis_config_policy == NATIVE_H9_DIAGNOSTIC_POLICY and strategy in ('QFThinBO1', 'QFThinMR1'):
         return 'config_analysis.json'
+    if (analysis_config_policy == CONFIGURED_ANALYSIS_POLICY
+            and type(strategy) is str and re.fullmatch('QFThinNR[0-9a-f]{16}', strategy)):
+        return 'config_analysis.json'
     raise ValueError('native_h9_analysis_policy_or_strategy')
+
+
+def configured_analysis_config(config, *, strategy):
+    """Keep the research configuration intact; normalize only the FT diagnostic."""
+    _native_h9_analysis_scope(CONFIGURED_ANALYSIS_POLICY, strategy)
+    if type(config) is not dict or config.get('dry_run') is not True:
+        raise ValueError('configured_analysis_TEST_configuration')
+    derived = deepcopy(config)
+    removed = {}
+    if 'available_capital' in derived:
+        value = derived.pop('available_capital')
+        if type(value) not in (int, float) or not 0 < value < float('inf'):
+            raise ValueError('configured_analysis_capital')
+        removed['available_capital'] = value
+    normalization = {
+        'policy': CONFIGURED_ANALYSIS_POLICY, 'diagnostic_only': True,
+        'base_execution_config_sha256': S.digest(S.canonical(config)+b'\n'),
+        'analysis_config_sha256': S.digest(S.canonical(derived)+b'\n'),
+        'removed_fields': removed, 'economic_backtest_config_changed': False,
+        'source': 'OFFICIAL_FREQTRADE_2026.10_DIAGNOSTIC_OVERRIDES',
+        'official_source_sha256': deepcopy(NATIVE_H9_DIAGNOSTIC_SOURCE_PINS)}
+    return derived, normalization
+
+
+def configured_analysis_argv(root, item, tag, config, timerange, *, strategy):
+    """Use the completed study's frozen range, class and private stage paths."""
+    from datetime import datetime
+    _native_h9_analysis_scope(CONFIGURED_ANALYSIS_POLICY, strategy)
+    if (tag not in ('lookahead', 'recursive') or type(item) is not str
+            or not re.fullmatch('[1-9][0-9]{0,11}', item)
+            or type(timerange) is not str or not re.fullmatch('[0-9]{8}-[0-9]{8}', timerange)):
+        raise ValueError('configured_analysis_scope')
+    start, end = (datetime.strptime(v, '%Y%m%d') for v in timerange.split('-'))
+    if start >= end:
+        raise ValueError('configured_analysis_interval')
+    directory = Path(root)/'items'/item
+    args = ['-m', 'freqtrade', tag+'-analysis',
+        '--config', str(directory/'execution/config_analysis.json'),
+        '--datadir', config['datadir'], '--data-format-ohlcv', 'json',
+        '--userdir', str(directory/'stages'/tag/'user_data'),
+        '--strategy-path', str(directory/'execution/strategies'), '--strategy', strategy,
+        '--timeframe', '1h', '--timerange', timerange]
+    if tag == 'lookahead':
+        args += ['--lookahead-analysis-exportfilename', str(directory/'lookahead.csv')]
+    return args
+
+
+def configured_original(root, supplied):
+    """Read a current-source study by its immutable job and original receipts."""
+    import json
+    import node_runtime_v1 as Node
+    from producer import runtime_context_v1 as R
+    root = Path(root)
+    item = supplied.get('item')
+    if (type(item) is not str or not re.fullmatch('[1-9][0-9]{0,11}',item)
+            or supplied.get('configured_test_profile') != CONFIGURED_TEST_PROFILE):
+        raise ValueError('configured_TEST_original_identity')
+    path = R.C._safe(root,'items/'+item+'/result.json')
+    if not path.is_file() or not 0 < path.stat().st_size <= S.MAX_STATE:
+        raise ValueError('configured_TEST_original_bound')
+    raw = path.read_bytes(); original = json.loads(raw)
+    jobs = [j for j in S.jobs(root) if j.get('item') == item]
+    if (len(jobs) != 1 or jobs[0].get('status') not in ('LOCAL_RESULT_READY','PACKAGED')
+            or jobs[0].get('research_pair') is None or jobs[0].get('result_sha256') != S.digest(raw)
+            or original.get('configured_test_selected') is not True
+            or original.get('research_status') != 'LOCAL_UNSIGNED_COMPLETE'):
+        raise ValueError('configured_TEST_original_job')
+    verified = Node.validate_local_result(root,jobs[0])
+    if S.canonical(verified) != S.canonical(original):
+        raise ValueError('configured_TEST_original_changed')
+    plan = R.frozen_job_plan(root,S.state_locked(root),jobs[0])
+    context = R.C.research_pair(R.local_context(root,plan['binding']['input_version']),jobs[0]['research_pair'])
+    context = dict(context,native_configured_plan=plan,family=frozen_job_family(root,plan))
+    return original,raw,jobs[0],context
+
+
+def configured_packaging_view(root, supplied):
+    """Project the existing Core package fields; preserve every research byte."""
+    original,raw,job,context = configured_original(root,supplied)
+    runs = original['runs']
+    if [r.get('tag') for r in runs] != ['main','cost2x','wf1','wf2','wf3','wf4','wf5']:
+        raise ValueError('configured_TEST_seven_original_stages')
+    def stage(row):
+        value = deepcopy(row['core_result'])
+        value.update(metrics=deepcopy(row['metrics']),timerange=row['interval'])
+        return value
+    directory = Path(root)/'items'/job['item']/'execution'
+    cfg = S.load(directory/'config.json'); doubled = S.load(directory/'config_cost2x.json')
+    view = deepcopy(original)
+    view.update(research_status='COMPLETE',configured_result_sha256=S.digest(raw),
+        main=stage(runs[0]),cost2x=stage(runs[1]),walk_forward=[stage(r) for r in runs[2:]],
+        fees={'declared':cfg['fee'],'doubled':doubled['fee']},generated_at_utc=original['generated_at'])
+    if S.canonical(supplied) not in (S.canonical(original),S.canonical(view)):
+        raise ValueError('configured_TEST_package_view_changed')
+    return view,context
+
+
+def _require_configured(root, supplied):
+    view,_ = configured_packaging_view(root,supplied)
+    if any(view[tag].get('analysis_status') != 'PASS' for tag in ('lookahead','recursive')):
+        raise ValueError('configured_TEST_analysis_not_passed')
+    return {'lookahead':'PASS','recursive':'PASS','input_binding':view['input_binding'],
+        'sidecar_sha256':None,'configured_result_sha256':view['configured_result_sha256']}
 
 
 def native_h9_diagnostic_config(config, *, analysis_config_policy, strategy):
@@ -251,6 +433,8 @@ def require_pass(root, result):
 def _require_pass(root, result):
     if type(result) is not dict:
         raise AnalysisEvidenceRequired("analysis_result_identity_required")
+    if any(k in result for k in ('configured_test_profile','configured_result_sha256')):
+        return _require_configured(root,result)
     if any(k in result for k in ('native_h9_profile', 'native_h9_version', 'native_h9_result_sha256')):
         return _require_native_h9(root, result)
     result = deepcopy(result)

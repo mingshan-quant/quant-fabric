@@ -240,7 +240,8 @@ class ConfiguredQueue(unittest.TestCase):
         R.preregister_fresh(self.root,self.version)
         for name in ('node_runtime_v1.py','public_market_proxy_v1.py'):
             (self.root/'producer'/name).write_bytes((ROOT/'producer'/name).read_bytes())
-        names=set(R.EXECUTION_MODULES)|{'producer/__init__.py','runner/research_item.py','producer/node_runtime_v1.py'}
+        (self.root/'producer/analysis_gate_v1.py').write_bytes((ROOT/'core/producer/analysis_gate_v1.py').read_bytes())
+        names=set(R.EXECUTION_MODULES)|{'producer/__init__.py','runner/research_item.py','producer/node_runtime_v1.py','producer/analysis_gate_v1.py'}
         manifest={'source_commit':'1'*40,'source_tag':'r53-mini-inert-b1','fixture':'NOT_ADOPTION',
             'files':{name:{'bytes':(self.root/name).stat().st_size,'sha256':S.file_hash(self.root/name),'mode':'100644'}for name in names}}
         S.atomic(self.root/'NODE_SOURCE_MANIFEST.json',manifest)
@@ -255,6 +256,7 @@ from producer import runtime_context_v1 as R
 import research_item as core
 loaded=R.loaded_execution(root,core)
 if 'producer/node_runtime_v1.py'not in loaded['loaded_files']:raise AssertionError('Node not measured')
+if 'producer/analysis_gate_v1.py'not in loaded['loaded_files']:raise AssertionError('Analysis dependency not measured')
 print(json.dumps({'loaded_node':True,'source_manifest_sha256':loaded['manifest_sha256']}))
 """
         result=subprocess.run([sys.executable,'-B','-c',code,str(self.root)],capture_output=True,timeout=30)

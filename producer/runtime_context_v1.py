@@ -40,11 +40,15 @@ def native_policy(root):
              "producer_id": "research-01", "owner_sha256": NATIVE_OWNER_SHA256,
              "hub": "https://47.239.19.85:18080", "ca_sha256": NATIVE_CA_SHA256,
              "engine_manifest_digest": ENGINE_IMAGE.split("@", 1)[1]}
-    if (type(value) is not dict or set(value) != set(fixed) | {"source_manifest_sha256"}
+    if (type(value) is not dict or set(value) not in (set(fixed) | {"source_manifest_sha256"},
+            set(fixed) | {"source_manifest_sha256","configured_test"})
             or any(type(value.get(k)) is not type(v) or value[k] != v for k,v in fixed.items())
             or value.get("source_manifest_sha256") != S.file_hash(C._safe(root,"NODE_SOURCE_MANIFEST.json"))
             or value["source_manifest_sha256"] != os.environ.get("QF_NODE_SOURCE_MANIFEST_SHA256")):
         raise ValueError("native_TEST_policy_scope")
+    if 'configured_test' in value:
+        from analysis_gate_v1 import configured_test_policy
+        configured_test_policy(value['configured_test'])
     return value
 
 
@@ -1254,9 +1258,8 @@ def loaded_execution(root, runner, *, native_h9=False):
     extra=[]
     if h9 or configured:
         entries=(('producer/node_runtime_v1.py','node_runtime_v1'),)
-        if h9:entries+=(
-                              ('producer/analysis_gate_v1.py','analysis_gate_v1'),
-                              ('producer/history_runtime.py','history_runtime'))
+        if h9 or configured:entries+=(('producer/analysis_gate_v1.py','analysis_gate_v1'),)
+        if h9:entries+=(('producer/history_runtime.py','history_runtime'),)
         for relative,name in entries:
             modules[relative]=importlib.import_module(name)
         main=sys.modules.get('__main__')
@@ -1463,14 +1466,7 @@ def _local_fields(root,state,*,plan=None):
 
 
 def runner_context(root, job, runner, *, reservation_only=False):
-    """Validate a reserved or running job without changing the original queue.
-
-    reservation_only requires the caller to hold the original core-write lock;
-    this function does not acquire it or claim to reserve anything. Derive plan,
-    expected fields and persistent job from one read-only snapshot. The runner
-    default cannot execute RESERVED. Source/telemetry work under the caller's
-    lock may take time; B2 must use its sole original writer, not nest locks.
-    """
+    """Validate the original runner/reservation; caller holds core-write for reservation_only."""
     import sys
     if (type(job) is not dict or type(reservation_only) is not bool or not Path(root).is_absolute()
             or str(Path(sys.executable).resolve()) != str(Path(os.environ.get("QF_THIN_PYTHON","")).resolve())

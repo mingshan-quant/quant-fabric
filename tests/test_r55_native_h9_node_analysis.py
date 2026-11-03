@@ -295,6 +295,45 @@ class NativeH9Originals(unittest.TestCase):
         self.assertNotIn('auxiliary_limits',spec['core_invocation'])
         self.assertNotIn('native_h9_version',Node._local_binding(job))
 
+    def configured_stage(self):
+        del self.job['native_h9_version']
+        self.job.update(stage='LOCAL_DEV_L1',param_id='NR'+'a'*16,
+            timerange='20220101-20240101',research_pair='ETH/USDT:USDT',
+            research_folds=R.C.research_folds({'training_interval':'20220101-20240101',
+                'criteria':{'walk_forward_folds':5}}))
+        self.csv_body=self.csv_body.replace('QFThinP1','QFThin'+self.job['param_id'])
+        self.config['available_capital']=500
+        config=copy.deepcopy(self.config)
+        analysis,normalization=Gate.configured_analysis_config(config,
+            strategy='QFThin'+self.job['param_id'])
+        S.exclusive(self.item/'execution/config_analysis.json',S.canonical(analysis)+b'\n')
+        return config,normalization
+
+    def test_configured_analysis_keeps_frozen_range_class_and_bound_receipt(self):
+        config,normalization=self.configured_stage()
+        original=copy.deepcopy(config)
+        with self.scope():
+            row=Node._original_api_stage(self.root,self.job,self.execution,Core,
+                'lookahead',self.job['timerange'])
+        self.assertEqual(row['analysis_status'],'PASS')
+        self.assertEqual(config,original)
+        receipt=S.load(self.item/'lookahead.execution.json')
+        argv=receipt['invocation']['argv']
+        self.assertEqual(argv[argv.index('--timerange')+1],'20220101-20240101')
+        self.assertEqual(argv[argv.index('--strategy')+1],'QFThinNR'+'a'*16)
+        self.assertEqual(receipt['invocation']['input_binding']['stage_tag'],'lookahead')
+        self.assertNotIn('native_h9_version',receipt['invocation']['input_binding'])
+        self.assertEqual(receipt['binding'],S.digest(receipt['invocation']))
+        self.assertEqual(receipt['invocation']['input_binding']['analysis_config_normalization'],normalization)
+
+    def test_configured_analysis_rc_zero_without_original_csv_does_not_pass(self):
+        self.configured_stage();self.no_csv=True
+        with self.scope():
+            row=Node._original_api_stage(self.root,self.job,self.execution,Core,
+                'lookahead',self.job['timerange'])
+        self.assertEqual(row['core_result']['exit_code'],0)
+        self.assertEqual(row['analysis_status'],'UNKNOWN')
+
     def test_only_fixed_h9_pair_window_profile_and_budget_are_admitted(self):
         for field,value in [('pair','BTC/USDT:USDT'),('timerange','20261029-20261031'),('preheat_hours',True),('engine','2026.9'),('data_sha256',{})]:
             bad=copy.deepcopy(self.execution);bad['plan']['identity'][field]=value
@@ -309,8 +348,9 @@ class NativeH9CoreReceipt(unittest.TestCase):
     config_for=NativeH9Originals.config_for
     scope=NativeH9Originals.scope
     fake_core=NativeH9Originals.fake_core
-    def core_analyses(self):
+    def core_analyses(self,configured=False):
         import subprocess
+        if configured:NativeH9Originals.configured_stage(self)
         original=Core.run_freqtrade;popen=subprocess.Popen
         directory=self.item/'execution'
         for double,name in ((False,'config.json'),(True,'config_cost2x.json')):
@@ -330,6 +370,15 @@ class NativeH9CoreReceipt(unittest.TestCase):
                 Node._validate_native_h9_stage(self.root,self.job,self.execution,Core,rows[tag],tag,self.job['timerange'])
         self.assertEqual(calls,['lookahead-analysis','recursive-analysis'])
         return rows
+
+    def test_configured_profile_uses_real_core_receipts_and_fresh_csv(self):
+        rows=self.core_analyses(configured=True)
+        for tag,row in rows.items():
+            receipt=S.load(self.item/(tag+'.execution.json'))
+            self.assertEqual(receipt['result']['attempt_id'],self.job['attempt_id'])
+            self.assertEqual(receipt['result']['invocation_binding'],receipt['binding'])
+            self.assertEqual(receipt['invocation']['input_binding']['configured_plan_id'],self.job['local_plan_id'])
+            self.assertEqual(row['analysis_status'],'PASS')
 
     def test_real_core_writes_original_csv_logs_attempt_and_shared_frozen_binding(self):
         rows=self.core_analyses();receipts={t:S.load(self.item/(t+'.execution.json'))for t in rows}
