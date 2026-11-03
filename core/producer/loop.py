@@ -758,6 +758,7 @@ def native_iteration(root, *, python=PY, run=run_research):
                 _local_runtime(root)
                 job=_local_reserve(root,R)
                 if job['status']!='RESERVED':return 'WAIT_NATIVE_NEW_FROZEN_INPUT'
+                if S.control(root)['pause_new']:return 'WAIT_PAUSE'
                 run(root,job,python)
                 return 'PROGRESS'
             # A blocked catalogue member is not factory exhaustion. Preserve its
@@ -781,6 +782,7 @@ def native_iteration(root, *, python=PY, run=run_research):
     job=_local_reserve(root,R)
     if job["status"]!="RESERVED":
         return "WAIT_NATIVE_NEW_FROZEN_INPUT"
+    if S.control(root)['pause_new']:return 'WAIT_PAUSE'
     run(root,job,python)
     return "PROGRESS"
 
@@ -800,6 +802,9 @@ def native_resident(root, *, signer, opener, python=PY, stop=None):
                 except (BlockingIOError,ValueError,OSError) as exc:
                     result="WAIT_NATIVE_REPAIR"
                     S.observe(root,action=result,native_error=type(exc).__name__,native_reason=str(exc)[:256])
+                if result=="PROGRESS":
+                    S.observe(root,action=result,native_error=None,native_reason=None,
+                              checked_at=S.now(),next_check_seconds=0)
                 if result!="PROGRESS":
                     S.observe(root,action=result,next_check_seconds=30,checked_at=S.now())
                     stop.wait(30)
