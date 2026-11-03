@@ -206,7 +206,8 @@ def configured_original(root, supplied):
         raise ValueError('configured_TEST_original_changed')
     plan = R.frozen_job_plan(root,S.state_locked(root),jobs[0])
     context = R.C.research_pair(R.local_context(root,plan['binding']['input_version']),jobs[0]['research_pair'])
-    context = dict(context,native_configured_plan=plan,family=frozen_job_family(root,plan))
+    context = dict(context,native_configured_plan=plan,family=frozen_job_family(root,plan),
+                   pair=jobs[0]['research_pair'])
     return original,raw,jobs[0],context
 
 
