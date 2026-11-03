@@ -185,8 +185,18 @@ class ConfiguredPackaging(unittest.TestCase):
     def setUp(self):
         original=configured_fixture.configuration
         def eth_first():
-            value=original();value['pairs']=['ETH/USDT:USDT','BTC/USDT:USDT'];return value
-        with patch.object(configured_fixture,'configuration',side_effect=eth_first):
+            value=original();value['pairs']=['ETH/USDT:USDT','BTC/USDT:USDT']
+            if getattr(self,'second_declared_window',False):
+                value.update(training_interval='20220101-20240101',
+                    training_intervals=['20220101-20240101','20200301-20220101'])
+            return value
+        with patch.object(configured_fixture,'configuration',side_effect=eth_first),ExitStack() as setup:
+            if getattr(self,'second_declared_window',False):
+                # Choose the second frozen input arm in this inert fixture;
+                # exercise the real queue, runner, selector and signer below.
+                setup.enter_context(patch.object(configured_fixture.C,'next_node_research',
+                    side_effect=lambda root,previous:configured_fixture.C.node_research(
+                        root,interval='20200301-20220101')))
             configured_fixture.ConfiguredQueue.setUp(self)
         self.base_context=R.local_context
         with patch.object(R,'local_context',side_effect=self.market_context):
@@ -395,6 +405,42 @@ class ConfiguredPackaging(unittest.TestCase):
                 P.package(self.root,self.job['item'],self.job['param_id'],signer=self.signer)
             self.assertEqual(self.signer.calls,1)
             selection.write_bytes(raw_selection)
+
+    def test_second_predeclared_window_reaches_real_signing_and_unique_intake(self):
+        other=ConfiguredPackaging('test_ranked_small_sample_original_signs_only_TEST_without_rewriting_trial')
+        other.second_declared_window=True;other.setUp();self.addCleanup(other.doCleanups)
+        other.trade_count=20
+        state=S.state_locked(other.root)
+        state['native_test']['configured_candidate']={'state':'PACKAGED','package_id':'inert-prior',
+            'package_sha256':'0'*64,'item':'0','attempt_id':'0'*64,'candidate_hash':'0'*64}
+        S.save_state(other.root,state);S.atomic(other.root/'outbox/inert-prior.queued',{'status':'VERIFIED'})
+        with other.scope():
+            self.assertEqual(Node._inside_worker(other.root,other.job['item']),0)
+            L.finish_research(other.root,other.job,0)
+            raw=(other.item/'result.json').read_bytes()
+            self.assertNotEqual(S.file_hash(other.root/'config/node_research.json'),
+                                other.job['research_config_sha256'])
+            delivery=S.load(other.root/'freeze/result_delivery.json')
+            S.atomic(other.root/'freeze/result_delivery.json',dict(delivery,ranked_test_pool_enabled=True))
+            declared=copy.deepcopy(other.config)
+            unrelated=dict(declared,training_interval='20180101-20200101')
+            unrelated.pop('training_intervals')
+            S.atomic(other.root/'config/node_research.json',unrelated)
+            self.assertIsNone(Gate.select_pending_configured_test(other.root))
+            S.atomic(other.root/'config/node_research.json',declared)
+            chosen=Gate.select_pending_configured_test(other.root)
+            self.assertEqual(chosen['item'],other.job['item'])
+            row=P.package(other.root,other.job['item'],other.job['param_id'],signer=other.signer)
+            self.assertEqual(P.package(other.root,other.job['item'],other.job['param_id'],signer=other.signer),row)
+            self.assertEqual(other.signer.calls,1)
+        self.assertEqual((other.item/'result.json').read_bytes(),raw)
+        self.assertFalse(json.loads(raw)['economic_candidate_criteria_passed'])
+        hub=Intake((other.root/'inert-second-window-hub').resolve())
+        with hub.connect()as conn:conn.execute('INSERT INTO producers VALUES(?,?,?)',('research-01',other.pub,'inert-only'))
+        archive=Path(row['zip']).read_bytes();first=hub.package(archive);again=hub.package(archive)
+        self.assertEqual(first['status'],'VERIFIED');self.assertEqual(first['receipt_id'],again['receipt_id'])
+        self.assertTrue(again['duplicate'])
+        with hub.connect()as conn:self.assertEqual(conn.execute('SELECT COUNT(*) FROM packages').fetchone()[0],1)
 
     def test_TEST_order_prioritizes_cost_sign_then_fold_count_without_economic_claim(self):
         def outcome(item,cost,folds,trades=20):

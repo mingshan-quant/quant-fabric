@@ -85,11 +85,16 @@ def select_pending_configured_test(root):
         row = S.load(root/'outbox'/(before['package_id']+'.queued'),{})
         if row.get('status') not in ('VERIFIED','DRYRUN','LIVE','REJECTED'):
             return
-    current_config = S.file_hash(configuration)
+    import continuing_plan as C
+    current = C.node_research(root)
+    windows = current['value'].get('training_intervals', [current['value']['training_interval']])
+    # Every predeclared arm is eligible; unrelated historical configurations
+    # remain outside this queue. Use the same normalization as the runner.
+    current_configs = {C.node_research(root, interval=window)['sha256'] for window in windows}
     best = None
     for job in S.jobs(root):
         if (job.get('status') != 'LOCAL_RESULT_READY'
-                or job.get('research_config_sha256') != current_config):
+                or job.get('research_config_sha256') not in current_configs):
             continue
         package = policy['producer_id']+'-item'+job['item']+'-'+job['param_id']+'-r55cfgv1'
         if (root/'outbox'/(package+'.queued')).exists():
@@ -106,6 +111,7 @@ def select_pending_configured_test(root):
             if (type(original) is not dict or S.file_hash(path) != job['result_sha256']
                     or original.get('configured_test_profile') != CONFIGURED_TEST_PROFILE
                     or original.get('research_status') != 'LOCAL_UNSIGNED_COMPLETE'
+                    or original.get('research_config_sha256') != job['research_config_sha256']
                     or any(original.get(k) != job[k] for k in ('item','attempt_id','candidate_hash'))):
                 raise ValueError('configured_pool_original_binding')
             rank = configured_pool_rank(original)
