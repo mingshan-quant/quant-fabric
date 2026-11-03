@@ -205,15 +205,20 @@ def verify_restored_mounts(supervisor, record, policy, work):
         else:
             need(actual['root']==row['root'] and (base_root:=Path(policy['readonly_mounts'][0]['target'])).stat().st_dev==target.stat().st_dev,
                  'official_site_not_same_readonly_overlay')
-    from executor.account_native_root import _isolated_reference
-    ref=_isolated_reference(supervisor.consumer,record)
-    need(ref is not None and ref['schema_version']==3,'historical_reference3_required')
-    byid={r['run_id']:r['digest']for r in ref['rows']}
-    expected={byid[key.split('/',1)[0]]for key in ref['databases']}
-    from executor.account_native_root import _isolated_source,_ISOLATED_AF5_PACKAGE
-    expected.update({_isolated_source().INACTIVE_PACKAGE,_ISOLATED_AF5_PACKAGE})
+    from executor.account_native_root import ordinary_test_record, account_state_packages
+    ordinary = ordinary_test_record(record)
+    if ordinary:
+        expected = account_state_packages(supervisor.consumer, record)
+    else:
+        from executor.account_native_root import _isolated_reference, _isolated_source, _ISOLATED_AF5_PACKAGE
+        ref=_isolated_reference(supervisor.consumer,record)
+        need(ref is not None and ref['schema_version']==3,'historical_reference3_required')
+        byid={r['run_id']:r['digest']for r in ref['rows']}
+        expected={byid[key.split('/',1)[0]]for key in ref['databases']}
+        expected.update({_isolated_source().INACTIVE_PACKAGE,_ISOLATED_AF5_PACKAGE})
     actual={r['package_sha256']for r in policy['historical_state_mounts']}
-    need(actual==expected,'historical_mounts_must_match_original_reference')
+    need(expected <= actual if ordinary else actual == expected,
+         'historical_mounts_must_cover_account_ledgers')
     retained=[]
     for item in policy['historical_state_mounts']:
         retained.append(_verify_state_mount(supervisor.consumer.directory/item['package_sha256'],item,supervisor.limits.uid))
@@ -328,8 +333,7 @@ def _probe_tools(supervisor, record, boot, attempt, generation=""):
     """Finite statically copied cold routines; no old Root factory is loaded."""
     from executor.account_native_root import _isolated_source
     N=_native();p=_isolated_source()
-    from executor.native_child_code_adoption_v1 import control_root,probe_source,effective_support
-    UID=supervisor.limits.uid;RELEASE=Path(control_root(supervisor,record))
+    UID=supervisor.limits.uid;RELEASE=Path(supervisor.limits.release_root)
     NEW=record['package_sha256'];NEW_RUN=record['run_id']
     RAW_PY=Path(supervisor.limits.host_python_entry)
     need(not generation or re.fullmatch('[0-9a-f]{16}',generation),'probe_generation')
@@ -342,7 +346,6 @@ def _probe_tools(supervisor, record, boot, attempt, generation=""):
     token='native_boot_probe_'+suffix.replace('-','_')+'.txt'
     need(_LOW_PROBE.count(_ORIGINAL_CANARY)==1,'original_canary_count')
     LOW_PROBE=_LOW_PROBE.replace(_ORIGINAL_CANARY,token)
-    LOW_PROBE=probe_source(supervisor,record,LOW_PROBE)
     def cgroup_pids(name):return sorted(p._cgroup_members(name))
     def digest(raw):return sha256(raw)
     def save(path,value):exclusive(path,encoded(value)+b'\n')
@@ -485,7 +488,7 @@ def _probe_tools(supervisor, record, boot, attempt, generation=""):
             host,low,transport=decode_probe(r.stdout,r.stderr,r.returncode,work)
             after=firewall_snapshot();save(work/'FIREWALL_AFTER.json',after)
             negatives=validate_probe(host,low,record,limits.allowed_binance_ips,reject_packets(before),reject_packets(after))
-            need(low['shared_account_support']['loaded_hashes']==effective_support(supervisor,record)
+            need(low['shared_account_support']['loaded_hashes']==record['daily_support_sha256']
                  and low['freqtrade_source']=='/freqtrade/freqtrade/__init__.py','actual_official_support_changed')
             result=(host,low,transport,before,after,negatives)
         except BaseException as e:failure=e
@@ -597,22 +600,26 @@ def _cas_configuration(before, cfg):
 
 def _start_reserved(supervisor, record, plan, proof, work, before, *, boot_id=None):
     """Original slot/history/account CAS, one child command, no new run/money."""
-    from executor.account_native_root import _isolated_reference,_isolated_history_guard,_isolated_stream_root
-    N=_native();history=_isolated_reference(supervisor.consumer,record)
-    need(history is not None and history['schema_version']==3,'reference3_required')
+    from executor.account_native_root import (_isolated_reference, _isolated_history_guard,
+        _isolated_stream_root, ordinary_test_record, ordinary_slot)
+    N=_native();ordinary=ordinary_test_record(record)
+    history=None if ordinary else _isolated_reference(supervisor.consumer,record)
+    need(ordinary or history is not None and history['schema_version']==3,'reference3_required')
     need(state_snapshot(supervisor,record)==before,'pre_send_ledger_changed')
     with supervisor.consumer.connect()as c:
         c.execute('BEGIN IMMEDIATE')
         row=c.execute('SELECT run_id,status,record FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone()
         need(row is not None and row[0]==record['run_id'] and row[1]in('PREPARED','STARTING','RUNNING','UNVERIFIED')
              and _parse(row[2])==record,'same_run_row_before_reserve')
-        _isolated_stream_root(c,record,history,recheck_current=True)
+        if ordinary: ordinary_slot(supervisor.consumer, record, c)
+        else: _isolated_stream_root(c,record,history,recheck_current=True)
         save(work/'START_RESERVATION_INTENT.json',{'row':{'run_id':row[0],'status':row[1],'record_sha256':sha256(row[2])},
              'ledger_before':before,'plan_sha256':plan['plan_sha256'],'preflight_sha256':sha256(N._json(proof))})
         n=c.execute("UPDATE runs SET status='STARTING' WHERE digest=? AND run_id=? AND status=? AND record=?",
             (record['package_sha256'],record['run_id'],row[1],row[2])).rowcount
         need(n==1,'same_run_start_reservation_cas')
-        _isolated_history_guard(supervisor.consumer,record,c,history,stage='native_slot',uid=supervisor.limits.uid)
+        if ordinary: ordinary_slot(supervisor.consumer, record, c)
+        else: _isolated_history_guard(supervisor.consumer,record,c,history,stage='native_slot',uid=supervisor.limits.uid)
     save(work/'START_RESERVATION_RESULT.json',{'status':'STARTING','new_run_created':False,'account_reset':False})
     supervisor._preflight(record,plan,proof);_quiet(supervisor,record);supervisor._firewall()
     save(work/'CHILD_START_INTENT.json',{'argv_sha256':sha256(encoded(plan['argv'])),'plan_sha256':plan['plan_sha256']})
@@ -628,7 +635,8 @@ def _start_reserved(supervisor, record, plan, proof, work, before, *, boot_id=No
         need(result is not None,'child_start_unknown_inspect_only')
         with supervisor.consumer.connect()as c:
             c.execute('BEGIN')
-            _isolated_history_guard(supervisor.consumer,record,c,history,stage='after_start',uid=supervisor.limits.uid)
+            if ordinary: ordinary_slot(supervisor.consumer, record, c)
+            else: _isolated_history_guard(supervisor.consumer,record,c,history,stage='after_start',uid=supervisor.limits.uid)
         save(work/'RESULT.json',{'state':'SAME_RUN_BOOT_CHILD_VERIFIED_OBSERVATION_PENDING','boot_id':boot_id,'recovery_id':work.name,
              'run_id':record['run_id'],'package_sha256':record['package_sha256'],'result':result,'new_entries_allowed':False})
         return result
@@ -674,10 +682,13 @@ def recover_same_run(supervisor, record):
     trusted=Path(supervisor.limits.release_root)/'executor/freqtrade_bootstrap.py'
     need(N._read(bootstrap,200000)==N._read(trusted,200000)
          and bootstrap.stat().st_mode&0o004,'original_bootstrap_changed_or_unreadable')
-    original=N._read(control/'native_engine_upgrade_start_attempt.json')
+    from executor.account_native_root import ordinary_test_record
+    ordinary=ordinary_test_record(record)
+    original_upgrade='engine_upgrade_f70_v1' in record
+    original=N._read(control/('native_engine_upgrade_start_attempt.json' if original_upgrade else 'native_current_start_attempt.json'))
     need(pin(original)==p['original_start_attempt'],'original_start_intent_changed')
     old=_parse(original)
-    need(old.get('reason')=='ENGINE_UPGRADE' and old.get('run_id')==record['run_id']
+    need(old.get('reason')==('ENGINE_UPGRADE' if original_upgrade else 'CURRENT_TEST_PACKAGE') and old.get('run_id')==record['run_id']
          and old.get('package_sha256')==record['package_sha256'],'original_start_identity')
     lockpath=supervisor.consumer.directory/'single_bot.lock'
     need(lockpath.resolve(strict=True)==lockpath,'physical_existing_slot_lock')

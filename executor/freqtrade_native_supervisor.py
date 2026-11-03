@@ -105,6 +105,33 @@ def _same_birth(loaded, heartbeat, host_stat):
         return False
 
 
+def _single_uid_writer(uid, expected, proc_root=Path('/proc')):
+    """The dedicated strategy UID may exist only in the selected bot cgroup."""
+    processes = [p for p in proc_root.iterdir() if p.name.isdigit()]
+    _need(len(processes) <= 8192, 'native_process_inventory_bound')
+    members = set()
+    for p in processes:
+        try:
+            with (p/'status').open() as f: status = f.read(65537)
+            _need(len(status) <= 65536, 'native_process_status_bound')
+            ids = next((r.split()[1:] for r in status.splitlines() if r.startswith('Uid:')), None)
+            _need(ids is not None and len(ids) == 4 and all(x.isdigit() for x in ids),
+                  'native_process_uid_unknown')
+            if str(uid) not in ids: continue
+            _need(ids == [str(uid)]*4, 'native_extra_uid_writer')
+            with (p/'cgroup').open() as f: raw = f.read(65537)
+            _need(len(raw) <= 65536, 'native_process_cgroup_bound')
+            groups = [r.split(':', 2) for r in raw.splitlines()]
+            selected = [path for _, ctrls, path in groups
+                        if not ctrls or {'memory', 'cpu', 'pids'} & set(ctrls.split(','))]
+            _need(selected and set(selected) == {expected}, 'native_extra_uid_writer')
+            members.add(int(p.name))
+        except FileNotFoundError:
+            continue  # A process that exited during this read cannot write orders.
+    _need(members, 'native_current_uid_writer_missing')
+    return members
+
+
 def _official_readonly(path, *, directory=None):
     """Only the fixed official rootfs may retain image UID1000 metadata."""
     from executor.account_native_client import OFFICIAL_FT10_ENGINE
@@ -323,8 +350,6 @@ class NativeSupervisor:
                    "hosts_sha256": l.hosts_sha256, "resolv_sha256": l.resolv_sha256,
                    "collector_sha256": l.collector_source_sha256,
                    "state_bytes": l.state_bytes, "network_mode": "IPTABLES_OWNER_UID_FROZEN_HOSTS"}
-        from executor.native_child_code_adoption_v1 import apply_plan
-        payload=apply_plan(self,record,payload)
         return dict(payload, plan_sha256=sha256(_json(payload)))
 
     def _preflight(self, record, plan, proof):
@@ -450,6 +475,7 @@ class NativeSupervisor:
         expected = "/system.slice/"+plan["unit"]
         _need(row.get("ControlGroup") == expected, "native_unit_cgroup_mismatch")
         self._cgroup(pid, expected)
+        _single_uid_writer(l.uid, expected)
         self._firewall()
         return {"unit": plan["unit"], "main_pid": pid, "state": "STARTED_NOT_DRYRUN_ACCEPTED",
                 "plan_sha256": plan["plan_sha256"], "live": False}
@@ -464,9 +490,8 @@ class NativeSupervisor:
         total, available = _host_memory()
         _need(available-self.limits.memory_bytes >= total//4, "native_host_memory_reserve_below_25_percent")
         from executor import freqtrade_supervisor as reviewed
-        from executor.native_child_code_adoption_v1 import collector_pin
         _need(self.limits.collector_source_sha256 != UNBOUNDED_COLLECTOR_V2
-              and sha256(_read(Path(reviewed.__file__))) == collector_pin(self,record),
+              and sha256(_read(Path(reviewed.__file__))) == self.limits.collector_source_sha256,
               "native_reviewed_collector_pin_mismatch")
         bootstrap = _read(Path(reviewed.__file__).with_name("freqtrade_bootstrap.py"))
         target = base/"input/qf_runtime_bootstrap.py"
@@ -484,6 +509,9 @@ class NativeSupervisor:
         finally:
             os.close(fd)
         if record.get('freqtrade_version_required')=='2026.10':
+            from executor.account_native_root import ordinary_test_record
+            if ordinary_test_record(record):
+                return self._start_current_test(record, plan, local_preflight)
             return self._start_upgrade_fixed(record,plan,local_preflight)
         with open(self.consumer.directory/"single_bot.lock", "a") as lock:
             fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
@@ -552,6 +580,55 @@ class NativeSupervisor:
             result = self._verify_unit(row, plan)
             with self.consumer.connect() as c:
                 c.execute("UPDATE runs SET status='STARTING' WHERE digest=?", (record["package_sha256"],))
+            return result
+
+    def _start_current_test(self, record, plan, local_preflight):
+        """One ordinary signed TEST package; preserve the account and old runs."""
+        from executor.account_native_root import ordinary_slot
+        from executor.native_recovery_v1 import _quiet
+        import time
+        base = self.consumer.directory / record['package_sha256']
+        with open(self.consumer.directory / 'single_bot.lock', 'a') as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+            self._preflight(record, plan, local_preflight)
+            attempt = base / 'control/native_current_start_attempt.json'
+            raw = _json({'schema_version': 1, 'reason': 'CURRENT_TEST_PACKAGE',
+                         'run_id': record['run_id'], 'package_sha256': record['package_sha256'],
+                         'plan_sha256': plan['plan_sha256'],
+                         'preflight_sha256': sha256(_json(local_preflight))})
+            row = self._inspect(plan['unit'])
+            if row is None:
+                _need(not os.path.lexists(attempt), 'native_current_start_unknown_inspect_only')
+                _need(not os.path.lexists(base/'control/native_engine_upgrade_start_attempt.json'),
+                      'native_current_old_start_requires_same_run_recovery')
+                _quiet(self, record)
+                with self.consumer.connect() as c:
+                    c.execute('BEGIN IMMEDIATE')
+                    ordinary_slot(self.consumer, record, c)
+                    _write(attempt, raw, mode=0o600)
+                    fd = os.open(attempt.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+                    try: os.fsync(fd)
+                    finally: os.close(fd)
+                    changed = c.execute("UPDATE runs SET status='STARTING' WHERE digest=? AND status='PREPARED'",
+                                        (record['package_sha256'],)).rowcount
+                    _need(changed == 1, 'native_current_start_reservation_CAS')
+                started = self._command(plan['argv'])
+                _need(started.returncode == 0, 'native_current_start_unknown_inspect_only')
+            else:
+                _need(row.get('ActiveState') == 'active' and _read(attempt) == raw,
+                      'native_current_existing_unit_or_attempt_changed')
+            deadline = time.monotonic() + 10
+            while True:
+                try:
+                    result = self._verify_unit(self._inspect(plan['unit']), plan)
+                    break
+                except ContractError:
+                    if time.monotonic() >= deadline:
+                        raise
+                    time.sleep(.25)
+            with self.consumer.connect() as c:
+                c.execute('BEGIN')
+                ordinary_slot(self.consumer, record, c)
             return result
 
     def _start_upgrade_fixed(self,record,plan,local_preflight):
@@ -625,8 +702,6 @@ class NativeSupervisor:
                 if 'account_execution_role' in record:
                     _need(loaded.get('account_execution_role')==record['account_execution_role'],
                           'native_loaded_account_entry_role_not_bound')
-            from executor.native_child_code_adoption_v1 import verify_loaded
-            verify_loaded(self,record,loaded)
             stage = "heartbeat_receipt_read"
             heartbeat = json.loads(_read(base/"state/guardian_heartbeat.json", owner=self.limits.uid))
             _need(all(loaded.get(k) == record[k] for k in ("run_id", "package_sha256", "strategy_class",
@@ -656,8 +731,6 @@ class NativeSupervisor:
                               and os.readlink("/proc/"+pid+"/ns/pid") != os.readlink("/proc/1/ns/pid"))
                     if matches and record.get('freqtrade_version_required')=='2026.10':
                         _check_process_engine(pid,record['execution_profile'])
-                        from executor.native_child_code_adoption_v1 import verify_process
-                        verify_process(self,record,pid)
                         engine=record['execution_profile']['engine']
                         _need(loaded.get('execution_profile_sha256')==record['execution_profile_sha256']
                               and loaded.get('engine_image')==engine['image'] and loaded.get('engine_platform')==engine['platform']
@@ -1404,9 +1477,8 @@ def launch_fixed():
     record = json.loads(row[0])
     supervisor = NativeSupervisor(consumer, NativeLimits(**cfg["limits"]))
     from executor import freqtrade_supervisor as reviewed
-    from executor.native_child_code_adoption_v1 import collector_pin
     _need(supervisor.limits.collector_source_sha256 != UNBOUNDED_COLLECTOR_V2
-          and sha256(_read(Path(reviewed.__file__))) == collector_pin(supervisor,record),
+          and sha256(_read(Path(reviewed.__file__))) == supervisor.limits.collector_source_sha256,
           "native_reviewed_collector_pin_mismatch")
     plan = supervisor.plan(record)
     supervisor._preflight(record, plan, cfg["preflight"])

@@ -4,7 +4,7 @@ from datetime import datetime,timedelta,timezone
 from decimal import Decimal
 import json,os,re,sqlite3,stat
 from pathlib import Path
-from producer.contract_v1 import ContractError
+from producer.contract_v1 import ContractError, sha256
 from executor.account_gate_v1 import AccountGate,POLICY,HELD,encoded,digest,stamp,utc,number
 from executor.account_native_client import (read_fixed,atomic,h,cancel_pair,
     cancel_model_pair,unposted_model,MODEL_DELETE_SDK_FILES,model_sdk_files)
@@ -29,13 +29,83 @@ def native_time(value):
     return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
 
+# The two pre-account records have no scope field. Their original bytes and
+# foreign ownership were read from the existing Hub account reference. Keep
+# those records immutable; an unknown or changed record remains fail-closed.
+_LEGACY_FOREIGN_RECORDS = {
+    'dry-0c19ee321aaef9b9092dd8068f9823c3': '0d81a7d10de002cabe917cbde85ad0a01624ecc024aa5f9bf60d1470915c06e9',
+    'dry-833f91e9ef15da4a9e9c42b986d58e8a': '17d27b00f25368643b8de3c81df143e85e3fa3a1ac9e5710eaaa3ba02cbd5794',
+}
+
+
+def ordinary_test_record(record):
+    """Current 2026.10 TEST execution does not repeat the finished F70 upgrade."""
+    return record.get('freqtrade_version_required') == '2026.10'
+
+
+def retained_scope(record, raw):
+    cfg = record.get('account_gate_scope')
+    if cfg is not None:
+        return encoded([cfg[k] for k in ('environment', 'exchange', 'account_id')])
+    expected = _LEGACY_FOREIGN_RECORDS.get(record.get('run_id'))
+    if expected is None:
+        return None
+    need(sha256(raw.encode() if isinstance(raw, str) else raw) == expected,
+         'account_legacy_ownership_record_changed')
+    return encoded(['TEST', 'binance', 'qfthin-binance-test'])
+
+
+def ordinary_slot(consumer, record, connection):
+    """Caller holds the original single_bot flock; no account state is reset."""
+    from executor.native_prepare_profile import check_execution_binding
+    need(ordinary_test_record(record) and check_execution_binding(record) == '2026.10'
+         and record['mode'] == 'DRYRUN'
+         and record['account_gate_scope']['environment'] == 'TEST', 'account_ordinary_TEST_required')
+    scope = encoded([record['account_gate_scope'][k]
+                     for k in ('environment', 'exchange', 'account_id')])
+    rows = connection.execute('SELECT run_id,status,record FROM runs ORDER BY run_id LIMIT 129').fetchall()
+    need(len(rows) <= 128, 'account_scope_run_bound')
+    current = False
+    for rid, status, raw in rows:
+        other = json.loads(raw)
+        need(other.get('run_id') == rid, 'account_retained_run_identity')
+        assigned = retained_scope(other, raw)
+        need(assigned is not None or status == 'PREPARED', 'account_unassigned_executed_run')
+        if rid == record['run_id']:
+            need(other == record and status in ('PREPARED', 'STARTING', 'RUNNING', 'UNVERIFIED'),
+                 'account_ordinary_current_record_changed')
+            current = True
+        elif assigned == scope or rid in record['account_gate_scope']['legacy_run_ids']:
+            need(status not in ('STARTING', 'RUNNING', 'UNVERIFIED'), 'single_bot_slot_occupied')
+    need(current, 'account_ordinary_current_record_missing')
+
+
+def account_state_packages(consumer, record):
+    """Only same-account executed ledgers are required for ordinary recovery."""
+    scope = encoded([record['account_gate_scope'][k]
+                     for k in ('environment', 'exchange', 'account_id')])
+    result = set()
+    with consumer.connect() as c:
+        rows = c.execute('SELECT run_id,status,record FROM runs ORDER BY run_id LIMIT 129').fetchall()
+    need(len(rows) <= 128, 'account_scope_run_bound')
+    for rid, status, raw in rows:
+        r = json.loads(raw)
+        if rid == record['run_id'] or status == 'PREPARED':
+            continue
+        if retained_scope(r, raw) == scope or rid in record['account_gate_scope']['legacy_run_ids']:
+            need(re.fullmatch('[0-9a-f]{64}', r.get('package_sha256', '')), 'account_retained_package_path')
+            result.add(r['package_sha256'])
+    return result
+
+
 class NativeAccountRoot:
     def __init__(self,consumer,record,*,worker_uid=65532,clock=None):
         self.consumer,self.record=consumer,record;self.cfg=record['account_gate_scope']
         self.uid=worker_uid;self.clock=clock or (lambda:datetime.now(timezone.utc))
         from executor.keyless_test_incident_v1 import load_optional
         self.incident=load_optional(consumer,record)
-        self.retired_history=(_isolated_reference(consumer,record) if self.incident is None else None)
+        self.retired_history=(_isolated_reference(consumer,record)
+            if self.incident is None and not ordinary_test_record(record) else None)
         self.entry_mode=self.cfg.get('entry_mode','DAILY')
         role_ok=(self.entry_mode=='DAILY' and record.get('daily_execution_role')=='OWNER_DAILY_DIAGNOSTIC'
             or self.entry_mode=='STRATEGY' and record.get('account_execution_role')=='ORIGINAL_STRATEGY' and 'daily_config_sha256' not in record)
@@ -70,7 +140,8 @@ class NativeAccountRoot:
             need(type(r.get('package_sha256')) is str and re.fullmatch('[0-9a-f]{64}',r['package_sha256']), 'account_retained_package_path')
             base=root/r['package_sha256'];state=base/'state'
             scope=self._record_scope(r)
-            if scope is None and retired is not None:scope=retired['ownership'].get(rid)
+            if scope is None:
+                scope = retired['ownership'].get(rid) if retired is not None else retained_scope(r, raw)
             assigned=scope==self.gate.scope or rid in legacy
             has_db=(state/'trades.dryrun.sqlite').exists()
             never_started=status=='PREPARED' and not has_db and not (state/'loaded_runtime.json').exists() and rid not in root_events
@@ -838,7 +909,7 @@ def _isolated_af5_fresh_guard(target,c):
 
 def _isolated_reference(consumer,record):
     if record.get('freqtrade_version_required')=='2026.10':
-        return _engine_upgrade_reference(consumer,record)
+        return _engine_upgrade_reference(consumer,record) if 'engine_upgrade_f70_v1' in record else None
     p=_isolated_source();a=p.CONTROL/_ISOLATED_NAME;b=p.CONTROL/_ISOLATED_PIN_NAME
     if not os.path.lexists(a) and not os.path.lexists(b):
         need(record.get('freqtrade_version_required')!='2026.10','ft10_forward_history_reference_required')

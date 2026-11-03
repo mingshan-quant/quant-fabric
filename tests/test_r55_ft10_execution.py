@@ -54,10 +54,12 @@ class FixedContracts(unittest.TestCase):
   for key in ('native_profile_sha256','native_account_adapter_status','execution_profile_sha256'):
    bad=binding();bad.pop(key)
    with self.subTest(key=key),self.assertRaises(ContractError):P.check_execution_binding(bad)
- def test_new10_cannot_bypass_history_guard_by_missing_reference(self):
+ def test_completed_upgrade_keeps_reference_but_ordinary10_does_not_repeat_it(self):
   from executor import account_native_root as R
   with tempfile.TemporaryDirectory() as directory,patch.object(R,'_isolated_source',return_value=NS(CONTROL=Path(directory))):
-   with self.assertRaisesRegex(ContractError,'forward_history_reference_required'):R._isolated_reference(NS(),binding())
+   old=binding();old['engine_upgrade_f70_v1']={}
+   with self.assertRaisesRegex(ContractError,'forward_history_reference_required'):R._isolated_reference(NS(),old)
+   self.assertIsNone(R._isolated_reference(NS(),binding()))
    self.assertIsNone(R._isolated_reference(NS(),{'freqtrade_version_required':'2026.9'}))
  def test_unknown_actual_engine_rejected_before_hooks(self):
   with patch.dict(sys.modules,{'freqtrade':NS(__version__='2027.1')}):
