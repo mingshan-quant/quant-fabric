@@ -204,7 +204,13 @@ class ConfiguredPackaging(unittest.TestCase):
             'authority_ref':'inert configured integration only','full_package_candidates':{}})
         self.policy={'profile':Gate.CONFIGURED_TEST_PROFILE,'pair':'ETH/USDT:USDT',
             'selection':'FIRST_SAMPLE_SUFFICIENT_IN_FROZEN_ORDER','minimum_comparable_rounds':30,'mode':'TEST','live':False}
-        self.loaded={'source_commit':'c'*40,'manifest_sha256':'d'*64,'loaded_files':{}}
+        pin=lambda path,git_path:{'git_path':git_path,'bytes':Path(path).stat().st_size,
+            'sha256':S.file_hash(Path(path)),'mode':'100644'}
+        self.loaded={'source_commit':'c'*40,'source_tag':'r55-mini-configured-fixture-old',
+            'manifest_sha256':'d'*64,'engine_image':Node.LOCAL_IMAGE,
+            'contextlib_source_sha256':'e'*64,'pyc_policy':'PINNED_CACHED_FILE_ABSENT_REQUIRED',
+            'loaded_files':{'runner/research_item.py':pin(Core.__file__,'core/runner/research_item.py'),
+                'producer/analysis_gate_v1.py':pin(Gate.__file__,'core/producer/analysis_gate_v1.py')}}
         self.public={'sha256':'b'*64,'bytes':6,'freeze_sha256':'e'*64,'ledger_sha256':'f'*64}
         self.cache=fixture.SimpleNamespace(**self.public,raw=b'public')
         self.execution={'context':self.context,'plan':self.plan,'loaded':self.loaded,
@@ -349,6 +355,12 @@ class ConfiguredPackaging(unittest.TestCase):
         import consume_feedback as Feedback
         with self.scope():
             self.assertEqual(Node._inside_worker(self.root,self.job['item']),0)
+            current=copy.deepcopy(self.loaded)
+            current.update(source_commit='f'*40,source_tag='r55-mini-configured-fixture-reader',manifest_sha256='1'*64)
+            current['loaded_files']['producer/analysis_gate_v1.py']['sha256']='2'*64
+            # A reader update cannot adopt an uncommitted old execution.
+            with patch.object(R,'loaded_execution',return_value=current),self.assertRaisesRegex(ValueError,'local_result_identity'):
+                Node.validate_local_result(self.root,self.job)
             L.finish_research(self.root,self.job,0)
             original=(self.item/'result.json').read_bytes()
             with patch.object(Feedback,'freeze_package_comparison',side_effect=ValueError('feedback_comparison_pair')):
@@ -357,11 +369,21 @@ class ConfiguredPackaging(unittest.TestCase):
             self.assertEqual(self.signer.calls,1)
             archive=next((self.root/'packages').glob('*.zip'))
             signed=archive.read_bytes()
-            row=P.package(self.root,self.job['item'],self.job['param_id'],signer=self.signer)
+            with patch.object(R,'loaded_execution',return_value=current):
+                row=P.package(self.root,self.job['item'],self.job['param_id'],signer=self.signer)
             self.assertEqual(self.signer.calls,1)
             self.assertEqual(archive.read_bytes(),signed)
             self.assertEqual((self.item/'result.json').read_bytes(),original)
             self.assertEqual(Feedback._comparison(self.root,row['manifest_sha256'])['pair'],'ETH/USDT:USDT')
+            committed=next(j for j in S.jobs(self.root)if j['item']==self.job['item'])
+            changed_runner=copy.deepcopy(current)
+            changed_runner['loaded_files']['runner/research_item.py']['sha256']='3'*64
+            with patch.object(R,'loaded_execution',return_value=changed_runner),self.assertRaisesRegex(ValueError,'retained_runtime_engine_or_runner'):
+                Node.validate_local_result(self.root,committed)
+            tampered=json.loads(original);tampered['runtime']['source_commit']='4'*40
+            S.atomic(self.item/'result.json',tampered)
+            with patch.object(R,'loaded_execution',return_value=current),self.assertRaisesRegex(ValueError,'retained_runtime_binding'):
+                Node.validate_local_result(self.root,committed)
 
 
 if __name__=='__main__':unittest.main()
