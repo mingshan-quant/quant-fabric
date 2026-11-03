@@ -1,0 +1,68 @@
+{
+  "entrypoint": [
+    "python3 tools/r55_current_report_assemble.py --captured <current-five> --entry-shim <current-entry> --out <new-private-dir>"
+  ],
+  "external_dependency_state": "CURRENT_DEPLOYED_SOURCE_READBACK",
+  "external_entry_shim": {
+    "bytes": 7934,
+    "sha256": "9661504b2a96371fafa62ba727c5abd084e0e735d4de5562447678f74787cdb6"
+  },
+  "external_five": {
+    "operating_report.py": {
+      "bytes": 158730,
+      "sha256": "63da6bde140e1b88446820ff4a2637ceecbe8738ed1fef5e6629f3bd5b709973"
+    },
+    "reporting_dimensions.py": {
+      "bytes": 42065,
+      "sha256": "819d62f64c5fb29bc0b483135bd725e6f60282cbdff9db3e8aec52e2300f91d4"
+    },
+    "reporting_evidence.py": {
+      "bytes": 48079,
+      "sha256": "2cab89bf7e3736ce0d05d666e52481f86debe8cd280ee3f5e305320f16a5b305"
+    },
+    "reporting_front.py": {
+      "bytes": 18522,
+      "sha256": "b15cd1b7dc4b9fa22505e79f63c1033b9611ee6058192ef080d9815f6392df6b"
+    },
+    "reporting_snapshot.py": {
+      "bytes": 174364,
+      "sha256": "22cb8ee69f3c59b09069c837992d79ed67c90c3d5643e8fb0fcff1239c01061a"
+    }
+  },
+  "external_spec_id": "9cd54566f871f606c9909f876e92277766efff64162c2c0a1d44b8762161923c",
+  "git_inputs": {
+    "addon": {
+      "path": "tools/report_sources/r55_current_snapshot.Source.py",
+      "pin": {
+        "bytes": 16340,
+        "sha256": "9e30d778c8233dc06956b41f74cfd35a10463b745847e7e648915277479e3843"
+      }
+    }
+  },
+  "limits": {
+    "adoption": "Build only. Lock, service state and actual reader must be inspected separately.",
+    "rebuild": "Requires all six protected physical current inputs. Git history retains older recipes.",
+    "rollback": "The complete current generation is the previous runnable generation.",
+    "source_delta": "Only _current_capacity and its obsolete static pin change; sender and four other modules are unchanged."
+  },
+  "outputs": {
+    "active": {
+      "bytes": 160,
+      "sha256": "a525804cc14a3a04e4eef167cb69ff76f7d2397221435772fa756cf5cab03402"
+    },
+    "entry": {
+      "bytes": 7934,
+      "sha256": "303f6ff496551818f50ef685cd86986db5a4761b7aca5e13cdf3d02f0b84c08b"
+    },
+    "snapshot": {
+      "bytes": 174408,
+      "sha256": "982c4f9089ba5a4020e5f110a6f2ca03f05ed0a5ab05be177cf449dffcd7636e"
+    },
+    "spec": {
+      "bytes": 1683,
+      "sha256": "b3e7baa6c04794c71ecae3b3ea3a8e7cc1d8f39b4d5a649acdac00038358e784"
+    }
+  },
+  "schema": "qf.fixed-current-report-release.v1",
+  "state": "SOURCE_BUILD_NOT_FIELD_ADOPTION"
+}
