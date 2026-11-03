@@ -59,8 +59,8 @@ def entry_contract(raw):
         if text.count("      - '"+path+"'\n")!=1:raise ValueError('ENTRY_TRIGGER_MISSING_OR_DUPLICATE')
     commands=[line.strip()for line in text.splitlines()]
     for path in ('tests/test_r53_review_receipt_gate.py','tests/test_r55_review_tiers_a.py','tests/test_r55_owner_test_adoption.py','tests/test_r53_review_render_v2.py'):
-        for flags in ('-I -B -S','-I -B -O -S'):
-            if commands.count('python3 '+flags+' '+path+' -v')!=1:raise ValueError('ENTRY_REAL_NORMAL_O_COMMAND')
+        actual=[line for line in commands if line.startswith('python3 ') and path in line]
+        if actual!=['python3 -I -B -S '+path+' -v']:raise ValueError('ENTRY_REAL_SINGLE_COMMAND')
     if commands.count('python3 -I -B -S tests/test_r53_review_workflow.py -v')!=1:raise ValueError('ENTRY_WORKFLOW_GUARD_COMMAND')
     if '  contents: read\n'not in text or 'persist-credentials: false'not in text or 'fetch-depth: 0'not in text:raise ValueError('ENTRY_READONLY_HISTORY_CONTRACT')
     return True
@@ -114,11 +114,13 @@ class Workflow(unittest.TestCase):
             self.assertIn(old,raw)
             with self.subTest(change=old),self.assertRaises(ValueError):target_contract(raw.replace(old,new))
 
-    def test_entry_new_suite_trigger_and_normal_o_commands_cannot_be_removed(self):
+    def test_entry_new_suite_trigger_and_single_commands_cannot_be_removed(self):
         raw=(ROOT/'.github/workflows/entry-contract.yml').read_bytes()
-        for old in (b"      - 'tests/test_r55_review_tiers_a.py'\n",b'python3 -I -B -S tests/test_r55_review_tiers_a.py -v',b'python3 -I -B -O -S tests/test_r55_review_tiers_a.py -v',b"      - 'tests/test_r55_owner_test_adoption.py'\n",b'python3 -I -B -S tests/test_r55_owner_test_adoption.py -v',b'python3 -I -B -O -S tests/test_r55_owner_test_adoption.py -v'):
+        for old in (b"      - 'tests/test_r55_review_tiers_a.py'\n",b'python3 -I -B -S tests/test_r55_review_tiers_a.py -v',b"      - 'tests/test_r55_owner_test_adoption.py'\n",b'python3 -I -B -S tests/test_r55_owner_test_adoption.py -v'):
             self.assertIn(old,raw)
             with self.subTest(change=old),self.assertRaises(ValueError):entry_contract(raw.replace(old,b''))
+        with self.assertRaises(ValueError):
+            entry_contract(raw+b'\n          python3 -I -B -O -S tests/test_r55_owner_test_adoption.py -v\n')
 
 if __name__ == '__main__':
     unittest.main()
