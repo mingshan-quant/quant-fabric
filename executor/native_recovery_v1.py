@@ -54,7 +54,8 @@ def exclusive(path, raw):
 def save(path, value): exclusive(path, encoded(value) + b'\n')
 
 def immutable_configuration(cfg):
-    need(type(cfg) is dict and set(cfg) == {'selected_package_sha256', 'limits', 'preflight'}, 'configuration_fields')
+    fields = {'selected_package_sha256', 'limits', 'preflight'}
+    need(type(cfg) is dict and set(cfg) in (fields, fields | {'recovery_policy'}), 'configuration_fields')
     limits = dict(cfg['limits']); limits.pop('local_preflight_sha256', None)
     return {'selected_package_sha256': cfg['selected_package_sha256'], 'limits': limits}
 
@@ -69,9 +70,12 @@ def _native():
 def configuration_policy(cfg):
     """Optional deployment authority, not an inbound producer option."""
     N = _native(); path = N.CONFIG.with_name(POLICY_NAME)
-    if not os.path.lexists(path): return None
-    need(stat.S_IMODE(path.stat().st_mode)==0o600 and path.stat().st_nlink==1,'private_policy_required')
-    p = _parse(N._read(path, 30000))
+    if 'recovery_policy' in cfg:
+        p = cfg['recovery_policy']
+    else:
+        if not os.path.lexists(path): return None
+        need(stat.S_IMODE(path.stat().st_mode)==0o600 and path.stat().st_nlink==1,'private_policy_required')
+        p = _parse(N._read(path, 30000))
     keys = {'schema_version', 'kind', 'selected_package_sha256', 'run_id', 'record_sha256',
             'immutable_configuration_sha256', 'original_boot_id', 'original_start_attempt',
             'state_image_bytes', 'state_image_identity', 'historical_state_mounts', 'readonly_mounts',
@@ -216,12 +220,23 @@ def verify_restored_mounts(supervisor, record, policy, work):
         byid={r['run_id']:r['digest']for r in ref['rows']}
         expected={byid[key.split('/',1)[0]]for key in ref['databases']}
         expected.update({_isolated_source().INACTIVE_PACKAGE,_ISOLATED_AF5_PACKAGE})
-    actual={r['package_sha256']for r in policy['historical_state_mounts']}
-    need(expected <= actual if ordinary else actual == expected,
-         'historical_mounts_must_cover_account_ledgers')
     retained=[]
-    for item in policy['historical_state_mounts']:
-        retained.append(_verify_state_mount(supervisor.consumer.directory/item['package_sha256'],item,supervisor.limits.uid))
+    if ordinary:
+        # Every historical image already has a persistent host .mount unit.
+        # Discover account history from SQL, not an ever-growing config copy.
+        original={r['package_sha256']:r for r in policy['historical_state_mounts']}
+        history_hash=hashlib.sha256();history_count=0
+        for package in expected:
+            image=supervisor.consumer.directory/package/'state.ext4';st=image.stat()
+            item=original.get(package, {'bytes':st.st_size,'dev':st.st_dev,'inode':st.st_ino})
+            proof=_verify_state_mount(supervisor.consumer.directory/package,item,supervisor.limits.uid)
+            history_hash.update(encoded(proof));history_count+=1
+        retained={'count':history_count,'sha256':history_hash.hexdigest()}
+    else:
+        actual={r['package_sha256']for r in policy['historical_state_mounts']}
+        need(actual == expected,'historical_mounts_must_cover_account_ledgers')
+        for item in policy['historical_state_mounts']:
+            retained.append(_verify_state_mount(supervisor.consumer.directory/item['package_sha256'],item,supervisor.limits.uid))
     current={'bytes':policy['state_image_bytes'],**policy['state_image_identity']}
     quota=_verify_state_mount(base,current,supervisor.limits.uid,current=True)
     supervisor.limits.validate();supervisor._quota(base/'state')
@@ -718,9 +733,19 @@ def recover_same_run(supervisor, record):
             restore_firewall(supervisor,work);_retry_reads(supervisor,work)
             gate_before=_gate_closed(base,record)
             before=state_snapshot(supervisor,record);save(work/'LEDGER_BEFORE.json',before)
-            limits,proof,plan=_fresh_proof(supervisor,record,work,boot,quota,before)
+            if cfg['preflight'].get('schema') == 'native_current_TEST_runtime_v1':
+                # Real recovery restores the original state and writer. It does
+                # not repeat the historical network/isolation exercise.
+                from executor.native_test_rotation import runtime_configuration
+                from dataclasses import replace
+                plan=supervisor.plan(record)
+                proof=runtime_configuration(record,plan,supervisor.limits)
+                limits=replace(supervisor.limits,local_preflight_sha256=sha256(N._json(proof)))
+            else:
+                limits,proof,plan=_fresh_proof(supervisor,record,work,boot,quota,before)
             supervisor.limits=limits
             newcfg={'selected_package_sha256':record['package_sha256'],'limits':asdict(limits),'preflight':proof}
+            if 'recovery_policy' in cfg:newcfg['recovery_policy']=cfg['recovery_policy']
             _cas_configuration(cfgraw,newcfg)
             save(work/'PROOF_CONFIGURATION_CAS.json',{'before':pin(cfgraw),'after':pin(N._json(newcfg)),
                  'gate_before':gate_before,'immutable_execution_sha256':sha256(encoded(immutable_configuration(newcfg)))})

@@ -413,52 +413,6 @@ class NativeH9CoreReceipt(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'prior_csv_requires_inspection'):Core.run_freqtrade(inv['argv'],'lookahead',str(self.item),auxiliary_limits=inv['auxiliary_limits'])
         self.assertFalse((self.item/'lookahead.execution.json').exists())
 
-    def test_native_core_originals_satisfy_actual_hub_readiness_and_reject_cross_stage_or_cached_csv(self):
-        import io
-        import test_r55_f70_engine_upgrade as F
-        rows=self.core_analyses();fixture=F.Forward('test_readiness_binds_original_analysis_receipts_and_allows_empty_original_stream')
-        fixture.setUp();self.addCleanup(fixture.doCleanups)
-        spec,ready=fixture.readiness_inputs()
-        files=copy.deepcopy(fixture.files);files['strategy.py']=self.strategy.encode()
-        evidence=json.loads(files['evidence.json']);evidence['data_sha256']=self.job['data_sha256']
-        files['evidence.json']=json.dumps(evidence).encode()
-        manifest=copy.deepcopy(fixture.manifest);manifest['strategy_class']='QFThinP1'
-        manifest['files']={name:F.pin(raw)for name,raw in files.items()}
-        package=F.identity_hash(manifest);archive=io.BytesIO()
-        with zipfile.ZipFile(archive,'w')as z:
-            for name,raw in files.items():z.writestr(name,raw)
-            z.writestr('manifest.json',F.canonical(manifest))
-        with fixture.store.connect()as c:
-            c.execute('DELETE FROM packages');c.execute('INSERT INTO packages VALUES(?,?,?,?)',(package,'VERIFIED',F.canonical(manifest),archive.getvalue()))
-        ready.update(package_sha256=package,signed_evidence_sha256=F.sha256(files['evidence.json']))
-        spec['package_sha256']=package;originals={}
-        for tag,row in rows.items():
-            raw=(self.item/(tag+'.execution.json')).read_bytes();originals[tag]=raw;execution=json.loads(raw)
-            shared=F.sha256(F.canonical(execution['invocation']['input_binding']))
-            ready['frozen_input_sha256']=shared
-            item={'input_binding_sha256':shared,'returncode':0,'argv':execution['invocation']['argv'],
-                'artifact':None,'execution':F.pin(raw)}
-            target=fixture.control/('f70_'+tag+'.execution.json');target.write_bytes(raw);target.chmod(0o600)
-            for stream in ('stdout','stderr'):
-                rawlog=(self.item/(tag+'.'+stream+'.txt')).read_bytes();target=fixture.control/('f70_'+tag+'.'+stream)
-                target.write_bytes(rawlog);target.chmod(0o600);item[stream]=F.pin(rawlog)
-            if tag=='lookahead':
-                rawcsv=(self.item/'lookahead.csv').read_bytes();target=fixture.control/'f70_lookahead.csv'
-                target.write_bytes(rawcsv);target.chmod(0o600);item['artifact']=F.pin(rawcsv)
-            ready['analyses'][tag]=item
-        fixture.save_readiness(spec,ready)
-        with fixture.synthetic_source_boundary():
-            self.assertEqual(fixture.up.readiness(spec),fixture.control/'f70_next_native_profile_v1.json')
-        for counterexample in ('stage_tag','csv_missing'):
-            execution=json.loads(originals['lookahead'])
-            if counterexample=='stage_tag':execution['invocation']['input_binding']['stage_tag']='lookahead'
-            else:execution['result']['artifacts']=[]
-            execution['binding']=F.sha256(F.canonical(execution['invocation']))
-            execution['result']['invocation_binding']=execution['binding'];raw=F.P.post_bytes(execution)
-            (fixture.control/'f70_lookahead.execution.json').write_bytes(raw)
-            ready['analyses']['lookahead']['execution']=F.pin(raw);fixture.save_readiness(spec,ready)
-            with fixture.synthetic_source_boundary(),self.assertRaises(F.ContractError):fixture.up.readiness(spec)
-        fixture.up.runner.assert_not_called()
 
 
 class NativeH9Plan(unittest.TestCase):

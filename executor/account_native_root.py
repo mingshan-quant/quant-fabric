@@ -63,8 +63,7 @@ def ordinary_slot(consumer, record, connection):
          and record['account_gate_scope']['environment'] == 'TEST', 'account_ordinary_TEST_required')
     scope = encoded([record['account_gate_scope'][k]
                      for k in ('environment', 'exchange', 'account_id')])
-    rows = connection.execute('SELECT run_id,status,record FROM runs ORDER BY run_id LIMIT 129').fetchall()
-    need(len(rows) <= 128, 'account_scope_run_bound')
+    rows = connection.execute('SELECT run_id,status,record FROM runs ORDER BY run_id')
     current = False
     for rid, status, raw in rows:
         other = json.loads(raw)
@@ -84,18 +83,14 @@ def account_state_packages(consumer, record):
     """Only same-account executed ledgers are required for ordinary recovery."""
     scope = encoded([record['account_gate_scope'][k]
                      for k in ('environment', 'exchange', 'account_id')])
-    result = set()
     with consumer.connect() as c:
-        rows = c.execute('SELECT run_id,status,record FROM runs ORDER BY run_id LIMIT 129').fetchall()
-    need(len(rows) <= 128, 'account_scope_run_bound')
-    for rid, status, raw in rows:
-        r = json.loads(raw)
-        if rid == record['run_id'] or status == 'PREPARED':
-            continue
-        if retained_scope(r, raw) == scope or rid in record['account_gate_scope']['legacy_run_ids']:
-            need(re.fullmatch('[0-9a-f]{64}', r.get('package_sha256', '')), 'account_retained_package_path')
-            result.add(r['package_sha256'])
-    return result
+        for rid,status,raw in c.execute('SELECT run_id,status,record FROM runs ORDER BY run_id'):
+            r = json.loads(raw)
+            if rid == record['run_id'] or status == 'PREPARED':
+                continue
+            if retained_scope(r, raw) == scope or rid in record['account_gate_scope']['legacy_run_ids']:
+                need(re.fullmatch('[0-9a-f]{64}', r.get('package_sha256', '')), 'account_retained_package_path')
+                yield r['package_sha256']
 
 
 class NativeAccountRoot:

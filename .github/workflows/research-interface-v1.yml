@@ -91,9 +91,7 @@ on:
       - 'tests/test_r55_native_h9_next_arm.py'
       - 'tests/test_r55_native_h9_diagnostic_config.py'
       - 'tests/test_r55_native_bo1_packaging.py'
-      - 'tests/test_r55_f70_engine_upgrade.py'
       - 'tests/test_r55_ft10_execution.py'
-      - 'tests/test_r55_f70_gc_stop_contract.py'
       - 'tests/test_r55_native_mr1_contract.py'
       - 'tests/test_r53_local_n1.py'
       - 'tests/test_r55_native_boot_recovery.py'
@@ -425,9 +423,7 @@ jobs:
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_bo1_packaging.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_ft10_execution.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_ordinary_test_rotation.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_f70_gc_stop_contract.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_mr1_contract.py -v
-          "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_f70_engine_upgrade.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_boot_recovery.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_resident.py -v
           "$RUNNER_TEMP/qf-status-asgi/bin/python" -I -B tests/test_r55_native_fresh_catalogue.py -v

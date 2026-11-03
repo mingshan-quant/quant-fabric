@@ -1,0 +1,373 @@
+"""Ordinary TEST rotation inside the existing native supervisor, never a timer.
+
+Only a verified, unused package can replace a flat run. The old account,
+receipt identities and feedback remain in their original databases.
+"""
+from contextlib import closing
+from dataclasses import asdict, replace
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+from pathlib import Path
+import fcntl
+import base64
+import json
+import os
+import stat
+import subprocess
+import urllib.request
+
+from producer.contract_v1 import ContractError, canonical, sha256, utc
+
+
+def need(value, reason):
+    if not value:
+        raise ContractError('native_rotation_' + reason)
+
+
+def timestamp(value):
+    t = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+    return t.replace(tzinfo=timezone.utc) if t.tzinfo is None else t.astimezone(timezone.utc)
+
+
+def due(snapshot, started_at, now):
+    """The clock follows actual fills, not chat, feedback or parent restarts."""
+    trades, orders = snapshot['trades'], snapshot['orders']
+    if any(t['is_open'] for t in trades) or any(o['ft_is_open'] for o in orders):
+        return None
+    if snapshot['completed_rounds'] >= 3:
+        return 'THREE_CLOSED_TRADES'
+    latest = timestamp(started_at)
+    for order in orders:
+        if Decimal(str(order.get('filled') or 0)) <= 0:
+            continue
+        # SQLite's native Order dates are UTC, including timezone-less values.
+        date = (order.get('order_filled_date') or order.get('order_update_date')
+                or order.get('order_date'))
+        need(date is not None, 'filled_order_time_missing')
+        latest = max(latest, timestamp(date))
+    return 'NO_FILL_72_HOURS' if now - latest >= timedelta(hours=72) else None
+
+
+def runtime_configuration(record, plan, limits):
+    """Protected local runtime data, not a renewed canary or producer claim."""
+    return {'schema': 'native_current_TEST_runtime_v1',
+            'run_id': record['run_id'], 'package_sha256': record['package_sha256'],
+            'plan_sha256': plan['plan_sha256'], 'uid': limits.uid, 'live': False}
+
+
+def atomic(path, raw, *, before=None, mode=0o600):
+    """Single config publication also publishes its matching recovery policy."""
+    path = Path(path)
+    need(not path.is_symlink() and path.parent.resolve() == path.parent, 'physical_file')
+    if before is not None:
+        need(path.read_bytes() == before, 'configuration_CAS_changed')
+    temporary = path.with_name('.' + path.name + '.rotation-next')
+    fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
+    try:
+        with os.fdopen(fd, 'wb', closefd=False) as stream:
+            stream.write(raw); stream.flush(); os.fsync(stream.fileno())
+        if before is not None:
+            need(path.read_bytes() == before, 'configuration_CAS_changed')
+        os.replace(temporary, path)
+        directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+        need(path.read_bytes() == raw, 'configuration_commit_unknown')
+    finally:
+        os.close(fd)
+
+
+def save(path, value):
+    atomic(path, canonical(value))
+
+
+def command(argv):
+    result = subprocess.run(argv, capture_output=True, timeout=45,
+                            env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LANG': 'C.UTF-8'})
+    need(result.returncode == 0, 'command_result_unknown_inspect')
+    return result
+
+
+def _candidate(consumer, profile, now, rejected):
+    """Active intake slots are bounded; history is not loaded or truncated."""
+    with closing(consumer.intake.connect()) as c:
+        candidates = c.execute("SELECT digest FROM packages WHERE status='VERIFIED' "
+            "AND length(archive)>0 ORDER BY json_extract(manifest,'$.generated_at') DESC,digest DESC").fetchall()
+    active = {row[0] for row in candidates}
+    for digest in list(rejected):
+        if digest not in active:del rejected[digest]
+    for (digest,) in candidates:
+        if digest in rejected:
+            continue
+        with consumer.connect() as c:
+            old = c.execute('SELECT status FROM runs WHERE digest=?', (digest,)).fetchone()
+        if old and old != ('PREPARED',):
+            continue
+        # Consumer.prepare repeats original manifest/key/content/time checks.
+        try:
+            from executor.intake_v1 import unpack
+            with closing(consumer.intake.connect()) as c:
+                row = c.execute('SELECT archive FROM packages WHERE digest=?', (digest,)).fetchone()
+            if row is None or not row[0]:
+                continue
+            manifest, files = unpack(row[0])
+            need(manifest.get('test') is True, 'only_TEST')
+            _market_possible({'pairs': json.loads(files['config_fragment.json'])['pairs']})
+            prepared = consumer.prepare(digest, now=now, native_profile=profile)
+            need(prepared.get('new_entries_allowed') is True, 'expired_unused_TEST_package')
+            return prepared
+        except (ContractError, ValueError, KeyError, TypeError) as error:
+            rejected[digest] = type(error).__name__ + ':' + str(error)[:120]
+    return None
+
+
+def _market_possible(record):
+    """Keep an impossible minimum quantity from replacing a healthy run."""
+    from executor.daily_probe_ctl import minimum_order, Blocked
+    from executor.freqtrade_supervisor import public_quotes
+    url = 'https://fapi.binance.com/fapi/v1/exchangeInfo'
+    with urllib.request.urlopen(url, timeout=5) as response:
+        raw = response.read(8_000_001)
+    need(len(raw) <= 8_000_000, 'public_metadata_size')
+    info = json.loads(raw)
+    quotes = public_quotes(record['pairs'])
+    for pair in record['pairs']:
+        symbol = pair.split('/')[0] + pair.split('/')[1].split(':')[0]
+        markets = [s for s in info['symbols'] if s['symbol'] == symbol]
+        need(len(markets) == 1 and markets[0]['status'] == 'TRADING', 'market_not_trading')
+        try:
+            minimum_order(quotes[pair]['mark'], markets[0]['filters'], 500, 1, 500)
+        except Blocked as error:
+            raise ContractError('native_rotation_' + str(error)) from error
+
+
+def _prepare_state(supervisor, record):
+    from executor import native_recovery_v1 as R
+    base = supervisor.consumer.directory / record['package_sha256']
+    state, image = base/'state', base/'state.ext4'
+    if image.exists():
+        # An interrupted, fully prepared candidate may be reused; no formatting,
+        # deletion, replacement of a run or clearing of an unknown start.
+        need(not any((state/name).exists() for name in
+            ('trades.dryrun.sqlite', 'loaded_runtime.json', 'entry_attempts.sqlite3'))
+            and not (base/'control/native_current_start_attempt.json').exists(),
+            'prepared_state_has_execution')
+        supervisor._quota(state)
+        need((base/'input/qf_runtime_bootstrap.py').read_bytes() ==
+             (Path(supervisor.limits.release_root)/'executor/freqtrade_bootstrap.py').read_bytes(),
+             'prepared_bootstrap_changed')
+        return
+    need(not list(state.iterdir()), 'prepared_state_requires_inspection')
+    size = supervisor.limits.state_bytes
+    fd = os.open(image, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        os.ftruncate(fd, size); os.fsync(fd)
+    finally:
+        os.close(fd)
+    command(['/usr/sbin/mkfs.ext4', '-q', '-F', '-m', '0', str(image)])
+    name = R.mount_unit_name(str(state))
+    unit = Path('/etc/systemd/system')/name
+    need(not unit.exists(), 'existing_mount_requires_inspection')
+    body = ('[Unit]\nDescription=Quant Fabric current TEST state\nBefore=qf-native-supervisor.service\n'
+            '\n[Mount]\nWhat='+str(image)+'\nWhere='+str(state)+
+            '\nType=ext4\nOptions=loop,nosuid,nodev,noexec\nTimeoutSec=30\n')
+    atomic(unit, body.encode(), mode=0o644)
+    requires = Path('/etc/systemd/system/qf-native-supervisor.service.requires')
+    requires.mkdir(mode=0o755, exist_ok=True)
+    os.symlink('../'+name, requires/name)
+    fd = os.open(requires, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    command(['/usr/bin/systemctl', 'daemon-reload'])
+    command(['/usr/bin/systemctl', 'start', name])
+    need(os.path.ismount(state), 'host_state_mount_not_visible')
+    os.chown(state, supervisor.limits.uid, supervisor.limits.uid); state.chmod(0o700)
+    tmp = state/'tmp'; tmp.mkdir(mode=0o700)
+    os.chown(tmp, supervisor.limits.uid, supervisor.limits.uid)
+    (base/'control').mkdir(mode=0o755)
+    bootstrap = Path(supervisor.limits.release_root)/'executor/freqtrade_bootstrap.py'
+    atomic(base/'input/qf_runtime_bootstrap.py', bootstrap.read_bytes(), mode=0o444)
+    from executor.freqtrade_supervisor import _atomic
+    _atomic(base/'control/entry_gate.json', {'schema_version': 1,
+        'package_sha256': record['package_sha256'], 'run_id': record['run_id'],
+        'new_entries_allowed': False, 'reconciliation': 'UNKNOWN',
+        'reason': 'PREPARED_WAIT_ORIGINAL_OBSERVER'})
+    supervisor._quota(state)
+
+
+def _policy(supervisor, cfg, record, plan, previous):
+    from executor import native_recovery_v1 as R
+    from executor.freqtrade_consumer import _json
+    old = R.configuration_policy(previous)
+    need(old is not None, 'existing_recovery_policy_missing')
+    image = supervisor.consumer.directory/record['package_sha256']/'state.ext4'
+    st = image.stat()
+    history = {p['package_sha256']: p for p in old['historical_state_mounts']}
+    # Ordinary account history is discovered through the existing SQL ledger
+    # and persistent .mount requirements; it is not copied into every config.
+    history.pop(record['package_sha256'], None)
+    attempt = _json({'schema_version': 1, 'reason': 'CURRENT_TEST_PACKAGE',
+        'run_id': record['run_id'], 'package_sha256': record['package_sha256'],
+        'plan_sha256': plan['plan_sha256'], 'preflight_sha256': sha256(_json(cfg['preflight']))})
+    return dict(old, selected_package_sha256=record['package_sha256'],
+        run_id=record['run_id'], record_sha256=sha256(R.encoded(record)),
+        immutable_configuration_sha256=sha256(R.encoded(R.immutable_configuration(cfg))),
+        original_boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
+        original_start_attempt=R.pin(attempt), state_image_bytes=st.st_size,
+        state_image_identity={'dev': st.st_dev, 'inode': st.st_ino},
+        historical_state_mounts=list(history.values()),
+        execution_release_root=supervisor.limits.release_root,
+        execution_manifest_pin=R.pin((Path(supervisor.limits.release_root)/'SOURCE_MANIFEST.json').read_bytes()),
+        execution_custody_pin=R.pin((Path(supervisor.limits.release_root)/'SOURCE_CUSTODY_RECEIPT.json').read_bytes()))
+
+
+def transition_path(directory):
+    return Path(directory)/'native_test_rotation.json'
+
+
+def finish_committed_selection(consumer):
+    """Recover the SQLite/rename boundary by reading it, never by re-stopping."""
+    from executor import freqtrade_native_supervisor as N
+    path = transition_path(consumer.directory)
+    if not path.exists():
+        return
+    event = json.loads(N._read(path))
+    if event.get('phase') in ('STOP_INTENT', 'OLD_NEEDS_SAME_RUN_MANAGEMENT'):
+        need(N._read(N.CONFIG) == base64.b64decode(event['before'], validate=True), 'old_selection_changed')
+        save(path, dict(event, phase='WAIT_PACKAGE', stop_intent_recovered_to_same_run=True))
+        return
+    if event.get('phase') not in ('SELECTION_COMMIT_INTENT', 'SELECTED'):
+        return
+    before = base64.b64decode(event['before'], validate=True)
+    after = base64.b64decode(event['after'], validate=True)
+    actual = N._read(N.CONFIG)
+    with consumer.connect() as c:
+        c.execute('BEGIN IMMEDIATE')
+        old = c.execute('SELECT status FROM runs WHERE digest=?', (event['old'],)).fetchone()
+        new = c.execute('SELECT status FROM runs WHERE digest=?', (event['next'],)).fetchone()
+        need(actual in (before, after), 'selection_unknown_changed')
+        if actual == before:
+            if old == ('STOPPED',) and new == ('PREPARED',):
+                atomic(N.CONFIG, after, before=before)
+            else:
+                # The SQL transaction did not commit; leave the original run selected.
+                need(old is not None and old[0] in ('RUNNING', 'STARTING', 'UNVERIFIED'),
+                     'selection_SQL_unknown')
+                save(path, dict(event, phase='WAIT_PACKAGE', SQL_rollback_resumed_same_run=True))
+                return
+        else:
+            need(old == ('STOPPED',) and new is not None, 'selected_SQL_unknown')
+    if event['phase'] != 'SELECTED':
+        save(path, dict(event, phase='SELECTED'))
+
+
+def consider(supervisor, record, observed, *, now=None):
+    """Return a selected successor, or keep the exact current run unchanged."""
+    from executor import freqtrade_native_supervisor as N
+    from executor.freqtrade_consumer import _json
+    from executor.freqtrade_supervisor import collect_native, risk_control, public_quotes, _atomic
+    from executor.account_native_root import NativeAccountRoot
+    now = now or datetime.now(timezone.utc)
+    if now.timestamp() < getattr(supervisor, '_rotation_retry_at', 0):return None
+    if (record.get('account_execution_role') != 'ORIGINAL_STRATEGY'
+            or observed['control'].get('reconciliation') != 'PASS'):
+        return None
+    base = supervisor.consumer.directory/record['package_sha256']
+    anchor = base/'control/native_rotation_clock.json'
+    if not anchor.exists():
+        loaded = json.loads(N._read(base/'state/loaded_runtime.json', owner=supervisor.limits.uid))
+        save(anchor, {'run_id': record['run_id'], 'started_at': loaded['started_at']})
+    clock = json.loads(N._read(anchor))
+    need(clock['run_id'] == record['run_id'], 'clock_run_changed')
+    reason = due(observed['native_snapshot'], clock['started_at'], now)
+    if reason is None:
+        return None
+    local = now.astimezone(timezone(timedelta(hours=9)))
+    if (local.hour, local.minute) >= (6, 30) and (local.hour, local.minute) < (7, 30):
+        return None
+    cfgraw = N._read(N.CONFIG); cfg = json.loads(cfgraw)
+    need(cfg['selected_package_sha256'] == record['package_sha256'], 'selection_changed')
+    path = transition_path(supervisor.consumer.directory)
+    prior = json.loads(N._read(path)) if path.exists() else {}
+    if prior.get('old') == record['package_sha256'] and prior.get('phase') not in ('WAIT_PACKAGE', 'CANDIDATE_REJECTED'):
+        # Any actual send has a persistent intent. Inspect it before another send.
+        return None
+    rejected = prior.get('rejected', {}) if prior.get('old') == record['package_sha256'] else {}
+    source_root = Path(__file__).resolve().parent.parent
+    profile = source_root/'ordinary-test-profile.json'
+    fs = os.statvfs(supervisor.consumer.directory)
+    if observed['control'].get('capacity_blocker') or fs.f_bavail*fs.f_frsize < supervisor.limits.state_bytes+8_000_000:
+        return None
+    prepared = _candidate(supervisor.consumer, profile, now, rejected)
+    if prepared is None:
+        waiting = {'old': record['package_sha256'], 'phase': 'WAIT_PACKAGE', 'reason': reason,
+                   'rejected': rejected}
+        if waiting != prior:
+            save(path, waiting)
+        supervisor._rotation_retry_at = now.timestamp()+5
+        return None
+    following = supervisor.consumer._authoritative(prepared)
+    try:
+        limits = replace(supervisor.limits, release_root=str(source_root),
+                         collector_source_sha256=sha256((source_root/'executor/freqtrade_supervisor.py').read_bytes()))
+        next_supervisor = N.NativeSupervisor(supervisor.consumer, limits)
+        _prepare_state(next_supervisor, following)
+        plan = next_supervisor.plan(following)
+        proof = runtime_configuration(following, plan, limits)
+        limits = replace(limits, local_preflight_sha256=sha256(_json(proof)))
+        nextcfg = {'selected_package_sha256': following['package_sha256'],
+                   'limits': asdict(limits), 'preflight': proof}
+        next_supervisor.limits = limits
+        nextcfg['recovery_policy'] = _policy(next_supervisor, nextcfg, following, plan, cfg)
+    except Exception as error:
+        rejected[following['package_sha256']] = type(error).__name__
+        save(path, {'old': record['package_sha256'], 'phase': 'CANDIDATE_REJECTED',
+                    'reason': reason, 'rejected': rejected})
+        return None
+    unit = 'qf-native-'+record['run_id']+'.service'
+    with open(supervisor.consumer.directory/'single_bot.lock', 'rb') as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        need(N._read(N.CONFIG) == cfgraw, 'selection_CAS_changed')
+        fresh = collect_native(base/'state', record)
+        if due(fresh, clock['started_at'], now) is None:
+            return None
+        need(observed['control']['account_gate']['live_enabled'] is False, 'money_must_be_OFF')
+        event = {'old': record['package_sha256'], 'next': following['package_sha256'],
+                 'reason': reason, 'at': now.isoformat(), 'phase': 'STOP_INTENT',
+                 'before': base64.b64encode(cfgraw).decode(),
+                 'after': base64.b64encode(_json(nextcfg)).decode()}
+        save(path, event)
+        _atomic(base/'control/entry_gate.json', dict(observed['control'], new_entries_allowed=False))
+        command(['/usr/bin/systemctl', 'stop', unit])
+        row = supervisor._inspect(unit)
+        need(row is None or row.get('MainPID') in ('0', 0, None)
+             and row.get('ActiveState') != 'active', 'old_writer_not_quiet')
+        final = collect_native(base/'state', record)
+        if any(t['is_open'] for t in final['trades']) or any(o['ft_is_open'] for o in final['orders']):
+            save(path, dict(event, phase='OLD_NEEDS_SAME_RUN_MANAGEMENT'))
+            raise ContractError('native_rotation_racing_fill_resume_same_run')
+        quotes = public_quotes(record['pairs'])
+        control = risk_control(final, quotes, record, observed['control'])
+        need(control['reconciliation'] == 'PASS', 'final_reconciliation_failed')
+        account = NativeAccountRoot(supervisor.consumer, record, worker_uid=supervisor.limits.uid)
+        control['account_gate'] = account.update(final, control, public_quotes, quotes=quotes)
+        control['new_entries_allowed'] = False
+        _atomic(base/'control/entry_gate.json', control)
+        # Persist the final same-run feedback before retiring its observer.
+        if os.environ.get('QF_RESEARCH_FEEDBACK_V1') == '1':
+            from executor.read_delivery_v1 import persist_feedback_snapshot
+            persist_feedback_snapshot(supervisor.consumer, record, final, control)
+        save(path, dict(event, phase='SELECTION_COMMIT_INTENT'))
+        with supervisor.consumer.connect() as c:
+            c.execute('BEGIN IMMEDIATE')
+            changed = c.execute("UPDATE runs SET status='STOPPED' WHERE digest=? AND status='RUNNING'",
+                                (record['package_sha256'],)).rowcount
+            need(changed == 1, 'old_slot_CAS_changed')
+        # Any crash here is reconciled by finish_committed_selection at startup.
+        atomic(N.CONFIG, _json(nextcfg), before=cfgraw)
+        save(path, dict(event, phase='SELECTED'))
+    return following, nextcfg
