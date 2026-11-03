@@ -2,6 +2,8 @@
 from datetime import timedelta
 from pathlib import Path
 import json
+import io
+import zipfile
 import sys
 import unittest
 from unittest.mock import patch
@@ -12,6 +14,9 @@ import test_not_selected_retention as fixture
 from executor import rejected_retention_v1 as R
 from executor import research_result_v1 as L
 from producer.contract_v1 import canonical, sha256, sign, ContractError, identity_hash
+from executor.intake_v1 import unpack
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 
 class Capacity(unittest.TestCase):
@@ -44,6 +49,97 @@ class Capacity(unittest.TestCase):
 
     def fill(self):
         for n in range(31): self.store.package(self.make('fill'+str(n)))
+
+    def research_package(self, version):
+        if not hasattr(self, 'research_key'):
+            self.research_key = Ed25519PrivateKey.generate()
+        manifest, files = unpack(self.make(version))
+        evidence = json.loads(files['evidence.json'])
+        evidence['freqtrade_version'] = '2026.10'
+        files['evidence.json'] = json.dumps(evidence, separators=(',', ':')).encode()
+        manifest.update(producer_id='research-01',
+            files={name: {'bytes': len(raw), 'sha256': sha256(raw)} for name, raw in files.items()})
+        manifest = sign(manifest, self.research_key)
+        public = self.research_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw).hex()
+        self.store.register('research-01', public, manifest,
+            trusted_receipt_sha256='d'*64, receiver='Main')
+        output = io.BytesIO()
+        with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as z:
+            for name, raw in files.items(): z.writestr(name, raw)
+            z.writestr('manifest.json', canonical(manifest))
+        return output.getvalue()
+
+    def test_registered_research_identity_turns_32_slots_and_preserves_history(self):
+        self.configure()
+        for n in range(15): self.store.package(self.make('legacy-protected-'+str(n)))
+        with self.store.connect() as c:
+            # Synthetic already-executed legacy states are never GC candidates.
+            c.execute("UPDATE packages SET status='DRYRUN' WHERE producer=?", (R.PRODUCER,))
+            old = c.execute('SELECT digest,archive FROM packages').fetchall()
+            old_public = c.execute('SELECT pubkey FROM producers WHERE producer=?', (R.PRODUCER,)).fetchone()
+        originals = [self.research_package('new-'+str(n)) for n in range(17)]
+        for raw in originals[:16]: self.assertEqual(self.store.package(raw)['status'], 'VERIFIED')
+        self.store.research_result(canonical(self.result()))
+        first = self.store.package(originals[0])
+        reply = self.store.package(originals[16])
+        self.assertEqual(reply['status'], 'VERIFIED')
+        with self.store.connect() as c:
+            usage = R.retention_usage(c)
+            self.assertEqual((usage['active_packages'], usage['recovery_packages']), (32, 1))
+            self.assertEqual(usage['result_documents'], 1)
+            self.assertEqual(c.execute('SELECT pubkey FROM producers WHERE producer=?', (R.PRODUCER,)).fetchone(), old_public)
+            self.assertEqual(c.execute('SELECT digest,archive FROM packages WHERE producer=?', (R.PRODUCER,)).fetchall(), old)
+            restored = R.read_retired_payload(self.store, c, first['manifest_sha256'])
+            event = json.loads(c.execute('SELECT event FROM payload_retirements').fetchone()[0])
+        self.assertEqual(restored, originals[0])
+        self.assertEqual(event['producer_id'], 'research-01')
+        self.assertFalse(event['economic_rejection_claimed'])
+        duplicate = self.store.package(restored)
+        self.assertTrue(duplicate['duplicate'])
+        self.assertEqual(duplicate['receipt_id'], first['receipt_id'])
+
+    def test_selected_research_package_is_protected_and_bad_signature_cannot_evict(self):
+        first = self.research_package('selected-new')
+        receipt = self.store.package(first)
+        self.configure(receipt['manifest_sha256'])
+        with self.store.connect() as c:c.execute("UPDATE packages SET status='DRYRUN' WHERE producer=?", (R.PRODUCER,))
+        incoming = self.research_package('later-new');before = self.rows()
+        with patch('executor.intake_v1.MAX_STORED_PACKAGES', 2), self.assertRaisesRegex(ContractError, 'protected_set_full'):
+            self.store.package(incoming)
+        self.assertEqual(self.rows(), before)
+        manifest, files = unpack(incoming);manifest['signature'] = '0'*128
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+            for name, raw in files.items():z.writestr(name, raw)
+            z.writestr('manifest.json', canonical(manifest))
+        with patch('executor.intake_v1.MAX_STORED_PACKAGES', 2), self.assertRaisesRegex(ContractError, 'signature'):
+            self.store.package(out.getvalue())
+        self.assertEqual(self.rows(), before)
+
+    def test_turnover_after_4096_retirements_has_no_lifetime_cap(self):
+        self.configure()
+        folder = self.store.directory/R.RECOVERY_DIR;folder.mkdir()
+        with self.store.connect() as c:
+            for n in range(4097):
+                raw = self.make('historical-'+str(n));manifest, _ = unpack(raw);digest = identity_hash(manifest)
+                row = (digest, R.PRODUCER, 'package-'+digest, 'VERIFIED', 'awaiting_isolated_dryrun', '{}', canonical(manifest), b'')
+                record_hash = sha256(canonical(R._record(row)))
+                event = dict(schema_version=2, kind='UNREFERENCED_TEST_PAYLOAD_RETIRED',
+                    actor='Intake.bounded_turnover', digest=digest, receipt_id=row[2],
+                    archive_sha256=sha256(raw), archive_bytes=len(raw), record_sha256=record_hash,
+                    status_preserved='VERIFIED', original_decision='TEST', economic_rejection_claimed=False,
+                    physical_bytes_reclaimed_claimed=0, consumer_inventory_sha256='c'*64,
+                    retired_at=self.now.isoformat(), delete_not_before=(self.now+timedelta(days=14)).isoformat())
+                path=folder/(digest+'.zip');path.write_bytes(raw);path.chmod(0o600)
+                c.execute('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?)',row)
+                c.execute('INSERT INTO payload_retirements VALUES(?,?,?,?,?,?)',
+                    (digest, sha256(raw), len(raw), digest+'.zip', record_hash, canonical(event)))
+        with patch('executor.intake_v1.MAX_STORED_PACKAGES', 1):
+            self.assertEqual(self.store.package(self.make('after-history'))['status'], 'VERIFIED')
+        with self.store.connect() as c:
+            usage=R.retention_usage(c)
+            self.assertEqual(usage['recovery_packages'],4098)
+            self.assertEqual(usage['total_package_identities'],4099)
 
     def result(self, nonce='result-1', decision='TEST'):
         at = self.now.isoformat().replace('+00:00','Z')

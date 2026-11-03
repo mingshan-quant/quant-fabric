@@ -1,7 +1,7 @@
 """Local Main-only fixed incident retirement; no HTTP route.
 
 Forward policy: 32 loadable retained packages, NOT 32 lifetime identities.
-Active plus recovery compressed originals remain inside the same 64 MB cap.
+Active plus recovery compressed originals share the adopted storage budget.
 A recovery file is not reclaimed space. No automatic deletion or general VERIFIED GC.
 """
 from __future__ import annotations
@@ -9,6 +9,7 @@ from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
 import json
 import os
+import re
 from pathlib import Path
 import sqlite3
 import stat
@@ -41,7 +42,8 @@ def _automatic_event(raw, digest, producer, state, h, size):
         at = datetime.fromisoformat(e['retired_at'])
         until = datetime.fromisoformat(e['delete_not_before'])
         return (e.get('schema_version') == 2 and e.get('kind') == 'UNREFERENCED_TEST_PAYLOAD_RETIRED'
-            and e.get('actor') == 'Intake.bounded_turnover' and producer == PRODUCER
+            and e.get('actor') == 'Intake.bounded_turnover'
+            and (producer == PRODUCER or e.get('producer_id') == producer)
             and state in ('VERIFIED', 'DRYRUN') and e.get('status_preserved') == 'VERIFIED'
             and e.get('digest') == digest and e.get('receipt_id') == 'package-' + digest
             and e.get('archive_sha256') == h and e.get('archive_bytes') == size
@@ -70,11 +72,13 @@ def ensure_retention_table(c):
 
 def retention_usage(c):
     from executor.research_result_v1 import retained_usage as result_retained_usage
-    rows = c.execute("""SELECT p.digest,p.producer,p.status,length(p.archive),
+    query = """SELECT p.digest,p.producer,p.status,length(p.archive),
         r.archive_sha256,r.archive_bytes,r.recovery_name,r.event
-        FROM packages p LEFT JOIN payload_retirements r ON r.digest=p.digest""").fetchall()
+        FROM packages p LEFT JOIN payload_retirements r ON r.digest=p.digest"""
     active_count = active_bytes = recovery_count = recovery_bytes = 0
-    for digest, producer, state, n, h, size, name, event in rows:
+    identities = 0
+    for digest, producer, state, n, h, size, name, event in c.execute(query):
+        identities += 1
         if n > 0 and h is None:
             active_count += 1
             active_bytes += n
@@ -83,7 +87,7 @@ def retention_usage(c):
         if (n != 0 or not (auto or (digest in ALLOWED_REJECTED and state == "REJECTED")
                          or (digest in ALLOWED_SUPERSEDED and state in ("VERIFIED", "DRYRUN"))
                          or (digest in ALLOWED_NOT_SELECTED and state in ("VERIFIED", "DRYRUN")))
-                or producer != PRODUCER or type(h) is not str or not HEX64.fullmatch(h)
+                or (producer != PRODUCER and not auto) or type(h) is not str or not HEX64.fullmatch(h)
                 or type(size) is not int or size <= 0 or name != digest + ".zip"
                 or type(event) is not bytes):
             raise ContractError("retention_ledger_inconsistent")
@@ -113,39 +117,40 @@ def retention_usage(c):
     if len(database) != 1 or not database[0]:
         raise ContractError("retention_database_path_unknown")
     recovery_root = Path(database[0]).parent / RECOVERY_DIR
-    entries = {}
     physical = 0
-    seen_inodes = set()
     # Crash-before-commit files may belong to a still-active, verified row.
     # Their bytes are rechecked below and count against the same 64 MB cap.
-    known = {row[0] for row in rows}
-    allowed_names = {d + suffix for d in known for suffix in (".zip", ".zip.pending")}
     if recovery_root.exists() or recovery_root.is_symlink():
         _safe_path(recovery_root, directory=True)
         for path in recovery_root.iterdir():
-            if path.name not in allowed_names:
+            match = re.fullmatch(r'([0-9a-f]{64})\.zip(?:\.pending)?', path.name)
+            if match is None:
+                raise ContractError("retention_recovery_unknown_entry")
+            d = match[1]
+            owner = c.execute(query + ' WHERE p.digest=?', (d,)).fetchone()
+            if owner is None:
                 raise ContractError("retention_recovery_unknown_entry")
             path = _safe_path(path)
             info = path.stat()
             if not 0 < info.st_size <= 2_000_000:
                 raise ContractError("retention_backup_size")
-            inode = (info.st_dev, info.st_ino)
-            if inode not in seen_inodes:
+            # Only the exact link-before-unlink crash pair can share bytes.
+            partner = path.with_name(d + '.zip') if path.name.endswith('.pending') else None
+            duplicate = (partner is not None and partner.exists()
+                and (partner.stat().st_dev, partner.stat().st_ino) == (info.st_dev, info.st_ino))
+            if not duplicate:
                 physical += info.st_size
-                seen_inodes.add(inode)
-            entries[path.name] = path
-            d = path.name.split(".", 1)[0]
-            owner = next(row for row in rows if row[0] == d)
             if owner[4] is None:
                 original = c.execute("SELECT archive FROM packages WHERE digest=?", (d,)).fetchone()[0]
                 if _read_original(path, 2_000_000) != original:
                     raise ContractError("retention_backup_hash")
-    for digest, producer, state, n, h, size, name, event in rows:
+    for digest, producer, state, n, h, size, name, event in c.execute(query):
         if h is None:
             continue
-        if name not in entries:
+        path = recovery_root / name
+        if not path.exists():
             raise ContractError("retention_backup_missing")
-        saved = _read_original(entries[name], size)
+        saved = _read_original(path, size)
         if len(saved) != size or sha256(saved) != h:
             raise ContractError("retention_backup_hash")
     result_usage = result_retained_usage(c)
@@ -173,7 +178,7 @@ def retention_usage(c):
             "recovery_packages": recovery_count, "recovery_archive_bytes": physical,
             "retired_archive_bytes": recovery_bytes,
             "uncommitted_or_extra_recovery_bytes": physical - recovery_bytes,
-            "total_package_identities": len(rows),
+            "total_package_identities": identities,
             "total_retained_archive_bytes": active_bytes + physical,
             **result_usage,
             **feedback,
@@ -695,17 +700,16 @@ def retire_one_unreferenced(intake, c, policy):
     root = _safe_path(intake.directory, directory=True)
     selected, selection_snapshots = _selection_refs(policy)
     replacements = {v['replacement'] for v in ALLOWED_SUPERSEDED.values()}
-    prior = c.execute('SELECT event FROM payload_retirements LIMIT 4097').fetchall()
-    if len(prior) > 4096:
-        raise ContractError('retention_inventory_bound')
+    prior = c.execute("SELECT event FROM payload_retirements "
+                      "WHERE json_extract(event,'$.replacement_digest') IS NOT NULL")
     for (raw_event,) in prior:
         event = json.loads(raw_event)
         replacement = event.get('replacement_digest')
         if replacement:
             replacements.add(replacement)
-    rows = c.execute('SELECT * FROM packages WHERE length(archive)>0 ORDER BY rowid LIMIT 4097').fetchall()
-    if len(rows) > 4096:
-        raise ContractError('retention_inventory_bound')
+    # Active payloads remain bounded by the original 32 slots. Historical
+    # retirement identities do not impose a second, hidden lifetime limit.
+    rows = c.execute('SELECT * FROM packages WHERE length(archive)>0 ORDER BY rowid')
     protected, protected_count = [], 0
     def protect(digest, reason):
         nonlocal protected_count
@@ -719,8 +723,8 @@ def retire_one_unreferenced(intake, c, policy):
                 'protection_scan_complete': complete}
     for row in rows:
         digest, raw = row[0], row[7]
-        if row[1] != PRODUCER or row[3] != 'VERIFIED':
-            protect(digest, 'producer_or_state_not_eligible'); continue
+        if row[3] != 'VERIFIED':
+            protect(digest, 'state_not_eligible'); continue
         if digest in selected | replacements:
             protect(digest, 'selection_or_recovery_reference'); continue
         try:
@@ -730,7 +734,7 @@ def retire_one_unreferenced(intake, c, policy):
                 protect(digest, str(exc)); continue
             raise
         # Registration/key errors are global, not a candidate's ineligibility.
-        key = intake.key(PRODUCER)
+        key = intake.key(row[1])
         if type(key) is not str or not HEX64.fullmatch(key):
             raise ContractError('public_key_format')
         stage = 'archive'
@@ -745,7 +749,8 @@ def retire_one_unreferenced(intake, c, policy):
             stage = 'files'
             validate_file_bindings(manifest, files)
             stage = 'identity'
-            if identity_hash(manifest) != digest or canonical(manifest) != row[6]:
+            if (identity_hash(manifest) != digest or canonical(manifest) != row[6]
+                    or manifest['producer_id'] != row[1]):
                 raise ContractError('retention_original_identity')
             stage = 'evidence'
             evidence = _evidence_data(files['evidence.json'])
@@ -779,6 +784,7 @@ def retire_one_unreferenced(intake, c, policy):
         _consumer_absence(policy['consumer_directory'], digest)
         now = datetime.now(timezone.utc)
         event = {'schema_version': 2, 'kind': 'UNREFERENCED_TEST_PAYLOAD_RETIRED',
+            'producer_id': row[1],
             'digest': digest, 'receipt_id': row[2], 'status_preserved': row[3],
             'actor': 'Intake.bounded_turnover', 'archive_sha256': sha256(raw),
             'archive_bytes': len(raw), 'recovery_path': str(target),
