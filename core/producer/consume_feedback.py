@@ -848,7 +848,8 @@ COMPARISON_RULE = 'FIRST30_NET_STAKE_SAME_FROZEN_CANDIDATE_V1'
 TRANSPORT_APPLICATIONS = {'NO_CHANGE':'NO_RESEARCH_CHANGE',
     'NO_ACTION_DIAGNOSTIC':'NO_RESEARCH_CHANGE',
     'FOLLOWUP_REQUESTED':'DERIVE_UNTRIED_COMPARABLE',
-    'DOWNGRADE_CANDIDATE':'BLOCK_CANDIDATE_PACKAGE'}
+    'DOWNGRADE_CANDIDATE':'BLOCK_CANDIDATE_PACKAGE',
+    'REPLAY_PENDING':'REPLAY_BEFORE_FOLLOWUP'}
 
 
 def _comparison_path(root, package):
@@ -990,6 +991,8 @@ def _comparison(root, package):
 
 
 def _economic_disposition(root, payload, sequence, state):
+    replay = _bar_replay_disposition(root, payload, sequence)
+    if replay is not None:return replay
     execution=_round_execution(payload);row=payload['event']
     rule=_comparison(root,row['package_sha256'])
     base={'native_net_profit':execution['net_profit'],'holding_seconds':execution['holding_seconds'],
@@ -1053,6 +1056,11 @@ def _disposition_valid(root, decision, scope):
             or type(decision)is not dict or decision.get('scope_identity')!=scope
             or decision.get('application')!=TRANSPORT_APPLICATIONS.get(decision.get('status'))
             or decision.get('G2_improvement')is not False):return False
+    replay_ref=decision.get('replay_rule_ref')
+    if decision.get('status')=='REPLAY_PENDING':
+        if not isinstance(replay_ref,dict):return False
+        rule=_bar_replay_rule(root,replay_ref.get('package_sha256'))
+        return rule is not None and S.file_hash(_bar_rule_path(root,rule['package_sha256']))==replay_ref.get('sha256')
     ref=decision.get('comparison_ref')
     if ref is not None:
         rule=_comparison(root,ref.get('package_sha256'))
@@ -1088,6 +1096,7 @@ def native_followup_requests(root):
             raise ValueError('feedback_native_parent_original_missing')
         out.append({'feedback_key':key,'scope_identity':scope,'decision_sha256':S.digest(d),
             'family':d['family'],'pair':d['pair'],'event_id':d['event_id'],'run_id':d['run_id']})
+    out.extend(_replay_followup_requests(root))
     return sorted(out,key=lambda v:v['feedback_key'])
 
 
@@ -1491,3 +1500,311 @@ def renew_expired_transport_ack(root,page_raw,rejection_raw,signer):
         proof.update(reason='TYPED_EXPIRED_ACK_FRESH_PAGE_SAME_DURABLE_DISPOSITION',new_raw_sha256=S.digest(raw))
         pending['refresh_intent']={'raw':raw.decode(),'link':proof};store.commit_metadata(state)
         _finish_ack_refresh(root,store,state,meta);return _transport_read(root,pending['raw_ref'])
+
+
+# A replay is an execution diagnostic. Its result never rewrites an ACK or
+# supplies economic/OOS qualification. Old first-30 declarations remain readable.
+def _bar_rule_path(root, package):
+    import continuing_plan as C
+    if not isinstance(package,str) or re.fullmatch('[0-9a-f]{64}',package) is None:
+        raise ValueError('feedback_replay_package')
+    return C._safe(root,'freeze/feedback_replay_rules/'+package+'.json')
+
+
+def _bar_replay_rule(root, package):
+    path=_bar_rule_path(root,package)
+    if not path.exists():return None
+    rule=S.load(path)
+    if (rule.get('rule')!='FROZEN_BAR_REPLAY_V1' or rule.get('package_sha256')!=package
+            or rule.get('schema_version')!=1 or rule.get('qualification')!='NOT_GRANTED'
+            or rule.get('family_elimination')is not False or rule.get('Hub_action')is not False
+            or rule.get('direction')not in('LONG','SHORT','BOTH')
+            or not isinstance(rule.get('timeframe_minutes'),int) or rule['timeframe_minutes']<=0
+            or not isinstance(rule.get('after_cursor'),int) or rule['after_cursor']<0
+            or rule.get('entry_bar_tolerance')!=1 or rule.get('minimum_replays_before_pause')!=3
+            or Decimal(rule.get('profit_stake_tolerance','0'))<=0):
+        raise ValueError('feedback_replay_rule')
+    return rule
+
+
+def freeze_package_replay(root, result, package, context):
+    """Freeze the existing package's execution/cost window before its upload."""
+    import ast,os
+    from analysis_gate_v1 import require_pass
+    require_pass(root,result)
+    path=_bar_rule_path(root,package)
+    plan=context.get('native_configured_plan',context.get('native_h9_plan',{}))
+    cfg=context.get('config') or S.load(context['config_path'])
+    source=plan['strategy_source'];constants={}
+    pairs=cfg['exchange']['pair_whitelist']
+    if len(pairs)!=1:raise ValueError('feedback_replay_pair')
+    if path.exists():
+        prior=_bar_replay_rule(root,package)
+        if (prior['strategy_sha256']!=S.digest(source.encode())or prior['pair']!=pairs[0]
+                or prior['reference_result_sha256']!=S.file_hash(Path(root)/'items'/result['item']/'result.json')):
+            raise ValueError('feedback_replay_frozen_conflict')
+        return prior
+    journal=Path(root)/'records/qfthin_research.jsonl'
+    if journal.exists():
+        for row in S.journal_rows(journal):
+            if row.get('classification')=='RESEARCH_PACKAGE'and row.get('manifest_idempotency_hash')==package:
+                raise ValueError('feedback_replay_prior_package_requires_original')
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node,ast.Assign)and len(node.targets)==1 and isinstance(node.targets[0],ast.Name):
+            try:constants[node.targets[0].id]=ast.literal_eval(node.value)
+            except (ValueError,TypeError):pass
+    timeframe=cfg['timeframe'];unit={'m':1,'h':60,'d':1440}[timeframe[-1]]
+    minutes=int(timeframe[:-1])*unit
+    configuration=plan.get('research_configuration',{}).get('value',{})
+    preheat_hours=configuration.get('preheat_hours',plan.get('identity',{}).get('preheat_hours',0))
+    warmup=max(constants.get('startup_candle_count',0),int((preheat_hours*60+minutes-1)//minutes))
+    manifest=S.load(Path(context['package_directory'])/'manifest.json')
+    family=context.get('family') or S.family(result['param_id']);base={}
+    if plan.get('catalogue_ref'):
+        catalogue=S.load(Path(root)/plan['catalogue_ref']['path'])
+        base=next(m['row']for m in catalogue['identity']['members']if m['member_id']==plan['member_id'])
+    rule={'schema_version':1,'rule':'FROZEN_BAR_REPLAY_V1','registration_scope':'NEW_PACKAGE_PRIOR_UPLOAD',
+        'producer_id':manifest['producer_id'],
+        'package_sha256':package,'item':result['item'],'family':family,
+        'pair':cfg['exchange']['pair_whitelist'][0],'strategy_class':result['strategy_class'],
+        'strategy_sha256':S.digest(source.encode()),'params_sha256':S.file_hash(Path(context['package_directory'])/'params.json'),
+        'reference_result_sha256':S.file_hash(Path(root)/'items'/result['item']/'result.json'),
+        'reference_plan_id':result['local_plan_id'],'engine':result['engine_version'],
+        'engine_image':result.get('runtime',{}).get('engine_image',os.environ.get('QF_NATIVE_ENGINE_IMAGE','UNKNOWN')),'timeframe':timeframe,
+        'timeframe_minutes':minutes,
+        'direction':'BOTH'if constants.get('can_short')is True else'LONG',
+        'warmup_candles':warmup,'fee_per_side':str(cfg['fee']),
+        'funding_model':'OFFICIAL_BINANCE_FUTURES_MARK_AND_FUNDING_HISTORY_REQUIRED',
+        'window_rule':'FLOOR_OPEN_MINUS_ONE_BAR_TO_CEIL_CLOSE_PLUS_ONE_BAR_WITH_ORIGINAL_WARMUP',
+        'entry_bar_tolerance':1,'profit_stake_tolerance':'0.005','minimum_replays_before_pause':3,
+        'minimum_match_fraction':'2/3','same_candidate_pause_only':True,'family_elimination':False,
+        'Hub_action':False,'qualification':'NOT_GRANTED',
+        'neighbor_rule':'ONE_NUMERIC_PERIOD_FIELD_SAME_ROI_STOPLOSS_NEAREST_UNTRIED_IN_REGISTERED_CATALOGUE',
+        'base_row':base,'declared_at':S.now(),'after_cursor':transport_cursor(root)['fetch_cursor']}
+    S.exclusive(path,S.canonical(rule)+b'\n');return _bar_replay_rule(root,package)
+
+
+def _bar_replay_disposition(root, payload, sequence):
+    row=payload['event'];rule=_bar_replay_rule(root,row['package_sha256'])
+    if rule is None:return None
+    execution=_round_execution(payload)
+    if (sequence<=rule['after_cursor'] or datetime.fromisoformat(row['closed_at'].replace('Z','+00:00'))<datetime.fromisoformat(rule['declared_at'].replace('Z','+00:00'))
+            or payload['owner_producer_id']!=rule['producer_id']
+            or row['pair']!=rule['pair'] or row['strategy_class']!=rule['strategy_class']):
+        return {'reason':'BEFORE_PROSPECTIVE_REPLAY_REGISTRATION','G2_improvement':False}
+    if execution is None:return {'reason':'REPLAY_EXECUTION_DETAILS_PENDING','G2_improvement':False}
+    if execution['engine']!=rule['engine'] or execution['timeframe_minutes']!=rule['timeframe_minutes'] or rule['direction']not in('BOTH',execution['direction']):
+        return {'reason':'REPLAY_EXECUTION_CONFIGURATION_DIFFERS','G2_improvement':False}
+    return {'status':'REPLAY_PENDING','application':'REPLAY_BEFORE_FOLLOWUP',
+        'reason':'FROZEN_PER_ROUND_REPLAY_QUEUED','G2_improvement':False,
+        'replay_rule_ref':{'package_sha256':row['package_sha256'],
+                           'sha256':S.file_hash(_bar_rule_path(root,row['package_sha256']))}}
+
+
+def _replay_key(payload):
+    e=payload['event']
+    return S.digest([payload['owner_producer_id'],e['package_sha256'],e['run_id'],e['trade_id']])
+
+
+def _replay_directories(root):
+    base=Path(root)/'state/feedback_replays'
+    return sorted(p for p in base.iterdir()if p.is_dir()and re.fullmatch('[0-9a-f]{64}',p.name))if base.exists()else[]
+
+
+def replay_sample_counts(root, package):
+    results=[]
+    for p in _replay_directories(root):
+        d=S.load(p/'decision.json',{})
+        if d.get('package_sha256')==package and d.get('status')in('MATCH','MISMATCH'):
+            results.append(d)
+    first=sorted(results,key=lambda x:(x['transport_sequence'],x['feedback_key']))[:3]
+    matched=sum(d['status']=='MATCH'for d in first)
+    return {'completed':len(first),'matched':matched,'paused':len(first)==3 and matched<2}
+
+
+def followup_allowed(root, parent):
+    return (parent.get('kind')!='BAR_REPLAY_NEIGHBOR'
+            or not replay_sample_counts(root,parent['package_sha256'])['paused'])
+
+
+def feedback_members(parent, members):
+    selected=[m for m in members if m['family']==parent['family']and m.get('pair')==parent['pair']]
+    if parent.get('kind')!='BAR_REPLAY_NEIGHBOR':return selected
+    base=parent['base_row'];out=[]
+    for m in selected:
+        row=m['row'];keys=(set(base)|set(row))-{'param_id'}
+        different=[k for k in keys if row.get(k)!=base.get(k)]
+        if len(different)!=1:continue
+        k=different[0];a,b=base.get(k),row.get(k)
+        if k in('minimal_roi','stoploss')or type(a)not in(int,float)or type(b)not in(int,float)or min(a,b)<=0:continue
+        out.append((abs(Decimal(str(b))/Decimal(str(a))-1),m['member_id'],m))
+    return [m for _,_,m in sorted(out)]
+
+
+def _replay_followup_requests(root):
+    requests=[]
+    for p in _replay_directories(root):
+        d=S.load(p/'decision.json',{})
+        if d.get('status')!='MATCH':continue
+        rule=_bar_replay_rule(root,d['package_sha256'])
+        if rule is None or S.file_hash(_bar_rule_path(root,d['package_sha256']))!=d['replay_rule_sha256']:
+            raise ValueError('replay_original_rule_changed')
+        saved=FeedbackStore(root).record(d['feedback_key'])
+        reception=saved.get('receptions')if isinstance(saved,dict)else None
+        if (not isinstance(reception,dict)or saved.get('ack_plan')is not None
+                or reception.get('scope_identity')!=d['scope_identity']
+                or reception.get('payload_sha256')!=S.digest(reception.get('payload',{}))
+                or d['feedback_key']!='signed-cursor-'+S.digest(d['scope_identity'])
+                or _replay_key(reception['payload'])!=p.name):
+            raise ValueError('replay_parent_original_not_durable')
+        from feedback_state import _json
+        page=_json(_transport_read(root,reception['source_ref']))
+        if not any(e['sequence']==d['transport_sequence']and e['payload']==reception['payload']for e in page['events']):
+            raise ValueError('replay_parent_original_page_changed')
+        requests.append({'kind':'BAR_REPLAY_NEIGHBOR','feedback_key':d['feedback_key'],
+            'scope_identity':d['scope_identity'],'decision_sha256':S.file_hash(p/'decision.json'),
+            'family':rule['family'],'pair':rule['pair'],'event_id':d['event_id'],'run_id':d['run_id'],
+            'package_sha256':d['package_sha256'],'base_row':rule['base_row'],
+            'replay_decision_ref':str((p/'decision.json').relative_to(root))})
+    return requests
+
+
+def compare_bar_replay(rule, execution, trades):
+    """Compare native paper fills with the frozen replay, never with old profits."""
+    seconds=rule['timeframe_minutes']*60
+    def at(value):return datetime.fromisoformat(value.replace('Z','+00:00')).timestamp()
+    if any(execution.get(k)=='UNKNOWN'for k in('opened_at','net_profit','stake_amount','funding_fees')):
+        return {'status':'INCOMPLETE','reason':'NATIVE_COST_OR_TIME_UNKNOWN'}
+    if Decimal(execution['stake_amount'])<=0:return {'status':'INCOMPLETE','reason':'NATIVE_STAKE_UNKNOWN'}
+    if any(f.get(k)=='UNKNOWN'for f in execution.get('fills',[])for k in('price','quantity')) or any(f.get('amount')=='UNKNOWN'or f.get('currency')!='USDT'for f in execution.get('fees',{}).values()):
+        return {'status':'INCOMPLETE','reason':'NATIVE_FEE_OR_FILL_UNKNOWN'}
+    opened=at(execution['opened_at']);candidates=[]
+    for t in trades:
+        if (t.get('pair')!=rule['pair']or bool(t.get('is_short'))!=(execution['direction']=='SHORT')
+                or t.get('exit_reason')=='force_exit'):continue
+        delta=abs(at(t['open_date'])-opened)
+        if delta<=seconds*rule['entry_bar_tolerance']:candidates.append((delta,t['open_date'],t))
+    if not candidates:return {'status':'MISMATCH','reason':'NO_SAME_DIRECTION_ENTRY_WITHIN_ONE_BAR'}
+    t=min(candidates,key=lambda x:x[:2])[2]
+    if any(type(t.get(k))not in(int,float)for k in('profit_abs','stake_amount','funding_fees'))or t['stake_amount']<=0:
+        return {'status':'INCOMPLETE','reason':'REPLAY_COST_EXPORT_INCOMPLETE'}
+    delta=abs(Decimal(str(t['profit_abs']))/Decimal(str(t['stake_amount']))-
+              Decimal(execution['net_profit'])/Decimal(execution['stake_amount']))
+    return {'status':'MATCH'if delta<=Decimal(rule['profit_stake_tolerance'])else'MISMATCH',
+        'reason':'FROZEN_ENTRY_AND_NET_STAKE_COMPARISON','net_stake_difference':str(delta),
+        'replay_trade':t,'economic_qualification':'NOT_GRANTED','counts_as_OOS':False}
+
+
+def _perform_bar_replay(root, reception, rule, work, python):
+    """Use the original Core invocation journal and public download command."""
+    import copy,json,os,math
+    import research_item as core
+    import input_versions as I
+    execution=_round_execution(reception['payload']);row=reception['payload']['event']
+    if execution is None or execution.get('opened_at')=='UNKNOWN':
+        return {'status':'INCOMPLETE','reason':'NATIVE_OPEN_TIME_UNKNOWN'}
+    import freqtrade
+    if freqtrade.__version__!=rule['engine']or os.environ.get('QF_NATIVE_ENGINE_IMAGE')!=rule['engine_image']:
+        return {'status':'INCOMPLETE','reason':'FROZEN_REPLAY_ENGINE_NOT_LOADED'}
+    seconds=rule['timeframe_minutes']*60
+    opened=datetime.fromisoformat(execution['opened_at'].replace('Z','+00:00')).timestamp()
+    closed=datetime.fromisoformat(execution['closed_at'].replace('Z','+00:00')).timestamp()
+    start=int(opened//seconds*seconds-seconds);end=int(math.ceil(closed/seconds)*seconds+seconds)
+    if datetime.now(timezone.utc).timestamp()<end:return {'status':'WAIT_CLOSED_CANDLE'}
+    package=Path(root)/'packages'
+    matches=[p for p in package.iterdir()if p.is_dir()and (p/'manifest.json').is_file()
+             and S.load(p/'manifest.json').get('strategy_class')==rule['strategy_class']]
+    matches=[p for p in matches if S.file_hash(p/'strategy.py')==rule['strategy_sha256']]
+    if len(matches)!=1:raise ValueError('replay_original_strategy_not_unique')
+    source=matches[0]/'strategy.py'
+    cfg=copy.deepcopy(S.load(Path(root)/'items'/rule['item']/'execution/config.json'))
+    cfg.pop('available_capital',None);cfg.pop('futures_funding_rate',None)
+    data=work/'data';user=work/'user_data';results=user/'backtest_results'
+    results.mkdir(parents=True,exist_ok=True);data.mkdir(exist_ok=True)
+    cfg.update(dry_run=True,dry_run_wallet=500,stake_amount=20,max_open_trades=1,
+        fee=float(rule['fee_per_side']),timeframe=rule['timeframe'],datadir=str(data),
+        user_data_dir=str(user),db_url='sqlite://',strategy_path=str(matches[0]))
+    cfg['exchange']['pair_whitelist']=[rule['pair']]
+    for key in('key','secret','password','apiKey'):cfg['exchange'][key]=''
+    download=copy.deepcopy(cfg);download['exchange'].get('ccxt_config',{}).pop('urls',None)
+    config=work/'backtest.config.json';download_config=work/'download.config.json'
+    S.exclusive(config,S.canonical(cfg)+b'\n');S.exclusive(download_config,S.canonical(download)+b'\n')
+    invocation=I.public_download_argv(python,download_config,data,user,[rule['pair']],rule['timeframe'],
+        str(start-rule['warmup_candles']*seconds)+'-'+str(end))
+    previous={k:getattr(core,k,None)for k in('ROOT','PY','INPUT_BINDING')}
+    try:
+        core.ROOT=str(work);core.PY=python;core.INPUT_BINDING={'feedback_key':reception['scope_identity'],
+            'replay_rule_sha256':S.file_hash(_bar_rule_path(root,row['package_sha256']))}
+        # Core reuses a completed exact invocation; uncertain sends are not retried.
+        downloaded=core.run_freqtrade(invocation[1:],'download',str(work))
+        if downloaded['exit_code']or downloaded['timed_out']or downloaded.get('resource_stop'):
+            return {'status':'INCOMPLETE','reason':'PUBLIC_DOWNLOAD_NOT_COMPLETE','original':downloaded}
+        funding=list((data/'futures').glob('*-funding_rate.json'))
+        if not funding or any(not S.load(p)for p in funding):
+            return {'status':'INCOMPLETE','reason':'ORIGINAL_FUNDING_DATA_MISSING'}
+        data_pins={str(p.relative_to(data)):{'bytes':p.stat().st_size,'sha256':S.file_hash(p)}for p in data.rglob('*.json')}
+        S.exclusive(work/'downloaded_inputs.json',S.canonical(data_pins)+b'\n')
+        core.INPUT_BINDING['data_files']=data_pins
+        args=['-m','freqtrade','backtesting','--config',str(config),'--datadir',str(data),
+            '--data-format-ohlcv','json','--userdir',str(user),'--strategy-path',str(matches[0]),
+            '--strategy',rule['strategy_class'],'--timeframe',rule['timeframe'],
+            '--timerange',str(start)+'-'+str(end),'--cache','none','--export','trades',
+            '--backtest-directory',str(results)]
+        replay=core.run_freqtrade(args,'replay',str(work))
+        if replay['exit_code']or replay['timed_out']or replay.get('resource_stop'):
+            return {'status':'INCOMPLETE','reason':'BACKTEST_REPLAY_NOT_COMPLETE','original':replay}
+        archives=[a for a in replay['artifacts']if a['path'].endswith('.zip')]
+        if len(archives)!=1:raise ValueError('replay_original_archive')
+        with zipfile.ZipFile(archives[0]['path'])as z:
+            documents={n:json.loads(z.read(n))for n in z.namelist()if n.endswith('.json')}
+            reports=[v for v in documents.values()if isinstance(v,dict)and isinstance(v.get('strategy'),dict)]
+            if len(reports)!=1:raise ValueError('replay_original_report')
+            report=reports[0];trades=report['strategy'][rule['strategy_class']]['trades']
+        result=compare_bar_replay(rule,execution,trades)
+        result.update(original_replay=replay,parent_feedback_id=row['event_id'])
+        if result['status']=='MISMATCH'and not replay_sample_counts(root,row['package_sha256'])['paused']:
+            # One real diagnostic successor, retaining its exact Core receipt.
+            diagnostic=['-m','freqtrade','recursive-analysis','--config',str(config),
+                '--datadir',str(data),'--data-format-ohlcv','json','--userdir',str(user),
+                '--strategy-path',str(matches[0]),'--strategy',rule['strategy_class'],
+                '--timeframe',rule['timeframe'],'--timerange',str(start)+'-'+str(end)]
+            try:result['diagnostic_child']=core.run_freqtrade(diagnostic,'diagnostic',str(work))
+            except (ValueError,RuntimeError,OSError,BlockingIOError)as exc:
+                result['diagnostic_child']={'state':'INCOMPLETE','error_type':type(exc).__name__}
+            result['diagnostic_parent_feedback_id']=row['event_id']
+        return result
+    finally:
+        for k,v in previous.items():setattr(core,k,v)
+
+
+def advance_bar_replay(root, *, python, run=None):
+    """The existing single loop's child slot, after reception/ACK durability."""
+    state=S.load(Path(root)/'state/feedback_consumed.json',{})
+    for key,reception in state.get('receptions',{}).items():
+        decision=state.get('successor_followups',{}).get(key,{})
+        if decision.get('status')!='REPLAY_PENDING':continue
+        payload=reception['payload'];rule=_bar_replay_rule(root,payload['event']['package_sha256'])
+        if rule is None:continue
+        work=Path(root)/'state/feedback_replays'/_replay_key(payload);work.mkdir(parents=True,exist_ok=True)
+        if (work/'decision.json').exists():continue
+        intent={'feedback_key':key,'scope_identity':reception['scope_identity'],
+            'event_id':payload['event']['event_id'],'run_id':payload['event']['run_id'],
+            'package_sha256':payload['event']['package_sha256'],'transport_sequence':reception['transport_sequence'],
+            'replay_rule_sha256':S.file_hash(_bar_rule_path(root,payload['event']['package_sha256'])),
+            'parent_source_ref':reception['source_ref'],'G2_improvement':False}
+        prior_intent=S.load(work/'intent.json',{})
+        if prior_intent and prior_intent!=intent:continue  # Same trade's detail event never derives twice.
+        S.exclusive(work/'intent.json',S.canonical(intent)+b'\n')
+        try:
+            with S.lock(Path(root)/'state/.core-research.lock',wait=False):
+                result=(run or _perform_bar_replay)(root,reception,rule,work,python)
+        except BlockingIOError:return 'WAIT_FEEDBACK_REPLAY_CHILD'
+        except (ValueError,RuntimeError,OSError,KeyError)as exc:
+            result={'status':'INCOMPLETE','reason':'REPLAY_NOT_COMPLETE','error_type':type(exc).__name__}
+        if result.get('status')=='WAIT_CLOSED_CANDLE':continue
+        S.exclusive(work/'decision.json',S.canonical(dict(intent,**result,completed_at=S.now()))+b'\n')
+        S.observe(root,feedback_replay={'event_id':intent['event_id'],'status':result['status'],
+            'diagnostic':'EXECUTED'if result.get('diagnostic_child',{}).get('exit_code')==0 else'NOT_EXECUTED',
+            'counts_as_OOS':False,'G2_improvement':False,'sample':replay_sample_counts(root,intent['package_sha256'])})
+        return 'PROGRESS'
+    return None

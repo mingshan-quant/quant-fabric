@@ -110,7 +110,7 @@ class NativePackaging(unittest.TestCase):
     def test_lost_comparison_of_old_package_cannot_be_redeclared_after_transport(self):
         import consume_feedback as F
         self.prepare();row=self.package()
-        F._comparison_path(self.root,row['manifest_sha256']).unlink()
+        F._bar_rule_path(self.root,row['manifest_sha256']).unlink()
         (self.root/'outbox'/(row['package_id']+'.queued')).unlink()
         with self.assertRaisesRegex(ValueError,'prior_package_requires_original'):self.package()
         self.assertEqual(self.signer.calls,1)
@@ -295,7 +295,7 @@ class ConfiguredPackaging(unittest.TestCase):
             # and its prospective feedback comparison must remain ETH only.
             self.assertEqual(len(S.load(self.context['config_path'])['exchange']['pair_whitelist']),2)
             import consume_feedback as Feedback
-            self.assertEqual(Feedback._comparison(self.root,row['manifest_sha256'])['pair'],'ETH/USDT:USDT')
+            self.assertEqual(Feedback._bar_replay_rule(self.root,row['manifest_sha256'])['pair'],'ETH/USDT:USDT')
             self.assertEqual(row['kind'],'NATIVE_CONFIGURED_FULL_TEST_PACKAGE')
             self.assertEqual(P.package(self.root,self.job['item'],self.job['param_id'],signer=self.signer),row)
             self.assertEqual(self.signer.calls,1)
@@ -383,8 +383,8 @@ class ConfiguredPackaging(unittest.TestCase):
                 Node.validate_local_result(self.root,self.job)
             L.finish_research(self.root,self.job,0)
             original=(self.item/'result.json').read_bytes()
-            with patch.object(Feedback,'freeze_package_comparison',side_effect=ValueError('feedback_comparison_pair')):
-                with self.assertRaisesRegex(ValueError,'feedback_comparison_pair'):
+            with patch.object(Feedback,'freeze_package_replay',side_effect=ValueError('feedback_replay_pair')):
+                with self.assertRaisesRegex(ValueError,'feedback_replay_pair'):
                     P.package(self.root,self.job['item'],self.job['param_id'],signer=self.signer)
             self.assertEqual(self.signer.calls,1)
             archive=next((self.root/'packages').glob('*.zip'))
@@ -394,7 +394,7 @@ class ConfiguredPackaging(unittest.TestCase):
             self.assertEqual(self.signer.calls,1)
             self.assertEqual(archive.read_bytes(),signed)
             self.assertEqual((self.item/'result.json').read_bytes(),original)
-            self.assertEqual(Feedback._comparison(self.root,row['manifest_sha256'])['pair'],'ETH/USDT:USDT')
+            self.assertEqual(Feedback._bar_replay_rule(self.root,row['manifest_sha256'])['pair'],'ETH/USDT:USDT')
             committed=next(j for j in S.jobs(self.root)if j['item']==self.job['item'])
             changed_runner=copy.deepcopy(current)
             changed_runner['loaded_files']['runner/research_item.py']['sha256']='3'*64

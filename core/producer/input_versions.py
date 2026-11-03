@@ -683,6 +683,15 @@ def seed_stage(root, plan):
     return {"state":"REUSED_LOCAL_SEED","phases":phases,"files":metadata}
 
 
+def public_download_argv(python, config, stage, userdir, pairs, timeframe, timerange):
+    """The existing public downloader, also used by a frozen feedback replay."""
+    return [python, "-u", "-m", "freqtrade", "download-data", "--config", str(config),
+            "--datadir", str(stage), "--userdir", str(userdir),
+            "--pairs", *pairs, "--timeframes", timeframe,
+            "--candle-types", "futures", "mark", "funding_rate", "--timerange", timerange,
+            "--data-format-ohlcv", "json", "--no-parallel-download"]
+
+
 def command(root, plan, python, phase="append"):
     stage = stage_path(root, plan)
     if phase not in ("prepend", "append"):
@@ -692,11 +701,7 @@ def command(root, plan, python, phase="append"):
              if plan["identity"].get("research_configuration") is not None else
              ["BTC/USDT:USDT"] if native_plan(plan) else ["BTC/USDT:USDT", "ETH/USDT:USDT", "BNB/USDT:USDT"])
     userdir = stage/"user_data" if native_plan(plan) else Path(root)/"user_data"
-    argv = [python, "-u", "-m", "freqtrade", "download-data", "--config", str(config),
-            "--datadir", str(stage), "--userdir", str(userdir),
-            "--pairs", *pairs, "--timeframes", "1h",
-            "--candle-types", "futures", "mark", "funding_rate", "--timerange", plan["download_timerange"],
-            "--data-format-ohlcv", "json", "--no-parallel-download"]
+    argv = public_download_argv(python, config, stage, userdir, pairs, "1h", plan["download_timerange"])
     return argv + (["--prepend"] if phase == "prepend" else [])
 
 

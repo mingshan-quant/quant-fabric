@@ -530,8 +530,8 @@ def package(root, item, param, signer=None):
                 if any(z.read(name) != (pdir/name).read_bytes() for name in FILES + ("manifest.json",)):
                     raise ValueError("existing_archive_changed")
             if native:
-                from consume_feedback import freeze_package_comparison
-                freeze_package_comparison(root,result,mh,context)
+                from consume_feedback import freeze_package_replay
+                freeze_package_replay(root,result,mh,dict(context,package_directory=str(pdir)))
             if not outpath.exists():
                 row={"schema_version": 1, "package_id": pid, "zip": str(archive),
                          "archive_sha256": S.file_hash(archive), "manifest_sha256": mh,

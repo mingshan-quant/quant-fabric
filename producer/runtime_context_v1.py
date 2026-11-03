@@ -1111,16 +1111,15 @@ def preregister_fresh(root,input_version):
                for m in catalogue['identity']['members']if not m['eligible']];known=[]
         seen={j.get('local_plan_id')for j in state['supply']['jobs']}
         questions={j.get('research_question_sha256') for j in state['supply']['jobs'] if j.get('research_question_sha256')}
-        from consume_feedback import native_followup_requests
+        from consume_feedback import native_followup_requests, followup_allowed, feedback_members
         try:
             used=_native_parent_keys(state['supply']['jobs'],previous)
-            requests=[r for r in native_followup_requests(root)if r['feedback_key']not in used]
+            requests=[r for r in native_followup_requests(root)if r['feedback_key']not in used and followup_allowed(root,r)]
         except (ValueError,OSError)as exc:
             requests=[];book['feedback_followup_wait']={'reason':str(exc)[:256],'independent_supply_continues':True}
         else:book.pop('feedback_followup_wait',None)
         members=catalogue['identity']['members']
-        ordered=[(m,r)for r in requests for m in members
-                 if m['family']==r['family']and m.get('pair')==r['pair']]
+        ordered=[(m,r)for r in requests for m in feedback_members(r,members)]
         ordered.extend((m,None)for m in members)
         for member,parent in ordered:
             if not member['eligible']:continue

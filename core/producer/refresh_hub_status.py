@@ -10,8 +10,8 @@ from datetime import datetime, timezone
 import contract_v1 as C
 import supply_core as S
 
-ROOT = Path(r"D:\qf_thin")
-CA = r"C:\quant-fabric\workers\local-01\work\worker_releases\V1.1.23.214\cloud_hub_worker_ca.pem"
+ROOT = Path(os.environ.get("QF_THIN_ROOT",str(Path(__file__).resolve().parents[1])))
+CA = os.environ.get("QF_HUB_CA_FILE")
 HUB = "https://47.239.19.85:18080"
 MAX_RESPONSE = 50000
 MAX_GZIP_LOGICAL_BYTES = 256 * 1024  # explicit candidate, not the wire limit
@@ -24,6 +24,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def opener():
+    if not CA:raise ValueError("explicit_Hub_CA_required")
     return urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=CA)))
 
 
