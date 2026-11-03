@@ -184,9 +184,9 @@ class ConfiguredPackaging(unittest.TestCase):
     """Real queue/receipt/parser/signing/intake; explicitly inert engine/runtime."""
     def setUp(self):
         original=configured_fixture.configuration
-        def eth_only():
-            value=original();value['pairs']=['ETH/USDT:USDT'];return value
-        with patch.object(configured_fixture,'configuration',side_effect=eth_only):
+        def eth_first():
+            value=original();value['pairs']=['ETH/USDT:USDT','BTC/USDT:USDT'];return value
+        with patch.object(configured_fixture,'configuration',side_effect=eth_first):
             configured_fixture.ConfiguredQueue.setUp(self)
         self.base_context=R.local_context
         with patch.object(R,'local_context',side_effect=self.market_context):
@@ -276,6 +276,11 @@ class ConfiguredPackaging(unittest.TestCase):
             L.finish_research(self.root,self.job,0)
             original=(self.item/'result.json').read_bytes()
             row=P.package(self.root,self.job['item'],self.job['param_id'],signer=self.signer)
+            # The shared input config declares two assets; this frozen task
+            # and its prospective feedback comparison must remain ETH only.
+            self.assertEqual(len(S.load(self.context['config_path'])['exchange']['pair_whitelist']),2)
+            import consume_feedback as Feedback
+            self.assertEqual(Feedback._comparison(self.root,row['manifest_sha256'])['pair'],'ETH/USDT:USDT')
             self.assertEqual(row['kind'],'NATIVE_CONFIGURED_FULL_TEST_PACKAGE')
             self.assertEqual(P.package(self.root,self.job['item'],self.job['param_id'],signer=self.signer),row)
             self.assertEqual(self.signer.calls,1)
@@ -339,6 +344,24 @@ class ConfiguredPackaging(unittest.TestCase):
         self.assertEqual(path.read_bytes(),original)
         self.assertEqual(json.loads(original)['recursive']['analysis_status'],'UNKNOWN')
         self.assertFalse(list((self.root/'packages').glob('*/manifest.json')))
+
+    def test_comparison_failure_recovers_existing_archive_without_resigning(self):
+        import consume_feedback as Feedback
+        with self.scope():
+            self.assertEqual(Node._inside_worker(self.root,self.job['item']),0)
+            L.finish_research(self.root,self.job,0)
+            original=(self.item/'result.json').read_bytes()
+            with patch.object(Feedback,'freeze_package_comparison',side_effect=ValueError('feedback_comparison_pair')):
+                with self.assertRaisesRegex(ValueError,'feedback_comparison_pair'):
+                    P.package(self.root,self.job['item'],self.job['param_id'],signer=self.signer)
+            self.assertEqual(self.signer.calls,1)
+            archive=next((self.root/'packages').glob('*.zip'))
+            signed=archive.read_bytes()
+            row=P.package(self.root,self.job['item'],self.job['param_id'],signer=self.signer)
+            self.assertEqual(self.signer.calls,1)
+            self.assertEqual(archive.read_bytes(),signed)
+            self.assertEqual((self.item/'result.json').read_bytes(),original)
+            self.assertEqual(Feedback._comparison(self.root,row['manifest_sha256'])['pair'],'ETH/USDT:USDT')
 
 
 if __name__=='__main__':unittest.main()
