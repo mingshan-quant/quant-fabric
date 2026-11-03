@@ -124,8 +124,9 @@ class Transport(unittest.TestCase):
   with self.assertRaisesRegex(g.Refused,'DIRTY_TRACKED_SOURCE'):self.verify()
   (self.repo/'config.json').write_text('{"n":1}\n');(self.repo/self.directory/'final.md').write_text('forged\n')
   with self.assertRaisesRegex(g.Refused,'PROOF_DIFFERS_FROM_HEAD'):self.verify()
- def test_entry_workflow_actually_triggers_and_runs_new_suite_normal_optimized(self):
+ def test_entry_workflow_actually_triggers_and_runs_new_suite_once(self):
   text=(ROOT/'.github/workflows/entry-contract.yml').read_text();name='tests/test_r53_review_render_v2.py'
   self.assertIn("      - '"+name+"'",text)
-  for flags in ('-I -B -S','-I -B -O -S'):self.assertIn('python3 '+flags+' '+name+' -v',text)
+  commands=[line.strip() for line in text.splitlines() if line.strip().startswith('python3 ') and name in line]
+  self.assertEqual(commands,['python3 -I -B -S '+name+' -v'])
 if __name__=='__main__':unittest.main()

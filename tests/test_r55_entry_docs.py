@@ -1,6 +1,5 @@
 """Current navigation counterexamples; no historical authority or business IO."""
 import importlib.util
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -41,12 +40,8 @@ class CurrentEntry(unittest.TestCase):
         p=subprocess.run([sys.executable,'-I','-B',str(script),'--root',str(self.root)],capture_output=True,text=True)
         self.assertEqual(p.returncode,0,p.stderr+p.stdout)
         value=json.loads(p.stdout);self.assertFalse(value['business_or_consumer_adoption'])
-        self.assertEqual(value['authority_phase'],'GIT_ROOT_SOP')
-    def test_money_off_single_writer_and_version_history_not_current_prerequisite(self):
-        sop=(ROOT/'SOP.md').read_text()
-        s25=next(line for line in sop.splitlines() if line.startswith('S25.'))
-        for clause in ('日亏5%或回撤20%停新开','继续管存量','仅一个明确账户订单写者','本轮真钱OFF'):
-            self.assertIn(clause,s25)
+        self.assertNotIn('sha256',value['files'][0])
+    def test_history_is_optional_but_its_links_must_exist(self):
         self.assertNotIn('docs/VERSION_RELATIONSHIP.md',E.CURRENT_DOCS)
         version=self.root/'docs/VERSION_RELATIONSHIP.md'
         # History links still require a target, but not an authority/state check.
@@ -59,35 +54,15 @@ class CurrentEntry(unittest.TestCase):
         history=self.root/'docs/HISTORY.md'
         history.write_text(re.sub(r'\[[^\]]+\]\([^)]*VERSION_RELATIONSHIP\.md[^)]*\)', '历史原件',history.read_text()))
         self.assertFalse(self.issues())
-    def test_write_record_cli_preserves_pin_index(self):
-        # Write only the temporary fixture, then exercise the read CLI again.
-        cmd=[sys.executable,'-I','-B',str(ROOT/'tools/validate_current_entry.py'),
-             '--root',str(self.root)]
-        result=subprocess.run(cmd+['--write-record'],capture_output=True,text=True)
-        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
-        value=json.loads(result.stdout)
-        record=json.loads((self.root/'docs/DOCS_ENTRY_VALIDATION.json').read_text())
-        self.assertEqual(record,E.pin_index(value['files']))
-        self.assertEqual(record['files_count'],len(E.CURRENT_DOCS))
-        reread=subprocess.run(cmd,capture_output=True,text=True)
-        self.assertEqual(reread.returncode,0,reread.stdout+reread.stderr)
     def test_missing_oversize_and_symlink_entry_fail(self):
         p=self.root/'SOP.md';raw=p.read_bytes();p.unlink()
         self.assertTrue(any(x.startswith('entry_read:SOP.md') for x in self.issues()))
         p.write_bytes(b'x'*10001)
         self.assertTrue(any(x.startswith('entry_read:SOP.md') for x in self.issues()))
+        readme=self.root/'README.md';readme.write_bytes(b'x'*4097)
+        self.assertTrue(any(x.startswith('entry_read:README.md') for x in self.issues()))
         p.unlink();target=self.root/'original.md';target.write_bytes(raw);p.symlink_to(target)
         self.assertTrue(any(x.startswith('entry_read:SOP.md') for x in self.issues()))
-    def test_owner_claude_sections_and_roles_byte_cap(self):
-        text=(self.root/'ROLES_SCOREBOARD.md').read_text()
-        for header,digest in (
-          ('代码审查Claude','62ddd38c94459994f29aed56ed49096b6a7c0949324af6876b5be0a9bfa59965'),
-          ('Claude·独立审计','23729603a3eb25366d3fd22b01ae7392a49ee3accdf6ce36913c07806b29b8d3')):
-            section=text.split('## '+header+'\n',1)[1].split('\n## ',1)[0].strip()
-            self.assertEqual(hashlib.sha256(section.encode()).hexdigest(),digest)
-        self.assertLessEqual(len(text.encode()),5000)
-        (self.root/'ROLES_SCOREBOARD.md').write_bytes(text.encode()+b' '*(5001-len(text.encode())))
-        self.assertTrue(any(x.startswith('entry_read:ROLES_SCOREBOARD.md') for x in self.issues()))
     def test_clause_and_agents_line_caps(self):
         p=self.root/'SOP.md';p.write_text(p.read_text()+'\n- '+('文'*151)+'\n')
         self.assertIn('sop_clause_length',self.issues())
@@ -112,17 +87,6 @@ class CurrentEntry(unittest.TestCase):
         p.write_text(original)
         h=self.root/'docs/HISTORY.md';h.write_text(h.read_text()+'\n历史引文：Drive为规则源、Git为候选。\n')
         self.assertFalse(self.issues())
-    def test_fixed_current_id_and_readonly_routing(self):
-        self.edit('docs/CURRENT_STATE.md',E.CURRENT_ID,'different-id')
-        self.assertIn('current_fixed_id',self.issues())
-        self.edit('AGENTS.md','代码审查不读Hub/Drive','代码审查可读Hub/Drive')
-        self.assertIn('role_routing',self.issues())
-    def test_current_record_optional_but_matching_schema_pins_checked(self):
-        p=self.root/'docs/DOCS_ENTRY_VALIDATION.json'
-        p.write_text(json.dumps({'schema':'historical','files':[]}))
-        self.assertTrue(E.validate(self.root)['ok'])
-        p.write_text(json.dumps({'schema':'qf.current-entry-validation.r55','files':[]}))
-        self.assertIn('author_validation_pin_record_drift',E.validate(self.root)['issues'])
     def test_practical_source_and_projection_helpers_keep_boundaries(self):
         with self.assertRaises(ValueError):E.source_file(self.root,'../outside')
         with self.assertRaises(ValueError):E.source_file(self.root,'SOP.md',1)

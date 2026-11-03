@@ -150,6 +150,18 @@ class PipelineProjection(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,reason):
                     diagram.definition(path)
 
+    def test_homepage_render_does_not_require_legacy_station_views_or_edges(self):
+        source=(ROOT/"PIPELINE.md").read_text()
+        # Retiring the old display metadata must not break the current graph.
+        current="\n".join(line for line in source.splitlines()
+                          if not line.startswith(("<!-- views ","<!-- edges ","<!-- bridges ")))
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/"PIPELINE.md";path.write_text(current)
+            fragment=diagram.render(path)
+            self.assertIn("签名HTTPS上行",fragment)
+            self.assertNotIn("7生产/5管理",fragment)
+        self.assertLessEqual(len((ROOT/"README.md").read_bytes()),4096)
+
     def test_machine_transport_and_main_dashed_are_generated_from_source(self):
         raw=(ROOT/"PIPELINE.md").read_text()
         edges=diagram.machine_topology(raw)

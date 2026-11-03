@@ -1,13 +1,12 @@
 # quant-fabric
 
-[AGENTS](AGENTS.md) · [SOP](SOP.md) · [职责](ROLES_SCOREBOARD.md) · [流水线](PIPELINE.md) · [02当前](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)
-
-Mac mini研究与签名，主动GET游标反馈、持久处置后ACK；Hub独立负责行情、执行、风控和对账，Hermes巡查并产生日报，Main维护工程。发布、安装、加载与业务分别取证，当前事实沿02和原账追溯。
+以可追溯研究和模拟闭环检验策略；真钱OFF，工程产量不代表收益或自治。
+从[AGENTS](AGENTS.md)续接，长期规则只读根[SOP](SOP.md)，职责与审查见[ROLES](ROLES_SCOREBOARD.md)。
 
 <!-- pipeline-diagram:start -->
 
-[工位定义](PIPELINE.md)：7生产/5管理职责，status_v1保留13条原机器记录。
-Mini主动签名GET，实线反馈箭头表示响应数据；Main虚线表示工程维护。
+[工位定义](PIPELINE.md)：假说与数据 → 实验与评价 → 发布、Hub执行对账 → 反馈再决策。
+Mini主动签名GET拉取反馈，持久处置后ACK；Main虚线仅表示工程。
 
 ```mermaid
 flowchart LR
@@ -26,3 +25,9 @@ flowchart LR
 ```
 
 <!-- pipeline-diagram:end -->
+
+生产四段：假说与数据 → 实验与评价 → 发布、Hub模拟执行与对账 → 反馈再决策。工位与兼容接口见[PIPELINE](PIPELINE.md)。Hub不反连Mini，QQ、Harness和Windows不在业务环。
+
+研发按首断点推进：运行前登记并冻结候选，跑真实研究；接收端就绪后固定发布，逐笔反馈回放，再实际运行带父反馈的后继。普通实现自主，资金、方向与审查边界依现役ROLES和SOP。
+
+真相分层：Git源码与tag只证版本；安装、加载、采用与业务结果分别取现场原件。[当前导航](docs/CURRENT_STATE.md)指向同源02和原账；[历史](docs/HISTORY.md)保旧证据。持续业务小时与闭环数据实际记录报告，缺证写UNKNOWN，不拿CI或空转冒采用。
