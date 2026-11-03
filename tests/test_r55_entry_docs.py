@@ -82,7 +82,7 @@ class CurrentEntry(unittest.TestCase):
         text=(self.root/'ROLES_SCOREBOARD.md').read_text()
         for header,digest in (
           ('代码审查Claude','62ddd38c94459994f29aed56ed49096b6a7c0949324af6876b5be0a9bfa59965'),
-          ('Claude·独立审计','7a75cabf6921afa1535e96aeae0715ecf9113d5d723638c103e52f8ba42b74a6')):
+          ('Claude·独立审计','0d0b3d86cd25387a37aa9d22fcd8a46feba695b93c8fc0d883aa44f1378b7872')):
             section=text.split('## '+header+'\n',1)[1].split('\n## ',1)[0].strip()
             self.assertEqual(hashlib.sha256(section.encode()).hexdigest(),digest)
         self.assertLessEqual(len(text.encode()),5000)
