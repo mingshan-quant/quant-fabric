@@ -383,7 +383,7 @@ class Docker:
   for m in mounts:a+=["--mount",m]
   a+=["--entrypoint","/usr/local/bin/python3.14",image,"-I","-B","-c",code]
   try:
-   result=self.call(a,timeout=60 if purpose=="restore"else 35,input=input,stdout=stdout)
+   result=self.call(a,timeout=60 if purpose in("capture","restore")else 35,input=input,stdout=stdout)
   except Refusal as error:
    if self.phase_sink and error.diagnostic is not None:
     try:self.phase_sink(run,purpose,error.diagnostic)
