@@ -1,6 +1,5 @@
 # New collections only. Frozen reports lacking this marker keep their old renderer.
 CURRENT_ACTOR = 'research-01'
-CURRENT_CAPACITY_SHA = 'a1a614c21d07421e252494665f1021bac236a42f6ce150d6704812030fb549c0'
 CURRENT_FEEDBACK_SHA = 'e0898161016017ed6b32f7f4e11b2136870eca964162834f0c368de1778d1596'
 
 
@@ -28,7 +27,9 @@ def _current_document(path, maximum, expected=None, owners=None):
 
 def _current_capacity(root):
     try:
-        doc,pin=_current_document(root/'09_configs/research_intake_v1/result_capacity_v1.json',4096,CURRENT_CAPACITY_SHA)
+        # The read-only report observes the protected current configuration.
+        # Intake admission still verifies its separately adopted release pin.
+        doc,pin=_current_document(root/'09_configs/research_intake_v1/result_capacity_v1.json',4096)
         return doc,dict(status='READ',**pin)
     except (OSError,ValueError,TypeError,KeyError)as error:
         return None,dict(status='UNKNOWN',reason='CURRENT_ADOPTED_CAPACITY_UNAVAILABLE',error_class=type(error).__name__)
