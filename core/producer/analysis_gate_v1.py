@@ -1,11 +1,12 @@
-"""Strategy packaging requires original, successful analyses of the frozen input.
+"""Economic qualification requires successful analyses of the frozen input.
 
 L1 lightweight results may remain UNKNOWN. Zero process exit alone is not PASS:
 lookahead CSV must contain the requested strategy and no bias; recursive output
 must report no variance and no indicator lookahead, with no variance table.
-Ambiguous engine output fails closed and preserves the original evidence.
+TEST queue choices retain UNKNOWN conclusions without granting qualification.
 """
 import csv
+import math
 import re
 from copy import deepcopy
 from pathlib import Path
@@ -24,6 +25,128 @@ class AnalysisEvidenceRequired(ValueError):
 NATIVE_H9_PROFILE = 'R55_NATIVE_H9_ETH_TEST_V1'
 CONFIGURED_TEST_PROFILE = 'R55_CONFIGURED_STUDY_TEST_V1'
 CONFIGURED_ANALYSIS_POLICY = 'FT10_CONFIGURED_NO_AVAILABLE_CAPITAL_V1'
+TEST_POOL_ORDER = 'DOUBLE_COST_POSITIVE_THEN_POSITIVE_FOLDS'
+
+
+def configured_pool_rank(original):
+    rows = original['runs']
+    if [r.get('tag') for r in rows] != ['main','cost2x','wf1','wf2','wf3','wf4','wf5']:
+        raise ValueError('configured_pool_stages')
+    if any(r['core_result'].get('exit_code') != 0 or r['core_result'].get('timed_out')
+           or r['core_result'].get('resource_stop') for r in rows):
+        return None
+    profits = [r['metrics']['Absolute profit'] for r in rows]
+    if any(type(x) not in (int,float) or not math.isfinite(x) for x in profits):
+        raise ValueError('configured_pool_metrics')
+    if type(rows[0]['metrics'].get('trades')) is not int or rows[0]['metrics']['trades'] <= 0:
+        return None
+    return (original.get('economic_candidate_criteria_passed') is True,
+            profits[1] > 0, sum(x > 0 for x in profits[2:]), -int(original['item']))
+
+
+def configured_package_selection(root, original):
+    """A package decision is separate from the immutable research result."""
+    path = Path(root)/'items'/original['item']/'configured_test_package_selection.json'
+    if not path.exists():
+        return None
+    value = S.load(path)
+    if (value.get('selection') != TEST_POOL_ORDER or value.get('state') != 'TEST_SELECTED'
+            or value.get('result_sha256') != S.file_hash(path.with_name('result.json'))
+            or any(value.get(k) != original.get(k) for k in ('item','attempt_id','candidate_hash'))
+            or value.get('mode') != 'TEST' or value.get('live') is not False):
+        raise ValueError('configured_package_selection_changed')
+    return {'path':str(path.relative_to(root)), 'sha256':S.file_hash(path)}
+
+
+def select_pending_configured_test(root):
+    """Pick one unbundled current result, without rewriting trials or old ZIPs.
+
+    Ranking is only a TEST queue order. Sample/analysis conclusions remain data;
+    it grants no economic qualification and never renews an existing package.
+    """
+    from producer import runtime_context_v1 as R
+    root = Path(root)
+    if not R.native_mode():
+        return
+    # Reader-first rollout: disabling new choices preserves all new/old rows,
+    # pending upload, feedback and L1. Never downgrade to an incompatible reader.
+    if S.load(root/'freeze/result_delivery.json',{}).get('ranked_test_pool_enabled') is not True:
+        return
+    configuration = root/'config/node_research.json'
+    if not configuration.is_file():
+        return
+    policy = R.native_policy(root)
+    if 'configured_test' not in policy:
+        return
+    before = S.state_locked(root).get('native_test',{}).get('configured_candidate')
+    if before and before.get('state') not in ('PACKAGED','ANALYSIS_FAIL','ANALYSIS_UNKNOWN'):
+        return
+    if before and before.get('state') == 'PACKAGED':
+        row = S.load(root/'outbox'/(before['package_id']+'.queued'),{})
+        if row.get('status') not in ('VERIFIED','DRYRUN','LIVE','REJECTED'):
+            return
+    current_config = S.file_hash(configuration)
+    best = None
+    for job in S.jobs(root):
+        if (job.get('status') != 'LOCAL_RESULT_READY'
+                or job.get('research_config_sha256') != current_config):
+            continue
+        package = policy['producer_id']+'-item'+job['item']+'-'+job['param_id']+'-r55cfgv1'
+        if (root/'outbox'/(package+'.queued')).exists():
+            continue
+        path = root/'items'/job['item']/'result.json'
+        held = path.with_name('native_package_hold.json')
+        try:
+            hold = S.load(held,{})
+            if type(hold) is not dict:
+                raise ValueError('configured_pool_hold_document')
+            if hold.get('quarantined_result_sha256') == job.get('result_sha256'):
+                continue
+            original = S.load(path)
+            if (type(original) is not dict or S.file_hash(path) != job['result_sha256']
+                    or original.get('configured_test_profile') != CONFIGURED_TEST_PROFILE
+                    or original.get('research_status') != 'LOCAL_UNSIGNED_COMPLETE'
+                    or any(original.get(k) != job[k] for k in ('item','attempt_id','candidate_hash'))):
+                raise ValueError('configured_pool_original_binding')
+            rank = configured_pool_rank(original)
+            if rank is None:
+                continue
+            if best is None or rank > best[0]:
+                best = rank, job, original
+        except (OSError,ValueError,KeyError,TypeError):
+            continue  # A bad original cannot stop other legal research/results.
+    if best is None:
+        return
+    rank, job, original = best
+    # Validate the winner's real logs/ZIPs/config before a decision or signature.
+    # A broken original is isolated; another pool member can win next tick.
+    try:
+        import node_runtime_v1 as Node
+        Node.validate_local_result(root,job)
+    except (OSError,ValueError,KeyError,TypeError) as error:
+        S.atomic(root/'items'/job['item']/'native_package_hold.json',{
+            'state':'WAIT_CONFIGURED_ORIGINAL', 'item':job['item'],
+            'quarantined_result_sha256':job['result_sha256'],
+            'reason':type(error).__name__+':'+str(error)[:120], 'blocks_L1':False})
+        return
+    path = root/'items'/job['item']/'configured_test_package_selection.json'
+    selected = S.load(path) if path.exists() else dict(
+        **{k:job[k] for k in ('item','attempt_id','candidate_hash')},
+        state='TEST_SELECTED', profile=CONFIGURED_TEST_PROFILE, family=original['family'],
+        pair=job['research_pair'], policy_sha256=original['configured_test_policy_sha256'],
+        declared_at=S.now(), selection=TEST_POOL_ORDER, mode='TEST', live=False,
+        result_sha256=job['result_sha256'], rank=list(rank[:3]),
+        economic_qualification='NOT_GRANTED')
+    if not path.exists():
+        S.exclusive(path,S.canonical(selected)+b'\n')
+    configured_package_selection(root,original)
+    with S.lock(root/'state/.core-write.lock'):
+        state = S.state_locked(root)
+        if state.get('native_test',{}).get('configured_candidate') != before:
+            return  # Another committed decision wins; immutable decision retained.
+        state['native_test']['configured_candidate'] = selected
+        S.save_state(root,state)
+    return selected
 
 
 def frozen_job_family(root,plan):
@@ -56,6 +179,8 @@ def select_configured_test(root, job, family, policy):
         state = S.state_locked(root)
         book = state['native_test']
         prior = book.get('configured_candidate')
+        if prior and prior.get('selection') == TEST_POOL_ORDER:
+            return False  # Packaging ranks committed originals; L1 stays unsigned.
         identity = {k:job[k] for k in ('item','attempt_id','candidate_hash')}
         if prior is not None:
             if type(prior) is not dict:
@@ -199,6 +324,7 @@ def configured_original(root, supplied):
     if (len(jobs) != 1 or jobs[0].get('status') not in ('LOCAL_RESULT_READY','PACKAGED')
             or jobs[0].get('research_pair') is None or jobs[0].get('result_sha256') != S.digest(raw)
             or original.get('configured_test_selected') is not True
+               and configured_package_selection(root,original) is None
             or original.get('research_status') != 'LOCAL_UNSIGNED_COMPLETE'):
         raise ValueError('configured_TEST_original_job')
     verified = Node.validate_local_result(root,jobs[0])
@@ -227,6 +353,9 @@ def configured_packaging_view(root, supplied):
     view.update(research_status='COMPLETE',configured_result_sha256=S.digest(raw),
         main=stage(runs[0]),cost2x=stage(runs[1]),walk_forward=[stage(r) for r in runs[2:]],
         fees={'declared':cfg['fee'],'doubled':doubled['fee']},generated_at_utc=original['generated_at'])
+    selection = configured_package_selection(root,original)
+    if selection is not None:
+        view['configured_package_selection_ref'] = selection
     if S.canonical(supplied) not in (S.canonical(original),S.canonical(view)):
         raise ValueError('configured_TEST_package_view_changed')
     return view,context
@@ -234,6 +363,11 @@ def configured_packaging_view(root, supplied):
 
 def _require_configured(root, supplied):
     view,_ = configured_packaging_view(root,supplied)
+    if view.get('configured_package_selection_ref'):
+        return {tag:view[tag].get('analysis_status','UNKNOWN') for tag in ('lookahead','recursive')} | {
+            'input_binding':view['input_binding'], 'sidecar_sha256':None,
+            'configured_result_sha256':view['configured_result_sha256'],
+            'qualification':'TEST_ONLY_NOT_GRANTED'}
     if any(view[tag].get('analysis_status') != 'PASS' for tag in ('lookahead','recursive')):
         raise ValueError('configured_TEST_analysis_not_passed')
     return {'lookahead':'PASS','recursive':'PASS','input_binding':view['input_binding'],

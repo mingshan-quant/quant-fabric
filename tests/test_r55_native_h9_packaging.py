@@ -232,12 +232,13 @@ class ConfiguredPackaging(unittest.TestCase):
         artifacts=[];strategy='QFThin'+self.job['param_id']
         if not analysis:
             cfg=S.load(Path(argv[argv.index('--config')+1]));interval=argv[argv.index('--timerange')+1]
+            count=getattr(self,'trade_count',31)
             trade={'pair':'ETH/USDT:USDT','funding_fees':0.,'fee_open':cfg['fee'],
                 'fee_close':cfg['fee'],'profit_abs':1.,'stake_amount':200.}
             report={'strategy':{strategy:{'strategy_name':strategy,'timerange':interval,'timeframe':'1h',
-                'pairlist':['ETH/USDT:USDT'],'total_trades':31,'trades':[trade]*31,
-                'profit_total_abs':31.,'profit_factor':2.,'max_drawdown_abs':1.,'profit_total':.031,
-                'starting_balance':1000.,'final_balance':1031.}}}
+                'pairlist':['ETH/USDT:USDT'],'total_trades':count,'trades':[trade]*count,
+                'profit_total_abs':float(count),'profit_factor':2.,'max_drawdown_abs':1.,'profit_total':count/1000,
+                'starting_balance':1000.,'final_balance':1000.+count}}}
             dest=Path(argv[argv.index('--backtest-directory')+1])/'inert.zip'
             with zipfile.ZipFile(dest,'w')as z:
                 z.writestr('report.json',S.canonical(report));z.writestr('report_config.json',S.canonical(cfg))
@@ -262,7 +263,7 @@ class ConfiguredPackaging(unittest.TestCase):
 
     def scope(self):
         s=ExitStack()
-        for target,name,value in((Node,'_inside_local_check',None),(R,'loaded_execution',self.loaded),
+        for target,name,value in((Node,'_inside_local_check',None),(R,'native_mode',True),(R,'loaded_execution',self.loaded),
                 (R,'engine_metadata',self.execution['engine']),(R,'runner_context',self.execution),
                 (R,'native_policy',{'producer_id':'research-01','configured_test':self.policy}),
                 (Public,'FrozenPublicCache',self.cache)):
@@ -345,6 +346,73 @@ class ConfiguredPackaging(unittest.TestCase):
         self.assertEqual(S.state_locked(self.root)['local_development'],self.original.old_pointer)
         self.assertEqual({str(p.relative_to(self.original.fixture.base)):p.read_bytes()
             for p in self.original.fixture.base.rglob('*')if p.is_file()},self.original.old_input)
+
+    def test_ranked_small_sample_original_signs_only_TEST_without_rewriting_trial(self):
+        self.trade_count=20
+        state=S.state_locked(self.root)
+        state['native_test']['configured_candidate']={'state':'PACKAGED','package_id':'inert-prior',
+            'package_sha256':'0'*64,'item':'0','attempt_id':'0'*64,'candidate_hash':'0'*64}
+        S.save_state(self.root,state)
+        S.atomic(self.root/'outbox/inert-prior.queued',{'status':'VERIFIED'})
+        with self.scope():
+            self.assertEqual(Node._inside_worker(self.root,self.job['item']),0)
+            L.finish_research(self.root,self.job,0)
+            raw=(self.item/'result.json').read_bytes();original=json.loads(raw)
+            self.assertFalse(original['configured_test_selected'])
+            self.assertFalse(original['counts_as_effective_research'])
+            self.assertFalse(original['economic_candidate_criteria_passed'])
+            self.assertFalse((self.item/'stages/lookahead').exists())
+            self.assertIsNone(Gate.select_pending_configured_test(self.root))
+            delivery=S.load(self.root/'freeze/result_delivery.json')
+            S.atomic(self.root/'freeze/result_delivery.json',dict(delivery,ranked_test_pool_enabled=True))
+            selected=Gate.select_pending_configured_test(self.root)
+            self.assertEqual(selected['item'],self.job['item'])
+            self.assertEqual(selected['selection'],Gate.TEST_POOL_ORDER)
+            row=P.package(self.root,self.job['item'],self.job['param_id'],signer=self.signer)
+            again=P.package(self.root,self.job['item'],self.job['param_id'],signer=self.signer)
+            self.assertEqual(row,again);self.assertEqual(self.signer.calls,1)
+            self.assertEqual((self.item/'result.json').read_bytes(),raw)
+            self.assertFalse((self.item/'stages/lookahead').exists())
+            with zipfile.ZipFile(row['zip'])as archive:
+                evidence=json.loads(archive.read('evidence.json'));manifest=json.loads(archive.read('manifest.json'))
+            self.assertEqual(evidence['lookahead'],'UNKNOWN');self.assertEqual(evidence['recursive'],'UNKNOWN')
+            self.assertEqual(evidence['decision'],'TEST');self.assertTrue(manifest['test'])
+            self.assertEqual(evidence['economic_evidence'],'INSUFFICIENT')
+            self.assertEqual(evidence['formal_qualification'],'NOT_EVALUATED')
+            hub=Intake((self.root/'inert-ranked-hub').resolve())
+            with hub.connect()as c:c.execute('INSERT INTO producers VALUES(?,?,?)',('research-01',self.pub,'inert-only'))
+            first=hub.package(Path(row['zip']).read_bytes());again=hub.package(Path(row['zip']).read_bytes())
+            self.assertEqual(first['receipt_id'],again['receipt_id']);self.assertTrue(again['duplicate'])
+            import refresh_hub_status as IO
+            self.assertEqual(len(IO._native_package_rows(self.root)),1)
+            S.atomic(self.root/'freeze/result_delivery.json',dict(delivery,ranked_test_pool_enabled=False))
+            self.assertIsNone(Gate.select_pending_configured_test(self.root))
+            self.assertEqual(len(IO._native_package_rows(self.root)),1)
+            self.assertEqual((self.item/'result.json').read_bytes(),raw)
+            selection=self.item/'configured_test_package_selection.json';raw_selection=selection.read_bytes()
+            changed=json.loads(raw_selection);changed['candidate_hash']='f'*64;S.atomic(selection,changed)
+            with self.assertRaisesRegex(ValueError,'selection_changed'):
+                P.package(self.root,self.job['item'],self.job['param_id'],signer=self.signer)
+            self.assertEqual(self.signer.calls,1)
+            selection.write_bytes(raw_selection)
+
+    def test_TEST_order_prioritizes_cost_sign_then_fold_count_without_economic_claim(self):
+        def outcome(item,cost,folds,trades=20):
+            profits=[1,cost,*folds]
+            return {'item':str(item),'runs':[{'tag':tag,'metrics':{'Absolute profit':p,'trades':trades},
+                'core_result':{'exit_code':0,'timed_out':False,'resource_stop':None}}
+                for tag,p in zip(('main','cost2x','wf1','wf2','wf3','wf4','wf5'),profits)]}
+        self.assertGreater(Gate.configured_pool_rank(outcome(2,1,[-1]*5)),
+                           Gate.configured_pool_rank(outcome(1,-1,[1]*5)))
+        self.assertGreater(Gate.configured_pool_rank(outcome(2,1,[1]*5)),
+                           Gate.configured_pool_rank(outcome(1,999,[1,1,1,1,-1])))
+        self.assertGreater(Gate.configured_pool_rank(outcome(1,1,[1]*5)),
+                           Gate.configured_pool_rank(outcome(2,999,[1]*5)))
+        self.assertIsNone(Gate.configured_pool_rank(outcome(1,1,[1]*5,trades=0)))
+        qualified=outcome(3,1,[1]*5,trades=40);qualified['economic_candidate_criteria_passed']=True
+        self.assertGreater(Gate.configured_pool_rank(qualified),Gate.configured_pool_rank(outcome(1,1,[1]*5)))
+        with self.assertRaisesRegex(ValueError,'metrics'):
+            Gate.configured_pool_rank(outcome(1,float('nan'),[1]*5))
 
     def test_completed_unknown_is_retained_but_does_not_block_an_untried_candidate(self):
         self.recursive_unknown=True
