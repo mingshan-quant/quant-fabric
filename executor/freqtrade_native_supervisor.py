@@ -26,6 +26,7 @@ import subprocess
 import sqlite3
 import sys
 import threading
+import time
 from contextlib import contextmanager
 
 from producer.contract_v1 import ContractError, sha256, utc
@@ -353,6 +354,15 @@ class NativeSupervisor:
         return dict(payload, plan_sha256=sha256(_json(payload)))
 
     def _preflight(self, record, plan, proof):
+        if proof.get('schema') == 'native_current_TEST_runtime_v1':
+            from executor.native_test_rotation import runtime_configuration
+            _need(record.get('mode') == 'DRYRUN'
+                  and record.get('account_gate_scope', {}).get('live_enabled') is False
+                  and record.get('account_execution_role') == 'ORIGINAL_STRATEGY'
+                  and proof == runtime_configuration(record, plan, self.limits)
+                  and sha256(_json(proof)) == self.limits.local_preflight_sha256,
+                  'native_current_TEST_configuration_binding')
+            return
         now = datetime.now(timezone.utc)
         _need(sha256(_json(proof)) == self.limits.local_preflight_sha256,
               "native_preflight_hash_mismatch")
@@ -830,8 +840,9 @@ class NativeSupervisor:
     def serve(self, record, stop_event, *, local_preflight):
         """Two total failed start attempts per unchanged proof; observe persists.
 
-        No stop/kill/restart command exists here. Supervisor exit lets the original
-        15s gate expire while the bot keeps native exits/reconciliation running.
+        Ordinary TEST turnover stops only a reconciled flat run at its frozen
+        boundary. Supervisor exit still lets the gate expire while native exits
+        and reconciliation continue in the existing child.
         """
         from executor.keyless_test_incident_v1 import load_optional
         original_record=self.consumer._authoritative(record)
@@ -856,7 +867,9 @@ class NativeSupervisor:
                         continue
                     try:
                         policy=CONFIG.with_name('native_boot_recovery_v1.json')
-                        if os.path.lexists(policy):
+                        fresh_ordinary = (local_preflight.get('schema') == 'native_current_TEST_runtime_v1'
+                            and not (base/'control/native_current_start_attempt.json').exists())
+                        if (os.path.lexists(policy) or local_preflight.get('schema') == 'native_current_TEST_runtime_v1') and not fresh_ordinary:
                             # Protected deployment only. One attempt per real boot
                             # and previously loaded child generation; retain
                             # original intent and all financial history.
@@ -897,6 +910,45 @@ class NativeSupervisor:
                     elif not warm_mode:
                         with self.consumer.connect() as c:
                             c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (record["package_sha256"],))
+                        if local_preflight.get('schema') == 'native_current_TEST_runtime_v1':
+                            # Candidate preparation errors are local to rotation;
+                            # the already reconciled current run stays healthy.
+                            try:
+                                from executor.native_test_rotation import consider
+                                selected = consider(self, record, result)
+                                if selected is not None:
+                                    self._rotation_failures = 0
+                                    record, nextcfg = selected
+                                    self.limits = NativeLimits(**nextcfg['limits'])
+                                    local_preflight = nextcfg['preflight']
+                                    base = self.consumer.directory/record['package_sha256']
+                                    fault = base/'control/native_supervisor_fault.json'
+                                    proof_hash = sha256(_json(local_preflight))
+                                    start_identity = _start_identity(self.limits, local_preflight)
+                                    failures = 0
+                            except Exception as rotation_error:
+                                rotation_failures = min(getattr(self, '_rotation_failures', 0)+1, 6)
+                                self._rotation_failures = rotation_failures
+                                self._rotation_retry_at = time.time()+min(300,5*2**rotation_failures)
+                                error_name = type(rotation_error).__name__
+                                if getattr(self, '_rotation_error', None) != error_name:
+                                    logging.getLogger(__name__).error('native_TEST_rotation_pending error_type=%s', error_name)
+                                self._rotation_error = error_name
+                                # Read the durable transition before any further
+                                # stop/start. Complete only a known SQL/rename
+                                # boundary, or resume the original run.
+                                from executor.native_test_rotation import finish_committed_selection
+                                finish_committed_selection(self.consumer)
+                                actual = _configuration()
+                                if actual['selected_package_sha256'] != record['package_sha256']:
+                                    record = self.consumer._authoritative(self.consumer.prepare(actual['selected_package_sha256']))
+                                    self.limits = NativeLimits(**actual['limits'])
+                                    local_preflight = actual['preflight']
+                                    base = self.consumer.directory/record['package_sha256']
+                                    fault = base/'control/native_supervisor_fault.json'
+                                    proof_hash = sha256(_json(local_preflight))
+                                    start_identity = _start_identity(self.limits, local_preflight)
+                                    failures = 0
             except Exception as exc:
                 # Sanitized fixed fault, no command output or credentials.
                 reason = str(exc) if isinstance(exc, ContractError) and re.fullmatch(r"[a-z0-9_]{1,90}", str(exc)) else "native_supervisor_exception"
@@ -923,499 +975,17 @@ class NativeSupervisor:
             stop_event.wait(5)
 
 
-class F70EngineUpgrade:
-    """Root-only one F70→2026.10 transition; no new service or remote verb.
-
-    The existing flock spans the operation. SQLite transactions never span a
-    stop command or a wait. Unknown sends remain inspect-only; no status reset,
-    rollback of money, forced close, expiry extension or repeated stop exists.
-    """
-    def __init__(self,consumer,*,runner=None,clock=None):
-        from executor import account_native_root as a
-        self.a=a;self.p=a._isolated_source();self.consumer=consumer
-        self.clock=clock or(lambda:datetime.now(timezone.utc))
-        self.runner=runner or subprocess.run
-        self.work=self.p.CONTROL/'f70_engine_upgrade_v1'
-
-    def _write(self,name,value):
-        # Exclusive and private before publication; a partial file means HOLD.
-        raw=self.p.post_bytes(value)
-        _need(len(raw)<=200000,'engine_upgrade_document_bound')
-        _write(self.work/name,raw,mode=0o600)
-        fd=os.open(self.work,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
-        try:os.fsync(fd)
-        finally:os.close(fd)
-
-    def _held(self,c):
-        from executor.account_gate_v1 import HELD
-        row=c.execute('SELECT COUNT(*) FROM account_gate_intents WHERE scope=? AND state IN (?,?,?,?)',
-                      (self.a._F70_SCOPE,*HELD)).fetchone()
-        _need(row==(0,),'engine_upgrade_old_intent_still_held')
-
-    def _scope(self,c):
-        rows=self.p._rows(c,'SELECT scope,policy_hash,body FROM account_gate_scope WHERE scope=?',(self.a._F70_SCOPE,))
-        _need(len(rows)==1 and rows[0]['policy_hash']==self.a.digest({**self.a.POLICY,'signal_ttl_seconds':120}),
-              'engine_upgrade_same_account_policy')
-        _need(type(rows[0]['body'])is str,'engine_upgrade_original_scope_TEXT_required')
-        return rows[0]
-
-    def _old(self):
-        rows=None
-        with self.consumer.connect()as c:
-            rows=self.p._rows(c,'SELECT digest,run_id,status,prepared_at,record FROM runs WHERE digest=?',(self.a._F70_PACKAGE,))
-            _need(len(rows)==1,'engine_upgrade_original_F70_missing')
-            self._held(c);self._scope(c)
-        old=self.a._engine_upgrade_old(self.p._json_sql(rows[0]['record']))
-        return rows[0],old
-
-    def _live_f70(self,*,check_gate=True):
-        unit='qf-native-'+self.a._F70_RUN+'.service';row=self.p._unit(unit)
-        _need(row.get('ActiveState')=='active'and row.get('SubState')=='running'
-          and row.get('MainPID')=='3209920'and row.get('ControlPID')=='0'
-          and self.p._cgroup_members(unit)=={int(x)for x in self.a._F70_BIRTHS},
-          'engine_upgrade_original_child_unit_changed')
-        _need(all(self.p._birth(int(pid))==birth for pid,birth in self.a._F70_BIRTHS.items()),
-              'engine_upgrade_original_child_birth_changed')
-        base=self.consumer.directory/self.a._F70_PACKAGE
-        loaded=json.loads(_read(base/'state/loaded_runtime.json',owner=65532))
-        _need(loaded.get('run_id')==self.a._F70_RUN and loaded.get('package_sha256')==self.a._F70_PACKAGE
-          and loaded.get('freqtrade_version')=='2026.9'and loaded.get('dry_run')is True
-          and loaded.get('exchange_credentials_present')is False,'engine_upgrade_original_engine_changed')
-        if check_gate:
-            gate=json.loads(_read(base/'control/entry_gate.json'))
-            _need(gate.get('reconciliation')=='PASS'and gate.get('run_id')==self.a._F70_RUN
-              and gate.get('package_sha256')==self.a._F70_PACKAGE
-              and 0<=(self.clock()-utc(gate['observed_at'])).total_seconds()<=15
-              and self.clock()<utc(gate['valid_until']),'engine_upgrade_old_gate_not_fresh')
-
-    def readiness(self,spec):
-        """All evidence is fixed Root input; no producer self-certified gate."""
-        from executor.intake_v1 import unpack,validate_contents
-        from producer.contract_v1 import canonical,identity_hash,verify,validate_manifest
-        from executor.native_prepare_profile import prepare_profile
-        fields={'schema_version','reason','package_sha256','native_profile_sha256','readiness_sha256',
-                'parent_pid','parent_birth','receiver_intake_sha256','release_sha256',
-                'original_runtime_sha256','next_runtime_sha256'}
-        _need(type(spec)is dict and set(spec)==fields and spec['schema_version']==1
-          and spec['reason']=='ENGINE_UPGRADE'and all(type(spec[k])is str and HEX.fullmatch(spec[k])
-          for k in('package_sha256','native_profile_sha256','readiness_sha256','receiver_intake_sha256','release_sha256',
-                   'original_runtime_sha256','next_runtime_sha256'))
-          and spec['package_sha256']!=self.a._F70_PACKAGE and type(spec['parent_pid'])is int
-          and spec['parent_pid']>1 and type(spec['parent_birth'])is int and spec['parent_birth']>0,
-          'engine_upgrade_fixed_spec_required')
-        _need(os.geteuid()==0 and self.consumer.directory==self.p.BASE
-          and self.consumer.db==self.p.BASE/'consumer.sqlite3','engine_upgrade_fixed_Root_consumer')
-        self.p.root_tree(self.p.CONTROL)
-        raw=self.p.protected(self.p.CONTROL/'f70_engine_upgrade_readiness_v1.json',50000,private=True)
-        _need(self.p.sha(raw)==spec['readiness_sha256'],'engine_upgrade_readiness_pin')
-        ready=self.p.parse(raw)
-        _need(set(ready)=={'schema_version','package_sha256','signed_evidence_sha256','frozen_input_sha256',
-          'analyses','receiver_intake_sha256','release_sha256','TEST','LIVE'}
-          and ready['schema_version']==1 and ready['package_sha256']==spec['package_sha256']
-          and ready['receiver_intake_sha256']==spec['receiver_intake_sha256']
-          and ready['release_sha256']==spec['release_sha256']and ready['TEST']is True and ready['LIVE']is False
-          and type(ready['frozen_input_sha256'])is str and HEX.fullmatch(ready['frozen_input_sha256']),
-          'engine_upgrade_receiver_and_package_not_ready')
-        with self.consumer.intake.connect()as c:
-            row=c.execute('SELECT status,manifest,archive FROM packages WHERE digest=?',(spec['package_sha256'],)).fetchone()
-        _need(row is not None and row[0]in('VERIFIED','DRYRUN')and bool(row[2]),'engine_upgrade_verified_full_package_required')
-        manifest,files=unpack(row[2]);validate_manifest(manifest,now=self.clock())
-        _need(manifest['test']is True and canonical(manifest)==row[1]
-          and identity_hash(manifest)==spec['package_sha256'],'engine_upgrade_signed_TEST_package')
-        verify(manifest,self.consumer.intake.key(manifest['producer_id']));validate_contents(manifest,files)
-        evidence=self.p.parse(files['evidence.json'])
-        _need(evidence['freqtrade_version']=='2026.10'and evidence['decision']=='TEST'
-          and evidence['lookahead']==evidence['recursive']=='PASS'
-          and type(evidence['trade_count'])is int and evidence['trade_count']>=10
-          and self.p.sha(files['evidence.json'])==ready['signed_evidence_sha256'],
-          'engine_upgrade_real_same_input_analyses_required')
-        _need(set(ready['analyses'])=={'lookahead','recursive'},'engine_upgrade_analysis_pair')
-        for tag,item in ready['analyses'].items():
-            _need(set(item)=={'input_binding_sha256','returncode','argv','stdout','stderr','artifact','execution'}
-              and item['input_binding_sha256']==ready['frozen_input_sha256']
-              and type(item['returncode'])is int and item['returncode']==0
-              and type(item['argv'])is list and item['argv'][:3]==['-m','freqtrade',tag+'-analysis'],
-              'engine_upgrade_analysis_execution_binding')
-            self.p._pin_row(item['execution'])
-            execution=self.p.parse(self.p.protected(self.p.CONTROL/('f70_'+tag+'.execution.json'),
-              50000,pin=item['execution'],private=True))
-            invocation=execution['invocation'];result=execution['result'];frozen=invocation['input_binding']
-            _need(execution['status']=='EXITED'and invocation['argv']==item['argv']
-              and execution['binding']==self.p.sha(self.p.canonical(invocation))==result['invocation_binding']
-              and self.p.sha(self.p.canonical(frozen))==ready['frozen_input_sha256']
-              and frozen['data_sha256']==evidence['data_sha256']
-              and frozen['strategy_sha256']==manifest['files']['strategy.py']['sha256']
-              and invocation['attempt_id']==result['attempt_id']
-              and type(result['exit_code'])is int and result['exit_code']==0
-              and not result.get('timed_out')and not result.get('resource_stop'),
-              'engine_upgrade_original_analysis_execution_required')
-            output=[]
-            for stream in('stdout','stderr'):
-                self.a._isolated_file_pin(item[stream],allow_empty=True)
-                _need(item[stream]['sha256']==result[stream+'_sha256'],'engine_upgrade_analysis_log_binding')
-                output.append(self.p.protected(self.p.CONTROL/('f70_'+tag+'.'+stream),
-                  8*1024**2,pin=item[stream],private=True,empty=True).decode('utf-8'))
-            if tag=='lookahead':
-                import csv,io
-                self.p._pin_row(item['artifact'])
-                rawcsv=self.p.protected(self.p.CONTROL/'f70_lookahead.csv',50000,pin=item['artifact'],private=True)
-                _need(any(row.get('sha256')==item['artifact']['sha256']for row in result['artifacts']),
-                      'engine_upgrade_analysis_csv_not_from_execution')
-                rows=list(csv.DictReader(io.StringIO(rawcsv.decode('utf-8'))))
-                _need(len(rows)==1 and rows[0].get('strategy')==manifest['strategy_class']
-                  and rows[0].get('has_bias')=='False'and int(rows[0].get('total_signals','0'))>0
-                  and rows[0].get('biased_entry_signals')==rows[0].get('biased_exit_signals')=='0'
-                  and rows[0].get('biased_indicators')in('',None),'engine_upgrade_lookahead_not_passed')
-            else:
-                text='\n'.join(output)
-                _need(item['artifact']is None and 'No variance on indicator(s) found due to recursive formula.'in text
-                  and 'No lookahead bias on indicators found.'in text and 'Recursive Analysis'not in text
-                  and '=> found lookahead in indicator'not in text,'engine_upgrade_recursive_not_passed')
-        profile=self.p.CONTROL/'f70_next_native_profile_v1.json'
-        profile_raw=self.p.protected(profile,16384,private=True)
-        _need(self.p.sha(profile_raw)==spec['native_profile_sha256'],'engine_upgrade_native_profile_pin')
-        _,old=self._old();cfg=self.p.parse(profile_raw)
-        for relative,pin in self.a._F70_ACTUAL_SOURCE_PINS.items():
-            self.p.protected(Path(self.a._F70_ACTUAL_SDK_ROOT)/relative,200000,pin=pin)
-        self.p.protected(self.consumer.directory/self.a._F70_PACKAGE/'input/strategies/strategy.py',5000,
-          pin={'bytes':2612,'sha256':'33b00927c6255872395be813d40c29f7a5b6dfab187f198b1254013f8786101f'})
-        _need(all(cfg[k]==old['account_gate_scope'][k]for k in('environment','exchange','account_id','signal_ttl_seconds'))
-          and cfg['legacy_run_ids']==[]and cfg['daily_diagnostic']is False,'engine_upgrade_same_account_profile')
-        from executor.native_prepare_profile import execution_run_id
-        prepare_profile(profile,owner=0,record={'mode':'DRYRUN','freqtrade_version_required':'2026.10',
-          'run_id':execution_run_id(spec['package_sha256'],'2026.10'),'package_sha256':spec['package_sha256'],
-          'pairs':self.p.parse(files['config_fragment.json'])['pairs'],'expires_at':manifest['expires_at']},
-          manifest=manifest,now=self.clock())
-        return profile
-
-    def _quiet(self,unit,*,clean=False):
-        row=self.p._unit(unit)
-        _need(row.get('LoadState')in('loaded','not-found')and row.get('ActiveState')in('inactive','failed')
-          and row.get('MainPID')==row.get('ControlPID')=='0'and not self.p._cgroup_members(unit),
-          'engine_upgrade_unit_not_quiet')
-        if row['LoadState']=='loaded':
-            _need(row.get('Restart')=='no'and row.get('Transient')=='yes'
-              and all(row.get(k)==''for k in('SourcePath','DropInPaths','Triggers','TriggeredBy','OnFailure',
-                'PartOf','BindsTo','BoundBy','RequiredBy','WantedBy')),'engine_upgrade_auto_revive_source')
-        if clean:
-            if row['LoadState']=='not-found':
-                _need(unit=='qf-native-'+self.a._F70_RUN+'.service','engine_upgrade_gc_only_original_F70')
-                self._gc_stop_boundary()
-            else:
-                q=self.runner(['/usr/bin/systemctl','show',unit,'--property=Result,ExecMainCode,ExecMainStatus','--no-pager'],
-                  capture_output=True,timeout=4,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'},close_fds=True)
-                _need(q.returncode==0 and not q.stderr and len(q.stdout)<10000,'engine_upgrade_exit_unknown')
-                exitrow=dict(line.split('=',1)for line in q.stdout.decode().splitlines()if'='in line)
-                _need(exitrow=={'Result':'success','ExecMainCode':'1','ExecMainStatus':'0'},'engine_upgrade_cleanup_exit_not_clean')
-        return row
-
-    def _gc_stop_boundary(self):
-        """Explicit safe-stop boundary for this captured GC, not exitcode=0.
-
-        The unchanged child guard adds all retired births/whole-UID checks.
-        Repeated checks during finalization compare both actual stopped DBs;
-        account observation is in the consumer DB and cannot change this pair.
-        """
-        evidence=self.a._engine_upgrade_gc_evidence(self.consumer,current_work=True)
-        _,old=self._old();snapshot=self._flat(old);logical={}
-        state=self.consumer.directory/self.a._F70_PACKAGE/'state'
-        for name in self.p.STATE_NAMES:
-            with self.p.readonly_db(state/name,65532,historical_quiet=True)as c:
-                _need(c.execute('PRAGMA integrity_check').fetchall()==[('ok',)],
-                      'engine_upgrade_gc_current_database_integrity')
-                logical[name]=self.p.sha(self.p.post_bytes(self.p.dump_connection(c)))
-        current={'logical':logical,'snapshot_sha256':snapshot['snapshot_sha256']}
-        prior=getattr(self,'_gc_boundary_snapshot',None)
-        _need(prior is None or prior==current,'engine_upgrade_gc_stopped_databases_changed')
-        self._gc_boundary_snapshot=current;self._gc_evidence=evidence
-
-    def resume_stopped_gc(self):
-        """Finish the one already-sent F70 stop; never send a service command."""
-        _need(set(p.name for p in self.work.iterdir())==
-          {'INTENT.json','PARENT_STOP_SENT.json','FENCE_CONFIRMED.json','CHILD_STOP_SENT.json'},
-          'engine_upgrade_gc_existing_finalize_inspect_only')
-        self.a._engine_upgrade_gc_evidence(self.consumer,current_work=True)
-        _need(self.p._proc_read(Path('/proc/sys/kernel/random/boot_id'),100).decode().strip()==
-          '71259fa8-1ce1-4f3d-9610-c5b7ce23bee5','engine_upgrade_gc_resume_original_boot')
-        intent=self.p.parse(self.p.protected(self.work/'INTENT.json',200000,private=True))
-        spec=intent['spec'];self.readiness(spec);row,old=self._old()
-        _need(row['status']=='RUNNING'and {k:self.p.typed(v)for k,v in row.items()}==intent['original_row'],
-          'engine_upgrade_gc_original_row_not_running')
-        _need(not os.path.lexists(self.p.CONTROL/self.a._F70_STOP_NAME),
-              'engine_upgrade_gc_stop_certificate_already_exists')
-        prior=self.p.parse(self.p.protected(self.work/'FENCE_CONFIRMED.json',200000,private=True))['prior_risk']
-        with open(self.consumer.directory/'single_bot.lock','a')as lock:
-            fcntl.flock(lock.fileno(),fcntl.LOCK_EX)
-            self._quiet('qf-native-supervisor.service');self._child_quiet()
-            self._write('GC_FINALIZE_INTENT.json',{'reason':'ENGINE_UPGRADE','basis':self.a._F70_GC_BASIS,
-              'gc_evidence':self._gc_evidence,'no_service_commands':True,'LIVE':False})
-            result=self._finalize_stopped(row,old,prior)
-            self._write('GC_FINALIZE_RESULT.json',{'stop_sha256':self.p.sha(self.p.post_bytes(result)),
-              'no_service_commands':True,'LIVE':False})
-            return result
-
-    def _child_quiet(self):
-        self._quiet('qf-native-'+self.a._F70_RUN+'.service',clean=True)
-        for pid,birth in self.a._F70_BIRTHS.items():
-            try:_need(self.p._birth(int(pid))!=birth,'engine_upgrade_original_child_birth_live')
-            except FileNotFoundError:pass
-        # Includes all UID writers and all eleven old-history tokens, not just
-        # the bot PID; ref3's ordinary guard repeats this after start and view.
-        _,old=self._old();ref=self.a._isolated_reference(self.consumer,old)
-        _need(not self.a._isolated_kernel(ref,old,'native_slot',65532),'engine_upgrade_extra_UID_writer')
-
-    def _flat(self,old):
-        value=collect_native(self.consumer.directory/self.a._F70_PACKAGE/'state',old)
-        _need(not any(bool(t['is_open'])for t in value['trades'])
-          and not any(bool(o['ft_is_open'])or o['status']=='open'for o in value['orders']),
-          'engine_upgrade_wait_natural_flat')
-        with self.consumer.connect()as c:self._held(c)
-        return value
-
-    def inspect(self):
-        # No actuator and no automatic interpretation of an unknown send.
-        return {'parent':self.p._unit('qf-native-supervisor.service'),
-          'child':self.p._unit('qf-native-'+self.a._F70_RUN+'.service'),
-          'evidence_files':sorted(x.name for x in self.work.iterdir())if self.work.exists()else[],
-          'run':self._old()[0],'actuators':False,'LIVE':False}
-
-    def stop_once(self,spec):
-        """One send per service. A prior intent requires explicit inspection."""
-        import time
-        profile=self.readiness(spec);row,old=self._old()
-        _need(row['status']=='RUNNING','engine_upgrade_original_RUN_not_running')
-        _need(not self.work.exists(),'engine_upgrade_existing_attempt_inspect_only')
-        self.work.mkdir(mode=0o700);self.p.root_tree(self.work)
-        with open(self.consumer.directory/'single_bot.lock','a')as lock:
-            fcntl.flock(lock.fileno(),fcntl.LOCK_EX)
-            parent=self.p._unit('qf-native-supervisor.service')
-            _need(parent.get('MainPID')==str(spec['parent_pid'])and self.p._birth(spec['parent_pid'])==spec['parent_birth'],
-              'engine_upgrade_parent_preimage_changed')
-            self._live_f70()
-            self._write('INTENT.json',{'spec':spec,'original_row':{k:self.p.typed(v)for k,v in row.items()},
-              'profile_sha256':spec['native_profile_sha256'],'LIVE':False})
-            for unit,marker in(('qf-native-supervisor.service','PARENT_STOP_SENT.json'),):
-                self._write(marker,{'unit':unit,'at':self.clock().isoformat(),'one_send_only':True})
-                q=self.runner(['/usr/bin/systemctl','stop','--no-block',unit],capture_output=True,timeout=6,
-                  env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'},close_fds=True)
-                _need(q.returncode==0 and not q.stderr,'engine_upgrade_parent_stop_unknown_inspect_only')
-            deadline=time.monotonic()+30
-            while True:
-                try:self._quiet('qf-native-supervisor.service');break
-                except ContractError:
-                    _need(time.monotonic()<deadline,'engine_upgrade_parent_stop_pending_inspect_only');time.sleep(.25)
-            prior=json.loads(_read(self.consumer.directory/self.a._F70_PACKAGE/'control/entry_gate.json'))
-            _need(prior['run_id']==self.a._F70_RUN and prior['package_sha256']==self.a._F70_PACKAGE
-              and prior['reconciliation']=='PASS','engine_upgrade_original_gate_basis_unknown')
-            while self.clock()<utc(prior['valid_until']):
-                _need(time.monotonic()<deadline+20,'engine_upgrade_gate_expiry_unknown');time.sleep(.25)
-            self._flat(old)  # An open position/order means HOLD; never force-close.
-            self._live_f70(check_gate=False)
-            self._write('FENCE_CONFIRMED.json',{'prior_risk':prior,'at':self.clock().isoformat()})
-            unit='qf-native-'+self.a._F70_RUN+'.service'
-            self._write('CHILD_STOP_SENT.json',{'unit':unit,'at':self.clock().isoformat(),'one_send_only':True})
-            q=self.runner(['/usr/bin/systemctl','stop','--no-block',unit],capture_output=True,timeout=6,
-              env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'},close_fds=True)
-            _need(q.returncode==0 and not q.stderr,'engine_upgrade_child_stop_unknown_inspect_only')
-            deadline=time.monotonic()+60
-            while True:
-                try:self._child_quiet();break
-                except ContractError:
-                    _need(time.monotonic()<deadline,'engine_upgrade_cleanup_pending_inspect_only');time.sleep(.25)
-            return self._finalize_stopped(row,old,prior)
-
-    def _finalize_stopped(self,row,old,prior):
-        from executor.account_gate_v1 import AccountGate,POLICY,digest,encoded,stamp
-        self._quiet('qf-native-supervisor.service');self._child_quiet()
-        snapshot=self._flat(old);databases={};state=self.consumer.directory/self.a._F70_PACKAGE/'state'
-        for name in self.p.STATE_NAMES:
-            with self.p.readonly_db(state/name,65532,historical_quiet=True)as c:logical=self.p.dump_connection(c)
-            raw=self.p.post_bytes(logical);self._write(name+'.final.logical.json',logical)
-            files={}
-            for suffix in('','-wal','-shm','-journal'):
-                path=state/(name+suffix)
-                if not os.path.lexists(path):continue
-                b=self.p.protected(path,160000000,owner=65532,empty=bool(suffix))
-                files[path.name]={'bytes':len(b),'sha256':self.p.sha(b)}
-            databases[name]={'logical':{'bytes':len(raw),'sha256':self.p.sha(raw)},'files':files}
-        now=self.clock();quotes=public_quotes(old['pairs']);now=self.clock()
-        final=risk_control(snapshot,quotes,old,prior,now=now)
-        final.update(new_entries_allowed=False,reason='ENGINE_UPGRADE_STOPPED')
-        with self.consumer.connect()as c:before=self._scope(c);self._held(c)
-        scope=old['account_gate_scope'];gate=AccountGate(self.consumer.db,environment='TEST',exchange=scope['exchange'],
-          account_id=scope['account_id'],policy={**POLICY,'signal_ttl_seconds':120},clock=self.clock)
-        observation={'environment':'TEST','exchange':scope['exchange'],'account_id':scope['account_id'],
-          'source_kind':'SIMULATOR_ALL_RUNS','source_sha256':digest({'record_sha256':self.a._F70_RECORD_SHA,
-          'databases':databases,'final_risk':final,'snapshot_sha256':snapshot['snapshot_sha256']}),
-          'observed_at':final['observed_at'],'equity':final['equity'],'position_margin':'0','pair_notionals':{},
-          'unknown_orders':0,'reconciled':True,'execution_version':scope['source_commit']}
-        gate.observe_account(observation)  # Existing row/peak/day state, no bootstrap.
-        self._quiet('qf-native-supervisor.service');self._child_quiet()
-        _need(self._flat(old)['snapshot_sha256']==snapshot['snapshot_sha256'],
-              'engine_upgrade_final_collector_changed')
-        for item in databases.values():
-            for name,pin in item['files'].items():self.a._isolated_file(state/name,pin,65532)
-        with self.consumer.connect()as c:
-            c.execute('BEGIN IMMEDIATE');self._held(c);after=self._scope(c)
-            ref=self.a._isolated_reference(self.consumer,old)
-            self.a._isolated_stream_root(c,old,ref,recheck_current=True)
-            changed=c.execute("UPDATE runs SET status='STOPPED' WHERE digest=? AND run_id=? AND status=? AND prepared_at=? AND record=?",
-              (row['digest'],row['run_id'],row['status'],row['prepared_at'],row['record'])).rowcount
-            _need(changed==1,'engine_upgrade_STOPPED_CAS_changed')
-            stopped=dict(row,status='STOPPED');stopped={k:self.p.typed(v)for k,v in stopped.items()}
-        certificate={'schema_version':1,'kind':self.a._F70_KIND,'reason':'ENGINE_UPGRADE',
-          'run_id':self.a._F70_RUN,'package_sha256':self.a._F70_PACKAGE,'record_sha256':self.a._F70_RECORD_SHA,
-          'reference2':self.a._F70_REF2_PIN,'stopped_at':stamp(now),'pid_births':self.a._F70_BIRTHS,
-          'quiet':True,'clean_exit':True,'no_auto_revive':True,'databases':databases,'snapshot':snapshot,
-          'prior_risk':prior,'final_risk':final,'quotes':{p:{k:str(v)for k,v in q.items()}for p,q in quotes.items()},
-          'initial_equity':final['equity'],'account_scope_before':before,'account_scope_final':after,'row':stopped,
-          'financial_reconciliation':'UNVERIFIED_HISTORY_RETAINED','restore_authorized':False,'LIVE':False}
-        if hasattr(self,'_gc_evidence'):
-            certificate.pop('clean_exit')
-            certificate.update(schema_version=2,stop_boundary_verified=True,clean_basis=self.a._F70_GC_BASIS,
-              exec_status='UNKNOWN_UNIT_GC',gc_evidence=self._gc_evidence)
-        self.a._engine_upgrade_stop(self.consumer,certificate)
-        _write(self.p.CONTROL/self.a._F70_STOP_NAME,self.p.post_bytes(certificate),mode=0o600)
-        self._write('STOPPED.json',{'stop_sha256':self.p.sha(self.p.post_bytes(certificate)),'LIVE':False})
-        return certificate
-
-    def _replace_exact(self,path,before,after,mode):
-        """Only called for this new run's two files or the fixed config CAS."""
-        import tempfile
-        _need(self.p.protected(path,50000)==before,'engine_upgrade_file_CAS_changed')
-        fd,tmp=tempfile.mkstemp(prefix='.f70-upgrade-',dir=path.parent)
-        try:
-            with os.fdopen(fd,'wb')as out:
-                os.fchmod(out.fileno(),mode);out.write(after);out.flush();os.fsync(out.fileno())
-            os.replace(tmp,path)
-            directory=os.open(path.parent,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
-            try:os.fsync(directory)
-            finally:os.close(directory)
-        finally:
-            if os.path.exists(tmp):os.unlink(tmp)
-
-    def prepare_next(self,spec):
-        """Capital inheritance is an executor derivation, never a new signature."""
-        profile=self.readiness(spec);self._quiet('qf-native-supervisor.service');self._child_quiet()
-        raw=self.p.protected(self.p.CONTROL/self.a._F70_STOP_NAME,200000,private=True)
-        stop=self.p.parse(raw);self.a._engine_upgrade_stop(self.consumer,stop)
-        _need(raw==self.p.post_bytes(stop),'engine_upgrade_stop_canonical')
-        _need(self._old()[0]['status']=='STOPPED','engine_upgrade_old_slot_not_released')
-        with open(self.consumer.directory/'single_bot.lock','a')as lock:
-            fcntl.flock(lock.fileno(),fcntl.LOCK_EX)
-            cfgraw=self.p.protected(CONFIG,50000,private=True)
-            _need(self.p.sha(cfgraw)==spec['original_runtime_sha256']
-              and self.p.parse(cfgraw)['selected_package_sha256']==self.a._F70_PACKAGE,
-              'engine_upgrade_original_selection_changed')
-            _need(not os.path.lexists(self.work/'WALLET_DERIVATION_INTENT.json'),
-                  'engine_upgrade_preparation_unknown_inspect_only')
-            prepared=self.consumer.prepare(spec['package_sha256'],now=self.clock(),native_profile=profile)
-            record=self.consumer._authoritative(prepared)
-            _need(not prepared['resumed'],'engine_upgrade_existing_preparation_requires_inspection')
-            _need(self.a._isolated_scope(record)==self.a._F70_SCOPE,'engine_upgrade_account_changed')
-            base=self.consumer.directory/record['package_sha256'];unit='qf-native-'+record['run_id']+'.service'
-            u=self.p._unit(unit)
-            _need(u.get('LoadState')=='not-found'and not self.p._cgroup_members(unit)
-              and not any((base/'state'/name).exists()for name in('trades.dryrun.sqlite','entry_attempts.sqlite3','loaded_runtime.json')),
-              'engine_upgrade_new_run_already_started')
-            (base/'control').mkdir(mode=0o755)
-            _write(base/'control/entry_gate.json',_json({'schema_version':1,'run_id':record['run_id'],
-              'package_sha256':record['package_sha256'],'reconciliation':'UNKNOWN',
-              'new_entries_allowed':False,'reason':'ENGINE_UPGRADE_WAIT_ORIGINAL_OBSERVER'}))
-            original=self.p.protected(base/'input/config.json',50000)
-            oldbinding=self.p.protected(base/'input/binding.json',50000)
-            conf=self.p.parse(original);equity=self.a.number(stop['initial_equity']);wallet=float(equity)
-            _need(self.a.Decimal(str(wallet))==equity,'engine_upgrade_wallet_precision_loss')
-            _need(conf['dry_run_wallet']==500,'engine_upgrade_unexpected_new_default')
-            conf['dry_run_wallet']=wallet;newconfig=_json(conf)
-            new=dict(record,config_sha256=sha256(newconfig),engine_upgrade_f70_v1={
-              'stop_sha256':self.p.sha(raw),'previous_run_id':self.a._F70_RUN,
-              'initial_equity':stop['initial_equity'],'scope':self.a._F70_SCOPE})
-            from producer.contract_v1 import canonical
-            binding=canonical(new)
-            self._write('WALLET_DERIVATION_INTENT.json',{'package_sha256':spec['package_sha256'],
-              'original_record_sha256':sha256(canonical(record)),'new_record_sha256':sha256(binding),
-              'original_config_sha256':sha256(original),'new_config_sha256':sha256(newconfig),
-              'stop_sha256':self.p.sha(raw),'LIVE':False})
-            _write(self.work/'NEW_DEFAULT_CONFIG.original',original,mode=0o600)
-            _write(self.work/'NEW_DEFAULT_BINDING.original',oldbinding,mode=0o600)
-            # If either replace or SQL commit is unknown, no ref3 is published:
-            # the mandatory admission guard then keeps this run unstartable.
-            self._replace_exact(base/'input/config.json',original,newconfig,0o444)
-            self._replace_exact(base/'input/binding.json',oldbinding,binding,0o444)
-            with self.consumer.connect()as c:
-                c.execute('BEGIN IMMEDIATE');self._held(c)
-                changed=c.execute("UPDATE runs SET record=? WHERE digest=? AND run_id=? AND status='PREPARED' AND record=?",
-                  (binding,record['package_sha256'],record['run_id'],canonical(record))).rowcount
-                _need(changed==1,'engine_upgrade_wallet_record_CAS_changed')
-            self.consumer._authoritative(new)
-            old=self.a._engine_upgrade_old(self.p._json_sql(stop['row']['record']))
-            ref=self.a._isolated_reference(self.consumer,old)
-            derived=dict(ref,schema_version=3,target_record=new,
-              rows=sorted(ref['rows']+[stop['row']],key=lambda x:x['digest']),
-              databases={**ref['databases'],**{self.a._F70_RUN+'/'+k:v for k,v in stop['databases'].items()}},
-              pid_births={**ref['pid_births'],**self.a._F70_BIRTHS},
-              engine_upgrade={'reference2':self.a._F70_REF2_PIN,'stop':stop})
-            with self.consumer.connect()as c:
-                c.execute('BEGIN')
-                row=c.execute('SELECT prepared_at FROM runs WHERE digest=?',(new['package_sha256'],)).fetchone()
-                derived['target_prepared_at']=row[0]
-                schema=self.p._rows(c,'SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name')
-                def rows(name):
-                    return iter(self.p._rows(c,'SELECT * FROM "'+name+'" ORDER BY '+','.join(self.a._ISOLATED_TABLES[name])))
-                derived['root_summary']=self.a._isolated_summary(schema,rows,new,shared_scope=True)
-            refraw=self.p.post_bytes(derived)
-            _need(len(refraw)<=200000,'engine_upgrade_reference_bound')
-            path=self.p.CONTROL/self.a._F70_REF3_NAME
-            _write(path,refraw,mode=0o600)
-            _write(self.p.CONTROL/(self.a._F70_REF3_NAME+'.sha256'),(sha256(refraw)+'\n').encode(),mode=0o600)
-            directory=os.open(self.p.CONTROL,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
-            try:os.fsync(directory)
-            finally:os.close(directory)
-            self.a._engine_upgrade_reference(self.consumer,new)
-            with self.consumer.connect()as c:
-                c.execute('BEGIN')
-                self.a._isolated_history_guard(self.consumer,new,c,derived,stage='native_slot',uid=65532)
-            self._write('PREPARED_NEXT.json',{'record_sha256':sha256(binding),'reference_sha256':sha256(refraw),'LIVE':False})
-            return new
-
-    def select_next(self,spec,record):
-        """Fixed config CAS only; ordinary original Native service starts it."""
-        self.readiness(spec);self._quiet('qf-native-supervisor.service');self._child_quiet()
-        newraw=self.p.protected(self.p.CONTROL/'f70_next_native_runtime_v1.json',50000,private=True)
-        _need(self.p.sha(newraw)==spec['next_runtime_sha256'],'engine_upgrade_next_runtime_pin')
-        cfg=self.p.parse(newraw)
-        _need(set(cfg)=={'selected_package_sha256','limits','preflight'}
-          and cfg['selected_package_sha256']==spec['package_sha256']==record['package_sha256'],
-          'engine_upgrade_selection_identity')
-        supervisor=NativeSupervisor(self.consumer,NativeLimits(**cfg['limits']))
-        plan=supervisor.plan(record)
-        supervisor._preflight(record,plan,cfg['preflight']);supervisor._firewall()
-        supervisor._quota(self.consumer.directory/record['package_sha256']/'state')
-        with open(self.consumer.directory/'single_bot.lock','a')as lock:
-            fcntl.flock(lock.fileno(),fcntl.LOCK_EX)
-            ref=self.a._isolated_reference(self.consumer,record)
-            with self.consumer.connect()as c:
-                c.execute('BEGIN')
-                self.a._isolated_history_guard(self.consumer,record,c,ref,stage='native_slot',uid=65532)
-            before=self.p.protected(CONFIG,50000,private=True)
-            _need(self.p.sha(before)==spec['original_runtime_sha256']
-              and self.p.parse(before)['selected_package_sha256']==self.a._F70_PACKAGE,
-              'engine_upgrade_selection_CAS_changed')
-            self._write('SELECT_NEXT_INTENT.json',{'before_sha256':sha256(before),'after_sha256':sha256(newraw),'LIVE':False})
-            self._replace_exact(CONFIG,before,newraw,0o600)
-            self._write('SELECTED_NEXT.json',{'config_sha256':sha256(newraw),'start_sent':False,'LIVE':False})
-        return {'selected_package_sha256':record['package_sha256'],'start_sent':False,'LIVE':False}
 
 
 def _configuration():
     _need(os.geteuid() == 0 and CONFIG.stat().st_mode & 0o077 == 0,
           "native_protected_main_config_required")
     cfg = json.loads(_read(CONFIG))
-    _need(set(cfg) == {"selected_package_sha256", "limits", "preflight"}, "native_config_fields")
+    required = {"selected_package_sha256", "limits", "preflight"}
+    _need(set(cfg) in (required, required | {'recovery_policy'}), "native_config_fields")
     _need(type(cfg["selected_package_sha256"]) is str and HEX.fullmatch(cfg["selected_package_sha256"]),
           "native_selected_package_identity")
-    if os.path.lexists(CONFIG.with_name('native_boot_recovery_v1.json')):
+    if 'recovery_policy' in cfg or os.path.lexists(CONFIG.with_name('native_boot_recovery_v1.json')):
         from executor.native_recovery_v1 import configuration_policy
         configuration_policy(cfg)
     return cfg
@@ -1519,9 +1089,11 @@ def launch_fixed():
 
 
 def main():
-    cfg = _configuration()
     from executor.intake_v1 import Intake
     consumer = Consumer(Intake(ROOT/"14_ledgers/research_intake_v1"), ROOT/"14_ledgers/research_consumer_v1")
+    from executor.native_test_rotation import finish_committed_selection
+    finish_committed_selection(consumer)
+    cfg = _configuration()
     record = consumer.prepare(cfg["selected_package_sha256"])
     supervisor = NativeSupervisor(consumer, NativeLimits(**cfg["limits"]))
     from dataclasses import replace

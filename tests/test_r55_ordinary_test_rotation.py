@@ -117,4 +117,193 @@ class OrdinaryRotation(unittest.TestCase):
             self.assertEqual(c.execute('SELECT * FROM held').fetchall(),[('pending','UNKNOWN')])
 
 
+class AutomaticTurnover(unittest.TestCase):
+    def setUp(self):
+        from executor import native_test_rotation as T
+        from datetime import datetime,timezone
+        self.T=T;self.now=datetime(2026,11,4,0,tzinfo=timezone.utc)
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name).resolve();self.db=self.root/'consumer.sqlite3'
+        root,db=self.root,self.db
+        class Consumer:
+            directory=root
+            def connect(self):return sqlite3.connect(db)
+        self.c=Consumer();self.cfg=self.root/'native_runtime.json'
+        self.before=b'{"selected_package_sha256":"old"}'
+        self.after=b'{"selected_package_sha256":"next"}'
+        self.cfg.write_bytes(self.before)
+        with self.c.connect()as c:
+            c.execute('CREATE TABLE runs(digest TEXT PRIMARY KEY,status TEXT)')
+            c.executemany('INSERT INTO runs VALUES(?,?)',[('old','RUNNING'),('next','PREPARED')])
+        import base64
+        self.event={'phase':'SELECTION_COMMIT_INTENT','old':'old','next':'next',
+            'before':base64.b64encode(self.before).decode(),'after':base64.b64encode(self.after).decode()}
+    def resume(self):
+        with patch.object(N,'CONFIG',self.cfg),patch.object(N,'_read',side_effect=lambda p,*a,**k:Path(p).read_bytes()),patch.object(self.T,'command',side_effect=AssertionError('no actuator during inspect')):
+            self.T.finish_committed_selection(self.c)
+    def test_flatness_and_actual_fills_control_the_72h_clock(self):
+        from datetime import timedelta
+        snapshot={'trades':[],'orders':[],'completed_rounds':0}
+        start=self.now-timedelta(hours=72)
+        self.assertEqual(self.T.due(snapshot,start,self.now),'NO_FILL_72_HOURS')
+        self.assertIsNone(self.T.due(snapshot,start+timedelta(seconds=1),self.now))
+        snapshot['orders']=[{'filled':1,'ft_is_open':False,'order_filled_date':(self.now-timedelta(hours=71)).isoformat(),
+            'order_date':start.isoformat()}]
+        self.assertIsNone(self.T.due(snapshot,start,self.now))
+        snapshot['orders'][0]['filled']=0
+        self.assertEqual(self.T.due(snapshot,start,self.now),'NO_FILL_72_HOURS')
+        snapshot['completed_rounds']=3
+        self.assertEqual(self.T.due(snapshot,self.now,self.now),'THREE_CLOSED_TRADES')
+        snapshot['trades']=[{'is_open':True}]
+        self.assertIsNone(self.T.due(snapshot,start,self.now))
+        snapshot['trades']=[];snapshot['orders'][0]['ft_is_open']=True
+        self.assertIsNone(self.T.due(snapshot,start,self.now))
+    def test_SQL_commit_then_config_crash_finishes_once_without_restop(self):
+        self.T.save(self.T.transition_path(self.root),self.event)
+        with self.c.connect()as c:c.execute("UPDATE runs SET status='STOPPED' WHERE digest='old'")
+        self.resume();self.resume()
+        self.assertEqual(self.cfg.read_bytes(),self.after)
+        self.assertEqual(json.loads(self.T.transition_path(self.root).read_bytes())['phase'],'SELECTED')
+        with self.c.connect()as c:self.assertEqual(c.execute('SELECT digest,status FROM runs ORDER BY digest').fetchall(),[('next','PREPARED'),('old','STOPPED')])
+    def test_SQL_rollback_or_stop_unknown_resumes_original_without_resend(self):
+        for phase in ('STOP_INTENT','OLD_NEEDS_SAME_RUN_MANAGEMENT','SELECTION_COMMIT_INTENT'):
+            with self.subTest(phase=phase):
+                self.T.save(self.T.transition_path(self.root),dict(self.event,phase=phase))
+                self.resume();self.assertEqual(self.cfg.read_bytes(),self.before)
+                self.assertEqual(json.loads(self.T.transition_path(self.root).read_bytes())['phase'],'WAIT_PACKAGE')
+    def test_unknown_newer_config_is_preserved_and_stops_only_rotation(self):
+        self.T.save(self.T.transition_path(self.root),self.event);self.cfg.write_bytes(b'newer')
+        with self.assertRaisesRegex(ContractError,'selection_unknown_changed'):self.resume()
+        self.assertEqual(self.cfg.read_bytes(),b'newer')
+    def test_healthy_run_not_due_never_reads_candidates_or_changes_config(self):
+        record={'package_sha256':'a'*64,'run_id':'dry-'+'b'*32,'account_execution_role':'ORIGINAL_STRATEGY'}
+        base=self.root/record['package_sha256'];(base/'control').mkdir(parents=True);(base/'state').mkdir()
+        (base/'state/loaded_runtime.json').write_bytes(canonical({'started_at':self.now.isoformat()}))
+        supervisor=NS(consumer=self.c,limits=NS(uid=1000))
+        observed={'control':{'reconciliation':'PASS'},'native_snapshot':{'trades':[],'orders':[],'completed_rounds':0}}
+        with patch.object(N,'_read',side_effect=lambda p,*a,**k:Path(p).read_bytes()),patch.object(self.T,'_candidate',side_effect=AssertionError('not due')),patch.object(self.T,'command',side_effect=AssertionError('no stop')):
+            self.assertIsNone(self.T.consider(supervisor,record,observed,now=self.now))
+        self.assertEqual(self.cfg.read_bytes(),self.before)
+        self.assertEqual(json.loads((base/'control/native_rotation_clock.json').read_bytes())['started_at'],self.now.isoformat())
+    def test_latest_active_package_skips_executed_bad_and_expired_candidates(self):
+        from test_freqtrade_consumer import IntakeFixture
+        from producer.contract_v1 import identity_hash
+        import io,zipfile
+        intake=IntakeFixture(self.root/'intake.sqlite3');self.c.intake=intake
+        ids=[]
+        for i in range(4):
+            digest,manifest,files=intake.add(params=canonical({'fixture':i}))
+            manifest['generated_at']='2026-11-0'+str(i+1)+'T00:00:00Z'
+            updated=identity_hash(manifest);blob=io.BytesIO()
+            with zipfile.ZipFile(blob,'w')as z:
+                for name,raw in files.items():z.writestr(name,raw)
+                z.writestr('manifest.json',canonical(manifest))
+            with intake.connect()as c:c.execute('UPDATE packages SET digest=?,manifest=?,archive=? WHERE digest=?',
+                (updated,canonical(manifest),blob.getvalue(),digest))
+            ids.append(updated)
+        with self.c.connect()as c:c.execute('INSERT INTO runs VALUES(?,?)',(ids[3],'STOPPED'))
+        def prepare(digest,**kwargs):
+            if digest==ids[2]:raise ContractError('inert_signature_invalid')
+            return {'package_sha256':digest,'new_entries_allowed':digest!=ids[1]}
+        self.c.prepare=Mock(side_effect=prepare);rejected={'not-active-anymore':'old'}
+        with patch.object(self.T,'_market_possible'):
+            result=self.T._candidate(self.c,self.root/'fixed-profile',self.now,rejected)
+        self.assertEqual(result['package_sha256'],ids[0])
+        self.assertEqual([x.args[0]for x in self.c.prepare.call_args_list],[ids[2],ids[1],ids[0]])
+        self.assertEqual(set(rejected),{ids[2],ids[1]})
+    def test_unknown_prepared_state_is_not_formatted_cleared_or_executed(self):
+        record={'package_sha256':'a'*64};base=self.root/record['package_sha256']
+        (base/'state').mkdir(parents=True);(base/'state.ext4').write_bytes(b'inert-existing-image')
+        database=base/'state/trades.dryrun.sqlite';database.write_bytes(b'original-state')
+        supervisor=NS(consumer=self.c,limits=NS(uid=1000),_quota=Mock())
+        with patch.object(self.T,'command',side_effect=AssertionError('no formatting')),self.assertRaisesRegex(ContractError,'prepared_state_has_execution'):
+            self.T._prepare_state(supervisor,record)
+        self.assertEqual(database.read_bytes(),b'original-state');supervisor._quota.assert_not_called()
+
+    def rotation_fixture(self, *, racing_fill=False, feedback_failure=False):
+        from contextlib import ExitStack
+        from dataclasses import replace,asdict
+        from test_native_supervisor import limits
+        from executor import freqtrade_supervisor as F,account_native_root as Account
+        import os
+        record=binding();record['account_gate_scope']['live_enabled']=False;record['pairs']=['ETH/USDT:USDT']
+        following=copy.deepcopy(record);following.update(package_sha256='c'*64,run_id='dry-'+'d'*32)
+        oldhash=record['package_sha256'];newhash=following['package_sha256']
+        with self.c.connect()as c:
+            c.execute('DELETE FROM runs');c.executemany('INSERT INTO runs VALUES(?,?)',[(oldhash,'RUNNING'),(newhash,'PREPARED')])
+            c.execute('CREATE TABLE held(id TEXT,state TEXT)');c.execute("INSERT INTO held VALUES('original','UNKNOWN')")
+            c.execute('CREATE TABLE account(equity TEXT,peak TEXT)');c.execute("INSERT INTO account VALUES('499.61','500.02')")
+        base=self.root/oldhash;(base/'control').mkdir(parents=True);(base/'state').mkdir()
+        (base/'state/loaded_runtime.json').write_bytes(canonical({'started_at':self.now.isoformat()}))
+        (self.root/'single_bot.lock').touch()
+        lim=replace(limits(),release_root=str(ROOT));plan={'plan_sha256':'b'*64}
+        self.cfg.write_bytes(N._json({'selected_package_sha256':oldhash,'limits':asdict(lim),'preflight':{}}))
+        before=self.cfg.read_bytes();self.c._authoritative=lambda value:value
+        supervisor=N.NativeSupervisor(self.c,lim);supervisor._inspect=Mock(return_value=None)
+        snapshot={'trades':[],'orders':[],'completed_rounds':3}
+        final=dict(snapshot,trades=[{'is_open':True}]) if racing_fill else snapshot
+        gate={'reconciliation':'PASS','account_gate':{'live_enabled':False},'new_entries_allowed':True}
+        observed={'control':gate,'native_snapshot':snapshot};stack=ExitStack();self.addCleanup(stack.close)
+        stack.enter_context(patch.object(N,'CONFIG',self.cfg))
+        stack.enter_context(patch.object(N,'_read',side_effect=lambda p,*a,**k:Path(p).read_bytes()))
+        stack.enter_context(patch.object(self.T,'_candidate',return_value=following))
+        stack.enter_context(patch.object(self.T,'_prepare_state'))
+        stack.enter_context(patch.object(self.T,'_policy',return_value={'unchanged_account_state':True}))
+        stack.enter_context(patch.object(N.NativeSupervisor,'plan',return_value=plan))
+        command=stack.enter_context(patch.object(self.T,'command'))
+        stack.enter_context(patch.object(F,'collect_native',side_effect=[snapshot,final]))
+        stack.enter_context(patch.object(F,'public_quotes',return_value={}))
+        stack.enter_context(patch.object(F,'risk_control',return_value=copy.deepcopy(gate)))
+        account=stack.enter_context(patch.object(Account,'NativeAccountRoot'))
+        account.return_value.update.return_value={'live_enabled':False,'equity':'499.61','peak_equity':'500.02'}
+        from executor import read_delivery_v1 as Feedback
+        feedback=stack.enter_context(patch.object(Feedback,'persist_feedback_snapshot',
+            side_effect=OSError('inert disk failure')if feedback_failure else None))
+        stack.enter_context(patch.dict(os.environ,{'QF_RESEARCH_FEEDBACK_V1':'1'}))
+        return supervisor,record,following,observed,before,command,feedback
+    def test_full_selection_stops_only_flat_old_writer_then_commits_without_account_reset(self):
+        supervisor,record,following,observed,before,command,feedback=self.rotation_fixture()
+        selected=self.T.consider(supervisor,record,observed,now=self.now)
+        self.assertEqual(selected[0],following)
+        self.assertEqual(json.loads(self.cfg.read_bytes())['selected_package_sha256'],following['package_sha256'])
+        command.assert_called_once_with(['/usr/bin/systemctl','stop','qf-native-'+record['run_id']+'.service'])
+        feedback.assert_called_once()
+        self.assertEqual(json.loads(self.T.transition_path(self.root).read_bytes())['phase'],'SELECTED')
+        with self.c.connect()as c:
+            self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('STOPPED',))
+            self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(following['package_sha256'],)).fetchone(),('PREPARED',))
+            self.assertEqual(c.execute('SELECT * FROM held').fetchall(),[('original','UNKNOWN')])
+            self.assertEqual(c.execute('SELECT * FROM account').fetchall(),[('499.61','500.02')])
+    def test_fill_during_stop_preserves_old_selection_for_same_run_management(self):
+        supervisor,record,following,observed,before,command,feedback=self.rotation_fixture(racing_fill=True)
+        with self.assertRaisesRegex(ContractError,'racing_fill_resume_same_run'):
+            self.T.consider(supervisor,record,observed,now=self.now)
+        self.assertEqual(self.cfg.read_bytes(),before);feedback.assert_not_called()
+        self.resume()
+        self.assertEqual(json.loads(self.T.transition_path(self.root).read_bytes())['phase'],'WAIT_PACKAGE')
+        with self.c.connect()as c:self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('RUNNING',))
+    def test_feedback_write_failure_cannot_publish_next_selection_or_lose_account_state(self):
+        supervisor,record,following,observed,before,command,feedback=self.rotation_fixture(feedback_failure=True)
+        with self.assertRaisesRegex(OSError,'disk failure'):self.T.consider(supervisor,record,observed,now=self.now)
+        self.assertEqual(self.cfg.read_bytes(),before)
+        self.resume()
+        with self.c.connect()as c:
+            self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('RUNNING',))
+            self.assertEqual(c.execute('SELECT * FROM held').fetchall(),[('original','UNKNOWN')])
+
+    def test_new_runtime_binding_does_not_accept_money_or_changed_plan(self):
+        from dataclasses import replace
+        from test_native_supervisor import limits
+        record=binding();record['account_gate_scope']['live_enabled']=False
+        plan={'plan_sha256':'b'*64};lim=limits()
+        proof=self.T.runtime_configuration(record,plan,lim)
+        from executor.freqtrade_consumer import _json
+        supervisor=N.NativeSupervisor(self.c,replace(lim,local_preflight_sha256=sha256(_json(proof))))
+        supervisor._preflight(record,plan,proof)
+        for changed in (dict(record,mode='LIVE'),dict(record,account_gate_scope={'live_enabled':True})):
+            with self.assertRaisesRegex(ContractError,'current_TEST_configuration'):supervisor._preflight(changed,plan,proof)
+        with self.assertRaisesRegex(ContractError,'current_TEST_configuration'):
+            supervisor._preflight(record,{'plan_sha256':'c'*64},proof)
+
+
 if __name__=='__main__':unittest.main()
