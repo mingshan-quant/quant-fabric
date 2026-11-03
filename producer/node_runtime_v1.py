@@ -686,6 +686,37 @@ def _inside_worker(root,item):
   return 0 if record['research_status']=='LOCAL_UNSIGNED_COMPLETE'else 1
 
 
+def _retained_local_runtime(root,job,record,current):
+ """Read a committed execution; never relabel it as the current reader."""
+ import copy
+ import supply_core as S
+ old=record.get('runtime')
+ if old==current:return current
+ _need(job.get('research_pair')is not None and job.get('status')in('LOCAL_RESULT_READY','PACKAGED'),
+  'local_result_identity')
+ _need(job.get('result_sha256')==S.file_hash(Path(root)/'items'/job['item']/'result.json')
+  and type(old)is dict and set(old)==set(current),'local_result_retained_runtime_binding')
+ for key,pattern in(('source_commit','[0-9a-f]{40}'),('manifest_sha256','[0-9a-f]{64}'),
+   ('source_tag','(?:r53-mini-|r55-mini-)[a-z0-9][a-z0-9.-]{0,90}')):
+  _need(type(old.get(key))is str and re.fullmatch(pattern,old[key]),'local_result_retained_runtime_binding')
+ pins=old.get('loaded_files');expected=current['loaded_files']
+ _need(type(pins)is dict and set(pins)==set(expected)and 'runner/research_item.py'in pins,
+  'local_result_retained_runtime_binding')
+ for name,pin in pins.items():
+  _need(type(pin)is dict and set(pin)=={'git_path','bytes','sha256','mode'}
+   and pin['git_path']==expected[name]['git_path']and type(pin['bytes'])is int and 0<pin['bytes']<=262144
+   and type(pin['sha256'])is str and re.fullmatch('[0-9a-f]{64}',pin['sha256'])
+   and pin['mode']in('100644','100755'),'local_result_retained_runtime_binding')
+ _need(old['engine_image']==current['engine_image']==LOCAL_IMAGE
+  and old['contextlib_source_sha256']==current['contextlib_source_sha256']
+  and old['pyc_policy']==current['pyc_policy']
+  and pins['runner/research_item.py']==expected['runner/research_item.py'],
+  'local_result_retained_runtime_engine_or_runner')
+ # The caller still reconstructs and verifies every frozen intent, execution
+ # receipt, raw log, ZIP/report/config, analysis conclusion and assessment.
+ return copy.deepcopy(old)
+
+
 def validate_local_result(root,job):
  import supply_core as S
  import loop as L
@@ -704,7 +735,8 @@ def validate_local_result(root,job):
  cache=FrozenPublicCache(os.environ['QF_PUBLIC_CACHE_DIR'],Path(root)/'freeze/public_egress.json',
   ledger_sha256=os.environ['QF_PUBLIC_CACHE_LEDGER_SHA256'],freeze_sha256=os.environ['QF_PUBLIC_FREEZE_SHA256'])
  public={'sha256':cache.sha256,'bytes':len(cache.raw),'freeze_sha256':cache.freeze_sha256,'ledger_sha256':cache.ledger_sha256}
- execution={'context':R.local_context(root,plan['binding']['input_version']),'plan':plan,'loaded':R.loaded_execution(root,core),
+ execution={'context':R.local_context(root,plan['binding']['input_version']),'plan':plan,
+  'loaded':_retained_local_runtime(root,job,record,R.loaded_execution(root,core)),
   'public_cache':public}
  if job.get('research_pair') is not None:
   execution['context']=R.C.research_pair(execution['context'],job['research_pair'])
