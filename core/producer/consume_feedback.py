@@ -956,12 +956,9 @@ def freeze_package_comparison(root, result, package, context):
     with S.lock(Path(root)/'state/.core-write.lock'):
         ledger=Path(root)/'records/qfthin_research.jsonl'
         if ledger.exists():
-            if ledger.stat().st_size>S.MAX_STATE:raise ValueError('feedback_comparison_journal_bound')
-            with ledger.open('rb')as stream:
-                for raw in stream:
-                    row=_json(raw)
-                    if row.get('classification')=='RESEARCH_PACKAGE'and row.get('manifest_idempotency_hash')==package:
-                        raise ValueError('feedback_comparison_prior_package_requires_original')
+            for row in S.journal_rows(ledger,decode=_json):
+                if row.get('classification')=='RESEARCH_PACKAGE'and row.get('manifest_idempotency_hash')==package:
+                    raise ValueError('feedback_comparison_prior_package_requires_original')
     value=dict(expected,declared_at=S.now(),after_cursor=transport_cursor(root)['fetch_cursor'])
     S.exclusive(path,S.canonical(value)+b'\n');return value
 

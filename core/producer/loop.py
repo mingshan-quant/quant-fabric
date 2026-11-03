@@ -453,14 +453,10 @@ def _local_reserve(root,R):
                 if path.name.isdigit():items.append(int(path.name))
             ledger=R.C._safe(root,"records/qfthin_research.jsonl")
             if ledger.exists():
-                if ledger.stat().st_size>16_000_000:raise ValueError("local_ledger_scan_bound")
-                with ledger.open(encoding="utf-8")as stream:
-                    for line in stream:
-                        if len(line.encode())>16384:raise ValueError("local_ledger_row_bound")
-                        row=__import__('json').loads(line)
-                        if row.get("classification")!="RESEARCH_ITEM":continue
-                        if type(row.get("item"))is not str or not row["item"].isdigit():raise ValueError("local_ledger_item")
-                        items.append(int(row["item"]))
+                for row in S.journal_rows(ledger):
+                    if row.get("classification")!="RESEARCH_ITEM":continue
+                    if type(row.get("item"))is not str or not row["item"].isdigit():raise ValueError("local_ledger_item")
+                    items.append(int(row["item"]))
             item=str(max(items+[0])+1);number=max(batches+[9])+1
             if int(item)>999999999 or number>999999999:raise ValueError("local_allocation_bound")
             job=dict(fields,item=item,batch_id="B"+str(number),status="RESERVED",reserved_at=S.now())
