@@ -1,6 +1,0 @@
-{
-  "final_complete_sourcecheck": "positive twice and nine negatives, no module/function/Loader stubs; host/euid/entry marker/root layout explicit local fixtures",
-  "first_test_layout_error": "Copied prepared profile root/profile.json but omitted original Root-placement RUNbase/profile.json; fixed tempFS layout only",
-  "production_Source_changed": false,
-  "second_test_mutation_error": "Zero-freevar lambda cannot replace one-freevar contextmanager code; fixed local negative to equal freevar count before checker"
-}
