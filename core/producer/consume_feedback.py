@@ -1634,29 +1634,54 @@ def _replay_decision(work):
     return path,previous
 
 
-def _replay_transient_failure(work, decision):
+def _replay_transient_failure(work, decision, python=None):
     """A failed, exited Core stage plus specific evidence, never INCOMPLETE alone."""
     tag={'PUBLIC_DOWNLOAD_NOT_COMPLETE':'download',
          'BACKTEST_REPLAY_NOT_COMPLETE':'replay'}.get(decision.get('reason'))
     if decision.get('status')!='INCOMPLETE' or tag is None:return None
     original=decision.get('original',{});receipt=S.load(work/(tag+'.execution.json'),{})
     if receipt.get('status')!='EXITED' or receipt.get('result')!=original:return None
+    original_pin=decision.get('original_evidence',{}).get('receipt_sha256')
+    if original_pin is not None and original_pin!=S.file_hash(work/(tag+'.execution.json')):return None
+    invocation=S.load(work/(tag+'.invocation.json'),{})
+    if not invocation:
+        # Old Core receipts did not retain argv as an array. Reconstruct only
+        # when the exact old binding proves the parsed argv and parent scope.
+        import shlex
+        if python is None:return None
+        binding={'feedback_key':decision['scope_identity'],
+            'replay_rule_sha256':decision['replay_rule_sha256']}
+        if tag=='replay':binding['data_files']=S.load(work/'downloaded_inputs.json')
+        invocation={'argv':shlex.split(original.get('argv','')),'python':python,'input_binding':binding}
+    binding=invocation.get('input_binding',{})
+    if (receipt.get('binding')!=S.digest(invocation)
+            or binding.get('feedback_key')!=decision['scope_identity']
+            or binding.get('replay_rule_sha256')!=decision['replay_rule_sha256']):return None
+    if binding.get('payload_sha256')is not None and binding['payload_sha256']!=decision.get('payload_sha256'):
+        return None
+    for name,pin in binding.get('config_files',{}).items():
+        if S.file_hash(work/name)!=pin:return None
     for stage in ('download','replay','diagnostic'):
         saved=S.load(work/(stage+'.execution.json'),{})
         if not saved:continue
         if (saved.get('status')!='EXITED' or not saved.get('pid') or not saved.get('born')
                 or S.process_alive(saved['pid'],saved['born'])is not False):return None
-    if original.get('resource_stop') or not (original.get('exit_code') or original.get('timed_out')):
+    if original.get('resource_stop') or not (original.get('exit_code') or original.get('timed_out')
+            or decision.get('download_coverage_incomplete')):
         return None
     tails=[];pins={}
     for stream in ('stdout','stderr'):
         log=work/(tag+'.'+stream+'.txt')
         if original.get(stream+'_path')!=str(log) or log.is_symlink() or not log.is_file():return None
         pin={'bytes':log.stat().st_size,'sha256':S.file_hash(log)}
+        prior_pin=decision.get('original_evidence',{}).get('logs',{}).get(stream)
+        if (work/(tag+'.invocation.json')).exists() and prior_pin!=pin:return None
         if original.get(stream+'_sha256',pin['sha256'])!=pin['sha256']:return None
         with log.open('rb')as f:
             f.seek(max(0,pin['bytes']-65536));tails.append(f.read().decode('utf-8','replace'))
         pins[stream]=pin
+    if re.search(r'ConfigurationError|InvalidStrategy|Impossible to load Strategy', '\n'.join(tails)):
+        return None
     temporary=(original.get('timed_out') or re.search(
         r'\b(?:RequestTimeout|NetworkError|RateLimitExceeded|ExchangeNotAvailable|DDoSProtection|'
         r'ConnectionResetError|ConnectTimeout|ReadTimeout)\b|(?:HTTP|status(?: code)?)[ :=]*(?:429|50[234])\b',
@@ -1675,13 +1700,35 @@ def _replay_input_snapshot(work, data):
     return pins
 
 
+def _replay_attempt_plan(work, now, python=None):
+    """A terminal/backoff/expired replay must not contend for the child slot."""
+    prior_path,prior=_replay_decision(work)
+    if not prior:return {'work':work,'recovery_from':None,'intent':None}
+    number=0 if prior_path.parent==work else int(prior_path.parent.name)
+    if prior.get('status')!='INCOMPLETE' or number>=2:return None
+    def epoch(value):return datetime.fromisoformat(value.replace('Z','+00:00')).timestamp()
+    first=S.load(work/'decision.json')
+    deadline=epoch(first['completed_at'])+6*3600
+    retry_after=epoch(prior['completed_at'])+(60,300)[number]
+    if now<retry_after or now>=deadline:return None
+    evidence=_replay_transient_failure(prior_path.parent,prior,python)
+    if evidence is None:return None
+    return {'work':work/'retries'/str(number+1),'recovery_from':prior_path.parent,
+        'intent':{'attempt':number+1,'parent_intent_sha256':S.file_hash(work/'intent.json'),
+            'previous_decision_sha256':S.file_hash(prior_path),'transient_failure':evidence,
+            'retry_after':retry_after,'deadline':deadline}}
+
+
 def replay_sample_counts(root, package):
     results=[]
     for p in _replay_directories(root):
         _,d=_replay_decision(p)
         if d.get('package_sha256')==package and d.get('status')in('MATCH','MISMATCH'):
             results.append(d)
-    first=sorted(results,key=lambda x:(x['transport_sequence'],x['feedback_key']))[:3]
+    # A late recovery cannot replace a comparison already in the first three
+    # completed samples and thereby release an existing pause.
+    first=sorted(results,key=lambda x:(datetime.fromisoformat(x['completed_at'].replace('Z','+00:00')).timestamp(),
+        x['transport_sequence'],x['feedback_key']))[:3]
     matched=sum(d['status']=='MATCH'for d in first)
     return {'completed':len(first),'matched':matched,'paused':len(first)==3 and matched<2}
 
@@ -1759,10 +1806,64 @@ def compare_bar_replay(rule, execution, trades):
         'replay_trade':t,'economic_qualification':'NOT_GRANTED','counts_as_OOS':False}
 
 
+
+def _replay_runner():
+    """Use frozen Core without changing its shared globals or public interface."""
+    import importlib.util,research_item
+    if not hasattr(_replay_runner,'module'):
+        spec=importlib.util.spec_from_file_location('_qf_feedback_replay_core',research_item.__file__)
+        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        _replay_runner.module=module
+    return _replay_runner.module
+
+
+def _replay_run(core, args, tag, work, *, binding, python, payload_sha256):
+    inputs=dict(binding)
+    old=S.load(work/(tag+'.execution.json'),{})
+    legacy=old and not(work/(tag+'.invocation.json')).exists()
+    if not legacy:
+        inputs.update(payload_sha256=payload_sha256,config_files={n:S.file_hash(work/n)
+            for n in ('backtest.config.json','download.config.json')if(work/n).is_file()})
+    invocation={'argv':args,'python':python,'input_binding':inputs}
+    if old and old.get('binding')!=S.digest(invocation):raise ValueError('replay_stage_binding_changed')
+    S.exclusive(work/(tag+'.invocation.json'),S.canonical(invocation)+b'\n')
+    core.ROOT=str(work);core.PY=python;core.INPUT_BINDING=inputs;core.HISTORICAL_JOB=None
+    return core.run_freqtrade(args,tag,str(work))
+
+
+def _replay_failure_evidence(work, tag):
+    return {'receipt_sha256':S.file_hash(work/(tag+'.execution.json')),
+        'logs':{stream:{'bytes':(work/(tag+'.'+stream+'.txt')).stat().st_size,
+            'sha256':S.file_hash(work/(tag+'.'+stream+'.txt'))}for stream in ('stdout','stderr')}}
+
+
+def _replay_data_coverage(data, rule, start, end):
+    """Missing download coverage is INCOMPLETE, never a model mismatch."""
+    import math,json,input_versions as I
+    slug=rule['pair'].replace('/','_').replace(':','_')
+    first=(start-rule['warmup_candles']*rule['timeframe_minutes']*60)*1000
+    last=end*1000
+    for kind in ('futures','mark','funding_rate'):
+        files=list((data/'futures').glob(slug+'-*'+'-'+kind+'.json'))
+        if kind!='funding_rate':
+            files=[p for p in files if p.name==slug+'-'+rule['timeframe']+'-'+kind+'.json']
+        if len(files)!=1:return {'kind':kind,'reason':'MISSING_OR_AMBIGUOUS_FILE'}
+        if files[0].stat().st_size>I.FILE_LIMIT:return {'kind':kind,'reason':'EXISTING_INPUT_FILE_BOUND'}
+        with files[0].open('r')as f:rows=json.load(f)
+        step=8*3600000 if kind=='funding_rate'else rule['timeframe_minutes']*60000
+        expected=list(range(int(math.ceil(first/step))*step,last,step))
+        if (type(rows)is not list or any(type(row)is not list or len(row)not in((2,6)if kind=='funding_rate'else(6,))
+                or any(type(v)not in(int,float)or not math.isfinite(v)for v in row)for row in rows)):
+            return {'kind':kind,'reason':'INVALID_ROWS'}
+        selected=[row[0]for row in rows if first<=row[0]<last]
+        if selected!=expected:return {'kind':kind,'reason':'FROZEN_INTERVAL_INCOMPLETE'}
+    return None
+
+
 def _perform_bar_replay(root, reception, rule, work, python, *, recovery_from=None):
     """Use the original Core invocation journal and public download command."""
     import copy,json,os,math
-    import research_item as core
+    core=_replay_runner()
     import input_versions as I
     execution=_round_execution(reception['payload']);row=reception['payload']['event']
     if execution is None or execution.get('opened_at')=='UNKNOWN':
@@ -1781,6 +1882,12 @@ def _perform_bar_replay(root, reception, rule, work, python, *, recovery_from=No
     matches=[p for p in matches if S.file_hash(p/'strategy.py')==rule['strategy_sha256']]
     if len(matches)!=1:raise ValueError('replay_original_strategy_not_unique')
     source=matches[0]/'strategy.py'
+    if recovery_from is not None:
+        retry_intent=S.load(work/'intent.json',{})
+        if retry_intent.get('payload_sha256',S.digest(reception['payload']))!=S.digest(reception['payload']):
+            raise ValueError('replay_recovery_payload_changed')
+        for name,pin in retry_intent.get('source_configs',{}).items():
+            if S.file_hash(recovery_from/name)!=pin:raise ValueError('replay_recovery_config_changed')
     cfg=copy.deepcopy(S.load(recovery_from/'backtest.config.json'if recovery_from is not None
         else Path(root)/'items'/rule['item']/'execution/config.json'))
     cfg.pop('available_capital',None);cfg.pop('futures_funding_rate',None)
@@ -1807,8 +1914,8 @@ def _perform_bar_replay(root, reception, rule, work, python, *, recovery_from=No
     binding={'feedback_key':reception['scope_identity'],
         'replay_rule_sha256':S.file_hash(_bar_rule_path(root,row['package_sha256']))}
     def invoke(args, tag):
-        return core.run_freqtrade(args,tag,str(work),execution_context={
-            'root':str(work),'python':python,'input_binding':binding})
+        return _replay_run(core,args,tag,work,binding=binding,python=python,
+            payload_sha256=S.digest(reception['payload']))
     # Recover backtesting on the already-frozen data, without downloading a
     # different snapshot. A failed download instead gets a fresh private dir.
     if reuse_data:
@@ -1816,10 +1923,12 @@ def _perform_bar_replay(root, reception, rule, work, python, *, recovery_from=No
     else:
         downloaded=invoke(invocation[1:],'download')
         if downloaded['exit_code']or downloaded['timed_out']or downloaded.get('resource_stop'):
-            return {'status':'INCOMPLETE','reason':'PUBLIC_DOWNLOAD_NOT_COMPLETE','original':downloaded}
-        funding=list((data/'futures').glob('*-funding_rate.json'))
-        if not funding or any(not S.load(p)for p in funding):
-            return {'status':'INCOMPLETE','reason':'ORIGINAL_FUNDING_DATA_MISSING'}
+            return {'status':'INCOMPLETE','reason':'PUBLIC_DOWNLOAD_NOT_COMPLETE','original':downloaded,
+                'original_evidence':_replay_failure_evidence(work,'download')}
+        coverage=_replay_data_coverage(data,rule,start,end)
+        if coverage is not None:
+            return {'status':'INCOMPLETE','reason':'PUBLIC_DOWNLOAD_NOT_COMPLETE','original':downloaded,
+                'download_coverage_incomplete':coverage,'original_evidence':_replay_failure_evidence(work,'download')}
         data_pins={str(p.relative_to(data)):{'bytes':p.stat().st_size,'sha256':S.file_hash(p)}for p in data.rglob('*.json')}
     S.exclusive(work/'downloaded_inputs.json',S.canonical(data_pins)+b'\n')
     binding['data_files']=data_pins
@@ -1830,7 +1939,8 @@ def _perform_bar_replay(root, reception, rule, work, python, *, recovery_from=No
         '--backtest-directory',str(results)]
     replay=invoke(args,'replay')
     if replay['exit_code']or replay['timed_out']or replay.get('resource_stop'):
-        return {'status':'INCOMPLETE','reason':'BACKTEST_REPLAY_NOT_COMPLETE','original':replay}
+        return {'status':'INCOMPLETE','reason':'BACKTEST_REPLAY_NOT_COMPLETE','original':replay,
+            'original_evidence':_replay_failure_evidence(work,'replay')}
     archives=[a for a in replay['artifacts']if a['path'].endswith('.zip')]
     if len(archives)!=1:raise ValueError('replay_original_archive')
     with zipfile.ZipFile(archives[0]['path'])as z:
@@ -1873,28 +1983,21 @@ def advance_bar_replay(root, *, python, run=None, clock=None):
         if prior_intent and prior_intent!=intent:continue  # Same trade's detail event never derives twice.
         S.exclusive(work/'intent.json',S.canonical(intent)+b'\n')
         try:
+            now=datetime.now(timezone.utc).timestamp()if clock is None else clock
+            if _replay_attempt_plan(work,now,python)is None:continue
             with S.lock(Path(root)/'state/.core-research.lock',wait=False):
                 # Recheck under the existing child-slot lock, including a
                 # decision whose publication succeeded before a lost ACK.
-                prior_path,prior=_replay_decision(work)
-                attempt=work;recovery_from=None
-                if prior:
-                    number=0 if prior_path.parent==work else int(prior_path.parent.name)
-                    if prior.get('status')!='INCOMPLETE' or number>=2:continue
-                    def epoch(value):return datetime.fromisoformat(value.replace('Z','+00:00')).timestamp()
-                    now=datetime.now(timezone.utc).timestamp()if clock is None else clock
-                    first=S.load(work/'decision.json')
-                    deadline=epoch(first['completed_at'])+6*3600
-                    retry_after=epoch(prior['completed_at'])+(60,300)[number]
-                    if now<retry_after or now>=deadline:continue  # Yield to other legitimate research.
-                    evidence=_replay_transient_failure(prior_path.parent,prior)
-                    if evidence is None:continue
-                    attempt=work/'retries'/str(number+1)
-                    retry_intent={'attempt':number+1,'parent_intent_sha256':S.file_hash(work/'intent.json'),
-                        'previous_decision_sha256':S.file_hash(prior_path),'transient_failure':evidence,
-                        'retry_after':retry_after,'deadline':deadline}
-                    S.exclusive(attempt/'intent.json',S.canonical(retry_intent)+b'\n')
-                    recovery_from=prior_path.parent
+                now=datetime.now(timezone.utc).timestamp()if clock is None else clock
+                plan=_replay_attempt_plan(work,now,python)
+                if plan is None:continue
+                attempt=plan['work'];recovery_from=plan['recovery_from']
+                if plan['intent']is not None:
+                    plan['intent']['payload_sha256']=S.digest(payload)
+                    plan['intent']['source_configs']={n:S.file_hash(recovery_from/n)
+                        for n in ('backtest.config.json','download.config.json','downloaded_inputs.json')
+                        if(recovery_from/n).is_file()}
+                    S.exclusive(attempt/'intent.json',S.canonical(plan['intent'])+b'\n')
                 try:
                     result=(run(root,reception,rule,attempt,python)if run is not None else
                         _perform_bar_replay(root,reception,rule,attempt,python,recovery_from=recovery_from))
@@ -1903,7 +2006,7 @@ def advance_bar_replay(root, *, python, run=None, clock=None):
                     result={'status':'INCOMPLETE','reason':'REPLAY_NOT_COMPLETE','error_type':type(exc).__name__}
                 if result.get('status')=='WAIT_CLOSED_CANDLE':continue
                 stamp=S.now()if clock is None else datetime.fromtimestamp(clock,timezone.utc).isoformat()
-                S.exclusive(attempt/'decision.json',S.canonical(dict(intent,**result,completed_at=stamp))+b'\n')
+                S.exclusive(attempt/'decision.json',S.canonical(dict(intent,**result,payload_sha256=S.digest(payload),completed_at=stamp))+b'\n')
         except BlockingIOError:return 'WAIT_FEEDBACK_REPLAY_CHILD'
         except (ValueError,KeyError)as exc:
             S.observe(root,feedback_replay={'event_id':intent['event_id'],'status':'QUARANTINED',

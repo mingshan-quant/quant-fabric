@@ -94,24 +94,13 @@ def parse_metrics(stdout):
     return out
 
 
-def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None,
-                  execution_context=None):
+def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None):
     """Checkpoint each exact invocation; uncertain spawn state is never blindly rerun."""
-    # Replay shares this module with the packaging thread. Invocation-local
-    # values must never replace the active research runner's module globals.
-    if execution_context is None:
-        ROOT, PY, INPUT_BINDING, HISTORICAL_JOB = (
-            globals()[key] for key in ('ROOT', 'PY', 'INPUT_BINDING', 'HISTORICAL_JOB'))
-    else:
-        ROOT, PY = execution_context['root'], execution_context['python']
-        INPUT_BINDING = dict(execution_context['input_binding'])
-        HISTORICAL_JOB = None
     path = Path(item_dir) / (tag + ".execution.json")
     invocation = {"argv": args, "python": PY, "input_binding": INPUT_BINDING}
     native_h9 = INPUT_BINDING.get('native_h9_profile') == 'R55_NATIVE_H9_ETH_TEST_V1'
     configured = INPUT_BINDING.get('configured_test_profile') == 'R55_CONFIGURED_STUDY_TEST_V1'
     bound_analysis = native_h9 or configured
-    record_original = bound_analysis or execution_context is not None
     fresh_csv = None
     if bound_analysis:
         identities = ('attempt_id','candidate_hash','native_h9_version' if native_h9 else 'configured_plan_id')
@@ -140,17 +129,15 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
         if old.get("binding") != binding:
             raise ValueError("stage_input_changed")
         if old.get("status") == "EXITED":
-            retained_original = bound_analysis or old.get('invocation')is not None
-            if record_original and retained_original and (old.get('invocation')!=invocation
+            if bound_analysis and (old.get('invocation')!=invocation
                     or old['result'].get('invocation_binding')!=binding
-                    or (bound_analysis and old['result'].get('attempt_id')!=invocation['attempt_id'])):
+                    or old['result'].get('attempt_id')!=invocation['attempt_id']):
                 raise ValueError('native_h9_prior_execution_original_required')
-            if record_original:
+            if bound_analysis:
                 for stream in ('stdout','stderr'):
                     log=Path(item_dir)/(tag+'.'+stream+'.txt')
-                    if (log.is_symlink() or not log.is_file() or old['result'].get(stream+'_path')!=str(log)
-                            or ((retained_original or old['result'].get(stream+'_sha256')is not None)
-                                and sha256_file(log)!=old['result'].get(stream+'_sha256'))):
+                    if (log.is_symlink() or old['result'].get(stream+'_path')!=str(log)
+                            or sha256_file(log)!=old['result'].get(stream+'_sha256')):
                         raise ValueError('native_h9_prior_log_changed')
             for art in old["result"].get("artifacts", []):
                 if S.file_hash(art["path"]) != art["sha256"]:
@@ -177,10 +164,10 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
                PYTHONPYCACHEPREFIX=os.path.join(ROOT, "tmp", "pycache"), MPLCONFIGDIR=os.path.join(ROOT, "tmp", "mpl"))
     Path(env["TMP"]).mkdir(parents=True, exist_ok=True)
     stdout_path, stderr_path = Path(item_dir)/(tag+".stdout.txt"), Path(item_dir)/(tag+".stderr.txt")
-    before = snapshot_results(root=ROOT)
+    before = snapshot_results()
     started, wall = utcnow(), time.monotonic()
     receipt = {"status": "STARTING", "binding": binding, "started_at": started}
-    if record_original:
+    if bound_analysis:
         receipt['invocation']=invocation
         if fresh_csv is not None:receipt['artifact_preimage']={'path':str(fresh_csv),'exists':False}
     S.atomic(path, receipt)
@@ -249,7 +236,7 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
             time.sleep(0.25)
     code = child.wait()
     raw = stdout_path.read_text(encoding="utf-8", errors="replace")
-    artifacts = [{"path": p, "bytes": os.path.getsize(p), "sha256": sha256_file(p)} for p in newest_artifact(before, root=ROOT)]
+    artifacts = [{"path": p, "bytes": os.path.getsize(p), "sha256": sha256_file(p)} for p in newest_artifact(before)]
     if fresh_csv is not None and os.path.lexists(fresh_csv):
         if (fresh_csv.is_symlink() or not fresh_csv.is_file() or fresh_csv.resolve()!=fresh_csv
                 or not 0<fresh_csv.stat().st_size<=50000):
@@ -263,11 +250,9 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
               "memory_note": "sampled process tree; commit only Windows private bytes; short-lived children may be missed",
               "stdout_path": str(stdout_path), "stderr_path": str(stderr_path),
               "metrics": parse_metrics(raw), "artifacts": artifacts}
-    if record_original:
-        result.update(invocation_binding=binding,
-            stdout_sha256=sha256_file(stdout_path),stderr_sha256=sha256_file(stderr_path))
     if bound_analysis:
-        result['attempt_id'] = invocation['attempt_id']
+        result.update(invocation_binding=binding,attempt_id=invocation['attempt_id'],
+            stdout_sha256=sha256_file(stdout_path),stderr_sha256=sha256_file(stderr_path))
     receipt.update(status="EXITED", exited_at=utcnow(), result=result)
     if allowance:
         # A wall*logical-core upper bound prevents missed short-lived samples
@@ -280,8 +265,8 @@ def run_freqtrade(args, tag, item_dir, *, auxiliary_limits=None, on_running=None
     return result
 
 
-def newest_artifact(before, *, root=None):
-    res = os.path.join(ROOT if root is None else root, "user_data", "backtest_results")
+def newest_artifact(before):
+    res = os.path.join(ROOT, "user_data", "backtest_results")
     cands = []
     for name in os.listdir(res):
         p = os.path.join(res, name)
@@ -291,8 +276,8 @@ def newest_artifact(before, *, root=None):
     return [p for _, p in cands]
 
 
-def snapshot_results(*, root=None):
-    res = os.path.join(ROOT if root is None else root, "user_data", "backtest_results")
+def snapshot_results():
+    res = os.path.join(ROOT, "user_data", "backtest_results")
     if not os.path.isdir(res):
         return set()
     return {os.path.join(res, n) for n in os.listdir(res)}

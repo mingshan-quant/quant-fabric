@@ -127,10 +127,20 @@ class Replay(unittest.TestCase):
         reception={'payload':events(1)[0]['payload'],'scope_identity':['research-01','native_round_v1','run','event']}
         x=reception['payload']['round_execution'];work=self.root/'state/feedback_replays'/F._replay_key(reception['payload']);work.mkdir(parents=True)
         calls=[];core=types.SimpleNamespace(ROOT='original',PY='original-python',INPUT_BINDING={'original':True})
-        def invoke(args,tag,item,*,execution_context):
-            calls.append((tag,args,copy.deepcopy(execution_context['input_binding'])))
+        def invoke(args,tag,item):
+            calls.append((tag,args,copy.deepcopy(core.INPUT_BINDING)))
             if tag=='download':
-                data=Path(args[args.index('--datadir')+1]);S.atomic(data/'futures/BTC_USDT_USDT-1h-funding_rate.json',[[1,0]])
+                data=Path(args[args.index('--datadir')+1])
+                from datetime import datetime
+                import math
+                seconds=3600;opened=datetime.fromisoformat(x['opened_at'].replace('Z','+00:00')).timestamp()
+                closed=datetime.fromisoformat(x['closed_at'].replace('Z','+00:00')).timestamp()
+                left=int(opened//seconds*seconds-seconds-240*seconds)*1000
+                right=int(math.ceil(closed/seconds)*seconds+seconds)*1000
+                for kind in ('futures','mark','funding_rate'):
+                    step=8*3600000 if kind=='funding_rate'else 3600000
+                    rows=[[ts,0]if kind=='funding_rate'else[ts,100,101,99,100,1]for ts in range(math.ceil(left/step)*step,right,step)]
+                    S.atomic(data/('futures/BTC_USDT_USDT-1h-'+kind+'.json'),rows)
                 self.assertIn('--no-parallel-download',args)
                 downloaded=S.load(Path(args[args.index('--config')+1]))
                 self.assertNotIn('urls',downloaded['exchange']['ccxt_config'])
@@ -145,24 +155,24 @@ class Replay(unittest.TestCase):
             return {'exit_code':0,'timed_out':False,'resource_stop':None,
                     'artifacts':[{'path':str(z),'sha256':S.file_hash(z),'bytes':z.stat().st_size}]}
         core.run_freqtrade=invoke
-        with patch.dict(sys.modules,{'freqtrade':types.SimpleNamespace(__version__=r['engine']),'research_item':core}),patch.dict(os.environ,{'QF_NATIVE_ENGINE_IMAGE':r['engine_image']}):
+        with patch.dict(sys.modules,{'freqtrade':types.SimpleNamespace(__version__=r['engine'])}),patch.object(F,'_replay_runner',return_value=core),patch.dict(os.environ,{'QF_NATIVE_ENGINE_IMAGE':r['engine_image']}):
             result=F._perform_bar_replay(self.root,reception,r,work,'inert-python')
         self.assertEqual(result['status'],'MATCH');self.assertEqual([x[0]for x in calls],['download','replay'])
-        self.assertIn('data_files',calls[-1][2]);self.assertEqual(core.ROOT,'original')
-        self.assertEqual(core.INPUT_BINDING,{'original':True})
+        self.assertIn('data_files',calls[-1][2]);self.assertEqual(core.ROOT,str(work))
+        self.assertIn('replay_rule_sha256',core.INPUT_BINDING)
         replay_cfg=S.load(work/'backtest.config.json');self.assertNotIn('futures_funding_rate',replay_cfg)
         self.assertNotIn('available_capital',replay_cfg);self.assertEqual(replay_cfg['fee'],.0005)
         # A backtest retry keeps the already-frozen market snapshot. No new
         # download, altered input window, or old result-directory reuse.
         S.atomic(work/'download.execution.json',{'result':{'exit_code':0,'timed_out':False}})
         retry=work/'retries/1';retry.mkdir(parents=True)
-        with patch.dict(sys.modules,{'freqtrade':types.SimpleNamespace(__version__=r['engine']),'research_item':core}),patch.dict(os.environ,{'QF_NATIVE_ENGINE_IMAGE':r['engine_image']}):
+        with patch.dict(sys.modules,{'freqtrade':types.SimpleNamespace(__version__=r['engine'])}),patch.object(F,'_replay_runner',return_value=core),patch.dict(os.environ,{'QF_NATIVE_ENGINE_IMAGE':r['engine_image']}):
             again=F._perform_bar_replay(self.root,reception,r,retry,'inert-python',recovery_from=work)
         self.assertEqual(again['status'],'MATCH')
         self.assertEqual([x[0]for x in calls],['download','replay','replay'])
         self.assertEqual(S.load(retry/'downloaded_inputs.json'),S.load(work/'downloaded_inputs.json'))
         self.assertEqual(S.load(retry/'backtest.config.json')['datadir'],str(work/'data'))
-        self.assertEqual(core.INPUT_BINDING,{'original':True})
+        self.assertIn('replay_rule_sha256',core.INPUT_BINDING)
 
 
     def test_changed_rule_cannot_authorize_a_saved_parent(self):
@@ -190,10 +200,15 @@ class Recovery(unittest.TestCase):
         (work/'user_data/backtest_results').mkdir(parents=True,exist_ok=True)
         mode='config'if config_error else'always'if always_fail else'once'
         before=tuple(getattr(core,k,None)for k in ('ROOT','PY','INPUT_BINDING','HISTORICAL_JOB'))
-        result=core.run_freqtrade([str(script),str(self.root/'calls'),mode],'download',str(work),
-            execution_context={'root':str(work),'python':sys.executable,'input_binding':{'parent':'frozen'}})
+        private=F._replay_runner()
+        base=work.parents[1]if work.parent.name=='retries'else work
+        intent=S.load(base/'intent.json')
+        payload=S.load(self.root/'state/feedback_consumed.json')['receptions'][intent['feedback_key']]['payload']
+        result=F._replay_run(private,[str(script),str(self.root/'calls'),mode],'download',work,
+            binding={'feedback_key':intent['scope_identity'],'replay_rule_sha256':intent['replay_rule_sha256']},
+            python=sys.executable,payload_sha256=S.digest(payload))
         self.assertEqual(tuple(getattr(core,k,None)for k in ('ROOT','PY','INPUT_BINDING','HISTORICAL_JOB')),before)
-        return {'status':'INCOMPLETE','reason':'PUBLIC_DOWNLOAD_NOT_COMPLETE','original':result}if result['exit_code']else{'status':'MATCH'}
+        return {'status':'INCOMPLETE','reason':'PUBLIC_DOWNLOAD_NOT_COMPLETE','original':result,'original_evidence':F._replay_failure_evidence(work,'download')}if result['exit_code']else{'status':'MATCH'}
 
     def prepare(self):
         rule(self.root);hub=self.receive()
@@ -319,6 +334,108 @@ class Recovery(unittest.TestCase):
                     with self.assertRaises(RuntimeError):
                         self.stage(work,always_fail=True)
         self.assertEqual((self.root/'calls').read_text(),'1')
+
+
+    def test_terminal_backoff_expired_replays_do_not_contend_for_child_lock(self):
+        self.prepare();now=1793808000
+        F.advance_bar_replay(self.root,python=sys.executable,run=self.run_stage(),clock=now)
+        with S.lock(self.root/'state/.core-research.lock',wait=False):
+            self.assertIsNone(F.advance_bar_replay(self.root,python=sys.executable,run=self.run_stage(),clock=now+59))
+            self.assertIsNone(F.advance_bar_replay(self.root,python=sys.executable,run=self.run_stage(),clock=now+21600))
+            self.assertEqual(F.advance_bar_replay(self.root,python=sys.executable,run=self.run_stage(),clock=now+61),'WAIT_FEEDBACK_REPLAY_CHILD')
+        F.advance_bar_replay(self.root,python=sys.executable,run=self.run_stage(),clock=now+61)
+        with S.lock(self.root/'state/.core-research.lock',wait=False):
+            self.assertIsNone(F.advance_bar_replay(self.root,python=sys.executable,
+                run=lambda *a:self.fail('terminal'),clock=now+62))
+
+    def test_late_recovery_cannot_replace_first_three_completed_samples(self):
+        rule(self.root);self.receive(4);now=1793808000
+        F.advance_bar_replay(self.root,python=sys.executable,run=self.run_stage(),clock=now)
+        for stamp,status in zip((now+1,now+2,now+3),('MATCH','MISMATCH','MISMATCH')):
+            F.advance_bar_replay(self.root,python=sys.executable,run=lambda *a:{'status':status},clock=stamp)
+        before=F.replay_sample_counts(self.root,'a'*64)
+        self.assertEqual(before,{'completed':3,'matched':1,'paused':True})
+        F.advance_bar_replay(self.root,python=sys.executable,run=self.run_stage(),clock=now+61)
+        self.assertEqual(F.replay_sample_counts(self.root,'a'*64),before)
+
+
+    def test_real_perform_path_recovers_download_and_backtest_with_original_core(self):
+        for failing_stage in ('download','replay'):
+            with self.subTest(failing_stage=failing_stage),tempfile.TemporaryDirectory()as tmp:
+                root=Path(tmp);r=rule(root);key=Ed25519PrivateKey.generate()
+                import types,os
+                r.update(engine_image='controlled-image',timeframe='1h',warmup_candles=240,
+                    fee_per_side='0.0005',item='1',strategy_sha256=S.digest(b'class QFFrozenTest: pass\n'))
+                S.atomic(F._bar_rule_path(root,'a'*64),r)
+                package=root/'packages/frozen';package.mkdir(parents=True)
+                (package/'strategy.py').write_bytes(b'class QFFrozenTest: pass\n')
+                S.atomic(package/'manifest.json',{'strategy_class':r['strategy_class']})
+                S.atomic(root/'items/1/execution/config.json',{'dry_run':True,'exchange':{'name':'binance','pair_whitelist':[r['pair']]}})
+                hub=Hub(key,events(1));cycle(root,key,hub)
+                script=root/'controlled_freqtrade_stages.py'
+                script.write_text(r"""
+import json,sys,zipfile,math
+from pathlib import Path
+phase,counter_dir,fail,data,left,right,directory,strategy,trade=sys.argv[1:]
+count=Path(counter_dir)/(phase+'.count')
+number=int(count.read_text())+1 if count.exists()else 1;count.write_text(str(number))
+if phase==fail and number==1:
+ print('NetworkError: controlled stage transport failure',file=sys.stderr);sys.exit(1)
+if phase=='download':
+ for kind in ('futures','mark','funding_rate'):
+  step=8*3600000 if kind=='funding_rate'else 3600000
+  rows=[[ts,0]if kind=='funding_rate'else[ts,100,101,99,100,1]for ts in range(math.ceil(int(left)*1000/step)*step,int(right)*1000,step)]
+  p=Path(data)/('futures/BTC_USDT_USDT-1h-'+kind+'.json');p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(rows))
+else:
+ p=Path(directory)/'controlled.zip';p.parent.mkdir(parents=True,exist_ok=True)
+ with zipfile.ZipFile(p,'w')as z:z.writestr('result.json',json.dumps({'strategy':{strategy:{'trades':[json.loads(trade)]}}}))
+""")
+                execution=hub.events[0]['payload']['round_execution']
+                trade={'pair':r['pair'],'open_date':execution['opened_at'],'is_short':False,'exit_reason':'roi',
+                    'profit_abs':float(execution['net_profit']),'stake_amount':float(execution['stake_amount']),'funding_fees':0.0}
+                def command(phase,data,left,right,directory):
+                    return [str(script),phase,str(root),failing_stage,str(data),str(left),str(right),str(directory),
+                        r['strategy_class'],json.dumps(trade)]
+                import input_versions as I
+                original=F._replay_run
+                def run(core,args,tag,work,**kwargs):
+                    if tag=='replay':
+                        args=command(tag,args[args.index('--datadir')+1],0,0,args[args.index('--backtest-directory')+1])
+                    return original(core,args,tag,work,**kwargs)
+                def download(python,config,data,user,pairs,tf,timerange):
+                    left,right=timerange.split('-');return [python]+command('download',data,left,right,user/'backtest_results')
+                with patch.dict(sys.modules,{'freqtrade':types.SimpleNamespace(__version__=r['engine'])}),patch.dict(os.environ,{'QF_NATIVE_ENGINE_IMAGE':r['engine_image']}),patch.object(I,'public_download_argv',side_effect=download),patch.object(F,'_replay_run',side_effect=run):
+                    self.assertEqual(F.advance_bar_replay(root,python=sys.executable,clock=1793808000),'PROGRESS')
+                    work=next((root/'state/feedback_replays').iterdir());old=(work/'decision.json').read_bytes()
+                    self.assertEqual(S.load(work/'decision.json')['status'],'INCOMPLETE')
+                    self.assertEqual(F.advance_bar_replay(root,python=sys.executable,clock=1793808061),'PROGRESS')
+                    self.assertEqual(F._replay_decision(work)[1]['status'],'MATCH')
+                self.assertEqual((work/'decision.json').read_bytes(),old)
+                self.assertEqual((root/'download.count').read_text(),'2'if failing_stage=='download'else'1')
+                self.assertEqual((root/'replay.count').read_text(),'1'if failing_stage=='download'else'2')
+                self.assertEqual(len(F.native_followup_requests(root)),1)
+                self.assertEqual(F.transport_cursor(root)['remote_ack_cursor'],hub.events[-1]['sequence'])
+
+    def test_prospective_profile_registers_one_nearest_coordinate_without_old_strategy_drift(self):
+        import continuing_plan as C
+        profile=C.research_configuration(json.loads((ROOT/'producer/research_profiles/development_feedback_v1.json').read_text()))
+        new=['breakout','BO1',31,10,'0.020','-0.035']
+        self.assertEqual(profile['coordinates'].count(new),1)
+        old=copy.deepcopy(profile);old['coordinates'].remove(new)
+        def members(cfg):
+            context={'research_configuration':cfg,'manifest':{'identity':{'research_configuration':{'value':cfg,'sha256':S.digest(cfg)}}},'input_version':'a'*64}
+            return C.research_catalogue(self.root,context)['identity']['members']
+        old_members=members(old);new_members=members(profile)
+        identity=lambda m:(m['family'],m['pair'],tuple(m['coordinate']),m['mechanism_semantic_sha256'])
+        old_set={identity(m)for m in old_members};new_set={identity(m)for m in new_members}
+        self.assertTrue(old_set<=new_set);self.assertEqual(len(new_set-old_set),len(profile['pairs']))
+        parent={'kind':'BAR_REPLAY_NEIGHBOR','family':'breakout','pair':'ETH/USDT:USDT',
+            'base_row':{'ema_fast':32,'ema_slow':10,'minimal_roi':'0.020','stoploss':'-0.035','param_id':'BO1'}}
+        nearest=F.feedback_members(parent,new_members)[0]
+        self.assertEqual(nearest['row']['ema_fast'],31);self.assertEqual(nearest['row']['ema_slow'],10)
+        self.assertEqual(profile['training_interval'],'20240115-20260228')
+        self.assertEqual(profile['reserved_intervals'],['20260301-20260731'])
+        self.assertEqual(profile['fee_per_side'],.0005)
 
     def test_changed_original_log_cannot_authorize_retry(self):
         self.prepare();now=1793808000
