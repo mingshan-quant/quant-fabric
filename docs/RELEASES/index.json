@@ -50,7 +50,7 @@
     }
   ],
   "schema": "qf.release-source-index.v1",
-  "scope": "Fixed current Mini/Hub publication and adoption references; live state stays in ledger/02. Historical source proofs are not current runtimes.",
+  "scope": "Historical publication and adoption references through ledger revision 265; current loaded releases must be read from the operating ledger, 02 and actual adoption receipts.",
   "prepared_not_adopted": [
     {
       "role": "Hub same-run effective execution code and paired cold recovery control",
@@ -59,7 +59,7 @@
       "state": "SOURCE_STAGED_PAIRED_CONTROL_PREPARED_NOT_LOADED",
       "prepare_event": "/var/lib/quant-fabric-r51-engineering/events/r55-capacity-first-test-20261101-r1/ledger264-265-mini-resident-bo2-paired-prepare-r1/MINI_RESIDENT_BO2_PAIRED_PREPARE_EVENT.json",
       "prepare_ledger_revision": 265,
-      "scope": "No execution child or Parent stopped; current position stays under frozen exits. Current loaded releases remain the Hub entries above; prepare is not runtime adoption or recovery acceptance."
+      "scope": "Historical prepare at ledger revision 265: no execution child or Parent stopped, and the position stayed under frozen exits. Preparation did not establish runtime adoption or recovery acceptance; current state must be read from the operating ledger and 02."
     }
   ]
 }
