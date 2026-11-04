@@ -184,8 +184,9 @@ class Backups(unittest.TestCase):
  def test_source41_exact_members_and_changed_member(self):
   root=self.root/"source";root.mkdir()
   files={}
-  for name in["producer/p%d.py"%i for i in range(39)]+["runner/a.py","dashboard/a.py"]:
+  for name in["producer/p%d.py"%i for i in range(38)]+["producer/loop.py","runner/a.py","dashboard/a.py"]:
    path=root/name;path.parent.mkdir(exist_ok=True);path.write_bytes(name.encode())
+   if name=="producer/loop.py":path.write_bytes(b"\ndef snapshot_writes(root):pass\n")
    files[name]=dict(bytes=path.stat().st_size,sha256=B.sha(path.read_bytes()),mode="100644",git_path=name)
   profile=dict(ccxt="4.5.90",config_digest="sha256:2db48eaa849310f0b5d274882b0aa53eeb5e72eee4ec97e9c10131bdd14cfcf4",
    executable="/usr/local/bin/python3.14",gid=1000,home="/home/ftuser",manifest_digest=B.ENGINE_DIGEST,
@@ -208,6 +209,14 @@ class Backups(unittest.TestCase):
    (root/"NODE_SOURCE_MANIFEST.json").write_bytes(bad)
    with self.subTest(image=value),self.assertRaisesRegex(B.Refusal,"OFFICIAL_ARM_ENGINE_MAPPING"):
     B.verify_source(root,B.sha(bad),"a"*40,B.ENGINE_DIGEST)
+  (root/"NODE_SOURCE_MANIFEST.json").write_bytes(raw)
+  legacy=copy.deepcopy(document);body=b"# old producer without shared fence\n"
+  legacy["files"]["producer/loop.py"].update(bytes=len(body),sha256=B.sha(body))
+  (root/"producer/loop.py").write_bytes(body);legacy_raw=B.wire(legacy)
+  (root/"NODE_SOURCE_MANIFEST.json").write_bytes(legacy_raw)
+  with self.assertRaisesRegex(B.Refusal,"SNAPSHOT_PROTOCOL_REQUIRED"):
+   B.verify_source(root,B.sha(legacy_raw),"a"*40,B.ENGINE_DIGEST)
+  (root/"producer/loop.py").write_bytes(b"\ndef snapshot_writes(root):pass\n")
   (root/"NODE_SOURCE_MANIFEST.json").write_bytes(raw)
   (root/"producer/p0.py").write_bytes(b"drift")
   with self.assertRaisesRegex(B.Refusal,"SOURCE_MEMBER"):B.verify_source(root,B.sha(raw),"a"*40,B.ENGINE_DIGEST)

@@ -155,6 +155,9 @@ def verify_source(root,pin,commit,image):
  actual={str(p.relative_to(root))for d in("producer","runner","dashboard")for p in(root/d).rglob("*")
   if p.is_file()or p.is_symlink()}
  need(actual==set(v["files"]),"SOURCE_EXACT_SET")
+ # A retained lock file alone does not prove an older rollback producer uses it.
+ need("producer/loop.py"in v["files"]and b"\ndef snapshot_writes("in
+  read_file(root/"producer/loop.py",262144,False),"SNAPSHOT_PROTOCOL_REQUIRED")
  return dict(source=commit,manifest=pin,members=41)
 
 def file_snapshot(root,limits):
