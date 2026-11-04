@@ -1611,10 +1611,74 @@ def _replay_directories(root):
     return sorted(p for p in base.iterdir()if p.is_dir()and re.fullmatch('[0-9a-f]{64}',p.name))if base.exists()else[]
 
 
+def _replay_decision(work):
+    """One effective outcome per trade; original failed decisions stay intact."""
+    intent=S.load(work/'intent.json',{})
+    previous={};path=work/'decision.json'
+    for number in range(3):  # Initial invocation and at most two recovery attempts.
+        current=work if number==0 else work/'retries'/str(number)
+        if number:
+            retry=S.load(current/'intent.json',{})
+            if not retry:break
+            if (not previous or previous.get('status')!='INCOMPLETE'
+                    or retry.get('parent_intent_sha256')!=S.file_hash(work/'intent.json')
+                    or retry.get('previous_decision_sha256')!=S.file_hash(path)
+                    or retry.get('attempt')!=number):
+                raise ValueError('replay_recovery_parent_changed')
+        candidate=current/'decision.json';decision=S.load(candidate,{})
+        if not decision:break
+        if not intent or any(decision.get(k)!=v for k,v in intent.items()):
+            raise ValueError('replay_decision_parent_changed')
+        S.sync_file(candidate,S.canonical(decision)+b'\n')
+        path,previous=candidate,decision
+    return path,previous
+
+
+def _replay_transient_failure(work, decision):
+    """A failed, exited Core stage plus specific evidence, never INCOMPLETE alone."""
+    tag={'PUBLIC_DOWNLOAD_NOT_COMPLETE':'download',
+         'BACKTEST_REPLAY_NOT_COMPLETE':'replay'}.get(decision.get('reason'))
+    if decision.get('status')!='INCOMPLETE' or tag is None:return None
+    original=decision.get('original',{});receipt=S.load(work/(tag+'.execution.json'),{})
+    if receipt.get('status')!='EXITED' or receipt.get('result')!=original:return None
+    for stage in ('download','replay','diagnostic'):
+        saved=S.load(work/(stage+'.execution.json'),{})
+        if not saved:continue
+        if (saved.get('status')!='EXITED' or not saved.get('pid') or not saved.get('born')
+                or S.process_alive(saved['pid'],saved['born'])is not False):return None
+    if original.get('resource_stop') or not (original.get('exit_code') or original.get('timed_out')):
+        return None
+    tails=[];pins={}
+    for stream in ('stdout','stderr'):
+        log=work/(tag+'.'+stream+'.txt')
+        if original.get(stream+'_path')!=str(log) or log.is_symlink() or not log.is_file():return None
+        pin={'bytes':log.stat().st_size,'sha256':S.file_hash(log)}
+        if original.get(stream+'_sha256',pin['sha256'])!=pin['sha256']:return None
+        with log.open('rb')as f:
+            f.seek(max(0,pin['bytes']-65536));tails.append(f.read().decode('utf-8','replace'))
+        pins[stream]=pin
+    temporary=(original.get('timed_out') or re.search(
+        r'\b(?:RequestTimeout|NetworkError|RateLimitExceeded|ExchangeNotAvailable|DDoSProtection|'
+        r'ConnectionResetError|ConnectTimeout|ReadTimeout)\b|(?:HTTP|status(?: code)?)[ :=]*(?:429|50[234])\b',
+        '\n'.join(tails)))
+    return {'stage':tag,'logs':pins,'receipt_sha256':S.file_hash(work/(tag+'.execution.json'))}if temporary else None
+
+
+def _replay_input_snapshot(work, data):
+    pins=S.load(work/'downloaded_inputs.json',{})
+    if not pins or set(pins)!={str(p.relative_to(data))for p in data.rglob('*.json')}:
+        raise ValueError('replay_frozen_data_set_changed')
+    for name,pin in pins.items():
+        p=data/name
+        if (p.is_symlink() or not p.is_file() or p.stat().st_size!=pin['bytes']
+                or S.file_hash(p)!=pin['sha256']):raise ValueError('replay_frozen_data_changed')
+    return pins
+
+
 def replay_sample_counts(root, package):
     results=[]
     for p in _replay_directories(root):
-        d=S.load(p/'decision.json',{})
+        _,d=_replay_decision(p)
         if d.get('package_sha256')==package and d.get('status')in('MATCH','MISMATCH'):
             results.append(d)
     first=sorted(results,key=lambda x:(x['transport_sequence'],x['feedback_key']))[:3]
@@ -1644,7 +1708,7 @@ def feedback_members(parent, members):
 def _replay_followup_requests(root):
     requests=[]
     for p in _replay_directories(root):
-        d=S.load(p/'decision.json',{})
+        decision_path,d=_replay_decision(p)
         if d.get('status')!='MATCH':continue
         rule=_bar_replay_rule(root,d['package_sha256'])
         if rule is None or S.file_hash(_bar_rule_path(root,d['package_sha256']))!=d['replay_rule_sha256']:
@@ -1662,10 +1726,10 @@ def _replay_followup_requests(root):
         if not any(e['sequence']==d['transport_sequence']and e['payload']==reception['payload']for e in page['events']):
             raise ValueError('replay_parent_original_page_changed')
         requests.append({'kind':'BAR_REPLAY_NEIGHBOR','feedback_key':d['feedback_key'],
-            'scope_identity':d['scope_identity'],'decision_sha256':S.file_hash(p/'decision.json'),
+            'scope_identity':d['scope_identity'],'decision_sha256':S.file_hash(decision_path),
             'family':rule['family'],'pair':rule['pair'],'event_id':d['event_id'],'run_id':d['run_id'],
             'package_sha256':d['package_sha256'],'base_row':rule['base_row'],
-            'replay_decision_ref':str((p/'decision.json').relative_to(root))})
+            'replay_decision_ref':str(decision_path.relative_to(root))})
     return requests
 
 
@@ -1695,7 +1759,7 @@ def compare_bar_replay(rule, execution, trades):
         'replay_trade':t,'economic_qualification':'NOT_GRANTED','counts_as_OOS':False}
 
 
-def _perform_bar_replay(root, reception, rule, work, python):
+def _perform_bar_replay(root, reception, rule, work, python, *, recovery_from=None):
     """Use the original Core invocation journal and public download command."""
     import copy,json,os,math
     import research_item as core
@@ -1717,9 +1781,18 @@ def _perform_bar_replay(root, reception, rule, work, python):
     matches=[p for p in matches if S.file_hash(p/'strategy.py')==rule['strategy_sha256']]
     if len(matches)!=1:raise ValueError('replay_original_strategy_not_unique')
     source=matches[0]/'strategy.py'
-    cfg=copy.deepcopy(S.load(Path(root)/'items'/rule['item']/'execution/config.json'))
+    cfg=copy.deepcopy(S.load(recovery_from/'backtest.config.json'if recovery_from is not None
+        else Path(root)/'items'/rule['item']/'execution/config.json'))
     cfg.pop('available_capital',None);cfg.pop('futures_funding_rate',None)
-    data=work/'data';user=work/'user_data';results=user/'backtest_results'
+    data=work/'data'
+    reuse_data=recovery_from is not None and (recovery_from/'downloaded_inputs.json').exists()
+    if reuse_data:
+        data=Path(S.load(recovery_from/'backtest.config.json')['datadir'])
+        replay_root=Path(root)/'state/feedback_replays'/_replay_key(reception['payload'])
+        if not data.resolve().is_relative_to(replay_root.resolve()) or data.is_symlink():
+            raise ValueError('replay_frozen_data_path')
+        _replay_input_snapshot(recovery_from,data)
+    user=work/'user_data';results=user/'backtest_results'
     results.mkdir(parents=True,exist_ok=True);data.mkdir(exist_ok=True)
     cfg.update(dry_run=True,dry_run_wallet=500,stake_amount=20,max_open_trades=1,
         fee=float(rule['fee_per_side']),timeframe=rule['timeframe'],datadir=str(data),
@@ -1731,53 +1804,58 @@ def _perform_bar_replay(root, reception, rule, work, python):
     S.exclusive(config,S.canonical(cfg)+b'\n');S.exclusive(download_config,S.canonical(download)+b'\n')
     invocation=I.public_download_argv(python,download_config,data,user,[rule['pair']],rule['timeframe'],
         str(start-rule['warmup_candles']*seconds)+'-'+str(end))
-    previous={k:getattr(core,k,None)for k in('ROOT','PY','INPUT_BINDING')}
-    try:
-        core.ROOT=str(work);core.PY=python;core.INPUT_BINDING={'feedback_key':reception['scope_identity'],
-            'replay_rule_sha256':S.file_hash(_bar_rule_path(root,row['package_sha256']))}
-        # Core reuses a completed exact invocation; uncertain sends are not retried.
-        downloaded=core.run_freqtrade(invocation[1:],'download',str(work))
+    binding={'feedback_key':reception['scope_identity'],
+        'replay_rule_sha256':S.file_hash(_bar_rule_path(root,row['package_sha256']))}
+    def invoke(args, tag):
+        return core.run_freqtrade(args,tag,str(work),execution_context={
+            'root':str(work),'python':python,'input_binding':binding})
+    # Recover backtesting on the already-frozen data, without downloading a
+    # different snapshot. A failed download instead gets a fresh private dir.
+    if reuse_data:
+        data_pins=_replay_input_snapshot(recovery_from,data)
+    else:
+        downloaded=invoke(invocation[1:],'download')
         if downloaded['exit_code']or downloaded['timed_out']or downloaded.get('resource_stop'):
             return {'status':'INCOMPLETE','reason':'PUBLIC_DOWNLOAD_NOT_COMPLETE','original':downloaded}
         funding=list((data/'futures').glob('*-funding_rate.json'))
         if not funding or any(not S.load(p)for p in funding):
             return {'status':'INCOMPLETE','reason':'ORIGINAL_FUNDING_DATA_MISSING'}
         data_pins={str(p.relative_to(data)):{'bytes':p.stat().st_size,'sha256':S.file_hash(p)}for p in data.rglob('*.json')}
-        S.exclusive(work/'downloaded_inputs.json',S.canonical(data_pins)+b'\n')
-        core.INPUT_BINDING['data_files']=data_pins
-        args=['-m','freqtrade','backtesting','--config',str(config),'--datadir',str(data),
-            '--data-format-ohlcv','json','--userdir',str(user),'--strategy-path',str(matches[0]),
-            '--strategy',rule['strategy_class'],'--timeframe',rule['timeframe'],
-            '--timerange',str(start)+'-'+str(end),'--cache','none','--export','trades',
-            '--backtest-directory',str(results)]
-        replay=core.run_freqtrade(args,'replay',str(work))
-        if replay['exit_code']or replay['timed_out']or replay.get('resource_stop'):
-            return {'status':'INCOMPLETE','reason':'BACKTEST_REPLAY_NOT_COMPLETE','original':replay}
-        archives=[a for a in replay['artifacts']if a['path'].endswith('.zip')]
-        if len(archives)!=1:raise ValueError('replay_original_archive')
-        with zipfile.ZipFile(archives[0]['path'])as z:
-            documents={n:json.loads(z.read(n))for n in z.namelist()if n.endswith('.json')}
-            reports=[v for v in documents.values()if isinstance(v,dict)and isinstance(v.get('strategy'),dict)]
-            if len(reports)!=1:raise ValueError('replay_original_report')
-            report=reports[0];trades=report['strategy'][rule['strategy_class']]['trades']
-        result=compare_bar_replay(rule,execution,trades)
-        result.update(original_replay=replay,parent_feedback_id=row['event_id'])
-        if result['status']=='MISMATCH'and not replay_sample_counts(root,row['package_sha256'])['paused']:
-            # One real diagnostic successor, retaining its exact Core receipt.
-            diagnostic=['-m','freqtrade','recursive-analysis','--config',str(config),
-                '--datadir',str(data),'--data-format-ohlcv','json','--userdir',str(user),
-                '--strategy-path',str(matches[0]),'--strategy',rule['strategy_class'],
-                '--timeframe',rule['timeframe'],'--timerange',str(start)+'-'+str(end)]
-            try:result['diagnostic_child']=core.run_freqtrade(diagnostic,'diagnostic',str(work))
-            except (ValueError,RuntimeError,OSError,BlockingIOError)as exc:
-                result['diagnostic_child']={'state':'INCOMPLETE','error_type':type(exc).__name__}
-            result['diagnostic_parent_feedback_id']=row['event_id']
-        return result
-    finally:
-        for k,v in previous.items():setattr(core,k,v)
+    S.exclusive(work/'downloaded_inputs.json',S.canonical(data_pins)+b'\n')
+    binding['data_files']=data_pins
+    args=['-m','freqtrade','backtesting','--config',str(config),'--datadir',str(data),
+        '--data-format-ohlcv','json','--userdir',str(user),'--strategy-path',str(matches[0]),
+        '--strategy',rule['strategy_class'],'--timeframe',rule['timeframe'],
+        '--timerange',str(start)+'-'+str(end),'--cache','none','--export','trades',
+        '--backtest-directory',str(results)]
+    replay=invoke(args,'replay')
+    if replay['exit_code']or replay['timed_out']or replay.get('resource_stop'):
+        return {'status':'INCOMPLETE','reason':'BACKTEST_REPLAY_NOT_COMPLETE','original':replay}
+    archives=[a for a in replay['artifacts']if a['path'].endswith('.zip')]
+    if len(archives)!=1:raise ValueError('replay_original_archive')
+    with zipfile.ZipFile(archives[0]['path'])as z:
+        documents={n:json.loads(z.read(n))for n in z.namelist()if n.endswith('.json')}
+        reports=[v for v in documents.values()if isinstance(v,dict)and isinstance(v.get('strategy'),dict)]
+        if len(reports)!=1:raise ValueError('replay_original_report')
+        report=reports[0];trades=report['strategy'][rule['strategy_class']]['trades']
+    _replay_input_snapshot(work,data)
+    result=compare_bar_replay(rule,execution,trades)
+    result.update(original_replay=replay,parent_feedback_id=row['event_id'])
+    if result['status']=='MISMATCH'and not replay_sample_counts(root,row['package_sha256'])['paused']:
+        # One real diagnostic successor, retaining its exact Core receipt.
+        diagnostic=['-m','freqtrade','recursive-analysis','--config',str(config),
+            '--datadir',str(data),'--data-format-ohlcv','json','--userdir',str(user),
+            '--strategy-path',str(matches[0]),'--strategy',rule['strategy_class'],
+            '--timeframe',rule['timeframe'],'--timerange',str(start)+'-'+str(end)]
+        try:result['diagnostic_child']=invoke(diagnostic,'diagnostic')
+        except (ValueError,RuntimeError,OSError,BlockingIOError)as exc:
+            result['diagnostic_child']={'state':'INCOMPLETE','error_type':type(exc).__name__}
+        result['diagnostic_parent_feedback_id']=row['event_id']
+    return result
 
 
-def advance_bar_replay(root, *, python, run=None):
+
+def advance_bar_replay(root, *, python, run=None, clock=None):
     """The existing single loop's child slot, after reception/ACK durability."""
     state=S.load(Path(root)/'state/feedback_consumed.json',{})
     for key,reception in state.get('receptions',{}).items():
@@ -1786,7 +1864,6 @@ def advance_bar_replay(root, *, python, run=None):
         payload=reception['payload'];rule=_bar_replay_rule(root,payload['event']['package_sha256'])
         if rule is None:continue
         work=Path(root)/'state/feedback_replays'/_replay_key(payload);work.mkdir(parents=True,exist_ok=True)
-        if (work/'decision.json').exists():continue
         intent={'feedback_key':key,'scope_identity':reception['scope_identity'],
             'event_id':payload['event']['event_id'],'run_id':payload['event']['run_id'],
             'package_sha256':payload['event']['package_sha256'],'transport_sequence':reception['transport_sequence'],
@@ -1797,12 +1874,41 @@ def advance_bar_replay(root, *, python, run=None):
         S.exclusive(work/'intent.json',S.canonical(intent)+b'\n')
         try:
             with S.lock(Path(root)/'state/.core-research.lock',wait=False):
-                result=(run or _perform_bar_replay)(root,reception,rule,work,python)
+                # Recheck under the existing child-slot lock, including a
+                # decision whose publication succeeded before a lost ACK.
+                prior_path,prior=_replay_decision(work)
+                attempt=work;recovery_from=None
+                if prior:
+                    number=0 if prior_path.parent==work else int(prior_path.parent.name)
+                    if prior.get('status')!='INCOMPLETE' or number>=2:continue
+                    def epoch(value):return datetime.fromisoformat(value.replace('Z','+00:00')).timestamp()
+                    now=datetime.now(timezone.utc).timestamp()if clock is None else clock
+                    first=S.load(work/'decision.json')
+                    deadline=epoch(first['completed_at'])+6*3600
+                    retry_after=epoch(prior['completed_at'])+(60,300)[number]
+                    if now<retry_after or now>=deadline:continue  # Yield to other legitimate research.
+                    evidence=_replay_transient_failure(prior_path.parent,prior)
+                    if evidence is None:continue
+                    attempt=work/'retries'/str(number+1)
+                    retry_intent={'attempt':number+1,'parent_intent_sha256':S.file_hash(work/'intent.json'),
+                        'previous_decision_sha256':S.file_hash(prior_path),'transient_failure':evidence,
+                        'retry_after':retry_after,'deadline':deadline}
+                    S.exclusive(attempt/'intent.json',S.canonical(retry_intent)+b'\n')
+                    recovery_from=prior_path.parent
+                try:
+                    result=(run(root,reception,rule,attempt,python)if run is not None else
+                        _perform_bar_replay(root,reception,rule,attempt,python,recovery_from=recovery_from))
+                except BlockingIOError:raise
+                except (ValueError,RuntimeError,OSError,KeyError)as exc:
+                    result={'status':'INCOMPLETE','reason':'REPLAY_NOT_COMPLETE','error_type':type(exc).__name__}
+                if result.get('status')=='WAIT_CLOSED_CANDLE':continue
+                stamp=S.now()if clock is None else datetime.fromtimestamp(clock,timezone.utc).isoformat()
+                S.exclusive(attempt/'decision.json',S.canonical(dict(intent,**result,completed_at=stamp))+b'\n')
         except BlockingIOError:return 'WAIT_FEEDBACK_REPLAY_CHILD'
-        except (ValueError,RuntimeError,OSError,KeyError)as exc:
-            result={'status':'INCOMPLETE','reason':'REPLAY_NOT_COMPLETE','error_type':type(exc).__name__}
-        if result.get('status')=='WAIT_CLOSED_CANDLE':continue
-        S.exclusive(work/'decision.json',S.canonical(dict(intent,**result,completed_at=S.now()))+b'\n')
+        except (ValueError,KeyError)as exc:
+            S.observe(root,feedback_replay={'event_id':intent['event_id'],'status':'QUARANTINED',
+                'error_type':type(exc).__name__,'reason':str(exc),'G2_improvement':False})
+            continue
         S.observe(root,feedback_replay={'event_id':intent['event_id'],'status':result['status'],
             'diagnostic':'EXECUTED'if result.get('diagnostic_child',{}).get('exit_code')==0 else'NOT_EXECUTED',
             'counts_as_OOS':False,'G2_improvement':False,'sample':replay_sample_counts(root,intent['package_sha256'])})
