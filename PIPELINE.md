@@ -2,10 +2,10 @@
 
 1. 假说与数据：Mini研究工蜂一号以行情、假说和已试集冻结小批；`candidate_generation`。
 2. 实验与评价：Mini按冻结评价与成本实验，保留失败和缺数；`cost_verdict`。
-3. 发布/Hub执行对账：Mini签名、Main固定发布；Hub验签收件、独立行情、执行风控并对账；`package_signing`、`hub_intake`、`strategy_simulation`、`reconciliation_feedback`。
+3. 发布/Hub执行对账：Mini程序签包；Main工程固定发布；Hub验签收件、独立行情、执行风控对账；`package_signing`、`hub_intake`、`strategy_simulation`、`reconciliation_feedback`。
 4. 反馈再决策：Mini持久处置反馈、ACK后决定后继或NO_CHANGE；`reconciliation_feedback`回到`candidate_generation`。
 
-[管理职责](ROLES_SCOREBOARD.md)；Hermes唯一巡查。以下旧键、视图及楼层字段供status_v1解析，不作验收或业务通过证据。
+[管理职责](ROLES_SCOREBOARD.md)；Hermes唯一巡查。以下兼容字段供status_v1解析，不作验收或业务通过证据。
 
 <!-- 解析兼容。
 ## 生产
