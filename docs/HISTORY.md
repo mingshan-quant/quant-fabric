@@ -20,9 +20,9 @@ Worker207—214及Root101/RUN73/RUN102、k/m/daemon、Native12的旧源重建和
 
 ## R53入口收口前像
 
-[9a8a0d9e入口与规则原字节](archive/entry-pre-r53-9a8a0d9e/AGENTS.md)及[原切换索引](archive/entry-pre-r53-9a8a0d9e/docs/ENTRY_SOURCE_INDEX.json)仅作历史；不再作为AI续接首步，不改旧失败和采用事实。
+[旧入口与规则原字节](https://github.com/aba415319ming/quant-fabric/blob/a5a8332e6f1e581c5822b92b2c5aa7f21b238e3c/docs/archive/entry-pre-r53-9a8a0d9e/AGENTS.md)及[原切换索引](https://github.com/aba415319ming/quant-fabric/blob/a5a8332e6f1e581c5822b92b2c5aa7f21b238e3c/docs/archive/entry-pre-r53-9a8a0d9e/docs/ENTRY_SOURCE_INDEX.json)只从Git历史恢复；main不再保存副本，不改旧失败和采用事实。
 
-[R53 SOP实质差异](sop/R53_MERGE_DIFF.md)列Drive原件与Git原件的合并依据；原切换流程已退役，不能作为当前入口前置。
+[R53 SOP实质差异](https://github.com/aba415319ming/quant-fabric/blob/a5a8332e6f1e581c5822b92b2c5aa7f21b238e3c/docs/sop/R53_MERGE_DIFF.md)仅保历史合并依据；旧切换证明和规则副本已退出main，不能作为当前入口前置。
 
 ## R55旧权威证明退役
 
