@@ -81,27 +81,32 @@ def service_status(name: str) -> str:
 
 
 def hermes_runtime_version() -> str:
-    """Read the active symlink's runtime identity instead of a stale snapshot."""
-    entry = ROOT / "06_services" / "hermes" / "hermes-agent" / "venv" / "bin" / "hermes"
-    if not entry.exists():
+    """Read the running gateway's version, bound to its kernel process birth."""
+    try:
+        state = read_json(ROOT / "09_configs" / "hermes" / "gateway_state.json")
+    except UnicodeError:
         return "UNKNOWN"
-    env = os.environ.copy()
-    env["HERMES_HOME"] = str(ROOT / "09_configs" / "hermes")
+    pid, started, version = (state.get(k) for k in ("pid", "start_time", "code_version"))
+    if (type(pid) is not int or pid <= 0 or type(started) is not int or started <= 0
+            or state.get("gateway_state") != "running" or not isinstance(version, str)
+            or re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?", version) is None):
+        return "UNKNOWN"
     try:
         result = subprocess.run(
-            [str(entry), "--version"],
+            ["systemctl", "show", "hermes-gateway-cloud-hub.service", "--property=MainPID", "--value"],
             check=False,
             capture_output=True,
             text=True,
-            timeout=10,
-            env=env,
+            timeout=5,
         )
-    except (OSError, subprocess.SubprocessError):
+        if result.returncode != 0 or result.stdout.strip() != str(pid):
+            return "UNKNOWN"
+        fields = (Path("/proc") / str(pid) / "stat").read_text().rsplit(") ", 1)[1].split()
+        if int(fields[19]) != started:
+            return "UNKNOWN"
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
         return "UNKNOWN"
-    for line in result.stdout.splitlines():
-        if line.strip().startswith("Hermes Agent "):
-            return line.strip().removeprefix("Hermes Agent ").split()[0]
-    return "UNKNOWN"
+    return version
 
 
 def fmt(value: Any, digits: int = 4) -> str:
