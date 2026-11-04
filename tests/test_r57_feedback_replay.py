@@ -523,4 +523,30 @@ else:
         self.assertIsNone(F.advance_bar_replay(self.root,python='inert',
             run=lambda *a:self.fail('changed evidence'),clock=now+61))
 
+    def test_corrupt_sibling_sample_preserves_advance_progress_and_mismatch(self):
+        self.prepare();bad=self.root/'state/feedback_replays'/('f'*64)
+        S.exclusive(bad/'intent.json',S.canonical({'feedback_key':'original'})+b'\n')
+        S.exclusive(bad/'decision.json',S.canonical({'feedback_key':'changed','status':'MATCH'})+b'\n')
+        self.assertEqual(F.advance_bar_replay(self.root,python='inert',
+            run=lambda *a:{'status':'MISMATCH'},clock=1793808000),'PROGRESS')
+        own=[w for w in F._replay_directories(self.root)if w!=bad][0]
+        self.assertEqual(S.load(own/'decision.json')['status'],'MISMATCH')
+        self.assertEqual(S.load(self.root/'state/continuation.json')['feedback_replay']['sample'],
+            {'error':'replay_sample_unreadable','paused':True})
+
+    def test_unreadable_original_page_isolates_one_reception_and_continues(self):
+        rule(self.root);self.receive(2);cursor=F.transport_cursor(self.root);read=F._transport_read;calls=[];observed=[];observe=S.observe
+        def original(*args):
+            calls.append(1)
+            if len(calls)==1:raise FileNotFoundError('controlled missing page')
+            return read(*args)
+        def record(*args,**kw):
+            observed.append(kw.get('feedback_replay',{}));return observe(*args,**kw)
+        with patch.object(F,'_transport_read',side_effect=original),patch.object(S,'observe',side_effect=record):
+            self.assertEqual(F.advance_bar_replay(self.root,python='inert',
+                run=lambda *a:{'status':'MATCH'},clock=1793808000),'PROGRESS')
+        self.assertTrue(any(v.get('status')=='QUARANTINED'and v.get('reason')=='replay_original_page_unreadable'for v in observed))
+        self.assertEqual(F.transport_cursor(self.root),cursor)
+        self.assertEqual(F.replay_sample_counts(self.root,'a'*64),{'completed':1,'matched':1,'paused':False})
+
 if __name__=='__main__':unittest.main()

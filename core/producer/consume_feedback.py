@@ -1991,7 +1991,9 @@ def advance_bar_replay(root, *, python, run=None, clock=None):
             if reception.get('payload_sha256')!=payload_sha256:
                 raise ValueError('replay_reception_payload_changed')
             from feedback_state import _json
-            page=_json(_transport_read(root,reception['source_ref']))
+            try:page=_json(_transport_read(root,reception['source_ref']))
+            except OSError as exc:
+                raise ValueError('replay_original_page_unreadable')from exc
             if not any(e['sequence']==reception['transport_sequence']and e['payload']==payload for e in page['events']):
                 raise ValueError('replay_original_payload_changed')
             now=datetime.now(timezone.utc).timestamp()if clock is None else clock
@@ -2023,8 +2025,10 @@ def advance_bar_replay(root, *, python, run=None, clock=None):
             S.observe(root,feedback_replay={'event_id':intent['event_id'],'status':'QUARANTINED',
                 'error_type':type(exc).__name__,'reason':str(exc),'G2_improvement':False})
             continue
+        try:sample=replay_sample_counts(root,intent['package_sha256'])
+        except ValueError:sample={'error':'replay_sample_unreadable','paused':True}
         S.observe(root,feedback_replay={'event_id':intent['event_id'],'status':result['status'],
             'diagnostic':'EXECUTED'if result.get('diagnostic_child',{}).get('exit_code')==0 else'NOT_EXECUTED',
-            'counts_as_OOS':False,'G2_improvement':False,'sample':replay_sample_counts(root,intent['package_sha256'])})
+            'counts_as_OOS':False,'G2_improvement':False,'sample':sample})
         return 'PROGRESS'
     return None
