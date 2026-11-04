@@ -1700,9 +1700,11 @@ def _replay_input_snapshot(work, data):
     return pins
 
 
-def _replay_attempt_plan(work, now, python=None):
+def _replay_attempt_plan(work, now, python=None, *, payload_sha256=None):
     """A terminal/backoff/expired replay must not contend for the child slot."""
     prior_path,prior=_replay_decision(work)
+    if prior.get('payload_sha256')not in(None,payload_sha256)and payload_sha256 is not None:
+        raise ValueError('replay_recovery_payload_changed')
     if not prior:return {'work':work,'recovery_from':None,'intent':None}
     number=0 if prior_path.parent==work else int(prior_path.parent.name)
     if prior.get('status')!='INCOMPLETE' or number>=2:return None
@@ -1951,7 +1953,9 @@ def _perform_bar_replay(root, reception, rule, work, python, *, recovery_from=No
     _replay_input_snapshot(work,data)
     result=compare_bar_replay(rule,execution,trades)
     result.update(original_replay=replay,parent_feedback_id=row['event_id'])
-    if result['status']=='MISMATCH'and not replay_sample_counts(root,row['package_sha256'])['paused']:
+    try:paused=replay_sample_counts(root,row['package_sha256'])['paused']
+    except ValueError:paused=True  # Preserve the real comparison when another directory is corrupt.
+    if result['status']=='MISMATCH'and not paused:
         # One real diagnostic successor, retaining its exact Core receipt.
         diagnostic=['-m','freqtrade','recursive-analysis','--config',str(config),
             '--datadir',str(data),'--data-format-ohlcv','json','--userdir',str(user),
@@ -1983,13 +1987,20 @@ def advance_bar_replay(root, *, python, run=None, clock=None):
         if prior_intent and prior_intent!=intent:continue  # Same trade's detail event never derives twice.
         S.exclusive(work/'intent.json',S.canonical(intent)+b'\n')
         try:
+            payload_sha256=S.digest(payload)
+            if reception.get('payload_sha256')!=payload_sha256:
+                raise ValueError('replay_reception_payload_changed')
+            from feedback_state import _json
+            page=_json(_transport_read(root,reception['source_ref']))
+            if not any(e['sequence']==reception['transport_sequence']and e['payload']==payload for e in page['events']):
+                raise ValueError('replay_original_payload_changed')
             now=datetime.now(timezone.utc).timestamp()if clock is None else clock
-            if _replay_attempt_plan(work,now,python)is None:continue
+            if _replay_attempt_plan(work,now,python,payload_sha256=payload_sha256)is None:continue
             with S.lock(Path(root)/'state/.core-research.lock',wait=False):
                 # Recheck under the existing child-slot lock, including a
                 # decision whose publication succeeded before a lost ACK.
                 now=datetime.now(timezone.utc).timestamp()if clock is None else clock
-                plan=_replay_attempt_plan(work,now,python)
+                plan=_replay_attempt_plan(work,now,python,payload_sha256=payload_sha256)
                 if plan is None:continue
                 attempt=plan['work'];recovery_from=plan['recovery_from']
                 if plan['intent']is not None:

@@ -173,6 +173,10 @@ class Replay(unittest.TestCase):
         self.assertEqual(S.load(retry/'downloaded_inputs.json'),S.load(work/'downloaded_inputs.json'))
         self.assertEqual(S.load(retry/'backtest.config.json')['datadir'],str(work/'data'))
         self.assertIn('replay_rule_sha256',core.INPUT_BINDING)
+        mismatch=work/'retries/2';mismatch.mkdir(parents=True)
+        with patch.dict(sys.modules,{'freqtrade':types.SimpleNamespace(__version__=r['engine'])}),patch.object(F,'_replay_runner',return_value=core),patch.dict(os.environ,{'QF_NATIVE_ENGINE_IMAGE':r['engine_image']}),patch.object(F,'compare_bar_replay',return_value={'status':'MISMATCH','reason':'CONTROLLED_REAL_COMPARISON'}),patch.object(F,'replay_sample_counts',side_effect=ValueError('different directory corrupt')):
+            comparison=F._perform_bar_replay(self.root,reception,r,mismatch,'inert-python',recovery_from=work)
+        self.assertEqual(comparison['status'],'MISMATCH');self.assertNotIn('diagnostic_child',comparison)
 
 
     def test_changed_rule_cannot_authorize_a_saved_parent(self):
@@ -360,7 +364,7 @@ class Recovery(unittest.TestCase):
 
 
     def test_real_perform_path_recovers_download_and_backtest_with_original_core(self):
-        for failing_stage in ('download','replay'):
+        for failing_stage in ('download','replay','download_rc0_network','download_rc0_empty','download_rc0_truncated'):
             with self.subTest(failing_stage=failing_stage),tempfile.TemporaryDirectory()as tmp:
                 root=Path(tmp);r=rule(root);key=Ed25519PrivateKey.generate()
                 import types,os
@@ -379,12 +383,16 @@ from pathlib import Path
 phase,counter_dir,fail,data,left,right,directory,strategy,trade=sys.argv[1:]
 count=Path(counter_dir)/(phase+'.count')
 number=int(count.read_text())+1 if count.exists()else 1;count.write_text(str(number))
+if phase=='download' and number==1 and fail in ('download_rc0_network','download_rc0_empty'):
+ if fail=='download_rc0_network':print('RateLimitExceeded: HTTP 429 controlled incomplete download',file=sys.stderr)
+ sys.exit(0)
 if phase==fail and number==1:
  print('NetworkError: controlled stage transport failure',file=sys.stderr);sys.exit(1)
 if phase=='download':
  for kind in ('futures','mark','funding_rate'):
   step=8*3600000 if kind=='funding_rate'else 3600000
   rows=[[ts,0]if kind=='funding_rate'else[ts,100,101,99,100,1]for ts in range(math.ceil(int(left)*1000/step)*step,int(right)*1000,step)]
+  if fail=='download_rc0_truncated' and number==1 and rows:rows.pop(len(rows)//2)
   p=Path(data)/('futures/BTC_USDT_USDT-1h-'+kind+'.json');p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(rows))
 else:
  p=Path(directory)/'controlled.zip';p.parent.mkdir(parents=True,exist_ok=True)
@@ -408,11 +416,19 @@ else:
                     self.assertEqual(F.advance_bar_replay(root,python=sys.executable,clock=1793808000),'PROGRESS')
                     work=next((root/'state/feedback_replays').iterdir());old=(work/'decision.json').read_bytes()
                     self.assertEqual(S.load(work/'decision.json')['status'],'INCOMPLETE')
+                    if failing_stage in ('download_rc0_empty','download_rc0_truncated'):
+                        self.assertIsNone(F.advance_bar_replay(root,python=sys.executable,clock=1793808061))
+                        self.assertEqual(F.replay_sample_counts(root,'a'*64),{'completed':0,'matched':0,'paused':False})
+                        self.assertEqual((work/'decision.json').read_bytes(),old)
+                        self.assertFalse(F.native_followup_requests(root));continue
+                    if failing_stage=='download_rc0_network':
+                        self.assertEqual(S.load(work/'decision.json')['original']['exit_code'],0)
+                        self.assertTrue(S.load(work/'decision.json')['download_coverage_incomplete'])
                     self.assertEqual(F.advance_bar_replay(root,python=sys.executable,clock=1793808061),'PROGRESS')
                     self.assertEqual(F._replay_decision(work)[1]['status'],'MATCH')
                 self.assertEqual((work/'decision.json').read_bytes(),old)
-                self.assertEqual((root/'download.count').read_text(),'2'if failing_stage=='download'else'1')
-                self.assertEqual((root/'replay.count').read_text(),'1'if failing_stage=='download'else'2')
+                self.assertEqual((root/'download.count').read_text(),'2'if failing_stage in ('download','download_rc0_network')else'1')
+                self.assertEqual((root/'replay.count').read_text(),'1'if failing_stage in ('download','download_rc0_network')else'2')
                 self.assertEqual(len(F.native_followup_requests(root)),1)
                 self.assertEqual(F.transport_cursor(root)['remote_ack_cursor'],hub.events[-1]['sequence'])
 
@@ -436,6 +452,68 @@ else:
         self.assertEqual(profile['training_interval'],'20240115-20260228')
         self.assertEqual(profile['reserved_intervals'],['20260301-20260731'])
         self.assertEqual(profile['fee_per_side'],.0005)
+
+
+    def test_corrupted_payload_cannot_authorize_recovery(self):
+        self.prepare();now=1793808000
+        F.advance_bar_replay(self.root,python=sys.executable,run=self.run_stage(),clock=now)
+        real=S.load;calls=[]
+        def changed(path,default=None):
+            value=real(path,default)
+            if Path(path).name=='feedback_consumed.json':
+                next(iter(value['receptions'].values()))['payload']['round_execution']['net_profit']='9'
+            return value
+        with patch.object(S,'load',side_effect=changed):
+            self.assertIsNone(F.advance_bar_replay(self.root,python=sys.executable,
+                run=lambda *a:calls.append(1)or{'status':'MATCH'},clock=now+61))
+        self.assertEqual(calls,[])
+        self.assertEqual(F.replay_sample_counts(self.root,'a'*64),{'completed':0,'matched':0,'paused':False})
+
+    def test_old_no_invocation_receipt_requires_exact_reconstructed_binding(self):
+        self.prepare();now=1793808000
+        work=self.root/'state/feedback_replays'/F._replay_key(events(1)[0]['payload'])
+        def legacy(root,reception,r,work,python):
+            # An old Core invocation has precisely these two parent fields.
+            core=F._replay_runner();core.ROOT=str(work);core.PY=sys.executable
+            core.INPUT_BINDING={'feedback_key':reception['scope_identity'],'replay_rule_sha256':S.file_hash(F._bar_rule_path(root,'a'*64))}
+            core.HISTORICAL_JOB=None;(work/'user_data/backtest_results').mkdir(parents=True,exist_ok=True)
+            script=root/'legacy_exit.py';script.write_text("import sys\nprint('NetworkError: controlled legacy failure',file=sys.stderr)\nsys.exit(1)\n")
+            result=core.run_freqtrade([str(script)],'download',str(work))
+            return {'status':'INCOMPLETE','reason':'PUBLIC_DOWNLOAD_NOT_COMPLETE','original':result}
+        F.advance_bar_replay(self.root,python=sys.executable,run=legacy,clock=now)
+        decision=S.load(work/'decision.json')
+        self.assertFalse((work/'download.invocation.json').exists())
+        self.assertIsNotNone(F._replay_transient_failure(work,decision,sys.executable))
+        self.assertIsNone(F._replay_transient_failure(work,decision,'different-python'))
+        changed=dict(decision,scope_identity=['unrelated'])
+        self.assertIsNone(F._replay_transient_failure(work,changed,sys.executable))
+
+
+    def test_coordinate_only_input_update_reuses_exact_verified_bytes(self):
+        import input_versions as I
+        current=json.loads((ROOT/'producer/research_profiles/development_feedback_v1.json').read_text())
+        old=copy.deepcopy(current);old['coordinates'].remove(['breakout','BO1',31,10,'0.020','-0.035'])
+        source=self.root/'prior';(source/'futures').mkdir(parents=True)
+        names=('ETH_USDT_USDT-1h-futures.json','ETH_USDT_USDT-1h-mark.json','ETH_USDT_USDT-1h-funding_rate.json')
+        pins={}
+        for name in names:
+            raw=b'[[1790000000000,0]]\n';(source/'futures'/name).write_bytes(raw)
+            pins[name]={'bytes':len(raw),'sha256':S.digest(raw)}
+        plan={'identity':{'research_configuration':{'value':current,'sha256':'a'*64},
+            'previous_input_version':'b'*64},'execution_id':'c'*64+'-0001'}
+        prior={'manifest':{'identity':{'research_configuration':{'value':old,'sha256':'d'*64},'files':pins}},
+            'config_path':source/'config.json'}
+        with patch.object(I,'native_plan',return_value=True),patch.object(I,'input_names',return_value=names),patch.object(I,'resolve',return_value=prior):
+            result=I.seed_stage(self.root,plan)
+            self.assertEqual(result['state'],'REUSED_VERIFIED_COORDINATE_ONLY_NATIVE_SNAPSHOT')
+            self.assertEqual(result['phases'],[])
+            for name in names:self.assertEqual((I.stage_path(self.root,plan)/'futures'/name).read_bytes(),(source/'futures'/name).read_bytes())
+            changed=copy.deepcopy(plan);changed['identity']['research_configuration']['value']['training_interval']='20230101-20240101'
+            self.assertEqual(I.seed_stage(self.root,changed)['phases'],['append'])
+            changed=copy.deepcopy(plan);changed['identity']['research_configuration']['value']['fee_per_side']=.001
+            self.assertEqual(I.seed_stage(self.root,changed)['phases'],['append'])
+            (source/'futures'/names[0]).write_text('altered')
+            with self.assertRaisesRegex(ValueError,'input_data_changed'):I.seed_stage(self.root,plan)
 
     def test_changed_original_log_cannot_authorize_retry(self):
         self.prepare();now=1793808000

@@ -633,6 +633,27 @@ def publish(root, plan, receipt):
 
 def seed_stage(root, plan):
     if native_plan(plan):
+        # Adding a prospective coordinate does not create new market data.
+        # Reuse only the exact already-verified closed snapshot; changed
+        # windows, warmup, fees, pairs or evaluation keep the normal downloader.
+        current=plan['identity'].get('research_configuration')
+        previous=plan['identity'].get('previous_input_version')
+        if current is not None and previous is not None:
+            prior=resolve(root,{'input_version':previous})
+            original=prior['manifest']['identity'].get('research_configuration')
+            if (original is not None and current!=original
+                    and {k:v for k,v in current['value'].items()if k!='coordinates'}
+                        =={k:v for k,v in original['value'].items()if k!='coordinates'}):
+                source=prior['config_path'].parent/'futures';stage=stage_path(root,plan)
+                files={}
+                for name in input_names(plan):
+                    p=source/name;pin=prior['manifest']['identity']['files'][name]
+                    if p.stat().st_size!=pin['bytes']or S.file_hash(p)!=pin['sha256']:
+                        raise ValueError('input_data_changed')
+                    S.exclusive(stage/'futures'/name,p.read_bytes())
+                    files[name]=dict(pin)
+                return {'state':'REUSED_VERIFIED_COORDINATE_ONLY_NATIVE_SNAPSHOT',
+                    'source_input_version':previous,'phases':[],'files':files}
         # The native branch has an explicit fixed download, not the old
         # Windows source/seed contract. No missing candle is fabricated.
         return {"state": "NATIVE_FIXED_CLOSED_WINDOW", "phases": ["append"], "files": {}}
