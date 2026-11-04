@@ -5,7 +5,7 @@ The original scheduler may wake/recover this script; it does not create batches.
 --resident also remains present during resource/exhaustion waits. No new scheduler.
 """
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import os
 from pathlib import Path
 import subprocess
@@ -16,6 +16,30 @@ import supply_core as S
 
 ROOT = Path(os.getenv("QF_THIN_ROOT", str(Path(__file__).resolve().parents[1])))
 PY = os.getenv("QF_THIN_PYTHON", sys.executable)
+
+
+@contextmanager
+def snapshot_writes(root):
+    """Research and transport share a fence; the existing backup takes it alone."""
+    import fcntl
+    import stat
+    with ExitStack() as files:
+        descriptors = []
+        for name in (".core-snapshot-gate.lock", ".core-snapshot.lock"):
+            path = Path(root)/"state"/name
+            fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+            files.callback(os.close, fd)
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_uid != os.getuid():
+                raise OSError("snapshot_fence_owner_or_type")
+            fcntl.flock(fd, fcntl.LOCK_SH)
+            if (st.st_dev, st.st_ino) != (path.stat().st_dev, path.stat().st_ino):
+                raise OSError("snapshot_fence_changed")
+            descriptors.append(fd)
+        # A waiting backup owns the gate while current write cycles finish;
+        # the next research/transport cycle then waits without changing control.
+        fcntl.flock(descriptors[0], fcntl.LOCK_UN)
+        yield
 
 
 def guardrails(root):
@@ -42,7 +66,8 @@ class SideWork:
 
     def tick(self):
         if self.native:
-            return native_sidework(self.root,self.signer,self.opener)
+            with snapshot_writes(self.root):
+                return native_sidework(self.root,self.signer,self.opener)
         from refresh_hub_status import refresh
         from consume_feedback import consume
         from pack_new import upload_once
@@ -795,20 +820,23 @@ def native_resident(root, *, signer, opener, python=PY, stop=None):
     if not R.native_mode() or signer is None or opener is None:
         raise ValueError("native_explicit_TEST_node_entry_required")
     with S.lock(root/"state/.core-loop.lock",wait=False):
-        R.bootstrap_native(root)
+        with snapshot_writes(root):
+            R.bootstrap_native(root)
         worker=SideWork(root,signer=signer,opener=opener,native=True);worker.start()
         try:
             while not stop.is_set():
-                try:
-                    result=native_iteration(root,python=python)
-                except (BlockingIOError,ValueError,OSError) as exc:
-                    result="WAIT_NATIVE_REPAIR"
-                    S.observe(root,action=result,native_error=type(exc).__name__,native_reason=str(exc)[:256])
-                if result=="PROGRESS":
-                    S.observe(root,action=result,native_error=None,native_reason=None,
-                              checked_at=S.now(),next_check_seconds=0)
+                with snapshot_writes(root):
+                    try:
+                        result=native_iteration(root,python=python)
+                    except (BlockingIOError,ValueError,OSError) as exc:
+                        result="WAIT_NATIVE_REPAIR"
+                        S.observe(root,action=result,native_error=type(exc).__name__,native_reason=str(exc)[:256])
+                    if result=="PROGRESS":
+                        S.observe(root,action=result,native_error=None,native_reason=None,
+                                  checked_at=S.now(),next_check_seconds=0)
+                    else:
+                        S.observe(root,action=result,next_check_seconds=30,checked_at=S.now())
                 if result!="PROGRESS":
-                    S.observe(root,action=result,next_check_seconds=30,checked_at=S.now())
                     stop.wait(30)
         finally:
             worker.close()

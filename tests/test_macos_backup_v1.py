@@ -2,6 +2,7 @@
 from pathlib import Path
 import contextlib, copy, gzip, importlib.util, io, json, os, plistlib, stat
 import subprocess, sys, tarfile, tempfile, unittest, zlib
+import threading
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -10,12 +11,14 @@ sys.path[:0]=[str(REPO),str(REPO/"core/producer"),str(REPO/"producer"),str(REPO/
 from producer import macos_backup_v1 as B
 import supply_core as S
 import consume_feedback as F
+import loop as L
 from producer import closed_jobs_v1 as J
 from test_r41_closed_jobs_v1 import job,proof,Files
 
 def data_fixture(root,count=3,sharded=False,pending=False):
  runtime=root/"runtime"
  for n in B.RW:(runtime/n).mkdir(parents=True,exist_ok=True)
+ with L.snapshot_writes(runtime):pass
  jobs=[job(i)for i in range(1,count+1)]
  state={"supply":{"version":S.VERSION,"jobs":jobs,"last_batch":"B1"},"unknown_root":{"preserve":True}}
  files=Files(runtime);files.atomic(runtime/"state/continuation.json",state)
@@ -99,8 +102,8 @@ class FakeDocker:
    if self.fail==purpose+"-large":return result(2,err=b"x"*70000)
    if self.fail==purpose:return result(2,err=b"known-failure")
    if purpose=="capture":
-    with patch.object(B,"core_modules",return_value=(S,F)):B.quiescent(self.data/"runtime")
-    B.capture_tree(self.data,kw["stdout"]);return result()
+    with patch.object(B,"core_modules",return_value=(S,F)):B.capture_consistent(self.data,kw["stdout"])
+    return result()
    if purpose=="init":return result()
    if purpose=="restore":
     t=tempfile.TemporaryDirectory();self.temp.append(t)
@@ -325,12 +328,77 @@ class Backups(unittest.TestCase):
     B.validate_archive(altered(kind))
  def test_capacity_and_low_disk_boundaries(self):
   source=self.root/"src";source.mkdir();data_fixture(source);raw,_=self.archive(source)
-  for field in("file","data","files","archive"):
+  for field in("file","manifest","data","files","archive"):
    limits=dict(B.LIMITS);limits[field]=1
    with self.subTest(field=field),self.assertRaises(B.Refusal):self.archive(source,limits=limits)
   limits=dict(B.LIMITS,gzip=100)
   with self.assertRaisesRegex(B.Refusal,"GZIP_BOUND"):B.validate_archive(raw,limits)
   with self.assertRaisesRegex(B.Refusal,"SPACE"):B.check_space(self.root,SimpleNamespace(f_bavail=1,f_frsize=4096))
+
+ def test_manifest_has_separate_bound_from_each_data_file(self):
+  source=self.root/"src";source.mkdir();runtime,_,_=data_fixture(source)
+  for i in range(150):(runtime/"records"/(str(i)+".json")).write_bytes(b"{}\n")
+  limits=dict(B.LIMITS,file=4096)
+  raw,meta=self.archive(source,limits=limits)
+  self.assertGreater(len(B.wire(meta)),limits["file"])
+  self.assertEqual(B.validate_archive(raw,limits),meta)
+  with self.assertRaisesRegex(B.Refusal,"MANIFEST_TYPE_BOUND"):
+   B.validate_archive(raw,dict(limits,manifest=limits["file"]))
+
+ def test_snapshot_waits_for_both_writers_and_blocks_new_cycle(self):
+  source=self.root/"src";source.mkdir();runtime,_,_=data_fixture(source)
+  entered=threading.Event();release=threading.Event();next_entered=threading.Event();errors=[]
+  def backup():
+   try:
+    with B.snapshot_boundary(runtime,timeout=3):entered.set();release.wait(3)
+   except Exception as e:errors.append(e)
+  def next_writer():
+   with L.snapshot_writes(runtime):next_entered.set()
+  with contextlib.ExitStack()as writers:
+   writers.enter_context(L.snapshot_writes(runtime));writers.enter_context(L.snapshot_writes(runtime))
+   with self.assertRaisesRegex(B.Refusal,"WAIT_BUSY"):
+    with B.snapshot_boundary(runtime,timeout=0):pass
+   t=threading.Thread(target=backup);t.start()
+   # Observe the actual gate rather than infer readiness from a sleep.
+   import fcntl,time
+   gate=(runtime/"state/.core-snapshot-gate.lock").open("rb")
+   try:
+    deadline=time.monotonic()+3
+    while True:
+     try:fcntl.flock(gate,fcntl.LOCK_SH|fcntl.LOCK_NB);fcntl.flock(gate,fcntl.LOCK_UN)
+     except BlockingIOError:break
+     if time.monotonic()>deadline:self.fail("backup did not acquire gate")
+     time.sleep(.01)
+    self.assertFalse(entered.is_set())
+    nxt=threading.Thread(target=next_writer);nxt.start()
+    self.assertFalse(next_entered.is_set())
+   finally:gate.close()
+  try:
+   self.assertTrue(entered.wait(3));self.assertFalse(next_entered.is_set())
+  finally:release.set();t.join(3);nxt.join(3)
+  self.assertFalse(errors);self.assertTrue(next_entered.is_set())
+  with patch.object(B,"core_modules",return_value=(S,F)):
+   out=io.BytesIO();B.capture_consistent(source,out)
+  self.assertEqual(B.validate_archive(out.getvalue())["schema"],B.SCHEMA)
+
+ def test_native_transport_uses_the_same_snapshot_boundary(self):
+  source=self.root/"src";source.mkdir();runtime,_,_=data_fixture(source)
+  def transport(*args):
+   with self.assertRaisesRegex(B.Refusal,"WAIT_BUSY"):
+    with B.snapshot_boundary(runtime,timeout=0):self.fail("writer was not fenced")
+   return "transport"
+  with patch.object(L,"native_sidework",side_effect=transport):
+   self.assertEqual(L.SideWork(runtime,native=True).tick(),"transport")
+
+ def test_legacy_node_without_shared_fence_is_wait_not_false_backup(self):
+  source=self.root/"src";source.mkdir();runtime,_,_=data_fixture(source)
+  (runtime/"state/.core-snapshot-gate.lock").unlink()
+  with self.assertRaisesRegex(B.Refusal,"WAIT_DEPENDENCY"):
+   with B.snapshot_boundary(runtime,timeout=0):self.fail("legacy writer not coordinated")
+
+ def test_journal_reader_streams_beyond_old_per_file_cap(self):
+  p=self.root/"history.jsonl";raw=b"{}\n"*(B.LIMITS["file"]//3+1);p.write_bytes(raw+b"{}")
+  self.assertEqual(B.journal_summary(p),dict(rows=raw.count(b"\n")+1,sha256=B.sha(raw+b"{}")))
  def test_quiescence_uses_actual_core(self):
   source=self.root/"src";source.mkdir();runtime,_,_=data_fixture(source)
   state=S.load(runtime/"state/continuation.json");state["supply"]["jobs"][0]["status"]="RESEARCHING"
@@ -349,6 +417,14 @@ class Backups(unittest.TestCase):
   saved=json.loads((directory/"LAST_FAILURE.json").read_bytes())
   self.assertEqual(saved["alarm_delivery"],"PENDING_DELIVERY")
   self.assertFalse((directory/"LATEST_VERIFIED.json").exists())
+
+ def test_cli_capture_failure_updates_existing_alarm_slot(self):
+  directory=self.root/"backups"
+  with patch.object(B,"once",return_value=dict(state="FAILED",reason="CAPTURE_FAILED")),contextlib.redirect_stdout(io.StringIO()):
+   rc=B.main(["--once","--agent-plist",str(self.root/"unused.plist"),"--backup-dir",str(directory)])
+  self.assertEqual(rc,2)
+  saved=json.loads((directory/"LAST_FAILURE.json").read_bytes())
+  self.assertEqual(saved["reason"],"CAPTURE_FAILED");self.assertEqual(saved["alarm_delivery"],"PENDING_DELIVERY")
 
  def test_post_rename_directory_failure_is_unknown_and_last_good_is_kept(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired()
@@ -386,7 +462,8 @@ class Backups(unittest.TestCase):
   for args,kw in fake.calls:
    if args[3]=="run":
     self.assertIn("--read-only",args);self.assertEqual(args[args.index("--network")+1],"none")
-    self.assertEqual(args[args.index("--cap-drop")+1],"ALL");self.assertLessEqual(kw["timeout"],60)
+    self.assertEqual(args[args.index("--cap-drop")+1],"ALL")
+    self.assertLessEqual(kw["timeout"],480 if any(x in args for x in("qf.backup.purpose=capture","qf.backup.purpose=restore"))else 35)
     mounts=[args[i+1]for i,x in enumerate(args)if x=="--mount"]
     self.assertFalse(any("dst=/backup"in x and not x.endswith(",readonly")for x in mounts))
     self.assertTrue(all("volume-subpath=runtime"in x for x in mounts if "dst=/code"in x))
