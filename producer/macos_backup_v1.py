@@ -3,8 +3,10 @@ from pathlib import Path, PurePosixPath
 import argparse, contextlib, fcntl, gzip, hashlib, inspect, io, json, os
 import plistlib, re, stat, subprocess, sys, tarfile, time, uuid, zlib
 
-# Measured active node: 838MB / 37,278 files; retain one complete current archive.
-LIMITS = dict(file=16000000, data=2000000000, files=75000, gzip=2300000000, archive=1200000000)
+# Measured 2026-11-04: 2.698GB / 116,026 files. One further frozen arm fits
+# below 4GB / 180,000 files; preserve the previous verified archive on failure.
+LIMITS = dict(file=16000000, manifest=64000000, data=4000000000,
+ files=180000, gzip=5000000000, archive=3000000000)
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 MANIFEST = "_QF_BACKUP_MANIFEST.json"
@@ -153,6 +155,9 @@ def verify_source(root,pin,commit,image):
  actual={str(p.relative_to(root))for d in("producer","runner","dashboard")for p in(root/d).rglob("*")
   if p.is_file()or p.is_symlink()}
  need(actual==set(v["files"]),"SOURCE_EXACT_SET")
+ # A retained lock file alone does not prove an older rollback producer uses it.
+ need("producer/loop.py"in v["files"]and b"\ndef snapshot_writes("in
+  read_file(root/"producer/loop.py",262144,False),"SNAPSHOT_PROTOCOL_REQUIRED")
  return dict(source=commit,manifest=pin,members=41)
 
 def file_snapshot(root,limits):
@@ -188,7 +193,8 @@ def capture_tree(root,out,limits=None,before_second=None):
    t=tarfile.TarInfo(n);t.size,t.mode,t.uid,t.gid=len(b),pin["mode"],1000,1000;tf.addfile(t,io.BytesIO(b))
   need({str(p.relative_to(root))for p in root.rglob("*")}==set(ids),"SNAPSHOT_SET_CHANGED")
   need(all(ident((root/n).lstat())==v for n,v in ids.items()),"SNAPSHOT_CHANGED")
-  b=wire(meta);t=tarfile.TarInfo(MANIFEST);t.size,t.mode,t.uid,t.gid=len(b),0o600,1000,1000;tf.addfile(t,io.BytesIO(b))
+  b=wire(meta);need(len(b)<=limits["manifest"],"MANIFEST_BOUND")
+  t=tarfile.TarInfo(MANIFEST);t.size,t.mode,t.uid,t.gid=len(b),0o600,1000,1000;tf.addfile(t,io.BytesIO(b))
  return meta
 
 def pax_path_matches(member):
@@ -212,8 +218,8 @@ def validate_archive(data,limits=None):
  with tarfile.open(fileobj=io.BytesIO(data),mode="r:gz")as tf:
   members=tf.getmembers();names=[safe_name(m.name)for m in members]
   need(len(names)==len(set(names))and names and names[-1]==MANIFEST,"ARCHIVE_EXACT_SET")
-  need(members[-1].isfile()and members[-1].size<=limits["file"],"MANIFEST_TYPE_BOUND")
-  meta=decode(tf.extractfile(MANIFEST).read(limits["file"]+1))
+  need(members[-1].isfile()and members[-1].size<=limits["manifest"],"MANIFEST_TYPE_BOUND")
+  meta=decode(tf.extractfile(MANIFEST).read(limits["manifest"]+1))
   need(meta.get("schema")==SCHEMA and meta.get("data_only")is True and meta.get("private_keys_included")is False
    and type(meta.get("files"))is dict and type(meta.get("directories"))is dict,"MANIFEST_SCHEMA")
   files,dirs=meta["files"],meta["directories"]
@@ -255,6 +261,36 @@ def quiescent(root):
  progress=s.get("native_test",{}).get("bo2_preheat")
  need(progress is None or type(progress)is dict and progress.get("state")not in("DECLARED","UNKNOWN"),"WAIT_BUSY")
 
+@contextlib.contextmanager
+def snapshot_boundary(root,timeout=240):
+ """Only capture at a boundary shared by both existing native write cycles."""
+ with contextlib.ExitStack()as files:
+  deadline=time.monotonic()+timeout
+  for name in(".core-snapshot-gate.lock",".core-snapshot.lock"):
+   path=Path(root)/"state"/name
+   try:fd=os.open(physical(path),os.O_RDONLY|os.O_NOFOLLOW)
+   except FileNotFoundError:raise Refusal("WAIT_DEPENDENCY")from None
+   files.callback(os.close,fd);s=os.fstat(fd)
+   need(stat.S_ISREG(s.st_mode)and s.st_nlink==1 and s.st_uid==os.getuid(),"SNAPSHOT_FENCE_OWNER")
+   while True:
+    try:fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB);break
+    except BlockingIOError:
+     need(time.monotonic()<deadline,"WAIT_BUSY");time.sleep(.1)
+   need((s.st_dev,s.st_ino)==(path.stat().st_dev,path.stat().st_ino),"SNAPSHOT_FENCE_CHANGED")
+  yield
+
+def capture_consistent(root,out):
+ with snapshot_boundary(Path(root)/"runtime"):
+  quiescent(Path(root)/"runtime")
+  return capture_tree(root,out)
+
+def journal_summary(path):
+ h=hashlib.sha256();rows=0;last=b"";size=0
+ with Path(path).open("rb")as f:
+  for block in iter(lambda:f.read(1048576),b""):
+   h.update(block);rows+=block.count(b"\n");size+=len(block);last=block[-1:]
+ return dict(rows=rows+bool(size and last!=b"\n"),sha256=h.hexdigest())
+
 def logical_summary(root,meta,modules=None):
  S,F=core_modules()if modules is None else modules;root=Path(root)
  raw=read_file(root/"state/continuation.json",524288,False);control=decode(raw);s=S.load(root/"state/continuation.json")
@@ -267,12 +303,12 @@ def logical_summary(root,meta,modules=None):
  expected=metadata.get("transport",{}).get("signed_cursor_v1",dict(schema_version=1,actor="research-01",
   handled_cursor=0,fetch_cursor=0,remote_ack_cursor=0,pending_ack=None))
  need(c==expected,"NORMAL_CURSOR_CHANGED")
- journal=read_file(root/"records/qfthin_research.jsonl",LIMITS["file"],False);rows=[]
+ journal=journal_summary(root/"records/qfthin_research.jsonl");rows=[]
  for n in sorted(meta["files"]):
   if n.startswith("runtime/outbox/")and n.endswith(".result-queued"):
    row=decode(read_file(root.parent/n,LIMITS["file"],False));need(type(row)is dict,"RESULT_RECORD")
    rows.append([n,row.get("item"),row.get("result_sha256"),meta["files"][n]["sha256"]])
- return dict(jobs=len(jobs),jobs_sha256=pin,journal_rows=len(journal.splitlines()),journal_sha256=sha(journal),
+ return dict(jobs=len(jobs),jobs_sha256=pin,journal_rows=journal["rows"],journal_sha256=journal["sha256"],
   results=len(rows),results_sha256=sha(wire(rows)),cursor=c)
 
 def restore_tree(data,dest,limits=None,modules=None):
@@ -297,15 +333,16 @@ def restore_tree(data,dest,limits=None,modules=None):
  return dict(state="RESTORE_VERIFIED",files=len(meta["files"]),logical_bytes=meta["logical_bytes"],**proof)
 
 HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,fsync_dir,exclusive,safe_name,
-  verify_source,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,logical_summary,restore_tree)
+  verify_source,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
+  snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree)
 
 def helper_source(action,expected=None):
- text=("from pathlib import Path,PurePosixPath\nimport os,sys,stat,json,re,hashlib,io,tarfile,gzip,zlib\n"
+ text=("from pathlib import Path,PurePosixPath\nimport os,sys,stat,json,re,hashlib,io,tarfile,gzip,zlib,contextlib,fcntl,time\n"
   +"LIMITS="+repr(LIMITS)+"\nMANIFEST="+repr(MANIFEST)+"\nSCHEMA="+repr(SCHEMA)
   +"\nENGINE_DIGEST="+repr(ENGINE_DIGEST)+"\n"
   +"\n\n".join(inspect.getsource(f)for f in HELPER_FUNCTIONS))
  if action=="source":tail="print(json.dumps(verify_source(Path('/qf/runtime'),*%r)))"%(expected,)
- elif action=="capture":tail="quiescent(Path('/backup/runtime'));capture_tree(Path('/backup'),sys.stdout.buffer)"
+ elif action=="capture":tail="capture_consistent(Path('/backup'),sys.stdout.buffer)"
  else:
   need(action=="restore","HELPER_ACTION")
   tail="print(json.dumps(restore_tree(sys.stdin.buffer.read(LIMITS['archive']+1),Path('/restore')),sort_keys=True))"
@@ -372,7 +409,7 @@ class Docker:
   a=["run","--rm","--name","qf-backup-"+purpose+"-"+run,"--label","qf.backup.run_id="+run,
    "--label","qf.backup.purpose="+purpose,"--pull","never","--platform","linux/arm64","--network","none",
    "--read-only","--user","0:0"if root else"1000:1000","--cap-drop","ALL","--security-opt","no-new-privileges",
-   "--memory","3072m","--cpus","1","--pids-limit","16"]
+   "--memory","8192m","--cpus","1","--pids-limit","16"]
   if input is not None:
    need(purpose=="restore"and not root and type(input)is bytes
     and 0<len(input)<=LIMITS["archive"],"RESTORE_STDIN_SCOPE")
@@ -383,7 +420,7 @@ class Docker:
   for m in mounts:a+=["--mount",m]
   a+=["--entrypoint","/usr/local/bin/python3.14",image,"-I","-B","-c",code]
   try:
-   result=self.call(a,timeout=60 if purpose in("capture","restore")else 35,input=input,stdout=stdout)
+   result=self.call(a,timeout=480 if purpose in("capture","restore")else 35,input=input,stdout=stdout)
   except Refusal as error:
    if self.phase_sink and error.diagnostic is not None:
     try:self.phase_sink(run,purpose,error.diagnostic)
@@ -509,7 +546,9 @@ def once(plist,directory,runner=None,seed_receipt=None):
    with os.fdopen(fd,"wb")as out:
     r=docker.helper(run,"capture",before["image"],[dm,cm,deps],helper_source("capture"),stdout=out)
     out.flush();os.fsync(out.fileno())
-   if r.returncode:raise Refusal("WAIT_BUSY"if r.stderr.strip().splitlines()[-1:]==[b"WAIT_BUSY"]else"CAPTURE_FAILED")
+   if r.returncode:
+    reason=r.stderr.strip().splitlines()[-1:]
+    raise Refusal(reason[0].decode()if reason in([b"WAIT_BUSY"],[b"WAIT_DEPENDENCY"])else"CAPTURE_FAILED")
    raw=read_file(partial,LIMITS["archive"]);validate_archive(raw)
    need(docker.current(selector(plist))==before,"INSTANCE_CHANGED_CAPTURE")
    os.rename(partial,captured);fsync_dir(directory);status("CAPTURED")
@@ -521,7 +560,7 @@ def once(plist,directory,runner=None,seed_receipt=None):
    # Explicit guards, including under -O; only this newly created, labeled empty volume is mounted.
    init=("from pathlib import Path;import os\np=Path('/restore')\n"
     "if list(p.iterdir()):raise SystemExit(2)\nos.chmod(p,0o700);os.chown(p,1000,1000)\n"
-    "s=os.statvfs(p)\nif s.f_bavail*s.f_frsize<2300000000:raise SystemExit(2)\n")
+    "s=os.statvfs(p)\nif s.f_bavail*s.f_frsize<%d:raise SystemExit(2)\n"%(LIMITS["data"]+LIMITS["manifest"]))
    r=docker.helper(run,"init",before["image"],["type=volume,src="+volume+",dst=/restore"],init,root=True)
    need(r.returncode==0,"VM_SPACE_OR_INIT_FAILED")
    r=docker.helper(run,"restore",before["image"],["type=volume,src="+volume+",dst=/restore",cm,deps],
@@ -562,6 +601,8 @@ def main(argv=None):
  parser.add_argument("--seed-receipt",type=Path);args=parser.parse_args(argv)
  try:
   v=inspect_backup(args.agent_plist,args.backup_dir)if args.inspect else once(args.agent_plist,args.backup_dir,seed_receipt=args.seed_receipt)
+  if args.once and v["state"]not in("VERIFIED","WAIT_BUSY","WAIT_DEPENDENCY"):
+   record_failure(args.backup_dir,v.get("reason",v["state"]))
   print(json.dumps(v,sort_keys=True));return 0 if v["state"]in("INSPECTED_NO_WRITE","VERIFIED")else 2
  except Exception as e:
   code=e.code if isinstance(e,Refusal)else"BACKUP_REFUSED"
