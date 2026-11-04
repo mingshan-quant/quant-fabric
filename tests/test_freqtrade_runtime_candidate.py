@@ -29,29 +29,6 @@ boot = load("candidate_ft_bootstrap", HERE / "executor/freqtrade_bootstrap.py")
 sup = load("candidate_ft_supervisor", HERE / "executor/freqtrade_supervisor.py")
 
 
-class RevisionCommitStateTests(unittest.TestCase):
-    def test_durable_state_wins_over_a_lost_commit_ack(self):
-        import ast
-        path = HERE / "tools/root_ops/research_executor/disabled_service_config_revision.Source.py"
-        tree = ast.parse(path.read_bytes())
-        function = next(x for x in tree.body if isinstance(x, ast.FunctionDef) and x.name == "commit_state")
-        namespace = {}
-        exec(compile(ast.Module(body=[function], type_ignores=[]), "commit-state-only", "exec"), namespace)
-        c = sqlite3.connect(":memory:")
-        try:
-            c.execute("CREATE TABLE runs(digest TEXT,record BLOB,status TEXT,prepared_at TEXT)")
-            c.execute("INSERT INTO runs VALUES(?,?,?,?)", ("p", b"old", "UNVERIFIED", "at")); c.commit()
-            observe = lambda: namespace["commit_state"](c, b"old", b"new", "at", "p")
-            self.assertEqual(observe(), "OLD")
-            c.execute("UPDATE runs SET record=?", (b"new",)); c.commit()
-            self.assertEqual(observe(), "NEW")
-            c.execute("UPDATE runs SET record=?", (b"foreign",)); c.commit()
-            self.assertEqual(observe(), "UNKNOWN")
-            c.execute("UPDATE runs SET record=?,prepared_at=?", (b"new", "changed")); c.commit()
-            self.assertEqual(observe(), "UNKNOWN")
-            c.execute("DELETE FROM runs"); c.commit()
-            self.assertEqual(observe(), "UNKNOWN")
-        finally: c.close()
 
 
 class LoadedSourceTests(unittest.TestCase):

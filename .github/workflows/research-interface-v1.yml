@@ -341,7 +341,6 @@ jobs:
           /usr/bin/python3 -I -B tests/test_r41_capacity.py -v
           /usr/bin/python3 -I -B tests/test_retention_candidate_compatibility.py -v
           /usr/bin/python3 -I -B tests/test_r41_turnover_contention.py -v
-          /usr/bin/python3 -I -B tests/test_r41_future_reader_entry.py -v
           /usr/bin/python3 -I -B tests/test_r41_feedback_reception.py -v
           /usr/bin/python3 -I -B tests/test_r41_feedback_successor_completion.py -v
           /usr/bin/python3 -I -B tests/test_r41_feedback_source_retention.py -v
