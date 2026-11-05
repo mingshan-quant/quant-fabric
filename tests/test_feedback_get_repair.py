@@ -299,6 +299,47 @@ class Repair(unittest.TestCase):
         self.assertEqual(self.cycle(),self.hold['state'])
         self.assertEqual(len(self.calls),1)
 
+    def test_overlapping_finishers_preserve_the_single_successful_read(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from contextlib import contextmanager
+        from threading import Event, current_thread
+        orig = S.atomic
+        def crash_before_clear(path,doc):
+            if path==self.control:
+                raise CutPower
+            orig(path,doc)
+        with patch.object(S,'atomic',side_effect=crash_before_clear):
+            with self.assertRaises(CutPower):
+                self.cycle()
+        verified = self.record.read_bytes()
+        self.assertEqual(json.loads(verified)['phase'],'PAGE_VERIFIED')
+        first_read, winner_done = Event(), Event()
+        fences = IO._feedback_repair_fences
+
+        @contextmanager
+        def pause_after_first_read(root):
+            with fences(root):
+                yield
+            if current_thread().name.startswith('late-finisher') and not first_read.is_set():
+                first_read.set()
+                if not winner_done.wait(5):
+                    raise AssertionError('other finisher did not finish')
+
+        with patch.object(IO,'_feedback_repair_fences',pause_after_first_read):
+            with ThreadPoolExecutor(max_workers=1,thread_name_prefix='late-finisher') as pool:
+                late = pool.submit(self.cycle)
+                try:
+                    self.assertTrue(first_read.wait(5))
+                    self.assertEqual(self.cycle(),'FEEDBACK_GET_REARMED')
+                    released = self.control.read_bytes()
+                finally:
+                    winner_done.set()
+                observed = late.result(timeout=5)
+        self.assertEqual(self.record.read_bytes(),verified)
+        self.assertEqual(self.control.read_bytes(),released)
+        self.assertEqual(observed,'FEEDBACK_GET_REARMED')
+        self.assertEqual(len(self.calls),1)
+
     def test_second_caller_while_request_in_flight_cannot_send(self):
         self.during = lambda:self.assertEqual(self.cycle(),self.hold['state'])
         self.assertEqual(self.cycle(),'FEEDBACK_GET_REARMED')

@@ -389,8 +389,16 @@ def _repair_feedback_get(root, control, prior, signer, opener_factory):
         with _feedback_repair_fences(root):
             if S.load(evidence) != record or record.get('hold') != prior or record.get('scope') != scope:
                 return held
+            current = S.load(control)
+            if current != prior:
+                # This caller no longer owns the hold. Another finisher or the
+                # normal resident may already have advanced the control file.
+                if (isinstance(current, dict) and current.get('state') == 'FEEDBACK_GET_REARMED'
+                        and current.get('action') == token):
+                    return current
+                return held
             try:
-                same = S.load(control) == prior and _feedback_repair_scope(root) == scope
+                same = _feedback_repair_scope(root) == scope
             except (TypeError, ValueError, AttributeError, KeyError):
                 same = False
             if not same:
