@@ -1,5 +1,6 @@
 """Bounded authenticated status read; never prints secrets or response bodies."""
 import argparse
+from contextlib import ExitStack
 import os
 import ssl
 import urllib.error
@@ -136,7 +137,7 @@ def _native_json(raw):
     return _json(raw)
 
 
-def native_signed_get(path, *, signer, opener_factory, missing=False, missing_proof=None):
+def native_signed_get(path, *, signer, opener_factory, missing=False, missing_proof=None, proof=None):
     """Existing read authentication, literal full path and no query/proxy fallback."""
     import re
     if not (re.fullmatch(r'/api/research/feedback/[0-9]+/[0-9]+',path)
@@ -146,6 +147,8 @@ def native_signed_get(path, *, signer, opener_factory, missing=False, missing_pr
          'producer_id':'research-01','generated_at':datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
          'nonce':os.urandom(16).hex()}
     env['signature']=signer.sign(C.canonical_bytes(env)).hex()
+    if proof is not None:
+        proof.update(path=path, generated_at=env['generated_at'], request_sha256=S.digest(C.canonical_bytes(env)))
     request=urllib.request.Request(HUB+path,method='GET',headers={'x-qf-read-envelope':C.canonical_bytes(env).decode()})
     try:
         with opener_factory().open(request,timeout=20) as response:
@@ -277,6 +280,137 @@ def native_replay_saved_result(root, *, opener_factory):
     return None
 
 
+def _feedback_repair_scope(root):
+    # This runs under the existing three outbox fences and the feedback fence.
+    # S.load is the read-only facade even for a split feedback store.
+    state = S.load(root / 'state/feedback_consumed.json')
+    if not isinstance(state, dict) or state.get('_feedback_record_errors'):
+        raise ValueError('repair_feedback_state')
+    meta = state.get('transport', {}).get('signed_cursor_v1', {})
+    after = meta.get('fetch_cursor')
+    if (type(meta.get('schema_version')) is not int or meta['schema_version'] != 1
+            or type(after) is not int or not 0 <= after < 2**63
+            or any(type(meta.get(k)) is not int or meta[k] != after for k in ('handled_cursor', 'remote_ack_cursor'))
+            or 'pending_ack' not in meta or meta['pending_ack'] is not None
+            or type(meta.get('actor')) is not str):
+        raise ValueError('repair_cursor_unsettled')
+    outbox = root / 'outbox'
+    if not outbox.is_dir() or outbox.is_symlink():
+        raise ValueError('repair_outbox_missing')
+    scope = {'actor': meta['actor'], 'cursor': after}
+    for key, pattern, identity in (('results', '*.result-queued', 'result_sha256'),
+                                   ('packages', '*.queued', 'manifest_sha256')):
+        count = 0
+        for path in outbox.glob(pattern):
+            row = S.load(path)
+            if not isinstance(row, dict) or row.get('status') != 'VERIFIED' or row.get('native_refresh_pending') is not None:
+                raise ValueError('repair_outbox_unsettled')
+            receipt = row.get('receipt')
+            if (not isinstance(receipt, dict) or receipt.get('status') != 'VERIFIED'
+                    or not isinstance(row.get(identity), str) or receipt.get(identity) != row[identity]):
+                raise ValueError('repair_receipt_unsettled')
+            count += 1
+        scope[key] = count
+    return scope
+
+
+def _feedback_repair_fences(root):
+    locks = ExitStack()
+    try:
+        for name in ('result-upload', 'upload', 'result-queue', 'feedback'):
+            locks.enter_context(S.lock(root / 'state' / ('.core-' + name + '.lock'), wait=False))
+    except BaseException:
+        locks.close()
+        raise
+    return locks
+
+
+def _repair_feedback_get(root, control, prior, signer, opener_factory):
+    import consume_feedback as F
+    import re
+    held = {'state': 'WAIT_NATIVE_TRANSPORT_REPAIR'}
+    token = os.environ.get('QF_FEEDBACK_GET_REPAIR', '')
+    if (not re.fullmatch('[0-9a-f]{64}:[0-9a-f]{64}', token)
+            or token[:64] != S.digest(prior) or prior.get('error_signature') != '401:HTTPError'
+            or prior.get('error') != 'HTTPError' or prior.get('failures') != 2):
+        return held
+    evidence = root / 'state/native_feedback_get_repair.json'
+    try:
+        with _feedback_repair_fences(root):
+            record = S.load(evidence)
+            if record is not None and (record.get('action') != token or record.get('phase') != 'PAGE_VERIFIED'):
+                return held  # A claimed attempt without a durable reply is never resent.
+            if S.load(control) != prior:
+                return held
+            try:
+                scope = _feedback_repair_scope(root)
+            except (TypeError, ValueError, AttributeError, KeyError):
+                scope = None
+            if scope is None or S.digest(scope) != token[65:]:
+                if record is not None:
+                    record.update(phase='PREIMAGE_CHANGED')
+                    S.atomic(evidence, record)
+                return held
+            if record is None:
+                record = {'action': token, 'hold': prior, 'scope': scope, 'phase': 'CLAIMED',
+                          'claimed_at': S.now()}
+                S.atomic(evidence, record)
+                send = True
+            else:
+                send = False
+        if send:
+            path = '/api/research/feedback/' + str(scope['cursor']) + '/64'
+            proof = {}
+            try:
+                raw = native_signed_get(path, signer=signer, opener_factory=opener_factory, proof=proof)
+                page = F.validate_transport_page(_native_json(raw), scope['cursor'], 64)
+                if page['ack_cursor'] != scope['cursor'] or page['producer_id'] != scope['actor']:
+                    raise ValueError('repair_page_binding')
+            except Exception as exc:
+                reason = str(exc) if type(exc) is ValueError and re.fullmatch('[a-zA-Z0-9_]{1,100}', str(exc)) else type(exc).__name__
+                record.update(phase='FAILED', reason=reason, http_status=getattr(exc, 'code', None), request=proof)
+                if isinstance(exc, urllib.error.HTTPError):
+                    try:
+                        if exc.code == 401:
+                            detail_raw = exc.read(513)
+                            if len(detail_raw) <= 512:
+                                detail = _native_json(detail_raw)
+                                if detail in ({'detail': 'read_signature_required'}, {'detail': 'feedback_read_auth'}):
+                                    record['response_detail'] = detail['detail']
+                    except Exception:
+                        pass  # Detail is optional. The original HTTP status and hold remain authoritative.
+                    finally:
+                        exc.close()
+                S.atomic(evidence, record)
+                return held
+            record.update(phase='PAGE_VERIFIED', request=proof, response_utf8=raw.decode('utf-8'),
+                          response_sha256=S.digest(raw), verified_at=S.now())
+            S.atomic(evidence, record)
+        with _feedback_repair_fences(root):
+            if S.load(evidence) != record or record.get('hold') != prior or record.get('scope') != scope:
+                return held
+            try:
+                same = S.load(control) == prior and _feedback_repair_scope(root) == scope
+            except (TypeError, ValueError, AttributeError, KeyError):
+                same = False
+            if not same:
+                record.update(phase='PREIMAGE_CHANGED')
+                S.atomic(evidence, record)
+                return held
+            # An already durable verified page can finish after a crash, without another request.
+            raw = record['response_utf8'].encode('utf-8')
+            page = F.validate_transport_page(_native_json(raw), scope['cursor'], 64)
+            if (S.digest(raw) != record['response_sha256'] or page['ack_cursor'] != scope['cursor']
+                    or page['producer_id'] != scope['actor']):
+                return held
+            S.sync_file(evidence, S.canonical(record) + b'\n')
+            result = {'state': 'FEEDBACK_GET_REARMED', 'action': token, 'at': S.now()}
+            S.atomic(control, result)
+            return result
+    except (OSError, TypeError, ValueError, AttributeError, KeyError):
+        return held
+
+
 def native_cycle(root, *, signer, opener_factory):
     """Receipt GET -> all durable feedback/ACK -> bounded original outbox.
 
@@ -287,7 +421,8 @@ def native_cycle(root, *, signer, opener_factory):
     import consume_feedback as F
     import result_delivery as D
     root=Path(root);control=root/'state/native_transport_io.json';prior=S.load(control,{})
-    if prior.get('state')=='WAIT_NATIVE_TRANSPORT_REPAIR':return {'state':'WAIT_NATIVE_TRANSPORT_REPAIR'}
+    if prior.get('state')=='WAIT_NATIVE_TRANSPORT_REPAIR':
+        return _repair_feedback_get(root,control,prior,signer,opener_factory)
     if prior.get('next_attempt_epoch',0)>time.time():return {'state':'NATIVE_TRANSPORT_BACKOFF'}
     try:
         receipts=native_reconcile_results(root,signer=signer,opener_factory=opener_factory)
