@@ -401,11 +401,12 @@ def make_native_plan(root, at=None, attempt=1):
     if configuration is None and old["manifest"]["identity"].get("research_configuration") is not None:
         return {"ready":False, "reason":"WAIT_PREREGISTERED_RESEARCH_CONFIGURATION"}
     if configuration is not None:
-        configuration = C.next_node_research(root, old["manifest"]["identity"].get("research_configuration"))
+        previous = C.authorized_reference(old["manifest"]["identity"])
+        configuration = C.next_node_research(root, previous)
         if configuration is None:
             return {"ready":False, "reason":"WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED"}
         frozen_configuration = C.freeze_node_research(root, configuration)
-        if old["manifest"]["identity"].get("research_configuration") == configuration:
+        if previous == configuration:
             return {"ready":False, "reason":"WAIT_PREREGISTERED_RESEARCH_INPUT_CHANGE"}
         value = configuration["value"]
         if old["rules"]["ranges"]["out_of_sample_reserved"] != C.H.OLD_OOS:
@@ -509,6 +510,32 @@ def validate_data(path, name, plan):
             "first_utc_ms": timestamps[0], "last_utc_ms": timestamps[-1], "step_ms": step}
 
 
+def referenced_market_files(root, plan, source):
+    """Read only the manifest of the registered historical data version."""
+    version = source["input_version"]
+    base = safe(root, "state/native_input_versions/" + version)
+    path = safe(root, str((base / "MANIFEST.json").relative_to(root)))
+    if path.stat().st_size > S.MAX_STATE:
+        raise ValueError("input_market_source_manifest")
+    raw = path.read_bytes()
+    if S.digest(raw) != source["manifest_sha256"]:
+        raise ValueError("input_market_source_manifest")
+    manifest = json.loads(raw)
+    identity = manifest["identity"]
+    if (manifest.get("version") != version or S.digest(identity) != version
+            or identity.get("native_profile") != plan["identity"]["native_profile"]
+            or identity.get("timerange") != plan["identity"]["timerange"]
+            or identity.get("preheat_days") != preheat_days(plan)
+            or set(input_names(plan)) != set(identity["files"])):
+        raise ValueError("input_market_source_scope")
+    projections = identity.get("download_raw", {})
+    for name, pin in identity["files"].items():
+        selected = projections.get(name, {})
+        if (selected.get("selected_bytes"), selected.get("selected_sha256")) != (pin["bytes"], pin["sha256"]):
+            raise ValueError("input_market_source_manifest")
+    return base, identity["files"]
+
+
 def _adopt(root, plan, version):
     if native_preheat(plan):
         # This version is supplied only to BO2's explicit frozen plan. Never
@@ -541,6 +568,33 @@ def _adopt(root, plan, version):
     return version
 
 
+def check_recovered_publication(root, manifest, plan, receipt):
+    # The intent filename alone cannot identify the plan after a restore.
+    basis = {k: v for k, v in manifest["identity"].items()
+             if k not in {"files", "download_raw", "unchanged_overlap"}}
+    if "market_data_source" in basis:
+        import continuing_plan as C
+        basis["research_configuration"] = C.authorized_reference(basis)
+        del basis["market_data_source"]
+    saved = manifest.get("download_receipt")
+    if (basis != plan["identity"] or S.digest(basis) != plan["plan_id"]
+            or type(saved) is not dict or saved.get("plan_id") != plan["plan_id"]):
+        raise ValueError("input_publish_conflict")
+    if saved == receipt:
+        return
+    # A later bounded retry can find the already committed earlier attempt.
+    # Its original terminal receipt must still be present and byte-equivalent.
+    attempt = saved.get("attempt")
+    if type(attempt) is not int or not 1 <= attempt < plan["attempt"]:
+        raise ValueError("download_receipt_identity")
+    execution = f"{plan['plan_id']}-{attempt:04d}"
+    original = safe(root, "state/input_download/"+execution+".receipt.json")
+    if (saved.get("execution_id") != execution or saved.get("status") != "EXITED"
+            or saved.get("exit_code") != 0 or saved.get("resource_stop")
+            or not original.is_file() or S.file_hash(original) != S.digest(S.canonical(saved)+b"\n")):
+        raise ValueError("download_receipt_identity")
+
+
 def publish(root, plan, receipt):
     """Validate completed fixed files, publish once, then point the original loop."""
     root = Path(root)
@@ -559,8 +613,9 @@ def publish(root, plan, receipt):
         if destination.exists():
             if S.file_hash(destination/"MANIFEST.json") != intent["manifest_sha256"]:
                 raise ValueError("input_publish_conflict")
-            resolve(root, {"input_version": intent["version"]})
-            if preheat:
+            recovered = resolve(root, {"input_version": intent["version"]})
+            check_recovered_publication(root, recovered["manifest"], plan, receipt)
+            if native:
                 S.sync_directory(stage_path(root, plan).parent)
                 S.sync_directory(destination.parent)
             return _adopt(root, plan, intent["version"])
@@ -572,6 +627,12 @@ def publish(root, plan, receipt):
         if S.file_hash(safe(root, rel)) != digest:
             raise ValueError("download_source_changed")
     files = {name: validate_data(stage / "futures" / name, name, plan) for name in input_names(plan)}
+    configuration_ref = plan["identity"].get("research_configuration") or {}
+    market_source = configuration_ref.get("value", {}).get("market_data_source")
+    if market_source:
+        _, expected_files = referenced_market_files(root, plan, market_source)
+        if files != expected_files or not receipt.get("closed_snapshot"):
+            raise ValueError("input_market_source_changed")
     identity = dict(plan["identity"], files=files)
     if preheat:
         identity["unchanged_overlap"] = _preheat_overlap(root, plan, stage)
@@ -583,11 +644,23 @@ def publish(root, plan, receipt):
         for name, entry in raw_files.items():
             if entry.get("raw_relative_path") != "raw/futures/"+name:
                 raise ValueError("input_snapshot_identity")
+            if market_source and entry["raw_sha256"] != files[name]["sha256"]:
+                raise ValueError("input_market_source_changed")
             raw_path = safe(root,str((stage/entry["raw_relative_path"]).relative_to(root)))
             if (raw_path.stat().st_size != entry["raw_bytes"] or S.file_hash(raw_path) != entry["raw_sha256"]
                     or files[name]["sha256"] != entry["selected_sha256"] or files[name]["bytes"] != entry["selected_bytes"]):
                 raise ValueError("input_snapshot_identity")
         identity["download_raw"] = raw_files
+    if market_source:
+        import continuing_plan as C
+        # Keep the node authorization byte-exact; execution/rollback consume
+        # only the economic configuration in the original manifest contract.
+        economic = C.economic_reference(configuration_ref)
+        S.exclusive(safe(root, "freeze/research_configs/"+economic["sha256"]+".json"),
+                    S.canonical(economic["value"])+b"\n")
+        identity["research_configuration"] = economic
+        identity["market_data_source"] = dict(market_source, authorization_sha256=configuration_ref["sha256"])
+        C.frozen_research(root, {"identity": identity})
     version = S.digest(identity)
     destination = version_path(root, version, native=native)
     prior = resolve(root, {"input_version": plan["identity"]["previous_input_version"]}) if native else None
@@ -625,7 +698,7 @@ def publish(root, plan, receipt):
             raise ValueError("input_publish_conflict")
     else:
         os.rename(stage, destination)
-    if preheat:
+    if native:
         S.sync_directory(stage.parent)
         S.sync_directory(destination.parent)
     return _adopt(root, plan, version)
@@ -638,6 +711,20 @@ def seed_stage(root, plan):
         # windows, warmup, fees, pairs or evaluation keep the normal downloader.
         current=plan['identity'].get('research_configuration')
         previous=plan['identity'].get('previous_input_version')
+        if current is not None and "market_data_source" in current["value"]:
+            source = current["value"]["market_data_source"]
+            base, files = referenced_market_files(root, plan, source)
+            stage = stage_path(root, plan)
+            for name, pin in files.items():
+                path = safe(root, str((base / "futures" / name).relative_to(root)))
+                if not 0 < pin["bytes"] <= FILE_LIMIT or path.stat().st_size != pin["bytes"]:
+                    raise ValueError("input_market_source_changed")
+                raw = path.read_bytes()
+                if S.digest(raw) != pin["sha256"]:
+                    raise ValueError("input_market_source_changed")
+                S.exclusive(stage / "futures" / name, raw)
+            return {"state": "REUSED_PINNED_MARKET_DATA", "source_input_version": source["input_version"],
+                    "phases": [], "files": files}
         if current is not None and previous is not None:
             prior=resolve(root,{'input_version':previous})
             original=prior['manifest']['identity'].get('research_configuration')
@@ -733,6 +820,7 @@ def freeze_closed_snapshot(root, plan):
     Raw and selected bytes remain accounted; missing/invalid data is never filled.
     """
     stage = stage_path(root, plan)
+    native = native_plan(plan)
     left, right = map(day, plan["download_timerange"].split("-"))
     left, right = int(left.timestamp()*1000), int(right.timestamp()*1000)
     chosen, metadata, additional = {}, {}, 0
@@ -767,7 +855,7 @@ def freeze_closed_snapshot(root, plan):
                           "raw_sha256":S.digest(raw),"raw_rows":len(rows),
                           "selected_bytes":len(chosen[name]),"selected_sha256":S.digest(chosen[name]),
                           "selected_rows":len(selected),"excluded_rows":len(rows)-len(selected)}
-        if native_plan(plan):
+        if native:
             metadata[name]["projection"] = {"kind": "PREDECLARED_UTC_HALF_OPEN_INTERVAL",
                 "left_utc_ms": left, "right_utc_ms_exclusive": right,
                 "excluded_before": sum(row[0] < left for row in rows),
@@ -780,6 +868,10 @@ def freeze_closed_snapshot(root, plan):
         if not original.exists():
             original.parent.mkdir(parents=True,exist_ok=True)
             os.rename(current,original)
+        if native:
+            # The downloader may have closed without syncing. Persist the
+            # original and its new directory entry before publishing the slice.
+            S.sync_file(original)
         S.exclusive(current,selected)
     return {"policy":"declared_closed_interval_only_raw_preserved","timerange":plan["download_timerange"],"files":metadata}
 
@@ -893,7 +985,8 @@ def child(root, plan, python):
     except Exception as exc:
         # Preserve classification, never exception text/argv/URLs or reflected output.
         allowed = {"input_seed_internal_gap","input_file_bound","input_rows","input_candle_schema",
-                   "input_nonfinite","input_missing_duplicate_or_unordered_candle","download_new_data_limit"}
+                   "input_nonfinite","input_missing_duplicate_or_unordered_candle","download_new_data_limit",
+                   "input_market_source_manifest","input_market_source_scope","input_market_source_changed"}
         reason = (str(exc) if type(exc) is ValueError and str(exc) in allowed else
                   "download_subprocess_timeout" if isinstance(exc,subprocess.TimeoutExpired) else
                   "download_file_not_found" if isinstance(exc,FileNotFoundError) else "download_wrapper_error")
@@ -925,9 +1018,20 @@ def advance(root, python, *, at=None, run=None):
             return previous
         if previous.get("state") in ("DOWNLOAD_STARTING", "DOWNLOAD_RUNNING", "DOWNLOAD_RECONCILE_REQUIRED"):
             old_id = previous.get("execution_id", "")
-            if not re.fullmatch(r"[0-9a-f]{64}-\d{4}", old_id):
+            if type(old_id) is not str or not re.fullmatch(r"[0-9a-f]{64}-[0-9]{4}", old_id):
                 raise ValueError("input_pending_plan_identity")
             plan = S.load(safe(root, "state/input_download/"+old_id+".plan.json"))
+            plan_id, suffix = old_id.split("-")
+            attempt = int(suffix)
+            if (type(plan) is not dict or plan.get("ready") is not True
+                    or plan.get("execution_id") != old_id or plan.get("plan_id") != plan_id
+                    or previous.get("plan_id", plan_id) != plan_id or not attempt
+                    or type(plan.get("attempt")) is not int or plan["attempt"] != attempt
+                    or type(plan.get("identity")) is not dict or S.digest(plan["identity"]) != plan_id):
+                result = dict(previous, state="DOWNLOAD_RECONCILE_REQUIRED", reason="input_pending_plan_identity")
+                if result != previous:
+                    S.observe(root, input_update=result)
+                return result
         else:
             planner = make_native_plan if os.environ.get("QF_NATIVE_TEST_RESIDENT") == "1" else make_plan
             plan = planner(root, at)
@@ -981,8 +1085,9 @@ def advance(root, python, *, at=None, run=None):
             except (ValueError, FileNotFoundError) as exc:
                 allowed = {"input_file_bound", "input_rows", "input_candle_schema", "input_nonfinite",
                     "input_unclosed_or_outside_declared_range", "input_missing_duplicate_or_unordered_candle",
-                    "download_new_data_limit", "download_source_changed", "input_publish_conflict",
-                    "input_data_changed", "input_config_or_rules_changed", "input_manifest_identity"}
+                    "download_new_data_limit", "download_source_changed", "input_publish_conflict", "download_receipt_identity",
+                    "input_data_changed", "input_config_or_rules_changed", "input_manifest_identity",
+                    "input_market_source_manifest", "input_market_source_scope", "input_market_source_changed"}
                 reason = str(exc) if type(exc) is ValueError and str(exc) in allowed else "input_validation_failed"
                 missing = Path(exc.filename).name if isinstance(exc, FileNotFoundError) and exc.filename else None
                 result = {"state": "DOWNLOAD_FAILED", "plan_id": plan["plan_id"], "execution_id": plan["execution_id"],

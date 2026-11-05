@@ -375,6 +375,11 @@ class ConfiguredPackaging(unittest.TestCase):
             self.assertIsNone(Gate.select_pending_configured_test(self.root))
             delivery=S.load(self.root/'freeze/result_delivery.json')
             S.atomic(self.root/'freeze/result_delivery.json',dict(delivery,ranked_test_pool_enabled=True))
+            # Changing the acquisition reference alone keeps this same economic arm eligible.
+            node = self.root/'config/node_research.json'
+            market_manifest = self.context['config_path'].parent/'MANIFEST.json'
+            S.atomic(node, dict(S.load(node), market_data_source={
+                'input_version': self.version, 'manifest_sha256': S.file_hash(market_manifest)}))
             selected=Gate.select_pending_configured_test(self.root)
             self.assertEqual(selected['item'],self.job['item'])
             self.assertEqual(selected['selection'],Gate.TEST_POOL_ORDER)

@@ -1,12 +1,12 @@
 """Import-safe one-shot Mini backups; no scheduler, signer or VM lifecycle."""
 from pathlib import Path, PurePosixPath
 import argparse, contextlib, fcntl, gzip, hashlib, inspect, io, json, os
-import plistlib, re, stat, subprocess, sys, tarfile, time, uuid, zlib
+import plistlib, re, stat, subprocess, sys, tarfile, tempfile, time, uuid, zlib
 
-# Measured 2026-11-04: 2.698GB / 116,026 files. One further frozen arm fits
-# below 4GB / 180,000 files; preserve the previous verified archive on failure.
+# The verified r22 archive reached 2,993,651,032 B before its next capture overflowed.
+LEGACY_ARCHIVE_LIMIT = 3_000_000_000
 LIMITS = dict(file=16000000, manifest=64000000, data=4000000000,
- files=180000, gzip=5000000000, archive=3000000000)
+ files=180000, gzip=5000000000, archive=3_200_000_000)
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 MANIFEST = "_QF_BACKUP_MANIFEST.json"
@@ -42,19 +42,42 @@ def physical(p):
   need(not q.is_symlink(),"PATH_SYMLINK");q=q.parent
  return p
 
-def read_file(p,limit,protected=True):
- p=physical(p);fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)
- try:
-  s=os.fstat(fd);need(stat.S_ISREG(s.st_mode)and s.st_nlink==1 and 0<=s.st_size<=limit,"REGULAR_BOUND")
-  if protected:need(s.st_uid in(0,os.getuid())and not s.st_mode&0o022,"PROTECTED_FILE")
-  chunks=[];count=0
-  while True:
-   b=os.read(fd,min(1048576,limit+1-count))
-   if not b:break
-   count+=len(b);need(count<=limit,"READ_BOUND");chunks.append(b)
-  need(ident(s)==ident(os.fstat(fd))==ident(p.lstat()),"FILE_CHANGED")
-  raw=b"".join(chunks);need(len(raw)==s.st_size,"FILE_CHANGED");return raw
- finally:os.close(fd)
+@contextlib.contextmanager
+def checked_file(path, limit, protected=True):
+ path = physical(path)
+ fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+ with os.fdopen(fd, "rb") as stream:
+  initial = os.fstat(fd)
+  need(stat.S_ISREG(initial.st_mode) and initial.st_nlink == 1 and initial.st_size <= limit, "REGULAR_BOUND")
+  if protected:
+   need(initial.st_uid in (0, os.getuid()) and not initial.st_mode & 0o022, "PROTECTED_FILE")
+  yield stream
+  need(ident(initial) == ident(os.fstat(fd)) == ident(path.lstat()), "FILE_CHANGED")
+
+def read_file(path,limit,protected=True):
+ with checked_file(path,limit,protected) as stream:
+  size=os.fstat(stream.fileno()).st_size
+  raw=stream.read(size+1)
+  need(len(raw)==size,"FILE_CHANGED")
+  return raw
+
+def seek_archive(data,limit):
+ stream=io.BytesIO(data) if isinstance(data,bytes) else data
+ size=stream.seek(0,os.SEEK_END)
+ need(0<size<=limit,"COMPRESSED_BOUND")
+ stream.seek(0)
+ return stream
+
+def digest_archive(stream):
+ seek_archive(stream,LIMITS["archive"])
+ digest=hashlib.sha256();count=0
+ for block in iter(lambda:stream.read(1<<20),b""):
+  count+=len(block);need(count<=LIMITS["archive"],"COMPRESSED_BOUND");digest.update(block)
+ return dict(bytes=count,sha256=digest.hexdigest())
+
+def archive_pin(path):
+ with checked_file(path,LIMITS["archive"]) as archive:
+  return digest_archive(archive)
 
 def fsync_dir(p):
  fd=os.open(p,os.O_RDONLY|os.O_DIRECTORY)
@@ -204,48 +227,125 @@ def pax_path_matches(member):
  # while retaining it in the original PAX path. No general normalization.
  return path==member.name or member.isdir()and path==member.name+"/"
 
-def validate_archive(data,limits=None):
- limits=LIMITS if limits is None else limits;need(0<len(data)<=limits["archive"],"COMPRESSED_BOUND");size=0
- stream=zlib.decompressobj(16+zlib.MAX_WBITS)
- for start in range(0,len(data),65536):
-  chunk=data[start:start+65536]
-  while chunk:
-   b=stream.decompress(chunk,limits["gzip"]-size+1);size+=len(b)
-   need(size<=limits["gzip"],"GZIP_BOUND")
-   need(not stream.unused_data,"GZIP_TRAILING_MEMBER")
-   chunk=stream.unconsumed_tail
- need(stream.eof,"GZIP_TRUNCATED")
- with tarfile.open(fileobj=io.BytesIO(data),mode="r:gz")as tf:
-  members=tf.getmembers();names=[safe_name(m.name)for m in members]
-  need(len(names)==len(set(names))and names and names[-1]==MANIFEST,"ARCHIVE_EXACT_SET")
-  need(members[-1].isfile()and members[-1].size<=limits["manifest"],"MANIFEST_TYPE_BOUND")
-  meta=decode(tf.extractfile(MANIFEST).read(limits["manifest"]+1))
-  need(meta.get("schema")==SCHEMA and meta.get("data_only")is True and meta.get("private_keys_included")is False
-   and type(meta.get("files"))is dict and type(meta.get("directories"))is dict,"MANIFEST_SCHEMA")
-  files,dirs=meta["files"],meta["directories"]
-  need(0<len(files)<=limits["files"]and not files.keys()&dirs.keys()
-   and set(names)==files.keys()|dirs.keys()|{MANIFEST},"ARCHIVE_EXACT_SET");total=0
-  for m in members[:-1]:
-   if m.name in dirs:
-    need(m.isdir()and m.mode==dirs[m.name]and not m.mode&~0o777,"ARCHIVE_DIRECTORY");continue
-   pin=files[m.name]
-   need(m.isfile()and not m.islnk()and m.name.startswith("runtime/")and 0<=m.size<=limits["file"]
-    and m.size==pin["bytes"]and m.mode==pin["mode"]and not m.mode&~0o777,"ARCHIVE_FILE_TYPE_BOUND")
-   b=tf.extractfile(m).read(limits["file"]+1);need(len(b)==m.size and sha(b)==pin["sha256"],"ARCHIVE_HASH")
-   p=Path(m.name);need(b"PRIVATE KEY-----"not in b and p.suffix.lower()not in(".pem",".key")
-    and p.name not in(".env","auth.json","id_rsa","id_ed25519"),"ARCHIVE_SECRET")
-   total+=m.size;need(total<=limits["data"],"ARCHIVE_LOGICAL_BOUND")
-  need(total==meta["logical_bytes"],"ARCHIVE_TOTAL")
-  end=max(m.offset_data+((m.size+511)//512)*512 for m in members)
-  need(not tf.pax_headers and all(pax_path_matches(m)for m in members),"UNDECLARED_TAR_HEADERS")
- # tarfile stops at the first end marker; a second gzip/tar payload must not hide after it.
- with gzip.GzipFile(fileobj=io.BytesIO(data))as stream:
-  stream.seek(end);padding=0
+class _GzipArchiveReader(io.RawIOBase):
+ """Inflate one checked gzip member with bounded compressed and plain buffers."""
+ def __init__(self,source,limits):
+  super().__init__()
+  self.source=source
+  self.decoder=zlib.decompressobj(16+zlib.MAX_WBITS)
+  self.remaining_plain=limits["gzip"]
+  self.remaining_input=limits["archive"]
+  self.checked_end=False
+
+ def readable(self):return True
+
+ def readinto(self,dest):
+  if not len(dest) or self.checked_end:return 0
   while True:
-   block=stream.read(1048576)
-   if not block:break
-   need(not any(block),"ARCHIVE_TRAILING_PAYLOAD");padding+=len(block)
-  need(padding>=1024 and padding%512==0,"ARCHIVE_END_PADDING")
+   if self.decoder.eof:
+    need(not self.decoder.unused_data and not self.source.read(1),"GZIP_TRAILING_MEMBER")
+    self.checked_end=True
+    return 0
+   block=self.decoder.unconsumed_tail
+   if not block:
+    block=self.source.read(min(65536,self.remaining_input+1))
+    self.remaining_input-=len(block)
+    need(self.remaining_input>=0,"COMPRESSED_BOUND")
+   plain=self.decoder.decompress(block,min(len(dest),65536,self.remaining_plain+1))
+   self.remaining_plain-=len(plain)
+   need(self.remaining_plain>=0,"GZIP_BOUND")
+   need(not self.decoder.unused_data,"GZIP_TRAILING_MEMBER")
+   if plain:
+    dest[:len(plain)]=plain
+    return len(plain)
+   need(block or self.decoder.eof,"GZIP_TRUNCATED")
+
+
+def _pax_archive_path(body):
+ """The project's writer emits one length-prefixed UTF-8 path override."""
+ length,space,field=body.partition(b" ")
+ need(space and 0<len(length)<=5 and length.isdigit() and int(length)==len(body)
+  and field.startswith(b"path=") and field.endswith(b"\n"),"UNDECLARED_TAR_HEADERS")
+ try: path=field[5:-1].decode("utf-8")
+ except UnicodeDecodeError as e:raise Refusal("UNDECLARED_TAR_HEADERS")from e
+ need(path and "\x00" not in path,"ARCHIVE_PATH")
+ return path
+
+
+def validate_archive(data,limits=None):
+ limits=LIMITS if limits is None else limits
+ source=seek_archive(data,limits["archive"])
+ files={};dirs={};total=0;name_bytes=0;meta=None;pending_path=None
+ # A 4 KiB Linux path fits in a single 8 KiB local PAX record. The limit
+ # applies to the raw header before any library can allocate its declared size.
+ with io.BufferedReader(_GzipArchiveReader(source,limits),buffer_size=65536)as stream:
+  def read_exact(size,code):
+   value=stream.read(size)
+   need(len(value)==size,code)
+   return value
+  while True:
+   header=read_exact(512,"ARCHIVE_END_PADDING")
+   if header==bytes(512):
+    need(pending_path is None,"UNDECLARED_TAR_HEADERS")
+    padding=512
+    while True:
+     block=stream.read(65536)
+     if not block:break
+     need(not any(block),"ARCHIVE_TRAILING_PAYLOAD");padding+=len(block)
+    need(padding>=1024 and padding%512==0,"ARCHIVE_END_PADDING")
+    break
+   need(meta is None,"ARCHIVE_EXACT_SET")
+   m=tarfile.TarInfo.frombuf(header,"utf-8","strict")
+   if m.type==tarfile.XHDTYPE:
+    need(pending_path is None and 0<m.size<=8192,"UNDECLARED_TAR_HEADERS")
+    pending_path=_pax_archive_path(read_exact(m.size,"UNDECLARED_TAR_HEADERS"))
+    read_exact(-m.size%512,"UNDECLARED_TAR_HEADERS")
+    continue
+   need(m.type in(tarfile.REGTYPE,tarfile.AREGTYPE,tarfile.DIRTYPE),"ARCHIVE_FILE_TYPE_BOUND")
+   path=m.name if pending_path is None else pending_path
+   name=path[:-1]if m.isdir()and path.endswith("/")else path
+   name=safe_name(name);pending_path=None
+   need(len(name.encode("utf-8"))<=4096,"ARCHIVE_PATH")
+   name_bytes+=len(name.encode("utf-8"))
+   need(name_bytes<=limits["manifest"],"MANIFEST_TYPE_BOUND")
+   need(name not in dirs and name not in files,"ARCHIVE_EXACT_SET")
+   if name==MANIFEST:
+    need(m.isfile()and 0<=m.size<=limits["manifest"],"MANIFEST_TYPE_BOUND")
+    meta=decode(read_exact(m.size,"MANIFEST_TYPE_BOUND"))
+    need(type(meta)is dict and meta.get("schema")==SCHEMA and meta.get("data_only")is True
+     and meta.get("private_keys_included")is False and type(meta.get("files"))is dict
+     and type(meta.get("directories"))is dict,"MANIFEST_SCHEMA")
+   elif m.isdir():
+    need(m.size==0 and not m.mode&~0o777,"ARCHIVE_DIRECTORY")
+    need(len(dirs)<limits.get("directories",2*limits["files"]),"ARCHIVE_EXACT_SET")
+    dirs[name]=m.mode
+   else:
+    need(name.startswith("runtime/")and 0<=m.size<=limits["file"]and not m.mode&~0o777,
+     "ARCHIVE_FILE_TYPE_BOUND")
+    need(len(files)<limits["files"],"ARCHIVE_EXACT_SET")
+    total+=m.size;need(total<=limits["data"],"ARCHIVE_LOGICAL_BOUND")
+    p=Path(name);needle=b"PRIVATE KEY-----"
+    need(p.suffix.lower()not in(".pem",".key")and p.name not in(".env","auth.json","id_rsa","id_ed25519"),
+     "ARCHIVE_SECRET")
+    digest=hashlib.sha256();remaining=m.size;tail=b""
+    while remaining:
+     b=read_exact(min(remaining,65536),"ARCHIVE_HASH")
+     need(needle not in tail+b,"ARCHIVE_SECRET")
+     tail=(tail+b)[-(len(needle)-1):];digest.update(b);remaining-=len(b)
+    files[name]=(m.size,m.mode,digest.hexdigest())
+   read_exact(-m.size%512,"ARCHIVE_END_PADDING")
+ need(meta is not None and files and len(files)==len(meta["files"])
+  and len(dirs)==len(meta["directories"]),"ARCHIVE_EXACT_SET")
+ for name,mode in dirs.items():
+  need(name in meta["directories"],"ARCHIVE_EXACT_SET")
+  need(meta["directories"][name]==mode,"ARCHIVE_DIRECTORY")
+ for name,(size,mode,pin)in files.items():
+  need(name in meta["files"],"ARCHIVE_EXACT_SET")
+  expected=meta["files"][name]
+  need(type(expected)is dict and expected.get("bytes")==size and expected.get("mode")==mode,
+   "ARCHIVE_FILE_TYPE_BOUND")
+  need(expected.get("sha256")==pin,"ARCHIVE_HASH")
+ need(total==meta.get("logical_bytes"),"ARCHIVE_TOTAL")
  return meta
 
 def core_modules(code="/code",deps="/deps"):
@@ -313,12 +413,22 @@ def logical_summary(root,meta,modules=None):
 
 def restore_tree(data,dest,limits=None,modules=None):
  limits=LIMITS if limits is None else limits;meta=validate_archive(data,limits);dest=Path(dest)
+ check_restore_space(dest,0,meta)
  need(dest.is_dir()and not list(dest.iterdir()),"EMPTY_ISOLATED_RESTORE")
- with tarfile.open(fileobj=io.BytesIO(data),mode="r:gz")as tf:
-  for m in tf.getmembers()[:-1]:
-   p=dest/m.name
-   if m.isdir():p.mkdir(parents=True,exist_ok=True);continue
-   p.parent.mkdir(parents=True,exist_ok=True);exclusive(p,tf.extractfile(m).read(limits["file"]+1))
+ with tarfile.open(fileobj=seek_archive(data,limits["archive"]),mode="r:gz")as tf:
+  for m in tf:
+   name=safe_name(m.name)
+   need(pax_path_matches(m),"UNDECLARED_TAR_HEADERS")
+   if name==MANIFEST:break
+   p=dest/name
+   if m.isdir():
+    need(name in meta["directories"] and m.mode==meta["directories"][name],"ARCHIVE_DIRECTORY")
+    p.mkdir(parents=True,exist_ok=True);continue
+   pin=meta["files"].get(name)
+   need(m.type in (tarfile.REGTYPE,tarfile.AREGTYPE) and pin and m.mode==pin["mode"] and m.size==pin["bytes"],"ARCHIVE_FILE_TYPE_BOUND")
+   content=tf.extractfile(m).read(m.size+1)
+   need(len(content)==m.size and sha(content)==pin["sha256"],"RESTORE_HASH")
+   p.parent.mkdir(parents=True,exist_ok=True);exclusive(p,content)
    os.chmod(p,m.mode)
    with p.open("rb")as f:os.fsync(f.fileno())
   for n,mode in sorted(meta["directories"].items(),reverse=True):os.chmod(dest/n,mode);fsync_dir(dest/n)
@@ -329,15 +439,42 @@ def restore_tree(data,dest,limits=None,modules=None):
  for n,pin in meta["files"].items():need(sha(read_file(dest/n,limits["file"],False))==pin["sha256"],"READER_CHANGED_ORIGINAL")
  actual={str(p.relative_to(dest))for p in dest.rglob("*")}
  expected=set(meta["files"])|set(meta["directories"])
- need(actual-expected <= {"runtime/state/.core-feedback.lock"},"READER_CREATED_UNEXPECTED_FILE")
+ need(expected<=actual and actual-expected <= {"runtime/state/.core-feedback.lock"},"READER_CREATED_UNEXPECTED_FILE")
  return dict(state="RESTORE_VERIFIED",files=len(meta["files"]),logical_bytes=meta["logical_bytes"],**proof)
 
-HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,fsync_dir,exclusive,safe_name,
-  verify_source,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,validate_archive,core_modules,quiescent,
-  snapshot_boundary,capture_consistent,journal_summary,logical_summary,restore_tree)
+def check_restore_space(dest,compressed_bytes,meta,usage=None):
+ usage=os.statvfs(dest) if usage is None else usage
+ entries=len(meta["files"])+len(meta["directories"])
+ # The archive is anonymous on this volume. Reserve an inode and at least a
+ # block per member for small files, directories, and the reader's lock.
+ block=usage.f_frsize
+ need(usage.f_favail>=entries+3,"VM_INODES_LOW")
+ need(usage.f_bavail*block>=compressed_bytes+meta["logical_bytes"]+(entries+3)*block,"VM_SPACE_LOW")
+
+def restore_stdin(source,dest,limits=None,modules=None,expected=None):
+ limits=LIMITS if limits is None else limits
+ bound=limits["archive"]
+ if expected is not None:
+  need(type(expected.get("bytes")) is int and 0<expected["bytes"]<=bound and hexval(expected.get("sha256")),"CAPTURE_PIN")
+  bound=expected["bytes"]
+ first=source.read(min(1<<20,bound+1));need(first and len(first)<=bound,"COMPRESSED_BOUND")
+ check_restore_space(dest,bound,dict(files={},directories={},logical_bytes=0))
+ with tempfile.TemporaryFile(dir=dest) as archive:
+  digest=hashlib.sha256();total=0;block=first
+  while block:
+   total+=len(block);need(total<=bound,"COMPRESSED_BOUND");archive.write(block);digest.update(block)
+   block=source.read(min(1<<20,bound-total+1))
+  if expected is not None:
+   need(expected==dict(bytes=total,sha256=digest.hexdigest()),"RESTORE_STREAM_CHANGED")
+  archive.flush()
+  return restore_tree(archive,dest,limits,modules)
+
+HELPER_FUNCTIONS=(Refusal,need,sha,wire,decode,hexval,ident,physical,checked_file,read_file,seek_archive,fsync_dir,exclusive,safe_name,
+  verify_source,file_snapshot,BoundedWriter,capture_tree,pax_path_matches,_GzipArchiveReader,_pax_archive_path,validate_archive,core_modules,quiescent,
+  snapshot_boundary,capture_consistent,journal_summary,logical_summary,check_restore_space,restore_tree,restore_stdin)
 
 def helper_source(action,expected=None):
- text=("from pathlib import Path,PurePosixPath\nimport os,sys,stat,json,re,hashlib,io,tarfile,gzip,zlib,contextlib,fcntl,time\n"
+ text=("from pathlib import Path,PurePosixPath\nimport os,sys,stat,json,re,hashlib,io,tarfile,gzip,zlib,contextlib,fcntl,tempfile,time\n"
   +"LIMITS="+repr(LIMITS)+"\nMANIFEST="+repr(MANIFEST)+"\nSCHEMA="+repr(SCHEMA)
   +"\nENGINE_DIGEST="+repr(ENGINE_DIGEST)+"\n"
   +"\n\n".join(inspect.getsource(f)for f in HELPER_FUNCTIONS))
@@ -345,7 +482,7 @@ def helper_source(action,expected=None):
  elif action=="capture":tail="capture_consistent(Path('/backup'),sys.stdout.buffer)"
  else:
   need(action=="restore","HELPER_ACTION")
-  tail="print(json.dumps(restore_tree(sys.stdin.buffer.read(LIMITS['archive']+1),Path('/restore')),sort_keys=True))"
+  tail="print(json.dumps(restore_stdin(sys.stdin.buffer,Path('/restore'),expected=%r),sort_keys=True))"%expected
  return text+"\ntry:\n "+tail+"\nexcept Exception as e:\n print(getattr(e,'code','HELPER_REFUSED'),file=sys.stderr);raise SystemExit(2)\n"
 
 def stderr_diagnostic(raw,returncode,partial=False,exception=None):
@@ -368,8 +505,16 @@ class Docker:
   self.prefix=[selected["docker"],"--context","colima-quant-fabric"];self.runner=subprocess.run if runner is None else runner
   self.phase_sink=phase_sink
  def call(self,args,timeout=30,input=None,stdout=None):
-  try:r=self.runner([*self.prefix,*args],stdout=subprocess.PIPE if stdout is None else stdout,
-   stderr=subprocess.PIPE,timeout=timeout,input=input)
+  argv=[*self.prefix,*args]
+  if stdout is not None and self.runner is subprocess.run:
+   # Bound the actual file receiving Docker stdout in the child process. The
+   # helper also enforces the same ceiling before emitting compressed bytes.
+   cap_code=("import os,resource,sys; n=int(sys.argv[1]); "
+    "resource.setrlimit(resource.RLIMIT_FSIZE,(n,n)); os.execv(sys.argv[2],sys.argv[2:])")
+   argv=[sys.executable,"-I","-B","-c",cap_code,str(LIMITS["archive"]),*argv]
+  feed={"stdin":input} if input is not None and not isinstance(input,bytes) else {"input":input}
+  try:r=self.runner(argv,stdout=subprocess.PIPE if stdout is None else stdout,
+   stderr=subprocess.PIPE,timeout=timeout,**feed)
   except subprocess.TimeoutExpired as e:
    diagnostic=stderr_diagnostic(e.stderr,None,True,type(e).__name__);diagnostic["timeout_seconds"]=e.timeout
    raise Refusal("DOCKER_RESULT_UNKNOWN",True,diagnostic)from e
@@ -411,8 +556,12 @@ class Docker:
    "--read-only","--user","0:0"if root else"1000:1000","--cap-drop","ALL","--security-opt","no-new-privileges",
    "--memory","8192m","--cpus","1","--pids-limit","16"]
   if input is not None:
-   need(purpose=="restore"and not root and type(input)is bytes
-    and 0<len(input)<=LIMITS["archive"],"RESTORE_STDIN_SCOPE")
+   need(purpose=="restore" and not root,"RESTORE_STDIN_SCOPE")
+   if type(input)is bytes:
+    need(0<len(input)<=LIMITS["archive"],"RESTORE_STDIN_SCOPE")
+   else:
+    st=os.fstat(input.fileno())
+    need(stat.S_ISREG(st.st_mode) and 0<st.st_size<=LIMITS["archive"] and input.tell()==0,"RESTORE_STDIN_SCOPE")
    # subprocess input feeds the CLI; Docker needs -i to forward binary stdin.
    # Never use a TTY, which would alter the archive byte stream.
    a+=["--interactive"]
@@ -436,47 +585,108 @@ class Docker:
    "qf.backup.run_id":run,"qf.backup.purpose":"restore"},"RESTORE_VOLUME_OWNER")
   if self.call(["volume","rm",name]).returncode:raise Refusal("RESTORE_VOLUME_REMOVE_UNKNOWN",True)
 
-def read_index(directory):
- p=directory/"LATEST_VERIFIED.json"
+def index_rows(raw):
+ value=decode(raw)
+ need(value.get("schema")==SCHEMA and type(value.get("history"))is list and 1<=len(value["history"])<=2,"INDEX_SHAPE")
+ for row in value["history"]:
+  need(hexval(row.get("run_id"),32) and row["archive"]==row["run_id"]+".tar.gz"
+   and row["receipt"]==row["run_id"]+".verified.json" and type(row["bytes"]) is int
+   and row["bytes"]>0 and hexval(row.get("sha256")),"MANAGED_ARCHIVE_SCOPE")
+ return value
+
+def verify_row(directory,row):
+ need(archive_pin(directory/row["archive"])=={k:row[k] for k in ("bytes","sha256")},"PREVIOUS_VERIFIED_CHANGED")
+ receipt=decode(read_file(directory/row["receipt"],524288))
+ need(receipt.get("state")=="RESTORE_VERIFIED" and receipt.get("run_id")==row["run_id"]
+  and receipt.get("archive_sha256")==row["sha256"],"PREVIOUS_VERIFIED_CHANGED")
+
+def read_index(directory,name="LATEST_VERIFIED.json"):
+ need(name in ("LATEST_VERIFIED.json","ROLLBACK_R22_INDEX.json"),"INDEX_SCOPE");p=directory/name
  if not p.exists():return None,dict(schema=SCHEMA,history=[])
- raw=read_file(p,524288);v=decode(raw)
- need(v.get("schema")==SCHEMA and type(v.get("history"))is list and 1<=len(v["history"])<=2,"INDEX_SHAPE")
- for row in v["history"]:
-  need(hexval(row.get("run_id"),32)and row["archive"]==row["run_id"]+".tar.gz"
-   and row["receipt"]==row["run_id"]+".verified.json","MANAGED_ARCHIVE_SCOPE")
-  b=read_file(directory/row["archive"],LIMITS["archive"]);r=decode(read_file(directory/row["receipt"],524288))
-  need(sha(b)==row["sha256"]and r.get("state")=="RESTORE_VERIFIED"and r.get("run_id")==row["run_id"]
-   and r.get("archive_sha256")==row["sha256"],"PREVIOUS_VERIFIED_CHANGED")
- return sha(raw),v
+ raw=read_file(p,524288);value=index_rows(raw)
+ for row in value["history"]:verify_row(directory,row)
+ return sha(raw),value
+
+def rollback_row(directory,index,archive_size):
+ path=directory/"ROLLBACK_R22_INDEX.json"
+ old_pin=None
+ if path.exists():
+  raw=read_file(path,524288);old_pin=sha(raw);value=index_rows(raw)
+  anchor=value["history"][0]
+  need(len(value["history"])==1 and anchor["bytes"]<=LEGACY_ARCHIVE_LIMIT,"LEGACY_ROLLBACK_REQUIRED")
+  if any(os.path.lexists(directory/anchor[key]) for key in ("archive","receipt")):
+   verify_row(directory,anchor)
+   return anchor
+  # After a successful r22 rotation both old files are retired together.
+  # A partial loss or a replacement with an oversized primary is not recovery.
+  need(len(index["history"])==1 and index["history"][0]["bytes"]<=LEGACY_ARCHIVE_LIMIT
+   and index["history"][0]["run_id"]!=anchor["run_id"],"LEGACY_ROLLBACK_REQUIRED")
+ elif archive_size<=LEGACY_ARCHIVE_LIMIT:
+  return None
+ anchor=next((r for r in index["history"] if r["bytes"]<=LEGACY_ARCHIVE_LIMIT),None)
+ need(anchor is not None,"LEGACY_ROLLBACK_REQUIRED");verify_row(directory,anchor)
+ cas(path,wire(dict(index,history=[anchor])),old_pin)
+ return anchor
 
 def seed_reference(path):
  if path is None:return None
  v=decode(read_file(path,65536));need(v.get("state")=="CURRENT_MINI_DATA_BACKUP_AND_ISOLATED_RESTORE_PASS"
   and v.get("restore",{}).get("state")=="CURRENT_DATA_RESTORE_HASH_AND_NORMAL_CURSOR_READER_PASS","SEED_RECEIPT")
- raw=read_file(v["archive"],LIMITS["archive"]);need(v.get("archive_pin")==dict(bytes=len(raw),sha256=sha(raw)),"SEED_PIN")
- return dict(receipt=str(path),archive=v["archive"],sha256=sha(raw),verified_at=v.get("at"),external_protected_reference_only=True)
+ pin=archive_pin(v["archive"]);need(v.get("archive_pin")==pin,"SEED_PIN")
+ return dict(receipt=str(path),archive=v["archive"],sha256=pin["sha256"],verified_at=v.get("at"),external_protected_reference_only=True)
 
 def check_space(directory,usage=None):
  s=os.statvfs(directory)if usage is None else usage
  need(s.f_bavail*s.f_frsize>=3*LIMITS["archive"],"MAC_SPACE_LOW")
+ need(s.f_favail>=8,"MAC_INODES_LOW")
 
-def promote(directory,state,proof,before,index_pin,index,seed=None):
+def promote(directory,state,proof,before,index_pin,index,seed=None,expected=None):
  run=state["run_id"];captured=directory/(run+".captured.tar.gz");final=directory/(run+".tar.gz")
- raw=read_file(captured,LIMITS["archive"]);need(proof.get("state")=="RESTORE_VERIFIED","FULL_RESTORE_REQUIRED")
- receipt=dict(schema=SCHEMA,state="RESTORE_VERIFIED",run_id=run,archive_sha256=sha(raw),
-  at_epoch=time.time(),instance=before,restore=proof);rn=run+".verified.json";exclusive(directory/rn,wire(receipt))
- need(not final.exists(),"FINAL_ALREADY_EXISTS");os.rename(captured,final);fsync_dir(directory)
- row=dict(run_id=run,archive=final.name,receipt=rn,sha256=sha(raw),bytes=len(raw),at_epoch=receipt["at_epoch"])
+ need(proof.get("state")=="RESTORE_VERIFIED","FULL_RESTORE_REQUIRED")
+ with checked_file(captured,LIMITS["archive"]) as stream:
+  pin=digest_archive(stream);need(pin==expected,"RESTORED_CAPTURE_CHANGED")
+  stamp=ident(os.fstat(stream.fileno()))
+  anchor=rollback_row(directory,index,pin["bytes"])
+  receipt=dict(schema=SCHEMA,state="RESTORE_VERIFIED",run_id=run,archive_sha256=pin["sha256"],
+   at_epoch=time.time(),instance=before,restore=proof)
+  rn=run+".verified.json";exclusive(directory/rn,wire(receipt))
+ need(not os.path.lexists(final),"FINAL_ALREADY_EXISTS")
+ need(ident(captured.lstat())==stamp,"RESTORED_CAPTURE_CHANGED")
+ os.rename(captured,final);fsync_dir(directory)
+ final_stamp=ident(final.lstat())
+ # rename may advance ctime. Verify the published name still denotes the
+ # restored inode and its bytes before giving it to readers or retiring history.
+ need(final_stamp[:4]==stamp[:4] and final_stamp[-1]==stamp[-1] and archive_pin(final)==pin,"RESTORED_CAPTURE_CHANGED")
+ row=dict(run_id=run,archive=final.name,receipt=rn,**pin,at_epoch=receipt["at_epoch"])
  new=dict(schema=SCHEMA,history=[row])
  if seed or index.get("seed"):new["seed"]=seed or index["seed"]
- cas(directory/"LATEST_VERIFIED.json",wire(new),index_pin)
+ latest=directory/"LATEST_VERIFIED.json";previous=read_file(latest,524288) if latest.exists() else None
+ need((sha(previous) if previous is not None else None)==index_pin,"CAS_CHANGED")
+ retire=[]
  for old in index["history"]:
-  need(sha(read_file(directory/old["archive"],LIMITS["archive"]))==old["sha256"],"RETENTION_ARCHIVE_CHANGED")
-  old_receipt=decode(read_file(directory/old["receipt"],524288))
-  need(old_receipt.get("run_id")==old["run_id"]and old_receipt.get("archive_sha256")==old["sha256"]
-   and old_receipt.get("state")=="RESTORE_VERIFIED","RETENTION_RECEIPT_CHANGED")
-  for name,bound in((old["archive"],LIMITS["archive"]),(old["receipt"],524288)):
-   target=directory/name;read_file(target,bound);target.unlink();fsync_dir(directory)
+  if anchor and old["run_id"]==anchor["run_id"]:continue
+  verify_row(directory,old)
+  for name in (old["archive"],old["receipt"]):
+   target=directory/name;retire.append((target,ident(target.lstat())))
+ def same_final():
+  try:return ident(final.lstat())==final_stamp
+  except FileNotFoundError:return False
+ need(same_final(),"RESTORED_CAPTURE_CHANGED")
+ published=wire(new)
+ cas(latest,published,index_pin)
+ if not same_final():
+  # The archive changed inside the pointer publication. Previous files are
+  # still present; restore precisely the prior pointer if we still own it.
+  if previous is not None:
+   cas(latest,previous,sha(published))
+  elif read_file(latest,524288)==published:
+   latest.unlink();fsync_dir(directory)
+  raise Refusal("RESTORED_CAPTURE_CHANGED",True)
+ need(read_file(latest,524288)==published,"CAS_CHANGED")
+ for target,stamp_before in retire:
+  need(same_final() and ident(target.lstat())==stamp_before,"RETENTION_CHANGED")
+  target.unlink();fsync_dir(directory)
+ need(same_final(),"RESTORED_CAPTURE_CHANGED")
  return row
 
 @contextlib.contextmanager
@@ -545,11 +755,13 @@ def once(plist,directory,runner=None,seed_receipt=None):
    fd=os.open(partial,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
    with os.fdopen(fd,"wb")as out:
     r=docker.helper(run,"capture",before["image"],[dm,cm,deps],helper_source("capture"),stdout=out)
-    out.flush();os.fsync(out.fileno())
+    out.flush();os.fsync(out.fileno());saved=ident(os.fstat(out.fileno()))
    if r.returncode:
     reason=r.stderr.strip().splitlines()[-1:]
     raise Refusal(reason[0].decode()if reason in([b"WAIT_BUSY"],[b"WAIT_DEPENDENCY"])else"CAPTURE_FAILED")
-   raw=read_file(partial,LIMITS["archive"]);validate_archive(raw)
+   with checked_file(partial,LIMITS["archive"]) as archive:
+    need(ident(os.fstat(archive.fileno()))==saved,"FILE_CHANGED")
+    meta=validate_archive(archive);pin=digest_archive(archive)
    need(docker.current(selector(plist))==before,"INSTANCE_CHANGED_CAPTURE")
    os.rename(partial,captured);fsync_dir(directory);status("CAPTURED")
    r=docker.call(["volume","inspect",volume])
@@ -560,15 +772,19 @@ def once(plist,directory,runner=None,seed_receipt=None):
    # Explicit guards, including under -O; only this newly created, labeled empty volume is mounted.
    init=("from pathlib import Path;import os\np=Path('/restore')\n"
     "if list(p.iterdir()):raise SystemExit(2)\nos.chmod(p,0o700);os.chown(p,1000,1000)\n"
-    "s=os.statvfs(p)\nif s.f_bavail*s.f_frsize<%d:raise SystemExit(2)\n"%(LIMITS["data"]+LIMITS["manifest"]))
+    "s=os.statvfs(p)\nif s.f_favail<%d or s.f_bavail*s.f_frsize<%d+%d*s.f_frsize:raise SystemExit(2)\n"
+    %(len(meta["files"])+len(meta["directories"])+3,pin["bytes"]+meta["logical_bytes"],
+      len(meta["files"])+len(meta["directories"])+3))
    r=docker.helper(run,"init",before["image"],["type=volume,src="+volume+",dst=/restore"],init,root=True)
    need(r.returncode==0,"VM_SPACE_OR_INIT_FAILED")
-   r=docker.helper(run,"restore",before["image"],["type=volume,src="+volume+",dst=/restore",cm,deps],
-    helper_source("restore"),input=raw);need(r.returncode==0,"ISOLATED_RESTORE_FAILED");proof=decode(r.stdout)
+   with checked_file(captured,LIMITS["archive"]) as archive:
+    r=docker.helper(run,"restore",before["image"],["type=volume,src="+volume+",dst=/restore",cm,deps],
+     helper_source("restore",pin),input=archive)
+   need(r.returncode==0,"ISOLATED_RESTORE_FAILED");proof=decode(r.stdout)
    need(proof.get("state")=="RESTORE_VERIFIED","FULL_RESTORE_REQUIRED")
    docker.remove_volume(volume,run);volume_known=False
    need(docker.current(selector(plist))==before,"INSTANCE_CHANGED_PROMOTE")
-   state["last_verified"]=promote(directory,state,proof,before,index_pin,index,seed)
+   state["last_verified"]=promote(directory,state,proof,before,index_pin,index,seed,expected=pin)
    return status("VERIFIED")
   except Exception as error:
    unknown=isinstance(error,Refusal)and error.unknown;code=error.code if isinstance(error,Refusal)else"BACKUP_FAILED"
@@ -579,7 +795,9 @@ def once(plist,directory,runner=None,seed_receipt=None):
      except Exception:unknown=True
     if not unknown:
      for own in(partial,captured):
-      if own.exists():read_file(own,LIMITS["archive"]);own.unlink();fsync_dir(directory)
+      if own.exists():
+       with checked_file(own,LIMITS["archive"]):pass
+       own.unlink();fsync_dir(directory)
    return status("INSPECT_REQUIRED"if unknown else code if code in("WAIT_BUSY","WAIT_DEPENDENCY")else"FAILED",code)
 
 def record_failure(directory,code):

@@ -25,6 +25,35 @@ def configuration():
 
 
 class Configuration(unittest.TestCase):
+    def test_first_cross_is_opt_in_and_identity_tracks_the_rule(self):
+        value = configuration()
+        old = next(row for row in value["coordinates"] if row[0] == "trend")
+        new = [*old, "fresh_ema_cross"]
+        value["coordinates"].append(new)
+        C.research_configuration(value)
+        ref = {"value": value, "sha256": S.digest(value)}
+        ctx = {"research_configuration": value, "input_version": "a"*64,
+               "manifest": {"identity": {"research_configuration": ref}}}
+        members = C.research_catalogue(ROOT, ctx)["identity"]["members"]
+        base, fresh = [next(m for m in members if m["coordinate"] == row) for row in (old, new)]
+        self.assertNotIn("entry_rule", base["row"])
+        self.assertNotEqual(base["mechanism_semantic_sha256"], fresh["mechanism_semantic_sha256"])
+        before, after = [C.research_strategy(m["row"], "Compared", value) for m in (base, fresh)]
+        previous = ' & (dataframe["ema_fast"].shift(1) <= dataframe["ema_slow"].shift(1))'
+        self.assertEqual(after.count(previous), 1)
+        self.assertEqual(after.replace(previous, ""), before)
+        value["coordinates"].append([new[0], "PAlias", *new[2:]])
+        with self.assertRaisesRegex(ValueError, "duplicate_mechanism"):
+            C.research_configuration(value)
+
+    def test_cross_rejects_other_families_and_unspecified_rule_variants(self):
+        for family, marker in (("breakout", "fresh_ema_cross"), ("mean_reversion", "fresh_ema_cross"),
+                               ("trend", "fresh_ema_cross2"), ("trend", False), ("trend", None)):
+            value = configuration()
+            next(row for row in value["coordinates"] if row[0] == family).append(marker)
+            with self.subTest(family=family, marker=marker), self.assertRaisesRegex(ValueError, "entry_rule"):
+                C.research_configuration(value)
+
     def test_only_proven_unused_breakout_atr_can_be_omitted(self):
         value=configuration();row=C.H.frozen_row('breakout')
         original=C.research_strategy(row,'FrozenIdentity',value)
@@ -69,6 +98,16 @@ class Configuration(unittest.TestCase):
     def test_coordinate_grid_is_data_and_not_a_fixed_sixteen_whitelist(self):
         value=configuration();value['coordinates'].append(['trend','P99',17,73,'0.019','-0.031'])
         self.assertEqual(len(C.research_configuration(value)['coordinates']),17)
+
+    def test_fixed_market_source_is_a_version_and_manifest_for_one_window(self):
+        ref = {"input_version": "a"*64, "manifest_sha256": "b"*64}
+        for invalid in (None, {"input_version": "../data"}, dict(ref, path="local"),
+                        dict(ref, manifest_sha256="X"*64)):
+            with self.subTest(reference=invalid), self.assertRaisesRegex(ValueError, "market_data_source"):
+                C.research_configuration(dict(configuration(), market_data_source=invalid))
+        with self.assertRaisesRegex(ValueError, "market_data_source"):
+            C.research_configuration(dict(configuration(), market_data_source=ref,
+                                          training_intervals=["20220101-20240101", "20240115-20260228"]))
 
     def test_short_window_holdout_warmup_overlap_or_weakened_samples_refused(self):
         for key,value in [('training_interval','20261001-20261029'),('training_interval','20250301-20260401'),
@@ -241,6 +280,272 @@ class ConfiguredQueue(unittest.TestCase):
         (self.root/C.NODE_RESEARCH_PATH).unlink()
         self.assertFalse(I.make_native_plan(self.root,self.original.at)['ready'])
         self.assertEqual(R.local_context(self.root,self.version)['research_configuration'],self.config)
+
+    def test_pinned_market_data_uses_selected_bytes_and_preserves_question_identity(self):
+        base = I.version_path(self.root, self.version, native=True)
+        ref = {"input_version": self.version, "manifest_sha256": S.file_hash(base/"MANIFEST.json")}
+        old = R.local_context(self.root, self.version)
+        for change, reason in (({"preheat_hours": self.config["preheat_hours"]+24}, "input_market_source_scope"),
+                               ({"market_data_source": dict(ref, manifest_sha256="a"*64)}, "input_market_source_manifest")):
+            other = dict(self.config, market_data_source=ref)
+            other.update(change)
+            S.atomic(self.root/C.NODE_RESEARCH_PATH, other)
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, reason):
+                I.seed_stage(self.root, I.make_native_plan(self.root, self.original.at))
+        S.atomic(self.root/C.NODE_RESEARCH_PATH, dict(self.config, market_data_source=ref))
+        plan = I.make_native_plan(self.root, self.original.at)
+        self.assertEqual(plan["identity"]["previous_input_version"], self.version)
+        seed = I.seed_stage(self.root, plan)
+        self.assertEqual(seed["phases"], [])
+        self.assertEqual(set(seed["files"]), set(I.NAMES))
+        receipt = dict(self.receipt, plan_id=plan["plan_id"], execution_id=plan["execution_id"],
+                       closed_snapshot=I.freeze_closed_snapshot(self.root, plan))
+        adopted = I.publish(self.root, plan, receipt)
+        self.assertNotEqual(adopted, self.version)
+        self.assertEqual(R._fresh_input(old), R._fresh_input(R.local_context(self.root, adopted)))
+
+    def test_pinned_market_bytes_must_still_match_at_publication(self):
+        base = I.version_path(self.root, self.version, native=True)
+        ref = {"input_version": self.version, "manifest_sha256": S.file_hash(base/"MANIFEST.json")}
+        S.atomic(self.root/C.NODE_RESEARCH_PATH, dict(self.config, market_data_source=ref))
+        plan = I.make_native_plan(self.root, self.original.at)
+        I.seed_stage(self.root, plan)
+        name = I.NAMES[0]
+        staged = I.stage_path(self.root, plan)/"futures"/name
+        rows = json.loads(staged.read_bytes())
+        rows[0][1] += 1
+        staged.write_bytes(S.canonical(rows)+b"\n")
+        receipt = dict(self.receipt, plan_id=plan["plan_id"], execution_id=plan["execution_id"],
+                       closed_snapshot=I.freeze_closed_snapshot(self.root, plan))
+        with self.assertRaisesRegex(ValueError, "input_market_source_changed"):
+            I.publish(self.root, plan, receipt)
+        (base/"futures"/name).write_bytes(b"[]\n")
+        with self.assertRaisesRegex(ValueError, "input_market_source_changed"):
+            I.seed_stage(self.root, plan)
+        self.assertEqual(S.load(self.root/"state/continuation.json")["input_version_current"], self.version)
+
+    def stage_referenced_input(self):
+        base = I.version_path(self.root, self.version, native=True)
+        ref = {"input_version": self.version, "manifest_sha256": S.file_hash(base/"MANIFEST.json")}
+        S.atomic(self.root/C.NODE_RESEARCH_PATH, dict(self.config, market_data_source=ref))
+        plan = I.make_native_plan(self.root, self.original.at)
+        I.seed_stage(self.root, plan)
+        return plan, dict(self.receipt, plan_id=plan["plan_id"], execution_id=plan["execution_id"],
+                          closed_snapshot=I.freeze_closed_snapshot(self.root, plan))
+
+    def test_restore_interrupted_pinned_input_preserves_fresh_and_old_questions(self):
+        import shutil
+        import tempfile
+        import consume_feedback as F
+        from producer import macos_backup_v1 as B
+
+        old_context = R.local_context(self.root, self.version)
+        origin = I.version_path(self.root, self.version, native=True)
+        ref = {"input_version": self.version, "manifest_sha256": S.file_hash(origin/"MANIFEST.json")}
+        level = next(c for c in self.config["coordinates"] if c[0] == "trend")
+        cross = [*level, "fresh_ema_cross"]
+        cfg = dict(self.config, coordinates=[*self.config["coordinates"], cross], market_data_source=ref)
+        S.atomic(self.root/C.NODE_RESEARCH_PATH, cfg)
+        plan = I.make_native_plan(self.root, self.original.at)
+        self.assertEqual(I.seed_stage(self.root, plan)["phases"], [])
+        receipt = dict(self.receipt, plan_id=plan["plan_id"], execution_id=plan["execution_id"],
+                       closed_snapshot=I.freeze_closed_snapshot(self.root, plan))
+        with patch.object(I, "_adopt", side_effect=OSError("interrupted before pointer")):
+            with self.assertRaises(OSError):
+                I.publish(self.root, plan, receipt)
+        self.assertEqual(I.current(self.root)["input_version"], self.version)
+        before_jobs = S.jobs(self.root)
+        cursor = F.transport_cursor(self.root)
+        with tempfile.TemporaryDirectory() as tmp:
+            lab = Path(tmp).resolve()
+            stage, restored = lab/"data", lab/"restored"
+            restored.mkdir()
+            for name in B.RW:
+                target = stage/"runtime"/name
+                if (self.root/name).exists():
+                    shutil.copytree(self.root/name, target)
+            with (lab/"snapshot.gz").open("x+b") as archive:
+                B.capture_tree(stage, archive)
+                archive.seek(0)
+                proof = B.restore_stdin(archive, restored, modules=(S,F))
+            self.assertEqual((proof["jobs"], proof["cursor"]), (len(before_jobs), cursor))
+            # Use the restored data at the fixture's original mount points.
+            for data in (restored/"runtime").iterdir():
+                (self.root/data.name).rename(lab/("prior-"+data.name))
+                data.rename(self.root/data.name)
+            version = I.publish(self.root, plan, receipt)
+            self.assertEqual(I.publish(self.root, plan, receipt), version)
+            new_context = R.local_context(self.root, version)
+            self.assertEqual(C.authorized_reference(new_context["manifest"]["identity"])["value"], cfg)
+            self.assertEqual(new_context["data_sha256"], old_context["data_sha256"])
+            def questions(ctx):
+                catalogue = R._fresh_catalogue(self.root, ctx)
+                return {(tuple(m["coordinate"]), m["pair"]): R._fresh_candidate(
+                    self.root, ctx, catalogue, m, S.state_locked(self.root), {})["research_question_sha256"]
+                    for m in catalogue["identity"]["members"] if m["coordinate"] in (level, cross)}
+            old, new = questions(old_context), questions(new_context)
+            self.assertEqual({k: new[k] for k in old}, old)
+            fresh = [new[(tuple(cross), pair)] for pair in self.config["pairs"]]
+            self.assertEqual(len(set(fresh)), len(self.config["pairs"]))
+            self.assertFalse(set(fresh) & set(old.values()))
+            self.assertEqual(S.jobs(self.root), before_jobs)
+
+    def test_published_input_separates_economics_from_exact_authorization(self):
+        plan, receipt = self.stage_referenced_input()
+        version = I.publish(self.root, plan, receipt)
+        manifest = I.resolve(self.root, {"input_version": version})["manifest"]
+        identity = manifest["identity"]
+        original = C.node_research(self.root)
+        economic = identity["research_configuration"]
+        self.assertEqual(economic["value"], self.config)
+        self.assertEqual(C.authorized_reference(identity), original)
+        self.assertNotEqual(economic["sha256"], original["sha256"])
+        self.assertEqual(I.make_native_plan(self.root)["reason"], "WAIT_PREREGISTERED_RESEARCH_INPUT_CHANGE")
+        freeze = self.root/"freeze/research_configs"
+        for ref in (original, economic):
+            path = freeze/(ref["sha256"]+".json")
+            raw = path.read_bytes()
+            self.assertEqual(S.digest(raw), ref["sha256"])
+            path.write_bytes(raw+b" ")
+            with self.assertRaisesRegex(ValueError, "research_configuration_original_changed"):
+                I.resolve(self.root, {"input_version": version})
+            path.write_bytes(raw)
+        changed = deepcopy(manifest)
+        changed["identity"]["market_data_source"]["input_version"] = "a"*64
+        with self.assertRaisesRegex(ValueError, "research_configuration_original_changed"):
+            C.frozen_research(self.root, changed)
+        self.assertEqual(I.publish(self.root, plan, receipt), version)
+
+    def test_recovery_checks_both_rename_directories_and_rejects_a_misplaced_intent(self):
+        plan, receipt = self.stage_referenced_input()
+        stage = I.stage_path(self.root, plan)
+        versions = I.version_path(self.root, self.version, native=True).parent
+        sync = S.sync_directory
+        for barrier in (stage.parent, versions):
+            def fail_after_rename(path):
+                if path == barrier and not stage.exists():
+                    raise OSError("interrupted directory sync")
+                sync(path)
+            with patch.object(S, "sync_directory", side_effect=fail_after_rename):
+                with self.assertRaisesRegex(OSError, "interrupted directory sync"):
+                    I.publish(self.root, plan, receipt)
+            self.assertEqual(S.load(self.root/"state/continuation.json")["input_version_current"], self.version)
+        intents = self.root/"state/input_download"
+        intent = intents/(plan["plan_id"]+".publish.json")
+        genuine = intent.read_bytes()
+        old = intents/(self.plan["plan_id"]+".publish.json")
+        intent.write_bytes(old.read_bytes())
+        with self.assertRaisesRegex(ValueError, "input_publish_conflict"):
+            I.publish(self.root, plan, receipt)
+        intent.write_bytes(genuine)
+        with self.assertRaisesRegex(ValueError, "download_receipt_identity"):
+            I.publish(self.root, plan, dict(receipt, wall_seconds=999))
+        self.assertEqual(S.load(self.root/"state/continuation.json")["input_version_current"], self.version)
+        expected = json.loads(genuine)["version"]
+        self.assertEqual(I.publish(self.root, plan, receipt), expected)
+        self.assertEqual(I.publish(self.root, plan, receipt), expected)
+        self.assertEqual(len(S.jobs(self.root)), 97)
+
+    def test_interrupted_raw_directory_sync_preserves_original_before_selected_file(self):
+        base = I.version_path(self.root, self.version, native=True)
+        ref = {"input_version": self.version, "manifest_sha256": S.file_hash(base/"MANIFEST.json")}
+        S.atomic(self.root/C.NODE_RESEARCH_PATH, dict(self.config, market_data_source=ref))
+        plan = I.make_native_plan(self.root, self.original.at)
+        I.seed_stage(self.root, plan)
+        stage = I.stage_path(self.root, plan)
+        sync = S.sync_directory
+        def interrupt(path):
+            if path == stage/"raw/futures":
+                raise OSError("interrupted raw directory sync")
+            sync(path)
+        with patch.object(S, "sync_directory", side_effect=interrupt):
+            with self.assertRaisesRegex(OSError, "interrupted raw directory sync"):
+                I.freeze_closed_snapshot(self.root, plan)
+        name = I.input_names(plan)[0]
+        self.assertFalse((stage/"futures"/name).exists())
+        self.assertEqual(S.file_hash(stage/"raw/futures"/name), S.file_hash(base/"futures"/name))
+        self.assertEqual(S.load(self.root/"state/continuation.json")["input_version_current"], self.version)
+        snapshot = I.freeze_closed_snapshot(self.root, plan)
+        self.assertEqual(snapshot["files"][name]["selected_sha256"], S.file_hash(base/"futures"/name))
+
+    def test_later_attempt_recovers_prior_committed_attempt_only_with_original_receipt(self):
+        plan, receipt = self.stage_referenced_input()
+        with patch.object(I, "_adopt", side_effect=OSError("interrupted after rename")):
+            with self.assertRaises(OSError):
+                I.publish(self.root, plan, receipt)
+        later = I.make_native_plan(self.root, self.original.at, attempt=2)
+        retry = dict(receipt, attempt=2, execution_id=later["execution_id"])
+        original = self.root/"state/input_download"/(plan["execution_id"]+".receipt.json")
+        for raw in (None, S.canonical(receipt)+b" \n"):
+            if raw:
+                original.write_bytes(raw)
+            with self.assertRaisesRegex(ValueError, "download_receipt_identity"):
+                I.publish(self.root, later, retry)
+        S.atomic(original, receipt)
+        expected = S.load(original.with_name(plan["plan_id"]+".publish.json"))["version"]
+        self.assertEqual(I.publish(self.root, later, retry), expected)
+        self.assertEqual(I.current(self.root)["input_version"], expected)
+
+    def test_inflight_recovery_stays_with_the_recorded_plan_and_attempt(self):
+        plan, receipt = self.stage_referenced_input()
+        config = S.load(self.root/C.NODE_RESEARCH_PATH)
+        config["criteria"]["minimum_trades"] += 1
+        S.atomic(self.root/C.NODE_RESEARCH_PATH, config)
+        other = I.make_native_plan(self.root, self.original.at)
+        I.seed_stage(self.root, other)
+        other_receipt = dict(receipt, plan_id=other["plan_id"], execution_id=other["execution_id"],
+                             closed_snapshot=I.freeze_closed_snapshot(self.root, other))
+        directory = self.root/"state/input_download"
+        S.atomic(directory/(other["execution_id"]+".plan.json"), other)
+        S.atomic(directory/(other["execution_id"]+".receipt.json"), other_receipt)
+        with patch.object(I, "_adopt", side_effect=OSError("interrupted after rename")):
+            with self.assertRaises(OSError):
+                I.publish(self.root, other, other_receipt)
+        self.assertEqual(plan["identity"]["previous_input_version"], other["identity"]["previous_input_version"])
+        path = directory/(plan["execution_id"]+".plan.json")
+        # Older continuations may record only execution_id.
+        pending = {"state":"DOWNLOAD_RUNNING", "execution_id":plan["execution_id"]}
+        S.observe(self.root, input_update=pending)
+        S.atomic(directory/(plan["execution_id"]+".receipt.json"), receipt)
+        for changed in (other, dict(plan, attempt=2), dict(plan, identity=other["identity"])):
+            S.atomic(path, changed)
+            with patch.object(I, "publish", side_effect=AssertionError("foreign publication called")):
+                held = I.advance(self.root, "unused", run=lambda *args: self.fail("second child"))
+            self.assertEqual((held["state"], held["reason"], held["execution_id"]),
+                             ("DOWNLOAD_RECONCILE_REQUIRED", "input_pending_plan_identity", plan["execution_id"]))
+            self.assertEqual(I.current(self.root)["input_version"], self.version)
+        S.atomic(path, plan)
+        S.observe(self.root, input_update=dict(pending, plan_id=other["plan_id"]))
+        self.assertEqual(I.advance(self.root, "unused")["state"], "DOWNLOAD_RECONCILE_REQUIRED")
+        S.observe(self.root, input_update=pending)
+        result = I.advance(self.root, "unused", run=lambda *args: self.fail("second child"))
+        self.assertEqual(result["state"], "PUBLISHED")
+        restored = I.current(self.root)["manifest"]
+        self.assertEqual(restored["download_receipt"], receipt)
+        self.assertEqual(len(S.jobs(self.root)), 97)
+
+    def test_single_pair_source_requires_and_copies_exactly_that_pairs_three_files(self):
+        source = I.version_path(self.root, self.version, native=True)
+        profile = dict(self.config, pairs=self.config["pairs"][:1])
+        ref = {"input_version": self.version, "manifest_sha256": S.file_hash(source/"MANIFEST.json")}
+        S.atomic(self.root/C.NODE_RESEARCH_PATH, dict(profile, market_data_source=ref))
+        with self.assertRaisesRegex(ValueError, "input_market_source_scope"):
+            I.seed_stage(self.root, I.make_native_plan(self.root, self.original.at))
+        S.atomic(self.root/C.NODE_RESEARCH_PATH, profile)
+        plan = I.make_native_plan(self.root, self.original.at)
+        for name in I.input_names(plan):
+            S.exclusive(I.stage_path(self.root, plan)/"futures"/name, (source/"futures"/name).read_bytes())
+        receipt = dict(self.receipt, plan_id=plan["plan_id"], execution_id=plan["execution_id"],
+                       closed_snapshot=I.freeze_closed_snapshot(self.root, plan))
+        version = I.publish(self.root, plan, receipt)
+        manifest = I.version_path(self.root, version, native=True)/"MANIFEST.json"
+        S.atomic(self.root/C.NODE_RESEARCH_PATH, dict(profile, market_data_source={
+            "input_version": version, "manifest_sha256": S.file_hash(manifest)}))
+        pin_plan = I.make_native_plan(self.root, self.original.at)
+        seed = I.seed_stage(self.root, pin_plan)
+        self.assertEqual(seed["phases"], [])
+        self.assertEqual(set(seed["files"]), set(I.input_names(plan)))
+        self.assertEqual(len(seed["files"]), 3)
 
     def test_threshold_edit_does_not_recount_an_existing_economic_question(self):
         R.preregister_fresh(self.root,self.version);first=L._local_reserve(self.root,R)

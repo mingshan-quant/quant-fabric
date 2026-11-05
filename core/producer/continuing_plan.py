@@ -23,13 +23,23 @@ NODE_RESEARCH_PATH = "config/node_research.json"
 NODE_RESEARCH_VERSION = "R55-node-research-v1"
 
 
+def coordinate_row(coordinate):
+    family, name, fast, slow, roi, stop = coordinate[:6]
+    row = dict(param_id=name, ema_fast=fast, ema_slow=slow, minimal_roi=roi, stoploss=stop)
+    if len(coordinate) == 7:
+        if family != "trend" or coordinate[6] != "fresh_ema_cross":
+            raise ValueError("research_configuration_entry_rule")
+        row["entry_rule"] = coordinate[6]
+    return row
+
+
 def research_configuration(value):
     """Closed, pre-outcome node input; no return, rank or adaptive window field."""
     fields = {"schema_version", "purpose", "training_interval", "reserved_intervals",
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "market_data_source"}
             or type(value["schema_version"]) is not int or value["schema_version"] != 1):
         raise ValueError("research_configuration_schema")
     if (value["purpose"] != "DEVELOPMENT_ONLY" or value["timeframe"] != "1h"
@@ -40,6 +50,12 @@ def research_configuration(value):
             or not math.isfinite(value["fee_per_side"]) or not 0 < value["fee_per_side"] <= .01):
         raise ValueError("research_configuration_scope")
     pairs = value["pairs"]
+    if "market_data_source" in value:
+        source = value["market_data_source"]
+        if (type(source) is not dict or set(source) != {"input_version", "manifest_sha256"}
+                or any(type(pin) is not str or not H.HEX.fullmatch(pin) for pin in source.values())
+                or "training_intervals" in value):
+            raise ValueError("research_market_data_source")
     if (type(pairs) is not list or not pairs or len(pairs) != len(set(pairs))
             or not set(pairs) <= {"BTC/USDT:USDT", "ETH/USDT:USDT", "BNB/USDT:USDT"}):
         raise ValueError("research_configuration_pairs")
@@ -88,14 +104,14 @@ def research_configuration(value):
         raise ValueError("research_configuration_coordinates")
     seen, families = set(), set()
     for row in rows:
-        if (type(row) is not list or len(row) != 6 or row[0] not in {"trend", "breakout", "mean_reversion"}
+        if (type(row) is not list or len(row) not in (6, 7) or row[0] not in {"trend", "breakout", "mean_reversion"}
                 or type(row[1]) is not str or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,39}", row[1])
                 or S.family(row[1]) != row[0]
                 or any(type(row[k]) is not int for k in (2, 3))):
             raise ValueError("research_configuration_coordinate")
         if row[0] in ("trend", "breakout") and max(row[2], row[3])+1 > value["preheat_hours"]:
             raise ValueError("research_configuration_coordinate_preheat")
-        spec = dict(param_id=row[1], ema_fast=row[2], ema_slow=row[3], minimal_roi=row[4], stoploss=row[5])
+        spec = coordinate_row(row)
         source = research_strategy(spec, "FrozenIdentity", value)
         key = H.mechanism_semantic_hash(source)
         if key in seen:raise ValueError("research_configuration_duplicate_mechanism")
@@ -185,9 +201,32 @@ def freeze_node_research(root, configuration):
     return relative
 
 
-def frozen_research(root, manifest):
-    ref = manifest.get("identity", {}).get("research_configuration")
-    if ref is None:return None
+def economic_reference(configuration):
+    value = configuration["value"]
+    if "market_data_source" not in value:
+        return configuration
+    economic = {k: v for k, v in value.items() if k != "market_data_source"}
+    return {"value": economic, "sha256": S.digest(S.canonical(economic)+b"\n")}
+
+
+def authorized_reference(identity):
+    economic = identity.get("research_configuration")
+    source = identity.get("market_data_source")
+    if source is None:
+        return economic
+    if (type(source) is not dict or set(source) != {"input_version", "manifest_sha256", "authorization_sha256"}
+            or any(type(pin) is not str or not H.HEX.fullmatch(pin) for pin in source.values())
+            or type(economic) is not dict or type(economic.get("value")) is not dict
+            or "market_data_source" in economic["value"]):
+        raise ValueError("research_market_data_source")
+    digest = source["authorization_sha256"]
+    if identity["sources"].get("freeze/research_configs/"+digest+".json") != digest:
+        raise ValueError("research_configuration_reference")
+    pin = {k: source[k] for k in ("input_version", "manifest_sha256")}
+    return {"value": dict(economic["value"], market_data_source=pin), "sha256": digest}
+
+
+def read_frozen_configuration(root, ref):
     if type(ref) is not dict or set(ref) != {"sha256", "value"} or not H.HEX.fullmatch(str(ref.get("sha256", ""))):
         raise ValueError("research_configuration_reference")
     path = _safe(root, "freeze/research_configs/"+ref["sha256"]+".json")
@@ -195,6 +234,19 @@ def frozen_research(root, manifest):
     if len(raw) > 32768 or S.digest(raw) != ref["sha256"] or json.loads(raw) != ref["value"]:
         raise ValueError("research_configuration_original_changed")
     return research_configuration(ref["value"])
+
+
+def frozen_research(root, manifest):
+    identity = manifest.get("identity", {})
+    authorized = authorized_reference(identity)
+    economic = identity.get("research_configuration")
+    if economic is None:
+        return None
+    if authorized != economic:
+        read_frozen_configuration(root, authorized)
+        if economic_reference(authorized) != economic:
+            raise ValueError("research_configuration_reference")
+    return read_frozen_configuration(root, economic)
 
 
 def research_folds(configuration):
@@ -241,8 +293,8 @@ def research_catalogue(root, context):
     configuration = context["research_configuration"];members=[]
     for family in configuration.get("family_priority", ("trend", "mean_reversion", "breakout")):
         for coordinate in sorted(v for v in configuration["coordinates"] if v[0] == family):
-            _, legacy, fast, slow, roi, stop = coordinate
-            row = dict(param_id=legacy, ema_fast=fast, ema_slow=slow, minimal_roi=roi, stoploss=stop)
+            row = coordinate_row(coordinate)
+            legacy = row["param_id"]
             for pair in configuration["pairs"]:
                 source = research_strategy(row, "FrozenIdentity", configuration)
                 # Dead indicator removal is not a new economic question.

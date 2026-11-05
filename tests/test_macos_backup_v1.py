@@ -67,7 +67,7 @@ def selector_fixture(root,generation="a"):
 class FakeDocker:
  """Only the external command boundary is fake; capture/restore and Core are real."""
  def __init__(self,data,value,fail=None):
-  self.data,self.value,self.fail=data,value,fail;self.calls=[];self.volumes={};self.temp=[];self.shared={}
+  self.data,self.value,self.fail=data,value,fail;self.calls=[];self.volumes={};self.temp=[];self.shared={};self.restore_input_regular=[]
  def close(self):
   for t in self.temp:t.cleanup()
  def __call__(self,argv,**kw):
@@ -109,8 +109,16 @@ class FakeDocker:
     t=tempfile.TemporaryDirectory();self.temp.append(t)
     # Model the actual Docker CLI boundary, not just subprocess.run(input=...).
     # Without interactive Docker leaves the container stdin at EOF.
-    incoming=kw["input"]if "--interactive"in a or "-i"in a else b""
-    try:proof=B.restore_tree(incoming,Path(t.name).resolve(),modules=(S,F))
+    source=kw.get("stdin")
+    if source is not None:
+     fd=source if isinstance(source,int) else source.fileno()
+     self.restore_input_regular.append(stat.S_ISREG(os.fstat(fd).st_mode))
+    incoming=source if source is not None else io.BytesIO(kw.get("input") or b"")
+    if "--interactive" not in a and "-i" not in a:incoming=io.BytesIO(b"")
+    try:
+     with contextlib.ExitStack() as managed:
+      if isinstance(incoming,int):incoming=managed.enter_context(os.fdopen(os.dup(incoming),"rb"))
+      proof=B.restore_stdin(incoming,Path(t.name).resolve(),modules=(S,F))
     except B.Refusal as error:return result(2,err=(error.code+"\n").encode())
     return result(out=B.wire(proof))
   raise AssertionError("unexpected command "+repr(a))
@@ -344,6 +352,49 @@ class Backups(unittest.TestCase):
   with self.assertRaisesRegex(B.Refusal,"GZIP_BOUND"):B.validate_archive(raw,limits)
   with self.assertRaisesRegex(B.Refusal,"SPACE"):B.check_space(self.root,SimpleNamespace(f_bavail=1,f_frsize=4096))
 
+ def test_large_stream_with_short_pipe_reads_and_archive_failures(self):
+  # Reject unbounded reads at the public stream boundary, even when a pipe
+  # returns much less than requested. The journal/queue/cursor readers are real.
+  import random
+  class LimitedRead(io.BytesIO):
+   def read(self,n=-1):
+    if not 0<=n<=1024*1024:raise AssertionError("unbounded archive read: %r"%n)
+    return super().read(n)
+  class Pipe:
+   def __init__(self,raw):self.f=io.BytesIO(raw)
+   def read(self,n=-1):
+    if not 0<=n<=1024*1024:raise AssertionError("unbounded pipe read: %r"%n)
+    return self.f.read(min(n,7001))
+  source=self.root/"source";source.mkdir();runtime,jobs,cursor=data_fixture(source,pending=True)
+  payload=random.Random(47).randbytes(2*1024*1024+33)
+  (runtime/"records/sample.bin").write_bytes(payload)
+  raw,metadata=self.archive(source);self.assertGreater(len(raw),2*1024*1024)
+  self.assertEqual(B.validate_archive(LimitedRead(raw)),metadata)
+  dest=self.root/"restored";dest.mkdir()
+  proof=B.restore_stdin(Pipe(raw),dest,modules=(S,F))
+  self.assertEqual(proof["cursor"],cursor)
+  self.assertEqual((dest/"runtime/records/sample.bin").read_bytes(),payload)
+  limit=dict(B.LIMITS,gzip=len(gzip.decompress(raw))-1)
+  def escape(rows):rows[0][0].name="../outside-restore";return rows
+  for name,body,limits in [("truncated",raw[:-1],None),("second-empty-gzip",raw+gzip.compress(b""),None),
+                           ("expanded",raw,limit),("escaped",self.rewrite_tar(raw,escape),None)]:
+   bad=self.root/name;bad.mkdir()
+   with self.subTest(name=name):
+    with self.assertRaises((B.Refusal,OSError,EOFError,tarfile.TarError,zlib.error)):
+     B.restore_stdin(Pipe(body),bad,limits=limits,modules=(S,F))
+    self.assertFalse((bad/"runtime").exists());self.assertFalse((self.root/"outside-restore").exists())
+
+ def test_restore_refuses_insufficient_blocks_or_inodes(self):
+  source=self.root/"source";source.mkdir();data_fixture(source)
+  raw,meta=self.archive(source);dest=self.root/"restore";dest.mkdir()
+  for blocks,inodes in [(0,1000000),(10000000,1)]:
+   with self.subTest(blocks=blocks,inodes=inodes),self.assertRaises(B.Refusal):
+    B.check_restore_space(dest,len(raw),meta,usage=SimpleNamespace(
+     f_frsize=4096,f_bsize=4096,f_bavail=blocks,f_files=1000000,f_ffree=inodes,f_favail=inodes))
+  B.check_restore_space(dest,len(raw),meta,usage=SimpleNamespace(
+   f_frsize=4096,f_bsize=4096,f_bavail=10000000,f_files=1000000,f_ffree=1000000,f_favail=1000000))
+  self.assertEqual(list(dest.iterdir()),[])
+
  def test_manifest_has_separate_bound_from_each_data_file(self):
   source=self.root/"src";source.mkdir();runtime,_,_=data_fixture(source)
   for i in range(150):(runtime/"records"/(str(i)+".json")).write_bytes(b"{}\n")
@@ -477,6 +528,160 @@ class Backups(unittest.TestCase):
     self.assertFalse(any("dst=/backup"in x and not x.endswith(",readonly")for x in mounts))
     self.assertTrue(all("volume-subpath=runtime"in x for x in mounts if "dst=/code"in x))
     self.assertFalse(any("readonly"in x for x in mounts if "dst=/restore"in x))
+ def test_crossing_old_size_limit_keeps_last_r22_archive_on_success_and_failure(self):
+  import random
+  data,runtime,jobs,cursor,plist,cfg,container,fake=self.paired(4,True)
+  directory=self.root/"rolling"
+  seed=self.root/"seed.tar.gz";seed.write_bytes(b"external verified seed fixture")
+  receipt=self.root/"seed.json";receipt.write_bytes(B.wire(dict(
+   state="CURRENT_MINI_DATA_BACKUP_AND_ISOLATED_RESTORE_PASS",
+   restore=dict(state="CURRENT_DATA_RESTORE_HASH_AND_NORMAL_CURSOR_READER_PASS"),
+   archive=str(seed),archive_pin=dict(bytes=seed.stat().st_size,sha256=B.sha(seed.read_bytes())))))
+  self.assertEqual(B.once(plist,directory,fake,receipt)["state"],"VERIFIED")
+  index=directory/"LATEST_VERIFIED.json";before=json.loads(index.read_bytes())
+  prior=before["history"][0];compressed_limit=prior["bytes"]+4096
+  original_read=B.read_file
+  def small_file(path,*args,**kwargs):
+   if str(path).endswith((".tar.gz",".partial")):
+    raise AssertionError("archive was materialized through a whole-file reader")
+   return original_read(path,*args,**kwargs)
+  with patch.object(B,"LEGACY_ARCHIVE_LIMIT",compressed_limit),patch.object(B,"read_file",side_effect=small_file):
+   last_big=None
+   for n in (65536,131072):
+    (runtime/"records/noise.bin").write_bytes(random.Random(n).randbytes(n))
+    self.assertEqual(B.once(plist,directory,fake)["state"],"VERIFIED")
+    current=json.loads(index.read_bytes())["history"][0]
+    self.assertGreater(current["bytes"],compressed_limit)
+    self.assertEqual(current["sha256"],B.sha((directory/current["archive"]).read_bytes()))
+    if last_big:self.assertFalse((directory/last_big["archive"]).exists())
+    last_big=current
+   stable=index.read_bytes()
+   rollback=json.loads((directory/"ROLLBACK_R22_INDEX.json").read_bytes())
+   self.assertEqual(rollback["history"],[prior]);self.assertEqual(rollback.get("seed"),before["seed"])
+   fake.fail="restore"
+   self.assertEqual(B.once(plist,directory,fake)["state"],"FAILED")
+   self.assertEqual(index.read_bytes(),stable)
+   self.assertEqual(json.loads((directory/"ROLLBACK_R22_INDEX.json").read_bytes()),rollback)
+   for generation in (prior,last_big):
+    row=directory/generation["archive"]
+    self.assertEqual(B.sha(row.read_bytes()),generation["sha256"])
+    self.assertEqual(json.loads((directory/generation["receipt"]).read_text())["archive_sha256"],generation["sha256"])
+    restored=self.root/generation["run_id"];restored.mkdir()
+    with row.open("rb") as src:proof=B.restore_tree(src,restored,modules=(S,F))
+    self.assertEqual((proof["jobs"],proof["results"],proof["cursor"]),(4,4,cursor))
+   self.assertTrue(seed.is_file())
+
+ def test_stale_r22_anchor_after_a_successful_legacy_rotation(self):
+  import random,shutil
+  _,runtime,_,cursor,plist,_,_,fake=self.paired(4,True)
+  # Build two separately verified compatible generations. After rolling back,
+  # r22 replaces its one-row pointer and removes the former row's two files.
+  first=self.root/"first";rotated=self.root/"rotated"
+  for directory in (first,rotated):
+   self.assertEqual(B.once(plist,directory,fake)["state"],"VERIFIED")
+  previous=B.read_index(first)[1];fresh=B.read_index(rotated)[1]
+  old=previous["history"][0];new=fresh["history"][0]
+  self.assertNotEqual(old["run_id"],new["run_id"])
+  limit=max(old["bytes"],new["bytes"])+2048
+  (runtime/"records/noise.bin").write_bytes(random.Random(4).randbytes(limit*3))
+  with patch.object(B,"LEGACY_ARCHIVE_LIMIT",limit):
+   for case in ("old-pair-gone","archive-only","receipt-only","corrupt-old-pair","corrupt-new-receipt"):
+    with self.subTest(case=case):
+     current=self.root/case;shutil.copytree(rotated,current)
+     anchor=current/"ROLLBACK_R22_INDEX.json";anchor.write_bytes(B.wire(previous))
+     if case in ("archive-only","corrupt-old-pair"):
+      shutil.copy(first/old["archive"],current/old["archive"])
+     if case in ("receipt-only","corrupt-old-pair"):
+      shutil.copy(first/old["receipt"],current/old["receipt"])
+     if case=="corrupt-old-pair":
+      (current/old["archive"]).write_bytes(b"corrupt archive")
+     if case=="corrupt-new-receipt":
+      receipt=current/new["receipt"];changed=json.loads(receipt.read_bytes())
+      changed["archive_sha256"]="0"*64;receipt.write_bytes(B.wire(changed))
+     old_anchor=anchor.read_bytes();old_pointer=(current/"LATEST_VERIFIED.json").read_bytes()
+     if case=="old-pair-gone":
+      self.assertEqual(B.once(plist,current,fake)["state"],"VERIFIED")
+      latest=B.read_index(current)[1]["history"][0]
+      self.assertGreater(latest["bytes"],limit)
+      self.assertEqual(B.read_index(current,"ROLLBACK_R22_INDEX.json")[1],fresh)
+      shadow=self.root/"anchor-restore";shadow.mkdir()
+      with (current/new["archive"]).open("rb") as src:
+       proof=B.restore_tree(src,shadow,modules=(S,F))
+      self.assertEqual(proof["cursor"],cursor);self.assertEqual(proof["jobs"],4)
+     else:
+      try:result=B.once(plist,current,fake)
+      except B.Refusal:pass
+      else:self.assertNotEqual(result["state"],"VERIFIED")
+      self.assertEqual(anchor.read_bytes(),old_anchor)
+      self.assertEqual((current/"LATEST_VERIFIED.json").read_bytes(),old_pointer)
+      self.assertEqual(B.sha((current/new["archive"]).read_bytes()),new["sha256"])
+
+ def test_replaced_final_during_retention_check_or_index_cas_restores_previous_pointer(self):
+  _,runtime,_,cursor,plist,_,_,fake=self.paired(4,True)
+  mark=runtime/"records/future.json"
+  for phase in ("during-old-hash","before-cas-replace","after-cas-replace"):
+   with self.subTest(phase=phase):
+    mark.unlink(missing_ok=True);folder=self.root/phase
+    self.assertEqual(B.once(plist,folder,fake)["state"],"VERIFIED")
+    latest=folder/"LATEST_VERIFIED.json";previous=latest.read_bytes()
+    old=json.loads(previous)["history"][0];old_archive=folder/old["archive"]
+    mark.write_bytes(B.wire({"new":phase}));did=[]
+    def swap(final):
+     if did:return
+     other=self.root/"replaced-final.tar.gz";other.write_bytes(old_archive.read_bytes());other.chmod(0o600)
+     os.replace(other,final);did.append(final)
+    real_pin=B.archive_pin;real_cas=B.cas
+    def pin(path):
+     digest=real_pin(path)
+     if phase=="during-old-hash" and Path(path)==old_archive:
+      finals=[f for f in folder.glob("*.tar.gz") if f!=old_archive and not f.name.endswith(".captured.tar.gz")]
+      if finals:
+       self.assertEqual(len(finals),1);swap(finals[0])
+     return digest
+    def publish(path,raw,expected):
+     row=json.loads(raw)["history"][0] if path==latest else None
+     forward=row is not None and row["run_id"]!=old["run_id"]
+     if forward and phase=="before-cas-replace":swap(folder/row["archive"])
+     result=real_cas(path,raw,expected)
+     if forward and phase=="after-cas-replace":swap(folder/row["archive"])
+     return result
+    with patch.object(B,"archive_pin",side_effect=pin),patch.object(B,"cas",side_effect=publish):
+     result=B.once(plist,folder,fake)
+    self.assertEqual(len(did),1);self.assertEqual(result["state"],"INSPECT_REQUIRED")
+    self.assertEqual(latest.read_bytes(),previous)
+    self.assertEqual(B.read_index(folder)[1]["history"],[old])
+    dest=self.root/("recovered-"+phase);dest.mkdir()
+    with old_archive.open("rb") as src:proof=B.restore_tree(src,dest,modules=(S,F))
+    self.assertEqual(proof["cursor"],cursor);self.assertFalse((dest/"runtime/records/future.json").exists())
+
+ def test_replaced_capture_after_verified_receipt_cannot_be_published(self):
+  data,runtime,jobs,cursor,plist,cfg,container,fake=self.paired(4,True)
+  directory=self.root/"rolling"
+  self.assertEqual(B.once(plist,directory,fake)["state"],"VERIFIED")
+  pointer=directory/"LATEST_VERIFIED.json";previous=pointer.read_bytes()
+  old=json.loads(previous)["history"][0]
+  (runtime/"records/new.json").write_bytes(b'{"new":true}')
+  hits=[];original=B.exclusive
+  def swap_after_verified(path,raw):
+   result=original(path,raw)
+   path=Path(path)
+   if path.parent==directory and path.name.endswith(".verified.json"):
+    candidate=directory/(json.loads(raw)["run_id"]+".captured.tar.gz")
+    self.assertTrue(candidate.is_file())
+    replacement=self.root/"different-archive.gz"
+    replacement.write_bytes((directory/old["archive"]).read_bytes());replacement.chmod(0o600)
+    os.replace(replacement,candidate);hits.append(candidate.name)
+   return result
+  with patch.object(B,"exclusive",side_effect=swap_after_verified):
+   state=B.once(plist,directory,fake)
+  self.assertEqual(len(hits),1);self.assertEqual(state["state"],"INSPECT_REQUIRED")
+  self.assertEqual(pointer.read_bytes(),previous)
+  self.assertEqual(B.read_index(directory)[1]["history"],[old])
+  restored=self.root/"old-restored";restored.mkdir()
+  with (directory/old["archive"]).open("rb") as arch:
+   proof=B.restore_tree(arch,restored,modules=(S,F))
+  self.assertEqual(proof["cursor"],cursor);self.assertFalse((restored/"runtime/records/new.json").exists())
+
  def test_known_failure_and_unknown_timeout_preserve_last_good_no_second_run(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired()
   directory=self.root/"backups";good=B.once(p,directory,fake);self.assertEqual(good["state"],"VERIFIED")
@@ -506,7 +711,7 @@ class Backups(unittest.TestCase):
   self.assertEqual(len(restores),1)
   argv,kwargs=restores[0];self.assertIn("--interactive",argv)
   self.assertNotIn("--tty",argv);self.assertNotIn("-t",argv)
-  self.assertIsInstance(kwargs["input"],bytes);self.assertGreater(len(kwargs["input"]),0)
+  self.assertIsNone(kwargs.get("input"));self.assertEqual(fake.restore_input_regular,[True])
   for a,k in fake.calls:
    if a[3]=="run"and "qf.backup.purpose=restore"not in a:self.assertNotIn("--interactive",a)
   def old_stdin_boundary(argv,**kwargs):
@@ -530,6 +735,24 @@ class Backups(unittest.TestCase):
   self.assertEqual(exit.exception.code,2);self.assertEqual(out.getvalue(),"")
   self.assertEqual(err.getvalue(),"COMPRESSED_BOUND\n")
   self.assertEqual(B.sha(err.getvalue().encode()),"ccb30c1b0e83cdf14f398455359b55d4c87a8c3cc9b9da809fe0c8376b123b4d")
+
+ def test_host_output_limit_is_enforced_by_the_child_kernel(self):
+  # Use the real subprocess boundary with a controlled stand-in executable.
+  # It makes four writes, and marks EFBIG distinctly from other child failures.
+  writer=self.root/"fixture-writer"
+  writer.write_text("#!"+sys.executable+"\n"
+   "import errno,os,signal,sys\n"
+   "signal.signal(signal.SIGXFSZ,signal.SIG_IGN)\n"
+   "try:\n"
+   " for _ in range(4): os.write(1,b'x'*32768)\n"
+   "except OSError as e:\n"
+   " if e.errno!=errno.EFBIG: raise\n"
+   " print('EFBIG',file=sys.stderr); sys.exit(17)\n")
+  writer.chmod(0o700);output=self.root/"capture.partial"
+  with patch.dict(B.LIMITS,archive=65536),output.open("xb") as dest:
+   completed=B.Docker({"docker":str(writer)}).call(["fixture"],stdout=dest)
+  self.assertEqual(completed.returncode,17);self.assertEqual(completed.stderr,b"EFBIG\n")
+  self.assertEqual(output.stat().st_size,65536)
 
  def test_phase_stderr_is_three_bounded_slots_and_large_stderr_is_explicit(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/"backups"
@@ -575,8 +798,9 @@ class Backups(unittest.TestCase):
    with self.assertRaises(OSError):B.cas(path,B.wire(dict(new=True)),B.sha(old))
   self.assertEqual(json.loads(path.read_bytes()),dict(new=True))
  def test_helper_source_compiles_and_unknown_volume_owner_not_removed(self):
-  for action in("source","capture","restore"):
-   code=B.helper_source(action,("a"*64,"b"*40,"sha256:"+"c"*64))
+  for action,expected in (("source",("a"*64,"b"*40,"sha256:"+"c"*64)),("capture",None),
+                           ("restore",{"sha256":"c"*64,"bytes":100})):
+   code=B.helper_source(action,expected)
    compile(code,"helper","exec");self.assertNotIn("assert ",code)
   selected=dict(docker="/inert/docker")
   def wrong(argv,**kw):

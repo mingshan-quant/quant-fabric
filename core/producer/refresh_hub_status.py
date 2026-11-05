@@ -7,6 +7,7 @@ import urllib.request
 import zlib
 from pathlib import Path
 from datetime import datetime, timezone
+from time import monotonic
 import contract_v1 as C
 import supply_core as S
 
@@ -277,6 +278,47 @@ def native_replay_saved_result(root, *, opener_factory):
     return None
 
 
+def native_drain_results(root, *, signer, opener_factory):
+    """Reuse one IO wait interval for serial light receipts, then yield.
+
+    The 30s budget is checked between items; an in-flight request retains its
+    existing timeout. No batch size, new signer, queue or retry loop is added.
+    Only a durably confirmed result permits another item in this same turn.
+    """
+    import result_delivery as D
+    deadline=monotonic()+30
+    confirmed=0;last=None
+    while True:
+        if S.control(root)['pause_upload']:
+            upload={'state':'UPLOAD_PAUSED'};break
+        if confirmed and monotonic()>=deadline:
+            return {'upload':last,'confirmed':confirmed,'yield_reason':'TIME_BUDGET'}
+        upload=native_replay_saved_result(root,opener_factory=opener_factory)
+        if upload is None:upload=D.upload_once(root,signer=signer,opener=opener_factory)
+        if not isinstance(upload,dict) or upload.get('state')not in {'VERIFIED','SAVED_RAW_CONFIRMED'}:
+            break
+        confirmed+=1;last=upload
+    reason=upload.get('state','NO_PROGRESS')if isinstance(upload,dict)else'NO_PROGRESS'
+    return {'upload':last if last is not None and reason=='NO_DUE_RESULT_OUTBOX'else upload,
+            'confirmed':confirmed,'yield_reason':reason}
+
+
+def _transport_diagnostic(stage, exc):
+    # Record only the innermost producer source location. No exception text,
+    # frame locals, URLs, request bodies or host paths are needed.
+    folder=Path(__file__).parent
+    source=None
+    trace=exc.__traceback__
+    while trace is not None:
+        path=Path(trace.tb_frame.f_code.co_filename)
+        if path.parent==folder:
+            source=f'{path.name}:{trace.tb_lineno}'
+        trace=trace.tb_next
+    reason=exc.reason if isinstance(exc,urllib.error.URLError) else exc
+    number=getattr(reason,'errno',None)
+    return {'stage':stage,'errno':number if type(number) is int else None,'source':source}
+
+
 def native_cycle(root, *, signer, opener_factory):
     """Receipt GET -> all durable feedback/ACK -> bounded original outbox.
 
@@ -285,14 +327,16 @@ def native_cycle(root, *, signer, opener_factory):
     """
     import time
     import consume_feedback as F
-    import result_delivery as D
     root=Path(root);control=root/'state/native_transport_io.json';prior=S.load(control,{})
     if prior.get('state')=='WAIT_NATIVE_TRANSPORT_REPAIR':return {'state':'WAIT_NATIVE_TRANSPORT_REPAIR'}
     if prior.get('next_attempt_epoch',0)>time.time():return {'state':'NATIVE_TRANSPORT_BACKOFF'}
+    stage='result_receipts'
     try:
         receipts=native_reconcile_results(root,signer=signer,opener_factory=opener_factory)
         if not receipts['complete']:return {'state':'WAIT_RECEIPT_BACKLOG',**receipts}
+        stage='package_receipts'
         packages=native_reconcile_packages(root,signer=signer,opener_factory=opener_factory)
+        stage='feedback'
         pages=events=0
         while pages<16:  # Existing 1024-record bound / 64 per page; continue next tick if still growing.
             _native_ack_pending(root,signer,opener_factory)
@@ -305,21 +349,25 @@ def native_cycle(root, *, signer, opener_factory):
             _native_ack_pending(root,signer,opener_factory)
             if not report['has_more']:break
         else:return {'state':'WAIT_FEEDBACK_BACKLOG','pages':pages,'events':events,'outbox_uploaded':False}
-        if S.control(root)['pause_upload']:
-            upload={'state':'UPLOAD_PAUSED'}
-        else:
-            upload=native_replay_saved_result(root,opener_factory=opener_factory)
-            if upload is None:upload=D.upload_once(root,signer=signer,opener=opener_factory)
+        stage='result_upload'
+        drain=native_drain_results(root,signer=signer,opener_factory=opener_factory)
+        stage='package'
         package=native_prepare_h9_package(root,signer=signer)
         if not S.control(root)['pause_upload']and packages['complete']:
             package_upload=native_upload_h9_package(root,opener_factory=opener_factory)
         else:package_upload={'state':'PACKAGE_UPLOAD_HELD'}
+        stage='transport_commit'
         S.atomic(control,{'state':'SIGNED_CURSOR_SYNCHRONIZED','failures':0,'next_attempt_epoch':0,
             'at':S.now(),'pages':pages,'events':events,'G2':False})
-        return {'state':'SIGNED_CURSOR_SYNCHRONIZED','pages':pages,'events':events,'G2':False,'upload':upload,
+        return {'state':'SIGNED_CURSOR_SYNCHRONIZED','pages':pages,'events':events,'G2':False,**drain,
             'package_receipts':packages,'package':package,'package_upload':package_upload}
     except Exception as exc:
         import re
+        diagnostic=_transport_diagnostic(stage,exc)
+        if isinstance(exc,S.ResultUploadLockBusy) and exc.filename==str(root/'state/.core-result-upload.lock'):
+            # Yield this entire turn. The resident's next normal tick starts
+            # with receipt reconciliation, including any prior ambiguous POST.
+            return {'state':'WAIT_RESULT_UPLOAD_LOCK',**diagnostic}
         failures=prior.get('failures',0)+1
         code=exc.code if isinstance(exc,urllib.error.HTTPError)else None
         reason=str(exc)if type(exc)is ValueError and re.fullmatch(r'[A-Za-z0-9_.:-]{1,120}',str(exc))else type(exc).__name__
@@ -327,7 +375,7 @@ def native_cycle(root, *, signer, opener_factory):
         repeated=prior.get('error_signature')==signature and failures>=2
         repair=repeated and (type(exc)is ValueError or code in(400,401,403,404,409,410,415,422))
         S.atomic(control,{'state':'WAIT_NATIVE_TRANSPORT_REPAIR'if repair else'UNKNOWN_RETAIN_ORIGINALS',
-            'error':type(exc).__name__,'error_signature':signature,'failures':failures,
+            'error':type(exc).__name__,'error_signature':signature,'failures':failures,**diagnostic,
             'at':S.now(),'next_attempt_epoch':int(time.time()+min(3600,60*2**min(failures-1,6)))})
         raise
 

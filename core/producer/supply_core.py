@@ -8,6 +8,7 @@ the original continuation.json; batch intent precedes exclusive publication.
 import ast
 from contextlib import contextmanager, ExitStack
 from datetime import datetime, timezone
+import errno
 import hashlib
 import json
 import math
@@ -22,7 +23,7 @@ VERSION = "R40-existing-is-cross-v1"
 MAX_STATE = 524288
 DATA_NAMES = ("BTC_USDT_USDT-1h-futures.json", "BTC_USDT_USDT-1h-mark.json",
               "BTC_USDT_USDT-1h-funding_rate.json")
-TEMPLATES = {'TEMPLATE': '"""QF_THIN frozen regression strategy (generated {ts}).\n\nDerived from the existing Strategy005.py sample (read-only source):\n    ema_fast / ema_slow crossover, long only, no shorting.\n    The sample\'s `rsi` column is a placeholder constant (50) and is NOT used\n    by entry/exit signals, so it carries no signal weight.\nVariant {pid}: ema_fast={fast}, ema_slow={slow}, minimal_roi={roi}, stoploss={sl}\n"""\nfrom freqtrade.strategy import IStrategy\nfrom pandas import DataFrame\n\n\nclass {cls}(IStrategy):\n    INTERFACE_VERSION = 3\n    timeframe = "1h"\n    can_short = False\n    minimal_roi = {{"0": {roi}}}\n    stoploss = {sl}\n    startup_candle_count = 30\n    process_only_new_candles = True\n\n    def populate_indicators(self, dataframe: DataFrame, metadata: dict) -> DataFrame:\n        dataframe["ema_fast"] = dataframe["close"].ewm(span={fast}, adjust=False).mean()\n        dataframe["ema_slow"] = dataframe["close"].ewm(span={slow}, adjust=False).mean()\n        return dataframe\n\n    def populate_entry_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:\n        dataframe.loc[\n            (dataframe["ema_fast"] > dataframe["ema_slow"]) & (dataframe["volume"] > 0),\n            "enter_long",\n        ] = 1\n        return dataframe\n\n    def populate_exit_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:\n        dataframe.loc[\n            (dataframe["ema_fast"] < dataframe["ema_slow"]) & (dataframe["volume"] > 0),\n            "exit_long",\n        ] = 1\n        return dataframe\n', 'MR': '"""Mean-reversion candidate (family: mean_reversion)."""\n\nimport talib.abstract as ta\nfrom freqtrade.strategy import IStrategy\n\n\nclass QFThinMR1(IStrategy):\n    INTERFACE_VERSION = 3\n    timeframe = "1h"\n    can_short = False\n    startup_candle_count = 40\n    minimal_roi = {"0": 0.015}\n    stoploss = -0.030\n\n    rsi_buy = 30\n    rsi_exit = 55\n\n    def populate_indicators(self, dataframe, metadata):\n        dataframe["rsi"] = ta.RSI(dataframe, timeperiod=14)\n        bb = ta.BBANDS(dataframe, timeperiod=20, nbdevup=2.0, nbdevdn=2.0)\n        dataframe["bb_lower"] = bb["lowerband"]\n        dataframe["bb_mid"] = bb["middleband"]\n        return dataframe\n\n    def populate_entry_trend(self, dataframe, metadata):\n        dataframe.loc[:, "enter_long"] = 0\n        cond = (dataframe["rsi"] < self.rsi_buy) & (dataframe["close"] < dataframe["bb_lower"])\n        dataframe.loc[cond, "enter_long"] = 1\n        dataframe.loc[cond, "enter_tag"] = "rsi_bb"\n        return dataframe\n\n    def populate_exit_trend(self, dataframe, metadata):\n        dataframe.loc[:, "exit_long"] = 0\n        cond = dataframe["rsi"] > self.rsi_exit\n        dataframe.loc[cond, "exit_long"] = 1\n        return dataframe\n', 'BO': '"""Breakout candidate (family: breakout)."""\n\nimport talib.abstract as ta\nfrom freqtrade.strategy import IStrategy\n\n\nclass QFThinBO1(IStrategy):\n    INTERFACE_VERSION = 3\n    timeframe = "1h"\n    can_short = False\n    startup_candle_count = 40\n    minimal_roi = {"0": 0.020}\n    stoploss = -0.035\n\n    donchian_entry = 20\n    donchian_exit = 10\n\n    def populate_indicators(self, dataframe, metadata):\n        dataframe["high_n"] = dataframe["high"].rolling(self.donchian_entry).max()\n        dataframe["low_n"] = dataframe["low"].rolling(self.donchian_exit).min()\n        dataframe["atr"] = ta.ATR(dataframe, timeperiod=14)\n        return dataframe\n\n    def populate_entry_trend(self, dataframe, metadata):\n        dataframe.loc[:, "enter_long"] = 0\n        cond = dataframe["close"] > dataframe["high_n"].shift(1)\n        dataframe.loc[cond, "enter_long"] = 1\n        dataframe.loc[cond, "enter_tag"] = "donchian_break"\n        return dataframe\n\n    def populate_exit_trend(self, dataframe, metadata):\n        dataframe.loc[:, "exit_long"] = 0\n        cond = dataframe["close"] < dataframe["low_n"].shift(1)\n        dataframe.loc[cond, "exit_long"] = 1\n        return dataframe\n'}
+TEMPLATES = {'TEMPLATE': '"""QF_THIN frozen regression strategy (generated {ts}).\n\nDerived from the existing Strategy005.py sample (read-only source):\n    ema_fast / ema_slow crossover, long only, no shorting.\n    The sample\'s `rsi` column is a placeholder constant (50) and is NOT used\n    by entry/exit signals, so it carries no signal weight.\nVariant {pid}: ema_fast={fast}, ema_slow={slow}, minimal_roi={roi}, stoploss={sl}\n"""\nfrom freqtrade.strategy import IStrategy\nfrom pandas import DataFrame\n\n\nclass {cls}(IStrategy):\n    INTERFACE_VERSION = 3\n    timeframe = "1h"\n    can_short = False\n    minimal_roi = {{"0": {roi}}}\n    stoploss = {sl}\n    startup_candle_count = 30\n    process_only_new_candles = True\n\n    def populate_indicators(self, dataframe: DataFrame, metadata: dict) -> DataFrame:\n        dataframe["ema_fast"] = dataframe["close"].ewm(span={fast}, adjust=False).mean()\n        dataframe["ema_slow"] = dataframe["close"].ewm(span={slow}, adjust=False).mean()\n        return dataframe\n\n    def populate_entry_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:\n        dataframe.loc[\n            (dataframe["ema_fast"] > dataframe["ema_slow"]){previous} & (dataframe["volume"] > 0),\n            "enter_long",\n        ] = 1\n        return dataframe\n\n    def populate_exit_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:\n        dataframe.loc[\n            (dataframe["ema_fast"] < dataframe["ema_slow"]) & (dataframe["volume"] > 0),\n            "exit_long",\n        ] = 1\n        return dataframe\n', 'MR': '"""Mean-reversion candidate (family: mean_reversion)."""\n\nimport talib.abstract as ta\nfrom freqtrade.strategy import IStrategy\n\n\nclass QFThinMR1(IStrategy):\n    INTERFACE_VERSION = 3\n    timeframe = "1h"\n    can_short = False\n    startup_candle_count = 40\n    minimal_roi = {"0": 0.015}\n    stoploss = -0.030\n\n    rsi_buy = 30\n    rsi_exit = 55\n\n    def populate_indicators(self, dataframe, metadata):\n        dataframe["rsi"] = ta.RSI(dataframe, timeperiod=14)\n        bb = ta.BBANDS(dataframe, timeperiod=20, nbdevup=2.0, nbdevdn=2.0)\n        dataframe["bb_lower"] = bb["lowerband"]\n        dataframe["bb_mid"] = bb["middleband"]\n        return dataframe\n\n    def populate_entry_trend(self, dataframe, metadata):\n        dataframe.loc[:, "enter_long"] = 0\n        cond = (dataframe["rsi"] < self.rsi_buy) & (dataframe["close"] < dataframe["bb_lower"])\n        dataframe.loc[cond, "enter_long"] = 1\n        dataframe.loc[cond, "enter_tag"] = "rsi_bb"\n        return dataframe\n\n    def populate_exit_trend(self, dataframe, metadata):\n        dataframe.loc[:, "exit_long"] = 0\n        cond = dataframe["rsi"] > self.rsi_exit\n        dataframe.loc[cond, "exit_long"] = 1\n        return dataframe\n', 'BO': '"""Breakout candidate (family: breakout)."""\n\nimport talib.abstract as ta\nfrom freqtrade.strategy import IStrategy\n\n\nclass QFThinBO1(IStrategy):\n    INTERFACE_VERSION = 3\n    timeframe = "1h"\n    can_short = False\n    startup_candle_count = 40\n    minimal_roi = {"0": 0.020}\n    stoploss = -0.035\n\n    donchian_entry = 20\n    donchian_exit = 10\n\n    def populate_indicators(self, dataframe, metadata):\n        dataframe["high_n"] = dataframe["high"].rolling(self.donchian_entry).max()\n        dataframe["low_n"] = dataframe["low"].rolling(self.donchian_exit).min()\n        dataframe["atr"] = ta.ATR(dataframe, timeperiod=14)\n        return dataframe\n\n    def populate_entry_trend(self, dataframe, metadata):\n        dataframe.loc[:, "enter_long"] = 0\n        cond = dataframe["close"] > dataframe["high_n"].shift(1)\n        dataframe.loc[cond, "enter_long"] = 1\n        dataframe.loc[cond, "enter_tag"] = "donchian_break"\n        return dataframe\n\n    def populate_exit_trend(self, dataframe, metadata):\n        dataframe.loc[:, "exit_long"] = 0\n        cond = dataframe["close"] < dataframe["low_n"].shift(1)\n        dataframe.loc[cond, "exit_long"] = 1\n        return dataframe\n'}
 
 def now():
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -150,6 +151,10 @@ def exclusive(path, raw):
         os.unlink(tmp)
     sync_file(path, raw)
 
+class ResultUploadLockBusy(BlockingIOError):
+    """A competing owner denied the nonblocking result-upload flock."""
+
+
 @contextmanager
 def lock(path, wait=True):
     path = Path(path)
@@ -175,7 +180,13 @@ def lock(path, wait=True):
                     time.sleep(0.05)
         else:
             import fcntl
-            fcntl.flock(f.fileno(), fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+            try:
+                fcntl.flock(f.fileno(), fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+            except BlockingIOError as exc:
+                if (not wait and path.parts[-2:] == ("state", ".core-result-upload.lock")
+                        and exc.errno in (errno.EAGAIN, errno.EWOULDBLOCK)):
+                    raise ResultUploadLockBusy(exc.errno, exc.strerror, str(path)) from exc
+                raise
         acquired = True
         yield
     finally:
@@ -214,9 +225,14 @@ def render(row, param):
         if not (fam == "breakout" and 0 < slow < fast < 1000
                 and re.fullmatch(r"0\.\d+", roi) and re.fullmatch(r"-0\.\d+", stop)):
             raise ValueError("frozen_coordinate")
+    previous = ""
+    if "entry_rule" in row:
+        if fam != "trend" or row["entry_rule"] != "fresh_ema_cross":
+            raise ValueError("trend_entry_rule")
+        previous = ' & (dataframe["ema_fast"].shift(1) <= dataframe["ema_slow"].shift(1))'
     if fam == "trend":
         text = TEMPLATES["TEMPLATE"].format(ts=VERSION, pid=param, cls=cls,
-             fast=fast, slow=slow, roi=roi, sl=stop)
+             fast=fast, slow=slow, roi=roi, sl=stop, previous=previous)
     else:
         text = TEMPLATES["MR" if fam == "mean_reversion" else "BO"]
         text = text.replace("QFThinMR1" if fam == "mean_reversion" else "QFThinBO1", cls)

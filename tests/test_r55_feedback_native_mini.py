@@ -1,6 +1,8 @@
 """Signed mini transport at an inert HTTP boundary; no production/engine claim."""
 from pathlib import Path
 import copy,hashlib,json,io,os,sys,tempfile,unittest,urllib.error
+import errno
+from contextlib import ExitStack
 from email.message import Message
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
@@ -380,5 +382,194 @@ class ActualAging(unittest.TestCase):
         with patch.object(F,'datetime',Clock):raw=F.transport_ack_request(self.root,self.key)
         with self.store.connect()as db:db.execute('DELETE FROM research_feedback_ack_transports_v1');db.execute('DELETE FROM research_feedback_ack_v1')
         dispositions=copy.deepcopy(S.load(self.root/'state/feedback_consumed.json')['successor_followups']);self.clear();self.cycle();self.assertEqual(self.service.page('research-01',0,1)['ack_cursor'],2);self.assertEqual(S.load(self.root/'state/feedback_consumed.json')['successor_followups'],dispositions);self.assertEqual(self.counts()[2],1)
+
+class LightResultDrain(unittest.TestCase):
+    """Serial drain at the signed HTTP seam; no research, sockets or real keys."""
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.root=Path(self.tmp.name).resolve();self.key=Ed25519PrivateKey.generate()
+        S.atomic(self.root/'freeze/result_delivery.json',{'schema_version':1,'enabled':True,
+            'path':'/api/research/result','compatible_reader_commit':'a'*40,
+            'authority_ref':'SYNTHETIC_ONLY','capacity':CAP})
+        self.clock=0.;self.package_calls=0
+        for p in (patch.object(IO,'monotonic',side_effect=lambda:self.clock),
+                  patch('socket.socket.connect',side_effect=AssertionError('NO_NETWORK')),
+                  patch('urllib.request.urlopen',side_effect=AssertionError('NO_NETWORK'))):
+            p.start();self.addCleanup(p.stop)
+        self.trial=self.root/'original_trials.jsonl';self.trial.write_bytes(b'original-trial-one\noriginal-trial-two\n')
+
+    def queued(self,number):
+        doc={'candidate_sha256':S.digest(['candidate',number]),'input_sha256':'a'*64,
+            'evaluation_sha256':'b'*64,'original_decision':'TEST','result_file_sha256':'c'*64,
+            'completed_at':'2026-10-31T00:00:00Z','original_ref':'items/'+str(number)+'/result.json'}
+        digest=S.digest(C.canonical_bytes(doc));row={'schema_version':1,'delivery_kind':'RESEARCH_RESULT',
+            'producer_id':'research-01','result_sha256':digest,'result':doc,'item':str(number),
+            'param_id':'synthetic','status':'QUEUED','attempts':0,
+            'created_at':'2026-10-31T01:00:0'+str(number)+'Z','next_attempt_epoch':0}
+        path=self.root/'outbox'/('result-'+digest+'.result-queued');S.atomic(path,row)
+        return path,row
+
+    def cycle(self,hub,package=None):
+        def prepare(*args,**kwargs):
+            self.package_calls+=1
+            if package:package()
+            return {'state':'SYNTHETIC_FULL_PACKAGE_TURN'}
+        with patch.object(IO,'native_prepare_h9_package',side_effect=prepare), \
+             patch.object(IO,'native_upload_h9_package',return_value={'state':'NO_DUE_H9_PACKAGE'}):
+            return IO.native_cycle(self.root,signer=self.key,opener_factory=lambda:hub)
+
+    def test_two_FIFO_receipts_after_ACK_before_one_full_package_turn(self):
+        a,one=self.queued(1);b,two=self.queued(2);hub=Hub(self.key,[entry(1)])
+        original=hub.open
+        def opened(req,timeout=20):
+            if req.get_method()=='POST'and req.full_url.endswith('/result'):
+                self.assertEqual(hub.ack,3)
+                self.assertIsNone(F.transport_cursor(self.root)['pending_ack'])
+                if hub.result_raw:self.assertEqual(S.load(a)['status'],'VERIFIED')
+            return original(req,timeout)
+        hub.open=opened
+        report=self.cycle(hub,lambda:self.assertEqual(S.load(b)['status'],'VERIFIED'))
+        self.assertEqual([json.loads(raw)['result_sha256']for raw in hub.result_raw],
+                         [one['result_sha256'],two['result_sha256']])
+        self.assertEqual((report['confirmed'],report['yield_reason'],self.package_calls),
+                         (2,'NO_DUE_RESULT_OUTBOX',1));self.assertFalse(report['G2'])
+        self.assertEqual(self.trial.read_bytes(),b'original-trial-one\noriginal-trial-two\n')
+
+    def test_time_budget_yields_to_full_package_without_starting_second(self):
+        a,one=self.queued(1);b,two=self.queued(2);hub=Hub(self.key);original=hub.open
+        def slow(req,timeout=20):
+            reply=original(req,timeout)
+            if req.get_method()=='POST':self.clock+=30
+            return reply
+        hub.open=slow;report=self.cycle(hub)
+        self.assertEqual((report['confirmed'],report['yield_reason'],self.package_calls),(1,'TIME_BUDGET',1))
+        self.assertEqual((S.load(a)['status'],S.load(b)['attempts']),('VERIFIED',0))
+        self.cycle(hub);self.assertEqual(S.load(b)['status'],'VERIFIED')
+        self.assertEqual(len(hub.result_raw),2)
+
+    def test_pause_after_first_commit_prevents_second_and_package_upload(self):
+        a,_=self.queued(1);b,_=self.queued(2);hub=Hub(self.key);original=hub.open
+        def pause(req,timeout=20):
+            reply=original(req,timeout)
+            if req.get_method()=='POST':S.atomic(self.root/'state/research_control.json',{'schema_version':1,'pause_new':False,'pause_upload':True})
+            return reply
+        hub.open=pause;report=self.cycle(hub)
+        self.assertEqual((report['confirmed'],report['yield_reason']),(1,'UPLOAD_PAUSED'))
+        self.assertEqual(report['package_upload']['state'],'PACKAGE_UPLOAD_HELD')
+        self.assertEqual((S.load(a)['status'],S.load(b)['attempts']),('VERIFIED',0))
+
+    def test_lost_first_reply_stops_then_GET_resolves_before_next_FIFO_POST(self):
+        a,_=self.queued(1);b,_=self.queued(2);hub=Hub(self.key);original=hub.open;lost=False
+        def lose(req,timeout=20):
+            nonlocal lost
+            reply=original(req,timeout)
+            if req.get_method()=='POST'and not lost:
+                lost=True;raise TimeoutError('synthetic_reply_lost')
+            return reply
+        hub.open=lose;report=self.cycle(hub)
+        self.assertEqual(report['confirmed'],0);self.assertEqual(S.load(b)['attempts'],0)
+        self.assertEqual(len(hub.result_raw),1);before=len(hub.calls)
+        self.cycle(hub)
+        self.assertIn('/result_receipt/',hub.calls[before][1])
+        self.assertEqual([S.load(x)['status']for x in(a,b)],['VERIFIED','VERIFIED'])
+        self.assertEqual(len(hub.result_raw),2)
+
+    @unittest.skipIf(os.name=='nt','POSIX nonblocking flock')
+    def test_receipt_lock_busy_preserves_prior_failure_then_reconciles_first(self):
+        first,_,_,raw=MiniTransport.unknown(self)
+        second,_=self.queued(2)
+        hub=Hub(self.key,[entry(1)])
+        control=self.root/'state/native_transport_io.json'
+        S.atomic(control,{'state':'UNKNOWN_RETAIN_ORIGINALS','failures':2,'next_attempt_epoch':0})
+        before=[p.read_bytes() for p in (control,first,second)]
+        with S.lock(self.root/'state/.core-result-upload.lock'):
+            report=self.cycle(hub)
+        self.assertEqual((report['state'],report['stage'],report['errno']),
+                         ('WAIT_RESULT_UPLOAD_LOCK','result_receipts',errno.EAGAIN))
+        self.assertRegex(report['source'],r'^supply_core\.py:[0-9]+$')
+        self.assertEqual([p.read_bytes() for p in (control,first,second)],before)
+        self.assertEqual((hub.calls,self.package_calls),([],0))
+        self.cycle(hub)
+        self.assertIn('/result_receipt/',hub.calls[0][1])
+        self.assertEqual(hub.result_raw[0],raw)
+        self.assertEqual([S.load(p)['status'] for p in (first,second)],['VERIFIED','VERIFIED'])
+
+    @unittest.skipIf(os.name=='nt','POSIX nonblocking flock')
+    def test_lock_busy_after_first_confirmed_result_keeps_receipt_and_yields(self):
+        first,_=self.queued(1);second,_=self.queued(2);hub=Hub(self.key)
+        upload=D.upload_once
+        with ExitStack() as holder:
+            def hold_after_confirmation(*args,**kwargs):
+                result=upload(*args,**kwargs)
+                self.assertEqual(result['state'],'VERIFIED')
+                holder.enter_context(S.lock(self.root/'state/.core-result-upload.lock'))
+                return result
+            with patch.object(D,'upload_once',side_effect=hold_after_confirmation):
+                report=self.cycle(hub)
+        self.assertEqual((report['state'],report['stage'],self.package_calls),
+                         ('WAIT_RESULT_UPLOAD_LOCK','result_upload',0))
+        receipt=first.read_bytes()
+        self.assertEqual((S.load(first)['status'],S.load(second)['attempts']),('VERIFIED',0))
+        self.cycle(hub)
+        self.assertEqual((first.read_bytes(),S.load(second)['status'],len(hub.result_raw)),(receipt,'VERIFIED',2))
+
+    def test_http_read_would_block_keeps_network_backoff_and_unknown_receipt(self):
+        first,_,_,_=MiniTransport.unknown(self);second,_=self.queued(2);hub=Hub(self.key)
+        before=[p.read_bytes() for p in (first,second)]
+        with patch.object(hub,'open',side_effect=BlockingIOError(errno.EAGAIN,'fixture-private-text')):
+            with self.assertRaises(BlockingIOError):
+                self.cycle(hub)
+        record=S.load(self.root/'state/native_transport_io.json')
+        self.assertEqual((record['state'],record['stage'],record['errno'],record['failures']),
+                         ('UNKNOWN_RETAIN_ORIGINALS','result_receipts',errno.EAGAIN,1))
+        self.assertRegex(record['source'],r'^refresh_hub_status\.py:[0-9]+$')
+        self.assertNotIn('fixture-private-text',str(record))
+        self.assertEqual(self.cycle(hub)['state'],'NATIVE_TRANSPORT_BACKOFF')
+        self.assertEqual([p.read_bytes() for p in (first,second)],before)
+        self.assertEqual((hub.result_raw,self.package_calls),([],0))
+
+    def test_receiver_backpressure_does_not_send_sibling_or_shorten_retry(self):
+        a,_=self.queued(1);b,_=self.queued(2);hub=Hub(self.key);original=hub.open;posts=[]
+        def reject(req,timeout=20):
+            if req.get_method()=='POST':
+                posts.append(req.data)
+                raise urllib.error.HTTPError(req.full_url,503,'capacity',{},io.BytesIO(b'{}'))
+            return original(req,timeout)
+        hub.open=reject;first=self.cycle(hub);retry=S.load(a)['next_attempt_epoch']
+        self.assertEqual(first['confirmed'],0);self.assertEqual(S.load(b)['attempts'],0)
+        self.cycle(hub)
+        self.assertEqual(len(posts),1);self.assertEqual(S.load(a)['next_attempt_epoch'],retry)
+        self.assertEqual(S.load(b)['attempts'],0)
+
+    def test_local_capacity_failure_stops_before_post_and_preserves_both_rows(self):
+        a,_=self.queued(1);b,_=self.queued(2);before=[x.read_bytes()for x in(a,b)]
+        policy=S.load(self.root/'freeze/result_delivery.json');policy['capacity']['logical_bytes']=1
+        S.atomic(self.root/'freeze/result_delivery.json',policy);hub=Hub(self.key)
+        with self.assertRaises(ValueError):self.cycle(hub)
+        self.assertEqual(hub.result_raw,[]);self.assertEqual([x.read_bytes()for x in(a,b)],before)
+
+    def test_first_row_persist_failure_stops_then_existing_raw_is_reconciled(self):
+        a,_=self.queued(1);b,_=self.queued(2);hub=Hub(self.key);original=S.atomic
+        def fail(path,value,*args,**kwargs):
+            if Path(path)==a and value.get('status')=='VERIFIED':raise BlockingIOError(errno.EAGAIN,'synthetic_disk_failure')
+            return original(path,value,*args,**kwargs)
+        with patch.object(S,'atomic',side_effect=fail),self.assertRaises(OSError):self.cycle(hub)
+        self.assertEqual(len(hub.result_raw),1);self.assertEqual(S.load(b)['attempts'],0)
+        state=S.load(self.root/'state/native_transport_io.json')
+        self.assertEqual((state['state'],state['stage'],state['errno']),('UNKNOWN_RETAIN_ORIGINALS','result_upload',errno.EAGAIN))
+        self.assertRegex(state['source'],r'^result_delivery\.py:[0-9]+$')
+        state['next_attempt_epoch']=0
+        S.atomic(self.root/'state/native_transport_io.json',state);before=len(hub.calls)
+        self.cycle(hub);self.assertIn('/result_receipt/',hub.calls[before][1])
+        self.assertEqual(len(hub.result_raw),2)
+        self.assertEqual([S.load(x)['status']for x in(a,b)],['VERIFIED','VERIFIED'])
+
+    def test_saved_raw_404_replay_precedes_fresh_result_without_resigning(self):
+        a,_,_,raw=MiniTransport.unknown(self);b,_=self.queued(2);hub=Hub(self.key,[entry(1)])
+        report=self.cycle(hub)
+        self.assertEqual(hub.result_raw[0],raw);self.assertEqual(len(hub.result_raw),2)
+        self.assertEqual((report['confirmed'],S.load(a)['status'],S.load(b)['status']),(2,'VERIFIED','VERIFIED'))
+        self.assertEqual(len(list((self.root/'outbox/result_transports').glob('*.json'))),2)
+
 
 if __name__=='__main__':unittest.main()

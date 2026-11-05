@@ -768,7 +768,7 @@ def native_iteration(root, *, python=PY, run=run_research):
         version=S.state_locked(root).get("input_version_current")
         configuration=R.C.node_research(root)
         if configuration is not None and not R.C.matches_node_research(root,
-                I.resolve(root,{"input_version":version})['manifest']['identity'].get('research_configuration')):
+                R.C.authorized_reference(I.resolve(root,{"input_version":version})['manifest']['identity'])):
             incoming=I.advance(root,python)
             newer=S.state_locked(root).get("input_version_current")
             if newer==version:return incoming.get('state','WAIT_CONFIGURED_INPUT')

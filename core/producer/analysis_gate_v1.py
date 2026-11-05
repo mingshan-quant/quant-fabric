@@ -90,7 +90,7 @@ def select_pending_configured_test(root):
     windows = current['value'].get('training_intervals', [current['value']['training_interval']])
     # Every predeclared arm is eligible; unrelated historical configurations
     # remain outside this queue. Use the same normalization as the runner.
-    current_configs = {C.node_research(root, interval=window)['sha256'] for window in windows}
+    current_configs = {C.economic_reference(C.node_research(root, interval=window))['sha256'] for window in windows}
     best = None
     for job in S.jobs(root):
         if (job.get('status') != 'LOCAL_RESULT_READY'
