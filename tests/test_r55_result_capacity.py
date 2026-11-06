@@ -284,7 +284,10 @@ class ExplicitReportScope(unittest.TestCase):
   assembler=T.load('r55_scope_assembler',WORK/'tools/r44_daily_light_results_assemble.py')
   hook="\ndef collect_snapshot(view):\n    result={'research_operating_v1':view,'source_watermarks':{}}\n"+assembler.OLD_HOOK+"    return result\n"
   snapshot=T.oldpath.read_bytes()+b'\nimport re\n'+hook.encode();captured={n:(snapshot if n=='reporting_snapshot.py'else('retained-'+n).encode())for n in assembler.EXPECTED};expected={n:assembler.pin(b)for n,b in captured.items()}
-  with patch.object(assembler,'EXPECTED',expected):out=assembler.build(captured,(WORK/'executor/reporting_intake_v1.py').read_bytes())
+  helper=(WORK/'executor/reporting_intake_v1.py').read_bytes()
+  # Both source pins belong to this synthetic closure; production uses the
+  # separately fixed current-report recipe and its real captured sources.
+  with patch.object(assembler,'EXPECTED',expected),patch.object(assembler,'HELPER_SHA256',hashlib.sha256(helper).hexdigest()):out=assembler.build(captured,helper)
   module=types.ModuleType('r55_expanded_snapshot_generated');exec(compile(out['reporting_snapshot.py'],'generated_snapshot.py','exec'),module.__dict__)
   view=module.collect_research_operating_v1(fixture.root,window_start=T.START,window_end=T.END,observed_at=T.NOW,result_capacity=REPORT_POLICY)
   self.assertEqual(view['research_result_receipts']['accepted_total_as_of_observed'],2)
