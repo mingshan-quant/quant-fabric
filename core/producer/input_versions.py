@@ -406,9 +406,13 @@ def make_native_plan(root, at=None, attempt=1):
             return {"ready":False, "reason":"WAIT_PREREGISTERED_RESEARCH_WINDOWS_EXHAUSTED"}
         frozen_configuration = C.freeze_node_research(root, configuration)
         if old["manifest"]["identity"].get("research_configuration") == configuration:
+            if configuration["value"].get("training_clock"):
+                end = day(configuration["value"]["training_interval"].split("-")[1])
+                return {"ready":False, "reason":"WAIT_NEXT_PREREGISTERED_CLOSED_UTC_DAY",
+                        "next_check_utc":(end+timedelta(days=1)).isoformat()}
             return {"ready":False, "reason":"WAIT_PREREGISTERED_RESEARCH_INPUT_CHANGE"}
         value = configuration["value"]
-        if old["rules"]["ranges"]["out_of_sample_reserved"] != C.H.OLD_OOS:
+        if value["schema_version"] == 1 and old["rules"]["ranges"]["out_of_sample_reserved"] != C.H.OLD_OOS:
             raise ValueError("research_original_holdout_changed")
         base = old["config_path"].parent
         sources = {str((base/n).relative_to(root)):S.file_hash(base/n) for n in ("config.json", "rules.json", "MANIFEST.json")}
@@ -610,6 +614,11 @@ def publish(root, plan, receipt):
         cfg.pop("startup_candle_count", None)
         rules["costs"] = dict(rules["costs"], research_declared_fee_per_side=cfg["fee"], cost_multiplier=2)
         rules["node_research"] = dict(criteria=configuration["criteria"], reserved_intervals=configuration["reserved_intervals"])
+        if configuration["schema_version"] == 2:
+            rules["ranges"]["out_of_sample_reserved"] = configuration["reserved_intervals"][0]
+            rules["new_input_scope"] = dict(scope=SCOPE, old_experiments_unchanged=True,
+                historical_data_use="CURRENT_DEVELOPMENT_ONLY_NOT_OLD_OOS_VALIDATION",
+                new_oos_validation="FROZEN_FORWARD_ONLY_NOT_EVALUATED", parameters_from="PREDECLARED_NODE_CONFIGURATION")
     config_bytes = S.canonical(cfg)+b"\n"
     rules_bytes = (prior["config_path"].parent/"rules.json").read_bytes() if preheat else S.canonical(rules)+b"\n"
     manifest = {"version": version, "identity": identity, "download_receipt": receipt,

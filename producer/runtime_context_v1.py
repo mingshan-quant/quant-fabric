@@ -1,8 +1,4 @@
-"""Optional frozen-plan adapter; no execution, scheduler, signer or uploader.
-
-The original writer freezes one DEV_ONLY arm and preserves the original95.
-Runtime execution/adoption is a separate reviewed interface, absent here.
-"""
+"""Frozen development inputs, original queue binding and unsigned execution."""
 import ast
 import json
 import math
@@ -474,9 +470,9 @@ def bootstrap_native(root):
         historical_base(root,state)
         jobs = state["supply"]["jobs"]
         ledger = C._safe(root,"records/qfthin_research.jsonl")
-        if not ledger.is_file() or ledger.stat().st_size > 16_000_000:
+        if not ledger.is_file():
             raise ValueError("native_trial_prefix_required")
-        prefix = ledger.read_bytes()[:NATIVE_BASELINE["trial_prefix_bytes"]]
+        with ledger.open('rb') as stream:prefix = stream.read(NATIVE_BASELINE["trial_prefix_bytes"])
         original = C._safe(root,"items/10033/result.json")
         if (len(jobs) < 96 or jobs[95].get("item") != "10033"
                 or jobs[95].get("status") != "LOCAL_RESULT_READY"
@@ -1003,8 +999,7 @@ def _fresh_candidate(root,context,catalogue,member,state,index):
     source_sha=S.digest(source.encode());binding=_local_binding(context)
     candidate_hash=S.digest({'local_plan_id':plan_id,'input_binding':binding,'strategy_sha256':source_sha,
                             'timerange':identity['timerange'],'stage':'LOCAL_DEV_L1'})
-    # Query the existing Core evaluation identity as well as this native job.
-    # A new path/class alias must never conceal a known original three-tuple.
+    # Query Core and native identities; aliases cannot conceal a prior trial.
     legacy={'strategy_semantic_sha256':S.semantic_hash(S.render(member['row'],'FrozenIdentity')),
             'stage':'IS','timerange':identity['timerange'],'data_sha256':identity['data_sha256'],
             'costs':context['rules']['costs'],'evaluation':context['rules']['keep_rules'],
@@ -1044,6 +1039,8 @@ def _read_fresh_plan(root,state,pointer,plan,context):
         from consume_feedback import validate_native_parent
         parent=validate_native_parent(root,plan['parent_feedback'],members[0]['family'],members[0].get('pair'))
         expected.update(parent_feedback=parent,independent_supply_not_feedback_application=False)
+    if 'research_decision'in plan:
+        C.validate_research_followup(root,state,plan['research_decision']);expected['research_decision']=plan['research_decision']
     if (plan!=expected or pointer['plan_id']!=expected['plan_id']or plan['historical_dedup']!='UNKNOWN'):
         raise ValueError('fresh_frozen_plan_changed_or_retest')
     return plan
@@ -1051,11 +1048,10 @@ def _read_fresh_plan(root,state,pointer,plan,context):
 
 
 def _fresh_trial_bindings(root,state):
-    # The immutable old prefix alone cannot legitimize losing later10034 or a
-    # completed fresh trial from only one half of a restore/checkpoint.
+    # A valid old prefix cannot excuse later jobs lost from a partial restore.
     jobs={j['item']:j for j in state['supply']['jobs']}
     path=C._safe(root,'records/qfthin_research.jsonl')
-    if not path.is_file()or path.stat().st_size>16_000_000:
+    if not path.is_file():
         raise ValueError('fresh_trial_ledger_inspect_required')
     with path.open(encoding='utf-8')as stream:
         for line in stream:
@@ -1119,6 +1115,8 @@ def preregister_fresh(root,input_version):
             requests=[];book['feedback_followup_wait']={'reason':str(exc)[:256],'independent_supply_continues':True}
         else:book.pop('feedback_followup_wait',None)
         members=catalogue['identity']['members']
+        decision=C.research_followup(root,state,None if previous is None else previous['plan_id'])if context.get('research_configuration',{}).get('schema_version')==2 else None
+        if decision is not None:members=C.research_order(members,decision,context['research_configuration'])
         ordered=[(m,r)for r in requests for m in feedback_members(r,members)]
         ordered.extend((m,None)for m in members)
         for member,parent in ordered:
@@ -1140,6 +1138,7 @@ def preregister_fresh(root,input_version):
                 known.append(ref);continue
             if parent is not None:
                 plan.update(parent_feedback=parent,independent_supply_not_feedback_application=False)
+            if decision is not None:plan['research_decision']=decision
             plan_relative='freeze/native_plans/'+plan['plan_id']+'.json';path=C._safe(root,plan_relative)
             if path.exists() and S.load(path)!=plan:
                 # Do not relabel an independently frozen orphan as a child,
@@ -1179,11 +1178,7 @@ EXECUTION_MODULES = {"producer/runtime_context_v1.py":"producer.runtime_context_
 
 
 def loaded_execution(root, runner, *, native_h9=False):
-    """Bind fresh loaded code to the separately pinned Host source manifest.
-
-    The external commit/tag/manifest pins must come from fixed Host adoption.
-    These checks alone do not authenticate a host or permit adoption.
-    """
+    """Bind loaded code to Host pins; this neither proves host nor permits adoption."""
     import importlib
     import builtins
     import contextlib
@@ -1457,6 +1452,7 @@ def _local_fields(root,state,*,plan=None):
             research_question_sha256=plan['research_question_sha256'],
             research_folds=plan['identity']['rule']['folds'],research_criteria=plan['identity']['rule']['criteria'])
     if 'parent_feedback'in plan:expected['parent_feedback']=plan['parent_feedback']
+    if 'research_decision'in plan:expected['research_decision']=plan['research_decision']
     if plan.get('native_profile')==NATIVE_H9_PROFILE:
         expected.update(param_id=plan['param_id'],stage='LOCAL_DEV_H9',native_h9_version=plan['native_h9_version'])
         expected['candidate_hash']=S.digest({'local_plan_id':plan['plan_id'],'input_binding':plan['binding'],

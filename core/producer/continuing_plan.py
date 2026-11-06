@@ -29,8 +29,8 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr"}
-            or type(value["schema_version"]) is not int or value["schema_version"] != 1):
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock"}
+            or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     if (value["purpose"] != "DEVELOPMENT_ONLY" or value["timeframe"] != "1h"
             or type(value["concurrency"]) is not int or value["concurrency"] != 1
@@ -51,10 +51,19 @@ def research_configuration(value):
         return left, right
     left, right = interval(value["training_interval"])
     holdouts = value["reserved_intervals"]
-    if (type(holdouts) is not list or H.OLD_OOS not in holdouts or len(holdouts) != len(set(holdouts))
+    if (type(holdouts) is not list or not holdouts or len(holdouts) != len(set(holdouts))
             or not 365 <= (right-left).days <= 3650
             or right > datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)):
         raise ValueError("research_configuration_training_or_holdout")
+    if value["schema_version"] == 1:
+        if H.OLD_OOS not in holdouts or "training_clock" in value:
+            raise ValueError("research_configuration_training_or_holdout")
+    elif (value.get("training_clock") != "EXPANDING_CLOSED_UTC_DAY"
+            or "training_intervals" in value
+            or holdouts != [(right+timedelta(days=1)).strftime("%Y%m%d")+"-"+(right+timedelta(days=15)).strftime("%Y%m%d")]):
+        # A new development experiment has its own prospective holdout. Old
+        # version-1 frozen experiments keep their original holdout unchanged.
+        raise ValueError("research_configuration_forward_holdout")
     for reserved in holdouts:
         a, b = interval(reserved)
         if left-timedelta(hours=value["preheat_hours"]) < b and right > a:
@@ -140,7 +149,17 @@ def node_research(root, *, interval=None):
             result[key] = value
         return result
     value = research_configuration(json.loads(raw, object_pairs_hook=pairs))
-    if "training_intervals" in value:
+    if value.get("training_clock"):
+        selected = value["training_interval"] if interval is None else interval
+        a, b = value["training_interval"].split("-")
+        if (type(selected) is not str or not re.fullmatch(r"\d{8}-\d{8}", selected)
+                or selected.split("-")[0] != a or selected.split("-")[1] < b):
+            raise ValueError("research_configuration_undeclared_window")
+        end = datetime.strptime(selected.split("-")[1], "%Y%m%d")
+        value = research_configuration(dict(value, training_interval=selected,
+            reserved_intervals=[(end+timedelta(days=1)).strftime("%Y%m%d")+"-"+(end+timedelta(days=15)).strftime("%Y%m%d")]))
+        raw = S.canonical(value)+b"\n"
+    elif "training_intervals" in value:
         selected = value["training_interval"] if interval is None else interval
         if selected not in value["training_intervals"]:
             raise ValueError("research_configuration_undeclared_window")
@@ -161,6 +180,10 @@ def matches_node_research(root, reference):
 def next_node_research(root, previous):
     current = node_research(root)
     if current is None:return None
+    if current["value"].get("training_clock"):
+        start = current["value"]["training_interval"].split("-")[0]
+        end = datetime.now(timezone.utc).strftime("%Y%m%d")
+        return node_research(root, interval=start+"-"+end)
     windows = current["value"].get("training_intervals")
     if windows is None:return current
     if matches_node_research(root, previous):
@@ -181,7 +204,8 @@ def freeze_node_research(root, configuration):
             arm = node_research(root, interval=window)
             S.exclusive(_safe(root, "freeze/research_configs/"+arm["sha256"]+".json"),
                         S.canonical(arm["value"])+b"\n")
-    else:S.exclusive(_safe(root, relative), path.read_bytes())
+    else:S.exclusive(_safe(root, relative), S.canonical(configuration["value"])+b"\n"
+        if configuration["value"].get("training_clock") else path.read_bytes())
     return relative
 
 
@@ -229,7 +253,8 @@ def research_context(root, context):
             or cfg.get("margin_mode") != "isolated" or cfg.get("max_open_trades") != 1
             or cfg.get("timeframe") != "1h" or cfg.get("fee") != configuration["fee_per_side"]
             or cfg.get("exchange", {}).get("pair_whitelist") != configuration["pairs"]
-            or rules["ranges"]["out_of_sample_reserved"] != H.OLD_OOS
+            or rules["ranges"]["out_of_sample_reserved"] != (
+                configuration["reserved_intervals"][0] if configuration["schema_version"] == 2 else H.OLD_OOS)
             or rules["ranges"]["in_sample"] != configuration["training_interval"]
             or rules["engine"]["version_expected"] != "2026.10"):
         raise ValueError("research_configuration_input_binding")
@@ -275,12 +300,74 @@ def research_result_fields(record, job):
     economic = "INSUFFICIENT" if below else "NOT_FORMALLY_EVALUATED" if enough else "UNKNOWN"
     profits = complete and enough and metrics[1]["Absolute profit"] > 0 and all(m["Absolute profit"] > 0 for m in metrics[2:])
     funding = {name:pin for name,pin in job["data_sha256"].items() if name.endswith("-funding_rate.json")}
-    return dict(research_config_sha256=job["research_config_sha256"], research_question_sha256=job["research_question_sha256"], pair=job["research_pair"],
+    fields = dict(research_config_sha256=job["research_config_sha256"], research_question_sha256=job["research_question_sha256"], pair=job["research_pair"],
         research_criteria=job["research_criteria"], research_folds=job["research_folds"],
         economic_evidence=economic, main_trade_count=None if main is None else main["trades"],
         counts_as_effective_research=bool(complete and enough), counts_as_trial=True,
         economic_candidate_criteria_passed=bool(profits), funding_raw_sha256=funding,
         formal_qualification="NOT_EVALUATED")
+    if "research_decision" in job:fields["research_decision"] = job["research_decision"]
+    return fields
+
+
+def research_followup(root, state, parent_id):
+    """Durable attribution, never a promotion, reward tuner or new dispatcher."""
+    if parent_id is None:
+        return {"parent_plan_id":None, "reason":"INITIAL_PREDECLARED_DEVELOPMENT",
+                "selection":"NEXT_UNTRIED_FROZEN_MECHANISM", "formal_qualification":"NOT_EVALUATED"}
+    parents = [j for j in state["supply"]["jobs"] if j.get("local_plan_id") == parent_id]
+    if len(parents) != 1 or parents[0]["status"] not in {"LOCAL_RESULT_READY", "FAILED", "PACKAGED"}:
+        raise ValueError("research_parent_unsettled")
+    job = parents[0];pin = job.get("result_sha256")
+    value = dict(parent_plan_id=parent_id, parent_item=job["item"], parent_attempt_id=job["attempt_id"],
+        parent_result_sha256=pin, selection="NEXT_UNTRIED_FROZEN_MECHANISM",
+        formal_qualification="NOT_EVALUATED", old_feedback_ack_unchanged=True)
+    if pin is None:
+        if job["status"] != "FAILED":raise ValueError("research_parent_result_missing")
+        return dict(value, reason="KNOWN_EXECUTION_FAILURE_NO_ECONOMIC_INFERENCE")
+    path = _safe(root, "items/"+job["item"]+"/result.json")
+    if S.file_hash(path) != pin:raise ValueError("research_parent_result_changed")
+    record = S.load(path)
+    if any(record.get(k) != job[k] for k in ("item", "attempt_id", "candidate_hash")):
+        raise ValueError("research_parent_identity")
+    metrics = [r.get("metrics") for r in record.get("runs", [])]
+    main = metrics[0] if metrics else None
+    double = metrics[1] if len(metrics)>1 else None
+    if record.get("research_status") != "LOCAL_UNSIGNED_COMPLETE" or type(main) is not dict:
+        return dict(value, reason="EXECUTION_FAILURE_NO_ECONOMIC_INFERENCE")
+    n, net = main.get("trades"), main.get("Absolute profit")
+    doubled = None if type(double) is not dict else double.get("Absolute profit")
+    if (type(n) is not int or n < 0 or type(net) not in (int,float) or not math.isfinite(net)
+            or doubled is not None and (type(doubled) not in (int,float) or not math.isfinite(doubled))):
+        raise ValueError("research_parent_metrics")
+    minimum = job.get("research_criteria", {}).get("minimum_trades", 30)
+    reason = ("INSUFFICIENT_SAMPLE" if n < minimum else "NET_LOSS" if net <= 0 else
+              "COST_SENSITIVE_LOSS" if doubled is not None and doubled <= 0 else "UNQUALIFIED_DEVELOPMENT_RESULT")
+    family = S.family(job["param_id"])
+    # Native aliases encode a plan digest; their original family is in the
+    # immutable plan member, rather than inferred from the alias spelling.
+    plan = S.load(_safe(root, "freeze/native_plans/"+parent_id+".json"))
+    if plan.get("catalogue_ref"):
+        catalogue = S.load(_safe(root, plan["catalogue_ref"]["path"]))
+        member = next((m for m in catalogue["identity"]["members"] if m["member_id"] == plan["member_id"]), None)
+        if member is None:raise ValueError("research_parent_member_missing")
+        family = member["family"]
+    return dict(value, reason=reason, parent_family=family, main_trades=n, main_net=net,
+        doubled_cost_net=doubled, denominator_retained=True, family_elimination=False)
+
+
+def research_order(members, decision, configuration):
+    families = list(configuration.get("family_priority", ("trend", "mean_reversion", "breakout")))
+    parent = decision.get("parent_family")
+    if parent in families:
+        index = (families.index(parent)+1) % len(families)
+        families = families[index:]+families[:index]
+    return [m for family in families for m in members if m["family"] == family]
+
+
+def validate_research_followup(root, state, decision):
+    if type(decision) is not dict or research_followup(root, state, decision.get("parent_plan_id")) != decision:
+        raise ValueError("research_frozen_decision_changed")
 # This finite search rule is frozen independently of results. It neither reads
 # OOS metrics nor extends a range in response to profitability. No grid tuning.
 RULE = {
