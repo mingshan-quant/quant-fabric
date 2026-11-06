@@ -134,8 +134,8 @@ class Repair(unittest.TestCase):
         self.assertEqual(waits,[0.915])
         self.assertEqual(json.loads(self.calls[0])['generated_at'],'2026-01-01T00:00:07Z')
         self.assertEqual(S.load(self.record)['request']['request_sha256'],S.digest(self.calls[0]))
-        self.assertEqual(self.cycle(),'IDLE')
-        self.assertEqual(len(self.calls),1)
+        self.assertEqual(S.load(self.record)['phase'],'PAGE_VERIFIED')
+        self.assertEqual(S.load(self.control)['state'],'FEEDBACK_GET_REARMED')
 
     def test_same_Hub_ASGI_clock_minus_one_second_and_expiry_boundaries(self):
         import asyncio
