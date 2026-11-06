@@ -32,7 +32,7 @@ class OrdinaryAccount:
         need(binding.get('account_execution_role')=='ORIGINAL_STRATEGY'
              and binding['account_gate_scope'].get('entry_mode')=='STRATEGY'
              and 'daily_config_sha256' not in binding,'ordinary_explicit_role_required')
-        self._fixed_incident_target=fixed_incident_target(self.binding)
+        self._fixed_incident_target=fixed_incident_target(self.binding) if binding['mode']=='DRYRUN' else False
         self.lease=WorkerLease(worker_lock,Path(guard.state)/'worker.lock')
         self.account=WorkerPermit(binding,guard,control_owner=control_owner,clock=self.clock)
     @contextmanager
@@ -55,7 +55,8 @@ class OrdinaryAccount:
                     self.account.abort(c,key,'SIGNAL_EXPIRED_WITHOUT_ORIGINAL_CREATE')
     def begin_entry(self,pair,signal_at,direction):
         self.lease.verify();self.expire_precreate()
-        if direction!='long':return False,'ordinary_short_not_authorized',None
+        if direction not in (('long','short') if self.binding['mode']=='LIVE' else ('long',)):
+            return False,'ordinary_direction_not_authorized',None
         allowed,reason=self.guard.allow()
         if not allowed:return False,reason,None
         try:self._incident_request_filter(pair,signal_at)

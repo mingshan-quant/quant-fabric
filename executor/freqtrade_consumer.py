@@ -1,8 +1,8 @@
 """Candidate package preparation/receipt binding; no container or strategy runs here.
 
-Only the existing signed Intake ledger is an input.  A launch plan is not an
-isolation receipt. Main must verify the local runtime/quota/egress controls and
-perform the actual 2026.9 canary before any DRYRUN promotion. No LIVE operation.
+Only the existing signed Intake ledger is an input. A launch plan is not an
+isolation receipt. TEST and Owner-authorized LIVE retain separate run and state
+namespaces; LIVE starts only through the protected Owner-operated switch.
 """
 from __future__ import annotations
 
@@ -87,11 +87,13 @@ def parameter_mode(raw, strategy_class, strategy_source=None):
     return "OFFICIAL_SIDECAR"
 
 
-def config_for(fragment):
+def config_for(fragment, execution_mode='DRYRUN'):
     """Authoritative keyless configuration, never an arbitrary producer config."""
     # validate_contents() has already checked exact fragment keys and values.
-    return {
-        "dry_run": True, "dry_run_wallet": 500, "stake_currency": "USDT",
+    if execution_mode not in ('DRYRUN','LIVE'):
+        raise ContractError('consumer_execution_mode')
+    result = {
+        "dry_run": execution_mode=='DRYRUN', "dry_run_wallet": 500, "stake_currency": "USDT",
         "stake_amount": 20, "max_open_trades": 1, "tradable_balance_ratio": 1,
         "position_adjustment_enable": False,
         "trading_mode": "futures", "margin_mode": "isolated",
@@ -113,6 +115,12 @@ def config_for(fragment):
         # listen fields whenever a partial block is present, even when disabled.
         "internals": {"process_throttle_secs": 5},
     }
+    if execution_mode=='LIVE':
+        result.pop('dry_run_wallet')
+        result.update(available_capital=500)
+        result['exchange'].update(enable_ws=False,ccxt_config={'maxRetriesOnFailure':0,
+            'options':{'defaultType':'future','adjustForTimeDifference':True,'recvWindow':5000,'maxRetriesOnFailure':0}})
+    return result
 
 
 @dataclass(frozen=True)
@@ -172,13 +180,15 @@ class Consumer:
     def connect(self):
         return sqlite3.connect(self.db, timeout=5, factory=_ClosingConnection)
 
-    def prepare(self, digest, *, now=None, native_profile=None):
+    def prepare(self, digest, *, now=None, native_profile=None, execution_mode='DRYRUN'):
         """Reverify stored ZIP/key, then exclusive prepare or resume same run.
 
         Expired new packages fail. A previously prepared expired run remains
         identifiable for exit/reconciliation, with new_entries_allowed=False.
         The external trusted guardian must enforce that flag at runtime.
         """
+        if execution_mode not in ('DRYRUN','LIVE'):
+            raise ContractError('consumer_live_protected_profile_required')
         if type(digest) is not str or not HEX.fullmatch(digest):
             raise ContractError("consumer_package_hash")
         now = now or datetime.now(timezone.utc)
@@ -203,6 +213,8 @@ class Consumer:
             new_entries = utc(manifest["expires_at"]) > now
             if old:
                 record = json.loads(old[1])
+                if record.get('mode')!=execution_mode:
+                    raise ContractError('consumer_TEST_LIVE_namespace_conflict')
                 if record.get('freqtrade_version_required')!=version:
                     raise ContractError('existing_run_engine_immutable')
                 if native_profile is not None:
@@ -211,6 +223,8 @@ class Consumer:
                         raise ContractError("existing_run_native_profile_immutable")
                 self._check_prepared(record)
                 return {**record, "resumed": True, "new_entries_allowed": new_entries}
+            if execution_mode=='LIVE' and native_profile is None:
+                raise ContractError('consumer_live_protected_profile_required')
             cls = manifest["strategy_class"]
             mode = parameter_mode(files["params.json"], cls, files["strategy.py"])
             frozen = projection(files["params.json"], files["strategy.py"], cls) if mode == FROZEN_MODE else None
@@ -220,13 +234,13 @@ class Consumer:
             from executor.native_prepare_profile import execution_run_id
             if version=='2026.10' and native_profile is None:
                 raise ContractError('native_fixed_2026_10_profile_required')
-            run_id = execution_run_id(digest,version)
+            run_id = execution_run_id(digest,version,execution_mode)
             profile_extra, profile_artifacts = {}, {}
             if native_profile is not None:
                 from executor.native_prepare_profile import prepare_profile
                 profile_extra, profile_artifacts = prepare_profile(native_profile,
                     owner=self.db.stat().st_uid, record={"run_id":run_id,"package_sha256":digest,
-                        "mode":"DRYRUN","freqtrade_version_required":version,
+                        "mode":execution_mode,"freqtrade_version_required":version,
                         "expires_at":manifest["expires_at"],"pairs":fragment["pairs"]},
                     manifest=manifest, now=now)
             run = self.directory / digest
@@ -247,17 +261,17 @@ class Consumer:
                 helper = Path(__file__).with_name("source_frozen_parameters.py").read_bytes()
                 validator_hash = sha256(helper)
                 _write(inp / "qf_source_frozen_params.py", helper)
-            conf = _json(config_for(fragment))
+            conf = _json(config_for(fragment,execution_mode))
             _write(inp / "config.json", conf)
             _write(inp / "manifest.json", canonical(manifest))
             record = {
                 "schema_version": 1, "package_sha256": digest,
                 "receipt_id": "package-" + digest, "producer_id": manifest["producer_id"],
-                "strategy_class": cls, "run_id": run_id, "mode": "DRYRUN",
+                "strategy_class": cls, "run_id": run_id, "mode": execution_mode,
                 "freqtrade_version_required": version, "expires_at": manifest["expires_at"],
                 "strategy_sha256": sha256(files["strategy.py"]),
                 "params_sha256": sha256(files["params.json"]), "params_mode": mode,
-                "config_sha256": sha256(conf), "leverage_max": fragment["leverage_max"],
+                "config_sha256": sha256(conf), "leverage_max": 1 if execution_mode=='LIVE' else fragment["leverage_max"],
                 "pairs": fragment["pairs"], "isolation": "NOT_RUN",
                 "loaded_runtime": "UNKNOWN", "risk_guardian": "NOT_IMPLEMENTED",
             }
@@ -375,7 +389,7 @@ class Consumer:
         body = {"package_sha256": record["package_sha256"], "run_id": record["run_id"],
                 "strategy_class": record["strategy_class"], "pair": pair, "order_id": order_id,
                 "trade_id": trade_id, "status": status, "signal_at": signal_at,
-                "order_at": order_at, "snapshot_sha256": snapshot_sha256, "mode": "DRYRUN"}
+                "order_at": order_at, "snapshot_sha256": snapshot_sha256, "mode": record['mode']}
         event_id = sha256(canonical(body))
         with self.connect() as c:
             row = c.execute("SELECT run_id FROM runs WHERE digest=?", (record["package_sha256"],)).fetchone()

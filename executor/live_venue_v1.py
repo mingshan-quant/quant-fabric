@@ -1,0 +1,173 @@
+"""Read-only Binance USD-M account source. There is no order-writing method.
+
+Official schemas: https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/account
+https://developers.binance.com/en/docs/catalog/core-trading-wallet/api/rest-api/account
+"""
+import base64
+from datetime import datetime,timezone
+from decimal import Decimal
+import hashlib
+import hmac
+import json
+import ssl
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from executor.live_credentials_v1 import load_protected
+
+FAPI='https://fapi.binance.com'
+SAPI='https://api.binance.com'
+ALLOWED={
+    '/fapi/v3/account':(FAPI,frozenset()),
+    '/fapi/v3/positionRisk':(FAPI,frozenset()),
+    '/fapi/v1/positionSide/dual':(FAPI,frozenset()),
+    '/fapi/v1/multiAssetsMargin':(FAPI,frozenset()),
+    '/fapi/v1/openOrders':(FAPI,frozenset()),
+    '/fapi/v1/symbolConfig':(FAPI,frozenset({'symbol'})),
+    '/fapi/v1/order':(FAPI,frozenset({'symbol','orderId','origClientOrderId'})),
+    '/fapi/v1/userTrades':(FAPI,frozenset({'symbol','orderId','fromId','limit'})),
+    '/fapi/v1/income':(FAPI,frozenset({'symbol','incomeType','startTime','endTime','page','limit'})),
+    '/sapi/v1/account/apiRestrictions':(SAPI,frozenset()),
+}
+
+
+class ReadError(ValueError):
+    """Only a fixed error code is exposed; signed URLs never escape."""
+    def __init__(self,message,*,venue_code=None):
+        super().__init__(message);self.venue_code=venue_code
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):
+        raise ReadError('live_read_redirect')
+
+
+def number(v):
+    if type(v) not in (str,int) or type(v)is bool:
+        raise ReadError('live_read_decimal')
+    n=Decimal(v)
+    if not n.is_finite():raise ReadError('live_read_decimal')
+    return n
+
+
+def pair(symbol):
+    if type(symbol)is not str or not symbol.endswith('USDT') or not symbol[:-4].isalnum() or not symbol.isascii():
+        raise ReadError('live_read_symbol')
+    return symbol[:-4]+'/USDT:USDT'
+
+
+class BinanceReads:
+    def __init__(self,credentials_file,*,credential_identity=None,opener=None,clock=None):
+        self.credentials=load_protected(credentials_file,credential_identity)
+        self.clock=clock or time.time
+        self.opener=opener or urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect(),
+            urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+        self.sources=[]
+
+    def read(self,path,params=None):
+        if path not in ALLOWED:raise ReadError('live_read_endpoint')
+        origin,allowed=ALLOWED[path];args=dict(params or {})
+        if set(args)-allowed:raise ReadError('live_read_parameters')
+        args.update(timestamp=int(self.clock()*1000),recvWindow=5000)
+        query=urllib.parse.urlencode(args)
+        signature=hmac.new(self.credentials['secret'].encode(),query.encode(),hashlib.sha256).hexdigest()
+        request=urllib.request.Request(origin+path+'?'+query+'&signature='+signature,method='GET',
+                                      headers={'X-MBX-APIKEY':self.credentials['key']})
+        try:
+            with self.opener.open(request,timeout=15)as response:
+                if response.status!=200:raise ReadError('live_read_http_status')
+                raw=response.read(2_000_001)
+        except urllib.error.HTTPError as e:
+            status=e.code
+            try:raw=e.read(16385)
+            finally:e.close()
+            code=None
+            if len(raw)<=16384:
+                self.sources.append({'endpoint':path,'http_status':status,
+                    'received_at':datetime.fromtimestamp(self.clock(),timezone.utc).isoformat().replace('+00:00','Z'),
+                    'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'body_base64':base64.b64encode(raw).decode()})
+                try:
+                    value=json.loads(raw);code=value.get('code')
+                    if type(code)is not int:code=None
+                except(ValueError,UnicodeError,AttributeError):pass
+            raise ReadError('live_read_http_'+str(status),venue_code=code)from None
+        except (OSError,urllib.error.URLError):
+            raise ReadError('live_read_network')from None
+        if len(raw)>2_000_000:raise ReadError('live_read_response_bound')
+        def unique(rows):
+            d={}
+            for k,v in rows:
+                if k in d:raise ReadError('live_read_duplicate_field')
+                d[k]=v
+            return d
+        try:
+            value=json.loads(raw,object_pairs_hook=unique,parse_constant=lambda _:(_ for _ in()).throw(ReadError('live_read_nonfinite')))
+        except (UnicodeError,ValueError):raise ReadError('live_read_json')from None
+        self.sources.append({'endpoint':path,'received_at':datetime.fromtimestamp(self.clock(),timezone.utc).isoformat().replace('+00:00','Z'),
+            'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'body_base64':base64.b64encode(raw).decode()})
+        return value
+
+    def snapshot(self):
+        self.sources=[]
+        account=self.read('/fapi/v3/account')
+        positions=self.read('/fapi/v3/positionRisk')
+        orders=self.read('/fapi/v1/openOrders')
+        mode=self.read('/fapi/v1/positionSide/dual')
+        assets=self.read('/fapi/v1/multiAssetsMargin')
+        if (type(account)is not dict or type(positions)is not list or type(orders)is not list
+                or len(positions)>1000 or len(orders)>1000 or type(mode)is not dict or type(assets)is not dict):
+            raise ReadError('live_read_account_schema')
+        equity=number(account['totalMarginBalance']);margin=number(account['totalPositionInitialMargin'])
+        if equity<=0 or margin<0:raise ReadError('live_read_account_amount')
+        active=[p for p in positions if number(p['positionAmt'])!=0]
+        quantities={};notionals={};position_modes_ok=True
+        for p in active:
+            name=pair(p['symbol'])
+            if name in quantities:raise ReadError('live_read_position_duplicate')
+            quantities[name]=str(number(p['positionAmt']));notionals[name]=str(abs(number(p['notional'])))
+            configuration=self.read('/fapi/v1/symbolConfig',{'symbol':p['symbol']})
+            if type(configuration)is not list or len(configuration)!=1:raise ReadError('live_read_symbol_config')
+            c=configuration[0]
+            position_modes_ok &= c.get('symbol')==p['symbol'] and str(c.get('leverage'))=='1' and c.get('marginType')=='ISOLATED' and p.get('positionSide')=='BOTH'
+        return {'equity':str(equity),'position_margin':str(margin),'pair_notionals':notionals,
+            'quantities':quantities,'open_orders':orders,'positions':active,'account':account,
+            'modes_ok':mode.get('dualSidePosition')is False and assets.get('multiAssetsMargin')is False and position_modes_ok,
+            'observed_at':self.sources[0]['received_at'],
+            'sources':list(self.sources)}
+
+    def permissions(self):
+        p=self.read('/sapi/v1/account/apiRestrictions')
+        if type(p)is not dict:raise ReadError('live_read_permissions_schema')
+        return {'withdrawals_disabled':p.get('enableWithdrawals')is False,
+            'ip_restricted':p.get('ipRestrict')is True,'futures_enabled':p.get('enableFutures')is True,
+            'reading_enabled':p.get('enableReading')is True}
+
+
+def reconcile(snapshot,venue):
+    """Compare both sides of the account; foreign exposure never becomes zero."""
+    expected={};known={(o['ft_pair'],str(o['order_id'])):o for o in snapshot['orders']}
+    for t in snapshot['trades']:
+        if not t['is_open']:continue
+        relevant=[o for o in snapshot['orders']if o['ft_trade_id']==t['id']]
+        side='sell'if t.get('is_short')else'buy'
+        entered=sum((number(str(o.get('filled')or 0))for o in relevant if o['ft_order_side']==side),Decimal(0))
+        exited=sum((number(str(o.get('filled')or 0))for o in relevant if o['ft_order_side']!=side),Decimal(0))
+        remaining=entered-exited
+        if remaining<0:raise ReadError('live_native_negative_position')
+        if remaining:expected[t['pair']]=expected.get(t['pair'],Decimal(0))+remaining*(-1 if t.get('is_short')else 1)
+    actual={k:number(v)for k,v in venue['quantities'].items()}
+    matched=all(abs(expected.get(k,Decimal(0))-actual.get(k,Decimal(0)))<=max(Decimal('.00000001'),abs(actual.get(k,Decimal(0)))*Decimal('.000001'))for k in expected.keys()|actual.keys())
+    unknown=0;seen=set()
+    for order in venue['open_orders']:
+        oid=str(order.get('orderId'));key=(pair(order['symbol']),oid);native=known.get(key)
+        if key in seen:raise ReadError('live_venue_duplicate_open_order')
+        seen.add(key)
+        if native is None or not native.get('ft_is_open'):
+            unknown+=1
+        elif number(str(native.get('filled')or 0))!=number(order['executedQty']):
+            matched=False
+    if any(o.get('ft_is_open')and(o['ft_pair'],str(o['order_id']))not in seen for o in snapshot['orders']):matched=False
+    return {'reconciled':matched and unknown==0 and venue['modes_ok'],'unknown_orders':unknown,
+            'expected_quantities':{k:str(v)for k,v in expected.items()},'venue_quantities':venue['quantities']}

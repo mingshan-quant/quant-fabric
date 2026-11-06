@@ -101,29 +101,42 @@ def _current_process_identity(loaded, record, uid, proc_root=Path('/proc')):
     except (OSError,ValueError,KeyError,TypeError):return None
 
 
+def _current_execution_paths(root):
+    switch=root/'09_configs/research_executor_v1/live_switch.json'
+    live=False
+    if switch.exists():
+        state,_=_current_document(switch,16384)
+        if(state.get('schema_version')!=1 or type(state.get('enabled'))is not bool
+           or type(state.get('manage_existing'))is not bool):raise ValueError('CURRENT_EXECUTION_SELECTION')
+        live=state['manage_existing']
+    return(live,root/('09_configs/research_executor_v1/native_live_runtime.json'if live else'09_configs/research_executor_v1/native_runtime.json'),
+           root/'14_ledgers'/('research_live_consumer_v1'if live else'research_consumer_v1'))
+
+
 def _current_engine(root, observed):
     # Never run a default CLI or infer a live version from a directory name.
     result={'status':'UNKNOWN','live_process_version':None,'loaded_source_version':None,
         'required_version':None,'reason':'CURRENT_ENGINE_NOT_READ','live_authority_granted_by_report':False}
     connection=None
     try:
-        selected,sp=_current_document(root/'09_configs/research_executor_v1/native_runtime.json',16384)
+        live,selection,consumer=_current_execution_paths(root)
+        selected,sp=_current_document(selection,16384)
         digest=selected['selected_package_sha256']
         if type(digest)is not str or re.fullmatch('[0-9a-f]{64}',digest)is None:raise ValueError('CURRENT_SELECTION_DIGEST')
-        connection=_ri_readonly(root/'14_ledgers/research_consumer_v1/consumer.sqlite3')
+        connection=_ri_readonly(consumer/'consumer.sqlite3')
         row=connection.execute('SELECT run_id,status,record FROM runs WHERE digest=?',(digest,)).fetchone()
         if row is None:raise ValueError('CURRENT_RUN_MISSING')
         rid,status_,raw=row;record=_ri_json(raw)
-        if record.get('package_sha256')!=digest or record.get('run_id')!=rid or record.get('mode')!='DRYRUN':raise ValueError('CURRENT_RECORD_BINDING')
+        if record.get('package_sha256')!=digest or record.get('run_id')!=rid or record.get('mode')!=('LIVE'if live else'DRYRUN'):raise ValueError('CURRENT_RECORD_BINDING')
         uid=selected['limits']['uid']
         if type(uid)is not int or not 0<uid<2**32:raise ValueError('CURRENT_PROCESS_UID')
         state_owners=(os.geteuid(),uid)
-        base=root/'14_ledgers/research_consumer_v1'/digest
+        base=consumer/digest
         loaded,lp=_current_document(base/'state/loaded_runtime.json',50000,owners=state_owners)
         heartbeat,hp=_current_document(base/'state/guardian_heartbeat.json',16384,owners=state_owners)
         for key in ('run_id','package_sha256','strategy_class','strategy_sha256','params_sha256'):
             if loaded.get(key)!=record.get(key)or loaded.get(key)is None:raise ValueError('CURRENT_LOADED_BINDING')
-        if loaded.get('dry_run')is not True or loaded.get('exchange_credentials_present')is not False:raise ValueError('CURRENT_MODE_CONFLICT')
+        if loaded.get('dry_run')is not(not live)or loaded.get('exchange_credentials_present')is not live:raise ValueError('CURRENT_MODE_CONFLICT')
         if (type(loaded.get('pid'))is not int or loaded['pid']<=0
             or type(loaded.get('process_start_ticks'))is not int or loaded['process_start_ticks']<=0
             or type(heartbeat.get('pid'))is not int or type(heartbeat.get('process_start_ticks'))is not int):
@@ -150,18 +163,21 @@ def _current_engine(root, observed):
         gate,gp=_current_document(base/'control/entry_gate.json',50000)
         if (gate.get('run_id')!=rid or gate.get('package_sha256')!=digest
             or not _ri_time(gate['observed_at'])<=observed<_ri_time(gate['valid_until'])
-            or type(gate.get('account_gate'))is not dict or gate['account_gate'].get('live_enabled')is not False
+            or type(gate.get('account_gate'))is not dict or type(gate['account_gate'].get('live_enabled'))is not bool
             or type(gate.get('new_entries_allowed'))is not bool
             or type(heartbeat.get('new_entries_allowed'))is not bool
             or gate['new_entries_allowed']!=heartbeat['new_entries_allowed']):raise ValueError('CURRENT_GATE_BINDING')
         process=_current_process_identity(loaded,record,uid)
-        _,selection_after=_current_document(root/'09_configs/research_executor_v1/native_runtime.json',16384)
+        _,selection_after=_current_document(selection,16384)
         if selection_after!=sp:raise ValueError('CURRENT_SELECTION_CHANGED_DURING_READ')
         result.update(status='LIVE_PROCESS_BOUND'if process is not None else 'LOADED_SOURCE_BOUND_FRESH_GUARDIAN',reason=None,required_version=required,
             loaded_source_version=version,run_id=rid,producer_id=record.get('producer_id'),package_sha256=digest,
             consumer_status=status_,source_reported_engine_image=loaded.get('engine_image'),
             process_binding=process,live_process_version=version if process is not None else None,
             new_entries_allowed=gate.get('new_entries_allowed'),reconciliation=gate.get('reconciliation'),
+            execution_mode='LIVE'if live else'TEST',live_enabled=gate['account_gate']['live_enabled'],
+            equity=gate.get('equity'),positions=gate.get('live_venue',{}).get('reconciliation',{}).get('venue_quantities'),
+            day_halt=gate.get('day_halt'),drawdown_halt=gate.get('drawdown_halt'),
             sources={'selection':sp,'loaded':lp,'guardian':hp,'gate':gp},guardian_age_seconds=age)
     except (OSError,ValueError,TypeError,KeyError,sqlite3.Error)as error:
         result.update(reason='CURRENT_ENGINE_SOURCE_OR_BINDING_UNAVAILABLE',error_class=type(error).__name__)
@@ -175,14 +191,14 @@ _capacity_collect_research_operating_v1=collect_research_operating_v1
 def collect_research_operating_v1(root, **kwargs):
     root=Path(root).resolve();capacity,capacity_source=_current_capacity(root)
     kwargs['result_capacity']=capacity if capacity is not None else False
-    if kwargs.get('consumer_db')is None:kwargs['consumer_db']=root/'14_ledgers/research_consumer_v1/consumer.sqlite3'
+    if kwargs.get('consumer_db')is None:kwargs['consumer_db']=_current_execution_paths(root)[2]/'consumer.sqlite3'
     view=_capacity_collect_research_operating_v1(root,**kwargs)
     observed=_ri_time(view['observed_at'])
     receipts=view['research_result_receipts']
     current={'schema':'current_mini_hub_report_v1','observed_at':view['observed_at'],
         'actor':CURRENT_ACTOR,'capacity':capacity_source,
         'results':{'status':receipts['status']if capacity is not None else 'UNKNOWN',
-            'per_identity':receipts.get('per_identity',{}),
+            'per_identity':receipts.get('per_identity',{})if capacity is not None else{},
             'receipt_is_economic_qualification':False,'global_trial_denominator':'UNKNOWN'},
         'feedback':_current_feedback(root,observed,capacity)if capacity is not None else {'status':'UNKNOWN','reason':'CAPACITY_NOT_BOUND'},
         'engine':_current_engine(root,observed),'Mini_runtime_version':'UNKNOWN_NO_DIRECT_MINI_PROCESS_SOURCE',
@@ -207,7 +223,8 @@ def render_research_operating_v1(report, *, test_draft=False, frontpage=False):
     lines += ['1．research-01首收结果：当前累计='+text(actor.get('accepted_total_as_of_observed'))+'；本日窗首收='+text(actor.get('window_first_received'))+'；来源='+text(current['results']['status'])+'。首收不代有效试验或经济合格。',
         '2．历史身份结果单列：'+text(stats.get('local-01-qfthin',{}).get('accepted_total_as_of_observed'))+'；旧分母保留；跨身份试验去重及全局试验分母UNKNOWN。',
         '3．Hub已载版本='+text(engine.get('loaded_source_version'))+'；记录要求='+text(engine.get('required_version'))+'；活进程版本='+text(engine.get('live_process_version'))+'；来源='+text(engine.get('status'))+'。',
-        '   同回合run='+text(engine.get('run_id'))+'；对账='+text(engine.get('reconciliation'))+'；允许新开仓='+text(engine.get('new_entries_allowed'))+'；本报告不启用真钱。',
+        '   同回合run='+text(engine.get('run_id'))+'；对账='+text(engine.get('reconciliation'))+'；允许新开仓='+text(engine.get('new_entries_allowed'))+'。',
+        '   环境='+text(engine.get('execution_mode'))+'；开关读回='+text(engine.get('live_enabled'))+'；'+('交易所权益='if engine.get('execution_mode')=='LIVE'else'模拟权益=')+text(engine.get('equity'))+' USDT；持仓='+text(engine.get('positions'))+'；日亏/回撤停新开='+text(engine.get('day_halt'))+'/'+text(engine.get('drawdown_halt'))+'。',
         '4．反馈：Hub持久ACK游标='+text(feedback.get('cursor'))+'；待交事件='+text(feedback.get('pending_events'))+'；来源='+text(feedback.get('status'))+'。ACK不代本地后效/G2。',
         '5．Mini实际运行版本及在线状态待直接机器源；不使用旧Windows心跳或默认CLI。容量来源='+text(current['capacity']['status'])+'。',
         '首阻/下一步：'+text(view.get('first_blocker'))+'／'+text(view.get('next_action'))+'。技术观察与经济资格分判。',

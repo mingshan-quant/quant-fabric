@@ -17,6 +17,7 @@ import sqlite3
 import stat
 
 from executor.daily_probe_ctl import Blocked, PAIRS, WINDOW, JST, dec, encoded, utc, validate_config
+from executor.execution_environment import environment, exchange_mode_matches, order_id_valid
 
 INSTALLED_SOURCE_SHA256 = {
     'exchange': 'd37a2ed3eeb1b27ea20d154188f3098489e2f578a8143b54894d9929543dfbfb',
@@ -31,8 +32,8 @@ def need(ok, reason):
 class DailyNativeIntents:
     def __init__(self, db, config, binding, *, clock=None):
         validate_config(config)
-        need(config['mode'] == 'TEST' and binding.get('mode') == 'DRYRUN'
-             and config['native_run_id'] == binding['run_id'], 'native_intents_TEST_only')
+        need(config['mode'] == environment(binding)
+             and config['native_run_id'] == binding['run_id'], 'native_intents_environment_binding')
         self.config = json.loads(encoded(config))
         self.binding = dict(binding)
         self.config_sha256 = hashlib.sha256(encoded(config).encode()).hexdigest()
@@ -48,7 +49,7 @@ class DailyNativeIntents:
             tables = {r[0] for r in c.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
             need({'signals', 'order_bindings'} <= tables, 'existing_EntryGuard_schema_required')
             identity = encoded({'config_sha256': self.config_sha256, 'run_id': binding['run_id'],
-                                'package_sha256': binding['package_sha256'], 'mode': 'TEST'})
+                                'package_sha256': binding['package_sha256'], 'mode': config['mode']})
             if 'daily_native_identity' in tables:
                 existing = c.execute('SELECT body FROM daily_native_identity WHERE id=1').fetchone()
                 need(existing and existing[0] == identity, 'native_control_journal_identity_changed')
@@ -152,7 +153,7 @@ class DailyNativeIntents:
         if request is None:
             return
         oid = str(order['id'])
-        need(oid.startswith('dry_run_'), 'native_real_order_forbidden')
+        need(order_id_valid(oid,self.binding['mode']), 'native_order_environment_mismatch')
         with closing(sqlite3.connect(self.db, timeout=2)) as c, c:
             c.execute('PRAGMA synchronous=FULL')
             c.execute('BEGIN IMMEDIATE')
@@ -165,7 +166,7 @@ class DailyNativeIntents:
         @functools.wraps(original)
         def create(exchange, **kwargs):
             try:
-                need(exchange._config.get('dry_run') is True, 'native_association_TEST_only')
+                need(exchange_mode_matches(self.binding,exchange._config), 'native_association_environment_mismatch')
                 self.before_create(kwargs)
                 result = original(exchange, **kwargs)
                 self.capture_returned_order(kwargs, result)

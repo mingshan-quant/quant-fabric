@@ -158,9 +158,12 @@ def attach(app, project_root, *, research_result_capacity=False):
                     or not consumer.is_relative_to(project_root / "14_ledgers")
                     or consumer.name != "consumer.sqlite3" or ".." in consumer.parts):
                 raise ValueError("turnover_consumer_path_boundary")
+            selections=[project_root / "09_configs/research_executor_v1/native_runtime.json"]
+            live_selection=project_root/'09_configs/research_executor_v1/native_live_runtime.json'
+            if live_selection.exists():selections.append(live_selection)
             store.enable_turnover(consumer_directory=consumer.parent,
                 consumer_inventory_sha256=os.environ.get("QF_RESEARCH_CONSUMER_INVENTORY_SHA256", ""),
-                selection_files=[project_root / "09_configs/research_executor_v1/native_runtime.json"],
+                selection_files=selections,
                 selection_writer_inventory=Path(os.environ.get("QF_RESEARCH_SELECTION_WRITER_INVENTORY", "")),
                 selection_writer_inventory_sha256=os.environ.get("QF_RESEARCH_SELECTION_WRITER_INVENTORY_SHA256", ""))
             app.state.research_turnover_status = "READY"

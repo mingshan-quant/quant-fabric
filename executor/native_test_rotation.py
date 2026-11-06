@@ -3,7 +3,7 @@
 Only a verified, unused package can replace a flat run. The old account,
 receipt identities and feedback remain in their original databases.
 """
-from contextlib import closing
+from contextlib import closing,nullcontext
 from dataclasses import asdict, replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -12,6 +12,7 @@ import fcntl
 import base64
 import json
 import os
+import re
 import stat
 import subprocess
 import urllib.request
@@ -50,9 +51,10 @@ def due(snapshot, started_at, now):
 
 def runtime_configuration(record, plan, limits):
     """Protected local runtime data, not a renewed canary or producer claim."""
-    return {'schema': 'native_current_TEST_runtime_v1',
+    live=record.get('mode')=='LIVE'
+    return {'schema': 'native_current_LIVE_runtime_v1'if live else'native_current_TEST_runtime_v1',
             'run_id': record['run_id'], 'package_sha256': record['package_sha256'],
-            'plan_sha256': plan['plan_sha256'], 'uid': limits.uid, 'live': False}
+            'plan_sha256': plan['plan_sha256'], 'uid': limits.uid, 'live': live}
 
 
 def atomic(path, raw, *, before=None, mode=0o600):
@@ -90,15 +92,41 @@ def command(argv):
     return result
 
 
-def _candidate(consumer, profile, now, rejected):
+def rank_evidence(evidence):
+    def profit(metrics):
+        v=metrics.get('Absolute profit',metrics.get('profit_total_abs'))if type(metrics)is dict else None
+        if type(v)not in(str,int,float):return Decimal('-Infinity')
+        text=str(v).removesuffix(' USDT').strip()
+        if not re.fullmatch(r'[+-]?[0-9]+(?:\.[0-9]+)?',text):return Decimal('-Infinity')
+        return Decimal(text)
+    doubled=profit(evidence.get('double_cost'))
+    folds=evidence.get('walk_forward',[])
+    positives=sum(profit(f.get('metrics'))>0 for f in folds if type(f)is dict)if type(folds)is list else 0
+    return(doubled>0,positives,doubled)
+
+
+def ranked_packages(consumer,*,live=False):
+    from executor.intake_v1 import unpack
+    with closing(consumer.intake.connect())as c:
+        statuses="('VERIFIED','DRYRUN')"if live else"('VERIFIED')"
+        rows=c.execute("SELECT digest,archive FROM packages WHERE status IN "+statuses+" AND length(archive)>0")
+        choices=[]
+        for digest,archive in rows:
+            try:
+                manifest,files=unpack(archive);evidence=json.loads(files['evidence.json'])
+                key=rank_evidence(evidence)if live else()
+                choices.append((key,manifest['generated_at'],digest))
+            except(ContractError,ValueError,KeyError,TypeError):continue
+    return[digest for _,_,digest in sorted(choices,reverse=True)]
+
+
+def _candidate(consumer, profile, now, rejected,*,execution_mode='DRYRUN'):
     """Active intake slots are bounded; history is not loaded or truncated."""
-    with closing(consumer.intake.connect()) as c:
-        candidates = c.execute("SELECT digest FROM packages WHERE status='VERIFIED' "
-            "AND length(archive)>0 ORDER BY json_extract(manifest,'$.generated_at') DESC,digest DESC").fetchall()
-    active = {row[0] for row in candidates}
+    candidates=ranked_packages(consumer,live=execution_mode=='LIVE')
+    active = set(candidates)
     for digest in list(rejected):
         if digest not in active:del rejected[digest]
-    for (digest,) in candidates:
+    for digest in candidates:
         if digest in rejected:
             continue
         with consumer.connect() as c:
@@ -115,7 +143,7 @@ def _candidate(consumer, profile, now, rejected):
             manifest, files = unpack(row[0])
             need(manifest.get('test') is True, 'only_TEST')
             _market_possible({'pairs': json.loads(files['config_fragment.json'])['pairs']})
-            prepared = consumer.prepare(digest, now=now, native_profile=profile)
+            prepared = consumer.prepare(digest, now=now, native_profile=profile,execution_mode=execution_mode)
             need(prepared.get('new_entries_allowed') is True, 'expired_unused_TEST_package')
             return prepared
         except (ContractError, ValueError, KeyError, TypeError) as error:
@@ -229,6 +257,22 @@ def transition_path(directory):
     return Path(directory)/'native_test_rotation.json'
 
 
+def sync_live_selection(consumer,digest):
+    from executor import freqtrade_native_supervisor as N
+    if N.EXECUTION_ENVIRONMENT!='LIVE':return
+    from executor.live_ctl import Controller
+    from executor.account_native_client import atomic as update
+    controller=Controller()
+    with controller.lock():
+        with consumer.connect()as c:
+            row=c.execute('SELECT record FROM runs WHERE digest=?',(digest,)).fetchone()
+        need(row is not None,'live_selected_record_missing')
+        following=json.loads(row[0]);switch=controller.state()
+        need(switch['manage_existing']and switch.get('source_commit')==following['account_gate_scope']['source_commit'],'live_rotation_source')
+        switch.update(package_sha256=digest,run_id=following['run_id'])
+        update(controller.switch,switch);controller.worker_switch(switch)
+
+
 def finish_committed_selection(consumer):
     """Recover the SQLite/rename boundary by reading it, never by re-stopping."""
     from executor import freqtrade_native_supervisor as N
@@ -245,7 +289,8 @@ def finish_committed_selection(consumer):
     before = base64.b64decode(event['before'], validate=True)
     after = base64.b64decode(event['after'], validate=True)
     actual = N._read(N.CONFIG)
-    with consumer.connect() as c:
+    from executor.live_selection_v1 import selection_lock
+    with (selection_lock(N.ROOT)if N.EXECUTION_ENVIRONMENT=='LIVE'else nullcontext()),consumer.connect() as c:
         c.execute('BEGIN IMMEDIATE')
         old = c.execute('SELECT status FROM runs WHERE digest=?', (event['old'],)).fetchone()
         new = c.execute('SELECT status FROM runs WHERE digest=?', (event['next'],)).fetchone()
@@ -263,6 +308,7 @@ def finish_committed_selection(consumer):
             need(old == ('STOPPED',) and new is not None, 'selected_SQL_unknown')
     if event['phase'] != 'SELECTED':
         save(path, dict(event, phase='SELECTED'))
+    sync_live_selection(consumer,event['next'])
 
 
 def consider(supervisor, record, observed, *, now=None):
@@ -298,11 +344,12 @@ def consider(supervisor, record, observed, *, now=None):
         return None
     rejected = prior.get('rejected', {}) if prior.get('old') == record['package_sha256'] else {}
     source_root = Path(__file__).resolve().parent.parent
-    profile = source_root/'ordinary-test-profile.json'
+    live=record['mode']=='LIVE'
+    profile = source_root/('live-profile.json'if live else'ordinary-test-profile.json')
     fs = os.statvfs(supervisor.consumer.directory)
     if observed['control'].get('capacity_blocker') or fs.f_bavail*fs.f_frsize < supervisor.limits.state_bytes+8_000_000:
         return None
-    prepared = _candidate(supervisor.consumer, profile, now, rejected)
+    prepared = _candidate(supervisor.consumer, profile, now, rejected,execution_mode=record['mode'])
     if prepared is None:
         waiting = {'old': record['package_sha256'], 'phase': 'WAIT_PACKAGE', 'reason': reason,
                    'rejected': rejected}
@@ -322,20 +369,26 @@ def consider(supervisor, record, observed, *, now=None):
         nextcfg = {'selected_package_sha256': following['package_sha256'],
                    'limits': asdict(limits), 'preflight': proof}
         next_supervisor.limits = limits
-        nextcfg['recovery_policy'] = _policy(next_supervisor, nextcfg, following, plan, cfg)
+        if not live:nextcfg['recovery_policy'] = _policy(next_supervisor, nextcfg, following, plan, cfg)
     except Exception as error:
         rejected[following['package_sha256']] = type(error).__name__
         save(path, {'old': record['package_sha256'], 'phase': 'CANDIDATE_REJECTED',
                     'reason': reason, 'rejected': rejected})
         return None
     unit = 'qf-native-'+record['run_id']+'.service'
-    with open(supervisor.consumer.directory/'single_bot.lock', 'rb') as lock:
+    from executor.live_selection_v1 import selection_lock
+    with open(supervisor.consumer.directory/'single_bot.lock', 'rb') as lock, (selection_lock(N.ROOT)if live else nullcontext()):
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         need(N._read(N.CONFIG) == cfgraw, 'selection_CAS_changed')
         fresh = collect_native(base/'state', record)
         if due(fresh, clock['started_at'], now) is None:
             return None
-        need(observed['control']['account_gate']['live_enabled'] is False, 'money_must_be_OFF')
+        if not live:need(observed['control']['account_gate']['live_enabled'] is False, 'money_must_be_OFF')
+        else:
+            from executor.live_account_v1 import LiveAccountRoot
+            account=LiveAccountRoot(supervisor.consumer,record,worker_uid=supervisor.limits.uid)
+            with account.gate.tx()as c:
+                need(c.execute("SELECT COUNT(*) FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(account.gate.scope,)).fetchone()[0]==0,'live_unsettled_intent_blocks_rotation')
         event = {'old': record['package_sha256'], 'next': following['package_sha256'],
                  'reason': reason, 'at': now.isoformat(), 'phase': 'STOP_INTENT',
                  'before': base64.b64encode(cfgraw).decode(),
@@ -353,7 +406,7 @@ def consider(supervisor, record, observed, *, now=None):
         quotes = public_quotes(record['pairs'])
         control = risk_control(final, quotes, record, observed['control'])
         need(control['reconciliation'] == 'PASS', 'final_reconciliation_failed')
-        account = NativeAccountRoot(supervisor.consumer, record, worker_uid=supervisor.limits.uid)
+        if not live:account = NativeAccountRoot(supervisor.consumer, record, worker_uid=supervisor.limits.uid)
         control['account_gate'] = account.update(final, control, public_quotes, quotes=quotes)
         control['new_entries_allowed'] = False
         _atomic(base/'control/entry_gate.json', control)
@@ -369,5 +422,6 @@ def consider(supervisor, record, observed, *, now=None):
             need(changed == 1, 'old_slot_CAS_changed')
         # Any crash here is reconciled by finish_committed_selection at startup.
         atomic(N.CONFIG, _json(nextcfg), before=cfgraw)
+        if live:sync_live_selection(supervisor.consumer,following['package_sha256'])
         save(path, dict(event, phase='SELECTED'))
     return following, nextcfg

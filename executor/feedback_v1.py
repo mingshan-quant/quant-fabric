@@ -48,6 +48,8 @@ def native_document(raw,limit=4_100_000):
 
 def rounds(record, snapshot, control):
     """The passed original collector snapshot, never a query-time execution."""
+    from executor.execution_environment import environment, order_id_valid
+    execution = environment(record)
     tables = {name: snapshot[name] for name in ('trades', 'orders')}
     raw = native_bytes(tables)
     need(0 < len(raw) <= MAX_SOURCE and snapshot.get('source') == 'native_freqtrade_sqlite_readonly'
@@ -56,9 +58,8 @@ def rounds(record, snapshot, control):
          and control.get('reconciliation') == 'PASS'
          and control.get('run_id') == record['run_id']
          and control.get('package_sha256') == record['package_sha256']
-         and record.get('mode') == 'DRYRUN'
-         and record.get('account_gate_scope',{}).get('environment') == 'TEST'
-         and record.get('account_gate_scope',{}).get('live_enabled') is False,
+         and record.get('account_gate_scope',{}).get('environment') == execution
+         and record.get('account_gate_scope',{}).get('live_enabled') is (execution == 'LIVE'),
          'feedback_original_snapshot_binding')
     result = []
     def num(v):
@@ -69,7 +70,7 @@ def rounds(record, snapshot, control):
              and trade['pair'] in record['pairs'] and trade['is_open'] in (0, 1), 'feedback_trade_binding')
         if trade['is_open']: continue
         orders = [o for o in tables['orders'] if o['ft_trade_id'] == tid]
-        need(all(o['ft_pair'] == trade['pair'] and str(o['order_id']).startswith('dry_run_')
+        need(all(o['ft_pair'] == trade['pair'] and order_id_valid(str(o['order_id']),record['mode'])
                  for o in orders), 'feedback_order_binding')
         side = 'sell' if trade.get('is_short') else 'buy'
         entries = [o for o in orders if o['ft_order_side'] == side and num(o.get('filled')) > 0]
@@ -82,13 +83,19 @@ def rounds(record, snapshot, control):
         at = datetime.fromisoformat(str(trade['close_date']).replace('Z','+00:00'))
         at = at.replace(tzinfo=timezone.utc) if at.tzinfo is None else at.astimezone(timezone.utc)
         closed = stamp(at)
+        if record['mode']=='LIVE':
+            venue=control.get('live_venue',{}).get('rounds',{}).get(str(tid))
+            if not venue or venue.get('complete')is not True:continue
+            exit_times=[int(f['time'])for order in exits for f in venue['orders'][str(order['order_id'])]['fills']]
+            if not exit_times:continue
+            closed=stamp(datetime.fromtimestamp(max(exit_times)/1000,timezone.utc))
         need(utc(closed) <= utc(control['observed_at']), 'feedback_future_close')
         entries.sort(key=lambda o:(str(o['order_date']),str(o['order_id'])))
         exits.sort(key=lambda o:(str(o['order_date']),str(o['order_id'])))
         eid = 'round-'+sha256(canonical({'run_id':record['run_id'],'event_type':'ROUND_CLOSED','sequence':tid}))
         result.append({'event_id':eid,'event_type':'ROUND_CLOSED','result_type':'ROUND_CLOSED',
             'sequence':tid,'trade_id':tid,'run_id':record['run_id'],'package_sha256':record['package_sha256'],
-            'strategy_class':record['strategy_class'],'pair':trade['pair'],'mode':'DRYRUN',
+            'strategy_class':record['strategy_class'],'pair':trade['pair'],'mode':record['mode'],
             'entry_order_id':str(entries[0]['order_id']),'exit_order_id':str(exits[-1]['order_id']),
             'entry_order_ids':[str(o['order_id']) for o in entries],'exit_order_ids':[str(o['order_id']) for o in exits],
             'closed_at':closed,'observed_at':control['observed_at'],'reconcile':'PASS',
@@ -149,7 +156,7 @@ def round_execution(payload, raw):
             fills.append({'leg':leg.upper(),'order_id':oid,
                 'price':'UNKNOWN'if average is None else format(Decimal(str(average)),'f'),
                 'quantity':'UNKNOWN'if quantity is None else format(Decimal(str(quantity)),'f')})
-    result={'schema_version':1,'kind':'NATIVE_DRYRUN_ROUND_EXECUTION_V1',
+    result={'schema_version':1,'kind':'NATIVE_DRYRUN_ROUND_EXECUTION_V1' if record['mode']=='DRYRUN' else 'NATIVE_LIVE_ROUND_EXECUTION_V1',
         'run_id':event['run_id'],'trade_id':event['trade_id'],'event_id':event['event_id'],
         'package_sha256':event['package_sha256'],'source_sha256':ref['sha256'],
         'engine':record.get('freqtrade_version_required','UNKNOWN'),
@@ -159,7 +166,34 @@ def round_execution(payload, raw):
         'fills':fills,'fees':fees,'net_profit':value('close_profit_abs'),
         'funding_fees':value('funding_fees'),'stake_amount':value('stake_amount',nonnegative=True),
         'net_profit_basis':'NATIVE_CLOSE_PROFIT_ABS_INCLUDES_FEES_AND_FUNDING',
-        'fee_basis':'NATIVE_DRYRUN_RECORDED_COST_NOT_EXCHANGE_CASH_FEE'}
+        'fee_basis':'NATIVE_DRYRUN_RECORDED_COST_NOT_EXCHANGE_CASH_FEE' if record['mode']=='DRYRUN' else 'NATIVE_LIVE_LEDGER_REQUIRES_VENUE_FEE_RECEIPT'}
+    if record['mode']=='LIVE':
+        proof=control['live_venue']['rounds'][str(event['trade_id'])]
+        need(proof.get('complete')is True,'feedback_live_venue_cost_not_ready')
+        all_fills=[];fills=[];fees={}
+        for leg,label in (('entry','open'),('exit','close')):
+            components={}
+            for oid in event[leg+'_order_ids']:
+                actual=proof['orders'][oid]['fills'];all_fills.extend(actual)
+                total=sum((decimal(f['qty'])for f in actual),Decimal(0))
+                quote=sum((decimal(f['qty'])*decimal(f['price'])for f in actual),Decimal(0))
+                need(total>0,'feedback_live_fill_quantity')
+                fills.append({'leg':leg.upper(),'order_id':oid,'price':format(quote/total,'f'),'quantity':format(total,'f')})
+                for f in actual:
+                    currency=f['commissionAsset'];fee=decimal(f['commission'])
+                    need(fee>=0 and type(currency)is str and currency.isalnum(),'feedback_live_fee')
+                    components[currency]=components.get(currency,Decimal(0))+fee
+            fees[label]={'amount':format(next(iter(components.values())),'f'),'currency':next(iter(components))}if len(components)==1 else{'amount':'UNKNOWN','currency':'UNKNOWN'}
+        entry_times=[int(f['time'])for oid in event['entry_order_ids']for f in proof['orders'][oid]['fills']]
+        opened_at=stamp(datetime.fromtimestamp(min(entry_times)/1000,timezone.utc))
+        interval=utc(event['closed_at'])-utc(opened_at)
+        need(interval.total_seconds()>=0,'feedback_live_holding_time')
+        funding=decimal(proof['funding']['amount'])
+        known_quote=all(f['commissionAsset']=='USDT'for f in all_fills)
+        net=sum((decimal(f['realizedPnl'])-decimal(f['commission'])for f in all_fills),Decimal(0))+funding if known_quote else None
+        result.update(opened_at=opened_at,holding_seconds=format(Decimal(interval.days*86400+interval.seconds)+Decimal(interval.microseconds)/1000000,'f'),
+            fills=fills,fees=fees,net_profit='UNKNOWN'if net is None else format(net,'f'),funding_fees=format(funding,'f'),
+            net_profit_basis='EXCHANGE_FILLS_MINUS_USDT_FEES_PLUS_FUNDING',fee_basis='EXCHANGE_ORDER_TRADES_AND_INCOME_RECEIPTS')
     need(len(canonical(result))<=12000,'feedback_execution_projection_bound')
     return result
 

@@ -34,9 +34,11 @@ from executor.freqtrade_consumer import Consumer, _json, _write
 from executor.freqtrade_supervisor import collect_native, risk_control, public_quotes, _atomic, _host_memory
 
 ROOT = Path("/opt/quant-fabric")
-CONFIG = ROOT / "09_configs/research_executor_v1/native_runtime.json"
+EXECUTION_ENVIRONMENT=os.environ.get('QF_EXECUTION_ENVIRONMENT','TEST')
+if EXECUTION_ENVIRONMENT not in ('TEST','LIVE'):raise ValueError('native_execution_environment')
+CONFIG = ROOT / ('09_configs/research_executor_v1/native_live_runtime.json' if EXECUTION_ENVIRONMENT=='LIVE' else '09_configs/research_executor_v1/native_runtime.json')
 HEX = re.compile(r"[0-9a-f]{64}\Z")
-RUN = re.compile(r"dry-[0-9a-f]{32}\Z")
+RUN = re.compile(r"(?:dry|live)-[0-9a-f]{32}\Z")
 PROOFS = frozenset({"network_effective", "namespace_filesystem", "quota_mount",
                     "runtime_physical_paths", "uid_permissions", "cgroup_limits"})
 NEGATIVES = frozenset({"loopback", "hub_private", "hub_public", "metadata",
@@ -297,7 +299,9 @@ class NativeSupervisor:
         _need((version=='2026.9' and l.execution_profile is None) or
               (version=='2026.10' and l.execution_profile==record.get('execution_profile')),
               'native_run_engine_profile_mismatch')
-        _need(RUN.fullmatch(record["run_id"]) and record["mode"] == "DRYRUN", "native_only_prepared_dryrun")
+        from executor.execution_environment import environment
+        execution=environment(record)
+        _need(RUN.fullmatch(record["run_id"]) and record['mode']in('DRYRUN','LIVE'), 'native_prepared_execution_mode')
         self._network_files()
         base = self.consumer.directory / record["package_sha256"]
         inp, state, control = (base / x for x in ("input", "state", "control"))
@@ -344,6 +348,7 @@ class NativeSupervisor:
         argv = ["/usr/bin/systemd-run", "--quiet", "--unit="+unit]
         argv += ["--property="+k+"="+v for k, v in properties.items()]
         argv += ["--", "/usr/bin/env", "-i"] + [k+"="+v for k, v in ENVIRONMENT.items()]
+        argv += ['QF_EXECUTION_ENVIRONMENT='+execution]
         argv += ["PYTHONPATH="+l.release_root, l.host_python_entry, "-B", "-m",
                  "executor.freqtrade_native_supervisor", "--launch-fixed"]
         payload = {"unit": unit, "argv": argv, "bwrap_argv": bw,
@@ -351,13 +356,15 @@ class NativeSupervisor:
                    "hosts_sha256": l.hosts_sha256, "resolv_sha256": l.resolv_sha256,
                    "collector_sha256": l.collector_source_sha256,
                    "state_bytes": l.state_bytes, "network_mode": "IPTABLES_OWNER_UID_FROZEN_HOSTS"}
+        payload['mode']=record['mode']
         return dict(payload, plan_sha256=sha256(_json(payload)))
 
     def _preflight(self, record, plan, proof):
-        if proof.get('schema') == 'native_current_TEST_runtime_v1':
+        if proof.get('schema') in ('native_current_TEST_runtime_v1','native_current_LIVE_runtime_v1'):
             from executor.native_test_rotation import runtime_configuration
-            _need(record.get('mode') == 'DRYRUN'
-                  and record.get('account_gate_scope', {}).get('live_enabled') is False
+            live=record.get('mode')=='LIVE'
+            _need(record.get('mode') in ('DRYRUN','LIVE')
+                  and record.get('account_gate_scope', {}).get('live_enabled') is live
                   and record.get('account_execution_role') == 'ORIGINAL_STRATEGY'
                   and proof == runtime_configuration(record, plan, self.limits)
                   and sha256(_json(proof)) == self.limits.local_preflight_sha256,
@@ -488,7 +495,7 @@ class NativeSupervisor:
         _single_uid_writer(l.uid, expected)
         self._firewall()
         return {"unit": plan["unit"], "main_pid": pid, "state": "STARTED_NOT_DRYRUN_ACCEPTED",
-                "plan_sha256": plan["plan_sha256"], "live": False}
+                "plan_sha256": plan["plan_sha256"], "live": plan.get('mode','DRYRUN')=='LIVE'}
 
     def start_or_resume(self, record, *, local_preflight):
         record = self.consumer._authoritative(record)
@@ -608,22 +615,34 @@ class NativeSupervisor:
                          'preflight_sha256': sha256(_json(local_preflight))})
             row = self._inspect(plan['unit'])
             if row is None:
-                _need(not os.path.lexists(attempt), 'native_current_start_unknown_inspect_only')
+                _need(record['mode']=='LIVE' or not os.path.lexists(attempt), 'native_current_start_unknown_inspect_only')
                 _need(not os.path.lexists(base/'control/native_engine_upgrade_start_attempt.json'),
                       'native_current_old_start_requires_same_run_recovery')
                 _quiet(self, record)
                 with self.consumer.connect() as c:
                     c.execute('BEGIN IMMEDIATE')
                     ordinary_slot(self.consumer, record, c)
-                    _write(attempt, raw, mode=0o600)
+                    if attempt.exists():
+                        _need(record['mode']=='LIVE' and _read(attempt)==raw,'native_live_same_start_binding')
+                    else:
+                        _write(attempt, raw, mode=0o600)
                     fd = os.open(attempt.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
                     try: os.fsync(fd)
                     finally: os.close(fd)
-                    changed = c.execute("UPDATE runs SET status='STARTING' WHERE digest=? AND status='PREPARED'",
+                    statuses="('PREPARED','STARTING','RUNNING','UNVERIFIED')"if record['mode']=='LIVE'else"('PREPARED')"
+                    changed = c.execute("UPDATE runs SET status='STARTING' WHERE digest=? AND status IN "+statuses,
                                         (record['package_sha256'],)).rowcount
                     _need(changed == 1, 'native_current_start_reservation_CAS')
                 started = self._command(plan['argv'])
                 _need(started.returncode == 0, 'native_current_start_unknown_inspect_only')
+            elif record['mode']=='LIVE' and row.get('ActiveState')!='active':
+                _need(_read(attempt)==raw,'native_live_same_start_binding')
+                _quiet(self,record)
+                # Existing Owner-armed unit and persistent order journal only.
+                # Starting the same process never authorizes a second order.
+                self._command(['/usr/bin/systemctl','reset-failed',plan['unit']])
+                started=self._command(['/usr/bin/systemctl','start',plan['unit']])
+                _need(started.returncode==0,'native_live_restart_unknown_inspect')
             else:
                 _need(row.get('ActiveState') == 'active' and _read(attempt) == raw,
                       'native_current_existing_unit_or_attempt_changed')
@@ -716,7 +735,7 @@ class NativeSupervisor:
             heartbeat = json.loads(_read(base/"state/guardian_heartbeat.json", owner=self.limits.uid))
             _need(all(loaded.get(k) == record[k] for k in ("run_id", "package_sha256", "strategy_class",
                   "strategy_sha256", "params_sha256")) and loaded.get("freqtrade_version") == record.get("freqtrade_version_required","2026.9")
-                  and loaded.get("dry_run") is True and loaded.get("exchange_credentials_present") is False
+                  and loaded.get("dry_run") is (record['mode']=='DRYRUN') and loaded.get("exchange_credentials_present") is (record['mode']=='LIVE')
                   and heartbeat.get("run_id") == record["run_id"]
                   and type(heartbeat.get("pid")) is int and heartbeat["pid"] == loaded.get("pid")
                   and 0 <= (datetime.now(timezone.utc)-utc(heartbeat["at"])).total_seconds() <= 30,
@@ -774,7 +793,10 @@ class NativeSupervisor:
             if 'account_gate_scope' in record:
                 stage = "original_account_scope"
                 from executor.account_native_root import NativeAccountRoot
-                account_adapter = NativeAccountRoot(self.consumer,record,worker_uid=self.limits.uid)
+                if record['mode']=='LIVE':
+                    from executor.live_account_v1 import LiveAccountRoot
+                    account_adapter=LiveAccountRoot(self.consumer,record,worker_uid=self.limits.uid)
+                else:account_adapter = NativeAccountRoot(self.consumer,record,worker_uid=self.limits.uid)
                 account = account_adapter.update(
                     snapshot,value,quote_source,collector=collector,quotes=quotes)
                 if account_adapter.incident is not None:
@@ -788,7 +810,7 @@ class NativeSupervisor:
                 from executor.keyless_test_incident_v1 import native_incident_entry_allowed
                 value['new_entries_allowed'] = (value['new_entries_allowed']
                     and not account['day_halt'] and not account['drawdown_halt']
-                    and native_incident_entry_allowed(account_adapter, account))
+                    and (record['mode']=='LIVE' or native_incident_entry_allowed(account_adapter, account)))
             if 'account_gate_scope' in record and account_adapter.incident is not None:
                 account_adapter.incident.final_sample_fresh()
         except Exception as exc:
@@ -831,7 +853,7 @@ class NativeSupervisor:
                 cost_optional.observe(snapshot, snapshot_at)
             except Exception:
                 pass  # Cost cap/corruption cannot change the already saved risk gate.
-        result = {"control": value, "native_snapshot": snapshot, "live": False,
+        result = {"control": value, "native_snapshot": snapshot, "live": record['mode']=='LIVE',
                   "stage_promotion": "NOT_PERFORMED"}
         if feedback is not None:
             result['feedback'] = feedback
@@ -856,20 +878,28 @@ class NativeSupervisor:
         old = json.loads(_read(fault)) if fault.exists() else {}
         start_identity = _start_identity(self.limits,local_preflight)
         failures = int(old.get("start_failures", 0)) if old.get("start_identity_sha256") == start_identity else 0
+        retry_at=float(old.get('retry_not_before',0))if old.get('start_identity_sha256')==start_identity else 0
         while not stop_event.is_set():
             try:
                 row = self._inspect("qf-native-"+record["run_id"]+".service")
                 if row is None or row.get("ActiveState") != "active":
                     _need(not warm_mode,"native_warm_same_child_missing_no_start")
-                    if failures >= 2:
+                    if record['mode']=='LIVE'and time.time()<retry_at:
+                        self.observe_once(record);stop_event.wait(5);continue
+                    if record['mode']=='DRYRUN'and failures >= 2:
                         self.observe_once(record)  # still closes gate / reads retained ledger
                         stop_event.wait(5)
                         continue
                     try:
+                        if record['mode']=='LIVE':
+                            failures+=1;retry_at=time.time()+min(300,5*2**min(failures,6))
+                            _atomic(fault,{'reason':'live_same_run_restart_intent','run_id':record['run_id'],
+                                'start_identity_sha256':start_identity,'start_failures':failures,
+                                'retry_not_before':retry_at,'new_entries_allowed':False})
                         policy=CONFIG.with_name('native_boot_recovery_v1.json')
                         fresh_ordinary = (local_preflight.get('schema') == 'native_current_TEST_runtime_v1'
                             and not (base/'control/native_current_start_attempt.json').exists())
-                        if (os.path.lexists(policy) or local_preflight.get('schema') == 'native_current_TEST_runtime_v1') and not fresh_ordinary:
+                        if record['mode']=='DRYRUN' and (os.path.lexists(policy) or local_preflight.get('schema') == 'native_current_TEST_runtime_v1') and not fresh_ordinary:
                             # Protected deployment only. One attempt per real boot
                             # and previously loaded child generation; retain
                             # original intent and all financial history.
@@ -881,13 +911,17 @@ class NativeSupervisor:
                         else:
                             self.start_or_resume(record, local_preflight=local_preflight)
                     except Exception:
-                        failures += 1
+                        if record['mode']=='DRYRUN':failures += 1
                         raise
                 else:
                     self._verify_unit(row, self.plan(record))
                 result = self.observe_once(record)
                 if (result["native_snapshot"] is not None
                         and result["control"]["reconciliation"] == "PASS"):
+                    if record['mode']=='LIVE':
+                        loaded=json.loads(_read(base/'state/loaded_runtime.json',owner=self.limits.uid))
+                        if(datetime.now(timezone.utc)-utc(loaded['started_at'])).total_seconds()>=300:
+                            failures=0;retry_at=0
                     pending=getattr(self,'_warm_health_pending',None)
                     if warm_mode and pending is not None:
                         _need(not warm_health_attempted,'native_warm_health_attempt_already_used')
@@ -910,7 +944,7 @@ class NativeSupervisor:
                     elif not warm_mode:
                         with self.consumer.connect() as c:
                             c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?", (record["package_sha256"],))
-                        if local_preflight.get('schema') == 'native_current_TEST_runtime_v1':
+                        if local_preflight.get('schema') in ('native_current_TEST_runtime_v1','native_current_LIVE_runtime_v1'):
                             # Candidate preparation errors are local to rotation;
                             # the already reconciled current run stays healthy.
                             try:
@@ -941,7 +975,7 @@ class NativeSupervisor:
                                 finish_committed_selection(self.consumer)
                                 actual = _configuration()
                                 if actual['selected_package_sha256'] != record['package_sha256']:
-                                    record = self.consumer._authoritative(self.consumer.prepare(actual['selected_package_sha256']))
+                                    record = self.consumer._authoritative(self.consumer.prepare(actual['selected_package_sha256'],execution_mode=record['mode']))
                                     self.limits = NativeLimits(**actual['limits'])
                                     local_preflight = actual['preflight']
                                     base = self.consumer.directory/record['package_sha256']
@@ -954,7 +988,8 @@ class NativeSupervisor:
                 reason = str(exc) if isinstance(exc, ContractError) and re.fullmatch(r"[a-z0-9_]{1,90}", str(exc)) else "native_supervisor_exception"
                 _atomic(fault, {"reason": reason, "run_id": record["run_id"],
                     "preflight_sha256": proof_hash, "start_identity_sha256":start_identity, "start_failures": failures,
-                    "start_branch_paused": failures >= 2, "new_entries_allowed": False})
+                    "start_branch_paused": record['mode']=='DRYRUN'and failures >= 2,
+                    "retry_not_before":retry_at,"new_entries_allowed": False})
                 with self.consumer.connect() as c:
                     c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?", (record["package_sha256"],))
                 # Original observer writes fail-closed control on missing native
@@ -985,7 +1020,7 @@ def _configuration():
     _need(set(cfg) in (required, required | {'recovery_policy'}), "native_config_fields")
     _need(type(cfg["selected_package_sha256"]) is str and HEX.fullmatch(cfg["selected_package_sha256"]),
           "native_selected_package_identity")
-    if 'recovery_policy' in cfg or os.path.lexists(CONFIG.with_name('native_boot_recovery_v1.json')):
+    if EXECUTION_ENVIRONMENT=='TEST' and ('recovery_policy' in cfg or os.path.lexists(CONFIG.with_name('native_boot_recovery_v1.json'))):
         from executor.native_recovery_v1 import configuration_policy
         configuration_policy(cfg)
     return cfg
@@ -1011,7 +1046,7 @@ def _sandbox_stderr(state, uid):
 
 class _PreparedReadOnly:
     """Reuse Consumer's prepared-file checks without constructing intake/DBs."""
-    directory = ROOT/"14_ledgers/research_consumer_v1"
+    directory = ROOT/('14_ledgers/research_live_consumer_v1'if EXECUTION_ENVIRONMENT=='LIVE'else'14_ledgers/research_consumer_v1')
 
     @property
     def db(self):
@@ -1073,6 +1108,24 @@ def launch_fixed():
         _need(int(target.read_text().strip()) <= cap, "native_launcher_swap_cap_not_applied")
     # Unified mode has no legacy write and must already have MemorySwapMax=0.
     supervisor._cgroup(os.getpid(), expected)
+    if record['mode']=='LIVE':
+        # Only the Owner-enabled launch path enters here. The child gets a
+        # filtered in-memory JSON stream, never a credential path or env value.
+        from executor.account_native_client import read_fixed
+        from executor.live_credentials_v1 import load_protected
+        scope=record['account_gate_scope'];switch=read_fixed(scope['live_switch_file'],0)
+        _need(switch.get('manage_existing')is True and switch.get('source_commit')==scope['source_commit'], 'live_owner_runtime_not_armed')
+        payload=json.dumps({'exchange':load_protected(scope['credentials_file'],scope['credentials_identity'])},separators=(',',':')).encode()
+        reader,writer=os.pipe()
+        try:
+            size=fcntl.fcntl(writer,fcntl.F_GETPIPE_SZ)
+            _need(len(payload)<size,'live_credential_pipe_bound')
+            _need(os.write(writer,payload)==len(payload),'live_credential_pipe_write')
+            os.close(writer);writer=-1
+            os.dup2(reader,0,inheritable=True)
+        finally:
+            os.close(reader)
+            if writer>=0:os.close(writer)
     os.setgroups([])
     uid = supervisor.limits.uid
     os.setresgid(uid, uid, uid)
@@ -1090,11 +1143,12 @@ def launch_fixed():
 
 def main():
     from executor.intake_v1 import Intake
-    consumer = Consumer(Intake(ROOT/"14_ledgers/research_intake_v1"), ROOT/"14_ledgers/research_consumer_v1")
+    consumer = Consumer(Intake(ROOT/"14_ledgers/research_intake_v1"),
+        ROOT/('14_ledgers/research_live_consumer_v1'if EXECUTION_ENVIRONMENT=='LIVE'else'14_ledgers/research_consumer_v1'))
     from executor.native_test_rotation import finish_committed_selection
     finish_committed_selection(consumer)
     cfg = _configuration()
-    record = consumer.prepare(cfg["selected_package_sha256"])
+    record = consumer.prepare(cfg["selected_package_sha256"],execution_mode='LIVE'if EXECUTION_ENVIRONMENT=='LIVE'else'DRYRUN')
     supervisor = NativeSupervisor(consumer, NativeLimits(**cfg["limits"]))
     from dataclasses import replace
     parent = NativeSupervisor(consumer, replace(supervisor.limits, memory_bytes=256*1024**2,

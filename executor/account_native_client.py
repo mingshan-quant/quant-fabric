@@ -52,9 +52,11 @@ class WorkerPermit:
     def __init__(self,binding,guard,*,control_owner=0,clock=None):
         self.binding,self.guard=dict(binding),guard
         self.cfg=binding['account_gate_scope'];self.clock=clock or (lambda:datetime.now(timezone.utc))
-        need(self.cfg['environment']=='TEST' and binding['mode']=='DRYRUN'
+        from executor.execution_environment import environment
+        self.environment=environment(binding)
+        need(self.cfg['environment']==self.environment
              and self.cfg['run_id']==binding['run_id'] and self.cfg['package_sha256']==binding['package_sha256']
-             and self.cfg['adapter_status'] in ('TEST_DAILY_NATIVE_BRIDGE_V1','TEST_NATIVE_SHARED_BRIDGE_V2')
+             and self.cfg['adapter_status'] in (('LIVE_NATIVE_SHARED_BRIDGE_V1',) if self.environment=='LIVE' else ('TEST_DAILY_NATIVE_BRIDGE_V1','TEST_NATIVE_SHARED_BRIDGE_V2'))
              and self.cfg['leverage']=='1' and self.cfg['max_order_notional']=='50'
              and type(self.cfg['signal_ttl_seconds']) is int and 1<=self.cfg['signal_ttl_seconds']<=120,
              'account_TEST_bound_profile_required')
@@ -67,7 +69,10 @@ class WorkerPermit:
             required={'signals','order_bindings'}
             if self.cfg.get('entry_mode','DAILY')=='DAILY':required.add('daily_native_intents')
             need(required<=tables,'account_original_daily_schema_required')
-            c.execute('CREATE TABLE IF NOT EXISTS account_native_requests(client_id TEXT PRIMARY KEY,body TEXT NOT NULL,phase TEXT NOT NULL,order_id TEXT UNIQUE,reason TEXT NOT NULL)')
+            order_constraint=''if self.environment=='LIVE'else' UNIQUE'
+            c.execute('CREATE TABLE IF NOT EXISTS account_native_requests(client_id TEXT PRIMARY KEY,body TEXT NOT NULL,phase TEXT NOT NULL,order_id TEXT'+order_constraint+',reason TEXT NOT NULL)')
+            if self.environment=='LIVE':
+                c.execute("CREATE UNIQUE INDEX IF NOT EXISTS live_request_pair_order ON account_native_requests(json_extract(body,'$.pair'),order_id)")
             c.execute('CREATE TABLE IF NOT EXISTS account_native_cancel_terminal(order_id TEXT PRIMARY KEY,client_id TEXT UNIQUE NOT NULL,body TEXT NOT NULL)')
     def row(self,c,key):
         r=c.execute('SELECT body,phase,order_id,reason FROM account_native_requests WHERE client_id=?',(key,)).fetchone()
@@ -79,7 +84,7 @@ class WorkerPermit:
         return {'intent_id':client_id,'client_order_id':client_id,'signal_id':'sig-'+h([client_id,slot]),
             'signal_at':slot,'run_id':self.binding['run_id'],'package_sha256':self.binding['package_sha256'],
             'execution_version':self.cfg['source_commit'],'strategy_id':self.binding['strategy_class'],
-            'pair':pair,'notional':'50','leverage':'1'}
+            'pair':pair,'notional':self.cfg.get('order_notional','50'),'leverage':'1'}
     def _permit(self,body):
         value=read_fixed(self.permit,self.owner);now=utc(self.clock())
         need(type(value.get('schema_version')) is int and value.get('schema_version')==1 and value.get('scope')==self.scope
@@ -98,7 +103,7 @@ class WorkerPermit:
         """Called in Controller's SAME transaction before any daily dispatch."""
         body=self.expected(client_id,slot,pair);row=self.row(c,client_id)
         if row is None:
-            need(c.execute('SELECT COUNT(*) FROM account_native_requests').fetchone()[0]<128,'account_local_history_bound')
+            need(c.execute("SELECT COUNT(*) FROM account_native_requests WHERE phase IN ('REQUESTED','ARMED','CREATE_ATTEMPTED','UNKNOWN')").fetchone()[0]<128,'account_local_pending_bound')
             c.execute("INSERT INTO account_native_requests VALUES(?,?,'REQUESTED',NULL,'WAIT_ROOT')",(client_id,encoded(body)))
             row=self.row(c,client_id)
         need(row['body']==body,'account_frozen_intent_changed')
@@ -135,19 +140,32 @@ class WorkerPermit:
             row=self.row(c,client_id)
             need(row and row['phase']=='ARMED' and row['order_id'] is None,'account_single_native_create_required')
             self._permit(row['body'])
-            need(kwargs.get('pair')==row['body']['pair'] and kwargs.get('side')=='buy'
+            need(kwargs.get('pair')==row['body']['pair'] and kwargs.get('side')in (('buy','sell') if self.environment=='LIVE' else ('buy',))
                  and dec(kwargs['leverage'])==1 and 0<dec(kwargs['amount'])*dec(kwargs['rate'])<=dec(row['body']['notional'])
                  and kwargs.get('initial_order') is not False,'account_final_native_order_bound')
             c.execute("UPDATE account_native_requests SET phase='CREATE_ATTEMPTED',reason='BEFORE_ORIGINAL_CREATE' WHERE client_id=?",(client_id,))
-    def returned(self,client_id,order):
-        oid=str(order['id']);need(oid.startswith('dry_run_') and len(oid)<=128,'account_original_dry_order_required')
+    def returned(self,client_id,order,*,recovered=False):
+        from executor.execution_environment import order_id_valid
+        oid=str(order['id']);need(order_id_valid(oid,self.binding['mode']) and len(oid)<=128,'account_original_order_environment_required')
         with closing(sqlite3.connect(self.db)) as c,c:
             c.execute('PRAGMA synchronous=FULL');c.execute('BEGIN IMMEDIATE');row=self.row(c,client_id)
-            need(row and row['phase']=='CREATE_ATTEMPTED' and row['order_id'] in (None,oid),'account_order_return_binding')
+            if row and row['phase']=='ORDER_RETURNED' and row['order_id']==oid:return
+            allowed=('CREATE_ATTEMPTED','UNKNOWN')if recovered and self.environment=='LIVE'else('CREATE_ATTEMPTED',)
+            need(row and row['phase']in allowed and row['order_id'] in (None,oid),'account_order_return_binding')
             c.execute("UPDATE account_native_requests SET phase='ORDER_RETURNED',order_id=?,reason='AWAIT_ROOT_RECONCILIATION' WHERE client_id=?",(oid,client_id))
     def unknown(self,client_id):
         with closing(sqlite3.connect(self.db)) as c,c:
             c.execute("UPDATE account_native_requests SET phase='UNKNOWN',reason='ORIGINAL_ORDER_UNKNOWN_NO_RESUBMIT' WHERE client_id=? AND phase='CREATE_ATTEMPTED'",(client_id,))
+
+    def rejected(self,client_id):
+        need(self.environment=='LIVE','live_no_order_scope')
+        with closing(sqlite3.connect(self.db))as c,c:
+            c.execute('PRAGMA synchronous=FULL');c.execute('BEGIN IMMEDIATE')
+            proof=c.execute('SELECT proof FROM live_wire_no_orders_v1 WHERE client_id=?',(client_id,)).fetchone()
+            need(proof and json.loads(proof[0]).get('terminal')is True,'live_no_order_proof_missing')
+            row=self.row(c,client_id)
+            need(row and row['order_id']is None and row['phase']in('CREATE_ATTEMPTED','UNKNOWN','REJECTED_NO_ORDER'),'live_no_order_phase')
+            c.execute("UPDATE account_native_requests SET phase='REJECTED_NO_ORDER',reason='WAIT_ROOT_INDEPENDENT_NO_ORDER_RECONCILIATION' WHERE client_id=?",(client_id,))
 
     def cancel_return(self,order_id,pair,before,after):
         lifecycle=getattr(self,'_model_delete_context',None)
@@ -330,6 +348,9 @@ def install_model_delete_terminal_hooks(bot_type,trade_type,account):
     """TEST opt-in; observe the exact model delete route without economic edits."""
     import inspect
     from contextvars import ContextVar
+    from executor.execution_environment import environment
+    if environment(account.binding)=='LIVE':
+        return {}  # TEST model deletion is never evidence that a venue order did not fill.
     need(account.cfg.get('terminal_model_delete_v2') is True and account.cfg['environment']=='TEST'
          and account.binding['mode']=='DRYRUN','account_model_TEST_opt_in_required')
     original=bot_type.handle_cancel_enter;delete=trade_type.delete
@@ -362,6 +383,9 @@ def install_model_delete_terminal_hooks(bot_type,trade_type,account):
 
 
 def install_cancel_terminal_hooks(exchange_type,account):
+    from executor.execution_environment import environment
+    if environment(account.binding)=='LIVE':
+        return {}  # LIVE terminal receipts come from venue reconciliation.
     """Observe the same original fetch/cancel call, never make a second fetch.
 
     The fetch return is copied BEFORE cancel_order mutates that dict. A fake

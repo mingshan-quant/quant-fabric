@@ -28,14 +28,17 @@ def binding():
          'daily_support_sha256':{n:'b'*64 for n in P.SUPPORT},
          'account_gate_scope':{'environment':'TEST','execution_profile_sha256':h,'entry_mode':'STRATEGY','adapter_status':P.ADAPTER}}
 class FixedContracts(unittest.TestCase):
- def test_support_builder_accepts_only_fixed_full_consumer_not_arbitrary_same_json(self):
+ def test_support_builder_uses_current_release_without_old_hash_whitelist(self):
   from tools.build_input_support import consumer_source
   raw,receipt=consumer_source(ROOT)
   self.assertEqual(receipt['current_sha256'],sha256((ROOT/'executor/freqtrade_consumer.py').read_bytes()))
   with tempfile.TemporaryDirectory() as directory:
    root=Path(directory).resolve();(root/'executor').mkdir()
    (root/'executor/freqtrade_consumer.py').write_bytes((ROOT/'executor/freqtrade_consumer.py').read_bytes()+b'\n# unknown complete source\n')
-   with self.assertRaisesRegex(ValueError,'pinned_source_changed'):consumer_source(root)
+   changed,receipt=consumer_source(root)
+   self.assertEqual(changed,(root/'executor/freqtrade_consumer.py').read_bytes())
+   self.assertEqual(receipt['selected_sha256'],sha256(changed))
+   self.assertEqual(receipt['selection'],'current_frozen_release')
  def test_legacy_pins_and_run_salt_unchanged(self):
   self.assertEqual(A.MODEL_DELETE_SDK_FILES['freqtradebot.py'],'74b5acdce9e60e94b00161c17d73813fb38b94b157c0caf4a03fb7cb86ca8294')
   self.assertEqual(P.execution_run_id('a'*64,'2026.9'),'dry-'+sha256(('a'*64+':freqtrade2026.9:v1').encode())[:32])

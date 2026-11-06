@@ -22,7 +22,6 @@ QUOTE_KEYS = frozenset({"order_id", "pair", "side", "source_at", "raw_sha256",
                         "bid", "ask", "source", "reference"})
 UNIT_KEYS = frozenset({"amount_unit", "price_unit", "quote_currency", "funding_currency"})
 _ID = re.compile(r"[A-Za-z0-9_.:-]{1,128}\Z")
-_ORDER_ID = re.compile(r"dry_run_[A-Za-z0-9_./:-]{1,248}\Z")
 _CURRENCY = re.compile(r"[A-Z0-9]{1,16}\Z")
 _PAIR = re.compile(r"[A-Z0-9]{1,16}/([A-Z0-9]{1,16})(?::[A-Z0-9]{1,16})?\Z")
 
@@ -73,10 +72,11 @@ def _identity(value):
     return type(value) is str and _ID.fullmatch(value) is not None
 
 
-def _order_identity(value):
+def _order_identity(value, execution='DRYRUN'):
     # Native dry-run IDs contain the futures pair, including '/'. This is a
     # bound ledger value, never a filename; run/source identities stay strict.
-    return type(value) is str and _ORDER_ID.fullmatch(value) is not None
+    from executor.execution_environment import order_id_valid
+    return order_id_valid(value, execution)
 
 
 def _quote(raw, row, *, unit_ready, source_at):
@@ -131,7 +131,7 @@ def _leg(rows, rate, *, unit_ready, uncertain_side=False):
 
 
 def build_cost_observation_v1(*, round_event_id, native_snapshot_sha256, trade, orders,
-                              source_at, collected_at, quotes=(), units=None):
+                              source_at, collected_at, quotes=(), units=None, execution_mode='DRYRUN'):
     """Return stable cost body/hash plus collection metadata, without mutation.
 
     ``units`` is explicit caller-verified metadata: amount_unit=BASE,
@@ -141,6 +141,8 @@ def build_cost_observation_v1(*, round_event_id, native_snapshot_sha256, trade, 
     Missing/invalid optional numbers become UNKNOWN; wrong source identities
     and capacity fail closed. An optional observer must not block the round.
     """
+    if execution_mode not in ('DRYRUN','LIVE'):
+        raise ContractError('cost_observation_execution_mode')
     if (not _identity(round_event_id) or type(native_snapshot_sha256) is not str
             or not HEX64.fullmatch(native_snapshot_sha256) or type(trade) is not dict
             or type(trade.get("id")) is not int or not 0 < trade["id"] <= 2**53 - 1
@@ -165,7 +167,7 @@ def build_cost_observation_v1(*, round_event_id, native_snapshot_sha256, trade, 
     seen = set()
     quote_map = {}
     for quote in quotes:
-        if type(quote) is not dict or not _order_identity(quote.get("order_id")):
+        if type(quote) is not dict or not _order_identity(quote.get("order_id"), execution_mode):
             raise ContractError("cost_observation_quote_binding")
         if quote["order_id"] in quote_map:
             raise ContractError("cost_observation_duplicate_quote")
@@ -177,8 +179,7 @@ def build_cost_observation_v1(*, round_event_id, native_snapshot_sha256, trade, 
     with localcontext(Context(prec=80)):
         open_rate, close_rate = _number(trade.get("fee_open")), _number(trade.get("fee_close"))
         for order in orders:
-            if (type(order) is not dict or not _order_identity(order.get("order_id"))
-                    or not order["order_id"].startswith("dry_run_")
+            if (type(order) is not dict or not _order_identity(order.get("order_id"), execution_mode)
                     or type(order.get("ft_trade_id")) is not int or order["ft_trade_id"] != trade["id"]
                     or order.get("ft_pair") != trade["pair"] or order["order_id"] in seen):
                 raise ContractError("cost_observation_order_binding")
@@ -201,8 +202,8 @@ def build_cost_observation_v1(*, round_event_id, native_snapshot_sha256, trade, 
             raise ContractError("cost_observation_unbound_quote")
         rows.sort(key=lambda row: row["order_id"])
         uncertain_side = direction == UNKNOWN or any(row["leg"] == UNKNOWN for row in rows)
-        body = {"schema_version": 1, "kind": "cost_observation_v1", "mode": "DRYRUN",
-                "qualification": "OBSERVATION_ONLY_NOT_LIVE_EXECUTION_COST",
+        body = {"schema_version": 1, "kind": "cost_observation_v1", "mode": execution_mode,
+                "qualification": "OBSERVATION_ONLY_NOT_LIVE_EXECUTION_COST" if execution_mode=='DRYRUN' else 'LIVE_NATIVE_RECORD_REQUIRES_VENUE_FEE_RECEIPT',
                 "round_event_id": round_event_id, "native_snapshot_sha256": native_snapshot_sha256,
                 "native_source": "FREQTRADE_SQLITE_CALLER_VERIFIED", "source_at": _at(source_at),
                 "trade_id": str(trade["id"]), "pair": trade["pair"], "direction": direction,
@@ -213,7 +214,7 @@ def build_cost_observation_v1(*, round_event_id, native_snapshot_sha256, trade, 
                 "native_recorded_fees": {"open_cost": _text(_number(trade.get("fee_open_cost"))),
                                          "close_cost": _text(_number(trade.get("fee_close_cost"))),
                                          "unit": UNKNOWN, "qualification": "NOT_AUTHORITATIVE_CASH_FEE"},
-                "funding": {"source": "NATIVE_DRYRUN_TRADE_FUNDING_FEES", "amount": _text(_number(trade.get("funding_fees"), signed=True)),
+                "funding": {"source": "NATIVE_DRYRUN_TRADE_FUNDING_FEES" if execution_mode=='DRYRUN' else 'NATIVE_LIVE_TRADE_FUNDING_FEES', "amount": _text(_number(trade.get("funding_fees"), signed=True)),
                             "currency": funding_currency, "sign": "AS_RECORDED_NOT_DIRECTION_INVERTED"},
                 "entry": _leg([row for row in rows if row["leg"] == "ENTRY"], open_rate, unit_ready=unit_ready, uncertain_side=uncertain_side),
                 "exit": _leg([row for row in rows if row["leg"] == "EXIT"], close_rate, unit_ready=unit_ready, uncertain_side=uncertain_side),

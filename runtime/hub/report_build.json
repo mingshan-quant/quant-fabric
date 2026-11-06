@@ -1,16 +1,13 @@
 {
-  "entrypoint": [
-    "python3 tools/r55_current_report_assemble.py --captured <current-five> --entry-shim <current-entry> --out <new-private-dir>"
-  ],
   "external_dependency_state": "CURRENT_DEPLOYED_SOURCE_READBACK",
   "external_entry_shim": {
     "bytes": 7934,
-    "sha256": "303f6ff496551818f50ef685cd86986db5a4761b7aca5e13cdf3d02f0b84c08b"
+    "sha256": "72d10219c7055e6adbe24cfb62e96462099dbc4342e1cf063d349754f93b6231"
   },
   "external_five": {
     "operating_report.py": {
       "bytes": 158730,
-      "sha256": "63da6bde140e1b88446820ff4a2637ceecbe8738ed1fef5e6629f3bd5b709973"
+      "sha256": "55d2d0409ceee1c4fd3167316d3a0a8cf1d44a70f09ce8dae4b15ec485403d94"
     },
     "reporting_dimensions.py": {
       "bytes": 42065,
@@ -29,74 +26,44 @@
       "sha256": "982c4f9089ba5a4020e5f110a6f2ca03f05ed0a5ab05be177cf449dffcd7636e"
     }
   },
-  "external_identity_receipt": {
-    "bytes": 1792,
-    "path": "/var/lib/quant-fabric-r51-engineering/.report-f6-repair-20261106-r1/IDENTITY.json",
-    "sha256": "779d4362f993543df218e6620622a7afd036d59675a630b653393a231cc178bc",
-    "state": "PRIVATE_CANDIDATE_NOT_PUBLISHED_NOT_ACTIVATED"
-  },
-  "external_spec_id": "b3e7baa6c04794c71ecae3b3ea3a8e7cc1d8f39b4d5a649acdac00038358e784",
+  "external_spec_id": "dc170800ac4dd6d96430fc9b057a0a09219c98cb7a3bf502dcb131b6432b8f45",
   "git_inputs": {
     "addon": {
       "path": "tools/report_sources/r55_current_snapshot.Source.py",
       "pin": {
-        "bytes": 16340,
-        "sha256": "9e30d778c8233dc06956b41f74cfd35a10463b745847e7e648915277479e3843"
+        "bytes": 17620,
+        "sha256": "01ad5510d4dc06e23c235b30f710135f173f914eeda72c9828f58097398181b8"
       }
     }
   },
   "limits": {
-    "adoption": "Build only. Lock, service state and actual reader must be inspected separately.",
-    "rebuild": "Requires all six protected physical current inputs. Git history retains older recipes.",
-    "rollback": "Previous five sources preserved; with deleted original inode they remain safely blocked, not a functioning sender rollback.",
-    "source_delta": "Only report-owned PM logical-link inode and new non-secret identity receipt; guard, native SDK, collector, delivery state, job and all other identity pins unchanged."
+    "adoption": "Actual publication separately recorded.",
+    "rebuild": "Requires current complete five and entry; no historical source fallback.",
+    "source_delta": "Git current view only. Existing PM fix, SDK, sender, original job and delivery ledger retained. No sender invocation."
   },
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "130192fa23daa73912562ea52b8ecccb07ffdeb7d18fceb1de6ffa6aed965a63"
+      "sha256": "687fa78f0e79ed393edc65a26ccc8ab4611cc7eb6647d79b436a21bd38f23e2e"
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "72d10219c7055e6adbe24cfb62e96462099dbc4342e1cf063d349754f93b6231"
+      "sha256": "6cd7ee34edee64f759cd4e3f78cc0999772abed198c37cbf2c31f942ec1c5b50"
     },
     "operating_report": {
       "bytes": 158730,
       "sha256": "55d2d0409ceee1c4fd3167316d3a0a8cf1d44a70f09ce8dae4b15ec485403d94"
     },
     "snapshot": {
-      "bytes": 174408,
-      "sha256": "982c4f9089ba5a4020e5f110a6f2ca03f05ed0a5ab05be177cf449dffcd7636e"
+      "bytes": 175658,
+      "sha256": "c4cc9845d9483343ae91a0ab6f18e83f402f9ddbfc26e503d625c14f38018401"
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "dc170800ac4dd6d96430fc9b057a0a09219c98cb7a3bf502dcb131b6432b8f45"
+      "sha256": "3e55a6d460ca889afcb5d019277e56ec4d1f64e7a7dbb54240a684b1120c55ba"
     }
   },
-  "pm_link_identity_update": {
-    "after_identity": {
-      "dev": 64771,
-      "gid": 0,
-      "ino": 1439122,
-      "mode": 41471,
-      "size": 174,
-      "symlink": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/installs/f6f3f8b09786d752",
-      "uid": 0
-    },
-    "after_identity_receipt_sha256": "779d4362f993543df218e6620622a7afd036d59675a630b653393a231cc178bc",
-    "before_identity": {
-      "dev": 64771,
-      "gid": 0,
-      "ino": 1063781,
-      "mode": 41471,
-      "size": 174,
-      "symlink": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/installs/f6f3f8b09786d752",
-      "uid": 0
-    },
-    "before_identity_receipt_sha256": "d19d6e3208c9eaed6d25f3923013b219b4c0f5c2eec1f3185371186b1090c4e8",
-    "logical_state": "/opt/quant-fabric/09_configs/hermes/installs/f6f3f8b09786d752"
-  },
   "schema": "qf.fixed-current-report-release.v1",
-  "source_update": "pm_link_identity_v1",
-  "state": "FIXED_RECIPE_PRIVATE_NEW_PM_IDENTITY_PENDING_S11"
+  "source_update": "current_view",
+  "state": "FIXED_OFFLINE_RECIPE_PENDING_LOCAL_TEST_REVIEW_AND_PUBLICATION"
 }

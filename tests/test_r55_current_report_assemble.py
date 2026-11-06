@@ -46,6 +46,14 @@ def fixture():
 
 
 class CurrentReportBuild(unittest.TestCase):
+    def test_current_view_replacement_preserves_unowned_prefix_and_suffix(self):
+        marker=b'# New collections only. Frozen reports lacking this marker keep their old renderer.'
+        prefix=b'\ndef historical_before():\n    return "before"\n'
+        suffix=b'\ndef historical_after():\n    return "after"\n'
+        old=marker+b'\nVALUE = 1\ndef render_research_operating_v1(value):\n    return VALUE\n'
+        new=marker+b'\nVALUE = 2\ndef render_research_operating_v1(value):\n    return VALUE + value\n'
+        self.assertEqual(B.compose_snapshot(prefix+old+suffix,new),prefix+new+suffix)
+
     def test_recipe_matches_current_sources_and_has_no_historical_shim_dependency(self):
         self.assertEqual(B.pin(ADDON),M['git_inputs']['addon']['pin'])
         self.assertEqual(M['external_dependency_state'],'CURRENT_DEPLOYED_SOURCE_READBACK')
@@ -54,6 +62,9 @@ class CurrentReportBuild(unittest.TestCase):
             self.assertEqual(M['external_five']['reporting_snapshot.py']['sha256'],'982c4f9089ba5a4020e5f110a6f2ca03f05ed0a5ab05be177cf449dffcd7636e')
             self.assertEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])
             self.assertNotEqual(M['outputs']['operating_report'],M['external_five']['operating_report.py'])
+        elif M.get('source_update')=='current_view':
+            self.assertNotEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])
+            self.assertEqual(M['outputs']['operating_report'],M['external_five']['operating_report.py'])
         else:
             self.assertEqual(M['external_five']['reporting_snapshot.py']['sha256'],'22cb8ee69f3c59b09069c837992d79ed67c90c3d5643e8fb0fcff1239c01061a')
             self.assertNotEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])

@@ -138,7 +138,7 @@ def _attach_v1(doc, bucket, compressed=False):
                 event = item['event']
                 native = build_cost_observation_v1(round_event_id=event['event_id'],
                     native_snapshot_sha256=item['snapshot_sha256'], trade=item['trade'], orders=item['orders'],
-                    source_at=item['source_at'], collected_at=doc['generated_at'])
+                    source_at=item['source_at'], collected_at=doc['generated_at'], execution_mode=event.get('mode','DRYRUN'))
                 cost = project_cost_observation(event, native)  # No proven source_scope.
                 costs.setdefault(cost['event_id'], cost)
             except Exception:

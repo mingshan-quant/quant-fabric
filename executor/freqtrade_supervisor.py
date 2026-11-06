@@ -114,7 +114,8 @@ def public_quotes(pairs, *, observation_sink=None):
 def collect_native(state, binding, *, limit=5000):
     """Consistent bounded SELECTs only. No ORM imports, no trading DB writes."""
     state = Path(state)
-    db = state / "trades.dryrun.sqlite"
+    from executor.execution_environment import database_name,order_id_valid
+    db = state / database_name(binding)
     if (db.is_symlink() or not db.is_file()
             or not stat.S_ISREG(db.lstat().st_mode) or db.stat().st_nlink != 1
             or db.stat().st_size > 160_000_000):
@@ -142,7 +143,7 @@ def collect_native(state, binding, *, limit=5000):
     for order in orders:
         trade = by_trade.get(order["ft_trade_id"])
         if (trade is None or order["ft_pair"] != trade["pair"]
-                or not str(order["order_id"]).startswith("dry_run_")
+                or not order_id_valid(str(order["order_id"]),binding['mode'])
                 or _decimal(order.get("filled")) < 0):
             raise ContractError("native_order_binding")
         events.append({"pair": order["ft_pair"], "order_id": str(order["order_id"]),
@@ -191,6 +192,16 @@ def collect_native(state, binding, *, limit=5000):
 def risk_control(snapshot, quotes, binding, previous=None, *, now=None):
     """Freeze UTC day baseline/peak; include remaining fees/funding/unrealized."""
     now = now or datetime.now(timezone.utc)
+    if binding.get('mode')=='LIVE':
+        # The same observer replaces these unknowns with the independently
+        # fetched venue source before committing any usable entry control.
+        return {'schema_version':1,'package_sha256':binding['package_sha256'],'run_id':binding['run_id'],
+            'observed_at':now.isoformat().replace('+00:00','Z'),
+            'valid_until':(now+timedelta(seconds=15)).isoformat().replace('+00:00','Z'),
+            'risk_date':now.date().isoformat(),'equity':'UNKNOWN','day_start_equity':'UNKNOWN','peak_equity':'UNKNOWN',
+            'day_halt':False,'drawdown_halt':False,'reconciliation':'WAIT_LIVE_ACCOUNT_SOURCE',
+            'new_entries_allowed':False,'live_candidate_entry_eligible':utc(binding['expires_at'])>now,'snapshot_sha256':snapshot['snapshot_sha256'],
+            'market_sha256':sha256(_json({p:{k:str(v)for k,v in q.items()}for p,q in quotes.items()}))}
     equity = Decimal("500")
     for t in snapshot["trades"]:
         if not 1 <= _decimal(t.get("leverage", 1)) <= min(Decimal(3), Decimal(binding["leverage_max"])):

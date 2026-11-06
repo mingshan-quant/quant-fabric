@@ -30,7 +30,30 @@ def encoded(value):
 
 
 def compose_snapshot(snapshot, addon):
-    """Replace one function in the actual current snapshot, preserving all else."""
+    """Replace the Git-owned current view, retaining the whole external base."""
+    marker=b'# New collections only. Frozen reports lacking this marker keep their old renderer.'
+    if marker in snapshot:
+        need(snapshot.count(marker)==1 and addon.startswith(marker),'CURRENT_ADDON_BOUNDARY')
+        start=snapshot.index(marker);lines=snapshot.splitlines(keepends=True)
+        tree=ast.parse(snapshot);first=len(snapshot[:start].splitlines())+1
+        renderer=next((n for n in tree.body if isinstance(n,ast.FunctionDef)
+                       and n.name=='render_research_operating_v1'and n.lineno>=first),None)
+        need(renderer is not None,'CURRENT_ADDON_END')
+        allowed=set()
+        for n in ast.parse(addon).body:
+            if isinstance(n,ast.FunctionDef):allowed.add(n.name)
+            elif isinstance(n,ast.Assign):allowed.update(t.id for t in n.targets if isinstance(t,ast.Name))
+        for n in tree.body:
+            if first<=n.lineno<=renderer.end_lineno:
+                names=({n.name}if isinstance(n,ast.FunctionDef)else
+                       {t.id for t in n.targets if isinstance(t,ast.Name)}if isinstance(n,ast.Assign)else set())
+                need(names and names<=allowed,'FOREIGN_CURRENT_ADDON_NODE')
+        end=sum(map(len,lines[:renderer.end_lineno]))
+        new=snapshot[:start]+addon+snapshot[end:]
+        compile(new,'reporting_snapshot.py','exec')
+        return new
+    # Compatibility for a pre-current collection: only the original capacity
+    # function exists there. Do not invent a complete current machine source.
     tree, source = ast.parse(snapshot), ast.parse(addon)
     functions = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == '_current_capacity']
     replacements = [n for n in source.body if isinstance(n, ast.FunctionDef) and n.name == '_current_capacity']
@@ -92,7 +115,7 @@ def build(captured, addon, shim, manifest):
     need(pin(addon) == manifest['git_inputs']['addon']['pin'], 'ADDON_PIN')
     need(pin(shim) == manifest['external_entry_shim'], 'ENTRY_SHIM_PIN')
     update = manifest.get('source_update', 'capacity')
-    need(update in ('capacity', 'pm_link_identity_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
+    need(update in ('capacity', 'current_view', 'pm_link_identity_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
     operating = captured['operating_report.py']
     if update == 'pm_link_identity_v1':
         operating = compose_pm_link_identity(operating, manifest['pm_link_identity_update'])
