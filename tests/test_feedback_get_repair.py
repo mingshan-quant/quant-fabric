@@ -117,6 +117,26 @@ class Repair(unittest.TestCase):
         self.assertEqual(len(self.calls),1)
         self.assertEqual(S.load(self.control),self.hold)
 
+    def test_send_wait_clears_fractional_clock_lead_with_one_signed_read(self):
+        instant = datetime(2026,1,1,0,0,7,85000,tzinfo=timezone.utc)
+        class MiniClock(datetime):
+            @classmethod
+            def now(cls,tz=None):
+                return instant
+        self.clock = instant.replace(microsecond=0)-timedelta(milliseconds=10)
+        waits = []
+        def advance_hub(seconds):
+            waits.append(seconds)
+            self.clock += timedelta(seconds=seconds)
+        with patch.object(IO,'datetime',MiniClock), patch.object(IO.time,'sleep',advance_hub):
+            self.assertEqual(self.cycle(),'FEEDBACK_GET_REARMED')
+        self.assertEqual(len(self.calls),1)
+        self.assertEqual(waits,[0.915])
+        self.assertEqual(json.loads(self.calls[0])['generated_at'],'2026-01-01T00:00:07Z')
+        self.assertEqual(S.load(self.record)['request']['request_sha256'],S.digest(self.calls[0]))
+        self.assertEqual(self.cycle(),'IDLE')
+        self.assertEqual(len(self.calls),1)
+
     def test_same_Hub_ASGI_clock_minus_one_second_and_expiry_boundaries(self):
         import asyncio
         from fastapi import FastAPI

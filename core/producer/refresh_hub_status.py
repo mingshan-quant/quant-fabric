@@ -3,6 +3,7 @@ import argparse
 from contextlib import ExitStack
 import os
 import ssl
+import time
 import urllib.error
 import urllib.request
 import zlib
@@ -143,13 +144,18 @@ def native_signed_get(path, *, signer, opener_factory, missing=False, missing_pr
     if not (re.fullmatch(r'/api/research/feedback/[0-9]+/[0-9]+',path)
             or re.fullmatch(r'/api/research/(?:result_receipt|package_receipt)/(?:research-01|local-01-qfthin)/[0-9a-f]{64}',path)):
         raise ValueError('native_read_path')
+    generated = datetime.now(timezone.utc)
     env={'schema_version':1,'domain':'qf.research.read.v1','method':'GET','path':path,'query':'',
-         'producer_id':'research-01','generated_at':datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+         'producer_id':'research-01','generated_at':generated.strftime('%Y-%m-%dT%H:%M:%SZ'),
          'nonce':os.urandom(16).hex()}
     env['signature']=signer.sign(C.canonical_bytes(env)).hex()
     if proof is not None:
         proof.update(path=path, generated_at=env['generated_at'], request_sha256=S.digest(C.canonical_bytes(env)))
     request=urllib.request.Request(HUB+path,method='GET',headers={'x-qf-read-envelope':C.canonical_bytes(env).decode()})
+    # Keep the actual generation timestamp and one nonce/signature. Waiting at
+    # most one second avoids a fractional clock lead crossing Hub's strict
+    # no-future boundary; it does not loosen expiry or retry a rejected read.
+    time.sleep(1 - generated.microsecond / 1_000_000)
     try:
         with opener_factory().open(request,timeout=20) as response:
             raw=response.read(MAX_RESPONSE+1)
