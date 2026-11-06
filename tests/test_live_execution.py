@@ -370,6 +370,8 @@ class OwnerTransition(unittest.TestCase):
                 self.assertEqual(calls[-1],['/usr/bin/systemctl','start','qf-native-supervisor.service'])
                 worker=livebase/'control/owner_live_switch.json'
                 self.assertTrue(json.loads(worker.read_bytes())['enabled'])
+                unit=(root/'units/qf-native-supervisor.service.d/live.conf').read_text()
+                self.assertIn(str(root/'06_services/cloud-hub-api/venv/bin/python')+' -s -B -m',unit)
                 count=len(calls);self.assertFalse(c.off()['requested_enabled'])
                 self.assertFalse(json.loads(worker.read_bytes())['enabled']);self.assertEqual(len(calls),count)
 
