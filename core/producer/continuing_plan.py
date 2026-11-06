@@ -356,8 +356,30 @@ def research_followup(root, state, parent_id):
         doubled_cost_net=doubled, denominator_retained=True, family_elimination=False)
 
 
-def research_order(members, decision, configuration):
+def research_order(members, decision, configuration, *, family_counts=None, selection_step=None):
+    """Keep the resident order unless an explicit frozen comparison supplies counts.
+
+    Counts include failed/zero trials. This changes selection only: members,
+    candidate identity, qualification and the actual queue remain untouched.
+    """
     families = list(configuration.get("family_priority", ("trend", "mean_reversion", "breakout")))
+    if family_counts is not None or selection_step is not None:
+        from fractions import Fraction
+        if (type(family_counts) is not dict or set(family_counts) != set(families)
+                or type(selection_step) is not int or selection_step < 0):
+            raise ValueError("research_selection_frozen_counts")
+        for row in family_counts.values():
+            if (type(row) is not dict or set(row) != {"attempted", "positive"}
+                    or type(row["attempted"]) is not int or row["attempted"] <= 0
+                    or type(row["positive"]) is not int
+                    or not 0 <= row["positive"] <= row["attempted"]):
+                raise ValueError("research_selection_frozen_counts")
+        ranked = sorted(families, key=lambda f: (
+            -Fraction(family_counts[f]["positive"], family_counts[f]["attempted"]), families.index(f)))
+        if selection_step % 3 == 2:
+            explore = families[(selection_step // 3) % len(families)]
+            ranked = [explore] + [f for f in ranked if f != explore]
+        return [m for family in ranked for m in members if m["family"] == family]
     parent = decision.get("parent_family")
     if parent in families:
         index = (families.index(parent)+1) % len(families)

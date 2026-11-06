@@ -175,4 +175,46 @@ class CurrentDevelopment(unittest.TestCase):
         self.assertFalse(a['first_discovery_countable'])
 
 
+class FrozenSelectionComparison(unittest.TestCase):
+    def setUp(self):
+        self.config = {'family_priority':['trend','mean_reversion','breakout']}
+        self.members = [{'family':f,'member_id':f+str(i)} for f in self.config['family_priority'] for i in range(16)]
+        self.counts = {f:{'attempted':50,'positive':5 if f=='mean_reversion' else 0}
+                       for f in self.config['family_priority']}
+
+    def test_default_resident_order_and_member_identities_are_unchanged(self):
+        before = deepcopy(self.members)
+        ordered = C.research_order(self.members,{'parent_family':'trend'},self.config)
+        self.assertEqual([m['family'] for m in ordered[:16]],['mean_reversion']*16)
+        self.assertEqual(self.members,before)
+        self.assertEqual({m['member_id']for m in ordered},{m['member_id']for m in before})
+
+    def test_failed_trials_in_denominator_change_the_preference(self):
+        counts=deepcopy(self.counts);counts['trend']={'attempted':2,'positive':1}
+        self.assertEqual(C.research_order(self.members,{},self.config,
+            family_counts=counts,selection_step=0)[0]['family'],'trend')
+        counts['trend']['attempted']+=50  # Fifty failed/zero outcomes remain trials.
+        self.assertEqual(C.research_order(self.members,{},self.config,
+            family_counts=counts,selection_step=0)[0]['family'],'mean_reversion')
+
+    def test_independent_exploration_retains_all_families_without_repeating_members(self):
+        remaining=list(self.members);chosen=[]
+        for step in range(12):
+            member=C.research_order(remaining,{},self.config,
+                family_counts=self.counts,selection_step=step)[0]
+            chosen.append(member);remaining.remove(member)
+        self.assertEqual([chosen[i]['family']for i in (2,5,8,11)],
+                         ['trend','mean_reversion','breakout','trend'])
+        self.assertEqual(len({m['member_id']for m in chosen}),12)
+        self.assertEqual({f:sum(m['family']==f for m in chosen)for f in self.config['family_priority']},
+                         {'trend':2,'mean_reversion':9,'breakout':1})
+
+    def test_incomplete_or_invalid_frozen_counts_cannot_be_silently_zero(self):
+        for counts,step in [(None,0),({},0),(self.counts,True),(self.counts,-1),
+                            ({**self.counts,'trend':{'attempted':0,'positive':0}},0),
+                            ({**self.counts,'trend':{'attempted':1,'positive':2}},0)]:
+            with self.subTest(counts=counts,step=step),self.assertRaises(ValueError):
+                C.research_order(self.members,{},self.config,family_counts=counts,selection_step=step)
+
+
 if __name__=='__main__':unittest.main()
