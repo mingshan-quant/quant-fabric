@@ -195,4 +195,33 @@ class ReportPMLinkIdentity(unittest.TestCase):
             B.build(captured,ADDON,shim,manifest)
 
 
+class SleepingScheduledConsumer(unittest.TestCase):
+    def test_hidden_sdk_derivation_is_a_consumer_without_a_process_or_literal_wrapper_path(self):
+        sdk = '/physical/pinned-sdk'
+        key = hashlib.sha256(sdk.encode()).hexdigest()[:16]
+        native = {'sdk_root': sdk, 'job_id': 'reserved-no-agent'}
+        pm = {'logical_state': '/home/installs/'+key, 'physical_state': '/store/installs/'+key}
+        # The shell/entry has neither a PID nor the derived PM path as a literal.
+        wrapper = b'exec /pinned/python /entry/operating_report.py deliver\n'
+        self.assertNotIn(key.encode(), wrapper)
+        source = ('_REPORT_NATIVE_BINDING = '+repr(native)+'\n'
+                  '_REPORT_PM_STATE_LINK_BINDING = '+repr(pm)+'\n').encode()
+        with patch.object(B.os, 'readlink', side_effect=AssertionError('No process inspection required')):
+            receipt = B.scheduled_pm_dependency(source)
+        self.assertEqual(receipt['status'], 'HOLD_SCHEDULED_CONSUMER')
+        self.assertEqual(receipt['derived_install_key'], key)
+        self.assertEqual(receipt['logical_state'], pm['logical_state'])
+        self.assertFalse(receipt['process_absence_clears'])
+
+    def test_missing_or_inconsistent_binding_never_means_no_consumer(self):
+        for source in (b'', b'_REPORT_NATIVE_BINDING = {}\n',
+                       b"_REPORT_NATIVE_BINDING = {'sdk_root':'/sdk','job_id':'j'}\n_REPORT_PM_STATE_LINK_BINDING = {'logical_state':'/wrong','physical_state':'/wrong'}\n",
+                       b'_REPORT_NATIVE_BINDING = dict()\n',
+                       b'_REPORT_NATIVE_BINDING = {}\n_REPORT_NATIVE_BINDING = {}\n'):
+            with self.subTest(source=source):
+                result = B.scheduled_pm_dependency(source)
+                self.assertEqual(result['status'], 'UNKNOWN')
+                self.assertFalse(result['process_absence_clears'])
+
+
 if __name__=='__main__':unittest.main(verbosity=2)

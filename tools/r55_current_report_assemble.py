@@ -138,6 +138,41 @@ def physical_read(path):
     return path.read_bytes()
 
 
+def scheduled_pm_dependency(source):
+    """Describe the pinned sleeping consumer; process absence cannot retire it.
+
+    Build receipt only: this neither runs the SDK nor installs a deletion gate.
+    Unknown or inconsistent bindings never constitute evidence of no consumer.
+    """
+    values = {}
+    names = {'_REPORT_NATIVE_BINDING', '_REPORT_PM_STATE_LINK_BINDING'}
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            name = node.targets[0].id
+            if name in names:
+                if name in values:
+                    return {'status': 'UNKNOWN', 'reason': 'DUPLICATE_BINDING', 'process_absence_clears': False}
+                try:
+                    values[name] = ast.literal_eval(node.value)
+                except (ValueError, TypeError):
+                    return {'status': 'UNKNOWN', 'reason': 'NON_LITERAL_BINDING', 'process_absence_clears': False}
+    native = values.get('_REPORT_NATIVE_BINDING', {})
+    state = values.get('_REPORT_PM_STATE_LINK_BINDING', {})
+    if not isinstance(native, dict) or not isinstance(state, dict):
+        return {'status': 'UNKNOWN', 'reason': 'BINDING_TYPE', 'process_absence_clears': False}
+    sdk, job = native.get('sdk_root'), native.get('job_id')
+    logical, physical = state.get('logical_state'), state.get('physical_state')
+    if not all(isinstance(v, str) and v for v in (sdk, job, logical, physical)):
+        return {'status': 'UNKNOWN', 'reason': 'INCOMPLETE_SCHEDULED_BINDING', 'process_absence_clears': False}
+    key = hashlib.sha256(sdk.encode()).hexdigest()[:16]
+    if Path(logical).name != key or Path(physical).name != key:
+        return {'status': 'UNKNOWN', 'reason': 'DERIVED_STATE_MISMATCH', 'process_absence_clears': False}
+    return {'status': 'HOLD_SCHEDULED_CONSUMER', 'job_id': job, 'sdk_root': sdk,
+            'derived_install_key': key, 'logical_state': logical, 'physical_state': physical,
+            'process_absence_clears': False,
+            'scope': 'Pinned source dependency, not current schedule enabled state or complete inventory'}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--captured', required=True, type=Path)
@@ -151,6 +186,7 @@ def main(argv=None):
         'external_five': manifest['external_five'], 'outputs': {n: pin(b) for n, b in result.items()},
         'provider_sender_job_unchanged': manifest.get('source_update') != 'pm_link_identity_v1',
         'sender_pm_identity_changed': manifest.get('source_update') == 'pm_link_identity_v1',
+        'scheduled_pm_dependency': scheduled_pm_dependency(captured['operating_report.py']),
         'Root_service_or_sender_calls': 0,
         'field_adoption_or_natural_daily': 'NOT_CLAIMED'}
     result['BUILD_RECEIPT.json'] = encoded(receipt)
