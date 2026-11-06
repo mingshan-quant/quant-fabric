@@ -1,10 +1,10 @@
 # 职责
 
-规则读[SOP](SOP.md)，生产读[流水线](PIPELINE.md)，当前事实读[02](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)；职责不证明能力、授权或采用。
+规则读[SOP](SOP.md)，生产读[流水线](PIPELINE.md)，当前事实读[02](https://drive.google.com/file/d/1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl/view)；采用另取证。
 
 |角色|职责|
 |---|---|
-|Owner明山|目标、方向和资源资金边界；本人控制真钱开关|
+|Owner明山|目标及资金边界；11/06授权Hub实盘，平台限制的启用本人执行|
 |Main|工程集成；独写共享面，串行合入切片、固定发布并核实采用|
 |Mini|研究工蜂一号；数据、假说、冻结实验、评价与签名；消费反馈再决策|
 |Hub|执行中枢；验签收件、行情、额度时效并发闸门、执行、风控对账及反馈，不派研重算|

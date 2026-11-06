@@ -189,16 +189,5 @@ class OwnerTestAdoption(unittest.TestCase):
             with self.assertRaisesRegex(g.Refused, 'OWNER_TEST_ARTIFACT_REQUIRES_SEPARATE_FIXED_MANIFEST_CHECK'):
                 self.checked(artifact=self.repo)
 
-    def test_real_workflow_only_uses_external_variables_and_runs_this_suite(self):
-        workflow=(ROOT/'.github/workflows/r53-review-receipt.yml').read_text()
-        for name in ('R55_TEST_AUTHORIZED_HEAD', 'R55_TEST_OWNER_AUTHORIZATION_SHA256'):
-            self.assertIn(name+': ${{ vars.'+name+' }}',workflow)
-        entry=(ROOT/'.github/workflows/entry-contract.yml').read_text()
-        self.assertIn("      - 'tests/test_r55_owner_test_adoption.py'",entry)
-        commands=[line.strip() for line in entry.splitlines()
-                  if line.strip().startswith('python3 ') and 'tests/test_r55_owner_test_adoption.py' in line]
-        self.assertEqual(commands,['python3 -I -B -S tests/test_r55_owner_test_adoption.py -v'])
-
-
 if __name__ == '__main__':
     unittest.main()

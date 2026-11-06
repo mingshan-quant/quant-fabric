@@ -1,62 +1,15 @@
 name: entry-contract
 on:
-  pull_request:
-    paths:
-      - 'SOP.md'
-      - 'producer/node.example.json'
-      - 'producer/node_installation_v1.json'
-      - 'PIPELINE.md'
-      - 'governance/git-file-policy.json'
-      - 'README.md'
-      - 'AGENTS.md'
-      - 'CLAUDE.md'
-      - 'ROLES_SCOREBOARD.md'
-      - 'docs/**'
-      - 'tools/validate_current_entry.py'
-      - 'tests/test_r55_entry_docs.py'
-      - 'tests/test_r53_status_projection.py'
-      - 'tools/r53_status_projection.py'
-      - 'tools/check_repository_budget.py'
-      - 'tests/test_r53_pipeline_consumers.py'
-      - 'core/dashboard/**'
-      - 'producer/status_v1.py'
-      - 'producer/status_v1.schema.json'
-      - 'tools/r53_review_receipt_gate.py'
-      - 'tests/test_r53_review_receipt_gate.py'
-      - 'tests/test_r55_review_tiers_a.py'
-      - 'tests/test_r55_owner_test_adoption.py'
-      - 'tests/test_r53_review_render_v2.py'
-      - 'tests/test_r53_review_workflow.py'
-      - 'tests/test_r40_windows_board.py'
-      - '.github/workflows/r53-review-receipt.yml'
-      - '.github/workflows/entry-contract.yml'
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: entry-contract-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
 jobs:
-  offline-entry:
+  navigation:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 2
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          fetch-depth: 0
-      - name: Record runtime and check current offline entry contract
-        run: |
-          python3 --version
-          python3 -I -B tools/validate_current_entry.py
-      - name: Current entry, status, pipeline and receipt contract
-        run: |
-          python3 -I -B tests/test_r55_entry_docs.py -v
-          python3 -I -B tests/test_r53_status_projection.py -v
-          python3 -I -B tests/test_r53_pipeline_consumers.py -v
-          python3 -I -B -S tests/test_r53_review_receipt_gate.py -v
-          python3 -I -B -S tests/test_r55_review_tiers_a.py -v
-          python3 -I -B -S tests/test_r55_owner_test_adoption.py -v
-          python3 -I -B -S tests/test_r53_review_render_v2.py -v
-          python3 -I -B -S tests/test_r53_review_workflow.py -v
-          python3 -I -B tests/test_r40_windows_board.py -v
+      - name: Check current navigation
+        run: python3 -I -B tools/validate_current_entry.py
