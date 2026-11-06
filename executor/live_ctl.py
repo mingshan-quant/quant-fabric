@@ -205,7 +205,10 @@ class Controller:
             from executor.native_recovery_v1 import _quiet
             _quiet(supervisor,record)
             drop=self.units/(PARENT+'.d');drop.mkdir(mode=0o755,exist_ok=True)
-            text='[Service]\nEnvironment=QF_EXECUTION_ENVIRONMENT=LIVE\nEnvironment=PYTHONPATH='+str(release)+'\nExecStart=\nExecStart='+limits.host_python_entry+' -B -m executor.freqtrade_native_supervisor --supervise-fixed\n'
+            # The existing parent interpreter carries Ed25519 dependencies.
+            # The bare sandbox launcher remains fixed in NativeLimits.
+            parent_python=self.root/'06_services/cloud-hub-api/venv/bin/python'
+            text='[Service]\nEnvironment=QF_EXECUTION_ENVIRONMENT=LIVE\nEnvironment=PYTHONPATH='+str(release)+'\nExecStart=\nExecStart='+str(parent_python)+' -s -B -m executor.freqtrade_native_supervisor --supervise-fixed\n'
             from executor.native_test_rotation import atomic as publish
             publish(drop/'live.conf',text.encode(),mode=0o644)
             event.update(enabled=True,manage_existing=True,phase='ON')
