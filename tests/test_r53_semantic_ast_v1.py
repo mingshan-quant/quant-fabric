@@ -5,6 +5,7 @@ import hashlib
 import json
 import importlib
 import re
+import subprocess
 from unittest.mock import patch
 from pathlib import Path
 import sys
@@ -188,13 +189,16 @@ class FrozenScienceScope(unittest.TestCase):
 
 
 class FrozenScienceCI(unittest.TestCase):
-    def test_history_jobs_have_full_objects_and_fixture_edits_trigger_ci(self):
-        workflow = (ROOT/'.github/workflows/research-interface-v1.yml').read_text()
-        for job in ('paired-context','l0-refinement','l0-downstream','isolated-contract'):
-            section = re.search(r'(?ms)^  '+job+r':\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)', workflow).group(1)
-            checkout = section.split('      - name:', 1)[0]
-            self.assertRegex(checkout, r'(?m)^          fetch-depth: 0$')
-        self.assertIn("      - 'tests/r53_fixed_science_fixture.py'", workflow.split('jobs:',1)[0])
+    def test_missing_frozen_history_is_refused_before_clone(self):
+        # S11 now runs these checks locally. A shallow/missing object must still
+        # fail before any clone or fallback to present-day scientific semantics.
+        spec=importlib.util.spec_from_file_location('frozen_history_contract',ROOT/'tests/r53_fixed_science_fixture.py')
+        fixture=importlib.util.module_from_spec(spec);spec.loader.exec_module(fixture)
+        with patch.object(fixture.subprocess,'check_call',side_effect=subprocess.CalledProcessError(128,[]))as git:
+            with self.assertRaises(subprocess.CalledProcessError):fixture.root()
+        self.assertEqual(git.call_count,1)
+        self.assertEqual(git.call_args.args[0],['git','--no-replace-objects','-C',str(ROOT),
+            'cat-file','-e',fixture.COMMIT+'^{commit}'])
 
 
 if __name__ == "__main__":
