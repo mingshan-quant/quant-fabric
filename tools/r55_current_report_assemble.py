@@ -109,7 +109,25 @@ def compose_pm_link_identity(source, update):
     return result
 
 
-def build(captured, addon, shim, manifest):
+def compose_result_reader(snapshot, reader):
+    """Replace only its page iterator; retain installed per-identity accounting."""
+    def one(raw):
+        nodes = [n for n in ast.parse(raw).body if isinstance(n, ast.FunctionDef)
+                 and n.name == '_ri_research_result_receipts']
+        need(len(nodes) == 1, 'EXACT_RESULT_READER_REQUIRED')
+        pages = [n for n in ast.walk(nodes[0]) if isinstance(n, ast.FunctionDef) and n.name == 'pages']
+        need(len(pages) == 1, 'EXACT_RESULT_PAGES_REQUIRED')
+        return pages[0]
+    old, new = one(snapshot), one(reader)
+    need(old.col_offset == new.col_offset, 'RESULT_PAGES_INDENT')
+    lines, source = snapshot.decode().splitlines(True), reader.decode().splitlines(True)
+    lines[old.lineno-1:old.end_lineno] = source[new.lineno-1:new.end_lineno]
+    result = ''.join(lines).encode()
+    compile(result, 'reporting_snapshot.py', 'exec')
+    return result
+
+
+def build(captured, addon, shim, manifest, *, result_reader=None):
     need(set(captured) == set(manifest['external_five']), 'COMPLETE_EXTERNAL_FIVE_REQUIRED')
     need({n: pin(b) for n, b in captured.items()} == manifest['external_five'], 'EXTERNAL_FIVE_PIN')
     need(pin(addon) == manifest['git_inputs']['addon']['pin'], 'ADDON_PIN')
@@ -123,6 +141,12 @@ def build(captured, addon, shim, manifest):
         snapshot = captured['reporting_snapshot.py']
     else:
         snapshot = compose_snapshot(captured['reporting_snapshot.py'], addon)
+    reader = manifest['git_inputs'].get('result_reader')
+    if reader is not None:
+        need(type(reader) is dict and reader.get('path') == 'executor/reporting_intake_v1.py'
+             and update == 'current_view' and result_reader is not None
+             and pin(result_reader) == reader['pin'], 'RESULT_READER_PIN')
+        snapshot = compose_result_reader(snapshot, result_reader)
     need(pin(snapshot) == manifest['outputs']['snapshot'], 'FIXED_SNAPSHOT_OUTPUT_PIN')
     tree = ast.parse(shim); constants = {}
     for n in tree.body:
@@ -204,7 +228,9 @@ def main(argv=None):
     args = ap.parse_args(argv)
     manifest = json.loads(physical_read(MANIFEST))
     captured = {n: physical_read(args.captured / n) for n in manifest['external_five']}
-    result = build(captured, physical_read(ADDON), physical_read(args.entry_shim), manifest)
+    reader = manifest['git_inputs'].get('result_reader')
+    result = build(captured, physical_read(ADDON), physical_read(args.entry_shim), manifest,
+                   result_reader=physical_read(ROOT / 'executor/reporting_intake_v1.py') if reader else None)
     receipt = {'schema': 'qf.current-report-fixed-build.v1', 'external_dependency_state': manifest['external_dependency_state'],
         'external_five': manifest['external_five'], 'outputs': {n: pin(b) for n, b in result.items()},
         'provider_sender_job_unchanged': manifest.get('source_update') != 'pm_link_identity_v1',

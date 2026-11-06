@@ -108,6 +108,23 @@ class CurrentDevelopment(unittest.TestCase):
             self.assertEqual(nextplan['identity']['research_configuration']['value']['reserved_intervals'],['20261108-20261122'])
         self.assertEqual(original.read_bytes(),pin)
 
+    def test_batch_keeps_every_file_check_and_identical_input_metadata(self):
+        context=I.current(self.root);plan=context['manifest']
+        directory=Path(context['config']['datadir'])/'futures'
+        expected={name:I.validate_data(directory/name,name,plan) for name in I.input_names(plan)}
+        self.assertEqual(I.validate_data_batch(directory,plan),expected)
+        last=directory/sorted(expected)[-1]
+        rows=json.loads(last.read_bytes());rows.append(rows[-1])
+        last.write_bytes(S.canonical(rows)+b'\n')
+        with self.assertRaisesRegex(ValueError,'missing_duplicate_or_unordered'):
+            I.validate_data_batch(directory,plan)
+
+    def test_batch_rejects_changed_configuration_before_using_its_geometry(self):
+        context=I.current(self.root);plan=deepcopy(context['manifest'])
+        plan['identity']['research_configuration']['value']['criteria']['minimum_trades']=29
+        with self.assertRaises(ValueError):
+            I.validate_data_batch(Path(context['config']['datadir'])/'futures',plan)
+
     def test_negative_results_continue_through_three_distinct_families(self):
         done=[]
         def execute(root,job,python):

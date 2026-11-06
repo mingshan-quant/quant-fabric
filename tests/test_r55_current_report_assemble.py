@@ -46,6 +46,21 @@ def fixture():
 
 
 class CurrentReportBuild(unittest.TestCase):
+    def test_result_reader_replacement_preserves_other_frozen_source(self):
+        prefix=b"def retained_before(): return 1\n"
+        suffix=b"\ndef retained_after(): return 2\n"
+        old=b"def _ri_research_result_receipts(c, **kw):\n    def pages():\n        return 'old'\n    return 'installed per-identity accounting'\n"
+        new=b"def _ri_research_result_receipts(c, **kw):\n    def pages():\n        return 'new'\n    return 'unrelated source must not be copied'\n"
+        expected=old.replace(b"return 'old'",b"return 'new'")
+        self.assertEqual(B.compose_result_reader(prefix+old+suffix,b'import ignored\n'+new),prefix+expected+suffix)
+        with self.assertRaisesRegex(ValueError,'EXACT_RESULT_READER'):
+            B.compose_result_reader(prefix,new)
+        captured,shim,manifest=fixture()
+        manifest['source_update']='current_view'
+        manifest['git_inputs']['result_reader']={'path':'executor/reporting_intake_v1.py','pin':B.pin(new)}
+        with self.assertRaisesRegex(ValueError,'RESULT_READER_PIN'):
+            B.build(captured,ADDON,shim,manifest,result_reader=new+b'\n')
+
     def test_current_view_replacement_preserves_unowned_prefix_and_suffix(self):
         marker=b'# New collections only. Frozen reports lacking this marker keep their old renderer.'
         prefix=b'\ndef historical_before():\n    return "before"\n'

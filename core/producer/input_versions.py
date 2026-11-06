@@ -485,7 +485,7 @@ def make_plan(root, at=None, attempt=1):
             "download_timerange": (start-timedelta(days=2)).strftime("%Y%m%d") + "-" + end.strftime("%Y%m%d")}
 
 
-def validate_data(path, name, plan):
+def _validate_data(path, name, plan, warmup=None):
     if name not in NAMES or path.is_symlink() or not 0 < path.stat().st_size <= FILE_LIMIT:
         raise ValueError("input_file_bound")
     raw = path.read_bytes()
@@ -493,7 +493,8 @@ def validate_data(path, name, plan):
     if type(rows) is not list or not rows or len(rows) > 500_000:
         raise ValueError("input_rows")
     start, end = map(day, plan["identity"]["timerange"].split("-"))
-    left, right = int((start-timedelta(days=preheat_days(plan))).timestamp()*1000), int(end.timestamp()*1000)
+    days = preheat_days(plan) if warmup is None else warmup
+    left, right = int((start-timedelta(days=days)).timestamp()*1000), int(end.timestamp()*1000)
     step = 8*3600000 if "funding_rate" in name else 3600000
     timestamps = []
     for row in rows:
@@ -511,6 +512,17 @@ def validate_data(path, name, plan):
         raise ValueError("input_candle_schema")
     return {"bytes": len(raw), "sha256": S.digest(raw), "rows": len(rows), "row_width": len(rows[0]),
             "first_utc_ms": timestamps[0], "last_utc_ms": timestamps[-1], "step_ms": step}
+
+
+def validate_data(path, name, plan):
+    return _validate_data(path, name, plan)
+
+
+def validate_data_batch(directory, plan):
+    """Validate one complete input set; its shared frozen configuration once."""
+    days = preheat_days(plan)
+    return {name: _validate_data(Path(directory)/name, name, plan, days)
+            for name in input_names(plan)}
 
 
 def _adopt(root, plan, version):

@@ -258,7 +258,7 @@ def research_context(root, context):
             or rules["ranges"]["in_sample"] != configuration["training_interval"]
             or rules["engine"]["version_expected"] != "2026.10"):
         raise ValueError("research_configuration_input_binding")
-    for name in expected:I.validate_data(Path(cfg["datadir"])/"futures"/name, name, context["manifest"])
+    I.validate_data_batch(Path(cfg["datadir"])/"futures", context["manifest"])
     return dict(context, research_configuration=configuration)
 
 

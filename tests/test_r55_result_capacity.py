@@ -259,6 +259,22 @@ class ExplicitReportScope(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,'RI_DATABASE_BOUND'):M._ri_readonly(self.path,result_capacity=small)
   c=M._ri_readonly(self.path,result_capacity=REPORT_POLICY);c.close()
   with self.assertRaisesRegex(ValueError,'RI_RESULT_CAPACITY_POLICY'):M._ri_readonly(self.path,result_capacity=None)
+ def test_six_thousand_results_fit_original_sql_budget_with_full_coverage(self):
+  self.c.execute('INSERT INTO producers VALUES(?)',('research-01',))
+  for p in (M.RI_PRODUCER,'research-01'):
+   for i in range(3000):self.add(p,i)
+  self.c.commit()
+  def bounded():
+   c=M._ri_readonly(self.path,result_capacity=REPORT_POLICY)
+   try:return M._ri_research_result_receipts(c,start=self.start,end=self.end,observed=self.observed,result_capacity=REPORT_POLICY)
+   finally:c.close()
+  expected=self.read(REPORT_POLICY);view=bounded()
+  self.assertEqual(view,expected);self.assertEqual(view['status'],'READ')
+  self.assertTrue(view['coverage_complete']);self.assertEqual(view['accepted_total_as_of_observed'],6000)
+  self.assertEqual(view['window_original_decisions'],dict(KEEP=2000,TEST=2000,REJECT=2000))
+  # A corrupt last page cannot hide behind a successful prefix or an early cursor.
+  self.c.execute("UPDATE research_results_v1 SET result=? WHERE producer='research-01' AND digest=(SELECT max(digest) FROM research_results_v1 WHERE producer='research-01')",(b'{}',));self.c.commit()
+  self.assertEqual(bounded()['status'],'UNKNOWN')
  def test_generated_snapshot_runs_expanded_policy_and_scope_without_new_global(self):
   import importlib.util,types
   from unittest.mock import patch
@@ -268,7 +284,10 @@ class ExplicitReportScope(unittest.TestCase):
   assembler=T.load('r55_scope_assembler',WORK/'tools/r44_daily_light_results_assemble.py')
   hook="\ndef collect_snapshot(view):\n    result={'research_operating_v1':view,'source_watermarks':{}}\n"+assembler.OLD_HOOK+"    return result\n"
   snapshot=T.oldpath.read_bytes()+b'\nimport re\n'+hook.encode();captured={n:(snapshot if n=='reporting_snapshot.py'else('retained-'+n).encode())for n in assembler.EXPECTED};expected={n:assembler.pin(b)for n,b in captured.items()}
-  with patch.object(assembler,'EXPECTED',expected):out=assembler.build(captured,(WORK/'executor/reporting_intake_v1.py').read_bytes())
+  helper=(WORK/'executor/reporting_intake_v1.py').read_bytes()
+  # Both source pins belong to this synthetic closure; production uses the
+  # separately fixed current-report recipe and its real captured sources.
+  with patch.object(assembler,'EXPECTED',expected),patch.object(assembler,'HELPER_SHA256',hashlib.sha256(helper).hexdigest()):out=assembler.build(captured,helper)
   module=types.ModuleType('r55_expanded_snapshot_generated');exec(compile(out['reporting_snapshot.py'],'generated_snapshot.py','exec'),module.__dict__)
   view=module.collect_research_operating_v1(fixture.root,window_start=T.START,window_end=T.END,observed_at=T.NOW,result_capacity=REPORT_POLICY)
   self.assertEqual(view['research_result_receipts']['accepted_total_as_of_observed'],2)
