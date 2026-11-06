@@ -140,7 +140,10 @@ def prepare_profile(path, *, owner, record, manifest, now):
         scope.update(order_notional='50',target_order_notional='20',
                      credentials_file=cfg['credentials_file'],credentials_identity=cfg['credentials_identity'],live_switch_file=cfg['live_switch_file'])
         need(type(cfg['credentials_identity'])is dict and set(cfg['credentials_identity'])=={'dev','ino','size','mtime_ns','ctime_ns'}
-             and all(type(v)is int and v>=0 for v in cfg['credentials_identity'].values()),'live_credential_identity')
+             and all(type(cfg['credentials_identity'][k])is int and 0<=cfg['credentials_identity'][k]<=2**53-1
+                     for k in('dev','ino','size'))
+             and all(type(cfg['credentials_identity'][k])is str and re.fullmatch(r'[0-9]{1,22}',cfg['credentials_identity'][k])
+                     for k in('mtime_ns','ctime_ns')),'live_credential_identity')
     if engine is not None:
         scope.update(freqtrade_version_required=version,execution_profile_sha256=sha256(canonical(engine)))
     files['account_gate_config.json']=canonical(scope)

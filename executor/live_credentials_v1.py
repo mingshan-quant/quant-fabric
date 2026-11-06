@@ -64,7 +64,9 @@ def parse(raw):
 
 
 def identity(info):
-    return {k:getattr(info,'st_'+k)for k in('dev','ino','size','mtime_ns','ctime_ns')}
+    # Preserve exact nanoseconds without exceeding RFC8785's safe integers.
+    return {k:(str(getattr(info,'st_'+k))if k.endswith('_ns')else getattr(info,'st_'+k))
+            for k in('dev','ino','size','mtime_ns','ctime_ns')}
 
 
 def open_protected(path,expected_identity=None):
