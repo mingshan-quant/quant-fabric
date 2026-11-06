@@ -456,6 +456,8 @@ class NativeAccountRoot:
                         reason='DURABLE_RESERVED_ORIGINAL_WRITER_ONLY' if fresh['allowed'] else fresh['reason'])
                 elif row['state'] in ('REJECTED','EXPIRED','NO_CREATE','SETTLED'):permit.update(state='REJECTED',reason=row['reason'])
             else:permit['reason']='ORIGINAL_ENTRY_GATE_CLOSED'
+        elif self.record['mode']=='LIVE'and local['phase']=='REJECTED_NO_ORDER':
+            permit.update(state='REJECTED',reason='WAIT_ROOT_ORIGINAL_NO_ORDER_RECONCILIATION')
         elif local['phase']=='ARMED':
             # Never turn this into another authorization. The already-read grant
             # remains valid only for its original short validity and signal TTL.

@@ -46,6 +46,14 @@ def fixture():
 
 
 class CurrentReportBuild(unittest.TestCase):
+    def test_current_view_replacement_preserves_unowned_prefix_and_suffix(self):
+        marker=b'# New collections only. Frozen reports lacking this marker keep their old renderer.'
+        prefix=b'\ndef historical_before():\n    return "before"\n'
+        suffix=b'\ndef historical_after():\n    return "after"\n'
+        old=marker+b'\nVALUE = 1\ndef render_research_operating_v1(value):\n    return VALUE\n'
+        new=marker+b'\nVALUE = 2\ndef render_research_operating_v1(value):\n    return VALUE + value\n'
+        self.assertEqual(B.compose_snapshot(prefix+old+suffix,new),prefix+new+suffix)
+
     def test_recipe_matches_current_sources_and_has_no_historical_shim_dependency(self):
         self.assertEqual(B.pin(ADDON),M['git_inputs']['addon']['pin'])
         self.assertEqual(M['external_dependency_state'],'CURRENT_DEPLOYED_SOURCE_READBACK')

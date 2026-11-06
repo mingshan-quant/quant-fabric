@@ -108,7 +108,8 @@ def rank_evidence(evidence):
 def ranked_packages(consumer,*,live=False):
     from executor.intake_v1 import unpack
     with closing(consumer.intake.connect())as c:
-        rows=c.execute("SELECT digest,archive FROM packages WHERE status IN ('VERIFIED','DRYRUN') AND length(archive)>0")
+        statuses="('VERIFIED','DRYRUN')"if live else"('VERIFIED')"
+        rows=c.execute("SELECT digest,archive FROM packages WHERE status IN "+statuses+" AND length(archive)>0")
         choices=[]
         for digest,archive in rows:
             try:

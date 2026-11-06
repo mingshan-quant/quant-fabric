@@ -157,6 +157,16 @@ class WorkerPermit:
         with closing(sqlite3.connect(self.db)) as c,c:
             c.execute("UPDATE account_native_requests SET phase='UNKNOWN',reason='ORIGINAL_ORDER_UNKNOWN_NO_RESUBMIT' WHERE client_id=? AND phase='CREATE_ATTEMPTED'",(client_id,))
 
+    def rejected(self,client_id):
+        need(self.environment=='LIVE','live_no_order_scope')
+        with closing(sqlite3.connect(self.db))as c,c:
+            c.execute('PRAGMA synchronous=FULL');c.execute('BEGIN IMMEDIATE')
+            proof=c.execute('SELECT proof FROM live_wire_no_orders_v1 WHERE client_id=?',(client_id,)).fetchone()
+            need(proof and json.loads(proof[0]).get('terminal')is True,'live_no_order_proof_missing')
+            row=self.row(c,client_id)
+            need(row and row['order_id']is None and row['phase']in('CREATE_ATTEMPTED','UNKNOWN','REJECTED_NO_ORDER'),'live_no_order_phase')
+            c.execute("UPDATE account_native_requests SET phase='REJECTED_NO_ORDER',reason='WAIT_ROOT_INDEPENDENT_NO_ORDER_RECONCILIATION' WHERE client_id=?",(client_id,))
+
     def cancel_return(self,order_id,pair,before,after):
         lifecycle=getattr(self,'_model_delete_context',None)
         active=lifecycle.get() if lifecycle is not None else None

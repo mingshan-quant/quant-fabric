@@ -1,8 +1,8 @@
 """Candidate package preparation/receipt binding; no container or strategy runs here.
 
-Only the existing signed Intake ledger is an input.  A launch plan is not an
-isolation receipt. Main must verify the local runtime/quota/egress controls and
-perform the actual 2026.9 canary before any DRYRUN promotion. No LIVE operation.
+Only the existing signed Intake ledger is an input. A launch plan is not an
+isolation receipt. TEST and Owner-authorized LIVE retain separate run and state
+namespaces; LIVE starts only through the protected Owner-operated switch.
 """
 from __future__ import annotations
 

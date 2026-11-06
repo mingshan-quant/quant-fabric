@@ -35,6 +35,8 @@ ALLOWED={
 
 class ReadError(ValueError):
     """Only a fixed error code is exposed; signed URLs never escape."""
+    def __init__(self,message,*,venue_code=None):
+        super().__init__(message);self.venue_code=venue_code
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -78,8 +80,19 @@ class BinanceReads:
                 if response.status!=200:raise ReadError('live_read_http_status')
                 raw=response.read(2_000_001)
         except urllib.error.HTTPError as e:
-            status=e.code;e.close()
-            raise ReadError('live_read_http_'+str(status))from None
+            status=e.code
+            try:raw=e.read(16385)
+            finally:e.close()
+            code=None
+            if len(raw)<=16384:
+                self.sources.append({'endpoint':path,'http_status':status,
+                    'received_at':datetime.fromtimestamp(self.clock(),timezone.utc).isoformat().replace('+00:00','Z'),
+                    'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'body_base64':base64.b64encode(raw).decode()})
+                try:
+                    value=json.loads(raw);code=value.get('code')
+                    if type(code)is not int:code=None
+                except(ValueError,UnicodeError,AttributeError):pass
+            raise ReadError('live_read_http_'+str(status),venue_code=code)from None
         except (OSError,urllib.error.URLError):
             raise ReadError('live_read_network')from None
         if len(raw)>2_000_000:raise ReadError('live_read_response_bound')

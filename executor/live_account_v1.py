@@ -28,7 +28,7 @@ class LiveAccountRoot(NativeAccountRoot):
         self.entry_mode=self.cfg.get('entry_mode','STRATEGY')
         self.gate=AccountGate(consumer.db,environment='LIVE',exchange=self.cfg['exchange'],
             account_id=self.cfg['account_id'],policy={**POLICY,'signal_ttl_seconds':self.cfg['signal_ttl_seconds']},clock=self.clock)
-        self.reader_factory=reader_factory;self.venue_orders={};self.venue=None
+        self.reader_factory=reader_factory;self.venue_orders={};self.venue=None;self.no_order_proofs=[]
         with consumer.connect()as c:
             c.execute('CREATE TABLE IF NOT EXISTS live_venue_orders_v1(pair TEXT,order_id TEXT,body TEXT NOT NULL,PRIMARY KEY(pair,order_id))')
             c.execute('CREATE TABLE IF NOT EXISTS live_funding_v1(run_id TEXT,trade_id INTEGER,body TEXT NOT NULL,PRIMARY KEY(run_id,trade_id))')
@@ -79,6 +79,10 @@ class LiveAccountRoot(NativeAccountRoot):
         value={'amount':str(total),'currency':'USDT','start_time':start,'end_time':end,
                'basis':'EXCHANGE_INCOME_HISTORY_AT_COLLECTION','complete':True,'sources':reader.sources[before:],
                'native_agrees':native is not None and abs(number(str(native))-total)<=Decimal('.00000001')}
+        value['complete']=value['native_agrees']
+        # A missing or disagreeing native funding observation stays retryable;
+        # an empty income page alone must not freeze a zero-cost receipt.
+        if not value['complete']:return None
         with self.consumer.connect()as c:
             c.execute('INSERT OR IGNORE INTO live_funding_v1 VALUES(?,?,?)',(self.record['run_id'],trade['id'],encoded(value)))
         return value
@@ -110,6 +114,23 @@ class LiveAccountRoot(NativeAccountRoot):
                 request=read_fixed(request_path,self.uid)
                 row=c.execute('SELECT phase FROM account_native_requests WHERE client_id=?',(request['intent']['client_order_id'],)).fetchone()
                 requesting=row==('REQUESTED',)
+            terminal=[]
+            for client in held:
+                row=c.execute("SELECT r.body,w.body,n.proof FROM account_native_requests r JOIN live_wire_v1 w ON w.client_id=r.client_id JOIN live_wire_no_orders_v1 n ON n.client_id=r.client_id WHERE r.client_id=? AND r.phase='REJECTED_NO_ORDER' AND r.order_id IS NULL AND w.returned IS NULL",(client,)).fetchone()
+                if row:terminal.append((client,)+tuple(json.loads(x)for x in row))
+        self.no_order_proofs=[]
+        for client,intent,wire,proof in terminal:
+            elapsed=int(self.clock().timestamp()*1000)-wire['params']['timestamp']
+            if not(proof.get('terminal')is True and wire['params']['recvWindow']==5000
+                   and 10000<=elapsed<3*86400000 and checked['reconciled']
+                   and not venue['positions']and not venue['open_orders']):continue
+            try:reader.read('/fapi/v1/order',{'symbol':intent['pair'].split('/')[0]+'USDT','origClientOrderId':client})
+            except ReadError as error:
+                if error.venue_code==-2013:
+                    self.no_order_proofs.append({'scope':self.gate.scope,'intent_id':intent['intent_id'],
+                        'client_order_id':client,'run_id':intent['run_id'],'package_sha256':intent['package_sha256'],
+                        'request_timestamp':wire['params']['timestamp'],'recvWindow':5000,'venue_code':-2013,
+                        'account_flat':True,'native_order_absent':True,'observed_at':stamp(self.clock())})
         for body,oid in pending:
             body=json.loads(body);key=(body['pair'],str(oid))
             if key not in self.venue_orders:self.venue_orders[key]=self._order(reader,{'ft_pair':body['pair'],'order_id':str(oid)})
@@ -125,14 +146,16 @@ class LiveAccountRoot(NativeAccountRoot):
                     'original_ref':{'database':'consumer.sqlite3','table':'live_venue_orders_v1','pair':trade['pair'],'order_id':str(r['order']['orderId'])}}
                     for r in receipts},'funding':funding,'complete':True}
         self.venue=venue;self.reconciled=checked['reconciled']
-        source={'venue':venue,'permissions':permissions,'permission_sources':permission_sources,'reconciliation':checked}
+        source={'venue':venue,'permissions':permissions,'permission_sources':permission_sources,'reconciliation':checked,
+                'no_order_queries':reader.sources[len(venue['sources'])+len(permission_sources):],
+                'no_order_proofs':self.no_order_proofs}
         source_sha=digest(source)
         source_dir=Path(self.consumer.directory)/'live_sources';source_dir.mkdir(mode=0o700,exist_ok=True)
         source_path=source_dir/(source_sha+'.json')
         prior=self.gate.snapshot()['account']
         at=venue['observed_at'];day=at[:10]
         retain=(prior.get('observation')is None or prior.get('risk_day')!=day
-                or number(venue['equity'])>number(prior.get('peak_equity')or venue['equity'])or requesting)
+                or number(venue['equity'])>number(prior.get('peak_equity')or venue['equity'])or requesting or bool(self.no_order_proofs))
         save_source(source_dir/'LATEST.json',source)
         if retain and not source_path.exists():save_source(source_path,source)
         observation={'environment':'LIVE','exchange':self.cfg['exchange'],'account_id':self.cfg['account_id'],
@@ -152,7 +175,11 @@ class LiveAccountRoot(NativeAccountRoot):
         return observation,account,bundle
 
     def reconcile(self,bundle):
-        if self.reconciled:return super().reconcile(bundle)
+        if self.reconciled:
+            for proof in self.no_order_proofs:
+                proof=dict(proof,source_sha256=digest(json.loads((Path(self.consumer.directory)/'live_sources/LATEST.json').read_bytes())))
+                self.gate.settle_venue_no_order(proof['intent_id'],proof)
+            return super().reconcile(bundle)
 
     def terminal_cancel(self,item,local,native):
         if local['order_id']is None:return None

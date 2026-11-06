@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'core/producer'))
 
-from executor.live_orders_v1 import WireJournal,WireError
+from executor.live_orders_v1 import WireJournal,WireError,WireRejected,WireNotFound,seed_for
 from executor.live_venue_v1 import reconcile,BinanceReads,ReadError
 from executor.account_gate_v1 import AccountGate,POLICY,encoded
 from executor.live_ctl import Controller,frozen_window
@@ -24,7 +24,8 @@ BIND={'mode':'LIVE','run_id':'live-'+'a'*32,'account_gate_scope':{'environment':
 
 
 class FakeApi:
-    def __init__(self):self.calls=0;self.lookups=0;self.orders={};self.timeout=False;self.missing=False;self.options={}
+    def __init__(self):self.calls=0;self.lookups=0;self.orders={};self.timeout=False;self.missing=False;self.options={};self.now_ms=int(NOW.timestamp()*1000)
+    def milliseconds(self):return self.now_ms
     def create_order(self,symbol,type,side,amount,price,params):
         self.calls+=1
         order={'id':str(self.calls),'clientOrderId':params['newClientOrderId'],'symbol':symbol,
@@ -46,6 +47,7 @@ class Wire(unittest.TestCase):
         self.db=self.root/'entry_attempts.sqlite3'
         with sqlite3.connect(self.db)as c:c.execute('CREATE TABLE order_bindings(pair TEXT,order_id TEXT,signal_at TEXT,kind TEXT,at TEXT,PRIMARY KEY(pair,order_id))')
         self.api=FakeApi();self.j=WireJournal(self.db,BIND,self.api);self.j.install()
+        self.j.entry_allowed=lambda:True
         self.seed={'kind':'ENTRY','pair':PAIR,'signal_at':'2026-11-06T09:00:00Z','rate':'2000'}
     def tearDown(self):self.tmp.cleanup()
     def submit(self,client='qf-fixture',seed=None):
@@ -60,6 +62,7 @@ class Wire(unittest.TestCase):
         # Re-open the durable journal with the original vendor method.
         other=FakeApi();other.orders=self.api.orders;other.missing=True
         journal=WireJournal(self.db,BIND,other);journal.install()
+        journal.entry_allowed=lambda:True
         with journal.operation('qf-fixture',self.seed),self.assertRaisesRegex(WireError,'no_resubmit'):
             other.create_order(PAIR,'limit','buy',.01,2000,{})
         self.assertEqual(other.calls,0)
@@ -79,6 +82,83 @@ class Wire(unittest.TestCase):
         body=self.j.row(sqlite3.connect(self.db),'qf-fixture')['body']
         wrong=dict(self.api.orders['qf-fixture'],clientOrderId='qf-other')
         with self.assertRaisesRegex(WireError,'return_identity'):self.j.returned('qf-fixture',body,wrong)
+
+    def test_owner_off_at_wire_boundary_makes_no_vendor_call(self):
+        self.j.entry_allowed=lambda:False
+        with self.assertRaises(WireRejected):self.submit()
+        self.assertEqual(self.api.calls,0)
+        with sqlite3.connect(self.db)as c:
+            self.assertEqual(c.execute('SELECT state FROM live_wire_v1').fetchone()[0],'REJECTED_NO_ORDER')
+
+    def test_unknown_needs_expired_frozen_signature_and_distinct_negative_queries(self):
+        from ccxt import OrderNotFound
+        self.api.timeout=True;self.api.missing=True
+        with self.assertRaises(WireError):self.submit()
+        self.j.api.fetch_order=lambda *a:(_ for _ in()).throw(OrderNotFound('SYNTHETIC -2013'))
+        with sqlite3.connect(self.db)as c:body=self.j.row(c,'qf-fixture')['body']
+        sent=body['params']['timestamp']
+        self.api.now_ms=sent+9999;self.assertFalse(self.j.absent_after_window('qf-fixture',body))
+        self.api.now_ms=sent+10000;self.assertFalse(self.j.absent_after_window('qf-fixture',body))
+        self.assertFalse(self.j.absent_after_window('qf-fixture',body))
+        self.api.now_ms=sent+15000;self.assertTrue(self.j.absent_after_window('qf-fixture',body))
+        with self.assertRaises(WireRejected):self.submit()
+        self.assertEqual(self.api.calls,1)
+
+    def test_query_after_retention_boundary_never_proves_absence(self):
+        self.api.timeout=True;self.api.missing=True
+        with self.assertRaises(WireError):self.submit()
+        with sqlite3.connect(self.db)as c:body=self.j.row(c,'qf-fixture')['body']
+        self.api.now_ms=body['params']['timestamp']+3*86400000
+        self.assertFalse(self.j.absent_after_window('qf-fixture',body));self.assertEqual(self.api.calls,1)
+
+    def test_definite_exit_rejection_advances_only_that_exit_attempt(self):
+        from ccxt import InvalidOrder,OrderNotFound
+        trade=NS(id=7,pair=PAIR,entry_side='buy',orders=[])
+        bot=NS(_qf_live_wire=self.j,_qf_binding=BIND)
+        kw={'pair':PAIR,'rate':2000,'side':'sell','reduceOnly':True}
+        with patch('freqtrade.persistence.Trade.get_open_trades',return_value=[trade]):
+            first,seed=seed_for(bot,kw,None)
+            with self.j.operation(first,seed):
+                self.j.create=lambda *a:(_ for _ in()).throw(InvalidOrder('binance {"code":-2022,"msg":"synthetic rejection"}'))
+                self.api.fetch_order=lambda *a:(_ for _ in()).throw(OrderNotFound('synthetic -2013'))
+                with self.assertRaises(WireRejected):self.api.create_order(PAIR,'limit','sell',.01,2000,{'reduceOnly':True})
+            second,new_seed=seed_for(bot,kw,None);self.assertNotEqual(first,second)
+            self.j.create=FakeApi.create_order.__get__(self.api,FakeApi)
+            with self.j.operation(second,new_seed):
+                self.assertEqual(self.api.create_order(PAIR,'limit','sell',.01,2000,{'reduceOnly':True})['id'],'1')
+            self.assertEqual(self.api.calls,1)
+
+    def test_unknown_recovery_does_not_block_a_later_known_response(self):
+        self.api.timeout=True;self.api.missing=True
+        with self.assertRaises(WireError):self.submit('qf-first')
+        self.api.missing=False;self.api.timeout=False;self.submit('qf-second')
+        processed=[]
+        def recover(client,*args):
+            processed.append(client)
+            if client=='qf-first':raise WireNotFound('synthetic')
+        self.j.recover_one=recover
+        self.assertEqual(self.j.recover(NS(),NS(),NS()),['qf-first'])
+        self.assertEqual(processed,['qf-second','qf-first']);self.assertEqual(self.api.calls,2)
+
+
+class ActualVendorContract(unittest.TestCase):
+    def test_installed_ccxt_honors_frozen_timestamp_and_queries_client_id(self):
+        from ccxt import binance
+        from urllib.parse import parse_qs,urlsplit
+        api=binance({'apiKey':'SYNTHETIC_KEY','secret':'SYNTHETIC_SECRET',
+                     'options':{'defaultType':'future','timeDifference':1234}})
+        signed=api.sign('order',['fapiPrivate'],'POST',{'symbol':'ETHUSDT','side':'BUY','type':'LIMIT',
+            'quantity':'.01','price':'2000','timestamp':1234567890000,'recvWindow':5000,'newClientOrderId':'synthetic'})
+        args=parse_qs(signed['body']or urlsplit(signed['url']).query)
+        self.assertEqual(args['timestamp'],['1234567890000']);self.assertEqual(args['recvWindow'],['5000'])
+        market={'id':'ETHUSDT','symbol':PAIR,'type':'swap','spot':False,'margin':False,'swap':True,
+                'future':False,'option':False,'linear':True,'inverse':False,'contract':True,'settle':'USDT'}
+        api.load_markets=lambda *a:None;api.market=lambda *a:market
+        seen=[]
+        api.fapiPrivateGetOrder=lambda request:seen.append(request)or{'orderId':1}
+        api.parse_order=lambda result,market:result
+        result=api.fetch_order(None,PAIR,{'origClientOrderId':'synthetic'})
+        self.assertEqual(result['orderId'],1);self.assertEqual(seen[0]['origClientOrderId'],'synthetic')
 
 
 class Venue(unittest.TestCase):
@@ -317,6 +397,31 @@ class SwitchAndCashRisk(unittest.TestCase):
         state=self.gate().observe_account(self.observation(79));self.assertTrue(state['drawdown_halt'])
         self.now+=timedelta(days=1)
         self.assertTrue(self.gate().observe_account(self.observation(100))['drawdown_halt'])
+
+    def test_funded_budget_denominator_is_capped_without_clamping_real_equity(self):
+        gate=self.gate();gate.observe_account(self.observation(5000));self.now+=timedelta(seconds=1)
+        state=gate.observe_account(self.observation(4970))
+        self.assertEqual(state['observation']['equity'],'4970');self.assertEqual(state['day_start_equity'],'5000')
+        self.assertTrue(state['day_halt'])
+        self.now+=timedelta(days=1)
+        self.assertTrue(gate.observe_account(self.observation(4890))['drawdown_halt'])
+
+    def test_root_negative_query_requires_fresh_flat_same_intent_and_expired_signature(self):
+        from executor.account_gate_v1 import GateError
+        gate=self.gate();body={'client_order_id':'qf-original','run_id':BIND['run_id'],'package_sha256':'b'*64}
+        with gate.tx()as c:
+            c.execute('INSERT INTO account_gate_intents VALUES(?,?,?,?,?,NULL,NULL,?,?,?)',
+                (gate.scope,'original',encoded(body),'UNKNOWN','LOST_RESPONSE','qf-original','strategy','signal'))
+        proof={'scope':gate.scope,'intent_id':'original',**body,'observed_at':NOW.isoformat().replace('+00:00','Z'),
+            'source_sha256':'a'*64,'request_timestamp':int(NOW.timestamp()*1000)-15000,'recvWindow':5000,
+            'venue_code':-2013,'account_flat':True,'native_order_absent':True}
+        for change in({'account_flat':False},{'client_order_id':'qf-other'},
+                       {'request_timestamp':int(NOW.timestamp()*1000)-9999},
+                       {'request_timestamp':int(NOW.timestamp()*1000)-3*86400000},
+                       {'observed_at':(NOW-timedelta(seconds=21)).isoformat().replace('+00:00','Z')}):
+            with self.subTest(change=change),self.assertRaises(GateError):gate.settle_venue_no_order('original',{**proof,**change})
+        self.assertEqual(gate.settle_venue_no_order('original',proof)['state'],'NO_CREATE')
+        self.assertEqual(gate.settle_venue_no_order('original',proof)['state'],'NO_CREATE')
     def test_default_off_and_off_preserves_managed_positions_and_ledger(self):
         c=Controller(self.root,clock=lambda:NOW,run=lambda argv:self.fail('off must not stop service'))
         with patch('executor.live_ctl.read_fixed',side_effect=lambda p,owner,*args:json.loads(Path(p).read_bytes())),patch('executor.live_selection_v1.read_fixed',side_effect=lambda p,owner:json.loads(Path(p).read_bytes())):

@@ -169,8 +169,11 @@ class AccountGate:
                 state.update(risk_day=day,day_start_equity=str(eq),day_halt=False)
             peak=max(eq,number(state['peak_equity']) if state['peak_equity'] is not None else (eq if self.mode=='LIVE' else self.caps['capital_usdt']))
             state['peak_equity']=str(peak)
-            state['day_halt']=state['day_halt'] or eq<=number(state['day_start_equity'])*(1-self.caps['daily_loss_fraction'])
-            state['drawdown_halt']=state['drawdown_halt'] or eq<=peak*(1-self.caps['drawdown_fraction'])
+            start=number(state['day_start_equity'])
+            day_base=min(start,self.caps['capital_usdt'])if self.mode=='LIVE'else start
+            peak_base=min(peak,self.caps['capital_usdt'])if self.mode=='LIVE'else peak
+            state['day_halt']=state['day_halt'] or eq<=start-day_base*self.caps['daily_loss_fraction']
+            state['drawdown_halt']=state['drawdown_halt'] or eq<=peak-peak_base*self.caps['drawdown_fraction']
             state['observation']=json.loads(encoded(observation));self._save(c,state);return state
 
     def reserve_intent(self, intent):
@@ -352,6 +355,26 @@ class AccountGate:
         # This gate never takes authority away from existing reduce/cancel/read
         # paths. They still validate position, original order and reduce-only.
         return True
+
+    def settle_venue_no_order(self,intent_id,proof):
+        """Root independent signed query, after the frozen request has expired."""
+        need(self.mode=='LIVE'and type(proof)is dict,'live_no_order_scope')
+        fields={'scope','intent_id','client_order_id','run_id','package_sha256','observed_at','source_sha256',
+                'request_timestamp','recvWindow','venue_code','account_flat','native_order_absent'}
+        need(set(proof)==fields and proof['scope']==self.scope and proof['intent_id']==intent_id
+             and sha(proof['source_sha256'])and proof['venue_code']==-2013
+             and proof['account_flat']is True and proof['native_order_absent']is True,'independent_venue_no_order_required')
+        need(type(proof['request_timestamp'])is int and proof['recvWindow']==5000,'frozen_request_window_required')
+        now=self.clock();age=int(now.timestamp()*1000)-proof['request_timestamp']
+        need(2*proof['recvWindow']<=age<3*86400000
+             and 0<=(now-utc(proof['observed_at'])).total_seconds()<=20,'expired_request_current_venue_query_required')
+        with self.tx()as c:
+            row=self._row(c,intent_id)
+            need(row and row['order_id']is None and row['state']in('SUBMITTING','UNKNOWN','NO_CREATE')
+                 and all(row['body'][k]==proof[k]for k in('client_order_id','run_id','package_sha256')),'original_no_order_intent')
+            if row['state']=='NO_CREATE':return row
+            c.execute("UPDATE account_gate_intents SET state='NO_CREATE',reason='VENUE_CONFIRMED_NO_ORDER_AFTER_REQUEST_WINDOW',receipt=? WHERE scope=? AND intent_id=?",(encoded(proof),self.scope,intent_id))
+            return self._row(c,intent_id)
 
     def set_live_enabled(self,enabled):
         """Protected runtime uses the Owner command's switch; never a package flag."""

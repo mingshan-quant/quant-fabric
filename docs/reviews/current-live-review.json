@@ -1,0 +1,14 @@
+{
+  "question": "Owner 11/06 LIVE环境差额会否错单、丢失原回执或绕过资金边界",
+  "reviewed_commit": "cad163afc5efc054762cf1234e8d0df9da82ef51",
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "authentication": "claude.ai subscription; extra usage OFF",
+  "input_bytes": 197592,
+  "original_conclusion": "NO_GO",
+  "original_receipt_sha256": "34685d354cdbe4cd8c9c4dd34d994b8cf328f3975b222f75649acea672ca0500",
+  "original_directory": "/var/lib/quant-fabric-r51-engineering/events/r55-capacity-first-test-20261101-r1/owner-live-review-20261106-r1",
+  "main_disposition": "F1/F2证实并修复：确定拒绝与未知单分开恢复、未知前项不堵后项、实时权益保真且亏损金额按分配资金封顶。F3/F4收窄TEST行为。F5不恢复全局LIVE禁令，普通LIVE不启用每日诊断，P1另收口。原NO_GO不改写成Claude GO。",
+  "validation": "LIVE_ARM_R13:289项ARM64相关测试通过；R14:日报非本模块尾部保留反例通过。",
+  "execution_boundary": "默认OFF；Main仅安装软件和读回，不执行真钱启用或订单。"
+}

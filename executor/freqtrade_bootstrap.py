@@ -404,7 +404,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         if live and (config.get('trading_mode')!='futures' or config.get('margin_mode')!='isolated'
                 or config.get('max_open_trades')!=1 or config.get('stake_currency')!='USDT'
                 or Decimal(str(config.get('stake_amount'))) !=20
-                or config.get('position_adjustment_enable')is not False):
+                or config.get('position_adjustment_enable')is not False
+                or config.get('order_types',{}).get('stoploss_on_exchange')is not False):
             raise RuntimeError('live_loaded_financial_boundary')
         if getattr(bot.exchange.create_order, "__func__", None) is not order:
             raise RuntimeError("uncovered_exchange_order_override")
@@ -461,7 +462,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         if binding['mode']=='LIVE':
             try:
                 account=ordinary.account if ordinary is not None else daily.account
-                bot._qf_live_wire.recover(bot,guard,account)
+                pending=bot._qf_live_wire.recover(bot,guard,account)
+                if pending:allowed,reason=False,'live_order_recovery_pending'
             except Exception as exc:
                 allowed,reason=False,'live_order_recovery_'+type(exc).__name__
                 atomic('/state/live_recovery.json',{'state':'UNKNOWN_NO_RESUBMIT','reason':reason,'at':stamp()})
@@ -569,7 +571,16 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             guard.note_order(kw, result)
             if client is not None:ordinary.returned(client,result)
             return result
-        except Exception:
+        except Exception as error:
+            if binding['mode']=='LIVE':
+                from executor.live_orders_v1 import WireError,WireRejected
+                if isinstance(error,WireRejected):
+                    if client is not None:ordinary.account.rejected(client)
+                    raise DependencyException('qf_live_confirmed_no_order')from None
+                if isinstance(error,WireError):
+                    if client is not None:ordinary.unknown(client)
+                    from freqtrade.exceptions import TemporaryError
+                    raise TemporaryError('qf_live_order_unknown_wait_reconcile')from None
             if client is not None:ordinary.unknown(client)
             raise
 

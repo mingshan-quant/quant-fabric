@@ -629,7 +629,8 @@ class NativeSupervisor:
                     fd = os.open(attempt.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
                     try: os.fsync(fd)
                     finally: os.close(fd)
-                    changed = c.execute("UPDATE runs SET status='STARTING' WHERE digest=? AND status IN ('PREPARED','STARTING','RUNNING','UNVERIFIED')",
+                    statuses="('PREPARED','STARTING','RUNNING','UNVERIFIED')"if record['mode']=='LIVE'else"('PREPARED')"
+                    changed = c.execute("UPDATE runs SET status='STARTING' WHERE digest=? AND status IN "+statuses,
                                         (record['package_sha256'],)).rowcount
                     _need(changed == 1, 'native_current_start_reservation_CAS')
                 started = self._command(plan['argv'])
@@ -877,16 +878,24 @@ class NativeSupervisor:
         old = json.loads(_read(fault)) if fault.exists() else {}
         start_identity = _start_identity(self.limits,local_preflight)
         failures = int(old.get("start_failures", 0)) if old.get("start_identity_sha256") == start_identity else 0
+        retry_at=float(old.get('retry_not_before',0))if old.get('start_identity_sha256')==start_identity else 0
         while not stop_event.is_set():
             try:
                 row = self._inspect("qf-native-"+record["run_id"]+".service")
                 if row is None or row.get("ActiveState") != "active":
                     _need(not warm_mode,"native_warm_same_child_missing_no_start")
-                    if failures >= 2:
+                    if record['mode']=='LIVE'and time.time()<retry_at:
+                        self.observe_once(record);stop_event.wait(5);continue
+                    if record['mode']=='DRYRUN'and failures >= 2:
                         self.observe_once(record)  # still closes gate / reads retained ledger
                         stop_event.wait(5)
                         continue
                     try:
+                        if record['mode']=='LIVE':
+                            failures+=1;retry_at=time.time()+min(300,5*2**min(failures,6))
+                            _atomic(fault,{'reason':'live_same_run_restart_intent','run_id':record['run_id'],
+                                'start_identity_sha256':start_identity,'start_failures':failures,
+                                'retry_not_before':retry_at,'new_entries_allowed':False})
                         policy=CONFIG.with_name('native_boot_recovery_v1.json')
                         fresh_ordinary = (local_preflight.get('schema') == 'native_current_TEST_runtime_v1'
                             and not (base/'control/native_current_start_attempt.json').exists())
@@ -902,13 +911,17 @@ class NativeSupervisor:
                         else:
                             self.start_or_resume(record, local_preflight=local_preflight)
                     except Exception:
-                        failures += 1
+                        if record['mode']=='DRYRUN':failures += 1
                         raise
                 else:
                     self._verify_unit(row, self.plan(record))
                 result = self.observe_once(record)
                 if (result["native_snapshot"] is not None
                         and result["control"]["reconciliation"] == "PASS"):
+                    if record['mode']=='LIVE':
+                        loaded=json.loads(_read(base/'state/loaded_runtime.json',owner=self.limits.uid))
+                        if(datetime.now(timezone.utc)-utc(loaded['started_at'])).total_seconds()>=300:
+                            failures=0;retry_at=0
                     pending=getattr(self,'_warm_health_pending',None)
                     if warm_mode and pending is not None:
                         _need(not warm_health_attempted,'native_warm_health_attempt_already_used')
@@ -975,7 +988,8 @@ class NativeSupervisor:
                 reason = str(exc) if isinstance(exc, ContractError) and re.fullmatch(r"[a-z0-9_]{1,90}", str(exc)) else "native_supervisor_exception"
                 _atomic(fault, {"reason": reason, "run_id": record["run_id"],
                     "preflight_sha256": proof_hash, "start_identity_sha256":start_identity, "start_failures": failures,
-                    "start_branch_paused": failures >= 2, "new_entries_allowed": False})
+                    "start_branch_paused": record['mode']=='DRYRUN'and failures >= 2,
+                    "retry_not_before":retry_at,"new_entries_allowed": False})
                 with self.consumer.connect() as c:
                     c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?", (record["package_sha256"],))
                 # Original observer writes fail-closed control on missing native
