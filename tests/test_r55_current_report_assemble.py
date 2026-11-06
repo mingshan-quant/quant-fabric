@@ -50,8 +50,13 @@ class CurrentReportBuild(unittest.TestCase):
         self.assertEqual(B.pin(ADDON),M['git_inputs']['addon']['pin'])
         self.assertEqual(M['external_dependency_state'],'CURRENT_DEPLOYED_SOURCE_READBACK')
         self.assertNotIn('capacity_reader',M['git_inputs'])
-        self.assertEqual(M['external_five']['reporting_snapshot.py']['sha256'],'22cb8ee69f3c59b09069c837992d79ed67c90c3d5643e8fb0fcff1239c01061a')
-        self.assertNotEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])
+        if M.get('source_update') == 'pm_link_identity_v1':
+            self.assertEqual(M['external_five']['reporting_snapshot.py']['sha256'],'982c4f9089ba5a4020e5f110a6f2ca03f05ed0a5ab05be177cf449dffcd7636e')
+            self.assertEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])
+            self.assertNotEqual(M['outputs']['operating_report'],M['external_five']['operating_report.py'])
+        else:
+            self.assertEqual(M['external_five']['reporting_snapshot.py']['sha256'],'22cb8ee69f3c59b09069c837992d79ed67c90c3d5643e8fb0fcff1239c01061a')
+            self.assertNotEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])
 
     def test_complete_current_generation_is_rollback_and_only_capacity_changes(self):
         captured,shim,manifest=fixture()
@@ -101,6 +106,122 @@ class CurrentReportBuild(unittest.TestCase):
             self.assertEqual(B.physical_read(root/'physical.py'),b'SYNTHETIC')
             with self.assertRaisesRegex(ValueError,'PHYSICAL_INPUT'):B.physical_read(root/'alias.py')
         with self.assertRaises(SystemExit),patch.object(B,'physical_read',side_effect=AssertionError('read before args')):B.main([])
+
+
+def pm_fixture():
+    identity = dict(dev=7,ino=11,mode=0o120777,uid=0,gid=0,size=15,symlink='/physical/state')
+    binding = dict(schema='report216_state_link_binding_v1',owner_uid=0,
+                   logical_state='/logical/state',physical_state='/physical/state',
+                   identities={'/logical/state':identity,'/physical/state':dict(dev=7,ino=10)},
+                   facts_sha256='f'*64,identity_receipt_sha256='a'*64)
+    update = dict(logical_state='/logical/state',before_identity=copy.deepcopy(identity),
+                  after_identity=dict(identity,ino=12),before_identity_receipt_sha256='a'*64,
+                  after_identity_receipt_sha256='b'*64)
+    source = ('_REPORT_PM_STATE_LINK_BINDING = '+repr(binding)+'\n'
+              "def unchanged_guard(): return 'UNCHANGED'\n").encode()
+    return binding,update,source
+
+
+class ReportPMLinkIdentity(unittest.TestCase):
+    def test_only_two_literal_leaves_change(self):
+        binding,update,source=pm_fixture()
+        result=B.compose_pm_link_identity(source,update)
+        node=ast.parse(result).body[0];after=ast.literal_eval(node.value)
+        expected=copy.deepcopy(binding)
+        expected['identities']['/logical/state']['ino']=12
+        expected['identity_receipt_sha256']='b'*64
+        self.assertEqual(after,expected)
+        self.assertEqual(result.splitlines(True)[1:],source.splitlines(True)[1:])
+
+    def test_non_inode_identity_delta_refused(self):
+        for key,value in (('dev',8),('mode',0o120755),('uid',1),('gid',1),('size',16),('symlink','/elsewhere')):
+            binding,update,source=pm_fixture();update['after_identity'][key]=value
+            with self.subTest(key=key),self.assertRaisesRegex(ValueError,'PM_LINK_NON_INODE_DELTA'):
+                B.compose_pm_link_identity(source,update)
+
+    def test_changed_preimage_refused(self):
+        binding,update,source=pm_fixture();update['before_identity']['ino']=9
+        with self.assertRaisesRegex(ValueError,'PM_LINK_PREIMAGE'):
+            B.compose_pm_link_identity(source,update)
+
+    def test_changed_old_receipt_refused(self):
+        binding,update,source=pm_fixture();update['before_identity_receipt_sha256']='c'*64
+        with self.assertRaisesRegex(ValueError,'PM_LINK_RECEIPT_PREIMAGE'):
+            B.compose_pm_link_identity(source,update)
+
+    def test_same_or_invalid_inode_refused(self):
+        for value in (11,True,'12',0,-1):
+            binding,update,source=pm_fixture();update['after_identity']['ino']=value
+            with self.subTest(value=value),self.assertRaisesRegex(ValueError,'PM_LINK_NEW_MEASURED_IDENTITY'):
+                B.compose_pm_link_identity(source,update)
+
+    def test_invalid_or_old_new_receipt_refused(self):
+        for value in ('a'*64,'G'*64,'b'*63,1):
+            binding,update,source=pm_fixture();update['after_identity_receipt_sha256']=value
+            with self.subTest(value=value),self.assertRaisesRegex(ValueError,'PM_LINK_NEW_IDENTITY_RECEIPT'):
+                B.compose_pm_link_identity(source,update)
+
+    def test_ambiguous_binding_refused(self):
+        binding,update,source=pm_fixture()
+        with self.assertRaisesRegex(ValueError,'EXACT_PM_LINK_BINDING'):
+            B.compose_pm_link_identity(source+source,update)
+
+    def test_complete_closure_changes_only_operating_module(self):
+        binding,update,source=pm_fixture()
+        captured,_,_=fixture();captured['operating_report.py']=source
+        pins={n:{'size_bytes':len(raw),'sha256':B.pin(raw)['sha256']} for n,raw in captured.items()}
+        spec={'old':copy.deepcopy(pins),'new':copy.deepcopy(pins)}
+        sid=B.pin(B.encoded(spec))['sha256'];tail="def keep_entry(): return 'same'\n"
+        shim=('_SPEC_ID = '+repr(sid)+'\n_SPEC = '+repr(spec)+'\n'+tail).encode()
+        expected=copy.deepcopy(binding);expected['identities']['/logical/state']['ino']=12
+        expected['identity_receipt_sha256']='b'*64
+        operating=('_REPORT_PM_STATE_LINK_BINDING = '+repr(expected)+'\n').encode()+source.splitlines(True)[1]
+        updated=copy.deepcopy(spec);updated['old']=copy.deepcopy(spec['new'])
+        updated['new']['operating_report.py']={'size_bytes':len(operating),'sha256':B.pin(operating)['sha256']}
+        specraw=B.encoded(updated);newid=B.pin(specraw)['sha256']
+        entry=('_SPEC_ID = '+repr(newid)+'\n_SPEC = '+repr(updated)+'\n'+tail).encode()
+        active=B.encoded({'generation':'new','schema':'quant-fabric/report-closure-pointer/1','spec_id':newid})
+        manifest={'external_five':{n:B.pin(raw)for n,raw in captured.items()},'external_entry_shim':B.pin(shim),
+                  'external_spec_id':sid,'git_inputs':{'addon':{'pin':B.pin(ADDON)}},
+                  'source_update':'pm_link_identity_v1','pm_link_identity_update':update,
+                  'outputs':{k:B.pin(v)for k,v in (('operating_report',operating),('snapshot',SYNTHETIC),('spec',specraw),('entry',entry),('active',active))}}
+        out=B.build(captured,ADDON,shim,manifest)
+        self.assertEqual(len(out),13)
+        for name,raw in captured.items():
+            self.assertEqual(out['generations/old/'+name],raw)
+            self.assertEqual(out['generations/new/'+name],operating if name=='operating_report.py' else raw)
+        manifest['outputs']['operating_report']['sha256']='0'*64
+        with self.assertRaisesRegex(ValueError,'FIXED_OPERATING_OUTPUT_PIN'):
+            B.build(captured,ADDON,shim,manifest)
+
+
+class SleepingScheduledConsumer(unittest.TestCase):
+    def test_hidden_sdk_derivation_is_a_consumer_without_a_process_or_literal_wrapper_path(self):
+        sdk = '/physical/pinned-sdk'
+        key = hashlib.sha256(sdk.encode()).hexdigest()[:16]
+        native = {'sdk_root': sdk, 'job_id': 'reserved-no-agent'}
+        pm = {'logical_state': '/home/installs/'+key, 'physical_state': '/store/installs/'+key}
+        # The shell/entry has neither a PID nor the derived PM path as a literal.
+        wrapper = b'exec /pinned/python /entry/operating_report.py deliver\n'
+        self.assertNotIn(key.encode(), wrapper)
+        source = ('_REPORT_NATIVE_BINDING = '+repr(native)+'\n'
+                  '_REPORT_PM_STATE_LINK_BINDING = '+repr(pm)+'\n').encode()
+        with patch.object(B.os, 'readlink', side_effect=AssertionError('No process inspection required')):
+            receipt = B.scheduled_pm_dependency(source)
+        self.assertEqual(receipt['status'], 'HOLD_SCHEDULED_CONSUMER')
+        self.assertEqual(receipt['derived_install_key'], key)
+        self.assertEqual(receipt['logical_state'], pm['logical_state'])
+        self.assertFalse(receipt['process_absence_clears'])
+
+    def test_missing_or_inconsistent_binding_never_means_no_consumer(self):
+        for source in (b'', b'_REPORT_NATIVE_BINDING = {}\n',
+                       b"_REPORT_NATIVE_BINDING = {'sdk_root':'/sdk','job_id':'j'}\n_REPORT_PM_STATE_LINK_BINDING = {'logical_state':'/wrong','physical_state':'/wrong'}\n",
+                       b'_REPORT_NATIVE_BINDING = dict()\n',
+                       b'_REPORT_NATIVE_BINDING = {}\n_REPORT_NATIVE_BINDING = {}\n'):
+            with self.subTest(source=source):
+                result = B.scheduled_pm_dependency(source)
+                self.assertEqual(result['status'], 'UNKNOWN')
+                self.assertFalse(result['process_absence_clears'])
 
 
 if __name__=='__main__':unittest.main(verbosity=2)
