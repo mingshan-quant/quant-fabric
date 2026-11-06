@@ -232,17 +232,18 @@ def _ri_research_result_receipts(connection, *, start, end, observed, result_cap
                 ' GROUP BY '+field+' HAVING COUNT(*)>1 LIMIT 1', producers).fetchone():
                 raise ValueError('RI_RESULT_RECEIPT_BINDING')
         def pages():
-            cursor = None
-            while True:
-                rows = connection.execute("""SELECT producer,digest,receipt,result,first_received_at
-                    FROM research_results_v1 WHERE """ + selected +
-                    (" AND (producer,digest)>(?,?)" if cursor is not None else "") +
-                    " ORDER BY producer,digest LIMIT 128", producers + cursor if cursor is not None
-                    else producers).fetchall()
-                if not rows:
-                    break
-                yield from rows
-                cursor = tuple(rows[-1][:2])
+            # Equality on the first PK column lets SQLite seek by digest on
+            # every page. IN plus a tuple cursor repeatedly scanned prefixes.
+            for producer in sorted(producers):
+                cursor = ""
+                while True:
+                    rows = connection.execute("""SELECT producer,digest,receipt,result,first_received_at
+                        FROM research_results_v1 WHERE producer=? AND digest>?
+                        ORDER BY digest LIMIT 128""", (producer, cursor)).fetchall()
+                    if not rows:
+                        break
+                    yield from rows
+                    cursor = rows[-1][1]
         fields = {"candidate_sha256", "input_sha256", "evaluation_sha256",
                   "original_decision", "result_file_sha256", "completed_at", "original_ref"}
         hash_fields = ("candidate_sha256", "input_sha256", "evaluation_sha256", "result_file_sha256")

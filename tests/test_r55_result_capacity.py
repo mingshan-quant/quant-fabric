@@ -259,6 +259,22 @@ class ExplicitReportScope(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,'RI_DATABASE_BOUND'):M._ri_readonly(self.path,result_capacity=small)
   c=M._ri_readonly(self.path,result_capacity=REPORT_POLICY);c.close()
   with self.assertRaisesRegex(ValueError,'RI_RESULT_CAPACITY_POLICY'):M._ri_readonly(self.path,result_capacity=None)
+ def test_six_thousand_results_fit_original_sql_budget_with_full_coverage(self):
+  self.c.execute('INSERT INTO producers VALUES(?)',('research-01',))
+  for p in (M.RI_PRODUCER,'research-01'):
+   for i in range(3000):self.add(p,i)
+  self.c.commit()
+  def bounded():
+   c=M._ri_readonly(self.path,result_capacity=REPORT_POLICY)
+   try:return M._ri_research_result_receipts(c,start=self.start,end=self.end,observed=self.observed,result_capacity=REPORT_POLICY)
+   finally:c.close()
+  expected=self.read(REPORT_POLICY);view=bounded()
+  self.assertEqual(view,expected);self.assertEqual(view['status'],'READ')
+  self.assertTrue(view['coverage_complete']);self.assertEqual(view['accepted_total_as_of_observed'],6000)
+  self.assertEqual(view['window_original_decisions'],dict(KEEP=2000,TEST=2000,REJECT=2000))
+  # A corrupt last page cannot hide behind a successful prefix or an early cursor.
+  self.c.execute("UPDATE research_results_v1 SET result=? WHERE producer='research-01' AND digest=(SELECT max(digest) FROM research_results_v1 WHERE producer='research-01')",(b'{}',));self.c.commit()
+  self.assertEqual(bounded()['status'],'UNKNOWN')
  def test_generated_snapshot_runs_expanded_policy_and_scope_without_new_global(self):
   import importlib.util,types
   from unittest.mock import patch

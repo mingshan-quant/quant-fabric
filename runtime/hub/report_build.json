@@ -2,7 +2,7 @@
   "external_dependency_state": "CURRENT_DEPLOYED_SOURCE_READBACK",
   "external_entry_shim": {
     "bytes": 7934,
-    "sha256": "72d10219c7055e6adbe24cfb62e96462099dbc4342e1cf063d349754f93b6231"
+    "sha256": "6cd7ee34edee64f759cd4e3f78cc0999772abed198c37cbf2c31f942ec1c5b50"
   },
   "external_five": {
     "operating_report.py": {
@@ -22,11 +22,11 @@
       "sha256": "b15cd1b7dc4b9fa22505e79f63c1033b9611ee6058192ef080d9815f6392df6b"
     },
     "reporting_snapshot.py": {
-      "bytes": 174408,
-      "sha256": "982c4f9089ba5a4020e5f110a6f2ca03f05ed0a5ab05be177cf449dffcd7636e"
+      "bytes": 175658,
+      "sha256": "c4cc9845d9483343ae91a0ab6f18e83f402f9ddbfc26e503d625c14f38018401"
     }
   },
-  "external_spec_id": "dc170800ac4dd6d96430fc9b057a0a09219c98cb7a3bf502dcb131b6432b8f45",
+  "external_spec_id": "3e55a6d460ca889afcb5d019277e56ec4d1f64e7a7dbb54240a684b1120c55ba",
   "git_inputs": {
     "addon": {
       "path": "tools/report_sources/r55_current_snapshot.Source.py",
@@ -34,36 +34,43 @@
         "bytes": 17620,
         "sha256": "01ad5510d4dc06e23c235b30f710135f173f914eeda72c9828f58097398181b8"
       }
+    },
+    "result_reader": {
+      "path": "executor/reporting_intake_v1.py",
+      "pin": {
+        "bytes": 45326,
+        "sha256": "0574b12e19379323c16ad8486cfbf0032bf0de3b5cd720d3484eca8d1026395f"
+      }
     }
   },
   "limits": {
     "adoption": "Actual publication separately recorded.",
-    "rebuild": "Requires current complete five and entry; no historical source fallback.",
-    "source_delta": "Git current view only. Existing PM fix, SDK, sender, original job and delivery ledger retained. No sender invocation."
+    "rebuild": "Requires complete actual current five and entry; no historical source fallback.",
+    "source_delta": "Only existing result page iterator; retain installed per-identity totals, all body validation, original SQL budget, other four modules, PM, sender, job and delivery ledger."
   },
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "687fa78f0e79ed393edc65a26ccc8ab4611cc7eb6647d79b436a21bd38f23e2e"
+      "sha256": "f1baa171ef89e26852ddebf2541173708774c624eba2f2c6c9a0591d55b6dca5"
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "6cd7ee34edee64f759cd4e3f78cc0999772abed198c37cbf2c31f942ec1c5b50"
+      "sha256": "228c081eaa650517cdffa66413fab1c2d26bb45a8cd04b347078c0935263bf4b"
     },
     "operating_report": {
       "bytes": 158730,
       "sha256": "55d2d0409ceee1c4fd3167316d3a0a8cf1d44a70f09ce8dae4b15ec485403d94"
     },
     "snapshot": {
-      "bytes": 175658,
-      "sha256": "c4cc9845d9483343ae91a0ab6f18e83f402f9ddbfc26e503d625c14f38018401"
+      "bytes": 175741,
+      "sha256": "a5c96cc48de5cb00e3567279236f645fd2e053c562caf51101167f522284c821"
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "3e55a6d460ca889afcb5d019277e56ec4d1f64e7a7dbb54240a684b1120c55ba"
+      "sha256": "091bb73d7b7dbf89a32ad2cd24d1c9e6342b22fb9e164764b7d875542905e192"
     }
   },
   "schema": "qf.fixed-current-report-release.v1",
   "source_update": "current_view",
-  "state": "FIXED_OFFLINE_RECIPE_PENDING_LOCAL_TEST_REVIEW_AND_PUBLICATION"
+  "state": "FIXED_OFFLINE_RECIPE_PENDING_LOCAL_TEST_AND_PUBLICATION"
 }
