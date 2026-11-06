@@ -1,7 +1,7 @@
-"""Update the current report's capacity reader; no deployment or sender calls.
+"""Rebuild a fixed report source change; no deployment or sender calls.
 
 Inputs are the five physically captured current sources and their entry shim.
-The previous runnable generation remains the rollback; old R44 inputs are retired.
+Previous sources are retained byte-for-byte; this alone does not prove recovery.
 """
 from pathlib import Path
 import argparse
@@ -55,12 +55,51 @@ def compose_snapshot(snapshot, addon):
     return new
 
 
+def compose_pm_link_identity(source, update):
+    """Change only one link inode and its non-secret identity receipt reference."""
+    name = '_REPORT_PM_STATE_LINK_BINDING'
+    nodes = [n for n in ast.parse(source).body if isinstance(n, ast.Assign) and
+             len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) and n.targets[0].id == name]
+    need(len(nodes) == 1 and nodes[0].lineno == nodes[0].end_lineno, 'EXACT_PM_LINK_BINDING')
+    node = nodes[0]; before = ast.literal_eval(node.value)
+    logical = update['logical_state']; old_pin = update['before_identity']; new_pin = update['after_identity']
+    need(before['logical_state'] == logical and before['identities'][logical] == old_pin,
+         'PM_LINK_PREIMAGE')
+    need(before['identity_receipt_sha256'] == update['before_identity_receipt_sha256'],
+         'PM_LINK_RECEIPT_PREIMAGE')
+    need(set(old_pin) == set(new_pin) and
+         {k: v for k, v in old_pin.items() if k != 'ino'} ==
+         {k: v for k, v in new_pin.items() if k != 'ino'}, 'PM_LINK_NON_INODE_DELTA')
+    need(type(new_pin['ino']) is int and new_pin['ino'] > 0 and new_pin['ino'] != old_pin['ino'],
+         'PM_LINK_NEW_MEASURED_IDENTITY')
+    digest = update['after_identity_receipt_sha256']
+    need(type(digest) is str and len(digest) == 64 and all(c in '0123456789abcdef' for c in digest)
+         and digest != update['before_identity_receipt_sha256'], 'PM_LINK_NEW_IDENTITY_RECEIPT')
+    after = copy.deepcopy(before)
+    after['identities'][logical] = copy.deepcopy(new_pin)
+    after['identity_receipt_sha256'] = digest
+    lines = source.decode().splitlines(True)
+    need(lines[node.lineno-1] == name + ' = ' + repr(before) + '\n', 'EXACT_PM_LINK_LITERAL_LINE')
+    lines[node.lineno-1] = name + ' = ' + repr(after) + '\n'
+    result = ''.join(lines).encode()
+    compile(result, 'operating_report.py', 'exec')
+    return result
+
+
 def build(captured, addon, shim, manifest):
     need(set(captured) == set(manifest['external_five']), 'COMPLETE_EXTERNAL_FIVE_REQUIRED')
     need({n: pin(b) for n, b in captured.items()} == manifest['external_five'], 'EXTERNAL_FIVE_PIN')
     need(pin(addon) == manifest['git_inputs']['addon']['pin'], 'ADDON_PIN')
     need(pin(shim) == manifest['external_entry_shim'], 'ENTRY_SHIM_PIN')
-    snapshot = compose_snapshot(captured['reporting_snapshot.py'], addon)
+    update = manifest.get('source_update', 'capacity')
+    need(update in ('capacity', 'pm_link_identity_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
+    operating = captured['operating_report.py']
+    if update == 'pm_link_identity_v1':
+        operating = compose_pm_link_identity(operating, manifest['pm_link_identity_update'])
+        need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_OPERATING_OUTPUT_PIN')
+        snapshot = captured['reporting_snapshot.py']
+    else:
+        snapshot = compose_snapshot(captured['reporting_snapshot.py'], addon)
     need(pin(snapshot) == manifest['outputs']['snapshot'], 'FIXED_SNAPSHOT_OUTPUT_PIN')
     tree = ast.parse(shim); constants = {}
     for n in tree.body:
@@ -74,6 +113,7 @@ def build(captured, addon, shim, manifest):
     expected = {n: {'sha256': p['sha256'], 'size_bytes': p['bytes']} for n, p in manifest['external_five'].items()}
     need(spec['new'] == expected, 'EXTERNAL_SPEC_FIVE_BINDING')
     spec['old'] = copy.deepcopy(spec['new'])
+    spec['new']['operating_report.py'] = {'size_bytes': len(operating), 'sha256': pin(operating)['sha256']}
     spec['new']['reporting_snapshot.py'] = {'size_bytes': len(snapshot), 'sha256': pin(snapshot)['sha256']}
     spec_raw = encoded(spec); spec_id = pin(spec_raw)['sha256']
     need(spec_id == manifest['outputs']['spec']['sha256'], 'FIXED_SPEC_OUTPUT_PIN')
@@ -87,7 +127,8 @@ def build(captured, addon, shim, manifest):
     result = {'entry/operating_report.py': entry, 'SPEC.json': spec_raw, 'ACTIVE.json': active}
     for name, raw in captured.items():
         result['generations/old/' + name] = raw
-        result['generations/new/' + name] = snapshot if name == 'reporting_snapshot.py' else raw
+        result['generations/new/' + name] = (snapshot if name == 'reporting_snapshot.py' else
+                                           operating if name == 'operating_report.py' else raw)
     return result
 
 
@@ -108,7 +149,9 @@ def main(argv=None):
     result = build(captured, physical_read(ADDON), physical_read(args.entry_shim), manifest)
     receipt = {'schema': 'qf.current-report-fixed-build.v1', 'external_dependency_state': manifest['external_dependency_state'],
         'external_five': manifest['external_five'], 'outputs': {n: pin(b) for n, b in result.items()},
-        'provider_sender_job_unchanged': True, 'Root_service_or_sender_calls': 0,
+        'provider_sender_job_unchanged': manifest.get('source_update') != 'pm_link_identity_v1',
+        'sender_pm_identity_changed': manifest.get('source_update') == 'pm_link_identity_v1',
+        'Root_service_or_sender_calls': 0,
         'field_adoption_or_natural_daily': 'NOT_CLAIMED'}
     result['BUILD_RECEIPT.json'] = encoded(receipt)
     output = args.out.absolute()

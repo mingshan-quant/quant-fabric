@@ -5,7 +5,7 @@
   "external_dependency_state": "CURRENT_DEPLOYED_SOURCE_READBACK",
   "external_entry_shim": {
     "bytes": 7934,
-    "sha256": "9661504b2a96371fafa62ba727c5abd084e0e735d4de5562447678f74787cdb6"
+    "sha256": "303f6ff496551818f50ef685cd86986db5a4761b7aca5e13cdf3d02f0b84c08b"
   },
   "external_five": {
     "operating_report.py": {
@@ -25,11 +25,17 @@
       "sha256": "b15cd1b7dc4b9fa22505e79f63c1033b9611ee6058192ef080d9815f6392df6b"
     },
     "reporting_snapshot.py": {
-      "bytes": 174364,
-      "sha256": "22cb8ee69f3c59b09069c837992d79ed67c90c3d5643e8fb0fcff1239c01061a"
+      "bytes": 174408,
+      "sha256": "982c4f9089ba5a4020e5f110a6f2ca03f05ed0a5ab05be177cf449dffcd7636e"
     }
   },
-  "external_spec_id": "9cd54566f871f606c9909f876e92277766efff64162c2c0a1d44b8762161923c",
+  "external_identity_receipt": {
+    "bytes": 1792,
+    "path": "/var/lib/quant-fabric-r51-engineering/.report-f6-repair-20261106-r1/IDENTITY.json",
+    "sha256": "779d4362f993543df218e6620622a7afd036d59675a630b653393a231cc178bc",
+    "state": "PRIVATE_CANDIDATE_NOT_PUBLISHED_NOT_ACTIVATED"
+  },
+  "external_spec_id": "b3e7baa6c04794c71ecae3b3ea3a8e7cc1d8f39b4d5a649acdac00038358e784",
   "git_inputs": {
     "addon": {
       "path": "tools/report_sources/r55_current_snapshot.Source.py",
@@ -42,17 +48,21 @@
   "limits": {
     "adoption": "Build only. Lock, service state and actual reader must be inspected separately.",
     "rebuild": "Requires all six protected physical current inputs. Git history retains older recipes.",
-    "rollback": "The complete current generation is the previous runnable generation.",
-    "source_delta": "Only _current_capacity and its obsolete static pin change; sender and four other modules are unchanged."
+    "rollback": "Previous five sources preserved; with deleted original inode they remain safely blocked, not a functioning sender rollback.",
+    "source_delta": "Only report-owned PM logical-link inode and new non-secret identity receipt; guard, native SDK, collector, delivery state, job and all other identity pins unchanged."
   },
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "a525804cc14a3a04e4eef167cb69ff76f7d2397221435772fa756cf5cab03402"
+      "sha256": "130192fa23daa73912562ea52b8ecccb07ffdeb7d18fceb1de6ffa6aed965a63"
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "303f6ff496551818f50ef685cd86986db5a4761b7aca5e13cdf3d02f0b84c08b"
+      "sha256": "72d10219c7055e6adbe24cfb62e96462099dbc4342e1cf063d349754f93b6231"
+    },
+    "operating_report": {
+      "bytes": 158730,
+      "sha256": "55d2d0409ceee1c4fd3167316d3a0a8cf1d44a70f09ce8dae4b15ec485403d94"
     },
     "snapshot": {
       "bytes": 174408,
@@ -60,9 +70,33 @@
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "b3e7baa6c04794c71ecae3b3ea3a8e7cc1d8f39b4d5a649acdac00038358e784"
+      "sha256": "dc170800ac4dd6d96430fc9b057a0a09219c98cb7a3bf502dcb131b6432b8f45"
     }
   },
+  "pm_link_identity_update": {
+    "after_identity": {
+      "dev": 64771,
+      "gid": 0,
+      "ino": 1439122,
+      "mode": 41471,
+      "size": 174,
+      "symlink": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/installs/f6f3f8b09786d752",
+      "uid": 0
+    },
+    "after_identity_receipt_sha256": "779d4362f993543df218e6620622a7afd036d59675a630b653393a231cc178bc",
+    "before_identity": {
+      "dev": 64771,
+      "gid": 0,
+      "ino": 1063781,
+      "mode": 41471,
+      "size": 174,
+      "symlink": "/opt/quant-fabric/04_reports/CODEX-QUANT-ROOT-ASCENT-20260909/g1g2-ascent-20260926/factory-governance-sop219-20261009/hermes-upgrade-candidate/final/installs/f6f3f8b09786d752",
+      "uid": 0
+    },
+    "before_identity_receipt_sha256": "d19d6e3208c9eaed6d25f3923013b219b4c0f5c2eec1f3185371186b1090c4e8",
+    "logical_state": "/opt/quant-fabric/09_configs/hermes/installs/f6f3f8b09786d752"
+  },
   "schema": "qf.fixed-current-report-release.v1",
-  "state": "SOURCE_BUILD_NOT_FIELD_ADOPTION"
+  "source_update": "pm_link_identity_v1",
+  "state": "FIXED_RECIPE_PRIVATE_NEW_PM_IDENTITY_PENDING_S11"
 }
