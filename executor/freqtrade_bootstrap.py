@@ -199,6 +199,14 @@ class EntryGuard:
     def validate_order(self, kwargs, *, now=None, exchange=None):
         if kwargs.get("reduceOnly") is True:
             return self.validate_exit_order(kwargs, exchange)
+        if self.binding.get('mode')=='LIVE':
+            try:
+                switch=read_json(self.control.parent/'owner_live_switch.json')
+                if (switch.get('enabled')is not True or switch.get('schema_version')!=1
+                        or switch.get('source_commit')!=self.binding['account_gate_scope']['source_commit']
+                        or any(switch.get(k)!=self.binding[k]for k in('run_id','package_sha256'))):
+                    return False,'owner_live_switch_OFF'
+            except(OSError,ValueError,KeyError):return False,'owner_live_switch_unknown'
         if kwargs.get("initial_order") is False:
             return False, "position_addition_not_enabled"
         allowed, reason = self.allow(now=now)
@@ -220,7 +228,8 @@ class EntryGuard:
     def note_order(self, kwargs, result):
         signal = self.context.get()
         pair, order_id = kwargs["pair"], str(result["id"])
-        if not order_id.startswith("dry_run_"):
+        from executor.execution_environment import order_id_valid
+        if not order_id_valid(order_id,self.binding['mode']):
             raise RuntimeError("non_dryrun_order_id")
         c = sqlite3.connect(self.db)
         try:
@@ -307,8 +316,9 @@ def verify_engine_runtime(binding):
     if version=='2026.9':return {}
     from executor.account_native_client import OFFICIAL_FT10_ENGINE,model_sdk_files,model_sdk_identity
     engine=OFFICIAL_FT10_ENGINE
-    if (binding.get('mode')!='DRYRUN' or 'native_profile_sha256' not in binding
-            or binding.get('account_gate_scope',{}).get('environment')!='TEST'
+    from executor.execution_environment import environment
+    if (binding.get('mode')not in('DRYRUN','LIVE') or 'native_profile_sha256' not in binding
+            or binding.get('account_gate_scope',{}).get('environment')!=environment(binding)
             or sys.version_info[:2]!=(3,14) or platform.machine() not in ('x86_64','amd64')
             or sys.executable!=engine['python_entry']):
         raise RuntimeError('official_2026_10_native_TEST_runtime_required')
@@ -350,7 +360,8 @@ def verify_parameter_values(strategy, values):
 
 
 def install_hooks(binding, guard, daily=None, ordinary=None):
-    """Exact 2026.9 engine hooks, not strategy self-attestation."""
+    """Fixed official engine hooks, not strategy self-attestation."""
+    botref=[None]
     import freqtrade
     runtime_identity=verify_engine_runtime(binding)
     from freqtrade.freqtradebot import FreqtradeBot
@@ -382,9 +393,19 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         raise RuntimeError("create_order_signature_changed")
 
     def init(bot, config):
-        if config.get("dry_run") is not True or any(config.get("exchange", {}).get(k) for k in ("key", "secret", "password", "uid")):
+        from executor.execution_environment import exchange_mode_matches,environment
+        live=environment(binding)=='LIVE'
+        credentials=config.get('exchange',{})
+        if (not exchange_mode_matches(binding,config)
+                or (not(credentials.get('key') and credentials.get('secret')) if live else
+                    any(credentials.get(k)for k in('key','secret','password','uid')))):
             raise RuntimeError("keyless_dryrun_required")
         original_init(bot, config)
+        if live and (config.get('trading_mode')!='futures' or config.get('margin_mode')!='isolated'
+                or config.get('max_open_trades')!=1 or config.get('stake_currency')!='USDT'
+                or Decimal(str(config.get('stake_amount'))) !=20
+                or config.get('position_adjustment_enable')is not False):
+            raise RuntimeError('live_loaded_financial_boundary')
         if getattr(bot.exchange.create_order, "__func__", None) is not order:
             raise RuntimeError("uncovered_exchange_order_override")
         if any(getattr(getattr(bot.exchange, name), '__func__', None) is not hook
@@ -404,13 +425,18 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             if hashlib.sha256((Path("/input") / name).read_bytes()).hexdigest() != expected:
                 raise RuntimeError("input_source_hash_mismatch")
         bot._qf_guard = guard
+        bot._qf_binding=binding;botref[0]=bot
+        if live:
+            from executor.live_orders_v1 import WireJournal
+            bot._qf_live_wire=WireJournal(guard.db,binding,bot.exchange._api)
+            bot._qf_live_wire.install()
         receipt = {"schema_version": 1, "package_sha256": binding["package_sha256"],
                    "run_id": binding["run_id"], "strategy_class": binding["strategy_class"],
                    "strategy_sha256": binding["strategy_sha256"], "params_sha256": binding["params_sha256"],
                    "params_mode": binding["params_mode"], "freqtrade_version": freqtrade.__version__,
                    "pid": os.getpid(), "process_start_ticks": process_start_ticks(),
-                   "started_at": stamp(), "dry_run": True,
-                   "exchange_credentials_present": False, "os_isolation": "EXTERNAL_PROOF_REQUIRED"}
+                   "started_at": stamp(), "dry_run": not live,
+                   "exchange_credentials_present":live, "os_isolation": "EXTERNAL_PROOF_REQUIRED"}
         receipt.update(runtime_identity)
         if model_hooks:
             receipt['model_delete_terminal_v2']={'sdk_sha256':model_hooks['sdk_sha256']}
@@ -432,6 +458,13 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
 
     def process(bot):
         allowed, reason = guard.allow()
+        if binding['mode']=='LIVE':
+            try:
+                account=ordinary.account if ordinary is not None else daily.account
+                bot._qf_live_wire.recover(bot,guard,account)
+            except Exception as exc:
+                allowed,reason=False,'live_order_recovery_'+type(exc).__name__
+                atomic('/state/live_recovery.json',{'state':'UNKNOWN_NO_RESUBMIT','reason':reason,'at':stamp()})
         if ordinary is not None:
             try:ordinary.expire_precreate()
             except Exception:
@@ -473,7 +506,9 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             return False
         atomic("/state/last_entry_attempt.json", {"run_id": binding["run_id"], "pair": pair,
                "signal_at": signal_at, "signal_key": key, "at": stamp()})
-        token = guard.context.set({"signal_at": signal_at, "kind": "ENTRY", "client_id":client})
+        context={"signal_at":signal_at,"kind":"ENTRY","client_id":client}
+        if binding['mode']=='LIVE':context['enter_tag']=kw.get('enter_tag')
+        token = guard.context.set(context)
         try:
             return original_entry(bot, pair, stake_amount, price, **kw)
         finally:
@@ -494,17 +529,23 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
 
     def price(bot, *args, **kw):
         rate, stake, leverage = original_price(bot, *args, **kw)
-        leverage = min(float(leverage), float(binding["leverage_max"]), 3.0)
+        leverage = 1.0 if binding['mode']=='LIVE' else min(float(leverage), float(binding["leverage_max"]), 3.0)
         # Original exchange min-stake validation preceded clamping; a lower
         # notional can be refused by native order validation, never raised here.
         return rate, min(float(stake), 50.0 / leverage, 100.0), leverage
 
     def order(exchange, **kw):
-        if exchange._config.get("dry_run") is not True:
+        from executor.execution_environment import exchange_mode_matches
+        if not exchange_mode_matches(binding,exchange._config):
             raise DependencyException("live_path_forbidden")
         allowed, reason = guard.validate_order(kw, exchange=exchange)
         if not allowed:
             raise DependencyException("qf_guard:" + reason)
+        if binding['mode']=='LIVE' and ordinary is not None and kw.get('reduceOnly')is not True:
+            market=exchange._api.market(kw['pair'])
+            minimum=market.get('limits',{}).get('cost',{}).get('min')
+            if minimum is None or Decimal(str(minimum))>20:
+                raise DependencyException('qf_skip_exchange_min_above_target_or_unknown')
         if kw.get("reduceOnly") is not True:
             from freqtrade.persistence import Trade
             opened = Trade.get_open_trades()
@@ -518,7 +559,13 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
             try:client=ordinary.before_create(kw)
             except Exception as exc:raise DependencyException('qf_account:'+type(exc).__name__) from None
         try:
-            result = original_order(exchange, **kw)
+            if binding['mode']=='LIVE':
+                from executor.live_orders_v1 import seed_for
+                owner=botref[0]
+                if owner is None or owner.exchange is not exchange:raise DependencyException('live_original_bot_required')
+                wire_client,seed=seed_for(owner,kw,guard.context.get())
+                with owner._qf_live_wire.operation(wire_client,seed):result=original_order(exchange,**kw)
+            else:result = original_order(exchange, **kw)
             guard.note_order(kw, result)
             if client is not None:ordinary.returned(client,result)
             return result
@@ -547,8 +594,12 @@ def native_support(binding):
                 'qf_daily_readonly_support.py'}
     if 'account_gate_scope' in binding:
         expected.add('executor/account_native_client.py')
-        if binding['account_gate_scope'].get('adapter_status')=='TEST_NATIVE_SHARED_BRIDGE_V2':
+        if binding['account_gate_scope'].get('adapter_status')in('TEST_NATIVE_SHARED_BRIDGE_V2','LIVE_NATIVE_SHARED_BRIDGE_V1'):
             expected.add('executor/account_native_ordinary.py')
+        if 'executor/execution_environment.py'in manifest:
+            expected.add('executor/execution_environment.py')
+        if binding['mode']=='LIVE':
+            expected|={'executor/live_credentials_v1.py','executor/live_orders_v1.py'}
     if type(manifest) is not dict or set(manifest) != expected:
         raise RuntimeError('daily_support_manifest_required')
     for relative,digest in manifest.items():
@@ -589,10 +640,21 @@ def main():
     if daily is not None:
         install_after_original_hooks(daily,FreqtradeBot,blocked_error=DependencyException)
     from freqtrade.main import main as official_main
-    official_main(["trade", "--dry-run", "--config", "/input/config.json",
+    args=["trade", "--config", "/input/config.json"]
+    if binding['mode']=='DRYRUN':args.insert(1,'--dry-run')
+    else:
+        import io,sys
+        from executor.live_credentials_v1 import parse,protect_logging
+        values=parse(sys.stdin.buffer.read(16385))
+        sys.stdin.close()
+        protect_logging(values)
+        sys.stdin=io.StringIO(json.dumps({'exchange':values}))
+        args.extend(['--config','-'])
+    args.extend([
         "--userdir", "/state/user_data", "--strategy-path", "/input/strategies",
-        "--strategy", binding["strategy_class"], "--db-url", "sqlite:////state/trades.dryrun.sqlite",
+        "--strategy", binding["strategy_class"], "--db-url", "sqlite:////state/"+('trades.live.sqlite' if binding['mode']=='LIVE'else'trades.dryrun.sqlite'),
         "--logfile", "/state/freqtrade.log"])
+    official_main(args)
 
 
 if __name__ == "__main__":

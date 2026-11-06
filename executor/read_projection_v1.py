@@ -198,6 +198,9 @@ class ReadProjection:
             raise ContractError("read_fixed_producer_scope")
         self.intake_db = Path(intake_db)
         self.consumer_db = Path(consumer_db) if consumer_db is not None else None
+        if self.consumer_db is not None and self.consumer_db.parent.name=='research_consumer_v1':
+            from executor.live_selection_v1 import paths
+            self.consumer_db=paths(self.consumer_db.parent.parent.parent)[1]
         self.producer_id = producer_id
         self.read_owners = [producer_id] if read_owners is None else list(read_owners)
         if (not 0 < len(self.read_owners) <= 4 or producer_id not in self.read_owners
@@ -322,6 +325,9 @@ class ReadProjection:
             result["reconcile"].pop("scope")
         else:
             result["orders"].update(order_summary)
+            live=any(r.get('mode')=='LIVE'and current and r.get('run_id')==current['run_id']for r in prepared)
+            result['simulation']['execution_environment']='LIVE'if live else'TEST'
+            if live:result['reconcile']['scope']='LIVE_ACCOUNT_AND_NATIVE_RUN'
         attach(result,costs,gzip_transport)
         if len(_status_response_bytes(result)) > (MAX_GZIP_LOGICAL_BYTES if gzip_transport else MAX_BYTES):
             raise ContractError("read_projection_byte_limit")
@@ -337,12 +343,13 @@ class ReadProjection:
         unknown = {"run_id": run["run_id"], "state": "UNKNOWN", "source_at": None, "events": []}
         snapshot_hash = observation.get("snapshot_sha256") if observation else None
         if (not observation or observation.get("reconciliation") != "PASS"
-                or run.get("intake_status") not in ("VERIFIED", "DRYRUN")
+                or run.get("intake_status") not in ("VERIFIED", "DRYRUN", "LIVE")
                 or not isinstance(snapshot_hash, str)
                 or not re.fullmatch(r"[0-9a-f]{64}", snapshot_hash)):
             return unknown
         try:
-            db = self.consumer_db.parent / run["package_sha256"] / "state/trades.dryrun.sqlite"
+            from executor.execution_environment import database_name, order_id_valid
+            db = self.consumer_db.parent / run["package_sha256"] / "state" / database_name(run)
             st = db.stat()
             if st.st_nlink != 1 or st.st_size > 160_000_000:
                 raise ContractError("read_native_result_file")
@@ -383,11 +390,11 @@ class ReadProjection:
                 tid = trade["id"]
                 if (type(tid) is not int or not 0 < tid <= 2**53-1
                         or trade["strategy"] != run["strategy_class"]
-                        or trade["pair"] not in ("ETH/USDT:USDT", "BNB/USDT:USDT", "BTC/USDT:USDT")
+                        or trade["pair"] not in run.get('pairs', ("ETH/USDT:USDT", "BNB/USDT:USDT", "BTC/USDT:USDT"))
                         or trade["is_open"] not in (0, 1)):
                     raise ContractError("read_native_result_trade_binding")
                 relevant = [order for order in tables["orders"] if order["ft_trade_id"] == tid]
-                if any(order["ft_pair"] != trade["pair"] or not str(order["order_id"]).startswith("dry_run_")
+                if any(order["ft_pair"] != trade["pair"] or not order_id_valid(str(order["order_id"]),run['mode'])
                        for order in relevant):
                     raise ContractError("read_native_result_order_binding")
                 entry_side = "sell" if trade.get("is_short") else "buy"
@@ -409,7 +416,7 @@ class ReadProjection:
                 eid = sha256(canonical({"run_id": run["run_id"], "event_type": "ROUND_CLOSED", "sequence": tid}))
                 events.append({"event_id": "round-"+eid, "result_type": "ROUND_CLOSED", "event_type": "ROUND_CLOSED",
                     "sequence": tid, "trade_id": tid, "run_id": run["run_id"], "package_sha256": run["package_sha256"],
-                    "strategy_class": run["strategy_class"], "pair": trade["pair"], "mode": "DRYRUN",
+                    "strategy_class": run["strategy_class"], "pair": trade["pair"], "mode": run['mode'],
                     "entry_order_id": str(entries[0]["order_id"]), "exit_order_id": str(exits[-1]["order_id"]),
                     "entry_order_ids": [str(order["order_id"]) for order in entries],
                     "exit_order_ids": [str(order["order_id"]) for order in exits],
@@ -445,7 +452,7 @@ class ReadProjection:
             identities = set()
             for rid, raw in conn.execute(f"SELECT run_id,body FROM order_events WHERE run_id IN ({marks})", ids):
                 row = _fields(_json(raw), ORDER_FIELDS)
-                if (row.get("run_id") != rid or row.get("mode") != "DRYRUN"
+                if (row.get("run_id") != rid or row.get("mode") not in ("DRYRUN","LIVE")
                         or (row.get("package_sha256"), row.get("strategy_class")) != bindings[rid]
                         or type(row.get("order_id")) not in (str, int)
                         or type(row.get("order_id")) is str and not row["order_id"]):
@@ -473,7 +480,7 @@ class ReadProjection:
                 # Receipt pagination is not a runtime filter: an active run can
                 # be older than the newest 32 received package revisions.
                 runs = conn.execute("""SELECT digest,run_id,status,prepared_at,record FROM runs
-                    WHERE length(record)<=8192
+                    WHERE length(record)<=50000
                     ORDER BY CASE WHEN status IN ('RUNNING','STARTING','UNVERIFIED') THEN 0 ELSE 1 END,
                     prepared_at DESC LIMIT ?""", (MAX_ROWS,)).fetchall()
                 received = dict(digests)
@@ -510,7 +517,7 @@ class ReadProjection:
                     row = _fields(_json(raw), ORDER_FIELDS)
                     if (row.get("run_id") != rid
                             or (row.get("package_sha256"), row.get("strategy_class")) != bindings[rid]
-                            or row.get("mode") != "DRYRUN"):
+                            or row.get("mode") not in ("DRYRUN","LIVE")):
                         raise ContractError("read_order_binding")
                     row["order_at"] = _source_time(row["order_at"])
                     rows.append({**row, "event_id": eid})
@@ -529,7 +536,7 @@ class ReadProjection:
         source time. Missing/corrupt optional files preserve UNKNOWN.
         """
         digest = run["package_sha256"]
-        if not re.fullmatch(r"[0-9a-f]{64}", digest) or run.get("mode") != "DRYRUN":
+        if not re.fullmatch(r"[0-9a-f]{64}", digest) or run.get("mode") not in ("DRYRUN","LIVE"):
             return None
         path = self.consumer_db.parent / digest / "control/entry_gate.json"
         try:
@@ -554,7 +561,7 @@ class ReadProjection:
                 raise ContractError("read_native_control_time")
             fresh = not terminal and age <= 20 and self.clock() < utc(until)
             fault = (gate["reconciliation"] != "PASS" or run["status"] == "UNVERIFIED"
-                     or run.get("intake_status") not in ("VERIFIED", "DRYRUN"))
+                     or run.get("intake_status") not in ("VERIFIED", "DRYRUN", "LIVE"))
             runtime_state = ("FAULT_RECORDED" if fault else "RUNNING_OBSERVED"
                 if run["status"] == "RUNNING" and fresh else "NOT_RUNNING" if terminal
                 else "STALE" if not fresh else "NOT_RUNNING")
@@ -611,8 +618,9 @@ class ReadProjection:
                 if any(record.get(k) != run.get(k) for k in ("run_id", "package_sha256", "strategy_class", "mode")) or record.get("producer_id") not in self.read_owners:
                     raise ContractError("read_account_run_binding")
                 cfg = record.get("account_gate_scope")
-                if (type(cfg) is not dict or cfg.get("environment") != "TEST"
-                        or cfg.get("adapter_status") not in ("TEST_DAILY_NATIVE_BRIDGE_V1", "TEST_NATIVE_SHARED_BRIDGE_V2")
+                live=record.get('mode')=='LIVE'
+                if (type(cfg) is not dict or cfg.get("environment") != ('LIVE'if live else'TEST')
+                        or cfg.get("adapter_status") not in (('LIVE_NATIVE_SHARED_BRIDGE_V1',)if live else("TEST_DAILY_NATIVE_BRIDGE_V1", "TEST_NATIVE_SHARED_BRIDGE_V2"))
                         or any(type(cfg.get(k)) is not str or not IDENTIFIER.fullmatch(cfg[k]) for k in ("exchange", "account_id"))
                         or not re.fullmatch(r"[0-9a-f]{40}", cfg.get("source_commit", ""))):
                     raise ContractError("read_account_scope_binding")
@@ -655,7 +663,7 @@ class ReadProjection:
                     return {**result, "state": "UNKNOWN_HELD", "reason": "UNKNOWN_ORDER_RESERVATION_HELD"}
                 if (type(observation) is not dict or any(observation.get(k) != cfg[k] for k in ("environment", "exchange", "account_id"))
                         or observation.get("execution_version") != cfg["source_commit"]
-                        or observation.get("source_kind") != "SIMULATOR_ALL_RUNS"
+                        or observation.get("source_kind") != ('OWNER_ACCOUNT_ALL_WRITERS'if live else'SIMULATOR_ALL_RUNS')
                         or not re.fullmatch(r"[0-9a-f]{64}", observation.get("source_sha256", ""))
                         or type(observation.get("reconciled")) is not bool
                         or type(observation.get("unknown_orders")) is not int or observation["unknown_orders"] < 0):
@@ -754,7 +762,7 @@ def attach_read_routes(app, intake_db, *, artifact_files, source_commit,
             raise ContractError('read_auth_schema')
         actor = value.get('producer_id')
         if actor == producer_id and actor not in scopes:
-            return projection
+            return ReadProjection(intake_db,producer_id=producer_id,consumer_db=consumer_db,clock=clock)
         if type(actor) is not str or actor not in scopes:
             raise ContractError('read_auth_producer_scope')
         return ReadProjection(intake_db, producer_id=actor, read_owners=scopes[actor],

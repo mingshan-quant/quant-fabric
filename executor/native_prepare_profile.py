@@ -13,14 +13,24 @@ import stat
 
 from producer.contract_v1 import ContractError, canonical, sha256, strict_json, utc
 
-SUPPORT = frozenset(('executor/__init__.py', 'executor/daily_probe_ctl.py',
+LEGACY_SUPPORT = frozenset(('executor/__init__.py', 'executor/daily_probe_ctl.py',
     'executor/daily_native_intents.py', 'executor/daily_native_bridge.py',
     'qf_daily_readonly_support.py','executor/account_native_client.py','executor/account_native_ordinary.py'))
+SUPPORT = LEGACY_SUPPORT | {'executor/execution_environment.py'}
+LIVE_SUPPORT = SUPPORT | {'executor/live_credentials_v1.py','executor/live_orders_v1.py'}
 WINDOW = {'first_date_jst':'2026-10-24','last_date_jst':'2026-10-30',
     'slot_jst':'09:00','slot_utc':'00:00','timezone':'Asia/Tokyo',
     'entry_window_s':120,'max_hold_s':120,
     'valid_from':'2026-10-24T00:00:00Z','valid_until':'2026-10-31T00:00:00Z'}
 ADAPTER = 'TEST_NATIVE_SHARED_BRIDGE_V2'
+LIVE_ADAPTER = 'LIVE_NATIVE_SHARED_BRIDGE_V1'
+
+
+def expected_support(record):
+    if record.get('mode')=='LIVE':return LIVE_SUPPORT
+    if record.get('mode')=='DRYRUN' and set(record.get('daily_support_sha256',{}))==LEGACY_SUPPORT:
+        return LEGACY_SUPPORT
+    return SUPPORT
 
 
 def need(ok, reason):
@@ -61,20 +71,24 @@ def validate_execution_profile(profile):
          'native_official_mount_boundary')
     return profile
 
-def execution_run_id(digest,version):
+def execution_run_id(digest,version,mode='DRYRUN'):
     need(version in ('2026.9','2026.10'),'native_engine_version_not_accepted')
+    need(mode in ('DRYRUN','LIVE') and (mode!='LIVE' or version=='2026.10'),'native_execution_mode')
+    if mode=='LIVE':return 'live-'+sha256((digest+':freqtrade'+version+':LIVE:v1').encode())[:32]
     return 'dry-'+sha256((digest+':freqtrade'+version+':v1').encode())[:32]
 
 def check_execution_binding(record):
+    from executor.execution_environment import environment
+    env=environment(record)
     version=record.get('freqtrade_version_required','2026.9')
     need(version in ('2026.9','2026.10'),'native_engine_version_not_accepted')
     if version=='2026.10':
         profile=validate_execution_profile(record.get('execution_profile'))
-        need(record.get('run_id')==execution_run_id(record.get('package_sha256',''),'2026.10')
+        need(record.get('run_id')==execution_run_id(record.get('package_sha256',''),'2026.10',record['mode'])
              and record.get('execution_profile_sha256')==sha256(canonical(profile))
-             and record.get('native_account_adapter_status')==ADAPTER
-             and 'native_profile_sha256' in record and record.get('mode')=='DRYRUN'
-             and record.get('account_gate_scope',{}).get('environment')=='TEST'
+             and record.get('native_account_adapter_status')==(LIVE_ADAPTER if env=='LIVE' else ADAPTER)
+             and 'native_profile_sha256' in record
+             and record.get('account_gate_scope',{}).get('environment')==env
              and record.get('account_gate_scope',{}).get('execution_profile_sha256')==record['execution_profile_sha256'],
              'native_official_execution_binding')
     return version
@@ -88,12 +102,14 @@ def prepare_profile(path, *, owner, record, manifest, now):
         'signal_ttl_seconds','daily_diagnostic','legacy_run_ids','support_directory','support_sha256'}
     version=record.get('freqtrade_version_required')
     extra={'execution_profile'} if version=='2026.10' else set()
+    live=record.get('mode')=='LIVE'
+    if live:extra|={'credentials_file','credentials_identity','live_switch_file'}
     need(type(cfg) is dict and set(cfg) in (required|extra,required|extra|{'terminal_model_delete_v2'}),
          'native_profile_exact_fields')
     need('terminal_model_delete_v2' not in cfg or type(cfg['terminal_model_delete_v2']) is bool,
          'native_profile_model_delete_bool_required')
     need(type(cfg['schema_version']) is int and cfg['schema_version']==1
-         and cfg['environment']=='TEST' and cfg['exchange']=='binance'
+         and cfg['environment']==('LIVE' if live else 'TEST') and cfg['exchange']=='binance'
          and re.fullmatch(r'[A-Za-z0-9_-]{1,80}',str(cfg['account_id']))
          and type(cfg['account_id']) is str
          and type(cfg['source_commit']) is str
@@ -105,7 +121,7 @@ def prepare_profile(path, *, owner, record, manifest, now):
          and all(type(v) is str and re.fullmatch(r'dry-[0-9a-f]{32}',v) for v in legacy)
          and len(set(legacy))==len(legacy),
          'native_profile_legacy_scope_required')
-    need(manifest.get('test') is True and record['mode']=='DRYRUN'
+    need(manifest.get('test') is True and record['mode']in('DRYRUN','LIVE')
          and version in ('2026.9','2026.10'), 'native_profile_TEST_package_required')
     engine=validate_execution_profile(cfg['execution_profile']) if version=='2026.10' else None
     files={}
@@ -114,21 +130,31 @@ def prepare_profile(path, *, owner, record, manifest, now):
     if 'terminal_model_delete_v2' in cfg:
         scope['terminal_model_delete_v2']=cfg['terminal_model_delete_v2']
     scope.update(schema_version=1,run_id=record['run_id'],package_sha256=record['package_sha256'],
-        max_order_notional='50',leverage='1',adapter_status=ADAPTER,live_enabled=False,
+        max_order_notional='50',leverage='1',adapter_status=LIVE_ADAPTER if live else ADAPTER,live_enabled=live,
         entry_mode='DAILY' if cfg['daily_diagnostic'] else 'STRATEGY')
+    if live:
+        need(version=='2026.10' and not cfg.get('terminal_model_delete_v2',False),'native_live_execution_profile')
+        for key in ('credentials_file','live_switch_file'):
+            value=Path(cfg[key])
+            need(value.is_absolute() and '..'not in value.parts and str(value).startswith('/opt/quant-fabric/09_configs/'),'native_live_protected_reference')
+        scope.update(order_notional='50',target_order_notional='20',
+                     credentials_file=cfg['credentials_file'],credentials_identity=cfg['credentials_identity'],live_switch_file=cfg['live_switch_file'])
+        need(type(cfg['credentials_identity'])is dict and set(cfg['credentials_identity'])=={'dev','ino','size','mtime_ns','ctime_ns'}
+             and all(type(v)is int and v>=0 for v in cfg['credentials_identity'].values()),'live_credential_identity')
     if engine is not None:
         scope.update(freqtrade_version_required=version,execution_profile_sha256=sha256(canonical(engine)))
     files['account_gate_config.json']=canonical(scope)
     fields={'native_profile_sha256':sha256(raw),'account_gate_config_sha256':sha256(files['account_gate_config.json']),
-            'account_gate_scope':scope,'native_account_adapter_status':ADAPTER,
+            'account_gate_scope':scope,'native_account_adapter_status':LIVE_ADAPTER if live else ADAPTER,
             'account_execution_role':'OWNER_DAILY_DIAGNOSTIC' if cfg['daily_diagnostic'] else 'ORIGINAL_STRATEGY'}
     if engine is not None:
         fields.update(execution_profile=engine,execution_profile_sha256=scope['execution_profile_sha256'])
-    need(type(cfg['support_sha256']) is dict and set(cfg['support_sha256'])==SUPPORT,
+    support=LIVE_SUPPORT if live else SUPPORT
+    need(type(cfg['support_sha256']) is dict and set(cfg['support_sha256'])==support,
          'daily_fixed_support_manifest_required')
     root=Path(cfg['support_directory'])
     need(root.is_absolute() and root.resolve()==root and root.is_dir(), 'daily_physical_support_directory_required')
-    for relative in sorted(SUPPORT):
+    for relative in sorted(support):
         expected=cfg['support_sha256'][relative]
         need(type(expected) is str and re.fullmatch(r'[0-9a-f]{64}',expected), 'daily_support_hash_required')
         data=protected(root/relative,owner=owner,maximum=100000)
@@ -143,7 +169,7 @@ def prepare_profile(path, *, owner, record, manifest, now):
             'slot_jst':WINDOW['slot_jst'],'entry_window_s':WINDOW['entry_window_s'],
             'max_hold_s':WINDOW['max_hold_s'],'capital_usdt':'500','leverage':1,
             'account_id':cfg['account_id'],'writer_id':'original-native-worker',
-            'native_run_id':record['run_id'],'mode':'TEST','window':dict(WINDOW),'default_enabled':False}
+            'native_run_id':record['run_id'],'mode':cfg['environment'],'window':dict(WINDOW),'default_enabled':False}
         files['daily_config.json']=canonical(daily)
         fields.update(daily_config_sha256=sha256(files['daily_config.json']),
             daily_support_sha256=cfg['support_sha256'],daily_execution_role='OWNER_DAILY_DIAGNOSTIC')
@@ -155,10 +181,11 @@ def check_profile(inp, record, *, owner):
     """All trusted derived bytes are bound to the original SQLite record."""
     check_execution_binding(record)
     if 'native_profile_sha256' not in record: return
-    need(record.get('native_account_adapter_status')==ADAPTER, 'native_adapter_candidate_status_changed')
-    need(type(record.get('native_prepared_files')) is dict and 1<=len(record['native_prepared_files'])<=9,
+    adapter=LIVE_ADAPTER if record['mode']=='LIVE' else ADAPTER
+    need(record.get('native_account_adapter_status')==adapter, 'native_adapter_candidate_status_changed')
+    need(type(record.get('native_prepared_files')) is dict and 1<=len(record['native_prepared_files'])<=len(LIVE_SUPPORT)+2,
          'native_prepared_manifest_required')
-    expected={'account_gate_config.json'}|{'qf_daily_support/'+x for x in SUPPORT}
+    expected={'account_gate_config.json'}|{'qf_daily_support/'+x for x in expected_support(record)}
     if 'daily_config_sha256' in record:
         expected.add('daily_config.json')
     need(set(record['native_prepared_files'])==expected, 'native_prepared_fixed_files_required')
@@ -177,9 +204,11 @@ def require_runtime_adapter(record):
             and record.get('account_execution_role')=='OWNER_DAILY_DIAGNOSTIC' and 'daily_config_sha256' in record
             or mode=='STRATEGY' and record.get('account_execution_role')=='ORIGINAL_STRATEGY'
             and 'daily_config_sha256' not in record)
-        need(record.get('native_account_adapter_status')==ADAPTER
+        from executor.execution_environment import environment
+        env=environment(record);adapter=LIVE_ADAPTER if env=='LIVE' else ADAPTER
+        need(record.get('native_account_adapter_status')==adapter
              and role_ok
-             and record.get('account_gate_scope',{}).get('environment')=='TEST'
-             and record['account_gate_scope'].get('adapter_status')==ADAPTER
-             and set(record.get('daily_support_sha256',{}))==SUPPORT,
+             and record.get('account_gate_scope',{}).get('environment')==env
+             and record['account_gate_scope'].get('adapter_status')==adapter
+             and set(record.get('daily_support_sha256',{}))==expected_support(record),
              'account_bridge_fixed_TEST_native_daily_required')

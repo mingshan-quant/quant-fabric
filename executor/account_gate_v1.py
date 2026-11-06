@@ -167,7 +167,7 @@ class AccountGate:
             day=at.date().isoformat()
             if state['risk_day']!=day:
                 state.update(risk_day=day,day_start_equity=str(eq),day_halt=False)
-            peak=max(eq,number(state['peak_equity']) if state['peak_equity'] is not None else self.caps['capital_usdt'])
+            peak=max(eq,number(state['peak_equity']) if state['peak_equity'] is not None else (eq if self.mode=='LIVE' else self.caps['capital_usdt']))
             state['peak_equity']=str(peak)
             state['day_halt']=state['day_halt'] or eq<=number(state['day_start_equity'])*(1-self.caps['daily_loss_fraction'])
             state['drawdown_halt']=state['drawdown_halt'] or eq<=peak*(1-self.caps['drawdown_fraction'])
@@ -209,13 +209,13 @@ class AccountGate:
 
     def _entry_reason(self,c,body,notional,leverage,*,executing=False,checkpoint=None):
         now=self.clock();state=self._state(c);obs=state['observation']
-        if self.mode=='LIVE':return 'LIVE_ACCOUNT_WRITER_NOT_ESTABLISHED'
+        if self.mode=='LIVE' and state.get('live_enabled')is not True:return 'LIVE_DISABLED'
         if self.incident is not None:return self.incident.entry_reason(self,c,body,notional,leverage,executing,checkpoint or 'reserve')
         current=c.execute('SELECT run_id,status,record FROM runs WHERE digest=?',(body['package_sha256'],)).fetchone()
         if not current or current[0]!=body['run_id'] or current[1]!='RUNNING':return 'RUN_NOT_CURRENT_AUTHORITATIVE'
         r=json.loads(current[2])
         if (r.get('run_id')!=body['run_id'] or r.get('package_sha256')!=body['package_sha256']
-                or r.get('strategy_class')!=body['strategy_id'] or r.get('mode')!='DRYRUN'
+                or r.get('strategy_class')!=body['strategy_id'] or r.get('mode')!=('LIVE'if self.mode=='LIVE'else'DRYRUN')
                 or body['pair'] not in r.get('pairs',[]) or utc(r['expires_at'])<=now):return 'RUN_BINDING_OR_EXPIRY_CHANGED'
         if not 0<notional<=self.caps['max_order_notional'] or leverage!=1:return 'ORDER_LIMIT'
         if utc(body['signal_at'])>now:return 'SIGNAL_FUTURE'
@@ -231,7 +231,7 @@ class AccountGate:
         # independently observed positions. No apparent timeout refunds them.
         margin=number(obs['position_margin'])+sum((number(r['notional'])/number(r['leverage']) for r in held),Decimal(0))+notional/leverage
         same=number(obs['pair_notionals'].get(body['pair'],'0'))+sum((number(r['notional']) for r in held if r['pair']==body['pair']),Decimal(0))+notional
-        if margin>self.caps['max_total_margin'] or same>self.caps['max_pair_notional']:return 'ACCOUNT_OR_PAIR_CAP'
+        if margin>min(self.caps['max_total_margin'],number(obs['equity'])) or same>self.caps['max_pair_notional']:return 'ACCOUNT_OR_PAIR_CAP'
         return None
 
     def begin_submit(self, intent_id):
@@ -353,9 +353,16 @@ class AccountGate:
         # paths. They still validate position, original order and reduce-only.
         return True
 
+    def set_live_enabled(self,enabled):
+        """Protected runtime uses the Owner command's switch; never a package flag."""
+        need(self.mode=='LIVE' and type(enabled)is bool,'live_switch_scope')
+        with self.tx()as c:
+            state=self._state(c);state['live_enabled']=enabled;self._save(c,state)
+
     def snapshot(self):
         with self.tx() as c:
             rows=c.execute('SELECT state,reason,COUNT(*) FROM account_gate_intents WHERE scope=? GROUP BY state,reason',(self.scope,)).fetchall()
-            return {'scope':self.scope,'policy_sha256':self.policy_hash,'account':self._state(c),
+            state=self._state(c)
+            return {'scope':self.scope,'policy_sha256':self.policy_hash,'account':state,
                     'intent_counts':[{'state':r[0],'reason':r[1],'count':r[2]} for r in rows],
-                    'live_enabled':False,'deployment':'NOT_INSTALLED'}
+                    'live_enabled':self.mode=='LIVE' and state.get('live_enabled')is True,'deployment':'RUNTIME_STATE'if self.mode=='LIVE'else'NOT_INSTALLED'}

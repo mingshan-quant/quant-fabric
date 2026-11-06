@@ -69,14 +69,14 @@ def current_result_error(row):
     error = result_error(row)
     if error:
         return error
-    if row.get("event_type") != "ROUND_CLOSED" or row.get("mode") != "DRYRUN":
+    if row.get("event_type") != "ROUND_CLOSED" or row.get("mode") not in ("DRYRUN","LIVE"):
         return "result_event_type_or_mode"
-    if row.get("pair") not in ("ETH/USDT:USDT", "BNB/USDT:USDT", "BTC/USDT:USDT"):
+    if type(row.get('pair'))is not str or not re.fullmatch(r'[A-Z0-9]{1,20}/USDT:USDT',row['pair']):
         return "result_pair"
     for field in ("entry_order_ids", "exit_order_ids"):
         values = row.get(field)
         if (type(values) is not list or not 1 <= len(values) <= 128
-                or any(type(x) is not str or not x.startswith("dry_run_") or len(x) > 256 for x in values)
+                or any(type(x) is not str or len(x)>256 or not (x.startswith('dry_run_')if row['mode']=='DRYRUN'else re.fullmatch(r'[1-9][0-9]{0,39}',x)) for x in values)
                 or len(set(values)) != len(values)):
             return "result_order_list"
     if (row["entry_order_id"] != row["entry_order_ids"][0]
@@ -796,15 +796,16 @@ def _round_execution(payload):
         'engine','timeframe_minutes','direction','currency','opened_at','closed_at','holding_seconds',
         'fills','fees','net_profit','funding_fees','stake_amount','net_profit_basis','fee_basis'}
     row=payload['event']
+    live=row.get('mode')=='LIVE'
     if (type(value)is not dict or set(value)!=fields or type(value['schema_version'])is not int
-            or value['schema_version']!=1 or value['kind']!='NATIVE_DRYRUN_ROUND_EXECUTION_V1'
+            or value['schema_version']!=1 or value['kind']!=('NATIVE_LIVE_ROUND_EXECUTION_V1'if live else'NATIVE_DRYRUN_ROUND_EXECUTION_V1')
             or any(value[k]!=row[k]for k in('run_id','trade_id','event_id','package_sha256','closed_at'))
             or value['source_sha256']!=payload['source_ref']['sha256']
             or value['direction']not in('LONG','SHORT')or value['currency']!='USDT'
             or value['engine']not in('2026.9','2026.10','UNKNOWN')
             or not(value['timeframe_minutes']=='UNKNOWN'or type(value['timeframe_minutes'])is int and 0<value['timeframe_minutes']<=1440)
-            or value['net_profit_basis']!='NATIVE_CLOSE_PROFIT_ABS_INCLUDES_FEES_AND_FUNDING'
-            or value['fee_basis']!='NATIVE_DRYRUN_RECORDED_COST_NOT_EXCHANGE_CASH_FEE'):
+            or value['net_profit_basis']!=('EXCHANGE_FILLS_MINUS_USDT_FEES_PLUS_FUNDING'if live else'NATIVE_CLOSE_PROFIT_ABS_INCLUDES_FEES_AND_FUNDING')
+            or value['fee_basis']!=('EXCHANGE_ORDER_TRADES_AND_INCOME_RECEIPTS'if live else'NATIVE_DRYRUN_RECORDED_COST_NOT_EXCHANGE_CASH_FEE')):
         raise ValueError('feedback_round_execution_binding')
     def number(v,signed=False):
         if v=='UNKNOWN':return None
@@ -826,7 +827,8 @@ def _round_execution(payload):
     if type(value['fees'])is not dict or set(value['fees'])!={'open','close'}:
         raise ValueError('feedback_round_execution_fee')
     for leg in value['fees'].values():
-        if type(leg)is not dict or set(leg)!={'amount','currency'}or leg['currency']not in('USDT','UNKNOWN'):
+        if (type(leg)is not dict or set(leg)!={'amount','currency'}or type(leg['currency'])is not str
+                or not (re.fullmatch(r'[A-Z0-9]{1,16}',leg['currency'])if live else leg['currency']in('USDT','UNKNOWN'))):
             raise ValueError('feedback_round_execution_fee')
         if leg['currency']=='UNKNOWN'and leg['amount']!='UNKNOWN':raise ValueError('feedback_round_execution_fee')
         number(leg['amount'])

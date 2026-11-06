@@ -398,13 +398,19 @@ class ReadRoutes(Fixtures, unittest.TestCase):
                 source = root / "synthetic-source"; source.mkdir()
                 sample_files(source)
                 meta = metadata(); meta["producer_id"] = PRODUCER
+                # This particular test exercises attachment, not old expiry.
+                # The original intake uses its real clock, not projection NOW.
+                sent_at=datetime.now(timezone.utc)
+                meta.update(generated_at=sent_at.isoformat().replace('+00:00','Z'),
+                            expires_at=(sent_at+timedelta(days=1)).isoformat().replace('+00:00','Z'))
                 archive = build(source, meta, self.key)
                 manifest, _ = unpack(archive)
                 store = Intake(root / "14_ledgers/research_intake_v1")
                 store.register(PRODUCER, self.pub, manifest,
                     trusted_receipt_sha256="a" * 64, receiver="Main")
                 code, receipt = asyncio.run(request(app, "/api/research/package", archive))
-                self.assertEqual((code, receipt["status"]), (200, "VERIFIED"))
+                self.assertEqual(code,200,receipt)
+                self.assertEqual(receipt['status'],'VERIFIED')
 
     def test_status_real_signed_get_and_original_routes(self):
         code, raw, headers = asyncio.run(http(self.app, envelope=self.envelope()))

@@ -365,8 +365,9 @@ class DailyNativeRuntime:
     def __init__(self, config, binding, guard, worker_lock, *, command_path='/control/daily_enable.json',
                  clock=None, control_owner=0):
         validate_config(config)
-        need(config['mode'] == 'TEST' and binding.get('mode') == 'DRYRUN'
-             and config['native_run_id'] == binding['run_id'], 'native_daily_TEST_only')
+        from executor.execution_environment import environment
+        need(config['mode'] == environment(binding)
+             and config['native_run_id'] == binding['run_id'], 'native_daily_environment_binding')
         need(binding.get('daily_execution_role') == 'OWNER_DAILY_DIAGNOSTIC','explicit_daily_diagnostic_role_required')
         need(binding.get('daily_config_sha256') == hashlib.sha256(encoded(config).encode()).hexdigest(), 'daily_binding_hash_before_write')
         self.config,self.binding,self.guard = config,dict(binding),guard
@@ -540,12 +541,16 @@ class DailyNativeRuntime:
         return order
 
     def attach_bot(self, bot, *, collect=None, quotes=None, trade_get=None, commit=None, exit_check=None):
-        need(bot.config.get('dry_run') is True and bot.exchange._config.get('dry_run') is True
+        from executor.execution_environment import exchange_mode_matches, environment
+        live=environment(self.binding)=='LIVE'
+        credentials=bot.config.get('exchange',{})
+        need(exchange_mode_matches(self.binding,bot.config) and exchange_mode_matches(self.binding,bot.exchange._config)
              and bot.config.get('max_open_trades') == 1
              and bot.config.get('position_adjustment_enable') is False
              and not bot.strategy.order_types.get('stoploss_on_exchange',False)
-             and not any(bot.config.get('exchange',{}).get(k) or bot.exchange._config.get('exchange',{}).get(k)
-                         for k in ('key','secret','password','uid')), 'native_single_keyless_bot_required')
+             and (bool(credentials.get('key')) and bool(credentials.get('secret')) if live else
+                  not any(credentials.get(k) or bot.exchange._config.get('exchange',{}).get(k)
+                          for k in ('key','secret','password','uid'))), 'native_single_environment_bound_bot_required')
         if collect is None:
             from qf_daily_readonly_support import collect_native, public_quotes
             from freqtrade.persistence import Trade

@@ -267,7 +267,7 @@ def native_cost_projection(run, observation, tables, base_result, source_scope=N
             need(len(trades) == 1 and trades[0].get("strategy") == run.get("strategy_class"), "cost_feedback_native_trade")
             orders = [o for o in tables["orders"] if type(o) is dict and o.get("ft_trade_id") == event["trade_id"]]
             obs = build_cost_observation_v1(round_event_id=event["event_id"], native_snapshot_sha256=observation["snapshot_sha256"],
-                trade=trades[0], orders=orders, source_at=observation["source_at"], collected_at=observation["collected_at"])
+                trade=trades[0], orders=orders, source_at=observation["source_at"], collected_at=observation["collected_at"], execution_mode=run['mode'])
             cost = project_cost_observation(event, obs, source_scope)
             received.setdefault(cost["event_id"], cost)
         except (ValueError, TypeError, KeyError, ArithmeticError):

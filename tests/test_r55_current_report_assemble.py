@@ -54,6 +54,9 @@ class CurrentReportBuild(unittest.TestCase):
             self.assertEqual(M['external_five']['reporting_snapshot.py']['sha256'],'982c4f9089ba5a4020e5f110a6f2ca03f05ed0a5ab05be177cf449dffcd7636e')
             self.assertEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])
             self.assertNotEqual(M['outputs']['operating_report'],M['external_five']['operating_report.py'])
+        elif M.get('source_update')=='current_view':
+            self.assertNotEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])
+            self.assertEqual(M['outputs']['operating_report'],M['external_five']['operating_report.py'])
         else:
             self.assertEqual(M['external_five']['reporting_snapshot.py']['sha256'],'22cb8ee69f3c59b09069c837992d79ed67c90c3d5643e8fb0fcff1239c01061a')
             self.assertNotEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])

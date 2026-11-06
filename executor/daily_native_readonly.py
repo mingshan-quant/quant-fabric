@@ -19,7 +19,8 @@ def _decimal(value):
 def collect_native(state, binding, *, limit=5000):
     """Consistent bounded SELECTs only. No ORM imports, no trading DB writes."""
     state = Path(state)
-    db = state / "trades.dryrun.sqlite"
+    from executor.execution_environment import database_name, order_id_valid
+    db = state / database_name(binding)
     if (db.is_symlink() or not db.is_file()
             or not stat.S_ISREG(db.lstat().st_mode) or db.stat().st_nlink != 1
             or db.stat().st_size > 160_000_000):
@@ -47,7 +48,7 @@ def collect_native(state, binding, *, limit=5000):
     for order in orders:
         trade = by_trade.get(order["ft_trade_id"])
         if (trade is None or order["ft_pair"] != trade["pair"]
-                or not str(order["order_id"]).startswith("dry_run_")
+                or not order_id_valid(str(order["order_id"]), binding['mode'])
                 or _decimal(order.get("filled")) < 0):
             raise ContractError("native_order_binding")
         events.append({"pair": order["ft_pair"], "order_id": str(order["order_id"]),

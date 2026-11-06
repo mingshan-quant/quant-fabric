@@ -1,0 +1,334 @@
+"""Offline fault injection only. No real key, account, network or order."""
+from datetime import datetime,timedelta,timezone
+import copy
+import json
+from pathlib import Path
+import sqlite3
+import tempfile
+import sys
+from types import SimpleNamespace as NS
+import unittest
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'core/producer'))
+
+from executor.live_orders_v1 import WireJournal,WireError
+from executor.live_venue_v1 import reconcile,BinanceReads,ReadError
+from executor.account_gate_v1 import AccountGate,POLICY,encoded
+from executor.live_ctl import Controller,frozen_window
+from executor.live_selection_v1 import environment,paths
+from executor.account_native_client import atomic
+
+NOW=datetime(2026,11,6,9,tzinfo=timezone.utc)
+PAIR='ETH/USDT:USDT'
+BIND={'mode':'LIVE','run_id':'live-'+'a'*32,'account_gate_scope':{'environment':'LIVE','live_enabled':True}}
+
+
+class FakeApi:
+    def __init__(self):self.calls=0;self.lookups=0;self.orders={};self.timeout=False;self.missing=False;self.options={}
+    def create_order(self,symbol,type,side,amount,price,params):
+        self.calls+=1
+        order={'id':str(self.calls),'clientOrderId':params['newClientOrderId'],'symbol':symbol,
+               'type':type,'side':side,'amount':amount,'filled':amount,'remaining':0,'price':price,
+               'average':price,'cost':amount*price,'status':'closed','timestamp':1793955600000,
+               'datetime':'2026-11-06T09:00:00.000Z','info':{}}
+        self.orders[order['clientOrderId']]=order
+        if self.timeout:raise TimeoutError('SYNTHETIC_LOST_RESPONSE')
+        return order
+    def fetch_order(self,id,symbol,params):
+        self.lookups+=1
+        if self.missing:raise TimeoutError('SYNTHETIC_UNREACHABLE')
+        return self.orders[params['origClientOrderId']]
+
+
+class Wire(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name)
+        self.db=self.root/'entry_attempts.sqlite3'
+        with sqlite3.connect(self.db)as c:c.execute('CREATE TABLE order_bindings(pair TEXT,order_id TEXT,signal_at TEXT,kind TEXT,at TEXT,PRIMARY KEY(pair,order_id))')
+        self.api=FakeApi();self.j=WireJournal(self.db,BIND,self.api);self.j.install()
+        self.seed={'kind':'ENTRY','pair':PAIR,'signal_at':'2026-11-06T09:00:00Z','rate':'2000'}
+    def tearDown(self):self.tmp.cleanup()
+    def submit(self,client='qf-fixture',seed=None):
+        with self.j.operation(client,seed or self.seed):return self.api.create_order(PAIR,'limit','buy',.01,2000,{})
+    def test_lost_response_retrieves_original_and_replay_never_posts(self):
+        self.api.timeout=True
+        a=self.submit();b=self.submit()
+        self.assertEqual(a['id'],b['id']);self.assertEqual(self.api.calls,1);self.assertEqual(self.api.lookups,1)
+    def test_unresolved_restart_only_queries_original(self):
+        self.api.timeout=True;self.api.missing=True
+        with self.assertRaisesRegex(WireError,'no_resubmit'):self.submit()
+        # Re-open the durable journal with the original vendor method.
+        other=FakeApi();other.orders=self.api.orders;other.missing=True
+        journal=WireJournal(self.db,BIND,other);journal.install()
+        with journal.operation('qf-fixture',self.seed),self.assertRaisesRegex(WireError,'no_resubmit'):
+            other.create_order(PAIR,'limit','buy',.01,2000,{})
+        self.assertEqual(other.calls,0)
+        other.missing=False
+        with journal.operation('qf-fixture',self.seed):result=other.create_order(PAIR,'limit','buy',.01,2000,{})
+        self.assertEqual(result['id'],'1');self.assertEqual(other.calls,0)
+    def test_unbound_or_changed_request_never_submits(self):
+        with self.assertRaises(WireError):self.api.create_order(PAIR,'limit','buy',.01,2000,{})
+        self.submit()
+        with self.j.operation('qf-fixture',self.seed),self.assertRaisesRegex(WireError,'frozen_request'):
+            self.api.create_order(PAIR,'limit','buy',.02,2000,{})
+        self.assertEqual(self.api.calls,1)
+    def test_foreign_return_cannot_rebind(self):
+        original=self.api.create_order
+        self.api.create_order=lambda *a,**k:original(*a,**k)
+        self.submit()
+        body=self.j.row(sqlite3.connect(self.db),'qf-fixture')['body']
+        wrong=dict(self.api.orders['qf-fixture'],clientOrderId='qf-other')
+        with self.assertRaisesRegex(WireError,'return_identity'):self.j.returned('qf-fixture',body,wrong)
+
+
+class Venue(unittest.TestCase):
+    def test_unknown_exposure_and_wrong_modes_close_new_entries(self):
+        native={'trades':[],'orders':[]};venue={'quantities':{},'open_orders':[],'modes_ok':True}
+        self.assertTrue(reconcile(native,venue)['reconciled'])
+        self.assertFalse(reconcile(native,dict(venue,quantities={PAIR:'1'}))['reconciled'])
+        self.assertFalse(reconcile(native,dict(venue,modes_ok=False))['reconciled'])
+    def test_same_numeric_order_id_on_distinct_symbols_is_not_global_identity(self):
+        pairs=[PAIR,'SOL/USDT:USDT']
+        native={'trades':[],'orders':[{'order_id':'7','ft_pair':p,'ft_is_open':True,'filled':'0'}for p in pairs]}
+        venue={'quantities':{},'open_orders':[{'orderId':7,'symbol':p.split('/')[0]+'USDT','executedQty':'0'}for p in pairs],'modes_ok':True}
+        self.assertTrue(reconcile(native,venue)['reconciled'])
+        venue['open_orders'][1]['symbol']='BTCUSDT'
+        self.assertFalse(reconcile(native,venue)['reconciled'])
+    def test_private_reader_has_only_get_allowlist_and_no_redirect_or_secret_output(self):
+        class Response:
+            status=200
+            def __enter__(self):return self
+            def __exit__(self,*args):pass
+            def read(self,n):return b'{"dualSidePosition":false}'
+        class Transport:
+            def open(self,request,timeout):
+                self.request=request;return Response()
+        transport=Transport()
+        with patch('executor.live_venue_v1.load_protected',return_value={'key':'SYNTHETIC_KEY','secret':'SYNTHETIC_SECRET'}):
+            r=BinanceReads('/never-real',opener=transport,clock=lambda:1)
+        r.read('/fapi/v1/positionSide/dual')
+        self.assertEqual(transport.request.method,'GET')
+        self.assertNotIn('SYNTHETIC_KEY',json.dumps(r.sources));self.assertNotIn('signature=',json.dumps(r.sources))
+        with self.assertRaisesRegex(ReadError,'endpoint'):r.read('/fapi/v1/order/POST')
+
+
+class OfficialOrmRecovery(unittest.TestCase):
+    setUp=Wire.setUp
+    tearDown=Wire.tearDown
+    submit=Wire.submit
+    def test_recovery_uses_real_2026_10_orm_and_never_an_order_post(self):
+        from freqtrade.persistence import init_db,Trade,Order
+        from sqlalchemy import select
+        init_db('sqlite:///'+str(self.root/'trades.live.sqlite'))
+        self.seed['trade']={'pair':PAIR,'base_currency':'ETH','stake_currency':'USDT','stake_amount':20.0,
+            'amount':0.0,'amount_requested':.01,'is_open':True,'fee_open':.0005,'fee_close':.0005,
+            'open_rate':2000.0,'open_rate_requested':2000.0,'open_date':'2026-11-06T09:00:00Z',
+            'exchange':'binance','strategy':'SyntheticOnly','enter_tag':'fixture','timeframe':60,
+            'leverage':1.0,'is_short':False,'trading_mode':'futures','funding_fees':0.0,
+            'amount_precision':3,'price_precision':2,'precision_mode':4,'precision_mode_price':4,'contract_size':1.0}
+        self.api.timeout=True;order=self.submit()
+        received=[];account=NS(returned=lambda *args,**kw:received.append((args,kw)))
+        try:
+            self.j.recover(NS(),NS(db=self.db),account)
+            trades=list(Trade.session.scalars(select(Trade)));orders=list(Trade.session.scalars(select(Order)))
+            self.assertEqual(len(trades),1);self.assertEqual(len(orders),1)
+            self.assertEqual(orders[0].order_id,order['id']);self.assertEqual(trades[0].amount,.01)
+            self.assertEqual(self.api.calls,1);self.assertEqual(len(received),1)
+            self.j.recover(NS(),NS(db=self.db),account)
+            self.assertEqual(self.api.calls,1);self.assertEqual(len(list(Trade.session.scalars(select(Order)))),1)
+        finally:Trade.session.remove()
+
+
+class LivePreparation(unittest.TestCase):
+    from test_r55_ft10_execution import Preparation as _Preparation
+    setUp=_Preparation.setUp
+    tearDown=_Preparation.tearDown
+    add=_Preparation.add
+    def make_profile(self):
+        from test_r55_ft10_execution import ROOT,profile
+        from tools.build_input_support import build
+        from producer.contract_v1 import canonical
+        support=self.root/'live-support';hashes=build(ROOT,support,live=True)
+        cfg={'schema_version':1,'environment':'LIVE','exchange':'binance','account_id':'fixture',
+            'source_commit':'a'*40,'signal_ttl_seconds':60,'daily_diagnostic':False,'legacy_run_ids':[],
+            'support_directory':str(support),'support_sha256':hashes,'execution_profile':profile(),
+            'credentials_file':'/opt/quant-fabric/09_configs/freqtrade/.env.freqtrade',
+            'credentials_identity':{k:1 for k in('dev','ino','size','mtime_ns','ctime_ns')},
+            'live_switch_file':'/opt/quant-fabric/09_configs/research_executor_v1/live_switch.json'}
+        path=self.root/'live-profile.json';path.write_bytes(canonical(cfg));path.chmod(0o600);return path
+    def test_live_prepares_separate_namespace_without_signed_package_or_history_change(self):
+        from test_freqtrade_consumer import NOW
+        from executor.freqtrade_consumer import Consumer
+        from executor.native_prepare_profile import require_runtime_adapter
+        from producer.contract_v1 import canonical
+        d=self.add('2026.10');profile=self.make_profile()
+        with self.store.connect()as c:before=c.execute('SELECT manifest,archive FROM packages WHERE digest=?',(d,)).fetchone()
+        r=self.c.prepare(d,now=NOW,native_profile=profile,execution_mode='LIVE');require_runtime_adapter(r)
+        self.assertTrue(r['run_id'].startswith('live-'));self.assertEqual(r['leverage_max'],1)
+        config=json.loads((self.c.directory/d/'input/config.json').read_bytes())
+        self.assertIs(config['dry_run'],False);self.assertNotIn('dry_run_wallet',config)
+        self.assertEqual((config['stake_amount'],config['available_capital'],config['max_open_trades']),(20,500,1))
+        self.assertEqual(config['exchange']['key'],'');self.assertEqual(config['exchange']['secret'],'')
+        with self.store.connect()as c:self.assertEqual(c.execute('SELECT manifest,archive FROM packages WHERE digest=?',(d,)).fetchone(),before)
+        again=self.c.prepare(d,now=NOW,execution_mode='LIVE');self.assertTrue(again['resumed'])
+        with self.assertRaisesRegex(Exception,'namespace_conflict'):self.c.prepare(d,now=NOW)
+
+
+class RealFillFeedback(unittest.TestCase):
+    def test_round_costs_use_original_exchange_fills_not_config_estimates(self):
+        from test_r55_feedback_delivery import native_execution
+        from executor.feedback_v1 import rounds,round_execution,native_bytes
+        from producer.contract_v1 import sha256,canonical
+        record,snapshot,control=native_execution(owner='research-01',rid='live-'+'3'*32)
+        record.update(mode='LIVE',account_gate_scope={'environment':'LIVE','live_enabled':True})
+        for index,o in enumerate(snapshot['orders']):o['order_id']=str(index+1)
+        start=int(datetime(2026,10,31,22,tzinfo=timezone.utc).timestamp()*1000);end=start+3600000
+        def fill(price,timestamp,fee,profit):return {'qty':'1','price':str(price),'time':timestamp,'commission':fee,'commissionAsset':'USDT','realizedPnl':profit}
+        control['live_venue']={'rounds':{'1':{'complete':True,'orders':{
+            '1':{'fills':[fill(100,start,'.01','0')]},'2':{'fills':[fill(102,end,'.02','2')]}},'funding':{'amount':'-.005','complete':True}}}}
+        tables={k:snapshot[k]for k in('trades','orders')};snapshot['snapshot_sha256']=control['snapshot_sha256']=sha256(native_bytes(tables))
+        _,events=rounds(record,snapshot,control);raw=native_bytes({'record':record,'snapshot':snapshot,'control':control})
+        payload={'event':events[0],'source_ref':{'bytes':len(raw),'sha256':sha256(raw)},
+                 'original_record_sha256':sha256(canonical(record)),'control_sha256':sha256(native_bytes(control))}
+        result=round_execution(payload,raw)
+        self.assertEqual(result['net_profit'],'1.965');self.assertEqual(result['funding_fees'],'-0.005')
+        self.assertEqual(result['holding_seconds'],'3600');self.assertEqual(result['fills'][1]['price'],'102')
+        self.assertEqual(result['fees']['open'],{'amount':'0.01','currency':'USDT'})
+        self.assertEqual(result['kind'],'NATIVE_LIVE_ROUND_EXECUTION_V1')
+        import consume_feedback as F
+        payload['round_execution']=result
+        self.assertIsNone(F.current_result_error(events[0]))
+        self.assertEqual(F._round_execution(payload)['net_profit'],'1.965')
+
+
+class OwnerTransition(unittest.TestCase):
+    def test_live_selection_uses_original_sqlite_lock(self):
+        from executor.live_selection_v1 import selection_lock
+        with tempfile.TemporaryDirectory()as temp:
+            root=Path(temp);path=root/'14_ledgers/research_consumer_v1/consumer.sqlite3';path.parent.mkdir(parents=True)
+            with sqlite3.connect(path)as c:c.execute('CREATE TABLE runs(id INTEGER)')
+            path.chmod(0o600)
+            with selection_lock(root),sqlite3.connect(path,timeout=.01,isolation_level=None)as contender:
+                with self.assertRaises(sqlite3.OperationalError):contender.execute('BEGIN IMMEDIATE')
+            with sqlite3.connect(path,timeout=.01,isolation_level=None)as contender:
+                contender.execute('BEGIN IMMEDIATE');contender.rollback()
+
+    def test_owner_off_cannot_be_overridden_by_a_stale_entry_gate(self):
+        from executor.freqtrade_bootstrap import EntryGuard
+        with tempfile.TemporaryDirectory()as temp:
+            root=Path(temp);state=root/'state';control=root/'control';state.mkdir();control.mkdir()
+            binding=copy.deepcopy(BIND);binding['account_gate_scope']['source_commit']='a'*40;binding['package_sha256']='b'*64
+            guard=EntryGuard(binding,control/'entry_gate.json',state)
+            atomic(control/'owner_live_switch.json',{'schema_version':1,'enabled':False,'run_id':binding['run_id'],
+                'package_sha256':binding['package_sha256'],'source_commit':'a'*40})
+            with patch.object(guard,'allow',return_value=(True,'STALE_PARENT_GATE'))as allow:
+                self.assertEqual(guard.validate_order({'reduceOnly':False}),(False,'owner_live_switch_OFF'));allow.assert_not_called()
+            with patch.object(guard,'validate_exit_order',return_value=(True,'REDUCING_ORDER')):
+                self.assertEqual(guard.validate_order({'reduceOnly':True}),(True,'REDUCING_ORDER'))
+
+    def test_rank_uses_doubled_cost_then_folds_without_economic_qualification(self):
+        from executor.native_test_rotation import rank_evidence
+        def evidence(doubled,profits):return{'double_cost':{'Absolute profit':doubled},
+            'walk_forward':[{'metrics':{'Absolute profit':p}}for p in profits]}
+        self.assertGreater(rank_evidence(evidence('1 USDT',[-1]*5)),rank_evidence(evidence('-1 USDT',[1]*5)))
+        self.assertGreater(rank_evidence(evidence(-1,[1,1,-1])),rank_evidence(evidence(-1,[1,-1,-1])))
+        self.assertEqual(rank_evidence(evidence('NaN',[]))[:2],(False,0))
+
+    def test_offline_owner_on_handoff_and_off_never_call_an_order_api(self):
+        from dataclasses import asdict
+        import shutil
+        from test_native_supervisor import limits
+        from test_r55_ft10_execution import profile
+        from producer.contract_v1 import sha256
+        source=Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory()as temp:
+            root=Path(temp);cfg=root/'09_configs/research_executor_v1';cfg.mkdir(parents=True)
+            release=root/'06_services/research-executor-v1/releases/fixture';release.mkdir(parents=True)
+            for name in ('executor','producer'):
+                shutil.copytree(source/name,release/name)
+            # producer/contract_v1.py is a regular module in this fixed release.
+            if not(release/'producer/contract_v1.py').is_file():
+                shutil.copyfile(source/'core/producer/contract_v1.py',release/'producer/contract_v1.py')
+            commit='a'*40
+            manifest={'source_commit':commit,'files':{'executor/live_ctl.py':sha256((release/'executor/live_ctl.py').read_bytes())}}
+            atomic(release/'SOURCE_MANIFEST.json',manifest)
+            d={'schema_version':1,'source_commit':commit,'release_root':str(release),'credentials_file':'/NEVER_REAL',
+               'credentials_identity':{k:1 for k in('dev','ino','size','mtime_ns','ctime_ns')},'limits':asdict(limits())}
+            atomic(cfg/'live_deployment.json',d)
+            old={'mode':'DRYRUN','run_id':'dry-'+'1'*32,'package_sha256':'1'*64,'execution_profile':profile()}
+            record={'mode':'LIVE','run_id':'live-'+'2'*32,'package_sha256':'2'*64,
+                    'account_gate_scope':{'source_commit':commit}}
+            atomic(cfg/'native_runtime.json',{'selected_package_sha256':old['package_sha256']})
+            oldbase=root/'14_ledgers/research_consumer_v1'/old['package_sha256']
+            (oldbase/'control').mkdir(parents=True);atomic(oldbase/'control/entry_gate.json',{'new_entries_allowed':True})
+            livebase=root/'14_ledgers/research_live_consumer_v1'/record['package_sha256']
+            (livebase/'control').mkdir(parents=True)
+            class C:
+                def __init__(self,intake,directory):self.intake=intake;self.directory=Path(directory)
+                def prepare(self,*a,**k):return old
+                def _authoritative(self,r):return r
+            class N:
+                def __init__(self,*args):pass
+                def plan(self,*args):return{'plan_sha256':'b'*64}
+            class Reads:
+                def __init__(self,*a,**k):pass
+                def snapshot(self):return{'modes_ok':True,'positions':[],'open_orders':[],'observed_at':NOW.isoformat()}
+                def permissions(self):return{'withdrawals_disabled':True,'ip_restricted':True,'futures_enabled':True,'reading_enabled':True}
+            calls=[];c=Controller(root,clock=lambda:NOW,run=lambda argv:calls.append(argv),reader_factory=Reads,systemd_directory=root/'units')
+            c.intake_ready=lambda commit:None
+            c.units.mkdir()
+            with patch('executor.live_ctl.read_fixed',side_effect=lambda p,owner,*a:json.loads(Path(p).read_bytes())),\
+                 patch('executor.freqtrade_consumer.Consumer',C),patch('executor.intake_v1.Intake',lambda p:NS()),\
+                 patch('executor.freqtrade_supervisor.collect_native',return_value={'trades':[],'orders':[]}),\
+                 patch('executor.freqtrade_native_supervisor.NativeSupervisor',N),\
+                 patch('executor.native_test_rotation._prepare_state'),\
+                 patch('executor.native_test_rotation._candidate',return_value={**record,'new_entries_allowed':True}),\
+                 patch('executor.live_selection_v1.selection_lock',return_value=__import__('contextlib').nullcontext()),\
+                 patch('executor.native_recovery_v1._quiet'):
+                result=c.on()
+                self.assertTrue(result['requested_enabled']);self.assertFalse(result['actual_loaded_live'])
+                self.assertEqual(calls[-1],['/usr/bin/systemctl','start','qf-native-supervisor.service'])
+                worker=livebase/'control/owner_live_switch.json'
+                self.assertTrue(json.loads(worker.read_bytes())['enabled'])
+                count=len(calls);self.assertFalse(c.off()['requested_enabled'])
+                self.assertFalse(json.loads(worker.read_bytes())['enabled']);self.assertEqual(len(calls),count)
+
+
+class SwitchAndCashRisk(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name)
+        (self.root/'09_configs/research_executor_v1').mkdir(parents=True)
+        self.db=self.root/'consumer.sqlite3'
+        with sqlite3.connect(self.db)as c:c.executescript('CREATE TABLE runs(digest TEXT,record TEXT);CREATE TABLE order_events(body TEXT);')
+        self.db.chmod(0o600);self.now=NOW
+    def tearDown(self):self.tmp.cleanup()
+    def gate(self):return AccountGate(self.db,environment='LIVE',exchange='binance',account_id='fixture',policy=POLICY,clock=lambda:self.now)
+    def observation(self,equity):return{'environment':'LIVE','exchange':'binance','account_id':'fixture',
+        'source_kind':'OWNER_ACCOUNT_ALL_WRITERS','source_sha256':'a'*64,'observed_at':self.now.isoformat().replace('+00:00','Z'),
+        'equity':str(equity),'position_margin':'0','pair_notionals':{},'unknown_orders':0,'reconciled':True,'execution_version':'b'*40}
+    def test_cash_basis_and_halts_persist_in_original_scope(self):
+        gate=self.gate();state=gate.observe_account(self.observation(100))
+        self.assertEqual(state['peak_equity'],'100')  # Never paper capital 500.
+        gate.set_live_enabled(True);self.now+=timedelta(seconds=1)
+        self.assertTrue(gate.observe_account(self.observation(94))['day_halt'])
+        self.now+=timedelta(seconds=1)
+        state=self.gate().observe_account(self.observation(99));self.assertTrue(state['day_halt'])
+        self.now+=timedelta(days=1)
+        state=self.gate().observe_account(self.observation(79));self.assertTrue(state['drawdown_halt'])
+        self.now+=timedelta(days=1)
+        self.assertTrue(self.gate().observe_account(self.observation(100))['drawdown_halt'])
+    def test_default_off_and_off_preserves_managed_positions_and_ledger(self):
+        c=Controller(self.root,clock=lambda:NOW,run=lambda argv:self.fail('off must not stop service'))
+        with patch('executor.live_ctl.read_fixed',side_effect=lambda p,owner,*args:json.loads(Path(p).read_bytes())),patch('executor.live_selection_v1.read_fixed',side_effect=lambda p,owner:json.loads(Path(p).read_bytes())):
+            self.assertEqual(environment(self.root),'TEST');self.assertFalse(c.status()['requested_enabled'])
+            atomic(c.switch,{'schema_version':1,'enabled':True,'manage_existing':True,'phase':'ON','source_commit':'b'*40})
+            self.assertEqual(environment(self.root),'LIVE')
+            before=self.db.read_bytes();value=c.off()
+            self.assertFalse(value['requested_enabled']);self.assertTrue(value['manage_existing'])
+            self.assertEqual(environment(self.root),'LIVE');self.assertEqual(self.db.read_bytes(),before)
+    def test_publication_window_boundaries(self):
+        for hour,minute,blocked in((6,29,False),(6,30,True),(7,29,True),(7,30,False)):
+            self.assertEqual(frozen_window(datetime(2026,11,6,hour,minute,tzinfo=timezone(timedelta(hours=9)))),blocked)
+
+
+if __name__=='__main__':unittest.main()

@@ -36,7 +36,7 @@ class PrepareBridge(unittest.TestCase):
     def prepare(self):return self.consumer.prepare(self.digest,now=prior.NOW,native_profile=self.profile)
     def test_fixed_real_support_and_config_bound_to_original_SQLite(self):
         r=self.prepare();inp=self.consumer.directory/self.digest/'input'
-        self.assertEqual(len(r['native_prepared_files']),9);self.assertEqual(len(r['daily_support_sha256']),7)
+        self.assertEqual(len(r['native_prepared_files']),10);self.assertEqual(len(r['daily_support_sha256']),8)
         self.assertIn('executor/account_native_client.py',r['daily_support_sha256']);self.assertNotIn('executor/account_native_root.py',r['daily_support_sha256'])
         cfg=json.loads((inp/'daily_config.json').read_bytes());validate_config(cfg)
         self.assertFalse(cfg['default_enabled']);self.assertEqual(cfg['native_run_id'],r['run_id'])
@@ -71,7 +71,7 @@ class PrepareBridge(unittest.TestCase):
         self.assertEqual(r['account_execution_role'],'ORIGINAL_STRATEGY')
         self.assertEqual(r['account_gate_scope']['entry_mode'],'STRATEGY')
         self.assertNotIn('daily_config_sha256',r);self.assertNotIn('daily_execution_role',r)
-        self.assertEqual(len(r['native_prepared_files']),8);require_runtime_adapter(r)
+        self.assertEqual(len(r['native_prepared_files']),9);require_runtime_adapter(r)
         self.assertIn('qf_daily_support/executor/account_native_ordinary.py',r['native_prepared_files'])
         inp=self.consumer.directory/self.digest/'input'
         self.assertFalse((inp/'daily_config.json').exists());self.consumer._authoritative(r)

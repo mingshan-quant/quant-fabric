@@ -160,8 +160,8 @@ class Controller:
             raise Blocked("unknown_execution_path")
         self.execution_path = execution_path
         native = execution_path == "FREQTRADE_NATIVE"
-        if native and (config["mode"] != "TEST" or not self.db.is_file()):
-            raise Blocked("existing_TEST_native_control_ledger_required")
+        if native and not self.db.is_file():
+            raise Blocked("existing_native_control_ledger_required")
         expected = "entry_attempts.sqlite3" if native else "paper.sqlite3" if config["mode"] == "TEST" else "live.sqlite3"
         if self.db.name != expected:
             raise Blocked("mode_specific_ledger_name_required")

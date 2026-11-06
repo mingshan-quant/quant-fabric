@@ -58,9 +58,9 @@ def retained_scope(record, raw):
 def ordinary_slot(consumer, record, connection):
     """Caller holds the original single_bot flock; no account state is reset."""
     from executor.native_prepare_profile import check_execution_binding
+    from executor.execution_environment import environment
     need(ordinary_test_record(record) and check_execution_binding(record) == '2026.10'
-         and record['mode'] == 'DRYRUN'
-         and record['account_gate_scope']['environment'] == 'TEST', 'account_ordinary_TEST_required')
+         and record['account_gate_scope']['environment'] == environment(record), 'account_ordinary_environment_required')
     scope = encoded([record['account_gate_scope'][k]
                      for k in ('environment', 'exchange', 'account_id')])
     rows = connection.execute('SELECT run_id,status,record FROM runs ORDER BY run_id')
@@ -94,6 +94,8 @@ def account_state_packages(consumer, record):
 
 
 class NativeAccountRoot:
+    def scoped_order_id(self,oid,pair):
+        return pair.split('/')[0]+'USDT:'+str(oid) if self.record['mode']=='LIVE' else str(oid)
     def __init__(self,consumer,record,*,worker_uid=65532,clock=None):
         self.consumer,self.record=consumer,record;self.cfg=record['account_gate_scope']
         self.uid=worker_uid;self.clock=clock or (lambda:datetime.now(timezone.utc))
@@ -344,21 +346,22 @@ class NativeAccountRoot:
                         source_sha256=digest({'kind':('TEST_MODEL_TERMINAL_NO_POSTING' if proof['schema_version']==2 else 'CANCELED_ZERO_FILL_RECONCILIATION'),
                             'cancel_proof':proof,'scope_snapshots':scope_source,'local':local,'native':native}),
                         scope=self.gate.scope,intent_id=body['intent_id'],client_order_id=client,
-                        order_id=proof['order_id'],run_id=body['run_id'],package_sha256=body['package_sha256'],
+                        order_id=self.scoped_order_id(proof['order_id'],body['pair']),run_id=body['run_id'],package_sha256=body['package_sha256'],
                         observed_at=stamp(self.clock()),terminal=True,position_flat=True,pending_orders=0,reconciled=True))
                 elif local['phase'] in ('UNKNOWN','CREATE_ATTEMPTED','ORDER_RETURNED'):
                     self.gate.unknown(body['intent_id'])
                 continue
             t=trades[0];orders=[o for o in snap['orders'] if o['ft_trade_id']==t['id']]
-            entries=[o for o in orders if o['ft_order_side']=='buy']
-            need(t['pair']==body['pair'] and t['strategy']==body['strategy_id'] and not t['is_short']
+            entry_side='sell' if self.record['mode']=='LIVE' and t['is_short'] else 'buy'
+            entries=[o for o in orders if o['ft_order_side']==entry_side]
+            need(t['pair']==body['pair'] and t['strategy']==body['strategy_id'] and (self.record['mode']=='LIVE' or not t['is_short'])
                  and len(entries)==1,'account_original_trade_order_identity')
             oid=str(entries[0]['order_id'])
             need(local['order_id'] in (None,oid) and (native is None or native[1] in (None,oid)), 'account_original_UUID_conflict')
-            self.gate.order_returned(body['intent_id'],oid)
+            self.gate.order_returned(body['intent_id'],self.scoped_order_id(oid,body['pair']))
             if not t['is_open'] and not any(o['ft_is_open'] for o in orders):
                 self.gate.settle(body['intent_id'],dict(source='ORIGINAL_NATIVE_ORDER_RECONCILIATION',source_sha256=source,
-                    scope=self.gate.scope,intent_id=body['intent_id'],client_order_id=client,order_id=oid,
+                    scope=self.gate.scope,intent_id=body['intent_id'],client_order_id=client,order_id=self.scoped_order_id(oid,body['pair']),
                     run_id=body['run_id'],package_sha256=body['package_sha256'],observed_at=stamp(self.clock()),
                     terminal=True,position_flat=True,pending_orders=0,reconciled=True))
     def _incident_request(self,body,control,quote_source,collector):
