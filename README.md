@@ -1,6 +1,6 @@
 # quant-fabric
 
-以可追溯研究和模拟闭环检验策略；真钱OFF，工程产量不代表收益或自治。
+目标是用简单、可控、持续改进的系统，提高经验证的真实成本后盈利能力。Owner已于11/06授权USD-M实盘；Hub的Freqtrade按冻结规则执行，AI负责工程。开关、成交、盈利、改进和自治分别取证，定义见根SOP。
 从[AGENTS](AGENTS.md)续接，长期规则只读根[SOP](SOP.md)，职责与审查见[ROLES](ROLES_SCOREBOARD.md)。
 
 <!-- pipeline-diagram:start -->
