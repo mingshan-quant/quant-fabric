@@ -142,6 +142,13 @@ class Wire(unittest.TestCase):
 
 
 class ActualVendorContract(unittest.TestCase):
+    def test_real_nanosecond_identity_is_exact_and_contract_serializable(self):
+        from executor.live_credentials_v1 import identity
+        from producer.contract_v1 import canonical
+        value=identity(NS(st_dev=64771,st_ino=100000,st_size=463,
+            st_mtime_ns=1793955600123456789,st_ctime_ns=1793955600987654321))
+        self.assertEqual(value['mtime_ns'],'1793955600123456789')
+        self.assertEqual(json.loads(canonical(value)),value)
     def test_installed_ccxt_honors_frozen_timestamp_and_queries_client_id(self):
         from ccxt import binance
         from urllib.parse import parse_qs,urlsplit
@@ -233,7 +240,7 @@ class LivePreparation(unittest.TestCase):
             'source_commit':'a'*40,'signal_ttl_seconds':60,'daily_diagnostic':False,'legacy_run_ids':[],
             'support_directory':str(support),'support_sha256':hashes,'execution_profile':profile(),
             'credentials_file':'/opt/quant-fabric/09_configs/freqtrade/.env.freqtrade',
-            'credentials_identity':{k:1 for k in('dev','ino','size','mtime_ns','ctime_ns')},
+            'credentials_identity':{'dev':1,'ino':1,'size':1,'mtime_ns':'1793955600123456789','ctime_ns':'1793955600987654321'},
             'live_switch_file':'/opt/quant-fabric/09_configs/research_executor_v1/live_switch.json'}
         path=self.root/'live-profile.json';path.write_bytes(canonical(cfg));path.chmod(0o600);return path
     def test_live_prepares_separate_namespace_without_signed_package_or_history_change(self):
