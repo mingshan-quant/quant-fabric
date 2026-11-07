@@ -101,7 +101,7 @@ def local_installation_plan(repo,commit,tag):
  _need(result['schema_version']==3,'local_current_core_required')
  for name in LOCAL_EXTRAS:
   raw=subprocess.check_output(['git','-C',str(repo),'--no-replace-objects','show',commit+':'+name],timeout=10)
-  _need(0<len(raw)<=100000,'local_optional_source_bound')
+  _need(0<len(raw)<=262144,'local_optional_source_bound')
   result['files'][name]={'git_path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
  for row in result['files'].values():
   tree=subprocess.check_output(['git','-C',str(repo),'--no-replace-objects','ls-tree',commit,'--',row['git_path']],timeout=10).decode().split()
