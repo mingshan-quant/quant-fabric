@@ -57,6 +57,7 @@ class CurrentReportBuild(unittest.TestCase):
         expected = raw.replace(b'witnessed(read_research_supply,', b'witnessed(_current_research_supply,')
         expected = expected.replace(b'return result\n', b'return _current_source_scopes(result)\n')
         self.assertEqual(B.compose_source_scopes(raw), expected)
+        self.assertEqual(B.compose_source_scopes(expected), expected)
         for bad in (raw.replace(b'def collect_snapshot(', b'def no_collector('),
                     raw.replace(b'return result\n', b'return dict(result)\n'),
                     raw.replace(b'witnessed(read_research_supply,', b'witnessed(other_supply,')):
@@ -77,6 +78,20 @@ class CurrentReportBuild(unittest.TestCase):
         manifest['git_inputs']['result_reader']={'path':'executor/reporting_intake_v1.py','pin':B.pin(new)}
         with self.assertRaisesRegex(ValueError,'RESULT_READER_PIN'):
             B.build(captured,ADDON,shim,manifest,result_reader=new+b'\n')
+
+    def test_opted_in_budget_replacement_retains_outer_reader_and_accounting(self):
+        old=(b"def _ri_readonly(path, **kw):\n    def stop():\n        return 2000\n"
+             b"    return 'installed connection settings'\n"
+             b"def _ri_research_result_receipts(c, **kw):\n    def pages():\n        return 'old'\n"
+             b"    return 'installed per-identity accounting'\n")
+        reader=old.replace(b'return 2000',b'return 8000').replace(b"return 'old'",b"return 'new'")
+        reader=reader.replace(b'installed connection settings',b'unrelated settings must not copy')
+        reader=reader.replace(b'installed per-identity accounting',b'unrelated accounting must not copy')
+        expected=old.replace(b'return 2000',b'return 8000').replace(b"return 'old'",b"return 'new'")
+        self.assertEqual(B.compose_result_reader(old,reader,instruction_budget=True),expected)
+        self.assertEqual(B.compose_result_reader(old,reader),old.replace(b"return 'old'",b"return 'new'"))
+        with self.assertRaisesRegex(ValueError,'EXACT_READ_BUDGET'):
+            B.compose_result_reader(old,reader.replace(b'def _ri_readonly(',b'def other('),instruction_budget=True)
 
     def test_current_view_replacement_preserves_unowned_prefix_and_suffix(self):
         marker=b'# New collections only. Frozen reports lacking this marker keep their old renderer.'

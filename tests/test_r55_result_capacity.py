@@ -275,6 +275,22 @@ class ExplicitReportScope(unittest.TestCase):
   # A corrupt last page cannot hide behind a successful prefix or an early cursor.
   self.c.execute("UPDATE research_results_v1 SET result=? WHERE producer='research-01' AND digest=(SELECT max(digest) FROM research_results_v1 WHERE producer='research-01')",(b'{}',));self.c.commit()
   self.assertEqual(bounded()['status'],'UNKNOWN')
+ def test_active_capacity_pressure_boundary_keeps_complete_reader(self):
+  policy=dict(REPORT_POLICY,results=16384,transports=32768,logical_bytes=64000000,
+   full_retained_bytes=192000000,physical_bytes=640000000,write_reserve_bytes=4000000)
+  total=policy['results']*80//100
+  self.c.execute('INSERT INTO producers VALUES(?)',('research-01',))
+  for i in range(3379):self.add('local-01-qfthin',i)
+  for i in range(total-3379):self.add('research-01',i)
+  self.c.commit()
+  expected=self.read(policy)
+  self.assertEqual(expected['status'],'READ')
+  c=M._ri_readonly(self.path,result_capacity=policy)
+  try:actual=M._ri_research_result_receipts(c,start=self.start,end=self.end,
+   observed=self.observed,result_capacity=policy)
+  finally:c.close()
+  self.assertEqual(actual,expected)
+  self.assertEqual(actual['accepted_total_as_of_observed'],total)
  def test_generated_snapshot_runs_expanded_policy_and_scope_without_new_global(self):
   import importlib.util,types
   from unittest.mock import patch
