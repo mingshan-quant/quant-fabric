@@ -580,6 +580,9 @@ def publish(root, plan, receipt):
                 S.sync_directory(stage_path(root, plan).parent)
                 S.sync_directory(destination.parent)
             return _adopt(root, plan, intent["version"])
+    # Committed versions remain readable above; a new native input needs its raw snapshot.
+    if native and type(receipt.get("closed_snapshot")) is not dict:
+        raise ValueError("native_download_snapshot_required")
     stage = stage_path(root, plan)
     if managed_bytes(root) > DOWNLOAD_LIMIT:
         raise ValueError("download_new_data_limit")
@@ -911,7 +914,7 @@ def child(root, plan, python):
                     break
             if code == 0 and not receipt["resource_stop"]:
                 receipt["closed_snapshot"] = freeze_closed_snapshot(root,plan)
-    except Exception as exc:
+    except BaseException as exc:
         # Preserve classification, never exception text/argv/URLs or reflected output.
         allowed = {"input_seed_internal_gap","input_file_bound","input_rows","input_candle_schema",
                    "input_nonfinite","input_missing_duplicate_or_unordered_candle","download_new_data_limit"}
@@ -920,6 +923,7 @@ def child(root, plan, python):
                   "download_file_not_found" if isinstance(exc,FileNotFoundError) else "download_wrapper_error")
         receipt["failure_reason"] = reason
         code = 1
+        settled = False
         settled = _settle_download(proc,target,psutil)
     finally:
         for stream in native_logs:
@@ -1003,7 +1007,8 @@ def advance(root, python, *, at=None, run=None):
                 allowed = {"input_file_bound", "input_rows", "input_candle_schema", "input_nonfinite",
                     "input_unclosed_or_outside_declared_range", "input_missing_duplicate_or_unordered_candle",
                     "download_new_data_limit", "download_source_changed", "input_publish_conflict",
-                    "input_data_changed", "input_config_or_rules_changed", "input_manifest_identity"}
+                    "input_data_changed", "input_config_or_rules_changed", "input_manifest_identity",
+                    "native_download_snapshot_required"}
                 reason = str(exc) if type(exc) is ValueError and str(exc) in allowed else "input_validation_failed"
                 missing = Path(exc.filename).name if isinstance(exc, FileNotFoundError) and exc.filename else None
                 result = {"state": "DOWNLOAD_FAILED", "plan_id": plan["plan_id"], "execution_id": plan["execution_id"],

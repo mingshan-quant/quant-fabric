@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import sys
 import threading
+import subprocess
+import time
 import unittest
 from unittest.mock import patch, Mock
 from types import SimpleNamespace
@@ -279,6 +281,134 @@ class NativeQueue(NativeFixture):
         self.assertEqual(S.load(self.root/'state/native_transport_io.json')['state'],'UNKNOWN_RETAIN_ORIGINALS')
         self.assertEqual(raw.read_bytes(),before)
         signer.sign.assert_not_called();self.assert_originals()
+
+
+
+
+class CutDownload(BaseException):
+    pass
+
+
+class NativeInputInterruptions(NativeFixture):
+    def test_interrupt_settles_only_the_owned_inert_child(self):
+        import psutil
+        plan = I.make_native_plan(self.root, self.at)
+        real_spawn, real_sleep = subprocess.Popen, time.sleep
+        children, fired = [], []
+        def spawn(*args, **kwargs):
+            child = real_spawn(*args, **kwargs); children.append(child); return child
+        def interrupt_once(seconds):
+            if not fired:
+                fired.append(True); raise KeyboardInterrupt('INERT_PRIVATE_INTERRUPT')
+            return real_sleep(seconds)
+        try:
+            with patch.object(I.subprocess, 'run', return_value=SimpleNamespace(stdout='2026.10', returncode=0)), \
+                 patch.object(I, 'seed_stage', return_value={'phases':['append'], 'files':{}}), \
+                 patch.object(I, 'command', return_value=[sys.executable, '-c', 'import time; time.sleep(20)']), \
+                 patch.object(I.subprocess, 'Popen', side_effect=spawn), \
+                 patch.object(I.time, 'sleep', side_effect=interrupt_once), \
+                 patch.object(psutil, 'virtual_memory', return_value=SimpleNamespace(available=8, total=10)), \
+                 patch.object(psutil, 'disk_usage', return_value=SimpleNamespace(free=100*1024**3, total=200*1024**3)):
+                error = None
+                try: I.child(self.root, plan, sys.executable)
+                except BaseException as exc: error = type(exc).__name__
+            receipt = S.load(self.root/'state/input_download'/(plan['execution_id']+'.receipt.json'))
+            observation = {'status':receipt['status'], 'exit_code':receipt['exit_code'],
+                'download_exit_code':receipt.get('download_exit_code'), 'caught':error,
+                'owned_child_alive':[p.poll() is None for p in children],
+                'closed_snapshot_present':'closed_snapshot' in receipt}
+            print('F4_OWNED_CHILD '+json.dumps(observation), flush=True)
+            self.assertEqual(len(children), 1)
+            self.assertNotEqual((receipt['status'], receipt['exit_code']), ('EXITED', 0))
+            self.assertEqual((receipt['status'], receipt['exit_code']), ('EXITED', 1))
+            self.assertTrue(all(p.poll() is not None for p in children))
+            self.assertNotIn('INERT_PRIVATE', json.dumps(receipt))
+            self.assert_originals()
+        finally:
+            for child in children:
+                if child.poll() is None:
+                    child.terminate(); child.wait(timeout=3)
+
+    def fake_child(self):
+        return SimpleNamespace(pid=999999, poll=lambda:None)
+
+    def interruption_patches(self, child, settle):
+        fake = SimpleNamespace(Process=lambda pid=None:SimpleNamespace(
+            pid=pid or os.getpid(), create_time=lambda:1.0), NoSuchProcess=ProcessLookupError,
+            virtual_memory=lambda:(_ for _ in ()).throw(CutDownload('INERT_PRIVATE')))
+        return [patch.dict(sys.modules, {'psutil':fake}),
+            patch.object(I.subprocess, 'run', return_value=SimpleNamespace(stdout='2026.10', returncode=0)),
+            patch.object(I, 'seed_stage', return_value={'phases':['append'], 'files':{}}),
+            patch.object(I.subprocess, 'Popen', return_value=child),
+            patch.object(I, '_settle_download', **settle)]
+
+    def test_unknown_child_after_baseexception_stays_reconcile(self):
+        from contextlib import ExitStack
+        plan = I.make_native_plan(self.root, self.at)
+        with ExitStack() as stack:
+            for item in self.interruption_patches(self.fake_child(), {'return_value':False}): stack.enter_context(item)
+            self.assertEqual(I.child(self.root, plan, sys.executable), 1)
+        receipt = S.load(self.root/'state/input_download'/(plan['execution_id']+'.receipt.json'))
+        self.assertEqual(receipt['status'], 'RECONCILE_REQUIRED')
+        self.assertIsNone(receipt['exit_code'])
+        self.assertNotIn('INERT_PRIVATE', json.dumps(receipt)); self.assert_originals()
+
+    def test_second_interruption_during_settlement_stays_unknown(self):
+        from contextlib import ExitStack
+        plan = I.make_native_plan(self.root, self.at)
+        with ExitStack() as stack:
+            for item in self.interruption_patches(self.fake_child(), {'side_effect':KeyboardInterrupt()}): stack.enter_context(item)
+            with self.assertRaises(KeyboardInterrupt): I.child(self.root, plan, sys.executable)
+        receipt = S.load(self.root/'state/input_download'/(plan['execution_id']+'.receipt.json'))
+        self.assertEqual(receipt['status'], 'RECONCILE_REQUIRED'); self.assertIsNone(receipt['exit_code'])
+        self.assert_originals()
+
+    def test_interrupted_snapshot_after_exit_is_not_success(self):
+        plan = I.make_native_plan(self.root, self.at)
+        child = SimpleNamespace(pid=999999, poll=lambda:0, wait=lambda:0)
+        fake = SimpleNamespace(Process=lambda pid=None:SimpleNamespace(
+            pid=pid or os.getpid(), create_time=lambda:1.0), NoSuchProcess=ProcessLookupError)
+        with patch.dict(sys.modules, {'psutil':fake}), \
+             patch.object(I.subprocess, 'run', return_value=SimpleNamespace(stdout='2026.10', returncode=0)), \
+             patch.object(I, 'seed_stage', return_value={'phases':['append'], 'files':{}}), \
+             patch.object(I.subprocess, 'Popen', return_value=child), \
+             patch.object(I, 'freeze_closed_snapshot', side_effect=SystemExit('INERT_PRIVATE')):
+            self.assertEqual(I.child(self.root, plan, sys.executable), 1)
+        receipt = S.load(self.root/'state/input_download'/(plan['execution_id']+'.receipt.json'))
+        self.assertEqual((receipt['status'], receipt['exit_code']), ('EXITED', 1))
+        self.assertNotIn('closed_snapshot', receipt); self.assertNotIn('INERT_PRIVATE', json.dumps(receipt))
+        self.assert_originals()
+
+    def test_new_native_publication_requires_closed_snapshot(self):
+        plan, receipt, _ = self.stage(extra=False)
+        before = S.state_locked(self.root)['input_version_current']
+        result, error = None, None
+        try: result = I.publish(self.root, plan, receipt)
+        except ValueError as exc: error = str(exc)
+        print('F4_NO_SNAPSHOT '+json.dumps({'published':result is not None, 'error':error,
+            'cursor_changed':S.state_locked(self.root)['input_version_current'] != before}), flush=True)
+        self.assertEqual(error, 'native_download_snapshot_required')
+        self.assertEqual(S.state_locked(self.root)['input_version_current'], before)
+        self.assert_originals()
+
+    def test_valid_native_publish_and_committed_retry_preserve_original(self):
+        plan, receipt, _ = self.stage()
+        receipt['closed_snapshot'] = I.freeze_closed_snapshot(self.root, plan)
+        version = I.publish(self.root, plan, receipt)
+        context = I.resolve(self.root, {'input_version':version})
+        manifest = context['config_path'].parent/'MANIFEST.json'; before = manifest.read_bytes()
+        old_retry = dict(receipt); old_retry.pop('closed_snapshot')
+        self.assertEqual(I.publish(self.root, plan, old_retry), version)
+        self.assertEqual(manifest.read_bytes(), before); self.assert_originals()
+
+    def test_pre_snapshot_committed_input_stays_readable(self):
+        base = self.fixture.base
+        before = {p.name:p.read_bytes() for p in base.iterdir() if p.is_file()}
+        self.assertNotIn('download_receipt', S.load(base/'MANIFEST.json'))
+        context = I.resolve(self.root, {'input_version':self.fixture.version})
+        self.assertEqual(context['input_version'], self.fixture.version)
+        self.assertEqual({p.name:p.read_bytes() for p in base.iterdir() if p.is_file()}, before)
+        self.assert_originals()
 
 
 if __name__=='__main__':unittest.main(verbosity=2)
