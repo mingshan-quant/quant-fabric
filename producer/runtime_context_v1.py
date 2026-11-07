@@ -1110,10 +1110,19 @@ def preregister_fresh(root,input_version):
         from consume_feedback import native_followup_requests, followup_allowed, feedback_members
         try:
             used=_native_parent_keys(state['supply']['jobs'],previous)
-            requests=[r for r in native_followup_requests(root)if r['feedback_key']not in used and followup_allowed(root,r)]
+            requests=[];errors=[]
+            for request in native_followup_requests(root,errors=errors):
+                if request['feedback_key']in used:continue
+                try:
+                    if followup_allowed(root,request):requests.append(request)
+                except (ValueError,KeyError,TypeError,AttributeError)as exc:
+                    errors.append({'feedback_key':request['feedback_key'],'reason':str(exc)[:256]})
         except (ValueError,OSError)as exc:
             requests=[];book['feedback_followup_wait']={'reason':str(exc)[:256],'independent_supply_continues':True}
-        else:book.pop('feedback_followup_wait',None)
+        else:
+            if errors:book['feedback_followup_wait']={'reason':'feedback_parent_quarantined',
+                'records':errors,'independent_supply_continues':True}
+            else:book.pop('feedback_followup_wait',None)
         members=catalogue['identity']['members']
         decision=C.research_followup(root,state,None if previous is None else previous['plan_id'])if context.get('research_configuration',{}).get('schema_version')==2 else None
         if decision is not None:members=C.research_order(members,decision,context['research_configuration'])

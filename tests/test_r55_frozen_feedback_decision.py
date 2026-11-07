@@ -188,6 +188,27 @@ class LegacyParentCompatibility(unittest.TestCase):
 class NativeLineage(unittest.TestCase):
     setUp=configured_fixture.ConfiguredQueue.setUp
 
+    def test_corrupt_replay_preserves_real_native_parent_through_queue_reservation(self):
+        comparison(self.root,pair='ETH/USDT:USDT')
+        key=Ed25519PrivateKey.generate();hub=Hub(key,events(30,pair='ETH/USDT:USDT'))
+        cycle(self.root,key,hub)
+        before=copy.deepcopy(S.load(self.root/'state/feedback_consumed.json'))
+        parent=F.native_followup_requests(self.root)[0]
+        damaged=self.root/'state/feedback_replays'/('f'*64)
+        S.atomic(damaged/'intent.json',{'package_sha256':'b'*64,'feedback_key':'original'})
+        S.atomic(damaged/'decision.json',{'package_sha256':'b'*64,'feedback_key':'changed','status':'MATCH'})
+        original=(damaged/'decision.json').read_bytes()
+        R.preregister_fresh(self.root,self.version)
+        job=L._local_reserve(self.root,R)
+        self.assertEqual(job['parent_feedback'],parent)
+        self.assertEqual(R.local_plan(self.root,S.state_locked(self.root))['parent_feedback'],parent)
+        wait=S.state_locked(self.root)['native_test']['feedback_followup_wait']
+        self.assertEqual(wait['records'][0]['path'],str(damaged.relative_to(self.root)))
+        self.assertIn('replay_decision_parent_changed',wait['records'][0]['reason'])
+        self.assertEqual((damaged/'decision.json').read_bytes(),original)
+        self.assertEqual(S.load(self.root/'state/feedback_consumed.json'),before)
+        self.original.preserved()
+
     def test_real_queue_request_plan_reservation_recovery_and_terminal_replay(self):
         comparison(self.root,pair='ETH/USDT:USDT')
         key=Ed25519PrivateKey.generate();hub=Hub(key,events(30,pair='ETH/USDT:USDT'));cycle(self.root,key,hub)

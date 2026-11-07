@@ -1076,29 +1076,33 @@ def _disposition_valid(root, decision, scope):
     return True
 
 
-def native_followup_requests(root):
+def native_followup_requests(root, *, errors=None):
     state=S.load(Path(root)/'state/feedback_consumed.json',{})
-    if state.get('_feedback_record_errors'):raise ValueError('feedback_record_inspect_required')
+    errors=[]if errors is None else errors
+    errors.extend(dict(e,source='feedback_records_v1')for e in state.get('_feedback_record_errors',[]))
     out=[]
     for key,d in state.get('successor_followups',{}).items():
-        if d.get('status')!='FOLLOWUP_REQUESTED':continue
-        reception=state.get('receptions',{}).get(key,{})
-        saved=FeedbackStore(root).record(key)
-        scope=d.get('scope_identity')
-        if (not _disposition_valid(root,d,scope) or key!='signed-cursor-'+S.digest(scope)
-                or reception.get('scope_identity')!=scope
-                or reception.get('payload_sha256')!=S.digest(reception.get('payload',{}))
-                or type(saved)is not dict or saved.get('ack_plan')is not None
-                or any(saved.get(k)!=state.get(k,{}).get(key)for k in('receptions','successor_followups','result_events'))):
-            raise ValueError('feedback_native_parent_not_durable')
-        raw=_transport_read(root,reception['source_ref'])
-        from feedback_state import _json
-        doc=_json(raw);validate_transport_page(doc,doc.get('after_cursor'),128)
-        if not any(e['sequence']==reception['transport_sequence']and e['payload']==reception['payload']for e in doc['events']):
-            raise ValueError('feedback_native_parent_original_missing')
-        out.append({'feedback_key':key,'scope_identity':scope,'decision_sha256':S.digest(d),
-            'family':d['family'],'pair':d['pair'],'event_id':d['event_id'],'run_id':d['run_id']})
-    out.extend(_replay_followup_requests(root))
+        try:
+            if d.get('status')!='FOLLOWUP_REQUESTED':continue
+            reception=state.get('receptions',{}).get(key,{})
+            saved=FeedbackStore(root).record(key)
+            scope=d.get('scope_identity')
+            if (not _disposition_valid(root,d,scope) or key!='signed-cursor-'+S.digest(scope)
+                    or reception.get('scope_identity')!=scope
+                    or reception.get('payload_sha256')!=S.digest(reception.get('payload',{}))
+                    or type(saved)is not dict or saved.get('ack_plan')is not None
+                    or any(saved.get(k)!=state.get(k,{}).get(key)for k in('receptions','successor_followups','result_events'))):
+                raise ValueError('feedback_native_parent_not_durable')
+            raw=_transport_read(root,reception['source_ref'])
+            from feedback_state import _json
+            doc=_json(raw);validate_transport_page(doc,doc.get('after_cursor'),128)
+            if not any(e['sequence']==reception['transport_sequence']and e['payload']==reception['payload']for e in doc['events']):
+                raise ValueError('feedback_native_parent_original_missing')
+            out.append({'feedback_key':key,'scope_identity':scope,'decision_sha256':S.digest(d),
+                'family':d['family'],'pair':d['pair'],'event_id':d['event_id'],'run_id':d['run_id']})
+        except (ValueError,KeyError,TypeError,AttributeError)as exc:
+            errors.append({'feedback_key':key,'reason':str(exc)[:256]})
+    out.extend(_replay_followup_requests(root,errors=errors))
     return sorted(out,key=lambda v:v['feedback_key'])
 
 
@@ -1616,11 +1620,13 @@ def _replay_directories(root):
 def _replay_decision(work):
     """One effective outcome per trade; original failed decisions stay intact."""
     intent=S.load(work/'intent.json',{})
+    if not isinstance(intent,dict):raise ValueError('replay_intent_object')
     previous={};path=work/'decision.json'
     for number in range(3):  # Initial invocation and at most two recovery attempts.
         current=work if number==0 else work/'retries'/str(number)
         if number:
             retry=S.load(current/'intent.json',{})
+            if not isinstance(retry,dict):raise ValueError('replay_recovery_intent_object')
             if not retry:break
             if (not previous or previous.get('status')!='INCOMPLETE'
                     or retry.get('parent_intent_sha256')!=S.file_hash(work/'intent.json')
@@ -1628,6 +1634,7 @@ def _replay_decision(work):
                     or retry.get('attempt')!=number):
                 raise ValueError('replay_recovery_parent_changed')
         candidate=current/'decision.json';decision=S.load(candidate,{})
+        if not isinstance(decision,dict):raise ValueError('replay_decision_object')
         if not decision:break
         if not intent or any(decision.get(k)!=v for k,v in intent.items()):
             raise ValueError('replay_decision_parent_changed')
@@ -1724,15 +1731,41 @@ def _replay_attempt_plan(work, now, python=None, *, payload_sha256=None):
 
 
 def replay_sample_counts(root, package):
+    state=S.load(Path(root)/'state/feedback_consumed.json',{})
+    owners={}
+    for key,reception in state.get('receptions',{}).items():
+        try:
+            payload=reception['payload'];event=payload['event']
+            scope=[payload['owner_producer_id'],payload['source'],event['run_id'],event['event_id']]
+            if (key=='signed-cursor-'+S.digest(scope)and reception.get('scope_identity')==scope
+                    and reception.get('payload_sha256')==S.digest(payload)):
+                owners[_replay_key(payload)]=reception
+        except (KeyError,TypeError,AttributeError):continue
     results=[]
     for p in _replay_directories(root):
+        reception=owners.get(p.name);owner=None
+        if reception is not None:
+            from feedback_state import _json
+            page=_json(_transport_read(root,reception['source_ref']))
+            validate_transport_page(page,page.get('after_cursor'),128)
+            if not any(e['sequence']==reception['transport_sequence']and e['payload']==reception['payload']for e in page['events']):
+                raise ValueError('replay_sample_owner_original_changed')
+            owner=reception['payload']['event']['package_sha256']
+        # Only the durable received page, bound to this directory's replay key,
+        # can exclude a foreign trade. A damaged intent cannot release a pause.
+        if owner is not None and owner!=package:continue
         _,d=_replay_decision(p)
-        if d.get('package_sha256')==package and d.get('status')in('MATCH','MISMATCH'):
+        if d.get('status')in('MATCH','MISMATCH'):
+            if owner is None or d.get('package_sha256')!=owner:
+                raise ValueError('replay_sample_owner_not_bound')
             results.append(d)
     # A late recovery cannot replace a comparison already in the first three
     # completed samples and thereby release an existing pause.
-    first=sorted(results,key=lambda x:(datetime.fromisoformat(x['completed_at'].replace('Z','+00:00')).timestamp(),
-        x['transport_sequence'],x['feedback_key']))[:3]
+    try:
+        first=sorted(results,key=lambda x:(datetime.fromisoformat(x['completed_at'].replace('Z','+00:00')).timestamp(),
+            x['transport_sequence'],x['feedback_key']))[:3]
+    except (KeyError,TypeError,AttributeError)as exc:
+        raise ValueError('replay_sample_metadata_inspect')from exc
     matched=sum(d['status']=='MATCH'for d in first)
     return {'completed':len(first),'matched':matched,'paused':len(first)==3 and matched<2}
 
@@ -1756,31 +1789,35 @@ def feedback_members(parent, members):
     return [m for _,_,m in sorted(out)]
 
 
-def _replay_followup_requests(root):
+def _replay_followup_requests(root, *, errors=None):
+    errors=[]if errors is None else errors
     requests=[]
     for p in _replay_directories(root):
-        decision_path,d=_replay_decision(p)
-        if d.get('status')!='MATCH':continue
-        rule=_bar_replay_rule(root,d['package_sha256'])
-        if rule is None or S.file_hash(_bar_rule_path(root,d['package_sha256']))!=d['replay_rule_sha256']:
-            raise ValueError('replay_original_rule_changed')
-        saved=FeedbackStore(root).record(d['feedback_key'])
-        reception=saved.get('receptions')if isinstance(saved,dict)else None
-        if (not isinstance(reception,dict)or saved.get('ack_plan')is not None
-                or reception.get('scope_identity')!=d['scope_identity']
-                or reception.get('payload_sha256')!=S.digest(reception.get('payload',{}))
-                or d['feedback_key']!='signed-cursor-'+S.digest(d['scope_identity'])
-                or _replay_key(reception['payload'])!=p.name):
-            raise ValueError('replay_parent_original_not_durable')
-        from feedback_state import _json
-        page=_json(_transport_read(root,reception['source_ref']))
-        if not any(e['sequence']==d['transport_sequence']and e['payload']==reception['payload']for e in page['events']):
-            raise ValueError('replay_parent_original_page_changed')
-        requests.append({'kind':'BAR_REPLAY_NEIGHBOR','feedback_key':d['feedback_key'],
-            'scope_identity':d['scope_identity'],'decision_sha256':S.file_hash(decision_path),
-            'family':rule['family'],'pair':rule['pair'],'event_id':d['event_id'],'run_id':d['run_id'],
-            'package_sha256':d['package_sha256'],'base_row':rule['base_row'],
-            'replay_decision_ref':str(decision_path.relative_to(root))})
+        try:
+            decision_path,d=_replay_decision(p)
+            if d.get('status')!='MATCH':continue
+            rule=_bar_replay_rule(root,d['package_sha256'])
+            if rule is None or S.file_hash(_bar_rule_path(root,d['package_sha256']))!=d['replay_rule_sha256']:
+                raise ValueError('replay_original_rule_changed')
+            saved=FeedbackStore(root).record(d['feedback_key'])
+            reception=saved.get('receptions')if isinstance(saved,dict)else None
+            if (not isinstance(reception,dict)or saved.get('ack_plan')is not None
+                    or reception.get('scope_identity')!=d['scope_identity']
+                    or reception.get('payload_sha256')!=S.digest(reception.get('payload',{}))
+                    or d['feedback_key']!='signed-cursor-'+S.digest(d['scope_identity'])
+                    or _replay_key(reception['payload'])!=p.name):
+                raise ValueError('replay_parent_original_not_durable')
+            from feedback_state import _json
+            page=_json(_transport_read(root,reception['source_ref']))
+            if not any(e['sequence']==d['transport_sequence']and e['payload']==reception['payload']for e in page['events']):
+                raise ValueError('replay_parent_original_page_changed')
+            requests.append({'kind':'BAR_REPLAY_NEIGHBOR','feedback_key':d['feedback_key'],
+                'scope_identity':d['scope_identity'],'decision_sha256':S.file_hash(decision_path),
+                'family':rule['family'],'pair':rule['pair'],'event_id':d['event_id'],'run_id':d['run_id'],
+                'package_sha256':d['package_sha256'],'base_row':rule['base_row'],
+                'replay_decision_ref':str(decision_path.relative_to(root))})
+        except (ValueError,KeyError,TypeError,AttributeError)as exc:
+            errors.append({'path':str(p.relative_to(root)),'reason':str(exc)[:256]})
     return requests
 
 
