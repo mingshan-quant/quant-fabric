@@ -35,12 +35,31 @@ def _current_capacity(root):
         return None,dict(status='UNKNOWN',reason='CURRENT_ADOPTED_CAPACITY_UNAVAILABLE',error_class=type(error).__name__)
 
 
+def _current_window_gaps(gaps, window_start):
+    historical, current = 0, []
+    for gap in gaps:
+        try:
+            before = bool(gap.get('received_at')) and stamp(gap['received_at']) < window_start
+        except (ValueError, TypeError, OverflowError, OSError):
+            before = False  # An unplaceable gap stays visible; it is not a zero.
+        if before:
+            historical += 1
+        else:
+            current.append(gap)
+    return historical, current
+
+
 def _current_research_supply(root, observed):
     """Read a disabled legacy source as history, without rebinding its policy."""
     root = Path(root).resolve()
     try:
         registry, registry_source = _current_document(root/'09_configs/research_programs_v1.json', 1024*1024)
         ref = registry['development_supply']
+        if type(ref) is not dict:
+            reason = 'SUPPLY_SOURCE_CONTRACT'
+            return ({'schema':'report_research_supply_v1','status':'UNKNOWN','reason':reason,
+                     'current_supply_claim':False,'economic_acceptance':False,'consumer_execution_proven':False},
+                    dict(registry_source,status='UNKNOWN',reason=reason,source_observed_at=iso(observed)))
         if ref.get('enabled') is not False:
             return read_research_supply(root, observed)
         policy_path = (root/ref['path']).resolve(strict=True)
@@ -218,7 +237,7 @@ def _current_engine(root, observed):
             equity=gate.get('equity'),positions=gate.get('live_venue',{}).get('reconciliation',{}).get('venue_quantities'),
             day_halt=gate.get('day_halt'),drawdown_halt=gate.get('drawdown_halt'),
             sources={'selection':sp,'loaded':lp,'guardian':hp,'gate':gp},guardian_age_seconds=age)
-    except (OSError,ValueError,TypeError,KeyError,sqlite3.Error)as error:
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,sqlite3.Error)as error:
         result.update(reason='CURRENT_ENGINE_SOURCE_OR_BINDING_UNAVAILABLE',error_class=type(error).__name__)
     finally:
         if connection is not None:connection.close()
@@ -230,7 +249,8 @@ _capacity_collect_research_operating_v1=collect_research_operating_v1
 def collect_research_operating_v1(root, **kwargs):
     root=Path(root).resolve();capacity,capacity_source=_current_capacity(root)
     kwargs['result_capacity']=capacity if capacity is not None else False
-    if kwargs.get('consumer_db')is None:kwargs['consumer_db']=_current_execution_paths(root)[2]/'consumer.sqlite3'
+    # The base reader is explicitly simulation-only. Current engine selection
+    # is observed separately and may be unavailable or select LIVE.
     view=_capacity_collect_research_operating_v1(root,**kwargs)
     observed=_ri_time(view['observed_at'])
     receipts=view['research_result_receipts']
