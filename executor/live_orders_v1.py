@@ -6,7 +6,7 @@ same client ID. Recovery uses the official ORM in the same sole bot process.
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime,timezone
-from decimal import Decimal
+from decimal import Decimal,InvalidOperation
 import hashlib
 import json
 import re
@@ -26,7 +26,8 @@ def encoded(value):
 
 
 def amount(value):
-    v=Decimal(str(value))
+    try:v=Decimal(str(value))
+    except InvalidOperation:raise WireError('live_wire_positive_amount')from None
     if not v.is_finite()or v<=0:raise WireError('live_wire_positive_amount')
     return format(v.normalize(),'f')
 
