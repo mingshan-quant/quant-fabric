@@ -57,7 +57,7 @@ class CurrentEntry(unittest.TestCase):
     def test_missing_oversize_and_symlink_entry_fail(self):
         p=self.root/'SOP.md';raw=p.read_bytes();p.unlink()
         self.assertTrue(any(x.startswith('entry_read:SOP.md') for x in self.issues()))
-        p.write_bytes(b'x'*10001)
+        p.write_bytes(b'x'*(E.CURRENT_CAPS['SOP.md']+1))
         self.assertTrue(any(x.startswith('entry_read:SOP.md') for x in self.issues()))
         readme=self.root/'README.md';readme.write_bytes(b'x'*4097)
         self.assertTrue(any(x.startswith('entry_read:README.md') for x in self.issues()))

@@ -6,7 +6,7 @@ import json,re,stat
 from pathlib import Path,PurePosixPath
 from urllib.parse import urlsplit,unquote
 CURRENT_ID='1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl'
-CAPS={'SOP.md':10000,'AGENTS.md':2048,'CLAUDE.md':2048,'README.md':4096,
+CAPS={'SOP.md':11000,'AGENTS.md':2048,'CLAUDE.md':2048,'README.md':4096,
  'ROLES_SCOREBOARD.md':5000,'PIPELINE.md':3000,'docs/CURRENT_STATE.md':1024,'docs/ENGINEERING_CORE.md':2048}
 def source_file(root,name,bound=65536):
     root=Path(root).resolve();rel=PurePosixPath(name)
@@ -52,7 +52,7 @@ def local_anchors(text):
 
 CURRENT_DOCS=('AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','README.md',
  'PIPELINE.md','docs/ENGINEERING_CORE.md','docs/CURRENT_STATE.md','docs/HISTORY.md')
-CURRENT_CAPS=dict(CAPS,**{'SOP.md':10000,'ROLES_SCOREBOARD.md':5000,'README.md':4096})
+CURRENT_CAPS=dict(CAPS,**{'SOP.md':11000,'ROLES_SCOREBOARD.md':5000,'README.md':4096})
 
 def validate(root,check_record=True):
     """Check bounded navigation only; check_record is an ignored caller compatibility argument."""

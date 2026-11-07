@@ -1,6 +1,6 @@
 # quant-fabric
 
-目标是用简单、可控、持续改进的系统，提高经验证的真实成本后盈利能力。Owner已于11/06授权USD-M实盘；Hub的Freqtrade按冻结规则执行，AI负责工程。开关、成交、盈利、改进和自治分别取证，定义见根SOP。
+目标是以简单、可控、可恢复的系统，持续发现、验证并积累可信的成本后经济优势。G1看净经济证据，G2看实际采用后的可比后效，O1看真实任务、故障恢复及原始人工记录；定义与验收只读根SOP，文字审结不代业务达标。Owner已有的交易授权及边界仍依SOP，开关、成交、盈利分别取证。
 从[AGENTS](AGENTS.md)续接，长期规则只读根[SOP](SOP.md)，职责与审查见[ROLES](ROLES_SCOREBOARD.md)。
 
 <!-- pipeline-diagram:start -->
@@ -26,7 +26,7 @@ flowchart LR
 
 <!-- pipeline-diagram:end -->
 
-生产四段：假说与数据 → 实验与评价 → 发布、Hub模拟执行与对账 → 反馈再决策。工位与兼容接口见[PIPELINE](PIPELINE.md)。Hub不反连Mini，QQ、Harness和Windows不在业务环。
+生产四段：假说与数据 → 实验与评价 → 发布、Hub执行与对账 → 反馈再决策。工位与兼容接口见[PIPELINE](PIPELINE.md)。Hub不反连Mini，QQ、Harness和Windows不在业务环。
 
 研发按首断点推进：运行前登记并冻结候选，跑真实研究；接收端就绪后固定发布，逐笔反馈回放，再实际运行带父反馈的后继。普通实现自主，资金、方向与审查边界依现役ROLES和SOP。
 
