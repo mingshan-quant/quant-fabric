@@ -1296,7 +1296,7 @@ def loaded_execution(root, runner, *, native_h9=False):
                 if module is sys.modules.get('__main__') and relative=='producer/node_runtime_v1.py':name='__main__'
             if importlib.import_module(name) is not module:raise ValueError("local_canonical_module_not_actual")
         path = C._safe(root,relative)
-        source,mode = read_once(path,100_000)
+        source,mode = read_once(path,262144)
         pin = manifest["files"].get(relative,{})
         cached = getattr(getattr(module,"__spec__",None),"cached",None)
         if (pin.get("bytes") != len(source) or pin.get("sha256") != hashlib.sha256(source).hexdigest()

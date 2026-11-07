@@ -174,8 +174,8 @@ class NativeQueue(NativeFixture):
     def test_current_optional_source_size_uses_existing_loader_bound(self):
         import node_runtime_v1 as Node
         bodies={name:b'# bounded source\n' for name in Node.LOCAL_EXTRAS}
-        # The accepted F3 module is 100422 bytes; the runtime already reads
-        # each pinned source up to 262144 bytes, as does installation_plan.
+        # The accepted F3 module is 100422 bytes; keep the installer aligned
+        # with the source contract and actual loaded_execution reader.
         bodies['producer/runtime_context_v1.py']=b'#'*100422
         def git(argv,**kwargs):
             if 'ls-tree' in argv:return b'100644 blob inert'
