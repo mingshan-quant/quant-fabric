@@ -173,6 +173,72 @@ class MiniTransport(unittest.TestCase):
         self.cycle(hub);self.assertEqual(hub.result_raw,[raw]);self.assertEqual(S.load(path)['status'],'VERIFIED')
         methods=[p for m,p in hub.calls];self.assertLess(methods.index('/api/research/feedback/ack'),methods.index('/api/research/result'))
         self.assertEqual(len(list((self.root/'outbox/result_transports').glob('*.json'))),1)
+    def test_replayed_capacity_rejections_keep_feedback_live_then_confirm_same_raw(self):
+        path,row,env,raw=self.unknown()
+        class CapacityHub(Hub):
+            rejected=[]
+            def open(hub,request,timeout=20):
+                if request.get_method()=='POST' and request.full_url.endswith('/api/research/result') and len(hub.rejected)<2:
+                    hub.verify(json.loads(request.data));hub.rejected.append(request.data)
+                    hub.calls.append(('POST','/api/research/result'))
+                    raise urllib.error.HTTPError(request.full_url,422,'inert_capacity',{},
+                        io.BytesIO(C.canonical_bytes({'detail':'research_result_capacity_reached'})))
+                return super().open(request,timeout)
+        hub=CapacityHub(self.key,[entry(1)]);start=IO.time.time();reports=[]
+        with patch.object(IO.time,'sleep'),patch.object(IO.time,'time',return_value=start)as clock:
+            for index,offset in enumerate((0,121,400),1):
+                clock.return_value=start+offset
+                if index>1:hub.events.append(entry(index))
+                try:reports.append(self.cycle(hub)['state'])
+                except urllib.error.HTTPError:
+                    reports.append('HTTP_ERROR');self.clear_backoff()
+                if index<3:
+                    saved=S.load(path)
+                    self.assertNotEqual(saved['status'],'VERIFIED')
+                    self.assertEqual(saved['result_sha256'],row['result_sha256'])
+                    if reports[-1]=='SIGNED_CURSOR_SYNCHRONIZED':
+                        self.assertGreater(saved['next_attempt_epoch'],clock.return_value)
+                        before=len(hub.rejected);self.cycle(hub)
+                        self.assertEqual(len(hub.rejected),before)
+        self.assertEqual(reports,['SIGNED_CURSOR_SYNCHRONIZED']*3)
+        self.assertEqual(hub.ack,7)
+        self.assertEqual(hub.rejected,[raw,raw]);self.assertEqual(hub.result_raw,[raw])
+        self.assertEqual(S.load(path)['status'],'VERIFIED');self.assertEqual(len(hub.receipts),1)
+        self.assertEqual(len(list((self.root/'outbox/result_transports').glob('*.json'))),1)
+        self.assertEqual(len(S.load(self.root/'state/feedback_consumed.json')['receptions']),3)
+    def test_replayed_other_422_keeps_unknown_receipt_and_existing_repair_hold(self):
+        path,row,env,raw=self.unknown();hub=Hub(self.key)
+        original=hub.open
+        def reject(request,timeout=20):
+            if request.get_method()=='POST' and request.full_url.endswith('/api/research/result'):
+                raise urllib.error.HTTPError(request.full_url,422,'inert_contract',{},
+                    io.BytesIO(C.canonical_bytes({'detail':'research_result_fields'})))
+            return original(request,timeout)
+        with patch.object(hub,'open',side_effect=reject),patch.object(IO.time,'sleep'):
+            for _ in range(2):
+                with self.assertRaises(urllib.error.HTTPError):self.cycle(hub)
+                self.clear_backoff()
+            self.assertEqual(self.cycle(hub)['state'],'WAIT_NATIVE_TRANSPORT_REPAIR')
+        self.assertEqual(S.load(path)['status'],'NEEDS_REPAIR')
+        self.assertEqual(S.load(path)['native_receipt_state'],'UNKNOWN')
+        self.assertEqual(S.load(path)['result_sha256'],row['result_sha256'])
+        self.assertFalse(hub.receipts)
+    def test_replayed_capacity_backoff_requires_durable_outbox_write(self):
+        path,row,env,raw=self.unknown();hub=Hub(self.key);original=hub.open;atomic=S.atomic
+        def reject(request,timeout=20):
+            if request.get_method()=='POST' and request.full_url.endswith('/api/research/result'):
+                raise urllib.error.HTTPError(request.full_url,422,'inert_capacity',{},
+                    io.BytesIO(C.canonical_bytes({'detail':'research_result_capacity_reached'})))
+            return original(request,timeout)
+        def disk_failure(target,doc):
+            if Path(target)==path and doc.get('last_error_detail',{}).get('category')=='CAPACITY':
+                raise OSError('inert_outbox_disk_failure')
+            return atomic(target,doc)
+        with patch.object(hub,'open',side_effect=reject),patch.object(S,'atomic',side_effect=disk_failure),patch.object(IO.time,'sleep'):
+            with self.assertRaisesRegex(OSError,'inert_outbox_disk_failure'):self.cycle(hub)
+        self.assertEqual(S.load(self.root/'state/native_transport_io.json')['state'],'UNKNOWN_RETAIN_ORIGINALS')
+        self.assertNotEqual(S.load(path)['status'],'VERIFIED');self.assertFalse(hub.receipts)
+        self.assertEqual((self.root/'outbox/result_transports'/(S.digest(raw)+'.json')).read_bytes(),raw)
     def test_wrong_outer_cursor_or_payload_cannot_advance_or_ACK(self):
         hub=Hub(self.key,[entry(1)]);base={'schema_version':1,'producer_id':'research-01','after_cursor':0,
           'next_cursor':3,'events':hub.events,'has_more':False,'ack_cursor':0,'ack_allowed':True,

@@ -277,10 +277,21 @@ def native_replay_saved_result(root, *, opener_factory):
             try:
                 reply=_native_post('/api/research/result',raw,opener_factory=opener_factory)
                 _native_result_verified(root,path,row,reply,method='EXACT_SAVED_RAW_REPLAY')
-            except Exception:
+            except Exception as exc:
                 row.update(status='NEEDS_REPAIR',native_receipt_state='UNKNOWN',
                            hold_reason='SAME_RAW_POST_UNKNOWN_RECEIPT_GET_FIRST')
+                capacity=False
+                if isinstance(exc,urllib.error.HTTPError):
+                    from pack_new import safe_upload_error
+                    detail=safe_upload_error(exc);capacity=detail['category']=='CAPACITY'
+                    if capacity:
+                        failures=row.get('native_capacity_failures',0)+1
+                        row.update(status='RETRY',native_capacity_failures=failures,last_error_detail=detail,
+                            next_attempt_epoch=int(time.time()+min(3600,60*2**min(failures-1,6))),
+                            hold_reason='SAME_RAW_CAPACITY_BACKOFF_RECEIPT_GET_FIRST')
                 S.atomic(path,row)
+                if capacity:
+                    return {'state':'SAVED_RAW_CAPACITY_BACKOFF','result_sha256':row['result_sha256']}
                 raise
             return {'state':'SAVED_RAW_CONFIRMED','result_sha256':row['result_sha256']}
     return None
