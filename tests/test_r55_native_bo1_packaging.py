@@ -1,6 +1,7 @@
 """Synthetic BO1 Core originals → real Ed25519/Intake; no FT or production."""
 from pathlib import Path
 import json,sys,unittest,zipfile
+from unittest.mock import patch
 sys.path[:0]=[str(Path(__file__).resolve().parent)]
 import test_r55_native_h9_diagnostic_config as B
 import test_r55_native_h9_packaging as Legacy
@@ -59,5 +60,16 @@ class BO1Packaging(unittest.TestCase):
         with self.pack_scope(),self.assertRaisesRegex(ValueError,'native_h9_frozen_parameter_identity'):
             P.package(self.root,'1','BO1',signer=self.signer)
         self.assertEqual(self.signer.calls,0)
+
+    def test_native_test_package_does_not_load_legacy_cost_runtime(self):
+        result,original=self.prepare()
+        with self.pack_scope(),patch.dict(sys.modules,{'cost_application_runtime_v1':None}):
+            row=P.package(self.root,'1','BO1',signer=self.signer)
+            self.assertIsNone(sys.modules['cost_application_runtime_v1'])
+        self.assertEqual(self.signer.calls,1)
+        with zipfile.ZipFile(row['zip'])as archive:
+            self.assertIs(json.loads(archive.read('manifest.json'))['test'],True)
+            self.assertEqual(json.loads(archive.read('evidence.json'))['decision'],'TEST')
+        self.assertEqual((self.item/'result.json').read_bytes(),original)
 
 if __name__=='__main__':unittest.main()
