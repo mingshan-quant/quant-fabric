@@ -35,6 +35,45 @@ def _current_capacity(root):
         return None,dict(status='UNKNOWN',reason='CURRENT_ADOPTED_CAPACITY_UNAVAILABLE',error_class=type(error).__name__)
 
 
+def _current_research_supply(root, observed):
+    """Read a disabled legacy source as history, without rebinding its policy."""
+    root = Path(root).resolve()
+    try:
+        registry, registry_source = _current_document(root/'09_configs/research_programs_v1.json', 1024*1024)
+        ref = registry['development_supply']
+        if ref.get('enabled') is not False:
+            return read_research_supply(root, observed)
+        policy_path = (root/ref['path']).resolve(strict=True)
+        policy_path.relative_to(root/'11_packages/research_supply')
+        policy, policy_source = _current_document(policy_path, 65536, ref['sha256'])
+        state, state_source = _current_document(root/'14_ledgers/research_development_supply_state.json', 65536)
+        if (state.get('schema_version', state.get('schema')) != 'research_development_supply_v1'
+                or state.get('economic_acceptance') is not False
+                or state.get('status') not in SUPPLY_STATUSES
+                or state.get('task_owner') != 'observer_candidate_bridge'):
+            raise ValueError('SUPPLY_SOURCE_CONTRACT')
+        generated = stamp(state['generated_at'])
+        if generated > stamp(observed):
+            raise ValueError('SUPPLY_SOURCE_FUTURE')
+        view = {'schema':'report_research_supply_v1', 'status':'RETIRED_DISABLED',
+            'freshness':'HISTORICAL_NOT_CURRENT', 'reason':'DISABLED_LEGACY_HUB_SUPPLY_NOT_CURRENT_MINI',
+            'declared_status':state['status'], 'generated_at':iso(generated),
+            'policy_id':state.get('policy_id'), 'declared_policy_sha256':state.get('policy_sha256'),
+            'registered_policy_id':policy.get('policy_id'),
+            'registered_policy_schema':policy.get('schema_version', policy.get('schema')),
+            'policy_binding':'OLD_STATE_NOT_REBOUND_TO_REGISTERED_POLICY',
+            'current_supply_claim':False, 'economic_acceptance':False,
+            'consumer_execution_proven':False}
+        source = dict(state_source, status='READ', source_observed_at=iso(observed),
+            source_generated_at=iso(generated), reason=view['reason'],
+            scope='DISABLED_LEGACY_SOURCE_ONLY_NOT_CURRENT_MINI', current_supply_claim=False,
+            registry=registry_source, registered_policy=policy_source)
+        return view, source
+    except (OSError,ValueError,TypeError,KeyError):
+        # Keep the original failure semantics if retirement cannot be read.
+        return read_research_supply(root, observed)
+
+
 def _current_feedback(root, observed, capacity):
     result={'status':'UNKNOWN','actor':CURRENT_ACTOR,'cursor':None,'pending_events':None,
         'source_event_count':None,'local_disposition_effect':'NOT_PROVEN_BY_HUB_ACK',
@@ -206,6 +245,24 @@ def collect_research_operating_v1(root, **kwargs):
     view['current_mini_hub_v1']=current
     view.pop('projection_sha256',None);view['projection_sha256']=hashlib.sha256(_ri_dump(view)).hexdigest()
     return view
+
+
+def _current_source_scopes(result):
+    workers = result['source_watermarks'].get('workers', {})
+    if workers.get('reason') == 'RETIRED_WINDOWS_CURRENT_SOURCE_NOT_READ':
+        result['retired_source_watermarks'] = {'workers':dict(workers)}
+        workers.update(status='NOT_APPLICABLE', reason='RETIRED_WINDOWS_SOURCE_NOT_CURRENT_MINI',
+            scope='LEGACY_WINDOWS_SOURCE_ONLY', read_attempted=False, current_worker_claim=False)
+        result['gaps'] = [g for g in result['gaps'] if not (
+            g.get('source') == 'workers' and g.get('reason') == 'RETIRED_WINDOWS_CURRENT_SOURCE_NOT_READ')]
+    result['current_state']['research_supply_scope'] = {
+        'legacy_hub_source':'research_supply',
+        'current_receipt_observations':'current_mini_hub_v1',
+        'receipts_prove_active_research_or_online':False}
+    # Preserve canonical, optional and global UNKNOWN coverage. In particular,
+    # a disabled old source is not a replacement for Cloud/native event providers.
+    result['source_identity'] = digest(result['source_watermarks'])
+    return result
 
 
 _previous_research_renderer=render_research_operating_v1

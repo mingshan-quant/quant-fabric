@@ -127,6 +127,29 @@ def compose_result_reader(snapshot, reader):
     return result
 
 
+def compose_source_scopes(snapshot):
+    """Wire the new readers at the existing collector, after module definitions."""
+    nodes = [n for n in ast.parse(snapshot).body if isinstance(n, ast.FunctionDef)
+             and n.name == 'collect_snapshot']
+    need(len(nodes) == 1, 'EXACT_SOURCE_SCOPE_COLLECTOR')
+    collector = nodes[0]
+    need(isinstance(collector.body[-1], ast.Return)
+         and isinstance(collector.body[-1].value, ast.Name)
+         and collector.body[-1].value.id == 'result', 'EXACT_SOURCE_SCOPE_RETURN')
+    lines = snapshot.decode().splitlines(True)
+    body = ''.join(lines[collector.lineno-1:collector.end_lineno])
+    before = 'witnessed(read_research_supply, root, observed)'
+    need(body.count(before) == 1, 'EXACT_SOURCE_SCOPE_SUPPLY_CALL')
+    body = body.replace(before, 'witnessed(_current_research_supply, root, observed)', 1)
+    tail = lines[collector.body[-1].lineno-1]
+    need(tail.strip() == 'return result', 'EXACT_SOURCE_SCOPE_RETURN_LINE')
+    body = body[:-len(tail)] + tail.replace('return result', 'return _current_source_scopes(result)')
+    lines[collector.lineno-1:collector.end_lineno] = [body]
+    result = ''.join(lines).encode()
+    compile(result, 'reporting_snapshot.py', 'exec')
+    return result
+
+
 def build(captured, addon, shim, manifest, *, result_reader=None):
     need(set(captured) == set(manifest['external_five']), 'COMPLETE_EXTERNAL_FIVE_REQUIRED')
     need({n: pin(b) for n, b in captured.items()} == manifest['external_five'], 'EXTERNAL_FIVE_PIN')
@@ -147,6 +170,9 @@ def build(captured, addon, shim, manifest, *, result_reader=None):
              and update == 'current_view' and result_reader is not None
              and pin(result_reader) == reader['pin'], 'RESULT_READER_PIN')
         snapshot = compose_result_reader(snapshot, result_reader)
+    if manifest.get('current_source_scopes') is True:
+        need(update == 'current_view', 'SOURCE_SCOPE_UPDATE_MODE')
+        snapshot = compose_source_scopes(snapshot)
     need(pin(snapshot) == manifest['outputs']['snapshot'], 'FIXED_SNAPSHOT_OUTPUT_PIN')
     tree = ast.parse(shim); constants = {}
     for n in tree.body:

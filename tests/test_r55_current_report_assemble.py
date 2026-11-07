@@ -10,6 +10,7 @@ import hashlib
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,6 +47,22 @@ def fixture():
 
 
 class CurrentReportBuild(unittest.TestCase):
+    def test_source_scope_hooks_change_only_the_actual_collector(self):
+        raw = (b"def before(): return 'keep'\n"
+               b"def collect_snapshot(root, observed):\n"
+               b"    supply = witnessed(read_research_supply, root, observed)\n"
+               b"    result = {'supply':supply}\n"
+               b"    return result\n"
+               b"def after(): return 'keep'\n")
+        expected = raw.replace(b'witnessed(read_research_supply,', b'witnessed(_current_research_supply,')
+        expected = expected.replace(b'return result\n', b'return _current_source_scopes(result)\n')
+        self.assertEqual(B.compose_source_scopes(raw), expected)
+        for bad in (raw.replace(b'def collect_snapshot(', b'def no_collector('),
+                    raw.replace(b'return result\n', b'return dict(result)\n'),
+                    raw.replace(b'witnessed(read_research_supply,', b'witnessed(other_supply,')):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, 'EXACT_SOURCE_SCOPE'):
+                B.compose_source_scopes(bad)
+
     def test_result_reader_replacement_preserves_other_frozen_source(self):
         prefix=b"def retained_before(): return 1\n"
         suffix=b"\ndef retained_after(): return 2\n"
@@ -80,6 +97,7 @@ class CurrentReportBuild(unittest.TestCase):
         elif M.get('source_update')=='current_view':
             self.assertNotEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])
             self.assertEqual(M['outputs']['operating_report'],M['external_five']['operating_report.py'])
+            self.assertTrue(M.get('current_source_scopes'))
         else:
             self.assertEqual(M['external_five']['reporting_snapshot.py']['sha256'],'22cb8ee69f3c59b09069c837992d79ed67c90c3d5643e8fb0fcff1239c01061a')
             self.assertNotEqual(M['outputs']['snapshot'],M['external_five']['reporting_snapshot.py'])
@@ -248,6 +266,109 @@ class SleepingScheduledConsumer(unittest.TestCase):
                 result = B.scheduled_pm_dependency(source)
                 self.assertEqual(result['status'], 'UNKNOWN')
                 self.assertFalse(result['process_absence_clears'])
+
+
+class RetiredReportSources(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location('legacy_report_snapshot', ROOT/'runtime/hub/reporting_snapshot.py')
+        legacy = importlib.util.module_from_spec(spec); spec.loader.exec_module(legacy)
+        self.legacy = legacy
+        self.observed = datetime(2026, 11, 8, tzinfo=timezone.utc)
+        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name).resolve()
+        self.policy = {'schema':'deterministic_research_allocation_v1', 'policy_id':'different-disabled-policy'}
+        self.state = {'schema_version':'research_development_supply_v1', 'economic_acceptance':False,
+            'status':'PROPOSAL_REJECTED', 'task_owner':'observer_candidate_bridge',
+            'generated_at':'2026-10-01T14:15:44Z', 'policy_id':'old-supply-policy',
+            'policy_sha256':'a'*64}
+        self.state_path = self.root/'14_ledgers/research_development_supply_state.json'
+        self.policy_path = self.root/'11_packages/research_supply/current/policy.json'
+        self.registry_path = self.root/'09_configs/research_programs_v1.json'
+        self.put(self.state_path, self.state); self.put(self.policy_path, self.policy)
+        self.registry = {'development_supply':{'enabled':False,
+            'path':str(self.policy_path.relative_to(self.root)),
+            'sha256':hashlib.sha256(self.policy_path.read_bytes()).hexdigest()}}
+        self.put(self.registry_path, self.registry)
+
+    def put(self, path, value):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(B.encoded(value)); path.chmod(0o600)
+
+    def namespace(self):
+        namespace = dict(self.legacy.__dict__, _ri_json=_ri_json, stat=stat)
+        names = {'_current_document', '_current_research_supply', '_current_source_scopes'}
+        nodes = [n for n in ast.parse(ADDON).body if isinstance(n,ast.FunctionDef) and n.name in names]
+        exec(compile(ast.Module(body=nodes,type_ignores=[]),'<actual-current-scope>', 'exec'), namespace)
+        return namespace
+
+    def test_disabled_different_contract_is_history_not_rebound_or_current_supply(self):
+        before = self.state_path.read_bytes()
+        view, source = self.namespace()['_current_research_supply'](self.root, self.observed)
+        self.assertEqual(view['status'], 'RETIRED_DISABLED')
+        self.assertEqual(view['policy_id'], self.state['policy_id'])
+        self.assertEqual(view['registered_policy_id'], self.policy['policy_id'])
+        self.assertEqual(view['declared_policy_sha256'], self.state['policy_sha256'])
+        self.assertNotIn('policy_sha256', view)
+        self.assertEqual(view['declared_status'], 'PROPOSAL_REJECTED')
+        self.assertEqual(view['freshness'], 'HISTORICAL_NOT_CURRENT')
+        self.assertFalse(view['current_supply_claim']); self.assertFalse(view['consumer_execution_proven'])
+        self.assertEqual(source['status'], 'READ')
+        self.assertEqual(source['sha256'], hashlib.sha256(before).hexdigest())
+        self.assertEqual(self.state_path.read_bytes(), before)
+
+    def test_enabled_source_still_uses_original_contract_reader(self):
+        self.registry['development_supply']['enabled'] = True; self.put(self.registry_path, self.registry)
+        original = self.legacy.read_research_supply(self.root, self.observed)
+        self.assertEqual(original[1]['reason'], 'SUPPLY_POLICY_BINDING')
+        self.assertEqual(self.namespace()['_current_research_supply'](self.root, self.observed), original)
+
+    def test_unreadable_or_unbound_retirement_keeps_original_unknown(self):
+        for damage in ('bad_policy_hash', 'missing_state', 'future_state'):
+            with self.subTest(damage=damage):
+                self.put(self.state_path, self.state); self.put(self.registry_path, self.registry)
+                if damage == 'bad_policy_hash':
+                    bad = copy.deepcopy(self.registry); bad['development_supply']['sha256'] = '0'*64
+                    self.put(self.registry_path, bad)
+                elif damage == 'missing_state': self.state_path.unlink()
+                else: self.put(self.state_path, dict(self.state, generated_at='2026-11-09T00:00:00Z'))
+                view, source = self.namespace()['_current_research_supply'](self.root, self.observed)
+                self.assertEqual(source['status'], 'UNKNOWN')
+                self.assertEqual(view['status'], 'UNKNOWN')
+                self.assertNotEqual(view['freshness'], 'HISTORICAL_NOT_CURRENT')
+
+    def test_retired_windows_does_not_clear_real_optional_global_or_supply_gaps(self):
+        old = {'source_watermarks':{
+                'workers':{'status':'UNKNOWN', 'reason':'RETIRED_WINDOWS_CURRENT_SOURCE_NOT_READ'},
+                'research_supply':{'status':'UNKNOWN', 'reason':'SUPPLY_POLICY_BINDING'},
+                'frozen_capacity':{'status':'UNKNOWN', 'reason':'CAPACITY_REFERENCE_PATH'},
+                'paired_receipts':{'status':'UNKNOWN', 'reason':'PAIRED_CONSUMER_UNAVAILABLE_OR_VERIFICATION_FAILED'}},
+            'gaps':[{'source':'workers','reason':'RETIRED_WINDOWS_CURRENT_SOURCE_NOT_READ'},
+                    {'source':'research_supply','reason':'SUPPLY_POLICY_BINDING'}],
+            'current_state':{}, 'coverage_complete':False,
+            'coverage_catalog':{'complete':False, 'missing_source_providers':[
+                {'source':'CLOUD_ENGINEERING_FAILURES'}, {'source':'NATIVE_REVIEW_TASK_EVENTS'}]},
+            'events':[{'event_time':'2026-11-06T20:00:00Z'}],
+            'window':{'end':'2026-11-06T22:00:00Z'}}
+        before = copy.deepcopy(old)
+        result = self.namespace()['_current_source_scopes'](copy.deepcopy(old))
+        self.assertEqual(old, before)
+        self.assertEqual(result['source_watermarks']['workers']['status'], 'NOT_APPLICABLE')
+        self.assertFalse(result['source_watermarks']['workers']['current_worker_claim'])
+        self.assertEqual(result['retired_source_watermarks']['workers'], old['source_watermarks']['workers'])
+        self.assertEqual(result['gaps'], old['gaps'][1:])
+        for key in ('frozen_capacity','paired_receipts','research_supply'):
+            self.assertEqual(result['source_watermarks'][key], old['source_watermarks'][key])
+        for key in ('coverage_complete','coverage_catalog','events','window'):
+            self.assertEqual(result[key], old[key])
+        self.assertFalse(result['current_state']['research_supply_scope']['receipts_prove_active_research_or_online'])
+
+    def test_an_unrelated_worker_read_failure_is_not_reclassified(self):
+        old = {'source_watermarks':{'workers':{'status':'UNKNOWN','reason':'SOURCE_READ_FAILED'}},
+            'gaps':[{'source':'workers','reason':'SOURCE_READ_FAILED'}], 'current_state':{}}
+        result = self.namespace()['_current_source_scopes'](copy.deepcopy(old))
+        self.assertEqual(result['source_watermarks'], old['source_watermarks'])
+        self.assertEqual(result['gaps'], old['gaps'])
+        self.assertNotIn('retired_source_watermarks', result)
 
 
 if __name__=='__main__':unittest.main(verbosity=2)
