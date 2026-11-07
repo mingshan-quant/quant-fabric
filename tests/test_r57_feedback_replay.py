@@ -225,6 +225,7 @@ class Recovery(unittest.TestCase):
     def test_unknown_exit_yields_to_supply_then_reuses_late_known_exit_once(self):
         from test_r55_node_research_config import ConfiguredQueue
         import loop as L
+        import result_delivery as D
         ConfiguredQueue.setUp(self)
         _,before=self.prepare();now=1793808000
         # Seed past the helper's deliberate first failure to obtain a real,
@@ -247,12 +248,12 @@ class Recovery(unittest.TestCase):
             self.assertFalse((work/'decision.json').exists())
             self.assertEqual(receipt.read_bytes(),unknown_raw)
             self.assertEqual((work/'download.invocation.json').read_bytes(),invocation)
-            supplied=[]
-            with patch.object(F,'_perform_bar_replay',side_effect=execute):
+            # ConfiguredQueue's completed result is an unsigned stub. Observe
+            # entry into its independent delivery boundary, not Hub intake.
+            with patch.object(F,'_perform_bar_replay',side_effect=execute),patch.object(D,'queue',return_value={'state':'QUEUED'})as delivery:
                 self.assertEqual(L.native_iteration(self.root,python=sys.executable,
-                    run=lambda root,job,python:supplied.append(job)),'PROGRESS')
-            self.assertEqual(len(supplied),1)
-            self.assertNotIn('parent_feedback',supplied[0])
+                    run=lambda *a:self.fail('ready result precedes new research')),'PROGRESS')
+            delivery.assert_called_once()
             self.assertTrue(S.load(self.root/'state/continuation.json')['feedback_replay']['independent_supply_continues'])
             self.assertFalse((work/'decision.json').exists())
             self.assertEqual(receipt.read_bytes(),unknown_raw)
