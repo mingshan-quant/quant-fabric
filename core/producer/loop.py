@@ -452,37 +452,40 @@ def _local_reserve(root,R):
             raise ValueError('native_h9_frozen_source_changed')
         if intent is None:
             if not h9 and source.exists():raise ValueError("local_orphan_source_no_new_reservation")
-            batches=[];items=[]
+            batch_highwater=9;item_highwater=0
             def batch(value):
+                nonlocal batch_highwater
                 if value is None:return
                 if type(value)is not str or not re.fullmatch(r"B[1-9][0-9]{0,8}",value):raise ValueError("local_batch_highwater")
-                batches.append(int(value[1:]))
+                batch_highwater=max(batch_highwater,int(value[1:]))
             batch(supply.get("last_batch"))
             for job in jobs:
                 batch(job.get("batch_id",job.get("batch")))
                 if type(job.get("item"))is not str or not job["item"].isdigit():raise ValueError("local_item_highwater")
-                items.append(int(job["item"]))
-            frozen=list((root/"freeze").glob("batch*.json"))
-            if len(frozen)>4096:raise ValueError("local_batch_scan_bound")
-            for path in frozen:
-                R.C._safe(root,str(path.relative_to(root)))
-                match=re.fullmatch(r"batch([1-9][0-9]{0,8})\.json",path.name)
-                if not match:raise ValueError("local_batch_filename")
-                value=S.load(path);batch(value.get("batch_id"));batches.append(int(match[1]))
-                if any(c.get("candidate_hash")==fields["candidate_hash"]for c in value.get("candidates",[])):
-                    raise ValueError("local_orphan_batch_no_new_reservation")
-            directories=list((root/"items").iterdir())if(root/"items").exists()else[]
-            if len(directories)>100000:raise ValueError("local_item_scan_bound")
-            for path in directories:
-                R.C._safe(root,str(path.relative_to(root)))
-                if path.name.isdigit():items.append(int(path.name))
+                item_highwater=max(item_highwater,int(job["item"]))
+            with os.scandir(root/"freeze") as frozen:
+                for entry in frozen:
+                    if not(entry.name.startswith("batch") and entry.name.endswith(".json")):continue
+                    path=Path(entry.path)
+                    R.C._safe(root,str(path.relative_to(root)))
+                    match=re.fullmatch(r"batch([1-9][0-9]{0,8})\.json",path.name)
+                    if not match:raise ValueError("local_batch_filename")
+                    value=S.load(path);batch(value.get("batch_id"));batch_highwater=max(batch_highwater,int(match[1]))
+                    if any(c.get("candidate_hash")==fields["candidate_hash"]for c in value.get("candidates",[])):
+                        raise ValueError("local_orphan_batch_no_new_reservation")
+            with ExitStack() as scans:
+                directories=scans.enter_context(os.scandir(root/"items"))if(root/"items").exists()else()
+                for entry in directories:
+                    path=Path(entry.path)
+                    R.C._safe(root,str(path.relative_to(root)))
+                    if path.name.isdigit():item_highwater=max(item_highwater,int(path.name))
             ledger=R.C._safe(root,"records/qfthin_research.jsonl")
             if ledger.exists():
                 for row in S.journal_rows(ledger):
                     if row.get("classification")!="RESEARCH_ITEM":continue
                     if type(row.get("item"))is not str or not row["item"].isdigit():raise ValueError("local_ledger_item")
-                    items.append(int(row["item"]))
-            item=str(max(items+[0])+1);number=max(batches+[9])+1
+                    item_highwater=max(item_highwater,int(row["item"]))
+            item=str(item_highwater+1);number=batch_highwater+1
             if int(item)>999999999 or number>999999999:raise ValueError("local_allocation_bound")
             job=dict(fields,item=item,batch_id="B"+str(number),status="RESERVED",reserved_at=S.now())
             job["attempt_id"]=S.digest({"candidate_hash":fields["candidate_hash"],"item":item,"batch_id":job["batch_id"]})
