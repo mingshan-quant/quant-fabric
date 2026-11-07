@@ -139,7 +139,10 @@ def _ri_readonly(path, *, result_capacity=False):
         calls = [0]
         def stop():
             calls[0] += 1
-            return int(calls[0] > 2000 or time.monotonic() - began > 2)
+            instruction_limit = 2000
+            if result_capacity is not False:
+                instruction_limit *= max(1, (result_capacity['results'] + RI_MAX_ROWS - 1) // RI_MAX_ROWS)
+            return int(calls[0] > instruction_limit or time.monotonic() - began > 2)
         connection.set_progress_handler(stop, 1000)
         connection.execute("BEGIN")
         return connection

@@ -3,7 +3,7 @@
   "external_dependency_state": "CURRENT_DEPLOYED_SOURCE_READBACK",
   "external_entry_shim": {
     "bytes": 7934,
-    "sha256": "228c081eaa650517cdffa66413fab1c2d26bb45a8cd04b347078c0935263bf4b"
+    "sha256": "8368f5a0e3a6af536bdafa0a08b12aec5ab5ba4e2096c1ed45d9e46efacf2a1f"
   },
   "external_five": {
     "operating_report.py": {
@@ -23,11 +23,11 @@
       "sha256": "b15cd1b7dc4b9fa22505e79f63c1033b9611ee6058192ef080d9815f6392df6b"
     },
     "reporting_snapshot.py": {
-      "bytes": 175741,
-      "sha256": "a5c96cc48de5cb00e3567279236f645fd2e053c562caf51101167f522284c821"
+      "bytes": 179344,
+      "sha256": "0952c582a7b394bd1ba66fa9e1b86a444ffa78d44970d81e6b91024b9026467b"
     }
   },
-  "external_spec_id": "091bb73d7b7dbf89a32ad2cd24d1c9e6342b22fb9e164764b7d875542905e192",
+  "external_spec_id": "3739742fd97c1890d19cae2de10e1ab8a594b719bc534d22d15331e92e79c087",
   "git_inputs": {
     "addon": {
       "path": "tools/report_sources/r55_current_snapshot.Source.py",
@@ -37,38 +37,39 @@
       }
     },
     "result_reader": {
+      "instruction_budget": true,
       "path": "executor/reporting_intake_v1.py",
       "pin": {
-        "bytes": 45326,
-        "sha256": "0574b12e19379323c16ad8486cfbf0032bf0de3b5cd720d3484eca8d1026395f"
+        "bytes": 45528,
+        "sha256": "c401053c625e356b5bdc399d619f0fc71f85fb33389ed6e42bfa3062f95e725b"
       }
     }
   },
   "limits": {
-    "adoption": "Actual publication separately recorded.",
-    "rebuild": "Requires complete actual current five and entry; no historical source fallback.",
-    "source_delta": "Only new-collection source scope: disabled legacy supply remains historical and is not rebound; retired Windows source is not a current Mini source. Preserve enabled-policy binding, current Mini read-only view, canonical/optional/global UNKNOWN, frozen windows, other four modules, sender/PM/job."
+    "adoption": "Source recipe only; current and prior runnable sources retained; runtime adoption separately recorded.",
+    "rebuild": "Requires the complete current physical five and entry; no historical fallback.",
+    "source_delta": "Only existing nested page iterator and policy-scaled SQL instruction callback. Keep original2s wall bound, per-identity accounting, scope/UNKNOWN semantics, original natural sender/PM/job, other four modules and historical reports."
   },
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "fc5434e74c8a74b3d87e57148d8a916c05ebebbdddf04de50e95d7756c824547"
+      "sha256": "16d8c6920f167bb8a262142de484d78a4f96db17a292269daa9fd657545eca28"
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "8368f5a0e3a6af536bdafa0a08b12aec5ab5ba4e2096c1ed45d9e46efacf2a1f"
+      "sha256": "6cb3f5bdce9558f112d3c0068605f813649eafe4703d4c61aa90069f669fcbb4"
     },
     "operating_report": {
       "bytes": 158730,
       "sha256": "55d2d0409ceee1c4fd3167316d3a0a8cf1d44a70f09ce8dae4b15ec485403d94"
     },
     "snapshot": {
-      "bytes": 179344,
-      "sha256": "0952c582a7b394bd1ba66fa9e1b86a444ffa78d44970d81e6b91024b9026467b"
+      "bytes": 179546,
+      "sha256": "132e494f1b1b82c481c012c3456251303c07af7b6441a5180c224c44fe961966"
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "3739742fd97c1890d19cae2de10e1ab8a594b719bc534d22d15331e92e79c087"
+      "sha256": "f9cf18581ec220e5c3652b4098eb3963c5a0830f8cbbf6002774a6ea604b2ea1"
     }
   },
   "schema": "qf.fixed-current-report-release.v1",

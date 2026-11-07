@@ -109,8 +109,8 @@ def compose_pm_link_identity(source, update):
     return result
 
 
-def compose_result_reader(snapshot, reader):
-    """Replace only its page iterator; retain installed per-identity accounting."""
+def compose_result_reader(snapshot, reader, *, instruction_budget=False):
+    """Copy page/opted-in SQL budget callbacks, retaining installed accounting."""
     def one(raw):
         nodes = [n for n in ast.parse(raw).body if isinstance(n, ast.FunctionDef)
                  and n.name == '_ri_research_result_receipts']
@@ -119,9 +119,21 @@ def compose_result_reader(snapshot, reader):
         need(len(pages) == 1, 'EXACT_RESULT_PAGES_REQUIRED')
         return pages[0]
     old, new = one(snapshot), one(reader)
-    need(old.col_offset == new.col_offset, 'RESULT_PAGES_INDENT')
+    edits = [(old, new)]
+    if instruction_budget:
+        def budget(raw):
+            outer = [n for n in ast.parse(raw).body if isinstance(n, ast.FunctionDef)
+                     and n.name == '_ri_readonly']
+            need(len(outer) == 1, 'EXACT_READ_BUDGET_REQUIRED')
+            callbacks = [n for n in ast.walk(outer[0]) if isinstance(n, ast.FunctionDef)
+                         and n.name == 'stop']
+            need(len(callbacks) == 1, 'EXACT_READ_BUDGET_CALLBACK_REQUIRED')
+            return callbacks[0]
+        edits.append((budget(snapshot), budget(reader)))
     lines, source = snapshot.decode().splitlines(True), reader.decode().splitlines(True)
-    lines[old.lineno-1:old.end_lineno] = source[new.lineno-1:new.end_lineno]
+    for old, new in sorted(edits, key=lambda pair: pair[0].lineno, reverse=True):
+        need(old.col_offset == new.col_offset, 'RESULT_CALLBACK_INDENT')
+        lines[old.lineno-1:old.end_lineno] = source[new.lineno-1:new.end_lineno]
     result = ''.join(lines).encode()
     compile(result, 'reporting_snapshot.py', 'exec')
     return result
@@ -133,6 +145,13 @@ def compose_source_scopes(snapshot):
              and n.name == 'collect_snapshot']
     need(len(nodes) == 1, 'EXACT_SOURCE_SCOPE_COLLECTOR')
     collector = nodes[0]
+    if (isinstance(collector.body[-1], ast.Return)
+            and ast.unparse(collector.body[-1].value) == '_current_source_scopes(result)'):
+        body = ast.get_source_segment(snapshot.decode(), collector)
+        need(body.count('witnessed(_current_research_supply, root, observed)') == 1
+             and 'witnessed(read_research_supply, root, observed)' not in body,
+             'EXACT_SOURCE_SCOPE_SUPPLY_CALL')
+        return snapshot
     need(isinstance(collector.body[-1], ast.Return)
          and isinstance(collector.body[-1].value, ast.Name)
          and collector.body[-1].value.id == 'result', 'EXACT_SOURCE_SCOPE_RETURN')
@@ -169,7 +188,8 @@ def build(captured, addon, shim, manifest, *, result_reader=None):
         need(type(reader) is dict and reader.get('path') == 'executor/reporting_intake_v1.py'
              and update == 'current_view' and result_reader is not None
              and pin(result_reader) == reader['pin'], 'RESULT_READER_PIN')
-        snapshot = compose_result_reader(snapshot, result_reader)
+        snapshot = compose_result_reader(snapshot, result_reader,
+            instruction_budget=reader.get('instruction_budget') is True)
     if manifest.get('current_source_scopes') is True:
         need(update == 'current_view', 'SOURCE_SCOPE_UPDATE_MODE')
         snapshot = compose_source_scopes(snapshot)
