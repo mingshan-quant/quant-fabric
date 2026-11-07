@@ -131,6 +131,20 @@ else:raise AssertionError('stale loaded function accepted')
         with self.assertRaisesRegex(ValueError,"local_fixed_host_source_or_engine_pin"):R.loaded_execution(self.root,None)
 
 
+    def test_actual_loaded_source_accepts_contract_limit_and_rejects_one_more(self):
+        self.runtime()
+        path=self.root/'producer/runtime_context_v1.py';original=path.read_bytes()
+        for size in (262144,262145):
+            with self.subTest(source_bytes=size):
+                path.write_bytes(original+b'\n#'+b' '*(size-len(original)-2))
+                manifest=S.load(self.root/'NODE_SOURCE_MANIFEST.json')
+                manifest['files']['producer/runtime_context_v1.py'].update(bytes=size,sha256=S.file_hash(path))
+                S.atomic(self.root/'NODE_SOURCE_MANIFEST.json',manifest)
+                os.environ['QF_NODE_SOURCE_MANIFEST_SHA256']=S.file_hash(self.root/'NODE_SOURCE_MANIFEST.json')
+                body=('R.loaded_execution(r,m)' if size==262144 else
+                      "refused(lambda:R.loaded_execution(r,m),'local_source_read_bound')")
+                self.probe('source-bound-'+str(size),body)
+
     def test_real_engine_metadata_is_platform_specific_not_a_mock_ft_run(self):
         if platform.system()=="Linux" and platform.machine()=="aarch64":
             facts=R.engine_metadata();self.assertEqual(facts["python"],"3.14.10");print("ACTUAL_METADATA_ONLY_NOT_RESEARCH",json.dumps(facts,sort_keys=True))
