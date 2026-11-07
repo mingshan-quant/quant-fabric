@@ -145,6 +145,16 @@ def compose_source_scopes(snapshot):
              and n.name == 'collect_snapshot']
     need(len(nodes) == 1, 'EXACT_SOURCE_SCOPE_COLLECTOR')
     collector = nodes[0]
+    lines = snapshot.decode().splitlines(True)
+    body = ''.join(lines[collector.lineno-1:collector.end_lineno])
+    old_gaps = ("    historical_gap_count = sum(1 for g in gaps if g.get('received_at') and stamp(g['received_at']) < end-timedelta(days=1))\n"
+                "    gaps = [g for g in gaps if not g.get('received_at') or stamp(g['received_at']) >= end-timedelta(days=1)]\n")
+    if old_gaps in body:
+        body = body.replace(old_gaps, "    historical_gap_count, gaps = _current_window_gaps(gaps, end-timedelta(days=1))\n", 1)
+        lines[collector.lineno-1:collector.end_lineno] = [body]
+        snapshot = ''.join(lines).encode()
+        collector = next(n for n in ast.parse(snapshot).body
+                         if isinstance(n, ast.FunctionDef) and n.name == 'collect_snapshot')
     if (isinstance(collector.body[-1], ast.Return)
             and ast.unparse(collector.body[-1].value) == '_current_source_scopes(result)'):
         body = ast.get_source_segment(snapshot.decode(), collector)

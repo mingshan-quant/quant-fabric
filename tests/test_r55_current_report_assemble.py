@@ -47,6 +47,62 @@ def fixture():
 
 
 class CurrentReportBuild(unittest.TestCase):
+    def test_bad_gap_time_stays_visible_while_known_old_gaps_are_counted(self):
+        node=next(n for n in ast.parse(ADDON).body if isinstance(n,ast.FunctionDef) and n.name=='_current_window_gaps')
+        def stamp(value):
+            when=datetime.fromisoformat(value.replace('Z','+00:00'))
+            if when.tzinfo is None:raise ValueError('naive')
+            return when
+        namespace={'stamp':stamp}
+        exec(compile(ast.Module(body=[node],type_ignores=[]),'<current-gaps>','exec'),namespace)
+        start=stamp('2026-11-07T22:00:00Z')
+        old={'received_at':'2026-11-07T21:59:59Z'}
+        visible=[{'received_at':'bad'}, {'received_at':None}, {},
+                 {'received_at':'2026-11-08T00:00:00'}, {'received_at':'2026-11-07T22:00:00Z'}]
+        self.assertEqual(namespace['_current_window_gaps']([old,*visible],start),(1,visible))
+
+    def test_gap_hook_is_idempotent_and_retains_unowned_source(self):
+        raw=(b"def before(): return 'keep'\ndef collect_snapshot(root, observed):\n"
+             b"    supply = witnessed(read_research_supply, root, observed)\n"
+             b"    historical_gap_count = sum(1 for g in gaps if g.get('received_at') and stamp(g['received_at']) < end-timedelta(days=1))\n"
+             b"    gaps = [g for g in gaps if not g.get('received_at') or stamp(g['received_at']) >= end-timedelta(days=1)]\n"
+             b"    result = {'gaps':gaps}\n    return result\ndef after(): return 'keep'\n")
+        result=B.compose_source_scopes(raw)
+        self.assertIn(b'historical_gap_count, gaps = _current_window_gaps(gaps, end-timedelta(days=1))',result)
+        self.assertNotIn(b'stamp(g[',result)
+        self.assertEqual(B.compose_source_scopes(result),result)
+        self.assertTrue(result.startswith(b"def before(): return 'keep'\n"))
+        self.assertTrue(result.endswith(b"def after(): return 'keep'\n"))
+
+    def test_invalid_optional_supply_reference_is_unknown_without_legacy_fallback(self):
+        node=next(n for n in ast.parse(ADDON).body if isinstance(n,ast.FunctionDef) and n.name=='_current_research_supply')
+        def unavailable(*args):raise AssertionError('invalid reference must not reach the legacy reader')
+        namespace={'Path':Path,'_current_document':lambda *a:({'development_supply':None},{'path':'inert-registry'}),
+                   'iso':lambda t:t.isoformat(),'read_research_supply':unavailable}
+        exec(compile(ast.Module(body=[node],type_ignores=[]),'<current-supply>','exec'),namespace)
+        view,source=namespace['_current_research_supply'](ROOT,datetime(2026,11,8,tzinfo=timezone.utc))
+        self.assertEqual((view['status'],source['status']),('UNKNOWN','UNKNOWN'))
+        self.assertFalse(view['current_supply_claim']);self.assertFalse(view['economic_acceptance'])
+
+    def test_simulation_default_does_not_require_current_live_selection(self):
+        node=next(n for n in ast.parse(ADDON).body if isinstance(n,ast.FunctionDef) and n.name=='collect_research_operating_v1')
+        calls=[]
+        def base(root,**kwargs):
+            calls.append(kwargs)
+            return {'observed_at':'2026-11-08T00:00:00Z','research_result_receipts':{'status':'UNKNOWN'}}
+        def unavailable(*args):raise AssertionError('optional selection must not block simulation reader')
+        namespace={'Path':Path,'hashlib':hashlib,'CURRENT_ACTOR':'research-01',
+                   '_current_capacity':lambda root:(None,{'status':'UNKNOWN'}),
+                   '_capacity_collect_research_operating_v1':base,'_ri_time':lambda v:datetime.fromisoformat(v.replace('Z','+00:00')),
+                   '_ri_dump':lambda v:json.dumps(v,sort_keys=True).encode(),
+                   '_current_engine':lambda *a:{'status':'UNKNOWN'},'_current_execution_paths':unavailable}
+        exec(compile(ast.Module(body=[node],type_ignores=[]),'<current-wrapper>','exec'),namespace)
+        namespace['collect_research_operating_v1'](ROOT)
+        self.assertEqual(calls[-1]['consumer_db'],ROOT/'14_ledgers/research_consumer_v1/consumer.sqlite3')
+        explicit=ROOT/'inert-consumer.sqlite3'
+        namespace['collect_research_operating_v1'](ROOT,consumer_db=explicit)
+        self.assertEqual(calls[-1]['consumer_db'],explicit)
+
     def test_source_scope_hooks_change_only_the_actual_collector(self):
         raw = (b"def before(): return 'keep'\n"
                b"def collect_snapshot(root, observed):\n"
