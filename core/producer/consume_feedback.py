@@ -2017,7 +2017,7 @@ def advance_bar_replay(root, *, python, run=None, clock=None):
                     result=(run(root,reception,rule,attempt,python)if run is not None else
                         _perform_bar_replay(root,reception,rule,attempt,python,recovery_from=recovery_from))
                 except BlockingIOError:raise
-                except (ValueError,RuntimeError,OSError,KeyError)as exc:
+                except (ValueError,OSError,KeyError)as exc:
                     result={'status':'INCOMPLETE','reason':'REPLAY_NOT_COMPLETE','error_type':type(exc).__name__}
                 if result.get('status')=='WAIT_CLOSED_CANDLE':continue
                 stamp=S.now()if clock is None else datetime.fromtimestamp(clock,timezone.utc).isoformat()
