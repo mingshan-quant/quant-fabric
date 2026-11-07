@@ -35,8 +35,16 @@ class Replay(unittest.TestCase):
         h=Hub(self.key,events(n));cycle(self.root,self.key,h);return h
 
     def broken_replay(self,package='b'*64):
-        work=self.root/'state/feedback_replays'/('f'*64)
-        S.atomic(work/'intent.json',{'package_sha256':package,'feedback_key':'broken'})
+        original=S.load(F._bar_rule_path(self.root,'a'*64))or rule(self.root)
+        if not F._bar_rule_path(self.root,package).exists():
+            S.atomic(F._bar_rule_path(self.root,package),dict(original,package_sha256=package))
+        sequence=F.transport_cursor(self.root)['remote_ack_cursor']+1
+        event=events(sequence)[-1];event['payload']['event']['package_sha256']=package
+        event['payload']['round_execution']['package_sha256']=package
+        cycle(self.root,self.key,Hub(self.key,[event]))
+        work=self.root/'state/feedback_replays'/F._replay_key(event['payload'])
+        scope=['research-01',event['payload']['source'],event['payload']['event']['run_id'],event['payload']['event']['event_id']]
+        S.atomic(work/'intent.json',{'package_sha256':package,'feedback_key':'signed-cursor-'+S.digest(scope)})
         S.atomic(work/'decision.json',{'package_sha256':package,'feedback_key':'changed','status':'MATCH'})
         return work
 
@@ -127,6 +135,38 @@ class Replay(unittest.TestCase):
         self.assertEqual(F.validate_native_parent(self.root,p,'trend','BTC/USDT:USDT'),p)
         self.assertEqual(len(hub.events),3)
         self.assertFalse(F.candidate_downgraded(self.root,'1','f'*64))
+
+    def test_changed_intent_owner_cannot_release_existing_package_pause(self):
+        rule(self.root);self.receive(3);outcomes=iter(['MATCH','MISMATCH','MISMATCH'])
+        for _ in range(3):F.advance_bar_replay(self.root,python='inert',run=lambda *a:{'status':next(outcomes)})
+        parent=F.native_followup_requests(self.root)[0]
+        self.assertTrue(F.replay_sample_counts(self.root,'a'*64)['paused'])
+        self.assertFalse(F.followup_allowed(self.root,parent))
+        work=next(p for p in F._replay_directories(self.root)if S.load(p/'decision.json')['status']=='MISMATCH')
+        decision=(work/'decision.json').read_bytes()
+        before=copy.deepcopy(S.load(self.root/'state/feedback_consumed.json'))
+        intent=S.load(work/'intent.json');intent['package_sha256']='b'*64;S.atomic(work/'intent.json',intent)
+        with self.assertRaises(ValueError):F.replay_sample_counts(self.root,'a'*64)
+        with self.assertRaises(ValueError):F.followup_allowed(self.root,parent)
+        self.assertEqual((work/'decision.json').read_bytes(),decision)
+        self.assertEqual(S.load(self.root/'state/feedback_consumed.json'),before)
+
+    def test_changing_intent_and_decision_owner_cannot_hide_original_sample(self):
+        rule(self.root);self.receive(3);outcomes=iter(['MATCH','MISMATCH','MISMATCH'])
+        for _ in range(3):F.advance_bar_replay(self.root,python='inert',run=lambda *a:{'status':next(outcomes)})
+        work=next(p for p in F._replay_directories(self.root)if S.load(p/'decision.json')['status']=='MISMATCH')
+        for name in ('intent.json','decision.json'):
+            value=S.load(work/name);value['package_sha256']='b'*64;S.atomic(work/name,value)
+        with self.assertRaisesRegex(ValueError,'replay_sample_owner_not_bound'):
+            F.replay_sample_counts(self.root,'a'*64)
+
+    def test_unbound_foreign_sample_is_not_excluded_on_its_own_claim(self):
+        work=self.root/'state/feedback_replays'/('f'*64)
+        intent={'package_sha256':'b'*64}
+        S.atomic(work/'intent.json',intent)
+        S.atomic(work/'decision.json',dict(intent,status='MATCH',completed_at=S.now(),transport_sequence=1,feedback_key='unknown'))
+        with self.assertRaisesRegex(ValueError,'replay_sample_owner_not_bound'):
+            F.replay_sample_counts(self.root,'a'*64)
 
     def test_trade_details_cannot_create_a_second_replay(self):
         rule(self.root);hub=self.receive();hub.events.append(details(hub.events[0],2));cycle(self.root,self.key,hub)

@@ -1731,15 +1731,33 @@ def _replay_attempt_plan(work, now, python=None, *, payload_sha256=None):
 
 
 def replay_sample_counts(root, package):
+    state=S.load(Path(root)/'state/feedback_consumed.json',{})
+    owners={}
+    for key,reception in state.get('receptions',{}).items():
+        try:
+            payload=reception['payload'];event=payload['event']
+            scope=[payload['owner_producer_id'],payload['source'],event['run_id'],event['event_id']]
+            if (key=='signed-cursor-'+S.digest(scope)and reception.get('scope_identity')==scope
+                    and reception.get('payload_sha256')==S.digest(payload)):
+                owners[_replay_key(payload)]=reception
+        except (KeyError,TypeError,AttributeError):continue
     results=[]
     for p in _replay_directories(root):
-        intent=S.load(p/'intent.json',{})
-        other=intent.get('package_sha256')if isinstance(intent,dict)else None
-        # A damaged foreign decision cannot alter this package's frozen sample.
-        # Unknown ownership still takes the existing conservative validation.
-        if isinstance(other,str)and re.fullmatch('[0-9a-f]{64}',other)and other!=package:continue
+        reception=owners.get(p.name);owner=None
+        if reception is not None:
+            from feedback_state import _json
+            page=_json(_transport_read(root,reception['source_ref']))
+            validate_transport_page(page,page.get('after_cursor'),128)
+            if not any(e['sequence']==reception['transport_sequence']and e['payload']==reception['payload']for e in page['events']):
+                raise ValueError('replay_sample_owner_original_changed')
+            owner=reception['payload']['event']['package_sha256']
+        # Only the durable received page, bound to this directory's replay key,
+        # can exclude a foreign trade. A damaged intent cannot release a pause.
+        if owner is not None and owner!=package:continue
         _,d=_replay_decision(p)
-        if d.get('package_sha256')==package and d.get('status')in('MATCH','MISMATCH'):
+        if d.get('status')in('MATCH','MISMATCH'):
+            if owner is None or d.get('package_sha256')!=owner:
+                raise ValueError('replay_sample_owner_not_bound')
             results.append(d)
     # A late recovery cannot replace a comparison already in the first three
     # completed samples and thereby release an existing pause.
