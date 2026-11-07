@@ -348,7 +348,6 @@ def build_files(root, result, param):
     from analysis_gate_v1 import require_pass
     analysis = require_pass(root, result)
     import input_versions as I
-    import cost_application_runtime_v1 as Cost
     context = _package_context(root,result)
     rules, cfg = context["rules"], context["config"]
     data = result.get("input_binding", {}).get("data_sha256")
@@ -417,7 +416,6 @@ def package(root, item, param, signer=None):
     validate_result(result, item, param)
     bound = result.get("input_binding", {})
     import input_versions as I
-    import cost_application_runtime_v1 as Cost
     context = _package_context(root,result)
     if (bound.get("data_sha256") != context["data_sha256"]
             or bound.get("config_sha256") != S.file_hash(context["config_path"])
@@ -454,6 +452,7 @@ def package(root, item, param, signer=None):
         import result_delivery as D
         if bound.get("cost_context"):
             import copy
+            import cost_application_runtime_v1 as Cost
             expected = copy.deepcopy(result)
             Cost.attach(expected, context)
             if expected != result:
