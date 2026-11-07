@@ -222,6 +222,53 @@ class Recovery(unittest.TestCase):
     def run_stage(self, **options):
         return lambda root,reception,r,work,python:self.stage(work,**options)
 
+    def test_unknown_exit_yields_to_supply_then_reuses_late_known_exit_once(self):
+        from test_r55_node_research_config import ConfiguredQueue
+        import loop as L
+        import result_delivery as D
+        ConfiguredQueue.setUp(self)
+        _,before=self.prepare();now=1793808000
+        # Seed past the helper's deliberate first failure to obtain a real,
+        # successful inert Core execution before losing its exit checkpoint.
+        (self.root/'calls').write_text('1')
+        execute=lambda root,reception,r,work,python,**kw:self.stage(work)
+        self.assertEqual(F.advance_bar_replay(self.root,python=sys.executable,run=execute,clock=now),'PROGRESS')
+        work=next((self.root/'state/feedback_replays').iterdir())
+        receipt=work/'download.execution.json';known_raw=receipt.read_bytes();known=S.load(receipt)
+        self.assertEqual(known['status'],'EXITED');self.assertEqual(known['result']['exit_code'],0)
+        invocation=(work/'download.invocation.json').read_bytes()
+        # Model the actual pre-PID STARTING write; the invocation is already
+        # durable. All files are this test's private fixture, never live state.
+        (work/'decision.json').unlink()
+        S.atomic(receipt,{k:known[k]for k in ('binding','started_at')}|{'status':'STARTING'})
+        unknown_raw=receipt.read_bytes();core=F._replay_runner()
+        with patch.object(core.subprocess,'Popen',side_effect=AssertionError('unknown or known stage must not respawn')):
+            with self.assertRaisesRegex(RuntimeError,'prior_stage_exit_unknown_requires_reconciliation'):
+                F.advance_bar_replay(self.root,python=sys.executable,run=execute,clock=now+1)
+            self.assertFalse((work/'decision.json').exists())
+            self.assertEqual(receipt.read_bytes(),unknown_raw)
+            self.assertEqual((work/'download.invocation.json').read_bytes(),invocation)
+            # ConfiguredQueue's completed result is an unsigned stub. Observe
+            # entry into its independent delivery boundary, not Hub intake.
+            with patch.object(F,'_perform_bar_replay',side_effect=execute),patch.object(D,'queue',return_value={'state':'QUEUED'})as delivery:
+                self.assertEqual(L.native_iteration(self.root,python=sys.executable,
+                    run=lambda *a:self.fail('ready result precedes new research')),'PROGRESS')
+            delivery.assert_called_once()
+            self.assertTrue(S.load(self.root/'state/continuation.json')['feedback_replay']['independent_supply_continues'])
+            self.assertFalse((work/'decision.json').exists())
+            self.assertEqual(receipt.read_bytes(),unknown_raw)
+            # A later verified exit can resume the same journal and identity;
+            # reuse the actual completed receipt, not a fabricated success.
+            S.atomic(receipt,known)
+            self.assertEqual(F.advance_bar_replay(self.root,python=sys.executable,run=execute,clock=now+61),'PROGRESS')
+            self.assertIsNone(F.advance_bar_replay(self.root,python=sys.executable,
+                run=lambda *a:self.fail('committed decision must not rerun'),clock=now+62))
+        self.assertEqual(receipt.read_bytes(),known_raw)
+        self.assertEqual((self.root/'calls').read_text(),'2')
+        self.assertEqual(S.load(self.root/'state/feedback_consumed.json'),before)
+        self.assertEqual(len(F.native_followup_requests(self.root)),1)
+        self.original.preserved()
+
     def test_transient_failure_recovers_with_new_receipt_one_parent_and_unchanged_ACK(self):
         hub,before=self.prepare();now=1793808000
         self.assertEqual(F.advance_bar_replay(self.root,python='inert',run=self.run_stage(),clock=now),'PROGRESS')
