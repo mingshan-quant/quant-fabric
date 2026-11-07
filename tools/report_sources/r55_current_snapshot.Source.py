@@ -251,6 +251,8 @@ def collect_research_operating_v1(root, **kwargs):
     kwargs['result_capacity']=capacity if capacity is not None else False
     # The base reader is explicitly simulation-only. Current engine selection
     # is observed separately and may be unavailable or select LIVE.
+    if kwargs.get('consumer_db') is None:
+        kwargs['consumer_db']=root/'14_ledgers/research_consumer_v1/consumer.sqlite3'
     view=_capacity_collect_research_operating_v1(root,**kwargs)
     observed=_ri_time(view['observed_at'])
     receipts=view['research_result_receipts']

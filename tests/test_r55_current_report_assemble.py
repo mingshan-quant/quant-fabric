@@ -98,7 +98,7 @@ class CurrentReportBuild(unittest.TestCase):
                    '_current_engine':lambda *a:{'status':'UNKNOWN'},'_current_execution_paths':unavailable}
         exec(compile(ast.Module(body=[node],type_ignores=[]),'<current-wrapper>','exec'),namespace)
         namespace['collect_research_operating_v1'](ROOT)
-        self.assertNotIn('consumer_db',calls[-1])
+        self.assertEqual(calls[-1]['consumer_db'],ROOT/'14_ledgers/research_consumer_v1/consumer.sqlite3')
         explicit=ROOT/'inert-consumer.sqlite3'
         namespace['collect_research_operating_v1'](ROOT,consumer_db=explicit)
         self.assertEqual(calls[-1]['consumer_db'],explicit)
