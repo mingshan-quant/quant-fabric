@@ -175,4 +175,111 @@ class CurrentDevelopment(unittest.TestCase):
         self.assertFalse(a['first_discovery_countable'])
 
 
+class ReservationHighWater(unittest.TestCase):
+    def setUp(self):
+        self.fixture = CurrentDevelopment('test_reservation_intent_crash_recovers_one_attempt')
+        self.fixture.setUp(); self.addCleanup(self.fixture.doCleanups)
+        self.root = self.fixture.root
+        R.preregister_fresh(self.root,self.fixture.version)
+
+    def history(self):
+        for number in range(1,4098):
+            path = self.root/'freeze'/('batch%d.json' % number)
+            if not path.exists():
+                S.atomic(path,{'batch_id':'B%d' % number,'candidates':[]})
+        (self.root/'items'/'250000').mkdir(exist_ok=True)
+
+    def assert_unreserved(self):
+        self.assertEqual(S.jobs(self.root),self.fixture.old_jobs)
+        self.assertIsNone(R.local_pointer(S.state_locked(self.root)).get('reservation_intent'))
+
+    def test_4097_batches_allocate_once_above_every_highwater(self):
+        self.history()
+        job = L._local_reserve(self.root,R)
+        self.assertEqual((job['batch_id'],job['item']),('B4098','250001'))
+        self.assertEqual(L._local_reserve(self.root,R),job)
+        self.assertEqual(sum(j.get('attempt_id')==job['attempt_id'] for j in S.jobs(self.root)),1)
+
+    def test_large_history_crash_reuses_durable_reservation(self):
+        self.history(); save = S.save_state; captured = []
+        def crash(root,state):
+            save(root,state)
+            intent = R.local_pointer(state).get('reservation_intent')
+            if intent is not None:
+                captured.append(deepcopy(intent)); raise OSError('after durable reservation')
+        with patch.object(S,'save_state',side_effect=crash):
+            with self.assertRaisesRegex(OSError,'after durable reservation'):
+                L._local_reserve(self.root,R)
+        job = L._local_reserve(self.root,R)
+        self.assertEqual(job,captured[0]['job'])
+        self.assertEqual(L._local_reserve(self.root,R),job)
+        self.assertEqual(sum(j.get('attempt_id')==job['attempt_id'] for j in S.jobs(self.root)),1)
+
+    def test_100001_item_directories_do_not_limit_history(self):
+        directory = self.root/'items'
+        existing = list(directory.iterdir())
+        for number in range(300000,300000+100001-len(existing)):
+            (directory/str(number)).mkdir()
+        self.assertEqual(sum(1 for _ in directory.iterdir()),100001)
+        highwater = max(int(p.name) for p in directory.iterdir() if p.name.isdigit())
+        job = L._local_reserve(self.root,R)
+        self.assertEqual(int(job['item']),highwater+1)
+        self.assertEqual(L._local_reserve(self.root,R),job)
+
+    def test_ledger_only_item_and_frozen_batch_keep_highwater(self):
+        S.append_once(self.root/'records/qfthin_research.jsonl',
+            {'classification':'RESEARCH_ITEM','item':'710000','attempt_id':'ledger-only'},
+            'attempt_id','ledger-only')
+        S.atomic(self.root/'freeze/batch810000.json',{'batch_id':'B820000','candidates':[]})
+        job = L._local_reserve(self.root,R)
+        self.assertEqual((job['item'],job['batch_id']),('710001','B820001'))
+
+    def test_last_nine_digit_allocation_and_retry_are_valid(self):
+        S.append_once(self.root/'records/qfthin_research.jsonl',
+            {'classification':'RESEARCH_ITEM','item':'999999998','attempt_id':'last-valid'},
+            'attempt_id','last-valid')
+        S.atomic(self.root/'freeze/batch999999998.json',{'batch_id':'B999999998','candidates':[]})
+        job = L._local_reserve(self.root,R)
+        self.assertEqual((job['item'],job['batch_id']),('999999999','B999999999'))
+        self.assertEqual(L._local_reserve(self.root,R),job)
+
+    def test_item_overflow_rejects_before_reservation(self):
+        S.append_once(self.root/'records/qfthin_research.jsonl',
+            {'classification':'RESEARCH_ITEM','item':'999999999','attempt_id':'item-overflow'},
+            'attempt_id','item-overflow')
+        with self.assertRaisesRegex(ValueError,'local_allocation_bound'):
+            L._local_reserve(self.root,R)
+        self.assert_unreserved()
+
+    def test_batch_overflow_rejects_before_reservation(self):
+        S.atomic(self.root/'freeze/batch999999999.json',{'batch_id':'B999999999','candidates':[]})
+        with self.assertRaisesRegex(ValueError,'local_allocation_bound'):
+            L._local_reserve(self.root,R)
+        self.assert_unreserved()
+
+    def test_bad_batch_names_are_not_silently_skipped(self):
+        for name in ('batch0.json','batch1000000000.json','batchbroken.json'):
+            path = self.root/'freeze'/name
+            S.atomic(path,{'candidates':[]})
+            with self.subTest(name=name),self.assertRaisesRegex(ValueError,'local_batch_filename'):
+                L._local_reserve(self.root,R)
+            self.assert_unreserved(); path.unlink()
+
+    def test_orphan_frozen_candidate_is_not_reserved_twice(self):
+        self.history(); _,fields = R._local_fields(self.root,S.state_locked(self.root))
+        S.atomic(self.root/'freeze/batch4000.json',{'batch_id':'B4000',
+            'candidates':[{'candidate_hash':fields['candidate_hash']}]})
+        with self.assertRaisesRegex(ValueError,'local_orphan_batch_no_new_reservation'):
+            L._local_reserve(self.root,R)
+        self.assert_unreserved()
+
+    def test_bad_ledger_item_is_not_ignored(self):
+        S.append_once(self.root/'records/qfthin_research.jsonl',
+            {'classification':'RESEARCH_ITEM','item':'bad','attempt_id':'bad-item'},
+            'attempt_id','bad-item')
+        with self.assertRaisesRegex(ValueError,'local_ledger_item'):
+            L._local_reserve(self.root,R)
+        self.assert_unreserved()
+
+
 if __name__=='__main__':unittest.main()
