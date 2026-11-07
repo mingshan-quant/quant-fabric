@@ -136,6 +136,7 @@ class Controller:
             if prior['manage_existing']:
                 need(prior.get('source_commit')==d['source_commit'],'active_release_migration_required')
                 need(prior.get('phase')in('ON','OFF_MANAGING'),'interrupted_transition_inspect')
+                self.run(['/usr/bin/systemctl','daemon-reload'])
                 prior=dict(prior,enabled=True,phase='ON',at=self.clock().isoformat())
                 atomic(self.switch,prior);self.worker_switch(prior)
                 self.run(['/usr/bin/systemctl','start',PARENT])
@@ -211,10 +212,10 @@ class Controller:
             text='[Service]\nEnvironment=QF_EXECUTION_ENVIRONMENT=LIVE\nEnvironment=PYTHONPATH='+str(release)+'\nExecStart=\nExecStart='+str(parent_python)+' -s -B -m executor.freqtrade_native_supervisor --supervise-fixed\n'
             from executor.native_test_rotation import atomic as publish
             publish(drop/'live.conf',text.encode(),mode=0o644)
+            self.run(['/usr/bin/systemctl','daemon-reload'])
             event.update(enabled=True,manage_existing=True,phase='ON')
             atomic(self.switch,event)
             self.worker_switch(event)
-            self.run(['/usr/bin/systemctl','daemon-reload'])
             self.run(['/usr/bin/systemctl','start',PARENT])
             return self.status()
 

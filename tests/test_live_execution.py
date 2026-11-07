@@ -75,6 +75,15 @@ class Wire(unittest.TestCase):
         with self.j.operation('qf-fixture',self.seed),self.assertRaisesRegex(WireError,'frozen_request'):
             self.api.create_order(PAIR,'limit','buy',.02,2000,{})
         self.assertEqual(self.api.calls,1)
+    def test_malformed_return_amount_stays_pending_and_replay_only_queries(self):
+        vendor=self.j.create
+        self.j.create=lambda *args,**kwargs:dict(vendor(*args,**kwargs),amount=None)
+        with self.assertRaisesRegex(WireError,'positive_amount'):self.submit()
+        with self.j.tx()as connection:row=self.j.row(connection,'qf-fixture')
+        self.assertEqual(row['state'],'SUBMITTING');self.assertIsNone(row['returned'])
+        result=self.submit()
+        self.assertEqual(result['id'],'1')
+        self.assertEqual(self.api.calls,1);self.assertEqual(self.api.lookups,1)
     def test_foreign_return_cannot_rebind(self):
         original=self.api.create_order
         self.api.create_order=lambda *a,**k:original(*a,**k)
@@ -361,7 +370,13 @@ class OwnerTransition(unittest.TestCase):
                 def __init__(self,*a,**k):pass
                 def snapshot(self):return{'modes_ok':True,'positions':[],'open_orders':[],'observed_at':NOW.isoformat()}
                 def permissions(self):return{'withdrawals_disabled':True,'ip_restricted':True,'futures_enabled':True,'reading_enabled':True}
-            calls=[];c=Controller(root,clock=lambda:NOW,run=lambda argv:calls.append(argv),reader_factory=Reads,systemd_directory=root/'units')
+            calls=[];reload_states=[];fail_reload=[False]
+            def run(argv):
+                calls.append(argv)
+                if argv==['/usr/bin/systemctl','daemon-reload']:
+                    reload_states.append(c.state())
+                    if fail_reload[0]:raise RuntimeError('injected_daemon_reload_failure')
+            c=Controller(root,clock=lambda:NOW,run=run,reader_factory=Reads,systemd_directory=root/'units')
             c.intake_ready=lambda commit:None
             c.units.mkdir()
             with patch('executor.live_ctl.read_fixed',side_effect=lambda p,owner,*a:json.loads(Path(p).read_bytes())),\
@@ -374,6 +389,9 @@ class OwnerTransition(unittest.TestCase):
                  patch('executor.native_recovery_v1._quiet'):
                 result=c.on()
                 self.assertTrue(result['requested_enabled']);self.assertFalse(result['actual_loaded_live'])
+                self.assertEqual(len(reload_states),1)
+                self.assertFalse(reload_states[0]['enabled'])
+                self.assertEqual(reload_states[0]['phase'],'STOP_TEST_INTENT')
                 self.assertEqual(calls[-1],['/usr/bin/systemctl','start','qf-native-supervisor.service'])
                 worker=livebase/'control/owner_live_switch.json'
                 self.assertTrue(json.loads(worker.read_bytes())['enabled'])
@@ -381,6 +399,15 @@ class OwnerTransition(unittest.TestCase):
                 self.assertIn(str(root/'06_services/cloud-hub-api/venv/bin/python')+' -s -B -m',unit)
                 count=len(calls);self.assertFalse(c.off()['requested_enabled'])
                 self.assertFalse(json.loads(worker.read_bytes())['enabled']);self.assertEqual(len(calls),count)
+                self.assertTrue(c.on()['requested_enabled'])
+                self.assertEqual(len(reload_states),2)
+                self.assertFalse(reload_states[-1]['enabled'])
+                self.assertEqual(reload_states[-1]['phase'],'OFF_MANAGING')
+                c.off();fail_reload[0]=True
+                with self.assertRaisesRegex(RuntimeError,'injected_daemon_reload_failure'):c.on()
+                self.assertFalse(c.state()['enabled'])
+                self.assertFalse(json.loads(worker.read_bytes())['enabled'])
+                self.assertEqual(calls[-1],['/usr/bin/systemctl','daemon-reload'])
 
 
 class SwitchAndCashRisk(unittest.TestCase):
