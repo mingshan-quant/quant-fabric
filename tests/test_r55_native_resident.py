@@ -171,6 +171,23 @@ class NativeInput(NativeFixture):
 
 
 class NativeQueue(NativeFixture):
+    def test_current_optional_source_size_uses_existing_loader_bound(self):
+        import node_runtime_v1 as Node
+        bodies={name:b'# bounded source\n' for name in Node.LOCAL_EXTRAS}
+        # The accepted F3 module is 100422 bytes; the runtime already reads
+        # each pinned source up to 262144 bytes, as does installation_plan.
+        bodies['producer/runtime_context_v1.py']=b'#'*100422
+        def git(argv,**kwargs):
+            if 'ls-tree' in argv:return b'100644 blob inert'
+            return bodies[argv[-1].split(':',1)[1]]
+        with patch.object(Node,'installation_plan',return_value={'schema_version':3,'files':{}}), \
+             patch.object(Node.subprocess,'check_output',side_effect=git):
+            plan=Node.local_installation_plan('/inert','1'*40,'r55-mini-source-bound-inert')
+            self.assertEqual(plan['files']['producer/runtime_context_v1.py']['bytes'],100422)
+            bodies['producer/runtime_context_v1.py']=b'#'*262145
+            with self.assertRaisesRegex(ValueError,'local_optional_source_bound'):
+                Node.local_installation_plan('/inert','1'*40,'r55-mini-source-bound-inert')
+
     def test_native_tag_is_not_opened_for_legacy_profile(self):
         import node_runtime_v1 as Node
         def git(argv,**kwargs):
