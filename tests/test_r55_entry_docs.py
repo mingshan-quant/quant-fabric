@@ -81,10 +81,11 @@ class CurrentEntry(unittest.TestCase):
         self.assertFalse(self.issues())
     def test_stale_authority_and_retired_link_rejected_but_history_kept(self):
         p=self.root/'AGENTS.md';original=p.read_text()
-        p.write_text(original.replace('规则只读根','Drive为规则源、Git为候选；规则只读根'))
+        # Isolate obsolete authority from the independently tested byte cap.
+        p.write_text('Drive为规则源、Git为候选；[SOP](SOP.md)\n')
         self.assertIn('stale_active_state:AGENTS.md',self.issues())
         retired=self.root/'docs/ENTRY_SOURCE_INDEX.json';retired.write_text('{}')
-        p.write_text(original.replace('[SOP](SOP.md)','[退役索引](docs/ENTRY_SOURCE_INDEX.json)'))
+        p.write_text('[退役索引](docs/ENTRY_SOURCE_INDEX.json)\n')
         self.assertIn('retired_entry_dependency:AGENTS.md',self.issues())
         p.write_text(original)
         h=self.root/'docs/HISTORY.md';h.write_text(h.read_text()+'\n历史引文：Drive为规则源、Git为候选。\n')
