@@ -5,11 +5,11 @@
 |角色|职责|
 |---|---|
 |Owner明山|目标及资金边界；11/06授权Hub实盘，平台限制的启用本人执行|
-|Main|工程集成；派前核通道、在途及独占范围；独写共享面，串行合入验收切片、固定发布并核实采用|
+|Main|工程集成；依S27/S33派工，独写共享面，串行合入、固定发布并核采用|
 |Mini|研究工蜂一号；数据、假说、冻结实验、评价与签名；消费反馈再决策|
 |Hub|执行中枢；验签收件、行情、额度时效并发闸门、执行、风控对账及反馈，不派研重算|
 |Hermes|唯一巡查；消费机器源，报警、日报及适用独验，不决定买卖|
-|云端切片|依S27仅触达实测可用的GitHub/Drive授权对象，交Main派定的独占代码/测试/文档清理候选；不当Main、不碰Mac/Hub/生产/交易/业务钥或权限；不直写共享入口|
+|云端切片|依S27交Main派定独占候选；不当Main、不直写共享入口|
 |GPT归并与审议|归并规则、原证与需求，交Main；不增加生产工位|
 
 管理键映射既有职责：`intake_feedback`归Owner/程序；`engineering_claim`、`release_regression`、`evidence_followup`、`knowledge_adoption`归Main；`gpt_claude_review`依两Claude职责；`next_improvement`归反馈再决策，不另造流水线。
