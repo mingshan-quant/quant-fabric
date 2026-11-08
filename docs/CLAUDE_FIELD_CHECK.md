@@ -3,6 +3,7 @@
 1. 读#228最近的Main四态与上一条现场核证、[#233](https://github.com/aba415319ming/quant-fabric/issues/233)队列；只核自上次以来新标"已做/已合/已采用"的项和上次"对不上/缺证"的项。
 2. Mini：所引原件是否存在、大小、修改时刻、关键内容（测试末行、退出码）；研究现役加载的commit是否为main祖先（`git merge-base --is-ancestor`，用已有对象，缺对象记缺证）。
 3. Hub：qf-live status；TEST/LIVE相关服务active与最近日志时刻；实际加载的tag/commit（发布目录SOURCE_MANIFEST）；原账最新修订号；最新Hermes日报中的机器数（成交、费用、资金费、扣费后盈亏、闭环轮数、人手次数），没有写UNKNOWN。
-4. 本机：本进程与常驻服务的CPU%、内存；`claude --version`；常驻日志大小；sleep与autorestart。
-5. 在#228发「Claude·现场核证 HH:MM JST」：首行写四方最后记录时刻（Main、dot、云端Claude、现场Claude）；其后每项一行：对上/对不上/缺证＋原件路径；≤15行；无变化只发一行。只写事实，不下必改，不派工。
+4. 本机：本进程与常驻服务的CPU%、内存；`claude --version`；常驻日志大小；sleep与autorestart；Mini与Hub的df及项目目录体积，较上次增长超1GB的列出路径。
+6. 每天首次在JST 07:00之后运行时，另核Hermes当日日报：原件已产出（时刻不限），G1/G2/O1各数与机器源逐项对得上；缺字段或对不上逐条列出。
+5. 在#228用中文发「Claude·现场核证 HH:MM JST」：首行写四方最后记录时刻（Main、dot、云端Claude、现场Claude）；其后每项一行：对上/对不上/缺证＋原件路径；≤15行；无变化只发一行。只写事实，不下必改，不派工。
 Main或dot附原件证明本席有误时，下条写明"Claude误判"。
