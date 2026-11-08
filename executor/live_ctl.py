@@ -40,7 +40,8 @@ def frozen_window(now):
 
 
 def command(argv):
-    result=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45,
+    timeout=120 if argv[:2]==['/usr/bin/systemctl','stop']else 45
+    result=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout,
                           env={'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LANG':'C.UTF-8'})
     need(result.returncode==0,'command_unknown_inspect')
     return result

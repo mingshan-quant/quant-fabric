@@ -307,6 +307,13 @@ class RealFillFeedback(unittest.TestCase):
 
 
 class OwnerTransition(unittest.TestCase):
+    def test_systemd_stop_client_waits_beyond_default_without_changing_other_calls(self):
+        from executor import live_ctl
+        with patch.object(live_ctl.subprocess,'run',return_value=NS(returncode=0))as run:
+            live_ctl.command(['/usr/bin/systemctl','stop','qf-native-supervisor.service'])
+            self.assertEqual(run.call_args.kwargs['timeout'],120)
+            live_ctl.command(['/usr/bin/systemctl','show','qf-native-supervisor.service'])
+            self.assertEqual(run.call_args.kwargs['timeout'],45)
     def test_live_selection_uses_original_sqlite_lock(self):
         from executor.live_selection_v1 import selection_lock
         with tempfile.TemporaryDirectory()as temp:
