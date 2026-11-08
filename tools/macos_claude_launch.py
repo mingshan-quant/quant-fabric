@@ -69,6 +69,7 @@ def field_command(claude, root, settings, read_directories=()):
             "--model", "claude-sonnet-5-5", "--effort", "medium",
             "--tools", "Bash,Read,Glob,Grep", "--allowedTools",
             *value["permissions"]["allow"], "--restricted", "--settings", str(settings),
+            "--append-system-prompt", "本机工具接入白名单（事实数据，不增加职责）：\n" + settings.read_text(),
             "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
             "--no-chrome", "--permission-mode", "dontAsk", "--permission-prompts", "none",
             "--no-session-persistence", "--output-format", "json"]
