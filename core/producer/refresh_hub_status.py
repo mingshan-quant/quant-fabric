@@ -478,6 +478,10 @@ def native_cycle(root, *, signer, opener_factory):
             'at':S.now(),'pages':pages,'events':events,'G2':False})
         return {'state':'SIGNED_CURSOR_SYNCHRONIZED','pages':pages,'events':events,'G2':False,'upload':upload,
             'package_receipts':packages,'package':package,'package_upload':package_upload}
+    except S.LockBusy as exc:
+        # Only acquisition failed. Keep network uncertainty and exact saved
+        # requests intact; the existing SideWork tick starts with receipt GET.
+        return {'state':'WAIT_LOCAL_LOCK','lock':exc.lock_name,'at':S.now()}
     except Exception as exc:
         import re
         failures=prior.get('failures',0)+1
