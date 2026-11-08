@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 import pandas as pd
 
@@ -77,3 +78,25 @@ class CrashRebound(unittest.TestCase):
             with self.subTest(key=key),self.assertRaisesRegex(ValueError,'parameters'):C.research_configuration(cfg)
         cfg = configuration();cfg['coordinates'][-1][4] = "__import__('os').getcwd()"
         with self.assertRaisesRegex(ValueError,'frozen_coordinate'):C.research_configuration(cfg)
+
+    def test_real_queue_freezes_new_source_and_reentry_keeps_the_attempt(self):
+        from tests import test_r55_node_research_config as T
+        cfg = configuration()
+        cfg['coordinates'] = [cfg['coordinates'][-1]] + [
+            next(r for r in cfg['coordinates'] if r[0] == family)
+            for family in ('trend', 'mean_reversion')]
+        cfg['family_priority'] = ['breakout', 'trend', 'mean_reversion']
+        cfg['pairs'] = ['ETH/USDT:USDT']
+        fixture = T.ConfiguredQueue('test_three_pairs_original_raw_funding_and_configuration_frozen_before_job')
+        with patch.object(T, 'configuration', return_value=cfg):
+            fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        first = T.R.preregister_fresh(fixture.root, fixture.version)
+        job = T.L._local_reserve(fixture.root, T.R)
+        plan = T.R.native_active_plan(fixture.root, T.S.state_locked(fixture.root))
+        self.assertIn('can_short = True', plan['strategy_source'])
+        self.assertEqual(job['research_pair'], 'ETH/USDT:USDT')
+        self.assertEqual(len(T.Node._local_stages(job, None)), 7)
+        self.assertEqual(T.R.preregister_fresh(fixture.root, fixture.version)['plan_id'], first['plan_id'])
+        self.assertEqual(T.L._local_reserve(fixture.root, T.R), job)
+        fixture.original.preserved()
