@@ -306,8 +306,10 @@ def _logical_database(path, owner, *, optional=False):
     with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=1))as c:
         c.execute('PRAGMA query_only=ON');c.execute('PRAGMA trusted_schema=OFF')
         # Bound each fetched record and SQLite's cache, not accumulated history.
-        c.setlimit(sqlite3.SQLITE_LIMIT_LENGTH,16000000)
+        c.setlimit(sqlite3.SQLITE_LIMIT_LENGTH,4000000)
         c.execute('PRAGMA cache_size=-2048');c.execute('PRAGMA temp_store=FILE');c.execute('BEGIN')
+        deadline=time.monotonic()+120
+        c.set_progress_handler(lambda:int(time.monotonic()>deadline),100000)
         need(c.execute('PRAGMA quick_check').fetchall()==[('ok',)],'database_integrity')
         schemas=c.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name").fetchall()
         need(len(schemas)<=128,'database_schema_bound');h=hashlib.sha256();total=0;tables={}
@@ -691,7 +693,9 @@ def _prestart_retry(work, previous_configuration, cfg, boot, loaded, original, r
          and intent.get('original_start_attempt')==pin(original)
          and intent.get('configuration_before')==pin(previous_configuration)
          and intent.get('policy')==pin(encoded(prior['recovery_policy']))
-         and encoded(immutable_configuration(prior))==encoded(immutable_configuration(cfg))
+         and encoded({k:v for k,v in prior.items()if k!='recovery_policy'})
+             ==encoded({k:v for k,v in cfg.items()if k!='recovery_policy'})
+         and set(prior['recovery_policy'])==set(cfg['recovery_policy'])
          and {k:v for k,v in prior['recovery_policy'].items() if not k.startswith('control_')}
              =={k:v for k,v in cfg['recovery_policy'].items() if not k.startswith('control_')},'retry_original_execution_changed')
     return work.with_name(work.name+'-prestart-retry'),pin(intent_raw)
