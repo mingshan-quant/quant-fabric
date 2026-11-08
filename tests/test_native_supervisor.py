@@ -75,6 +75,22 @@ class Fixture(unittest.TestCase):
 
 
 class StderrBoundary(unittest.TestCase):
+    @unittest.skipUnless(os.geteuid()==0,'actual UID drop requires the Root test container')
+    def test_sandbox_mounts_are_traversable_after_drop_but_private_ledger_is_not_readable(self):
+        import subprocess,sys
+        with tempfile.TemporaryDirectory()as directory:
+            root=Path(directory);root.chmod(0o711);base=root/'package';base.mkdir(mode=0o700)
+            control=base/'control';control.mkdir(mode=0o700);(control/'gate.json').write_text('{}')
+            state=base/'state';state.mkdir(mode=0o700);os.chown(state,65532,65532)
+            ledger=root/'private.sqlite';ledger.write_bytes(b'private fixture');ledger.chmod(0o600)
+            def drop():os.setgroups([]);os.setgid(65532);os.setuid(65532)
+            code="from pathlib import Path;import sys\nPath(sys.argv[1],'control/gate.json').read_bytes()\nPath(sys.argv[1],'state/uid-write').write_bytes(b'ok')\ntry:Path(sys.argv[2]).read_bytes()\nexcept PermissionError:raise SystemExit(0)\nraise SystemExit(2)"
+            argv=[sys.executable,'-I','-S','-B','-c',code,str(base),str(ledger)]
+            self.assertNotEqual(subprocess.run(argv,preexec_fn=drop,capture_output=True).returncode,0)
+            n._sandbox_paths(base)
+            self.assertEqual(subprocess.run(argv,preexec_fn=drop,capture_output=True).returncode,0)
+            self.assertEqual((base.stat().st_mode&0o777,control.stat().st_mode&0o777,ledger.stat().st_mode&0o777),(0o711,0o711,0o600))
+
     def test_normal_file_stays_in_state(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(n.os, "dup2") as duplicate:
             n._sandbox_stderr(Path(directory), os.getuid())

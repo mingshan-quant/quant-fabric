@@ -1,4 +1,4 @@
-"""Trusted 2026.9 keyless bootstrap. Execute ONLY inside the OS sandbox.
+"""Trusted version-bound bootstrap. Execute ONLY inside the OS sandbox.
 
 The parent prepares /input, /control (read-only) and /state (bounded persistent).
 No package Python is imported until official Worker loads it inside that sandbox.
@@ -13,9 +13,28 @@ import inspect
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import sqlite3
 
+
+def execution_environment(binding):
+    # Historical seven-file TEST support predates the separate mode module.
+    scope=binding.get('account_gate_scope',{})
+    if binding.get('mode')=='DRYRUN' and scope.get('environment')=='TEST' and scope.get('live_enabled')is False:
+        return 'TEST'
+    from executor.execution_environment import environment
+    return environment(binding)
+
+def exchange_mode_matches(binding, config):
+    return (type(config)is dict and type(config.get('dry_run'))is bool
+            and config['dry_run']is(execution_environment(binding)=='TEST'))
+
+def order_id_valid(binding, value):
+    if execution_environment(binding)=='TEST':
+        return type(value)is str and re.fullmatch(r'dry_run_[A-Za-z0-9_./:-]{1,248}',value)is not None
+    from executor.execution_environment import order_id_valid as live_order_id_valid
+    return live_order_id_valid(value,binding['mode'])
 
 def stamp():
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -228,8 +247,7 @@ class EntryGuard:
     def note_order(self, kwargs, result):
         signal = self.context.get()
         pair, order_id = kwargs["pair"], str(result["id"])
-        from executor.execution_environment import order_id_valid
-        if not order_id_valid(order_id,self.binding['mode']):
+        if not order_id_valid(self.binding,order_id):
             raise RuntimeError("non_dryrun_order_id")
         c = sqlite3.connect(self.db)
         try:
@@ -316,9 +334,8 @@ def verify_engine_runtime(binding):
     if version=='2026.9':return {}
     from executor.account_native_client import OFFICIAL_FT10_ENGINE,model_sdk_files,model_sdk_identity
     engine=OFFICIAL_FT10_ENGINE
-    from executor.execution_environment import environment
     if (binding.get('mode')not in('DRYRUN','LIVE') or 'native_profile_sha256' not in binding
-            or binding.get('account_gate_scope',{}).get('environment')!=environment(binding)
+            or binding.get('account_gate_scope',{}).get('environment')!=execution_environment(binding)
             or sys.version_info[:2]!=(3,14) or platform.machine() not in ('x86_64','amd64')
             or sys.executable!=engine['python_entry']):
         raise RuntimeError('official_2026_10_native_TEST_runtime_required')
@@ -393,8 +410,7 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         raise RuntimeError("create_order_signature_changed")
 
     def init(bot, config):
-        from executor.execution_environment import exchange_mode_matches,environment
-        live=environment(binding)=='LIVE'
+        live=execution_environment(binding)=='LIVE'
         credentials=config.get('exchange',{})
         if (not exchange_mode_matches(binding,config)
                 or (not(credentials.get('key') and credentials.get('secret')) if live else
@@ -537,7 +553,6 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         return rate, min(float(stake), 50.0 / leverage, 100.0), leverage
 
     def order(exchange, **kw):
-        from executor.execution_environment import exchange_mode_matches
         if not exchange_mode_matches(binding,exchange._config):
             raise DependencyException("live_path_forbidden")
         allowed, reason = guard.validate_order(kw, exchange=exchange)
