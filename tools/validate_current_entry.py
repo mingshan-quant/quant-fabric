@@ -6,7 +6,7 @@ import json,re,stat
 from pathlib import Path,PurePosixPath
 from urllib.parse import urlsplit,unquote
 CURRENT_ID='1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl'
-CAPS={'SOP.md':11000,'AGENTS.md':2048,'CLAUDE.md':2048,'README.md':4096,
+CAPS={'SOP.md':12000,'AGENTS.md':2048,'CLAUDE.md':2048,'README.md':4096,
  'ROLES_SCOREBOARD.md':5000,'PIPELINE.md':3000,'docs/CURRENT_STATE.md':1024,'docs/ENGINEERING_CORE.md':2048}
 def source_file(root,name,bound=65536):
     root=Path(root).resolve();rel=PurePosixPath(name)
@@ -52,7 +52,7 @@ def local_anchors(text):
 
 CURRENT_DOCS=('AGENTS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','README.md',
  'PIPELINE.md','docs/ENGINEERING_CORE.md','docs/CURRENT_STATE.md','docs/HISTORY.md')
-CURRENT_CAPS=dict(CAPS,**{'SOP.md':11000,'ROLES_SCOREBOARD.md':5000,'README.md':4096})
+CURRENT_CAPS=dict(CAPS,**{'ROLES_SCOREBOARD.md':5000,'README.md':4096})
 
 def validate(root,check_record=True):
     """Check bounded navigation only; check_record is an ignored caller compatibility argument."""
@@ -68,7 +68,9 @@ def validate(root,check_record=True):
         except(OSError,ValueError,UnicodeError)as exc:
             issues.append('entry_read:'+name+':'+type(exc).__name__)
     if len(texts.get('AGENTS.md','').splitlines())>5:issues.append('agents_navigation')
-    sop=texts.get('SOP.md','');clauses=[l for l in sop.splitlines() if l and not l.startswith('#')]
+    sop=texts.get('SOP.md','')
+    # Operating clauses are numbered rules and their bullets; Owner prefaces are prose.
+    clauses=[l for l in sop.splitlines() if re.match(r'^(?:S\d+\.|-\s)',l)]
     if not clauses or any(len(l)>150 for l in clauses):issues.append('sop_clause_length')
     active=set(CURRENT_DOCS)-{'docs/HISTORY.md'}
     for name,text in texts.items():

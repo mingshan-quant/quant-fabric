@@ -64,6 +64,8 @@ class CurrentEntry(unittest.TestCase):
         p.unlink();target=self.root/'original.md';target.write_bytes(raw);p.symlink_to(target)
         self.assertTrue(any(x.startswith('entry_read:SOP.md') for x in self.issues()))
     def test_clause_and_agents_line_caps(self):
+        p=self.root/'SOP.md';p.write_text(('原文'*80)+'\n'+p.read_text())
+        self.assertFalse(self.issues())
         p=self.root/'SOP.md';p.write_text(p.read_text()+'\n- '+('文'*151)+'\n')
         self.assertIn('sop_clause_length',self.issues())
         p=self.root/'AGENTS.md';p.write_text(p.read_text()+'第六行\n')
