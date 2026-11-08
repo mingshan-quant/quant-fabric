@@ -302,17 +302,19 @@ def _logical_database(path, owner, *, optional=False):
         return {'absent':True}
     s=path.lstat()
     need(path.resolve(strict=True)==path and stat.S_ISREG(s.st_mode)and s.st_uid==owner
-         and s.st_nlink==1 and not s.st_mode&0o022 and s.st_size<=160000000,'database_physical_owner_bound')
+         and s.st_nlink==1 and not s.st_mode&0o022,'database_physical_owner_bound')
     with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=1))as c:
         c.execute('PRAGMA query_only=ON');c.execute('PRAGMA trusted_schema=OFF')
-        c.set_progress_handler(lambda:1,4000000);c.execute('BEGIN')
+        # Bound each fetched record and SQLite's cache, not accumulated history.
+        c.setlimit(sqlite3.SQLITE_LIMIT_LENGTH,16000000)
+        c.execute('PRAGMA cache_size=-2048');c.execute('PRAGMA temp_store=FILE');c.execute('BEGIN')
         need(c.execute('PRAGMA quick_check').fetchall()==[('ok',)],'database_integrity')
         schemas=c.execute("SELECT type,name,tbl_name,sql FROM sqlite_schema ORDER BY type,name").fetchall()
         need(len(schemas)<=128,'database_schema_bound');h=hashlib.sha256();total=0;tables={}
         def feed(row):
             nonlocal total
             raw=encoded([{'blob_hex':x.hex()}if type(x)is bytes else x for x in row]);total+=len(raw)
-            need(total<=16000000,'database_logical_bound');h.update(len(raw).to_bytes(8,'big'));h.update(raw)
+            need(len(raw)<=16000000,'database_record_bound');h.update(len(raw).to_bytes(8,'big'));h.update(raw)
         for row in schemas:feed(row)
         for kind,name,_,_ in schemas:
             if kind!='table':continue
@@ -322,7 +324,7 @@ def _logical_database(path, owner, *, optional=False):
             feed(['table',name,columns])
             count=0
             for row in c.execute('SELECT * FROM "'+name+'" ORDER BY '+','.join('"'+x+'"'for x in columns)):
-                count+=1;need(count<=8192,'database_rows_bound');feed(row)
+                count+=1;feed(row)
             tables[name]=count
         return {'logical_sha256':h.hexdigest(),'tables':tables,'logical_bytes':total}
 
@@ -674,7 +676,27 @@ def _recovery_id(boot, original_boot, loaded_raw, record):
          'previous_loaded_TEST_child_identity')
     return boot+'-'+sha256(loaded_raw)[:16]
 
-def recover_same_run(supervisor, record):
+def _prestart_retry(work, previous_configuration, cfg, boot, loaded, original, record):
+    """One explicit retry of the retired row-cap failure, before any start intent."""
+    N=_native();intent_raw=N._read(work/'INTENT.json');intent=_parse(intent_raw)
+    failure=_parse(N._read(work/'FAILED_INSPECT_ONLY.json'))
+    names={p.name for p in work.iterdir()}
+    need(names <= {'INTENT.json','FAILED_INSPECT_ONLY.json','readiness-0.json','readiness-1.json','readiness-2.json'}
+         and failure.get('reason')=='native_recovery_database_rows_bound'
+         and failure.get('no_automatic_resend')is True,'retry_not_proven_before_start')
+    prior=_parse(previous_configuration)
+    need(intent.get('kind')==SCHEMA and intent.get('LIVE')is False
+         and intent.get('boot_id')==boot and intent.get('recovery_id')==work.name
+         and intent.get('run_id')==record['run_id'] and loaded is not None and intent.get('previous_loaded')==pin(loaded)
+         and intent.get('original_start_attempt')==pin(original)
+         and intent.get('configuration_before')==pin(previous_configuration)
+         and intent.get('policy')==pin(encoded(prior['recovery_policy']))
+         and immutable_configuration(prior)==immutable_configuration(cfg)
+         and {k:v for k,v in prior['recovery_policy'].items() if not k.startswith('control_')}
+             =={k:v for k,v in cfg['recovery_policy'].items() if not k.startswith('control_')},'retry_original_execution_changed')
+    return work.with_name(work.name+'-prestart-retry'),pin(intent_raw)
+
+def recover_same_run(supervisor, record, *, prestart_configuration=None):
     """A quiet previous child and one existing TEST record can enter here.
 
     Original initial-start/old boot intent stays untouched. No package is signed,
@@ -720,11 +742,15 @@ def recover_same_run(supervisor, record):
         loaded=N._read(loaded_path,owner=supervisor.limits.uid) if os.path.lexists(loaded_path) else None
         generation=_recovery_id(boot,p['original_boot_id'],loaded,record)
         work=directory/generation
+        retry_of=None
+        if prestart_configuration is not None:
+            work,retry_of=_prestart_retry(work,prestart_configuration,cfg,boot,loaded,original,record)
         need(not os.path.lexists(work),'child_attempt_unknown_inspect_only')
         work.mkdir(mode=0o700)
         save(work/'INTENT.json',{'kind':SCHEMA,'boot_id':boot,'recovery_id':generation,
             'previous_loaded':pin(loaded) if loaded is not None else None,'run_id':record['run_id'],
-            'original_start_attempt':pin(original),'configuration_before':pin(cfgraw),'policy':pin(encoded(p)),'LIVE':False})
+            'original_start_attempt':pin(original),'configuration_before':pin(cfgraw),'policy':pin(encoded(p)),
+            'prestart_retry_of':retry_of,'LIVE':False})
         try:
             # No strategy UID is alive, so restoring only its original egress
             # policy and original mounts cannot race another order writer.

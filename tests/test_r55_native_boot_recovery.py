@@ -40,6 +40,35 @@ class RecoveryTests(unittest.TestCase):
   with self.assertRaises(ContractError):R._logical_database(path,os.getuid(),optional=True)
   target=self.root/'target';target.write_bytes(b'not a database');link=self.root/'link';link.symlink_to(target)
   with self.assertRaises(ContractError):R._logical_database(link,os.getuid())
+ def test_history_over_old_row_and_total_byte_limits_is_streamed_without_loss(self):
+  import tracemalloc
+  path=self.root/'history.sqlite'
+  self.db(path,'CREATE TABLE events(id INTEGER PRIMARY KEY,payload TEXT)',
+          (("INSERT INTO events VALUES(?,?)",(i,'x'*2048))for i in range(9000)))
+  tracemalloc.start()
+  try:before=R._logical_database(path,os.getuid());peak=tracemalloc.get_traced_memory()[1]
+  finally:tracemalloc.stop()
+  self.assertEqual(before['tables']['events'],9000);self.assertGreater(before['logical_bytes'],16000000)
+  self.assertLess(peak,1000000)
+  with sqlite3.connect(path)as c:c.execute("UPDATE events SET payload='late change' WHERE id=8999")
+  self.assertNotEqual(R._logical_database(path,os.getuid())['logical_sha256'],before['logical_sha256'])
+  with sqlite3.connect(path)as c:self.assertEqual(c.execute('SELECT COUNT(*) FROM events').fetchone(),(9000,))
+ def test_explicit_prestart_retry_retains_original_and_refuses_any_start_or_changed_execution(self):
+  work=self.root/'original';work.mkdir();cfg=dict(self.cfg,recovery_policy={'control_release_root':'old','execution_release_root':'same'})
+  raw=R.encoded(cfg);loaded=b'loaded';original=b'original';record={'run_id':'same'}
+  intent={'kind':R.SCHEMA,'LIVE':False,'boot_id':BOOT,'recovery_id':work.name,'run_id':'same',
+          'previous_loaded':R.pin(loaded),'original_start_attempt':R.pin(original),
+          'configuration_before':R.pin(raw),'policy':R.pin(R.encoded(cfg['recovery_policy']))}
+  R.save(work/'INTENT.json',intent);R.save(work/'FAILED_INSPECT_ONLY.json',{'reason':'native_recovery_database_rows_bound','no_automatic_resend':True})
+  newer=copy.deepcopy(cfg);newer['recovery_policy']['control_release_root']='new'
+  with patch.object(N,'_read',side_effect=lambda p,*a,**k:Path(p).read_bytes()):
+   retry,pin=R._prestart_retry(work,raw,newer,BOOT,loaded,original,record)
+   self.assertEqual(retry.name,'original-prestart-retry');self.assertEqual(pin,R.pin((work/'INTENT.json').read_bytes()))
+   newer['limits']['memory_bytes']*=2
+   with self.assertRaisesRegex(ContractError,'execution_changed'):R._prestart_retry(work,raw,newer,BOOT,loaded,original,record)
+   newer=copy.deepcopy(cfg);(work/'CHILD_START_INTENT.json').write_bytes(b'unknown')
+   with self.assertRaisesRegex(ContractError,'before_start'):R._prestart_retry(work,raw,newer,BOOT,loaded,original,record)
+  self.assertEqual(json.loads((work/'INTENT.json').read_bytes()),intent)
  def test_configuration_cas_preserves_every_economic_byte_projection(self):
   path=self.root/'native_runtime.json';old=R.encoded(self.cfg);path.write_bytes(old)
   new=copy.deepcopy(self.cfg);new['preflight']={'observed_at':'AFTER_REAL_PROBE'};new['limits']['local_preflight_sha256']='e'*64

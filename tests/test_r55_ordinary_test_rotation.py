@@ -118,6 +118,13 @@ class OrdinaryRotation(unittest.TestCase):
 
 
 class AutomaticTurnover(unittest.TestCase):
+    def test_systemd_stop_deadline_is_forwarded_without_extending_other_commands(self):
+        from executor import native_test_rotation as T
+        with patch.object(T.subprocess,'run',return_value=NS(returncode=0))as run:
+            T.command(['/usr/bin/systemctl','stop','qf-native-example.service'],timeout=120)
+            self.assertEqual(run.call_args.kwargs['timeout'],120)
+            T.command(['/usr/bin/systemctl','show','qf-native-example.service'])
+            self.assertEqual(run.call_args.kwargs['timeout'],45)
     def setUp(self):
         from executor import native_test_rotation as T
         from datetime import datetime,timezone
@@ -266,7 +273,7 @@ class AutomaticTurnover(unittest.TestCase):
         selected=self.T.consider(supervisor,record,observed,now=self.now)
         self.assertEqual(selected[0],following)
         self.assertEqual(json.loads(self.cfg.read_bytes())['selected_package_sha256'],following['package_sha256'])
-        command.assert_called_once_with(['/usr/bin/systemctl','stop','qf-native-'+record['run_id']+'.service'])
+        command.assert_called_once_with(['/usr/bin/systemctl','stop','qf-native-'+record['run_id']+'.service'],timeout=120)
         feedback.assert_called_once()
         self.assertEqual(json.loads(self.T.transition_path(self.root).read_bytes())['phase'],'SELECTED')
         with self.c.connect()as c:

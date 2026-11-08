@@ -85,8 +85,8 @@ def save(path, value):
     atomic(path, canonical(value))
 
 
-def command(argv):
-    result = subprocess.run(argv, capture_output=True, timeout=45,
+def command(argv, *, timeout=45):
+    result = subprocess.run(argv, capture_output=True, timeout=timeout,
                             env={'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LANG': 'C.UTF-8'})
     need(result.returncode == 0, 'command_result_unknown_inspect')
     return result
@@ -395,7 +395,7 @@ def consider(supervisor, record, observed, *, now=None):
                  'after': base64.b64encode(_json(nextcfg)).decode()}
         save(path, event)
         _atomic(base/'control/entry_gate.json', dict(observed['control'], new_entries_allowed=False))
-        command(['/usr/bin/systemctl', 'stop', unit])
+        command(['/usr/bin/systemctl', 'stop', unit], timeout=120)
         row = supervisor._inspect(unit)
         need(row is None or row.get('MainPID') in ('0', 0, None)
              and row.get('ActiveState') != 'active', 'old_writer_not_quiet')
