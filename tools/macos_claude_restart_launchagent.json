@@ -1,0 +1,10 @@
+{
+  "Label": "com.quant-fabric.claude-daily-restart",
+  "ProgramArguments": [
+    "/bin/launchctl", "kickstart", "-k", "gui/501/com.quant-fabric.claude-independent-audit"
+  ],
+  "StartCalendarInterval": {"Hour": 5, "Minute": 10},
+  "EnvironmentVariables": {"TZ": "Asia/Tokyo"},
+  "RunAtLoad": false,
+  "Umask": 63
+}
