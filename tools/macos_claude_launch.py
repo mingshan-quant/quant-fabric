@@ -1,5 +1,7 @@
 """Owner-authorized launchd entry points; Claude never updates the checkout itself."""
 import argparse
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import json
 import os
 from pathlib import Path
@@ -65,11 +67,16 @@ def fast_forward(root):
 
 def field_command(claude, root, settings, read_directories=()):
     value = json.loads(settings.read_text())
+    day = datetime.now(ZoneInfo("Asia/Tokyo")).strftime("%Y%m%d")
+    value["permissions"]["allow"] = [rule.replace("daily_report_*.md", "daily_report_" + day + ".md")
+        .replace("operating_daily/*/delivery.json", "operating_daily/qf-daily-" + day + "-bj0600/delivery.json")
+        for rule in value["permissions"]["allow"]]
+    session_settings = json.dumps(value, ensure_ascii=False)
     command = [claude, "-p", (root / "docs/CLAUDE_FIELD_CHECK.md").read_text(),
             "--model", "claude-sonnet-5-5", "--effort", "medium",
             "--tools", "Bash,Read,Glob,Grep", "--allowedTools",
-            *value["permissions"]["allow"], "--restricted", "--settings", str(settings),
-            "--append-system-prompt", "本机工具接入白名单（事实数据，不增加职责）：\n" + settings.read_text(),
+            *value["permissions"]["allow"], "--restricted", "--settings", session_settings,
+            "--append-system-prompt", "本机工具接入白名单（事实数据，不增加职责）：\n" + session_settings,
             "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
             "--no-chrome", "--permission-mode", "dontAsk", "--permission-prompts", "none",
             "--no-session-persistence", "--output-format", "json"]
@@ -91,7 +98,8 @@ def main():
     if args.mode == "field-check":
         fast_forward(args.project)
         command = field_command(args.claude, args.project, args.settings,
-            (args.evidence, args.logs, Path.home() / "Library/LaunchAgents"))
+            (args.evidence, args.logs, Path.home() / "Library/LaunchAgents",
+             Path.home() / ".local/state/quant-fabric/backups/research01"))
     else:
         command = [args.claude, "remote-control", "--name", "Mac mini Claude·独立审计",
                    "--spawn", "same-dir", "--permission-mode", "default"]

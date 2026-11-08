@@ -36,7 +36,7 @@
       "Bash(/usr/bin/ssh -F /Users/macmini/.config/quant-fabric/ssh_config -o BatchMode=yes -o StrictHostKeyChecking=yes -o LogLevel=ERROR -o ConnectTimeout=8 qf-hub-root 'du -sk /opt/quant-fabric/*')",
       "Bash(/usr/bin/ssh -F /Users/macmini/.config/quant-fabric/ssh_config -o BatchMode=yes -o StrictHostKeyChecking=yes -o LogLevel=ERROR -o ConnectTimeout=8 qf-hub-root '/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -B -c '\"'\"'import json; d=json.load(open(\"/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json\")); print(json.dumps({k:d.get(k) for k in (\"revision\",\"last_delta\")}))'\"'\"'')",
       "Bash(/Users/macmini/.local/bin/gh api repos/aba415319ming/quant-fabric/issues/233)",
-      "Bash(/Users/macmini/.local/bin/gh api --method POST repos/aba415319ming/quant-fabric/issues/228/comments -f body=*)",
+      "Bash(/Users/macmini/.local/bin/gh api --method POST repos/aba415319ming/quant-fabric/issues/228/comments *)",
       "Bash(git status --short --branch)",
       "Bash(git diff --stat)",
       "Bash(git log -n 10 --oneline)",
@@ -66,9 +66,10 @@
       "Bash(ssh -F /Users/macmini/.config/quant-fabric/ssh_config -o BatchMode=yes -o StrictHostKeyChecking=yes -o LogLevel=ERROR -o ConnectTimeout=8 qf-hub-root 'du -sk /opt/quant-fabric/*')",
       "Bash(ssh -F /Users/macmini/.config/quant-fabric/ssh_config -o BatchMode=yes -o StrictHostKeyChecking=yes -o LogLevel=ERROR -o ConnectTimeout=8 qf-hub-root '/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -B -c '\"'\"'import json; d=json.load(open(\"/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json\")); print(json.dumps({k:d.get(k) for k in (\"revision\",\"last_delta\")}))'\"'\"'')",
       "Bash(gh api repos/aba415319ming/quant-fabric/issues/233)",
-      "Bash(gh api --method POST repos/aba415319ming/quant-fabric/issues/228/comments -f body=*)",
+      "Bash(gh api --method POST repos/aba415319ming/quant-fabric/issues/228/comments *)",
       "Bash(gh api repos/aba415319ming/quant-fabric/issues/228/comments --paginate)",
-      "Bash(gh api repos/aba415319ming/quant-fabric/issues/228/comments)"
+      "Bash(gh api repos/aba415319ming/quant-fabric/issues/228/comments)",
+      "Bash(ps -axo pid,ppid,%cpu,rss,etime,comm)"
     ],
     "deny": [
       "Write",
