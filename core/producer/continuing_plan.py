@@ -39,40 +39,27 @@ class {cls}(IStrategy):
         dataframe["ema_fast"] = dataframe["close"].ewm(span={drop_bars}, adjust=False).mean()
         dataframe["prior_low"] = dataframe["low"].rolling({weak_bars}).min().shift(1)
         dataframe["prior_high"] = dataframe["high"].rolling({weak_bars}).max().shift(1)
-        entries = [0] * len(dataframe)
-        close = dataframe["close"].tolist()
-        high = dataframe["high"].tolist()
-        volume = dataframe["volume"].tolist()
-        prior_low = dataframe["prior_low"].tolist()
-        phase = 0
-        for i in range({drop_bars}, len(dataframe)):
-            if volume[i] <= 0:
-                continue
-            if phase == 0:
-                if close[i] / close[i-{drop_bars}] - 1 <= -{drop_fraction}:
-                    low, started, phase = close[i], i, 1
-                continue
-            if phase == 1:
-                low = min(low, close[i])
-                if i - started > {rebound_bars}:
-                    phase = 0
-                elif close[i] >= low * (1 + {reclaim_fraction}):
-                    peak, peaked, reclaimed, phase = high[i], i, i, 2
-                continue
-            if i - reclaimed > {failure_bars}:
-                phase = 0
-                continue
-            if high[i] > peak:
-                peak, peaked, phase = high[i], i, 2
-                continue
-            if phase == 2:
-                if i - peaked >= {weak_bars}:
-                    phase = 3
-                continue
-            if (close[i] < prior_low[i]
-                    and close[i] / close[i-1] - 1 <= -{renewed_drop_fraction}):
-                entries[i], phase = 1, 0
-        dataframe["crash_short_entry"] = entries
+        bar = dataframe["close"].notna().cumsum() - 1
+        crash = ((dataframe["close"] / dataframe["close"].shift({drop_bars}) - 1 <= -{drop_fraction})
+                 & (dataframe["close"] < dataframe["close"].shift(1)) & (dataframe["volume"] > 0))
+        # A new crash replaces the setup on the NEXT bar, so a renewed large
+        # decline can finish the previous setup on its own closed candle.
+        group = crash.shift(1, fill_value=False).cumsum()
+        dropped = bar.where(crash).shift(1).ffill()
+        anchor = dataframe["close"].where(crash).shift(1).ffill()
+        reclaim = ((dataframe["close"] >= anchor * (1 + {reclaim_fraction}))
+                   & (bar - dropped <= {rebound_bars}) & (group > 0))
+        first_reclaim = reclaim & (reclaim.groupby(group).cumsum() == 1)
+        reclaimed = bar.where(first_reclaim).groupby(group).ffill()
+        peak = dataframe["high"].where(bar >= reclaimed).groupby(group).cummax()
+        new_peak = peak.notna() & (peak.ne(peak.shift(1)) | first_reclaim)
+        peaked = bar.where(new_peak).groupby(group).ffill()
+        weak = (bar - peaked >= {weak_bars}) & (bar - reclaimed <= {failure_bars})
+        candidate = (weak.shift(1, fill_value=False) & group.eq(group.shift(1))
+                     & (bar - reclaimed <= {failure_bars}) & (dataframe["volume"] > 0)
+                     & (dataframe["close"] < dataframe["prior_low"])
+                     & (dataframe["close"] / dataframe["close"].shift(1) - 1 <= -{renewed_drop_fraction}))
+        dataframe["crash_short_entry"] = (candidate & (candidate.groupby(group).cumsum() == 1)).astype(int)
         return dataframe
 
     def populate_entry_trend(self, dataframe, metadata):
