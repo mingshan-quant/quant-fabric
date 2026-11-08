@@ -435,6 +435,31 @@ class Backups(unittest.TestCase):
   saved=json.loads((directory/"LAST_FAILURE.json").read_bytes())
   self.assertEqual(saved["reason"],"CAPTURE_FAILED");self.assertEqual(saved["alarm_delivery"],"PENDING_DELIVERY")
 
+ def test_failure_alert_uses_existing_issue_once_and_preserves_original(self):
+  directory=self.root/"backups";B.record_failure(directory,"DATA_BOUND")
+  called=[]
+  def sent(argv,**kw):
+   called.append((argv,json.loads(kw["input"])))
+   return subprocess.CompletedProcess(argv,0,B.wire(dict(id=123,
+    html_url="https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-123")),b"")
+  B.notify_failure(directory,Path("/existing/gh"),sent)
+  B.record_failure(directory,"DATA_BOUND");B.notify_failure(directory,Path("/existing/gh"),sent)
+  v=json.loads((directory/"LAST_FAILURE.json").read_bytes())
+  self.assertEqual(len(called),1);self.assertEqual(v["alarm_delivery"],"DELIVERED")
+  self.assertEqual(v["alarm_receipt"]["id"],123);self.assertEqual(v["reason"],"DATA_BOUND")
+  self.assertIn("issues/228/comments",called[0][0][-3])
+  self.assertIn("DATA_BOUND",called[0][1]["body"])
+
+ def test_unknown_alert_is_not_blindly_resent_and_has_no_success_receipt(self):
+  directory=self.root/"backups";B.record_failure(directory,"DATA_BOUND");calls=[]
+  def timeout(argv,**kw):
+   calls.append(argv);raise subprocess.TimeoutExpired(argv,kw["timeout"])
+  B.notify_failure(directory,Path("/existing/gh"),timeout)
+  B.record_failure(directory,"DATA_BOUND");B.notify_failure(directory,Path("/existing/gh"),timeout)
+  v=json.loads((directory/"LAST_FAILURE.json").read_bytes())
+  self.assertEqual(len(calls),1);self.assertEqual(v["alarm_delivery"],"UNKNOWN")
+  self.assertNotIn("alarm_receipt",v)
+
  def test_post_rename_directory_failure_is_unknown_and_last_good_is_kept(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired()
   directory=self.root/"backups";self.assertEqual(B.once(p,directory,fake)["state"],"VERIFIED")
