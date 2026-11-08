@@ -7,6 +7,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -34,6 +35,17 @@ SCHEMA = json.loads((ROOT / "producer/status_v1.schema.json").read_bytes())
 
 
 class CurrentPipelineConsumers(unittest.TestCase):
+    def test_four_production_phases_preserve_existing_machine_keys(self):
+        visible=PIPELINE.read_text().split('<!--',1)[0]
+        rows=[line for line in visible.splitlines()if re.match(r'[1-4]\. ',line)]
+        self.assertEqual([line.split('：',1)[0]for line in rows],
+            ['1. 假说与数据','2. 实验与评价','3. 发布/Hub执行对账','4. 反馈再决策'])
+        expected=[{'candidate_generation'},{'cost_verdict'},
+            {'package_signing','hub_intake','strategy_simulation','reconciliation_feedback'},
+            {'reconciliation_feedback','candidate_generation'}]
+        self.assertEqual([set(re.findall(r'`([a-z_]+)`',line))for line in rows],expected)
+        self.assertIn('[管理职责](ROLES_SCOREBOARD.md)',visible)
+
     def test_all_consumers_keep_thirteen_machine_ids_and_current_mini_hub_owners(self):
         text = PIPELINE.read_text()
         self.assertIn("## 命名对照", text)
@@ -65,6 +77,11 @@ class CurrentPipelineConsumers(unittest.TestCase):
         for row in value["stations"]:
             self.assertTrue(set(station_schema["required"]) <= set(row))
             self.assertTrue(set(row) <= set(station_schema["properties"]))
+        self.assertEqual(set(value),{'schema_version','generated_at','source_list','stations','dispatch','floor','pipeline'})
+        from jsonschema import Draft202012Validator
+        validator=Draft202012Validator(SCHEMA);validator.validate(value)
+        value['resources']={}
+        self.assertTrue(list(validator.iter_errors(value)))
 
     def test_board_build_and_html_parse_naming_table_without_business_observations(self):
         with tempfile.TemporaryDirectory() as folder:
