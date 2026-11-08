@@ -296,6 +296,14 @@ class AutomaticTurnover(unittest.TestCase):
         self.resume()
         with self.c.connect()as c:
             self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('RUNNING',))
+    def test_flat_unverified_TEST_retires_only_after_kernel_quiet_without_restarting_old_child(self):
+        supervisor,record,following,observed,before,command,feedback=self.rotation_fixture()
+        with self.c.connect()as c:c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?",(record['package_sha256'],))
+        with patch.object(R,'_quiet')as quiet:
+            self.assertEqual(self.T.consider(supervisor,record,observed,now=self.now)[0],following)
+            quiet.assert_called_once_with(supervisor,record)
+        self.assertEqual(command.call_args.args[0][1],'stop')
+        with self.c.connect()as c:self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('STOPPED',))
             self.assertEqual(c.execute('SELECT * FROM held').fetchall(),[('original','UNKNOWN')])
 
     def test_new_runtime_binding_does_not_accept_money_or_changed_plan(self):

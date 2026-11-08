@@ -417,8 +417,13 @@ def consider(supervisor, record, observed, *, now=None):
         save(path, dict(event, phase='SELECTION_COMMIT_INTENT'))
         with supervisor.consumer.connect() as c:
             c.execute('BEGIN IMMEDIATE')
-            changed = c.execute("UPDATE runs SET status='STOPPED' WHERE digest=? AND status='RUNNING'",
-                                (record['package_sha256'],)).rowcount
+            old_status=c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone()
+            need(old_status==('RUNNING',)or not live and old_status==('UNVERIFIED',),'old_slot_CAS_changed')
+            if old_status==('UNVERIFIED',):
+                from executor.native_recovery_v1 import _quiet
+                _quiet(supervisor,record)
+            changed = c.execute("UPDATE runs SET status='STOPPED' WHERE digest=? AND status=?",
+                                (record['package_sha256'],old_status[0])).rowcount
             need(changed == 1, 'old_slot_CAS_changed')
         # Any crash here is reconciled by finish_committed_selection at startup.
         atomic(N.CONFIG, _json(nextcfg), before=cfgraw)
