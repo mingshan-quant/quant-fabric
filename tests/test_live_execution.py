@@ -389,13 +389,13 @@ class OwnerTransition(unittest.TestCase):
             c.intake_ready=lambda commit:None
             c.units.mkdir()
             with patch('executor.live_ctl.read_fixed',side_effect=lambda p,owner,*a:json.loads(Path(p).read_bytes())),\
-                 patch('executor.freqtrade_consumer.Consumer',C),patch('executor.intake_v1.Intake',lambda p:NS()),\
-                 patch('executor.freqtrade_supervisor.collect_native',return_value={'trades':[],'orders':[]}),\
-                 patch('executor.freqtrade_native_supervisor.NativeSupervisor',N),\
-                 patch('executor.native_test_rotation._prepare_state'),\
-                 patch('executor.native_test_rotation._candidate',return_value={**record,'new_entries_allowed':True}),\
-                 patch('executor.live_selection_v1.selection_lock',return_value=__import__('contextlib').nullcontext()),\
-                 patch('executor.native_recovery_v1._quiet'):
+                 patch('executor.live_ctl.Consumer',C),patch('executor.live_ctl.Intake',lambda p:NS()),\
+                 patch('executor.live_ctl.collect_native',return_value={'trades':[],'orders':[]}),\
+                 patch('executor.live_ctl.NativeSupervisor',N),\
+                 patch('executor.live_ctl._prepare_state'),\
+                 patch('executor.live_ctl._candidate',return_value={**record,'new_entries_allowed':True}),\
+                 patch('executor.live_ctl.selection_lock',return_value=__import__('contextlib').nullcontext()),\
+                 patch('executor.live_ctl._quiet'):
                 result=c.on()
                 self.assertTrue(result['requested_enabled']);self.assertFalse(result['actual_loaded_live'])
                 self.assertEqual(len(reload_states),1)
