@@ -22,6 +22,71 @@ LINEAGE_FIELDS = ("continuing_plan_id", "research_purpose", "mechanism_semantic_
 NODE_RESEARCH_PATH = "config/node_research.json"
 NODE_RESEARCH_VERSION = "R55-node-research-v1"
 
+# All four phases are causal; parameters are frozen in node_research.json.
+CRASH_REBOUND_SHORT = '''"""Preregistered crash -> reclaim -> failed advance -> renewed decline."""
+from freqtrade.strategy import IStrategy
+
+class {cls}(IStrategy):
+    INTERFACE_VERSION = 3
+    timeframe = "1h"
+    can_short = True
+    startup_candle_count = 40
+    process_only_new_candles = True
+    minimal_roi = {{"0": {roi}}}
+    stoploss = {stop}
+
+    def populate_indicators(self, dataframe, metadata):
+        dataframe["ema_fast"] = dataframe["close"].ewm(span={drop_bars}, adjust=False).mean()
+        dataframe["prior_low"] = dataframe["low"].rolling({weak_bars}).min().shift(1)
+        dataframe["prior_high"] = dataframe["high"].rolling({weak_bars}).max().shift(1)
+        entries = [0] * len(dataframe)
+        close = dataframe["close"].tolist()
+        high = dataframe["high"].tolist()
+        volume = dataframe["volume"].tolist()
+        prior_low = dataframe["prior_low"].tolist()
+        phase = 0
+        for i in range({drop_bars}, len(dataframe)):
+            if volume[i] <= 0:
+                continue
+            if phase == 0:
+                if close[i] / close[i-{drop_bars}] - 1 <= -{drop_fraction}:
+                    low, started, phase = close[i], i, 1
+                continue
+            if phase == 1:
+                low = min(low, close[i])
+                if i - started > {rebound_bars}:
+                    phase = 0
+                elif close[i] >= low * (1 + {reclaim_fraction}):
+                    peak, peaked, reclaimed, phase = high[i], i, i, 2
+                continue
+            if i - reclaimed > {failure_bars}:
+                phase = 0
+                continue
+            if high[i] > peak:
+                peak, peaked, phase = high[i], i, 2
+                continue
+            if phase == 2:
+                if i - peaked >= {weak_bars}:
+                    phase = 3
+                continue
+            if (close[i] < prior_low[i]
+                    and close[i] / close[i-1] - 1 <= -{renewed_drop_fraction}):
+                entries[i], phase = 1, 0
+        dataframe["crash_short_entry"] = entries
+        return dataframe
+
+    def populate_entry_trend(self, dataframe, metadata):
+        dataframe["enter_long"] = 0
+        dataframe["enter_short"] = dataframe["crash_short_entry"]
+        dataframe.loc[dataframe["enter_short"] == 1, "enter_tag"] = "crash_reclaim_failure"
+        return dataframe
+
+    def populate_exit_trend(self, dataframe, metadata):
+        dataframe["exit_long"] = 0
+        dataframe["exit_short"] = (dataframe["close"] > dataframe["prior_high"]).astype(int)
+        return dataframe
+'''
+
 
 def research_configuration(value):
     """Closed, pre-outcome node input; no return, rank or adaptive window field."""
@@ -29,7 +94,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     if (value["purpose"] != "DEVELOPMENT_ONLY" or value["timeframe"] != "1h"
@@ -95,6 +160,15 @@ def research_configuration(value):
     rows = value["coordinates"]
     if type(rows) is not list or not 3 <= len(rows) <= 512:
         raise ValueError("research_configuration_coordinates")
+    if "crash_rebound_failure" in value:
+        variant = value["crash_rebound_failure"]
+        if (type(variant) is not dict or set(variant) != {"drop_fraction", "reclaim_fraction",
+                "weak_bars", "failure_bars", "renewed_drop_fraction"}
+                or any(type(variant[k]) not in (int, float) or not math.isfinite(variant[k])
+                    or not 0 < variant[k] < 1 for k in ("drop_fraction", "reclaim_fraction", "renewed_drop_fraction"))
+                or type(variant["weak_bars"]) is not int or type(variant["failure_bars"]) is not int
+                or not 1 <= variant["weak_bars"] < variant["failure_bars"] <= value["preheat_hours"]):
+            raise ValueError("research_crash_rebound_parameters")
     seen, families = set(), set()
     for row in rows:
         if (type(row) is not list or len(row) != 6 or row[0] not in {"trend", "breakout", "mean_reversion"}
@@ -122,11 +196,20 @@ def research_configuration(value):
 
 
 def research_strategy(row, name, configuration):
-    source = S.render(row, name)
+    original = S.render(row, name)  # reuse the existing coordinate/literal contract
+    crash = row["param_id"].startswith("BOCR")
+    if crash:
+        variant = configuration.get("crash_rebound_failure")
+        if type(variant) is not dict:raise ValueError("research_crash_rebound_not_declared")
+        source = CRASH_REBOUND_SHORT.format(cls="QFThin"+name, roi=row["minimal_roi"], stop=row["stoploss"],
+            drop_bars=row["ema_fast"], rebound_bars=row["ema_slow"], **variant)
+        ast.parse(source)
+    else:
+        source = original
     source, count = re.subn(r"(?m)^    startup_candle_count = \d+$",
         "    startup_candle_count = " + str(configuration["preheat_hours"]), source)
     if count != 1:raise ValueError("research_strategy_preheat")
-    if configuration.get("omit_unused_breakout_atr") and S.family(row["param_id"]) == "breakout":
+    if not crash and configuration.get("omit_unused_breakout_atr") and S.family(row["param_id"]) == "breakout":
         dead = '        dataframe["atr"] = ta.ATR(dataframe, timeperiod=14)\n'
         nodes = list(ast.walk(ast.parse(source)))
         if (source.count(dead) != 1
