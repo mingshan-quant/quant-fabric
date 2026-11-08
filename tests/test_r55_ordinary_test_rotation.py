@@ -304,6 +304,13 @@ class AutomaticTurnover(unittest.TestCase):
             quiet.assert_called_once_with(supervisor,record)
         self.assertEqual(command.call_args.args[0][1],'stop')
         with self.c.connect()as c:self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('STOPPED',))
+    def test_unverified_TEST_with_unknown_writer_preserves_selection_and_status(self):
+        supervisor,record,following,observed,before,command,feedback=self.rotation_fixture()
+        with self.c.connect()as c:c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?",(record['package_sha256'],))
+        with patch.object(R,'_quiet',side_effect=ContractError('native_recovery_child_not_quiet')),self.assertRaisesRegex(ContractError,'not_quiet'):
+            self.T.consider(supervisor,record,observed,now=self.now)
+        self.assertEqual(self.cfg.read_bytes(),before)
+        with self.c.connect()as c:self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('UNVERIFIED',))
             self.assertEqual(c.execute('SELECT * FROM held').fetchall(),[('original','UNKNOWN')])
 
     def test_new_runtime_binding_does_not_accept_money_or_changed_plan(self):
