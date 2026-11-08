@@ -380,6 +380,9 @@ def consider(supervisor, record, observed, *, now=None):
     with open(supervisor.consumer.directory/'single_bot.lock', 'rb') as lock, (selection_lock(N.ROOT)if live else nullcontext()):
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
         need(N._read(N.CONFIG) == cfgraw, 'selection_CAS_changed')
+        with supervisor.consumer.connect()as c:
+            old_status=c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone()
+        need(old_status==('RUNNING',)or not live and old_status==('UNVERIFIED',),'old_slot_CAS_changed')
         fresh = collect_native(base/'state', record)
         if due(fresh, clock['started_at'], now) is None:
             return None
@@ -399,6 +402,9 @@ def consider(supervisor, record, observed, *, now=None):
         row = supervisor._inspect(unit)
         need(row is None or row.get('MainPID') in ('0', 0, None)
              and row.get('ActiveState') != 'active', 'old_writer_not_quiet')
+        if old_status==('UNVERIFIED',):
+            from executor.native_recovery_v1 import _quiet
+            _quiet(supervisor,record)
         final = collect_native(base/'state', record)
         if any(t['is_open'] for t in final['trades']) or any(o['ft_is_open'] for o in final['orders']):
             save(path, dict(event, phase='OLD_NEEDS_SAME_RUN_MANAGEMENT'))
@@ -417,11 +423,6 @@ def consider(supervisor, record, observed, *, now=None):
         save(path, dict(event, phase='SELECTION_COMMIT_INTENT'))
         with supervisor.consumer.connect() as c:
             c.execute('BEGIN IMMEDIATE')
-            old_status=c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone()
-            need(old_status==('RUNNING',)or not live and old_status==('UNVERIFIED',),'old_slot_CAS_changed')
-            if old_status==('UNVERIFIED',):
-                from executor.native_recovery_v1 import _quiet
-                _quiet(supervisor,record)
             changed = c.execute("UPDATE runs SET status='STOPPED' WHERE digest=? AND status=?",
                                 (record['package_sha256'],old_status[0])).rowcount
             need(changed == 1, 'old_slot_CAS_changed')
