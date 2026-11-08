@@ -202,7 +202,7 @@ class RecoveryTests(unittest.TestCase):
 
  def test_active_same_child_ignores_expired_cold_without_recovery_or_new_start(self):
   from executor import keyless_test_incident_v1 as K
-  record={'package_sha256':'1'*64,'run_id':'dry-'+'2'*32}
+  record={'package_sha256':'1'*64,'run_id':'dry-'+'2'*32,'mode':'DRYRUN'}
   class C:
    directory=self.root
    def _authoritative(self,r):return record

@@ -691,7 +691,7 @@ def _prestart_retry(work, previous_configuration, cfg, boot, loaded, original, r
          and intent.get('original_start_attempt')==pin(original)
          and intent.get('configuration_before')==pin(previous_configuration)
          and intent.get('policy')==pin(encoded(prior['recovery_policy']))
-         and immutable_configuration(prior)==immutable_configuration(cfg)
+         and encoded(immutable_configuration(prior))==encoded(immutable_configuration(cfg))
          and {k:v for k,v in prior['recovery_policy'].items() if not k.startswith('control_')}
              =={k:v for k,v in cfg['recovery_policy'].items() if not k.startswith('control_')},'retry_original_execution_changed')
     return work.with_name(work.name+'-prestart-retry'),pin(intent_raw)
