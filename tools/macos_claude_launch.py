@@ -58,7 +58,9 @@ def fast_forward(root):
     # This checkout is read-only to Claude; the next Main launcher may unlink files.
     for name in subprocess.check_output(git + ["ls-files", "-z"]).split(b"\0"):
         if name:
-            (root / os.fsdecode(name)).chmod(0o444)
+            path = root / os.fsdecode(name)
+            if not path.is_symlink():
+                path.chmod(0o555 if path.stat().st_mode & 0o111 else 0o444)
 
 
 def field_command(claude, root, settings, read_directories=()):
