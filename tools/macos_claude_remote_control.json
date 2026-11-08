@@ -1,14 +1,11 @@
 {
   "Label": "com.quant-fabric.claude-independent-audit",
   "ProgramArguments": [
+    "__PYTHON_EXECUTABLE__", "-I", "-B", "__LAUNCHER__", "remote-control",
+    "--claude",
     "__CLAUDE_EXECUTABLE__",
-    "remote-control",
-    "--name",
-    "Mac mini Claude·独立审计",
-    "--spawn",
-    "same-dir",
-    "--permission-mode",
-    "default"
+    "--project", "__PROJECT_DIRECTORY__",
+    "--logs", "__LOG_DIRECTORY__"
   ],
   "WorkingDirectory": "__PROJECT_DIRECTORY__",
   "EnvironmentVariables": {
