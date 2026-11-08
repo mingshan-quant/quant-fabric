@@ -5,6 +5,8 @@ import copy
 import importlib.util
 import json
 import os
+import re
+import sqlite3
 import stat
 import hashlib
 import sys
@@ -15,7 +17,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from executor.reporting_intake_v1 import _ri_json
+from executor.reporting_intake_v1 import _ri_json, _ri_readonly, _ri_time
 spec = importlib.util.spec_from_file_location('current_report_build', ROOT/'tools/r55_current_report_assemble.py')
 B = importlib.util.module_from_spec(spec); spec.loader.exec_module(B)
 M = json.loads(B.MANIFEST.read_bytes())
@@ -89,13 +91,15 @@ class CurrentReportBuild(unittest.TestCase):
         calls=[]
         def base(root,**kwargs):
             calls.append(kwargs)
-            return {'observed_at':'2026-11-08T00:00:00Z','research_result_receipts':{'status':'UNKNOWN'}}
+            return {'observed_at':'2026-11-08T00:00:00Z','research_result_receipts':{'status':'UNKNOWN'},
+                    'window':{'start':'2026-11-07T00:00:00Z','end':'2026-11-08T00:00:00Z'}}
         def unavailable(*args):raise AssertionError('optional selection must not block simulation reader')
         namespace={'Path':Path,'hashlib':hashlib,'CURRENT_ACTOR':'research-01',
                    '_current_capacity':lambda root:(None,{'status':'UNKNOWN'}),
                    '_capacity_collect_research_operating_v1':base,'_ri_time':lambda v:datetime.fromisoformat(v.replace('Z','+00:00')),
                    '_ri_dump':lambda v:json.dumps(v,sort_keys=True).encode(),
-                   '_current_engine':lambda *a:{'status':'UNKNOWN'},'_current_execution_paths':unavailable}
+                   '_current_engine':lambda *a:{'status':'UNKNOWN'},'_current_execution_paths':unavailable,
+                   '_owner_daily_money':lambda *a:{'status':'UNKNOWN'}}
         exec(compile(ast.Module(body=[node],type_ignores=[]),'<current-wrapper>','exec'),namespace)
         namespace['collect_research_operating_v1'](ROOT)
         self.assertEqual(calls[-1]['consumer_db'],ROOT/'14_ledgers/research_consumer_v1/consumer.sqlite3')
@@ -440,6 +444,62 @@ class RetiredReportSources(unittest.TestCase):
         self.assertEqual(result['source_watermarks'], old['source_watermarks'])
         self.assertEqual(result['gaps'], old['gaps'])
         self.assertNotIn('retired_source_watermarks', result)
+
+
+class OwnerDailyScale(unittest.TestCase):
+    def setUp(self):
+        t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);self.root=Path(t.name).resolve()
+        ns={'Path':Path,'sqlite3':sqlite3,'re':re,'_ri_json':_ri_json,'_ri_readonly':_ri_readonly,'_ri_time':_ri_time}
+        nodes=[n for n in ast.parse(ADDON).body if isinstance(n,ast.FunctionDef)and n.name in('_owner_daily_money','_owner_scale_markdown')]
+        exec(compile(ast.Module(body=nodes,type_ignores=[]),'<owner-scale>','exec'),ns)
+        self.read=ns['_owner_daily_money'];self.render=ns['_owner_scale_markdown']
+        self.start,self.end='2026-11-08T00:00:00Z','2026-11-09T00:00:00Z'
+
+    def run_database(self,mode='TEST',digest='a'*64,missing=False,status='STOPPED'):
+        root=self.root/'14_ledgers'/('research_consumer_v1'if mode=='TEST'else'research_live_consumer_v1')
+        root.mkdir(parents=True,exist_ok=True);c=sqlite3.connect(root/'consumer.sqlite3')
+        c.execute('CREATE TABLE IF NOT EXISTS runs(digest TEXT,status TEXT,record BLOB)')
+        c.execute('INSERT INTO runs VALUES(?,?,?)',(digest,status,json.dumps(dict(mode='DRYRUN'if mode=='TEST'else'LIVE',package_sha256=digest))))
+        c.commit();c.close();p=root/digest/'state'/('trades.dryrun.sqlite'if mode=='TEST'else'trades.live.sqlite')
+        if missing:return p
+        p.parent.mkdir(parents=True);c=sqlite3.connect(p)
+        c.executescript('CREATE TABLE orders(filled REAL,order_filled_date TEXT); CREATE TABLE trades(is_open INTEGER,close_date TEXT,fee_open_cost REAL,fee_open_currency TEXT,fee_close_cost REAL,fee_close_currency TEXT,funding_fees REAL,close_profit_abs REAL);')
+        c.executemany('INSERT INTO orders VALUES(?,?)',[(1,self.start),(1,self.end)])
+        c.execute('INSERT INTO trades VALUES(0,?,0.01,"USDT",0.02,"USDT",-0.002,-0.04)',('2026-11-08T01:00:00Z',))
+        c.commit();c.close();return p
+
+    def test_all_native_runs_window_boundary_and_net_not_double_charged(self):
+        self.run_database();self.run_database(digest='b'*64)
+        v=self.read(self.root,'TEST',self.start,self.end)
+        self.assertEqual((v['status'],v['filled_orders'],v['closed_rounds']),('READ',2,2))
+        self.assertAlmostEqual(v['fees'],0.06);self.assertAlmostEqual(v['funding'],-0.004)
+        self.assertAlmostEqual(v['net_profit'],-0.08);self.assertEqual(len(v['databases']),2)
+
+    def test_missing_native_history_is_unknown_not_zero_or_partial_total(self):
+        self.run_database();self.run_database(digest='b'*64,missing=True)
+        v=self.read(self.root,'TEST',self.start,self.end)
+        self.assertEqual(v['status'],'UNKNOWN');self.assertIsNone(v['filled_orders'])
+        self.run_database('LIVE',missing=True,status='PREPARED')
+        self.assertIsNone(self.read(self.root,'LIVE',self.start,self.end)['net_profit'])
+
+    def test_native_live_estimates_and_missing_fee_cannot_be_real_cash_cost(self):
+        self.run_database('LIVE');p=self.run_database()
+        c=sqlite3.connect(p);c.execute('UPDATE trades SET fee_open_cost=NULL');c.commit();c.close()
+        self.assertIsNone(self.read(self.root,'TEST',self.start,self.end)['fees'])
+        v=self.read(self.root,'LIVE',self.start,self.end)
+        self.assertEqual(v['filled_orders'],1);self.assertIsNone(v['fees']);self.assertIsNone(v['net_profit'])
+
+    def test_undated_fill_is_visible_unknown_and_report_has_three_scales(self):
+        p=self.run_database();c=sqlite3.connect(p);c.execute('INSERT INTO orders VALUES(1,"bad")');c.commit();c.close()
+        self.assertEqual(self.read(self.root,'TEST',self.start,self.end)['status'],'UNKNOWN')
+        scale={m:self.read(self.root,m,self.start,self.end)for m in('LIVE','TEST')}
+        text=self.render({'scheduled_at':self.end,'report_id':'same-original'},
+            {'owner_scale_v1':scale,'engine':{},'feedback':{'cursor':7,'pending_events':0}},
+            {'window':{'start':self.start,'end':self.end}},True)
+        self.assertIn('11/09 09:00 JST',text)
+        for word in('G1','G2','O1','MATCH/MISMATCH UNKNOWN','人手动作 UNKNOWN','源LIVE=','源TEST='):
+            self.assertIn(word,text)
+        self.assertLessEqual(len(text.splitlines()),15)
 
 
 if __name__=='__main__':unittest.main(verbosity=2)
