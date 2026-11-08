@@ -66,7 +66,7 @@ class WireJournal:
         return True
 
     def absent_after_window(self,client,body):
-        # A current authoritative -2013 alone is not enough. The original
+        # A current not-found lookup alone is not enough. The original
         # frozen signature must have expired; two distinct queries must span
         # another recvWindow, within the venue's shortest order-retention period.
         now=self.milliseconds();sent=body['params'].get('timestamp');window=body['params'].get('recvWindow')
@@ -80,7 +80,7 @@ class WireJournal:
                 proof={'kind':'WAIT_EXPIRED_NOT_FOUND','terminal':False,'observations_ms':times}
                 c.execute('INSERT OR REPLACE INTO live_wire_no_orders_v1 VALUES(?,?)',(client,encoded(proof)))
                 return False
-        return self.no_order(client,body,'EXPIRED_WINDOW_NOT_FOUND',code=-2013,times=times)
+        return self.no_order(client,body,'EXPIRED_WINDOW_NOT_FOUND',times=times)
 
     @contextmanager
     def tx(self):
