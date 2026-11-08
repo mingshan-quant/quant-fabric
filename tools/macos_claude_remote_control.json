@@ -1,0 +1,24 @@
+{
+  "Label": "com.quant-fabric.claude-independent-audit",
+  "ProgramArguments": [
+    "__CLAUDE_EXECUTABLE__",
+    "remote-control",
+    "--name",
+    "Mac mini Claude·独立审计",
+    "--spawn",
+    "same-dir",
+    "--permission-mode",
+    "default"
+  ],
+  "WorkingDirectory": "__PROJECT_DIRECTORY__",
+  "EnvironmentVariables": {
+    "PATH": "/Users/macmini/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+    "USER": "macmini",
+    "LOGNAME": "macmini"
+  },
+  "Umask": 63,
+  "RunAtLoad": true,
+  "KeepAlive": true,
+  "StandardOutPath": "__LOG_DIRECTORY__/quant-fabric-claude-remote-control.stdout.log",
+  "StandardErrorPath": "__LOG_DIRECTORY__/quant-fabric-claude-remote-control.stderr.log"
+}
