@@ -103,13 +103,19 @@ class Wire(unittest.TestCase):
         from ccxt import OrderNotFound
         self.api.timeout=True;self.api.missing=True
         with self.assertRaises(WireError):self.submit()
-        self.j.api.fetch_order=lambda *a:(_ for _ in()).throw(OrderNotFound('SYNTHETIC -2013'))
+        self.j.api.fetch_order=lambda *a:(_ for _ in()).throw(OrderNotFound('binance {"code":-2011,"msg":"synthetic not found"}'))
         with sqlite3.connect(self.db)as c:body=self.j.row(c,'qf-fixture')['body']
         sent=body['params']['timestamp']
         self.api.now_ms=sent+9999;self.assertFalse(self.j.absent_after_window('qf-fixture',body))
         self.api.now_ms=sent+10000;self.assertFalse(self.j.absent_after_window('qf-fixture',body))
         self.assertFalse(self.j.absent_after_window('qf-fixture',body))
-        self.api.now_ms=sent+15000;self.assertTrue(self.j.absent_after_window('qf-fixture',body))
+        self.api.now_ms=sent+15000
+        with self.assertRaises(WireNotFound):self.j.lookup('qf-fixture',body)
+        self.assertTrue(self.j.absent_after_window('qf-fixture',body))
+        with sqlite3.connect(self.db)as c:
+            proof=json.loads(c.execute('SELECT proof FROM live_wire_no_orders_v1 WHERE client_id=?',('qf-fixture',)).fetchone()[0])
+        self.assertEqual(proof['kind'],'EXPIRED_WINDOW_NOT_FOUND')
+        self.assertIsNone(proof['venue_error_code'])
         with self.assertRaises(WireRejected):self.submit()
         self.assertEqual(self.api.calls,1)
 
@@ -131,6 +137,9 @@ class Wire(unittest.TestCase):
                 self.j.create=lambda *a:(_ for _ in()).throw(InvalidOrder('binance {"code":-2022,"msg":"synthetic rejection"}'))
                 self.api.fetch_order=lambda *a:(_ for _ in()).throw(OrderNotFound('synthetic -2013'))
                 with self.assertRaises(WireRejected):self.api.create_order(PAIR,'limit','sell',.01,2000,{'reduceOnly':True})
+            with sqlite3.connect(self.db)as c:
+                proof=json.loads(c.execute('SELECT proof FROM live_wire_no_orders_v1 WHERE client_id=?',(first,)).fetchone()[0])
+            self.assertEqual(proof['venue_error_code'],-2022)
             second,new_seed=seed_for(bot,kw,None);self.assertNotEqual(first,second)
             self.j.create=FakeApi.create_order.__get__(self.api,FakeApi)
             with self.j.operation(second,new_seed):
