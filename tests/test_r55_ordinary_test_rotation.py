@@ -297,6 +297,31 @@ class AutomaticTurnover(unittest.TestCase):
         with self.c.connect()as c:
             self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('RUNNING',))
             self.assertEqual(c.execute('SELECT * FROM held').fetchall(),[('original','UNKNOWN')])
+    def test_flat_unverified_TEST_retires_only_after_kernel_quiet_without_restarting_old_child(self):
+        supervisor,record,following,observed,before,command,feedback=self.rotation_fixture()
+        with self.c.connect()as c:c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?",(record['package_sha256'],))
+        with patch.object(R,'_quiet')as quiet:
+            self.assertEqual(self.T.consider(supervisor,record,observed,now=self.now)[0],following)
+            quiet.assert_called_once_with(supervisor,record)
+        self.assertEqual(command.call_args.args[0][1],'stop')
+        with self.c.connect()as c:self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('STOPPED',))
+    def test_unverified_TEST_with_unknown_writer_preserves_selection_and_status(self):
+        supervisor,record,following,observed,before,command,feedback=self.rotation_fixture()
+        with self.c.connect()as c:c.execute("UPDATE runs SET status='UNVERIFIED' WHERE digest=?",(record['package_sha256'],))
+        with patch.object(R,'_quiet',side_effect=ContractError('native_recovery_child_not_quiet')),self.assertRaisesRegex(ContractError,'not_quiet'):
+            self.T.consider(supervisor,record,observed,now=self.now)
+        self.assertEqual(self.cfg.read_bytes(),before)
+        with self.c.connect()as c:self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(record['package_sha256'],)).fetchone(),('UNVERIFIED',))
+        feedback.assert_not_called()
+    def test_STARTING_or_LIVE_unverified_cannot_reach_stop_or_account_update(self):
+        from contextlib import nullcontext
+        supervisor,record,following,observed,before,command,feedback=self.rotation_fixture()
+        for status,mode in(('STARTING','DRYRUN'),('UNVERIFIED','LIVE')):
+            record['mode']=mode
+            with self.c.connect()as c:c.execute('UPDATE runs SET status=? WHERE digest=?',(status,record['package_sha256']))
+            with patch('executor.live_selection_v1.selection_lock',return_value=nullcontext()),patch.object(R,'_quiet')as quiet,self.assertRaisesRegex(ContractError,'old_slot_CAS_changed'):
+                self.T.consider(supervisor,record,observed,now=self.now)
+            self.assertEqual(self.cfg.read_bytes(),before);command.assert_not_called();feedback.assert_not_called();quiet.assert_not_called()
 
     def test_new_runtime_binding_does_not_accept_money_or_changed_plan(self):
         from dataclasses import replace
