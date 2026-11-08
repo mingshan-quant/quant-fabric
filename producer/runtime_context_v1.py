@@ -1000,7 +1000,10 @@ def _fresh_candidate(root,context,catalogue,member,state,index):
     candidate_hash=S.digest({'local_plan_id':plan_id,'input_binding':binding,'strategy_sha256':source_sha,
                             'timerange':identity['timerange'],'stage':'LOCAL_DEV_L1'})
     # Query Core and native identities; aliases cannot conceal a prior trial.
-    legacy={'strategy_semantic_sha256':S.semantic_hash(S.render(member['row'],'FrozenIdentity')),
+    legacy_source=(C.research_strategy(member['row'],'FrozenIdentity',context['research_configuration'])
+                   if configured and member['row']['param_id'].startswith('BOCR')
+                   else S.render(member['row'],'FrozenIdentity'))
+    legacy={'strategy_semantic_sha256':S.semantic_hash(legacy_source),
             'stage':'IS','timerange':identity['timerange'],'data_sha256':identity['data_sha256'],
             'costs':context['rules']['costs'],'evaluation':context['rules']['keep_rules'],
             'engine':context['rules']['engine']['version_expected'],'family':member['family']}
