@@ -12,7 +12,7 @@
     <string>--permission-mode</string><string>default</string>
   </array>
   <key>WorkingDirectory</key><string>__PROJECT_DIRECTORY__</string>
-  <key>EnvironmentVariables</key><dict><key>PATH</key><string>/Users/macmini/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>/Users/macmini/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string><key>USER</key><string>macmini</string><key>LOGNAME</key><string>macmini</string></dict>
   <key>Umask</key><integer>63</integer>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
