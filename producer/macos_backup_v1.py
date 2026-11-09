@@ -3,10 +3,10 @@ from pathlib import Path, PurePosixPath
 import argparse, contextlib, fcntl, gzip, hashlib, inspect, io, json, os
 import plistlib, re, stat, subprocess, sys, tarfile, time, uuid, zlib
 
-# Measured 2026-11-04: 2.698GB / 116,026 files. One further frozen arm fits
-# below 4GB / 180,000 files; preserve the previous verified archive on failure.
-LIMITS = dict(file=16000000, manifest=64000000, data=4000000000,
- files=180000, gzip=5000000000, archive=3000000000)
+# Measured 2026-11-09: 5.334GB / 259,947 files. Keep bounded capture and
+# restore under the same limits, with room for growth; never drop trial data.
+LIMITS = dict(file=16000000, manifest=128000000, data=8000000000,
+ files=500000, gzip=10000000000, archive=7000000000)
 SCHEMA = "qf.mini-backup.v1"
 ENGINE_DIGEST = "sha256:1bb9a6b11a4dae39444331aa324b139dcd635f6a1c586ce9ecccac17994edc0c"
 MANIFEST = "_QF_BACKUP_MANIFEST.json"
@@ -61,11 +61,11 @@ def fsync_dir(p):
  try:os.fsync(fd)
  finally:os.close(fd)
 
-def exclusive(p,raw):
+def exclusive(p,raw,*,mode=0o600,sync_parent=True):
  fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
  with os.fdopen(fd,"wb")as f:
-  os.fchmod(f.fileno(),0o600);f.write(raw);f.flush();os.fsync(f.fileno())
- fsync_dir(Path(p).parent)
+  os.fchmod(f.fileno(),mode);f.write(raw);f.flush();os.fsync(f.fileno())
+ if sync_parent:fsync_dir(Path(p).parent)
 
 def cas(p,raw,expected):
  p=Path(p)
@@ -318,9 +318,10 @@ def restore_tree(data,dest,limits=None,modules=None):
   for m in tf.getmembers()[:-1]:
    p=dest/m.name
    if m.isdir():p.mkdir(parents=True,exist_ok=True);continue
-   p.parent.mkdir(parents=True,exist_ok=True);exclusive(p,tf.extractfile(m).read(limits["file"]+1))
-   os.chmod(p,m.mode)
-   with p.open("rb")as f:os.fsync(f.fileno())
+   # Flush each file with its final mode once. The loop below flushes every
+   # directory before verification; a crash before that cannot promote a backup.
+   p.parent.mkdir(parents=True,exist_ok=True)
+   exclusive(p,tf.extractfile(m).read(limits["file"]+1),mode=m.mode,sync_parent=False)
   for n,mode in sorted(meta["directories"].items(),reverse=True):os.chmod(dest/n,mode);fsync_dir(dest/n)
  for n,pin in meta["files"].items():
   b=read_file(dest/n,limits["file"],False);need(len(b)==pin["bytes"]and sha(b)==pin["sha256"]
@@ -420,7 +421,8 @@ class Docker:
   for m in mounts:a+=["--mount",m]
   a+=["--entrypoint","/usr/local/bin/python3.14",image,"-I","-B","-c",code]
   try:
-   result=self.call(a,timeout=480 if purpose in("capture","restore")else 35,input=input,stdout=stdout)
+   # Restore includes a durable flush of every file and the normal Core reader.
+   result=self.call(a,timeout=900 if purpose=="restore"else 480 if purpose=="capture"else 35,input=input,stdout=stdout)
   except Refusal as error:
    if self.phase_sink and error.diagnostic is not None:
     try:self.phase_sink(run,purpose,error.diagnostic)
@@ -498,7 +500,9 @@ def inspect_backup(plist,directory,runner=None):
     result["state"]="INSPECT_REQUIRED";result["helpers"]=[]
     need(hexval(state.get("run_id"),32),"RUN_ID_SCOPE")
     for purpose in("capture","init","restore"):
-     r=docker.call(["inspect","qf-backup-"+purpose+"-"+state["run_id"]])
+     # The restore volume shares this name. Generic inspect can return a volume
+     # after --rm removed the container, falsely suggesting an unknown helper.
+     r=docker.call(["inspect","--type","container","qf-backup-"+purpose+"-"+state["run_id"]])
      if r.returncode==0:
       v=decode(r.stdout)[0];labels=v.get("Config",{}).get("Labels",{})
       result["helpers"].append(dict(purpose=purpose,id=v.get("Id"),image=v.get("Image"),
@@ -529,7 +533,7 @@ def once(plist,directory,runner=None,seed_receipt=None):
   index_pin,index=read_index(directory);seed=index.get("seed")or seed_reference(seed_receipt);check_space(directory)
   selected=selector(plist);docker=Docker(selected,runner,lambda run,phase,d:phase_stderr(directory,run,phase,d))
   before=docker.current(selected);run=uuid.uuid4().hex
-  state=dict(schema=SCHEMA,run_id=run,state="INTENT",instance=before,alarm_delivery="PENDING_DELIVERY",
+  state=dict(schema=SCHEMA,run_id=run,state="INTENT",instance=before,alarm_delivery="NOT_APPLICABLE",
    previous_verified_retained=bool(index["history"]or seed),last_verified=index["history"][0]if index["history"]else seed)
   cas(statepath,wire(state),sha(read_file(statepath,524288))if statepath.exists()else None)
   partial=directory/(run+".partial");captured=directory/(run+".captured.tar.gz")
@@ -587,27 +591,61 @@ def record_failure(directory,code):
  directory=private_dir(directory)
  with backup_lock(directory):
   path=directory/"LAST_FAILURE.json"
-  old=sha(read_file(path,65536))if path.exists()else None
+  raw=read_file(path,65536)if path.exists()else None;old=sha(raw)if raw else None
   value=dict(state="FAILED",reason=code,at_epoch=time.time(),alarm_delivery="PENDING_DELIVERY")
   try:
    _,index=read_index(directory);value["last_verified"]=index["history"][0]if index["history"]else index.get("seed")
   except Exception:value["last_verified"]="UNKNOWN"
+  prior=decode(raw)if raw else {}
+  if prior.get("reason")==code and prior.get("last_verified")==value["last_verified"]:
+   for key in("first_failure_at_epoch","alarm_delivery","alarm_receipt","alarm_error"):
+    if key in prior:value[key]=prior[key]
+   value.setdefault("first_failure_at_epoch",prior.get("at_epoch"))
+  else:value["first_failure_at_epoch"]=value["at_epoch"]
   cas(path,wire(value),old)
+
+def notify_failure(directory,gh,runner=None):
+ """Use Main's existing #228 channel; persist unknown sends before any retry."""
+ path=Path(directory)/"LAST_FAILURE.json"
+ if gh is None or not path.exists():return
+ with backup_lock(directory):
+  raw=read_file(path,65536);v=decode(raw)
+  if v.get("alarm_delivery")in("DELIVERED","UNKNOWN"):return
+  need(Path(gh).is_absolute(),"ALERT_EXECUTABLE_PATH")
+  v["alarm_delivery"]="UNKNOWN";cas(path,wire(v),sha(raw))
+  body=("【Mini备份告警】"+str(v.get("reason","UNKNOWN"))+"；最近失败epoch="+str(v.get("at_epoch"))
+   +"；上一验证备份epoch="+str((v.get("last_verified")or{}).get("at_epoch","UNKNOWN")
+    if type(v.get("last_verified"))is dict else"UNKNOWN")
+   +"。上一验证副本保留。机器原件："+str(path)+"；capture.stderr.raw。此为程序实际告警，非成功备份回证。")
+  try:
+   r=(subprocess.run if runner is None else runner)([str(gh),"api","--method","POST",
+    "repos/aba415319ming/quant-fabric/issues/228/comments","--input","-"],input=wire(dict(body=body)),
+    stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30)
+   receipt=decode(r.stdout)if r.returncode==0 else{}
+   number=receipt.get("id");url=receipt.get("html_url")
+   if type(number)is int and url=="https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-"+str(number):
+    v["alarm_delivery"]="DELIVERED";v["alarm_receipt"]=dict(id=number,url=url,at_epoch=time.time())
+   else:v["alarm_error"]="DELIVERY_UNCONFIRMED"
+  except Exception:v["alarm_error"]="DELIVERY_UNCONFIRMED"
+  cas(path,wire(v),sha(read_file(path,65536)))
 
 def main(argv=None):
  parser=argparse.ArgumentParser(description=__doc__);a=parser.add_mutually_exclusive_group(required=True)
  a.add_argument("--inspect",action="store_true");a.add_argument("--once",action="store_true")
  parser.add_argument("--agent-plist",required=True,type=Path);parser.add_argument("--backup-dir",required=True,type=Path)
- parser.add_argument("--seed-receipt",type=Path);args=parser.parse_args(argv)
+ parser.add_argument("--seed-receipt",type=Path);parser.add_argument("--alert-gh",type=Path);args=parser.parse_args(argv)
  try:
+  if args.once:notify_failure(args.backup_dir,args.alert_gh)
   v=inspect_backup(args.agent_plist,args.backup_dir)if args.inspect else once(args.agent_plist,args.backup_dir,seed_receipt=args.seed_receipt)
   if args.once and v["state"]not in("VERIFIED","WAIT_BUSY","WAIT_DEPENDENCY"):
    record_failure(args.backup_dir,v.get("reason",v["state"]))
+   notify_failure(args.backup_dir,args.alert_gh)
   print(json.dumps(v,sort_keys=True));return 0 if v["state"]in("INSPECTED_NO_WRITE","VERIFIED")else 2
  except Exception as e:
   code=e.code if isinstance(e,Refusal)else"BACKUP_REFUSED"
   if args.once:
-   try:record_failure(args.backup_dir,code)
+   try:
+    record_failure(args.backup_dir,code);notify_failure(args.backup_dir,args.alert_gh)
    except Exception:pass  # Printed failure remains nonzero; no false persistence/delivery claim.
   print(json.dumps(dict(state="INSPECT_REQUIRED",reason=code,
    alarm_delivery="NOT_CONFIGURED")));return 2

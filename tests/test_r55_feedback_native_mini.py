@@ -121,6 +121,34 @@ class MiniTransport(unittest.TestCase):
     def cycle(self,hub):return IO.native_cycle(self.root,signer=self.key,opener_factory=lambda:hub)
     def clear_backoff(self):
         p=self.root/'state/native_transport_io.json';value=S.load(p,{});value['next_attempt_epoch']=0;S.atomic(p,value)
+    def test_local_upload_lock_defers_without_network_backoff_or_losing_unknown_request(self):
+        path,row,env,raw=self.unknown();hub=Hub(self.key)
+        control=self.root/'state/native_transport_io.json'
+        S.atomic(control,{'state':'UNKNOWN_RETAIN_ORIGINALS','failures':1,'next_attempt_epoch':0})
+        before=control.read_bytes();queued=path.read_bytes()
+        with S.lock(self.root/'state/.core-result-upload.lock'):
+            result=self.cycle(hub)
+        self.assertEqual(result['state'],'WAIT_LOCAL_LOCK')
+        self.assertEqual(result['lock'],'.core-result-upload.lock')
+        self.assertEqual(control.read_bytes(),before)
+        self.assertEqual(path.read_bytes(),queued);self.assertFalse(hub.calls)
+        self.assertEqual(self.cycle(hub)['state'],'SIGNED_CURSOR_SYNCHRONIZED')
+        self.assertTrue(hub.calls[0][1].startswith('/api/research/result_receipt/'))
+        self.assertEqual(hub.result_raw,[raw]);self.assertEqual(S.load(path)['status'],'VERIFIED')
+    def test_non_lock_blocking_error_remains_unknown_and_retains_original_request(self):
+        path,row,env,raw=self.unknown();hub=Hub(self.key)
+        with patch.object(IO,'native_reconcile_results',side_effect=BlockingIOError('inert_unknown_io')):
+            with self.assertRaises(BlockingIOError):self.cycle(hub)
+        value=S.load(self.root/'state/native_transport_io.json')
+        self.assertEqual(value['state'],'UNKNOWN_RETAIN_ORIGINALS');self.assertEqual(value['failures'],1)
+        self.assertEqual(S.load(path)['result_sha256'],row['result_sha256'])
+        self.assertEqual((self.root/'outbox/result_transports'/(S.digest(raw)+'.json')).read_bytes(),raw)
+        self.assertFalse(hub.calls)
+    def test_blocking_error_inside_acquired_lock_is_not_classified_as_lock_busy(self):
+        with self.assertRaises(BlockingIOError) as caught:
+            with S.lock(self.root/'state/.core-result-upload.lock',wait=False):
+                raise BlockingIOError('inert_unknown_write')
+        self.assertIs(type(caught.exception),BlockingIOError)
     def unknown(self):
         result={'candidate_sha256':'f'*64,'original_decision':'TEST','identity':'inert_original'};digest=S.digest(C.canonical_bytes(result))
         row={'delivery_kind':'RESEARCH_RESULT','producer_id':'research-01','result':result,'result_sha256':digest,

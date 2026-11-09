@@ -28,6 +28,16 @@ def binding():
          'daily_support_sha256':{n:'b'*64 for n in P.SUPPORT},
          'account_gate_scope':{'environment':'TEST','execution_profile_sha256':h,'entry_mode':'STRATEGY','adapter_status':P.ADAPTER}}
 class FixedContracts(unittest.TestCase):
+ def test_seven_file_TEST_support_needs_no_new_mode_module_and_cannot_enable_LIVE(self):
+  r=binding();r['account_gate_scope']['live_enabled']=False
+  r['daily_support_sha256'].pop('executor/execution_environment.py',None)
+  with patch.dict(sys.modules,{'executor.execution_environment':None}):
+   self.assertEqual(B.execution_environment(r),'TEST')
+   self.assertTrue(B.exchange_mode_matches(r,{'dry_run':True}))
+   self.assertFalse(B.exchange_mode_matches(r,{'dry_run':False}))
+   self.assertTrue(B.order_id_valid(r,'dry_run_original'));self.assertFalse(B.order_id_valid(r,'123'))
+   live=dict(r,mode='LIVE',account_gate_scope={'environment':'LIVE','live_enabled':True})
+   with self.assertRaises(ModuleNotFoundError):B.execution_environment(live)
  def test_support_builder_uses_current_release_without_old_hash_whitelist(self):
   from tools.build_input_support import consumer_source
   raw,receipt=consumer_source(ROOT)

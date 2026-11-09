@@ -29,6 +29,8 @@ TEST_POOL_ORDER = 'DOUBLE_COST_POSITIVE_THEN_POSITIVE_FOLDS'
 
 
 def configured_pool_rank(original):
+    if original.get('research_scope') == 'SINGLE_TARGET_CROSS_SECTION_SHADOW':
+        return None
     rows = original['runs']
     if [r.get('tag') for r in rows] != ['main','cost2x','wf1','wf2','wf3','wf4','wf5']:
         raise ValueError('configured_pool_stages')
@@ -78,7 +80,8 @@ def select_pending_configured_test(root):
     policy = R.native_policy(root)
     if 'configured_test' not in policy:
         return
-    before = S.state_locked(root).get('native_test',{}).get('configured_candidate')
+    state = S.state_locked(root)
+    before = state.get('native_test',{}).get('configured_candidate')
     if before and before.get('state') not in ('PACKAGED','ANALYSIS_FAIL','ANALYSIS_UNKNOWN'):
         return
     if before and before.get('state') == 'PACKAGED':
@@ -91,17 +94,39 @@ def select_pending_configured_test(root):
     # Every predeclared arm is eligible; unrelated historical configurations
     # remain outside this queue. Use the same normalization as the runner.
     current_configs = {C.node_research(root, interval=window)['sha256'] for window in windows}
+    current_questions = None
+    if current['value']['schema_version'] == 2:
+        # Catalogue growth is not a new economic question. Reuse a committed
+        # original when its frozen data, parameters AND evaluation still match.
+        context = R.local_context(root,state['input_version_current'])
+        if not C.matches_node_research(root,context['manifest']['identity']['research_configuration']):
+            return
+        current_questions = {}
+        for member in C.research_catalogue(root,context)['identity']['members']:
+            # The new panel method is a preregistered single-target shadow arm.
+            # It has not been validated as the Hub's executing portfolio.
+            if member.get('research_panel'):continue
+            economic,evaluation = R._fresh_input(C.research_pair(context,member['pair']))
+            question = S.digest(dict(economic,pair=member['pair'],
+                mechanism_semantic_sha256=member['mechanism_semantic_sha256']))
+            current_questions[question] = evaluation
     best = None
     for job in S.jobs(root):
-        if (job.get('status') != 'LOCAL_RESULT_READY'
-                or job.get('research_config_sha256') not in current_configs):
+        if (job.get('status') not in ('LOCAL_RESULT_READY','PACKAGED')
+                or job.get('research_pair') != policy['configured_test']['pair'] or job.get('research_panel')):
             continue
+        if current_questions is None:
+            if job.get('research_config_sha256') not in current_configs:continue
+        else:
+            question = job.get('research_question_sha256')
+            if question not in current_questions:continue
         package = policy['producer_id']+'-item'+job['item']+'-'+job['param_id']+'-r55cfgv1'
-        if (root/'outbox'/(package+'.queued')).exists():
-            continue
         path = root/'items'/job['item']/'result.json'
         held = path.with_name('native_package_hold.json')
         try:
+            if current_questions is not None:
+                plan = R.frozen_job_plan(root,state,job)
+                if plan['identity']['rule'] != current_questions[question]:continue
             hold = S.load(held,{})
             if type(hold) is not dict:
                 raise ValueError('configured_pool_hold_document')
@@ -109,7 +134,9 @@ def select_pending_configured_test(root):
                 continue
             original = S.load(path)
             if (type(original) is not dict or S.file_hash(path) != job['result_sha256']
-                    or original.get('configured_test_profile') != CONFIGURED_TEST_PROFILE
+                    or original.get('configured_test_profile') not in (
+                        (None,CONFIGURED_TEST_PROFILE) if current_questions is not None
+                        else (CONFIGURED_TEST_PROFILE,))
                     or original.get('research_status') != 'LOCAL_UNSIGNED_COMPLETE'
                     or original.get('research_config_sha256') != job['research_config_sha256']
                     or any(original.get(k) != job[k] for k in ('item','attempt_id','candidate_hash'))):
@@ -124,6 +151,9 @@ def select_pending_configured_test(root):
     if best is None:
         return
     rank, job, original = best
+    package = policy['producer_id']+'-item'+job['item']+'-'+job['param_id']+'-r55cfgv1'
+    if (root/'outbox'/(package+'.queued')).exists():
+        return  # The best original already has its package; do not sign runners-up.
     # Validate the winner's real logs/ZIPs/config before a decision or signature.
     # A broken original is isolated; another pool member can win next tick.
     try:
@@ -138,8 +168,9 @@ def select_pending_configured_test(root):
     path = root/'items'/job['item']/'configured_test_package_selection.json'
     selected = S.load(path) if path.exists() else dict(
         **{k:job[k] for k in ('item','attempt_id','candidate_hash')},
-        state='TEST_SELECTED', profile=CONFIGURED_TEST_PROFILE, family=original['family'],
-        pair=job['research_pair'], policy_sha256=original['configured_test_policy_sha256'],
+        state='TEST_SELECTED', profile=CONFIGURED_TEST_PROFILE,
+        family=frozen_job_family(root,R.frozen_job_plan(root,state,job)),
+        pair=job['research_pair'], policy_sha256=S.digest(policy['configured_test']),
         declared_at=S.now(), selection=TEST_POOL_ORDER, mode='TEST', live=False,
         result_sha256=job['result_sha256'], rank=list(rank[:3]),
         economic_qualification='NOT_GRANTED')
@@ -179,7 +210,7 @@ def configured_test_policy(value):
 
 def select_configured_test(root, job, family, policy):
     policy = configured_test_policy(policy)
-    if job.get('research_pair') != policy['pair']:
+    if job.get('research_panel') or job.get('research_pair') != policy['pair']:
         return False
     with S.lock(Path(root)/'state/.core-write.lock'):
         state = S.state_locked(root)
@@ -320,13 +351,16 @@ def configured_original(root, supplied):
     root = Path(root)
     item = supplied.get('item')
     if (type(item) is not str or not re.fullmatch('[1-9][0-9]{0,11}',item)
-            or supplied.get('configured_test_profile') != CONFIGURED_TEST_PROFILE):
+            or supplied.get('configured_test_profile') not in (None,CONFIGURED_TEST_PROFILE)):
         raise ValueError('configured_TEST_original_identity')
     path = R.C._safe(root,'items/'+item+'/result.json')
     if not path.is_file() or not 0 < path.stat().st_size <= S.MAX_STATE:
         raise ValueError('configured_TEST_original_bound')
     raw = path.read_bytes(); original = json.loads(raw)
     jobs = [j for j in S.jobs(root) if j.get('item') == item]
+    if (original.get('research_scope') == 'SINGLE_TARGET_CROSS_SECTION_SHADOW'
+            or any(j.get('research_panel') for j in jobs)):
+        raise ValueError('configured_TEST_shadow_not_deployable')
     if (len(jobs) != 1 or jobs[0].get('status') not in ('LOCAL_RESULT_READY','PACKAGED')
             or jobs[0].get('research_pair') is None or jobs[0].get('result_sha256') != S.digest(raw)
             or original.get('configured_test_selected') is not True
@@ -338,6 +372,10 @@ def configured_original(root, supplied):
         raise ValueError('configured_TEST_original_changed')
     plan = R.frozen_job_plan(root,S.state_locked(root),jobs[0])
     context = R.C.research_pair(R.local_context(root,plan['binding']['input_version']),jobs[0]['research_pair'])
+    if (original.get('configured_test_profile') != CONFIGURED_TEST_PROFILE
+            and (context['research_configuration']['schema_version'] != 2
+                 or configured_package_selection(root,original) is None)):
+        raise ValueError('configured_TEST_original_profile')
     context = dict(context,native_configured_plan=plan,family=frozen_job_family(root,plan),
                    pair=jobs[0]['research_pair'])
     return original,raw,jobs[0],context
@@ -356,6 +394,13 @@ def configured_packaging_view(root, supplied):
     directory = Path(root)/'items'/job['item']/'execution'
     cfg = S.load(directory/'config.json'); doubled = S.load(directory/'config_cost2x.json')
     view = deepcopy(original)
+    if original.get('configured_test_profile') is None:
+        # Metadata belongs to this new package view, not to the immutable trial.
+        from producer import runtime_context_v1 as R
+        policy = configured_test_policy(R.native_policy(root)['configured_test'])
+        view.update(configured_test_profile=CONFIGURED_TEST_PROFILE,
+            configured_test_policy_sha256=S.digest(policy),configured_test_selected=False,
+            strategy_class='QFThin'+job['param_id'],family=context['family'])
     view.update(research_status='COMPLETE',configured_result_sha256=S.digest(raw),
         main=stage(runs[0]),cost2x=stage(runs[1]),walk_forward=[stage(r) for r in runs[2:]],
         fees={'declared':cfg['fee'],'doubled':doubled['fee']},generated_at_utc=original['generated_at'])

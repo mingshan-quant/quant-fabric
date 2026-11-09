@@ -14,8 +14,24 @@ from pathlib import Path
 import re
 import subprocess
 
+# on() verifies signed candidates; a missing verifier must also fail status.
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
 from executor.account_native_client import read_fixed,atomic
+from executor.intake_v1 import Intake
+from executor.freqtrade_consumer import Consumer
+from executor.freqtrade_supervisor import collect_native,_atomic
+from executor.freqtrade_native_supervisor import NativeSupervisor,NativeLimits
+from executor.native_test_rotation import _prepare_state,runtime_configuration,_candidate,atomic as publish
+from executor.native_prepare_profile import LIVE_SUPPORT
+from executor.live_selection_v1 import selection_lock
+from executor.native_recovery_v1 import _quiet
+from tools.build_input_support import build
 from producer.contract_v1 import canonical,sha256
+from executor.live_venue_v1 import BinanceReads
+import executor.execution_environment
+import executor.account_native_root
+import executor.keyless_test_incident_root_source_v1
 
 ROOT=Path('/opt/quant-fabric')
 PARENT='qf-native-supervisor.service'
@@ -31,7 +47,8 @@ def frozen_window(now):
 
 
 def command(argv):
-    result=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45,
+    timeout=120 if argv[:2]==['/usr/bin/systemctl','stop']else 45
+    result=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout,
                           env={'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LANG':'C.UTF-8'})
     need(result.returncode==0,'command_unknown_inspect')
     return result
@@ -43,7 +60,6 @@ class Controller:
         self.switch=self.cfg/'live_switch.json';self.clock=clock or(lambda:datetime.now(timezone.utc))
         self.run=run
         self.units=Path(systemd_directory)
-        from executor.live_venue_v1 import BinanceReads
         self.reader_factory=reader_factory or BinanceReads
 
     @contextmanager
@@ -148,12 +164,6 @@ class Controller:
             need(0<=(self.clock()-datetime.fromisoformat(venue['observed_at'].replace('Z','+00:00'))).total_seconds()<=20,'exchange_observation_stale')
             need(all(permissions.values())and venue['modes_ok'],'exchange_permissions_or_modes')
             need(not venue['positions']and not venue['open_orders'],'unmanaged_exchange_exposure')
-            from executor.intake_v1 import Intake
-            from executor.freqtrade_consumer import Consumer
-            from executor.freqtrade_supervisor import collect_native
-            from executor.freqtrade_native_supervisor import NativeSupervisor,NativeLimits
-            from executor.native_test_rotation import _prepare_state,runtime_configuration
-            from tools.build_input_support import build
             test=Consumer(Intake(self.root/'14_ledgers/research_intake_v1'),self.root/'14_ledgers/research_consumer_v1')
             oldcfg=read_fixed(self.cfg/'native_runtime.json',0,50000)
             old=test._authoritative(test.prepare(oldcfg['selected_package_sha256']))
@@ -162,7 +172,6 @@ class Controller:
             need(not any(t['is_open']for t in snap['trades'])and not any(o['ft_is_open']for o in snap['orders']),'WAIT_TEST_FLAT')
             release=Path(d['release_root']);support=release/'live-input-support'
             if not support.exists():build(release,support,live=True)
-            from executor.native_prepare_profile import LIVE_SUPPORT
             hashes={name:sha256((support/name).read_bytes())for name in LIVE_SUPPORT}
             profile=release/'live-profile.json'
             body={'schema_version':1,'environment':'LIVE','exchange':'binance','account_id':'owner-binance-usdm',
@@ -173,7 +182,6 @@ class Controller:
             if profile.exists():need(read_fixed(profile,0)==body,'prepared_profile_changed')
             else:atomic(profile,body)
             live=Consumer(test.intake,self.root/'14_ledgers/research_live_consumer_v1')
-            from executor.native_test_rotation import _candidate
             selected=_candidate(live,profile,self.clock(),{},execution_mode='LIVE')
             need(selected is not None,'no_eligible_verified_candidate')
             need(selected['new_entries_allowed'],'candidate_expired')
@@ -184,7 +192,6 @@ class Controller:
             plan=supervisor.plan(record);proof=runtime_configuration(record,plan,limits)
             limits=replace(limits,local_preflight_sha256=sha256(canonical(proof)))
             runtime={'selected_package_sha256':record['package_sha256'],'limits':asdict(limits),'preflight':proof}
-            from executor.live_selection_v1 import selection_lock
             with selection_lock(self.root):atomic(self.cfg/'native_live_runtime.json',runtime)
             event={'schema_version':1,'enabled':False,'manage_existing':False,'phase':'STOP_TEST_INTENT',
                    'source_commit':d['source_commit'],'run_id':record['run_id'],'package_sha256':record['package_sha256'],
@@ -193,7 +200,6 @@ class Controller:
             self.run(['/usr/bin/systemctl','stop',PARENT])
             # Freeze before stopping the old writer; observe again after stop.
             gate=read_fixed(oldbase/'control/entry_gate.json',0,50000);gate['new_entries_allowed']=False
-            from executor.freqtrade_supervisor import _atomic
             _atomic(oldbase/'control/entry_gate.json',gate)
             self.run(['/usr/bin/systemctl','stop','qf-native-'+old['run_id']+'.service'])
             snap=collect_native(oldbase/'state',old)
@@ -203,14 +209,12 @@ class Controller:
                 self.run(['/usr/bin/systemctl','start',PARENT])
                 raise ValueError('qf_live_TEST_RACING_FILL_RESUMED')
             # The existing global sandbox UID check also excludes any second bot.
-            from executor.native_recovery_v1 import _quiet
             _quiet(supervisor,record)
             drop=self.units/(PARENT+'.d');drop.mkdir(mode=0o755,exist_ok=True)
             # The existing parent interpreter carries Ed25519 dependencies.
             # The bare sandbox launcher remains fixed in NativeLimits.
             parent_python=self.root/'06_services/cloud-hub-api/venv/bin/python'
             text='[Service]\nEnvironment=QF_EXECUTION_ENVIRONMENT=LIVE\nEnvironment=PYTHONPATH='+str(release)+'\nExecStart=\nExecStart='+str(parent_python)+' -s -B -m executor.freqtrade_native_supervisor --supervise-fixed\n'
-            from executor.native_test_rotation import atomic as publish
             publish(drop/'live.conf',text.encode(),mode=0o644)
             self.run(['/usr/bin/systemctl','daemon-reload'])
             event.update(enabled=True,manage_existing=True,phase='ON')

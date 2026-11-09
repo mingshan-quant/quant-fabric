@@ -25,6 +25,13 @@ def configuration():
 
 
 class Configuration(unittest.TestCase):
+    def test_usdm_pairs_are_frozen_configuration_not_three_coin_constants(self):
+        value=configuration();value['pairs']=['SOL/USDT:USDT','1000PEPE/USDT:USDT']
+        self.assertEqual(C.research_configuration(value)['pairs'],value['pairs'])
+        for pairs in ([], ['SOL/USDT:USDT']*2, ['SOL/USDC:USDC'], ['../SOL/USDT:USDT'], [None]):
+            with self.subTest(pairs=pairs),self.assertRaisesRegex(ValueError,'pairs'):
+                C.research_configuration(dict(value,pairs=pairs))
+
     def test_only_proven_unused_breakout_atr_can_be_omitted(self):
         value=configuration();row=C.H.frozen_row('breakout')
         original=C.research_strategy(row,'FrozenIdentity',value)
@@ -126,6 +133,21 @@ class ConfiguredQueue(unittest.TestCase):
         self.assertEqual(len(S.jobs(self.root)),97)
         path=self.root/'freeze/research_configs'/(self.plan['identity']['research_configuration']['sha256']+'.json')
         self.assertEqual(path.read_bytes(),(self.root/C.NODE_RESEARCH_PATH).read_bytes())
+        self.original.preserved()
+
+    def test_new_pair_uses_frozen_configuration_through_snapshot_publication_and_reservation(self):
+        value=deepcopy(self.config);value['pairs']=['SOL/USDT:USDT']
+        S.atomic(self.root/C.NODE_RESEARCH_PATH,value);plan=I.make_native_plan(self.root,self.original.at)
+        stage=I.stage_path(self.root,plan)/'futures';stage.mkdir(parents=True)
+        source=I.version_path(self.root,self.version,native=True)/'futures'
+        for name in I.input_names(plan):
+            (stage/name).write_bytes((source/name.replace('SOL_','BTC_',1)).read_bytes())
+        receipt=dict(self.receipt,plan_id=plan['plan_id'],execution_id=plan['execution_id'],
+                     closed_snapshot=I.freeze_closed_snapshot(self.root,plan))
+        version=I.publish(self.root,plan,receipt);R.preregister_fresh(self.root,version)
+        job=L._local_reserve(self.root,R)
+        self.assertEqual(job['research_pair'],'SOL/USDT:USDT')
+        self.assertEqual(set(I.resolve(self.root,job)['data_sha256']),set(I.input_names(plan)))
         self.original.preserved()
 
     def test_all_windows_frozen_before_download_and_no_implicit_third_window(self):

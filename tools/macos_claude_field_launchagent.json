@@ -1,0 +1,26 @@
+{
+  "Label": "com.quant-fabric.claude-field-check",
+  "ProgramArguments": [
+    "__PYTHON_EXECUTABLE__", "-I", "-B", "__LAUNCHER__", "field-check",
+    "--claude", "__CLAUDE_EXECUTABLE__",
+    "--project", "__FIELD_DIRECTORY__",
+    "--logs", "__LOG_DIRECTORY__",
+    "--settings", "__FIELD_PERMISSIONS__",
+    "--evidence", "__EVIDENCE_DIRECTORY__"
+  ],
+  "WorkingDirectory": "__FIELD_DIRECTORY__",
+  "EnvironmentVariables": {
+    "PATH": "/Users/macmini/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+    "USER": "macmini", "LOGNAME": "macmini", "TZ": "Asia/Tokyo"
+  },
+  "Umask": 63,
+  "RunAtLoad": true,
+  "StartCalendarInterval": [
+    {"Hour": 0, "Minute": 3}, {"Hour": 3, "Minute": 3},
+    {"Hour": 6, "Minute": 3}, {"Hour": 9, "Minute": 3},
+    {"Hour": 12, "Minute": 3}, {"Hour": 15, "Minute": 3},
+    {"Hour": 18, "Minute": 3}, {"Hour": 21, "Minute": 3}
+  ],
+  "StandardOutPath": "__LOG_DIRECTORY__/quant-fabric-claude-field-check.stdout.log",
+  "StandardErrorPath": "__LOG_DIRECTORY__/quant-fabric-claude-field-check.stderr.log"
+}

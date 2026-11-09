@@ -983,7 +983,8 @@ def prepare_bo2_preheat(root,input_version,attempt=1):
 
 def _fresh_candidate(root,context,catalogue,member,state,index):
     configured=context.get('research_configuration') is not None
-    if configured:context=C.research_pair(context,member['pair'])
+    if configured:context=C.research_pair(context,member['pair'],panel=member.get('research_panel',False),
+                                        panel_kind=member.get('research_panel_kind','futures'))
     economic,evaluation=_fresh_input(context)
     identity={'version':FRESH_VERSION,'catalogue_id':catalogue['catalogue_id'],'member_id':member['member_id'],
               'mechanism_semantic_sha256':member['mechanism_semantic_sha256'],'execution_config':economic['execution_config'],
@@ -1000,7 +1001,10 @@ def _fresh_candidate(root,context,catalogue,member,state,index):
     candidate_hash=S.digest({'local_plan_id':plan_id,'input_binding':binding,'strategy_sha256':source_sha,
                             'timerange':identity['timerange'],'stage':'LOCAL_DEV_L1'})
     # Query Core and native identities; aliases cannot conceal a prior trial.
-    legacy={'strategy_semantic_sha256':S.semantic_hash(S.render(member['row'],'FrozenIdentity')),
+    legacy_source=(C.research_strategy(member['row'],'FrozenIdentity',context['research_configuration'])
+                   if configured and member['row']['param_id'].startswith(('BOCR','CSM'))
+                   else S.render(member['row'],'FrozenIdentity'))
+    legacy={'strategy_semantic_sha256':S.semantic_hash(legacy_source),
             'stage':'IS','timerange':identity['timerange'],'data_sha256':identity['data_sha256'],
             'costs':context['rules']['costs'],'evaluation':context['rules']['keep_rules'],
             'engine':context['rules']['engine']['version_expected'],'family':member['family']}
@@ -1020,6 +1024,8 @@ def _fresh_candidate(root,context,catalogue,member,state,index):
         plan['research_configuration']=context['manifest']['identity']['research_configuration']
         plan['research_question_sha256']=S.digest(dict(economic, pair=member['pair'],
             mechanism_semantic_sha256=member['mechanism_semantic_sha256']))
+        if member.get('research_panel'):plan['research_panel']=True
+        if 'research_panel_kind' in member:plan['research_panel_kind']=member['research_panel_kind']
     return plan
 
 
@@ -1127,7 +1133,7 @@ def preregister_fresh(root,input_version):
         decision=C.research_followup(root,state,None if previous is None else previous['plan_id'])if context.get('research_configuration',{}).get('schema_version')==2 else None
         if decision is not None:members=C.research_order(members,decision,context['research_configuration'])
         ordered=[(m,r)for r in requests for m in feedback_members(r,members)]
-        ordered.extend((m,None)for m in members)
+        ordered.extend((m,None)for m in members if not m.get('feedback_only'))
         for member,parent in ordered:
             if not member['eligible']:continue
             plan=_fresh_candidate(root,context,catalogue,member,state,index)
@@ -1460,6 +1466,9 @@ def _local_fields(root,state,*,plan=None):
         expected.update(research_pair=plan['identity']['pair'],research_config_sha256=plan['research_configuration']['sha256'],
             research_question_sha256=plan['research_question_sha256'],
             research_folds=plan['identity']['rule']['folds'],research_criteria=plan['identity']['rule']['criteria'])
+        if plan.get('research_panel'):
+            expected.update(research_panel=True,research_panel_pairs=plan['research_configuration']['value']['pairs'])
+        if 'research_panel_kind' in plan:expected['research_panel_kind']=plan['research_panel_kind']
     if 'parent_feedback'in plan:expected['parent_feedback']=plan['parent_feedback']
     if 'research_decision'in plan:expected['research_decision']=plan['research_decision']
     if plan.get('native_profile')==NATIVE_H9_PROFILE:
@@ -1505,7 +1514,8 @@ def runner_context(root, job, runner, *, reservation_only=False):
     if S.file_hash(source) != plan["strategy_sha256"] or source.read_text() != plan["strategy_source"]:
         raise ValueError("local_runner_strategy_changed")
     context = native_h9_context(root,job['native_h9_version']) if h9 else local_context(root,plan["binding"]["input_version"])
-    if job.get('research_pair') is not None:context=C.research_pair(context,job['research_pair'])
+    if job.get('research_pair') is not None:context=C.research_pair(context,job['research_pair'],panel=job.get('research_panel',False),
+                                                                 panel_kind=job.get('research_panel_kind','futures'))
     metadata = public_input_pin(root)
     if metadata is None or plan["identity"].get("public_market_metadata_sha256") != metadata:
         raise ValueError("local_frozen_public_metadata_required")

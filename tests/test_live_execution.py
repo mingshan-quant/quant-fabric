@@ -103,13 +103,19 @@ class Wire(unittest.TestCase):
         from ccxt import OrderNotFound
         self.api.timeout=True;self.api.missing=True
         with self.assertRaises(WireError):self.submit()
-        self.j.api.fetch_order=lambda *a:(_ for _ in()).throw(OrderNotFound('SYNTHETIC -2013'))
+        self.j.api.fetch_order=lambda *a:(_ for _ in()).throw(OrderNotFound('binance {"code":-2011,"msg":"synthetic not found"}'))
         with sqlite3.connect(self.db)as c:body=self.j.row(c,'qf-fixture')['body']
         sent=body['params']['timestamp']
         self.api.now_ms=sent+9999;self.assertFalse(self.j.absent_after_window('qf-fixture',body))
         self.api.now_ms=sent+10000;self.assertFalse(self.j.absent_after_window('qf-fixture',body))
         self.assertFalse(self.j.absent_after_window('qf-fixture',body))
-        self.api.now_ms=sent+15000;self.assertTrue(self.j.absent_after_window('qf-fixture',body))
+        self.api.now_ms=sent+15000
+        with self.assertRaises(WireNotFound):self.j.lookup('qf-fixture',body)
+        self.assertTrue(self.j.absent_after_window('qf-fixture',body))
+        with sqlite3.connect(self.db)as c:
+            proof=json.loads(c.execute('SELECT proof FROM live_wire_no_orders_v1 WHERE client_id=?',('qf-fixture',)).fetchone()[0])
+        self.assertEqual(proof['kind'],'EXPIRED_WINDOW_NOT_FOUND')
+        self.assertIsNone(proof['venue_error_code'])
         with self.assertRaises(WireRejected):self.submit()
         self.assertEqual(self.api.calls,1)
 
@@ -131,6 +137,9 @@ class Wire(unittest.TestCase):
                 self.j.create=lambda *a:(_ for _ in()).throw(InvalidOrder('binance {"code":-2022,"msg":"synthetic rejection"}'))
                 self.api.fetch_order=lambda *a:(_ for _ in()).throw(OrderNotFound('synthetic -2013'))
                 with self.assertRaises(WireRejected):self.api.create_order(PAIR,'limit','sell',.01,2000,{'reduceOnly':True})
+            with sqlite3.connect(self.db)as c:
+                proof=json.loads(c.execute('SELECT proof FROM live_wire_no_orders_v1 WHERE client_id=?',(first,)).fetchone()[0])
+            self.assertEqual(proof['venue_error_code'],-2022)
             second,new_seed=seed_for(bot,kw,None);self.assertNotEqual(first,second)
             self.j.create=FakeApi.create_order.__get__(self.api,FakeApi)
             with self.j.operation(second,new_seed):
@@ -151,6 +160,27 @@ class Wire(unittest.TestCase):
 
 
 class ActualVendorContract(unittest.TestCase):
+    def test_official_stdin_configuration_keeps_frozen_exchange_and_account_limits(self):
+        import io
+        from freqtrade.configuration.load_config import load_from_files
+        from executor import freqtrade_bootstrap as B
+        from executor.freqtrade_consumer import config_for
+        public=config_for({'timeframe':'1h','pairs':[PAIR]},'LIVE')
+        credentials={'key':'SYNTHETIC_KEY','secret':'SYNTHETIC_SECRET'}
+        with tempfile.TemporaryDirectory()as directory:
+            source=Path(directory)/'config.json';source.write_text(json.dumps(public));before=source.read_bytes()
+            # Reproduce the actual vendor behavior, without any account/API call.
+            with patch.object(sys,'stdin',io.StringIO(json.dumps({'exchange':credentials}))):
+                broken=load_from_files([str(source),'-'])
+            self.assertNotIn('name',broken['exchange']);self.assertNotIn('max_open_trades',broken)
+            with patch.object(B,'read_json',side_effect=lambda _:json.loads(source.read_bytes())):
+                stream=B.live_config_stream(credentials)
+            with patch.object(sys,'stdin',stream):loaded=load_from_files([str(source),'-'])
+            self.assertEqual(loaded['exchange'],dict(public['exchange'],**credentials))
+            for key in ('dry_run','trading_mode','margin_mode','available_capital','stake_amount','max_open_trades','pairlists'):
+                self.assertEqual(loaded[key],public[key])
+            self.assertEqual(source.read_bytes(),before)
+
     def test_real_nanosecond_identity_is_exact_and_contract_serializable(self):
         from executor.live_credentials_v1 import identity
         from producer.contract_v1 import canonical
@@ -298,6 +328,35 @@ class RealFillFeedback(unittest.TestCase):
 
 
 class OwnerTransition(unittest.TestCase):
+    def test_transition_dependencies_are_loaded_before_status_dispatch(self):
+        required={'cryptography.hazmat.primitives.asymmetric.ed25519',
+            'executor.daily_probe_ctl','executor.execution_environment',
+            'executor.account_native_root','executor.keyless_test_incident_root_source_v1'}
+        self.assertTrue(required<=sys.modules.keys())
+
+    def test_missing_signature_dependency_fails_before_status_or_any_transition(self):
+        import subprocess
+        root=Path(__file__).resolve().parents[1]
+        code="""import sys
+class MissingVerifier:
+ def find_spec(self,name,path=None,target=None):
+  if name=='cryptography':raise ModuleNotFoundError('No module named cryptography',name=name)
+sys.meta_path.insert(0,MissingVerifier())
+from executor.live_ctl import main
+raise AssertionError('status must not reach dispatch without signature dependency')
+"""
+        result=subprocess.run([sys.executable,'-IB','-c','import sys;sys.path.insert(0,'+repr(str(root))+');'+code],capture_output=True,text=True)
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn('ModuleNotFoundError: No module named cryptography',result.stderr)
+        self.assertNotIn('status must not reach dispatch',result.stderr)
+
+    def test_systemd_stop_client_waits_beyond_default_without_changing_other_calls(self):
+        from executor import live_ctl
+        with patch.object(live_ctl.subprocess,'run',return_value=NS(returncode=0))as run:
+            live_ctl.command(['/usr/bin/systemctl','stop','qf-native-supervisor.service'])
+            self.assertEqual(run.call_args.kwargs['timeout'],120)
+            live_ctl.command(['/usr/bin/systemctl','show','qf-native-supervisor.service'])
+            self.assertEqual(run.call_args.kwargs['timeout'],45)
     def test_live_selection_uses_original_sqlite_lock(self):
         from executor.live_selection_v1 import selection_lock
         with tempfile.TemporaryDirectory()as temp:
@@ -380,13 +439,13 @@ class OwnerTransition(unittest.TestCase):
             c.intake_ready=lambda commit:None
             c.units.mkdir()
             with patch('executor.live_ctl.read_fixed',side_effect=lambda p,owner,*a:json.loads(Path(p).read_bytes())),\
-                 patch('executor.freqtrade_consumer.Consumer',C),patch('executor.intake_v1.Intake',lambda p:NS()),\
-                 patch('executor.freqtrade_supervisor.collect_native',return_value={'trades':[],'orders':[]}),\
-                 patch('executor.freqtrade_native_supervisor.NativeSupervisor',N),\
-                 patch('executor.native_test_rotation._prepare_state'),\
-                 patch('executor.native_test_rotation._candidate',return_value={**record,'new_entries_allowed':True}),\
-                 patch('executor.live_selection_v1.selection_lock',return_value=__import__('contextlib').nullcontext()),\
-                 patch('executor.native_recovery_v1._quiet'):
+                 patch('executor.live_ctl.Consumer',C),patch('executor.live_ctl.Intake',lambda p:NS()),\
+                 patch('executor.live_ctl.collect_native',return_value={'trades':[],'orders':[]}),\
+                 patch('executor.live_ctl.NativeSupervisor',N),\
+                 patch('executor.live_ctl._prepare_state'),\
+                 patch('executor.live_ctl._candidate',return_value={**record,'new_entries_allowed':True}),\
+                 patch('executor.live_ctl.selection_lock',return_value=__import__('contextlib').nullcontext()),\
+                 patch('executor.live_ctl._quiet'):
                 result=c.on()
                 self.assertTrue(result['requested_enabled']);self.assertFalse(result['actual_loaded_live'])
                 self.assertEqual(len(reload_states),1)

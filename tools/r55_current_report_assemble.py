@@ -14,6 +14,7 @@ import os
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / 'runtime/hub/report_build.json'
 ADDON = ROOT / 'tools/report_sources/r55_current_snapshot.Source.py'
+SENDER = ROOT / 'tools/report_sources/r82_service_sender.Source.py'
 
 
 def need(value, reason):
@@ -179,15 +180,60 @@ def compose_source_scopes(snapshot):
     return result
 
 
-def build(captured, addon, shim, manifest, *, result_reader=None):
+def compose_service_sender(source, sender):
+    """Retire the legacy SDK/PM guards while retaining durable delivery and receipts."""
+    tree = ast.parse(source)
+    nodes = {n.name: n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
+    marker = next(n for n in tree.body if isinstance(n, ast.Assign)
+                  and any(isinstance(t, ast.Name) and t.id == '_REPORT_NATIVE_BINDING' for t in n.targets))
+    predicates = next(n for n in tree.body if isinstance(n, ast.Assign)
+                      and any(isinstance(t, ast.Name) and t.id == '_REPORT_NATIVE_PREDICATES' for t in n.targets))
+    lines = source.decode().splitlines(True)
+    prefix = ''.join(lines[:marker.lineno-1])
+    context = "    with _report_pm_no_bootstrap('SDK_IMPORT'):\n        symbols = _native_sender_symbols(binding, bodies)\n"
+    need(prefix.count(context) == 1, 'EXACT_CHILD_SDK_IMPORT')
+    prefix = prefix.replace(context, "    symbols = _native_sender_symbols(binding, bodies)\n")
+    keep = ['ReportNativeFailure', '_native_need', '_native_phase', '_native_failure',
+            '_native_record_child_failure']
+    parts = [prefix, ast.get_source_segment(source.decode(), predicates)]
+    for name in keep:
+        node = nodes[name]
+        start = min([node.lineno] + [d.lineno for d in getattr(node, 'decorator_list', [])])
+        parts.append(''.join(lines[start-1:node.end_lineno]))
+    parts.append(sender.decode())
+    native = ast.get_source_segment(source.decode(), nodes['native_sender'])
+    need(native.count(context) == 1, 'EXACT_PARENT_SDK_IMPORT')
+    native = native.replace(context, "    symbols = _native_sender_symbols(binding, bodies)\n")
+    combined = "_report_pm_no_bootstrap('SDK_IMPORT'), "
+    need(native.count(combined) == 1, 'EXACT_JOB_RESOLUTION_CONTEXT')
+    native = native.replace(combined, '')
+    preflight = ("        with _report_pm_no_bootstrap('SDK_IMPORT'):\n"
+                 "            media,cleaned=symbols['BasePlatformAdapter.extract_media'](raw.decode('utf-8'))\n"
+                 "            cap=_platform_max_length(Platform.QQBOT)\n")
+    need(native.count(preflight) == 1 and native.count('[sys.executable,') == 1, 'EXACT_SENDER_PREFLIGHT')
+    native = native.replace(preflight, preflight.split('\n', 1)[1].replace('            ', '        '))
+    parts.append(native.replace('[sys.executable,', "[binding['python'],"))
+    parts.extend(ast.get_source_segment(source.decode(), nodes[n]) for n in ['run_delivery', 'main'])
+    parts.append("if __name__ == '__main__':\n    raise SystemExit(main())\n")
+    result = ('\n\n'.join(parts) + '\n').encode()
+    compile(result, 'operating_report.py', 'exec')
+    return result
+
+
+def build(captured, addon, shim, manifest, *, result_reader=None, sender=None):
     need(set(captured) == set(manifest['external_five']), 'COMPLETE_EXTERNAL_FIVE_REQUIRED')
     need({n: pin(b) for n, b in captured.items()} == manifest['external_five'], 'EXTERNAL_FIVE_PIN')
     need(pin(addon) == manifest['git_inputs']['addon']['pin'], 'ADDON_PIN')
     need(pin(shim) == manifest['external_entry_shim'], 'ENTRY_SHIM_PIN')
     update = manifest.get('source_update', 'capacity')
-    need(update in ('capacity', 'current_view', 'pm_link_identity_v1'), 'UNSUPPORTED_SOURCE_UPDATE')
+    need(update in ('capacity', 'current_view', 'pm_link_identity_v1', 'service_sender'), 'UNSUPPORTED_SOURCE_UPDATE')
     operating = captured['operating_report.py']
-    if update == 'pm_link_identity_v1':
+    if update == 'service_sender':
+        need(sender is not None and pin(sender) == manifest['git_inputs']['sender']['pin'], 'SENDER_SOURCE_PIN')
+        operating = compose_service_sender(operating, sender)
+        need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_OPERATING_OUTPUT_PIN')
+        snapshot = captured['reporting_snapshot.py']
+    elif update == 'pm_link_identity_v1':
         operating = compose_pm_link_identity(operating, manifest['pm_link_identity_update'])
         need(pin(operating) == manifest['outputs']['operating_report'], 'FIXED_OPERATING_OUTPUT_PIN')
         snapshot = captured['reporting_snapshot.py']
@@ -263,6 +309,10 @@ def scheduled_pm_dependency(source):
     state = values.get('_REPORT_PM_STATE_LINK_BINDING', {})
     if not isinstance(native, dict) or not isinstance(state, dict):
         return {'status': 'UNKNOWN', 'reason': 'BINDING_TYPE', 'process_absence_clears': False}
+    if native.get('schema') == 'report_native_service_sdk_binding_v2':
+        return {'status': 'HOLD_SCHEDULED_CURRENT_SERVICE_SDK', 'job_id': native.get('job_id'),
+                'sdk_root': native.get('sdk_root'), 'python': native.get('python'),
+                'process_absence_clears': False}
     sdk, job = native.get('sdk_root'), native.get('job_id')
     logical, physical = state.get('logical_state'), state.get('physical_state')
     if not all(isinstance(v, str) and v for v in (sdk, job, logical, physical)):
@@ -286,12 +336,13 @@ def main(argv=None):
     captured = {n: physical_read(args.captured / n) for n in manifest['external_five']}
     reader = manifest['git_inputs'].get('result_reader')
     result = build(captured, physical_read(ADDON), physical_read(args.entry_shim), manifest,
-                   result_reader=physical_read(ROOT / 'executor/reporting_intake_v1.py') if reader else None)
+                   result_reader=physical_read(ROOT / 'executor/reporting_intake_v1.py') if reader else None,
+                   sender=physical_read(SENDER) if manifest.get('source_update') == 'service_sender' else None)
     receipt = {'schema': 'qf.current-report-fixed-build.v1', 'external_dependency_state': manifest['external_dependency_state'],
         'external_five': manifest['external_five'], 'outputs': {n: pin(b) for n, b in result.items()},
         'provider_sender_job_unchanged': manifest.get('source_update') != 'pm_link_identity_v1',
         'sender_pm_identity_changed': manifest.get('source_update') == 'pm_link_identity_v1',
-        'scheduled_pm_dependency': scheduled_pm_dependency(captured['operating_report.py']),
+        'scheduled_pm_dependency': scheduled_pm_dependency(result['generations/new/operating_report.py']),
         'Root_service_or_sender_calls': 0,
         'field_adoption_or_natural_daily': 'NOT_CLAIMED'}
     result['BUILD_RECEIPT.json'] = encoded(receipt)

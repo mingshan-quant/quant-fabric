@@ -100,6 +100,31 @@ class FreshCatalogue(Native.NativeFixture):
         self.assertEqual(wait['records'][0]['feedback_key'],bad['feedback_key'])
         self.preserved()
 
+    def test_feedback_reserve_survives_independent_exhaustion_until_parent_arrives(self):
+        import consume_feedback as F
+        context=R.local_context(self.root,self.version);catalogue=R._fresh_catalogue(self.root,context)
+        for member in catalogue['identity']['members']:member['feedback_only']=True
+        catalogue['catalogue_id']=S.digest(catalogue['identity'])
+        with patch.object(R,'_fresh_catalogue',return_value=catalogue),\
+                patch.object(F,'native_followup_requests',return_value=[]):
+            waiting=R.preregister_fresh(self.root,self.version)
+            self.assertEqual(waiting['state'],'WAIT_NATIVE_FRESH_EXHAUSTED')
+            self.assertEqual(len(S.jobs(self.root)),97)
+        member=next(m for m in catalogue['identity']['members']if m['eligible'])
+        parent={'feedback_key':'signed-cursor-'+'b'*64,'family':member['family'],'pair':member.get('pair')}
+        with patch.object(R,'_fresh_catalogue',return_value=catalogue),\
+                patch.object(F,'native_followup_requests',return_value=[parent]),\
+                patch.object(F,'followup_allowed',return_value=True),\
+                patch.object(F,'validate_native_parent',side_effect=lambda root,parent,*a:parent):
+            selected=R.preregister_fresh(self.root,self.version)
+            original=R.native_active_plan(self.root,S.state_locked(self.root))
+            repeated=R.preregister_fresh(self.root,self.version)
+        self.assertEqual(selected['state'],'FRESH_NATIVE_PLAN_PREDECLARED')
+        self.assertEqual(original['parent_feedback'],parent)
+        self.assertEqual(repeated['plan_id'],selected['plan_id'])
+        self.assertEqual(len(S.jobs(self.root)),97)
+        self.preserved()
+
     def test_public_market_metadata_is_bound_in_catalogue_identity(self):
         context=R.local_context(self.root,self.version);plain=R._fresh_catalogue(self.root,context)
         changed=dict(context,public_market_metadata_sha256='b'*64)

@@ -1776,11 +1776,15 @@ def followup_allowed(root, parent):
 
 
 def feedback_members(parent, members):
-    selected=[m for m in members if m['family']==parent['family']and m.get('pair')==parent['pair']]
+    selected=[m for m in members if m['family']==parent['family']and m.get('pair')==parent['pair']
+              and not m.get('research_panel')]
     if parent.get('kind')!='BAR_REPLAY_NEIGHBOR':return selected
     base=parent['base_row'];out=[]
     for m in selected:
-        row=m['row'];keys=(set(base)|set(row))-{'param_id'}
+        row=m['row'];keys=(set(base)|set(row))-{'param_id','minimal_roi','stoploss'}
+        try:
+            if any(Decimal(str(row[k]))!=Decimal(str(base[k]))for k in('minimal_roi','stoploss')):continue
+        except (KeyError,InvalidOperation,ValueError):continue
         different=[k for k in keys if row.get(k)!=base.get(k)]
         if len(different)!=1:continue
         k=different[0];a,b=base.get(k),row.get(k)

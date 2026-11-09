@@ -250,6 +250,45 @@ class Backups(unittest.TestCase):
    self.assertEqual({n:(destination/n).read_bytes()for n in before},before)
    self.assertEqual({str(p.relative_to(source)):p.read_bytes()for p in source.rglob("*")if p.is_file()},before)
    if shards:self.assertLess(len(json.loads((runtime/"state/continuation.json").read_bytes())["supply"]["jobs"]),count)
+
+ def test_restore_flushes_final_file_modes_once_and_all_directories_before_proof(self):
+  source=self.root/"src";source.mkdir();runtime,_,_=data_fixture(source)
+  (runtime/"records/qfthin_research.jsonl").chmod(0o444)
+  raw,meta=self.archive(source);dest=self.root/"restored";dest.mkdir()
+  syncs={};original=os.fsync
+  def synced(fd):
+   st=os.fstat(fd);key=(st.st_dev,st.st_ino)
+   syncs[key]=syncs.get(key,0)+1;return original(fd)
+  with patch.object(B.os,"fsync",side_effect=synced):
+   proof=B.restore_tree(raw,dest,modules=(S,F))
+  self.assertEqual(proof["state"],"RESTORE_VERIFIED")
+  for name,pin in meta["files"].items():
+   st=(dest/name).stat();self.assertEqual(stat.S_IMODE(st.st_mode),pin["mode"])
+   self.assertEqual(syncs[(st.st_dev,st.st_ino)],1,name)
+  for name in [*meta["directories"],"."]:
+   st=(dest/name).stat();self.assertGreaterEqual(syncs.get((st.st_dev,st.st_ino),0),1,name)
+
+ def test_restore_directory_flush_failure_does_not_return_a_verified_proof(self):
+  source=self.root/"src";source.mkdir();data_fixture(source)
+  raw,_=self.archive(source);dest=self.root/"restored";dest.mkdir();original=B.fsync_dir
+  def failed(path):
+   if Path(path)==dest/"runtime/records":raise OSError("directory durability unknown")
+   return original(path)
+  with patch.object(B,"fsync_dir",side_effect=failed),self.assertRaisesRegex(OSError,"durability"):
+   B.restore_tree(raw,dest,modules=(S,F))
+
+ def test_unknown_helper_inspection_does_not_misread_same_named_volume_as_container(self):
+  d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/"backups"
+  self.assertEqual(B.once(p,directory,fake)["state"],"VERIFIED")
+  fake.fail="restore-timeout";failed=B.once(p,directory,fake);run=failed["run_id"]
+  name="qf-backup-restore-"+run
+  def ambiguous(argv,**kw):
+   if argv[3:]==["inspect",name]:
+    return subprocess.CompletedProcess(argv,0,B.wire([fake.volumes[name]]),b"")
+   return fake(argv,**kw)
+  result=B.inspect_backup(p,directory,ambiguous)
+  self.assertEqual(result["helpers"],[])
+  self.assertTrue(result["restore_volume"]["matches_run_labels"])
  def test_snapshot_mutations_links_and_secret_rejected(self):
   for kind in("content","new","delete","mode"):
    with self.subTest(kind=kind):
@@ -435,6 +474,31 @@ class Backups(unittest.TestCase):
   saved=json.loads((directory/"LAST_FAILURE.json").read_bytes())
   self.assertEqual(saved["reason"],"CAPTURE_FAILED");self.assertEqual(saved["alarm_delivery"],"PENDING_DELIVERY")
 
+ def test_failure_alert_uses_existing_issue_once_and_preserves_original(self):
+  directory=self.root/"backups";B.record_failure(directory,"DATA_BOUND")
+  called=[]
+  def sent(argv,**kw):
+   called.append((argv,json.loads(kw["input"])))
+   return subprocess.CompletedProcess(argv,0,B.wire(dict(id=123,
+    html_url="https://github.com/aba415319ming/quant-fabric/issues/228#issuecomment-123")),b"")
+  B.notify_failure(directory,Path("/existing/gh"),sent)
+  B.record_failure(directory,"DATA_BOUND");B.notify_failure(directory,Path("/existing/gh"),sent)
+  v=json.loads((directory/"LAST_FAILURE.json").read_bytes())
+  self.assertEqual(len(called),1);self.assertEqual(v["alarm_delivery"],"DELIVERED")
+  self.assertEqual(v["alarm_receipt"]["id"],123);self.assertEqual(v["reason"],"DATA_BOUND")
+  self.assertIn("issues/228/comments",called[0][0][-3])
+  self.assertIn("DATA_BOUND",called[0][1]["body"])
+
+ def test_unknown_alert_is_not_blindly_resent_and_has_no_success_receipt(self):
+  directory=self.root/"backups";B.record_failure(directory,"DATA_BOUND");calls=[]
+  def timeout(argv,**kw):
+   calls.append(argv);raise subprocess.TimeoutExpired(argv,kw["timeout"])
+  B.notify_failure(directory,Path("/existing/gh"),timeout)
+  B.record_failure(directory,"DATA_BOUND");B.notify_failure(directory,Path("/existing/gh"),timeout)
+  v=json.loads((directory/"LAST_FAILURE.json").read_bytes())
+  self.assertEqual(len(calls),1);self.assertEqual(v["alarm_delivery"],"UNKNOWN")
+  self.assertNotIn("alarm_receipt",v)
+
  def test_post_rename_directory_failure_is_unknown_and_last_good_is_kept(self):
   d,runtime,jobs,cursor,p,c,v,fake=self.paired()
   directory=self.root/"backups";self.assertEqual(B.once(p,directory,fake)["state"],"VERIFIED")
@@ -472,7 +536,7 @@ class Backups(unittest.TestCase):
    if args[3]=="run":
     self.assertIn("--read-only",args);self.assertEqual(args[args.index("--network")+1],"none")
     self.assertEqual(args[args.index("--cap-drop")+1],"ALL")
-    self.assertLessEqual(kw["timeout"],480 if any(x in args for x in("qf.backup.purpose=capture","qf.backup.purpose=restore"))else 35)
+    self.assertLessEqual(kw["timeout"],900 if "qf.backup.purpose=restore"in args else 480 if "qf.backup.purpose=capture"in args else 35)
     mounts=[args[i+1]for i,x in enumerate(args)if x=="--mount"]
     self.assertFalse(any("dst=/backup"in x and not x.endswith(",readonly")for x in mounts))
     self.assertTrue(all("volume-subpath=runtime"in x for x in mounts if "dst=/code"in x))

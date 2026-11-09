@@ -150,6 +150,13 @@ def exclusive(path, raw):
         os.unlink(tmp)
     sync_file(path, raw)
 
+class LockBusy(BlockingIOError):
+    """A nonblocking local acquisition failed before its body ran."""
+    def __init__(self, name, number):
+        self.lock_name = name
+        super().__init__(number, "core_lock_busy", name)
+
+
 @contextmanager
 def lock(path, wait=True):
     path = Path(path)
@@ -175,7 +182,11 @@ def lock(path, wait=True):
                     time.sleep(0.05)
         else:
             import fcntl
-            fcntl.flock(f.fileno(), fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+            try:
+                fcntl.flock(f.fileno(), fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+            except BlockingIOError as error:
+                if wait: raise
+                raise LockBusy(path.name, error.errno) from None
         acquired = True
         yield
     finally:

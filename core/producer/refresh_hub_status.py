@@ -478,6 +478,10 @@ def native_cycle(root, *, signer, opener_factory):
             'at':S.now(),'pages':pages,'events':events,'G2':False})
         return {'state':'SIGNED_CURSOR_SYNCHRONIZED','pages':pages,'events':events,'G2':False,'upload':upload,
             'package_receipts':packages,'package':package,'package_upload':package_upload}
+    except S.LockBusy as exc:
+        # Only acquisition failed. Keep network uncertainty and exact saved
+        # requests intact; the existing SideWork tick starts with receipt GET.
+        return {'state':'WAIT_LOCAL_LOCK','lock':exc.lock_name,'at':S.now()}
     except Exception as exc:
         import re
         failures=prior.get('failures',0)+1
@@ -597,6 +601,10 @@ def _native_package_frozen_plan(root,row,result,param):
     import re
     import pack_new as P
     if row.get('kind')=='NATIVE_CONFIGURED_FULL_TEST_PACKAGE':
+        projected=result
+        if result.get('configured_test_profile') is None:
+            from analysis_gate_v1 import configured_packaging_view
+            projected,_=configured_packaging_view(root,result)
         if result.get('configured_test_selected') is not True:
             from analysis_gate_v1 import configured_package_selection
             selection = configured_package_selection(root,result)
@@ -614,9 +622,9 @@ def _native_package_frozen_plan(root,row,result,param):
                 or plan.get('param_id')!=param or plan.get('continuing_plan_id')!=plan['plan_id']
                 or any(plan.get('binding',{}).get(k)!=binding.get(k)for k in('input_version','config_sha256','evaluation_sha256'))
                 or identity.get('data_sha256')!=binding.get('data_sha256')
-                or result.get('strategy_class')!='QFThin'+param
+                or projected.get('strategy_class')!='QFThin'+param
                 or result.get('research_status')!='LOCAL_UNSIGNED_COMPLETE'
-                or result.get('configured_test_profile')!='R55_CONFIGURED_STUDY_TEST_V1'
+                or projected.get('configured_test_profile')!='R55_CONFIGURED_STUDY_TEST_V1'
                 or plan.get('strategy_sha256')!=binding.get('strategy_sha256')
                 or S.digest(plan.get('strategy_source','').encode())!=plan.get('strategy_sha256')):
             raise ValueError('native_configured_package_frozen_identity')

@@ -589,8 +589,8 @@ def _inside_worker(root,item):
    value=_record_local_worker_refusal(root,job,core,error)
    print('LOCAL_RESOURCE_NO_EXECUTION',value['item'],value['attempt_id'],flush=True);return 75
   h9=_is_native_h9(job)
-  # Current development feeds light results only; it cannot auto-select a
-  # TEST execution package that a funded Hub might subsequently adopt.
+  # L1 stays unsigned and immutable. The separate ranked TEST package stage
+  # can project a committed schema2 result without rewriting this research.
   configured_policy=(R.native_policy(root).get('configured_test')
    if job.get('research_pair') is not None
    and execution['plan']['research_configuration']['value']['schema_version']==1 else None)
@@ -742,7 +742,7 @@ def validate_local_result(root,job):
   'loaded':_retained_local_runtime(root,job,record,R.loaded_execution(root,core)),
   'public_cache':public}
  if job.get('research_pair') is not None:
-  execution['context']=R.C.research_pair(execution['context'],job['research_pair'])
+  execution['context']=R.C.research_pair(execution['context'],job['research_pair'],panel=job.get('research_panel',False))
  binding=_local_binding(job)
  binding['public_market_metadata_sha256']=plan['identity']['public_market_metadata_sha256']
  _need(record.get('runtime')==execution['loaded']and record.get('attempt_id')==job['attempt_id']

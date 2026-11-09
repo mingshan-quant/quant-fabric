@@ -244,6 +244,115 @@ def _current_engine(root, observed):
     return result
 
 
+def _owner_daily_money(root, mode, start, end):
+    """Recorded fills and closed-round costs, streamed across actual native runs."""
+    consumer=root/'14_ledgers'/('research_consumer_v1'if mode=='TEST'else'research_live_consumer_v1')
+    result={'status':'UNKNOWN','filled_orders':None,'closed_rounds':None,'fees':None,
+        'funding':None,'net_profit':None,'source':str(consumer), 'databases':[],
+        'cost_scope':'ROUNDS_CLOSED_IN_WINDOW_NET_ALREADY_INCLUDES_FEES_AND_FUNDING'}
+    connection=None;totals=[0,0,0.0,0.0,0.0];seen=False
+    try:
+        connection=_ri_readonly(consumer/'consumer.sqlite3')
+        for digest,status_,raw in connection.execute('SELECT digest,status,record FROM runs ORDER BY digest'):
+            record=_ri_json(raw)
+            if record.get('mode')!=('DRYRUN'if mode=='TEST'else'LIVE'):continue
+            if re.fullmatch('[0-9a-f]{64}',digest)is None or record.get('package_sha256')!=digest:raise ValueError('MONEY_RUN_BINDING')
+            path=consumer/digest/'state'/('trades.dryrun.sqlite'if mode=='TEST'else'trades.live.sqlite')
+            if not path.exists()and status_=='PREPARED':continue
+            db=_ri_readonly(path)
+            try:
+                if db.execute('SELECT 1 FROM orders WHERE filled>0 AND julianday(order_filled_date) IS NULL LIMIT 1').fetchone():raise ValueError('MONEY_UNDATED_FILL')
+                count=db.execute('SELECT COUNT(*) FROM orders WHERE filled>0 AND julianday(order_filled_date)>=julianday(?) AND julianday(order_filled_date)<julianday(?)',(start,end)).fetchone()[0]
+                rows=db.execute('SELECT fee_open_cost,fee_open_currency,fee_close_cost,fee_close_currency,funding_fees,close_profit_abs FROM trades WHERE is_open=0 AND julianday(close_date)>=julianday(?) AND julianday(close_date)<julianday(?)',(start,end))
+                totals[0]+=count
+                for a,ac,b,bc,funding,net in rows:
+                    totals[1]+=1
+                    values=(a+b if type(a)in(int,float)and type(b)in(int,float)and ac==bc=='USDT'else None,funding,net)
+                    for i,value in enumerate(values,2):
+                        if mode=='LIVE' or type(value)not in(int,float)or not(-1e100<value<1e100):totals[i]=None
+                        elif totals[i]is not None:totals[i]+=value
+                seen=True;result['databases'].append(str(path))
+            finally:db.close()
+        if not seen:raise ValueError('MONEY_NO_EXECUTED_LEDGER')
+        result.update(status='READ',**dict(zip(('filled_orders','closed_rounds','fees','funding','net_profit'),totals)))
+        if mode=='LIVE':result.update(fees=None,funding=None,net_profit=None,cost_reason='VENUE_COST_RECEIPTS_NOT_JOINED')
+    except (OSError,ValueError,TypeError,KeyError,sqlite3.Error)as error:
+        result.update(reason=str(error)[:100],error_class=type(error).__name__)
+    finally:
+        if connection is not None:connection.close()
+    return result
+
+
+def _comment_report_intervals(path, window_start, window_end, observed):
+    """Completed GitHub publication gaps, never host availability or human activity."""
+    roles=('Main','dot','Claude现场','Claude云审')
+    result={'status':'UNKNOWN','source':str(path),'roles':{},'window_complete':False}
+    try:
+        doc,pin=_current_document(path,1024*1024)
+        if type(doc)is not dict or doc.get('schema')!='qf.comment-report-times.v1':raise ValueError('COMMENT_TIMES_SCHEMA')
+        start,end,now=map(_ri_time,(window_start,window_end,observed))
+        captured=_ri_time(doc['captured_at'])
+        if captured>now or end<=start:raise ValueError('COMMENT_TIMES_OBSERVATION')
+        stop=min(end,now,captured)
+        if stop<start:raise ValueError('COMMENT_TIMES_BEFORE_WINDOW')
+        unique={};bad=0
+        for row in doc['comments']:
+            try:
+                ident=row['id'];when=_ri_time(row['created_at']);role=row['role']
+                if type(ident)is not int or ident<=0 or role not in roles:raise ValueError('COMMENT_ROW')
+                if when<=stop and when<end:unique.setdefault(ident,(when,role))
+            except (KeyError,ValueError,TypeError):bad+=1
+        for role in roles:
+            events=sorted((when,ident)for ident,(when,actor)in unique.items()if actor==role)
+            pairs=[((right[0]-left[0]).total_seconds(),left[1],right[1])
+                   for left,right in zip(events,events[1:])if start<=right[0]<end]
+            maximum=max(pairs,default=None)
+            result['roles'][role]={'reports_in_window':sum(start<=t<end for t,_ in events),
+                'completed_intervals':len(pairs),'max_completed_gap_seconds':maximum[0]if maximum else None,
+                'max_gap_comment_ids':list(maximum[1:])if maximum else [],
+                'last_report_at':events[-1][0].isoformat()if events else None,
+                'since_last_report_seconds':(stop-events[-1][0]).total_seconds()if events else None}
+        result.update(status='OBSERVED_COMMENTS_ONLY',source_pin=pin,source_captured_at=doc['captured_at'],
+            covered_through=stop.isoformat(),window_complete=stop==end and doc.get('complete_listing')is True and bad==0,
+            invalid_rows=bad,offline_duration='UNKNOWN',role_basis=doc.get('role_basis'))
+    except (OSError,ValueError,TypeError,KeyError)as error:
+        result.update(reason=type(error).__name__)
+    return result
+
+
+def _owner_scale_markdown(report,current,view,test_draft):
+    from datetime import timezone, timedelta
+    def text(v):return str('UNKNOWN'if v is None else v).replace('\n',' ').replace('\r',' ')[:200]
+    scale=current['owner_scale_v1'];engine=current['engine'];feedback=current['feedback']
+    prefix='/opt/quant-fabric/'
+    when=_ri_time(report['scheduled_at']).astimezone(timezone(timedelta(hours=9))).strftime('%m/%d %H:%M JST')
+    lines=['Quant Fabric｜'+when+'｜窗 '+text(view['window']['start'])+'→'+text(view['window']['end'])]
+    if test_draft:lines.append('测试样稿，未自然封口/投递。')
+    lines.append('G1｜成交按已完成订单；成本/净盈亏归当窗平仓回合，净值已含费与资金费（USDT）。')
+    for mode in('LIVE','TEST'):
+        m=scale[mode];reconcile=engine.get('reconciliation')if engine.get('execution_mode')==mode else None
+        lines.append(mode+'：成交单 '+text(m['filled_orders'])+'，平仓 '+text(m['closed_rounds'])+'，费用 '+text(m['fees'])+'，资金费 '+text(m['funding'])+'，扣费净盈亏 '+text(m['net_profit'])+'，对账 '+text(reconcile)+'。源 '+mode+'。')
+        suffix='/state/'+('trades.live.sqlite'if mode=='LIVE'else'trades.dryrun.sqlite')
+        lines.append('源'+mode+'='+m['source']+'/consumer.sqlite3#runs→<digest>'+suffix+'；'+text(m['status'])+' '+text(m.get('reason')or m.get('cost_reason')or''))
+    gp=engine.get('sources',{}).get('gate',{}).get('path')
+    lines.append('对账源='+text(gp)+'；Hub实载 '+text(engine.get('live_process_version'))+'，进程观察 '+text(engine.get('source_observed_at'))+'；Mini实载 UNKNOWN（无直接签名进程源）。')
+    lines.append('G2｜研究→Hub→成交反馈→Mini决定→后继实跑轮数 UNKNOWN；MATCH/MISMATCH UNKNOWN/UNKNOWN；已采用改进数 UNKNOWN。')
+    lines.append('源G2='+prefix+'14_ledgers/research_intake_v1/intake.sqlite3#research_feedback_events_v1、research_feedback_ack_v1；游标 '+text(feedback.get('cursor'))+'／待交 '+text(feedback.get('pending_events'))+'；缺Mini决定/实跑/改进后效的可比关联，ACK不作闭环数。')
+    lines.append('O1｜人手动作 UNKNOWN；转话 UNKNOWN；各方最长掉线（Mini/Hub/Main/Claude/dot/Hermes）UNKNOWN；首断点/停留 UNKNOWN。')
+    lines.append('源O1=/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json；缺完整人工/连续掉线/全局首断起点统计，不以进程在线充自治。')
+    intervals=current.get('report_intervals',{})
+    gaps=[]
+    for role in('Main','dot','Claude现场','Claude云审'):
+        seconds=intervals.get('roles',{}).get(role,{}).get('max_completed_gap_seconds')
+        gaps.append(role+' '+('UNKNOWN'if seconds is None else str(round(seconds/3600,2))+'h'))
+    lines.append('O1回报间隔（#228评论，非掉线；已观测完整两次回报间最大值）：'+'；'.join(gaps)+'。')
+    covered=intervals.get('covered_through')
+    through=_ri_time(covered).astimezone(timezone(timedelta(hours=9))).strftime('%m/%d %H:%M JST')if covered else 'UNKNOWN'
+    lines.append('源回报='+text(intervals.get('source'))+'；覆盖至 '+through+'；完整统计窗='+text(intervals.get('window_complete'))+'，未覆盖部分未知。')
+    lines.append('原日报 '+text(report.get('report_id'))+'；缺源保UNKNOWN，技术运行与经济资格分记。')
+    return '\n'.join(lines)+'\n'
+
+
 _capacity_collect_research_operating_v1=collect_research_operating_v1
 
 def collect_research_operating_v1(root, **kwargs):
@@ -255,6 +364,12 @@ def collect_research_operating_v1(root, **kwargs):
         kwargs['consumer_db']=root/'14_ledgers/research_consumer_v1/consumer.sqlite3'
     view=_capacity_collect_research_operating_v1(root,**kwargs)
     observed=_ri_time(view['observed_at'])
+    from datetime import datetime, timezone
+    # Statistics may take seconds; a newer heartbeat is not a future process.
+    # Freeze its own read time without relabeling the statistical cutoff.
+    engine_observed=datetime.now(timezone.utc)
+    engine=_current_engine(root,engine_observed)
+    engine['source_observed_at']=engine_observed.isoformat().replace('+00:00','Z')
     receipts=view['research_result_receipts']
     current={'schema':'current_mini_hub_report_v1','observed_at':view['observed_at'],
         'actor':CURRENT_ACTOR,'capacity':capacity_source,
@@ -262,8 +377,12 @@ def collect_research_operating_v1(root, **kwargs):
             'per_identity':receipts.get('per_identity',{})if capacity is not None else{},
             'receipt_is_economic_qualification':False,'global_trial_denominator':'UNKNOWN'},
         'feedback':_current_feedback(root,observed,capacity)if capacity is not None else {'status':'UNKNOWN','reason':'CAPACITY_NOT_BOUND'},
-        'engine':_current_engine(root,observed),'Mini_runtime_version':'UNKNOWN_NO_DIRECT_MINI_PROCESS_SOURCE',
-        'Mini_online':'UNKNOWN_RECEIPT_RECENCY_IS_NOT_HEARTBEAT'}
+        'engine':engine,'report_intervals':_comment_report_intervals(
+            Path('/var/lib/quant-fabric-r51-engineering/COMMENT_REPORT_TIMES.json'),
+            view['window']['start'],view['window']['end'],view['observed_at']),
+        'Mini_runtime_version':'UNKNOWN_NO_DIRECT_MINI_PROCESS_SOURCE',
+        'Mini_online':'UNKNOWN_RECEIPT_RECENCY_IS_NOT_HEARTBEAT',
+        'owner_scale_v1':{m:_owner_daily_money(root,m,view['window']['start'],view['window']['end'])for m in('LIVE','TEST')}}
     view['current_mini_hub_v1']=current
     view.pop('projection_sha256',None);view['projection_sha256']=hashlib.sha256(_ri_dump(view)).hexdigest()
     return view
@@ -294,6 +413,8 @@ def render_research_operating_v1(report, *, test_draft=False, frontpage=False):
     if current is None:return _previous_research_renderer(report,test_draft=test_draft,frontpage=frontpage)
     copied=_ri_json(_ri_dump(view),limit=2_000_000);digest=copied.pop('projection_sha256',None)
     if current.get('schema')!='current_mini_hub_report_v1'or hashlib.sha256(_ri_dump(copied)).hexdigest()!=digest:raise ValueError('CURRENT_REPORT_VIEW_BINDING')
+    if current.get('owner_scale_v1')is not None:
+        return _owner_scale_markdown(report,current,view,test_draft)
     def text(x):return str('UNKNOWN'if x is None else x).replace('\n',' ').replace('\r',' ')[:180]
     stats=current['results']['per_identity'];actor=stats.get(CURRENT_ACTOR,{})
     feedback=current['feedback'];engine=current['engine']

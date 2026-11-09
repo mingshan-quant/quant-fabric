@@ -40,6 +40,67 @@ class RecoveryTests(unittest.TestCase):
   with self.assertRaises(ContractError):R._logical_database(path,os.getuid(),optional=True)
   target=self.root/'target';target.write_bytes(b'not a database');link=self.root/'link';link.symlink_to(target)
   with self.assertRaises(ContractError):R._logical_database(link,os.getuid())
+ def test_history_over_old_row_and_total_byte_limits_is_streamed_without_loss(self):
+  import tracemalloc
+  path=self.root/'history.sqlite'
+  self.db(path,'CREATE TABLE events(id INTEGER PRIMARY KEY,payload TEXT)',
+          (("INSERT INTO events VALUES(?,?)",(i,'x'*2048))for i in range(9000)))
+  tracemalloc.start()
+  try:before=R._logical_database(path,os.getuid());peak=tracemalloc.get_traced_memory()[1]
+  finally:tracemalloc.stop()
+  self.assertEqual(before['tables']['events'],9000);self.assertGreater(before['logical_bytes'],16000000)
+  self.assertLess(peak,1000000)
+  with sqlite3.connect(path)as c:c.execute("UPDATE events SET payload='late change' WHERE id=8999")
+  self.assertNotEqual(R._logical_database(path,os.getuid())['logical_sha256'],before['logical_sha256'])
+  with sqlite3.connect(path)as c:self.assertEqual(c.execute('SELECT COUNT(*) FROM events').fetchone(),(9000,))
+ def test_explicit_prestart_retry_retains_original_and_refuses_any_start_or_changed_execution(self):
+  work=self.root/'original';work.mkdir();cfg=dict(self.cfg,recovery_policy={'control_release_root':'old','execution_release_root':'same'})
+  raw=R.encoded(cfg);loaded=b'loaded';original=b'original';record={'run_id':'same'}
+  intent={'kind':R.SCHEMA,'LIVE':False,'boot_id':BOOT,'recovery_id':work.name,'run_id':'same',
+          'previous_loaded':R.pin(loaded),'original_start_attempt':R.pin(original),
+          'configuration_before':R.pin(raw),'policy':R.pin(R.encoded(cfg['recovery_policy']))}
+  R.save(work/'INTENT.json',intent);R.save(work/'FAILED_INSPECT_ONLY.json',{'reason':'native_recovery_database_rows_bound','no_automatic_resend':True})
+  newer=copy.deepcopy(cfg);newer['recovery_policy']['control_release_root']='new'
+  with patch.object(N,'_read',side_effect=lambda p,*a,**k:Path(p).read_bytes()):
+   retry,pin=R._prestart_retry(work,raw,newer,BOOT,loaded,original,record)
+   self.assertEqual(retry.name,'original-prestart-retry');self.assertEqual(pin,R.pin((work/'INTENT.json').read_bytes()))
+   newer['limits']['memory_bytes']*=2
+   with self.assertRaisesRegex(ContractError,'execution_changed'):R._prestart_retry(work,raw,newer,BOOT,loaded,original,record)
+   newer=copy.deepcopy(cfg);newer['preflight']={'schema':'changed'}
+   with self.assertRaisesRegex(ContractError,'execution_changed'):R._prestart_retry(work,raw,newer,BOOT,loaded,original,record)
+   newer=copy.deepcopy(cfg);(work/'CHILD_START_INTENT.json').write_bytes(b'unknown')
+   with self.assertRaisesRegex(ContractError,'before_start'):R._prestart_retry(work,raw,newer,BOOT,loaded,original,record)
+  self.assertEqual(json.loads((work/'INTENT.json').read_bytes()),intent)
+ def test_recovery_entrypoint_retries_proven_prestart_once_and_never_automatically(self):
+  from contextlib import ExitStack
+  from dataclasses import replace
+  base=self.root/('1'*64);control=base/'control';(base/'input').mkdir(parents=True);control.mkdir();(base/'state').mkdir()
+  record={'package_sha256':'1'*64,'run_id':'dry-'+'2'*32,'mode':'DRYRUN',
+          'freqtrade_version_required':'2026.10','account_gate_scope':{'environment':'TEST'}}
+  release=self.root/'release';(release/'executor').mkdir(parents=True)
+  for path in(base/'input/qf_runtime_bootstrap.py',release/'executor/freqtrade_bootstrap.py'):path.write_bytes(b'bootstrap');path.chmod(0o644)
+  (base/'input/binding.json').write_bytes(N._json(record));(self.root/'single_bot.lock').touch(mode=0o600)
+  original=N._json(dict(reason='CURRENT_TEST_PACKAGE',run_id=record['run_id'],package_sha256=record['package_sha256']))
+  (control/'native_current_start_attempt.json').write_bytes(original)
+  boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+  (base/'state/loaded_runtime.json').write_bytes(R.encoded(dict(record,freqtrade_version='2026.10',dry_run=True,exchange_credentials_present=False,pid=1,process_start_ticks=1)))
+  p=dict(selected_package_sha256=record['package_sha256'],run_id=record['run_id'],record_sha256=sha256(R.encoded(record)),original_boot_id=boot,original_start_attempt=R.pin(original))
+  lim=replace(limits(),release_root=str(release));cfg=dict(selected_package_sha256=record['package_sha256'],limits=asdict(lim),preflight={},recovery_policy=p)
+  cfgpath=self.root/'runtime.json';cfgraw=N._json(cfg);cfgpath.write_bytes(cfgraw)
+  s=types.SimpleNamespace(consumer=types.SimpleNamespace(directory=self.root,_authoritative=lambda r:r),limits=lim)
+  with ExitStack()as stack:
+   stack.enter_context(patch.object(N,'CONFIG',cfgpath));stack.enter_context(patch.object(N,'_read',side_effect=lambda p,*a,**k:Path(p).read_bytes()))
+   stack.enter_context(patch.object(N,'_physical'));stack.enter_context(patch.object(R,'configuration_policy',return_value=p))
+   for name in('_quiet','_retire_dead_definition','verify_restored_mounts','restore_firewall','_retry_reads','_gate_closed','_cas_configuration'):stack.enter_context(patch.object(R,name,return_value=None))
+   snapshot=stack.enter_context(patch.object(R,'state_snapshot',side_effect=ContractError('native_recovery_database_rows_bound')))
+   stack.enter_context(patch.object(R,'_fresh_proof',return_value=(lim,{},{})))
+   start=stack.enter_context(patch.object(R,'_start_reserved',return_value={'verified':True}))
+   with self.assertRaisesRegex(ContractError,'database_rows_bound'):R.recover_same_run(s,record)
+   prior=(next((control/'native_boot_recovery').iterdir())/'FAILED_INSPECT_ONLY.json');failed=prior.read_bytes();snapshot.side_effect=None;snapshot.return_value={}
+   with self.assertRaisesRegex(ContractError,'unknown_inspect_only'):R.recover_same_run(s,record)
+   self.assertEqual(R.recover_same_run(s,record,prestart_configuration=cfgraw),{'verified':True})
+   with self.assertRaisesRegex(ContractError,'unknown_inspect_only'):R.recover_same_run(s,record,prestart_configuration=cfgraw)
+   start.assert_called_once();self.assertEqual(prior.read_bytes(),failed)
  def test_configuration_cas_preserves_every_economic_byte_projection(self):
   path=self.root/'native_runtime.json';old=R.encoded(self.cfg);path.write_bytes(old)
   new=copy.deepcopy(self.cfg);new['preflight']={'observed_at':'AFTER_REAL_PROBE'};new['limits']['local_preflight_sha256']='e'*64
@@ -173,7 +234,7 @@ class RecoveryTests(unittest.TestCase):
 
  def test_active_same_child_ignores_expired_cold_without_recovery_or_new_start(self):
   from executor import keyless_test_incident_v1 as K
-  record={'package_sha256':'1'*64,'run_id':'dry-'+'2'*32}
+  record={'package_sha256':'1'*64,'run_id':'dry-'+'2'*32,'mode':'DRYRUN'}
   class C:
    directory=self.root
    def _authoritative(self,r):return record

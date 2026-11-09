@@ -88,6 +88,44 @@ class InputTests(unittest.TestCase):
                 self.assertIsNone(I.current(self.root))
                 shutil.rmtree(self.root/"data/input_staging"/plan["execution_id"])
 
+    def test_public_funding_completion_pages_real_events_and_never_fills_a_gap(self):
+        plan=self.plan();receipt=self.stage(plan);stage=I.stage_path(self.root,plan)
+        path=stage/'futures'/'BTC_USDT_USDT-1h-funding_rate.json';path.unlink()
+        left,right=[int(I.day(v).timestamp()*1000)for v in plan['download_timerange'].split('-')]
+        events=[dict(symbol='BTCUSDT',fundingTime=t+4,fundingRate='-0.0001')
+                for t in range(left,right,8*3600000)];calls=[]
+        def read(url):
+            from urllib.parse import urlparse,parse_qs
+            query=parse_qs(urlparse(url).query);start=int(query['startTime'][0]);calls.append(start)
+            self.assertEqual(int(query['endTime'][0]),right-1)
+            return S.canonical([x for x in events if x['fundingTime']>=start][:50])
+        completed=I.complete_public_funding(self.root,plan,deadline=time.monotonic()+10,read=read)
+        self.assertEqual(json.loads(path.read_bytes()),[[x['fundingTime']//3600000*3600000,-.0001]for x in events])
+        self.assertGreater(len(calls),1);self.assertEqual(calls[1],events[49]['fundingTime']+1)
+        self.assertEqual(completed[path.name]['rows'],len(events))
+        original=path.read_bytes();I.freeze_closed_snapshot(self.root,plan)
+        self.assertEqual((stage/'raw/futures'/path.name).read_bytes(),original)
+        # A real missing event remains missing; no rate or row is manufactured.
+        raw=(stage/'raw/futures'/path.name);rows=json.loads(raw.read_bytes());rows.pop(1)
+        raw.write_bytes(S.canonical(rows))
+        with self.assertRaisesRegex(ValueError,'missing_duplicate'):I.freeze_closed_snapshot(self.root,plan)
+
+    def test_failed_native_partial_download_seed_keeps_original_receipt_and_files(self):
+        plan=self.plan();self.stage(plan);stage=I.stage_path(self.root,plan)
+        receipt_path=self.root/'state/input_download'/(plan['execution_id']+'.receipt.json')
+        old=dict(status='EXITED',download_exit_code=0,exit_code=1,resource_stop=None)
+        S.atomic(receipt_path,old);S.atomic(receipt_path.with_name(plan['execution_id']+'.plan.json'),plan)
+        (stage/'futures'/S.DATA_NAMES[-1]).unlink();before=receipt_path.read_bytes()
+        following=dict(plan,attempt=2,execution_id=plan['plan_id']+'-0002')
+        with patch.object(I,'native_plan',return_value=True):
+            native_stage=I.stage_path(self.root,plan);native_stage.parent.mkdir(parents=True)
+            shutil.move(stage,native_stage);stage=native_stage
+            seeded=I.seed_stage(self.root,following)
+            self.assertEqual(set(seeded['files']),set(S.DATA_NAMES[:-1]))
+            for name in seeded['files']:
+                self.assertEqual((I.stage_path(self.root,following)/'futures'/name).read_bytes(),(stage/'futures'/name).read_bytes())
+        self.assertEqual(receipt_path.read_bytes(),before)
+
     def test_unclosed_gap_duplicate_and_nonfinite_rejected(self):
         plan=self.plan();receipt=self.stage(plan)
         file=self.root/"data/input_staging"/plan["execution_id"]/"futures"/I.NAMES[0]
