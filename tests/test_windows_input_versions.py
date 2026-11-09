@@ -115,13 +115,13 @@ class InputTests(unittest.TestCase):
         receipt_path=self.root/'state/input_download'/(plan['execution_id']+'.receipt.json')
         old=dict(status='EXITED',download_exit_code=0,exit_code=1,resource_stop=None)
         S.atomic(receipt_path,old);S.atomic(receipt_path.with_name(plan['execution_id']+'.plan.json'),plan)
-        (stage/'futures'/I.NAMES[-1]).unlink();before=receipt_path.read_bytes()
+        (stage/'futures'/S.DATA_NAMES[-1]).unlink();before=receipt_path.read_bytes()
         following=dict(plan,attempt=2,execution_id=plan['plan_id']+'-0002')
         with patch.object(I,'native_plan',return_value=True):
             native_stage=I.stage_path(self.root,plan);native_stage.parent.mkdir(parents=True)
             shutil.move(stage,native_stage);stage=native_stage
             seeded=I.seed_stage(self.root,following)
-            self.assertEqual(len(seeded['files']),len(I.NAMES)-1)
+            self.assertEqual(set(seeded['files']),set(S.DATA_NAMES[:-1]))
             for name in seeded['files']:
                 self.assertEqual((I.stage_path(self.root,following)/'futures'/name).read_bytes(),(stage/'futures'/name).read_bytes())
         self.assertEqual(receipt_path.read_bytes(),before)

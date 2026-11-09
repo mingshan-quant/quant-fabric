@@ -486,7 +486,7 @@ def make_plan(root, at=None, attempt=1):
 
 
 def _validate_data(path, name, plan, warmup=None):
-    if name not in NAMES or path.is_symlink() or not 0 < path.stat().st_size <= FILE_LIMIT:
+    if name not in input_names(plan) or path.is_symlink() or not 0 < path.stat().st_size <= FILE_LIMIT:
         raise ValueError("input_file_bound")
     raw = path.read_bytes()
     rows = json.loads(raw, parse_constant=lambda _: (_ for _ in ()).throw(ValueError("input_nonfinite")))
