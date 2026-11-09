@@ -619,6 +619,11 @@ else:
             parent={'kind':'BAR_REPLAY_NEIGHBOR','family':m['family'],'pair':m['pair'],'base_row':m['row']}
             self.assertEqual(F.feedback_members(parent,old),[])
             self.assertTrue(F.feedback_members(parent,new)[0]['feedback_only'])
+        legacy={'kind':'BAR_REPLAY_NEIGHBOR','family':'trend','pair':'ETH/USDT:USDT',
+            'base_row':{'param_id':'P1','ema_fast':48,'ema_slow':168,'minimal_roi':'0.030','stoploss':'-0.035'}}
+        self.assertEqual(F.feedback_members(legacy,new)[0]['row']['ema_fast'],49)
+        legacy['base_row']['minimal_roi']='0.0301'
+        self.assertEqual(F.feedback_members(legacy,new),[])
         invalid=copy.deepcopy(profile);invalid['feedback_only_coordinates'].append(['trend','P1',999,1000,'0.01','-0.02'])
         with self.assertRaisesRegex(ValueError,'research_configuration_feedback_reserve'):
             C.research_configuration(invalid)
