@@ -16,7 +16,7 @@ import re
 import sqlite3
 import stat
 
-from executor.daily_probe_ctl import Blocked, PAIRS, WINDOW, JST, dec, encoded, utc, validate_config
+from executor.daily_probe_ctl import Blocked, PAIRS, WINDOW, JST, business_day, dec, encoded, utc, validate_config
 from executor.execution_environment import environment, exchange_mode_matches, order_id_valid
 
 INSTALLED_SOURCE_SHA256 = {
@@ -68,8 +68,10 @@ class DailyNativeIntents:
 
     def entry_window(self):
         now = utc(self.clock())
-        slot = now.astimezone(JST).replace(hour=9, minute=0, second=0, microsecond=0)
-        return utc(WINDOW['valid_from']) <= now < utc(WINDOW['valid_until']) and slot <= now < slot + timedelta(seconds=120)
+        hour,minute=map(int,self.config['slot_jst'].split(':'))
+        slot = now.astimezone(JST).replace(hour=hour, minute=minute, second=0, microsecond=0)
+        window=self.config['window']
+        return utc(window['valid_from']) <= now < utc(window['valid_until']) and slot <= now < slot + timedelta(seconds=self.config['entry_window_s'])
 
     def lookup(self, request_id):
         with closing(sqlite3.connect(self.db)) as c:
@@ -99,7 +101,7 @@ class DailyNativeIntents:
                 return self.lookup(request_id)
             if kind == 'ENTRY':
                 need(entry_authorized is True and self.entry_window(), 'native_daily_entry_disabled_or_window_closed')
-                day = utc(self.clock()).astimezone(JST).date().isoformat()
+                day = business_day(self.clock())
                 expected_cycle = 'TEST:' + self.config['account_id'] + ':' + day + ':1'
                 need(cycle_id == expected_cycle, 'native_daily_cycle_identity_changed')
             else:
