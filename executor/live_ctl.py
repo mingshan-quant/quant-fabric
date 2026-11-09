@@ -29,6 +29,8 @@ from executor.native_recovery_v1 import _quiet
 from tools.build_input_support import build
 from producer.contract_v1 import canonical,sha256
 from executor.live_venue_v1 import BinanceReads
+import executor.execution_environment
+import executor.account_native_root
 
 ROOT=Path('/opt/quant-fabric')
 PARENT='qf-native-supervisor.service'
