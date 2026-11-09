@@ -154,6 +154,20 @@ def _save_pending(path, document):
         if os.path.exists(temporary):os.unlink(temporary)
 
 
+def _delivery_error(exc, operation):
+    from datetime import datetime, timezone
+    trace=exc.__traceback__
+    while trace is not None and trace.tb_next is not None:trace=trace.tb_next
+    statement=None if trace is None else '%s:%s:%s'%(
+        Path(trace.tb_frame.f_code.co_filename).name,trace.tb_frame.f_code.co_name,trace.tb_lineno)
+    return {'observed_at':datetime.now(timezone.utc).isoformat(),
+            'error_class':type(exc).__module__+'.'+type(exc).__qualname__,
+            'error_message':str(exc),'operation':operation,
+            'sql_statement_id':statement if isinstance(exc,sqlite3.Error)else None,
+            'sqlite_errorcode':getattr(exc,'sqlite_errorcode',None),
+            'sqlite_errorname':getattr(exc,'sqlite_errorname',None)}
+
+
 def persist_feedback_snapshot(consumer, record, snapshot, control):
     """Original observer only, after its gate save; never grants an order.
 
@@ -170,9 +184,11 @@ def persist_feedback_snapshot(consumer, record, snapshot, control):
     pending = consumer.directory / record['package_sha256'] / 'control/feedback_pending_v1.json'
     source = {'schema_version':1,'record_sha256':sha256(canonical(record)),
               'snapshot':snapshot,'control':control}
+    operation='consumer.authoritative'
     try:
         record = consumer._authoritative(record)
         from executor.feedback_v1 import native_document
+        operation='feedback.open_delivery'
         service = open_delivery(consumer.intake, consumer.intake.directory.parents[1])
         if pending.exists() or pending.is_symlink():
             st = pending.lstat()
@@ -183,14 +199,23 @@ def persist_feedback_snapshot(consumer, record, snapshot, control):
             saved = native_document(pending.read_bytes(),limit=MAX_SOURCE+100000)
             if set(saved)!=set(source)or saved['schema_version']!=1 or saved['record_sha256']!=source['record_sha256']:
                 raise ContractError('feedback_pending_binding')
+            operation='feedback.publish_retained'
             service.publish(record,saved['snapshot'],saved['control'])
             pending.unlink()
             fd=os.open(pending.parent,os.O_RDONLY|os.O_DIRECTORY)
             try:os.fsync(fd)
             finally:os.close(fd)
+        operation='feedback.publish_current'
         result=service.publish(record,snapshot,control)
         return {'state':'PERSISTED','result':result}
     except Exception as exc:
+        error=_delivery_error(exc,operation)
+        # Preserve the replay payload's exact four-field contract for rollback.
+        # This is a diagnostic record, not a second queue or a retry authority.
+        try:_save_pending(pending.with_suffix('.error.json'),error)
+        except Exception as write_error:
+            LOG.error('research_feedback_error_not_written error_class=%s error_message=%r',
+                      type(write_error).__module__+'.'+type(write_error).__qualname__,str(write_error))
         retained=False
         try:
             if not pending.exists() and not pending.is_symlink():
@@ -206,7 +231,8 @@ def persist_feedback_snapshot(consumer, record, snapshot, control):
                 retained=True
         except Exception:
             logging.getLogger(__name__).error('research_feedback_pending_not_written original_native_databases_must_be_retained')
-        logging.getLogger(__name__).warning('research_feedback_delivery_pending retained=%s error_type=%s',retained,type(exc).__name__)
+        LOG.warning('research_feedback_delivery_pending retained=%s error_type=%s error=%s',
+                    retained,type(exc).__name__,json.dumps(error,ensure_ascii=True,sort_keys=True))
         return {'state':'PENDING_RETRY','original_snapshot_retained':retained,
                 'original_native_databases_must_be_retained':True}
 
