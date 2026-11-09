@@ -191,6 +191,7 @@ def persist_feedback_snapshot(consumer, record, snapshot, control):
         operation='feedback.open_delivery'
         service = open_delivery(consumer.intake, consumer.intake.directory.parents[1])
         if pending.exists() or pending.is_symlink():
+            operation='feedback.pending_validate'
             st = pending.lstat()
             if (pending.resolve()!=pending or not stat.S_ISREG(st.st_mode)or st.st_nlink!=1
                 or st.st_uid!=consumer.db.stat().st_uid or stat.S_IMODE(st.st_mode)!=0o600
@@ -201,6 +202,7 @@ def persist_feedback_snapshot(consumer, record, snapshot, control):
                 raise ContractError('feedback_pending_binding')
             operation='feedback.publish_retained'
             service.publish(record,saved['snapshot'],saved['control'])
+            operation='feedback.pending_unlink'
             pending.unlink()
             fd=os.open(pending.parent,os.O_RDONLY|os.O_DIRECTORY)
             try:os.fsync(fd)
@@ -209,7 +211,6 @@ def persist_feedback_snapshot(consumer, record, snapshot, control):
         result=service.publish(record,snapshot,control)
         return {'state':'PERSISTED','result':result}
     except Exception as exc:
-        error=_delivery_error(exc,operation)
         # Preserve the replay payload's exact four-field contract for rollback.
         # This is a diagnostic record, not a second queue or a retry authority.
         retained=False
@@ -227,10 +228,14 @@ def persist_feedback_snapshot(consumer, record, snapshot, control):
                 retained=True
         except Exception:
             logging.getLogger(__name__).error('research_feedback_pending_not_written original_native_databases_must_be_retained')
-        try:_save_pending(pending.with_suffix('.error.json'),error)
+        error={'error_class':type(exc).__module__+'.'+type(exc).__qualname__,
+               'operation':operation,'error_message':'UNAVAILABLE_UNRENDERABLE_EXCEPTION'}
+        try:
+            error=_delivery_error(exc,operation)
+            _save_pending(pending.with_suffix('.error.json'),error)
         except Exception as write_error:
-            LOG.error('research_feedback_error_not_written error_class=%s error_message=%r',
-                      type(write_error).__module__+'.'+type(write_error).__qualname__,str(write_error))
+            LOG.error('research_feedback_error_not_written error_class=%s',
+                      type(write_error).__module__+'.'+type(write_error).__qualname__)
         LOG.warning('research_feedback_delivery_pending retained=%s error_type=%s error=%s',
                     retained,type(exc).__name__,json.dumps(error,ensure_ascii=True,sort_keys=True))
         return {'state':'PENDING_RETRY','original_snapshot_retained':retained,
