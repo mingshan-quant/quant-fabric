@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal as D, ROUND_CEILING
 import fcntl
 import hashlib
@@ -134,20 +134,36 @@ def validate_config(config):
                 "capital_usdt", "leverage", "account_id", "writer_id", "native_run_id", "mode", "window", "default_enabled"}
     if (set(config) != required or type(config["schema_version"]) is not int or config["schema_version"] != 1
             or config["pair"] != PAIR or config["direction"] != "long"
-            or config["mode"] not in ("TEST", "LIVE") or config["window"] != WINDOW
+            or config["mode"] not in ("TEST", "LIVE")
             or config["default_enabled"] is not False
-            or config["slot_jst"] != WINDOW["slot_jst"]
-            or config["entry_window_s"] != WINDOW["entry_window_s"]):
+            or type(config["window"]) is not dict or set(config["window"]) != set(WINDOW)
+            or config["slot_jst"] != config["window"]["slot_jst"]
+            or config["entry_window_s"] != config["window"]["entry_window_s"]):
         raise Blocked("fixed_config_fields_or_pair")
     if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", config["slot_jst"]):
         raise Blocked("slot_jst")
     if not all(re.fullmatch(r"[A-Za-z0-9_-]{1,80}", config[k]) for k in ("account_id", "writer_id", "native_run_id")):
         raise Blocked("protected_native_identity_required")
     if (type(config["entry_window_s"]) is not int or not 1 <= config["entry_window_s"] <= 300
-            or type(config["max_hold_s"]) is not int or not 1 <= config["max_hold_s"] <= WINDOW["max_hold_s"]
+            or type(config["window"]["max_hold_s"]) is not int
+            or not 1 <= config["window"]["max_hold_s"] <= WINDOW["max_hold_s"]
+            or type(config["max_hold_s"]) is not int or not 1 <= config["max_hold_s"] <= config["window"]["max_hold_s"]
             or not 0 < dec(config["capital_usdt"]) <= 500
             or type(config["leverage"]) is not int or config["leverage"] != 1):
         raise Blocked("fixed_limits")
+    window=config["window"]
+    try:
+        first,last=(date.fromisoformat(window[k]) for k in ("first_date_jst","last_date_jst"))
+        hour,minute=map(int,config["slot_jst"].split(":"))
+        start=datetime.combine(first,datetime.min.time(),JST).replace(hour=hour,minute=minute)
+        end=datetime.combine(last+timedelta(days=1),datetime.min.time(),JST).replace(hour=hour,minute=minute)
+        if (first.isoformat()!=window["first_date_jst"] or last.isoformat()!=window["last_date_jst"]
+                or last<first or window["timezone"]!="Asia/Tokyo"
+                or window["slot_utc"]!=utc(start).strftime("%H:%M")
+                or utc(window["valid_from"])!=utc(start) or utc(window["valid_until"])!=utc(end)):
+            raise Blocked("frozen_window_fields")
+    except (TypeError,ValueError,OverflowError) as error:
+        raise Blocked("frozen_window_fields") from error
 
 
 class Controller:
@@ -239,8 +255,8 @@ class Controller:
         now = utc(now or datetime.now(timezone.utc))
         if self.cfg["mode"] == "LIVE":
             raise Blocked("LIVE_account_writer_binding_NOT_ESTABLISHED")
-        candidate = max(next_slot(now, self.cfg["slot_jst"]), utc(WINDOW["valid_from"]))
-        if candidate >= utc(WINDOW["valid_until"]):
+        candidate = max(next_slot(now, self.cfg["slot_jst"]), utc(self.cfg["window"]["valid_from"]))
+        if candidate >= utc(self.cfg["window"]["valid_until"]):
             raise Blocked("frozen_daily_window_expired")
         r = readiness or {}
         if (r.get("mode") != "TEST" or r.get("execution_path") != ("freqtrade_native" if self.execution_path == "FREQTRADE_NATIVE" else "paper_bot")
@@ -271,7 +287,7 @@ class Controller:
                     c.execute("SELECT body FROM daily_probe_cycles ORDER BY cycle")],
                     "reservations": c.execute("SELECT cycle,notional,margin FROM executor_reservations").fetchall(),
                     "runtime_binding": self.execution_path + "_TEST_ONLY_LIVE_ACCOUNT_WRITER_NOT_ESTABLISHED",
-                    "mode": self.cfg["mode"], "window": WINDOW, "deployment_eligible": False}
+                    "mode": self.cfg["mode"], "window": self.cfg["window"], "deployment_eligible": False}
 
     def _snapshot(self, snapshot, now):
         if (snapshot.get("execution_path") != self.execution_path or snapshot.get("mode") != self.cfg["mode"]
@@ -308,7 +324,7 @@ class Controller:
         dispatch = None
         with self.locked() as c:
             state = self.state(c)
-            if now >= utc(WINDOW["valid_until"]):
+            if now >= utc(self.cfg["window"]["valid_until"]):
                 state.update(enabled=False, next_slot=None)
                 self.save(c, state)
             runs = [json.loads(x[0]) for x in c.execute("SELECT body FROM daily_probe_cycles")]
@@ -317,7 +333,7 @@ class Controller:
                 raise Blocked("multiple_active_cycles_reconcile_required")
             run = active[0] if active else None
             if not run:
-                if now >= utc(WINDOW["valid_until"]):
+                if now >= utc(self.cfg["window"]["valid_until"]):
                     return {"status": "WINDOW_EXPIRED_NO_ENTRY", "order_sent": False}
                 if not state["enabled"]:
                     return {"status": self.cfg["mode"] + "_DISABLED", "order_sent": False}
@@ -326,7 +342,7 @@ class Controller:
                 slot = utc(state["next_slot"])
                 if now < slot:
                     return {"status": "WAIT_NEXT_SLOT", "next_slot": stamp(slot), "order_sent": False}
-                if slot < utc(WINDOW["valid_from"]) or now >= utc(WINDOW["valid_until"]):
+                if slot < utc(self.cfg["window"]["valid_from"]) or now >= utc(self.cfg["window"]["valid_until"]):
                     state.update(enabled=False, next_slot=None)
                     self.save(c, state)
                     return {"status": "WINDOW_EXPIRED_NO_ENTRY", "order_sent": False}
@@ -391,7 +407,7 @@ class Controller:
                     run.update(status="REJECTED", reason="entry_settled_without_position")
                     c.execute("DELETE FROM executor_reservations WHERE cycle=?", (run["cycle"],))
                     state["next_slot"] = stamp(next_slot(now, self.cfg["slot_jst"])) if state["enabled"] else None
-                elif now >= utc(run["exit_due"]) or not state["enabled"] or now >= utc(WINDOW["valid_until"]) or snapshot.get("kill_switch"):
+                elif now >= utc(run["exit_due"]) or not state["enabled"] or now >= utc(self.cfg["window"]["valid_until"]) or snapshot.get("kill_switch"):
                     if pending:
                         if not run.get("cancel_dispatched"):
                             run["cancel_dispatched"] = True
