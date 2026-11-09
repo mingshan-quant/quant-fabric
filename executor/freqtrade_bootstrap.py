@@ -57,6 +57,13 @@ def read_json(path):
                       parse_constant=lambda _: (_ for _ in ()).throw(ValueError("nonfinite")))
 
 
+def live_config_stream(values):
+    import io
+    config = read_json('/input/config.json')
+    config['exchange'].update(values)
+    return io.StringIO(json.dumps(config))
+
+
 def native_control_owner():
     """Return this fixed bwrap mapping's view of host-Root owned read-only files.
 
@@ -654,12 +661,14 @@ def main():
     args=["trade", "--config", "/input/config.json"]
     if binding['mode']=='DRYRUN':args.insert(1,'--dry-run')
     else:
-        import io,sys
+        import sys
         from executor.live_credentials_v1 import parse,protect_logging
         values=parse(sys.stdin.buffer.read(16385))
         sys.stdin.close()
         protect_logging(values)
-        sys.stdin=io.StringIO(json.dumps({'exchange':values}))
+        # Official 2026.10 returns immediately on config '-'; it does not
+        # merge stdin with any earlier --config file. Send the full config.
+        sys.stdin=live_config_stream(values)
         args.extend(['--config','-'])
     args.extend([
         "--userdir", "/state/user_data", "--strategy-path", "/input/strategies",
