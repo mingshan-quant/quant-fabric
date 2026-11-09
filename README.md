@@ -23,3 +23,19 @@ flowchart LR
 ```
 
 工程从[AGENTS](AGENTS.md)续接；规则读[根SOP](SOP.md)，分工见[职责](ROLES_SCOREBOARD.md)，运行关系见[流水线](PIPELINE.md)。[明山的世界观与项目治理原文](SOP.md#sop)。
+
+| 文件夹 | 用途 |
+| --- | --- |
+| `.github` | 本机检查对应的GitHub工作流和协作设置 |
+| `core` | 研究循环、结果账与反馈决定的公共能力 |
+| `deploy` | 固定发布清单和节点安装定义 |
+| `docs` | 工程导航、规则解释与可复用手册 |
+| `executor` | Hub策略执行、风控、对账与恢复 |
+| `fixtures` | 必要的最小合同样例 |
+| `governance` | 合入和规则检查的配置 |
+| `producer` | Mini研究节点配置和研究模板 |
+| `runtime` | 节点启动、报告和安装所需运行源 |
+| `schemas` | 结果、策略、反馈等数据合同 |
+| `tests` | 与现役功能相对应的验证 |
+| `third_party` | 发布所需的固定第三方依赖材料 |
+| `tools` | 构建、检查、研究与维护工具 |
