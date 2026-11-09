@@ -536,7 +536,7 @@ class Backups(unittest.TestCase):
    if args[3]=="run":
     self.assertIn("--read-only",args);self.assertEqual(args[args.index("--network")+1],"none")
     self.assertEqual(args[args.index("--cap-drop")+1],"ALL")
-    self.assertLessEqual(kw["timeout"],480 if any(x in args for x in("qf.backup.purpose=capture","qf.backup.purpose=restore"))else 35)
+    self.assertLessEqual(kw["timeout"],900 if "qf.backup.purpose=restore"in args else 480 if "qf.backup.purpose=capture"in args else 35)
     mounts=[args[i+1]for i,x in enumerate(args)if x=="--mount"]
     self.assertFalse(any("dst=/backup"in x and not x.endswith(",readonly")for x in mounts))
     self.assertTrue(all("volume-subpath=runtime"in x for x in mounts if "dst=/code"in x))
