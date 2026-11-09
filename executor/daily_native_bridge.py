@@ -66,10 +66,10 @@ def validate_command(value, config, now):
          'daily_command_identity')
     issued = utc(value['issued_at'])
     need(issued <= now, 'future_daily_command')
-    expected = stamp(max(next_slot(issued), utc(WINDOW['valid_from']))) if value['enabled'] else None
+    expected = stamp(max(next_slot(issued,config['slot_jst']), utc(config['window']['valid_from']))) if value['enabled'] else None
     need(value['next_slot'] == expected, 'next_future_slot_only')
     if value['enabled']:
-        need(utc(expected) < utc(WINDOW['valid_until']), 'daily_command_window_expired')
+        need(utc(expected) < utc(config['window']['valid_until']), 'daily_command_window_expired')
     return value
 
 
@@ -406,7 +406,7 @@ class DailyNativeRuntime:
         if cmd['enabled']:
             self.controller.enable(owner_confirm=True,now=utc(cmd['issued_at']),readiness={
                 'mode':'TEST','execution_path':'freqtrade_native','config_sha256':cmd['config_sha256'],
-                'native_run_id':cmd['native_run_id'],'receipt_id':cmd['command_id'],'valid_until':WINDOW['valid_until']})
+                'native_run_id':cmd['native_run_id'],'receipt_id':cmd['command_id'],'valid_until':self.config['window']['valid_until']})
         else:
             self.controller.disable(now=self.clock())
         self.command_id = cmd['command_id']
