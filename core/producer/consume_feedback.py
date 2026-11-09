@@ -1776,7 +1776,8 @@ def followup_allowed(root, parent):
 
 
 def feedback_members(parent, members):
-    selected=[m for m in members if m['family']==parent['family']and m.get('pair')==parent['pair']]
+    selected=[m for m in members if m['family']==parent['family']and m.get('pair')==parent['pair']
+              and not m.get('research_panel')]
     if parent.get('kind')!='BAR_REPLAY_NEIGHBOR':return selected
     base=parent['base_row'];out=[]
     for m in selected:

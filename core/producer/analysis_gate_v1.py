@@ -29,6 +29,8 @@ TEST_POOL_ORDER = 'DOUBLE_COST_POSITIVE_THEN_POSITIVE_FOLDS'
 
 
 def configured_pool_rank(original):
+    if original.get('research_scope') == 'SINGLE_TARGET_CROSS_SECTION_SHADOW':
+        return None
     rows = original['runs']
     if [r.get('tag') for r in rows] != ['main','cost2x','wf1','wf2','wf3','wf4','wf5']:
         raise ValueError('configured_pool_stages')
@@ -101,6 +103,9 @@ def select_pending_configured_test(root):
             return
         current_questions = {}
         for member in C.research_catalogue(root,context)['identity']['members']:
+            # The new panel method is a preregistered single-target shadow arm.
+            # It has not been validated as the Hub's executing portfolio.
+            if member.get('research_panel'):continue
             economic,evaluation = R._fresh_input(C.research_pair(context,member['pair']))
             question = S.digest(dict(economic,pair=member['pair'],
                 mechanism_semantic_sha256=member['mechanism_semantic_sha256']))
@@ -108,7 +113,7 @@ def select_pending_configured_test(root):
     best = None
     for job in S.jobs(root):
         if (job.get('status') not in ('LOCAL_RESULT_READY','PACKAGED')
-                or job.get('research_pair') != policy['configured_test']['pair']):
+                or job.get('research_pair') != policy['configured_test']['pair'] or job.get('research_panel')):
             continue
         if current_questions is None:
             if job.get('research_config_sha256') not in current_configs:continue
@@ -205,7 +210,7 @@ def configured_test_policy(value):
 
 def select_configured_test(root, job, family, policy):
     policy = configured_test_policy(policy)
-    if job.get('research_pair') != policy['pair']:
+    if job.get('research_panel') or job.get('research_pair') != policy['pair']:
         return False
     with S.lock(Path(root)/'state/.core-write.lock'):
         state = S.state_locked(root)
@@ -353,6 +358,9 @@ def configured_original(root, supplied):
         raise ValueError('configured_TEST_original_bound')
     raw = path.read_bytes(); original = json.loads(raw)
     jobs = [j for j in S.jobs(root) if j.get('item') == item]
+    if (original.get('research_scope') == 'SINGLE_TARGET_CROSS_SECTION_SHADOW'
+            or any(j.get('research_panel') for j in jobs)):
+        raise ValueError('configured_TEST_shadow_not_deployable')
     if (len(jobs) != 1 or jobs[0].get('status') not in ('LOCAL_RESULT_READY','PACKAGED')
             or jobs[0].get('research_pair') is None or jobs[0].get('result_sha256') != S.digest(raw)
             or original.get('configured_test_selected') is not True
