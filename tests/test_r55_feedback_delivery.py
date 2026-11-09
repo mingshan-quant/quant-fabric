@@ -406,6 +406,28 @@ class Delivery(unittest.TestCase):
         # New intake tables do not appear in strict original consumer schema.
         with consumer.connect()as db:self.assertEqual({x[0]for x in db.execute("SELECT name FROM sqlite_schema WHERE type='table'")},{'runs','order_events'})
 
+    def test_original_sqlite_error_is_private_retained_and_logged_without_changing_replay(self):
+        from executor.freqtrade_consumer import Consumer
+        consumer=Consumer(self.store,self.root/'14_ledgers/research_consumer_v1')
+        r,s,c=native();control=consumer.directory/r['package_sha256']/'control';control.mkdir(parents=True)
+        def failed(*_):
+            with sqlite3.connect(':memory:')as db:
+                db.execute('SELECT * FROM missing_feedback_error_fixture')
+        with patch.dict(os.environ,QF_RESEARCH_FEEDBACK_V1='1'),patch.object(consumer,'_authoritative',return_value=r),patch('executor.read_delivery_v1.open_delivery',return_value=self.service):
+            with patch.object(self.service,'publish',side_effect=failed),self.assertLogs('executor.read_delivery_v1',level='WARNING')as logs:
+                out=persist_feedback_snapshot(consumer,r,s,c)
+            self.assertTrue(out['original_snapshot_retained'])
+            error_path=control/'feedback_pending_v1.error.json';error=json.loads(error_path.read_bytes())
+            self.assertEqual(error_path.stat().st_mode&0o777,0o600)
+            self.assertEqual(error['error_class'],'sqlite3.OperationalError')
+            self.assertEqual(error['error_message'],'no such table: missing_feedback_error_fixture')
+            self.assertIn('test_r55_feedback_delivery.py:failed:',error['sql_statement_id'])
+            self.assertEqual((error['sqlite_errorname'],error['operation']),('SQLITE_ERROR','feedback.publish_current'))
+            self.assertIn(error['error_message'],'\n'.join(logs.output))
+            self.assertEqual(set(json.loads((control/'feedback_pending_v1.json').read_bytes())),{'schema_version','record_sha256','snapshot','control'})
+            self.assertEqual(persist_feedback_snapshot(consumer,r,s,c)['state'],'PERSISTED')
+            self.assertFalse((control/'feedback_pending_v1.json').exists())
+
     def test_real_intake_lock_does_not_wait_in_risk_observer_and_recovers(self):
         from executor.freqtrade_consumer import Consumer
         consumer=Consumer(self.store,self.root/'14_ledgers/research_consumer_v1')
