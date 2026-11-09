@@ -148,6 +148,30 @@ class AutomaticTurnover(unittest.TestCase):
     def resume(self):
         with patch.object(N,'CONFIG',self.cfg),patch.object(N,'_read',side_effect=lambda p,*a,**k:Path(p).read_bytes()),patch.object(self.T,'command',side_effect=AssertionError('no actuator during inspect')):
             self.T.finish_committed_selection(self.c)
+    def live_deployment(self):
+        release=self.root/'06_services/research-executor-v1/releases/original';release.mkdir(parents=True)
+        source=release/'support.py';source.write_bytes(b'# frozen fixture\n')
+        (release/'SOURCE_MANIFEST.json').write_bytes(canonical({'source_commit':'d'*40,'files':{'support.py':sha256(source.read_bytes())}}))
+        profile=release/'live-profile.json';profile.write_bytes(b'{"marker":"original-profile"}');profile.chmod(0o600)
+        cfg=self.root/'09_configs/research_executor_v1';cfg.mkdir(parents=True)
+        (cfg/'live_deployment.json').write_bytes(canonical({'schema_version':1,'source_commit':'d'*40,
+            'release_root':str(release),'credentials_file':'UNOPENED','credentials_identity':{},'limits':{}}))
+        return profile
+    def test_live_due_uses_verified_deployment_profile_without_stopping_current_run(self):
+        supervisor,record,following,observed,before,command,feedback=self.rotation_fixture()
+        record['mode']='LIVE';profile=self.live_deployment()
+        with patch.object(N,'ROOT',self.root),patch.object(self.T,'_candidate',return_value=None)as candidate:
+            self.assertIsNone(self.T.consider(supervisor,record,observed,now=self.now))
+        self.assertEqual(candidate.call_args.args[1],profile)
+        self.assertEqual(candidate.call_args.kwargs['execution_mode'],'LIVE')
+        self.assertEqual(self.cfg.read_bytes(),before);command.assert_not_called();feedback.assert_not_called()
+    def test_changed_deployment_cannot_fall_back_to_code_relative_live_profile(self):
+        supervisor,record,following,observed,before,command,feedback=self.rotation_fixture()
+        record['mode']='LIVE';profile=self.live_deployment();profile.with_name('support.py').write_bytes(b'changed')
+        with patch.object(N,'ROOT',self.root),patch.object(self.T,'_candidate')as candidate,self.assertRaises(ValueError):
+            self.T.consider(supervisor,record,observed,now=self.now)
+        candidate.assert_not_called();command.assert_not_called();feedback.assert_not_called()
+        self.assertEqual(self.cfg.read_bytes(),before)
     def test_flatness_and_actual_fills_control_the_72h_clock(self):
         from datetime import timedelta
         snapshot={'trades':[],'orders':[],'completed_rounds':0}
@@ -316,10 +340,11 @@ class AutomaticTurnover(unittest.TestCase):
     def test_STARTING_or_LIVE_unverified_cannot_reach_stop_or_account_update(self):
         from contextlib import nullcontext
         supervisor,record,following,observed,before,command,feedback=self.rotation_fixture()
+        self.live_deployment()
         for status,mode in(('STARTING','DRYRUN'),('UNVERIFIED','LIVE')):
             record['mode']=mode
             with self.c.connect()as c:c.execute('UPDATE runs SET status=? WHERE digest=?',(status,record['package_sha256']))
-            with patch('executor.live_selection_v1.selection_lock',return_value=nullcontext()),patch.object(R,'_quiet')as quiet,self.assertRaisesRegex(ContractError,'old_slot_CAS_changed'):
+            with patch.object(N,'ROOT',self.root),patch('executor.live_selection_v1.selection_lock',return_value=nullcontext()),patch.object(R,'_quiet')as quiet,self.assertRaisesRegex(ContractError,'old_slot_CAS_changed'):
                 self.T.consider(supervisor,record,observed,now=self.now)
             self.assertEqual(self.cfg.read_bytes(),before);command.assert_not_called();feedback.assert_not_called();quiet.assert_not_called()
 

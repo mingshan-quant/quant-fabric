@@ -345,7 +345,11 @@ def consider(supervisor, record, observed, *, now=None):
     rejected = prior.get('rejected', {}) if prior.get('old') == record['package_sha256'] else {}
     source_root = Path(__file__).resolve().parent.parent
     live=record['mode']=='LIVE'
-    profile = source_root/('live-profile.json'if live else'ordinary-test-profile.json')
+    if live:
+        from executor.live_ctl import Controller
+        profile = Path(Controller(root=N.ROOT).deployment()['release_root'])/'live-profile.json'
+    else:
+        profile = source_root/'ordinary-test-profile.json'
     fs = os.statvfs(supervisor.consumer.directory)
     if observed['control'].get('capacity_blocker') or fs.f_bavail*fs.f_frsize < supervisor.limits.state_bytes+8_000_000:
         return None
