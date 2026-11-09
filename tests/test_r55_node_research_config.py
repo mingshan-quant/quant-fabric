@@ -25,6 +25,13 @@ def configuration():
 
 
 class Configuration(unittest.TestCase):
+    def test_usdm_pairs_are_frozen_configuration_not_three_coin_constants(self):
+        value=configuration();value['pairs']=['SOL/USDT:USDT','1000PEPE/USDT:USDT']
+        self.assertEqual(C.research_configuration(value)['pairs'],value['pairs'])
+        for pairs in ([], ['SOL/USDT:USDT']*2, ['SOL/USDC:USDC'], ['../SOL/USDT:USDT'], [None]):
+            with self.subTest(pairs=pairs),self.assertRaisesRegex(ValueError,'pairs'):
+                C.research_configuration(dict(value,pairs=pairs))
+
     def test_only_proven_unused_breakout_atr_can_be_omitted(self):
         value=configuration();row=C.H.frozen_row('breakout')
         original=C.research_strategy(row,'FrozenIdentity',value)
