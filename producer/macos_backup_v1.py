@@ -421,7 +421,8 @@ class Docker:
   for m in mounts:a+=["--mount",m]
   a+=["--entrypoint","/usr/local/bin/python3.14",image,"-I","-B","-c",code]
   try:
-   result=self.call(a,timeout=480 if purpose in("capture","restore")else 35,input=input,stdout=stdout)
+   # Restore includes a durable flush of every file and the normal Core reader.
+   result=self.call(a,timeout=900 if purpose=="restore"else 480 if purpose=="capture"else 35,input=input,stdout=stdout)
   except Refusal as error:
    if self.phase_sink and error.diagnostic is not None:
     try:self.phase_sink(run,purpose,error.diagnostic)
