@@ -443,6 +443,22 @@ class Delivery(unittest.TestCase):
                 self.assertEqual(persist_feedback_snapshot(consumer,r,s,c)['state'],'PERSISTED')
         self.assertEqual(len(self.service.page(NEW,0,128)['events']),1)
 
+    def test_unrenderable_error_still_retains_original_replay_and_recovers(self):
+        from executor.freqtrade_consumer import Consumer
+        class Unrenderable(Exception):
+            def __str__(self):raise RuntimeError('synthetic formatter failure')
+        consumer=Consumer(self.store,self.root/'14_ledgers/research_consumer_v1')
+        r,s,c=native();control=consumer.directory/r['package_sha256']/'control';control.mkdir(parents=True)
+        with patch.dict(os.environ,QF_RESEARCH_FEEDBACK_V1='1'),patch.object(consumer,'_authoritative',return_value=r),patch('executor.read_delivery_v1.open_delivery',return_value=self.service):
+            with patch.object(self.service,'publish',side_effect=Unrenderable()):
+                result=persist_feedback_snapshot(consumer,r,s,c)
+            self.assertTrue(result['original_snapshot_retained'])
+            pending=json.loads((control/'feedback_pending_v1.json').read_bytes())
+            self.assertEqual(set(pending),{'schema_version','record_sha256','snapshot','control'})
+            self.assertEqual(pending['snapshot'],s)
+            self.assertEqual(persist_feedback_snapshot(consumer,r,s,c)['state'],'PERSISTED')
+        self.assertEqual(len(self.service.page(NEW,0,128)['events']),1)
+
     def test_pending_is_private_before_rename_and_recovers_after_directory_fsync_interruption(self):
         from executor.freqtrade_consumer import Consumer
         consumer=Consumer(self.store,self.root/'14_ledgers/research_consumer_v1')
