@@ -675,7 +675,7 @@ else:
             raw=b'[[1790000000000,0]]\n';(source/'futures'/name).write_bytes(raw)
             pins[name]={'bytes':len(raw),'sha256':S.digest(raw)}
         plan={'identity':{'research_configuration':{'value':current,'sha256':'a'*64},
-            'previous_input_version':'b'*64},'execution_id':'c'*64+'-0001'}
+            'previous_input_version':'b'*64},'execution_id':'c'*64+'-0001','attempt':1}
         prior={'manifest':{'identity':{'research_configuration':{'value':old,'sha256':'d'*64},'files':pins}},
             'config_path':source/'config.json'}
         with patch.object(I,'native_plan',return_value=True),patch.object(I,'input_names',return_value=names),patch.object(I,'resolve',return_value=prior):
@@ -683,6 +683,14 @@ else:
             self.assertEqual(result['state'],'REUSED_VERIFIED_COORDINATE_ONLY_NATIVE_SNAPSHOT')
             self.assertEqual(result['phases'],[])
             for name in names:self.assertEqual((I.stage_path(self.root,plan)/'futures'/name).read_bytes(),(source/'futures'/name).read_bytes())
+            shadow=copy.deepcopy(plan);shadow['execution_id']='e'*64+'-0001'
+            shadow['identity']['research_configuration']['value']['cross_sectional_momentum']={
+                'lookback_hours':168,'rebalance_utc_hour':0}
+            seeded=I.seed_stage(self.root,shadow)
+            self.assertEqual(seeded['phases'],[])
+            self.assertEqual(seeded['files'],pins)
+            for name in names:self.assertEqual((I.stage_path(self.root,shadow)/'futures'/name).read_bytes(),
+                (source/'futures'/name).read_bytes())
             changed=copy.deepcopy(plan);changed['identity']['research_configuration']['value']['training_interval']='20230101-20240101'
             self.assertEqual(I.seed_stage(self.root,changed)['phases'],['append'])
             changed=copy.deepcopy(plan);changed['identity']['research_configuration']['value']['fee_per_side']=.001
