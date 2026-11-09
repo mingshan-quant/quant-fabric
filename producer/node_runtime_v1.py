@@ -589,8 +589,8 @@ def _inside_worker(root,item):
    value=_record_local_worker_refusal(root,job,core,error)
    print('LOCAL_RESOURCE_NO_EXECUTION',value['item'],value['attempt_id'],flush=True);return 75
   h9=_is_native_h9(job)
-  # Current development feeds light results only; it cannot auto-select a
-  # TEST execution package that a funded Hub might subsequently adopt.
+  # L1 stays unsigned and immutable. The separate ranked TEST package stage
+  # can project a committed schema2 result without rewriting this research.
   configured_policy=(R.native_policy(root).get('configured_test')
    if job.get('research_pair') is not None
    and execution['plan']['research_configuration']['value']['schema_version']==1 else None)
