@@ -229,7 +229,9 @@ def _native_h9(result):
 
 
 def _native_configured(result):
-    return any(k in result for k in ('configured_test_profile','configured_result_sha256'))
+    return (any(k in result for k in ('configured_test_profile','configured_result_sha256'))
+            or result.get('research_purpose') == 'DEVELOPMENT_ONLY'
+               and 'research_config_sha256' in result)
 
 
 def _native_view(root,result,item,param):
