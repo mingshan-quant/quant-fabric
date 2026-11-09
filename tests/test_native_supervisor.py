@@ -79,7 +79,7 @@ class StderrBoundary(unittest.TestCase):
     def test_sandbox_mounts_are_traversable_after_drop_but_private_ledger_is_not_readable(self):
         import subprocess,sys
         with tempfile.TemporaryDirectory()as directory:
-            root=Path(directory);root.chmod(0o711);base=root/'package';base.mkdir(mode=0o700)
+            root=Path(directory);root.chmod(0o700);base=root/'package';base.mkdir(mode=0o700)
             control=base/'control';control.mkdir(mode=0o700);(control/'gate.json').write_text('{}')
             state=base/'state';state.mkdir(mode=0o700);os.chown(state,65532,65532)
             ledger=root/'private.sqlite';ledger.write_bytes(b'private fixture');ledger.chmod(0o600)
@@ -89,6 +89,7 @@ class StderrBoundary(unittest.TestCase):
             self.assertNotEqual(subprocess.run(argv,preexec_fn=drop,capture_output=True).returncode,0)
             n._sandbox_paths(base)
             self.assertEqual(subprocess.run(argv,preexec_fn=drop,capture_output=True).returncode,0)
+            self.assertEqual(root.stat().st_mode&0o777,0o711)
             self.assertEqual((base.stat().st_mode&0o777,control.stat().st_mode&0o777,ledger.stat().st_mode&0o777),(0o711,0o711,0o600))
 
     def test_normal_file_stays_in_state(self):
