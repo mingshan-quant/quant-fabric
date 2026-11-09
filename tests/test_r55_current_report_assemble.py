@@ -88,7 +88,7 @@ class CurrentReportBuild(unittest.TestCase):
 
     def test_simulation_default_does_not_require_current_live_selection(self):
         node=next(n for n in ast.parse(ADDON).body if isinstance(n,ast.FunctionDef) and n.name=='collect_research_operating_v1')
-        calls=[]
+        calls=[];engine_calls=[]
         def base(root,**kwargs):
             calls.append(kwargs)
             return {'observed_at':'2026-11-08T00:00:00Z','research_result_receipts':{'status':'UNKNOWN'},
@@ -98,10 +98,17 @@ class CurrentReportBuild(unittest.TestCase):
                    '_current_capacity':lambda root:(None,{'status':'UNKNOWN'}),
                    '_capacity_collect_research_operating_v1':base,'_ri_time':lambda v:datetime.fromisoformat(v.replace('Z','+00:00')),
                    '_ri_dump':lambda v:json.dumps(v,sort_keys=True).encode(),
-                   '_current_engine':lambda *a:{'status':'UNKNOWN'},'_current_execution_paths':unavailable,
+                   '_current_engine':lambda root,at:engine_calls.append(at)or{'status':'UNKNOWN'},'_current_execution_paths':unavailable,
                    '_owner_daily_money':lambda *a:{'status':'UNKNOWN'}}
         exec(compile(ast.Module(body=[node],type_ignores=[]),'<current-wrapper>','exec'),namespace)
-        namespace['collect_research_operating_v1'](ROOT)
+        later=datetime(2026,11,8,0,0,2,tzinfo=timezone.utc)
+        with patch('datetime.datetime')as clock:
+            clock.now.return_value=later
+            result=namespace['collect_research_operating_v1'](ROOT)
+        self.assertEqual(engine_calls[-1],later)
+        self.assertEqual(result['observed_at'],'2026-11-08T00:00:00Z')
+        self.assertEqual(result['current_mini_hub_v1']['engine']['source_observed_at'],'2026-11-08T00:00:02Z')
+        self.assertEqual(result['current_mini_hub_v1']['engine']['status'],'UNKNOWN')
         self.assertEqual(calls[-1]['consumer_db'],ROOT/'14_ledgers/research_consumer_v1/consumer.sqlite3')
         explicit=ROOT/'inert-consumer.sqlite3'
         namespace['collect_research_operating_v1'](ROOT,consumer_db=explicit)
@@ -494,9 +501,10 @@ class OwnerDailyScale(unittest.TestCase):
         self.assertEqual(self.read(self.root,'TEST',self.start,self.end)['status'],'UNKNOWN')
         scale={m:self.read(self.root,m,self.start,self.end)for m in('LIVE','TEST')}
         text=self.render({'scheduled_at':self.end,'report_id':'same-original'},
-            {'owner_scale_v1':scale,'engine':{},'feedback':{'cursor':7,'pending_events':0}},
+            {'owner_scale_v1':scale,'engine':{'source_observed_at':'2026-11-09T00:00:02Z'},'feedback':{'cursor':7,'pending_events':0}},
             {'window':{'start':self.start,'end':self.end}},True)
         self.assertIn('11/09 09:00 JST',text)
+        self.assertIn('进程观察 2026-11-09T00:00:02Z',text)
         for word in('G1','G2','O1','MATCH/MISMATCH UNKNOWN','人手动作 UNKNOWN','源LIVE=','源TEST='):
             self.assertIn(word,text)
         self.assertLessEqual(len(text.splitlines()),15)
