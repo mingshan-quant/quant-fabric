@@ -14,6 +14,9 @@ from pathlib import Path
 import re
 import subprocess
 
+# on() verifies signed candidates; a missing verifier must also fail status.
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
 from executor.account_native_client import read_fixed,atomic
 from executor.intake_v1 import Intake
 from executor.freqtrade_consumer import Consumer
@@ -25,6 +28,10 @@ from executor.live_selection_v1 import selection_lock
 from executor.native_recovery_v1 import _quiet
 from tools.build_input_support import build
 from producer.contract_v1 import canonical,sha256
+from executor.live_venue_v1 import BinanceReads
+import executor.execution_environment
+import executor.account_native_root
+import executor.keyless_test_incident_root_source_v1
 
 ROOT=Path('/opt/quant-fabric')
 PARENT='qf-native-supervisor.service'
@@ -53,7 +60,6 @@ class Controller:
         self.switch=self.cfg/'live_switch.json';self.clock=clock or(lambda:datetime.now(timezone.utc))
         self.run=run
         self.units=Path(systemd_directory)
-        from executor.live_venue_v1 import BinanceReads
         self.reader_factory=reader_factory or BinanceReads
 
     @contextmanager
