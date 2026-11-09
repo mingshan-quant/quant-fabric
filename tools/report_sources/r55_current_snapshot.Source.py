@@ -298,7 +298,7 @@ def _owner_scale_markdown(report,current,view,test_draft):
         suffix='/state/'+('trades.live.sqlite'if mode=='LIVE'else'trades.dryrun.sqlite')
         lines.append('源'+mode+'='+m['source']+'/consumer.sqlite3#runs→<digest>'+suffix+'；'+text(m['status'])+' '+text(m.get('reason')or m.get('cost_reason')or''))
     gp=engine.get('sources',{}).get('gate',{}).get('path')
-    lines.append('对账源='+text(gp)+'；Hub实载 '+text(engine.get('live_process_version'))+'；Mini实载 UNKNOWN（无直接签名进程源）。')
+    lines.append('对账源='+text(gp)+'；Hub实载 '+text(engine.get('live_process_version'))+'，进程观察 '+text(engine.get('source_observed_at'))+'；Mini实载 UNKNOWN（无直接签名进程源）。')
     lines.append('G2｜研究→Hub→成交反馈→Mini决定→后继实跑轮数 UNKNOWN；MATCH/MISMATCH UNKNOWN/UNKNOWN；已采用改进数 UNKNOWN。')
     lines.append('源G2='+prefix+'14_ledgers/research_intake_v1/intake.sqlite3#research_feedback_events_v1、research_feedback_ack_v1；游标 '+text(feedback.get('cursor'))+'／待交 '+text(feedback.get('pending_events'))+'；缺Mini决定/实跑/改进后效的可比关联，ACK不作闭环数。')
     lines.append('O1｜人手动作 UNKNOWN；转话 UNKNOWN；各方最长掉线（Mini/Hub/Main/Claude/dot/Hermes）UNKNOWN；首断点/停留 UNKNOWN。')
@@ -318,6 +318,12 @@ def collect_research_operating_v1(root, **kwargs):
         kwargs['consumer_db']=root/'14_ledgers/research_consumer_v1/consumer.sqlite3'
     view=_capacity_collect_research_operating_v1(root,**kwargs)
     observed=_ri_time(view['observed_at'])
+    from datetime import datetime, timezone
+    # Statistics may take seconds; a newer heartbeat is not a future process.
+    # Freeze its own read time without relabeling the statistical cutoff.
+    engine_observed=datetime.now(timezone.utc)
+    engine=_current_engine(root,engine_observed)
+    engine['source_observed_at']=engine_observed.isoformat().replace('+00:00','Z')
     receipts=view['research_result_receipts']
     current={'schema':'current_mini_hub_report_v1','observed_at':view['observed_at'],
         'actor':CURRENT_ACTOR,'capacity':capacity_source,
@@ -325,7 +331,7 @@ def collect_research_operating_v1(root, **kwargs):
             'per_identity':receipts.get('per_identity',{})if capacity is not None else{},
             'receipt_is_economic_qualification':False,'global_trial_denominator':'UNKNOWN'},
         'feedback':_current_feedback(root,observed,capacity)if capacity is not None else {'status':'UNKNOWN','reason':'CAPACITY_NOT_BOUND'},
-        'engine':_current_engine(root,observed),'Mini_runtime_version':'UNKNOWN_NO_DIRECT_MINI_PROCESS_SOURCE',
+        'engine':engine,'Mini_runtime_version':'UNKNOWN_NO_DIRECT_MINI_PROCESS_SOURCE',
         'Mini_online':'UNKNOWN_RECEIPT_RECENCY_IS_NOT_HEARTBEAT',
         'owner_scale_v1':{m:_owner_daily_money(root,m,view['window']['start'],view['window']['end'])for m in('LIVE','TEST')}}
     view['current_mini_hub_v1']=current
