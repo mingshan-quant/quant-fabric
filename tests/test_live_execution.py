@@ -307,6 +307,22 @@ class RealFillFeedback(unittest.TestCase):
 
 
 class OwnerTransition(unittest.TestCase):
+    def test_missing_signature_dependency_fails_before_status_or_any_transition(self):
+        import subprocess
+        root=Path(__file__).resolve().parents[1]
+        code="""import sys
+class MissingVerifier:
+ def find_spec(self,name,path=None,target=None):
+  if name=='cryptography':raise ModuleNotFoundError('No module named cryptography',name=name)
+sys.meta_path.insert(0,MissingVerifier())
+from executor.live_ctl import main
+raise AssertionError('status must not reach dispatch without signature dependency')
+"""
+        result=subprocess.run([sys.executable,'-IB','-c','import sys;sys.path.insert(0,'+repr(str(root))+');'+code],capture_output=True,text=True)
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn('ModuleNotFoundError: No module named cryptography',result.stderr)
+        self.assertNotIn('status must not reach dispatch',result.stderr)
+
     def test_systemd_stop_client_waits_beyond_default_without_changing_other_calls(self):
         from executor import live_ctl
         with patch.object(live_ctl.subprocess,'run',return_value=NS(returncode=0))as run:
