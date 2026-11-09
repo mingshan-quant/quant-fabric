@@ -256,13 +256,13 @@ def resolve(root, job=None):
     if cfg["datadir"] != str(base):
         raise ValueError("input_data_path")
     for name, entry in manifest["identity"]["files"].items():
-        if name not in NAMES:
+        if name not in input_names(manifest):
             raise ValueError("input_file_name")
         path = safe(root, str((base / "futures" / name).relative_to(root)))
         if path.stat().st_size != entry["bytes"] or S.file_hash(path) != entry["sha256"]:
             raise ValueError("input_data_changed")
     for name, entry in manifest["identity"].get("download_raw", {}).items():
-        if name not in NAMES or entry.get("raw_relative_path") != "raw/futures/"+name:
+        if name not in input_names(manifest) or entry.get("raw_relative_path") != "raw/futures/"+name:
             raise ValueError("input_file_name")
         path = safe(root,str((base/entry["raw_relative_path"]).relative_to(root)))
         if path.stat().st_size != entry["raw_bytes"] or S.file_hash(path) != entry["raw_sha256"]:
