@@ -92,8 +92,9 @@ def research_configuration(value):
             or not math.isfinite(value["fee_per_side"]) or not 0 < value["fee_per_side"] <= .01):
         raise ValueError("research_configuration_scope")
     pairs = value["pairs"]
-    if (type(pairs) is not list or not pairs or len(pairs) != len(set(pairs))
-            or not set(pairs) <= {"BTC/USDT:USDT", "ETH/USDT:USDT", "BNB/USDT:USDT"}):
+    if (type(pairs) is not list or not 1 <= len(pairs) <= 30
+            or any(type(pair) is not str or re.fullmatch(r"[A-Z0-9]{1,30}/USDT:USDT", pair) is None for pair in pairs)
+            or len(pairs) != len(set(pairs))):
         raise ValueError("research_configuration_pairs")
     def interval(text):
         if type(text) is not str or not re.fullmatch(r"\d{8}-\d{8}", text):
