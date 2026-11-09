@@ -210,12 +210,6 @@ def persist_feedback_snapshot(consumer, record, snapshot, control):
         return {'state':'PERSISTED','result':result}
     except Exception as exc:
         error=_delivery_error(exc,operation)
-        # Preserve the replay payload's exact four-field contract for rollback.
-        # This is a diagnostic record, not a second queue or a retry authority.
-        try:_save_pending(pending.with_suffix('.error.json'),error)
-        except Exception as write_error:
-            LOG.error('research_feedback_error_not_written error_class=%s error_message=%r',
-                      type(write_error).__module__+'.'+type(write_error).__qualname__,str(write_error))
         retained=False
         try:
             if not pending.exists() and not pending.is_symlink():
@@ -231,6 +225,12 @@ def persist_feedback_snapshot(consumer, record, snapshot, control):
                 retained=True
         except Exception:
             logging.getLogger(__name__).error('research_feedback_pending_not_written original_native_databases_must_be_retained')
+        # Original recovery data has priority over diagnostic I/O. Keep its
+        # exact four-field contract so the previous release can replay it.
+        try:_save_pending(pending.with_suffix('.error.json'),error)
+        except Exception as write_error:
+            LOG.error('research_feedback_error_not_written error_class=%s error_message=%r',
+                      type(write_error).__module__+'.'+type(write_error).__qualname__,str(write_error))
         LOG.warning('research_feedback_delivery_pending retained=%s error_type=%s error=%s',
                     retained,type(exc).__name__,json.dumps(error,ensure_ascii=True,sort_keys=True))
         return {'state':'PENDING_RETRY','original_snapshot_retained':retained,
