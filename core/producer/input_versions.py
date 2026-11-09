@@ -658,7 +658,7 @@ def publish(root, plan, receipt):
 
 def seed_stage(root, plan):
     if native_plan(plan):
-        # Adding a prospective coordinate does not create new market data.
+        # Coordinates and CSM ranking settings do not create new market data.
         # Reuse only the exact already-verified closed snapshot; changed
         # windows, warmup, fees, pairs or evaluation keep the normal downloader.
         current=plan['identity'].get('research_configuration')
@@ -667,8 +667,8 @@ def seed_stage(root, plan):
             prior=resolve(root,{'input_version':previous})
             original=prior['manifest']['identity'].get('research_configuration')
             if (original is not None and current!=original
-                    and {k:v for k,v in current['value'].items()if k!='coordinates'}
-                        =={k:v for k,v in original['value'].items()if k!='coordinates'}):
+                    and {k:v for k,v in current['value'].items()if k not in ('coordinates','cross_sectional_momentum')}
+                        =={k:v for k,v in original['value'].items()if k not in ('coordinates','cross_sectional_momentum')}):
                 source=prior['config_path'].parent/'futures';stage=stage_path(root,plan)
                 files={}
                 for name in input_names(plan):
