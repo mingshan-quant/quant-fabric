@@ -283,6 +283,43 @@ def _owner_daily_money(root, mode, start, end):
     return result
 
 
+def _comment_report_intervals(path, window_start, window_end, observed):
+    """Completed GitHub publication gaps, never host availability or human activity."""
+    roles=('Main','dot','Claude现场','Claude云审')
+    result={'status':'UNKNOWN','source':str(path),'roles':{},'window_complete':False}
+    try:
+        doc,pin=_current_document(path,1024*1024)
+        if type(doc)is not dict or doc.get('schema')!='qf.comment-report-times.v1':raise ValueError('COMMENT_TIMES_SCHEMA')
+        start,end,now=map(_ri_time,(window_start,window_end,observed))
+        captured=_ri_time(doc['captured_at'])
+        if captured>now or end<=start:raise ValueError('COMMENT_TIMES_OBSERVATION')
+        stop=min(end,now,captured)
+        if stop<start:raise ValueError('COMMENT_TIMES_BEFORE_WINDOW')
+        unique={};bad=0
+        for row in doc['comments']:
+            try:
+                ident=row['id'];when=_ri_time(row['created_at']);role=row['role']
+                if type(ident)is not int or ident<=0 or role not in roles:raise ValueError('COMMENT_ROW')
+                if when<=stop and when<end:unique.setdefault(ident,(when,role))
+            except (KeyError,ValueError,TypeError):bad+=1
+        for role in roles:
+            events=sorted((when,ident)for ident,(when,actor)in unique.items()if actor==role)
+            pairs=[((right[0]-left[0]).total_seconds(),left[1],right[1])
+                   for left,right in zip(events,events[1:])if start<=right[0]<end]
+            maximum=max(pairs,default=None)
+            result['roles'][role]={'reports_in_window':sum(start<=t<end for t,_ in events),
+                'completed_intervals':len(pairs),'max_completed_gap_seconds':maximum[0]if maximum else None,
+                'max_gap_comment_ids':list(maximum[1:])if maximum else [],
+                'last_report_at':events[-1][0].isoformat()if events else None,
+                'since_last_report_seconds':(stop-events[-1][0]).total_seconds()if events else None}
+        result.update(status='OBSERVED_COMMENTS_ONLY',source_pin=pin,source_captured_at=doc['captured_at'],
+            covered_through=stop.isoformat(),window_complete=stop==end and doc.get('complete_listing')is True and bad==0,
+            invalid_rows=bad,offline_duration='UNKNOWN',role_basis=doc.get('role_basis'))
+    except (OSError,ValueError,TypeError,KeyError)as error:
+        result.update(reason=type(error).__name__)
+    return result
+
+
 def _owner_scale_markdown(report,current,view,test_draft):
     from datetime import timezone, timedelta
     def text(v):return str('UNKNOWN'if v is None else v).replace('\n',' ').replace('\r',' ')[:200]
@@ -303,6 +340,15 @@ def _owner_scale_markdown(report,current,view,test_draft):
     lines.append('源G2='+prefix+'14_ledgers/research_intake_v1/intake.sqlite3#research_feedback_events_v1、research_feedback_ack_v1；游标 '+text(feedback.get('cursor'))+'／待交 '+text(feedback.get('pending_events'))+'；缺Mini决定/实跑/改进后效的可比关联，ACK不作闭环数。')
     lines.append('O1｜人手动作 UNKNOWN；转话 UNKNOWN；各方最长掉线（Mini/Hub/Main/Claude/dot/Hermes）UNKNOWN；首断点/停留 UNKNOWN。')
     lines.append('源O1=/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json；缺完整人工/连续掉线/全局首断起点统计，不以进程在线充自治。')
+    intervals=current.get('report_intervals',{})
+    gaps=[]
+    for role in('Main','dot','Claude现场','Claude云审'):
+        seconds=intervals.get('roles',{}).get(role,{}).get('max_completed_gap_seconds')
+        gaps.append(role+' '+('UNKNOWN'if seconds is None else str(round(seconds/3600,2))+'h'))
+    lines.append('O1回报间隔（#228评论，非掉线；已观测完整两次回报间最大值）：'+'；'.join(gaps)+'。')
+    covered=intervals.get('covered_through')
+    through=_ri_time(covered).astimezone(timezone(timedelta(hours=9))).strftime('%m/%d %H:%M JST')if covered else 'UNKNOWN'
+    lines.append('源回报='+text(intervals.get('source'))+'；覆盖至 '+through+'；完整统计窗='+text(intervals.get('window_complete'))+'，未覆盖部分未知。')
     lines.append('原日报 '+text(report.get('report_id'))+'；缺源保UNKNOWN，技术运行与经济资格分记。')
     return '\n'.join(lines)+'\n'
 
@@ -331,7 +377,10 @@ def collect_research_operating_v1(root, **kwargs):
             'per_identity':receipts.get('per_identity',{})if capacity is not None else{},
             'receipt_is_economic_qualification':False,'global_trial_denominator':'UNKNOWN'},
         'feedback':_current_feedback(root,observed,capacity)if capacity is not None else {'status':'UNKNOWN','reason':'CAPACITY_NOT_BOUND'},
-        'engine':engine,'Mini_runtime_version':'UNKNOWN_NO_DIRECT_MINI_PROCESS_SOURCE',
+        'engine':engine,'report_intervals':_comment_report_intervals(
+            Path('/var/lib/quant-fabric-r51-engineering/COMMENT_REPORT_TIMES.json'),
+            view['window']['start'],view['window']['end'],view['observed_at']),
+        'Mini_runtime_version':'UNKNOWN_NO_DIRECT_MINI_PROCESS_SOURCE',
         'Mini_online':'UNKNOWN_RECEIPT_RECENCY_IS_NOT_HEARTBEAT',
         'owner_scale_v1':{m:_owner_daily_money(root,m,view['window']['start'],view['window']['end'])for m in('LIVE','TEST')}}
     view['current_mini_hub_v1']=current
