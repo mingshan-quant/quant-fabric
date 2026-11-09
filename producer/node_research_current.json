@@ -288,14 +288,6 @@
       168,
       "0.03",
       "-0.035"
-    ],
-    [
-      "trend",
-      "CSM1",
-      168,
-      24,
-      "0",
-      "-0.035"
     ]
   ],
   "crash_rebound_failure": {
@@ -314,10 +306,6 @@
     "positive_folds_required": true,
     "recursive_required": true,
     "walk_forward_folds": 5
-  },
-  "cross_sectional_momentum": {
-    "lookback_hours": 168,
-    "rebalance_utc_hour": 0
   },
   "family_priority": [
     "breakout",

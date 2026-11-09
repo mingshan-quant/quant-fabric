@@ -210,7 +210,7 @@ def configured_test_policy(value):
 
 def select_configured_test(root, job, family, policy):
     policy = configured_test_policy(policy)
-    if job.get('research_pair') != policy['pair']:
+    if job.get('research_panel') or job.get('research_pair') != policy['pair']:
         return False
     with S.lock(Path(root)/'state/.core-write.lock'):
         state = S.state_locked(root)
@@ -358,6 +358,9 @@ def configured_original(root, supplied):
         raise ValueError('configured_TEST_original_bound')
     raw = path.read_bytes(); original = json.loads(raw)
     jobs = [j for j in S.jobs(root) if j.get('item') == item]
+    if (original.get('research_scope') == 'SINGLE_TARGET_CROSS_SECTION_SHADOW'
+            or any(j.get('research_panel') for j in jobs)):
+        raise ValueError('configured_TEST_shadow_not_deployable')
     if (len(jobs) != 1 or jobs[0].get('status') not in ('LOCAL_RESULT_READY','PACKAGED')
             or jobs[0].get('research_pair') is None or jobs[0].get('result_sha256') != S.digest(raw)
             or original.get('configured_test_selected') is not True

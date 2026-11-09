@@ -1,6 +1,5 @@
 """Causal global ranking and original-queue binding; no orders or network."""
 from copy import deepcopy
-from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 import json
@@ -31,7 +30,7 @@ class Signals(unittest.TestCase):
         import numpy as np
         self.pd, self.np = pd, np
         self.dates = pd.date_range('2026-01-01', periods=300, freq='h', tz='UTC')
-        self.frames = {pair:pd.DataFrame({'date':self.dates, 'close':100.*1.001**np.arange(300)})
+        self.frames = {pair:pd.DataFrame({'date':self.dates, 'close':100.*1.001**np.arange(300), 'volume':1.})
                        for pair in PAIRS}
         self.frames[PAIRS[1]]['close'] = 100.
         cfg = configuration()
@@ -74,14 +73,81 @@ class Signals(unittest.TestCase):
         self.frames[PAIRS[1]]=self.pd.DataFrame()
         self.assertEqual(self.signals().enter_long.sum(),0)
 
-    def test_exit_boundary_does_not_suppress_new_entry_or_close_immediately(self):
-        trade=SimpleNamespace(open_date_utc=datetime(2026,1,10,tzinfo=timezone.utc))
-        call=lambda at:self.strategy.custom_exit(PAIRS[0],trade,at,100.,0.)
-        self.assertIsNone(call(datetime(2026,1,10,0,1,tzinfo=timezone.utc)))
-        self.assertEqual(call(datetime(2026,1,11,tzinfo=timezone.utc)),'daily_rebalance')
+    def test_daily_exit_keeps_reselected_direction_and_exits_loser(self):
         result=self.strategy.populate_exit_trend(self.signals(),{})
-        self.assertEqual(result.exit_long.sum()+result.exit_short.sum(),0)
+        self.assertEqual(result.loc[result.enter_long.eq(1),'exit_long'].sum(),0)
+        self.assertTrue((result.loc[result.exit_long.eq(1),'date'].dt.hour==23).all())
+        loser=self.strategy.populate_exit_trend(self.signals(PAIRS[1]),{})
+        self.assertTrue((loser.loc[loser.date.dt.hour.eq(23),'exit_long']==1).all())
         self.assertEqual(self.strategy.minimal_roi,{})
+
+    def test_official_gap_filler_zero_volume_cannot_create_a_rank(self):
+        from freqtrade.data.converter.converter import ohlcv_fill_up_missing_data
+        peer=self.frames[PAIRS[1]].drop(index=200).copy()
+        for key in ('open','high','low'):peer[key]=peer['close']
+        filled=ohlcv_fill_up_missing_data(peer,'1h',PAIRS[1])
+        self.assertEqual(filled.loc[200,'volume'],0)
+        self.frames[PAIRS[1]]=filled
+        self.assertEqual(self.signals().loc[263,'enter_long'],0)
+
+    def test_pair_order_does_not_rekey_mechanism_and_zero_stop_refused(self):
+        row=dict(param_id='CSM1',ema_fast=168,ema_slow=24,minimal_roi='0',stoploss='-0.035')
+        first=C.research_strategy(row,'Test',configuration())
+        cfg=configuration();cfg['pairs']=list(reversed(PAIRS))
+        self.assertEqual(C.research_strategy(row,'Test',cfg),first)
+        with self.assertRaisesRegex(ValueError,'cross_sectional_coordinate'):
+            C.research_strategy(dict(row,stoploss='-0.0'),'Test',cfg)
+
+    def test_pinned_engine_loop_does_not_leave_persistent_winner_flat(self):
+        # Execute FT's real entry-before-exit loop with synthetic order fills.
+        # This is an engine-loop regression, not a market backtest or return.
+        import freqtrade.optimize.backtesting as B
+        result=self.strategy.populate_exit_trend(self.signals(),{})
+        pair=PAIRS[0];opened=[];live={pair:[]}
+        engine=SimpleNamespace(_position_stacking=False,wallets=SimpleNamespace(update=lambda:None),
+            manage_open_orders=lambda *a:False,trade_slot_available=lambda n:True,
+            _try_close_open_order=lambda *a:False)
+        def enter(pair,row,direction):
+            trade=SimpleNamespace(is_short=False,entry_side='buy',exit_side='sell',has_open_position=True,
+                open_date_utc=row[B.DATE_IDX],select_order=lambda *a,**kw:None)
+            live[pair].append(trade);opened.append(trade);return trade
+        def exit_trade(trade,row,at):
+            custom=self.strategy.custom_exit(pair,trade,at,100.,0.)
+            if row[-1] or custom:live[pair].remove(trade)
+        engine._enter_trade=enter;engine._check_trade_exit=exit_trade
+        with patch.object(B,'LocalTrade',SimpleNamespace(bt_trades_open_pp=live,bt_open_open_trade_count=0)), \
+             patch.object(B.PairLocks,'is_pair_locked',return_value=False):
+            for _,bar in result.iloc[168:].iterrows():
+                row=[None]*(B.DATE_IDX+1)+[int(bar.exit_long)]
+                row[B.DATE_IDX]=bar.date.to_pydatetime()+self.pd.Timedelta(hours=1)
+                B.Backtesting.backtest_loop(engine,tuple(row),pair,row[B.DATE_IDX],
+                    'long' if bar.enter_long else None,True)
+        self.assertEqual(len(opened),1)
+        self.assertEqual(live[pair],opened)
+
+
+class ShadowExclusion(unittest.TestCase):
+    def test_manual_declaration_and_packaging_cannot_promote_shadow(self):
+        import tempfile
+        import supply_core as S
+        policy={'profile':A.CONFIGURED_TEST_PROFILE,'pair':PAIRS[1],
+            'selection':'FIRST_SAMPLE_SUFFICIENT_IN_FROZEN_ORDER','minimum_comparable_rounds':30,
+            'mode':'TEST','live':False}
+        self.assertFalse(A.select_configured_test('/unused',{'research_pair':PAIRS[1],
+            'research_panel':True},'trend',policy))
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);target=root/'items/10000/result.json';target.parent.mkdir(parents=True)
+            target.write_text(json.dumps({'research_scope':'SINGLE_TARGET_CROSS_SECTION_SHADOW'}))
+            with patch.object(A.S,'jobs',return_value=[]), \
+                 self.assertRaisesRegex(ValueError,'shadow_not_deployable'):
+                A.configured_original(root,{'item':'10000'})
+            target.write_text('{}')
+            with patch.object(A.S,'jobs',return_value=[{'item':'10000','research_panel':True}]), \
+                 self.assertRaisesRegex(ValueError,'shadow_not_deployable'):
+                A.configured_original(root,{'item':'10000'})
+        from consume_feedback import feedback_members
+        self.assertEqual(feedback_members({'family':'trend','pair':PAIRS[0]},[
+            {'family':'trend','pair':PAIRS[0],'research_panel':True}]),[])
 
 
 class QueueBinding(unittest.TestCase):

@@ -56,6 +56,7 @@ class {cls}(IStrategy):
         score = returns[metadata["pair"]]
         # A candle stamped 23:00 closes at 00:00. Freqtrade enters next bar.
         rebalance = ((dates.hour + 1) % 24 == {rebalance_hour}) & (dates.minute == 0)
+        dataframe["csm_rebalance"] = rebalance
         dataframe["csm_long"] = (selected & rebalance & score.gt(0)).to_numpy(dtype=int)
         dataframe["csm_short"] = (selected & rebalance & score.lt(0)).to_numpy(dtype=int)
         return dataframe
@@ -67,17 +68,11 @@ class {cls}(IStrategy):
         return dataframe
 
     def populate_exit_trend(self, dataframe, metadata):
-        # An exit signal on the entry candle suppresses Freqtrade's entry.
-        # The existing position instead exits at its next UTC daily boundary.
-        dataframe["exit_long"] = 0
-        dataframe["exit_short"] = 0
+        # Keep a reselected position. FT processes entries before exits, so a
+        # forced daily close would otherwise leave persistent winners flat.
+        dataframe["exit_long"] = (dataframe["csm_rebalance"] & dataframe["csm_long"].eq(0)).astype(int)
+        dataframe["exit_short"] = (dataframe["csm_rebalance"] & dataframe["csm_short"].eq(0)).astype(int)
         return dataframe
-
-    def custom_exit(self, pair, trade, current_time, current_rate, current_profit, **kwargs):
-        offset = {rebalance_hour} * 3600
-        return (((int(current_time.timestamp()) - offset) // 86400
-            > (int(trade.open_date_utc.timestamp()) - offset) // 86400)
-            and "daily_rebalance") or None
 '''
 
 # All four phases are causal; parameters are frozen in node_research.json.
@@ -259,15 +254,16 @@ def research_strategy(row, name, configuration):
         cross = configuration.get("cross_sectional_momentum")
         if (type(cross) is not dict or row["ema_fast"] != cross["lookback_hours"]
                 or row["ema_slow"] != 24 or str(row["minimal_roi"]) != "0"
-                or not re.fullmatch(r"-0\.\d+", str(row["stoploss"]))):
+                or not re.fullmatch(r"-0\.\d+", str(row["stoploss"]))
+                or not -1 < float(row["stoploss"]) < 0):
             raise ValueError("research_cross_sectional_coordinate")
         panel_lines = "\n".join(
-            "        candles = self.dp.get_pair_dataframe(pair="+repr(pair)+", timeframe=self.timeframe).reindex(columns=['date','close'])\n"
-            "        panel["+repr(pair)+"] = pd.Series(candles['close'].to_numpy(), index=pd.DatetimeIndex(pd.to_datetime(candles['date'], utc=True))).reindex(dates)"
+            "        candles = self.dp.get_pair_dataframe(pair="+repr(pair)+", timeframe=self.timeframe).reindex(columns=['date','close','volume'])\n"
+            "        panel["+repr(pair)+"] = pd.Series(candles['close'].where(candles['volume'] > 0).to_numpy(), index=pd.DatetimeIndex(pd.to_datetime(candles['date'], utc=True))).reindex(dates)"
             for pair in sorted(configuration["pairs"]))
         return CROSS_SECTIONAL_MOMENTUM.format(cls="QFThin"+name,
             lookback=cross["lookback_hours"], rebalance_hour=cross["rebalance_utc_hour"],
-            pairs=repr(configuration["pairs"]), stop=row["stoploss"], panel_lines=panel_lines,
+            pairs=repr(sorted(configuration["pairs"])), stop=row["stoploss"], panel_lines=panel_lines,
             informative=repr([(pair,"1h") for pair in sorted(configuration["pairs"])] )).replace(
                 "startup_candle_count = 40", "startup_candle_count = " + str(configuration["preheat_hours"]))
     original = S.render(row, name)  # reuse the existing coordinate/literal contract
