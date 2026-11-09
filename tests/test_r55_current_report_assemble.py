@@ -99,7 +99,8 @@ class CurrentReportBuild(unittest.TestCase):
                    '_capacity_collect_research_operating_v1':base,'_ri_time':lambda v:datetime.fromisoformat(v.replace('Z','+00:00')),
                    '_ri_dump':lambda v:json.dumps(v,sort_keys=True).encode(),
                    '_current_engine':lambda root,at:engine_calls.append(at)or{'status':'UNKNOWN'},'_current_execution_paths':unavailable,
-                   '_owner_daily_money':lambda *a:{'status':'UNKNOWN'}}
+                   '_owner_daily_money':lambda *a:{'status':'UNKNOWN'},
+                   '_comment_report_intervals':lambda *a:{'status':'UNKNOWN'}}
         exec(compile(ast.Module(body=[node],type_ignores=[]),'<current-wrapper>','exec'),namespace)
         later=datetime(2026,11,8,0,0,2,tzinfo=timezone.utc)
         with patch('datetime.datetime')as clock:
