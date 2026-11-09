@@ -80,4 +80,28 @@ class PrepareBridge(unittest.TestCase):
         r['account_execution_role']='OWNER_DAILY_DIAGNOSTIC'
         with self.assertRaisesRegex(ContractError,'fixed_TEST_native'):require_runtime_adapter(r)
 
+    def test_configured_window_reaches_the_frozen_prepared_input(self):
+        window=dict(WINDOW,first_date_jst='2026-10-25',last_date_jst='2026-10-29',
+            slot_jst='13:15',slot_utc='04:15',valid_from='2026-10-25T04:15:00Z',valid_until='2026-10-30T04:15:00Z')
+        self.cfg['daily_window']=window;self.save();r=self.prepare()
+        p=self.consumer.directory/self.digest/'input/daily_config.json'
+        before=p.read_bytes();cfg=json.loads(before);validate_config(cfg)
+        self.assertEqual(cfg['window'],window);self.assertEqual(cfg['slot_jst'],'13:15')
+        self.assertFalse(cfg['default_enabled']);self.assertEqual(r['daily_config_sha256'],sha256(before))
+        self.assertTrue(self.prepare()['resumed']);self.assertEqual(p.read_bytes(),before)
+
+    def test_window_must_be_consistent_and_covered_by_the_signed_package(self):
+        self.cfg['daily_window']=dict(WINDOW,slot_utc='01:00');self.save()
+        with self.assertRaisesRegex(ContractError,'daily_window_config'):self.prepare()
+        self.assertFalse((self.consumer.directory/self.digest).exists())
+        self.cfg['daily_window']=dict(WINDOW,first_date_jst='2026-11-10',last_date_jst='2026-11-16',
+            valid_from='2026-11-10T00:00:00Z',valid_until='2026-11-17T00:00:00Z');self.save()
+        with self.assertRaisesRegex(ContractError,'cover_frozen_window'):self.prepare()
+        self.assertFalse((self.consumer.directory/self.digest).exists())
+
+    def test_ordinary_profile_does_not_silently_accept_daily_window(self):
+        self.cfg.update(daily_diagnostic=False,daily_window=dict(WINDOW));self.save()
+        with self.assertRaisesRegex(ContractError,'requires_diagnostic_profile'):self.prepare()
+        self.assertFalse((self.consumer.directory/self.digest).exists())
+
 if __name__=='__main__':unittest.main()
