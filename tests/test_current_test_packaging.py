@@ -95,6 +95,22 @@ class CurrentTestPackaging(unittest.TestCase):
         raw=Path(row['zip']).read_bytes();first=hub.package(raw);again=hub.package(raw)
         self.assertEqual(first['receipt_id'],again['receipt_id']);self.assertTrue(again['duplicate'])
         with hub.connect()as c:self.assertEqual(c.execute('SELECT COUNT(*) FROM packages').fetchone()[0],1)
+        # Exercise the real upload reader too: direct Intake alone would miss
+        # its legacy profile requirement on an unmarked schema2 original.
+        import refresh_hub_status as IO
+        from test_r55_feedback_native_mini import Response
+        outer=self
+        class Endpoint:
+            def open(self,request,timeout=20):
+                outer.assertEqual(request.data,raw)
+                return Response(F.P.C.canonical_bytes(hub.package(request.data)))
+        with self.f.scope():
+            self.assertEqual(len(IO._native_package_rows(self.root)),1)
+            delivery=F.S.load(self.root/'freeze/result_delivery.json')
+            F.S.atomic(self.root/'freeze/result_delivery.json',dict(delivery,ranked_test_pool_enabled=False))
+            self.assertEqual(len(IO._native_package_rows(self.root)),1)
+            self.assertEqual(IO.native_upload_h9_package(self.root,opener_factory=Endpoint)['state'],'VERIFIED')
+        self.assertEqual(self.path.read_bytes(),self.raw)
 
     def test_catalogue_expansion_reuses_an_original_economic_question(self):
         config=copy.deepcopy(self.f.config)
