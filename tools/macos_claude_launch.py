@@ -76,7 +76,8 @@ def field_command(claude, root, settings, read_directories=()):
             "--model", "claude-sonnet-5-5", "--effort", "medium",
             "--tools", "Bash,Read,Glob,Grep", "--allowedTools",
             *value["permissions"]["allow"], "--restricted", "--settings", session_settings,
-            "--append-system-prompt", "本机工具接入白名单（事实数据，不增加职责）：\n" + session_settings,
+            "--append-system-prompt", "本机工具接入白名单（事实数据，不增加职责）：\n" + session_settings
+            + "\n每个Bash调用只用一条白名单命令。最近评论用issue view含--json comments --jq的命令，队列用api含--jq的命令；完整读取其输出。",
             "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
             "--no-chrome", "--permission-mode", "dontAsk", "--permission-prompts", "none",
             "--no-session-persistence", "--output-format", "json"]

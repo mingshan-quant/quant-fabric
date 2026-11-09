@@ -69,6 +69,8 @@
       "Bash(gh api --method POST repos/aba415319ming/quant-fabric/issues/228/comments *)",
       "Bash(gh api repos/aba415319ming/quant-fabric/issues/228/comments --paginate)",
       "Bash(gh api repos/aba415319ming/quant-fabric/issues/228/comments)",
+      "Bash(gh issue view 228 --repo aba415319ming/quant-fabric --json comments --jq '.comments[-8:]')",
+      "Bash(gh api repos/aba415319ming/quant-fabric/issues/233 --jq '{body,updated_at}')",
       "Bash(ps -axo pid,ppid,%cpu,rss,etime,comm)"
     ],
     "deny": [
