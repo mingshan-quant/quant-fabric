@@ -1,9 +1,8 @@
 {
-  "current_source_scopes": true,
   "external_dependency_state": "CURRENT_DEPLOYED_SOURCE_READBACK",
   "external_entry_shim": {
     "bytes": 7934,
-    "sha256": "b43e2a3d2ca889ca0243df409c0266ff24324426fd78d791ab03fd41c35d4f62"
+    "sha256": "e2c747f1d41a76ca8514d8101f647dd0aea501a8a93b9919583e8b6fb80a6607"
   },
   "external_five": {
     "operating_report.py": {
@@ -23,11 +22,11 @@
       "sha256": "b15cd1b7dc4b9fa22505e79f63c1033b9611ee6058192ef080d9815f6392df6b"
     },
     "reporting_snapshot.py": {
-      "bytes": 186204,
-      "sha256": "1e434896661e818cc5070db56addf8ac8ad7b4ecbb64e26766537d7264debce7"
+      "bytes": 186613,
+      "sha256": "ff40592bdb70fe3c9b0f44097c0188b75cfd4e72058add40f8ff66daffd52db4"
     }
   },
-  "external_spec_id": "a69b72fa360f972c606bcb1bb7b6247ffaf52ff28288d85e70fab71996c76849",
+  "external_spec_id": "8fff9cf1587b7da111f471c0c28a24e886ec74ffc31a6488d7c834dda2c405ba",
   "git_inputs": {
     "addon": {
       "path": "tools/report_sources/r55_current_snapshot.Source.py",
@@ -36,12 +35,11 @@
         "sha256": "c8168d097f037191cf21ed2e37349532b392538614abd08e5afa2e3f26199ba2"
       }
     },
-    "result_reader": {
-      "instruction_budget": true,
-      "path": "executor/reporting_intake_v1.py",
+    "sender": {
+      "path": "tools/report_sources/r82_service_sender.Source.py",
       "pin": {
-        "bytes": 45528,
-        "sha256": "c401053c625e356b5bdc399d619f0fc71f85fb33389ed6e42bfa3062f95e725b"
+        "bytes": 2246,
+        "sha256": "fdeab309049a15e7b52785acf28a73dca7091eabe2824122d8c51ed7f4f69e41"
       }
     }
   },
@@ -53,15 +51,15 @@
   "outputs": {
     "active": {
       "bytes": 160,
-      "sha256": "c32d12368844cb9f2a25db3976af3163714af9b4ce53f5cbf5f02efd943c442f"
+      "sha256": "3f496b17ae6264e375ffd00d3dd67b84e6395933936af70d067b30f665fe4b9d"
     },
     "entry": {
       "bytes": 7934,
-      "sha256": "e2c747f1d41a76ca8514d8101f647dd0aea501a8a93b9919583e8b6fb80a6607"
+      "sha256": "c9ca6b72caf08e5f284fd02761ece3249654a5054c980d0bd0e860f4db2d9800"
     },
     "operating_report": {
-      "bytes": 158730,
-      "sha256": "55d2d0409ceee1c4fd3167316d3a0a8cf1d44a70f09ce8dae4b15ec485403d94"
+      "bytes": 119612,
+      "sha256": "bebf800fd6e27181d662b7f865be486c88a785efbc71a8140c058a82efb2ec2d"
     },
     "snapshot": {
       "bytes": 186613,
@@ -69,10 +67,10 @@
     },
     "spec": {
       "bytes": 1683,
-      "sha256": "8fff9cf1587b7da111f471c0c28a24e886ec74ffc31a6488d7c834dda2c405ba"
+      "sha256": "8ffcdee7920855fdd5e29aa16ed637c07905d29c3df8a79dc53fd6916e271308"
     }
   },
   "schema": "qf.fixed-current-report-release.v1",
-  "source_update": "current_view",
+  "source_update": "service_sender",
   "state": "FIXED_SOURCE_RECIPE_NOT_RUNTIME_ADOPTION_PROOF"
 }
