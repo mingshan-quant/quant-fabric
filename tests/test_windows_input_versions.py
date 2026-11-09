@@ -118,6 +118,8 @@ class InputTests(unittest.TestCase):
         (stage/'futures'/I.NAMES[-1]).unlink();before=receipt_path.read_bytes()
         following=dict(plan,attempt=2,execution_id=plan['plan_id']+'-0002')
         with patch.object(I,'native_plan',return_value=True):
+            native_stage=I.stage_path(self.root,plan);native_stage.parent.mkdir(parents=True)
+            shutil.move(stage,native_stage);stage=native_stage
             seeded=I.seed_stage(self.root,following)
             self.assertEqual(len(seeded['files']),len(I.NAMES)-1)
             for name in seeded['files']:
