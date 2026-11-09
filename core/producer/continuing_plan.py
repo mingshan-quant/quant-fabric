@@ -81,7 +81,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     if (value["purpose"] != "DEVELOPMENT_ONLY" or value["timeframe"] != "1h"
@@ -147,6 +147,11 @@ def research_configuration(value):
     rows = value["coordinates"]
     if type(rows) is not list or not 3 <= len(rows) <= 512:
         raise ValueError("research_configuration_coordinates")
+    feedback_only = value.get("feedback_only_coordinates", [])
+    if (type(feedback_only) is not list
+            or any(type(row) is not list or row not in rows for row in feedback_only)
+            or len({S.digest(row) for row in feedback_only}) != len(feedback_only)):
+        raise ValueError("research_configuration_feedback_reserve")
     if "crash_rebound_failure" in value:
         variant = value["crash_rebound_failure"]
         if (type(variant) is not dict or set(variant) != {"drop_fraction", "reclaim_fraction",
@@ -347,6 +352,8 @@ def research_catalogue(root, context):
                 member = dict(coordinate=coordinate, row=row, legacy_param_id=legacy, family=family, pair=pair,
                     mechanism_semantic_sha256=H.mechanism_semantic_hash(identity_source), eligible=True,
                     reason="PREREGISTERED_TRAINING_WITH_FULL_PREHEAT", missing_hours=0)
+                if coordinate in configuration.get("feedback_only_coordinates", []):
+                    member["feedback_only"] = True
                 member["member_id"] = S.digest(member);members.append(member)
     identity = dict(version=NODE_RESEARCH_VERSION, research_configuration=context["manifest"]["identity"]["research_configuration"],
         members=members, input_version=context["input_version"], order="FROZEN_FAMILY_COORDINATE_PAIR",

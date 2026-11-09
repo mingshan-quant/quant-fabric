@@ -1130,7 +1130,7 @@ def preregister_fresh(root,input_version):
         decision=C.research_followup(root,state,None if previous is None else previous['plan_id'])if context.get('research_configuration',{}).get('schema_version')==2 else None
         if decision is not None:members=C.research_order(members,decision,context['research_configuration'])
         ordered=[(m,r)for r in requests for m in feedback_members(r,members)]
-        ordered.extend((m,None)for m in members)
+        ordered.extend((m,None)for m in members if not m.get('feedback_only'))
         for member,parent in ordered:
             if not member['eligible']:continue
             plan=_fresh_candidate(root,context,catalogue,member,state,index)

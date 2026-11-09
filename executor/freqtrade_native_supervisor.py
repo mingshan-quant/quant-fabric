@@ -1028,7 +1028,7 @@ def _configuration():
 
 def _sandbox_paths(base):
     """Permit path traversal to sandbox mounts; private files stay private."""
-    for path in(base,base/'control'):
+    for path in(base.parent,base,base/'control'):
         _physical(path,directory=True)
         path.chmod(stat.S_IMODE(path.stat().st_mode)|0o011)
 
