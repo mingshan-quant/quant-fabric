@@ -256,13 +256,13 @@ def resolve(root, job=None):
     if cfg["datadir"] != str(base):
         raise ValueError("input_data_path")
     for name, entry in manifest["identity"]["files"].items():
-        if name not in NAMES:
+        if name not in input_names(manifest):
             raise ValueError("input_file_name")
         path = safe(root, str((base / "futures" / name).relative_to(root)))
         if path.stat().st_size != entry["bytes"] or S.file_hash(path) != entry["sha256"]:
             raise ValueError("input_data_changed")
     for name, entry in manifest["identity"].get("download_raw", {}).items():
-        if name not in NAMES or entry.get("raw_relative_path") != "raw/futures/"+name:
+        if name not in input_names(manifest) or entry.get("raw_relative_path") != "raw/futures/"+name:
             raise ValueError("input_file_name")
         path = safe(root,str((base/entry["raw_relative_path"]).relative_to(root)))
         if path.stat().st_size != entry["raw_bytes"] or S.file_hash(path) != entry["raw_sha256"]:
@@ -486,7 +486,7 @@ def make_plan(root, at=None, attempt=1):
 
 
 def _validate_data(path, name, plan, warmup=None):
-    if name not in NAMES or path.is_symlink() or not 0 < path.stat().st_size <= FILE_LIMIT:
+    if name not in input_names(plan) or path.is_symlink() or not 0 < path.stat().st_size <= FILE_LIMIT:
         raise ValueError("input_file_bound")
     raw = path.read_bytes()
     rows = json.loads(raw, parse_constant=lambda _: (_ for _ in ()).throw(ValueError("input_nonfinite")))
@@ -678,6 +678,27 @@ def seed_stage(root, plan):
                     files[name]=dict(pin)
                 return {'state':'REUSED_VERIFIED_COORDINATE_ONLY_NATIVE_SNAPSHOT',
                     'source_input_version':previous,'phases':[],'files':files}
+        # A failed public download is not a failed economic trial. Reuse its
+        # exact same-plan partial bytes; the complete snapshot is still checked.
+        for attempt in range(plan['attempt']-1, 0, -1):
+            execution = plan['plan_id']+'-%04d'%attempt
+            receipt_path = safe(root, 'state/input_download/'+execution+'.receipt.json')
+            receipt = S.load(receipt_path, {})
+            prior = S.load(receipt_path.with_name(execution+'.plan.json'), {})
+            if (receipt.get('status') != 'EXITED' or receipt.get('download_exit_code') != 0
+                    or receipt.get('resource_stop') or not receipt.get('exit_code')
+                    or prior.get('identity') != plan['identity']):continue
+            source = stage_path(root, prior)/'futures';files={}
+            for name in input_names(plan):
+                path = safe(root, str((source/name).relative_to(root)))
+                if not path.is_file():continue
+                if not 0 < path.stat().st_size <= FILE_LIMIT:raise ValueError('input_file_bound')
+                raw = path.read_bytes()
+                if managed_bytes(root)+len(raw) > DOWNLOAD_LIMIT:raise ValueError('download_new_data_limit')
+                S.exclusive(stage_path(root,plan)/'futures'/name,raw)
+                files[name]={'path':str(path.relative_to(root)),'bytes':len(raw),'sha256':S.digest(raw)}
+            if files:return {'state':'REUSED_FAILED_NATIVE_PUBLIC_DOWNLOAD','phases':['append'],
+                             'receipt_sha256':S.file_hash(receipt_path),'files':files}
         # The native branch has an explicit fixed download, not the old
         # Windows source/seed contract. No missing candle is fabricated.
         return {"state": "NATIVE_FIXED_CLOSED_WINDOW", "phases": ["append"], "files": {}}
@@ -735,6 +756,57 @@ def public_download_argv(python, config, stage, userdir, pairs, timeframe, timer
             "--pairs", *pairs, "--timeframes", timeframe,
             "--candle-types", "futures", "mark", "funding_rate", "--timerange", timerange,
             "--data-format-ohlcv", "json", "--no-parallel-download"]
+
+
+def complete_public_funding(root, plan, *, deadline, read=None):
+    """Fill missing public files, never missing events, via the same official API.
+
+    FT can exit zero after a per-pair HTTP error. Page by the last real event,
+    retain each response, and apply FT2026.10's hourly timestamp flooring only.
+    The existing closed-snapshot check still rejects gaps or changed intervals.
+    """
+    import urllib.request
+    import urllib.parse
+    def public_read(url):
+        with urllib.request.urlopen(url,timeout=20) as response:return response.read(FILE_LIMIT+1)
+    read = read or public_read;stage=stage_path(root,plan);records={}
+    left,right=(int(day(v).timestamp()*1000) for v in plan['download_timerange'].split('-'))
+    for name in input_names(plan):
+        path=stage/'futures'/name
+        if not name.endswith('-funding_rate.json') or path.exists():continue
+        symbol=name.removesuffix('_USDT_USDT-1h-funding_rate.json')+'USDT'
+        cursor=left;rows=[];pages=[]
+        while cursor<right:
+            if time.monotonic()>deadline:raise ValueError('input_funding_timeout')
+            url='https://fapi.binance.com/fapi/v1/fundingRate?'+urllib.parse.urlencode(
+                dict(symbol=symbol,startTime=cursor,endTime=right-1,limit=1000))
+            raw=read(url)
+            if not 0<len(raw)<=FILE_LIMIT:raise ValueError('input_file_bound')
+            doc=json.loads(raw);previous=cursor-1
+            if type(doc)is not list:raise ValueError('input_funding_schema')
+            for row in doc:
+                if (type(row)is not dict or row.get('symbol')!=symbol
+                        or type(row.get('fundingTime'))is not int
+                        or not previous<row['fundingTime']<right
+                        or type(row.get('fundingRate'))not in(str,int,float)):
+                    raise ValueError('input_funding_schema')
+                stamp=row['fundingTime'];rate=float(row['fundingRate'])
+                if not math.isfinite(rate):raise ValueError('input_funding_schema')
+                rows.append([stamp//3600000*3600000,rate]);previous=stamp
+            relative='public-funding/'+symbol+'/'+str(cursor)+'.json'
+            if managed_bytes(root)+len(raw)>DOWNLOAD_LIMIT:raise ValueError('download_new_data_limit')
+            S.exclusive(stage/relative,raw)
+            pages.append({'url':url,'path':relative,'bytes':len(raw),'sha256':S.digest(raw),'rows':len(doc)})
+            if not doc:break
+            cursor=previous+1
+            if len(rows)>500000:raise ValueError('input_rows')
+            if cursor<right:time.sleep(1)
+        body=S.canonical(rows)+b'\n'
+        if managed_bytes(root)+len(body)>DOWNLOAD_LIMIT:raise ValueError('download_new_data_limit')
+        S.exclusive(path,body)
+        records[name]={'pages':pages,'normalization':'FT2026.10_HOURLY_FLOOR_NO_EVENT_FILL',
+                       'rows':len(rows),'bytes':len(body),'sha256':S.digest(body)}
+    return records
 
 
 def command(root, plan, python, phase="append"):
@@ -870,6 +942,8 @@ def child(root, plan, python):
             env = dict(os.environ, TMP=str(root/"tmp"), TEMP=str(root/"tmp"), PYTHONPYCACHEPREFIX=str(root/"tmp/pycache"))
             seed = seed_stage(root, plan)
             receipt.update(seed=seed, phases=[])
+            if native_plan(plan) and seed.get('state')=='REUSED_FAILED_NATIVE_PUBLIC_DOWNLOAD':
+                receipt['funding_completion']=complete_public_funding(root,plan,deadline=wall+600)
             S.atomic(receipt_path, receipt)
             code = 0
             for phase in seed["phases"]:
@@ -913,11 +987,15 @@ def child(root, plan, python):
                 if code != 0 or receipt["resource_stop"]:
                     break
             if code == 0 and not receipt["resource_stop"]:
+                if native_plan(plan):
+                    receipt.setdefault('funding_completion',{}).update(
+                        complete_public_funding(root,plan,deadline=wall+600))
                 receipt["closed_snapshot"] = freeze_closed_snapshot(root,plan)
     except BaseException as exc:
         # Preserve classification, never exception text/argv/URLs or reflected output.
         allowed = {"input_seed_internal_gap","input_file_bound","input_rows","input_candle_schema",
-                   "input_nonfinite","input_missing_duplicate_or_unordered_candle","download_new_data_limit"}
+                   "input_nonfinite","input_missing_duplicate_or_unordered_candle","download_new_data_limit",
+                   "input_funding_schema","input_funding_timeout"}
         reason = (str(exc) if type(exc) is ValueError and str(exc) in allowed else
                   "download_subprocess_timeout" if isinstance(exc,subprocess.TimeoutExpired) else
                   "download_file_not_found" if isinstance(exc,FileNotFoundError) else "download_wrapper_error")
