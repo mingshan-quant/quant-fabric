@@ -250,6 +250,45 @@ class Backups(unittest.TestCase):
    self.assertEqual({n:(destination/n).read_bytes()for n in before},before)
    self.assertEqual({str(p.relative_to(source)):p.read_bytes()for p in source.rglob("*")if p.is_file()},before)
    if shards:self.assertLess(len(json.loads((runtime/"state/continuation.json").read_bytes())["supply"]["jobs"]),count)
+
+ def test_restore_flushes_final_file_modes_once_and_all_directories_before_proof(self):
+  source=self.root/"src";source.mkdir();runtime,_,_=data_fixture(source)
+  (runtime/"records/qfthin_research.jsonl").chmod(0o444)
+  raw,meta=self.archive(source);dest=self.root/"restored";dest.mkdir()
+  syncs={};original=os.fsync
+  def synced(fd):
+   st=os.fstat(fd);key=(st.st_dev,st.st_ino)
+   syncs[key]=syncs.get(key,0)+1;return original(fd)
+  with patch.object(B.os,"fsync",side_effect=synced):
+   proof=B.restore_tree(raw,dest,modules=(S,F))
+  self.assertEqual(proof["state"],"RESTORE_VERIFIED")
+  for name,pin in meta["files"].items():
+   st=(dest/name).stat();self.assertEqual(stat.S_IMODE(st.st_mode),pin["mode"])
+   self.assertEqual(syncs[(st.st_dev,st.st_ino)],1,name)
+  for name in [*meta["directories"],"."]:
+   st=(dest/name).stat();self.assertGreaterEqual(syncs.get((st.st_dev,st.st_ino),0),1,name)
+
+ def test_restore_directory_flush_failure_does_not_return_a_verified_proof(self):
+  source=self.root/"src";source.mkdir();data_fixture(source)
+  raw,_=self.archive(source);dest=self.root/"restored";dest.mkdir();original=B.fsync_dir
+  def failed(path):
+   if Path(path)==dest/"runtime/records":raise OSError("directory durability unknown")
+   return original(path)
+  with patch.object(B,"fsync_dir",side_effect=failed),self.assertRaisesRegex(OSError,"durability"):
+   B.restore_tree(raw,dest,modules=(S,F))
+
+ def test_unknown_helper_inspection_does_not_misread_same_named_volume_as_container(self):
+  d,runtime,jobs,cursor,p,c,v,fake=self.paired();directory=self.root/"backups"
+  self.assertEqual(B.once(p,directory,fake)["state"],"VERIFIED")
+  fake.fail="restore-timeout";failed=B.once(p,directory,fake);run=failed["run_id"]
+  name="qf-backup-restore-"+run
+  def ambiguous(argv,**kw):
+   if argv[3:]==["inspect",name]:
+    return subprocess.CompletedProcess(argv,0,B.wire([fake.volumes[name]]),b"")
+   return fake(argv,**kw)
+  result=B.inspect_backup(p,directory,ambiguous)
+  self.assertEqual(result["helpers"],[])
+  self.assertTrue(result["restore_volume"]["matches_run_labels"])
  def test_snapshot_mutations_links_and_secret_rejected(self):
   for kind in("content","new","delete","mode"):
    with self.subTest(kind=kind):
