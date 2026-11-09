@@ -61,11 +61,11 @@ def fsync_dir(p):
  try:os.fsync(fd)
  finally:os.close(fd)
 
-def exclusive(p,raw):
+def exclusive(p,raw,*,mode=0o600,sync_parent=True):
  fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
  with os.fdopen(fd,"wb")as f:
-  os.fchmod(f.fileno(),0o600);f.write(raw);f.flush();os.fsync(f.fileno())
- fsync_dir(Path(p).parent)
+  os.fchmod(f.fileno(),mode);f.write(raw);f.flush();os.fsync(f.fileno())
+ if sync_parent:fsync_dir(Path(p).parent)
 
 def cas(p,raw,expected):
  p=Path(p)
@@ -318,9 +318,10 @@ def restore_tree(data,dest,limits=None,modules=None):
   for m in tf.getmembers()[:-1]:
    p=dest/m.name
    if m.isdir():p.mkdir(parents=True,exist_ok=True);continue
-   p.parent.mkdir(parents=True,exist_ok=True);exclusive(p,tf.extractfile(m).read(limits["file"]+1))
-   os.chmod(p,m.mode)
-   with p.open("rb")as f:os.fsync(f.fileno())
+   # Flush each file with its final mode once. The loop below flushes every
+   # directory before verification; a crash before that cannot promote a backup.
+   p.parent.mkdir(parents=True,exist_ok=True)
+   exclusive(p,tf.extractfile(m).read(limits["file"]+1),mode=m.mode,sync_parent=False)
   for n,mode in sorted(meta["directories"].items(),reverse=True):os.chmod(dest/n,mode);fsync_dir(dest/n)
  for n,pin in meta["files"].items():
   b=read_file(dest/n,limits["file"],False);need(len(b)==pin["bytes"]and sha(b)==pin["sha256"]
@@ -498,7 +499,9 @@ def inspect_backup(plist,directory,runner=None):
     result["state"]="INSPECT_REQUIRED";result["helpers"]=[]
     need(hexval(state.get("run_id"),32),"RUN_ID_SCOPE")
     for purpose in("capture","init","restore"):
-     r=docker.call(["inspect","qf-backup-"+purpose+"-"+state["run_id"]])
+     # The restore volume shares this name. Generic inspect can return a volume
+     # after --rm removed the container, falsely suggesting an unknown helper.
+     r=docker.call(["inspect","--type","container","qf-backup-"+purpose+"-"+state["run_id"]])
      if r.returncode==0:
       v=decode(r.stdout)[0];labels=v.get("Config",{}).get("Labels",{})
       result["helpers"].append(dict(purpose=purpose,id=v.get("Id"),image=v.get("Image"),
