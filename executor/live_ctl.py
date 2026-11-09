@@ -31,6 +31,7 @@ from producer.contract_v1 import canonical,sha256
 from executor.live_venue_v1 import BinanceReads
 import executor.execution_environment
 import executor.account_native_root
+import executor.keyless_test_incident_root_source_v1
 
 ROOT=Path('/opt/quant-fabric')
 PARENT='qf-native-supervisor.service'

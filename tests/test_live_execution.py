@@ -307,6 +307,12 @@ class RealFillFeedback(unittest.TestCase):
 
 
 class OwnerTransition(unittest.TestCase):
+    def test_transition_dependencies_are_loaded_before_status_dispatch(self):
+        required={'cryptography.hazmat.primitives.asymmetric.ed25519',
+            'executor.daily_probe_ctl','executor.execution_environment',
+            'executor.account_native_root','executor.keyless_test_incident_root_source_v1'}
+        self.assertTrue(required<=sys.modules.keys())
+
     def test_missing_signature_dependency_fails_before_status_or_any_transition(self):
         import subprocess
         root=Path(__file__).resolve().parents[1]
