@@ -1026,6 +1026,12 @@ def _configuration():
     return cfg
 
 
+def _sandbox_paths(base):
+    """Permit path traversal to sandbox mounts; private files stay private."""
+    for path in(base.parent,base,base/'control'):
+        _physical(path,directory=True)
+        path.chmod(stat.S_IMODE(path.stat().st_mode)|0o011)
+
 def _sandbox_stderr(state, uid):
     """After UID drop, keep untrusted stderr inside the existing quota mount."""
     directory = os.open(state, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
@@ -1126,6 +1132,7 @@ def launch_fixed():
         finally:
             os.close(reader)
             if writer>=0:os.close(writer)
+    _sandbox_paths(consumer.directory/record['package_sha256'])
     os.setgroups([])
     uid = supervisor.limits.uid
     os.setresgid(uid, uid, uid)
