@@ -286,7 +286,8 @@ def resolve(root, job=None):
     if manifest["identity"].get("research_configuration") is not None:
         import continuing_plan as C
         result = C.research_context(root, result)
-        if (job or {}).get("research_pair") is not None:result = C.research_pair(result, job["research_pair"])
+        if (job or {}).get("research_pair") is not None:
+            result = C.research_pair(result, job["research_pair"], panel=job.get("research_panel",False))
     return result
 
 

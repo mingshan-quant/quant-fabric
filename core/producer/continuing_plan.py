@@ -22,6 +22,64 @@ LINEAGE_FIELDS = ("continuing_plan_id", "research_purpose", "mechanism_semantic_
 NODE_RESEARCH_PATH = "config/node_research.json"
 NODE_RESEARCH_VERSION = "R55-node-research-v1"
 
+CROSS_SECTIONAL_MOMENTUM = '''"""Frozen global selector, one target per research arm; not a portfolio return."""
+from freqtrade.strategy import IStrategy
+import numpy as np
+import pandas as pd
+
+class {cls}(IStrategy):
+    INTERFACE_VERSION = 3
+    timeframe = "1h"
+    can_short = True
+    startup_candle_count = 40
+    process_only_new_candles = True
+    minimal_roi = {{}}
+    stoploss = {stop}
+    panel_pairs = {pairs}
+
+    def informative_pairs(self):
+        return {informative}
+
+    def populate_indicators(self, dataframe, metadata):
+        dates = pd.DatetimeIndex(pd.to_datetime(dataframe["date"], utc=True))
+        panel = {{}}
+{panel_lines}
+        closes = pd.DataFrame(panel, index=dates)
+        closes = closes.where((closes > 0) & np.isfinite(closes))
+        complete = closes.rolling({lookback}+1).count().eq({lookback}+1).all(axis=1)
+        # Missing hours cannot masquerade as a complete 168-hour observation.
+        hourly = dates.to_series().diff().eq(pd.Timedelta(hours=1))
+        complete = complete & hourly.rolling({lookback}).sum().eq({lookback})
+        returns = closes / closes.shift({lookback}) - 1
+        winner = returns.abs().fillna(-1).idxmax(axis=1)
+        selected = winner.eq(metadata["pair"]) & complete
+        score = returns[metadata["pair"]]
+        # A candle stamped 23:00 closes at 00:00. Freqtrade enters next bar.
+        rebalance = ((dates.hour + 1) % 24 == {rebalance_hour}) & (dates.minute == 0)
+        dataframe["csm_long"] = (selected & rebalance & score.gt(0)).to_numpy(dtype=int)
+        dataframe["csm_short"] = (selected & rebalance & score.lt(0)).to_numpy(dtype=int)
+        return dataframe
+
+    def populate_entry_trend(self, dataframe, metadata):
+        dataframe["enter_long"] = dataframe["csm_long"]
+        dataframe["enter_short"] = dataframe["csm_short"]
+        dataframe.loc[(dataframe["enter_long"] + dataframe["enter_short"]) > 0, "enter_tag"] = "global_momentum_shadow"
+        return dataframe
+
+    def populate_exit_trend(self, dataframe, metadata):
+        # An exit signal on the entry candle suppresses Freqtrade's entry.
+        # The existing position instead exits at its next UTC daily boundary.
+        dataframe["exit_long"] = 0
+        dataframe["exit_short"] = 0
+        return dataframe
+
+    def custom_exit(self, pair, trade, current_time, current_rate, current_profit, **kwargs):
+        offset = {rebalance_hour} * 3600
+        return (((int(current_time.timestamp()) - offset) // 86400
+            > (int(trade.open_date_utc.timestamp()) - offset) // 86400)
+            and "daily_rebalance") or None
+'''
+
 # All four phases are causal; parameters are frozen in node_research.json.
 CRASH_REBOUND_SHORT = '''"""Preregistered crash -> reclaim -> failed advance -> renewed decline."""
 from freqtrade.strategy import IStrategy
@@ -81,7 +139,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     if (value["purpose"] != "DEVELOPMENT_ONLY" or value["timeframe"] != "1h"
@@ -163,6 +221,14 @@ def research_configuration(value):
                 or not 1 <= variant["weak_bars"] < variant["failure_bars"] <= value["preheat_hours"]):
             raise ValueError("research_crash_rebound_parameters")
     seen, families = set(), set()
+    cross = value.get("cross_sectional_momentum")
+    if cross is not None and (type(cross) is not dict
+            or set(cross) != {"lookback_hours", "rebalance_utc_hour"}
+            or type(cross["lookback_hours"]) is not int
+            or not 1 <= cross["lookback_hours"] < value["preheat_hours"]
+            or type(cross["rebalance_utc_hour"]) is not int
+            or not 0 <= cross["rebalance_utc_hour"] < 24 or len(pairs) < 2):
+        raise ValueError("research_cross_sectional_configuration")
     for row in rows:
         if (type(row) is not list or len(row) != 6 or row[0] not in {"trend", "breakout", "mean_reversion"}
                 or type(row[1]) is not str or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,39}", row[1])
@@ -189,6 +255,21 @@ def research_configuration(value):
 
 
 def research_strategy(row, name, configuration):
+    if row["param_id"].startswith("CSM"):
+        cross = configuration.get("cross_sectional_momentum")
+        if (type(cross) is not dict or row["ema_fast"] != cross["lookback_hours"]
+                or row["ema_slow"] != 24 or str(row["minimal_roi"]) != "0"
+                or not re.fullmatch(r"-0\.\d+", str(row["stoploss"]))):
+            raise ValueError("research_cross_sectional_coordinate")
+        panel_lines = "\n".join(
+            "        candles = self.dp.get_pair_dataframe(pair="+repr(pair)+", timeframe=self.timeframe).reindex(columns=['date','close'])\n"
+            "        panel["+repr(pair)+"] = pd.Series(candles['close'].to_numpy(), index=pd.DatetimeIndex(pd.to_datetime(candles['date'], utc=True))).reindex(dates)"
+            for pair in sorted(configuration["pairs"]))
+        return CROSS_SECTIONAL_MOMENTUM.format(cls="QFThin"+name,
+            lookback=cross["lookback_hours"], rebalance_hour=cross["rebalance_utc_hour"],
+            pairs=repr(configuration["pairs"]), stop=row["stoploss"], panel_lines=panel_lines,
+            informative=repr([(pair,"1h") for pair in sorted(configuration["pairs"])] )).replace(
+                "startup_candle_count = 40", "startup_candle_count = " + str(configuration["preheat_hours"]))
     original = S.render(row, name)  # reuse the existing coordinate/literal contract
     crash = row["param_id"].startswith("BOCR")
     if crash:
@@ -306,13 +387,15 @@ def research_folds(configuration):
              "parameter_fit":"NONE_FROZEN_MECHANISM"} for i in range(count)]
 
 
-def research_pair(context, pair):
+def research_pair(context, pair, *, panel=False):
     result = deepcopy(context);configuration = result["research_configuration"]
     if pair not in configuration["pairs"]:raise ValueError("research_configuration_pair_not_declared")
     result["config"]["exchange"]["pair_whitelist"] = [pair]
     prefix = pair.replace("/", "_").replace(":", "_")+"-1h-"
-    result["data_sha256"] = {name:pin for name,pin in context["data_sha256"].items() if name.startswith(prefix)}
-    if len(result["data_sha256"]) != 3:raise ValueError("research_configuration_pair_data")
+    result["data_sha256"] = {name:pin for name,pin in context["data_sha256"].items()
+        if name.startswith(prefix) or panel and name.endswith("-1h-futures.json")}
+    expected = len(configuration["pairs"])+2 if panel else 3
+    if len(result["data_sha256"]) != expected:raise ValueError("research_configuration_pair_data")
     return result
 
 
@@ -353,6 +436,7 @@ def research_catalogue(root, context):
                 member = dict(coordinate=coordinate, row=row, legacy_param_id=legacy, family=family, pair=pair,
                     mechanism_semantic_sha256=H.mechanism_semantic_hash(identity_source), eligible=True,
                     reason="PREREGISTERED_TRAINING_WITH_FULL_PREHEAT", missing_hours=0)
+                if legacy.startswith("CSM"):member["research_panel"] = True
                 if coordinate in configuration.get("feedback_only_coordinates", []):
                     member["feedback_only"] = True
                 member["member_id"] = S.digest(member);members.append(member)
@@ -385,6 +469,10 @@ def research_result_fields(record, job):
         economic_candidate_criteria_passed=bool(profits), funding_raw_sha256=funding,
         formal_qualification="NOT_EVALUATED")
     if "research_decision" in job:fields["research_decision"] = job["research_decision"]
+    if job.get("research_panel"):
+        fields.update(research_scope="SINGLE_TARGET_CROSS_SECTION_SHADOW",
+            research_method="CROSS_SECTIONAL_MOMENTUM",
+            research_panel_pairs=job["research_panel_pairs"])
     return fields
 
 

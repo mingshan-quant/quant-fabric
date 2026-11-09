@@ -742,7 +742,7 @@ def validate_local_result(root,job):
   'loaded':_retained_local_runtime(root,job,record,R.loaded_execution(root,core)),
   'public_cache':public}
  if job.get('research_pair') is not None:
-  execution['context']=R.C.research_pair(execution['context'],job['research_pair'])
+  execution['context']=R.C.research_pair(execution['context'],job['research_pair'],panel=job.get('research_panel',False))
  binding=_local_binding(job)
  binding['public_market_metadata_sha256']=plan['identity']['public_market_metadata_sha256']
  _need(record.get('runtime')==execution['loaded']and record.get('attempt_id')==job['attempt_id']
