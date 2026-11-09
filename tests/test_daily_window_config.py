@@ -1,11 +1,13 @@
 """Frozen TEST dates, legacy identity and no implicit LIVE activation."""
 from pathlib import Path
-import json,sys,tempfile,unittest
+import hashlib,json,sqlite3,sys,tempfile,unittest
 from unittest.mock import Mock
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from executor.daily_probe_ctl import Controller,Blocked,validate_config,utc
+from executor.daily_probe_ctl import encoded
 from executor.daily_native_ctl import command,publish
 from executor.daily_native_bridge import validate_command
+from executor.daily_native_intents import DailyNativeIntents
 
 class DailyWindow(unittest.TestCase):
  def config(self,new=True):
@@ -48,5 +50,23 @@ class DailyWindow(unittest.TestCase):
  def test_configuring_future_dates_does_not_claim_live_binding(self):
   c=self.config();c['mode']='LIVE'
   with self.assertRaisesRegex(Blocked,'LIVE_original_account_writer'):command(c,True,utc('2026-11-10T00:00:00Z'))
+ def test_final_native_intent_gate_uses_same_future_window_and_dispatches_only_once(self):
+  c=self.config();c['slot_jst']='02:00';c['window'].update(slot_jst='02:00',slot_utc='17:00',
+   valid_from='2026-11-09T17:00:00Z',valid_until='2026-11-16T17:00:00Z')
+  p=self.controller(c).db.parent/'entry_attempts.sqlite3'
+  with sqlite3.connect(p)as db:
+   db.executescript('CREATE TABLE signals(key TEXT PRIMARY KEY,at TEXT);CREATE TABLE order_bindings(pair TEXT,order_id TEXT,signal_at TEXT,kind TEXT,at TEXT);')
+  binding=dict(mode='DRYRUN',run_id=c['native_run_id'],package_sha256='a'*64,pairs=[c['pair']],
+   daily_config_sha256=hashlib.sha256(encoded(c).encode()).hexdigest())
+  journal=DailyNativeIntents(p,c,binding,clock=lambda:utc('2026-11-09T17:00:00Z'));calls=[]
+  def checked_callback():
+   journal.before_create(dict(pair=c['pair'],side='buy',ordertype='market',leverage=1,
+    initial_order=True,reduceOnly=False,amount='.01',rate='2000'))
+   calls.append(journal.context.get())  # No exchange client or order is called.
+  args=dict(request_id='qf-dp-future',cycle_id='TEST:'+c['account_id']+':2026-11-09:1',
+   kind='ENTRY',pair=c['pair'],params={'amount':'.01','max_notional':'20'},
+   call_native=checked_callback,entry_authorized=True)
+  journal.dispatch_once(**args);journal.dispatch_once(**args)
+  self.assertEqual(calls,['qf-dp-future'])
 
 if __name__=='__main__':unittest.main()
