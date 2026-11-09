@@ -168,10 +168,29 @@ class AutomaticTurnover(unittest.TestCase):
     def test_changed_deployment_cannot_fall_back_to_code_relative_live_profile(self):
         supervisor,record,following,observed,before,command,feedback=self.rotation_fixture()
         record['mode']='LIVE';profile=self.live_deployment();profile.with_name('support.py').write_bytes(b'changed')
-        with patch.object(N,'ROOT',self.root),patch.object(self.T,'_candidate')as candidate,self.assertRaises(ValueError):
+        with patch.object(N,'ROOT',self.root),patch.object(self.T,'_candidate')as candidate,self.assertRaisesRegex(ValueError,'qf_live_release_content_changed'):
             self.T.consider(supervisor,record,observed,now=self.now)
         candidate.assert_not_called();command.assert_not_called();feedback.assert_not_called()
         self.assertEqual(self.cfg.read_bytes(),before)
+    @unittest.skipUnless(__import__('os').geteuid()==0,'actual UID drop requires the Root test container')
+    def test_parent_private_umask_keeps_strategy_and_gate_readable_without_ledger_access(self):
+        import os,subprocess
+        from test_live_execution import LivePreparation
+        from test_freqtrade_consumer import NOW
+        from executor.freqtrade_supervisor import _atomic
+        fixture=LivePreparation('test_live_prepares_separate_namespace_without_signed_package_or_history_change')
+        fixture.setUp();self.addCleanup(fixture.tearDown);fixture.root.chmod(0o711)
+        digest=fixture.add('2026.10');profile=fixture.make_profile();previous=os.umask(0o077)
+        try:
+            fixture.c.prepare(digest,now=NOW,native_profile=profile,execution_mode='LIVE')
+            base=fixture.c.directory/digest;(base/'control').mkdir(mode=0o755)
+            _atomic(base/'control/entry_gate.json',{'new_entries_allowed':False})
+            N._sandbox_paths(base)
+        finally:os.umask(previous)
+        def drop():os.setgroups([]);os.setgid(65532);os.setuid(65532)
+        code="from pathlib import Path;import sys\np=Path(sys.argv[1]);s=p/'input/strategies';assert list(s.iterdir());(s/'strategy.py').read_bytes();(p/'input/config.json').read_bytes();(p/'control/entry_gate.json').read_bytes()\ntry:Path(sys.argv[2]).read_bytes()\nexcept PermissionError:raise SystemExit(0)\nraise SystemExit(2)"
+        result=subprocess.run([sys.executable,'-I','-S','-B','-c',code,str(base),str(fixture.c.db)],preexec_fn=drop,capture_output=True)
+        self.assertEqual(result.returncode,0,result.stderr.decode())
     def test_flatness_and_actual_fills_control_the_72h_clock(self):
         from datetime import timedelta
         snapshot={'trades':[],'orders':[],'completed_rounds':0}

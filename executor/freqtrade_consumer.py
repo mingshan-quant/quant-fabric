@@ -249,6 +249,7 @@ class Consumer:
                 raise ContractError("orphan_preparation_requires_local_reconcile")
             inp, state = run / "input", run / "state"
             (inp / "strategies").mkdir(parents=True, mode=0o755)
+            (inp / "strategies").chmod(0o755)
             state.mkdir(mode=0o700)
             _write(inp / "strategies/strategy.py", files["strategy.py"])
             if mode == "OFFICIAL_SIDECAR":
