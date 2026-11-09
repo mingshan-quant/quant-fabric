@@ -22,6 +22,52 @@ LINEAGE_FIELDS = ("continuing_plan_id", "research_purpose", "mechanism_semantic_
 NODE_RESEARCH_PATH = "config/node_research.json"
 NODE_RESEARCH_VERSION = "R55-node-research-v1"
 
+CROSS_SECTIONAL_FUNDING = '''"""Settled-rate global selector; one target per shadow arm, no spot leg."""
+from freqtrade.strategy import IStrategy
+import numpy as np
+import pandas as pd
+
+class {cls}(IStrategy):
+    INTERFACE_VERSION = 3
+    timeframe = "1h"
+    can_short = True
+    startup_candle_count = {preheat}
+    process_only_new_candles = True
+    minimal_roi = {{}}
+    stoploss = {stop}
+
+    def informative_pairs(self):
+        return {informative}
+
+    def populate_indicators(self, dataframe, metadata):
+        dates = pd.DatetimeIndex(pd.to_datetime(dataframe["date"], utc=True)).as_unit("ns")
+        known = pd.DataFrame({{"cutoff": dates - pd.Timedelta(hours={delay})}})
+        panel = {{}}
+{panel_lines}
+        rates = pd.DataFrame(panel, index=dates)
+        complete = rates.notna().all(axis=1) & np.isfinite(rates).all(axis=1)
+        winner = rates.abs().fillna(-1).idxmax(axis=1)
+        selected = winner.eq(metadata["pair"]) & complete & (dataframe["volume"].to_numpy() > 0)
+        score = rates[metadata["pair"]]
+        rebalance = (dates.hour % {period} == {delay} % {period}) & (dates.minute == 0)
+        dataframe["funding_rebalance"] = rebalance
+        dataframe["funding_long"] = (selected & rebalance & score.lt(0)).to_numpy(dtype=int)
+        dataframe["funding_short"] = (selected & rebalance & score.gt(0)).to_numpy(dtype=int)
+        return dataframe
+
+    def populate_entry_trend(self, dataframe, metadata):
+        dataframe["enter_long"] = dataframe["funding_long"]
+        dataframe["enter_short"] = dataframe["funding_short"]
+        dataframe.loc[(dataframe["enter_long"] + dataframe["enter_short"]) > 0, "enter_tag"] = "settled_funding_shadow"
+        return dataframe
+
+    def populate_exit_trend(self, dataframe, metadata):
+        available = dataframe["funding_rebalance"] & dataframe["volume"].gt(0)
+        dataframe["exit_long"] = (available & dataframe["funding_long"].eq(0)).astype(int)
+        dataframe["exit_short"] = (available & dataframe["funding_short"].eq(0)).astype(int)
+        return dataframe
+'''
+
 CROSS_SECTIONAL_MOMENTUM = '''"""Frozen global selector, one target per research arm; not a portfolio return."""
 from freqtrade.strategy import IStrategy
 import numpy as np
@@ -134,7 +180,7 @@ def research_configuration(value):
               "preheat_hours", "pairs", "timeframe", "concurrency", "fee_per_side",
               "coordinates", "criteria"}
     if (type(value) is not dict or not fields <= set(value)
-            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum"}
+            or set(value)-fields-{"training_intervals", "family_priority", "omit_unused_breakout_atr", "training_clock", "crash_rebound_failure", "feedback_only_coordinates", "cross_sectional_momentum", "cross_sectional_funding"}
             or type(value["schema_version"]) is not int or value["schema_version"] not in (1, 2)):
         raise ValueError("research_configuration_schema")
     if (value["purpose"] != "DEVELOPMENT_ONLY" or value["timeframe"] != "1h"
@@ -216,6 +262,13 @@ def research_configuration(value):
                 or not 1 <= variant["weak_bars"] < variant["failure_bars"] <= value["preheat_hours"]):
             raise ValueError("research_crash_rebound_parameters")
     seen, families = set(), set()
+    funding = value.get("cross_sectional_funding")
+    if funding is not None and (type(funding) is not dict
+            or set(funding) != {"settlement_hours", "signal_delay_hours"}
+            or any(type(funding[k]) is not int for k in funding)
+            or not 1 <= funding["signal_delay_hours"] <= funding["settlement_hours"] <= 24
+            or 24 % funding["settlement_hours"] or len(pairs) < 2):
+        raise ValueError("research_funding_configuration")
     cross = value.get("cross_sectional_momentum")
     if cross is not None and (type(cross) is not dict
             or set(cross) != {"lookback_hours", "rebalance_utc_hour"}
@@ -250,6 +303,27 @@ def research_configuration(value):
 
 
 def research_strategy(row, name, configuration):
+    if row["param_id"].startswith("CSMF"):
+        funding = configuration.get("cross_sectional_funding")
+        if (type(funding) is not dict or row["ema_fast"] != funding["signal_delay_hours"]
+                or row["ema_slow"] != funding["settlement_hours"] or str(row["minimal_roi"]) != "0"
+                or not re.fullmatch(r"-0\.\d+", str(row["stoploss"])) or not -1 < float(row["stoploss"]) < 0):
+            raise ValueError("research_funding_coordinate")
+        panel_lines=[]
+        for pair in sorted(configuration["pairs"]):
+            panel_lines.extend([
+                '        observations = self.dp.get_pair_dataframe(pair='+repr(pair)+', timeframe=self.timeframe, candle_type="funding_rate")',
+                '        observations = observations.reindex(columns=["date", "funding_rate"]).copy()',
+                '        observations["funding_rate"] = pd.to_numeric(observations["funding_rate"], errors="coerce")',
+                '        observations["date"] = pd.DatetimeIndex(pd.to_datetime(observations["date"], utc=True)).as_unit("ns")',
+                '        observations = observations.sort_values("date")',
+                '        matched = pd.merge_asof(known, observations, left_on="cutoff", right_on="date", direction="backward",',
+                '            tolerance=pd.Timedelta(hours='+str(funding["settlement_hours"])+') - pd.Timedelta(nanoseconds=1))',
+                '        panel['+repr(pair)+'] = matched["funding_rate"].to_numpy()'])
+        return CROSS_SECTIONAL_FUNDING.format(cls="QFThin"+name, preheat=configuration["preheat_hours"],panel_lines='\n'.join(panel_lines),
+            delay=funding["signal_delay_hours"], period=funding["settlement_hours"], stop=row["stoploss"],
+            pairs=repr(sorted(configuration["pairs"])),
+            informative=repr([(p,"1h","funding_rate") for p in sorted(configuration["pairs"])]))
     if row["param_id"].startswith("CSM"):
         cross = configuration.get("cross_sectional_momentum")
         if (type(cross) is not dict or row["ema_fast"] != cross["lookback_hours"]
@@ -383,13 +457,14 @@ def research_folds(configuration):
              "parameter_fit":"NONE_FROZEN_MECHANISM"} for i in range(count)]
 
 
-def research_pair(context, pair, *, panel=False):
+def research_pair(context, pair, *, panel=False, panel_kind="futures"):
     result = deepcopy(context);configuration = result["research_configuration"]
     if pair not in configuration["pairs"]:raise ValueError("research_configuration_pair_not_declared")
     result["config"]["exchange"]["pair_whitelist"] = [pair]
     prefix = pair.replace("/", "_").replace(":", "_")+"-1h-"
+    if panel_kind not in ("futures", "funding_rate"):raise ValueError("research_panel_kind")
     result["data_sha256"] = {name:pin for name,pin in context["data_sha256"].items()
-        if name.startswith(prefix) or panel and name.endswith("-1h-futures.json")}
+        if name.startswith(prefix) or panel and name.endswith("-1h-"+panel_kind+".json")}
     expected = len(configuration["pairs"])+2 if panel else 3
     if len(result["data_sha256"]) != expected:raise ValueError("research_configuration_pair_data")
     return result
@@ -433,6 +508,7 @@ def research_catalogue(root, context):
                     mechanism_semantic_sha256=H.mechanism_semantic_hash(identity_source), eligible=True,
                     reason="PREREGISTERED_TRAINING_WITH_FULL_PREHEAT", missing_hours=0)
                 if legacy.startswith("CSM"):member["research_panel"] = True
+                if legacy.startswith("CSMF"):member["research_panel_kind"] = "funding_rate"
                 if coordinate in configuration.get("feedback_only_coordinates", []):
                     member["feedback_only"] = True
                 member["member_id"] = S.digest(member);members.append(member)
@@ -467,7 +543,8 @@ def research_result_fields(record, job):
     if "research_decision" in job:fields["research_decision"] = job["research_decision"]
     if job.get("research_panel"):
         fields.update(research_scope="SINGLE_TARGET_CROSS_SECTION_SHADOW",
-            research_method="CROSS_SECTIONAL_MOMENTUM",
+            research_method=("CROSS_SECTIONAL_FUNDING" if job.get("research_panel_kind")=="funding_rate"
+                             else "CROSS_SECTIONAL_MOMENTUM"),
             research_panel_pairs=job["research_panel_pairs"])
     return fields
 

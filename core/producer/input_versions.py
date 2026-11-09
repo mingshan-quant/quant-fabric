@@ -287,7 +287,8 @@ def resolve(root, job=None):
         import continuing_plan as C
         result = C.research_context(root, result)
         if (job or {}).get("research_pair") is not None:
-            result = C.research_pair(result, job["research_pair"], panel=job.get("research_panel",False))
+            result = C.research_pair(result, job["research_pair"], panel=job.get("research_panel",False),
+                                     panel_kind=job.get("research_panel_kind","futures"))
     return result
 
 
@@ -658,7 +659,7 @@ def publish(root, plan, receipt):
 
 def seed_stage(root, plan):
     if native_plan(plan):
-        # Coordinates and CSM ranking settings do not create new market data.
+        # Coordinates and shadow selectors do not create new market data.
         # Reuse only the exact already-verified closed snapshot; changed
         # windows, warmup, fees, pairs or evaluation keep the normal downloader.
         current=plan['identity'].get('research_configuration')
@@ -667,8 +668,8 @@ def seed_stage(root, plan):
             prior=resolve(root,{'input_version':previous})
             original=prior['manifest']['identity'].get('research_configuration')
             if (original is not None and current!=original
-                    and {k:v for k,v in current['value'].items()if k not in ('coordinates','cross_sectional_momentum')}
-                        =={k:v for k,v in original['value'].items()if k not in ('coordinates','cross_sectional_momentum')}):
+                    and {k:v for k,v in current['value'].items()if k not in ('coordinates','cross_sectional_momentum','cross_sectional_funding')}
+                        =={k:v for k,v in original['value'].items()if k not in ('coordinates','cross_sectional_momentum','cross_sectional_funding')}):
                 source=prior['config_path'].parent/'futures';stage=stage_path(root,plan)
                 files={}
                 for name in input_names(plan):

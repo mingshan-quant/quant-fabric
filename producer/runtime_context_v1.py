@@ -983,7 +983,8 @@ def prepare_bo2_preheat(root,input_version,attempt=1):
 
 def _fresh_candidate(root,context,catalogue,member,state,index):
     configured=context.get('research_configuration') is not None
-    if configured:context=C.research_pair(context,member['pair'],panel=member.get('research_panel',False))
+    if configured:context=C.research_pair(context,member['pair'],panel=member.get('research_panel',False),
+                                        panel_kind=member.get('research_panel_kind','futures'))
     economic,evaluation=_fresh_input(context)
     identity={'version':FRESH_VERSION,'catalogue_id':catalogue['catalogue_id'],'member_id':member['member_id'],
               'mechanism_semantic_sha256':member['mechanism_semantic_sha256'],'execution_config':economic['execution_config'],
@@ -1024,6 +1025,7 @@ def _fresh_candidate(root,context,catalogue,member,state,index):
         plan['research_question_sha256']=S.digest(dict(economic, pair=member['pair'],
             mechanism_semantic_sha256=member['mechanism_semantic_sha256']))
         if member.get('research_panel'):plan['research_panel']=True
+        if 'research_panel_kind' in member:plan['research_panel_kind']=member['research_panel_kind']
     return plan
 
 
@@ -1466,6 +1468,7 @@ def _local_fields(root,state,*,plan=None):
             research_folds=plan['identity']['rule']['folds'],research_criteria=plan['identity']['rule']['criteria'])
         if plan.get('research_panel'):
             expected.update(research_panel=True,research_panel_pairs=plan['research_configuration']['value']['pairs'])
+        if 'research_panel_kind' in plan:expected['research_panel_kind']=plan['research_panel_kind']
     if 'parent_feedback'in plan:expected['parent_feedback']=plan['parent_feedback']
     if 'research_decision'in plan:expected['research_decision']=plan['research_decision']
     if plan.get('native_profile')==NATIVE_H9_PROFILE:
@@ -1511,7 +1514,8 @@ def runner_context(root, job, runner, *, reservation_only=False):
     if S.file_hash(source) != plan["strategy_sha256"] or source.read_text() != plan["strategy_source"]:
         raise ValueError("local_runner_strategy_changed")
     context = native_h9_context(root,job['native_h9_version']) if h9 else local_context(root,plan["binding"]["input_version"])
-    if job.get('research_pair') is not None:context=C.research_pair(context,job['research_pair'],panel=job.get('research_panel',False))
+    if job.get('research_pair') is not None:context=C.research_pair(context,job['research_pair'],panel=job.get('research_panel',False),
+                                                                 panel_kind=job.get('research_panel_kind','futures'))
     metadata = public_input_pin(root)
     if metadata is None or plan["identity"].get("public_market_metadata_sha256") != metadata:
         raise ValueError("local_frozen_public_metadata_required")
