@@ -604,6 +604,25 @@ else:
         self.assertEqual(profile['reserved_intervals'],['20260301-20260731'])
         self.assertEqual(profile['fee_per_side'],.0005)
 
+    def test_current18_have_frozen_feedback_neighbors_without_drifting_original_members(self):
+        import continuing_plan as C
+        profile=C.research_configuration(json.loads((ROOT/'producer/research_profiles/current_closed_day_feedback_v2.json').read_text()))
+        base=copy.deepcopy(profile);reserved=base.pop('feedback_only_coordinates')
+        base['coordinates']=[row for row in base['coordinates']if row not in reserved]
+        def members(cfg):
+            context={'research_configuration':cfg,'manifest':{'identity':{'research_configuration':{'value':cfg,'sha256':S.digest(cfg)}}},'input_version':'a'*64}
+            return C.research_catalogue(self.root,context)['identity']['members']
+        old,new=members(base),members(profile)
+        self.assertEqual(len(old),36);self.assertEqual(len(new),72)
+        self.assertEqual([m for m in new if not m.get('feedback_only')],old)
+        for m in old:
+            parent={'kind':'BAR_REPLAY_NEIGHBOR','family':m['family'],'pair':m['pair'],'base_row':m['row']}
+            self.assertEqual(F.feedback_members(parent,old),[])
+            self.assertTrue(F.feedback_members(parent,new)[0]['feedback_only'])
+        invalid=copy.deepcopy(profile);invalid['feedback_only_coordinates'].append(['trend','P1',999,1000,'0.01','-0.02'])
+        with self.assertRaisesRegex(ValueError,'research_configuration_feedback_reserve'):
+            C.research_configuration(invalid)
+
 
     def test_corrupted_payload_cannot_authorize_recovery(self):
         self.prepare();now=1793808000
