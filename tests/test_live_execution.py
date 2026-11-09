@@ -160,6 +160,27 @@ class Wire(unittest.TestCase):
 
 
 class ActualVendorContract(unittest.TestCase):
+    def test_official_stdin_configuration_keeps_frozen_exchange_and_account_limits(self):
+        import io
+        from freqtrade.configuration.load_config import load_from_files
+        from executor import freqtrade_bootstrap as B
+        from executor.freqtrade_consumer import config_for
+        public=config_for({'timeframe':'1h','pairs':[PAIR]},'LIVE')
+        credentials={'key':'SYNTHETIC_KEY','secret':'SYNTHETIC_SECRET'}
+        with tempfile.TemporaryDirectory()as directory:
+            source=Path(directory)/'config.json';source.write_text(json.dumps(public));before=source.read_bytes()
+            # Reproduce the actual vendor behavior, without any account/API call.
+            with patch.object(sys,'stdin',io.StringIO(json.dumps({'exchange':credentials}))):
+                broken=load_from_files([str(source),'-'])
+            self.assertNotIn('name',broken['exchange']);self.assertNotIn('max_open_trades',broken)
+            with patch.object(B,'read_json',side_effect=lambda _:json.loads(source.read_bytes())):
+                stream=B.live_config_stream(credentials)
+            with patch.object(sys,'stdin',stream):loaded=load_from_files([str(source),'-'])
+            self.assertEqual(loaded['exchange'],dict(public['exchange'],**credentials))
+            for key in ('dry_run','trading_mode','margin_mode','available_capital','stake_amount','max_open_trades','pairlists'):
+                self.assertEqual(loaded[key],public[key])
+            self.assertEqual(source.read_bytes(),before)
+
     def test_real_nanosecond_identity_is_exact_and_contract_serializable(self):
         from executor.live_credentials_v1 import identity
         from producer.contract_v1 import canonical
