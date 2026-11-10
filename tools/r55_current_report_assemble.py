@@ -181,41 +181,24 @@ def compose_source_scopes(snapshot):
 
 
 def compose_service_sender(source, sender):
-    """Retire the legacy SDK/PM guards while retaining durable delivery and receipts."""
-    tree = ast.parse(source)
-    nodes = {n.name: n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))}
-    marker = next(n for n in tree.body if isinstance(n, ast.Assign)
-                  and any(isinstance(t, ast.Name) and t.id == '_REPORT_NATIVE_BINDING' for t in n.targets))
-    predicates = next(n for n in tree.body if isinstance(n, ast.Assign)
-                      and any(isinstance(t, ast.Name) and t.id == '_REPORT_NATIVE_PREDICATES' for t in n.targets))
-    lines = source.decode().splitlines(True)
-    prefix = ''.join(lines[:marker.lineno-1])
-    context = "    with _report_pm_no_bootstrap('SDK_IMPORT'):\n        symbols = _native_sender_symbols(binding, bodies)\n"
-    need(prefix.count(context) == 1, 'EXACT_CHILD_SDK_IMPORT')
-    prefix = prefix.replace(context, "    symbols = _native_sender_symbols(binding, bodies)\n")
-    keep = ['ReportNativeFailure', '_native_need', '_native_phase', '_native_failure',
-            '_native_record_child_failure']
-    parts = [prefix, ast.get_source_segment(source.decode(), predicates)]
-    for name in keep:
-        node = nodes[name]
-        start = min([node.lineno] + [d.lineno for d in getattr(node, 'decorator_list', [])])
-        parts.append(''.join(lines[start-1:node.end_lineno]))
-    parts.append(sender.decode())
-    native = ast.get_source_segment(source.decode(), nodes['native_sender'])
-    need(native.count(context) == 1, 'EXACT_PARENT_SDK_IMPORT')
-    native = native.replace(context, "    symbols = _native_sender_symbols(binding, bodies)\n")
-    combined = "_report_pm_no_bootstrap('SDK_IMPORT'), "
-    need(native.count(combined) == 1, 'EXACT_JOB_RESOLUTION_CONTEXT')
-    native = native.replace(combined, '')
-    preflight = ("        with _report_pm_no_bootstrap('SDK_IMPORT'):\n"
-                 "            media,cleaned=symbols['BasePlatformAdapter.extract_media'](raw.decode('utf-8'))\n"
-                 "            cap=_platform_max_length(Platform.QQBOT)\n")
-    need(native.count(preflight) == 1 and native.count('[sys.executable,') == 1, 'EXACT_SENDER_PREFLIGHT')
-    native = native.replace(preflight, preflight.split('\n', 1)[1].replace('            ', '        '))
-    parts.append(native.replace('[sys.executable,', "[binding['python'],"))
-    parts.extend(ast.get_source_segment(source.decode(), nodes[n]) for n in ['run_delivery', 'main'])
-    parts.append("if __name__ == '__main__':\n    raise SystemExit(main())\n")
-    result = ('\n\n'.join(parts) + '\n').encode()
+    """Rebind the installed sender to the selected Hermes SDK and interpreter."""
+    assignments = []
+    for body in (source, sender):
+        nodes = [n for n in ast.parse(body).body if isinstance(n, ast.Assign)
+                 and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name)
+                 and n.targets[0].id == '_REPORT_NATIVE_BINDING']
+        need(len(nodes) == 1, 'EXACT_SERVICE_SENDER_BINDING')
+        assignments.append(nodes[0])
+    old, new = assignments
+    before, after = ast.literal_eval(old.value), ast.literal_eval(new.value)
+    runtime_paths = {'sdk_root', 'python'}
+    need(before['schema'] == after['schema'] == 'report_native_service_sdk_binding_v2'
+         and before.keys() == after.keys()
+         and {k for k in before if before[k] != after[k]} == runtime_paths,
+         'SERVICE_SENDER_RUNTIME_ONLY')
+    lines = source.splitlines(keepends=True)
+    lines[old.lineno-1:old.end_lineno] = sender.splitlines(keepends=True)[new.lineno-1:new.end_lineno]
+    result = b''.join(lines)
     compile(result, 'operating_report.py', 'exec')
     return result
 
