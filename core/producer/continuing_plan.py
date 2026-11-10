@@ -498,14 +498,15 @@ def research_catalogue(root, context):
         for coordinate in sorted(v for v in configuration["coordinates"] if v[0] == family):
             _, legacy, fast, slow, roi, stop = coordinate
             row = dict(param_id=legacy, ema_fast=fast, ema_slow=slow, minimal_roi=roi, stoploss=stop)
+            source = research_strategy(row, "FrozenIdentity", configuration)
+            # This identity depends on the mechanism, not the target pair.
+            identity_source = (research_strategy(row, "FrozenIdentity",
+                dict(configuration, omit_unused_breakout_atr=False))
+                if configuration.get("omit_unused_breakout_atr") else source)
+            mechanism_sha = H.mechanism_semantic_hash(identity_source)
             for pair in configuration["pairs"]:
-                source = research_strategy(row, "FrozenIdentity", configuration)
-                # Dead indicator removal is not a new economic question.
-                identity_source = (research_strategy(row, "FrozenIdentity",
-                    dict(configuration, omit_unused_breakout_atr=False))
-                    if configuration.get("omit_unused_breakout_atr") else source)
                 member = dict(coordinate=coordinate, row=row, legacy_param_id=legacy, family=family, pair=pair,
-                    mechanism_semantic_sha256=H.mechanism_semantic_hash(identity_source), eligible=True,
+                    mechanism_semantic_sha256=mechanism_sha, eligible=True,
                     reason="PREREGISTERED_TRAINING_WITH_FULL_PREHEAT", missing_hours=0)
                 if legacy.startswith("CSM"):member["research_panel"] = True
                 if legacy.startswith("CSMF"):member["research_panel_kind"] = "funding_rate"
