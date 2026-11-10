@@ -73,7 +73,7 @@ class NativeExitGuardTests(unittest.TestCase):
                 self.config = config
 
             def process(self):
-                raise AssertionError("process is outside this synthetic test")
+                return owner.process_hook(self)
 
             def get_valid_enter_price_and_stake(self, *args, **kwargs):
                 return 2400, 24, 1
@@ -116,6 +116,55 @@ class NativeExitGuardTests(unittest.TestCase):
         writes.start(); self.addCleanup(writes.stop)
         boot.install_hooks(self.binding, self.guard)
         self.trade = self.fresh_trade()
+
+    def test_successful_process_publishes_actual_cached_candle_not_heartbeat_time(self):
+        self.process_hook = lambda bot: "original_result"
+        frame = NS(empty=False, iloc=[dict(date=NOW, enter_long=0, enter_short=1)])
+        self.bot.dataprovider.get_analyzed_dataframe = lambda *_: (frame, None)
+        boot.atomic.side_effect = None
+        with patch.object(boot, "process_start_ticks", return_value=123):
+            self.assertEqual(self.bot.process(), "original_result")
+        path, heartbeat = boot.atomic.call_args.args
+        self.assertEqual(path, "/state/guardian_heartbeat.json")
+        cursor = heartbeat["analysis_cursor"]
+        self.assertEqual((cursor["state"], cursor["timeframe"]), ("CACHED_AFTER_PROCESS", "1m"))
+        self.assertEqual(cursor["pairs"][PAIR], dict(state="OBSERVED",
+            candle_open_at="2026-10-24T00:00:00Z", cache_updated_at=None, enter_long=0, enter_short=1))
+        self.assertTrue(heartbeat["new_entries_allowed"])
+        self.assertEqual(self.exchange.calls, [])
+
+    def test_outer_cursor_fault_does_not_fail_successful_original_process(self):
+        self.process_hook = lambda bot: "original_result"
+        boot.atomic.side_effect = None
+        with patch.object(boot, "analysis_cursor", side_effect=RuntimeError("telemetry")), \
+                patch.object(boot, "process_start_ticks", return_value=123):
+            self.assertEqual(self.bot.process(), "original_result")
+        heartbeat = boot.atomic.call_args.args[1]
+        self.assertEqual(heartbeat["analysis_cursor"]["state"], "CURSOR_UNAVAILABLE")
+        self.assertTrue(heartbeat["new_entries_allowed"])
+        self.assertEqual(self.exchange.calls, [])
+
+    def test_missing_or_failed_analysis_is_unknown_without_affecting_process(self):
+        self.process_hook = lambda bot: "original_result"
+        for frame, expected in ((None, "EMPTY"),
+                               (NS(empty=False, iloc=[dict(date="bad")]), "UNKNOWN")):
+            with self.subTest(expected=expected), patch.object(boot, "process_start_ticks", return_value=123):
+                self.bot.dataprovider.get_analyzed_dataframe = lambda *_: (frame, None)
+                boot.atomic.side_effect = None
+                self.assertEqual(self.bot.process(), "original_result")
+                cursor = boot.atomic.call_args.args[1]["analysis_cursor"]
+                self.assertEqual(cursor["pairs"][PAIR]["state"], expected)
+                self.assertEqual(self.exchange.calls, [])
+
+    def test_failed_process_does_not_relabel_cached_analysis_as_current(self):
+        def fail(bot): raise RuntimeError("original_process_failed")
+        self.process_hook = fail
+        boot.atomic.side_effect = None
+        with patch.object(boot, "process_start_ticks", return_value=123):
+            with self.assertRaisesRegex(RuntimeError, "original_process_failed"):
+                self.bot.process()
+        self.assertEqual(boot.atomic.call_args.args[1]["analysis_cursor"], {"state": "PROCESS_FAILED"})
+        self.assertEqual(self.exchange.calls, [])
 
     def fresh_trade(self):
         def order(side, filled, status):
