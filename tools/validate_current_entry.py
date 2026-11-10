@@ -6,7 +6,7 @@ import json,re,stat
 from pathlib import Path,PurePosixPath
 from urllib.parse import urlsplit,unquote
 CURRENT_ID='1qsrLm6tpgKmN-vxbxAIKIu2fqib5U1bl'
-CAPS={'SOP.md':12000,'AGENTS.md':2048,'CLAUDE.md':2048,'README.md':4096,
+CAPS={'SOP.md': 10000,'AGENTS.md':2048,'CLAUDE.md':2048,'README.md':4096,
  'ROLES_SCOREBOARD.md':5000,'PIPELINE.md':3000,'docs/CURRENT_STATE.md':1024,'docs/ENGINEERING_CORE.md':2048}
 def source_file(root,name,bound=65536):
     root=Path(root).resolve();rel=PurePosixPath(name)

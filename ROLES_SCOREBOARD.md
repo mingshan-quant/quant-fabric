@@ -10,7 +10,7 @@
 |Hub|执行中枢；验签收件、行情、额度时效并发闸门、执行、风控对账及反馈，不派研重算|
 |Hermes|唯一巡查；消费机器源，报警、日报及适用独验，不决定买卖|
 |云端切片|依S27交Main派定独占候选；不当Main、不直写共享入口|
-|dot|dot 只负责三方活性守望：每小时读取 #228 和「Main施工队列」，核对 Main 90 分钟、Claude 4 小时回报时限，队列是否非空及 2 小时内更新，以及待 Owner 亲手事项；每小时留一行记录，仅异常通知 Owner。不派工、不转述指令、不改队列、不碰 Hub，不把自报当验收。本职责正文以后仅由 dot 修改。|
+|dot|dot新职责：每小时检查，正常静默；08:00总览，周日附Main清点数字。Main超3.5小时、现场/云审各超4小时先核执行记录，有实际进展不报。同一异常不重复；新本人事项照报。Main与现场均逾期：原因待核，Mini供电、网络或平台故障都有可能。|
 |GPT归并与审议|归并规则、原证与需求，交Main；不增加生产工位|
 
 管理键映射既有职责：`intake_feedback`归Owner/程序；`engineering_claim`、`release_regression`、`evidence_followup`、`knowledge_adoption`归Main；`gpt_claude_review`依两Claude职责；`next_improvement`归反馈再决策，不另造流水线。
