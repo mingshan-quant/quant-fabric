@@ -1,7 +1,7 @@
 """Import-safe one-shot Mini backups; no scheduler, signer or VM lifecycle."""
 from pathlib import Path, PurePosixPath
 import argparse, contextlib, fcntl, gzip, hashlib, inspect, io, json, os
-import plistlib, re, stat, subprocess, sys, tarfile, time, uuid, zlib
+import plistlib, re, sqlite3, stat, subprocess, sys, tarfile, tempfile, time, uuid, zlib
 
 # Measured 2026-11-09: 5.334GB / 259,947 files. Keep bounded capture and
 # restore under the same limits, with room for growth; never drop trial data.
@@ -629,14 +629,190 @@ def notify_failure(directory,gh,runner=None):
   except Exception:v["alarm_error"]="DELIVERY_UNCONFIRMED"
   cas(path,wire(v),sha(read_file(path,65536)))
 
+HUB_SCHEMA = "qf.hub-state-backup.v1"
+HUB_MANIFEST = "_QF_HUB_MANIFEST.json"
+
+def hub_sql_summary(path,deadline):
+ """Read restored/snapshotted DBs only; never return row values or credentials."""
+ # Completed, private backup files have no live writer or required WAL sidecar.
+ # immutable is deliberately never used on any source/production database.
+ with contextlib.closing(sqlite3.connect(physical(path).as_uri()+"?mode=ro&immutable=1",uri=True,timeout=3))as c:
+  c.execute("PRAGMA query_only=ON");c.execute("PRAGMA trusted_schema=OFF")
+  c.set_progress_handler(lambda:int(time.monotonic()>deadline),10000)
+  need(c.execute("PRAGMA integrity_check").fetchall()==[("ok",)],"HUB_SQLITE_INTEGRITY")
+  names=[r[0]for r in c.execute("SELECT name FROM sqlite_schema WHERE type='table'")]
+  return {n:c.execute('SELECT count(*) FROM "'+n.replace('"','""')+'"').fetchone()[0]for n in names}
+
+def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json'),observe=None):
+ """One current-state replica, SQLite backup API includes committed WAL pages.
+
+ Each DB is transactionally consistent. These are not one global instant or a
+ complete host image; restored exchange state still requires S26 reconciliation.
+ """
+ if observe is None:
+  def observe():return decode(subprocess.check_output(['/usr/local/sbin/qf-live','status'],timeout=25))
+ before=observe();run=before.get('run_id');deadline=time.monotonic()+480
+ sources={'intake.sqlite3':root/'14_ledgers/research_intake_v1/intake.sqlite3',
+  'live_consumer.sqlite3':root/'14_ledgers/research_live_consumer_v1/consumer.sqlite3',
+  'test_consumer.sqlite3':root/'14_ledgers/research_consumer_v1/consumer.sqlite3',
+  'hermes.sqlite3':root/'09_configs/hermes/state.db'}
+ if run is not None:
+  with contextlib.closing(sqlite3.connect(physical(sources['live_consumer.sqlite3']).as_uri()+'?mode=ro',uri=True))as c:
+   c.execute('PRAGMA query_only=ON');row=c.execute('SELECT record FROM runs WHERE run_id=?',(run,)).fetchone()
+  need(row is not None,'HUB_RUN_MISSING');record=decode(row[0]);digest=record.get('package_sha256')
+  need(record.get('run_id')==run and record.get('mode')=='LIVE'and hexval(digest),'HUB_RUN_BINDING')
+  sources['live_trades.sqlite3']=root/'14_ledgers/research_live_consumer_v1'/digest/'state/trades.live.sqlite'
+ original=read_file(ledger,LIMITS['manifest']);ledger_value=decode(original)
+ need(type(ledger_value.get('revision'))is int,'HUB_LEDGER_REVISION')
+ manifest=dict(schema=HUB_SCHEMA,source_at_epoch=time.time(),run_id=run,engine=before.get('engine'),
+  ledger_revision=ledger_value['revision'],scope='CURRENT_DATABASES_NOT_FULL_HOST_OR_HISTORICAL_FILES',files={})
+ space=os.statvfs(root/'08_backups')
+ need(space.f_bavail*space.f_frsize>=sum(p.stat().st_size for p in sources.values())+len(original),'HUB_SOURCE_SPACE_LOW')
+ # Only project-local temporary snapshots; active databases, WAL/SHM and all
+ # current backups remain untouched. No credentials/config files are selected.
+ with tempfile.TemporaryDirectory(prefix='.qf-state-',dir=physical(root/'08_backups'))as tmp:
+  tmp=Path(tmp);total=0
+  for name,source in sources.items():
+   source=physical(source);target=tmp/name
+   with contextlib.closing(sqlite3.connect(source.as_uri()+'?mode=ro',uri=True,timeout=3))as src,contextlib.closing(sqlite3.connect(target))as dst:
+    src.execute('PRAGMA query_only=ON');src.execute('BEGIN');src.execute('SELECT count(*) FROM sqlite_schema').fetchone()
+    src.backup(dst,pages=1024,progress=lambda *_:need(time.monotonic()<=deadline,'HUB_CAPTURE_TIMEOUT'),sleep=.05)
+   os.chmod(target,0o600);total+=target.stat().st_size;need(total<=LIMITS['data'],'HUB_DATA_BOUND')
+   tables=hub_sql_summary(target,deadline);h=hashlib.sha256()
+   with target.open('rb')as f:
+    for b in iter(lambda:f.read(1048576),b''):h.update(b)
+   manifest['files'][name]=dict(bytes=target.stat().st_size,sha256=h.hexdigest(),source=str(source),tables=tables)
+  exclusive(tmp/'OPERATING_LEDGER.json',original)
+  manifest['files']['OPERATING_LEDGER.json']=dict(bytes=len(original),sha256=sha(original),source=str(ledger))
+  need(read_file(ledger,LIMITS['manifest'])==original and observe().get('run_id')==run,'HUB_SELECTION_CHANGED')
+  # Fast compression bounds CPU cost for the measured 1.47GB Hermes DB.
+  with gzip.GzipFile(fileobj=BoundedWriter(out,LIMITS['archive']),mode='wb',compresslevel=1)as zipped,tarfile.open(fileobj=zipped,mode='w|')as archive:
+   for name in manifest['files']:archive.add(tmp/name,arcname=name,recursive=False)
+   raw=wire(manifest);info=tarfile.TarInfo(HUB_MANIFEST);info.size=len(raw);info.mode=0o600;archive.addfile(info,io.BytesIO(raw))
+
+def hub_restore(raw,directory):
+ """Cold readback in a private temporary directory; never restore production."""
+ deadline=time.monotonic()+900;seen={};total=0;manifest=None
+ allowed={'intake.sqlite3','live_consumer.sqlite3','test_consumer.sqlite3','hermes.sqlite3','live_trades.sqlite3','OPERATING_LEDGER.json'}
+ with tempfile.TemporaryDirectory(prefix='.hub-readback-',dir=directory)as tmp:
+  tmp=Path(tmp)
+  with tarfile.open(fileobj=io.BytesIO(raw)if isinstance(raw,bytes)else raw,mode='r|gz')as archive:
+   for member in archive:
+    need(member.isfile()and not member.issym()and not member.islnk()and member.name not in seen,'HUB_ARCHIVE_MEMBER')
+    need(member.name in allowed|{HUB_MANIFEST}and 0<=member.size<=LIMITS['data'],'HUB_ARCHIVE_SCOPE')
+    total+=member.size;need(total<=LIMITS['data']+LIMITS['manifest'],'HUB_DATA_BOUND')
+    h=hashlib.sha256();count=0;target=tmp/member.name
+    with target.open('xb')as f:
+     os.fchmod(f.fileno(),0o600)
+     source=archive.extractfile(member)
+     while True:
+      b=source.read(1048576)
+      if not b:break
+      count+=len(b);need(count<=member.size,'HUB_ARCHIVE_SIZE');h.update(b);f.write(b)
+     f.flush();os.fsync(f.fileno())
+    need(count==member.size,'HUB_ARCHIVE_SIZE');seen[member.name]=dict(bytes=count,sha256=h.hexdigest())
+  need(HUB_MANIFEST in seen,'HUB_MANIFEST_MISSING');manifest=decode(read_file(tmp/HUB_MANIFEST,LIMITS['manifest']))
+  need(manifest.get('schema')==HUB_SCHEMA and type(manifest.get('files'))is dict,'HUB_MANIFEST')
+  required=allowed-{'live_trades.sqlite3'}
+  if manifest.get('run_id')is not None:required.add('live_trades.sqlite3')
+  need(set(manifest['files'])==required,'HUB_REQUIRED_DATABASES')
+  need(set(manifest['files'])==set(seen)-{HUB_MANIFEST}and set(seen)-{HUB_MANIFEST}<=allowed,'HUB_ARCHIVE_FILES')
+  for name,pin in manifest['files'].items():
+   need(seen[name]=={k:pin[k]for k in ('bytes','sha256')},'HUB_FILE_CHANGED')
+   if name.endswith('.sqlite3'):need(hub_sql_summary(tmp/name,deadline)==pin['tables'],'HUB_TABLE_COUNTS_CHANGED')
+  ledger=decode(read_file(tmp/'OPERATING_LEDGER.json',LIMITS['manifest']))
+  need(ledger['revision']==manifest['ledger_revision'],'HUB_LEDGER_CHANGED')
+  if manifest.get('run_id')is not None:
+   with contextlib.closing(sqlite3.connect((tmp/'live_consumer.sqlite3').as_uri()+'?mode=ro&immutable=1',uri=True))as c:
+    c.execute('PRAGMA query_only=ON');row=c.execute('SELECT record FROM runs WHERE run_id=?',(manifest['run_id'],)).fetchone()
+   need(row is not None,'HUB_RUN_MISSING');record=decode(row[0]);digest=record.get('package_sha256')
+   need(record.get('mode')=='LIVE'and record.get('run_id')==manifest['run_id']and hexval(digest),'HUB_RUN_BINDING')
+   source=Path(manifest['files']['live_trades.sqlite3']['source'])
+   need(source.parts[-3:]==(digest,'state','trades.live.sqlite'),'HUB_TRADES_BINDING')
+ return dict(state='RESTORE_VERIFIED',schema=HUB_SCHEMA,source_at_epoch=manifest['source_at_epoch'],
+  run_id=manifest.get('run_id'),ledger_revision=manifest['ledger_revision'],files=manifest['files'],
+  scope=manifest['scope'],global_atomic_snapshot=False,exchange_reconciliation_still_required=True)
+
+def hub_helper_source():
+ imports='from pathlib import Path\nimport contextlib,sqlite3,tempfile,subprocess,tarfile,gzip,io,hashlib,json,os,re,stat,time,sys,traceback\n'
+ constants='LIMITS='+repr(LIMITS)+'\nHUB_SCHEMA='+repr(HUB_SCHEMA)+'\nHUB_MANIFEST='+repr(HUB_MANIFEST)+'\n'
+ functions='\n\n'.join(inspect.getsource(f)for f in (Refusal,need,sha,wire,decode,hexval,ident,physical,read_file,fsync_dir,exclusive,BoundedWriter,hub_sql_summary,hub_capture))
+ return imports+constants+functions+'\ntry:hub_capture(sys.stdout.buffer)\nexcept Exception as e:\n print(json.dumps(dict(code=getattr(e,"code","HUB_CAPTURE_FAILED"),error_class=type(e).__name__,sqlite_error=getattr(e,"sqlite_errorname",None),frames=[dict(file=f.filename,line=f.lineno,function=f.name)for f in traceback.extract_tb(e.__traceback__)])),file=sys.stderr);raise SystemExit(2)\n'
+
+def hub_archive_pin(path):
+ """Hash a private archive in bounded memory, including the prior generation."""
+ path=physical(path);fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+ with os.fdopen(fd,'rb')as f:
+  before=os.fstat(f.fileno());h=hashlib.sha256();size=0
+  need(stat.S_ISREG(before.st_mode)and before.st_nlink==1 and before.st_uid==os.getuid()
+   and stat.S_IMODE(before.st_mode)==0o600 and before.st_size<=LIMITS['archive'],'HUB_ARCHIVE_FILE')
+  for b in iter(lambda:f.read(1048576),b''):
+   size+=len(b);need(size<=LIMITS['archive'],'COMPRESSED_BOUND');h.update(b)
+  need(size==before.st_size and ident(before)==ident(os.fstat(f.fileno()))==ident(path.lstat()),'HUB_ARCHIVE_CHANGED')
+ return h.hexdigest()
+
+def hub_once(directory,ssh_config,runner=None):
+ """Attach to the existing backup schedule; one rolling verified Hub replica."""
+ directory=private_dir(Path(directory)/'hub');physical(ssh_config)
+ with backup_lock(directory):
+  check_space(directory)
+  index=directory/'LATEST_VERIFIED.json';state=directory/'RUN_STATE.json'
+  old_raw=read_file(index,524288)if index.exists()else None;old=decode(old_raw)if old_raw else None
+  if old:
+   need(re.fullmatch('[0-9a-f]{32}\\.tar\\.gz',old.get('archive',''))is not None
+    and old.get('receipt')==old['archive'][:-7]+'.verified.json'and hexval(old.get('sha256')),'HUB_PREVIOUS_SCOPE')
+   previous=decode(read_file(directory/old['receipt'],LIMITS['manifest']))
+   need(previous.get('state')=='RESTORE_VERIFIED'and previous.get('archive_sha256')==old['sha256']
+    and hub_archive_pin(directory/old['archive'])==old['sha256'],'HUB_PREVIOUS_CHANGED')
+  prior=decode(read_file(state,524288))if state.exists()else{}
+  need(prior.get('state')in(None,'VERIFIED','FAILED'),'HUB_PRIOR_UNKNOWN_INSPECT_ONLY')
+  run=uuid.uuid4().hex;partial=directory/(run+'.partial');final=directory/(run+'.tar.gz')
+  def status(value):cas(state,wire(dict(state=value,run_id=run,previous_verified_retained=bool(old))),sha(read_file(state,524288))if state.exists()else None)
+  status('CAPTURING')
+  try:
+   with partial.open('xb')as out:
+    os.fchmod(out.fileno(),0o600)
+    try:
+     result=(subprocess.run if runner is None else runner)(['/usr/bin/ssh','-T','-F',str(ssh_config),'-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','LogLevel=ERROR','-o','ConnectTimeout=8','qf-hub-root','/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -B -'],input=hub_helper_source().encode(),stdout=out,stderr=subprocess.PIPE,timeout=480)
+    except subprocess.TimeoutExpired as e:
+     phase_stderr(directory,run,'capture',stderr_diagnostic(e.stderr,None,True,type(e).__name__))
+     raise Refusal('HUB_CAPTURE_TIMEOUT')from e
+    out.flush();os.fsync(out.fileno())
+   phase_stderr(directory,run,'capture',stderr_diagnostic(result.stderr,result.returncode))
+   need(result.returncode==0,'HUB_CAPTURE_FAILED');archive_sha=hub_archive_pin(partial)
+   with partial.open('rb')as raw:proof=hub_restore(raw,directory)
+   need(hub_archive_pin(partial)==archive_sha,'HUB_ARCHIVE_CHANGED')
+   receipt=dict(proof,archive_sha256=archive_sha,backup_run_id=run);rn=run+'.verified.json';exclusive(directory/rn,wire(receipt))
+   status('PROMOTING');os.rename(partial,final);fsync_dir(directory)
+   row=dict(archive=final.name,receipt=rn,sha256=archive_sha,source_at_epoch=proof['source_at_epoch'])
+   cas(index,wire(row),sha(old_raw)if old_raw else None);status('VERIFIED')
+   if old:
+    for key in ('archive','receipt'):
+     name=old[key];need(Path(name).name==name,'HUB_RETENTION_SCOPE');(directory/name).unlink();fsync_dir(directory)
+   return dict(state='VERIFIED',**row,restore=proof)
+  except Exception:
+   # A publish may already have replaced the pointer; keep both generations
+   # and require inspection, exactly as the existing Mini publication path.
+   if decode(read_file(state,524288)).get('state')not in('PROMOTING','VERIFIED'):
+    if partial.exists():partial.unlink();fsync_dir(directory)
+    status('FAILED')
+   raise
+
 def main(argv=None):
  parser=argparse.ArgumentParser(description=__doc__);a=parser.add_mutually_exclusive_group(required=True)
  a.add_argument("--inspect",action="store_true");a.add_argument("--once",action="store_true")
  parser.add_argument("--agent-plist",required=True,type=Path);parser.add_argument("--backup-dir",required=True,type=Path)
- parser.add_argument("--seed-receipt",type=Path);parser.add_argument("--alert-gh",type=Path);args=parser.parse_args(argv)
+ parser.add_argument("--seed-receipt",type=Path);parser.add_argument("--alert-gh",type=Path)
+ parser.add_argument("--hub-ssh-config",type=Path);args=parser.parse_args(argv)
  try:
   if args.once:notify_failure(args.backup_dir,args.alert_gh)
   v=inspect_backup(args.agent_plist,args.backup_dir)if args.inspect else once(args.agent_plist,args.backup_dir,seed_receipt=args.seed_receipt)
+  if args.hub_ssh_config and args.once and v['state']=='VERIFIED':
+   v['hub']=hub_once(args.backup_dir,args.hub_ssh_config)
+  if args.hub_ssh_config and args.inspect:
+   hub=args.backup_dir/'hub';v['hub']={}
+   for name in ('LATEST_VERIFIED.json','RUN_STATE.json'):
+    if(hub/name).exists():v['hub'][name]=decode(read_file(hub/name,524288))
   if args.once and v["state"]not in("VERIFIED","WAIT_BUSY","WAIT_DEPENDENCY"):
    record_failure(args.backup_dir,v.get("reason",v["state"]))
    notify_failure(args.backup_dir,args.alert_gh)
