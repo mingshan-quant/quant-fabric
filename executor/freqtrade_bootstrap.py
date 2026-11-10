@@ -383,6 +383,27 @@ def verify_parameter_values(strategy, values):
         if not valid:raise RuntimeError('loaded_strategy_special_parameter_mismatch')
 
 
+def analysis_cursor(bot, pairs):
+    """Read the cached analysis after process(); never decide or submit orders."""
+    cursors = {}
+    for pair in pairs:
+        try:
+            frame, _ = bot.dataprovider.get_analyzed_dataframe(pair, bot.strategy.timeframe)
+            if frame is None or frame.empty:
+                cursors[pair] = {"state": "EMPTY"}
+                continue
+            row = frame.iloc[-1]
+            date = row["date"]
+            if not isinstance(date, datetime) or date.tzinfo is None:
+                raise ValueError("analysis_candle_date_unknown")
+            cursors[pair] = {"state": "OBSERVED",
+                "candle_open_at": date.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+                **{k: int(row[k] == 1) if k in row else None for k in ("enter_long", "enter_short")}}
+        except Exception as exc:
+            cursors[pair] = {"state": "UNKNOWN", "error": type(exc).__name__}
+    return {"state": "AFTER_PROCESS", "timeframe": bot.strategy.timeframe, "pairs": cursors}
+
+
 def install_hooks(binding, guard, daily=None, ordinary=None):
     """Fixed official engine hooks, not strategy self-attestation."""
     botref=[None]
@@ -496,8 +517,10 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
                 allowed,reason=False,'account_precreate_recovery_unavailable'
         # PAUSED continues order management/exits in official 2026.9 process().
         bot.state = State.RUNNING if allowed and daily is None else State.PAUSED
+        cursor = {"state": "PROCESS_FAILED"}
         try:
             result = original_process(bot)
+            cursor = analysis_cursor(bot, binding["pairs"])
             if daily is not None:
                 try:
                     value = daily.step()
@@ -513,7 +536,8 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         finally:
             atomic("/state/guardian_heartbeat.json", {"at": stamp(), "run_id": binding["run_id"],
                    "process_start_ticks": process_start_ticks(),
-                   "new_entries_allowed": allowed, "reason": reason, "pid": os.getpid()})
+                   "new_entries_allowed": allowed, "reason": reason, "pid": os.getpid(),
+                   "analysis_cursor": cursor})
 
     def enter(bot, pair, stake_amount, price=None, **kw):
         frame, _ = bot.dataprovider.get_analyzed_dataframe(pair, bot.strategy.timeframe)
