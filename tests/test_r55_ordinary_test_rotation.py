@@ -79,6 +79,46 @@ class OrdinaryRotation(unittest.TestCase):
             self.assertEqual(c.execute('SELECT count(*) FROM runs').fetchone()[0],1)
             self.assertEqual(c.execute('SELECT * FROM held').fetchall(),[('pending','UNKNOWN')])
 
+    def arm_live(self):
+        self.record.update(mode='LIVE',run_id='live-'+'d'*32)
+        self.record['account_gate_scope'].update(environment='LIVE',live_enabled=True)
+        with self.c.connect()as c:c.execute('UPDATE runs SET run_id=?,record=?',(self.record['run_id'],canonical(self.record)))
+
+    def test_cold_live_restores_original_policy_after_reservation_before_same_run_start(self):
+        self.arm_live();self.n._firewall=Mock(side_effect=ContractError('native_firewall_read_failed'));order=[]
+        def restored(supervisor,work):
+            with self.c.connect()as c:self.assertEqual(c.execute('SELECT status FROM runs').fetchone()[0],'STARTING')
+            self.assertTrue((self.control/'native_current_start_attempt.json').exists())
+            self.assertEqual(work.parent,self.control/'native_boot_recovery');self.assertTrue(work.name.startswith('live-firewall-'))
+            order.append('original_policy')
+        self.n._command.side_effect=lambda argv:(order.append('same_run_start')or NS(returncode=0))
+        with patch.object(R,'_quiet'),patch.object(R,'restore_firewall',side_effect=restored):
+            self.n._start_current_test(self.record,self.plan,{})
+        self.assertEqual(order,['original_policy','same_run_start'])
+        with self.c.connect()as c:
+            self.assertEqual(c.execute('SELECT * FROM held').fetchall(),[('pending','UNKNOWN')])
+            self.assertEqual(c.execute('SELECT * FROM account').fetchall(),[('existing-account','499.61','500.02',1)])
+
+    def test_live_existing_policy_needs_no_restore_and_active_child_needs_no_start(self):
+        self.arm_live();self.n._firewall=Mock()
+        with patch.object(R,'_quiet'),patch.object(R,'restore_firewall')as restore:
+            self.n._start_current_test(self.record,self.plan,{})
+        restore.assert_not_called();self.assertFalse((self.control/'native_boot_recovery').exists())
+        original=(self.control/'native_current_start_attempt.json').read_bytes();self.n._inspect.return_value={'ActiveState':'active'}
+        self.n._command.reset_mock();self.n._firewall.reset_mock()
+        with patch.object(N,'_read',side_effect=lambda p:Path(p).read_bytes()),patch.object(R,'restore_firewall')as restore:
+            self.n._start_current_test(self.record,self.plan,{})
+        restore.assert_not_called();self.n._firewall.assert_not_called();self.n._command.assert_not_called()
+        self.assertEqual((self.control/'native_current_start_attempt.json').read_bytes(),original)
+
+    def test_live_policy_failure_never_launches_and_unknown_boot_attempt_is_not_repeated(self):
+        self.arm_live();self.n._firewall=Mock(side_effect=ContractError('native_firewall_chain_shape'))
+        with patch.object(R,'_quiet'),patch.object(R,'restore_firewall',side_effect=ContractError('native_firewall_chain_shape'))as restore:
+            with self.assertRaisesRegex(ContractError,'chain_shape'):self.n._start_current_test(self.record,self.plan,{})
+            with self.assertRaisesRegex(ContractError,'recovery_unknown_inspect'):self.n._start_current_test(self.record,self.plan,{})
+        restore.assert_called_once();self.n._command.assert_not_called()
+        with self.c.connect()as c:self.assertEqual(c.execute('SELECT count(*) FROM runs').fetchone()[0],1)
+
     def test_unassigned_executed_history_is_not_silently_ignored(self):
         self.other('STOPPED',scoped=False)
         with self.c.connect() as c,self.assertRaisesRegex(ContractError,'unassigned_executed_run'):

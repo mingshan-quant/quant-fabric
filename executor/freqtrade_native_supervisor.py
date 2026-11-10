@@ -1,4 +1,4 @@
-"""Private single-bot systemd/bwrap actuator; NO LIVE.
+"""Private single-bot systemd/bwrap actuator for TEST and Owner-armed LIVE.
 
 Default actuation does not mutate firewall rules. An optional protected same-run
 boot policy delegates only original UID-policy restoration to native_recovery_v1.
@@ -633,6 +633,20 @@ class NativeSupervisor:
                     changed = c.execute("UPDATE runs SET status='STARTING' WHERE digest=? AND status IN "+statuses,
                                         (record['package_sha256'],)).rowcount
                     _need(changed == 1, 'native_current_start_reservation_CAS')
+                if record['mode']=='LIVE':
+                    try:self._firewall()
+                    except ContractError:
+                        # Reuse original UID policy reconstruction after a quiet
+                        # boot. Never flush changed rules or start a second writer.
+                        from executor.native_recovery_v1 import restore_firewall, UUID
+                        boot=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+                        _need(UUID.fullmatch(boot),'native_live_firewall_boot_identity')
+                        history=base/'control/native_boot_recovery'
+                        history.mkdir(mode=0o700,exist_ok=True);_physical(history,directory=True)
+                        work=history/('live-firewall-'+boot)
+                        _need(not os.path.lexists(work),'native_live_firewall_recovery_unknown_inspect')
+                        work.mkdir(mode=0o700)
+                        restore_firewall(self,work)
                 started = self._command(plan['argv'])
                 _need(started.returncode == 0, 'native_current_start_unknown_inspect_only')
             elif record['mode']=='LIVE' and row.get('ActiveState')!='active':
