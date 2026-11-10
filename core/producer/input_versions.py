@@ -487,6 +487,19 @@ def make_plan(root, at=None, attempt=1):
             "download_timerange": (start-timedelta(days=2)).strftime("%Y%m%d") + "-" + end.strftime("%Y%m%d")}
 
 
+def native_funding_events(name, plan):
+    # Binance settlement intervals vary by contract and can change over time.
+    # Native snapshots verify these events against paginated fundingRate originals.
+    return "funding_rate" in name and native_plan(plan)
+
+
+def timestamp_coverage(stamps, name, plan, left, right):
+    if native_funding_events(name, plan):
+        return bool(stamps) and stamps == sorted(set(stamps))
+    step = 8*3600000 if "funding_rate" in name else 3600000
+    return stamps == list(range(left, right, step))
+
+
 def _validate_data(path, name, plan, warmup=None):
     if name not in input_names(plan) or path.is_symlink() or not 0 < path.stat().st_size <= FILE_LIMIT:
         raise ValueError("input_file_bound")
@@ -497,7 +510,8 @@ def _validate_data(path, name, plan, warmup=None):
     start, end = map(day, plan["identity"]["timerange"].split("-"))
     days = preheat_days(plan) if warmup is None else warmup
     left, right = int((start-timedelta(days=days)).timestamp()*1000), int(end.timestamp()*1000)
-    step = 8*3600000 if "funding_rate" in name else 3600000
+    events = native_funding_events(name, plan)
+    step = 3600000 if events else 8*3600000 if "funding_rate" in name else 3600000
     timestamps = []
     for row in rows:
         widths = (2, 6) if "funding_rate" in name else (6,)
@@ -508,10 +522,13 @@ def _validate_data(path, name, plan, warmup=None):
         if stamp % step or stamp < left or stamp >= right:
             raise ValueError("input_unclosed_or_outside_declared_range")
         timestamps.append(stamp)
-    if timestamps != list(range(left, right, step)):
+    if not timestamp_coverage(timestamps, name, plan, left, right):
         raise ValueError("input_missing_duplicate_or_unordered_candle")
     if len({len(row) for row in rows}) != 1:
         raise ValueError("input_candle_schema")
+    if events:
+        gaps = {b-a for a,b in zip(timestamps, timestamps[1:])}
+        step = gaps.pop() if len(gaps) == 1 else None
     return {"bytes": len(raw), "sha256": S.digest(raw), "rows": len(rows), "row_width": len(rows[0]),
             "first_utc_ms": timestamps[0], "last_utc_ms": timestamps[-1], "step_ms": step}
 
@@ -594,6 +611,20 @@ def publish(root, plan, receipt):
             raise ValueError("download_source_changed")
     files = {name: validate_data(stage / "futures" / name, name, plan) for name in input_names(plan)}
     identity = dict(plan["identity"], files=files)
+    variable = [name for name,pin in files.items()
+                if native and "funding_rate" in name and pin['step_ms'] != 8*3600000]
+    if variable:
+        sources = receipt.get('funding_completion', {})
+        for name in variable:
+            source = sources.get(name, {})
+            rows = json.loads((stage/'futures'/name).read_bytes())
+            raw = S.canonical([[row[0],row[1]] for row in rows])+b'\n'
+            if (source.get('verified_original_events') is not True
+                    or source.get('rows') != len(rows) or source.get('sha256') != S.digest(raw)
+                    or not source.get('pages')
+                    or any(S.file_hash(safe(stage,p['path'])) != p['sha256'] for p in source['pages'])):
+                raise ValueError('input_funding_source_mismatch')
+        identity['funding_event_sources'] = {name:sources[name] for name in variable}
     if preheat:
         identity["unchanged_overlap"] = _preheat_overlap(root, plan, stage)
     snapshot = receipt.get("closed_snapshot")
@@ -699,7 +730,8 @@ def seed_stage(root, plan):
                 if managed_bytes(root)+len(raw) > DOWNLOAD_LIMIT:raise ValueError('download_new_data_limit')
                 S.exclusive(stage_path(root,plan)/'futures'/name,raw)
                 files[name]={'path':str(path.relative_to(root)),'bytes':len(raw),'sha256':S.digest(raw)}
-            if files:return {'state':'REUSED_FAILED_NATIVE_PUBLIC_DOWNLOAD','phases':['append'],
+            if files:return {'state':'REUSED_FAILED_NATIVE_PUBLIC_DOWNLOAD',
+                             'phases':[] if set(files)==set(input_names(plan)) else ['append'],
                              'receipt_sha256':S.file_hash(receipt_path),'files':files}
         # The native branch has an explicit fixed download, not the old
         # Windows source/seed contract. No missing candle is fabricated.
@@ -760,7 +792,7 @@ def public_download_argv(python, config, stage, userdir, pairs, timeframe, timer
             "--data-format-ohlcv", "json", "--no-parallel-download"]
 
 
-def complete_public_funding(root, plan, *, deadline, read=None):
+def complete_public_funding(root, plan, *, deadline, read=None, verify_existing=False):
     """Fill missing public files, never missing events, via the same official API.
 
     FT can exit zero after a per-pair HTTP error. Page by the last real event,
@@ -775,7 +807,7 @@ def complete_public_funding(root, plan, *, deadline, read=None):
     left,right=(int(day(v).timestamp()*1000) for v in plan['download_timerange'].split('-'))
     for name in input_names(plan):
         path=stage/'futures'/name
-        if not name.endswith('-funding_rate.json') or path.exists():continue
+        if not name.endswith('-funding_rate.json') or path.exists() and not verify_existing:continue
         symbol=name.removesuffix('_USDT_USDT-1h-funding_rate.json')+'USDT'
         cursor=left;rows=[];pages=[]
         while cursor<right:
@@ -805,9 +837,15 @@ def complete_public_funding(root, plan, *, deadline, read=None):
             if cursor<right:time.sleep(1)
         body=S.canonical(rows)+b'\n'
         if managed_bytes(root)+len(body)>DOWNLOAD_LIMIT:raise ValueError('download_new_data_limit')
-        S.exclusive(path,body)
+        existing = path.exists()
+        if existing:
+            original = json.loads(path.read_bytes())
+            projected = [[row[0],row[1]] for row in original if left <= row[0] < right]
+            if projected != rows:raise ValueError('input_funding_source_mismatch')
+        else:S.exclusive(path,body)
         records[name]={'pages':pages,'normalization':'FT2026.10_HOURLY_FLOOR_NO_EVENT_FILL',
-                       'rows':len(rows),'bytes':len(body),'sha256':S.digest(body)}
+                       'rows':len(rows),'bytes':len(body),'sha256':S.digest(body),
+                       'matched_existing':existing,'verified_original_events':True}
     return records
 
 
@@ -844,7 +882,7 @@ def freeze_closed_snapshot(root, plan):
         rows = json.loads(raw, parse_constant=lambda _: (_ for _ in ()).throw(ValueError("input_nonfinite")))
         if type(rows) is not list or not rows or len(rows)>500_000:
             raise ValueError("input_rows")
-        step = 8*3600000 if "funding_rate" in name else 3600000
+        step = 3600000 if native_funding_events(name,plan) else 8*3600000 if "funding_rate" in name else 3600000
         previous = None
         for row in rows:
             if (type(row) is not list or len(row) not in ((2,6) if "funding_rate" in name else (6,))
@@ -857,7 +895,7 @@ def freeze_closed_snapshot(root, plan):
         if len({len(row) for row in rows}) != 1:
             raise ValueError("input_candle_schema")
         selected = [row for row in rows if left <= row[0] < right]
-        if [row[0] for row in selected] != list(range(left,right,step)):
+        if not timestamp_coverage([row[0] for row in selected],name,plan,left,right):
             raise ValueError("input_missing_duplicate_or_unordered_candle")
         chosen[name] = S.canonical(selected)+b"\n"
         additional += 0 if original.exists() and current.exists() else len(chosen[name])
@@ -945,7 +983,7 @@ def child(root, plan, python):
             seed = seed_stage(root, plan)
             receipt.update(seed=seed, phases=[])
             if native_plan(plan) and seed.get('state')=='REUSED_FAILED_NATIVE_PUBLIC_DOWNLOAD':
-                receipt['funding_completion']=complete_public_funding(root,plan,deadline=wall+600)
+                receipt['funding_completion']=complete_public_funding(root,plan,deadline=wall+600,verify_existing=True)
             S.atomic(receipt_path, receipt)
             code = 0
             for phase in seed["phases"]:
@@ -989,15 +1027,15 @@ def child(root, plan, python):
                 if code != 0 or receipt["resource_stop"]:
                     break
             if code == 0 and not receipt["resource_stop"]:
-                if native_plan(plan):
+                if native_plan(plan) and not receipt.get('funding_completion'):
                     receipt.setdefault('funding_completion',{}).update(
-                        complete_public_funding(root,plan,deadline=wall+600))
+                        complete_public_funding(root,plan,deadline=wall+600,verify_existing=True))
                 receipt["closed_snapshot"] = freeze_closed_snapshot(root,plan)
     except BaseException as exc:
         # Preserve classification, never exception text/argv/URLs or reflected output.
         allowed = {"input_seed_internal_gap","input_file_bound","input_rows","input_candle_schema",
                    "input_nonfinite","input_missing_duplicate_or_unordered_candle","download_new_data_limit",
-                   "input_funding_schema","input_funding_timeout"}
+                   "input_funding_schema","input_funding_timeout","input_funding_source_mismatch"}
         reason = (str(exc) if type(exc) is ValueError and str(exc) in allowed else
                   "download_subprocess_timeout" if isinstance(exc,subprocess.TimeoutExpired) else
                   "download_file_not_found" if isinstance(exc,FileNotFoundError) else "download_wrapper_error")
