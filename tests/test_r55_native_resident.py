@@ -88,6 +88,28 @@ class NativeFixture(unittest.TestCase):
 
 
 class NativeInput(NativeFixture):
+    def test_four_hour_funding_needs_originals_and_roundtrips_without_old_identity_drift(self):
+        plan,receipt,folder=self.stage(extra=False)
+        name='BTC_USDT_USDT-1h-funding_rate.json'
+        left,right=[int(I.day(v).timestamp()*1000)for v in plan['download_timerange'].split('-')]
+        events=[dict(symbol='BTCUSDT',fundingTime=t+4,fundingRate='0.0001')
+                for t in range(left,right,4*3600000)]
+        (folder/name).write_bytes(S.canonical([[x['fundingTime']//3600000*3600000,.0001]for x in events])+b'\n')
+        def read(url):
+            from urllib.parse import parse_qs,urlparse
+            q=parse_qs(urlparse(url).query);start=int(q['startTime'][0])
+            return S.canonical([x for x in events if x['fundingTime']>=start])
+        source=I.complete_public_funding(self.root,plan,deadline=time.monotonic()+5,
+                                        read=read,verify_existing=True)
+        receipt['closed_snapshot']=I.freeze_closed_snapshot(self.root,plan)
+        with self.assertRaisesRegex(ValueError,'funding_source_mismatch'):I.publish(self.root,plan,receipt)
+        receipt['funding_completion']=source
+        version=I.publish(self.root,plan,receipt)
+        resolved=I.resolve(self.root,{'input_version':version})
+        self.assertEqual(resolved['manifest']['identity']['files'][name]['step_ms'],4*3600000)
+        self.assertIn(name,resolved['manifest']['identity']['funding_event_sources'])
+        self.assert_originals()
+
     def test_real_download_child_precreates_private_userdata_before_cli(self):
         plan=I.make_native_plan(self.root,self.at)
         stage=I.stage_path(self.root,plan)

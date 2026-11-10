@@ -110,6 +110,33 @@ class InputTests(unittest.TestCase):
         raw.write_bytes(S.canonical(rows))
         with self.assertRaisesRegex(ValueError,'missing_duplicate'):I.freeze_closed_snapshot(self.root,plan)
 
+    def test_native_variable_funding_matches_real_events_without_eight_hour_grid(self):
+        plan=self.plan();self.stage(plan);stage=I.stage_path(self.root,plan)
+        name='BTC_USDT_USDT-1h-funding_rate.json';path=stage/'futures'/name
+        left,right=[int(I.day(v).timestamp()*1000)for v in plan['download_timerange'].split('-')]
+        # An actual cadence transition is an event sequence, not missing OHLCV.
+        middle=left+24*3600000
+        stamps=list(range(left,middle,8*3600000))+list(range(middle,right,4*3600000))
+        rows=[[t,.0001]for t in stamps];path.write_bytes(S.canonical(rows)+b'\n');before=path.read_bytes()
+        def read(url):
+            from urllib.parse import urlparse,parse_qs
+            q=parse_qs(urlparse(url).query);cursor=int(q['startTime'][0])
+            return S.canonical([dict(symbol='BTCUSDT',fundingTime=t+4,fundingRate='0.0001')
+                                for t in stamps if t+4>=cursor][:1000])
+        with patch.object(I,'input_names',return_value=(name,)):
+            result=I.complete_public_funding(self.root,plan,deadline=time.monotonic()+10,
+                                            read=read,verify_existing=True)
+        self.assertTrue(result[name]['verified_original_events'])
+        self.assertEqual(path.read_bytes(),before)
+        with patch.object(I,'native_plan',return_value=True):
+            self.assertIsNone(I.validate_data(path,name,plan)['step_ms'])
+        rows.pop(4);path.write_bytes(S.canonical(rows)+b'\n')
+        with patch.object(I,'input_names',return_value=(name,)):
+            with self.assertRaisesRegex(ValueError,'funding_source_mismatch'):
+                I.complete_public_funding(self.root,plan,deadline=time.monotonic()+10,
+                                          read=read,verify_existing=True)
+        self.assertEqual(json.loads(path.read_bytes()),rows)  # Never invent the absent event.
+
     def test_failed_native_partial_download_seed_keeps_original_receipt_and_files(self):
         plan=self.plan();self.stage(plan);stage=I.stage_path(self.root,plan)
         receipt_path=self.root/'state/input_download'/(plan['execution_id']+'.receipt.json')
