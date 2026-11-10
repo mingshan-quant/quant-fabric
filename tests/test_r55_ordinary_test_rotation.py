@@ -80,7 +80,8 @@ class OrdinaryRotation(unittest.TestCase):
             self.assertEqual(c.execute('SELECT * FROM held').fetchall(),[('pending','UNKNOWN')])
 
     def arm_live(self):
-        self.record.update(mode='LIVE',run_id='live-'+'d'*32)
+        from executor.native_prepare_profile import execution_run_id
+        self.record.update(mode='LIVE',run_id=execution_run_id(self.record['package_sha256'],'2026.10','LIVE'))
         self.record['account_gate_scope'].update(environment='LIVE',live_enabled=True)
         with self.c.connect()as c:c.execute('UPDATE runs SET run_id=?,record=?',(self.record['run_id'],canonical(self.record)))
 
