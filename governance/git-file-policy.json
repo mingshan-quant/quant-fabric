@@ -1,7 +1,7 @@
 {
   "schema": "qf.git-file-policy.v1",
-  "state": "CANDIDATE_PENDING_MAIN_SERIAL_ADOPTION",
-  "source": "R44 approved root rules and exact archived three-tree retirement",
+  "state": "ACTIVE",
+  "source": "Git SOP S11/S28/S29 and current Owner authorization",
   "consumer": "repository-budget/changed-files",
   "allowed_roots": [
     ".github",
@@ -63,7 +63,6 @@
     "SOP.md": 10000
   },
   "new_root_doc_name_pattern": "^(?:WORKER[0-9]|ROOT[0-9]|K_|M_)",
-  "semantic_source_state_consumer": "Non-author review required; CI only checks mechanical fields and bytes.",
-  "legacy_rule": "Untouched history is not certified. Existing root-doc overage may remain only without increase; new root docs above cap fail. Changed files meet current limits.",
-  "required_check_configuration": "UNKNOWN; workflow is supplied, repository required-check settings need Main verification."
+  "semantic_source_state_consumer": "Review follows ROLES; the local budget check does not prove business adoption.",
+  "legacy_rule": "Untouched history is not certified. Existing root-doc overage may remain only without increase; new root docs above cap fail. Changed files meet current limits."
 }
