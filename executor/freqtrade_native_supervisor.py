@@ -1,7 +1,7 @@
 """Private single-bot systemd/bwrap actuator for TEST and Owner-armed LIVE.
 
-Default actuation does not mutate firewall rules. An optional protected same-run
-boot policy delegates only original UID-policy restoration to native_recovery_v1.
+Quiet LIVE cold starts reuse original UID-policy restoration in native_recovery_v1.
+Protected same-run TEST boot recovery remains separate from the LIVE start path.
 
 Reuses the reviewed collect_native/risk_control and trusted bootstrap. The small
 observer below adds bounded receipt reads and verifies the actual live process.

@@ -80,10 +80,18 @@ class OrdinaryRotation(unittest.TestCase):
             self.assertEqual(c.execute('SELECT * FROM held').fetchall(),[('pending','UNKNOWN')])
 
     def arm_live(self):
-        from executor.native_prepare_profile import execution_run_id
-        self.record.update(mode='LIVE',run_id=execution_run_id(self.record['package_sha256'],'2026.10','LIVE'))
-        self.record['account_gate_scope'].update(environment='LIVE',live_enabled=True)
-        with self.c.connect()as c:c.execute('UPDATE runs SET run_id=?,record=?',(self.record['run_id'],canonical(self.record)))
+        # Use the existing real preparation boundary, including its current
+        # LIVE adapter/support/identity contract; no hand-edited TEST binding.
+        from test_live_execution import LivePreparation
+        from test_freqtrade_consumer import NOW
+        fixture=LivePreparation('test_live_prepares_separate_namespace_without_signed_package_or_history_change')
+        fixture.setUp();self.addCleanup(fixture.tearDown)
+        digest=fixture.add('2026.10');profile=fixture.make_profile()
+        cfg=json.loads(profile.read_bytes());cfg['account_id']='existing-account';profile.write_bytes(canonical(cfg))
+        self.record=fixture.c.prepare(digest,now=NOW,native_profile=profile,execution_mode='LIVE')
+        self.control=self.root/digest/'control';self.control.mkdir(parents=True)
+        with self.c.connect()as c:c.execute('UPDATE runs SET digest=?,run_id=?,record=?',
+            (digest,self.record['run_id'],canonical(self.record)))
 
     def test_cold_live_restores_original_policy_after_reservation_before_same_run_start(self):
         self.arm_live();self.n._firewall=Mock(side_effect=ContractError('native_firewall_read_failed'));order=[]
