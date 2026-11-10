@@ -9,6 +9,7 @@ from __future__ import annotations
 import ast
 from copy import deepcopy
 from datetime import datetime, timezone
+from functools import lru_cache
 import hashlib
 import json
 import re
@@ -78,12 +79,22 @@ def source_semantic_hash(text):
 
 def mechanism_semantic_hash(text):
     """Warmup-only changes are evaluation changes, never a new mechanism."""
+    if type(text) is str:
+        return _cached_mechanism_semantic_hash(text)
+    # AST inputs are mutable; bytes and other accepted inputs keep the old path.
+    return _mechanism_semantic_hash(text)
+
+
+def _mechanism_semantic_hash(text):
     tree = ast.parse(text)
     for klass in [n for n in tree.body if isinstance(n, ast.ClassDef)]:
         for node in klass.body:
             if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "startup_candle_count" for t in node.targets):
                 node.value = ast.Constant(value=0)
     return source_semantic_hash(ast.unparse(ast.fix_missing_locations(tree)))
+
+
+_cached_mechanism_semantic_hash = lru_cache(maxsize=128)(_mechanism_semantic_hash)
 
 
 def frozen_row(family):
