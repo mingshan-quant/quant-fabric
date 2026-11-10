@@ -6,7 +6,7 @@ Hub每次发布的读回必须执行实际入口`/usr/local/sbin/qf-live status`
 
 ## 依赖身份与固定来源
 
-`requirements-api-snapshot.txt` 保留 API Python 3.11.15 的分发快照。Git 中的 `requirements-hermes-snapshot.txt`、`third_party/hermes/pyproject.toml` 和 `uv.lock` 则是旧固定版材料（包元数据 0.21.5、Python <3.14），不再称为现役 Hermes 重建清单。旧引用 `f97608f178d1ffeca59860195ab7da295f7c8e5f` 保留作版本沿革，处置前仍须核恢复消费者。
+`requirements-api-snapshot.txt` 供既有 API 准备与云端隔离安装入口取固定依赖。Hermes 现役 0.23.1 managed 与上一可运行 0.23.0 使用各自独立目录及实际源码、解释器和完整锁；Git 中旧 0.21.5 / Python <3.14 的依赖材料已退役，恢复沿原采用回执。
 
 2026-11-06 只读核到的 Hermes 身份：
 
