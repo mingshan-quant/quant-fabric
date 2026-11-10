@@ -47,6 +47,26 @@ class LegacySemanticIdentity(unittest.TestCase):
         self.assertNotEqual(S.semantic_hash(raw), S.semantic_hash(other))
         self.assertEqual(H.mechanism_semantic_hash(raw), H.mechanism_semantic_hash(other))
 
+    def test_same_source_reuses_parsing_without_hiding_source_changes(self):
+        raw = (FIXTURE / "qfthin_r40td8d2ea05ee96.py").read_text()
+        H._cached_mechanism_semantic_hash.cache_clear()
+        self.addCleanup(H._cached_mechanism_semantic_hash.cache_clear)
+        with patch.object(H, "source_semantic_hash", wraps=H.source_semantic_hash) as compute:
+            cold = H.mechanism_semantic_hash(raw)
+            self.assertEqual(H.mechanism_semantic_hash(raw), cold)
+            self.assertEqual(compute.call_count, 1)
+            changed = H.mechanism_semantic_hash(raw.replace("stoploss = -0.035", "stoploss = -0.030"))
+            self.assertNotEqual(changed, cold)
+            self.assertEqual(compute.call_count, 2)
+        self.assertEqual(H.mechanism_semantic_hash(raw.encode()), cold)
+
+    def test_mutating_the_same_ast_does_not_reuse_a_stale_digest(self):
+        tree = ast.parse("class C:\n startup_candle_count = 30\n stoploss = -0.035\n")
+        before = H.mechanism_semantic_hash(tree)
+        self.assertEqual(ast.literal_eval(tree.body[0].body[0].value), 0)
+        tree.body[0].body[1].value = ast.parse("-0.030", mode="eval").body
+        self.assertNotEqual(H.mechanism_semantic_hash(tree), before)
+
     def test_reviewed_three_families_and_existing_gates_are_supported(self):
         for family in H.FAMILIES:
             base = S.render(H.frozen_row(family), "ReviewedLegacy")
