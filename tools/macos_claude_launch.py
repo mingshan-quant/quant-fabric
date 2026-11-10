@@ -10,6 +10,41 @@ import signal
 import subprocess
 
 LOG_LIMIT = 5_000_000  # each stream; at most about 10 MB per service
+COMMENT_QUERY = ('query { repository(owner: "aba415319ming", name: "quant-fabric") { '
+    'issue(number: 228) { url comments(last: 6) { totalCount '
+    'pageInfo { hasPreviousPage } nodes { id url createdAt updatedAt author { login } body } } } } }')
+
+
+def latest_comments():
+    """Fetch a server-bounded window; keep full bodies or the original failure."""
+    command = ["/Users/macmini/.local/bin/gh", "api", "graphql", "-f", "query=" + COMMENT_QUERY]
+    receipt = {"status": "UNKNOWN", "source": "https://github.com/aba415319ming/quant-fabric/issues/228",
+               "window": "comments(last:6)", "command": command}
+    try:
+        result = subprocess.run(command, capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        receipt["error"] = str(exc)
+        for name in ("stdout", "stderr"):
+            raw = getattr(exc, name, None)
+            if raw is not None:
+                receipt[name] = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+        return receipt
+    receipt.update(returncode=result.returncode, stdout=result.stdout.decode("utf-8", "replace"),
+                   stderr=result.stderr.decode("utf-8", "replace"))
+    if result.returncode:
+        return receipt
+    try:
+        value = json.loads(result.stdout)
+        if value.get("errors"):
+            return receipt
+        comments = value["data"]["repository"]["issue"]["comments"]
+        if not isinstance(comments["nodes"], list):
+            raise ValueError("comments.nodes is not a list")
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        receipt["error"] = str(exc)
+        return receipt
+    return {key: receipt[key] for key in ("source", "window", "command")} | {
+        "status": "READ", "comments": comments}
 
 
 def append_tail(path, data, limit=LOG_LIMIT):
@@ -23,10 +58,11 @@ def append_tail(path, data, limit=LOG_LIMIT):
             stream.write(tail)
 
 
-def bounded_process(argv, logs):
+def bounded_process(argv, logs, input_data=None):
     for path in logs:
         append_tail(path, b"")
-    child = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    child = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             stdin=subprocess.PIPE if input_data is not None else None)
     previous = {}
     for sig in (signal.SIGTERM, signal.SIGINT):
         previous[sig] = signal.signal(sig, lambda signum, frame: child.send_signal(signum))
@@ -34,8 +70,23 @@ def bounded_process(argv, logs):
         with selectors.DefaultSelector() as selector:
             for stream, path in zip((child.stdout, child.stderr), logs):
                 selector.register(stream, selectors.EVENT_READ, path)
+            if input_data is not None:
+                # Drain output while feeding stdin; neither pipe waits on the other.
+                pending = memoryview(input_data)
+                os.set_blocking(child.stdin.fileno(), False)
+                selector.register(child.stdin, selectors.EVENT_WRITE, None)
             while selector.get_map():
                 for key, _ in selector.select():
+                    if key.data is None:
+                        try:
+                            pending = pending[os.write(key.fd, pending[:65536]):]
+                        except BrokenPipeError as exc:
+                            append_tail(logs[1], ("#228 stdin UNKNOWN: " + str(exc) + "\n").encode())
+                            pending = pending[:0]
+                        if not pending:
+                            selector.unregister(key.fileobj)
+                            key.fileobj.close()
+                        continue
                     chunk = os.read(key.fd, 65536)
                     if chunk:
                         append_tail(key.data, chunk)
@@ -77,7 +128,7 @@ def field_command(claude, root, settings, read_directories=()):
             "--tools", "Bash,Read,Glob,Grep", "--allowedTools",
             *value["permissions"]["allow"], "--restricted", "--settings", session_settings,
             "--append-system-prompt", "本机工具接入白名单（事实数据，不增加职责）：\n" + session_settings
-            + "\n每个Bash调用只用一条白名单命令。最近评论用issue view含--json comments --jq的命令，队列用api含--jq的命令；完整读取其输出。",
+            + "\n每个Bash调用只用一条白名单命令。#228最新6条原文由启动器通过stdin提供，完整读取comments.nodes的body及作者、时刻、URL；窗口不等于全部增量。UNKNOWN按原错记缺证，其余现场核证照常；队列用api含--jq的命令。",
             "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
             "--no-chrome", "--permission-mode", "dontAsk", "--permission-prompts", "none",
             "--no-session-persistence", "--output-format", "json"]
@@ -96,8 +147,10 @@ def main():
     parser.add_argument("--evidence", type=Path)
     args = parser.parse_args()
     os.chdir(args.project)
+    input_data = None
     if args.mode == "field-check":
         fast_forward(args.project)
+        input_data = (json.dumps(latest_comments(), ensure_ascii=False) + "\n").encode("utf-8")
         command = field_command(args.claude, args.project, args.settings,
             (args.evidence, args.logs, Path.home() / "Library/LaunchAgents",
              Path.home() / ".local/state/quant-fabric/backups/research01"))
@@ -106,7 +159,7 @@ def main():
                    "--spawn", "same-dir", "--permission-mode", "default"]
     prefix = "quant-fabric-claude-" + args.mode
     logs = [args.logs / (prefix + "." + stream + ".log") for stream in ("stdout", "stderr")]
-    return bounded_process(command, logs)
+    return bounded_process(command, logs, input_data)
 
 
 if __name__ == "__main__":
