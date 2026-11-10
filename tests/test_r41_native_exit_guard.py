@@ -127,8 +127,20 @@ class NativeExitGuardTests(unittest.TestCase):
         path, heartbeat = boot.atomic.call_args.args
         self.assertEqual(path, "/state/guardian_heartbeat.json")
         cursor = heartbeat["analysis_cursor"]
+        self.assertEqual((cursor["state"], cursor["timeframe"]), ("CACHED_AFTER_PROCESS", "1m"))
         self.assertEqual(cursor["pairs"][PAIR], dict(state="OBSERVED",
-            candle_open_at="2026-10-24T00:00:00Z", enter_long=0, enter_short=1))
+            candle_open_at="2026-10-24T00:00:00Z", cache_updated_at=None, enter_long=0, enter_short=1))
+        self.assertTrue(heartbeat["new_entries_allowed"])
+        self.assertEqual(self.exchange.calls, [])
+
+    def test_outer_cursor_fault_does_not_fail_successful_original_process(self):
+        self.process_hook = lambda bot: "original_result"
+        boot.atomic.side_effect = None
+        with patch.object(boot, "analysis_cursor", side_effect=RuntimeError("telemetry")), \
+                patch.object(boot, "process_start_ticks", return_value=123):
+            self.assertEqual(self.bot.process(), "original_result")
+        heartbeat = boot.atomic.call_args.args[1]
+        self.assertEqual(heartbeat["analysis_cursor"]["state"], "CURSOR_UNAVAILABLE")
         self.assertTrue(heartbeat["new_entries_allowed"])
         self.assertEqual(self.exchange.calls, [])
 

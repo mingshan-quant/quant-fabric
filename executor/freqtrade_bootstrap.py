@@ -384,11 +384,11 @@ def verify_parameter_values(strategy, values):
 
 
 def analysis_cursor(bot, pairs):
-    """Read the cached analysis after process(); never decide or submit orders."""
+    """Observe cached analysis; its dates, not process time, show freshness."""
     cursors = {}
     for pair in pairs:
         try:
-            frame, _ = bot.dataprovider.get_analyzed_dataframe(pair, bot.strategy.timeframe)
+            frame, analyzed_at = bot.dataprovider.get_analyzed_dataframe(pair, bot.strategy.timeframe)
             if frame is None or frame.empty:
                 cursors[pair] = {"state": "EMPTY"}
                 continue
@@ -398,10 +398,12 @@ def analysis_cursor(bot, pairs):
                 raise ValueError("analysis_candle_date_unknown")
             cursors[pair] = {"state": "OBSERVED",
                 "candle_open_at": date.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+                "cache_updated_at": analyzed_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+                    if isinstance(analyzed_at, datetime) and analyzed_at.tzinfo is not None else None,
                 **{k: int(row[k] == 1) if k in row else None for k in ("enter_long", "enter_short")}}
         except Exception as exc:
             cursors[pair] = {"state": "UNKNOWN", "error": type(exc).__name__}
-    return {"state": "AFTER_PROCESS", "timeframe": bot.strategy.timeframe, "pairs": cursors}
+    return {"state": "CACHED_AFTER_PROCESS", "timeframe": bot.strategy.timeframe, "pairs": cursors}
 
 
 def install_hooks(binding, guard, daily=None, ordinary=None):
@@ -520,7 +522,10 @@ def install_hooks(binding, guard, daily=None, ordinary=None):
         cursor = {"state": "PROCESS_FAILED"}
         try:
             result = original_process(bot)
-            cursor = analysis_cursor(bot, binding["pairs"])
+            try:
+                cursor = analysis_cursor(bot, binding["pairs"])
+            except Exception as exc:
+                cursor = {"state": "CURSOR_UNAVAILABLE", "error": type(exc).__name__}
             if daily is not None:
                 try:
                     value = daily.step()
