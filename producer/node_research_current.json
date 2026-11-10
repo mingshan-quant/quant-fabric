@@ -296,6 +296,14 @@
       24,
       "0",
       "-0.035"
+    ],
+    [
+      "trend",
+      "CSMF1",
+      1,
+      8,
+      "0",
+      "-0.035"
     ]
   ],
   "crash_rebound_failure": {
@@ -314,6 +322,10 @@
     "positive_folds_required": true,
     "recursive_required": true,
     "walk_forward_folds": 5
+  },
+  "cross_sectional_funding": {
+    "settlement_hours": 8,
+    "signal_delay_hours": 1
   },
   "cross_sectional_momentum": {
     "lookback_hours": 168,
@@ -475,24 +487,16 @@
   "pairs": [
     "BTC/USDT:USDT",
     "ETH/USDT:USDT",
-    "ZEC/USDT:USDT",
-    "SOL/USDT:USDT",
-    "XRP/USDT:USDT",
-    "1000PEPE/USDT:USDT",
-    "DOGE/USDT:USDT",
-    "NEAR/USDT:USDT",
     "BNB/USDT:USDT",
+    "SOL/USDT:USDT",
+    "ZEC/USDT:USDT",
+    "XRP/USDT:USDT",
+    "HYPE/USDT:USDT",
+    "DOGE/USDT:USDT",
+    "1000PEPE/USDT:USDT",
+    "ENA/USDT:USDT",
     "SUI/USDT:USDT",
-    "UNI/USDT:USDT",
-    "WLD/USDT:USDT",
-    "ADA/USDT:USDT",
-    "LINK/USDT:USDT",
-    "AAVE/USDT:USDT",
-    "AVAX/USDT:USDT",
-    "INJ/USDT:USDT",
-    "ARB/USDT:USDT",
-    "BCH/USDT:USDT",
-    "FIL/USDT:USDT"
+    "PUMP/USDT:USDT"
   ],
   "preheat_hours": 240,
   "purpose": "DEVELOPMENT_ONLY",
