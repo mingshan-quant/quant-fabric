@@ -2,6 +2,7 @@
 from pathlib import Path
 import contextlib, io, json, os, sqlite3, subprocess, sys, tarfile, tempfile, unittest
 from unittest.mock import patch
+from types import SimpleNamespace
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from producer import macos_backup_v1 as B
@@ -24,6 +25,8 @@ class HubBackupTests(unittest.TestCase):
    c.execute('INSERT INTO runs VALUES(?,?)',(self.run,B.wire(dict(run_id=self.run,mode='LIVE',package_sha256=self.digest,credentials_file='/NEVER_READ'))))
   with sqlite3.connect(self.paths[3])as c:
    c.execute('CREATE VIRTUAL TABLE messages_search USING fts5(content)');c.execute('INSERT INTO messages_search VALUES(?)',('retained memory',))
+  home=self.root/'09_configs/hermes/memories';home.mkdir()
+  (home/'MEMORY.md').write_text('retained long-term memory');(home/'USER.md').write_text('retained user memory')
   self.directory=self.base/'backups';self.directory.mkdir(mode=0o700)
   self.config=self.base/'ssh_config';self.config.write_text('synthetic only')
  def observe(self):return dict(run_id=self.run,engine='2026.10',phase='ON')
@@ -46,7 +49,7 @@ class HubBackupTests(unittest.TestCase):
   c=sqlite3.connect(self.paths[-1]);self.addCleanup(c.close);c.execute('PRAGMA journal_mode=WAL')
   c.execute('INSERT INTO retained VALUES(?)',('committed WAL value',));c.commit()
   before=self.paths[-1].read_bytes();proof=B.hub_restore(self.archive(),self.directory)
-  self.assertEqual(proof['files']['live_trades.sqlite3']['tables']['retained'],2)
+  self.assertEqual(proof['files']['live_trades.'+self.digest+'.sqlite3']['tables']['retained'],2)
   self.assertEqual(proof['files']['hermes.sqlite3']['tables']['messages_search'],1)
   self.assertEqual(proof['ledger_revision'],486);self.assertEqual(proof['run_id'],self.run)
   self.assertFalse(proof['global_atomic_snapshot']);self.assertTrue(proof['exchange_reconciliation_still_required'])
@@ -67,8 +70,50 @@ class HubBackupTests(unittest.TestCase):
  def test_archive_escape_and_corruption_never_verify(self):
   raw=self.archive()
   with self.assertRaises(B.Refusal):B.hub_restore(self.rewrite(raw,lambda d:d.update({'../escape':b'bad'})),self.directory)
-  with self.assertRaises(B.Refusal):B.hub_restore(self.rewrite(raw,lambda d:d.update({'live_trades.sqlite3':b'not SQLite'})),self.directory)
+  with self.assertRaises(B.Refusal):B.hub_restore(self.rewrite(raw,lambda d:d.update({'live_trades.'+self.digest+'.sqlite3':b'not SQLite'})),self.directory)
   self.assertFalse((self.base/'escape').exists())
+ def test_low_disk_and_stale_remote_snapshot_do_not_capture(self):
+  with patch.object(B.os,'statvfs',return_value=SimpleNamespace(f_bavail=B.LIMITS['data'],f_frsize=1)):
+   with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_SPACE_LOW'):self.archive()
+  (self.root/'08_backups/.qf-state-crashed').mkdir()
+  with self.assertRaisesRegex(B.Refusal,'HUB_STALE_TEMP_INSPECT'):self.archive()
+ def test_concurrent_wal_writer_commits_between_backup_steps_without_entering_snapshot(self):
+  source=self.paths[3];real=sqlite3.connect;committed=[]
+  with real(source)as c:
+   c.execute('PRAGMA journal_mode=WAL');c.execute('CREATE TABLE padding(value BLOB)')
+   c.executemany('INSERT INTO padding VALUES(?)',[(b'x'*65536,)]*100)
+  class Source:
+   def __init__(self,c):self.c=c
+   def execute(self,*a,**kw):return self.c.execute(*a,**kw)
+   def close(self):self.c.close()
+   def backup(self,dst,**kw):
+    progress=kw['progress']
+    def step(status,remaining,total):
+     if remaining>0 and not committed:
+      with real(source,timeout=.1)as writer:writer.execute('INSERT INTO retained VALUES(?)',('concurrent commit',))
+      committed.append(True)
+     return progress(status,remaining,total)
+    kw['progress']=step;return self.c.backup(dst,**kw)
+  def connect(*a,**kw):
+   c=real(*a,**kw);return Source(c)if str(a[0])==source.as_uri()+'?mode=ro'else c
+  with patch.object(B.sqlite3,'connect',side_effect=connect):proof=B.hub_restore(self.archive(),self.directory)
+  self.assertEqual(committed,[True]);self.assertEqual(proof['files']['hermes.sqlite3']['tables']['retained'],1)
+  with real(source)as c:self.assertEqual(c.execute('SELECT count(*) FROM retained').fetchone()[0],2)
+ def test_regression_retains_old_and_rotation_keeps_old_trade_database_in_one_archive(self):
+  one=B.hub_once(self.directory,self.config,self.runner(self.archive()));hub=self.directory/'hub';index=(hub/'LATEST_VERIFIED.json').read_bytes()
+  self.ledger.write_bytes(B.wire({'revision':480}))
+  with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):B.hub_once(self.directory,self.config,self.runner(self.archive()))
+  self.assertEqual((hub/'LATEST_VERIFIED.json').read_bytes(),index)
+  self.ledger.write_bytes(B.wire({'revision':487}));old=self.digest;self.digest='b'*64;self.run='live-next'
+  p=self.root/'14_ledgers/research_live_consumer_v1'/self.digest/'state/trades.live.sqlite';p.parent.mkdir(parents=True)
+  with sqlite3.connect(p)as c:c.execute('CREATE TABLE retained(value TEXT)')
+  with sqlite3.connect(self.paths[1])as c:c.execute('INSERT INTO runs VALUES(?,?)',(self.run,B.wire(dict(run_id=self.run,mode='LIVE',package_sha256=self.digest))))
+  two=B.hub_once(self.directory,self.config,self.runner(self.archive()))
+  self.assertIn('live_trades.'+old+'.sqlite3',two['restore']['files']);self.assertIn('live_trades.'+self.digest+'.sqlite3',two['restore']['files'])
+  self.assertFalse((hub/one['archive']).exists());index=(hub/'LATEST_VERIFIED.json').read_bytes()
+  with sqlite3.connect(self.paths[3])as c:c.execute('DELETE FROM retained')
+  with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):B.hub_once(self.directory,self.config,self.runner(self.archive()))
+  self.assertEqual((hub/'LATEST_VERIFIED.json').read_bytes(),index)
  def test_two_generations_replace_only_the_previous_verified_replica(self):
   raw=self.archive();one=B.hub_once(self.directory,self.config,self.runner(raw));two=B.hub_once(self.directory,self.config,self.runner(raw));hub=self.directory/'hub'
   self.assertEqual(two['state'],'VERIFIED');self.assertFalse((hub/one['archive']).exists());self.assertFalse((hub/one['receipt']).exists())

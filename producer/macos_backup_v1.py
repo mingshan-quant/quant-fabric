@@ -596,6 +596,9 @@ def record_failure(directory,code):
   try:
    _,index=read_index(directory);value["last_verified"]=index["history"][0]if index["history"]else index.get("seed")
   except Exception:value["last_verified"]="UNKNOWN"
+  if code.startswith('HUB_'):
+   p=directory/'hub/LATEST_VERIFIED.json'
+   value['last_verified']=decode(read_file(p,524288))if p.exists()else None
   prior=decode(raw)if raw else {}
   if prior.get("reason")==code and prior.get("last_verified")==value["last_verified"]:
    for key in("first_failure_at_epoch","alarm_delivery","alarm_receipt","alarm_error"):
@@ -613,10 +616,11 @@ def notify_failure(directory,gh,runner=None):
   if v.get("alarm_delivery")in("DELIVERED","UNKNOWN"):return
   need(Path(gh).is_absolute(),"ALERT_EXECUTABLE_PATH")
   v["alarm_delivery"]="UNKNOWN";cas(path,wire(v),sha(raw))
-  body=("【Mini备份告警】"+str(v.get("reason","UNKNOWN"))+"；最近失败epoch="+str(v.get("at_epoch"))
-   +"；上一验证备份epoch="+str((v.get("last_verified")or{}).get("at_epoch","UNKNOWN")
+  diagnostic='hub/capture.stderr.raw'if str(v.get('reason','')).startswith('HUB_')else'capture.stderr.raw'
+  body=("【Mini/Hub备份告警】"+str(v.get("reason","UNKNOWN"))+"；最近失败epoch="+str(v.get("at_epoch"))
+   +"；上一验证备份epoch="+str((v.get("last_verified")or{}).get("at_epoch",(v.get("last_verified")or{}).get('source_at_epoch','UNKNOWN'))
     if type(v.get("last_verified"))is dict else"UNKNOWN")
-   +"。上一验证副本保留。机器原件："+str(path)+"；capture.stderr.raw。此为程序实际告警，非成功备份回证。")
+   +"。上一验证副本保留。机器原件："+str(path)+"；"+str(Path(directory)/diagnostic)+"。此为程序实际告警，非成功备份回证。")
   try:
    r=(subprocess.run if runner is None else runner)([str(gh),"api","--method","POST",
     "repos/aba415319ming/quant-fabric/issues/228/comments","--input","-"],input=wire(dict(body=body)),
@@ -657,18 +661,24 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
   'live_consumer.sqlite3':root/'14_ledgers/research_live_consumer_v1/consumer.sqlite3',
   'test_consumer.sqlite3':root/'14_ledgers/research_consumer_v1/consumer.sqlite3',
   'hermes.sqlite3':root/'09_configs/hermes/state.db'}
- if run is not None:
-  with contextlib.closing(sqlite3.connect(physical(sources['live_consumer.sqlite3']).as_uri()+'?mode=ro',uri=True))as c:
-   c.execute('PRAGMA query_only=ON');row=c.execute('SELECT record FROM runs WHERE run_id=?',(run,)).fetchone()
-  need(row is not None,'HUB_RUN_MISSING');record=decode(row[0]);digest=record.get('package_sha256')
-  need(record.get('run_id')==run and record.get('mode')=='LIVE'and hexval(digest),'HUB_RUN_BINDING')
-  sources['live_trades.sqlite3']=root/'14_ledgers/research_live_consumer_v1'/digest/'state/trades.live.sqlite'
+ with contextlib.closing(sqlite3.connect(physical(sources['live_consumer.sqlite3']).as_uri()+'?mode=ro',uri=True))as c:
+  c.execute('PRAGMA query_only=ON');active_found=run is None
+  for row in c.execute('SELECT run_id,record FROM runs'):
+   record=decode(row[1]);digest=record.get('package_sha256')
+   need(record.get('run_id')==row[0]and record.get('mode')=='LIVE'and hexval(digest),'HUB_RUN_BINDING')
+   source=root/'14_ledgers/research_live_consumer_v1'/digest/'state/trades.live.sqlite'
+   if row[0]==run:active_found=True;physical(source)
+   if source.exists():sources['live_trades.'+digest+'.sqlite3']=source
+  need(active_found,'HUB_RUN_MISSING')
  original=read_file(ledger,LIMITS['manifest']);ledger_value=decode(original)
  need(type(ledger_value.get('revision'))is int,'HUB_LEDGER_REVISION')
  manifest=dict(schema=HUB_SCHEMA,source_at_epoch=time.time(),run_id=run,engine=before.get('engine'),
-  ledger_revision=ledger_value['revision'],scope='CURRENT_DATABASES_NOT_FULL_HOST_OR_HISTORICAL_FILES',files={})
+  ledger_revision=ledger_value['revision'],scope='DATABASES_EXTANT_LIVE_TRADES_AND_HERMES_MEMORY_NOT_FULL_HOST',files={})
  space=os.statvfs(root/'08_backups')
- need(space.f_bavail*space.f_frsize>=sum(p.stat().st_size for p in sources.values())+len(original),'HUB_SOURCE_SPACE_LOW')
+ estimated=sum(p.stat().st_size+(p.with_name(p.name+'-wal').stat().st_size if p.with_name(p.name+'-wal').exists()else 0)for p in sources.values())+len(original)
+ # Reuse the existing 8GB data bound as a reserve; leave it free for live writers.
+ need(space.f_bavail*space.f_frsize>=estimated+LIMITS['data'],'HUB_SOURCE_SPACE_LOW')
+ need(not any((root/'08_backups').glob('.qf-state-*')),'HUB_STALE_TEMP_INSPECT')
  # Only project-local temporary snapshots; active databases, WAL/SHM and all
  # current backups remain untouched. No credentials/config files are selected.
  with tempfile.TemporaryDirectory(prefix='.qf-state-',dir=physical(root/'08_backups'))as tmp:
@@ -676,13 +686,22 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
   for name,source in sources.items():
    source=physical(source);target=tmp/name
    with contextlib.closing(sqlite3.connect(source.as_uri()+'?mode=ro',uri=True,timeout=3))as src,contextlib.closing(sqlite3.connect(target))as dst:
-    src.execute('PRAGMA query_only=ON');src.execute('BEGIN');src.execute('SELECT count(*) FROM sqlite_schema').fetchone()
-    src.backup(dst,pages=1024,progress=lambda *_:need(time.monotonic()<=deadline,'HUB_CAPTURE_TIMEOUT'),sleep=.05)
+    src.execute('PRAGMA query_only=ON')
+    # Pin WAL snapshots. For rollback journals, use backup's incremental locks
+    # and restart-on-change instead of holding a read transaction across the DB.
+    if src.execute('PRAGMA journal_mode').fetchone()[0]=='wal':src.execute('BEGIN');src.execute('SELECT count(*) FROM sqlite_schema').fetchone()
+    def progress(*_):
+     need(time.monotonic()<=deadline,'HUB_CAPTURE_TIMEOUT');s=os.statvfs(root/'08_backups')
+     need(s.f_bavail*s.f_frsize>=LIMITS['data'],'HUB_SOURCE_SPACE_LOW')
+    src.backup(dst,pages=1024,progress=progress,sleep=.05)
    os.chmod(target,0o600);total+=target.stat().st_size;need(total<=LIMITS['data'],'HUB_DATA_BOUND')
    tables=hub_sql_summary(target,deadline);h=hashlib.sha256()
    with target.open('rb')as f:
     for b in iter(lambda:f.read(1048576),b''):h.update(b)
    manifest['files'][name]=dict(bytes=target.stat().st_size,sha256=h.hexdigest(),source=str(source),tables=tables)
+  for name,rel in [('hermes_memory.md','memories/MEMORY.md'),('hermes_user.md','memories/USER.md')]:
+   source=root/'09_configs/hermes'/rel;raw=read_file(source,LIMITS['file']);exclusive(tmp/name,raw)
+   manifest['files'][name]=dict(bytes=len(raw),sha256=sha(raw),source=str(source))
   exclusive(tmp/'OPERATING_LEDGER.json',original)
   manifest['files']['OPERATING_LEDGER.json']=dict(bytes=len(original),sha256=sha(original),source=str(ledger))
   need(read_file(ledger,LIMITS['manifest'])==original and observe().get('run_id')==run,'HUB_SELECTION_CHANGED')
@@ -694,13 +713,13 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
 def hub_restore(raw,directory):
  """Cold readback in a private temporary directory; never restore production."""
  deadline=time.monotonic()+900;seen={};total=0;manifest=None
- allowed={'intake.sqlite3','live_consumer.sqlite3','test_consumer.sqlite3','hermes.sqlite3','live_trades.sqlite3','OPERATING_LEDGER.json'}
+ allowed={'intake.sqlite3','live_consumer.sqlite3','test_consumer.sqlite3','hermes.sqlite3','hermes_memory.md','hermes_user.md','OPERATING_LEDGER.json'}
  with tempfile.TemporaryDirectory(prefix='.hub-readback-',dir=directory)as tmp:
   tmp=Path(tmp)
   with tarfile.open(fileobj=io.BytesIO(raw)if isinstance(raw,bytes)else raw,mode='r|gz')as archive:
    for member in archive:
     need(member.isfile()and not member.issym()and not member.islnk()and member.name not in seen,'HUB_ARCHIVE_MEMBER')
-    need(member.name in allowed|{HUB_MANIFEST}and 0<=member.size<=LIMITS['data'],'HUB_ARCHIVE_SCOPE')
+    need((member.name in allowed|{HUB_MANIFEST}or re.fullmatch(r'live_trades\.[0-9a-f]{64}\.sqlite3',member.name))and 0<=member.size<=LIMITS['data'],'HUB_ARCHIVE_SCOPE')
     total+=member.size;need(total<=LIMITS['data']+LIMITS['manifest'],'HUB_DATA_BOUND')
     h=hashlib.sha256();count=0;target=tmp/member.name
     with target.open('xb')as f:
@@ -714,10 +733,8 @@ def hub_restore(raw,directory):
     need(count==member.size,'HUB_ARCHIVE_SIZE');seen[member.name]=dict(bytes=count,sha256=h.hexdigest())
   need(HUB_MANIFEST in seen,'HUB_MANIFEST_MISSING');manifest=decode(read_file(tmp/HUB_MANIFEST,LIMITS['manifest']))
   need(manifest.get('schema')==HUB_SCHEMA and type(manifest.get('files'))is dict,'HUB_MANIFEST')
-  required=allowed-{'live_trades.sqlite3'}
-  if manifest.get('run_id')is not None:required.add('live_trades.sqlite3')
-  need(set(manifest['files'])==required,'HUB_REQUIRED_DATABASES')
-  need(set(manifest['files'])==set(seen)-{HUB_MANIFEST}and set(seen)-{HUB_MANIFEST}<=allowed,'HUB_ARCHIVE_FILES')
+  need(allowed<=set(manifest['files']),'HUB_REQUIRED_DATABASES')
+  need(set(manifest['files'])==set(seen)-{HUB_MANIFEST},'HUB_ARCHIVE_FILES')
   for name,pin in manifest['files'].items():
    need(seen[name]=={k:pin[k]for k in ('bytes','sha256')},'HUB_FILE_CHANGED')
    if name.endswith('.sqlite3'):need(hub_sql_summary(tmp/name,deadline)==pin['tables'],'HUB_TABLE_COUNTS_CHANGED')
@@ -728,8 +745,11 @@ def hub_restore(raw,directory):
     c.execute('PRAGMA query_only=ON');row=c.execute('SELECT record FROM runs WHERE run_id=?',(manifest['run_id'],)).fetchone()
    need(row is not None,'HUB_RUN_MISSING');record=decode(row[0]);digest=record.get('package_sha256')
    need(record.get('mode')=='LIVE'and record.get('run_id')==manifest['run_id']and hexval(digest),'HUB_RUN_BINDING')
-   source=Path(manifest['files']['live_trades.sqlite3']['source'])
-   need(source.parts[-3:]==(digest,'state','trades.live.sqlite'),'HUB_TRADES_BINDING')
+   need('live_trades.'+digest+'.sqlite3'in manifest['files'],'HUB_TRADES_BINDING')
+  for name,pin in manifest['files'].items():
+   if name.startswith('live_trades.'):
+    digest=name.split('.')[1];source=Path(pin['source'])
+    need(source.parts[-5:]==('14_ledgers','research_live_consumer_v1',digest,'state','trades.live.sqlite'),'HUB_TRADES_BINDING')
  return dict(state='RESTORE_VERIFIED',schema=HUB_SCHEMA,source_at_epoch=manifest['source_at_epoch'],
   run_id=manifest.get('run_id'),ledger_revision=manifest['ledger_revision'],files=manifest['files'],
   scope=manifest['scope'],global_atomic_snapshot=False,exchange_reconciliation_still_required=True)
@@ -774,7 +794,7 @@ def hub_once(directory,ssh_config,runner=None):
    with partial.open('xb')as out:
     os.fchmod(out.fileno(),0o600)
     try:
-     result=(subprocess.run if runner is None else runner)(['/usr/bin/ssh','-T','-F',str(ssh_config),'-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','LogLevel=ERROR','-o','ConnectTimeout=8','qf-hub-root','/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -B -'],input=hub_helper_source().encode(),stdout=out,stderr=subprocess.PIPE,timeout=480)
+     result=(subprocess.run if runner is None else runner)(['/usr/bin/ssh','-T','-F',str(ssh_config),'-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','LogLevel=ERROR','-o','ConnectTimeout=8','qf-hub-root','nice -n 19 ionice -c 3 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -S -B -'],input=hub_helper_source().encode(),stdout=out,stderr=subprocess.PIPE,timeout=480)
     except subprocess.TimeoutExpired as e:
      phase_stderr(directory,run,'capture',stderr_diagnostic(e.stderr,None,True,type(e).__name__))
      raise Refusal('HUB_CAPTURE_TIMEOUT')from e
@@ -783,6 +803,12 @@ def hub_once(directory,ssh_config,runner=None):
    need(result.returncode==0,'HUB_CAPTURE_FAILED');archive_sha=hub_archive_pin(partial)
    with partial.open('rb')as raw:proof=hub_restore(raw,directory)
    need(hub_archive_pin(partial)==archive_sha,'HUB_ARCHIVE_CHANGED')
+   if old:
+    # Refuse regression, retaining the one known-good generation. No pinning
+    # subsystem or extra backup layer; a deliberate reset needs inspection.
+    need(proof['ledger_revision']>=previous['ledger_revision']and set(previous['files'])<=set(proof['files']),'HUB_SOURCE_REGRESSED_INSPECT')
+    before_h=previous['files']['hermes.sqlite3'];after_h=proof['files']['hermes.sqlite3']
+    need(after_h['bytes']>=before_h['bytes']and not any(n in after_h['tables']and count>0 and after_h['tables'][n]==0 for n,count in before_h['tables'].items()),'HUB_SOURCE_REGRESSED_INSPECT')
    receipt=dict(proof,archive_sha256=archive_sha,backup_run_id=run);rn=run+'.verified.json';exclusive(directory/rn,wire(receipt))
    status('PROMOTING');os.rename(partial,final);fsync_dir(directory)
    row=dict(archive=final.name,receipt=rn,sha256=archive_sha,source_at_epoch=proof['source_at_epoch'])
