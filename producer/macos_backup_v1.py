@@ -808,8 +808,10 @@ def hub_once(directory,ssh_config,runner=None):
     # Refuse regression, retaining the one known-good generation. No pinning
     # subsystem or extra backup layer; a deliberate reset needs inspection.
     need(proof['ledger_revision']>=previous['ledger_revision']and set(previous['files'])<=set(proof['files']),'HUB_SOURCE_REGRESSED_INSPECT')
-    before_h=previous['files']['hermes.sqlite3'];after_h=proof['files']['hermes.sqlite3']
-    need(after_h['bytes']>=before_h['bytes']and not any(n in after_h['tables']and count>0 and after_h['tables'][n]==0 for n,count in before_h['tables'].items()),'HUB_SOURCE_REGRESSED_INSPECT')
+    for name,before_db in previous['files'].items():
+     if name!='hermes.sqlite3'and not name.startswith('live_trades.'):continue
+     after_db=proof['files'][name];keys=before_db['tables']if name=='hermes.sqlite3'else('trades','orders')
+     need(after_db['bytes']>=before_db['bytes']and not any(before_db['tables'].get(k,0)>0 and after_db['tables'].get(k,0)==0 for k in keys),'HUB_SOURCE_REGRESSED_INSPECT')
    receipt=dict(proof,archive_sha256=archive_sha,backup_run_id=run);rn=run+'.verified.json';exclusive(directory/rn,wire(receipt))
    status('PROMOTING');os.rename(partial,final);fsync_dir(directory)
    row=dict(archive=final.name,receipt=rn,sha256=archive_sha,source_at_epoch=proof['source_at_epoch'])

@@ -25,6 +25,8 @@ class HubBackupTests(unittest.TestCase):
    c.execute('INSERT INTO runs VALUES(?,?)',(self.run,B.wire(dict(run_id=self.run,mode='LIVE',package_sha256=self.digest,credentials_file='/NEVER_READ'))))
   with sqlite3.connect(self.paths[3])as c:
    c.execute('CREATE VIRTUAL TABLE messages_search USING fts5(content)');c.execute('INSERT INTO messages_search VALUES(?)',('retained memory',))
+  with sqlite3.connect(self.paths[-1])as c:
+   for n in ('trades','orders'):c.execute('CREATE TABLE '+n+'(id INTEGER)');c.execute('INSERT INTO '+n+' VALUES(1)')
   home=self.root/'09_configs/hermes/memories';home.mkdir()
   (home/'MEMORY.md').write_text('retained long-term memory');(home/'USER.md').write_text('retained user memory')
   self.directory=self.base/'backups';self.directory.mkdir(mode=0o700)
@@ -106,12 +108,18 @@ class HubBackupTests(unittest.TestCase):
   self.assertEqual((hub/'LATEST_VERIFIED.json').read_bytes(),index)
   self.ledger.write_bytes(B.wire({'revision':487}));old=self.digest;self.digest='b'*64;self.run='live-next'
   p=self.root/'14_ledgers/research_live_consumer_v1'/self.digest/'state/trades.live.sqlite';p.parent.mkdir(parents=True)
-  with sqlite3.connect(p)as c:c.execute('CREATE TABLE retained(value TEXT)')
+  with sqlite3.connect(p)as c:
+   c.execute('CREATE TABLE retained(value TEXT)')
+   for n in ('trades','orders'):c.execute('CREATE TABLE '+n+'(id INTEGER)');c.execute('INSERT INTO '+n+' VALUES(1)')
   with sqlite3.connect(self.paths[1])as c:c.execute('INSERT INTO runs VALUES(?,?)',(self.run,B.wire(dict(run_id=self.run,mode='LIVE',package_sha256=self.digest))))
   two=B.hub_once(self.directory,self.config,self.runner(self.archive()))
   self.assertIn('live_trades.'+old+'.sqlite3',two['restore']['files']);self.assertIn('live_trades.'+self.digest+'.sqlite3',two['restore']['files'])
   self.assertFalse((hub/one['archive']).exists());index=(hub/'LATEST_VERIFIED.json').read_bytes()
-  with sqlite3.connect(self.paths[3])as c:c.execute('DELETE FROM retained')
+  with sqlite3.connect(p)as c:c.execute('DELETE FROM trades')
+  with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):B.hub_once(self.directory,self.config,self.runner(self.archive()))
+  self.assertEqual((hub/'LATEST_VERIFIED.json').read_bytes(),index)
+  with sqlite3.connect(p)as c:c.execute('INSERT INTO trades VALUES(1)')
+  with sqlite3.connect(self.paths[3])as c:c.execute('DROP TABLE retained')
   with self.assertRaisesRegex(B.Refusal,'HUB_SOURCE_REGRESSED_INSPECT'):B.hub_once(self.directory,self.config,self.runner(self.archive()))
   self.assertEqual((hub/'LATEST_VERIFIED.json').read_bytes(),index)
  def test_two_generations_replace_only_the_previous_verified_replica(self):
