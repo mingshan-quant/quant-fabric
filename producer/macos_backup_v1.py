@@ -795,7 +795,8 @@ def hub_once(directory,ssh_config,runner=None):
    with partial.open('xb')as out:
     os.fchmod(out.fileno(),0o600)
     try:
-     result=(subprocess.run if runner is None else runner)(['/usr/bin/ssh','-T','-F',str(ssh_config),'-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','LogLevel=ERROR','-o','ConnectTimeout=8','qf-hub-root','nice -n 19 ionice -c 3 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -S -B -'],input=hub_helper_source().encode(),stdout=out,stderr=subprocess.PIPE,timeout=480)
+     # Measured 384MB/472s: a 480MB archive needs ~590s; bound two such intervals.
+     result=(subprocess.run if runner is None else runner)(['/usr/bin/ssh','-T','-F',str(ssh_config),'-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','LogLevel=ERROR','-o','ConnectTimeout=8','qf-hub-root','nice -n 19 ionice -c 3 /opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -I -S -B -'],input=hub_helper_source().encode(),stdout=out,stderr=subprocess.PIPE,timeout=1200)
     except subprocess.TimeoutExpired as e:
      phase_stderr(directory,run,'capture',stderr_diagnostic(e.stderr,None,True,type(e).__name__))
      raise Refusal('HUB_CAPTURE_TIMEOUT')from e
