@@ -498,10 +498,14 @@ class NativeSupervisor:
                 "plan_sha256": plan["plan_sha256"], "live": plan.get('mode','DRYRUN')=='LIVE'}
 
     def start_or_resume(self, record, *, local_preflight):
+        from executor.account_native_root import ordinary_test_record
         record = self.consumer._authoritative(record)
         plan = self.plan(record)
         self._preflight(record, plan, local_preflight)
-        self._firewall()
+        # Current LIVE restores a missing boot policy only after the quiet
+        # check and slot reservation in _start_current_test, before launch.
+        if record['mode']!='LIVE' or not ordinary_test_record(record):
+            self._firewall()
         base = self.consumer.directory / record["package_sha256"]
         self._quota(base/"state")
         total, available = _host_memory()
@@ -526,7 +530,6 @@ class NativeSupervisor:
         finally:
             os.close(fd)
         if record.get('freqtrade_version_required')=='2026.10':
-            from executor.account_native_root import ordinary_test_record
             if ordinary_test_record(record):
                 return self._start_current_test(record, plan, local_preflight)
             return self._start_upgrade_fixed(record,plan,local_preflight)
@@ -600,7 +603,7 @@ class NativeSupervisor:
             return result
 
     def _start_current_test(self, record, plan, local_preflight):
-        """One ordinary signed TEST package; preserve the account and old runs."""
+        """One current TEST/LIVE package; preserve the account and old runs."""
         from executor.account_native_root import ordinary_slot
         from executor.native_recovery_v1 import _quiet
         import time
@@ -652,6 +655,7 @@ class NativeSupervisor:
             elif record['mode']=='LIVE' and row.get('ActiveState')!='active':
                 _need(_read(attempt)==raw,'native_live_same_start_binding')
                 _quiet(self,record)
+                self._firewall()
                 # Existing Owner-armed unit and persistent order journal only.
                 # Starting the same process never authorizes a second order.
                 self._command(['/usr/bin/systemctl','reset-failed',plan['unit']])

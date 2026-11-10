@@ -93,6 +93,18 @@ class OrdinaryRotation(unittest.TestCase):
         with self.c.connect()as c:c.execute('UPDATE runs SET digest=?,run_id=?,record=?',
             (digest,self.record['run_id'],canonical(self.record)))
 
+    def start_at_entry(self):
+        from executor import freqtrade_supervisor as collector
+        self.c._authoritative=lambda record:record
+        self.n.plan=Mock(return_value=self.plan);self.n._quota=Mock()
+        self.n.limits=NS(uid=0,memory_bytes=1024,
+            collector_source_sha256=sha256(Path(collector.__file__).read_bytes()))
+        base=self.control.parent
+        (base/'input').mkdir(exist_ok=True);(base/'state').mkdir(exist_ok=True)
+        with patch.object(N,'_host_memory',return_value=(1024*1024,1024*1024)),\
+             patch.object(N,'_read',side_effect=lambda p:Path(p).read_bytes()):
+            return self.n.start_or_resume(self.record,local_preflight={})
+
     def test_cold_live_restores_original_policy_after_reservation_before_same_run_start(self):
         self.arm_live();self.n._firewall=Mock(side_effect=ContractError('native_firewall_read_failed'));order=[]
         def restored(supervisor,work):
@@ -102,11 +114,41 @@ class OrdinaryRotation(unittest.TestCase):
             order.append('original_policy')
         self.n._command.side_effect=lambda argv:(order.append('same_run_start')or NS(returncode=0))
         with patch.object(R,'_quiet'),patch.object(R,'restore_firewall',side_effect=restored):
-            self.n._start_current_test(self.record,self.plan,{})
+            self.start_at_entry()
         self.assertEqual(order,['original_policy','same_run_start'])
         with self.c.connect()as c:
             self.assertEqual(c.execute('SELECT * FROM held').fetchall(),[('pending','UNKNOWN')])
             self.assertEqual(c.execute('SELECT * FROM account').fetchall(),[('existing-account','499.61','500.02',1)])
+
+    def test_test_entry_still_requires_existing_policy_before_slot_or_start(self):
+        self.n._firewall=Mock(side_effect=ContractError('native_firewall_read_failed'))
+        with patch.object(R,'_quiet')as quiet,patch.object(R,'restore_firewall')as restore:
+            with self.assertRaisesRegex(ContractError,'native_firewall_read_failed'):
+                self.start_at_entry()
+        quiet.assert_not_called();restore.assert_not_called();self.n._command.assert_not_called()
+        self.assertFalse((self.control/'native_current_start_attempt.json').exists())
+
+    def arm_failed_live(self):
+        self.arm_live();self.n._firewall=Mock()
+        with patch.object(R,'_quiet'):self.start_at_entry()
+        self.n._command.reset_mock();self.n._firewall.reset_mock()
+        self.n._inspect.side_effect=[{'ActiveState':'failed'},{'ActiveState':'active'}]
+
+    def test_failed_live_entry_rejects_missing_policy_before_any_restart_command(self):
+        self.arm_failed_live()
+        self.n._firewall.side_effect=ContractError('native_firewall_read_failed')
+        with patch.object(R,'_quiet'),patch.object(R,'restore_firewall')as restore:
+            with self.assertRaisesRegex(ContractError,'native_firewall_read_failed'):
+                self.start_at_entry()
+        self.n._command.assert_not_called();restore.assert_not_called()
+
+    def test_failed_live_entry_checks_policy_before_reset_and_same_unit_start(self):
+        self.arm_failed_live();order=[]
+        self.n._firewall.side_effect=lambda:order.append('firewall')
+        self.n._command.side_effect=lambda argv:(order.append(argv[1])or NS(returncode=0))
+        with patch.object(R,'_quiet'),patch.object(R,'restore_firewall')as restore:
+            self.start_at_entry()
+        restore.assert_not_called();self.assertEqual(order,['firewall','reset-failed','start'])
 
     def test_live_existing_policy_needs_no_restore_and_active_child_needs_no_start(self):
         self.arm_live();self.n._firewall=Mock()
