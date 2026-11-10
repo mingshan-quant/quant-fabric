@@ -684,21 +684,22 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
  with tempfile.TemporaryDirectory(prefix='.qf-state-',dir=physical(root/'08_backups'))as tmp:
   tmp=Path(tmp);total=0
   for name,source in sources.items():
-   source=physical(source);target=tmp/name
+   source=physical(source);target=tmp/name;started=time.monotonic()
    with contextlib.closing(sqlite3.connect(source.as_uri()+'?mode=ro',uri=True,timeout=3))as src,contextlib.closing(sqlite3.connect(target))as dst:
     src.execute('PRAGMA query_only=ON')
     # Pin WAL snapshots. For rollback journals, use backup's incremental locks
     # and restart-on-change instead of holding a read transaction across the DB.
-    if src.execute('PRAGMA journal_mode').fetchone()[0]=='wal':src.execute('BEGIN');src.execute('SELECT count(*) FROM sqlite_schema').fetchone()
+    journal_mode=src.execute('PRAGMA journal_mode').fetchone()[0]
+    if journal_mode=='wal':src.execute('BEGIN');src.execute('SELECT count(*) FROM sqlite_schema').fetchone()
     def progress(*_):
      need(time.monotonic()<=deadline,'HUB_CAPTURE_TIMEOUT');s=os.statvfs(root/'08_backups')
      need(s.f_bavail*s.f_frsize>=LIMITS['data'],'HUB_SOURCE_SPACE_LOW')
     src.backup(dst,pages=1024,progress=progress,sleep=.05)
-   os.chmod(target,0o600);total+=target.stat().st_size;need(total<=LIMITS['data'],'HUB_DATA_BOUND')
+   capture_seconds=time.monotonic()-started;os.chmod(target,0o600);total+=target.stat().st_size;need(total<=LIMITS['data'],'HUB_DATA_BOUND')
    tables=hub_sql_summary(target,deadline);h=hashlib.sha256()
    with target.open('rb')as f:
     for b in iter(lambda:f.read(1048576),b''):h.update(b)
-   manifest['files'][name]=dict(bytes=target.stat().st_size,sha256=h.hexdigest(),source=str(source),tables=tables)
+   manifest['files'][name]=dict(bytes=target.stat().st_size,sha256=h.hexdigest(),source=str(source),tables=tables,journal_mode=journal_mode,capture_seconds=capture_seconds)
   for name,rel in [('hermes_memory.md','memories/MEMORY.md'),('hermes_user.md','memories/USER.md')]:
    source=root/'09_configs/hermes'/rel;raw=read_file(source,LIMITS['file']);exclusive(tmp/name,raw)
    manifest['files'][name]=dict(bytes=len(raw),sha256=sha(raw),source=str(source))
