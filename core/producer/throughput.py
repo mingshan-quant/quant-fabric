@@ -96,6 +96,13 @@ def child_environment(root, cpu_count=None):
     if observed.get("requested_level") == level and observed.get("effective_level") == "低":
         level = "低"
     cores = max(1, cpu_count or os.cpu_count() or 1)
+    try:
+        quota, period = Path('/sys/fs/cgroup/cpu.max').read_text().split()
+        if quota != 'max':
+            cores = min(cores, max(1, int(quota)//int(period)))
+    except (OSError, ValueError, ZeroDivisionError):
+        # macOS and hosts without a cgroup CPU quota keep their existing budget.
+        pass
     threads = max(1, int(cores*LEVELS[level]["cpu_target_pct"]/100))
     return {k: str(threads) for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
                                     "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")}
