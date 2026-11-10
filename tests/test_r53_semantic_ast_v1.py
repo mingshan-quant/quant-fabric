@@ -63,7 +63,6 @@ class LegacySemanticIdentity(unittest.TestCase):
     def test_mutating_the_same_ast_does_not_reuse_a_stale_digest(self):
         tree = ast.parse("class C:\n startup_candle_count = 30\n stoploss = -0.035\n")
         before = H.mechanism_semantic_hash(tree)
-        self.assertEqual(ast.literal_eval(tree.body[0].body[0].value), 0)
         tree.body[0].body[1].value = ast.parse("-0.030", mode="eval").body
         self.assertNotEqual(H.mechanism_semantic_hash(tree), before)
 
