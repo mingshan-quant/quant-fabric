@@ -56,6 +56,8 @@ class HubBackupTests(unittest.TestCase):
    del files['hermes.sqlite3'];m=B.decode(files[B.HUB_MANIFEST]);del m['files']['hermes.sqlite3'];files[B.HUB_MANIFEST]=B.wire(m)
   with self.assertRaisesRegex(B.Refusal,'HUB_REQUIRED_DATABASES'):B.hub_restore(self.rewrite(self.archive(),remove),self.directory)
  def test_run_binding_rejects_wrong_live_namespace(self):
+  with self.assertRaisesRegex(B.Refusal,'HUB_STATUS_UNKNOWN'):self.archive(lambda:{'phase':'ON'})
+  with self.assertRaisesRegex(B.Refusal,'HUB_STATUS_UNKNOWN'):self.archive(lambda:{'phase':'UNKNOWN_OR_BLOCKED'})
   with sqlite3.connect(self.paths[1])as c:c.execute('UPDATE runs SET record=?',(B.wire(dict(run_id=self.run,mode='DRYRUN',package_sha256=self.digest)),))
   with self.assertRaisesRegex(B.Refusal,'HUB_RUN_BINDING'):self.archive()
  def test_changed_run_aborts_before_emitting_archive_or_touching_sources(self):

@@ -652,6 +652,7 @@ def hub_capture(out,root=Path('/opt/quant-fabric'),ledger=Path('/var/lib/quant-f
  if observe is None:
   def observe():return decode(subprocess.check_output(['/usr/local/sbin/qf-live','status'],timeout=25))
  before=observe();run=before.get('run_id');deadline=time.monotonic()+480
+ need(before.get('phase')in('ON','OFF')and(before['phase']!='ON'or type(run)is str and bool(run)),'HUB_STATUS_UNKNOWN')
  sources={'intake.sqlite3':root/'14_ledgers/research_intake_v1/intake.sqlite3',
   'live_consumer.sqlite3':root/'14_ledgers/research_live_consumer_v1/consumer.sqlite3',
   'test_consumer.sqlite3':root/'14_ledgers/research_consumer_v1/consumer.sqlite3',
