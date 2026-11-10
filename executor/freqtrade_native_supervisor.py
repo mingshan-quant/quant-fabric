@@ -655,6 +655,7 @@ class NativeSupervisor:
             elif record['mode']=='LIVE' and row.get('ActiveState')!='active':
                 _need(_read(attempt)==raw,'native_live_same_start_binding')
                 _quiet(self,record)
+                self._firewall()
                 # Existing Owner-armed unit and persistent order journal only.
                 # Starting the same process never authorizes a second order.
                 self._command(['/usr/bin/systemctl','reset-failed',plan['unit']])

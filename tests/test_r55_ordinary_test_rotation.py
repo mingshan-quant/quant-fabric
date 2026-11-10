@@ -128,6 +128,28 @@ class OrdinaryRotation(unittest.TestCase):
         quiet.assert_not_called();restore.assert_not_called();self.n._command.assert_not_called()
         self.assertFalse((self.control/'native_current_start_attempt.json').exists())
 
+    def arm_failed_live(self):
+        self.arm_live();self.n._firewall=Mock()
+        with patch.object(R,'_quiet'):self.start_at_entry()
+        self.n._command.reset_mock();self.n._firewall.reset_mock()
+        self.n._inspect.side_effect=[{'ActiveState':'failed'},{'ActiveState':'active'}]
+
+    def test_failed_live_entry_rejects_missing_policy_before_any_restart_command(self):
+        self.arm_failed_live()
+        self.n._firewall.side_effect=ContractError('native_firewall_read_failed')
+        with patch.object(R,'_quiet'),patch.object(R,'restore_firewall')as restore:
+            with self.assertRaisesRegex(ContractError,'native_firewall_read_failed'):
+                self.start_at_entry()
+        self.n._command.assert_not_called();restore.assert_not_called()
+
+    def test_failed_live_entry_checks_policy_before_reset_and_same_unit_start(self):
+        self.arm_failed_live();order=[]
+        self.n._firewall.side_effect=lambda:order.append('firewall')
+        self.n._command.side_effect=lambda argv:(order.append(argv[1])or NS(returncode=0))
+        with patch.object(R,'_quiet'),patch.object(R,'restore_firewall')as restore:
+            self.start_at_entry()
+        restore.assert_not_called();self.assertEqual(order,['firewall','reset-failed','start'])
+
     def test_live_existing_policy_needs_no_restore_and_active_child_needs_no_start(self):
         self.arm_live();self.n._firewall=Mock()
         with patch.object(R,'_quiet'),patch.object(R,'restore_firewall')as restore:
