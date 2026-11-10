@@ -60,7 +60,7 @@
     "AGENTS.md": 2048,
     "CLAUDE.md": 2048,
     "docs/CURRENT_STATE.md": 1024,
-    "SOP.md": 16384
+    "SOP.md": 10000
   },
   "new_root_doc_name_pattern": "^(?:WORKER[0-9]|ROOT[0-9]|K_|M_)",
   "semantic_source_state_consumer": "Non-author review required; CI only checks mechanical fields and bytes.",
