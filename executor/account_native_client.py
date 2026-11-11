@@ -9,6 +9,7 @@ from decimal import Decimal
 import hashlib,json,os,re,sqlite3,stat,tempfile
 from pathlib import Path
 from executor.daily_probe_ctl import Blocked,encoded,utc,stamp,dec
+from executor.position_policy import is_dynamic, LEGACY_POLICY
 
 
 def need(ok,why):
@@ -57,7 +58,8 @@ class WorkerPermit:
         need(self.cfg['environment']==self.environment
              and self.cfg['run_id']==binding['run_id'] and self.cfg['package_sha256']==binding['package_sha256']
              and self.cfg['adapter_status'] in (('LIVE_NATIVE_SHARED_BRIDGE_V1',) if self.environment=='LIVE' else ('TEST_DAILY_NATIVE_BRIDGE_V1','TEST_NATIVE_SHARED_BRIDGE_V2'))
-             and self.cfg['leverage']=='1' and self.cfg['max_order_notional']=='50'
+             and (is_dynamic(self.cfg) or self.cfg['leverage']==LEGACY_POLICY['max_leverage']
+                  and self.cfg['max_order_notional']==LEGACY_POLICY['max_order_notional'])
              and type(self.cfg['signal_ttl_seconds']) is int and 1<=self.cfg['signal_ttl_seconds']<=120,
              'account_TEST_bound_profile_required')
         self.scope=encoded([self.cfg[k] for k in ('environment','exchange','account_id')])
@@ -77,16 +79,20 @@ class WorkerPermit:
     def row(self,c,key):
         r=c.execute('SELECT body,phase,order_id,reason FROM account_native_requests WHERE client_id=?',(key,)).fetchone()
         return None if r is None else {'body':json.loads(r[0]),'phase':r[1],'order_id':r[2],'reason':r[3]}
-    def expected(self,client_id,slot,pair,*,notional=None,fee_rate=None,order_plan=None):
+    def expected(self,client_id,slot,pair,*,notional=None,fee_rate=None,order_plan=None,position_plan=None):
         need(type(client_id) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',client_id)
              and pair in self.binding['pairs'],'account_request_identity')
         utc(slot)
         result={'intent_id':client_id,'client_order_id':client_id,'signal_id':'sig-'+h([client_id,slot]),
             'signal_at':slot,'run_id':self.binding['run_id'],'package_sha256':self.binding['package_sha256'],
             'execution_version':self.cfg['source_commit'],'strategy_id':self.binding['strategy_class'],
-            'pair':pair,'notional':self.cfg.get('order_notional','50'),'leverage':'1'}
+            'pair':pair,'notional':self.cfg.get('order_notional',LEGACY_POLICY['max_order_notional']),
+            'leverage':LEGACY_POLICY['max_leverage']}
+        if is_dynamic(self.cfg):
+            need(position_plan is not None,'account_dynamic_position_plan_required')
+            result.update(position_plan=position_plan,leverage=position_plan['leverage'])
         if notional is not None:
-            need(0<dec(notional)<=dec(self.cfg['max_order_notional']),'account_planned_notional')
+            need(0<dec(notional) and (is_dynamic(self.cfg) or dec(notional)<=dec(self.cfg['max_order_notional'])),'account_planned_notional')
             result['notional']=str(notional)
         if fee_rate is not None:
             need(0<=dec(fee_rate)<=1,'account_entry_fee_rate')
@@ -114,9 +120,9 @@ class WorkerPermit:
              and now<deadline and value.get('expires_at')==stamp(deadline)
              and value.get('risk_day')==now.date().isoformat(),'account_permit_stale_or_expired')
         return value
-    def predispatch(self,c,*,client_id,slot,pair,notional=None,fee_rate=None,order_plan=None):
+    def predispatch(self,c,*,client_id,slot,pair,notional=None,fee_rate=None,order_plan=None,position_plan=None):
         """Called in Controller's SAME transaction before any daily dispatch."""
-        body=self.expected(client_id,slot,pair,notional=notional,fee_rate=fee_rate,order_plan=order_plan);row=self.row(c,client_id)
+        body=self.expected(client_id,slot,pair,notional=notional,fee_rate=fee_rate,order_plan=order_plan,position_plan=position_plan);row=self.row(c,client_id)
         if row is not None:
             # Price/fee changes never mutate an already requested order identity.
             need(all(row['body'][k]==body[k] for k in body if k not in ('notional','fee_rate','order_plan')),
@@ -167,7 +173,7 @@ class WorkerPermit:
             need(row and row['phase']=='ARMED' and row['order_id'] is None,'account_single_native_create_required')
             self._permit(row['body'])
             need(kwargs.get('pair')==row['body']['pair'] and kwargs.get('side')in (('buy','sell') if self.environment=='LIVE' else ('buy',))
-                 and dec(kwargs['leverage'])==1 and 0<dec(kwargs['amount'])*dec(kwargs['rate'])<=dec(row['body']['notional'])
+                 and dec(kwargs['leverage'])==dec(row['body']['leverage']) and 0<dec(kwargs['amount'])*dec(kwargs['rate'])<=dec(row['body']['notional'])
                  and kwargs.get('initial_order') is not False,'account_final_native_order_bound')
             plan=row['body'].get('order_plan')
             if plan is not None:

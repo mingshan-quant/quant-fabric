@@ -398,7 +398,7 @@ def build_files(root, result, param):
         e["new_forward_evidence"] = False
     # The complete strategy source freezes each family's actual parameters. Never label MR/BO as EMA.
     config = {"pairs": cfg["exchange"]["pair_whitelist"], "timeframe": cfg.get("timeframe", "1h"),
-              "trading_mode": "futures", "margin_mode": "isolated", "leverage_max": 1}
+              "trading_mode": "futures", "margin_mode": "isolated", "leverage_max": "EXCHANGE"}
     return {"strategy.py": strategy, "params.json": encode({}),
             "config_fragment.json": encode(config), "evidence.json": encode(e)}
 

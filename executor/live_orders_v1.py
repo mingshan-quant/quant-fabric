@@ -280,11 +280,11 @@ def seed_for(bot,kw,signal):
     if not signal or not signal.get('client_id'):raise WireError('live_entry_original_signal')
     fee=bot.exchange.get_fee(symbol=pair)
     values={'pair':pair,'base_currency':pair.split('/')[0],'stake_currency':'USDT',
-        'stake_amount':float(Decimal(rate)*Decimal(str(kw['amount']))),'amount':0,'amount_requested':kw['amount'],
+        'stake_amount':float(Decimal(rate)*Decimal(str(kw['amount']))/Decimal(str(kw['leverage']))),'amount':0,'amount_requested':kw['amount'],
         'is_open':True,'fee_open':fee,'fee_close':fee,'open_rate':float(rate),'open_rate_requested':float(rate),
         'open_date':signal['signal_at'],'exchange':bot.exchange.id,'strategy':bot.strategy.get_strategy_name(),
         'enter_tag':signal.get('enter_tag'),'timeframe':timeframe_to_minutes(bot.config['timeframe']),
-        'leverage':1.0,'is_short':side=='sell','trading_mode':'futures','funding_fees':0.0,
+        'leverage':float(kw['leverage']),'is_short':side=='sell','trading_mode':'futures','funding_fees':0.0,
         'amount_precision':bot.exchange.get_precision_amount(pair),'price_precision':bot.exchange.get_precision_price(pair),
         'precision_mode':bot.exchange.precisionMode,'precision_mode_price':bot.exchange.precision_mode_price,
         'contract_size':bot.exchange.get_contract_size(pair)}

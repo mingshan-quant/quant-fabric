@@ -17,7 +17,7 @@ import zipfile
 import zlib
 from datetime import datetime, timezone
 
-from producer.contract_v1 import (ContractError, FILES, HEX64, IDENTIFIER, AUTHORIZED_USDM_PAIRS, canonical,
+from producer.contract_v1 import (ContractError, FILES, HEX64, IDENTIFIER, canonical,
     identity_hash, sha256, strict_json, validate_manifest, validate_summary, verify)
 from producer.summary_v2 import ensure_summary_v2_tables, receive_summary_v2, validate_summary_v2
 from executor.rejected_retention_v1 import ensure_retention_table, retention_usage
@@ -117,14 +117,14 @@ def validate_contents(manifest, files):
         raise ContractError("config_allowlist")
     if c["trading_mode"] != "futures" or c["margin_mode"] != "isolated":
         raise ContractError("config_market_mode")
-    if type(c["leverage_max"]) is not int or not 1 <= c["leverage_max"] <= 3:
+    if c['leverage_max']!='EXCHANGE' and (type(c['leverage_max']) is not int or not 1<=c['leverage_max']<=3):
         raise ContractError("config_leverage")
     if c["timeframe"] not in ("1m", "3m", "5m", "15m", "30m", "1h", "4h", "1d"):
         raise ContractError("config_timeframe")
-    if (type(c["pairs"]) is not list or not 1 <= len(c["pairs"]) <= len(AUTHORIZED_USDM_PAIRS)
+    if (type(c["pairs"]) is not list or not c["pairs"]
             or any(type(p) is not str for p in c["pairs"])
             or len(set(c["pairs"])) != len(c["pairs"])
-            or any(p not in AUTHORIZED_USDM_PAIRS for p in c["pairs"])):
+            or any(not re.fullmatch(r"[A-Z0-9]{1,32}/USDT:USDT",p) for p in c["pairs"])):
         raise ContractError("config_pairs")
     e = _json_data(files["evidence.json"])
     if type(e) is not dict or not EVIDENCE_KEYS.issubset(e):

@@ -279,7 +279,9 @@ class CurrentTestPackaging(unittest.TestCase):
             row=F.S.load(self.root/'outbox'/(ready['package_id']+'.queued'))
             self.assertEqual(F.P.package(self.root,self.f.job['item'],self.f.job['param_id'],signer=self.f.signer),row)
         with zipfile.ZipFile(row['zip'])as z:
-            self.assertEqual(json.loads(z.read('config_fragment.json'))['pairs'],pairs)
+            fragment=json.loads(z.read('config_fragment.json'))
+            self.assertEqual(fragment['pairs'],pairs)
+            self.assertEqual(fragment['leverage_max'],'EXCHANGE')
             F.verify(json.loads(z.read('manifest.json')),self.f.pub)
         hub=F.Intake((self.root/'inert-joint-intake').resolve())
         with hub.connect()as c:c.execute('INSERT INTO producers VALUES(?,?,?)',('research-01',self.f.pub,'inert'))

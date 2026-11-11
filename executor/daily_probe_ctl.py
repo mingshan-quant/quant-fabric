@@ -21,6 +21,7 @@ import sqlite3
 import stat
 from typing import Protocol
 from zoneinfo import ZoneInfo
+from executor.position_policy import is_dynamic,LEGACY_POLICY
 
 PAIR = "ETH/USDT:USDT"
 PAIRS = (PAIR, "BNB/USDT:USDT")
@@ -131,8 +132,10 @@ class NativeWriter(Protocol):
 def validate_config(config):
     required = {"schema_version", "pair", "direction", "slot_jst", "entry_window_s", "max_hold_s",
                 "capital_usdt", "leverage", "account_id", "writer_id", "native_run_id", "mode", "window", "default_enabled"}
+    dynamic=is_dynamic(config)
+    if dynamic:required.add('account_policy')
     if (set(config) != required or type(config["schema_version"]) is not int or config["schema_version"] != 1
-            or config["pair"] != PAIR or config["direction"] != "long"
+            or (not dynamic and config["pair"] != PAIR) or config["direction"] != "long"
             or config["mode"] not in ("TEST", "LIVE")
             or config["default_enabled"] is not False
             or type(config["window"]) is not dict or set(config["window"]) != set(WINDOW)
@@ -147,8 +150,9 @@ def validate_config(config):
             or type(config["window"]["max_hold_s"]) is not int
             or not 1 <= config["window"]["max_hold_s"] <= WINDOW["max_hold_s"]
             or type(config["max_hold_s"]) is not int or not 1 <= config["max_hold_s"] <= config["window"]["max_hold_s"]
-            or not 0 < dec(config["capital_usdt"]) <= 500
-            or type(config["leverage"]) is not int or config["leverage"] != 1):
+            or (not dynamic and (not 0 < dec(config["capital_usdt"]) <= dec(LEGACY_POLICY["capital_usdt"])
+                or type(config["leverage"]) is not int or config["leverage"] != 1))
+            or (dynamic and (config["capital_usdt"]!="ACCOUNT" or config["leverage"]!="DYNAMIC"))):
         raise Blocked("fixed_limits")
     window=config["window"]
     try:
@@ -290,7 +294,8 @@ class Controller:
 
     def _snapshot(self, snapshot, now):
         if (snapshot.get("execution_path") != self.execution_path or snapshot.get("mode") != self.cfg["mode"]
-                or snapshot.get("pair") not in PAIRS
+                or (not is_dynamic(self.cfg) and snapshot.get("pair") not in PAIRS)
+                or (is_dynamic(self.cfg) and not re.fullmatch(r"[A-Z0-9]{1,32}/USDT:USDT",str(snapshot.get("pair"))))
                 or snapshot.get("run_id") != self.cfg["native_run_id"]
                 or snapshot.get("writer_id") != self.cfg["writer_id"]
                 or snapshot.get("account_id") != self.cfg["account_id"]
@@ -308,7 +313,8 @@ class Controller:
         rows = c.execute("SELECT pair,notional,margin FROM executor_reservations WHERE account=?", (a,)).fetchall()
         margin = sum((dec(r[2]) for r in rows), D(0)) + dec(request["margin"])
         same = sum((dec(r[1]) for r in rows if r[0] == pair), D(0)) + dec(request["notional"])
-        if margin > min(dec(snapshot["available_usdt"]), dec(self.cfg["capital_usdt"])) or same > D("50"):
+        if ((not is_dynamic(self.cfg) and (margin > min(dec(snapshot["available_usdt"]), dec(self.cfg["capital_usdt"])) or same > D(LEGACY_POLICY["max_pair_notional"])))
+                or (is_dynamic(self.cfg) and margin>dec(snapshot["available_usdt"]))):
             raise Blocked("shared_funds_or_pair_cap")
         c.execute("INSERT INTO executor_reservations VALUES(?,?,?,?,?,?)", (run["cycle"], a, pair, w,
                   request["notional"], request["margin"]))
@@ -444,8 +450,8 @@ class Controller:
                     equity, day, peak = map(dec, (snapshot["equity"], snapshot["day_start_equity"], snapshot["peak_equity"]))
                     if day <= 0 or peak <= 0 or equity <= 0:
                         raise Blocked("invalid_equity_basis")
-                    state["day_halt"] = (state["day_halt"] and state["risk_day"] == risk_day) or equity <= day * D("0.95")
-                    state["drawdown_halt"] = state["drawdown_halt"] or equity <= peak * D("0.80")
+                    state["day_halt"] = False if is_dynamic(self.cfg) else (state["day_halt"] and state["risk_day"] == risk_day) or equity <= day * D("0.95")
+                    state["drawdown_halt"] = state["drawdown_halt"] or equity <= peak * (1-dec(self.cfg.get("account_policy",LEGACY_POLICY)["drawdown_fraction"]))
                     state["risk_day"] = risk_day
                     if state["day_halt"] or state["drawdown_halt"]:
                         raise Blocked("risk_new_entries_halted")
@@ -466,7 +472,7 @@ class Controller:
                                native_run_id=snapshot["run_id"], config_sha256=self.fingerprint)
                     dispatch = ("enter", {"client_id": run["entry_id"], "pair": pair,
                                           "amount": request["amount"], "max_notional": request["notional"],
-                                          "leverage": self.cfg["leverage"], "direction": self.cfg["direction"]})
+                                          "leverage": request.get("leverage",self.cfg["leverage"]), "direction": self.cfg["direction"]})
                 except Blocked as e:
                     if getattr(writer,'requires_account_permit',False):writer.abort_account(c,run,'PREDISPATCH_REJECTED:'+str(e))
                     run.update(status="SKIPPED", reason=str(e))

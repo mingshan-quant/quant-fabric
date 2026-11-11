@@ -415,6 +415,17 @@ class AutomaticTurnover(unittest.TestCase):
             self.assertEqual(c.execute('SELECT status FROM runs WHERE digest=?',(following['package_sha256'],)).fetchone(),('PREPARED',))
             self.assertEqual(c.execute('SELECT * FROM held').fetchall(),[('original','UNKNOWN')])
             self.assertEqual(c.execute('SELECT * FROM account').fetchall(),[('499.61','500.02')])
+
+    def test_first_multi_coin_package_replaces_flat_single_before_72_hours(self):
+        supervisor,record,following,observed,before,command,feedback=self.rotation_fixture()
+        observed['native_snapshot']['completed_rounds']=0
+        following['pairs']=['ETH/USDT:USDT','SOL/USDT:USDT']
+        selected=self.T.consider(supervisor,record,observed,now=self.now)
+        self.assertEqual(selected[0],following)
+        event=json.loads(self.T.transition_path(self.root).read_bytes())
+        self.assertEqual(event['reason'],'FIRST_MULTI_COIN_PACKAGE')
+        self.assertEqual(event['phase'],'SELECTED')
+        command.assert_called_once()
     def test_fill_during_stop_preserves_old_selection_for_same_run_management(self):
         supervisor,record,following,observed,before,command,feedback=self.rotation_fixture(racing_fill=True)
         with self.assertRaisesRegex(ContractError,'racing_fill_resume_same_run'):

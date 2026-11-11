@@ -43,10 +43,7 @@ def stamp(v):return v.astimezone(timezone.utc).isoformat().replace('+00:00','Z')
 def ident(v):return type(v) is str and bool(re.fullmatch(r'[A-Za-z0-9_.:-]{1,128}',v))
 def sha(v):return type(v) is str and bool(re.fullmatch(r'[0-9a-f]{64}',v))
 
-POLICY={'schema_version':1,'capital_usdt':'500','max_total_margin':'500',
-    'max_pair_notional':'50','max_order_notional':'50','max_leverage':'1',
-    'daily_loss_fraction':'0.05','drawdown_fraction':'0.20','risk_day':'UTC',
-    'signal_ttl_seconds':60,'max_pending_intents':1,'max_execution_concurrency':1}
+from executor.position_policy import (LEGACY_POLICY as POLICY, is_dynamic, validate_policy, liquidation_outside_stop)
 HELD=('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')
 WAIT_REASONS=frozenset(('EXECUTION_SLOT_FULL','UNRECONCILED_OR_UNKNOWN_ORDER',
                         'ACCOUNT_SOURCE_STALE_OR_UNKNOWN'))
@@ -60,20 +57,25 @@ class AccountGate:
         need(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and not st.st_mode & 0o022,'protected_consumer_database_required')
         need(environment in ('TEST','LIVE') and ident(exchange) and ident(account_id), 'account_scope_required')
         self.scope=encoded([environment,exchange,account_id]);self.mode=environment;self.incident=incident
-        need(type(policy) is dict and set(policy)==set(POLICY),'complete_finite_policy_required')
-        need(type(policy['schema_version']) is int and policy['schema_version']==1
-             and policy['risk_day']=='UTC','frozen_risk_day_required')
-        caps={k:number(policy[k]) for k in ('capital_usdt','max_total_margin','max_pair_notional','max_order_notional','max_leverage','daily_loss_fraction','drawdown_fraction')}
-        need(all(x>0 for x in caps.values()) and caps['capital_usdt']<=500
-             and caps['max_total_margin']<=caps['capital_usdt']
-             and caps['max_pair_notional']<=caps['max_order_notional']
-             and caps['max_order_notional']<=min(Decimal(50),caps['capital_usdt'])
-             and caps['max_leverage']==1 and caps['daily_loss_fraction']<=Decimal('.05')
-             and caps['drawdown_fraction']<=Decimal('.20'),'existing_financial_boundary_required')
+        dynamic=is_dynamic(policy)
+        if dynamic:
+            validate_policy(policy)
+            caps={'drawdown_fraction':number(policy['drawdown_fraction'])}
+        else:
+            need(type(policy) is dict and set(policy)==set(POLICY),'complete_finite_policy_required')
+            need(policy['schema_version']==POLICY['schema_version'] and policy['risk_day']=='UTC','frozen_risk_day_required')
+            caps={k:number(policy[k]) for k in ('capital_usdt','max_total_margin','max_pair_notional','max_order_notional','max_leverage','daily_loss_fraction','drawdown_fraction')}
+            need(all(x>0 for x in caps.values()) and caps['capital_usdt']<=number(POLICY['capital_usdt'])
+                 and caps['max_total_margin']<=caps['capital_usdt']
+                 and caps['max_pair_notional']<=caps['max_order_notional']
+                 and caps['max_order_notional']<=min(number(POLICY['max_order_notional']),caps['capital_usdt'])
+                 and caps['max_leverage']==number(POLICY['max_leverage'])
+                 and caps['daily_loss_fraction']<=number(POLICY['daily_loss_fraction'])
+                 and caps['drawdown_fraction']<=number(POLICY['drawdown_fraction']),'legacy_financial_boundary_required')
         need(type(policy['signal_ttl_seconds']) is int and 1<=policy['signal_ttl_seconds']<=120
-             and type(policy['max_pending_intents']) is int and policy['max_pending_intents']==1
-             and type(policy['max_execution_concurrency']) is int and policy['max_execution_concurrency']==1,
-             'bounded_single_slot_required')
+             and policy['max_pending_intents']==1 and policy['max_execution_concurrency']==1,
+             'single_writer_submission_required')
+        self.dynamic=dynamic
         self.policy=json.loads(encoded(policy));self.policy_hash=digest(policy);self.caps=caps
         self.clock=clock or (lambda:datetime.now(timezone.utc))
         with self.tx() as c:
@@ -130,7 +132,7 @@ class AccountGate:
              and type(basis['day_halt']) is bool and type(basis['drawdown_halt']) is bool,
              'whole_scope_risk_basis_required')
         day,peak=number(basis['day_start_equity']),number(basis['peak_equity'])
-        need(day>0 and peak>=max(number(observation['equity']),self.caps['capital_usdt']),
+        need(day>0 and peak>=max(number(observation['equity']),self.caps.get('capital_usdt',number(observation['equity']))),
              'conservative_historical_risk_basis_required')
         with self.tx() as c:
             state=self._state(c)
@@ -149,7 +151,11 @@ class AccountGate:
         """
         req={'environment','exchange','account_id','source_kind','source_sha256','observed_at',
              'equity','position_margin','pair_notionals','unknown_orders','reconciled','execution_version'}
+        if self.dynamic:req|={'available_balance','reflected_client_order_ids'}
         need(type(observation) is dict and set(observation)==req,'complete_account_observation_required')
+        if self.dynamic:
+            need(number(observation['available_balance'])>=0 and type(observation['reflected_client_order_ids']) is list
+                 and all(type(x) is str for x in observation['reflected_client_order_ids']),'available_balance_source_required')
         need(encoded([observation[k] for k in ('environment','exchange','account_id')])==self.scope,'account_observation_scope_mismatch')
         need(observation['source_kind']==('SIMULATOR_ALL_RUNS' if self.mode=='TEST' else 'OWNER_ACCOUNT_ALL_WRITERS'), 'whole_account_source_required')
         need(sha(observation['source_sha256']) and ident(observation['execution_version'])
@@ -158,8 +164,8 @@ class AccountGate:
         now=self.clock();at=utc(observation['observed_at'])
         need(0<=(now-at).total_seconds()<=20,'fresh_account_observation_required')
         eq=number(observation['equity']);margin=number(observation['position_margin'])
-        need(eq>0 and margin>=0 and type(observation['pair_notionals']) is dict and len(observation['pair_notionals'])<=32,'account_exposure_fields')
-        need(all(type(k) is str and re.fullmatch(r'[A-Z0-9]{1,16}/USDT:USDT',k) and number(v)>=0 for k,v in observation['pair_notionals'].items()),'pair_exposure_fields')
+        need(eq>0 and margin>=0 and type(observation['pair_notionals']) is dict,'account_exposure_fields')
+        need(all(type(k) is str and re.fullmatch(r'[A-Z0-9]+/USDT:USDT',k) and number(v)>=0 for k,v in observation['pair_notionals'].items()),'pair_exposure_fields')
         with self.tx() as c:
             state=self._state(c);old=state['observation']
             if old:
@@ -169,18 +175,22 @@ class AccountGate:
             day=at.date().isoformat()
             if state['risk_day']!=day:
                 state.update(risk_day=day,day_start_equity=str(eq),day_halt=False)
-            peak=max(eq,number(state['peak_equity']) if state['peak_equity'] is not None else (eq if self.mode=='LIVE' else self.caps['capital_usdt']))
+            peak=max(eq,number(state['peak_equity']) if state['peak_equity'] is not None else (eq if self.mode=='LIVE' else self.caps.get('capital_usdt',eq)))
             state['peak_equity']=str(peak)
             start=number(state['day_start_equity'])
-            day_base=min(start,self.caps['capital_usdt'])if self.mode=='LIVE'else start
-            peak_base=min(peak,self.caps['capital_usdt'])if self.mode=='LIVE'else peak
-            state['day_halt']=state['day_halt'] or eq<=start-day_base*self.caps['daily_loss_fraction']
-            state['drawdown_halt']=state['drawdown_halt'] or eq<=peak-peak_base*self.caps['drawdown_fraction']
+            if self.dynamic:
+                state['day_halt']=False  # historical day loss remains in ledger, no longer an entry rule
+                state['drawdown_halt']=state['drawdown_halt'] or eq<=peak*(1-self.caps['drawdown_fraction'])
+            else:
+                day_base=min(start,self.caps['capital_usdt'])if self.mode=='LIVE'else start
+                peak_base=min(peak,self.caps['capital_usdt'])if self.mode=='LIVE'else peak
+                state['day_halt']=state['day_halt'] or eq<=start-day_base*self.caps['daily_loss_fraction']
+                state['drawdown_halt']=state['drawdown_halt'] or eq<=peak-peak_base*self.caps['drawdown_fraction']
             state['observation']=json.loads(encoded(observation));self._save(c,state);return state
 
     def reserve_intent(self, intent):
         req={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256','execution_version','strategy_id','pair','notional','leverage'}
-        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan'},'complete_intent_required')
+        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan','position_plan'},'complete_intent_required')
         need(0<=number(intent.get('fee_rate','0'))<=1,'entry_fee_rate_required')
         plan=intent.get('order_plan')
         if plan is not None:
@@ -189,11 +199,11 @@ class AccountGate:
                  and all(type(plan[k]) is str for k in ('amount','price','notional','fee_rate'))
                  and number(plan['amount'])>0 and number(plan['price'])>0
                  and number(plan['amount'])*number(plan['price'])==number(plan['notional'])==number(intent['notional'])
-                 and number(plan['notional'])<=50 and number(plan['fee_rate'])==number(intent.get('fee_rate','0')),
+                 and (self.dynamic or number(plan['notional'])<=self.caps['max_order_notional']) and number(plan['fee_rate'])==number(intent.get('fee_rate','0')),
                  'frozen_order_plan_required')
         need(all(ident(intent[k]) for k in ('intent_id','signal_id','run_id','execution_version','strategy_id'))
              and type(intent['client_order_id']) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',intent['client_order_id'])
-             and sha(intent['package_sha256']) and re.fullmatch(r'[A-Z0-9]{1,16}/USDT:USDT',intent['pair']), 'intent_identity_required')
+             and sha(intent['package_sha256']) and re.fullmatch(r'[A-Z0-9]+/USDT:USDT',intent['pair']), 'intent_identity_required')
         amount,leverage=number(intent['notional']),number(intent['leverage']);utc(intent['signal_at'])
         body={**intent,'expires_at':stamp(utc(intent['signal_at'])+timedelta(seconds=self.policy['signal_ttl_seconds'])),
               'policy_sha256':self.policy_hash,'scope':self.scope}
@@ -202,7 +212,7 @@ class AccountGate:
 
     def _reserve_intent_in(self,c,intent):
         req={'intent_id','client_order_id','signal_id','signal_at','run_id','package_sha256','execution_version','strategy_id','pair','notional','leverage'}
-        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan'},'complete_intent_required')
+        need(type(intent) is dict and req<=set(intent)<=req|{'fee_rate','order_plan','position_plan'},'complete_intent_required')
         need(0<=number(intent.get('fee_rate','0'))<=1,'entry_fee_rate_required')
         plan=intent.get('order_plan')
         if plan is not None:
@@ -211,11 +221,11 @@ class AccountGate:
                  and all(type(plan[k]) is str for k in ('amount','price','notional','fee_rate'))
                  and number(plan['amount'])>0 and number(plan['price'])>0
                  and number(plan['amount'])*number(plan['price'])==number(plan['notional'])==number(intent['notional'])
-                 and number(plan['notional'])<=50 and number(plan['fee_rate'])==number(intent.get('fee_rate','0')),
+                 and (self.dynamic or number(plan['notional'])<=self.caps['max_order_notional']) and number(plan['fee_rate'])==number(intent.get('fee_rate','0')),
                  'frozen_order_plan_required')
         need(all(ident(intent[k]) for k in ('intent_id','signal_id','run_id','execution_version','strategy_id'))
              and type(intent['client_order_id']) is str and re.fullmatch(r'qf-[A-Za-z0-9_-]{1,30}',intent['client_order_id'])
-             and sha(intent['package_sha256']) and re.fullmatch(r'[A-Z0-9]{1,16}/USDT:USDT',intent['pair']), 'intent_identity_required')
+             and sha(intent['package_sha256']) and re.fullmatch(r'[A-Z0-9]+/USDT:USDT',intent['pair']), 'intent_identity_required')
         amount,leverage=number(intent['notional']),number(intent['leverage']);utc(intent['signal_at'])
         body={**intent,'expires_at':stamp(utc(intent['signal_at'])+timedelta(seconds=self.policy['signal_ttl_seconds'])),
               'policy_sha256':self.policy_hash,'scope':self.scope}
@@ -244,13 +254,23 @@ class AccountGate:
         if (r.get('run_id')!=body['run_id'] or r.get('package_sha256')!=body['package_sha256']
                 or r.get('strategy_class')!=body['strategy_id'] or r.get('mode')!=('LIVE'if self.mode=='LIVE'else'DRYRUN')
                 or body['pair'] not in r.get('pairs',[]) or utc(r['expires_at'])<=now):return 'RUN_BINDING_OR_EXPIRY_CHANGED'
-        if not 0<notional<=self.caps['max_order_notional'] or leverage!=1:return 'ORDER_LIMIT'
+        if self.dynamic:
+            plan=body.get('position_plan',{})
+            try:
+                if (notional<=0 or leverage<1 or number(plan['leverage'])!=leverage
+                        or number(plan['notional'])!=notional or plan['policy']!=self.policy
+                        or number(plan['margin'])!=notional/leverage
+                        or not liquidation_outside_stop(price=plan['price'],stop=plan['stop_price'],
+                            liquidation=plan['liquidation_price'],side=plan['side'])):
+                    return 'POSITION_PLAN_INVALID'
+            except (KeyError,ValueError,TypeError):return 'POSITION_PLAN_INVALID'
+        elif not 0<notional<=self.caps['max_order_notional'] or leverage!=self.caps['max_leverage']:return 'ORDER_LIMIT'
         if utc(body['signal_at'])>now:return 'SIGNAL_FUTURE'
         if utc(body['expires_at'])<=now:return 'SIGNAL_EXPIRED'
         if not obs or not 0<=(now-utc(obs['observed_at'])).total_seconds()<=20:return 'ACCOUNT_SOURCE_STALE_OR_UNKNOWN'
         if obs['execution_version']!=body['execution_version']:return 'EXECUTION_VERSION_CHANGED'
         if not obs['reconciled'] or obs['unknown_orders']>0:return 'UNRECONCILED_OR_UNKNOWN_ORDER'
-        if state['day_halt']:return 'DAILY_LOSS_HALT'
+        if not self.dynamic and state['day_halt']:return 'DAILY_LOSS_HALT'
         if state['drawdown_halt']:return 'DRAWDOWN_HALT'
         held=[]
         for raw,status,receipt in c.execute("SELECT body,state,receipt FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(self.scope,)):
@@ -265,13 +285,29 @@ class AccountGate:
         reserved=Decimal(0)
         for item,status,receipt in held:
             remaining=number(item['notional'])
+            if self.dynamic and item['client_order_id'] in obs['reflected_client_order_ids']:
+                continue  # venue available already excludes its fill AND resting-order margin
             if (status=='ORDER_KNOWN' and receipt and receipt.get('source')=='ORIGINAL_ENTRY_EXPOSURE'
                     and receipt.get('source_sha256')==obs['source_sha256']):
                 remaining=number(receipt['unfilled_notional'])
             reserved+=remaining/number(item['leverage'])+remaining*number(item.get('fee_rate','0'))
-        margin=number(obs['position_margin'])+reserved+notional/leverage+notional*number(body.get('fee_rate','0'))
-        if margin>min(self.caps['max_total_margin'],number(obs['equity'])):return 'ACCOUNT_OR_PAIR_CAP'
+        required=reserved+notional/leverage+notional*number(body.get('fee_rate','0'))
+        if self.dynamic:
+            if required>min(number(obs['equity']),number(obs['available_balance'])):return 'INSUFFICIENT_AVAILABLE_BALANCE'
+        elif number(obs['position_margin'])+required>min(self.caps['max_total_margin'],number(obs['equity'])):return 'ACCOUNT_OR_PAIR_CAP'
         return None
+
+    def unreflected_reservations(self):
+        """Available balance already excludes acknowledged venue margin/fees."""
+        with self.tx() as c:
+            obs=self._state(c)['observation'] or {}
+            reflected=set(obs.get('reflected_client_order_ids',[]))
+            total=Decimal(0)
+            for raw, in c.execute("SELECT body FROM account_gate_intents WHERE scope=? AND state IN ('RESERVED','SUBMITTING','UNKNOWN','ORDER_KNOWN')",(self.scope,)):
+                body=json.loads(raw)
+                if body['client_order_id'] not in reflected:
+                    total+=number(body['notional'])/number(body['leverage'])+number(body['notional'])*number(body.get('fee_rate','0'))
+            return total
 
     def begin_submit(self, intent_id):
         """Durable transition before the sole original writer's order call.

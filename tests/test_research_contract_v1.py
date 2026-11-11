@@ -177,6 +177,24 @@ class SignedIntake(unittest.TestCase):
             self.assertEqual(c.execute("SELECT COUNT(*) FROM packages").fetchone()[0], 1)
             self.assertEqual(c.execute("SELECT status FROM events ORDER BY id").fetchall(), [("RECEIVED",), ("VERIFIED",)])
 
+    def test_exchange_leverage_and_legal_subsets_keep_historical_receipts(self):
+        self.register()
+        legacy = self.store.package(self.raw)
+        config = json.loads(self.files["config_fragment.json"])
+        config.update(leverage_max="EXCHANGE",
+                      pairs=[f"ASSET{n}/USDT:USDT" for n in range(40)])
+        (self.src / "config_fragment.json").write_bytes(canonical(config))
+        meta = metadata(); meta["package_version"] = "exchange-subset"
+        raw = build(self.src, meta, self.key)
+        first = self.store.package(raw)
+        duplicate = Intake(self.root / "intake").package(raw)
+        self.assertEqual(first["status"], "VERIFIED")
+        self.assertEqual(first["receipt_id"], duplicate["receipt_id"])
+        self.assertTrue(duplicate["duplicate"])
+        self.assertEqual(self.store.package(self.raw)["receipt_id"], legacy["receipt_id"])
+        with self.store.connect() as c:
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM packages").fetchone()[0], 2)
+
     def test_wrong_signature_and_altered_evidence_rejected(self):
         self.register()
         with zipfile.ZipFile(io.BytesIO(self.raw)) as z: data = {n: z.read(n) for n in z.namelist()}
