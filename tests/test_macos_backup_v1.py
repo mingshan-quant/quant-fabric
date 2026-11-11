@@ -181,7 +181,7 @@ class Backups(unittest.TestCase):
    B.container_contract(B.selector(p),stopped)
   statepath.write_bytes(B.wire(dict(recovered,container_id="f"*64)))
   with self.assertRaisesRegex(B.Refusal,"ADOPTED_INSTANCE"):B.selector(p)
- def test_source41_exact_members_and_changed_member(self):
+ def test_source_manifest_exact_members_after_retirement_and_changed_member(self):
   root=self.root/"source";root.mkdir()
   files={}
   for name in["producer/p%d.py"%i for i in range(38)]+["producer/loop.py","runner/a.py","dashboard/a.py"]:
@@ -196,6 +196,10 @@ class Backups(unittest.TestCase):
   raw=B.wire(document)
   (root/"NODE_SOURCE_MANIFEST.json").write_bytes(raw)
   proof=B.verify_source(root,B.sha(raw),"a"*40,B.ENGINE_DIGEST);self.assertEqual(proof["members"],41)
+  for i in range(29,38):
+   name="producer/p%d.py"%i;(root/name).unlink();del files[name]
+  raw=B.wire(document);(root/"NODE_SOURCE_MANIFEST.json").write_bytes(raw)
+  proof=B.verify_source(root,B.sha(raw),"a"*40,B.ENGINE_DIGEST);self.assertEqual(proof["members"],32)
   for field,value in(("manifest_digest","sha256:"+"f"*64),("platform","linux/amd64"),
                      ("version","2026.9"),("python","3.12.0"),("uid",0)):
    with self.subTest(field=field):
